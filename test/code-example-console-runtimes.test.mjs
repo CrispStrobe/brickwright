@@ -116,6 +116,10 @@ for (const language of ['python', 'javascript']) {
             'const valid = crispLib.dateValid; console.log(valid(1900, 2, 29), valid(2000, 2, 29), valid(2000, 2, 30));' :
             'from crisplib import date_valid as valid\nprint(valid(1900, 2, 29), valid(2000, 2, 29), valid(2000, 2, 30))';
         assert.equal(normalize(await runWorker(runtime, dateExample)), '0 1 0');
+        const ceilDivExample = language === 'javascript' ?
+            'const blocks = crispLib.ceilDiv(32767, 128); console.log(blocks, crispLib.ceilDiv(blocks, 16));' :
+            'from crisplib import ceil_div\nblocks = ceil_div(32767, 128)\nprint(blocks, ceil_div(blocks, 16))';
+        assert.equal(normalize(await runWorker(runtime, ceilDivExample)), '256 16');
         const isqrtExample = language === 'javascript' ?
             'const root = crispLib.isqrt; console.log(root(32760), root(32761), root(32768));' :
             'from crisplib import isqrt as root\nprint(root(32760), root(32761), root(32768))';

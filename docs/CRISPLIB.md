@@ -369,3 +369,25 @@ cp overlay/scratch-gui/src/lib/crisplib-worker.js packages/scratch-gui/src/lib/c
 The generated module includes the CrispLib and jsmn MIT notices and the original inih BSD-3-Clause notice. The production session, worker
 builders, and browser fixture can be replayed with CrispLib's
 `tools/test-brickwright.mjs --integrated`.
+
+## Calculate how many blocks a payload needs
+
+`crispLib.ceilDiv(numerator, denominator)` in JavaScript and
+`crisplib.ceil_div(numerator, denominator)` in Python round an integer
+quotient up. A final partial block counts as one. An empty payload needs
+zero blocks.
+
+```js
+const blocks = crispLib.ceilDiv(32767, 128);
+console.log(blocks, crispLib.ceilDiv(blocks, 16)); // 256 blocks in 16 batches
+```
+
+```python
+from crisplib import ceil_div
+blocks = ceil_div(32767, 128)
+print(blocks, ceil_div(blocks, 16))  # 256 blocks in 16 batches
+```
+
+Supply a numerator from 0 to 32,767 and a denominator from 1 to 32,767.
+An out-of-range integer, including a zero denominator, returns −1. Booleans,
+strings and fractional values raise `TypeError` in both languages.
