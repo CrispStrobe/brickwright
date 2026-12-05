@@ -601,12 +601,17 @@ class BluetoothRemoteGATTServer {
         this._markDisconnected(connection);
     }
 
+    _invalidateServiceEnumeration () {
+        if (this._connection) this._connection.enumeration = null;
+    }
+
     _enumerate (connection) {
         if (!connection.enumeration) {
-            connection.enumeration = this._readServices(connection).catch(error => {
-                connection.enumeration = null;
+            const enumeration = this._readServices(connection).catch(error => {
+                if (connection.enumeration === enumeration) connection.enumeration = null;
                 throw error;
             });
+            connection.enumeration = enumeration;
         }
         return connection.enumeration;
     }
@@ -850,8 +855,13 @@ const findDevice = async (options, scanId) => {
         if (!supportsSessionSelections(status)) {
             return new BluetoothDevice(chosen.id, chosen.name, status || undefined);
         }
-        const device = selectedDevices.get(chosen.id) ?? new BluetoothDevice(chosen.id, chosen.name, status);
-        device.name = chosen.name;
+        const existing = selectedDevices.get(chosen.id);
+        if (existing) {
+            existing.name = chosen.name;
+            existing.gatt._invalidateServiceEnumeration();
+            return existing;
+        }
+        const device = new BluetoothDevice(chosen.id, chosen.name, status);
         selectedDevices.set(chosen.id, device);
         return device;
     } finally {

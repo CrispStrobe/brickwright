@@ -216,6 +216,10 @@ Selecting the same device again returns the same device object, including its
 current GATT connection. Closing the Scratch Link session clears the list.
 Use the chooser again before connecting from a new session.
 
+Reselect a connected hub with additional `optionalServices` to use them on
+its existing GATT connection. Brickwright refreshes the service list after
+confirming that selection and preserves service objects already in use.
+
 ## Reconnecting to an earlier selection
 
 If a later scan replaces the adapter's discovery cache, Brickwright can still
