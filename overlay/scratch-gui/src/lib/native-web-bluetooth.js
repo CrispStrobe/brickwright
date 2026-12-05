@@ -249,9 +249,19 @@ const chooseDevice = ({onCancel}) => {
     overlay.appendChild(card);
 
     const previousFocus = document.activeElement;
-    const background = [...document.body.children].filter(element => !element.hasAttribute('inert'));
+    const background = new Set();
+    const disableBackground = () => {
+        if (!overlay.isConnected) return;
+        for (const element of document.body.children) {
+            if (element === overlay || element.hasAttribute('inert')) continue;
+            element.setAttribute('inert', '');
+            background.add(element);
+        }
+    };
     document.body.appendChild(overlay);
-    background.forEach(element => element.setAttribute('inert', ''));
+    disableBackground();
+    const observer = typeof MutationObserver === 'function' ? new MutationObserver(disableBackground) : null;
+    observer?.observe(document.body, {childList: true});
 
     let settle = null;
     let settled = false;
@@ -262,6 +272,8 @@ const chooseDevice = ({onCancel}) => {
         if (settled) return;
         settled = true;
         document.removeEventListener('keydown', onKeyDown, {capture: true});
+        document.removeEventListener('focusin', onFocusIn, {capture: true});
+        observer?.disconnect();
         if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
         background.forEach(element => element.removeAttribute('inert'));
         if (previousFocus?.isConnected && previousFocus !== document.body) {
@@ -308,8 +320,13 @@ const chooseDevice = ({onCancel}) => {
         }
     };
 
+    const onFocusIn = event => {
+        if (!overlay.contains(event.target)) cancel.focus();
+    };
+
     cancel.addEventListener('click', cancelSelection);
     document.addEventListener('keydown', onKeyDown, {capture: true});
+    document.addEventListener('focusin', onFocusIn, {capture: true});
     cancel.focus();
 
     return {
@@ -350,9 +367,10 @@ const chooseDevice = ({onCancel}) => {
             const row = seen.get(id);
             if (settled || !row) return;
             const hadFocus = document.activeElement === row.button;
+            const position = Array.from(list.children).indexOf(row.button);
             seen.delete(id);
             list.removeChild(row.button);
-            if (hadFocus) (list.children[0] || cancel).focus();
+            if (hadFocus) (list.children[position] || list.children[position - 1] || cancel).focus();
             if (seen.size === 0) {
                 if (noRowsMessage !== null) rejectEmptyChooser();
                 else this.setStatus(tx('searching'));

@@ -301,6 +301,9 @@ support when the adapter is switched off. It returns false for unsupported
 hardware, denied or restricted system access, a failed native handler, or a
 failed status request. A later call checks again. The chooser checks whether
 the adapter can scan and surfaces available system advice before opening.
+While the chooser is open, it keeps keyboard focus inside the dialog and
+disables background controls added during the scan. If the focused device
+disappears, focus moves to a neighboring row or to Cancel.
 
 In the desktop app, `navigator.bluetooth.requestDevice()` can match names,
 advertised services, manufacturer data and service data through the built-in

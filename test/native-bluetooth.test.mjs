@@ -1969,6 +1969,70 @@ describe('a hub connection, end to end', () => {
         });
     });
 
+    test('new top-level controls become inert while the chooser is open', async t => {
+        const trigger = focusChooserTrigger(t);
+        const saved = Object.getOwnPropertyDescriptor(globalThis, 'MutationObserver');
+        let observer;
+        define('MutationObserver', class {
+            constructor (callback) { observer = this; this.deliver = callback; }
+            observe (target, options) { this.target = target; this.options = options; }
+            disconnect () { this.disconnected = true; }
+        });
+        t.after(() => {
+            if (saved) Object.defineProperty(globalThis, 'MutationObserver', saved);
+            else delete globalThis.MutationObserver;
+        });
+        const cancelled = assert.rejects(requestWith([{services: [BOOST_SERVICE]}]), /cancelled/);
+        await waitForDiscover();
+        assert.equal(observer.target, body);
+        assert.deepEqual(observer.options, {childList: true});
+        const portal = body.appendChild(new El('button'));
+        const previouslyDisabled = body.appendChild(new El('button'));
+        previouslyDisabled.setAttribute('inert', '');
+        t.after(() => [portal, previouslyDisabled].forEach(node => body.removeChild(node)));
+        observer.deliver();
+        assert.ok(portal.hasAttribute('inert'));
+        portal.focus();
+        assert.equal(document.activeElement, rowFor(body, 'Cancel'));
+        rowFor(body, 'Cancel').click();
+        await within(cancelled, 1000, 'cancel with new background elements');
+        assert.equal(observer.disconnected, true);
+        observer.deliver();
+        assert.equal(portal.hasAttribute('inert'), false);
+        assert.equal(previouslyDisabled.hasAttribute('inert'), true);
+        assert.equal(document.activeElement, trigger);
+    });
+
+    test('the chooser redirects escaping focus and removes the guard after selection', async t => {
+        const trigger = focusChooserTrigger(t);
+        const request = requestWith([{services: [BOOST_SERVICE]}]);
+        await waitForDiscover();
+        const cancel = rowFor(body, 'Cancel');
+        const escapeFocus = () => {
+            const event = new Event('focusin');
+            Object.defineProperty(event, 'target', {value: trigger});
+            document.activeElement = trigger;
+            documentEvents.dispatchEvent(event);
+        };
+        escapeFocus();
+        assert.equal(document.activeElement, cancel);
+        await within(pick(request, 'LEGO Move Hub'), 1000, 'select after focus was redirected');
+        escapeFocus();
+        assert.equal(document.activeElement, trigger);
+    });
+
+    test('transport loss restores focus and enables the underlying controls', async t => {
+        const trigger = focusChooserTrigger(t);
+        const result = assert.rejects(requestWith([{services: [BOOST_SERVICE]}]), {name: 'NetworkError'});
+        await waitForDiscover();
+        assert.equal(document.activeElement, rowFor(body, 'Cancel'));
+        getSession().close();
+        await within(result, 1000, 'close the chooser with the transport');
+        assert.equal(document.activeElement, trigger);
+        assert.equal(trigger.hasAttribute('inert'), false);
+        assert.equal(pressChooserKey('Tab').defaultPrevented, false);
+    });
+
     test('Tab wraps between available devices and Cancel while Enter keeps its button action', async t => {
         const trigger = focusChooserTrigger(t);
         native.peripherals.push({peripheralId: 'C3D4', name: 'Other hub'});
@@ -2200,7 +2264,7 @@ describe('a hub connection, end to end', () => {
     });
 
     test('the replacement chooser can cancel while its scan reply is pending', async t => {
-        t.after(closeTestChoosers);
+        const trigger = focusChooserTrigger(t);
         native.status.stopDiscovery = true;
         const handle = native.handle.bind(native);
         let retrying = false;
@@ -2219,12 +2283,14 @@ describe('a hub connection, end to end', () => {
         });
         const result = assert.rejects(pickHub(), {name: 'NotFoundError', message: /cancelled/});
         const replacement = await waitForDiscover(2);
+        assert.equal(document.activeElement, rowFor(body, 'Cancel'));
         rowFor(body, 'Cancel').click();
         await within(result, 1000, 'cancel the replacement chooser');
         assert.deepEqual(native.sent.filter(message => message.method === 'stopDiscovery').at(-1).params, {
             scanId: replacement.params.scanId
         });
-        assert.equal(body.children.length, 0);
+        assert.equal(document.activeElement, trigger);
+        assert.equal(trigger.hasAttribute('inert'), false);
     });
 
     test('getDevices returns only confirmed selections without opening a socket or scanning', async t => {
@@ -2524,6 +2590,22 @@ describe('a hub connection, end to end', () => {
             });
         };
     };
+
+    test('focus moves to a neighboring row when a focused device disappears', async t => {
+        const start = controlChooserScan(t);
+        const outcome = assert.rejects(requestWith([{namePrefix: 'Hub'}]), /cancelled/);
+        const notify = await start();
+        for (const id of ['A', 'B', 'C']) {
+            notify('didDiscoverPeripheral', {peripheralId: id, name: `Hub ${id}`});
+        }
+        rowFor(body, 'Hub B').focus();
+        notify('didLosePeripheral', {peripheralId: 'B'});
+        assert.equal(document.activeElement, rowFor(body, 'Hub C'));
+        notify('didLosePeripheral', {peripheralId: 'C'});
+        assert.equal(document.activeElement, rowFor(body, 'Hub A'));
+        rowFor(body, 'Cancel').click();
+        await within(outcome, 1000, 'cancel after a focused device disappears');
+    });
 
     test('the legacy scan timeout closes an empty chooser', async t => {
         const start = controlChooserScan(t);
