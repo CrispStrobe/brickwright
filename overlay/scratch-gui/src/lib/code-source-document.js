@@ -56,6 +56,58 @@ const requireRuntime = runtime => {
         fail('runtime must be a short identifier or null.');
     }
 };
+// Pascal uses the existing machine-specific toolbar action IDs. Store the active
+// dialect's text in the usual authored buffer and only inactive dialects here.
+const defaultPascal = () => ({engine: 'ack', provider: null, profiles: {}});
+const pascalId = id => typeof id === 'string' && /^[a-z0-9][a-z0-9_-]{0,127}$/.test(id);
+const requirePascalRoute = route => {
+    if (!isRecord(route) || (route.provider !== null && !pascalId(route.provider)) ||
+        !isRecord(route.profiles) || Object.entries(route.profiles).some(([key, id]) => !pascalId(key) || !pascalId(id))) {
+        fail('invalid Pascal provider or machine profile.');
+    }
+};
+const requirePascal = selection => {
+    requirePascalRoute(selection);
+    if (!pascalId(selection.engine)) fail('invalid Pascal engine.');
+    if (selection.drafts === undefined) return;
+    if (!isRecord(selection.drafts)) fail('Pascal drafts must be an object.');
+    for (const [engine, draft] of Object.entries(selection.drafts)) {
+        if (!pascalId(engine) || engine === selection.engine || !isRecord(draft) || typeof draft.code !== 'string') {
+            fail('invalid inactive Pascal draft.');
+        }
+        requirePascalRoute(draft);
+    }
+};
+
+export const pascalRunProfile = (document, target) => {
+    const profiles = document?.pascal?.profiles;
+    const key = target || 'scratch-stage';
+    return profiles && own(profiles, key) ? profiles[key] : null;
+};
+
+export const selectPascalRunProfile = (document, target, profile) => {
+    const pascal = document.pascal || defaultPascal();
+    return validateCodeDocumentShape({...document, pascal: {...pascal,
+        profiles: {...pascal.profiles, [target || 'scratch-stage']: profile}}});
+};
+
+export const selectPascalEngine = (document, engine) => {
+    if (document.selectedLang !== 'pascal' || !pascalId(engine)) fail('invalid Pascal engine selection.');
+    const current = document.pascal || defaultPascal();
+    if (current.engine === engine) return document;
+    const drafts = {...current.drafts};
+    const next = own(drafts, engine) ? drafts[engine] : {code: '', provider: null, profiles: {}};
+    delete drafts[engine];
+    drafts[current.engine] = {
+        code: document.lang === 'pascal' ? document.code : document.projections.pascal?.code || '',
+        provider: current.provider, profiles: current.profiles
+    };
+    const active = document.lang === 'pascal' || document.projections.pascal?.options.inAppDraft ? document :
+        addCodeProjection(document, {lang: 'pascal', code: '', sourceRevision: document.revision, options: {inAppDraft: true}});
+    const edited = editCodeDocument(active, {lang: 'pascal', code: next.code});
+    return validateCodeDocumentShape({...edited, pascal: {engine, provider: next.provider, profiles: next.profiles, drafts}});
+};
+
 const normalizeTarget = target => {
     if (target === null) return null;
     if (typeof target !== 'string' || !/^[a-z0-9][a-z0-9_-]{0,127}$/i.test(target)) {
@@ -97,6 +149,7 @@ const validateCodeDocumentShape = record => {
     if (!Number.isSafeInteger(record.revision) || record.revision < 1) fail('invalid source revision.');
     if (normalizeTarget(record.target) !== record.target) fail('target must be normalized.');
     requireRuntime(record.runtime);
+    if (own(record, 'pascal')) requirePascal(record.pascal);
     requireOptions(record.generationOptions);
     requireContract(record.execution, record.lang);
     if (!isRecord(record.projections)) fail('projections must be an object.');
@@ -120,7 +173,7 @@ export const validateCodeDocumentRecord = record => {
 };
 
 export const createCodeDocument = ({lang = 'pseudocode', code = '', target,
-    runtime = defaultRuntime(lang), generationOptions = {}, execution = null} = {}) => {
+    runtime = defaultRuntime(lang), generationOptions = {}, execution = null, pascal} = {}) => {
     requireLanguage(lang);
     if (typeof code !== 'string') fail('source must be text.');
     requireOptions(generationOptions);
@@ -134,7 +187,8 @@ export const createCodeDocument = ({lang = 'pseudocode', code = '', target,
         runtime,
         generationOptions: copy(generationOptions),
         execution: lang === 'javascript' && ownedMarker(code) ? OWNED_CONSOLE_EXECUTION : execution,
-        projections: {}
+        projections: {},
+        ...(pascal !== undefined && {pascal: copy(pascal)})
     };
     return validateCodeDocumentShape(document);
 };
@@ -191,9 +245,12 @@ export const editCodeDocument = (document, {lang, code, target, runtime, executi
         execution: inheritedExecution || execution || null,
         // Independent authored drafts survive a primary edit. Generated views
         // are invalidated; they must never inherit the new source revision.
-        projections: Object.fromEntries(Object.entries(document.projections)
+        projections: {...Object.fromEntries(Object.entries(document.projections)
             .filter(([id, projection]) => id !== lang && projection.options.inAppDraft)
-            .map(([id, projection]) => [id, {...projection, sourceRevision: revision}]))
+            .map(([id, projection]) => [id, {...projection, sourceRevision: revision}])),
+        ...(document.pascal && document.lang === 'pascal' && lang !== 'pascal' && {pascal: {
+            code: document.code, sourceRevision: revision, options: {inAppDraft: true}, diagnostics: null, execution: null
+        }})}
     });
 };
 

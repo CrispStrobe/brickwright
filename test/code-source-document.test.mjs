@@ -8,6 +8,7 @@ import {
     validateCodeDocumentRecord,
     editCodeDocument,
     selectCodeDocumentLanguage,
+    selectPascalEngine, selectPascalRunProfile, pascalRunProfile,
     addCodeProjection,
     restoreCodeDocumentState,
     serializeCodeDocument,
@@ -269,4 +270,48 @@ test('typing past the storage quota retains every source character and later edi
     assert.equal(readCodeDocument(JSON.parse(serializeCodeDocument(repaired))).code, 'print("small again")');
     assert.equal(createCodeDocument({lang: 'python', code: oversizedText}).code, oversizedText,
         'opening a large authored text file also keeps its content in memory');
+});
+
+test('Pascal migration remembers the historical ACK action for each machine after edit/save/reopen', () => {
+    const source = 'program Check(output);\r\n{ Prüfsumme π }\r\nbegin writeln(42) end.\r\n';
+    const legacy = {lang: 'pascal', code: source};
+    assert.deepEqual(validateCodeDocumentRecord(legacy), legacy);
+    const initial = readCodeDocument(legacy);
+    const stage = selectPascalRunProfile(initial, null, 'bw-ack-in-app-em44-run');
+    const changed = editCodeDocument(stage, {lang: 'pascal', code: source.replace('42', '48')});
+    const machine = selectPascalRunProfile(editCodeDocument(changed, {lang: 'pascal', code: changed.code, target: 'z80'}),
+        'z80', 'bw-ack-z80bench-run');
+    const reopened = readCodeDocument(JSON.parse(serializeCodeDocument(machine)));
+    assert.equal(reopened.code, source.replace('42', '48'));
+    assert.equal(reopened.pascal.engine, 'ack');
+    assert.equal(reopened.target, 'z80');
+    assert.equal(pascalRunProfile(reopened, reopened.target), 'bw-ack-z80bench-run');
+    assert.equal(pascalRunProfile(reopened, null), 'bw-ack-in-app-em44-run');
+    assert.equal(pascalRunProfile(initial, null), null);
+});
+
+test('independent Pascal engines retain literal drafts, providers and unsupported actions', () => {
+    const ackText = '{ ä }\r\nprogram First; begin end.\r\n';
+    const futureText = '{ λ }\nprogram Second; begin end.\n';
+    const ack = createCodeDocument({lang: 'pascal', code: ackText,
+        pascal: {engine: 'ack', provider: 'standalone-pascal', profiles: {'scratch-stage': 'bw-ack-in-app-em44-run'}}});
+    const switched = selectPascalEngine(ack, 'future-engine');
+    assert.equal(switched.code, '');
+    const future = selectPascalRunProfile(editCodeDocument(switched, {lang: 'pascal', code: futureText, target: 'z80'}),
+        'z80', 'future-profile');
+    const back = selectPascalEngine(future, 'ack');
+    assert.equal(back.code, ackText);
+    assert.deepEqual(back.pascal.profiles, ack.pascal.profiles);
+    assert.equal(back.pascal.provider, 'standalone-pascal');
+    const revised = editCodeDocument(back, {lang: 'pascal', code: ackText.replace('First', 'Changed'), target: null});
+    const otherLanguage = editCodeDocument(revised, {lang: 'javascript', code: 'console.log(42)'});
+    const fresh = restoreCodeDocumentState(JSON.parse(serializeCodeDocument(otherLanguage)));
+    assert.equal(fresh.buffers.pascal, revised.code);
+    const selected = selectCodeDocumentLanguage(fresh.codeDocument, 'pascal');
+    const restored = selectPascalEngine(selected, 'future-engine');
+    assert.equal(restoreCodeDocumentState(restored).buffers.pascal, futureText);
+    assert.equal(pascalRunProfile(restored, 'z80'), 'future-profile');
+    assert.equal(restored.code, otherLanguage.code);
+    assert.equal(selectPascalEngine(restored, 'ack').projections.pascal.code, revised.code);
+    assert.throws(() => readCodeDocument({...ack, pascal: {...ack.pascal, drafts: {ack: {}}}}), /inactive Pascal draft/);
 });
