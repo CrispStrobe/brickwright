@@ -255,6 +255,32 @@ test('Swift notification changes wait for confirmation and handle errors and dis
     execFileSync(runner, {timeout: 5000});
 });
 
+test('Swift GATT writes validate mode and size and route acknowledgement and capacity callbacks', () => {
+    const ble = readFileSync(path.join(PLUGIN, 'vendored/BLESession.swift'), 'utf8');
+    assert.match(ble, /withResponse \?\? !endpoint\.properties\.contains\(\.writeWithoutResponse\)/);
+    assert.match(ble, /guard endpoint\.properties\.contains\(requiredProperty\)/);
+    assert.match(ble, /maximumWriteValueLength\(for: writeType\)\n\s+guard buffer\.count <= maximum/);
+    assert.match(ble, /didWriteValueFor[^\n]*\n[^\n]*peripheral == connectedPeripheral[^\n]*\n\s+writes\.acknowledge/);
+    assert.match(ble, /peripheralIsReady\(toSendWriteWithoutResponse[^\n]*\n[^\n]*peripheral == connectedPeripheral[^\n]*\n[^\n]*peripheral\.canSendWriteWithoutResponse[^\n]*\n\s+writes\.transmitCapacityAvailable/);
+    assert.match(ble, /writes\.removePending\(\)/);
+    assert.match(ble, /writes\.removePending\(failingWith: error\)/);
+});
+
+test('Swift GATT writes wait for acknowledgement or transmit capacity and release pending work', {
+    skip: process.platform !== 'darwin'
+}, t => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'brickwright-scratchlink-writes-'));
+    t.after(() => rmSync(dir, {recursive: true, force: true}));
+    const runner = path.join(dir, 'write-test');
+    execFileSync('swiftc', [
+        path.join(PLUGIN, 'ScratchLinkWrites.swift'),
+        path.join(PLUGIN, 'vendored/JSONRPCError.swift'),
+        path.join(import.meta.dirname, 'fixtures/scratchlink-writes/main.swift'),
+        '-o', runner
+    ], {timeout: 30000});
+    execFileSync(runner, {timeout: 5000});
+});
+
 test('the generated Swift session exchanges JSON-RPC frames over the production socket shim', {
     skip: process.platform !== 'darwin'
 }, t => {
