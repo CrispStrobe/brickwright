@@ -98,6 +98,17 @@ function deviceFixture (t, Device) {
     return {device, transport, sockets, events, counts: () => ({connected, resets})};
 }
 
+function deviceTimers (t) {
+    const timers = new Map();
+    let nextId = 0;
+    t.mock.method(window, 'setTimeout', (callback, delay) => {
+        timers.set(++nextId, {callback, delay});
+        return nextId;
+    });
+    t.mock.method(window, 'clearTimeout', id => timers.delete(id));
+    return timers;
+}
+
 test('a synchronous RPC send failure rejects and leaves no pending request', async () => {
     const rpc = new JSONRPC();
     rpc._sendMessage = () => { throw new Error('send failed'); };
@@ -228,6 +239,87 @@ for (const Device of [BLE, BT]) {
         assert.deepEqual(counts(), {connected: 0, resets: 0});
         assert.deepEqual(events.map(event => event.name), ['error']);
         assert.equal(events[0].data.reason, 'closed while connecting');
+    });
+
+    test(`${Device.name} closes a stalled pairing attempt and rejects its pending requests`, async t => {
+        const {device, sockets, events, counts} = deviceFixture(t, Device);
+        const timers = deviceTimers(t);
+        const socket = sockets[0];
+        socket.open();
+        socket.receive({id: 0, result: null});
+        const receiveLate = socket.onmessage;
+        const pin = '1234';
+        device.connectPeripheral('hub', pin);
+        const request = socket.sent.at(-1);
+        assert.equal(request.method, 'connect');
+        assert.deepEqual(request.params, Device === BT ? {peripheralId: 'hub', pin} : {peripheralId: 'hub'});
+        const pending = assert.rejects(device.sendRemoteRequest('read', {}), /Bluetooth connection timed out/);
+        const [{callback, delay}] = timers.values();
+        assert.equal(delay, 30_000);
+        callback();
+        await pending;
+        receiveLate({data: JSON.stringify({jsonrpc: '2.0', id: request.id, result: null})});
+        await flush();
+        assert.equal(device.isConnected(), false);
+        assert.deepEqual(counts(), {connected: 0, resets: 0});
+        assert.equal(socket.closeCount, 1);
+        assert.equal(timers.size, 0);
+        assert.equal(device._openRequests.size, 0);
+        assert.deepEqual(events, [{
+            name: 'error',
+            data: {
+                message: 'Scratch lost connection to',
+                extensionId: 'test-extension',
+                reason: 'Bluetooth connection timed out'
+            }
+        }]);
+    });
+
+    test(`${Device.name} keeps a peer refusal and permits retry with a new deadline`, async t => {
+        const {device, sockets, events, counts} = deviceFixture(t, Device);
+        const timers = deviceTimers(t);
+        const socket = sockets[0];
+        socket.open();
+        socket.receive({id: 0, result: null});
+        device.connectPeripheral('unavailable');
+        device.connectPeripheral('duplicate');
+        assert.equal(socket.sent.length, 2);
+        const [{callback: oldDeadline}] = timers.values();
+        socket.receive({id: 1, error: {code: -32000, message: 'Connection failed', data: 'Hub is out of range'}});
+        await flush();
+        assert.deepEqual(events.map(event => event.data.reason), ['Hub is out of range']);
+        assert.equal(timers.size, 0);
+        device.connectPeripheral('available');
+        const [{callback: retryDeadline}] = timers.values();
+        oldDeadline();
+        assert.equal(socket.closeCount, 0);
+        socket.receive({id: 2, result: null});
+        await flush();
+        retryDeadline();
+        device.connectPeripheral('duplicate');
+        assert.equal(socket.sent.length, 3);
+        assert.equal(device.isConnected(), true);
+        assert.deepEqual(counts(), {connected: 1, resets: 0});
+        assert.deepEqual(events.map(event => event.name), ['error', 'connected']);
+        assert.equal(timers.size, 0);
+    });
+
+    test(`${Device.name} clears a pairing deadline on cancellation`, async t => {
+        const {device, sockets, events, counts} = deviceFixture(t, Device);
+        const timers = deviceTimers(t);
+        const socket = sockets[0];
+        socket.open();
+        socket.receive({id: 0, result: null});
+        device.connectPeripheral('hub');
+        const [{callback}] = timers.values();
+        device.disconnect();
+        callback();
+        await flush();
+        assert.equal(timers.size, 0);
+        assert.equal(device._openRequests.size, 0);
+        assert.equal(socket.closeCount, 1);
+        assert.deepEqual(counts(), {connected: 0, resets: 0});
+        assert.deepEqual(events.map(event => event.name), ['disconnected']);
     });
 
     test(`${Device.name} keeps selectable hubs after scoped discovery finishes`, async t => {

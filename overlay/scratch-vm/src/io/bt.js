@@ -13,9 +13,8 @@ class BT extends ScratchLinkDevice {
      * @param {object} messageCallback - a callback for message sending.
      */
     constructor (runtime, extensionId, peripheralOptions, connectCallback, resetCallback = null, messageCallback) {
-        super(runtime, extensionId, 'BT', resetCallback);
+        super(runtime, extensionId, 'BT', connectCallback, resetCallback);
 
-        this._connectCallback = connectCallback;
         this._messageCallback = messageCallback;
         this._peripheralOptions = peripheralOptions;
 
@@ -29,21 +28,9 @@ class BT extends ScratchLinkDevice {
      * @param {string} pin - an optional pin for pairing
      */
     connectPeripheral (id, pin = null) {
-        this._endDiscovery();
         const params = {peripheralId: id};
-        if (pin) {
-            params.pin = pin;
-        }
-        this.sendRemoteRequest('connect', params)
-            .then(() => {
-                if (this._transportClosed) return;
-                this._connected = true;
-                this._emitPeripheralEvent(this._runtime.constructor.PERIPHERAL_CONNECTED);
-                this._connectCallback();
-            })
-            .catch(e => {
-                this._handleRequestError(e);
-            });
+        if (pin) params.pin = pin;
+        this._connectPeripheral(params);
     }
 
     sendMessage (options) {

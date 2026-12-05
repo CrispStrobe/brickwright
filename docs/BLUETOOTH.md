@@ -134,6 +134,9 @@ closing the dialog, or entering the micro:bit update flow also releases any
 pending attempt. Closing the dialog after connecting leaves the hub connected.
 When a Scratch Link carrier has its own device picker, choosing a hub there
 starts pairing with that hub in Brickwright.
+If the built-in BLE or Bluetooth Classic client receives no pairing reply
+within 30 seconds, Brickwright closes the attempt and offers **Try again**. An open connection dialog also
+offers a retry when the connected hub disconnects.
 
 ## Gates
 
