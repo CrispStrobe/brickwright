@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import {EventEmitter} from 'node:events';
+import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {test} from 'node:test';
 
@@ -534,7 +536,7 @@ for (const Device of [BLE, BT]) {
 }
 
 for (const [Device, method, operation] of [
-    [BLE, 'startNotifications', device => device.startNotifications('service', 'characteristic')],
+    [BLE, 'startNotifications', (device, id) => device.startNotifications('service', id)],
     [BLE, 'read', device => device.read('service', 'characteristic')],
     [BLE, 'write', device => device.write('service', 'characteristic', 'payload')],
     [BT, 'send', device => device.sendMessage({message: 'payload'})]
@@ -548,10 +550,10 @@ for (const [Device, method, operation] of [
         socket.receive({id: 1, result: null});
         await flush();
         const timers = deviceTimers(t, globalThis);
-        const first = operation(device);
+        const first = operation(device, 'first');
         const firstRequest = socket.sent.at(-1);
         assert.equal(firstRequest.method, method);
-        const second = operation(device);
+        const second = operation(device, 'second');
         const secondRequest = socket.sent.at(-1);
         assert.notEqual(firstRequest.id, secondRequest.id);
         const [{callback: expire, delay}, {callback: later}] = timers.values();
@@ -725,7 +727,7 @@ test('BLE does not issue a stop request for a characteristic it has never subscr
     assert.equal(socket.sent.some(frame => frame.method === 'stopNotifications'), false);
 });
 
-test('a late BLE stop reply cannot erase a subsequent subscription on the same endpoint', async t => {
+test('BLE keeps a queued restart muted until the preceding stop is acknowledged', async t => {
     const {device, socket, acknowledge, notify} = await connectedBle(t);
     const received = [];
     const start = device.startNotifications(0x1800, 0x2a00, message => received.push(['old', message]));
@@ -735,34 +737,75 @@ test('a late BLE stop reply cannot erase a subsequent subscription on the same e
     const stopped = device.stopNotifications(0x1800, 0x2a00);
     const stopRequest = socket.sent.at(-1);
     const restarted = device.startNotifications(0x1800, 0x2a00, message => received.push(['new', message]));
+    assert.equal(socket.sent.at(-1), stopRequest);
+    notify({characteristicId: 0x2a00, message: 'AQ=='});
+    assert.deepEqual(received, []);
+    acknowledge(null);
+    await stopped;
     assert.equal(socket.sent.at(-1).method, 'startNotifications');
+    // A value can arrive before the carrier acknowledges the new start.
+    notify({characteristicId: 0x2a00, message: 'Ag=='});
     acknowledge(null);
     await restarted;
-    socket.receive({id: stopRequest.id, result: null});
-    await stopped;
-    notify({characteristicId: 0x2a00, message: 'AQ=='});
-    assert.deepEqual(received, [['new', 'AQ==']]);
+    assert.deepEqual(received, [['new', 'Ag==']]);
 });
 
-test('a combined read can restart a stopped BLE subscription without supplying a callback', async t => {
+test('a restarted combined read and a second stop retain their request order', async t => {
     const {device, socket, acknowledge} = await connectedBle(t);
     const started = device.startNotifications(0x1800, 0x2a00);
     acknowledge(null);
     await started;
 
     const firstStop = device.stopNotifications(0x1800, 0x2a00);
-    const stopRequest = socket.sent.at(-1);
     const read = device.read(0x1800, 0x2a00, true);
-    acknowledge({message: 'AQ=='});
-    await read;
-    socket.receive({id: stopRequest.id, result: null});
-    await firstStop;
     const secondStop = device.stopNotifications(0x1800, 0x2a00);
-    const secondStopRequest = socket.sent.at(-1);
-    assert.equal(secondStopRequest.method, 'stopNotifications');
-    assert.notEqual(secondStopRequest.id, stopRequest.id);
+    assert.equal(socket.sent.at(-1).method, 'stopNotifications');
+    acknowledge(null);
+    await firstStop;
+    assert.equal(socket.sent.at(-1).method, 'read');
+    acknowledge({message: 'AQ=='});
+    assert.deepEqual(await read, {message: 'AQ=='});
+    assert.equal(socket.sent.at(-1).method, 'stopNotifications');
     acknowledge(null);
     await secondStop;
+    assert.deepEqual(socket.sent.slice(2).map(frame => frame.method), [
+        'startNotifications', 'stopNotifications', 'read', 'stopNotifications'
+    ]);
+});
+
+test('a callback that stops during the first BLE value waits for subscription confirmation', async t => {
+    const {device, socket, acknowledge, notify} = await connectedBle(t);
+    const send = socket.send.bind(socket);
+    socket.send = text => {
+        send(text);
+        if (JSON.parse(text).method === 'startNotifications') {
+            notify({characteristicId: 0x2a00, message: 'AQ=='});
+        }
+    };
+    let stopped;
+    const starting = device.startNotifications(0x1800, 0x2a00, () => {
+        stopped = device.stopNotifications(0x1800, 0x2a00);
+    });
+    assert.ok(stopped);
+    assert.equal(socket.sent.at(-1).method, 'startNotifications');
+    acknowledge(null);
+    await starting;
+    assert.equal(socket.sent.at(-1).method, 'stopNotifications');
+    acknowledge(null);
+    await stopped;
+});
+
+test('a queued BLE restart never sends after disconnect', async t => {
+    const {device, socket, acknowledge} = await connectedBle(t);
+    const started = device.startNotifications(0x1800, 0x2a00);
+    acknowledge(null);
+    await started;
+    const stopped = device.stopNotifications(0x1800, 0x2a00);
+    const restarted = device.startNotifications(0x1800, 0x2a00);
+    device.disconnect();
+    await Promise.all([stopped, restarted]);
+    assert.deepEqual(socket.sent.slice(2).map(frame => frame.method), ['startNotifications', 'stopNotifications']);
+    assert.equal(device._notificationCallbacks.size, 0);
 });
 
 test('a legacy BLE peer without stop support stays connected and cannot misroute muted updates', async t => {
@@ -803,6 +846,158 @@ test('an unanswered BLE stop closes the stalled connection and clears the subscr
     assert.equal(device.isConnected(), false);
     assert.equal(device._notificationCallbacks.size, 0);
     assert.equal(device._openRequests.size, 0);
+});
+
+function loadStockExtension (directory) {
+    const load = (path, imports) => {
+        const url = new URL(`../packages/scratch-vm/src/${path}`, import.meta.url);
+        const relativeRequire = createRequire(url);
+        const module = {exports: {}};
+        new Function('require', 'module', readFileSync(url, 'utf8'))(name =>
+            Object.hasOwn(imports, name) ? imports[name] : relativeRequire(name), module);
+        return module.exports;
+    };
+    const base64 = load('util/base64-util.js', {atob, btoa});
+    const sdk = directory === 'gdx_for' ? {
+        // This fixture stops at discovery, before the Go Direct SDK is opened.
+        '@vernier/godirect': {},
+        './scratch-link-device-adapter': load('extensions/scratch3_gdx_for/scratch-link-device-adapter.js', {
+            '../../util/base64-util': base64
+        })
+    } : {};
+    return load(`extensions/scratch3_${directory}/index.js`, {
+        '../../io/ble': BLE,
+        '../../io/bt': BT,
+        '../../util/base64-util': base64,
+        '../../util/log': console,
+        'format-message': fields => fields.default,
+        ...sdk
+    });
+}
+
+const stockPeripheralFixture = (t, directory, extensionId) => {
+    const {sockets} = transportFixture(t);
+    const peripherals = new Map();
+    const events = [];
+    class Runtime extends EventEmitter {
+        static PERIPHERAL_CONNECTED = 'connected';
+        static PERIPHERAL_DISCONNECTED = 'disconnected';
+        static PERIPHERAL_CONNECTION_LOST_ERROR = 'lost';
+        static PERIPHERAL_REQUEST_ERROR = 'error';
+        static PERIPHERAL_LIST_UPDATE = 'list';
+        static PERIPHERAL_SCAN_COMPLETE = 'complete';
+        getScratchLinkSocket (type) {
+            return new ScratchLinkWebSocket(type);
+        }
+        registerPeripheralExtension (id, peripheral) {
+            peripherals.set(id, peripheral);
+        }
+    }
+    const runtime = new Runtime();
+    for (const event of ['connected', 'disconnected', 'lost', 'error', 'list', 'complete']) {
+        runtime.on(event, (...args) => events.push([event, ...args]));
+    }
+    const Extension = loadStockExtension(directory);
+    new Extension(runtime);
+    const peripheral = peripherals.get(extensionId);
+    assert.ok(peripheral, `stock ${extensionId} extension must register its driver`);
+    return {peripheral, sockets, events};
+};
+
+for (const [source, id, type] of [
+    ['microbit', 'microbit', 'ble'],
+    ['boost', 'boost', 'ble'],
+    ['wedo2', 'wedo2', 'ble'],
+    ['gdx_for', 'gdxfor', 'ble'],
+    ['ev3', 'ev3', 'bt']
+]) {
+    test(`stock ${id} discovers through the shared ${type} client and scopes its results`, t => {
+        const {peripheral, sockets, events} = stockPeripheralFixture(t, source, id);
+        try {
+            peripheral.scan();
+            const socket = sockets[0];
+            assert.match(socket.url, new RegExp(`/scratch/${type}$`));
+            socket.open();
+            const discover = socket.sent[0];
+            assert.equal(discover.method, 'discover');
+            socket.receive({id: discover.id, result: null});
+            const advertisement = {peripheralId: 'hub', scanId: discover.params.scanId};
+            socket.receive({method: 'didDiscoverPeripheral', params: advertisement});
+            socket.receive({method: 'discoverDidFinish', params: {scanId: discover.params.scanId}});
+            assert.deepEqual(events, [
+                ['list', {hub: advertisement}, {extensionId: id}],
+                ['complete', {extensionId: id, count: 1}]
+            ]);
+        } finally {
+            peripheral.disconnect();
+        }
+    });
+}
+
+test('stock micro:bit receives sensor notifications and clears its watchdog on link loss', async t => {
+    const {peripheral, sockets, events} = stockPeripheralFixture(t, 'microbit', 'microbit');
+    const timers = deviceTimers(t);
+    try {
+        peripheral.scan();
+        const socket = sockets[0];
+        socket.open();
+        socket.receive({id: 0, result: null});
+        peripheral.connect('microbit');
+        socket.receive({id: 1, result: null});
+        await flush();
+        const read = socket.sent.at(-1);
+        assert.equal(read.method, 'read');
+        assert.equal(read.params.startNotifications, true);
+        socket.receive({id: read.id, result: {message: ''}});
+        socket.receive({method: 'characteristicDidChange', params: {
+            serviceId: '0000F005-0000-1000-8000-00805F9B34FB',
+            characteristicId: read.params.characteristicId.toUpperCase(),
+            message: Buffer.from([0, 20, 0, 10, 1, 0, 0, 0, 0, 0]).toString('base64')
+        }});
+        assert.equal(peripheral._sensors.tiltX, 20);
+        assert.equal(peripheral._sensors.buttonA, 1);
+        assert.equal(timers.size, 1);
+        socket.drop('micro:bit unplugged');
+        assert.equal(peripheral.isConnected(), false);
+        assert.equal(timers.size, 0);
+        assert.equal(events.at(-1)[1].reason, 'micro:bit unplugged');
+    } finally {
+        peripheral.disconnect();
+    }
+});
+
+test('stock EV3 pairs over Classic and sends a base64 poll before cleaning up on loss', async t => {
+    const {peripheral, sockets, events} = stockPeripheralFixture(t, 'ev3', 'ev3');
+    let poll;
+    window.setInterval = callback => {
+        poll = callback;
+        return 1;
+    };
+    window.clearInterval = () => { poll = undefined; };
+    try {
+        peripheral.scan();
+        const socket = sockets[0];
+        socket.open();
+        socket.receive({id: 0, result: null});
+        peripheral.connect('ev3');
+        assert.deepEqual(socket.sent.at(-1).params, {peripheralId: 'ev3', pin: '1234'});
+        socket.receive({id: 1, result: null});
+        await flush();
+        assert.equal(peripheral.isConnected(), true);
+        assert.equal(typeof poll, 'function');
+        poll();
+        const frame = socket.sent.at(-1);
+        assert.equal(frame.method, 'send');
+        assert.equal(frame.params.encoding, 'base64');
+        assert.equal(Buffer.from(frame.params.message, 'base64')[4], 0);
+        socket.receive({id: frame.id, result: null});
+        socket.drop('EV3 link lost');
+        assert.equal(poll, undefined);
+        assert.equal(peripheral.isConnected(), false);
+        assert.equal(events.at(-1)[1].reason, 'EV3 link lost');
+    } finally {
+        peripheral.disconnect();
+    }
 });
 
 test('the stock VM socket can reopen after a close from the iOS Swift channel', async t => {

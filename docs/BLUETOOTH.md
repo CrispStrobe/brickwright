@@ -152,6 +152,24 @@ Extensions can use `stopNotifications(serviceId, characteristicId)` to
 stop delivery for one subscription. Carriers that support the call also
 unsubscribe on the hub.
 
+## Device and extension coverage
+
+| Device or extension | Bluetooth route |
+|---|---|
+| Scratch micro:bit, LEGO BOOST, WeDo 2.0, Vernier Go Direct | Shared Scratch VM BLE client |
+| Scratch LEGO MINDSTORMS EV3 | Shared Scratch VM Bluetooth Classic client |
+| LEGO SPIKE Prime and Essential | SPIKE extension transports, including BLE and Classic for legacy firmware |
+| WeDo 2.0 Unified, BOOST Unified, EV3 Comprehensive, LEGO NXT | Extension-specific drivers. Depending on the extension and selected mode, these can use Scratch Link or Web Bluetooth. |
+
+The VM lifecycle tests exercise scoped discovery through all five stock
+drivers. They also run a micro:bit sensor update and an EV3 Classic poll over
+simulated Scratch Link. The unified extensions have separate transport tests.
+The Controller's micro:bit and Calliope mini simulators and the micro:bit USB
+firmware updater use separate routes.
+
+The shared VM sends notification starts and stops in order on each BLE
+characteristic. A restart waits for the previous stop before enabling delivery.
+
 ## Gates
 
 On macOS, `node --test test/scratchlink-vendor-integrity.test.mjs` compiles
