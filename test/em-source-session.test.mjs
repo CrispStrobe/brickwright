@@ -27,7 +27,7 @@ const fakeRunner = () => {
                 step === 'out' && at > frame) {
                 return {exitCode: null, stdout: new TextEncoder().encode(`${index}`), stderr: new Uint8Array(),
                     lineStop: {events: index + 1, instructionsExecuted: 10 * (index + 1), line, file: 'prog.c',
-                        frame: at, nextPC: 4 * index}};
+                        frame: at, nextPC: 4 * line}};
             }
         }
         return {exitCode: 0, stdout: new TextEncoder().encode('14\n'), stderr: new Uint8Array(),
@@ -107,11 +107,30 @@ test('step over and out need a stop; unknown steps and too many breakpoints are 
     assert.deepEqual([first.events, first.location.line], [1, 11]);
 });
 
-test('a stop in another file has no editor line', async () => {
-    const debug = createEmSourceSession({file: 'main.c', artifact: new Uint8Array(1),
-        run: async () => ({exitCode: null, stdout: new Uint8Array(), stderr: new Uint8Array(),
-            lineStop: {events: 1, instructionsExecuted: 3, line: 40, file: 'helper.h', frame: 9, nextPC: 0}})});
+test('stops in another file run on to the next stop in the authored file', async () => {
+    const requests = [];
+    const stopAt = (events, line, file) => ({exitCode: null, stdout: new Uint8Array(), stderr: new Uint8Array(),
+        lineStop: {events, instructionsExecuted: events, line, file, frame: 9, nextPC: 0}});
+    const debug = createEmSourceSession({file: 'editor.bas', artifact: new Uint8Array(1),
+        run: async request => {
+            requests.push(request.lineStop);
+            return request.lineStop.after === 0 ? stopAt(1, 40, 'main.c') :
+                request.lineStop.after === 1 ? stopAt(2, 41, 'main.c') : stopAt(3, 10, 'editor.bas');
+        }});
     const stop = await debug.step('line');
+    assert.deepEqual([stop.events, stop.location.line, stop.location.file], [3, 10, 'editor.bas']);
+    assert.deepEqual(requests.map(lineStop => lineStop.after), [0, 1, 2]);
+    assert.ok(requests.every(lineStop => lineStop.step === 'into'));
+});
+
+test('a program that never returns to the authored file shows an unmapped stop', async () => {
+    let runs = 0;
+    const debug = createEmSourceSession({file: 'main.c', artifact: new Uint8Array(1),
+        run: async request => ({exitCode: null, stdout: new Uint8Array(), stderr: new Uint8Array(),
+            lineStop: {events: (request.lineStop.after ?? 0) + 1, instructionsExecuted: ++runs, line: 40,
+                file: 'helper.h', frame: 9, nextPC: 0}})});
+    const stop = await debug.step('line');
+    assert.equal(runs, 257);
     assert.deepEqual([stop.location.line, stop.location.unmapped, stop.location.file], [null, true, 'helper.h']);
 });
 
@@ -149,7 +168,8 @@ test('the real EM runner reproduces the measured trace', {skip: !(packageDir && 
     const debug = createEmSourceSession({run: request => runner.run(request),
         artifact: new Uint8Array(readFileSync(imagePath)), file: 'prog.c'});
     const lines = [];
-    for (let stop = await debug.step('line'); stop?.location; stop = await debug.step('line')) {
+    // Statement steps report every line event; line steps merge a line's own events.
+    for (let stop = await debug.step('statement'); stop?.location; stop = await debug.step('statement')) {
         lines.push([stop.location.line, stop.location.frame]);
     }
     assert.deepEqual(lines, TRACE);
@@ -211,4 +231,25 @@ test('Stop from the IDE ends the EM session at once', async () => {
     assert.equal(ide.read().phase, 'idle');
     assert.deepEqual(ended, [null]);
     assert.ok((await debug.continue()).unsupported, 'a stopped session runs nothing more');
+});
+
+test('a line step runs on through events of its own line, but a loop back stops', async () => {
+    // One BASIC line lowered to C emits LIN per C statement and after each call.
+    const events = [[7, 100, 40], [7, 100, 48], [7, 100, 56], [8, 100, 60], [7, 100, 40], [7, 100, 48]];
+    const run = async request => {
+        const {after = 0, step} = request.lineStop;
+        const index = after;
+        if (index >= events.length) return {exitCode: 0, stdout: new Uint8Array(), stderr: new Uint8Array(), lineStop: null};
+        const [line, frame, nextPC] = events[index];
+        return {exitCode: null, stdout: new Uint8Array(), stderr: new Uint8Array(),
+            lineStop: {events: index + 1, instructionsExecuted: index, line, file: 'editor.bas', frame, nextPC}};
+    };
+    const debug = createEmSourceSession({run, artifact: new Uint8Array(1), file: 'editor.bas'});
+    assert.equal((await debug.step('line')).events, 1);
+    const next = await debug.step('line');
+    assert.deepEqual([next.events, next.location.line], [4, 8]);
+    const loop = await debug.step('line');
+    assert.deepEqual([loop.events, loop.location.line], [5, 7]);
+    const statement = await debug.step('statement');
+    assert.deepEqual([statement.events, statement.location.line], [6, 7]);
 });

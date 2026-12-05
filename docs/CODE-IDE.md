@@ -197,13 +197,26 @@ rules to a trace measured on the native interpreter. They also run on a
 staged ACK package when `ACK_EM_PACKAGE` and `ACK_EM_LINES_IMAGE` are set.
 Cowgol's EM22 backend emits no line information yet.
 
+**CrispBASIC on its EM22/EM44 console profiles** takes the same route. The
+generated C gets the STC89 route's `#line` lowering, with two differences for
+ACK: both statements of one BASIC line keep that line (ACK emits a `LIN` per
+change of line number), and the generated C lines are numbered from
+1,000,000, because ACK records a file name only where a function starts.
+Every line below that base is a BASIC line. A line step runs on through
+further events of its own line in the same frame. ACK emits one per C
+statement and again after each helper call. Only a jump back (a loop) or
+another frame starts the line anew, which is the instruction stepper's
+rule. On a FOR loop over two lines, line steps visit 1, 2, 3, 2, 3, 2, 3, 4,
+and a breakpoint on the loop body stops once per iteration, with the console
+growing 1, 3, 6.
+
 **CP1** keeps both meanings of Step on one 8049. The session preserves the
 target's `cp1` kind (one teaching command) beside `insn` (one 8049
 instruction), and the toolbar offers the teaching command first. CP1's own
 editor remains the place where listing and live memory are compared before a
 highlight; the 8051 route applies the same rule to its compiler listing.
 
-Still to do: locals and frames for C, the other CrispBASIC targets (their EM targets through `#line` lowering onto the EM route), and line information from Cowgol. The [production-browser journey](../scripts/verify-code-source-debug-browser.mjs)
+Still to do: locals and frames for C, the other CrispBASIC targets, and line information from Cowgol. The [production-browser journey](../scripts/verify-code-source-debug-browser.mjs)
 for the 8051 lesson passes all 20 checks in Chromium on macOS
 ([receipt](receipts/code-source-debug-20261204/README.md)). It is not yet a CI
 gate, because it needs the opt-in GPL toolchain files staged locally.

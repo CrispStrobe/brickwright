@@ -5794,6 +5794,8 @@ ${pseudo}`;
         if (isAckSourceLanguage(this.state.lang) && !this.state.lang.startsWith('ack-em') && !this.codeDevice()) {
             return this.state.lang;
         }
+        if (this.state.lang === 'basic' && !this.codeDevice() &&
+            ['em22', 'em44'].includes(this.selectedBasicProfile()?.ackTarget)) return 'basic';
         return this.state.lang === 'basic' && this.codeDevice() === 'stc89c52rc' ? 'basic' : null;
     }
 
@@ -8563,6 +8565,11 @@ ${pseudo}`;
         }
     }
 
+    /** CrispBASIC's EM22/EM44 console targets with breakpoints set run under em_int line stops. */
+    crispBasicEmDebugRequested (target) {
+        return ['em22', 'em44'].includes(target) && this.state.ideBreakpoints.length > 0;
+    }
+
     /** Breakpoints on an EM22/EM44 source route: compile with line information for em_int line stops. */
     ackEmDebugRequested (route, download) {
         return !download && ackEmSourceDebuggable(route) && this.state.ideBreakpoints.length > 0;
@@ -8573,7 +8580,7 @@ ${pseudo}`;
      * line stops. The Code tab's debugger owns it until the program ends or
      * Stop; the console shows the output up to the current stop.
      */
-    async runAckEmDebug (route, image, {source, lang, selection, signal, current}) {
+    async runAckEmDebug (route, image, {source, lang, file = ackEntryFile(lang), isAuthored, selection, signal, current}) {
         const decoder = new TextDecoder();
         const listeners = new Set();
         let output = '';
@@ -8599,7 +8606,7 @@ ${pseudo}`;
         let adapter = null;
         let finish;
         const ended = new Promise(resolve => { finish = resolve; });
-        const {session, release} = await createAckEmDebugSession(image, {file: ackEntryFile(lang), source: identity,
+        const {session, release} = await createAckEmDebugSession(image, {file, source: identity, isAuthored,
             onChange: () => {
                 if (handle && adapter) handle.publish(adapter.read());
                 const next = decoder.decode(session.output.stdout) + decoder.decode(session.output.stderr);
@@ -8950,7 +8957,24 @@ ${document.code}` : document.code;
         try {
             const built = await prepareCompiledBasic({source, device: route.sourceTarget ?? target, filename});
             if (!current()) return;
-            const binary = await compileAck(built.c, route, {signal: build.signal});
+            // With breakpoints set, the EM console targets run under em_int line
+            // stops: every C line of a statement carries its BASIC line (#line).
+            let binary = null;
+            let lined = false;
+            let emCLineBase = 0;
+            if (!download && !route.device && this.crispBasicEmDebugRequested?.(target)) {
+                const {EM_C_LINE_BASE, withBasicLineMarkers} = await import('../../lib/basic-source-lines.js');
+                emCLineBase = EM_C_LINE_BASE;
+                try {
+                    binary = await compileAck(withBasicLineMarkers(built.c, {basicPath: filename, cPath: 'main.c',
+                        stride: 0, cLineBase: EM_C_LINE_BASE}), route, {signal: build.signal, lineNumbers: true});
+                    lined = true;
+                } catch (error) {
+                    if (error?.code !== 'UNSUPPORTED_OPTION') throw error;
+                }
+                if (!current()) return;
+            }
+            if (!binary) binary = await compileAck(built.c, route, {signal: build.signal});
             if (!current()) return;
             const image = format === 'img' ? ackDiskImage(binary) : binary;
             if (download) {
@@ -8961,6 +8985,10 @@ ${document.code}` : document.code;
                 if (route.device) {
                     await runMachineConfig(ackMachineConfig(route), {fetcher: () => ({bytes: image}), isCurrent: current,
                         signal: build.signal, codeRoute, awaitBoot: true});
+                } else if (lined) {
+                    await this.runAckEmDebug({...route, label: this.basicProfileLabel(basicProfile)}, image,
+                        {source, lang, file: filename, isAuthored: at => at.line < emCLineBase,
+                            selection: codeRoute, signal: build.signal, current});
                 } else {
                     await this.runAckConsole({...route, label: this.basicProfileLabel(basicProfile), fullEm: true},
                         image, build.signal, current);

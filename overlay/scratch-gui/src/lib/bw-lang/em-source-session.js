@@ -24,6 +24,10 @@ export const EM_SOURCE_STEP_COMMANDS = Object.freeze({
 export const EM_SOURCE_STEP_KINDS = Object.freeze(Object.keys(EM_SOURCE_STEP_COMMANDS));
 
 const MAX_BREAKPOINTS = 64;
+// Consecutive stops outside the authored text, or still inside the starting
+// line, run on; past this many the stop is shown as it is rather than
+// replaying without bound.
+const MAX_FOREIGN_STOPS = 256;
 
 /** Does a stop satisfy the step that was requested (rather than a breakpoint)? */
 const stepSatisfied = (step, frame, stopFrame) => step === 'into' ||
@@ -37,8 +41,11 @@ const stepSatisfied = (step, frame, stopFrame) => step === 'into' ||
  * @param {string} options.file the authored file name the compiler recorded
  * @param {object} [options.source] {id, digest} of the editor text the image was built from
  * @param {() => void} [options.onChange]
+ * @param {(stop: object) => boolean} [options.isAuthored] is a line stop on the
+ *   editor's text (default: in `file`)
  */
-export function createEmSourceSession ({run, artifact, stdin, file, source = null, onChange = () => {}}) {
+export function createEmSourceSession ({run, artifact, stdin, file, source = null, onChange = () => {},
+    isAuthored = at => at.file === file}) {
     if (typeof run !== 'function' || !(artifact instanceof Uint8Array) || typeof file !== 'string') {
         throw new TypeError('EM source debugging needs a runner, a load image and the authored file name');
     }
@@ -51,13 +58,25 @@ export function createEmSourceSession ({run, artifact, stdin, file, source = nul
     let disposed = false;
     let generation = 0;
 
-    const location = at => Object.freeze({
-        source: source?.id ?? null, digest: source?.digest ?? null, file: at.file,
-        line: at.file === file ? at.line : null, exact: at.file === file, frame: at.frame,
-        ...(at.file === file ? {} : {unmapped: true})
-    });
+    const location = at => {
+        const authored = isAuthored(at);
+        return Object.freeze({
+            source: source?.id ?? null, digest: source?.digest ?? null, file: at.file,
+            line: authored ? at.line : null, exact: authored, frame: at.frame,
+            ...(authored ? {} : {unmapped: true})
+        });
+    };
 
-    const execute = async (lineStop, describe) => {
+    // A line event on the line a command started from, in the same frame and
+    // further on in the code, is that line still running (ACK emits LIN per C
+    // statement, and again after each call returns). Only a jump back to an
+    // earlier address (a loop) or another frame starts the line anew, as in the
+    // instruction-level stepper.
+    const continuesLine = (at, from) => Boolean(from) && at.line === from.location.line &&
+        at.frame === from.location.frame && at.nextPC > from.nextPC;
+
+    const execute = async (lineStop, describe, {sameLine = true} = {}) => {
+        const from = sameLine ? stop : null;
         if (disposed) return {unsupported: 'the debug session has ended'};
         if (busy) return {unsupported: 'the program is already running'};
         const mine = ++generation;
@@ -65,8 +84,17 @@ export function createEmSourceSession ({run, artifact, stdin, file, source = nul
         stop = null;
         onChange();
         try {
-            const result = await run({artifact, ...(stdin === undefined ? {} : {stdin}),
+            let result = await run({artifact, ...(stdin === undefined ? {} : {stdin}),
                 ...(lineStop ? {lineStop} : {})});
+            // A line of another file (generated helpers, headers) is not a stop
+            // the editor can show: run on from it with the same request.
+            for (let skipped = 0; result.lineStop && (!isAuthored(result.lineStop) ||
+                continuesLine(result.lineStop, from)) &&
+                skipped < MAX_FOREIGN_STOPS; skipped++) {
+                if (mine !== generation || disposed) return {stale: true};
+                result = await run({artifact, ...(stdin === undefined ? {} : {stdin}),
+                    lineStop: {...lineStop, after: result.lineStop.events}});
+            }
             if (mine !== generation || disposed) return {stale: true};
             output = {stdout: result.stdout, stderr: result.stderr};
             const at = result.lineStop;
@@ -150,7 +178,8 @@ export function createEmSourceSession ({run, artifact, stdin, file, source = nul
             const frame = stop?.location.frame;
             const lineStop = {after, step, ...(step === 'into' ? {} : {frame}),
                 ...(breakpoints.length ? {breakpoints: [...breakpoints]} : {})};
-            return execute(lineStop, at => stepSatisfied(step, frame, at.frame) ? 'step' : 'breakpoint');
+            return execute(lineStop, at => stepSatisfied(step, frame, at.frame) ? 'step' : 'breakpoint',
+                {sameLine: kind !== 'statement'});
         },
 
         snapshot () {

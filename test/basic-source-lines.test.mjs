@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {withBasicLineMarkers} from '../overlay/scratch-gui/src/lib/basic-source-lines.js';
+import {EM_C_LINE_BASE, withBasicLineMarkers} from '../overlay/scratch-gui/src/lib/basic-source-lines.js';
 
 test('statement lines carry their BASIC line; other lines keep their C line', () => {
     const c = [
@@ -54,4 +54,16 @@ test('further statements of one line are numbered by stride and decoded back to 
         statementStride: STATEMENT_STRIDE});
     assert.deepEqual(info.resolveLine(3).sites.map(site => site.start), [0x40, 0x43]);
     assert.deepEqual(info.lines, [3]);
+});
+
+test('for em_int, every statement keeps its editor line and generated C lines sit above the BASIC range', () => {
+    const c = ['static void cb_program(void) {', '    {', '        cb_line = 3UL;', '        a = 1;', '    }',
+        '    {', '        cb_line = 3UL;', '        print(a);', '    }', '}'].join('\n');
+    const lines = withBasicLineMarkers(c, {basicPath: 'p.bas', cPath: 'main.c', stride: 0, cLineBase: EM_C_LINE_BASE})
+        .split('\n');
+    const before = text => lines[lines.indexOf(text) - 1];
+    assert.equal(before('        a = 1;'), '#line 3 "p.bas"');
+    assert.equal(before('        print(a);'), '#line 3 "p.bas"', 'the second statement of a line is not strided');
+    assert.equal(before('static void cb_program(void) {'), `#line ${EM_C_LINE_BASE + 1} "main.c"`);
+    assert.equal(lines.filter(line => !/^#line /.test(line)).join('\n'), c);
 });

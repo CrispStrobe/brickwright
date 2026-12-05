@@ -20,7 +20,15 @@ export const STATEMENT_STRIDE = 100000;
 
 const STATEMENT = /^(\s*)cb_line = (\d+)UL;\s*$/;
 
-export function withBasicLineMarkers (c, {basicPath = '/work/editor.bas', cPath = '/work/main.c'} = {}) {
+// ACK's C compiler emits one LIN per change of line number, so for em_int line
+// stops a stride of 0 keeps every statement on its editor line. It records the
+// file name only where a function starts, so a line's file cannot tell BASIC
+// from generated C there: `cLineBase` numbers the generated C lines from that
+// base instead (EM_C_LINE_BASE), and every line below it is a BASIC line.
+export const EM_C_LINE_BASE = 1000000;
+
+export function withBasicLineMarkers (c, {basicPath = '/work/editor.bas', cPath = '/work/main.c',
+    stride = STATEMENT_STRIDE, cLineBase = 0} = {}) {
     const lines = String(c).split('\n');
     const out = [];
     const scopes = [];
@@ -40,11 +48,11 @@ export function withBasicLineMarkers (c, {basicPath = '/work/editor.bas', cPath 
                 const line = Number(statement[2]);
                 const index = previous && previous.line === line ? previous.index + 1 : 0;
                 previous = {line, index};
-                scopes.push({indent, line: line + index * STATEMENT_STRIDE});
+                scopes.push({indent, line: line + index * stride});
                 statements++;
             }
             const scope = scopes[scopes.length - 1];
-            out.push(scope ? `#line ${scope.line} "${basicPath}"` : `#line ${i + 1} "${cPath}"`);
+            out.push(scope ? `#line ${scope.line} "${basicPath}"` : `#line ${cLineBase + i + 1} "${cPath}"`);
         }
         out.push(text);
         // A backslash-continued line (macro body) cannot be interrupted.
