@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
 import {selectCodeLanguage} from './lib-code-actions.mjs';
@@ -14,6 +15,11 @@ const browser = await chromium.launch({
 try {
     const page = await browser.newPage({viewport: {width: 1600, height: 980}, locale: 'en-US', serviceWorkers: 'block'});
     const errors = [];
+    const compilerAssets = new URL('static/crispbasic-compiler/', url).href;
+    const compilerResponses = [];
+    page.on('response', response => {
+        if (response.url().startsWith(compilerAssets)) compilerResponses.push(response);
+    });
     page.on('pageerror', error => errors.push(error.message));
     page.on('dialog', dialog => dialog.accept());
     await page.addInitScript(() => localStorage.setItem('bw-starter-v1-complete', '1'));
@@ -44,6 +50,19 @@ try {
     assert.equal(download.suggestedFilename(), 'kim1-basic.c');
     const source = await readFile(await download.path(), 'utf8');
     assert.match(source, /^\/\* CrispBASIC C89 target: kim1 \*\//);
+    const lock = JSON.parse(await readFile(new URL('../crispbasic-compiler.lock.json', import.meta.url), 'utf8'));
+    const modules = Object.keys(lock.files).filter(name => /\.(mjs|json)$/.test(name));
+    const loadedModules = compilerResponses.filter(response => /\.(mjs|json)$/.test(response.url()) &&
+        response.url() !== compilerAssets + 'manifest.json');
+    assert.deepEqual(loadedModules.map(response => response.url().slice(compilerAssets.length)).sort(), modules.sort());
+    for (const response of loadedModules) {
+        const name = response.url().slice(compilerAssets.length);
+        assert.ok(response.ok(), name);
+        const bytes = await response.body();
+        assert.deepEqual({bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex')},
+            lock.files[name], name);
+    }
+    console.log(`KIM-1 BASIC loaded all ${modules.length} locked browser compiler modules.`);
     const literal = Array.from(marker, char => `\\${char.charCodeAt(0).toString(8).padStart(3, '0')}`).join('');
     assert.ok(source.includes(`"${literal}"`), 'the compact compiler emitted the edited string bytes');
     assert.ok((await listing.innerText()).includes(marker));
