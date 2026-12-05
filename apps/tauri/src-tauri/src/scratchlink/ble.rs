@@ -261,14 +261,12 @@ struct ConnectedPeripheral {
 // The adapter can already have queued a callback when unsubscribe completes.
 // Dropping the entry closes its gate before the stop reply is sent.
 struct NotificationSubscription {
-    active: Arc<Mutex<bool>>,
+    active: watch::Sender<bool>,
 }
 
 impl Drop for NotificationSubscription {
     fn drop(&mut self) {
-        if let Ok(mut active) = self.active.lock() {
-            *active = false;
-        }
+        self.active.send_replace(false);
     }
 }
 
@@ -536,7 +534,7 @@ impl SessionState {
     async fn start_notifications<F>(
         &self,
         endpoint: GattEndpoint,
-        register: impl FnOnce(Arc<Mutex<bool>>) -> F,
+        register: impl FnOnce(watch::Receiver<bool>) -> F,
     ) -> Result<(), String>
     where
         F: std::future::Future<Output = Result<(), String>>,
@@ -544,10 +542,9 @@ impl SessionState {
         if self.with_subscriptions(|subscriptions| subscriptions.contains_key(&endpoint))? {
             return Ok(());
         }
-        let subscription = NotificationSubscription {
-            active: Arc::new(Mutex::new(true)),
-        };
-        register(Arc::clone(&subscription.active)).await?;
+        let (active, gate) = watch::channel(true);
+        let subscription = NotificationSubscription { active };
+        register(gate).await?;
         self.require_connection()?;
         self.with_subscriptions(|subscriptions| {
             subscriptions.insert(endpoint, subscription);
@@ -962,7 +959,61 @@ async fn handle_characteristic(
     }
 }
 
-/// Forward native notifications without waiting on the outbound channel.
+const PENDING_CHARACTERISTIC_VALUES: usize = 32;
+
+fn characteristic_notification_queue(
+    mut active: watch::Receiver<bool>,
+    connection: Arc<ConnectionState>,
+    service_id: Value,
+    characteristic_id: Value,
+    out: Outbound,
+) -> mpsc::Sender<Vec<u8>> {
+    let (values, mut pending) = mpsc::channel::<Vec<u8>>(PENDING_CHARACTERISTIC_VALUES);
+    tokio::spawn(async move {
+        loop {
+            let data = tokio::select! {
+                biased;
+                _ = active.wait_for(|active| !*active) => return,
+                _ = out.closed() => return,
+                data = pending.recv() => match data {
+                    Some(data) => data,
+                    None => return,
+                },
+            };
+            let permit = tokio::select! {
+                biased;
+                _ = active.wait_for(|active| !*active) => return,
+                permit = out.reserve() => match permit {
+                    Ok(permit) => permit,
+                    Err(_) => return,
+                },
+            };
+            // Hold the gate through publication so unsubscribe can close it
+            // before returning, even if a permit became available concurrently.
+            let gate = active.borrow();
+            if !*gate
+                || !connection.owned.load(Ordering::Acquire)
+                || connection.closed.load(Ordering::Acquire)
+            {
+                return;
+            }
+            let note = json!({
+                "jsonrpc": "2.0",
+                "method": "characteristicDidChange",
+                "params": {
+                    "serviceId": service_id,
+                    "characteristicId": characteristic_id,
+                    "message": B64.encode(&data),
+                    "encoding": "base64"
+                }
+            });
+            permit.send(Message::Text(note.to_string()));
+        }
+    });
+    values
+}
+
+/// Forward native notifications without blocking the adapter's callback.
 async fn subscribe(
     session: &SessionState,
     h: &tauri_plugin_blec::Handler,
@@ -978,25 +1029,18 @@ async fn subscribe(
     let connection = Arc::clone(&session.connection);
     session
         .start_notifications(endpoint, |active| async move {
+            let values = characteristic_notification_queue(
+                active,
+                connection,
+                service_id,
+                characteristic_id,
+                out,
+            );
             h.subscribe_with_service(
                 endpoint.characteristic,
                 endpoint.service,
                 move |data: Vec<u8>| {
-                    let Ok(active) = active.lock() else { return };
-                    if !*active || !connection.owned.load(Ordering::Acquire) {
-                        return;
-                    }
-                    let note = json!({
-                        "jsonrpc": "2.0",
-                        "method": "characteristicDidChange",
-                        "params": {
-                            "serviceId": service_id,
-                            "characteristicId": characteristic_id,
-                            "message": B64.encode(&data),
-                            "encoding": "base64"
-                        }
-                    });
-                    let _ = out.try_send(Message::Text(note.to_string()));
+                    let _ = values.try_send(data);
                 },
             )
             .await
@@ -2136,13 +2180,13 @@ mod tests {
             })
             .await
             .unwrap();
-        assert!(*gate.as_ref().unwrap().lock().unwrap());
+        assert!(*gate.as_ref().unwrap().borrow());
 
         session
             .stop_notifications(endpoint, async { Ok(()) })
             .await
             .unwrap();
-        assert!(!*gate.as_ref().unwrap().lock().unwrap());
+        assert!(!*gate.as_ref().unwrap().borrow());
         session
             .stop_notifications(endpoint, async {
                 panic!("a repeated stop must not unsubscribe again");
@@ -2163,7 +2207,7 @@ mod tests {
             .await
             .unwrap_err();
         assert_eq!(error, "subscribe failed");
-        assert!(!*first_gate.unwrap().lock().unwrap());
+        assert!(!*first_gate.unwrap().borrow());
 
         let mut retry_gate = None;
         session
@@ -2173,7 +2217,7 @@ mod tests {
             })
             .await
             .unwrap();
-        assert!(*retry_gate.unwrap().lock().unwrap());
+        assert!(*retry_gate.unwrap().borrow());
     }
 
     #[tokio::test]
@@ -2194,7 +2238,7 @@ mod tests {
             .await
             .unwrap_err();
         assert_eq!(error, "unsubscribe failed");
-        assert!(*gate.lock().unwrap());
+        assert!(*gate.borrow());
         session
             .start_notifications(endpoint, |_| async {
                 panic!("a refused stop must not make a second subscription possible");
@@ -2206,7 +2250,7 @@ mod tests {
             .stop_notifications(endpoint, async { Ok(()) })
             .await
             .unwrap();
-        assert!(!*gate.lock().unwrap());
+        assert!(!*gate.borrow());
         let mut next_gate = None;
         session
             .start_notifications(endpoint, |active| {
@@ -2215,8 +2259,8 @@ mod tests {
             })
             .await
             .unwrap();
-        assert!(!*gate.lock().unwrap());
-        assert!(*next_gate.unwrap().lock().unwrap());
+        assert!(!*gate.borrow());
+        assert!(*next_gate.unwrap().borrow());
     }
 
     #[tokio::test]
@@ -2238,7 +2282,121 @@ mod tests {
         }
 
         cleanup(&session).await;
-        assert!(gates.iter().all(|gate| !*gate.lock().unwrap()));
+        assert!(gates.iter().all(|gate| !*gate.borrow()));
+    }
+
+    fn notification_queue_fixture(
+        session: &SessionState,
+        out: Outbound,
+    ) -> (NotificationSubscription, mpsc::Sender<Vec<u8>>) {
+        let (active, gate) = watch::channel(true);
+        let values = characteristic_notification_queue(
+            gate,
+            Arc::clone(&session.connection),
+            json!(LEGO_SERVICE),
+            json!(0x2a19),
+            out,
+        );
+        (NotificationSubscription { active }, values)
+    }
+
+    async fn notification_frame(messages: &mut mpsc::Receiver<Message>) -> Value {
+        let frame = tokio::time::timeout(Duration::from_secs(1), messages.recv())
+            .await
+            .expect("client did not receive a characteristic change")
+            .unwrap();
+        serde_json::from_str(&frame.into_text().unwrap()).unwrap()
+    }
+
+    #[tokio::test]
+    async fn backpressured_characteristic_values_are_sent_in_order_when_the_client_drains() {
+        let (session, _) = subscription_fixture();
+        let (out, mut messages) = mpsc::channel(1);
+        out.try_send(Message::Text("busy".into())).unwrap();
+        let (_subscription, values) = notification_queue_fixture(&session, out);
+        for value in [vec![0xff, 0x80], vec![5]] {
+            values.try_send(value).unwrap();
+        }
+        assert_eq!(messages.try_recv().unwrap().into_text().unwrap(), "busy");
+        for encoded in ["/4A=", "BQ=="] {
+            let frame = notification_frame(&mut messages).await;
+            assert_eq!(frame["method"], "characteristicDidChange");
+            assert_eq!(
+                frame["params"],
+                json!({
+                    "serviceId": LEGO_SERVICE,
+                    "characteristicId": 0x2a19,
+                    "message": encoded,
+                    "encoding": "base64"
+                })
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn a_characteristic_queue_rejects_overflow_without_dropping_older_values() {
+        let (session, _) = subscription_fixture();
+        let (out, mut messages) = mpsc::channel(1);
+        let (_subscription, values) = notification_queue_fixture(&session, out);
+        for byte in 0..PENDING_CHARACTERISTIC_VALUES as u8 {
+            values.try_send(vec![byte]).unwrap();
+        }
+        assert!(matches!(
+            values.try_send(vec![255]),
+            Err(mpsc::error::TrySendError::Full(_))
+        ));
+        for byte in 0..PENDING_CHARACTERISTIC_VALUES as u8 {
+            let frame = notification_frame(&mut messages).await;
+            assert_eq!(frame["params"]["message"], B64.encode([byte]));
+        }
+    }
+
+    #[tokio::test]
+    async fn unsubscribe_retires_a_worker_waiting_to_publish_a_value() {
+        let (session, _) = subscription_fixture();
+        let (out, mut messages) = mpsc::channel(1);
+        out.try_send(Message::Text("busy".into())).unwrap();
+        let (subscription, values) = notification_queue_fixture(&session, out);
+        values.try_send(vec![5]).unwrap();
+        tokio::time::timeout(Duration::from_secs(1), async {
+            while values.capacity() == PENDING_CHARACTERISTIC_VALUES - 1 {
+                tokio::task::yield_now().await;
+            }
+        })
+        .await
+        .unwrap();
+        drop(subscription);
+        tokio::time::timeout(Duration::from_secs(1), values.closed())
+            .await
+            .unwrap();
+        assert_eq!(messages.try_recv().unwrap().into_text().unwrap(), "busy");
+        assert!(messages.try_recv().is_err());
+    }
+
+    #[tokio::test]
+    async fn closing_a_connection_suppresses_values_waiting_for_a_client() {
+        let (session, _) = subscription_fixture();
+        let (out, mut messages) = mpsc::channel(1);
+        out.try_send(Message::Text("busy".into())).unwrap();
+        let (_subscription, values) = notification_queue_fixture(&session, out);
+        values.try_send(vec![5]).unwrap();
+        session.connection.closed.store(true, Ordering::Release);
+        assert_eq!(messages.try_recv().unwrap().into_text().unwrap(), "busy");
+        tokio::time::timeout(Duration::from_secs(1), values.closed())
+            .await
+            .unwrap();
+        assert!(messages.try_recv().is_err());
+    }
+
+    #[tokio::test]
+    async fn an_idle_characteristic_queue_releases_its_receiver_when_the_client_closes() {
+        let (session, _) = subscription_fixture();
+        let (out, messages) = mpsc::channel(1);
+        let (_subscription, values) = notification_queue_fixture(&session, out);
+        drop(messages);
+        tokio::time::timeout(Duration::from_secs(1), values.closed())
+            .await
+            .unwrap();
     }
 
     #[tokio::test]
@@ -2328,7 +2486,7 @@ mod tests {
         session.prepare_connection(&hub.address).unwrap();
         session.watch_peripheral_drop(Some(15)).unwrap();
         session.connection.owned.store(true, Ordering::Release);
-        let gate = Arc::new(Mutex::new(true));
+        let (active, gate) = watch::channel(true);
         session
             .with_subscriptions(|subscriptions| {
                 subscriptions.insert(
@@ -2336,9 +2494,7 @@ mod tests {
                         service: short_uuid(0x180f),
                         characteristic: short_uuid(0x2a19),
                     },
-                    NotificationSubscription {
-                        active: Arc::clone(&gate),
-                    },
+                    NotificationSubscription { active },
                 );
             })
             .unwrap();
@@ -2358,7 +2514,7 @@ mod tests {
 
         assert!(!session.connection.closed.load(Ordering::Acquire));
         assert!(session.require_connection().is_err());
-        assert!(!*gate.lock().unwrap());
+        assert!(!*gate.borrow());
         assert!(rx.try_recv().is_err());
         session.prepare_connection(&hub.address).unwrap();
         assert!(session
