@@ -1479,6 +1479,89 @@ describe('a hub connection, end to end', () => {
         assert.equal((await within(pickHub(), 1000, 'replacement chooser')).id, 'A1B2');
     });
 
+    test('an unavailable selection reopens discovery using the original criteria', async t => {
+        t.after(closeTestChoosers);
+        native.status.stopDiscovery = true;
+        const handle = native.handle.bind(native);
+        let refused = false;
+        const options = {filters: [{namePrefix: 'Hub'}], optionalServices: [BOOST_SERVICE]};
+        native.peripherals = [{peripheralId: 'old', name: 'Hub old'}];
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'stopDiscovery' || !message.params.peripheralId || refused) {
+                return handle(socket, message);
+            }
+            native.sent.push(message);
+            refused = true;
+            options.filters[0].namePrefix = 'Mutated';
+            options.optionalServices.length = 0;
+            native.peripherals = [{peripheralId: 'new', name: 'Hub replacement'}];
+            socket.deliver({id: message.id, error: {
+                code: -32001, message: 'Peripheral no longer available', data: 'invalid peripheralId: old'
+            }});
+        });
+
+        const request = pick(navigator.bluetooth.requestDevice(options), 'Hub old');
+        const replacement = await waitForDiscover(2);
+        const first = native.sent.find(message => message.method === 'discover');
+        const cancellations = native.sent.filter(message => message.method === 'stopDiscovery' &&
+            !message.params.peripheralId);
+        assert.deepEqual(cancellations.map(message => message.params), [{scanId: first.params.scanId}]);
+        assert.notEqual(replacement.params.scanId, first.params.scanId);
+        assert.deepEqual(replacement.params.filters, first.params.filters);
+        assert.deepEqual(replacement.params.optionalServices, [BOOST_SERVICE]);
+        assert.equal((await within(pick(request, 'Hub replacement'), 1000, 'replacement selection')).id, 'new');
+    });
+
+    test('a second lost selection reports NotFoundError after a single retry', async t => {
+        t.after(closeTestChoosers);
+        native.status.stopDiscovery = true;
+        const handle = native.handle.bind(native);
+        let refused = 0;
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'stopDiscovery' || !message.params.peripheralId) return handle(socket, message);
+            native.sent.push(message);
+            socket.deliver({id: message.id, error: {
+                code: ++refused === 1 ? -32000 : -32001,
+                message: 'Server Error',
+                data: `invalid peripheralId: ${message.params.peripheralId}`
+            }});
+        });
+        const request = pickHub();
+        const rejected = assert.rejects(request, {name: 'NotFoundError', message: /no longer available/});
+        await waitForDiscover(2);
+        await within(pick(rejected, 'LEGO Move Hub'), 1000, 'second lost selection');
+        assert.equal(native.sent.filter(message => message.method === 'discover').length, 2);
+        assert.equal(body.children.length, 0);
+    });
+
+    test('the replacement chooser can cancel while its scan reply is pending', async t => {
+        t.after(closeTestChoosers);
+        native.status.stopDiscovery = true;
+        const handle = native.handle.bind(native);
+        let retrying = false;
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method === 'stopDiscovery' && message.params.peripheralId) {
+                native.sent.push(message);
+                retrying = true;
+                socket.deliver({id: message.id, error: {code: -32001, message: 'Peripheral no longer available'}});
+                return;
+            }
+            if (message.method === 'discover' && retrying) {
+                native.sent.push(message);
+                return;
+            }
+            return handle(socket, message);
+        });
+        const result = assert.rejects(pickHub(), {name: 'NotFoundError', message: /cancelled/});
+        const replacement = await waitForDiscover(2);
+        rowFor(body, 'Cancel').click();
+        await within(result, 1000, 'cancel the replacement chooser');
+        assert.deepEqual(native.sent.filter(message => message.method === 'stopDiscovery').at(-1).params, {
+            scanId: replacement.params.scanId
+        });
+        assert.equal(body.children.length, 0);
+    });
+
     test('getDevices returns only confirmed selections without opening a socket or scanning', async t => {
         t.after(() => getSession().close());
         getSession().close();

@@ -208,6 +208,9 @@ to a device selected earlier in the same Scratch Link session.
 Other clients can continue using the shared scan. Brickwright stops scanning
 at the adapter after the last client leaves.
 
+If a device becomes unavailable before its selection is confirmed, the chooser
+reopens once with the original filters so you can pick again.
+
 The native shim uses the `stopDiscovery` capability to check whether the
 selected peer supports early stop. Older Scratch Link peers finish their scan
 on their own.

@@ -115,7 +115,9 @@ const L10N = {
         scanFailed: 'Der Bluetooth-Scan konnte nicht gestartet werden.',
         busy: 'Ein Bluetooth-Gerät wird bereits ausgewählt.',
         disconnected: 'Die Bluetooth-Verbindung wurde getrennt.',
-        selectionExpired: 'Die Bluetooth-Sitzung wurde beendet. Wähle das Gerät erneut aus.'
+        selectionExpired: 'Die Bluetooth-Sitzung wurde beendet. Wähle das Gerät erneut aus.',
+        selectionUnavailable: 'Das ausgewählte Bluetooth-Gerät ist nicht mehr verfügbar.',
+        retryingSelection: 'Das Gerät ist nicht mehr verfügbar. Erneute Suche…'
     }
 };
 
@@ -130,7 +132,9 @@ const EN = {
     scanFailed: 'The Bluetooth scan could not start.',
     busy: 'A Bluetooth device chooser is already open.',
     disconnected: 'The Bluetooth connection closed.',
-    selectionExpired: 'The Bluetooth session ended. Select the device again.'
+    selectionExpired: 'The Bluetooth session ended. Select the device again.',
+    selectionUnavailable: 'The selected Bluetooth device is no longer available.',
+    retryingSelection: 'That device is no longer available. Searching again…'
 };
 
 const currentLocale = () => {
@@ -892,7 +896,16 @@ const normalizeScanFilter = ({name, namePrefix, services, manufacturerData, serv
     return filter;
 };
 
-const findDevice = async (options, scanId) => {
+const SELECTION_UNAVAILABLE = -32001;
+
+class SelectionUnavailableError extends Error {
+    constructor () {
+        super(tx('selectionUnavailable'));
+        this.name = 'NotFoundError';
+    }
+}
+
+const normalizeDeviceOptions = options => {
     const acceptAllDevices = options.acceptAllDevices === true;
     if (acceptAllDevices && options.filters !== undefined) {
         throw new TypeError('Choose either filters or acceptAllDevices.');
@@ -907,6 +920,10 @@ const findDevice = async (options, scanId) => {
     const exclusionFilters = exclusions === undefined ? undefined : Array.from(exclusions, normalizeScanFilter);
     const filters = acceptAllDevices ? [] : Array.from(options.filters, normalizeScanFilter);
     const optionalServices = scanServiceList(options.optionalServices, 'optionalServices') ?? [];
+    return {filters, exclusionFilters, optionalServices, acceptAllDevices};
+};
+
+const findDevice = async ({filters, exclusionFilters, optionalServices, acceptAllDevices}, scanId, retrying = false) => {
     bleLog('info', 'ble', 'requestDevice', JSON.stringify({filters, exclusionFilters, optionalServices, acceptAllDevices}));
 
     // Ask the radio's state BEFORE scanning. On Apple platforms a scan issued
@@ -932,6 +949,7 @@ const findDevice = async (options, scanId) => {
     const picker = chooseDevice({
         onCancel: () => bleLog('info', 'ble', 'chooser cancelled')
     });
+    if (retrying) picker.setStatus(tx('retryingSelection'));
     // Stock Scratch Link leaves scanId out. Brickwright echoes it so a late
     // notification from a cancelled scan cannot reach the replacement chooser.
     const forThisScan = params => params?.scanId === undefined || params.scanId === scanId;
@@ -974,7 +992,15 @@ const findDevice = async (options, scanId) => {
         ]);
         const confirmSelection = async () => {
             if (canStopDiscovery && !sessionClosed && session.isOpen) {
-                await session.request('stopDiscovery', {scanId, peripheralId: chosen.id}, {signal: scan.signal});
+                try {
+                    await session.request('stopDiscovery', {scanId, peripheralId: chosen.id}, {signal: scan.signal});
+                } catch (error) {
+                    if (error.code === SELECTION_UNAVAILABLE ||
+                        (error.code === -32000 && error.message === `invalid peripheralId: ${chosen.id}`)) {
+                        throw new SelectionUnavailableError();
+                    }
+                    throw error;
+                }
                 selectionConfirmed = true;
             }
             if (sessionClosed || !session.isOpen) {
@@ -1024,7 +1050,11 @@ const requestDevice = async (options = {}) => {
     }
     choosingDevice = true;
     try {
-        return await findDevice(options, ++nextScanId);
+        const scanOptions = normalizeDeviceOptions(options);
+        return await findDevice(scanOptions, ++nextScanId).catch(error => {
+            if (!(error instanceof SelectionUnavailableError)) throw error;
+            return findDevice(scanOptions, ++nextScanId, true);
+        });
     } finally {
         choosingDevice = false;
     }
