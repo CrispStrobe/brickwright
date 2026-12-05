@@ -11,6 +11,7 @@
 import {test, describe, beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
 import {resolve, dirname} from 'node:path';
+import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 
 const LIB = resolve(dirname(fileURLToPath(import.meta.url)), '../overlay/scratch-gui/src/lib');
@@ -24,7 +25,7 @@ define('localStorage', {
 define('navigator', {userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)'});
 define('window', {__TAURI__: {}, addEventListener: () => {}});
 
-const {TRANSPORTS, transportsFor, getTransport, setTransport, isApple, isNativeApp} =
+const {TRANSPORTS, transportsFor, getTransport, setTransport, originalTransportAvailable} =
     await import(`${LIB}/scratchlink-transport.js`);
 
 beforeEach(() => store.clear());
@@ -53,11 +54,7 @@ describe('the carriers on offer', () => {
             const en = TRANSPORTS[i];
             assert.ok(t.detail.length > 20, `${t.id} has no German detail`);
             assert.notEqual(t.detail, en.detail, `${t.id}'s detail is still English`);
-            // 'Original Scratch Link (Apple)' is a name and stays put; the
-            // other three labels are sentences and must move.
-            if (t.id !== 'original') {
-                assert.notEqual(t.label, en.label, `${t.id}'s label is still English`);
-            }
+            assert.notEqual(t.label, en.label, `${t.id}'s label is still English`);
             if (en.why) assert.notEqual(t.why, en.why, `${t.id}'s reason is still English`);
         }
     });
@@ -87,20 +84,34 @@ describe('choosing one', () => {
 });
 
 describe('a choice that cannot run here', () => {
-    test('the Swift reference option is disabled even on Apple in the app', () => {
-        assert.ok(isNativeApp() && isApple());
-        const original = TRANSPORTS.find(t => t.id === 'original');
-        assert.equal(original.available(), false);
-        assert.equal(original.why, 'App connection pending');
+    test('the Swift reference option requires both the iOS marker and Tauri Channel', t => {
+        const previous = window;
+        t.after(() => define('window', previous));
+        store.set('bw-scratchlink-transport', 'original');
+        define('window', {__TAURI__: {core: {Channel: class {}}}});
+        assert.equal(originalTransportAvailable(), false);
+        assert.equal(getTransport(), 'auto');
+        window.__BRICKWRIGHT_SCRATCHLINK_ORIGINAL__ = true;
+        assert.equal(originalTransportAvailable(), true);
+        assert.equal(getTransport(), 'original');
+        delete window.__TAURI__.core.Channel;
+        assert.equal(getTransport(), 'auto');
+        delete window.__TAURI__;
+        assert.equal(getTransport(), 'auto');
     });
 
-    test('a saved Swift reference choice falls back to Automatic on Apple and Linux', t => {
-        const apple = navigator;
-        t.after(() => define('navigator', apple));
-        store.set('bw-scratchlink-transport', 'original');
-        assert.equal(getTransport(), 'auto');
-        define('navigator', {userAgent: 'Mozilla/5.0 (X11; Linux x86_64)'});
-        assert.equal(getTransport(), 'auto');
+    test('the iOS plugin and capability cover the Swift bridge commands', () => {
+        const tauri = resolve(LIB, '../../../../apps/tauri/src-tauri');
+        const capability = JSON.parse(readFileSync(resolve(tauri, 'capabilities/scratchlink-original.json'), 'utf8'));
+        const build = readFileSync(resolve(tauri, 'plugins/scratchlink-original/build.rs'), 'utf8');
+        const registration = readFileSync(resolve(tauri, 'plugins/scratchlink-original/src/lib.rs'), 'utf8');
+        assert.deepEqual(capability.platforms, ['iOS']);
+        assert.deepEqual(capability.windows, ['main']);
+        const commands = ['open_session', 'send_frame', 'close_session'];
+        assert.deepEqual(capability.permissions, commands.map(command =>
+            `scratchlink-original:allow-${command.replace('_', '-')}`));
+        for (const command of commands) assert.ok(build.includes(`"${command}"`));
+        assert.match(registration, /#\[cfg\(target_os = "ios"\)\]\n\s*let builder = builder\.js_init_script\("window\.__BRICKWRIGHT_SCRATCHLINK_ORIGINAL__/);
     });
 
     test('the native channel is not offered outside the app', () => {
@@ -112,11 +123,4 @@ describe('a choice that cannot run here', () => {
         define('window', {__TAURI__: {}, addEventListener: () => {}});
     });
 
-    test('iPadOS reporting as Macintosh still counts as Apple', () => {
-        // iPadOS sends a Macintosh UA. Treating that as "not Apple" would hide
-        // the carrier on exactly the device it was added for.
-        define('navigator', {userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)'});
-        assert.equal(isApple(), true);
-        define('navigator', {userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)'});
-    });
 });

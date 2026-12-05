@@ -32,7 +32,7 @@ Two separate choices, and confusing them wastes days — I did it twice.
 Bluetooth direct, Scratch Link, or a user-run bridge server. Untouched by
 anything below.
 
-**HOW the Scratch Link protocol reaches the radio** is ours, and three
+**HOW the Scratch Link protocol reaches the radio** is ours, and four
 carriers are available (Settings › "How Scratch Link connects…", `scratchlink-transport.js`):
 
 | carrier | what answers | where |
@@ -40,10 +40,11 @@ carriers are available (Settings › "How Scratch Link connects…", `scratchlin
 | `socket` | our Rust, over `ws://127.0.0.1:20111` | everywhere; the only one in a browser, where it reaches a desktop Scratch Link |
 | `native` | our Rust, over Tauri IPC — no socket at all | the installed app |
 | `auto` (default) | socket first, `native` if it never opens | everywhere |
+| `original` | the Scratch Foundation’s Swift BLE session over Tauri IPC | the iPhone and iPad app |
 
-Settings also lists **Original Scratch Link (Apple)** as unavailable. The Swift
-reference plugin is built for iOS. Connecting to it from the webview is still
-pending. A saved preference for it uses Automatic.
+When Original Scratch Link is selected, BLE uses the Swift session and
+Bluetooth Classic uses the native Rust channel. Other platforms use
+Automatic if a synced preference selects Original Scratch Link.
 
 ```
   extension (navigator.bluetooth)          extension ("scratchlink")      stock Scratch ext

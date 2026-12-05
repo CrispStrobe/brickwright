@@ -36,10 +36,10 @@ const L10N = Object.freeze({
         socketDetail: 'Talk to Brickwright’s built-in Scratch Link over ws://127.0.0.1:20111. The only carrier in a web browser, where it reaches a desktop Scratch Link.',
         nativeLabel: 'Native channel (no socket)',
         nativeDetail: 'Carry the same messages through the app itself, opening no socket at all. For webviews that refuse one.',
-        originalLabel: 'Original Scratch Link (Apple)',
-        originalDetail: 'The Scratch Foundation’s Swift reference implementation.',
+        originalLabel: 'Original Scratch Link (iPhone and iPad)',
+        originalDetail: 'Use the Swift reference implementation for BLE. Bluetooth Classic uses the native channel.',
         nativeWhy: 'only inside the installed app',
-        originalWhy: 'App connection pending',
+        originalWhy: 'only in the iPhone and iPad app',
         panelTitle: 'How Scratch Link connects',
         panelIntro: 'This is how the Scratch Link messages reach the radio. It does not change ' +
             'which connection an extension uses — that stays in the extension’s own blocks.',
@@ -53,10 +53,10 @@ const L10N = Object.freeze({
         socketDetail: 'Mit Brickwrights eingebautem Scratch Link über ws://127.0.0.1:20111 sprechen. In einem Webbrowser der einzige Weg, und dort erreicht er ein Scratch Link auf dem Rechner.',
         nativeLabel: 'Nativer Kanal (ohne Socket)',
         nativeDetail: 'Dieselben Nachrichten durch die App selbst tragen, ganz ohne Socket. Für Webviews, die keinen zulassen.',
-        originalLabel: 'Original Scratch Link (Apple)',
-        originalDetail: 'Die Swift-Referenzimplementierung der Scratch Foundation.',
+        originalLabel: 'Original Scratch Link (iPhone und iPad)',
+        originalDetail: 'Die Swift-Referenzimplementierung für BLE. Bluetooth Classic nutzt den nativen Kanal.',
         nativeWhy: 'nur in der installierten App',
-        originalWhy: 'App-Anbindung steht noch aus',
+        originalWhy: 'nur in der iPhone- und iPad-App',
         panelTitle: 'Wie Scratch Link verbindet',
         panelIntro: 'So erreichen die Scratch-Link-Nachrichten das Funkmodul. Es ändert nicht, ' +
             'welche Verbindung eine Erweiterung nutzt — das bleibt in ihren eigenen Blöcken.',
@@ -91,8 +91,7 @@ export const transportsFor = locale => [
         id: 'original',
         label: t(locale, 'originalLabel'),
         detail: t(locale, 'originalDetail'),
-        // The iOS plugin builds, but the webview still uses the Rust bridge.
-        available: () => false,
+        available: () => originalTransportAvailable(),
         why: t(locale, 'originalWhy'),
     },
 ];
@@ -108,17 +107,10 @@ export const TRANSPORTS = transportsFor('en');
 export const isNativeApp = () =>
     typeof window !== 'undefined' && typeof window.__TAURI__ !== 'undefined';
 
-/** @returns {boolean} true on an Apple platform, where the Swift path can run. */
-export const isApple = () => {
-    try {
-        const ua = String(navigator.userAgent || '');
-        // iPadOS reports as Macintosh, which is fine: both are Apple platforms
-        // and both can run the vendored Swift.
-        return /iPhone|iPad|iPod|Macintosh|Mac OS X/i.test(ua);
-    } catch (e) {
-        return false;
-    }
-};
+/** The iOS plugin sets the marker before the webview loads. */
+export const originalTransportAvailable = () => isNativeApp() &&
+    window.__BRICKWRIGHT_SCRATCHLINK_ORIGINAL__ === true &&
+    typeof window.__TAURI__.core?.Channel === 'function';
 
 /**
  * The chosen carrier, falling back to 'auto' for an unknown or unavailable one.

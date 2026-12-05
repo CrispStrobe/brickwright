@@ -20,44 +20,55 @@ import Tauri
 // very object it hands to BLESession.
 import PerfectWebSockets
 
-/// `kind` picks the session type, mirroring the socket route's URL path
-/// (`/scratch/ble` vs `/scratch/bt`).
-class OpenArgs: Decodable {
-    let kind: String?
+private struct OpenArgs: Decodable {
+    let kind: String
+    let sessionId: String
+    let channel: Channel
 }
 
-class SendArgs: Decodable {
+private struct SessionArgs: Decodable {
+    let sessionId: String
+}
+
+private struct SendArgs: Decodable {
+    let sessionId: String
     let frame: String
 }
 
 class ScratchLinkOriginalPlugin: Plugin {
-    /// One session at a time, matching the socket route where a single client
-    /// owns the adapter.
-    private var session: Session?
+    private var session: BLESession?
+    private var sessionId: String?
+
+    private func closeCurrentSession() {
+        let closing = session
+        session = nil
+        sessionId = nil
+        closing?.sessionWasClosed()
+    }
 
     @objc public func openSession(_ invoke: Invoke) throws {
         let args = try invoke.parseArgs(OpenArgs.self)
-        let kind = args.kind ?? "ble"
-
-        // Bluetooth Classic is NOT available from here. The reference's
-        // BTSession is macOS-only (IOBluetooth), which iOS does not have — on
-        // iOS, BTC goes through MFi ExternalAccessory, which bt_ios.rs already
-        // implements. Refusing plainly beats a session that cannot work.
-        guard kind == "ble" else {
-            invoke.reject("the original Scratch Link path supports BLE only on this platform; " +
-                          "Bluetooth Classic goes through the app's own MFi backend")
+        guard args.kind == "ble" else {
+            invoke.reject("Original Scratch Link supports BLE. Use the native bridge for Bluetooth Classic.")
             return
         }
 
         // Keep session commands on the same queue as CoreBluetooth delegates.
         DispatchQueue.main.async {
-            self.session?.sessionWasClosed()
-            self.session = nil
+            self.closeCurrentSession()
             let socket = WebSocket(onSend: { [weak self] frame in
-                self?.trigger("scratchlink://message", data: ["frame": frame])
+                guard self?.sessionId == args.sessionId else { return }
+                args.channel.send(["sessionId": args.sessionId, "frame": frame] as JsonObject)
             })
             do {
-                self.session = try BLESession(withSocket: socket)
+                let session = try BLESession(withSocket: socket)
+                session.onConnectionLost = { [weak self] reason in
+                    guard let self, self.sessionId == args.sessionId else { return }
+                    self.closeCurrentSession()
+                    args.channel.send(["sessionId": args.sessionId, "code": 1011, "reason": reason] as JsonObject)
+                }
+                self.session = session
+                self.sessionId = args.sessionId
                 invoke.resolve()
             } catch {
                 invoke.reject(error.localizedDescription)
@@ -68,8 +79,8 @@ class ScratchLinkOriginalPlugin: Plugin {
     @objc public func sendFrame(_ invoke: Invoke) throws {
         let args = try invoke.parseArgs(SendArgs.self)
         DispatchQueue.main.async {
-            guard let session = self.session else {
-                invoke.reject("the original Scratch Link session is not open")
+            guard self.sessionId == args.sessionId, let session = self.session else {
+                invoke.reject("The Original Scratch Link session is not open")
                 return
             }
             session.didReceiveText(args.frame)
@@ -78,9 +89,11 @@ class ScratchLinkOriginalPlugin: Plugin {
     }
 
     @objc public func closeSession(_ invoke: Invoke) throws {
+        let args = try invoke.parseArgs(SessionArgs.self)
         DispatchQueue.main.async {
-            self.session?.sessionWasClosed()
-            self.session = nil
+            if self.sessionId == args.sessionId {
+                self.closeCurrentSession()
+            }
             invoke.resolve()
         }
     }
