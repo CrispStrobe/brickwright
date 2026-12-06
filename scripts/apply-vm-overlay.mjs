@@ -17,9 +17,15 @@ import path from 'node:path';
 import {patchArcadeSettingsSB3} from './lib/arcade-settings-sb3-hooks.mjs';
 import {patchArcadeManagedThread} from './lib/arcade-managed-thread-hooks.mjs';
 import {patchSavedProjectDeviceReset} from './lib/saved-project-device-vm-hooks.mjs';
+import {patchPeripheralEventForwarding, patchPeripheralScanComplete} from './lib/peripheral-event-vm-hooks.mjs';
 import {patchExtensionPrimitiveCaches} from './lib/extension-primitive-cache-hooks.mjs';
 import {patchNestedExecuteContext} from './lib/nested-execute-context-hooks.mjs';
 import {patchPaletteStructure} from './lib/palette-hooks.mjs';
+import {patchMicrobitBleDriver} from './lib/microbit-ble-vm-hooks.mjs';
+import {patchGoDirectBleDriver} from './lib/go-direct-ble-vm-hooks.mjs';
+import {patchEv3ClassicDriver} from './lib/ev3-classic-vm-hooks.mjs';
+import {patchBoostBleDriver} from './lib/boost-ble-vm-hooks.mjs';
+import {patchWedo2BleDriver} from './lib/wedo2-ble-vm-hooks.mjs';
 
 const ROOT = process.cwd();
 const SRC = path.join(ROOT, 'overlay', 'scratch-vm');
@@ -32,6 +38,17 @@ if (!existsSync(DEST)) {
 }
 cpSync(SRC, DEST, { recursive: true });
 console.log('  applied scratch-vm overlay onto node_modules/scratch-vm (built-in extensions)');
+
+const microbitPath = path.join(DEST, 'src', 'extensions', 'scratch3_microbit', 'index.js');
+writeFileSync(microbitPath, patchMicrobitBleDriver(readFileSync(microbitPath, 'utf8')));
+const goDirectPath = path.join(DEST, 'src', 'extensions', 'scratch3_gdx_for', 'index.js');
+writeFileSync(goDirectPath, patchGoDirectBleDriver(readFileSync(goDirectPath, 'utf8')));
+const ev3Path = path.join(DEST, 'src', 'extensions', 'scratch3_ev3', 'index.js');
+writeFileSync(ev3Path, patchEv3ClassicDriver(readFileSync(ev3Path, 'utf8')));
+const boostPath = path.join(DEST, 'src', 'extensions', 'scratch3_boost', 'index.js');
+writeFileSync(boostPath, patchBoostBleDriver(readFileSync(boostPath, 'utf8')));
+const wedo2Path = path.join(DEST, 'src', 'extensions', 'scratch3_wedo2', 'index.js');
+writeFileSync(wedo2Path, patchWedo2BleDriver(readFileSync(wedo2Path, 'utf8')));
 
 // GUI and native constraints must resolve the SAME installed source module.
 // Upstream exports only its conditional root. Preserve that root verbatim and
@@ -91,7 +108,7 @@ class Runtime extends EventEmitter {`);
 module.exports = Runtime;`);
     return source;
 }
-let rt = readFileSync(runtimePath, 'utf8');
+let rt = patchPeripheralScanComplete(readFileSync(runtimePath, 'utf8'));
 rt = patchExtensionResultOrigins(rt);
 rt = patchExtensionPrimitiveCaches(rt);
 rt = patchPaletteStructure(rt);
@@ -550,7 +567,7 @@ if (vm2.includes(deserPatch)) {
     console.error('  ! virtual-machine.js deserializeProject anchor not found');
     process.exit(1);
 }
-writeFileSync(vmPath2, patchSavedProjectDeviceReset(readFileSync(vmPath2, 'utf8')));
+writeFileSync(vmPath2, patchPeripheralEventForwarding(patchSavedProjectDeviceReset(readFileSync(vmPath2, 'utf8'))));
 vm2 = readFileSync(vmPath2, 'utf8');
 const vmSetStcAnchor = '    installTargets (targets, extensions, wholeProject) {';
 const vmSetStcPatch = `    /**

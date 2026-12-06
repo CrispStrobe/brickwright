@@ -130,3 +130,16 @@ test('timedReplaySupport names EVERY missing capability, not the first', () => {
         outputGate: createHistoricalOutputGate({publishState () {}})
     }), /replayToInputBoundary/);
 });
+
+test('discarding displaced history clears output suppression without publishing its state', () => {
+    const events = [];
+    const gate = createHistoricalOutputGate({publishState: state => events.push(state)});
+    assert.equal(gate.begin().accepted, true);
+    gate.emit({serial: 'old'});
+    gate.discard();
+    assert.deepEqual(events, []);
+    assert.deepEqual(gate.status(), {historical: false, synchronized: false, suppressedEffects: 0});
+    assert.equal(gate.begin().accepted, true);
+    gate.resynchronize({serial: 'current'});
+    assert.deepEqual(events, [{serial: 'current'}]);
+});

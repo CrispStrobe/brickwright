@@ -10,12 +10,12 @@ const gallery = 'overlay/scratch-gui/examples/';
 const index = JSON.parse(read(`${gallery}index.json`));
 
 // Execute the production source loading path without booting the full editor.
-function cp1Loader () {
+function cp1Loader (applyControllerLayout = async () => false) {
     const events = [];
     const state = {machineBooted: false};
     const host = {state, props: {vm: {runtime: {}}},
         setState: patch => Object.assign(state, patch), selectKim1 () {}, showControllerDock () {},
-        applyControllerLayout: async () => false, readStc: () => null, publishExampleTitle () {}};
+        applyControllerLayout, readStc: () => null, publishExampleTitle () {}};
     const storage = new Map();
     const localStorage = {setItem: (key, value) => storage.set(key, value)};
     const window = {dispatchEvent: event => {
@@ -28,6 +28,7 @@ function cp1Loader () {
     }};
     const activate = codeEditorMethod(tab, 'activateCp1Circuit (data, useDefaultMonitor = false) {');
     const loadExample = codeEditorMethod(tab, 'async loadExample (ex, opts) {');
+    const retire = codeEditorMethod(tab, 'retireCircuitDebugger (projectReplaced = false) {');
     let circuit;
     let sourceRequested;
     const pendingSource = new Promise(resolve => { sourceRequested = resolve; });
@@ -38,7 +39,7 @@ function cp1Loader () {
     };
     const Event = class { constructor(type, {detail} = {}) { Object.assign(this, {type, detail}); } };
     Object.assign(host, new Function('window', 'localStorage', 'fetch', 'CustomEvent', 'normalizeDeviceId',
-        `return {${activate}, ${loadExample}};`)(window, localStorage, fetch, Event, value => value));
+        `return {${activate}, ${retire}, ${loadExample}};`)(window, localStorage, fetch, Event, value => value));
     const load = (entry, data) => {
         circuit = {wires: [], ...data};
         return host.loadExample({...entry, files: {...entry.files, circuit: 'bench.json'}}, {circuitOnly: true});
@@ -84,4 +85,28 @@ test('a replaced CP1 example cannot publish its late source', async () => {
     assert.deepEqual(await pending, {ok: false, cancelled: true});
     assert.equal(fixture.storage.has('bw-cp1-workspace'), false);
     assert.deepEqual(fixture.events, []);
+});
+
+test('a CP1 source that has already downloaded waits for the gallery replacement', async () => {
+    const entry = index.find(ex => ex.id === 'cp1-first-display');
+    const circuit = JSON.parse(read(`${gallery}${entry.files.circuit}`));
+    const waiting = Promise.withResolvers();
+    const finish = Promise.withResolvers();
+    const fixture = cp1Loader(async example => {
+        if (example.id !== entry.id) return false;
+        waiting.resolve();
+        return finish.promise;
+    });
+    const old = fixture.load(entry, circuit);
+    try {
+        await Promise.race([waiting.promise, old.then(() => assert.fail('CP1 load ended before its layout'))]);
+        assert.deepEqual(fixture.events, []);
+        assert.equal(fixture.storage.has('bw-cp1-workspace'), false);
+        assert.equal((await fixture.load({id: 'passive', files: {}}, {parts: [{kind: 'resistor'}]})).ok, true);
+    } finally {
+        finish.resolve(false);
+    }
+    assert.deepEqual(await old, {ok: false, cancelled: true});
+    assert.deepEqual(fixture.events, []);
+    assert.equal(fixture.storage.has('bw-cp1-workspace'), false);
 });

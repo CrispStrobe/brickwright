@@ -231,18 +231,21 @@ test('the Circuit bench handler refuses a delayed replacement from an earlier re
     const methods = source.slice(source.indexOf('        this._benchHandler ='),
         source.indexOf("        window.addEventListener('bw-example-bench'"));
     const old = deferred(), patches = [];
-    const install = new Function('fetch', 'normalizeDeviceId', methods);
+    let retired = 0;
+    const install = new Function('fetch', 'normalizeDeviceId', 'window', methods);
     const circuit = {_markReactUpdate () {}, setState: update => {
         const patch = typeof update === 'function' ? update({}) : update;
         if (patch) patches.push(patch);
-    }};
+    }, retireCircuitDebugger () { retired++; }, _firmwareCircuitRequest: {}};
     const data = id => ({ok: true, json: async () => ({parts: [{id}], wires: []})});
-    install.call(circuit, url => url.endsWith('old.json') ? old.promise : data('new'), value => value);
+    install.call(circuit, url => url.endsWith('old.json') ? old.promise : data('new'), value => value, {});
     const earlier = circuit._benchHandler({detail: {benchPath: 'old.json', device: 'z80'}});
     await circuit._benchHandler({detail: {benchPath: 'new.json', device: 'pico'}});
     old.resolve(data('old'));
     await earlier;
     assert.deepEqual(patches.map(patch => patch.circuitData.parts[0].id), ['new']);
+    assert.equal(retired, 1);
+    assert.equal(circuit._firmwareCircuitRequest, null);
 });
 
 test('a late Circuit gallery confirmation cannot start loading a superseded project', async () => {

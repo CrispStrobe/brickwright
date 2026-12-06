@@ -19,35 +19,33 @@ const ScanningStep = props => {
     const showUpdate = !!(props.onUpdatePeripheral && !props.scanning);
     return (<Box className={styles.body}>
         <Box className={styles.activityArea}>
-            {props.scanning ? (
-                props.peripheralList.length === 0 ? (
-                    <div className={styles.activityAreaInfo}>
-                        <div className={styles.centeredRow}>
-                            <img
-                                className={classNames(styles.radarSmall, styles.radarSpin)}
-                                src={radarIcon}
-                            />
-                            <FormattedMessage
-                                defaultMessage="Looking for devices"
-                                description="Text shown while scanning for devices"
-                                id="gui.connection.scanning.lookingforperipherals"
-                            />
-                        </div>
+            {props.peripheralList.length > 0 ? (
+                <div className={styles.peripheralTilePane}>
+                    {props.peripheralList.map(peripheral => (
+                        <PeripheralTile
+                            connectionSmallIconURL={props.connectionSmallIconURL}
+                            key={peripheral.peripheralId}
+                            name={peripheral.name}
+                            peripheralId={peripheral.peripheralId}
+                            rssi={peripheral.rssi}
+                            onConnecting={props.onConnecting}
+                        />
+                    ))}
+                </div>
+            ) : props.scanning ? (
+                <div className={styles.activityAreaInfo}>
+                    <div className={styles.centeredRow}>
+                        <img
+                            className={classNames(styles.radarSmall, styles.radarSpin)}
+                            src={radarIcon}
+                        />
+                        <FormattedMessage
+                            defaultMessage="Looking for devices"
+                            description="Text shown while scanning for devices"
+                            id="gui.connection.scanning.lookingforperipherals"
+                        />
                     </div>
-                ) : (
-                    <div className={styles.peripheralTilePane}>
-                        {props.peripheralList.map(peripheral =>
-                            (<PeripheralTile
-                                connectionSmallIconURL={props.connectionSmallIconURL}
-                                key={peripheral.peripheralId}
-                                name={peripheral.name}
-                                peripheralId={peripheral.peripheralId}
-                                rssi={peripheral.rssi}
-                                onConnecting={props.onConnecting}
-                            />)
-                        )}
-                    </div>
-                )
+                </div>
             ) : (
                 <Box className={styles.centeredRow}>
                     <img
@@ -65,8 +63,7 @@ const ScanningStep = props => {
         </Box>
         <Box className={styles.bottomArea}>
             <Box className={classNames(styles.bottomAreaItem, styles.instructions)}>
-                {(props.scanning || props.peripheralList.length > 0) && (
-                    // Show this message if we're still scanning OR if we've found devices
+                {props.peripheralList.length > 0 && (
                     <FormattedMessage
                         defaultMessage="Select your device in the list above."
                         description="Prompt for choosing a device to connect to"

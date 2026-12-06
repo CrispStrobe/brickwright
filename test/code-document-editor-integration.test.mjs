@@ -11,7 +11,7 @@ import {hardwareCodeExamples} from '../overlay/scratch-gui/src/lib/code-example-
 import SB3Creator from '../overlay/scratch-gui/src/lib/sb3-creator.js';
 import readCowgol from '../overlay/scratch-gui/src/lib/sb3-creator-cowgol-reader.js';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
-import {createCodeDocument, selectCodeDocumentLanguage, addCodeProjection,
+import {createCodeDocument, selectCodeDocumentLanguage, selectPascalEngine, addCodeProjection,
     CODE_DOCUMENT_MAX_BYTES, OWNED_CONSOLE_EXECUTION} from '../overlay/scratch-gui/src/lib/code-source-document.js';
 
 const source = readFileSync(new URL(
@@ -878,4 +878,82 @@ test('opening the generic 8052 gallery example selects its UART machine and ACK 
     assert.equal(editor.state.codeDocument.code, example.source);
     assert.equal(editor.state['run:c:generic-8052'], 'bw-ack-run');
     assert.deepEqual(titles, [example.title.en]);
+});
+
+test('gallery replacements and machine switches retain other Pascal dialect drafts in the saved project', async () => {
+    const records = new Map();
+    const Editor = codeDocumentEditorClass(source, methods + '\n' + exampleMethods, {
+        pickLocale: () => 'en', confirmAsync: async () => true, setProjectTitle: title => ({title}),
+        DEVICE_BY_ID: {i8086: {}}, window: {}, BW_AUTOSAVE_KEY: 'bw-code-autosave',
+        DOS_SOURCE_LANGUAGES: {sql: 'i80386', logo: 'i8086'},
+        localStorage: {getItem: key => records.get(key), setItem: (key, value) => records.set(key, value)}
+    });
+    const makeEditor = () => {
+        const e = new Editor();
+        e.props = {locale: 'en', vm: {runtime: {}}, dispatch () {}};
+        e.state = {buffers: {}, codeExampleLibrary: {codeExampleMachines, resolveCodeExampleTarget, codeExampleBasicProfile}};
+        e.setState = applyEditorState;
+        e.publishGameControls = () => {};
+        e.L = {stError: String};
+        return e;
+    };
+    const previous = 'program Future;\r\n{ Größe Δ } begin end.\r\n';
+    const pascal = createCodeDocument({lang: 'pascal', code: previous,
+        pascal: {engine: 'future-dialect', provider: 'future-provider', profiles: {'scratch-stage': 'future-action'}}});
+    const e = makeEditor();
+    e.setState(e.codeDocumentState(pascal));
+    const ackSource = 'program New;\r\n{ Prüfsumme } begin end.\r\n';
+    await e.chooseCodeExample({id: 'next', title: 'Next', language: 'pascal', source: ackSource}, null);
+    assert.equal(e.activeCode(), ackSource);
+    assert.equal(e.state.codeDocument.pascal.drafts['future-dialect'].code, previous);
+    await e.chooseCodeExample({id: 'cross', title: 'Cross', language: 'c', machine: 'i8086', source: 'int x;'}, 'i8086');
+    assert.equal(e.state.codeDocument.code, 'int x;');
+    assert.equal(e.state.codeDocument.target, 'i8086');
+    await e.switchTab('pascal');
+    assert.equal(e.activeCode(), ackSource);
+    assert.equal(e.writeAutosave(), true);
+    const reopened = makeEditor();
+    reopened.setState(reopened.codeDocumentState(reopened.readAutosave()));
+    assert.equal(reopened.codeDevice(), 'i8086');
+    assert.equal(reopened.activeCode(), ackSource);
+    openedFuture(reopened);
+
+    await e.chooseCodeExample({id: 'worksheet', title: 'SQL', language: 'sql', machine: 'i80386', source: 'SELECT 42;'}, 'i80386');
+    assert.equal(e.writeAutosave(), true);
+    const guest = makeEditor();
+    guest.setState(guest.codeDocumentState(guest.readAutosave()));
+    assert.equal(guest.activeCode(), 'SELECT 42;');
+    await guest.switchTab('pascal');
+    assert.equal(guest.activeCode(), ackSource);
+    openedFuture(guest);
+
+    function openedFuture (pane) {
+        pane.setState(pane.codeDocumentState(selectPascalEngine(pane.codeDocumentSnapshot(), 'future-dialect')));
+        assert.equal(pane.activeCode(), previous);
+        assert.equal(pane.state.codeDocument.pascal.provider, 'future-provider');
+    }
+});
+
+test('opening the P5 checksum uses its Stage profile and restores the original ACK source separately', async () => {
+    const Editor = codeDocumentEditorClass(source, methods + '\n' + exampleMethods, {
+        pickLocale: () => 'en', confirmAsync: async () => true, setProjectTitle: title => ({title}),
+        window: {}, localStorage: {getItem: () => null}
+    });
+    const pane = new Editor();
+    pane.props = {locale: 'en', vm: {runtime: {}}, dispatch () {}};
+    pane.state = {buffers: {}, codeExampleLibrary: {codeExampleMachines, resolveCodeExampleTarget, codeExampleBasicProfile}};
+    pane.setState = applyEditorState;
+    pane.publishGameControls = () => {};
+    pane.L = {stError: String};
+    const original = 'program Prior;\r\n{ Ä } begin end.\r\n';
+    pane.setState(pane.codeDocumentState(createCodeDocument({lang: 'pascal', code: original,
+        pascal: {engine: 'ack', provider: null, profiles: {'scratch-stage': 'bw-ack-in-app-em44-run'}}})));
+    const lesson = examplesForCode.find(item => item.id === 'pascal-crisplib-crc16-p5');
+    await pane.chooseCodeExample(lesson, null);
+    assert.equal(pane.activeCode(), lesson.source);
+    assert.equal(pane.codeDevice(), null);
+    assert.equal(pane.codeActionPreference('run:pascal:'), lesson.runProfile);
+    assert.equal(pane.state.codeDocument.pascal.engine, 'pascal-p5');
+    assert.equal(pane.state.codeDocument.pascal.provider, 'standalone-pascal');
+    assert.equal(selectPascalEngine(pane.codeDocumentSnapshot(), 'ack').code, original);
 });

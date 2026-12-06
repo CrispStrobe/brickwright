@@ -403,14 +403,16 @@ for (const outcome of ['success', 'failure']) {
         const applying = Promise.withResolvers(), replacement = Promise.withResolvers();
         const f = fixture({device: 'pico', lang: 'python', code: 'print(42)', dock: 'right'});
         f.vm.runtime.circuitModel = {toJSON: () => ({parts: [{id: 'pico'}]})};
-        f.editor.applyMachineCircuit = () => { applying.resolve(); return replacement.promise; };
+        f.editor.applyMachineCircuit = (_data, options) => { applying.resolve(options); return replacement.promise; };
         let rollbacks = 0;
         f.editor.restoreMachineSnapshot = async () => { rollbacks++; };
         f.editor.L.stError = String;
         f.editor.selectPythonRunProfile('__all_profiles__');
         const old = f.editor.selectPythonRunProfile('microbit-simulator');
-        await applying.promise;
+        const {isCurrent} = await applying.promise;
+        assert.equal(isCurrent(), true);
         await f.editor.selectPythonRunProfile('calliope-simulator');
+        assert.equal(isCurrent(), false);
         if (outcome === 'success') replacement.resolve();
         else replacement.reject(new Error('old circuit failure'));
         await old;

@@ -671,6 +671,10 @@ class Runtime extends EventEmitter {
         return 'PERIPHERAL_SCAN_TIMEOUT';
     }
 
+    static get PERIPHERAL_SCAN_COMPLETE () {
+        return 'PERIPHERAL_SCAN_COMPLETE';
+    }
+
     /**
      * Event name to indicate that the microphone is being used to stream audio.
      * @const {string}

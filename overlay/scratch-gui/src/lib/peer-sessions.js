@@ -182,7 +182,7 @@ const receiveCode = payload => {
         lang: payload.lang, code: payload.code
     }));
     window.dispatchEvent(new CustomEvent('bw-project-bundle-loaded',
-        {detail: {outcome: 'loaded'}}));
+        {detail: {outcome: 'loaded', codeOnly: true}}));
     return {accepted: true};
 };
 

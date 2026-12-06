@@ -4586,7 +4586,19 @@ jobs:
         id: bw_browser_code_in_app_compilers
         timeout-minutes: 8  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
         if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
-        run: node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-code-in-app-compilers.mjs http://127.0.0.1:8617/ --ack-cowgol-only
+        run: |
+          node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-code-in-app-compilers.mjs http://127.0.0.1:8617/ --ack-cowgol-separate-crc
+          node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-code-pascal-crc.mjs http://127.0.0.1:8617/
+          node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-pascal-crc-modules.mjs
+          node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-gpascal-modules.mjs
+          node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-code-gpascal.mjs http://127.0.0.1:8617/
+      - name: Browser gate — edited Pascal-P5 on Stage
+        id: bw_browser_code_pascal_p5
+        timeout-minutes: 8  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        run: |
+          python3 services/pascal-variants/p5/stage.py --check --emitted --destination packages/scratch-gui/build/static/pascal-p5
+          node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-code-pascal-p5.mjs http://127.0.0.1:8617/
       - name: Browser gate — ATtiny88 thermostat and Arduboy examples
         id: bw_browser_thermostat_arduboy
         timeout-minutes: 8  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
@@ -4968,6 +4980,7 @@ jobs:
             bw_browser_code_c_cp1_routes	${{ steps['bw_browser_code_c_cp1_routes'].outcome }}	${{ steps['bw_browser_code_c_cp1_routes'].conclusion }}
             bw_browser_code_example_profiles	${{ steps['bw_browser_code_example_profiles'].outcome }}	${{ steps['bw_browser_code_example_profiles'].conclusion }}
             bw_browser_code_in_app_compilers	${{ steps['bw_browser_code_in_app_compilers'].outcome }}	${{ steps['bw_browser_code_in_app_compilers'].conclusion }}
+            bw_browser_code_pascal_p5	${{ steps['bw_browser_code_pascal_p5'].outcome }}	${{ steps['bw_browser_code_pascal_p5'].conclusion }}
             bw_browser_thermostat_arduboy	${{ steps['bw_browser_thermostat_arduboy'].outcome }}	${{ steps['bw_browser_thermostat_arduboy'].conclusion }}
             bw_browser_crispbasic_packaged_cpm	${{ steps['bw_browser_crispbasic_packaged_cpm'].outcome }}	${{ steps['bw_browser_crispbasic_packaged_cpm'].conclusion }}
         run: node scripts/audit-job-steps.mjs --shard ${{ matrix.shard }} --runner-terminals-v1

@@ -33,7 +33,7 @@
  */
 
 import {bleLog} from './ble-diagnostics.js';
-import {getSession, getNativeStatus, isNativeApp} from './native-ble.js';
+import {advertisedBluetoothDevice, getSession, getNativeStatus, isNativeApp} from './native-ble.js';
 
 /* ------------------------------------------------------------------ uuids */
 
@@ -82,6 +82,7 @@ const CHARACTERISTIC_NAMES = {
 const BASE_UUID_SUFFIX = '-0000-1000-8000-00805f9b34fb';
 const FULL_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const MAX_GATT_VALUE_BYTES = 512;
+const MAX_PENDING_NOTIFICATIONS = 32;
 
 const resolveUuid = (value, names) => {
     if (typeof value === 'number') {
@@ -145,9 +146,13 @@ const L10N = {
         scanFailed: 'Der Bluetooth-Scan konnte nicht gestartet werden.',
         adapterUnavailable: 'Der Bluetooth-Dienst konnte den Adapter nicht initialisieren.',
         bluetoothUnavailable: 'Bluetooth ist auf diesem Gerät nicht verfügbar.',
+        stockConnectionActive: 'Trenne das Bluetooth-Gerät, bevor du mit Scratch Link erneut suchst.',
+        stockScanActive: 'Schließe die Bluetooth-Geräteauswahl, bevor du eine Verbindung herstellst.',
+        stockSelectionExpired: 'Wähle das Gerät erneut aus, um eine Verbindung mit Scratch Link herzustellen.',
         busy: 'Ein Bluetooth-Gerät wird bereits ausgewählt.',
         disconnected: 'Die Bluetooth-Verbindung wurde getrennt.',
         selectionExpired: 'Die Bluetooth-Sitzung wurde beendet. Wähle das Gerät erneut aus.',
+        selectionBeingForgotten: 'Das Bluetooth-Gerät wird gerade aus der Auswahl entfernt.',
         connectCancelled: 'Der Bluetooth-Verbindungsaufbau wurde abgebrochen.',
         selectionUnavailable: 'Das ausgewählte Bluetooth-Gerät ist nicht mehr verfügbar.',
         retryingSelection: 'Das Gerät ist nicht mehr verfügbar. Erneute Suche…'
@@ -165,9 +170,13 @@ const EN = {
     scanFailed: 'The Bluetooth scan could not start.',
     adapterUnavailable: 'The Bluetooth service could not initialize the adapter.',
     bluetoothUnavailable: 'Bluetooth is unavailable on this device.',
+    stockConnectionActive: 'Disconnect the Bluetooth device before scanning again with Scratch Link.',
+    stockScanActive: 'Close the Bluetooth device chooser before connecting.',
+    stockSelectionExpired: 'Select the device again before connecting with Scratch Link.',
     busy: 'A Bluetooth device chooser is already open.',
     disconnected: 'The Bluetooth connection closed.',
     selectionExpired: 'The Bluetooth session ended. Select the device again.',
+    selectionBeingForgotten: 'The Bluetooth device is being forgotten.',
     connectCancelled: 'The Bluetooth connection attempt was cancelled.',
     selectionUnavailable: 'The selected Bluetooth device is no longer available.',
     retryingSelection: 'That device is no longer available. Searching again…'
@@ -248,18 +257,31 @@ const chooseDevice = ({onCancel}) => {
     overlay.appendChild(card);
 
     const previousFocus = document.activeElement;
-    const background = [...document.body.children].filter(element => !element.hasAttribute('inert'));
+    const background = new Set();
+    const disableBackground = () => {
+        if (!overlay.isConnected) return;
+        for (const element of document.body.children) {
+            if (element === overlay || element.hasAttribute('inert')) continue;
+            element.setAttribute('inert', '');
+            background.add(element);
+        }
+    };
     document.body.appendChild(overlay);
-    background.forEach(element => element.setAttribute('inert', ''));
+    disableBackground();
+    const observer = typeof MutationObserver === 'function' ? new MutationObserver(disableBackground) : null;
+    observer?.observe(document.body, {childList: true});
 
     let settle = null;
     let settled = false;
+    let noRowsMessage = null;
     const seen = new Map();
 
     const finish = fn => {
         if (settled) return;
         settled = true;
         document.removeEventListener('keydown', onKeyDown, {capture: true});
+        document.removeEventListener('focusin', onFocusIn, {capture: true});
+        observer?.disconnect();
         if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
         background.forEach(element => element.removeAttribute('inert'));
         if (previousFocus?.isConnected && previousFocus !== document.body) {
@@ -279,6 +301,17 @@ const chooseDevice = ({onCancel}) => {
         settle.reject(err);
     });
 
+    const rejectEmptyChooser = () => finish(() => {
+        settle.reject(new DOMException(noRowsMessage, 'NotFoundError'));
+    });
+
+    const endScan = (message, emptyMessage = message) => {
+        if (settled || noRowsMessage !== null) return;
+        noRowsMessage = emptyMessage;
+        if (seen.size) statusLine.textContent = message;
+        else rejectEmptyChooser();
+    };
+
     const onKeyDown = event => {
         // The modal owns the keyboard while it is open. Leave native button activation intact.
         event.stopPropagation();
@@ -295,14 +328,23 @@ const chooseDevice = ({onCancel}) => {
         }
     };
 
+    const onFocusIn = event => {
+        if (!overlay.contains(event.target)) cancel.focus();
+    };
+
     cancel.addEventListener('click', cancelSelection);
     document.addEventListener('keydown', onKeyDown, {capture: true});
+    document.addEventListener('focusin', onFocusIn, {capture: true});
     cancel.focus();
 
     return {
         promise,
         add (device) {
-            if (settled || seen.has(device.id)) return;
+            if (settled || noRowsMessage !== null) return;
+            if (seen.has(device.id)) {
+                this.update(device);
+                return;
+            }
             statusLine.textContent = tx('tap');
             const button = el('button', 'display:block;width:100%;text-align:left;background:none;' +
                 'border:0;border-bottom:1px solid #f0f3f6;padding:13px 18px;font:inherit;cursor:pointer;outline-offset:-3px;');
@@ -333,33 +375,21 @@ const chooseDevice = ({onCancel}) => {
             const row = seen.get(id);
             if (settled || !row) return;
             const hadFocus = document.activeElement === row.button;
+            const position = Array.from(list.children).indexOf(row.button);
             seen.delete(id);
             list.removeChild(row.button);
-            if (hadFocus) (list.children[0] || cancel).focus();
-            if (seen.size === 0) this.setStatus(tx('searching'));
+            if (hadFocus) (list.children[position] || list.children[position - 1] || cancel).focus();
+            if (seen.size === 0) {
+                if (noRowsMessage !== null) rejectEmptyChooser();
+                else this.setStatus(tx('searching'));
+            }
         },
         setStatus (text) {
             if (!settled) statusLine.textContent = text;
         },
-        /**
-         * Give up with a reason.
-         * @param {string} message shown instead, once a device is already listed —
-         *   the user can still pick it, so this must not close the chooser.
-         */
-        fail (message) {
-            if (seen.size > 0) {
-                this.setStatus(message);
-                return;
-            }
-            finish(() => {
-                const err = new Error(message);
-                err.name = 'NotFoundError';
-                settle.reject(err);
-            });
-        },
+        fail: endScan,
         complete () {
-            if (seen.size > 0) this.setStatus(tx('finished'));
-            else this.fail(tx('none'));
+            endScan(tx('finished'), tx('none'));
         },
         /**
          * Take the chooser down without anyone having chosen. Used when the
@@ -403,6 +433,10 @@ const propertiesForCharacteristic = properties => {
 const isUnsupportedMethod = error => (
     error.code === -32601 || /unknown method|method not found/i.test(error.message)
 );
+
+// Stock Scratch Link sends only the value. One subscription per socket
+// gives that value an unambiguous characteristic.
+const unqualifiedSubscriptions = new WeakMap();
 
 const defineEventHandler = (prototype, type) => {
     const handlers = new WeakMap();
@@ -548,28 +582,52 @@ class BluetoothRemoteGATTCharacteristic extends EventTarget {
             return this;
         }
 
-        const subscription = {deliver: true, canStop: true};
-        const off = connection.session.on('characteristicDidChange', params => {
-            if (!subscription.deliver || this._pendingNotificationStops) return;
+        const {session, unqualifiedNotifications} = connection;
+        if (unqualifiedNotifications && unqualifiedSubscriptions.has(session)) {
+            throw new DOMException('Stock Scratch Link supports one unqualified notification subscription at a time.',
+                'NotSupportedError');
+        }
+        const subscription = {deliver: true, canStop: true, pendingValues: []};
+        const canDeliver = () => this._subscription === subscription &&
+            subscription.deliver && !this._pendingNotificationStops;
+        const off = session.on('characteristicDidChange', params => {
+            if (!canDeliver()) return;
             if (typeof params?.message !== 'string') return;
             if (params.encoding != null && params.encoding !== 'base64') return;
             let value;
             try {
-                if (characteristicUuid(params.characteristicId) !== this.uuid) return;
-                if (params.serviceId != null && canonicalUuid(params.serviceId) !== this.service.uuid) return;
+                const unqualified = params.characteristicId === undefined && params.serviceId === undefined;
+                if (!unqualified || unqualifiedSubscriptions.get(session) !== subscription) {
+                    if (characteristicUuid(params.characteristicId) !== this.uuid) return;
+                    if (params.serviceId != null && canonicalUuid(params.serviceId) !== this.service.uuid) return;
+                }
                 // Older Scratch Link peers can omit the encoding tag on notifications.
                 value = fromBase64(params.message);
             } catch {
                 return;
             }
-            this._publishValue(value);
+            if (value.byteLength > MAX_GATT_VALUE_BYTES) return;
+            const pending = subscription.pendingValues;
+            if (pending) {
+                if (pending.length === MAX_PENDING_NOTIFICATIONS) pending.shift();
+                pending.push(value);
+            } else {
+                this._publishValue(value);
+            }
         });
+        subscription.discardPending = () => {
+            clearTimeout(subscription.deliveryTimer);
+            subscription.pendingValues = null;
+        };
         subscription.unsubscribe = () => {
+            subscription.discardPending();
             off();
+            if (unqualifiedSubscriptions.get(session) === subscription) unqualifiedSubscriptions.delete(session);
             connection.notifications.delete(subscription.unsubscribe);
             if (this._subscription === subscription) this._subscription = null;
         };
         this._subscription = subscription;
+        if (unqualifiedNotifications) unqualifiedSubscriptions.set(session, subscription);
         connection.notifications.add(subscription.unsubscribe);
         try {
             await this.service._request('startNotifications', {
@@ -581,6 +639,19 @@ class BluetoothRemoteGATTCharacteristic extends EventTarget {
             subscription.unsubscribe();
             throw e;
         }
+        if (subscription.pendingValues.length) {
+            // Let callers attach their handlers after startNotifications resolves.
+            subscription.deliveryTimer = setTimeout(() => {
+                const pending = subscription.pendingValues;
+                subscription.discardPending();
+                for (const value of pending) {
+                    if (!canDeliver()) break;
+                    this._publishValue(value);
+                }
+            }, 0);
+        } else {
+            subscription.discardPending();
+        }
         bleLog('info', 'ble', 'notifications started', this.uuid);
         return this;
     }
@@ -589,6 +660,7 @@ class BluetoothRemoteGATTCharacteristic extends EventTarget {
         const subscription = this._subscription;
         if (!subscription) return this;
         subscription.deliver = false;
+        subscription.discardPending();
         if (!subscription.canStop) return this;
         try {
             await this.service._request('stopNotifications', {
@@ -666,6 +738,9 @@ class BluetoothRemoteGATTService {
 
 const selectedDevices = new Map();
 const selectionActions = new Map();
+const stockConnections = new Set();
+let stockScanInProgress = false;
+let stockSelection = null;
 
 // Keep native grants and the device list in the same order when a chooser
 // confirms a device while a forget request for that device is pending.
@@ -688,8 +763,10 @@ const supportsSessionSelections = status => (
 let nextDisconnectToken = 0;
 
 class BluetoothRemoteGATTServer {
-    constructor (device, capabilities = {}) {
+    constructor (device, status) {
+        const capabilities = status ?? {};
         this.device = device;
+        this._usesStockScratchLink = status === null;
         this._canDisconnect = capabilities.gattDisconnect === true;
         this._watchDisconnect = capabilities.gattDisconnectNotification === true;
         this._canCancelConnect = capabilities.cancelGattConnect === true;
@@ -702,21 +779,37 @@ class BluetoothRemoteGATTServer {
     }
 
     connect () {
+        if (this.device._forgetting) {
+            return Promise.reject(new DOMException(tx('selectionBeingForgotten'), 'NetworkError'));
+        }
+        if (this._usesStockScratchLink && stockScanInProgress) {
+            return Promise.reject(new DOMException(tx('stockScanActive'), 'InvalidStateError'));
+        }
         if (this._disconnecting) return this._disconnecting.then(() => this.connect());
         const session = getSession();
+        if (this._usesStockScratchLink && (!session.isOpen || stockSelection !== this.device)) {
+            return Promise.reject(new DOMException(tx('stockSelectionExpired'), 'NetworkError'));
+        }
         if (this._requiresSelection && (!session.isOpen || selectedDevices.get(this.device.id) !== this.device)) {
             return Promise.reject(new DOMException(tx('selectionExpired'), 'NetworkError'));
         }
         if (this._connection) return this._connection.ready;
         const disconnectToken = this._watchDisconnect ? ++nextDisconnectToken : undefined;
-        const connection = {session, disconnectToken, notifications: new Set(), abort: new AbortController()};
+        const connection = {
+            session,
+            disconnectToken,
+            unqualifiedNotifications: this._usesStockScratchLink,
+            notifications: new Set(),
+            abort: new AbortController()
+        };
         this._connection = connection;
+        if (this._usesStockScratchLink) stockConnections.add(connection);
         // Start opening the transport before subscribing. Opening can retire
         // a previous socket and emit its close event synchronously.
         const request = session.request('connect', {peripheralId: this.device.id, disconnectToken}, {
             signal: connection.abort.signal
         });
-        connection.offClose = session.on('sessionDidClose', () => this._markDisconnected(connection));
+        connection.offClose = session.on('sessionDidClose', ({error}) => this._markDisconnected(connection, error));
         if (disconnectToken !== undefined) {
             connection.offDrop = session.on('peripheralDidDisconnect', params => {
                 if (params?.peripheralId === this.device.id &&
@@ -740,6 +833,8 @@ class BluetoothRemoteGATTServer {
 
     _requireConnection (connection = this.connected ? this._connection : null) {
         if (!connection || this._connection !== connection || !connection.session.isOpen) {
+            const reason = connection?.abort.signal.reason;
+            if (reason?.name === 'NetworkError') throw reason;
             throw new DOMException('Bluetooth GATT connection closed', 'NetworkError');
         }
         return connection;
@@ -750,6 +845,7 @@ class BluetoothRemoteGATTServer {
         const wasConnected = this.connected;
         this._connection = null;
         this.connected = false;
+        stockConnections.delete(connection);
         this._cache.clear();
         connection.offClose();
         connection.offDrop?.();
@@ -889,7 +985,14 @@ class BluetoothDevice extends EventTarget {
         this.name = name;
         this.gatt = new BluetoothRemoteGATTServer(this, capabilities);
         if (supportsSessionSelections(capabilities) && capabilities.forgetDevice === true) {
-            this.forget = () => runSelectionAction(this.id, () => this._forgetSelection());
+            this.forget = () => {
+                if (!this._forgetting) {
+                    this._forgetting = runSelectionAction(this.id, () => this._forgetSelection()).finally(() => {
+                        this._forgetting = null;
+                    });
+                }
+                return this._forgetting;
+            };
         }
     }
 
@@ -977,11 +1080,8 @@ const serviceDataFilters = entries => {
     return filters;
 };
 
-const unsupportedScanFilter = option => {
-    const error = new Error(`${option} is unavailable on the native Bluetooth transport.`);
-    error.name = 'NotSupportedError';
-    return error;
-};
+const unsupportedScanFilter = option =>
+    new DOMException(`${option} is unavailable on the native Bluetooth transport.`, 'NotSupportedError');
 
 const scanFilterName = (value, field) => {
     if (value === undefined) return undefined;
@@ -1014,6 +1114,8 @@ const normalizeScanFilter = ({name, namePrefix, services, manufacturerData, serv
 };
 
 const SELECTION_UNAVAILABLE = -32001;
+const DISCOVERY_WINDOW_MS = 15000;
+const NATIVE_DISCOVERY_GRACE_MS = 3000;
 
 class SelectionUnavailableError extends Error {
     constructor () {
@@ -1048,6 +1150,15 @@ const findDevice = async ({filters, exclusionFilters, optionalServices, acceptAl
     // this the only symptom is an empty chooser — which reads as "no hub here"
     // when the real answer is "Bluetooth is off" or "permission denied".
     const status = await getNativeStatus();
+    const stock = status === null;
+    if (stock && acceptAllDevices) {
+        throw new DOMException('Stock Scratch Link requires at least one discovery filter. Supply filters instead of acceptAllDevices.',
+            'NotSupportedError');
+    }
+    if (stock && filters.some(filter => Object.keys(filter.manufacturerData ?? {}).length > 1)) {
+        throw new DOMException('Stock Scratch Link supports one manufacturer identifier per filter.',
+            'NotSupportedError');
+    }
     const usesServiceData = filters.some(f => f.serviceData) || exclusionFilters?.some(f => f.serviceData);
     if (usesServiceData && status?.scanFilters?.serviceData !== true) {
         throw unsupportedScanFilter('serviceData');
@@ -1062,43 +1173,64 @@ const findDevice = async ({filters, exclusionFilters, optionalServices, acceptAl
         bleLog('error', 'ble', 'refusing to scan', err.message);
         throw err;
     }
+    // Stock discover replaces connection state on the same socket, and
+    // closing that socket is the only way to cancel an abandoned scan.
+    if (stock && stockConnections.size) {
+        throw new DOMException(tx('stockConnectionActive'), 'InvalidStateError');
+    }
 
     const session = getSession();
     const picker = chooseDevice({
         onCancel: () => bleLog('info', 'ble', 'chooser cancelled')
     });
     if (retrying) picker.setStatus(tx('retryingSelection'));
+    // Stop waiting if the peer omits completion. Give the built-in adapter's
+    // 15-second scan time to start and deliver its terminal notification.
+    const discoveryDeadline = setTimeout(() => picker.complete(),
+        DISCOVERY_WINDOW_MS + (stock ? 0 : NATIVE_DISCOVERY_GRACE_MS));
     // Stock Scratch Link leaves scanId out. Brickwright echoes it so a late
     // notification from a cancelled scan cannot reach the replacement chooser.
     const forThisScan = params => params?.scanId === undefined || params.scanId === scanId;
     const offDiscover = session.on('didDiscoverPeripheral', params => {
-        if (!params || !forThisScan(params)) return;
-        const device = {id: params.peripheralId, name: params.name, rssi: params.rssi};
-        if (matchesFilters(device, filters)) picker.add(device);
+        if (!forThisScan(params)) return;
+        const device = advertisedBluetoothDevice(params);
+        if (device && matchesFilters(device, filters)) picker.add(device);
     });
     const offUpdate = session.on('didUpdatePeripheral', params => {
-        if (params?.scanId === scanId) {
-            picker.update({id: params.peripheralId, name: params.name, rssi: params.rssi});
-        }
+        if (params?.scanId !== scanId) return;
+        const device = advertisedBluetoothDevice(params);
+        if (!device) return;
+        if (matchesFilters(device, filters)) picker.update(device);
+        else picker.remove(device.id);
     });
     const offLost = session.on('didLosePeripheral', params => {
         if (params?.scanId === scanId) picker.remove(params.peripheralId);
     });
     const offFail = session.on('discoverDidFail', params => {
-        if (forThisScan(params)) picker.fail(params?.message || tx('scanFailed'));
+        if (!forThisScan(params)) return;
+        clearTimeout(discoveryDeadline);
+        picker.fail(params?.message || tx('scanFailed'));
     });
-    const offDone = session.on('discoverDidFinish', params => {
-        if (forThisScan(params)) picker.complete();
-    });
-    let sessionClosed = false;
-    const offClose = session.on('sessionDidClose', () => {
-        sessionClosed = true;
-        picker.dismiss(tx('disconnected'), 'NetworkError');
+    const finishScan = params => {
+        if (!forThisScan(params)) return;
+        clearTimeout(discoveryDeadline);
+        picker.complete();
+    };
+    const offDone = session.on('discoverDidFinish', finishScan);
+    const offTimeout = session.on('userDidNotPickPeripheral', finishScan);
+    let sessionCloseError;
+    const offClose = session.on('sessionDidClose', ({error}) => {
+        sessionCloseError ??= error ?? new DOMException(tx('disconnected'), 'NetworkError');
+        picker.dismiss(sessionCloseError.message, 'NetworkError');
     });
 
     const scan = new AbortController();
     const canStopDiscovery = status?.stopDiscovery === true;
     let selectionConfirmed = false;
+    if (stock) {
+        stockSelection = null;
+        stockScanInProgress = true;
+    }
     try {
         // Wait for the reply before returning a device, while letting Cancel
         // reject immediately even if the native peer has not replied yet.
@@ -1109,7 +1241,7 @@ const findDevice = async ({filters, exclusionFilters, optionalServices, acceptAl
             }, {signal: scan.signal})
         ]);
         const confirmSelection = async () => {
-            if (canStopDiscovery && !sessionClosed && session.isOpen) {
+            if (canStopDiscovery && !sessionCloseError && session.isOpen) {
                 try {
                     await session.request('stopDiscovery', {scanId, peripheralId: chosen.id}, {signal: scan.signal});
                 } catch (error) {
@@ -1119,14 +1251,17 @@ const findDevice = async ({filters, exclusionFilters, optionalServices, acceptAl
                     }
                     throw error;
                 }
-                selectionConfirmed = true;
             }
-            if (sessionClosed || !session.isOpen) {
+            if (sessionCloseError) throw sessionCloseError;
+            if (!session.isOpen) {
                 throw new DOMException(tx('disconnected'), 'NetworkError');
             }
+            selectionConfirmed = true;
             bleLog('info', 'ble', 'chose', `${chosen.name} (${chosen.id})`);
             if (!supportsSessionSelections(status)) {
-                return new BluetoothDevice(chosen.id, chosen.name, status || undefined);
+                const device = new BluetoothDevice(chosen.id, chosen.name, status);
+                if (stock) stockSelection = device;
+                return device;
             }
             const existing = selectedDevices.get(chosen.id);
             if (existing) {
@@ -1141,18 +1276,25 @@ const findDevice = async ({filters, exclusionFilters, optionalServices, acceptAl
         return await (supportsSessionSelections(status) ?
             runSelectionAction(chosen.id, confirmSelection) : confirmSelection());
     } finally {
+        clearTimeout(discoveryDeadline);
         scan.abort();
         offDiscover();
         offUpdate();
         offLost();
         offFail();
         offDone();
+        offTimeout();
         offClose();
         picker.dismiss(tx('scanFailed'));
-        if (canStopDiscovery && !selectionConfirmed && !sessionClosed && session.isOpen) {
-            session.request('stopDiscovery', {scanId}).catch(error => {
-                bleLog('debug', 'ble', 'could not stop Bluetooth discovery', error.message);
-            });
+        if (stock) stockScanInProgress = false;
+        if (!selectionConfirmed && !sessionCloseError && session.isOpen) {
+            if (stock) {
+                session.close();
+            } else if (canStopDiscovery) {
+                session.request('stopDiscovery', {scanId}).catch(error => {
+                    bleLog('debug', 'ble', 'could not stop Bluetooth discovery', error.message);
+                });
+            }
         }
     }
 };
@@ -1223,6 +1365,7 @@ export default function installNativeWebBluetooth () {
         navigator.bluetooth = shim;
     }
     getSession().on('sessionDidClose', () => {
+        stockSelection = null;
         selectedDevices.clear();
         selectionActions.clear();
     });

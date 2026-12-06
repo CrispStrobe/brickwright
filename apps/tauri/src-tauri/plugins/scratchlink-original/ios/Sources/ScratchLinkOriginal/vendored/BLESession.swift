@@ -1,4 +1,5 @@
 import CoreBluetooth
+import CoreFoundation
 import Foundation
 import PerfectWebSockets
 
@@ -11,19 +12,20 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
     private let peripheralDelegateHelper: CBPeripheralDelegateHelper
 
     private var filters: [BLEScanFilter]?
-    private var optionalServices: Set<CBUUID>?
-    private var reportedPeripherals: [CBUUID: CBPeripheral]?
+    private let discovery = ScratchLinkDiscovery<CBPeripheral>()
     private var allowedServices: Set<CBUUID>?
 
-    private var connectedPeripheral: CBPeripheral?
+    private var connectingPeripheral: CBPeripheral?
+    private var connectedPeripheral: CBPeripheral?  // patched: retain the pending peripheral so close can cancel it
     private var connectionCompletion: JSONRPCCompletionHandler?
 
     typealias DelegateHandler = (Error?) -> Void
 
-    private var characteristicDiscoveryCompletion: [CBUUID: [DelegateHandler]]
+    private var characteristicDiscoveryCompletion: [ObjectIdentifier: [DelegateHandler]]
 
     private var valueUpdateHandlers: [CBCharacteristic: [DelegateHandler]]
-    private var watchedCharacteristics: Set<CBCharacteristic>
+    private let notificationChanges = ScratchLinkNotificationChanges<ObjectIdentifier>()
+    private let writes = ScratchLinkWrites<ObjectIdentifier>()
 
     private var onBluetoothReadyTasks: [(JSONRPCError?) -> Void]
 
@@ -52,13 +54,81 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
         self.centralDelegateHelper = CBCentralManagerDelegateHelper()
         self.peripheralDelegateHelper = CBPeripheralDelegateHelper()
         self.valueUpdateHandlers = [:]
-        self.watchedCharacteristics = []
         self.characteristicDiscoveryCompletion = [:]
         self.onBluetoothReadyTasks = []
         try super.init(withSocket: webSocket)
         self.centralDelegateHelper.delegate = self
         self.central.delegate = self.centralDelegateHelper
         self.peripheralDelegateHelper.delegate = self
+    }
+
+    override func sessionWasClosed() {
+        super.sessionWasClosed()
+        centralDelegateHelper.delegate = nil
+        peripheralDelegateHelper.delegate = nil
+        stopDiscovery(keepingCandidates: false)
+        if central.state == .poweredOn {
+            if let peripheral = connectedPeripheral ?? connectingPeripheral {
+                central.cancelPeripheralConnection(peripheral)
+            }
+        }
+        connectingPeripheral = nil
+        connectedPeripheral = nil
+        connectionCompletion = nil
+        onBluetoothReadyTasks.removeAll()
+        characteristicDiscoveryCompletion.removeAll()
+        valueUpdateHandlers.removeAll()
+        notificationChanges.removeAll()
+        writes.removePending()
+    }
+
+    func centralManager(_ central: CBCentralManager, didFailToConnect peripheral: CBPeripheral, error: Error?) {
+        guard peripheral == connectingPeripheral, let completion = connectionCompletion else { return }
+        connectingPeripheral = nil
+        connectionCompletion = nil
+        completion(nil, JSONRPCError.applicationError(data: error?.localizedDescription ?? "Bluetooth connection failed"))
+    }
+
+    func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral, error: Error?) {
+        guard peripheral == connectedPeripheral || peripheral == connectingPeripheral else { return }
+        connectionWasLost(error?.localizedDescription ?? "Peripheral disconnected")
+    }
+
+    private func connectionWasLost(_ reason: String) {
+        let connection = connectionCompletion
+        let established = connectedPeripheral != nil && connection == nil
+        let discoveries = characteristicDiscoveryCompletion
+        let reads = valueUpdateHandlers
+        let scanning = discovery.isScanning
+        stopDiscovery(keepingCandidates: false)
+
+        connectedPeripheral?.delegate = nil
+        connectingPeripheral = nil
+        connectedPeripheral = nil
+        connectionCompletion = nil
+        characteristicDiscoveryCompletion.removeAll()
+        valueUpdateHandlers.removeAll()
+
+        let error = JSONRPCError.applicationError(data: reason)
+        notificationChanges.removeAll(failingWith: error)
+        writes.removePending(failingWith: error)
+        connection?(nil, error)
+        let nativeError = NSError(domain: "ScratchLinkOriginal", code: error.code,
+                                  userInfo: [NSLocalizedDescriptionKey: reason])
+        for callbacks in discoveries.values {
+            for callback in callbacks { callback(nativeError) }
+        }
+        for callbacks in reads.values {
+            for callback in callbacks { callback(nativeError) }
+        }
+        if established || scanning {
+            do {
+                try sendErrorNotification(error)
+            } catch {
+                print("Failed to report Bluetooth connection loss: \(error)")
+            }
+            terminateTransport(reason)
+        }
     }
 
     func centralManagerDidUpdateState(_ central: CBCentralManager) {
@@ -81,6 +151,9 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
 
         // actual work
         let btState = self.currentState
+        if central.state == .resetting {
+            connectionWasLost("Bluetooth is resetting")
+        }
 
         if btState == .unknown {
             // just wait until the OS makes a decision
@@ -95,34 +168,15 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
             task(error)
         }
 
-        if let peripheral = self.connectedPeripheral {
-            if btState != .available {
-                // TODO: This call will probably fail with the message that CBCentralManager is not powered on,
-                // which means the peripheral will stay "connected" until this session closes. The client should
-                // close the session in response to the error we're about to send, but it would still be nice to
-                // find a more reliable way to disconnect the peripheral here.
-                central.cancelPeripheralConnection(peripheral)
-                self.connectedPeripheral = nil
-                do {
-                    try self.sendErrorNotification(JSONRPCError.applicationError(data: "Bluetooth became unavailable"))
-                } catch {
-                    print("Failed to tell client that Bluetooth became unavailable: \(String(describing: error))")
-                }
-                self.sessionWasClosed()
-            } else if peripheral.state != .connecting && peripheral.state != .connected {
-                central.cancelPeripheralConnection(peripheral)
-                self.connectedPeripheral = nil
-                do {
-                    try self.sendErrorNotification(JSONRPCError.applicationError(data: "Peripheral disconnected"))
-                } catch {
-                    print("Failed to tell client that the peripheral disconnected: \(String(describing: error))")
-                }
-                self.sessionWasClosed()
-            }
+        if btState == .unavailable {
+            connectionWasLost("Bluetooth became unavailable: \(central.state)")
         }
     }
 
     func discover(withParams params: [String: Any], completion: @escaping JSONRPCCompletionHandler) throws {
+        guard connectedPeripheral == nil else {
+            throw JSONRPCError.invalidRequest(data: "peripheral already connected")
+        }
         guard let jsonFilters = params["filters"] as? [[String: Any]] else {
             throw JSONRPCError.invalidParams(data: "could not parse filters in discovery request")
         }
@@ -135,6 +189,17 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
 
         if newFilters.contains(where: { $0.isEmpty }) {
             throw JSONRPCError.invalidParams(data: "discovery request includes empty filter")
+        }
+
+        let scanId: UInt64?
+        if let value = params["scanId"] {
+            guard let number = value as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID(),
+                  let id = number as? UInt64 else {
+                throw JSONRPCError.invalidParams(data: "invalid scanId")
+            }
+            scanId = id
+        } else {
+            scanId = nil
         }
 
         let newOptionalServices: Set<CBUUID>?
@@ -160,11 +225,16 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
             if let error = error {
                 completion(nil, error)
             } else {
-                connectedPeripheral = nil
+                stopDiscovery(keepingCandidates: false)
                 filters = newFilters
-                optionalServices = newOptionalServices
                 allowedServices = newAllowedServices
-                reportedPeripherals = [:]
+                discovery.start(scanId: scanId) { [weak self] count in
+                    guard let self else { return }
+                    self.stopNativeScan()
+                    var params: [String: Any] = ["count": count]
+                    params["scanId"] = scanId
+                    self.sendRemoteRequest("discoverDidFinish", withParams: params)
+                }
                 central.scanForPeripherals(withServices: nil)
 
                 completion(nil, nil)
@@ -181,24 +251,18 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
         }
     }
 
-    // Work around bug(?) in 10.13 SDK
-    // see https://forums.developer.apple.com/thread/84375
-    func getUUID(forPeripheral peripheral: CBPeripheral) -> CBUUID {
-        // swiftlint:disable force_cast
-        return CBUUID(nsuuid: peripheral.value(forKey: "identifier") as! NSUUID as UUID)
-        // swiftlint:enable force_cast
+    private func stopNativeScan() {
+        if central.state == .poweredOn, central.isScanning { central.stopScan() }
     }
 
-    // Canonicalizing into a full 128-bit UUID string using the canonicalUUID algorithm
-    // see https://webbluetoothcg.github.io/web-bluetooth/#standardized-uuids
-    private func getCanonicalUUIDString(uuid: String) -> String {
-        var canonicalUUID = "0000" + uuid
-        canonicalUUID = canonicalUUID + "-0000-1000-8000-00805f9b34fb"
-        return canonicalUUID
+    private func stopDiscovery(keepingCandidates: Bool) {
+        discovery.stop(keepingCandidates: keepingCandidates)
+        stopNativeScan()
     }
 
     func centralManager(_ central: CBCentralManager, didDiscover peripheral: CBPeripheral,
                         advertisementData: [String: Any], rssi rssiRaw: NSNumber) {
+        guard discovery.isScanning, central.isScanning else { return }
         let rssi = RSSI(rawValue: rssiRaw)
         if case .valid(let value) = rssi, value < BLESession.MinimumSignalStrength {
             // signal too weak
@@ -215,26 +279,31 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
             return
         }
 
-        let uuid = getUUID(forPeripheral: peripheral)
-        let peripheralData: [String: Any] = [
+        let uuid = peripheral.identifier
+        var peripheralData: [String: Any] = [
             "name": peripheral.name ?? "",
             "peripheralId": uuid.uuidString,
             "rssi": rssi.rawValue as Any
         ]
 
-        reportedPeripherals![uuid] = peripheral
+        guard discovery.record(peripheral, id: uuid) else { return }
+        peripheralData["scanId"] = discovery.scanId
         sendRemoteRequest("didDiscoverPeripheral", withParams: peripheralData)
     }
 
     func connect(withParams params: [String: Any], completion: @escaping JSONRPCCompletionHandler) throws {
-        guard let peripheralIdString = params["peripheralId"] as? String else {
+        guard central.state == .poweredOn else {
+            throw JSONRPCError.applicationError(data: "Bluetooth is unavailable")
+        }
+        guard connectedPeripheral == nil else {
+            throw JSONRPCError.invalidRequest(data: "peripheral already connected")
+        }
+        guard let peripheralIdString = params["peripheralId"] as? String,
+              let peripheralId = UUID(uuidString: peripheralIdString) else {
             throw JSONRPCError.invalidParams(data: "missing or invalid peripheralId")
         }
 
-        // if this fails to parse then we won't find the result in reportedPeripherals
-        let peripheralId = CBUUID(string: peripheralIdString)
-
-        guard let peripheral = reportedPeripherals?[peripheralId] else {
+        guard let peripheral = discovery.candidate(peripheralId) else {
             throw JSONRPCError.invalidParams(data: "invalid peripheralId: \(peripheralId)")
         }
 
@@ -242,19 +311,33 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
             throw JSONRPCError.invalidRequest(data: "connection already pending")
         }
 
+        connectingPeripheral = peripheral
         connectionCompletion = completion
-        central.stopScan()
+        stopDiscovery(keepingCandidates: true)  // patched: stop scanning and track the peripheral before starting the native connection
         central.connect(peripheral)
     }
 
     func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
+        guard peripheral == connectingPeripheral else {
+            central.cancelPeripheralConnection(peripheral)
+            return
+        }
+        connectingPeripheral = nil
         connectedPeripheral = peripheral
 
-        // discover services before we report that we're connected
+        // discover services  // patched: the pending peripheral becomes the connected peripheral before we report that we're connected
         // TODO: the documentation says "setting the parameter to nil is considerably slower and is not recommended"
         // but if I provide `allowedServices` then `peripheral.services` doesn't get populated...
         peripheral.delegate = peripheralDelegateHelper
         peripheral.discoverServices(nil)
+    }
+
+    func peripheral(_ peripheral: CBPeripheral, didModifyServices invalidatedServices: [CBService]) {
+        guard peripheral == connectedPeripheral else { return }
+        // Clients hold subscriptions to the old GATT database. Reconnecting
+        // discovers fresh service handles and lets the client subscribe again.
+        connectionWasLost("Bluetooth services changed. Reconnect to the peripheral.")
+        central.cancelPeripheralConnection(peripheral)
     }
 
     func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {
@@ -269,12 +352,13 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
         }
 
         if let error = error {
-            completion(nil, JSONRPCError.applicationError(data: error.localizedDescription))
-        } else {
-            completion(nil, nil)
+            connectionWasLost(error.localizedDescription)
+            central.cancelPeripheralConnection(peripheral)
+            return
         }
 
         connectionCompletion = nil
+        completion(nil, nil)
     }
 
     func write(withParams params: [String: Any], completion: @escaping JSONRPCCompletionHandler) throws {
@@ -299,14 +383,35 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
                 return
             }
 
-            // If the client specified a write type, honor that.
-            // Otherwise, if the characteristic claims to support writing without response, do that.
-            // Otherwise, write with response.
-            let writeType = (withResponse ?? !endpoint.properties.contains(.writeWithoutResponse)) ?
-                CBCharacteristicWriteType.withResponse : CBCharacteristicWriteType.withoutResponse
-            peripheral.writeValue(buffer, for: endpoint, type: writeType)
-            completion(buffer.count, nil)
+            let needsResponse = withResponse ?? !endpoint.properties.contains(.writeWithoutResponse)
+            let requiredProperty: CBCharacteristicProperties = needsResponse ? .write : .writeWithoutResponse
+            guard endpoint.properties.contains(requiredProperty) else {
+                completion(nil, JSONRPCError.invalidParams(data: "Characteristic does not support the requested write type"))
+                return
+            }
+            let writeType: CBCharacteristicWriteType = needsResponse ? .withResponse : .withoutResponse
+            let maximum = peripheral.maximumWriteValueLength(for: writeType)
+            guard buffer.count <= maximum else {
+                completion(nil, JSONRPCError.invalidParams(data: "Bluetooth write exceeds \(maximum) bytes"))
+                return
+            }
+
+            self.writes.submit(to: ObjectIdentifier(endpoint), byteCount: buffer.count, withResponse: needsResponse,
+                canSendWithoutResponse: peripheral.canSendWriteWithoutResponse,
+                issue: { peripheral.writeValue(buffer, for: endpoint, type: writeType) },
+                completion: { count, error in completion(count, error) })
         }
+    }
+
+    func peripheral(_ peripheral: CBPeripheral, didWriteValueFor characteristic: CBCharacteristic, error: Error?) {
+        guard peripheral == connectedPeripheral else { return }
+        writes.acknowledge(ObjectIdentifier(characteristic), error: error)
+    }
+
+    func peripheralIsReady(toSendWriteWithoutResponse peripheral: CBPeripheral) {
+        guard peripheral == connectedPeripheral, peripheral.state == .connected,
+              peripheral.canSendWriteWithoutResponse else { return }
+        writes.transmitCapacityAvailable()
     }
 
     private func read(withParams params: [String: Any], completion: @escaping JSONRPCCompletionHandler) throws {
@@ -348,43 +453,45 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
                     return
                 }
 
-                completion(json, nil)
-            }
-
-            if startNotifications {
-                self.watchedCharacteristics.insert(endpoint)
-                peripheral.setNotifyValue(true, for: endpoint)
+                if startNotifications {
+                    self.setNotifications(true, for: endpoint, on: peripheral) { error in
+                        completion(error == nil ? json : nil, error)
+                    }
+                } else {
+                    completion(json, nil)
+                }
             }
 
             peripheral.readValue(for: endpoint)
         }
     }
 
-    private func startNotifications(withParams params: [String: Any],
-                                    completion: @escaping JSONRPCCompletionHandler) {
+    private func changeNotifications(_ enabled: Bool, withParams params: [String: Any],
+                                     completion: @escaping JSONRPCCompletionHandler) {
         getEndpoint(for: "notification request", withParams: params, blockedBy: .ExcludeReads) { endpoint, error in
-            if let error = error {
+            if let error {
                 completion(nil, error)
                 return
             }
-
-            guard let peripheral = self.connectedPeripheral else {
-                // this should never happen
-                completion(nil, JSONRPCError.internalError(data: "notification request without connected peripheral"))
+            guard let peripheral = self.connectedPeripheral, let endpoint else {
+                completion(nil, JSONRPCError.internalError(data: "Missing notification endpoint"))
                 return
             }
-
-            guard let endpoint = endpoint else {
-                // this should never happen
-                completion(nil, JSONRPCError.internalError(data: "failed to find characteristic"))
-                return
+            self.setNotifications(enabled, for: endpoint, on: peripheral) { error in
+                completion(nil, error)
             }
-
-            self.watchedCharacteristics.insert(endpoint)
-            peripheral.setNotifyValue(true, for: endpoint)
-
-            completion(nil, nil)
         }
+    }
+
+    private func setNotifications(_ enabled: Bool, for characteristic: CBCharacteristic, on peripheral: CBPeripheral,
+                                  completion: @escaping (JSONRPCError?) -> Void) {
+        notificationChanges.set(enabled, for: ObjectIdentifier(characteristic), current: characteristic.isNotifying,
+            issue: { peripheral.setNotifyValue(enabled, for: characteristic) }, completion: completion)
+    }
+
+    func peripheral(_ peripheral: CBPeripheral, didUpdateNotificationStateFor characteristic: CBCharacteristic, error: Error?) {
+        guard peripheral == connectedPeripheral else { return }
+        notificationChanges.resolve(ObjectIdentifier(characteristic), current: characteristic.isNotifying, error: error)
     }
 
     func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {
@@ -393,42 +500,28 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
             return
         }
 
+        let wasNotifying = characteristic.isNotifying
         if let handlers = valueUpdateHandlers.removeValue(forKey: characteristic) {
             for handler in handlers {
                 handler(error)
             }
         }
 
-        if watchedCharacteristics.contains(characteristic) {
+        if error == nil && wasNotifying {
             guard let value = characteristic.value else {
                 print("failed to retrieve value of watched characteristic")
                 return
             }
 
             // TODO: share this JSON with the handlers above to avoid encoding multiple times
-            guard let json = EncodingHelpers.encodeBuffer(value, withEncoding: "base64") else {
+            guard var json = EncodingHelpers.encodeBuffer(value, withEncoding: "base64") else {
                 print("failed to encode value of watched characteristic")
                 return
             }
 
+            json["serviceId"] = characteristic.service?.uuid.uuidString
+            json["characteristicId"] = characteristic.uuid.uuidString
             sendRemoteRequest("characteristicDidChange", withParams: json)
-        }
-    }
-
-    private func stopNotifications(withParams params: [String: Any], completion: @escaping JSONRPCCompletionHandler) {
-        getEndpoint(for: "stopNotifications request", withParams: params, blockedBy: .ExcludeReads) { endpoint, error in
-            if let error = error {
-                completion(nil, error)
-            }
-
-            guard let endpoint = endpoint else {
-                completion(nil, JSONRPCError.invalidRequest(data: "failed to find characteristic"))
-                return
-            }
-
-            self.watchedCharacteristics.remove(endpoint)
-
-            endpoint.service?.peripheral?.setNotifyValue(false, for: endpoint)  // patched: CBCharacteristic.service and CBService.peripheral are weak optionals since iOS 15
         }
     }
 
@@ -442,9 +535,8 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
         }
 
         if peripheral.state != .connected {
-            central.cancelPeripheralConnection(peripheral)
-            connectedPeripheral = nil
             completion(nil, JSONRPCError.invalidRequest(data: "not connected for \(context)"))
+            connectionWasLost("Peripheral disconnected")
             return
         }
 
@@ -486,7 +578,7 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
             return
         }
 
-        guard let service = connectedPeripheral?.services?.first(where: {return $0.uuid == serviceId}) else {
+        guard let service = connectedPeripheral?.services?.first(where: {return GATTHelpers.canonicalize($0.uuid) == serviceId}) else {
             completion(nil, JSONRPCError.invalidParams(data: "could not find service \(serviceName)"))
             return
         }
@@ -498,7 +590,7 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
             }
 
             guard let characteristic = service.characteristics?.first(
-                where: {return $0.uuid == characteristicId}) else {
+                where: {return GATTHelpers.canonicalize($0.uuid) == characteristicId}) else {
                 completion(nil, JSONRPCError.invalidParams(
                     data: "could not find characteristic \(characteristicName) on service \(serviceName)"))
                 return
@@ -510,7 +602,7 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
         if service.characteristics == nil {
             addCallback(
                     toRegistry: &characteristicDiscoveryCompletion,
-                    forKey: serviceId,
+                    forKey: ObjectIdentifier(service),
                     callback: onCharacteristicsDiscovered)
             peripheral.discoverCharacteristics(nil, for: service)
         } else {
@@ -519,15 +611,12 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
     }
 
     func addCallback<T, U>(toRegistry registry: inout [T: [U]], forKey key: T, callback: U) {
-        if var handlers = registry[key] {
-            handlers.append(callback)
-        } else {
-            registry[key] = [callback]
-        }
+        registry[key, default: []].append(callback)
     }
 
     func peripheral(_ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {
-        guard let handlers = characteristicDiscoveryCompletion.removeValue(forKey: service.uuid) else {
+        guard peripheral == connectedPeripheral else { return }
+        guard let handlers = characteristicDiscoveryCompletion.removeValue(forKey: ObjectIdentifier(service)) else {
             print("didDiscoverCharacteristicsFor service but found no handlers")
             return
         }
@@ -549,15 +638,26 @@ class BLESession: Session, SwiftCBCentralManagerDelegate, SwiftCBPeripheralDeleg
         case "read":
             try read(withParams: params, completion: completion)
         case "startNotifications":
-            startNotifications(withParams: params, completion: completion)
+            changeNotifications(true, withParams: params, completion: completion)
         case "stopNotifications":
-            stopNotifications(withParams: params, completion: completion)
+            changeNotifications(false, withParams: params, completion: completion)
         case "getServices":
-            var services = [String]()
-            connectedPeripheral?.services?.forEach{
-                services.append(getCanonicalUUIDString(uuid: $0.uuid.uuidString))
+            guard let peripheral = connectedPeripheral, peripheral.state == .connected,
+                  let services = peripheral.services else {
+                completion(nil, JSONRPCError.invalidRequest(data: "Bluetooth services are unavailable"))
+                return
             }
-            completion(services, nil)
+            if let id = params["peripheralId"] {
+                guard let text = id as? String, UUID(uuidString: text) == peripheral.identifier else {
+                    completion(nil, JSONRPCError.invalidParams(data: "peripheralId does not match the connected peripheral"))
+                    return
+                }
+            }
+            let visible = services.filter {
+                let uuid = GATTHelpers.canonicalize($0.uuid)
+                return allowedServices?.contains(uuid) == true && GATTHelpers.getBlockListStatus(ofUUID: uuid) != .Exclude
+            }
+            completion(visible.map { GATTHelpers.canonicalUUIDString($0.uuid) }, nil)
         default:
             // unrecognized method: pass to base class
             try super.didReceiveCall(method, withParams: params, completion: completion)
@@ -650,10 +750,10 @@ struct BLEScanFilter {
         if let required = requiredServices, !required.isEmpty {
             var available = Set<CBUUID>()
             if let services = peripheral.services {
-                available.formUnion(services.map {$0.uuid})
+                available.formUnion(services.map { GATTHelpers.canonicalize($0.uuid) })
             }
-            if let serviceUUIDs = advertisementData["kCBAdvDataServiceUUIDs"] as? [CBUUID] {
-                available.formUnion(serviceUUIDs)
+            if let serviceUUIDs = advertisementData[CBAdvertisementDataServiceUUIDsKey] as? [CBUUID] {
+                available.formUnion(serviceUUIDs.map(GATTHelpers.canonicalize))
             }
             if !required.isSubset(of: available) {
                 return false
@@ -669,26 +769,9 @@ struct BLEScanFilter {
                 guard let prefix = i.value["dataPrefix"], let mask = i.value["mask"] else {
                     return false
                 }
-                // create an array that is the result of the prefix and mask AND'ed
-                let maskedPrefix = prefix.enumerated().map { (key, value) in
-                    return value & mask[key]
-                }
-                // if discovered device has ManufacturerData, take the first slice and AND it with the mask
-                // return true if the masked prefix from the extension matches the masked data supplied by the device
-                if let deviceData = advertisementData[CBAdvertisementDataManufacturerDataKey] as? Data {
-                    // take two first bytes of advertisementData and use as Device ID
-                    let deviceId = UInt16(deviceData[0]) | UInt16(deviceData[1]) << 8;
-                    // take remaining number of bytes equal to the length of the mask to be used for comparison
-                    let devicePrefix = [UInt8](deviceData).dropFirst(2).prefix(mask.count)
-
-                    let maskedDevice = devicePrefix.enumerated().map { (key, value) in
-                        return value & mask[key]
-                    }
-                    if deviceId != id || maskedPrefix != maskedDevice {
-                        return false
-                    }
-                } else {
-                    // no manufacturerData available from device
+                guard let deviceData = advertisementData[CBAdvertisementDataManufacturerDataKey] as? Data,
+                      matchesManufacturerAdvertisement(deviceData, companyIdentifier: id,
+                                                       prefix: prefix, mask: mask) else {
                     return false
                 }
             }

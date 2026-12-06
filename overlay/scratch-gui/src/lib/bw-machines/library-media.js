@@ -47,7 +47,7 @@ const mediaInfo = makeT({
         msdos40: 'Click the Controller screen for keyboard input. At A>, try VER or DIR.',
         freedosXt: 'Click the Controller screen and enter DIR or VER at the FreeDOS prompt.',
         svardosInstaller: 'Select the original publisher ZIP, its floppy, or a floppy exported with Save image. In Controller, press Esc at the language menu and try VER or DIR INSTALL.COM.',
-        pdos86At: 'Wait for PCOMM, then click the Controller screen. The AT clock supports timestamps for files created by PDOS/86.',
+        pdos86At: 'Wait for PCOMM, then click the Controller screen. The AT clock supplies timestamps. Use Save image in Controller, then select that floppy here to reopen it.',
         kim1TinyBasic: 'Enter BASIC in Controller. Try PRINT 7*6, or enter numbered lines followed by LIST and RUN.',
         floppyBird: 'Click the Controller screen for keyboard input. Press Space to start and flap. Backspace changes the palette.',
         minix: 'Click the screen and press = to boot MINIX. Log in as root and try ls.', sieve: 'CP/M Sieve',
@@ -70,7 +70,7 @@ const mediaInfo = makeT({
         msdos40: 'Klicke für die Tastatureingabe auf den Controller-Bildschirm. Probiere VER oder DIR bei A>.',
         freedosXt: 'Klicke auf den Controller-Bildschirm und gib DIR oder VER ein.',
         svardosInstaller: 'Wähle die Original-ZIP-Datei, das darin enthaltene Diskettenabbild oder ein mit „Abbild speichern“ exportiertes Abbild. Drücke im Sprachmenü im Controller Esc und probiere VER oder DIR INSTALL.COM.',
-        pdos86At: 'Warte auf PCOMM und klicke auf den Controller-Bildschirm. Die AT-Uhr liefert Zeitstempel für Dateien, die PDOS/86 anlegt.',
+        pdos86At: 'Warte auf PCOMM und klicke auf den Controller-Bildschirm. Die AT-Uhr liefert Zeitstempel. Speichere das Abbild im Controller und wähle es hier zum erneuten Öffnen aus.',
         kim1TinyBasic: 'Gib BASIC im Controller ein. Probiere PRINT 7*6 oder nummerierte Zeilen mit LIST und RUN.',
         floppyBird: 'Klicke für die Tastatureingabe auf den Controller-Bildschirm. Leertaste startet das Spiel und lässt den Vogel flattern. Rücktaste wechselt die Palette.',
         minix: 'Klicke auf den Bildschirm und drücke =, um MINIX zu starten. Melde dich als root an und probiere ls.', sieve: 'CP/M-Primzahlsieb',
@@ -126,7 +126,8 @@ const pdos86 = {
     license: 'CC0-1.0',
     licenseFile: 'https://github.com/pdos-project/pdos/blob/0fe81209e78d022b40301f86f97c7f4d3e406d0a/readme.txt',
     localFloppy: {name: 'flop360.img', url: 'https://www.pdos.org/flop360.img', file: 'flop360.img', cylinders: 40,
-        sha256: 'e977ac9a1c95d283777dbcb0a25e913d977770c6ebbc47ebdda10e46b7d75e0f'}
+        sha256: 'e977ac9a1c95d283777dbcb0a25e913d977770c6ebbc47ebdda10e46b7d75e0f',
+        bootSectorSha256: 'b923053746c439da30c1c652e89dc97440e71f8ccc22d6923fa3338b4371d039'}
 };
 
 const msdos40 = {

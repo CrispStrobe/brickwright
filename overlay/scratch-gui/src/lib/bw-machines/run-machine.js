@@ -12,7 +12,8 @@
 // Framework-free: the event dispatch and the image fetcher are both injectable,
 // so a Node test drives this without a DOM or the network.
 
-import {activateConfig, defaultImageFetcher} from './activate.js';
+import {GPASCAL_ROM_SHA256} from './gpascal.js';
+import {activateConfig, defaultImageFetcher, sha256Hex} from './activate.js';
 import {picoBasicProfileCommands} from './pico-basic-source.js';
 import {ubasicSource} from './ubasic-source.js';
 export function runCpmCom(config, bytes, opts = {}) {
@@ -137,6 +138,15 @@ export async function runMachineConfig(config, opts = {}) {
     };
     if (launchControl) detail.launchControl = launchControl;
     if (opts.codeRoute) detail.codeRoute = opts.codeRoute;
+    if (opts.onGPascalReady) {
+        if (config.machine !== 'gpascal' || detail.profile !== 'gpascal' || bm.slot !== 'rom' ||
+            await sha256Hex(bm.bytes) !== GPASCAL_ROM_SHA256) {
+            throw new Error('The G-Pascal Code lesson requires the original 32 KiB v4.07 ROM (SHA-256 ' +
+                GPASCAL_ROM_SHA256 + ').');
+        }
+        launchSignal?.throwIfAborted();
+        detail.onGPascalReady = opts.onGPascalReady;
+    }
     if (opts.ackDos386 && detail.kind === 'i80386' && detail.machinePreset === 'freedos-vga') {
         detail.ackDos386 = opts.ackDos386;
     }
@@ -147,6 +157,7 @@ export async function runMachineConfig(config, opts = {}) {
     if (bm.cpmLaunch) detail.cpmLaunch = bm.cpmLaunch;
     if (bm.cpmFiles) detail.cpmFiles = bm.cpmFiles;
     if (bm.spectrum) detail.spectrum = bm.spectrum;
+    if (bm.sdImage) detail.sdImage = bm.sdImage;
     if (bm.picoWakeOnPrompt) detail.picoWakeOnPrompt = true;
     if (bm.picoBasicConsole) detail.picoBasicConsole = bm.picoBasicConsole;
     if (bm.picoFlashStorage) detail.picoFlashStorage = bm.picoFlashStorage;
