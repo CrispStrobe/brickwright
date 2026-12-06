@@ -8034,8 +8034,18 @@ ${pseudo}`;
             request.display?.update({output});
             this.setState(() => ownsRequest() && this._codeSession === session ? {output} : null);
         };
+        // Breakpoints on a Python console run: Skulpt pauses at them (a live
+        // pause, see code-execution-workers.js), and the Code tab's debugger
+        // owns the run until it ends.
+        const pythonDebug = python && !academyCheck && this.state.ideBreakpoints?.length > 0 ?
+            {breakpoints: [...this.state.ideBreakpoints]} : null;
+        let ideAdapter = null;
+        let ideHandle = null;
+        const publishIde = () => { if (ideHandle && ideAdapter) ideHandle.publish(ideAdapter.read()); };
         const session = p5 ? createP5CodeSession({code, onOutput}) : createCodeExecutionSession({
             code,
+            debug: pythonDebug,
+            onDebugStop: publishIde,
             workerSource: python ? async () => {
                 const sources = await this.skulptSource();
                 if (ownsRequest() && this._codeSession === session) this.setState(() =>
@@ -8049,7 +8059,21 @@ ${pseudo}`;
             }
         });
         this._codeSession = session;
+        if (pythonDebug && session.debug) {
+            const {createLineEventIdeAdapter} = await import('../../lib/bw-debug/line-event-ide-adapter.js');
+            ideAdapter = createLineEventIdeAdapter({debug: session.debug, breakpoints: pythonDebug.breakpoints,
+                source: this.codeSourceDebugIdentity(code, lang).id, route: this._codeRunRoute,
+                onStop: () => session.stop()});
+            ideHandle = codeIdeSessionFor(this.props.vm).register(ideAdapter);
+            if (ownsRequest() && this._codeSession === session) this.setState({codeSessionDebugging: true});
+        }
         const result = await session.promise;
+        if (ideAdapter) {
+            ideAdapter.end();
+            publishIde();
+            ideHandle.release();
+            if (!this._unmounted) this.setState({codeSessionDebugging: false});
+        }
         if (academyCheck) this.finishAcademyCheck(academyCheck, result);
         if (!ownsRequest() || this._codeSession !== session) return;
         this._codeSession = null;
@@ -11285,6 +11309,8 @@ ${document.code}` : document.code;
 
     codeIdeHostRunLabel () {
         if (this.state.crispBasicActive) return 'CrispBASIC';
+        // A console run under source debugging belongs to the IDE toolbar.
+        if (this.state.codeSessionDebugging) return null;
         if (this.state.codeSessionRunning) return this.state.codeRunLabel || LANG_LABEL[this.state.lang];
         if (this.state.picoSimRunning) return 'MicroPython';
         if (this.state.running) return this.state.codeRunLabel || LANG_LABEL[this.state.lang] || 'Code';

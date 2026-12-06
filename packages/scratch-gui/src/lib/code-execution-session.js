@@ -56,6 +56,14 @@ const createBlobWorker = source => {
  * never replenishes the total accepted-output budget (UTF-16 code units).
  * Worker sources should also batch and bound output before posting messages.
  *
+ * Source debugging (a worker that supports it; the Python worker): `debug`
+ * ({breakpoints, stopOnEntry}) travels with the run message. The worker then
+ * sends debug-stop/reason/line/depth/stack/variables and holds the program;
+ * onDebugStop receives the stop, and null when the program runs again. A stop
+ * pauses the execution budget as input does. debug.resume(kind),
+ * debug.pause() and debug.setBreakpoints(lines) post debug-resume,
+ * debug-pause and debug-breakpoints.
+ *
  * createWorker/clock are injectable for source-only tests. createWorker returns
  * {worker, release?}; release owns resources such as the Blob URL. The result
  * Promise always resolves; browser termination has no completion acknowledgement.
@@ -70,6 +78,8 @@ export const createCodeExecutionSession = ({
     inputProbeTimeoutMs = DEFAULT_CODE_INPUT_PROBE_TIMEOUT_MS,
     onOutput = () => {},
     onInput = () => {},
+    debug = null,
+    onDebugStop = () => {},
     createWorker = createBlobWorker,
     clock = defaultClock
 }) => {
@@ -91,6 +101,7 @@ export const createCodeExecutionSession = ({
     let truncated = false;
     let outputDirty = false;
     let pendingInput = null;
+    let debugStop = null;
     const inputIds = new Set();
 
     const clearTimer = name => {
@@ -249,6 +260,16 @@ export const createCodeExecutionSession = ({
             if (settled) return;
             scheduleInputProbe();
             try { onInput(pendingInput); } catch (error) { finish('error', {error: messageFor(error)}); }
+        } else if (data.type === 'debug-stop') {
+            if (!debug || !Number.isSafeInteger(data.line) || !Number.isSafeInteger(data.depth) ||
+                typeof data.reason !== 'string') return failProtocol('Invalid worker debug stop.');
+            pauseBudget();
+            debugStop = Object.freeze({reason: data.reason, line: data.line, depth: data.depth,
+                stack: Array.isArray(data.stack) ? data.stack.filter(Number.isSafeInteger) : [data.line],
+                variables: Array.isArray(data.variables) ? data.variables.slice(0, 64) : []});
+            notifyOutput();
+            if (settled) return;
+            try { onDebugStop(debugStop); } catch (error) { finish('error', {error: messageFor(error)}); }
         } else if (data.type === 'input-state') {
             if (!pendingInput || data.requestId !== pendingInput.requestId) return;
             if (typeof data.pauseBudget !== 'boolean') return failProtocol('Invalid worker input state.');
@@ -278,9 +299,32 @@ export const createCodeExecutionSession = ({
             return false;
         }
     };
+    const postDebug = message => {
+        if (settled || !worker || !debug) return false;
+        try {
+            worker.postMessage({...message, runId: id});
+            return true;
+        } catch (error) {
+            finish('error', {error: messageFor(error)});
+            return false;
+        }
+    };
+    const debugControls = debug ? Object.freeze({
+        stop: () => debugStop,
+        resume (kind = 'continue') {
+            if (settled || !debugStop || !armBudget()) return false;
+            debugStop = null;
+            try { onDebugStop(null); } catch (error) { /* the view refreshes on the next stop */ }
+            return postDebug({type: 'debug-resume', kind});
+        },
+        pause: () => postDebug({type: 'debug-pause'}),
+        setBreakpoints: lines => postDebug({type: 'debug-breakpoints',
+            lines: (Array.isArray(lines) ? lines : []).filter(line => Number.isSafeInteger(line) && line > 0)})
+    }) : null;
     const session = {
         id,
         promise,
+        debug: debugControls,
         stop: (reason = 'stopped') => finish('stopped', {reason}),
         dispose: () => finish('stopped', {reason: 'disposed'}),
         replyToInput
@@ -315,7 +359,10 @@ export const createCodeExecutionSession = ({
             if (event && event.preventDefault) event.preventDefault();
             finish('error', {error: 'Worker message could not be read.'});
         };
-        if (armBudget()) worker.postMessage({type: 'run', runId: id, code, maxOutputChars});
+        if (armBudget()) {
+            worker.postMessage({type: 'run', runId: id, code, maxOutputChars,
+                ...(debug ? {debug: {breakpoints: debug.breakpoints || [], stopOnEntry: Boolean(debug.stopOnEntry)}} : {})});
+        }
     }).catch(error => {
         if (!settled) finish(worker ? 'error' : 'unavailable', {error: messageFor(error)});
     });

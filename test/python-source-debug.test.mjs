@@ -77,20 +77,20 @@ async function debugRun (code, debug, onStop) {
     const stops = [];
     let output = '';
     try {
-        await new Promise((resolve, reject) => {
-            const timeout = setTimeout(() => reject(new Error(`debug run timed out after ${JSON.stringify(stops)}`)), 10000);
-            worker.once('error', reject);
-            worker.on('message', message => {
-                if (message.type === 'out') output += message.text;
-                else if (message.type === 'debug-stop') {
-                    stops.push({...message, output});
-                    const kind = onStop(message, stops.length);
-                    worker.postMessage({type: 'debug-resume', runId: 'dbg', kind});
-                } else if (message.type === 'done') { clearTimeout(timeout); resolve(); }
-                else if (message.type !== 'output-reset') { clearTimeout(timeout); reject(new Error(message.text || message.type)); }
+            await new Promise((resolve, reject) => {
+                const timeout = setTimeout(() => reject(new Error(`debug run timed out after ${JSON.stringify(stops)}`)), 10000);
+                worker.once('error', reject);
+                worker.on('message', message => {
+                    if (message.type === 'out') output += message.text;
+                    else if (message.type === 'debug-stop') {
+                        stops.push({...message, output});
+                        const kind = onStop(message, stops.length);
+                        worker.postMessage({type: 'debug-resume', runId: 'dbg', kind});
+                    } else if (message.type === 'done') { clearTimeout(timeout); resolve(); }
+                    else if (message.type !== 'output-reset') { clearTimeout(timeout); reject(new Error(message.text || message.type)); }
+                });
+                worker.postMessage({type: 'run', runId: 'dbg', code, maxOutputChars: 65536, debug});
             });
-            worker.postMessage({type: 'run', runId: 'dbg', code, maxOutputChars: 65536, debug});
-        });
     } finally {
         await worker.terminate();
     }
@@ -145,4 +145,62 @@ test('Python without debug runs as before, with no stops', {skip: !sources && 'n
     const {stops, output} = await debugRun(PROGRAM, undefined, () => 'continue');
     assert.deepEqual(stops, []);
     assert.equal(output.trim(), '1 1\n2 5\n3 14\ndone');
+});
+
+test('Code IDE drives a Python run: stop, inspect, step, continue', {skip: !sources && 'no Skulpt'}, async () => {
+    const {createCodeExecutionSession} = await import('../overlay/scratch-gui/src/lib/code-execution-session.js');
+    const {createLineEventIdeAdapter} = await import('../overlay/scratch-gui/src/lib/bw-debug/line-event-ide-adapter.js');
+    const {createCodeIdeSession} = await import('../overlay/scratch-gui/src/lib/code-ide-session.js');
+    const workerSource = createPythonWorkerSource(sources);
+    const createWorker = source => {
+        const worker = new Worker(`const {parentPort} = require('node:worker_threads');
+            globalThis.self = globalThis;
+            globalThis.postMessage = value => parentPort.postMessage(value);
+            ${source}
+            parentPort.on('message', data => self.onmessage({data}));`, {eval: true, execArgv: []});
+        const port = {postMessage: message => worker.postMessage(message), terminate: () => worker.terminate(),
+            onmessage: null, onerror: null, onmessageerror: null};
+        worker.on('message', data => port.onmessage?.({data}));
+        worker.on('error', error => port.onerror?.({message: error.message}));
+        return {worker: port};
+    };
+    const ide = createCodeIdeSession();
+    const views = [];
+    ide.subscribe(view => views.push(view));
+    let handle = null;
+    let adapter = null;
+    let stopped;
+    const firstStop = new Promise(resolve => { stopped = resolve; });
+    const session = createCodeExecutionSession({workerSource, code: PROGRAM, createWorker, timeoutMs: 10000,
+        debug: {breakpoints: [7]},
+        onDebugStop: stop => {
+            if (handle) handle.publish(adapter.read());
+            if (stop) stopped(stop);
+        }});
+    adapter = createLineEventIdeAdapter({debug: session.debug, source: 'python:test', breakpoints: [7],
+        onStop: () => session.stop()});
+    handle = ide.register(adapter);
+    try {
+    await firstStop;
+    const paused = ide.read();
+    assert.equal(paused.phase, 'paused');
+    assert.equal(paused.line, 7, 'the stop is on the editor line');
+    assert.equal(paused.stopReason, 'breakpoint');
+    assert.ok(paused.commands.includes('continue') && paused.commands.includes('step:line-over'), paused.commands.join());
+    const inspected = await ide.inspect(paused.generation);
+    assert.equal(inspected.accepted, true);
+    assert.deepEqual(Object.fromEntries(inspected.value.variables.map(({name, value}) => [name, value])),
+        {total: '1', i: '1'});
+    // Clear the breakpoint, then continue to the end.
+    adapter.setBreakpoints([]);
+    assert.equal((await ide.command(paused.generation, 'continue')).accepted, true);
+    const result = await session.promise;
+    assert.equal(result.status, 'completed');
+    assert.equal(result.output.trim(), '1 1\n2 5\n3 14\ndone');
+    adapter.end();
+    handle.release();
+    assert.ok(views.some(view => view.phase === 'running'), 'the view showed the run between stops');
+    } finally {
+        session.stop();
+    }
 });
