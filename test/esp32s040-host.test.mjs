@@ -633,7 +633,7 @@ const CircuitHost = new Function('applyBenchTemperature', 'advanceDebugPhase',
         'createEsp32S040InputOwner', 'releaseEsp32S040Input'])}
 }`)(() => {}, (_previous, phase) => ({next: phase, dispatch: false}), () => true, 250);
 const PanelHost = new Function(`return class {
-    ${classMethods(panelClass, ['_teardownRunner', '_startRunner', 'onStart', 'onStop', 'runner',
+    ${classMethods(panelClass, ['_teardownRunner', '_cancelSessionImport', '_startRunner', 'onStart', 'onStop', 'runner',
         '_onMediaLoad', '_bootFromMedia', '_ownsCodeMedia', '_onAsmRomReady', '_runSketch'])}
 }`)();
 function panelHost () {

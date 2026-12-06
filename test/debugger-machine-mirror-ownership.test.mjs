@@ -18,7 +18,7 @@ test('debugger teardown preserves an independently owned machine mirror', async 
     const Owner = new Function('window', `return class { ${source.slice(start, end)} };`)(win);
     const setup = runner => Object.assign(new Owner(), {state: {runner}, props: {},
         _runnerPromise: null, _runnerOwnership: {release() {}}, releaseSamdButtons() {},
-        _invalidateHddDownload() {}, _mouseLeave() {}});
+        _invalidateHddDownload() {}, _cancelSessionImport() {}, _mouseLeave() {}});
     const idle = setup(null);
     idle._teardownRunner();
     assert.deepEqual(stops, [], 'an idle debugger cannot stop another owner’s mirror');
