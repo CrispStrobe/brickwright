@@ -13,6 +13,9 @@ import {firmwareLineDebugInfo, sourceDigest} from '../overlay/scratch-gui/src/li
 import {createSourceDebugController} from '../overlay/scratch-gui/src/lib/bw-debug/source-debug-controller.js';
 import {createZ80SourceMachine, z80CallLength, z80Returns, z80RomImageText}
     from '../overlay/scratch-gui/src/lib/bw-debug/z80-source-machine.js';
+import {spectrumAssemblyMedia} from '../overlay/scratch-gui/src/lib/bw-asm/spectrum-assembly.js';
+import {createDebugRunner} from '../overlay/scratch-gui/src/lib/bw-debug/debug-runner.js';
+import {runMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/run-machine.js';
 
 const bw = await import('bw-board');
 const FIX = new URL('./fixtures/z80-c-sdcc/', import.meta.url);
@@ -99,4 +102,63 @@ test('Z80 C: step into square, out again, and over the call', async () => {
     for (let k = 0; k < 4; k++) over.push(await s.step('line-over'));
     assert.ok(!over.some(line => line >= 4 && line <= 7), `step over never stops in square: ${over}`);
     assert.ok(over.includes(12), `the loop comes round again: ${over}`);
+});
+
+test('Spectrum 48K C: the bench build runs from the boot ROM page with its source map', async () => {
+    // Code's Spectrum route compiles the same SDCC bench image and boots its
+    // first 16 KiB as the ROM page, with the ULA's 50 Hz interrupt running.
+    const {rom: page} = spectrumAssemblyMedia('zx48', {bytes: rom});
+    assert.equal(page.length, 0x4000);
+    const sites = lineSitesFromSdccCdb(cdb, {file: 'main.c', imageEnd: page.length});
+    assert.deepEqual(sites.map(site => site.line), [4, 5, 7, 10, 11, 12, 11, 16]);
+    const pageInfo = firmwareLineDebugInfo(sites, {
+        source: {id: 'c-source:z80', digest: sourceDigest(source)}, imageText: z80RomImageText(page),
+        authoredFile: 'main.c', architecture: 'z80', producer: 'sdcc-cdb', imageFormat: 'z80-rom'});
+    const {createZ80Target} = await import('bw-board/z80-target-factory.js');
+    const {target} = await createZ80Target({rom: page, config: {
+        clockHz: 3_500_000, ula: true, regions: [{kind: 'rom', start: 0, end: 0x3fff}]}});
+    const controller = createSourceDebugController({info: pageInfo, target, machine: createZ80SourceMachine(target),
+        schedule: callback => setImmediate(callback)});
+    const word = address => { const b = target.readMem('mem', address, 2); return b[0] | (b[1] << 8); };
+    held = [12];
+    assert.equal(controller.setBreakpoints(held)[0].status, 'bound');
+    const hits = [];
+    for (let pass = 0; pass < 3; pass++) {
+        if (target.state() === 'halted') {
+            controller.setBreakpoints([]);
+            target.step('insn', 1);
+            target.runFor(10);
+            controller.setBreakpoints(held);
+        }
+        target.run();
+        for (let n = 0; n < 2000 && target.state() === 'running'; n++) target.runFor(2_000_000);
+        hits.push([controller.location()?.line, word(TOTAL), word(CALLS)]);
+    }
+    assert.deepEqual(hits, [[12, 0, 0], [12, 1, 1], [12, 5, 2]]);
+});
+
+test('Spectrum 48K C: the source map reaches the debug runner through the machine launch', async () => {
+    const {config, fetcher, rom: page} = spectrumAssemblyMedia('zx48', {bytes: rom});
+    const romDebugInfo = firmwareLineDebugInfo(lineSitesFromSdccCdb(cdb, {file: 'main.c', imageEnd: page.length}), {
+        source: {id: 'c-source:z80', digest: sourceDigest(source)}, imageText: z80RomImageText(page),
+        authoredFile: 'main.c', architecture: 'z80', producer: 'sdcc-cdb', imageFormat: 'z80-rom'});
+    const {activated, detail} = await runMachineConfig(config, {fetcher, dispatch () {},
+        romDebugInfo, sourceBreakpoints: [12]});
+    assert.equal(detail.romDebugInfo, romDebugInfo);
+    assert.deepEqual(detail.sourceBreakpoints, [12]);
+    const oldWindow = globalThis.window;
+    globalThis.window = new EventTarget();
+    // The debug panel hands these two detail fields on as boot media.
+    const runner = createDebugRunner({targetKind: detail.kind, bootMedia: {...activated.bootMedia,
+        romDebugInfo: detail.romDebugInfo, sourceBreakpoints: detail.sourceBreakpoints}});
+    try {
+        await runner.start({paused: true});
+        const sourceState = runner.state().sourceDebug;
+        assert.ok(sourceState, 'the runner bound the source map to the Spectrum ROM page');
+        assert.deepEqual(sourceState.breakpoints.map(bp => [bp.line, bp.status]), [[12, 'bound']]);
+    } finally {
+        runner.destroy();
+        if (oldWindow === undefined) delete globalThis.window;
+        else globalThis.window = oldWindow;
+    }
 });

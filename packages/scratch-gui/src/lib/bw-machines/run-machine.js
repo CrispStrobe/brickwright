@@ -138,6 +138,11 @@ export async function runMachineConfig(config, opts = {}) {
     };
     if (launchControl) detail.launchControl = launchControl;
     if (opts.codeRoute) detail.codeRoute = opts.codeRoute;
+    // A Z80 ROM built by Code's hosted SDCC may come with its source map.
+    if (opts.romDebugInfo && detail.kind === 'z80') {
+        detail.romDebugInfo = opts.romDebugInfo;
+        detail.sourceBreakpoints = Array.isArray(opts.sourceBreakpoints) ? [...opts.sourceBreakpoints] : [];
+    }
     if (opts.onGPascalReady) {
         if (config.machine !== 'gpascal' || detail.profile !== 'gpascal' || bm.slot !== 'rom' ||
             await sha256Hex(bm.bytes) !== GPASCAL_ROM_SHA256) {

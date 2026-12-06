@@ -37,6 +37,7 @@ const signatures = [
     'applyPythonRunProfile (id) {',
     'async runCOnRiscv (forceRoute, sourceOverride, debug = {}) {',
     'runTclOnRiscv () {',
+    'async z80SourceDebugInfo (out, rom, editorSource) {',
     'async runCOnZ80 () {',
     'async runSketchOnAvr () {'
 ];
@@ -559,6 +560,8 @@ for (const machine of ['zx48', 'zx128']) {
             const rom = await options.fetcher(reference);
             assert.equal(rom.bytes.length, 0x4000);
             assert.deepEqual([...rom.bytes.subarray(0, 3)], [0xc3, 0x00, 0x02]);
+            // An image built without SDCC line records boots without a source map.
+            assert.equal(options.romDebugInfo, undefined);
             launches.push({config, route: options.codeRoute});
         };
         const f = fixture({device: machine, code: c, dock: 'right', compile, launchSpectrum});
@@ -566,6 +569,7 @@ for (const machine of ['zx48', 'zx128']) {
         assert.equal(f.editor.codeDevice(), machine);
         assert.equal(f.editor.state.busy, false);
         assert.equal(f.builds[0][1], 'z80');
+        assert.deepEqual(f.builds[0][4], {lines: true}, 'Spectrum C asks for SDCC line records too');
         assert.equal(launches.length, 1);
         assert.equal(launches[0].config.machine, machine);
         assert.equal(launches[0].route, f.vm.runtime.bwCodeRunRoute);

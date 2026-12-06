@@ -6278,6 +6278,27 @@ ${pseudo}`;
      * the bench, the latch LEDs and the debugger are the ones it already has.
      * Hosted, and says so: SDCC is GPL and does not ship in the page.
      */
+    /**
+     * The source map of a hosted SDCC build, bound to the ROM bytes the machine
+     * boots at address 0 (the bench ROM, or a Spectrum's padded 16 KiB page),
+     * or null when the service sent no line records.
+     */
+    async z80SourceDebugInfo (out, rom, editorSource) {
+        if (out?.lines?.format !== 'sdcc-cdb' || typeof out.lines.cdb !== 'string') return null;
+        try {
+            const [{lineSitesFromSdccCdb}, {z80RomImageText}] = await Promise.all([
+                import('../../lib/sdcc-cdb-sites.js'), import('../../lib/bw-debug/z80-source-machine.js')]);
+            const file = out.lines.file || 'main.c';
+            const sites = lineSitesFromSdccCdb(out.lines.cdb, {file, imageEnd: rom.length});
+            return firmwareLineDebugInfo(sites, {source: this.codeSourceDebugIdentity(editorSource, 'c'),
+                imageText: z80RomImageText(rom), authoredFile: file, architecture: 'z80',
+                producer: 'sdcc-cdb', imageFormat: 'z80-rom'});
+        } catch (error) {
+            console.warn('No source map for this Z80 image:', error.message);
+            return null;
+        }
+    }
+
     async runCOnZ80 () {
         const pseudocode = this.state.lang === 'pseudocode';
         const readSource = pseudocode ? () => this.activeCode() : () => this.state.buffers.c || '';
@@ -6310,7 +6331,7 @@ ${pseudo}`;
             if (!build.current()) { build.finish(); return; }
             // C on the bench comes with SDCC's line records when the service
             // offers them (stc-compiler `lines`); an older service ignores the key.
-            const lined = !pseudocode && !spectrum;
+            const lined = !pseudocode;
             out = await this.hostedCompileC(source, 'z80', 'bin', 'c', lined ? {lines: true} : {}, build.signal);
             if (!build.current()) { build.finish(); return; }
             if (pseudocode && runtime?.circuitBoard !== wiredZ80Board) {
@@ -6320,10 +6341,13 @@ ${pseudo}`;
             }
             if (spectrum) {
                 const bytes = Uint8Array.from(atob(out.base64), byte => byte.charCodeAt(0));
-                const {config, fetcher} = spectrumAssemblyMedia(device, {bytes});
+                const {config, fetcher, rom: spectrumRom} = spectrumAssemblyMedia(device, {bytes});
+                const romDebugInfo = await this.z80SourceDebugInfo(out, spectrumRom, editorSource);
+                if (!build.current()) { build.finish(); return; }
                 setCircuitView({fullWidth: false, dock: 'controller'});
                 await runMachineConfig(config, {fetcher, isCurrent: build.current, signal: build.signal,
-                    codeRoute: this._codeRunRoute, awaitBoot: true});
+                    codeRoute: this._codeRunRoute, awaitBoot: true,
+                    ...(romDebugInfo ? {romDebugInfo, sourceBreakpoints: [...(this.state.ideBreakpoints || [])]} : {})});
                 if (build.finish()) this.setState({busy: false, status: ''});
                 return;
             }
@@ -6339,18 +6363,11 @@ ${pseudo}`;
         const rom = Uint8Array.from(atob(out.base64), c => c.charCodeAt(0));
         const detail = {rom, image: null, listing: null, target: 'z80', slotId: 'rom', profile: null, format: 'rom',
             codeRoute: this._codeRunRoute, wiredZ80Board, machineConfigZ80, keepCircuitView: pseudocode};
-        if (!pseudocode && out.lines?.format === 'sdcc-cdb' && typeof out.lines.cdb === 'string') {
-            try {
-                const [{lineSitesFromSdccCdb}, {z80RomImageText}] = await Promise.all([
-                    import('../../lib/sdcc-cdb-sites.js'), import('../../lib/bw-debug/z80-source-machine.js')]);
-                const file = out.lines.file || 'main.c';
-                const sites = lineSitesFromSdccCdb(out.lines.cdb, {file, imageEnd: rom.length});
-                detail.debugInfo = firmwareLineDebugInfo(sites, {source: this.codeSourceDebugIdentity(editorSource, 'c'),
-                    imageText: z80RomImageText(rom), authoredFile: file, architecture: 'z80',
-                    producer: 'sdcc-cdb', imageFormat: 'z80-rom'});
+        if (!pseudocode) {
+            const debugInfo = await this.z80SourceDebugInfo(out, rom, editorSource);
+            if (debugInfo) {
+                detail.debugInfo = debugInfo;
                 detail.sourceBreakpoints = [...(this.state.ideBreakpoints || [])];
-            } catch (error) {
-                console.warn('No source map for this Z80 image:', error.message);
             }
         }
         if (pseudocode) setCircuitView({fullWidth: true, dock: 'off'});

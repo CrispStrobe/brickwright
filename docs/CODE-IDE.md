@@ -317,8 +317,11 @@ runs natively. A call through `jp (hl)` is stepped as part of its line.
 Resume and Step from a breakpoint need bw-board#852. Until the pin includes
 it, the Z80 target re-hits the breakpoint it is stopped on
 ([test](../test/z80-source-debug.test.mjs), with an SDCC build as a fixture in
-`test/fixtures/z80-c-sdcc/`). The Spectrum C route and pseudocode on the
-wired bench do not request lines yet.
+`test/fixtures/z80-c-sdcc/`). Spectrum 48K and 128K C use the same bench
+build: Run boots its first 16 KiB as the ROM page through the Machine
+Manager launch, and `runMachineConfig` carries the map (`romDebugInfo`) to
+the Z80 attach, which binds it to that page. Pseudocode on the wired bench
+does not request lines yet.
 
 **Python in the console (Skulpt)**: Run with breakpoints set starts the
 program under source debugging. The worker compiles it with Skulpt's

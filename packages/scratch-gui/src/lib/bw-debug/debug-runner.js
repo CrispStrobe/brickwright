@@ -3715,9 +3715,11 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         }
         wireMachineBench(result, createDebugSession);
         // Code's hosted SDCC build carries a source map for exactly this ROM.
-        if (bootMedia?.romDebugInfo && targetOpts.rom) {
+        // A Spectrum boots its ROM page from the media entries, at address 0.
+        const sourceRom = targetOpts.rom || (spectrum && spectrum.entries?.[spectrum.kind === 'zx128' ? 'rom0' : 'rom']);
+        if (bootMedia?.romDebugInfo && sourceRom) {
             installSourceDebug({debugInfo: bootMedia.romDebugInfo,
-                debugImageText: z80RomImageText(targetOpts.rom, targetOpts.romAt ?? 0),
+                debugImageText: z80RomImageText(sourceRom, targetOpts.rom ? targetOpts.romAt ?? 0 : 0),
                 sourceBreakpoints: bootMedia.sourceBreakpoints}, 'z80', () => createZ80SourceMachine(target));
         }
         if (cpmDiskSize && typeof result.adapter.captureCpmDisk === 'function') {
