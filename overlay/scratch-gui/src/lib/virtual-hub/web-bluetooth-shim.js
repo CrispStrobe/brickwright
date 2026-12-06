@@ -157,6 +157,7 @@ class VirtualGattServer {
     async connect () {
         if (typeof this._peripheral.connect === 'function') await this._peripheral.connect();
         this.connected = true;
+        this._peripheral.setTransportClose?.(() => this.disconnect());
         if (typeof this._peripheral.setNotificationSink === 'function') {
             this._peripheral.setNotificationSink((uuid, bytes) => this._notify(uuid, bytes));
         }
@@ -166,6 +167,7 @@ class VirtualGattServer {
     disconnect () {
         if (!this.connected) return;
         this.connected = false;
+        this._peripheral.setTransportClose?.(null);
         if (typeof this._peripheral.setNotificationSink === 'function') {
             this._peripheral.setNotificationSink(null);
         }

@@ -6,16 +6,31 @@ const queues = new WeakMap();
 const legacyQueues = new WeakMap();
 const legacyState = runtime => {
     let state = legacyQueues.get(runtime);
-    if (!state) { state = {tail: Promise.resolve(), failure: null}; legacyQueues.set(runtime, state); }
+    if (!state) { state = {tail: Promise.resolve(), failure: null, radio: null}; legacyQueues.set(runtime, state); }
     return state;
 };
 
 export const labProviderRetirementFailure = vm => legacyQueues.get(vm?.runtime)?.failure || null;
 
+const releaseLegacyRadio = async (state, radio) => {
+    if (!radio || state.radio !== radio) return;
+    state.radio = null;
+    try { await radio.disconnect(); }
+    catch (error) { state.failure ||= error; throw error; }
+};
+
+export const retireLabLegacyRadio = radio => {
+    const state = legacyQueues.get(radio.vm?.runtime);
+    if (!state) return Promise.resolve();
+    const closed = state.tail.then(() => releaseLegacyRadio(state, radio));
+    state.tail = closed.then(() => undefined, () => undefined);
+    return closed;
+};
+
 // Keep the existing Bluetooth helpers intact, but order their provider work
 // against virtual requests, including across replacement panes on the same VM.
 // Capture predecessors before publishing this operation to avoid wait cycles.
-export const serializeLabLegacyConnection = ({vm, connect, isCurrent = () => true}) => {
+export const serializeLabLegacyConnection = ({vm, connect, isCurrent = () => true, radio = null}) => {
     const runtime = vm?.runtime;
     if (!runtime || typeof connect !== 'function') throw new TypeError('The program runtime is unavailable.');
     const state = legacyState(runtime);
@@ -26,9 +41,18 @@ export const serializeLabLegacyConnection = ({vm, connect, isCurrent = () => tru
     const ready = Promise.all([previous, retired]).then(async () => {
         if (state.failure) throw state.failure;
         if (!isCurrent()) throw abort();
-        const result = await connect();
+        await releaseLegacyRadio(state, state.radio);
         if (!isCurrent()) throw abort();
-        return result;
+        state.radio = radio;
+        try {
+            const result = await connect();
+            if (!isCurrent()) throw abort();
+            return result;
+        } catch (error) {
+            try { await releaseLegacyRadio(state, radio); }
+            catch (cleanupError) { throw new AggregateError([error, cleanupError], 'Lab radio connection and cleanup failed'); }
+            throw error;
+        }
     });
     state.tail = ready.then(() => undefined, () => undefined);
     return ready;
