@@ -329,24 +329,11 @@ class DebugPanel extends React.Component {
          *  {slot, bytes, profile, name, romAt}. Kept off state: the bytes are
          *  runner input, not render input. */
         this._bootMedia = null;
-        /** STABLE identity, bound once -- SwitchPanel's toggle handler is
-         *  useCallback'd on it, so an inline arrow would rebuild every
-         *  switch's handler on every runner emit (rAF cadence). */
         /** STABLE identity, bound once -- PortLeds calls it on every render
          *  and an inline arrow would defeat any memoisation above it. */
         this._outputsFn = () => {
             const r = this.state.runner;
             return r && typeof r.outputs === 'function' ? r.outputs() : null;
-        };
-        this._setInputFn = (chip, port, bit, level) => {
-            const r = this.state.runner;
-            const accepted = r && typeof r.setInput === 'function'
-                ? r.setInput(chip, port, bit, level) : false;
-            if (accepted !== false) {
-                this._updatePcController?.(r);
-                this.forceUpdate();
-            }
-            return accepted;
         };
     }
 
@@ -700,6 +687,16 @@ class DebugPanel extends React.Component {
             typeof window !== 'undefined' &&
             typeof window.bwPlayMachineAudio === 'function') {
             window.bwPlayMachineAudio({audioFn: () => runner.audio()});
+        }
+        if (e.detail?.onGPascalReady && profile === 'gpascal') {
+            if (!runner.gPascalSerial) throw new Error('The G-Pascal serial port is unavailable.');
+            const ownsRunner = () => this._lastMediaDetail === e.detail && this._runnerPromise === owner;
+            e.detail.onGPascalReady({
+                run: (source, options) => runner.gPascalSerial.run(source, {...options,
+                    isCurrent: () => ownsRunner() && options.isCurrent()}),
+                reset: () => { if (ownsRunner()) runner.resetCpu(); }
+            });
+            delete e.detail.onGPascalReady;
         }
         if (worksheet) {
             const isCurrent = () => this._lastMediaDetail === e.detail && this._runnerPromise === owner && ownsLaunch();
@@ -1298,6 +1295,7 @@ class DebugPanel extends React.Component {
             labwiredChip: kind === 'labwired' ? (labwiredChip || null) : null,
             esp32s3Console,
             esp32S040McuId: esp32S040McuId || null,
+            ownsGuestInput: () => this._runnerOwnership.isCurrent(claim),
             // A replaced runner still inside its attach await publishes
             // attaching/ready when that await resolves; dropped, not applied
             // over its replacement's phase.
@@ -1609,6 +1607,24 @@ class DebugPanel extends React.Component {
         };
         panel.setMode('play');
         setCircuitView({fullWidth: false, dock: 'controller'});
+    }
+
+    _switchInputFor (runner) {
+        const routes = this._switchInputRoutes ??= new WeakMap();
+        const cached = routes.get(runner);
+        if (cached) return cached;
+        const send = (chip, port, bit, level) => {
+            if (this.state.runner !== runner || typeof runner.setInput !== 'function') return false;
+            const accepted = runner.setInput(chip, port, bit, level);
+            if (accepted !== false && this.state.runner === runner) {
+                this._updatePcController?.(runner);
+                this.forceUpdate();
+            }
+            return accepted;
+        };
+        // Keep SwitchPanel's callbacks stable across frame updates.
+        routes.set(runner, send);
+        return send;
     }
 
     _installPcController (runner, {displayName, blinkLed}) {
@@ -2859,7 +2875,7 @@ class DebugPanel extends React.Component {
                             <SwitchPanel
                                 inputs={this.state.runner.inputs}
                                 pinStates={this._outputsFn()}
-                                setInputFn={this._setInputFn}
+                                setInputFn={this._switchInputFor(this.state.runner)}
                             />
                         </React.Suspense>
                     ) : null}

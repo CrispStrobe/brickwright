@@ -28,6 +28,7 @@ question from whether the row agrees with the code.
 
 | Language / compiler | Machine | Execution or output | Requirement |
 | --- | --- | --- | --- |
+| Pascal-P5 1.4 | None / In-app | Edited Pascal source to P-code and Controller output | Packaged P5 compiler, P-machine and ACK EM44 Wasm host |
 | Cowgol | Scratch stage | Checked Blocks subset | Built in |
 | Cowgol | None / In-app | Z80 CP/M console | Packaged WASM compiler |
 | Cowgol | None / In-app | 8080 CP/M console | Packaged WASM compiler |

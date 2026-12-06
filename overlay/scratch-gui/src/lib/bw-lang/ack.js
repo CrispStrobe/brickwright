@@ -239,7 +239,17 @@ function prepareAckSource (source, expected, filename) {
 const ackArtifactLimit = (route, format) =>
     route.maxBytes || {bin: 0x8000, com: 0xff00, img: 0x10000, exe: 256 * 1024, ihx: 256 * 1024}[format];
 
-async function compilePackagedAck (files, entrypoints, expected, options) {
+export const ACK_PASCAL_C89_PROVIDER = 'crisplib.crc16.c89';
+export async function ackPascalC89Available (loadCompiler = loadPackagedCompiler) {
+    const {getCompilerCapabilities} = await loadCompiler();
+    if (!getCompilerCapabilities) return false;
+    const caps = await getCompilerCapabilities();
+    const em44 = caps.targetDetails?.em44;
+    return em44?.pascalCProviderVersion === 1 && em44.languages?.includes('pascal') &&
+        em44.languages?.includes('c') && em44.runner === 'em';
+}
+
+async function compilePackagedAck (files, entrypoints, expected, options, mixedRequest) {
     const {signal, onProgress, optimize = 1, loadCompiler = loadPackagedCompiler} = options;
     const {language, platform} = expected;
     const format = ackArtifactFormat(expected);
@@ -248,12 +258,23 @@ async function compilePackagedAck (files, entrypoints, expected, options) {
     signal?.throwIfAborted();
     const compiler = createCompiler({timeoutMs: packagedCompileTimeoutMs});
     try {
-        const output = `program.${expected.compilerSuffix || format}`;
+        const output = mixedRequest?.output || `program.${expected.compilerSuffix || format}`;
         const model = language === 'em' ? {model: metaFor(expected.lang).model, runtime: 'c'} : {};
         // lineNumbers (ack -NL) gives em_int line stops for source debugging.
-        const result = await compiler.compile({language, ...model, files, entrypoints,
-            output, optimize, ...(ackWasmSupportsTargets && {target: platform}),
-            ...(options.lineNumbers && language !== 'em' && {lineNumbers: true})}, {signal, onProgress});
+        const lines = options.lineNumbers && language !== 'em' && {lineNumbers: true};
+        const request = mixedRequest ? {...mixedRequest, files, ...lines} : {language, ...model, files, entrypoints,
+            output, optimize, ...(ackWasmSupportsTargets && {target: platform}), ...lines};
+        const result = await compiler.compile(request, {signal, onProgress});
+        if (mixedRequest) {
+            const actual = result.pascalProvider;
+            const requested = mixedRequest.pascalProvider;
+            if (!actual || actual.id !== requested.id || actual.schemaVersion !== requested.schemaVersion ||
+                actual.model !== requested.model || !Array.isArray(actual.sources) ||
+                actual.sources.length !== requested.sources.length ||
+                actual.sources.some((name, index) => name !== requested.sources[index])) {
+                throw new Error('ACK returned a different Pascal provider.');
+            }
+        }
         signal?.throwIfAborted();
         const {artifact} = result;
         if (result.language !== language || result.filename !== output ||
@@ -311,6 +332,17 @@ export async function compileAck (source, route, options = {}) {
     const {fetcher = globalThis.fetch, url = endpoint, signal} = options;
     signal?.throwIfAborted();
     const expected = expectedAckRoute(route);
+    if (options.pascalProvider != null && options.pascalProvider !== 'standalone-pascal') {
+        if (options.pascalProvider !== ACK_PASCAL_C89_PROVIDER || expected.lang !== 'pascal' ||
+            expected.platform !== 'em44' || expected.device || Object.hasOwn(options, 'url') ||
+            !ackUsesPackagedCompiler(expected) || !await ackPascalC89Available(options.loadCompiler)) {
+            throw new Error('The C89 provider requires the installed ACK EM44 Pascal C provider v1.');
+        }
+        signal?.throwIfAborted();
+        const {c89Files, c89Request} = await import('./crisplib-pascal-c89.js');
+        const files = {...c89Files, 'checksum.p': prepareAckSource(source, expected, 'checksum.p')};
+        return compilePackagedAck(files, c89Request.entrypoints, expected, options, c89Request);
+    }
     const text = prepareAckSource(source, expected, options.filename);
     const {language, platform, cpu, abi} = expected;
     const format = ackArtifactFormat(expected);

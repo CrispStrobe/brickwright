@@ -2,8 +2,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import JSZip from 'jszip';
+import {readFileSync} from 'node:fs';
+import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
+import * as library from '../overlay/scratch-gui/src/lib/code-example-library.js';
+import {ACK_PASCAL_C89_PROVIDER, ackPascalC89Available, ackArtifactFormat, ackAvailableRoutes, ackRouteAvailable, ackRouteFor, ackUsesPackagedCompiler,
+    compileAck, isAckEm} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
+import {pascalCrcProviderSource} from '../overlay/scratch-gui/src/lib/pascal-crc-provider-source.js';
+import {runAckExternalEm} from '../overlay/scratch-gui/src/lib/bw-lang/ack-em-console.js';
+import {CODE_AUTOSAVE_KEY} from '../overlay/scratch-gui/src/lib/hard-reload.js';
+import {ackWasmBundle, loadAckCompiler} from './helpers/ack-wasm-package.mjs';
 import {createCodeDocument, addCodeProjection, editCodeDocument, serializeCodeDocument,
-    restoreCodeDocumentState} from '../overlay/scratch-gui/src/lib/code-source-document.js';
+    restoreCodeDocumentState, retainPascalExampleDrafts, selectPascalCrcProvider, selectPascalEngine, pascalRouteRefusal} from '../overlay/scratch-gui/src/lib/code-source-document.js';
 import {attachBrickwrightState, extractBrickwrightState, BUNDLE_PATH,
     BUNDLE_FORMAT, BUNDLE_VERSION} from '../overlay/scratch-gui/src/lib/bw-project-bundle.js';
 
@@ -175,3 +184,214 @@ for (const [name, stored] of [
         });
     });
 }
+
+test('the gallery Pascal checksum runs in Controller before and after editing and reopening its .sb3', async () => {
+    const lesson = library.examplesForCode.find(example => example.id === 'pascal-crisplib-crc16-em44');
+    assert.ok(lesson);
+    assert.deepEqual(lesson.routes, ['ack:em44']);
+    assert.equal(lesson.runProfile, 'bw-ack-in-app-em44-run');
+    const scoped = (machine, language, runProfile) =>
+        library.matchesCodeExampleScope(lesson, {machine, language, runProfile});
+    assert.ok(scoped('stage', 'pascal', lesson.runProfile));
+    assert.equal(scoped('stage', 'pascal', 'bw-ack-in-app-em22-run'), false);
+    assert.equal(scoped('z80', 'pascal', lesson.runProfile), false);
+    assert.equal(scoped('stage', 'ack-em44', lesson.runProfile), false);
+
+    const importer = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
+        import.meta.url), 'utf8');
+    const methods = [
+        'async chooseCodeExample (example, selectedMachine) {', 'revealCodeExampleOutput (language, source, hasBench = false, hasController = false) {', 'replaceCatalogExample (example = null) {',
+        'activeCode () {', 'setActiveCode (text, onChange) {', 'invalidateArcadeReport () {',
+        'async runAck (download = false, compilerDevice = this.codeDevice(), platform) {',
+        'async runAckConsole (route, image, signal, current) {', 'writeAutosave () {', 'readAutosave () {',
+        "async changePascalCrcProvider (provider, loadSources = loadPascalCrcSources) {"
+    ].map(signature => codeEditorMethod(importer, signature)).join('\n');
+    let loadCompiler = loadAckCompiler;
+    const Editor = codeDocumentEditorClass(importer, methods, {
+        ACK_PASCAL_C89_PROVIDER,
+        pickLocale: locale => locale, setProjectTitle: title => ({title}), BW_AUTOSAVE_KEY: CODE_AUTOSAVE_KEY,
+        ackArtifactFormat, ackAvailableRoutes, ackRouteAvailable, ackRouteFor, ackUsesPackagedCompiler, isAckEm,
+        compileAck: (source, route, hooks) => compileAck(source, route, {...hooks, loadCompiler}),
+        runAckExternalEm: (image, hooks) => runAckExternalEm(image, {
+            ...hooks, loadRunner: () => import(new URL('em.mjs', ackWasmBundle))
+        })
+    });
+    const makeEditor = () => {
+        const pane = new Editor();
+        pane.props = {locale: 'en', vm: {runtime: {}}, dispatch () {}};
+        pane.state = {lang: 'pseudocode', buffers: {}, codeExampleLibrary: library};
+        pane.L = {stError: String, ackLoading: 'Preparing ACK', stCompiling: 'Compiling ACK'};
+        pane.publishGameControls = () => {};
+        pane.setState = (patch, done) => {
+            pane.state = {...pane.state, ...(typeof patch === 'function' ? patch(pane.state) : patch)};
+            done?.();
+        };
+        return pane;
+    };
+
+    await withBrowser(async () => {
+        globalThis.localStorage = memoryStorage({});
+        const transcript = [];
+        window.bwMirrorMachineTerminal = session => session.subscribe(text => transcript.push(text));
+        const run = async (pane, expected) => {
+            transcript.length = 0;
+            await pane.runAck();
+            assert.equal(pane.state.status, '');
+            assert.equal(pane.state.busy, false);
+            assert.equal(pane.state.output, expected);
+            assert.equal(transcript.at(-1), expected);
+        };
+        const pane = makeEditor();
+        await pane.chooseCodeExample(lesson, 'stage');
+        assert.equal(pane.activeCode(), lesson.source, pane.state.status);
+        assert.equal(pane.state.codeDocument.pascal.engine, 'ack');
+        assert.equal(pane.state.codeDocument.pascal.provider, 'standalone-pascal');
+        await run(pane, '10673\n');
+
+        const edited = lesson.source.replace('123456789', '123456788');
+        pane.setActiveCode(edited);
+        await run(pane, '14736\n');
+        assert.equal(pane.writeAutosave(), true);
+        const packed = await attachBrickwrightState(new Blob([await archive()]));
+
+        globalThis.localStorage = memoryStorage({});
+        const opened = await extractBrickwrightState(await packed.arrayBuffer());
+        assert.equal(opened.outcome, 'loaded');
+        const fresh = makeEditor();
+        fresh.setState(fresh.codeDocumentState(fresh.readAutosave()));
+        assert.equal(fresh.activeCode(), edited);
+        assert.equal(fresh.codeDevice(), null);
+        assert.deepEqual(fresh.state.codeDocument.pascal, pane.state.codeDocument.pascal);
+        assert.equal(fresh.state.codeDocument.pascal.profiles['scratch-stage'], lesson.runProfile);
+        await run(fresh, '14736\n');
+        transcript.length = 0;
+        await fresh.runAck(false, null, 'em22');
+        assert.match(fresh.state.status, /requires the Stage ACK EM44 profile/);
+        const mixed = ACK_PASCAL_C89_PROVIDER;
+        const capable = await ackPascalC89Available(loadAckCompiler);
+        fresh.state.pascalC89Available = capable;
+        if (capable) {
+            let resume;
+            const pending = fresh.changePascalCrcProvider(mixed, () => new Promise(done => { resume = done; }));
+            fresh.setActiveCode(edited + '{ intervening edit }');
+            resume({pascalCrcProviderSource});
+            await pending;
+            assert.equal(fresh.state.codeDocument.pascal.provider, 'standalone-pascal');
+            assert.match(fresh.activeCode(), /intervening edit/);
+            fresh.setActiveCode(edited);
+        }
+        const loadSources = async () => ({pascalCrcProviderSource});
+        await fresh.changePascalCrcProvider(mixed, loadSources);
+        if (capable) {
+            assert.equal(fresh.state.codeDocument.pascal.provider, mixed);
+            assert.match(fresh.activeCode(), /extern;/);
+            await run(fresh, '14736\n');
+            const last = fresh._ackConsoleUnmirror;
+            // Inject two invalid provider requests at the installed compiler boundary.
+            // The real ACK package validates both before producing an image.
+            for (const [fault, diagnostic] of [['missing', /supplied .c files/], ['model', /EM44/]]) {
+                const api = await loadAckCompiler();
+                loadCompiler = async () => ({...api, createCompiler: options => {
+                    const compiler = api.createCompiler(options);
+                    return {...compiler, compile: (request, hooks) => {
+                        if (fault === 'model') return compiler.compile({...request,
+                            pascalProvider: {...request.pascalProvider, model: 'em22'}}, hooks);
+                        const files = {...request.files};
+                        delete files[request.pascalProvider.sources[0]];
+                        return compiler.compile({...request, files}, hooks);
+                    }};
+                }});
+                transcript.length = 0;
+                await fresh.runAck();
+                assert.match(fresh.state.status, diagnostic);
+                assert.equal(fresh._ackConsoleUnmirror, last, 'refusal must keep the last successful Controller session');
+                assert.equal(fresh.state.output, '14736\n');
+                assert.deepEqual(transcript, []);
+            }
+            loadCompiler = loadAckCompiler;
+            await fresh.changePascalCrcProvider('standalone-pascal', loadSources);
+            assert.equal(fresh.activeCode(), edited);
+            await run(fresh, '14736\n');
+        } else {
+            assert.equal(fresh.state.codeDocument.pascal.provider, 'standalone-pascal');
+            // A portable project from a capable installation remains editable on the older pin.
+            const foreign = selectPascalCrcProvider(fresh.codeDocumentSnapshot(), mixed, pascalCrcProviderSource(edited, mixed).code);
+            fresh.setState(fresh.codeDocumentState(foreign));
+            for (const download of [false, true]) {
+                await fresh.runAck(download);
+                assert.match(fresh.state.status, /requires the installed ACK/);
+                assert.deepEqual(transcript, []);
+            }
+            await fresh.changePascalCrcProvider('standalone-pascal', loadSources);
+            assert.equal(fresh.activeCode(), edited);
+        }
+        transcript.length = 0;
+        const unknown = selectPascalEngine(fresh.codeDocumentSnapshot(), 'other-dialect');
+        fresh.setState(fresh.codeDocumentState(unknown));
+        fresh.setActiveCode(edited);
+        await fresh.runAck();
+        assert.match(fresh.state.status, /other-dialect.*unavailable/);
+        assert.deepEqual(transcript, []);
+    });
+});
+
+test('real SB3 preserves both ACK provider drafts while G-Pascal is selected', async () => {
+    const {crispLibPascalCrcSource} = await import('../overlay/scratch-gui/src/lib/code-example-pascal-crc.js');
+    const {c89Files, c89Request} = await import('../overlay/scratch-gui/src/lib/bw-lang/crisplib-pascal-c89.js');
+    const standalone = crispLibPascalCrcSource.replace('123456789', '123456788').replaceAll('\n', '\r\n');
+    const linked = c89Files['checksum.p'].replace('123456789', '123456780');
+    const guest = 'begin\r\n  writeln(6 * 9)\r\nend.';
+    const initial = createCodeDocument({lang: 'pascal', code: standalone,
+        pascal: {engine: 'ack', provider: 'standalone-pascal', profiles: {'scratch-stage': 'bw-ack-in-app-em44-run'}}});
+    const withC89 = selectPascalCrcProvider(initial, c89Request.pascalProvider.id, c89Files['checksum.p']);
+    const edited = editCodeDocument(withC89, {lang: 'pascal', code: linked});
+    const onBoard = editCodeDocument(selectPascalEngine(edited, 'gpascal'), {lang: 'pascal', target: 'eater6502', code: guest});
+    await withBrowser(async () => {
+        globalThis.localStorage = memoryStorage({[CODE_AUTOSAVE_KEY]: serializeCodeDocument(onBoard)});
+        const packed = await attachBrickwrightState(new Blob([await archive()]));
+        globalThis.localStorage = memoryStorage({});
+        assert.equal((await extractBrickwrightState(await packed.arrayBuffer())).outcome, 'loaded');
+        const saved = JSON.parse(globalThis.localStorage.getItem(CODE_AUTOSAVE_KEY));
+        const restored = restoreCodeDocumentState(saved).codeDocument;
+        assert.equal(restored.code, guest);
+        assert.equal(restored.pascal.engine, 'gpascal');
+        assert.equal(pascalRouteRefusal(restored, restored.target), null);
+        const ack = selectPascalEngine(restored, 'ack');
+        assert.equal(ack.code, linked);
+        assert.equal(ack.pascal.provider, c89Request.pascalProvider.id);
+        assert.match(pascalRouteRefusal(ack, ack.target, undefined, true), /Stage/);
+        const stage = editCodeDocument(ack, {lang: 'pascal', target: null, code: ack.code});
+        assert.match(pascalRouteRefusal(stage, null, 'em44', false), /provider v1/);
+        assert.equal(pascalRouteRefusal(stage, null, 'em44', true), null);
+        const original = selectPascalCrcProvider(stage, 'standalone-pascal', crispLibPascalCrcSource);
+        assert.equal(original.code, standalone);
+        assert.equal(selectPascalEngine(original, 'gpascal').code, guest);
+    });
+});
+
+test('P5 checksum reopens from SB3 beside the edited ACK and resident-board sources', async () => {
+    const {default: example} = await import('../overlay/scratch-gui/src/lib/code-example-pascal-p5.js');
+    const ack = createCodeDocument({lang: 'pascal', code: 'program old;\r\n{Ä}\r\nbegin end.',
+        pascal: {engine: 'ack', provider: null, profiles: {'scratch-stage': 'bw-ack-in-app-em44-run'}}});
+    const guest = editCodeDocument(selectPascalEngine(ack, 'gpascal'), {lang: 'pascal', code: 'begin writeln(77) end.'});
+    const p5 = selectPascalEngine(guest, 'pascal-p5');
+    const lesson = createCodeDocument({lang: 'pascal', code: example.source, pascal: {
+        engine: example.pascalEngine, provider: example.pascalProvider, profiles: {'scratch-stage': example.runProfile}
+    }});
+    const edited = editCodeDocument(retainPascalExampleDrafts(lesson, p5), {
+        lang: 'pascal', code: example.source.replace('123456789', '123456788')
+    });
+    await withBrowser(async () => {
+        globalThis.localStorage = memoryStorage({[CODE_AUTOSAVE_KEY]: serializeCodeDocument(edited)});
+        const packed = await attachBrickwrightState(new Blob([await archive()]));
+        globalThis.localStorage = memoryStorage({});
+        assert.equal((await extractBrickwrightState(await packed.arrayBuffer())).outcome, 'loaded');
+        const restored = restoreCodeDocumentState(JSON.parse(localStorage.getItem(CODE_AUTOSAVE_KEY))).codeDocument;
+        assert.equal(restored.code, edited.code);
+        assert.equal(restored.pascal.engine, 'pascal-p5');
+        assert.equal(restored.pascal.provider, 'standalone-pascal');
+        assert.equal(restored.pascal.profiles['scratch-stage'], example.runProfile);
+        assert.equal(selectPascalEngine(restored, 'ack').code, ack.code);
+        assert.equal(selectPascalEngine(restored, 'gpascal').code, guest.code);
+    });
+});

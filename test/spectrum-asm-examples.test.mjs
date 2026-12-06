@@ -49,7 +49,7 @@ const assertColor = ({width, rgba}, x, y, color, id) => {
     assert.deepEqual([...rgba.subarray(offset, offset + 4)], [...palette[color], 255], `${id} at (${x}, ${y})`);
 };
 
-async function runSpectrum (machine, out, observe, duration = 200_000_000) {
+async function runSpectrum (machine, out, observe, duration = 200_000_000, ownsGuestInput) {
     const {config, fetcher} = spectrumAssemblyMedia(machine, out);
     const {activated, detail} = await runMachineConfig(config, {fetcher, dispatch () {}});
     assert.equal(detail.kind, 'z80');
@@ -61,7 +61,7 @@ async function runSpectrum (machine, out, observe, duration = 200_000_000) {
     for (const bytes of Object.values(detail.spectrum.entries)) assert.equal(bytes.length, 0x4000);
     const oldWindow = globalThis.window;
     globalThis.window = new EventTarget();
-    const runner = createDebugRunner({targetKind: detail.kind, bootMedia: activated.bootMedia});
+    const runner = createDebugRunner({targetKind: detail.kind, bootMedia: activated.bootMedia, ownsGuestInput});
     try {
         await runner.start({paused: true});
         const target = window.__benchTarget;
@@ -109,6 +109,16 @@ test('machine loader runs the reset ROM on both Spectrum ULA models without stoc
     overrun.set(bytes);
     overrun[0x4000] = 0x76;
     assert.throws(() => spectrumAssemblyMedia('zx48', {bytes: overrun}), /0x0000–0x3FFF/);
+});
+
+test('the Spectrum keyboard callback stops accepting input when its controller is replaced', async () => {
+    let owned = true;
+    await runSpectrum('zx48', {bytes: Uint8Array.of(0xf3, 0x76)}, (_frame, _target, runner) => {
+        const setKeys = runner.setSpectrumKeys;
+        assert.equal(setKeys(['z']), true);
+        owned = false;
+        assert.equal(setKeys(['x']), false);
+    }, undefined, () => owned);
 });
 
 test('the hosted assembler and shipping Spectrum runner execute all twelve sources on both models',

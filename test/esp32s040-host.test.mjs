@@ -123,7 +123,8 @@ function attachHost (actualBoard = null, mcuId = null) {
         `let board = null, engineNotes = [], releaseEsp32S040Target = null;
          const destroyed = false, checkMediaLaunch = () => true;
          const runBoardOwners = new WeakMap();
-         ${runnerFunctions(['publishRunBoard'])}
+         let runBoardPublication = null;
+         ${runnerFunctions(['publishRunBoard', 'runBoardUnavailable'])}
          ${generate(attachDeclaration).code}
          return {attach: attachEsp32S040, board: () => board, notes: () => engineNotes};`)(
         selectEsp32S040Circuit, vm, mcuId, runner,
@@ -232,7 +233,7 @@ function deferred () {
 
 function runnerLifecycle ({pauseAt, firmware = {name: 'test.bin', bytes: Uint8Array.of(0xe9)},
     selection = 'firmware:esp32-4848s040-merged-flash', destroyInSession = false,
-    targetDestroyFailure = false, failStart = false, window} = {}) {
+    targetDestroyFailure = false, failStart = false, onSessionStart, window} = {}) {
     const reached = deferred(), resume = deferred();
     const stages = [], phases = [];
     const counts = {compiled: 0, targetCreated: 0, targetDestroyed: 0,
@@ -278,7 +279,9 @@ function runnerLifecycle ({pauseAt, firmware = {name: 'test.bin', bytes: Uint8Ar
                         if (stopped) resetMachine();
                         stopped = false;
                         counts.started++;
+                        onSessionStart?.(host.runner);
                     },
+                        pause: () => {},
                         stop: () => {resetMachine(); stopped = true; counts.stopped++;},
                         destroy: () => {counts.sessionDestroyed++;}};
                 }};
@@ -304,13 +307,13 @@ function runnerLifecycle ({pauseAt, firmware = {name: 'test.bin', bytes: Uint8Ar
     // Unrelated runner services are inert; selection, firmware routing, import
     // awaits, target/session adoption and destruction are production methods.
     host = new Function('deps', 'importForTest', 'selectEsp32S040Circuit', 'isEsp32S040Target', `
-        const {vm, counts, phases, window, userFirmware, labwiredChip} = deps;
+        const {vm, counts, phases, window, userFirmware, labwiredChip, onSessionStart} = deps;
         const targetKind = 'labwired', bootMedia = null, labwiredBoardVariant = null;
         const esp32S040McuId = null, esp32s3Console = 'uart0';
         let board = null, target = null, session = null, symbols = null, destroyed = false;
         let releaseEsp32S040Target = null;
         let engineNotes = [], serialLines = [], variableTable = [], pinTable = [], status = {};
-        let hddSnapshotOwner = {}, serialTerminal, serialEsc, terminalOutput, linuxProgressWatch;
+        let sessionOperationOwner = {}, serialTerminal, serialEsc, terminalOutput, linuxProgressWatch;
         let imageProvenance, boardBaseNs, reverseCursor, blockOf, yieldOf;
         let unsubscribeBps, unsubscribeDebugEvents, unsubscribeDebugInputs, debugEventsTarget;
         let i8086ExecutionResult, activeRunTo, runToTarget, runToController;
@@ -334,11 +337,11 @@ function runnerLifecycle ({pauseAt, firmware = {name: 'test.bin', bytes: Uint8Ar
         ${exported('runnerCompilesProjectBlocks')}
         ${runnerFunctions(['attach', 'attachLabwiredTarget', 'attachEsp32S040', 'esp32S3BootOptions',
         'finishLabwiredAttach', 'builtFromUserFirmware', 'setStatus', 'publishCp1Observations',
-        'publishBasicSerial', 'emit', 'wiredCircuitError', 'publishRunBoard', 'releaseRunBoard',
-        'readDebugVariables', 'readBlockValues', 'publishDebugVariables'])}
+        'publishBasicSerial', 'emit', 'wiredCircuitError', 'publishRunBoard', 'releaseRunBoard', 'runBoardUnavailable',
+        'circuitMutationRefusal', 'readDebugVariables', 'readBlockValues', 'publishDebugVariables'])}
         const runner = {${runnerMethods(['start', 'stop', 'destroy'])}, variables: () => []};
         return {runner, board: () => board, state: () => status};
-    `)({vm, counts, phases, window, userFirmware: firmware, labwiredChip: selection},
+    `)({vm, counts, phases, window, userFirmware: firmware, labwiredChip: selection, onSessionStart},
         importForTest, selectEsp32S040Circuit, isEsp32S040Target);
     return {...host, vm, counts, phases, stages, reached: reached.promise, resume: resume.resolve,
         frame: value => {frame = value;}};
@@ -387,6 +390,113 @@ test('a session returned during synchronous teardown is disposed without startin
     assert.equal('_bwDebugVariables' in h.vm.runtime, false);
     assert.equal('esp32S040PartId' in h.runner, false);
     assert.equal('video' in h.runner, false);
+});
+
+test('a pending hosted compile receives the preparation abort signal', async () => {
+    const preparation = new AbortController();
+    const requested = deferred();
+    const build = new Function('importForTest', 'circuitPreparation', 'fetch', `
+        const checkMediaLaunch = () => !circuitPreparation.signal.aborted;
+        const S = value => value, setStatus = () => {};
+        const projectForEmit = () => ({stc: {device: 'arduino-uno', pins: [{}]}});
+        const LOCAL_8051_TARGETS = new Set(), compileTargetFor = () => 'atmega328p';
+        const compileFormatFor = () => 'ihx', shippedImageFor = async () => null;
+        const compileCacheGet = () => null, compilerUrl = 'https://compiler.invalid';
+        let imageProvenance;
+        ${runnerFunctions(['build'])}
+        return build;
+    `)(async path => path.includes('register-art')
+        ? {default: class {generateC () { return 'int main(void) {}'; }}}
+        : {readYieldMap: () => [1]},
+    preparation, (_url, {signal}) => new Promise((_resolve, reject) => {
+        requested.resolve(signal);
+        signal?.addEventListener('abort', () => reject(signal.reason), {once: true});
+    }));
+    const building = build();
+    const signal = await Promise.race([requested.promise,
+        building.then(() => assert.fail('the hosted compile never started'))]);
+    assert.equal(signal, preparation.signal);
+    preparation.abort();
+    await assert.rejects(building, /compiler service .* could not be reached/);
+});
+
+for (const stage of ['validator-import', 'engine-import', 'rom-fetch', 'factory']) {
+    test(`runner Stop during ${stage} cancels startup and admits a later Run`, async () => {
+        const h = runnerLifecycle({pauseAt: stage});
+        try {
+            const starting = h.runner.start();
+            await Promise.race([h.reached, starting.then(() => assert.fail(`${stage} was never reached`))]);
+            const preparation = h.vm.runtime.bwCircuitRunPreparing;
+            h.runner.stop();
+            assert.ok(preparation.signal.aborted);
+            assert.equal(h.state().phase, 'idle');
+            await assert.rejects(h.runner.start(), /Another circuit run is preparing/);
+            const phases = [...h.phases];
+            const stages = [...h.stages];
+            h.resume();
+            assert.deepEqual(await starting, {accepted: false, code: 'cancelled'});
+            assert.deepEqual(h.phases, phases, 'no late Ready or error update');
+            assert.deepEqual(h.stages, stages, 'no later stage starts for the stopped request');
+            assert.equal(h.vm.runtime.bwCircuitRunPreparing, undefined);
+            assert.equal(h.vm.runtime.bwRunBoard, undefined);
+            assert.equal(h.board(), null);
+            assert.equal(h.counts.sessionCreated, 0);
+            assert.equal(h.counts.started, 0);
+            assert.equal(h.counts.scheduled, 0);
+            assert.equal(h.counts.targetDestroyed, stage === 'factory' ? 1 : 0);
+            assert.deepEqual(h.counts.wasmFreed, stage === 'factory' ? [1] : []);
+            await h.runner.start({paused: true});
+            assert.equal(h.state().phase, 'paused', h.state().message);
+            assert.equal(h.counts.started, 1);
+            assert.equal(h.vm.runtime.bwRunBoard, h.board());
+        } finally {
+            h.resume();
+            h.runner.destroy();
+        }
+    });
+}
+
+test('runner Stop from a board-ready listener releases the provisional S040 engine', async () => {
+    let h, stopFirst = true;
+    h = runnerLifecycle({window: {dispatchEvent () {
+        if (!stopFirst) return;
+        stopFirst = false;
+        h.runner.stop();
+    }}});
+    try {
+        assert.deepEqual(await h.runner.start(), {accepted: false, code: 'cancelled'});
+        assert.equal(h.state().phase, 'idle');
+        assert.equal(h.board(), null);
+        assert.equal(h.vm.runtime.bwRunBoard, undefined);
+        assert.equal(h.runner.esp32S040PartId, undefined);
+        assert.deepEqual(h.counts.wasmFreed, [1]);
+        assert.equal(h.counts.started, 0);
+        await h.runner.start();
+        assert.equal(h.counts.started, 1);
+        assert.equal(h.counts.scheduled, 1);
+    } finally { h.runner.destroy(); }
+});
+
+test('runner Stop during the first session update prevents scheduling an already-stopped engine', async () => {
+    let stopFirst = true;
+    const h = runnerLifecycle({onSessionStart (runner) {
+        if (stopFirst) {
+            stopFirst = false;
+            runner.stop();
+        }
+    }});
+    try {
+        assert.deepEqual(await h.runner.start({paused: false}), {accepted: false, code: 'cancelled'});
+        assert.equal(h.state().phase, 'idle');
+        assert.equal(h.vm.runtime.bwRunBoard, undefined);
+        assert.equal(h.counts.scheduled, 0);
+        assert.equal(h.counts.stopped, 1);
+        await h.runner.start({paused: false});
+        assert.equal(h.state().phase, 'running');
+        assert.equal(h.counts.sessionCreated, 1);
+        assert.equal(h.counts.scheduled, 1);
+        assert.equal(h.vm.runtime.bwRunBoard, h.board());
+    } finally { h.runner.destroy(); }
 });
 
 test('a synchronous board-ready teardown disposes the not-yet-adopted target', async () => {
