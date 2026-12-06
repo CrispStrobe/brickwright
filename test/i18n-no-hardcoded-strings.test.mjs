@@ -161,7 +161,7 @@ const PROPER_NOUN_LABELS = {
         'Linux 68K console', 'FreeDOS 386 (DPMI)', 'PC/XT boot floppy']),
     'lib/bw-lang/cowgol-compile.js': new Set(['Z80 bench', 'RISC-V console', 'Ben Eater 6502',
         'Arduino Uno', 'ATmega328P', 'Arduino Nano', 'ATmega168P']),
-    'lib/bw-matrix/compiler-routes.js': new Set(['Cowgol EM22', 'CrispBASIC', 'CrispBASIC → C89', 'CrispBASIC → C99']),
+    'lib/bw-matrix/compiler-routes.js': new Set(['Cowgol EM22', 'CrispBASIC', 'CrispBASIC → C89', 'CrispBASIC → C99', 'Pascal-P5 1.4']),
     'lib/crispbasic-compiler.js': new Set([
         'Native computer', 'Raspberry Pi Pico', 'Arduino Uno / ATmega328P', 'Arduino Nano',
         'Arduino Mega', 'ATmega168P', 'RISC-V console', 'NodeMCU ESP8266', 'Adafruit PyBadge',
