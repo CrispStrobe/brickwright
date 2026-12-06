@@ -412,6 +412,70 @@ describe('native cancellation and reconnect ownership', () => {
         assert.equal(released, 2);
     });
 
+    for (const [label, kind, swift, commands] of [
+        ['Rust BLE', 'ble', false, ['scratchlink_bridge_open', 'scratchlink_bridge_send', 'scratchlink_bridge_close']],
+        ['Rust Classic', 'bt', false, ['scratchlink_bridge_open', 'scratchlink_bridge_send', 'scratchlink_bridge_close']],
+        ['Swift BLE', 'ble', true, [
+            'plugin:scratchlink-original|open_session',
+            'plugin:scratchlink-original|send_frame',
+            'plugin:scratchlink-original|close_session'
+        ]]
+    ]) {
+        for (const phase of ['open', 'send']) {
+            test(`${label} reports ${phase} failure before native teardown completes`, async () => {
+                const [open, send, close] = commands;
+                const nativeClose = deferred();
+                const calls = [];
+                const reason = `${phase} failed`;
+                let fail = true;
+                const {BridgedSocket} = await freshBridge(async (name, args) => {
+                    calls.push({name, args});
+                    if (name === close) await nativeClose.promise;
+                    if (fail && name === (phase === 'open' ? open : send)) {
+                        fail = false;
+                        throw new Error(reason);
+                    }
+                });
+                if (swift) window.__TAURI__.core.Channel = class {};
+                const first = new BridgedSocket(kind, swift);
+                const next = new BridgedSocket(kind, swift);
+                const errors = [];
+                const closes = [];
+                let retry;
+                first.onerror = event => errors.push(event.type);
+                first.onclose = event => {
+                    closes.push(event);
+                    retry = next._start();
+                };
+                const started = first._start();
+                try {
+                    if (phase === 'send') {
+                        await started;
+                        first.send('first');
+                        first.send('discard on failure');
+                    }
+                    await flush();
+                    assert.equal(first.readyState, 3);
+                    assert.deepEqual(errors, ['error']);
+                    assert.deepEqual(closes, [{code: 1006, reason, wasClean: false}]);
+                    assert.deepEqual(calls.map(call => call.name), phase === 'open' ? [open, close] : [open, send, close]);
+                    assert.equal(next.readyState, 0);
+                    nativeClose.resolve();
+                    await retry;
+                    assert.equal(next.readyState, 1);
+                    assert.notEqual(calls[0].args.sessionId, calls.at(-1).args.sessionId);
+                    assert.equal(closes.length, 1);
+                } finally {
+                    next.close();
+                    nativeClose.resolve();
+                    await started;
+                    await retry;
+                    await flush();
+                }
+            });
+        }
+    }
+
     test('an immediate reconnect waits for the old close and ignores old notifications', async () => {
         const nativeClose = deferred();
         const calls = [];
