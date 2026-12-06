@@ -66,6 +66,7 @@ const verify = async ([language, label]) => {
             example.language === language && example.id.endsWith('-retro-console-greeting'));
         const newRoutes = ackAvailableRoutes(language).filter(route => (usesRetroExample || !separateProbes.has(route.platform)) &&
             (!targetFilter.size || targetFilter.has(route.platform)));
+        let checkedEmptyEditor = false;
         for (const route of newRoutes) {
             const devices = route.requiresMachine ? [route.device] : [...new Set(['', route.device ?? ''])];
             for (const device of devices) {
@@ -79,8 +80,14 @@ const verify = async ([language, label]) => {
                 const testId = `${ackActionPrefix(route, device)}-run`;
                 const text = `ACK ${route.platform} ${device ? 'machine' : 'app'}`;
                 const code = route.flashBytes && route.flashBytes <= 8192 ? compactC(text) : source[language](text);
-                await typeIntoEditor(page, code);
                 const runOptions = page.getByTestId('bw-code-primary-run-options');
+                if (!device && !checkedEmptyEditor) {
+                    await typeIntoEditor(page, '');
+                    await runOptions.selectOption(testId);
+                    await page.locator(`[data-testid="${testId}"]:disabled`).waitFor();
+                    checkedEmptyEditor = true;
+                }
+                await typeIntoEditor(page, code);
                 if (await runOptions.count()) await runOptions.selectOption(testId);
                 const requestsBefore = compilerRequests.length;
                 // Require a new guest before accepting any bytes from the old VGA buffer.
