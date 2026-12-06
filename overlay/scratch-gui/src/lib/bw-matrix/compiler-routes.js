@@ -6,6 +6,7 @@ import {cowgolCompilerAvailable, cowgolInAppAvailable, isCowgolEmTarget, cowgolE
     from '../bw-lang/cowgol-compile.js';
 
 import {basicProfileAvailable, basicProfileName, basicProfilesFor} from './code-languages.js';
+import {OPENSE_BASIC_PROFILE} from '../bw-machines/opense-code.js';
 import {crispBasicAvrAvailable, crispBasicCpmAvailable, crispBasicSourceTargets} from '../crispbasic-compiler.js';
 import {C8051_PARTS, C8051_ROUTES, routeLabel, routeRequirement, routeReadiness} from './c8051-routes.js';
 
@@ -86,6 +87,11 @@ export const compilerMatrix = Object.freeze([
             .some(target => routeReadiness(route.id, {target}, {localSdcc}).ready),
         requirement: routeRequirement(route.id)
     })),
+    {label: basicProfileName(OPENSE_BASIC_PROFILE), machine: 'ZX Spectrum 48K', device: 'zx48',
+        execution: 'Run in Controller or download TAP',
+        available: environment => basicProfileAvailable(basicProfilesFor('zx48')
+            .find(profile => profile.id === OPENSE_BASIC_PROFILE), environment),
+        requirement: 'On-demand zmakebas WebAssembly and OpenSE BASIC ROM'},
     {label: 'CrispBASIC', machine: 'Browser / Scratch stage', execution: 'WASM interpreter', available: () => true,
         requirement: 'Built in'},
     {label: 'CrispBASIC', machine: 'micro:bit project', device: 'microbit',

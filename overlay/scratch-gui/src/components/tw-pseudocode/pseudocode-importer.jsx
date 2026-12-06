@@ -57,6 +57,9 @@ import {lowerMachinePseudocode, machinePseudocodeProfileFor} from '../../lib/mac
 import {readLocalCodeProgram} from '../../lib/bw-machines/local-code-program.js';
 import {libraryMedia, loadLibraryFloppy, loadPicoBasicFirmware, openLibraryMedia} from '../../lib/bw-machines/library-media.js';
 import {runCpmForth, runMachineConfig} from '../../lib/bw-machines/run-machine.js';
+import {compileOpenSeBasic, OPENSE_BASIC_PROFILE} from '../../lib/bw-machines/opense-code.js';
+import {readOpenSeMedia} from '../../lib/bw-machines/opense-basic.js';
+
 import {resolveGuestDownloads} from '../../lib/bw-machines/guest-downloads.js';
 import {logoStarter, readBerkeleyLogoCode} from '../../lib/bw-machines/berkeley-logo.js';
 import {readSqliteCode, sqliteSandboxWorksheet, sqliteWorksheet} from '../../lib/bw-machines/sqlite-dos.js';
@@ -9182,7 +9185,10 @@ ${document.code}` : document.code;
             return this.switchTab(ACK_BASIC_PROFILE);
         }
         const profile = basicProfileChoices(device).find(candidate => candidate.id === id);
-        if (!basicProfileAvailable(profile, {remoteImages: remoteMachineImagesAllowed()}) ||
+        if (!basicProfileAvailable(profile, {
+            remoteImages: remoteMachineImagesAllowed(),
+            ...(profile?.openSe && {remoteToolchains: remoteToolchainsAllowed()})
+        }) ||
             (!this.state.basicProfileOverride && !basicProfileCompatible(profile, device))) return;
         const profileTarget = profile.device || ((profile.inApp || (profile.browser && !basicProfileCompatible(profile, device))) ? null : device);
         if (profileTarget !== device) {
@@ -9408,6 +9414,39 @@ ${document.code}` : document.code;
         }
     }
 
+    async runOpenSeBasic (source, {download = false} = {}) {
+        const profile = this.selectedBasicProfile();
+        if (profile?.id !== OPENSE_BASIC_PROFILE || !basicProfileAvailable(profile, {
+            remoteImages: remoteMachineImagesAllowed(), remoteToolchains: remoteToolchainsAllowed()
+        }) || !source.trim()) return;
+        const build = this.beginCodeBuild(() => this.activeCode());
+        if (!build) return;
+        this._codeBuild.stopOnCodeStop = true;
+        this.setState({busy: true, status: this.L.basicC99Compiling, output: null, basicDiagnostic: null});
+        try {
+            const tape = await compileOpenSeBasic(source, build.signal);
+            if (!build.current()) { build.finish(); return; }
+            if (download) {
+                await downloadBlob('open-se-basic.tap', new Blob([tape], {type: 'application/octet-stream'}),
+                    {allowBrowserShare: false});
+            } else {
+                const item = libraryMedia.find(entry => entry.id === 'opense-basic');
+                const {config, fetcher} = await readOpenSeMedia(item, [undefined, new File([tape], 'editor.tap')],
+                    build.signal);
+                if (!build.current()) { build.finish(); return; }
+                setCircuitView({fullWidth: false, dock: 'controller'});
+                await runMachineConfig(config, {fetcher, isCurrent: build.current, signal: build.signal,
+                    codeRoute: this._codeRunRoute, awaitBoot: true, autoLoadOpenSe: true});
+            }
+            if (build.finish()) this.setState({busy: false, status: ''});
+        } catch (error) {
+            if (!build.finish()) return;
+            const diagnostic = this.crispBasicDiagnostic(error, this.state.basicFilename || 'editor.bas');
+            this.setState({busy: false, status: diagnostic.message, basicDiagnostic: diagnostic});
+            this.setHighlightedLine(diagnostic.line);
+        }
+    }
+
     async runBasic () {
         const selection = this.selectedBasicProfile();
         if (selection?.compiled) return this.compileCrispBasic({runOnBoard: crispBasicAvrAvailable(this.codeDevice())});
@@ -9419,6 +9458,7 @@ ${document.code}` : document.code;
             return;
         }
         if (this.state.basicGenerationFailed || this.basicGenerationPlaceholder(code)) return;
+        if (selection.openSe) return this.runOpenSeBasic(code);
         if (profile === 'crispbasic-sdl') return this.runCrispBasicSdl(code);
         if (selection.ackTarget) return this.runCrispBasicConsole(selection.ackTarget);
         if (this.usesCrispBasicInterpreter(selection)) {
@@ -10869,6 +10909,9 @@ ${document.code}` : document.code;
         ) : standalone?.dialect === 'mikeos' ? local(
             'Write BASIC without line numbers. Run BASIC starts the program on a fresh copy of the MikeOS floppy. Answer INPUT in Controller. Save image keeps the current floppy. Block conversion is unavailable.',
             'Schreibe BASIC ohne Zeilennummern. BASIC ausführen startet das Programm auf einer neuen Kopie der MikeOS-Diskette. Beantworte INPUT im Controller. Abbild speichern sichert die aktuelle Diskette. Eine Blockumwandlung ist nicht verfügbar.'
+        ) : standalone?.openSe ? local(
+            'Write numbered Sinclair BASIC. Run BASIC loads your program into a fresh Spectrum 48K and shows the screen in Controller. Download TAP saves the program for another emulator.',
+            'Schreibe Sinclair BASIC mit Zeilennummern. BASIC ausführen lädt dein Programm in einen neu gestarteten Spectrum 48K und zeigt den Bildschirm im Controller. TAP herunterladen speichert das Programm für einen anderen Emulator.'
         ) : standalone?.guestLibrary ? local(
             'Use numbered GW-BASIC source. Run BASIC boots a fresh FreeDOS floppy with your program. Use Controller for input and Save image to keep the guest disk.',
             'Verwende GW-BASIC mit Zeilennummern. BASIC ausführen startet eine neue FreeDOS-Diskette mit deinem Programm. Eingaben erfolgen im Controller. Abbild speichern sichert die Gastdiskette.'
@@ -11577,7 +11620,9 @@ ${document.code}` : document.code;
         const retroTarget = retroCodeTarget(codeDevice, Boolean(RISCV_CC_ENDPOINT) && remoteToolchainsAllowed());
         const basicInBrowser = this.state.lang === 'basic' && this.usesCrispBasicInterpreter();
         const basicRunProfile = this.state.lang === 'basic' ? this.selectedBasicProfile() : null;
-        const basicRunDisabled = compilerActionDisabled || this.state.basicResetting ||
+        const openSeBasic = basicRunProfile?.openSe;
+        const openSeBasicReady = openSeBasic && remoteMachineImagesAllowed() && remoteToolchainsAllowed();
+        const basicRunDisabled = (openSeBasic && !openSeBasicReady) || compilerActionDisabled || this.state.basicResetting ||
             this.state.basicGenerationFailed || this.basicGenerationPlaceholder(this.state.buffers.basic);
         const basicMicrobitSource = basicInBrowser && codeDevice === 'microbit';
         const picoBasicHardware = this.state.lang === 'basic' && this.selectedBasicProfile()?.media
@@ -11914,6 +11959,12 @@ ${document.code}` : document.code;
                                             this.L.runBasic}
                             </button>
                         ) : null}
+                        {openSeBasicReady && <button type="button" data-code-action="download"
+                            data-testid={menu ? 'bw-opense-download-tape-menu' : 'bw-opense-download-tape'}
+                            style={actionBtn} disabled={basicRunDisabled}
+                            onClick={() => this.runOpenSeBasic(this.activeCode(), {download: true})}>
+                            {german ? 'TAP herunterladen' : 'Download TAP'}
+                        </button>}
                         {this.state.lang === 'basic' && this.selectedBasicProfile()?.compiled &&
                             crispBasicAvrAvailable(codeDevice) && <button type="button" data-code-action="run"
                             style={actionBtn} disabled={compilerActionDisabled} data-testid="bw-basic-compiled-run"
@@ -12468,7 +12519,8 @@ ${document.code}` : document.code;
                         {renderProfileChoices(basicProfileChoices(codeDevice),
                             profile => profile.id === selectedBasicId || basicProfileOnMachine(profile),
                             profile => <option key={profile.id} value={profile.id}
-                                disabled={!basicProfileAvailable(profile, {remoteImages: remoteMachineImagesAllowed()}) ||
+                                disabled={!basicProfileAvailable(profile, {remoteImages: remoteMachineImagesAllowed(),
+                                    remoteToolchains: remoteToolchainsAllowed()}) ||
                                     (profile.id !== selectedBasicId && !this.state.basicProfileOverride &&
                                     !basicProfileOnMachine(profile))}>
                                 {this.basicProfileLabel(profile.id)}

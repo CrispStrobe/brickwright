@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import {ALL_ASM_EXAMPLES} from './bw-asm/examples.js';
+import {OPENSE_BASIC_PROFILE} from './bw-machines/opense-code.js';
 import {retroConsoleExamples} from './code-example-retro-console.js';
 import {sqliteExamples} from './code-example-sqlite.js';
 import {cowgolAvrBoardLessons} from './code-example-cowgol-avr.js';
@@ -305,4 +306,17 @@ const cowgolApplications = Object.entries(cowgolApplicationLessons).flatMap(([co
     }));
 });
 
-export default [...asm, ...portExamples, ...riscv, ...armExamples, ...stc, ...retroConsoleExamples, ...forthPins, ...cowgol, ...cowgolApplications, ...sqliteExamples, ...logo];
+export const openSeBasicExample = {
+    ...example('basic', 'zx48', 'simulator', [OPENSE_BASIC_PROFILE])([
+        'opense-sum-squares', 'Sum of squares', 'Summe der Quadrate', `
+10 LET T=0
+20 FOR N=1 TO 5
+30 LET T=T+N*N
+40 NEXT N
+50 PRINT "SUMSQ=";T
+60 PRINT "HALF=";T/2
+`]),
+    profile: OPENSE_BASIC_PROFILE
+};
+
+export default [openSeBasicExample, ...asm, ...portExamples, ...riscv, ...armExamples, ...stc, ...retroConsoleExamples, ...forthPins, ...cowgol, ...cowgolApplications, ...sqliteExamples, ...logo];

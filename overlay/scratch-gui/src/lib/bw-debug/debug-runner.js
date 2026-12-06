@@ -3418,9 +3418,30 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             return null;
         }
         if (spectrum) {
-            const {applyMedia} = await import('bw-board/machine-media.js');
-            const {errors} = applyMedia(result, spectrum.entries, {kind: spectrum.kind});
-            if (errors.length) throw new Error(errors.map(({slot, error}) => `${slot}: ${error}`).join(', '));
+            try {
+                const {applyMedia} = await import('bw-board/machine-media.js');
+                if (!checkMediaLaunch()) {
+                    result.target?.destroy?.();
+                    return null;
+                }
+                const {errors} = applyMedia(result, spectrum.entries, {kind: spectrum.kind});
+                if (errors.length) throw new Error(errors.map(({slot, error}) => `${slot}: ${error}`).join(', '));
+                if (spectrum.autoLoadOpenSe) {
+                    const {loadOpenSeTapeAtStartup} = await import('../bw-machines/opense-code.js');
+                    if (!checkMediaLaunch()) {
+                        result.target?.destroy?.();
+                        return null;
+                    }
+                    await loadOpenSeTapeAtStartup(result.adapter.machine, mediaLaunchSignal);
+                    if (!checkMediaLaunch()) {
+                        result.target?.destroy?.();
+                        return null;
+                    }
+                }
+            } catch (error) {
+                result.target?.destroy?.();
+                throw error;
+            }
         }
         const latch = declaredMachine?.latchConsole && result.adapter.machine.chips[declaredMachine.latchConsole];
         if (latch) {

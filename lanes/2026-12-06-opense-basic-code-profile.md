@@ -1,0 +1,23 @@
+# OpenSE BASIC Code profile
+
+Owner: Codex Media Lab continuation. Worktree: /private/tmp/bw-opense-code.EaDwDi/app.
+Base: 107ffe2c058232fb85c43f68484199c7f2b7f255. Branch: feat/opense-basic-code-profile-dec6.
+Status: draft tested locally, awaiting the Machines parent and hosted checks.
+
+Scope: the OpenSE BASIC 48K Code profile, its worker and pinned tokenizer
+download, the Code Run and TAP export actions, the spectrum-only startup
+handoff in run-machine and debug-runner, and focused app proof. Stacks on
+Brickwright #2433. Board and app dependency pins are separate.
+
+The code path downloads the pinned tokenizer in an owned worker and
+checks the executable and WASM before instantiating either. The existing
+OpenSE ROM path starts the generated tape automatically. Code can also
+export the TAP without launching a machine. The built-in sum-of-squares
+example is scoped to the Spectrum 48K OpenSE profile.
+
+170 focused tests passed on the app's original Board pin. Three optional
+hosted Spectrum compiler cases were skipped. The headless shipping runner
+booted the published ROM, loaded the actual editor listing from the
+published compiler, and rendered both the original and the edited result.
+The worker bundle built, Code JSX parsed, and the tracked mirror matched.
+The rendered or installed app was not launched.
