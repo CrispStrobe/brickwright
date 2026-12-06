@@ -37,14 +37,6 @@ async function boot () {
     const controller = createSourceDebugController({info: info(), target, machine: createM6502SourceMachine(target),
         schedule: callback => setImmediate(callback)});
     const resume = () => {
-        // As the Z80 target before bw-board#852: leave the breakpoint the
-        // target is stopped on with breakpoints lifted.
-        if (target.state() === 'halted') {
-            controller.setBreakpoints([]);
-            target.step('insn', 1);
-            target.runFor(10);
-            controller.setBreakpoints(held);
-        }
         target.run();
         for (let n = 0; n < 2000 && target.state() === 'running'; n++) target.runFor(2_000_000);
     };

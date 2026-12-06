@@ -70,7 +70,7 @@ Remaining gaps, in the order they will be taken
    endpoints are not configured in the hosted app, so those routes are
    qualified in CI but not yet reachable by users.
 2. **6502, rest**: Eater C is built (cc65 `-g`/`ld65 --dbgfile`, stc-compiler
-   #34; Resume from a breakpoint needs bw-board #853). The wired Eater
+   #34; Resume and Step from a breakpoint via bw-board #853, in the pin). The wired Eater
    board carries the same map. Remaining: Cowgol native backends (they drop
    `LINE`; ACK's `hol0` reader is the model) and KIM-1 BASIC,
    which also needs a debugger surface instead of its standalone terminal.

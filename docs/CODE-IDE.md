@@ -363,8 +363,8 @@ file) runs without a map.
 orders frames by the hardware stack (JSR pushes two bytes; RTS and RTI return;
 an interrupt's three-byte push runs natively); cc65's software stack holds only
 locals. The map binds to the ROM at $8000 on the virtual board and on a
-wired 65C02 circuit alike. Resume and Step from a breakpoint need bw-board
-#853 ([test](../test/m6502-source-debug.test.mjs), fixture in
+wired 65C02 circuit alike. Resume and Step leave a breakpoint the target is
+stopped on (bw-board #853, in the pin) ([test](../test/m6502-source-debug.test.mjs), fixture in
 `test/fixtures/eater6502-c-cc65/`).
 
 **Python in the console (Skulpt)**: Run with breakpoints set starts the
