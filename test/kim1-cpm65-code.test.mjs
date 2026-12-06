@@ -4,6 +4,8 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {balancedFrom, scopeAfter} from './helpers/js-scope.mjs';
+import {drives} from '../overlay/scratch-gui/src/lib/bw-machines/cpm65-media/profiles.mjs';
+import {stageSourceDisk} from '../overlay/scratch-gui/src/lib/bw-machines/cpm65-media/stage-source.mjs';
 
 const media = new URL('../overlay/scratch-gui/src/lib/bw-machines/cpm65-media/', import.meta.url);
 
@@ -14,6 +16,23 @@ test('the Code source-disk implementation matches the pinned Media Lab files', (
     for (const [file, hash] of Object.entries(provenance.files)) {
         assert.equal(createHash('sha256').update(readFileSync(new URL(file, media))).digest('hex'), hash, file);
     }
+});
+
+test('Pascal source staging retains the ASM filename and isolates a fresh working disk', () => {
+    const {bootBytes, rawBytes, kind} = drives.find(drive => drive.kind === 'corsham');
+    const fresh = new Uint8Array(rawBytes).fill(0xe5);
+    const assembler = stageSourceDisk(fresh, kind, 'start: rts');
+    const both = stageSourceDisk(assembler, kind, 'program Demo;\nbegin end.', 'DEMO.PAS');
+    const directoryName = (disk, slot) => Buffer.from(disk.subarray(bootBytes + slot * 32 + 1,
+        bootBytes + slot * 32 + 12)).toString('ascii');
+
+    assert.equal(directoryName(assembler, 0), 'BWDEMO  ASM');
+    assert.equal(directoryName(both, 0), 'BWDEMO  ASM');
+    assert.equal(directoryName(both, 1), 'DEMO    PAS');
+    assert.equal(assembler[bootBytes + 32], 0xe5);
+    assert.equal(fresh[bootBytes], 0xe5);
+    assert.throws(() => stageSourceDisk(both, kind, 'program New; begin end.', 'DEMO.PAS'), /already contains DEMO.PAS/);
+    assert.throws(() => stageSourceDisk(fresh, kind, 'ü', 'DEMO.PAS'), /ASCII text/);
 });
 
 const sourceFile = path => readFileSync(new URL('../overlay/scratch-gui/src/components/' + path,
