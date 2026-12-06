@@ -429,3 +429,64 @@ test('a caller keeps a register local by the pushes before its call, on the real
         close();
     }
 });
+
+// A reentrant function keeps a local whose address is taken on its own
+// stack frame, addressed from _bp; every activation has its own copy.
+const REENTRANT = [
+    '#include <8051.h>',                                        // 1
+    'unsigned char deepest;',                                   // 2
+    '',                                                         // 3
+    'void bump(long *p) { *p += 1; }',                          // 4
+    '',                                                         // 5
+    'int fact(int n) __reentrant {',                            // 6
+    '    long big = -7;',                                       // 7
+    '    int r;',                                               // 8
+    '    if (n <= 1) { deepest = 1; return 1; }',               // 9
+    '    big -= n;',                                            // 10
+    '    bump(&big);',                                          // 11
+    '    r = n * fact(n - 1);',                                 // 12
+    '    P1 = (unsigned char)big;',                             // 13
+    '    return r;',                                            // 14
+    '}',                                                        // 15
+    '',                                                         // 16
+    'void main(void) {',                                        // 17
+    '    P2 = (unsigned char)fact(4);',                         // 18
+    '    while (1) {}',                                         // 19
+    '}',                                                        // 20
+    ''
+].join('\n');
+
+test('each activation of a reentrant function reads its own stack locals on the real 8051', {skip, timeout: 60000}, async () => {
+    const {out, info, target, runToLine, close} = await lesson(REENTRANT);
+    try {
+        const table = sdccLocalSymbols(out.listing.asm, {source: REENTRANT});
+        const fact = table.find(fn => fn.function === 'fact');
+        assert.ok(fact.frame, 'fact sets up a _bp frame');
+        assert.deepEqual(fact.locals.find(local => local.name === 'big'),
+            {name: 'big', home: 'stack', offset: 1, size: 4, type: {signed: true, float: false}});
+        const read = () => {
+            const regs = target.regs();
+            return readSdccCallStack(table, {pc: regs.pc, regs, info,
+                readMem: (space, addr, size) => target.readMem(space, addr, size)});
+        };
+        const bigOf = variables => variables.find(local => local.name === 'big')?.value;
+        // Inside the third bump, from fact(2) before it adds: fact(4) went
+        // -11 -> -10, fact(3) -10 -> -9, fact(2) holds -9.
+        runToLine(4);
+        runToLine(4);
+        runToLine(4);
+        const inBump = read();
+        assert.equal(inBump.function, 'bump');
+        assert.deepEqual(inBump.frames.map(frame => [frame.function, frame.line, bigOf(frame.variables)]),
+            [['fact', 11, -9], ['fact', 12, -9], ['fact', 12, -10], ['main', 18, undefined]]);
+        // At the base case, every waiting activation keeps its own big, bumped once.
+        runToLine(9);
+        const base = read();
+        assert.equal(base.function, 'fact');
+        assert.equal(bigOf(base.variables), -7, 'the base activation has run only its initialiser');
+        assert.deepEqual(base.frames.map(frame => [frame.function, frame.line, bigOf(frame.variables)]),
+            [['fact', 12, -8], ['fact', 12, -9], ['fact', 12, -10], ['main', 18, undefined]]);
+    } finally {
+        close();
+    }
+});

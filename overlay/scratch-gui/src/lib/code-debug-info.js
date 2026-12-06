@@ -131,7 +131,8 @@ const CODE_LABEL = /^\s{0,8}([0-9A-Fa-f]{4,6})\s+\d+\s+_(\w+):\s*$/;
  *
  * `home` is 'memory' (a data label, valid for the whole activation),
  * 'registers' (R0-R7 of the active bank, LSB first; valid only where SDCC
- * keeps the variable live), 'stack' (reentrant code, not read yet) or 'none'
+ * keeps the variable live), 'stack' (reentrant code: offset and size from
+ * SDCC's frame pointer _bp) or 'none'
  * (optimised away). Compiler temporaries (sloc*) are not the user's.
  */
 function sdccLocalAllocations (text) {
@@ -155,7 +156,12 @@ function sdccLocalAllocations (text) {
             else if (/^to registers/.test(how)) {
                 const registers = [...how.matchAll(/\br([0-7])\b/g)].map(match => Number(match[1]));
                 block.locals.push(registers.length ? {name, home: 'registers', registers} : {name, home: 'none'});
-            } else if (/^to stack/.test(how)) block.locals.push({name, home: 'stack'});
+            } else if (/^to stack/.test(how)) {
+                // "Allocated to stack - _bp +1 +4": offset from _bp, then size.
+                const place = how.match(/_bp\s*([+-]\d+)\s*\+(\d+)/);
+                block.locals.push(place ? {name, home: 'stack', offset: Number(place[1]), size: Number(place[2])} :
+                    {name, home: 'stack'});
+            }
             continue;
         }
         if (/;\s+function \w+/.test(row)) block = null;
@@ -231,6 +237,9 @@ export function sdccLocalSymbols (text, {source = null} = {}) {
     let pending = null;
     let banner = null;
     let codeEnd = 0;
+    let bpAddress = null;
+    const frameSet = [];
+    const frameDrop = [];
     for (const raw of String(text || '').split('\n')) {
         const row = raw.replace(/\r$/, '');
         const area = row.match(/\.area\s+(\w+)/);
@@ -243,7 +252,14 @@ export function sdccLocalSymbols (text, {source = null} = {}) {
         if (named) { banner = named[1]; continue; }
         const code = row.match(CODE_ROW);
         if (code) {
-            codeEnd = Math.max(codeEnd, parseInt(code[1], 16) + code[2].trim().split(/\s+/).length);
+            const address = parseInt(code[1], 16);
+            const bytes = code[2].trim().split(/\s+/).map(byte => parseInt(byte, 16));
+            codeEnd = Math.max(codeEnd, address + bytes.length);
+            // A reentrant function's frame: `push _bp` names _bp's address;
+            // `mov _bp,a` makes the frame current, `mov sp,_bp` drops it.
+            if (/\tpush\s+_bp\s*$/.test(row) && bytes[0] === 0xc0) bpAddress = bytes[1];
+            else if (/\tmov\s+_bp,a\s*$/.test(row)) frameSet.push(address + bytes.length);
+            else if (/\tmov\s+sp,_bp\s*$/.test(row)) frameDrop.push(address);
             continue;
         }
         const label = row.match(/^\s{0,8}([0-9A-Fa-f]{4,6})\s+\d+\s+(_\w+)::?\s*$/);
@@ -278,8 +294,12 @@ export function sdccLocalSymbols (text, {source = null} = {}) {
                 locals.push(Object.freeze({...local, ...(local.registers ? {registers: Object.freeze(local.registers)} : {}), type}));
             }
         }
-        result.push(Object.freeze({function: fn.function, start, end: next ? next[1] : Math.max(codeEnd, start + 1),
-            locals: Object.freeze(locals)}));
+        const end = next ? next[1] : Math.max(codeEnd, start + 1);
+        const set = frameSet.find(address => address > start && address < end);
+        const drop = frameDrop.filter(address => address > start && address < end);
+        const frame = bpAddress !== null && set !== undefined && drop.length ?
+            Object.freeze({bp: bpAddress, from: set, to: Math.max(...drop)}) : null;
+        result.push(Object.freeze({function: fn.function, start, end, locals: Object.freeze(locals), frame}));
     }
     return Object.freeze(result);
 }
@@ -366,7 +386,7 @@ export function walkSdccFrames (table, {pc, sp, readMem, maxDepth = 32}) {
  * called: a register local is read only from the bytes the caller saved on
  * the stack before the call (`saved`, from walkSdccFrames).
  */
-export function readSdccLocals (table, {pc, regs, readMem, caller = false, saved = {}}) {
+export function readSdccLocals (table, {pc, regs, readMem, caller = false, saved = {}, bp = null}) {
     const fn = functionAt(table, pc);
     if (!fn) return null;
     const variables = fn.locals.map(local => {
@@ -385,6 +405,12 @@ export function readSdccLocals (table, {pc, regs, readMem, caller = false, saved
         if (local.home === 'registers' && Array.isArray(regs?.r)) {
             return {...base, value: decodeBytes(local.registers.map(n => regs.r[n]), local.type),
                 where: local.registers.map(n => `R${n}`).join(':')};
+        }
+        if (local.home === 'stack' && Number.isInteger(bp) && Number.isInteger(local.offset) && local.size >= 1 &&
+            local.size <= 4) {
+            const address = (bp + local.offset) & 0xff;
+            return {...base, value: decodeBytes(Array.from(readMem('iram', address, local.size) || []), local.type),
+                where: `stack _bp${local.offset >= 0 ? '+' : ''}${local.offset} (iram 0x${address.toString(16).toUpperCase()})`};
         }
         return {...base, value: null, where: local.home === 'stack' ? 'stack' : null};
     });
@@ -554,14 +580,30 @@ export function sdccSourceDebugInfo (listing, {source, imageText, authoredFile =
  * deeper one's values; those are marked `shared` instead.
  */
 export function readSdccCallStack (table, {pc, regs, readMem, info = null}) {
-    const current = readSdccLocals(table, {pc, regs, readMem});
+    const byte = address => (readMem('iram', address & 0xff, 1) || [])[0] ?? 0;
+    const here = functionAt(table, pc);
+    // _bp is the current frame's only inside a reentrant function's body,
+    // between its prologue's `mov _bp,a` and its epilogue's `mov sp,_bp`.
+    const bpFor = (fn, address, value) => fn?.frame && address >= fn.frame.from && address < fn.frame.to ? value : null;
+    // _bp holds the innermost reentrant activation's frame; functions that
+    // are not reentrant leave it alone.
+    const bpAddress = (table || []).find(fn => fn.frame)?.frame.bp;
+    let bp = Number.isInteger(bpAddress) ? byte(bpAddress) : null;
+    const current = readSdccLocals(table, {pc, regs, readMem, bp: bpFor(here, pc, bp)});
     if (!current) return null;
     const deeper = new Set([current.function]);
+    let callee = here;
     const frames = walkSdccFrames(table, {pc, sp: regs.sp, readMem}).map(frame => {
         const at = info?.locate(frame.callAt);
         const shared = deeper.has(frame.function);
         deeper.add(frame.function);
-        const variables = readSdccLocals(table, {pc: frame.callAt, regs, readMem, caller: true, saved: frame.saved})
+        // A reentrant callee pushed its caller's _bp right above the return
+        // address; any other callee left _bp as the caller had it.
+        if (callee?.frame && bp !== null) bp = byte(frame.slot + 1);
+        const fn = functionAt(table, frame.callAt);
+        callee = fn;
+        const variables = readSdccLocals(table, {pc: frame.callAt, regs, readMem, caller: true, saved: frame.saved,
+            bp: bpFor(fn, frame.callAt, bp)})
             .variables
             .map(local => shared && local.home === 'memory' ? {...local, home: 'shared', value: null} : local);
         return {function: frame.function, line: at && at.origin === 'authored' ? at.line : null,

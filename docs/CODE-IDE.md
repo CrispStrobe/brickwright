@@ -232,8 +232,10 @@ image, so nothing is rebuilt with `--debug` (which changes the HEX) and no
 is read from memory and is valid for the whole activation, overlaid
 parameters included. A local in registers is read from R0–R7 of the active
 bank and is exact only where SDCC keeps it live; the panel says so. One the
-compiler dropped shows as optimised away, a reentrant function's stack
-locals as not readable yet. Signedness and width come from the declaration
+compiler dropped shows as optimised away. A reentrant function's stack
+local (SDCC: "Allocated to stack - _bp +1 +4") is read at that offset from
+the activation's frame pointer `_bp`, only between the prologue's
+`mov _bp,a` and the epilogue's `mov sp,_bp`. Signedness and width come from the declaration
 in the editor's text (plain `char` is unsigned in SDCC). The real-compiler
 test stops in `main` and `add` on the emulated 8051 and reads `i`, `acc`
 and `big` (negative 16- and 32-bit values) and the overlaid parameter `b`
@@ -260,9 +262,12 @@ shares that one's memory locals; they are marked shared, not shown as its
 own. On the emulated 8051 a recursive chain reads leaf ← depth (line 9) ←
 depth (10) ← depth (10) ← main (15), and the same program with tail calls
 reads leaf ← main (15), marked. A `long` that `main` keeps in R4–R7 across
-the call reads -3 from the pushed bytes.
+the call reads -3 from the pushed bytes. A reentrant callee pushes its
+caller's `_bp` right above the return address, so each activation of a
+reentrant recursive function shows its own stack locals: in `fact(4)`, the
+three waiting activations read -10, -9 and -8 at the base case.
 
-Still to do: reentrant (stack) locals, the other CrispBASIC targets, and line information from Cowgol. The [production-browser journey](../scripts/verify-code-source-debug-browser.mjs)
+Still to do: the other CrispBASIC targets, and line information from Cowgol. The [production-browser journey](../scripts/verify-code-source-debug-browser.mjs)
 for the 8051 lesson passes all 20 checks in Chromium on macOS
 ([receipt](receipts/code-source-debug-20261204/README.md)). It is not yet a CI
 gate, because it needs the opt-in GPL toolchain files staged locally.
