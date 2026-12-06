@@ -8585,7 +8585,8 @@ ${pseudo}`;
             } else {
                 await runMachineConfig(ackMachineConfig(route), {fetcher: () => ({bytes: image}), isCurrent: current,
                     signal: build.signal, codeRoute: selection, ...(route.bootDevice && {awaitBoot: true}),
-                    ...(route.platform === 'cpm' && route.bootDevice && {controllerConsole: true})});
+                    ...((route.platform === 'eater65c02' || (route.platform === 'cpm' && route.bootDevice)) &&
+                        {controllerConsole: true})});
             }
             if (current()) this.setState({status: ''});
         } catch (error) {

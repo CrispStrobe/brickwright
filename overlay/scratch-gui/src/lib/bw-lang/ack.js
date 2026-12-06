@@ -40,6 +40,8 @@ export const ACK_PLATFORMS = Object.freeze({
     cpm: {device: 'z80', cpu: 'i8080', abi: 'cpm', label: 'CP/M (8080)', format: 'com', execution: 'Native .COM'},
     msdos86: {device: 'i8086', cpu: 'i8086', abi: 'dos', label: 'DOS 8086', format: 'com', execution: 'Native .COM'},
     z80bench: {device: 'z80', cpu: 'i8080', abi: 'z80bench', label: 'Z80 bench ROM', format: 'bin', execution: 'Native ROM'},
+    eater65c02: {device: 'eater6502', label: 'Eater 65C02 VIA console', format: 'rom',
+        maxBytes: 0x8000, execution: '65C02 ROM · VIA serial', languages: ['c', 'pascal'], requiresMachine: true},
     ...Object.fromEntries(emTargets.map(platform => [platform, {
         device: null, label: `${platform.toUpperCase()} console`, format: 'out', maxBytes: ACK_EM_MAX_IMAGE_BYTES,
         execution: 'ACK EM interpreter with floating point',
@@ -84,7 +86,7 @@ export const ackArtifactFormat = route => route.exportOnly ? route.format : ACK_
 
 export const ackActionPrefix = (route, device) => {
     if (!device) return `bw-ack-in-app-${route.platform}`;
-    return ['pc86', 'z80bench'].includes(route.platform) ? `bw-ack-${route.platform}` : 'bw-ack';
+    return ['pc86', 'z80bench', 'eater65c02'].includes(route.platform) ? `bw-ack-${route.platform}` : 'bw-ack';
 };
 
 const ackRoutesFor = (lang, device = null) => {
@@ -287,6 +289,9 @@ async function compilePackagedAck (files, entrypoints, expected, options, mixedR
         if (format === 'exe' && (artifact.length < 64 || artifact[0] !== 0x4d || artifact[1] !== 0x5a)) {
             throw new Error('ACK returned an invalid DOS executable.');
         }
+        if (platform === 'eater65c02' && (artifact.length !== limit || artifact[0x7ffd] < 0x80)) {
+            throw new Error('ACK returned an invalid Eater 65C02 ROM or reset vector.');
+        }
         if (platform === 'pdpv7') validatePdp11Program(artifact);
         if (platform === 'mcs51') validate8051Hex(new TextDecoder().decode(artifact));
         else if (format === 'ihx') ackFirmware(expected, artifact);
@@ -385,15 +390,16 @@ export function ackDiskImage (artifact) {
 export const ackMachineConfig = route => {
     const format = ackArtifactFormat(route);
     const cpmGuest = route.platform === 'cpm' && route.bootDevice === 'z80';
-    const slot = cpmGuest ? 'cpmsys' : {bin: 'rom', com: 'com', img: 'disk'}[format];
+    const slot = cpmGuest ? 'cpmsys' : {bin: 'rom', rom: 'rom', com: 'com', img: 'disk'}[format];
     if (!slot) throw new Error('This ACK target requires the firmware runner.');
     const machine = route.bootDevice ?? route.device;
     return {
         id: `ack-${route.language}-${route.platform}`, title: `ACK · ${route.label}`,
         machine, executionMode: 'functional',
-        cpu: {variant: machine === 'z80' ? 'z80' : '8086'},
+        cpu: {variant: machine === 'eater6502' ? '6502' : machine === 'z80' ? 'z80' : '8086'},
         slots: {[slot]: {url: `local-media:ack.${format}`}}, bootOrder: [slot], widgets: [],
-        ...(slot === 'rom' && {machineConfig: {
+        ...(route.platform === 'eater65c02' && {machineConfig: 'ack-eater65c02'}),
+        ...(format === 'bin' && {machineConfig: {
             clockHz: 4_000_000,
             latchConsole: 'latch1',
             regions: [{kind: 'rom', start: 0, end: 0x7fff}, {kind: 'ram', start: 0x8000, end: 0xffff}],
