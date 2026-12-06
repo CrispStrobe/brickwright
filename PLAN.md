@@ -40,12 +40,41 @@ Extend the shared contract in this order:
 
 Shared source debugging (debug information bound to source and image digests,
 statement/line units separate from into/over/out call policies, stop identity)
-has three routes: authored C on the emulated STC/8051 (gutter
-breakpoints, Run to cursor and source steps in Code), compiled BASIC on the
-STC89C52RC (through a `#line` lowering), and typed MicroPython on the
-micro:bit simulator ([contract](docs/CODE-IDE.md#source-level-debugging)).
-Next: browser qualification of the two new routes, CP1 as a two-level
-regression case, then CrispBASIC SC06 statement hooks for its other targets.
+covers these routes as of 6 December 2026
+([contract](docs/CODE-IDE.md#source-level-debugging)):
+
+| Machine | Languages | Line information |
+| --- | --- | --- |
+| STC / 8051 | C, CrispBASIC (STC89C52RC) | SDCC listing, `#line` lowering |
+| micro:bit simulator | MicroPython (typed or from Blocks) | interpreter line hooks |
+| In-app EM22 / EM44 | ACK C, Pascal, Modula-2, BASIC, Fortran, Occam; Cowgol; CrispBASIC | em_int line stops (`ack -NL`, `cowfe -g`) |
+| Calliope mini 1.x, micro:bit V2 | CrispBASIC | GCC DWARF, Cortex-M machine |
+| AVR Nano, Mega 2560, ATmega168P | CrispBASIC | avr-gcc DWARF |
+| RV32 console | C, CrispBASIC | GCC DWARF (stc-compiler `riscv32-gcc` with `lines`) |
+| CP1 | its own two-level step model | — |
+
+Remaining gaps, in the order they will be taken:
+
+1. **Land and deploy.** bw-board #851 (Resume from a breakpoint on RISC-V and
+   ESP8266) is merged; move the app pin. stc-compiler #34 adds the RV32 line
+   table; deploy it. The AVR, micro:bit, Calliope and RV32 compile endpoints
+   are not configured in the hosted app, so those routes are qualified in CI
+   but not yet reachable by users.
+2. **Pico / RP2040 C.** The rp2040js debug target already has breakpoints,
+   instruction steps and memory reads. Needed: an exception-aware Cortex-M0+
+   machine (rp2040js stacks the interrupted instruction's own PC), a `lines`
+   option on stc-compiler's ARM build, and the attach wiring. Pico BASIC is
+   the PicoBB interpreter, so it has no compiled line table.
+3. **KIM-1 / 6502** (CrispBASIC through cc65, Eater C): cc65 ignores `#line`,
+   so addresses map through the lowered C's own directives; KIM-1 BASIC also
+   needs a debugger surface instead of its standalone terminal.
+4. **ESP8266 / ESP32 BASIC firmware:** the debug target exists; an Xtensa
+   toolchain for line tables does not.
+5. **Z80** (Spectrum, CP/M) and **8086 DOS**: each compiler (SDCC/z88dk, ACK
+   native, Cowgol) records lines differently; survey before building.
+6. **Host-run languages** (Skulpt Python, JavaScript, Logo, Pascal-P5,
+   G-Pascal, the CrispBASIC WASM interpreter) need an interpreter-level
+   adapter on the same Code IDE session, a separate design.
 
 Current CrispBASIC runtime capabilities do not supply authored-source pause,
 step, breakpoints, frames or variables. The first IDE slice does not close
