@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {getCadEnabled, CAD_TOGGLE_EVENT, CAD_OPEN_EVENT, CAD_READY_EVENT} from './bw-cad-preferences.js';
+import {subscribeProjectStop} from './project-stop.js';
 export {CAD_OPEN_EVENT, CAD_READY_EVENT};
 // A small host bridge. The SDK stays lazy, and the preference always stays opt-in.
 export function installCadProgramAPI (runtime) {
@@ -54,13 +55,13 @@ export function installCadProgramAPI (runtime) {
     const interrupt = () => { rejectPending(); runtime.stopAll(); };
     const onToggle = () => { if (!enabled()) {if (simulation()?.state.program || pending.size) interrupt();else onStop();} };
     runtime.cadSimulation = api; globalThis.__bwCadProgramApi = api;
-    runtime.on('PROJECT_STOP_ALL', onStop);
+    const unsubscribe = subscribeProjectStop(runtime, onStop);
     window.addEventListener(CAD_TOGGLE_EVENT, onToggle);
     window.addEventListener('bw-project-bundle-loaded', onStop);
     window.addEventListener('bw-cad-simulation-interrupt', interrupt);
     return () => {
         onStop(); disposed = true;
-        runtime.off('PROJECT_STOP_ALL', onStop);
+        unsubscribe();
         window.removeEventListener(CAD_TOGGLE_EVENT, onToggle);
         window.removeEventListener('bw-project-bundle-loaded', onStop);
         window.removeEventListener('bw-cad-simulation-interrupt', interrupt);
