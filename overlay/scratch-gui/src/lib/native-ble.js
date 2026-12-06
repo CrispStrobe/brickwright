@@ -183,9 +183,8 @@ class BleSession {
             ws.onclose = event => {
                 if (this._ws !== ws) return;
                 const wasOpening = !!this._opening;
-                const error = wasOpening ?
-                    new DOMException(event.reason || 'the built-in Bluetooth service refused the connection', 'NetworkError') :
-                    undefined;
+                const reason = event.reason || (wasOpening ? 'the built-in Bluetooth service refused the connection' : '');
+                const error = reason ? new DOMException(reason, 'NetworkError') : undefined;
                 this._retireSocket(ws, event.code, {error});
                 bleLog(wasOpening ? 'error' : 'warn', 'ble',
                     'socket closed', `code=${event.code} reason=${event.reason || '(none)'}`);

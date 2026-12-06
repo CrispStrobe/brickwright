@@ -833,6 +833,8 @@ class BluetoothRemoteGATTServer {
 
     _requireConnection (connection = this.connected ? this._connection : null) {
         if (!connection || this._connection !== connection || !connection.session.isOpen) {
+            const reason = connection?.abort.signal.reason;
+            if (reason?.name === 'NetworkError') throw reason;
             throw new DOMException('Bluetooth GATT connection closed', 'NetworkError');
         }
         return connection;
@@ -1216,10 +1218,10 @@ const findDevice = async ({filters, exclusionFilters, optionalServices, acceptAl
     };
     const offDone = session.on('discoverDidFinish', finishScan);
     const offTimeout = session.on('userDidNotPickPeripheral', finishScan);
-    let sessionClosed = false;
+    let sessionCloseError;
     const offClose = session.on('sessionDidClose', ({error}) => {
-        sessionClosed = true;
-        picker.dismiss(error?.message ?? tx('disconnected'), 'NetworkError');
+        sessionCloseError ??= error ?? new DOMException(tx('disconnected'), 'NetworkError');
+        picker.dismiss(sessionCloseError.message, 'NetworkError');
     });
 
     const scan = new AbortController();
@@ -1239,7 +1241,7 @@ const findDevice = async ({filters, exclusionFilters, optionalServices, acceptAl
             }, {signal: scan.signal})
         ]);
         const confirmSelection = async () => {
-            if (canStopDiscovery && !sessionClosed && session.isOpen) {
+            if (canStopDiscovery && !sessionCloseError && session.isOpen) {
                 try {
                     await session.request('stopDiscovery', {scanId, peripheralId: chosen.id}, {signal: scan.signal});
                 } catch (error) {
@@ -1250,7 +1252,8 @@ const findDevice = async ({filters, exclusionFilters, optionalServices, acceptAl
                     throw error;
                 }
             }
-            if (sessionClosed || !session.isOpen) {
+            if (sessionCloseError) throw sessionCloseError;
+            if (!session.isOpen) {
                 throw new DOMException(tx('disconnected'), 'NetworkError');
             }
             selectionConfirmed = true;
@@ -1284,7 +1287,7 @@ const findDevice = async ({filters, exclusionFilters, optionalServices, acceptAl
         offClose();
         picker.dismiss(tx('scanFailed'));
         if (stock) stockScanInProgress = false;
-        if (!selectionConfirmed && !sessionClosed && session.isOpen) {
+        if (!selectionConfirmed && !sessionCloseError && session.isOpen) {
             if (stock) {
                 session.close();
             } else if (canStopDiscovery) {
