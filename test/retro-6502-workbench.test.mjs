@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
+import {resolve} from 'node:path';
 import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {BoardImpl} from 'bw-board/board.js';
@@ -378,7 +380,7 @@ test('the extracted 8086 drives the seated LEDs on the physical board', () => {
     assert.equal(panel.getWidget('PC GPIO').state.value, 42, 'cleanup preserves the replacement');
 });
 
-test('the shipped Z80 USB-FIFO bench seats the DIP and every LED leg and runs both ROM paths', async () => {
+test('the shipped Z80 USB-FIFO bench seats its hardware and exercises the LED walk and all DIP bits', async () => {
     const id = 'z80-pd-bench';
     const {files} = index.find(item => item.id === id);
     for (const kind of ['74hc32', '74hc374', '74hc244', 'dip_switch']) {
@@ -387,14 +389,34 @@ test('the shipped Z80 USB-FIFO bench seats the DIP and every LED leg and runs bo
     }
     const circuit = Circuit.fromJSON(json(examples, files.circuit));
     assert.equal(circuit.netlistError, null);
+    for (const [boardId, parts] of [
+        ['bb1', ['cpu', 'ram', 'rom']],
+        ['bb2', ['glue1', 'glue2', 'glue3', 'glue4']],
+        ['bb3', ['ior1', 'latch1', 'in1', 'dip1']]
+    ]) {
+        assert.equal(circuit.getPart(boardId)?.kind, 'breadboard');
+        for (const id of parts) assert.equal(circuit.getPart(id)?.seat?.boardId, boardId, id);
+    }
     for (let bit = 0; bit < 8; bit++) {
         assertSeated(circuit, `led${bit}`, ['anode', 'cathode']);
         assertSeated(circuit, `lr${bit}`, ['a', 'b']);
+        assert.equal(circuit.getPart(`led${bit}`)?.seat?.boardId, 'bb4');
     }
     assertSeated(circuit, 'dip1', Array.from({length: 4}, (_, bit) => [`s${bit}_a`, `s${bit}_b`]).flat());
     circuit.setPower(true);
     const result = await checkZ80Bench({id, rom: files.rom}, circuit, fileURLToPath(examples));
     assert.equal(result.status, 'pass', JSON.stringify(result.checks));
+});
+
+test('the Z80 USB-FIFO extractor runs from another directory with either bw-board source', () => {
+    const cwd = fileURLToPath(examples);
+    const command = 'z80-pd-bench/check-extract.mjs';
+    const env = {...process.env};
+    delete env.BW_BOARD_DIR;
+    const run = () => execFileSync(process.execPath, [command], {cwd, env, encoding: 'utf8'});
+    assert.match(run(), /memory map and port 0 — PASS/);
+    env.BW_BOARD_DIR = resolve(require.resolve('bw-board/z80-extract.js'), '../..');
+    assert.match(run(), /memory map and port 0 — PASS/);
 });
 
 test('the actual display bench selects the four-bit ROM and mirrors physical LCD text into Controller', () => {
