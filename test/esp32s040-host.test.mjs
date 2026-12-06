@@ -332,6 +332,7 @@ function runnerLifecycle ({pauseAt, firmware = {name: 'test.bin', bytes: Uint8Ar
         const replayingDebugHistory = false, replayOutputGate = {emit: noop};
         const snapshotEmitter = {immediate: () => phases.push(status.phase)};
         const S = value => value;
+        const ownsRunner = () => true;
         ${mediaLaunchState}
         class CustomEvent {constructor(type) {this.type = type;}}
         ${exported('runnerCompilesProjectBlocks')}
