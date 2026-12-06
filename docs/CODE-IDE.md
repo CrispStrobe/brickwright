@@ -316,9 +316,8 @@ recognises CALL, conditional CALL and RST as calls (SP drops by two and the
 pushed word is the next instruction). It recognises RET, conditional RET, RETI
 and RETN as returns. An IM1 or NMI entry (a push with the PC at 0x38 or 0x66)
 runs natively. A call through `jp (hl)` is stepped as part of its line.
-Resume and Step from a breakpoint need bw-board#852. Until the pin includes
-it, the Z80 target re-hits the breakpoint it is stopped on
-([test](../test/z80-source-debug.test.mjs), with an SDCC build as a fixture in
+Resume and Step leave the breakpoint the target is stopped on (bw-board#852,
+in the pin) ([test](../test/z80-source-debug.test.mjs), with an SDCC build as a fixture in
 `test/fixtures/z80-c-sdcc/`). Spectrum 48K and 128K C use the same bench
 build: Run boots its first 16 KiB as the ROM page through the Machine
 Manager launch, and `runMachineConfig` carries the map (`romDebugInfo`) to

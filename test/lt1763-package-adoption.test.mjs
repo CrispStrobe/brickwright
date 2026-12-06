@@ -12,7 +12,7 @@ const terminals = ['out', 'sense_adj', 'gnd_3', 'byp', 'shdn', 'gnd_6', 'gnd_7',
 
 test('the exact installed packages expose and solve the physical LT1763', async () => {
     const pins = JSON.parse(readFileSync(path.join(root, 'vendor-pins.json'), 'utf8'));
-    assert.equal(pins['bw-board'], 'e3ecbb820a78b734b841489e57db1bd608d0f159');
+    assert.equal(pins['bw-board'], 'df2b2d70fd8e6c74e26456c44cc2b65bdd9d560d');
     assert.equal(pins['bw-circuit-ui'], '72173f36ccf9fbae62be026fe92834c2a6f8cb69');
 
     const sidecar = JSON.parse(readFileSync(

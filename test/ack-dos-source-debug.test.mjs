@@ -49,12 +49,6 @@ async function boot () {
     let held = [];
     const setBreakpoints = lines => { held = lines; return controller.setBreakpoints(lines); };
     const resume = () => {
-        if (target.state() === 'halted') {
-            controller.setBreakpoints([]);
-            target.step('insn', 1);
-            target.runFor(10);
-            controller.setBreakpoints(held);
-        }
         target.run();
         for (let n = 0; n < 2000 && target.state() === 'running'; n++) target.runFor(2_000_000);
     };

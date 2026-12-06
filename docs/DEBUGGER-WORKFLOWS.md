@@ -91,13 +91,13 @@ clicked. The status line names each stop, for example `Ln 12 · breakpoint`.
 | Calliope mini 1.x, micro:bit V2 | CrispBASIC |
 | Arduino Nano, Mega 2560, ATmega168P | CrispBASIC |
 | RV32 console | C, CrispBASIC |
-| Pico simulator | C (needs the updated compile service) |
-| Z80 bench | C (needs the updated compile service) |
-| ZX Spectrum 48K and 128K | C, CrispBASIC (needs the updated compile service) |
-| CP/M library program (sieve) | C (needs the updated compile service) |
+| Pico simulator | C |
+| Z80 bench | C |
+| ZX Spectrum 48K and 128K | C, CrispBASIC |
+| CP/M library program (sieve) | C |
 | ACK on CP/M (Z80 machine) | C, Pascal, Modula-2 and the other ACK languages |
 | ACK on DOS (8086 .COM) | C, Pascal, Modula-2 and the other ACK languages |
-| Eater 6502 (virtual board or wired circuit) | C (needs the updated compile service) |
+| Eater 6502 (virtual board or wired circuit) | C |
 | Code console | Python, with **Pause** while it runs and **Inspect** for variables |
 
 Breakpoints belong to the program you built. If you edit the source, run again

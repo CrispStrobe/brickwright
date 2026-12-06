@@ -1,0 +1,211 @@
+import React from 'react';
+import MachineScreenHeader from './machine-screen-header.jsx';
+import useMachineExport from './use-machine-export.js';
+import downloadBlob from '../../lib/download-blob.js';
+import {readDosFloppyFiles, XKIM_SHORT_NAME} from '../../lib/bw-machines/kim1-xkim-fat.js';
+import {saveDiskImage} from '../../lib/bw-machines/disk-image-download.js';
+import {makeT} from '../../lib/bw-i18n.js';
+import {keyToBytes} from '../../lib/bw-debug/terminal-keys.js';
+import {pcSet1Bytes} from '../../lib/bw-machines/pc-scancodes.js';
+import {spectrumKeyboardEvent} from '../../lib/bw-machines/spectrum-keyboard.js';
+import {ps2ButtonBit, ps2Delta} from '../../lib/bw-machines/ps2-pointer.js';
+
+const exportHelp = makeT({
+    en: {openCpm: 'Open disk', cpm: 'Save in CP/M, then choose Save image to download drive A. Opening a disk restarts this machine.', save: 'Save your work in the guest, then use Save image to download a copy of the floppy.',
+        saveMinix: 'Run shutdown -h now and wait for the boot monitor. Save image creates a disk you can open from the MINIX native C entry in Machines.',
+        missing: '{name} is missing. Wait for the guest build to finish or check its output.'},
+    de: {openCpm: 'Diskette öffnen', cpm: 'Speichere unter CP/M und lade Laufwerk A mit Abbild speichern herunter. Beim Öffnen startet der Rechner neu.', save: 'Speichere deine Arbeit im Gastsystem. Mit Abbild speichern lädst du eine Kopie der Diskette herunter.',
+        saveMinix: 'Führe shutdown -h now aus und warte auf den Boot-Monitor. Das gespeicherte Abbild lässt sich unter Maschinen beim nativen MINIX-C-Compiler öffnen.',
+        missing: '{name} fehlt. Warte auf den Build im Gastsystem oder prüfe dessen Ausgabe.'}
+});
+
+/** Large, focusable VGA face for the Widgets pane. The panel owns frame storage;
+ * this face only paints it and sends live input to the active machine runner. */
+export default function MachineConsole({widget, keyIn, serialIn, mouseIn, keyboardSet, captureFloppy, captureDisk, cpmDrive, isFullScreen, onToggleFullScreen, locale}) {
+    const root = React.useRef(null);
+    const canvas = React.useRef(null);
+    const diskInput = React.useRef(null);
+    const aspect = widget.config.displayAspect;
+    const hasDisplayAspect = Number.isFinite(aspect) && aspect > 0;
+    const held = React.useRef(new Set());
+    const spectrumHeld = React.useRef(new Map());
+    const buttons = React.useRef(0);
+    const point = React.useRef(null);
+    const [focused, setFocused] = React.useState(false);
+    const {runExport, exportBusy, exportError} = useMachineExport(captureDisk || cpmDrive || captureFloppy);
+    const keyboardHelp = (keyIn || serialIn) && (mouseIn ? 'Click the screen to use the keyboard and mouse.'
+        : 'Click the screen to type into the machine.');
+    const spectrumHelp = keyboardSet === 'spectrum' && keyIn && (/^de/i.test(locale)
+        ? 'Satzzeichen direkt eingeben. Alt ist Symbol Shift, Esc unterbricht das Programm.'
+        : 'Type punctuation directly. Alt is Symbol Shift. Esc sends Break.');
+    const declaredOutput = widget.config.floppyExportFile;
+    const output = captureFloppy && typeof declaredOutput === 'string' && XKIM_SHORT_NAME.test(declaredOutput)
+        ? declaredOutput.toUpperCase() : null;
+    const diskHelp = captureDisk ? exportHelp(locale, 'saveMinix') : cpmDrive ? exportHelp(locale, 'cpm') :
+        captureFloppy && exportHelp(locale, 'save');
+    const help = [keyboardHelp, spectrumHelp, diskHelp].filter(Boolean).join(' ');
+    React.useEffect(() => {
+        const el = canvas.current;
+        const rgba = widget?.state?.rgba;
+        if (!el) return;
+        const ctx = el.getContext('2d');
+        if (!ctx) return;
+        if (!rgba || widget.state.signal === false) {
+            ctx.clearRect(0, 0, el.width, el.height);
+            return;
+        }
+        const width = widget.config.width;
+        const height = widget.config.height;
+        if (el.width !== width) el.width = width;
+        if (el.height !== height) el.height = height;
+        ctx.putImageData(new ImageData(new Uint8ClampedArray(rgba), width, height), 0, 0);
+    }, [widget?.state?.rgba, widget?.state?.signal, widget?.state?.frame, widget?.config?.width, widget?.config?.height]);
+    const releasePointer = () => {
+        if (buttons.current) mouseIn?.({dx: 0, dy: 0, buttons: 0});
+        buttons.current = 0;
+        point.current = null;
+    };
+    const release = () => {
+        if (keyboardSet === 'spectrum') {
+            if (spectrumHeld.current.size) keyIn?.([]);
+            spectrumHeld.current.clear();
+        } else {
+            for (const code of held.current) {
+                for (const byte of pcSet1Bytes(code, false, keyboardSet === 'at-set1')) keyIn?.(byte);
+            }
+        }
+        held.current.clear();
+        releasePointer();
+    };
+    React.useEffect(() => {
+        // Window deactivation can leave the console as document.activeElement,
+        // so element blur alone does not release guest input.
+        window.addEventListener('blur', release);
+        return () => {
+            window.removeEventListener('blur', release);
+            // Release into the old runner on replacement or unmount.
+            release();
+        };
+    }, [keyIn, mouseIn, keyboardSet]);
+    React.useEffect(() => {
+        if (!keyIn && !serialIn) return undefined;
+        // Scratch's global keyboard listener can stop propagation before React's
+        // delegated onKeyDown reaches this component. Window capture runs first,
+        // and only when the console itself has focus.
+        const onKey = (e, down) => {
+            if (document.activeElement !== root.current) return;
+            if (serialIn) {
+                if (!down || e.key === 'Tab') return;
+                const encoded = keyToBytes(e);
+                if (!encoded || encoded.length !== 1 || encoded[0] > 0x7f) return;
+                e.preventDefault();
+                e.stopPropagation();
+                serialIn(e.key === 'Backspace' ? 0x08 : encoded[0]);
+                return;
+            }
+            if (keyboardSet === 'spectrum') {
+                const names = spectrumKeyboardEvent(spectrumHeld.current, e, down);
+                if (names === null) return;
+                e.preventDefault();
+                e.stopPropagation();
+                keyIn(names);
+                return;
+            }
+            const bytes = pcSet1Bytes(e.code, down, keyboardSet === 'at-set1');
+            if (bytes == null) return;
+            e.preventDefault(); e.stopPropagation();
+            if (down) {
+                if (!held.current.has(e.code)) {
+                    held.current.add(e.code);
+                    for (const byte of bytes) keyIn(byte);
+                }
+            } else if (held.current.delete(e.code)) {
+                for (const byte of bytes) keyIn(byte);
+            }
+        };
+        const down = e => onKey(e, true);
+        const up = e => onKey(e, false);
+        window.addEventListener('keydown', down, true);
+        window.addEventListener('keyup', up, true);
+        return () => {
+            window.removeEventListener('keydown', down, true);
+            window.removeEventListener('keyup', up, true);
+        };
+    }, [keyIn, serialIn, keyboardSet]);
+    const pointerMove = e => {
+        if (!mouseIn) return;
+        const previousButtons = buttons.current;
+        // Chord changes arrive on pointermove after the first press.
+        if (previousButtons && typeof e.buttons === 'number') buttons.current = e.buttons & 7;
+        const next = {x: e.clientX, y: e.clientY};
+        const prev = point.current;
+        point.current = next;
+        const dx = prev ? ps2Delta(next.x - prev.x) : 0;
+        const dy = prev ? ps2Delta(next.y - prev.y) : 0;
+        if (dx || dy || buttons.current !== previousButtons) mouseIn({dx, dy, buttons: buttons.current});
+    };
+    const pointerDown = e => {
+        root.current?.focus();
+        if (!mouseIn) return;
+        e.preventDefault();
+        try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ }
+        point.current = {x: e.clientX, y: e.clientY};
+        buttons.current |= ps2ButtonBit(e.button);
+        mouseIn({dx: 0, dy: 0, buttons: buttons.current});
+    };
+    const pointerUp = e => {
+        if (!mouseIn) return;
+        const remaining = buttons.current & ~ps2ButtonBit(e.button);
+        if (remaining === buttons.current) return;
+        buttons.current = remaining;
+        mouseIn({dx: 0, dy: 0, buttons: buttons.current});
+    };
+    const toggleFull = () => {
+        release();
+        onToggleFullScreen();
+        root.current?.focus();
+    };
+    return (
+        <div ref={root} data-testid="bw-machine-console" tabIndex={0}
+            onFocus={() => setFocused(true)} onBlur={() => { setFocused(false); release(); }}
+            style={{width: '100%', height: '100%', minHeight: 0, background: '#000',
+                display: 'flex', flexDirection: 'column', outline: focused ? '2px solid #60a5fa' : 'none'}}>
+            <MachineScreenHeader locale={locale} title={widget.name}
+                help={help} isFullScreen={isFullScreen} onToggleFullScreen={onToggleFullScreen && toggleFull}
+                onImportFile={cpmDrive && (() => diskInput.current?.click())}
+                importFileLabel={exportHelp(locale, 'openCpm')}
+                exportFileName={output}
+                onExportFiles={output && (() => runExport(async isCurrent => {
+                    const files = readDosFloppyFiles(await captureFloppy());
+                    if (!isCurrent()) return;
+                    const file = files.find(entry => entry.name === output);
+                    if (!file?.bytes.length) throw new Error(exportHelp(locale, 'missing', {name: output}));
+                    await downloadBlob(file.name, new Blob([file.bytes], {type: 'application/octet-stream'}));
+                }))}
+                onExportImage={(captureDisk || cpmDrive || captureFloppy) && (() => runExport(async isCurrent => {
+                    if (cpmDrive) return saveDiskImage('cpm-drive-a.img', cpmDrive.capture(), isCurrent);
+                    const bytes = captureDisk ? await captureDisk() : captureFloppy();
+                    await saveDiskImage(captureDisk ? widget.config.diskImageFileName : 'freedos-session.img', bytes, isCurrent);
+                }))} exportBusy={exportBusy} />
+            {cpmDrive && <input hidden ref={diskInput} type="file" accept=".img,.dsk,application/octet-stream"
+                aria-label={exportHelp(locale, 'openCpm')} onChange={event => {
+                    const file = event.currentTarget.files?.[0];
+                    event.currentTarget.value = '';
+                    if (file) runExport(isCurrent => cpmDrive.open(file, isCurrent));
+                }} />}
+            {exportError && <div role="alert" style={{padding: '4px 8px', color: '#fecaca'}}>{exportError}</div>}
+            <div onPointerMove={pointerMove} onPointerDown={pointerDown} onPointerUp={pointerUp}
+                onPointerLeave={releasePointer} onPointerCancel={releasePointer} onLostPointerCapture={releasePointer}
+                onContextMenu={e => { if (mouseIn) e.preventDefault(); }}
+                style={{flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    containerType: hasDisplayAspect ? 'size' : undefined}}>
+                <canvas ref={canvas} data-testid="bw-machine-canvas"
+                    style={{display: 'block', imageRendering: 'pixelated',
+                        width: hasDisplayAspect ? `min(100cqw, ${100 * aspect}cqh)` : '100%',
+                        height: hasDisplayAspect ? `min(100cqh, ${100 / aspect}cqw)` : '100%',
+                        objectFit: hasDisplayAspect ? 'fill' : 'contain'}} />
+                {!widget.state.signal && <span style={{position: 'absolute', color: '#4ade80'}}>NO SIGNAL</span>}
+            </div>
+        </div>
+    );
+}

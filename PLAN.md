@@ -63,24 +63,21 @@ covers these routes as of 6 December 2026
 Remaining gaps, in the order they will be taken
 ([survey](lanes/2026-12-06-source-debug-gaps.md)):
 
-1. **Land and deploy.** The bw-board pin includes #851 (Resume from a
-   breakpoint on RISC-V and ESP8266) since `e3ecbb8`. stc-compiler #34 adds the
-   RV32 and ARM line tables; deploy it. The AVR, micro:bit, Calliope and RV32 compile
+1. **Hosted endpoints.** The bw-board pin includes #851 and #852 (Resume
+   from a breakpoint on RISC-V, ESP8266 and Z80) since `df2b2d7`.
+   stc-compiler #34 (line tables for RV32, ARM, Z80/CP/M and cc65) is merged
+   and deployed (2026-12-07). The AVR, micro:bit, Calliope and RV32 compile
    endpoints are not configured in the hosted app, so those routes are
    qualified in CI but not yet reachable by users.
-2. **Z80, rest of SDCC** (bench C is built): adopt bw-board #852 (Resume and
-   Step from a Z80 breakpoint). Spectrum C, Spectrum CrispBASIC and the
-   edited SDCC CP/M library program (the sieve, bound at 0100h) are built on
-   the same `.cdb` reader and machine.
-3. **6502, rest**: Eater C is built (cc65 `-g`/`ld65 --dbgfile`, stc-compiler
+2. **6502, rest**: Eater C is built (cc65 `-g`/`ld65 --dbgfile`, stc-compiler
    #34; Resume from a breakpoint needs bw-board #853). The wired Eater
    board carries the same map. Remaining: Cowgol native backends (they drop
    `LINE`; ACK's `hol0` reader is the model) and KIM-1 BASIC,
    which also needs a debugger surface instead of its standalone terminal.
-4. **Other host-run languages** on the line-event core: JavaScript (statement
+3. **Other host-run languages** on the line-event core: JavaScript (statement
    instrumentation with replay), Logo (`#line` from logoc gives the EM route),
    the CrispBASIC WASM interpreter (a host line import), Pascal-P5.
-5. **ESP8266 / ESP32 BASIC firmware:** the debug target exists; an Xtensa
+4. **ESP8266 / ESP32 BASIC firmware:** the debug target exists; an Xtensa
    toolchain for line tables does not.
 
 Current CrispBASIC runtime capabilities do not supply authored-source pause,

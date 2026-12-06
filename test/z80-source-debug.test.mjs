@@ -53,15 +53,6 @@ async function boot () {
         schedule: callback => setImmediate(callback)});
     const word = address => { const b = target.readMem('mem', address, 2); return b[0] | (b[1] << 8); };
     const resume = () => {
-        // Until bw-board#852 is pinned, the Z80 target re-hits the breakpoint it
-        // is stopped on (for a step too): leave it with breakpoints lifted, as
-        // Resume will then do itself.
-        if (target.state() === 'halted') {
-            controller.setBreakpoints([]);
-            target.step('insn', 1);
-            target.runFor(10);
-            controller.setBreakpoints(held);
-        }
         target.run();
         for (let n = 0; n < 2000 && target.state() === 'running'; n++) target.runFor(2_000_000);
     };
@@ -124,12 +115,6 @@ test('Spectrum 48K C: the bench build runs from the boot ROM page with its sourc
     assert.equal(controller.setBreakpoints(held)[0].status, 'bound');
     const hits = [];
     for (let pass = 0; pass < 3; pass++) {
-        if (target.state() === 'halted') {
-            controller.setBreakpoints([]);
-            target.step('insn', 1);
-            target.runFor(10);
-            controller.setBreakpoints(held);
-        }
         target.run();
         for (let n = 0; n < 2000 && target.state() === 'running'; n++) target.runFor(2_000_000);
         hits.push([controller.location()?.line, word(TOTAL), word(CALLS)]);
@@ -228,12 +213,6 @@ test('Spectrum BASIC: SDCC line records name the BASIC file and a PRINT breakpoi
     assert.equal(controller.setBreakpoints(held)[0].status, 'bound');
     const stops = [];
     for (let pass = 0; pass < 6; pass++) {
-        if (target.state() === 'halted') {
-            controller.setBreakpoints([]);
-            target.step('insn', 1);
-            target.runFor(10);
-            controller.setBreakpoints(held);
-        }
         target.run();
         for (let n = 0; n < 4000 && target.state() === 'running'; n++) target.runFor(2_000_000);
         stops.push(target.state() === 'halted' ? controller.location()?.line ?? null : target.state());
@@ -280,12 +259,6 @@ test('CP/M C: the program\'s source map binds at 0100h and a breakpoint stops ea
     controller.setBreakpoints(held);
     const hits = [];
     for (let pass = 0; pass < 3; pass++) {
-        if (target.state() === 'halted') {
-            controller.setBreakpoints([]);
-            target.step('insn', 1);
-            target.runFor(10);
-            controller.setBreakpoints(held);
-        }
         target.run();
         for (let n = 0; n < 2000 && target.state() === 'running'; n++) target.runFor(2_000_000);
         hits.push([controller.location()?.line, word(0x16d)]);
