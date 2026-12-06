@@ -19,7 +19,8 @@ listen(async message => {
     const result = await runEm(message.baseURL, message.request,
       progress => send({type: 'progress', progress}),
       // A host limit ends the run at once; the parent then terminates this worker.
-      error => send({type: 'error', error: {name: error.name, code: error.code, message: error.message}}));
+      error => send({type: 'error', error: {name: error.name, code: error.code, message: error.message}}),
+      message.streamStdout ? bytes => send({type: 'stdout', bytes}, [bytes.buffer]) : undefined);
     const transfer = [result.stdout.buffer, result.stderr.buffer,
       ...Object.values(result.files).map(bytes => bytes.buffer)];
     send({type: 'result', result}, transfer);

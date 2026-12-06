@@ -134,13 +134,42 @@ function normalizeDefines(value = {}) {
   return defines;
 }
 
+// A Pascal main chooses the startup. Only named C source files from the
+// provider namespace join it; headers remain ordinary virtual inputs.
+function normalizePascalProvider(provider, language, target, files, mains) {
+  if (!provider || typeof provider !== 'object' || Array.isArray(provider) ||
+      Object.keys(provider).some(key => !['schemaVersion', 'id', 'model', 'sources'].includes(key)) ||
+      provider.schemaVersion !== 1 || typeof provider.id !== 'string' ||
+      !/^[a-z0-9][a-z0-9._-]{0,95}$/.test(provider.id)) {
+    throw failure('TypeError', 'INVALID_REQUEST', 'Expected a version 1 Pascal provider with an ID, model and sources');
+  }
+  if (language !== 'pascal' || mains.length !== 1 || target !== 'em44' || provider.model !== target) {
+    throw failure('TypeError', 'INVALID_REQUEST', 'A Pascal C provider requires one Pascal main and the EM44 target and model');
+  }
+  const sources = provider.sources;
+  if (!Array.isArray(sources) || !sources.length || sources.length > 31) {
+    throw failure('TypeError', 'INVALID_REQUEST', 'List between 1 and 31 C provider sources');
+  }
+  const paths = [];
+  const count = sources.length;
+  for (let i = 0; i < count; ++i) {
+    const path = sources[i];
+    if (!relativePath(path) || !path.startsWith('provider/') || sourceLanguage(path) !== 'c' ||
+        !Object.hasOwn(files, path)) {
+      throw failure('TypeError', 'INVALID_REQUEST', 'Provider sources must name supplied .c files under provider/');
+    }
+    paths.push(path);
+  }
+  return {schemaVersion: 1, id: provider.id, model: provider.model, sources: paths};
+}
+
 function normalizeRequest(request) {
   if (!request || !request.files || typeof request.files !== 'object' ||
       Array.isArray(request.files)) {
     throw failure('TypeError', 'INVALID_REQUEST', 'files must map relative paths to source text or bytes');
   }
   const supported = new Set(['files', 'entrypoints', 'language', 'target', 'output', 'optimize', 'defines',
-    'model', 'runtime']);
+    'model', 'runtime', 'pascalProvider', 'lineNumbers']);
   for (const key of Object.keys(request)) {
     if (!supported.has(key)) {
       throw failure('TypeError', 'UNSUPPORTED_OPTION', `Unsupported compiler option: ${key}`);
@@ -207,7 +236,7 @@ function normalizeRequest(request) {
   // implementation/program sources become driver arguments. Explicit ordering
   // is preserved because the native driver owns compilation and linking order.
   // Without language em, .e/.k files remain auxiliary inputs as before.
-  const entrypoints = request.entrypoints ?? Object.keys(files).filter(path =>
+  let entrypoints = request.entrypoints ?? Object.keys(files).filter(path =>
     admitted(path) && (external || language === undefined || sourceLanguage(path) === language)).sort();
   if (!Array.isArray(entrypoints) || !entrypoints.length || entrypoints.length > 32 ||
       entrypoints.some(path => !relativePath(path) || !entrypointAdmitted(path) ||
@@ -224,6 +253,9 @@ function normalizeRequest(request) {
     throw failure('TypeError', 'INVALID_REQUEST',
       'entrypoints must use one language and match the requested language');
   }
+  const provider = request.pascalProvider === undefined ? null :
+    normalizePascalProvider(request.pascalProvider, language, target, files, entrypoints);
+  if (provider) entrypoints = [...entrypoints, ...provider.sources];
   // ACK parses a leading '-' as a driver option. Even a nested source with
   // such a basename generates a root -name.o that the linker treats as flags.
   // Auxiliary include files and hyphens elsewhere in source paths remain valid.
@@ -238,11 +270,11 @@ function normalizeRequest(request) {
     path === name || path.startsWith(name + '/'));
   const objects = entrypoints.map(path => {
     const basename = path.split('/').at(-1);
-    return basename.slice(0, basename.lastIndexOf('.')) + '.o';
+    return basename.slice(0, basename.lastIndexOf('.')) + (provider ? '.m' : '.o');
   });
   if (new Set(objects).size !== objects.length || objects.some(collidesWithInput)) {
     throw failure('TypeError', 'INVALID_REQUEST',
-      'Entrypoints need unique basenames and must not overwrite supplied .o files or directories');
+      'Entrypoints need unique basenames and must not overwrite supplied ' + (provider ? '.m' : '.o') + ' files or directories');
   }
   // The target's manifest supplies the default filename and required suffix.
   // Structural checks remain synchronous so source buffers are snapshotted
@@ -258,8 +290,16 @@ function normalizeRequest(request) {
   }
   if (external) normalizeExternalEm(request, files, entrypoints, target);
   const defines = normalizeDefines(request.defines);
+  // lineNumbers emits LIN/FIL line information (ack -NL), which em_int line
+  // stops (EM runner lineStop) need. External EM carries its own lin.
+  const lineNumbers = request.lineNumbers ?? false;
+  if (typeof lineNumbers !== 'boolean' || (lineNumbers && external)) {
+    throw failure('TypeError', 'UNSUPPORTED_OPTION', 'lineNumbers is a boolean for source languages');
+  }
   return { files, entrypoints: [...entrypoints], language, target, output, optimize, defines,
-    ...(external ? { model: request.model, runtime: request.runtime } : {}) };
+    ...(lineNumbers ? { lineNumbers } : {}),
+    ...(external ? { model: request.model, runtime: request.runtime } : {}),
+    ...(provider ? {pascalProvider: provider} : {}) };
 }
 
 /**

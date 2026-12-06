@@ -181,8 +181,15 @@ Requested by the repository owner in the same session.
   11,12,12,(13,5,6,12,12)x3,15,16 and prints 14; main.bas steps
   10,20,30,(20,30)x2,40; breakpoints 6 and 30 hit. The image's file must be
   the entry name (main.c); a prog.c image is correctly ignored as foreign.
-- Next: when the `brickwright-wasm-<rev>` release lands, import it with
-  `scripts/package-ack-wasm.mjs --stage-release` and commit; GUI journey.
+- DONE 2026-12-06: `brickwright-wasm-4f435862` (ack#180 merged) imported with
+  `--stage-release`. The release now also lists ACK #172's
+  `pascal-em44.json` and `pascal-provider.json`; the importer requires its
+  three files exactly once and tolerates further plain-named assets. Real
+  runner from the release: em-source-session + ack-em-line-stops 19/19.
+  The 42 ACK test files fail the same 11 locally as with `734ac299`
+  (environment: integrated scratch-gui packages). P5's own ACK pin
+  (pascal-p5.yml, build.py) stays: it builds the P5 images.
+- Next: GUI journey for the EM routes on a built app.
 - Build note: the native ACK archive step (`ar cqs`) appends, so an
   incremental `util/int` rebuild links stale objects; delete
   `.obj/util/int/+interpreter_lib/interpreter.a` first. The pinned

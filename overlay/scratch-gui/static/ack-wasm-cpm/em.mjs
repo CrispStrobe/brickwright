@@ -1,7 +1,9 @@
 /* Run an EM22 or EM44 load image in ACK's full checked EM interpreter (em_int), with a
  * fresh worker and interpreter instance for each run. The deadline and worker
  * termination bound every run; an optional instructionLimit is a deterministic
- * em_int instruction budget (em_int -n) that ends the run as INSTRUCTION_LIMIT. */
+ * em_int instruction budget (em_int -n) that ends the run as INSTRUCTION_LIMIT.
+ * An optional lineStop ends the run early, as a result, at a source line event
+ * (em_int -E/-B/-S); runs are deterministic, so a debugger resumes by replay. */
 export const EM_LIMITS = Object.freeze({
   artifactBytes: 16 * 1024 * 1024,
   stdinBytes: 1024 * 1024,
@@ -12,7 +14,11 @@ export const EM_LIMITS = Object.freeze({
   defaultTimeoutMs: 30000,
   maximumTimeoutMs: 300000,
   maximumInstructions: 1e12,
+  breakpoints: 64,
+  breakpointFileBytes: 240,
 });
+
+const STEP_MODES = Object.freeze({into: 'i', over: 'o', out: 'u'});
 
 export const EM_FILE_NAME = /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$/;
 // The assembler writes VERSION from local.h and em_int checks it in rd_header().
@@ -36,6 +42,73 @@ function integer(value, maximum, label) {
   return value;
 }
 
+function normalizeBreakpoint(point) {
+  if (typeof point === 'number') return integer(point, 0x7fffffff, 'breakpoint line');
+  if (!point || typeof point !== 'object' || Array.isArray(point) ||
+      !Object.hasOwn(point, 'line') || !Object.hasOwn(point, 'file') ||
+      Object.keys(point).some(key => key !== 'line' && key !== 'file')) {
+    throw failure('TypeError', 'INVALID_REQUEST', 'A breakpoint must be a line number or a {file, line} pair');
+  }
+  const line = integer(point.line, 0x7fffffff, 'breakpoint line');
+  const file = point.file;
+  if (typeof file !== 'string' || !file.length || file.length > EM_LIMITS.breakpointFileBytes ||
+      /[^\x20-\x7e]/.test(file)) {
+    throw failure('TypeError', 'INVALID_REQUEST',
+      `breakpoint file must contain 1–${EM_LIMITS.breakpointFileBytes} printable ASCII characters`);
+  }
+  return {file, line};
+}
+
+/* {after, breakpoints, step, frame}: stop at the first line event (one
+ * executed LIN or LNI; an immediate repeat of the same line is not a new
+ * event) after `after` events that is a breakpoint line or
+ * satisfies the step: into any frame, over the same or an outer frame, out of
+ * it. `frame` is the Local Base a previous stop reported. */
+function lineStopOptions(value) {
+  if (value === undefined || value === null) return null;
+  if (typeof value !== 'object' || Array.isArray(value)) {
+    throw failure('TypeError', 'INVALID_REQUEST', 'lineStop must be an object');
+  }
+  for (const key of Object.keys(value)) {
+    if (!['after', 'breakpoints', 'step', 'frame'].includes(key)) {
+      throw failure('TypeError', 'UNSUPPORTED_OPTION', `Unsupported lineStop option: ${key}`);
+    }
+  }
+  const after = value.after ?? 0;
+  if (!Number.isSafeInteger(after) || after < 0 || after > EM_LIMITS.maximumInstructions) {
+    throw failure('RangeError', 'INVALID_REQUEST', 'lineStop.after must be a non-negative integer');
+  }
+  const breakpoints = value.breakpoints ?? [];
+  if (!Array.isArray(breakpoints) || breakpoints.length > EM_LIMITS.breakpoints) {
+    throw failure('RangeError', 'INVALID_REQUEST', `Supply at most ${EM_LIMITS.breakpoints} breakpoints`);
+  }
+  const step = value.step ?? null;
+  if (step !== null && !Object.hasOwn(STEP_MODES, step)) {
+    throw failure('TypeError', 'INVALID_REQUEST', 'lineStop.step must be into, over or out');
+  }
+  const frame = value.frame ?? null;
+  if ((step === 'over' || step === 'out') !== (frame !== null) ||
+      frame !== null && (!Number.isSafeInteger(frame) || frame < 0 || frame > 0xffffffff)) {
+    throw failure('TypeError', 'INVALID_REQUEST', 'lineStop.frame is required exactly for step over and out');
+  }
+  if (!step && !breakpoints.length) {
+    throw failure('TypeError', 'INVALID_REQUEST', 'lineStop needs breakpoints or a step');
+  }
+  const points = [];
+  for (let i = 0; i < breakpoints.length; i++) points.push(normalizeBreakpoint(breakpoints[i]));
+  return {after, breakpoints: points, step, frame};
+}
+
+/** em_int options for a normalized lineStop. */
+export function lineStopArguments(lineStop) {
+  if (!lineStop) return [];
+  const {after, breakpoints, step, frame} = lineStop;
+  const points = breakpoints.map(point =>
+    typeof point === 'number' ? '-B' + point : `-B${point.line}:${point.file}`);
+  return ['-E' + after, ...new Set(points),
+    ...(step ? ['-S' + STEP_MODES[step] + (frame ?? '')] : [])];
+}
+
 function deadline(value) {
   if (!Number.isFinite(value) || value <= 0 || value > EM_LIMITS.maximumTimeoutMs) {
     throw failure('RangeError', 'INVALID_REQUEST', 'timeoutMs must be greater than zero and at most 300000');
@@ -47,7 +120,7 @@ function normalize(request) {
   if (!request || typeof request !== 'object' || Array.isArray(request)) {
     throw failure('TypeError', 'INVALID_REQUEST', 'Supply an EM run request');
   }
-  const supported = new Set(['artifact', 'stdin', 'args', 'files', 'maxOutputBytes', 'instructionLimit']);
+  const supported = new Set(['artifact', 'stdin', 'args', 'files', 'maxOutputBytes', 'instructionLimit', 'lineStop']);
   for (const key of Object.keys(request)) {
     if (!supported.has(key)) throw failure('TypeError', 'UNSUPPORTED_OPTION', `Unsupported runner option: ${key}`);
   }
@@ -119,11 +192,14 @@ function normalize(request) {
       EM_LIMITS.maximumOutputBytes, 'maxOutputBytes'),
     instructionLimit: request.instructionLimit === undefined ? null
       : integer(request.instructionLimit, EM_LIMITS.maximumInstructions, 'instructionLimit'),
+    lineStop: lineStopOptions(request.lineStop),
   };
 }
 
 /** Buffered console input/output and an ephemeral flat working directory. No
- * host directories or environment are exposed. Guest nonzero exits are results;
+ * host directories or environment are exposed. Guest nonzero exits are results,
+ * and so is a requested line stop (result.lineStop; null when the program ended
+ * first, exitCode null when it stopped);
  * host limits (including INSTRUCTION_LIMIT when request.instructionLimit EM
  * instructions have run), interpreter failures and cancellation are errors. Error
  * stdout/stderr, when present, are Uint8Array values like result streams.
@@ -139,6 +215,10 @@ export function createEmRunner({baseURL = new URL('./', import.meta.url), timeou
       if (active) throw failure('Error', 'BUSY', 'This runner already has an active job');
       const normalized = normalize(request);
       const timeout = deadline(options.timeoutMs ?? timeoutMs);
+      const onStdout = options.onStdout;
+      if (onStdout != null && typeof onStdout !== 'function') {
+        throw failure('TypeError', 'INVALID_REQUEST', 'onStdout must be a function');
+      }
       const signal = options.signal;
       if (signal != null && (typeof signal.aborted !== 'boolean' ||
           typeof signal.addEventListener !== 'function' || typeof signal.removeEventListener !== 'function')) {
@@ -170,6 +250,9 @@ export function createEmRunner({baseURL = new URL('./', import.meta.url), timeou
               try { options.onProgress(message.progress); }
               catch (error) { finish(error); }
             }
+          } else if (message.type === 'stdout' && onStdout) {
+            try { onStdout(message.bytes); }
+            catch (error) { finish(error); }
           } else if (message.type === 'result') finish(null, message.result);
           else if (message.type === 'error') {
             const {name, code, message: text, ...details} = message.error;
@@ -195,7 +278,7 @@ export function createEmRunner({baseURL = new URL('./', import.meta.url), timeou
               });
             }
             if (settled) { void worker.terminate(); return; }
-            worker.postMessage({type: 'run', request: normalized, baseURL: packageURL.href});
+            worker.postMessage({type: 'run', request: normalized, baseURL: packageURL.href, streamStdout: Boolean(onStdout)});
           } catch (error) { finish(failure('Error', 'WORKER_ERROR', error.message)); }
         };
         void start();

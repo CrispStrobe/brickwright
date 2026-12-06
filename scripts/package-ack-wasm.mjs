@@ -76,7 +76,12 @@ export async function extractAckRelease (release, revision, destination) {
         assert.ok(match, 'Invalid ACK release checksum entry');
         return [match[2], match[1]];
     });
-    assert.deepEqual(entries.map(([name]) => name).sort(), [...names].sort());
+    // The release may publish further assets (ACK #172's Pascal provider
+    // files); the package needs these three, each listed exactly once.
+    const listed = entries.map(([name]) => name);
+    assert.equal(new Set(listed).size, listed.length, 'Duplicate ACK release checksum entry');
+    assert.ok(listed.every(name => /^[\w.-]+$/.test(name)), 'Invalid ACK release asset name');
+    for (const name of names) assert.ok(listed.includes(name), `ACK release checksums omit ${name}`);
     const expected = new Map(entries);
     const verified = {};
     for (const name of names) {

@@ -84,6 +84,17 @@ test('release staging restores the previous package if profile publication fails
     assert.deepEqual(await readdir(bundle), ['previous.txt']);
 });
 
+test('further checksummed release assets are allowed; a missing or repeated package file is not', async t => {
+    const {directory, release} = await releaseFixture(t);
+    const sums = await readFile(join(release, 'SHA256SUMS'), 'utf8');
+    await writeFile(join(release, 'SHA256SUMS'), `${sums}${'0'.repeat(64)}  pascal-provider.json\n`);
+    await extractAckRelease(release, revision, join(directory, 'extracted'));
+    await writeFile(join(release, 'SHA256SUMS'), sums.split('\n').filter(line => !line.endsWith('build-receipt.json')).join('\n'));
+    await assert.rejects(extractAckRelease(release, revision, join(directory, 'again')), /omit build-receipt\.json/);
+    await writeFile(join(release, 'SHA256SUMS'), `${sums}${sums}`);
+    await assert.rejects(extractAckRelease(release, revision, join(directory, 'twice')), /Duplicate/);
+});
+
 test('the release receipt must identify the same source as the package manifest', async t => {
     const {directory, release} = await releaseFixture(t, {receiptRevision: 'b'.repeat(40)});
     await assert.rejects(extractAckRelease(release, revision, join(directory, 'extracted')), /revision/);
