@@ -767,6 +767,24 @@ for (const [command, args] of [
     });
 }
 
+test('debugger prompt identity changes on Stop and expires at handoff', async t => {
+    const {board, createRunner} = z80RunBoardFixture(t);
+    const owner = createRunnerOwnership();
+    const claim = owner.claim();
+    const runner = createRunner(board, () => owner.isCurrent(claim));
+    await runner.start({paused: true});
+    assert.equal(runner.state().phase, 'paused', runner.state().message);
+    const first = runner.debugEditIdentity();
+    assert.ok(first);
+    runner.stop();
+    await runner.start({paused: true});
+    assert.equal(runner.state().phase, 'paused', runner.state().message);
+    assert.ok(runner.debugEditIdentity());
+    assert.notEqual(runner.debugEditIdentity(), first);
+    owner.release();
+    assert.equal(runner.debugEditIdentity(), null);
+});
+
 test('a replaced runner cannot start again while awaiting teardown', async t => {
     const {board, runtime, createRunner} = z80RunBoardFixture(t);
     const owner = createRunnerOwnership();
