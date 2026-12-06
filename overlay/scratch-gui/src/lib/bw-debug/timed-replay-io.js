@@ -64,6 +64,11 @@ export function createHistoricalOutputGate ({publishState}) {
             publishState(clone(completeState), {complete: true});
             return Object.freeze({accepted: true, suppressedEffects: suppressed});
         },
+        discard () {
+            historical = false;
+            synchronized = false;
+            suppressed = 0;
+        },
         status: () => Object.freeze({historical, synchronized, suppressedEffects: suppressed})
     });
 }

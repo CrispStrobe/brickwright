@@ -154,3 +154,23 @@ test('the shipping Spectrum runner resumes a snapshot and publishes its video', 
         else globalThis.window = oldWindow;
     }
 });
+
+test('OpenSE BASIC rejects a malformed TAP before the Machines launch can mount it', async () => {
+    const candidate = {...item, localRom: {sha256: await sha256Hex(rom)}};
+    const romFile = asFile(rom, 'opense.rom');
+    const validBlock = [3, 0, 0xff, 0x42, 0xbd];
+    for (const [bytes, reason] of [
+        [[3, 0, 0xff, 0x42], /block 1.*truncated/],
+        [[...validBlock, 3], /block 2.*truncated/],
+        [[...validBlock, 1, 0, 0xff], /block 2.*length/],
+        [[...validBlock, 3, 0, 0xff, 0x42, 0], /block 2.*checksum/]
+    ]) {
+        await assert.rejects(readOpenSeMedia(candidate, [
+            romFile, asFile(Uint8Array.from(bytes), 'broken.tap')
+        ]), reason);
+    }
+
+    const tape = Uint8Array.from([...validBlock, ...validBlock]);
+    const {config, fetcher} = await readOpenSeMedia(candidate, [romFile, asFile(tape, 'lesson.tap')]);
+    assert.deepEqual(fetcher(config.slots.tape).bytes, tape);
+});

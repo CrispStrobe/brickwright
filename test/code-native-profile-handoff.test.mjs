@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import {createCodeDocument, editCodeDocument, readCodeDocument, serializeCodeDocument} from '../overlay/scratch-gui/src/lib/code-source-document.js';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
@@ -617,4 +618,55 @@ test('PDP-11 uses explicit disk loading, discards stale verification, and waits 
     assert.equal(boots[0].disk, v7Disk);
     assert.equal(displayed, 'UNIX V7 42\n');
     assert.equal(editor.state.output, displayed);
+});
+
+test('a saved Pascal engine, provider or profile unavailable here never invokes ACK', async () => {
+    const source = 'program Saved(output); { Straße }\r\nbegin writeln(42) end.\r\n';
+    const editor = editorFor(null, 'pascal', source, {compileAck: () => assert.fail('unexpected compiler')});
+    for (const [engine, provider, action, expected] of [
+        ['future-pascal', null, 'bw-ack-in-app-em44-run', /future-pascal/],
+        ['ack', 'foreign-c89', 'bw-ack-in-app-em44-run', /foreign-c89/],
+        ['ack', null, 'missing-action', /missing-action/]
+    ]) {
+        const saved = createCodeDocument({lang: 'pascal', code: source,
+            pascal: {engine, provider, profiles: {'scratch-stage': action}}});
+        Object.assign(editor.state, editor.codeDocumentState(readCodeDocument(JSON.parse(serializeCodeDocument(saved)))));
+        for (const download of [false, true]) {
+            await editor.runAck(download, null, 'em44');
+            assert.match(editor.state.status, expected);
+        }
+        assert.equal(editor.activeCode(), source);
+        assert.equal(editor.codeActionPreference('run:pascal:'), action);
+    }
+});
+
+test('opening a legacy Pascal project adopts the browser ACK choice once and reopens independently', () => {
+    const source = 'program Old;\r\n{ Grüße } begin end.\r\n';
+    const raw = new Map([['bw-run:pascal:', 'bw-ack-in-app-em44-run']]);
+    const editor = editorFor(null, 'pascal', source, {localStorage: {
+        getItem: key => raw.get(key), setItem: (key, value) => raw.set(key, value)
+    }});
+    editor.state = {...editor.state, ...editor.codeDocumentState(readCodeDocument({lang: 'pascal', code: source}))};
+    editor.setCodeActionPreference('run:pascal:', 'bw-ack-in-app-em22-run');
+    const doc = editCodeDocument(editor.codeDocumentSnapshot(), {lang: 'pascal', code: source.replace('Old', 'Edited')});
+    raw.set('bw-run:pascal:', 'bw-ack-in-app-em24-run');
+    editor.state = {...editor.state, ...editor.codeDocumentState(readCodeDocument(JSON.parse(serializeCodeDocument(doc))))};
+    assert.equal(editor.codeActionPreference('run:pascal:'), 'bw-ack-in-app-em22-run');
+    assert.equal(editor.activeCode(), source.replace('Old', 'Edited'));
+});
+
+test('an ACK Pascal run without an explicit platform honors the reopened Stage action', async () => {
+    const source = 'program Sum(output); begin writeln(42) end.';
+    const document = createCodeDocument({lang: 'pascal', code: source,
+        pascal: {engine: 'ack', provider: 'standalone-pascal', profiles: {'scratch-stage': 'bw-ack-in-app-em44-run'}}});
+    const compiled = [];
+    const editor = editorFor(null, 'pascal', source, {ackArtifactFormat,
+        compileAck: async (_source, route) => { compiled.push(route.platform); return Uint8Array.of(1); }
+    }, {codeDocument: readCodeDocument(JSON.parse(serializeCodeDocument(document)))});
+    editor.runAckConsole = async route => { assert.equal(route.platform, 'em44'); };
+    await editor.runAck();
+    assert.deepEqual(compiled, ['em44']);
+    await editor.runAck(false, null, 'em22');
+    assert.deepEqual(compiled, ['em44']);
+    assert.match(editor.state.status, /EM44/);
 });

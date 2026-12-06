@@ -67,7 +67,7 @@ test('the Debug pane: a green flag starts the runner only when it is the run\'s 
     const importEnd = raw.indexOf("debug-runner.js');", importAt);
     assert.ok(importAt > 0 && importEnd > importAt, 'onGreenFlag no longer imports the runner module');
     const body = raw.slice(0, importAt) + 'await __import();' + raw.slice(importEnd + "debug-runner.js');".length);
-    const run = async ({kind, device, bootMedia = null, userFirmware = null}) => {
+    const run = async ({kind, device, bootMedia = null, userFirmware = null, stopDuringImport = false}) => {
         const calls = [];
         const self = {
             props: {vm: {runtime: {stc: {device}}}}, state: {kind},
@@ -77,13 +77,18 @@ test('the Debug pane: a green flag starts the runner only when it is the run\'s 
         const {selectDebugTargetKind} = await import('../overlay/scratch-gui/src/lib/bw-debug/debug-runner.js');
         // eslint-disable-next-line no-new-func
         const fn = new Function('__import', `return (async function () {${body}}).call(this);`);
-        await fn.call(self, async () => ({runnerCompilesProjectBlocks, selectDebugTargetKind}));
+        await fn.call(self, async () => {
+            if (stopDuringImport) self._stopGeneration = 1;
+            return {runnerCompilesProjectBlocks, selectDebugTargetKind};
+        });
         return calls;
     };
     assert.deepEqual(await run({kind: 'emulator', device: 'STC12C5A60S2'}), ['stop'], 'STC12 blocks: the VM runs them; any debug session ends');
     assert.deepEqual(await run({kind: 'emulator', device: 'arduino-uno'}), ['stop'], 'AVR blocks: the same');
     assert.deepEqual(await run({kind: 'eater6502', device: 'eater6502'}), ['start'], 'a machine bench still starts on the flag');
     assert.deepEqual(await run({kind: 'i8086', device: 'i8086', bootMedia: {name: 'dos'}}), ['start']);
+    assert.deepEqual(await run({kind: 'i8086', device: 'i8086', bootMedia: {name: 'dos'}, stopDuringImport: true}),
+        [], 'Stop wins over a green flag waiting on the debugger chunk');
     assert.deepEqual(await run({kind: 'emulator', device: 'STC12C5A60S2', userFirmware: {name: 'a.hex'}}), ['start'], 'loaded firmware still starts');
 });
 
@@ -166,7 +171,7 @@ test('the circuit tab shows a runner\'s board only while its run lives', () => {
     assert.equal(self.state.board, null);
     assert.equal(self.state.designerStopToken, 1);
     const panel = read('components/tw-pseudocode/debug-panel.jsx');
-    assert.match(method(panel, '_teardownRunner ()'), /this\.props\.onRunnerGone\(\)/);
+    assert.match(method(panel, '_teardownRunner (mediaBoot = null)'), /this\.props\.onRunnerGone\(\)/);
     assert.match(tab, /onRunnerGone=\{this\.handleRunnerGone\}/);
 });
 

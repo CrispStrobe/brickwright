@@ -68,7 +68,11 @@ def archive_tools(work):
             archive.writestr(entry, path.read_bytes(), compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
 
 
-def build(source, ackdir, output, *, ack_wasm=None, node="node"):
+def build(source, ackdir, output, *, ack_wasm=None, node="node", paged_definedness=False):
+    hashes = IMAGE_HASHES.copy()
+    if paged_definedness:
+        from paged_definedness import PINT_SHA256, page_bitmap
+        hashes["pint.em"] = PINT_SHA256
     if ackdir is not None:
         ackdir = ackdir.resolve()
         sdk = json.loads((ackdir / "SOURCE.json").read_text(encoding="utf-8"))
@@ -92,6 +96,8 @@ def build(source, ackdir, output, *, ack_wasm=None, node="node"):
                 translated = translated.replace(b"goto 1\n", b"halt(1)\n")
                 translated = translated.replace(b"label 1;\n", b"\n")
                 translated = translated.replace(b"  1 : { abort run }\n", b"\n")
+                if paged_definedness:
+                    translated = page_bitmap(translated)
             (work / pascal).write_bytes(b"{$i255}\n" + translated)
             if ack_wasm is None:
                 subprocess.run(
@@ -101,7 +107,7 @@ def build(source, ackdir, output, *, ack_wasm=None, node="node"):
             else:
                 bootstrap = Path(__file__).resolve().parent / "bootstrap-wasm.mjs"
                 subprocess.run([node, bootstrap, ack_wasm, pascal, image], cwd=work, check=True)
-            images[image] = verify_file(work / image, IMAGE_HASHES[image])
+            images[image] = verify_file(work / image, hashes[image])
 
         receipt = {
             "schemaVersion": 1,
@@ -112,6 +118,8 @@ def build(source, ackdir, output, *, ack_wasm=None, node="node"):
             "sources": inputs,
             "images": images,
         }
+        if paged_definedness:
+            receipt["pintInitialization"] = "paged-definedness-v1"
         (work / "build.json").write_bytes((json.dumps(receipt, indent=2) + "\n").encode("utf-8"))
         archive_tools(work)
         output.mkdir(exist_ok=True)
@@ -124,9 +132,11 @@ def main():
     parser.add_argument("--source", required=True, type=Path, help="pinned upstream Pascal-P5 source tree")
     parser.add_argument("--ackdir", required=True, type=Path, help="extracted ACK SDK containing bin/ack")
     parser.add_argument("--out", required=True, type=Path, help="output directory for EM images, receipt and archive with notices")
+    parser.add_argument("--paged-definedness", action="store_true",
+                        help="build the optional page-copy interpreter for startup qualification")
     args = parser.parse_args()
     try:
-        build(args.source, args.ackdir, args.out.resolve())
+        build(args.source, args.ackdir, args.out.resolve(), paged_definedness=args.paged_definedness)
     except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as error:
         parser.exit(1, f"{parser.prog}: {error}\n")
 

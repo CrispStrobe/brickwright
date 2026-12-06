@@ -103,7 +103,9 @@ export function createCorrelatedDebugger ({targets, capacity = 8192, maxBranches
             return freeze({accepted: true, checkpoint: {schema: 1,
                 cursor: {branchId, eventCursor: branch.nextCursor}, states}});
         },
-        async restoreCheckpoint (checkpoint) {
+        async restoreCheckpoint (checkpoint, {refuse = () => null} = {}) {
+            const denied = refuse();
+            if (denied) return denied;
             if (!plain(checkpoint) || checkpoint.schema !== 1 || !cursor(checkpoint.cursor) ||
                 !plain(checkpoint.states) || Object.keys(targets).some(id => !Object.hasOwn(checkpoint.states, id)) ||
                 Object.keys(checkpoint.states).some(id => !targets[id])) return refusal('invalid-whole-machine-checkpoint',
@@ -111,6 +113,8 @@ export function createCorrelatedDebugger ({targets, capacity = 8192, maxBranches
             const staged = {}; const rollback = {};
             try {
                 for (const [id, target] of Object.entries(targets)) {
+                    const denied = refuse();
+                    if (denied) return denied;
                     rollback[id] = await target.captureCheckpoint();
                     if (rollback[id] === undefined || rejected(rollback[id])) {
                         throw new Error(`target ${id} refused rollback checkpoint capture`);
@@ -121,25 +125,33 @@ export function createCorrelatedDebugger ({targets, capacity = 8192, maxBranches
             }
             try {
                 for (const [id, target] of Object.entries(targets)) {
+                    const denied = refuse();
+                    if (denied) return denied;
                     staged[id] = await target.prepareRestore(clone(checkpoint.states[id]));
                     if (staged[id] === undefined || rejected(staged[id])) throw new Error(`target ${id} refused restore preparation`);
                 }
             } catch (error) { return refusal('whole-machine-prepare-failed', error?.message || String(error)); }
             try {
                 for (const [id, target] of Object.entries(targets)) {
-                    const result = await target.restoreCheckpoint(staged[id]);
+                    const denied = refuse();
+                    if (denied) return denied;
+                    const committed = target.restoreCheckpoint(staged[id]);
+                    const result = typeof committed?.then === 'function' ? await committed : committed;
                     if (rejected(result)) throw new Error(`target ${id} refused restore commit`);
                 }
             } catch (error) {
                 try { for (const [id, target] of Object.entries(targets)) {
-                    const restored = await target.restoreCheckpoint(rollback[id]);
+                    const denied = refuse();
+                    if (denied) return denied;
+                    const reverted = target.restoreCheckpoint(rollback[id]);
+                    const restored = typeof reverted?.then === 'function' ? await reverted : reverted;
                     if (rejected(restored)) throw new Error(`target ${id} refused rollback`);
                 } }
                 catch (rollbackError) { return refusal('whole-machine-rollback-failed',
                     `${error.message}; rollback failed (${rollbackError?.message || String(rollbackError)})`); }
                 return refusal('whole-machine-restore-failed', error?.message || String(error));
             }
-            return Object.freeze({accepted: true, cursor: clone(checkpoint.cursor), targets: Object.keys(targets)});
+            return refuse() || Object.freeze({accepted: true, cursor: clone(checkpoint.cursor), targets: Object.keys(targets)});
         },
         view () { return freeze({capacity, dropped, targets: Object.entries(targets).map(([id, target]) =>
             ({id, clockDomain: target.clockDomain})), branches: [...branches].map(([branchId, branch]) =>
