@@ -323,7 +323,7 @@ export default [
         .filter(([language]) => language !== 'c')
         .flatMap(([language, source]) => routedExamples(id, title, language, source, ['z80bench']))),
     ...ackClassicConsoleLessons.flatMap(({id, title, programs}) => Object.entries(programs).flatMap(([language, source]) =>
-        routedExamples(id, title, language, source, ['linux68k', 'pc86', 'msdos386']))),
+        routedExamples(id, title, language, source, ['linux68k', 'linux68000', 'pc86', 'msdos386']))),
     ...ackRetroConsoleLessons.slice(1).flatMap(({id, title, programs}) => Object.entries(programs).flatMap(([language, source]) =>
         routedExamples(id, title, language, source, ['linux68k']))),
     ...extraRetroLessons.flatMap(([id, en, de, fortranSource, occamSource]) => [

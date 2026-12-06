@@ -447,51 +447,58 @@ test('the ACK EM console owns output and clears its Controller terminal on Stop 
     assert.equal(terminal, null);
 });
 
-test('the Linux 68K ACK profile revokes an old worker and shows its replacement in Controller', async () => {
-    const workers = [];
-    let terminal;
-    let displayed;
-    const editor = editorFor(null, 'algol68', '.BEGIN .END', {
-        ackArtifactFormat,
-        compileAck: async () => Uint8Array.of(42),
-        runLinux68kWorker: (_bytes, {signal}) => {
-            const job = deferred();
-            workers.push({...job, signal});
-            return job.promise;
-        },
-        window: {dispatchEvent: () => {}, bwMirrorMachineTerminal: session => {
-            terminal = session;
-            const unsubscribe = session.subscribe(output => { displayed = output; });
-            return () => {
-                unsubscribe();
-                if (terminal === session) terminal = null;
-            };
-        }}
+for (const [platform, language, program, title] of [
+    ['linux68k', 'algol68', '.BEGIN .END', 'Linux 68K console'],
+    ['linux68000', 'c', 'int main(void) { return 0; }', 'Linux Motorola 68000 console']
+]) {
+    test(`the ACK ${platform} profile revokes an old worker and shows its replacement in Controller`, async () => {
+        const workers = [];
+        let terminal;
+        let displayed;
+        const editor = editorFor(null, language, program, {
+            ackAvailableRoutes: (lang, device) => lang === language && !device ? [ackRouteFor(lang, null, platform)] : [],
+            ackRouteAvailable: (lang, device, target) => lang === language && !device && target === platform,
+            ackArtifactFormat,
+            compileAck: async () => Uint8Array.of(42),
+            runLinux68kWorker: (_bytes, {signal}) => {
+                const job = deferred();
+                workers.push({...job, signal});
+                return job.promise;
+            },
+            window: {dispatchEvent: () => {}, bwMirrorMachineTerminal: session => {
+                terminal = session;
+                const unsubscribe = session.subscribe(output => { displayed = output; });
+                return () => {
+                    unsubscribe();
+                    if (terminal === session) terminal = null;
+                };
+            }}
+        });
+        editor.setCodeActionPreference(`run:${language}:`, `bw-ack-in-app-${platform}-run`);
+        const old = editor.runAck(false, null, platform);
+        await Promise.resolve();
+        assert.equal(terminal.title, title);
+        editor.stopCodeRun();
+        assert.equal(workers[0].signal.aborted, true);
+        assert.equal(terminal, null);
+
+        const replacement = editor.runAck(false, null, platform);
+        await Promise.resolve();
+        workers[0].resolve({stdout: 'stale', stderr: '', exitCode: 0});
+        await old;
+        assert.equal(displayed, '');
+        assert.equal(editor.state.busy, true);
+
+        workers[1].resolve({stdout: 'new output\n', stderr: 'guest stderr\n', exitCode: 6});
+        await replacement;
+        assert.equal(displayed, 'new output\nguest stderr\n');
+        assert.equal(editor.state.output, displayed);
+        assert.ok(editor.state.status.includes(`${title} exited with status 6`));
+        assert.equal(editor.state.busy, false);
+        editor.setCodeActionPreference(`run:${language}:`, 'bw-ack-in-app-em24-run');
+        assert.equal(terminal, null);
     });
-    editor.setCodeActionPreference('run:algol68:', 'bw-ack-in-app-linux68k-run');
-    const old = editor.runAck(false, null, 'linux68k');
-    await Promise.resolve();
-    assert.equal(terminal.title, 'Linux 68K console');
-    editor.stopCodeRun();
-    assert.equal(workers[0].signal.aborted, true);
-    assert.equal(terminal, null);
-
-    const replacement = editor.runAck(false, null, 'linux68k');
-    await Promise.resolve();
-    workers[0].resolve({stdout: 'stale', stderr: '', exitCode: 0});
-    await old;
-    assert.equal(displayed, '');
-    assert.equal(editor.state.busy, true);
-
-    workers[1].resolve({stdout: 'new output\n', stderr: 'guest stderr\n', exitCode: 6});
-    await replacement;
-    assert.equal(displayed, 'new output\nguest stderr\n');
-    assert.equal(editor.state.output, displayed);
-    assert.match(editor.state.status, /Linux 68K console exited with status 6/);
-    assert.equal(editor.state.busy, false);
-    editor.setCodeActionPreference('run:algol68:', 'bw-ack-in-app-em24-run');
-    assert.equal(terminal, null);
-});
+}
 
 test('the compact EMVM Download action saves the linked bytecode without opening Controller', async () => {
     const downloads = [];

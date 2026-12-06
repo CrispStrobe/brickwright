@@ -50,6 +50,8 @@ export const ACK_PLATFORMS = Object.freeze({
         execution: 'EMVM · 16-bit integer bytecode console', languages: ['c', 'pascal', 'modula2', 'basic']},
     linux68k: {device: null, label: 'Linux 68K console', format: 'elf', compilerSuffix: 'exe',
         maxBytes: 1024 * 1024, execution: 'Musashi · Linux ELF console'},
+    linux68000: {device: null, label: 'Linux Motorola 68000 console', format: 'elf', compilerSuffix: 'exe',
+        maxBytes: 1024 * 1024, execution: 'Musashi · Linux ELF console', languages: ['c', 'pascal', 'modula2']},
     msdos386: {device: 'i80386', label: 'FreeDOS 386 (DPMI)', format: 'exe', execution: 'DPMI .EXE', guest: true},
     pc86: {device: 'i8086', label: 'PC/XT boot floppy', format: 'img', execution: 'Bootable floppy'},
     pdpv7: {device: PDP11_DEVICE, label: PDP11_LABEL, format: 'out', maxBytes: PDP11_PROGRAM_MAX_BYTES,
