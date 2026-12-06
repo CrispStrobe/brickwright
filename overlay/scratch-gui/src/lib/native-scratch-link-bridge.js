@@ -305,6 +305,8 @@ class BridgedSocket {
     }
 }
 
+const WEBSOCKET_HANDSHAKE_TIMEOUT_MS = 2000;
+
 /**
  * Try the real socket; fall back to the bridge only if it never opens.
  * @param {*} NativeWebSocket the original constructor.
@@ -317,16 +319,21 @@ const socketWithBridgeFallback = (NativeWebSocket, url, kind, protocols) => {
     const facade = new BridgedSocket(kind);
     let real = null;
     let settled = false;
+    let handshakeTimer;
+    const settleHandshake = () => {
+        settled = true;
+        clearTimeout(handshakeTimer);
+    };
     const closeFacade = () => BridgedSocket.prototype.close.call(facade);
     facade.close = () => {
-        settled = true;
+        settleHandshake();
         closeFacade();
         if (real) real.close();
     };
 
     const useBridge = why => {
         if (settled || facade._closed) return;
-        settled = true;
+        settleHandshake();
         if (real) real.close();
         if (typeof console !== 'undefined') {
             console.info(`[scratchlink] ${url} did not open (${why}); using the native bridge`);
@@ -346,7 +353,7 @@ const socketWithBridgeFallback = (NativeWebSocket, url, kind, protocols) => {
             real.close();
             return;
         }
-        settled = true;
+        settleHandshake();
         // The socket works here: hand the facade over to it wholesale so this
         // module adds nothing but a failed-open safety net.
         facade._carrier = 'WebSocket';
@@ -373,6 +380,7 @@ const socketWithBridgeFallback = (NativeWebSocket, url, kind, protocols) => {
     };
     real.onerror = () => useBridge('socket error');
     real.onclose = event => useBridge(`closed with code ${event.code}`);
+    handshakeTimer = setTimeout(() => useBridge('handshake timed out'), WEBSOCKET_HANDSHAKE_TIMEOUT_MS);
 
     return facade;
 };
