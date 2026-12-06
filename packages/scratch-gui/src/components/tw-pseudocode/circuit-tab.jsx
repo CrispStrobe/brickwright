@@ -1899,9 +1899,7 @@ class CircuitTab extends React.Component {
         pending?.attachment?.cancel();
     };
 
-    handleCircuitFileLoaded = () => {
-        this._cancelPendingExamples();
-        this._codeExampleBench = null;
+    retireCircuitDebugger () {
         const extracted = window.__bwMachineExtracted;
         const clearMachine = ['eater6502', 'z80', 'i8086'].includes(extracted?.kind);
         const pending = window.__bwPendingMedia;
@@ -1921,10 +1919,16 @@ class CircuitTab extends React.Component {
             media?.bootCompletion?.cancel?.();
         }
         if (retireRunner || clearMachine) {
-            window.dispatchEvent(new CustomEvent('bw-circuit-file-replaced', {
+            window.dispatchEvent(new CustomEvent('bw-circuit-replaced', {
                 detail: {vm: this.props.vm, retireRunner}
             }));
         }
+    }
+
+    handleCircuitFileLoaded = () => {
+        this._cancelPendingExamples();
+        this._codeExampleBench = null;
+        this.retireCircuitDebugger();
         // The Designer has already applied the file. Drop the old declarative
         // input so a remount restores the file instead of replaying the gallery.
         this.setState({circuitData: null, loadingExample: null, examplesError: null,
@@ -2363,7 +2367,7 @@ class CircuitTab extends React.Component {
                 if (!kim1Part) throw new Error('The paper tape requires a KIM-1 circuit.');
                 kim1Part.params = {...kim1Part.params, clockHz: 1000000, program: kim1Tape.program};
             }
-            if (!kim1Part) this.selectKim1(null);
+            let cp1Draft;
             if (ex.files?.cp1) {
                 const sourceResponse = await fetch(`examples/${ex.files.cp1}`);
                 if (!sourceResponse.ok) throw new Error(`CP1 program: HTTP ${sourceResponse.status}`);
@@ -2373,13 +2377,7 @@ class CircuitTab extends React.Component {
                 if (!part) throw new Error('The CP1 example needs a CP1 board');
                 const configuration = {expansion: part.params?.expansion === true,
                     clockHz: part.params?.clockHz || 6000000};
-                const draft = {format: 'brickwright.cp1-workspace', version: 1, configuration, rom: null, source};
-                // Persist before mounting the panel. A lazy debugger can miss the event.
-                localStorage.setItem('bw-cp1-workspace', JSON.stringify(draft));
-                const config = this.activateCp1Circuit(data, true);
-                window.dispatchEvent(new CustomEvent('bw-cp1-source-load', {detail: {source, ...config}}));
-            } else if (!data.parts.some(item => item.kind === 'kosmos-cp1')) {
-                this.activateCp1Circuit(data);
+                cp1Draft = {format: 'brickwright.cp1-workspace', version: 1, configuration, rom: null, source};
             }
             // The program first: it calls vm.loadProject, which would otherwise
             // discard a circuit loaded a moment earlier. Its failure is not
@@ -2407,7 +2405,6 @@ class CircuitTab extends React.Component {
                 const applied = await this.applyControllerLayout(ex, {isCurrent});
                 if (!isCurrent()) return cancelled;
                 if (kim1Part) {
-                    this.selectKim1(kim1Part);
                     const panel = this.props.vm?.runtime?.controllerPanel;
                     const face = panel && addKim1Face(panel, kim1Part.id);
                     const video = panel && kim1Tape?.preset === 'video' && addKim1VideoFace(panel, kim1Part.id);
@@ -2439,6 +2436,7 @@ class CircuitTab extends React.Component {
             // Stage gallery firmware on the board after the designer has loaded and
             // extracted it. An explicit Code or Machines launch owns its run intent.
             let wiredMedia = circuitFirmware || null;
+            let directMedia = null;
             let mediaError = null;
             const startPaused = wiredBlink || !opts?.activateCircuit;
             try {
@@ -2453,9 +2451,7 @@ class CircuitTab extends React.Component {
                         ...(startPaused ? {startPaused} : {}),
                         ...(wiredBoot && exampleMachine === 'i8086' ? {wiredExample: true} : {})};
                     if (wiredBoot) wiredMedia = media;
-                    else window.dispatchEvent(new CustomEvent('bw-machine-media-load', {
-                        detail: {...media, keepCircuitView: opts?.keepCircuitView === true}
-                    }));
+                    else directMedia = {...media, keepCircuitView: opts?.keepCircuitView === true};
                 } else if (!circuitFirmware && wiredBoot && ex.id === 'eater6502-full-build') {
                     const {make6502LcdHelloRom} = await import('bw-circuit-ui/model/m6502-lcd-preset.js');
                     wiredMedia = {slotId: 'rom', bytes: make6502LcdHelloRom(0x6000),
@@ -2474,6 +2470,17 @@ class CircuitTab extends React.Component {
             const circuitData = kim1Tape ? {vcc: data.vcc, parts: [kim1Part], wires: [], fileOnly: true}
                 : wiredBoot ? {...data, fileOnly: true, bootWiredExample: true}
                     : hasProgram ? data : {...data, fileOnly: true};
+            // A lazy trainer panel can miss the source event. Persist the
+            // listing before retiring the old machine and selecting the new one.
+            if (cp1Draft) localStorage.setItem('bw-cp1-workspace', JSON.stringify(cp1Draft));
+            this.retireCircuitDebugger();
+            if (cp1Draft) {
+                const config = this.activateCp1Circuit(data, true);
+                window.dispatchEvent(new CustomEvent('bw-cp1-source-load', {detail: {source: cp1Draft.source, ...config}}));
+            } else if (!data.parts.some(item => item.kind === 'kosmos-cp1')) {
+                this.activateCp1Circuit(data);
+            }
+            this.selectKim1(kim1Part || null);
             if (wiredMedia && opts?.keepCircuitView) wiredMedia = {...wiredMedia, keepCircuitView: true};
             let sourceAttachment;
             const attachment = (circuitFirmware || prepareWiredSource) && new Promise((resolve, reject) => {
@@ -2506,6 +2513,7 @@ class CircuitTab extends React.Component {
                 circuitData,
                 panel: 'designer',
                 loadingExample: null,
+                machineBooted: Boolean(window.__bwMachineExtracted || window.__bwPendingMedia),
                 stc: this.readStc(),
                 examplesError: [
                     programError && `Opened the circuit for "${ex.id}", but its program did not load ` +
@@ -2515,7 +2523,11 @@ class CircuitTab extends React.Component {
                 ].filter(Boolean).join(' ') || null
             };
             if (kim1Tape) await this.loadKim1TapeCircuit(circuitData, kim1Part.id, kim1Tape, nextState);
+            else if (directMedia) await new Promise(resolve => this.setState(nextState, resolve));
             else this.setState(nextState);
+            if (directMedia && isCurrent()) {
+                window.dispatchEvent(new CustomEvent('bw-machine-media-load', {detail: directMedia}));
+            }
             if (attachment && !(await attachment)) return cancelled;
             if (!isCurrent()) return cancelled;
             // A loaded example is a named project, not the generic project

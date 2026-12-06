@@ -44,13 +44,8 @@ function extractBlock () {
     return src.slice(setupStart, setupEnd) + src.slice(start, end);
 }
 
-/** Run the block against a fake example, circuit and window. */
+/** Run the ROM preparation block against an example and its circuit. */
 async function runBlock ({ex, parts, romBytes, romOk = true, supportsWiredExampleBoot = false, circuitFirmware, opts = {}}) {
-    const events = [];
-    const win = {
-        dispatchEvent: (e) => events.push(e),
-        CustomEvent: class { constructor (type, init) { this.type = type; this.detail = init && init.detail; } },
-    };
     const fetched = [];
     const fetch = async (url) => {
         fetched.push(url);
@@ -61,25 +56,22 @@ async function runBlock ({ex, parts, romBytes, romOk = true, supportsWiredExampl
     // eslint-disable-next-line no-new-func
     const warnings = [];
     const fakeConsole = {warn: (...a) => warnings.push(a.join(' '))};
-    const fn = new Function('ex', 'data', 'fetch', 'window', 'CustomEvent', 'console', 'supportsWiredExampleBoot', 'opts',
-        `return (async function () { const isCurrent = () => true; ${body}; return {wiredMedia, mediaError}; }).call({state: {Designer: {supportsWiredExampleBoot}}});`);
-    const result = await fn(ex, {parts}, fetch, win, win.CustomEvent, fakeConsole, supportsWiredExampleBoot, {...opts, circuitFirmware});
-    return {events, fetched, warnings, ...result};
+    const fn = new Function('ex', 'data', 'fetch', 'console', 'supportsWiredExampleBoot', 'opts',
+        `return (async function () { const isCurrent = () => true; ${body}; return {wiredMedia, directMedia, mediaError}; }).call({state: {Designer: {supportsWiredExampleBoot}}});`);
+    const result = await fn(ex, {parts}, fetch, fakeConsole, supportsWiredExampleBoot, {...opts, circuitFirmware});
+    return {fetched, warnings, ...result};
 }
 
 describe('an example that declares a ROM loads it', () => {
-    test('a 6502 bench dispatches its own image on the media path', async () => {
-        const {events, fetched} = await runBlock({
+    test('a 6502 bench stages its own image for the direct media path', async () => {
+        const {directMedia, fetched} = await runBlock({
             ex: {id: 'eater6502-blink', files: {rom: 'eater6502-blink/rom.bin'}},
             parts: [{kind: 'w65c02'}, {kind: '6522'}],
             romBytes: [0xA9, 0x01, 0x8D],
         });
         assert.deepEqual(fetched, ['examples/eater6502-blink/rom.bin'],
             'the path must come from files.rom, not be rebuilt from the id');
-        assert.equal(events.length, 1, 'exactly one media event');
-        const d = events[0].detail;
-        assert.equal(events[0].type, 'bw-machine-media-load',
-            'it must ride the SAME event the preset buttons dispatch');
+        const d = directMedia;
         assert.equal(d.slotId, 'rom');
         assert.equal(d.kind, 'eater6502');
         assert.equal(d.name, 'rom.bin');
@@ -87,23 +79,23 @@ describe('an example that declares a ROM loads it', () => {
     });
 
     test('a z80 bench is recognised as a z80, off the parts and not the id', async () => {
-        const {events} = await runBlock({
+        const {directMedia} = await runBlock({
             ex: {id: 'z80-pd-bench', files: {rom: 'z80-pd-bench/rom.bin'}},
             parts: [{kind: '74hc374'}, {kind: 'z80'}, {kind: '62256'}],
             romBytes: [0x3E, 0x01],
         });
-        assert.equal(events[0].detail.kind, 'z80');
+        assert.equal(directMedia.kind, 'z80');
     });
 
     test('a wired 6502 boot hands the declared ROM to the designer without dispatching a second boot', async () => {
-        const {events, fetched, wiredMedia, warnings} = await runBlock({
+        const {directMedia, fetched, wiredMedia, warnings} = await runBlock({
             ex: {id: 'eater6502-blink', files: {rom: 'eater6502-blink/rom.bin'}},
             parts: [{kind: 'w65c02'}],
             romBytes: [0xA9, 0x01, 0x8D],
             supportsWiredExampleBoot: true
         });
         assert.deepEqual(fetched, ['examples/eater6502-blink/rom.bin']);
-        assert.deepEqual(events, []);
+        assert.equal(directMedia, null);
         assert.deepEqual(warnings, []);
         assert.deepEqual(wiredMedia, {slotId: 'rom', bytes: Uint8Array.of(0xA9, 0x01, 0x8D),
             kind: 'eater6502', profile: null, name: 'rom.bin', startPaused: true});
@@ -111,13 +103,13 @@ describe('an example that declares a ROM loads it', () => {
 
     test('a paired Z80 lesson passes its selected ROM to the designer without fetching a second image', async () => {
         const circuitFirmware = {kind: 'z80', slotId: 'rom', bytes: Uint8Array.of(0x3e, 3)};
-        const {events, fetched, wiredMedia, warnings} = await runBlock({
+        const {directMedia, fetched, wiredMedia, warnings} = await runBlock({
             ex: {id: 'z80-pd-bench', files: {rom: 'z80-pd-bench/rom.bin'}},
             parts: [{kind: 'z80'}],
             supportsWiredExampleBoot: true,
             circuitFirmware
         });
-        assert.deepEqual(events, []);
+        assert.equal(directMedia, null);
         assert.deepEqual(fetched, []);
         assert.deepEqual(warnings, []);
         assert.equal(wiredMedia, circuitFirmware);
@@ -137,61 +129,61 @@ describe('an example that declares a ROM loads it', () => {
             const gallery = await runBlock(args);
             assert.equal(gallery.wiredMedia.kind, machine);
             assert.equal(gallery.wiredMedia.startPaused, true);
-            assert.deepEqual(gallery.events, []);
+            assert.equal(gallery.directMedia, null);
             const codeOrMachines = await runBlock({...args, opts: {activateCircuit: true}});
             assert.equal(codeOrMachines.wiredMedia.startPaused, undefined);
         });
     }
 
     test('8086 Blink stages the ROM for its wired machine at reset', async () => {
-        const {events, wiredMedia} = await runBlock({ex: {id: 'i8086-blink', files: {rom: 'i8086-blink/rom.bin'}},
+        const {directMedia, wiredMedia} = await runBlock({ex: {id: 'i8086-blink', files: {rom: 'i8086-blink/rom.bin'}},
             parts: [{kind: 'i8086'}, {kind: 'i8255'}], romBytes: [0xfa], supportsWiredExampleBoot: true});
-        assert.deepEqual(events, []);
+        assert.equal(directMedia, null);
         assert.deepEqual(wiredMedia, {slotId: 'rom', kind: 'i8086', name: 'rom.bin', profile: 'blink',
             startPaused: true, wiredExample: true, bytes: Uint8Array.of(0xfa)});
     });
 
     test('an explicit 6502 firmware keeps precedence over the gallery LCD fallback', async () => {
         const circuitFirmware = {slotId: 'rom', bytes: Uint8Array.of(0xff), kind: 'eater6502', name: 'Selected ROM'};
-        const {wiredMedia, events} = await runBlock({
+        const {wiredMedia, directMedia} = await runBlock({
             ex: {id: 'eater6502-full-build', files: {circuit: 'eater6502-full-build/circuit.json'}},
             parts: [{kind: 'w65c02'}], supportsWiredExampleBoot: true, circuitFirmware
         });
         assert.equal(wiredMedia, circuitFirmware);
-        assert.deepEqual(events, []);
+        assert.equal(directMedia, null);
     });
 
     test('an example with no ROM dispatches nothing', async () => {
-        const {events, fetched} = await runBlock({
+        const {directMedia, fetched} = await runBlock({
             ex: {id: 'z80-bench', files: {circuit: 'z80-bench/circuit.json'}},
             parts: [{kind: 'z80'}],
         });
         assert.deepEqual(fetched, [], 'nothing to fetch');
-        assert.deepEqual(events, [], 'and nothing to dispatch');
+        assert.equal(directMedia, null, 'and nothing to dispatch');
     });
 
     test('a board with no retro CPU is left alone', async () => {
         // The kind is decided by the silicon. A ROM declared on a board with
         // no 6502 and no Z80 has no machine to boot on, and guessing one
         // would put an image somewhere it cannot run.
-        const {events, fetched} = await runBlock({
+        const {directMedia, fetched} = await runBlock({
             ex: {id: 'made-up', files: {rom: 'made-up/rom.bin'}},
             parts: [{kind: 'atmega328p'}, {kind: 'led'}],
             romBytes: [1, 2, 3],
         });
         assert.deepEqual(fetched, []);
-        assert.deepEqual(events, []);
+        assert.equal(directMedia, null);
     });
 
     test('a missing image leaves the circuit available and reports the failure', async () => {
         // Non-fatal on purpose: a machine with no image is still the machine
         // the example wires, and the preset loader stays available.
-        const {events, warnings, mediaError} = await runBlock({
+        const {directMedia, warnings, mediaError} = await runBlock({
             ex: {id: 'eater6502-blink', files: {rom: 'eater6502-blink/rom.bin'}},
             parts: [{kind: 'w65c02'}],
             romOk: false,
         });
-        assert.deepEqual(events, [], 'a 404 must not put an empty image on the bench');
+        assert.equal(directMedia, null, 'a 404 must not put an empty image on the bench');
         assert.equal(warnings.length, 1, 'and it must say so rather than failing silently');
         assert.match(warnings[0], /HTTP 404/, 'the reason must survive into the warning');
         assert.equal(mediaError, 'HTTP 404');
@@ -383,6 +375,7 @@ for (const outcome of ['layout success', 'layout failure', 'ROM success']) {
         const program = new Function('fetch', 'clearControllerPanel', 'normalizeDeviceId', 'window',
             `class Gallery {
                 async loadExample (ex, opts) ${scopeAfter(source, 'async loadExample (ex, opts) {')}
+                retireCircuitDebugger () ${scopeAfter(source, 'retireCircuitDebugger () {')}
                 async applyControllerLayout (example, opts = {}) ${galleryLayoutBody(source)}
             } return new Gallery();`);
         const gate = Promise.withResolvers();
