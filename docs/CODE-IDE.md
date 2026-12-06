@@ -199,9 +199,13 @@ staged ACK package when `ACK_EM_PACKAGE` and `ACK_EM_LINES_IMAGE` are set.
 (CrispStrobe/cowgol#112) when breakpoints are set, and runs under the same
 session. Only the main file carries lines and em_int reports no file name
 for Cowgol, so every stop is on the editor's text. The vendored Cowgol Wasm
-tools predate `-g`: their `cowfe` refuses it with its usage line, the
-compile is refused as an unsupported option, and the program runs as before
-without stops until the tools are rebuilt from a Cowgol revision with #112.
+stages are built from Cowgol `db9e57d7`, which has `-g`. On the bundled
+packages, end to end (offline stages, the bundled ACK linker and its
+em_int), a five-statement loop steps 3, 4, 5, (4, 5)×2, 4, 7, 8 and a
+breakpoint in the loop body stops once per iteration, on EM22 and EM44
+([test](../test/cowgol-wasm.test.mjs)). Stages from before #112 refuse
+`-g`; the compile is then refused as an unsupported option and the program
+runs without stops.
 
 **CrispBASIC on its EM22/EM44 console profiles** takes the same route. The
 generated C gets the STC89 route's `#line` lowering, with two differences for
@@ -267,7 +271,7 @@ caller's `_bp` right above the return address, so each activation of a
 reentrant recursive function shows its own stack locals: in `fact(4)`, the
 three waiting activations read -10, -9 and -8 at the base case.
 
-Still to do: the other CrispBASIC targets, and line information from Cowgol. The [production-browser journey](../scripts/verify-code-source-debug-browser.mjs)
+Still to do: the other CrispBASIC targets. The [production-browser journey](../scripts/verify-code-source-debug-browser.mjs)
 for the 8051 lesson passes all 20 checks in Chromium on macOS
 ([receipt](receipts/code-source-debug-20261204/README.md)). It is not yet a CI
 gate, because it needs the opt-in GPL toolchain files staged locally.

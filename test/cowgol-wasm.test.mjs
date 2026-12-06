@@ -499,6 +499,49 @@ for (const model of ['em22', 'em44']) {
     });
 }
 
+// End to end on the bundled packages: the offline stages compile with lines,
+// the bundled ACK links the module, and its em_int stops on each line the
+// way Code's debugger steps it (the session Code uses for Cowgol).
+for (const model of ['em22', 'em44']) {
+    test(`Cowgol ${model} line stops run through the bundled ACK linker and em_int`, async () => {
+        const [{createCowgolWasmToolchain}, {loadAckCompiler, ackWasmBundle}, {createEmSourceSession}] =
+            await Promise.all([
+                import('../overlay/scratch-gui/src/lib/cowgol-wasm/runtime.js'),
+                import('./helpers/ack-wasm-package.mjs'),
+                import('../overlay/scratch-gui/src/lib/bw-lang/em-source-session.js')
+            ]);
+        const local = createCowgolWasmToolchain({bundledBase: pathToFileURL(dist + '/').href});
+        const source = 'include "cowgol.coh";\n\nvar i: uint8 := 0;\nwhile i < 3 loop\n' +
+            '    i := i + 1;\nend loop;\nprint_i8(i);\nprint_nl();\n';
+        const module = await compileCowgol(source, model, {local, fetcher: network, lines: true});
+        const linked = await linkCowgolEm(module, {loadCompiler: loadAckCompiler});
+        const {createEmRunner} = await import(new URL('em.mjs', ackWasmBundle));
+        const runner = createEmRunner({baseURL: ackWasmBundle, timeoutMs: 60000});
+        const session = createEmSourceSession({run: request => runner.run(request), artifact: linked.bytes,
+            file: 'main.cow', isAuthored: () => true});
+        try {
+            const lines = [];
+            for (let stop = await session.step('statement'); stop?.location; stop = await session.step('statement')) {
+                lines.push(stop.location.line);
+            }
+            assert.deepEqual(lines, [3, 4, 5, 4, 5, 4, 5, 4, 7, 8]);
+            assert.equal(session.finished.exitCode, 0);
+            assert.equal(new TextDecoder().decode(session.output.stdout), '3\n');
+            // A breakpoint in the loop body stops once per iteration.
+            session.setBreakpoints([5]);
+            const hits = [];
+            for (let stop = await session.start(); stop?.location; stop = await session.continue()) {
+                hits.push(stop.location.line);
+            }
+            assert.deepEqual(hits, [5, 5, 5]);
+            assert.equal(session.finished.exitCode, 0);
+        } finally {
+            session.dispose();
+            runner.dispose();
+        }
+    });
+}
+
 test('offline Cowgol EM22 divides the 16-bit minimum by one on the 8086 PC/XT and in DOS', async t => {
     const [{createCowgolWasmToolchain}, {loadAckCompiler}, {createI8086DosBench}] = await Promise.all([
         import('../overlay/scratch-gui/src/lib/cowgol-wasm/runtime.js'),
