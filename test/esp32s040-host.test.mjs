@@ -123,7 +123,8 @@ function attachHost (actualBoard = null, mcuId = null) {
         `let board = null, engineNotes = [], releaseEsp32S040Target = null;
          const destroyed = false, checkMediaLaunch = () => true;
          const runBoardOwners = new WeakMap();
-         ${runnerFunctions(['publishRunBoard'])}
+         let runBoardPublication = null;
+         ${runnerFunctions(['publishRunBoard', 'runBoardUnavailable'])}
          ${generate(attachDeclaration).code}
          return {attach: attachEsp32S040, board: () => board, notes: () => engineNotes};`)(
         selectEsp32S040Circuit, vm, mcuId, runner,
@@ -336,8 +337,8 @@ function runnerLifecycle ({pauseAt, firmware = {name: 'test.bin', bytes: Uint8Ar
         ${exported('runnerCompilesProjectBlocks')}
         ${runnerFunctions(['attach', 'attachLabwiredTarget', 'attachEsp32S040', 'esp32S3BootOptions',
         'finishLabwiredAttach', 'builtFromUserFirmware', 'setStatus', 'publishCp1Observations',
-        'publishBasicSerial', 'emit', 'wiredCircuitError', 'publishRunBoard', 'releaseRunBoard',
-        'readDebugVariables', 'readBlockValues', 'publishDebugVariables'])}
+        'publishBasicSerial', 'emit', 'wiredCircuitError', 'publishRunBoard', 'releaseRunBoard', 'runBoardUnavailable',
+        'circuitMutationRefusal', 'readDebugVariables', 'readBlockValues', 'publishDebugVariables'])}
         const runner = {${runnerMethods(['start', 'stop', 'destroy'])}, variables: () => []};
         return {runner, board: () => board, state: () => status};
     `)({vm, counts, phases, window, userFirmware: firmware, labwiredChip: selection, onSessionStart},

@@ -721,6 +721,82 @@ for (const action of ['stop', 'destroy']) {
     });
 }
 
+test('a queued frame from a superseded Z80 runner leaves the shared board clock to its successor', async t => {
+    const {board, runtime, clock, createRunner} = z80RunBoardFixture(t);
+    const previous = createRunner(board);
+    const current = createRunner(board);
+    await previous.start();
+    await current.start();
+    assert.equal(clock.pending(), 2, 'both callbacks were queued before the handoff');
+    const before = previous.timeMs();
+    for (let frame = 0; frame < 3; frame++) clock.advance();
+    assert.equal(previous.timeMs(), before);
+    assert.ok(current.timeMs() > 0);
+    assert.equal(previous.state().phase, 'idle');
+    assert.equal(runtime.bwRunBoard, board);
+    assert.equal(clock.pending(), 1);
+});
+
+for (const [command, args] of [
+    ['resume', []], ['step', []], ['stepInstruction', []], ['stepCycle', []],
+    ['runToAddress', [0]], ['resetCpu', []], ['loadRom', [Uint8Array.of(0)]], ['start', []]
+]) {
+    test(`a superseded Z80 runner refuses ${command} before changing its machine`, async t => {
+        const {board, runtime, clock, createRunner} = z80RunBoardFixture(t);
+        const previous = createRunner(board);
+        const current = createRunner(board);
+        await previous.start({paused: true});
+        await current.start({paused: true});
+        const originalTime = previous.timeMs();
+        const originalPc = previous.inspect().regs.pc;
+        const result = await previous[command](...args);
+        assert.equal(result.code, 'circuit-owned');
+        assert.equal(previous.timeMs(), originalTime);
+        assert.equal(previous.inspect().regs.pc, originalPc);
+        assert.equal(runtime.bwRunBoard, board);
+        assert.equal(clock.pending(), 0);
+    });
+}
+
+test('releasing the board does not let a superseded debugger resume by itself', async t => {
+    const {board, runtime, clock, createRunner} = z80RunBoardFixture(t);
+    const previous = createRunner(board);
+    const current = createRunner(board);
+    await previous.start({paused: true});
+    await current.start({paused: true});
+    current.stop();
+    assert.equal(runtime.bwRunBoard, undefined);
+    assert.equal(previous.resume().code, 'circuit-owned');
+    assert.equal((await previous.start()).code, 'circuit-owned');
+    assert.equal(clock.pending(), 0);
+    await current.start({paused: true});
+    assert.equal(current.state().phase, 'paused', current.state().message);
+    assert.equal(runtime.bwRunBoard, board);
+});
+
+test('Stop on a superseded 65C02 runner skips the CPU reset on the borrowed board', async t => {
+    const {files, circuit, config} = bench('eater6502-vdp-hello');
+    const board = circuit.board;
+    const runtime = {circuitBoard: board};
+    const bytes = readFileSync(new URL(files.rom, examples));
+    const createRunner = () => createDebugRunner({
+        vm: {runtime}, targetKind: 'eater6502', machineConfig: config,
+        bootMedia: {slot: 'rom', wired6502Board: board, bytes}
+    });
+    const previous = createRunner();
+    const current = createRunner();
+    t.after(() => { previous.destroy(); current.destroy(); });
+    await previous.start({paused: true});
+    await current.start({paused: true});
+    const oldTime = previous.timeMs();
+    const currentTime = current.timeMs();
+    previous.stop();
+    assert.equal(previous.timeMs(), oldTime, 'the 65C02 reset sequence would advance its clock');
+    assert.equal(current.timeMs(), currentTime);
+    assert.equal(runtime.bwRunBoard, board);
+    assert.equal(previous.state().phase, 'idle');
+});
+
 test('stopping a virtual Z80 run preserves the wired run board on the same VM', async t => {
     const {board, runtime, clock, createRunner} = z80RunBoardFixture(t);
     const virtual = createRunner();
