@@ -1,5 +1,5 @@
 const path = require('path');
-const {readFileSync} = require('node:fs');
+const {existsSync, readFileSync} = require('node:fs');
 const webpack = require('webpack');
 const {artworkDirectory, buildGalleryArtworkIndexes} = require('./gallery-artwork-index.cjs');
 
@@ -26,6 +26,13 @@ function addExampleTargets (bytes, filename) {
     }
     return JSON.stringify(manifest);
 }
+
+// Give the editor and every relative import/worker in its P5 package the same
+// immutable URL prefix. A warmed tab can then run across a deployment offline.
+const p5Stage = path.resolve(__dirname, 'static/pascal-p5');
+const p5Id = existsSync(p5Stage) ? readFileSync(path.join(p5Stage, 'package-id.txt'), 'utf8').trim() : null;
+if (p5Id !== null && !/^[0-9a-f]{64}$/.test(p5Id)) throw new Error('Invalid staged Pascal-P5 package ID');
+const p5AssetPath = p5Id ? `static/pascal-p5/${p5Id}/` : null;
 
 const reactProfiling = process.env.BW_REACT_PROFILE === '1';
 const remoteCodePolicy = process.env.BW_REMOTE_CODE_POLICY || 'allow';
@@ -275,6 +282,7 @@ const baseConfig = new ScratchWebpackConfigBuilder(
         resource.request = resource.request.replace(/^node:/, '');
     }))
     .addPlugin(new webpack.DefinePlugin({
+        'process.env.BW_PASCAL_P5_PATH': JSON.stringify(p5AssetPath),
         // Brickwright: stamp the build so a running page can say which commit it is. Without
         // this there is no way to tell a stale tab from a deployed regression except by
         // comparing bundle hashes against the repo by hand, which is not something a user can
@@ -489,11 +497,17 @@ const buildConfig = baseConfig.clone()
                 to: 'static',
                 globOptions: {ignore: [
                     '**/gallery-artwork/manifest.json',
+                    '**/pascal-p5/**', // the complete package is emitted below its content ID
                     '**/cowgol-cpm/**', // exclude stale copies of the retired CP/M payload
                     ...(process.env.BW_ENABLE_CAD === '1' ? [] : ['**/cad-sdk/**'])
                 ]},
                 info: preserveProofAssetInfo
             },
+            ...(p5AssetPath ? [{
+                from: p5Stage,
+                to: p5AssetPath,
+                info: preserveProofAssetInfo
+            }] : []),
             {
                 from: 'extensions/**',
                 to: 'static',

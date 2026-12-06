@@ -669,6 +669,16 @@ class DebugPanel extends React.Component {
             typeof window.bwPlayMachineAudio === 'function') {
             window.bwPlayMachineAudio({audioFn: () => runner.audio()});
         }
+        if (e.detail?.onGPascalReady && profile === 'gpascal') {
+            if (!runner.gPascalSerial) throw new Error('The G-Pascal serial port is unavailable.');
+            const ownsRunner = () => this._lastMediaDetail === e.detail && this._runnerPromise === owner;
+            e.detail.onGPascalReady({
+                run: (source, options) => runner.gPascalSerial.run(source, {...options,
+                    isCurrent: () => ownsRunner() && options.isCurrent()}),
+                reset: () => { if (ownsRunner()) runner.resetCpu(); }
+            });
+            delete e.detail.onGPascalReady;
+        }
         if (worksheet) {
             const isCurrent = () => this._lastMediaDetail === e.detail && this._runnerPromise === owner && ownsLaunch();
             if (!await runTaliRecovery(runner, worksheet, isCurrent)) return discardLaunch();
