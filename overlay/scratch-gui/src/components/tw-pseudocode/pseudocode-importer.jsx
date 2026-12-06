@@ -9779,9 +9779,21 @@ ${document.code}` : document.code;
             machine: device, execution: isEsp8266 ? 'esp8266-open-runtime' : 'avr-board-hex'});
         this.setState({busy: true, status: this.L.basicC99Compiling, output: null, basicDiagnostic: null});
         try {
-            const detail = isEsp8266 ? await buildEsp8266BasicFirmware(source, build.signal) :
-                await buildAvrBasicFirmware(source, device, build.signal);
+            const built = isEsp8266 ? await buildEsp8266BasicFirmware(source, build.signal) :
+                await buildAvrBasicFirmware(source, device, build.signal, {lines: true});
             if (!build.finish()) return;
+            // avr-gcc's line sites give the Code debugger breakpoints and source steps on avr8js.
+            const {lines, ...detail} = built;
+            if (lines) {
+                try {
+                    detail.firmware = {...detail.firmware, sourceBreakpoints: [...this.state.ideBreakpoints],
+                        debugInfo: firmwareLineDebugInfo(lines, {source: this.codeSourceDebugIdentity(source, 'basic'),
+                            imageText: detail.firmware.text, authoredFile: 'editor.bas', architecture: 'avr',
+                            producer: 'avr-gcc-dwarf'})};
+                } catch (error) {
+                    console.warn('No source map for this AVR image:', error.message);
+                }
+            }
             showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
                 window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
             this.deliverAssembly(detail, null, '');

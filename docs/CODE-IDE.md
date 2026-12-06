@@ -241,13 +241,27 @@ source stops.
 
 **CrispBASIC on the micro:bit V2** takes the same route through its SDK
 build: the service's micro:bit route accepts `"lines": true`, lowers the C,
-and builds with CrispBASIC's `--debug-lines` (`-g` in the PlatformIO flags,
-CrispStrobe/crispbasic#130); PlatformIO's default build carries no line
-table. The HEX is byte-identical with and without it. Code converts the HEX
+and builds with `-g` through `PLATFORMIO_BUILD_FLAGS`, which PlatformIO
+appends to the project's flags; its default build carries no line table, and
+the vendored CrispBASIC builder stays as pinned. The HEX is byte-identical
+with and without it. Code converts the HEX
 to an ELF for LabWired and checks the map against the HEX text it came
 from. The same loop stops before each `PRINT` and steps 3, 4 from the last
 pass ([test](../test/microbit-basic-source-debug.test.mjs), with PlatformIO
 6.1.18 and the real engine). A download asks for no lines.
+
+**CrispBASIC on the AVR boards** (Nano, Mega 2560, ATmega168P) takes the
+same route on avr8js, with an [AVR machine](../overlay/scratch-gui/src/lib/bw-debug/avr-source-machine.js):
+`CALL`/`RCALL`/`ICALL`/`EICALL` push the return address (SP drops by two, or
+three with the Mega's 22-bit PC), `RET`/`RETI` return, and an interrupt
+pushes the PC and enters a vector. The board route accepts `"lines": true`
+and builds through CrispBASIC's `debugLines` option, which needs
+CrispStrobe/crispbasic#130 at the vendored pin; until the pin includes it the
+option is ignored, the line table has no BASIC rows, and Code runs without
+stops. With it (measured with avr-gcc 14.4.0), the Nano HEX is byte-identical;
+on the Mega, `-g` reorders only the linker's trampoline stubs, and the image
+Code runs is the lined one. The loop stops before each `PRINT` and steps 3, 4
+on both ([test](../test/avr-basic-source-debug.test.mjs)).
 
 **CP1** keeps both meanings of Step on one 8049. The session preserves the
 target's `cp1` kind (one teaching command) beside `insn` (one 8049

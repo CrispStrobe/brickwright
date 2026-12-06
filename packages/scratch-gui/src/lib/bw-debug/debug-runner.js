@@ -82,6 +82,7 @@ import {createRunToCoordinator} from './run-to.js';
 import {createSourceDebugController} from './source-debug-controller.js';
 import {createMcs51SourceMachine} from './mcs51-source-machine.js';
 import {createCortexMSourceMachine} from './cortexm-source-machine.js';
+import {createAvrSourceMachine} from './avr-source-machine.js';
 import {settleStep} from './settle-step.js';
 import {SOURCE_STEP_KINDS} from '../code-source-stepper.js';
 import {readSdccCallStack, sourceDigest} from '../code-debug-info.js';
@@ -1688,6 +1689,12 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         // labwired refusal still shown after the user switched back to the
         // light tier would be a warning about a limit that no longer applies.
         engineNotes = [];
+        // A source map belongs to the image it was built with. Paths that
+        // bind one (8051, AVR, LabWired) install it again; every other engine
+        // starts without one.
+        sourceDebug?.dispose();
+        sourceDebug = null;
+        lastSourceHalt = null;
         serialTerminal = false;
         serialEsc = 0;
         terminalOutput = null;
@@ -2090,8 +2097,12 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         pinTable = (stc && stc.pins) || [];
 
         target = avrTarget;
+        // Compiled BASIC brings avr-gcc's line map; the ATmega2560 has a 22-bit PC.
+        installSourceDebug(built, 'avr', () => createAvrSourceMachine(target,
+            {pcBytes: avrKind === 'atmega2560' ? 3 : 2}));
         session = createDebugSession(target, {
             onChange: (st) => {
+                if (sourceHaltConsumed(st)) return;
                 if (st.halted) {
                     if (shouldSkip(st)) { skipped++; skipRequested = true; return; }
                     glow(st.tasks);
@@ -2710,6 +2721,42 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
     /** What every labwired attach does once it has a target: the console (out
      *  AND in), the runner's target/session, and the ready line. Shared by the
      *  bench attach and the firmware-only one so the two cannot drift. */
+    /**
+     * Bind a compiler's line map to the target just attached. A map describes
+     * one image: an earlier attach's controller (another target, another
+     * program) never survives, and a map whose image digest or architecture
+     * differs from what was loaded is not used.
+     */
+    function installSourceDebug (sourceBuilt, architecture, makeMachine) {
+        sourceDebug?.dispose();
+        sourceDebug = null;
+        lastSourceHalt = null;
+        const imageText = typeof sourceBuilt?.hex === 'string' ? sourceBuilt.hex : sourceBuilt?.debugImageText;
+        if (!sourceBuilt?.debugInfo || typeof imageText !== 'string' ||
+            sourceBuilt.debugInfo.image?.digest !== sourceDigest(imageText) ||
+            sourceBuilt.debugInfo.architecture !== architecture) return;
+        sourceDebug = createSourceDebugController({
+            info: sourceBuilt.debugInfo, target, machine: makeMachine(), onChange: emit,
+            schedule: callback => (typeof requestAnimationFrame === 'function'
+                ? requestAnimationFrame(callback) : setTimeout(callback, 0))
+        });
+        if (sourceBuilt.sourceBreakpoints?.length) sourceDebug.setBreakpoints(sourceBuilt.sourceBreakpoints);
+    }
+
+    /**
+     * As on the 8051: a source step's intermediate halts are not stops, and
+     * the controller reports the one that ends the step. True when the
+     * session change belongs to a source step and must not be shown.
+     */
+    function sourceHaltConsumed (st) {
+        if (sourceDebug?.busy) { lastSourceHalt = st?.why; return true; }
+        if (st?.halted && sourceDebug && st.why !== lastSourceHalt) {
+            lastSourceHalt = st.why;
+            sourceDebug.noteHalt(st.why);
+        }
+        return false;
+    }
+
     function finishLabwiredAttach (lwTarget, lwAdapter, programBytes, pins, createDebugSession, allowPendingVideo = false,
         sessionOptions = {}, sourceBuilt = null) {
         if (lwAdapter && lwAdapter.onSerial) {
@@ -2798,22 +2845,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         pinTable = pins;
         if (vm && vm.runtime) vm.runtime._bwDebugVariables = () => runner.variables();
 
-        // A source map describes one image: an earlier attach's controller
-        // (another target, another program) must not survive this one.
-        sourceDebug?.dispose();
-        sourceDebug = null;
-        lastSourceHalt = null;
-        const imageText = typeof sourceBuilt?.hex === 'string' ? sourceBuilt.hex : sourceBuilt?.debugImageText;
-        if (sourceBuilt?.debugInfo && typeof imageText === 'string' &&
-            sourceBuilt.debugInfo.image?.digest === sourceDigest(imageText) &&
-            sourceBuilt.debugInfo.architecture === 'thumb') {
-            sourceDebug = createSourceDebugController({
-                info: sourceBuilt.debugInfo, target, machine: createCortexMSourceMachine(target), onChange: emit,
-                schedule: callback => (typeof requestAnimationFrame === 'function'
-                    ? requestAnimationFrame(callback) : setTimeout(callback, 0))
-            });
-            if (sourceBuilt.sourceBreakpoints?.length) sourceDebug.setBreakpoints(sourceBuilt.sourceBreakpoints);
-        }
+        installSourceDebug(sourceBuilt, 'thumb', () => createCortexMSourceMachine(target));
 
         session = createDebugSession(target, {
             ...sessionOptions,
@@ -2821,13 +2853,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             // machinery the other tiers use has nothing to work from. The panel
             // still has to follow the target, so emit on every change.
             onChange: (st) => {
-                // As on the 8051: a source step's intermediate halts are not
-                // stops; the controller reports the one that ends the step.
-                if (sourceDebug?.busy) { lastSourceHalt = st?.why; return; }
-                if (st?.halted && sourceDebug && st.why !== lastSourceHalt) {
-                    lastSourceHalt = st.why;
-                    sourceDebug.noteHalt(st.why);
-                }
+                if (sourceHaltConsumed(st)) return;
                 emit();
             }
         });

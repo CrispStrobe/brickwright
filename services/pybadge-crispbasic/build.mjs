@@ -15,11 +15,11 @@ import {basicSitesFromDecodedLines} from '../basic-firmware-lines.mjs';
 
 const sdkFixture = fileURLToPath(new URL('./simulation-startup.cpp', import.meta.url));
 
-function runCompilerProcess (command, args, label, signal) {
+function runCompilerProcess (command, args, label, signal, env = undefined) {
     signal?.throwIfAborted();
     return new Promise((resolve, reject) => {
         const child = spawn(command, args, {
-            detached: true, stdio: ['ignore', 'pipe', 'pipe']
+            detached: true, stdio: ['ignore', 'pipe', 'pipe'], ...(env ? {env} : {})
         });
         let log = '';
         let failure;
@@ -104,6 +104,9 @@ export async function buildPybadgeFirmware ({source, work, name = 'program', uar
  * The micro:bit V2 HEX. With `lines`, the C carries `#line` markers for
  * editor.bas and the SDK build adds -g (the HEX is unchanged); the result is
  * then `{hex, lines}`, the BASIC line sites read from the ELF's DWARF.
+ *
+ * -g reaches PlatformIO through PLATFORMIO_BUILD_FLAGS, which it appends to
+ * the project's build_flags: the vendored CrispBASIC builder stays as pinned.
  */
 export async function buildMicrobitFirmware ({source, work, signal, lines = false,
     objdump = (process.env.ARM_GNU_PREFIX || 'arm-none-eabi-') + 'objdump'}) {
@@ -113,9 +116,11 @@ export async function buildMicrobitFirmware ({source, work, signal, lines = fals
     const c = compileSource(source, {target, filename: 'editor.bas'}).c;
     await writeFile(sourcePath, lines ? withBasicLineMarkers(c, {basicPath: 'editor.bas', cPath: 'program.c', stride: 0}) : c);
     const builder = fileURLToPath(new URL('../../packages/crisp-basic/scripts/build-sdk-target.py', import.meta.url));
+    const env = lines ? {...process.env, PLATFORMIO_BUILD_FLAGS:
+        [process.env.PLATFORMIO_BUILD_FLAGS, '-g'].filter(Boolean).join(' ')} : undefined;
     await runCompilerProcess(process.env.PYTHON || 'python3', [builder, sourcePath, '--target', target,
-        '-o', archive, '--timeout-ms', '290000', '--platformio', process.env.PLATFORMIO || 'pio',
-        ...(lines ? ['--debug-lines'] : [])], 'micro:bit SDK build', signal);
+        '-o', archive, '--timeout-ms', '290000', '--platformio', process.env.PLATFORMIO || 'pio'],
+    'micro:bit SDK build', signal, env);
     const hex = execFileSync('unzip', ['-p', archive, 'firmware.hex'], {encoding: 'utf8', maxBuffer: 2 * 1024 * 1024});
     if (!lines) return hex;
     const table = execFileSync(objdump, ['--dwarf=decodedline', join(work, 'firmware.elf')],
@@ -123,14 +128,26 @@ export async function buildMicrobitFirmware ({source, work, signal, lines = fals
     return {hex, lines: basicSitesFromDecodedLines(table, {file: 'editor.bas', segments: hexToSegments(hex)})};
 }
 
-export async function buildAvrFirmware ({source, target, work, signal}) {
+/**
+ * The AVR board HEX. With `lines`, the C carries `#line` markers for
+ * editor.bas and avr-gcc adds -g (the HEX is unchanged); the result is then
+ * `{hex, lines}`, the BASIC line sites read from the ELF's DWARF.
+ *
+ * -g comes from CrispBASIC's `debugLines` build option (CrispStrobe/crispbasic#130).
+ * A pinned CrispBASIC without it ignores the option: the ELF then has no
+ * BASIC rows, `lines` is empty, and Code runs the image without source stops.
+ */
+export async function buildAvrFirmware ({source, target, work, signal, lines = false,
+    objdump = process.env.AVR_OBJDUMP || 'avr-objdump'}) {
     if (!AVR_BASIC_DEVICES.includes(target)) throw new Error('Unknown AVR BASIC target.');
     const sourcePath = join(work, 'program.c');
     const output = join(work, 'program.hex');
-    await writeFile(sourcePath, compileSource(source, {target, filename: 'editor.bas'}).c);
+    const c = compileSource(source, {target, filename: 'editor.bas'}).c;
+    await writeFile(sourcePath, lines ? withBasicLineMarkers(c, {basicPath: 'editor.bas', cPath: 'program.c', stride: 0}) : c);
     try {
         await buildCompiledC({sourcePath, target, output, cc: process.env.AVR_CC,
-            objcopy: process.env.AVR_OBJCOPY, size: process.env.AVR_SIZE, timeoutMs: 20000, signal});
+            objcopy: process.env.AVR_OBJCOPY, size: process.env.AVR_SIZE, timeoutMs: 20000, signal,
+            ...(lines ? {debugLines: true} : {})});
     } catch (error) {
         const overflow = error.code === 'build-failed' &&
             /region `(text|data)' overflowed by (\d+) bytes?/.exec(error.stderr || '');
@@ -141,5 +158,9 @@ export async function buildAvrFirmware ({source, target, work, signal}) {
         throw new Error(`${target} program exceeds its ${limit} budget. The image exceeds the hardware region by ${overflow[2]} bytes.`,
             {cause: error});
     }
-    return readFile(output, 'utf8');
+    const hex = await readFile(output, 'utf8');
+    if (!lines) return hex;
+    const table = execFileSync(objdump, ['--dwarf=decodedline', join(work, 'program.elf')],
+        {encoding: 'utf8', maxBuffer: 64 * 1024 * 1024});
+    return {hex, lines: basicSitesFromDecodedLines(table, {file: 'editor.bas', segments: hexToSegments(hex)})};
 }

@@ -53,9 +53,9 @@ export function createPybadgeCompilerServer ({origins, build = buildPybadgeFirmw
         if (res.writableEnded || res.destroyed) return;
         let body;
         try { body = JSON.parse(raw); } catch { return send(400, {error: 'Invalid JSON.'}); }
-        // The micro:bit route can also return BASIC line sites (`lines: true`).
+        // The micro:bit and AVR board routes can also return BASIC line sites (`lines: true`).
         const keys = body && typeof body === 'object' ? Object.keys(body) : [];
-        const wantsLines = Boolean(microbit) && keys.includes('lines');
+        const wantsLines = Boolean(microbit || avrTarget) && keys.includes('lines');
         if (!body || keys.length !== (wantsLines ? 3 : 2) || (wantsLines && body.lines !== true) ||
             body.contract !== 1 || typeof body.source !== 'string' || !body.source.trim()) {
             return send(400, {error: 'Expected non-empty CrispBASIC source and contract 1.'});
@@ -69,7 +69,11 @@ export function createPybadgeCompilerServer ({origins, build = buildPybadgeFirmw
         try {
             work = await mkdtemp(join(tmpdir(), 'bw-pybadge-'));
             const request = {source: body.source, work, signal: controller.signal};
-            if (avrTarget) {
+            if (avrTarget && wantsLines) {
+                const {hex, lines} = await buildAvr({...request, target: avrTarget, lines: true});
+                if (!Array.isArray(lines)) throw new Error('This compiler cannot return BASIC line information.');
+                payload = {contract: 1, target: avrTarget, hex, lines: {file: 'editor.bas', sites: lines}};
+            } else if (avrTarget) {
                 const hex = await buildAvr({...request, target: avrTarget});
                 payload = {contract: 1, target: avrTarget, hex};
             } else if (microbit) {

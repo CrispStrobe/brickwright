@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {remoteToolchainsAllowed} from '../distribution-policy.js';
 import {sketchBoardFor} from './arduino-sketch.js';
+import {basicFirmwareLineSites} from './microbit-basic-firmware.js';
 
 // Physical simulator address bounds. The compiler reserves bootloader space separately.
 const flashBytes = Object.freeze({'arduino-nano': 32 * 1024, 'arduino-mega': 256 * 1024, atmega168p: 16 * 1024});
@@ -13,16 +14,27 @@ try { endpoint = process.env.BW_CRISPBASIC_AVR_BOARD_ENDPOINT; } catch { /* Unbu
 export const avrBasicRunAvailable = (device, toolchains = remoteToolchainsAllowed()) =>
     AVR_BASIC_DEVICES.includes(device) && Boolean(endpoint) && toolchains;
 
-export async function buildAvrBasicFirmware (source, device, signal) {
+/**
+ * Compile on the configured service. With `lines`, ask for BASIC line sites
+ * too (returned as `lines` beside the delivery detail); a service from before
+ * that option refuses the extra key (HTTP 400), and the build is then repeated
+ * without it, so Run never depends on it.
+ */
+export async function buildAvrBasicFirmware (source, device, signal, {lines = false, url = endpoint,
+    fetcher = (...args) => fetch(...args), available = avrBasicRunAvailable} = {}) {
     signal.throwIfAborted();
-    if (!avrBasicRunAvailable(device)) throw new Error('The board BASIC compiler is unavailable.');
+    if (!available(device)) throw new Error('The board BASIC compiler is unavailable.');
     const board = sketchBoardFor(device);
     const flashLimitBytes = flashBytes[device];
-    const response = await fetch(`${endpoint.replace(/\/$/, '')}/${device}`, {
-        method: 'POST', headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({source, contract: 1}), signal
-    });
-    const result = await response.json();
+    const request = async withLines => {
+        const response = await fetcher(`${url.replace(/\/$/, '')}/${device}`, {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(withLines ? {source, contract: 1, lines: true} : {source, contract: 1}), signal
+        });
+        return {response, result: await response.json()};
+    };
+    let {response, result} = await request(lines);
+    if (lines && response.status === 400) ({response, result} = await request(false));
     if (!response.ok) throw Object.assign(new Error(result.error || `AVR BASIC compiler HTTP ${response.status}`),
         {line: result.line, column: result.column});
     if (result.contract !== 1 || result.target !== device || typeof result.hex !== 'string' ||
@@ -37,5 +49,6 @@ export async function buildAvrBasicFirmware (source, device, signal) {
     }
     signal.throwIfAborted();
     return {format: 'avr-sketch', target: board.target, kind: board.kind,
-        firmware: {name: `${device}-basic.hex`, text: result.hex, fCpu: board.clockHz, device, focusController: true, clearOnStop: true}};
+        firmware: {name: `${device}-basic.hex`, text: result.hex, fCpu: board.clockHz, device, focusController: true, clearOnStop: true},
+        lines: lines ? basicFirmwareLineSites(result.lines, {flashStart: 0, flashEnd: flashLimitBytes}) : null};
 }

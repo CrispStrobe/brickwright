@@ -84,11 +84,14 @@ firmware on its micro:bit V2 model. Controller shows serial and the live P0 outp
 global Stop button. This route uses the nRF52833 model and the SDK firmware.
 
 For source debugging, Run sends `{"contract":1,"source":…,"lines":true}`. The
-service then builds with `--debug-lines` (GCC `-g`; the HEX is unchanged)
-and also returns `lines: {file: "editor.bas", sites: [{start, end, line}]}`,
-read from the ELF with `arm-none-eabi-objdump` (`ARM_GNU_PREFIX` selects
-another prefix). Only the micro:bit route takes `lines`; any other extra key
-is refused.
+service then builds with GCC `-g` (the HEX is unchanged) and also returns
+`lines: {file: "editor.bas", sites: [{start, end, line}]}`, read from the ELF.
+The micro:bit route passes `-g` to PlatformIO through `PLATFORMIO_BUILD_FLAGS`
+and reads the ELF with `arm-none-eabi-objdump` (`ARM_GNU_PREFIX` selects
+another prefix). The AVR board routes use CrispBASIC's `debugLines` build
+option (CrispStrobe/crispbasic#130; ignored by a CrispBASIC without it, which
+leaves `sites` empty) and `avr-objdump` (`AVR_OBJDUMP`). The PyBadge and
+ESP8266 routes take no `lines`; any other extra key is refused.
 
 Pass the editor URL and the compiler URL to
 `node scripts/verify-code-microbit-basic.mjs` to build two edited listings and
