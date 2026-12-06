@@ -2,10 +2,23 @@
 
 Owner: Codex Media Lab continuation, branch feat/opense-basic-picker-tzx-snapshot-dec6.
 Checkout: /private/tmp/bw-spectrum-picker.zITZW5/app.
-Base: 741c0725fad7a5f9e1825cadd5307980f07f7dc1. Status: active.
+Base: 741c0725fad7a5f9e1825cadd5307980f07f7dc1. Status: draft tested locally, awaiting upstream qualification and pin.
 
 Scope: extend the OpenSE BASIC Machines row in PR #2433 with standard-speed
 TZX and Spectrum snapshot intake. Own its file labels, launch adapter, tests,
 tracked Machine Manager mirror and roadmap row. Board and dependency pins are
 separate. This same-owner continuation stacks on the existing OpenSE BASIC
 Machines lane and awaits Board PRs #846 and #847.
+
+Candidate proof uses the exact Spectrum tape and snapshot source changes
+from bw-board #846 and #847 on their shared runtime base. The committed
+production pin is unchanged. Before landing this draft, adopt and qualify
+the merged Board revision through the normal pin update.
+
+109 focused machine and Spectrum checks passed. Three optional compiler
+checks were skipped. The shipping runner resumed a synthetic SNA and
+rendered its red border. Restoring the old media slot made this test fail.
+An OpenSE BASIC probe selected a TZX through the app launch adapter, entered
+commands, and reopened both SNA and Z80 snapshots on fresh guests. Both
+guests listed, edited and ran the restored program. The Machine Manager
+mirror matched. The installed app was not launched.

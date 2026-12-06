@@ -23,6 +23,7 @@ import {
 import {
     newMachineConfig, usesWiredCircuit, validateMachineConfig, i8086RomPreset, virtual8086Presets, graphics8086Presets
 } from '../../lib/bw-machines/machine-config.js';
+import {readOpenSeMedia} from '../../lib/bw-machines/opense-basic.js';
 import {openMinixCompilerDisk} from '../../lib/bw-machines/minix-native-cc.js';
 import {localDosboxMachine} from '../../lib/bw-machines/local-dosbox.js';
 import {readDosPackageZip, DOS_PACKAGE_LIMITS} from '../../lib/bw-machines/dos-package-zip.js';
@@ -98,6 +99,9 @@ const T = {
         localMediaOverride: 'optional local override',
         autoGuestBoot: 'Run downloads the FreeDOS boot floppy if you leave its field empty.',
         nativeFloppy: 'Run downloads the verified publisher ZIP. You can also use a local copy.',
+        openseRom: 'OpenSE BASIC ROM',
+        openseTap: 'Tape (.tap or .tzx, optional)',
+        openseSnapshot: 'Snapshot (.sna or .z80, optional)',
         autoFloppy: 'Run downloads the verified image from Media Lab. You can also use a local copy.',
         berkeleyLogo53Help: 'Choose the publisher archive, then use the Logo prompt in Controller. Try PRINT SUM 40 2.',
         berkeleyLogoHelp: 'Edit the square in Code and choose Run Logo. The turtle draws in Controller.',
@@ -169,6 +173,9 @@ const T = {
         localMediaOverride: 'optionale lokale Datei',
         autoGuestBoot: 'Wenn das Diskettenfeld leer bleibt, lädt Starten die FreeDOS-Startdiskette herunter.',
         nativeFloppy: 'Starten lädt die geprüfte ZIP-Datei des Herausgebers. Du kannst auch eine lokale Kopie verwenden.',
+        openseRom: 'OpenSE-BASIC-ROM',
+        openseTap: 'Kassette (.tap oder .tzx, optional)',
+        openseSnapshot: 'Snapshot (.sna oder .z80, optional)',
         autoFloppy: 'Starten lädt das geprüfte Abbild aus dem Media Lab. Du kannst auch eine lokale Kopie verwenden.',
         berkeleyLogo53Help: 'Wähle das Originalarchiv und nutze die Logo-Eingabe im Controller. Probiere PRINT SUM 40 2.',
         berkeleyLogoHelp: 'Bearbeite das Quadrat im Code-Tab und wähle Logo ausführen. Die Turtle zeichnet im Controller.',
@@ -270,7 +277,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
         });
         return () => { active = false; };
     }, [mediaAllowed]);
-    const availableMedia = libraryMedia.filter(item => mediaAllowed || item.localFloppy || item.guestPackage?.localOnly);
+    const availableMedia = libraryMedia.filter(item => mediaAllowed || item.localFloppy || item.localRom || item.guestPackage?.localOnly);
     const matchingMedia = availableMedia.map(item => localizedMedia(item, locale))
         .filter(item => matchesType(item.machine) && matchesTitle(item.title));
     const [circuits, setCircuits] = React.useState(null);
@@ -1020,6 +1027,10 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                                 return await onOpenExample('kim1-wired-io', false, {kim1Tape});
                                                             }
                                                             if (item.kim1Basic) return await runKim1Basic(item, build.signal);
+                                                            if (item.localRom) {
+                                                                const {config, fetcher} = await readOpenSeMedia(item, selectedFiles, build.signal);
+                                                                return await onRun(config, {fetcher, signal: build.signal});
+                                                            }
                                                             if (item.localFloppy) {
                                                                 const download = nativeFloppy ? {invoke: window.__TAURI__.core.invoke, artifacts: guestArtifacts} : undefined;
                                                                 const sources = preparesFloppy && !hasFloppy && autoGuest ?
