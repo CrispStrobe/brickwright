@@ -17,9 +17,14 @@
 /** @type {((blockId: string) => object | null) | null} */
 let resolver = null;
 
-/** The runner calls this when it attaches, and with null when it goes away. */
+/** Publish the resolver from the newly attached debugger. */
 export function setValueResolver(fn) {
     resolver = typeof fn === 'function' ? fn : null;
+}
+
+/** Release this debugger's resolver if it still owns the bridge. */
+export function clearValueResolver(fn) {
+    if (resolver === fn) resolver = null;
 }
 
 /** What was recorded at this block, or null. Never throws at the caller. */

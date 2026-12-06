@@ -5,6 +5,7 @@ import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {createEngineeringInputRoute} from '../overlay/scratch-gui/src/lib/bw-debug/engineering-input-route.js';
 import {createRunnerOwnership} from '../overlay/scratch-gui/src/lib/bw-debug/runner-ownership.js';
+import {clearValueResolver, setValueResolver, valuesAtBlock} from '../overlay/scratch-gui/src/lib/bw-debug/hover-values.js';
 
 const requireGui = createRequire(new URL('../packages/scratch-gui/package.json', import.meta.url));
 const requireBabel = createRequire(requireGui.resolve('@babel/core'));
@@ -120,7 +121,10 @@ function attachHost (actualBoard = null, mcuId = null) {
     const host = new Function('selectEsp32S040Circuit', 'vm', 'esp32S040McuId', 'runner',
         'esp32S3BootOptions', 'finishLabwiredAttach',
         `let board = null, engineNotes = [], releaseEsp32S040Target = null;
-         const destroyed = false; ${generate(attachDeclaration).code}
+         const destroyed = false, checkMediaLaunch = () => true;
+         const runBoardOwners = new WeakMap();
+         ${runnerFunctions(['publishRunBoard'])}
+         ${generate(attachDeclaration).code}
          return {attach: attachEsp32S040, board: () => board, notes: () => engineNotes};`)(
         selectEsp32S040Circuit, vm, mcuId, runner,
         async () => {romLoads++; return boot;}, (...args) => {completions.push(args); return 'session';});
@@ -228,7 +232,7 @@ function deferred () {
 
 function runnerLifecycle ({pauseAt, firmware = {name: 'test.bin', bytes: Uint8Array.of(0xe9)},
     selection = 'firmware:esp32-4848s040-merged-flash', destroyInSession = false,
-    targetDestroyFailure = false, window} = {}) {
+    targetDestroyFailure = false, failStart = false, window} = {}) {
     const reached = deferred(), resume = deferred();
     const stages = [], phases = [];
     const counts = {compiled: 0, targetCreated: 0, targetDestroyed: 0,
@@ -269,7 +273,12 @@ function runnerLifecycle ({pauseAt, firmware = {name: 'test.bin', bytes: Uint8Ar
                     counts.sessionCreated++;
                     if (destroyInSession) host.runner.destroy();
                     let stopped = false;
-                    return {start: () => {if (stopped) resetMachine(); stopped = false; counts.started++;},
+                    return {start: () => {
+                        if (failStart) throw new Error('test session failed to start');
+                        if (stopped) resetMachine();
+                        stopped = false;
+                        counts.started++;
+                    },
                         stop: () => {resetMachine(); stopped = true; counts.stopped++;},
                         destroy: () => {counts.sessionDestroyed++;}};
                 }};
@@ -314,7 +323,8 @@ function runnerLifecycle ({pauseAt, firmware = {name: 'test.bin', bytes: Uint8Ar
         const boardTimeBase = () => 0, schedule = () => {counts.scheduled++;}, unschedule = noop;
         const build = () => {counts.compiled++; throw new Error('unexpected compiler request');};
         const i8086ExecutionLifetime = {abort: noop}, i8086Execution = {release: noop};
-        const setValueResolver = noop, unsubscribeRecordingEvents = noop, clearGlow = noop;
+        const clearValueResolver = noop, setValueResolver = noop, unsubscribeRecordingEvents = noop, clearGlow = noop;
+        const runBoardOwners = new WeakMap();
         const forkRecordingStore = {summaries: () => []}, debugFoundation = {clear: noop};
         const replayingDebugHistory = false, replayOutputGate = {emit: noop};
         const snapshotEmitter = {immediate: () => phases.push(status.phase)};
@@ -324,7 +334,8 @@ function runnerLifecycle ({pauseAt, firmware = {name: 'test.bin', bytes: Uint8Ar
         ${exported('runnerCompilesProjectBlocks')}
         ${runnerFunctions(['attach', 'attachLabwiredTarget', 'attachEsp32S040', 'esp32S3BootOptions',
         'finishLabwiredAttach', 'builtFromUserFirmware', 'setStatus', 'publishCp1Observations',
-        'publishBasicSerial', 'emit'])}
+        'publishBasicSerial', 'emit', 'wiredCircuitError', 'publishRunBoard', 'releaseRunBoard',
+        'readDebugVariables', 'readBlockValues', 'publishDebugVariables'])}
         const runner = {${runnerMethods(['start', 'stop', 'destroy'])}, variables: () => []};
         return {runner, board: () => board, state: () => status};
     `)({vm, counts, phases, window, userFirmware: firmware, labwiredChip: selection},
@@ -429,6 +440,46 @@ test('stop/restart republishes the reused board and cleanup frees the current re
     assert.equal(h.counts.targetDestroyed, 1);
     assert.equal(h.counts.sessionDestroyed, 1);
     assert.equal('bwRunBoard' in h.vm.runtime, false);
+});
+
+test('a failed debugger startup withdraws the board it already published', async () => {
+    const h = runnerLifecycle({failStart: true});
+    try {
+        await h.runner.start();
+        assert.equal(h.state().phase, 'error');
+        assert.match(h.state().message, /test session failed to start/);
+        assert.ok(h.board(), 'the board was built before the failure');
+        assert.equal(h.vm.runtime.bwRunBoard, undefined);
+        assert.equal(h.vm.runtime.bwCircuitRunPreparing, undefined);
+    } finally {
+        h.runner.destroy();
+    }
+});
+
+test('destroying a debugger preserves a replacement variable reader on the same VM', async () => {
+    const h = runnerLifecycle();
+    await h.runner.start();
+    const previous = h.vm.runtime._bwDebugVariables;
+    assert.equal(typeof previous, 'function');
+    const replacement = () => ['current variable'];
+    h.vm.runtime._bwDebugVariables = replacement;
+    h.runner.destroy();
+    assert.equal(h.vm.runtime._bwDebugVariables, replacement);
+});
+
+test('a retired debugger can release only its own block hover resolver', () => {
+    const previous = () => ({value: 1});
+    const current = () => ({value: 2});
+    try {
+        setValueResolver(previous);
+        setValueResolver(current);
+        clearValueResolver(previous);
+        assert.deepEqual(valuesAtBlock('block'), {value: 2});
+        clearValueResolver(current);
+        assert.equal(valuesAtBlock('block'), null);
+    } finally {
+        clearValueResolver(current);
+    }
 });
 
 test('a target cleanup error still frees WASM and clears runner publications', async () => {
