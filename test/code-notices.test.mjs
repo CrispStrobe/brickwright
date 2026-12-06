@@ -168,11 +168,15 @@ test('wired Pseudocode delegates the applied source once when the Debugger owns 
         order.push('debugger');
         event.detail.complete(true);
     });
+    window.addEventListener('bw-green-flag', event => {
+        assert.equal(event.detail.runMachine, false);
+        order.push('arm-circuit');
+    });
     await editor.runStagePseudocode();
     assert.deepEqual(order.splice(0), ['debugger']);
     debuggerAccepts = false;
     await editor.runStagePseudocode();
-    assert.deepEqual(order, ['vm', 'flag']);
+    assert.deepEqual(order, ['vm', 'arm-circuit', 'flag']);
 });
 
 test('BASIC generation warnings create a dismissible unread notice without replacing status', () => {

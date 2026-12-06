@@ -108,9 +108,6 @@ const BoostPort10000224OrNewer = {
     D: 3
 };
 
-// Set default port mapping to support the newer firmware
-let BoostPort = BoostPort10000224OrNewer;
-
 /**
  * Ids for each color sensor value used by the extension.
  * @readonly
@@ -625,11 +622,10 @@ class BoostMotor {
     _setNewDurationTimeout (callback, delay) {
         this._clearDurationTimeout();
         const timeoutID = setTimeout(() => {
-            if (this._pendingDurationTimeoutId === timeoutID) {
-                this._pendingDurationTimeoutId = null;
-                this._pendingDurationTimeoutStartTime = null;
-                this._pendingDurationTimeoutDelay = null;
-            }
+            if (this._pendingDurationTimeoutId !== timeoutID) return;
+            this._pendingDurationTimeoutId = null;
+            this._pendingDurationTimeoutStartTime = null;
+            this._pendingDurationTimeoutDelay = null;
             callback();
         }, delay);
         this._pendingDurationTimeoutId = timeoutID;
@@ -726,11 +722,13 @@ class Boost {
          * @private
          */
         this._pingDeviceId = null;
+        this._firmwareRequestId = null;
+        this._pendingPing = null;
+        this._portMap = BoostPort10000224OrNewer;
 
         this.reset = this.reset.bind(this);
         this._onConnect = this._onConnect.bind(this);
         this._onMessage = this._onMessage.bind(this);
-        this._pingDevice = this._pingDevice.bind(this);
     }
 
     /**
@@ -769,6 +767,10 @@ class Boost {
     boostColorForIndex (index) {
         const colorForIndex = Object.keys(BoostColorIndex).find(key => BoostColorIndex[key] === index);
         return colorForIndex || BoostColor.NONE;
+    }
+
+    get portMap () {
+        return this._portMap;
     }
 
     /**
@@ -844,9 +846,7 @@ class Boost {
      * Called by the runtime when user wants to scan for a Boost peripheral.
      */
     scan () {
-        if (this._ble) {
-            this._ble.disconnect();
-        }
+        this.disconnect();
         this._ble = new BLE(this._runtime, this._extensionId, {
             filters: [{
                 services: [BoostBLE.service],
@@ -886,6 +886,14 @@ class Boost {
      * Reset all the state and timeout/interval ids.
      */
     reset () {
+        window.clearTimeout(this._firmwareRequestId);
+        this._firmwareRequestId = null;
+        this._pendingPing = null;
+        this._portMap = BoostPort10000224OrNewer;
+        this._colorSamples = [];
+        for (const motor of this._motors) {
+            if (motor) motor.status = BoostMotorState.OFF;
+        }
         this._ports = [];
         this._motors = [];
         this._sensors = {
@@ -993,10 +1001,13 @@ class Boost {
             BoostBLE.characteristic,
             this._onMessage
         );
-        this._pingDeviceId = window.setInterval(this._pingDevice, BoostPingInterval);
+        const ble = this._ble;
+        this._pingDeviceId = window.setInterval(() => this._pingDevice(ble), BoostPingInterval);
 
         // Send a request for firmware version.
-        setTimeout(() => {
+        const requestID = window.setTimeout(() => {
+            if (this._firmwareRequestId !== requestID || this._ble !== ble || !ble.isConnected()) return;
+            this._firmwareRequestId = null;
             const command = [
                 0x00, // Hub ID
                 BoostMessage.HUB_PROPERTIES,
@@ -1006,7 +1017,7 @@ class Boost {
             command.unshift(command.length + 1);
             this.send(BoostBLE.characteristic, command, false);
         }, 500);
-
+        this._firmwareRequestId = requestID;
     }
 
     /**
@@ -1039,10 +1050,10 @@ class Boost {
                 const fwVersion10000224 = int32ArrayToNumber([0x24, 0x02, 0x00, 0x10]);
                 const fwHub = int32ArrayToNumber(data.slice(5, data.length));
                 if (fwHub < fwVersion10000224) {
-                    BoostPort = BoostPort10000223OrOlder;
+                    this._portMap = BoostPort10000223OrOlder;
                     log.info('Move Hub firmware older than version 1.0.00.0224 detected. Using old port mapping.');
                 } else {
-                    BoostPort = BoostPort10000224OrNewer;
+                    this._portMap = BoostPort10000224OrNewer;
                 }
                 break;
             }
@@ -1127,12 +1138,14 @@ class Boost {
      * close the socket.
      * @private
      */
-    _pingDevice () {
-        this._ble.read(
-            BoostBLE.service,
-            BoostBLE.characteristic,
-            false
-        );
+    _pingDevice (ble) {
+        if (this._ble !== ble || !ble.isConnected() || this._pendingPing) return;
+        const request = ble.read(BoostBLE.service, BoostBLE.characteristic, false);
+        this._pendingPing = request;
+        const finish = () => {
+            if (this._pendingPing === request) this._pendingPing = null;
+        };
+        request.then(finish, finish);
     }
 
     /**
@@ -1144,11 +1157,11 @@ class Boost {
      * @private
      */
     _registerSensorOrMotor (portID, type) {
-        // Record which port is connected to what type of device
+        if (this._ports[portID] !== type) this._clearPort(portID);
         this._ports[portID] = type;
 
-        // Record motor port
-        if (type === BoostIO.MOTORINT || type === BoostIO.MOTOREXT) {
+        // A repeat attach for the same motor should keep its pending action.
+        if ((type === BoostIO.MOTORINT || type === BoostIO.MOTOREXT) && !this._motors[portID]) {
             this._motors[portID] = new BoostMotor(this, portID);
         }
 
@@ -1203,7 +1216,11 @@ class Boost {
         }
         if (type === BoostIO.COLOR) {
             this._sensors.color = BoostColor.NONE;
+            this._sensors.previousColor = BoostColor.NONE;
+            this._colorSamples = [];
         }
+        const motor = this._motors[portID];
+        if (motor) motor.status = BoostMotorState.OFF;
         this._ports[portID] = 'none';
         this._motors[portID] = null;
     }
@@ -1919,16 +1936,16 @@ class Scratch3BoostBlocks {
         switch (args.MOTOR_REPORTER_ID) {
 
         case BoostMotorLabel.A:
-            portID = BoostPort.A;
+            portID = this._peripheral.portMap.A;
             break;
         case BoostMotorLabel.B:
-            portID = BoostPort.B;
+            portID = this._peripheral.portMap.B;
             break;
         case BoostMotorLabel.C:
-            portID = BoostPort.C;
+            portID = this._peripheral.portMap.C;
             break;
         case BoostMotorLabel.D:
-            portID = BoostPort.D;
+            portID = this._peripheral.portMap.D;
             break;
         default:
             log.warn('Asked for a motor position that doesnt exist!');
@@ -1938,7 +1955,7 @@ class Scratch3BoostBlocks {
             let val = this._peripheral.motor(portID).position;
             // Boost motor A position direction is reversed by design
             // so we have to reverse the position here
-            if (portID === BoostPort.A) {
+            if (portID === this._peripheral.portMap.A) {
                 val *= -1;
             }
             return MathUtil.wrapClamp(val, 0, 360);
@@ -1956,22 +1973,22 @@ class Scratch3BoostBlocks {
         let motors;
         switch (motorID) {
         case BoostMotorLabel.A:
-            motors = [BoostPort.A];
+            motors = [this._peripheral.portMap.A];
             break;
         case BoostMotorLabel.B:
-            motors = [BoostPort.B];
+            motors = [this._peripheral.portMap.B];
             break;
         case BoostMotorLabel.C:
-            motors = [BoostPort.C];
+            motors = [this._peripheral.portMap.C];
             break;
         case BoostMotorLabel.D:
-            motors = [BoostPort.D];
+            motors = [this._peripheral.portMap.D];
             break;
         case BoostMotorLabel.AB:
-            motors = [BoostPort.A, BoostPort.B];
+            motors = [this._peripheral.portMap.A, this._peripheral.portMap.B];
             break;
         case BoostMotorLabel.ALL:
-            motors = [BoostPort.A, BoostPort.B, BoostPort.C, BoostPort.D];
+            motors = [this._peripheral.portMap.A, this._peripheral.portMap.B, this._peripheral.portMap.C, this._peripheral.portMap.D];
             break;
         default:
             log.warn(`Invalid motor ID: ${motorID}`);

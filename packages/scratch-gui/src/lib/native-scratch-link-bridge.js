@@ -26,6 +26,8 @@
  * is a substitution, which is the opposite of why three paths exist.
  */
 
+import {originalTransportAvailable} from './scratchlink-transport.js';
+
 /**
  * Which transport the Scratch Link route should use. A FOURTH path beside the
  * extension's own three (direct / scratch link / user bridge), because the
@@ -35,10 +37,11 @@
  *   'auto'   (default) socket first, native bridge if it never opens
  *   'socket' socket only — the behaviour before this module existed
  *   'native' native bridge only, chosen deliberately
+ *   'original' Swift for BLE on iOS, native bridge for Bluetooth Classic
  *
  * Nothing is ever removed by picking one: 'socket' restores exactly the old
  * path, and the extension's own three menu entries are untouched throughout.
- * @returns {string} one of the three values above.
+ * @returns {string} the active transport preference.
  */
 export const transportPreference = () => {
     try {
@@ -47,6 +50,7 @@ export const transportPreference = () => {
         // Keep reading it so a development build cannot strand a stored choice.
         if (v === 'bridge') return 'native';
         if (v === 'socket' || v === 'native' || v === 'auto') return v;
+        if (v === 'original' && originalTransportAvailable()) return v;
     } catch (e) { /* private mode — fall through to the default */ }
     return 'auto';
 };
@@ -77,6 +81,18 @@ const tauri = () => {
 // socket instances: an old asynchronous close must finish before a new open.
 let nativeTransition = Promise.resolve();
 let nativeOwner = null;
+let originalChannel;
+
+const RUST_COMMAND = {
+    open: 'scratchlink_bridge_open',
+    send: 'scratchlink_bridge_send',
+    close: 'scratchlink_bridge_close',
+};
+const SWIFT_COMMAND = {
+    open: 'plugin:scratchlink-original|open_session',
+    send: 'plugin:scratchlink-original|send_frame',
+    close: 'plugin:scratchlink-original|close_session',
+};
 const transitionNative = operation => {
     const result = nativeTransition.then(operation);
     nativeTransition = result.catch(() => {});
@@ -95,9 +111,11 @@ class BridgedSocket {
      *   backends entirely (BLE is CoreBluetooth/btleplug, BT is RFCOMM/MFi).
      *   Defaulting everything to 'ble' would work for the BLE hubs and
      *   silently break EV3 and NXT, which on iOS have no other route.
+     * @param {boolean} [original] use the Swift bridge for BLE.
      */
-    constructor (kind = 'ble') {
+    constructor (kind = 'ble', original = false) {
         this._kind = kind;
+        this._commands = original && kind === 'ble' ? SWIFT_COMMAND : RUST_COMMAND;
         this._sessionId = null;
         this.readyState = 0;                 // CONNECTING
         this.onopen = null;
@@ -111,6 +129,10 @@ class BridgedSocket {
         this._closing = null;
         this._outboundFrames = [];
         this._sending = false;
+    }
+
+    get scratchLinkCarrier () {
+        return this._carrier ?? (this._commands === SWIFT_COMMAND ? 'Original Scratch Link (Swift)' : 'Native channel (Rust)');
     }
 
     addEventListener (type, fn) {
@@ -148,7 +170,7 @@ class BridgedSocket {
                 if (nativeOwner !== this) return;
                 const t = tauri();
                 if (!t) throw new Error('the native bridge is unavailable during close');
-                await t.invoke('scratchlink_bridge_close', {sessionId: this._sessionId});
+                await t.invoke(this._commands.close, {sessionId: this._sessionId});
                 nativeOwner = null;
             });
         }
@@ -161,7 +183,7 @@ class BridgedSocket {
         this.readyState = 3;
         this._outboundFrames.length = 0;
         this._releaseListener();
-        let reason = String(error);
+        let reason = String(error?.message ?? error);
         try {
             await this._releaseNative();
         } catch (cleanupError) {
@@ -178,21 +200,27 @@ class BridgedSocket {
             if (!t) throw new Error('the native bridge is unavailable');
             const sessionId = crypto.getRandomValues(new Uint32Array(4)).join('-');
             this._sessionId = sessionId;
-            const unlisten = await t.listen(`scratchlink://message/${sessionId}`, event => {
-                if (this._closed || this.readyState !== 1 || nativeOwner !== this) return;
-                const payload = event.payload;
-                if (typeof payload === 'string') {
-                    this._emit('message', {data: payload});
-                } else if (payload && typeof payload.code === 'number') {
-                    this._close({code: payload.code, reason: payload.reason, wasClean: true});
+            const args = {kind: this._kind, sessionId};
+            if (this._commands === SWIFT_COMMAND) {
+                // Reuse a channel within the page. Every native frame carries
+                // its session ID, so a late reply cannot reach a new socket.
+                if (!originalChannel) {
+                    originalChannel = new window.__TAURI__.core.Channel(payload => {
+                        if (nativeOwner && payload?.sessionId === nativeOwner._sessionId) {
+                            nativeOwner._receive(payload.frame ?? payload);
+                        }
+                    });
                 }
-            });
-            // A missing unsubscribe function means the receive channel did not
-            // register. Do not report OPEN on a channel which cannot reply.
-            if (typeof unlisten !== 'function') {
-                throw new Error('the native event channel did not register');
+                args.channel = originalChannel;
+            } else {
+                const unlisten = await t.listen(`scratchlink://message/${sessionId}`, event => {
+                    this._receive(event.payload);
+                });
+                if (typeof unlisten !== 'function') {
+                    throw new Error('the native event channel did not register');
+                }
+                this._unlisten = unlisten;
             }
-            this._unlisten = unlisten;
             if (this._closed) {
                 this._releaseListener();
                 return;
@@ -203,7 +231,7 @@ class BridgedSocket {
                 // Retain ownership even if open rejects: it may have partially
                 // initialized native state, which must close before reuse.
                 nativeOwner = this;
-                await t.invoke('scratchlink_bridge_open', {kind: this._kind, sessionId});
+                await t.invoke(this._commands.open, args);
                 return true;
             });
             if (opened && !this._closed) {
@@ -212,6 +240,19 @@ class BridgedSocket {
             }
         } catch (e) {
             await this._fail(e);
+        }
+    }
+
+    _receive (payload) {
+        if (this._closed || this.readyState !== 1 || nativeOwner !== this) return;
+        if (typeof payload === 'string') {
+            this._emit('message', {data: payload});
+        } else if (payload && typeof payload.code === 'number') {
+            this._close({
+                code: payload.code,
+                reason: payload.reason,
+                wasClean: this._commands === RUST_COMMAND || payload.code === 1000
+            });
         }
     }
 
@@ -236,7 +277,7 @@ class BridgedSocket {
                 const t = tauri();
                 if (!t) throw new Error('the native bridge is unavailable');
                 const frame = this._outboundFrames.shift();
-                await t.invoke('scratchlink_bridge_send', {frame, sessionId: this._sessionId});
+                await t.invoke(this._commands.send, {frame, sessionId: this._sessionId});
             }
         } catch (e) {
             await this._fail(e);
@@ -306,6 +347,7 @@ const socketWithBridgeFallback = (NativeWebSocket, url) => {
         settled = true;
         // The socket works here: hand the facade over to it wholesale so this
         // module adds nothing but a failed-open safety net.
+        facade._carrier = 'WebSocket';
         facade.readyState = 1;
         facade.send = data => {
             if (facade.readyState === 1 && !facade._closed) real.send(data);
@@ -331,6 +373,12 @@ const socketWithBridgeFallback = (NativeWebSocket, url) => {
     real.onclose = event => useBridge(`closed with code ${event.code}`);
 
     return facade;
+};
+
+// The Web Bluetooth shim uses Brickwright's adapter and GATT extensions.
+export const openNativeBleSocket = url => {
+    const Socket = typeof WebSocket === 'function' ? WebSocket : window.WebSocket;
+    return Socket.__bwOpenNativeBle?.(url) ?? new Socket(url);
 };
 
 /**
@@ -359,15 +407,7 @@ export default function installScratchLinkBridge () {
                 : new NativeWebSocket(url, protocols);
         }
         if (pref === 'native' || pref === 'original') {
-            // Explicitly a native path, socket never attempted — useful both
-            // for testing it and for a platform where the socket is known bad.
-            //
-            // 'original' differs only in WHICH program answers: the vendored
-            // reference Scratch Link, in-process, instead of our Rust
-            // dispatcher. Same JSON-RPC, same seam, same everything above this
-            // line — which is what makes it a useful second opinion rather
-            // than a second codebase.
-            const facade = new BridgedSocket(transportOf(url), pref);
+            const facade = new BridgedSocket(transportOf(url), pref === 'original');
             facade._start();
             return facade;
         }
@@ -378,6 +418,8 @@ export default function installScratchLinkBridge () {
         Wrapped[k] = NativeWebSocket[k];
     });
     Wrapped.__bwScratchLinkBridge = true;
+    Wrapped.__bwOpenNativeBle = url => transportPreference() === 'original' ?
+        socketWithBridgeFallback(NativeWebSocket, url) : new Wrapped(url);
     try {
         window.WebSocket = Wrapped;
     } catch (e) {
