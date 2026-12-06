@@ -171,7 +171,7 @@ test('the circuit tab shows a runner\'s board only while its run lives', () => {
     assert.equal(self.state.board, null);
     assert.equal(self.state.designerStopToken, 1);
     const panel = read('components/tw-pseudocode/debug-panel.jsx');
-    assert.match(method(panel, '_teardownRunner ()'), /this\.props\.onRunnerGone\(\)/);
+    assert.match(method(panel, '_teardownRunner (mediaBoot = null)'), /this\.props\.onRunnerGone\(\)/);
     assert.match(tab, /onRunnerGone=\{this\.handleRunnerGone\}/);
 });
 

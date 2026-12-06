@@ -190,17 +190,24 @@ class DebugDrawer extends React.Component {
 
     toggle () { this.setState(s => ({open: !s.open})); }
 
+    promptCurrent (runner, identity) {
+        return this.memoryViewMounted && identity && this.props.runner === runner &&
+            runner.debugEditIdentity() === identity;
+    }
+
     /**
      * Ask the user for a hex address. A prompt is honest about being a stopgap. Awaited: in the
      * desktop/iOS app `prompt` returns null at once (lib/native-dialog.js).
      */
-    async askAddress (label, fallback, maximum = 0xFFFF) {
+    async askAddress (runner, label, fallback, apply, maximum = 0xFFFF) {
+        const identity = runner?.debugEditIdentity();
+        if (!this.promptCurrent(runner, identity)) return;
         const initial = Math.max(0, Number(fallback) || 0).toString(16).toUpperCase()
             .padStart(maximum > 0xFFFF ? 5 : 4, '0');
         const raw = await promptAsync(`${label} (hex)`, initial);
-        if (raw === null) return null;
+        if (raw === null || !this.promptCurrent(runner, identity)) return;
         const n = parseInt(String(raw).replace(/^0x/i, ''), 16);
-        return Number.isSafeInteger(n) && n >= 0 && n <= maximum ? n : null;
+        if (Number.isSafeInteger(n) && n >= 0 && n <= maximum) apply(n, identity);
     }
 
     renderControls () {
@@ -264,20 +271,14 @@ class DebugDrawer extends React.Component {
                     disabled={runToDisabled}
                     data-run-to-address
                     title={this.tx('runToHint')}
-                    onClick={async () => {
-                        const address = await this.askAddress(this.tx('runTo'), this.currentPc(),
-                            runToAddress.addressMax);
-                        if (address !== null) runner.runToAddress(address);
-                    }}
+                    onClick={() => this.askAddress(runner, this.tx('runTo'), this.currentPc(),
+                        address => runner.runToAddress(address), runToAddress.addressMax)}
                 >{this.tx('runTo')}</button> : null}
                 <button
                     style={has('setPc') ? BTN : off}
                     disabled={!has('setPc')}
                     title={has('setPc') ? undefined : this.tx('noSetPc')}
-                    onClick={async () => {
-                        const a = await this.askAddress(this.tx('setPc'), this.currentPc());
-                        if (a !== null) runner.setPc(a);
-                    }}
+                    onClick={() => this.askAddress(runner, this.tx('setPc'), this.currentPc(), address => runner.setPc(address))}
                 >{this.tx('setPc')}</button>
                 <button style={BTN} onClick={() => runner.resetCpu()}>{this.tx('reset')}</button>
                 <button
@@ -325,16 +326,12 @@ class DebugDrawer extends React.Component {
                         style={BTN}
                         data-add-watchpoint
                         title={this.tx('watchHint')}
-                        onClick={async () => {
-                            const a = await this.askAddress(this.tx('addWatch'), 0x30);
-                            if (a === null) return;
-                            const r = runner.toggleWatchpoint('iram', a);
-                            // A refusal is shown, never swallowed: a watchpoint
-                            // that looks armed and is not is the exact failure
-                            // this feature exists to avoid.
-                            if (r && r.refused) window.alert(r.refused);
+                        onClick={() => this.askAddress(runner, this.tx('addWatch'), 0x30, (address, identity) => {
+                            const result = runner.toggleWatchpoint('iram', address);
+                            if (!this.promptCurrent(runner, identity)) return;
+                            if (result?.refused) window.alert(result.refused);
                             this.forceUpdate();
-                        }}
+                        })}
                     >{this.tx('addWatch')}</button>
                     {list.map(w => (
                         <button
@@ -450,18 +447,21 @@ class DebugDrawer extends React.Component {
      * the same writeMem the hex view uses means the two can never disagree
      * about what a register is.
      */
-    async editRegister (name, value, where) {
+    async editRegister (name, value, where, runner = this.props.runner) {
+        const identity = runner?.debugEditIdentity();
+        if (!this.promptCurrent(runner, identity)) return;
         const raw = await promptAsync(`${name}`, where.wide ? hex16(value) : hex8(value));
-        if (raw === null) return;
+        if (raw === null || !this.promptCurrent(runner, identity)) return;
         const v = parseInt(String(raw).replace(/^0x/i, ''), 16);
         if (!Number.isFinite(v)) return;
         if (where.wide) {
-            this.props.runner.writeMem(where.space, where.addr, (v >> 8) & 0xFF);
-            this.props.runner.writeMem(where.space, where.addr + 1, v & 0xFF);
+            runner.writeMem(where.space, where.addr, (v >> 8) & 0xFF);
+            if (!this.promptCurrent(runner, identity)) return;
+            runner.writeMem(where.space, where.addr + 1, v & 0xFF);
         } else {
-            this.props.runner.writeMem(where.space, where.addr, v);
+            runner.writeMem(where.space, where.addr, v);
         }
-        this.forceUpdate();
+        if (this.promptCurrent(runner, identity)) this.forceUpdate();
     }
 
     /**
@@ -536,7 +536,8 @@ class DebugDrawer extends React.Component {
     }
 
     renderNow () {
-        const snap = this.props.runner.inspect();
+        const {runner} = this.props;
+        const snap = runner.inspect();
         if (!snap) return null;
         const {regs} = snap;
         if (snap.flavor === 'generic') return this.renderNowGeneric(regs);
@@ -547,7 +548,7 @@ class DebugDrawer extends React.Component {
                 tabIndex={-1}
                 title={this.tx('editHint')}
                 style={{cursor: 'pointer'}}
-                onClick={() => this.editRegister(name, value, where)}
+                onClick={() => this.editRegister(name, value, where, runner)}
             >
                 <span style={{color: '#7f8c8d'}}>{`${name} `}</span>
                 <span style={{color: '#ecf0f1', borderBottom: '1px dotted #2c3e50'}}>
@@ -566,10 +567,7 @@ class DebugDrawer extends React.Component {
                         tabIndex={-1}
                         title={this.tx('setPc')}
                         style={{cursor: 'pointer'}}
-                        onClick={async () => {
-                            const a = await this.askAddress(this.tx('setPc'), regs.pc);
-                            if (a !== null) { this.props.runner.setPc(a); this.forceUpdate(); }
-                        }}
+                        onClick={() => this.askAddress(runner, this.tx('setPc'), regs.pc, address => runner.setPc(address))}
                     >
                         <span style={{color: '#7f8c8d'}}>{'PC '}</span>
                         <span style={{color: '#ecf0f1', borderBottom: '1px dotted #2c3e50'}}>
@@ -619,6 +617,7 @@ class DebugDrawer extends React.Component {
     // editable (setPc is generic); everything else reads out. 16-bit when the
     // name says so or the value needs it.
     renderNowGeneric (regs) {
+        const {runner} = this.props;
         const WIDE = new Set(['pc', 'sp', 'bc', 'de', 'hl', 'ix', 'iy', 'af_', 'bc_', 'de_', 'hl_', 'dptr']);
         const entries = Object.entries(regs).filter(([k, v]) =>
             k !== 'cycles' && (typeof v === 'number' || typeof v === 'boolean'));
@@ -631,10 +630,7 @@ class DebugDrawer extends React.Component {
                         tabIndex={-1}
                         title={this.tx('setPc')}
                         style={{cursor: 'pointer'}}
-                        onClick={async () => {
-                            const a = await this.askAddress(this.tx('setPc'), regs.pc);
-                            if (a !== null) { this.props.runner.setPc(a); this.forceUpdate(); }
-                        }}
+                        onClick={() => this.askAddress(runner, this.tx('setPc'), regs.pc, address => runner.setPc(address))}
                     >
                         <span style={{color: '#7f8c8d'}}>{'PC '}</span>
                         <span style={{color: '#ecf0f1', borderBottom: '1px dotted #2c3e50'}}>
@@ -648,14 +644,14 @@ class DebugDrawer extends React.Component {
                             tabIndex={-1}
                             style={this.props.runner.canWriteRegs && this.props.runner.canWriteRegs() &&
                                 typeof v === 'number' ? {cursor: 'pointer'} : undefined}
-                            onClick={async () => {
-                                const runner = this.props.runner;
-                                if (!runner.canWriteRegs || !runner.canWriteRegs() || typeof v !== 'number') return;
-                                const nv = await this.askAddress(`${k.toUpperCase()} =`, v);
-                                if (nv === null) return;
-                                const r = runner.writeReg(k, nv);
-                                this.setState({regWriteError: r && r.unsupported ? r.unsupported : null});
-                                this.forceUpdate();
+                            onClick={() => {
+                                if (!runner.canWriteRegs?.() || typeof v !== 'number') return;
+                                return this.askAddress(runner, `${k.toUpperCase()} =`, v, (value, identity) => {
+                                    const result = runner.writeReg(k, value);
+                                    if (this.promptCurrent(runner, identity)) {
+                                        this.setState({regWriteError: result?.unsupported || null});
+                                    }
+                                });
                             }}
                         >
                             <span style={{color: '#7f8c8d'}}>{`${k.toUpperCase().replace(/_$/, "'")} `}</span>
@@ -800,14 +796,17 @@ class DebugDrawer extends React.Component {
                                     padding: '0 2px', ...memoryByteMarkerStyle(help.markers)}}
                                 onClick={async () => {
                                     if (!writable) return;
+                                    const identity = runner.debugEditIdentity();
+                                    if (!this.promptCurrent(runner, identity)) return;
                                     const raw = await promptAsync(
                                         `${spec.label} ${address(row.addr + i)}`, hex8(b));
-                                    if (raw === null || !memorySessionCurrent(session, current()) ||
-                                        !memoryWritable(spec, this.props.ui?.phase)) return;
+                                    if (raw === null || !this.promptCurrent(runner, identity) ||
+                                        !memorySessionCurrent(session, current()) || !memoryWritable(spec, this.props.ui?.phase)) return;
                                     const v = /^[0-9a-f]{1,2}$/i.test(String(raw).replace(/^0x/i, '')) ?
                                         parseInt(String(raw).replace(/^0x/i, ''), 16) : NaN;
                                     if (Number.isFinite(v)) {
                                         const outcome = runner.writeMem(spec.id, row.addr + i, v);
+                                        if (!this.promptCurrent(runner, identity)) return;
                                         this.setState({memoryError: outcome && (outcome.unsupported || outcome.refused) || null});
                                         this.forceUpdate();
                                     }

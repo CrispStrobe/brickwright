@@ -7,6 +7,22 @@ const romSize = 0x4000;
 const romUrl = 'local-media:opense.rom';
 const tapeUrl = 'local-media:opense.tap';
 
+function validateTap (tape) {
+    let offset = 0;
+    for (let block = 1; offset < tape.length; block++) {
+        const label = `Spectrum TAP block ${block}`;
+        if (offset + 2 > tape.length) throw new Error(`${label} is truncated.`);
+        const length = tape[offset] | (tape[offset + 1] << 8);
+        offset += 2;
+        if (length < 2) throw new Error(`${label} has an invalid length.`);
+        const end = offset + length;
+        if (end > tape.length) throw new Error(`${label} is truncated.`);
+        let checksum = 0;
+        while (offset < end) checksum ^= tape[offset++];
+        if (checksum !== 0) throw new Error(`${label} has a bad checksum.`);
+    }
+}
+
 export async function readOpenSeMedia ({title, localRom}, [romFile, tapeFile] = [], signal) {
     signal?.throwIfAborted();
     let rom;
@@ -26,6 +42,7 @@ export async function readOpenSeMedia ({title, localRom}, [romFile, tapeFile] = 
     if (tape && (!tape.length || tape.length !== tapeFile.size)) {
         throw new Error('Choose a non-empty Spectrum TAP file.');
     }
+    if (tape) validateTap(tape);
     const config = newMachineConfig({
         title, machine: 'zx48', executionMode: 'functional', bootOrder: ['rom'],
         slots: {rom: {url: romUrl, sha256: localRom.sha256}, ...(tape && {tape: {url: tapeUrl}})}
