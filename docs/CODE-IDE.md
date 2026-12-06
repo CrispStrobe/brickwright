@@ -325,6 +325,9 @@ Manager launch, and `runMachineConfig` carries the map (`romDebugInfo`) to
 the Z80 attach, which binds it to that page. Spectrum CrispBASIC does the
 same: its lowered C carries `#line` markers naming the BASIC file (stride 0,
 so statements sharing a line share one stop), and the image is unchanged.
+The edited CP/M library program (the sieve) builds with `z80-cpm` and
+`lines`: the map binds to the `.COM` at 0100h, whether the CP/M shim or the
+full CP/M system loads it ([fixture](../test/fixtures/z80-cpm-sdcc/)).
 Pseudocode on the wired bench does not request lines yet.
 
 **Python in the console (Skulpt)**: Run with breakpoints set starts the

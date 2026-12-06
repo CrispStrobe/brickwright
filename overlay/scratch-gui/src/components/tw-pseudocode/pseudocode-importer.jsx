@@ -1985,13 +1985,17 @@ class PseudocodeImporter extends React.Component {
             this.setState({status: 'Compiling C for CP/M…'});
             const {runCpmCom} = await import('../../lib/bw-machines/run-machine.js');
             if (!isCurrent()) return;
-            const out = await this.hostedCompileC(source, program.compilerTarget, 'bin');
+            // SDCC's line records (an older service ignores the key) let the
+            // program's C lines carry breakpoints once CP/M loads it at 0100h.
+            const out = await this.hostedCompileC(source, program.compilerTarget, 'bin', 'c', {lines: true});
             const bytes = Uint8Array.from(atob(out.base64 || ''), char => char.charCodeAt(0));
             if (out.origin !== 0x100 || !bytes.length || bytes.length > 0xcf00 || bytes.length !== out.bytes) {
                 throw new Error('The compiler returned an invalid CP/M image.');
             }
+            const romDebugInfo = await this.z80SourceDebugInfo(out, bytes, source, 'c', 0x100);
             if (!isCurrent()) return;
-            await runCpmCom(program.config, bytes, options);
+            await runCpmCom(program.config, bytes, romDebugInfo
+                ? {...options, romDebugInfo, sourceBreakpoints: [...(this.state.ideBreakpoints || [])]} : options);
             if (isCurrent()) this.setState({status: ''});
         } catch (error) {
             if (isCurrent()) this.setState({status: error.message});
@@ -6279,20 +6283,20 @@ ${pseudo}`;
      * Hosted, and says so: SDCC is GPL and does not ship in the page.
      */
     /**
-     * The source map of a hosted SDCC build, bound to the ROM bytes the machine
-     * boots at address 0 (the bench ROM, or a Spectrum's padded 16 KiB page),
-     * or null when the service sent no line records.
+     * The source map of a hosted SDCC build, bound to the bytes the machine
+     * loads at `origin` (the bench ROM or a Spectrum's padded 16 KiB page at 0,
+     * a CP/M program at 0100h), or null when the service sent no line records.
      */
-    async z80SourceDebugInfo (out, rom, editorSource, lang = 'c') {
+    async z80SourceDebugInfo (out, rom, editorSource, lang = 'c', origin = 0) {
         if (out?.lines?.format !== 'sdcc-cdb' || typeof out.lines.cdb !== 'string') return null;
         try {
             const [{lineSitesFromSdccCdb}, {z80RomImageText}] = await Promise.all([
                 import('../../lib/sdcc-cdb-sites.js'), import('../../lib/bw-debug/z80-source-machine.js')]);
             const file = out.lines.file || 'main.c';
-            const sites = lineSitesFromSdccCdb(out.lines.cdb, {file, imageEnd: rom.length});
+            const sites = lineSitesFromSdccCdb(out.lines.cdb, {file, imageStart: origin, imageEnd: origin + rom.length});
             return firmwareLineDebugInfo(sites, {source: this.codeSourceDebugIdentity(editorSource, lang),
-                imageText: z80RomImageText(rom), authoredFile: file, architecture: 'z80',
-                producer: 'sdcc-cdb', imageFormat: 'z80-rom'});
+                imageText: z80RomImageText(rom, origin), authoredFile: file, architecture: 'z80',
+                producer: 'sdcc-cdb', imageFormat: origin === 0x100 ? 'cpm-com' : 'z80-rom'});
         } catch (error) {
             console.warn('No source map for this Z80 image:', error.message);
             return null;

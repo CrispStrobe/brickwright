@@ -3715,11 +3715,16 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         }
         wireMachineBench(result, createDebugSession);
         // Code's hosted SDCC build carries a source map for exactly this ROM.
-        // A Spectrum boots its ROM page from the media entries, at address 0.
-        const sourceRom = targetOpts.rom || (spectrum && spectrum.entries?.[spectrum.kind === 'zx128' ? 'rom0' : 'rom']);
-        if (bootMedia?.romDebugInfo && sourceRom) {
+        // The image a source map binds to: the bench ROM, a Spectrum's boot ROM
+        // page (from the media entries, at 0), or a CP/M program at 0100h.
+        const cpmProgram = targetOpts.cpm?.com || (targetOpts.cpmSystem?.files && bootMedia?.name &&
+            targetOpts.cpmSystem.files[cpmFileName(bootMedia.name)]);
+        const sourceImage = targetOpts.rom ? {bytes: targetOpts.rom, origin: targetOpts.romAt ?? 0}
+            : spectrum ? {bytes: spectrum.entries?.[spectrum.kind === 'zx128' ? 'rom0' : 'rom'], origin: 0}
+            : cpmProgram ? {bytes: cpmProgram, origin: 0x100} : null;
+        if (bootMedia?.romDebugInfo && sourceImage?.bytes) {
             installSourceDebug({debugInfo: bootMedia.romDebugInfo,
-                debugImageText: z80RomImageText(sourceRom, targetOpts.rom ? targetOpts.romAt ?? 0 : 0),
+                debugImageText: z80RomImageText(sourceImage.bytes, sourceImage.origin),
                 sourceBreakpoints: bootMedia.sourceBreakpoints}, 'z80', () => createZ80SourceMachine(target));
         }
         if (cpmDiskSize && typeof result.adapter.captureCpmDisk === 'function') {

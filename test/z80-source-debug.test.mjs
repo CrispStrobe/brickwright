@@ -242,3 +242,53 @@ test('Spectrum BASIC: SDCC line records name the BASIC file and a PRINT breakpoi
     assert.deepEqual(stops.slice(0, 5), [2, 2, 2, 2, 2], 'one stop per PRINT pass');
     assert.notEqual(stops[5], 2, 'the loop ends after five passes');
 });
+
+test('CP/M C: the program\'s source map binds at 0100h and a breakpoint stops each pass', async () => {
+    // test/fixtures/z80-cpm-sdcc: stc-compiler's z80-cpm build with lines.
+    const CPM = new URL('./fixtures/z80-cpm-sdcc/', import.meta.url);
+    const com = new Uint8Array(readFileSync(new URL('main.com', CPM)));
+    const cpmCdb = readFileSync(new URL('main.cdb', CPM), 'utf8');
+    const cpmSource = readFileSync(new URL('main.c', CPM), 'utf8');
+    const sites = lineSitesFromSdccCdb(cpmCdb, {file: 'main.c', imageStart: 0x100, imageEnd: 0x100 + com.length});
+    assert.ok(sites.every(site => site.start >= 0x100 && site.end <= 0x100 + com.length));
+    const cpmInfo = firmwareLineDebugInfo(sites, {
+        source: {id: 'c-source:cpm', digest: sourceDigest(cpmSource)}, imageText: z80RomImageText(com, 0x100),
+        authoredFile: 'main.c', architecture: 'z80', producer: 'sdcc-cdb', imageFormat: 'cpm-com'});
+    assert.deepEqual(cpmInfo.lines, [3, 4, 7, 8, 10, 11]);
+
+    // The debug runner binds the map to the program the CP/M shim loads.
+    const oldWindow = globalThis.window;
+    globalThis.window = new EventTarget();
+    const runner = createDebugRunner({targetKind: 'z80', bootMedia: {slot: 'com', bytes: com, name: 'main.com',
+        romDebugInfo: cpmInfo, sourceBreakpoints: [8]}});
+    try {
+        await runner.start({paused: true});
+        const state = runner.state().sourceDebug;
+        assert.ok(state, 'the runner bound the source map to the CP/M program');
+        assert.deepEqual(state.breakpoints.map(bp => [bp.line, bp.status]), [[8, 'bound']]);
+    } finally {
+        runner.destroy();
+        if (oldWindow === undefined) delete globalThis.window;
+        else globalThis.window = oldWindow;
+    }
+
+    const {target} = await bw.createDebugTarget('z80', {cpm: {com}, board: {advanceTo () {}, setPin () {}}});
+    const controller = createSourceDebugController({info: cpmInfo, target, machine: createZ80SourceMachine(target),
+        schedule: callback => setImmediate(callback)});
+    const word = address => { const b = target.readMem('mem', address, 2); return b[0] | (b[1] << 8); };
+    held = [8];
+    controller.setBreakpoints(held);
+    const hits = [];
+    for (let pass = 0; pass < 3; pass++) {
+        if (target.state() === 'halted') {
+            controller.setBreakpoints([]);
+            target.step('insn', 1);
+            target.runFor(10);
+            controller.setBreakpoints(held);
+        }
+        target.run();
+        for (let n = 0; n < 2000 && target.state() === 'running'; n++) target.runFor(2_000_000);
+        hits.push([controller.location()?.line, word(0x16d)]);
+    }
+    assert.deepEqual(hits, [[8, 0], [8, 1], [8, 5]]);
+});
