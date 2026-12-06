@@ -144,8 +144,9 @@ for (const [extensionId, kind, discoveryFilter, startupMethods] of [
         const connectionParams = {peripheralId: advertisement.peripheralId};
         if (kind === 'BT') connectionParams.pin = '1234';
         assert.deepEqual(connect.params, connectionParams);
-        peer.receive({id: connect.id, error: {code: -32000, message: 'Pairing declined'}});
+        peer.receive({id: connect.id, error: {code: -32500, message: 'Pairing declined'}});
         await settle();
+        assert.equal(peer.opened, true);
         assert.equal(vm.getPeripheralIsConnected(extensionId), false);
         assert.deepEqual(observed.splice(0), [
             ['PERIPHERAL_REQUEST_ERROR', {extensionId, message: 'Scratch lost connection to', reason: 'Pairing declined'}]
@@ -214,7 +215,7 @@ for (const [extensionId, kind, discoveryFilter, startupMethods] of [
 }
 
 async function loadScanFixture(t, extensionId = 'microbit') {
-    t.mock.timers.enable({apis: ['setTimeout']});
+    t.mock.timers.enable({apis: ['setTimeout', 'setInterval']});
     const {vm, peers, observed} = await loadPeripheralFixture(t, extensionId);
     const startScan = () => {
         vm.scanForPeripheral(extensionId);
@@ -331,3 +332,52 @@ test('the installed VM reports a discovery failure once and allows a fresh scan'
     replacement.notify('discoverDidFinish');
     assert.deepEqual(observed, [['PERIPHERAL_SCAN_TIMEOUT', scope]]);
 });
+
+for (const extensionId of ['microbit', 'ev3']) {
+    for (const phase of ['scanning', 'pairing', 'connected']) {
+        test(`the installed VM reports a carrier error for ${extensionId} while ${phase}`, async t => {
+            const {vm, observed, startScan, scope} = await loadScanFixture(t, extensionId);
+            const {peer, request, notify} = startScan();
+            let pending = request;
+            if (phase !== 'scanning') {
+                peer.receive({id: request.id, result: null});
+                vm.connectPeripheral(extensionId, 'hub');
+                pending = peer.sent.at(-1);
+                assert.equal(pending.method, 'connect');
+            }
+            if (phase === 'connected') {
+                peer.receive({id: pending.id, result: null});
+                await settle();
+                assert.deepEqual(observed.splice(0), [['PERIPHERAL_CONNECTED', scope]]);
+            }
+
+            // Only a valid, uncorrelated Application Error is scoped to the whole carrier.
+            peer.receive({id: null, error: {code: -32700, message: 'Parse error'}});
+            peer.receive({id: -1, error: {code: -32500, message: 'Unmatched request'}});
+            peer.receive({id: null, result: null, error: {code: -32500, message: 'Malformed reply'}});
+            assert.equal(peer.opened, true);
+            assert.equal(vm.getPeripheralIsConnected(extensionId), phase === 'connected');
+            assert.deepEqual(observed, []);
+
+            const reason = 'Bluetooth adapter stopped';
+            const error = phase === 'pairing' ?
+                {code: -32500, message: reason, data: {state: 'poweredOff'}} :
+                {code: -32500, message: 'Application Error', data: reason};
+            peer.receive({id: null, error});
+            assert.equal(peer.opened, false);
+            peer.receive({id: pending.id, result: null});
+            notify('didDiscoverPeripheral', {peripheralId: 'stale'});
+            peer.onClose({reason: 'Duplicate close from carrier'});
+            t.mock.timers.tick(30000);
+            await settle();
+
+            assert.equal(peer.opened, false);
+            assert.equal(vm.getPeripheralIsConnected(extensionId), false);
+            const details = {...scope, message: 'Scratch lost connection to', reason};
+            assert.deepEqual(observed, phase === 'connected' ? [
+                ['PERIPHERAL_DISCONNECTED', scope],
+                ['PERIPHERAL_CONNECTION_LOST_ERROR', details]
+            ] : [['PERIPHERAL_REQUEST_ERROR', details]]);
+        });
+    }
+}

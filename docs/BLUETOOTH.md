@@ -378,7 +378,9 @@ after acknowledgement and before the operation finishes. Refusals on a live
 connection keep their original error details.
 When the native bridge or stock Scratch Link supplies a reason for closing
 the session, the chooser and pending operations report it as a `NetworkError`.
-This includes replies acknowledged just before the connection closes.
+This includes replies acknowledged just before the connection closes. Stock
+Scratch VM drivers also handle a Scratch Link carrier-wide error as soon as
+it arrives, including when a socket close event never follows.
 The bridge reports an open or send failure while native teardown is pending.
 A retry waits for teardown before opening its replacement session. If the
 native service rejected the close, reconnecting retries it using the previous
