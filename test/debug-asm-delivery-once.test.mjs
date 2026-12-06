@@ -58,7 +58,7 @@ test('a repeated ASM delivery is dropped while the runner it booted lives', () =
     const start = panel.indexOf('    _onAsmRomReady (e) {');
     assert.ok(start > 0);
     const body = panel.slice(start, panel.indexOf('\n    }\n', start));
-    const guard = body.search(/if \(e\.detail && e\.detail === this\._lastAsmDetail &&\s+\(this\._runnerPromise \|\| this\.state\.runner\)\) return false;/);
+    const guard = body.search(/if \(e\.detail && e\.detail === this\._lastAsmDetail &&\s+\(this\._lastAsmDetailStopped \|\| this\._runnerPromise \|\| this\.state\.runner\)\) return false;/);
     assert.ok(guard > 0, 'identity guard present');
     assert.ok(guard < body.indexOf('this._onMediaLoad('), 'guard precedes every boot route');
     assert.ok(guard < body.indexOf('this._runSketch('), 'guard precedes the sketch route');

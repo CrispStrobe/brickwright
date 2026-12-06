@@ -55,6 +55,9 @@ const loadProjectFile = async (vm, input, filename) => {
             }
             throw error;
         });
+        if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('bw-project-vm-accepted', {detail: {vm}}));
+        }
         try {
             restorePicoFlashProject(vm.runtime?.getTargetForStage?.(), inspection.picoFlash);
             applyArtwork(artwork, vm);
