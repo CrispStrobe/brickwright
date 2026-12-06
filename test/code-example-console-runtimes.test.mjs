@@ -68,6 +68,10 @@ for (const language of ['python', 'javascript']) {
             'console.log(crispLib.crc16([0, 128, 255]));' :
             'from crisplib import crc16\nprint(crc16([0, 128, 255]))';
         assert.equal(normalize(await runWorker(runtime, crcExample)), '51700');
+        const crc8Example = language === 'javascript' ?
+            'const update = crispLib.crc8Update; console.log(Array.from("123456789", c => c.charCodeAt(0)).reduce(update, 0), update(256, 0));' :
+            'from crisplib import crc8_update\ns = 0\nfor octet in "123456789":\n    s = crc8_update(s, ord(octet))\nprint(s, crc8_update(256, 0))';
+        assert.equal(normalize(await runWorker(runtime, crc8Example)), '244 -1');
         const searchExample = language === 'javascript' ?
             'const r = crispLib.lowerBoundI16([-9, -2, -2, 7], -2); console.log(r.position, +r.found);' :
             'from crisplib import lower_bound_i16\np, hit = lower_bound_i16([-9, -2, -2, 7], -2)\nprint(p, int(hit))';
@@ -76,6 +80,60 @@ for (const language of ['python', 'javascript']) {
             'const a = [50, 6, -2, 3, -50]; crispLib.sortI16(a, 1, 4); console.log(a.join(" "));' :
             'from crisplib import sort_i16\na = [50, 6, -2, 3, -50]\nsort_i16(a, 1, 4)\nprint(*a)';
         assert.equal(normalize(await runWorker(runtime, sortExample)), '50 -2 3 6 -50');
+        const prngExample = language === 'javascript' ?
+            'const next = crispLib.prngNext; console.log(next(1), next(next(1)), next(4294967297));' :
+            'from crisplib import prng_next\nprint(prng_next(1), prng_next(prng_next(1)), prng_next(4294967297))';
+        assert.equal(normalize(await runWorker(runtime, prngExample)), '171 29241 0');
+        const hexExample = language === 'javascript' ?
+            'const out = new Uint8Array(3); console.log(crispLib.hexDecodeInto("00Ff", out), out.join(" "));' :
+            'from crisplib import hex_decode_into\nout = [0, 0, 0]\nprint(hex_decode_into("00Ff", out), *out)';
+        assert.equal(normalize(await runWorker(runtime, hexExample)), '2 0 255 0');
+        const jsonExample = language === 'javascript' ?
+            `console.log(crispLib.jsonTokens('{"a":[1,true]}', 5), crispLib.jsonTokens("[]", 0), crispLib.jsonTokenField('["Ada"]', 1, 1));` :
+            `from crisplib import json_tokens, json_token_field\nprint(json_tokens('{"a":[1,true]}', 5), json_tokens("[]", 0), json_token_field('["Ada"]', 1, 1))`;
+        assert.equal(normalize(await runWorker(runtime, jsonExample)), '5 -3 2');
+        const iniExample = language === 'javascript' ?
+            'console.log(crispLib.iniLookup("name=Ada", "", "name", 3), crispLib.iniLookup("name=Ada", "", "name", 2));' :
+            'from crisplib import ini_lookup\nprint(ini_lookup("name=Ada", "", "name", 3), ini_lookup("name=Ada", "", "name", 2))';
+        assert.equal(normalize(await runWorker(runtime, iniExample)), 'Ada -3');
+        const q8Example = language === 'javascript' ?
+            'const mul = crispLib.q8MulSat; console.log(mul(384, -128), mul(-1, 128), mul(-32768, -256));' :
+            'from crisplib import q8_mul_sat as mul\nprint(mul(384, -128), mul(-1, 128), mul(-32768, -256))';
+        assert.equal(normalize(await runWorker(runtime, q8Example)), '-192 -1 32767');
+        const base64Example = language === 'javascript' ?
+            'const out = new Uint8Array(3); console.log(crispLib.base64DecodeInto("AID/", out), crispLib.crc16(out));' :
+            'from crisplib import base64_decode_into, crc16\nout = [0] * 3\nprint(base64_decode_into("AID/", out), crc16(out))';
+        assert.equal(normalize(await runWorker(runtime, base64Example)), '3 51700');
+        const base64EncodeExample = language === 'javascript' ?
+            'const text = crispLib.base64Encode(Uint8Array.of(0, 255)); const out = new Uint8Array(2); console.log(text, crispLib.base64DecodeInto(text, out), out[1]);' :
+            'from crisplib import base64_encode, base64_decode_into\ntext = base64_encode([0, 255])\nout = [0, 0]\nprint(text, base64_decode_into(text, out), out[1])';
+        assert.equal(normalize(await runWorker(runtime, base64EncodeExample)), 'AP8= 2 255');
+        const calendarExample = language === 'javascript' ?
+            'console.log(crispLib.daysInMonth(1900, 2), crispLib.daysInMonth(2000, 2), crispLib.daysInMonth(2000, 13));' :
+            'from crisplib import days_in_month\nprint(days_in_month(1900, 2), days_in_month(2000, 2), days_in_month(2000, 13))';
+        assert.equal(normalize(await runWorker(runtime, calendarExample)), '28 29 0');
+        const dateExample = language === 'javascript' ?
+            'const valid = crispLib.dateValid; console.log(valid(1900, 2, 29), valid(2000, 2, 29), valid(2000, 2, 30));' :
+            'from crisplib import date_valid as valid\nprint(valid(1900, 2, 29), valid(2000, 2, 29), valid(2000, 2, 30))';
+        assert.equal(normalize(await runWorker(runtime, dateExample)), '0 1 0');
+        const isqrtExample = language === 'javascript' ?
+            'const root = crispLib.isqrt; console.log(root(32760), root(32761), root(32768));' :
+            'from crisplib import isqrt as root\nprint(root(32760), root(32761), root(32768))';
+        assert.equal(normalize(await runWorker(runtime, isqrtExample)), '180 181 -1');
+        const gcdExample = language === 'javascript' ?
+            'console.log(crispLib.gcd(84, 30), crispLib.gcd(0, 0), crispLib.gcd(4294967297, 1));' :
+            'from crisplib import gcd\nprint(gcd(84, 30), gcd(0, 0), gcd(4294967297, 1))';
+        assert.equal(normalize(await runWorker(runtime, gcdExample)), '6 0 -1');
+        const hexEncodeExample = language === 'javascript' ?
+            'console.log(crispLib.hexEncode(Uint8Array.of(0, 128, 255)));' :
+            'from crisplib import hex_encode\nprint(hex_encode(bytes([0, 128, 255])))';
+        assert.equal(normalize(await runWorker(runtime, hexEncodeExample)), '0080ff');
+        const popcountExample = language === 'javascript' ?
+            'const crc = crispLib.crc16([49,50,51,52,53,54,55,56,57]);' +
+            'console.log(crispLib.popcount16(crc >> 8, crc & 255), crispLib.popcount16(256, 0));' :
+            'from crisplib import crc16, popcount16\ncrc = crc16(b"123456789")\n' +
+            'print(popcount16(crc >> 8, crc & 255), popcount16(256, 0))';
+        assert.equal(normalize(await runWorker(runtime, popcountExample)), '7 -1');
         const stage = machineExamples('stage', language);
         assert.equal(stage.length, 12);
         for (const {id, source} of stage) {
