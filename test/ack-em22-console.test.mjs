@@ -67,7 +67,8 @@ for (const platform of Object.keys(ACK_EM_MODELS)) {
             assert.equal(codeLanguageRoutes(language, null).filter(route => route.id === `ack:${platform}`).length, 1);
             assert.equal(codeLanguageRoutes(language, 'pdp11-v7').filter(route => route.id === `ack:${platform}`).length, 0);
             const matching = examplesForCode.filter(example => matchesCodeExampleScope(example, {machine: 'stage', language}) &&
-                example.routes?.includes(`ack:${platform}`));
+                example.routes?.includes(`ack:${platform}`) && !example.pascalProvider);
+            // The twelve generated lessons; provider lessons (the CrispLib CRC-16) are counted elsewhere.
             assert.equal(matching.length, 12);
             assert.ok(matching.every(example => example.runProfile === `bw-ack-in-app-${platform}-run`));
             const document = createCodeDocument({lang: language, code: matching[0].source});
