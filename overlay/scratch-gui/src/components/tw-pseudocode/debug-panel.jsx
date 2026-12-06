@@ -445,7 +445,6 @@ class DebugPanel extends React.Component {
             if (isI8086Rom({kind, slotId, profile})) {
                 const machine = window.__bwMachineExtracted;
                 const board = ['i8086', '8086', 'i8088', '8088'].includes(machine?.kind) ? machine.config : null;
-                const currentParts = this.props.vm?.runtime?.circuitBoard?.getParts?.() || [];
                 let image = {profile, romAt, bytes, machineConfig8086};
                 if (board && bytes?.[0] === 0x3a) {
                     try {
@@ -454,6 +453,8 @@ class DebugPanel extends React.Component {
                         image = {...image, bytes: decoded.bytes, romAt: decoded.origin};
                     } catch { /* The runner reports malformed Intel HEX in the Debugger. */ }
                 }
+                if (this._lastMediaDetail !== e.detail || !ownsLaunch()) return cancelLaunch();
+                const currentParts = this.props.vm?.runtime?.circuitBoard?.getParts?.() || [];
                 const hasWiredRoute = currentParts.some(part => ['i8086', '8086', 'i8088', '8088'].includes(part.kind)) &&
                     i8086CanUseBreadboard(board, image);
                 const wiredExample = e.detail.wiredExample === true;
@@ -779,6 +780,7 @@ class DebugPanel extends React.Component {
         // The machine-bench pipeline: Build Machine → config; Machine
         // Loader / ASM tab → image; both meet in _onMediaLoad's reboot.
         window.addEventListener('bw-machine-extracted', this._onMachineExtracted);
+        window.addEventListener('bw-circuit-file-replaced', this._onCircuitFileReplaced);
         this._onCp1CircuitDetached = event => {
             this._suspendedCp1Media = event.detail?.suspended ? this._bootMedia : null;
             if (this.state.kind !== 'cp1') return;
@@ -917,6 +919,24 @@ class DebugPanel extends React.Component {
             .catch(e => console.warn('[brickwright] LabWired chip list unavailable:', e))
             .finally(() => { this._labwiredChipsLoading = false; });
     }
+
+    _onCircuitFileReplaced = event => {
+        const {detail} = event;
+        if (!detail || detail.vm !== this.props.vm) return;
+        if (!detail.retireRunner) {
+            this.setState({machineConfig: null});
+            return;
+        }
+        this._lastMediaDetail = null;
+        this._lastAsmDetail = null;
+        this._bootMedia = null;
+        this._codeFirmware = false;
+        this._userFirmware = null;
+        this._lastCore = null;
+        this._teardownRunner();
+        this.setState({kind: 'emulator', machineConfig: null, runner: null, firmwareName: '',
+            boardSource: null, ui: {phase: 'idle', message: ''}}, () => this.syncDeviceKind());
+    };
 
     // When the project's DEVICE declaration changes, switch the default
     // target kind to match the architecture. The user can still override
@@ -1120,6 +1140,7 @@ class DebugPanel extends React.Component {
         if (rt && rt.off && this._onProjectChanged) rt.off('PROJECT_CHANGED', this._onProjectChanged);
         else if (rt && rt.removeListener && this._onProjectChanged) rt.removeListener('PROJECT_CHANGED', this._onProjectChanged);
         window.removeEventListener('bw-machine-extracted', this._onMachineExtracted);
+        window.removeEventListener('bw-circuit-file-replaced', this._onCircuitFileReplaced);
         window.removeEventListener('bw-cp1-circuit-detached', this._onCp1CircuitDetached);
         window.removeEventListener('bw-cardiac-detached', this._onCardiacDetached);
         window.removeEventListener('bw-cardiac-run', this._onCardiacRun);
