@@ -12,6 +12,7 @@
 
 import React from 'react';
 import {readLocalXtFloppy} from '../../lib/bw-machines/local-floppy.js';
+import {readLocalSpectrum} from '../../lib/bw-machines/local-spectrum.js';
 import {createM68kTerminal, M68K_ROM_MAX_BYTES, M68K_SERIAL_LABEL, M68K_SERIAL_MACHINE, m68kSerialDemo}
     from '../../lib/bw-machines/m68k-terminal.js';
 import {makeT} from '../../lib/bw-i18n.js';
@@ -52,6 +53,11 @@ const T = {
         ambHelp: 'The built-in manual opens in Controller. Use Tab, Enter and Esc to navigate.',
         ambBook: 'AMB book (optional)',
         localXt: 'Boot a local 8086 floppy',
+        localSpectrumInfo: 'Choose your ROM files and an optional TAP tape. The files stay in this session.',
+        localSpectrumRom: 'System ROM (16 KiB)',
+        localSpectrumEditorRom: '128K editor ROM (16 KiB)',
+        localSpectrumBasicRom: '48K BASIC ROM (16 KiB)',
+        localSpectrumTape: 'Tape (.tap, optional)',
         localXtInfo: 'Select a raw floppy image in 360 KiB, 720 KiB, 1.2 MB or 1.44 MB format.',
         tinyasmHelp: 'Edit the sample in Code and choose Assemble & Run (TinyASM). Output appears in Controller. You can also import ASCII ASM. Use Save image to keep the source, listing and COM file.',
         tinyasmSource: 'ASM source (optional)',
@@ -123,6 +129,11 @@ const T = {
         ambHelp: 'Das Handbuch öffnet sich im Controller. Navigiere mit Tab, Enter und Esc.',
         ambBook: 'AMB-Buch (optional)',
         localXt: 'Lokale 8086-Diskette starten',
+        localSpectrumInfo: 'Wähle deine ROM-Dateien und optional eine TAP-Kassette. Die Dateien bleiben in dieser Sitzung.',
+        localSpectrumRom: 'System-ROM (16 KiB)',
+        localSpectrumEditorRom: '128K-Editor-ROM (16 KiB)',
+        localSpectrumBasicRom: '48K-BASIC-ROM (16 KiB)',
+        localSpectrumTape: 'Kassette (.tap, optional)',
         localXtInfo: 'Wähle ein Rohabbild mit 360 KiB, 720 KiB, 1,2 MB oder 1,44 MB.',
         tinyasmHelp: 'Bearbeite das Beispiel im Code-Tab und wähle Assemblieren & starten (TinyASM). Die Ausgabe erscheint im Controller. Du kannst auch eine ASCII-ASM-Datei importieren. Mit Abbild speichern bleiben Quelltext, Listing und COM-Datei erhalten.',
         tinyasmSource: 'ASM-Quelltext (optional)',
@@ -270,7 +281,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
         });
         return () => { active = false; };
     }, [mediaAllowed]);
-    const availableMedia = libraryMedia.filter(item => mediaAllowed || item.localFloppy || item.guestPackage?.localOnly);
+    const availableMedia = libraryMedia.filter(item => mediaAllowed || item.localFloppy || item.localSpectrum || item.guestPackage?.localOnly);
     const matchingMedia = availableMedia.map(item => localizedMedia(item, locale))
         .filter(item => matchesType(item.machine) && matchesTitle(item.title));
     const [circuits, setCircuits] = React.useState(null);
@@ -984,7 +995,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                 {item.supportSource && <div>
                                                     <a href={item.supportSource.url} target="_blank" rel="noopener noreferrer">{item.supportSource.title}</a>
                                                 </div>}
-                                                {item.aceKim ? aceKimLicenses.map(({label, url}) => <div key={label}>
+                                                {item.localSpectrum ? t('localSpectrumInfo') : item.aceKim ? aceKimLicenses.map(({label, url}) => <div key={label}>
                                                     <a href={url} target="_blank" rel="noopener noreferrer">{label} · MIT</a>
                                                 </div>) : item.licenseFile ? <a href={libraryLicenseUrl(item)} target="_blank" rel="noopener noreferrer">
                                                     {item.license}
@@ -1020,6 +1031,10 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                                 return await onOpenExample('kim1-wired-io', false, {kim1Tape});
                                                             }
                                                             if (item.kim1Basic) return await runKim1Basic(item, build.signal);
+                                                            if (item.localSpectrum) {
+                                                                const {config, fetcher} = await readLocalSpectrum(item, selectedFiles, build.signal);
+                                                                return await onRun(config, {fetcher, signal: build.signal});
+                                                            }
                                                             if (item.localFloppy) {
                                                                 const download = nativeFloppy ? {invoke: window.__TAURI__.core.invoke, artifacts: guestArtifacts} : undefined;
                                                                 const sources = preparesFloppy && !hasFloppy && autoGuest ?

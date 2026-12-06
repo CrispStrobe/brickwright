@@ -954,3 +954,39 @@ test('a cancelled circuit-open leaves Machines available for another run', async
     assert.equal(closes, 1);
     assert.equal(errors.mock.callCount(), 0, 'successful dismissal should end state updates');
 });
+
+test('restricted Machines can boot a local 128K Spectrum with both selected ROMs', async t => {
+    const key = 'BW_REMOTE_MACHINE_IMAGES_POLICY';
+    const previous = process.env[key];
+    process.env[key] = 'deny';
+    t.after(() => {
+        if (previous === undefined) delete process.env[key];
+        else process.env[key] = previous;
+    });
+    const MachineManager = await loadManager();
+    const boot = [];
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store: createMemoryMachineStore(), preferredMachine: 'zx128', locale: 'en', onClose() {},
+            onRun: (config, opts) => runMachineConfig(config, {...opts, dispatch: payload => boot.push(payload)})
+        }));
+    });
+    try {
+        const row = renderer.root.findByProps({'data-machine-media': 'local-zx128'});
+        const run = () => row.findAllByType('button').find(button => button.props.children === 'Run');
+        const choose = (slot, bytes) => row.findByProps({'data-testid': `bw-mm-zx128-${slot}`})
+            .props.onChange({target: {files: [new File([bytes], `${slot}.rom`)]}});
+        const editor = new Uint8Array(16384).fill(0x12);
+        const basic = new Uint8Array(16384).fill(0x34);
+        assert.equal(run().props.disabled, true);
+        act(() => choose('rom0', editor));
+        assert.equal(run().props.disabled, true);
+        act(() => choose('rom1', basic));
+        assert.equal(run().props.disabled, false);
+        await act(async () => { await run().props.onClick(); });
+        assert.equal(boot.length, 1);
+        assert.equal(boot[0].spectrum.kind, 'zx128');
+        assert.deepEqual(boot[0].spectrum.entries, {rom0: editor, rom1: basic});
+    } finally { renderer.unmount(); }
+});
