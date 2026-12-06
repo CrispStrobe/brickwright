@@ -3415,9 +3415,14 @@ class PseudocodeImporter extends React.Component {
             }
             this.setState({busy: true, status: this.L.stcFirmwareLoading});
             await new Promise((resolve, reject) => {
-                const timeout = setTimeout(() => reject(new Error('Circuit loading timed out')), 15000);
+                let timedOut = false;
+                const timeout = setTimeout(() => {
+                    timedOut = true;
+                    reject(new Error('Circuit loading timed out'));
+                }, 15000);
                 window.dispatchEvent(new CustomEvent('bw-load-firmware-circuit', {detail: {
                     data: circuit,
+                    isCurrent: () => !timedOut && applied.isCurrent(),
                     onLoaded: () => { clearTimeout(timeout); resolve(); },
                     onError: error => { clearTimeout(timeout); reject(error); }
                 }}));
@@ -6547,9 +6552,13 @@ ${pseudo}`;
 
     applyMachineCircuit (data, {isCurrent} = {}) {
         return new Promise((resolve, reject) => {
-            const timer = setTimeout(() => reject(new Error('Circuit Designer did not accept the machine change.')), 15000);
+            let timedOut = false;
+            const timer = setTimeout(() => {
+                timedOut = true;
+                reject(new Error('Circuit Designer did not accept the machine change.'));
+            }, 15000);
             window.dispatchEvent(new CustomEvent('bw-load-firmware-circuit', {detail: {
-                data, machineSwitch: true, isCurrent,
+                data, machineSwitch: true, isCurrent: () => !timedOut && isCurrent?.() !== false,
                 onLoaded: () => { clearTimeout(timer); resolve(); },
                 onError: error => { clearTimeout(timer); reject(error); }
             }}));
@@ -6657,11 +6666,12 @@ ${pseudo}`;
                     preserveWiring: Boolean(replacement && replacement === plan?.rewired),
                     keepPythonDraft: Boolean(pythonProfile)});
             }
-            if (!owns() || this.activeCodeMachine() !== (deviceId || null)) return;
+            const selectionCurrent = () => owns() && this.activeCodeMachine() === (deviceId || null);
+            if (!selectionCurrent()) return;
             vm.stopAll?.();
             this.stopCodeRun();
-            if (replacement) await this.applyMachineCircuit(replacement);
-            if (!owns() || this.activeCodeMachine() !== (deviceId || null)) return;
+            if (replacement) await this.applyMachineCircuit(replacement, {isCurrent: selectionCurrent});
+            if (!selectionCurrent()) return;
             if (pythonProfile) await this.applyPythonRunProfile(pythonProfile);
             if (basicEditor) {
                 await this.switchTab(basicEditor);
