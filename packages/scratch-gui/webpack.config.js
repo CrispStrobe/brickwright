@@ -65,6 +65,7 @@ const preserveProofAssetInfo = ({filename}) =>
         filename.replace(/\\/g, '/').startsWith('static/crispbasic-sdl/') ||
         filename.replace(/\\/g, '/').startsWith('static/ack-wasm-cpm/') ||
         filename.replace(/\\/g, '/').startsWith('static/pico-logo/') ||
+        filename.replace(/\\/g, '/').startsWith('static/crisplogo-compiler/') ||
         filename.replace(/\\/g, '/').startsWith('static/pascal-p5/') ||
         filename.replace(/\\/g, '/').startsWith('static/ack-em22/') ||
         filename.replace(/\\/g, '/').startsWith('static/ack-emvm/') ||

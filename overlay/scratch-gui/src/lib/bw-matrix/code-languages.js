@@ -17,6 +17,7 @@ import {machinePseudocodeProfileFor} from '../machine-pseudocode.js';
 import {pythonCodeProfiles, usesMicrobitPythonSimulator} from '../python-code-profiles.js';
 import {crispBasicAvrAvailable, crispBasicCpmAvailable, crispBasicConsoleLabel, crispBasicConsoleRoute, crispBasicConsoleTargets,
     crispBasicSourceTargets} from '../crispbasic-compiler.js';
+import {logoEmAvailable, logoEmLabel, logoEmProfile, logoEmTargets} from '../logo-compact-compiler.js';
 
 export const ACK_BASIC_PROFILE = 'ack-basic';
 
@@ -286,7 +287,9 @@ const definitions = {
             device === DOS_SOURCE_LANGUAGES.sql ? [run('sqlite-dos', 'SQLite on FreeDOS', 'guest', remoteImages)] : []},
     logo: {label: 'Logo', editor: device => device === DOS_SOURCE_LANGUAGES.logo,
         routes: ({device}) => device === DOS_SOURCE_LANGUAGES.logo ?
-            [run('guest-program', 'Machine library program', 'guest')] : []},
+            [run('guest-program', 'Machine library program', 'guest')] :
+            !device ? logoEmTargets.filter(target => logoEmAvailable(device, target))
+                .map(target => run(logoEmProfile(target), logoEmLabel(target))) : []},
     nqc: {label: 'NQC', inApp: true, editor: device => device === 'rcx',
         routes: ({device}) => !device || device === 'rcx' ? [run('robot-lab-rcx', 'Robot Lab · RCX')] : []},
     cp1: {label: 'CP1', editor: device => device === 'kosmos-cp1',

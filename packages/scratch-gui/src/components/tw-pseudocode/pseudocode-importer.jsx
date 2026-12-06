@@ -59,6 +59,8 @@ import {libraryMedia, loadLibraryFloppy, loadPicoBasicFirmware, openLibraryMedia
 import {runCpmForth, runMachineConfig} from '../../lib/bw-machines/run-machine.js';
 import {resolveGuestDownloads} from '../../lib/bw-machines/guest-downloads.js';
 import {logoStarter, readBerkeleyLogoCode} from '../../lib/bw-machines/berkeley-logo.js';
+import {LOGO_BERKELEY_PROFILE, logoDiagnostic, logoEmAvailable, logoEmLabel, logoEmProfile, logoEmRoute, logoEmTargetFor,
+    logoEmTargets, prepareCompactLogo} from '../../lib/logo-compact-compiler.js';
 import {readSqliteCode, sqliteSandboxWorksheet, sqliteWorksheet} from '../../lib/bw-machines/sqlite-dos.js';
 import {recordProjectEdit} from '../../lib/bw-undo-coordinator.js';
 import {loadProjectPreservingHistory} from '../../lib/bw-project-history.js';
@@ -176,6 +178,7 @@ const L10N = {
     en: {
         runSql: 'Run SQL',
         runLogo: 'Run Logo',
+        logoEmCompiling: model => `Compiling Logo for ${model}…`,
         smallCRunHint: 'Build and run this source with Small-C on 8086 DOS.',
         tpasmAssemble: 'Assemble (TPASM)',
         tpasmRunHint: 'Cross-assemble this source in FreeDOS. Download PROG.HEX in Controller.',
@@ -604,6 +607,7 @@ const L10N = {
         cowgolRequiresStageSource: 'Die Scratch-Bühne benötigt Cowgol-Quelltext ohne Hardware-Deklarationen.',
         runSql: 'SQL ausführen',
         runLogo: 'Logo ausführen',
+        logoEmCompiling: model => `Logo wird für ${model} kompiliert…`,
         smallCRunHint: 'Kompiliere und starte den Quelltext mit Small-C unter 8086-DOS.',
         tpasmAssemble: 'Assemblieren (TPASM)',
         tpasmRunHint: 'Assembliere diesen Quelltext in FreeDOS. Lade PROG.HEX im Controller herunter.',
@@ -1639,6 +1643,7 @@ class PseudocodeImporter extends React.Component {
             ...authored,
             lang: program.language, libraryProgram: program, picoBasicMachine: null,
             ...(program.language === 'sql' && {sqlProfile: 'sqlite-dos'}),
+            ...(program.language === 'logo' && {logoProfile: null}),
             libraryTarget: program.basicProfile || virtualOnly ? program.machine : null,
             status: '', output: null,
             ...(program.language === 'asm' ? {asmMode: 'source', asmRunDevice: null, blinkChoice: null} : {}),
@@ -1786,6 +1791,60 @@ class PseudocodeImporter extends React.Component {
             this.finishLibraryBuild(build, isCurrent);
         }
     };
+
+    selectedLogoProfile () {
+        const {logoProfile, libraryProgram} = this.state;
+        if (libraryProgram?.language === 'logo') return LOGO_BERKELEY_PROFILE;
+        const target = logoEmTargetFor(logoProfile);
+        if (target) return logoEmAvailable(null, target) ? logoProfile : LOGO_BERKELEY_PROFILE;
+        // Without downloadable machine images, the offline EM44 route is the default.
+        return !logoProfile && !remoteMachineImagesAllowed() && logoEmAvailable(null, 'em44') ?
+            logoEmProfile('em44') : LOGO_BERKELEY_PROFILE;
+    }
+
+    async runCompactLogo (target, download = false) {
+        const {lang, buffers, logoProfile} = this.state;
+        const route = logoEmRoute(null, target);
+        if (lang !== 'logo' || this.selectedLogoProfile() !== logoEmProfile(target) || !route ||
+            this._unmounted || this.state.busy || this.state.running) return;
+        const source = this.activeCode();
+        if (!source.trim()) return;
+        const label = logoEmLabel(target);
+        const codeRoute = this._codeRunRoute;
+        const vm = this.props.vm;
+        const controller = new AbortController();
+        const matchesSource = (state = this.state) => state.lang === lang && state.buffers === buffers &&
+            state.logoProfile === logoProfile && this.props.vm === vm;
+        const build = {signal: controller.signal, abort: () => controller.abort(), matchesSource, stopOnCodeStop: !download};
+        this._libraryBuild = build;
+        const current = (state = this.state) => !this._unmounted && !build.signal.aborted &&
+            this._libraryBuild === build && this._codeRunRoute === codeRoute && !this.codeDevice() && matchesSource(state);
+        const filename = 'editor.lgo';
+        this.setState({busy: true, status: this.L.logoEmCompiling(target.toUpperCase()), output: null});
+        try {
+            const {c} = await prepareCompactLogo({source, filename, signal: build.signal});
+            if (!current()) return;
+            const image = await compileAck(c, route, {signal: build.signal});
+            if (!current()) return;
+            if (download) {
+                await downloadBlob(`logo-${target}.em`, new Blob([image], {type: 'application/octet-stream'}));
+            } else {
+                this._ackConsoleUnmirror?.();
+                await this.runAckConsole({...route, label, fullEm: true}, image, build.signal, current);
+            }
+            if (current()) this.setState({status: ''});
+        } catch (error) {
+            if (current()) {
+                // logoc and the compiled program both report FILE:LINE:COLUMN.
+                const diagnostic = logoDiagnostic(error.message) || logoDiagnostic(this.state.output);
+                this.setState({status: diagnostic && !String(error.message).includes(diagnostic.message) ?
+                    `${diagnostic.message}\n${error.message}` : String(error.message || error)});
+                if (diagnostic?.line && current()) this.setHighlightedLine(diagnostic.line);
+            }
+        } finally {
+            this.finishLibraryBuild(build, current);
+        }
+    }
 
     runHostedLogo = async () => {
         const source = this.activeCode();
@@ -3037,7 +3096,8 @@ class PseudocodeImporter extends React.Component {
             const {lang, buffers} = this.state;
             const document = isDosSourceLanguage(lang) ? createCodeDocument({
                 lang, code: buffers[lang] || '',
-                target: lang === 'sql' && this.selectedSqlProfile() === 'sqlite-in-app' ? null : DOS_SOURCE_LANGUAGES[lang]
+                target: (lang === 'sql' && this.selectedSqlProfile() === 'sqlite-in-app') ||
+                    (lang === 'logo' && this.selectedLogoProfile() !== LOGO_BERKELEY_PROFILE) ? null : DOS_SOURCE_LANGUAGES[lang]
             }) : this.codeDocumentSnapshot();
             localStorage.setItem(BW_AUTOSAVE_KEY, serializeCodeDocument(document));
             this._codeSaveError = null;
@@ -6420,7 +6480,8 @@ ${pseudo}`;
         if (isDosSourceLanguage(lang)) {
             const device = this.codeDevice();
             if ((!device || device === DOS_SOURCE_LANGUAGES[lang]) &&
-                (lang === 'sql' || remoteMachineImagesAllowed())) return true;
+                (lang === 'sql' || remoteMachineImagesAllowed() ||
+                    (lang === 'logo' && logoEmTargets.some(target => logoEmAvailable(null, target))))) return true;
             return libraryProgram?.language === lang || this.state.lang === lang ||
                 ((!device || device === DOS_SOURCE_LANGUAGES[lang]) && Boolean(this.state.buffers[lang]?.trim()));
         }
@@ -6493,6 +6554,7 @@ ${pseudo}`;
 
     codeDevice () {
         if (this.state.lang === 'sql') return this.selectedSqlProfile() === 'sqlite-dos' ? 'i80386' : null;
+        if (this.state.lang === 'logo' && this.selectedLogoProfile() !== LOGO_BERKELEY_PROFILE) return null;
         return (this.state.lang === 'asm' && this.state.asmRunDevice) || this.state.libraryTarget ||
             this.currentDevice() || (this.state.lang === 'logo' ? 'i8086' : null);
     }
@@ -10847,7 +10909,11 @@ ${document.code}` : document.code;
             'Run SQL boots SQLite on FreeDOS. Later runs use the same guest. Machines also accepts local media and a saved database.',
             'SQL ausführen startet SQLite unter FreeDOS. Weitere Läufe nutzen dieselbe Maschine. Unter Maschinen kannst du lokale Medien und eine gespeicherte Datenbank verwenden.'
         ));
-        const logoSetup = lang === 'logo' && this.state.libraryProgram?.language !== 'logo' && local(
+        const logoSetup = lang === 'logo' && this.state.libraryProgram?.language !== 'logo' &&
+            this.selectedLogoProfile() !== LOGO_BERKELEY_PROFILE ? local(
+                'Run compiles the compact console subset of Logo to C89 with logoc, builds it offline with ACK and shows its output in Controller. Words, procedures and integers from -32767 to 32767 work; turtle graphics, lists, floating point and input are refused with the line logoc reports.',
+                'Ausführen übersetzt die kompakte Konsolen-Teilmenge von Logo mit logoc nach C89, baut sie offline mit ACK und zeigt die Ausgabe im Controller. Wörter, Prozeduren und Ganzzahlen von -32767 bis 32767 funktionieren; Turtle-Grafik, Listen, Gleitkommazahlen und Eingabe lehnt logoc mit Zeilenangabe ab.'
+            ) : lang === 'logo' && this.state.libraryProgram?.language !== 'logo' && local(
             'Run Logo boots the FreeDOS guest and shows its turtle display in Controller.',
             'Logo ausführen startet FreeDOS und zeigt die Turtle-Grafik im Controller.'
         );
@@ -11168,7 +11234,7 @@ ${document.code}` : document.code;
         const code = lang === 'pseudocode' && device ? `DEVICE ${device.toUpperCase()}\n` : '';
         const document = createCodeDocument({lang, code, target: device, runtime: this.codeRuntimeFor(lang, device)});
         const reset = {
-            ...this.codeDocumentState(document), authoredSources: {}, codeExampleTitle: null, sqlProfile: null,
+            ...this.codeDocumentState(document), authoredSources: {}, codeExampleTitle: null, sqlProfile: null, logoProfile: null,
             libraryProgram: null, libraryTarget: null, picoBasicMachine: null, basicProfileDevice: null,
             basicProfileOverride: false, pythonProfileOverride: false, machineModeOverride: false,
             languageModeOverride: false, profileMachineOverride: null, langMenuOpen: false,
@@ -12158,6 +12224,14 @@ ${document.code}` : document.code;
                                 <Icon name="run" />{this.L.runLogo}
                             </button>
                         )}
+                        {this.state.lang === 'logo' && logoEmTargetFor(this.selectedLogoProfile()) && (
+                            <button data-code-action="run" type="button" style={actionBtn}
+                                onClick={() => this.runCompactLogo(logoEmTargetFor(this.selectedLogoProfile()))}
+                                disabled={this.state.busy || this.state.running || !this.activeCode().trim()}
+                                data-testid={menu ? 'bw-code-logo-em-run-menu' : 'bw-code-logo-em-run'}>
+                                <Icon name="run" />{this.L.runLogo}
+                            </button>
+                        )}
                         {this.state.lang === 'logo' && this.state.libraryProgram?.language === 'logo' && (
                             <button data-code-action="run" type="button" onClick={this.runLibraryProgram} style={actionBtn}
                                 disabled={this.state.busy || !this.activeCode().trim()}
@@ -12419,7 +12493,8 @@ ${document.code}` : document.code;
                 .filter(device => device.id !== (codeDevice || null) && this.machinePermitsEditorMode(device.id))
                 .map(device => ({id: `machine:${device.id || ''}`, label: device.id ? device.label : this.L.noChips,
                     otherMachine: true})) : [];
-        const profileKind = !machine && language === 'sql' ? 'sql' : hasBasicOptions ? 'basic' : !machine && pythonProfile ? 'python' : hasAsmOptions ? 'asm' :
+        const profileKind = !machine && language === 'sql' ? 'sql' :
+            !machine && language === 'logo' && this.state.libraryProgram?.language !== 'logo' ? 'logo' : hasBasicOptions ? 'basic' : !machine && pythonProfile ? 'python' : hasAsmOptions ? 'asm' :
             !machine && (['c', 'javascript', 'cowgol'].includes(language) ||
                 isAckSourceLanguage(language) || (!['basic', 'pseudocode'].includes(language) && primary.run.length > 0)) ?
                 language : null;
@@ -12623,6 +12698,30 @@ ${document.code}` : document.code;
             }
             chooseProfile(selected);
         };
+        const renderLogoProfile = () => {
+            const selected = this.selectedLogoProfile();
+            const target = logoEmTargetFor(selected);
+            return <>
+                <label style={{whiteSpace: 'nowrap'}}>{this.L.profile}{' '}
+                    <select data-testid="bw-logo-profile" value={selected} disabled={this.state.busy}
+                        onChange={event => {
+                            this.cancelLibraryBuild();
+                            this.setState({logoProfile: event.target.value, libraryTarget: null, status: ''},
+                                () => this.writeAutosave());
+                        }}>
+                        <option value={LOGO_BERKELEY_PROFILE} disabled={!remoteMachineImagesAllowed()}>
+                            {german ? 'Berkeley Logo unter FreeDOS' : 'Berkeley Logo on FreeDOS'}
+                        </option>
+                        {logoEmTargets.filter(id => logoEmAvailable(null, id)).map(id =>
+                            <option key={id} value={logoEmProfile(id)}>{logoEmLabel(id)}</option>)}
+                    </select>
+                </label>
+                {target && <button type="button" disabled={this.state.busy || this.state.running || !this.activeCode().trim()}
+                    onClick={() => this.runCompactLogo(target, true)} data-testid="bw-logo-em-download">
+                    {german ? `${target.toUpperCase()}-Abbild speichern` : `Save ${target.toUpperCase()} image`}
+                </button>}
+            </>;
+        };
         const renderSqlProfile = () => {
             const attached = this.state.libraryProgram?.language === 'sql';
             const selected = this.selectedSqlProfile();
@@ -12710,7 +12809,8 @@ ${document.code}` : document.code;
         const profileOptions = profileKind && renderProfileOptions(profileInMenu,
             hasBasicOptions ? renderBasicOptions() : hasAsmOptions ? renderAsmOptions(profileInMenu) :
                 profileKind === 'python' ? renderPythonOptions() :
-                    profileKind === 'sql' ? renderSqlProfile() : renderRuntimeOptions(profileInMenu));
+                    profileKind === 'sql' ? renderSqlProfile() : profileKind === 'logo' ? renderLogoProfile() :
+                        renderRuntimeOptions(profileInMenu));
         const profileOptionsInMenu = profileKind && profileInMenu ? {
             label: german ? `${profileName}-Optionen` : `${profileName} options`,
             content: profileOptions

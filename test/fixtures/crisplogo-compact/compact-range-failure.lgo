@@ -1,0 +1,5 @@
+; Copyright 2026 Pico Logo fork contributors. MIT.
+make "value "32768
+print "before
+print difference :value 1
+print "after
