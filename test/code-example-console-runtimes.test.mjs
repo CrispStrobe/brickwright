@@ -134,6 +134,10 @@ for (const language of ['python', 'javascript']) {
             'from crisplib import crc16, popcount16\ncrc = crc16(b"123456789")\n' +
             'print(popcount16(crc >> 8, crc & 255), popcount16(256, 0))';
         assert.equal(normalize(await runWorker(runtime, popcountExample)), '7 -1');
+        const bcdClock = language === 'javascript' ?
+            'console.log(crispLib.bcdDecode(0x23) * 60 + crispLib.bcdDecode(0x59), crispLib.bcdDecode(0x1a));' :
+            'from crisplib import bcd_decode\nprint(bcd_decode(0x23) * 60 + bcd_decode(0x59), bcd_decode(0x1a))';
+        assert.equal(normalize(await runWorker(runtime, bcdClock)), '1439 -1');
         const stage = machineExamples('stage', language);
         assert.equal(stage.length, 12);
         for (const {id, source} of stage) {
