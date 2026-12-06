@@ -2803,8 +2803,9 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         sourceDebug?.dispose();
         sourceDebug = null;
         lastSourceHalt = null;
-        if (sourceBuilt?.debugInfo && typeof sourceBuilt.hex === 'string' &&
-            sourceBuilt.debugInfo.image?.digest === sourceDigest(sourceBuilt.hex) &&
+        const imageText = typeof sourceBuilt?.hex === 'string' ? sourceBuilt.hex : sourceBuilt?.debugImageText;
+        if (sourceBuilt?.debugInfo && typeof imageText === 'string' &&
+            sourceBuilt.debugInfo.image?.digest === sourceDigest(imageText) &&
             sourceBuilt.debugInfo.architecture === 'thumb') {
             sourceDebug = createSourceDebugController({
                 info: sourceBuilt.debugInfo, target, machine: createCortexMSourceMachine(target), onChange: emit,
@@ -4684,7 +4685,11 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                         'a raw .bin or .hex does not say where its bytes load on this chip ' +
                         '(a micro:bit V1 / Calliope .hex runs on the micro:bit V1 board)');
                 }
+                // A converted image (the micro:bit's HEX made an ELF) names the
+                // text its line map was built from, so the map can be checked.
                 return { hex: null, image: bytes, symbols: null, c: null,
+                    debugInfo: fw.debugInfo || null, sourceBreakpoints: fw.sourceBreakpoints || null,
+                    debugImageText: typeof fw.debugImageText === 'string' ? fw.debugImageText : null,
                     bytes: bytes.length, f_cpu: null, format: isElf ? 'elf' : 'uf2' };
             }
             // Otherwise the project's own device on its bench.

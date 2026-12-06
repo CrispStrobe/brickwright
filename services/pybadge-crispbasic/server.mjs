@@ -53,8 +53,11 @@ export function createPybadgeCompilerServer ({origins, build = buildPybadgeFirmw
         if (res.writableEnded || res.destroyed) return;
         let body;
         try { body = JSON.parse(raw); } catch { return send(400, {error: 'Invalid JSON.'}); }
-        if (!body || Object.keys(body).length !== 2 || body.contract !== 1 ||
-            typeof body.source !== 'string' || !body.source.trim()) {
+        // The micro:bit route can also return BASIC line sites (`lines: true`).
+        const keys = body && typeof body === 'object' ? Object.keys(body) : [];
+        const wantsLines = Boolean(microbit) && keys.includes('lines');
+        if (!body || keys.length !== (wantsLines ? 3 : 2) || (wantsLines && body.lines !== true) ||
+            body.contract !== 1 || typeof body.source !== 'string' || !body.source.trim()) {
             return send(400, {error: 'Expected non-empty CrispBASIC source and contract 1.'});
         }
         if (building) return send(409, {error: 'The compiler is busy.'});
@@ -70,7 +73,13 @@ export function createPybadgeCompilerServer ({origins, build = buildPybadgeFirmw
                 const hex = await buildAvr({...request, target: avrTarget});
                 payload = {contract: 1, target: avrTarget, hex};
             } else if (microbit) {
-                payload = {contract: 1, target: 'microbit-v2', hex: await buildMicrobit(request)};
+                if (wantsLines) {
+                    const {hex, lines} = await buildMicrobit({...request, lines: true});
+                    if (!Array.isArray(lines)) throw new Error('This compiler cannot return BASIC line information.');
+                    payload = {contract: 1, target: 'microbit-v2', hex, lines: {file: 'editor.bas', sites: lines}};
+                } else {
+                    payload = {contract: 1, target: 'microbit-v2', hex: await buildMicrobit(request)};
+                }
             } else if (esp8266) {
                 const image = await buildEsp8266(request);
                 payload = {contract: 1, target: 'esp8266', bootFormat: ESP8266_BASIC_BOOT_FORMAT, image: image.toString('base64')};

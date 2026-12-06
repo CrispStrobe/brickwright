@@ -83,6 +83,13 @@ When LabWired is bundled, **Run** and the green flag boot the same compiled
 firmware on its micro:bit V2 model. Controller shows serial and the live P0 output state. Stop uses the
 global Stop button. This route uses the nRF52833 model and the SDK firmware.
 
+For source debugging, Run sends `{"contract":1,"source":…,"lines":true}`. The
+service then builds with `--debug-lines` (GCC `-g`; the HEX is unchanged)
+and also returns `lines: {file: "editor.bas", sites: [{start, end, line}]}`,
+read from the ELF with `arm-none-eabi-objdump` (`ARM_GNU_PREFIX` selects
+another prefix). Only the micro:bit route takes `lines`; any other extra key
+is refused.
+
 Pass the editor URL and the compiler URL to
 `node scripts/verify-code-microbit-basic.mjs` to build two edited listings and
 check that the downloads contain distinct, valid HEX images.

@@ -9,6 +9,9 @@ import {compileSource} from '../../packages/crisp-basic/src/compiler/index.mjs';
 import {buildSdkC} from '../../packages/crisp-basic/src/compiler-sdk-targets.mjs';
 import {buildCompiledC, resolveCompilerTarget} from '../../packages/crisp-basic/src/compiler-targets.mjs';
 import {AVR_BASIC_DEVICES} from '../../overlay/scratch-gui/src/lib/bw-debug/avr-basic-firmware.js';
+import {withBasicLineMarkers} from '../../overlay/scratch-gui/src/lib/basic-source-lines.js';
+import {hexToSegments} from 'bw-board/hex-app-region.js';
+import {basicSitesFromDecodedLines} from '../basic-firmware-lines.mjs';
 
 const sdkFixture = fileURLToPath(new URL('./simulation-startup.cpp', import.meta.url));
 
@@ -97,15 +100,27 @@ export async function buildPybadgeFirmware ({source, work, name = 'program', uar
     return elf;
 }
 
-export async function buildMicrobitFirmware ({source, work, signal}) {
+/**
+ * The micro:bit V2 HEX. With `lines`, the C carries `#line` markers for
+ * editor.bas and the SDK build adds -g (the HEX is unchanged); the result is
+ * then `{hex, lines}`, the BASIC line sites read from the ELF's DWARF.
+ */
+export async function buildMicrobitFirmware ({source, work, signal, lines = false,
+    objdump = (process.env.ARM_GNU_PREFIX || 'arm-none-eabi-') + 'objdump'}) {
     const target = 'microbit-v2';
     const sourcePath = join(work, 'program.c');
     const archive = join(work, 'firmware.zip');
-    await writeFile(sourcePath, compileSource(source, {target, filename: 'editor.bas'}).c);
+    const c = compileSource(source, {target, filename: 'editor.bas'}).c;
+    await writeFile(sourcePath, lines ? withBasicLineMarkers(c, {basicPath: 'editor.bas', cPath: 'program.c', stride: 0}) : c);
     const builder = fileURLToPath(new URL('../../packages/crisp-basic/scripts/build-sdk-target.py', import.meta.url));
     await runCompilerProcess(process.env.PYTHON || 'python3', [builder, sourcePath, '--target', target,
-        '-o', archive, '--timeout-ms', '290000', '--platformio', process.env.PLATFORMIO || 'pio'], 'micro:bit SDK build', signal);
-    return execFileSync('unzip', ['-p', archive, 'firmware.hex'], {encoding: 'utf8', maxBuffer: 2 * 1024 * 1024});
+        '-o', archive, '--timeout-ms', '290000', '--platformio', process.env.PLATFORMIO || 'pio',
+        ...(lines ? ['--debug-lines'] : [])], 'micro:bit SDK build', signal);
+    const hex = execFileSync('unzip', ['-p', archive, 'firmware.hex'], {encoding: 'utf8', maxBuffer: 2 * 1024 * 1024});
+    if (!lines) return hex;
+    const table = execFileSync(objdump, ['--dwarf=decodedline', join(work, 'firmware.elf')],
+        {encoding: 'utf8', maxBuffer: 64 * 1024 * 1024});
+    return {hex, lines: basicSitesFromDecodedLines(table, {file: 'editor.bas', segments: hexToSegments(hex)})};
 }
 
 export async function buildAvrFirmware ({source, target, work, signal}) {

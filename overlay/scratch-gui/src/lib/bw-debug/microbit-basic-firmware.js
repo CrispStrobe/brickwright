@@ -75,22 +75,50 @@ export function validateBasicFirmwareHex (hex, {label, flashStart, flashEnd, ram
     return hex;
 }
 
-export async function buildMicrobitBasicHex (source, signal) {
+/**
+ * A compile service's BASIC line sites (`{file, sites}`), kept only when well
+ * formed and inside the board's application flash; null when none remain.
+ */
+export function basicFirmwareLineSites (lines, {flashStart, flashEnd}) {
+    if (!lines || lines.file !== 'editor.bas' || !Array.isArray(lines.sites)) return null;
+    const sites = lines.sites.filter(site => site && [site.start, site.end, site.line].every(Number.isSafeInteger) &&
+        site.start >= flashStart && site.end <= flashEnd && site.start < site.end && site.line >= 1)
+        .map(({start, end, line}) => ({start, end, line}));
+    return sites.length ? sites : null;
+}
+
+/**
+ * Compile on the configured service. With `lines`, ask for BASIC line sites
+ * too; a service from before that option refuses the extra key (HTTP 400),
+ * and the build is then repeated without it, so Run never depends on it.
+ */
+export async function buildMicrobitBasicFirmware (source, signal, {lines = false, url = endpoint,
+    fetcher = (...args) => fetch(...args)} = {}) {
     signal.throwIfAborted();
     const controller = new AbortController();
     const cancel = () => controller.abort(signal.reason);
     signal.addEventListener('abort', cancel, {once: true});
     const timer = setTimeout(() => controller.abort(new Error('The micro:bit compiler timed out.')), 310_000);
+    const request = async withLines => {
+        const response = await fetcher(url, {method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(withLines ? {source, contract: 1, lines: true} : {source, contract: 1}),
+            signal: controller.signal});
+        return {response, result: await response.json()};
+    };
     try {
-        const response = await fetch(endpoint, {method: 'POST', headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({source, contract: 1}), signal: controller.signal});
-        const result = await response.json();
+        let {response, result} = await request(lines);
+        if (lines && response.status === 400) ({response, result} = await request(false));
         if (!response.ok) throw Object.assign(new Error(result.error || `micro:bit compiler HTTP ${response.status}`),
             {line: result.line, column: result.column});
         if (result.contract !== 1 || result.target !== 'microbit-v2') throw new Error('The compiler returned the wrong firmware target.');
-        return validateMicrobitBasicHex(result.hex);
+        return {hex: validateMicrobitBasicHex(result.hex),
+            lines: lines ? basicFirmwareLineSites(result.lines, {flashStart: 0, flashEnd: 0x80000}) : null};
     } finally {
         clearTimeout(timer);
         signal.removeEventListener('abort', cancel);
     }
+}
+
+export async function buildMicrobitBasicHex (source, signal, options = {}) {
+    return (await buildMicrobitBasicFirmware(source, signal, options)).hex;
 }

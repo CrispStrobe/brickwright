@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import {once} from 'node:events';
 import test from 'node:test';
-import {readMicrobitP0Output, validateMicrobitBasicHex} from '../overlay/scratch-gui/src/lib/bw-debug/microbit-basic-firmware.js';
+import {basicFirmwareLineSites, buildMicrobitBasicFirmware, readMicrobitP0Output, validateMicrobitBasicHex}
+    from '../overlay/scratch-gui/src/lib/bw-debug/microbit-basic-firmware.js';
 import {readCalliopeOutputs, validateCalliopeBasicHex} from '../overlay/scratch-gui/src/lib/bw-debug/calliope-basic-firmware.js';
 import {createPybadgeCompilerServer} from '../services/pybadge-crispbasic/server.mjs';
 
@@ -88,4 +89,46 @@ test('the compile service separates the opt-in micro:bit HEX from the PyBadge EL
     assert.deepEqual(await (await request('/compile')).json(), {contract: 1, elf: Buffer.from('pybadge').toString('base64')});
     assert.equal((await request('/compile/calliope')).status, 404);
     assert.equal((await request('/compile/microbit-v2', {source: 'PRINT 42', contract: 1, target: 'calliope'})).status, 400);
+});
+
+test('the micro:bit route returns BASIC line sites only when asked, and only there', async t => {
+    const origin = 'http://127.0.0.1:4197';
+    const calls = [];
+    const server = createPybadgeCompilerServer({origins: [origin],
+        build: async () => Buffer.from('pybadge'),
+        buildMicrobit: async request => {
+            calls.push(request.lines);
+            return request.lines ? {hex: valid, lines: [{start: 8, end: 10, line: 1}]} : valid;
+        }}).listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    t.after(() => new Promise(resolve => server.close(resolve)));
+    const request = (path, body) => fetch(`http://127.0.0.1:${server.address().port}${path}`, {method: 'POST',
+        headers: {origin, 'content-type': 'application/json'}, body: JSON.stringify(body)});
+    assert.deepEqual(await (await request('/compile/microbit-v2', {contract: 1, source: 'PRINT 1', lines: true})).json(),
+        {contract: 1, target: 'microbit-v2', hex: valid, lines: {file: 'editor.bas', sites: [{start: 8, end: 10, line: 1}]}});
+    assert.equal((await request('/compile/microbit-v2', {contract: 1, source: 'PRINT 1', lines: false})).status, 400);
+    assert.equal((await request('/compile', {contract: 1, source: 'PRINT 1', lines: true})).status, 400,
+        'the PyBadge route takes no lines option');
+    assert.deepEqual(calls, [true]);
+});
+
+test('Code asks the micro:bit service for lines and falls back when an older service refuses them', async () => {
+    const bodies = [];
+    const reply = (status, body) => ({ok: status < 300, status, json: async () => body});
+    const old = async (url, {body}) => {
+        bodies.push(JSON.parse(body));
+        return bodies.length === 1 ? reply(400, {error: 'Expected non-empty CrispBASIC source and contract 1.'}) :
+            reply(200, {contract: 1, target: 'microbit-v2', hex: valid});
+    };
+    const built = await buildMicrobitBasicFirmware('PRINT 1', new AbortController().signal,
+        {lines: true, url: 'http://x/c', fetcher: old});
+    assert.deepEqual(bodies.map(body => 'lines' in body), [true, false]);
+    assert.deepEqual(built, {hex: valid, lines: null});
+    const current = async () => reply(200, {contract: 1, target: 'microbit-v2', hex: valid,
+        lines: {file: 'editor.bas', sites: [{start: 8, end: 10, line: 1}, {start: 0x90000, end: 0x90002, line: 2}]}});
+    assert.deepEqual((await buildMicrobitBasicFirmware('PRINT 1', new AbortController().signal,
+        {lines: true, url: 'http://x/c', fetcher: current})).lines, [{start: 8, end: 10, line: 1}],
+    'a site outside the 512 KiB application flash is dropped');
+    assert.equal(basicFirmwareLineSites({file: 'x.bas', sites: [{start: 8, end: 10, line: 1}]},
+        {flashStart: 0, flashEnd: 0x80000}), null);
 });

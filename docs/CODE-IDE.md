@@ -239,6 +239,16 @@ the real compiler, toolchain and engine). A service from before the option
 refuses the extra key; Code then builds again without it and runs without
 source stops.
 
+**CrispBASIC on the micro:bit V2** takes the same route through its SDK
+build: the service's micro:bit route accepts `"lines": true`, lowers the C,
+and builds with CrispBASIC's `--debug-lines` (`-g` in the PlatformIO flags,
+CrispStrobe/crispbasic#130); PlatformIO's default build carries no line
+table. The HEX is byte-identical with and without it. Code converts the HEX
+to an ELF for LabWired and checks the map against the HEX text it came
+from. The same loop stops before each `PRINT` and steps 3, 4 from the last
+pass ([test](../test/microbit-basic-source-debug.test.mjs), with PlatformIO
+6.1.18 and the real engine). A download asks for no lines.
+
 **CP1** keeps both meanings of Step on one 8049. The session preserves the
 target's `cp1` kind (one teaching command) beside `insn` (one 8049
 instruction), and the toolbar offers the teaching command first. CP1's own
@@ -290,7 +300,7 @@ caller's `_bp` right above the return address, so each activation of a
 reentrant recursive function shows its own stack locals: in `fact(4)`, the
 three waiting activations read -10, -9 and -8 at the base case.
 
-Still to do: the other CrispBASIC targets (micro:bit V2 needs the same `lines` option in its compile service, which is not in this repository). The [production-browser journey](../scripts/verify-code-source-debug-browser.mjs)
+Still to do: the other CrispBASIC targets. The [production-browser journey](../scripts/verify-code-source-debug-browser.mjs)
 for the 8051 lesson passes all 20 checks in Chromium on macOS
 ([receipt](receipts/code-source-debug-20261204/README.md)). It is not yet a CI
 gate, because it needs the opt-in GPL toolchain files staged locally.

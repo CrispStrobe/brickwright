@@ -51,7 +51,7 @@ import {buildPybadgeBasic, pybadgeBasicRunAvailable, PYBADGE_BASIC_PROFILE, PYBA
     from '../../lib/bw-debug/pybadge-compile.js';
 import {buildCalliopeBasicFirmware, calliopeBasicRunAvailable, CALLIOPE_BASIC_BOARD, CALLIOPE_BASIC_PROFILE,
     CALLIOPE_BASIC_RUN_ACTION} from '../../lib/bw-debug/calliope-basic-firmware.js';
-import {buildMicrobitBasicHex, microbitV2HexToElf, microbitBasicFirmwareAvailable, microbitBasicRunAvailable,
+import {buildMicrobitBasicFirmware, microbitV2HexToElf, microbitBasicFirmwareAvailable, microbitBasicRunAvailable,
     MICROBIT_BASIC_SOURCE_PROFILE, MICROBIT_BASIC_FIRMWARE_ACTION, MICROBIT_BASIC_RUN_ACTION, MICROBIT_V2_LABWIRED_BOARD}
     from '../../lib/bw-debug/microbit-basic-firmware.js';
 import {loadLabwired} from '../../lib/labwired-engine.js';
@@ -9914,17 +9914,30 @@ ${document.code}` : document.code;
         try {
             if (!download && !await loadLabwired()) throw new Error('The LabWired simulator is unavailable in this build.');
             if (!build.current()) { build.finish(); return; }
-            const hex = await buildMicrobitBasicHex(source, build.signal);
+            // Run asks for BASIC line sites as well; a download needs only the HEX.
+            const {hex, lines} = await buildMicrobitBasicFirmware(source, build.signal, {lines: !download});
             if (download) {
                 if (build.current()) await this.saveBlob(hex, 'microbit-v2-basic.hex', 'text/plain', {allowBrowserShare: false});
             } else {
                 const bytes = await microbitV2HexToElf(hex);
                 if (!build.current()) { build.finish(); return; }
+                // The ELF is converted from this HEX: the map is checked against the HEX text.
+                let sourceDebug = {};
+                if (lines) {
+                    try {
+                        sourceDebug = {debugImageText: hex, sourceBreakpoints: [...this.state.ideBreakpoints],
+                            debugInfo: firmwareLineDebugInfo(lines, {source: this.codeSourceDebugIdentity(source, 'basic'),
+                                imageText: hex, authoredFile: 'editor.bas'})};
+                    } catch (error) {
+                        console.warn('No source map for this micro:bit image:', error.message);
+                    }
+                }
                 showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
                     window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
                 this.deliverAssembly({format: 'firmware', target: 'microbit', kind: 'labwired',
                     labwiredChip: MICROBIT_V2_LABWIRED_BOARD,
-                    firmware: {name: 'microbit-v2-basic.elf', bytes, device: 'microbit', focusController: true}}, null, '');
+                    firmware: {name: 'microbit-v2-basic.elf', bytes, device: 'microbit', focusController: true, ...sourceDebug}},
+                null, '');
             }
             if (build.finish()) this.setState({busy: false, status: ''});
         } catch (error) {

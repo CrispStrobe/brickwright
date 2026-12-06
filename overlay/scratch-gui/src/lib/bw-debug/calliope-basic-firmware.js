@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {remoteToolchainsAllowed} from '../distribution-policy.js';
-import {validateBasicFirmwareHex} from './microbit-basic-firmware.js';
+import {basicFirmwareLineSites, validateBasicFirmwareHex} from './microbit-basic-firmware.js';
 
 export const CALLIOPE_BASIC_TARGET = 'calliope-mini-v1';
 export const CALLIOPE_BASIC_PROFILE = `source:${CALLIOPE_BASIC_TARGET}`;
@@ -34,11 +34,7 @@ const FLASH_END = 0x3c000;
 
 /** The service's BASIC line sites, kept only when well formed and inside the application flash. */
 export function calliopeLineSites (lines) {
-    if (!lines || lines.file !== 'editor.bas' || !Array.isArray(lines.sites)) return null;
-    const sites = lines.sites.filter(site => site && [site.start, site.end, site.line].every(Number.isSafeInteger) &&
-        site.start >= FLASH_START && site.end <= FLASH_END && site.start < site.end && site.line >= 1)
-        .map(({start, end, line}) => ({start, end, line}));
-    return sites.length ? sites : null;
+    return basicFirmwareLineSites(lines, {flashStart: FLASH_START, flashEnd: FLASH_END});
 }
 
 /**
