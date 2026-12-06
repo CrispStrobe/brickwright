@@ -18,6 +18,7 @@ import {BLINK8086} from 'bw-board/i8086-machine.js';
 import {checkZ80Bench} from '../scripts/lib/circuit-retro-lessons.mjs';
 import {warningsBadge, warningsView} from '../overlay/scratch-gui/src/lib/circuit-panels-model.js';
 import {boardAtClockOrigin} from '../overlay/scratch-gui/src/lib/bw-debug/board-clock-origin.js';
+import {createDebugRunner} from '../overlay/scratch-gui/src/lib/bw-debug/debug-runner.js';
 
 import {MS_PROFILE} from 'bw-board/basic-machine-runner.js';
 import {createBasicStartup, isBundledMicrosoftBasic, microsoftBasicLine} from '../overlay/scratch-gui/src/lib/bw-debug/basic-startup.js';
@@ -454,6 +455,148 @@ for (const [id, widgetName, partId, width, height] of [
         }
     });
 }
+
+function frameClock(t) {
+    const descriptors = new Map(['requestAnimationFrame', 'cancelAnimationFrame'].map(name =>
+        [name, Object.getOwnPropertyDescriptor(globalThis, name)]));
+    const callbacks = new Map();
+    let next = 0;
+    Object.defineProperty(globalThis, 'requestAnimationFrame', {
+        configurable: true, value: callback => {
+            callbacks.set(++next, callback);
+            return next;
+        }
+    });
+    Object.defineProperty(globalThis, 'cancelAnimationFrame', {
+        configurable: true, value: id => callbacks.delete(id)
+    });
+    t.after(() => {
+        for (const [name, descriptor] of descriptors) {
+            if (descriptor) Object.defineProperty(globalThis, name, descriptor);
+            else delete globalThis[name];
+        }
+    });
+    return {
+        pending: () => callbacks.size,
+        advance() {
+            const frame = [...callbacks.values()];
+            callbacks.clear();
+            for (const callback of frame) callback();
+        }
+    };
+}
+
+function wiredDisplayRunner (t, id) {
+    const {files, circuit, config} = bench(id);
+    const board = circuit.board;
+    board.advanceTo(30_000_000n);
+    const runtime = {circuitBoard: board};
+    const bytes = files.rom ? readFileSync(new URL(files.rom, examples)) : make6502LcdHelloRom(0x6000);
+    const runner = createDebugRunner({
+        vm: {runtime},
+        targetKind: 'eater6502',
+        machineConfig: config,
+        bootMedia: {slot: 'rom', name: files.rom || 'LCD Hello', bytes}
+    });
+    t.after(() => runner.destroy());
+    const panel = ControllerPanel.fromJSON(json(examples, files.controller));
+    return {runner, runtime, board, panel};
+}
+
+const videoHasPixels = widget => widget.state.signal === true &&
+    widget.state.rgba?.some((value, i) => i % 4 !== 3 && value > 30);
+
+function vdpShowsHello (widget) {
+    const {rgba, signal} = widget.state;
+    const {width} = widget.config;
+    if (!signal || !rgba || width !== 256) return false;
+    // The white glyphs in the centre of the ROM's Graphics I picture.
+    const glyphs = [
+        [0x42, 0x42, 0x42, 0x7e, 0x42, 0x42, 0x42, 0],
+        [0x7e, 0x40, 0x40, 0x7c, 0x40, 0x40, 0x7e, 0],
+        [0x40, 0x40, 0x40, 0x40, 0x40, 0x40, 0x7e, 0],
+        [0x40, 0x40, 0x40, 0x40, 0x40, 0x40, 0x7e, 0],
+        [0x3c, 0x42, 0x42, 0x42, 0x42, 0x42, 0x3c, 0]
+    ];
+    return glyphs.every((rows, column) => rows.every((expected, y) => {
+        let bits = 0;
+        for (let x = 0; x < 8; x++) {
+            const pixel = ((88 + y) * width + (13 + column) * 8 + x) * 4;
+            const white = rgba[pixel] > 200 && rgba[pixel + 1] > 200 && rgba[pixel + 2] > 200;
+            bits = (bits << 1) | Number(white);
+        }
+        return bits === expected;
+    }));
+}
+
+for (const [id, widgetName, lit] of [
+    ['eater6502-full-build', 'LCD', widget => widget.state.text?.includes('HI BRICKWRIGHT')],
+    ['eater6502-vdp-hello', 'Video', vdpShowsHello],
+    ['eater6502-crtc80', 'CRTC Screen', videoHasPixels],
+    ['aurora65-workstation', 'vgaMonitor', videoHasPixels]
+]) {
+    test(`${id} stays blank while its wired runner is paused and paints after Run`, async t => {
+        const {runner, runtime, board, panel} = wiredDisplayRunner(t, id);
+        const binding = bindPanelToBoard(panel, board);
+        t.after(() => binding.dispose());
+        const clock = frameClock(t);
+        const widget = panel.getWidget(widgetName);
+
+        await runner.start({paused: true});
+        assert.equal(runner.state().phase, 'paused', runner.state().message);
+        assert.equal(runner.board(), board);
+        assert.equal(runtime.bwRunBoard, board);
+        assert.equal(clock.pending(), 0, 'loading should not queue CPU execution');
+        const pausedTime = runner.timeMs();
+        for (let frame = 0; frame < 3; frame++) {
+            clock.advance();
+            binding.pumpDisplays();
+        }
+        assert.equal(runner.timeMs(), pausedTime);
+        const visible = widget.type === 'simplevga' ? videoHasPixels : lit;
+        assert.ok(!visible(widget), 'the display stays blank while the firmware is staged');
+
+        runner.resume();
+        for (let frame = 0; frame < 150 && !lit(widget); frame++) {
+            clock.advance();
+            binding.pumpDisplays();
+        }
+        assert.ok(lit(widget), 'Run displays the firmware output');
+        assert.ok(runner.timeMs() > pausedTime);
+        runner.pause();
+        const displayedTime = runner.timeMs();
+        assert.equal(clock.pending(), 0);
+        clock.advance();
+        binding.pumpDisplays();
+        assert.equal(runner.timeMs(), displayedTime);
+        assert.ok(lit(widget), 'Pause holds the current display');
+    });
+}
+
+test('reopening the 6502 VDP example clears the old picture before the new Run', async t => {
+    const previous = wiredDisplayRunner(t, 'eater6502-vdp-hello');
+    const before = bindPanelToBoard(previous.panel, previous.board);
+    t.after(() => before.dispose());
+    const current = wiredDisplayRunner(t, 'eater6502-vdp-hello');
+    const clock = frameClock(t);
+
+    await previous.runner.start();
+    const widget = previous.panel.getWidget('Video');
+    for (let frame = 0; frame < 150 && !vdpShowsHello(widget); frame++) {
+        clock.advance();
+        before.pumpDisplays();
+    }
+    assert.ok(vdpShowsHello(widget));
+    previous.runner.destroy();
+    before.dispose();
+
+    const after = bindPanelToBoard(previous.panel, current.board);
+    t.after(() => after.dispose());
+    await current.runner.start({paused: true});
+    after.pumpDisplays();
+    assert.equal(current.runner.state().phase, 'paused', current.runner.state().message);
+    assert.ok(!videoHasPixels(widget), 'the new blank frame replaces the previous HELLO picture');
+});
 
 test('the CRTC demo programs 80×32 and renders the last cell from CPU RAM', () => {
     const {files, circuit, config} = bench('eater6502-crtc80');
