@@ -5660,7 +5660,8 @@ ${pseudo}`;
             };
             detail.bootCompletion = {
                 resolve: () => finish(window.__bwPendingMedia?.detail === detail ? {status} : {}),
-                reject: error => finish({status: this.L.stError(error.message)})
+                reject: error => finish({status: this.L.stError(error.message)}),
+                cancel: () => finish({})
             };
             this._asmBlinkBoot = detail;
         }
