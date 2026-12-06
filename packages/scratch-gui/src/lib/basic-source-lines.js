@@ -18,7 +18,7 @@
 
 export const STATEMENT_STRIDE = 100000;
 
-const STATEMENT = /^(\s*)cb_line = (\d+)UL;\s*$/;
+const STATEMENT = /^(\s*)cb_line = (\d+)(?:UL)?;\s*$/;
 
 // ACK's C compiler emits one LIN per change of line number, so for em_int line
 // stops a stride of 0 keeps every statement on its editor line. It records the

@@ -5,8 +5,10 @@ import {tmpdir} from 'node:os';
 import {join, resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {Worker} from 'node:worker_threads';
+import {withBasicLineMarkers} from '../overlay/scratch-gui/src/lib/basic-source-lines.js';
 
 const LIMIT = 64 * 1024;
+const BASIC_FILE = 'editor.bas';
 const MACOS_EDITOR_ORIGIN = 'tauri://localhost';
 
 function isEditorOrigin (origin) {
@@ -83,8 +85,11 @@ export function createBasicFirmwareServer ({target, origins, compilerEntry, buil
         let body;
         try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); }
         catch { return send(400, {error: 'Invalid JSON.'}); }
-        if (!body || Object.keys(body).length !== 2 || body.contract !== 1 ||
-            typeof body.source !== 'string' || !body.source.trim()) {
+        // `lines: true` asks for BASIC line sites beside the HEX (source debugging).
+        const keys = body && typeof body === 'object' ? Object.keys(body) : [];
+        const wantsLines = body?.lines === true;
+        if (!body || keys.length !== (keys.includes('lines') ? 3 : 2) || (keys.includes('lines') && !wantsLines) ||
+            body.contract !== 1 || typeof body.source !== 'string' || !body.source.trim()) {
             return send(400, {error: 'Expected non-empty CrispBASIC source and contract 1.'});
         }
         if (building) return send(409, {error: 'The compiler is busy.'});
@@ -97,9 +102,15 @@ export function createBasicFirmwareServer ({target, origins, compilerEntry, buil
         try {
             const c = await compileInWorker(target, compilerUrl, body.source, controller.signal);
             work = await mkdtemp(join(tmpdir(), 'bw-basic-firmware-'));
-            const {hex} = await build({c, work, signal: controller.signal});
+            const lined = wantsLines ? withBasicLineMarkers(c, {basicPath: BASIC_FILE, cPath: 'program.c', stride: 0}) : c;
+            const {hex, lines} = await build({c: lined, work, signal: controller.signal,
+                ...(wantsLines ? {lines: true, basicFile: BASIC_FILE} : {})});
             status = 200;
             payload = {contract: 1, target, hex};
+            if (wantsLines) {
+                if (!Array.isArray(lines)) throw new Error('This compiler cannot return BASIC line information.');
+                payload.lines = {file: BASIC_FILE, sites: lines};
+            }
         } catch (error) {
             status = controller.signal.aborted ? 504 : 422;
             payload = {error: error.message, line: error.line, column: error.column};
