@@ -114,7 +114,7 @@ function fixture(t, options = {}) {
     };
     const bootMedia = Object.hasOwn(options, 'bootMedia') ? options.bootMedia
         : {slot: 'rom', name: 'original-test-firmware.bin', bytes: options.rom ?? firmware()};
-    const runner = createDebugRunner({vm, targetKind: 'cp1', bootMedia,
+    const runner = createDebugRunner({vm, targetKind: 'cp1', bootMedia, ownsRunner: options.ownsRunner,
         compilerUrl: 'https://compiler.invalid/must-not-be-used',
         machineConfig: {expansion, clockHz: 6000000, partId: 'trainer'},
         onChange: state => seen.push(state)});
@@ -466,3 +466,19 @@ for (const [label, bootMedia] of [
         assert.equal(f.board.timeNs, 100000000n);
     });
 }
+
+test('a retired CP1 controller cannot operate its keypad, breakpoints or CP2 cassette', async t => {
+    let owned = true;
+    const f = await fixture(t, {expansion: true, ownsRunner: () => owned}).start();
+    f.runner.pause();
+    assert.equal(f.runner.cp1Key('CAS', true), true);
+    assert.equal(f.runner.cp1Cassette('record'), undefined);
+    const before = f.runner.cp1Snapshot();
+    assert.equal(before.cp2Recording, 'recording');
+    owned = false;
+    assert.equal(f.runner.cp1Key('RUN', true), false);
+    assert.equal(f.runner.cp1ReleaseKeys().code, 'cancelled');
+    assert.equal(f.runner.cp1ToggleBreakpoint(5).code, 'cancelled');
+    assert.equal(f.runner.cp1Cassette('cancel').code, 'cancelled');
+    assert.deepEqual(f.runner.cp1Snapshot(), before);
+});

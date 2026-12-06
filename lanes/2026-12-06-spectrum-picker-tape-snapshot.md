@@ -22,3 +22,15 @@ An OpenSE BASIC probe selected a TZX through the app launch adapter, entered
 commands, and reopened both SNA and Z80 snapshots on fresh guests. Both
 guests listed, edited and ran the restored program. The Machine Manager
 mirror matched. The installed app was not launched.
+
+Reconciled the picker with the validated TAP intake from Brickwright #2433.
+TZX files now use Board's strict standard-speed parser before reaching the
+runner. Header-only, turbo, truncated, wrong-signature and bad-checksum
+files are rejected. A valid tape remains detectable by its content after
+renaming. The former picker accepted a header-only TZX.
+
+All 19 focused checks passed against Board's merged revision 96035c547,
+including the hosted assembler and SDCC cases. Media Lab #181 also ran the
+TZX lesson and cold-restored both SNA and Z80 on that revision. Board #846
+and #847 have landed. The application still awaits a Board pin that includes
+them, so this picker remains a draft.

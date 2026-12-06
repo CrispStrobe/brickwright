@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
+import {createRunnerOwnership} from '../overlay/scratch-gui/src/lib/bw-debug/runner-ownership.js';
 const source = readFileSync(new URL('../overlay/scratch-gui/src/lib/bw-debug/debug-runner.js', import.meta.url), 'utf8');
 const between = (a, b) => {
     const start = source.indexOf(a); assert.ok(start >= 0);
@@ -12,18 +13,23 @@ const between = (a, b) => {
 // inert collaborators. Attach runs its real entry up to engine selection, where
 // the authored project collaborator deliberately stops construction.
 function fixture () {
-    const sandbox = {assert, AbortController, bootMedia: null}; vm.createContext(sandbox);
+    const sandbox = {assert, AbortController, bootMedia: null, createRunnerOwnership}; vm.createContext(sandbox);
     const declarations = `let session = null;\n${between('    // Invalidate stop/start', '    let i8086ExecutionResult')}`;
     // The prepared-media owner participates in actual destroy ordering.
     const launch = between('    let cpmAutoRun = null;', '    /**\n     * Board time minus target time');
-    const method = between('        async snapshotAtaMaster()', '\n\n        /** Move the PC.');
+    const method = between('        ataSnapshotIdentity()', '\n\n        /** Move the PC.');
     const stop = between('        stop() {', '\n\n        setSpeed');
     const destroy = between('        destroy({preserveRuntime = false} = {}) {', '\n    };');
     const publication = between('    function runBoardUnavailable()', '    const runner = {');
+    const refusal = between('    function circuitMutationRefusal()', '    function historyMutationRefusal()');
     const attach = between('    async function attach(built) {', '        const device =');
     vm.runInContext(`
         ${declarations}
-        let destroyed = false, activeRunTo = null, vm = null;
+        let destroyed = false, activeRunTo = null;
+        const vm = {runtime: {}};
+        const runBoardOwners = new WeakMap();
+        const ownership = createRunnerOwnership(), claim = ownership.claim();
+        const ownsRunner = () => ownership.isCurrent(claim);
         let board = null, xtKeyboard = null, pcSerialInput = null, symbols = null, runToTarget = null, runToController = null;
         let unsubscribeBps = null, unsubscribeDebugEvents = null, unsubscribeDebugInputs = null;
         let debugEventsTarget = null, i8086ExecutionResult = null;
@@ -38,9 +44,15 @@ function fixture () {
         const resetEventBreakpointRuntime = () => {};
         ${launch}
         ${publication}
+        ${refusal}
         const runner = {${method}\n${stop}\n${destroy}};
         ${attach} throw new Error('authored-engine-construction-stop'); }
+        board = {};
+        publishRunBoard();
         globalThis.api = {runner, attach,
+            retire() {ownership.release();},
+            takeBoard() {runBoardOwners.set(vm.runtime, {runner: {}, board});},
+            startBasic() {vm.runtime.bwCrispBasicSimulation = {};},
             onAbort(fn) {i8086ExecutionLifetime.signal.addEventListener('abort',fn);},
             onRelease(fn) {releaseHook = fn;},
             set(t, s) {target = t; session = s;},
@@ -67,6 +79,47 @@ test('actual bridge requires active paused halted supported target, with zero su
         assert.equal(f.calls(), 0);
     }
 });
+for (const [label, loseOwnership] of [
+    ['Controller claim release', 'retire'],
+    ['same-board handoff', 'takeBoard'],
+    ['BASIC takeover', 'startBasic']
+]) {
+    test(`new ATA snapshot is refused before calling the supplier after ${label}`, async () => {
+        const f = fixture();
+        assert.ok(f.api.runner.ataSnapshotIdentity());
+        f.api[loseOwnership]();
+        assert.equal(f.api.runner.ataSnapshotIdentity(), null);
+        assert.equal((await f.api.runner.snapshotAtaMaster()).refused.code, 'snapshot-no-session');
+        assert.equal(f.calls(), 0);
+    });
+
+    test(`pending ATA snapshot refuses its result after ${label}`, async () => {
+        const f = fixture();
+        const gate = deferred();
+        f.target.snapshotAtaMaster = () => gate.promise;
+        const pending = f.api.runner.snapshotAtaMaster();
+        f.api[loseOwnership]();
+        gate.resolve(f.result);
+        assert.equal((await pending).refused.code, 'snapshot-stale-session');
+    });
+}
+
+test('the browser export identity follows the actual pause and changes after stop', () => {
+    const f = fixture();
+    const before = f.api.runner.ataSnapshotIdentity();
+    assert.ok(before);
+    f.intent('running');
+    assert.equal(f.api.runner.ataSnapshotIdentity(), null);
+    f.intent('paused');
+    f.state('running');
+    assert.equal(f.api.runner.ataSnapshotIdentity(), null);
+    f.state('halted');
+    assert.equal(f.api.runner.ataSnapshotIdentity(), before);
+    f.api.runner.stop();
+    f.intent('paused');
+    assert.notEqual(f.api.runner.ataSnapshotIdentity(), before);
+});
+
 test('returns exact result and structured refusal objects, preserves thrown error identity', async () => {
     const f = fixture(); assert.equal(await f.api.runner.snapshotAtaMaster(), f.result);
     const refused = {refused: {code:'ata-busy',reason:'DRQ'}};

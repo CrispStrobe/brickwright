@@ -9,7 +9,7 @@ const source = read(path);
 
 test('debugger teardown preserves an independently owned machine mirror', async () => {
     assert.equal(read('packages/scratch-gui/src/components/tw-pseudocode/debug-panel.jsx'), source);
-    const start = source.indexOf('    _teardownRunner () {');
+    const start = source.indexOf('    _teardownRunner (mediaBoot = null) {');
     const end = source.indexOf('    async runner () {', start);
     assert.ok(start >= 0 && end > start, 'actual teardown method is present');
     const stops = [];
@@ -18,7 +18,7 @@ test('debugger teardown preserves an independently owned machine mirror', async 
     const Owner = new Function('window', `return class { ${source.slice(start, end)} };`)(win);
     const setup = runner => Object.assign(new Owner(), {state: {runner}, props: {},
         _runnerPromise: null, _runnerOwnership: {release() {}}, releaseSamdButtons() {},
-        _invalidateHddDownload() {}, _mouseLeave() {}});
+        _invalidateHddDownload() {}, _cancelSessionImport() {}, _mouseLeave() {}});
     const idle = setup(null);
     idle._teardownRunner();
     assert.deepEqual(stops, [], 'an idle debugger cannot stop another owner’s mirror');

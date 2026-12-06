@@ -14,6 +14,8 @@ import {saveZ80} from 'bw-board/zx-z80file.js';
 const item = libraryMedia.find(entry => entry.id === 'opense-basic');
 const rom = new Uint8Array(0x4000);
 const asFile = (bytes, name) => new File([bytes], name);
+const tzxHeader = [0x5a, 0x58, 0x54, 0x61, 0x70, 0x65, 0x21, 0x1a, 1, 20];
+const tzxData = [0x10, 0xe8, 3, 3, 0, 0xff, 0x42, 0xbd];
 
 test('the OpenSE BASIC catalog pins the hosted ROM and offers optional tape and snapshot files', async () => {
     assert.equal(item.machine, 'zx48');
@@ -97,7 +99,7 @@ test('Restricted builds require the local ROM and never fetch it', async t => {
 test('the OpenSE launch preserves TZX and snapshot bytes independently and together', async () => {
     const candidate = {...item, localRom: {sha256: await sha256Hex(rom)}};
     const romFile = asFile(rom, 'opense.rom');
-    const tape = Uint8Array.of(0x5a, 0x58, 0x54, 0x61, 0x70, 0x65, 0x21, 0x1a, 1, 20);
+    const tape = Uint8Array.of(...tzxHeader, ...tzxData);
     const snapshot = Uint8Array.of(0x12, 0x34, 0x56);
     const tapeFile = asFile(tape, 'lesson.tzx');
     for (const extension of ['sna', 'z80']) {
@@ -155,6 +157,49 @@ test('the shipping Spectrum runner resumes a snapshot and publishes its video', 
         if (oldWindow === undefined) delete globalThis.window;
         else globalThis.window = oldWindow;
     }
+});
+
+test('OpenSE BASIC rejects a malformed TAP before the Machines launch can mount it', async () => {
+    const candidate = {...item, localRom: {sha256: await sha256Hex(rom)}};
+    const romFile = asFile(rom, 'opense.rom');
+    const validBlock = [3, 0, 0xff, 0x42, 0xbd];
+    for (const [bytes, reason] of [
+        [[3, 0, 0xff, 0x42], /block 1.*truncated/],
+        [[...validBlock, 3], /block 2.*truncated/],
+        [[...validBlock, 1, 0, 0xff], /block 2.*length/],
+        [[...validBlock, 3, 0, 0xff, 0x42, 0], /block 2.*checksum/]
+    ]) {
+        await assert.rejects(readOpenSeMedia(candidate, [
+            romFile, asFile(Uint8Array.from(bytes), 'broken.tap')
+        ]), reason);
+    }
+
+    const tape = Uint8Array.from([...validBlock, ...validBlock]);
+    const {config, fetcher} = await readOpenSeMedia(candidate, [romFile, asFile(tape, 'lesson.tap')]);
+    assert.deepEqual(fetcher(config.slots.tape).bytes, tape);
+});
+
+test('OpenSE BASIC rejects broken or unsupported TZX data before mounting a tape', async () => {
+    const candidate = {...item, localRom: {sha256: await sha256Hex(rom)}};
+    const romFile = asFile(rom, 'opense.rom');
+    for (const [file, bytes, reason] of [
+        ['header-only.tzx', tzxHeader, /no standard-speed data/i],
+        ['turbo.tzx', [...tzxHeader, ...tzxData, 0x11], /unsupported TZX block/i],
+        ['truncated.tzx', [...tzxHeader, ...tzxData.slice(0, -1)], /truncated TZX block/i],
+        ['bad-checksum.TZX', [...tzxHeader, ...tzxData.slice(0, -1), 0], /invalid TZX data block checksum/i],
+        ['wrong-format.tzx', [3, 0, 0xff, 0x42, 0xbd], /not a TZX file/i]
+    ]) {
+        await assert.rejects(readOpenSeMedia(candidate, [
+            romFile, asFile(Uint8Array.from(bytes), file)
+        ]), reason);
+    }
+
+    const tape = Uint8Array.of(...tzxHeader, ...tzxData);
+    const {config, fetcher} = await readOpenSeMedia(candidate, [romFile, asFile(tape, 'lesson.bin')]);
+    const {detail} = await runMachineConfig(config, {fetcher, dispatch () {}});
+    const machine = new Z80Machine({ula: true});
+    machine.insertTape(detail.spectrum.entries.tape);
+    assert.deepEqual(machine.tape.blocks, [{flag: 0xff, data: Uint8Array.of(0x42)}]);
 });
 
 test('selecting a .Z80 file of SNA length reaches the correct decoder in the real runner', async () => {

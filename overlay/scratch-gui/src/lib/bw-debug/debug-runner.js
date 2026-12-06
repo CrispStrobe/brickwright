@@ -641,7 +641,7 @@ let picoTerminalSequence = 0;
 let xv6TerminalSequence = 0;
 const runBoardOwners = new WeakMap();
 
-export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.vercel.app', targetKind = 'emulator', machineConfig = null, bootMedia = null, labwiredChip = null, labwiredBoardVariant = null, esp32S040McuId = null, esp32s3Console = 'uart0', onChange = () => {} }) {
+export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.vercel.app', targetKind = 'emulator', machineConfig = null, bootMedia = null, labwiredChip = null, labwiredBoardVariant = null, esp32S040McuId = null, esp32s3Console = 'uart0', ownsRunner = () => true, onChange = () => {} }) {
     let session = null;
     // Invalidate stop/start even when target and session references are reused.
     let sessionOperationOwner = {};
@@ -702,7 +702,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         runner.destroy();
     };
     const checkMediaLaunch = () => {
-        if (destroyed || circuitPreparation?.signal.aborted || mediaLaunchCancelled) return false;
+        if (destroyed || !ownsRunner() || circuitPreparation?.signal.aborted || mediaLaunchCancelled) return false;
         if (mediaLaunch && (mediaLaunch.cancelled || mediaLaunch.signal?.aborted ||
             (mediaLaunch.isCurrent && !mediaLaunch.isCurrent()))) {
             cancelMediaLaunch();
@@ -1083,10 +1083,17 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
 
     function circuitMutationRefusal() {
         let message;
-        if (vm?.runtime?.bwCrispBasicSimulation) message = 'Stop BASIC before changing or stepping the circuit debugger';
+        let code = 'circuit-owned';
+        if (destroyed) {
+            code = 'destroyed';
+            message = 'The debugger session has ended';
+        } else if (!checkMediaLaunch()) {
+            code = 'cancelled';
+            message = 'The debugger session is no longer active';
+        } else if (vm?.runtime?.bwCrispBasicSimulation) message = 'Stop BASIC before changing or stepping the circuit debugger';
         else if (runBoardUnavailable()) message = 'Another run has taken over the circuit board.';
         else return null;
-        return {accepted: false, code: 'circuit-owned', reason: message, unsupported: message, refused: message};
+        return {accepted: false, code, reason: message, unsupported: message, refused: message};
     }
 
     function historyMutationRefusal() {
@@ -1231,7 +1238,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         }
         // Event kinds do not imply a safe halt point. The target must explicitly
         // promise that interior facts are followed by an instruction retire.
-        if (!eventBreakpointDispatcher) return null;
+        if (!eventBreakpointDispatcher || circuitMutationRefusal()) return null;
         const failuresBefore = eventBreakpointFailures.length;
         let result;
         try {
@@ -1263,6 +1270,13 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
     function applyI8086Input(producer, payload, apply) {
         if (targetKind !== 'i8086') return apply();
         return applyRecordedTargetInput({target, recordingSession, producer, payload, apply});
+    }
+
+    function guardGuestInput(send) {
+        return (...args) => {
+            if (circuitMutationRefusal()) return false;
+            return send(...args);
+        };
     }
 
     function setStatus(phase, message = '') {
@@ -1865,9 +1879,9 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             });
         }
         if (typeof adapter.sendSerial === 'function') {
-            runner.sendSerial = (data) => adapter.sendSerial(typeof data === 'number'
+            runner.sendSerial = guardGuestInput((data) => adapter.sendSerial(typeof data === 'number'
                 ? [data & 0xff]
-                : Array.from(String(data), ch => ch.charCodeAt(0) & 0xff));
+                : Array.from(String(data), ch => ch.charCodeAt(0) & 0xff)));
         }
 
         const loaded = load8051Hex(wasm, built.hex);
@@ -2001,9 +2015,9 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         // byte, the two shapes the console produces.
         if (avrAdapter && typeof avrAdapter.sendSerial === 'function' &&
             avrAdapter.chip && avrAdapter.chip.usart) {
-            runner.sendSerial = (data) => avrAdapter.sendSerial(typeof data === 'number'
+            runner.sendSerial = guardGuestInput((data) => avrAdapter.sendSerial(typeof data === 'number'
                 ? [data & 0xff]
-                : Array.from(String(data), ch => ch.charCodeAt(0) & 0xff));
+                : Array.from(String(data), ch => ch.charCodeAt(0) & 0xff)));
         }
 
         // The real Blinkenrocket receives messages as audio on PA0/ADC6, not
@@ -2116,9 +2130,9 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         // RX into the program (task B11): UART0's receive FIFO, the same
         // both-shapes contract as the AVR and STM32 paths (bw-board #409).
         if (picoAdapter && typeof picoAdapter.sendSerial === 'function') {
-            runner.sendSerial = (data) => picoAdapter.sendSerial(typeof data === 'number'
+            runner.sendSerial = guardGuestInput((data) => picoAdapter.sendSerial(typeof data === 'number'
                 ? [data & 0xff]
-                : Array.from(String(data), ch => ch.charCodeAt(0) & 0xff));
+                : Array.from(String(data), ch => ch.charCodeAt(0) & 0xff)));
         }
 
         // Value resolver and variable wiring — same as AVR.
@@ -2257,10 +2271,11 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             output.push(byte);
         });
 
-        runner.sendSerial = data => input.write(typeof data === 'number' ? [data] :
+        const send = guardGuestInput(input.write);
+        runner.sendSerial = data => send(typeof data === 'number' ? [data] :
             typeof data === 'string' ? new TextEncoder().encode(data) : data);
         runner.terminal = {id: `pico-uart-${++picoTerminalSequence}`, kind: 'pico',
-            rows: TERMINAL_ROWS, cols: TERMINAL_COLS, subscribe: output.subscribe, send: input.write};
+            rows: TERMINAL_ROWS, cols: TERMINAL_COLS, subscribe: output.subscribe, send};
         terminalFrame = () => {
             output.deliver();
             input.flush();
@@ -2665,12 +2680,12 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             const feed = lwTarget && typeof lwTarget.feedSerial === 'function'
                 ? b => lwTarget.feedSerial(b)
                 : b => lwAdapter.feedSerial(b);
-            runner.sendSerial = (data) => {
+            runner.sendSerial = guardGuestInput((data) => {
                 const bytes = typeof data === 'number'
                     ? [data & 0xff]
                     : Array.from(String(data), ch => ch.charCodeAt(0) & 0xff);
                 for (const b of bytes) feed(b);
-            };
+            });
         } else {
             delete runner.sendSerial;
         }
@@ -2763,7 +2778,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         // pops the queue; a WFI-parked poll loop sees RXNE on its next
         // millisecond tick.
         if (f0Adapter && f0Adapter.feedSerial) {
-            runner.sendSerial = (data) => {
+            runner.sendSerial = guardGuestInput((data) => {
                 if (typeof data === 'number') {
                     f0Adapter.feedSerial(data & 0xff);
                     return;
@@ -2772,7 +2787,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                 for (let i = 0; i < text.length; i++) {
                     f0Adapter.feedSerial(text.charCodeAt(i));
                 }
-            };
+            });
         }
 
         publishDebugVariables();
@@ -2840,13 +2855,13 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         // RX: the adapter takes a byte or a byte list (a typed line arrives
         // as a string, the SerialConsole sends single keycodes as numbers).
         if (espAdapter && espAdapter.sendSerial) {
-            runner.sendSerial = (data) => {
+            runner.sendSerial = guardGuestInput((data) => {
                 if (typeof data === 'number') {
                     espAdapter.sendSerial(data & 0xff);
                     return;
                 }
                 espAdapter.sendSerial(Array.from(String(data), ch => ch.charCodeAt(0) & 0xff));
-            };
+            });
         }
 
         publishDebugVariables();
@@ -2993,7 +3008,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         // send nothing at all (`(5).length` is undefined, the loop never runs,
         // no error). Same producer/consumer shape mismatch this codebase keeps
         // paying for, so both shapes are honoured rather than assumed.
-        runner.sendSerial = (data) => {
+        runner.sendSerial = guardGuestInput((data) => {
             if (!adapter.sendSerial) return;
             if (typeof data === 'number') {
                 const byte = data & 0xff;
@@ -3007,7 +3022,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                 }
             }
             return true;
-        };
+        });
 
         // Diagnosis hook, same stance as window.__activeBoard: production
         // incidents get measured, not guessed at. The bench target carries
@@ -3049,11 +3064,10 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         const caps = target && typeof target.capabilities === 'function' ? target.capabilities() : null;
         if (target && typeof target.keyIn === 'function'
             && caps && Array.isArray(caps.keys) && caps.keys.includes('scancode')) {
-            runner.keyIn = (scancode) => {
-                if (circuitMutationRefusal()) return false;
+            runner.keyIn = guardGuestInput((scancode) => {
                 const byte = scancode & 0xff;
                 return applyI8086Input('i8086.key', {scancode: byte}, () => target.keyIn(byte));
-            };
+            });
         } else {
             delete runner.keyIn;
         }
@@ -3072,12 +3086,11 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         if (target && typeof target.setInput === 'function'
             && caps && Array.isArray(caps.inputs) && caps.inputs.length) {
             runner.inputs = caps.inputs;
-            runner.setInput = (chip, port, bit, level) => {
-                if (circuitMutationRefusal()) return false;
+            runner.setInput = guardGuestInput((chip, port, bit, level) => {
                 const value = level ? 1 : 0;
                 return applyI8086Input('i8086.gpio', {chip, port, bit, level: value},
                     () => target.setInput(chip, port, bit, value));
-            };
+            });
         } else {
             delete runner.inputs;
             delete runner.setInput;
@@ -3125,7 +3138,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         };
 
         if (targetKind === 'i8086' && typeof target.nmi === 'function') {
-            runner.nmi = () => !circuitMutationRefusal() && applyI8086Input('i8086.nmi', {}, () => target.nmi());
+            runner.nmi = guardGuestInput(() => applyI8086Input('i8086.nmi', {}, () => target.nmi()));
         } else {
             delete runner.nmi;
         }
@@ -3330,8 +3343,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             if (typeof acia?.rdrf === 'boolean') {
                 const input = createReadyGatedInput({isReady: () => serialLines.some(line => line.length),
                     send: runner.sendSerial, canAccept: () => !acia.rdrf, burst: 1});
-                runner.sendSerial = data => typeof data === 'number' ? input.push(data) :
-                    input.write(Uint8Array.from(String(data), ch => ch.charCodeAt(0)));
+                runner.sendSerial = guardGuestInput(data => typeof data === 'number' ? input.push(data) :
+                    input.write(Uint8Array.from(String(data), ch => ch.charCodeAt(0))));
                 terminalFrame = input.flush;
             } else if (spec.publishAt !== undefined) {
                 delete runner.sendSerial;
@@ -3340,6 +3353,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         if (targetOpts.gpascal) {
             const serial = createGPascalSerial({sendByte: runner.sendSerial, timeMs: runner.timeMs,
                 atFinish: () => gPascalWaitingForAcknowledgement(result.adapter.machine)});
+            serial.line = guardGuestInput(serial.line);
             runner.gPascalSerial = serial;
             runner.terminalName = 'G-Pascal · VIA';
             terminalFrame = serial.tick;
@@ -3347,7 +3361,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         if (targetOpts.py65mon) runner.console6502Source = 'py65mon';
         if (msBasic) {
             basicStartup = createBasicStartup(msBasic.bootPrompts);
-            runner.sendBasicLine = line => runner.sendSerial(microsoftBasicLine(line));
+            runner.sendBasicLine = guardGuestInput(line => runner.sendSerial(microsoftBasicLine(line)));
             runner.console6502Source = 'ACIA';
         }
         setStatus('ready', readyMsg);
@@ -3496,7 +3510,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             const latch = result.adapter.machine.chips[port.name];
             runner.asmBlinkValue = () => latch.value & 1;
         }
-        if (spectrum) runner.setSpectrumKeys = names => result.target.setKeys(names);
+        if (spectrum) runner.setSpectrumKeys = guardGuestInput(names => result.target.setKeys(names));
         setStatus('ready', readyMsg);
         return session;
     }
@@ -3590,13 +3604,13 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         const linuxConsole = createLinuxConsole({target: result.target, adapter: result.adapter || result});
         terminalOutput = linuxConsole.output;
         wireMachineBench(result, createDebugSession);
-        runner.sendSerial = data => linuxConsole.send(data);
+        runner.sendSerial = guardGuestInput(data => linuxConsole.send(data));
         runner.terminal = {
             id: linuxConsole.id,
             cols: linuxConsole.cols,
             rows: linuxConsole.rows,
             subscribe: sink => linuxConsole.output.subscribe(sink),
-            send: data => linuxConsole.send(data)
+            send: runner.sendSerial
         };
         let shown = '';
         terminalFrame = () => {
@@ -3729,10 +3743,10 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             // service call. Both shapes are honoured for the same reason the
             // serial path honours both: SerialConsole sends one keycode at a
             // time and a typed line arrives as a string.
-            runner.sendSerial = (data) => {
+            runner.sendSerial = guardGuestInput((data) => {
                 bench.sendKeys(typeof data === 'number'
                     ? String.fromCharCode(data & 0xff) : String(data));
-            };
+            });
             runner.i8086MediaIo = {
                 serial: true,
                 terminalName: 'DOS Console',
@@ -3960,14 +3974,14 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         const pic = machine?.chips?.[chips.find(chip => chip.kind === 'pic')?.name];
         if (runner.keyIn && pic && chips.some(chip => chip.kind === 'ppi') && !targetOpts.config.a20) {
             xtKeyboard = createPcInputQueue(runner.keyIn, () => !!((pic.irr | pic.isr) & 2));
-            runner.keyIn = byte => xtKeyboard.enqueue(byte);
+            runner.keyIn = guardGuestInput(byte => xtKeyboard.enqueue(byte));
         }
         const uart = machine?.chips?.[chips.find(chip => chip.kind === 'uart16550')?.name];
         if (uart) {
             pcSerialInput = createPcInputQueue(runner.sendSerial, () => uart.rxFifo.length > 0);
-            runner.sendSerial = data => pcSerialInput.enqueue(data);
+            runner.sendSerial = guardGuestInput(data => pcSerialInput.enqueue(data));
         }
-        if (machine?.canTakeMouse?.()) runner.mouseIn = event => machine.mouseIn(event);
+        if (machine?.canTakeMouse?.()) runner.mouseIn = guardGuestInput(event => machine.mouseIn(event));
         setStatus('ready', readyMsg);
         return session;
     }
@@ -4138,7 +4152,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         // profile. Keep pointer input on the same live adapter as VGA and keys.
         if (typeof result.adapter?.mouseIn === 'function' &&
             machine.canTakeMouse?.()) {
-            runner.mouseIn = event => result.adapter.mouseIn(event);
+            runner.mouseIn = guardGuestInput(event => result.adapter.mouseIn(event));
         }
         setStatus('ready', readyMsg);
         return session;
@@ -4179,12 +4193,13 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         let shellReady = false;
         const input = createPcInputQueue(runner.sendSerial, () => !shellReady || uart.rxFifo.length > 0);
         pcSerialInput = input;
-        const send = data => !destroyed && pcSerialInput === input && input.enqueue(data);
+        const send = guardGuestInput(data => pcSerialInput === input && input.enqueue(data));
         runner.sendSerial = send;
         runner.i8086MediaIo = {serial: true};
         if (typeof result.adapter.captureXv6Filesystem === 'function') {
             const capture = () => {
-                if (destroyed || runner.captureXv6Filesystem !== capture || i8086ExecutionResult !== result) {
+                if (runner.captureXv6Filesystem !== capture || i8086ExecutionResult !== result ||
+                    !session || session.state().intent === 'stopped' || circuitMutationRefusal()) {
                     throw new Error('The xv6 machine session has ended.');
                 }
                 if (!shellReady || serialLines.at(-1) !== '$ ' || input.pending || uart.rxFifo.length) {
@@ -4245,7 +4260,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         machine.reset();
         wireMachineBench(result, createDebugSession);
         if (typeof result.adapter?.mouseIn === 'function' && machine.canTakeMouse?.()) {
-            runner.mouseIn = event => result.adapter.mouseIn(event);
+            runner.mouseIn = guardGuestInput(event => result.adapter.mouseIn(event));
         }
         if (entries.floppy && typeof result.adapter.captureFloppy === 'function') {
             const captureFloppy = () => {
@@ -4675,6 +4690,11 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         }
         if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('bw-board-ready'));
     }
+
+    function ownsAtaSnapshotSession() {
+        return Boolean(target && session && !i8086ExecutionLifetime.signal.aborted && !circuitMutationRefusal());
+    }
+
     const runner = {
         cardiacSnapshot() {
             if (target?.kind !== 'cardiac') return null;
@@ -4682,6 +4702,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             return observed.cardiac || observed;
         },
         cardiacControl(verb, value) {
+            const denied = circuitMutationRefusal();
+            if (denied) throw new Error(denied.reason);
             if (target?.kind !== 'cardiac' || typeof target.control !== 'function') {
                 throw new Error('Open the CARDIAC machine before using its controls.');
             }
@@ -4747,11 +4769,11 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             emit();
             return {address, enabled: cp1BreakpointHandles.has(address)};
         },
-        cp1Key(key, down) {
+        cp1Key: guardGuestInput((key, down) => {
             if (target?.kind !== 'cp1') return false;
             target.setKey(key, down);
             return true;
-        },
+        }),
         cp1ReleaseKeys() { if (target?.kind === 'cp1') target.releaseKeys(); },
         cp1InputMode: () => target?.adapter?.unloggedBoardInputs?.() ? 'circuit' : 'manual',
         cp1SetInput(port, value) {
@@ -4842,6 +4864,9 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
 
         state: snapshot,
 
+        /** Delayed debugger edits must still belong to the same run. */
+        debugEditIdentity: () => circuitMutationRefusal() ? null : sessionOperationOwner,
+
         /** Counts snapshot attempts/builds without enabling global telemetry. */
         snapshotPerformance: snapshotEmitter.stats,
 
@@ -4902,9 +4927,6 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                     }
                 }
                 if (!checkMediaLaunch()) return {accepted: false, code: 'cancelled'};
-                // A cancelled attachment may have returned a stopped session.
-                // Subscribe when a live Run first uses it.
-                if (!unsubscribeBps) unsubscribeBps = subscribeBreakpoints(syncBreakpoints);
                 // A ready observer can synchronously switch circuits before
                 // start, and a stopped session can be started again later.
                 const error = wiredCircuitError(bootMedia?.wired6502Board, '65C02') ||
@@ -4913,6 +4935,15 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                 if (error) throw error;
                 // Claim the board before start() can reset it or notify observers.
                 if (!publishRunBoard()) return {accepted: false, code: destroyed ? 'destroyed' : 'cancelled'};
+                // The subscription immediately sends existing project marks.
+                // Claim the board first, and catch up on marks skipped during a handoff.
+                if (!unsubscribeBps) unsubscribeBps = subscribeBreakpoints(syncBreakpoints);
+                else syncBreakpoints(listBreakpoints());
+                const denied = circuitMutationRefusal();
+                if (denied) {
+                    releaseRunBoard();
+                    return denied;
+                }
                 session.start();
                 if (runBoardUnavailable()) return circuitMutationRefusal();
                 if (!checkMediaLaunch()) return {accepted: false, code: destroyed ? 'destroyed' : 'cancelled'};
@@ -5048,6 +5079,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
          * subscription above pushes it into the target when there is one.
          */
         toggleBreakpoint(blockId) {
+            if (circuitMutationRefusal()) return false;
             const now = toggleBreakpoint(blockId);
             emit();
             return now;
@@ -5061,6 +5093,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
          * Returns the parse error, or undefined on success.
          */
         setCondition(blockId, source) {
+            const denied = circuitMutationRefusal();
+            if (denied) return {error: denied.reason};
             if (source) {
                 const parsed = parseCondition(source);
                 if (parsed.error) {
@@ -5227,10 +5261,16 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
          *  @returns {boolean} true when it can be called. */
         supports(name) { return !!(target && typeof target[name] === 'function'); },
 
+        /** The download must still belong to this paused run when hashing finishes. */
+        ataSnapshotIdentity() {
+            if (!ownsAtaSnapshotSession() || session.state().intent !== 'paused' || target.state() !== 'halted') return null;
+            return sessionOperationOwner;
+        },
+
         /** Detached copy at the supplier's settled boundary, not a paused lease. */
         async snapshotAtaMaster() {
             const refused = (code, reason) => ({refused: {code, reason}});
-            if (destroyed || i8086ExecutionLifetime.signal.aborted || !target || !session) {
+            if (!ownsAtaSnapshotSession()) {
                 return refused('snapshot-no-session', 'No active machine session');
             }
             if (session.state().intent !== 'paused' || target.state() !== 'halted') {
@@ -5243,7 +5283,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             const owner = sessionOperationOwner;
             const originalTarget = target;
             const originalSession = session;
-            const current = () => !destroyed && !i8086ExecutionLifetime.signal.aborted && owner === sessionOperationOwner &&
+            const current = () => ownsAtaSnapshotSession() && owner === sessionOperationOwner &&
                 originalTarget === target && originalSession === session;
             try {
                 const result = await capture.call(originalTarget);
@@ -5277,7 +5317,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         /** A breakpoint at a code ADDRESS, which blocks cannot express. */
         addressBreakpoints: () => [...addrBps.keys()],
         toggleAddressBreakpoint(addr) {
-            if (!target) return false;
+            if (!target || circuitMutationRefusal()) return false;
             const result = toggleTargetCodeBreakpoint({target, addrBps, addr});
             if (!result.added && !result.removed) return false;
             breakpointGeneration++;
@@ -5302,6 +5342,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         }),
 
         toggleWatchpoint(space, addr) {
+            const denied = circuitMutationRefusal();
+            if (denied) return denied;
             if (!target) return { refused: 'nothing is running yet' };
             const caps = capsNow();
             if (!caps || !(caps.breakpoints || []).includes('write')) {
@@ -5364,6 +5406,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             return {queued: eventStream.size(), dropped: eventStream.dropped()};
         },
         addEventBreakpoint: spec => {
+            const denied = circuitMutationRefusal();
+            if (denied) return {ok: false, refusal: {code: denied.code, message: denied.reason}};
             ensureDebugEvents();
             const result = debugFoundation.addBreakpoint(spec);
             if (result.ok) breakpointGeneration++;
@@ -5371,27 +5415,32 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         },
         eventBreakpoints: () => debugFoundation.listBreakpoints(),
         removeEventBreakpoint: (id, generation) => {
+            if (circuitMutationRefusal()) return false;
             const changed = debugFoundation.removeBreakpoint(id, generation);
             if (changed) breakpointGeneration++;
             return changed;
         },
         enableEventBreakpoint: (id, generation) => {
+            if (circuitMutationRefusal()) return false;
             const changed = debugFoundation.enableBreakpoint(id, generation);
             if (changed) breakpointGeneration++;
             return changed;
         },
         disableEventBreakpoint: (id, generation) => {
+            if (circuitMutationRefusal()) return false;
             const changed = debugFoundation.disableBreakpoint(id, generation);
             if (changed) breakpointGeneration++;
             return changed;
         },
         clearEventBreakpoints: () => {
+            if (circuitMutationRefusal()) return 0;
             const removed = debugFoundation.clearBreakpoints();
             if (removed) breakpointGeneration++;
             eventBreakpointDispatcher.clear();
             return removed;
         },
-        evaluateEventBreakpoints: (event, context) => debugFoundation.evaluateBreakpoints(event, context),
+        evaluateEventBreakpoints: (event, context) => circuitMutationRefusal() ?
+            {matchingIds: [], halt: false, actions: []} : debugFoundation.evaluateBreakpoints(event, context),
         eventBreakpointActionStatus: () => ({
             failures: eventBreakpointFailures.map(item => ({...item})),
             log: eventBreakpointLog.map(item => ({...item})),
@@ -5471,10 +5520,17 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                     reason: error?.message || String(error)};
             }
         },
-        async importDebugSession (text) {
-            if (recordingSession.status().active) return {accepted: false,
-                code: 'session-import-recording-active',
-                reason: 'Stop the active recording before importing a session'};
+        async importDebugSession (text, isCurrent = () => true) {
+            const guard = historyMutationGuard();
+            const importRefusal = () => {
+                if (!isCurrent() || guard()) return {accepted: false, code: 'session-import-stale',
+                    reason: 'The debugger session changed during import'};
+                if (recordingSession.status().active) return {accepted: false, code: 'session-import-recording-active',
+                    reason: 'Stop the active recording before importing a session'};
+                return null;
+            };
+            const denied = importRefusal();
+            if (denied) return denied;
             if (typeof text !== 'string' || text.length > 48 * 1024 * 1024) return {accepted: false,
                 code: 'session-import-size', reason: 'Session file exceeds the browser import limit'};
             let bundle;
@@ -5485,6 +5541,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             try {
                 const imported = await importDebuggerSessionBundle({bundle, codecs: sessionCodecs,
                     commit: staged => {
+                        const stale = importRefusal();
+                        if (stale) throw Object.assign(new Error(stale.reason), {code: stale.code});
                         const payloads = new Map();
                         for (const recording of staged.recordings) {
                             const firstInput = recording.inputs[0]?.cursor ??
@@ -6312,7 +6370,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
      * snapshot is what a UI shows for those).
      */
     function syncBreakpoints(ids) {
-        if (!target) return;
+        if (!target || circuitMutationRefusal()) return;
         const wanted = new Set(ids);
         let changed = false;
         for (const [blockId, handle] of [...bps]) {
@@ -6389,10 +6447,11 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         reverseToEvent: eventCursor => runner.reverseDebugToEvent(eventCursor),
         onAccepted: () => reverseContinue.reset()
     });
-    // Stop retains a loaded target for inspection, so direct register/reset
-    // and cycle commands also need the same canvas ownership gate as Run.
-    for (const name of ['resetCpu', 'wipe', 'stepCycle', 'restoreSnapshot', 'writeMem', 'writeReg', 'setPc',
-        'cp1Reset', 'cp1LoadProgram', 'cp1RunProgram', 'cp1WriteCell', 'cp1SetInput', 'cp1Key']) {
+    // A stopped runner keeps its target for inspection. Live commands must
+    // still belong to the selected runner and the board it is driving.
+    for (const name of ['pause', 'resume', 'step', 'setSpeed', 'resetCpu', 'wipe', 'stepCycle', 'restoreSnapshot',
+        'writeMem', 'writeReg', 'setPc', 'cp1Reset', 'cp1LoadProgram', 'cp1RunProgram', 'cp1WriteCell',
+        'cp1SetInput', 'cp1ReleaseKeys', 'cp1Cassette', 'cp1ToggleBreakpoint']) {
         const mutate = runner[name];
         runner[name] = function (...args) {
             return circuitMutationRefusal() || mutate.apply(this, args);

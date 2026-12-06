@@ -25,3 +25,11 @@ edited output. Tests cover the optional local override, bad checksum,
 cancellation and restricted mode.
 The expanded machine and Spectrum tests passed 107 checks. Three optional
 hosted compiler checks were skipped.
+
+Reconciled with main at 2d2599e62. Machines now rejects truncated TAP
+blocks, invalid block lengths and bad checksums before handing the tape to
+the emulator. The former loader accepted a truncated file in the new
+regression. All 19 focused intake, Manager and media-handoff checks passed.
+Both source-built tapes from Media Lab #182 passed through the production
+Machines intake with the downloaded ROM, then ran through Spectrum
+keyboard input on the pinned Board and produced the expected results.
