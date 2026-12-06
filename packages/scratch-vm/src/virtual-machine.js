@@ -123,27 +123,16 @@ class VirtualMachine extends EventEmitter {
         this.runtime.on(Runtime.TOOLBOX_EXTENSIONS_NEED_UPDATE, () => {
             this.extensionManager.refreshBlocks();
         });
-        this.runtime.on(Runtime.PERIPHERAL_LIST_UPDATE, info => {
-            this.emit(Runtime.PERIPHERAL_LIST_UPDATE, info);
-        });
-        this.runtime.on(Runtime.USER_PICKED_PERIPHERAL, info => {
-            this.emit(Runtime.USER_PICKED_PERIPHERAL, info);
-        });
-        this.runtime.on(Runtime.PERIPHERAL_CONNECTED, () =>
-            this.emit(Runtime.PERIPHERAL_CONNECTED)
-        );
-        this.runtime.on(Runtime.PERIPHERAL_REQUEST_ERROR, () =>
-            this.emit(Runtime.PERIPHERAL_REQUEST_ERROR)
-        );
-        this.runtime.on(Runtime.PERIPHERAL_DISCONNECTED, () =>
-            this.emit(Runtime.PERIPHERAL_DISCONNECTED)
-        );
+        this.runtime.on(Runtime.PERIPHERAL_LIST_UPDATE, (...args) => this.emit(Runtime.PERIPHERAL_LIST_UPDATE, ...args));
+        this.runtime.on(Runtime.USER_PICKED_PERIPHERAL, (...args) => this.emit(Runtime.USER_PICKED_PERIPHERAL, ...args));
+        this.runtime.on(Runtime.PERIPHERAL_CONNECTED, (...args) => this.emit(Runtime.PERIPHERAL_CONNECTED, ...args));
+        this.runtime.on(Runtime.PERIPHERAL_REQUEST_ERROR, (...args) => this.emit(Runtime.PERIPHERAL_REQUEST_ERROR, ...args));
+        this.runtime.on(Runtime.PERIPHERAL_DISCONNECTED, (...args) => this.emit(Runtime.PERIPHERAL_DISCONNECTED, ...args));
         this.runtime.on(Runtime.PERIPHERAL_CONNECTION_LOST_ERROR, data =>
             this.emit(Runtime.PERIPHERAL_CONNECTION_LOST_ERROR, data)
         );
-        this.runtime.on(Runtime.PERIPHERAL_SCAN_TIMEOUT, () =>
-            this.emit(Runtime.PERIPHERAL_SCAN_TIMEOUT)
-        );
+        this.runtime.on(Runtime.PERIPHERAL_SCAN_TIMEOUT, (...args) => this.emit(Runtime.PERIPHERAL_SCAN_TIMEOUT, ...args));
+        this.runtime.on(Runtime.PERIPHERAL_SCAN_COMPLETE, (...args) => this.emit(Runtime.PERIPHERAL_SCAN_COMPLETE, ...args));
         this.runtime.on(Runtime.MIC_LISTENING, listening => {
             this.emit(Runtime.MIC_LISTENING, listening);
         });

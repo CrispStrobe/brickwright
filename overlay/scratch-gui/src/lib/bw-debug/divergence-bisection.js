@@ -11,7 +11,7 @@ const cursor = (value, label) => {
 };
 const rejected = value => value === false || value?.accepted === false || value?.refused;
 
-export function createDivergenceBisection ({captureSource, restoreSource, probe, maxProbes = 64}) {
+export function createDivergenceBisection ({captureSource, restoreSource, beforeProbe, probe, maxProbes = 64}) {
     if (typeof captureSource !== 'function' || typeof restoreSource !== 'function' ||
         typeof probe !== 'function') throw new TypeError('bisection requires capture, restore, and probe functions');
     if (!Number.isSafeInteger(maxProbes) || maxProbes < 3 || maxProbes > 256) {
@@ -39,8 +39,12 @@ export function createDivergenceBisection ({captureSource, restoreSource, probe,
                 if (++probes > maxProbes) return refusal('bisection-probe-limit', 'bisection exceeded its probe bound');
                 let result; let failure = null;
                 try {
-                    result = await probe(Object.freeze({branchId: left.branchId, eventCursor: at}),
+                    if (beforeProbe) await beforeProbe();
+                    const receipt = probe(Object.freeze({branchId: left.branchId, eventCursor: at}),
                         Object.freeze({passive: true}));
+                    // A synchronous probe can roll back in the same turn,
+                    // before any queued host callback observes historical state.
+                    result = typeof receipt?.then === 'function' ? await receipt : receipt;
                     if (rejected(result)) failure = refusal('bisection-probe-refused',
                         result?.reason || result?.refused || 'replay probe was refused', {probeCursor: at});
                     else if (!result || result.passive !== true || result.deterministic !== true ||

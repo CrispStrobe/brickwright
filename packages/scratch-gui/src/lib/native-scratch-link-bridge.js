@@ -55,18 +55,24 @@ export const transportPreference = () => {
     return 'auto';
 };
 
-/** Scratch Link lives on these ports — ours on 20111, the legacy host on 20110. */
-const isScratchLinkUrl = url => /:(20110|20111)\//.test(String(url));
+/** Resolve a local or legacy Scratch Link URL to its Bluetooth backend. */
+const transportOf = value => {
+    let url;
+    try {
+        url = new URL(value);
+    } catch (e) {
+        return null;
+    }
+    const {protocol, hostname, port, pathname} = url;
+    if ((protocol !== 'ws:' && protocol !== 'wss:') ||
+        url.username || url.password || url.href.includes('#')) return null;
+    const loopback = hostname === '127.0.0.1' || hostname === 'localhost' || hostname === '[::1]';
+    const legacy = hostname === 'device-manager.scratch.mit.edu' && port === '20110';
+    if (!legacy && !(loopback && (port === '20110' || port === '20111'))) return null;
+    return /^\/(?:scratch\/)?(ble|bt)$/.exec(pathname)?.[1] ?? null;
+};
 
-/**
- * Which backend a Scratch Link URL is asking for. `/scratch/bt` is Bluetooth
- * Classic (EV3, NXT, legacy SPIKE over RFCOMM); everything else is BLE. Read
- * from the path exactly as the socket route reads it, so the two ways in
- * cannot disagree about what a URL means.
- * @param {string} url the URL being dialled.
- * @returns {string} 'bt' or 'ble'.
- */
-const transportOf = url => (/\/bt\b|\/scratch\/bt/.test(String(url)) ? 'bt' : 'ble');
+const isScratchLinkUrl = url => transportOf(url) !== null;
 
 const isNativeApp = () => typeof window !== 'undefined' && typeof window.__TAURI__ !== 'undefined';
 
@@ -162,35 +168,24 @@ class BridgedSocket {
         }
     }
 
+    async _closeNativeSession () {
+        // A cancelled opening may never have reached native code. It
+        // must not close a different socket's active session.
+        if (nativeOwner !== this) return;
+        const t = tauri();
+        if (!t) throw new Error('the native bridge is unavailable during close');
+        await t.invoke(this._commands.close, {sessionId: this._sessionId});
+        nativeOwner = null;
+    }
+
     _releaseNative () {
-        if (!this._closing) {
-            this._closing = transitionNative(async () => {
-                // A cancelled opening may never have reached native code. It
-                // must not close a different socket's active session.
-                if (nativeOwner !== this) return;
-                const t = tauri();
-                if (!t) throw new Error('the native bridge is unavailable during close');
-                await t.invoke(this._commands.close, {sessionId: this._sessionId});
-                nativeOwner = null;
-            });
-        }
+        if (!this._closing) this._closing = transitionNative(() => this._closeNativeSession());
         return this._closing;
     }
 
-    async _fail (error) {
-        if (this._closed) return;
-        this._closed = true;
-        this.readyState = 3;
-        this._outboundFrames.length = 0;
-        this._releaseListener();
-        let reason = String(error?.message ?? error);
-        try {
-            await this._releaseNative();
-        } catch (cleanupError) {
-            reason += `; native close failed: ${String(cleanupError)}`;
-        }
-        this._emit('error', new Event('error'));
-        this._emit('close', {code: 1006, wasClean: false, reason});
+    _fail (error) {
+        const reason = String(error?.message ?? error);
+        return this._close({code: 1006, wasClean: false, reason}, {failed: true});
     }
 
     async _open () {
@@ -227,7 +222,13 @@ class BridgedSocket {
             }
             const opened = await transitionNative(async () => {
                 if (this._closed) return false;
-                if (nativeOwner) throw new Error('another native bridge session is still active');
+                if (nativeOwner) {
+                    if (!nativeOwner._closed) throw new Error('another native bridge session is still active');
+                    // A previous close was rejected. Both native backends
+                    // accept a repeated close for the same session ID.
+                    await nativeOwner._closeNativeSession();
+                    if (this._closed) return false;
+                }
                 // Retain ownership even if open rejects: it may have partially
                 // initialized native state, which must close before reuse.
                 nativeOwner = this;
@@ -290,41 +291,55 @@ class BridgedSocket {
         this._close({code: 1000, wasClean: true});
     }
 
-    _close (event) {
+    _close (event, {failed = false} = {}) {
         if (this._closed) return;
         this._closed = true;
         this.readyState = 3;
         this._outboundFrames.length = 0;
         this._releaseListener();
-        this._releaseNative().catch(() => {
-            // Keep nativeOwner on failure. A subsequent open must fail rather
-            // than race a session whose teardown has not been acknowledged.
-            this._emit('error', new Event('error'));
+        // Queue teardown before notifying clients. A reconnect from a close
+        // handler then waits for the old session to be released in native code.
+        const released = this._releaseNative().catch(error => {
+            // Keep nativeOwner when teardown fails so a new open cannot race it.
+            this._emit('error', Object.assign(new Event('error'), {
+                message: `Native Bluetooth close failed: ${error?.message ?? error}`
+            }));
         });
+        if (failed) this._emit('error', new Event('error'));
         this._emit('close', event);
+        return released;
     }
 }
+
+const WEBSOCKET_HANDSHAKE_TIMEOUT_MS = 2000;
 
 /**
  * Try the real socket; fall back to the bridge only if it never opens.
  * @param {*} NativeWebSocket the original constructor.
- * @param {string} url the scratch-link URL being dialled.
+ * @param {string|URL} url the scratch-link URL being dialled.
+ * @param {string} kind the Bluetooth backend for this endpoint.
+ * @param {string|string[]} [protocols] the requested WebSocket subprotocols.
  * @returns {object} a WebSocket-shaped object.
  */
-const socketWithBridgeFallback = (NativeWebSocket, url) => {
-    const facade = new BridgedSocket(transportOf(url));
+const socketWithBridgeFallback = (NativeWebSocket, url, kind, protocols) => {
+    const facade = new BridgedSocket(kind);
     let real = null;
     let settled = false;
+    let handshakeTimer;
+    const settleHandshake = () => {
+        settled = true;
+        clearTimeout(handshakeTimer);
+    };
     const closeFacade = () => BridgedSocket.prototype.close.call(facade);
     facade.close = () => {
-        settled = true;
+        settleHandshake();
         closeFacade();
         if (real) real.close();
     };
 
     const useBridge = why => {
         if (settled || facade._closed) return;
-        settled = true;
+        settleHandshake();
         if (real) real.close();
         if (typeof console !== 'undefined') {
             console.info(`[scratchlink] ${url} did not open (${why}); using the native bridge`);
@@ -333,7 +348,7 @@ const socketWithBridgeFallback = (NativeWebSocket, url) => {
     };
 
     try {
-        real = new NativeWebSocket(url);
+        real = protocols === undefined ? new NativeWebSocket(url) : new NativeWebSocket(url, protocols);
     } catch (e) {
         useBridge(`constructor threw: ${e.message}`);
         return facade;
@@ -344,7 +359,7 @@ const socketWithBridgeFallback = (NativeWebSocket, url) => {
             real.close();
             return;
         }
-        settled = true;
+        settleHandshake();
         // The socket works here: hand the facade over to it wholesale so this
         // module adds nothing but a failed-open safety net.
         facade._carrier = 'WebSocket';
@@ -371,6 +386,7 @@ const socketWithBridgeFallback = (NativeWebSocket, url) => {
     };
     real.onerror = () => useBridge('socket error');
     real.onclose = event => useBridge(`closed with code ${event.code}`);
+    handshakeTimer = setTimeout(() => useBridge('handshake timed out'), WEBSOCKET_HANDSHAKE_TIMEOUT_MS);
 
     return facade;
 };
@@ -394,7 +410,8 @@ export default function installScratchLinkBridge () {
     if (NativeWebSocket.__bwScratchLinkBridge) return 'already installed';
 
     const Wrapped = function WebSocket (url, protocols) {
-        if (!isScratchLinkUrl(url)) {
+        const kind = transportOf(url);
+        if (!kind) {
             return protocols === undefined
                 ? new NativeWebSocket(url)
                 : new NativeWebSocket(url, protocols);
@@ -407,11 +424,11 @@ export default function installScratchLinkBridge () {
                 : new NativeWebSocket(url, protocols);
         }
         if (pref === 'native' || pref === 'original') {
-            const facade = new BridgedSocket(transportOf(url), pref === 'original');
+            const facade = new BridgedSocket(kind, pref === 'original');
             facade._start();
             return facade;
         }
-        return socketWithBridgeFallback(NativeWebSocket, url);
+        return socketWithBridgeFallback(NativeWebSocket, url, kind, protocols);
     };
     Wrapped.prototype = NativeWebSocket.prototype;
     ['CONNECTING', 'OPEN', 'CLOSING', 'CLOSED'].forEach(k => {
@@ -419,7 +436,7 @@ export default function installScratchLinkBridge () {
     });
     Wrapped.__bwScratchLinkBridge = true;
     Wrapped.__bwOpenNativeBle = url => transportPreference() === 'original' ?
-        socketWithBridgeFallback(NativeWebSocket, url) : new Wrapped(url);
+        socketWithBridgeFallback(NativeWebSocket, url, 'ble') : new Wrapped(url);
     try {
         window.WebSocket = Wrapped;
     } catch (e) {

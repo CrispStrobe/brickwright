@@ -85,7 +85,9 @@ for (const platform of [...Object.keys(ACK_EM_MODELS), 'emvm', 'pdpv7', 'linux68
             const profile = `${ackActionPrefix(route, machine === 'stage' ? null : machine)}-run`;
             const prefix = {linux68k: `${language}-ack-in-app-linux68k-`, pc86: `${language}-ack-i8086-pc86-`,
                 pdpv7: `${language}-ack-`}[platform] || `${language}-ack-in-app-check-${platform}-`;
-            const examples = examplesForCode.filter(example => example.routes?.includes(`ack:${platform}`) &&
+            // The classic twelve lessons use this profile’s original interpreter. The standalone
+            // Pascal provider has its own full-EM44 execution and gallery checks.
+            const examples = examplesForCode.filter(example => !example.pascalProvider && example.routes?.includes(`ack:${platform}`) &&
                 matchesCodeExampleScope(example, {machine, language}));
             assert.equal(examples.length, 12);
             assert.equal(new Set(examples.map(example => example.title.en)).size, 12);

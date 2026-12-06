@@ -1,3 +1,5 @@
+const SOCKET_OPEN = 1;
+
 /**
  * This class provides a ScratchLinkSocket implementation using WebSockets,
  * attempting to connect with the locally installed Scratch-Link.
@@ -20,6 +22,7 @@ class ScratchLinkWebSocket {
         this._handleMessage = null;
 
         this._ws = null;
+        this._opening = null;
     }
 
     open () {
@@ -27,81 +30,95 @@ class ScratchLinkWebSocket {
             throw new Error('Must set open, close, message and error handlers before calling open on the socket');
         }
 
-        let pathname;
-        switch (this._type) {
-        case 'BLE':
-            pathname = 'scratch/ble';
-            break;
-        case 'BT':
-            pathname = 'scratch/bt';
-            break;
-        default:
-            throw new Error(`Unknown ScratchLink socket Type: ${this._type}`);
-        }
+        if (this._opening || this.isOpen()) return;
+        this.close();
 
-        // Try ws:// (the new way) and wss:// (the old way) simultaneously. If either connects, close the other. If we
-        // were to try one and fall back to the other on failure, that could mean a delay of 30 seconds or more for
-        // those who need the fallback.
-        // If both connections fail we should report only one error.
+        const path = this._type === 'BLE' ? 'scratch/ble' : this._type === 'BT' ? 'scratch/bt' : null;
+        if (!path) throw new Error(`Unknown ScratchLink socket Type: ${this._type}`);
 
-        const setSocket = (socketToUse, socketToClose) => {
-            socketToClose.onopen = socketToClose.onerror = null;
-            socketToClose.close();
+        // Race the current endpoint and the legacy endpoint. Own both until
+        // one wins or the attempt ends so Cancel can close them immediately.
+        const attempt = {sockets: new Set(), timer: null, error: null};
+        this._opening = attempt;
 
-            this._ws = socketToUse;
-            this._ws.onopen = this._onOpen;
-            this._ws.onclose = this._onClose;
-            this._ws.onerror = this._onError;
-            this._ws.onmessage = this._onMessage.bind(this);
+        const failAttempt = event => {
+            if (this._opening !== attempt) return;
+            this.close();
+            this._onError(event);
+        };
+        const failSocket = (socket, event) => {
+            if (this._opening !== attempt || !attempt.sockets.delete(socket)) return;
+            this._closeSocket(socket);
+            if (!attempt.error || (!attempt.error.reason && !attempt.error.message)) attempt.error = event;
+            if (attempt.sockets.size === 0) failAttempt(attempt.error);
+        };
+        const useSocket = (socket, event) => {
+            if (this._opening !== attempt || !attempt.sockets.delete(socket)) return;
+            this._cancelOpening();
+            this._ws = socket;
+            socket.onopen = null;
+            socket.onmessage = message => {
+                if (this._ws === socket) this._onMessage(message);
+            };
+            socket.onclose = closeEvent => {
+                if (this._ws !== socket) return;
+                this.close();
+                this._onClose(closeEvent);
+            };
+            socket.onerror = error => {
+                // A close emitted with the error can carry a more useful reason.
+                Promise.resolve().then(() => {
+                    if (this._ws !== socket) return;
+                    this.close();
+                    this._onError(error);
+                });
+            };
+            this._onOpen(event);
         };
 
-        const ws = new WebSocket(`ws://127.0.0.1:20111/${pathname}`);
-        const wss = new WebSocket(`wss://device-manager.scratch.mit.edu:20110/${pathname}`);
-
-        const connectTimeout = setTimeout(() => {
-            // neither socket succeeded before the timeout
-            setSocket(ws, wss);
-            this._ws.onerror(new Event('timeout'));
-        }, 15 * 1000);
-        ws.onopen = openEvent => {
-            clearTimeout(connectTimeout);
-            setSocket(ws, wss);
-            this._ws.onopen(openEvent);
-        };
-        wss.onopen = openEvent => {
-            clearTimeout(connectTimeout);
-            setSocket(wss, ws);
-            this._ws.onopen(openEvent);
-        };
-
-        let wsError;
-        let wssError;
-        const errorHandler = () => {
-            // if only one has received an error, we haven't overall failed yet
-            if (wsError && wssError) {
-                clearTimeout(connectTimeout);
-                setSocket(ws, wss);
-                this._ws.onerror(wsError);
+        for (const url of [`ws://127.0.0.1:20111/${path}`, `wss://device-manager.scratch.mit.edu:20110/${path}`]) {
+            try {
+                const socket = new WebSocket(url);
+                attempt.sockets.add(socket);
+                socket.onopen = event => useSocket(socket, event);
+                socket.onerror = event => Promise.resolve().then(() => failSocket(socket, event));
+                socket.onclose = event => failSocket(socket, event);
+            } catch (error) {
+                attempt.error = error;
             }
-        };
-        ws.onerror = errorEvent => {
-            wsError = errorEvent;
-            errorHandler();
-        };
-        wss.onerror = errorEvent => {
-            wssError = errorEvent;
-            errorHandler();
-        };
+        }
+        if (attempt.sockets.size === 0) {
+            failAttempt(attempt.error);
+        } else {
+            attempt.timer = setTimeout(() => failAttempt({
+                type: 'timeout', reason: 'Scratch Link did not connect in 15 seconds'
+            }), 15000);
+        }
+    }
+
+    _closeSocket (socket) {
+        socket.onopen = socket.onmessage = socket.onerror = socket.onclose = null;
+        socket.close();
+    }
+
+    _cancelOpening () {
+        const opening = this._opening;
+        this._opening = null;
+        if (!opening) return;
+        clearTimeout(opening.timer);
+        for (const socket of opening.sockets) this._closeSocket(socket);
     }
 
     close () {
-        this._ws.close();
+        this._cancelOpening();
+        const socket = this._ws;
         this._ws = null;
+        if (socket) this._closeSocket(socket);
     }
 
     sendMessage (message) {
-        const messageText = JSON.stringify(message);
-        this._ws.send(messageText);
+        if (!this.isOpen()) throw new Error('Scratch Link connection is closed');
+        this._ws.send(JSON.stringify(message));
     }
 
     setOnOpen (fn) {
@@ -121,11 +138,17 @@ class ScratchLinkWebSocket {
     }
 
     isOpen () {
-        return this._ws && this._ws.readyState === this._ws.OPEN;
+        return this._ws?.readyState === SOCKET_OPEN;
     }
 
     _onMessage (e) {
-        const json = JSON.parse(e.data);
+        if (typeof e.data !== 'string') return;
+        let json;
+        try {
+            json = JSON.parse(e.data);
+        } catch (error) {
+            return;
+        }
         this._handleMessage(json);
     }
 }

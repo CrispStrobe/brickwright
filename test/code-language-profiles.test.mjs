@@ -77,6 +77,16 @@ test('profile machine choices are the executable routes, including in-app ACK', 
     assert.ok(codeLanguageRoutes('asm', 'riscv32', {remoteToolchains: false}).some(route => route.available));
 });
 
+test('Pascal-P5 is a Stage-only route alongside the established Pascal profiles', () => {
+    const stage = codeLanguageRoutes('pascal', null);
+    assert.equal(stage.find(route => route.id === 'pascal-p5')?.kind, 'browser');
+    assert.ok(stage.some(route => route.id === 'ack:em44'));
+    for (const {id} of codeProfileMachines.filter(machine => machine.id)) {
+        assert.ok(!codeLanguageRoutes('pascal', id).some(route => route.id === 'pascal-p5'), id);
+    }
+    assert.ok(codeLanguageRoutes('pascal', 'eater6502').some(route => route.id === 'gpascal'));
+});
+
 test('the Green Flag consumes the selected Run route and never implicitly deploys physical hardware', () => {
     const calls = [];
     const button = (id, props) => ({props: {'data-code-action': 'run', 'data-testid': id,

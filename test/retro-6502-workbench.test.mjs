@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
+import {resolve} from 'node:path';
 import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {BoardImpl} from 'bw-board/board.js';
@@ -14,10 +16,13 @@ import {createM6502Adapter} from 'bw-board/m6502-adapter.js';
 import {extract6502Machine} from 'bw-board/m6502-extract.js';
 import {createI8086Adapter} from 'bw-board/i8086-adapter.js';
 import {extract8086Machine} from 'bw-board/i8086-extract.js';
-import {BLINK8086} from 'bw-board/i8086-machine.js';
+import {extractZ80Machine} from 'bw-board/z80-extract.js';
+import {BLINK8086, PCAT80286, PCXT8086} from 'bw-board/i8086-machine.js';
 import {checkZ80Bench} from '../scripts/lib/circuit-retro-lessons.mjs';
 import {warningsBadge, warningsView} from '../overlay/scratch-gui/src/lib/circuit-panels-model.js';
 import {boardAtClockOrigin} from '../overlay/scratch-gui/src/lib/bw-debug/board-clock-origin.js';
+import {createDebugRunner} from '../overlay/scratch-gui/src/lib/bw-debug/debug-runner.js';
+import {createRunnerOwnership} from '../overlay/scratch-gui/src/lib/bw-debug/runner-ownership.js';
 
 import {MS_PROFILE} from 'bw-board/basic-machine-runner.js';
 import {createBasicStartup, isBundledMicrosoftBasic, microsoftBasicLine} from '../overlay/scratch-gui/src/lib/bw-debug/basic-startup.js';
@@ -31,6 +36,7 @@ const cui = new URL('file://' + require.resolve('bw-circuit-ui'));
 const {Circuit} = await import(new URL('./model/circuit.js', cui));
 const {setEngine} = await import(new URL('./engine.js', cui));
 const {flatWire} = await import(new URL('./model/wire-endpoints.js', cui));
+const {canBootZ80SwitchMirror} = await import(new URL('./model/machine-extract.js', cui));
 const {registerSidecar} = await import(new URL('./model/parts-registry.js', cui));
 const {find6502LcdWiring, make6502LcdHelloRom} =
     await import(new URL('./model/m6502-lcd-preset.js', cui));
@@ -377,23 +383,60 @@ test('the extracted 8086 drives the seated LEDs on the physical board', () => {
     assert.equal(panel.getWidget('PC GPIO').state.value, 42, 'cleanup preserves the replacement');
 });
 
-test('the shipped Z80 USB-FIFO bench seats the DIP and every LED leg and runs both ROM paths', async () => {
-    const id = 'z80-pd-bench';
-    const {files} = index.find(item => item.id === id);
+function z80UsbFifoBench () {
+    const {files} = index.find(item => item.id === 'z80-pd-bench');
     for (const kind of ['74hc32', '74hc374', '74hc244', 'dip_switch']) {
         const sidecar = new URL(`./parts-data/${kind}.json`, cui);
         registerSidecar(JSON.parse(readFileSync(sidecar)));
     }
     const circuit = Circuit.fromJSON(json(examples, files.circuit));
     assert.equal(circuit.netlistError, null);
+    return {files, circuit};
+}
+
+test('Switch Mirror is offered for the USB-FIFO bench and absent on the serial Z80 bench', () => {
+    const usbFifo = z80UsbFifoBench().circuit;
+    const serial = json(examples, index.find(item => item.id === 'z80-bench').files.circuit);
+    for (const [parts, wires, expected] of [
+        [usbFifo.parts, usbFifo.wires, true],
+        [serial.parts, serial.wires, false]
+    ]) {
+        const result = extractZ80Machine({parts, wires: wires.map(flatWire)});
+        assert.ok(result.ok, result.reasons.join(', '));
+        assert.equal(canBootZ80SwitchMirror({...result, kind: 'z80'}), expected);
+    }
+});
+
+test('the shipped Z80 USB-FIFO bench seats its hardware and exercises the LED walk and all DIP bits', async () => {
+    const {files, circuit} = z80UsbFifoBench();
+    for (const [boardId, parts] of [
+        ['bb1', ['cpu', 'ram', 'rom']],
+        ['bb2', ['glue1', 'glue2', 'glue3', 'glue4']],
+        ['bb3', ['ior1', 'latch1', 'in1', 'dip1']]
+    ]) {
+        assert.equal(circuit.getPart(boardId)?.kind, 'breadboard');
+        for (const id of parts) assert.equal(circuit.getPart(id)?.seat?.boardId, boardId, id);
+    }
     for (let bit = 0; bit < 8; bit++) {
         assertSeated(circuit, `led${bit}`, ['anode', 'cathode']);
         assertSeated(circuit, `lr${bit}`, ['a', 'b']);
+        assert.equal(circuit.getPart(`led${bit}`)?.seat?.boardId, 'bb4');
     }
     assertSeated(circuit, 'dip1', Array.from({length: 4}, (_, bit) => [`s${bit}_a`, `s${bit}_b`]).flat());
     circuit.setPower(true);
-    const result = await checkZ80Bench({id, rom: files.rom}, circuit, fileURLToPath(examples));
+    const result = await checkZ80Bench({id: 'z80-pd-bench', rom: files.rom}, circuit, fileURLToPath(examples));
     assert.equal(result.status, 'pass', JSON.stringify(result.checks));
+});
+
+test('the Z80 USB-FIFO extractor runs from another directory with either bw-board source', () => {
+    const cwd = fileURLToPath(examples);
+    const command = 'z80-pd-bench/check-extract.mjs';
+    const env = {...process.env};
+    delete env.BW_BOARD_DIR;
+    const run = () => execFileSync(process.execPath, [command], {cwd, env, encoding: 'utf8'});
+    assert.match(run(), /memory map and port 0 — PASS/);
+    env.BW_BOARD_DIR = resolve(require.resolve('bw-board/z80-extract.js'), '../..');
+    assert.match(run(), /memory map and port 0 — PASS/);
 });
 
 test('the actual display bench selects the four-bit ROM and mirrors physical LCD text into Controller', () => {
@@ -454,6 +497,641 @@ for (const [id, widgetName, partId, width, height] of [
         }
     });
 }
+
+function frameClock(t) {
+    const descriptors = new Map(['requestAnimationFrame', 'cancelAnimationFrame'].map(name =>
+        [name, Object.getOwnPropertyDescriptor(globalThis, name)]));
+    const callbacks = new Map();
+    let next = 0;
+    Object.defineProperty(globalThis, 'requestAnimationFrame', {
+        configurable: true, value: callback => {
+            callbacks.set(++next, callback);
+            return next;
+        }
+    });
+    Object.defineProperty(globalThis, 'cancelAnimationFrame', {
+        configurable: true, value: id => callbacks.delete(id)
+    });
+    t.after(() => {
+        for (const [name, descriptor] of descriptors) {
+            if (descriptor) Object.defineProperty(globalThis, name, descriptor);
+            else delete globalThis[name];
+        }
+    });
+    return {
+        pending: () => callbacks.size,
+        advance() {
+            const frame = [...callbacks.values()];
+            callbacks.clear();
+            for (const callback of frame) callback();
+        }
+    };
+}
+
+test('the wired Z80 runner waits for Run and drives the same breadboard after loading Switch Mirror', async t => {
+    const {circuit, files} = z80UsbFifoBench();
+    const board = circuit.board;
+    const config = extractZ80Machine({parts: circuit.parts, wires: circuit.wires.map(flatWire)});
+    assert.ok(config.ok, config.reasons.join(', '));
+    const runtime = {circuitBoard: board};
+    const runners = [];
+    t.after(() => runners.forEach(runner => runner.destroy()));
+    const clock = frameClock(t);
+    const makeRunner = bootMedia => {
+        const runner = createDebugRunner({vm: {runtime}, targetKind: 'z80', machineConfig: config, bootMedia});
+        runners.push(runner);
+        return runner;
+    };
+    const leds = () => Array.from({length: 8}, (_, bit) =>
+        board.ledBrightnessNow(`led${bit}`) > 0.1 ? 1 << bit : 0).reduce((a, b) => a | b, 0);
+
+    const walk = makeRunner({slot: 'rom', name: files.rom, wiredZ80Board: board,
+        bytes: readFileSync(new URL(files.rom, examples))});
+    await walk.start({paused: true});
+    assert.equal(walk.state().phase, 'paused', walk.state().message);
+    assert.equal(runtime.bwRunBoard, board);
+    assert.equal(clock.pending(), 0);
+    const pausedAt = walk.timeMs();
+    clock.advance();
+    assert.equal(walk.timeMs(), pausedAt);
+    assert.equal(leds(), 0);
+
+    walk.resume();
+    for (let frame = 0; frame < 20 && !leds(); frame++) clock.advance();
+    assert.equal(leds(), 1);
+    walk.pause();
+    const heldAt = walk.timeMs();
+    clock.advance();
+    assert.equal(walk.timeMs(), heldAt);
+    assert.equal(leds(), 1);
+    walk.destroy();
+
+    const mirror = makeRunner({slot: 'rom', name: 'z80-mirror.bin', wiredZ80Board: board,
+        bytes: readFileSync(new URL('z80-mirror.bin', roms))});
+    await mirror.start();
+    assert.equal(mirror.state().phase, 'running', mirror.state().message);
+    assert.equal(mirror.board(), board);
+    for (const switches of [5, 8, 0]) {
+        circuit.setPartParam('dip1', 'switches', switches);
+        clock.advance();
+        assert.equal(leds(), switches);
+    }
+});
+
+function wiredRomFixture (t, targetKind, exampleId, boardKey, extract) {
+    if (targetKind === 'i8086') {
+        for (const kind of ['i8255', '74hc138', '74hc04']) {
+            registerSidecar(json(cui, `./parts-data/${kind}.json`));
+        }
+    }
+    const files = exampleId ? index.find(item => item.id === exampleId).files : null;
+    const loadCircuit = files ? () => Circuit.fromJSON(json(examples, files.circuit)) : () => z80UsbFifoBench().circuit;
+    const original = loadCircuit();
+    const replacement = loadCircuit();
+    const machineConfig = extract({parts: original.parts, wires: original.wires.map(flatWire)});
+    assert.ok(machineConfig.ok, machineConfig.reasons.join(', '));
+    const clock = frameClock(t);
+    const runtime = {circuitBoard: original.board};
+    const runner = createDebugRunner({vm: {runtime}, targetKind, machineConfig, bootMedia: {
+        slot: 'rom', [boardKey]: original.board,
+        bytes: readFileSync(files ? new URL(files.rom, examples) : new URL('z80-mirror.bin', roms)),
+        ...(targetKind === 'i8086' ? {i8086Hardware: 'wired'} : {})
+    }});
+    t.after(() => runner.destroy());
+    return {original: original.board, replacement: replacement.board, runner, runtime, clock};
+}
+
+for (const [label, targetKind, exampleId, boardKey, extract] of [
+    ['65C02', 'eater6502', 'eater6502-vdp-hello', 'wired6502Board', extract6502Machine],
+    ['Z80', 'z80', null, 'wiredZ80Board', extractZ80Machine],
+    ['8086', 'i8086', 'i8086-blink', 'wired8086Board', extract8086Machine]
+]) {
+    const fixture = t => wiredRomFixture(t, targetKind, exampleId, boardKey, extract);
+    const boardChanged = new RegExp(`${label} circuit changed before boot`);
+
+    test(`a queued ${label} ROM refuses an equivalent replacement board before CPU execution`, async t => {
+        const {replacement, runner, runtime, clock} = fixture(t);
+        runtime.circuitBoard = replacement;
+        await runner.start();
+        assert.equal(runner.state().phase, 'error');
+        assert.match(runner.state().message, boardChanged);
+        assert.equal(runtime.bwRunBoard, undefined);
+        assert.equal(clock.pending(), 0);
+    });
+
+    for (const action of ['circuit swap', 'debugger teardown', 'Stop']) {
+        test(`a ${label} target awaiting construction leaves the original board alone after ${action}`, async t => {
+            const {original, replacement, runner, runtime, clock} = fixture(t);
+            const io = [];
+            for (const method of ['setPin', 'advanceTo', 'readPin', 'getDeviceState']) {
+                const originalMethod = original[method].bind(original);
+                original[method] = (...args) => {
+                    io.push(method);
+                    return originalMethod(...args);
+                };
+            }
+            // Let the old circuit pass preflight, then switch as the factory yields.
+            let current = original;
+            let acquisition = true;
+            Object.defineProperty(runtime, 'circuitBoard', {get () {
+                if (acquisition) {
+                    acquisition = false;
+                    queueMicrotask(() => {
+                        if (action !== 'Stop') current = replacement;
+                        if (action === 'debugger teardown') runner.destroy();
+                        if (action === 'Stop') runner.stop();
+                    });
+                }
+                return current;
+            }});
+            const result = await runner.start();
+            assert.equal(runtime.circuitBoard, action === 'Stop' ? original : replacement);
+            if (action === 'debugger teardown') assert.equal(result.accepted, false);
+            else if (action === 'Stop') {
+                assert.deepEqual(result, {accepted: false, code: 'cancelled'});
+                assert.equal(runner.state().phase, 'idle');
+            } else {
+                assert.equal(runner.state().phase, 'error');
+                assert.match(runner.state().message, boardChanged);
+            }
+            assert.deepEqual(io, [], 'an abandoned target must never reset or read the old board');
+            assert.equal(runner.board(), null);
+            assert.equal(runtime.bwRunBoard, undefined);
+            assert.equal(clock.pending(), 0);
+            if (action === 'Stop') {
+                await runner.start({paused: true});
+                assert.equal(runner.state().phase, 'paused', runner.state().message);
+                assert.equal(runtime.bwRunBoard, original);
+            }
+        });
+    }
+
+    test(`a stopped wired ${label} debugger cannot restart after the circuit changes`, async t => {
+        const {original, replacement, runner, runtime, clock} = fixture(t);
+        await runner.start({paused: true});
+        assert.equal(runner.state().phase, 'paused', runner.state().message);
+        assert.equal(runtime.bwRunBoard, original);
+        runner.stop();
+        runtime.circuitBoard = replacement;
+        await runner.start();
+        assert.equal(runner.state().phase, 'error');
+        assert.match(runner.state().message, boardChanged);
+        assert.equal(runtime.bwRunBoard, undefined);
+        assert.equal(clock.pending(), 0);
+    });
+}
+
+function z80RunBoardFixture(t) {
+    const {circuit} = z80UsbFifoBench();
+    const config = extractZ80Machine({parts: circuit.parts, wires: circuit.wires.map(flatWire)});
+    assert.ok(config.ok, config.reasons.join(', '));
+    const board = circuit.board;
+    const runtime = {circuitBoard: board};
+    const bytes = readFileSync(new URL('z80-mirror.bin', roms));
+    const runners = [];
+    t.after(() => runners.forEach(runner => runner.destroy()));
+    const clock = frameClock(t);
+    const createRunner = (wiredBoard = null, ownsRunner) => {
+        const runner = createDebugRunner({vm: {runtime}, targetKind: 'z80', machineConfig: config, ownsRunner, bootMedia: {
+            slot: 'rom', bytes, wiredZ80Board: wiredBoard,
+            ...(wiredBoard ? {} : {machineConfigZ80: {clockHz: 4_000_000, ...config}})
+        }});
+        runners.push(runner);
+        return runner;
+    };
+    return {board, runtime, clock, createRunner};
+}
+
+for (const action of ['stop', 'destroy']) {
+    test(`an old Z80 debugger cannot ${action} the binding of a newer run on the same board`, async t => {
+        const {board, runtime, clock, createRunner} = z80RunBoardFixture(t);
+        const previous = createRunner(board);
+        const current = createRunner(board);
+        await previous.start({paused: true});
+        await current.start();
+        assert.equal(previous.board(), board);
+        assert.equal(current.board(), board);
+        assert.equal(current.state().phase, 'running', current.state().message);
+        assert.equal(runtime.bwRunBoard, board);
+        previous[action]();
+        assert.equal(runtime.bwRunBoard, board);
+        assert.equal(clock.pending(), 1);
+        current.stop();
+        assert.equal(runtime.bwRunBoard, undefined);
+        assert.equal(clock.pending(), 0);
+    });
+}
+
+test('after a same-board handoff, only the replacement debugger can edit target breakpoints', async t => {
+    const {board, createRunner} = z80RunBoardFixture(t);
+    const previous = createRunner(board);
+    const current = createRunner(board);
+    await previous.start({paused: true});
+    assert.equal(previous.state().phase, 'paused', previous.state().message);
+    assert.equal(previous.toggleAddressBreakpoint(1), true);
+    assert.equal(previous.toggleWatchpoint('mem', 0x8000).added, true);
+    await current.start({paused: true});
+    assert.equal(current.state().phase, 'paused', current.state().message);
+    assert.equal(previous.toggleAddressBreakpoint(1), false);
+    assert.equal(previous.toggleWatchpoint('mem', 0x8000).code, 'circuit-owned');
+    assert.deepEqual(previous.addressBreakpoints(), [1]);
+    assert.equal(previous.watchpoints().length, 1);
+    assert.equal(current.toggleAddressBreakpoint(2), true);
+    assert.equal(current.toggleWatchpoint('mem', 0x8001).added, true);
+});
+
+for (const [command, args] of [
+    ['pause', []],
+    ['resume', []],
+    ['step', ['insn']],
+    ['setSpeed', [2]],
+    ['resetCpu', []],
+    ['loadRom', [Uint8Array.of(0x76), 0]],
+]) {
+    test(`a retired Z80 runner refuses ${command} before its board is replaced`, async t => {
+        const {board, runtime, clock, createRunner} = z80RunBoardFixture(t);
+        const owner = createRunnerOwnership();
+        const claim = owner.claim();
+        const runner = createRunner(board, () => owner.isCurrent(claim));
+        await runner.start({paused: command !== 'pause'});
+        const phase = command === 'pause' ? 'running' : 'paused';
+        assert.equal(runner.state().phase, phase, runner.state().message);
+        const time = runner.timeMs();
+        owner.release();
+        assert.equal(runtime.bwRunBoard, board, 'the previous runner still has its board during handoff');
+        assert.equal(runner[command](...args).code, 'cancelled');
+        assert.equal(runner.state().phase, phase);
+        clock.advance();
+        assert.equal(runner.timeMs(), time);
+        assert.equal(clock.pending(), 0);
+    });
+}
+
+test('debugger prompt identity changes on Stop and expires at handoff', async t => {
+    const {board, createRunner} = z80RunBoardFixture(t);
+    const owner = createRunnerOwnership();
+    const claim = owner.claim();
+    const runner = createRunner(board, () => owner.isCurrent(claim));
+    await runner.start({paused: true});
+    assert.equal(runner.state().phase, 'paused', runner.state().message);
+    const first = runner.debugEditIdentity();
+    assert.ok(first);
+    runner.stop();
+    await runner.start({paused: true});
+    assert.equal(runner.state().phase, 'paused', runner.state().message);
+    assert.ok(runner.debugEditIdentity());
+    assert.notEqual(runner.debugEditIdentity(), first);
+    owner.release();
+    assert.equal(runner.debugEditIdentity(), null);
+});
+
+test('a replaced runner cannot start again while awaiting teardown', async t => {
+    const {board, runtime, createRunner} = z80RunBoardFixture(t);
+    const owner = createRunnerOwnership();
+    const claim = owner.claim();
+    const runner = createRunner(board, () => owner.isCurrent(claim));
+    await runner.start({paused: true});
+    assert.equal(runner.state().phase, 'paused', runner.state().message);
+    runner.stop();
+    owner.release();
+    assert.deepEqual(await runner.start(), {accepted: false, code: 'cancelled'});
+    assert.equal(runtime.bwRunBoard, undefined);
+});
+
+test('a retired CARDIAC controller cannot queue cards or reset the program', async t => {
+    const owner = createRunnerOwnership();
+    const claim = owner.claim();
+    const runner = createDebugRunner({targetKind: 'cardiac', ownsRunner: () => owner.isCurrent(claim)});
+    t.after(() => runner.destroy());
+    await runner.start({paused: true});
+    assert.equal(runner.state().phase, 'paused', runner.state().message);
+    const before = runner.cardiacControl('enqueueInput', [21]);
+    owner.release();
+    assert.throws(() => runner.cardiacControl('enqueueInput', [42]), /no longer active/);
+    assert.throws(() => runner.cardiacControl('reset'), /no longer active/);
+    assert.deepEqual(runner.cardiacSnapshot(), before);
+});
+
+for (const retire of ['panel release', 'runner destruction']) {
+    test(`a captured CP/M console rejects input after ${retire}`, async t => {
+        const owner = createRunnerOwnership();
+        const claim = owner.claim();
+        const runner = createDebugRunner({targetKind: 'z80', ownsRunner: () => owner.isCurrent(claim),
+            bootMedia: {slot: 'com', profile: 'cpm', bytes: Uint8Array.of(0xc9)}});
+        t.after(() => runner.destroy());
+        await runner.start({paused: true});
+        assert.equal(runner.state().phase, 'paused', runner.state().message);
+        const send = runner.sendSerial;
+        assert.equal(send('x'), true);
+        if (retire === 'panel release') owner.release();
+        else runner.destroy();
+        assert.equal(send('y'), false);
+    });
+}
+
+test('a captured serial callback refuses input after another runner takes the board', async t => {
+    const {circuit} = z80UsbFifoBench();
+    const runtime = {circuitBoard: circuit.board};
+    const createRunner = () => createDebugRunner({vm: {runtime}, targetKind: 'z80',
+        bootMedia: {slot: 'com', profile: 'cpm', bytes: Uint8Array.of(0xc9)}});
+    const old = createRunner(), current = createRunner();
+    t.after(() => { old.destroy(); current.destroy(); });
+    await old.start({paused: true});
+    assert.equal(old.state().phase, 'paused', old.state().message);
+    const send = old.sendSerial;
+    assert.equal(send('x'), true);
+    await current.start({paused: true});
+    assert.equal(current.state().phase, 'paused', current.state().message);
+    assert.equal(current.board(), old.board());
+    assert.equal(runtime.bwRunBoard, circuit.board);
+    assert.equal(send('y'), false);
+    assert.equal(current.sendSerial('z'), true);
+});
+
+test('retired XT keyboard and UART callbacks refuse bytes at the front of their queues', async t => {
+    const owner = createRunnerOwnership();
+    const claim = owner.claim();
+    const bytes = readFileSync(new URL('i8086-bios.bin', roms));
+    const machineConfig8086 = {...PCXT8086, chips: [...PCXT8086.chips,
+        {kind: 'uart16550', name: 'uart1', at: 0x3f8, irq: 4}]};
+    const runner = createDebugRunner({targetKind: 'i8086', ownsRunner: () => owner.isCurrent(claim),
+        bootMedia: {slot: 'rom', i8086Hardware: 'virtual', bytes, machineConfig8086}});
+    t.after(() => runner.destroy());
+    await runner.start({paused: true});
+    assert.equal(runner.state().phase, 'paused', runner.state().message);
+    const {keyIn, sendSerial} = runner;
+    assert.equal(keyIn(0x20), true);
+    assert.equal(sendSerial(0x41), true);
+    owner.claim();
+    assert.equal(keyIn(0xa0), false);
+    assert.equal(sendSerial(0x42), false);
+});
+
+test('a retained AT mouse callback refuses packets once its panel is replaced', async t => {
+    const owner = createRunnerOwnership();
+    const claim = owner.claim();
+    const machineConfig8086 = {...PCAT80286, a20: {...PCAT80286.a20, mouse: true}};
+    const runner = createDebugRunner({targetKind: 'i80286', ownsRunner: () => owner.isCurrent(claim),
+        bootMedia: {slot: 'rom', i8086Hardware: 'virtual', machineConfig8086,
+            bytes: readFileSync(new URL('i8086-bios.bin', roms))}});
+    t.after(() => runner.destroy());
+    await runner.start({paused: true});
+    assert.equal(runner.state().phase, 'paused', runner.state().message);
+    const mouse = runner.mouseIn;
+    assert.equal(typeof mouse, 'function');
+    owner.claim();
+    assert.equal(mouse({dx: 1, dy: 2, buttons: 1}), false);
+});
+
+test('a queued frame from a superseded Z80 runner leaves the shared board clock to its successor', async t => {
+    const {board, runtime, clock, createRunner} = z80RunBoardFixture(t);
+    const previous = createRunner(board);
+    const current = createRunner(board);
+    await previous.start();
+    await current.start();
+    assert.equal(clock.pending(), 2, 'both callbacks were queued before the handoff');
+    const before = previous.timeMs();
+    for (let frame = 0; frame < 3; frame++) clock.advance();
+    assert.equal(previous.timeMs(), before);
+    assert.ok(current.timeMs() > 0);
+    assert.equal(previous.state().phase, 'idle');
+    assert.equal(runtime.bwRunBoard, board);
+    assert.equal(clock.pending(), 1);
+});
+
+for (const [command, args] of [
+    ['resume', []], ['step', []], ['stepInstruction', []], ['stepCycle', []],
+    ['runToAddress', [0]], ['resetCpu', []], ['loadRom', [Uint8Array.of(0)]], ['start', []]
+]) {
+    test(`a superseded Z80 runner refuses ${command} before changing its machine`, async t => {
+        const {board, runtime, clock, createRunner} = z80RunBoardFixture(t);
+        const previous = createRunner(board);
+        const current = createRunner(board);
+        await previous.start({paused: true});
+        await current.start({paused: true});
+        const originalTime = previous.timeMs();
+        const originalPc = previous.inspect().regs.pc;
+        const result = await previous[command](...args);
+        assert.equal(result.code, 'circuit-owned');
+        assert.equal(previous.timeMs(), originalTime);
+        assert.equal(previous.inspect().regs.pc, originalPc);
+        assert.equal(runtime.bwRunBoard, board);
+        assert.equal(clock.pending(), 0);
+    });
+}
+
+test('a superseded wired debugger refuses history mutations before looking up or restoring a checkpoint', async t => {
+    const {board, runtime, clock, createRunner} = z80RunBoardFixture(t);
+    const previous = createRunner(board);
+    const current = createRunner(board);
+    await previous.start({paused: true});
+    await current.start({paused: true});
+    const oldTime = previous.timeMs();
+    for (const [command, args] of [
+        ['restoreDebugCheckpoint', [0]], ['activateDebugBranch', [{branchId: 'main', eventCursor: 0}]],
+        ['reverseDebugToEvent', [0]], ['reverseDebugToCycle', [0]],
+        ['reverseStepDebugInstruction', []], ['reverseStepDebugCycle', []],
+        ['reverseContinueDebug', []], ['seekSelectedDebugEvent', []],
+        ['startDebugBisection', []], ['restoreCorrelatedDebugTargets', []]
+    ]) {
+        assert.equal((await previous[command](...args)).code, 'circuit-owned', command);
+    }
+    assert.equal(runtime.bwRunBoard, board);
+    assert.equal(previous.timeMs(), oldTime);
+    assert.equal(current.state().phase, 'paused');
+    assert.equal(clock.pending(), 0);
+});
+
+test('releasing the board does not let a superseded debugger resume by itself', async t => {
+    const {board, runtime, clock, createRunner} = z80RunBoardFixture(t);
+    const previous = createRunner(board);
+    const current = createRunner(board);
+    await previous.start({paused: true});
+    await current.start({paused: true});
+    current.stop();
+    assert.equal(runtime.bwRunBoard, undefined);
+    assert.equal(previous.resume().code, 'circuit-owned');
+    assert.equal((await previous.start()).code, 'circuit-owned');
+    assert.equal(clock.pending(), 0);
+    await current.start({paused: true});
+    assert.equal(current.state().phase, 'paused', current.state().message);
+    assert.equal(runtime.bwRunBoard, board);
+});
+
+test('Stop on a superseded 65C02 runner skips the CPU reset on the borrowed board', async t => {
+    const {files, circuit, config} = bench('eater6502-vdp-hello');
+    const board = circuit.board;
+    const runtime = {circuitBoard: board};
+    const bytes = readFileSync(new URL(files.rom, examples));
+    const createRunner = () => createDebugRunner({
+        vm: {runtime}, targetKind: 'eater6502', machineConfig: config,
+        bootMedia: {slot: 'rom', wired6502Board: board, bytes}
+    });
+    const previous = createRunner();
+    const current = createRunner();
+    t.after(() => { previous.destroy(); current.destroy(); });
+    await previous.start({paused: true});
+    await current.start({paused: true});
+    const oldTime = previous.timeMs();
+    const currentTime = current.timeMs();
+    previous.stop();
+    assert.equal(previous.timeMs(), oldTime, 'the 65C02 reset sequence would advance its clock');
+    assert.equal(current.timeMs(), currentTime);
+    assert.equal(runtime.bwRunBoard, board);
+    assert.equal(previous.state().phase, 'idle');
+});
+
+test('stopping a virtual Z80 run preserves the wired run board on the same VM', async t => {
+    const {board, runtime, clock, createRunner} = z80RunBoardFixture(t);
+    const virtual = createRunner();
+    const wired = createRunner(board);
+    await virtual.start();
+    assert.equal(virtual.state().phase, 'running', virtual.state().message);
+    assert.equal(virtual.board(), null);
+    await wired.start();
+    assert.equal(runtime.bwRunBoard, board);
+    virtual.stop();
+    assert.equal(runtime.bwRunBoard, board);
+    assert.equal(clock.pending(), 1);
+});
+
+test('stopping a debugger preserves a different simulator’s board', async t => {
+    const {board, runtime, createRunner} = z80RunBoardFixture(t);
+    const runner = createRunner(board);
+    await runner.start({paused: true});
+    assert.equal(runtime.bwRunBoard, board);
+    const simulatorBoard = {};
+    runtime.bwRunBoard = simulatorBoard;
+    runner.stop();
+    assert.equal(runtime.bwRunBoard, simulatorBoard);
+});
+
+test('a debugger supersedes an aborted Pico preparation and still excludes a live one', async t => {
+    const {board, runtime, createRunner} = z80RunBoardFixture(t);
+    const runner = createRunner(board);
+    const pico = new AbortController();
+    const preparingPico = {picoSignal: pico.signal};
+    runtime.bwCircuitRunPreparing = preparingPico;
+    await assert.rejects(runner.start(), /Another circuit run is preparing/);
+    assert.equal(runtime.bwCircuitRunPreparing, preparingPico);
+    pico.abort();
+    await runner.start({paused: true});
+    assert.equal(runner.state().phase, 'paused', runner.state().message);
+    assert.equal(runtime.bwRunBoard, board);
+    assert.equal(runtime.bwCircuitRunPreparing, undefined);
+});
+
+function wiredDisplayRunner (t, id) {
+    const {files, circuit, config} = bench(id);
+    const board = circuit.board;
+    board.advanceTo(30_000_000n);
+    const runtime = {circuitBoard: board};
+    const bytes = files.rom ? readFileSync(new URL(files.rom, examples)) : make6502LcdHelloRom(0x6000);
+    const runner = createDebugRunner({
+        vm: {runtime},
+        targetKind: 'eater6502',
+        machineConfig: config,
+        bootMedia: {slot: 'rom', wired6502Board: board, name: files.rom || 'LCD Hello', bytes}
+    });
+    t.after(() => runner.destroy());
+    const panel = ControllerPanel.fromJSON(json(examples, files.controller));
+    return {runner, runtime, board, panel};
+}
+
+const videoHasPixels = widget => widget.state.signal === true &&
+    widget.state.rgba?.some((value, i) => i % 4 !== 3 && value > 30);
+
+function vdpShowsHello (widget) {
+    const {rgba, signal} = widget.state;
+    const {width} = widget.config;
+    if (!signal || !rgba || width !== 256) return false;
+    // The white glyphs in the centre of the ROM's Graphics I picture.
+    const glyphs = [
+        [0x42, 0x42, 0x42, 0x7e, 0x42, 0x42, 0x42, 0],
+        [0x7e, 0x40, 0x40, 0x7c, 0x40, 0x40, 0x7e, 0],
+        [0x40, 0x40, 0x40, 0x40, 0x40, 0x40, 0x7e, 0],
+        [0x40, 0x40, 0x40, 0x40, 0x40, 0x40, 0x7e, 0],
+        [0x3c, 0x42, 0x42, 0x42, 0x42, 0x42, 0x3c, 0]
+    ];
+    return glyphs.every((rows, column) => rows.every((expected, y) => {
+        let bits = 0;
+        for (let x = 0; x < 8; x++) {
+            const pixel = ((88 + y) * width + (13 + column) * 8 + x) * 4;
+            const white = rgba[pixel] > 200 && rgba[pixel + 1] > 200 && rgba[pixel + 2] > 200;
+            bits = (bits << 1) | Number(white);
+        }
+        return bits === expected;
+    }));
+}
+
+for (const [id, widgetName, lit] of [
+    ['eater6502-full-build', 'LCD', widget => widget.state.text?.includes('HI BRICKWRIGHT')],
+    ['eater6502-vdp-hello', 'Video', vdpShowsHello],
+    ['eater6502-crtc80', 'CRTC Screen', videoHasPixels],
+    ['aurora65-workstation', 'vgaMonitor', videoHasPixels]
+]) {
+    test(`${id} stays blank while its wired runner is paused and paints after Run`, async t => {
+        const {runner, runtime, board, panel} = wiredDisplayRunner(t, id);
+        const binding = bindPanelToBoard(panel, board);
+        t.after(() => binding.dispose());
+        const clock = frameClock(t);
+        const widget = panel.getWidget(widgetName);
+
+        await runner.start({paused: true});
+        assert.equal(runner.state().phase, 'paused', runner.state().message);
+        assert.equal(runner.board(), board);
+        assert.equal(runtime.bwRunBoard, board);
+        assert.equal(clock.pending(), 0, 'loading should not queue CPU execution');
+        const pausedTime = runner.timeMs();
+        for (let frame = 0; frame < 3; frame++) {
+            clock.advance();
+            binding.pumpDisplays();
+        }
+        assert.equal(runner.timeMs(), pausedTime);
+        const visible = widget.type === 'simplevga' ? videoHasPixels : lit;
+        assert.ok(!visible(widget), 'the display stays blank while the firmware is staged');
+
+        runner.resume();
+        for (let frame = 0; frame < 150 && !lit(widget); frame++) {
+            clock.advance();
+            binding.pumpDisplays();
+        }
+        assert.ok(lit(widget), 'Run displays the firmware output');
+        assert.ok(runner.timeMs() > pausedTime);
+        runner.pause();
+        const displayedTime = runner.timeMs();
+        assert.equal(clock.pending(), 0);
+        clock.advance();
+        binding.pumpDisplays();
+        assert.equal(runner.timeMs(), displayedTime);
+        assert.ok(lit(widget), 'Pause holds the current display');
+    });
+}
+
+test('reopening the 6502 VDP example clears the old picture before the new Run', async t => {
+    const previous = wiredDisplayRunner(t, 'eater6502-vdp-hello');
+    const before = bindPanelToBoard(previous.panel, previous.board);
+    t.after(() => before.dispose());
+    const current = wiredDisplayRunner(t, 'eater6502-vdp-hello');
+    const clock = frameClock(t);
+
+    await previous.runner.start();
+    const widget = previous.panel.getWidget('Video');
+    for (let frame = 0; frame < 150 && !vdpShowsHello(widget); frame++) {
+        clock.advance();
+        before.pumpDisplays();
+    }
+    assert.ok(vdpShowsHello(widget));
+    previous.runner.destroy();
+    before.dispose();
+
+    const after = bindPanelToBoard(previous.panel, current.board);
+    t.after(() => after.dispose());
+    await current.runner.start({paused: true});
+    after.pumpDisplays();
+    assert.equal(current.runner.state().phase, 'paused', current.runner.state().message);
+    assert.ok(!videoHasPixels(widget), 'the new blank frame replaces the previous HELLO picture');
+});
 
 test('the CRTC demo programs 80×32 and renders the last cell from CPU RAM', () => {
     const {files, circuit, config} = bench('eater6502-crtc80');

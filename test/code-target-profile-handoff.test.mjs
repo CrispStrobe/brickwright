@@ -400,14 +400,16 @@ for (const outcome of ['success', 'failure']) {
         const applying = Promise.withResolvers(), replacement = Promise.withResolvers();
         const f = fixture({device: 'pico', lang: 'python', code: 'print(42)', dock: 'right'});
         f.vm.runtime.circuitModel = {toJSON: () => ({parts: [{id: 'pico'}]})};
-        f.editor.applyMachineCircuit = () => { applying.resolve(); return replacement.promise; };
+        f.editor.applyMachineCircuit = (_data, options) => { applying.resolve(options); return replacement.promise; };
         let rollbacks = 0;
         f.editor.restoreMachineSnapshot = async () => { rollbacks++; };
         f.editor.L.stError = String;
         f.editor.selectPythonRunProfile('__all_profiles__');
         const old = f.editor.selectPythonRunProfile('microbit-simulator');
-        await applying.promise;
+        const {isCurrent} = await applying.promise;
+        assert.equal(isCurrent(), true);
         await f.editor.selectPythonRunProfile('calliope-simulator');
+        assert.equal(isCurrent(), false);
         if (outcome === 'success') replacement.resolve();
         else replacement.reject(new Error('old circuit failure'));
         await old;
@@ -480,6 +482,18 @@ for (const stage of ['board lookup', 'assembly', 'circuit load']) {
         assert.equal(f.editor.state.status, 'new work');
     });
 }
+
+test('cancelling the current ASM Blink boot releases the Code editor without a late error', () => {
+    const f = fixture({device: 'i8086', code: 'hlt', lang: 'asm', dock: 'right'});
+    f.editor.setState({busy: true, status: 'Boot pending'});
+    const detail = {target: 'i8086'};
+    f.editor.deliverAssembly(detail, {id: 'blink'}, 'Old Blink');
+    detail.bootCompletion.cancel();
+    assert.equal(f.editor._asmBlinkBoot, null);
+    assert.equal(f.editor.state.busy, false);
+    detail.bootCompletion.reject(new Error('old timeout'));
+    assert.equal(f.editor.state.status, 'Boot pending');
+});
 
 test('a late ASM Blink boot callback cannot affect the new machine', async () => {
     const f = fixture({device: 'i8086', code: 'hlt', lang: 'asm', dock: 'right'});

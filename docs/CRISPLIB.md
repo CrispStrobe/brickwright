@@ -353,6 +353,25 @@ print(isqrt(32760), isqrt(32761), isqrt(32768))
 
 Out-of-range integers return `-1`. JavaScript accepts integer `Number` values and Python accepts `int` values. Booleans, fractions and strings raise `TypeError`. Both workers load the same embedded C89 WebAssembly provider on their first valid call.
 
+## Decode a packed BCD byte
+
+Use `crispLib.bcdDecode(value)` in JavaScript or import `bcd_decode` from
+`crisplib` in Python. Each nibble holds a decimal digit. For example, the
+clock-register bytes `0x23` and `0x59` decode to 23 hours and 59 minutes.
+
+```js
+const minutes = crispLib.bcdDecode(0x23) * 60 + crispLib.bcdDecode(0x59);
+console.log(minutes); // 1439
+```
+
+```python
+from crisplib import bcd_decode
+print(bcd_decode(0x23) * 60 + bcd_decode(0x59))  # 1439
+```
+
+An integer outside 0–255 or a byte with a nibble above 9 returns `-1`.
+Both languages raise a type error for booleans, strings and fractional values.
+
 ## Calculate how many blocks a payload needs
 
 `crispLib.ceilDiv(numerator, denominator)` in JavaScript and
@@ -377,8 +396,12 @@ strings and fractional values raise `TypeError` in both languages.
 
 ## Updating the embedded module
 
-The portable implementation, generator and upstream inventory are pinned to
-[CrispLib 45660cec](https://github.com/CrispStrobe/CrispLib/tree/45660cec85a6232e8901056aa0d7f9de900a02a2).
+The portable implementation and generator are pinned to
+[CrispLib 4bb18ae3](https://github.com/CrispStrobe/CrispLib/tree/4bb18ae3247c1c65f763c850ac0f03bd1901f485).
+This revision combines the existing worker SDK with the packed BCD and ceiling-division providers.
+The reconciliation replays the pinned generator's assembly using the original
+18 compiled Wasm images; the 16 shared images are identical in both parent SDKs.
+A clean Emscripten rebuild and browser replay are still required for qualification.
 Use the LLVM installation from Emscripten SDK 4.0.23 for an identical build.
 Run the following from the Brickwright checkout with `CRISPLIB` set to
 the pinned source directory and `WASM_CC` set to that SDK's Clang executable.

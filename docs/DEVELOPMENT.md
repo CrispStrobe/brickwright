@@ -79,6 +79,12 @@ server instead of serving the embedded web build, so the app installs but cannot
 its start page offline. See the [local macOS guide](LOCAL-MACOS-ROBOT-CAD.md)
 for preparing a build to test Robot Lab and CAD.
 
+For a hosted Apple Silicon test build, run the [macOS test app workflow](../.github/workflows/macos-test-app.yml)
+and download its `brickwright-macos-arm64-test` artifact. The archive contains
+an ad-hoc-signed app with a separate bundle identifier and the source commit.
+Use the desktop release workflow for the App Store package and bundled SPIKE
+firmware runtime.
+
 ## Find the right repository
 
 | Area | Where to work |

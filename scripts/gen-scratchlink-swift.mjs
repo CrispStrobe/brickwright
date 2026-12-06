@@ -50,8 +50,8 @@ const EDITS = [{
 }, {
     file: 'BLESession.swift',
     from: '        connectionCompletion = completion\n        central.stopScan()',
-    to: '        connectingPeripheral = peripheral\n        connectionCompletion = completion\n        central.stopScan()',
-    why: 'track the peripheral before starting the native connection',
+    to: '        connectingPeripheral = peripheral\n        connectionCompletion = completion\n        stopDiscovery(keepingCandidates: true)',
+    why: 'stop scanning and track the peripheral before starting the native connection',
 }, {
     file: 'BLESession.swift',
     from: '        connectedPeripheral = peripheral\n\n        // discover services',
@@ -79,6 +79,199 @@ const REWRITES = [{
     replace: (_, bits) => `UInt${bits}`,
     why: 'lowercase Darwin uint aliases do not exist on iOS',
 }, {
+    file: 'GATTHelpers.swift',
+    pattern: /^import CoreBluetooth$/m,
+    replace: 'import CoreBluetooth\nimport CoreFoundation',
+    why: 'distinguish JSON booleans from numeric UUID aliases',
+}, {
+    file: 'GATTHelpers.swift',
+    pattern: /^    public static func resolveUUID\([\s\S]*?(?=^    \/\/\/ Generate a full UUID)/m,
+    replace: `    public static func resolveUUID(fromName name: Any, withTable assignedNumbers: AssignedNumbersTable) -> CBUUID? {
+        if let number = name as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID(),
+           let alias = number as? UInt32 {
+            return canonicalUUID(fromAlias: alias)
+        }
+        guard let text = name as? String else { return nil }
+        if let alias = assignedNumbers[text] {
+            return canonicalUUID(fromAlias: UInt32(alias))
+        }
+        guard let uuid = UUID(uuidString: expandUUID(text)) else { return nil }
+        return CBUUID(string: uuid.uuidString)
+    }
+
+    private static func expandUUID(_ text: String) -> String {
+        switch text.utf8.count {
+        case 4: return "0000" + text + "-0000-1000-8000-00805f9b34fb"
+        case 8: return text + "-0000-1000-8000-00805f9b34fb"
+        default: return text
+        }
+    }
+
+    static func canonicalUUIDString(_ uuid: CBUUID) -> String {
+        return expandUUID(uuid.uuidString).lowercased()
+    }
+
+    static func canonicalize(_ uuid: CBUUID) -> CBUUID {
+        return CBUUID(string: canonicalUUIDString(uuid))
+    }
+
+`,
+    why: 'normalize short and full UUIDs without passing unvalidated strings to CoreBluetooth',
+}, {
+    file: 'GATTHelpers.swift',
+    pattern: /^        return BlockList\[uuid\]$/m,
+    replace: '        return BlockList[canonicalize(uuid)]',
+    why: 'apply the same GATT blocklist to short and full UUID representations',
+}, {
+    file: 'BLESession.swift',
+    pattern: /^import CoreBluetooth$/m,
+    replace: 'import CoreBluetooth\nimport CoreFoundation',
+    why: 'distinguish JSON booleans from numeric scan IDs',
+}, {
+    file: 'BLESession.swift',
+    pattern: /^    private var optionalServices: Set<CBUUID>\?\n    private var reportedPeripherals: \[CBUUID: CBPeripheral\]\?$/m,
+    replace: '    private let discovery = ScratchLinkDiscovery<CBPeripheral>()',
+    why: 'track discovery deadlines and retain candidates only for the current scan',
+}, {
+    file: 'BLESession.swift',
+    pattern: /(^        if newFilters\.contains\(where: \{ \$0\.isEmpty \}\) \{[\s\S]*?^        })\n\n(?=        let newOptionalServices)/m,
+    replace: `$1
+
+        let scanId: UInt64?
+        if let value = params["scanId"] {
+            guard let number = value as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID(),
+                  let id = number as? UInt64 else {
+                throw JSONRPCError.invalidParams(data: "invalid scanId")
+            }
+            scanId = id
+        } else {
+            scanId = nil
+        }
+
+`,
+    why: 'validate a scan ID before replacing the current scan',
+}, {
+    file: 'BLESession.swift',
+    pattern: /^                connectedPeripheral = nil\n                filters = newFilters\n                optionalServices = newOptionalServices\n                allowedServices = newAllowedServices\n                reportedPeripherals = \[:\]\n                central\.scanForPeripherals\(withServices: nil\)$/m,
+    replace: `                stopDiscovery(keepingCandidates: false)
+                filters = newFilters
+                allowedServices = newAllowedServices
+                discovery.start(scanId: scanId) { [weak self] count in
+                    guard let self else { return }
+                    self.stopNativeScan()
+                    var params: [String: Any] = ["count": count]
+                    params["scanId"] = scanId
+                    self.sendRemoteRequest("discoverDidFinish", withParams: params)
+                }
+                central.scanForPeripherals(withServices: nil)`,
+    why: 'stop native discovery after 15 seconds and report its result count',
+}, {
+    file: 'BLESession.swift',
+    pattern: /^    \/\/ Work around bug\(\?\) in 10\.13 SDK[\s\S]*?(?=^    func centralManager\(_ central: CBCentralManager, didDiscover peripheral)/m,
+    replace: '',
+    why: 'remove the legacy KVC identifier workaround and incorrect UUID expansion',
+}, {
+    file: 'BLESession.swift',
+    pattern: /^(    func centralManager\(_ central: CBCentralManager, didDiscover peripheral: CBPeripheral,\n[^\n]*\{)\n/m,
+    replace: `    private func stopNativeScan() {
+        if central.state == .poweredOn, central.isScanning { central.stopScan() }
+    }
+
+    private func stopDiscovery(keepingCandidates: Bool) {
+        discovery.stop(keepingCandidates: keepingCandidates)
+        stopNativeScan()
+    }
+
+$1
+        guard discovery.isScanning, central.isScanning else { return }
+`,
+    why: 'ignore callbacks after cancellation or scan completion',
+}, {
+    file: 'BLESession.swift',
+    pattern: /^        let peripheralData: \[String: Any\] = \[([\s\S]*?)^        reportedPeripherals!\[uuid\] = peripheral$/m,
+    replace: `        var peripheralData: [String: Any] = [$1        guard discovery.record(peripheral, id: uuid) else { return }
+        peripheralData["scanId"] = discovery.scanId`,
+    why: 'report only candidates accepted by the active scan and echo its ID',
+}, {
+    file: 'BLESession.swift',
+    pattern: /guard let peripheral = reportedPeripherals\?\[peripheralId\] else/,
+    replace: 'guard let peripheral = discovery.candidate(peripheralId) else',
+    why: 'allow selection after discovery finishes while rejecting stale selections',
+}, {
+    file: 'BLESession.swift',
+    pattern: /^        let uuid = getUUID\(forPeripheral: peripheral\)$/m,
+    replace: '        let uuid = peripheral.identifier',
+    why: 'advertise the same identifier that connect validates',
+}, {
+    file: 'BLESession.swift',
+    pattern: /^        guard let peripheralIdString = params\["peripheralId"\] as\? String else \{[\s\S]*?^        let peripheralId = CBUUID\(string: peripheralIdString\)$/m,
+    replace: `        guard let peripheralIdString = params["peripheralId"] as? String,
+              let peripheralId = UUID(uuidString: peripheralIdString) else {
+            throw JSONRPCError.invalidParams(data: "missing or invalid peripheralId")
+        }`,
+    why: 'reject invalid peripheral identifiers before attempting a connection',
+}, {
+    file: 'BLESession.swift',
+    pattern: /^(    func peripheral\(_ peripheral: CBPeripheral, didDiscoverServices error: Error\?\) \{)/m,
+    replace: `    func peripheral(_ peripheral: CBPeripheral, didModifyServices invalidatedServices: [CBService]) {
+        guard peripheral == connectedPeripheral else { return }
+        // Clients hold subscriptions to the old GATT database. Reconnecting
+        // discovers fresh service handles and lets the client subscribe again.
+        connectionWasLost("Bluetooth services changed. Reconnect to the peripheral.")
+        central.cancelPeripheralConnection(peripheral)
+    }
+
+$1`,
+    why: 'invalidate in-flight GATT work and require a fresh connection after a database change',
+}, {
+    file: 'BLESession.swift',
+    pattern: /^    private var characteristicDiscoveryCompletion: \[CBUUID: \[DelegateHandler\]\]$/m,
+    replace: '    private var characteristicDiscoveryCompletion: [ObjectIdentifier: [DelegateHandler]]',
+    why: 'associate characteristic discovery with a service instance rather than just its UUID',
+}, {
+    file: 'BLESession.swift',
+    pattern: /forKey: serviceId,\n                    callback: onCharacteristicsDiscovered/,
+    replace: 'forKey: ObjectIdentifier(service),\n                    callback: onCharacteristicsDiscovered',
+    why: 'retain the callback by the exact CoreBluetooth service instance',
+}, {
+    file: 'BLESession.swift',
+    pattern: /characteristicDiscoveryCompletion\.removeValue\(forKey: service\.uuid\)/,
+    replace: 'characteristicDiscoveryCompletion.removeValue(forKey: ObjectIdentifier(service))',
+    why: 'ignore callbacks from a different service object with the same UUID',
+}, {
+    file: 'BLESession.swift',
+    pattern: /\$0\.uuid == (serviceId|characteristicId)/g,
+    replace: (_, id) => `GATTHelpers.canonicalize($0.uuid) == ${id}`,
+    why: 'match endpoints independently of CoreBluetooth UUID width',
+}, {
+    file: 'BLESession.swift',
+    pattern: /^            var services = \[String\]\(\)\n            connectedPeripheral\?\.services\?\.forEach\{[\s\S]*?^            completion\(services, nil\)$/m,
+    replace: `            guard let peripheral = connectedPeripheral, peripheral.state == .connected,
+                  let services = peripheral.services else {
+                completion(nil, JSONRPCError.invalidRequest(data: "Bluetooth services are unavailable"))
+                return
+            }
+            if let id = params["peripheralId"] {
+                guard let text = id as? String, UUID(uuidString: text) == peripheral.identifier else {
+                    completion(nil, JSONRPCError.invalidParams(data: "peripheralId does not match the connected peripheral"))
+                    return
+                }
+            }
+            let visible = services.filter {
+                let uuid = GATTHelpers.canonicalize($0.uuid)
+                return allowedServices?.contains(uuid) == true && GATTHelpers.getBlockListStatus(ofUUID: uuid) != .Exclude
+            }
+            completion(visible.map { GATTHelpers.canonicalUUIDString($0.uuid) }, nil)`,
+    why: 'list canonical UUIDs only for accessible services on the requested peripheral',
+}, {
+    file: 'BLESession.swift',
+    pattern: /^                available\.formUnion\(services\.map \{\$0\.uuid\}\)\n            }\n            if let serviceUUIDs = advertisementData\["kCBAdvDataServiceUUIDs"\] as\? \[CBUUID\] \{\n                available\.formUnion\(serviceUUIDs\)/m,
+    replace: `                available.formUnion(services.map { GATTHelpers.canonicalize($0.uuid) })
+            }
+            if let serviceUUIDs = advertisementData[CBAdvertisementDataServiceUUIDsKey] as? [CBUUID] {
+                available.formUnion(serviceUUIDs.map(GATTHelpers.canonicalize))`,
+    why: 'match requested GATT services against both short-form and full-form advertised UUIDs',
+}, {
     file: 'BLESession.swift',
     pattern: /^                \/\/ create an array that is the result of the prefix and mask AND'ed\n[\s\S]*?\n(?=            }\n        }\n\n        \/\/ nothing failed)/m,
     replace: [
@@ -92,16 +285,34 @@ const REWRITES = [{
     why: 'validate manufacturer data before comparing the identifier and payload',
 }, {
     file: 'Session.swift',
+    pattern: /^    private var completionHandlers = \[RequestID: JSONRPCCompletionHandler\]\(\)$/m,
+    replace: `    private var completionHandlers: [RequestID: (complete: JSONRPCCompletionHandler, deadline: DispatchWorkItem)] = [:]
+    private var activeRequestDeadline: DispatchWorkItem?
+    var requestTimeout: DispatchTimeInterval { .seconds(15) }
+    var onTransportClosed: ((String) -> Void)?`,
+    why: 'bound how long native operations and outgoing RPCs can hold session state',
+}, {
+    file: 'Session.swift',
     pattern: /^    func sessionWasClosed\(\) \{[\s\S]*?^    }\n\n    func didReceiveText\(_ text: String\) \{[\s\S]*?^    }/m,
     replace: `    func sessionWasClosed() {
         guard !requests.closed else { return }
         requests.close()
+        onTransportClosed = nil
+        activeRequestDeadline?.cancel()
+        activeRequestDeadline = nil
         let pending = completionHandlers.values
         completionHandlers.removeAll()
-        for completion in pending {
-            completion(nil, JSONRPCError.internalError(data: "Session closed"))
+        for request in pending {
+            request.deadline.cancel()
+            request.complete(nil, JSONRPCError.internalError(data: "Session closed"))
         }
         webSocket.close()
+    }
+
+    func terminateTransport(_ reason: String) {
+        let onClose = onTransportClosed
+        sessionWasClosed()
+        onClose?(reason)
     }
 
     func didReceiveText(_ text: String) {
@@ -119,10 +330,7 @@ const REWRITES = [{
                 finished()
                 return
             }
-            var completed = false
             self.didReceiveMessage(decoded) { [weak self] response in
-                guard !completed else { return }
-                completed = true
                 defer { finished() }
                 guard let self, !self.requests.closed, let response else { return }
                 self.writeFrame(response)
@@ -157,7 +365,13 @@ const REWRITES = [{
             completion?(nil, JSONRPCError.internalError(data: "Could not encode peer request"))
             return
         }
-        if let requestId { completionHandlers[requestId] = completion }
+        if let requestId, let completion {
+            let deadline = DispatchWorkItem { [weak self] in
+                self?.completePeerRequest(requestId, nil, .applicationError(data: "Peer request timed out: \\(method)"))
+            }
+            completionHandlers[requestId] = (completion, deadline)
+            DispatchQueue.main.asyncAfter(deadline: .now() + requestTimeout, execute: deadline)
+        }
         writeFrame(data)
     }
 
@@ -210,7 +424,12 @@ const REWRITES = [{
             respond(NSNull(), nil, JSONRPCError.invalidRequest(data: "Invalid request ID"))
             return
         }
+        var completed = false
         func complete(_ result: Any?, _ error: JSONRPCError?) {
+            guard !completed, !requests.closed else { return }
+            completed = true
+            activeRequestDeadline?.cancel()
+            activeRequestDeadline = nil
             if let id {
                 respond(id, result, error)
             } else {
@@ -228,6 +447,19 @@ const REWRITES = [{
         } catch {
             complete(nil, (error as? JSONRPCError) ?? JSONRPCError.internalError())
         }
+
+        guard !completed, !requests.closed else { return }
+        let deadline = DispatchWorkItem { [weak self] in
+            guard let self, !self.requests.closed else { return }
+            let reason = "Bluetooth request timed out: \\(method)"
+            if let id, let data = self.encodeFrame(self.makeResponse(forId: id, nil, .applicationError(data: reason))) {
+                self.writeFrame(data)
+            }
+            // A late CoreBluetooth callback cannot be assigned to a later RPC.
+            self.terminateTransport(reason)
+        }
+        activeRequestDeadline = deadline
+        DispatchQueue.main.asyncAfter(deadline: .now() + requestTimeout, execute: deadline)
     }
 
     private func numericID(_ value: Any?) -> NSNumber? {
@@ -245,26 +477,29 @@ const REWRITES = [{
             guard let error = errorValue as? [String: Any],
                   numericID(error["code"]) as? Int != nil,
                   error["message"] is String else { return }
-            completionHandlers.removeValue(forKey: requestId)?(nil, JSONRPCError(fromJSON: error))
+            completePeerRequest(requestId, nil, JSONRPCError(fromJSON: error))
         } else {
-            completionHandlers.removeValue(forKey: requestId)?(result is NSNull ? nil : result, nil)
+            completePeerRequest(requestId, result is NSNull ? nil : result, nil)
         }
     }
 
+    private func completePeerRequest(_ id: RequestID, _ result: Any?, _ error: JSONRPCError?) {
+        guard let request = completionHandlers.removeValue(forKey: id) else { return }
+        request.deadline.cancel()
+        request.complete(result, error)
+    }
+
 `,
-    why: 'validate request framing, silence notifications and discard invalid peer replies',
+    why: 'validate frames and bound incomplete requests',
 }, {
     file: 'BLESession.swift',
     pattern: /^(    func centralManagerDidUpdateState\(_ central: CBCentralManager\) \{)/m,
-    replace: `    var onConnectionLost: ((String) -> Void)?
-
-    override func sessionWasClosed() {
+    replace: `    override func sessionWasClosed() {
         super.sessionWasClosed()
-        onConnectionLost = nil
         centralDelegateHelper.delegate = nil
         peripheralDelegateHelper.delegate = nil
+        stopDiscovery(keepingCandidates: false)
         if central.state == .poweredOn {
-            if central.isScanning { central.stopScan() }
             if let peripheral = connectedPeripheral ?? connectingPeripheral {
                 central.cancelPeripheralConnection(peripheral)
             }
@@ -276,7 +511,7 @@ const REWRITES = [{
         characteristicDiscoveryCompletion.removeAll()
         valueUpdateHandlers.removeAll()
         notificationChanges.removeAll()
-        reportedPeripherals = nil
+        writes.removePending()
     }
 
     func centralManager(_ central: CBCentralManager, didFailToConnect peripheral: CBPeripheral, error: Error?) {
@@ -296,6 +531,8 @@ const REWRITES = [{
         let established = connectedPeripheral != nil && connection == nil
         let discoveries = characteristicDiscoveryCompletion
         let reads = valueUpdateHandlers
+        let scanning = discovery.isScanning
+        stopDiscovery(keepingCandidates: false)
 
         connectedPeripheral?.delegate = nil
         connectingPeripheral = nil
@@ -303,10 +540,10 @@ const REWRITES = [{
         connectionCompletion = nil
         characteristicDiscoveryCompletion.removeAll()
         valueUpdateHandlers.removeAll()
-        reportedPeripherals = nil
 
         let error = JSONRPCError.applicationError(data: reason)
         notificationChanges.removeAll(failingWith: error)
+        writes.removePending(failingWith: error)
         connection?(nil, error)
         let nativeError = NSError(domain: "ScratchLinkOriginal", code: error.code,
                                   userInfo: [NSLocalizedDescriptionKey: reason])
@@ -316,13 +553,13 @@ const REWRITES = [{
         for callbacks in reads.values {
             for callback in callbacks { callback(nativeError) }
         }
-        if established {
+        if established || scanning {
             do {
                 try sendErrorNotification(error)
             } catch {
                 print("Failed to report Bluetooth connection loss: \\(error)")
             }
-            onConnectionLost?(reason)
+            terminateTransport(reason)
         }
     }
 
@@ -346,11 +583,6 @@ $1`,
     pattern: /^(    func discover\(withParams params: \[String: Any\], completion: @escaping JSONRPCCompletionHandler\) throws \{)\n/m,
     replace: '$1\n        guard connectedPeripheral == nil else {\n            throw JSONRPCError.invalidRequest(data: "peripheral already connected")\n        }\n',
     why: 'keep discovery from abandoning an established connection',
-}, {
-    file: 'BLESession.swift',
-    pattern: /^        reportedPeripherals!\[uuid\] = peripheral$/m,
-    replace: '        guard central.isScanning, reportedPeripherals != nil else { return }\n        reportedPeripherals?[uuid] = peripheral',
-    why: 'ignore advertisements delivered after discovery has stopped',
 }, {
     file: 'BLESession.swift',
     pattern: /^(    func connect\(withParams params: \[String: Any\], completion: @escaping JSONRPCCompletionHandler\) throws \{)\n/m,
@@ -380,8 +612,45 @@ $1`,
     why: 'keep late callbacks from consuming a different peripheral’s pending discovery',
 }, {
     file: 'BLESession.swift',
+    pattern: /(^    func write\(withParams[^\n]*\n[\s\S]*?)^            \/\/ If the client specified a write type[\s\S]*?(?=^    private func read\()/m,
+    replace: `$1            let needsResponse = withResponse ?? !endpoint.properties.contains(.writeWithoutResponse)
+            let requiredProperty: CBCharacteristicProperties = needsResponse ? .write : .writeWithoutResponse
+            guard endpoint.properties.contains(requiredProperty) else {
+                completion(nil, JSONRPCError.invalidParams(data: "Characteristic does not support the requested write type"))
+                return
+            }
+            let writeType: CBCharacteristicWriteType = needsResponse ? .withResponse : .withoutResponse
+            let maximum = peripheral.maximumWriteValueLength(for: writeType)
+            guard buffer.count <= maximum else {
+                completion(nil, JSONRPCError.invalidParams(data: "Bluetooth write exceeds \\(maximum) bytes"))
+                return
+            }
+
+            self.writes.submit(to: ObjectIdentifier(endpoint), byteCount: buffer.count, withResponse: needsResponse,
+                canSendWithoutResponse: peripheral.canSendWriteWithoutResponse,
+                issue: { peripheral.writeValue(buffer, for: endpoint, type: writeType) },
+                completion: { count, error in completion(count, error) })
+        }
+    }
+
+    func peripheral(_ peripheral: CBPeripheral, didWriteValueFor characteristic: CBCharacteristic, error: Error?) {
+        guard peripheral == connectedPeripheral else { return }
+        writes.acknowledge(ObjectIdentifier(characteristic), error: error)
+    }
+
+    func peripheralIsReady(toSendWriteWithoutResponse peripheral: CBPeripheral) {
+        guard peripheral == connectedPeripheral, peripheral.state == .connected,
+              peripheral.canSendWriteWithoutResponse else { return }
+        writes.transmitCapacityAvailable()
+    }
+
+`,
+    why: 'validate the requested write and wait for CoreBluetooth acknowledgement or capacity',
+}, {
+    file: 'BLESession.swift',
     pattern: /^    private var watchedCharacteristics: Set<CBCharacteristic>$/m,
-    replace: '    private let notificationChanges = ScratchLinkNotificationChanges<ObjectIdentifier>()',
+    replace: '    private let notificationChanges = ScratchLinkNotificationChanges<ObjectIdentifier>()\n' +
+        '    private let writes = ScratchLinkWrites<ObjectIdentifier>()',
     why: 'retain notification requests until the characteristic confirms a state change',
 }, {
     file: 'BLESession.swift',
@@ -445,6 +714,12 @@ $1`,
     why: 'drop failed value updates and forward only while notifications are confirmed',
 }, {
     file: 'BLESession.swift',
+    pattern: /(^            guard )let( json = EncodingHelpers\.encodeBuffer\(value, withEncoding: "base64"\) else \{[\s\S]*?^            \}\n\n)(            sendRemoteRequest\("characteristicDidChange", withParams: json\))$/m,
+    replace: '$1var$2            json["serviceId"] = characteristic.service?.uuid.uuidString\n' +
+        '            json["characteristicId"] = characteristic.uuid.uuidString\n$3',
+    why: 'identify the service and characteristic that produced each notification',
+}, {
+    file: 'BLESession.swift',
     pattern: /^    private func stopNotifications\([\s\S]*?(?=^    typealias GetEndpointCompletionHandler)/m,
     replace: '',
     why: 'enable and disable notifications through the same confirmed operation',
@@ -493,17 +768,17 @@ for (const name of readdirSync(SRC).filter(f => f.endsWith('.swift')).sort()) {
     generated.set(name, text);
 }
 
+const extra = existsSync(OUT)
+    ? readdirSync(OUT).filter(name => name.endsWith('.swift') && !generated.has(name))
+    : [];
+const drifted = [...generated].filter(([name, text]) => {
+    const path = join(OUT, name);
+    return !existsSync(path) || readFileSync(path, 'utf8') !== text;
+});
+
 if (check) {
-    let drifted = [];
-    for (const [name, want] of generated) {
-        const path = join(OUT, name);
-        if (!existsSync(path) || readFileSync(path, 'utf8') !== want) drifted.push(name);
-    }
-    const extra = existsSync(OUT)
-        ? readdirSync(OUT).filter(f => f.endsWith('.swift') && !generated.has(f))
-        : [];
     if (drifted.length || extra.length) {
-        console.error(`generated Swift is out of date: ${[...drifted, ...extra.map(f => `${f} (unexpected)`)].join(', ')}`);
+        console.error(`generated Swift is out of date: ${[...drifted.map(([name]) => name), ...extra.map(name => `${name} (unexpected)`)].join(', ')}`);
         console.error('run `node scripts/gen-scratchlink-swift.mjs`');
         process.exit(1);
     }
@@ -511,9 +786,9 @@ if (check) {
     process.exit(0);
 }
 
-rmSync(OUT, {recursive: true, force: true});
 mkdirSync(OUT, {recursive: true});
-for (const [name, text] of generated) writeFileSync(join(OUT, name), text);
+for (const name of extra) rmSync(join(OUT, name));
+for (const [name, text] of drifted) writeFileSync(join(OUT, name), text);
 console.log(`generated ${generated.size} files into ${OUT.replace(ROOT + '/', '')}`);
 console.log(`  skipped: ${[...SKIP].join(', ')} (macOS-only)`);
 console.log(`  patched: ${EDITS.map(e => e.file).join(', ')}`);

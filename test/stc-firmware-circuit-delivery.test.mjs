@@ -81,6 +81,12 @@ function circuitHost ({window = eventWindow(), runtime = {}, loadGate = null, de
     host._applyToLiveCircuit = new Function('window', 'CustomEvent',
         `return function (data) ${scopeAfter(tabSource, 'this._applyToLiveCircuit = data => {')}`)(
         window, CustomEvent).bind(host);
+    host._cancelPendingExamples = new Function(
+        scopeAfter(tabSource, '_cancelPendingExamples = () => {').slice(1, -1)).bind(host);
+    host.retireCircuitDebugger = new Function('window', 'CustomEvent', 'projectReplaced',
+        scopeAfter(tabSource, 'retireCircuitDebugger (projectReplaced = false) {').slice(1, -1)).bind(host, window, CustomEvent);
+    host.handleCircuitFileLoaded = new Function('window', 'CustomEvent',
+        scopeAfter(tabSource, 'handleCircuitFileLoaded = () => {').slice(1, -1)).bind(host, window, CustomEvent);
     host.loadFirmwareCircuit = new Function('window', 'CustomEvent',
         `return async function (detail) ${scopeAfter(tabSource, 'async loadFirmwareCircuit (detail) {')}`)(
         window, CustomEvent).bind(host);
@@ -154,6 +160,78 @@ test('actual circuit loader preserves a mounted model identity and publishes its
     assert.equal(model.netlistError, null);
 });
 
+test('a validated firmware circuit retires the old debugger and queued benches before publishing its board', async () => {
+    const model = oldCircuit();
+    const h = circuitHost({runtime: {circuitModel: model, circuitBoard: model.board}});
+    h.host.state.board = model.board;
+    h.host._galleryExampleRequest = {};
+    h.host._codeExampleBench = {};
+    const cancelled = [];
+    h.host._wiredExample = {attachment: {cancel: () => cancelled.push('gallery')}};
+    h.window.__bwMachineExtracted = {kind: 'z80', config: {}};
+    h.window.__bwPendingMedia = {type: 'media', detail: {wiredZ80Board: model.board,
+        bootCompletion: {cancel: () => cancelled.push('firmware')}}};
+    h.window.listeners.set('bw-circuit-replaced', event => {
+        assert.equal(event.detail.retireRunner, true);
+        assert.equal(h.runtime.circuitBoard.getParts()[0].id, 'PREVIOUS');
+    });
+    await h.host.loadFirmwareCircuit({data: bench(), onError: error => assert.fail(error.message)});
+    assert.deepEqual(cancelled, ['gallery', 'firmware']);
+    assert.deepEqual(h.window.events.map(event => event.type), ['bw-circuit-replaced', 'bw-board-ready']);
+    assert.equal(h.window.__bwPendingMedia, undefined);
+    assert.equal(h.window.__bwMachineExtracted, undefined);
+    assert.equal(h.host._codeExampleBench, null);
+});
+
+test('the newer firmware circuit wins when an older designer import finishes last', async () => {
+    const h = circuitHost();
+    const gate = deferred();
+    let loads = 0;
+    h.host.load = () => ++loads === 1 ? gate.promise : Promise.resolve();
+    const errors = [];
+    const first = h.host.loadFirmwareCircuit({data: bench(),
+        onLoaded: () => assert.fail('an older circuit was acknowledged'), onError: error => errors.push(error)});
+    const newer = bench();
+    newer.parts[1].params.ohms = 3300;
+    await h.host.loadFirmwareCircuit({data: newer, onError: error => assert.fail(error.message)});
+    gate.resolve();
+    await first;
+    assert.equal(h.runtime.circuitModel.getPart('R').params.ohms, 3300);
+    assert.match(errors[0].message, /superseded/);
+    assert.equal(h.host.state.examplesError, null);
+});
+
+test('only the current firmware circuit is acknowledged when render commits overlap', async () => {
+    const h = circuitHost({deferCommit: true});
+    const errors = [];
+    const accepted = [];
+    const first = h.host.loadFirmwareCircuit({data: bench(),
+        onLoaded: () => accepted.push('first'), onError: error => errors.push(error)});
+    await turn();
+    const newer = bench();
+    newer.parts[1].params.ohms = 3300;
+    const second = h.host.loadFirmwareCircuit({data: newer,
+        onLoaded: () => accepted.push('second'), onError: error => assert.fail(error.message)});
+    await turn();
+    h.commit();
+    await Promise.all([first, second]);
+    assert.deepEqual(accepted, ['second']);
+    assert.match(errors[0].message, /superseded/);
+    assert.equal(h.host.state.circuitData.parts[1].params.ohms, 3300);
+    assert.equal(h.host.state.examplesError, null);
+});
+
+test('opening a file during board publication prevents stale firmware from reaching the debugger', async () => {
+    const h = circuitHost();
+    h.window.listeners.set('bw-board-ready', () => h.host.handleCircuitFileLoaded());
+    const errors = [];
+    await h.host.loadFirmwareCircuit({data: bench(),
+        onLoaded: () => assert.fail('obsolete firmware was acknowledged'), onError: error => errors.push(error)});
+    assert.match(errors[0].message, /superseded/);
+    assert.equal(h.host.state.circuitData, null);
+    assert.equal(h.host.state.examplesError, null);
+});
+
 test('a solver-rejected circuit reports onError without replacing the live model or board', async t => {
     const warnings = [];
     t.mock.method(console, 'warn', (...args) => warnings.push(args.join(' ')));
@@ -161,6 +239,7 @@ test('a solver-rejected circuit reports onError without replacing the live model
     const board = model.board;
     const before = model.toJSON();
     const h = circuitHost({runtime: {circuitModel: model, circuitBoard: board}});
+    h.host.state.board = board;
     const bad = bench();
     bad.parts[1].kind = 'not-a-device';
     const errors = [];
@@ -349,6 +428,7 @@ for (const change of ['conversion', 'stage', 'editor', 'edit-revert']) {
         await turn();
         const request = h.window.events.find(event => event.type === 'bw-load-firmware-circuit');
         assert.ok(request, 'the original compile completed before the ownership change');
+        assert.equal(request.detail.isCurrent(), true);
         if (change === 'conversion') {
             h.component._conversionRequest = {};
             h.component.setState({busy: true, status: 'new conversion is compiling'});
@@ -359,6 +439,7 @@ for (const change of ['conversion', 'stage', 'editor', 'edit-revert']) {
             h.component.setState({buffers: {...h.component.state.buffers, asm: '; newer draft'}});
             if (change === 'edit-revert') h.component.setState({buffers: {...h.component.state.buffers, asm: original}});
         }
+        assert.equal(request.detail.isCurrent(), false);
         request.detail.onLoaded();
         await loading;
         assert.equal(h.window.events.some(event => event.type === 'bw-asm-rom-ready'), false);
@@ -472,6 +553,31 @@ test('a missing circuit acknowledgement times out and a late acknowledgement can
     assert.deepEqual(h.window.events.map(event => event.type), ['bw-load-firmware-circuit']);
     assert.equal(h.window.__bwPendingMedia, undefined);
     assert.equal(h.component.state.busy, false);
+});
+
+test('a firmware circuit that times out during designer loading cannot replace the old board', async () => {
+    const model = oldCircuit();
+    const board = model.board;
+    const h = importerHost({runtime: {stc: {device: 'stc12c5a60s2'}, circuitModel: model, circuitBoard: board}});
+    const designer = deferred();
+    const circuit = circuitHost({window: h.window, runtime: h.runtime, loadGate: designer});
+    let circuitLoad;
+    h.window.listeners.set('bw-load-firmware-circuit', event => {
+        circuitLoad = circuit.host.loadFirmwareCircuit(event.detail);
+    });
+    const loading = h.run();
+    await turn();
+    const request = h.window.events[0].detail;
+    const [timer] = h.timers.values();
+    assert.equal(request.isCurrent(), true);
+    timer.fn();
+    await loading;
+    assert.equal(request.isCurrent(), false);
+    designer.resolve();
+    await circuitLoad;
+    assert.equal(h.runtime.circuitBoard, board);
+    assert.equal(circuit.host.state.circuitData, undefined);
+    assert.deepEqual(h.window.events.map(event => event.type), ['bw-load-firmware-circuit']);
 });
 
 for (const id of ['hourglass-stage2', 'clock-mod4']) {

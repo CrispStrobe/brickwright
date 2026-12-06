@@ -42,6 +42,26 @@ test('probe refusal, throw, and non-passive receipt restore source without leaki
     }
 });
 
+test('synchronous bisection probes restore the live state before a queued handoff observes it', async () => {
+    let live = 99;
+    const observed = [];
+    const controller = createDivergenceBisection({
+        captureSource: () => live,
+        restoreSource: source => { live = source; },
+        beforeProbe: () => Promise.resolve(),
+        probe: where => {
+            live = where.eventCursor;
+            queueMicrotask(() => observed.push(live));
+            return {accepted: true, matches: where.eventCursor < 2,
+                passive: true, deterministic: true, externalEffects: 0};
+        }
+    });
+    const result = await controller.bisect({good: at(0), bad: at(3)});
+    assert.equal(result.accepted, true);
+    assert.equal(observed.length, result.probes);
+    assert.ok(observed.every(value => value === 99));
+});
+
 test('validates branch range and endpoint claims', async () => {
     let restores = 0;
     const make = matches => createDivergenceBisection({captureSource: () => ({}),

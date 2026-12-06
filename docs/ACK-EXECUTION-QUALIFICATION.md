@@ -1,15 +1,15 @@
 # ACK execution in Brickwright
 
-Brickwright ships the [ACK Wasm package built by GitHub Actions](https://github.com/CrispStrobe/ack/actions/runs/47275164700)
-at revision `d4a11b4828d5b6a0f500d9d63bfef38641b0eb4f`. The build receipt
-identifies the SDK, source tree, and archive hashes. This revision updates the
-8051 optimizer. Brickwright checks loop rotation, word wraparound, byte locals,
-volatile stores, and long shifts on the generic 8052 and STC15 at both
-optimization levels. The earlier 8086 signed division fix is covered by the
-DOS and PC/XT tests at both optimization levels.
-The package manifest lists supported compilation targets and languages.
-Brickwright exposes Run profiles for combinations verified with the production
+Brickwright ships [ACK Wasm revision `4f435862`](https://github.com/CrispStrobe/ack/releases/tag/brickwright-wasm-4f435862b42465dd49c78d789f622cf0d4728bf5).
+Its archive SHA-256 is `5d9c8d0857fad52cbd9bd942120641570146f363c45e69ec2731fc0c370fba8c`.
+The release includes ACK's EM source-stop fixes and the EM44 Pascal/C89
+provider qualification. Brickwright verifies the two Pascal receipts during
+package intake. The Code Run profiles below continue to use their existing
 machine loaders and guest emulators.
+
+Brickwright checks loop rotation, word wraparound, byte locals, volatile
+stores, and long shifts on the generic 8052 and STC15 at both optimization
+levels. It also checks signed division on DOS and PC/XT at both levels.
 
 An earlier [ACK Wasm release](https://github.com/CrispStrobe/ack/releases/tag/brickwright-wasm-c0dd3410151a26ff5bafe4da09079b84b85b78c2)
 has archive SHA-256 `68b85c5753d5d9d68d524e22896bb90eb2d81433008643e9d60684d4fa48b2fa`
@@ -525,3 +525,138 @@ Use `-I DIRECTORY` for additional Cowgol include directories and
 directory. With `--target linux386`, the command exports an executable Linux
 i386 ELF. The Code tab can open the linked EM44 image from **File → Run linked
 EM image…**.
+
+## Saved Pascal projects
+
+A Pascal project keeps the language ID `pascal`. The Code document records its engine,
+library provider and the selected Run action for each machine, including Scratch Stage.
+Opening a historical Pascal document adopts that machine's existing ACK action from
+the browser preference. A historical file moved to another browser can recover its
+saved machine and that browser's ACK default. The old format did not store the action.
+Later saves carry the explicit choice inside the project's Code section.
+
+The editor retains literal source, including line endings, for the selected engine
+and inactive engine drafts. An unavailable engine, provider or saved profile leaves
+the text open for editing and source export. Its compile, binary export and Run
+actions stay unavailable. When a project contains more than one engine draft, its
+Dialect selector switches between them. Only ACK is installed as a Code engine in
+this revision. A provider-bound standalone Pascal checksum uses the Stage EM44
+action. Existing plain ACK Pascal projects retain their Run and binary export routes.
+
+The Runnable profiles table above records the runtime and qualification for each
+ACK target. In `bw-lang/ack.js`, `ACK_PLATFORMS` gives the machine and artifact
+format, `ackInAppRoutes` and `ackAvailableRoutes` provide the Run choices, and
+`ackArtifactExportRoutes` lists the export-only cross-targets. See
+[`bw-matrix/code-languages.js`](../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js)
+for the Code selector and [`bw-lang/ack.js`](../overlay/scratch-gui/src/lib/bw-lang/ack.js)
+for the packaged-versus-hosted compiler decision. ALICE Personal Pascal remains
+the `alice-pascal` FreeDOS media entry on the 386 Machines/Controller route. Its
+Artistic-1.0 package and guest media policy belong to the
+[machine library](../overlay/scratch-gui/src/lib/bw-machines/library-media.js).
+
+Intake on 5 December 2026 used Brickwright `9be69617f8b3` with the packaged
+ACK revision `d4a11b4828d5`. [#2250](https://github.com/CrispStrobe/brickwright/pull/2250)
+(Code IDE), [#2281](https://github.com/CrispStrobe/brickwright/pull/2281)
+(compiler package intake) and [#2284](https://github.com/CrispStrobe/brickwright/pull/2284)
+(compact STC Pascal) were open. The latter two require their own integration and
+qualification before their target or package claims apply to the default branch.
+
+### Editable CrispLib CRC on the full EM44 interpreter
+
+In **Code**, select **Pascal**, leave the machine on the Stage, choose the EM44
+profile and open **CRC-16 checksum (CrispLib)** in Examples. Run the example,
+change the final digit of `input` to `8`, and run again. The input literal in
+this lesson accepts two or more ASCII characters. The library also handles empty
+buffers and individual bytes through its block and byte entry points.
+
+The source in the editor includes the two original Pascal routines and their MIT
+notice. Brickwright compiles the entire document locally with its installed ACK
+package (`d4a11b4828d5b6a0f500d9d63bfef38641b0eb4f`, optimization level 1).
+The example selects `standalone-pascal` and `bw-ack-in-app-em44-run`. Its linked
+image runs in the full EM interpreter with four-byte words and pointers.
+CrispLib's routine offsets and digests are in
+[the authored example](../overlay/scratch-gui/src/lib/code-example-pascal-crc.js).
+[Upstream routines and license](https://github.com/CrispStrobe/CrispLib/tree/505ecb6803dff500fe5f908851c3946592f7439c)
+
+Chromium 151.0.7922.34 loaded the gallery record, Code document model,
+`compileAck`, and `runAckExternalEm` from a local origin with external HTTP
+blocked. Both linked images were 3,601 bytes. Each execution returned status 0
+and empty stderr. The browser attached the edited Code document to an SB3 using
+`attachBrickwrightState`. A fresh browser context with empty storage loaded those
+archive bytes through `extractBrickwrightState`, recovered the selected provider
+and profile, and compiled the same second image.
+
+| ASCII input | Controller text | SHA-256 of editor source (2,912 bytes) | SHA-256 of linked EM44 image |
+| --- | ---: | --- | --- |
+| `123456789` | `10673` | `b68d13820a3f9cdece1d81da42c7fe90ec6d5fbf7022ba005d163b86bec04666` | `e5cf8f075c9dde3bd4a2bde8ac7487af3e244cc3242bc19cba46de38e970c492` |
+| `123456788` | `14736` | `282a0f20f8b36833260ec0edbd31c36be75ed1fce789736f9905b2f0734efb3f` | `56d4e9fb2d486678baa8b573bc2bebab468f0c0320685296c3a484eebab9d27d` |
+
+The source-module replay uses root npm dependencies and Playwright Chromium.
+Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to select an installed Chromium.
+It reads the gallery, project and runtime modules directly from the checkout.
+The Node worker regression runs all seven pinned vectors through both routines,
+checks a malformed edit at its authored line, and compiles a correction. The
+Code component regression opens the gallery item, runs both source versions,
+saves an SB3 and clears storage. A fresh editor then opens the archive and
+prints 14736 through the restored provider. The assembled-app browser gate
+drives the gallery, Code Run, green flag and File menu in Chromium.
+
+```sh
+node --test --import ./scripts/lib/register-gui-scope.mjs test/ack-pascal-crc.test.mjs test/code-source-document-bundle.test.mjs
+node scripts/verify-pascal-crc-modules.mjs
+node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-code-in-app-compilers.mjs "$APP_URL" --pascal-crc-only
+```
+
+### C89 provider for the EM44 checksum
+
+The **Library provider** menu in the CRC lesson reads the installed ACK package’s
+public capabilities. The production pin `d4a11b4828d5` offers standalone Pascal
+and disables C89 with the required capability in its label. A saved C89 draft
+remains editable there. Run and export report the missing capability and preserve
+the selected provider. Switching to standalone restores its own draft.
+
+An installation advertising Pascal C provider v1 for EM44 with C, Pascal and
+the full EM runner can also select **CrispLib · C89**. The first switch carries
+the input and caller across a change in library declarations. If the learner has
+changed the declarations, the previous provider retains the complete source.
+For a completely rearranged program the editor opens the destination template
+and reports where to find the original. Subsequent switches restore each
+provider’s edited source, including after project save and reopen.
+
+The consumer imports five virtual compiler files from [CrispLib’s C89 SDK](https://github.com/CrispStrobe/CrispLib/pull/14).
+The ZIP is 8,117 bytes with SHA-256 `f23d235f688f094262bb82162306ecf2c81c9a1de59efd93e40522447b140e7c`.
+The importer verifies that digest and each member digest. The package supplies
+the Pascal main, C adapter, CRC implementation and two C89 headers. Build and
+Run submit the **current editor text** as `checksum.p` alongside the unchanged C
+and header files. The checked result must report the requested provider, both C
+sources, the correct output filename and a linked EM44 image before replacing
+the previous Controller session or offering a download.
+
+Chromium 151.0.7922.34 and Node ran the ACK #172 candidate whose manifest hash
+is `5522d379ddb525e30e27bb6d7ae80984e3249df6135b246be1bf67cb32d078a9`.
+Both outputs exited zero with empty stderr. A fresh Chromium context imported
+the edited program and provider from the real SB3 sidecar and rebuilt the same
+3,509-byte image. With a missing C source or a provider declaring EM22, the
+compiler refused the request and the editor retained the successful Controller
+session. The assembled GUI has its own replay command below. Run it on the actual
+release installation when updating the ACK pin.
+
+| Input | Output | SHA-256 of editor text | SHA-256 of linked EM44 image |
+| --- | --- | --- | --- |
+| `123456789` | `10673` | `d267ed7280d7149157ef17d87b9f68adf658e88c3b91140eb900792e3850909b` | `a57af92db7c3319a515dad638e4387f95a304ad2afb51470ccf27d94ba4f8509` |
+| `123456788` | `14736` | `12ab53f14303f6098126da94aedcd5eaf98526a887fcd4158d9ee323161fff7a` | `6f438d228cb11a82a7ed26608cf70cbcb95056c7783d0de4134daf1c72a8ddb8` |
+
+```sh
+node scripts/import-pascal-crc-c89.mjs "$CRISPLIB_C89_ZIP" --check
+node --test --test-concurrency=1 --import ./scripts/lib/register-gui-scope.mjs test/ack-pascal-c89.test.mjs test/code-source-document-bundle.test.mjs
+BW_REQUIRE_PASCAL_C89=1 BW_ACK_WASM_PACKAGE="$ACK_CANDIDATE" BW_ACK_WASM_REVISION=734ac2999c30323dda7d699130ee4fa4abbd3ff5 \
+  node --test --test-concurrency=1 --import ./scripts/lib/register-gui-scope.mjs test/ack-pascal-c89.test.mjs test/code-source-document-bundle.test.mjs
+node scripts/verify-pascal-crc-modules.mjs --c89 "$ACK_CANDIDATE"
+node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-code-in-app-compilers.mjs "$APP_URL" --pascal-c89-only
+```
+
+The combined SB3 regression saves a project with [G-Pascal](GPASCAL-EXECUTION.md) selected and independently edited standalone and C89 ACK drafts. A fresh store restores the 6502 source, both Stage inputs, their original line endings and the capability check on the saved C89 provider. The test is in `test/code-source-document-bundle.test.mjs`.
+
+[Standalone SDK and source map](https://github.com/CrispStrobe/CrispLib/pull/13) ·
+[Public compiler qualification](https://github.com/CrispStrobe/ack/pull/171) ·
+[Pascal-main/C89 package candidate](https://github.com/CrispStrobe/ack/pull/172)

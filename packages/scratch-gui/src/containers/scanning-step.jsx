@@ -3,6 +3,7 @@ import React from 'react';
 import bindAll from 'lodash.bindall';
 import ScanningStepComponent from '../components/connection-modal/scanning-step.jsx';
 import VM from 'scratch-vm';
+import {peripheralEventMatches} from '../lib/peripheral-event.js';
 
 class ScanningStep extends React.Component {
     constructor (props) {
@@ -10,6 +11,7 @@ class ScanningStep extends React.Component {
         bindAll(this, [
             'handlePeripheralListUpdate',
             'handlePeripheralScanTimeout',
+            'handlePeripheralScanComplete',
             'handleRefresh'
         ]);
         this.state = {
@@ -18,26 +20,41 @@ class ScanningStep extends React.Component {
         };
     }
     componentDidMount () {
-        this.props.vm.scanForPeripheral(this.props.extensionId);
+        this._mounted = true;
         this.props.vm.on(
             'PERIPHERAL_LIST_UPDATE', this.handlePeripheralListUpdate);
         this.props.vm.on(
             'PERIPHERAL_SCAN_TIMEOUT', this.handlePeripheralScanTimeout);
+        this.props.vm.on(
+            'PERIPHERAL_SCAN_COMPLETE', this.handlePeripheralScanComplete);
+        // The parent dialog subscribes after this child mounts.
+        queueMicrotask(() => {
+            if (this._mounted) this.props.onStartScan();
+        });
     }
     componentWillUnmount () {
-        // @todo: stop the peripheral scan here
+        this._mounted = false;
         this.props.vm.removeListener(
             'PERIPHERAL_LIST_UPDATE', this.handlePeripheralListUpdate);
         this.props.vm.removeListener(
             'PERIPHERAL_SCAN_TIMEOUT', this.handlePeripheralScanTimeout);
+        this.props.vm.removeListener(
+            'PERIPHERAL_SCAN_COMPLETE', this.handlePeripheralScanComplete);
     }
-    handlePeripheralScanTimeout () {
+    handlePeripheralScanTimeout (event) {
+        if (!peripheralEventMatches(this.props.extensionId, event)) return;
         this.setState({
             scanning: false,
             peripheralList: []
         });
+        this.props.onStopScan();
     }
-    handlePeripheralListUpdate (newList) {
+    handlePeripheralScanComplete (event) {
+        if (!peripheralEventMatches(this.props.extensionId, event)) return;
+        this.setState({scanning: false});
+    }
+    handlePeripheralListUpdate (newList, event) {
+        if (!peripheralEventMatches(this.props.extensionId, event)) return;
         // TODO: sort peripherals by signal strength? so they don't jump around
         const peripheralArray = Object.keys(newList).map(id =>
             newList[id]
@@ -45,10 +62,11 @@ class ScanningStep extends React.Component {
         this.setState({peripheralList: peripheralArray});
     }
     handleRefresh () {
-        this.props.vm.scanForPeripheral(this.props.extensionId);
         this.setState({
             scanning: true,
             peripheralList: []
+        }, () => {
+            if (this._mounted) this.props.onStartScan();
         });
     }
     render () {
@@ -73,6 +91,8 @@ ScanningStep.propTypes = {
     extensionId: PropTypes.string.isRequired,
     onConnected: PropTypes.func.isRequired,
     onConnecting: PropTypes.func.isRequired,
+    onStartScan: PropTypes.func.isRequired,
+    onStopScan: PropTypes.func.isRequired,
     onUpdatePeripheral: PropTypes.func,
     vm: PropTypes.instanceOf(VM).isRequired
 };
