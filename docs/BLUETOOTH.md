@@ -39,12 +39,15 @@ carriers are available (Settings › "How Scratch Link connects…", `scratchlin
 |---|---|---|
 | `socket` | our Rust, over `ws://127.0.0.1:20111` | everywhere; the only one in a browser, where it reaches a desktop Scratch Link |
 | `native` | our Rust, over Tauri IPC — no socket at all | the installed app |
-| `auto` (default) | socket first, `native` if it never opens | everywhere |
+| `auto` (default) | socket first, `native` if the handshake fails or stalls for two seconds | the installed app |
 | `original` | the Scratch Foundation’s Swift BLE session over Tauri IPC | the iPhone and iPad app |
 
 When Original Scratch Link is selected, BLE uses the Swift session and
 Bluetooth Classic uses the native Rust channel. Other platforms use
 Automatic if a synced preference selects Original Scratch Link.
+The carrier preference applies to Scratch Link’s BLE and Bluetooth Classic
+endpoints on loopback and to the legacy Scratch device-manager endpoint.
+Other WebSocket connections use their requested destination.
 
 ```
   extension (navigator.bluetooth)          extension ("scratchlink")      stock Scratch ext
@@ -202,8 +205,10 @@ The default pull-request source checks run the Bluetooth lifecycle, dialog,
 transport, and protocol tests with simulated peers. The integrated suite also
 compares the installed Scratch VM drivers with the checked-in copies, so a
 missing build-time patch fails the build. It also loads each stock extension
-through the installed VM and checks discovery, pairing refusal, and disconnect
-events with a simulated Scratch Link peer.
+through the installed VM. Simulated Scratch Link peers exercise discovery
+results, timeout, failure, and native device selection, as well as pairing
+and reconnect after an unexpected disconnect. The source checks also verify that
+stock drivers can receive valid replies after malformed WebSocket frames.
 
 On macOS, `node --test test/scratchlink-vendor-integrity.test.mjs` compiles
 the generated Swift session and sends JSON-RPC through the production socket
@@ -371,9 +376,15 @@ Connection attempts, reads, and writes report `NetworkError` if the transport
 drops while they are pending. A write still rejects if the connection closes
 after acknowledgement and before the operation finishes. Refusals on a live
 connection keep their original error details.
-When stock Scratch Link reports that the radio or peripheral disconnected,
-the session closes and any pending requests or open chooser receive a
-`NetworkError` with the peer's reason.
+When the native bridge or stock Scratch Link supplies a reason for closing
+the session, the chooser and pending operations report it as a `NetworkError`.
+This includes replies acknowledged just before the connection closes. Stock
+Scratch VM drivers also handle a Scratch Link carrier-wide error as soon as
+it arrives, including when a socket close event never follows.
+The bridge reports an open or send failure while native teardown is pending.
+A retry waits for teardown before opening its replacement session. If the
+native service rejected the close, reconnecting retries it using the previous
+session ID.
 
 Call `gatt.disconnect()` while `gatt.connect()` is pending to cancel the
 attempt with `AbortError`. The built-in transport releases that attempted
@@ -407,6 +418,9 @@ provisional permission. A later matching advertisement can bring it back.
 Once discovery ends or the peer reports a timeout, the chooser closes if it
 has no selectable devices. If a scan fails with devices still listed, the
 chooser keeps the failure message visible while those devices remain selectable.
+If the built-in service omits its completion notice, the chooser stops
+collecting results after 18 seconds. It keeps any reported devices selectable
+and releases the scan when an empty chooser closes.
 For stock Scratch Link, the chooser stops collecting results after 15 seconds
 if the peer hasn't reported completion. Devices already listed remain selectable.
 Cancelling or closing an empty stock chooser releases its scan socket. A

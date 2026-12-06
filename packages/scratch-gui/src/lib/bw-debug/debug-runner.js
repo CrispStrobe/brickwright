@@ -3256,6 +3256,26 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         return adapter;
     }
 
+    function wiredCircuitError(wiredBoard, cpu) {
+        return wiredBoard && vm?.runtime?.circuitBoard !== wiredBoard
+            ? new Error(`The ${cpu} circuit changed before boot.`) : null;
+    }
+
+    // Factories reset adapters while loading the debug target. Keep that
+    // reset off the physical board until the current request can claim it.
+    function attachWiredBoard(result, wiredBoard, cpu) {
+        const active = checkMediaLaunch();
+        const error = active && wiredCircuitError(wiredBoard, cpu);
+        if (!active || error) {
+            result.target?.destroy?.();
+            if (error) throw error;
+            return false;
+        }
+        result.adapter.attachBoard(boardAtClockOrigin(wiredBoard));
+        board = wiredBoard;
+        return true;
+    }
+
     // The designer's own board, when it holds real parts: machine boots
     // attach it so VIA/port edges (chip-qualified pin ids, engine
     // 26efcbd5c) light whatever the bench wires to them — the Eater
@@ -3377,7 +3397,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         const db = blink ? {board: blink.board, why: blink.board ? 'wired Blink circuit' : 'virtual Blink machine'} :
             declaredMachine && !wiredBoard ? {board: null, why: 'library machine map'} : designerBoard();
         if (wiredBoard && db.board !== wiredBoard) throw new Error('The 65C02 circuit changed before boot.');
-        if (db.board) {
+        if (db.board && !wiredBoard) {
             // The adapter timestamps each VIA edge. Keep those edges in the
             // circuit clock's epoch when the Designer has already advanced it.
             targetOpts.board = boardAtClockOrigin(db.board);
@@ -3405,10 +3425,16 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             await import('./w65c02-cycle-provider.js');
         targetOpts.providerBoundary = createW65C02ProviderBoundary;
 
+        const basicProfile = (bootMedia?.profile === 'eater' && bootMedia.name === 'basic.rom') ||
+            await isBundledMicrosoftBasic(targetOpts.rom);
+        const msBasic = basicProfile ? (await import('bw-board/basic-machine-runner.js')).MS_PROFILE : null;
+        const applySdMedia = bootMedia?.sdImage ? (await import('bw-board/machine-media.js')).applyMedia : null;
+        if (!checkMediaLaunch()) return null;
+
         const result = await createDebugTarget('eater6502', targetOpts);
-        if (bootMedia?.sdImage) {
-            const {applyMedia} = await import('bw-board/machine-media.js');
-            const {errors} = applyMedia(result, {'sd-image': bootMedia.sdImage}, {kind: 'eater6502'});
+        if (wiredBoard && !attachWiredBoard(result, wiredBoard, '65C02')) return null;
+        if (applySdMedia) {
+            const {errors} = applySdMedia(result, {'sd-image': bootMedia.sdImage}, {kind: 'eater6502'});
             if (errors.length) throw new Error(`sd-image: ${errors[0].error}`);
         }
         wireMachineBench(result, createDebugSession);
@@ -3435,10 +3461,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             }
         }
         if (targetOpts.py65mon) runner.console6502Source = 'py65mon';
-        if ((bootMedia?.profile === 'eater' && bootMedia.name === 'basic.rom') ||
-            await isBundledMicrosoftBasic(targetOpts.rom)) {
-            const {MS_PROFILE} = await import('bw-board/basic-machine-runner.js');
-            basicStartup = createBasicStartup(MS_PROFILE.bootPrompts);
+        if (msBasic) {
+            basicStartup = createBasicStartup(msBasic.bootPrompts);
             runner.sendBasicLine = line => runner.sendSerial(microsoftBasicLine(line));
             runner.console6502Source = 'ACIA';
         }
@@ -3556,7 +3580,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             throw new Error('The Z80 circuit changed before boot.');
         }
         if (declaredMachine && typeof window !== 'undefined') window.__bwMachineBoard = db;
-        if (db.board) {
+        if (db.board && !wiredBoard) {
             targetOpts.board = boardAtClockOrigin(db.board);
             board = db.board;
         }
@@ -3574,6 +3598,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             const {errors} = applyMedia(result, spectrum.entries, {kind: spectrum.kind});
             if (errors.length) throw new Error(errors.map(({slot, error}) => `${slot}: ${error}`).join(', '));
         }
+        if (wiredBoard && !attachWiredBoard(result, wiredBoard, 'Z80')) return null;
         const latch = declaredMachine?.latchConsole && result.adapter.machine.chips[declaredMachine.latchConsole];
         if (latch) {
             runner.terminalName = 'Z80 port 0';
@@ -3971,8 +3996,10 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         }
 
         const db = virtualHardware || floppyBoot ? {board: null, why: 'virtual PC'} : designerBoard();
+        const wiredBoard = bootMedia?.wired8086Board;
+        if (wiredBoard && db.board !== wiredBoard) throw new Error('The 8086 circuit changed before boot.');
         if (typeof window !== 'undefined') window.__bwMachineBoard = db;
-        if (db.board) {
+        if (db.board && !wiredBoard) {
             targetOpts.board = boardAtClockOrigin(db.board);
             board = db.board;
         }
@@ -4007,6 +4034,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         async () => await createDebugTarget('i8086', targetOpts));
         i8086ExecutionResult = result;
         if (i8086ExecutionLifetime.signal.aborted) throw new Error('8086 attachment was disposed');
+        if (wiredBoard && !attachWiredBoard(result, wiredBoard, '8086')) return null;
         if (floppyBoot) {
             // The machine is built; a floppy is not a ROM, so drop the image
             // into the µPD765 and supply the AT drive-type at INT-13h entry
@@ -4953,6 +4981,12 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                     unsubscribeBps = subscribeBreakpoints(syncBreakpoints);
                 }
                 if (!checkMediaLaunch()) return {accepted: false, code: 'cancelled'};
+                // A ready observer can synchronously switch circuits before
+                // start, and a stopped session can be started again later.
+                const error = wiredCircuitError(bootMedia?.wired6502Board, '65C02') ||
+                    wiredCircuitError(bootMedia?.wiredZ80Board, 'Z80') ||
+                    wiredCircuitError(bootMedia?.wired8086Board, '8086');
+                if (error) throw error;
                 session.start();
                 if (cardiacInitialSnapshot) {
                     const saved = cardiacInitialSnapshot.cardiac || cardiacInitialSnapshot;

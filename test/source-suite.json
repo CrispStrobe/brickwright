@@ -34,6 +34,7 @@
   "scratchlink-bridge.test.mjs",
   "scratchlink-diagnostics.test.mjs",
   "scratchlink-dialog-events.test.mjs",
+  "scratchlink-frames.test.mjs",
   "scratchlink-protocol-parity.test.mjs",
   "scratchlink-transport.test.mjs",
   "scratchlink-vm-lifecycle.test.mjs",

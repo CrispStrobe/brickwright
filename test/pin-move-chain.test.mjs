@@ -107,6 +107,7 @@ const HEX40 = /\b[0-9a-f]{40}\b/g;
 // The role is admitted only for these exact complete-file bytes; changing even
 // a comment refuses. Ordinary source and never-pinned receipt checks stay live.
 export const SEALED_STUDY_FILES = Object.freeze({
+    'docs/receipts/logo-wasm-admission-20261204/integration.log': '5553b94250c80dfad78b5e819cd1a0e10a4296e969076e1a0a205efb0502533e',
     'docs/receipts/project-state-publication-20261129/qualification.json': 'a91a125cb576b9bf9665b794e4faf4de4f9a168da90a1930c74abda0df31b466',
     'docs/validation/crispbasic-unit-gates-20261128/qualification.json': '41ad883476ce1b61b76bbeec4e6525ad201fc38712a40f5ea32dc120ec5b2c5c',
     // Completed compiler qualification and this adoption's historical measurements.
@@ -145,7 +146,7 @@ const HISTORICAL_X86_CUI_V5_V7 = '91d8434a79d373cef2837c137ab356356f1a3b44';
 const HISTORICAL_X86_V8_CUI = '1bc233c9297e03abb9b7eb603e045b4e92b0bb40';
 const CURRENT_X86_CUI = 'a5860b9cf6cb0e7f652130ce987d51dc42651b8b';
 // CURRENT_X86_CUI retains the F9 epoch meaning; only these F10 values are live.
-const LIVE_X86_CUI = '9eda735d4c04a3b69c34714c3bc8835f7e89001c';
+const LIVE_X86_CUI = '72173f36ccf9fbae62be026fe92834c2a6f8cb69';
 // The CUI the consumed, whole-file-sealed F10 controllers were shipped at. Like
 // HISTORICAL_X86_F10_SB3, it stays in their exact F10 map field after the live
 // pin moves on (to LIVE_X86_CUI); no other position may carry it.
@@ -159,7 +160,7 @@ const HISTORICAL_X86_CURRENT_BOARD = '836867513c3e7fac420ddaa32c17e1c7b6d3e513';
 // the reviewed bodies (historicalSb3Spans) and this declaration may carry.
 const HISTORICAL_X86_SB3 = '1cbaeed325f5a890e43b78a4211acae8f801f2d2';
 // The live supplier identity follows the current pin, separate from consumed F10.
-const LIVE_X86_SB3 = '2ec5ff1da7679a0868e4f2ccba3e91ab3ff6a4c9';
+const LIVE_X86_SB3 = '886dee72c855ee32979f7d86e9381d069c7b159f';
 // Consumed F10 controllers remain whole-file sealed at this shipped epoch.
 const HISTORICAL_X86_F10_SB3 = '8e53c1621a1b9eeb42e0565f987c4c47ab598961';
 const HISTORICAL_X86_FINITE_V7_PINS = "FINITE_V7_PINS = {'bw-board':'" + HISTORICAL_X86_CURRENT_BOARD + "','bw-circuit-ui':'" + HISTORICAL_X86_V8_CUI + "','sb3-creator':'" + HISTORICAL_X86_SB3 + "'}";

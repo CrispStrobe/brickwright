@@ -142,7 +142,13 @@ class ScratchLinkWebSocket {
     }
 
     _onMessage (e) {
-        const json = JSON.parse(e.data);
+        if (typeof e.data !== 'string') return;
+        let json;
+        try {
+            json = JSON.parse(e.data);
+        } catch (error) {
+            return;
+        }
         this._handleMessage(json);
     }
 }
