@@ -672,6 +672,87 @@ for (const [label, targetKind, exampleId, boardKey, extract] of [
     });
 }
 
+function z80RunBoardFixture(t) {
+    const {circuit} = z80UsbFifoBench();
+    const config = extractZ80Machine({parts: circuit.parts, wires: circuit.wires.map(flatWire)});
+    assert.ok(config.ok, config.reasons.join(', '));
+    const board = circuit.board;
+    const runtime = {circuitBoard: board};
+    const bytes = readFileSync(new URL('z80-mirror.bin', roms));
+    const runners = [];
+    t.after(() => runners.forEach(runner => runner.destroy()));
+    const clock = frameClock(t);
+    const createRunner = (wiredBoard = null) => {
+        const runner = createDebugRunner({vm: {runtime}, targetKind: 'z80', machineConfig: config, bootMedia: {
+            slot: 'rom', bytes, wiredZ80Board: wiredBoard,
+            ...(wiredBoard ? {} : {machineConfigZ80: {clockHz: 4_000_000, ...config}})
+        }});
+        runners.push(runner);
+        return runner;
+    };
+    return {board, runtime, clock, createRunner};
+}
+
+for (const action of ['stop', 'destroy']) {
+    test(`an old Z80 debugger cannot ${action} the binding of a newer run on the same board`, async t => {
+        const {board, runtime, clock, createRunner} = z80RunBoardFixture(t);
+        const previous = createRunner(board);
+        const current = createRunner(board);
+        await previous.start({paused: true});
+        await current.start();
+        assert.equal(previous.board(), board);
+        assert.equal(current.board(), board);
+        assert.equal(current.state().phase, 'running', current.state().message);
+        assert.equal(runtime.bwRunBoard, board);
+        previous[action]();
+        assert.equal(runtime.bwRunBoard, board);
+        assert.equal(clock.pending(), 1);
+        current.stop();
+        assert.equal(runtime.bwRunBoard, undefined);
+        assert.equal(clock.pending(), 0);
+    });
+}
+
+test('stopping a virtual Z80 run preserves the wired run board on the same VM', async t => {
+    const {board, runtime, clock, createRunner} = z80RunBoardFixture(t);
+    const virtual = createRunner();
+    const wired = createRunner(board);
+    await virtual.start();
+    assert.equal(virtual.state().phase, 'running', virtual.state().message);
+    assert.equal(virtual.board(), null);
+    await wired.start();
+    assert.equal(runtime.bwRunBoard, board);
+    virtual.stop();
+    assert.equal(runtime.bwRunBoard, board);
+    assert.equal(clock.pending(), 1);
+});
+
+test('stopping a debugger preserves a different simulator’s board', async t => {
+    const {board, runtime, createRunner} = z80RunBoardFixture(t);
+    const runner = createRunner(board);
+    await runner.start({paused: true});
+    assert.equal(runtime.bwRunBoard, board);
+    const simulatorBoard = {};
+    runtime.bwRunBoard = simulatorBoard;
+    runner.stop();
+    assert.equal(runtime.bwRunBoard, simulatorBoard);
+});
+
+test('a debugger supersedes an aborted Pico preparation and still excludes a live one', async t => {
+    const {board, runtime, createRunner} = z80RunBoardFixture(t);
+    const runner = createRunner(board);
+    const pico = new AbortController();
+    const preparingPico = {picoSignal: pico.signal};
+    runtime.bwCircuitRunPreparing = preparingPico;
+    await assert.rejects(runner.start(), /Another circuit run is preparing/);
+    assert.equal(runtime.bwCircuitRunPreparing, preparingPico);
+    pico.abort();
+    await runner.start({paused: true});
+    assert.equal(runner.state().phase, 'paused', runner.state().message);
+    assert.equal(runtime.bwRunBoard, board);
+    assert.equal(runtime.bwCircuitRunPreparing, undefined);
+});
+
 function wiredDisplayRunner (t, id) {
     const {files, circuit, config} = bench(id);
     const board = circuit.board;
