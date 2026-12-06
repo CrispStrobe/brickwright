@@ -1,0 +1,11 @@
+# Robot Lab: turn both drive wheels, then drive until the bumper meets the wall.
+WHEN flag clicked:
+  nxt setup touch sensor S1
+  nxt motor B power 75 for 360 degrees
+  nxt motor C power 75 for 360 degrees
+  wait 2 seconds
+  nxt motor B power 60
+  nxt motor C power 60
+  wait until nxt touch sensor S1 pressed
+  nxt stop motor B brake
+  nxt stop motor C brake

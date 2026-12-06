@@ -356,7 +356,7 @@ export const MODELS = Object.freeze([
     {file: 'ev3-wall-stopper.ldr', title: {en: 'EV3 wall stopper — ultrasonic distance stop', de: 'EV3-Wandstopper — Stopp per Ultraschall'},
         example: 'ev3-wall-stopper.bw', mat: 'wall'},
     {file: 'nxt-bumper-bot.ldr', title: {en: 'NXT bumper bot — touch-sensor reversal', de: 'NXT-Rempelroboter — Umkehr per Tastsensor'},
-        example: 'nxt-bumper-bot.blocks.json', mat: 'wall'},
+        example: 'nxt-bumper-bot.bw', mat: 'wall'},
     // No hub at all: the Robot Lab's own lab-direct hub owns the motor, and its example steers it
     // with `lab` words (docs/SIM-LAB.md "Steering the Lab").
     {file: 'motor-bench.ldr', title: {en: 'Motor bench (no hub) — free-running motor and gear', de: 'Motorprüfstand (ohne Hub) — Motor und Getriebe im Leerlauf'},
