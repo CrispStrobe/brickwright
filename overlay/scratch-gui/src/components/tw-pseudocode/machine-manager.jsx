@@ -46,7 +46,7 @@ import {createTaliWorksheetCode} from '../../lib/bw-machines/tali-recovery.js';
 import {aceKimLicenses, createLibraryAceKim} from '../../lib/bw-machines/ace-kim-library.js';
 import {createXkimTerminal, readXkimMedia, XKIM_SOURCE} from '../../lib/bw-machines/kim1-xkim.js';
 import {
-    canRunKim1PascalSample, kim1CpmProfiles, loadKim1CpmMedia, loadKim1PascalMedia, createKim1CpmTerminal,
+    canRunKim1PascalSample, kim1CpmProfiles, loadKim1CpmMedia, loadKim1PascalMedia, readKim1PascalWorkspace, createKim1CpmTerminal,
     createKim1PascalTerminal, mayBeCompactKim1Pascal, kim1PascalRecipe
 } from '../../lib/bw-machines/kim1-cpm65.js';
 import {lessonMachines, lessonT} from '../../lib/bw-machines/lessons.js';
@@ -255,7 +255,7 @@ function MachineEntry({title, info, infoPrefix, actions, children, rowAttributes
     );
 }
 
-export default function MachineManager({store, onRun, onClose, locale, preferredMachine, wiredPresets, onOpenExample, onRunKim1Tty, onOpenKim1Code, onOpenKim1BasicCode, onRunAceKim, onRunChip8, onRunM68k}) {
+export default function MachineManager({store, onRun, onClose, locale, preferredMachine, wiredPresets, onOpenExample, onRunKim1Tty, onOpenKim1Code, onOpenKim1BasicCode, onOpenKim1PascalCode, onRunAceKim, onRunChip8, onRunM68k}) {
     // WHERE THE SCREEN IS, not where the page is. `inset: 0` covers the LAYOUT
     // viewport, which this app floors at 1024px wide — so on a 430pt phone the
     // modal centred at x=512 and its buttons sat off the side of the screen.
@@ -341,7 +341,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     const [freeMedia, setFreeMedia] = React.useState({});
     const [freeNativeBlocks, setFreeNativeBlocks] = React.useState(false);
     const t = k => tr(locale, k);
-    const kim = key => kim1T(locale, key);
+    const kim = (key, values) => kim1T(locale, key, values);
 
     const listRequest = React.useRef(null);
     const refresh = React.useCallback(async () => {
@@ -759,6 +759,19 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                 cpm65: !circuit && group.cpm65, xkim: !circuit && group.xkim, local: !circuit && group.local
             };
         });
+
+    const openCpmPascalCode = () => launchWithMedia('kim1-pascal-code', async signal => {
+        const workspace = cpmDisk && await readKim1PascalWorkspace(cpmProfile.id, cpmDisk, locale, signal);
+        signal.throwIfAborted();
+        onOpenKim1PascalCode({
+            source: workspace?.source,
+            loadMedia: async runSignal => {
+                const media = await loadKim1PascalMedia(cpmProfile.id, cpmFile, locale, runSignal);
+                return workspace ? {...media, disk: workspace.disk} : media;
+            }
+        });
+        return true;
+    });
 
     const runCpm = pascalSample => launch('kim1-cpm65', async () => {
         const request = new AbortController();
@@ -1239,8 +1252,8 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                         info={<>{cpmCanDownload && <p>{kim('cpmHostedInfo')}</p>}{kim('cpmChooseArchive')} <a href={cpmProfile.url}
                                             target="_blank" rel="noreferrer">{kim('cpmArchiveLink')}</a>. {' '}{kim('cpmArchiveInfo')}
                                             {cpmProfile.pascalHosted && <p>{mediaAllowed &&
-                                                <>{kim('cpmPascalHostedInfo')} {' '}</>}{kim('cpmPascalInfo')} {' '}
-                                                <a href={kim1PascalRecipe} target="_blank" rel="noreferrer">{kim('cpmPascalRecipe')}</a></p>}
+                                                <>{kim('cpmPascalHostedInfo', {kb: Math.round(cpmProfile.pascalHosted.size / 1000)})} {' '}</>}{kim('cpmPascalInfo')} {' '}
+                                                <a href={kim1PascalRecipe(cpmProfile)} target="_blank" rel="noreferrer">{kim('cpmPascalRecipe')}</a></p>}
                                             <label style={fieldsStyle}>
                                                 {kim('cpmSavedDisk')}
                                                 <input key={cpmProfile.id} type="file" accept=".img" aria-label={kim('cpmSavedDisk')}
@@ -1275,6 +1288,10 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                     })}>{kim('cpmOpenCode')}</button>}
                                             <button type="button" style={btn} disabled={launching !== null || (!cpmFile && !cpmCanDownload)}
                                                 onClick={() => runCpm(false)}>{t('run')}</button>
+                                            {onOpenKim1PascalCode && canRunCpmPascal &&
+                                                <button type="button" style={btn} disabled={launching !== null}
+                                                    data-testid="bw-cpm65-open-pascal-code"
+                                                    onClick={openCpmPascalCode}>{kim(cpmDisk ? 'cpmPascalReopenCode' : 'cpmPascalOpenCode')}</button>}
                                             {canRunCpmPascal && !cpmDisk && <button type="button" style={btn}
                                                 disabled={launching !== null} data-testid="bw-cpm65-run-pascal"
                                                 onClick={() => runCpm(true)}>

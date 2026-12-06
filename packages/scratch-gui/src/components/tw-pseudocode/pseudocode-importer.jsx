@@ -1,5 +1,6 @@
 import React from 'react';
 import {kim1T} from '../../lib/bw-machines/kim1-l10n.js';
+import {KIM1_PASCAL_TARGET} from '../../lib/bw-machines/kim1-pascal-worksheet.js';
 import {diagnosticErrorFields, recordDiagnostic} from '../../lib/bw-diagnostic-log.js';
 import {remoteMachineImagesAllowed, remoteToolchainsAllowed} from '../../lib/distribution-policy.js';
 import {createPortal} from 'react-dom';
@@ -1239,6 +1240,7 @@ const CODE_FILES = {
     fe:          {ext: 'fe',  mime: 'text/plain',      base: 'program'},
     forth:       {ext: 'fth', mime: 'text/plain',      base: 'program'},
     pascal:      {ext: 'pas', mime: 'text/plain', base: 'program'},
+    'pascal-m':  {ext: 'pas', mime: 'text/plain', base: 'program'},
     modula2:     {ext: 'mod', mime: 'text/plain', base: 'program'},
     'ack-basic': {ext: 'bas', mime: 'text/plain', base: 'program'},
     fortran:     {ext: 'f',   mime: 'text/plain', base: 'program'},
@@ -1271,7 +1273,7 @@ const readExtraLangs = () => {
     } catch { return []; }
 };
 
-const LANG_LABEL = {...Object.fromEntries(Object.entries(ACK_SOURCE_LANGUAGES).map(([id, meta]) => [id, meta.label])), logo: 'Logo', sql: 'SQL', pseudocode: 'Pseudocode', python: 'Python', javascript: 'JavaScript', c: 'C', basic: 'BASIC', asm: 'ASM', micropython: 'micro:bit', nqc: 'NQC', fe: 'fe (Lisp)', tcl: 'Tcl', forth: 'Forth', cowgol: 'Cowgol'};
+const LANG_LABEL = {'pascal-m': 'Pascal-M', ...Object.fromEntries(Object.entries(ACK_SOURCE_LANGUAGES).map(([id, meta]) => [id, meta.label])), logo: 'Logo', sql: 'SQL', pseudocode: 'Pseudocode', python: 'Python', javascript: 'JavaScript', c: 'C', basic: 'BASIC', asm: 'ASM', micropython: 'micro:bit', nqc: 'NQC', fe: 'fe (Lisp)', tcl: 'Tcl', forth: 'Forth', cowgol: 'Cowgol'};
 
 const DEVICE_HELP = {
     microbit: 'Run MicroPython in the right-hand micro:bit simulator, use its A/B buttons and sensor sliders, or download a .hex for a real board.',
@@ -1370,7 +1372,8 @@ const dosLangBuffersFor = async (proj, openLang) => {
  * have been asking all along.
  */
 const EDITABLE_ONE_WAY = (lang, asmMode) =>
-    lang === 'nqc' || isDosSourceLanguage(lang) || isAckSourceLanguage(lang) || (lang === 'asm' && asmMode === 'source');
+    lang === 'nqc' || lang === 'pascal-m' || isDosSourceLanguage(lang) || isAckSourceLanguage(lang) ||
+    (lang === 'asm' && asmMode === 'source');
 
 const representationNotice = (lang, asmMode, locale) => {
     const de = /^de/i.test(locale || '');
@@ -1678,7 +1681,8 @@ class PseudocodeImporter extends React.Component {
         this.cancelLibraryProgramRun();
         const runtime = this.props.vm?.runtime;
         if (runtime?.bwLibraryCode === program) delete runtime.bwLibraryCode;
-        const virtualOnly = program.machine === 'i80386' || program.compilerTarget === 'kim1-cpm65' || program.taliWorksheet;
+        const pascalWorksheet = program.compilerTarget === KIM1_PASCAL_TARGET;
+        const virtualOnly = pascalWorksheet || program.machine === 'i80386' || program.compilerTarget === 'kim1-cpm65' || program.taliWorksheet;
         const authored = (program.language === 'c' && program.rebuild) || program.taliWorksheet
             ? this.authoredCodeState(program.language, program.text, program.machine) : null;
         this.setState(state => ({
@@ -1695,8 +1699,8 @@ class PseudocodeImporter extends React.Component {
             buffers: {...state.buffers,
                 [program.basicProfile?.id || program.language]: isDosSourceLanguage(program.language) && state.buffers[program.language]
                     ? state.buffers[program.language] : program.text,
-                pseudocode: (program.basicProfile || virtualOnly ? '' : `DEVICE ${program.machine}\n`) +
-                    (state.buffers.pseudocode || '').replace(/^DEVICE[^\n]*\n?/im, '')}
+                ...(pascalWorksheet ? {} : {pseudocode: (program.basicProfile || virtualOnly ? '' : `DEVICE ${program.machine}\n`) +
+                    (state.buffers.pseudocode || '').replace(/^DEVICE[^\n]*\n?/im, '')})}
         }));
     };
 
@@ -1736,7 +1740,7 @@ class PseudocodeImporter extends React.Component {
             return;
         }
         this.setState(state => ({
-            ...(isDosSourceLanguage(state.lang) && {lang: 'pseudocode'}),
+            ...((isDosSourceLanguage(state.lang) || state.lang === 'pascal-m') && {lang: 'pseudocode'}),
             asmRunDevice: null, libraryProgram: null, libraryTarget: device, picoBasicMachine: null,
             kim1Active: false, microtronicActive: false, langMenuOpen: false,
             buffers: {...state.buffers, pseudocode: (device === 'i80386' ? '' : `DEVICE ${device.toUpperCase()}
@@ -1931,6 +1935,7 @@ class PseudocodeImporter extends React.Component {
         const program = this.state.libraryProgram;
         if (!program || this.state.busy) return;
         const source = this.activeCode();
+        if (program.language === 'pascal-m' && !source.trim()) return;
         const smallC = program.compilerTarget === 'i8086-smallc';
         const vm = this.props.vm;
         const codeRoute = this._codeRunRoute;
@@ -1938,7 +1943,8 @@ class PseudocodeImporter extends React.Component {
         const isCurrent = () => !this._unmounted && !build.signal.aborted && this.props.vm === vm &&
             this._codeRunRoute === codeRoute && this.state.libraryProgram === program && this.activeCode() === source;
         const options = {signal: build.signal, codeRoute, isCurrent};
-        if (program.basicProfile?.dialect === 'tiny-basic') {
+        const pascalWorksheet = program.language === 'pascal-m';
+        if (pascalWorksheet || program.basicProfile?.dialect === 'tiny-basic') {
             options.publishTerminal = attach => {
                 // startKim1Terminal stops the previous VM synchronously at handoff.
                 build.publishingTerminal = true;
@@ -1951,7 +1957,7 @@ class PseudocodeImporter extends React.Component {
         }
         this.setState({busy: true, status: smallC ? this.L.smallCRunHint : ''});
         try {
-            if (smallC || program.rebuild || program.compilerTarget === 'kim1-cpm65') {
+            if (smallC || pascalWorksheet || program.rebuild || program.compilerTarget === 'kim1-cpm65') {
                 await program.run(source, options);
                 if (isCurrent()) this.setState({status: ''});
                 return;
@@ -3263,7 +3269,7 @@ class PseudocodeImporter extends React.Component {
             this._animationImport = null;
             this._makeCodeRequest = null;
             const profile = lang === 'basic' && this.standaloneBasicProfile(lang);
-            if (profile || isDosSourceLanguage(lang)) {
+            if (profile || isDosSourceLanguage(lang) || lang === 'pascal-m') {
                 this.setState(st => ({lang, output: null, buffers: {...st.buffers, [profile?.id || lang]: String(reader.result)},
                     status: this.L.openDone(file.name, LANG_LABEL[lang])}));
                 return;
@@ -3909,7 +3915,7 @@ class PseudocodeImporter extends React.Component {
             // Match the toolbar: saving a snapshot is allowed while compiling.
             save: {label:'Save code as…',location:'file',enabled: true, run: this.saveCodeFile},
             'to-blocks': {label:'Convert code to blocks',location:'edit',enabled: this.canCompileToBlocks(), run: this.compile},
-            'from-blocks': {label:'Generate code from blocks',location:'edit',enabled: !this.state.busy && (this.state.lang !== 'basic' || !this.standaloneBasicProfile()) && !isDosSourceLanguage(this.state.lang) && !isAckSourceLanguage(this.state.lang), run: this.fromBlocks}
+            'from-blocks': {label:'Generate code from blocks',location:'edit',enabled: !this.state.busy && (this.state.lang !== 'basic' || !this.standaloneBasicProfile()) && this.state.lang !== 'pascal-m' && !isDosSourceLanguage(this.state.lang) && !isAckSourceLanguage(this.state.lang), run: this.fromBlocks}
         };
     }
 
@@ -4701,7 +4707,7 @@ class PseudocodeImporter extends React.Component {
     codeDocumentSnapshot (state = this.state) {
         // Guest worksheets are session drafts outside the authored Code model.
         // Keep the existing document as the source for conversions and saves.
-        const guestDraft = isDosSourceLanguage(state.lang) ||
+        const guestDraft = state.lang === 'pascal-m' || isDosSourceLanguage(state.lang) ||
             (state.lang === 'basic' && state.libraryProgram?.basicProfile?.standalone);
         if (guestDraft && state.codeDocument) return state.codeDocument;
         const lang = guestDraft ? 'pseudocode' : state.lang;
@@ -4829,6 +4835,11 @@ class PseudocodeImporter extends React.Component {
         if (profile) {
             if (profile.dialect === 'tiny-basic' && text !== this.activeCode()) this.cancelLibraryProgramRun();
             this.setState(state => ({buffers: {...state.buffers, [profile.id]: text}}));
+            return;
+        }
+        if (this.state.lang === 'pascal-m') {
+            if (text !== this.activeCode()) this.cancelLibraryProgramRun();
+            this.setState(state => ({buffers: {...state.buffers, 'pascal-m': text}}));
             return;
         }
         this._codeRestoreError = null;
@@ -5144,6 +5155,10 @@ ${pseudo}`;
         this.setState({kim1Active: false, microtronicActive: false});
         const from = this.state.lang;
         if (to === from) return;
+        if (to === 'pascal-m') {
+            if (this.allowsCodeLanguage(to)) this.setState({lang: to, output: null, status: '', emptyTabOffer: null});
+            return;
+        }
         const standalone = (from === 'basic' || to === 'basic') && this.standaloneBasicProfile('basic');
         if (to === 'basic' && standalone) {
             this.setState({lang: 'basic', output: null, status: '', emptyTabOffer: null});
@@ -6697,6 +6712,7 @@ ${pseudo}`;
 
     allowsCodeLanguage (lang) {
         const {libraryProgram} = this.state;
+        if (lang === 'pascal-m') return libraryProgram?.compilerTarget === KIM1_PASCAL_TARGET;
         if (this.selectedPicoBasicMachine()) return lang === 'basic';
         if (isDosSourceLanguage(lang)) {
             const device = this.codeDevice();
@@ -6986,7 +7002,9 @@ ${pseudo}`;
         }
         if (this.state.libraryProgram && deviceId !== '__manage__') {
             this.cancelLibraryBuild();
-            this.setState(state => ({libraryProgram: null, ...(isDosSourceLanguage(state.lang) && {lang: 'pseudocode'})}));
+            if (this.state.libraryProgram.language === 'pascal-m') this.cancelLibraryProgramRun();
+            this.setState(state => ({libraryProgram: null,
+                ...((isDosSourceLanguage(state.lang) || state.lang === 'pascal-m') && {lang: 'pseudocode'})}));
         }
         if (deviceId === 'kosmos-cp1') return this.openCp1Language();
         if (deviceId === 'cardiac') return this.openCardiacLanguage();
@@ -7841,7 +7859,8 @@ ${pseudo}`;
         if (this._libraryBuild?.stopOnCodeStop) this.cancelLibraryBuild();
         const program = this.state.libraryProgram;
         if (program?.compilerTarget === 'kim1-cpm65' ||
-            (program?.basicProfile?.dialect === 'tiny-basic' && !this._libraryProgramRun?.publishingTerminal)) {
+            ((program?.language === 'pascal-m' || program?.basicProfile?.dialect === 'tiny-basic') &&
+                !this._libraryProgramRun?.publishingTerminal)) {
             this.cancelLibraryProgramRun();
         }
         if (this._retroBasicRun) this.disposeCodeRun();
@@ -11081,7 +11100,7 @@ ${document.code}` : document.code;
     }
     // Read the running project into all languages at once.
     async fromBlocks () {
-        if (isDosSourceLanguage(this.state.lang) || isAckSourceLanguage(this.state.lang)) return;
+        if (this.state.lang === 'pascal-m' || isDosSourceLanguage(this.state.lang) || isAckSourceLanguage(this.state.lang)) return;
         if (this.state.lang === 'basic' && this.standaloneBasicProfile()) return;
         const request = {};
         this._deriveRequest = request;
@@ -12856,7 +12875,7 @@ ${document.code}` : document.code;
                             style={actionBtn}>
                             {menu ? <><Icon name="to-blocks" />{this.L.toBlocks.replace('⇦ ', '')}</> : <span aria-hidden="true">⇦ ▣</span>}
                         </button>
-                        <button onClick={this.fromBlocks} disabled={this.state.busy || Boolean(this.standaloneBasicProfile()) || isDosSourceLanguage(this.state.lang) || isAckSourceLanguage(this.state.lang)}
+                        <button onClick={this.fromBlocks} disabled={this.state.busy || Boolean(this.standaloneBasicProfile()) || this.state.lang === 'pascal-m' || isDosSourceLanguage(this.state.lang) || isAckSourceLanguage(this.state.lang)}
                             aria-label={this.L.fromBlocks}
                             title={this.L.fromBlocksTitle}
                             style={{...actionBtn, background: 'linear-gradient(135deg,#a55b80,#8e4a6c)'}}>
@@ -13453,8 +13472,9 @@ ${document.code}` : document.code;
                         )}
                         {!guestAsm && !guestBasic && !dojs && !isDosSourceLanguage(this.state.lang) && this.state.lang === this.state.libraryProgram?.language && (
                             <button data-code-action="run" type="button" style={actionBtn} onClick={this.runLibraryProgram}
-                                disabled={this.state.busy} title={this.state.libraryProgram.compilerTarget === 'i8086-smallc'
-                                    ? this.L.smallCRunHint : this.state.libraryProgram.rebuild
+                                disabled={this.state.busy || (this.state.lang === 'pascal-m' && !this.activeCode().trim())}
+                                title={this.state.libraryProgram.compilerTarget === 'i8086-smallc'
+                                    ? this.L.smallCRunHint : this.state.libraryProgram.rebuild || this.state.lang === 'pascal-m'
                                         ? this.state.libraryProgram.title : this.L.cpmRunHint}
                                 data-testid={menu ? 'bw-library-code-run-menu' : 'bw-library-code-run'}>
                                 {menu ? <Icon name="run" /> : '▶ '}{this.state.libraryProgram.title}
@@ -13510,6 +13530,7 @@ ${document.code}` : document.code;
         const languageAvailable = lang => !machine && this.allowsCodeLanguage(lang);
         const basicProfile = this.selectedBasicProfile();
         const languageRows = [['pseudocode', '🧩 Pseudo'], ['python', '🐍 Py'], ['javascript', '🟨 JS'], ['c', '🔧 C'], ['basic', '📺 BAS'], ['asm', '🔩 ASM'],
+                        ...(this.allowsCodeLanguage('pascal-m') ? [['pascal-m', 'Pascal-M']] : []),
                         ...this.visibleOptionalLangs().map(([l, label]) => [l, label]),
                         // The tab follows the DEVICE line, except when a
                         // MicroPython program was imported from a .hex: there
@@ -13621,7 +13642,7 @@ ${document.code}` : document.code;
                 <Icon name="to-blocks" />
             </button>
             <button type="button" onClick={this.fromBlocks}
-                disabled={this.state.busy || Boolean(this.standaloneBasicProfile()) || isDosSourceLanguage(this.state.lang) || isAckSourceLanguage(this.state.lang)}
+                disabled={this.state.busy || Boolean(this.standaloneBasicProfile()) || this.state.lang === 'pascal-m' || isDosSourceLanguage(this.state.lang) || isAckSourceLanguage(this.state.lang)}
                 aria-label={this.L.fromBlocks} title={this.L.fromBlocksTitle} style={actionBtn}>
                 <Icon name="from-blocks" />
             </button>
