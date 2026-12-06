@@ -1,4 +1,5 @@
 import CoreBluetooth
+import CoreFoundation
 
 struct GATTBlockListStatus: OptionSet {
     let rawValue: Int
@@ -44,29 +45,32 @@ class GATTHelpers {
     /// - returns: a UUID on success or nil on failure
     /// - throws: a JSONRpcError on failure
     public static func resolveUUID(fromName name: Any, withTable assignedNumbers: AssignedNumbersTable) -> CBUUID? {
-        if let shortServiceNum = name as? UInt32 {
-            return canonicalUUID(fromAlias: shortServiceNum)
+        if let number = name as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID(),
+           let alias = number as? UInt32 {
+            return canonicalUUID(fromAlias: alias)
         }
-
-        if let nameString = name as? String {
-            if let validUuidRegex = try? NSRegularExpression(
-                    pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$") {
-                if validUuidRegex.numberOfMatches(
-                    in: nameString, range: NSRange(location: 0, length: nameString.count)) > 0 {
-                    return CBUUID(string: nameString)
-                }
-                // else it's not a UUID string so continue below
-            } else {
-                // This should never happen
-                print("failed to build UUID regex")
-            }
-
-            if let assignedNumber = assignedNumbers[nameString] {
-                return canonicalUUID(fromAlias: UInt32(assignedNumber))
-            }
+        guard let text = name as? String else { return nil }
+        if let alias = assignedNumbers[text] {
+            return canonicalUUID(fromAlias: UInt32(alias))
         }
+        guard let uuid = UUID(uuidString: expandUUID(text)) else { return nil }
+        return CBUUID(string: uuid.uuidString)
+    }
 
-        return nil
+    private static func expandUUID(_ text: String) -> String {
+        switch text.utf8.count {
+        case 4: return "0000" + text + "-0000-1000-8000-00805f9b34fb"
+        case 8: return text + "-0000-1000-8000-00805f9b34fb"
+        default: return text
+        }
+    }
+
+    static func canonicalUUIDString(_ uuid: CBUUID) -> String {
+        return expandUUID(uuid.uuidString).lowercased()
+    }
+
+    static func canonicalize(_ uuid: CBUUID) -> CBUUID {
+        return CBUUID(string: canonicalUUIDString(uuid))
     }
 
     /// Generate a full UUID given a 16-bit or 32-bit "short UUID" alias.
@@ -91,7 +95,7 @@ class GATTHelpers {
     ///   - uuid: the UUID of a service, characteristic, or descriptor
     /// - returns: the status of the UUID on the block-list, if present.
     public static func getBlockListStatus(ofUUID uuid: CBUUID) -> GATTBlockListStatus? {
-        return BlockList[uuid]
+        return BlockList[canonicalize(uuid)]
     }
 
     /// Table of well-known GATT service UUIDs.

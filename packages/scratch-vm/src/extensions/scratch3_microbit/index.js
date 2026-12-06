@@ -215,9 +215,7 @@ class MicroBit {
      * Called by the runtime when user wants to scan for a peripheral.
      */
     scan () {
-        if (this._ble) {
-            this._ble.disconnect();
-        }
+        this.disconnect();
         this._ble = new BLE(this._runtime, this._extensionId, {
             filters: [
                 {services: [BLEUUID.service]}
@@ -250,10 +248,15 @@ class MicroBit {
      * Reset all the state and timeout/interval ids.
      */
     reset () {
-        if (this._timeoutID) {
-            window.clearTimeout(this._timeoutID);
-            this._timeoutID = null;
-        }
+        window.clearTimeout(this._timeoutID);
+        window.clearTimeout(this._busyTimeoutID);
+        this._timeoutID = null;
+        this._finishWrite();
+    }
+
+    _finishWrite () {
+        this._busyTimeoutID = null;
+        this._busy = false;
     }
 
     /**
@@ -285,9 +288,11 @@ class MicroBit {
         // a BLE message was sent for which we never received a response, because
         // e.g. the peripheral was turned off after the message was sent. We reset
         // the busy flag after a while so that it is possible to try again later.
-        this._busyTimeoutID = window.setTimeout(() => {
-            this._busy = false;
+        const ble = this._ble;
+        const timeoutID = window.setTimeout(() => {
+            if (this._busyTimeoutID === timeoutID) this._finishWrite();
         }, 5000);
+        this._busyTimeoutID = timeoutID;
 
         const output = new Uint8Array(message.length + 1);
         output[0] = command; // attach command to beginning of message
@@ -296,12 +301,11 @@ class MicroBit {
         }
         const data = Base64Util.uint8ArrayToBase64(output);
 
-        this._ble.write(BLEUUID.service, BLEUUID.txChar, data, 'base64', true).then(
-            () => {
-                this._busy = false;
-                window.clearTimeout(this._busyTimeoutID);
-            }
-        );
+        ble.write(BLEUUID.service, BLEUUID.txChar, data, 'base64', true).then(() => {
+            if (this._ble !== ble || this._busyTimeoutID !== timeoutID) return;
+            window.clearTimeout(timeoutID);
+            this._finishWrite();
+        });
     }
 
     /**
@@ -309,11 +313,19 @@ class MicroBit {
      * @private
      */
     _onConnect () {
+        this._armSensorWatchdog();
         this._ble.read(BLEUUID.service, BLEUUID.rxChar, true, this._onMessage);
-        this._timeoutID = window.setTimeout(
-            () => this._ble.handleDisconnectError(BLEDataStoppedError),
-            BLETimeout
-        );
+    }
+
+    _armSensorWatchdog () {
+        const ble = this._ble;
+        window.clearTimeout(this._timeoutID);
+        const timeoutID = window.setTimeout(() => {
+            if (this._ble === ble && this._timeoutID === timeoutID) {
+                ble.handleDisconnectError(BLEDataStoppedError);
+            }
+        }, BLETimeout);
+        this._timeoutID = timeoutID;
     }
 
     /**
@@ -322,29 +334,25 @@ class MicroBit {
      * @private
      */
     _onMessage (base64) {
-        // parse data
-        const data = Base64Util.base64ToUint8Array(base64);
+        if (typeof base64 !== 'string' || !/^[A-Za-z0-9+/]+={0,2}$/.test(base64)) return;
+        let data;
+        try {
+            data = Base64Util.base64ToUint8Array(base64);
+        } catch {
+            return;
+        }
+        if (data.length < 10) return;
 
-        this._sensors.tiltX = data[1] | (data[0] << 8);
-        if (this._sensors.tiltX > (1 << 15)) this._sensors.tiltX -= (1 << 16);
-        this._sensors.tiltY = data[3] | (data[2] << 8);
-        if (this._sensors.tiltY > (1 << 15)) this._sensors.tiltY -= (1 << 16);
-
+        const sensorData = new DataView(data.buffer, data.byteOffset, data.byteLength);
+        this._sensors.tiltX = sensorData.getInt16(0);
+        this._sensors.tiltY = sensorData.getInt16(2);
         this._sensors.buttonA = data[4];
         this._sensors.buttonB = data[5];
-
         this._sensors.touchPins[0] = data[6];
         this._sensors.touchPins[1] = data[7];
         this._sensors.touchPins[2] = data[8];
-
         this._sensors.gestureState = data[9];
-
-        // cancel disconnect timeout and start a new one
-        window.clearTimeout(this._timeoutID);
-        this._timeoutID = window.setTimeout(
-            () => this._ble.handleDisconnectError(BLEDataStoppedError),
-            BLETimeout
-        );
+        this._armSensorWatchdog();
     }
 
     /**

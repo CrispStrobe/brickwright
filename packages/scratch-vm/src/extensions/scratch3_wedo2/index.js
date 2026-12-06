@@ -318,6 +318,7 @@ class WeDo2Motor {
      * @param {boolean} [useLimiter=true] - if true, use the rate limiter
      */
     turnOff (useLimiter = true) {
+        this.cancelAction();
         if (this._power === 0) return;
 
         const cmd = this._parent.generateOutputCommand(
@@ -327,8 +328,11 @@ class WeDo2Motor {
         );
 
         this._parent.send(BLECharacteristic.OUTPUT_COMMAND, cmd, useLimiter);
+    }
 
+    cancelAction () {
         this._isOn = false;
+        this._clearTimeout();
     }
 
     /**
@@ -353,11 +357,10 @@ class WeDo2Motor {
     _setNewTimeout (callback, delay) {
         this._clearTimeout();
         const timeoutID = setTimeout(() => {
-            if (this._pendingTimeoutId === timeoutID) {
-                this._pendingTimeoutId = null;
-                this._pendingTimeoutStartTime = null;
-                this._pendingTimeoutDelay = null;
-            }
+            if (this._pendingTimeoutId !== timeoutID) return;
+            this._pendingTimeoutId = null;
+            this._pendingTimeoutStartTime = null;
+            this._pendingTimeoutDelay = null;
             callback();
         }, delay);
         this._pendingTimeoutId = timeoutID;
@@ -433,11 +436,12 @@ class WeDo2 {
          * @private
          */
         this._batteryLevelIntervalId = null;
+        this._pendingBatteryRead = null;
+        this._inputValuesSubscribed = false;
 
         this.reset = this.reset.bind(this);
         this._onConnect = this._onConnect.bind(this);
         this._onMessage = this._onMessage.bind(this);
-        this._checkBatteryLevel = this._checkBatteryLevel.bind(this);
     }
 
     /**
@@ -585,9 +589,7 @@ class WeDo2 {
      * Called by the runtime when user wants to scan for a WeDo 2.0 peripheral.
      */
     scan () {
-        if (this._ble) {
-            this._ble.disconnect();
-        }
+        this.disconnect();
         this._ble = new BLE(this._runtime, this._extensionId, {
             filters: [{
                 services: [BLEService.DEVICE_SERVICE]
@@ -621,6 +623,11 @@ class WeDo2 {
      * Reset all the state and timeout/interval ids.
      */
     reset () {
+        this._pendingBatteryRead = null;
+        this._inputValuesSubscribed = false;
+        for (const motor of this._motors) {
+            if (motor) motor.cancelAction();
+        }
         this._ports = ['none', 'none'];
         this._motors = [null, null];
         this._sensors = {
@@ -738,7 +745,8 @@ class WeDo2 {
             BLECharacteristic.ATTACHED_IO,
             this._onMessage
         );
-        this._batteryLevelIntervalId = window.setInterval(this._checkBatteryLevel, BLEBatteryCheckInterval);
+        const ble = this._ble;
+        this._batteryLevelIntervalId = window.setInterval(() => this._checkBatteryLevel(ble), BLEBatteryCheckInterval);
     }
 
     /**
@@ -747,8 +755,14 @@ class WeDo2 {
      * @private
      */
     _onMessage (base64) {
-        const data = Base64Util.base64ToUint8Array(base64);
-        // log.info(data);
+        if (typeof base64 !== 'string' || !/^[A-Za-z0-9+/]+={0,2}$/.test(base64)) return;
+        let data;
+        try {
+            data = Base64Util.base64ToUint8Array(base64);
+        } catch {
+            return;
+        }
+        if (data.length < 2) return;
 
         /**
          * If first byte of data is '1' or '2', then either clear the
@@ -763,7 +777,7 @@ class WeDo2 {
             if (data[1] === 0) {
                 // clear sensor or motor
                 this._clearPort(connectID);
-            } else {
+            } else if (data.length >= 4) {
                 // register sensor or motor
                 this._registerSensorOrMotor(connectID, data[3]);
             }
@@ -773,10 +787,10 @@ class WeDo2 {
             // read incoming sensor value
             const connectID = data[1];
             const type = this._ports[connectID - 1];
-            if (type === WeDo2Device.DISTANCE) {
+            if (type === WeDo2Device.DISTANCE && data.length >= 3) {
                 this._sensors.distance = data[2];
             }
-            if (type === WeDo2Device.TILT) {
+            if (type === WeDo2Device.TILT && data.length >= 4) {
                 this._sensors.tiltX = data[2];
                 this._sensors.tiltY = data[3];
             }
@@ -790,12 +804,14 @@ class WeDo2 {
      * for some reason, the BLE socket will get an error back and automatically
      * close the socket.
      */
-    _checkBatteryLevel () {
-        this._ble.read(
-            BLEService.DEVICE_SERVICE,
-            BLECharacteristic.LOW_VOLTAGE_ALERT,
-            false
-        );
+    _checkBatteryLevel (ble) {
+        if (this._ble !== ble || !ble.isConnected() || this._pendingBatteryRead) return;
+        const request = ble.read(BLEService.DEVICE_SERVICE, BLECharacteristic.LOW_VOLTAGE_ALERT, false);
+        this._pendingBatteryRead = request;
+        const finish = () => {
+            if (this._pendingBatteryRead === request) this._pendingBatteryRead = null;
+        };
+        request.then(finish, finish);
     }
 
     /**
@@ -807,8 +823,11 @@ class WeDo2 {
      * @private
      */
     _registerSensorOrMotor (connectID, type) {
-        // Record which port is connected to what type of device
-        this._ports[connectID - 1] = type;
+        const index = connectID - 1;
+        if (this._ports[index] === type) return;
+        this._clearPort(connectID);
+        if (![WeDo2Device.MOTOR, WeDo2Device.DISTANCE, WeDo2Device.TILT].includes(type)) return;
+        this._ports[index] = type;
 
         // Record motor port
         if (type === WeDo2Device.MOTOR) {
@@ -826,11 +845,10 @@ class WeDo2 {
             );
 
             this.send(BLECharacteristic.INPUT_COMMAND, cmd);
-            this._ble.startNotifications(
-                BLEService.IO_SERVICE,
-                BLECharacteristic.INPUT_VALUES,
-                this._onMessage
-            );
+            if (!this._inputValuesSubscribed) {
+                this._inputValuesSubscribed = true;
+                this._ble.startNotifications(BLEService.IO_SERVICE, BLECharacteristic.INPUT_VALUES, this._onMessage);
+            }
         }
     }
 
@@ -847,6 +865,7 @@ class WeDo2 {
         if (type === WeDo2Device.DISTANCE) {
             this._sensors.distance = 0;
         }
+        this._motors[connectID - 1]?.cancelAction();
         this._ports[connectID - 1] = 'none';
         this._motors[connectID - 1] = null;
     }

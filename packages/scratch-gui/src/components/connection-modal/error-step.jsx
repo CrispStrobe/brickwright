@@ -23,12 +23,16 @@ const ErrorStep = props => (
             </Box>
         </Box>
         <Box className={styles.bottomArea}>
-            <div className={classNames(styles.bottomAreaItem, styles.instructions)}>
-                <FormattedMessage
+            <div
+                className={classNames(styles.bottomAreaItem, styles.instructions)}
+                role="alert"
+                style={{overflowWrap: 'anywhere'}}
+            >
+                {props.failureReason || <FormattedMessage
                     defaultMessage="Oops, looks like something went wrong."
                     description="The device connection process has encountered an error."
                     id="gui.connection.error.errorMessage"
-                />
+                />}
             </div>
             <Dots
                 error
@@ -71,6 +75,7 @@ const ErrorStep = props => (
 
 ErrorStep.propTypes = {
     connectionIconURL: PropTypes.string.isRequired,
+    failureReason: PropTypes.string,
     onHelp: PropTypes.func,
     onScanning: PropTypes.func
 };

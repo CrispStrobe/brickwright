@@ -1,0 +1,91 @@
+name: Pascual application exports
+
+on:
+  pull_request:
+    paths:
+      - 'services/pascal-variants/pascual/**'
+      - '.github/workflows/pascual-export.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'services/pascal-variants/pascual/**'
+      - '.github/workflows/pascual-export.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  export-and-replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      PASCUAL_EXPORT: services/pascal-variants/pascual
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          sparse-checkout: services/pascal-variants/pascual
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: jtarrio/pascual
+          ref: a99dc89fe39ad6949fa20fce614e2a48f7218001
+          path: pascual-src
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: CrispStrobe/CrispLib
+          ref: 35655fae4ed1acf40c93c156fbc273fdbf642821
+          path: crisplib-src
+          persist-credentials: false
+      - name: Rebuild and run the relocated desktop exports
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/pascual-results"
+          python3 "$PASCUAL_EXPORT/verify.py" --pascual pascual-src --crisplib crisplib-src | tee "$RUNNER_TEMP/pascual-results/replay.txt"
+          python3 "$PASCUAL_EXPORT/export.py" "$PASCUAL_EXPORT/fixtures/checksum.pas" --pascual pascual-src --crisplib crisplib-src -o "$RUNNER_TEMP/pascual-results/checksum.zip"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pascual-desktop-c
+          path: ${{ runner.temp }}/pascual-results
+          if-no-files-found: error
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: emscripten-core/emsdk
+          ref: c0bb220cb6e6f4e0fabb6f6db9efd53390ef5e56
+          path: emsdk
+          persist-credentials: false
+      - name: Install Emscripten and the pinned browser replay dependencies
+        run: |
+          emsdk/emsdk install 4.0.23
+          emsdk/emsdk activate 4.0.23
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx --no-install playwright install --with-deps chromium
+      - name: Build and replay applications from local files in offline Chromium
+        shell: bash
+        run: |
+          source emsdk/emsdk_env.sh
+          node "$PASCUAL_EXPORT/verify-browser.mjs" --pascual pascual-src --crisplib crisplib-src --results "$RUNNER_TEMP/pascual-browser"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pascual-browser-wasm
+          path: ${{ runner.temp }}/pascual-browser
+          if-no-files-found: error
+
+      - name: Translate edited Pascal offline and rebuild downloaded C projects
+        shell: bash
+        run: |
+          source emsdk/emsdk_env.sh
+          mkdir -p "$RUNNER_TEMP/pascual-translator"
+          python3 "$PASCUAL_EXPORT/build-translator.py" --pascual pascual-src --crisplib crisplib-src -o "$RUNNER_TEMP/pascual-translator/pascual-offline-editor.zip"
+          unzip -q "$RUNNER_TEMP/pascual-translator/pascual-offline-editor.zip" -d "$RUNNER_TEMP/extracted-translator"
+          node "$PASCUAL_EXPORT/verify-translator.mjs" --compiler "$RUNNER_TEMP/extracted-translator/compiler.html" --results "$RUNNER_TEMP/pascual-translator"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pascual-browser-translator
+          path: ${{ runner.temp }}/pascual-translator
+          if-no-files-found: error

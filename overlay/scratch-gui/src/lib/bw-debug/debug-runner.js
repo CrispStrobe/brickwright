@@ -3361,6 +3361,11 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         targetOpts.providerBoundary = createW65C02ProviderBoundary;
 
         const result = await createDebugTarget('eater6502', targetOpts);
+        if (bootMedia?.sdImage) {
+            const {applyMedia} = await import('bw-board/machine-media.js');
+            const {errors} = applyMedia(result, {'sd-image': bootMedia.sdImage}, {kind: 'eater6502'});
+            if (errors.length) throw new Error(`sd-image: ${errors[0].error}`);
+        }
         wireMachineBench(result, createDebugSession);
         if (blink && !blink.led) {
             const via = Object.values(result.adapter.machine.chips).find(chip => Number.isInteger(chip.orb));

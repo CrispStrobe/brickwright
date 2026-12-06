@@ -245,7 +245,7 @@ test('FreeDOS guest packages verify the archive and extract only the declared me
     await assert.rejects(readFreedosGuestPackage(file, {...release, files: ['missing.exe']}), /missing missing[.]exe/);
 });
 
-test('PDOS/86 only passes its verified local 360 KiB image to the XT and Controller', async () => {
+test('PDOS/86 verifies the local 360 KiB image before opening the XT and Controller', async () => {
     const item = libraryMedia.find(item => item.id === 'pdos86');
     assert.equal(item.machine, 'i8086');
     assert.equal(item.license, 'CC0-1.0');
@@ -274,10 +274,12 @@ test('PDOS/86 downloads pinned Media Lab bytes and prefers an explicit local ove
     const item = libraryMedia.find(entry => entry.id === 'pdos86');
     const bytes = new Uint8Array(360 * 1024);
     const local = new Blob([bytes]);
-    const sample = {...item, localFloppy: {...item.localFloppy, sha256: await sha256Hex(bytes)}};
+    const sample = {...item, localFloppy: {...item.localFloppy, sha256: await sha256Hex(bytes),
+        bootSectorSha256: await sha256Hex(bytes.subarray(0, 512))}};
+    let downloaded = bytes;
     const fetch = t.mock.method(globalThis, 'fetch', async url => {
         assert.equal(url, `https://raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${item.revision}/projects/pdos86/flop360.img`);
-        return new Response(bytes);
+        return new Response(downloaded);
     });
     const {config, fetcher} = await loadLibraryFloppy(sample);
     assert.equal(config.machineConfig, 'PCXT8086');
@@ -285,7 +287,9 @@ test('PDOS/86 downloads pinned Media Lab bytes and prefers an explicit local ove
     assert.equal(fetch.mock.callCount(), 1);
     await loadLibraryFloppy(sample, local);
     assert.equal(fetch.mock.callCount(), 1);
-    await assert.rejects(loadLibraryFloppy(item), /sha256 mismatch/);
+    downloaded = bytes.slice();
+    downloaded[1000] = 42;
+    await assert.rejects(loadLibraryFloppy(sample), /sha256 mismatch/);
 });
 
 test('PDOS/86 AT mounts the same verified floppy through the clock-equipped profile', async () => {
@@ -306,6 +310,32 @@ test('PDOS/86 AT mounts the same verified floppy through the clock-equipped prof
         assert.equal(detail.widgets[0].source, 'video');
         detail.bootCompletion.resolve();
     }});
+});
+
+test('PDOS/86 reopens an edited local floppy on either profile and rejects a different boot sector', async t => {
+    const fetch = t.mock.method(globalThis, 'fetch', assert.fail);
+    const original = new Uint8Array(360 * 1024);
+    original.set([0x55, 0xaa], 510);
+    const bootSectorSha256 = await sha256Hex(original.subarray(0, 512));
+    const saved = original.slice();
+    saved[1000] = 42;
+
+    for (const id of ['pdos86', 'pdos86-at']) {
+        const item = libraryMedia.find(entry => entry.id === id);
+        assert.equal(item.localFloppy.bootSectorSha256,
+            'b923053746c439da30c1c652e89dc97440e71f8ccc22d6923fa3338b4371d039');
+        const fixture = {...item, localFloppy: {...item.localFloppy, bootSectorSha256, sha256: await sha256Hex(original)}};
+        const {config, fetcher} = await loadLibraryFloppy(fixture, new Blob([saved]));
+        assert.equal(config.machineConfig, id === 'pdos86' ? 'PCXT8086' : 'freedos-vga');
+        assert.deepEqual((await fetcher(config.slots.floppy)).bytes, saved);
+
+        const damaged = saved.slice();
+        damaged[0] ^= 0xff;
+        await assert.rejects(loadLibraryFloppy(fixture, new Blob([damaged])), /boot sector differs/);
+        await assert.rejects(loadLibraryFloppy(fixture, new Blob([saved.subarray(0, 512)])), /360 KiB/);
+        await assert.rejects(loadLibraryFloppy(fixture, new Blob([saved]), AbortSignal.abort()), {name: 'AbortError'});
+    }
+    assert.equal(fetch.mock.callCount(), 0);
 });
 
 test('Berkeley Logo uses an XT with the 1.2 MB FreeDOS disk and publisher archive', async () => {

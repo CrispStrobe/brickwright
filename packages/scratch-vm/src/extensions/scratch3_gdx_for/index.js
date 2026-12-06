@@ -181,10 +181,7 @@ class GdxFor {
      * Called by the runtime when user wants to scan for a peripheral.
      */
     scan () {
-        if (this._ble) {
-            this._ble.disconnect();
-        }
-
+        this.disconnect();
         this._ble = new BLE(this._runtime, this._extensionId, {
             filters: [
                 {namePrefix: 'GDX-FOR'}
@@ -231,9 +228,13 @@ class GdxFor {
             spinSpeedZ: 0
         };
 
-        if (this._timeoutID) {
-            window.clearInterval(this._timeoutID);
-            this._timeoutID = null;
+        window.clearTimeout(this._timeoutID);
+        this._timeoutID = null;
+        this._detachSensorListeners?.();
+        this._detachSensorListeners = null;
+        if (this._device) {
+            clearInterval(this._device.deviceWriteInterval);
+            this._device = null;
         }
     }
 
@@ -253,35 +254,53 @@ class GdxFor {
      * Starts reading data from peripheral after BLE has connected to it.
      * @private
      */
-    _onConnect () {
-        const adapter = new ScratchLinkDeviceAdapter(this._ble, BLEUUID);
-        godirect.createDevice(adapter, {open: true, startMeasurements: false}).then(device => {
-            // Setup device
+    async _onConnect () {
+        const ble = this._ble;
+        const isCurrent = () => this._ble === ble && ble.isConnected();
+        const adapter = new ScratchLinkDeviceAdapter(ble, BLEUUID);
+        let device;
+        try {
+            // Keep the device even if SDK initialization fails after starting its write pump.
+            device = await godirect.createDevice(adapter, {open: false});
+            if (!isCurrent()) return;
             this._device = device;
-            this._device.keepValues = false; // todo: possibly remove after updating Vernier godirect module
-
-            // Enable sensors
-            this._device.sensors.forEach(sensor => {
+            await device.open(false);
+            if (!isCurrent()) return;
+            device.keepValues = false;
+            const onValue = sensor => {
+                if (isCurrent() && this._device === device) this._onSensorValueChanged(sensor);
+            };
+            for (const sensor of device.sensors) {
                 sensor.setEnabled(true);
-            });
+                sensor.clear();
+                sensor.on('value-changed', onValue);
+            }
+            this._detachSensorListeners = () => {
+                for (const sensor of device.sensors) sensor.removeListener('value-changed', onValue);
+            };
+            device.measurementPeriod = GDXFOR_UPDATE_RATE;
+            // SDK 1.8.3's start() discards the promise for this command.
+            await device._startMeasurements();
+            if (!isCurrent()) return;
+            if (!device.collecting) throw new Error('Go Direct did not start measurements');
+            this._armSensorWatchdog();
+        } catch (error) {
+            if (isCurrent()) ble.handleDisconnectError(error);
+        } finally {
+            // SDK close() sends commands that cannot complete once the transport is down.
+            if (device && this._device !== device) clearInterval(device.deviceWriteInterval);
+        }
+    }
 
-            // Set sensor value-update behavior
-            this._device.on('measurements-started', () => {
-                const enabledSensors = this._device.sensors.filter(s => s.enabled);
-                enabledSensors.forEach(sensor => {
-                    sensor.on('value-changed', s => {
-                        this._onSensorValueChanged(s);
-                    });
-                });
-                this._timeoutID = window.setInterval(
-                    () => this._ble.handleDisconnectError(BLEDataStoppedError),
-                    BLETimeout
-                );
-            });
-
-            // Start device
-            this._device.start(GDXFOR_UPDATE_RATE);
-        });
+    _armSensorWatchdog () {
+        const ble = this._ble;
+        window.clearTimeout(this._timeoutID);
+        const timeoutID = window.setTimeout(() => {
+            if (this._ble === ble && this._timeoutID === timeoutID) {
+                ble.handleDisconnectError(BLEDataStoppedError);
+            }
+        }, BLETimeout);
+        this._timeoutID = timeoutID;
     }
 
     /**
@@ -315,12 +334,7 @@ class GdxFor {
             this._sensors.spinSpeedZ = this._spinSpeedFromGyro(sensor.value);
             break;
         }
-        // cancel disconnect timeout and start a new one
-        window.clearInterval(this._timeoutID);
-        this._timeoutID = window.setInterval(
-            () => this._ble.handleDisconnectError(BLEDataStoppedError),
-            BLETimeout
-        );
+        this._armSensorWatchdog();
     }
 
     _spinSpeedFromGyro (val) {
