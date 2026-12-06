@@ -28,14 +28,18 @@ test('Pico Logo catalog rows fetch checksum-verified flash and launch into Contr
         assert.match(item.revision, /^[a-f0-9]{40}$/);
         assert.match(libraryLicenseUrl(item), /pico-logo-rp2040\/NOTICES[.]md$/);
         assert.ok(localizedMedia(item, 'de').summary);
-        const base = `https://raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${item.revision}/projects/pico-logo-rp2040/`;
+        const directory = `/CrispStrobe/brickwright-media-lab/${item.revision}/projects/pico-logo-rp2040/`;
         const fetch = t.mock.method(globalThis, 'fetch', async url => {
-            if (url === base + name + '.json') return Response.json({
+            const request = new URL(url);
+            assert.equal(request.origin, 'https://raw.githubusercontent.com');
+            assert.equal(request.search, '');
+            assert.equal(request.hash, '');
+            if (request.pathname === directory + name + '.json') return Response.json({
                 title: item.title, machine: item.machine, boot: true, license: item.license,
                 program: {kind: 'uf2', console: 'uart0', lineEnding: 'lf'},
                 slots: {flash: {url: name + '.uf2', sha256}}
             });
-            assert.equal(url, base + name + '.uf2');
+            assert.equal(request.pathname, directory + name + '.uf2');
             return new Response(mangleFirmware ? Uint8Array.of(0) : bytes);
         });
         const config = await openLibraryMedia(item);
