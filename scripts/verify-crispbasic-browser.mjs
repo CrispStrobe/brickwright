@@ -204,7 +204,8 @@ test('Compile BASIC loads the locked compiler on demand and retains the authored
 
 test('Compile BASIC exposes a source refusal without replacing the authored listing', {timeout: 15000}, async t => {
     const {page, requests} = await pageFor(t);
-    const source = 'REM physical line one\nPRINT EVAL("1+1")\n';
+    // EVAL compiles since CrispBASIC 69ff5fe; a native call is still refused.
+    const source = 'REM physical line one\nPRINT USR(0)\n';
     await page.getByTestId('bw-crispbasic-source').fill(source);
     await page.getByTestId('bw-basic-compile').click();
     await page.waitForFunction(() => !crispBasicEditor.state.busy && Boolean(crispBasicEditor.state.basicDiagnostic));
@@ -216,7 +217,7 @@ test('Compile BASIC exposes a source refusal without replacing the authored list
     assert.equal(result.c, '');
     assert.equal(result.diagnostic.line, 2);
     assert.equal(result.highlightedLine, 2);
-    assert.match(result.diagnostic.message, /EVAL/);
+    assert.match(result.diagnostic.message, /native calls/);
     assert.equal(requests.some(url => url.includes('/static/crispbasic/')), false);
 });
 
