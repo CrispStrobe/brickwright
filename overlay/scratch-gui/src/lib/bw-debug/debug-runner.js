@@ -679,6 +679,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
     let mediaLaunch = bootMedia?.launchControl || null;
     let circuitPreparation = null;
     let debugVariablesHover = null;
+    let runBoardPublication = null;
     let mediaLaunchSignal = mediaLaunch?.signal || null;
     let mediaLaunchCancelled = false;
     let resolveMediaLaunch = null;
@@ -1081,8 +1082,10 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
     }
 
     function circuitMutationRefusal() {
-        if (!vm?.runtime?.bwCrispBasicSimulation) return null;
-        const message = 'Stop BASIC before changing or stepping the circuit debugger';
+        let message;
+        if (vm?.runtime?.bwCrispBasicSimulation) message = 'Stop BASIC before changing or stepping the circuit debugger';
+        else if (runBoardUnavailable()) message = 'Another run has taken over the circuit board.';
+        else return null;
         return {accepted: false, code: 'circuit-owned', reason: message, unsupported: message, refused: message};
     }
 
@@ -1268,7 +1271,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         const sess = session ? session.state() : null;
         const breakpointList = listBreakpoints();
         let phase = status.phase;
-        if (sess && phase !== 'error') {
+        if (sess && runBoardUnavailable()) phase = 'idle';
+        else if (sess && phase !== 'error') {
             phase = sess.intent === 'paused' ? 'paused'
                 : sess.intent === 'running' ? (sess.stepping ? 'stepping' : 'running')
                     : 'idle';
@@ -3032,6 +3036,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         if (target && typeof target.keyIn === 'function'
             && caps && Array.isArray(caps.keys) && caps.keys.includes('scancode')) {
             runner.keyIn = (scancode) => {
+                if (circuitMutationRefusal()) return false;
                 const byte = scancode & 0xff;
                 return applyI8086Input('i8086.key', {scancode: byte}, () => target.keyIn(byte));
             };
@@ -3054,6 +3059,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             && caps && Array.isArray(caps.inputs) && caps.inputs.length) {
             runner.inputs = caps.inputs;
             runner.setInput = (chip, port, bit, level) => {
+                if (circuitMutationRefusal()) return false;
                 const value = level ? 1 : 0;
                 return applyI8086Input('i8086.gpio', {chip, port, bit, level: value},
                     () => target.setInput(chip, port, bit, value));
@@ -3080,6 +3086,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         // image should arrive via bootMedia instead — recreating the
         // runner is what makes the reset vector come from the real bytes.
         runner.loadRom = (bytes, at) => {
+            const denied = circuitMutationRefusal();
+            if (denied) return denied;
             const image = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
             if (targetKind === 'i8086' && typeof target?.applyReplayInput === 'function') {
                 return applyI8086Input('i8086.rom', {bytes: image, at},
@@ -3103,7 +3111,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         };
 
         if (targetKind === 'i8086' && typeof target.nmi === 'function') {
-            runner.nmi = () => applyI8086Input('i8086.nmi', {}, () => target.nmi());
+            runner.nmi = () => !circuitMutationRefusal() && applyI8086Input('i8086.nmi', {}, () => target.nmi());
         } else {
             delete runner.nmi;
         }
@@ -4316,10 +4324,11 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
 
     function pumpFrame() {
         rafId = null;
-        if (!session || destroyed) return;
+        if (!session || destroyed || runBoardUnavailable()) return;
         if (!checkMediaLaunch()) return;
         if (activeRunTo) {
             const result = runToController.pump();
+            if (runBoardUnavailable()) return;
             if (board) board.advanceTo(target.timeNs() + boardBaseNs);
             if (result.accepted && result.reason === 'running') {
                 schedule();
@@ -4340,7 +4349,9 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         const perfSimStart = perfProbe ? target.timeNs() : 0n;
         xtKeyboard?.pump();
         pcSerialInput?.pump();
+        if (runBoardUnavailable()) return;
         let outcome = pumpSession();
+        if (runBoardUnavailable()) return;
         if (outcome === 'ran') {
             const lastLine = serialLines.at(-1);
             basicStartup?.answer(lastLine, runner.sendSerial);
@@ -4356,6 +4367,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             releaseCp1RunKey();
         }
         if (terminalFrame) terminalFrame();
+        if (runBoardUnavailable()) return;
 
         // Absorb skipped hits in this frame rather than one per frame. Bounded,
         // because a pause point inside a tight loop with a condition that never
@@ -4365,6 +4377,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             skipRequested = false;
             session.resume();
             outcome = pumpSession();
+            if (runBoardUnavailable()) return;
         }
         if (skipRequested) { skipRequested = false; session.resume(); schedule(); return; }
         const perfRunEnd = perfProbe ? performance.now() : 0;
@@ -4411,7 +4424,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
     }
 
     function schedule() {
-        if (destroyed) return;
+        if (destroyed || runBoardUnavailable()) return;
         if (rafId === null && typeof requestAnimationFrame === 'function') {
             rafId = requestAnimationFrame(pumpFrame);
         }
@@ -4585,16 +4598,24 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         }
         return [...cp1BreakpointHandles.keys()].sort((a, b) => a - b);
     };
+    function runBoardUnavailable() {
+        const runtime = vm?.runtime;
+        if (!runtime || !board) return false;
+        if (!runBoardPublication) return Boolean(runtime.bwRunBoard);
+        return runtime.bwRunBoard !== board || runBoardOwners.get(runtime) !== runBoardPublication;
+    }
+
     function publishRunBoard() {
-        if (!checkMediaLaunch()) return false;
+        if (!checkMediaLaunch() || (runBoardPublication && runBoardUnavailable())) return false;
         const runtime = vm?.runtime;
         if (runtime && board) {
             const changed = runtime.bwRunBoard !== board;
-            runBoardOwners.set(runtime, {runner, board});
+            runBoardPublication = {runner, board};
+            runBoardOwners.set(runtime, runBoardPublication);
             runtime.bwRunBoard = board;
             if (changed && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('bw-board-ready'));
         }
-        return checkMediaLaunch();
+        return checkMediaLaunch() && !runBoardUnavailable();
     }
 
     function releaseRunBoard() {
@@ -4603,6 +4624,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         if (publication?.runner !== runner) return;
         runBoardOwners.delete(runtime);
         if (runtime.bwRunBoard !== publication.board) return;
+        runBoardPublication = null;
         delete runtime.bwRunBoard;
         if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('bw-board-ready'));
     }
@@ -4873,7 +4895,10 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                     wiredCircuitError(bootMedia?.wiredZ80Board, 'Z80') ||
                     wiredCircuitError(bootMedia?.wired8086Board, '8086');
                 if (error) throw error;
+                // Claim the board before start() can reset it or notify observers.
+                if (!publishRunBoard()) return {accepted: false, code: destroyed ? 'destroyed' : 'cancelled'};
                 session.start();
+                if (runBoardUnavailable()) return circuitMutationRefusal();
                 if (!checkMediaLaunch()) return {accepted: false, code: destroyed ? 'destroyed' : 'cancelled'};
                 if (cardiacInitialSnapshot) {
                     const saved = cardiacInitialSnapshot.cardiac || cardiacInitialSnapshot;
@@ -4884,10 +4909,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                 if (paused) session.pause();
                 boardBaseNs = boardTimeBase(board, target);
                 if (destroyed) return {accepted: false, code: 'destroyed'};
-                // Stop returns the board to the designer, but a restart reuses
-                // this session. Restore its publication for Widgets as well as
-                // the designer's direct runner.board() binding.
-                if (!publishRunBoard()) return {accepted: false, code: destroyed ? 'destroyed' : 'cancelled'};
+                if (runBoardUnavailable()) return circuitMutationRefusal();
                 if (debugVariablesHover !== null) publishDebugVariables(debugVariablesHover);
                 publishBasicSerial(true);
                 setStatus(paused ? 'paused' : 'running');
@@ -4979,7 +5001,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                 runToController.cancel();
                 activeRunTo = null;
             }
-            if (session) session.stop();
+            if (session && !runBoardUnavailable()) session.stop();
             if (basicStartup) {
                 basicStartup.reset();
                 serialLines = [];
