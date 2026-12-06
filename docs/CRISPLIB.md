@@ -375,7 +375,7 @@ Both languages raise a type error for booleans, strings and fractional values.
 ## Updating the embedded module
 
 The portable implementation and generator are pinned to
-[CrispLib bf7bedc](https://github.com/CrispStrobe/CrispLib/tree/bf7bedc9a62e9f84360434a1e454c5dfa5be9ac8).
+[CrispLib dce4d30](https://github.com/CrispStrobe/CrispLib/tree/dce4d30a3016d1b6c95682b716431edf36b9539a).
 This revision combines the existing worker SDK with the packed BCD provider.
 Use the LLVM installation from Emscripten SDK 4.0.23 for an identical build.
 Run the following from the Brickwright checkout with `CRISPLIB` set to
