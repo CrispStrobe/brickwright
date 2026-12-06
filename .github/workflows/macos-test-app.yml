@@ -1,0 +1,83 @@
+name: macOS test app
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - name: Build the production frontend
+        env:
+          BW_COWGOL_APPLICATION_ENDPOINT: ${{ vars.BW_COWGOL_APPLICATION_ENDPOINT }}
+        run: bash scripts/vercel-build.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: macos-test-frontend
+          path: packages/scratch-gui/build/
+          if-no-files-found: error
+          retention-days: 1
+
+  package:
+    needs: frontend
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@4360b52568e2003a75bf9bc1d59f33a8e3fc893cc
+        with:
+          toolchain: stable
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: macos-test-frontend
+          path: packages/scratch-gui/build
+      - name: Check the frontend commit
+        run: |
+          node -e 'const {commit} = require("./packages/scratch-gui/build/brickwright-version.json"); if (commit !== process.env.GITHUB_SHA) throw new Error("Frontend commit does not match the Tauri checkout")'
+      - name: Build a separate test bundle
+        working-directory: apps/tauri
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          cat > "$RUNNER_TEMP/brickwright-test.json" <<'JSON'
+          {
+            "productName": "Brickwright Desktop Test",
+            "identifier": "com.crispstrobe.brickwright.desktop-test",
+            "bundle": {"macOS": {"hardenedRuntime": false}},
+            "plugins": {"deep-link": {"desktop": {"schemes": ["brickwright-desktop-test"]}}}
+          }
+          JSON
+          npm run build -- --bundles app --no-sign --config "$RUNNER_TEMP/brickwright-test.json" -- --locked
+      - name: Verify and archive the test app
+        run: |
+          app='apps/tauri/src-tauri/target/release/bundle/macos/Brickwright Desktop Test.app'
+          test "$(plutil -extract CFBundleIdentifier raw "$app/Contents/Info.plist")" = com.crispstrobe.brickwright.desktop-test
+          executable="$(plutil -extract CFBundleExecutable raw "$app/Contents/Info.plist")"
+          test "$(lipo -archs "$app/Contents/MacOS/$executable")" = arm64
+          codesign --force --deep --sign - "$app"
+          codesign --verify --deep --strict "$app"
+          ditto -c -k --sequesterRsrc --keepParent "$app" "$RUNNER_TEMP/Brickwright Desktop Test.zip"
+          printf '%s\n' "$GITHUB_SHA" > "$RUNNER_TEMP/brickwright-commit.txt"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: brickwright-macos-arm64-test
+          path: |
+            ${{ runner.temp }}/Brickwright Desktop Test.zip
+            ${{ runner.temp }}/brickwright-commit.txt
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0

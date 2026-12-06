@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {pcSet1Bytes} from '../overlay/scratch-gui/src/lib/bw-machines/pc-scancodes.js';
+import {spectrumKeyboardEvent} from '../overlay/scratch-gui/src/lib/bw-machines/spectrum-keyboard.js';
 import {ps2ButtonBit, ps2Delta} from '../overlay/scratch-gui/src/lib/bw-machines/ps2-pointer.js';
 
 // Execute the actual component hooks and handlers without React/Babel installs.
@@ -50,7 +51,8 @@ function harness(props, canvas = null) {
         }
     };
     const Component = new Function('React', 'pcSet1Bytes', 'ps2ButtonBit', 'ps2Delta', 'useMachineExport', 'ImageData',
-        `${componentBody}; return MachineConsole;`)(React, pcSet1Bytes, ps2ButtonBit, ps2Delta, () => ({}), class {});
+        'spectrumKeyboardEvent', `${componentBody}; return MachineConsole;`)(
+        React, pcSet1Bytes, ps2ButtonBit, ps2Delta, () => ({}), class {}, spectrumKeyboardEvent);
     // The controller supplies a concrete video widget, even before a frame
     // arrives. Match its AT VGA shape so the real component can read config.
     const widget = {name: 'AT VGA', type: 'simplevga', source: 'video',
@@ -66,8 +68,12 @@ function harness(props, canvas = null) {
     };
     return {
         listeners, render, dispatch,
-        key(code, down = true) {
-            dispatch(down ? 'keydown' : 'keyup', {code, preventDefault() {}, stopPropagation() {}});
+        key(code, down = true, options = {}) {
+            let prevented = false;
+            dispatch(down ? 'keydown' : 'keyup', {
+                code, preventDefault() { prevented = true; }, stopPropagation() {}, ...options
+            });
+            return prevented;
         },
         down(button = 0) {
             handlers.pointerDown({clientX: 10, clientY: 20, button, pointerId: 1,
@@ -153,4 +159,126 @@ test('the interactive machine canvas clears the previous image when the signal d
         ui.render({widget: {...widget, state: {...widget.state, signal: false}}});
         assert.deepEqual(operations, ['paint', [0, 0, 2, 1]]);
     } finally { ui.unmount(); ui.restore(); }
+});
+
+test('Spectrum punctuation suppresses host Shift and releases the stored chord by physical key', () => {
+    const keys = [];
+    const ui = harness({keyboardSet: 'spectrum', keyIn: matrix => keys.push(matrix)});
+    try {
+        ui.key('ShiftLeft', true, {key: 'Shift'});
+        assert.equal(ui.key('Quote', true, {key: '"', shiftKey: true}), true);
+        assert.deepEqual(keys.at(-1), ['sym', 'p']);
+        ui.key('Quote', false, {key: "'"});
+        assert.deepEqual(keys.at(-1), ['caps']);
+        ui.key('ShiftLeft', false, {key: 'Shift'});
+        assert.deepEqual(keys.at(-1), []);
+
+        ui.key('ShiftLeft', true, {key: 'Shift'});
+        ui.key('Digit8', true, {key: '*', shiftKey: true});
+        assert.deepEqual(keys.at(-1), ['sym', 'b']);
+        ui.dispatch('blur');
+        assert.deepEqual(keys.at(-1), []);
+        const released = keys.length;
+        ui.key('Digit8', false, {key: '8'});
+        assert.equal(keys.length, released);
+    } finally { ui.unmount(); ui.restore(); }
+});
+
+test('Spectrum uses the host layout, preserves explicit Symbol Shift and leaves system shortcuts alone', () => {
+    const keys = [];
+    const ui = harness({keyboardSet: 'spectrum', keyIn: matrix => keys.push(matrix)});
+    try {
+        ui.key('KeyY', true, {key: 'z'});
+        assert.deepEqual(keys.at(-1), ['z']);
+        ui.key('KeyY', false, {key: 'z'});
+        ui.key('AltLeft', true, {key: 'Alt'});
+        ui.key('KeyP', true, {key: 'π', altKey: true});
+        assert.deepEqual(keys.at(-1), ['sym', 'p']);
+        ui.key('AltLeft', false, {key: 'Alt'});
+        ui.key('KeyP', false, {key: 'p'});
+        assert.deepEqual(keys.at(-1), []);
+        assert.equal(ui.key('KeyV', true, {key: 'v', metaKey: true}), false);
+        assert.equal(ui.key('KeyZ', true, {key: 'y', ctrlKey: true}), false);
+        assert.equal(ui.key('BracketRight', true, {key: 'Dead', isComposing: true}), false);
+        assert.deepEqual(keys.at(-1), []);
+        ui.key('ArrowLeft', true, {key: 'ArrowLeft'});
+        assert.deepEqual(keys.at(-1), ['caps', '5']);
+        ui.key('ArrowLeft', false, {key: 'ArrowLeft'});
+        ui.key('Escape', true, {key: 'Escape'});
+        assert.deepEqual(keys.at(-1), ['caps', 'space']);
+    } finally { ui.unmount(); ui.restore(); }
+});
+
+test('Spectrum AltGr punctuation works with the browser Ctrl flag set', () => {
+    const keys = [];
+    const ui = harness({keyboardSet: 'spectrum', keyIn: matrix => keys.push(matrix)});
+    try {
+        const altGraph = {altKey: true, ctrlKey: true, getModifierState: modifier => modifier === 'AltGraph'};
+        ui.key('AltRight', true, {key: 'AltGraph', ...altGraph});
+        assert.equal(ui.key('KeyQ', true, {key: '@', ...altGraph}), true);
+        assert.deepEqual(keys.at(-1), ['sym', '2']);
+        ui.key('AltRight', false, {key: 'AltGraph'});
+        assert.deepEqual(keys.at(-1), ['sym', '2']);
+        ui.key('KeyQ', false, {key: 'q'});
+        assert.deepEqual(keys.at(-1), []);
+    } finally { ui.unmount(); ui.restore(); }
+});
+
+test('switching away from Spectrum releases its held chord into the previous runner', () => {
+    const spectrum = [], pc = [];
+    const ui = harness({keyboardSet: 'spectrum', keyIn: matrix => spectrum.push(matrix)});
+    try {
+        ui.key('Quote', true, {key: '"'});
+        ui.render({keyboardSet: 'at-set1', keyIn: byte => pc.push(byte)});
+        assert.deepEqual(spectrum, [['sym', 'p'], []]);
+        ui.key('KeyA');
+        ui.key('KeyA', false);
+        assert.deepEqual(pc, [0x1e, 0x9e]);
+    } finally { ui.unmount(); ui.restore(); }
+});
+
+test('Controller host punctuation and layout-aware keys work in live OpenSE BASIC', {
+    skip: !process.env.BW_TEST_OPENSE_KEYBOARD && 'set BW_TEST_OPENSE_KEYBOARD=1 to fetch and boot the verified ROM'
+}, async () => {
+    const [{createHash}, {createZ80Target}, {zxScreenText}] = await Promise.all([
+        import('node:crypto'), import('bw-board/z80-target-factory.js'), import('bw-board/zx-ula.js')
+    ]);
+    const url = 'https://raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/d748cf144b6c19a9817094d688b3c0f20e50f431/opense-basic/opense.rom';
+    const response = await fetch(url, {signal: AbortSignal.timeout(20000)});
+    assert.ok(response.ok);
+    const rom = new Uint8Array(await response.arrayBuffer());
+    assert.equal(createHash('sha256').update(rom).digest('hex'),
+        '7038f98c22105a03d8416f213fab0b53a248405bbb7e351366f0a7158cae4815');
+    const {target, adapter} = await createZ80Target({rom, config: {
+        clockHz: 3500000, ula: true, regions: [{kind: 'rom', start: 0, end: 0x3fff}]
+    }});
+    const {machine} = adapter;
+    const ui = harness({keyboardSet: 'spectrum', keyIn: names => target.setKeys(names)});
+    const type = (code, key, shifted = false) => {
+        if (shifted) ui.key('ShiftLeft', true, {key: 'Shift'});
+        assert.equal(ui.key(code, true, {key, shiftKey: shifted}), true, key);
+        machine.advanceToMs(machine.tMs + 120);
+        ui.key(code, false, {key});
+        if (shifted) ui.key('ShiftLeft', false, {key: 'Shift'});
+        machine.advanceToMs(machine.tMs + 120);
+    };
+
+    try {
+        machine.advanceToMs(1800);
+        const command = [
+            ['KeyP', 'p'], ['KeyR', 'r'], ['KeyI', 'i'], ['KeyN', 'n'], ['KeyT', 't'], ['Space', ' '],
+            ['Quote', '"', true], ['KeyX', 'x'], ['KeyY', 'z'], ['Quote', '"', true],
+            ['Semicolon', ';'], ['Digit2', '2'], ['Digit8', '*', true], ['Digit2', '2'], ['Digit1', '1'],
+            ['Enter', 'Enter']
+        ];
+        for (const [code, key, shifted] of command) type(code, key, shifted);
+        machine.advanceToMs(machine.tMs + 200);
+        const rows = zxScreenText(machine.mem);
+        assert.ok(rows.includes('xz42'), rows.join('\n'));
+        assert.equal(target.video().signal, true);
+    } finally {
+        ui.unmount();
+        ui.restore();
+        target.destroy?.();
+    }
 });

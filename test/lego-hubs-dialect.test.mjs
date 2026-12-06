@@ -103,19 +103,8 @@ test('the shipped radio-hub examples parse into the real extensions\' blocks', (
     }
 });
 
-// The NXT bumper bot (docs/ROBOT-LAB-EV3-NXT.md) in words: the same script as the shipped
-// blocks example, block for block (static/sim-lab/programs/nxt-bumper-bot.blocks.json).
-const NXT_BUMPER_BOT = `WHEN flag clicked:
-  nxt setup touch sensor S1
-  nxt motor B power 75 for 360 degrees
-  nxt motor C power 75 for 360 degrees
-  wait 2 seconds
-  nxt motor B power 60
-  nxt motor C power 60
-  wait until nxt touch sensor S1 pressed
-  nxt stop motor B brake
-  nxt stop motor C brake
-`;
+const NXT_BUMPER_BOT = readFileSync(path.join(REPO,
+    'overlay/scratch-gui/static/sim-lab/programs/nxt-bumper-bot.bw'), 'utf8');
 
 const script = project => {
     const target = project.targets.find(t => Object.keys(t.blocks).length);
@@ -139,14 +128,14 @@ const script = project => {
     return out;
 };
 
-test('NXT: the bumper bot in words is the shipped blocks example, and spells back the same', () => {
-    const shipped = JSON.parse(readFileSync(path.join(REPO, 'overlay/scratch-gui/static/sim-lab/programs/nxt-bumper-bot.blocks.json'), 'utf8'));
+test('NXT: the shipped source compiles to the original bumper bot and round-trips', () => {
+    const original = JSON.parse(readFileSync(path.join(REPO, 'test/fixtures/nxt-bumper-bot.blocks.json'), 'utf8'));
     const c = new Creator();
     c.parse(NXT_BUMPER_BOT);
     assert.deepEqual(c.project.extensions, ['legonxt']);
-    assert.deepEqual(script(c.project), script({targets: [{blocks: shipped.blocks}]}));
+    assert.deepEqual(script(c.project), script({targets: [{blocks: original.blocks}]}));
     const back = new Creator().decompile(c.project).split('\n').map(l => l.trim()).filter(Boolean);
-    for (const line of NXT_BUMPER_BOT.split('\n').map(l => l.trim()).filter(Boolean)) assert.ok(back.includes(line), `round trip of "${line}"`);
+    for (const line of NXT_BUMPER_BOT.split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#'))) assert.ok(back.includes(line), `round trip of "${line}"`);
 });
 
 test('NXT: reporters read inside expressions, and port menus take a reporter', () => {

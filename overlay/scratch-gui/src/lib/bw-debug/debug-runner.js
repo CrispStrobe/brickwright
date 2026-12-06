@@ -5538,10 +5538,17 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                     reason: error?.message || String(error)};
             }
         },
-        async importDebugSession (text) {
-            if (recordingSession.status().active) return {accepted: false,
-                code: 'session-import-recording-active',
-                reason: 'Stop the active recording before importing a session'};
+        async importDebugSession (text, isCurrent = () => true) {
+            const guard = historyMutationGuard();
+            const importRefusal = () => {
+                if (!isCurrent() || guard()) return {accepted: false, code: 'session-import-stale',
+                    reason: 'The debugger session changed during import'};
+                if (recordingSession.status().active) return {accepted: false, code: 'session-import-recording-active',
+                    reason: 'Stop the active recording before importing a session'};
+                return null;
+            };
+            const denied = importRefusal();
+            if (denied) return denied;
             if (typeof text !== 'string' || text.length > 48 * 1024 * 1024) return {accepted: false,
                 code: 'session-import-size', reason: 'Session file exceeds the browser import limit'};
             let bundle;
@@ -5552,6 +5559,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             try {
                 const imported = await importDebuggerSessionBundle({bundle, codecs: sessionCodecs,
                     commit: staged => {
+                        const stale = importRefusal();
+                        if (stale) throw Object.assign(new Error(stale.reason), {code: stale.code});
                         const payloads = new Map();
                         for (const recording of staged.recordings) {
                             const firstInput = recording.inputs[0]?.cursor ??

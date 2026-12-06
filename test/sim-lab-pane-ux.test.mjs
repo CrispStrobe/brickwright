@@ -21,6 +21,35 @@ beforeEach(() => {
     // Each test represents a fresh application session, including its in-memory fallback.
     Notice = load('sim-lab-notice.jsx').default; Pane = paneClass(React, Notice);
 });
+test('switching Robot Lab models releases each view and keeps one healthy renderer until teardown', () => {
+    const pane = Object.create(Pane.prototype);
+    const events = [];
+    let contextLost = false;
+    const renderer = {
+        domElement: document.createElement('canvas'),
+        getContext: () => ({isContextLost: () => contextLost}),
+        dispose: () => events.push('renderer'),
+        forceContextLoss: () => events.push('context')
+    };
+    pane.viewRenderer = renderer;
+    for (let model = 0; model < 20; model++) {
+        document.body.appendChild(renderer.domElement);
+        pane.view = {dispose: () => events.push(model)};
+        if (model === 19) pane.releaseView();
+        else pane.releaseView(true);
+        assert.equal(renderer.domElement.isConnected, false);
+        assert.equal(pane.view, null);
+        assert.equal(pane.viewRenderer, model === 19 ? null : renderer);
+    }
+    assert.deepEqual(events, [...Array.from({length: 20}, (_, index) => index), 'renderer', 'context']);
+
+    contextLost = true;
+    pane.viewRenderer = renderer;
+    pane.releaseView(true);
+    assert.equal(pane.viewRenderer, null);
+    assert.equal(events.at(-1), 'renderer', 'do not force loss on a context WebKit has already lost');
+});
+
 function mount(kind, compact, locale) {
     const pane = Object.create(Pane.prototype);
     pane.state = {status: 'ready', blockers: [], issues: []}; pane.compact = () => compact;

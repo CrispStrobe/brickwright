@@ -1,15 +1,15 @@
 # ACK execution in Brickwright
 
-Brickwright ships the [ACK Wasm package built by GitHub Actions](https://github.com/CrispStrobe/ack/actions/runs/47275164700)
-at revision `d4a11b4828d5b6a0f500d9d63bfef38641b0eb4f`. The build receipt
-identifies the SDK, source tree, and archive hashes. This revision updates the
-8051 optimizer. Brickwright checks loop rotation, word wraparound, byte locals,
-volatile stores, and long shifts on the generic 8052 and STC15 at both
-optimization levels. The earlier 8086 signed division fix is covered by the
-DOS and PC/XT tests at both optimization levels.
-The package manifest lists supported compilation targets and languages.
-Brickwright exposes Run profiles for combinations verified with the production
+Brickwright ships [ACK Wasm revision `4f435862`](https://github.com/CrispStrobe/ack/releases/tag/brickwright-wasm-4f435862b42465dd49c78d789f622cf0d4728bf5).
+Its archive SHA-256 is `5d9c8d0857fad52cbd9bd942120641570146f363c45e69ec2731fc0c370fba8c`.
+The release includes ACK's EM source-stop fixes and the EM44 Pascal/C89
+provider qualification. Brickwright verifies the two Pascal receipts during
+package intake. The Code Run profiles below continue to use their existing
 machine loaders and guest emulators.
+
+Brickwright checks loop rotation, word wraparound, byte locals, volatile
+stores, and long shifts on the generic 8052 and STC15 at both optimization
+levels. It also checks signed division on DOS and PC/XT at both levels.
 
 An earlier [ACK Wasm release](https://github.com/CrispStrobe/ack/releases/tag/brickwright-wasm-c0dd3410151a26ff5bafe4da09079b84b85b78c2)
 has archive SHA-256 `68b85c5753d5d9d68d524e22896bb90eb2d81433008643e9d60684d4fa48b2fa`
@@ -183,6 +183,24 @@ The hosted compiler can still produce artifacts for some of the excluded pairs.
 | `minix68k` | A 68K MINIX guest. Brickwright's existing PC MINIX disks use x86. |
 | `osx386`, `osxppc` | A compatible Darwin guest for each architecture. |
 | `rpi` | A VideoCore IV runner. Brickwright's Raspberry Pi Pico engine simulates RP2040. |
+
+### Linux 68000 console candidate
+
+The native ACK compiler from [#198 at `9defcfc`](https://github.com/CrispStrobe/ack/tree/9defcfc16a9c405a6b7c042b95ae3c36ee674bfd)
+compiled eight C fixtures plus Pascal and Modula-2 greetings from
+`tests/m68k4/` with and without `-O`. On 6 December 2026, all 20
+`-mlinux68000` ELFs exited zero with the expected console output and empty
+stderr in Brickwright's Musashi worker in Chromium 151.0.7922.34. The same
+files passed under QEMU 8.2.2 with `qemu-m68k -cpu m68000`. The latter
+checks the binaries against the original 68000 instruction set.
+
+To enable this profile, admit a verified ACK Wasm package that exposes
+`linux68000` and passes the C, Pascal and Modula-2 compile-and-run cases
+through the existing Linux ELF worker. Add the target to the profile
+registry and verify Examples, Run, the green flag, Controller output and
+ELF download in the assembled app. The current Code profiles use the
+packaged `linux68k` target. Floating-point support for the plain 68000
+requires a separate compiler and runtime qualification.
 
 ## EM44 compiler and runner qualification
 

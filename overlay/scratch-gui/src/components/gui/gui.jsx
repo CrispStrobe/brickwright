@@ -57,6 +57,7 @@ const ControllerPanelView = React.lazy(() =>
 );
 import tabStyles from 'react-tabs/style/react-tabs.css';
 import VM from 'scratch-vm';
+import {subscribeProjectStop} from '../../lib/project-stop.js';
 import Renderer from 'scratch-render';
 
 import Blocks from '../../containers/blocks.jsx';
@@ -600,11 +601,10 @@ const GUIComponent = props => {
         const events = ['bw-stop-all', 'bw-cp1-stop-request', 'bw-cardiac-stop-request',
             'bw-machine-media-load', 'bw-machine-extracted', 'bw-start-journey'];
         for (const event of events) window.addEventListener(event, stop);
-        const runtime = props.vm?.runtime;
-        runtime?.on('PROJECT_STOP_ALL', stop);
+        const unsubscribe = subscribeProjectStop(props.vm?.runtime, stop);
         return () => {
             stop();
-            runtime?.removeListener('PROJECT_STOP_ALL', stop);
+            unsubscribe();
             for (const event of events) window.removeEventListener(event, stop);
         };
     }, [props.vm]);
@@ -1008,6 +1008,8 @@ const GUIComponent = props => {
         onActivateSoundsTab,
         onActivateTab,
         onClickLogo,
+        onEnterFullScreen,
+        onExitFullScreen,
         onExtensionButtonClick,
         onProjectTelemetryEvent,
         onRequestCloseBackdropLibrary,
@@ -1581,20 +1583,22 @@ const GUIComponent = props => {
                                     <div ref={setCadTabSlot} style={SLOT_STYLE} />
                                 </TabPanel> : null}
                             </Tabs>
-                            {robotLabWanted && robotsHost ? ReactDOM.createPortal(<EditorErrorBoundary name="Robots">
-                                <React.Suspense fallback={<div data-testid="bw-robot-lab-tab" data-state="loading" />}>
-                                    <RobotLabTab
-                                        isVisible={robotsVisible}
-                                        locale={intl.locale}
-                                        tabIndex={robotLabIndex}
-                                        vm={vm}
-                                    />
-                                </React.Suspense></EditorErrorBoundary>, robotsHost) : null}
-                            {showCad && cadWanted && cadHost ? ReactDOM.createPortal(<EditorErrorBoundary name="CAD">
-                                <React.Suspense fallback={<div role="status">{intl.locale.startsWith('de') ? 'CAD wird geladen…' : 'Loading CAD…'}</div>}>
-                                    <CadTab vm={vm} isVisible={cadVisible} docked={cadInPane} locale={intl.locale} theme={theme} onEditProgram={()=>props.onActivateTab(CODE_TAB_INDEX)} onOpenCircuit={()=>props.onActivateTab(4)} />
-                                </React.Suspense>
-                            </EditorErrorBoundary>, cadHost) : null}
+                            <React.Fragment>
+                                {robotLabWanted && robotsHost ? ReactDOM.createPortal(<EditorErrorBoundary name="Robots">
+                                    <React.Suspense fallback={<div data-testid="bw-robot-lab-tab" data-state="loading" />}>
+                                        <RobotLabTab
+                                            isVisible={robotsVisible}
+                                            locale={intl.locale}
+                                            tabIndex={robotLabIndex}
+                                            vm={vm}
+                                        />
+                                    </React.Suspense></EditorErrorBoundary>, robotsHost) : null}
+                                {showCad && cadWanted && cadHost ? ReactDOM.createPortal(<EditorErrorBoundary name="CAD">
+                                    <React.Suspense fallback={<div role="status">{intl.locale.startsWith('de') ? 'CAD wird geladen…' : 'Loading CAD…'}</div>}>
+                                        <CadTab vm={vm} isVisible={cadVisible} docked={cadInPane} locale={intl.locale} theme={theme} onEditProgram={()=>props.onActivateTab(CODE_TAB_INDEX)} onOpenCircuit={()=>props.onActivateTab(4)} />
+                                    </React.Suspense>
+                                </EditorErrorBoundary>, cadHost) : null}
+                            </React.Fragment>
                             <button
                                 type="button"
                                 data-right-pane-toggle="true"
@@ -1691,7 +1695,7 @@ const GUIComponent = props => {
                                 <React.Suspense fallback={<div style={{padding: 24, color: '#64748b'}}>{/^de/i.test(navigator.language) ? 'SPIKE-Simulator wird geladen…' : 'Loading SPIKE simulator…'}</div>}>
                                     <div style={dockFullScreenStyle || {position: 'relative', flex: 1, minHeight: 0}}>
                                         <SpikeSimulatorPane vm={vm} locale={intl.locale}
-                                            isFullScreen={isFullScreen} onEnterFullScreen={props.onEnterFullScreen} />
+                                            isFullScreen={isFullScreen} onEnterFullScreen={onEnterFullScreen} />
                                     </div>
                                 </React.Suspense>
                             ) : dockMode === 'makecode' ? (
@@ -1740,8 +1744,8 @@ const GUIComponent = props => {
                                             cardiacWidgetSlot={cardiacAttached ? setCardiacControllerSlot : undefined}
                                             locale={intl.locale}
                                             isFullScreen={isFullScreen}
-                                            onExitFullScreen={props.onExitFullScreen}
-                                            onEnterFullScreen={props.onEnterFullScreen}
+                                            onExitFullScreen={onExitFullScreen}
+                                            onEnterFullScreen={onEnterFullScreen}
                                         />
                                     </div>
                                 </React.Suspense>

@@ -1,0 +1,104 @@
+# CrispLib wired Circuit qualification
+
+Qualified on 6 December 2026 using Brickwright's installed bw-board
+`b63701e58f47b949503a0779eb8453bab3262c91` and bw-circuit-ui
+`72173f36ccf9fbae62be026fe92834c2a6f8cb69`. Chromium used real browser workers
+and a loopback-only asset server. The harness uses the production compiler
+modules, run adapters, Circuit clock-owner handler, and netlist solver.
+
+| Library | ACK EM BASIC | CrispBASIC | CrispLogo | Cowgol | ACK Pascal | Verified behavior |
+| --- | --- | --- | --- | --- | --- | --- |
+| Button and GPIO | Pass | Pass | Pass | Pass | Pass | Released and pressed reads, physical contact bounce, stable debounce vectors, LED branch current |
+| LED/GPIO PWM | Pass | Pass | Pass | Pass | Pass | Three 5 ms pulses at a 20 ms period, 0% and 100% duty, invalid duty, measured LED current |
+| L293D | Pass | Pass | Pass | Pass | Pass | Both shaft directions, coast, brake and enable low during direction changes |
+| PCF8574 | Pass | Pass | Pass | Pass | Pass | I²C read/write, low-going input from its button, sink LED current, latched 0xfb, NACK |
+| HD44780 | Pass | Pass | Pass | Pass | Pass | Initialization and reinitialization, clear, text on both rows, invalid cursor, NACK propagation |
+
+All five consumers also passed Stop during a PWM pulse and during an I²C
+transaction, with power restored, pads released and no further clock
+advancement. Each received the held-bus status after the fixture's I²C
+pull-ups were disconnected. The ACK runtime also returned ownership after
+an instruction-limit failure.
+
+The 41 Chromium checks include the 25 matrix cells, 10 Stop checks,
+five held-bus checks and one compute-budget check. The separate CrispLib
+strict C89 tests compare GPIO and LCD/PCF8574 operations with fixed
+vectors. That suite checks the exact expander bytes, LCD nibble order,
+power-up and clear delays, and propagation of a failed LCD transfer.
+
+## Reproduction and artifacts
+
+Run these commands from Brickwright after installing its root and
+CrispBASIC package dependencies and making the pinned Emscripten 3.1.64
+compiler available. The test uses an existing Chromium. Set
+`PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` when using a shared browser installation.
+
+```sh
+npm run build:crispbasic
+npm run package:crisplib-circuit:check
+npm run test:crisplib-circuit
+```
+
+The [Circuit package manifest](../overlay/scratch-gui/static/ack-circuit/manifest.json)
+records the source commits and asset hashes for the compiled runtimes,
+compiler adapters and library bytes. It references the existing ACK
+compiler and its separately verified upstream package. Cowgol uses the EM
+compiler stages from its [installed pins](../overlay/scratch-gui/src/lib/cowgol-wasm/pins.js).
+The CrispBASIC pin matches the complete vendored package.
+
+| Saved fixture | SHA-256 |
+| --- | --- |
+| [GPIO and PWM](../overlay/scratch-gui/static/code-examples/crisplib-gpio-bench.json) | `807d1c4b7a49961fe2829f2153c5857ecdb4ce6d77ea359e96534abdf8183406` |
+| [L293D motor](../overlay/scratch-gui/static/code-examples/crisplib-motor-bench.json) | `1cdfba532d01bd4e069780e47fe40a092bd790e4204ce310162cad4470332fee` |
+| [PCF8574 and HD44780](../overlay/scratch-gui/static/code-examples/crisplib-i2c-bench.json) | `1af810bfc56fd31d78ebe86a98a57180b52d6769b5ab81965265961920204d69` |
+
+Refresh the provider and language bindings with
+`node scripts/package-crisplib-circuit.mjs --stage-sdk PATH_TO_CRISPLIB`.
+For the ACK interpreter use the producer's `scripts/build-wasm-circuit.py`
+with Emscripten 4.0.23. Build Logo's `logoc` with that SDK,
+`-DBUILD_FOR_HOST=ON -DLOGO_BUILD_WASM_COMPILER=ON -DLOGO_ENABLE_CIRCUIT=ON`,
+then use the producer's `scripts/package_logoc_browser.py` to verify its
+compiler package. Refresh the Circuit manifest after updating either
+compiler asset. Keep the upstream ACK compiler package separate from the
+Circuit-specific provider and monitor.
+
+The verified scope is the host-driven wired Uno Circuit. The Chromium
+replay exercises the production modules in a focused workbench.
+Full desktop distribution, physical boards and additional EM models
+have their own qualification paths.
+
+## Second five-library batch
+
+This replay uses bw-board `a334bedbeb42a84002e79b01ae1ed0087f1bb1fb`,
+based on the first-batch engine with the MCP3008 SPI sampling fix.
+The Circuits Editor pin remains `72173f36ccf9fbae62be026fe92834c2a6f8cb69`.
+CrispBASIC runs simulation ABI 4. The four compiled consumers use the
+same EM44 monitor and package mechanism as the first batch.
+
+| Library | ACK EM BASIC | CrispBASIC | CrispLogo | Cowgol | ACK Pascal | Verified behavior |
+| --- | --- | --- | --- | --- | --- | --- |
+| DS3231 | Pass | Pass | Pass | Pass | Pass | Combined I²C snapshots, midnight rollover to February 29, oscillator-stop flag and −10.25 °C |
+| MCP4725 | Pass | Pass | Pass | Pass | Pass | A0-selected address, NACK at the unstrapped address, codes 2048 and 3072 and measured voltage within 10 mV of the ideal transfer |
+| AT24C02 | Pass | Pass | Pass | Pass | Pass | Repeated START for random reads, writes at 7, 8 and 255, NACK on an absent part, and unchanged memory with WP high |
+| MAX7219 | Pass | Pass | Pass | Pass | Pass | Selected mode 0 transfers, all eight row bytes, intensity, scan limit, display test and invalid register values |
+| MCP3008 | Pass | Pass | Pass | Pass | Pass | Exact 10-bit single-ended and differential codes with independently measured inputs and reference, plus rejection of channel 8 |
+
+The complete offline Chromium suite passed **76 checks**, including the
+50 matrix combinations, 20 Stop checks, five held-bus checks and one EM
+compute-budget check. For the new transports, Stop interrupted an actual
+DS3231 combined I²C request and an MCP3008 SPI frame in every language.
+Each run released the Circuit pads and restored power and clock ownership.
+The CrispLib strict C89 test independently checked packed register values,
+repeated-START request lengths, signed temperature decoding, the complete
+MAX7219 initialization sequence, and the MCP3008 command and response bytes.
+
+The engine originally emitted the MCP3008's first data bit one clock late
+for a standard three-byte SPI mode 0 driver. The engine fix aligns the
+falling-edge output to the manufacturer's waveform. The native driver
+uses the datasheet frame. [Microchip DS20001295E, Figure 6-1](https://ww1.microchip.com/downloads/aemDocuments/documents/MSLD/ProductDocuments/DataSheets/MCP3004-MCP3008-Data-Sheet-DS20001295.pdf)
+
+| Saved fixture | SHA-256 |
+| --- | --- |
+| [RTC, DAC and EEPROM](../overlay/scratch-gui/static/code-examples/crisplib-i2c-peripherals-bench.json) | `dc476cceeac7c9775bd522775c4e0a83fb0e3ac775ba02d78c91f1f55969fcfe` |
+| [MAX7219](../overlay/scratch-gui/static/code-examples/crisplib-max7219-bench.json) | `ceb1a47e6b2e65303a55a848f2df28c161cc73ee059e1deb1947c5d31f58efef` |
+| [MCP3008](../overlay/scratch-gui/static/code-examples/crisplib-mcp3008-bench.json) | `aba0a1d5589aeb24cff981322fe16f5c8dd72a248b146bd2b5305f9f2ec4609d` |

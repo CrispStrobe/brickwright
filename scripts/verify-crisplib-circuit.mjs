@@ -1,0 +1,194 @@
+#!/usr/bin/env node
+// SPDX-License-Identifier: BSD-3-Clause
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {execFileSync} from 'node:child_process';
+import {createRequire} from 'node:module';
+import {dirname, resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import test, {before, after} from 'node:test';
+import {createCrispBasicBrowserServer} from './lib/crispbasic-browser-server.mjs';
+import {CRISPBASIC_DESTINATION, packageCrispBasic} from './package-crispbasic.mjs';
+
+const root = fileURLToPath(new URL('../', import.meta.url));
+const require = createRequire(import.meta.url);
+const basicRequire = createRequire(resolve(root, 'packages/crisp-basic/package.json'));
+const gui = resolve(root, 'overlay/scratch-gui');
+const libraries = ['gpio', 'pwm', 'motor', 'pcf8574', 'hd44780',
+    'ds3231', 'mcp4725', 'at24c02', 'max7219', 'mcp3008'];
+const languages = ['ack-basic', 'crispbasic', 'logo', 'cowgol', 'pascal'];
+let server, browser, context, origin, page;
+const outbound = [];
+const failures = [];
+const pageErrors = [];
+
+before(async () => {
+    await packageCrispBasic({check: true});
+    execFileSync(process.execPath, [resolve(root, 'scripts/package-crisplib-circuit.mjs'), '--check']);
+    const playwrightPath = process.env.CRISP_BASIC_PLAYWRIGHT ?
+        require.resolve(process.env.CRISP_BASIC_PLAYWRIGHT) : basicRequire.resolve('playwright');
+    const {chromium} = require(playwrightPath);
+    const {build, transform} = process.env.CRISP_BASIC_PLAYWRIGHT ?
+        createRequire(playwrightPath)('esbuild') : basicRequire('esbuild');
+    const editor = await readFile(resolve(gui, 'src/components/tw-pseudocode/pseudocode-importer.jsx'), 'utf8');
+    await transform(editor, {loader: 'jsx', format: 'esm', target: 'chrome126'});
+    const base = {bundle: true, platform: 'browser', format: 'esm', target: 'chrome126', external: ['node:*'], write: false};
+    const ownerSource = await readFile(resolve(gui, 'src/components/tw-pseudocode/circuit-tab.jsx'), 'utf8');
+    const start = ownerSource.indexOf('        this._couplingHandler = event => {');
+    const end = ownerSource.indexOf('        this._couplingOpen = ', start);
+    assert.ok(start >= 0 && end > start);
+    const startPage = `
+        import * as bench from './scripts/lib/crisplib-circuit-browser.mjs';
+        function listen(runtime, action) {
+            const owner = {props: {vm: {runtime}}, state: {}, setState(patch, ready) {
+                Object.assign(this.state, patch); ready?.();
+            }};
+            (function () {${ownerSource.slice(start, end)}}).call(owner);
+            return owner._couplingHandler;
+        }
+        window.addEventListener('bw-circuit-clock-owner', listen(null));
+        window.bench = bench;`;
+    const [main, worker] = await Promise.all([
+        build({...base, stdin: {contents: startPage, resolveDir: root}}),
+        build({...base, entryPoints: [resolve(gui, 'src/lib/cowgol-wasm/worker.js')]})
+    ]);
+    const html = '<!doctype html><meta charset="utf-8"><base href="/workbench/">' +
+        '<title>CrispLib wired Circuit verification</title><script type="module" src="bench.mjs"></script>';
+    server = createCrispBasicBrowserServer({html,
+        dynamic: new Map([['/workbench/bench.mjs', main.outputFiles[0].contents],
+            ['/workbench/worker.js', worker.outputFiles[0].contents]]),
+        gui: resolve(gui, 'src'), boardSource: dirname(require.resolve('bw-board/board.js')),
+        runtimeAssets: CRISPBASIC_DESTINATION, compilerAssets: resolve(root, 'packages/scratch-gui/static/crispbasic-compiler'),
+        assetDirectories: [
+            ...['ack-circuit', 'ack-wasm-cpm', 'ack-em22', 'code-examples'].map(directory =>
+                [`/workbench/static/${directory}/`, resolve(gui, 'static', directory)]),
+            ['/workbench/static/cowgol-wasm/', resolve(gui, 'src/lib/cowgol-wasm/dist')]
+        ]});
+    await new Promise((done, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', done); });
+    origin = `http://127.0.0.1:${server.address().port}`;
+    browser = await chromium.launch({headless: true,
+        executablePath: process.env.CRISP_BASIC_CHROMIUM || process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
+    context = await browser.newContext({serviceWorkers: 'block'});
+    await context.route('**/*', route => {
+        if (new URL(route.request().url()).origin === origin) return route.continue();
+        outbound.push(route.request().url());
+        return route.abort();
+    });
+    page = await context.newPage();
+    page.on('pageerror', error => pageErrors.push(error.message));
+    page.on('response', response => {
+        if (!response.ok() && response.status() >= 400) failures.push(`${response.status()} ${response.url()}`);
+    });
+    await page.goto(`${origin}/workbench/`);
+    await page.waitForFunction(() => Boolean(window.bench));
+    assert.equal(await page.evaluate(() => crossOriginIsolated), false);
+}, {timeout: 30000});
+
+after(async () => {
+    try {
+        await browser?.close();
+        assert.deepEqual(outbound, []);
+        assert.deepEqual(failures, []);
+        assert.deepEqual(pageErrors, []);
+    } finally {
+        if (server?.listening) {
+            server.closeAllConnections();
+            await new Promise((done, reject) => server.close(error => error ? reject(error) : done()));
+        }
+    }
+});
+
+for (const language of languages) {
+    for (const library of libraries) {
+        test(`${language} exercises ${library} through the offline wired Circuit`, {timeout: 90000}, async () => {
+            const result = await page.evaluate(([lang, id]) => window.bench.runBench(lang, id), [language, library]);
+            assert.equal(result.status, language === 'crispbasic' ? 'completed' : 0, result.text);
+            assert.match(result.text, /CIRCUIT[- ]OK/);
+            assert.doesNotMatch(result.text, /FAILED/);
+            assert.equal(result.powered, false);
+            assert.equal(result.released, true);
+            switch (library) {
+            case 'gpio':
+                assert.ok(result.led[0] > 0.0005, JSON.stringify(result));
+                assert.equal(result.elapsedMs, 10);
+                assert.equal(result.contact[0], 1);
+                assert.equal(result.contact.at(-1), 0);
+                assert.ok(result.contact.length >= 3, `Missing physical contact bounce: ${result.contact}`);
+                break;
+            case 'pwm':
+                assert.deepEqual(result.edges, [[0, false], [0, true], [5, false],
+                    [20, true], [25, false], [40, true], [45, false], [80, true], [100, false]]);
+                assert.ok(result.led[0] > 0.0005 && Math.abs(result.led[1]) < 0.00001);
+                assert.ok(Math.abs(result.led[2]) < 0.00001 && result.led[3] > 0.0005);
+                assert.equal(result.elapsedMs, 100);
+                break;
+            case 'motor':
+                assert.ok(result.maxVelocity > 1 && result.minVelocity < -1);
+                assert.equal(result.elapsedMs, 520);
+                assert.equal(result.safeDirection, true);
+                assert.equal(result.braked, true);
+                break;
+            case 'pcf8574':
+                assert.equal(result.expander, 0xfb);
+                assert.ok(result.expelledLed > 0.0005);
+                break;
+            case 'hd44780':
+                assert.deepEqual(result.display, {row1: 'CRISP', row2: 'OK', on: true});
+                break;
+            case 'ds3231':
+                assert.ok(result.repeatedStarts >= 4, JSON.stringify(result));
+                assert.deepEqual(result.rtcTimes.at(-1), [24, 2, 29, 0, 0, 0, false]);
+                assert.ok(result.rtcTimes.some(fields => String(fields) === '24,2,28,23,59,59,false'));
+                break;
+            case 'mcp4725':
+                assert.deepEqual(result.dacReadings.map(row => row[0]), [0, 2048, 3072]);
+                for (const [code, volt] of result.dacReadings) {
+                    assert.ok(Math.abs(volt - (code / 4096) * 5) < 0.01, JSON.stringify(result.dacReadings));
+                }
+                break;
+            case 'at24c02':
+                assert.ok(result.repeatedStarts >= 5, JSON.stringify(result));
+                assert.deepEqual(result.eeprom, [91, 166, 195, 255]);
+                break;
+            case 'max7219':
+                assert.deepEqual(result.matrix, {digits: [129, 66, 36, 24, 24, 36, 66, 129],
+                    intensity: 7, scanLimit: 7, decodeMode: 0, shutdown: false, displayTest: false});
+                assert.equal(result.displayTest, true);
+                break;
+            case 'mcp3008':
+                assert.deepEqual(result.adcCodes, [512, 0, 1023, 767, 1023, 512, 0]);
+                const expected = [2.5, 0, 5, 3.75, 5];
+                assert.equal(result.adcVoltages.length, expected.length);
+                assert.ok(result.adcVoltages.every((volt, index) => Math.abs(volt - expected[index]) < 0.001));
+                break;
+            }
+        });
+    }
+}
+for (const language of languages) {
+    for (const [bench, minimum, maximum] of [
+        ['pwm', 2, 5], ['pcf8574', 0.15, 0.16], ['ds3231', 0.15, 0.16], ['mcp3008', 0.15, 0.16]
+    ]) {
+        test(`${language} Stop releases the shared Circuit during ${bench}`, {timeout: 90000}, async () => {
+            const result = await page.evaluate(([lang, id]) => window.bench.stopBench(lang, id), [language, bench]);
+            const {elapsedMs, ...outcome} = result;
+            assert.ok(elapsedMs >= minimum && elapsedMs <= maximum, `Unexpected stop time ${elapsedMs} ms`);
+            assert.deepEqual(outcome, {status: 'cancelled', stopped: true, powered: false, released: true});
+        });
+    }
+}
+for (const language of languages) test(`${language} rejects an I2C bus without pull-ups`, {timeout: 90000}, async () => {
+    const result = await page.evaluate(lang => window.bench.runBench(lang, 'bus-held'), language);
+    assert.equal(result.status, language === 'crispbasic' ? 'completed' : 0, result.text);
+    assert.match(result.text, /CIRCUIT[- ]OK/);
+    assert.ok(result.elapsedMs >= 1 && result.elapsedMs < 2);
+    assert.equal(result.powered, false);
+    assert.equal(result.released, true);
+});
+
+test('A computing ACK guest reaches its instruction limit and releases the Circuit', {timeout: 90000}, async () => {
+    const result = await page.evaluate(() => window.bench.exhaustAckBudget());
+    assert.match(result.message, /instruction limit reached/i);
+    assert.deepEqual({elapsedMs: result.elapsedMs, powered: result.powered, released: result.released},
+        {elapsedMs: 0, powered: false, released: true});
+});

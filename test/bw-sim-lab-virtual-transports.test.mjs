@@ -234,6 +234,25 @@ test('an explicit target limits serial and HTTP discovery; the same scene can se
     assert.throws(() => controller.setScene(source, {hubId: 'missing'}), /not in/);
 });
 
+test('radio scene retirement aborts HTTP writes without masking missing devices in a live scene', async t => {
+    const {controller, host, calls} = fixture(t);
+    await controller.setScene(scene(record('technic-hub', new Lwp3VirtualHub())));
+    await controller.setEnabled(true);
+    const post = (path, body) => host.fetch(`http://localhost:8080/${path}`, {method: 'POST', body: JSON.stringify(body)});
+    const missing = await post('write', {deviceId: 'missing', data: []});
+    assert.equal(missing.status, 404);
+    assert.deepEqual(await missing.json(), {error: 'not connected'});
+    const [device] = await (await post('scan')).json();
+    assert.equal((await post('connect', {deviceId: device.id})).status, 200);
+
+    const retirement = controller.setScene(null);
+    await assert.rejects(post('write', {deviceId: device.id, data: []}), {name: 'AbortError'});
+    await retirement;
+    assert.deepEqual(await (await post('scan')).json(), []);
+    assert.equal((await post('disconnect', {deviceId: device.id})).status, 200);
+    assert.deepEqual(calls, [], 'the old write never reached the native bridge');
+});
+
 test('the EV3 binary bridge answers its actual status control without routing it as bytecode', async t => {
     const {controller, host} = fixture(t);
     await controller.setScene(scene(record('ev3', new Ev3VirtualHub())));

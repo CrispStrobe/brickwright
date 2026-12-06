@@ -1,0 +1,24 @@
+{
+  "vcc": 5,
+  "parts": [
+    {"id": "VCC", "kind": "vcc", "x": 100, "y": 20, "terminals": ["vcc"], "params": {}},
+    {"id": "GND", "kind": "gnd", "x": 200, "y": 20, "terminals": ["gnd"], "params": {}},
+    {"id": "uno", "kind": "arduino_uno", "x": 220, "y": 170, "terminals": ["d2", "d4", "d5", "d9", "d13", "a4", "a5", "5v", "gnd2"], "params": {}},
+    {"id": "bridge", "kind": "h_bridge", "x": 640, "y": 175, "terminals": ["vcc", "gnd", "en1", "in1", "in2", "out1", "out2", "en2", "in3", "in4", "out3", "out4"], "params": {}},
+    {"id": "motor", "kind": "dc_motor", "x": 840, "y": 180, "terminals": ["a", "b"], "params": {"J": 1e-05, "friction": 0.0002}}
+  ],
+  "wires": [
+    {"id": "w1", "from": {"part": "VCC", "terminal": "vcc"}, "to": {"part": "uno", "terminal": "5v"}, "color": "red"},
+    {"id": "w2", "from": {"part": "VCC", "terminal": "vcc"}, "to": {"part": "bridge", "terminal": "vcc"}, "color": "red"},
+    {"id": "w13", "from": {"part": "GND", "terminal": "gnd"}, "to": {"part": "uno", "terminal": "gnd2"}, "color": "black"},
+    {"id": "w16", "from": {"part": "GND", "terminal": "gnd"}, "to": {"part": "bridge", "terminal": "gnd"}, "color": "black"},
+    {"id": "w17", "from": {"part": "GND", "terminal": "gnd"}, "to": {"part": "bridge", "terminal": "en2"}, "color": "black"},
+    {"id": "w18", "from": {"part": "GND", "terminal": "gnd"}, "to": {"part": "bridge", "terminal": "in3"}, "color": "black"},
+    {"id": "w19", "from": {"part": "GND", "terminal": "gnd"}, "to": {"part": "bridge", "terminal": "in4"}, "color": "black"},
+    {"id": "w36", "from": {"part": "uno", "terminal": "d9"}, "to": {"part": "bridge", "terminal": "en1"}, "color": "blue"},
+    {"id": "w37", "from": {"part": "uno", "terminal": "d4"}, "to": {"part": "bridge", "terminal": "in1"}, "color": "purple"},
+    {"id": "w38", "from": {"part": "uno", "terminal": "d5"}, "to": {"part": "bridge", "terminal": "in2"}, "color": "red"},
+    {"id": "w39", "from": {"part": "bridge", "terminal": "out1"}, "to": {"part": "motor", "terminal": "a"}, "color": "black"},
+    {"id": "w40", "from": {"part": "bridge", "terminal": "out2"}, "to": {"part": "motor", "terminal": "b"}, "color": "green"}
+  ]
+}

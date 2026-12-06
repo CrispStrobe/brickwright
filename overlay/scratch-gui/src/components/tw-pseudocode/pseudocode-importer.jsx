@@ -5657,7 +5657,8 @@ ${pseudo}`;
             };
             detail.bootCompletion = {
                 resolve: () => finish(window.__bwPendingMedia?.detail === detail ? {status} : {}),
-                reject: error => finish({status: this.L.stError(error.message)})
+                reject: error => finish({status: this.L.stError(error.message)}),
+                cancel: () => finish({})
             };
             this._asmBlinkBoot = detail;
         }
@@ -8464,6 +8465,44 @@ ${pseudo}`;
         }
     }
 
+    async runCrispLibCircuit () {
+        const {lang, busy, running, buffers} = this.state;
+        const source = this.activeCode();
+        const runtime = this.props.vm?.runtime;
+        const board = runtime?.circuitBoard;
+        if (busy || running || !source.trim() || !board) return;
+        if (lang === 'basic') return this.runCrispBasic(source, null, true);
+        if (![ACK_BASIC_PROFILE, 'pascal', 'logo', 'cowgol'].includes(lang)) return;
+
+        this._ackConsoleUnmirror?.();
+        const controller = new AbortController();
+        const matchesSource = (state = this.state) => this.props.vm?.runtime === runtime &&
+            state.buffers === buffers && state.lang === lang;
+        const build = {stopOnCodeStop: true, signal: controller.signal, abort: () => controller.abort(), matchesSource};
+        const current = (state = this.state) => !this._unmounted && !build.signal.aborted &&
+            this._libraryBuild === build && matchesSource(state) && runtime.circuitBoard === board;
+        this._libraryBuild = build;
+        this.setState({busy: true, output: null, status: this.L.stCompiling});
+        try {
+            const [{compileCircuitProgram}, {runAckCircuit}] = await Promise.all([
+                import('../../lib/bw-lang/compile-circuit-program.js'),
+                import('../../lib/bw-lang/ack-circuit.js')
+            ]);
+            if (!current()) return;
+            const image = await compileCircuitProgram(lang, source, {signal: build.signal});
+            if (!current()) return;
+            this.setState({status: /^de/i.test(this.props.locale || '') ?
+                'CrispLib läuft in der Schaltung.' : 'CrispLib is running in Circuit.'});
+            const {status, bytes} = await runAckCircuit('em44', image, {runtime, signal: build.signal});
+            if (current()) this.setState({output: new TextDecoder().decode(bytes),
+                status: status === 0 ? '' : this.L.stError(`EM exited with status ${status}`)});
+        } catch (error) {
+            if (current()) this.setState({status: this.L.stError(error.message)});
+        } finally {
+            this.finishLibraryBuild(build, current);
+        }
+    }
+
     async runAck (download = false, compilerDevice = this.codeDevice(), platform) {
         const {lang} = this.state;
         const device = this.codeDevice();
@@ -8988,11 +9027,11 @@ ${document.code}` : document.code;
         }
     }
 
-    async runCrispBasic (code, display = null) {
+    async runCrispBasic (code, display = null, connectCircuit = this.state.basicConnectCircuit) {
         if (this._unmounted || this._crispBasicRun || this._crispBasicReset || this.state.running) return;
         const epoch = this._crispBasicEpoch = (this._crispBasicEpoch || 0) + 1;
         const run = {source: code, filename: this.state.basicFilename || 'editor.bas', runner: null, cancelled: false};
-        const circuit = !display && this.state.basicConnectCircuit ? {runtime: this.props.vm?.runtime,
+        const circuit = !display && connectCircuit ? {runtime: this.props.vm?.runtime,
             ...(this.state.basicConnectCad ? {cad: true} : {})} : undefined;
         this._crispBasicRun = run;
         const owns = () => !this._unmounted && this._crispBasicRun === run;
@@ -12040,6 +12079,16 @@ ${document.code}` : document.code;
                                 ▶ {this.L.run} {pythonProfile ? `Python · ${pythonProfileLabel}` : dojs ? 'DOjS' : 'JavaScript'}
                             </button>
                         ) : null}
+                        {this.props.vm?.runtime?.circuitBoard &&
+                            ['basic', ACK_BASIC_PROFILE, 'pascal', 'logo', 'cowgol'].includes(this.state.lang) &&
+                            this.activeCode().trim() ? (
+                                <button data-code-action="run" data-code-explicit-run type="button"
+                                    onClick={() => this.runCrispLibCircuit()} disabled={this.state.busy || this.state.running}
+                                    data-testid={menu ? "bw-crisplib-circuit-run-menu" : "bw-crisplib-circuit-run"}
+                                    style={actionBtn}>
+                                    ▶ {german ? 'In der Schaltung ausführen' : 'Run in Circuit'}
+                                </button>
+                            ) : null}
                         {this.state.codeSessionRunning || this._libraryBuild?.stopOnCodeStop ? (
                             <button data-code-action="stop" type="button" onClick={this._onStopCodeRun}
                                 data-testid={menu ? "bw-code-stop-menu" : "bw-code-stop"} style={actionBtn}>
