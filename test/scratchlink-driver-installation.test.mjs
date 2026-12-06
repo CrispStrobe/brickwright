@@ -63,6 +63,8 @@ const require = createRequire(import.meta.url);
 const events = [
     'PERIPHERAL_LIST_UPDATE',
     'PERIPHERAL_SCAN_COMPLETE',
+    'PERIPHERAL_SCAN_TIMEOUT',
+    'USER_PICKED_PERIPHERAL',
     'PERIPHERAL_REQUEST_ERROR',
     'PERIPHERAL_CONNECTED',
     'PERIPHERAL_DISCONNECTED',
@@ -209,3 +211,122 @@ for (const [extensionId, kind, discoveryFilter, startupMethods] of [
         assert.deepEqual(observed, [['PERIPHERAL_DISCONNECTED', {extensionId}]]);
     });
 }
+
+async function loadScanFixture(t, extensionId = 'microbit') {
+    t.mock.timers.enable({apis: ['setTimeout']});
+    const {vm, peers, observed} = await loadPeripheralFixture(t, extensionId);
+    const startScan = () => {
+        vm.scanForPeripheral(extensionId);
+        const {peer} = peers.at(-1);
+        peer.ready();
+        const [request] = peer.sent;
+        assert.equal(request.method, 'discover');
+        const {scanId} = request.params;
+        const notify = (method, params) => peer.receive({method, params: {...params, scanId}});
+        return {peer, request, notify, scanId};
+    };
+    return {vm, observed, startScan, scope: {extensionId}};
+}
+
+test('the installed VM times out a silent BLE scan and ignores a late discovery reply', async t => {
+    const {observed, startScan, scope} = await loadScanFixture(t);
+    const {peer, request, notify} = startScan();
+    t.mock.timers.tick(14999);
+    assert.deepEqual(observed, []);
+    t.mock.timers.tick(1);
+    assert.deepEqual(observed.splice(0), [['PERIPHERAL_SCAN_TIMEOUT', scope]]);
+
+    peer.receive({id: request.id, error: {code: -32000, message: 'Late failure'}});
+    notify('didDiscoverPeripheral', {peripheralId: 'late'});
+    notify('discoverDidFinish');
+    await settle();
+    assert.deepEqual(observed, []);
+});
+
+test('the installed VM immediately reports an empty completed Classic scan', async t => {
+    const {observed, startScan, scope} = await loadScanFixture(t, 'ev3');
+    const {peer, request, notify} = startScan();
+    peer.receive({id: request.id, result: null});
+    notify('discoverDidFinish');
+    assert.deepEqual(observed.splice(0), [['PERIPHERAL_SCAN_TIMEOUT', scope]]);
+    t.mock.timers.tick(15000);
+    assert.deepEqual(observed, []);
+});
+
+test('the installed VM scopes a native chooser cancellation even after showing a candidate', async t => {
+    const {observed, startScan, scope} = await loadScanFixture(t, 'wedo2');
+    const {peer, request, notify, scanId} = startScan();
+    peer.receive({id: request.id, result: null});
+    notify('didDiscoverPeripheral', {peripheralId: 'candidate'});
+    assert.deepEqual(observed.splice(0), [
+        ['PERIPHERAL_LIST_UPDATE', {candidate: {peripheralId: 'candidate', scanId}}, scope]
+    ]);
+
+    notify('userDidNotPickPeripheral');
+    assert.deepEqual(observed.splice(0), [['PERIPHERAL_SCAN_TIMEOUT', scope]]);
+    notify('userDidPickPeripheral', {peripheralId: 'candidate'});
+    t.mock.timers.tick(15000);
+    assert.deepEqual(observed, []);
+});
+
+test('the installed VM forwards the native chooser selection alongside competing devices', async t => {
+    const {observed, startScan, scope} = await loadScanFixture(t, 'boost');
+    const {peer, request, notify, scanId} = startScan();
+    peer.receive({id: request.id, result: null});
+    notify('didDiscoverPeripheral', {peripheralId: 'other'});
+    assert.deepEqual(observed.splice(0), [
+        ['PERIPHERAL_LIST_UPDATE', {other: {peripheralId: 'other', scanId}}, scope]
+    ]);
+
+    notify('userDidPickPeripheral', {peripheralId: 'chosen', name: 'Selected hub'});
+    assert.deepEqual(observed.splice(0), [
+        ['USER_PICKED_PERIPHERAL', {
+            other: {peripheralId: 'other', scanId},
+            chosen: {peripheralId: 'chosen', name: 'Selected hub', scanId}
+        }, {...scope, peripheralId: 'chosen'}]
+    ]);
+    notify('discoverDidFinish');
+    t.mock.timers.tick(15000);
+    assert.deepEqual(observed, []);
+});
+
+test('the installed VM ignores a cancelled scan while a fresh scan is active', async t => {
+    const {vm, observed, startScan, scope} = await loadScanFixture(t, 'gdxfor');
+    const abandoned = startScan();
+    vm.disconnectPeripheral(scope.extensionId);
+    assert.equal(abandoned.peer.opened, false);
+    assert.deepEqual(observed.splice(0), [['PERIPHERAL_DISCONNECTED', scope]]);
+
+    const replacement = startScan();
+    assert.notEqual(abandoned.peer, replacement.peer);
+    abandoned.notify('userDidPickPeripheral', {peripheralId: 'outdated'});
+    abandoned.peer.receive({id: abandoned.request.id, error: {code: -32000, message: 'Old request'}});
+    replacement.peer.receive({id: replacement.request.id, result: null});
+    replacement.notify('didDiscoverPeripheral', {peripheralId: 'current'});
+    replacement.notify('discoverDidFinish');
+    await settle();
+    assert.deepEqual(observed, [
+        ['PERIPHERAL_LIST_UPDATE', {current: {peripheralId: 'current', scanId: replacement.scanId}}, scope],
+        ['PERIPHERAL_SCAN_COMPLETE', {...scope, count: 1}]
+    ]);
+});
+
+test('the installed VM reports a discovery failure once and allows a fresh scan', async t => {
+    const {observed, startScan, scope} = await loadScanFixture(t);
+    const failed = startScan();
+    failed.notify('discoverDidFail', {message: 'Adapter is powered off'});
+    assert.deepEqual(observed.splice(0), [
+        ['PERIPHERAL_REQUEST_ERROR', {...scope, message: 'Scratch lost connection to', reason: 'Adapter is powered off'}]
+    ]);
+    failed.peer.receive({id: failed.request.id, error: {code: -32000, message: 'Duplicate failure'}});
+    failed.notify('discoverDidFinish');
+    t.mock.timers.tick(15000);
+    await settle();
+    assert.deepEqual(observed, []);
+
+    const replacement = startScan();
+    assert.deepEqual(observed.splice(0), [['PERIPHERAL_DISCONNECTED', scope]]);
+    replacement.peer.receive({id: replacement.request.id, result: null});
+    replacement.notify('discoverDidFinish');
+    assert.deepEqual(observed, [['PERIPHERAL_SCAN_TIMEOUT', scope]]);
+});
