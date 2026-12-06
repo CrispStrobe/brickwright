@@ -594,6 +594,36 @@ test('a queued Z80 ROM refuses a replacement board before CPU execution', async 
     assert.equal(clock.pending(), 0);
 });
 
+for (const [label, targetKind, exampleId, boardKey, extract] of [
+    ['65C02', 'eater6502', 'eater6502-vdp-hello', 'wired6502Board', extract6502Machine],
+    ['8086', 'i8086', 'i8086-blink', 'wired8086Board', extract8086Machine]
+]) {
+    test(`a queued ${label} ROM refuses an equivalent replacement board before CPU execution`, async t => {
+        const {files} = index.find(item => item.id === exampleId);
+        if (targetKind === 'i8086') {
+            for (const kind of ['i8255', '74hc138', '74hc04']) {
+                registerSidecar(json(cui, `./parts-data/${kind}.json`));
+            }
+        }
+        const original = Circuit.fromJSON(json(examples, files.circuit));
+        const replacement = Circuit.fromJSON(json(examples, files.circuit));
+        const machineConfig = extract({parts: original.parts, wires: original.wires.map(flatWire)});
+        assert.ok(machineConfig.ok, machineConfig.reasons.join(', '));
+        const runtime = {circuitBoard: replacement.board};
+        const clock = frameClock(t);
+        const runner = createDebugRunner({vm: {runtime}, targetKind, machineConfig, bootMedia: {
+            slot: 'rom', [boardKey]: original.board, bytes: readFileSync(new URL(files.rom, examples)),
+            ...(targetKind === 'i8086' ? {i8086Hardware: 'wired'} : {})
+        }});
+        t.after(() => runner.destroy());
+        await runner.start();
+        assert.equal(runner.state().phase, 'error');
+        assert.match(runner.state().message, new RegExp(`${label} circuit changed before boot`));
+        assert.equal(runtime.bwRunBoard, undefined);
+        assert.equal(clock.pending(), 0);
+    });
+}
+
 function wiredDisplayRunner (t, id) {
     const {files, circuit, config} = bench(id);
     const board = circuit.board;
@@ -604,7 +634,7 @@ function wiredDisplayRunner (t, id) {
         vm: {runtime},
         targetKind: 'eater6502',
         machineConfig: config,
-        bootMedia: {slot: 'rom', name: files.rom || 'LCD Hello', bytes}
+        bootMedia: {slot: 'rom', wired6502Board: board, name: files.rom || 'LCD Hello', bytes}
     });
     t.after(() => runner.destroy());
     const panel = ControllerPanel.fromJSON(json(examples, files.controller));
