@@ -54,7 +54,7 @@ covers these routes as of 6 December 2026
 | Pico (rp2040js) | C | GCC DWARF (stc-compiler `rp2040` with `lines`), exception-aware M0+ machine |
 | Code console | Python (Skulpt) | per-statement debug hook, live pause |
 | Z80 bench | C | SDCC `.cdb` line rows (stc-compiler `z80` with `lines`) |
-| ZX Spectrum 48K / 128K | C | the same rows, bound to the boot ROM page through `runMachineConfig` |
+| ZX Spectrum 48K / 128K | C, CrispBASIC | the same rows (BASIC through `#line`), bound to the boot ROM page through `runMachineConfig` |
 | CP1 | its own two-level step model | — |
 
 Remaining gaps, in the order they will be taken
@@ -66,9 +66,9 @@ Remaining gaps, in the order they will be taken
    endpoints are not configured in the hosted app, so those routes are
    qualified in CI but not yet reachable by users.
 2. **Z80, rest of SDCC** (bench C is built): adopt bw-board #852 (Resume and
-   Step from a Z80 breakpoint). Spectrum C is built on the same map
-   (Machine Manager launch); Spectrum CrispBASIC and SDCC CP/M remain, on
-   the same `.cdb` reader and machine.
+   Step from a Z80 breakpoint). Spectrum C and Spectrum CrispBASIC are
+   built on the same map (Machine Manager launch); SDCC CP/M remains, on the
+   same `.cdb` reader and machine.
 3. **ACK native CP/M and DOS** (all ACK languages and CrispBASIC): `-NL`
    already stores each line number to `hol0`; a write watch on it feeds the
    line-event core.

@@ -322,8 +322,10 @@ it, the Z80 target re-hits the breakpoint it is stopped on
 `test/fixtures/z80-c-sdcc/`). Spectrum 48K and 128K C use the same bench
 build: Run boots its first 16 KiB as the ROM page through the Machine
 Manager launch, and `runMachineConfig` carries the map (`romDebugInfo`) to
-the Z80 attach, which binds it to that page. Pseudocode on the wired bench
-does not request lines yet.
+the Z80 attach, which binds it to that page. Spectrum CrispBASIC does the
+same: its lowered C carries `#line` markers naming the BASIC file (stride 0,
+so statements sharing a line share one stop), and the image is unchanged.
+Pseudocode on the wired bench does not request lines yet.
 
 **Python in the console (Skulpt)**: Run with breakpoints set starts the
 program under source debugging. The worker compiles it with Skulpt's

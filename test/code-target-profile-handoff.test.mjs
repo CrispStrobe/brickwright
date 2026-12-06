@@ -37,7 +37,7 @@ const signatures = [
     'applyPythonRunProfile (id) {',
     'async runCOnRiscv (forceRoute, sourceOverride, debug = {}) {',
     'runTclOnRiscv () {',
-    'async z80SourceDebugInfo (out, rom, editorSource) {',
+    'async z80SourceDebugInfo (out, rom, editorSource, lang = \'c\') {',
     'async runCOnZ80 () {',
     'async runSketchOnAvr () {'
 ];

@@ -170,13 +170,28 @@ export async function requestCompiledBasicStcBuild ({c, basicSource, compile}) {
     return {bytes, listing: out.listing || null, fCpu: Number(out.f_cpu) || 11059200, statementStride: STATEMENT_STRIDE};
 }
 
-export async function buildCrispBasicSpectrumRom ({source, device, signal, compile, loadCompiler, baseURL}) {
+export async function buildCrispBasicSpectrumRom (options) {
+    return (await buildCrispBasicSpectrumImage(options)).rom;
+}
+
+/**
+ * The Spectrum ROM, and with `lines` SDCC's line records for it: `#line`
+ * markers name `filename` (stride 0, so statements sharing a BASIC line share
+ * one stop) and the hosted build returns its .cdb rows. The markers change
+ * only debug records, not the image.
+ */
+export async function buildCrispBasicSpectrumImage ({source, device, signal, compile, loadCompiler, baseURL,
+    lines = false, filename = 'editor.bas'}) {
     if (basicCompilerTarget(device) !== CRISPBASIC_SPECTRUM_TARGET) {
         throw new Error('Choose a ZX Spectrum model for the BASIC ROM.');
     }
-    const built = await prepareCompiledBasic({source, device, loadCompiler, baseURL});
+    const built = await prepareCompiledBasic({source, device, loadCompiler, baseURL, filename});
     signal?.throwIfAborted();
-    const result = await compile(built.c, 'z80', 'bin', 'c', {}, signal);
+    const basicFile = String(filename).split(/[\\/]/).pop();
+    const result = lines
+        ? await compile(withBasicLineMarkers(built.c, {basicPath: basicFile, cPath: 'main.c', stride: 0}),
+            'z80', 'bin', 'c', {lines: true}, signal)
+        : await compile(built.c, 'z80', 'bin', 'c', {}, signal);
     signal?.throwIfAborted();
     if (result.toolchain !== 'sdcc-z80' || result.origin !== 0 || typeof result.base64 !== 'string' ||
         result.base64.length > 43692) {
@@ -190,7 +205,9 @@ export async function buildCrispBasicSpectrumRom ({source, device, signal, compi
     }
     const rom = new Uint8Array(0x4000).fill(0xff);
     rom.set(image.subarray(0, rom.length));
-    return rom;
+    const records = lines && result.lines?.format === 'sdcc-cdb' && typeof result.lines.cdb === 'string'
+        ? {...result.lines, file: basicFile} : null;
+    return {rom, lines: records};
 }
 
 /** Same output object as requestSketchBuild, so the existing firmware/flash

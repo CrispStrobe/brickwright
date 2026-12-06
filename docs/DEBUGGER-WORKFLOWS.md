@@ -93,7 +93,7 @@ clicked. The status line names each stop, for example `Ln 12 · breakpoint`.
 | RV32 console | C, CrispBASIC |
 | Pico simulator | C (needs the updated compile service) |
 | Z80 bench | C (needs the updated compile service) |
-| ZX Spectrum 48K and 128K | C (needs the updated compile service) |
+| ZX Spectrum 48K and 128K | C, CrispBASIC (needs the updated compile service) |
 | Code console | Python, with **Pause** while it runs and **Inspect** for variables |
 
 Breakpoints belong to the program you built. If you edit the source, run again

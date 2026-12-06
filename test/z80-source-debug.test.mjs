@@ -162,3 +162,83 @@ test('Spectrum 48K C: the source map reaches the debug runner through the machin
         else globalThis.window = oldWindow;
     }
 });
+
+test('Spectrum BASIC: SDCC line records name the BASIC file and a PRINT breakpoint stops each pass', {
+    skip: (await import('node:child_process')).spawnSync(process.env.SDCC || 'sdcc', ['--version']).status !== 0 &&
+        'SDCC unavailable'
+}, async t => {
+    const [{mkdtemp, readFile, rm, writeFile, chmod}, {tmpdir}, {join}] = await Promise.all([
+        import('node:fs/promises'), import('node:os'), import('node:path')]);
+    const [{buildCrispBasicSpectrumImage}, {compileSource}, {buildCompactC}] = await Promise.all([
+        import('../overlay/scratch-gui/src/lib/crispbasic-compiler.js'),
+        import('../packages/crisp-basic/src/compiler/index.mjs'),
+        import('../packages/crisp-basic/src/compiler-compact-targets.mjs')]);
+    const directory = await mkdtemp(join(tmpdir(), 'bw-spectrum-basic-lines-'));
+    t.after(() => rm(directory, {force: true, recursive: true}));
+    // The hosted build adds --debug and returns the .cdb line rows; this
+    // wrapper does the same around the compact target's own SDCC call.
+    const cdbPath = join(directory, 'program.cdb');
+    const wrapper = join(directory, 'sdcc-debug');
+    await writeFile(wrapper, `#!/bin/sh\n"${process.env.SDCC || 'sdcc'}" --debug "$@" || exit $?\n` +
+        `for a in "$@"; do case "$a" in *.ihx) cp "\${a%.ihx}.cdb" "${cdbPath}";; esac; done\n`);
+    await chmod(wrapper, 0o755);
+    const source = 'FOR I% = 1 TO 5\n    PRINT ;I%\nNEXT I%\nEND\n';
+    const sent = [];
+    const {rom: page, lines} = await buildCrispBasicSpectrumImage({source, device: 'zx48', lines: true,
+        loadCompiler: async () => ({compileSource}), baseURL: 'https://unused.invalid/',
+        compile: async (code, target, format, language, options) => {
+            sent.push({code, options});
+            const sourcePath = join(directory, 'main.c');
+            const output = join(directory, 'main.bin');
+            await writeFile(sourcePath, code);
+            await buildCompactC({sourcePath, target: 'zx-spectrum-rom', output, cc: wrapper});
+            const cdb = (await readFile(cdbPath, 'utf8')).split('\n')
+                .filter(row => /^(L:C\$|L:X?G\$|F:)/.test(row)).join('\n') + '\n';
+            return {toolchain: 'sdcc-z80', origin: 0, base64: (await readFile(output)).toString('base64'),
+                lines: {file: 'main.c', format: 'sdcc-cdb', cdb}};
+        }});
+    assert.deepEqual(sent[0].options, {lines: true});
+    // Without lines: no markers, no --debug, and the same ROM bytes.
+    const plain = await buildCrispBasicSpectrumImage({source, device: 'zx48',
+        loadCompiler: async () => ({compileSource}), baseURL: 'https://unused.invalid/',
+        compile: async (code, target, format, language, options) => {
+            assert.deepEqual(options, {});
+            assert.doesNotMatch(code, /#line/);
+            const sourcePath = join(directory, 'plain.c');
+            const output = join(directory, 'plain.bin');
+            await writeFile(sourcePath, code);
+            await buildCompactC({sourcePath, target: 'zx-spectrum-rom', output});
+            return {toolchain: 'sdcc-z80', origin: 0, base64: (await readFile(output)).toString('base64')};
+        }});
+    assert.equal(plain.lines, null);
+    assert.deepEqual(plain.rom, page, 'line markers and --debug leave the ROM unchanged');
+    assert.match(sent[0].code, /#line 2 "editor\.bas"/);
+    assert.equal(lines.file, 'editor.bas');
+    const sites = lineSitesFromSdccCdb(lines.cdb, {file: 'editor.bas', imageEnd: page.length});
+    assert.deepEqual([...new Set(sites.map(site => site.line))].sort(), [1, 2, 3, 4]);
+    const pageInfo = firmwareLineDebugInfo(sites, {
+        source: {id: 'basic-source:zx48', digest: sourceDigest(source)}, imageText: z80RomImageText(page),
+        authoredFile: 'editor.bas', architecture: 'z80', producer: 'sdcc-cdb', imageFormat: 'z80-rom'});
+    const {createZ80Target} = await import('bw-board/z80-target-factory.js');
+    const {target} = await createZ80Target({rom: page, config: {
+        clockHz: 3_500_000, ula: true, regions: [{kind: 'rom', start: 0, end: 0x3fff}]}});
+    const controller = createSourceDebugController({info: pageInfo, target, machine: createZ80SourceMachine(target),
+        schedule: callback => setImmediate(callback)});
+    held = [2];
+    assert.equal(controller.setBreakpoints(held)[0].status, 'bound');
+    const stops = [];
+    for (let pass = 0; pass < 6; pass++) {
+        if (target.state() === 'halted') {
+            controller.setBreakpoints([]);
+            target.step('insn', 1);
+            target.runFor(10);
+            controller.setBreakpoints(held);
+        }
+        target.run();
+        for (let n = 0; n < 4000 && target.state() === 'running'; n++) target.runFor(2_000_000);
+        stops.push(target.state() === 'halted' ? controller.location()?.line ?? null : target.state());
+    }
+    t.diagnostic(JSON.stringify(stops));
+    assert.deepEqual(stops.slice(0, 5), [2, 2, 2, 2, 2], 'one stop per PRINT pass');
+    assert.notEqual(stops[5], 2, 'the loop ends after five passes');
+});

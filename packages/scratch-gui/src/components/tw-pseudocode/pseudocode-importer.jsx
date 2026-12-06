@@ -44,7 +44,7 @@ import {prepareCompiledBasic, compiledBasicTarget, basicCompilerTarget, assertCo
     crispBasicStcAvailable, requestCompiledBasicStcBuild,
     crispBasicCpmAvailable, crispBasicEmAvailable, crispBasicEmTargets, crispBasicConsoleRoute,
     crispBasicConsoleLabel, isCrispBasicConsoleRunProfile, CRISPBASIC_RISCV_PROFILE, prepareCrispBasicRiscv,
-    crispBasicSpectrumProfile, CRISPBASIC_SPECTRUM_TARGET, buildCrispBasicSpectrumRom} from '../../lib/crispbasic-compiler.js';
+    crispBasicSpectrumProfile, CRISPBASIC_SPECTRUM_TARGET, buildCrispBasicSpectrumImage} from '../../lib/crispbasic-compiler.js';
 import {buildEsp8266BasicFirmware, esp8266BasicRunAvailable, ESP8266_BASIC_PROFILE, ESP8266_BASIC_RUN_ACTION}
     from '../../lib/bw-debug/esp8266-basic-firmware.js';
 import {AVR_BASIC_RUN_ACTION, avrBasicRunAvailable, buildAvrBasicFirmware} from '../../lib/bw-debug/avr-basic-firmware.js';
@@ -6283,14 +6283,14 @@ ${pseudo}`;
      * boots at address 0 (the bench ROM, or a Spectrum's padded 16 KiB page),
      * or null when the service sent no line records.
      */
-    async z80SourceDebugInfo (out, rom, editorSource) {
+    async z80SourceDebugInfo (out, rom, editorSource, lang = 'c') {
         if (out?.lines?.format !== 'sdcc-cdb' || typeof out.lines.cdb !== 'string') return null;
         try {
             const [{lineSitesFromSdccCdb}, {z80RomImageText}] = await Promise.all([
                 import('../../lib/sdcc-cdb-sites.js'), import('../../lib/bw-debug/z80-source-machine.js')]);
             const file = out.lines.file || 'main.c';
             const sites = lineSitesFromSdccCdb(out.lines.cdb, {file, imageEnd: rom.length});
-            return firmwareLineDebugInfo(sites, {source: this.codeSourceDebugIdentity(editorSource, 'c'),
+            return firmwareLineDebugInfo(sites, {source: this.codeSourceDebugIdentity(editorSource, lang),
                 imageText: z80RomImageText(rom), authoredFile: file, architecture: 'z80',
                 producer: 'sdcc-cdb', imageFormat: 'z80-rom'});
         } catch (error) {
@@ -10358,18 +10358,23 @@ ${document.code}` : document.code;
         this._codeBuild.stopOnCodeStop = true;
         this.setState({busy: true, status: this.L.basicC99Compiling, output: null, basicDiagnostic: null});
         try {
-            const bytes = await buildCrispBasicSpectrumRom({source, device, signal: build.signal,
-                compile: (...args) => this.hostedCompileC(...args)});
+            // A run asks for SDCC's line records so BASIC lines can carry breakpoints.
+            const {rom: bytes, lines} = await buildCrispBasicSpectrumImage({source, device, signal: build.signal,
+                compile: (...args) => this.hostedCompileC(...args), lines: !download,
+                filename: this.state.basicFilename || 'editor.bas'});
             if (!build.current()) { build.finish(); return; }
             if (download) {
                 await downloadBlob(`${device}-basic.bin`, new Blob([bytes], {type: 'application/octet-stream'}),
                     {allowBrowserShare: false});
             }
             else {
-                const {config, fetcher} = spectrumAssemblyMedia(device, {bytes});
+                const {config, fetcher, rom} = spectrumAssemblyMedia(device, {bytes});
+                const romDebugInfo = await this.z80SourceDebugInfo({lines}, rom, source, 'basic');
+                if (!build.current()) { build.finish(); return; }
                 setCircuitView({fullWidth: false, dock: 'controller'});
                 await runMachineConfig(config, {fetcher, isCurrent: build.current, signal: build.signal,
-                    codeRoute: this._codeRunRoute, awaitBoot: true});
+                    codeRoute: this._codeRunRoute, awaitBoot: true,
+                    ...(romDebugInfo ? {romDebugInfo, sourceBreakpoints: [...(this.state.ideBreakpoints || [])]} : {})});
             }
             if (build.finish()) this.setState({busy: false, status: ''});
         } catch (error) {
