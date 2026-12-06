@@ -375,7 +375,7 @@ for (const outcome of ['layout success', 'layout failure', 'ROM success']) {
         const program = new Function('fetch', 'clearControllerPanel', 'normalizeDeviceId', 'window',
             `class Gallery {
                 async loadExample (ex, opts) ${scopeAfter(source, 'async loadExample (ex, opts) {')}
-                retireCircuitDebugger () ${scopeAfter(source, 'retireCircuitDebugger () {')}
+                retireCircuitDebugger (projectReplaced = false) ${scopeAfter(source, 'retireCircuitDebugger (projectReplaced = false) {')}
                 async applyControllerLayout (example, opts = {}) ${galleryLayoutBody(source)}
             } return new Gallery();`);
         const gate = Promise.withResolvers();

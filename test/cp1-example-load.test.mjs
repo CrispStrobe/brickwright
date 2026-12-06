@@ -28,7 +28,7 @@ function cp1Loader (applyControllerLayout = async () => false) {
     }};
     const activate = codeEditorMethod(tab, 'activateCp1Circuit (data, useDefaultMonitor = false) {');
     const loadExample = codeEditorMethod(tab, 'async loadExample (ex, opts) {');
-    const retire = codeEditorMethod(tab, 'retireCircuitDebugger () {');
+    const retire = codeEditorMethod(tab, 'retireCircuitDebugger (projectReplaced = false) {');
     let circuit;
     let sourceRequested;
     const pendingSource = new Promise(resolve => { sourceRequested = resolve; });

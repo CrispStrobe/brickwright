@@ -461,6 +461,7 @@ class CircuitTab extends React.Component {
             }
         };
         this._onBundleLoaded = event => {
+            if (event?.detail?.codeOnly) return;
             // A refused future or invalid sidecar leaves the current project
             // untouched. Its announcement is for the refusal notice only.
             const outcome = event?.detail?.outcome;
@@ -503,6 +504,7 @@ class CircuitTab extends React.Component {
             }
         };
         window.addEventListener('bw-project-bundle-loaded', this._onBundleLoaded);
+        window.addEventListener('bw-project-vm-accepted', this._onProjectVmAccepted);
         // The stage-hiding CSS lives here rather than in a stylesheet because
         // the wrapper's class is a hashed CSS-module name; the attribute-
         // contains selector survives rebuilds.
@@ -854,6 +856,7 @@ class CircuitTab extends React.Component {
         window.removeEventListener('bw-load-firmware-circuit', this._loadFirmwareCircuit);
         window.removeEventListener('bw-project-bundle-collect', this._onBundleCollect);
         window.removeEventListener('bw-project-bundle-loaded', this._onBundleLoaded);
+        window.removeEventListener('bw-project-vm-accepted', this._onProjectVmAccepted);
         window.removeEventListener('bw-settings-change', this._settingsHandler);
         window.removeEventListener('bw-start-journey', this._starterJourneyHandler);
         window.removeEventListener('bw-machine-extracted', this._machineExtractedHandler);
@@ -1899,7 +1902,21 @@ class CircuitTab extends React.Component {
         pending?.attachment?.cancel();
     };
 
-    retireCircuitDebugger () {
+    _onProjectVmAccepted = event => {
+        if (event.detail?.vm !== this.props.vm) return;
+        this._cancelPendingExamples();
+        this._codeExampleBench = null;
+        this._cp1Suspended = null;
+        this._cardiacAttachedBoard = null;
+        // Keep the counters monotonic, but don't replay the old project's Run
+        // when publishing the replacement causes a panel to mount again.
+        this._retiredRunToken = this.state.runToken;
+        this._retiredDesignerRunToken = (this.state.runToken || 0) + (this.state.designerRunToken || 0);
+        this.retireCircuitDebugger(true);
+        this.setState({machineBooted: false, loadingExample: null, examplesError: null});
+    };
+
+    retireCircuitDebugger (projectReplaced = false) {
         const extracted = window.__bwMachineExtracted;
         const clearMachine = ['eater6502', 'z80', 'i8086'].includes(extracted?.kind);
         const pending = window.__bwPendingMedia;
@@ -1911,9 +1928,9 @@ class CircuitTab extends React.Component {
             ((media?.kind || media?.target) === extracted.kind &&
                 (pending.type === 'asm' || media.slotId === 'rom') && !media.profile && !media.spectrum &&
                 !media.machineConfig6502 && !media.machineConfigZ80 && !media.machineConfig8086));
-        const retireRunner = Boolean(this.state.board || usesExtractedMap || media?.wiredZ80Board ||
+        const retireRunner = Boolean(projectReplaced || this.state.board || usesExtractedMap || media?.wiredZ80Board ||
             media?.wired6502Board || media?.wiredExample || media?.asmBlink?.board);
-        if (clearMachine) delete window.__bwMachineExtracted;
+        if (projectReplaced || clearMachine) delete window.__bwMachineExtracted;
         if (retireRunner) {
             delete window.__bwPendingMedia;
             media?.bootCompletion?.cancel?.();
@@ -2868,6 +2885,7 @@ class CircuitTab extends React.Component {
 
     render () {
         const {Designer, error, reloading, stc, panel, panels, examplesError} = this.state;
+        const designerRunToken = (this.state.runToken || 0) + (this.state.designerRunToken || 0);
         // overflow:clip prevents deep sidebar scrolls from shifting the page.
         // But clip on its own cuts off anything taller than the tab with no way
         // to reach it — the parts palette ended below the fold at "09 Shift Reg"
@@ -3129,7 +3147,7 @@ class CircuitTab extends React.Component {
                     // debugger slot must survive the Code-tab round trip the
                     // ASM workflow requires. This state lives up here and does.
                     benchOpen={this.state.machineBooted}
-                        runToken={(this.state.runToken || 0) + (this.state.designerRunToken || 0)}
+                        runToken={designerRunToken === this._retiredDesignerRunToken ? 0 : designerRunToken}
                         stopToken={(this.state.stopToken || 0) + (this.state.designerStopToken || 0)}
                         onSimulationStart={this.handleSimulationStart}
                         onSimulationStop={this.handleSimulationStop}
@@ -3188,7 +3206,7 @@ class CircuitTab extends React.Component {
                     {profileReactSubtree(React, 'DebugPanel', (<DebugPanel
                         clockHz={(stc && Number(stc.clock)) || 11059200}
                         runToken={this.state.runToken}
-                        runMachineOnFlag={this.state.runMachineOnFlag}
+                        runMachineOnFlag={this.state.runToken === this._retiredRunToken ? false : this.state.runMachineOnFlag}
                         projectRunInDebugger={projectRunInDebugger}
                         stopToken={this.state.stopToken}
                         s040PartIds={this.state.s040PartIds}
