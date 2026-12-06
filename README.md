@@ -30,7 +30,7 @@ stores, what its Run control starts, and where to look for output.
 | Wire a board and measure it | [Circuit and instruments](docs/CIRCUIT-WORKFLOWS.md) |
 | Create costumes, animate pixel art, or edit sounds | [Artwork and sound workflows](docs/ARTWORK-WORKFLOWS.md) |
 | Write code or convert it to blocks | [Code, source, and profiles](docs/CODE-WORKFLOWS.md) |
-| Compile and run with ACK, Cowgol, or CrispBASIC | [Compiler workflows](docs/COMPILER-WORKFLOWS.md) |
+| Compile and run with ACK, Cowgol, CrispBASIC, or compiled Logo | [Compiler workflows](docs/COMPILER-WORKFLOWS.md) |
 | Use a board face or build an interactive widget panel | [Controller workflows](docs/CONTROLLER-WORKFLOWS.md) |
 | Boot a computer, load a ROM, or open a compiled program | [Working with emulated machines](docs/MACHINES.md) |
 | Pause a program, inspect the CPU, or replay a recording | [Debugger workflows](docs/DEBUGGER-WORKFLOWS.md) |

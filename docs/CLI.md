@@ -73,7 +73,8 @@ brickwright machine run-program copy.com --target cpm --args 'INPUT.DAT OUTPUT.D
 
 ## ACK source builds
 
-For complete sample programs and how to open the outputs in the editor, see
+For complete sample programs, including Logo compiled to C89 by CrispLogo's
+`logoc`, and how to open the outputs in the editor, see
 [Compiler workflows](COMPILER-WORKFLOWS.md).
 
 `brickwright ack build SOURCE --target TARGET --out FILE` compiles UTF-8
