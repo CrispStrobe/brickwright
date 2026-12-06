@@ -44,7 +44,10 @@ import {chip8RuntimeNotices, loadChip8PulsePanel} from '../../lib/bw-machines/ch
 import {createTaliWorksheetCode} from '../../lib/bw-machines/tali-recovery.js';
 import {aceKimLicenses, createLibraryAceKim} from '../../lib/bw-machines/ace-kim-library.js';
 import {createXkimTerminal, readXkimMedia, XKIM_SOURCE} from '../../lib/bw-machines/kim1-xkim.js';
-import {kim1CpmProfiles, loadKim1CpmMedia, createKim1CpmTerminal} from '../../lib/bw-machines/kim1-cpm65.js';
+import {
+    kim1CpmProfiles, loadKim1CpmMedia, createKim1CpmTerminal, createKim1PascalTerminal, mayBeCompactKim1Pascal,
+    kim1PascalRecipe
+} from '../../lib/bw-machines/kim1-cpm65.js';
 import {lessonMachines, lessonT} from '../../lib/bw-machines/lessons.js';
 
 const T = {
@@ -284,6 +287,8 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     const [cpmProfile, setCpmProfile] = React.useState(kim1CpmProfiles[0]);
     const cpmCanDownload = mediaAllowed && Boolean(cpmProfile.hosted);
     const [cpmFile, setCpmFile] = React.useState(null);
+    const cpmCompactPascal = mayBeCompactKim1Pascal(cpmProfile, cpmFile);
+    const canRunCpmPascal = cpmProfile.id === 'sdcard' && (cpmCompactPascal || cpmFile?.size === cpmProfile.size);
     const [cpmDisk, setCpmDisk] = React.useState(null);
     const [xkimRom, setXkimRom] = React.useState(null);
     const [xkimMedia, setXkimMedia] = React.useState([]);
@@ -744,6 +749,31 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
             };
         });
 
+    const runCpm = pascalSample => launch('kim1-cpm65', async () => {
+        const request = new AbortController();
+        controllerRequest.current = request;
+        mediaLaunch.current = request;
+        try {
+            const media = await loadKim1CpmMedia(
+                cpmProfile.id, cpmFile, locale, request.signal, cpmDisk
+            );
+            if (controllerRequest.current !== request || request.signal.aborted) return false;
+            const session = await (pascalSample ? createKim1PascalTerminal(media, locale) :
+                createKim1CpmTerminal(media, locale));
+            if (controllerRequest.current !== request || request.signal.aborted) {
+                session.dispose();
+                return false;
+            }
+            onRunKim1Tty(session);
+            return true;
+        } catch (error) {
+            if (request.signal.aborted) return false;
+            throw error;
+        } finally {
+            if (mediaLaunch.current === request) mediaLaunch.current = null;
+        }
+    });
+
     return (
         <div onClick={closeManager} data-testid="bw-machine-manager"
             style={{...overlayBox, background: 'rgba(0,0,0,0.4)', zIndex: 1000,
@@ -1193,6 +1223,8 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                         rowAttributes={{'data-testid': 'bw-mm-kim1-cpm65'}}
                                         info={<>{cpmCanDownload && <p>{kim('cpmHostedInfo')}</p>}{kim('cpmChooseArchive')} <a href={cpmProfile.url}
                                             target="_blank" rel="noreferrer">{kim('cpmArchiveLink')}</a>. {' '}{kim('cpmArchiveInfo')}
+                                            {cpmProfile.id === 'sdcard' && <p>{kim('cpmPascalInfo')} {' '}
+                                                <a href={kim1PascalRecipe} target="_blank" rel="noreferrer">{kim('cpmPascalRecipe')}</a></p>}
                                             <label style={fieldsStyle}>
                                                 {kim('cpmSavedDisk')}
                                                 <input key={cpmProfile.id} type="file" accept=".img" aria-label={kim('cpmSavedDisk')}
@@ -1216,7 +1248,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                     style={{maxWidth: 175}} disabled={launching !== null}
                                                     onChange={event => setCpmFile(event.target.files?.[0] || null)} />
                                             </label>
-                                            {onOpenKim1Code && (cpmFile || (cpmCanDownload &&
+                                            {onOpenKim1Code && !cpmCompactPascal && (cpmFile || (cpmCanDownload &&
                                                 cpmProfile.hosted.url.endsWith('-development.zip'))) &&
                                                 <button type="button" style={btn} disabled={launching !== null}
                                                     data-testid="bw-cpm65-open-code" title={kim('cpmOpenCodeHint')}
@@ -1226,29 +1258,10 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                         return true;
                                                     })}>{kim('cpmOpenCode')}</button>}
                                             <button type="button" style={btn} disabled={launching !== null || (!cpmFile && !cpmCanDownload)}
-                                                onClick={() => launch('kim1-cpm65', async () => {
-                                                    const request = new AbortController();
-                                                    controllerRequest.current = request;
-                                                    mediaLaunch.current = request;
-                                                    try {
-                                                        const media = await loadKim1CpmMedia(
-                                                            cpmProfile.id, cpmFile, locale, request.signal, cpmDisk
-                                                        );
-                                                        if (controllerRequest.current !== request || request.signal.aborted) return false;
-                                                        const session = await createKim1CpmTerminal(media, locale);
-                                                        if (controllerRequest.current !== request || request.signal.aborted) {
-                                                            session.dispose();
-                                                            return false;
-                                                        }
-                                                        onRunKim1Tty(session);
-                                                        return true;
-                                                    } catch (error) {
-                                                        if (request.signal.aborted) return false;
-                                                        throw error;
-                                                    } finally {
-                                                        if (mediaLaunch.current === request) mediaLaunch.current = null;
-                                                    }
-                                                })}>{t('run')}</button>
+                                                onClick={() => runCpm(false)}>{t('run')}</button>
+                                            {canRunCpmPascal && !cpmDisk && <button type="button" style={btn}
+                                                disabled={launching !== null} data-testid="bw-cpm65-run-pascal"
+                                                onClick={() => runCpm(true)}>{kim('cpmPascalSample')}</button>}
                                         </>} />}
                                     {group.xkim && <MachineEntry title={kim('xkimTitle')} infoPrefix={infoPrefix}
                                         rowAttributes={{'data-testid': 'bw-mm-xkim'}}

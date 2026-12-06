@@ -35,13 +35,35 @@ export const kim1CpmProfiles = [
         sha256: '9b3fe45a55136d993f8ec8e8b2e7e235df4b864a27dd549b7702eb6e71083534'}
 ].map(profile => ({...profile, url: upstream + 'kim-1-' + profile.id + '.zip'}));
 
-export async function readKim1CpmArchive (id, file, locale = 'en') {
+// Media Lab PR #142, commit 4c4fb91c, projects/kim1-cpm65/spi-pascal-local.json.
+// Admit the exact disk and tape regardless of the ZIP compressor used locally.
+export const kim1PascalRecipe =
+    'https://github.com/CrispStrobe/brickwright-media-lab/blob/4c4fb91c9f463121079991b40e35ceb3225aface/projects/kim1-cpm65/README.md#build-a-compact-working-zip-locally';
+const pascalLocal = {
+    maxArchiveBytes: 131072,
+    tapeHash: '6be9f369d0bdf1f2368510aed42af99fcaa8e66ceb6b24cda322d4d0ddc2a36c',
+    diskHash: '8593793b3f6308e499afdf21b0e91d363b0b4cf74b28822e6d0a18c06c483b7e'
+};
+
+export const mayBeCompactKim1Pascal = (profile, file) =>
+    profile?.id === 'sdcard' && file?.size >= 4 &&
+    file.size <= pascalLocal.maxArchiveBytes && file.size !== profile.hosted.size;
+
+export async function readKim1CpmArchive (id, file, locale = 'en', signal) {
     const profile = kim1CpmProfiles.find(entry => entry.id === id);
     const archive = [profile, profile?.hosted].find(entry => entry && file?.size === entry.size);
-    if (!archive) throw new Error(kim1T(locale, 'cpmPinnedZip'));
+    signal?.throwIfAborted();
+    if (!archive && !mayBeCompactKim1Pascal(profile, file)) throw new Error(kim1T(locale, 'cpmPinnedZip'));
     const bytes = await file.arrayBuffer();
-    if (await sha256Hex(bytes) !== archive.sha256) throw new Error(kim1T(locale, 'cpmChecksum'));
-    return unpackKim1CpmArchive(profile, bytes, locale, archive.diskSize);
+    signal?.throwIfAborted();
+    if (archive) {
+        if (await sha256Hex(bytes) !== archive.sha256) throw new Error(kim1T(locale, 'cpmChecksum'));
+        return unpackKim1CpmArchive(profile, bytes, locale, archive.diskSize, {
+            pascal: id === 'sdcard' && archive === profile
+        });
+    }
+    if (new DataView(bytes).getUint32(0, true) !== 0x04034b50) throw new Error(kim1T(locale, 'cpmPinnedZip'));
+    return unpackKim1CpmArchive(profile, bytes, locale, profile.diskSize, {compact: true, pascal: true, signal});
 }
 
 async function readSavedDisk (profile, file, locale) {
@@ -60,9 +82,9 @@ export async function loadKim1CpmMedia (id, file, locale = 'en', signal, savedIm
     const profile = kim1CpmProfiles.find(entry => entry.id === id);
     const savedDisk = savedImage && await readSavedDisk(profile, savedImage, locale);
     signal?.throwIfAborted();
-    const media = file ? await readKim1CpmArchive(id, file, locale) : await loadHostedDisk(profile, locale, signal);
+    const media = file ? await readKim1CpmArchive(id, file, locale, signal) : await loadHostedDisk(profile, locale, signal);
     signal?.throwIfAborted();
-    return savedDisk ? {...media, disk: savedDisk} : media;
+    return savedDisk ? {...media, disk: savedDisk, pascal: false} : media;
 }
 
 async function loadHostedDisk (profile, locale, signal) {
@@ -73,15 +95,58 @@ async function loadHostedDisk (profile, locale, signal) {
     return unpackKim1CpmArchive(profile, bytes, locale, profile.hosted.diskSize);
 }
 
-async function unpackKim1CpmArchive (profile, bytes, locale, diskSize = profile.diskSize) {
+// The compact ZIP itself is user-supplied. Bound inflation before checking
+// the pinned hashes, even if a member's declared length is false.
+function readBoundedMember (entry, length, locale, signal) {
+    const sizeError = () => new Error(kim1T(locale, 'cpmMediaLengths'));
+    if (!entry || entry.dir) throw sizeError();
+    signal?.throwIfAborted();
+    return new Promise((resolve, reject) => {
+        const stream = entry.internalStream('uint8array');
+        const bytes = new Uint8Array(length);
+        let offset = 0;
+        const finish = (error) => {
+            signal?.removeEventListener('abort', abort);
+            if (error) reject(error);
+            else resolve(bytes);
+        };
+        const abort = () => {
+            stream.pause();
+            finish(signal.reason);
+        };
+        signal?.addEventListener('abort', abort, {once: true});
+        stream.on('data', chunk => {
+            if (offset + chunk.length > length) {
+                stream.pause();
+                finish(sizeError());
+                return;
+            }
+            bytes.set(chunk, offset);
+            offset += chunk.length;
+        }).on('error', finish).on('end', () => finish(offset === length ? null : sizeError()));
+        stream.resume();
+    });
+}
+
+async function unpackKim1CpmArchive (profile, bytes, locale, diskSize = profile.diskSize, options = {}) {
     const {default: JSZip} = await import('jszip');
     const archive = await JSZip.loadAsync(bytes);
-    const [tape, disk] = await Promise.all([archive.file(profile.tape)?.async('uint8array'),
-        archive.file(profile.disk)?.async('uint8array')]);
+    const {compact, pascal, signal} = options;
+    const tapeEntry = archive.file(profile.tape);
+    const diskEntry = archive.file(profile.disk);
+    let tape, disk;
+    if (compact) {
+        tape = await readBoundedMember(tapeEntry, profile.tapeSize, locale, signal);
+        if (await sha256Hex(tape) !== pascalLocal.tapeHash) throw new Error(kim1T(locale, 'cpmChecksum'));
+        disk = await readBoundedMember(diskEntry, diskSize, locale, signal);
+        if (await sha256Hex(disk) !== pascalLocal.diskHash) throw new Error(kim1T(locale, 'cpmChecksum'));
+    } else {
+        [tape, disk] = await Promise.all([tapeEntry?.async('uint8array'), diskEntry?.async('uint8array')]);
+    }
     if (tape?.length !== profile.tapeSize || disk?.length !== diskSize) {
         throw new Error(kim1T(locale, 'cpmMediaLengths'));
     }
-    return {profile, program: new TextDecoder('utf-8', {fatal: true}).decode(tape), disk};
+    return {profile, program: new TextDecoder('utf-8', {fatal: true}).decode(tape), disk, pascal: Boolean(pascal)};
 }
 
 function mountedDiskImage (machine, drive) {
@@ -108,7 +173,7 @@ function cpmCommandPrompt () {
     };
 }
 
-export function createKim1CpmTerminal ({profile, program, disk}, locale = 'en', {prepareDisk, startup} = {}) {
+export function createKim1CpmTerminal ({profile, program, disk}, locale = 'en', {prepareDisk, startup, helpKey = 'cpmHelp'} = {}) {
     return createKim1Tty({
         locale,
         setup: (control, machine) => {
@@ -127,6 +192,19 @@ export function createKim1CpmTerminal ({profile, program, disk}, locale = 'en', 
         exportImage: (bytes, isOpen) => saveDiskImage(`cpm65-${profile.id}.img`, bytes, isOpen),
         title: kim1T(locale, 'cpmTerminalTitle', {drive: profile.label}),
         inputLabel: kim1T(locale, 'cpmInput'),
-        help: kim1T(locale, 'cpmHelp')
+        help: kim1T(locale, helpKey)
     });
+}
+
+export function createKim1PascalTerminal (media, locale) {
+    if (!media.pascal || media.profile.id !== 'sdcard') throw new Error(kim1T(locale, 'cpmPascalMedia'));
+    const check = (pattern, message) => output => pattern.test(output) ? null : kim1T(locale, message);
+    return createKim1CpmTerminal(media, locale, {helpKey: 'cpmPascalHelp', startup: [
+        {line: 'PINT PASC.OBB HELLO.PAS HELLO.OBP',
+            check: check(/Compilation successful\.[\s\S]*No compilation errors/i, 'cpmPascalCompile')},
+        {line: 'DIR HELLO.OBP', check: check(/A: HELLO +OBP\b/i, 'cpmPascalCompile')},
+        {line: 'PLOAD HELLO.OBP HELLO.OBB', check: check(/(?:^|\r?\n)Success\./, 'cpmPascalLink')},
+        {line: 'DIR HELLO.OBB', check: check(/A: HELLO +OBB\b/i, 'cpmPascalLink')},
+        {line: 'PINT HELLO.OBB', check: check(/(?:^|\r?\n)[ \t]*Hello from Pascal![ \t]*\r?\n/i, 'cpmPascalRunFailed')}
+    ]});
 }
