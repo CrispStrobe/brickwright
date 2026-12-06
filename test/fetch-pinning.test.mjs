@@ -388,6 +388,13 @@ const CENSUS = [
         why: 'Historical source-package reproduction instructions, never executed by the app or its build. The next command checks out the full reference commit df32b7ff33595406ce7356d249ec61baec1fecf6 before using any sources; SHA_CONSTANTS checks that checkout remains a full SHA.'
     },
     {
+        file: 'test/machine-library-launch.test.mjs', kind: 'raw',
+        text: 'raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${item.revision}/projects/pico-logo-rp2040/',
+        class: 'source-link',
+        why: 'Expected-URL fixture for a mocked fetch: item.revision is asserted to be a full 40-hex SHA and '
+           + 'globalThis.fetch is replaced, so the test never requests the network.'
+    },
+    {
         file: 'test/sync-examples-remote.test.mjs',
         kind: 'raw',
         text: 'raw.githubusercontent.com/${REPO}/${AFTER}/',
