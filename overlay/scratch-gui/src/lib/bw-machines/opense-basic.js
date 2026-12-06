@@ -5,9 +5,8 @@ import {newMachineConfig} from './machine-config.js';
 
 const romSize = 0x4000;
 const romUrl = 'local-media:opense.rom';
-const tapeUrl = 'local-media:opense.tap';
 
-export async function readOpenSeMedia ({title, localRom}, [romFile, tapeFile] = [], signal) {
+export async function readOpenSeMedia ({title, localRom}, [romFile, tapeFile, snapshotFile] = [], signal) {
     signal?.throwIfAborted();
     let rom;
     if (!romFile && localRom.url && remoteMachineImagesAllowed()) {
@@ -20,17 +19,22 @@ export async function readOpenSeMedia ({title, localRom}, [romFile, tapeFile] = 
             throw new Error('OpenSE BASIC ROM checksum differs. Choose the verified 3.2.1 ROM.');
         }
     }
-    signal?.throwIfAborted();
-    const tape = tapeFile ? new Uint8Array(await tapeFile.arrayBuffer()) : null;
-    signal?.throwIfAborted();
-    if (tape && (!tape.length || tape.length !== tapeFile.size)) {
-        throw new Error('Choose a non-empty Spectrum TAP file.');
+    const files = new Map([[romUrl, rom]]);
+    const slots = {rom: {url: romUrl, sha256: localRom.sha256}};
+    for (const [slot, file] of [['tape', tapeFile], ['snapshot', snapshotFile]]) {
+        signal?.throwIfAborted();
+        if (!file) continue;
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        signal?.throwIfAborted();
+        if (!bytes.length || bytes.length !== file.size) {
+            throw new Error(`Choose a non-empty Spectrum ${slot} file.`);
+        }
+        const url = `local-media:opense.${slot}`;
+        files.set(url, bytes);
+        slots[slot] = {url};
     }
     const config = newMachineConfig({
-        title, machine: 'zx48', executionMode: 'functional', bootOrder: ['rom'],
-        slots: {rom: {url: romUrl, sha256: localRom.sha256}, ...(tape && {tape: {url: tapeUrl}})}
+        title, machine: 'zx48', executionMode: 'functional', bootOrder: ['rom'], slots
     });
-    const files = new Map([[romUrl, rom]]);
-    if (tape) files.set(tapeUrl, tape);
     return {config, fetcher: ref => ({bytes: files.get(ref.url)})};
 }
