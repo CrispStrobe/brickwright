@@ -644,7 +644,7 @@ const runBoardOwners = new WeakMap();
 export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.vercel.app', targetKind = 'emulator', machineConfig = null, bootMedia = null, labwiredChip = null, labwiredBoardVariant = null, esp32S040McuId = null, esp32s3Console = 'uart0', onChange = () => {} }) {
     let session = null;
     // Invalidate stop/start even when target and session references are reused.
-    let hddSnapshotOwner = {};
+    let sessionOperationOwner = {};
     let target = null;
     let cardiacInitialSnapshot = null;
     let cp1LessonBatch = null;
@@ -1087,6 +1087,20 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         else if (runBoardUnavailable()) message = 'Another run has taken over the circuit board.';
         else return null;
         return {accepted: false, code: 'circuit-owned', reason: message, unsupported: message, refused: message};
+    }
+
+    function historyMutationRefusal() {
+        return destroyed ? {accepted: false, code: 'destroyed', reason: 'The debugger session has ended'} :
+            circuitMutationRefusal();
+    }
+
+    function historyMutationGuard() {
+        const owner = sessionOperationOwner;
+        const publication = runBoardPublication;
+        return () => historyMutationRefusal() ||
+            (owner !== sessionOperationOwner || publication !== runBoardPublication ? {
+                accepted: false, code: 'history-session-changed', reason: 'The debugger session changed during the restore'
+            } : null);
     }
 
     function beginForwardBranch(requestedBranchId = null) {
@@ -1668,7 +1682,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
     // ─── attach ──────────────────────────────────────────────────────────
 
     async function attach(built) {
-        hddSnapshotOwner = {};
+        sessionOperationOwner = {};
         // Per-engine, so it cannot outlive the engine that produced it: a
         // labwired refusal still shown after the user switched back to the
         // light tier would be a warning about a limit that no longer applies.
@@ -4995,7 +5009,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             publishBasicSerial(false);
             cancelCp2Recording();
             cp1LessonBatch?.clear();
-            hddSnapshotOwner = {};
+            sessionOperationOwner = {};
             unschedule();
             if (activeRunTo) {
                 runToController.cancel();
@@ -5224,10 +5238,10 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             if (typeof capture !== 'function') {
                 return refused('snapshot-unsupported', 'This target has no master-disk snapshot API');
             }
-            const owner = hddSnapshotOwner;
+            const owner = sessionOperationOwner;
             const originalTarget = target;
             const originalSession = session;
-            const current = () => !destroyed && !i8086ExecutionLifetime.signal.aborted && owner === hddSnapshotOwner &&
+            const current = () => !destroyed && !i8086ExecutionLifetime.signal.aborted && owner === sessionOperationOwner &&
                 originalTarget === target && originalSession === session;
             try {
                 const result = await capture.call(originalTarget);
@@ -5581,6 +5595,9 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             return {accepted: true};
         },
         async startDebugBisection () {
+            const refuse = historyMutationGuard();
+            const denied = refuse();
+            if (denied) return denied;
             if (bisectionRun.phase === 'running' || bisectionRun.phase === 'cancelling') {
                 return {accepted: false, code: 'bisection-running', reason: 'A divergence search is already running'};
             }
@@ -5605,17 +5622,21 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             emit();
             const capture = () => wrapSourceState(target.captureCheckpoint(), captureHostState);
             const restore = source => {
+                const denied = refuse();
+                if (denied) return denied;
                 target.restoreCheckpoint(source.target);
                 return commitHostRestore(prepareHostRestore(source.host));
             };
             const coordinator = createDivergenceBisection({maxProbes: 64,
                 captureSource: capture, restoreSource: restore,
-                probe: async cursor => {
-                    await new Promise(resolve => setTimeout(resolve, 0));
+                beforeProbe: () => new Promise(resolve => setTimeout(resolve, 0)),
+                probe: cursor => {
                     if (generation !== bisectionGeneration) return {accepted: false,
                         reason: 'Divergence search cancelled'};
                     bisectionRun = {...bisectionRun, probes: bisectionRun.probes + 1};
                     emit();
+                    const denied = refuse();
+                    if (denied) return denied;
                     replayingDebugHistory = true;
                     let result;
                     try { result = replay.reverseToCycle(cursor.eventCursor); } finally {
@@ -5635,6 +5656,12 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             } catch (error) {
                 result = {accepted: false, code: error?.code || 'bisection-failed',
                     reason: error?.message || String(error)};
+            }
+            const displaced = refuse();
+            if (displaced) {
+                replayOutputGate.discard();
+                bisectionRun = {...bisectionRun, phase: 'cancelled', result: displaced};
+                return displaced;
             }
             // The coordinator restored the captured source after every probe.
             // Publish exactly one complete output view after leaving history.
@@ -5718,11 +5745,16 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             return result;
         },
         async restoreCorrelatedDebugTargets () {
+            const refuse = historyMutationGuard();
+            const denied = refuse();
+            if (denied) return denied;
             if (!correlatedDebugger || !correlatedCheckpoint) return {accepted: false,
                 code: 'correlated-checkpoint-unavailable', reason: 'Capture an all-CPU checkpoint first'};
             if (session) session.pause();
             unschedule();
-            const result = await correlatedDebugger.restoreCheckpoint(correlatedCheckpoint);
+            const result = await correlatedDebugger.restoreCheckpoint(correlatedCheckpoint, {refuse});
+            const displaced = refuse();
+            if (displaced) return displaced;
             correlatedStatus = result;
             if (result.accepted) status = {phase: 'paused', message: ''};
             emit();
@@ -5746,6 +5778,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             return result;
         },
         activateDebugBranch(cursor) {
+            const denied = historyMutationRefusal();
+            if (denied) return denied;
             if (!cursor || typeof cursor !== 'object') return {accepted: false,
                 code: 'branch-cursor-required', reason: 'branch activation requires a branch-qualified cursor'};
             const destination = forkRecordingStore.recordingFor(cursor.branchId);
@@ -5755,6 +5789,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                 reason: 'stop or suspend active recording before switching branches'};
             if (session) session.pause();
             unschedule();
+            const displaced = historyMutationRefusal();
+            if (displaced) return displaced;
             const prior = forkRecordingStore.active();
             const priorRetention = prior.recording.recorder.retention();
             const priorCursor = reverseCursor ?? (priorRetention.lastEventSeq === null ?
@@ -5849,6 +5885,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         stopDebugRecording: () => recordingSession.stop(),
         checkpointDebugRecording: () => recordingSession.checkpoint(),
         restoreDebugCheckpoint: eventCursor => {
+            const denied = historyMutationRefusal();
+            if (denied) return denied;
             const result = recordingSession.restore(eventCursor);
             if (result.accepted) {
                 reverseCursor = eventCursor;
@@ -5860,11 +5898,15 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         recordDebugInput: input => recordingSession.appendInput(input),
         debugRecordingStatus: () => recordingSession.status(),
         reverseDebugToEvent: eventCursor => {
+            const denied = historyMutationRefusal();
+            if (denied) return denied;
             // Replayed events must be observed and compared, never appended to
             // the recording they are being checked against.
             recordingSession.stop();
             if (session) session.pause();
             unschedule();
+            const displaced = historyMutationRefusal();
+            if (displaced) return displaced;
             const outputTransaction = replayOutputGate.begin();
             if (!outputTransaction.accepted) return outputTransaction;
             replayingDebugHistory = true;
@@ -5887,9 +5929,13 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             return result;
         },
         reverseDebugToCycle: eventCursor => {
+            const denied = historyMutationRefusal();
+            if (denied) return denied;
             recordingSession.stop();
             if (session) session.pause();
             unschedule();
+            const displaced = historyMutationRefusal();
+            if (displaced) return displaced;
             const outputTransaction = replayOutputGate.begin();
             if (!outputTransaction.accepted) return outputTransaction;
             replayingDebugHistory = true;
@@ -5908,11 +5954,11 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             if (!synchronized.accepted && result.accepted) return synchronized;
             return result;
         },
-        canReverseDebug: () => instructionReplay.canReverse(),
-        canReverseCycleDebug: () => cycleReplay.canReverse(),
+        canReverseDebug: () => historyMutationRefusal() || instructionReplay.canReverse(),
+        canReverseCycleDebug: () => historyMutationRefusal() || cycleReplay.canReverse(),
         reverseStepDebugCycleStatus() {
             if (reverseHistoryRefusal) return reverseHistoryRefusal;
-            const capability = cycleReplay.canReverse();
+            const capability = this.canReverseCycleDebug();
             if (!capability.accepted) return capability;
             const retained = activeBranchPayload.recorder.retention();
             const before = reverseCursor ??
@@ -5937,7 +5983,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         },
         reverseStepDebugStatus() {
             if (reverseHistoryRefusal) return reverseHistoryRefusal;
-            const capability = instructionReplay.canReverse();
+            const capability = this.canReverseDebug();
             if (!capability.accepted) return capability;
             const retained = activeBranchPayload.recorder.retention();
             const before = reverseCursor ??
@@ -6197,7 +6243,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             i8086ExecutionLifetime.abort();
             i8086Execution.release(i8086ExecutionResult);
             // The aborted lifetime fences reentry even if release throws.
-            hddSnapshotOwner = {};
+            sessionOperationOwner = {};
             i8086ExecutionResult = null;
             destroyed = true;
             runner.gPascalSerial?.reset();
@@ -6285,7 +6331,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
     }
 
     reverseContinue = createReverseContinueCoordinator({
-        canReverse: () => reverseHistoryRefusal || haltLedgerRefusal ||
+        canReverse: () => historyMutationRefusal() || reverseHistoryRefusal || haltLedgerRefusal ||
             (cycleReplay.canReverse().accepted ? cycleReplay.canReverse() : instructionReplay.canReverse()),
         haltOccurrences: {
             previousBeforeBoundary: cursor =>
@@ -6337,7 +6383,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         }
     });
     selectedEventSeek = createSelectedEventSeekCoordinator({
-        canReverse: () => reverseHistoryRefusal || instructionReplay.canReverse(),
+        canReverse: () => historyMutationRefusal() || reverseHistoryRefusal || instructionReplay.canReverse(),
         reverseToEvent: eventCursor => runner.reverseDebugToEvent(eventCursor),
         onAccepted: () => reverseContinue.reset()
     });
