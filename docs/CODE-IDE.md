@@ -263,6 +263,31 @@ on the Mega, `-g` reorders only the linker's trampoline stubs, and the image
 Code runs is the lined one. The loop stops before each `PRINT` and steps 3, 4
 on both ([test](../test/avr-basic-source-debug.test.mjs)).
 
+**C and CrispBASIC on the RV32 console** use the hosted GCC route (the
+Server choice; the in-browser shecc subset has no line table). Run asks the
+service for `"lines": true`: stc-compiler's `riscv32-gcc` target
+(CrispStrobe/stc-compiler#34) and the [reference service](../services/riscv-cc/README.md)
+build with `-g`, which leaves the image byte-identical, and return
+`objdump --dwarf=decodedline` text. Code reads the sites itself
+([dwarf-line-sites.js](../overlay/scratch-gui/src/lib/dwarf-line-sites.js)),
+for the C file or, for BASIC, for the file named by the `#line` markers it adds
+to the generated C. It reads both objdump spellings of a sequence's end
+(binutils 2.32 in stc-compiler's GCC 8.3 bundle prints no `-` rows). It also
+reads where a statement is entered. GCC hoists a statement's loop-invariant
+first instructions and moves rare paths out of line, so only is_stmt rows that
+begin a new line are breakpoint and step stops; the other code of the line
+still locates the PC. The [RISC-V machine](../overlay/scratch-gui/src/lib/bw-debug/riscv-source-machine.js)
+recognises `jal`/`jalr` through `ra` or `t0` and `c.jal`/`c.jalr` as calls,
+and `ret`, `jr t0` and `c.jr ra` as returns. Resuming from a breakpoint needs
+bw-board's leave-breakpoint fix (CrispStrobe/bw-board#851); until the pin
+includes it, Resume on the RISC-V bench stops again at once at the same
+address, and so does Resume for an assembly breakpoint. On a GCC 8.3 build of
+a FOR/PRINT/NEXT program the breakpoint stops before each `PRINT` and steps 3,
+4 from the last pass ([test](../test/riscv-source-debug.test.mjs), with the
+build as a [fixture](../test/fixtures/riscv-basic-gcc8/README.md)).
+Neither RISC-V endpoint is configured in the deployed builds yet
+(`BW_RISCV_CC_ENDPOINT`).
+
 **CP1** keeps both meanings of Step on one 8049. The session preserves the
 target's `cp1` kind (one teaching command) beside `insn` (one 8049
 instruction), and the toolbar offers the teaching command first. CP1's own

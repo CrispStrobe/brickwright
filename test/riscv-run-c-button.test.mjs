@@ -39,12 +39,12 @@ test('the build status reports what was produced and by which compiler', () => {
 });
 
 test('the handler runs the CHOSEN route and boots the shared riscv image path', () => {
-    assert.match(src, /async runCOnRiscv \(forceRoute, sourceOverride\)/, 'the handler exists (optional forced route; optional source, used by fe)');
+    assert.match(src, /async runCOnRiscv \(forceRoute, sourceOverride, debug = \{\}\)/, 'the handler exists (optional forced route; optional source, used by fe)');
     // it passes the user's (or forced) route + the full-C hosted target
     assert.match(src, /const route = typeof forceRoute === 'string' \? forceRoute : this\.state\.riscvCRoute;/,
         'the chosen route (or a forced retry route) drives the build');
-    assert.match(src, /out = await requestRiscvCBuild\(\{source, route, hostedTarget: 'riscv32-gcc', signal: build\.signal\}\);/,
-        'it calls the C route with that route, full-C target and the build cancellation signal');
+    assert.match(src, /out = await requestRiscvCBuild\(\{source, route, hostedTarget: 'riscv32-gcc', signal: build\.signal,\s+lines: Boolean\(debugLanguage\)\}\);/,
+        'it calls the C route with that route, full-C target, the build cancellation signal and, for authored C or BASIC, a line-table request');
     // the image travels the SAME bw-asm-rom-ready event as an assembled program
     assert.match(src, /format: 'riscv'/, 'the detail is a riscv image, not a flat ROM');
     assert.match(src, /image: out\.image/, 'the loadable image is carried');

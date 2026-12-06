@@ -470,7 +470,9 @@ export function createSourceDebugInfo ({source, image, sites, space = 'code', ar
         const bytes = Array.isArray(site.bytes) && site.bytes.length === site.end - site.start &&
             site.bytes.every(value => Number.isInteger(value) && value >= 0 && value <= 0xff)
             ? Object.freeze([...site.bytes]) : null;
-        normalized.push({start: site.start, end: site.end, line: site.line, bytes,
+        // `entry: false`: code of the line that a breakpoint or a statement
+        // step does not stop at (a hoisted prefix, an out-of-line block).
+        normalized.push({start: site.start, end: site.end, line: site.line, bytes, entry: site.entry !== false,
             column: Number.isSafeInteger(site.column) ? site.column : null,
             path: site.path || source.path || null,
             origin: isAuthored(site.path || source.path || '') ? 'authored' : 'other'});
@@ -487,11 +489,12 @@ export function createSourceDebugInfo ({source, image, sites, space = 'code', ar
     const authored = frozenSites.filter(site => site.origin === 'authored');
     const byLine = new Map();
     for (const site of authored) {
+        if (!site.entry) continue;
         if (!byLine.has(site.line)) byLine.set(site.line, []);
         byLine.get(site.line).push(site);
     }
     const lines = Object.freeze([...byLine.keys()].sort((a, b) => a - b));
-    const starts = new Set(frozenSites.map(site => site.start));
+    const starts = new Set(frozenSites.filter(site => site.entry).map(site => site.start));
 
     const siteAt = address => {
         let low = 0;
@@ -521,7 +524,7 @@ export function createSourceDebugInfo ({source, image, sites, space = 'code', ar
             const site = siteAt(address);
             if (!site) return null;
             return Object.freeze({line: site.line, column: site.column, path: site.path, origin: site.origin,
-                exact: address === site.start, site});
+                exact: address === site.start && site.entry, site});
         },
         /**
          * Source -> machine, for a breakpoint or run-to-cursor request.
@@ -577,11 +580,11 @@ export function sdccSourceDebugInfo (listing, {source, imageText, authoredFile =
  * line table). Every site belongs to the authored file.
  */
 export function firmwareLineDebugInfo (sites, {source, imageText, authoredFile = 'editor.bas',
-    architecture = 'thumb', producer = 'gcc-dwarf'}) {
+    architecture = 'thumb', producer = 'gcc-dwarf', imageFormat = 'ihex'}) {
     const authoredName = String(authoredFile).split(/[\\/]/).pop();
     const info = createSourceDebugInfo({
         source: {...source, path: authoredName},
-        image: {digest: sourceDigest(imageText || ''), format: 'ihex'},
+        image: {digest: sourceDigest(imageText || ''), format: imageFormat},
         sites: (sites || []).map(site => ({...site, path: authoredName})),
         space: 'code', architecture, producer
     });

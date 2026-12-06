@@ -35,7 +35,7 @@ const signatures = [
     'otherPythonProfiles () {',
     'selectPythonRunProfile (id) {',
     'applyPythonRunProfile (id) {',
-    'async runCOnRiscv (forceRoute, sourceOverride) {',
+    'async runCOnRiscv (forceRoute, sourceOverride, debug = {}) {',
     'runTclOnRiscv () {',
     'async runCOnZ80 () {',
     'async runSketchOnAvr () {'

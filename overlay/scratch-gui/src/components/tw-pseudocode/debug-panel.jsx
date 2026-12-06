@@ -429,6 +429,7 @@ class DebugPanel extends React.Component {
         // `bytes`. Read on their own line so the fixed field-list gate above
         // (i8086-chips-wiring) still sees the canonical destructure unchanged.
         const {riscvImage, riscvEcallTraps} = e.detail || {};
+        const {riscvDebugInfo, sourceBreakpoints} = e.detail || {};
         const {launchControl} = e.detail || {};
         const worksheet = kind === 'eater6502' && e.detail?.taliRecovery;
         // The boot runner releases its launch-control reference at attachment.
@@ -501,6 +502,8 @@ class DebugPanel extends React.Component {
             bytes: bytes ? (bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes)) : null,
             riscvImage: riscvImage || null,
             riscvEcallTraps: riscvEcallTraps || false,
+            riscvDebugInfo: riscvImage && riscvDebugInfo || null,
+            sourceBreakpoints: riscvImage && Array.isArray(sourceBreakpoints) ? sourceBreakpoints : null,
             linuxInitrd: linuxInitrd
                 ? (linuxInitrd instanceof Uint8Array ? linuxInitrd : new Uint8Array(linuxInitrd)) : null,
             linuxSnapshot: linuxSnapshot
@@ -741,7 +744,9 @@ class DebugPanel extends React.Component {
         if (format === 'riscv' && image) {
             return this._onMediaLoad({detail: {
                 kind: 'riscv32', riscvImage: image, riscvEcallTraps: false,
-                name: 'assembled RISC-V program', codeRoute: e.detail?.codeRoute
+                name: 'assembled RISC-V program', codeRoute: e.detail?.codeRoute,
+                // A hosted GCC build's source map (pseudocode-importer runCOnRiscv).
+                riscvDebugInfo: e.detail?.debugInfo || null, sourceBreakpoints: e.detail?.sourceBreakpoints || null
             }});
         }
         // A compiled Arduino sketch (the C tab's ▶ Run sketch) is an Intel HEX
@@ -1336,7 +1341,7 @@ class DebugPanel extends React.Component {
             runner, target: kind, route: codeRoute,
             // Only an image delivered by Code WITH its debug map names the
             // authored source; picked files and blocks builds stay unmapped.
-            source: codeRoute && userFirmware?.debugInfo?.source?.id || null,
+            source: codeRoute && (userFirmware?.debugInfo || bootMedia?.riscvDebugInfo)?.source?.id || null,
             onStop: () => this.onStop(),
             beforeCommand: () => this._invalidateHddDownload()
         }));

@@ -26,6 +26,15 @@ over the machine's ECALL console — `a7=64` write, `a7=93` exit). The result is
 the same `{entry, segments}` image the local assembler and the shipped clang
 fixtures boot. A compile error comes back as the program's, with `gcc`'s log.
 
+For source debugging, a request may add `"lines": true`. The build then adds
+`-g` (the image is byte-identical) and the reply also carries
+`"lines": {"file": "prog.c", "decodedLine": "<objdump --dwarf=decodedline>"}`,
+read with the toolchain's objdump (`RISCV_OBJDUMP`, else `RISCV_CC` with `gcc`
+replaced by `objdump`). Code parses the table itself
+([dwarf-line-sites.js](../../overlay/scratch-gui/src/lib/dwarf-line-sites.js)).
+stc-compiler's `riscv32-gcc` target answers the same field, naming `main.c`
+(CrispStrobe/stc-compiler#34).
+
 `GET /health` reports the toolchain version.
 
 ## Security — a build box, not a REPL

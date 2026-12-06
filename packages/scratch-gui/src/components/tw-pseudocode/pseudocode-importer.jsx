@@ -6004,7 +6004,15 @@ ${pseudo}`;
             lowerMachinePseudocode((await this.lib()).default, source, 'riscv32'));
     }
 
-    async runCOnRiscv (forceRoute, sourceOverride) {
+    /**
+     * `debug`: source debugging for the editor text. Authored C (no
+     * `sourceOverride`) is mapped to itself; BASIC passes {debugLanguage:
+     * 'basic', debugFile}, the file its #line markers name. Other generated C
+     * runs unmapped. Only the hosted GCC route returns a line table.
+     */
+    async runCOnRiscv (forceRoute, sourceOverride, debug = {}) {
+        const debugLanguage = debug.debugLanguage ?? (sourceOverride === undefined ? 'c' : null);
+        const debugFile = debug.debugFile || null;
         const readSource = sourceOverride === undefined ? () => this.state.buffers.c || '' : () => this.activeCode();
         const editorSource = readSource();
         if (!editorSource.trim()) { this.setState({status: this.L.runCRiscvEmpty}); return; }
@@ -6019,7 +6027,8 @@ ${pseudo}`;
             const source = typeof sourceOverride === 'function' ? await sourceOverride(editorSource) : sourceOverride ?? editorSource;
             if (!build.current()) { build.finish(); return; }
             // 'browser' = shecc.wasm (subset, no server); 'server' = hosted full C.
-            out = await requestRiscvCBuild({source, route, hostedTarget: 'riscv32-gcc', signal: build.signal});
+            out = await requestRiscvCBuild({source, route, hostedTarget: 'riscv32-gcc', signal: build.signal,
+                lines: Boolean(debugLanguage)});
         } catch (e) {
             if (!build.finish()) return;
             // 'transport' is the missing/unreachable service (not the user's
@@ -6037,6 +6046,21 @@ ${pseudo}`;
         if (!build.finish()) return;
         const detail = {rom: null, image: out.image, listing: null, target: 'riscv32',
             slotId: 'riscv', profile: 'riscv', format: 'riscv', codeRoute: this._codeRunRoute};
+        if (debugLanguage && out.lineTable) {
+            try {
+                const [{lineSitesFromDecodedLines}, {riscvImageText}] = await Promise.all([
+                    import('../../lib/dwarf-line-sites.js'), import('../../lib/bw-debug/riscv-source-machine.js')]);
+                const file = debugFile || out.lineTable.file;
+                const sites = lineSitesFromDecodedLines(out.lineTable.decodedLine, {file,
+                    segments: out.image.segments.map(({addr, bytes}) => ({addr, data: bytes}))});
+                detail.debugInfo = firmwareLineDebugInfo(sites, {source: this.codeSourceDebugIdentity(editorSource,
+                    debugLanguage), imageText: riscvImageText(out.image), authoredFile: file, architecture: 'riscv',
+                producer: 'gcc-dwarf', imageFormat: 'riscv-image'});
+                detail.sourceBreakpoints = [...this.state.ideBreakpoints];
+            } catch (error) {
+                console.warn('No source map for this RISC-V image:', error.message);
+            }
+        }
         showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
             window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
         window.__bwPendingMedia = {type: 'asm', detail};
@@ -10004,14 +10028,19 @@ ${document.code}` : document.code;
                 this.basicGenerationPlaceholder(this.activeCode())) return;
             recordDiagnostic('code', 'BASIC execution resolved', {profile: selection.id, machine: 'riscv32',
                 execution: 'riscv32-gcc'});
+            const basicFile = String(this.state.basicFilename || 'editor.bas').split(/[\\/]/).pop();
             return this.runCOnRiscv('server', async source => {
+                let c;
                 try {
-                    return (await prepareCrispBasicRiscv({source, filename: this.state.basicFilename || 'editor.bas'})).c;
+                    c = (await prepareCrispBasicRiscv({source, filename: this.state.basicFilename || 'editor.bas'})).c;
                 } catch (error) {
                     if (Number.isInteger(error.line)) error.reason = 'source';
                     throw error;
                 }
-            });
+                // #line markers name the BASIC file in GCC's line table; the image is unchanged.
+                const {withBasicLineMarkers} = await import('../../lib/basic-source-lines.js');
+                return withBasicLineMarkers(c, {basicPath: basicFile, cPath: 'main.c', stride: 0});
+            }, {debugLanguage: 'basic', debugFile: basicFile});
         }
         if (selection?.compiled && (esp8266BasicRunAvailable(this.codeDevice()) || avrBasicRunAvailable(this.codeDevice()))) {
             return this.runCompiledBoardBasic();

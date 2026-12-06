@@ -83,6 +83,7 @@ import {createSourceDebugController} from './source-debug-controller.js';
 import {createMcs51SourceMachine} from './mcs51-source-machine.js';
 import {createCortexMSourceMachine} from './cortexm-source-machine.js';
 import {createAvrSourceMachine} from './avr-source-machine.js';
+import {createRiscvSourceMachine, riscvImageText} from './riscv-source-machine.js';
 import {settleStep} from './settle-step.js';
 import {SOURCE_STEP_KINDS} from '../code-source-stepper.js';
 import {readSdccCallStack, sourceDigest} from '../code-debug-info.js';
@@ -3113,6 +3114,9 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             // snapshot was published, so the panel kept saying "running" until
             // some unrelated click re-rendered it. Publish on the transition.
             onChange: (st) => {
+                // A source step's own instruction halts belong to it (only the
+                // RISC-V bench installs a source map today; null elsewhere).
+                if (sourceHaltConsumed(st)) return;
                 if (st.halted && !benchHalted) {
                     benchHalted = true;
                     recordNativeHaltOccurrence(st.why);
@@ -3682,6 +3686,11 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         setStatus('attaching', S('boot.riscv', {label}));
         const result = await createDebugTarget('riscv32', { image, config: { ecallTraps } });
         wireMachineBench(result, createDebugSession);
+        // Code's hosted GCC build carries a source map for exactly this image.
+        if (bootMedia?.riscvImage && bootMedia.riscvDebugInfo) {
+            installSourceDebug({debugInfo: bootMedia.riscvDebugInfo, debugImageText: riscvImageText(image),
+                sourceBreakpoints: bootMedia.sourceBreakpoints}, 'riscv', () => createRiscvSourceMachine(target));
+        }
         setStatus('ready', S('ready.riscv', {label}));
         return session;
     }

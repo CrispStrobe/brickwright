@@ -31,6 +31,15 @@
  *       "image": { "entry": <pc>, "segments": [ { "addr": <a>, "bytes": "<base64>" } ] },
  *       "log":  "<compiler stderr, may be empty>" }
  *
+ *   Optional, for source debugging: `"lines": true` asks for the image's DWARF
+ *   line table. A service that supports it builds with -g (the loaded bytes do
+ *   not change) and adds
+ *       "lines": { "file": "<the name the source was compiled as>",
+ *                  "decodedLine": "<objdump --dwarf=decodedline output>" }
+ *   Code reads its breakpoint and step sites from that table
+ *   (../dwarf-line-sites.js). A service without it ignores the key and answers
+ *   without `lines`: the program then runs without source stops.
+ *
  *   Response body (JSON), a compile error is the program's, not the service's:
  *     { "contract": 1, "ok": false, "code": "compile-failed",
  *       "reason": "<message>", "log": "<gcc stderr naming the line>" }
@@ -41,6 +50,9 @@
  */
 
 export const CONTRACT_VERSION = 1;
+
+/** The largest decoded line table accepted from a service (characters). */
+const MAX_LINE_TABLE = 8 * 1024 * 1024;
 
 const refusal = (code, reason, extra = {}) => ({ok: false, code, reason, ...extra});
 
@@ -87,8 +99,14 @@ export function validateResponse (body) {
     } catch {
         return refusal('bad-response', 'A segment carried bytes that are not valid base64.');
     }
-    return {ok: true, image: {entry: img.entry >>> 0, segments}, log: body.log ?? null};
+    // A line table only when it is well formed; anything else is no table, not a failure.
+    const table = body.lines;
+    const lines = table && typeof table === 'object' && typeof table.file === 'string' && table.file &&
+        typeof table.decodedLine === 'string' && table.decodedLine.length <= MAX_LINE_TABLE
+        ? {file: table.file, decodedLine: table.decodedLine} : null;
+    return {ok: true, image: {entry: img.entry >>> 0, segments}, log: body.log ?? null, lines};
 }
+
 
 /**
  * Compile C to a loadable rv32 image on the hosted service.
@@ -101,7 +119,7 @@ export function validateResponse (body) {
  * @returns {Promise<{ok:true, image:object, log:?string}|{ok:false, code:string, reason:string}>}
  */
 export async function compileRiscvC ({source, endpoint = null, target = 'riscv32-gcc',
-    options = [], fetchImpl = null, signal} = {}) {
+    options = [], fetchImpl = null, signal, lines = false} = {}) {
     if (typeof source !== 'string' || !source.trim()) {
         return refusal('no-source', 'There is no C to compile.');
     }
@@ -126,7 +144,8 @@ export async function compileRiscvC ({source, endpoint = null, target = 'riscv32
             body: JSON.stringify({
                 contract: CONTRACT_VERSION, source,
                 code: source, language: 'c', target,
-                options: Array.isArray(options) ? options : []
+                options: Array.isArray(options) ? options : [],
+                ...(lines ? {lines: true} : {})
             })
         });
     } catch (e) {

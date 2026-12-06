@@ -1,0 +1,803 @@
+CU: ./main.c:
+File name                            Line number    Starting address    View    Stmt
+main.c                                       136              0x107c               x
+main.c                                       140              0x107c       1       x
+main.c                                       136              0x108a       2
+main.c                                       140              0x108c       3
+main.c                                       136              0x1090       4
+main.c                                       140              0x1092       5
+main.c                                       141              0x1096       6       x
+main.c                                       141              0x109c       7       x
+
+main.c                                       433              0x109c               x
+main.c                                       434              0x109c       1       x
+main.c                                       435              0x109c       2       x
+main.c                                       433              0x109c       3
+main.c                                       435              0x109e       4
+main.c                                       433              0x10a0       5
+main.c                                       435              0x10a4       6
+main.c                                       433              0x10ac       7
+main.c                                       435              0x10ae       8
+main.c                                       433              0x10b4       9
+main.c                                       435              0x10b6      10
+main.c                                       433              0x10b8      11
+main.c                                       435              0x10ba      12
+main.c                                       433              0x10be      13
+main.c                                       433              0x10c2      14
+main.c                                       435              0x10c4      15
+main.c                                       435              0x10da      16       x
+main.c                                       446              0x10e0      17
+main.c                                       436              0x10e2      18       x
+main.c                                       436              0x10e2      19
+main.c                                       445              0x10ea      20
+main.c                                       436              0x10f4      21
+main.c                                       445              0x10f8      22       x
+main.c                                       445              0x10f8      23
+main.c                                       445              0x1100      24
+main.c                                       446              0x1116      25       x
+main.c                                       448              0x111e      26       x
+main.c                                       448              0x111e      27
+main.c                                       449              0x1126      28
+main.c                                       449              0x1136      29
+
+main.c                                       143              0x1136               x
+main.c                                       144              0x1136       1       x
+main.c                                       143              0x1136       2
+main.c                                       144              0x113a       3
+main.c                                       144              0x113e       4
+main.c                                       145              0x1142       5       x
+main.c                                       145              0x1142       6
+main.c                                       145              0x1144       7       x
+main.c                                       147              0x114c       8
+main.c                                       147              0x1152       9
+
+main.c                                       886                   0               x
+main.c                                       889                   0       1       x
+main.c                                       889                   0       2
+main.c                                       890                   0       3       x
+main.c                                       890                   0       4
+main.c                                       890                   0       5
+main.c                                       890                   0       6       x
+main.c                                       890                   0       7
+main.c                                       890                   0       8       x
+main.c                                       890                   0       9
+main.c                                       891                   0      10       x
+main.c                                       886                   0      11
+main.c                                       891                   0      12
+main.c                                       891                   0      13       x
+main.c                                       891                   0      14
+main.c                                       891                   0      15       x
+main.c                                       891                   0      16
+main.c                                       891                   0      17
+main.c                                       891                   0      18       x
+main.c                                       894                   0      19       x
+main.c                                       894                   0      20
+main.c                                       897                   0      21
+main.c                                       892                   0      22       x
+main.c                                       892                   0      23
+main.c                                       892                   0      24       x
+main.c                                       892                   0      25
+main.c                                       892                   0      26       x
+main.c                                       892                   0      27
+main.c                                       892                   0      28
+main.c                                       892                   0      29       x
+main.c                                       893                   0      30       x
+main.c                                       893                   0      31
+main.c                                       893                   0      32
+main.c                                       893                   0      33
+main.c                                       893                   0      34
+main.c                                       893                   0      35
+main.c                                       896                   0      36
+main.c                                       893                   0      37
+main.c                                       894                   0      38       x
+main.c                                       894                   0      39
+main.c                                       893                   0      40
+main.c                                       893                   0      41
+main.c                                       893                   0      42
+main.c                                       893                   0      43
+main.c                                       893                   0      44
+main.c                                       896                   0      45
+main.c                                       897                   0      46
+main.c                                       896                   0      47
+main.c                                       896                   0      48
+
+main.c                                       414              0x1152               x
+main.c                                       415              0x1152       1       x
+main.c                                       415              0x1152       2
+main.c                                       415              0x1154       3
+main.c                                       415              0x1156       4
+main.c                                       415              0x115a       5
+main.c                                       415              0x1160       6       x
+main.c                                       416              0x1166       7
+main.c                                       416              0x1168       8
+
+main.c                                      1448              0x1168               x
+main.c                                      1449              0x116c       1
+main.c                                      1448              0x1170       2
+main.c                                      1449              0x117c       3
+main.c                                      1448              0x1180       4
+main.c                                      1449              0x118c       5
+main.c                                      1448              0x118e       6
+main.c                                      1449              0x1196       7       x
+main.c                                      1448              0x1196       8
+main.c                                      1449              0x1198       9
+main.c                                      1450              0x119c      10       x
+main.c                                      1450              0x119c      11       x
+main.c                                      1450              0x119c      12       x
+main.c                                      1451              0x119c      13       x
+main.c                                      1459              0x119c      14       x
+main.c                                      1459              0x119c      15
+main.c                                      1459              0x119e      16
+main.c                                      1460              0x11a4      17       x
+main.c                                      1460              0x11a4      18
+main.c                                      1460              0x11a8      19
+main.c                                      1461              0x11aa      20       x
+main.c                                      1461              0x11aa      21
+main.c                                      1462              0x11ac      22       x
+main.c                                      1462              0x11ac      23       x
+main.c                                      1441              0x11ac      24       x
+main.c                                      1441              0x11ac      25       x
+main.c                                      1442              0x11ac      26       x
+main.c                                      1442              0x11b0      27
+main.c                                      1460              0x11c8      28
+main.c                                      1443              0x11ca      29
+main.c                                      1443              0x11d4      30       x
+main.c                                      1443              0x11d4      31       x
+main.c                                      1443              0x11d4      32
+main.c                                      1443              0x11d8      33
+main.c                                      1443              0x11dc      34
+main.c                                      1443              0x11e0      35
+main.c                                      1443              0x11ec      36
+main.c                                      1443              0x11f0      37       x
+main.c                                      1443              0x11f2      38
+main.c                                      1444              0x1202      39       x
+main.c                                      1441              0x1202      40
+main.c                                      1444              0x1204      41
+main.c                                      1444              0x1208      42       x
+main.c                                      1444              0x1208      43
+main.c                                      1444              0x1210      44
+main.c                                      1443              0x1218      45
+main.c                                      1445              0x121a      46       x
+main.c                                      1445              0x121a      47
+main.c                                      1445              0x121c      48
+main.c                                      1445              0x1220      49
+main.c                                      1445              0x122a      50
+main.c                                      1446              0x122e      51
+main.c                                      1446              0x1238      52       x
+main.c                                      1446              0x1238      53       x
+main.c                                      1463              0x1238      54       x
+main.c                                      1463              0x1238      55
+main.c                                      1463              0x123c      56       x
+main.c                                      1463              0x123c      57
+main.c                                      1463              0x1240      58       x
+main.c                                      1463              0x124a      59       x
+main.c                                      1489              0x124a      60
+main.c                                      1443              0x126a      61
+main.c                                      1443              0x126e      62
+main.c                                      1465              0x1272      63       x
+main.c                                      1465              0x1272      64
+main.c                                      1465              0x1278      65       x
+main.c                                      1465              0x1278      66
+main.c                                      1470              0x127e      67       x
+main.c                                      1470              0x127e      68
+main.c                                      1470              0x1286      69       x
+main.c                                      1470              0x1286      70
+main.c                                      1471              0x12a6      71       x
+main.c                                      1471              0x12a6      72
+main.c                                      1471              0x12aa      73       x
+main.c                                      1470              0x12b2      74
+main.c                                      1472              0x12ba      75       x
+main.c                                      1472              0x12ba      76
+main.c                                      1472              0x12bc      77
+main.c                                      1479              0x12c0      78       x
+main.c                                      1479              0x12c0      79
+main.c                                      1479              0x12cc      80       x
+main.c                                      1479              0x12cc      81
+main.c                                      1479              0x12ce      82       x
+main.c                                      1479              0x12ce      83
+main.c                                      1480              0x12da      84       x
+main.c                                      1480              0x12da      85
+main.c                                      1480              0x12dc      86       x
+main.c                                      1480              0x12dc      87
+main.c                                      1480              0x12e4      88       x
+main.c                                      1481              0x12e4      89
+main.c                                      1481              0x12e8      90
+main.c                                      1480              0x12ec      91
+main.c                                      1480              0x12f0      92       x
+main.c                                      1481              0x12f0      93       x
+main.c                                      1481              0x12f0      94
+main.c                                      1481              0x12f4      95       x
+main.c                                      1481              0x12f4      96
+main.c                                      1481              0x12f8      97
+main.c                                      1482              0x12fa      98
+main.c                                      1482              0x130a      99
+main.c                                      1482              0x130e     100
+main.c                                      1483              0x1310     101       x
+main.c                                      1483              0x1310     102
+main.c                                      1483              0x1312     103
+main.c                                      1483              0x1316     104
+main.c                                      1483              0x1318     105
+main.c                                      1483              0x131c     106
+main.c                                      1484              0x131e     107       x
+main.c                                      1484              0x131e     108
+main.c                                      1484              0x1324     109       x
+main.c                                      1484              0x1324     110
+main.c                                      1484              0x1328     111       x
+main.c                                      1484              0x1328     112
+main.c                                      1484              0x132a     113
+main.c                                      1484              0x1336     114
+main.c                                      1484              0x133a     115       x
+main.c                                      1484              0x133a     116
+main.c                                      1487              0x133e     117       x
+main.c                                      1487              0x133e     118
+main.c                                      1487              0x1346     119       x
+main.c                                      1487              0x1346     120
+main.c                                      1487              0x1350     121       x
+main.c                                      1487              0x1350     122
+main.c                                      1487              0x1352     123       x
+main.c                                      1487              0x1352     124
+main.c                                      1488              0x135a     125       x
+main.c                                      1489              0x135a     126
+main.c                                      1488              0x1372     127
+main.c                                      1489              0x1374     128
+main.c                                      1488              0x1378     129
+main.c                                      1481              0x137a     130       x
+main.c                                      1481              0x137a     131
+main.c                                      1481              0x1382     132       x
+main.c                                      1481              0x1382     133
+main.c                                      1480              0x1386     134
+main.c                                      1480              0x138c     135
+main.c                                      1482              0x1390     136
+main.c                                      1484              0x1394     137       x
+main.c                                      1484              0x1394     138
+main.c                                      1484              0x139c     139
+
+main.c                                       471              0x139c               x
+main.c                                       472              0x139c       1       x
+main.c                                       471              0x139c       2
+main.c                                       472              0x13a0       3
+main.c                                       472              0x13a4       4
+main.c                                       471              0x13a6       5
+main.c                                       472              0x13aa       6
+main.c                                       472              0x13ac       7       x
+main.c                                       473              0x13b6       8       x
+main.c                                       411              0x13c6       9       x
+main.c                                       411              0x13c6      10
+main.c                                       411              0x13c8      11
+main.c                                       411              0x13ca      12       x
+main.c                                       411              0x13ca      13
+main.c                                       412              0x13d0      14       x
+main.c                                       412              0x13d0      15
+main.c                                       474              0x13de      16
+main.c                                       474              0x13ea      17
+
+main.c                                       333              0x13ea               x
+main.c                                       333              0x13ea       1       x
+main.c                                       333              0x13ea       2
+main.c                                       333              0x13f4       3
+main.c                                       333              0x13f8       4
+main.c                                       333              0x1406       5
+main.c                                       333              0x1408       6
+main.c                                       325              0x140c       7
+main.c                                       325              0x1416       8
+main.c                                       333              0x141c       9
+main.c                                       325              0x141e      10
+main.c                                       333              0x1424      11
+main.c                                       324              0x1426      12       x
+main.c                                       324              0x1426      13       x
+main.c                                       324              0x1426      14       x
+main.c                                       324              0x1426      15       x
+main.c                                       324              0x1426      16       x
+main.c                                       324              0x1426      17       x
+main.c                                       325              0x1426      18       x
+main.c                                       325              0x1426      19
+main.c                                       325              0x143c      20       x
+main.c                                       331              0x1444      21       x
+main.c                                       333              0x1444      22       x
+main.c                                       333              0x1444      23       x
+main.c                                       333              0x1444      24       x
+main.c                                       333              0x1444      25
+main.c                                       333              0x1460      26
+main.c                                       333              0x1478      27
+
+main.c                                       898                   0               x
+main.c                                       418                   0       1
+main.c                                       898                   0       2
+main.c                                       899                   0       3       x
+main.c                                       899                   0       4
+main.c                                       418                   0       5       x
+main.c                                       418                   0       6
+main.c                                       418                   0       7       x
+main.c                                       325                   0       8
+main.c                                       419                   0       9       x
+main.c                                       899                   0      10
+main.c                                       418                   0      11       x
+main.c                                       418                   0      12
+main.c                                       419                   0      13       x
+main.c                                       899                   0      14       x
+main.c                                       903                   0      15       x
+main.c                                       903                   0      16
+main.c                                       903                   0      17
+main.c                                       903                   0      18       x
+main.c                                       415                   0      19       x
+main.c                                       903                   0      20       x
+main.c                                       903                   0      21
+main.c                                       904                   0      22
+main.c                                       913                   0      23
+main.c                                       904                   0      24       x
+main.c                                       904                   0      25
+main.c                                       904                   0      26
+main.c                                       904                   0      27       x
+main.c                                       415                   0      28       x
+main.c                                       904                   0      29       x
+main.c                                       904                   0      30
+main.c                                       909                   0      31       x
+main.c                                       909                   0      32
+main.c                                       909                   0      33
+main.c                                       887                   0      34       x
+main.c                                       888                   0      35       x
+main.c                                       909                   0      36
+main.c                                       910                   0      37       x
+main.c                                       415                   0      38       x
+main.c                                       910                   0      39       x
+main.c                                       415                   0      40       x
+main.c                                       910                   0      41       x
+main.c                                       910                   0      42
+main.c                                       912                   0      43       x
+main.c                                       415                   0      44       x
+main.c                                       912                   0      45       x
+main.c                                       415                   0      46       x
+main.c                                       912                   0      47       x
+main.c                                       912                   0      48
+main.c                                       325                   0      49
+main.c                                       325                   0      50
+main.c                                       912                   0      51
+main.c                                       343                   0      52       x
+main.c                                       324                   0      53       x
+main.c                                       324                   0      54       x
+main.c                                       324                   0      55       x
+main.c                                       324                   0      56       x
+main.c                                       324                   0      57       x
+main.c                                       324                   0      58       x
+main.c                                       325                   0      59       x
+main.c                                       325                   0      60
+main.c                                       912                   0      61
+main.c                                       325                   0      62
+main.c                                       325                   0      63       x
+main.c                                       331                   0      64       x
+main.c                                       331                   0      65
+main.c                                       331                   0      66
+
+main.c                                       475              0x1478               x
+main.c                                       476              0x147c       1
+main.c                                       475              0x147c       2
+main.c                                       476              0x147e       3
+main.c                                       475              0x1482       4
+main.c                                       476              0x1488       5
+main.c                                       475              0x148c       6
+main.c                                       476              0x149c       7
+main.c                                       476              0x14b4       8       x
+main.c                                       476              0x14b4       9
+main.c                                       476              0x14b8      10       x
+main.c                                       484              0x14be      11
+main.c                                       477              0x14c6      12       x
+main.c                                       477              0x14c6      13
+main.c                                       478              0x14ca      14       x
+main.c                                       478              0x14ca      15
+main.c                                       482              0x14d4      16       x
+main.c                                       450              0x14d4      17       x
+main.c                                       450              0x14d4      18       x
+main.c                                       450              0x14d4      19
+main.c                                       450              0x14d8      20
+main.c                                       484              0x14e2      21       x
+main.c                                       484              0x14e2      22
+main.c                                       484              0x14ee      23
+main.c                                       488              0x14f0      24       x
+main.c                                       488              0x14f0      25
+main.c                                       490              0x14fc      26
+main.c                                       497              0x1500      27
+main.c                                       501              0x151a      28       x
+main.c                                       501              0x151a      29
+main.c                                       501              0x1520      30
+main.c                                       501              0x152a      31       x
+main.c                                       502              0x152e      32       x
+main.c                                       502              0x152e      33
+main.c                                       502              0x1552      34       x
+main.c                                       503              0x1552      35
+main.c                                       502              0x1556      36
+main.c                                       503              0x155c      37
+main.c                                       484              0x1572      38       x
+main.c                                       490              0x157a      39       x
+main.c                                       490              0x157a      40
+main.c                                       490              0x1580      41       x
+main.c                                       450              0x1580      42       x
+main.c                                       450              0x1580      43       x
+main.c                                       450              0x1580      44
+main.c                                       450              0x1584      45
+main.c                                       491              0x1590      46       x
+main.c                                       491              0x1590      47
+main.c                                       492              0x1596      48       x
+main.c                                       492              0x1596      49       x
+main.c                                       493              0x1596      50       x
+main.c                                       497              0x1596      51       x
+main.c                                       497              0x1596      52
+main.c                                       497              0x159a      53
+main.c                                       324              0x15a0      54       x
+main.c                                       324              0x15a0      55       x
+main.c                                       324              0x15a0      56       x
+main.c                                       324              0x15a0      57       x
+main.c                                       324              0x15a0      58       x
+main.c                                       324              0x15a0      59       x
+main.c                                       325              0x15a0      60       x
+main.c                                       325              0x15a0      61
+main.c                                       325              0x15aa      62
+main.c                                       325              0x15b0      63
+main.c                                       325              0x15ce      64       x
+main.c                                       477              0x15d6      65
+main.c                                       497              0x15da      66
+main.c                                       331              0x15dc      67
+main.c                                       497              0x15de      68
+main.c                                       497              0x15e4      69
+
+main.c                                      2017                   0               x
+main.c                                      2017                   0       1       x
+main.c                                      2017                   0       2
+main.c                                      2017                   0       3
+main.c                                      2017                   0       4
+
+main.c                                      2018              0x15e4               x
+main.c                                      2018              0x15e4       1       x
+main.c                                      2018              0x15e4       2
+main.c                                      2018              0x15ec       3
+
+main.c                                      1421              0x15ec               x
+main.c                                      1422              0x15ec       1       x
+main.c                                      1421              0x15ec       2
+main.c                                      1421              0x15f2       3
+main.c                                      1420              0x15f4       4       x
+main.c                                        43              0x15f4       5       x
+main.c                                      1423              0x15f6       6       x
+main.c                                      1423              0x15f6       7
+main.c                                      1423              0x15fc       8       x
+main.c                                      1423              0x15fc       9
+main.c                                      1425              0x1600      10
+main.c                                      1424              0x1608      11       x
+main.c                                      1424              0x1608      12
+main.c                                      1424              0x160e      13       x
+main.c                                      1424              0x1618      14       x
+main.c                                      1425              0x1618      15
+main.c                                      1425              0x161a      16
+
+main.c                                      1968              0x161a               x
+
+./editor.bas:[++]
+editor.bas                                     1              0x161a       1       x
+
+./main.c:[++]
+main.c                                      1968              0x161a       2
+
+./editor.bas:[++]
+editor.bas                                     1              0x161c       3
+
+./main.c:[++]
+main.c                                      1968              0x161e       4
+
+./editor.bas:[++]
+editor.bas                                     1              0x1622       5
+editor.bas                                     1              0x1628       6
+editor.bas                                     1              0x162c       7       x
+
+./main.c:[++]
+main.c                                      1968              0x162c       8
+
+./editor.bas:[++]
+editor.bas                                     1              0x165c       9
+editor.bas                                     1              0x165e      10       x
+editor.bas                                     1              0x166c      11       x
+editor.bas                                     1              0x166c      12
+
+./main.c:[++]
+main.c                                       418              0x167a      13
+
+./editor.bas:[++]
+editor.bas                                     1              0x167c      14
+editor.bas                                     1              0x167e      15       x
+
+./main.c:[++]
+main.c                                       418              0x167e      16       x
+main.c                                       418              0x167e      17
+main.c                                       418              0x1680      18       x
+main.c                                      1616              0x1686      19
+main.c                                       419              0x1688      20       x
+
+./editor.bas:[++]
+editor.bas                                     1              0x1688      21       x
+editor.bas                                     1              0x1688      22
+
+./main.c:[++]
+main.c                                       418              0x1690      23
+
+./editor.bas:[++]
+editor.bas                                     1              0x1692      24
+editor.bas                                     1              0x1698      25       x
+
+./main.c:[++]
+main.c                                      1609              0x1698      26       x
+main.c                                       418              0x1698      27       x
+main.c                                       419              0x1698      28       x
+main.c                                      1610              0x1698      29       x
+main.c                                       418              0x1698      30       x
+main.c                                       418              0x1698      31
+main.c                                      1610              0x169a      32
+main.c                                       419              0x16a6      33       x
+main.c                                      1610              0x16a6      34
+main.c                                      1614              0x16ac      35       x
+main.c                                      1614              0x16ac      36
+main.c                                      1614              0x16b0      37
+main.c                                      1616              0x16b4      38       x
+main.c                                       325              0x16bc      39
+main.c                                       325              0x16c4      40
+
+./editor.bas:[++]
+editor.bas                                     2              0x16ce      41
+
+./main.c:[++]
+main.c                                       325              0x16d2      42
+
+./editor.bas:[++]
+editor.bas                                     1              0x16d6      43       x
+editor.bas                                     2              0x16d6      44       x
+editor.bas                                     2              0x16d6      45
+editor.bas                                     2              0x16da      46       x
+editor.bas                                     2              0x16da      47
+editor.bas                                     2              0x16dc      48
+editor.bas                                     2              0x16de      49
+editor.bas                                     2              0x16e0      50       x
+
+./main.c:[++]
+main.c                                      1506              0x16e0      51       x
+main.c                                      1505              0x16e0      52       x
+main.c                                      1506              0x16e0      53
+
+./editor.bas:[++]
+editor.bas                                     2              0x16e4      54       x
+editor.bas                                     2              0x16e4      55
+editor.bas                                     2              0x16e6      56       x
+
+./main.c:[++]
+main.c                                      1511              0x16ea      57       x
+main.c                                      1511              0x16ea      58
+main.c                                      1511              0x16ee      59       x
+main.c                                      1426              0x16ee      60       x
+main.c                                      1426              0x16ee      61       x
+main.c                                      1513              0x16fa      62       x
+
+./editor.bas:[++]
+editor.bas                                     2              0x1700      63       x
+
+./main.c:[++]
+main.c                                      1427              0x1700      64       x
+main.c                                      1427              0x1704      65       x
+main.c                                      1422              0x1704      66       x
+main.c                                      1420              0x1704      67       x
+main.c                                        43              0x1704      68       x
+main.c                                      1423              0x1708      69       x
+main.c                                      1424              0x1708      70       x
+
+./editor.bas:[++]
+editor.bas                                     2              0x1708      71       x
+editor.bas                                     2              0x1708      72
+editor.bas                                     3              0x1712      73       x
+editor.bas                                     3              0x1714      74
+editor.bas                                     3              0x1718      75       x
+editor.bas                                     3              0x1718      76
+
+./main.c:[++]
+main.c                                      1620              0x1728      77       x
+main.c                                      1620              0x1728      78
+main.c                                       411              0x1736      79       x
+main.c                                       412              0x1736      80       x
+main.c                                       412              0x1736      81
+main.c                                       927              0x1742      82       x
+main.c                                       927              0x1742      83       x
+main.c                                       927              0x1742      84       x
+main.c                                       928              0x1742      85       x
+main.c                                       928              0x1742      86
+main.c                                       939              0x1746      87       x
+main.c                                       949              0x1746      88       x
+main.c                                       418              0x1746      89       x
+main.c                                       419              0x1746      90       x
+main.c                                       949              0x1746      91       x
+main.c                                       418              0x1746      92       x
+main.c                                       419              0x1746      93       x
+main.c                                       950              0x1746      94       x
+main.c                                       951              0x1746      95       x
+main.c                                       951              0x1746      96
+main.c                                       951              0x174c      97
+main.c                                       951              0x1752      98       x
+main.c                                       951              0x1752      99       x
+main.c                                       887              0x1752     100       x
+main.c                                       887              0x1752     101       x
+main.c                                       887              0x175c     102
+main.c                                       887              0x1768     103
+main.c                                       887              0x1770     104
+main.c                                       952              0x177c     105       x
+main.c                                       952              0x177c     106       x
+main.c                                       952              0x177c     107
+main.c                                       325              0x1788     108
+main.c                                       325              0x178c     109
+main.c                                       952              0x1790     110
+main.c                                      1021              0x1792     111       x
+main.c                                       415              0x1792     112       x
+main.c                                      1021              0x1792     113       x
+main.c                                       415              0x1792     114       x
+main.c                                      1021              0x1792     115       x
+main.c                                       343              0x1792     116       x
+main.c                                       324              0x1792     117       x
+main.c                                       324              0x1792     118       x
+main.c                                       324              0x1792     119       x
+main.c                                       324              0x1792     120       x
+main.c                                       324              0x1792     121       x
+main.c                                       324              0x1792     122       x
+main.c                                       325              0x1792     123       x
+main.c                                       325              0x1792     124
+main.c                                       952              0x1794     125
+main.c                                       325              0x1798     126
+main.c                                       325              0x17ae     127       x
+main.c                                      1426              0x17b6     128       x
+
+./editor.bas:[++]
+editor.bas                                     2              0x17c0     129
+
+./main.c:[++]
+main.c                                      1495              0x17ce     130
+
+./editor.bas:[++]
+editor.bas                                     2              0x17e0     131
+
+./main.c:[++]
+main.c                                      1512              0x17e4     132       x
+main.c                                      1505              0x17e4     133       x
+main.c                                      1495              0x17e4     134       x
+main.c                                      1495              0x17e4     135       x
+main.c                                      1495              0x17e4     136
+main.c                                      1497              0x17e8     137
+main.c                                      1495              0x17ec     138
+main.c                                      1496              0x17ee     139       x
+main.c                                      1497              0x17ee     140       x
+main.c                                      1497              0x17f2     141
+main.c                                      1497              0x17f6     142       x
+main.c                                       402              0x17f6     143       x
+main.c                                       403              0x17f6     144       x
+main.c                                       404              0x17f6     145       x
+main.c                                       404              0x17f6     146       x
+main.c                                       404              0x17f6     147       x
+main.c                                       404              0x17f6     148       x
+main.c                                       404              0x17f6     149       x
+main.c                                       404              0x17f6     150
+main.c                                       405              0x17fc     151
+main.c                                       405              0x1800     152
+main.c                                       404              0x1804     153
+main.c                                       405              0x1806     154       x
+main.c                                       405              0x1806     155       x
+main.c                                       406              0x1806     156       x
+main.c                                       406              0x1806     157
+main.c                                       406              0x180a     158       x
+main.c                                       407              0x1812     159       x
+main.c                                       407              0x1812     160
+main.c                                       408              0x181a     161       x
+main.c                                      1512              0x181a     162       x
+main.c                                      1512              0x181a     163
+main.c                                      1512              0x181e     164       x
+main.c                                      1512              0x181e     165
+main.c                                      1512              0x1822     166
+main.c                                      1512              0x1826     167       x
+main.c                                      1426              0x1826     168       x
+main.c                                      1426              0x1826     169       x
+main.c                                      1512              0x182e     170       x
+main.c                                      1498              0x1838     171       x
+main.c                                      1498              0x1838     172
+main.c                                      1498              0x1840     173       x
+main.c                                      1499              0x1840     174       x
+main.c                                      1499              0x1840     175
+main.c                                      1500              0x1846     176
+main.c                                      1501              0x184a     177
+main.c                                      1499              0x1852     178
+main.c                                      1500              0x1854     179       x
+main.c                                      1501              0x1854     180       x
+main.c                                      1501              0x1854     181
+main.c                                      1501              0x1864     182
+main.c                                      1502              0x1868     183       x
+main.c                                      1502              0x1868     184
+main.c                                      1502              0x186c     185       x
+main.c                                      1512              0x1874     186       x
+main.c                                      1430              0x1878     187       x
+main.c                                      1430              0x1878     188
+main.c                                      1430              0x187a     189
+main.c                                      1430              0x187c     190
+main.c                                      1430              0x1880     191       x
+main.c                                      1426              0x1888     192       x
+main.c                                       887              0x1892     193
+main.c                                       887              0x1898     194
+main.c                                       887              0x18ac     195
+main.c                                       887              0x18b8     196       x
+main.c                                       887              0x18b8     197       x
+main.c                                       951              0x18b8     198       x
+main.c                                       415              0x18b8     199       x
+main.c                                       951              0x18b8     200       x
+main.c                                       415              0x18b8     201       x
+main.c                                       951              0x18b8     202       x
+main.c                                       887              0x18b8     203
+main.c                                       951              0x18c0     204
+main.c                                       861              0x18c6     205
+main.c                                       951              0x18ca     206
+main.c                                      1621              0x18de     207       x
+main.c                                       861              0x18de     208       x
+main.c                                       861              0x18de     209
+main.c                                       861              0x18e0     210       x
+main.c                                       331              0x18e8     211       x
+main.c                                       331              0x18e8     212
+main.c                                      1621              0x18ec     213       x
+main.c                                       861              0x18ec     214       x
+main.c                                       331              0x18ec     215
+main.c                                       865              0x18f0     216
+main.c                                       865              0x18fc     217       x
+main.c                                       865              0x18fc     218
+main.c                                       865              0x1904     219
+main.c                                       865              0x1914     220
+main.c                                       862              0x191e     221       x
+main.c                                       864              0x191e     222       x
+main.c                                       864              0x191e     223
+main.c                                       864              0x1922     224
+main.c                                       864              0x1926     225       x
+main.c                                       864              0x1926     226
+main.c                                       864              0x1936     227
+main.c                                       864              0x1946     228
+main.c                                      1623              0x194a     229       x
+main.c                                      1624              0x1970     230       x
+main.c                                       418              0x1970     231       x
+main.c                                       419              0x1970     232       x
+main.c                                      1624              0x1970     233
+main.c                                      1624              0x1980     234
+
+./editor.bas:[++]
+editor.bas                                     3              0x1988     235
+editor.bas                                     1              0x198c     236       x
+editor.bas                                     4              0x198c     237       x
+editor.bas                                     4              0x198c     238
+editor.bas                                     4              0x198e     239
+editor.bas                                     4              0x1990     240
+editor.bas                                     4              0x1992     241       x
+
+./main.c:[++]
+main.c                                      1624              0x1994     242
+main.c                                      1624              0x199a     243
+
+main.c                                      2014              0x199a               x
+main.c                                      2014              0x199a       1       x
+main.c                                        42              0x199a       2       x
+main.c                                      2017              0x199a       3       x
+main.c                                      2014              0x199a       4
+main.c                                      2017              0x199c       5
+main.c                                      2014              0x199c       6
+main.c                                      2017              0x199e       7
+main.c                                      2014              0x19a2       8       x
+main.c                                      2014              0x19a4       9       x
+
+main.c                                      2019                   0               x
+main.c                                      2019                   0       1       x
+main.c                                      2019                   0       2
+main.c                                      2019                   0       3
+
+main.c                                      2020                   0               x
+main.c                                      2020                   0       1       x
+main.c                                      2020                   0       2
+main.c                                      2020                   0       3
+
+main.c                                      2021                   0               x
+main.c                                      2021                   0       1       x
+main.c                                      2021                   0       2
+main.c                                      2021                   0       3
+main.c                                      2021                   0       4
+
+
