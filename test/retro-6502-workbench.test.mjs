@@ -16,6 +16,7 @@ import {createM6502Adapter} from 'bw-board/m6502-adapter.js';
 import {extract6502Machine} from 'bw-board/m6502-extract.js';
 import {createI8086Adapter} from 'bw-board/i8086-adapter.js';
 import {extract8086Machine} from 'bw-board/i8086-extract.js';
+import {extractZ80Machine} from 'bw-board/z80-extract.js';
 import {BLINK8086} from 'bw-board/i8086-machine.js';
 import {checkZ80Bench} from '../scripts/lib/circuit-retro-lessons.mjs';
 import {warningsBadge, warningsView} from '../overlay/scratch-gui/src/lib/circuit-panels-model.js';
@@ -380,15 +381,19 @@ test('the extracted 8086 drives the seated LEDs on the physical board', () => {
     assert.equal(panel.getWidget('PC GPIO').state.value, 42, 'cleanup preserves the replacement');
 });
 
-test('the shipped Z80 USB-FIFO bench seats its hardware and exercises the LED walk and all DIP bits', async () => {
-    const id = 'z80-pd-bench';
-    const {files} = index.find(item => item.id === id);
+function z80UsbFifoBench () {
+    const {files} = index.find(item => item.id === 'z80-pd-bench');
     for (const kind of ['74hc32', '74hc374', '74hc244', 'dip_switch']) {
         const sidecar = new URL(`./parts-data/${kind}.json`, cui);
         registerSidecar(JSON.parse(readFileSync(sidecar)));
     }
     const circuit = Circuit.fromJSON(json(examples, files.circuit));
     assert.equal(circuit.netlistError, null);
+    return {files, circuit};
+}
+
+test('the shipped Z80 USB-FIFO bench seats its hardware and exercises the LED walk and all DIP bits', async () => {
+    const {files, circuit} = z80UsbFifoBench();
     for (const [boardId, parts] of [
         ['bb1', ['cpu', 'ram', 'rom']],
         ['bb2', ['glue1', 'glue2', 'glue3', 'glue4']],
@@ -404,7 +409,7 @@ test('the shipped Z80 USB-FIFO bench seats its hardware and exercises the LED wa
     }
     assertSeated(circuit, 'dip1', Array.from({length: 4}, (_, bit) => [`s${bit}_a`, `s${bit}_b`]).flat());
     circuit.setPower(true);
-    const result = await checkZ80Bench({id, rom: files.rom}, circuit, fileURLToPath(examples));
+    const result = await checkZ80Bench({id: 'z80-pd-bench', rom: files.rom}, circuit, fileURLToPath(examples));
     assert.equal(result.status, 'pass', JSON.stringify(result.checks));
 });
 
@@ -507,6 +512,72 @@ function frameClock(t) {
         }
     };
 }
+
+test('the wired Z80 runner waits for Run and drives the same breadboard after loading Switch Mirror', async t => {
+    const {circuit, files} = z80UsbFifoBench();
+    const board = circuit.board;
+    const config = extractZ80Machine({parts: circuit.parts, wires: circuit.wires.map(flatWire)});
+    assert.ok(config.ok, config.reasons.join(', '));
+    const runtime = {circuitBoard: board};
+    const runners = [];
+    t.after(() => runners.forEach(runner => runner.destroy()));
+    const clock = frameClock(t);
+    const makeRunner = bootMedia => {
+        const runner = createDebugRunner({vm: {runtime}, targetKind: 'z80', machineConfig: config, bootMedia});
+        runners.push(runner);
+        return runner;
+    };
+    const leds = () => Array.from({length: 8}, (_, bit) =>
+        board.ledBrightnessNow(`led${bit}`) > 0.1 ? 1 << bit : 0).reduce((a, b) => a | b, 0);
+
+    const walk = makeRunner({slot: 'rom', name: files.rom, wiredZ80Board: board,
+        bytes: readFileSync(new URL(files.rom, examples))});
+    await walk.start({paused: true});
+    assert.equal(walk.state().phase, 'paused', walk.state().message);
+    assert.equal(runtime.bwRunBoard, board);
+    assert.equal(clock.pending(), 0);
+    const pausedAt = walk.timeMs();
+    clock.advance();
+    assert.equal(walk.timeMs(), pausedAt);
+    assert.equal(leds(), 0);
+
+    walk.resume();
+    for (let frame = 0; frame < 20 && !leds(); frame++) clock.advance();
+    assert.equal(leds(), 1);
+    walk.pause();
+    const heldAt = walk.timeMs();
+    clock.advance();
+    assert.equal(walk.timeMs(), heldAt);
+    assert.equal(leds(), 1);
+    walk.destroy();
+
+    const mirror = makeRunner({slot: 'rom', name: 'z80-mirror.bin', bytes: readFileSync(new URL('z80-mirror.bin', roms))});
+    await mirror.start();
+    assert.equal(mirror.state().phase, 'running', mirror.state().message);
+    assert.equal(mirror.board(), board);
+    for (const switches of [5, 8, 0]) {
+        circuit.setPartParam('dip1', 'switches', switches);
+        clock.advance();
+        assert.equal(leds(), switches);
+    }
+});
+
+test('a queued Z80 ROM refuses a replacement board before CPU execution', async t => {
+    const original = z80UsbFifoBench().circuit;
+    const replacement = z80UsbFifoBench().circuit;
+    const machineConfig = extractZ80Machine({parts: original.parts, wires: original.wires.map(flatWire)});
+    assert.ok(machineConfig.ok, machineConfig.reasons.join(', '));
+    const runtime = {circuitBoard: replacement.board};
+    const clock = frameClock(t);
+    const runner = createDebugRunner({vm: {runtime}, targetKind: 'z80', machineConfig,
+        bootMedia: {slot: 'rom', wiredZ80Board: original.board, bytes: readFileSync(new URL('z80-mirror.bin', roms))}});
+    t.after(() => runner.destroy());
+    await runner.start();
+    assert.equal(runner.state().phase, 'error');
+    assert.match(runner.state().message, /Z80 circuit changed before boot/);
+    assert.equal(runtime.bwRunBoard, undefined);
+    assert.equal(clock.pending(), 0);
+});
 
 function wiredDisplayRunner (t, id) {
     const {files, circuit, config} = bench(id);
