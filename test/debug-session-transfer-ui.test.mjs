@@ -128,7 +128,7 @@ for (const label of ['active', 'retirement', 'Stop', 'new import request']) {
         const codecs = {[DEBUG_SESSION_SNAPSHOT_CODEC]: structuredSessionSnapshotCodec};
         const bundle = await createDebuggerSessionBundle({
             firmware: new Uint8Array(), source: '', codecs, trace: [], inputs: [],
-            branches: [{branchId: 'external', parentBranchId: null, active: true}],
+            branches: [{branchId: 'external', parentBranchId: null, eventCursor: 0, active: true}],
             checkpoints: [{id: 1, eventCursor: 0, inputCursor: 0, time: {ticks: 0, domain: 'cpu'},
                 codec: DEBUG_SESSION_SNAPSHOT_CODEC, snapshot: {target: {}}}]
         });
