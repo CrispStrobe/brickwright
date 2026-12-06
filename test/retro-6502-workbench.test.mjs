@@ -722,6 +722,24 @@ for (const action of ['stop', 'destroy']) {
     });
 }
 
+test('after a same-board handoff, only the replacement debugger can edit target breakpoints', async t => {
+    const {board, createRunner} = z80RunBoardFixture(t);
+    const previous = createRunner(board);
+    const current = createRunner(board);
+    await previous.start({paused: true});
+    assert.equal(previous.state().phase, 'paused', previous.state().message);
+    assert.equal(previous.toggleAddressBreakpoint(1), true);
+    assert.equal(previous.toggleWatchpoint('mem', 0x8000).added, true);
+    await current.start({paused: true});
+    assert.equal(current.state().phase, 'paused', current.state().message);
+    assert.equal(previous.toggleAddressBreakpoint(1), false);
+    assert.equal(previous.toggleWatchpoint('mem', 0x8000).code, 'circuit-owned');
+    assert.deepEqual(previous.addressBreakpoints(), [1]);
+    assert.equal(previous.watchpoints().length, 1);
+    assert.equal(current.toggleAddressBreakpoint(2), true);
+    assert.equal(current.toggleWatchpoint('mem', 0x8001).added, true);
+});
+
 for (const [command, args] of [
     ['pause', []],
     ['resume', []],

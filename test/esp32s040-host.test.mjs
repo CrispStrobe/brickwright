@@ -323,6 +323,7 @@ function runnerLifecycle ({pauseAt, firmware = {name: 'test.bin', bytes: Uint8Ar
         const cancelCp2Recording = noop;
         const beginForwardBranch = () => ({accepted: true}), reverseContinue = {reset: noop};
         const resetEventBreakpointRuntime = noop, syncBreakpoints = noop, subscribeBreakpoints = () => noop;
+        const listBreakpoints = () => [];
         const boardTimeBase = () => 0, schedule = () => {counts.scheduled++;}, unschedule = noop;
         const build = () => {counts.compiled++; throw new Error('unexpected compiler request');};
         const i8086ExecutionLifetime = {abort: noop}, i8086Execution = {release: noop};
