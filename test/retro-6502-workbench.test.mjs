@@ -758,6 +758,28 @@ for (const [command, args] of [
     });
 }
 
+test('a superseded wired debugger refuses history mutations before looking up or restoring a checkpoint', async t => {
+    const {board, runtime, clock, createRunner} = z80RunBoardFixture(t);
+    const previous = createRunner(board);
+    const current = createRunner(board);
+    await previous.start({paused: true});
+    await current.start({paused: true});
+    const oldTime = previous.timeMs();
+    for (const [command, args] of [
+        ['restoreDebugCheckpoint', [0]], ['activateDebugBranch', [{branchId: 'main', eventCursor: 0}]],
+        ['reverseDebugToEvent', [0]], ['reverseDebugToCycle', [0]],
+        ['reverseStepDebugInstruction', []], ['reverseStepDebugCycle', []],
+        ['reverseContinueDebug', []], ['seekSelectedDebugEvent', []],
+        ['startDebugBisection', []], ['restoreCorrelatedDebugTargets', []]
+    ]) {
+        assert.equal((await previous[command](...args)).code, 'circuit-owned', command);
+    }
+    assert.equal(runtime.bwRunBoard, board);
+    assert.equal(previous.timeMs(), oldTime);
+    assert.equal(current.state().phase, 'paused');
+    assert.equal(clock.pending(), 0);
+});
+
 test('releasing the board does not let a superseded debugger resume by itself', async t => {
     const {board, runtime, clock, createRunner} = z80RunBoardFixture(t);
     const previous = createRunner(board);

@@ -313,7 +313,7 @@ function runnerLifecycle ({pauseAt, firmware = {name: 'test.bin', bytes: Uint8Ar
         let board = null, target = null, session = null, symbols = null, destroyed = false;
         let releaseEsp32S040Target = null;
         let engineNotes = [], serialLines = [], variableTable = [], pinTable = [], status = {};
-        let hddSnapshotOwner = {}, serialTerminal, serialEsc, terminalOutput, linuxProgressWatch;
+        let sessionOperationOwner = {}, serialTerminal, serialEsc, terminalOutput, linuxProgressWatch;
         let imageProvenance, boardBaseNs, reverseCursor, blockOf, yieldOf;
         let unsubscribeBps, unsubscribeDebugEvents, unsubscribeDebugInputs, debugEventsTarget;
         let i8086ExecutionResult, activeRunTo, runToTarget, runToController;
