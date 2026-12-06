@@ -194,18 +194,22 @@ export async function checkZ80Bench (bench, circuit, examples) {
     const rom = await readFile(join(examples, bench.rom));
     const adapter = createZ80Adapter({config: {clockHz: 4_000_000, ...config}, rom});
     adapter.attachBoard(boardAtClockOrigin(circuit.board));
+    checks.push(eq('port zero reads the DIP buffer and writes the LED latch',
+        [{kind: 'latch', name: 'latch1', at: 0}, {kind: 'buffer', name: 'in1', at: 0}], config.ports));
+    checks.push(eq('latch output LEDs are dark at reset', 0, leds()));
     const walking = [];
-    for (let sample = 0; sample < 120 && walking.length < 8; sample++) {
+    const expectedWalk = [1, 2, 4, 8, 16, 32, 64, 128, 1];
+    for (let sample = 0; sample < 120 && walking.length < expectedWalk.length; sample++) {
         adapter.advanceNs(20_000_000);
         const mask = leds();
         if (mask && mask !== walking.at(-1)) walking.push(mask);
     }
-    checks.push(eq('bundled ROM walks the wired latch output LEDs', [1, 2, 4, 8, 16, 32, 64, 128], walking));
+    checks.push(eq('bundled ROM walks the wired latch output LEDs and repeats', expectedWalk, walking));
 
     const mirror = await readFile(join(examples, '../static/roms/z80-mirror.bin'));
     const mirrorAdapter = createZ80Adapter({config: {clockHz: 4_000_000, ...config}, rom: mirror});
     mirrorAdapter.attachBoard(boardAtClockOrigin(circuit.board));
-    for (const mask of [5, 2, 0]) {
+    for (const mask of [5, 1, 2, 4, 8, 15, 0]) {
         circuit.setPartParam('dip1', 'switches', mask);
         mirrorAdapter.advanceNs(200_000);
         checks.push(eq(`Switch Mirror sends DIP pattern ${mask} to the latch and LEDs`, mask, leds()));
