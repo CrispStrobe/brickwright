@@ -235,25 +235,33 @@ test('the debugger can cancel a media launch with a legacy completion object', a
         bootCompletion: {resolve () {}, reject () {}}}}), false);
 });
 
-function wiredGalleryHost () {
+function wiredGalleryHost (onDispatch = () => {}) {
     const source = readFileSync(TAB, 'utf8');
     const body = scopeAfter(source, 'handleWiredBootReady = (data, board, result) => {');
     const events = [];
-    const window = {dispatchEvent: event => events.push(event)};
     const handler = new Function('data', 'board', 'result', 'window', 'CustomEvent', body.slice(1, -1));
     const host = {props: {vm: {runtime: {}}}, state: {},
         setState(patch) { Object.assign(this.state, patch); }};
+    const window = {dispatchEvent(event) {
+        events.push(event);
+        onDispatch(event, host);
+    }};
     const ready = (data, board, result = {ok: true}) => handler.call(host, data, board, result, window, CustomEvent);
     return {events, host, ready};
 }
 
-for (const paired of [false, true]) {
-    test(`the ${paired ? 'paired lesson' : 'gallery'} Z80 ROM stays bound to its extracted board`, () => {
+for (const [label, kind, boardKey, paired] of [
+    ['gallery Z80', 'z80', 'wiredZ80Board', false],
+    ['paired Z80 lesson', 'z80', 'wiredZ80Board', true],
+    ['gallery 65C02', 'eater6502', 'wired6502Board', false],
+    ['gallery 8086', 'i8086', 'wired8086Board', false]
+]) {
+    test(`the ${label} ROM stays bound to its extracted board`, () => {
         const {events, host, ready} = wiredGalleryHost();
         const data = {};
         const board = {};
         const completion = {resolve() {}, reject() {}};
-        const media = {kind: 'z80', slotId: 'rom', startPaused: !paired,
+        const media = {kind, slotId: 'rom', startPaused: !paired,
             ...(paired ? {bootCompletion: completion} : {})};
         host.state.circuitData = data;
         host._wiredExample = {data, media};
@@ -263,12 +271,45 @@ for (const paired of [false, true]) {
         assert.equal(host.props.vm.runtime.circuitBoard, board);
         assert.deepEqual(events.map(event => event.type), ['bw-board-ready', 'bw-machine-media-load']);
         assert.equal(events[1].detail, media);
-        assert.equal(media.wiredZ80Board, board);
+        assert.equal(media[boardKey], board);
         assert.equal(media.startPaused, !paired);
         if (paired) assert.equal(media.bootCompletion, completion);
         else assert.equal(typeof media.bootCompletion.reject, 'function');
     });
 }
+
+for (const [label, replace] of [
+    ['the board', host => { host.props.vm.runtime.circuitBoard = {}; }],
+    ['the committed example', host => { host.state.circuitData = {}; }],
+    ['the VM', host => { host.props.vm = {runtime: {...host.props.vm.runtime}}; }]
+]) {
+    test(`board-ready listeners that replace ${label} cancel the queued ROM and source attachment`, () => {
+        const {events, host, ready} = wiredGalleryHost((event, owner) => {
+            if (event.type === 'bw-board-ready') replace(owner);
+        });
+        const data = host.state.circuitData = {};
+        const cancelled = [];
+        const attachment = {resolve: () => assert.fail('obsolete source attachment resolved'),
+            cancel: () => cancelled.push('source')};
+        const media = {kind: 'eater6502', bootCompletion: {cancel: () => cancelled.push('ROM')}};
+        host._wiredExample = {data, media, attachment, isCurrent: () => true};
+        ready(data, {});
+        assert.deepEqual(events.map(event => event.type), ['bw-board-ready']);
+        assert.deepEqual(cancelled, ['source', 'ROM']);
+    });
+}
+
+test('a queued circuit replaced before extraction cannot publish its board or ROM', () => {
+    const {events, host, ready} = wiredGalleryHost();
+    const data = host.state.circuitData = {};
+    let cancelled = 0;
+    const media = {kind: 'i8086', bootCompletion: {cancel: () => cancelled++}};
+    host._wiredExample = {data, media, isCurrent: () => false};
+    ready(data, {});
+    assert.deepEqual(events, []);
+    assert.equal(host.props.vm.runtime.circuitBoard, undefined);
+    assert.equal(cancelled, 1);
+});
 
 test('a refused Z80 extraction reports the reason without dispatching the ROM', () => {
     const {events, host, ready} = wiredGalleryHost();

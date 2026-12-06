@@ -339,26 +339,37 @@ for (const [label, media, phase] of [
     });
 }
 
-test('a replaced wired 8086 example cancels while checking ROM compatibility', async t => {
-    const f = fixture(t);
-    const media = {kind: 'i8086', slotId: 'rom', wiredExample: true, bytes: Uint8Array.of(0x90)};
-    const panel = bindCircuitDebugger(f, {media, machine: {kind: 'i8086', config: {}}});
-    panel._lastMediaDetail = null;
-    panel._ownsCodeMedia = () => true;
-    const helpers = Promise.withResolvers();
-    const body = scopeAfter(debuggerSource, 'async _bootFromMedia (e) {');
-    const importSite = "import('../../lib/bw-debug/i8086-media-hardware.js')";
-    assert.ok(body.includes(importSite));
-    const boot = new Function('window', 'loadHardware', 'confirmAsync',
-        `return async function (e) ${body.replace(importSite, 'loadHardware()')};`)(
-        f.browser, () => helpers.promise, () => assert.fail('obsolete ROM prompted for a target'));
-    const pending = boot.call(panel, {detail: media});
-    assert.equal(panel._lastMediaDetail, media, 'the media request entered the hardware import');
-    f.host.handleCircuitFileLoaded();
-    helpers.resolve({isI8086Rom: () => true, i8086CanUseBreadboard: () => false});
-    assert.equal(await pending, false);
-    assert.equal(panel.state.ui.phase, 'idle');
-});
+for (const replaceProject of [true, false]) {
+    const scenario = replaceProject ? 'project replacement' : 'board swap';
+    test(`a queued wired 8086 ROM cannot boot after a ${scenario} during ROM compatibility checks`, async t => {
+        const f = fixture(t);
+        const board = {getParts: () => [{kind: 'i8086'}]};
+        f.vm.runtime.circuitBoard = board;
+        const media = {kind: 'i8086', slotId: 'rom', wiredExample: true, wired8086Board: board,
+            bytes: Uint8Array.of(0x90)};
+        const panel = bindCircuitDebugger(f, {media, machine: {kind: 'i8086', config: {}}});
+        panel._lastMediaDetail = null;
+        panel._ownsCodeMedia = () => true;
+        const helpers = Promise.withResolvers();
+        const body = scopeAfter(debuggerSource, 'async _bootFromMedia (e) {');
+        const importSite = "import('../../lib/bw-debug/i8086-media-hardware.js')";
+        assert.ok(body.includes(importSite));
+        const boot = new Function('window', 'loadHardware', 'confirmAsync',
+            `return async function (e) ${body.replace(importSite, 'loadHardware()')};`)(
+            f.browser, () => helpers.promise, () => assert.fail('obsolete ROM prompted for a target'));
+        const pending = boot.call(panel, {detail: media});
+        assert.equal(panel._lastMediaDetail, media, 'the media request entered the hardware import');
+        if (replaceProject) f.host.handleCircuitFileLoaded();
+        else f.vm.runtime.circuitBoard = {...board};
+        helpers.resolve({isI8086Rom: () => true, i8086CanUseBreadboard: () => true});
+        if (replaceProject) {
+            assert.equal(await pending, false);
+            assert.equal(panel.state.ui.phase, 'idle');
+        } else {
+            await assert.rejects(pending, /8086 circuit changed before boot/);
+        }
+    });
+}
 
 function galleryReplacement (t, {cpu = 'resistor', wired = true, readCircuit, hasRom = false, romOk = true} = {}) {
     const f = fixture(t);

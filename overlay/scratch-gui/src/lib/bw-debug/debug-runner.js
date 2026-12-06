@@ -3809,6 +3809,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         }
 
         const db = virtualHardware || floppyBoot ? {board: null, why: 'virtual PC'} : designerBoard();
+        const wiredBoard = bootMedia?.wired8086Board;
+        if (wiredBoard && db.board !== wiredBoard) throw new Error('The 8086 circuit changed before boot.');
         if (typeof window !== 'undefined') window.__bwMachineBoard = db;
         if (db.board) {
             targetOpts.board = boardAtClockOrigin(db.board);

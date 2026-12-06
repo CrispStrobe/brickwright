@@ -454,7 +454,11 @@ class DebugPanel extends React.Component {
                     } catch { /* The runner reports malformed Intel HEX in the Debugger. */ }
                 }
                 if (this._lastMediaDetail !== e.detail || !ownsLaunch()) return cancelLaunch();
-                const currentParts = this.props.vm?.runtime?.circuitBoard?.getParts?.() || [];
+                const circuitBoard = this.props.vm?.runtime?.circuitBoard;
+                if (e.detail?.wired8086Board && circuitBoard !== e.detail.wired8086Board) {
+                    throw new Error('The 8086 circuit changed before boot.');
+                }
+                const currentParts = circuitBoard?.getParts?.() || [];
                 const hasWiredRoute = currentParts.some(part => ['i8086', '8086', 'i8088', '8088'].includes(part.kind)) &&
                     i8086CanUseBreadboard(board, image);
                 const wiredExample = e.detail.wiredExample === true;
@@ -479,6 +483,7 @@ class DebugPanel extends React.Component {
                 ? (linuxSnapshot instanceof Uint8Array ? linuxSnapshot : new Uint8Array(linuxSnapshot)) : null,
             profile: profile || null,
             i8086Hardware,
+            wired8086Board: e.detail?.wired8086Board,
             i8086Assembly,
             asmBlink: e.detail?.asmBlink,
             codeRoute: Boolean(e.detail?.codeRoute),

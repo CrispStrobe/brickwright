@@ -1946,7 +1946,7 @@ class CircuitTab extends React.Component {
                 (pending.type === 'asm' || media.slotId === 'rom') && !media.profile && !media.spectrum &&
                 !media.machineConfig6502 && !media.machineConfigZ80 && !media.machineConfig8086));
         const retireRunner = Boolean(projectReplaced || this.state.board || usesExtractedMap || media?.wiredZ80Board ||
-            media?.wired6502Board || media?.wiredExample || media?.asmBlink?.board);
+            media?.wired6502Board || media?.wired8086Board || media?.wiredExample || media?.asmBlink?.board);
         if (projectReplaced || clearMachine) delete window.__bwMachineExtracted;
         if (retireRunner) {
             delete window.__bwPendingMedia;
@@ -1975,14 +1975,13 @@ class CircuitTab extends React.Component {
         if (!pending || pending.data !== data) return;
         this._wiredExample = null;
         const media = pending.media;
-        if (pending.attachment && !pending.isCurrent()) {
-            pending.attachment.cancel();
-            return;
-        }
-        if (media?.taliRecovery && (media.taliRecoverySignal?.aborted || !pending.isCurrent())) {
-            media.bootCompletion?.cancel?.();
-            return;
-        }
+        const isCurrent = () => this.state.circuitData === data && pending.isCurrent?.() !== false &&
+            !media?.taliRecoverySignal?.aborted;
+        const cancel = () => {
+            pending.attachment?.cancel();
+            media?.bootCompletion?.cancel?.();
+        };
+        if (!isCurrent()) return cancel();
         if (!result.ok || !board) {
             const message = result.reasons?.join(' · ') || 'The circuit could not be attached.';
             this.setState({examplesError: message});
@@ -1993,11 +1992,16 @@ class CircuitTab extends React.Component {
         const runtime = this.props.vm?.runtime;
         if (runtime) runtime.circuitBoard = board;
         window.dispatchEvent(new CustomEvent('bw-board-ready'));
+        const ownsBoard = () => isCurrent() && this.props.vm?.runtime === runtime &&
+            (!runtime || runtime.circuitBoard === board);
+        if (!ownsBoard()) return cancel();
         pending.attachment?.resolve();
         if (!media) return;
         // The debugger attaches asynchronously. Keep the ROM tied to the
         // board that was extracted even if the designer changes meanwhile.
         if (media.kind === 'z80') media.wiredZ80Board = board;
+        if (media.kind === 'eater6502') media.wired6502Board = board;
+        if (media.kind === 'i8086') media.wired8086Board = board;
         if (!media.bootCompletion) {
             // The gallery opens the circuit immediately, but the debugger
             // attaches its ROM asynchronously and can still fail.
@@ -2015,12 +2019,10 @@ class CircuitTab extends React.Component {
             try {
                 media.machineConfig6502 = bindGrayFramebufferToCircuit(
                     {regions: result.regions, chips: result.chips}, media.circuitVideo6502);
-                media.wired6502Board = board;
                 if (media.taliRecovery) {
                     const parts = board.parts;
                     const nets = board.getNets();
-                    media.taliRecoveryIsCurrent = () => pending.isCurrent() && this.state.circuitData === data &&
-                        this.props.vm?.runtime?.circuitBoard === board && board.parts === parts && board.getNets() === nets;
+                    media.taliRecoveryIsCurrent = () => ownsBoard() && board.parts === parts && board.getNets() === nets;
                 }
             } catch (error) {
                 media.bootCompletion?.reject(error);
