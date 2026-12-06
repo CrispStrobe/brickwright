@@ -204,7 +204,13 @@ export async function activateConfig(config, opts = {}) {
     if (xv6 && (cfg.machine !== 'i80386' || bootSlotId !== 'hdd' || !cfg.slots.filesystem || cfg.nativeBlocks)) {
         throw new Error('xv6 needs the functional 386 profile with a boot disk and a filesystem disk.');
     }
+    const sdRef = TARGET_KIND[cfg.machine] === 'eater6502' && cfg.slots['sd-image'];
+    if (sdRef && (bootSlotId !== 'rom' || !Array.isArray(machineConfig?.regions) ||
+        !Array.isArray(machineConfig?.chips) || !machineConfig.chips.some(chip => chip?.kind === 'sdcard'))) {
+        throw new Error('sd-image: a 65C02 ROM and an SD card in the machine map are required');
+    }
     const extraSlots = [...new Set(['bios', 'vga-rom', 'initrd', 'snapshot',
+        ...(sdRef ? ['sd-image'] : []),
         ...(cfg.machine === 'i80386' && machinePreset === 'freedos-vga' ? ['hdd', 'floppy'] : []),
         ...(xv6 ? ['filesystem'] : []),
         ...(cfg.machine === 'i80386' && bootSlotId === 'floppy' ? ['hdd'] : []),
@@ -231,6 +237,11 @@ export async function activateConfig(config, opts = {}) {
         name: cfg.title || bootSlotId,
         profile: SLOT_PROFILE[bootSlotId] || null
     };
+    if (sdRef) {
+        const {bytes} = media['sd-image'];
+        if (!bytes.length) throw new Error('sd-image: image is empty');
+        bootMedia.sdImage = bytes;
+    }
     if (spectrumRoms) {
         const entries = Object.fromEntries([...spectrumRoms, 'tape', 'snapshot']
             .filter(id => cfg.slots[id]).map(id => [id, id === bootSlotId ? resolved.bytes : media[id].bytes]));

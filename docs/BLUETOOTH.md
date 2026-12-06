@@ -32,19 +32,19 @@ Two separate choices, and confusing them wastes days — I did it twice.
 Bluetooth direct, Scratch Link, or a user-run bridge server. Untouched by
 anything below.
 
-**HOW the Scratch Link protocol reaches the radio** is ours, and there are four
-carriers (Settings › "How Scratch Link connects…", `scratchlink-transport.js`):
+**HOW the Scratch Link protocol reaches the radio** is ours, and four
+carriers are available (Settings › "How Scratch Link connects…", `scratchlink-transport.js`):
 
 | carrier | what answers | where |
 |---|---|---|
 | `socket` | our Rust, over `ws://127.0.0.1:20111` | everywhere; the only one in a browser, where it reaches a desktop Scratch Link |
 | `native` | our Rust, over Tauri IPC — no socket at all | the installed app |
 | `auto` (default) | socket first, `native` if it never opens | everywhere |
-| `original` | **the Scratch Foundation's own Swift**, in-process | iPhone, iPad, Mac |
+| `original` | the Scratch Foundation’s Swift BLE session over Tauri IPC | the iPhone and iPad app |
 
-They exist because each has failed somewhere, and any one may be the only one
-that works on a machine nobody has tested. A carrier that cannot run where you
-are is greyed out WITH a reason rather than hidden.
+When Original Scratch Link is selected, BLE uses the Swift session and
+Bluetooth Classic uses the native Rust channel. Other platforms use
+Automatic if a synced preference selects Original Scratch Link.
 
 ```
   extension (navigator.bluetooth)          extension ("scratchlink")      stock Scratch ext
@@ -96,8 +96,8 @@ carry the same JSON-RPC over a native channel because they load
   before it scans and refuses with the reason, so the powered-off case is now a sentence
   rather than a timeout.
 - A failed scan sends **two** notifications: `discoverDidFail` (ours, carries the reason)
-  and `userDidNotPickPeripheral` (Scratch Link's, which the stock `io/ble.js` maps to
-  `PERIPHERAL_SCAN_TIMEOUT`) — so stock extensions stop waiting out their own timeout too.
+  and the legacy `userDidNotPickPeripheral`. Brickwright shows the reason once.
+  Older clients can still use the legacy notification to end the scan.
 - `didDiscoverPeripheral` is now **deduplicated**. blec re-reports every peripheral on each
   200 ms poll, so a 15-second scan announced one hub ~75 times; the outbound channel holds
   64 frames and drops on overflow, so the flood could evict a real reply.
@@ -113,15 +113,101 @@ classroom can do. So **Settings › Connection diagnostics…** opens an in-app 
   replaced, so devtools still see everything,
 - every frame of the BLE JSON-RPC,
 - **Run Bluetooth self-test**: reachability of the local service, `ping`, then the adapter's
-  permission and power state with an actionable sentence,
+  permission and power state, followed by a discovery probe on the selected Scratch Link carrier,
 - **Copy**, with a select-the-text fallback for when WKWebView refuses the clipboard.
 
 Also reachable as `#ble-debug` in the URL and as `window.__brickwrightDiagnostics.open()`.
-The Scratch Link discovery probe uses its own socket. Its device list reflects
-advertisement updates and removals through scan completion, or through the
-probe deadline if discovery is still in progress.
+The discovery probe reports the carrier that opened and, for the Swift plugin,
+the Scratch Link protocol version. It reflects advertisement updates and
+removals through scan completion or the probe deadline. The self-test closes
+any connection it opens and leaves an existing Web Bluetooth session open.
+When Original Scratch Link is selected, the Web Bluetooth shim continues to
+use Brickwright’s service for its adapter and GATT commands.
+
+The connection dialog shows the failure reason when Scratch Link reports one.
+Stock BLE and Bluetooth Classic events carry the extension ID, so a scan or
+connection in one extension cannot update another extension’s dialog. When a
+scan finishes, any hubs still in the list remain selectable. If a Scratch Link
+server provides no completion notification, Brickwright ends the scan after
+15 seconds. The built-in Bluetooth clients discard any unanswered discovery
+request when a scan ends or restarts.
+
+An empty scan releases its connection attempt. Cancelling an active search,
+closing the dialog, or entering the micro:bit update flow also releases any
+pending attempt. Closing the dialog after connecting leaves the hub connected.
+When a Scratch Link carrier has its own device picker, choosing a hub there
+starts pairing with that hub in Brickwright.
+If the built-in BLE or Bluetooth Classic client receives no pairing reply
+within 30 seconds, Brickwright closes the attempt and offers **Try again**. An open connection dialog also
+offers a retry when the connected hub disconnects.
+During a connection, unanswered read, write, send, and notification setup
+requests also time out after 30 seconds. Brickwright closes the stalled
+session, reports which operation timed out, and settles requests still waiting
+on that session.
+
+The built-in BLE client routes a notification by its service and
+characteristic UUIDs. If a carrier omits either ID, Brickwright delivers the
+value only when the matching subscriptions use the same callback.
+Extensions can use `stopNotifications(serviceId, characteristicId)` to
+stop delivery for one subscription. Carriers that support the call also
+unsubscribe on the hub.
+
+## Device and extension coverage
+
+| Device or extension | Bluetooth route |
+|---|---|
+| Scratch micro:bit, LEGO BOOST, WeDo 2.0, Vernier Go Direct | Shared Scratch VM BLE client |
+| Scratch LEGO MINDSTORMS EV3 | Shared Scratch VM Bluetooth Classic client |
+| LEGO SPIKE Prime and Essential | SPIKE extension BLE transports. Legacy SPIKE Prime firmware can use Scratch Link Classic. |
+| WeDo 2.0 Unified | Extension-specific Scratch Link BLE and Web Bluetooth drivers |
+| BOOST Unified | Extension-specific Web Bluetooth driver |
+| EV3 Comprehensive and LEGO NXT | Extension-specific Scratch Link Classic drivers. USB and bridge modes have separate paths. |
+
+The VM lifecycle tests exercise scoped discovery through all five stock
+drivers. They also run a micro:bit sensor update and an EV3 Classic poll over
+simulated Scratch Link. The unified extensions have separate transport tests.
+The Controller's micro:bit and Calliope mini simulators and the micro:bit USB
+firmware updater use separate routes.
+
+The shared VM sends notification starts and stops in order on each BLE
+characteristic. A restart waits for the previous stop before enabling delivery.
+
+The stock micro:bit driver ignores malformed or truncated sensor packets. If
+valid updates stop for 4.5 seconds, the connection dialog reports that the
+micro:bit stopped sending data. Reconnecting clears the previous session's
+sensor and write timers.
+
+The stock Go Direct driver releases sensor listeners and the SDK write timer
+when the BLE session ends. The connection dialog reports SDK setup failures
+and also reports when measurements stop arriving.
+
+The stock BOOST driver ends pending motor actions when a motor detaches or
+the link closes. Each connection has its own firmware query and port mapping
+and sends one health check at a time.
+
+The stock WeDo 2.0 driver cancels scheduled motor commands when a motor
+stops, detaches, or loses its connection. It uses one subscription for input
+values and one battery check at a time, and discards truncated sensor data.
+
+The stock EV3 driver assembles length-prefixed replies from the Bluetooth
+Classic byte stream. It accepts both replies split across reads and multiple
+replies in a single read. Reconnecting clears any partial reply and starts
+with a new device-list poll. That poll retries until the brick replies.
+If no valid poll reply arrives for 4.5 seconds, Brickwright closes the
+connection and shows **Try again**.
 
 ## Gates
+
+The default pull-request source checks run the Bluetooth lifecycle, dialog,
+transport, and protocol tests with simulated peers. The integrated suite also
+compares the installed Scratch VM drivers with the checked-in copies, so a
+missing build-time patch fails the build.
+
+
+On macOS, `node --test test/scratchlink-vendor-integrity.test.mjs` compiles
+the generated Swift session and sends JSON-RPC through the production socket
+shim. The test exercises peer replies, notifications and shutdown without
+opening CoreBluetooth. The unsigned iOS workflow runs it before building the app.
 
 - `test/native-bluetooth.test.mjs` — drives the shim against a fake native server through
   the whole chain (requestDevice → connect → service → characteristic → notify → write),
@@ -230,6 +316,9 @@ Use the chooser again before connecting from a new session.
 Call `await device.forget()` to remove a device from this session and release
 its GATT connection if active. Select that device again to grant it service
 access. Other selected devices keep their grants.
+New connection calls for that device return `NetworkError` while the forget
+request is pending. If the request fails, the existing selection can still
+connect.
 
 Reselect a connected hub with additional `optionalServices` to use them on
 its existing GATT connection. Brickwright refreshes the service list after
@@ -317,6 +406,14 @@ provisional permission. A later matching advertisement can bring it back.
 Once discovery ends or the peer reports a timeout, the chooser closes if it
 has no selectable devices. If a scan fails with devices still listed, the
 chooser keeps the failure message visible while those devices remain selectable.
+For stock Scratch Link, the chooser stops collecting results after 15 seconds
+if the peer hasn't reported completion. Devices already listed remain selectable.
+Cancelling or closing an empty stock chooser releases its scan socket. A
+successful selection keeps the socket open for the connection. Stock Scratch
+Link shares connection and discovery state, so disconnect the current device
+before opening another chooser on that transport.
+A new stock scan or a closed socket expires the previous selection. Use the
+chooser again before reconnecting in either case.
 Cancelling a scan releases its place in the adapter queue. When the transport
 closes, its discovery stops while the native service waits to release any
 connection owned by that session.
@@ -354,6 +451,9 @@ Include any services you intend to access in `filters[].services` or
 shim checks for service-data and exclusion support before scanning and reports
 `NotSupportedError` when the selected Scratch Link peer lacks either requested
 feature.
+Stock Scratch Link requires at least one filter and supports one manufacturer
+identifier per filter. To match any of several identifiers, use a separate
+filter for each one.
 
 ## Our Rust vs the reference, line by line (2026-08-28)
 
@@ -403,6 +503,46 @@ Two things a reader will otherwise rediscover the hard way:
 `scripts/gen-scratchlink-swift.mjs` produces the buildable copy and exits
 non-zero if any patch rule stops matching — a patch that silently applies to
 nothing is worse than one that fails.
+The generated scanner checks the company identifier and payload length before
+applying a manufacturer data filter. Incomplete advertisements are skipped
+for that filter. The iOS session processes requests in order while allowing
+CoreBluetooth callbacks and transport close to run. Closing the session stops
+any active scan and cancels any pending or established BLE connection. If the
+adapter resets or a peripheral drops the link, the Swift session fails pending
+connection and GATT requests and clears stale discovery results so it can scan
+again.
+
+The Swift route acknowledges notification changes when CoreBluetooth confirms
+the requested state. A read that also starts notifications reads first and
+waits for subscription confirmation before replying. This keeps the initial
+read separate from updates sent by the new subscription. The iOS bridge
+includes the originating service and characteristic UUIDs in those updates.
+
+Writes with a response wait for the hub’s acknowledgement. Writes without a
+response wait for transmit capacity and report when the bridge submits the
+write to CoreBluetooth. The selected write mode sets the
+maximum payload size for a single request.
+
+The Swift route lists the connected hub’s allowed GATT services with
+canonical UUIDs. If the hub changes its GATT database, the route closes the
+connection and releases in-flight work. Reconnecting discovers fresh
+handles and allows the client to resubscribe.
+
+If an active Swift Scratch Link request waits 15 seconds for completion,
+the bridge reports a timeout and closes the session. Reconnect before
+retrying so a late CoreBluetooth callback cannot complete a different
+request. An unanswered peer request such as a ping releases its callback
+after the same interval.
+
+The Scratch VM cancels pending BLE and Bluetooth Classic requests when the
+transport closes. Cancelling discovery also closes both candidate sockets if
+the app is still trying the current and legacy Scratch Link endpoints.
+
+Swift Scratch Link scans for 15 seconds and keeps the hubs it reported
+available for selection. Connecting stops an active scan. Starting another
+scan, losing the adapter, or closing the session clears the previous
+results. A client-supplied scan ID is echoed with discoveries and the
+completion count.
 
 ## Still unverified, and only a device can settle it
 

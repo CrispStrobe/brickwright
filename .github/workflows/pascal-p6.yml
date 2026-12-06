@@ -1,0 +1,61 @@
+name: Pascal-P6 native reference
+
+on:
+  pull_request:
+    paths:
+      - 'services/pascal-variants/p6/**'
+      - '.github/workflows/pascal-p6.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'services/pascal-variants/p6/**'
+      - '.github/workflows/pascal-p6.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          sparse-checkout: services/pascal-variants/p6
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: samiam95124/Pascal-P6
+          ref: 8dff319af35c2a4c54a7c275ba89d36985ae2c22
+          path: p6-src
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /source/
+            /libs/
+            /bin/pc.ins
+            /hosts/linux/x86/bit64/glibc2.38/bin/pc
+            /hosts/linux/x86/bit64/glibc2.38/bin/pcom
+            /hosts/linux/x86/bit64/glibc2.38/bin/pgen
+            /hosts/linux/x86/bit64/glibc2.38/bin/pgen_amd64
+            /hosts/linux/x86/bit64/glibc2.38/libs/
+            /hosts/linux/x86/bit64/glibc2.29/bin/pcom
+            /hosts/linux/x86/bit64/glibc2.29/bin/pint
+          persist-credentials: false
+      - name: Compile current source, assemble and run both intermediate formats
+        run: python3 services/pascal-variants/p6/verify-native.py --source p6-src | tee p6-results.json
+        shell: bash
+      - name: Rebuild Pascal-P6 compiler and interpreter with the pinned AMD64 bootstrap
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libfluidsynth-dev libglib2.0-dev libasound2-dev libssl-dev
+          python3 services/pascal-variants/p6/verify-native.py --source p6-src --rebuild-tools | tee p6-rebuilt.json
+        shell: bash
+      - name: Preserve per-unit hashes, source locations and deck results
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pascal-p6-native
+          path: |
+            p6-results.json
+            p6-rebuilt.json
+          if-no-files-found: error

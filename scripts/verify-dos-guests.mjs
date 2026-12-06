@@ -541,9 +541,14 @@ const guests = new Map([
         const files = new Map(bench.disk().map(file => [file.name, file.bytes]));
         assert.equal(files.get('CHECK.TXT')?.length, 728);
         assert.deepEqual(files.get('CHECK.TXT'), files.get('README.TXT'));
-        bench.send('type check.txt\r');
-        waitForPrompt(bench, prompt, 'the copied file read in PCOMM', {text: /If this scrolled by too fast, try:/});
-        return 'the real PCOMM shell copied a 728-byte file and displayed the byte-exact copy on the AT';
+        const reopened = await bootGuest('pdos86-at', {savedFloppy: bench.captureFloppy()});
+        waitForPrompt(reopened, prompt, 'the reopened AT PCOMM prompt', {text: /Welcome to PCOMM/, seconds: 240});
+        reopened.send('type check.txt\r');
+        waitForPrompt(reopened, prompt, 'the copied file read after reopening the AT floppy',
+            {text: /If this scrolled by too fast, try:/});
+        const restored = reopened.disk().find(file => file.name === 'CHECK.TXT');
+        assert.deepEqual(restored?.bytes, files.get('README.TXT'));
+        return 'PCOMM copied a 728-byte file and read the byte-exact copy after reopening it from the PDOS/86 AT entry';
     }],
     ['gwbasic', async () => {
         const worksheet = await bootGuest('gwbasic-dos');

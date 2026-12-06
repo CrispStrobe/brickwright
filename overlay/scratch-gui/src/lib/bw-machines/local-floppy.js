@@ -36,7 +36,7 @@ export async function readLocalXtFloppy (file, signal) {
 }
 
 export async function readLibraryFloppy (file, {title, machine, localFloppy}, signal) {
-    const {cylinders, sectors = 9, sha256, hostedSha256, name, archive} = localFloppy;
+    const {cylinders, sectors = 9, sha256, hostedSha256, bootSectorSha256, name, archive} = localFloppy;
     signal?.throwIfAborted();
     const geometry = xtFloppyGeometry(cylinders, sectors);
     const size = geometry.cylinders * geometry.heads * geometry.sectors * geometry.bytesPerSector;
@@ -56,10 +56,15 @@ export async function readLibraryFloppy (file, {title, machine, localFloppy}, si
     }
     const hash = await sha256Hex(bytes);
     const matchesOriginal = hash === sha256 || (!zipped && hash === hostedSha256);
-    if (bytes.length !== size || (!matchesOriginal && (zipped || !localFloppy.verifySaved))) {
+    if (bytes.length !== size || (!matchesOriginal && (zipped || !(localFloppy.verifySaved || bootSectorSha256)))) {
         throw new Error(`${name} checksum differs. Choose the original disk image.`);
     }
-    if (!matchesOriginal) await localFloppy.verifySaved(bytes, signal);
+    if (!matchesOriginal) {
+        if (bootSectorSha256 && await sha256Hex(bytes.subarray(0, 512)) !== bootSectorSha256) {
+            throw new Error(`${name} checksum differs. The saved floppy boot sector differs.`);
+        }
+        await localFloppy.verifySaved?.(bytes, signal);
+    }
     signal?.throwIfAborted();
     if (machine === 'i80386') {
         return localFloppyMedia(localFreedosVgaMachine({floppy: {size: bytes.length, name: title}}), bytes);

@@ -1,25 +1,54 @@
 class JSONRPC {
     constructor () {
         this._requestID = 0;
-        this._openRequests = {};
+        this._openRequests = new Map();
     }
 
     /**
      * Make an RPC request and retrieve the result.
      * @param {string} method - the remote method to call.
      * @param {object} params - the parameters to pass to the remote method.
+     * @param {number} timeoutMs - optional deadline in milliseconds.
      * @returns {Promise} - a promise for the result of the call.
      */
-    sendRemoteRequest (method, params) {
+    sendRemoteRequest (method, params, timeoutMs = 0) {
+        return this._startRemoteRequest(method, params, timeoutMs).promise;
+    }
+
+    _startRemoteRequest (method, params, timeoutMs = 0) {
         const requestID = this._requestID++;
-
+        const cancel = (error = new Error('Scratch Link request was cancelled')) => {
+            this._takeOpenRequest(requestID)?.reject(error);
+        };
         const promise = new Promise((resolve, reject) => {
-            this._openRequests[requestID] = {resolve, reject};
+            const timeout = timeoutMs > 0 ? setTimeout(() => {
+                cancel(new Error(`Scratch Link request "${method}" timed out`));
+            }, timeoutMs) : null;
+            this._openRequests.set(requestID, {resolve, reject, timeout});
+            try {
+                this._sendRequest(method, params, requestID);
+            } catch (error) {
+                cancel(error);
+            }
         });
+        return {promise, cancel};
+    }
 
-        this._sendRequest(method, params, requestID);
+    _takeOpenRequest (id) {
+        const request = this._openRequests.get(id);
+        if (!request) return undefined;
+        this._openRequests.delete(id);
+        clearTimeout(request.timeout);
+        return request;
+    }
 
-        return promise;
+    _rejectOpenRequests (error) {
+        const requests = this._openRequests;
+        this._openRequests = new Map();
+        for (const request of requests.values()) {
+            clearTimeout(request.timeout);
+            request.reject(error);
+        }
     }
 
     /**
@@ -84,8 +113,7 @@ class JSONRPC {
 
     _handleResponse (json) {
         const {result, error, id} = json;
-        const openRequest = this._openRequests[id];
-        delete this._openRequests[id];
+        const openRequest = this._takeOpenRequest(id);
         if (openRequest) {
             if (error) {
                 openRequest.reject(error);
@@ -97,14 +125,15 @@ class JSONRPC {
 
     _handleRequest (json) {
         const {method, params, id} = json;
+        const session = this._openRequests;
         const rawResult = this.didReceiveCall(method, params);
         if (id !== null && typeof id !== 'undefined') {
             Promise.resolve(rawResult).then(
                 result => {
-                    this._sendResponse(id, result);
+                    if (session === this._openRequests) this._sendResponse(id, result);
                 },
                 error => {
-                    this._sendResponse(id, null, error);
+                    if (session === this._openRequests) this._sendResponse(id, null, error);
                 }
             );
         }

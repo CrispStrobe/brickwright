@@ -1,0 +1,12 @@
+{
+  "$schema": "../gen/schemas/mobile-schema.json",
+  "identifier": "ios-scratchlink-original",
+  "description": "Original Scratch Link BLE sessions in the iOS app.",
+  "platforms": ["iOS"],
+  "windows": ["main"],
+  "permissions": [
+    "scratchlink-original:allow-open-session",
+    "scratchlink-original:allow-send-frame",
+    "scratchlink-original:allow-close-session"
+  ]
+}
