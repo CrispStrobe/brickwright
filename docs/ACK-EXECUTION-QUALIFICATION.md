@@ -448,6 +448,25 @@ or EM44 load image and runs it in Controller. Brickwright reads the model from
 the image header and shows the guest exit status in Code. The open source and
 selected machine remain available, and Stop cancels a pending read or run.
 
+## Genuine Z80 ROM through ACK
+
+The **Z80 bench ROM (Z80)** profile uses ACK's `z80native` backend. It is
+available for C, Pascal, and Modula-2 when the installed ACK manifest advertises
+the target and frontend. It appears on the Z80 bench and in the in-app Run menu.
+It boots a 32 KiB ROM at `0x0000` and reports port-0 writes in Controller.
+Download saves the `.bin` image. The twelve console examples per frontend use
+integer operations and run until the processor halts.
+
+The existing `z80bench` profile generates 8080 instructions. The `cpm` profile
+builds a `.COM` for the CP/M operating system. Each profile keeps its own Run
+choice and example scope.
+
+The candidate [ACK Wasm package](https://github.com/CrispStrobe/ack/pull/210)
+matched native bytes under Node and Chromium for twelve cases across both
+optimization levels and all three frontends. Brickwright's gallery test covers
+the thirty-six lessons through its pinned board adapter. Release availability
+follows the bundled compiler manifest.
+
 ## Open compiled artifacts in Code
 
 Use **Run DOS .COM…**, **Run CP/M .COM…**, or **Boot PC/XT .IMG…** in the Code
