@@ -222,7 +222,25 @@ instruction), and the toolbar offers the teaching command first. CP1's own
 editor remains the place where listing and live memory are compared before a
 highlight; the 8051 route applies the same rule to its compiler listing.
 
-Still to do: locals and frames for C, the other CrispBASIC targets, and line information from Cowgol. The [production-browser journey](../scripts/verify-code-source-debug-browser.mjs)
+**Locals of the stopped C function (8051).** Inspect also lists the
+locals and parameters of the function holding the PC. SDCC writes, ahead of
+every function in the relocated listing, where it put each local; the
+[reader](../overlay/scratch-gui/src/lib/code-debug-info.js) (`sdccLocalSymbols`,
+`readSdccLocals`) takes those homes from the listing of exactly the running
+image, so nothing is rebuilt with `--debug` (which changes the HEX) and no
+`.cdb` is needed (c1mode records no locals there). A local with a data label
+is read from memory and is valid for the whole activation, overlaid
+parameters included. A local in registers is read from R0–R7 of the active
+bank and is exact only where SDCC keeps it live; the panel says so. One the
+compiler dropped shows as optimised away, a reentrant function's stack
+locals as not readable yet. Signedness and width come from the declaration
+in the editor's text (plain `char` is unsigned in SDCC). The real-compiler
+test stops in `main` and `add` on the emulated 8051 and reads `i`, `acc`
+and `big` (negative 16- and 32-bit values) and the overlaid parameter `b`
+([test](../test/code-source-debug-8051.test.mjs)). The data labels of locals
+no longer appear as globals with mangled names.
+
+Still to do: the caller's frames for C (walking the 8051 stack), the other CrispBASIC targets, and line information from Cowgol. The [production-browser journey](../scripts/verify-code-source-debug-browser.mjs)
 for the 8051 lesson passes all 20 checks in Chromium on macOS
 ([receipt](receipts/code-source-debug-20261204/README.md)). It is not yet a CI
 gate, because it needs the opt-in GPL toolchain files staged locally.

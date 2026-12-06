@@ -184,6 +184,30 @@ test('runtime line stepping names the missing authored-source map instead of imp
     } finally { f.close(); }
 });
 
+test('paused inspection names the C function and where each local lives', async () => {
+    const session = createCodeIdeSession();
+    const state = {phase: 'paused', session: {}, capabilities: {steps: ['insn']}};
+    const handle = session.register({target: 'mcs51', controls: {continue: true}, read: () => state,
+        execute: () => {},
+        inspect: () => ({registers: {pc: 0xbb}, variables: [], locals: {function: 'main', variables: [
+            {name: 'acc', home: 'registers', value: -5, where: 'R6:R7'},
+            {name: 'big', home: 'memory', value: -70000, where: 'iram 0xB'},
+            {name: 'sum', home: 'none', value: null, where: null}]}})});
+    let f;
+    f = fixture({snapshot: session.read(), connected: true, onInspect: async () => {
+        f.update({inspection: (await session.inspect(handle.generation)).value});
+    }});
+    try {
+        await f.find('inspect').props.onClick();
+        const table = words(f.root().findByProps({'data-testid': 'bw-code-ide-locals'}));
+        assert.match(table, /Locals in\s+main\s*\(\)/);
+        assert.match(table, /acc -5 R6:R7/);
+        assert.match(table, /big -70000 iram 0xB/);
+        assert.match(table, /sum optimised away/);
+        assert.match(words(f.find('inspection')), /exact only while the compiler keeps it live/);
+    } finally { f.close(); }
+});
+
 test('paused inspection renders bounded registers and values without inventing unavailable data', async () => {
     const session = createCodeIdeSession();
     let state = {phase: 'paused', session: {}, capabilities: {steps: ['insn']}};

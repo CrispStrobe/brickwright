@@ -80,12 +80,16 @@ const DATA_AREAS = Object.freeze({DSEG: 'iram', ISEG: 'iram', OSEG: 'iram', XSEG
 /**
  * Program variables with a fixed address, from the same relocated listing:
  * each global or static is a `_name::` label in a data area followed by
- * `.ds <bytes>`. Locals that SDCC keeps in registers have no address and are
- * not listed; runtime symbols (a second leading underscore) are skipped.
+ * `.ds <bytes>`. Runtime symbols (a second leading underscore) are skipped,
+ * and so are a function's own locals and parameters: SDCC gives those a data
+ * label too (`_main_big_10000_4`, `_add_PARM_2`), but they belong to that
+ * function's activation and are read by sdccLocalSymbols instead.
  *
  * @returns {{name:string, space:'iram'|'xram', addr:number, size:number}[]}
  */
 export function sdccDataSymbols (text) {
+    const owned = new Set(sdccLocalAllocations(text).flatMap(fn => fn.locals)
+        .map(local => local.label).filter(Boolean));
     const symbols = [];
     let space = null;
     let pending = null;
@@ -100,7 +104,8 @@ export function sdccDataSymbols (text) {
         if (!space) continue;
         const label = row.match(/^\s{0,8}([0-9A-Fa-f]{4,6})\s+\d+\s+_(\w+)::?\s*$/);
         if (label) {
-            pending = label[2].startsWith('_') ? null : {name: label[2], space, addr: parseInt(label[1], 16)};
+            pending = label[2].startsWith('_') || owned.has(`_${label[2]}`) ? null :
+                {name: label[2], space, addr: parseInt(label[1], 16)};
             continue;
         }
         const reserve = row.match(/\.ds\s+(\d+)/);
@@ -111,6 +116,207 @@ export function sdccDataSymbols (text) {
         }
     }
     return symbols;
+}
+
+const CODE_ROW = /^\s{0,8}([0-9A-Fa-f]{4,6})((?:\s[0-9A-Fa-f]{2})+)\s+\[\d+\]/;
+const CODE_LABEL = /^\s{0,8}([0-9A-Fa-f]{4,6})\s+\d+\s+_(\w+):\s*$/;
+
+/**
+ * Each function's locals as SDCC allocated them, from the comment block it
+ * writes ahead of every function in the listing:
+ *
+ *     ;b      Allocated with name '_add_PARM_2'
+ *     ;a      Allocated to registers r6 r7
+ *     ;sum    Allocated to registers
+ *
+ * `home` is 'memory' (a data label, valid for the whole activation),
+ * 'registers' (R0-R7 of the active bank, LSB first; valid only where SDCC
+ * keeps the variable live), 'stack' (reentrant code, not read yet) or 'none'
+ * (optimised away). Compiler temporaries (sloc*) are not the user's.
+ */
+function sdccLocalAllocations (text) {
+    const functions = [];
+    let block = null;
+    for (const raw of String(text || '').split('\n')) {
+        const row = raw.replace(/\r$/, '');
+        const head = row.match(/;Allocation info for local variables in function '(\w+)'/);
+        if (head) {
+            block = {function: head[1], locals: []};
+            functions.push(block);
+            continue;
+        }
+        if (!block) continue;
+        const entry = row.match(/;(\w+)\s+Allocated (.*)$/);
+        if (entry) {
+            const [, name, how] = entry;
+            if (/^sloc\d+$/.test(name)) continue;
+            const label = how.match(/with name '(_\w+)'/);
+            if (label) block.locals.push({name, home: 'memory', label: label[1]});
+            else if (/^to registers/.test(how)) {
+                const registers = [...how.matchAll(/\br([0-7])\b/g)].map(match => Number(match[1]));
+                block.locals.push(registers.length ? {name, home: 'registers', registers} : {name, home: 'none'});
+            } else if (/^to stack/.test(how)) block.locals.push({name, home: 'stack'});
+            continue;
+        }
+        if (/;\s+function \w+/.test(row)) block = null;
+    }
+    return functions;
+}
+
+const STDINT = Object.freeze({int8_t: [1, true], uint8_t: [1, false], int16_t: [2, true], uint16_t: [2, false],
+    int32_t: [4, true], uint32_t: [4, false], bool: [1, false], _Bool: [1, false]});
+const C_QUALIFIER = /^(?:signed|unsigned|const|volatile|static|register|__data|__idata|__pdata|__xdata|__code|__near|__far)$/;
+
+/**
+ * The declared C type of each parameter and local of `name`, read from the
+ * authored text: just enough to decode bytes honestly (signed or not, float,
+ * pointer). SDCC's plain char is unsigned. Unknown names stay untyped.
+ */
+export function cFunctionLocalTypes (source, name) {
+    const text = String(source || '').replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\/\/[^\n]*/g, ' ')
+        .replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g, '0');
+    const head = new RegExp(`\\b${name}\\s*\\(([^)]*)\\)[^;{]*\\{`).exec(text);
+    const types = new Map();
+    if (!head) return types;
+    let depth = 0;
+    let end = head.index + head[0].length - 1;
+    for (; end < text.length; end++) {
+        if (text[end] === '{') depth++;
+        else if (text[end] === '}' && --depth === 0) break;
+    }
+    const body = text.slice(head.index + head[0].length, end);
+    const pieces = [...head[1].split(','), ...body.split(/[;{}]/)];
+    for (const piece of pieces) {
+        const words = piece.replace(/^\s*for\s*\(/, '').trim();
+        const match = words.match(/^((?:\w+\s+)*?)(char|short|int|long|float|double|__bit|bit|u?int(?:8|16|32)_t|bool|_Bool)\b(?:\s+(?:int|long))*\s*(.*)$/s);
+        if (!match) continue;
+        const qualifiers = match[1].trim().split(/\s+/).filter(Boolean);
+        if (!qualifiers.every(word => C_QUALIFIER.test(word))) continue;
+        const base = match[2];
+        const unsigned = qualifiers.includes('unsigned');
+        const float = base === 'float' || base === 'double';
+        const signed = STDINT[base] ? STDINT[base][1] :
+            float || (base === 'char' ? qualifiers.includes('signed') : !unsigned && !/bit$/.test(base));
+        let level = 0;
+        let declarator = '';
+        const declarators = [];
+        for (const ch of match[3]) {
+            if (ch === '(' || ch === '[') level++;
+            else if (ch === ')' || ch === ']') level--;
+            if (ch === ',' && level === 0) { declarators.push(declarator); declarator = ''; } else declarator += ch;
+        }
+        declarators.push(declarator);
+        for (const item of declarators) {
+            const decl = item.match(/^\s*(\*?)\s*(?:__\w+\s+)*(\w+)\s*(\[)?/);
+            if (!decl || types.has(decl[2])) continue;
+            types.set(decl[2], decl[1] ? {pointer: true, signed: false, float: false} :
+                decl[3] ? {array: true, signed, float} : {signed, float});
+        }
+    }
+    return types;
+}
+
+/**
+ * Where each function of this image lives and where its locals are, from the
+ * relocated listing of exactly that image. A function spans from its code
+ * label to the next function's (the last one to the module's last code byte).
+ * Given the authored text, each local also carries its declared type.
+ *
+ * @returns {{function:string, start:number, end:number, locals:object[]}[]}
+ */
+export function sdccLocalSymbols (text, {source = null} = {}) {
+    const labels = new Map();
+    const starts = new Map();
+    let space = null;
+    let pending = null;
+    let banner = null;
+    let codeEnd = 0;
+    for (const raw of String(text || '').split('\n')) {
+        const row = raw.replace(/\r$/, '');
+        const area = row.match(/\.area\s+(\w+)/);
+        if (area) {
+            space = DATA_AREAS[area[1]] || null;
+            pending = null;
+            continue;
+        }
+        const named = row.match(/;\s+function (\w+)\s*$/);
+        if (named) { banner = named[1]; continue; }
+        const code = row.match(CODE_ROW);
+        if (code) {
+            codeEnd = Math.max(codeEnd, parseInt(code[1], 16) + code[2].trim().split(/\s+/).length);
+            continue;
+        }
+        const label = row.match(/^\s{0,8}([0-9A-Fa-f]{4,6})\s+\d+\s+(_\w+)::?\s*$/);
+        if (label && space) { pending = {label: label[2], space, addr: parseInt(label[1], 16)}; continue; }
+        const codeLabel = row.match(CODE_LABEL);
+        if (codeLabel && banner && codeLabel[2] === banner) {
+            starts.set(banner, parseInt(codeLabel[1], 16));
+            banner = null;
+            continue;
+        }
+        const reserve = row.match(/\.ds\s+(\d+)/);
+        if (reserve && pending) {
+            labels.set(pending.label, {space: pending.space, addr: pending.addr, size: Number(reserve[1])});
+            pending = null;
+        }
+    }
+    const ordered = [...starts.entries()].sort((a, b) => a[1] - b[1]);
+    const result = [];
+    for (const fn of sdccLocalAllocations(text)) {
+        const start = starts.get(fn.function);
+        if (!Number.isSafeInteger(start)) continue;
+        const next = ordered.find(([, address]) => address > start);
+        const types = source === null ? new Map() : cFunctionLocalTypes(source, fn.function);
+        const locals = [];
+        for (const local of fn.locals) {
+            const type = types.get(local.name) || null;
+            if (local.home === 'memory') {
+                const place = labels.get(local.label);
+                if (!place || place.size < 1 || place.size > 4) continue;
+                locals.push(Object.freeze({name: local.name, home: 'memory', ...place, type}));
+            } else {
+                locals.push(Object.freeze({...local, ...(local.registers ? {registers: Object.freeze(local.registers)} : {}), type}));
+            }
+        }
+        result.push(Object.freeze({function: fn.function, start, end: next ? next[1] : Math.max(codeEnd, start + 1),
+            locals: Object.freeze(locals)}));
+    }
+    return Object.freeze(result);
+}
+
+const decodeBytes = (bytes, type) => {
+    const size = bytes.length;
+    if (type?.float && size === 4) {
+        return new DataView(Uint8Array.from(bytes).buffer).getFloat32(0, true);
+    }
+    let raw = 0;
+    for (let i = size - 1; i >= 0; i--) raw = (raw * 256) + (bytes[i] & 0xff);
+    const top = 2 ** (8 * size);
+    return type?.signed && raw >= top / 2 ? raw - top : raw;
+};
+
+/**
+ * The locals of the function that holds `pc`, decoded at this stop.
+ * `regs` is the target's register view (`r`: R0-R7 of the active bank);
+ * `readMem(space, addr, size)` reads the same paused machine.
+ */
+export function readSdccLocals (table, {pc, regs, readMem}) {
+    const fn = (table || []).find(item => pc >= item.start && pc < item.end);
+    if (!fn) return null;
+    const variables = fn.locals.map(local => {
+        const base = {name: local.name, home: local.home};
+        if (local.home === 'memory') {
+            const bytes = Array.from(readMem(local.space, local.addr, local.size) || []);
+            return {...base, value: decodeBytes(bytes, local.type),
+                where: `${local.space} 0x${local.addr.toString(16).toUpperCase()}`};
+        }
+        if (local.home === 'registers' && Array.isArray(regs?.r)) {
+            return {...base, value: decodeBytes(local.registers.map(n => regs.r[n]), local.type),
+                where: local.registers.map(n => `R${n}`).join(':')};
+        }
+        return {...base, value: null, where: local.home === 'stack' ? 'stack' : null};
+    });
+    return {function: fn.function, variables};
 }
 
 /**

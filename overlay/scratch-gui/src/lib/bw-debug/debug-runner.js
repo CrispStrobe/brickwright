@@ -121,6 +121,7 @@ function uiLang () {
 const S = (key, vars) => statusT(uiLang(), key, vars);
 import { localCompilerRequest, localToolchainEnabled } from '../sdcc-wasm/toolchain-source.js';
 import {i80386FloppyCmos, withI80386MouseCmos} from '../bw-machines/i80386-cmos.js';
+import {readSdccLocals} from '../code-debug-info.js';
 
 /**
  * How many suppressed breakpoint hits one frame will absorb before yielding to
@@ -932,6 +933,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
     const trace = createTrace({eventStream});
     /** The user's own variables: {name, space, addr, size}. From the symbol table. */
     let variableTable = [];
+    // Authored C: each function's locals and their homes (readSdccLocals).
+    let localTable = [];
     /** The project's declared pins, for the physical view. */
     let pinTable = [];
     /** Conditions that failed to parse, surfaced rather than silently ignored. */
@@ -1887,6 +1890,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         if (vm && vm.runtime) vm.runtime._bwDebugVariables = () => runner.variables();
         symbols = built.symbols;
         variableTable = (symbols?.variables || []).filter((v) => v.space);
+        localTable = Array.isArray(built.sourceLocals) ? built.sourceLocals : [];
         // An image built from authored C brings its globals from the compiler
         // listing (name, space, address, size); there is no generated table.
         if (!variableTable.length && Array.isArray(built.sourceVariables)) {
@@ -2077,6 +2081,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         // null table threw before the first instruction ran.
         symbols = built.symbols;
         variableTable = (symbols && symbols.variables || []).filter((v) => v.space);
+        localTable = [];
         pinTable = (stc && stc.pins) || [];
 
         target = avrTarget;
@@ -2162,6 +2167,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         if (vm && vm.runtime) vm.runtime._bwDebugVariables = () => runner.variables();
         symbols = built.symbols;
         variableTable = (symbols && symbols.variables || []).filter((v) => v.space);
+        localTable = [];
         pinTable = stc.pins || [];
 
         target = picoTarget;
@@ -2311,6 +2317,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         if (vm && vm.runtime) vm.runtime._bwDebugVariables = () => runner.variables();
         symbols = null;
         variableTable = [];
+        localTable = [];
         pinTable = stc.pins || [];
 
         target = createRp2040jsDebugTarget(adapter, { symbols: undefined, clockHz });
@@ -2779,6 +2786,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         // names this run cannot resolve — readings that look right and are not.
         symbols = null;
         variableTable = [];
+        localTable = [];
         pinTable = pins;
         if (vm && vm.runtime) vm.runtime._bwDebugVariables = () => runner.variables();
 
@@ -2865,6 +2873,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         if (vm && vm.runtime) vm.runtime._bwDebugVariables = () => runner.variables();
         symbols = built.symbols;
         variableTable = (symbols && symbols.variables || []).filter((v) => v.space);
+        localTable = [];
         pinTable = stc.pins || [];
 
         target = f0Target;
@@ -2933,6 +2942,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         if (vm && vm.runtime) vm.runtime._bwDebugVariables = () => runner.variables();
         symbols = built.symbols || null;
         variableTable = (symbols && symbols.variables || []).filter((v) => v.space);
+        localTable = [];
         pinTable = stc.pins || [];
 
         target = espTarget;
@@ -6123,6 +6133,18 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             setStatus('running', S('run.runningTo', {address: address.toString(16)}));
             schedule();
             return result;
+        },
+
+        /**
+         * The locals of the function the paused PC is in, for an image built
+         * from authored C: {function, variables} or null.
+         */
+        locals() {
+            if (!target || !localTable.length ||
+                (typeof target.state === 'function' && target.state() === 'running')) return null;
+            const regs = target.regs();
+            return readSdccLocals(localTable, {pc: regs.pc, regs,
+                readMem: (space, addr, size) => target.readMem(space, addr, size)});
         },
 
         /**

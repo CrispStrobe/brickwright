@@ -14,7 +14,7 @@ import {codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {armRunFor} from '../overlay/scratch-gui/src/lib/bw-asm/arm-image.js';
 import {asmTargetForDevice} from '../overlay/scratch-gui/src/lib/bw-asm/assemble-route.js';
 import {stcAssemblyFirmware, stcRunFor} from '../overlay/scratch-gui/src/lib/bw-asm/stc-image.js';
-import {sdccSourceDebugInfo, sdccDataSymbols, sourceDigest} from '../overlay/scratch-gui/src/lib/code-debug-info.js';
+import {sdccSourceDebugInfo, sdccDataSymbols, sdccLocalSymbols, sourceDigest} from '../overlay/scratch-gui/src/lib/code-debug-info.js';
 
 const editorSource = readFileSync(new URL(
     '../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
@@ -31,9 +31,9 @@ const fixture = ({source, device = null, remote = true, compile = () => assert.f
     const window = {dispatchEvent: event => events.push(event)};
     const Editor = new Function('asmTargetForDevice', 'armRunFor', 'stcRunFor', 'stcAssemblyFirmware',
         'remoteToolchainsAllowed', 'pickLocale', 'DEVICE_BY_ID', 'directCProfile', 'showDebuggerOnStage', 'window',
-        'sdccSourceDebugInfo', 'sourceDigest', 'sdccDataSymbols', `return class {${methods}}`)(
+        'sdccSourceDebugInfo', 'sourceDigest', 'sdccDataSymbols', 'sdccLocalSymbols', `return class {${methods}}`)(
         asmTargetForDevice, armRunFor, stcRunFor, stcAssemblyFirmware, () => remote, locale => locale, {}, directCProfile,
-        showDebuggerOnStage, window, sdccSourceDebugInfo, sourceDigest, sdccDataSymbols);
+        showDebuggerOnStage, window, sdccSourceDebugInfo, sourceDigest, sdccDataSymbols, sdccLocalSymbols);
     const editor = new Editor();
     let starts = 0;
     const launched = [];
@@ -212,6 +212,7 @@ test('an 8051 C run carries the image\'s own source map and the editor breakpoin
     const {firmware} = f.launched[0];
     assert.deepEqual(firmware.sourceBreakpoints, [2]);
     assert.deepEqual(firmware.sourceVariables, [{name: 'count', space: 'iram', addr: 8, size: 1}]);
+    assert.deepEqual(firmware.sourceLocals, [], 'this listing allocates no locals');
     assert.equal(firmware.debugInfo.image.digest, sourceDigest(firmware.text), 'the map names the delivered image');
     assert.equal(firmware.debugInfo.describes({id: `c-source:${sourceDigest(source)}`, digest: sourceDigest(source)}), true);
     assert.deepEqual(firmware.debugInfo.resolveLine(2).sites.map(site => site.start), [0x40]);

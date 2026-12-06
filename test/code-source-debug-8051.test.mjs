@@ -12,7 +12,8 @@ import {dirname} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 
 import {compileWithToolchain} from '../overlay/scratch-gui/src/lib/sdcc-wasm/compiler.js';
-import {createSourceDebugInfo, sdccSourceDebugInfo, sdccListingRows, sitesFromRows, sourceDigest, sdccDataSymbols}
+import {createSourceDebugInfo, sdccSourceDebugInfo, sdccListingRows, sitesFromRows, sourceDigest, sdccDataSymbols,
+    sdccLocalSymbols, readSdccLocals}
     from '../overlay/scratch-gui/src/lib/code-debug-info.js';
 import {createSourceStep} from '../overlay/scratch-gui/src/lib/code-source-stepper.js';
 import {createMcs51SourceMachine} from '../overlay/scratch-gui/src/lib/bw-debug/mcs51-source-machine.js';
@@ -69,10 +70,10 @@ const LESSON = [
 
 const sourceIdentity = text => ({id: 'code-document-1', digest: sourceDigest(text)});
 
-async function lesson () {
-    const out = await compileWithToolchain(LESSON, {target: 'stc12c5a60s2', disassemble: true}, await toolchain());
+async function lesson (program = LESSON) {
+    const out = await compileWithToolchain(program, {target: 'stc12c5a60s2', disassemble: true}, await toolchain());
     assert.equal(out.success, true, out.error);
-    const info = sdccSourceDebugInfo(out.listing, {source: sourceIdentity(LESSON), imageText: out.hex});
+    const info = sdccSourceDebugInfo(out.listing, {source: sourceIdentity(program), imageText: out.hex});
     const {createEmu8051Adapter, createEmu8051DebugTarget, BoardImpl} = await importPackageSource('bw-board/index.js');
     const core = await emu();
     const adapter = createEmu8051Adapter(core, {fosc: 11059200, part: 'stc12c5a60s2'});
@@ -277,4 +278,60 @@ test('a source map is refused without exact source and image identity', () => {
     assert.equal(info.sites.length, 2, 'contiguous rows of one line form one site');
     assert.equal(info.locate(0x13).origin, 'other');
     assert.deepEqual(info.lines, [3]);
+});
+
+// Locals live where SDCC put them: a register of the active bank or a data
+// label. Line numbers are part of the contract; keep them in the comments.
+const LOCALS = [
+    '#include <8051.h>',                                        // 1
+    'int total;',                                               // 2
+    '',                                                         // 3
+    'int add(int a, unsigned char b) {',                        // 4
+    '    int sum = a + b;',                                     // 5
+    '    total += sum;',                                        // 6
+    '    return sum;',                                          // 7
+    '}',                                                        // 8
+    '',                                                         // 9
+    'void main(void) {',                                        // 10
+    '    unsigned char i;',                                     // 11
+    '    int acc = -5;',                                        // 12
+    '    long big = -70000;',                                   // 13
+    '    for (i = 0; i < 3; i++) {',                            // 14
+    '        acc = add(acc, i);',                               // 15
+    '        big += acc;',                                      // 16
+    '        P1 = (unsigned char)big;',                         // 17
+    '    }',                                                    // 18
+    '    while (1) {}',                                         // 19
+    '}',                                                        // 20
+    ''
+].join('\n');
+
+test('locals of the stopped C function decode from their own homes on the real 8051', {skip, timeout: 60000}, async () => {
+    const {out, info, target, runToLine, close} = await lesson(LOCALS);
+    try {
+        const table = sdccLocalSymbols(out.listing.asm, {source: LOCALS});
+        assert.deepEqual(table.map(fn => fn.function), ['add', 'main']);
+        // Parameters and locals with a data label are not globals.
+        assert.deepEqual(sdccDataSymbols(out.listing.asm).map(symbol => symbol.name), ['total']);
+        const read = () => {
+            const regs = target.regs();
+            const view = readSdccLocals(table, {pc: regs.pc, regs,
+                readMem: (space, addr, size) => target.readMem(space, addr, size)});
+            return view && {function: view.function,
+                ...Object.fromEntries(view.variables.map(local => [local.name, local.value]))};
+        };
+        runToLine(16);
+        assert.deepEqual(read(), {function: 'main', i: 0, acc: -5, big: -70000});
+        runToLine(16);
+        assert.deepEqual(read(), {function: 'main', i: 1, acc: -4, big: -70005});
+        runToLine(6);
+        const inAdd = read();
+        assert.equal(inAdd.function, 'add');
+        assert.equal(inAdd.b, 2, 'the memory parameter of the third call');
+        assert.equal(target.readMem('iram', table[0].locals.find(local => local.name === 'b').addr, 1)[0], 2);
+        runToLine(16);
+        assert.deepEqual(read(), {function: 'main', i: 2, acc: -2, big: -70009});
+    } finally {
+        close();
+    }
 });

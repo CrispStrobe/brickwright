@@ -24,6 +24,8 @@ const LABELS = {
         noRoutes: 'No execution route for this language and machine.',
         registers: 'Registers', variables: 'Variables', ports: 'Special function registers', time: 'Simulated time', noValues: 'No values are exposed by this session.',
         name: 'Name', value: 'Value', inspectHint: 'Values captured while paused. Inspect again to refresh.',
+        locals: 'Locals in', where: 'Where', optimised: 'optimised away', notRead: 'not readable here',
+        registerNote: 'A local held in registers (R0–R7) is exact only while the compiler keeps it live there.',
         generatedStop: 'Stopped in the generated program (not your Code text)', stopBlock: 'block',
         statement: 'Statement', cp1: 'CP1 command', 'line-over': 'Step over', 'line-out': 'Step out',
         insnOver: 'Over CALL', insnOut: 'Out of routine', runToCursor: 'Run to cursor',
@@ -55,6 +57,8 @@ const LABELS = {
         noRoutes: 'Kein Ausführen-Pfad für diese Sprache und Maschine.',
         registers: 'Register', variables: 'Variablen', ports: 'Spezialfunktionsregister', time: 'Simulierte Zeit', noValues: 'Diese Sitzung stellt keine Werte bereit.',
         name: 'Name', value: 'Wert', inspectHint: 'Werte im angehaltenen Zustand. Zum Aktualisieren erneut inspizieren.',
+        locals: 'Lokale Variablen in', where: 'Ort', optimised: 'wegoptimiert', notRead: 'hier nicht lesbar',
+        registerNote: 'Eine lokale Variable in Registern (R0–R7) stimmt nur, solange der Compiler sie dort lebendig hält.',
         generatedStop: 'Angehalten im erzeugten Programm (nicht in deinem Code-Text)', stopBlock: 'Block',
         statement: 'Anweisung', cp1: 'CP1-Befehl', 'line-over': 'Überspringen', 'line-out': 'Herausspringen',
         insnOver: 'CALL überspringen', insnOut: 'Aus Routine', runToCursor: 'Bis Cursor ausführen',
@@ -84,11 +88,12 @@ export const CodeIdeInspection = ({value, locale}) => {
     const variables = Array.isArray(value?.variables) ? value.variables.slice(0, 64) :
         Object.entries(value?.variables || {}).slice(0, 64).map(([name, item]) => ({name, value: item}));
     const ports = Object.entries(value?.ports || {}).slice(0, 64).map(([name, item]) => ({name, value: item}));
+    const locals = Array.isArray(value?.locals?.variables) ? value.locals.variables.slice(0, 64) : [];
     return <details open data-testid="bw-code-ide-inspection" className="bw-code-ide-details">
         <summary>{t.inspect}</summary>
         <div className="bw-code-ide-scroll">
             <p>{t.inspectHint}</p>
-            {!registers.length && !variables.length && !ports.length ? <p>{t.noValues}</p> : null}
+            {!registers.length && !variables.length && !ports.length && !locals.length ? <p>{t.noValues}</p> : null}
             {value?.timeNs ? <p data-testid="bw-code-ide-inspection-time">{t.time}: {value.timeNs} ns</p> : null}
             {[[t.registers, registers.map(([name, item]) => ({name, value: item}))], [t.ports, ports], [t.variables, variables]]
                 .filter(([, rows]) => rows.length).map(([title, rows]) => <table key={title}>
@@ -97,6 +102,17 @@ export const CodeIdeInspection = ({value, locale}) => {
                         <th scope="row">{row.name}</th><td><code>{displayValue(row.value)}</code></td>
                     </tr>)}</tbody>
                 </table>)}
+            {locals.length ? <table data-testid="bw-code-ide-locals">
+                <caption>{t.locals} <code>{value.locals.function}()</code></caption>
+                <thead><tr><th>{t.name}</th><th>{t.value}</th><th>{t.where}</th></tr></thead>
+                <tbody>{locals.map((row, i) => <tr key={`${row.name}-${i}`}>
+                    <th scope="row">{row.name}</th>
+                    <td>{row.value === null ? <em>{row.home === 'none' ? t.optimised : t.notRead}</em> :
+                        <code>{displayValue(row.value)}</code>}</td>
+                    <td>{row.where || ''}</td>
+                </tr>)}</tbody>
+            </table> : null}
+            {locals.some(row => row.home === 'registers') ? <p>{t.registerNote}</p> : null}
         </div>
     </details>;
 };
