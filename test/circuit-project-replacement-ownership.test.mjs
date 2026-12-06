@@ -98,6 +98,8 @@ function fixture (t, candidate = source, {commit = bundle.commitBrickwrightInspe
             autosave.getCircuitProjectGeneration));
     host._cancelPendingExamples = new Function(
         scopeAfter(candidate, '_cancelPendingExamples = () => {').slice(1, -1)).bind(host);
+    host.retireCircuitDebugger = new Function('window', 'CustomEvent',
+        scopeAfter(candidate, 'retireCircuitDebugger () {').slice(1, -1)).bind(host, browser, CustomEvent);
     host.handleCircuitFileLoaded = new Function('window', 'CustomEvent',
         scopeAfter(candidate, 'handleCircuitFileLoaded = () => {').slice(1, -1)).bind(host, browser, CustomEvent);
     const start = candidate.indexOf('        if (prevProps.isVisible && !this.props.isVisible && !this._boxRef.current');
@@ -125,7 +127,7 @@ function fixture (t, candidate = source, {commit = bundle.commitBrickwrightInspe
 }
 
 function bindCircuitDebugger (f, {media, machine, runner}) {
-    const callback = new Function('event', scopeAfter(debuggerSource, '_onCircuitFileReplaced = event => {').slice(1, -1));
+    const callback = new Function('event', scopeAfter(debuggerSource, '_onCircuitReplaced = event => {').slice(1, -1));
     f.host.releaseEsp32S040Input = () => {};
     for (const method of ['handleRunnerGone', 'clearDesignerRunner']) {
         f.host[method] = new Function(scopeAfter(source, `${method} () {`).slice(1, -1));
@@ -143,7 +145,7 @@ function bindCircuitDebugger (f, {media, machine, runner}) {
         syncDeviceKind () {},
         setState (patch, after) { Object.assign(this.state, patch); after?.(); }
     };
-    f.browser.addEventListener('bw-circuit-file-replaced', event => callback.call(panel, event));
+    f.browser.addEventListener('bw-circuit-replaced', event => callback.call(panel, event));
     if (machine) f.browser.__bwMachineExtracted = machine;
     if (media) f.browser.__bwPendingMedia = {type: 'media', detail: media};
     f.host.state.machineBooted = true;
@@ -212,7 +214,7 @@ for (const [label, media, phase] of [
         const machine = {kind: media.kind, config: {}};
         const runner = {destroy: () => assert.fail('an independent guest was stopped')};
         const panel = bindCircuitDebugger(f, {media, machine, runner});
-        f.browser.dispatchEvent(new CustomEvent('bw-circuit-file-replaced', {detail: {vm: {}, retireRunner: true}}));
+        f.browser.dispatchEvent(new CustomEvent('bw-circuit-replaced', {detail: {vm: {}, retireRunner: true}}));
         assert.equal(panel.state.machineConfig, machine.config);
 
         f.host.handleCircuitFileLoaded();
@@ -244,6 +246,101 @@ test('a replaced wired 8086 example cancels while checking ROM compatibility', a
     helpers.resolve({isI8086Rom: () => true, i8086CanUseBreadboard: () => false});
     assert.equal(await pending, false);
     assert.equal(panel.state.ui.phase, 'idle');
+});
+
+function galleryReplacement (t, {cpu = 'resistor', wired = true, readCircuit, hasRom = false, romOk = true} = {}) {
+    const f = fixture(t);
+    const old = {kind: 'z80', slotId: 'rom', wiredZ80Board: f.model.board};
+    const runner = {destroy () { this.destroyed = true; }};
+    const panel = bindCircuitDebugger(f, {media: old, machine: {kind: 'z80', config: {}}, runner});
+    f.host.state.board = f.model.board;
+    f.host.state.Designer = {supportsWiredExampleBoot: wired};
+    f.host.readStc = () => null;
+    f.host.selectKim1 = f.host.showControllerDock = () => {};
+    f.host.applyControllerLayout = async () => false;
+    f.host.publishExampleTitle = ({title}) => { f.host.title = title; };
+    const circuit = {parts: [{id: 'incoming', kind: cpu}], wires: []};
+    const fetch = async path => path.endsWith('rom.bin')
+        ? {ok: romOk, status: romOk ? 200 : 404, arrayBuffer: async () => Uint8Array.of(0x42).buffer}
+        : readCircuit ? readCircuit() : {ok: true, json: async () => circuit};
+    const loadExample = new Function('fetch', 'normalizeDeviceId', 'window', 'CustomEvent',
+        `return async function (ex, opts) ${scopeAfter(source, 'async loadExample (ex, opts) {')};`)(
+        fetch, () => null, f.browser, CustomEvent);
+    const files = {circuit: 'new/circuit.json', ...(hasRom ? {rom: 'new/rom.bin'} : {})};
+    return Object.assign(f, {runner, panel, old,
+        open: () => loadExample.call(f.host, {id: 'new', title: 'New board', files})});
+}
+
+test('opening a passive gallery circuit releases the previous wired machine', async t => {
+    const f = galleryReplacement(t);
+    assert.equal((await f.open()).ok, true);
+    assert.equal(f.runner.destroyed, true);
+    assert.equal(f.panel._bootMedia, null);
+    assert.equal(f.host.state.board, null);
+    assert.equal(f.host.state.machineBooted, false);
+    assert.equal(f.host.state.circuitData.parts[0].id, 'incoming');
+});
+
+test('opening a wired gallery circuit retires the old machine before staging the new ROM', async t => {
+    const f = galleryReplacement(t, {cpu: 'w65c02', hasRom: true});
+    f.onStateChange = () => {
+        if (!f.host.state.circuitData) return;
+        assert.equal(f.runner.destroyed, true);
+        assert.equal(f.browser.__bwPendingMedia, undefined);
+        assert.equal(f.host._wiredExample.data, f.host.state.circuitData);
+    };
+    assert.equal((await f.open()).ok, true);
+    assert.equal(f.host.state.circuitData.bootWiredExample, true);
+    assert.equal(f.host._wiredExample.media.kind, 'eater6502');
+    assert.equal(f.host._wiredExample.media.startPaused, true);
+    assert.deepEqual(f.host._wiredExample.media.bytes, Uint8Array.of(0x42));
+});
+
+for (const superseded of [false, true]) {
+    test(`a direct gallery ROM waits for circuit publication${superseded ? ' and drops a superseded launch' : ''}`, async t => {
+        const f = galleryReplacement(t, {cpu: 'w65c02', wired: false, hasRom: true});
+        const events = [];
+        f.browser.addEventListener('bw-machine-media-load', event => events.push(event.detail));
+        const published = Promise.withResolvers();
+        const state = f.host.setState.bind(f.host);
+        let finishCommit;
+        f.host.setState = (patch, after) => {
+            state(patch);
+            if (patch.circuitData) {
+                finishCommit = after;
+                published.resolve();
+            } else after?.();
+        };
+        const opened = f.open();
+        try {
+            await Promise.race([published.promise, opened.then(() => assert.fail('load ended before circuit publication'))]);
+            assert.equal(f.runner.destroyed, true);
+            assert.deepEqual(events, []);
+            if (superseded) f.host._galleryExampleRequest = {};
+        } finally {
+            finishCommit?.();
+        }
+        assert.equal((await opened).ok, !superseded);
+        assert.deepEqual(events.map(media => media.bytes[0]), superseded ? [] : [0x42]);
+    });
+}
+
+test('a gallery circuit that failed to download leaves the existing wired machine running', async t => {
+    const f = galleryReplacement(t, {readCircuit: () => ({ok: false, status: 404})});
+    assert.deepEqual(await f.open(), {ok: false, error: 'HTTP 404'});
+    assert.equal(f.panel.state.runner, f.runner);
+    assert.equal(f.browser.__bwPendingMedia.detail, f.old);
+    assert.equal(f.host.state.machineBooted, true);
+});
+
+test('a gallery circuit with missing firmware opens without carrying over the old runner', async t => {
+    const f = galleryReplacement(t, {cpu: 'w65c02', hasRom: true, romOk: false});
+    assert.deepEqual(await f.open(), {ok: false, error: 'HTTP 404'});
+    assert.equal(f.runner.destroyed, true);
+    assert.equal(f.host.state.circuitData.parts[0].id, 'incoming');
+    assert.equal(f.host._wiredExample.media, null);
+    assert.equal(f.browser.__bwPendingMedia, undefined);
+    assert.match(f.host.state.examplesError, /Could not load firmware/);
 });
 
 function acceptedScout (f) {

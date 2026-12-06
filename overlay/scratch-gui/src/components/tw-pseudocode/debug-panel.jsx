@@ -780,7 +780,7 @@ class DebugPanel extends React.Component {
         // The machine-bench pipeline: Build Machine → config; Machine
         // Loader / ASM tab → image; both meet in _onMediaLoad's reboot.
         window.addEventListener('bw-machine-extracted', this._onMachineExtracted);
-        window.addEventListener('bw-circuit-file-replaced', this._onCircuitFileReplaced);
+        window.addEventListener('bw-circuit-replaced', this._onCircuitReplaced);
         this._onCp1CircuitDetached = event => {
             this._suspendedCp1Media = event.detail?.suspended ? this._bootMedia : null;
             if (this.state.kind !== 'cp1') return;
@@ -920,7 +920,7 @@ class DebugPanel extends React.Component {
             .finally(() => { this._labwiredChipsLoading = false; });
     }
 
-    _onCircuitFileReplaced = event => {
+    _onCircuitReplaced = event => {
         const {detail} = event;
         if (!detail || detail.vm !== this.props.vm) return;
         if (!detail.retireRunner) {
@@ -1140,7 +1140,7 @@ class DebugPanel extends React.Component {
         if (rt && rt.off && this._onProjectChanged) rt.off('PROJECT_CHANGED', this._onProjectChanged);
         else if (rt && rt.removeListener && this._onProjectChanged) rt.removeListener('PROJECT_CHANGED', this._onProjectChanged);
         window.removeEventListener('bw-machine-extracted', this._onMachineExtracted);
-        window.removeEventListener('bw-circuit-file-replaced', this._onCircuitFileReplaced);
+        window.removeEventListener('bw-circuit-replaced', this._onCircuitReplaced);
         window.removeEventListener('bw-cp1-circuit-detached', this._onCp1CircuitDetached);
         window.removeEventListener('bw-cardiac-detached', this._onCardiacDetached);
         window.removeEventListener('bw-cardiac-run', this._onCardiacRun);
