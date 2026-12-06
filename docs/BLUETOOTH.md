@@ -408,6 +408,9 @@ provisional permission. A later matching advertisement can bring it back.
 Once discovery ends or the peer reports a timeout, the chooser closes if it
 has no selectable devices. If a scan fails with devices still listed, the
 chooser keeps the failure message visible while those devices remain selectable.
+If the built-in service omits its completion notice, the chooser stops
+collecting results after 18 seconds. It keeps any reported devices selectable
+and releases the scan when an empty chooser closes.
 For stock Scratch Link, the chooser stops collecting results after 15 seconds
 if the peer hasn't reported completion. Devices already listed remain selectable.
 Cancelling or closing an empty stock chooser releases its scan socket. A
