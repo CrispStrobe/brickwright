@@ -29,7 +29,8 @@ export async function readOpenSeMedia ({title, localRom}, [romFile, tapeFile, sn
         if (!bytes.length || bytes.length !== file.size) {
             throw new Error(`Choose a non-empty Spectrum ${slot} file.`);
         }
-        const url = `local-media:opense.${slot}`;
+        const snapshotSuffix = slot === 'snapshot' ? file.name?.match(/\.(sna|z80)$/i)?.[0].toLowerCase() : undefined;
+        const url = `local-media:opense.${slot}${snapshotSuffix || ''}`;
         files.set(url, bytes);
         slots[slot] = {url};
     }

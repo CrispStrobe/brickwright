@@ -8,6 +8,7 @@ import {runMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/run-m
 import {createDebugRunner} from '../overlay/scratch-gui/src/lib/bw-debug/debug-runner.js';
 import {Z80Machine} from 'bw-board/z80-machine.js';
 import {saveSNA} from 'bw-board/zx-sna.js';
+import {saveZ80} from 'bw-board/zx-z80file.js';
 
 
 const item = libraryMedia.find(entry => entry.id === 'opense-basic');
@@ -105,6 +106,7 @@ test('the OpenSE launch preserves TZX and snapshot bytes independently and toget
             const {config, fetcher} = await readOpenSeMedia(candidate, [romFile, mountedTape, snapshotFile]);
             const launched = await runMachineConfig(config, {fetcher, dispatch () {}});
             assert.equal(launched.activated.bootMedia.slot, 'rom');
+            assert.equal(launched.detail.spectrum.snapshotFormat, extension);
             assert.deepEqual(launched.detail.spectrum.entries, {
                 rom, ...(mountedTape && {tape}), snapshot
             });
@@ -148,6 +150,41 @@ test('the shipping Spectrum runner resumes a snapshot and publishes its video', 
         const frame = runner.video();
         assert.deepEqual([frame.width, frame.height], [288, 224]);
         assert.deepEqual([...frame.rgba.subarray(0, 4)], [205, 0, 0, 255]);
+    } finally {
+        runner.destroy();
+        if (oldWindow === undefined) delete globalThis.window;
+        else globalThis.window = oldWindow;
+    }
+});
+
+test('selecting a .Z80 file of SNA length reaches the correct decoder in the real runner', async () => {
+    const candidate = {...item, localRom: {sha256: await sha256Hex(rom)}};
+    const source = new Z80Machine({ula: true});
+    source.cpu.pc = 0x8000;
+    source.cpu.sp = 0xc234;
+    const ram = source.mem.subarray(0x4000);
+    for (let i = 0; i < ram.length; i++) ram[i] = 1 + (i & 1);
+    ram.fill(0x33, 0, 11);
+    source.mem.set([0xf3, 0x3e, 0x02, 0xd3, 0xfe, 0x76], 0x8000);
+    const snapshot = saveZ80(source);
+    assert.equal(snapshot.length, 49179);
+    const {config, fetcher} = await readOpenSeMedia(candidate, [
+        asFile(rom, 'local.rom'), undefined, asFile(snapshot, 'saved.Z80')
+    ]);
+    const {activated, detail} = await runMachineConfig(config, {fetcher, dispatch () {}});
+    const oldWindow = globalThis.window;
+    globalThis.window = new EventTarget();
+    const runner = createDebugRunner({targetKind: detail.kind, bootMedia: activated.bootMedia});
+    try {
+        await runner.start({paused: true});
+        const target = window.__benchTarget;
+        assert.ok(target, 'the Spectrum runner attached');
+        assert.equal(target.regs().pc, 0x8000);
+        assert.equal(target.regs().sp, 0xc234);
+        assert.deepEqual(target.readMem('mem', 0x4000, 49152), ram);
+        target.run();
+        target.runFor(200_000_000);
+        assert.deepEqual([...runner.video().rgba.subarray(0, 4)], [205, 0, 0, 255]);
     } finally {
         runner.destroy();
         if (oldWindow === undefined) delete globalThis.window;
