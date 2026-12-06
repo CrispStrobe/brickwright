@@ -21,3 +21,10 @@ booted the published ROM, loaded the actual editor listing from the
 published compiler, and rendered both the original and the edited result.
 The worker bundle built, Code JSX parsed, and the tracked mirror matched.
 The rendered or installed app was not launched.
+
+After merging current main, reconciled all three tracked app mirrors. The
+C99 hosted mirror assertion reproduced before the repair. Fifty-two local
+checks passed, including the actual published tokenizer/ROM Code route
+and the mirror gate. Three optional Spectrum compiler cases were skipped.
+The earlier hosted gallery freshness job also reported nine stale examples
+outside this profile's scope.

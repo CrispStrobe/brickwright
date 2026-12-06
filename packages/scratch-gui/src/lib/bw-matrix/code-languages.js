@@ -1,5 +1,6 @@
 import {cell, deviceById, DEVICES, LANGUAGES, STATUS} from './capabilities.js';
 import {makeT} from '../bw-i18n.js';
+import {OPENSE_BASIC_PROFILE} from '../bw-machines/opense-code.js';
 import {PDP11_DEVICE} from '../bw-lang/ack-pdp11.js';
 import {ACK_8052_DEVICE} from '../bw-lang/ack-8052.js';
 import {ackAvailableRoutes, ackInAppRoutes, ackProfileLabel, ACK_SOURCE_LANGUAGES} from '../bw-lang/ack.js';
@@ -29,6 +30,7 @@ export const gwBasicProfile = {
 };
 
 const basicProfiles = [
+    {id: OPENSE_BASIC_PROFILE, device: 'zx48', dialect: 'sinclair', standalone: true, afterDefault: true, openSe: true},
     {id: 'bbc', device: 'z80', dialect: 'bbc'},
     {id: 'ms', device: 'eater6502', dialect: 'ms'},
     {id: 'i8086', device: 'i8086', dialect: 'ms'},
@@ -64,7 +66,7 @@ export const basicProfilesFor = device => {
 
 export const basicProfileFor = (device, preferred) => {
     const profiles = basicProfilesFor(device);
-    return profiles.find(profile => profile.id === preferred) || (!device ? browserBasicProfile : profiles[0]);
+    return profiles.find(profile => profile.id === preferred) || (!device ? browserBasicProfile : profiles.find(profile => !profile.afterDefault) || profiles[0]);
 };
 
 // Native BASIC modes are also accessible from the profile chooser. Selecting
@@ -119,6 +121,7 @@ export function compiledWasmDisplayFor (language, device, basicProfile) {
 
 const sourceTargets = new Map(crispBasicSourceTargets.flatMap(route => route.devices.map(device => [device, route])));
 const basicLabels = {
+    [OPENSE_BASIC_PROFILE]: 'OpenSE BASIC · Spectrum 48K',
     [ACK_BASIC_PROFILE]: ACK_SOURCE_LANGUAGES[ACK_BASIC_PROFILE].label,
     bbc: 'BBC BASIC (Z80)', ms: '6502 BASIC', i8086: '8086 BASIC (native)',
     'i8086-dos': '8086 BASIC (MS-DOS 2.0)', 'i8086-ubasic': 'uBASIC (DOS)',
@@ -130,16 +133,17 @@ const basicLabels = {
 };
 
 export const basicProfileName = id => basicLabels[id] || id;
-export const basicProfileAvailable = (profile, {remoteImages = true} = {}) =>
+export const basicProfileAvailable = (profile, {remoteImages = true, remoteToolchains = true} = {}) =>
     Boolean(profile && (!(profile.media || profile.guestLibrary) || remoteImages) &&
+        (profile.id !== OPENSE_BASIC_PROFILE || (remoteImages && remoteToolchains)) &&
         (!profile.ackTarget || crispBasicConsoleRoute(null, profile.ackTarget)));
 
-const profileRowsForBasic = ({device, remoteImages}) => {
+const profileRowsForBasic = ({device, remoteImages, remoteToolchains}) => {
     const rows = basicProfilesFor(device).filter(profile => basicProfileCompatible(profile, device))
         .map(profile => run(profile.id, basicProfileName(profile.id),
             profile.compiled && !crispBasicAvrAvailable(device) ? 'build' : profile.ackTarget ? 'simulator' :
                 (profile.browser || profile.inApp) ? 'browser' : 'simulator',
-            basicProfileAvailable(profile, {remoteImages})));
+            basicProfileAvailable(profile, {remoteImages, remoteToolchains})));
     const target = device ? sourceTargets.get(device) : crispBasicSourceTargets[0];
     if (target) rows.push(run(`source:${target.id}`, `${target.compact ? 'C89' : 'C99'} source · ${target.label}`, 'export'));
     if (crispBasicCpmAvailable(device)) rows.push(run('crispbasic-cpm', 'CrispBASIC · CP/M (8080)'));
