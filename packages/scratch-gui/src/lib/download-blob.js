@@ -1,4 +1,4 @@
-const browserDownload = (filename, blob) => {
+const browserDownload = (filename, blob, isCurrent) => {
     const downloadLink = document.createElement('a');
     document.body.appendChild(downloadLink);
 
@@ -24,7 +24,8 @@ const browserDownload = (filename, blob) => {
         let popup = window.open('', '_blank');
         const reader = new FileReader();
         reader.onloadend = function () {
-            popup.location.href = reader.result;
+            if (isCurrent() && popup) popup.location.href = reader.result;
+            else popup?.close();
             popup = null;
         };
         reader.readAsDataURL(blob);
@@ -34,7 +35,8 @@ const browserDownload = (filename, blob) => {
 // Brickwright: under Tauri, route "downloads" (project .sb3 export, sprite/costume/
 // sound exports) through a native Save dialog instead of a browser download. Falls
 // back to the normal browser download everywhere else.
-export default (filename, blob, {allowBrowserShare = true} = {}) => {
+export default (filename, blob, {allowBrowserShare = true, isCurrent = () => true} = {}) => {
+    if (!isCurrent()) return;
     const tauri = typeof window !== 'undefined' && window.__TAURI__;
     if (tauri && tauri.core && typeof tauri.core.invoke === 'function') {
         const invoke = tauri.core.invoke;
@@ -43,19 +45,18 @@ export default (filename, blob, {allowBrowserShare = true} = {}) => {
         // sb3-downloader now catches and shows it in the GUI.
         return blob.arrayBuffer()
             .then(async buf => {
+                if (!isCurrent()) return;
                 const bytes = Array.from(new Uint8Array(buf));
                 const mobile = await invoke('is_mobile').catch(() => false);
+                if (!isCurrent()) return;
+                const path = await invoke('write_temp_project', {filename, bytes});
+                if (!isCurrent()) return;
                 if (mobile) {
-                    // Mobile: write a temp file and hand it to the OS share sheet.
-                    const path = await invoke('write_temp_project', {filename, bytes});
                     await invoke('plugin:share|share_file', {path, mime: 'application/octet-stream'});
                 } else {
-                    // macOS: the system share picker includes AirDrop, Messages,
-                    // Mail and LocalSend when installed. Other desktops return
-                    // false and retain the native Save-As path.
-                    const path = await invoke('write_temp_project', {filename, bytes});
+                    // macOS uses the native share picker. Other desktops fall back to Save As.
                     const shared = await invoke('share_file_native', {path}).catch(() => false);
-                    if (!shared) await invoke('save_project', {filename, bytes});
+                    if (!shared && isCurrent()) await invoke('save_project', {filename, bytes});
                 }
             })
             .catch(e => {
@@ -65,6 +66,9 @@ export default (filename, blob, {allowBrowserShare = true} = {}) => {
             });
     }
 
+    const saveInBrowser = () => {
+        if (isCurrent()) return browserDownload(filename, blob, isCurrent);
+    };
     // Installed PWAs and supporting browsers can expose the same system share
     // targets as native apps. If the browser rejects it (commonly because user
     // activation expired while an archive was built), retain the download path.
@@ -72,8 +76,8 @@ export default (filename, blob, {allowBrowserShare = true} = {}) => {
         const file = new File([blob], filename, {type: blob.type || 'application/octet-stream'});
         const shareData = {files: [file], title: filename};
         if (!navigator.canShare || navigator.canShare(shareData)) {
-            return navigator.share(shareData).catch(() => browserDownload(filename, blob));
+            return navigator.share(shareData).catch(saveInBrowser);
         }
     }
-    return browserDownload(filename, blob);
+    return saveInBrowser();
 };
