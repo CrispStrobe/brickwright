@@ -641,7 +641,7 @@ let picoTerminalSequence = 0;
 let xv6TerminalSequence = 0;
 const runBoardOwners = new WeakMap();
 
-export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.vercel.app', targetKind = 'emulator', machineConfig = null, bootMedia = null, labwiredChip = null, labwiredBoardVariant = null, esp32S040McuId = null, esp32s3Console = 'uart0', ownsGuestInput = () => true, onChange = () => {} }) {
+export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.vercel.app', targetKind = 'emulator', machineConfig = null, bootMedia = null, labwiredChip = null, labwiredBoardVariant = null, esp32S040McuId = null, esp32s3Console = 'uart0', ownsRunner = () => true, onChange = () => {} }) {
     let session = null;
     // Invalidate stop/start even when target and session references are reused.
     let sessionOperationOwner = {};
@@ -702,7 +702,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         runner.destroy();
     };
     const checkMediaLaunch = () => {
-        if (destroyed || circuitPreparation?.signal.aborted || mediaLaunchCancelled) return false;
+        if (destroyed || !ownsRunner() || circuitPreparation?.signal.aborted || mediaLaunchCancelled) return false;
         if (mediaLaunch && (mediaLaunch.cancelled || mediaLaunch.signal?.aborted ||
             (mediaLaunch.isCurrent && !mediaLaunch.isCurrent()))) {
             cancelMediaLaunch();
@@ -1083,10 +1083,17 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
 
     function circuitMutationRefusal() {
         let message;
-        if (vm?.runtime?.bwCrispBasicSimulation) message = 'Stop BASIC before changing or stepping the circuit debugger';
+        let code = 'circuit-owned';
+        if (destroyed) {
+            code = 'destroyed';
+            message = 'The debugger session has ended';
+        } else if (!checkMediaLaunch()) {
+            code = 'cancelled';
+            message = 'The debugger session is no longer active';
+        } else if (vm?.runtime?.bwCrispBasicSimulation) message = 'Stop BASIC before changing or stepping the circuit debugger';
         else if (runBoardUnavailable()) message = 'Another run has taken over the circuit board.';
         else return null;
-        return {accepted: false, code: 'circuit-owned', reason: message, unsupported: message, refused: message};
+        return {accepted: false, code, reason: message, unsupported: message, refused: message};
     }
 
     function historyMutationRefusal() {
@@ -1267,7 +1274,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
 
     function guardGuestInput(send) {
         return (...args) => {
-            if (!checkMediaLaunch() || !ownsGuestInput() || circuitMutationRefusal()) return false;
+            if (circuitMutationRefusal()) return false;
             return send(...args);
         };
     }
@@ -4687,6 +4694,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             return observed.cardiac || observed;
         },
         cardiacControl(verb, value) {
+            const denied = circuitMutationRefusal();
+            if (denied) throw new Error(denied.reason);
             if (target?.kind !== 'cardiac' || typeof target.control !== 'function') {
                 throw new Error('Open the CARDIAC machine before using its controls.');
             }
@@ -4752,11 +4761,11 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             emit();
             return {address, enabled: cp1BreakpointHandles.has(address)};
         },
-        cp1Key(key, down) {
+        cp1Key: guardGuestInput((key, down) => {
             if (target?.kind !== 'cp1') return false;
             target.setKey(key, down);
             return true;
-        },
+        }),
         cp1ReleaseKeys() { if (target?.kind === 'cp1') target.releaseKeys(); },
         cp1InputMode: () => target?.adapter?.unloggedBoardInputs?.() ? 'circuit' : 'manual',
         cp1SetInput(port, value) {
@@ -6394,10 +6403,11 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         reverseToEvent: eventCursor => runner.reverseDebugToEvent(eventCursor),
         onAccepted: () => reverseContinue.reset()
     });
-    // Stop retains a loaded target for inspection, so direct register/reset
-    // and cycle commands also need the same canvas ownership gate as Run.
-    for (const name of ['resetCpu', 'wipe', 'stepCycle', 'restoreSnapshot', 'writeMem', 'writeReg', 'setPc',
-        'cp1Reset', 'cp1LoadProgram', 'cp1RunProgram', 'cp1WriteCell', 'cp1SetInput', 'cp1Key']) {
+    // A stopped runner keeps its target for inspection. Live commands must
+    // still belong to the selected runner and the board it is driving.
+    for (const name of ['pause', 'resume', 'step', 'setSpeed', 'resetCpu', 'wipe', 'stepCycle', 'restoreSnapshot',
+        'writeMem', 'writeReg', 'setPc', 'cp1Reset', 'cp1LoadProgram', 'cp1RunProgram', 'cp1WriteCell',
+        'cp1SetInput', 'cp1ReleaseKeys', 'cp1Cassette', 'cp1ToggleBreakpoint']) {
         const mutate = runner[name];
         runner[name] = function (...args) {
             return circuitMutationRefusal() || mutate.apply(this, args);

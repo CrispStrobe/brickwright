@@ -691,8 +691,8 @@ function z80RunBoardFixture(t) {
     const runners = [];
     t.after(() => runners.forEach(runner => runner.destroy()));
     const clock = frameClock(t);
-    const createRunner = (wiredBoard = null) => {
-        const runner = createDebugRunner({vm: {runtime}, targetKind: 'z80', machineConfig: config, bootMedia: {
+    const createRunner = (wiredBoard = null, ownsRunner) => {
+        const runner = createDebugRunner({vm: {runtime}, targetKind: 'z80', machineConfig: config, ownsRunner, bootMedia: {
             slot: 'rom', bytes, wiredZ80Board: wiredBoard,
             ...(wiredBoard ? {} : {machineConfigZ80: {clockHz: 4_000_000, ...config}})
         }});
@@ -722,11 +722,65 @@ for (const action of ['stop', 'destroy']) {
     });
 }
 
+for (const [command, args] of [
+    ['pause', []],
+    ['resume', []],
+    ['step', ['insn']],
+    ['setSpeed', [2]],
+    ['resetCpu', []],
+    ['loadRom', [Uint8Array.of(0x76), 0]],
+]) {
+    test(`a retired Z80 runner refuses ${command} before its board is replaced`, async t => {
+        const {board, runtime, clock, createRunner} = z80RunBoardFixture(t);
+        const owner = createRunnerOwnership();
+        const claim = owner.claim();
+        const runner = createRunner(board, () => owner.isCurrent(claim));
+        await runner.start({paused: command !== 'pause'});
+        const phase = command === 'pause' ? 'running' : 'paused';
+        assert.equal(runner.state().phase, phase, runner.state().message);
+        const time = runner.timeMs();
+        owner.release();
+        assert.equal(runtime.bwRunBoard, board, 'the previous runner still has its board during handoff');
+        assert.equal(runner[command](...args).code, 'cancelled');
+        assert.equal(runner.state().phase, phase);
+        clock.advance();
+        assert.equal(runner.timeMs(), time);
+        assert.equal(clock.pending(), 0);
+    });
+}
+
+test('a replaced runner cannot start again while awaiting teardown', async t => {
+    const {board, runtime, createRunner} = z80RunBoardFixture(t);
+    const owner = createRunnerOwnership();
+    const claim = owner.claim();
+    const runner = createRunner(board, () => owner.isCurrent(claim));
+    await runner.start({paused: true});
+    assert.equal(runner.state().phase, 'paused', runner.state().message);
+    runner.stop();
+    owner.release();
+    assert.deepEqual(await runner.start(), {accepted: false, code: 'cancelled'});
+    assert.equal(runtime.bwRunBoard, undefined);
+});
+
+test('a retired CARDIAC controller cannot queue cards or reset the program', async t => {
+    const owner = createRunnerOwnership();
+    const claim = owner.claim();
+    const runner = createDebugRunner({targetKind: 'cardiac', ownsRunner: () => owner.isCurrent(claim)});
+    t.after(() => runner.destroy());
+    await runner.start({paused: true});
+    assert.equal(runner.state().phase, 'paused', runner.state().message);
+    const before = runner.cardiacControl('enqueueInput', [21]);
+    owner.release();
+    assert.throws(() => runner.cardiacControl('enqueueInput', [42]), /no longer active/);
+    assert.throws(() => runner.cardiacControl('reset'), /no longer active/);
+    assert.deepEqual(runner.cardiacSnapshot(), before);
+});
+
 for (const retire of ['panel release', 'runner destruction']) {
     test(`a captured CP/M console rejects input after ${retire}`, async t => {
         const owner = createRunnerOwnership();
         const claim = owner.claim();
-        const runner = createDebugRunner({targetKind: 'z80', ownsGuestInput: () => owner.isCurrent(claim),
+        const runner = createDebugRunner({targetKind: 'z80', ownsRunner: () => owner.isCurrent(claim),
             bootMedia: {slot: 'com', profile: 'cpm', bytes: Uint8Array.of(0xc9)}});
         t.after(() => runner.destroy());
         await runner.start({paused: true});
@@ -764,7 +818,7 @@ test('retired XT keyboard and UART callbacks refuse bytes at the front of their 
     const bytes = readFileSync(new URL('i8086-bios.bin', roms));
     const machineConfig8086 = {...PCXT8086, chips: [...PCXT8086.chips,
         {kind: 'uart16550', name: 'uart1', at: 0x3f8, irq: 4}]};
-    const runner = createDebugRunner({targetKind: 'i8086', ownsGuestInput: () => owner.isCurrent(claim),
+    const runner = createDebugRunner({targetKind: 'i8086', ownsRunner: () => owner.isCurrent(claim),
         bootMedia: {slot: 'rom', i8086Hardware: 'virtual', bytes, machineConfig8086}});
     t.after(() => runner.destroy());
     await runner.start({paused: true});
@@ -781,7 +835,7 @@ test('a retained AT mouse callback refuses packets once its panel is replaced', 
     const owner = createRunnerOwnership();
     const claim = owner.claim();
     const machineConfig8086 = {...PCAT80286, a20: {...PCAT80286.a20, mouse: true}};
-    const runner = createDebugRunner({targetKind: 'i80286', ownsGuestInput: () => owner.isCurrent(claim),
+    const runner = createDebugRunner({targetKind: 'i80286', ownsRunner: () => owner.isCurrent(claim),
         bootMedia: {slot: 'rom', i8086Hardware: 'virtual', machineConfig8086,
             bytes: readFileSync(new URL('i8086-bios.bin', roms))}});
     t.after(() => runner.destroy());
