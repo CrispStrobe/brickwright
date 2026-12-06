@@ -45,8 +45,8 @@ import {createTaliWorksheetCode} from '../../lib/bw-machines/tali-recovery.js';
 import {aceKimLicenses, createLibraryAceKim} from '../../lib/bw-machines/ace-kim-library.js';
 import {createXkimTerminal, readXkimMedia, XKIM_SOURCE} from '../../lib/bw-machines/kim1-xkim.js';
 import {
-    kim1CpmProfiles, loadKim1CpmMedia, createKim1CpmTerminal, createKim1PascalTerminal, mayBeCompactKim1Pascal,
-    kim1PascalRecipe
+    canRunKim1PascalSample, kim1CpmProfiles, loadKim1CpmMedia, loadKim1PascalMedia, createKim1CpmTerminal,
+    createKim1PascalTerminal, mayBeCompactKim1Pascal, kim1PascalRecipe
 } from '../../lib/bw-machines/kim1-cpm65.js';
 import {lessonMachines, lessonT} from '../../lib/bw-machines/lessons.js';
 
@@ -288,7 +288,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     const cpmCanDownload = mediaAllowed && Boolean(cpmProfile.hosted);
     const [cpmFile, setCpmFile] = React.useState(null);
     const cpmCompactPascal = mayBeCompactKim1Pascal(cpmProfile, cpmFile);
-    const canRunCpmPascal = cpmProfile.id === 'sdcard' && (cpmCompactPascal || cpmFile?.size === cpmProfile.size);
+    const canRunCpmPascal = canRunKim1PascalSample(cpmProfile, cpmFile, mediaAllowed);
     const [cpmDisk, setCpmDisk] = React.useState(null);
     const [xkimRom, setXkimRom] = React.useState(null);
     const [xkimMedia, setXkimMedia] = React.useState([]);
@@ -754,9 +754,9 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
         controllerRequest.current = request;
         mediaLaunch.current = request;
         try {
-            const media = await loadKim1CpmMedia(
-                cpmProfile.id, cpmFile, locale, request.signal, cpmDisk
-            );
+            const media = await (pascalSample ?
+                loadKim1PascalMedia(cpmProfile.id, cpmFile, locale, request.signal) :
+                loadKim1CpmMedia(cpmProfile.id, cpmFile, locale, request.signal, cpmDisk));
             if (controllerRequest.current !== request || request.signal.aborted) return false;
             const session = await (pascalSample ? createKim1PascalTerminal(media, locale) :
                 createKim1CpmTerminal(media, locale));
@@ -1223,7 +1223,8 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                         rowAttributes={{'data-testid': 'bw-mm-kim1-cpm65'}}
                                         info={<>{cpmCanDownload && <p>{kim('cpmHostedInfo')}</p>}{kim('cpmChooseArchive')} <a href={cpmProfile.url}
                                             target="_blank" rel="noreferrer">{kim('cpmArchiveLink')}</a>. {' '}{kim('cpmArchiveInfo')}
-                                            {cpmProfile.id === 'sdcard' && <p>{kim('cpmPascalInfo')} {' '}
+                                            {cpmProfile.pascalHosted && <p>{mediaAllowed &&
+                                                <>{kim('cpmPascalHostedInfo')} {' '}</>}{kim('cpmPascalInfo')} {' '}
                                                 <a href={kim1PascalRecipe} target="_blank" rel="noreferrer">{kim('cpmPascalRecipe')}</a></p>}
                                             <label style={fieldsStyle}>
                                                 {kim('cpmSavedDisk')}
@@ -1261,7 +1262,9 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                 onClick={() => runCpm(false)}>{t('run')}</button>
                                             {canRunCpmPascal && !cpmDisk && <button type="button" style={btn}
                                                 disabled={launching !== null} data-testid="bw-cpm65-run-pascal"
-                                                onClick={() => runCpm(true)}>{kim('cpmPascalSample')}</button>}
+                                                onClick={() => runCpm(true)}>
+                                                {kim(cpmFile ? 'cpmPascalSample' : 'cpmPascalDownloadRun')}
+                                            </button>}
                                         </>} />}
                                     {group.xkim && <MachineEntry title={kim('xkimTitle')} infoPrefix={infoPrefix}
                                         rowAttributes={{'data-testid': 'bw-mm-xkim'}}

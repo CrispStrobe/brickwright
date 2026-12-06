@@ -16,3 +16,10 @@ bw-board `b63701e58f47b949503a0779eb8453bab3262c91`, produced the expected
 output, exported the raw image and ran the compiled object after reopening.
 All 13 focused source and media tests passed. The JSX parsed and matched the
 tracked mirror. The browser case was added to the existing Machines verifier.
+
+The follow-up on `feat/kim-pascal-hosted-dec5` adds a download-and-run action
+to the same Machines route. It awaits Media Lab #142 and Brickwright #2330.
+The draft pins the licensed bundle's revision, size and digest. A live
+headless run fetched it through the production loader with the browser CORS
+header, compiled and ran HELLO.PAS, and ran its saved object after a cold
+reopen. An explicit local choice worked offline. All 16 focused tests passed.
