@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {createRequire} from 'node:module';
 import path from 'node:path';
 import test from 'node:test';
+import {setImmediate as settle} from 'node:timers/promises';
+import {quietConsole} from './helpers/quiet-console.mjs';
 
 const repo = path.resolve(import.meta.dirname, '..');
 const gui = process.env.BW_INTEGRATED_ROOT || path.join(repo, 'packages/scratch-gui');
@@ -32,5 +35,115 @@ for (const [device, file] of [
         // Report the driver path without dumping a full vendored source diff.
         const sameSource = read(installedVm, source) === read(checkedInVm, source);
         assert.ok(sameSource, `${source} differs after VM integration. Run scripts/apply-vm-overlay.mjs.`);
+    });
+}
+
+class ScratchLinkPeer {
+    sent = [];
+    opened = false;
+
+    setOnOpen(handler) { this.ready = handler; }
+    setOnClose() {}
+    setOnError() {}
+    setHandleMessage(handler) { this.onMessage = handler; }
+    open() { this.opened = true; }
+    close() { this.opened = false; }
+
+    sendMessage(frame) {
+        assert.ok(this.opened, 'Scratch Link transport must be open before sending');
+        this.sent.push(frame);
+    }
+
+    receive(frame) {
+        this.onMessage({jsonrpc: '2.0', ...frame});
+    }
+}
+
+const require = createRequire(import.meta.url);
+const events = [
+    'PERIPHERAL_LIST_UPDATE',
+    'PERIPHERAL_SCAN_COMPLETE',
+    'PERIPHERAL_REQUEST_ERROR',
+    'PERIPHERAL_DISCONNECTED'
+];
+
+for (const [extensionId, kind, discoveryFilter] of [
+    ['microbit', 'BLE', {services: [0xf005]}],
+    ['boost', 'BLE', {services: ['00001623-1212-efde-1623-785feabcd123']}],
+    ['wedo2', 'BLE', {services: ['00001523-1212-efde-1523-785feabcd123']}],
+    ['gdxfor', 'BLE', {namePrefix: 'GDX-FOR'}],
+    ['ev3', 'BT', {majorDeviceClass: 8, minorDeviceClass: 1}]
+]) {
+    test(`the installed VM routes ${extensionId} discovery and pairing through Scratch Link`, async t => {
+        t.after(quietConsole().restore);
+        const VM = require(path.join(installedVm, 'src/index.js'));
+        const hadWindow = 'window' in globalThis;
+        if (!hadWindow) globalThis.window = globalThis;
+        const vm = new VM();
+        t.after(() => {
+            vm.disconnectPeripheral(extensionId);
+            vm.quit();
+            if (!hadWindow) delete globalThis.window;
+        });
+
+        const peers = [];
+        const observed = [];
+        vm.configureScratchLinkSocketFactory(type => {
+            const peer = new ScratchLinkPeer();
+            peers.push({type, peer});
+            return peer;
+        });
+        for (const event of events) vm.on(event, (...args) => observed.push([event, ...args]));
+
+        await vm.extensionManager.loadExtensionURL(extensionId);
+        assert.ok(vm.extensionManager.isExtensionLoaded(extensionId));
+        assert.equal(peers.length, 0, 'loading should wait for a scan before opening a transport');
+        assert.equal(vm.getPeripheralIsConnected(extensionId), false);
+
+        vm.scanForPeripheral(extensionId);
+        assert.equal(peers.length, 1);
+        const [{type, peer}] = peers;
+        assert.equal(type, kind);
+        assert.equal(peer.opened, true);
+        peer.ready();
+
+        const [discover] = peer.sent;
+        assert.equal(discover.method, 'discover');
+        const {scanId, filters, ...classicFilter} = discover.params;
+        assert.ok(Number.isInteger(scanId));
+        if (kind === 'BLE') {
+            assert.partialDeepStrictEqual(filters, [discoveryFilter]);
+        } else {
+            assert.deepEqual(classicFilter, discoveryFilter);
+        }
+        peer.receive({id: discover.id, result: null});
+
+        const advertisement = {peripheralId: 'device-1', name: 'Test device', scanId};
+        peer.receive({method: 'didDiscoverPeripheral', params: {...advertisement, scanId: scanId + 1}});
+        assert.deepEqual(observed, []);
+        peer.receive({method: 'didDiscoverPeripheral', params: advertisement});
+        peer.receive({method: 'discoverDidFinish', params: {scanId}});
+        assert.deepEqual(observed.splice(0), [
+            ['PERIPHERAL_LIST_UPDATE', {'device-1': advertisement}, {extensionId}],
+            ['PERIPHERAL_SCAN_COMPLETE', {extensionId, count: 1}]
+        ]);
+
+        vm.connectPeripheral(extensionId, advertisement.peripheralId);
+        const connect = peer.sent.at(-1);
+        assert.equal(connect.method, 'connect');
+        const connectionParams = {peripheralId: advertisement.peripheralId};
+        if (kind === 'BT') connectionParams.pin = '1234';
+        assert.deepEqual(connect.params, connectionParams);
+        peer.receive({id: connect.id, error: {code: -32000, message: 'Pairing declined'}});
+        await settle();
+        assert.equal(vm.getPeripheralIsConnected(extensionId), false);
+        assert.deepEqual(observed.splice(0), [
+            ['PERIPHERAL_REQUEST_ERROR', {extensionId, message: 'Scratch lost connection to', reason: 'Pairing declined'}]
+        ]);
+
+        vm.disconnectPeripheral(extensionId);
+        assert.equal(peer.opened, false);
+        peer.receive({method: 'didDiscoverPeripheral', params: advertisement});
+        assert.deepEqual(observed, [['PERIPHERAL_DISCONNECTED', {extensionId}]]);
     });
 }
