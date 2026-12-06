@@ -158,6 +158,8 @@
         "package:crispbasic": "node scripts/package-crispbasic.mjs",
         "package:crispbasic:compiler": "node scripts/package-crispbasic-compiler.mjs",
         "package:crispbasic:compiler:check": "node scripts/package-crispbasic-compiler.mjs --check",
+        "package:crisplogo:compiler": "node scripts/package-crisplogo-compiler.mjs",
+        "package:crisplogo:compiler:check": "node scripts/package-crisplogo-compiler.mjs --check",
         "test:crispbasic-integration": "node --test test/crispbasic-*.test.mjs test/crispbasic-integration/*.test.mjs",
         "package:crispbasic:check": "node scripts/package-crispbasic.mjs --check",
         "verify:crispbasic-production": "node scripts/verify-crispbasic-production-assets.mjs && node scripts/verify-crispbasic-production.mjs"

@@ -31,6 +31,8 @@ import {CALLIOPE_BASIC_PROFILE} from '../../overlay/scratch-gui/src/lib/bw-debug
 import {MICROBIT_BASIC_SOURCE_PROFILE, MICROBIT_V2_LABWIRED_BOARD} from '../../overlay/scratch-gui/src/lib/bw-debug/microbit-basic-firmware.js';
 import {editBasicLineNumbers} from '../../overlay/scratch-gui/src/lib/basic-line-numbers.js';
 import {M68K_SERIAL_MACHINE} from '../../overlay/scratch-gui/src/lib/bw-machines/m68k-terminal.js';
+import {LOGO_BERKELEY_PROFILE, logoEmAvailable, logoEmProfile, logoEmTargetFor}
+    from '../../overlay/scratch-gui/src/lib/logo-compact-compiler.js';
 
 const isDosSourceLanguage = lang => lang === 'sql' || lang === 'logo';
 
@@ -71,6 +73,7 @@ const adapterSignatures = [
     'restoreStandaloneBasic (state, document) {',
     'restoreCodeBuffer (state, saved) {',
     'codeDevice () {',
+    'selectedLogoProfile () {',
     'codeActionPreference (key) {',
     'cancelLibraryBuild () {',
     'beginCodeExampleSelection () {',
@@ -120,6 +123,8 @@ export const codeDocumentEditorClass = (source, methods, bindings = {}) => {
         KIM1_BASIC_PROFILE, PYBADGE_BASIC_PROFILE, avrBasicRunAvailable, ESP8266_BASIC_PROFILE, esp8266BasicRunAvailable, CALLIOPE_BASIC_PROFILE, MICROBIT_BASIC_SOURCE_PROFILE, MICROBIT_V2_LABWIRED_BOARD, diagnosticErrorFields, recordDiagnostic,
         // chooseEditorMachine hands the 68000 serial bench to the machine manager (8dcd0f62c).
         M68K_SERIAL_MACHINE, isSpectrumDevice,
+        // Logo's in-app EM profiles choose whether Logo runs on the DOS guest.
+        LOGO_BERKELEY_PROFILE, logoEmAvailable, logoEmProfile, logoEmTargetFor,
         TWO_WAY: twoWay ? new Function(`return ${twoWay[1]};`)() : new Set(), ...bindings};
     const adapters = adapterSignatures.map(signature => codeEditorMethod(source, signature)).join('\n');
     // A Function-compiled fixture has no importer module location. Resolve only

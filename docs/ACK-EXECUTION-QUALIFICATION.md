@@ -461,6 +461,47 @@ Choose `cpm` for a CP/M `.COM`, `pc86` for a 360 KiB boot floppy,
 or `em22` or `em44` for a linked image that `brickwright ack em-run` can execute.
 
 
+## Run compact Logo in Code
+
+In Code, choose **Scratch stage / In-app** and Logo, then select
+**Compact Logo · ACK EM44** or **Compact Logo · ACK EM22** as the profile.
+Run compiles the Logo source to C89 with CrispLogo's own compiler, `logoc
+--target c89`, builds that C offline with the packaged ACK compiler and
+runs it on the full `em_int` interpreter for the selected model. Output
+appears in Controller and stays in Code. **Save EM44 image** or **Save EM22
+image** downloads `logo-em44.em` or `logo-em22.em`. The **Berkeley Logo on
+FreeDOS** profile keeps the existing DOS guest. When the build disallows
+downloadable machine images, Compact Logo · ACK EM44 is the default.
+
+Compact Logo is CrispLogo's console subset: procedures with inputs,
+`OUTPUT` and `STOP`, `MAKE`, `LOCAL` and `LOCALMAKE`, quoted words,
+`PRINT`, `IF`, `REPEAT` and `REPCOUNT`, and checked integer arithmetic and
+comparison from −32767 through 32767. Up to 16 procedure calls can be
+active at once. [CrispLogo's compact C89 guide](https://github.com/CrispStrobe/CrispLogo/blob/main/docs/COMPACT-C89.md)
+lists the operations and limits. `logoc` refuses turtle graphics, lists,
+fractional numbers and input. Its `editor.lgo:LINE:COLUMN` diagnostic
+appears in Code, and the line is highlighted. ACK is not run for refused
+source. Errors at run time use the same form, for example `editor.lgo:4:7:
+numeric word outside compact range -32767..32767`. Output printed before
+the error stays visible, and Code highlights the reported line.
+
+The compiler is CrispLogo's WebAssembly `logoc` package. Brickwright pins
+its archive in `crisplogo-compiler.lock.json` and stages it unchanged in
+`static/crisplogo-compiler/`:
+
+```sh
+node scripts/package-crisplogo-compiler.mjs --check
+nice -n 19 node --test test/logo-em44-code.test.mjs
+```
+
+The test compiles CrispLogo's qualified compact cases with the locked
+`logoc`, builds them with the packaged ACK and runs each one on EM44 and
+EM22. It checks the exact exit status, stdout and stderr: the console
+fixture, the range failure, the 16-bit bounds, the depth limit, underflow
+and a product that overflows. It also covers logoc's refusals, the Code
+Run, Download and Stop paths and line highlighting. Logo has no
+source-line debugger on these profiles. `logoc` emits no `#line` markers.
+
 ## Open an EM module in Code
 
 Choose **EM44** from the Code tab’s **+** menu, open a readable `.e` file, or

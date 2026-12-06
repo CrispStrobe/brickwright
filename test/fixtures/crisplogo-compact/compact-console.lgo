@@ -1,0 +1,25 @@
+; Copyright 2026 Pico Logo fork contributors. MIT.
+to add.points :step
+  make "score sum :score :step
+end
+
+to first.over :score :goal
+  repeat 4 [
+    add.points 2
+    if :score > :goal [output :score]
+  ]
+  output 0
+end
+
+to announce :ticket
+  if :ticket < 0 [stop]
+  print :ticket
+  print sum :ticket 2
+end
+
+make "score 40
+print first.over 1 4
+print :score
+announce -1
+announce "007
+print "done
