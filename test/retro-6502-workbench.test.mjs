@@ -618,8 +618,7 @@ for (const [label, targetKind, exampleId, boardKey, extract] of [
         assert.equal(clock.pending(), 0);
     });
 
-    for (const retireRunner of [false, true]) {
-        const action = retireRunner ? 'debugger teardown' : 'circuit swap';
+    for (const action of ['circuit swap', 'debugger teardown', 'Stop']) {
         test(`a ${label} target awaiting construction leaves the original board alone after ${action}`, async t => {
             const {original, replacement, runner, runtime, clock} = fixture(t);
             const io = [];
@@ -637,16 +636,20 @@ for (const [label, targetKind, exampleId, boardKey, extract] of [
                 if (acquisition) {
                     acquisition = false;
                     queueMicrotask(() => {
-                        current = replacement;
-                        if (retireRunner) runner.destroy();
+                        if (action !== 'Stop') current = replacement;
+                        if (action === 'debugger teardown') runner.destroy();
+                        if (action === 'Stop') runner.stop();
                     });
                 }
                 return current;
             }});
             const result = await runner.start();
-            assert.equal(runtime.circuitBoard, replacement);
-            if (retireRunner) assert.equal(result.accepted, false);
-            else {
+            assert.equal(runtime.circuitBoard, action === 'Stop' ? original : replacement);
+            if (action === 'debugger teardown') assert.equal(result.accepted, false);
+            else if (action === 'Stop') {
+                assert.deepEqual(result, {accepted: false, code: 'cancelled'});
+                assert.equal(runner.state().phase, 'idle');
+            } else {
                 assert.equal(runner.state().phase, 'error');
                 assert.match(runner.state().message, boardChanged);
             }
@@ -654,6 +657,11 @@ for (const [label, targetKind, exampleId, boardKey, extract] of [
             assert.equal(runner.board(), null);
             assert.equal(runtime.bwRunBoard, undefined);
             assert.equal(clock.pending(), 0);
+            if (action === 'Stop') {
+                await runner.start({paused: true});
+                assert.equal(runner.state().phase, 'paused', runner.state().message);
+                assert.equal(runtime.bwRunBoard, original);
+            }
         });
     }
 

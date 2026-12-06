@@ -678,6 +678,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
     // is queued; afterwards editing the source does not stop a running guest.
     let mediaLaunch = bootMedia?.launchControl || null;
     let circuitPreparation = null;
+    let debugVariablesHover = null;
     let mediaLaunchSignal = mediaLaunch?.signal || null;
     let mediaLaunchCancelled = false;
     let resolveMediaLaunch = null;
@@ -700,7 +701,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         runner.destroy();
     };
     const checkMediaLaunch = () => {
-        if (destroyed || mediaLaunchCancelled) return false;
+        if (destroyed || circuitPreparation?.signal.aborted || mediaLaunchCancelled) return false;
         if (mediaLaunch && (mediaLaunch.cancelled || mediaLaunch.signal?.aborted ||
             (mediaLaunch.isCurrent && !mediaLaunch.isCurrent()))) {
             cancelMediaLaunch();
@@ -1248,6 +1249,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
     }
 
     function setStatus(phase, message = '') {
+        if (phase !== 'idle' && circuitPreparation?.signal.aborted) return;
         status = { phase, message };
         emit();
     }
@@ -1449,6 +1451,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
      */
     async function build() {
         setStatus('building', S('compile.reading'));
+        if (!checkMediaLaunch()) return null;
         const project = projectForEmit();
         const stc = project.stc;
         if (!stc || !(stc.pins || []).length) {
@@ -1466,6 +1469,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         const { readYieldMap } = await import(
             /* webpackChunkName: "sb3-creator-c" */ '../sb3-creator-c.js');
 
+        if (!checkMediaLaunch()) return null;
         const creator = new SB3Creator();
         const c = creator.generateC(project, { debug: true });
         const yields = readYieldMap(c);
@@ -1507,6 +1511,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         let out = LOCAL_8051_TARGETS.has(compileTarget)
             ? null
             : await shippedImageFor(c, compileTarget, compileFormat);
+        if (!checkMediaLaunch()) return null;
         if (out) {
             imageProvenance = out.provenance;
             setStatus('building', provenanceSentence(out.provenance, uiLang()));
@@ -1539,6 +1544,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             // serverless cold start costs seconds per Run. Successful responses
             // live in a small localStorage LRU keyed by the FULL request (exact
             // match, no hash collisions), so a repeat Run skips the network.
+            if (!checkMediaLaunch()) return null;
             const cacheKey = JSON.stringify([c, compileTarget, compileFormat]);
             out = compileCacheGet(cacheKey);
             if (out) {
@@ -1548,6 +1554,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                 try {
                     res = await fetch(`${compilerUrl}/compile`, {
                         method: 'POST',
+                        signal: circuitPreparation?.signal,
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({
                             code: c,
@@ -1600,6 +1607,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                 if (out.success) compileCachePut(cacheKey, out);
             }
         }
+        if (!checkMediaLaunch()) return null;
         if (!out.success) throw new Error(out.error || 'the compiler refused this program');
         const isPico = String(stc.device || '').toLowerCase() === 'pico';
         const isStm32 = deviceLower === 'stm32f030' || deviceLower === 'stm32g030' || deviceLower === 'stm32f103';
@@ -2282,19 +2290,19 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
      *     there are none in a .bin, so no source lines and no yield points.
      */
     async function attachLabwiredTarget (built) {
-        if (destroyed) return null;
+        if (!checkMediaLaunch()) return null;
         setStatus('attaching', S('attach.labwired'));
-        if (destroyed) return null;
+        if (!checkMediaLaunch()) return null;
         const { createDebugTarget, createDebugSession, BoardImpl, inferNetlist,
             STM32F0, LABWIRED_CHIPS, parseIntelHex } =
             await import(/* webpackChunkName: "bw-board" */ 'bw-board');
-        if (destroyed) return null;
+        if (!checkMediaLaunch()) return null;
         const { loadLabwired } = await import(
             /* webpackChunkName: "labwired-probe" */ '../labwired-engine.js');
-        if (destroyed) return null;
+        if (!checkMediaLaunch()) return null;
 
         const wasm = await loadLabwired();
-        if (destroyed) return null;
+        if (!checkMediaLaunch()) return null;
         if (!wasm) {
             throw new Error('the labwired engine is not available in this build' +
                 (loadLabwired.lastError ? ` (${loadLabwired.lastError})` : '') +
@@ -2500,7 +2508,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
     }
 
     async function attachEsp32S040 (built, wasm, createDebugTarget, createDebugSession, BoardImpl) {
-        if (destroyed) return null;
+        if (!checkMediaLaunch()) return null;
         if (!built || !['elf', 'esp32s3-merged-flash'].includes(built.format) ||
             !(built.image instanceof Uint8Array)) {
             throw new Error('ESP32-4848S040 needs addressed Xtensa ELF or explicitly selected merged flash');
@@ -2519,8 +2527,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             circuitOptions.mcuId = binding.mcuId;
         }
         const firmwareBoot = built.format === 'esp32s3-merged-flash'
-            ? await esp32S3BootOptions(() => !destroyed) : null;
-        if (destroyed) return null;
+            ? await esp32S3BootOptions(checkMediaLaunch) : null;
+        if (!checkMediaLaunch()) return null;
         const {target: lwTarget, adapter: lwAdapter, refusals} = await createDebugTarget('labwired', {
             wasm, firmware: built.image, labwiredBoardId: 'esp32-4848s040', ...circuitOptions,
             ...(firmwareBoot ? {firmwareBoot} : {})
@@ -2537,7 +2545,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                 if (typeof lwAdapter?.sim?.free === 'function') lwAdapter.sim.free();
             }
         };
-        if (destroyed) {
+        if (!checkMediaLaunch()) {
             release();
             return null;
         }
@@ -2549,6 +2557,9 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         // the target has not yet been transferred to finishLabwiredAttach.
         if (!publishRunBoard()) {
             release();
+            releaseEsp32S040Target = null;
+            board = null;
+            delete runner.esp32S040PartId;
             return null;
         }
         engineNotes = [
@@ -3858,6 +3869,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         // adapter's copy leaves with the next bw-board pin bump. Provider before
         // consumer, so there is no moment where the preference is unapplied.
         const {BREADBOARD8086} = await import('bw-board/i8086-machine.js');
+        if (!checkMediaLaunch()) return null;
         targetOpts.config = withI8086MemoryPreference(targetOpts.config ?? BREADBOARD8086);
         if (variant) targetOpts.config = {...targetOpts.config, variant};
 
@@ -3866,6 +3878,12 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         async () => await createDebugTarget('i8086', targetOpts));
         i8086ExecutionResult = result;
         if (i8086ExecutionLifetime.signal.aborted) throw new Error('8086 attachment was disposed');
+        if (!checkMediaLaunch()) {
+            i8086Execution.release(result);
+            i8086ExecutionResult = null;
+            result.target?.destroy?.();
+            return null;
+        }
         if (wiredBoard && !attachWiredBoard(result, wiredBoard, '8086')) return null;
         if (floppyBoot) {
             // The machine is built; a floppy is not a ROM, so drop the image
@@ -4598,6 +4616,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
     }
 
     function publishDebugVariables(hover = true) {
+        debugVariablesHover = hover;
         if (!checkMediaLaunch()) return;
         const runtime = vm?.runtime;
         if (runtime && board && (runtime.bwRunBoard !== board || runBoardOwners.get(runtime)?.runner !== runner)) return;
@@ -4794,7 +4813,9 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                 throw new Error('Stop BASIC before starting the circuit debugger');
             }
             const pending = vm?.runtime?.bwCircuitRunPreparing;
-            if (pending && !pending.picoSignal?.aborted) throw new Error('Another circuit run is preparing');
+            if (circuitPreparation || (pending && !pending.picoSignal?.aborted)) {
+                throw new Error('Another circuit run is preparing');
+            }
             if (destroyed) return {accepted: false, code: 'destroyed'};
             if (!checkMediaLaunch()) return {accepted: false, code: 'cancelled'};
             mediaLaunchSignal?.addEventListener('abort', cancelMediaLaunch, {once: true});
@@ -4806,7 +4827,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             reverseCursor = null;
             reverseContinue.reset();
             if (!session) resetEventBreakpointRuntime();
-            const preparation = {};
+            const preparation = new AbortController();
             circuitPreparation = preparation;
             if (vm?.runtime) vm.runtime.bwCircuitRunPreparing = preparation;
             try {
@@ -4832,6 +4853,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                     const built = runnerCompilesProjectBlocks({selectedKind, bootMedia})
                         ? (userFirmware ? await builtFromUserFirmware(selectedKind) : await build())
                         : null;
+                    if (!checkMediaLaunch()) return {accepted: false, code: destroyed ? 'destroyed' : 'cancelled'};
                     await attach(built);
                     if (destroyed) {
                         // Torn down while attaching: release what attach built
@@ -4840,14 +4862,11 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                         session = target = null;
                         return {accepted: false, code: 'destroyed'};
                     }
-                    // The user's breakpoints only became SETTABLE now: until a
-                    // target exists there is nothing to set them on, and until
-                    // this build exists nothing knows which (task, state) a
-                    // block is. Subscribing rather than reading once keeps a
-                    // right-click during a run working.
-                    unsubscribeBps = subscribeBreakpoints(syncBreakpoints);
                 }
                 if (!checkMediaLaunch()) return {accepted: false, code: 'cancelled'};
+                // A cancelled attachment may have returned a stopped session.
+                // Subscribe when a live Run first uses it.
+                if (!unsubscribeBps) unsubscribeBps = subscribeBreakpoints(syncBreakpoints);
                 // A ready observer can synchronously switch circuits before
                 // start, and a stopped session can be started again later.
                 const error = wiredCircuitError(bootMedia?.wired6502Board, '65C02') ||
@@ -4855,6 +4874,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                     wiredCircuitError(bootMedia?.wired8086Board, '8086');
                 if (error) throw error;
                 session.start();
+                if (!checkMediaLaunch()) return {accepted: false, code: destroyed ? 'destroyed' : 'cancelled'};
                 if (cardiacInitialSnapshot) {
                     const saved = cardiacInitialSnapshot.cardiac || cardiacInitialSnapshot;
                     target.control('restore', {...saved, running: false});
@@ -4868,8 +4888,10 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                 // this session. Restore its publication for Widgets as well as
                 // the designer's direct runner.board() binding.
                 if (!publishRunBoard()) return {accepted: false, code: destroyed ? 'destroyed' : 'cancelled'};
+                if (debugVariablesHover !== null) publishDebugVariables(debugVariablesHover);
                 publishBasicSerial(true);
                 setStatus(paused ? 'paused' : 'running');
+                if (!checkMediaLaunch()) return {accepted: false, code: destroyed ? 'destroyed' : 'cancelled'};
                 if (paused) unschedule(); else schedule();
                 if (mediaLaunch) {
                     if (!cpmAutoRun) finishMediaLaunch();
@@ -4939,6 +4961,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         },
 
         stop() {
+            // Hold the preparation marker until the cancelled attempt unwinds.
+            circuitPreparation?.abort();
             runner.gPascalSerial?.reset();
             if (mediaLaunch) {
                 cpmAutoRun = null;
@@ -6143,6 +6167,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             if (circuitPreparation && vm?.runtime?.bwCircuitRunPreparing === circuitPreparation) {
                 delete vm.runtime.bwCircuitRunPreparing;
             }
+            circuitPreparation?.abort();
             circuitPreparation = null;
             finishMediaLaunch(true);
             cpmAutoRun = null;
