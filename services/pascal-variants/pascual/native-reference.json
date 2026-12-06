@@ -1,0 +1,69 @@
+{
+  "host": "Debian GNU/Linux 13.7, x86_64",
+  "cc": "Debian clang version 19.1.7 (3+b1)",
+  "target": "x86_64-pc-linux-gnu",
+  "pascualRevision": "a99dc89fe39ad6949fa20fce614e2a48f7218001",
+  "crisplibRevision": "35655fae4ed1acf40c93c156fbc273fdbf642821",
+  "samples": [
+    {
+      "name": "product",
+      "stdout": "Pascal 42\n",
+      "exit": 0,
+      "sourceSha256": "16338777d1240e21de8165c8225e076b09530c6258953532c9dc09e75903c454",
+      "generatedCBytes": 418,
+      "generatedCSha256": "0b9873d2ccc79f42741a8cfabbb1eed97af965b15b2bcd78b5efdac5fae26fe3",
+      "archiveBytes": 21763,
+      "executableBytes": 46512
+    },
+    {
+      "name": "edited-product",
+      "stdout": "Pascal 48\n",
+      "exit": 0,
+      "sourceSha256": "1c4e8e3ad64acff087af1407550fdbe24254f35c8dc5a889c523a044ef7873a6",
+      "generatedCBytes": 418,
+      "generatedCSha256": "565f7560b5e9943e8198870fa7130a1b36f2d05e8eb9780b875032b00928235d",
+      "archiveBytes": 21762,
+      "executableBytes": 46512
+    },
+    {
+      "name": "checksum",
+      "stdout": "10673\n",
+      "exit": 0,
+      "sourceSha256": "2566af0097531622111214f6b845c3d147c8351e29df3b1017820c1a7d20d4b4",
+      "generatedCBytes": 185,
+      "generatedCSha256": "031bdd11a0c0ee8d169d6d4e8c4f6c7be48a53bafdd674d6216acf6b1ca520a1",
+      "archiveBytes": 24667,
+      "executableBytes": 46656
+    },
+    {
+      "name": "edited-checksum",
+      "stdout": "14736\n",
+      "exit": 0,
+      "sourceSha256": "20d58269bf8398b740b9adfd5339bff29233b2a5b358df16e6a9cd9a0e3f620f",
+      "generatedCBytes": 185,
+      "generatedCSha256": "8d1620012e28bce0f119d63e170f2b99283717a20b565b661abcee47f995b1f8",
+      "archiveBytes": 24669,
+      "executableBytes": 46656
+    },
+    {
+      "name": "binary-and-empty",
+      "stdout": "65535\n63729\n",
+      "exit": 0,
+      "sourceSha256": "894a8b3ca4a06ba8cd746ae484c458e70bde2972eaf1f889b6114dcff07fbd5f",
+      "generatedCBytes": 300,
+      "generatedCSha256": "bcd861c140690f1285fa1a71028e4edd1961b5fc6c8ace1fdcf7260d85f71140",
+      "archiveBytes": 25177,
+      "executableBytes": 46624
+    },
+    {
+      "name": "bounds",
+      "stdout": "",
+      "exit": -6,
+      "sourceSha256": "6eb408b9cdc34107e26f83afa9726118b6b10663072d4c626024936252e73260",
+      "generatedCBytes": 210,
+      "generatedCSha256": "9e4a300376a410a3cd356b8266fa48fd2ac75e6eb84a525dd96a56d72fef0a8c",
+      "archiveBytes": 21547,
+      "executableBytes": 46464
+    }
+  ]
+}
