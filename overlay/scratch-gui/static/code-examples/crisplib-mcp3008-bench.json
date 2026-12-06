@@ -1,0 +1,433 @@
+{
+  "vcc": 5,
+  "parts": [
+    {
+      "id": "VCC",
+      "kind": "vcc",
+      "x": 100,
+      "y": 20,
+      "terminals": [
+        "vcc"
+      ],
+      "params": {}
+    },
+    {
+      "id": "GND",
+      "kind": "gnd",
+      "x": 200,
+      "y": 20,
+      "terminals": [
+        "gnd"
+      ],
+      "params": {}
+    },
+    {
+      "id": "uno",
+      "kind": "arduino_uno",
+      "x": 240,
+      "y": 215,
+      "terminals": [
+        "d10",
+        "d11",
+        "d12",
+        "d13",
+        "a4",
+        "a5",
+        "5v",
+        "gnd2"
+      ],
+      "params": {}
+    },
+    {
+      "id": "adc",
+      "kind": "mcp3008",
+      "x": 580,
+      "y": 270,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "vref",
+        "csb",
+        "clk",
+        "din",
+        "dout",
+        "ch0",
+        "ch1",
+        "ch2",
+        "ch3",
+        "ch4",
+        "ch5",
+        "ch6",
+        "ch7"
+      ],
+      "params": {}
+    },
+    {
+      "id": "pullCs",
+      "kind": "resistor",
+      "x": 414,
+      "y": 105,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 10000
+      }
+    },
+    {
+      "id": "input0Hi",
+      "kind": "resistor",
+      "x": 730,
+      "y": 445,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 1000
+      }
+    },
+    {
+      "id": "input0Lo",
+      "kind": "resistor",
+      "x": 785,
+      "y": 530,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 1000
+      }
+    },
+    {
+      "id": "input3Hi",
+      "kind": "resistor",
+      "x": 945,
+      "y": 445,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 1000
+      }
+    },
+    {
+      "id": "input3Lo",
+      "kind": "resistor",
+      "x": 1000,
+      "y": 530,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 3000
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "uno",
+        "terminal": "5v"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w2",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "uno",
+        "terminal": "gnd2"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w3",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "pullCs",
+        "terminal": "a"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w4",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "vcc"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w5",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "gnd"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w6",
+      "from": {
+        "part": "uno",
+        "terminal": "d10"
+      },
+      "to": {
+        "part": "pullCs",
+        "terminal": "b"
+      },
+      "color": "yellow"
+    },
+    {
+      "id": "w7",
+      "from": {
+        "part": "uno",
+        "terminal": "d10"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "csb"
+      },
+      "color": "yellow"
+    },
+    {
+      "id": "w8",
+      "from": {
+        "part": "uno",
+        "terminal": "d11"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "din"
+      },
+      "color": "green"
+    },
+    {
+      "id": "w9",
+      "from": {
+        "part": "uno",
+        "terminal": "d13"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "clk"
+      },
+      "color": "blue"
+    },
+    {
+      "id": "w10",
+      "from": {
+        "part": "uno",
+        "terminal": "d12"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "dout"
+      },
+      "color": "orange"
+    },
+    {
+      "id": "w11",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "vref"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w12",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "ch2"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w13",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "ch7"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w14",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "ch1"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w15",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "ch4"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w16",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "ch5"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w17",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "ch6"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w18",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "input0Hi",
+        "terminal": "a"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w19",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "input0Lo",
+        "terminal": "b"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w20",
+      "from": {
+        "part": "input0Hi",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "input0Lo",
+        "terminal": "a"
+      },
+      "color": "green"
+    },
+    {
+      "id": "w21",
+      "from": {
+        "part": "input0Hi",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "ch0"
+      },
+      "color": "green"
+    },
+    {
+      "id": "w22",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "input3Hi",
+        "terminal": "a"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w23",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "input3Lo",
+        "terminal": "b"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w24",
+      "from": {
+        "part": "input3Hi",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "input3Lo",
+        "terminal": "a"
+      },
+      "color": "green"
+    },
+    {
+      "id": "w25",
+      "from": {
+        "part": "input3Hi",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "adc",
+        "terminal": "ch3"
+      },
+      "color": "green"
+    }
+  ]
+}
