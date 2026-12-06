@@ -632,18 +632,17 @@ const CircuitHost = new Function('applyBenchTemperature', 'advanceDebugPhase',
     ${classMethods(circuitClass, ['handleRunnerChange', 'handleRunnerGone',
         'createEsp32S040InputOwner', 'releaseEsp32S040Input'])}
 }`)(() => {}, (_previous, phase) => ({next: phase, dispatch: false}), () => true, 250);
-const PanelHost = new Function(`return class {
-    ${classMethods(panelClass, ['_teardownRunner', '_cancelSessionImport', '_startRunner', 'onStart', 'onStop', 'runner',
-        '_onMediaLoad', '_bootFromMedia', '_ownsCodeMedia', '_onAsmRomReady', '_runSketch'])}
-}`)();
-function panelHost () {
-    const panel = new PanelHost();
+const panelMethods = classMethods(panelClass, ['_teardownRunner', '_cancelSessionImport', '_startRunner',
+    'onStart', 'onStop', 'runner', '_onMediaLoad', '_bootFromMedia', '_ownsCodeMedia', '_onAsmRomReady', '_runSketch']);
+const PanelHost = new Function(`return class { ${panelMethods} }`)();
+function panelHost (Panel = PanelHost) {
+    const panel = new Panel();
     panel.state = {runner: null, ui: {phase: 'idle'}};
     panel.props = {};
     panel._runnerOwnership = createRunnerOwnership();
     panel.releaseSamdButtons = panel._invalidateHddDownload = panel._mouseLeave = () => {};
     panel.setState = (patch, done) => {
-        Object.assign(panel.state, patch);
+        Object.assign(panel.state, typeof patch === 'function' ? patch(panel.state) : patch);
         done?.();
     };
     return panel;
@@ -785,7 +784,7 @@ test('Stop cancels a gallery ROM completion and retains the selected image', asy
     panel.onStop();
     release.resolve();
     await starting;
-    assert.deepEqual(events, ['destroy', 'cancel']);
+    assert.deepEqual(events, ['cancel', 'destroy']);
     assert.equal(panel._bootMedia.bytes, detail.bytes);
     assert.equal(panel.state.ui.phase, 'idle');
     assert.equal(await panel._bootFromMedia({detail}), false, 'a deferred copy of this delivery cannot start it again');
@@ -941,4 +940,126 @@ test('the checked host source connects exact owner, input and live video and rel
         (/const \{[^}]*\besp32S040McuId\b[^}]*\} = this\.state;/.test(panelSource) &&
             /esp32S040McuId: esp32S040McuId \|\| null/.test(panelSource)), 'the panel passes its selected S040 MCU');
     assert.match(panelSource, /data-esp32s040-part/);
+});
+
+function mediaBootFixture () {
+    const confirmation = Promise.withResolvers();
+    const prompted = deferred();
+    const board = {getParts: () => [{kind: 'i8086'}]};
+    const config = {};
+    const window = {__bwMachineExtracted: {kind: 'i8086', config}};
+    const methods = panelMethods.replace("import('../../lib/bw-debug/i8086-media-hardware.js')", 'loadHardware()');
+    const Panel = new Function('window', 'confirmAsync', 'loadHardware', `return class { ${methods} }`)(
+        window, () => {prompted.resolve(); return confirmation.promise;},
+        async () => ({isI8086Rom: () => true, i8086CanUseBreadboard: () => true}));
+    const panel = panelHost(Panel);
+    panel.props.vm = {runtime: {circuitBoard: board}};
+    const events = [];
+    const images = [];
+    panel._createRunner = async () => {
+        const image = panel._bootMedia;
+        images.push(image);
+        return {
+            start: async () => events.push(`start:${image.name}`),
+            state: () => ({phase: 'running'}),
+            destroy: () => events.push(`destroy:${image.name}`)
+        };
+    };
+    panel._mountGuestTerminal = () => {};
+    const event = (name = 'old', kind = 'i8086', extra = {}) => ({detail: {
+        kind, slotId: 'rom', name, bytes: Uint8Array.of(0x90), ...extra, bootCompletion: {
+            resolve: () => events.push(`resolve:${name}`),
+            reject: error => events.push(`reject:${name}:${error.message}`),
+            cancel: () => events.push(`cancel:${name}`)
+        }
+    }});
+    return {panel, board, config, confirmation, prompted: prompted.promise, events, images, event};
+}
+
+test('retiring the selected machine cancels its open 8086 confirmation', async () => {
+    const f = mediaBootFixture();
+    const pending = f.panel._onMediaLoad(f.event());
+    await f.prompted;
+    f.panel._teardownRunner();
+    f.panel.state.kind = 'z80';
+    assert.deepEqual(f.events, ['cancel:old']);
+    f.confirmation.resolve(true);
+    await pending;
+    assert.deepEqual(f.events, ['cancel:old']);
+    assert.equal(f.panel.state.kind, 'z80');
+    assert.equal(f.images.length, 0);
+});
+
+test('a late rejection from the old confirmation leaves newer media running', async () => {
+    const f = mediaBootFixture();
+    const pending = f.panel._onMediaLoad(f.event());
+    await f.prompted;
+    await f.panel._onMediaLoad(f.event('new', 'z80'));
+    f.confirmation.reject(new Error('late dialog failure'));
+    await pending;
+    assert.deepEqual(f.events, ['cancel:old', 'start:new', 'resolve:new']);
+    assert.equal(f.panel.state.kind, 'z80');
+    assert.equal(f.panel._bootMedia.name, 'new');
+});
+
+test('an 8086 boot stops using a Code route revoked while confirmation was open', async () => {
+    const f = mediaBootFixture();
+    const codeRoute = {};
+    f.panel.props.vm.runtime.bwCodeRunRoute = codeRoute;
+    const pending = f.panel._onMediaLoad(f.event('old', 'i8086', {codeRoute}));
+    await f.prompted;
+    f.panel.props.vm.runtime.bwCodeRunRoute = {};
+    f.confirmation.resolve(true);
+    await pending;
+    assert.deepEqual(f.events, ['cancel:old']);
+    assert.equal(f.images.length, 0);
+});
+
+for (const choice of ['wired', 'virtual']) {
+    test(`replacing the board after opening 8086 confirmation respects a ${choice} boot choice`, async () => {
+        const f = mediaBootFixture();
+        const pending = f.panel._onMediaLoad(f.event());
+        await f.prompted;
+        f.panel.props.vm.runtime.circuitBoard = {...f.board};
+        f.confirmation.resolve(choice === 'wired');
+        await pending;
+        if (choice === 'wired') {
+            assert.deepEqual(f.events, ['reject:old:The 8086 circuit changed before boot.']);
+            assert.equal(f.images.length, 0);
+        } else {
+            assert.deepEqual(f.events, ['start:old', 'resolve:old']);
+            assert.equal(f.images[0].i8086Hardware, 'virtual');
+        }
+    });
+}
+
+test('the confirmed wired 8086 boot pins the board checked before confirmation', async () => {
+    const f = mediaBootFixture();
+    const pending = f.panel._onMediaLoad(f.event());
+    await f.prompted;
+    f.confirmation.resolve(true);
+    await pending;
+    assert.deepEqual(f.events, ['start:old', 'resolve:old']);
+    assert.equal(f.images[0].wired8086Board, f.board);
+    assert.equal(f.panel.state.machineConfig, f.config);
+});
+
+test('the queued React update for an older media boot cannot install its selection', async () => {
+    const f = mediaBootFixture();
+    const commits = [];
+    f.panel.setState = (patch, done) => commits.push(() => {
+        Object.assign(f.panel.state, typeof patch === 'function' ? patch(f.panel.state) : patch);
+        done?.();
+    });
+    const first = f.panel._onMediaLoad(f.event('old', 'z80'));
+    const second = f.panel._onMediaLoad(f.event('new', 'i80286'));
+    assert.equal(commits.length, 2);
+    assert.equal(f.panel._bootMedia, undefined);
+    commits.shift()();
+    assert.equal(f.panel.state.kind, undefined);
+    assert.equal(f.panel._bootMedia, undefined);
+    commits.shift()();
+    await Promise.all([first, second]);
+    assert.deepEqual(f.events, ['cancel:old', 'start:new', 'resolve:new']);
+    assert.equal(f.panel.state.kind, 'i80286');
 });
