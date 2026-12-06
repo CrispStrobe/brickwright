@@ -3,14 +3,15 @@
 // Run production worker source, with only the browser transport adapted to Node.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {fileURLToPath, pathToFileURL} from 'node:url';
 import path from 'node:path';
 import {Worker} from 'node:worker_threads';
 
 const sourceRoot = process.env.BW_CODE_RUNTIME_SOURCE_ROOT ||
-    new URL('../overlay/scratch-gui/src/lib/', import.meta.url).pathname;
-const load = async name => import(`data:text/javascript;base64,${Buffer.from(
-    readFileSync(path.join(sourceRoot, name), 'utf8')).toString('base64')}`);
+    fileURLToPath(new URL('../overlay/scratch-gui/src/lib/', import.meta.url));
+// Preserve the production module's file URL so its relative CrispLib SDK
+// import resolves in both the overlay and an explicitly selected source root.
+const load = async name => import(pathToFileURL(path.resolve(sourceRoot, name)).href);
 const {createCodeExecutionSession} = await load('code-execution-session.js');
 const {JAVASCRIPT_WORKER_SOURCE} = await load('code-execution-workers.js');
 function run(t, code, options = {}) {
