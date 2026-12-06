@@ -52,10 +52,14 @@ test('translates bounded motor REPL and stops motors on close', async () => {
     assert.equal(socket.state.classicPorts[2][1][0], 0);
 });
 
-test('only strict loopback Scratch Link websocket URLs are intercepted', () => {
+test('only local Scratch Link BT endpoints and the exact legacy TLS alias are intercepted', () => {
     assert.equal(isClassicScratchLink('ws://127.0.0.1:20111/scratch/bt'), true);
     assert.equal(isClassicScratchLink('ws://localhost:20110/bt'), true);
     assert.equal(isClassicScratchLink('ws://[::1]:20111/scratch/bt'), true);
+    assert.equal(isClassicScratchLink('wss://device-manager.scratch.mit.edu:20110/scratch/bt'), true);
+    assert.equal(isClassicScratchLink('wss://device-manager.scratch.mit.edu:20110/scratch/ble'), false);
+    assert.equal(isClassicScratchLink('wss://device-manager.scratch.mit.edu:20111/scratch/bt'), false);
+    assert.equal(isClassicScratchLink('wss://device-manager.scratch.mit.edu.example:20110/scratch/bt'), false);
     assert.equal(isClassicScratchLink('ws://example.com:20111/scratch/bt'), false);
     assert.equal(isClassicScratchLink('https://127.0.0.1:20111/scratch/bt'), false);
     assert.equal(isClassicScratchLink('ws://127.0.0.1:20111/not-bt'), false);
