@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {hddBeforeConfControl} from './helpers/reviewed-i80386-conf-control.mjs';
+import {hddBeforeDrawerControl} from './helpers/reviewed-i80386-drawer-control.mjs';
 import {hddBeforeConcurrencyControl} from './helpers/reviewed-concurrency-projections.mjs';
 
 const review = JSON.parse(readFileSync(new URL('./fixtures/i80386-conf-control-review.json', import.meta.url)));
@@ -28,4 +29,11 @@ test('the 386 DOSBox configuration inverse refuses missing, edited and duplicate
         source + review.before
     ]) assert.throws(() => hddBeforeConfControl(review.file, mutation), /DOSBox configuration setup/);
     assert.equal(hddBeforeConfControl('test/other.test.mjs', source), source);
+});
+
+test('the drawer projection reverses only the reviewed toggle extraction', () => {
+    const marker = "    assert.ok(toggle,'the drawer toggle method exists');";
+    assert.throws(() => hddBeforeDrawerControl(source.replace(marker, '')), /drawer toggle extraction/);
+    const unrelated = '// unrelated source change\n';
+    assert.equal(hddBeforeDrawerControl(source + unrelated), hddBeforeDrawerControl(source) + unrelated);
 });
