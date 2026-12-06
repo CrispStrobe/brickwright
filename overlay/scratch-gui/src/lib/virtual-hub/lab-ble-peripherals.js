@@ -54,6 +54,13 @@ const requireConnection = peripheral => {
     }
 };
 
+const disposeRadio = peripheral => {
+    const close = peripheral._closeTransport;
+    peripheral.setTransportClose(null);
+    try { close?.(); }
+    finally { peripheral.disconnect(); }
+};
+
 /**
  * The LWP3 hub's GATT peripheral (LWP3 §3: one service 0x1623, one characteristic 0x1624, every
  * message both ways), advertising LEGO's manufacturer data (§2: company 0x0397, then button
@@ -81,6 +88,8 @@ export class Lwp3Peripheral {
         this.setNotificationSink(null);
     }
 
+    setTransportClose (close) { this._closeTransport = close; }
+
     setNotificationSink (fn) {
         this.radio.clear();
         const release = this._releaseSink;
@@ -106,7 +115,7 @@ export class Lwp3Peripheral {
     }
 
     dispose () {
-        this.disconnect();
+        disposeRadio(this);
     }
 }
 
@@ -130,6 +139,8 @@ export class Wedo2Peripheral {
         this.connected = false;
         this.setNotificationSink(null);
     }
+
+    setTransportClose (close) { this._closeTransport = close; }
 
     setNotificationSink (fn) {
         this.radio.clear();
@@ -160,7 +171,7 @@ export class Wedo2Peripheral {
     }
 
     dispose () {
-        this.disconnect();
+        disposeRadio(this);
     }
 }
 

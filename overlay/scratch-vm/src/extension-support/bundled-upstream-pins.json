@@ -29,10 +29,10 @@
         },
         "ev3comprehensive": {
             "path": "extensions/CrispStrobe/ev3_universal.js",
-            "sha256": "77b01f2ec73b1fe852249a81c59560c186c30e8c7e4b2aef115e749e1742a6ff",
-            "bytes": 197199,
+            "sha256": "36b9fc2d6a408be84704e095e5046e3c04e34d08a03decb682e61c40d4a587c6",
+            "bytes": 198289,
             "repo": "CrispStrobe/extensions",
-            "commit": "ff74f1309b8807713508884048292182a369f8f5"
+            "commit": "61cce197384885e33e0905780868b484057a49d4"
         },
         "ev3dev": {
             "path": "extensions/CrispStrobe/ev3dev_py_transpile.js",
@@ -41,10 +41,10 @@
         },
         "legoboostunified": {
             "path": "extensions/CrispStrobe/legoboost_universal.js",
-            "sha256": "2e2398d98bd5cf48c3138ff98174de906abff21548ab389d377a7dfc3bc4113c",
-            "bytes": 100081,
+            "sha256": "64f3947604b1c2ea0898779ef78b0b0debf15180f0e006a910f4277115f9d0b5",
+            "bytes": 101296,
             "repo": "CrispStrobe/extensions",
-            "commit": "ff74f1309b8807713508884048292182a369f8f5"
+            "commit": "61cce197384885e33e0905780868b484057a49d4"
         },
         "legonxt": {
             "path": "extensions/CrispStrobe/legonxt_transpile_universal.js",
@@ -55,10 +55,10 @@
         },
         "legopoweredup": {
             "path": "extensions/CrispStrobe/lego_poweredup.js",
-            "sha256": "b43783baccca7948563c29d3ca997a61ec4157b4642978ae90b88bf6c829b85d",
-            "bytes": 122718,
+            "sha256": "fe073a52b2523d46aa60011b6d5608dfbb41e967e86fb8ce45e93b08b253c31d",
+            "bytes": 123814,
             "repo": "CrispStrobe/extensions",
-            "commit": "817f01ac3c8edbc4bf3e4a19af6b1cc3bf3c22ec"
+            "commit": "61cce197384885e33e0905780868b484057a49d4"
         },
         "legorcx": {
             "path": "extensions/CrispStrobe/lego_rcx.js",
@@ -116,10 +116,10 @@
         },
         "wedo2unified": {
             "path": "extensions/CrispStrobe/lego_wedo2_universal.js",
-            "sha256": "7c641d639436c6ef4605d2204a75fb68fa2f7e5bdd788d135dda1622c8677d17",
-            "bytes": 71392,
+            "sha256": "1dbf09ab84540bc7d91c892878bd14be01111461b59ffda3096ca01745702ecd",
+            "bytes": 72858,
             "repo": "CrispStrobe/extensions",
-            "commit": "a6950fac246c28c6299b31a708f6071fd7b8e388"
+            "commit": "61cce197384885e33e0905780868b484057a49d4"
         },
         "bitops": {
             "path": "extensions/CrispStrobe/bitops.js",

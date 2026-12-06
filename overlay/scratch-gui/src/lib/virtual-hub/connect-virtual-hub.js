@@ -29,6 +29,7 @@
  * @param {() => boolean} options.connected whether the extension reports a connection
  * @param {() => Promise|void} options.disconnect
  * @param {() => Promise|void} options.connect starts the extension's own connection
+ * @param {(peripheral: object) => void} [options.onSelected] receives the owned virtual peripheral
  * @param {number} [options.timeoutMs]
  * @param {Function} [options.wait] (ms) => Promise: how to wait between polls (default: the host's setTimeout)
  * @param {object} [options.vm] BT classic: the Scratch VM
@@ -36,7 +37,7 @@
  *        connected, disconnect and connect are not used: the extension's own scan/connect is)
  */
 export async function connectVirtualHub ({host = globalThis, extensionId = 'the extension', hubState, connected, disconnect,
-    connect, timeoutMs = 5000, wait = ms => new Promise(resolve => setTimeout(resolve, ms)), vm = null, peripheralId = null}) {
+    connect, onSelected, timeoutMs = 5000, wait = ms => new Promise(resolve => setTimeout(resolve, ms)), vm = null, peripheralId = null}) {
     if (peripheralId) {
         await connectVirtualBtClassic({vm, extensionId, peripheralId, timeoutMs, wait});
         return;
@@ -48,6 +49,7 @@ export async function connectVirtualHub ({host = globalThis, extensionId = 'the 
         const candidate = candidates.find(item => item.hubState === hubState);
         if (!candidate) throw new Error(`The virtual hub for ${extensionId} is not among the offered devices.`);
         selected = true;
+        onSelected?.(candidate);
         return candidate;
     };
     chooser.virtualOnly = true;

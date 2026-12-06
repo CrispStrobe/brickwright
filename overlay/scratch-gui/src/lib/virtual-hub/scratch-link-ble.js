@@ -210,6 +210,7 @@ export class VirtualScratchLinkBleSocket {
         this._candidates = [selected];
         this.peripheral = selected;
         if (typeof selected.connect === 'function') await selected.connect();
+        selected.setTransportClose?.(() => this.close());
         if (typeof selected.setNotificationSink === 'function') {
             selected.setNotificationSink((uuid, bytes) => this._onPeripheralNotify(uuid, bytes));
         }
@@ -281,6 +282,7 @@ export class VirtualScratchLinkBleSocket {
         this.peripheral = null;
         this._notifying.clear();
         if (!p) return;
+        p.setTransportClose?.(null);
         if (typeof p.setNotificationSink === 'function') p.setNotificationSink(null);
         if (typeof p.disconnect === 'function') p.disconnect();
     }
