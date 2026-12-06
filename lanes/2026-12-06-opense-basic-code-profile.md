@@ -28,3 +28,11 @@ checks passed, including the actual published tokenizer/ROM Code route
 and the mirror gate. Three optional Spectrum compiler cases were skipped.
 The earlier hosted gallery freshness job also reported nine stale examples
 outside this profile's scope.
+
+Reconciled with current main and the updated Machines parent. Code TAP
+export now retains its build ownership through the native staging and
+save/share handoff from Brickwright #2465. Editing the listing during
+staging previously invoked both share and Save As. The regression executes
+the production build and export handlers with a mocked native bridge.
+All 18 focused checks passed with the published tokenizer and ROM enabled
+on the pinned Board. Code JSX parsed and all five tracked mirrors match.

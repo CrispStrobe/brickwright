@@ -14,6 +14,7 @@ import {runMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/run-m
 import {createDebugRunner} from '../overlay/scratch-gui/src/lib/bw-debug/debug-runner.js';
 import {zxScreenText} from 'bw-board/zx-ula.js';
 import {openSeBasicExample} from '../overlay/scratch-gui/src/lib/code-example-retro.js';
+import downloadBlob from '../overlay/scratch-gui/src/lib/download-blob.js';
 
 test('OpenSE BASIC is a standalone Spectrum 48K source profile with two download policy gates', () => {
     assert.equal(basicProfileFor('zx48', OPENSE_BASIC_PROFILE).standalone, true);
@@ -116,4 +117,50 @@ test('the published tokenizer and ROM run edited source through the shipping Spe
         else globalThis.window = oldWindow;
         await rm(directory, {recursive: true});
     }
+});
+
+test('the Code TAP export stops before native sharing when the editing session changes', async t => {
+    const source = await readFile(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
+        import.meta.url), 'utf8');
+    const getMethod = name => {
+        const match = new RegExp(`^    (?:async )?${name} \\([^\\n]*\\) \\{[\\s\\S]*?^    \\}`, 'm').exec(source);
+        assert.ok(match, `the production ${name} method exists`);
+        return match[0];
+    };
+    const listing = '10 PRINT 42';
+    let editorText = listing;
+    const tape = Uint8Array.of(3, 0, 0xff, 0, 0xff);
+    const methods = new Function('OPENSE_BASIC_PROFILE', 'basicProfileAvailable', 'remoteMachineImagesAllowed',
+        'remoteToolchainsAllowed', 'compileOpenSeBasic', 'downloadBlob',
+        `return {${getMethod('runOpenSeBasic')}, ${getMethod('beginCodeBuild')}};`)(OPENSE_BASIC_PROFILE,
+        () => true, () => true, () => true, async input => {
+            assert.equal(input, listing);
+            return tape;
+        }, downloadBlob);
+    const commands = [];
+    const previousWindow = globalThis.window;
+    globalThis.window = {__TAURI__: {core: {invoke: async (method, args) => {
+        commands.push(method);
+        if (method === 'write_temp_project') {
+            assert.deepEqual(args, {filename: 'open-se-basic.tap', bytes: [...tape]});
+            editorText = '10 PRINT 87';
+            return '/local/staged.tap';
+        }
+        return false;
+    }}}};
+    t.after(() => {
+        if (previousWindow === undefined) delete globalThis.window;
+        else globalThis.window = previousWindow;
+    });
+    const statuses = [];
+    const host = {
+        ...methods,
+        activeCode: () => editorText,
+        selectedBasicProfile: () => ({id: OPENSE_BASIC_PROFILE}),
+        L: {basicC99Compiling: 'Compiling BASIC to C99…', basicEmCompiling: model => `Compiling BASIC for ${model}…`},
+        setState: next => statuses.push(next.status)
+    };
+    await host.runOpenSeBasic(listing, {download: true});
+    assert.deepEqual(commands, ['is_mobile', 'write_temp_project']);
+    assert.deepEqual(statuses, ['Compiling BASIC for OpenSE BASIC…', '']);
 });
