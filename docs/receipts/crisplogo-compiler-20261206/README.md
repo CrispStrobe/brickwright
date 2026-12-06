@@ -11,8 +11,11 @@ clean builds in different directories produced the same archive. The
 supplier's `verify` command, its five tamper checks and `tests/test_wasm_compiler.mjs`
 (6/6) passed against the unpacked copy. CrispLogo's browser workflow
 [run 47632342853](https://github.com/CrispStrobe/CrispLogo/actions/runs/47632342853)
-builds the same package on Linux. When the run finishes, compare the
-SHA-256 it prints with the value above.
+builds the same package on Linux. It succeeded, and its `logoc-browser.tar.gz`
+is byte-identical to the archive above: SHA-256 `9a96f212…0b8d`, 227961 bytes
+(compared on 6 December 2026). The run on the merged CrispLogo commit
+`b5496f3` builds a different `logoc.wasm`, because the 32 commits it adds
+change the compiler sources; adopting it is a separate pin move.
 
 ```sh
 node scripts/package-crisplogo-compiler.mjs --archive \

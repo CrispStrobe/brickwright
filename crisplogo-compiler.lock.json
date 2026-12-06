@@ -17,7 +17,7 @@
     "supplierPullRequest": "https://github.com/CrispStrobe/CrispLogo/pull/86",
     "browserRun": "https://github.com/CrispStrobe/CrispLogo/actions/runs/47632342853",
     "localBuild": "emsdk 7e1b0f258bba6269d03a505fb448f9eb91aa31ab with Emscripten 4.0.23 on macOS arm64; two clean builds in different directories produced this byte-identical archive",
-    "browserRunStatus": "queued when admitted; compare its logoc-browser.tar.gz SHA-256 with archive.sha256"
+    "browserRunStatus": "success; its Linux logoc-browser.tar.gz (artifact pico-logo-browser-8cbc25a8b578d63c6765de0e4d55624f8d30ee95) is byte-identical to archive.sha256, 227961 bytes"
   },
   "files": {
     "README.md": {
