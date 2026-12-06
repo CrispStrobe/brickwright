@@ -829,6 +829,7 @@ const GUIComponent = props => {
                 keyIn: typeof p.keyInFn === 'function' ? p.keyInFn : null,
                 serialIn: typeof p.serialInFn === 'function' ? p.serialInFn : null,
                 mouseIn: typeof p.mouseInFn === 'function' ? p.mouseInFn : null,
+                captureSpectrumSnapshot: typeof p.captureSpectrumSnapshot === 'function' ? p.captureSpectrumSnapshot : null,
                 captureFloppy: typeof p.captureFloppy === 'function' ? p.captureFloppy : null,
                 captureDisk: typeof p.captureDisk === 'function' ? p.captureDisk : null,
                 cpmDrive: p.cpmDrive || null});

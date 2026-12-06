@@ -12,16 +12,19 @@ import {ps2ButtonBit, ps2Delta} from '../../lib/bw-machines/ps2-pointer.js';
 
 const exportHelp = makeT({
     en: {openCpm: 'Open disk', cpm: 'Save in CP/M, then choose Save image to download drive A. Opening a disk restarts this machine.', save: 'Save your work in the guest, then use Save image to download a copy of the floppy.',
+        snapshot: 'Save snapshot',
         saveMinix: 'Run shutdown -h now and wait for the boot monitor. Save image creates a disk you can open from the MINIX native C entry in Machines.',
         missing: '{name} is missing. Wait for the guest build to finish or check its output.'},
     de: {openCpm: 'Diskette öffnen', cpm: 'Speichere unter CP/M und lade Laufwerk A mit Abbild speichern herunter. Beim Öffnen startet der Rechner neu.', save: 'Speichere deine Arbeit im Gastsystem. Mit Abbild speichern lädst du eine Kopie der Diskette herunter.',
         saveMinix: 'Führe shutdown -h now aus und warte auf den Boot-Monitor. Das gespeicherte Abbild lässt sich unter Maschinen beim nativen MINIX-C-Compiler öffnen.',
+        snapshot: 'Snapshot speichern',
         missing: '{name} fehlt. Warte auf den Build im Gastsystem oder prüfe dessen Ausgabe.'}
 });
 
 /** Large, focusable VGA face for the Widgets pane. The panel owns frame storage;
  * this face only paints it and sends live input to the active machine runner. */
-export default function MachineConsole({widget, keyIn, serialIn, mouseIn, keyboardSet, captureFloppy, captureDisk, cpmDrive, isFullScreen, onToggleFullScreen, locale}) {
+export default function MachineConsole({widget, keyIn, serialIn, mouseIn, keyboardSet, captureFloppy, captureDisk, cpmDrive,
+    captureSpectrumSnapshot, isFullScreen, onToggleFullScreen, locale}) {
     const root = React.useRef(null);
     const canvas = React.useRef(null);
     const diskInput = React.useRef(null);
@@ -32,7 +35,7 @@ export default function MachineConsole({widget, keyIn, serialIn, mouseIn, keyboa
     const buttons = React.useRef(0);
     const point = React.useRef(null);
     const [focused, setFocused] = React.useState(false);
-    const {runExport, exportBusy, exportError} = useMachineExport(captureDisk || cpmDrive || captureFloppy);
+    const {runExport, exportBusy, exportError} = useMachineExport(captureSpectrumSnapshot || captureDisk || cpmDrive || captureFloppy);
     const keyboardHelp = (keyIn || serialIn) && (mouseIn ? 'Click the screen to use the keyboard and mouse.'
         : 'Click the screen to type into the machine.');
     const spectrumHelp = keyboardSet === 'spectrum' && keyIn && (/^de/i.test(locale)
@@ -182,7 +185,14 @@ export default function MachineConsole({widget, keyIn, serialIn, mouseIn, keyboa
                     if (!file?.bytes.length) throw new Error(exportHelp(locale, 'missing', {name: output}));
                     await downloadBlob(file.name, new Blob([file.bytes], {type: 'application/octet-stream'}));
                 }))}
-                onExportImage={(captureDisk || cpmDrive || captureFloppy) && (() => runExport(async isCurrent => {
+                exportImageLabel={captureSpectrumSnapshot && exportHelp(locale, 'snapshot')}
+                onExportImage={captureSpectrumSnapshot ? () => runExport(async isCurrent => {
+                    const bytes = await captureSpectrumSnapshot();
+                    if (isCurrent()) {
+                        await downloadBlob('spectrum-session.z80', new Blob([bytes], {type: 'application/octet-stream'}),
+                            {allowBrowserShare: false});
+                    }
+                }) : (captureDisk || cpmDrive || captureFloppy) && (() => runExport(async isCurrent => {
                     if (cpmDrive) return saveDiskImage('cpm-drive-a.img', cpmDrive.capture(), isCurrent);
                     const bytes = captureDisk ? await captureDisk() : captureFloppy();
                     await saveDiskImage(captureDisk ? widget.config.diskImageFileName : 'freedos-session.img', bytes, isCurrent);

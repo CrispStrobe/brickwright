@@ -2191,6 +2191,7 @@ class ControllerPanelView extends React.Component {
                         serialIn={this.props.machineConsole.serialIn}
                         isFullScreen={this.props.isFullScreen}
                         onToggleFullScreen={toggleMachineFullScreen}
+                        captureSpectrumSnapshot={this.props.machineConsole.captureSpectrumSnapshot}
                         captureFloppy={this.props.machineConsole.captureFloppy}
                         captureDisk={this.props.machineConsole.captureDisk}
                         cpmDrive={this.props.machineConsole.cpmDrive}

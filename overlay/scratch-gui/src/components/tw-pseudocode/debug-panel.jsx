@@ -659,6 +659,7 @@ class DebugPanel extends React.Component {
                 serialInFn: machinePreset === 'CPM64K_TMS9918' || hasBbcKeyboard || io?.dosKeyboard
                     ? byte => runner.sendSerial(byte) : null,
                 mouseInFn: typeof runner.mouseIn === 'function' ? event => runner.mouseIn(event) : null,
+                captureSpectrumSnapshot: spectrum && runner.captureSpectrumSnapshot,
                 captureFloppy,
                 captureDisk: declaredScreen?.config?.minixNativeCc === true && this._supportsHddDownload(runner)
                     ? () => captureMinixCompilerDisk(runner) : null,

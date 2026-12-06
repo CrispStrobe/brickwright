@@ -1744,6 +1744,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         disposeTerminal?.();
         disposeTerminal = null;
         delete runner.terminal;
+        delete runner.captureSpectrumSnapshot;
         delete runner.captureFloppy;
         delete runner.cpmDrive;
         delete runner.captureXv6Filesystem;
@@ -3645,6 +3646,10 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             readyMsg = S('ready.bbcbasic');
         }
 
+        const [spectrumMedia, spectrumSnapshot] = spectrum ? await Promise.all([
+            import('bw-board/machine-media.js'),
+            import('bw-board/zx-z80file.js')
+        ]) : [];
         if (!checkMediaLaunch()) return null;
         const db = blink ? {board: blink.board, why: blink.board ? 'wired Blink circuit' : 'virtual Blink machine'} :
             !wiredBoard && (spectrum || declaredMachine) ?
@@ -3667,8 +3672,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             return null;
         }
         if (spectrum) {
-            const {applyMedia} = await import('bw-board/machine-media.js');
-            const {errors} = applyMedia(result, spectrum.entries, {kind: spectrum.kind});
+            const {errors} = spectrumMedia.applyMedia(result, spectrum.entries, {kind: spectrum.kind});
             if (errors.length) throw new Error(errors.map(({slot, error}) => `${slot}: ${error}`).join(', '));
         }
         if (wiredBoard && !attachWiredBoard(result, wiredBoard, 'Z80')) return null;
@@ -3702,7 +3706,23 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             const latch = result.adapter.machine.chips[port.name];
             runner.asmBlinkValue = () => latch.value & 1;
         }
-        if (spectrum) runner.setSpectrumKeys = guardGuestInput(names => result.target.setKeys(names));
+        if (spectrum) {
+            runner.setSpectrumKeys = guardGuestInput(names => result.target.setKeys(names));
+            const captureSpectrumSnapshot = () => {
+                if (!checkMediaLaunch() || runBoardUnavailable() || target !== result.target ||
+                    runner.captureSpectrumSnapshot !== captureSpectrumSnapshot) {
+                    throw new Error('This Spectrum session has ended.');
+                }
+                const machine = result.adapter.machine;
+                // The pinned v1 writer cannot encode PC zero for a 48K machine.
+                // Remove this guard when bw-board #848 is adopted.
+                if (spectrum.kind !== 'zx128' && machine.cpu.pc === 0) {
+                    throw new Error('Let the Spectrum run past reset before saving a snapshot.');
+                }
+                return spectrumSnapshot.saveZ80(machine);
+            };
+            runner.captureSpectrumSnapshot = captureSpectrumSnapshot;
+        }
         setStatus('ready', readyMsg);
         return session;
     }

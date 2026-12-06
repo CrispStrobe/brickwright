@@ -322,3 +322,51 @@ test('the VGA Controller saves its hard-disk image through the rendered Save ima
             else delete globalThis.HTMLAnchorElement;
         }
     }));
+
+test('Spectrum Controller saves .z80 bytes and retires a pending export on machine switch',
+    async () => withConsole(async MachineConsole => {
+        const downloads = [];
+        window.__TAURI__ = {core: {invoke: async (method, args) => {
+            if (method === 'is_mobile') return false;
+            if (method === 'write_temp_project') downloads.push(args);
+            if (method === 'share_file_native') return true;
+            return '/tmp/mock-export';
+        }}};
+        const screen = renderer => renderer.root.findAllByType('button')
+            .find(button => button.props.children === 'Save snapshot');
+        const bytes = Uint8Array.of(3, 5, 8);
+        let renderer;
+        let settle;
+        const pending = new Promise(resolve => { settle = resolve; });
+        try {
+            await act(async () => {
+                renderer = create(React.createElement(MachineConsole, {
+                    widget, locale: 'en', captureSpectrumSnapshot: () => bytes
+                }));
+            });
+            assert.ok(screen(renderer));
+            await act(async () => { await screen(renderer).props.onClick(); });
+            assert.deepEqual(downloads, [{filename: 'spectrum-session.z80', bytes: [...bytes]}]);
+
+            await act(async () => {
+                renderer.update(React.createElement(MachineConsole, {
+                    widget, locale: 'en', captureSpectrumSnapshot: () => { throw new Error('Try after reset'); }
+                }));
+            });
+            await act(async () => { await screen(renderer).props.onClick(); });
+            assert.equal(renderer.root.findByProps({role: 'alert'}).props.children, 'Try after reset');
+
+            await act(async () => {
+                renderer.update(React.createElement(MachineConsole, {
+                    widget, locale: 'en', captureSpectrumSnapshot: () => pending
+                }));
+            });
+            let exportRequest;
+            await act(async () => { exportRequest = screen(renderer).props.onClick(); });
+            assert.equal(screen(renderer).props.disabled, true);
+            await act(async () => { renderer.update(React.createElement(MachineConsole, {widget})); });
+            await act(async () => { settle(bytes); await exportRequest; });
+            assert.equal(screen(renderer), undefined);
+            assert.equal(downloads.length, 1);
+        } finally { await act(async () => renderer?.unmount()); }
+    }));
