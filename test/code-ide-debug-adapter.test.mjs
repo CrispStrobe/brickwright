@@ -184,7 +184,10 @@ function panelFixture () {
             if (!this._runnerPromise) this._runnerPromise = this._createRunner(this._runnerOwnership.claim());
             return this._runnerPromise;
         },
-        _bootFromMedia: bootFromMedia
+        _bootFromMedia: bootFromMedia,
+        // Start ownership (#2450): the real method, so a pending start is refused as the panel refuses it.
+        _startRunner: new Function(`return async function (runner, options) ${scopeAfter(panelSource,
+            'async _startRunner (runner, options)')}`)()
     };
     const createRunnerModule = () => ({createDebugRunner: options => {
         let current = {phase: 'ready', session: {}, capabilities: {steps: ['insn']}};
