@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-04T12:00:14.077Z",
+  "generatedAt": "2026-12-06T07:54:14.005Z",
   "repo": "CrispStrobe/brickwright",
   "headSha": "a87a7b447",
   "newestMainRun": 36409366028,
@@ -2475,6 +2475,204 @@
       "workflow": "cowgol-em.yml",
       "branch": "test/cowgol-em22-integer-matrix",
       "sha": "d56272365"
+    },
+    {
+      "run": 47616010488,
+      "workflow": "pascal-p5.yml",
+      "branch": "perf/p5-definedness-startup",
+      "sha": "9cd8dc759"
+    },
+    {
+      "run": 47615059450,
+      "workflow": "pascal-p5.yml",
+      "branch": "main",
+      "sha": "8e3cace66"
+    },
+    {
+      "run": 47550632388,
+      "workflow": "pascal-p5.yml",
+      "branch": "perf/p5-definedness-startup",
+      "sha": "c0ecc8568"
+    },
+    {
+      "run": 47530552154,
+      "workflow": "pascal-p5.yml",
+      "branch": "test/p5-webkit-stage",
+      "sha": "ca822b943"
+    },
+    {
+      "run": 47530249579,
+      "workflow": "pascal-p5.yml",
+      "branch": "test/p5-webkit-stage",
+      "sha": "80005706d"
+    },
+    {
+      "run": 47530174605,
+      "workflow": "pascal-p5.yml",
+      "branch": "test/p5-webkit-stage",
+      "sha": "7623f5bf0"
+    },
+    {
+      "run": 47530114831,
+      "workflow": "pascal-p5.yml",
+      "branch": "perf/p5-definedness-startup",
+      "sha": "5b5326247"
+    },
+    {
+      "run": 47530051590,
+      "workflow": "pascal-p5.yml",
+      "branch": "perf/p5-definedness-startup",
+      "sha": "aa8ebc378"
+    },
+    {
+      "run": 47529441889,
+      "workflow": "pascal-p5.yml",
+      "branch": "perf/p5-definedness-startup",
+      "sha": "fe06898f5"
+    },
+    {
+      "run": 47529404111,
+      "workflow": "pascal-p5.yml",
+      "branch": "test/p5-webkit-stage",
+      "sha": "47496666e"
+    },
+    {
+      "run": 47529247761,
+      "workflow": "pascal-p5.yml",
+      "branch": "test/p5-webkit-stage",
+      "sha": "1720150b9"
+    },
+    {
+      "run": 47529139855,
+      "workflow": "pascal-p5.yml",
+      "branch": "perf/p5-definedness-startup",
+      "sha": "e6f2dcf6c"
+    },
+    {
+      "run": 47528874727,
+      "workflow": "pascal-p5.yml",
+      "branch": "perf/p5-definedness-startup",
+      "sha": "edaa81e7a"
+    },
+    {
+      "run": 47528096740,
+      "workflow": "pascal-p5.yml",
+      "branch": "perf/p5-definedness-startup",
+      "sha": "5a24bc4b6"
+    },
+    {
+      "run": 47528040609,
+      "workflow": "pascal-p5.yml",
+      "branch": "perf/p5-definedness-startup",
+      "sha": "0d44e3df5"
+    },
+    {
+      "run": 47528022342,
+      "workflow": "pascal-p5.yml",
+      "branch": "perf/p5-definedness-startup",
+      "sha": "59d207d3c"
+    },
+    {
+      "run": 47527913115,
+      "workflow": "pascal-p5.yml",
+      "branch": "perf/p5-definedness-startup",
+      "sha": "4a24c7a93"
+    },
+    {
+      "run": 47527751282,
+      "workflow": "pascal-p5.yml",
+      "branch": "test/p5-webkit-stage",
+      "sha": "ff3fee81e"
+    },
+    {
+      "run": 47615652700,
+      "workflow": "pascal-p6.yml",
+      "branch": "main",
+      "sha": "8bd0c9ffe"
+    },
+    {
+      "run": 47528842731,
+      "workflow": "pascal-p6.yml",
+      "branch": "feat/pascal-p6-native-reference",
+      "sha": "7ce18f73f"
+    },
+    {
+      "run": 47528800974,
+      "workflow": "pascal-p6.yml",
+      "branch": "feat/pascal-p6-native-reference",
+      "sha": "36f7147f2"
+    },
+    {
+      "run": 47528465741,
+      "workflow": "pascal-p6.yml",
+      "branch": "feat/pascal-p6-native-reference",
+      "sha": "951cbbb36"
+    },
+    {
+      "run": 47528206326,
+      "workflow": "pascal-p6.yml",
+      "branch": "feat/pascal-p6-native-reference",
+      "sha": "2c10ce102"
+    },
+    {
+      "run": 47528054301,
+      "workflow": "pascal-p6.yml",
+      "branch": "feat/pascal-p6-native-reference",
+      "sha": "ff507e2be"
+    },
+    {
+      "run": 47527930101,
+      "workflow": "pascal-p6.yml",
+      "branch": "feat/pascal-p6-native-reference",
+      "sha": "41dc06300"
+    },
+    {
+      "run": 47527789265,
+      "workflow": "pascal-p6.yml",
+      "branch": "feat/pascal-p6-native-reference",
+      "sha": "19b2463c1"
+    },
+    {
+      "run": 47615641899,
+      "workflow": "pascual-export.yml",
+      "branch": "main",
+      "sha": "bc279e20a"
+    },
+    {
+      "run": 47563803679,
+      "workflow": "pascual-export.yml",
+      "branch": "feat/pascual-code-export-dec5",
+      "sha": "a6eddd927"
+    },
+    {
+      "run": 47529122676,
+      "workflow": "pascual-export.yml",
+      "branch": "work/pascual-browser-c-compiler",
+      "sha": "3a1268663"
+    },
+    {
+      "run": 47528846342,
+      "workflow": "pascual-export.yml",
+      "branch": "work/pascual-browser-c-compiler",
+      "sha": "6675c5ea5"
+    },
+    {
+      "run": 47528617223,
+      "workflow": "pascual-export.yml",
+      "branch": "work/pascual-browser-c-compiler",
+      "sha": "4a34ef7fc"
+    },
+    {
+      "run": 47528104004,
+      "workflow": "pascual-export.yml",
+      "branch": "work/pascual-browser-c-compiler",
+      "sha": "70f3719f0"
+    },
+    {
+      "run": 47527801954,
+      "workflow": "pascual-export.yml",
+      "branch": "work/pascual-browser-c-compiler",
+      "sha": "939578af4"
     }
   ],
   "workflowsInTree": [
@@ -2508,6 +2706,9 @@
     "native-installed-qualification.yml",
     "nightly-corpus-differential.yml",
     "pascal-ack-image.yml",
+    "pascal-p5.yml",
+    "pascal-p6.yml",
+    "pascual-export.yml",
     "production-sw-probe.yml",
     "reference-qualified-instrument-controls.yml",
     "reference-qualified-instruments.yml",
@@ -10432,12 +10633,262 @@
         }
       },
       "sourceSha": "93181a133"
+    },
+    "pascal-p5.yml": {
+      "runs": 18,
+      "stepsInFile": [
+        "Build the pinned EM44 bootstrap and interpreter",
+        "Rebuild Pascal-P5 and replay native programs and CrispLib vectors",
+        "Compile edited programs in disconnected Chromium"
+      ],
+      "inFileInNoRun": [],
+      "steps": {
+        "Build the pinned EM44 bootstrap and interpreter": {
+          "existed": 18,
+          "ran": 18,
+          "existedMain": 1,
+          "ranMain": 1,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "replay"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Rebuild Pascal-P5 and replay native programs and CrispLib vectors": {
+          "existed": 18,
+          "ran": 18,
+          "existedMain": 1,
+          "ranMain": 1,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "replay"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Check paged definedness on the native EM44 host": {
+          "existed": 14,
+          "ran": 14,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "replay"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Compile edited programs in disconnected Chromium": {
+          "existed": 18,
+          "ran": 17,
+          "existedMain": 1,
+          "ranMain": 1,
+          "skippedInFailedRuns": 1,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "replay"
+          ],
+          "clause": null,
+          "class": "sometimes",
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
+        },
+        "Replay the candidate bitmap with the asset server closed": {
+          "existed": 14,
+          "ran": 13,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 1,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "replay"
+          ],
+          "clause": null,
+          "class": "sometimes",
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
+        },
+        "Check out the candidate stdout transport for qualification": {
+          "existed": 17,
+          "ran": 13,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 4,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "replay"
+          ],
+          "clause": null,
+          "class": "sometimes",
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
+        },
+        "Observe guest output before stopping Pascal-P5 and restart the Code session": {
+          "existed": 17,
+          "ran": 13,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 4,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "replay"
+          ],
+          "clause": null,
+          "class": "sometimes",
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
+        }
+      },
+      "jobs": {
+        "replay": {
+          "existed": 18,
+          "ran": 18,
+          "existedMain": 1,
+          "ranMain": 1,
+          "class": "always"
+        }
+      },
+      "sourceSha": "8e3cace66"
+    },
+    "pascal-p6.yml": {
+      "runs": 8,
+      "stepsInFile": [
+        "Compile current source, assemble and run both intermediate formats",
+        "Rebuild Pascal-P6 compiler and interpreter with the pinned AMD64 bootstrap",
+        "Preserve per-unit hashes, source locations and deck results"
+      ],
+      "inFileInNoRun": [],
+      "steps": {
+        "Compile current source, assemble and run both intermediate formats": {
+          "existed": 8,
+          "ran": 8,
+          "existedMain": 1,
+          "ranMain": 1,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "replay"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Rebuild Pascal-P6 compiler and interpreter with the pinned AMD64 bootstrap": {
+          "existed": 3,
+          "ran": 3,
+          "existedMain": 1,
+          "ranMain": 1,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "replay"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Preserve per-unit hashes, source locations and deck results": {
+          "existed": 8,
+          "ran": 8,
+          "existedMain": 1,
+          "ranMain": 1,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "replay"
+          ],
+          "clause": null,
+          "class": "always"
+        }
+      },
+      "jobs": {
+        "replay": {
+          "existed": 8,
+          "ran": 8,
+          "existedMain": 1,
+          "ranMain": 1,
+          "class": "always"
+        }
+      },
+      "sourceSha": "8bd0c9ffe"
+    },
+    "pascual-export.yml": {
+      "runs": 7,
+      "stepsInFile": [
+        "Rebuild and run the relocated desktop exports",
+        "Install Emscripten and the pinned browser replay dependencies",
+        "Build and replay applications from local files in offline Chromium",
+        "Translate edited Pascal offline and rebuild downloaded C projects"
+      ],
+      "inFileInNoRun": [],
+      "steps": {
+        "Rebuild and run the relocated desktop exports": {
+          "existed": 7,
+          "ran": 7,
+          "existedMain": 1,
+          "ranMain": 1,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "export-and-replay"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Install Emscripten and the pinned browser replay dependencies": {
+          "existed": 7,
+          "ran": 7,
+          "existedMain": 1,
+          "ranMain": 1,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "export-and-replay"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Build and replay applications from local files in offline Chromium": {
+          "existed": 7,
+          "ran": 7,
+          "existedMain": 1,
+          "ranMain": 1,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "export-and-replay"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Translate edited Pascal offline and rebuild downloaded C projects": {
+          "existed": 7,
+          "ran": 7,
+          "existedMain": 1,
+          "ranMain": 1,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "export-and-replay"
+          ],
+          "clause": null,
+          "class": "always"
+        }
+      },
+      "jobs": {
+        "export-and-replay": {
+          "existed": 7,
+          "ran": 7,
+          "existedMain": 1,
+          "ranMain": 1,
+          "class": "always"
+        }
+      },
+      "sourceSha": "bc279e20a"
     }
   },
   "lastRefresh": {
-    "workflow": "cowgol-em.yml",
-    "at": "2026-12-04T12:00:14.077Z",
-    "sourceSha": "93181a133"
+    "workflow": "pascual-export.yml",
+    "at": "2026-12-06T07:54:14.005Z",
+    "sourceSha": "bc279e20a"
   },
   "retiredWorkflows": {
     "crispbasic-cpu-emulation.yml": {
