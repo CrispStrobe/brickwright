@@ -11,8 +11,10 @@ import {ps2ButtonBit, ps2Delta} from '../../lib/bw-machines/ps2-pointer.js';
 
 const exportHelp = makeT({
     en: {save: 'Save your work in the guest, then use Save image to download a copy of the floppy.',
+        snapshot: 'Save snapshot',
         missing: '{name} is missing. Wait for the guest build to finish or check its output.'},
     de: {save: 'Speichere deine Arbeit im Gastsystem. Mit Abbild speichern lädst du eine Kopie der Diskette herunter.',
+        snapshot: 'Snapshot speichern',
         missing: '{name} fehlt. Warte auf den Build im Gastsystem oder prüfe dessen Ausgabe.'}
 });
 
@@ -30,7 +32,8 @@ function spectrumKeys (code) {
 
 /** Large, focusable VGA face for the Widgets pane. The panel owns frame storage;
  * this face only paints it and sends live input to the active machine runner. */
-export default function MachineConsole({widget, keyIn, serialIn, mouseIn, keyboardSet, captureFloppy, isFullScreen, onToggleFullScreen, locale}) {
+export default function MachineConsole({widget, keyIn, serialIn, mouseIn, keyboardSet, captureFloppy, captureSpectrumSnapshot,
+    isFullScreen, onToggleFullScreen, locale}) {
     const root = React.useRef(null);
     const canvas = React.useRef(null);
     const aspect = widget.config.displayAspect;
@@ -39,7 +42,7 @@ export default function MachineConsole({widget, keyIn, serialIn, mouseIn, keyboa
     const buttons = React.useRef(0);
     const point = React.useRef(null);
     const [focused, setFocused] = React.useState(false);
-    const {runExport, exportBusy, exportError} = useMachineExport(captureFloppy);
+    const {runExport, exportBusy, exportError} = useMachineExport(captureSpectrumSnapshot || captureFloppy);
     const keyboardHelp = (keyIn || serialIn) && (mouseIn ? 'Click the screen to use the keyboard and mouse.'
         : 'Click the screen to type into the machine.');
     const declaredOutput = widget.config.floppyExportFile;
@@ -183,7 +186,14 @@ export default function MachineConsole({widget, keyIn, serialIn, mouseIn, keyboa
                     if (!file?.bytes.length) throw new Error(exportHelp(locale, 'missing', {name: output}));
                     await downloadBlob(file.name, new Blob([file.bytes], {type: 'application/octet-stream'}));
                 }))}
-                onExportImage={captureFloppy && (() => runExport(isCurrent =>
+                exportImageLabel={captureSpectrumSnapshot && exportHelp(locale, 'snapshot')}
+                onExportImage={captureSpectrumSnapshot ? () => runExport(async isCurrent => {
+                    const bytes = await captureSpectrumSnapshot();
+                    if (isCurrent()) {
+                        await downloadBlob('spectrum-session.z80', new Blob([bytes], {type: 'application/octet-stream'}),
+                            {allowBrowserShare: false});
+                    }
+                }) : captureFloppy && (() => runExport(isCurrent =>
                     saveDiskImage('freedos-session.img', captureFloppy(), isCurrent)))} exportBusy={exportBusy} />
             {exportError && <div role="alert" style={{padding: '4px 8px', color: '#fecaca'}}>{exportError}</div>}
             <div onPointerMove={pointerMove} onPointerDown={pointerDown} onPointerUp={pointerUp}

@@ -828,6 +828,7 @@ const GUIComponent = props => {
                 keyIn: typeof p.keyInFn === 'function' ? p.keyInFn : null,
                 serialIn: typeof p.serialInFn === 'function' ? p.serialInFn : null,
                 mouseIn: typeof p.mouseInFn === 'function' ? p.mouseInFn : null,
+                captureSpectrumSnapshot: typeof p.captureSpectrumSnapshot === 'function' ? p.captureSpectrumSnapshot : null,
                 captureFloppy: typeof p.captureFloppy === 'function' ? p.captureFloppy : null});
             // Make the screen actually visible: dock the Widgets pane, play
             // mode, and surface the code tab where the dock renders — exactly as

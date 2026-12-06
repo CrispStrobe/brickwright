@@ -2162,6 +2162,7 @@ class ControllerPanelView extends React.Component {
                         serialIn={this.props.machineConsole.serialIn}
                         isFullScreen={this.props.isFullScreen}
                         onToggleFullScreen={toggleMachineFullScreen}
+                        captureSpectrumSnapshot={this.props.machineConsole.captureSpectrumSnapshot}
                         captureFloppy={this.props.machineConsole.captureFloppy}
                         mouseIn={this.props.machineConsole.mouseIn} />}
                     {terminal && <div style={{height: '100%', minHeight: 0}}>
