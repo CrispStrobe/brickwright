@@ -7,7 +7,7 @@ export async function saveDiskImage (filename, bytes, isOpen = () => true, {allo
     if (!isOpen()) return;
     const invoke = window.__TAURI__?.core?.invoke;
     if (!invoke) {
-        return downloadBlob(filename, new Blob([bytes], {type: 'application/octet-stream'}), {allowBrowserShare});
+        return downloadBlob(filename, new Blob([bytes], {type: 'application/octet-stream'}), {allowBrowserShare, isCurrent: isOpen});
     }
 
     const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');

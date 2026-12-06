@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import {libraryLicenseUrl, libraryMedia, openLibraryMedia, openLibraryXv6} from '../overlay/scratch-gui/src/lib/bw-machines/library-media.js';
 import {runMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/run-machine.js';
+import {saveDiskImage} from '../overlay/scratch-gui/src/lib/bw-machines/disk-image-download.js';
 
 const item = libraryMedia.find(row => row.id === 'xv6-x86');
 const manifestUrl = `https://raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${item.revision}/projects/xv6-x86/brickwright-media.json`;
@@ -176,4 +177,69 @@ test('xv6 still waits for the active shell prompt before exporting', () => {
     f.waitForPrompt();
     assert.throws(f.exportImage, /Wait for the xv6 shell prompt/);
     assert.equal(f.calls(), 0);
+});
+
+test('Controller saves the xv6 filesystem in bounded chunks and cancels a replaced export', async t => {
+    const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/debug-panel.jsx',
+        import.meta.url), 'utf8');
+    const method = source.match(/^    _mountGuestTerminal \([^\n]*\) \{[\s\S]*?^    \}/m)?.[0];
+    assert.ok(method, 'the production terminal publisher exists');
+    const mount = new Function('saveDiskImage', 'downloadBlob',
+        `return ({${method}})._mountGuestTerminal;`)(saveDiskImage,
+        () => assert.fail('filesystem export used the unchunked Blob handoff'));
+    const bytes = Uint8Array.from({length: 512000}, (_, index) => index & 0xff);
+    const originalWindow = globalThis.window;
+    const originalReader = globalThis.FileReader;
+    t.after(() => {
+        if (originalWindow === undefined) delete globalThis.window;
+        else globalThis.window = originalWindow;
+        if (originalReader === undefined) delete globalThis.FileReader;
+        else globalThis.FileReader = originalReader;
+    });
+    globalThis.FileReader = class {
+        async readAsDataURL (blob) {
+            this.result = 'data:application/octet-stream;base64,' + Buffer.from(await blob.arrayBuffer()).toString('base64');
+            this.onload();
+        }
+    };
+    let session;
+    let active = true;
+    let cancelOnStage = false;
+    let captures = 0;
+    const calls = [];
+    globalThis.window = {
+        bwMirrorMachineTerminal: value => {
+            session = value;
+            return () => {};
+        },
+        __TAURI__: {core: {invoke: async (method, args) => {
+            calls.push([method, args]);
+            if (method === 'stage_fat_image_chunk' && cancelOnStage) active = false;
+        }}}
+    };
+    const runner = {terminal: {kind: 'xv6'}, captureXv6Filesystem: () => { captures++; return bytes; }};
+    const panel = {state: {kind: 'i80386'}, tx: key => key};
+    mount.call(panel, runner, {phase: 'running'});
+
+    await session.exportImage(() => active);
+    const finish = calls.pop();
+    assert.equal(finish[0], 'finish_fat_image_export');
+    assert.deepEqual(finish[1], {id: calls[0][1].id, filename: 'xv6-filesystem.img', size: bytes.length});
+    assert.deepEqual(calls.map(([method, args]) => [method, args.offset]), [
+        ['stage_fat_image_chunk', 0],
+        ['stage_fat_image_chunk', 192 * 1024],
+        ['stage_fat_image_chunk', 384 * 1024]
+    ]);
+    assert.deepEqual(Buffer.concat(calls.map(([, {data}]) => Buffer.from(data, 'base64'))), Buffer.from(bytes));
+
+    calls.length = 0;
+    cancelOnStage = true;
+    await session.exportImage(() => active);
+    assert.deepEqual(calls.map(([method]) => method), ['stage_fat_image_chunk', 'discard_fat_image_export']);
+    assert.equal(captures, 2);
+
+    active = true;
+    panel._guestTerminal.close();
+    await session.exportImage(() => active);
+    assert.equal(captures, 2, 'a retired terminal cannot capture another filesystem');
 });

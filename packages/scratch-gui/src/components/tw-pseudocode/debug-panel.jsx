@@ -20,7 +20,7 @@ import {mergeTargetKinds} from '../../lib/bw-debug/target-kinds.js';
 import {reverseCycleControlStatus} from '../../lib/bw-debug/reverse-cycle-ui.js';
 import {createRunnerOwnership} from '../../lib/bw-debug/runner-ownership.js';
 import {confirmAsync, promptAsync} from '../../lib/native-dialog.js';
-import downloadBlob from '../../lib/download-blob.js';
+import {saveDiskImage} from '../../lib/bw-machines/disk-image-download.js';
 import {createRawHddDownload} from '../../lib/bw-machines/raw-hdd-download.js';
 import {runLiveSqlite} from '../../lib/bw-machines/sqlite-live.js';
 import {runTaliRecovery} from '../../lib/bw-machines/tali-recovery.js';
@@ -1542,6 +1542,7 @@ class DebugPanel extends React.Component {
         if (!raw && (!writable && !ui.serialOutput?.length ||
             pc && !runner.i8086MediaIo?.serial)) return;
         const sink = new Set();
+        let release = null;
         const getText = snapshot => {
             const serial = (snapshot.serialOutput || []).join('\n');
             return serial.trim() ? serial : runner.dosScreenText?.().join('\n').trimEnd() || serial;
@@ -1556,8 +1557,10 @@ class DebugPanel extends React.Component {
                 raw?.kind === 'pico' ? 'picoTerminalHint' : raw ? 'terminalHint' : 'serialHint'),
             ...(captureFilesystem && {
                 exportImageLabel: this.tx('xv6Save'),
-                exportImage: () => downloadBlob('xv6-filesystem.img',
-                    new Blob([captureFilesystem()], {type: 'application/octet-stream'}))
+                exportImage: (isCurrent = () => true) => {
+                    const ownsExport = () => Boolean(release) && isCurrent();
+                    if (ownsExport()) return saveDiskImage('xv6-filesystem.img', captureFilesystem(), ownsExport);
+                }
             }),
             inputLabel: this.tx('serialSend'),
             send: writable ? line => sendConsoleLine(runner, line) : null,
@@ -1571,7 +1574,6 @@ class DebugPanel extends React.Component {
             ['eater6502', 'z80', 'riscv32'].includes(this.state.kind) ||
             pc && !runner.i8086MediaIo?.display || this.state.kind === 'rp2040js' && Boolean(this._bootMedia));
         this._guestTerminal?.close();
-        let release = null;
         const route = enabled => {
             if (enabled && !release) release = window.bwMirrorMachineTerminal(session, focus);
             if (!enabled && release) {
