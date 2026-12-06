@@ -79,6 +79,12 @@ question from whether the row agrees with the code.
 | ACK Modula-2 | None / In-app | Z80 bench ROM | Packaged ACK WASM compiler |
 | ACK BASIC | Z80 bench ROM | Native ROM | Packaged ACK WASM compiler |
 | ACK BASIC | None / In-app | Z80 bench ROM | Packaged ACK WASM compiler |
+| ACK C | Z80 bench ROM (Z80) | Native Z80 ROM | Qualified ACK endpoint · z80native:c |
+| ACK C | None / In-app | Z80 bench ROM (Z80) | Qualified ACK endpoint · z80native:c |
+| ACK Pascal | Z80 bench ROM (Z80) | Native Z80 ROM | Qualified ACK endpoint · z80native:pascal |
+| ACK Pascal | None / In-app | Z80 bench ROM (Z80) | Qualified ACK endpoint · z80native:pascal |
+| ACK Modula-2 | Z80 bench ROM (Z80) | Native Z80 ROM | Qualified ACK endpoint · z80native:modula2 |
+| ACK Modula-2 | None / In-app | Z80 bench ROM (Z80) | Qualified ACK endpoint · z80native:modula2 |
 | ACK C | None / In-app | EM22 console | Packaged ACK WASM compiler |
 | ACK Pascal | None / In-app | EM22 console | Packaged ACK WASM compiler |
 | ACK Modula-2 | None / In-app | EM22 console | Packaged ACK WASM compiler |
