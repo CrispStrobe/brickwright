@@ -1931,7 +1931,9 @@ class CircuitTab extends React.Component {
         window.dispatchEvent(new CustomEvent('bw-board-ready'));
         pending.attachment?.resolve();
         if (!media) return;
-        if (media.kind === 'z80' && media.bootCompletion) media.wiredZ80Board = board;
+        // The debugger attaches asynchronously. Keep the ROM tied to the
+        // board that was extracted even if the designer changes meanwhile.
+        if (media.kind === 'z80') media.wiredZ80Board = board;
         if (!media.bootCompletion) {
             // The gallery opens the circuit immediately, but the debugger
             // attaches its ROM asynchronously and can still fail.

@@ -243,7 +243,7 @@ test('the debugger can cancel a media launch with a legacy completion object', a
         bootCompletion: {resolve () {}, reject () {}}}}), false);
 });
 
-test('wired gallery boot errors are reported only for the circuit that is still open', () => {
+function wiredGalleryHost () {
     const source = readFileSync(TAB, 'utf8');
     const body = scopeAfter(source, 'handleWiredBootReady = (data, board, result) => {');
     const events = [];
@@ -251,12 +251,52 @@ test('wired gallery boot errors are reported only for the circuit that is still 
     const handler = new Function('data', 'board', 'result', 'window', 'CustomEvent', body.slice(1, -1));
     const host = {props: {vm: {runtime: {}}}, state: {},
         setState(patch) { Object.assign(this.state, patch); }};
+    const ready = (data, board, result = {ok: true}) => handler.call(host, data, board, result, window, CustomEvent);
+    return {events, host, ready};
+}
+
+for (const paired of [false, true]) {
+    test(`the ${paired ? 'paired lesson' : 'gallery'} Z80 ROM stays bound to its extracted board`, () => {
+        const {events, host, ready} = wiredGalleryHost();
+        const data = {};
+        const board = {};
+        const completion = {resolve() {}, reject() {}};
+        const media = {kind: 'z80', slotId: 'rom', startPaused: !paired,
+            ...(paired ? {bootCompletion: completion} : {})};
+        host.state.circuitData = data;
+        host._wiredExample = {data, media};
+        ready({}, {}, {ok: true});
+        assert.deepEqual(events, [], 'an earlier circuit cannot deliver the queued ROM');
+        ready(data, board);
+        assert.equal(host.props.vm.runtime.circuitBoard, board);
+        assert.deepEqual(events.map(event => event.type), ['bw-board-ready', 'bw-machine-media-load']);
+        assert.equal(events[1].detail, media);
+        assert.equal(media.wiredZ80Board, board);
+        assert.equal(media.startPaused, !paired);
+        if (paired) assert.equal(media.bootCompletion, completion);
+        else assert.equal(typeof media.bootCompletion.reject, 'function');
+    });
+}
+
+test('a refused Z80 extraction reports the reason without dispatching the ROM', () => {
+    const {events, host, ready} = wiredGalleryHost();
+    const data = {};
+    host.state.circuitData = data;
+    host._wiredExample = {data, media: {kind: 'z80', slotId: 'rom'}};
+    ready(data, {}, {ok: false, reasons: ['missing ROM select']});
+    assert.deepEqual(events, []);
+    assert.equal(host.state.examplesError, 'missing ROM select');
+    assert.equal(host.props.vm.runtime.circuitBoard, undefined);
+});
+
+test('wired gallery boot errors are reported only for the circuit that is still open', () => {
+    const {events, host, ready} = wiredGalleryHost();
     const board = {};
     const stage = kind => {
         const data = {};
         host.state.circuitData = data;
         host._wiredExample = {data, media: {kind}};
-        handler.call(host, data, board, {ok: true}, window, CustomEvent);
+        ready(data, board);
         const event = events.at(-1);
         assert.equal(event.type, 'bw-machine-media-load');
         return event.detail.bootCompletion;
