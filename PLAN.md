@@ -54,7 +54,8 @@ covers these routes as of 6 December 2026
 | Pico (rp2040js) | C | GCC DWARF (stc-compiler `rp2040` with `lines`), exception-aware M0+ machine |
 | Code console | Python (Skulpt) | per-statement debug hook, live pause |
 | Z80 bench | C | SDCC `.cdb` line rows (stc-compiler `z80` with `lines`) |
-| Eater 6502 (virtual) | C | cc65 debug file (`eater6502` with `lines`): `line type=1` rows over segment spans |
+| Eater 6502 (virtual or wired) | C | cc65 debug file (`eater6502` with `lines`): `line type=1` rows over segment spans |
+| ACK CP/M on the Z80 machine, ACK DOS on the 8086 | C, Pascal, Modula-2 (and other ACK languages) | `-NL` line stores to `hol0`, read from the image itself; the DOS map relocated to the load segment |
 | CP/M library program (sieve) | C | `z80-cpm` with `lines`: `.cdb` rows at absolute TPA addresses |
 | ZX Spectrum 48K / 128K | C, CrispBASIC | the same rows (BASIC through `#line`), bound to the boot ROM page through `runMachineConfig` |
 | CP1 | its own two-level step model | — |
@@ -71,17 +72,15 @@ Remaining gaps, in the order they will be taken
    Step from a Z80 breakpoint). Spectrum C, Spectrum CrispBASIC and the
    edited SDCC CP/M library program (the sieve, bound at 0100h) are built on
    the same `.cdb` reader and machine.
-3. **ACK native CP/M and DOS** (all ACK languages and CrispBASIC): `-NL`
-   already stores each line number to `hol0`; a write watch on it feeds the
-   line-event core.
-4. **6502, rest**: Eater C is built (cc65 `-g`/`ld65 --dbgfile`, stc-compiler
-   #34; Resume from a breakpoint needs bw-board #853). Remaining: the wired
-   Eater board, Cowgol native backends (they drop `LINE`) and KIM-1 BASIC,
+3. **6502, rest**: Eater C is built (cc65 `-g`/`ld65 --dbgfile`, stc-compiler
+   #34; Resume from a breakpoint needs bw-board #853). The wired Eater
+   board carries the same map. Remaining: Cowgol native backends (they drop
+   `LINE`; ACK's `hol0` reader is the model) and KIM-1 BASIC,
    which also needs a debugger surface instead of its standalone terminal.
-5. **Other host-run languages** on the line-event core: JavaScript (statement
+4. **Other host-run languages** on the line-event core: JavaScript (statement
    instrumentation with replay), Logo (`#line` from logoc gives the EM route),
    the CrispBASIC WASM interpreter (a host line import), Pascal-P5.
-6. **ESP8266 / ESP32 BASIC firmware:** the debug target exists; an Xtensa
+5. **ESP8266 / ESP32 BASIC firmware:** the debug target exists; an Xtensa
    toolchain for line tables does not.
 
 Current CrispBASIC runtime capabilities do not supply authored-source pause,

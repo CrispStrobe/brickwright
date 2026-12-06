@@ -428,7 +428,8 @@ class DebugPanel extends React.Component {
         // (i8086-chips-wiring) still sees the canonical destructure unchanged.
         const {riscvImage, riscvEcallTraps} = e.detail || {};
         const {riscvDebugInfo, sourceBreakpoints} = e.detail || {};
-        // A Z80 bench ROM from Code's hosted SDCC build may carry its source map.
+        // A Z80 ROM or CP/M program from Code's SDCC or ACK build, an Eater cc65 ROM
+        // or an ACK DOS .COM may carry its source map.
         const {romDebugInfo} = e.detail || {};
         const {launchControl} = e.detail || {};
         const worksheet = kind === 'eater6502' && e.detail?.taliRecovery;
@@ -522,7 +523,7 @@ class DebugPanel extends React.Component {
             riscvImage: riscvImage || null,
             riscvEcallTraps: riscvEcallTraps || false,
             riscvDebugInfo: riscvImage && riscvDebugInfo || null,
-            romDebugInfo: !riscvImage && ['z80', 'eater6502'].includes(kind) && bytes && romDebugInfo || null,
+            romDebugInfo: !riscvImage && ['z80', 'eater6502', 'i8086'].includes(kind) && bytes && romDebugInfo || null,
             sourceBreakpoints: (riscvImage || romDebugInfo) && Array.isArray(sourceBreakpoints) ? sourceBreakpoints : null,
             linuxInitrd: linuxInitrd
                 ? (linuxInitrd instanceof Uint8Array ? linuxInitrd : new Uint8Array(linuxInitrd)) : null,

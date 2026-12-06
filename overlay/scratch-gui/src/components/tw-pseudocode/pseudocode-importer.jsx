@@ -6062,7 +6062,9 @@ ${pseudo}`;
                     console.warn('No source map for this Pico image:', error.message);
                 }
             }
-            if (route.target === 'eater6502' && !detail.wired6502Board && built.lines?.format === 'cc65-dbg' &&
+            // The same ROM runs on the virtual Eater machine or a wired 65C02
+            // circuit; the debugger binds the map on either.
+            if (route.target === 'eater6502' && built.lines?.format === 'cc65-dbg' &&
                 typeof built.lines.dbg === 'string') {
                 try {
                     const [{lineSitesFromCc65Dbg}, {m6502RomImageText}] = await Promise.all([
@@ -8944,7 +8946,15 @@ ${pseudo}`;
             // stops. A package without line information runs it plainly.
             let bytes = null;
             let lined = false;
-            if (this.ackEmDebugRequested?.(route, download)) {
+            let nativeLined = false;
+            if (this.ackNativeDebugRequested?.(route, download)) {
+                try {
+                    bytes = await compile(true);
+                    nativeLined = true;
+                } catch (error) {
+                    if (error?.code !== 'UNSUPPORTED_OPTION') throw error;
+                }
+            } else if (this.ackEmDebugRequested?.(route, download)) {
                 try {
                     bytes = await compile(true);
                     lined = true;
@@ -8975,9 +8985,12 @@ ${pseudo}`;
             } else if (format === 'ihx') {
                 this.deliverAssembly(ackFirmware(route, image, this.currentStc()), null, '');
             } else {
+                const romDebugInfo = nativeLined ? await this.ackNativeSourceDebugInfo(route, image, source, lang) : null;
+                if (!current()) return;
                 await runMachineConfig(ackMachineConfig(route), {fetcher: () => ({bytes: image}), isCurrent: current,
                     signal: build.signal, codeRoute: selection, ...(route.bootDevice && {awaitBoot: true}),
-                    ...(route.platform === 'cpm' && route.bootDevice && {controllerConsole: true})});
+                    ...(route.platform === 'cpm' && route.bootDevice && {controllerConsole: true}),
+                    ...(romDebugInfo ? {romDebugInfo, sourceBreakpoints: [...this.state.ideBreakpoints]} : {})});
             }
             if (current()) this.setState({status: ''});
         } catch (error) {
@@ -8996,6 +9009,48 @@ ${pseudo}`;
     /** CrispBASIC's EM22/EM44 console targets with breakpoints set run under em_int line stops. */
     crispBasicEmDebugRequested (target) {
         return ['em22', 'em44'].includes(target) && this.state.ideBreakpoints.length > 0;
+    }
+
+    /**
+     * Breakpoints on ACK's native CP/M (Z80 machine) or DOS 8086 route: compile
+     * with line numbers (-NL) for a hol0 source map. Fortran's lines belong to
+     * f2c's temporary C file, so it runs plainly.
+     */
+    ackNativeDebugRequested (route, download) {
+        const machine = route?.bootDevice ?? route?.device;
+        const native = (route?.platform === 'cpm' && machine === 'z80') ||
+            (route?.platform === 'msdos86' && machine === 'i8086');
+        return !download && native && route.lang !== 'fortran' && Boolean(ackEntryFile(route.lang)) &&
+            this.state.ideBreakpoints.length > 0;
+    }
+
+    /**
+     * The source map of an ACK CP/M or DOS program built with -NL, read from
+     * its line stores to hol0, at the .COM's offsets from 0100h (the DOS
+     * debugger relocates it to the load segment); null without line stores.
+     */
+    async ackNativeSourceDebugInfo (route, bytes, source, lang) {
+        try {
+            const file = ackEntryFile(lang);
+            // ACK BASIC and Algol 68S record no file name.
+            const named = !['basic', 'algol68'].includes(lang) ? file : null;
+            const identity = this.codeSourceDebugIdentity(source, lang);
+            if (route.platform === 'msdos86') {
+                const {lineSitesFromAck8086, dosComImageText} = await import('../../lib/ack-8086-line-sites.js');
+                const {sites} = lineSitesFromAck8086(bytes, {file: named});
+                return sites.length ? firmwareLineDebugInfo(sites, {source: identity, imageText: dosComImageText(bytes),
+                    authoredFile: file, architecture: 'i8086', producer: 'ack-hol0', imageFormat: 'dos-com'}) : null;
+            }
+            const [{lineSitesFromAck8080}, {z80RomImageText}] = await Promise.all([
+                import('../../lib/ack-8080-line-sites.js'), import('../../lib/bw-debug/z80-source-machine.js')]);
+            const {sites} = lineSitesFromAck8080(bytes, {file: named});
+            return sites.length ? firmwareLineDebugInfo(sites, {source: identity,
+                imageText: z80RomImageText(bytes, 0x100), authoredFile: file, architecture: 'z80',
+                producer: 'ack-hol0', imageFormat: 'cpm-com'}) : null;
+        } catch (error) {
+            console.warn('No source map for this ACK program:', error.message);
+            return null;
+        }
     }
 
     /** Breakpoints on an EM22/EM44 source route: compile with line information for em_int line stops. */

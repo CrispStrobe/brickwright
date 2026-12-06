@@ -330,6 +330,32 @@ The edited CP/M library program (the sieve) builds with `z80-cpm` and
 full CP/M system loads it ([fixture](../test/fixtures/z80-cpm-sdcc/)).
 Pseudocode on the wired bench does not request lines yet.
 
+**ACK on CP/M (Z80 machine)**: Run with breakpoints set compiles with
+`lineNumbers` (`ack -NL`). Every statement then begins `LXI H,line; SHLD hol0`
+and every function stores its file name's address to `hol0+4`. The image has
+no symbol table, so the [reader](../overlay/scratch-gui/src/lib/ack-8080-line-sites.js)
+finds `hol0` as the store whose +4 receives a pointer to `main.c` (or the
+language's entry file), decodes the program with the 8080 length table and
+keeps the authored file's lines (the Modula-2 runtime records its own). A
+function's first line starts at its entry. The
+[ACK machine](../overlay/scratch-gui/src/lib/bw-debug/ack-cpm-source-machine.js)
+counts a call only when its target is an ACK function: the runtime's prologue,
+RST and arithmetic helpers move SP and are stepped through as part of the line
+([test](../test/ack-cpm-source-debug.test.mjs)). The in-app CP/M console runs
+programs without a debugger, so breakpoints apply on the Z80 machine route.
+
+**ACK on DOS (8086 .COM)**: the same `-NL` scheme, stored as
+`MOV word [hol0],imm16` and `INC word [hol0]`; the
+[8086 reader](../overlay/scratch-gui/src/lib/ack-8086-line-sites.js) matches
+those stores and ends each line at the next one or the next `PUSH BP; MOV BP,SP`
+prologue. The map is built at the .COM's offsets and the debug runner relocates
+it to the segment the DOS bench loaded the program in (`regs().cs << 4`); the
+[8086 machine](../overlay/scratch-gui/src/lib/bw-debug/i8086-source-machine.js)
+recognises near and far calls by the pushed return address and steps over an
+`INT 21h` service like an interrupt
+([test](../test/ack-dos-source-debug.test.mjs)). Fortran (f2c's temporary C
+file) runs without a map.
+
 **C on the Eater 6502 (cc65)**: Run asks the service's `eater6502` build for
 `lines`. cc65 and ca65 run with `-g` and ld65 writes its debug file; the
 [reader](../overlay/scratch-gui/src/lib/cc65-dbg-sites.js) places each C line
@@ -337,8 +363,8 @@ Pseudocode on the wired bench does not request lines yet.
 [6502 machine](../overlay/scratch-gui/src/lib/bw-debug/m6502-source-machine.js)
 orders frames by the hardware stack (JSR pushes two bytes; RTS and RTI return;
 an interrupt's three-byte push runs natively); cc65's software stack holds only
-locals. The map binds to the ROM at $8000 on the virtual board; the wired
-board does not carry it yet. Resume and Step from a breakpoint need bw-board
+locals. The map binds to the ROM at $8000 on the virtual board and on a
+wired 65C02 circuit alike. Resume and Step from a breakpoint need bw-board
 #853 ([test](../test/m6502-source-debug.test.mjs), fixture in
 `test/fixtures/eater6502-c-cc65/`).
 

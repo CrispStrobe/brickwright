@@ -443,6 +443,20 @@ export function sitesFromRows (rows) {
 }
 
 /**
+ * The same debug facts with every site moved by `delta`: a map built at a
+ * program's own offsets, bound where the loader put it (a DOS .COM at its
+ * segment's linear base). The image identity is unchanged.
+ */
+export function relocateSourceDebugInfo (info, delta) {
+    if (!delta) return info;
+    const authored = new Set(info.sites.filter(site => site.origin === 'authored').map(site => site.path ?? ''));
+    return createSourceDebugInfo({source: info.source, image: info.image, space: info.space,
+        architecture: info.architecture, producer: info.producer, isAuthored: path => authored.has(path ?? ''),
+        sites: info.sites.map(site => ({start: site.start + delta, end: site.end + delta, line: site.line,
+            column: site.column, path: site.path, entry: site.entry, ...(site.bytes && {bytes: [...site.bytes]})}))});
+}
+
+/**
  * Normalize one route's debug facts.
  *
  * @param {object} spec

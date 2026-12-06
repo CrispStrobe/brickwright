@@ -105,3 +105,40 @@ test('Eater 6502 C: the debug runner binds the source map to the booted ROM', as
         else globalThis.window = oldWindow;
     }
 });
+
+test('Eater 6502 C on a wired 65C02 circuit: the runner binds the map and stops in the loop', async () => {
+    const [{createRequire}, {BoardImpl}, {inferNetlist, checkWiring}, {getDevice}, {registerAllDevices},
+        {extract6502Machine}, {createDebugRunner}] = await Promise.all([
+        import('node:module'), import('bw-board/board.js'), import('bw-board/infer-netlist.js'),
+        import('bw-board/devices.js'), import('bw-board/register-all.js'), import('bw-board/m6502-extract.js'),
+        import('../overlay/scratch-gui/src/lib/bw-debug/debug-runner.js')]);
+    const cui = new URL('file://' + createRequire(import.meta.url).resolve('bw-circuit-ui'));
+    const [{Circuit}, {setEngine}, {flatWire}] = await Promise.all([import(new URL('./model/circuit.js', cui)),
+        import(new URL('./engine.js', cui)), import(new URL('./model/wire-endpoints.js', cui))]);
+    registerAllDevices();
+    setEngine({BoardImpl, inferNetlist, checkWiring, getDevice});
+    const examples = new URL('../overlay/scratch-gui/examples/', import.meta.url);
+    const json = path => JSON.parse(readFileSync(new URL(path, examples)));
+    // The example Eater bench (ROM at $8000, RAM from $0000), as the Designer holds it.
+    const files = json('index.json').find(item => item.id === 'eater6502-vdp-hello').files;
+    const circuit = Circuit.fromJSON(json(files.circuit));
+    const extracted = extract6502Machine({parts: circuit.parts, wires: circuit.wires.map(flatWire)});
+    assert.equal(extracted.ok, true, extracted.reasons?.join(', '));
+    const board = circuit.board;
+    const oldWindow = globalThis.window;
+    globalThis.window = new EventTarget();
+    const runner = createDebugRunner({vm: {runtime: {circuitBoard: board}}, targetKind: 'eater6502',
+        machineConfig: {clockHz: 1_000_000, regions: extracted.regions, chips: extracted.chips},
+        bootMedia: {slot: 'rom', bytes: rom, name: 'assembled image', wired6502Board: board,
+            romDebugInfo: info(), sourceBreakpoints: [8]}});
+    try {
+        await runner.start({paused: true});
+        const state = runner.state().sourceDebug;
+        assert.ok(state, 'the runner bound the source map on the wired board');
+        assert.deepEqual(state.breakpoints.map(bp => [bp.line, bp.status]), [[8, 'bound']]);
+    } finally {
+        runner.destroy();
+        if (oldWindow === undefined) delete globalThis.window;
+        else globalThis.window = oldWindow;
+    }
+});

@@ -88,9 +88,12 @@ import {createAvrSourceMachine} from './avr-source-machine.js';
 import {createRiscvSourceMachine, riscvImageText} from './riscv-source-machine.js';
 import {createRp2040SourceMachine, rp2040SramImageText} from './rp2040-source-machine.js';
 import {createZ80SourceMachine, z80RomImageText} from './z80-source-machine.js';
+import {createAckCpmSourceMachine} from './ack-cpm-source-machine.js';
+import {createI8086SourceMachine} from './i8086-source-machine.js';
+import {dosComImageText} from '../ack-8086-line-sites.js';
 import {settleStep} from './settle-step.js';
 import {SOURCE_STEP_KINDS} from '../code-source-stepper.js';
-import {readSdccCallStack, sourceDigest} from '../code-debug-info.js';
+import {readSdccCallStack, relocateSourceDebugInfo, sourceDigest} from '../code-debug-info.js';
 import {createSelectedEventInspectionStore} from './selected-event-inspection.js';
 import {createTimingWaveform} from './timing-waveform.js';
 import {createDebuggerSessionBundle, importDebuggerSessionBundle} from './session-bundle.js';
@@ -3733,7 +3736,9 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         if (bootMedia?.romDebugInfo && sourceImage?.bytes) {
             installSourceDebug({debugInfo: bootMedia.romDebugInfo,
                 debugImageText: z80RomImageText(sourceImage.bytes, sourceImage.origin),
-                sourceBreakpoints: bootMedia.sourceBreakpoints}, 'z80', () => createZ80SourceMachine(target));
+                sourceBreakpoints: bootMedia.sourceBreakpoints}, 'z80', () =>
+                // ACK's 8080 runtime helpers do not return like calls; its map says so.
+                (bootMedia.romDebugInfo.producer === 'ack-hol0' ? createAckCpmSourceMachine : createZ80SourceMachine)(target));
         }
         if (cpmDiskSize && typeof result.adapter.captureCpmDisk === 'function') {
             const drive = {
@@ -3993,6 +3998,14 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                 // a read-only view of what its chips refused. Not the machine,
                 // for the reason above.
                 chipRefusals: () => bench.machine.chipRefusals()}, createDebugSession);
+            // An ACK DOS program built with line numbers: its map is at the
+            // .COM's own offsets, bound where the bench loaded it.
+            if (bootMedia.romDebugInfo && format === 'com' && variant !== '80386') {
+                installSourceDebug({debugInfo: relocateSourceDebugInfo(bootMedia.romDebugInfo,
+                    (bench.target.regs().cs << 4) & 0xfffff),
+                debugImageText: dosComImageText(img.bytes), sourceBreakpoints: bootMedia.sourceBreakpoints},
+                'i8086', () => createI8086SourceMachine(bench.target));
+            }
             // TYPING INTO A DOS PROGRAM. wireMachineBench installs a
             // sendSerial that calls adapter.sendSerial, and this bench has no
             // adapter — so without this override the console accepts what a
