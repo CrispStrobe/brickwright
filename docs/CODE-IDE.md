@@ -288,6 +288,38 @@ build as a [fixture](../test/fixtures/riscv-basic-gcc8/README.md)).
 Neither RISC-V endpoint is configured in the deployed builds yet
 (`BW_RISCV_CC_ENDPOINT`).
 
+**C on the Pico (rp2040js)**: Run C asks stc-compiler for `"lines": true`
+on the `rp2040` target, which builds with `-gdwarf-2` (the SRAM image is
+byte-identical) and returns the decoded line table as on RV32
+(CrispStrobe/stc-compiler#34). An older service ignores the key and the run
+has no source map. The [RP2040 machine](../overlay/scratch-gui/src/lib/bw-debug/rp2040-source-machine.js)
+is the Cortex-M one with one difference. rp2040js takes a pending exception
+before the instruction runs and stacks that instruction's own address, and
+the handler's first instruction runs in the same step. A step that takes an
+exception therefore runs the handler natively back to the interrupted
+instruction and is retried, so a SysTick handler never ends a step. A
+breakpoint inside the handler still stops there. Step out of a leaf
+function without a frame (`BX LR` with SP unchanged) does not finish; the
+RISC-V machine shares this gap ([test](../test/rp2040-source-debug.test.mjs),
+GCC 16.1 fixtures in `test/fixtures/rp2040-c-gcc/`).
+
+**Python in the console (Skulpt)**: Run with breakpoints set starts the
+program under source debugging. The worker compiles it with Skulpt's
+`debugging` option, so every statement first asks `Sk.breakpoints`. The
+[line-event core](../overlay/scratch-gui/src/lib/bw-debug/line-event-core.js)
+answers in the worker, and only a wanted statement suspends (`'Sk.debug'`).
+A stop holds that suspension, so this is a real pause, not a replay. Pause
+works while the program runs. Depth counts the program's own frames, which
+gives Step over and Step out their meaning. Inspect lists the stop's
+variables: the globals at module level, the function's locals inside a call.
+A breakpoint fires on every statement of its line, so a one-line loop stops
+on each pass. Line steps run on within the line they started from. Stops
+pause the time limit as input does
+([session](../overlay/scratch-gui/src/lib/code-execution-session.js),
+[adapter](../overlay/scratch-gui/src/lib/bw-debug/line-event-ide-adapter.js),
+[test](../test/python-source-debug.test.mjs), which needs Skulpt: the GUI
+dependency or `BW_SKULPT_DIR`).
+
 **CP1** keeps both meanings of Step on one 8049. The session preserves the
 target's `cp1` kind (one teaching command) beside `insn` (one 8049
 instruction), and the toolbar offers the teaching command first. CP1's own

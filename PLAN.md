@@ -51,30 +51,35 @@ covers these routes as of 6 December 2026
 | Calliope mini 1.x, micro:bit V2 | CrispBASIC | GCC DWARF, Cortex-M machine |
 | AVR Nano, Mega 2560, ATmega168P | CrispBASIC | avr-gcc DWARF |
 | RV32 console | C, CrispBASIC | GCC DWARF (stc-compiler `riscv32-gcc` with `lines`) |
+| Pico (rp2040js) | C | GCC DWARF (stc-compiler `rp2040` with `lines`), exception-aware M0+ machine |
+| Code console | Python (Skulpt) | per-statement debug hook, live pause |
 | CP1 | its own two-level step model | — |
 
-Remaining gaps, in the order they will be taken:
+Remaining gaps, in the order they will be taken
+([survey](lanes/2026-12-06-source-debug-gaps.md)):
 
 1. **Land and deploy.** bw-board #851 (Resume from a breakpoint on RISC-V and
-   ESP8266) is merged; move the app pin. stc-compiler #34 adds the RV32 line
-   table; deploy it. The AVR, micro:bit, Calliope and RV32 compile endpoints
-   are not configured in the hosted app, so those routes are qualified in CI
-   but not yet reachable by users.
-2. **Pico / RP2040 C.** The rp2040js debug target already has breakpoints,
-   instruction steps and memory reads. Needed: an exception-aware Cortex-M0+
-   machine (rp2040js stacks the interrupted instruction's own PC), a `lines`
-   option on stc-compiler's ARM build, and the attach wiring. Pico BASIC is
-   the PicoBB interpreter, so it has no compiled line table.
-3. **KIM-1 / 6502** (CrispBASIC through cc65, Eater C): cc65 ignores `#line`,
-   so addresses map through the lowered C's own directives; KIM-1 BASIC also
-   needs a debugger surface instead of its standalone terminal.
-4. **ESP8266 / ESP32 BASIC firmware:** the debug target exists; an Xtensa
+   ESP8266) is merged; move the app pin (40 commits, 33 pin references with
+   regenerated census and provenance). stc-compiler #34 adds the RV32 and ARM
+   line tables; deploy it. The AVR, micro:bit, Calliope and RV32 compile
+   endpoints are not configured in the hosted app, so those routes are
+   qualified in CI but not yet reachable by users.
+2. **Step out of a frameless leaf** (Cortex-M and RISC-V): `BX LR`/`ret` with
+   SP unchanged never counts as leaving the frame.
+3. **Z80 via SDCC** (Spectrum C and BASIC, Z80 bench, SDCC CP/M): SDCC honours
+   `#line` and `--debug` writes absolute line rows; needs the service option,
+   a `.cdb` reader and a Z80 machine.
+4. **ACK native CP/M and DOS** (all ACK languages and CrispBASIC): `-NL`
+   already stores each line number to `hol0`; a write watch on it feeds the
+   line-event core.
+5. **6502**: Eater C through `cc65 -g`/`ld65 --dbgfile`; then Cowgol native
+   backends (they drop `LINE`) and KIM-1 BASIC, which also needs a debugger
+   surface instead of its standalone terminal.
+6. **Other host-run languages** on the line-event core: JavaScript (statement
+   instrumentation with replay), Logo (`#line` from logoc gives the EM route),
+   the CrispBASIC WASM interpreter (a host line import), Pascal-P5.
+7. **ESP8266 / ESP32 BASIC firmware:** the debug target exists; an Xtensa
    toolchain for line tables does not.
-5. **Z80** (Spectrum, CP/M) and **8086 DOS**: each compiler (SDCC/z88dk, ACK
-   native, Cowgol) records lines differently; survey before building.
-6. **Host-run languages** (Skulpt Python, JavaScript, Logo, Pascal-P5,
-   G-Pascal, the CrispBASIC WASM interpreter) need an interpreter-level
-   adapter on the same Code IDE session, a separate design.
 
 Current CrispBASIC runtime capabilities do not supply authored-source pause,
 step, breakpoints, frames or variables. The first IDE slice does not close

@@ -1,6 +1,6 @@
 # Source debugging: remaining routes — survey, 6 December 2026
 
-Status: research complete; Pico/RP2040 C in progress on `integration/source-debug-dec5`.
+Status: research complete. Pico/RP2040 C and Skulpt Python are built on `integration/source-debug-dec5`; the Pico route waits for stc-compiler #34 to deploy.
 Owner lane: Code IDE source debugging ([contract](../docs/CODE-IDE.md#source-level-debugging),
 [plan](../PLAN.md)).
 
