@@ -136,7 +136,7 @@ test('the generated Swift scanner uses the guarded manufacturer matcher', () => 
 });
 
 test('the Swift matcher checks identifiers, payload lengths, and masks', {
-    skip: process.platform !== 'darwin'
+    skip: process.platform !== 'darwin' && 'needs swiftc (macOS)'
 }, t => {
     const dir = mkdtempSync(path.join(tmpdir(), 'brickwright-scratchlink-matcher-'));
     t.after(() => rmSync(dir, {recursive: true, force: true}));
@@ -197,7 +197,7 @@ test('the generated Swift session guards against stale discovery and connection 
 });
 
 test('the Swift request queue preserves order and closes without waiting for a reply', {
-    skip: process.platform !== 'darwin'
+    skip: process.platform !== 'darwin' && 'needs swiftc (macOS)'
 }, t => {
     const dir = mkdtempSync(path.join(tmpdir(), 'brickwright-scratchlink-queue-'));
     t.after(() => rmSync(dir, {recursive: true, force: true}));
@@ -258,7 +258,7 @@ test('the generated Swift session confirms subscriptions through the peripheral 
 });
 
 test('Swift notification changes wait for confirmation and handle errors and disconnects', {
-    skip: process.platform !== 'darwin'
+    skip: process.platform !== 'darwin' && 'needs swiftc (macOS)'
 }, t => {
     const dir = mkdtempSync(path.join(tmpdir(), 'brickwright-scratchlink-notifications-'));
     t.after(() => rmSync(dir, {recursive: true, force: true}));
@@ -284,7 +284,7 @@ test('Swift GATT writes validate mode and size and route acknowledgement and cap
 });
 
 test('Swift GATT writes wait for acknowledgement or transmit capacity and release pending work', {
-    skip: process.platform !== 'darwin'
+    skip: process.platform !== 'darwin' && 'needs swiftc (macOS)'
 }, t => {
     const dir = mkdtempSync(path.join(tmpdir(), 'brickwright-scratchlink-writes-'));
     t.after(() => rmSync(dir, {recursive: true, force: true}));
@@ -313,7 +313,7 @@ test('Swift service changes retire the connection and stale service instances ca
 });
 
 test('Swift GATT aliases normalize CoreBluetooth UUID widths and preserve the blocklist', {
-    skip: process.platform !== 'darwin'
+    skip: process.platform !== 'darwin' && 'needs swiftc (macOS)'
 }, t => {
     const dir = mkdtempSync(path.join(tmpdir(), 'brickwright-scratchlink-gatt-'));
     t.after(() => rmSync(dir, {recursive: true, force: true}));
@@ -343,7 +343,7 @@ test('Swift discovery tags results, stops the native scan and keeps a completed 
 });
 
 test('Swift discovery expires once and distinguishes retained selections from cancelled scans', {
-    skip: process.platform !== 'darwin'
+    skip: process.platform !== 'darwin' && 'needs swiftc (macOS)'
 }, t => {
     const dir = mkdtempSync(path.join(tmpdir(), 'brickwright-scratchlink-discovery-'));
     t.after(() => rmSync(dir, {recursive: true, force: true}));
@@ -357,7 +357,7 @@ test('Swift discovery expires once and distinguishes retained selections from ca
 });
 
 test('the generated Swift session exchanges JSON-RPC frames over the production socket shim', {
-    skip: process.platform !== 'darwin'
+    skip: process.platform !== 'darwin' && 'needs swiftc (macOS)'
 }, t => {
     const dir = mkdtempSync(path.join(tmpdir(), 'brickwright-scratchlink-rpc-'));
     t.after(() => rmSync(dir, {recursive: true, force: true}));
