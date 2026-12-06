@@ -2,8 +2,11 @@
 // GUI-owned electrical adapter. The standalone CrispBASIC package has no
 // dependency on bw-board or on the editor's circuit ownership protocol.
 import {resolvePortableGpioController} from 'bw-board/portable-gpio.js';
+import {transferI2cByte} from './circuit-i2c.js';
 
 const MS_NS = 1000000n;
+const I2C_TICK_NS = 5000n;
+const I2C_TICKS_PER_TASK = 32;
 const SAFE_NS = BigInt(Number.MAX_SAFE_INTEGER);
 const MODES = Object.freeze(['input', 'output', 'input-pullup']);
 // The engine owns verified board numbering, terminal availability and logic
@@ -51,6 +54,9 @@ export function createCrispBasicBoardHost({board, signal, SimulationError, clock
     const nets = board.nets;
     const oldPower = board.powered;
     const pinStates = new Map(mapping.pinMap.map(({pin, terminal}) => [pin, {terminal, mode: 'input', latch: 0}]));
+    const openDrainPins = new Set();
+    const controllerPrefix = `${String(mapping.controller.id).toLowerCase()}.`;
+    const qualified = terminal => `${mapping.controller.id}.${terminal}`;
     const ownedPins = new Set(mapping.pinMap.map(({terminal}) => terminal.toLowerCase()));
     const trace = [];
     let lease, disposed = false, pending = false, internal = false, invalidated = false;
@@ -61,7 +67,7 @@ export function createCrispBasicBoardHost({board, signal, SimulationError, clock
     const capabilities = Object.freeze({
         schemaVersion: 1, backend: 'brickwright-board-simulation', hardware: false,
         basicBridge: false, circuitPhysics: true, digitalPins: true, digitalToggle: true,
-        analogPins: false, pwm: false, interrupts: false,
+        analogPins: false, pwm: false, interrupts: false, i2cByteTransfer: true,
         clock: 'explicit-integer-milliseconds', digitalRead: 'solved-electrical-level',
         outputLatch: 'per-run-retained-electrical-level',
         cadPhysics: Boolean(clock), ...(clock ? {mechanicalStepMs: 5, mechanicalFeedback: 'last-completed-step'} : {}),
@@ -78,8 +84,13 @@ export function createCrispBasicBoardHost({board, signal, SimulationError, clock
             interfered = true;
             const terminal = String(event.detail?.pin).toLowerCase();
             ownedPins.delete(terminal);
-            const prefix = `${String(mapping.controller.id).toLowerCase()}.`;
-            if (terminal.startsWith(prefix)) ownedPins.delete(terminal.slice(prefix.length));
+            if (terminal.startsWith(controllerPrefix)) {
+                const pad = terminal.slice(controllerPrefix.length);
+                ownedPins.delete(pad);
+                for (const active of openDrainPins) {
+                    if (active.toLowerCase() === pad) openDrainPins.delete(active);
+                }
+            }
             message = 'Another controller changed a circuit pin; BASIC stopped';
         } else if (!internal && event?.type === 'power') {
             interfered = true;
@@ -134,6 +145,41 @@ export function createCrispBasicBoardHost({board, signal, SimulationError, clock
         elapsedMs = Number((processed - origin) / MS_NS);
         ready();
     };
+    const checkTarget = target => {
+        if (target - origin > BigInt(maxTimeMs) * MS_NS || target > SAFE_NS) {
+            budgetFailure('time-limit', 'BASIC circuit simulation time limit reached');
+        }
+    };
+    const advance = async target => {
+        checkTarget(target);
+        while (lastTime < target) {
+            ready();
+            const remaining = maxSolverSteps - solverSteps;
+            if (remaining <= 0) budgetFailure('solver-limit', 'BASIC circuit solver step limit reached');
+            const batch = Math.min(maxStepsPerBatch, remaining);
+            const started = lastTime;
+            const boundary = clock?.nextBoundaryNs;
+            if (clock && (typeof boundary !== 'bigint' || boundary <= started)) {
+                throw new Error('The CAD clock returned an invalid boundary');
+            }
+            const until = clock && boundary < target ? boundary : target;
+            const receipt = synchronous(() => board.advanceToLive(until, {maxSteps: batch}));
+            validateReceipt(receipt, started, until, batch);
+            if (clock && receipt.completed && lastTime === boundary) {
+                // Electrical charge accumulated across all sub-millisecond
+                // solver steps and all BASIC pin writes in this interval.
+                // Mechanics consumes it once, then returns shaft/sensor
+                // feedback before BASIC can observe the completed delay.
+                await clock.completeStep(synchronous);
+                ready();
+            }
+            if (!receipt.completed) {
+                if (solverSteps >= maxSolverSteps) budgetFailure('solver-limit', 'BASIC circuit solver step limit reached');
+                await yieldTask();
+                ready();
+            }
+        }
+    };
     const checkInstant = () => {
         const started = lastTime;
         const receipt = synchronous(() => board.advanceToLive(started, {maxSteps: 1}));
@@ -168,6 +214,9 @@ export function createCrispBasicBoardHost({board, signal, SimulationError, clock
             for (const {terminal} of pinStates.values()) {
                 if (ownedPins.has(terminal.toLowerCase())) {
                     attempt(() => lease.run(() => board.setPin(terminal, 'input', false)));
+                }
+                if (openDrainPins.has(terminal)) {
+                    attempt(() => lease.run(() => board.setPin(qualified(terminal), 'input', false)));
                 }
             }
             // A user who has just turned the circuit off keeps that choice.
@@ -272,45 +321,58 @@ export function createCrispBasicBoardHost({board, signal, SimulationError, clock
                 fail('invalid-time', 'Delay must be an integer from 0 to 2147483647 milliseconds');
             }
             const fromMs = elapsedMs;
-            const untilMs = elapsedMs + milliseconds;
-            const target = origin + BigInt(untilMs) * MS_NS;
-            if (untilMs > maxTimeMs || target > SAFE_NS) budgetFailure('time-limit', 'BASIC circuit simulation time limit reached');
+            const target = lastTime + BigInt(milliseconds) * MS_NS;
+            checkTarget(target);
             reserve();
             pending = true;
             try {
                 checkInstant();
-                while (lastTime < target) {
-                    ready();
-                    const remaining = maxSolverSteps - solverSteps;
-                    if (remaining <= 0) budgetFailure('solver-limit', 'BASIC circuit solver step limit reached');
-                    const batch = Math.min(maxStepsPerBatch, remaining);
-                    const started = lastTime;
-                    const boundary = clock?.nextBoundaryNs;
-                    if (clock && (typeof boundary !== 'bigint' || boundary <= started)) {
-                        throw new Error('The CAD clock returned an invalid boundary');
-                    }
-                    const until = clock && boundary < target ? boundary : target;
-                    const receipt = synchronous(() => board.advanceToLive(until, {maxSteps: batch}));
-                    validateReceipt(receipt, started, until, batch);
-                    if (clock && receipt.completed && lastTime === boundary) {
-                        // Electrical charge accumulated across all sub-millisecond
-                        // solver steps and all BASIC pin writes in this interval.
-                        // Mechanics consumes it once, then returns shaft/sensor
-                        // feedback before BASIC can observe the completed delay.
-                        await clock.completeStep(synchronous);
-                        ready();
-                    }
-                    if (!receipt.completed) {
-                        if (solverSteps >= maxSolverSteps) budgetFailure('solver-limit', 'BASIC circuit solver step limit reached');
-                        await yieldTask();
-                        ready();
-                    }
-                }
-                elapsedMs = untilMs;
+                await advance(target);
                 record('delay', {fromMs, milliseconds});
             } catch (error) {
                 // A failed mechanical reply cannot be retried against an already
                 // consumed torque integral, even if BASIC traps the host error.
+                if (clock && !disposed) terminalFailure = error;
+                throw error;
+            } finally { pending = false; }
+        },
+        async i2cByte(sclId, sdaId, address, octet) {
+            const scl = pin(sclId);
+            const sda = pin(sdaId);
+            if (scl === sda || scl.mode !== 'input' || sda.mode !== 'input' ||
+                !Number.isInteger(address) || address < 8 || address > 119 ||
+                (octet !== undefined && (!Number.isInteger(octet) || octet < 0 || octet > 255))) {
+                fail('invalid-mode', 'I2C requires two distinct input pins, a 7-bit address and one data byte');
+            }
+            reserve();
+            pending = true;
+            try {
+                checkInstant();
+                // Chip-qualified external drives run the electrical solve on
+                // every edge. The generic digital fast path supplies an ideal
+                // pull-up and defers downstream analog/port effects.
+                let ticks = 0;
+                const result = await transferI2cByte({
+                    drive: (target, high) => {
+                        openDrainPins.add(target.terminal);
+                        synchronous(() => board.setPin(qualified(target.terminal), 'opendrain', high));
+                    },
+                    read: target => synchronous(() => board.readPin(qualified(target.terminal))),
+                    tick: async () => {
+                        await advance(lastTime + I2C_TICK_NS);
+                        if (++ticks % I2C_TICKS_PER_TASK === 0) {
+                            await yieldTask();
+                            ready();
+                        }
+                    }
+                }, scl, sda, address, octet);
+                for (const target of [scl, sda]) {
+                    synchronous(() => board.setPin(qualified(target.terminal), 'input', false));
+                    openDrainPins.delete(target.terminal);
+                }
+                record(octet === undefined ? 'i2c-read' : 'i2c-write', {scl: sclId, sda: sdaId, address, octet, result});
+                return result;
+            } catch (error) {
                 if (clock && !disposed) terminalFailure = error;
                 throw error;
             } finally { pending = false; }

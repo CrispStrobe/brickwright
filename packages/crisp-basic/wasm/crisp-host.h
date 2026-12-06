@@ -25,6 +25,9 @@ void crisp_host_exit(int code);
  * 4 delay, 5 millis, 6 digitalToggle. pinMode uses 0=input, 1=output,
  * 2=input-pullup. digitalToggle inverts the host's retained output latch;
  * like digitalRead it takes a pin ID and a fixed zero second argument.
+ * Operations 7 and 8 read/write one I2C byte. The first argument is
+ * SCL*256+SDA; for reads the second is the address, for writes it is
+ * address*256+octet. Replies 256 and 257 mean NACK and held bus.
  * Success is 0 for void operations, 0/1 for read, integer milliseconds for
  * millis. Negative replies identify ordinary, catchable domain errors below.
  * Resource/protocol failures belong to the parent and never become replies.

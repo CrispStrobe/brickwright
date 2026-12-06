@@ -13,6 +13,59 @@ machine only after the compiler, runner, display or I/O, and source
 selection have passed together. Track pending supplier pins and unavailable
 media in the corresponding profile's qualification record.
 
+## Circuit peripherals for CrispLib consumers
+
+Use the [CrispLib peripheral roadmap](https://github.com/CrispStrobe/CrispLib/blob/main/PLAN.md#circuit-peripherals-for-the-five-language-consumers) for the part inventory, driver order and provider acceptance. Brickwright owns authored circuit selection and persistence, runtime admission, clock/pin ownership, Controller and instrument readouts, and offline package adoption. The Circuit canvas uses bw-circuit-ui for part placement and terminal mapping and bw-board for the circuit and device state. Keep the driver's view of wires identical across the editor, instrument and runner.
+
+### Baseline and integration order
+
+- Brickwright `910290648` pins bw-circuit-ui `72173f3`, bw-board `b63701e5` and CrispBASIC `8f705a6` in [vendor-pins.json](vendor-pins.json). Current upstream bw-board is `e3ecbb82` and CrispBASIC is `61b03f2`. Keep the installed combination as the replay baseline. Try a newer producer pin in isolation with the same circuit receipts before adopting it.
+- Reconcile relevant review work when starting a slice. Brickwright [#2320](https://github.com/CrispStrobe/brickwright/pull/2320) covers CrispBASIC compiler-module adoption, [#2436](https://github.com/CrispStrobe/brickwright/pull/2436) covers compact Logo on EM, [#2441](https://github.com/CrispStrobe/brickwright/pull/2441) covers current Cowgol master and [#2284](https://github.com/CrispStrobe/brickwright/pull/2284) covers compact STC routes for Cowgol and ACK Pascal. They are candidate integrations. CrispLib [#27](https://github.com/CrispStrobe/CrispLib/pull/27) is relevant when reusing packed BCD on RTC workloads. Record the merged supplier and installed artifact hashes when a feature depends on them.
+- Use the existing [CrispBASIC board host](overlay/scratch-gui/src/lib/crispbasic-board-host.js) and [Circuit session](overlay/scratch-gui/src/lib/crispbasic-circuit-session.js) for the first GPIO lesson. The portable GPIO profiles resolve one controller and explicit logical pads. The host currently admits digital output, input and toggle, with solved electrical readback and explicit whole-millisecond simulation time. ADC, PWM, interrupts and microsecond capture need additional qualified capabilities. Start with Uno LED plus button and publish trace, circuit source, program source and an unavailable-pin fixture.
+- For ACK BASIC, ACK Pascal and Cowgol, use the existing EM22/EM44 console and provider-link machinery as the execution baseline. Prototype a single explicit EM-to-Circuit binding using the same clock/session and no guest access outside admitted pins. Keep console profiles available as console profiles. Prove worker stop and a missing-host diagnostic before enabling the binding for a second frontend. For CrispLogo, use a qualified interpreter/compiler adapter or the compact EM route once its runtime ships and demonstrates the same contract. Keep compiled firmware and host-driven execution separately selectable.
+- Expand Circuit parts one device at a time. First extend the existing catalog/engine contracts with the variant's netlist and wiring case, then use an existing example or publish a minimal editable fixture. Require the device's observable state in Controller or instruments to respond to the executed program. Add a sidebar entry only where it improves discoverability and wire placement is proven. Coordinate terminal art updates with bw-parts.
+
+The first replay uses the existing Pico button circuit and Uno zoetrope circuit.
+The Pico filters bounce and drives GP15 after three samples. The Uno GPIO
+lesson exercises both motor directions, coast and brake on the bridge.
+The [packaged runtime test](test/crispbasic-integration/circuit-peripherals.test.mjs)
+checks actual current, signed shaft speed, pin order and cleanup. Both lessons
+also ran in loopback-only Chromium with the pinned engine and interpreter.
+The software PWM lesson passed in loopback-only Chromium with 32 measured
+D9 edges and bridge release. The packaged runtime suite compares average
+motor speed with a separate 25%-only run and checks 0%, 100%, invalid duty
+and Stop. The five-language Uno route below extends this initial CrispBASIC evidence.
+
+### First five libraries qualified
+
+The host-driven Uno route passes all 25 library and language combinations
+in loopback-only Chromium. The qualification uses the packaged compilers,
+the application run adapters and the electrical solver. It also checks
+Stop during both PWM and I²C in all five consumers, missing pull-ups,
+and the EM instruction limit. The supported browser route uses EM44 for
+ACK BASIC, compact CrispLogo, Cowgol and ACK Pascal and the restricted
+BBC BASIC WASM interpreter for CrispBASIC.
+[Execution record](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md)
+
+The next library candidates are DS3231 or BH1750 with a bounded register
+transfer contract, then MAX7219 and MCP3008 over SPI. Verify the exact
+engine register model and add combined I²C transactions before accepting
+drivers that require repeated START. Keep hardware timers and physical
+board execution as separate qualifications.
+
+### Simulator acceptance
+
+| Layer | Use and evidence |
+| --- | --- |
+| Headless board | Drive `BoardImpl` against the authored netlist using pin states and deterministic nanosecond time. Check voltages/levels and device outputs. The mixed-signal solver in `mna.js` and device registrations provide external circuit behavior. Use device controls to set environmental inputs and inspect resulting pins or visible state. For analog comparisons, use closed-form cases or the existing ngspice oracle where the deck represents the circuit. |
+| Host-driven Circuit | Begin with the existing portable GPIO profile. Preserve session serialization, clock lease and pin cleanup on Stop, edits, reset, power change and competing owners. Add a trace with time, logical pin and edge/sample, plus independent device readout. For I²C/SPI/timed devices, measure edge order and granularity and use bounded timeouts. Avoid polling on wall-clock time. |
+| CPU/firmware | Use one real AVR or RP2040 artifact after host GPIO. Reuse avr8js or rp2040js and the matching adapter to cross the MCU pad boundary. Compare the same physical netlist and outputs. Cover each required TWI/SPI/ADC/timer function of the selected adapter with an explicit test. STC via emu8051, STM32 via LabWired, and retro via VIA/PPI or port I/O are separate route qualifications. |
+| Editor and offline packages | In shared Chromium, open a saved circuit, compile/run edited source on the selected Circuit profile, compare measured transitions and device readout, Stop and reopen offline. Test disconnected and incompatible cases, edit while running, power-off and simulator/debugger handoff. Verify package and compiler identities, notices, build receipts and toolchain diagnostics. |
+
+Use the same golden input/output, allowable timing and failure cases in the CrispLib fake transport, the pin-driven circuit test, the installed Code test and the first physical-board replay. A successful console print is a linker/runtime witness. Device qualification also needs observable circuit activity. Use the existing [board host tests](test/crispbasic-board-host.test.mjs), [Circuit session tests](test/crispbasic-circuit-session.test.mjs), [ACK worker replay](test/ack-em-console-worker.test.mjs), and the upstream [palette](https://github.com/CrispStrobe/bw-circuit-ui/blob/72173f3/test/palette-engine-coverage.test.js) and [terminal contract](https://github.com/CrispStrobe/bw-circuit-ui/blob/72173f3/test/catalog-engine-contract.test.js) tests as baselines.
+
+The Dec 6 baseline replay on the installed pin passed 18 palette/terminal checks, 154 headless engine checks and 111 Brickwright board-host, session, guard and ACK worker checks. The headless selection skipped three STC firmware cases that require an emu8051 build and prebuilt HEX input. Supply those inputs when qualifying STC. Browser replay and physical-board comparison are milestones for the first driver slice.
+
 ## Pascal variants in the Code tab
 
 **Implementation handoff, 5 December 2026.** [Brickwright #2318](https://github.com/CrispStrobe/brickwright/pull/2318) preserves saved Pascal identities and runs the standalone CrispLib checksum on Stage EM44. Its refreshed lesson uses the exact 2,912-byte supplier source. A fresh Chromium storage context reopened the actual SB3 and compiled the edited input to the same 3,601-byte image. Controller output was 10673 before the edit and 14736 after it. [The replay commands](https://github.com/CrispStrobe/brickwright/blob/4855ecc1d54b6d07bb31a5926535d4b32ce65d67/docs/ACK-EXECUTION-QUALIFICATION.md#editable-crisplib-crc-on-the-full-em44-interpreter) distinguish component, browser module and assembled-app coverage. The full GUI gallery, green flag and File-menu checks run in hosted CI.

@@ -1,0 +1,42 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+const modes = ['input', 'output', 'input-pullup'];
+const invalidRequest = new Set(['invalid-pin', 'invalid-mode', 'invalid-level', 'pin-not-output', 'invalid-time']);
+
+/** Version 1 reserved-device frame. Read/write operate on logical pads.
+ * I2C takes SCL, SDA, 7-bit address and, for writes, the data octet. */
+export async function dispatchCircuitRequest (host, packet) {
+    if (!(packet instanceof Uint8Array) || packet.length !== 10 || packet[0] !== 1) return -1;
+    const view = new DataView(packet.buffer, packet.byteOffset, packet.byteLength);
+    const a = view.getInt16(2, true), b = view.getInt16(4, true);
+    const c = view.getInt16(6, true), d = view.getInt16(8, true);
+    if (a < 0 || b < 0 || c < 0 || d < 0) return -1;
+    try {
+        switch (packet[1]) {
+        case 1:
+            if (b >= modes.length || c || d) return -1;
+            host.pinMode(a, modes[b]);
+            break;
+        case 2:
+            if (c || d) return -1;
+            host.digitalWrite(a, b);
+            break;
+        case 3:
+            return b || c || d ? -1 : host.digitalRead(a);
+        case 4:
+            if (b || c || d) return -1;
+            await host.delay(a);
+            break;
+        case 5:
+            return d ? -1 : await host.i2cByte(a, b, c);
+        case 6:
+            return await host.i2cByte(a, b, c, d);
+        default:
+            return -1;
+        }
+    } catch (error) {
+        if (invalidRequest.has(error?.code)) return -1;
+        throw error;
+    }
+    return 0;
+}

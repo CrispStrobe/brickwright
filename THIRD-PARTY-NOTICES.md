@@ -3,6 +3,47 @@
 Brickwright (this repo) is BSD-3-Clause (see LICENSE). It bundles the
 following third-party software under their own licenses.
 
+## CrispLib GPIO examples
+
+The CrispLib BASIC helpers for debounce and H-bridge control appear in the
+Code examples. The sample programs are authored for Brickwright's Pico
+button circuit and Uno zoetrope circuit.
+
+```text
+MIT License
+
+Copyright (c) 2026 CrispLib contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## CrispLib Circuit runtimes and bindings
+
+The Circuit package ships the original MIT CrispLib GPIO, motor, PWM,
+PCF8574 and HD44780 providers and bindings. It uses the Amsterdam Compiler
+Kit interpreter and compiler adapters, and CrispLogo's MIT compact C89
+compiler built with Emscripten 4.0.23. The packaged Cowgol and CrispBASIC
+runtimes retain their existing notices. The Circuit manifest records the
+source revisions and asset SHA-256 digests. The directory includes the
+CrispLib and ACK licenses and the compiler runtime notices distributed by
+CrispLogo. [Circuit package manifest](overlay/scratch-gui/static/ack-circuit/manifest.json)
+
 ## sql.js
 
 The optional in-app SQL profile uses sql.js 1.17.0 (MIT) with the public-domain
