@@ -14,8 +14,7 @@
  *   EV3 wall stopper (the stock Scratch `ev3` extension): drives at the wall and stops before it
  *     on the ultrasonic sensor's distance.
  *   EV3 wall stopper (DEVICE EV3, the shipped example → ev3comprehensive): the same scenario through
- *     the pseudocode's extension — known open: that extension sends nothing over Scratch Link
- *     (docs/ROBOT-LAB-EV3-NXT.md "Known open").
+ *     the extension selected by the source program.
  */
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
