@@ -86,6 +86,7 @@ import {createCortexMSourceMachine} from './cortexm-source-machine.js';
 import {createAvrSourceMachine} from './avr-source-machine.js';
 import {createRiscvSourceMachine, riscvImageText} from './riscv-source-machine.js';
 import {createRp2040SourceMachine, rp2040SramImageText} from './rp2040-source-machine.js';
+import {createZ80SourceMachine, z80RomImageText} from './z80-source-machine.js';
 import {settleStep} from './settle-step.js';
 import {SOURCE_STEP_KINDS} from '../code-source-stepper.js';
 import {readSdccCallStack, sourceDigest} from '../code-debug-info.js';
@@ -3713,6 +3714,12 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             result.adapter.onSerial = callback => { listener = callback; };
         }
         wireMachineBench(result, createDebugSession);
+        // Code's hosted SDCC build carries a source map for exactly this ROM.
+        if (bootMedia?.romDebugInfo && targetOpts.rom) {
+            installSourceDebug({debugInfo: bootMedia.romDebugInfo,
+                debugImageText: z80RomImageText(targetOpts.rom, targetOpts.romAt ?? 0),
+                sourceBreakpoints: bootMedia.sourceBreakpoints}, 'z80', () => createZ80SourceMachine(target));
+        }
         if (cpmDiskSize && typeof result.adapter.captureCpmDisk === 'function') {
             const drive = {
                 capture: () => {

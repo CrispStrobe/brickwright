@@ -92,6 +92,7 @@ clicked. The status line names each stop, for example `Ln 12 · breakpoint`.
 | Arduino Nano, Mega 2560, ATmega168P | CrispBASIC |
 | RV32 console | C, CrispBASIC |
 | Pico simulator | C (needs the updated compile service) |
+| Z80 bench | C (needs the updated compile service) |
 | Code console | Python, with **Pause** while it runs and **Inspect** for variables |
 
 Breakpoints belong to the program you built. If you edit the source, run again

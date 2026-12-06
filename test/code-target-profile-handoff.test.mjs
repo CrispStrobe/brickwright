@@ -156,7 +156,8 @@ test('retargeting Arduboy C to Z80 preserves source, clears the simulator, and p
     assert.equal(f.builds.length, 1);
     const [...request] = f.builds[0];
     const signal = request.pop();
-    assert.deepEqual(request, [c, 'z80', 'bin', 'c', {}]);
+    // C on the bench asks for SDCC's line records (Z80 source debugging).
+    assert.deepEqual(request, [c, 'z80', 'bin', 'c', {lines: true}]);
     assert.ok(signal instanceof AbortSignal && !signal.aborted);
     assert.deepEqual([...f.window.__bwPendingMedia.detail.rom], [0, 1, 2]);
     assert.equal(f.window.__bwPendingMedia.detail.codeRoute, f.vm.runtime.bwCodeRunRoute);

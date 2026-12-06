@@ -1,6 +1,6 @@
 # Source debugging: remaining routes — survey, 6 December 2026
 
-Status: research complete. Pico/RP2040 C and Skulpt Python are built on `integration/source-debug-dec5`; the Pico route waits for stc-compiler #34 to deploy.
+Status: research complete. Pico/RP2040 C, Skulpt Python and Z80 bench C are built on `integration/source-debug-dec5`. The Pico and Z80 routes wait for stc-compiler #34 to deploy; Z80 Resume also needs bw-board #852 in the pin.
 Owner lane: Code IDE source debugging ([contract](../docs/CODE-IDE.md#source-level-debugging),
 [plan](../PLAN.md)).
 

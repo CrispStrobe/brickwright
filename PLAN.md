@@ -53,6 +53,7 @@ covers these routes as of 6 December 2026
 | RV32 console | C, CrispBASIC | GCC DWARF (stc-compiler `riscv32-gcc` with `lines`) |
 | Pico (rp2040js) | C | GCC DWARF (stc-compiler `rp2040` with `lines`), exception-aware M0+ machine |
 | Code console | Python (Skulpt) | per-statement debug hook, live pause |
+| Z80 bench | C | SDCC `.cdb` line rows (stc-compiler `z80` with `lines`) |
 | CP1 | its own two-level step model | — |
 
 Remaining gaps, in the order they will be taken
@@ -65,9 +66,9 @@ Remaining gaps, in the order they will be taken
    qualified in CI but not yet reachable by users.
 2. **Step out of a frameless leaf** (Cortex-M and RISC-V): `BX LR`/`ret` with
    SP unchanged never counts as leaving the frame.
-3. **Z80 via SDCC** (Spectrum C and BASIC, Z80 bench, SDCC CP/M): SDCC honours
-   `#line` and `--debug` writes absolute line rows; needs the service option,
-   a `.cdb` reader and a Z80 machine.
+3. **Z80, rest of SDCC** (bench C is built): adopt bw-board #852 (Resume and
+   Step from a Z80 breakpoint); then Spectrum C and BASIC through the
+   Controller route, and SDCC CP/M, on the same `.cdb` reader and machine.
 4. **ACK native CP/M and DOS** (all ACK languages and CrispBASIC): `-NL`
    already stores each line number to `hol0`; a write watch on it feeds the
    line-event core.

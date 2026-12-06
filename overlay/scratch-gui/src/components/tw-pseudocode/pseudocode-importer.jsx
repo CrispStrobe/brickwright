@@ -6307,7 +6307,10 @@ ${pseudo}`;
             const source = pseudocode ? lowerMachinePseudocode((await this.lib()).default, editorSource, 'z80',
                 {z80Ports: machineConfigZ80.ports}) : editorSource;
             if (!build.current()) { build.finish(); return; }
-            out = await this.hostedCompileC(source, 'z80', 'bin', 'c', {}, build.signal);
+            // C on the bench comes with SDCC's line records when the service
+            // offers them (stc-compiler `lines`); an older service ignores the key.
+            const lined = !pseudocode && !spectrum;
+            out = await this.hostedCompileC(source, 'z80', 'bin', 'c', lined ? {lines: true} : {}, build.signal);
             if (!build.current()) { build.finish(); return; }
             if (pseudocode && runtime?.circuitBoard !== wiredZ80Board) {
                 throw new Error(pickLocale(this.props.locale) === 'de' ?
@@ -6335,6 +6338,20 @@ ${pseudo}`;
         const rom = Uint8Array.from(atob(out.base64), c => c.charCodeAt(0));
         const detail = {rom, image: null, listing: null, target: 'z80', slotId: 'rom', profile: null, format: 'rom',
             codeRoute: this._codeRunRoute, wiredZ80Board, machineConfigZ80, keepCircuitView: pseudocode};
+        if (!pseudocode && out.lines?.format === 'sdcc-cdb' && typeof out.lines.cdb === 'string') {
+            try {
+                const [{lineSitesFromSdccCdb}, {z80RomImageText}] = await Promise.all([
+                    import('../../lib/sdcc-cdb-sites.js'), import('../../lib/bw-debug/z80-source-machine.js')]);
+                const file = out.lines.file || 'main.c';
+                const sites = lineSitesFromSdccCdb(out.lines.cdb, {file, imageEnd: rom.length});
+                detail.debugInfo = firmwareLineDebugInfo(sites, {source: this.codeSourceDebugIdentity(editorSource, 'c'),
+                    imageText: z80RomImageText(rom), authoredFile: file, architecture: 'z80',
+                    producer: 'sdcc-cdb', imageFormat: 'z80-rom'});
+                detail.sourceBreakpoints = [...(this.state.ideBreakpoints || [])];
+            } catch (error) {
+                console.warn('No source map for this Z80 image:', error.message);
+            }
+        }
         if (pseudocode) setCircuitView({fullWidth: true, dock: 'off'});
         else showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
             window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});

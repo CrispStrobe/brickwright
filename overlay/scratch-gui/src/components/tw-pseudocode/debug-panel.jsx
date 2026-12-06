@@ -417,6 +417,8 @@ class DebugPanel extends React.Component {
         // (i8086-chips-wiring) still sees the canonical destructure unchanged.
         const {riscvImage, riscvEcallTraps} = e.detail || {};
         const {riscvDebugInfo, sourceBreakpoints} = e.detail || {};
+        // A Z80 bench ROM from Code's hosted SDCC build may carry its source map.
+        const {romDebugInfo} = e.detail || {};
         const {launchControl} = e.detail || {};
         const worksheet = kind === 'eater6502' && e.detail?.taliRecovery;
         // The boot runner releases its launch-control reference at attachment.
@@ -490,7 +492,8 @@ class DebugPanel extends React.Component {
             riscvImage: riscvImage || null,
             riscvEcallTraps: riscvEcallTraps || false,
             riscvDebugInfo: riscvImage && riscvDebugInfo || null,
-            sourceBreakpoints: riscvImage && Array.isArray(sourceBreakpoints) ? sourceBreakpoints : null,
+            romDebugInfo: !riscvImage && kind === 'z80' && bytes && romDebugInfo || null,
+            sourceBreakpoints: (riscvImage || romDebugInfo) && Array.isArray(sourceBreakpoints) ? sourceBreakpoints : null,
             linuxInitrd: linuxInitrd
                 ? (linuxInitrd instanceof Uint8Array ? linuxInitrd : new Uint8Array(linuxInitrd)) : null,
             linuxSnapshot: linuxSnapshot
@@ -789,6 +792,10 @@ class DebugPanel extends React.Component {
             kind: target === 'z80' ? 'z80'
                 : target === 'i8086' ? 'i8086' : 'eater6502',
             name: 'assembled image', asmBlink: e.detail?.asmBlink, codeRoute: e.detail?.codeRoute,
+            // A hosted SDCC build's source map (pseudocode-importer runCOnZ80).
+            ...(target === 'z80' && e.detail?.debugInfo ? {
+                romDebugInfo: e.detail.debugInfo, sourceBreakpoints: e.detail.sourceBreakpoints || null
+            } : {}),
             keepCircuitView: e.detail?.keepCircuitView,
             bootCompletion: e.detail?.bootCompletion
         }});
@@ -1340,7 +1347,7 @@ class DebugPanel extends React.Component {
             runner, target: kind, route: codeRoute,
             // Only an image delivered by Code WITH its debug map names the
             // authored source; picked files and blocks builds stay unmapped.
-            source: codeRoute && (userFirmware?.debugInfo || bootMedia?.riscvDebugInfo)?.source?.id || null,
+            source: codeRoute && (userFirmware?.debugInfo || bootMedia?.riscvDebugInfo || bootMedia?.romDebugInfo)?.source?.id || null,
             onStop: () => this.onStop(),
             beforeCommand: () => this._invalidateHddDownload()
         }));

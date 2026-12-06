@@ -301,6 +301,25 @@ function without a frame (`BX LR` with SP unchanged) does not finish; the
 RISC-V machine shares this gap ([test](../test/rp2040-source-debug.test.mjs),
 GCC 16.1 fixtures in `test/fixtures/rp2040-c-gcc/`).
 
+**C on the Z80 bench** asks stc-compiler for `"lines": true` on the `z80`
+target (CrispStrobe/stc-compiler#34). SDCC builds with `--debug`, which
+leaves the ROM byte-identical, and the response carries the `.cdb` rows that
+place lines: `L:C$file$line$…:address`, plus the function entry and exit
+records. Code reads the sites itself
+([sdcc-cdb-sites.js](../overlay/scratch-gui/src/lib/sdcc-cdb-sites.js)).
+A line's range runs to the next row and at most to its function's exit.
+Where a function's header row and its first statement share an address, the
+statement owns it. The [Z80 machine](../overlay/scratch-gui/src/lib/bw-debug/z80-source-machine.js)
+recognises CALL, conditional CALL and RST as calls (SP drops by two and the
+pushed word is the next instruction). It recognises RET, conditional RET, RETI
+and RETN as returns. An IM1 or NMI entry (a push with the PC at 0x38 or 0x66)
+runs natively. A call through `jp (hl)` is stepped as part of its line.
+Resume and Step from a breakpoint need bw-board#852. Until the pin includes
+it, the Z80 target re-hits the breakpoint it is stopped on
+([test](../test/z80-source-debug.test.mjs), with an SDCC build as a fixture in
+`test/fixtures/z80-c-sdcc/`). The Spectrum C route and pseudocode on the
+wired bench do not request lines yet.
+
 **Python in the console (Skulpt)**: Run with breakpoints set starts the
 program under source debugging. The worker compiles it with Skulpt's
 `debugging` option, so every statement first asks `Sk.breakpoints`. The
