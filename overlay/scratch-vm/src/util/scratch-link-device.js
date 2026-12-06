@@ -87,6 +87,18 @@ class ScratchLinkDevice extends JSONRPC {
         this._connectAttempt = null;
     }
 
+    _handleResponse (response) {
+        const {id, error} = response;
+        // Scratch Link can report radio or link loss before, or without, a socket close.
+        if (id === null && error?.code === -32500) {
+            const detail = typeof error.data === 'string' ? error.data : '';
+            const message = typeof error.message === 'string' ? error.message : '';
+            this._handleSocketClose({reason: detail || message});
+            return;
+        }
+        super._handleResponse(response);
+    }
+
     _handleSocketClose (event) {
         if (this._transportClosed) return;
         const error = new Error(event?.reason || event?.message || 'Scratch Link connection closed');
