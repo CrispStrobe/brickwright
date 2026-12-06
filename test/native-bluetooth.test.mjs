@@ -2684,13 +2684,13 @@ describe('a hub connection, end to end', () => {
         };
     };
 
-    const watchStockDeadline = t => {
+    const watchDiscoveryDeadline = (t, duration = 15000) => {
         const deadlines = [];
         const schedule = globalThis.setTimeout;
         const clear = globalThis.clearTimeout;
         t.mock.method(globalThis, 'setTimeout', (callback, delay, ...args) => {
             const timer = schedule(callback, delay, ...args);
-            if (delay === 15000) deadlines.push({timer, expire: callback, cleared: false});
+            if (delay === duration) deadlines.push({timer, expire: callback, cleared: false});
             return timer;
         });
         t.mock.method(globalThis, 'clearTimeout', timer => {
@@ -2703,7 +2703,7 @@ describe('a hub connection, end to end', () => {
     };
 
     test('stock discovery with no completion notice closes an empty chooser at its deadline', async t => {
-        const deadlines = watchStockDeadline(t);
+        const deadlines = watchDiscoveryDeadline(t);
         const start = controlChooserScan(t);
         native.refuse.add('getStatus');
         const request = assert.rejects(requestWith([{namePrefix: 'Hub'}]), {
@@ -2720,7 +2720,7 @@ describe('a hub connection, end to end', () => {
     });
 
     test('the stock deadline leaves reported devices selectable and stops adding rows', async t => {
-        const deadlines = watchStockDeadline(t);
+        const deadlines = watchDiscoveryDeadline(t);
         const start = controlChooserScan(t);
         native.refuse.add('getStatus');
         const request = requestWith([{namePrefix: 'Hub'}]);
@@ -2736,7 +2736,7 @@ describe('a hub connection, end to end', () => {
     });
 
     test('the stock deadline aborts an empty discovery with a missing RPC reply', async t => {
-        const deadlines = watchStockDeadline(t);
+        const deadlines = watchDiscoveryDeadline(t);
         t.after(closeTestChoosers);
         native.refuse.add('getStatus');
         const handle = native.handle.bind(native);
@@ -2753,7 +2753,7 @@ describe('a hub connection, end to end', () => {
     });
 
     test('cancelling a stock scan clears its deadline without affecting the next chooser', async t => {
-        const deadlines = watchStockDeadline(t);
+        const deadlines = watchDiscoveryDeadline(t);
         const start = controlChooserScan(t);
         native.refuse.add('getStatus');
         const first = assert.rejects(requestWith([{namePrefix: 'Hub'}]), /cancelled/);
@@ -2770,15 +2770,89 @@ describe('a hub connection, end to end', () => {
         assert.equal(deadlines[1].cleared, true);
     });
 
-    test('the built-in scanner uses native completion instead of the stock deadline', async t => {
-        const deadlines = watchStockDeadline(t);
+    test('a built-in scan closes an empty chooser if completion never arrives', async t => {
+        const deadlines = watchDiscoveryDeadline(t, 18000);
         const start = controlChooserScan(t);
         native.status.stopDiscovery = true;
-        const request = assert.rejects(requestWith([{namePrefix: 'Hub'}]), {name: 'NotFoundError'});
+        const request = assert.rejects(requestWith([{namePrefix: 'Hub'}]), {
+            name: 'NotFoundError', message: /No Bluetooth devices found/
+        });
+        await start();
+        const discover = await waitForDiscover();
+        const socket = native.sockets.at(-1);
+        assert.equal(deadlines.length, 1);
+        deadlines[0].expire();
+        await within(request, 1000, 'empty built-in discovery expires');
+        assert.equal(body.children.length, 0);
+        assert.equal(deadlines[0].cleared, true);
+        assert.equal(socket.readyState, 1);
+        assert.deepEqual(native.sent.filter(frame => frame.method === 'stopDiscovery').map(frame => frame.params),
+            [{scanId: discover.params.scanId}]);
+    });
+
+    test('the built-in deadline preserves reported devices for native selection confirmation', async t => {
+        const deadlines = watchDiscoveryDeadline(t, 18000);
+        const start = controlChooserScan(t);
+        native.status.stopDiscovery = true;
+        const request = requestWith([{namePrefix: 'Hub'}]);
         const notify = await start();
-        assert.equal(deadlines.length, 0);
-        notify('discoverDidFinish', {count: 0});
-        await within(request, 1000, 'built-in discovery completes');
+        const discover = await waitForDiscover();
+        notify('didDiscoverPeripheral', {peripheralId: 'A', name: 'Hub A'});
+        deadlines[0].expire();
+        notify('didDiscoverPeripheral', {peripheralId: 'B', name: 'Hub late'});
+        assert.equal(rowFor(body, 'Hub late'), undefined);
+        assert.ok(walk(body).some(node => node.getAttribute('role') === 'status' &&
+            node.textContent === 'Search finished. Tap a device to connect.'));
+        assert.equal((await within(pick(request, 'Hub A'), 1000, 'choose after built-in timeout')).id, 'A');
+        assert.deepEqual(native.sent.filter(frame => frame.method === 'stopDiscovery').map(frame => frame.params),
+            [{scanId: discover.params.scanId, peripheralId: 'A'}]);
+    });
+
+    test('a native completion notification clears the built-in deadline immediately', async t => {
+        const deadlines = watchDiscoveryDeadline(t, 18000);
+        const start = controlChooserScan(t);
+        const request = requestWith([{namePrefix: 'Hub'}]);
+        const notify = await start();
+        notify('didDiscoverPeripheral', {peripheralId: 'A', name: 'Hub A'});
+        assert.equal(deadlines[0].cleared, false);
+        notify('discoverDidFinish', {count: 1});
+        assert.equal(deadlines[0].cleared, true);
+        assert.equal((await within(pick(request, 'Hub A'), 1000, 'built-in discovery completes')).id, 'A');
+    });
+
+    test('the built-in deadline aborts an unanswered discovery request', async t => {
+        const deadlines = watchDiscoveryDeadline(t, 18000);
+        t.after(closeTestChoosers);
+        native.status.stopDiscovery = true;
+        const handle = native.handle.bind(native);
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'discover') return handle(socket, message);
+            native.sent.push(message);
+        });
+        const request = assert.rejects(requestWith([{namePrefix: 'Hub'}]), {name: 'NotFoundError'});
+        const discover = await waitForDiscover();
+        assert.equal(getSession()._pending.has(discover.id), true);
+        deadlines[0].expire();
+        await within(request, 1000, 'built-in deadline aborts the pending RPC');
+        assert.equal(getSession()._pending.has(discover.id), false);
+    });
+
+    test('cancelling a built-in scan clears its deadline without affecting the next chooser', async t => {
+        const deadlines = watchDiscoveryDeadline(t, 18000);
+        const start = controlChooserScan(t);
+        const first = assert.rejects(requestWith([{namePrefix: 'Hub'}]), /cancelled/);
+        await start();
+        rowFor(body, 'Cancel').click();
+        await within(first, 1000, 'cancel the first built-in scan');
+        assert.equal(deadlines[0].cleared, true);
+
+        const second = assert.rejects(requestWith([{namePrefix: 'Hub'}]), /cancelled/);
+        await waitForDiscover(2);
+        deadlines[0].expire();
+        assert.ok(rowFor(body, 'Cancel'));
+        rowFor(body, 'Cancel').click();
+        await within(second, 1000, 'cancel the replacement built-in scan');
+        assert.equal(deadlines[1].cleared, true);
     });
 
     test('stock cancellation retires the scan socket before a replacement opens', async t => {

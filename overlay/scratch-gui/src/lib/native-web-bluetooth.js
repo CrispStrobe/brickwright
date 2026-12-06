@@ -1112,7 +1112,8 @@ const normalizeScanFilter = ({name, namePrefix, services, manufacturerData, serv
 };
 
 const SELECTION_UNAVAILABLE = -32001;
-const STOCK_DISCOVERY_WINDOW_MS = 15000;
+const DISCOVERY_WINDOW_MS = 15000;
+const NATIVE_DISCOVERY_GRACE_MS = 3000;
 
 class SelectionUnavailableError extends Error {
     constructor () {
@@ -1181,10 +1182,10 @@ const findDevice = async ({filters, exclusionFilters, optionalServices, acceptAl
         onCancel: () => bleLog('info', 'ble', 'chooser cancelled')
     });
     if (retrying) picker.setStatus(tx('retryingSelection'));
-    // Stock Scratch Link can keep scanning without a terminal notification.
-    // Use the same observation window as the Scratch VM's device chooser.
-    const stockDeadline = stock ?
-        setTimeout(() => picker.complete(), STOCK_DISCOVERY_WINDOW_MS) : undefined;
+    // Stop waiting if the peer omits completion. Give the built-in adapter's
+    // 15-second scan time to start and deliver its terminal notification.
+    const discoveryDeadline = setTimeout(() => picker.complete(),
+        DISCOVERY_WINDOW_MS + (stock ? 0 : NATIVE_DISCOVERY_GRACE_MS));
     // Stock Scratch Link leaves scanId out. Brickwright echoes it so a late
     // notification from a cancelled scan cannot reach the replacement chooser.
     const forThisScan = params => params?.scanId === undefined || params.scanId === scanId;
@@ -1205,12 +1206,12 @@ const findDevice = async ({filters, exclusionFilters, optionalServices, acceptAl
     });
     const offFail = session.on('discoverDidFail', params => {
         if (!forThisScan(params)) return;
-        clearTimeout(stockDeadline);
+        clearTimeout(discoveryDeadline);
         picker.fail(params?.message || tx('scanFailed'));
     });
     const finishScan = params => {
         if (!forThisScan(params)) return;
-        clearTimeout(stockDeadline);
+        clearTimeout(discoveryDeadline);
         picker.complete();
     };
     const offDone = session.on('discoverDidFinish', finishScan);
@@ -1272,7 +1273,7 @@ const findDevice = async ({filters, exclusionFilters, optionalServices, acceptAl
         return await (supportsSessionSelections(status) ?
             runSelectionAction(chosen.id, confirmSelection) : confirmSelection());
     } finally {
-        clearTimeout(stockDeadline);
+        clearTimeout(discoveryDeadline);
         scan.abort();
         offDiscover();
         offUpdate();
