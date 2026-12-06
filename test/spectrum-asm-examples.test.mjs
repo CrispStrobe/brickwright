@@ -40,7 +40,7 @@ const assertColor = ({width, rgba}, x, y, color, id) => {
     assert.deepEqual([...rgba.subarray(offset, offset + 4)], [...palette[color], 255], `${id} at (${x}, ${y})`);
 };
 
-async function runSpectrum (machine, out, observe, ownsGuestInput) {
+async function runSpectrum (machine, out, observe, ownsRunner) {
     const {config, fetcher} = spectrumAssemblyMedia(machine, out);
     const {activated, detail} = await runMachineConfig(config, {fetcher, dispatch () {}});
     assert.equal(detail.kind, 'z80');
@@ -52,7 +52,7 @@ async function runSpectrum (machine, out, observe, ownsGuestInput) {
     for (const bytes of Object.values(detail.spectrum.entries)) assert.equal(bytes.length, 0x4000);
     const oldWindow = globalThis.window;
     globalThis.window = new EventTarget();
-    const runner = createDebugRunner({targetKind: detail.kind, bootMedia: activated.bootMedia, ownsGuestInput});
+    const runner = createDebugRunner({targetKind: detail.kind, bootMedia: activated.bootMedia, ownsRunner});
     try {
         await runner.start({paused: true});
         const target = window.__benchTarget;

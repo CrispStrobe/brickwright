@@ -48,7 +48,7 @@ test('the panel wires every runner notification and adoption through its claim',
     assert.ok(teardownStart >= 0 && teardownEnd > teardownStart);
     assert.match(teardown, /this\._runnerPromise = null;[\s\S]*this\._runnerOwnership\.release\(\);/);
     assert.match(panelSource, /onChange: this\._runnerOwnership\.guard\(claim, \(ui\) =>/);
-    assert.match(panelSource, /ownsGuestInput: \(\) => this\._runnerOwnership\.isCurrent\(claim\)/);
+    assert.match(panelSource, /ownsRunner: \(\) => this\._runnerOwnership\.isCurrent\(claim\)/);
     assert.match(panelSource, /if \(!this\._runnerOwnership\.isCurrent\(claim\)\) return runner;\s+if \(this\.props\.onRunnerChange\)/);
     assert.equal((panelSource.match(/this\._runnerPromise = this\._createRunner\(/g) || []).length, 1);
 });

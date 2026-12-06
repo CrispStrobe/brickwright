@@ -32,8 +32,8 @@ function labwiredRxBlock() {
         const next = source.indexOf('\n    }\n', at);
         assert.match(source.slice(at, next), /return finishLabwiredAttach\(/, `${caller} ends in the shared finisher`);
     }
-    return new Function('lwAdapter', 'runner', 'lwTarget', 'allowPendingVideo', 'ownsGuestInput = () => true',
-        `const checkMediaLaunch = () => true, circuitMutationRefusal = () => null;
+    return new Function('lwAdapter', 'runner', 'lwTarget', 'allowPendingVideo', 'ownsRunner = () => true',
+        `const circuitMutationRefusal = () => ownsRunner() ? null : {code: "cancelled"};
         ${guestInputGuard()}
         ${body.slice(start, stop)}`);
 }
@@ -115,8 +115,8 @@ for (const [label, start, end] of [
         let current = true;
         const fed = [];
         const send = data => { fed.push(data); return true; };
-        const runner = new Function('ownsGuestInput', 'input', 'linuxConsole', `
-            const checkMediaLaunch = () => true, circuitMutationRefusal = () => null;
+        const runner = new Function('ownsRunner', 'input', 'linuxConsole', `
+            const circuitMutationRefusal = () => ownsRunner() ? null : {code: "cancelled"};
             const TERMINAL_ROWS = 24, TERMINAL_COLS = 80, output = {subscribe() {}};
             let picoTerminalSequence = 0;
             const runner = {};
