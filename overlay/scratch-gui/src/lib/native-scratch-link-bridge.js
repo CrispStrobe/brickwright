@@ -177,20 +177,9 @@ class BridgedSocket {
         return this._closing;
     }
 
-    async _fail (error) {
-        if (this._closed) return;
-        this._closed = true;
-        this.readyState = 3;
-        this._outboundFrames.length = 0;
-        this._releaseListener();
-        let reason = String(error?.message ?? error);
-        try {
-            await this._releaseNative();
-        } catch (cleanupError) {
-            reason += `; native close failed: ${String(cleanupError)}`;
-        }
-        this._emit('error', new Event('error'));
-        this._emit('close', {code: 1006, wasClean: false, reason});
+    _fail (error) {
+        const reason = String(error?.message ?? error);
+        return this._close({code: 1006, wasClean: false, reason}, {failed: true});
     }
 
     async _open () {
@@ -290,18 +279,23 @@ class BridgedSocket {
         this._close({code: 1000, wasClean: true});
     }
 
-    _close (event) {
+    _close (event, {failed = false} = {}) {
         if (this._closed) return;
         this._closed = true;
         this.readyState = 3;
         this._outboundFrames.length = 0;
         this._releaseListener();
-        this._releaseNative().catch(() => {
-            // Keep nativeOwner on failure. A subsequent open must fail rather
-            // than race a session whose teardown has not been acknowledged.
-            this._emit('error', new Event('error'));
+        // Queue teardown before notifying clients. A reconnect from a close
+        // handler then waits for the old session to be released in native code.
+        const released = this._releaseNative().catch(error => {
+            // Keep nativeOwner when teardown fails so a new open cannot race it.
+            this._emit('error', Object.assign(new Event('error'), {
+                message: `Native Bluetooth close failed: ${error?.message ?? error}`
+            }));
         });
+        if (failed) this._emit('error', new Event('error'));
         this._emit('close', event);
+        return released;
     }
 }
 
