@@ -250,7 +250,7 @@ test('the debug panel boots a sketch as firmware, on the engine the route named'
     const Panel = new Function(`return class {
         _ownsCodeMedia(detail) ${scopeAfter(src, '_ownsCodeMedia (detail)')}
         _onAsmRomReady(e) ${scopeAfter(src, '_onAsmRomReady (e)')}
-        _runSketch(detail) ${scopeAfter(src, '_runSketch (detail)')}
+        async _runSketch(detail) ${scopeAfter(src, '_runSketch (detail)')}
     }`)();
     // Exercise the ordinary firmware route through the actual event handler.
     // ASM blink has a completion branch around this same boot operation.
@@ -259,7 +259,7 @@ test('the debug panel boots a sketch as firmware, on the engine the route named'
         let starts = 0, teardowns = 0;
         panel.state = {kind: 'emulator', ui: {phase: 'idle'}};
         panel._teardownRunner = () => {teardowns++;};
-        panel.setState = (update, done) => {Object.assign(panel.state, update);done?.();};
+        panel.setState = (update, done) => {Object.assign(panel.state, typeof update === 'function' ? update(panel.state) : update);done?.();};
         panel.onStart = () => {starts++;return 'started';};
         const firmware = {name: 'owned sketch', text: ':00000001FF'};
         const result = await panel._onAsmRomReady({detail: {format, firmware, kind: 'attiny88'}});

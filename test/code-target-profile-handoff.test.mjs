@@ -483,6 +483,18 @@ for (const stage of ['board lookup', 'assembly', 'circuit load']) {
     });
 }
 
+test('cancelling the current ASM Blink boot releases the Code editor without a late error', () => {
+    const f = fixture({device: 'i8086', code: 'hlt', lang: 'asm', dock: 'right'});
+    f.editor.setState({busy: true, status: 'Boot pending'});
+    const detail = {target: 'i8086'};
+    f.editor.deliverAssembly(detail, {id: 'blink'}, 'Old Blink');
+    detail.bootCompletion.cancel();
+    assert.equal(f.editor._asmBlinkBoot, null);
+    assert.equal(f.editor.state.busy, false);
+    detail.bootCompletion.reject(new Error('old timeout'));
+    assert.equal(f.editor.state.status, 'Boot pending');
+});
+
 test('a late ASM Blink boot callback cannot affect the new machine', async () => {
     const f = fixture({device: 'i8086', code: 'hlt', lang: 'asm', dock: 'right'});
     f.editor.setState({busy: true});

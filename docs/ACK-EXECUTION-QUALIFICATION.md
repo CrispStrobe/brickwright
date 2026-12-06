@@ -1,15 +1,15 @@
 # ACK execution in Brickwright
 
-Brickwright ships the [ACK Wasm package built by GitHub Actions](https://github.com/CrispStrobe/ack/actions/runs/47275164700)
-at revision `d4a11b4828d5b6a0f500d9d63bfef38641b0eb4f`. The build receipt
-identifies the SDK, source tree, and archive hashes. This revision updates the
-8051 optimizer. Brickwright checks loop rotation, word wraparound, byte locals,
-volatile stores, and long shifts on the generic 8052 and STC15 at both
-optimization levels. The earlier 8086 signed division fix is covered by the
-DOS and PC/XT tests at both optimization levels.
-The package manifest lists supported compilation targets and languages.
-Brickwright exposes Run profiles for combinations verified with the production
+Brickwright ships [ACK Wasm revision `4f435862`](https://github.com/CrispStrobe/ack/releases/tag/brickwright-wasm-4f435862b42465dd49c78d789f622cf0d4728bf5).
+Its archive SHA-256 is `5d9c8d0857fad52cbd9bd942120641570146f363c45e69ec2731fc0c370fba8c`.
+The release includes ACK's EM source-stop fixes and the EM44 Pascal/C89
+provider qualification. Brickwright verifies the two Pascal receipts during
+package intake. The Code Run profiles below continue to use their existing
 machine loaders and guest emulators.
+
+Brickwright checks loop rotation, word wraparound, byte locals, volatile
+stores, and long shifts on the generic 8052 and STC15 at both optimization
+levels. It also checks signed division on DOS and PC/XT at both levels.
 
 An earlier [ACK Wasm release](https://github.com/CrispStrobe/ack/releases/tag/brickwright-wasm-c0dd3410151a26ff5bafe4da09079b84b85b78c2)
 has archive SHA-256 `68b85c5753d5d9d68d524e22896bb90eb2d81433008643e9d60684d4fa48b2fa`
