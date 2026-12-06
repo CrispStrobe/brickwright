@@ -121,7 +121,10 @@ BH1750 emits the datasheet's raw lux scaling and observes the ADDR strap.
 The 126 offline cases include 75 device and language runs, 45 Stop cases,
 five missing-pull-up cases, and one ACK instruction limit. All 126 have a
 Code Examples entry. For access from the Circuit editor, open **Examples →
-CrispLib Code Examples**. The first 76 cases are preserved. The source
+CrispLib Code Examples**. The first 76 cases are preserved. A separate replay ran all 75
+editable device programs, including their sample output, without changing
+their source. The 45 Stop entries repeat their operations so they can be
+cancelled from the editor. The source
 programs in the [L293D guide](https://github.com/CrispStrobe/CrispLib/blob/main/docs/l293d.md)
 also run as five separate wired browser checks when `CRISPLIB_SDK_DIR`
 points to a checkout of CrispLib.
