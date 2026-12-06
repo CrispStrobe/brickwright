@@ -119,6 +119,25 @@ for (const target of ['arduino-nano', 'arduino-mega', 'atmega168p']) {
     });
 }
 
+test('debugLines adds a DWARF line table to the Nano ELF and leaves the HEX unchanged', avrOptions, async t => {
+    const directory = await workspace(t), sourcePath = path.join(directory, 'program.c');
+    await writeFile(sourcePath, generated('PRINT "CrispBASIC"\nEND\n', 'arduino-nano'));
+    const plain = await buildExtendedCompiledC({sourcePath, target: 'arduino-nano', cc: avrCompiler,
+        output: path.join(directory, 'plain', 'program.hex')});
+    const lined = await buildExtendedCompiledC({sourcePath, target: 'arduino-nano', cc: avrCompiler, debugLines: true,
+        output: path.join(directory, 'lined', 'program.hex')});
+    assert.deepEqual(await readFile(lined.artifacts[0].path), await readFile(plain.artifacts[0].path));
+    // avr-libc's own objects bring line rows; only debugLines brings rows for program.c.
+    const objdump = process.env.AVR_OBJDUMP || 'avr-objdump';
+    const programRows = elf => {
+        const run = spawnSync(objdump, ['--dwarf=decodedline', elf], {encoding: 'utf8', maxBuffer: 64 * 1024 * 1024});
+        assert.equal(run.status, 0, run.stderr);
+        return run.stdout.split('\n').filter(line => /^program\.c\s+\d+\s+0x/.test(line)).length;
+    };
+    assert.ok(programRows(lined.artifacts[1].path) > 0);
+    assert.equal(programRows(plain.artifacts[1].path), 0);
+});
+
 test('ATmega168P rejects an oversized real ELF before replacing an existing HEX', avrOptions, async t => {
     assert.equal(avrAvailable, true, 'An AVR binary64 toolchain is required');
     const directory = await workspace(t), sourcePath = path.join(directory, 'program.c'), output = path.join(directory, 'program.hex');

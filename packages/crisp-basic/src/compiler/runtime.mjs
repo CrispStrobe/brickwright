@@ -2956,8 +2956,13 @@ export const debugRuntime = String.raw`
 #include <poll.h>
 #include <errno.h>
 typedef struct { const char *name; cb_var *var; } cb_debug_entry;
+typedef struct { const char *name; const cb_array *array; } cb_debug_array_entry;
+#ifdef CB_HAS_STRUCTS
+typedef struct { const char *name; const cb_struct_var *slot; } cb_debug_struct_entry;
+static const cb_debug_struct_entry *cb_dbg_structs;
+#endif
 static const cb_debug_entry *cb_dbg_vars = NULL;
-static size_t cb_dbg_var_count = 0;
+static const cb_debug_array_entry *cb_dbg_arrays = NULL;
 static int cb_dbg_evt_fd = -1, cb_dbg_cmd_fd = -1, cb_dbg_active = 0;
 static int cb_dbg_mode = 1; /* 0=continue, 1=step(entry), 2=next, 3=stepOut */
 static int cb_dbg_target_depth = 0;
@@ -3013,38 +3018,131 @@ static void cb_dbg_write_json_str(const unsigned char *s, size_t len) {
     }
     cb_dbg_write_str("\"", 1);
 }
-static void cb_dbg_emit_vars(void) {
-    size_t i;
-    int first = 1;
+/* Named scalars, array cells and structure fields use the same wire value. */
+static void cb_dbg_emit_value(cb_value value) {
     char numbuf[128];
+    int n;
+    if (value.string) {
+        cb_dbg_write_cstr("\"kind\":\"string\",\"value\":");
+        cb_dbg_write_json_str(value.text->data, value.text->length);
+        return;
+    }
+    if (value.integer) {
+        n = snprintf(numbuf, sizeof numbuf, "\"kind\":\"integer\",\"value\":\"%lld\"", (long long)value.whole);
+    } else if (isinf(value.number)) {
+        cb_dbg_write_cstr(signbit(value.number) ? "\"kind\":\"real\",\"value\":\"-inf\"" : "\"kind\":\"real\",\"value\":\"inf\"");
+        return;
+    } else {
+#ifdef CB_REAL_BINARY64
+        n = snprintf(numbuf, sizeof numbuf, "\"kind\":\"real\",\"value\":\"%.17g\"", (double)value.number);
+#else
+        n = snprintf(numbuf, sizeof numbuf, "\"kind\":\"real\",\"value\":\"%.*Lg\"", DECIMAL_DIG, value.number);
+#endif
+    }
+    if (n <= 0 || (size_t)n >= sizeof numbuf) cb_dbg_fail("numeric snapshot overflow");
+    cb_dbg_write_str(numbuf, (size_t)n);
+}
+static void cb_dbg_emit_vars(void) {
+    const cb_debug_entry *entry;
+    int first = 1;
     cb_dbg_write_cstr("{\"event\":\"variables\",\"variables\":[");
-    for (i = 0; i < cb_dbg_var_count; i++) {
-        cb_var *v = cb_dbg_vars[i].var;
-        if (!v || !v->defined) continue;
+    for (entry = cb_dbg_vars; entry->name; entry++) {
+        if (!entry->var->defined) continue;
         if (!first) cb_dbg_write_str(",", 1);
         first = 0;
         cb_dbg_write_cstr("{\"name\":");
-        cb_dbg_write_json_str((const unsigned char *)cb_dbg_vars[i].name, strlen(cb_dbg_vars[i].name));
-        if (v->value.string && v->value.text) {
-            cb_dbg_write_cstr(",\"kind\":\"string\",\"value\":");
-            cb_dbg_write_json_str(v->value.text->data, v->value.text->length);
-        } else if (v->value.integer) {
-            int n = snprintf(numbuf, sizeof numbuf, ",\"kind\":\"integer\",\"value\":\"%lld\"", (long long)v->value.whole);
-            if (n <= 0 || (size_t)n >= sizeof numbuf) cb_dbg_fail("integer snapshot overflow");
-            cb_dbg_write_str(numbuf, (size_t)n);
-        } else {
-            int n;
-#ifdef CB_REAL_BINARY64
-            n = snprintf(numbuf, sizeof numbuf, ",\"kind\":\"real\",\"value\":\"%.17g\"", (double)v->value.number);
-#else
-            n = snprintf(numbuf, sizeof numbuf, ",\"kind\":\"real\",\"value\":\"%.*Lg\"", DECIMAL_DIG, v->value.number);
-#endif
-            if (n <= 0 || (size_t)n >= sizeof numbuf) cb_dbg_fail("real snapshot overflow");
-            cb_dbg_write_str(numbuf, (size_t)n);
-        }
+        cb_dbg_write_json_str((const unsigned char *)entry->name, strlen(entry->name));
+        cb_dbg_write_str(",", 1);
+        cb_dbg_emit_value(entry->var->value);
         cb_dbg_write_str("}", 1);
     }
     cb_dbg_write_cstr("]}\n");
+}
+static const cb_array *cb_dbg_lookup_array(const char *name, size_t length) {
+    const cb_debug_array_entry *entry;
+    for (entry = cb_dbg_arrays; entry->name; entry++)
+        if (strlen(entry->name) == length && !memcmp(entry->name, name, length))
+            return entry->array->dimensions ? entry->array : NULL;
+    return NULL;
+}
+static void cb_dbg_list_arrays(void) {
+    const cb_debug_array_entry *entry;
+    int first = 1;
+    cb_dbg_write_cstr("{\"event\":\"arrays\",\"names\":[");
+    for (entry = cb_dbg_arrays; entry->name; entry++) {
+        if (!entry->array->dimensions) continue;
+        if (!first) cb_dbg_write_str(",", 1);
+        cb_dbg_write_json_str((const unsigned char *)entry->name, strlen(entry->name));
+        first = 0;
+    }
+    cb_dbg_write_cstr("]}\n");
+}
+static const cb_var *cb_dbg_lookup_element(const cb_array *array, const size_t *indices, size_t rank) {
+    size_t axis, index = 0;
+    if (!array || array->dimensions != rank) return NULL;
+    for (axis = 0; axis < rank; axis++) {
+        if (indices[axis] >= array->bounds[axis]) return NULL;
+        index = index * array->bounds[axis] + indices[axis];
+    }
+#ifdef CB_HAS_RAW_MEMORY
+    /* A partially written descriptor or numeric image retains its old C
+     * value until repaired. Reading it through BASIC would raise an error. */
+    if (cb_raw_pending) {
+        cb_raw_image *image = cb_raw_find_items(array->items);
+        if (image && image->valid[index] == 2) return NULL;
+    }
+#endif
+    return &array->items[index];
+}
+typedef struct { const char *text; size_t length; } cb_dbg_name;
+static const cb_var *cb_dbg_lookup_field(cb_dbg_name name, cb_dbg_name field) {
+#ifdef CB_HAS_STRUCTS
+    const cb_debug_struct_entry *entry;
+    for (entry = cb_dbg_structs; entry->name; entry++) {
+        const cb_struct *s;
+        size_t i;
+        if (strlen(entry->name) != name.length || memcmp(entry->name, name.text, name.length)) continue;
+        s = entry->slot->ptr;
+        /* A raw-memory view may have stale member slots. Refreshing it through
+         * BASIC would change bookkeeping or raise an error at this stop. */
+        if (!s || s->bound) return NULL;
+        for (i = 0; i < s->count; i++) {
+            const cb_struct_field *f = &s->fields[i];
+            if (f->kind == 0 && strlen(f->name) == field.length && !memcmp(f->name, field.text, field.length))
+                return &f->scalar;
+        }
+        break;
+    }
+#else
+    (void)name; (void)field;
+#endif
+    return NULL;
+}
+static void cb_dbg_emit_array(const cb_array *array) {
+    size_t axis;
+    cb_dbg_write_cstr("{\"event\":\"array\",\"upperBounds\":");
+    if (array) {
+        cb_dbg_write_str("[", 1);
+        for (axis = 0; axis < array->dimensions; axis++) {
+            char bound[32];
+            int n = snprintf(bound, sizeof bound, "%s%zu", axis ? "," : "", array->bounds[axis] - 1);
+            if (n <= 0 || (size_t)n >= sizeof bound) cb_dbg_fail("invalid array bound");
+            cb_dbg_write_str(bound, (size_t)n);
+        }
+        cb_dbg_write_str("]", 1);
+    } else cb_dbg_write_cstr("null");
+    cb_dbg_write_cstr("}\n");
+}
+static void cb_dbg_emit_cell(const char *event, const cb_var *cell) {
+    cb_dbg_write_cstr("{\"event\":\"");
+    cb_dbg_write_cstr(event);
+    cb_dbg_write_cstr("\",\"value\":");
+    if (cell && cell->defined) {
+        cb_dbg_write_str("{", 1);
+        cb_dbg_emit_value(cell->value);
+        cb_dbg_write_str("}", 1);
+    } else cb_dbg_write_cstr("null");
+    cb_dbg_write_cstr("}\n");
 }
 static int cb_dbg_read_line(char *buf, size_t cap) {
     size_t len = 0;
@@ -3075,15 +3173,65 @@ static int cb_dbg_token(const char **p, const char *token) {
     *p = start + n;
     return 1;
 }
-static int cb_dbg_command(const char *line) {
+typedef struct { const cb_array *array; const cb_var *cell; } cb_dbg_selection;
+static int cb_dbg_parse_name(const char **cursor, const char *key, int allow_digit, int allow_suffix, cb_dbg_name *out) {
+    const char *p = *cursor, *name;
+    if (!cb_dbg_token(&p, ",") || !cb_dbg_token(&p, key) || !cb_dbg_token(&p, ":") || !cb_dbg_token(&p, "\"")) return 0;
+    name = p;
+    p += strspn(p, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_\x60");
+    if (p == name || (!allow_digit && *name >= '0' && *name <= '9')) return 0;
+    if (allow_suffix) {
+        if (*p == '%') { p++; if (*p == '%') p++; }
+        else if (*p == '$' || *p == '#' || *p == '&') p++;
+    }
+    if (*p != '"') return 0;
+    out->text = name;
+    out->length = (size_t)(p - name);
+    *cursor = p + 1;
+    return 1;
+}
+static int cb_dbg_parse_indices(const char **cursor, cb_dbg_selection *selection) {
+    const char *p = *cursor;
+    size_t indices[32], rank = 0;
+    if (!cb_dbg_token(&p, ",") || !cb_dbg_token(&p, "\"indices\"") ||
+        !cb_dbg_token(&p, ":") || !cb_dbg_token(&p, "[")) return 0;
+    do {
+        char *end;
+        unsigned long number;
+        p = cb_dbg_space(p);
+        if (rank == 32 || *p < '0' || *p > '9' || (*p == '0' && p[1] >= '0' && p[1] <= '9')) return 0;
+        errno = 0; number = strtoul(p, &end, 10);
+        if (errno || number > 2147483647UL) return 0;
+        indices[rank++] = (size_t)number;
+        p = end;
+    } while (cb_dbg_token(&p, ","));
+    if (!cb_dbg_token(&p, "]")) return 0;
+    if (selection) selection->cell = cb_dbg_lookup_element(selection->array, indices, rank);
+    *cursor = p;
+    return 1;
+}
+static int cb_dbg_command(const char *line, cb_dbg_selection *selection) {
     const char *p = line;
-    static const char *names[] = {"\"setBreakpoints\"", "\"continue\"", "\"step\"", "\"next\"", "\"stepOut\"", "\"inspect\"", "\"terminate\"", "\"setBasicBreakpoints\"", "\"pause\""};
+    static const char *names[] = {"\"setBreakpoints\"", "\"continue\"", "\"step\"", "\"next\"", "\"stepOut\"", "\"inspect\"", "\"terminate\"", "\"setBasicBreakpoints\"", "\"pause\"", "\"inspectElement\"", "\"inspectArray\"", "\"listArrays\"", "\"inspectField\""};
+    const int command_count = (int)(sizeof names / sizeof names[0]);
     unsigned long pending[64];
     size_t count = 0;
     int command;
     if (!cb_dbg_token(&p, "{") || !cb_dbg_token(&p, "\"cmd\"") || !cb_dbg_token(&p, ":")) return 0;
-    for (command = 1; command <= 9; command++) if (cb_dbg_token(&p, names[command - 1])) break;
-    if (command > 9) return 0;
+    for (command = 1; command <= command_count; command++) if (cb_dbg_token(&p, names[command - 1])) break;
+    if (command > command_count) return 0;
+    if (command == 10 || command == 11) {
+        cb_dbg_name name;
+        if (!cb_dbg_parse_name(&p, "\"name\"", 0, 1, &name)) return 0;
+        if (selection) selection->array = cb_dbg_lookup_array(name.text, name.length);
+        if (command == 10 && !cb_dbg_parse_indices(&p, selection)) return 0;
+    }
+    if (command == 13) {
+        cb_dbg_name name, field;
+        if (!cb_dbg_parse_name(&p, "\"name\"", 0, 0, &name) ||
+            !cb_dbg_parse_name(&p, "\"field\"", 1, 1, &field)) return 0;
+        if (selection) selection->cell = cb_dbg_lookup_field(name, field);
+    }
     if (command == 1 || command == 8) {
         if (!cb_dbg_token(&p, ",") || !cb_dbg_token(&p, "\"lines\"") ||
             !cb_dbg_token(&p, ":") || !cb_dbg_token(&p, "[")) return 0;
@@ -3111,12 +3259,12 @@ static int cb_dbg_command(const char *line) {
     }
     return command;
 }
-static int cb_dbg_read_command(void) {
+static int cb_dbg_read_command(cb_dbg_selection *selection) {
     char line[2048];
     int result = cb_dbg_read_line(line, sizeof line), command;
     if (result == 0) cb_dbg_finish(0);
     if (result < 0) cb_dbg_fail("invalid, oversized or truncated command");
-    command = cb_dbg_command(line);
+    command = cb_dbg_command(line, selection);
     if (!command) cb_dbg_fail("invalid command");
     return command;
 }
@@ -3126,14 +3274,14 @@ static int cb_dbg_poll_pause(void) {
     do { ready = poll(&fd, 1, 0); } while (ready < 0 && errno == EINTR);
     if (ready < 0) cb_dbg_fail("command poll failed");
     if (!ready) return 0;
-    command = cb_dbg_read_command();
+    command = cb_dbg_read_command(NULL);
     if (command == 7) cb_dbg_finish(0);
     if (command != 9) cb_dbg_fail("only pause or terminate is permitted while running");
     return 1;
 }
-static void cb_debug_init(const cb_debug_entry *vars, size_t count) {
+static void cb_debug_init(const cb_debug_entry *vars, const cb_debug_array_entry *arrays) {
     cb_dbg_vars = vars;
-    cb_dbg_var_count = count;
+    cb_dbg_arrays = arrays;
     cb_dbg_evt_fd = cb_dbg_parse_fd("CRISPBASIC_DBG_EVT_FD");
     cb_dbg_cmd_fd = cb_dbg_parse_fd("CRISPBASIC_DBG_CMD_FD");
     if (((getenv("CRISPBASIC_DBG_EVT_FD") && *getenv("CRISPBASIC_DBG_EVT_FD")) ||
@@ -3170,7 +3318,8 @@ static void cb_debug_hook(unsigned long line, int32_t basic_line, int frame_dept
         if (n > 0) cb_dbg_write_str(evt, (size_t)n);
     }
     for (;;) {
-        switch (cb_dbg_read_command()) {
+        cb_dbg_selection selection = {NULL, NULL};
+        switch (cb_dbg_read_command(&selection)) {
             case 1: break;
             case 8: break;
             /* A pause can race the stop event. The existing stop satisfies it. */
@@ -3181,6 +3330,10 @@ static void cb_debug_hook(unsigned long line, int32_t basic_line, int frame_dept
             case 5: cb_dbg_mode = 3; cb_dbg_target_depth = cb_debug_depth; return;
             case 6: cb_dbg_emit_vars(); break;
             case 7: cb_dbg_finish(0); break;
+            case 10: cb_dbg_emit_cell("arrayElement", selection.cell); break;
+            case 11: cb_dbg_emit_array(selection.array); break;
+            case 12: cb_dbg_list_arrays(); break;
+            case 13: cb_dbg_emit_cell("structField", selection.cell); break;
         }
     }
 }

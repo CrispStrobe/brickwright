@@ -4,7 +4,7 @@ import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {mkdtemp, readFile, readdir, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
-import {join} from 'node:path';
+import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createNativeSession} from '../index.mjs';
 import {isTokenizedBbc, sourceFromFileBytes} from '../src/file-source.mjs';
@@ -94,9 +94,9 @@ test('the pinned upstream BBCSDL binary library remains a binary file input', as
     const lock = JSON.parse(await readFile(new URL('../native/libraries.lock.json', import.meta.url), 'utf8'));
     const entry = lock.bbcSDL.files.find(file => file.path === 'lib/aagfxlib.bbc');
     assert.ok(entry);
-    // build:native and native-session share this library directory, including
-    // cross builds whose executables live under .build/targets/<target>/.
-    const bytes = await readFile(new URL(`../.build/${entry.path}`, import.meta.url));
+    // Native builds stage libraries beside the executable, including
+    // cross builds under .build/targets/<target>/.
+    const bytes = await readFile(join(dirname(executable), entry.path));
     assert.equal(createHash('sha256').update(bytes).digest('hex'), entry.sha256);
     assert.deepEqual([...bytes.subarray(-3)], [0, 255, 255]);
     assert.equal(isTokenizedBbc(bytes), true);

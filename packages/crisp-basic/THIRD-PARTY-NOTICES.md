@@ -111,6 +111,12 @@ is linked by the headless native or restricted WASM session backend. Full SDL
 bundles have a distinct dependency and notice contract; see
 [SDL-BUNDLING.md](SDL-BUNDLING.md) and [SDL-WEB.md](SDL-WEB.md).
 
+The optional Linux x86-64 EM44 package copies selected files from the pinned
+Amsterdam Compiler Kit installation. Its `licenses/` directory carries the
+[supplier's Copyright](compiler-platforms/retro/licenses/ACK-Copyright) and
+[component notices](compiler-platforms/retro/licenses/ACK-runtime-notices.txt).
+The package manifest covers both notice files. [Build procedure](ACK-INTEGRATION.md#verified-em44-package-on-linux-x86-64)
+
 The separate RP2040 interpreter route uses unmodified [PicoBB](https://github.com/Memotech-Bill/PicoBB)
 console firmware (zlib). Its own BBCSDL submodule (zlib), LittleFS (BSD-3-Clause),
 Pico SDK (BSD-3-Clause), and other SDK dependency identities must be taken from

@@ -250,9 +250,10 @@ keeps its ACK revision separate from the older native-C target installer.
 
 The [EM44 suite](tests/compiler-em44.test.mjs) compares actual interpreter
 execution with the same exported module through ACK's `linux386` backend and
-with the host compact C build. Full corpus/provider/map/package qualification
-is still [EM03 work](docs/ack-em-roadmap.md#em03). EM22 needs its own capacity
-and runtime qualification. Other hosted EM tool distributions, the complete
+with the host compact C build. On Linux x86-64, `--ack-em-package DIR` verifies
+the relocated provider before compiling. [Package recipe and execution receipt](ACK-INTEGRATION.md#verified-em44-package-on-linux-x86-64).
+The [EM03 roadmap](docs/ack-em-roadmap.md#em03) tracks EM22 capacity and runtime
+qualification. Other hosted EM tool distributions, the complete
 browser producer chain and richer EM output remain separate milestones.
 
 ### Other toolchain overrides

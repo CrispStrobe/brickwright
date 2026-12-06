@@ -1,0 +1,2814 @@
+{
+  "schemaVersion": 2,
+  "sourceCommit": "1fbecdfe26441d2f956dab1fe93cfcfd2cd46d8a",
+  "trackedChanges": false,
+  "target": "em44",
+  "numericProfile": "portable-integer",
+  "provider": {
+    "sourceInstallation": {
+      "provenance": {
+        "repository": "CrispStrobe/ack",
+        "commit": "13eee468bcae3f8374efb3413ed8f4cd4b340a1b",
+        "platforms": [
+          "em44",
+          "em22",
+          "linux386"
+        ],
+        "interpreter": "lib/ack/em_int",
+        "sourceAdjustment": "Makefile PLATS selects em44, em22 and linux386"
+      },
+      "sha256": {
+        "bin/ack": "0018dd0d5591a707c6b24e799eb6c263eca2b73696e3cb0ce8cf64ceb593232b",
+        "share/ack/descr/fe": "057bd5adacd1ef1685e1f7187be5dedc4857e45377b6f6d08fad0a8cf19c17e8",
+        "share/ack/descr/em44": "4ba5c5615852959e7d10b65197cbce35c9bcfcaa9fa7aa166874cc79105f634a",
+        "lib/ack/cpp.ansi": "c8a7749c02ed8c1d250327cda8dbf4a1ef0b6706578035b014c34805f3237992",
+        "lib/ack/em_cemcom.ansi": "ca8aeece9c589ba9844de6f61005ac209fa8d5b27d873bc5b206a8f3d518e0aa",
+        "lib/ack/em_opt": "4866aa05af86de22135d63459a9cbb6ed5f613c767cf78c06bc0fcd0290e453d",
+        "lib/ack/em_decode": "1fb15cc0f2a6192d0825306be969e9e08b0a0868cf270378e64a2b5fc1d2111b",
+        "lib/ack/em_encode": "34a3aaa972e4da912b1d3a5d9c7901c2c846cb9beb21c6773be4392125919300",
+        "lib/ack/em_ass": "2ffa20e3201e36cc41ab0b89ffb43fe5226a0abad35b877d9a1c32dbd9f034ae",
+        "lib/ack/em_int": "657e82d50917b0c1093ada976fe2387131c3c44bb55456fa14ae700a033b1f25",
+        "share/ack/em44/c-ansi.m": "300089b81ad05ef0c9bfe96e8d4a1a254b1e98d4a50840eda60cc8295252ec77",
+        "share/ack/em44/libc.a": "930f19a25e005f8a47a54fa81d4abd1629fb2678875fd2ec72b21d64186adc5a",
+        "share/ack/em44/libsys.a": "a0d59086587f4b1fdddd4d98afc8015094cb0a35ca10e6f45156bbbd5cfa3c93",
+        "share/ack/em44/libend.a": "c332f5aab54d7d2d5005bac06df867abb06c4f4da4375a2acb30413736706e69",
+        "share/ack/descr/linux386": "fbb7fa0019e44a20cc189deea8b7246bff9cce13a39593deb41d9a49fc0691f1",
+        "lib/ack/linux386/ncg": "ec76c5ab368990962ace9a3d68cd9b9b7572e60672ffe18e3c9236ceccc139b6",
+        "lib/ack/linux386/as": "2630df35d94526700ddb66ebb1556f8cff39bd9e20ab89677530fd4b3f3f7a23",
+        "lib/ack/em_led": "e5f6874502238ec6956b297f2935722e8ea56b1a53c022c2ac3ceae35b4e9286",
+        "bin/aelflod": "86e1df89f1392af8aa17e9868f8719698ea38914eceb178ff1cc16188120981f",
+        "share/ack/linux386/boot.o": "4bcba9640e2774c360d32e80461a5935f787b066a236c89ed111b9c8264dc432",
+        "share/ack/linux386/c-ansi.o": "99972e9783056ba733f24f3e80ffeb22cad4c5115420c2dd44cd0ba2198ab283",
+        "share/ack/linux386/libc.a": "1b78f6495ca255c097ab2e8ae0637f2301b06057b5d14fea4f225fa019a40ffb",
+        "share/ack/linux386/libem.a": "6ee74878648a9f2d9db8360322a6f2fb204089b05543a0d70978b446d594bb52",
+        "share/ack/linux386/libsys.a": "428810bcaeb178fde4b037326d57c73b936ce1ebe4fe877655e51d73215d740e",
+        "share/ack/linux386/libend.a": "82b87ce580f7fe9254e254cb37bf9a85d31b01f8444928fedf97009ca8154f9f"
+      }
+    },
+    "em44Package": {
+      "relocated": true,
+      "manifestSha256": "b8d0155510bdcbd83095bdd26a5080aed42ecbf0a325b96471325cdfb9bb9c00",
+      "manifest": {
+        "schemaVersion": 1,
+        "target": "em44",
+        "host": "linux-x64",
+        "repository": "CrispStrobe/ack",
+        "commit": "13eee468bcae3f8374efb3413ed8f4cd4b340a1b",
+        "files": [
+          {
+            "path": "bin/ack",
+            "role": "tool",
+            "bytes": 114800,
+            "sha256": "0018dd0d5591a707c6b24e799eb6c263eca2b73696e3cb0ce8cf64ceb593232b"
+          },
+          {
+            "path": "lib/ack/cpp.ansi",
+            "role": "tool",
+            "bytes": 164472,
+            "sha256": "c8a7749c02ed8c1d250327cda8dbf4a1ef0b6706578035b014c34805f3237992"
+          },
+          {
+            "path": "lib/ack/em_cemcom.ansi",
+            "role": "tool",
+            "bytes": 533440,
+            "sha256": "ca8aeece9c589ba9844de6f61005ac209fa8d5b27d873bc5b206a8f3d518e0aa"
+          },
+          {
+            "path": "lib/ack/em_opt",
+            "role": "tool",
+            "bytes": 143968,
+            "sha256": "4866aa05af86de22135d63459a9cbb6ed5f613c767cf78c06bc0fcd0290e453d"
+          },
+          {
+            "path": "lib/ack/em_decode",
+            "role": "tool",
+            "bytes": 55464,
+            "sha256": "1fb15cc0f2a6192d0825306be969e9e08b0a0868cf270378e64a2b5fc1d2111b"
+          },
+          {
+            "path": "lib/ack/em_encode",
+            "role": "tool",
+            "bytes": 65800,
+            "sha256": "34a3aaa972e4da912b1d3a5d9c7901c2c846cb9beb21c6773be4392125919300"
+          },
+          {
+            "path": "lib/ack/em_ass",
+            "role": "tool",
+            "bytes": 149184,
+            "sha256": "2ffa20e3201e36cc41ab0b89ffb43fe5226a0abad35b877d9a1c32dbd9f034ae"
+          },
+          {
+            "path": "lib/ack/em_int",
+            "role": "tool",
+            "bytes": 502856,
+            "sha256": "657e82d50917b0c1093ada976fe2387131c3c44bb55456fa14ae700a033b1f25"
+          },
+          {
+            "path": "share/ack/descr/fe",
+            "role": "descriptor",
+            "bytes": 5087,
+            "sha256": "057bd5adacd1ef1685e1f7187be5dedc4857e45377b6f6d08fad0a8cf19c17e8"
+          },
+          {
+            "path": "share/ack/descr/em44",
+            "role": "descriptor",
+            "bytes": 1510,
+            "sha256": "4ba5c5615852959e7d10b65197cbce35c9bcfcaa9fa7aa166874cc79105f634a"
+          },
+          {
+            "path": "share/ack/em/include/ack/plat.h",
+            "role": "header",
+            "bytes": 160,
+            "sha256": "40bbc80054d8bbb3cd7abc565a8c278f33e8c4f7fca03776edd2550ff810f253"
+          },
+          {
+            "path": "share/ack/include/ansi/ack/config.h",
+            "role": "header",
+            "bytes": 2274,
+            "sha256": "17fd75178f301fe059183e24b3c7c7aef99c84e342ac6e2f6094cdd5dd388ea3"
+          },
+          {
+            "path": "share/ack/include/ansi/limits.h",
+            "role": "header",
+            "bytes": 998,
+            "sha256": "aeaf7dd8b18884cc5e6f95d8cd0b59f7019d0ddf1010aa02bc359573b4d5c9c2"
+          },
+          {
+            "path": "share/ack/include/ansi/stddef.h",
+            "role": "header",
+            "bytes": 501,
+            "sha256": "1d21925863a9c4e1f5af71b4bd9fd801b89e5307aeaf08db11fcb208e65e3171"
+          },
+          {
+            "path": "share/ack/include/ansi/stdint.h",
+            "role": "header",
+            "bytes": 5308,
+            "sha256": "0a60324f1b73ea811958c8123686cf6a50d1b0a4ca35814df656a761f4469b54"
+          },
+          {
+            "path": "share/ack/em44/c-ansi.m",
+            "role": "runtime",
+            "bytes": 83,
+            "sha256": "300089b81ad05ef0c9bfe96e8d4a1a254b1e98d4a50840eda60cc8295252ec77"
+          },
+          {
+            "path": "share/ack/em44/libc.a",
+            "role": "runtime",
+            "bytes": 92786,
+            "sha256": "930f19a25e005f8a47a54fa81d4abd1629fb2678875fd2ec72b21d64186adc5a"
+          },
+          {
+            "path": "share/ack/em44/libsys.a",
+            "role": "runtime",
+            "bytes": 7254,
+            "sha256": "a0d59086587f4b1fdddd4d98afc8015094cb0a35ca10e6f45156bbbd5cfa3c93"
+          },
+          {
+            "path": "share/ack/em44/libend.a",
+            "role": "runtime",
+            "bytes": 246,
+            "sha256": "c332f5aab54d7d2d5005bac06df867abb06c4f4da4375a2acb30413736706e69"
+          },
+          {
+            "path": "licenses/ACK-Copyright",
+            "role": "license",
+            "bytes": 1649,
+            "sha256": "9cd72a06dabcb75ce3a80d255ba37c507d43fa781e84780467e5c0b7d57eab02"
+          },
+          {
+            "path": "licenses/ACK-runtime-notices.txt",
+            "role": "license",
+            "bytes": 1164,
+            "sha256": "57c3e10352dd23d5f720a94615521995c205028106efeb166df83430af91aec8"
+          }
+        ]
+      }
+    },
+    "hostCompiler": "gcc (Debian 14.2.0-19) 14.2.0",
+    "linux386Runner": "qemu-i386 version 10.0.13 (Debian 1:10.0.13+ds-0+deb13u1)"
+  },
+  "repositoryAdmitted": 8,
+  "repositoryRefused": 101,
+  "selected": 22,
+  "passed": 22,
+  "results": [
+    {
+      "id": "file:examples/compiler/targets/compact.bas",
+      "filename": "examples/compiler/targets/compact.bas",
+      "sourcePath": "examples/compiler/targets/compact.bas",
+      "sourceSha256": "38e49312034fe25e3a5a004e6cb5a675297f22f534975c5cc902c609af9e2e26",
+      "sourceMap": {
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4,
+        "5": 5,
+        "6": 6,
+        "7": 7,
+        "8": 8,
+        "9": 9,
+        "10": 10
+      },
+      "cSha256": "e1b8b126067b628826e25eeab46c7de271bde278cc99d1841ecd3eb0980f0b6c",
+      "relinkedSha256": "9fab14c811acc5d8c685ecf46e1f6b60d2e5d425051ed9c54c9b412c98bf2ed2",
+      "artifacts": [
+        {
+          "format": "em-load",
+          "bytes": 2259,
+          "sha256": "9fab14c811acc5d8c685ecf46e1f6b60d2e5d425051ed9c54c9b412c98bf2ed2"
+        },
+        {
+          "format": "em-text",
+          "bytes": 9777,
+          "sha256": "5258a3ab1b154b77cc055f65b11c0a7368cfe16e6a9533f522c8eb6f523fbb24"
+        }
+      ],
+      "expected": {
+        "stdoutHex": "4372697370424153494320746172676574207175616c696669636174696f6e0d0a202020202020202035350d0a20202020202020202d330d0a20202020202020202d320d0a",
+        "stderrHex": "",
+        "status": 0
+      },
+      "runs": {
+        "hostC": {
+          "stdoutHex": "4372697370424153494320746172676574207175616c696669636174696f6e0d0a202020202020202035350d0a20202020202020202d330d0a20202020202020202d320d0a",
+          "stderrHex": "",
+          "status": 0
+        },
+        "em44": {
+          "stdoutHex": "4372697370424153494320746172676574207175616c696669636174696f6e0d0a202020202020202035350d0a20202020202020202d330d0a20202020202020202d320d0a",
+          "stderrHex": "",
+          "status": 0
+        },
+        "linux386": {
+          "stdoutHex": "4372697370424153494320746172676574207175616c696669636174696f6e0d0a202020202020202035350d0a20202020202020202d330d0a20202020202020202d320d0a",
+          "stderrHex": "",
+          "status": 0
+        }
+      }
+    },
+    {
+      "id": "file:tests/fixtures/compact-cross.bas",
+      "filename": "tests/fixtures/compact-cross.bas",
+      "sourcePath": "tests/fixtures/compact-cross.bas",
+      "sourceSha256": "ff04ddaee02233650ceaac04239918b7c07bf860533464b694740d5145820977",
+      "sourceMap": {
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4,
+        "5": 5,
+        "6": 6,
+        "7": 7,
+        "8": 8,
+        "9": 9,
+        "10": 10,
+        "11": 11,
+        "12": 12,
+        "13": 13,
+        "14": 14,
+        "15": 15,
+        "16": 16,
+        "17": 17,
+        "18": 18,
+        "19": 19,
+        "20": 20,
+        "21": 21,
+        "22": 22,
+        "23": 23,
+        "24": 24
+      },
+      "cSha256": "a1e70de2dd4af4ef2e88dbbf007ad7a8450d48cc44fd5b36199ecc64242bb3a9",
+      "relinkedSha256": "f342f8e62c3f3e9a5336ba3dc924cbb0b142b81ea286ae344382fa8d593e65a2",
+      "artifacts": [
+        {
+          "format": "em-load",
+          "bytes": 4822,
+          "sha256": "f342f8e62c3f3e9a5336ba3dc924cbb0b142b81ea286ae344382fa8d593e65a2"
+        },
+        {
+          "format": "em-text",
+          "bytes": 20140,
+          "sha256": "52dcf410aaa4d3bd9848f505f1c9a1972a560612c053fc258d829d578fe0cd00"
+        }
+      ],
+      "expected": {
+        "stdoutHex": "41525241592034322c300d0a515545525920312c332c34320d0a4152495448202d31322c2d32322c2d38352c2d332c2d320d0a4d554c202d322e313435343033313445392c322e313435343033313445390d0a37464646464646460d0a38303030303030300d0a5348494654202d320d0a4c4f4f5020360d0a464d542020202020780d0a2020791f4142330d0a",
+        "stderrHex": "",
+        "status": 0
+      },
+      "runs": {
+        "hostC": {
+          "stdoutHex": "41525241592034322c300d0a515545525920312c332c34320d0a4152495448202d31322c2d32322c2d38352c2d332c2d320d0a4d554c202d322e313435343033313445392c322e313435343033313445390d0a37464646464646460d0a38303030303030300d0a5348494654202d320d0a4c4f4f5020360d0a464d542020202020780d0a2020791f4142330d0a",
+          "stderrHex": "",
+          "status": 0
+        },
+        "em44": {
+          "stdoutHex": "41525241592034322c300d0a515545525920312c332c34320d0a4152495448202d31322c2d32322c2d38352c2d332c2d320d0a4d554c202d322e313435343033313445392c322e313435343033313445390d0a37464646464646460d0a38303030303030300d0a5348494654202d320d0a4c4f4f5020360d0a464d542020202020780d0a2020791f4142330d0a",
+          "stderrHex": "",
+          "status": 0
+        },
+        "linux386": {
+          "stdoutHex": "41525241592034322c300d0a515545525920312c332c34320d0a4152495448202d31322c2d32322c2d38352c2d332c2d320d0a4d554c202d322e313435343033313445392c322e313435343033313445390d0a37464646464646460d0a38303030303030300d0a5348494654202d320d0a4c4f4f5020360d0a464d542020202020780d0a2020791f4142330d0a",
+          "stderrHex": "",
+          "status": 0
+        }
+      }
+    },
+    {
+      "id": "compiler:FOR WHILE REPEAT and CASE",
+      "filename": "compiler-64.bas",
+      "sourcePath": "tests/compiler-corpus.mjs",
+      "sourceSha256": "561c7685c329564f76ded71cb427ddc49b6372058b70f683d5b879e1a9af020e",
+      "sourceMap": {
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4,
+        "5": 5,
+        "6": 6,
+        "7": 7,
+        "8": 8,
+        "9": 9,
+        "10": 10,
+        "11": 11,
+        "12": 12,
+        "13": 13,
+        "14": 14,
+        "15": 15,
+        "16": 16,
+        "17": 17,
+        "18": 18,
+        "19": 19,
+        "20": 20,
+        "21": 21,
+        "22": 22
+      },
+      "cSha256": "54c8239ea91a8cfd3bd18f9eb8d30ac832995659b8b0445ce39b0890aeebd541",
+      "relinkedSha256": "ed7ef87e7db5be1a5788ea5debaa8e8be534f85187e1eff856895d8ec549513e",
+      "artifacts": [
+        {
+          "format": "em-load",
+          "bytes": 2585,
+          "sha256": "ed7ef87e7db5be1a5788ea5debaa8e8be534f85187e1eff856895d8ec549513e"
+        },
+        {
+          "format": "em-text",
+          "bytes": 11296,
+          "sha256": "1d3b228ae76a81ee89f984ccf58b44746e0f376304aee02e0753b743a685409b"
+        }
+      ],
+      "expected": {
+        "stdoutHex": "7477656e74790d0a2020202020202020323036300d0a",
+        "stderrHex": "",
+        "status": 0
+      },
+      "runs": {
+        "hostC": {
+          "stdoutHex": "7477656e74790d0a2020202020202020323036300d0a",
+          "stderrHex": "",
+          "status": 0
+        },
+        "em44": {
+          "stdoutHex": "7477656e74790d0a2020202020202020323036300d0a",
+          "stderrHex": "",
+          "status": 0
+        },
+        "linux386": {
+          "stdoutHex": "7477656e74790d0a2020202020202020323036300d0a",
+          "stderrHex": "",
+          "status": 0
+        }
+      }
+    },
+    {
+      "id": "compiler:FOR post-test entry and evaluated bounds",
+      "filename": "compiler-65.bas",
+      "sourcePath": "tests/compiler-corpus.mjs",
+      "sourceSha256": "0593e22f727bcb34458b46468f199ee2dbc6d65587ca4f6570e51fba74645857",
+      "sourceMap": {
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4,
+        "5": 5,
+        "6": 6,
+        "7": 7,
+        "8": 8,
+        "9": 9,
+        "10": 10
+      },
+      "cSha256": "612b37ee50cf4c463af6b115cc3f797b1adc2df75ba44c97d7e3246d6a6ebae1",
+      "relinkedSha256": "be1e990782960a8b1d40ede15269480b410f229cf93df2165f059129a527ef36",
+      "artifacts": [
+        {
+          "format": "em-load",
+          "bytes": 2247,
+          "sha256": "be1e990782960a8b1d40ede15269480b410f229cf93df2165f059129a527ef36"
+        },
+        {
+          "format": "em-text",
+          "bytes": 9723,
+          "sha256": "89bb7d32ed79636970992b5e9fdfa67037758e85a91a4253b4278ff1408077ff"
+        }
+      ],
+      "expected": {
+        "stdoutHex": "2020202020202020203120202020202020202032202020202020202020330d0a202020202020202020350d0a",
+        "stderrHex": "",
+        "status": 0
+      },
+      "runs": {
+        "hostC": {
+          "stdoutHex": "2020202020202020203120202020202020202032202020202020202020330d0a202020202020202020350d0a",
+          "stderrHex": "",
+          "status": 0
+        },
+        "em44": {
+          "stdoutHex": "2020202020202020203120202020202020202032202020202020202020330d0a202020202020202020350d0a",
+          "stderrHex": "",
+          "status": 0
+        },
+        "linux386": {
+          "stdoutHex": "2020202020202020203120202020202020202032202020202020202020330d0a202020202020202020350d0a",
+          "stderrHex": "",
+          "status": 0
+        }
+      }
+    },
+    {
+      "id": "compiler:empty program",
+      "filename": "compiler-79.bas",
+      "sourcePath": "tests/compiler-corpus.mjs",
+      "sourceSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sourceMap": {},
+      "cSha256": "89dbf77aa241032c2b5b405ae35081651f2aeb0f275a1dd1a642b7c9192c1171",
+      "relinkedSha256": "0088f231dd0f1cd41dc77e00c80729a09fb3692df8d876cb685778fd4c57df8b",
+      "artifacts": [
+        {
+          "format": "em-load",
+          "bytes": 2007,
+          "sha256": "0088f231dd0f1cd41dc77e00c80729a09fb3692df8d876cb685778fd4c57df8b"
+        },
+        {
+          "format": "em-text",
+          "bytes": 8626,
+          "sha256": "e99799b1c27791fbbd8e75e67742617fcbf0890041d3a55c3cf52ba3d773592e"
+        }
+      ],
+      "expected": {
+        "stdoutHex": "",
+        "stderrHex": "",
+        "status": 0
+      },
+      "runs": {
+        "hostC": {
+          "stdoutHex": "",
+          "stderrHex": "",
+          "status": 0
+        },
+        "em44": {
+          "stdoutHex": "",
+          "stderrHex": "",
+          "status": 0
+        },
+        "linux386": {
+          "stdoutHex": "",
+          "stderrHex": "",
+          "status": 0
+        }
+      }
+    },
+    {
+      "id": "interpreter:Latin-1 string bytes",
+      "filename": "interpreter-91.bas",
+      "sourcePath": "tests/wasm-corpus.mjs",
+      "sourceSha256": "70a817b43d55d6166be484ef795e59c0461d16c9f7e789a11a09c1ea1a4186bf",
+      "sourceMap": {
+        "1": 1,
+        "2": 2
+      },
+      "cSha256": "885d3c1f41c6114b0bba8eb663fb29714d62f56d9749ac89fd993fbf9af416f6",
+      "relinkedSha256": "febc09309cc29fc387e2a0f392a77f8ab097da64955be0de9b0971d2fa8c16c3",
+      "artifacts": [
+        {
+          "format": "em-load",
+          "bytes": 2047,
+          "sha256": "febc09309cc29fc387e2a0f392a77f8ab097da64955be0de9b0971d2fa8c16c3"
+        },
+        {
+          "format": "em-text",
+          "bytes": 8797,
+          "sha256": "d2f249bbb167a341e3bc8c86a900a0dea7a559ee4dabdc628fd0b0cee1eecc32"
+        }
+      ],
+      "expected": {
+        "stdoutHex": "4772fcdf6520a3e9ff0d0a",
+        "stderrHex": "",
+        "status": 0
+      },
+      "runs": {
+        "hostC": {
+          "stdoutHex": "4772fcdf6520a3e9ff0d0a",
+          "stderrHex": "",
+          "status": 0
+        },
+        "em44": {
+          "stdoutHex": "4772fcdf6520a3e9ff0d0a",
+          "stderrHex": "",
+          "status": 0
+        },
+        "linux386": {
+          "stdoutHex": "4772fcdf6520a3e9ff0d0a",
+          "stderrHex": "",
+          "status": 0
+        }
+      }
+    },
+    {
+      "id": "interpreter:explicit program exit",
+      "filename": "interpreter-97.bas",
+      "sourcePath": "tests/wasm-corpus.mjs",
+      "sourceSha256": "628f8a43bba61b2a2ae6fb8f5d57ff4dbb3dc0000a6273c52103a6762aee619a",
+      "sourceMap": {
+        "1": 1,
+        "2": 2,
+        "3": 3
+      },
+      "cSha256": "996c8c8a61c3db69b4d3e2cc32db96337fcf88a92fae972b0b758d98ef6b31ad",
+      "relinkedSha256": "97c57ce5c57ac9ffd58230012e7fd1b72fa2e6fbed231a7081e6b17df2ae0eae",
+      "artifacts": [
+        {
+          "format": "em-load",
+          "bytes": 2055,
+          "sha256": "97c57ce5c57ac9ffd58230012e7fd1b72fa2e6fbed231a7081e6b17df2ae0eae"
+        },
+        {
+          "format": "em-text",
+          "bytes": 8807,
+          "sha256": "d3f7eb4079b6cdb1423395290c0747a31dccdaa362b808d1e059adfcb5d94286"
+        }
+      ],
+      "expected": {
+        "stdoutHex": "6c656176696e670d0a",
+        "stderrHex": "",
+        "status": 7
+      },
+      "runs": {
+        "hostC": {
+          "stdoutHex": "6c656176696e670d0a",
+          "stderrHex": "",
+          "status": 7
+        },
+        "em44": {
+          "stdoutHex": "6c656176696e670d0a",
+          "stderrHex": "",
+          "status": 7
+        },
+        "linux386": {
+          "stdoutHex": "6c656176696e670d0a",
+          "stderrHex": "",
+          "status": 7
+        }
+      }
+    },
+    {
+      "id": "interpreter:empty source",
+      "filename": "interpreter-98.bas",
+      "sourcePath": "tests/wasm-corpus.mjs",
+      "sourceSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sourceMap": {},
+      "cSha256": "a9f061285f80fd38a397caabb697dac2d6cb38082495e250fe45df0c46f66b33",
+      "relinkedSha256": "0088f231dd0f1cd41dc77e00c80729a09fb3692df8d876cb685778fd4c57df8b",
+      "artifacts": [
+        {
+          "format": "em-load",
+          "bytes": 2007,
+          "sha256": "0088f231dd0f1cd41dc77e00c80729a09fb3692df8d876cb685778fd4c57df8b"
+        },
+        {
+          "format": "em-text",
+          "bytes": 8626,
+          "sha256": "e99799b1c27791fbbd8e75e67742617fcbf0890041d3a55c3cf52ba3d773592e"
+        }
+      ],
+      "expected": {
+        "stdoutHex": "",
+        "stderrHex": "",
+        "status": 0
+      },
+      "runs": {
+        "hostC": {
+          "stdoutHex": "",
+          "stderrHex": "",
+          "status": 0
+        },
+        "em44": {
+          "stdoutHex": "",
+          "stderrHex": "",
+          "status": 0
+        },
+        "linux386": {
+          "stdoutHex": "",
+          "stderrHex": "",
+          "status": 0
+        }
+      }
+    },
+    {
+      "id": "arrays, signed DIV/MOD, 32-bit limits and GOSUB",
+      "filename": "boundary-8.bas",
+      "sourcePath": "tests/compiler-em44.test.mjs",
+      "sourceSha256": "5941303820f2229ab0937dcd5d3265c2bcbce873c97eb7789105dba9f1ddb022",
+      "sourceMap": {
+        "10": 1,
+        "20": 2,
+        "30": 3,
+        "40": 4,
+        "50": 5,
+        "60": 6,
+        "70": 7,
+        "80": 8,
+        "100": 9,
+        "110": 10
+      },
+      "cSha256": "a18207395f01ca0a488408a0e4fdb3bacda97fdfe4b4535920c3e73152fe400f",
+      "relinkedSha256": "b1f77efa0cb63af8f1340f70b70e0ab750e169203bbb3f829568124a2186af74",
+      "artifacts": [
+        {
+          "format": "em-load",
+          "bytes": 3008,
+          "sha256": "b1f77efa0cb63af8f1340f70b70e0ab750e169203bbb3f829568124a2186af74"
+        },
+        {
+          "format": "em-text",
+          "bytes": 13140,
+          "sha256": "51f51a4422fdcf5a75391cf08c17e66f6b3332a8e7149bcc965c036d89cf1f87"
+        }
+      ],
+      "expected": {
+        "stdoutHex": "2d352c342c2d360d0a2d332c2d312c2d332c310d0a37464646464646462c38303030303030300d0a7375620d0a6261636b0d0a",
+        "stderrHex": "",
+        "status": 0
+      },
+      "runs": {
+        "hostC": {
+          "stdoutHex": "2d352c342c2d360d0a2d332c2d312c2d332c310d0a37464646464646462c38303030303030300d0a7375620d0a6261636b0d0a",
+          "stderrHex": "",
+          "status": 0
+        },
+        "em44": {
+          "stdoutHex": "2d352c342c2d360d0a2d332c2d312c2d332c310d0a37464646464646462c38303030303030300d0a7375620d0a6261636b0d0a",
+          "stderrHex": "",
+          "status": 0
+        },
+        "linux386": {
+          "stdoutHex": "2d352c342c2d360d0a2d332c2d312c2d332c310d0a37464646464646462c38303030303030300d0a7375620d0a6261636b0d0a",
+          "stderrHex": "",
+          "status": 0
+        }
+      }
+    },
+    {
+      "id": "checked multiplication overflow",
+      "filename": "boundary-9.bas",
+      "sourcePath": "tests/compiler-em44.test.mjs",
+      "sourceSha256": "f0c9b3de2fca4fd882d3d6b224fbe1feedb80249a15080fd7803cc2c11db1b1c",
+      "sourceMap": {
+        "1": 1,
+        "2": 2,
+        "3": 3
+      },
+      "cSha256": "d772911cacbe65197d0a9168b197f9f508ccce4347234a81e964d08fe5313b58",
+      "relinkedSha256": "303fa1c9888c219345ad40aa3617d54d29f2eeb713113e89920c9d0ba061dcee",
+      "artifacts": [
+        {
+          "format": "em-load",
+          "bytes": 2077,
+          "sha256": "303fa1c9888c219345ad40aa3617d54d29f2eeb713113e89920c9d0ba061dcee"
+        },
+        {
+          "format": "em-text",
+          "bytes": 8975,
+          "sha256": "6c6f6525ab5c64ef5e75b1327ba5c607b462a4ae3e36677d38bc58670734ea62"
+        }
+      ],
+      "expected": {
+        "stdoutHex": "4241534943206c696e6520323a20706f727461626c652d696e7465676572206f766572666c6f770d0a",
+        "stderrHex": "",
+        "status": 1
+      },
+      "runs": {
+        "hostC": {
+          "stdoutHex": "4241534943206c696e6520323a20706f727461626c652d696e7465676572206f766572666c6f770d0a",
+          "stderrHex": "",
+          "status": 1
+        },
+        "em44": {
+          "stdoutHex": "4241534943206c696e6520323a20706f727461626c652d696e7465676572206f766572666c6f770d0a",
+          "stderrHex": "",
+          "status": 1
+        },
+        "linux386": {
+          "stdoutHex": "4241534943206c696e6520323a20706f727461626c652d696e7465676572206f766572666c6f770d0a",
+          "stderrHex": "",
+          "status": 1
+        }
+      }
+    },
+    {
+      "id": "checked addition overflow at the boundary",
+      "filename": "boundary-10.bas",
+      "sourcePath": "tests/compiler-em44.test.mjs",
+      "sourceSha256": "5391dfd0f5849e1262df4138bbad7323f26fcf7b7bbf1632523d0d15f167b265",
+      "sourceMap": {
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4
+      },
+      "cSha256": "be4427247c2b48ef47af3f77c10f1ae6a125318700f46c07a3a0421ef86dca3e",
+      "relinkedSha256": "9ca03429db8a89b5ca9fc3b625f0f3d41d26b1911388f28949dd264b6f83a634",
+      "artifacts": [
+        {
+          "format": "em-load",
+          "bytes": 2089,
+          "sha256": "9ca03429db8a89b5ca9fc3b625f0f3d41d26b1911388f28949dd264b6f83a634"
+        },
+        {
+          "format": "em-text",
+          "bytes": 9068,
+          "sha256": "de8ffc0313a1f7ddfc1530c60d59b8ed763720ec88e2ccedb5d7fe139aa9cfa8"
+        }
+      ],
+      "expected": {
+        "stdoutHex": "37464646464646460d0a4241534943206c696e6520333a20706f727461626c652d696e7465676572206f766572666c6f770d0a",
+        "stderrHex": "",
+        "status": 1
+      },
+      "runs": {
+        "hostC": {
+          "stdoutHex": "37464646464646460d0a4241534943206c696e6520333a20706f727461626c652d696e7465676572206f766572666c6f770d0a",
+          "stderrHex": "",
+          "status": 1
+        },
+        "em44": {
+          "stdoutHex": "37464646464646460d0a4241534943206c696e6520333a20706f727461626c652d696e7465676572206f766572666c6f770d0a",
+          "stderrHex": "",
+          "status": 1
+        },
+        "linux386": {
+          "stdoutHex": "37464646464646460d0a4241534943206c696e6520333a20706f727461626c652d696e7465676572206f766572666c6f770d0a",
+          "stderrHex": "",
+          "status": 1
+        }
+      }
+    },
+    {
+      "id": "division by zero",
+      "filename": "boundary-11.bas",
+      "sourcePath": "tests/compiler-em44.test.mjs",
+      "sourceSha256": "e8a62c1a955833d973dbac922774742a830b3179e0c5fc1200d68c6302a733ed",
+      "sourceMap": {
+        "1": 1,
+        "2": 2,
+        "3": 3
+      },
+      "cSha256": "046df74ac10488e99fdc9b8fad0db8db694a3b9947e0db504b3e3014564f383f",
+      "relinkedSha256": "a5478a1d1c8a66e9e6424dc81a36931ade034063aebdb55433752e379df4257e",
+      "artifacts": [
+        {
+          "format": "em-load",
+          "bytes": 2065,
+          "sha256": "a5478a1d1c8a66e9e6424dc81a36931ade034063aebdb55433752e379df4257e"
+        },
+        {
+          "format": "em-text",
+          "bytes": 8924,
+          "sha256": "73bb1b1ed5fb4baeee03e683195919e89fdb1231d2a4cb1378d43d2996e6e054"
+        }
+      ],
+      "expected": {
+        "stdoutHex": "4241534943206c696e6520323a206469766973696f6e206279207a65726f0d0a",
+        "stderrHex": "",
+        "status": 1
+      },
+      "runs": {
+        "hostC": {
+          "stdoutHex": "4241534943206c696e6520323a206469766973696f6e206279207a65726f0d0a",
+          "stderrHex": "",
+          "status": 1
+        },
+        "em44": {
+          "stdoutHex": "4241534943206c696e6520323a206469766973696f6e206279207a65726f0d0a",
+          "stderrHex": "",
+          "status": 1
+        },
+        "linux386": {
+          "stdoutHex": "4241534943206c696e6520323a206469766973696f6e206279207a65726f0d0a",
+          "stderrHex": "",
+          "status": 1
+        }
+      }
+    },
+    {
+      "id": "array bounds",
+      "filename": "boundary-12.bas",
+      "sourcePath": "tests/compiler-em44.test.mjs",
+      "sourceSha256": "415008415377a6b4b2a1a1a2be8a51963187b473d604958d49101af4d2d59ba5",
+      "sourceMap": {
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4,
+        "5": 5
+      },
+      "cSha256": "07858d376df1eb87c29ca19025d1b731089484694a99442c18e064676dad92d2",
+      "relinkedSha256": "b46eb321a2acd793f67874f767a865baded385a0daacea847fb09cb9e9d2763c",
+      "artifacts": [
+        {
+          "format": "em-load",
+          "bytes": 2250,
+          "sha256": "b46eb321a2acd793f67874f767a865baded385a0daacea847fb09cb9e9d2763c"
+        },
+        {
+          "format": "em-text",
+          "bytes": 9562,
+          "sha256": "c4d1d8f7ff0c013a448b5dccf8bde480d015351bec0e8b92de5813ce5217dd2b"
+        }
+      ],
+      "expected": {
+        "stdoutHex": "4241534943206c696e6520333a20737562736372697074206f7574206f662072616e67650d0a",
+        "stderrHex": "",
+        "status": 1
+      },
+      "runs": {
+        "hostC": {
+          "stdoutHex": "4241534943206c696e6520333a20737562736372697074206f7574206f662072616e67650d0a",
+          "stderrHex": "",
+          "status": 1
+        },
+        "em44": {
+          "stdoutHex": "4241534943206c696e6520333a20737562736372697074206f7574206f662072616e67650d0a",
+          "stderrHex": "",
+          "status": 1
+        },
+        "linux386": {
+          "stdoutHex": "4241534943206c696e6520333a20737562736372697074206f7574206f662072616e67650d0a",
+          "stderrHex": "",
+          "status": 1
+        }
+      }
+    },
+    {
+      "id": "signed multiplication and division at the representable limits",
+      "filename": "boundary-13.bas",
+      "sourcePath": "tests/fixtures/em44-corpus.mjs",
+      "sourceSha256": "952fac4363eccfd6d2bf7be7bc61214793525e2dd8ab7f1a0eabd8b48399118a",
+      "sourceMap": {
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4
+      },
+      "cSha256": "2378c9d756e9a385fde99b30caa28ca7d7668c70fdae3872ed56550220e26224",
+      "relinkedSha256": "fb8c0c34a8bcad9d695b49c9840649fe373d134628105f16ba1fd5c58b279718",
+      "artifacts": [
+        {
+          "format": "em-load",
+          "bytes": 2197,
+          "sha256": "fb8c0c34a8bcad9d695b49c9840649fe373d134628105f16ba1fd5c58b279718"
+        },
+        {
+          "format": "em-text",
+          "bytes": 9745,
+          "sha256": "2bfe94dd69698dda78f4fbdb087d49cd50276efbaab677825ce0ce36478407b8"
+        }
+      ],
+      "expected": {
+        "stdoutHex": "37464645413831302c38303030303030300d0a38303030303030302c302c34303030303030300d0a",
+        "stderrHex": "",
+        "status": 0
+      },
+      "runs": {
+        "hostC": {
+          "stdoutHex": "37464645413831302c38303030303030300d0a38303030303030302c302c34303030303030300d0a",
+          "stderrHex": "",
+          "status": 0
+        },
+        "em44": {
+          "stdoutHex": "37464645413831302c38303030303030300d0a38303030303030302c302c34303030303030300d0a",
+          "stderrHex": "",
+          "status": 0
+        },
+        "linux386": {
+          "stdoutHex": "37464645413831302c38303030303030300d0a38303030303030302c302c34303030303030300d0a",
+          "stderrHex": "",
+          "status": 0
+        }
+      }
+    },
+    {
+      "id": "signed minimum divided by minus one",
+      "filename": "boundary-14.bas",
+      "sourcePath": "tests/fixtures/em44-corpus.mjs",
+      "sourceSha256": "8065849e00a3bb7315d3195e51edf0070907d3f9d6925e6939437e9876dd61f0",
+      "sourceMap": {
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4
+      },
+      "cSha256": "2ff284eef3a0afe030f5c9c202f54265f2ab7741418f4a555377ad1ad907064f",
+      "relinkedSha256": "2166a7aeaa8db7633d3b9548da4c1b6f31cd8f9a686961d80ab1f95993e2adfc",
+      "artifacts": [
+        {
+          "format": "em-load",
+          "bytes": 2095,
+          "sha256": "2166a7aeaa8db7633d3b9548da4c1b6f31cd8f9a686961d80ab1f95993e2adfc"
+        },
+        {
+          "format": "em-text",
+          "bytes": 9048,
+          "sha256": "b4145b5bc0026192d35716e760d1ed7adb6418eea8823da7d56eac8e542945fc"
+        }
+      ],
+      "expected": {
+        "stdoutHex": "4241534943206c696e6520333a20706f727461626c652d696e7465676572206f766572666c6f770d0a",
+        "stderrHex": "",
+        "status": 1
+      },
+      "runs": {
+        "hostC": {
+          "stdoutHex": "4241534943206c696e6520333a20706f727461626c652d696e7465676572206f766572666c6f770d0a",
+          "stderrHex": "",
+          "status": 1
+        },
+        "em44": {
+          "stdoutHex": "4241534943206c696e6520333a20706f727461626c652d696e7465676572206f766572666c6f770d0a",
+          "stderrHex": "",
+          "status": 1
+        },
+        "linux386": {
+          "stdoutHex": "4241534943206c696e6520333a20706f727461626c652d696e7465676572206f766572666c6f770d0a",
+          "stderrHex": "",
+          "status": 1
+        }
+      }
+    },
+    {
+      "id": "shift counts zero and thirty-one in all three directions",
+      "filename": "boundary-15.bas",
+      "sourcePath": "tests/fixtures/em44-corpus.mjs",
+      "sourceSha256": "1180eb5896bf7784d4f4da5f87b7323301ff68f9166f0d8e87c10f72be0a4cee",
+      "sourceMap": {
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "4": 4
+      },
+      "cSha256": "fb8725cd22bae690ac4b2dd0d30abe8b7dda1b394ef14d809ae3e7307ad11c68",
+      "relinkedSha256": "40a72de788bab1ab62e42d97f814e750bcb97507c352ae909d6896ff5b511e45",
+      "artifacts": [
+        {
+          "format": "em-load",
+          "bytes": 2237,
+          "sha256": "40a72de788bab1ab62e42d97f814e750bcb97507c352ae909d6896ff5b511e45"
+        },
+        {
+          "format": "em-text",
+          "bytes": 10089,
+          "sha256": "e6128979da1da74ee0f63ff35975017383093a0d8de0b8f96aa3cf6945921c97"
+        }
+      ],
+      "expected": {
+        "stdoutHex": "38303030303030312c38303030303030312c38303030303030310d0a38303030303030302c46464646464646462c310d0a",
+        "stderrHex": "",
+        "status": 0
+      },
+      "runs": {
+        "hostC": {
+          "stdoutHex": "38303030303030312c38303030303030312c38303030303030310d0a38303030303030302c46464646464646462c310d0a",
+          "stderrHex": "",
+          "status": 0
+        },
+        "em44": {
+          "stdoutHex": "38303030303030312c38303030303030312c38303030303030310d0a38303030303030302c46464646464646462c310d0a",
+          "stderrHex": "",
+          "status": 0
+        },
+        "linux386": {
+          "stdoutHex": "38303030303030312c38303030303030312c38303030303030310d0a38303030303030302c46464646464646462c310d0a",
+          "stderrHex": "",
+          "status": 0
+        }
+      }
+    },
+    {
+      "id": "negative right shift count",
+      "filename": "boundary-16.bas",
+      "sourcePath": "tests/fixtures/em44-corpus.mjs",
+      "sourceSha256": "7c8a39d13398e8c3b9942eb59fd16bfb7fa5182bfa59ced2f54cfbcd77c5ed0a",
+      "sourceMap": {
+        "10": 1,
+        "30": 3,
+        "40": 4
+      },
+      "cSha256": "de70ad1fd94e3f4e524bdcef82d1782a5bfecb667f610e31853fc4ac9935cac6",
+      "relinkedSha256": "df534e0fc11906b389b66f24dcede2cf40f57a30eda9e2841cba023ad33b86a8",
+      "artifacts": [
+        {
+          "format": "em-load",
+          "bytes": 2065,
+          "sha256": "df534e0fc11906b389b66f24dcede2cf40f57a30eda9e2841cba023ad33b86a8"
+        },
+        {
+          "format": "em-text",
+          "bytes": 8941,
+          "sha256": "df43cb472e61bf87d8f5f855816ad3c63c999727822e5575ab29de471117e9de"
+        }
+      ],
+      "expected": {
+        "stdoutHex": "4241534943206c696e6520333a20706f727461626c652d696e746567657220736869667420636f756e74206d75737420626520302e2e33310d0a",
+        "stderrHex": "",
+        "status": 1
+      },
+      "runs": {
+        "hostC": {
+          "stdoutHex": "4241534943206c696e6520333a20706f727461626c652d696e746567657220736869667420636f756e74206d75737420626520302e2e33310d0a",
+          "stderrHex": "",
+          "status": 1
+        },
+        "em44": {
+          "stdoutHex": "4241534943206c696e6520333a20706f727461626c652d696e746567657220736869667420636f756e74206d75737420626520302e2e33310d0a",
+          "stderrHex": "",
+          "status": 1
+        },
+        "linux386": {
+          "stdoutHex": "4241534943206c696e6520333a20706f727461626c652d696e746567657220736869667420636f756e74206d75737420626520302e2e33310d0a",
+          "stderrHex": "",
+          "status": 1
+        }
+      }
+    },
+    {
+      "id": "left shift count of thirty-two",
+      "filename": "boundary-17.bas",
+      "sourcePath": "tests/fixtures/em44-corpus.mjs",
+      "sourceSha256": "76a18d1bf5c4e5931b05ecbb99e38706403aec3a34c428c358e175853e2bd83e",
+      "sourceMap": {
+        "1": 1,
+        "2": 2,
+        "3": 3
+      },
+      "cSha256": "1d57a77be2c1229fd79a2f501de9dd7477be78a19ad7bf418c67e583654bf34d",
+      "relinkedSha256": "67f8c4fa80f51c9c90c14e64c15b80c8a172c6f8c9bc17108e49184527b23c9d",
+      "artifacts": [
+        {
+          "format": "em-load",
+          "bytes": 2065,
+          "sha256": "67f8c4fa80f51c9c90c14e64c15b80c8a172c6f8c9bc17108e49184527b23c9d"
+        },
+        {
+          "format": "em-text",
+          "bytes": 8941,
+          "sha256": "e7ba3f5fe66b1abec757e1da4e442ae3ad77d5542961236306e58d8b4feb38c7"
+        }
+      ],
+      "expected": {
+        "stdoutHex": "4241534943206c696e6520323a20706f727461626c652d696e746567657220736869667420636f756e74206d75737420626520302e2e33310d0a",
+        "stderrHex": "",
+        "status": 1
+      },
+      "runs": {
+        "hostC": {
+          "stdoutHex": "4241534943206c696e6520323a20706f727461626c652d696e746567657220736869667420636f756e74206d75737420626520302e2e33310d0a",
+          "stderrHex": "",
+          "status": 1
+        },
+        "em44": {
+          "stdoutHex": "4241534943206c696e6520323a20706f727461626c652d696e746567657220736869667420636f756e74206d75737420626520302e2e33310d0a",
+          "stderrHex": "",
+          "status": 1
+        },
+        "linux386": {
+          "stdoutHex": "4241534943206c696e6520323a20706f727461626c652d696e746567657220736869667420636f756e74206d75737420626520302e2e33310d0a",
+          "stderrHex": "",
+          "status": 1
+        }
+      }
+    },
+    {
+      "id": "negative subscript on a dimensioned array",
+      "filename": "boundary-18.bas",
+      "sourcePath": "tests/fixtures/em44-corpus.mjs",
+      "sourceSha256": "8655896c0f6e4568e46f2471c0e9a241a2ad9b288838f72c48b7594264310397",
+      "sourceMap": {
+        "10": 1,
+        "20": 2,
+        "30": 3,
+        "50": 5,
+        "60": 6
+      },
+      "cSha256": "d1287d20f611998c6774cc037d00353e516d3d10759638327731c7bb635135d0",
+      "relinkedSha256": "bebe8e9ac79e06cabb4c11866d94a3b91b30c13f42d146aa6f117f85e69f71b9",
+      "artifacts": [
+        {
+          "format": "em-load",
+          "bytes": 2356,
+          "sha256": "bebe8e9ac79e06cabb4c11866d94a3b91b30c13f42d146aa6f117f85e69f71b9"
+        },
+        {
+          "format": "em-text",
+          "bytes": 10094,
+          "sha256": "757968ce0b93a5f60e662d32ac812d02eacc4fc04942f71a5eee5247e27783be"
+        }
+      ],
+      "expected": {
+        "stdoutHex": "370d0a4241534943206c696e6520353a20737562736372697074206f7574206f662072616e67650d0a",
+        "stderrHex": "",
+        "status": 1
+      },
+      "runs": {
+        "hostC": {
+          "stdoutHex": "370d0a4241534943206c696e6520353a20737562736372697074206f7574206f662072616e67650d0a",
+          "stderrHex": "",
+          "status": 1
+        },
+        "em44": {
+          "stdoutHex": "370d0a4241534943206c696e6520353a20737562736372697074206f7574206f662072616e67650d0a",
+          "stderrHex": "",
+          "status": 1
+        },
+        "linux386": {
+          "stdoutHex": "370d0a4241534943206c696e6520353a20737562736372697074206f7574206f662072616e67650d0a",
+          "stderrHex": "",
+          "status": 1
+        }
+      }
+    },
+    {
+      "id": "thirty-two nested GOSUBs return to their callers",
+      "filename": "boundary-19.bas",
+      "sourcePath": "tests/fixtures/em44-corpus.mjs",
+      "sourceSha256": "ce0907798bff8e902887d8c5b053e41c4cffaf0a94df61ba33b18ab1080a1166",
+      "sourceMap": {
+        "10": 1,
+        "20": 2,
+        "30": 3,
+        "100": 4,
+        "110": 5,
+        "120": 6,
+        "130": 7
+      },
+      "cSha256": "c340d206c25dbbbc835c572419e75c6d3e138408f9f44d6ac88f9fe50f0f7fd7",
+      "relinkedSha256": "6bfcfb977a8ca63ef8fb104bb699190ccfe4262b156f13442bc05e665edafc53",
+      "artifacts": [
+        {
+          "format": "em-load",
+          "bytes": 2461,
+          "sha256": "6bfcfb977a8ca63ef8fb104bb699190ccfe4262b156f13442bc05e665edafc53"
+        },
+        {
+          "format": "em-text",
+          "bytes": 10316,
+          "sha256": "330488558da7be781738a8d37dfbaa74c78d101bf14667cea81a6b4762970b8d"
+        }
+      ],
+      "expected": {
+        "stdoutHex": "33322c33320d0a",
+        "stderrHex": "",
+        "status": 0
+      },
+      "runs": {
+        "hostC": {
+          "stdoutHex": "33322c33320d0a",
+          "stderrHex": "",
+          "status": 0
+        },
+        "em44": {
+          "stdoutHex": "33322c33320d0a",
+          "stderrHex": "",
+          "status": 0
+        },
+        "linux386": {
+          "stdoutHex": "33322c33320d0a",
+          "stderrHex": "",
+          "status": 0
+        }
+      }
+    },
+    {
+      "id": "thirty-third GOSUB reports the calling line",
+      "filename": "boundary-20.bas",
+      "sourcePath": "tests/fixtures/em44-corpus.mjs",
+      "sourceSha256": "87ced0719cc3f184485c8fc69a17b115fd29f4e181e305a620fe656088de5d9a",
+      "sourceMap": {
+        "10": 1,
+        "20": 2,
+        "30": 3,
+        "100": 4,
+        "110": 5,
+        "120": 6,
+        "130": 7
+      },
+      "cSha256": "48fec87c923827fe6c09e2edb9cf0997e094fff71da43a40bc72b2ca9187206d",
+      "relinkedSha256": "d30114ec0160199ea763fe97fc1f1c06b8c40118af33e80980399303edf4af80",
+      "artifacts": [
+        {
+          "format": "em-load",
+          "bytes": 2443,
+          "sha256": "d30114ec0160199ea763fe97fc1f1c06b8c40118af33e80980399303edf4af80"
+        },
+        {
+          "format": "em-text",
+          "bytes": 10176,
+          "sha256": "2fdf44070345016373f0d2ca44597da12ce43ff1a76d2c6763ebbe18846702f9"
+        }
+      ],
+      "expected": {
+        "stdoutHex": "33320d0a4241534943206c696e6520363a20474f53554220737461636b206f766572666c6f770d0a",
+        "stderrHex": "",
+        "status": 1
+      },
+      "runs": {
+        "hostC": {
+          "stdoutHex": "33320d0a4241534943206c696e6520363a20474f53554220737461636b206f766572666c6f770d0a",
+          "stderrHex": "",
+          "status": 1
+        },
+        "em44": {
+          "stdoutHex": "33320d0a4241534943206c696e6520363a20474f53554220737461636b206f766572666c6f770d0a",
+          "stderrHex": "",
+          "status": 1
+        },
+        "linux386": {
+          "stdoutHex": "33320d0a4241534943206c696e6520363a20474f53554220737461636b206f766572666c6f770d0a",
+          "stderrHex": "",
+          "status": 1
+        }
+      }
+    },
+    {
+      "id": "raw NUL and high bytes followed by a nonzero program exit",
+      "filename": "boundary-21.bas",
+      "sourcePath": "tests/fixtures/em44-corpus.mjs",
+      "sourceSha256": "293c45ddd2dd18214a4389bbf7205d50b71afdbe735bb9d6c4fb173d4715eecf",
+      "sourceMap": {
+        "1": 1,
+        "2": 2
+      },
+      "cSha256": "f0e5a9b2b346d528abcace34b522d5391b5d1bdade974ccef4b83072ec07dc1d",
+      "relinkedSha256": "9174603bb77d40acda9504c4d65862c267ae8e6dea5300c817ee01a61f1fa07e",
+      "artifacts": [
+        {
+          "format": "em-load",
+          "bytes": 2051,
+          "sha256": "9174603bb77d40acda9504c4d65862c267ae8e6dea5300c817ee01a61f1fa07e"
+        },
+        {
+          "format": "em-text",
+          "bytes": 8878,
+          "sha256": "8b5eb56fb6fdf14a55864df95a03d10e351bc99e478fc69cfacd270168e75890"
+        }
+      ],
+      "expected": {
+        "stdoutHex": "1f00ffa3ff0d0a",
+        "stderrHex": "",
+        "status": 37
+      },
+      "runs": {
+        "hostC": {
+          "stdoutHex": "1f00ffa3ff0d0a",
+          "stderrHex": "",
+          "status": 37
+        },
+        "em44": {
+          "stdoutHex": "1f00ffa3ff0d0a",
+          "stderrHex": "",
+          "status": 37
+        },
+        "linux386": {
+          "stdoutHex": "1f00ffa3ff0d0a",
+          "stderrHex": "",
+          "status": 37
+        }
+      }
+    }
+  ],
+  "refusals": [
+    {
+      "id": "file:examples/board-targets/8051.bas",
+      "filename": "examples/board-targets/8051.bas",
+      "sourcePath": "examples/board-targets/8051.bas",
+      "sourceSha256": "3a6b927f06873bc9e90931fe91104ad608a193a74b5a4ca3215eaffc543e4478",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: statement procedure is outside the compact integer subset",
+        "filename": "examples/board-targets/8051.bas",
+        "line": 6,
+        "column": 1,
+        "basicLine": 6
+      }
+    },
+    {
+      "id": "file:examples/board-targets/esp8266.bas",
+      "filename": "examples/board-targets/esp8266.bas",
+      "sourcePath": "examples/board-targets/esp8266.bas",
+      "sourceSha256": "7f7fa13cc970bd10ce77d0d5da6084c14e43e751c859b757a47d7c7cfd43341c",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: statement procedure is outside the compact integer subset",
+        "filename": "examples/board-targets/esp8266.bas",
+        "line": 6,
+        "column": 1,
+        "basicLine": 6
+      }
+    },
+    {
+      "id": "file:examples/board-targets/microbit-breakout.bas",
+      "filename": "examples/board-targets/microbit-breakout.bas",
+      "sourcePath": "examples/board-targets/microbit-breakout.bas",
+      "sourceSha256": "3263d22b3aab9be286cedb6bf4cb8735bd58296af8972de6f466245fc1b73c00",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: statement procedure is outside the compact integer subset",
+        "filename": "examples/board-targets/microbit-breakout.bas",
+        "line": 6,
+        "column": 1,
+        "basicLine": 6
+      }
+    },
+    {
+      "id": "file:examples/board-targets/microbit.bas",
+      "filename": "examples/board-targets/microbit.bas",
+      "sourcePath": "examples/board-targets/microbit.bas",
+      "sourceSha256": "886ff0c13c5bbb02012959f5c9172ba375d9447f08d086d66739d7902339219c",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: statement procedure is outside the compact integer subset",
+        "filename": "examples/board-targets/microbit.bas",
+        "line": 6,
+        "column": 1,
+        "basicLine": 6
+      }
+    },
+    {
+      "id": "file:examples/board-targets/nano.bas",
+      "filename": "examples/board-targets/nano.bas",
+      "sourcePath": "examples/board-targets/nano.bas",
+      "sourceSha256": "9a4b5907eef7e7e6545fa3983a6c8ebb8961df3dee64f192e100f93dc990ede3",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: statement procedure is outside the compact integer subset",
+        "filename": "examples/board-targets/nano.bas",
+        "line": 6,
+        "column": 1,
+        "basicLine": 6
+      }
+    },
+    {
+      "id": "file:examples/board-targets/pico.bas",
+      "filename": "examples/board-targets/pico.bas",
+      "sourcePath": "examples/board-targets/pico.bas",
+      "sourceSha256": "5590e790df7e20cbcfa701acb818d203fe11769322b13e6c0c8cf7a7a33a1be3",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: statement procedure is outside the compact integer subset",
+        "filename": "examples/board-targets/pico.bas",
+        "line": 6,
+        "column": 1,
+        "basicLine": 6
+      }
+    },
+    {
+      "id": "file:examples/board-targets/stc15.bas",
+      "filename": "examples/board-targets/stc15.bas",
+      "sourcePath": "examples/board-targets/stc15.bas",
+      "sourceSha256": "1f767ecf84363a5f46a5c600e73a57a68f86af06cd198a23e83d9761c29848a2",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: statement procedure is outside the compact integer subset",
+        "filename": "examples/board-targets/stc15.bas",
+        "line": 6,
+        "column": 1,
+        "basicLine": 6
+      }
+    },
+    {
+      "id": "file:examples/board-targets/stm32.bas",
+      "filename": "examples/board-targets/stm32.bas",
+      "sourcePath": "examples/board-targets/stm32.bas",
+      "sourceSha256": "bf2ef1db4280618e673593c6d56491142b8257d44f5bb6a68675875ce373f143",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: statement procedure is outside the compact integer subset",
+        "filename": "examples/board-targets/stm32.bas",
+        "line": 6,
+        "column": 1,
+        "basicLine": 6
+      }
+    },
+    {
+      "id": "file:examples/cad-robot/source.bas",
+      "filename": "examples/cad-robot/source.bas",
+      "sourcePath": "examples/cad-robot/source.bas",
+      "sourceSha256": "a82e75aac6804e93609c84cb923efa703815bbdae980b78e4cdfbb104936e54e",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: statement procedure is outside the compact integer subset",
+        "filename": "examples/cad-robot/source.bas",
+        "line": 3,
+        "column": 1,
+        "basicLine": 3
+      }
+    },
+    {
+      "id": "file:examples/circuit-blink.bas",
+      "filename": "examples/circuit-blink.bas",
+      "sourcePath": "examples/circuit-blink.bas",
+      "sourceSha256": "313dd899b704ad2c46505b62d22538258918d3519c657380e7a9289a497156fd",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: statement procedure is outside the compact integer subset",
+        "filename": "examples/circuit-blink.bas",
+        "line": 4,
+        "column": 1,
+        "basicLine": 4
+      }
+    },
+    {
+      "id": "file:examples/compiler/array-parameters.bas",
+      "filename": "examples/compiler/array-parameters.bas",
+      "sourcePath": "examples/compiler/array-parameters.bas",
+      "sourceSha256": "4d417dfae8347b6000d9078fe57c6f3b1cc3cc8697681d892447a093b0f0f64c",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: user PROC/FN definitions require the full C99 profile",
+        "filename": "examples/compiler/array-parameters.bas",
+        "line": 8,
+        "column": 1,
+        "basicLine": 8
+      }
+    },
+    {
+      "id": "file:examples/compiler/array-queries.bas",
+      "filename": "examples/compiler/array-queries.bas",
+      "sourcePath": "examples/compiler/array-queries.bas",
+      "sourceSha256": "6b069433725dc3e463ba7f168ee8689018c28fe8567334e41011f84df12574a2",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: only default and % signed32 variables are supported; strings must be literals",
+        "filename": "examples/compiler/array-queries.bas",
+        "line": 2,
+        "column": 17,
+        "basicLine": 2
+      }
+    },
+    {
+      "id": "file:examples/compiler/arrays.bas",
+      "filename": "examples/compiler/arrays.bas",
+      "sourcePath": "examples/compiler/arrays.bas",
+      "sourceSha256": "aaea1e436607418a3f244f96339e3ad7ef3717b8fac195bda4549d79673859f0",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: only default and % signed32 variables are supported; strings must be literals",
+        "filename": "examples/compiler/arrays.bas",
+        "line": 2,
+        "column": 14,
+        "basicLine": 2
+      }
+    },
+    {
+      "id": "file:examples/compiler/console.bas",
+      "filename": "examples/compiler/console.bas",
+      "sourcePath": "examples/compiler/console.bas",
+      "sourceSha256": "a0005ffbcaaaf4a5d704813e496c1056ece0603df235fbc57bd3933e176893ed",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-precision",
+        "message": "portable-integer profile: fractional or exponent literals require a real-number profile",
+        "filename": "examples/compiler/console.bas",
+        "line": 4,
+        "column": 7,
+        "basicLine": 4
+      }
+    },
+    {
+      "id": "file:examples/compiler/decimal.bas",
+      "filename": "examples/compiler/decimal.bas",
+      "sourcePath": "examples/compiler/decimal.bas",
+      "sourceSha256": "75bcfacd631e40302ae9de71ad467df68ac3367166413a44b424b985f8e6c4cf",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: function VAL is outside the compact integer subset",
+        "filename": "examples/compiler/decimal.bas",
+        "line": 2,
+        "column": 7,
+        "basicLine": 2
+      }
+    },
+    {
+      "id": "file:examples/compiler/formatted-data.bas",
+      "filename": "examples/compiler/formatted-data.bas",
+      "sourcePath": "examples/compiler/formatted-data.bas",
+      "sourceSha256": "0cb8de3e45d58024f0e2c3442b1de9e632d075276b20d074a4eaddbd963e9bf6",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: user PROC/FN definitions require the full C99 profile",
+        "filename": "examples/compiler/formatted-data.bas",
+        "line": 12,
+        "column": 1,
+        "basicLine": 12
+      }
+    },
+    {
+      "id": "file:examples/compiler/graphics.bas",
+      "filename": "examples/compiler/graphics.bas",
+      "sourcePath": "examples/compiler/graphics.bas",
+      "sourceSha256": "df52744a3d701eb10a234f32f859ff2cf39f50dc45293fb988b1d0620ab35e6f",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: statement vdu-mode is outside the compact integer subset",
+        "filename": "examples/compiler/graphics.bas",
+        "line": 2,
+        "column": 1,
+        "basicLine": 2
+      }
+    },
+    {
+      "id": "file:examples/compiler/input.bas",
+      "filename": "examples/compiler/input.bas",
+      "sourcePath": "examples/compiler/input.bas",
+      "sourceSha256": "dda985403fea46eb21df4e587b9423b0d42c9672f72713f6a9fed8f407965249",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: only default and % signed32 variables are supported; strings must be literals",
+        "filename": "examples/compiler/input.bas",
+        "line": 2,
+        "column": 16,
+        "basicLine": 2
+      }
+    },
+    {
+      "id": "file:examples/compiler/interactive-cancel-get.bas",
+      "filename": "examples/compiler/interactive-cancel-get.bas",
+      "sourcePath": "examples/compiler/interactive-cancel-get.bas",
+      "sourceSha256": "7a5c1dc6352a81046d8a454eb83c10d225407a1d45bd18bd21cf512162ef3982",
+      "diagnostic": {
+        "severity": "error",
+        "code": "unsupported-graphics-target",
+        "message": "interactive graphics require a WASM application or an opted-in native C99 application and a graphics host",
+        "filename": "examples/compiler/interactive-cancel-get.bas",
+        "line": 2,
+        "column": 4,
+        "basicLine": 2
+      }
+    },
+    {
+      "id": "file:examples/compiler/interactive-cancel-point.bas",
+      "filename": "examples/compiler/interactive-cancel-point.bas",
+      "sourcePath": "examples/compiler/interactive-cancel-point.bas",
+      "sourceSha256": "0d55147135bb0cb537f4ae4892f0802c45f053b5d9804c0f4424f1ab4c9ac0b2",
+      "diagnostic": {
+        "severity": "error",
+        "code": "unsupported-graphics-target",
+        "message": "interactive graphics require a WASM application or an opted-in native C99 application and a graphics host",
+        "filename": "examples/compiler/interactive-cancel-point.bas",
+        "line": 7,
+        "column": 8,
+        "basicLine": 7
+      }
+    },
+    {
+      "id": "file:examples/compiler/interactive-cancel-sound.bas",
+      "filename": "examples/compiler/interactive-cancel-sound.bas",
+      "sourcePath": "examples/compiler/interactive-cancel-sound.bas",
+      "sourceSha256": "075ed61a9cac4157267d31fe8850050ec661902135eedca3629cd8f93a6cc58b",
+      "diagnostic": {
+        "severity": "error",
+        "code": "unsupported-graphics-target",
+        "message": "interactive graphics require a WASM application or an opted-in native C99 application and a graphics host",
+        "filename": "examples/compiler/interactive-cancel-sound.bas",
+        "line": 2,
+        "column": 1,
+        "basicLine": 2
+      }
+    },
+    {
+      "id": "file:examples/compiler/interactive-cancel-tint.bas",
+      "filename": "examples/compiler/interactive-cancel-tint.bas",
+      "sourcePath": "examples/compiler/interactive-cancel-tint.bas",
+      "sourceSha256": "013a66b1f190ec6d095de23cacb6403392c6c5cbee8de38462b4bb4308768ba3",
+      "diagnostic": {
+        "severity": "error",
+        "code": "unsupported-graphics-target",
+        "message": "interactive graphics require a WASM application or an opted-in native C99 application and a graphics host",
+        "filename": "examples/compiler/interactive-cancel-tint.bas",
+        "line": 7,
+        "column": 8,
+        "basicLine": 7
+      }
+    },
+    {
+      "id": "file:examples/compiler/interactive-cancel-wait.bas",
+      "filename": "examples/compiler/interactive-cancel-wait.bas",
+      "sourcePath": "examples/compiler/interactive-cancel-wait.bas",
+      "sourceSha256": "0996b6b16a9d9c7170b1308d8feb7c9ae28b5e5cc453582e42d8ca0ec2eae84d",
+      "diagnostic": {
+        "severity": "error",
+        "code": "unsupported-graphics-target",
+        "message": "interactive graphics require a WASM application or an opted-in native C99 application and a graphics host",
+        "filename": "examples/compiler/interactive-cancel-wait.bas",
+        "line": 2,
+        "column": 1,
+        "basicLine": 2
+      }
+    },
+    {
+      "id": "file:examples/compiler/interactive-escape-disabled.bas",
+      "filename": "examples/compiler/interactive-escape-disabled.bas",
+      "sourcePath": "examples/compiler/interactive-escape-disabled.bas",
+      "sourceSha256": "b1e5f95d137eb432e671313fbcf2b82528c51666bfe7abc144018e53f25d1541",
+      "diagnostic": {
+        "severity": "error",
+        "code": "unsupported-graphics-target",
+        "message": "interactive graphics require a WASM application or an opted-in native C99 application and a graphics host",
+        "filename": "examples/compiler/interactive-escape-disabled.bas",
+        "line": 1,
+        "column": 1,
+        "basicLine": 1
+      }
+    },
+    {
+      "id": "file:examples/compiler/interactive-escape-inkey.bas",
+      "filename": "examples/compiler/interactive-escape-inkey.bas",
+      "sourcePath": "examples/compiler/interactive-escape-inkey.bas",
+      "sourceSha256": "f85ac2bd06443e9de464ac519ecc8b09b3e421ef48a03b461c0152823c59b39a",
+      "diagnostic": {
+        "severity": "error",
+        "code": "unsupported-graphics-target",
+        "message": "interactive graphics require a WASM application or an opted-in native C99 application and a graphics host",
+        "filename": "examples/compiler/interactive-escape-inkey.bas",
+        "line": 2,
+        "column": 4,
+        "basicLine": 2
+      }
+    },
+    {
+      "id": "file:examples/compiler/interactive-escape-trapped.bas",
+      "filename": "examples/compiler/interactive-escape-trapped.bas",
+      "sourcePath": "examples/compiler/interactive-escape-trapped.bas",
+      "sourceSha256": "cd9671903017a17b2cd9288c433f0ba8125997943bdc31771be33b04a2b6e5d9",
+      "diagnostic": {
+        "severity": "error",
+        "code": "unsupported-graphics-target",
+        "message": "interactive graphics require a WASM application or an opted-in native C99 application and a graphics host",
+        "filename": "examples/compiler/interactive-escape-trapped.bas",
+        "line": 2,
+        "column": 80,
+        "basicLine": 2
+      }
+    },
+    {
+      "id": "file:examples/compiler/interactive-event-close.bas",
+      "filename": "examples/compiler/interactive-event-close.bas",
+      "sourcePath": "examples/compiler/interactive-event-close.bas",
+      "sourceSha256": "561e7aa0c53f274c18dd168eb43e69f25297e6638ded2addacfce20486d73d77",
+      "diagnostic": {
+        "severity": "error",
+        "code": "unsupported-graphics-target",
+        "message": "interactive graphics require a WASM application or an opted-in native C99 application and a graphics host",
+        "filename": "examples/compiler/interactive-event-close.bas",
+        "line": 2,
+        "column": 1,
+        "basicLine": 2
+      }
+    },
+    {
+      "id": "file:examples/compiler/interactive-event-mouse.bas",
+      "filename": "examples/compiler/interactive-event-mouse.bas",
+      "sourcePath": "examples/compiler/interactive-event-mouse.bas",
+      "sourceSha256": "d8d9b7e255cbd478e9cf7a2b370caaae22cf9feb4e600524c9d8d9331b91bb38",
+      "diagnostic": {
+        "severity": "error",
+        "code": "unsupported-graphics-target",
+        "message": "interactive graphics require a WASM application or an opted-in native C99 application and a graphics host",
+        "filename": "examples/compiler/interactive-event-mouse.bas",
+        "line": 4,
+        "column": 1,
+        "basicLine": 4
+      }
+    },
+    {
+      "id": "file:examples/compiler/interactive-event-move.bas",
+      "filename": "examples/compiler/interactive-event-move.bas",
+      "sourcePath": "examples/compiler/interactive-event-move.bas",
+      "sourceSha256": "21a7e1585d3ad314ff33f1d76a9288af8d19623cd1b22a21be592b9b5d128be9",
+      "diagnostic": {
+        "severity": "error",
+        "code": "unsupported-graphics-target",
+        "message": "interactive graphics require a WASM application or an opted-in native C99 application and a graphics host",
+        "filename": "examples/compiler/interactive-event-move.bas",
+        "line": 2,
+        "column": 1,
+        "basicLine": 2
+      }
+    },
+    {
+      "id": "file:examples/compiler/interactive-event-sys.bas",
+      "filename": "examples/compiler/interactive-event-sys.bas",
+      "sourcePath": "examples/compiler/interactive-event-sys.bas",
+      "sourceSha256": "68ec81aec11ff4fc44b43943aa9786ab638cd2c056ab05e285f85ca30f2ca8dd",
+      "diagnostic": {
+        "severity": "error",
+        "code": "unsupported-graphics-target",
+        "message": "interactive graphics require a WASM application or an opted-in native C99 application and a graphics host",
+        "filename": "examples/compiler/interactive-event-sys.bas",
+        "line": 1,
+        "column": 1,
+        "basicLine": 1
+      }
+    },
+    {
+      "id": "file:examples/compiler/interactive-event-time.bas",
+      "filename": "examples/compiler/interactive-event-time.bas",
+      "sourcePath": "examples/compiler/interactive-event-time.bas",
+      "sourceSha256": "3cfb74f160623f9f38d73fa74b217fa272b752e651213f716aba2dc3f8924909",
+      "diagnostic": {
+        "severity": "error",
+        "code": "unsupported-graphics-target",
+        "message": "interactive graphics require a WASM application or an opted-in native C99 application and a graphics host",
+        "filename": "examples/compiler/interactive-event-time.bas",
+        "line": 2,
+        "column": 1,
+        "basicLine": 2
+      }
+    },
+    {
+      "id": "file:examples/compiler/interactive-function-key.bas",
+      "filename": "examples/compiler/interactive-function-key.bas",
+      "sourcePath": "examples/compiler/interactive-function-key.bas",
+      "sourceSha256": "a808b24e08b6e99c19472cf91d533908bf46280622d927386646b323789909a2",
+      "diagnostic": {
+        "severity": "error",
+        "code": "unsupported-graphics-target",
+        "message": "interactive graphics require a WASM application or an opted-in native C99 application and a graphics host",
+        "filename": "examples/compiler/interactive-function-key.bas",
+        "line": 1,
+        "column": 1,
+        "basicLine": 1
+      }
+    },
+    {
+      "id": "file:examples/compiler/interactive-keyboard.bas",
+      "filename": "examples/compiler/interactive-keyboard.bas",
+      "sourcePath": "examples/compiler/interactive-keyboard.bas",
+      "sourceSha256": "53582a7514fa3bc3f02e6874c96803f079d789ca644040c624239332e01af292",
+      "diagnostic": {
+        "severity": "error",
+        "code": "unsupported-graphics-target",
+        "message": "interactive graphics require a WASM application or an opted-in native C99 application and a graphics host",
+        "filename": "examples/compiler/interactive-keyboard.bas",
+        "line": 3,
+        "column": 4,
+        "basicLine": 3
+      }
+    },
+    {
+      "id": "file:examples/compiler/interactive-mouse.bas",
+      "filename": "examples/compiler/interactive-mouse.bas",
+      "sourcePath": "examples/compiler/interactive-mouse.bas",
+      "sourceSha256": "b1938073df7835e7af03cacd8d230da27dc35767559b4120915d52a99a774289",
+      "diagnostic": {
+        "severity": "error",
+        "code": "unsupported-graphics-target",
+        "message": "interactive graphics require a WASM application or an opted-in native C99 application and a graphics host",
+        "filename": "examples/compiler/interactive-mouse.bas",
+        "line": 4,
+        "column": 4,
+        "basicLine": 4
+      }
+    },
+    {
+      "id": "file:examples/compiler/interactive-os-commands.bas",
+      "filename": "examples/compiler/interactive-os-commands.bas",
+      "sourcePath": "examples/compiler/interactive-os-commands.bas",
+      "sourceSha256": "b2ec7c859c8ffdebb72b2e9b6ef67ecafbc93fbb8a0c8d881616946b53c7b51a",
+      "diagnostic": {
+        "severity": "error",
+        "code": "unsupported-graphics-target",
+        "message": "interactive graphics require a WASM application or an opted-in native C99 application and a graphics host",
+        "filename": "examples/compiler/interactive-os-commands.bas",
+        "line": 2,
+        "column": 9,
+        "basicLine": 2
+      }
+    },
+    {
+      "id": "file:examples/compiler/interactive-readback.bas",
+      "filename": "examples/compiler/interactive-readback.bas",
+      "sourcePath": "examples/compiler/interactive-readback.bas",
+      "sourceSha256": "7dab3fb9705d5821d0d4dc2cee074cbee55f80df5ba9e1d807c282d25913fa04",
+      "diagnostic": {
+        "severity": "error",
+        "code": "unsupported-graphics-target",
+        "message": "interactive graphics require a WASM application or an opted-in native C99 application and a graphics host",
+        "filename": "examples/compiler/interactive-readback.bas",
+        "line": 11,
+        "column": 8,
+        "basicLine": 11
+      }
+    },
+    {
+      "id": "file:examples/compiler/interactive-sound.bas",
+      "filename": "examples/compiler/interactive-sound.bas",
+      "sourcePath": "examples/compiler/interactive-sound.bas",
+      "sourceSha256": "cb54b59a0024b38d5144004591f21e6454a9c312f04f15d161aa598483ef1445",
+      "diagnostic": {
+        "severity": "error",
+        "code": "unsupported-graphics-target",
+        "message": "interactive graphics require a WASM application or an opted-in native C99 application and a graphics host",
+        "filename": "examples/compiler/interactive-sound.bas",
+        "line": 1,
+        "column": 1,
+        "basicLine": 1
+      }
+    },
+    {
+      "id": "file:examples/compiler/interactive-system-flags.bas",
+      "filename": "examples/compiler/interactive-system-flags.bas",
+      "sourcePath": "examples/compiler/interactive-system-flags.bas",
+      "sourceSha256": "c0b220d1362e1fc3f9e566d80ba8ad9fdd4655020fe9d2d4ece610494b8a0209",
+      "diagnostic": {
+        "severity": "error",
+        "code": "unsupported-graphics-target",
+        "message": "interactive graphics require a WASM application or an opted-in native C99 application and a graphics host",
+        "filename": "examples/compiler/interactive-system-flags.bas",
+        "line": 2,
+        "column": 1,
+        "basicLine": 2
+      }
+    },
+    {
+      "id": "file:examples/compiler/interactive-timing.bas",
+      "filename": "examples/compiler/interactive-timing.bas",
+      "sourcePath": "examples/compiler/interactive-timing.bas",
+      "sourceSha256": "64714c0911cf22c6c41f193eee8d54d2e46d183bbf34426c75bc09fc4923baa9",
+      "diagnostic": {
+        "severity": "error",
+        "code": "unsupported-graphics-target",
+        "message": "interactive graphics require a WASM application or an opted-in native C99 application and a graphics host",
+        "filename": "examples/compiler/interactive-timing.bas",
+        "line": 3,
+        "column": 1,
+        "basicLine": 3
+      }
+    },
+    {
+      "id": "file:examples/compiler/live-graphics.bas",
+      "filename": "examples/compiler/live-graphics.bas",
+      "sourcePath": "examples/compiler/live-graphics.bas",
+      "sourceSha256": "50ffe273a75d8f93c2e6d010332c01b1b5916e71ff4a53842ebd3c82ccdc979d",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: statement vdu-mode is outside the compact integer subset",
+        "filename": "examples/compiler/live-graphics.bas",
+        "line": 2,
+        "column": 1,
+        "basicLine": 2
+      }
+    },
+    {
+      "id": "file:examples/compiler/overflow.bas",
+      "filename": "examples/compiler/overflow.bas",
+      "sourcePath": "examples/compiler/overflow.bas",
+      "sourceSha256": "4535d9f30fd47c00179bb7b291b47f0defe4db597dc2be092f612705178a9e32",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: function VAL is outside the compact integer subset",
+        "filename": "examples/compiler/overflow.bas",
+        "line": 3,
+        "column": 7,
+        "basicLine": 3
+      }
+    },
+    {
+      "id": "file:examples/compiler/pins.bas",
+      "filename": "examples/compiler/pins.bas",
+      "sourcePath": "examples/compiler/pins.bas",
+      "sourceSha256": "0262019990d4d3010d1ba4b7f3626b0b53a43fa8439fe4df9f580fa99e2f9c50",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: statement procedure is outside the compact integer subset",
+        "filename": "examples/compiler/pins.bas",
+        "line": 2,
+        "column": 1,
+        "basicLine": 2
+      }
+    },
+    {
+      "id": "file:examples/compiler/return-parameters.bas",
+      "filename": "examples/compiler/return-parameters.bas",
+      "sourcePath": "examples/compiler/return-parameters.bas",
+      "sourceSha256": "54373784e610b2940129ab9f8709751f77456e760226f32b6b4be40f9951e04c",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: user PROC/FN definitions require the full C99 profile",
+        "filename": "examples/compiler/return-parameters.bas",
+        "line": 12,
+        "column": 1,
+        "basicLine": 12
+      }
+    },
+    {
+      "id": "file:examples/compiler/targets/numeric.bas",
+      "filename": "examples/compiler/targets/numeric.bas",
+      "sourcePath": "examples/compiler/targets/numeric.bas",
+      "sourceSha256": "96efad0eb069e383fdd6db19d5e542a4fe8b7026cd1cda52dc8d8b791b3bc94c",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: user PROC/FN definitions require the full C99 profile",
+        "filename": "examples/compiler/targets/numeric.bas",
+        "line": 28,
+        "column": 1,
+        "basicLine": 28
+      }
+    },
+    {
+      "id": "file:examples/compiler/targets/portable.bas",
+      "filename": "examples/compiler/targets/portable.bas",
+      "sourcePath": "examples/compiler/targets/portable.bas",
+      "sourceSha256": "529d1c7b712c1258c12f58d1b3070a15061bcd90e18972de99da0cef6b76b6fc",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: user PROC/FN definitions require the full C99 profile",
+        "filename": "examples/compiler/targets/portable.bas",
+        "line": 9,
+        "column": 1,
+        "basicLine": 9
+      }
+    },
+    {
+      "id": "file:examples/hello.bas",
+      "filename": "examples/hello.bas",
+      "sourcePath": "examples/hello.bas",
+      "sourceSha256": "541cbf18dabda6f50520a84055b7885ae17be58d2ef990df551c41f82e5df192",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: only default and % signed32 variables are supported; strings must be literals",
+        "filename": "examples/hello.bas",
+        "line": 2,
+        "column": 1,
+        "basicLine": 2
+      }
+    },
+    {
+      "id": "file:examples/procedure-pulses.bas",
+      "filename": "examples/procedure-pulses.bas",
+      "sourcePath": "examples/procedure-pulses.bas",
+      "sourceSha256": "a1bc08ab237f8be045ccfceee5505000ac214e813f1c50974b9dfeb69297a2cf",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: user PROC/FN definitions require the full C99 profile",
+        "filename": "examples/procedure-pulses.bas",
+        "line": 9,
+        "column": 1,
+        "basicLine": 9
+      }
+    },
+    {
+      "id": "file:examples/robot-motor/source.bas",
+      "filename": "examples/robot-motor/source.bas",
+      "sourcePath": "examples/robot-motor/source.bas",
+      "sourceSha256": "f5670b1a823148299a8595c0fe17e319f32c3cbb6c1365bf07a6d37f37817a17",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: statement procedure is outside the compact integer subset",
+        "filename": "examples/robot-motor/source.bas",
+        "line": 4,
+        "column": 1,
+        "basicLine": 4
+      }
+    },
+    {
+      "id": "file:examples/runtime-error.bas",
+      "filename": "examples/runtime-error.bas",
+      "sourcePath": "examples/runtime-error.bas",
+      "sourceSha256": "2535eda13c3b0e1605807b135ecbe930e8a5e3061b865503168d3b620e2c2131",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: operator / requires a numeric profile with real-number support",
+        "filename": "examples/runtime-error.bas",
+        "line": 4,
+        "column": 9,
+        "basicLine": 4
+      }
+    },
+    {
+      "id": "file:examples/simulation.bas",
+      "filename": "examples/simulation.bas",
+      "sourcePath": "examples/simulation.bas",
+      "sourceSha256": "9501c25b76f430db90900245159cec551c68de8c9394ce6819a3f0cc952ace98",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: statement procedure is outside the compact integer subset",
+        "filename": "examples/simulation.bas",
+        "line": 2,
+        "column": 1,
+        "basicLine": 2
+      }
+    },
+    {
+      "id": "file:examples/strings.bas",
+      "filename": "examples/strings.bas",
+      "sourcePath": "examples/strings.bas",
+      "sourceSha256": "ad50f259d93d5ab5457938b9571feec3b83e4774a89996d085809d0c8547706b",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: only default and % signed32 variables are supported; strings must be literals",
+        "filename": "examples/strings.bas",
+        "line": 2,
+        "column": 1,
+        "basicLine": 2
+      }
+    },
+    {
+      "id": "file:examples/structured.bas",
+      "filename": "examples/structured.bas",
+      "sourcePath": "examples/structured.bas",
+      "sourceSha256": "4be0eee354119cb4ab24909ca9149915df28d027d33ef2b7e1637a23d4778fbf",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: user PROC/FN definitions require the full C99 profile",
+        "filename": "examples/structured.bas",
+        "line": 27,
+        "column": 1,
+        "basicLine": 27
+      }
+    },
+    {
+      "id": "file:pico/examples/errors.bas",
+      "filename": "pico/examples/errors.bas",
+      "sourcePath": "pico/examples/errors.bas",
+      "sourceSha256": "100e90393dbe9407164f51a14da7868b90d7935cdc051478e14ee249412bdea3",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: user PROC/FN definitions require the full C99 profile",
+        "filename": "pico/examples/errors.bas",
+        "line": 7,
+        "column": 1,
+        "basicLine": 7
+      }
+    },
+    {
+      "id": "file:pico/examples/latch.bas",
+      "filename": "pico/examples/latch.bas",
+      "sourcePath": "pico/examples/latch.bas",
+      "sourceSha256": "752e5a03743a48f39f331e78971261519fa88d634f089224153cd626c649247e",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: statement procedure is outside the compact integer subset",
+        "filename": "pico/examples/latch.bas",
+        "line": 3,
+        "column": 1,
+        "basicLine": 3
+      }
+    },
+    {
+      "id": "file:validation/crisplib-sort-20261205/rich-errors.bas",
+      "filename": "validation/crisplib-sort-20261205/rich-errors.bas",
+      "sourcePath": "validation/crisplib-sort-20261205/rich-errors.bas",
+      "sourceSha256": "00009febf3857be1139b96d9697839ecbc53d3f094860479c7ffff0315e31647",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: user PROC/FN definitions require the full C99 profile",
+        "filename": "validation/crisplib-sort-20261205/rich-errors.bas",
+        "line": 6,
+        "column": 2,
+        "basicLine": 100
+      }
+    },
+    {
+      "id": "file:validation/crisplib-sort-20261205/scalar.bas",
+      "filename": "validation/crisplib-sort-20261205/scalar.bas",
+      "sourcePath": "validation/crisplib-sort-20261205/scalar.bas",
+      "sourceSha256": "cc539d1e6090f2e02e392ee845970a37f58974871fb0fd58affde348fd5f952c",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: FNclsortafter is outside the compact integer subset",
+        "filename": "validation/crisplib-sort-20261205/scalar.bas",
+        "line": 1,
+        "column": 9,
+        "basicLine": 10
+      }
+    },
+    {
+      "id": "compiler:keyword delimiters preserve legal variable names",
+      "filename": "compiler-58.bas",
+      "sourcePath": "tests/compiler-corpus.mjs",
+      "sourceSha256": "d191a793c087b29b494f53b717804b34366d7b453ab0a5c87079a0aa804d73c4",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: only default and % signed32 variables are supported; strings must be literals",
+        "filename": "compiler-58.bas",
+        "line": 2,
+        "column": 1,
+        "basicLine": 2
+      }
+    },
+    {
+      "id": "compiler:default numeric storage preserves exact integer values",
+      "filename": "compiler-59.bas",
+      "sourcePath": "tests/compiler-corpus.mjs",
+      "sourceSha256": "d8680b072007d83a2cb8e2896c5ca79cfc6e3fd9a8daa9c3b651062ba51a095b",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: user PROC/FN definitions require the full C99 profile",
+        "filename": "compiler-59.bas",
+        "line": 10,
+        "column": 1,
+        "basicLine": 10
+      }
+    },
+    {
+      "id": "compiler:VAL preserves exact integer tags and explicit real syntax",
+      "filename": "compiler-60.bas",
+      "sourcePath": "tests/compiler-corpus.mjs",
+      "sourceSha256": "58884fbcd25fafb357f66dd819d0caa3ada100468d0e6cbb4cc4d742242c6b57",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: function VAL is outside the compact integer subset",
+        "filename": "compiler-60.bas",
+        "line": 1,
+        "column": 7,
+        "basicLine": 1
+      }
+    },
+    {
+      "id": "compiler:decimal source and VAL share BBC digit scaling and exponent conversion",
+      "filename": "compiler-61.bas",
+      "sourcePath": "tests/compiler-corpus.mjs",
+      "sourceSha256": "e65ee597cf5e73f729d9ca8af5f8a74101f667c1af31edc38bda33498acc0d6d",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-precision",
+        "message": "portable-integer profile: fractional or exponent literals require a real-number profile",
+        "filename": "compiler-61.bas",
+        "line": 1,
+        "column": 7,
+        "basicLine": 1
+      }
+    },
+    {
+      "id": "compiler:scalar types and numeric print fields",
+      "filename": "compiler-62.bas",
+      "sourcePath": "tests/compiler-corpus.mjs",
+      "sourceSha256": "beedb48009f3dcf06754a9feb8732679c40f87ee2075dd7eb878edabe376fb71",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: only default and % signed32 variables are supported; strings must be literals",
+        "filename": "compiler-62.bas",
+        "line": 3,
+        "column": 1,
+        "basicLine": 3
+      }
+    },
+    {
+      "id": "compiler:integer arithmetic and signed division",
+      "filename": "compiler-63.bas",
+      "sourcePath": "tests/compiler-corpus.mjs",
+      "sourceSha256": "bc0c98f1cda15f00c27b5e8992f6c1e2e5e024ef85f11788002d4bc31b376c16",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: operator / requires a numeric profile with real-number support",
+        "filename": "compiler-63.bas",
+        "line": 5,
+        "column": 8,
+        "basicLine": 5
+      }
+    },
+    {
+      "id": "compiler:nested block and inline conditionals",
+      "filename": "compiler-66.bas",
+      "sourcePath": "tests/compiler-corpus.mjs",
+      "sourceSha256": "d55b8bb6228c769eceaa370be345c8896870557b0a1906812b5486dfda629cf2",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: function STR$ is outside the compact integer subset",
+        "filename": "compiler-66.bas",
+        "line": 2,
+        "column": 37,
+        "basicLine": 2
+      }
+    },
+    {
+      "id": "compiler:dynamic LOCAL and parameter restoration",
+      "filename": "compiler-67.bas",
+      "sourcePath": "tests/compiler-corpus.mjs",
+      "sourceSha256": "196f2ea246f518645ff3aa73ad9f9cf6f6e9d4f457803031ebe7e0ab317b320c",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: user PROC/FN definitions require the full C99 profile",
+        "filename": "compiler-67.bas",
+        "line": 6,
+        "column": 1,
+        "basicLine": 6
+      }
+    },
+    {
+      "id": "compiler:recursive functions and string returns",
+      "filename": "compiler-68.bas",
+      "sourcePath": "tests/compiler-corpus.mjs",
+      "sourceSha256": "3a4176b29871241ae1b8833155612ee655249071e8018dc15d2f84edb9209c58",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: user PROC/FN definitions require the full C99 profile",
+        "filename": "compiler-68.bas",
+        "line": 4,
+        "column": 1,
+        "basicLine": 4
+      }
+    },
+    {
+      "id": "compiler:left to right effects and CASE evaluates once",
+      "filename": "compiler-69.bas",
+      "sourcePath": "tests/compiler-corpus.mjs",
+      "sourceSha256": "ce918d57ab7163045046d896eb79d73dc8fcd9956152b200cac7fa6072b3cfa8",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: user PROC/FN definitions require the full C99 profile",
+        "filename": "compiler-69.bas",
+        "line": 9,
+        "column": 1,
+        "basicLine": 9
+      }
+    },
+    {
+      "id": "compiler:multidimensional arrays and inclusive bounds",
+      "filename": "compiler-70.bas",
+      "sourcePath": "tests/compiler-corpus.mjs",
+      "sourceSha256": "a27aa68438d2189cc0631f7ee93addfec32c9d8c49b27fa7ef2fcac30b814ab9",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: only default and % signed32 variables are supported; strings must be literals",
+        "filename": "compiler-70.bas",
+        "line": 1,
+        "column": 18,
+        "basicLine": 1
+      }
+    },
+    {
+      "id": "compiler:string bytes slicing search and conversion",
+      "filename": "compiler-71.bas",
+      "sourcePath": "tests/compiler-corpus.mjs",
+      "sourceSha256": "114b24720f1f822c0fd1ea527bd8d71fa821987689383255390656b5a69fdcf9",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: only default and % signed32 variables are supported; strings must be literals",
+        "filename": "compiler-71.bas",
+        "line": 1,
+        "column": 1,
+        "basicLine": 1
+      }
+    },
+    {
+      "id": "compiler:mathematical functions",
+      "filename": "compiler-72.bas",
+      "sourcePath": "tests/compiler-corpus.mjs",
+      "sourceSha256": "e696a4811f30eae93ac86fc6bec7111e45c4dadb34dc65589e9bdfc00b0905be",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: function SQR is outside the compact integer subset",
+        "filename": "compiler-72.bas",
+        "line": 1,
+        "column": 37,
+        "basicLine": 1
+      }
+    },
+    {
+      "id": "compiler:TIME assignment and centiseconds",
+      "filename": "compiler-73.bas",
+      "sourcePath": "tests/compiler-corpus.mjs",
+      "sourceSha256": "47517337827d7f951fb7c94cce72551d5d2c4eaebec20b3542deac1b1c184220",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: only default and % signed32 variables are supported; strings must be literals",
+        "filename": "compiler-73.bas",
+        "line": 1,
+        "column": 1,
+        "basicLine": 1
+      }
+    },
+    {
+      "id": "compiler:line INPUT and numeric INPUT",
+      "filename": "compiler-74.bas",
+      "sourcePath": "tests/compiler-corpus.mjs",
+      "sourceSha256": "6e7e614184cf56d03b55ed11078d654c29d48b772120ca3a417976414f2cf51d",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: only default and % signed32 variables are supported; strings must be literals",
+        "filename": "compiler-74.bas",
+        "line": 1,
+        "column": 10,
+        "basicLine": 1
+      }
+    },
+    {
+      "id": "compiler:INPUT LINE preserves commas",
+      "filename": "compiler-75.bas",
+      "sourcePath": "tests/compiler-corpus.mjs",
+      "sourceSha256": "86f64bdc94ea9f8ad08005b660169b5d912abe87036471ed7a8b8bcf20f1c444",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: only default and % signed32 variables are supported; strings must be literals",
+        "filename": "compiler-75.bas",
+        "line": 1,
+        "column": 15,
+        "basicLine": 1
+      }
+    },
+    {
+      "id": "compiler:INPUT prompt punctuation preserves question marks",
+      "filename": "compiler-76.bas",
+      "sourcePath": "tests/compiler-corpus.mjs",
+      "sourceSha256": "1c38b5e14a2590c65930a5cc647a23b1ca3cd555cb617fd83aa0fe685662993f",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: only default and % signed32 variables are supported; strings must be literals",
+        "filename": "compiler-76.bas",
+        "line": 4,
+        "column": 19,
+        "basicLine": 4
+      }
+    },
+    {
+      "id": "compiler:numbered compact source",
+      "filename": "compiler-77.bas",
+      "sourcePath": "tests/compiler-corpus.mjs",
+      "sourceSha256": "503124e48d22c1dc42c444f4a40c6b7641e74e956c1c06c5a9950976298094ea",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: function STR$ is outside the compact integer subset",
+        "filename": "compiler-77.bas",
+        "line": 3,
+        "column": 7,
+        "basicLine": 30
+      }
+    },
+    {
+      "id": "compiler:embedded NUL string comparison",
+      "filename": "compiler-78.bas",
+      "sourcePath": "tests/compiler-corpus.mjs",
+      "sourceSha256": "f60518c20a557fb6f95016b8e0faae2ec0f08df9f8def395c4ba341e907c4f90",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: only default and % signed32 variables are supported; strings must be literals",
+        "filename": "compiler-78.bas",
+        "line": 1,
+        "column": 1,
+        "basicLine": 1
+      }
+    },
+    {
+      "id": "compiler:seeded RND integer results and parameter conversion",
+      "filename": "compiler-80.bas",
+      "sourcePath": "tests/compiler-corpus.mjs",
+      "sourceSha256": "408ffe55190498410f0ca26a1cf4fd0c30951e49d876bae008218e95c7f90eca",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: function RND is outside the compact integer subset",
+        "filename": "compiler-80.bas",
+        "line": 1,
+        "column": 7,
+        "basicLine": 1
+      }
+    },
+    {
+      "id": "compiler:signed zero retains numeric profile semantics",
+      "filename": "compiler-81.bas",
+      "sourcePath": "tests/compiler-corpus.mjs",
+      "sourceSha256": "a95f2493f63fea1a0c3c656a4605b1e2255acdfb1ae7b3569eb8311a1f8cd1c5",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: only default and % signed32 variables are supported; strings must be literals",
+        "filename": "compiler-81.bas",
+        "line": 4,
+        "column": 1,
+        "basicLine": 4
+      }
+    },
+    {
+      "id": "compiler:integer exponentiation preserves arithmetic tags and order",
+      "filename": "compiler-82.bas",
+      "sourcePath": "tests/compiler-corpus.mjs",
+      "sourceSha256": "4d5d992c9a5010f77466b0bd0710cac5655002c281bc6e8126b88235ec5eceda",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: operator ^ requires a numeric profile with real-number support",
+        "filename": "compiler-82.bas",
+        "line": 1,
+        "column": 8,
+        "basicLine": 1
+      }
+    },
+    {
+      "id": "compiler:fresh numeric zeros and double storage normalization",
+      "filename": "compiler-83.bas",
+      "sourcePath": "tests/compiler-corpus.mjs",
+      "sourceSha256": "dd6fa3c1c3eb0dc778292c582a65db9869dbc1ec1a3d9071c91dbf0aae1b7aaf",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: user PROC/FN definitions require the full C99 profile",
+        "filename": "compiler-83.bas",
+        "line": 13,
+        "column": 1,
+        "basicLine": 13
+      }
+    },
+    {
+      "id": "compiler:integer results from builtins retain exact tags",
+      "filename": "compiler-84.bas",
+      "sourcePath": "tests/compiler-corpus.mjs",
+      "sourceSha256": "50bab714e10b96fa2c3c09e05f74b40011d04f62c2ea3a920aa67262e4dab4e5",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-precision",
+        "message": "portable-integer profile: integer literal is outside signed32 range",
+        "filename": "compiler-84.bas",
+        "line": 1,
+        "column": 14,
+        "basicLine": 1
+      }
+    },
+    {
+      "id": "compiler:shifts retain int64 intermediates and default result widths",
+      "filename": "compiler-85.bas",
+      "sourcePath": "tests/compiler-corpus.mjs",
+      "sourceSha256": "8051dc7fb6c343cd6873df115d5703fefa02c19955dcd6e23e22ae5cd8bc0b0f",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-precision",
+        "message": "portable-integer profile: integer literal is outside signed32 range",
+        "filename": "compiler-85.bas",
+        "line": 1,
+        "column": 14,
+        "basicLine": 1
+      }
+    },
+    {
+      "id": "compiler:integer assignment truncates in-range fractional boundaries",
+      "filename": "compiler-86.bas",
+      "sourcePath": "tests/compiler-corpus.mjs",
+      "sourceSha256": "db46f7ee5cf90c6838c97bdb208a1c13508e8dadba1cadf09dd974a81e65f84e",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-precision",
+        "message": "portable-integer profile: fractional or exponent literals require a real-number profile",
+        "filename": "compiler-86.bas",
+        "line": 1,
+        "column": 4,
+        "basicLine": 1
+      }
+    },
+    {
+      "id": "compiler:FOR exact positive and negative integer bounds terminate",
+      "filename": "compiler-87.bas",
+      "sourcePath": "tests/compiler-corpus.mjs",
+      "sourceSha256": "fc3ddf431a8bd9f77c1c5c12318d022ba3acd94d0d0ed22bb4489fe08f068048",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-precision",
+        "message": "portable-integer profile: integer literal is outside signed32 range",
+        "filename": "compiler-87.bas",
+        "line": 2,
+        "column": 7,
+        "basicLine": 2
+      }
+    },
+    {
+      "id": "interpreter:overlapping string accumulator moves",
+      "filename": "interpreter-88.bas",
+      "sourcePath": "tests/wasm-corpus.mjs",
+      "sourceSha256": "71db8559305e3d601baab49f0583e099b3689ed322f864ae7f83514e9482def8",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: x is outside the compact integer subset",
+        "filename": "interpreter-88.bas",
+        "line": 1,
+        "column": 7,
+        "basicLine": 1
+      }
+    },
+    {
+      "id": "interpreter:structured loops, procedures, functions, arrays and strings",
+      "filename": "interpreter-89.bas",
+      "sourcePath": "tests/wasm-corpus.mjs",
+      "sourceSha256": "3c91e84b0fde62fda58a9d1d54b36eeed705258946c1f63cd5365f4cad08e0ef",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: user PROC/FN definitions require the full C99 profile",
+        "filename": "interpreter-89.bas",
+        "line": 21,
+        "column": 1,
+        "basicLine": 21
+      }
+    },
+    {
+      "id": "interpreter:numbered source and real tokenization",
+      "filename": "interpreter-90.bas",
+      "sourcePath": "tests/wasm-corpus.mjs",
+      "sourceSha256": "ee8d9c864accb88719511e2701d3edcaa3aa618172f8ac88a84c854bb87858db",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: function STR$ is outside the compact integer subset",
+        "filename": "interpreter-90.bas",
+        "line": 4,
+        "column": 7,
+        "basicLine": 40
+      }
+    },
+    {
+      "id": "interpreter:nested function stack and local scope",
+      "filename": "interpreter-92.bas",
+      "sourcePath": "tests/wasm-corpus.mjs",
+      "sourceSha256": "162590400b0713dbc6eea4957612e69f7e88aaac43be3c6211fbdc810eff1534",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: user PROC/FN definitions require the full C99 profile",
+        "filename": "interpreter-92.bas",
+        "line": 3,
+        "column": 1,
+        "basicLine": 3
+      }
+    },
+    {
+      "id": "interpreter:DATA, READ and RESTORE",
+      "filename": "interpreter-93.bas",
+      "sourcePath": "tests/wasm-corpus.mjs",
+      "sourceSha256": "7103069833918bb1a97ad561780967a8aa9d5b8fd79074ab406aae778f979175",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: only default and % signed32 variables are supported; strings must be literals",
+        "filename": "interpreter-93.bas",
+        "line": 1,
+        "column": 6,
+        "basicLine": 1
+      }
+    },
+    {
+      "id": "interpreter:fixed line input and byte input",
+      "filename": "interpreter-94.bas",
+      "sourcePath": "tests/wasm-corpus.mjs",
+      "sourceSha256": "ff2df8e0bb258cb060125d54a017ba8df2e6a3618bbf7a01c6be1e901e54a8ec",
+      "diagnostic": {
+        "severity": "error",
+        "code": "unsupported-graphics-target",
+        "message": "interactive graphics require a WASM application or an opted-in native C99 application and a graphics host",
+        "filename": "interpreter-94.bas",
+        "line": 3,
+        "column": 12,
+        "basicLine": 3
+      }
+    },
+    {
+      "id": "interpreter:raw VDU bytes",
+      "filename": "interpreter-95.bas",
+      "sourcePath": "tests/wasm-corpus.mjs",
+      "sourceSha256": "866ec67074c5a0dd620210f01266ab226cba5a868e874464207b1e273b11bd8b",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: statement vdu is outside the compact integer subset",
+        "filename": "interpreter-95.bas",
+        "line": 1,
+        "column": 1,
+        "basicLine": 1
+      }
+    },
+    {
+      "id": "interpreter:handled BASIC errors",
+      "filename": "interpreter-96.bas",
+      "sourcePath": "tests/wasm-corpus.mjs",
+      "sourceSha256": "dccc12821ca58d732695329285f0879dd9758ca81e06e80e651d5cdfdd0c5965",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: ON ERROR handling requires the full C99 profile",
+        "filename": "interpreter-96.bas",
+        "line": 1,
+        "column": 1,
+        "basicLine": 1
+      }
+    },
+    {
+      "id": "formatting:initial format binding and default conversions",
+      "filename": "formatting-99.bas",
+      "sourcePath": "tests/compiler-format-fixtures.mjs",
+      "sourceSha256": "0f4375e57b4c21c96bb8e683273dc39035b5fdab39e015700f4574c8a71786f1",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: only default and % signed32 variables are supported; strings must be literals",
+        "filename": "formatting-99.bas",
+        "line": 2,
+        "column": 8,
+        "basicLine": 2
+      }
+    },
+    {
+      "id": "formatting:fixed fields, comma alignment and semicolon suppression",
+      "filename": "formatting-100.bas",
+      "sourcePath": "tests/compiler-format-fixtures.mjs",
+      "sourceSha256": "7b18ad25150d8d8511c174b5880566c7c9179de05e42142eef21782f94a37b24",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: only default and % signed32 variables are supported; strings must be literals",
+        "filename": "formatting-100.bas",
+        "line": 2,
+        "column": 1,
+        "basicLine": 2
+      }
+    },
+    {
+      "id": "formatting:general precision, default precision and ignored mode bits",
+      "filename": "formatting-101.bas",
+      "sourcePath": "tests/compiler-format-fixtures.mjs",
+      "sourceSha256": "44c531c66b343c328d544ed178ac3d721e237c741912f9a09b269ebaf8ec3267",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: only default and % signed32 variables are supported; strings must be literals",
+        "filename": "formatting-101.bas",
+        "line": 2,
+        "column": 1,
+        "basicLine": 2
+      }
+    },
+    {
+      "id": "formatting:exponential precision and padded exponent fields",
+      "filename": "formatting-102.bas",
+      "sourcePath": "tests/compiler-format-fixtures.mjs",
+      "sourceSha256": "e0228223fabeca84851511eb5cb49e358c2bbc48c4c4d3074765f13c5def24a7",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: only default and % signed32 variables are supported; strings must be literals",
+        "filename": "formatting-102.bas",
+        "line": 2,
+        "column": 1,
+        "basicLine": 2
+      }
+    },
+    {
+      "id": "formatting:STR formatting opt-in and decimal commas",
+      "filename": "formatting-103.bas",
+      "sourcePath": "tests/compiler-format-fixtures.mjs",
+      "sourceSha256": "37066d83339d7c5be6c0238a4efee89d1ae5cfa9948afb73c2a001e66c60636a",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: only default and % signed32 variables are supported; strings must be literals",
+        "filename": "formatting-103.bas",
+        "line": 2,
+        "column": 1,
+        "basicLine": 2
+      }
+    },
+    {
+      "id": "formatting:fixed rounding and signed zero",
+      "filename": "formatting-104.bas",
+      "sourcePath": "tests/compiler-format-fixtures.mjs",
+      "sourceSha256": "0e97393c8355f0c13a6583e4a29e6e0a694d01776a9ad5eb4c69547eb1bbb0b8",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: only default and % signed32 variables are supported; strings must be literals",
+        "filename": "formatting-104.bas",
+        "line": 2,
+        "column": 1,
+        "basicLine": 2
+      }
+    },
+    {
+      "id": "formatting:exact large integers at high general precision",
+      "filename": "formatting-105.bas",
+      "sourcePath": "tests/compiler-format-fixtures.mjs",
+      "sourceSha256": "e707e769978f51d5c72a22d69a28b490f844873e2ed6be0a5086682b84442271",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: only default and % signed32 variables are supported; strings must be literals",
+        "filename": "formatting-105.bas",
+        "line": 2,
+        "column": 1,
+        "basicLine": 2
+      }
+    },
+    {
+      "id": "formatting:all precision bytes and results beyond the local buffer",
+      "filename": "formatting-106.bas",
+      "sourcePath": "tests/compiler-format-fixtures.mjs",
+      "sourceSha256": "8033a06cde9eec1be4bf9f0a7cab63721169e6186a96aad47d04c6f0783604b7",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: only default and % signed32 variables are supported; strings must be literals",
+        "filename": "formatting-106.bas",
+        "line": 2,
+        "column": 1,
+        "basicLine": 2
+      }
+    },
+    {
+      "id": "formatting:negative control word and hexadecimal independence",
+      "filename": "formatting-107.bas",
+      "sourcePath": "tests/compiler-format-fixtures.mjs",
+      "sourceSha256": "7b2fd697aeb47450ea7ae41370b8126ff8c00eb59763c75f11774e0f3ad63e59",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: only default and % signed32 variables are supported; strings must be literals",
+        "filename": "formatting-107.bas",
+        "line": 2,
+        "column": 1,
+        "basicLine": 2
+      }
+    },
+    {
+      "id": "formatting:localized formatting control and caller width restoration",
+      "filename": "formatting-108.bas",
+      "sourcePath": "tests/compiler-format-fixtures.mjs",
+      "sourceSha256": "a89db4ffab9e803a55c08b20e59eced3f5bbd4637fa42d24afb3f4e4c3e05aa7",
+      "diagnostic": {
+        "severity": "error",
+        "code": "target-profile",
+        "message": "portable-integer profile: user PROC/FN definitions require the full C99 profile",
+        "filename": "formatting-108.bas",
+        "line": 8,
+        "column": 1,
+        "basicLine": 8
+      }
+    }
+  ]
+}

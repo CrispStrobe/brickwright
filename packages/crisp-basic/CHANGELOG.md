@@ -132,8 +132,8 @@ and [VALIDATION.md](VALIDATION.md) for the exact scope of each gate.
   unfinished string operands. Failed whole-array operands release staged
   values and retained destinations before error transfer. Full original
   counterexamples, native/WASM anchors and portable Windows coverage accompany
-  the changes; remaining null-array and DATA parser limits stay explicit in
-  [PLAN Priority 14](PLAN.md#priority-14-deferred-ack-c89-profile--next-wave-corpus-compatibility).
+  the changes. The [array and DATA qualification record](https://github.com/CrispStrobe/crispbasic/blob/22f41d2157fd474398303acd7b9759ce752158ae/validation/array-data-errors-20261203/README.md#remaining-boundaries)
+  names the null-array and DATA parser limits at that revision.
 - **BASIC-line debugger breakpoints**: the native session API accepts
   `setBreakpoints(lines, {lineKind: 'basic'})`, and the CLI accepts
   `--line-kind basic`. Both select BASIC source numbers while preserving
@@ -252,8 +252,8 @@ publication and downstream supplier adoption remain separate work.
   across selected CI tiers before merging to `main`.
 
 ### Qualification Milestone (`944b88cc` / `7039cfc`)
-- The implementation and qualification checklists for Priorities 1–10 in
-  [PLAN.md](PLAN.md) are complete within their recorded scopes. Supplier
+- The [qualification snapshot for Priorities 1–10](https://github.com/CrispStrobe/crispbasic/blob/7039cfc71244b340274905fa7d93f06b7da0b8d7/PLAN.md)
+  records the scope completed at this milestone. Supplier
   `944b88cc` passed all 26 required hosted jobs, including native and WASM
   execution, Windows/macOS compiler and portable CLI routes, ARM CPU emulation,
   and Chromium/Firefox/WebKit SDL graphics. The Markdown-only follow-through

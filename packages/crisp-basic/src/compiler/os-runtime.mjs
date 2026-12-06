@@ -166,19 +166,26 @@ static const unsigned char *cb_os_setup(unsigned char *dst, const unsigned char 
 }
 #ifdef CB_GRAPHICS_HOST
 static unsigned char cb_host_text_bytes[65536];
-/* Operation 41: [selector, offset] -> [length, bytes offset..+3, +4..+7]. */
+/* The pipe renderer returns two words of text per operation 41.
+ * The in-process renderer's operation 54 fills its sixteen-word reply. */
 static size_t cb_host_text_read(int32_t selector) {
-    int32_t args[2], results[3];
+#if defined(CRISPBASIC_SDL_IN_PROCESS)
+    enum { operation = 54, result_words = 16 };
+#else
+    enum { operation = 41, result_words = 3 };
+#endif
+    const size_t chunk_bytes = (result_words - 1) * 4;
+    int32_t args[2], results[result_words];
     size_t length = 0, offset = 0, i;
     do {
         args[0] = selector; args[1] = (int32_t)offset;
-        cb_platform_graphics_request(41, args, 2, results, 3);
+        cb_platform_graphics_request(operation, args, 2, results, result_words);
         if (results[0] < 0 || results[0] > 65536 || (offset && (size_t)results[0] != length))
             cb_fail("graphics host text length is invalid");
         length = (size_t)results[0];
-        for (i = 0; i < 8 && offset + i < length; i++)
+        for (i = 0; i < chunk_bytes && offset + i < length; i++)
             cb_host_text_bytes[offset + i] = (unsigned char)((uint32_t)results[1 + i / 4] >> (8 * (i % 4)));
-        offset += 8;
+        offset += chunk_bytes;
     } while (offset < length);
     return length;
 }

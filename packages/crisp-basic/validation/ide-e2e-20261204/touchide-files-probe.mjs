@@ -56,3 +56,19 @@ BPUT#f%,message$+CHR$10;
 CLOSE#f%
 ENDPROC
 `;
+
+// With a single document, the fourth row follows the three navigation entries.
+// TouchIDE spaces rows at three graphics font heights in its file list.
+export const tapPointer = `WHEN 5:
+tapPolls%+=1
+CASE tapPolls% OF
+WHEN 4:
+OSCLI "SCREENSAVE tap-target.bmp"
+tapY%=2*@vdu%!212-2-10*@vdu%!220
+r%(0)=40:r%(1)=tapY%:r%(2)=4
+WHEN 5:
+r%(0)=40:r%(1)=tapY%:r%(2)=0
+OTHERWISE:
+MOUSE r%(0),r%(1),r%(2)
+ENDCASE
+rc%=3`;

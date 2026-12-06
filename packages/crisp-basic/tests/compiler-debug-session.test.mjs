@@ -344,6 +344,369 @@ test('debug snapshots preserve exact int64, real precision and all BASIC string 
     await binaryDebug.terminate();
 });
 
+test('array element watches read exact values and current LOCAL bindings without executing BASIC', posix, async t => {
+    const zeroAxes = Array(32).fill(0);
+    const bytes = Buffer.from(Array.from({length: 256}, (_, index) => index)).toString('latin1');
+    for (const numericProfile of ['native-bbcsdl', 'binary64']) {
+        const binary64 = numericProfile === 'binary64' || ['arm', 'arm64'].includes(process.arch);
+        const source = [
+            `10 DIM Grid%%(1,2),grid%%(2),bytes$(1),real#(1),wide(0),edges%(${zeroAxes.join(',')})`,
+            '20 Grid%%=41:Grid%%(0,2)=7:Grid%%(1,0)=11:Grid%%(1,2)=9007199254740993:grid%%(1)=-13',
+            '30 FOR b%=0 TO 255:bytes$(0)+=CHR$(b%):NEXT:real#(0)=1.25:real#(1)=-1E-400',
+            `40 wide(0)=VAL(STRING$(${binary64 ? 309 : 4933},"9")):edges%(${zeroAxes.join(',')})=79`,
+            '45 DIM `ticks&(0):`ticks&(0)=255',
+            '50 PROCshadow',
+            '60 PRINT ;Grid%%;":";Grid%%(1,2)=9007199254740993;":";LEN(bytes$(0));":";real#(1);":";wide(0)',
+            '70 END',
+            '100 DEF PROCshadow',
+            '110 LOCAL Grid%%()',
+            '120 DIM Grid%%(1)',
+            '130 Grid%%(1)=-9007199254740993',
+            '140 PRINT ;Grid%%(1)=-9007199254740993',
+            '150 ENDPROC'
+        ].join('\n') + '\n';
+        const {executable} = await build(t, source, {numericProfile});
+        const debug = session(t, executable);
+        await debug.waitForStop();
+        assert.equal(await debug.inspectElement('Grid%%', [1, 2]), null);
+        debug.setBreakpoints([50, 60, 120, 140], {lineKind: 'basic'});
+        debug.continue();
+        assert.equal((await debug.waitForStop()).basicLine, 50);
+
+        const scalarSnapshot = await debug.inspect();
+        assert.deepEqual(await debug.listArrays(), ['Grid%%', '`ticks&', 'bytes$', 'edges%', 'grid%%', 'real#', 'wide']);
+        assert.deepEqual(scalarSnapshot.find(v => v.name === 'Grid%%'),
+            {name: 'Grid%%', kind: 'integer', value: '41'});
+        for (const [name, indices, kind, value] of [
+            ['Grid%%', [0, 0], 'integer', '0'], ['Grid%%', [0, 2], 'integer', '7'],
+            ['Grid%%', [1, 0], 'integer', '11'], ['Grid%%', [1, 2], 'integer', '9007199254740993'],
+            ['grid%%', [1], 'integer', '-13'], ['edges%', zeroAxes, 'integer', '79'], ['`ticks&', [0], 'integer', '255'],
+            ['bytes$', [0], 'string', bytes], ['bytes$', [1], 'string', ''],
+            ['real#', [0], 'real', '1.25'], ['real#', [1], 'real', '-0'], ['wide', [0], 'real', 'inf']
+        ]) {
+            assert.deepEqual(await debug.inspectElement(name, indices), {kind, value}, `${name}(${indices})`);
+        }
+        for (const [name, indices] of [
+            ['Grid%%', [2, 0]], ['Grid%%', [0, 3]], ['Grid%%', [0]], ['Grid%%', [0, 0, 0]],
+            ['GRID%%', [1, 2]], ['b%', [0]], ['missing$', [0]], ['bytes$', [0x7fffffff]]
+        ]) {
+            assert.equal(await debug.inspectElement(name, indices), null, `${name}(${indices})`);
+        }
+        for (const [name, indices] of [
+            ['Grid%%(1,2)', [0]], ['bytes$', []], ['grid%%', [-1]], ['grid%%', [1.5]],
+            ['grid%%', ['b%']], ['bytes$', [0x80000000]], ['edges%', Array(33).fill(0)]
+        ]) {
+            await assert.rejects(async () => debug.inspectElement(name, indices));
+        }
+
+        const pendingElement = debug.inspectElement('bytes$', [0]);
+        assert.throws(() => debug.inspect(), /pending/);
+        assert.throws(() => debug.continue(), /pending/);
+        assert.deepEqual(await pendingElement, {kind: 'string', value: bytes});
+        const pendingScalars = debug.inspect();
+        await assert.rejects(async () => debug.inspectElement('bytes$', [1]), /pending/);
+        assert.deepEqual(await pendingScalars, scalarSnapshot);
+
+        debug.continue();
+        assert.equal((await debug.waitForStop()).basicLine, 120);
+        assert.equal(await debug.inspectElement('Grid%%', [1, 2]), null);
+        debug.continue();
+        assert.equal((await debug.waitForStop()).basicLine, 140);
+        assert.deepEqual(await debug.inspectElement('Grid%%', [1]), {kind: 'integer', value: '-9007199254740993'});
+        assert.equal(await debug.inspectElement('Grid%%', [1, 2]), null);
+        debug.continue();
+        assert.equal((await debug.waitForStop()).basicLine, 60);
+        assert.deepEqual(await debug.inspectElement('Grid%%', [1, 2]), {kind: 'integer', value: '9007199254740993'});
+        debug.continue();
+        await assert.rejects(async () => debug.inspectElement('Grid%%', [1, 2]), /stopped/);
+        const done = await debug.waitForExit();
+        assert.equal(done.exitCode, 0, done.stderr.toString());
+        assert.equal(done.stdout.toString('latin1'), '-1\r\n41:-1:256:-0:INF\r\n');
+        assert.equal(done.stderr.length, 0);
+    }
+});
+
+test('structure field inspection follows LOCAL and formal bindings without advancing the program', posix, async t => {
+    const source = [
+        '10 DIM Rec{n%%(1),n%%,0$,real#,vec%(1),child{x%}}',
+        '20 Rec.n%%=9007199254740993:Rec.n%%(0)=7:Rec.0$=CHR$(0)+CHR$(255):Rec.real#=1.25',
+        '30 PROCshadow(Rec{})',
+        '40 PRINT ;Rec.n%%=9007199254740993;":";LEN(Rec.0$);":";Rec.n%%(0)',
+        '50 END',
+        '100 DEF PROCshadow(alias{})',
+        '110 LOCAL Rec{}',
+        '120 DIM Rec{n%%,0$}',
+        '130 Rec.n%%=-9007199254740993', '135 Rec.0$="local"',
+        '140 PRINT ;Rec.n%%=-9007199254740993;":";Rec.0$',
+        '150 ENDPROC'
+    ].join('\n') + '\n';
+    for (const numericProfile of ['native-bbcsdl', 'binary64']) {
+        const {executable} = await build(t, source, {numericProfile});
+        const debug = session(t, executable);
+        await debug.waitForStop();
+        assert.equal(await debug.inspectField('Rec', 'n%%'), null);
+        const stops = [
+            [30, '9007199254740993', '\x00\xff', false],
+            [120, null, null, true], [130, '0', '', true],
+            [140, '-9007199254740993', 'local', true], [40, '9007199254740993', '\x00\xff', false]
+        ];
+        debug.setBreakpoints(stops.map(([line]) => line), {lineKind: 'basic'});
+        for (const [line, integer, string, inProc] of stops) {
+            debug.continue();
+            assert.equal((await debug.waitForStop()).basicLine, line);
+            assert.deepEqual(await debug.inspectField('Rec', 'n%%'), integer === null ? null : {kind: 'integer', value: integer});
+            assert.deepEqual(await debug.inspectField('Rec', '0$'), string === null ? null : {kind: 'string', value: string});
+            assert.deepEqual(await debug.inspectField('alias', 'n%%'), inProc ? {kind: 'integer', value: '9007199254740993'} : null);
+            assert.deepEqual(await debug.inspectField('Rec', 'real#'), inProc ? null : {kind: 'real', value: '1.25'});
+        }
+        for (const [name, field] of [['rec', 'n%%'], ['Rec', 'N%%'], ['Rec', 'missing%'], ['Rec', 'vec%'], ['Rec', 'child']])
+            assert.equal(await debug.inspectField(name, field), null, name + '.' + field);
+        const inspecting = debug.inspectField('Rec', '0$');
+        assert.throws(() => debug.continue(), /pending/);
+        assert.deepEqual(await inspecting, {kind: 'string', value: '\x00\xff'});
+        debug.continue();
+        assert.throws(() => debug.inspectField('Rec', 'n%%'), /stopped/);
+        const done = await debug.waitForExit();
+        assert.equal(done.exitCode, 0, done.stderr.toString());
+        assert.equal(done.stdout.toString('latin1'), '-1:local\r\n-1:2:7\r\n');
+        assert.equal(done.stderr.length, 0);
+    }
+});
+
+test('field inspection leaves raw-memory-bound structure members available to BASIC', posix, async t => {
+    const source = [
+        '10 DIM item{n%,text$}', '20 item.n%=7:item.text$="kept"',
+        '30 p%%=^item.n%', '40 !p%%=21',
+        '50 PRINT ;item.n%;":";item.text$', '60 END'
+    ].join('\n') + '\n';
+    const {executable} = await build(t, source);
+    const debug = session(t, executable);
+    await debug.waitForStop();
+    debug.setBreakpoints([30, 50], {lineKind: 'basic'});
+    debug.continue();
+    assert.equal((await debug.waitForStop()).basicLine, 30);
+    assert.deepEqual(await debug.inspectField('item', 'n%'), {kind: 'integer', value: '7'});
+    debug.continue();
+    assert.equal((await debug.waitForStop()).basicLine, 50);
+    assert.equal(await debug.inspectField('item', 'n%'), null);
+    assert.equal(await debug.inspectField('item', 'text$'), null);
+    debug.continue();
+    const done = await debug.waitForExit();
+    assert.equal(done.exitCode, 0, done.stderr.toString());
+    assert.equal(done.stdout.toString('latin1'), '21:kept\r\n');
+});
+
+test('array inspection reports inclusive DIM bounds through nested LOCAL and formal bindings', posix, async t => {
+    const globalBounds = [1, 2, 0];
+    const maxRankBounds = [...Array(31).fill(0), 2];
+    const source = [
+        `10 DIM Grid%(1,2,0),grid%(0),deep%(${maxRankBounds.join(',')})`,
+        '15 DIM bag{n%(3)},rows{(1) n%(3)}',
+        '20 scalar%=99:Grid%=42:Grid%(1,2,0)=7',
+        '30 PROCouter(Grid%())',
+        '40 PRINT ;Grid%;":";DIM(Grid%());":";Grid%(1,2,0)',
+        '50 END',
+        '100 DEF PROCouter(alias%())',
+        '110 LOCAL Grid%()',
+        '120 DIM Grid%(0)',
+        '130 PROCinner',
+        '140 PRINT ;DIM(Grid%(),1);":";alias%(1,2,0)',
+        '150 ENDPROC',
+        '200 DEF PROCinner',
+        '210 LOCAL Grid%()',
+        '220 DIM Grid%(3,1)',
+        '230 PRINT ;DIM(Grid%(),1);":";DIM(Grid%(),2)',
+        '240 ENDPROC'
+    ].join('\n') + '\n';
+
+    for (const numericProfile of ['native-bbcsdl', 'binary64']) {
+        const {executable} = await build(t, source, {numericProfile});
+        const direct = execFileSync(executable, {env: {...process.env, CRISPBASIC_DBG_EVT_FD: '', CRISPBASIC_DBG_CMD_FD: ''}});
+        assert.equal(direct.toString('latin1'), '3:1\r\n0:7\r\n42:3:7\r\n');
+        const debug = session(t, executable);
+        await debug.waitForStop();
+        assert.equal(await debug.inspectArray('Grid%'), null);
+        assert.deepEqual(await debug.listArrays(), []);
+
+        const stops = [
+            // The formal keeps the global array while two LOCAL bindings replace Grid%.
+            [30, globalBounds, null], [120, null, globalBounds], [130, [0], globalBounds],
+            [220, null, globalBounds], [230, [3, 1], globalBounds],
+            [140, [0], globalBounds], [40, globalBounds, null]
+        ];
+        debug.setBreakpoints(stops.map(([line]) => line), {lineKind: 'basic'});
+        for (const [line, bounds, aliasBounds] of stops) {
+            debug.continue();
+            assert.equal((await debug.waitForStop()).basicLine, line);
+            assert.deepEqual(await debug.inspectArray('Grid%'), bounds, `Grid% at ${line}`);
+            assert.deepEqual(await debug.inspectArray('alias%'), aliasBounds, `alias% at ${line}`);
+            const names = [...(bounds ? ['Grid%'] : []), ...(aliasBounds ? ['alias%'] : []), 'deep%', 'grid%'];
+            assert.deepEqual(await debug.listArrays(), names, `visible ordinary arrays at ${line}`);
+            const tail = await debug.inspectArrayPage('Grid%', [1, 2, 0], 1);
+            if (bounds === globalBounds) {
+                assert.deepEqual(tail.cells, [{indices: [1, 2, 0], value: {kind: 'integer', value: '7'}}]);
+                assert.equal(tail.nextIndices, null);
+            } else {
+                assert.equal(tail, null, `the outer cursor must not read through a LOCAL at ${line}`);
+            }
+        }
+        assert.deepEqual(await debug.inspectArray('grid%'), [0]);
+        assert.deepEqual(await debug.inspectArray('deep%'), maxRankBounds);
+        const deepPage = await debug.inspectArrayPage('deep%', [...Array(31).fill(0), 1], 1);
+        assert.deepEqual(deepPage.nextIndices, maxRankBounds);
+        assert.equal((await debug.inspectArrayPage('deep%', deepPage.nextIndices, 1)).nextIndices, null);
+        assert.equal(await debug.inspectArray('GRID%'), null);
+        assert.deepEqual(await debug.inspectElement('Grid%', [1, 2, 0]), {kind: 'integer', value: '7'});
+        debug.continue();
+        const done = await debug.waitForExit();
+        assert.equal(done.exitCode, 0, done.stderr.toString());
+        assert.deepEqual(done.stdout, direct);
+        assert.equal(done.stderr.length, 0);
+    }
+});
+
+test('array discovery follows PRIVATE bindings through a caught error and normal return', posix, async t => {
+    const source = [
+        '10 DIM global%(2)', '20 PROCrun', '30 PRINT ;DIM(global%(),1)', '40 END',
+        '100 DEF PROCrun', '110 PRIVATE global%(),stash$()', '120 DIM global%(0),stash$(1)',
+        '130 ON ERROR LOCAL GOTO 145', '140 ERROR 100,"handled"', '145 PRINT ;ERR', '150 ENDPROC'
+    ].join('\n') + '\n';
+    const {executable} = await build(t, source);
+    const debug = session(t, executable);
+    await debug.waitForStop();
+    debug.setBreakpoints([20, 120, 140, 145, 30], {lineKind: 'basic'});
+    for (const [line, names, bounds] of [
+        [20, ['global%'], [2]], [120, [], null],
+        [140, ['global%', 'stash$'], [0]], [145, ['global%', 'stash$'], [0]],
+        [30, ['global%'], [2]]
+    ]) {
+        debug.continue();
+        assert.equal((await debug.waitForStop()).basicLine, line);
+        assert.deepEqual(await debug.listArrays(), names);
+        assert.deepEqual(await debug.inspectArray('global%'), bounds);
+    }
+    debug.continue();
+    const result = await debug.waitForExit();
+    assert.equal(result.exitCode, 0, result.stderr.toString());
+    assert.equal(result.stdout.toString('latin1'), '100\r\n2\r\n');
+});
+
+test('array discovery preserves all names up to the exact event byte limit', posix, async t => {
+    const longName = 'a'.repeat(2049) + '%';
+    const names = [longName, ...Array.from({length: 65}, (_, i) => 'row' + String(i).padStart(2, '0'))];
+    const declarations = names.slice().reverse().map(name => name + '(0)').join(',');
+    const {executable} = await build(t, `DIM ${declarations}\nEND\n`);
+    const eventBytes = Buffer.byteLength(JSON.stringify({event: 'arrays', names}));
+    const debug = session(t, executable, {maxEventBytes: eventBytes});
+    await debug.waitForStop();
+    await debug.step();
+    assert.deepEqual(await debug.listArrays(), names);
+    assert.throws(() => debug.inspectArray(longName), TypeError);
+    debug.continue();
+    assert.equal((await debug.waitForExit()).exitCode, 0);
+
+    const limited = session(t, executable, {maxEventBytes: eventBytes - 1});
+    await limited.waitForStop();
+    await limited.step();
+    await assert.rejects(limited.listArrays(), /Debug event exceeded/);
+    await assert.rejects(limited.waitForExit(), /Debug event exceeded/);
+});
+
+test('array pages traverse BASIC subscripts at one stop and resume at the first unread cell', posix, async t => {
+    const source = [
+        '10 DIM grid%%(1,0,2),line%(64)',
+        '20 FOR i%=0 TO 1:FOR j%=0 TO 2:grid%%(i%,0,j%)=10*i%+j%:NEXT:NEXT',
+        '30 grid%%(1,0,1)=9007199254740993',
+        '40 PRINT ;grid%%(1,0,1)=9007199254740993',
+        '50 END'
+    ].join('\n') + '\n';
+    const cell = (indices, value) => ({indices, value: {kind: 'integer', value}});
+    for (const numericProfile of ['native-bbcsdl', 'binary64']) {
+        const {executable} = await build(t, source, {numericProfile});
+        const debug = session(t, executable);
+        await debug.waitForStop();
+        assert.equal(await debug.inspectArrayPage('grid%%'), null);
+        debug.setBreakpoints([40], {lineKind: 'basic'});
+        debug.continue();
+        assert.equal((await debug.waitForStop()).basicLine, 40);
+
+        for (const invalid of [0, -1, 65, 1.5, '2'])
+            await assert.rejects(async () => debug.inspectArrayPage('grid%%', null, invalid));
+        for (const invalid of [[], [-1], [1.5], [0x80000000], Array(33).fill(0)])
+            await assert.rejects(async () => debug.inspectArrayPage('grid%%', invalid));
+        for (const cursor of [[0, 0], [0, 1, 0], [0, 0, 3]])
+            assert.equal(await debug.inspectArrayPage('grid%%', cursor), null);
+        assert.equal(await debug.inspectArrayPage('i%'), null);
+
+        const pending = debug.inspectArrayPage('grid%%', null, 4);
+        assert.throws(() => debug.continue(), /pending/);
+        await assert.rejects(async () => debug.inspectArrayPage('line%'), /pending/);
+        const first = await pending;
+        assert.deepEqual(first, {
+            upperBounds: [1, 0, 2],
+            cells: [cell([0, 0, 0], '0'), cell([0, 0, 1], '1'), cell([0, 0, 2], '2'), cell([1, 0, 0], '10')],
+            nextIndices: [1, 0, 1]
+        });
+        const cursor = [...first.nextIndices];
+        const pendingLast = debug.inspectArrayPage('grid%%', cursor);
+        cursor.fill(0);
+        const last = await pendingLast;
+        assert.deepEqual(last, {
+            upperBounds: [1, 0, 2],
+            cells: [cell([1, 0, 1], '9007199254740993'), cell([1, 0, 2], '12')],
+            nextIndices: null
+        });
+        assert.deepEqual(first.nextIndices, [1, 0, 1]);
+
+        const defaultPage = await debug.inspectArrayPage('line%');
+        assert.equal(defaultPage.cells.length, 16);
+        assert.deepEqual(defaultPage.nextIndices, [16]);
+        const fullPage = await debug.inspectArrayPage('line%', [1], 64);
+        assert.deepEqual(fullPage.cells.map(entry => entry.indices[0]), Array.from({length: 64}, (_, i) => i + 1));
+        assert.equal(fullPage.nextIndices, null);
+        debug.continue();
+        const done = await debug.waitForExit();
+        assert.equal(done.exitCode, 0, done.stderr.toString());
+        assert.equal(done.stdout.toString('latin1'), '-1\r\n');
+    }
+});
+
+test('array watches preserve BASIC string descriptors during raw-memory updates', posix, async t => {
+    const source = [
+        '10 DIM a$(2)', '20 a$(0)="sample"', '30 a$(1)="neighbour"', '40 p%%=^a$(0)',
+        '50 save%=!p%%', '60 !p%%=0', '70 t%=1', '80 !p%%=save%', '90 PRINT a$(0)', '100 END'
+    ].join('\n') + '\n';
+    const {executable} = await build(t, source);
+    const debug = session(t, executable);
+    await debug.waitForStop();
+    debug.setBreakpoints([70, 90], {lineKind: 'basic'});
+    debug.continue();
+    assert.equal((await debug.waitForStop()).basicLine, 70);
+    assert.deepEqual(await debug.listArrays(), ['a$']);
+    assert.deepEqual(await debug.inspectArray('a$'), [2]);
+    assert.equal(await debug.inspectElement('a$', [0]), null);
+    assert.deepEqual(await debug.inspectElement('a$', [1]), {kind: 'string', value: 'neighbour'});
+    assert.equal(await debug.inspectElement('a$', [0]), null);
+    assert.deepEqual(await debug.inspectArrayPage('a$'), {
+        upperBounds: [2],
+        cells: [
+            {indices: [0], value: null},
+            {indices: [1], value: {kind: 'string', value: 'neighbour'}},
+            {indices: [2], value: {kind: 'string', value: ''}}
+        ],
+        nextIndices: null
+    });
+    debug.continue();
+    assert.equal((await debug.waitForStop()).basicLine, 90);
+    assert.deepEqual(await debug.inspectArray('a$'), [2]);
+    assert.deepEqual(await debug.inspectElement('a$', [0]), {kind: 'string', value: 'sample'});
+    debug.continue();
+    const done = await debug.waitForExit();
+    assert.equal(done.exitCode, 0, done.stderr.toString());
+    assert.equal(done.stdout.toString('latin1'), 'sample\r\n');
+    assert.equal(done.stderr.length, 0);
+});
+
 test('terminate cancels running code and empty loops, while dispose absorbs pipe closure', {...posix, timeout: 8000}, async t => {
     for (const source of ['REPEAT\nx%=1\nUNTIL FALSE\n', 'REPEAT\nUNTIL FALSE\n']) {
         const {executable} = await build(t, source);
@@ -438,6 +801,24 @@ test('compiled command parser refuses lookalikes, oversized and truncated JSON c
         '{"cmd":"setBasicBreakpoints","lines":[1e1]}\n',
         '{"cmd":"setBasicBreakpoints","lines":[10],"kind":"basic"}\n',
         '{"cmd":"setBasicBreakpoints","lines":[10]',
+        '{"cmd":"listArrays","name":"a%"}\n',
+        '{"cmd":"inspectField","name":"rec"}\n',
+        '{"cmd":"inspectField","name":"rec","field":"field%(0)"}\n',
+        '{"cmd":"inspectField","name":"rec","field":"child.x%"}\n',
+        '{"cmd":"inspectField","name":"rec","field":"x%","extra":1}\n',
+        '{"cmd":"inspectArray"}\n',
+        '{"cmd":"inspectArray","name":""}\n',
+        '{"cmd":"inspectArray","name":"a(0)"}\n',
+        '{"cmd":"inspectArray","name":"x%","indices":[0]}\n',
+        '{"cmd":"inspectElement","name":"a%%","indices":[]}\n',
+        '{"cmd":"inspectElement","name":"a%%","indices":[01]}\n',
+        '{"cmd":"inspectElement","name":"a%%","indices":[-1]}\n',
+        '{"cmd":"inspectElement","name":"a%%","indices":[1e1]}\n',
+        '{"cmd":"inspectElement","name":"a%%","indices":[2147483648]}\n',
+        '{"cmd":"inspectElement","name":"a(0)","indices":[0]}\n',
+        '{"cmd":"inspectElement","indices":[0],"name":"a"}\n',
+        '{"cmd":"inspectElement","name":"a","indices":[0],"extra":1}\n',
+        JSON.stringify({cmd: 'inspectElement', name: 'a', indices: Array(33).fill(0)})+'\n',
         JSON.stringify({cmd: 'setBasicBreakpoints', lines: Array(65).fill(10)})+'\n']) {
         const run = await runRawDebug(executable, command, {end: true});
         assert.equal(run.code, 1);

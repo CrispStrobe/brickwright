@@ -7,8 +7,8 @@ import {createInterface} from 'node:readline';
 import {parseArgs} from 'node:util';
 import {CompileError, compileSource} from './compiler/index.mjs';
 import {buildCompiledC} from './compiler-targets.mjs';
-import {createCompiledDebugSession} from './compiled-debug-session.mjs';
-import {MAX_DEBUG_COMMAND_BYTES, MAX_DEBUG_LINE, validateBreakpoints} from './debug-protocol.mjs';
+import {createCompiledDebugSession, DEFAULT_DEBUG_PAGE_CELLS, MAX_DEBUG_PAGE_CELLS} from './compiled-debug-session.mjs';
+import {encodeDebugCommand, MAX_DEBUG_COMMAND_BYTES, MAX_DEBUG_LINE, validateBreakpoints} from './debug-protocol.mjs';
 import {sourceFromFileBytes} from './file-source.mjs';
 import {SOURCE_LIMITS} from './source.mjs';
 
@@ -19,12 +19,26 @@ const COMMAND_NAMES = Object.freeze({
     c: 'continue', continue: 'continue', s: 'step', step: 'step',
     n: 'next', next: 'next', o: 'stepout', out: 'stepout', stepout: 'stepout',
     v: 'inspect', vars: 'inspect', inspect: 'inspect', p: 'print', print: 'print',
+    arrays: 'arrays', dims: 'dims', page: 'page',
     w: 'watch', watch: 'watch', unwatch: 'unwatch', where: 'where', bt: 'where',
     l: 'list', list: 'list', q: 'quit', quit: 'quit', h: 'help', help: 'help'
 });
 
 function commandError(message) {
     return Object.assign(new Error(message), {code: 'debug-command'});
+}
+
+function validateInspectionCommand(cmd, payload) {
+    try { encodeDebugCommand(cmd, payload); }
+    catch (error) { throw commandError(error.message); }
+}
+
+function parseArrayElement(selector) {
+    const match = /^([^\s()]+)\s*\(\s*(\d+(?:\s*,\s*\d+)*)\s*\)$/.exec(selector);
+    if (!match) throw commandError('Expected an array name and literal decimal indices, such as grid%(1,2)');
+    const element = {name: match[1], indices: match[2].split(',').map(Number)};
+    validateInspectionCommand('inspectElement', element);
+    return element;
 }
 
 function parseCommand(raw, lineKind = 'physical') {
@@ -34,10 +48,37 @@ function parseCommand(raw, lineKind = 'physical') {
     const key = name.toLowerCase();
     if (!Object.hasOwn(COMMAND_NAMES, key)) throw commandError(`Unknown debug command "${name}"`);
     const verb = COMMAND_NAMES[key];
-    const required = ['break', 'print', 'watch'].includes(verb);
+    if (verb === 'page') {
+        const args = /^([^\s()]+(?:\s*\([^()]*\))?)(?:\s+(\S+))?$/.exec(rest.join(' '));
+        if (!args) throw commandError('Expected page NAME [COUNT] or page NAME(i,j) [COUNT]');
+        const [, selector, count] = args;
+        const limit = count === undefined ? DEFAULT_DEBUG_PAGE_CELLS : Number(count);
+        if (count !== undefined && (!/^\d+$/.test(count) || !Number.isSafeInteger(limit) || limit < 1 || limit > MAX_DEBUG_PAGE_CELLS))
+            throw commandError(`Page count must be an integer from 1 to ${MAX_DEBUG_PAGE_CELLS}`);
+        const element = selector.includes('(') ? parseArrayElement(selector) : null;
+        if (!element) validateInspectionCommand('inspectElement', {name: selector, indices: [0]});
+        return {verb, rest: [element?.name ?? selector], element, limit};
+    }
+    if (['print', 'watch', 'unwatch'].includes(verb)) {
+        const selector = rest.join(' ');
+        if (selector.includes('.')) {
+            const parts = /^([^\s.]+)\.([^\s.]+)$/.exec(selector);
+            if (!parts) throw commandError('Expected a scalar structure field, such as record.count%');
+            const selection = {name: parts[1], field: parts[2]};
+            validateInspectionCommand('inspectField', selection);
+            return {verb, rest: [selector], selection};
+        }
+        if (/[()]/.test(selector)) {
+            const element = parseArrayElement(selector);
+            // Equivalent spellings share one watch slot and one transcript key.
+            return {verb, rest: [`${element.name}(${element.indices.join(',')})`], selection: element};
+        }
+    }
+    const required = ['break', 'print', 'watch', 'dims'].includes(verb);
     const optional = ['clear', 'unwatch'].includes(verb);
     if (rest.length < (required ? 1 : 0) || rest.length > (required || optional ? 1 : 0))
         throw commandError(`Invalid arguments for debug command "${name}"`);
+    if (verb === 'dims') validateInspectionCommand('inspectArray', {name: rest[0]});
     const maxLine = lineKind === 'basic' ? SOURCE_LIMITS.maxBasicLine : MAX_DEBUG_LINE;
     if (['break', 'clear'].includes(verb) && rest.length &&
         (!/^[0-9]+$/.test(rest[0]) || !Number.isSafeInteger(Number(rest[0])) ||
@@ -57,7 +98,7 @@ and run an interactive or scripted debugging session.
   --input FILE        Supply program stdin bytes from a file
   --allow-file-io     Opt in to native managed file I/O
   --cc PATH           C compiler executable (passed without a shell)
-  --timeout MS        Session timeout in milliseconds (default 30000)
+  --timeout MS        Compilation and debug session timeout (default 30000 ms each)
   --json              Emit machine-readable session transcript as JSON
   --help              Show this help
 
@@ -69,7 +110,11 @@ Interactive commands:
   n, next             Step over PROC/FN calls
   o, out, stepout     Step out of the current PROC/FN
   v, vars, inspect    Inspect live defined scalar variables
-  p, print VAR        Print one scalar variable's current value
+  p, print VAR        Read a scalar, array element grid%(1,2), or field record.count%
+  arrays              List dimensioned ordinary arrays visible at this stop
+  dims NAME           Show the inclusive upper bound of each array dimension
+  page NAME [COUNT]   Show up to COUNT cells (default ${DEFAULT_DEBUG_PAGE_CELLS}, maximum ${MAX_DEBUG_PAGE_CELLS})
+                      Use page NAME(i,j) [COUNT] to start at specific indices
   w, watch VAR        Auto-display VAR at every subsequent stop
   unwatch [VAR]       Remove one watch or all watches
   where, bt           Show current source file, line, call depth, and text
@@ -217,31 +262,47 @@ export async function runDebugCli(
         session = createCompiledDebugSession(exePath, {input: programInput, timeoutMs});
         const stops = [];
         const snapshots = [];
-        const watchNames = new Set();
+        const watches = new Map();
         const watchHistory = [];
         let transcriptBytes = 0;
-        const record = (entries, value) => {
-            const bytes = Buffer.byteLength(JSON.stringify(value));
+        const chargeTranscript = bytes => {
             if (bytes > MAX_TRANSCRIPT_BYTES - transcriptBytes)
                 throw Object.assign(new RangeError(`Debug transcript exceeded ${MAX_TRANSCRIPT_BYTES} bytes`),
                     {code: 'debug-transcript-limit'});
             transcriptBytes += bytes;
+        };
+        const record = (entries, value) => {
+            chargeTranscript(Buffer.byteLength(JSON.stringify(value)));
             entries.push(value);
         };
 
+        const readSelection = selection => selection.field === undefined
+            ? session.inspectElement(selection.name, selection.indices)
+            : session.inspectField(selection.name, selection.field);
+
         const emitWatches = async stop => {
-            if (!watchNames.size) return;
-            const vars = await session.inspect();
-            const byName = new Map(vars.map(v => [v.name, v]));
+            if (!watches.size) return;
             const entry = {line: stop.line, depth: stop.depth, values: Object.create(null)};
-            for (const name of watchNames) {
-                const hit = byName.get(name);
-                entry.values[name] = hit ? {kind: hit.kind, value: hit.value} : null;
+            chargeTranscript(Buffer.byteLength(JSON.stringify(entry)));
+            let scalars, separatorBytes = 0;
+            for (const [name, selection] of watches) {
+                let hit;
+                if (selection) hit = await readSelection(selection);
+                else {
+                    scalars ??= new Map((await session.inspect()).map(v => [v.name, v]));
+                    hit = scalars.get(name);
+                }
+                const value = hit ? {kind: hit.kind, value: hit.value} : null;
+                // Bound the combined entry as each separate response arrives.
+                chargeTranscript(separatorBytes + Buffer.byteLength(JSON.stringify(name)) + 1 +
+                    Buffer.byteLength(JSON.stringify(value)));
+                separatorBytes = 1;
+                entry.values[name] = value;
                 if (!json) {
                     writeOut(`  watch ${name} = ${hit ? `${JSON.stringify(hit.value)} (${hit.kind})` : '(undefined)'}\n`);
                 }
             }
-            record(watchHistory, entry);
+            watchHistory.push(entry);
         };
 
         let rl = null;
@@ -285,15 +346,15 @@ export async function runDebugCli(
                 const rawCmd = await nextCommand();
                 if (rawCmd === null) break;
                 if (!rawCmd) continue;
-                let verb, rest;
+                let verb, rest, element, selection, limit;
                 try {
-                    ({verb, rest} = parseCommand(rawCmd, lineKind));
+                    ({verb, rest, element, selection, limit} = parseCommand(rawCmd, lineKind));
                     if (verb === 'break') {
                         const selected = new Set(breakpoints);
                         selected.add(Number(rest[0]));
                         validateBreakpoints([...selected], breakpointOptions);
                     }
-                    if (verb === 'watch' && !watchNames.has(rest[0]) && watchNames.size >= MAX_WATCHES)
+                    if (verb === 'watch' && !watches.has(rest[0]) && watches.size >= MAX_WATCHES)
                         throw commandError(`At most ${MAX_WATCHES} variable watches are supported`);
                 }
                 catch (error) {
@@ -333,23 +394,54 @@ export async function runDebugCli(
                     }
                 } else if (verb === 'p' || verb === 'print') {
                     const target = rest[0];
-                    if (!target) {
-                        if (!json) writeOut('Usage: print <variable-name>\n');
-                        continue;
+                    let hit;
+                    if (selection) {
+                        const value = await readSelection(selection);
+                        hit = value && {name: target, ...value};
+                    } else {
+                        hit = (await session.inspect()).find(v => v.name === target);
                     }
-                    const vars = await session.inspect();
-                    const hit = vars.find(v => v.name === target);
                     record(snapshots, {line: currentStop.line, depth: currentStop.depth, query: target, variable: hit ?? null});
                     if (!json) {
                         writeOut(`  ${target} = ${hit ? `${JSON.stringify(hit.value)} (${hit.kind})` : '(undefined)'}\n`);
                     }
+                } else if (verb === 'arrays') {
+                    const arrays = await session.listArrays();
+                    record(snapshots, {line: currentStop.line, depth: currentStop.depth, arrays});
+                    if (!json) {
+                        if (!arrays.length) writeOut('(no dimensioned arrays)\n');
+                        for (const name of arrays) writeOut(`  ${name}\n`);
+                    }
+                } else if (verb === 'dims') {
+                    const name = rest[0];
+                    const upperBounds = await session.inspectArray(name);
+                    record(snapshots, {line: currentStop.line, depth: currentStop.depth, name, upperBounds});
+                    if (!json) writeOut(upperBounds === null ? `  ${name} = (unavailable)\n` :
+                        `  DIM ${name}(${upperBounds.join(',')})\n`);
+                } else if (verb === 'page') {
+                    const name = rest[0];
+                    const startIndices = element?.indices ?? null;
+                    const page = await session.inspectArrayPage(name, startIndices, limit);
+                    record(snapshots, {line: currentStop.line, depth: currentStop.depth, name, startIndices, limit, page});
+                    if (!json && page) {
+                        writeOut(`  DIM ${name}(${page.upperBounds.join(',')})\n`);
+                        for (const {indices, value} of page.cells) {
+                            const displayed = value ? `${JSON.stringify(value.value)} (${value.kind})` : '(unavailable)';
+                            writeOut(`  ${name}(${indices.join(',')}) = ${displayed}\n`);
+                        }
+                        writeOut(page.nextIndices ? `  Continue with page ${name}(${page.nextIndices.join(',')}) ${limit}\n` :
+                            '  End of array\n');
+                    } else if (!json) {
+                        const selector = element ? `${name}(${startIndices.join(',')})` : name;
+                        writeOut(`  ${selector} = (unavailable)\n`);
+                    }
                 } else if (verb === 'w' || verb === 'watch') {
                     const target = rest[0];
-                    watchNames.add(target);
+                    watches.set(target, selection);
                     if (!json) writeOut(`Watching ${target}\n`);
                 } else if (verb === 'unwatch') {
-                    if (rest[0]) watchNames.delete(rest[0]);
-                    else watchNames.clear();
+                    if (rest[0]) watches.delete(rest[0]);
+                    else watches.clear();
                     if (!json) writeOut('Watches updated\n');
                 } else if (verb === 'where' || verb === 'bt') {
                     const text = sourceLines[currentStop.line - 1] ?? '';

@@ -335,6 +335,18 @@ test('CrispLib INI lookup emits checked calls only for opted-in applications', (
     }
 });
 
+test('CRC-8/SMBUS is opt-in and consumes two arguments', () => {
+    for (const target of ['native', 'compact-host']) {
+        const options = {target, allowCrispLibCRC8: true};
+        const program = 'PRINT FNclcrc8(0,128)\n';
+        assert.throws(() => compileSource(program, {target}));
+        assert.match(compileSource(program, options).c, /cl_basic_crc8/);
+        assert.throws(() => compileSource('PRINT FNclcrc8(1)\n', options), /expects two arguments/);
+        assert.throws(() => compileSource('END\nDEF FNclcrc8(a,b)=0\n', options), /supplied by CrispLib/);
+        assert.doesNotMatch(compileSource('END\n', options).c, /crc8/);
+    }
+});
+
 test('raw Q8 multiplication is opt-in and consumes two arguments', () => {
     for (const target of ['native', 'compact-host']) {
         const options = {target, allowCrispLibQ8: true};
@@ -360,4 +372,116 @@ test('CrispLib Base64 decoding emits checked calls only for opted-in application
         }
         assert.doesNotMatch(compileSource('END\n', options).c, /bindings\/.*base64/);
     }
+});
+test('CrispLib Base64 encoding emits checked calls only for opted-in applications', () => {
+    for (const target of ['native', 'compact-host']) {
+        const options = {target, allowCrispLibBase64Encode: true};
+        for (const fn of ['FNclb64eput', 'FNclb64eread']) {
+            const source = 'PRINT ' + fn + '(0,12)\n';
+            assert.throws(() => compileSource(source, {target}));
+            assert.match(compileSource(source, options).c, /bindings\/(shared\/base64_encode-stage|basic\/base64_encode-rich)\.h/);
+            assert.throws(() => compileSource('PRINT ' + fn + '(0)\n', options), /expects two arguments/);
+            assert.throws(() => compileSource('END\nDEF ' + fn + '(a,b)=0\n', options), /supplied by CrispLib/);
+        }
+        assert.doesNotMatch(compileSource('END\n', options).c, /bindings\/.*base64_encode/);
+    }
+});
+
+test('CrispLib lowercase hexadecimal encoding emits checked calls only for opted-in applications', () => {
+    for (const target of ['native', 'compact-host']) {
+        const options = {target, allowCrispLibHexEncode: true};
+        for (const fn of ['FNclhexeput', 'FNclhexeread']) {
+            const source = 'PRINT ' + fn + '(0,12)\n';
+            assert.throws(() => compileSource(source, {target}));
+            assert.match(compileSource(source, options).c, /bindings\/(shared\/hex_encode-stage|basic\/hex_encode-rich)\.h/);
+            assert.throws(() => compileSource('PRINT ' + fn + '(0)\n', options), /expects two arguments/);
+            assert.throws(() => compileSource('END\nDEF ' + fn + '(a,b)=0\n', options), /supplied by CrispLib/);
+        }
+        assert.doesNotMatch(compileSource('END\n', options).c, /bindings\/.*hex_encode/);
+    }
+});
+
+test('Gregorian month lengths reserve the API only when selected', () => {
+    const source = 'PRINT FNcldaysinmonth(2000,2)\n';
+    const definition = 'DEF FNcldaysinmonth(y,m)=99\n';
+    for (const target of ['native', 'compact-host']) {
+        const options = {target, allowCrispLibCalendar: true};
+        assert.throws(() => compileSource(source, {target}), /FNcldaysinmonth/);
+        assert.match(compileSource(source, options).c, /cl_basic_days_in_month/);
+        assert.throws(() => compileSource('PRINT FNcldaysinmonth(1)\n', options), /expects two arguments/);
+        assert.throws(() => compileSource('END\n' + definition, options), /supplied by CrispLib/);
+        assert.doesNotMatch(compileSource('END\n', options).c, /calendar/);
+    }
+});
+
+test('calendar date validation checks all three inputs and respects user-defined functions', () => {
+    const source = 'PRINT FNcldatevalid(2000,2,29)\n';
+    const definition = 'DEF FNcldatevalid(year,month,day)=7\n';
+    for (const target of ['native', 'compact-host']) {
+        const options = {target, allowCrispLibCalendar: true};
+        assert.match(compileSource(source, options).c, /cl_basic_date_valid/);
+        assert.throws(() => compileSource('PRINT FNcldatevalid(2000,2)\n', options), /expects three arguments/);
+        assert.throws(() => compileSource('PRINT FNcldatevalid(2000,2,29,1)\n', options), /expects three arguments/);
+        assert.throws(() => compileSource('END\n' + definition, options), /supplied by CrispLib/);
+        assert.throws(() => compileSource(source, {target}), /FNcldatevalid/);
+        if (target === 'native')
+            assert.doesNotMatch(compileSource(source + 'END\n' + definition, {target}).c, /cl_basic_date_valid/);
+    }
+});
+
+test('ceiling division is intrinsic only for opted-in programs that call it', () => {
+    const source = 'PRINT FNclceildiv(84,30)\n';
+    const definition = 'DEF FNclceildiv(a,b)=99\n';
+    for (const target of ['native', 'compact-host']) {
+        const options = {target, allowCrispLibCeildiv: true};
+        assert.throws(() => compileSource(source, {target}), /FNclceildiv/);
+        assert.match(compileSource(source, options).c, /cl_basic_ceildiv/);
+        assert.throws(() => compileSource('PRINT FNclceildiv(1)\n', options), /expects two arguments/);
+        assert.throws(() => compileSource('PRINT FNclceildiv(1,2,3)\n', options), /expects two arguments/);
+        assert.throws(() => compileSource('END\n' + definition, options), /supplied by CrispLib/);
+        assert.doesNotMatch(compileSource('END\n', options).c, /bindings\/basic\/ceildiv/);
+    }
+    assert.doesNotMatch(compileSource(source + 'END\n' + definition).c, /cl_basic_ceildiv/);
+});
+
+test('GCD is intrinsic only for opted-in programs that call it', () => {
+    const source = 'PRINT FNclgcd(84,30)\n';
+    const definition = 'DEF FNclgcd(a,b)=99\n';
+    for (const target of ['native', 'compact-host']) {
+        const options = {target, allowCrispLibGcd: true};
+        assert.throws(() => compileSource(source, {target}), /FNclgcd/);
+        assert.match(compileSource(source, options).c, /cl_basic_gcd/);
+        assert.throws(() => compileSource('PRINT FNclgcd(1)\n', options), /expects two arguments/);
+        assert.throws(() => compileSource('END\n' + definition, options), /supplied by CrispLib/);
+        assert.doesNotMatch(compileSource('END\n', options).c, /bindings\/basic\/gcd/);
+    }
+    assert.doesNotMatch(compileSource(source + 'END\n' + definition).c, /cl_basic_gcd/);
+});
+
+test('16-bit population count is intrinsic only for opted-in programs that call it', () => {
+    const source = 'PRINT FNclpopcount16(84,30)\n';
+    const definition = 'DEF FNclpopcount16(a,b)=99\n';
+    for (const target of ['native', 'compact-host']) {
+        const options = {target, allowCrispLibPopcount16: true};
+        assert.throws(() => compileSource(source, {target}), /FNclpopcount16/);
+        assert.match(compileSource(source, options).c, /cl_basic_popcount16/);
+        assert.throws(() => compileSource('PRINT FNclpopcount16(1)\n', options), /expects two arguments/);
+        assert.throws(() => compileSource('END\n' + definition, options), /supplied by CrispLib/);
+        assert.doesNotMatch(compileSource('END\n', options).c, /bindings\/basic\/popcount16/);
+    }
+    assert.doesNotMatch(compileSource(source + 'END\n' + definition).c, /cl_basic_popcount16/);
+});
+
+test('integer square root reserves only the opted-in function and requires one argument', () => {
+    const source = 'PRINT FNclisqrt(81)\n';
+    const definition = 'DEF FNclisqrt(n)=99\n';
+    for (const target of ['native', 'compact-host']) {
+        const options = {target, allowCrispLibIsqrt: true};
+        assert.throws(() => compileSource(source, {target}), /FNclisqrt/);
+        assert.match(compileSource(source, options).c, /cl_basic_isqrt/);
+        assert.throws(() => compileSource('PRINT FNclisqrt(81,9)\n', options), /expects one argument/);
+        assert.throws(() => compileSource('END\n' + definition, options), /supplied by CrispLib/);
+        assert.doesNotMatch(compileSource('END\n', options).c, /bindings\/basic\/isqrt/);
+    }
+    assert.doesNotMatch(compileSource(source + 'END\n' + definition).c, /cl_basic_isqrt/);
 });

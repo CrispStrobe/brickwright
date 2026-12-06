@@ -79,3 +79,36 @@ NEXT
 `;
     return source.slice(0, start) + adjusted + measure + source.slice(end);
 }
+
+export function writeSDLIDEColourSwatches(source) {
+    const savePalette = 'IF BB4W% SYS "GetPaletteEntries", @hpal%, 0, 1, ^savpal% ELSE savpal% = !@hpal%\n';
+    const restorePalette = 'IF BB4W% SYS "SetPaletteEntries", @hpal%, 0, 1, ^savpal% ELSE !@hpal% = savpal%\n';
+    const draw = 'COLOUR 0, r&, g&, b&\nGCOL 0 : RECTANGLE FILL 0, 0, 32, 32\n';
+    const capture = 'OSCLI "gsave """ + bmp$ + """ 0, 0, 32, 32"';
+    if (![savePalette, restorePalette, draw, capture].every(anchor => source.split(anchor).length === 2))
+        throw new Error('Locked SDLIDE colour swatch construction no longer matches');
+
+    // Match *GSAVE's 24-bit BMP layout. Each row has sixteen BGR pixels
+    // and needs no padding. Every row of a solid swatch is identical.
+    const size = 16, pixels = size * size, header = Buffer.alloc(54);
+    header.write('BM');
+    header.writeUInt32LE(header.length + pixels * 3, 2);
+    header.writeUInt32LE(header.length, 10);
+    header.writeUInt32LE(40, 14);
+    header.writeInt32LE(size, 18);
+    header.writeInt32LE(size, 22);
+    header.writeUInt16LE(1, 26);
+    header.writeUInt16LE(24, 28);
+    const bytes = header.toString('latin1').match(/\0+|[^\0]/g)
+        .map(run => run.length === 1 ? `CHR$${run.charCodeAt(0)}` : `STRING$(${run.length},CHR$0)`).join('+');
+    return source.replace(savePalette, '').replace(restorePalette, '').replace(draw, '')
+        .replace(capture, 'PROCcrisp_swatch(bmp$, r&, g&, b&)') + `
+DEF PROCcrisp_swatch(path$, red%, green%, blue%)
+LOCAL channel%, header$
+header$=${bytes}
+channel%=OPENOUT(path$)
+BPUT#channel%,header$+STRING$(${pixels},CHR$blue%+CHR$green%+CHR$red%);
+CLOSE#channel%
+ENDPROC
+`;
+}

@@ -10,6 +10,22 @@ export function patchSDLSource(path, original, {platform} = {}) {
         replace('#include "bbcsdl.h"', '#include "bbcsdl.h"\n#include "source-loader.h"\nint crisp_sdl_batch_mode = 0;');
         if (platform === 'win32') replace('#define realpath(N,R) _fullpath((R),(N),_MAX_PATH)',
             '#define realpath(N,R) crisp_sdl_realpath((N),(R))');
+        if (platform === 'darwin') {
+            replace('int bBackground = 0 ;', `int bBackground = 0 ;
+static SDL_atomic_t crisp_mode_resize;
+
+/* A VDU mode change requests its own window size on the display thread.
+ * Keep resize notifications, but leave the live-resize delay for window
+ * events raised outside this synchronous call. */
+void crisp_sdl_set_mode_window_size(SDL_Window *window, int width, int height)
+{
+    SDL_AtomicSet(&crisp_mode_resize, 1);
+    SDL_SetWindowSize(window, width, height);
+    SDL_AtomicSet(&crisp_mode_resize, 0);
+}`);
+            replace('case SDL_WINDOWEVENT_SIZE_CHANGED:\n\t\t\tbBackground = -FGDLY ;',
+                'case SDL_WINDOWEVENT_SIZE_CHANGED:\n\t\t\tif (!SDL_AtomicGet(&crisp_mode_resize)) bBackground = -FGDLY ;');
+        }
         if (platform === 'darwin') replace('GetTempPath (MAX_PATH, szTempDir) ;',
             `/* The IDE and its debugger share files in @tmp$. Keep child
      * interpreters in the same private directory as their launcher. */
@@ -85,6 +101,9 @@ static void sendg (short ch)
 {
 	int dx = graphics_advance (ch) ;`);
         if (platform === 'darwin') {
+            replace('SDL_SetWindowSize (hwndProg, wx, wy) ;',
+                'extern void crisp_sdl_set_mode_window_size(SDL_Window *, int, int);\n' +
+                '        crisp_sdl_set_mode_window_size(hwndProg, wx, wy);');
             replace('static void plotns (', `/* SDL's arithmetic blend modes cannot implement bitwise GCOL. On macOS
  * glLogicOp can also resolve when SDL renders without an active GL context.
  * Apply the exact operation to the existing pixels for filled rectangles,

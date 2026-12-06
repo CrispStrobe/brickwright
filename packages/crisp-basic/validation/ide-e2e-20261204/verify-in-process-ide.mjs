@@ -1,34 +1,80 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
-import {spawn} from 'node:child_process';
+import {execFileSync, spawn} from 'node:child_process';
 import {createHash} from 'node:crypto';
+import {writeFileSync} from 'node:fs';
 import {copyFile, cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile} from 'node:fs/promises';
 import {join, resolve} from 'node:path';
+import {parseArgs} from 'node:util';
+import {runMacOSSigningTool} from '../../src/sdl-macos-signing.mjs';
 import {prepareSource} from '../../src/source.mjs';
 import {inProcessDispatchSource} from './in-process-dispatch.mjs';
 import {debugInput, debugProcedures, debugSetup} from './sdlide-debug-probe.mjs';
-import {tooltipMouse, uiInput} from './sdlide-ui-probe.mjs';
+import {addinInput, chooserFilename, chooserInput, chooserRemark, chooserSetup, menuTimingInput, menuTimingSetup,
+    recoveryInput, recoveryRetry, recoverySetup, summarizeMenuTimes, tooltipMouse, uiInput, verifyFileMenuColours} from './sdlide-ui-probe.mjs';
 import {macOSArm64Debugger} from './sdl-debug-macos.mjs';
-import {filesSetup, filesInput, filesPointer, filesProcedures} from './touchide-files-probe.mjs';
+import {filesSetup, filesInput, filesPointer, filesProcedures, tapPointer} from './touchide-files-probe.mjs';
+import {makeHello} from './make-hello.mjs';
 
-const [name, app, pack, output] = process.argv.slice(2);
-if (!['SDLIDE', 'touchide'].includes(name) || !app || !pack || !output)
-    throw new Error('Usage: verify-in-process-ide.mjs SDLIDE|touchide APP_DIR STAGED_RUNTIME NEW_RESULT_DIR');
-const scratch = await mkdtemp('/tmp/crispbasic-ide-in-process-'), result = resolve(output);
-const directory = join(scratch, 'work'), home = join(scratch, 'home'), temporary = join(scratch, 'tmp');
+const {values, positionals} = parseArgs({allowPositionals: true, options: {
+    app: {type: 'string'}, reopen: {type: 'string'}, 'hidden-cocoa': {type: 'boolean'}
+}});
+const packaged = values.app !== undefined;
+const bundle = packaged ? resolve(values.app) : undefined;
+const resources = packaged ? join(bundle, 'Contents', 'Resources') : undefined;
+if ((packaged && (process.platform !== 'darwin' || positionals.length !== 1 || !bundle.endsWith('.app'))) ||
+    (!packaged && (positionals.length !== 4 || !['SDLIDE', 'touchide'].includes(positionals[0]) || values.reopen !== undefined)))
+    throw new Error('Usage: verify-in-process-ide.mjs SDLIDE|touchide APP_DIR STAGED_RUNTIME NEW_RESULT_DIR\n' +
+        'On macOS: verify-in-process-ide.mjs --app PREVIEW.app NEW_RESULT_DIR [--reopen SAVED.bbc] [--hidden-cocoa]');
+
+const [, app, pack] = positionals;
+const output = positionals.at(-1);
+let name = positionals[0], readableMenus = false;
+if (packaged) {
+    runMacOSSigningTool('/usr/bin/codesign', ['--verify', '--deep', '--strict', bundle]);
+    const metadata = JSON.parse(await readFile(join(resources, 'program.json'), 'utf8'));
+    assert.ok(metadata.inProcess && ['SDLIDE', 'touchide'].includes(metadata.name), 'Expected a compiled in-process IDE preview');
+    name = metadata.name;
+    readableMenus = metadata.contrast === true;
+}
 const sdlide = name === 'SDLIDE';
+const reopen = values.reopen !== undefined;
+const requestedTap = process.env.CRISPBASIC_IDE_TAP === '1';
+if (requestedTap && (!packaged || sdlide)) throw new Error('Tap requires --app with the TouchIDE preview');
+const tap = requestedTap || (reopen && !sdlide);
 const profile = sdlide && process.env.CRISPBASIC_IDE_PROFILE === '1';
-const edit = process.env.CRISPBASIC_IDE_EDIT === '1';
+const recovery = process.env.CRISPBASIC_IDE_RECOVERY === '1';
+if (recovery && (!packaged || !sdlide)) throw new Error('Recovery requires --app with the SDLIDE preview');
+const chooser = process.env.CRISPBASIC_IDE_CHOOSER === '1';
+if (chooser && (!packaged || !sdlide)) throw new Error('Chooser requires --app with the SDLIDE preview');
+const addin = process.env.CRISPBASIC_IDE_ADDIN === '1';
+if (addin && (!packaged || !sdlide)) throw new Error('Add-in requires --app with the SDLIDE preview');
+const edit = recovery || chooser || process.env.CRISPBASIC_IDE_EDIT === '1';
 const newFile = !sdlide && process.env.CRISPBASIC_IDE_NEW_FILE === '1';
 const debug = sdlide && process.env.CRISPBASIC_IDE_DEBUG === '1';
 const ui = sdlide && process.env.CRISPBASIC_IDE_UI === '1';
+const menuTiming = process.env.CRISPBASIC_IDE_MENU_TIMING === '1';
+if (menuTiming && !sdlide) throw new Error('Menu timing requires SDLIDE');
+const hiddenCocoa = values['hidden-cocoa'] === true;
+if (hiddenCocoa && (!menuTiming || process.platform !== 'darwin'))
+    throw new Error('--hidden-cocoa requires the macOS SDLIDE menu timing scenario');
 const files = !sdlide && process.env.CRISPBASIC_IDE_FILES === '1';
-if ([edit, newFile, debug, ui, files].filter(Boolean).length > 1) throw new Error('Choose one IDE scenario');
+const scenarios = [recovery, chooser, addin, requestedTap, reopen, process.env.CRISPBASIC_IDE_EDIT === '1',
+    newFile, debug, ui, files, menuTiming];
+if (scenarios.filter(Boolean).length > 1) throw new Error('Choose one IDE scenario');
+const savedFixture = reopen ? await readFile(values.reopen) : undefined;
+if (reopen) assert.deepEqual(savedFixture, makeHello(' headless-check'), 'Reopen requires the saved IDE edit fixture');
+const scratch = await mkdtemp('/tmp/crispbasic-ide-in-process-'), result = resolve(output);
+const state = join(scratch, 'state');
+const inputReady = join(scratch, 'input-ready');
+const unbufferedOutput = addin || menuTiming ? {NSUnbufferedIO: 'YES'} : {};
+const directory = packaged ? join(state, name + ' In Process', 'Workspace') : join(scratch, 'work');
+const home = join(scratch, 'home'), temporary = join(scratch, 'tmp');
 const source = inProcessDispatchSource();
 const anchor = 'CASE op% OF\nWHEN -1,0';
 assert.equal(source.split(anchor).length, 2);
-const input = debug ? debugInput : ui ? uiInput : files ? filesInput : sdlide ? `${edit ? `IF probeStage%=0 AND a%(0)=0 THEN
+const input = tap ? 'REM No keyboard input in the tap scenario' : debug ? debugInput : ui ? uiInput : menuTiming ? menuTimingInput(inputReady, hiddenCocoa, profile) : files ? filesInput : addin ? addinInput(inputReady) : sdlide ? `${recovery ? recoveryInput + '\n' : ''}${chooser ? chooserInput + '\n' : ''}${edit ? `IF probeStage%=0 AND a%(0)=0 THEN
 probeSample%+=1
 IF probeSample%=1 THEN PROCprobeEvent(&300,&4000004D,0,"")
 IF probeSample%=3 THEN PROCprobeEvent(&303,0,0," headless-check")
@@ -36,7 +82,10 @@ IF probeSample%=24 THEN PROCprobeEvent(&300,115,&C0,"")
 IF probeSample%<38 THEN ENDPROC
 ENDIF` : ''}
 IF a%(0)=0 AND probeStage%=0 THEN
-probeStage%=1
+${reopen ? `IF probeSample%=0 THEN probeSample%=TIME+35
+IF TIME<probeSample% THEN ENDPROC
+OSCLI "SCREENSAVE reopened-editor.bmp"
+` : ''}${recovery ? recoveryRetry : ''}probeStage%=1
 PROCprobeEvent(&401,251,9,"")
 ENDPROC
 ENDIF
@@ -111,50 +160,79 @@ SYS "SDL_PushEvent",eb%%
 ENDPROC
 `;
 const profiling = `DEF PROCprobeReport
-LOCAL file%, operation%
+LOCAL file%, operation%, frequency%%
+SYS "SDL_GetPerformanceFrequency" TO frequency%%
 file%=OPENOUT("menu-profile.csv")
 FOR operation%=0 TO 80
-IF probeCalls%(operation%) THEN PRINT #file%,STR$(operation%)+","+STR$(probeCalls%(operation%))+","+STR$(1000*probeElapsed%%(operation%)/probeFrequency%%)
+IF probeCalls%(operation%) THEN PRINT #file%,STR$(operation%)+","+STR$(probeCalls%(operation%))+","+STR$(1000*probeElapsed%%(operation%)/frequency%%)
 NEXT
 CLOSE#file%
 ENDPROC
 `;
-async function runEditor(executable, program, env) {
-    const child = spawn(executable, [program, '-hidden'],
-        {cwd: directory, env, detached: true, stdio: ['ignore', 'pipe', 'pipe']});
-    const kill = () => {
+async function runEditor(executable, commandArgs, cwd, env) {
+    const child = spawn(executable, commandArgs, {cwd, env, detached: true, stdio: ['ignore', 'pipe', 'pipe']});
+    const killGroup = signal => {
         if (!child.pid) return;
-        try { process.kill(-child.pid, 'SIGKILL'); }
+        try { process.kill(-child.pid, signal); }
         catch (error) { if (error.code !== 'ESRCH') throw error; }
     };
-    let stdout = '', stderr = '';
-    child.stdout.on('data', chunk => { stdout = (stdout + chunk.toString('latin1')).slice(-16000); });
+    let stdout = '', stderr = '', recoveryDiagnostic, addinRendered = false, reopenedEditVisible = false;
+    let fixtureReady = false;
+    child.stdout.on('data', chunk => {
+        stdout = (stdout + chunk.toString('latin1')).slice(-16000);
+        if (reopen && stdout.includes('IDE e2e runs headless-check')) reopenedEditVisible = true;
+        if (menuTiming && !fixtureReady && stdout.includes('IDE e2e runs')) {
+            fixtureReady = true;
+            writeFileSync(inputReady, '');
+        }
+        if (recovery && stdout.includes('Cannot run the SDLIDE child interpreter'))
+            recoveryDiagnostic = 'Cannot run the SDLIDE child interpreter';
+        if (addin && !addinRendered && stdout.includes('Examining line') && stdout.includes('Main program')) {
+            addinRendered = true;
+            writeFileSync(inputReady, '');
+        }
+    });
     child.stderr.on('data', chunk => { stderr = (stderr + chunk.toString('utf8')).slice(-16000); });
-    const watchdog = setTimeout(kill, 90000);
+    let timedOut = false, killTimer;
+    const watchdog = setTimeout(() => {
+        timedOut = true;
+        killGroup('SIGTERM');
+        killTimer = setTimeout(() => killGroup('SIGKILL'), 5000);
+    }, 90000);
     try {
         const code = await new Promise((resolveStatus, reject) => {
             child.once('error', reject);
-            child.once('exit', (code, signal) => resolveStatus(code ?? signal));
+            child.once('close', (code, signal) => resolveStatus(code ?? signal));
         });
-        return {code, stdout, stderr};
+        return {code: timedOut ? 'timeout' : code, stdout, stderr, recoveryDiagnostic, addinRendered, reopenedEditVisible};
     } finally {
         clearTimeout(watchdog);
-        kill();
+        clearTimeout(killTimer);
+        if (!packaged) killGroup('SIGKILL');
     }
 }
 try {
-    await Promise.all([directory, home, temporary].map(path => mkdir(path)));
-    for (const file of await readdir(app)) {
-        if (file === 'editor.dylib' || /[.](bbc|bmp)$/.test(file))
-            await copyFile(join(app, file), join(directory, file));
+    if (!packaged) {
+        await Promise.all([directory, home, temporary].map(path => mkdir(path)));
+        for (const file of await readdir(app)) {
+            if (file === 'editor.dylib' || /[.](bbc|bmp)$/.test(file))
+                await copyFile(join(app, file), join(directory, file));
+        }
     }
-    const program = join(directory, 'dispatcher.bas');
+    const program = join(packaged ? scratch : directory, 'dispatcher.bas');
     let instrumented = source.replace('\nPROCbridge\n', '\nprobeStage%=0:probeSample%=0:DIM probeEvent%% 55\nPROCbridge\n')
         .replace(anchor, 'IF op%=3 AND a%(0)>=0 THEN PROCprobeInput\n' + anchor) + driver;
+    if (recovery) instrumented = instrumented.replace('\nPROCbridge\n', '\n' + recoverySetup + '\nPROCbridge\n');
+    if (chooser) instrumented = instrumented.replace('\nPROCbridge\n', '\n' + chooserSetup + '\nPROCbridge\n');
     if (debug) {
         instrumented = instrumented.replace('\nPROCbridge\n', '\n' + debugSetup + '\nPROCbridge\n') + debugProcedures;
     }
     if (ui) instrumented = instrumented.replace('WHEN 5:MOUSE r%(0),r%(1),r%(2):rc%=3', tooltipMouse);
+    if (tap) {
+        instrumented = instrumented.replace('\nPROCbridge\n', '\ntapPolls%=0:tapY%=0\nPROCbridge\n')
+            .replace('WHEN 5:MOUSE r%(0),r%(1),r%(2):rc%=3', tapPointer);
+    }
+    if (menuTiming) instrumented = instrumented.replace('\nPROCbridge\n', '\n' + menuTimingSetup + '\nPROCbridge\n');
     if (files) {
         instrumented = instrumented.replace('\nPROCbridge\n', '\n' + filesSetup + '\nPROCbridge\n')
             .replace('WHEN 5:MOUSE r%(0),r%(1),r%(2):rc%=3', filesPointer) + filesProcedures;
@@ -174,7 +252,7 @@ rc%=3`);
     if (profile) {
         instrumented = instrumented.replace('\nPROCbridge\n',
             '\nDIM probeCalls%(80),probeElapsed%%(80):probeClock%%=SYS("SDL_GetPerformanceCounter")\nPROCbridge\n')
-            .replace('n%=FNword(f%)\n', 'n%=FNword(f%)\nIF probeStage%=1 THEN SYS probeClock%% TO probeOperationStart%%\n')
+            .replace('n%=FNword(f%)\n', 'n%=FNword(f%)\nprobeOperationStart%%=0\nIF probeStage%=1 THEN SYS probeClock%% TO probeOperationStart%%\n')
             .replace('ENDCASE\nphase%=2\nPROCrespond', `ENDCASE
 IF probeStage%=1 AND op%>=0 AND op%<=80 THEN
 SYS probeClock%% TO probeOperationEnd%%
@@ -185,21 +263,47 @@ PROCrespond`) + profiling;
         instrumented = instrumented.replace('DIM probeCalls%(80),probeElapsed%%(80):', 'DIM probeCalls%(80),probeElapsed%%(80):probeOperationStart%%=0:');
     }
     await writeFile(program, prepareSource(instrumented, {filename: program}).numberedSource, 'latin1');
-    const env = {...process.env, CRISP_BASIC_SOURCE: program, CRISP_BASIC_PROGRAM_PATH: program, CRISP_BASIC_BATCH: '1',
-        CRISP_BASIC_CWD: directory, CRISP_BASIC_VDU_STDOUT: '1', CFFIXED_USER_HOME: home, TMPDIR: temporary, CRISPBASIC_SDL_TEMP_DIR: temporary,
-        SDL_VIDEODRIVER: 'dummy', SDL_MAC_BACKGROUND_APP: '1', SDL_RENDER_DRIVER: 'software', SDL_AUDIODRIVER: 'dummy'};
-    if (sdlide) env.CRISPBASIC_IN_PROCESS_DOCUMENT = join(directory, 'hello.bbc');
-    let runtime = resolve(pack);
-    if (debug && process.platform === 'darwin' && process.arch === 'arm64') {
-        runtime = join(scratch, 'runtime');
-        await cp(pack, runtime, {recursive: true});
-        const debuggerModule = join(runtime, 'lib/sdldebug.bbc');
-        await writeFile(debuggerModule, macOSArm64Debugger(await readFile(debuggerModule)));
+    let run;
+    if (packaged) {
+        if (reopen || chooser) {
+            await mkdir(directory, {recursive: true});
+            if (reopen) await writeFile(join(directory, 'hello.bbc'), savedFixture);
+            else await writeFile(join(directory, chooserFilename), makeHello(chooserRemark));
+        }
+        const dispatcher = join(resources, 'program', 'dispatcher.bas');
+        const expected = prepareSource(source, {filename: dispatcher}).numberedSource;
+        assert.ok((await readFile(dispatcher, 'latin1')) === expected, 'Rebuild the preview with the current BASIC dispatcher');
+        const copy = join(scratch, 'Relocated ' + name + '.app');
+        execFileSync('/usr/bin/ditto', [bundle, copy]);
+        await copyFile(program, join(copy, 'Contents/Resources/program/dispatcher.bas'));
+        runMacOSSigningTool('/usr/bin/codesign', ['--force', '--sign', '-', '--timestamp=none', copy]);
+        runMacOSSigningTool('/usr/bin/codesign', ['--verify', '--deep', '--strict', copy]);
+        run = await runEditor(join(copy, 'Contents/MacOS/launch'), [], scratch, {
+            ...process.env, ...unbufferedOutput,
+            CRISP_BASIC_VDU_STDOUT: '1', CRISPBASIC_IDE_PREVIEW_HEADLESS: '1', CRISPBASIC_IDE_PREVIEW_HEADLESS_COCOA: hiddenCocoa ? '1' : '0',
+            CRISPBASIC_IDE_PREVIEW_HOME: state
+        });
+    } else {
+        const env = {...process.env, ...unbufferedOutput, CRISP_BASIC_SOURCE: program, CRISP_BASIC_PROGRAM_PATH: program, CRISP_BASIC_BATCH: '1',
+            CRISP_BASIC_CWD: directory, CRISP_BASIC_VDU_STDOUT: '1', CFFIXED_USER_HOME: home, TMPDIR: temporary, CRISPBASIC_SDL_TEMP_DIR: temporary,
+            SDL_VIDEODRIVER: 'dummy', SDL_MAC_BACKGROUND_APP: '1', SDL_RENDER_DRIVER: 'software', SDL_AUDIODRIVER: 'dummy'};
+        if (hiddenCocoa) {
+            env.SDL_VIDEODRIVER = 'cocoa';
+            delete env.SDL_RENDER_DRIVER;
+        }
+        if (sdlide) env.CRISPBASIC_IN_PROCESS_DOCUMENT = join(directory, 'hello.bbc');
+        let runtime = resolve(pack);
+        if (debug && process.platform === 'darwin' && process.arch === 'arm64') {
+            runtime = join(scratch, 'runtime');
+            await cp(pack, runtime, {recursive: true});
+            const debuggerModule = join(runtime, 'lib/sdldebug.bbc');
+            await writeFile(debuggerModule, macOSArm64Debugger(await readFile(debuggerModule)));
+        }
+        run = await runEditor(join(runtime, 'bbcsdl'), [program, '-hidden'], directory, env);
     }
-    const run = await runEditor(join(runtime, 'bbcsdl'), program, env);
     if (ui) {
         await mkdir(result);
-        for (const file of ['dark-mode.bmp', 'keyword-tooltip.bmp']) {
+        for (const file of ['light-file-menu.bmp', 'dark-file-menu.bmp', 'dark-mode.bmp', 'keyword-tooltip.bmp']) {
             await copyFile(join(directory, file), join(result, file)).catch(error => {
                 if (error.code !== 'ENOENT') throw error;
             });
@@ -207,11 +311,14 @@ PROCrespond`) + profiling;
     }
     const exitCode = run.code;
     const debugEvents = debug ? (await readFile(join(directory, 'debug-probe.log'), 'latin1').catch(() => '')).trim() : undefined;
-    assert.equal(exitCode, !sdlide && !newFile && !files ? 7 : 0,
-        JSON.stringify({debugEvents, ...(files ? {fileEvents: await readFile(join(directory, 'file-probe.log'), 'latin1').catch(() => ''), work: await readdir(directory), temporary: await readdir(temporary)} : {}),
+    const launchesProgram = !sdlide && !newFile && !files;
+    assert.equal(exitCode, launchesProgram ? (packaged ? 1 : 7) : 0,
+        JSON.stringify({debugEvents, ...(files ? {fileEvents: await readFile(join(directory, 'file-probe.log'), 'latin1').catch(() => '')} : {}),
             stderr: run.stderr, vduTail: run.stdout.slice(-1600)}));
+    if (packaged && launchesProgram) assert.match(run.stderr, /exited with status 7/);
+    if (recovery) assert.ok(run.recoveryDiagnostic, 'Expected the SDLIDE child launch diagnostic in the editor display');
     if (files) {
-        const original = await readFile(join(app, 'hello.bbc'));
+        const original = await readFile(join(packaged ? resources : app, 'hello.bbc'));
         assert.deepEqual(await readFile(join(directory, 'renamed.bbc')), original);
         assert.ok(!(await readdir(directory)).includes('hello.bbc'));
         assert.deepEqual(await readdir(join(directory, 'check-folder')), []);
@@ -219,6 +326,25 @@ PROCrespond`) + profiling;
         await writeFile(join(result, 'summary.json'), JSON.stringify({name, exitCode, rename: true, copy: true,
             delete: true, paste: true, newFolder: true}) + '\n');
         console.log('TouchIDE rename, copy, delete, paste and new folder verified');
+    } else if (addin) {
+        assert.ok(run.addinRendered, 'Cross Reference did not render its results. ' + run.stderr);
+        const addinBytes = await readFile(join(resources, 'program', 'crossref.bbc'));
+        assert.deepEqual(await readFile(join(directory, 'crossref.bbc')), addinBytes);
+        assert.deepEqual(await readFile(join(directory, 'hello.bbc')), await readFile(join(resources, 'hello.bbc')));
+        await mkdir(result);
+        await copyFile(join(directory, 'utilities.bmp'), join(result, 'utilities.bmp'));
+        await copyFile(join(directory, 'addin-quit.bmp'), join(result, 'addin-quit.bmp'));
+        const summary = {name, exitCode, addin: 'crossref.bbc', renderedTree: 'Main program', quit: 'File > Exit',
+            addinSha256: createHash('sha256').update(addinBytes).digest('hex')};
+        await writeFile(join(result, 'summary.json'), JSON.stringify(summary, null, 2) + '\n');
+        console.log(JSON.stringify(summary));
+    } else if (menuTiming) {
+        const menus = summarizeMenuTimes(await readFile(join(directory, 'menu-timing.csv'), 'latin1'));
+        const summary = {name, exitCode, videoDriver: hiddenCocoa ? 'cocoa' : 'dummy', menus};
+        await mkdir(result);
+        if (profile) await copyFile(join(directory, 'menu-profile.csv'), join(result, 'menu-profile.csv'));
+        await writeFile(join(result, 'summary.json'), JSON.stringify(summary, null, 2) + '\n');
+        console.log(JSON.stringify(summary));
     } else if (ui) {
         const printable = run.stdout.match(/[ -~]{10,}/g) ?? [];
         assert.ok(run.stdout.includes('A statement to evaluate and print a list of expressions'), printable.slice(-30).join('\n'));
@@ -227,16 +353,52 @@ PROCrespond`) + profiling;
         const stride = (width * 3 + 3) & ~3;
         const pixel = pixelOffset + (height - 1 - 400) * stride + 50 * 3;
         assert.deepEqual([...screenshot.subarray(pixel, pixel + 3)], [16, 16, 16], 'dark editor background');
-        await writeFile(join(result, 'summary.json'), JSON.stringify({name, exitCode, darkMode: true, keywordTooltip: 'PRINT'}) + '\n');
-        console.log('Dark mode and the PRINT tooltip verified');
+        if (readableMenus) {
+            verifyFileMenuColours(await readFile(join(result, 'light-file-menu.bmp')), false);
+            verifyFileMenuColours(await readFile(join(result, 'dark-file-menu.bmp')), true);
+        }
+        const summary = {name, exitCode, darkMode: true, keywordTooltip: 'PRINT',
+            ...(readableMenus ? {fileMenuColours: ['light', 'dark']} : {})};
+        await writeFile(join(result, 'summary.json'), JSON.stringify(summary) + '\n');
+        console.log(JSON.stringify(summary));
     } else {
         const artifact = newFile ? 'new-check.bbc' : 'chained.bmp';
         const hash = createHash('sha256').update(await readFile(join(directory, artifact))).digest('hex');
         assert.equal(hash, newFile ? '900ea39045f81ed632a3447bb90b609d8c6fb22c2f56671723f5ad3445c1dfca' :
             'a549acab8c38cb9edbf3b7ff59e13cf3795a4fc0c0cac38eb286863d2abc11dd');
-        if (edit) assert.ok((await readFile(join(directory, 'hello.bbc'))).includes('headless-check'), 'IDE saved the edited remark');
         await mkdir(result);
-        const summary = {name, exitCode, ...(newFile ? {starterSha256: hash} : {bmpSha256: hash}), ...(edit ? {savedEdit: true} : {})};
+        const summary = {name, exitCode, ...(newFile ? {starterSha256: hash} : {bmpSha256: hash})};
+        if (edit) {
+            const saved = await readFile(join(directory, chooser ? chooserFilename : 'hello.bbc'));
+            assert.deepEqual(saved, makeHello((chooser ? chooserRemark : '') + ' headless-check'),
+                'IDE saved the complete edited tokenized program');
+            summary.savedEdit = true;
+            summary.savedBytes = saved.length;
+            summary.savedSha256 = createHash('sha256').update(saved).digest('hex');
+            await writeFile(join(result, 'saved.bbc'), saved);
+        }
+        if (reopen) {
+            if (sdlide) {
+                assert.ok(run.reopenedEditVisible, 'The reopened edit did not appear in SDLIDE');
+                await copyFile(join(directory, 'reopened-editor.bmp'), join(result, 'reopened-editor.bmp'));
+            }
+            assert.deepEqual(await readFile(join(directory, 'hello.bbc')), savedFixture);
+            summary.reopenedSha256 = createHash('sha256').update(savedFixture).digest('hex');
+        }
+        if (tap) {
+            if (!reopen) assert.deepEqual(await readFile(join(directory, 'hello.bbc')), await readFile(join(resources, 'hello.bbc')));
+            summary.tappedFilename = 'hello.bbc';
+            await copyFile(join(directory, 'tap-target.bmp'), join(result, 'tap-target.bmp'));
+        }
+        if (chooser) {
+            assert.deepEqual(await readFile(join(directory, 'hello.bbc')), await readFile(join(resources, 'hello.bbc')));
+            summary.openedFilename = chooserFilename;
+            await copyFile(join(directory, 'load-file.bmp'), join(result, 'load-file.bmp'));
+        }
+        if (recovery) {
+            summary.firstRunDiagnostic = run.recoveryDiagnostic;
+            await copyFile(join(directory, 'first-run-alert.bmp'), join(result, 'first-run-alert.bmp'));
+        }
         if (debug) {
             assert.match(debugEvents, /^breakpoint \d+\nstep into \d+\nstep over \d+\nstop\nrun$/);
             summary.debugEvents = debugEvents.split('\n');

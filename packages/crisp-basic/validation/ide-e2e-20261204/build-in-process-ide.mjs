@@ -31,7 +31,9 @@ for (const name of only ? [only] : names) {
     if (!entry || digest(await readFile(join(buildDirectory, name + '.c'))) !== entry.cSha256)
         throw new Error('In-process IDE input does not match the compiler receipt: ' + name);
     const object = join(app, 'editor.o');
-    await compile(['-std=c99', '-O0', '-c', '-Dmain=crispbasic_sdl_editor',
+    // Optimize the interpreter runtime calls without inlining them into
+    // the large generated editor procedures.
+    await compile(['-std=c99', '-O1', '-fno-inline-functions', '-c', '-Dmain=crispbasic_sdl_editor',
         '-Dexit=crispbasic_sdl_worker_exit', '-DCRISPBASIC_SDL_IN_PROCESS', join(buildDirectory, name + '.c'), '-o', object]);
     await execute(cc, ['-std=c99', '-Os', '-Wall', '-Wextra', '-dynamiclib', '-undefined', 'dynamic_lookup',
         object, join(import.meta.dirname, 'in-process-bridge.c'), '-lm', '-o', join(app, 'editor.dylib')]);

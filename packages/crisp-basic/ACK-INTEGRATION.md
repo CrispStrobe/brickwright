@@ -1,24 +1,21 @@
 # CrispBASIC and the ACK integration plan
 
-## Current development scope — 2026-12-03
+## Implementation and qualification
 
-This plan now includes first-class ACK EM output and the shared wide-integer
-programme. The detailed, dependency-ordered scope is in
+Compact EM44 and EM22 are implemented. The next corpus and package checks are in
+the [work plan](PLAN.md#compact-em-and-compiler-compatibility). The detailed scope is in
 [ACK EM and shared toolchain roadmap](docs/ack-em-roadmap.md), using the same
 SC01–SC08, EM01–EM06 and W64-1–W64-4 IDs as the owning ACK and Cowgol plans.
-The compact EM44 pilot is now preserved from #73 in the #74 continuation.
-The richer EM runtime, EM22 and wide-model adoption remain planned work;
-the interpreter, C99 and compact C89 contracts below remain explicit.
+The [integration history](HISTORY.md#ack-em-and-desktop-delivery) records the compact pilots.
+The richer EM runtime and wide-model adoption remain open.
 
-This documentation continuation starts from held #74 head
-`06916c43c14a6f7cad9b49851004e494b53ff34f`, while intake main is
-`929b813348cb180917da95a5babfbf533310119c` (merged #73). The composition
-preserves #72 (#68–#71), the #73 pilot and later ownership/publication repairs.
-It remains subject to its own complete qualification; the documentation
-follow-up does not change that tested head. The
-[active PLAN intake](PLAN.md#active-intake-and-next-work) records the source
-responsibilities. The qualified downstream adoption below still pins
-`944b88cc`; a new plan or supplier merge does not update that package.
+On 3 December this documentation followed #74 at
+`06916c43c14a6f7cad9b49851004e494b53ff34f`, when main was
+`929b813348cb180917da95a5babfbf533310119c` (merged #73). That composition
+preserved #72 (#68–#71), the #73 pilot and later ownership/publication repairs.
+The [December intake record](https://github.com/CrispStrobe/crispbasic/blob/ccaeacb33b3610d4c0a4e92fe5e4c0e9eb34365e/PLAN.md#active-intake-and-next-work)
+identifies the implementation and qualification owners for each PR. The
+downstream adoption documented below used supplier `944b88cc`.
 
 The next [EM44 and desktop delivery milestone](docs/ack-em-roadmap.md#em44-and-desktop-delivery-milestone)
 closes the compact pilot's acceptance and packages the existing six desktop
@@ -376,19 +373,34 @@ records the initial all-thirteen-target execution, and the current
 candidate revisions. That evidence does not establish physical-device
 execution, vendor BK ROM execution or support for arbitrary BBC BASIC input.
 
-## EM44 pilot: shared EM through ACK
+## EM44 execution through ACK
 
 `em44` is the first step of the shared ACK EM plan. ACK's C frontend exports
 the compact C89 program as readable EM (`program.e`, published beside the
 image). That exported module is then linked as *external* EM with an
 explicitly selected C runtime (`ack -mem44 -.c program.e`), following ACK's
 external-EM contract, and runs under ACK's full EM interpreter `em_int`.
-[`tests/compiler-em44.test.mjs`](tests/compiler-em44.test.mjs) requires the
-interpreter's exact output and exit status to equal the host compact build
-and, from the same exported EM, ACK's native linux386 backend under
-`qemu-i386`. Cases cover the compact-cross fixture, arrays, signed `DIV`/`MOD`,
-32-bit limits, `GOSUB`, and checked overflow, division-by-zero and bounds
-failures.
+The EM44 suite discovers the repository fixtures accepted by the default
+compact profile and runs each alongside signed32, array, control-flow and
+byte-console cases. It relinks the published `.e`, compares the rebuilt image
+byte for byte, then checks stdout, stderr and exit status against fixed
+expectations on `em_int`, host C89 and ACK Linux i386 under QEMU.
+[Corpus and execution tests](tests/compiler-em44.test.mjs)
+
+To reproduce the full comparison with GCC and `qemu-i386` on PATH, run from
+the checkout root.
+
+```sh
+sh scripts/install-ack-em.sh "$PWD/.build/toolchains/ack-em"
+ACK_EM_ROOT="$PWD/.build/toolchains/ack-em" CRISPBASIC_REQUIRE_COMPACT_CROSS=1 \
+  CRISPBASIC_EM44_REPORT="$PWD/.build/compact-proof/em44.json" \
+  node --test tests/compiler-em44.test.mjs tests/compiler-em44-output.test.mjs
+```
+
+The compact CI artifact includes `em44.json` with BASIC-to-physical source
+maps, source and artifact hashes, provider identities, the three execution
+results for each program, and diagnostics for refused sources.
+[Recorded run](validation/em44-corpus-20261205/em44.json)
 
 Before publishing either file, the builder validates the complete EM44
 version-3 header, text/data/procedure sections and declared sizes. Truncated,
@@ -409,6 +421,36 @@ integer arithmetic, so the richer binary64/x64 runtimes (exact wide
 intermediates, dynamic strings, PROC/FN, error handlers) are not ported. A
 direct CrispBASIC EM emitter and browser EM ingestion are future work.
 
+### Verified EM44 package on Linux x86-64
+
+Start with the installation built by `scripts/install-ack-em.sh` above. From the
+CrispBASIC checkout, stage the provider in a new directory and move it before building.
+
+```sh
+node scripts/package-ack-em44.mjs .build/toolchains/ack-em .build/em44-staging
+mv .build/em44-staging ".build/ACK EM44"
+node scripts/package-ack-em44.mjs --verify ".build/ACK EM44"
+node bin/crispbasic.mjs compile tests/fixtures/compact-cross.bas --target em44 \
+  --ack-em-package ".build/ACK EM44" -o .build/compact.em --json
+(cd .build && "./ACK EM44/lib/ack/em_int" compact.em)
+```
+
+Staging records 21 assets from the selected installation and the bundled notices.
+The manifest identifies the ACK source revision, target, host, role, byte length
+and SHA-256 of each file. Every packaged build verifies the inventory and uses
+the selected driver and descriptors in a private working directory. A wrong
+helper, missing archive or extra header stops the build before ACK runs. The
+JSON result includes `provider.manifestSha256`. Staging assumes a trusted ACK
+installation. For a distributed package, verify the manifest digest against the
+one supplied by its publisher.
+
+The [local package receipt](validation/em44-package-20261205/em44.json) records
+the verified manifest, the three engines' byte output and exit status, and each
+relinked image's digest. The [corpus test](tests/compiler-em44.test.mjs) also
+compares the CLI's output pair with the API's in a second directory. Host GCC
+and QEMU belong to the independent comparison. The Linux x86-64 tools in this
+run executed with glibc 2.41.
+
 ## EM22: the same route on ACK's 16-bit EM model
 
 `em22` uses the identical recipe with `-mem22` (2-byte words and pointers,
@@ -425,8 +467,34 @@ across the 16-bit boundaries, signed-32 overflow at both ends, minimum
 `DIV -1`, and a subscript whose low 16 bits would be valid. The same
 [`scripts/install-ack-em.sh`](scripts/install-ack-em.sh) pin builds `em22`.
 ACK's `cpm` destination for EM22 is not a separate CrispBASIC route here;
-`cpm8080` remains the direct ACK CP/M route. No 16-bit capacity or stack
-qualification beyond these programs is claimed.
+`cpm8080` remains the direct ACK CP/M route.
+
+The independent Linux x86-64 EM22 run admitted 8 of 109 repository fixtures.
+Those eight and 14 boundary programs matched fixed stdout, stderr and exit
+status on host C89 and ACK `em_int`. Each published `.e` relinked to the
+original EM22 image byte for byte. The receipt includes all 101 refusals with
+their source positions and the SHA-256 of the installed ACK tools and libraries.
+[EM22 execution receipt](validation/em22-corpus-20261205/em22.json)
+
+A separate fixture exercised exactly 32,768 bytes of BASIC static storage.
+One additional byte produced `target-capacity` at BASIC line 120. With fixed
+guest arguments and an empty environment, the full-size fixture ran with a
+1,024-byte VM stack and trapped with a 128-byte stack. The validators refused
+actual EM22 and EM44 outputs when given the other model. After a real ACK
+unresolved-symbol link failure, both previously published files retained
+their bytes and the original image ran again. [Boundary tests](tests/compiler-em22.test.mjs)
+
+To replay with the pinned installation, run from the checkout root.
+
+```sh
+sh scripts/install-ack-em.sh "$PWD/.build/toolchains/ack-em"
+ACK_EM_ROOT="$PWD/.build/toolchains/ack-em" CRISPBASIC_REQUIRE_COMPACT_CROSS=1 \
+  CRISPBASIC_EM22_REPORT="$PWD/.build/compact-proof/em22.json" \
+  node --test tests/compiler-em22.test.mjs tests/compiler-em22-corpus.test.mjs tests/compiler-em22-output.test.mjs
+```
+
+The compact CI artifact carries a separate receipt for each model.
+Staging and relocating a distributable EM22 provider is the next packaging task.
 
 `em_int` is useful as an EM execution reference before native-backend effects;
 the same exported module can then run through a selected ACK native backend.
@@ -443,7 +511,7 @@ remain explicitly scoped in SC02/SC06.
 | Stage | Owner / prerequisites | Completion boundary |
 | --- | --- | --- |
 | [EM01](docs/ack-em-roadmap.md#ownership-and-the-shared-task-ids) | ACK owns external EM/object, word/pointer, runtime and host contracts | Versioned producer/consumer rules and validators are agreed before enabling new output |
-| [EM03](docs/ack-em-roadmap.md#em03): compact bridge | CrispBASIC, using the existing parser and C89 runtime | Real EM44 emission, assembly/linking and execution; EM22 follows with separate capacity/stack checks |
+| [EM03](docs/ack-em-roadmap.md#em03): compact bridge | CrispBASIC, using the existing parser and C89 runtime | Both models execute independently on pinned ACK. EM22 has separate capacity and stack checks. |
 | [EM04](docs/ack-em-roadmap.md#em04): rich direct EM | CrispBASIC, with ACK helper/runtime support | Shared semantic lowering and an executed BBC-compatible runtime for strings, arrays, scope, errors, exact integers and binary64 |
 | [EM05](docs/ack-em-roadmap.md#em05): browser delivery | ACK stages/package, CrispBASIC adapter, Brickwright consumer | Every necessary stage ships and executes in actual workers; a browser frontend alone is not the toolchain |
 | [EM06](docs/ack-em-roadmap.md#em06): native/foreign calls | ACK backends plus each language/runtime owner | Target-specific startup/ABI and bidirectional fixed-width/buffer-wrapper execution, with explicit ownership |

@@ -15,7 +15,7 @@ import {basename, dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {parseArgs} from 'node:util';
 import {decodeInterpreterSource} from '../../src/detokenize.mjs';
-import {fastSDLIDEMenus, loadSDLIDEKeywords, readableSDLIDEMenus} from '../../src/sdlide-menus.mjs';
+import {fastSDLIDEMenus, loadSDLIDEKeywords, readableSDLIDEMenus, writeSDLIDEColourSwatches} from '../../src/sdlide-menus.mjs';
 import {compileSource} from '../../src/compiler/index.mjs';
 import {loadLockedLibraries} from '../../src/library-lock.mjs';
 import {validateIDEResourceLock} from '../../src/ide-resources.mjs';
@@ -99,10 +99,20 @@ for (const file of lock.files) {
         // this timer while its own handler runs; ENDPROC restores the trap.
         adjusted = source.replace(timer, () => timer + '\nON TIME LOCAL OFF');
         sourceAdjustments.push('suspend SDLIDE timer while its handler is running');
+        const execute = /DEF PROCexecute\(bbcfile\$, flag\$\)\nON ERROR LOCAL IF FALSE THEN\n([\s\S]*?)\nENDIF : RESTORE ERROR\nENDPROC/g;
+        if ([...adjusted.matchAll(execute)].length !== 1)
+            throw new Error('Locked SDLIDE child launch procedure no longer matches');
+        adjusted = adjusted.replace(execute, (_, body) =>
+            'DEF PROCexecute(bbcfile$, flag$)\n' +
+            'ON ERROR LOCAL PROCmessagebox("SDLIDE", REPORT$, &30) : RESTORE ERROR : ENDPROC\n' +
+            body + '\nRESTORE ERROR\nENDPROC');
+        sourceAdjustments.push('show child launch errors in the SDLIDE dialog');
         adjusted = fastSDLIDEMenus(adjusted);
         sourceAdjustments.push('measure plain menu labels with the SDL graphics font and reuse unchanged menu frames');
         adjusted = loadSDLIDEKeywords(adjusted);
         sourceAdjustments.push('read the original LF-delimited keyword database');
+        adjusted = writeSDLIDEColourSwatches(adjusted);
+        sourceAdjustments.push('write solid colour swatches without capturing the display');
         if (values['readable-menus']) {
             adjusted = readableSDLIDEMenus(adjusted);
             sourceAdjustments.push('explicit SDLIDE menu text colours');

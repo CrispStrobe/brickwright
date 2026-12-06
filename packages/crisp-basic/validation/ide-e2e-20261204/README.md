@@ -267,6 +267,24 @@ and Run captures also matched the readable-menu build pixel for pixel.
 The final macOS app build measured 14–16 ms across three headless Run-menu
 trials with readable menus enabled.
 
+To time the six menus in the packaged SDLIDE, run the verifier with
+`CRISPBASIC_IDE_MENU_TIMING=1`. It waits for the fixture listing to render
+before sending the first click. It records five samples per menu from
+click injection to the first input poll after drawing, with the median and
+maximum in `summary.json`. These timings use SDL’s dummy video driver.
+
+```sh
+CRISPBASIC_IDE_MENU_TIMING=1 node validation/ide-e2e-20261204/verify-in-process-ide.mjs \
+  --app "APPS/CrispBASIC SDLIDE In Process.app" SDLIDE_MENU_TIMING_RESULTS
+```
+
+On macOS, add `--hidden-cocoa` to use the Cocoa driver for the timing run.
+The preview starts in the background with SDL's hidden-window flag. The
+verifier checks the actual driver and window flags before clicking the
+menus. The measurement ends at SDLIDE's first input poll after drawing,
+with the window hidden throughout.
+Add `CRISPBASIC_IDE_PROFILE=1` to record time spent by renderer operation.
+
 Three headless launches per package measured median startup of 1.90 s for
 compiled SDLIDE and 2.81 s for interpreted SDLIDE. TouchIDE measured 1.04 s
 compiled and 0.41 s interpreted. Timing starts at process launch and ends at
@@ -282,15 +300,17 @@ node validation/ide-e2e-20261204/build-in-process-ide.mjs OUT IN_PROCESS
 node validation/ide-e2e-20261204/verify-in-process-ide.mjs SDLIDE \
   IN_PROCESS/SDLIDE .build/sdl/native/macos-arm64/runtime-ide NEW_RUN_DIR
 node validation/ide-e2e-20261204/bundle-macos.mjs IN_PROCESS \
-  .build/sdl/native/macos-arm64/runtime-ide NODE_DISTRIBUTION APPS
+  .build/sdl/native/macos-arm64/runtime-ide --output APPS
 ```
 
 The verifier uses the dummy video driver. Set `CRISPBASIC_IDE_EDIT=1` to
-edit and save the fixture before launching it. Set `CRISPBASIC_IDE_NEW_FILE=1`
+edit and save the fixture before launching it. The verifier compares every
+byte of the saved tokenized program. Set `CRISPBASIC_IDE_NEW_FILE=1`
 for the TouchIDE starter-file scenario. `CRISPBASIC_IDE_FILES=1` checks
 rename, copy, delete, paste and new folder on a disposable TouchIDE fixture.
-`CRISPBASIC_IDE_UI=1` captures SDLIDE dark mode and a populated keyword
-tooltip. `CRISPBASIC_IDE_DEBUG=1` exercises SDLIDE breakpoints, the step
+`CRISPBASIC_IDE_UI=1` captures SDLIDE’s File menu in light and dark mode and
+a populated keyword tooltip. For an app built with `--readable-menus`, it
+checks the rendered text colours of active New and disabled Save in both menus. `CRISPBASIC_IDE_DEBUG=1` exercises SDLIDE breakpoints, the step
 commands, Stop and Run after debugging. `CRISPBASIC_IDE_PROFILE=1` records
 SDLIDE menu timing by renderer operation.
 
@@ -302,22 +322,142 @@ private BASIC temporary directory with each IDE's child interpreters.
 
 ## Finder previews on macOS
 
-Bundle the compiled executables, locked resources and a standalone macOS
-Node.js distribution. The output contains two ad-hoc signed `.app` bundles.
+Bundle the compiled editors and locked resources into two ad-hoc signed
+`.app` bundles. The packager builds a macOS launcher linked to Foundation.
 The apps start their own SDL renderer and use separate workspaces under
 `~/Library/Application Support/CrispBASIC IDE Preview`. SDLIDE opens a copy of
-`hello.bbc`; TouchIDE starts in its workspace file list.
+`hello.bbc`; TouchIDE starts in its workspace file list. On exit, the
+launcher stops the remaining processes in its renderer group before
+removing the private runtime.
 
 ```sh
 node validation/ide-e2e-20261204/build-ide.mjs OUT --emit-only --readable-menus
 node validation/ide-e2e-20261204/build-in-process-ide.mjs OUT IN_PROCESS
 node validation/ide-e2e-20261204/bundle-macos.mjs IN_PROCESS \
-  .build/sdl/native/macos-arm64/runtime-ide NODE_DISTRIBUTION APPS
+  .build/sdl/native/macos-arm64/runtime-ide --output APPS
 open "APPS/CrispBASIC SDLIDE In Process.app"
 open "APPS/CrispBASIC TouchIDE In Process.app"
 ```
 
-For comparing colours, the optional contrast preview draws active and
+Build and stage the runtime from the same checkout as the preview. The
+packager checks the SDL host patch and launcher source recorded in the
+runtime receipt. An older host can start the editor and still hang when
+its debugger launches a child.
+
+To request an earlier macOS deployment target, set
+`MACOSX_DEPLOYMENT_TARGET` before building the SDL runtime, compiling the
+editors and bundling the preview apps. Start with a fresh SDL CMake build
+directory so the previous deployment setting is never reused. The app
+packager writes Finder's minimum macOS version from the highest Mach-O
+deployment minimum among its native components. A lower declared
+deployment minimum still needs an execution check on that macOS version.
+
+Verify the signed previews headlessly after moving them to temporary paths
+with spaces. The check waits for each editor to render, checks its private
+workspace fixture, and verifies a clean shutdown.
+
+```sh
+node validation/ide-e2e-20261204/verify-macos-preview.mjs \
+  "APPS/CrispBASIC SDLIDE In Process.app" "APPS/CrispBASIC TouchIDE In Process.app"
+```
+
+Add `--zip-dir` to produce shareable snapshots of the ad-hoc signed
+previews. The verifier expands each ZIP into a fresh path with spaces,
+checks the app signature and launches it with only macOS system directories
+on its executable search path. It publishes each ZIP after that app passes
+and prints its SHA-256 digest. The first Apple silicon preview ZIPs
+declared macOS 26.0. A fresh rebuild with `MACOSX_DEPLOYMENT_TARGET=15.0`
+declared 15.0 in the launcher, SDL runtime, editor library and app metadata.
+Both sets of archives ran on macOS 26.2. The manually dispatched
+[macOS 15 preview workflow](../../.github/workflows/ide-macos-preview.yml)
+rebuilds the previews on an Apple silicon macOS 15 runner, verifies the
+ZIPs after relocation, then checks SDLIDE recovery, add-in exit, File menu
+colours and the keyword tooltip, as well as TouchIDE tap-to-run. It retains the runner version, build receipts
+and test results.
+
+```sh
+node validation/ide-e2e-20261204/verify-macos-preview.mjs --zip-dir DOWNLOADS \
+  "APPS/CrispBASIC SDLIDE In Process.app" "APPS/CrispBASIC TouchIDE In Process.app"
+```
+
+Use the same headless interaction scenarios against a packaged app with
+`--app`. The verifier checks the original signature, copies the app to a
+temporary path and signs the copy after adding synthetic input to its BASIC
+dispatcher. The copy uses a disposable workspace. The launcher, compiled
+editor and runtime come from the supplied app.
+
+```sh
+CRISPBASIC_IDE_EDIT=1 node validation/ide-e2e-20261204/verify-in-process-ide.mjs \
+  --app "APPS/CrispBASIC SDLIDE In Process.app" SDLIDE_SAVE_RUN_RESULTS
+CRISPBASIC_IDE_DEBUG=1 node validation/ide-e2e-20261204/verify-in-process-ide.mjs \
+  --app "APPS/CrispBASIC SDLIDE In Process.app" SDLIDE_DEBUG_RESULTS
+CRISPBASIC_IDE_EDIT=1 node validation/ide-e2e-20261204/verify-in-process-ide.mjs \
+  --app "APPS/CrispBASIC TouchIDE In Process.app" TOUCHIDE_SAVE_RUN_RESULTS
+```
+
+For SDLIDE recovery, set `CRISPBASIC_IDE_RECOVERY=1` with `--app`. The
+verifier temporarily removes execute permission from the disposable copy's
+child interpreter. It captures the SDLIDE error dialog, dismisses it, saves
+an edit, restores execute permission and retries Run through the menu. The
+result records the diagnostic and the saved program and child bitmap hashes.
+The preview checks that the interpreter is executable before starting the
+asynchronous child.
+
+```sh
+CRISPBASIC_IDE_RECOVERY=1 node validation/ide-e2e-20261204/verify-in-process-ide.mjs \
+  --app "APPS/CrispBASIC SDLIDE In Process.app" SDLIDE_RECOVERY_RESULTS
+```
+
+For the SDLIDE Load File dialog, set `CRISPBASIC_IDE_CHOOSER=1` with
+`--app`. The verifier types `chooser file.bbc`, opens it, saves an edit
+and runs it. It compares every saved byte, verifies that the startup file
+`hello.bbc` still has its original bytes, and saves an image of the chooser.
+
+```sh
+CRISPBASIC_IDE_CHOOSER=1 node validation/ide-e2e-20261204/verify-in-process-ide.mjs \
+  --app "APPS/CrispBASIC SDLIDE In Process.app" SDLIDE_CHOOSER_RESULTS
+```
+
+For the packaged SDLIDE Cross Reference add-in, set `CRISPBASIC_IDE_ADDIN=1`
+with `--app`. The verifier selects Cross Reference from Utilities, waits
+for the child to scan the program and draw its results, then quits SDLIDE
+through File → Exit with the add-in still open. The result includes images
+of both menus and the digest of the add-in shipped in the app.
+
+```sh
+CRISPBASIC_IDE_ADDIN=1 node validation/ide-e2e-20261204/verify-in-process-ide.mjs \
+  --app "APPS/CrispBASIC SDLIDE In Process.app" SDLIDE_ADDIN_RESULTS
+```
+
+For a TouchIDE file-list tap, set `CRISPBASIC_IDE_TAP=1` with `--app`.
+The verifier supplies a press and release on `hello.bbc` through the
+renderer's BASIC `MOUSE` operation. It checks the resulting program bitmap
+and the original file bytes. This exercises TouchIDE's tap handling with
+synthetic pointer samples. Physical touch input needs a separate device
+check.
+
+```sh
+CRISPBASIC_IDE_TAP=1 node validation/ide-e2e-20261204/verify-in-process-ide.mjs \
+  --app "APPS/CrispBASIC TouchIDE In Process.app" TOUCHIDE_TAP_RESULTS
+```
+
+The edit scenario exports the checked tokenized program as `saved.bbc`.
+Pass that file to `--reopen` in a second invocation to put the saved bytes
+in a fresh preview workspace. SDLIDE displays the restored remark before
+Run. TouchIDE launches the restored file through its file list. Both
+checks compare the resulting bitmap and confirm that the saved file bytes
+survive the run.
+
+```sh
+CRISPBASIC_IDE_EDIT=1 node validation/ide-e2e-20261204/verify-in-process-ide.mjs \
+  --app "APPS/CrispBASIC SDLIDE In Process.app" SDLIDE_SAVE_RESULTS
+node validation/ide-e2e-20261204/verify-in-process-ide.mjs \
+  --app "APPS/CrispBASIC SDLIDE In Process.app" SDLIDE_REOPEN_RESULTS \
+  --reopen SDLIDE_SAVE_RESULTS/saved.bbc
+```
+
+The optional contrast preview uses the pipe renderer and embeds standalone
+macOS Node.js. For comparing colours, this preview draws active and
 disabled glyphs directly with distinct palette colours. It records the
 adjustment in its build receipt and keeps a separate preview workspace.
 

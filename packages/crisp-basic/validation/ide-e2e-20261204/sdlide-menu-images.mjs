@@ -31,7 +31,9 @@ if (flags.includes('--dark')) {
 }
 const main = 'minx% = 0\nmaxy% = 0\nREPEAT';
 const beforeDraw = 'DEF FNmenu(D%, m$(), m%(), X%, Y%)';
-const afterDraw = 'N% = DIM(m%(),1) + 1\nK% = INKEY(4)';
+// Capture the first complete frame. A menu can wait in its input loop
+// without another redraw.
+const afterDraw = 'PROCdrawstatusbar(D% - IDMENU1 + 1, FALSE, FALSE)';
 assert.equal(source.split(main).length, 2);
 assert.equal(source.split(beforeDraw).length, 2);
 assert.equal(source.split(afterDraw).length, 2);
@@ -54,8 +56,8 @@ crispEvent%%!20 = ${x} : crispEvent%%!24 = 9
 SYS "SDL_PushEvent", crispEvent%% TO crispPushed%
 REPEAT`;
         const instrumented = source.replace(main, main.replace('REPEAT', click))
-            .replace(beforeDraw, beforeDraw + '\ncrispDraw%=0\nPROChilite(' + menu + ')')
-            .replace(afterDraw, 'crispDraw%+=1\nIF crispDraw%=2 THEN OSCLI "SCREENSAVE menu.bmp" : QUIT\n' + afterDraw);
+            .replace(beforeDraw, beforeDraw + '\nPROChilite(' + menu + ')')
+            .replace(afterDraw, afterDraw + '\nOSCLI "SCREENSAVE menu.bmp" : QUIT');
         const program = join(directory, basename(entry.path, '.bbc') + '.bas');
         await writeFile(program, prepareSource(instrumented, {filename: program}).numberedSource, 'latin1');
         const env = {...process.env, CRISP_BASIC_SOURCE: program, CRISP_BASIC_PROGRAM_PATH: program, CRISP_BASIC_BATCH: '1',

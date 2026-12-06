@@ -3,17 +3,16 @@
 Status: implementation in progress, 2026-12-03. The compact EM44 pilot from
 #73 is preserved with the compiler repairs in #74. #77 has since merged as
 `8f705a6630ce8d3eb77e12cefaecfeae9452aefa`, adding its separately qualified
-compact EM22 route. The current catalog has 36 targets, including 15 compact
+compact EM22 route. The catalog at that revision had 36 targets, including 15 compact
 routes. This does not add a rich EM runtime, an EM debugger, browser stages or
 a 64-bit machine model, or complete the broader EM03/EM04 acceptance work.
 
-The IDE continuation is tracked separately in
-[PLAN Priority 20](../PLAN.md#priority-20-full-ide-execution-packaging-and-compilation-boundaries)
-and [PR #79](https://github.com/CrispStrobe/crispbasic/pull/79), preserving the
-held [#78](https://github.com/CrispStrobe/crispbasic/pull/78) source and actual
-merged #77 main. It retains the merged #74 and #76 histories and #78's
+The [IDE work plan](../PLAN.md#ide-workflows-and-hosts) tracks the remaining
+host and editor work. [PR #79](https://github.com/CrispStrobe/crispbasic/pull/79) preserved the
+held [#78](https://github.com/CrispStrobe/crispbasic/pull/78) source and the
+main revision that merged #77. It retained the merged #74 and #76 histories and #78's
 byte-preserving launch/resource stage.
-The continuation adds verified native IDE packages, the original entry identity,
+That continuation added verified native IDE packages, the original entry identity,
 resource lifetime, macOS code/data layout and relocated Linux editing-lifecycle
 evidence. Each candidate retains its own current-source/current-main gate;
 complete per-platform GUI and versioned packages remain Priority 19 delivery.
@@ -93,7 +92,7 @@ and C99/compact language contracts without explicit qualification.
    histories; a candidate is not completed current-base qualification.
    Agree EM01, SC01 and receipt fields first.
 2. **P1: complete EM03 and desktop delivery in parallel.** Close the remaining
-   compact EM44 corpus, provider, source-map and package gates. Deliver the
+   EM44 provider authentication and package relocation gates. Deliver the
    already implemented C99 and SDL routes on the six desktop cells below
    through SC04/SC05/SC07. Desktop C99 distribution does not wait for ACK's
    future native 64-bit backends. Run the independent SC03/SC07 anchors.
@@ -147,8 +146,9 @@ The recorded #67 desktop executions cover its exact merged tree, and the
 candidate evidence until the complete integration gate passes. At this intake
 there is no published GitHub Release, and `package.json` remains private at
 `0.1.0-dev.8`. Expiring CI artifacts are useful evidence, not durable releases.
-The [active plan](../PLAN.md#active-intake-and-next-work) owns the dated source
-snapshot; [platform support](../PLATFORM-SUPPORT.md) owns route boundaries.
+The [desktop release plan](../PLAN.md#desktop-packages-and-release) lists the
+remaining delivery gates. [Platform support](../PLATFORM-SUPPORT.md) records
+the supported routes.
 
 - [ ] **SC04/SC05/SC07 — release maintainers:** publish immutable, versioned
       packages for all six cells. Separate the BASIC frontend/SDK, selected
@@ -260,9 +260,10 @@ existing compact language contract. Priority: P1, followed by EM22 at P2.**
   runtime in `src/compiler/compact.mjs`. Add an explicit EM target/driver and
   neutral byte-console adapter rather than relabel a CP/M or DOS image.
 - First use EM44, with its declared word/pointer/long widths and selected ACK
-  C implementation. The preserved `em44` pilot now exports readable EM and
-  links/runs it with the pinned ACK tools. Broader corpus, provider, packaging
-  and complete hosted qualification remain required by the checklist below.
+  C implementation. The repository corpus runs through the pinned ACK tools.
+  The Linux x86-64 package verifies the driver, helpers, runtime and runner
+  after relocation. Qualify each additional host and the published release
+  separately. [Linux x86-64 package receipt](../validation/em44-package-20261205/em44.json)
 - Deliver separately identified stages: generated C; textual or compact EM
   object as defined by EM01; linked executable image; actual runner result.
   An emitted `.e` file does not establish a runnable package.
@@ -280,19 +281,24 @@ existing compact language contract. Priority: P1, followed by EM22 at P2.**
 
 ### Completion and negative controls
 
-- [ ] Real ACK C, assembler and linker produce authenticated EM44 artifacts;
-      the full supported ACK runner executes the unchanged compact corpus.
-- [ ] Exact stdout/stderr/exit results agree with independent anchors and the
+- [x] On Linux x86-64, verify the packaged ACK C driver, assembler, linker
+      and runtime against the installation manifest. Execute the corpus on the
+      packaged interpreter and reproduce each linked image from its exported EM.
+- [x] Exact stdout/stderr/exit results for the default repository corpus and
+      its boundary fixtures agree with independent anchors and the
       existing host-C compact implementation. Include signed minima,
       multiplication/division boundaries, shift counts, descending loops,
       repeated DIM, invalid indices, GOSUB exhaustion, NUL/high bytes and CRLF.
 - [ ] Unsupported source forms fail before publishing an output. A failed
       build, wrong provider, truncated image, unresolved symbol or incompatible
       word/pointer profile leaves the previous output intact.
-- [ ] The receipt distinguishes emission, linking and execution and binds
+- [x] The local EM44 receipt distinguishes emission, linking and execution and binds
       the actual source, toolchain, runtime libraries and runner identities.
-- [ ] EM22 repeats those gates with independent capacity, stack and
-      cross-model refusals; EM44 success alone cannot close this checkbox.
+- [x] EM22 independently replays the repository and boundary programs on the
+      installed ACK tools. The capacity, stack, cross-model and failed-rebuild
+      controls run against actual EM22 images. [EM22 receipt](../validation/em22-corpus-20261205/em22.json) · [Boundary tests](../tests/compiler-em22.test.mjs)
+- [ ] Stage and relocate the Linux x86-64 EM22 provider. Verify its helpers and
+      runtime libraries, then repeat the corpus and failure controls from the package.
 - [ ] Any compact-EMVM route is separately admitted against its actual opcode,
       integer, float, monitor-call and memory support. Full `em_int`
       qualification does not qualify the compact VM.
@@ -555,6 +561,12 @@ hooks, Brickwright owns the Code-tab UI. Priority: P2 onwards.**
 The [native C99 session](debug-protocol.md#session-api-and-state) implements
 cooperative pause at statement hooks, including during step-over and step-out.
 Brickwright can consume the returned physical line, BASIC line and call depth.
+At a stop its native controller can read an ordinary array's inclusive bounds
+by name, fetch one cell by literal subscripts or request a bounded page with
+an explicit continuation cursor. It can also read one direct scalar structure
+field by name, including members of a local binding or procedure parameter.
+The session and CLI tests
+exercise exact values and dynamic binding changes in both native numeric profiles.
 Editor adoption, reset, and the EM, WASM and interpreter adapters remain open.
 
 - [ ] Build on the implemented POSIX native C99 debugger and preserve its

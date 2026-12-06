@@ -213,6 +213,8 @@ export async function buildCompiledC({sourcePath, target: targetName = 'native',
     cc, picoSdkPath = process.env.PICO_SDK_PATH, buildDirectory, timeoutMs = 120000,
     signal, objcopy = 'avr-objcopy', size = 'avr-size', cmake = 'cmake', ...extraOptions} = {}) {
     const target = resolveCompilerTarget(targetName);
+    if (extraOptions.ackEmPackage !== undefined && target.id !== 'em44')
+        throw new TypeError('ackEmPackage requires the em44 target');
     if (COMPACT_COMPILER_TARGETS.some(entry => entry.id === target.id)) return buildCompactC({sourcePath, target: target.id, output,
         cc, buildDirectory, timeoutMs, signal, ...extraOptions});
     if (SDK_COMPILER_TARGETS.some(entry => entry.id === target.id)) return buildSdkC({sourcePath, target: target.id, output,

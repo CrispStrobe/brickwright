@@ -422,8 +422,8 @@ binding. Empty and undefined caller strings remain valid duplicates. Numeric
 and whole-array bindings are unchanged during this string-staging phase.
 A trapped entry failure retains the partial cleared-string state and active
 declaration; it does not install cached values or restore abandoned snapshots.
-The [recorded correction](PLAN.md#priority-14-deferred-ack-c89-profile--next-wave-corpus-compatibility)
-preserves both original counterexamples and independent native/WASM evidence.
+The [six-route execution record](https://github.com/CrispStrobe/crispbasic/blob/754c38edf618bb18e51674ab2edde5167883368d/validation/debug-release-followthrough-20261202/duplicate-private-baseline.json)
+preserves the nonempty duplicate-string counterexample and both interpreter results.
 
 As in the pinned interpreter, declaring PRIVATE directly in an active FOR,
 WHILE or REPEAT frame produces a source-line runtime error. A nested procedure
@@ -853,9 +853,10 @@ evaluating later operands or changing the destination. This covers bindings
 created by failed declaration/write, PRIVATE and RETURN destinations. A bare
 LOCAL marker has different reference behavior and is outside this correction;
 native crashes and WASM disagreements for LOCAL or right-null dot operands
-remain diagnostic evidence, not successful parity anchors. Exact
-counterexamples, qualification scope and remaining DATA parser limits are in
-[PLAN Priority 14](PLAN.md#priority-14-deferred-ack-c89-profile--next-wave-corpus-compatibility).
+remain diagnostic evidence, not successful parity anchors. The
+[null-binding execution record](https://github.com/CrispStrobe/crispbasic/blob/c55cf4ad776716d9080c9fde05b91674d08aab99/validation/null-array-bindings-20261203/README.md#reviewed-integration-checkpoint)
+identifies the six original programs, the 39 fixed regression programs and the
+separate LOCAL-marker and right-null observations.
 
 Error transfer discards saved LOCAL and parameter bindings beyond the selected
 handler checkpoint; it retains their current values. It does not perform the
@@ -996,8 +997,9 @@ structure or structure-array call. String READ behavior and later cursor restora
 separate. A numeric READ consumes a bare decimal point as real zero. For
 example, `DATA .,.E-2+8` supplies zero and eight. A second point in `..5`
 leaves an invalid separator for the next READ. A string READ preserves the
-literal spelling. The remaining numeric DATA differences are recorded in
-[the plan](PLAN.md).
+literal spelling. The [numeric DATA compatibility record](https://github.com/CrispStrobe/crispbasic/blob/ccaeacb33b3610d4c0a4e92fe5e4c0e9eb34365e/PLAN.md#L1900-L1912)
+traces the decimal-point and incomplete-exponent changes and identifies
+unclosed array operands with differing first errors.
 
 Relative `RESTORE +n`, `LOCAL DATA` and `RESTORE DATA` are not supported. Put
 fractional/exponent expressions or expressions beginning with literal zero in
@@ -1696,9 +1698,9 @@ includes the provider checks and the standalone Spectrum replay.
 ## Explicit PRNG state
 
 The combined SDK revision contains CRC, search, sort, PRNG, hexadecimal,
-JSON, INI, Q8.8 and Base64. Use it to link the providers together or to build
-the browser runtime with JSON, INI, Q8.8 and Base64 enabled. The browser build
-verifies the selected provider inputs by hash. [Combined CrispLib SDK revision](https://github.com/CrispStrobe/CrispLib/tree/984a363143b37ca5b3e2d7c8deb73117e5cd98b2).
+JSON, INI, Q8.8, and both Base64 providers. Use it to link the providers together
+or to build the browser runtime with JSON, INI, Q8.8 and both Base64 providers enabled. The browser build
+verifies the selected provider inputs by hash. [Combined CrispLib SDK revision](https://github.com/CrispStrobe/CrispLib/tree/f133c3a42a11b3b842c02f140a96178932be84e6).
 
 Compile `PRINT FNclprngnext(1)` with `--emit-c --allow-crisplib-prng`
 or set `allowCrispLibPrng: true` in the compiler API. Link the emitted C
@@ -1803,6 +1805,12 @@ linked with the provider. For the browser interpreter, set
 `CRISPLIB_Q8_ROOT=/path/to/CrispLib` when running `node scripts/build-wasm.mjs`.
 The worker, flat release and offline HTML carry the provider's MIT notice.
 
+## Bounded Base64 encoding
+
+The `--allow-crisplib-base64-encode` option enables `FNclb64eput(index,byte)` and `FNclb64eread(capacity,field)` in rich C99 and compact C89 output. Link with `c/core/base64_encode.c` and include both the CrispLib root and its `include` directory. The native interpreter uses `bindings/basic/base64_encode-interpreter.bas` and the matching C SYS shim. The optional browser build selects this provider with `CRISPLIB_BASE64_ENCODE_ROOT`.
+
+Stage 0–93 binary bytes in order. Index zero starts a fresh request. Use `FNclb64eput(-1,0)` for empty input. Read with capacity 0–124 and field −1 for the encoded length. A zero-based field returns an ASCII code. A short capacity returns −2 and permits a retry. For example, staging the byte 255 yields four output bytes, 47, 119, 61, 61 (`/w==`). The decoder has a separate buffer, so a program can feed the encoder output directly to it.
+
 ## Bounded Base64 decoding
 
 The optional `--allow-crisplib-base64` flag enables two integer functions in rich C99 and compact C89 output. Link the generated C with `c/core/base64.c` and add the matching CrispLib root and its `include` directory to the include path. For the native interpreter load the SDK's `bindings/basic/base64-interpreter.c` SYS shim and append `bindings/basic/base64-interpreter.bas`. To build the browser interpreter, set `CRISPLIB_BASE64_ROOT` to the same SDK and run `node scripts/build-wasm.mjs`.
@@ -1810,3 +1818,164 @@ The optional `--allow-crisplib-base64` flag enables two integer functions in ric
 `FNclb64put(index,byte)` stages ASCII codes in order, up to 124 bytes. Index zero starts a request. Use `FNclb64put(-1,0)` for empty input. `FNclb64read(capacity,-1)` returns the decoded length, and a zero-based field returns a decoded byte. The capacity is 0 through 93. For example, staging 81, 81, 61, 61 (`QQ==`) returns byte 65 at field zero. The first successful read finalizes the request in place. Every new program starts empty.
 
 The function returns −1 for invalid input, −2 for insufficient capacity, −3 for a missing decoded byte and −4 for a staging or argument-range error. Retry a short capacity with a larger value, or start another input at index zero. See the [CrispLib frontend guide](https://github.com/CrispStrobe/CrispLib/blob/984a363143b37ca5b3e2d7c8deb73117e5cd98b2/docs/base64-basic-logo.md).
+
+## CRC-8/SMBUS
+
+`FNclcrc8(state,octet)` updates a CRC one byte at a time. Initialize the
+state to zero and use the returned integer as the next state. The polynomial
+is 0x07 with no reflection or final XOR. This program feeds the ASCII bytes
+for `123456789` and prints 244 (0xF4).
+
+```basic
+10 state%=0
+20 FOR octet%=49 TO 57:state%=FNclcrc8(state%,octet%):NEXT
+30 PRINT ;state%
+40 END
+```
+
+Both arguments must be whole numbers from 0 through 255. A numeric value
+outside that domain returns −1. A string raises a numeric type error. Compact
+C89 uses the compiler's portable-integer subset.
+
+For compiled programs, enable `--allow-crisplib-crc8 --emit-c` or pass
+`allowCrispLibCRC8: true` to `compileSource`. Include the CrispLib root and
+its `include` directory and link `c/core/crc8.c`. Native BBCSDL programs
+append `bindings/basic/crc8-interpreter.bas` (lines 55400–55460) and load the
+`crc8-interpreter.c` SYS adapter linked with that same provider. For the
+restricted browser interpreter, set `CRISPLIB_CRC8_ROOT` to the supplier
+checkout and run `node scripts/build-wasm.mjs`. The flat runtime and offline
+HTML bundler verify the provider hashes and include the CrispLib MIT notice.
+
+## Lowercase hexadecimal encoding
+
+Enable `--allow-crisplib-hex-encode` with `compile --emit-c`, or set
+`allowCrispLibHexEncode: true` in the compiler API. The rich C99 and portable
+C89 programs link with `c/core/hex_encode.c` from CrispLib. Give the C
+compiler both the supplier checkout and its `include` directory as include
+paths. The separate `--allow-crisplib-hex` option enables the decoder.
+
+```basic
+10 r%=FNclhexeput(0,175)
+20 FOR i%=0 TO FNclhexeread(2,-1)-1
+30 PRINT CHR$(FNclhexeread(2,i%));
+40 NEXT:PRINT
+```
+
+This prints `af`. Stage up to 63 bytes in consecutive positions starting at
+zero. Position zero starts a new input, and `FNclhexeput(-1,0)` starts an
+empty one. `FNclhexeread(capacity,-1)` reports the encoded length. For a
+nonnegative field it returns the ASCII byte at that zero-based position.
+Capacity ranges from 0 to 126. The frontend returns −1 for an invalid byte,
+−2 for insufficient capacity, −3 for a field past the result within the
+allowed field range, and −4 for invalid staging order or argument ranges.
+Retry a short read with more capacity to encode the previously staged bytes.
+
+For native BBCSDL, append CrispLib's `bindings/basic/hex_encode-interpreter.bas`
+and load the accompanying SYS shim linked to the provider. Its BASIC definitions
+use lines 54000–54170 and the per-program flag `clhexestarted%`. For the
+restricted interpreter, build with `CRISPLIB_HEX_ENCODE_ROOT=/path/to/CrispLib`
+and `npm run build:wasm`. CLEAR resets the staged bytes. The browser package and
+offline bundler verify the input hashes and include the CrispLib MIT notice.
+
+## Gregorian month lengths and date validation
+
+Use `FNcldatevalid(year,month,day)` with the same calendar option to test a full date.
+It returns the integer `1` for a valid date and `0` for invalid numeric inputs.
+For instance, `FNcldatevalid(2000,2,29)` returns `1` and `FNcldatevalid(1900,2,29)` returns `0`.
+
+Use `FNcldaysinmonth(year,month)` to obtain the number of days in a
+proleptic Gregorian calendar month. Years 1 through 9999 and months 1
+through 12 are accepted. February 1900 has 28 days, February 2000 has
+29, and October 1582 has 31 under this calendar. An out-of-range or
+fractional numeric argument returns zero. A string raises a type error.
+
+```basic
+10 PRINT ;FNcldaysinmonth(1900,2)
+20 PRINT ;FNcldaysinmonth(2000,2)
+30 END
+```
+
+For rich C99 or compact C89 output, select `--allow-crisplib-calendar
+--emit-c`. Add the CrispLib checkout and its `include` directory to the
+C include path and link `c/core/calendar.c`. Compact targets use the
+existing portable-integer profile. The native BBCSDL interpreter uses
+`bindings/basic/calendar-interpreter.bas` and its matching SYS shim.
+Set `CRISPLIB_CALENDAR_ROOT` when building the restricted Wasm interpreter
+to include the provider in the offline runtime and its MIT notice in the
+staged release. The default interpreter and compiled applications without a
+calendar call carry no calendar provider.
+
+## Ceiling division
+
+`FNclceildiv(n,d)` returns the number of whole blocks of size `d` needed
+for `n` units. The numerator accepts integers from 0 to 32767 and the
+denominator from 1 to 32767. Fractions and numbers outside these ranges
+return −1. A string raises a numeric type error.
+
+```basic
+10 blocks%=FNclceildiv(32767,128)
+20 PRINT ;blocks%
+30 PRINT ;FNclceildiv(blocks%,16)
+40 END
+```
+
+This prints `256` blocks and `16` batches. For rich C99 or portable-integer
+C89 select `--allow-crisplib-ceildiv --emit-c` or `allowCrispLibCeildiv: true`.
+Add the CrispLib checkout and its `include` directory to the C include path
+and link `c/core/ceildiv.c`. Native BBCSDL programs append
+`bindings/basic/ceildiv-interpreter.bas` and load its matching C SYS shim.
+For the restricted Wasm interpreter, set `CRISPLIB_CEILDIV_ROOT` to that
+checkout during the build. Staging verifies the inputs and includes the MIT
+notice.
+
+## Greatest common divisor
+
+`FNclgcd(a,b)` computes the greatest common divisor of integers from 0 through
+32767. One zero argument returns the other argument. Two zeros return zero.
+An out-of-range or fractional numeric argument returns −1. A string raises
+the usual numeric type error. The compact profile accepts integer expressions.
+
+```basic
+10 PRINT ;FNclgcd(84,30)
+20 PRINT ;FNclgcd(0,32767)
+30 END
+```
+
+The example prints `6` and `32767`. Select `--allow-crisplib-gcd --emit-c`
+for rich C99 or portable-integer C89 output. Add the CrispLib checkout and
+its `include` directory to the C include path and link `c/core/gcd.c`.
+The native BBCSDL route uses `bindings/basic/gcd-interpreter.bas` and the
+matching C SYS shim. Setting `CRISPLIB_GCD_ROOT` to the supplier checkout
+when building the restricted Wasm interpreter links the same provider and
+packages the CrispLib MIT notice with the runtime.
+
+## Counting set bits
+
+`FNclpopcount16(high,low)` counts the set bits in a 16-bit word supplied as two
+octets, most significant first. For example, `PRINT ;FNclpopcount16(128,1)`
+prints `2`, and `PRINT ;FNclpopcount16(255,255)` prints `16`. A fraction or
+a number outside 0 through 255 returns −1. A string raises a numeric type error.
+
+For compiled programs select `--allow-crisplib-popcount16 --emit-c` or
+`allowCrispLibPopcount16: true`. Include the CrispLib root and its `include`
+directory and link `c/core/popcount16.c`. This works with rich C99 and compact
+portable-integer C89 output. Native BBCSDL programs append the supplier's
+`bindings/basic/popcount16-interpreter.bas` and load its matching C SYS shim.
+For the restricted Wasm interpreter set `CRISPLIB_POPCOUNT16_ROOT` to the
+supplier checkout when running `node scripts/build-wasm.mjs`. Its release
+receipt verifies the provider inputs and carries the MIT notice.
+
+## Integer square root
+
+`FNclisqrt(n)` returns the floor of the square root of an integer from 0
+through 32767. For example, `FNclisqrt(32760)` returns 180 and
+`FNclisqrt(32761)` returns 181. Negative numbers, fractions and numbers above
+32767 return −1. A string raises a numeric type error.
+
+For rich C99 or portable-integer C89 output, select `--allow-crisplib-isqrt
+--emit-c` or set `allowCrispLibIsqrt: true`. Include the CrispLib root and its
+`include` directory and link `c/core/isqrt.c`. Native BBCSDL programs append
+`bindings/basic/isqrt-interpreter.bas` and load the corresponding C SYS shim.
+Build the restricted Wasm interpreter with `CRISPLIB_ISQRT_ROOT` pointing to
+the supplier checkout. The build verifies its header, core and MIT notice and
+records their hashes for release staging.

@@ -1,30 +1,23 @@
 # Building and running the IDE
 
-Status: 3 December 2026.
+Status as of 5 December 2026.
 
-CrispBASIC can build the native BBCSDL graphical host, stage the unchanged
-BASIC-written SDLIDE and package that stage with `bundle:ide`. The recorded
-Linux x64 directory and relocated-package workflows pass 13 and 16 checks:
-open, edit, exact save, run, return to the editor, normal quit and uninstrumented
-reopen/run. [PR #79](https://github.com/CrispStrobe/crispbasic/pull/79) adds this
-package route while retaining the directory route. Native macOS/Windows package
-qualification remains open. The independent BASIC-to-C compiler still refuses
-the complete SDLIDE and TouchIDE.
+CrispBASIC supports an interpreter-backed SDLIDE package and a separate
+native compiled route for SDLIDE and TouchIDE. Choose the interpreter
+package to run the original SDLIDE program, or the compiled build to run
+the editors as native code against the pinned BBCSDL SDL host.
 
-[PR #80](https://github.com/CrispStrobe/crispbasic/pull/80) begins the independent
-compiler work with digit-leading structure member values, including the
-`DIM pal{0%(15)}` declaration. Qualification is in progress. This removes a
-specific member-name boundary; it does not supply raw memory layout, SYS/ABI,
-system variables, dynamic services or event handling. The
-[compiler roadmap](ide-compiler-roadmap.md) defines those remaining gates.
-
-Three separate deliverables matter here:
-
-| Deliverable | Current position |
+| Route | Verified behavior |
 | --- | --- |
-| Native graphical interpreter | Buildable for the seven native targets below; existing SDL application gates exercise their host and packaging contracts. |
-| IDE running on that interpreter | A verified development directory and native package route preserve the original SDLIDE bytes. Linux x64 has recorded directory and relocated-package editing-lifecycle evidence; full menus, debugger/add-ins, other-OS installed execution and release delivery remain open. |
-| IDE compiled independently to C/native code | Both unchanged IDEs are refused on every audited compiler route. Embedding the interpreter with BASIC source does not establish this capability. |
+| Interpreter-backed SDLIDE | Linux x64 recorded 13 directory and 16 relocated-package checks, including open, edit, exact save, Run, return, quit and uninstrumented reopen/run. [PR #79](https://github.com/CrispStrobe/crispbasic/pull/79) |
+| Compiled SDLIDE and TouchIDE on Linux x64 | Both editors edited, saved and ran the fixture headlessly. The saves matched the expected 233 bytes and TouchIDE created the 107-byte starter file. [Linux replay](../validation/ide-runtime-qualification-20261205/linux-combined-replay.json) |
+| Compiled SDLIDE and TouchIDE on macOS arm64 | Both editors build as ad-hoc signed Finder previews with the opt-in reference fonts. Local headless checks cover edit, save and Run in both editors, SDLIDE breakpoints and stepping, readable menus in light and dark mode, the PRINT tooltip and TouchIDE file operations. [Build and verification](../validation/ide-e2e-20261204/README.md#finder-previews-on-macos) |
+| Web and other native targets | The SDL host has separate packaging and runtime checks. Full compiled IDE execution on web and Windows remains a separate qualification goal. |
+
+For the macOS compiled previews, follow the linked build sequence with
+`--readable-menus`. The two native SDL test commands default to the dummy
+video driver on macOS. Their command lines and the IDE interaction probes
+are listed in the [headless reproduction steps](../validation/ide-e2e-20261204/README.md#reproduce).
 
 The [source lock](../ide/upstream.lock.json) identifies SDLIDE and TouchIDE at
 BBCSDL commit `6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f`. It is an audit inventory
@@ -376,7 +369,7 @@ replace the normal platform builds.
 
 ## Independent compiler boundary
 
-### Current state (December 4, `work/ide-e2e-20261204`)
+### December 4 baseline (`work/ide-e2e-20261204`)
 
 `node scripts/audit-ide.mjs` now emits C for both unchanged IDEs on exactly one
 route, native `native-bbcsdl` with file I/O and native graphics: 2 of 74
@@ -400,7 +393,7 @@ BBCSDL renderer. Results are in the
 
 Running them needs the opt-in reference font layer (`npm run stage:sdl-fonts`).
 Without it, `*FONT` raises 246 No such font, as a reference installation without
-its `lib/` fonts does. The remaining differences are recorded there:
+its `lib/` fonts does. The December 4 run recorded these gaps:
 
 - slow renderer round trips (start-up, and ON TIME handlers that make many
   requests per tick);

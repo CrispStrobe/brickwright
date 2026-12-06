@@ -148,6 +148,40 @@ static int simulation_integer(VAR value, int minimum, int maximum, int code, hea
     return (int)value.f;
 }
 
+#ifdef CRISPLIB_CRC8
+#include <crisp/crc8.h>
+
+int crisp_crc8_abi(void) { return 1; }
+
+static int crisp_crc8_arg(VAR value)
+{
+    if (value.s.t == -1) error(6, NULL);
+    if (value.i.t == 0) {
+        if (value.i.n >= 0 && value.i.n <= 255) return (int)value.i.n;
+    } else if (value.f >= 0 && value.f <= 255 && trunc(value.f) == value.f) {
+        return (int)value.f;
+    }
+    return -1;
+}
+
+static int crisp_crc8_function(VAR *result)
+{
+    static const char name[] = "clcrc8";
+    const size_t n = sizeof(name) - 1;
+    if (strncmp((const char *)esi, name, n) || (esi[n] != '(' && esi[n] != ' ')) return 0;
+    esi += n;
+    if (nxt() != '(') error(16, NULL);
+    esi++;
+    int a = crisp_crc8_arg(expr());
+    comma();
+    int b = crisp_crc8_arg(expr());
+    braket();
+    result->i.n = crisp_crc8_update(a, b);
+    result->i.t = 0;
+    return 1;
+}
+#endif
+
 #ifdef CRISPLIB_Q8
 #include <crisp/q8.h>
 
@@ -259,6 +293,44 @@ static int crisp_base64_function(VAR *result)
     return 1;
 }
 #endif
+#ifdef CRISPLIB_BASE64_ENCODE
+#include "bindings/shared/base64_encode-stage.h"
+
+int crisp_base64_encode_abi(void) { return 1; }
+
+#endif
+#ifdef CRISPLIB_HEX_ENCODE
+#include "bindings/shared/hex_encode-stage.h"
+
+int crisp_hex_encode_abi(void) { return 1; }
+#endif
+
+#if defined(CRISPLIB_BASE64_ENCODE) || defined(CRISPLIB_HEX_ENCODE)
+static long crisp_encoder_arg(VAR value)
+{
+    if (value.s.t == -1) error(6, NULL);
+    if (value.i.t == 0)
+        return value.i.n >= -1 && value.i.n <= 255 ? (long)value.i.n : -2;
+    if (!(value.f >= -1 && value.f <= 255) || trunc(value.f) != value.f) return -2;
+    return (long)value.f;
+}
+
+static int crisp_encoder_function(VAR *result, const char *name, size_t length,
+                                  int (*operation)(long, long))
+{
+    if (strncmp((const char *)esi, name, length) != 0 || (esi[length] != '(' && esi[length] != ' ')) return 0;
+    esi += length;
+    if (nxt() != '(') error(16, NULL);
+    esi++;
+    long a = crisp_encoder_arg(expr());
+    comma();
+    long b = crisp_encoder_arg(expr());
+    braket();
+    result->i.n = operation(a, b);
+    result->i.t = 0;
+    return 1;
+}
+#endif
 
 #ifdef CRISPLIB_JSON
 #include "bindings/shared/json-stage.h"
@@ -302,12 +374,136 @@ static int crisp_json_function(VAR *result)
 }
 #endif
 
+#ifdef CRISPLIB_CALENDAR
+#include <crisp/calendar.h>
+
+int crisp_calendar_abi(void) { return 1; }
+#ifdef CL_CALENDAR_HAS_DATE_VALID
+int crisp_date_valid_abi(void) { return 1; }
+#endif
+
+static int calendar_arg(VAR value, int maximum)
+{
+    if (value.s.t == -1) error(6, NULL);
+    if (value.i.t == 0)
+        return value.i.n >= 1 && value.i.n <= maximum ? (int)value.i.n : 0;
+    if (!(value.f >= 1 && value.f <= maximum) || trunc(value.f) != value.f) return 0;
+    return (int)value.f;
+}
+
+static int crisp_calendar_function(VAR *result)
+{
+    const char *name = "cldaysinmonth";
+#ifdef CL_CALENDAR_HAS_DATE_VALID
+    int validate = strncmp((const char *)esi, "cldatevalid", 11) == 0;
+    if (validate) name = "cldatevalid";
+#endif
+    const size_t n = strlen(name);
+    if (strncmp((const char *)esi, name, n) || (esi[n] != '(' && esi[n] != ' ')) return 0;
+    esi += n;
+    if (nxt() != '(') error(16, NULL);
+    esi++;
+    int year = calendar_arg(expr(), 9999);
+    comma();
+    int month = calendar_arg(expr(), 12);
+#ifdef CL_CALENDAR_HAS_DATE_VALID
+    if (validate) {
+        comma();
+        int day = calendar_arg(expr(), 31);
+        result->i.n = cl_date_valid(year, month, day);
+    } else
+#endif
+        result->i.n = cl_calendar_days(year, month);
+    braket();
+    result->i.t = 0;
+    return 1;
+}
+#endif
+
+#if defined(CRISPLIB_CEILDIV) || defined(CRISPLIB_GCD) || defined(CRISPLIB_POPCOUNT16) || defined(CRISPLIB_ISQRT)
+static int crisp_bounded_arg(VAR value, int maximum)
+{
+    if (value.s.t == -1) error(6, NULL);
+    if (value.i.t == 0)
+        return value.i.n >= 0 && value.i.n <= maximum ? (int)value.i.n : -1;
+    if (!(value.f >= 0 && value.f <= maximum) || trunc(value.f) != value.f) return -1;
+    return (int)value.f;
+}
+
+static int crisp_begin_bounded_function(const char *name)
+{
+    const size_t n = strlen(name);
+    if (strncmp((const char *)esi, name, n) || (esi[n] != '(' && esi[n] != ' ')) return 0;
+    esi += n;
+    if (nxt() != '(') error(16, NULL);
+    esi++;
+    return 1;
+}
+#endif
+
+#if defined(CRISPLIB_CEILDIV) || defined(CRISPLIB_GCD) || defined(CRISPLIB_POPCOUNT16)
+static int crisp_binary_function(VAR *result, const char *name, int maximum,
+                                 int (*operation)(int, int))
+{
+    if (!crisp_begin_bounded_function(name)) return 0;
+    int a = crisp_bounded_arg(expr(), maximum);
+    comma();
+    int b = crisp_bounded_arg(expr(), maximum);
+    braket();
+    result->i.n = operation(a, b);
+    result->i.t = 0;
+    return 1;
+}
+#endif
+
+#ifdef CRISPLIB_CEILDIV
+#include <crisp/ceildiv.h>
+int crisp_ceildiv_abi(void) { return 1; }
+#endif
+#ifdef CRISPLIB_GCD
+#include <crisp/gcd.h>
+int crisp_gcd_abi(void) { return 1; }
+#endif
+#ifdef CRISPLIB_POPCOUNT16
+#include <crisp/popcount16.h>
+int crisp_popcount16_abi(void) { return 1; }
+#endif
+
+#ifdef CRISPLIB_ISQRT
+#include <crisp/isqrt.h>
+int crisp_isqrt_abi(void) { return 1; }
+#endif
+
 /* Narrow intrinsic used by the ordinary library above. This is not a new
  * keyword, generic host-call facility or address lookup. The evaluator calls
  * it only at a normal FN expression boundary, preserving its original parser
  * and stack behavior for every other function name. */
 int crisp_simulation_function(VAR *result)
 {
+#ifdef CRISPLIB_CRC8
+    if (crisp_crc8_function(result)) return 1;
+#endif
+#ifdef CRISPLIB_CALENDAR
+    if (crisp_calendar_function(result)) return 1;
+#endif
+#ifdef CRISPLIB_ISQRT
+    if (crisp_begin_bounded_function("clisqrt")) {
+        int value = crisp_bounded_arg(expr(), 32767);
+        braket();
+        result->i.n = cl_isqrt(value);
+        result->i.t = 0;
+        return 1;
+    }
+#endif
+#ifdef CRISPLIB_CEILDIV
+    if (crisp_binary_function(result, "clceildiv", 32767, cl_ceildiv)) return 1;
+#endif
+#ifdef CRISPLIB_GCD
+    if (crisp_binary_function(result, "clgcd", 32767, crisp_gcd)) return 1;
+#endif
+#ifdef CRISPLIB_POPCOUNT16
+    if (crisp_binary_function(result, "clpopcount16", 255, crisp_popcount16)) return 1;
+#endif
 #ifdef CRISPLIB_Q8
     if (crisp_q8_function(result)) return 1;
 #endif
@@ -316,6 +512,14 @@ int crisp_simulation_function(VAR *result)
 #endif
 #ifdef CRISPLIB_BASE64
     if (crisp_base64_function(result)) return 1;
+#endif
+#ifdef CRISPLIB_BASE64_ENCODE
+    if (crisp_encoder_function(result, "clb64eput", sizeof("clb64eput") - 1, cl_front_base64_encode_put) ||
+        crisp_encoder_function(result, "clb64eread", sizeof("clb64eread") - 1, cl_front_base64_encode_read)) return 1;
+#endif
+#ifdef CRISPLIB_HEX_ENCODE
+    if (crisp_encoder_function(result, "clhexeput", sizeof("clhexeput") - 1, cl_front_hex_encode_put) ||
+        crisp_encoder_function(result, "clhexeread", sizeof("clhexeread") - 1, cl_front_hex_encode_read)) return 1;
 #endif
 #ifdef CRISPLIB_JSON
     if (crisp_json_function(result)) return 1;
@@ -580,6 +784,12 @@ void crisp_clear_library_state(void)
 #endif
 #ifdef CRISPLIB_BASE64
     cl_front_base64_reset();
+#endif
+#ifdef CRISPLIB_BASE64_ENCODE
+    cl_front_base64_encode_reset();
+#endif
+#ifdef CRISPLIB_HEX_ENCODE
+    cl_front_hex_encode_reset();
 #endif
 #ifdef CRISPLIB_JSON
     CL_FRONT_JSON_RESET();

@@ -163,7 +163,8 @@ function verifyIntelHex(bytes, BuildError) {
 export async function buildExtendedCompiledC({sourcePath, target: targetName, output, cc, buildDirectory,
     timeoutMs = 120000, signal, objcopy = process.env.AVR_OBJCOPY || 'avr-objcopy', size = process.env.AVR_SIZE || 'avr-size',
     wasiSdkPath = process.env.WASI_SDK_PATH, wasiSysroot = process.env.WASI_SYSROOT, wasmLd = process.env.WASM_LD,
-    memoryBytes = 16 * 1024 * 1024, stackBytes = 65536} = {}, {CompilerBuildError: BuildError = ExtendedBuildError} = {}) {
+    memoryBytes = 16 * 1024 * 1024, stackBytes = 65536, debugLines = false} = {},
+    {CompilerBuildError: BuildError = ExtendedBuildError} = {}) {
     const target = resolveExtendedCompilerTarget(targetName);
     if (!target) throw new TypeError(`Unknown extended compiler target ${JSON.stringify(targetName)}`);
     if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 3600000) throw new TypeError('Build timeout must be an integer from 1 to 3600000 ms');
@@ -189,8 +190,9 @@ export async function buildExtendedCompiledC({sourcePath, target: targetName, ou
         await copyFile(source, stagedSource);
         if (!wasm) {
             try {
+                // debugLines: a DWARF line table in the ELF (-g adds debug sections only; the HEX is unchanged).
                 await run(cc || process.env.AVR_CC || 'avr-gcc', ['-std=c99', '-Os', '-mrelax', `-mmcu=${target.mcu}`, '-DF_CPU=16000000UL',
-                    '-mdouble=64', '-mlong-double=64', '-ffunction-sections', '-fdata-sections', 'program.c',
+                    '-mdouble=64', '-mlong-double=64', '-ffunction-sections', '-fdata-sections', ...(debugLines ? ['-g'] : []), 'program.c',
                     '-Wl,--gc-sections', '-Wl,-u,vfprintf', '-lprintf_flt', '-lm', '-o', 'program.elf']);
             } catch (error) {
                 if (/unrecognized.*m(?:long-)?double|unknown.*m(?:long-)?double/.test(error.stderr || ''))

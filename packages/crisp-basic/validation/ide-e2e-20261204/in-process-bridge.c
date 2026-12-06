@@ -14,8 +14,8 @@ extern void oswrch(unsigned char byte);
 
 enum { CAPACITY = 65536, RESULT_WORDS = 16 };
 static struct {
-    int32_t magic, sequence, operation, length;
-    unsigned char payload[CAPACITY];
+    int32_t magic, sequence, operation, length, vdu_length;
+    unsigned char data[2 * CAPACITY];
 } request;
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t available = PTHREAD_COND_INITIALIZER;
@@ -29,11 +29,14 @@ static char program[4096], document[4096];
 static int32_t exchange(int32_t operation, const void *payload, size_t length,
         int32_t *results, int32_t count) {
     pthread_mutex_lock(&lock);
-    request.magic = 0x31474243;
+    request.magic = 0x32474243;
     request.sequence++;
     request.operation = operation;
     request.length = (int32_t)length;
-    if (length) memcpy(request.payload, payload, length);
+    request.vdu_length = (int32_t)output_length;
+    if (length) memcpy(request.data, payload, length);
+    if (output_length) memcpy(request.data + length, output, output_length);
+    output_length = 0;
     ready = 1;
     pthread_cond_signal(&available);
     while (ready) pthread_cond_wait(&answered, &lock);
@@ -47,9 +50,7 @@ static int32_t exchange(int32_t operation, const void *payload, size_t length,
 
 static int flush_output(void) {
     if (!output_length) return 0;
-    const int status = exchange(0, output, output_length, NULL, 0);
-    output_length = 0;
-    return status;
+    return exchange(0, NULL, 0, NULL, 0);
 }
 
 void crispbasic_sdl_worker_exit(int code) {
@@ -75,7 +76,9 @@ int32_t crispbasic_sdl_request(int32_t operation, const int32_t *args, int32_t c
         operation == 42 || operation == 52 || operation == 80;
     const size_t length = (size_t)count * (bytes ? 1 : sizeof(int32_t));
     if (length > CAPACITY || (length && !args) || (result_count && !results)) return -1;
-    if (flush_output() < 0) return -1;
+    // Send Escape control and trap changes separately so a VDU interruption
+    // stays pending until the renderer applies that operation's own rules.
+    if ((operation <= 0 || operation == 21 || operation == 23) && flush_output() < 0) return -1;
     return exchange(operation, args, length, results, result_count);
 }
 
@@ -130,6 +133,9 @@ void crispbasic_sdl_reply(int32_t status, int32_t count, const int32_t *values,
     pthread_mutex_unlock(&lock);
 }
 
-void crispbasic_sdl_flush(const unsigned char *bytes, int32_t length) {
-    for (int32_t i = 0; i < length; i++) oswrch(bytes[i]);
+void crispbasic_sdl_flush(void) {
+    // The renderer may call this again when BASIC handles Escape after SYS.
+    const int32_t length = request.vdu_length;
+    request.vdu_length = 0;
+    for (int32_t i = 0; i < length; i++) oswrch(request.data[request.length + i]);
 }

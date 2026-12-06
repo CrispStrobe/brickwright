@@ -46,8 +46,12 @@ BASIC numbers through the compiler's source map.
 | --- | --- |
 | `break LINE`, `clear [LINE]` | Add a breakpoint in the selected line namespace; remove one or all. |
 | `continue`, `step`, `next`, `out` | Resume; enter a call; step over a call; leave the current call. |
-| `vars`, `print NAME` | Inspect all defined scalar variables or one named scalar. |
-| `watch NAME`, `unwatch [NAME]` | Display a scalar at each later stop; remove one or all watches. |
+| `vars` | List all defined scalars in the current scope. |
+| `arrays` | List the names of dimensioned ordinary arrays visible at this stop. |
+| `dims NAME` | Show the inclusive upper bound of each axis in the currently bound ordinary array. |
+| `page NAME [COUNT]`, `page NAME(i,j) [COUNT]` | Read consecutive cells starting at zero or the supplied indices. The prompt shows how to continue. |
+| `print NAME`, `print grid%(1,2)`, `print rec.count%` | Read a scalar, an ordinary array element or a direct scalar structure field at this stop. |
+| `watch grid%(1,2)`, `watch rec.count%`, `unwatch [NAME]` | Display a scalar, element or field at subsequent stops. Remove one watch by its selector or clear them all. |
 | `where`, `list` | Show the current source location or nearby physical source lines. |
 | `quit`, `help` | Terminate the owned program or display command help. |
 
@@ -57,10 +61,27 @@ breakpoint or watch displays a diagnostic and leaves the program paused with
 the previous set intact. Use `clear LINE` or `unwatch NAME` to make room.
 Repeating an existing entry uses the same slot. When a script runs out of
 commands, execution continues.
+Array selectors take literal, nonnegative decimal indices. Names are case-sensitive.
+`watch grid%(01, 2)` and `unwatch grid%(1,2)` address the same watch. A scalar
+`grid%` has its own watch.
+
+The repository example below stops after the array initializers. At line 6,
+`arrays` lists `spans` and `words$`. Then `dims spans` reports `[2]`, so indices
+0 through 2 are valid. The watch reports integer `2`, the print command reads
+`"string"`, and the program resumes.
+
+```sh
+node bin/crispbasic.mjs debug examples/compiler/arrays.bas --break 6 \
+  --commands 'watch spans(1); continue; arrays; dims spans; print words$(0); continue' --json
+```
+
+At the same stop, `page spans 2` reads `spans(0)` and `spans(1)` and prints
+`page spans(2) 2` as the continuation. That command reads the final cell.
+
 Without `--commands`, stdin carries debugger commands; `--input FILE` supplies
 the BASIC program's input separately. End-of-input cancels the paused program.
 
-`--json` returns one transcript containing stops, scalar snapshots, watch
+`--json` returns one transcript containing stops, inspection results, watch
 observations, exit information and captured program output. Numeric snapshot
 values remain decimal strings, and stdout uses a Latin-1 view that preserves
 all bytes. `breakpointLineKind` records the selected `physical` or `basic`
@@ -82,12 +103,55 @@ failure and exceptions all dispose the debug session and temporary files.
 ## Session API and state
 
 Await `session.waitForStop()` for the initial `entry` event before issuing
-paused commands. `setBreakpoints(lines, options)`, `inspect()`, `step()`, `next()`,
+paused commands. `setBreakpoints(lines, options)`, `inspect()`, `listArrays()`, `inspectArray(name)`,
+`inspectElement(name, indices)`, `inspectArrayPage(name, startIndices, limit)`,
+`inspectField(name, field)`, `step()`, `next()`,
 `stepOut()` and `continue()` require a stopped session. A pending inspection
 must finish before another control command; duplicate inspections and duplicate
 stop waiters are rejected. `step`, `next` and `stepOut` return the next stop.
 `continue` resumes immediately; await `waitForStop` for a breakpoint or
 `waitForExit` for completion. An event wait rejects when the process exits.
+
+`await session.listArrays()` returns a fresh list of ordinary array names in
+case-sensitive ASCII order, including their type suffixes. Before the first
+`DIM`, the list is empty. An undimensioned `LOCAL` hides an outer array of the
+same name until the local array is dimensioned or the caller's binding is
+restored. A procedure's array parameter appears under its formal name.
+Discovery reads the current descriptors and does not inspect any cells.
+
+`await session.inspectArray('grid%%')` returns one inclusive upper bound per
+axis in declaration order. For `DIM grid%%(0,3)`, the result is `[0,3]`.
+The first subscript can only be 0 and the second ranges from 0 through 3.
+The array's rank is the length of the returned list. An unknown name, a
+scalar-only name or an undimensioned array returns `null`. The name is
+case-sensitive and includes any type suffix. The query reads shape metadata
+from the current dynamic binding, even while an individual cell's raw bytes
+are incomplete. It requires no scan of the elements.
+
+`await session.inspectElement('grid%%', [1, 2])` returns a single
+`{kind, value}` object or `null`. Supply the ordinary array name with its
+type suffix and an index for each dimension. Accepted indices range from 0
+to 2147483647, with 1 to 32 dimensions. Invalid arguments throw before a
+command is sent. A valid request returns `null` for an unknown or undimensioned
+array, a rank mismatch, an index outside the declared bounds, or a cell whose
+raw memory currently has no valid BASIC representation. Inspection leaves
+the cell, the program's error handler and its paused position intact.
+
+For a BASIC declaration such as `DIM rec{count%%,0$}`, use
+`await session.inspectField('rec', 'count%%')` or `print rec.0$`. Supply
+the case-sensitive structure name and the exact spelling of its immediate
+scalar member. The result is a `{kind, value}` object. For example, the
+integer 9007199254740993 arrives as `{kind: 'integer', value: '9007199254740993'}`.
+A procedure parameter exposes its current structure under the formal name.
+After `LOCAL rec{}`, a watch on `rec.count%%` reads as undefined until the
+procedure dimensions a local structure with that member. Returning restores
+the caller's binding.
+
+The API returns `null` for an absent binding or scalar field, a member
+available only as an array or nested structure, and structures backed by raw
+memory. Taking a member's address can create such a memory view. Reading the
+cached field could then report a value that predates a raw write. The CLI
+shows unavailable fields as `(undefined)` and records `null` in JSON.
 
 An editor can call `session.pause()` while the program is running. It sends
 one cooperative request and returns immediately. A running program that
@@ -142,6 +206,37 @@ limit is bounded by 64 MiB; input is bounded by 16 MiB. Pending command writes
 are bounded independently. Malformed, duplicate, unsolicited, oversized or
 truncated event packets fail the session and trigger cleanup.
 
+### Array pages
+
+`session.inspectArrayPage(name, startIndices = null, limit = 16)` reads a page
+of ordinary array cells from the current binding. A null start begins at zero
+on every axis. Supply a previous page's `nextIndices` to resume at its first
+unreturned cell. The rightmost subscript advances fastest. A null `nextIndices`
+means the page reached the end. For example, after `DIM grid%(1,2)`:
+
+```js
+const first = await session.inspectArrayPage('grid%', [0, 2], 2);
+// first.upperBounds is [1, 2]. The cell indices are [0, 2] and [1, 0].
+const last = await session.inspectArrayPage('grid%', first.nextIndices, 2);
+// The remaining cells are [1, 1] and [1, 2]. last.nextIndices is null.
+```
+
+Each entry in `cells` has `indices` and a `value` in the single-element format.
+A cell with an incomplete raw representation appears with `value: null` and
+occupies its place in the page. The whole result is `null` for an unavailable
+array, a cursor of the wrong rank or a cursor outside the current bounds.
+Malformed indices or a cell limit outside the integer range 1–64 raise an error.
+A cursor is a set of subscripts. Using it after the program resumes addresses
+the binding at the new stop.
+
+The session holds its inspection lock across the shape and cell requests.
+Termination and disposal can interrupt the read. Each page is also bounded by
+`maxEventBytes` (1 MiB by default), measured as the sum of the UTF-8 byte lengths
+of the JSON-encoded cell values. Coordinates and page metadata are bounded by
+the 32-axis and 64-cell limits. If the next value would exceed the aggregate
+budget, the session returns a shorter page with that cell as the continuation.
+An individual wire event still has to fit the configured event limit.
+
 ## Transport
 
 The host supplies separate pipes via `CRISPBASIC_DBG_EVT_FD` (events, fd 3)
@@ -151,8 +246,9 @@ Incomplete or invalid descriptor configuration is an error. Stdout remains
 program output; debug events never share it.
 
 Commands use the canonical JSON shape produced by `encodeDebugCommand`, with
-`cmd` first and `lines` second when present. Optional spaces/tabs around tokens
-are accepted, but unknown fields, reordered keys and escaped command names are
+`cmd` first, followed by `lines` for breakpoints, `name` for array dimensions,
+`name` and `indices` for an array element, or `name` and `field` for a scalar
+structure field. Optional spaces/tabs around tokens are accepted, but unknown fields, reordered keys and escaped command names are
 outside v1. A command ends with LF and is shorter than 2,048 bytes. A partial
 command at EOF is rejected. Events are ASCII JSON lines, with BASIC byte
 strings escaped as needed. The controller validates every event before delivery.
@@ -169,6 +265,10 @@ strings escaped as needed. The controller validates every event before delivery.
 | `stepOut` | — | Stops at a shallower `PROC`/`FN` depth or a breakpoint. |
 | `pause` | — | Requests a stop at a running statement hook. A request reaching the runtime at an existing stop is consumed there. |
 | `inspect` | — | Reads currently defined scalar bindings without changing program state. |
+| `listArrays` | — | Returns the names of dimensioned ordinary array bindings at the stop. |
+| `inspectArray` | `name: string` | Reads the upper bounds of the currently bound ordinary array. |
+| `inspectElement` | `name: string`, `indices: number[]` | Reads one currently bound ordinary array cell. |
+| `inspectField` | `name: string`, `field: string` | Reads a direct scalar member of the currently bound structure. |
 | `terminate` | — | Requests cooperative termination; the controller supplies a bounded force-kill fallback. |
 
 `pause` and `terminate` are valid while running. Breakpoints apply to emitted statement
@@ -181,12 +281,12 @@ Both selectors compare the coordinates reported by these existing statement
 hooks; they do not add hooks, change stepping granularity or alter program
 control flow. A continued expression alone has no separate hook; a statement
 starting after a colon on a continuation record uses that record's BASIC
-number. Arrays, structures and caller-frame browsing are outside the v1 scalar
-inspection surface.
+number. Inspection uses the bindings at the current stop.
 
-`setBasicBreakpoints` and `pause` are additive v1 commands. Use a controller
+`setBasicBreakpoints`, `pause`, `inspectElement`, `inspectArray`, `listArrays` and `inspectField` are additive v1 commands. Use a controller
 and debug executable that both support the command being sent. Earlier
-executables reject commands they do not recognize.
+executables reject commands they do not recognize. Paging uses the existing
+`inspectArray` and `inspectElement` commands.
 
 ## Events and exact values
 
@@ -200,14 +300,50 @@ Later stop reasons are `step`, `breakpoint` and `pause`. Every stop flushes C st
 first. Process completion comes from `waitForExit`; v1 does not emit a separate
 JSON `exited` event.
 
-Snapshots encode **all numeric values as decimal strings**. JavaScript JSON
+Snapshots encode **finite numeric values as decimal strings**. JavaScript JSON
 numbers cannot preserve the compiler's complete int64 or extended-real range.
 Use `BigInt(variable.value)` for exact integers; convert real strings only when
 the consumer accepts the resulting precision. Reals use the active profile's
-round-trip decimal precision, including a signed zero.
+round-trip decimal precision, including a signed zero. A stored infinity is
+encoded as `"inf"` or `"-inf"`.
 
 ```json
 {"event":"variables","variables":[{"name":"n%%","kind":"integer","value":"9007199254740993"},{"name":"label$","kind":"string","value":"run"}]}
+```
+
+An array-list request returns one `arrays` event. Each name appears once.
+Scalar bindings, structure arrays and array-valued structure fields have
+separate namespaces and are excluded. The complete event must fit
+`maxEventBytes`. A legal source name can appear in this event even when
+it is too long to fit in a subsequent dimension or element command. CLI
+JSON records `{line, depth, arrays}` in the transcript's `snapshots` list.
+
+```json
+{"event":"arrays","names":["Grid%%","alias%","words$"]}
+```
+
+A single-element request returns an `arrayElement` event.
+
+```json
+{"event":"arrayElement","value":{"kind":"integer","value":"9007199254740993"}}
+```
+
+An unavailable element yields `{"event":"arrayElement","value":null}`.
+
+Field inspection returns a `structField` event with the same value encoding.
+For an unavailable field the event contains `"value":null`.
+
+```json
+{"event":"structField","value":{"kind":"string","value":"\u0000\u00ff"}}
+```
+
+An array-dimensions request returns an `array` event with 1 to 32 JSON integer
+upper bounds in `0..2147483646`. An unavailable array has `"upperBounds":null`.
+In CLI JSON output, a `dims` snapshot records the physical line, call depth,
+requested name and the same `upperBounds`.
+
+```json
+{"event":"array","upperBounds":[1,2]}
 ```
 
 The `kind` is `integer`, `real` or `string`, and `value` is always a string.

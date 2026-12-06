@@ -6,13 +6,14 @@
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 import {existsSync} from 'node:fs';
-import {mkdir, mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
+import {mkdir, mkdtemp, readFile, readdir, rm, writeFile} from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import {parseCompilerSource} from '../src/compiler/index.mjs';
+import {compileSource, parseCompilerSource} from '../src/compiler/index.mjs';
 import {compactPlatform, isCompactTarget} from '../src/compiler/compact-platforms.mjs';
 import {generateCompactC} from '../src/compiler/compact.mjs';
-import {buildCompactC, resolveCompactCompilerTarget, validateExportedEm}
+import {buildCompactC, resolveCompactCompilerTarget, validateCompactArtifact, validateExportedEm}
     from '../src/compiler-compact-targets.mjs';
 
 const required = process.env.CRISPBASIC_REQUIRE_COMPACT_CROSS === '1';
@@ -141,4 +142,84 @@ test('live: exported EM22 runs on em_int with exact output, status and host agre
             assert.equal(em.status, host.status, 'em_int and host compact status differ');
         });
     }
+});
+
+// 8,191 four-byte cells plus four one-byte DIM flags fill the profile's 32 KiB.
+const fullData = `10 DIM a%(8187),b%(0),c%(0),d%(0)
+20 a%(0)=40000:a%(8187)=-70000:b%(0)=1:c%(0)=2:d%(0)=4
+30 PRINT ;a%(0);",";a%(8187);",";b%(0)+c%(0)+d%(0)
+40 END
+`;
+const fullDataOutput = '40000,-70000,7\r\n';
+
+test('EM22 refuses 32,769 bytes of BASIC static storage at the original DIM', () => {
+    // 8,192 cells and one flag fit the per-array bound but exceed the aggregate budget by one byte.
+    assert.throws(() => compileSource('\n120 DIM a%(8191)\n130 END\n', {filename: 'over.bas', target: 'em22'}), error => {
+        assert.equal(error.code, 'target-capacity');
+        assert.equal(error.filename, 'over.bas');
+        assert.equal(error.line, 2);
+        assert.equal(error.basicLine, 120);
+        assert.match(error.message, /32768-byte portable address budget/);
+        return true;
+    });
+});
+
+test('live: EM22 fills the BASIC data budget, observes the VM stack limit and preserves a working build', {
+    skip: liveSkip
+}, async t => {
+    assert.ok(hasEm22, 'ACK_EM_ROOT must provide em22 libraries and lib/ack/em_int');
+    const work = await mkdtemp(path.join(os.tmpdir(), 'crispbasic-em22-limits-'));
+    t.after(() => rm(work, {recursive: true, force: true}));
+    const sourcePath = path.join(work, 'program.c');
+    const output = path.join(work, 'program.em');
+    const exported = path.join(work, 'program.e');
+
+    await writeFile(sourcePath, compileSource(fullData, {filename: 'full.bas', target: 'em22'}).c);
+    const built = await buildCompactC({sourcePath, output, target: 'em22', cc: ack});
+    assert.ok(built.artifacts[0].dataBytes >= 32768, 'the EM22 image must contain the full data allocation');
+    const imageBytes = await readFile(output);
+    const textBytes = await readFile(exported);
+
+    // Guest argv and env occupy stack space. Keep both fixed across installations.
+    const run = budget => {
+        const result = spawnSync(interpreter, ['-s' + budget, 'program.em'], {
+            cwd: work, env: {}, encoding: 'latin1', timeout: 30000
+        });
+        assert.ifError(result.error);
+        assert.equal(result.signal, null, result.stderr);
+        return [result.status, result.stdout, result.stderr];
+    };
+    assert.deepEqual(run(1024), [0, fullDataOutput, '']);
+    const [status, stdout, stderr] = run(128);
+    assert.equal(status, 1);
+    assert.equal(stdout, '');
+    assert.match(stderr, /trap "Stack overflow" not caught/);
+
+    await t.test('the validators reject actual EM22 and EM44 artifacts for the opposite model', {
+        skip: !required && !existsSync(path.join(ackRoot, 'share/ack/em44/libsys.a')) && 'EM44 provider unavailable'
+    }, async () => {
+        assert.throws(() => validateCompactArtifact('em44', imageBytes), /EM44 image must use 4-byte words/);
+        assert.throws(() => validateExportedEm(textBytes, {word: 4, pointer: 4}), /word\/pointer/);
+
+        await writeFile(sourcePath, compileSource('PRINT "other"\nEND\n', {target: 'em44'}).c);
+        const other = path.join(work, 'other.em');
+        await buildCompactC({sourcePath, output: other, target: 'em44', cc: ack});
+        const otherImage = await readFile(other);
+        const otherText = await readFile(path.join(work, 'other.e'));
+        assert.throws(() => validateCompactArtifact('em22', otherImage), /EM22 image must use 2-byte words/);
+        assert.throws(() => validateExportedEm(otherText, {word: 2, pointer: 2}), /word\/pointer/);
+    });
+
+    // C export succeeds. ACK fails during the actual link of its exported EM.
+    await writeFile(sourcePath, 'extern int cb_unresolved(void);\nint main(void) { return cb_unresolved(); }\n');
+    await assert.rejects(buildCompactC({sourcePath, output, target: 'em22', cc: ack}), error => {
+        assert.equal(error.code, 'build-failed');
+        assert.deepEqual(error.command.args.slice(0, 2), ['-mem22', '-.c']);
+        assert.match(error.stdout + error.stderr, /cb_unresolved/);
+        return true;
+    });
+    assert.deepEqual(await readFile(output), imageBytes);
+    assert.deepEqual(await readFile(exported), textBytes);
+    assert.deepEqual((await readdir(work)).filter(name => /\.tmp$|\.bak$|^\.crispbasic/.test(name)), []);
+    assert.deepEqual(run(1024), [0, fullDataOutput, '']);
 });

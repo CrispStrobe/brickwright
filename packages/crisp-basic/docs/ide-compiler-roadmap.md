@@ -1,8 +1,8 @@
 # Independent IDE compiler roadmap
 
 This is the implementation sequence for independent whole-IDE compilation under
-[PLAN Priority 20](../PLAN.md#priority-20-full-ide-execution-packaging-and-compilation-boundaries).
-The identifiers below are local work items within that priority. They do not
+[the IDE work plan](../PLAN.md#ide-workflows-and-hosts).
+The P20 identifiers below refer to compiler tasks for the two IDEs. They do not
 replace shared SC/EM/W64 tasks or add commitments to another repository.
 
 The [IDE build guide](ide-build-status.md) covers interpreter-backed packaging;
@@ -35,7 +35,7 @@ Every milestone below must preserve these rules:
   native linking, GUI execution and release delivery remain separate results.
 
 Use the existing test families, exact-source receipts and trusted integration policy.
-The [global invariants](../PLAN.md#global-invariants-apply-to-every-item) and [.github workflow contract](../.github/README.md) remain authoritative.
+The [compiler working rules](../PLAN.md#working-rules) and [.github workflow contract](../.github/README.md) remain authoritative.
 
 ## Why the first diagnostics are late in the files
 
@@ -447,7 +447,8 @@ drawing, opening a file, editing in TouchIDE, CHAIN (TouchIDE) and `*RUN`
 (SDLIDE) of a program, and quitting, compared with the interpreter; see the
 [end-to-end record](../validation/ide-e2e-20261204/README.md).
 
-Still open:
+At that first macOS checkpoint the following limits were recorded. Later Linux and macOS
+results are in the [IDE history](../HISTORY.md#ide-compilation-and-packaging).
 
 - Event timing differs when a handler makes many renderer round trips per
   timer tick (milliseconds each compiled, microseconds in the interpreter).
@@ -458,7 +459,7 @@ Still open:
 - Mouse and touch input, the debugger, saving, add-ins and every other platform
   are unqualified.
 
-The 72 other routes stay explicit refusals.
+The other 72 attempts in that audit produced explicit refusals.
 
 The goal remains: audit, compile, link and execute each exact locked source
 with its complete declared library/provider closure after those contracts
