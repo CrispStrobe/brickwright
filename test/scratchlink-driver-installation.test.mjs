@@ -28,6 +28,7 @@ for (const [device, file] of [
     ['shared BLE client', 'io/ble.js'],
     ['shared Classic client', 'io/bt.js'],
     ['shared JSON-RPC client', 'util/jsonrpc.js'],
+    ['shared WebSocket transport', 'util/scratch-link-websocket.js'],
     ['shared device lifecycle', 'util/scratch-link-device.js']
 ]) {
     test(`the integrated Scratch VM ships the checked-in ${device}`, () => {

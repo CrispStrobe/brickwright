@@ -207,7 +207,8 @@ compares the installed Scratch VM drivers with the checked-in copies, so a
 missing build-time patch fails the build. It also loads each stock extension
 through the installed VM. Simulated Scratch Link peers exercise discovery
 results, timeout, failure, and native device selection, as well as pairing
-and reconnect after an unexpected disconnect.
+and reconnect after an unexpected disconnect. The source checks also verify that
+stock drivers can receive valid replies after malformed WebSocket frames.
 
 On macOS, `node --test test/scratchlink-vendor-integrity.test.mjs` compiles
 the generated Swift session and sends JSON-RPC through the production socket

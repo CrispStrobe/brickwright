@@ -1,3 +1,5 @@
+const hasField = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
+
 class JSONRPC {
     constructor () {
         this._requestID = 0;
@@ -88,14 +90,23 @@ class JSONRPC {
     }
 
     _handleMessage (json) {
-        if (json.jsonrpc !== '2.0') {
-            throw new Error(`Bad or missing JSON-RPC version in message: ${json}`);
-        }
-        if (Object.prototype.hasOwnProperty.call(json, 'method')) {
+        if (json?.jsonrpc !== '2.0' || Array.isArray(json)) return;
+        const hasId = hasField(json, 'id');
+        if (hasId && json.id !== null && typeof json.id !== 'string' && !Number.isFinite(json.id)) return;
+
+        const hasResult = hasField(json, 'result');
+        const hasError = hasField(json, 'error');
+        if (hasField(json, 'method')) {
+            if (typeof json.method !== 'string' || !json.method || hasResult || hasError) return;
+            if (json.params != null && typeof json.params !== 'object') return;
             this._handleRequest(json);
-        } else {
-            this._handleResponse(json);
+            return;
         }
+
+        // Consume a pending ID only when the peer sent a complete reply.
+        if (!hasId || hasResult === hasError) return;
+        if (hasError && (!json.error || typeof json.error !== 'object' || Array.isArray(json.error))) return;
+        this._handleResponse(json);
     }
 
     _sendResponse (id, result, error) {
