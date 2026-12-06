@@ -657,10 +657,13 @@ class CircuitTab extends React.Component {
                     !(Array.isArray(data.wires) || Array.isArray(data.nets))) {
                     throw new Error('not a circuit (no parts with wires or nets)');
                 }
+                this._firmwareCircuitRequest = null;
+                this.retireCircuitDebugger();
                 this._markReactUpdate('host:circuit-data');
                 // Keep the file's wiring through designer inference. Sim can
                 // still run the loaded program when it matches this device.
                 this.setState(() => current() ? {circuitData: {...data, fileOnly: true, catalogProgramDevice: normalizeDeviceId(device)},
+                    machineBooted: Boolean(window.__bwMachineExtracted || window.__bwPendingMedia),
                     loadingExample: null, examplesError: null} : null);
             } catch (err) {
                 if (current()) this.setState({examplesError: `bench for "${exampleId}": ${err.message}`});
@@ -854,6 +857,7 @@ class CircuitTab extends React.Component {
         window.removeEventListener('bw-circuit-file', this._circuitFileWake);
         window.removeEventListener('bw-load-circuit-data', this._loadCircuitData);
         window.removeEventListener('bw-load-firmware-circuit', this._loadFirmwareCircuit);
+        this._firmwareCircuitRequest = null;
         window.removeEventListener('bw-project-bundle-collect', this._onBundleCollect);
         window.removeEventListener('bw-project-bundle-loaded', this._onBundleLoaded);
         window.removeEventListener('bw-project-vm-accepted', this._onProjectVmAccepted);
@@ -1336,26 +1340,34 @@ class CircuitTab extends React.Component {
     /** Install a firmware's real bench before its image reaches the debugger. */
     async loadFirmwareCircuit (detail) {
         const {data, onLoaded, onError, machineSwitch, isCurrent} = detail || {};
+        const request = this._firmwareCircuitRequest = {};
+        const current = () => this._firmwareCircuitRequest === request && isCurrent?.() !== false;
+        const checkCurrent = () => {
+            if (!current()) throw new Error('The circuit load was superseded');
+        };
         try {
             if (!data || !Array.isArray(data.parts) || !Array.isArray(data.wires)) {
                 throw new Error('Firmware circuit needs parts and persistent wires');
             }
             await this.load({explicit: true});
-            if (isCurrent && !isCurrent()) {
-                onError?.(new Error('The circuit load was superseded'));
-                return;
-            }
+            checkCurrent();
             if (!this._Circuit) throw new Error('Circuit designer is unavailable');
             // Validate before replacing a live model. fromJSON catches solver
             // errors, so absence of an exception alone does not prove success.
             const parsed = this._Circuit.fromJSON(data);
             if (parsed.netlistError) throw new Error(parsed.netlistError);
+            this._cancelPendingExamples();
+            this._codeExampleBench = null;
+            this.retireCircuitDebugger();
+            checkCurrent();
             const runtime = this.props.vm.runtime;
             if (runtime.circuitModel) {
                 // The mounted Designer keeps this object in a ref. Preserve
                 // its identity so the displayed circuit and runner agree.
-                this._applyToLiveCircuit(data);
-                if (runtime.circuitModel.netlistError) throw new Error(runtime.circuitModel.netlistError);
+                const applied = this._applyToLiveCircuit(data);
+                if (!applied || runtime.circuitModel.netlistError) {
+                    throw new Error(runtime.circuitModel.netlistError || 'The firmware circuit could not be installed.');
+                }
             } else {
                 runtime.circuitModel = parsed;
                 runtime.circuitBoard = parsed.board;
@@ -1363,8 +1375,10 @@ class CircuitTab extends React.Component {
                 window.__board = parsed.board;
                 window.dispatchEvent(new CustomEvent('bw-board-ready'));
             }
+            checkCurrent();
             await new Promise(resolve => this.setState({circuitData: {...data, fileOnly: true},
-                examplesError: null, machineBooted: true}, resolve));
+                loadingExample: null, examplesError: null, machineBooted: true}, resolve));
+            checkCurrent();
             if (machineSwitch) {
                 this._circuitProjectGeneration = getCircuitProjectGeneration();
                 try {
@@ -1377,8 +1391,10 @@ class CircuitTab extends React.Component {
             }
             if (typeof onLoaded === 'function') onLoaded();
         } catch (error) {
-            if (!isCurrent || isCurrent()) this.setState({examplesError: error.message});
+            if (current()) this.setState({examplesError: error.message});
             if (typeof onError === 'function') onError(error);
+        } finally {
+            if (this._firmwareCircuitRequest === request) this._firmwareCircuitRequest = null;
         }
     }
 
@@ -1906,6 +1922,7 @@ class CircuitTab extends React.Component {
         if (event.detail?.vm !== this.props.vm) return;
         this._cancelPendingExamples();
         this._codeExampleBench = null;
+        this._firmwareCircuitRequest = null;
         this._cp1Suspended = null;
         this._cardiacAttachedBoard = null;
         // Keep the counters monotonic, but don't replay the old project's Run
@@ -1945,6 +1962,7 @@ class CircuitTab extends React.Component {
     handleCircuitFileLoaded = () => {
         this._cancelPendingExamples();
         this._codeExampleBench = null;
+        this._firmwareCircuitRequest = null;
         this.retireCircuitDebugger();
         // The Designer has already applied the file. Drop the old declarative
         // input so a remount restores the file instead of replaying the gallery.
@@ -2490,6 +2508,7 @@ class CircuitTab extends React.Component {
             // A lazy trainer panel can miss the source event. Persist the
             // listing before retiring the old machine and selecting the new one.
             if (cp1Draft) localStorage.setItem('bw-cp1-workspace', JSON.stringify(cp1Draft));
+            this._firmwareCircuitRequest = null;
             this.retireCircuitDebugger();
             if (cp1Draft) {
                 const config = this.activateCp1Circuit(data, true);
