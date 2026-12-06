@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import {parseTzx} from 'bw-board/zx-tzx.js';
 import {defaultImageFetcher, sha256Hex} from './activate.js';
 import {remoteMachineImagesAllowed} from '../distribution-policy.js';
 import {newMachineConfig} from './machine-config.js';
@@ -45,7 +46,11 @@ export async function readOpenSeMedia ({title, localRom}, [romFile, tapeFile, sn
         if (!bytes.length || bytes.length !== file.size) {
             throw new Error(`Choose a non-empty Spectrum ${slot} file.`);
         }
-        if (slot === 'tape' && String.fromCharCode(...bytes.subarray(0, 7)) !== 'ZXTape!') validateTap(bytes);
+        if (slot === 'tape') {
+            const isTzx = /\.tzx$/i.test(file.name) || String.fromCharCode(...bytes.subarray(0, 7)) === 'ZXTape!';
+            if (isTzx) parseTzx(bytes, {standardOnly: true});
+            else validateTap(bytes);
+        }
         const url = `local-media:opense.${slot}`;
         files.set(url, bytes);
         slots[slot] = {url};
