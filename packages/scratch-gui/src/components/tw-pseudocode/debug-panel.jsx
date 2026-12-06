@@ -1858,20 +1858,24 @@ class DebugPanel extends React.Component {
     }
 
     async onAddBookmark () {
+        const {runner} = this.state;
+        const identity = runner?.debugEditIdentity();
         const cursor = this.selectedHistoryCursor();
-        if (!cursor) return;
+        if (!cursor || !identity) return;
         const label = await promptAsync('Bookmark label');
-        if (label === null) return;
-        const result = this.state.runner.addDebugBookmark({cursor, label});
+        if (label === null || this.state.runner !== runner || runner.debugEditIdentity() !== identity) return;
+        const result = runner.addDebugBookmark({cursor, label});
         this.setState({historyStatus: result});
     }
 
     async onAddAnnotation () {
+        const {runner} = this.state;
+        const identity = runner?.debugEditIdentity();
         const cursor = this.selectedHistoryCursor();
-        if (!cursor) return;
+        if (!cursor || !identity) return;
         const annotation = await promptAsync('Annotation');
-        if (annotation === null) return;
-        const result = this.state.runner.addDebugAnnotation({cursor, annotation});
+        if (annotation === null || this.state.runner !== runner || runner.debugEditIdentity() !== identity) return;
+        const result = runner.addDebugAnnotation({cursor, annotation});
         this.setState({historyStatus: result});
     }
 

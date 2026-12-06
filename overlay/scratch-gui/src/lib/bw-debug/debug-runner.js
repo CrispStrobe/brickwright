@@ -4862,6 +4862,9 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
 
         state: snapshot,
 
+        /** Delayed debugger edits must still belong to the same run. */
+        debugEditIdentity: () => circuitMutationRefusal() ? null : sessionOperationOwner,
+
         /** Counts snapshot attempts/builds without enabling global telemetry. */
         snapshotPerformance: snapshotEmitter.stats,
 
