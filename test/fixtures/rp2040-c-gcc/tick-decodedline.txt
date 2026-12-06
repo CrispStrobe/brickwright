@@ -1,0 +1,78 @@
+
+tick.elf:     file format elf32-littlearm
+
+Contents of the .debug_line section:
+
+CU: tick.c:
+File name                        Line number    Starting address    View    Stmt
+tick.c                                    11          0x20000080               x
+tick.c                                    12          0x20000080       1       x
+tick.c                                    12          0x20000080       2
+tick.c                                    12          0x20000082        
+tick.c                                    12          0x20000084               x
+tick.c                                    12          0x20000084       1       x
+tick.c                                    13          0x2000008a               x
+tick.c                                    14          0x2000008a       1
+tick.c                                    13          0x2000008a       2
+tick.c                                    14          0x2000008e        
+tick.c                                     -          0x20000098
+
+tick.c                                     5          0x20000098               x
+tick.c                                     5          0x20000098       1       x
+tick.c                                     5          0x20000098       2
+tick.c                                     5          0x2000009a        
+tick.c                                     5          0x2000009a       1
+tick.c                                     5          0x200000a0        
+tick.c                                     -          0x200000a8
+
+tick.c                                     6          0x200000a8               x
+tick.c                                     7          0x200000a8       1       x
+tick.c                                     6          0x200000a8       2
+tick.c                                     7          0x200000aa        
+tick.c                                     9          0x200000ac        
+tick.c                                     7          0x200000ac       1
+tick.c                                     8          0x200000b0               x
+tick.c                                     8          0x200000b0       1
+tick.c                                     9          0x200000b8        
+tick.c                                     -          0x200000c0
+
+tick.c                                    15          0x20000000               x
+tick.c                                    16          0x20000000       1       x
+tick.c                                    16          0x20000000       2
+tick.c                                    15          0x20000004        
+tick.c                                    16          0x20000006        
+tick.c                                    17          0x20000008               x
+tick.c                                    17          0x20000008       1
+tick.c                                    24          0x2000000c        
+tick.c                                    17          0x2000000e        
+tick.c                                    18          0x20000010               x
+tick.c                                    18          0x20000010       1
+tick.c                                    19          0x20000016               x
+tick.c                                    19          0x20000016       1
+tick.c                                    20          0x2000001c               x
+tick.c                                    20          0x2000001c       1
+tick.c                                    21          0x20000024               x
+tick.c                                    21          0x20000024       1
+tick.c                                    21          0x20000026        
+tick.c                                    22          0x2000002a               x
+tick.c                                    22          0x2000002a       1
+tick.c                                    23          0x20000030               x
+tick.c                                    23          0x20000030       1
+tick.c                                    24          0x20000036               x
+tick.c                                    24          0x20000036       1
+tick.c                                    25          0x2000003c               x
+tick.c                                    26          0x2000003c       1       x
+tick.c                                    26          0x2000003c       2       x
+tick.c                                    26          0x2000003c       3       x
+tick.c                                    27          0x2000003c       4       x
+tick.c                                    28          0x2000003c       5       x
+tick.c                                    26          0x2000003e        
+tick.c                                    28          0x20000042        
+tick.c                                    26          0x20000046               x
+tick.c                                    26          0x20000046       1       x
+tick.c                                    30          0x2000004a               x
+tick.c                                    31          0x20000050               x
+tick.c                                    31          0x20000050       1       x
+tick.c                                     -          0x20000080
+
+

@@ -85,6 +85,7 @@ import {createMcs51SourceMachine} from './mcs51-source-machine.js';
 import {createCortexMSourceMachine} from './cortexm-source-machine.js';
 import {createAvrSourceMachine} from './avr-source-machine.js';
 import {createRiscvSourceMachine, riscvImageText} from './riscv-source-machine.js';
+import {createRp2040SourceMachine, rp2040SramImageText} from './rp2040-source-machine.js';
 import {settleStep} from './settle-step.js';
 import {SOURCE_STEP_KINDS} from '../code-source-stepper.js';
 import {readSdccCallStack, sourceDigest} from '../code-debug-info.js';
@@ -2225,8 +2226,11 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         pinTable = stc.pins || [];
 
         target = picoTarget;
+        // Code's Run C may bring a GCC line map: source breakpoints and steps.
+        installSourceDebug(built, 'thumb', () => createRp2040SourceMachine(target));
         session = createDebugSession(target, {
             onChange: (st) => {
+                if (sourceHaltConsumed(st)) return;
                 if (st.halted) {
                     if (shouldSkip(st)) { skipped++; skipRequested = true; return; }
                     glow(st.tasks);
@@ -4743,8 +4747,12 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             if (!bytes.length) throw new Error(`${fw.name}: empty firmware file`);
             if (kind === 'rp2040js') {
                 const padded = bytes.length & 1 ? Uint8Array.of(...bytes, 0) : bytes;
+                // Code's Run C delivers the GCC line map WITH the SRAM image;
+                // installSourceDebug checks it against these exact bytes.
                 return { hex: null, image: new Uint16Array(padded.buffer, padded.byteOffset, padded.length / 2),
-                    symbols: null, c: null, bytes: bytes.length, f_cpu: null, format: 'bin' };
+                    symbols: null, c: null, bytes: bytes.length, f_cpu: null, format: 'bin',
+                    debugInfo: fw.debugInfo || null, sourceBreakpoints: fw.sourceBreakpoints || null,
+                    debugImageText: fw.debugInfo ? rp2040SramImageText(bytes) : null };
             }
             // stm32f0: a REAL flash image — sanity-check the boot words so
             // a wrong file fails with a sentence, not a silent HardFault.

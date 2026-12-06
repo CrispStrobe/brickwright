@@ -6026,6 +6026,9 @@ ${pseudo}`;
                 // request, so installing it here sends nothing new anywhere.
                 await this.installLocalCompilerRouting();
             }
+            // The Pico's SRAM image comes with GCC's line table when the service
+            // offers one (stc-compiler `lines`); an older service ignores the key.
+            if (route.target === 'rp2040') options.lines = true;
             const built = await this.hostedCompileC(source, route.target, route.format, 'c', options, build.signal);
             if (!build.current()) { build.finish(); return; }
             const bytes = Uint8Array.from(atob(built.base64), character => character.charCodeAt(0));
@@ -6039,6 +6042,21 @@ ${pseudo}`;
                     {format: 'firmware', kind: route.kind, target: route.target,
                         firmware: {name: built.filename || 'program.bin', bytes, device,
                             ...(route.kind === 'esp8266' && {focusController: true})}};
+            if (route.target === 'rp2040' && typeof built.lines?.decodedLine === 'string') {
+                try {
+                    const [{lineSitesFromDecodedLines}, {rp2040SramImageText}] = await Promise.all([
+                        import('../../lib/dwarf-line-sites.js'), import('../../lib/bw-debug/rp2040-source-machine.js')]);
+                    const file = built.lines.file || 'main.c';
+                    const sites = lineSitesFromDecodedLines(built.lines.decodedLine, {file,
+                        segments: [{addr: 0x20000000, data: bytes}]});
+                    detail.firmware.debugInfo = firmwareLineDebugInfo(sites, {source: this.codeSourceDebugIdentity(source, 'c'),
+                        imageText: rp2040SramImageText(bytes), authoredFile: file, architecture: 'thumb',
+                        producer: 'gcc-dwarf', imageFormat: 'rp2040-sram'});
+                    detail.firmware.sourceBreakpoints = [...this.state.ideBreakpoints];
+                } catch (error) {
+                    console.warn('No source map for this Pico image:', error.message);
+                }
+            }
         } catch (error) {
             if (build.finish()) this.setState({busy: false, status: this.L.stError(error.message), output: error.log || null});
             return;
