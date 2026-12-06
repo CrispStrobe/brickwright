@@ -38,3 +38,9 @@ test('the modal uses the store + importers and runs a machine', () => {
     assert.match(src, /store\.put\(/, 'import saves to the store');
     assert.match(src, /onRun\(/, 'Run hands the config to the boot bridge');
 });
+
+test('the Machines dialog uses the local OpenSE ROM launch even in builds without remote images', () => {
+    const src = O('components/tw-pseudocode/machine-manager.jsx');
+    assert.match(src, /libraryMedia\.filter\(item => mediaAllowed \|\| item\.localFloppy \|\| item\.localRom/);
+    assert.match(src, /if \(item\.localRom\) \{\s+const \{config, fetcher\} = await readOpenSeMedia\(item, selectedFiles, build\.signal\);\s+return await onRun\(config, \{fetcher, signal: build\.signal\}\);/);
+});
