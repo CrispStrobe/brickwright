@@ -58,6 +58,8 @@ const ackBoot = ackInAppRoutes('ack-em22').filter(route => route.bootDevice).map
 }));
 
 export const compilerMatrix = Object.freeze([
+    {label: 'Pascal-P5 1.4', machine: 'None / In-app', execution: 'Edited Pascal source to P-code and Controller output',
+        available: () => true, requirement: 'Packaged P5 compiler, P-machine and ACK EM44 Wasm host'},
     {label: 'Cowgol', machine: 'Scratch stage', execution: 'Checked Blocks subset', available: () => true,
         requirement: 'Built in'},
     ...COWGOL_IN_APP_TARGETS.map(target => ({

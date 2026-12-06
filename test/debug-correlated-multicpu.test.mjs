@@ -64,6 +64,60 @@ test('whole-machine checkpoints stage all targets and roll back all on commit fa
     assert.deepEqual(live, {a: 7, b: 8});
 });
 
+test('correlated restore checks ownership again after preparing a checkpoint', async () => {
+    const ready = Promise.withResolvers(), release = Promise.withResolvers();
+    const model = createCorrelatedDebugger({targets: {cpu: {
+        clockDomain: 'cpu',
+        captureCheckpoint: () => ({value: 1}),
+        async prepareRestore (state) { ready.resolve(); await release.promise; return state; },
+        restoreCheckpoint: () => assert.fail('obsolete restore touched the target')
+    }}});
+    const successor = {accepted: false, code: 'circuit-owned'};
+    let refusal = null;
+    const pending = model.restoreCheckpoint({schema: 1, cursor: {branchId: 'main', eventCursor: 0},
+        states: {cpu: {value: 2}}}, {refuse: () => refusal});
+    await ready.promise;
+    refusal = successor;
+    release.resolve();
+    assert.equal(await pending, successor);
+});
+
+test('a failed asynchronous correlated commit cannot roll back after a handoff', async () => {
+    const committed = Promise.withResolvers(), finish = Promise.withResolvers();
+    let value = 1, refusal = null;
+    const model = createCorrelatedDebugger({targets: {cpu: {
+        clockDomain: 'cpu', captureCheckpoint: () => value, prepareRestore: state => state,
+        restoreCheckpoint (state) { value = state; committed.resolve(); return finish.promise; }
+    }}});
+    const pending = model.restoreCheckpoint({schema: 1, cursor: {branchId: 'main', eventCursor: 0},
+        states: {cpu: 2}}, {refuse: () => refusal});
+    await committed.promise;
+    assert.equal(value, 2);
+    value = 9;
+    refusal = {accepted: false, code: 'circuit-owned'};
+    finish.reject(new Error('old commit failed'));
+    assert.equal(await pending, refusal);
+    assert.equal(value, 9);
+});
+
+test('synchronous correlated commits apply every CPU before yielding to a handoff', async () => {
+    const values = {a: 1, b: 2};
+    let observed, refusal = null;
+    const target = id => ({clockDomain: id, captureCheckpoint: () => values[id], prepareRestore: state => state,
+        restoreCheckpoint (state) {
+            values[id] = state;
+            if (id === 'a') queueMicrotask(() => {
+                observed = {...values};
+                refusal = {accepted: false, code: 'circuit-owned'};
+            });
+        }});
+    const model = createCorrelatedDebugger({targets: {a: target('a'), b: target('b')}});
+    const result = await model.restoreCheckpoint({schema: 1, cursor: {branchId: 'main', eventCursor: 0},
+        states: {a: 3, b: 4}}, {refuse: () => refusal});
+    assert.equal(result.accepted, true);
+    assert.deepEqual(observed, {a: 3, b: 4});
+});
+
 test('retention rejects dangling causal links instead of guessing from timestamps', () => {
     const f = fixture();
     assert.throws(() => f.model.append('main', {targetId: 'io', kind: 'interrupt',
