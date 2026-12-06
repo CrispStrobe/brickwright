@@ -194,9 +194,9 @@ const crispLibLessons = [
 ];
 
 const circuitLanguages = ['basic', 'ack-basic', 'logo', 'cowgol', 'pascal'];
-const circuitExample = (lesson, language, bench = lesson.id, verify = false, program) => {
+const circuitExample = (lesson, language, bench = lesson.id, repeat = false, program) => {
     const basic = language === 'basic';
-    const source = program ?? (basic ? crispBasicBenchSource(bench, verify) : emCircuitBenchSource(language, bench, verify));
+    const source = program ?? (basic ? crispBasicBenchSource(bench, false, repeat) : emCircuitBenchSource(language, bench, false, repeat));
     return entry(lesson, language, source, 'arduino-uno', 'circuit', {
         circuitPath: peripheralFixtures[bench],
         crispLibCircuit: true,

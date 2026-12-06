@@ -156,9 +156,21 @@ const cowgol = {
     done: ['print("CIRCUIT OK"); print_nl();']
 };
 
-export function emCircuitBenchSource (language, bench, verify = false) {
+const stopLoop = {
+    'ack-basic': {open: ['FOR I%=1 TO 60'], close: ['NEXT I%']},
+    pascal: {open: ['  for iteration := 1 to 60 do begin'], close: ['  end;']},
+    logo: {open: ['  repeat 60 ['], close: ['  ]']},
+    cowgol: {open: ['var iteration: uint8 := 0;', 'while iteration < 60 loop'],
+        close: ['iteration := iteration + 1;', 'end loop;']}
+};
+
+export function emCircuitBenchSource (language, bench, verify = false, repeat = false) {
     const format = {'ack-basic': basic, pascal, logo, cowgol}[language];
     const lines = [...format.begin];
+    if (repeat) {
+        if (language === 'pascal') lines[2] = 'var result, iteration: integer;';
+        lines.push(...stopLoop[language].open);
+    }
     for (const {title, checks} of suites.filter(row => row.id === bench)) {
         lines.push(format.title(title));
         for (const [service, args, expected, mode] of checks) {
@@ -167,6 +179,7 @@ export function emCircuitBenchSource (language, bench, verify = false) {
             lines.push(...format.lines(input, expected, mode === 'sample' && !verify));
         }
     }
+    if (repeat) lines.push(...stopLoop[language].close);
     lines.push(...format.done);
     return format.finish ? format.finish(lines) : lines.join('\n') + '\n';
 }
@@ -215,8 +228,9 @@ result% = FNcllcdinit(lcdPins%, lcdAddress%, backlight%)`, true];
     }
 }
 
-export function crispBasicBenchSource (bench, verify = false) {
+export function crispBasicBenchSource (bench, verify = false, repeat = false) {
     const lines = bench === 'bmp280' ? ['clBmpReady%=0'] : [];
+    if (repeat) lines.push('FOR repeatCount%=1 TO 60');
     for (const {title, checks} of suites.filter(row => row.id === bench)) {
         lines.push(`REM ${title}`);
         for (const [service, args, expected, mode] of checks) {
@@ -230,6 +244,7 @@ export function crispBasicBenchSource (bench, verify = false) {
                 `IF result% <> ${expected} THEN ERROR 100, "Peripheral check failed"`);
         }
     }
+    if (repeat) lines.push('NEXT repeatCount%');
     const source = CRISP_BASIC_CIRCUIT_BINDINGS[bench === 'bus-held' ? 'pcf8574' : bench];
     lines.push('PRINT "CIRCUIT OK"', 'END', '', source, '');
     return lines.join('\n');

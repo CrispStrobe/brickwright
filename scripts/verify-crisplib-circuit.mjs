@@ -219,6 +219,21 @@ test('A computing ACK guest reaches its instruction limit and releases the Circu
         {elapsedMs: 0, powered: false, released: true});
 });
 
+if (process.env.CRISPLIB_CHECK_EXAMPLE_SOURCE) {
+    for (const language of languages) {
+        for (const device of libraries) {
+            test(`${language} runs the ${device} Code Examples source`, {timeout: 90000}, async () => {
+                const result = await page.evaluate(([lang, id]) => window.bench.runBench(lang, id, false),
+                    [language, device]);
+                assert.equal(result.status, language === 'crispbasic' ? 'completed' : 0, result.text);
+                assert.match(result.text, /CIRCUIT[- ]OK/);
+                assert.doesNotMatch(result.text, /FAILED/);
+                assert.equal(result.released, true);
+            });
+        }
+    }
+}
+
 if (process.env.CRISPLIB_SDK_DIR) {
     for (const [language, heading, fence] of [
         ['ack-basic', 'ACK EM BASIC', 'basic'], ['crispbasic', 'CrispBASIC', 'basic'],

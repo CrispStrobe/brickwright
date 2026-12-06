@@ -172,10 +172,10 @@ export async function stopBench(language, bench) {
     let status;
     if (language === 'crispbasic') {
         const runner = createCrispBasicRunner({circuit: {runtime}});
-        try { ({status} = await runner.run(crispBasicBenchSource(bench, true), {signal: signal.signal})); }
+        try { ({status} = await runner.run(crispBasicBenchSource(bench, false, true), {signal: signal.signal})); }
         finally { await runner.dispose(); }
     } else {
-        const image = await compileCircuitProgram(language, emCircuitBenchSource(language, bench, true));
+        const image = await compileCircuitProgram(language, emCircuitBenchSource(language, bench, false, true));
         try { await runAckCircuit('em44', image, {runtime, signal: signal.signal}); }
         catch (error) {
             if (error !== reason) throw error;
