@@ -71,7 +71,15 @@ try {
     assert.equal(indexes.length, 1, 'the Circuit bench does not load the artwork index');
     assert.deepEqual(circuitCatalogRequests, []);
     await page.getByTestId('bw-circuit-panel-examples').first().click();
-    const circuitCovers = page.locator('img[data-example-artwork]:visible');
+    const circuitGallery = page.locator('[data-examples-selector-content]:visible');
+    const circuitList = circuitGallery.locator('[data-example-list]');
+    const cards = circuitList.locator('[data-example-id]');
+    await cards.nth(31).waitFor({state: 'attached'});
+    const firstId = await cards.first().getAttribute('data-example-id');
+    assert.equal(await cards.count(), 32, 'Circuit mounts the first batch of cards');
+    assert.ok(await circuitList.evaluate(list => list.clientHeight > 0 && list.scrollHeight > list.clientHeight),
+        'the gallery list owns scrolling');
+    const circuitCovers = circuitList.locator('img[data-example-artwork]');
     const circuit = circuitCovers.first();
     const waitForCover = async cover => {
         await cover.scrollIntoViewIfNeeded();
@@ -84,21 +92,18 @@ try {
     assert.ok(circuitRequests > 0 && circuitRequests < 64 && available.length > circuitRequests);
     const distant = available.findLast(url => !images.has(new URL(url, page.url()).pathname));
     assert.ok(distant, 'a cover well below the fold is still deferred');
-    await waitForCover(page.locator(`img[data-example-artwork="${distant}"]:visible`).first());
+    await circuitList.evaluate(list => { list.scrollTop = list.scrollHeight; });
+    await cards.nth(63).waitFor({state: 'attached'});
+    assert.equal(await cards.count(), 64, 'scrolling appends one Circuit batch');
+    assert.equal(await cards.first().getAttribute('data-example-id'), firstId);
+    await waitForCover(circuitList.locator(`img[data-example-artwork="${distant}"]`).first());
     assert.ok(images.has(new URL(distant, page.url()).pathname));
     assert.equal(indexes.length, 2);
     expectIndex(indexes[1], 'circuits');
     assert.deepEqual(circuitCatalogRequests, [new URL('examples/index.json', base).href]);
-    console.log(`PASS Circuit decoded covers on demand, with ${circuitRequests} initial requests for ${available.length} unique covers on the page`);
+    console.log(`PASS Circuit decoded covers on demand, with ${circuitRequests} initial requests for ${available.length} unique covers in the first batch`);
 
-    const cards = page.locator('[data-examples-selector-content]:visible [data-example-id]');
-    const firstId = await cards.first().getAttribute('data-example-id');
-    assert.equal(await cards.count(), 32, 'Circuit mounts a single page of cards');
-    const pager = page.getByRole('group', {name: 'Example pages', exact: true}).first();
-    await pager.getByRole('button', {name: 'Next page', exact: true}).click();
-    assert.equal(await cards.count(), 32);
-    assert.notEqual(await cards.first().getAttribute('data-example-id'), firstId);
-    const search = page.getByPlaceholder(/^Search \d+ examples/).first();
+    const search = circuitGallery.getByPlaceholder(/^Search \d+ examples/);
     await search.fill('lab-motorboat');
     const lateExample = cards.and(page.locator('[data-example-id="lab-motorboat"]'));
     assert.equal(await cards.count(), 1);
@@ -107,9 +112,11 @@ try {
     await page.getByText(/^Open .Motor-boating:/).waitFor({state: 'visible'});
     await page.getByRole('button', {name: 'Cancel', exact: true}).click();
     await search.fill('');
+    await cards.nth(31).waitFor({state: 'attached'});
+    assert.equal(await cards.count(), 32);
     assert.equal(await cards.first().getAttribute('data-example-id'), firstId);
-    assert.equal(await pager.getByRole('button', {name: 'Previous page', exact: true}).isDisabled(), true);
-    console.log('PASS Circuit pages keep 32 cards mounted, and search finds a late entry in the full catalog');
+    assert.equal(await circuitList.evaluate(list => list.scrollTop), 0);
+    console.log('PASS Circuit scroll appends cards and full-catalog search resets the list');
 
     await page.getByTestId('bw-circuit-panel-designer').first().click();
     await openInlineGallery.click();
