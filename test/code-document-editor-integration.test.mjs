@@ -6,6 +6,7 @@ import {codeExampleBasicProfile, codeExampleMachines, examplesForCode, resolveCo
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {PYBADGE_UART_SIM} from '../overlay/scratch-gui/src/lib/bw-debug/pybadge-compile.js';
+import {CALLIOPE_BASIC_PROFILE} from '../overlay/scratch-gui/src/lib/bw-debug/calliope-basic-firmware.js';
 import {readFileSync} from 'node:fs';
 import {hardwareCodeExamples} from '../overlay/scratch-gui/src/lib/code-example-hardware.js';
 import SB3Creator from '../overlay/scratch-gui/src/lib/sb3-creator.js';
@@ -699,7 +700,9 @@ test('switching from in-app BASIC to Calliope keeps BAS without choosing an unsu
     await f.editor.applyDeviceSelection('calliopemini');
     assert.equal(f.editor.state.lang, 'basic');
     assert.equal(f.editor.codeDevice(), 'calliopemini');
-    assert.equal(f.editor.selectedBasicProfile(), undefined);
+    // The Calliope mini has its own compiled CrispBASIC profile, which is
+    // supported there; the host-only in-app profile is not carried over.
+    assert.equal(f.editor.selectedBasicProfile()?.id, CALLIOPE_BASIC_PROFILE);
     assert.equal(f.editor.activeCode(), '');
 });
 

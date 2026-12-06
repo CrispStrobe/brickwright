@@ -24,6 +24,7 @@ import {basicCompilerTarget, compiledBasicTarget, crispBasicAvrAvailable, crispB
     crispBasicSpectrumProfile, CRISPBASIC_RISCV_PROFILE, CRISPBASIC_SPECTRUM_TARGET}
     from '../../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
 import {PYBADGE_BASIC_PROFILE} from '../../overlay/scratch-gui/src/lib/bw-debug/pybadge-compile.js';
+import {KIM1_BASIC_PROFILE} from '../../overlay/scratch-gui/src/lib/bw-machines/kim1-basic.js';
 import {avrBasicRunAvailable} from '../../overlay/scratch-gui/src/lib/bw-debug/avr-basic-firmware.js';
 import {esp8266BasicRunAvailable, ESP8266_BASIC_PROFILE} from '../../overlay/scratch-gui/src/lib/bw-debug/esp8266-basic-firmware.js';
 import {CALLIOPE_BASIC_PROFILE} from '../../overlay/scratch-gui/src/lib/bw-debug/calliope-basic-firmware.js';
@@ -116,7 +117,7 @@ export const codeDocumentEditorClass = (source, methods, bindings = {}) => {
         basicCompilerTarget, compiledBasicTarget, crispBasicAvrAvailable, crispBasicStcAvailable, editBasicLineNumbers, ACK_SOURCE_LANGUAGES, isAckSourceLanguage, codeRunsInApp, codeProfileMachines, usesMicrobitPythonSimulator,
         crispBasicEmTargets, isCrispBasicConsoleRunProfile, crispBasicSpectrumProfile, CRISPBASIC_RISCV_PROFILE,
         CRISPBASIC_SPECTRUM_TARGET,
-        PYBADGE_BASIC_PROFILE, avrBasicRunAvailable, ESP8266_BASIC_PROFILE, esp8266BasicRunAvailable, CALLIOPE_BASIC_PROFILE, MICROBIT_BASIC_SOURCE_PROFILE, MICROBIT_V2_LABWIRED_BOARD, diagnosticErrorFields, recordDiagnostic,
+        KIM1_BASIC_PROFILE, PYBADGE_BASIC_PROFILE, avrBasicRunAvailable, ESP8266_BASIC_PROFILE, esp8266BasicRunAvailable, CALLIOPE_BASIC_PROFILE, MICROBIT_BASIC_SOURCE_PROFILE, MICROBIT_V2_LABWIRED_BOARD, diagnosticErrorFields, recordDiagnostic,
         // chooseEditorMachine hands the 68000 serial bench to the machine manager (8dcd0f62c).
         M68K_SERIAL_MACHINE, isSpectrumDevice,
         TWO_WAY: twoWay ? new Function(`return ${twoWay[1]};`)() : new Set(), ...bindings};

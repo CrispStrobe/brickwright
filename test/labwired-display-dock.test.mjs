@@ -45,7 +45,8 @@ test('the interactive Controller console stays on its renamed display', () => {
     const view = read('overlay/scratch-gui/src/components/tw-pseudocode/controller-panel-view.jsx');
     assert.equal(read('packages/scratch-gui/src/components/tw-pseudocode/controller-panel-view.jsx'), view);
     const start = view.indexOf('        const consoleWidget =');
-    const end = view.indexOf('        const session =', start);
+    // The screen is chosen by identity; serial terminals are Controller widgets now.
+    const end = view.indexOf('        const hasOtherWidgets =', start);
     assert.ok(start >= 0 && end > start);
     const findScreen = new Function('mode', 'widgets', 'hasSimulator', `${view.slice(start, end)} return screen;`);
     const original = {name: 'display', type: 'simplevga'};

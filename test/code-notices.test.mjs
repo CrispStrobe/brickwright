@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import {codeEditorMethod} from './helpers/code-document-editor.mjs';
+import {serializeControllerPanel} from '../overlay/scratch-gui/src/lib/controller-inputs.js';
 
 import {collectCodeNotices} from '../overlay/scratch-gui/src/components/tw-pseudocode/code-notices.js';
 import {usesScratchStage} from '../overlay/scratch-gui/src/components/tw-pseudocode/code-example-view.js';
@@ -110,12 +111,18 @@ test('Scratch example routing uses visible Stage behavior even in nested blocks'
     assert.equal(usesScratchStage({...project(), monitors: [{visible: false}]}), false);
 });
 
+// runStagePseudocode restores example Controller layouts and docks Arcade
+// consoles; it reads the importer's own Arcade predicate.
+const arcadeConsole = importer => new Function(`return ${
+    importer.match(/^const hasArcadeConsole = (.*);$/m)[1]}`)();
+
 test('running Pseudocode reveals Scratch and starts only the applied draft', async () => {
     const importer = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
         import.meta.url), 'utf8');
     const method = codeEditorMethod(importer, 'async runStagePseudocode () {');
     const order = [];
-    const Editor = new Function('setCircuitView', 'recordDiagnostic', `return class { ${method} }`)(view => order.push(view), recordDiagnostic);
+    const Editor = new Function('setCircuitView', 'recordDiagnostic', 'hasArcadeConsole', 'serializeControllerPanel',
+        `return class { ${method} }`)(view => order.push(view), recordDiagnostic, arcadeConsole(importer), serializeControllerPanel);
     const editor = new Editor();
     editor.state = {};
     editor.activeCode = () => 'WHEN flag clicked:';
@@ -124,6 +131,7 @@ test('running Pseudocode reveals Scratch and starts only the applied draft', asy
     editor.ensurePseudocodeMachine = async () => true;
     editor.setState = () => assert.fail('run reported an unexpected error');
     editor.props = {vm: {
+        runtime: {},
         start: () => order.push('start'),
         greenFlag: () => order.push('green-flag')
     }};
@@ -138,7 +146,8 @@ test('running Pseudocode reveals Scratch and starts only the applied draft', asy
     let checks = 0;
     editor.compile = async () => ({isCurrent: () => ++checks === 1});
     await editor.runStagePseudocode();
-    assert.deepEqual(order, [{fullWidth: false, dock: 'top'}]);
+    // A launch superseded after compiling neither starts nor moves the view.
+    assert.deepEqual(order, []);
 });
 
 test('wired Pseudocode delegates the applied source once when the Debugger owns the view', async () => {
@@ -148,8 +157,9 @@ test('wired Pseudocode delegates the applied source once when the Debugger owns 
     const order = [];
     let debuggerAccepts = true;
     const window = new EventTarget();
-    const Editor = new Function('setCircuitView', 'recordDiagnostic', 'window',
-        `return class { ${method} }`)(() => assert.fail('wired run changed the view'), recordDiagnostic, window);
+    const Editor = new Function('setCircuitView', 'recordDiagnostic', 'window', 'hasArcadeConsole', 'serializeControllerPanel',
+        `return class { ${method} }`)(() => assert.fail('wired run changed the view'), recordDiagnostic, window,
+        arcadeConsole(importer), serializeControllerPanel);
     const editor = Object.assign(new Editor(), {
         state: {},
         activeCode: () => 'DEVICE STC89C52RC',
@@ -158,7 +168,7 @@ test('wired Pseudocode delegates the applied source once when the Debugger owns 
         ensurePseudocodeMachine: async () => true,
         setState: () => assert.fail('run reported an unexpected error'),
         compile: async () => ({stc: {device: 'stc89c52rc'}, isCurrent: () => true}),
-        props: {vm: {start: () => order.push('vm'), greenFlag: () => order.push('flag')}}
+        props: {vm: {runtime: {}, start: () => order.push('vm'), greenFlag: () => order.push('flag')}}
     });
     window.addEventListener('bw-run-project-in-debugger', event => {
         if (!debuggerAccepts) return;

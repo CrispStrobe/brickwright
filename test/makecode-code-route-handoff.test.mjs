@@ -58,6 +58,8 @@ function editorFixture ({code = 'DEVICE MICROBIT', state = {}, target = 'microbi
             'bw-board/hex-app-region.js': {hexToSegments: () => [{addr: 0, data: Uint8Array.of(1)}]},
             'bw-board/bin-to-elf.js': {binToElf: () => Uint8Array.of(0x7f, 0x45, 0x4c, 0x46)}
         }[name]),
+        // The emulator converts the built hex through the shared micro:bit V2 helper.
+        microbitV2HexToElf: async () => Uint8Array.of(0x7f, 0x45, 0x4c, 0x46),
         showDebuggerOnStage: () => events.push({type: 'show-debugger'}),
         MAKECODE_FIRMWARE: {microbit: 'hex', calliopemini: 'hex'},
         MAKECODE_EDITOR: {},

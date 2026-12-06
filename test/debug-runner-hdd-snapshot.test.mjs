@@ -24,7 +24,7 @@ function fixture () {
     vm.runInContext(`
         ${declarations}
         let destroyed = false, activeRunTo = null, vm = null;
-        let board = null, xtKeyboard = null, pcSerialInput = null, symbols = null, sourceDebug = null, runToTarget = null, runToController = null;
+        let board = null, xtKeyboard = null, pcSerialInput = null, espSerialInput = null, symbols = null, sourceDebug = null, runToTarget = null, runToController = null;
         let unsubscribeBps = null, unsubscribeDebugEvents = null, unsubscribeDebugInputs = null;
         let debugEventsTarget = null, i8086ExecutionResult = null;
         let engineNotes, serialTerminal, serialEsc, terminalOutput, terminalFrame, disposeTerminal, basicStartup;
