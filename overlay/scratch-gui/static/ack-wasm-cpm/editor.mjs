@@ -5,7 +5,6 @@ import {getOfflineCompilerStatus, installOfflineCompiler} from './offline.mjs';
 
 const packageURL = new URL('./', import.meta.url);
 let compiler = createCompiler({baseURL: packageURL});
-let runner = createCpmRunner({baseURL: packageURL});
 const app = document.querySelector('#app');
 const form = document.querySelector('#compiler-form');
 const language = document.querySelector('#language');
@@ -78,8 +77,15 @@ function supportedLanguage() {
     return !!targetDetail()?.languages.includes(language.value);
 }
 
+function runnerName() {
+    const kind = targetDetail()?.runner;
+    if (kind === 'cpm') return 'CP/M';
+    if (kind === 'em') return target.value.toUpperCase();
+    return null;
+}
+
 function runnable() {
-    return !!artifact && artifactTarget === target.value && targetDetail()?.runner === 'cpm';
+    return !!artifact && artifactTarget === target.value && !!runnerName();
 }
 
 function clearRun() {
@@ -89,8 +95,8 @@ function clearRun() {
     delete app.dataset.runSteps;
     stdout.textContent = '';
     stderr.textContent = '';
-    runStatus.textContent = runnable() ? 'Ready to run the compiled CP/M program.'
-        : targetDetail()?.runner === 'cpm' ? 'Compile a program to enable Run.'
+    runStatus.textContent = runnable() ? `Ready to run the compiled ${runnerName()} program.`
+        : runnerName() ? 'Compile a program to enable Run.'
         : 'Download this target’s program to run it in its execution environment.';
     programConsole.setAttribute('aria-busy', 'false');
 }
@@ -114,7 +120,7 @@ function busy(value) {
     compile.disabled = value || savingOffline || !supportedLanguage();
     example.disabled = value || savingOffline || !supportedLanguage();
     run.disabled = value || savingOffline || !runnable();
-    stdin.disabled = value || savingOffline || targetDetail()?.runner !== 'cpm';
+    stdin.disabled = value || savingOffline || !runnerName();
     cancel.disabled = !value;
     offlineSave.disabled = value || savingOffline || !offlineSupported;
     form.setAttribute('aria-busy', String(value));
@@ -137,9 +143,9 @@ function selectTarget() {
     // Choosing a target must not replace the user's source, even when that
     // target lacks the currently selected language. Compile stays disabled
     // until the user selects one of its supported languages.
-    const help = detail.runner === 'cpm'
+    const help = runnerName()
         ? 'Download the compiled program or run it in the console below.'
-        : 'Download the compiled program for this target. The in-page console runs CP/M programs.';
+        : 'Download the compiled program for this target.';
     targetHelp.textContent = help + (detail.note ? ' ' + detail.note : '') +
         (Object.values(detail.languageProfiles).includes('integer') ? ' Constrained examples use integer calculations without console output.' : '');
     app.dataset.target = target.value;
@@ -188,9 +194,10 @@ form.addEventListener('submit', async event => {
             signal: controller.signal,
             onProgress(event) {
                 // Compiler names, diagnostics and source-derived strings are text.
-                progress.textContent = `${event.event}: ${event.stage}`;
+                if (active === controller) progress.textContent = `${event.event}: ${event.stage}`;
             },
         });
+        if (active !== controller) return;
         if (result.language !== selectedLanguage || result.target !== selectedTarget ||
                 !(result.artifact instanceof Uint8Array)) {
             throw new Error('Compiler returned an unexpected language or artifact type');
@@ -210,14 +217,17 @@ form.addEventListener('submit', async event => {
         status.textContent = `Compiled ${names[result.language]} for ${targetDetail().label}: ${result.artifact.byteLength} bytes.`;
         clearRun();
     } catch (error) {
+        if (active !== controller) return;
         clearArtifact();
         app.dataset.errorCode = error.code || 'ERROR';
         diagnostics.textContent = error.diagnostics || error.message || String(error);
         app.dataset.phase = error.code === 'ABORTED' ? 'cancelled' : 'failed';
         status.textContent = error.code === 'ABORTED' ? 'Compilation cancelled.' : 'Compilation failed.';
     } finally {
-        active = null;
-        busy(false);
+        if (active === controller) {
+            active = null;
+            busy(false);
+        }
     }
 });
 
@@ -229,9 +239,23 @@ run.addEventListener('click', async () => {
     busy(true);
     app.dataset.runPhase = 'running';
     programConsole.setAttribute('aria-busy', 'true');
-    runStatus.textContent = 'Running the compiled CP/M program…';
+    runStatus.textContent = `Running the compiled ${runnerName()} program…`;
+    let runner;
     try {
+        if (targetDetail().runner === 'em') {
+            // Keep compiler-only and CP/M packages independent of the EM worker.
+            const {createEmRunner, emLoadImageModel} = await import('./em.mjs');
+            if (active !== controller) return;
+            const model = emLoadImageModel(artifact);
+            if (!model || `em${model.word}${model.pointer}` !== artifactTarget) {
+                throw Object.assign(new Error('EM image header disagrees with the compiled target'), {code: 'INVALID_ARTIFACT'});
+            }
+            runner = createEmRunner({baseURL: packageURL});
+        } else {
+            runner = createCpmRunner({baseURL: packageURL});
+        }
         const result = await runner.run({artifact, stdin: stdin.value}, {signal: controller.signal});
+        if (active !== controller) return;
         if (!Number.isInteger(result.exitCode) || !(result.stdout instanceof Uint8Array)
                 || !(result.stderr instanceof Uint8Array)) {
             throw new Error('Runner returned an unexpected result');
@@ -245,6 +269,7 @@ run.addEventListener('click', async () => {
         app.dataset.runPhase = result.exitCode === 0 ? 'succeeded' : 'failed';
         runStatus.textContent = `Program finished with exit code ${result.exitCode}.`;
     } catch (error) {
+        if (active !== controller) return;
         if (error.stdout instanceof Uint8Array) stdout.textContent = new TextDecoder().decode(error.stdout);
         if (error.stderr instanceof Uint8Array) stderr.textContent = new TextDecoder().decode(error.stderr);
         if (Number.isSafeInteger(error.steps)) app.dataset.runSteps = String(error.steps);
@@ -254,15 +279,19 @@ run.addEventListener('click', async () => {
             : `Execution stopped: ${error.message || String(error)}`;
         // A failed or cancelled run does not invalidate the compiled artifact.
     } finally {
-        active = null;
-        programConsole.setAttribute('aria-busy', 'false');
-        busy(false);
+        runner?.dispose();
+        if (active === controller) {
+            active = null;
+            programConsole.setAttribute('aria-busy', 'false');
+            busy(false);
+        }
     }
 });
 
 window.addEventListener('pagehide', () => {
+    active?.abort();
+    active = null;
     compiler.dispose();
-    runner.dispose();
     clearArtifact();
 });
 [filename.value, source.value] = examples.c;
@@ -339,7 +368,6 @@ offlineSave.addEventListener('click', async () => {
 window.addEventListener('pageshow', event => {
     if (event.persisted) {
         compiler = createCompiler({baseURL: packageURL});
-        runner = createCpmRunner({baseURL: packageURL});
         active = null;
         busy(false);
         edited();

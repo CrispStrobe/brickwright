@@ -277,7 +277,7 @@ const SITES = [
             let added = null;
             const self = {
                 selectedHistoryCursor: () => ({branchId: 'b', eventCursor: 3}),
-                state: {runner: {[runnerCall]: request => {
+                state: {runner: {debugEditIdentity: () => self.state.runner, [runnerCall]: request => {
                     assert.deepEqual(request.cursor, {branchId: 'b', eventCursor: 3});
                     added = request[field];
                     return {ok: true};
@@ -299,13 +299,15 @@ const SITES = [
         async drive (helper, src, answers) {
             let pc = null;
             const scope = {promptAsync: helper.promptAsync};
+            const runner = {debugEditIdentity: () => runner, setPc (address) { pc = address; }};
             const self = {
+                props: {runner}, memoryViewMounted: true,
                 tx: key => ({setPc: 'Set PC'})[key] || key,
                 currentPc: () => 0x30,
-                askAddress: asMethod(methodSource(this.file, 'askAddress', src), scope)
+                askAddress: asMethod(methodSource(this.file, 'askAddress', src), scope),
+                promptCurrent: asMethod(methodSource(this.file, 'promptCurrent', src), {})
             };
-            const runner = {setPc (address) { pc = address; }};
-            const click = asArrow(onClickSource(this.file, "this.askAddress(this.tx('setPc'), this.currentPc())", src),
+            const click = asArrow(onClickSource(this.file, "this.askAddress(runner, this.tx('setPc'), this.currentPc()", src),
                 {runner}, self);
             const {asked} = await driveWith(() => click(), answers);
             if (asked.length) assert.deepEqual(asked[0], {message: 'Set PC (hex)', value: '0030'});
@@ -321,7 +323,9 @@ const SITES = [
         expect: {ok: [['sfr', 0xE0, 0x7F]], cancel: []},
         async drive (helper, src, answers) {
             const writes = [];
-            const self = {props: {runner: {writeMem: (...args) => writes.push(args)}}, forceUpdate () {}};
+            const runner = {debugEditIdentity: () => runner, writeMem: (...args) => writes.push(args)};
+            const self = {props: {runner}, memoryViewMounted: true, forceUpdate () {},
+                promptCurrent: asMethod(methodSource(this.file, 'promptCurrent', src), {})};
             const edit = asMethod(methodSource(this.file, 'editRegister', src),
                 {promptAsync: helper.promptAsync, hex8, hex16});
             const {asked} = await driveWith(() => edit.call(self, 'A', 0x12, {space: 'sfr', addr: 0xE0}), answers);
@@ -338,11 +342,12 @@ const SITES = [
         expect: {ok: [['xram', 0x0102, 0xA5]], cancel: []},
         async drive (helper, src, answers) {
             const writes = [];
-            const runner = {writeMem: (...args) => writes.push(args)};
+            const runner = {debugEditIdentity: () => runner, writeMem: (...args) => writes.push(args)};
             const capabilities = {spaces: {xram: {read: true, write: true}}};
             const session = {runner, capabilities, spacesDeclared: true};
             const self = {props: {runner, ui: {phase: 'halted', debugCapabilities: capabilities}},
-                setState () {}, forceUpdate () {}};
+                memoryViewMounted: true, setState () {}, forceUpdate () {},
+                promptCurrent: asMethod(methodSource(this.file, 'promptCurrent', src), {})};
             const click = asArrow(onClickSource(this.file, 'spec.label} ${address(row.addr + i)}', src), {
                 promptAsync: helper.promptAsync, hex8, runner,
                 address: value => memoryView.formatMemoryAddress(value, {explicit: false}),
@@ -1071,3 +1076,24 @@ test('the Emscripten glue reaches window.prompt only as its default stdin', t =>
         assert.equal(source.indexOf('window.prompt(', at + 1), -1);
     }
 });
+
+for (const [action, edit] of [['onAddBookmark', 'addDebugBookmark'], ['onAddAnnotation', 'addDebugAnnotation']]) {
+    for (const change of ['replacement', 'restart', 'retirement']) {
+        test(`${action} ignores a native prompt answer after debugger ${change}`, async () => {
+            let resolvePrompt;
+            let identity = {};
+            const noEdit = () => assert.fail('an obsolete prompt must not edit either debugger');
+            const runner = {debugEditIdentity: () => identity, [edit]: noEdit};
+            const panel = {state: {runner}, selectedHistoryCursor: () => ({branchId: 'old', eventCursor: 5}),
+                setState: () => assert.fail('an obsolete prompt must not update the panel')};
+            const apply = asMethod(methodSource(DEBUG_PANEL, action), {
+                promptAsync: () => new Promise(resolve => {resolvePrompt = resolve;})
+            });
+            const pending = apply.call(panel);
+            if (change === 'replacement') panel.state.runner = {debugEditIdentity: () => ({}), [edit]: noEdit};
+            else identity = change === 'restart' ? {} : null;
+            resolvePrompt('old note');
+            await pending;
+        });
+    }
+}
