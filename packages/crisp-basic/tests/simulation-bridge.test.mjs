@@ -47,7 +47,7 @@ function hostFor(overrides = {}) {
     return {host, calls};
 }
 
-test('bridge routes only the six scalar operations and acknowledges void methods', async t => {
+test('bridge routes the original six GPIO and clock operations and acknowledges void methods', async t => {
     const {host, calls} = hostFor();
     let context;
     const session = sessionFor(t, {simulation: {createHost: value => { context = value; return host; }}});
@@ -70,6 +70,36 @@ test('bridge routes only the six scalar operations and acknowledges void methods
     assert.equal(Object.isFrozen(context), true);
     assert.equal(session.capabilities.simulation.contractVersion, SIMULATION_ABI);
     assert.equal(session.capabilities.simulation.digitalToggle, true);
+});
+
+test('serial bridge reports bus status and cached octets through bounded scalar replies', async t => {
+    const {host, calls} = hostFor({
+        serialTransfer(kind, pads, frame) {
+            calls.push(['serialTransfer', kind, pads, frame]);
+            return kind === 'i2c' ? -3 : 0;
+        },
+        serialResult(index) { calls.push(['serialResult', index]); return 0xff; }
+    });
+    const first = request(9, [2450, 0x11670000]);
+    const second = request(10, [27477260, 0x1f000]);
+    const result = await sessionFor(t, {simulation: {createHost: () => host}})
+        .run(scriptedSource([first, second, request(11, [2, 0])]));
+    assert.equal(result.status, 'completed', JSON.stringify(result.error));
+    assert.deepEqual(JSON.parse(result.text).map(reply => reply.value), [256, 0, 255]);
+    assert.deepEqual(calls, [
+        ['serialTransfer', 'i2c', 2450, 0x11670000],
+        ['serialTransfer', 'spi', 27477260, 0x1f000], ['serialResult', 2], ['dispose']
+    ]);
+});
+
+test('older simulation adapters reject optional serial frames with a catchable status', async t => {
+    const {host, calls} = hostFor();
+    const result = await sessionFor(t, {simulation: {createHost: () => host}})
+        .run(scriptedSource([request(9, [2450, 0x11670000]), request(11, [3, 0]), request()]));
+    assert.equal(result.status, 'completed', JSON.stringify(result.error));
+    assert.deepEqual(JSON.parse(result.text).map(reply => reply.ok ? reply.value : reply.error),
+        [{code: 'unavailable'}, {code: 'unavailable'}, 23]);
+    assert.deepEqual(calls, [['millis'], ['dispose']]);
 });
 
 test('an original five-operation adapter remains usable and refuses only an unavailable toggle', async t => {
@@ -137,7 +167,10 @@ for (const [name, step] of [
     ['future request ID', {record: {requestId: 2}}],
     ['fractional request ID', {record: {requestId: 1.5}}],
     ['string request ID', {record: {requestId: '1'}}],
-    ['unknown operation', {record: {operation: 9}}],
+    ['unknown operation', {record: {operation: 12}}],
+    ['out of range combined I2C bus', {record: {operation: 9, args: [16384, 0]}}],
+    ['oversized SPI frame', {record: {operation: 10, args: [0, 0x1010000]}}],
+    ['out of range serial result', {record: {operation: 11, args: [8, 0]}}],
     ['string operation', {record: {operation: '5'}}],
     ['missing arguments', {omit: ['args']}],
     ['too many arguments', {record: {args: [0, 0, 0]}}],

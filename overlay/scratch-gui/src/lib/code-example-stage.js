@@ -180,7 +180,12 @@ const crispLibLessons = [
     {id: 'pwm', title: {en: 'CrispLib LED PWM', de: 'CrispLib-LED-PWM'}},
     {id: 'motor', title: {en: 'CrispLib L293D motor', de: 'CrispLib-L293D-Motor'}},
     {id: 'pcf8574', title: {en: 'CrispLib PCF8574 expander', de: 'CrispLib-PCF8574-Porterweiterung'}},
-    {id: 'hd44780', title: {en: 'CrispLib HD44780 display', de: 'CrispLib-HD44780-Anzeige'}}
+    {id: 'hd44780', title: {en: 'CrispLib HD44780 display', de: 'CrispLib-HD44780-Anzeige'}},
+    {id: 'ds3231', title: {en: 'CrispLib DS3231 real-time clock', de: 'CrispLib-DS3231-Echtzeituhr'}},
+    {id: 'mcp4725', title: {en: 'CrispLib MCP4725 DAC', de: 'CrispLib-MCP4725-DAC'}},
+    {id: 'at24c02', title: {en: 'CrispLib AT24C02 EEPROM', de: 'CrispLib-AT24C02-EEPROM'}},
+    {id: 'max7219', title: {en: 'CrispLib MAX7219 LED matrix', de: 'CrispLib-MAX7219-LED-Matrix'}},
+    {id: 'mcp3008', title: {en: 'CrispLib MCP3008 ADC', de: 'CrispLib-MCP3008-ADC'}}
 ];
 
 export const codeExampleStage = [

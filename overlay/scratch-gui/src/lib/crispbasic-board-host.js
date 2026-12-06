@@ -2,11 +2,12 @@
 // GUI-owned electrical adapter. The standalone CrispBASIC package has no
 // dependency on bw-board or on the editor's circuit ownership protocol.
 import {resolvePortableGpioController} from 'bw-board/portable-gpio.js';
-import {transferI2cByte} from './circuit-i2c.js';
+import {transferI2c} from './circuit-i2c.js';
+import {transferSpi} from './circuit-spi.js';
 
 const MS_NS = 1000000n;
-const I2C_TICK_NS = 5000n;
-const I2C_TICKS_PER_TASK = 32;
+const BUS_TICK_NS = 5000n;
+const BUS_TICKS_PER_TASK = 32;
 const SAFE_NS = BigInt(Number.MAX_SAFE_INTEGER);
 const MODES = Object.freeze(['input', 'output', 'input-pullup']);
 // The engine owns verified board numbering, terminal availability and logic
@@ -54,11 +55,12 @@ export function createCrispBasicBoardHost({board, signal, SimulationError, clock
     const nets = board.nets;
     const oldPower = board.powered;
     const pinStates = new Map(mapping.pinMap.map(({pin, terminal}) => [pin, {terminal, mode: 'input', latch: 0}]));
-    const openDrainPins = new Set();
+    const serialPins = new Set();
     const controllerPrefix = `${String(mapping.controller.id).toLowerCase()}.`;
     const qualified = terminal => `${mapping.controller.id}.${terminal}`;
     const ownedPins = new Set(mapping.pinMap.map(({terminal}) => terminal.toLowerCase()));
     const trace = [];
+    let serialInput = [];
     let lease, disposed = false, pending = false, internal = false, invalidated = false;
     let interfered = false, externalPowerChange = false;
     let lastTime = origin, solverSteps = 0, elapsedMs = 0, terminalFailure = null;
@@ -67,7 +69,7 @@ export function createCrispBasicBoardHost({board, signal, SimulationError, clock
     const capabilities = Object.freeze({
         schemaVersion: 1, backend: 'brickwright-board-simulation', hardware: false,
         basicBridge: false, circuitPhysics: true, digitalPins: true, digitalToggle: true,
-        analogPins: false, pwm: false, interrupts: false, i2cByteTransfer: true,
+        analogPins: false, pwm: false, interrupts: false, i2cByteTransfer: true, i2cCombinedTransfer: true, spiMode0: true,
         clock: 'explicit-integer-milliseconds', digitalRead: 'solved-electrical-level',
         outputLatch: 'per-run-retained-electrical-level',
         cadPhysics: Boolean(clock), ...(clock ? {mechanicalStepMs: 5, mechanicalFeedback: 'last-completed-step'} : {}),
@@ -87,8 +89,8 @@ export function createCrispBasicBoardHost({board, signal, SimulationError, clock
             if (terminal.startsWith(controllerPrefix)) {
                 const pad = terminal.slice(controllerPrefix.length);
                 ownedPins.delete(pad);
-                for (const active of openDrainPins) {
-                    if (active.toLowerCase() === pad) openDrainPins.delete(active);
+                for (const active of serialPins) {
+                    if (active.toLowerCase() === pad) serialPins.delete(active);
                 }
             }
             message = 'Another controller changed a circuit pin; BASIC stopped';
@@ -215,7 +217,7 @@ export function createCrispBasicBoardHost({board, signal, SimulationError, clock
                 if (ownedPins.has(terminal.toLowerCase())) {
                     attempt(() => lease.run(() => board.setPin(terminal, 'input', false)));
                 }
-                if (openDrainPins.has(terminal)) {
+                if (serialPins.has(terminal)) {
                     attempt(() => lease.run(() => board.setPin(qualified(terminal), 'input', false)));
                 }
             }
@@ -254,6 +256,54 @@ export function createCrispBasicBoardHost({board, signal, SimulationError, clock
         try { dispose(); } catch { /* Preserve the original initialization failure. */ }
         throw error;
     }
+
+    const isOctet = value => Number.isInteger(value) && value >= 0 && value <= 255;
+    const validAddress = address => Number.isInteger(address) && address >= 8 && address <= 119;
+
+    const runSerial = async (mode, pads, operation) => {
+        if (new Set(pads).size !== pads.length || pads.some(pad => pad.mode !== 'input')) {
+            fail('invalid-mode', 'Serial transfer requires distinct, available pads in input mode');
+        }
+        reserve();
+        pending = true;
+        const driven = new Set();
+        try {
+            checkInstant();
+            let ticks = 0;
+            // Qualified pins force actual solves, including pulls and connected loads.
+            return await operation({
+                drive: (target, high) => {
+                    driven.add(target);
+                    serialPins.add(target.terminal);
+                    synchronous(() => board.setPin(qualified(target.terminal), mode, high));
+                },
+                read: target => synchronous(() => board.readPin(qualified(target.terminal))),
+                tick: async () => {
+                    await advance(lastTime + BUS_TICK_NS);
+                    if (++ticks % BUS_TICKS_PER_TASK === 0) {
+                        await yieldTask();
+                        ready();
+                    }
+                }
+            });
+        } catch (error) {
+            if (clock && !disposed) terminalFailure = error;
+            throw error;
+        } finally {
+            try {
+                if (!disposed && !interfered && !terminalFailure && topologyCurrent()) {
+                    for (const target of driven) {
+                        synchronous(() => board.setPin(qualified(target.terminal), 'input', false));
+                        serialPins.delete(target.terminal);
+                    }
+                }
+            } finally { pending = false; }
+        }
+    };
+    const i2c = async (sclId, sdaId, address, output, inputLength) => {
+        const scl = pin(sclId), sda = pin(sdaId);
+        return runSerial('opendrain', [scl, sda], io => transferI2c(io, scl, sda, address, output, inputLength));
+    };
 
     return Object.freeze({
         get state() { return disposed ? 'disposed' : 'ready'; },
@@ -337,45 +387,57 @@ export function createCrispBasicBoardHost({board, signal, SimulationError, clock
             } finally { pending = false; }
         },
         async i2cByte(sclId, sdaId, address, octet) {
-            const scl = pin(sclId);
-            const sda = pin(sdaId);
-            if (scl === sda || scl.mode !== 'input' || sda.mode !== 'input' ||
-                !Number.isInteger(address) || address < 8 || address > 119 ||
-                (octet !== undefined && (!Number.isInteger(octet) || octet < 0 || octet > 255))) {
-                fail('invalid-mode', 'I2C requires two distinct input pins, a 7-bit address and one data byte');
+            if (!validAddress(address) || (octet !== undefined && !isOctet(octet))) {
+                fail('invalid-level', 'Expected a 7-bit I2C address and optional octet');
             }
-            reserve();
-            pending = true;
-            try {
-                checkInstant();
-                // Chip-qualified external drives run the electrical solve on
-                // every edge. The generic digital fast path supplies an ideal
-                // pull-up and defers downstream analog/port effects.
-                let ticks = 0;
-                const result = await transferI2cByte({
-                    drive: (target, high) => {
-                        openDrainPins.add(target.terminal);
-                        synchronous(() => board.setPin(qualified(target.terminal), 'opendrain', high));
-                    },
-                    read: target => synchronous(() => board.readPin(qualified(target.terminal))),
-                    tick: async () => {
-                        await advance(lastTime + I2C_TICK_NS);
-                        if (++ticks % I2C_TICKS_PER_TASK === 0) {
-                            await yieldTask();
-                            ready();
-                        }
-                    }
-                }, scl, sda, address, octet);
-                for (const target of [scl, sda]) {
-                    synchronous(() => board.setPin(qualified(target.terminal), 'input', false));
-                    openDrainPins.delete(target.terminal);
+            serialInput = [];
+            const reading = octet === undefined;
+            const data = await i2c(sclId, sdaId, address, reading ? [] : [octet], Number(reading));
+            const result = Array.isArray(data) ? (reading ? data[0] : 0) : data;
+            record(reading ? 'i2c-read' : 'i2c-write', {scl: sclId, sda: sdaId, address, octet, result});
+            return result;
+        },
+        async serialTransfer(kind, pins, command) {
+            ready();
+            if (pending) fail('unavailable', 'A circuit operation is pending');
+            serialInput = [];
+            if (!Number.isSafeInteger(pins) || pins < 0 || !Number.isSafeInteger(command) || command < 0) {
+                fail('invalid-level', 'Expected packed serial pins and frame');
+            }
+            const header = Math.floor(command / 65536), first = (command >>> 8) & 255, second = command & 255;
+            let data;
+            if (kind === 'i2c') {
+                const address = Math.floor(header / 64), writeCount = (header >> 4) & 3, readCount = header & 15;
+                if (pins > 16383 || !validAddress(address) || writeCount > 2 || readCount > 8 ||
+                    (!writeCount && !readCount) || (writeCount < 2 && second) || (!writeCount && first)) {
+                    fail('invalid-level', 'Expected up to two I2C write bytes and eight read bytes');
                 }
-                record(octet === undefined ? 'i2c-read' : 'i2c-write', {scl: sclId, sda: sdaId, address, octet, result});
-                return result;
-            } catch (error) {
-                if (clock && !disposed) terminalFailure = error;
-                throw error;
-            } finally { pending = false; }
+                const output = [first, second].slice(0, writeCount);
+                data = await i2c(pins >> 7, pins & 127, address, output, readCount);
+                record('i2c-transfer', {pins, address, output: Object.freeze(output), readCount,
+                    result: Array.isArray(data) ? Object.freeze(data) : data});
+            } else if (kind === 'spi') {
+                if (pins > 0xfffffff || header > 256) fail('invalid-level', 'Expected a two- or three-byte SPI frame');
+                const clk = pin(pins >>> 21), mosi = pin((pins >>> 14) & 127);
+                const cs = pin((pins >>> 7) & 127), miso = (pins & 127) === 127 ? null : pin(pins & 127);
+                const output = header === 256 ? [first, second] : [first, second, header];
+                const pads = miso ? [clk, mosi, miso, cs] : [clk, mosi, cs];
+                data = await runSerial('pushpull', pads, io => transferSpi(io, clk, mosi, miso, cs, output));
+                record('spi-transfer', {pins, output: Object.freeze(output), result: Object.freeze(data)});
+            } else {
+                fail('invalid-operation', 'Unknown serial protocol');
+            }
+            if (!Array.isArray(data)) return data;
+            serialInput = data;
+            return 0;
+        },
+        serialResult(index) {
+            ready();
+            if (pending) fail('unavailable', 'A circuit operation is pending');
+            if (!Number.isInteger(index) || index < 0 || index >= serialInput.length) {
+                fail('invalid-level', 'Serial frame has no byte at that index');
+            }
+            return serialInput[index];
         },
         millis() {
             ready();

@@ -36,7 +36,7 @@ SOFTWARE.
 ## CrispLib Circuit runtimes and bindings
 
 The Circuit package ships the original MIT CrispLib GPIO, motor, PWM,
-PCF8574 and HD44780 providers and bindings. It uses the Amsterdam Compiler
+PCF8574, HD44780, DS3231, MCP4725, AT24C02, MAX7219 and MCP3008 providers and bindings. It uses the Amsterdam Compiler
 Kit interpreter and compiler adapters, and CrispLogo's MIT compact C89
 compiler built with Emscripten 4.0.23. The packaged Cowgol and CrispBASIC
 runtimes retain their existing notices. The Circuit manifest records the

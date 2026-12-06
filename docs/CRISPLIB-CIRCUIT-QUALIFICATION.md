@@ -66,3 +66,39 @@ The verified scope is the host-driven wired Uno Circuit. The Chromium
 replay exercises the production modules in a focused workbench.
 Full desktop distribution, physical boards and additional EM models
 have their own qualification paths.
+
+## Second five-library batch
+
+This replay uses bw-board `a334bedbeb42a84002e79b01ae1ed0087f1bb1fb`,
+based on the first-batch engine with the MCP3008 SPI sampling fix.
+The Circuits Editor pin remains `72173f36ccf9fbae62be026fe92834c2a6f8cb69`.
+CrispBASIC runs simulation ABI 4. The four compiled consumers use the
+same EM44 monitor and package mechanism as the first batch.
+
+| Library | ACK EM BASIC | CrispBASIC | CrispLogo | Cowgol | ACK Pascal | Verified behavior |
+| --- | --- | --- | --- | --- | --- | --- |
+| DS3231 | Pass | Pass | Pass | Pass | Pass | Combined I²C snapshots, midnight rollover to February 29, oscillator-stop flag and −10.25 °C |
+| MCP4725 | Pass | Pass | Pass | Pass | Pass | A0-selected address, NACK at the unstrapped address, codes 2048 and 3072 and measured voltage within 10 mV of the ideal transfer |
+| AT24C02 | Pass | Pass | Pass | Pass | Pass | Repeated START for random reads, writes at 7, 8 and 255, NACK on an absent part, and unchanged memory with WP high |
+| MAX7219 | Pass | Pass | Pass | Pass | Pass | Selected mode 0 transfers, all eight row bytes, intensity, scan limit, display test and invalid register values |
+| MCP3008 | Pass | Pass | Pass | Pass | Pass | Exact 10-bit single-ended and differential codes with independently measured inputs and reference, plus rejection of channel 8 |
+
+The complete offline Chromium suite passed **76 checks**, including the
+50 matrix combinations, 20 Stop checks, five held-bus checks and one EM
+compute-budget check. For the new transports, Stop interrupted an actual
+DS3231 combined I²C request and an MCP3008 SPI frame in every language.
+Each run released the Circuit pads and restored power and clock ownership.
+The CrispLib strict C89 test independently checked packed register values,
+repeated-START request lengths, signed temperature decoding, the complete
+MAX7219 initialization sequence, and the MCP3008 command and response bytes.
+
+The engine originally emitted the MCP3008's first data bit one clock late
+for a standard three-byte SPI mode 0 driver. The engine fix aligns the
+falling-edge output to the manufacturer's waveform. The native driver
+uses the datasheet frame. [Microchip DS20001295E, Figure 6-1](https://ww1.microchip.com/downloads/aemDocuments/documents/MSLD/ProductDocuments/DataSheets/MCP3004-MCP3008-Data-Sheet-DS20001295.pdf)
+
+| Saved fixture | SHA-256 |
+| --- | --- |
+| [RTC, DAC and EEPROM](../overlay/scratch-gui/static/code-examples/crisplib-i2c-peripherals-bench.json) | `dc476cceeac7c9775bd522775c4e0a83fb0e3ac775ba02d78c91f1f55969fcfe` |
+| [MAX7219](../overlay/scratch-gui/static/code-examples/crisplib-max7219-bench.json) | `ceb1a47e6b2e65303a55a848f2df28c161cc73ee059e1deb1947c5d31f58efef` |
+| [MCP3008](../overlay/scratch-gui/static/code-examples/crisplib-mcp3008-bench.json) | `aba0a1d5589aeb24cff981322fe16f5c8dd72a248b146bd2b5305f9f2ec4609d` |

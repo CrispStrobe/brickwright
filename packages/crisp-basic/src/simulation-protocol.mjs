@@ -1,6 +1,6 @@
 // Original code, BSD-3-Clause. Private, bounded worker protocol. Keep scalar
 // operation/error numbers synchronized with wasm/crisp-host.h and crispbasic.c.
-export const SIMULATION_ABI = 3;
+export const SIMULATION_ABI = 4;
 export const DEFAULT_SIMULATION_REQUESTS = 4096;
 export const MAX_SIMULATION_REQUESTS = 1000000;
 export const SIMULATION_MODES = Object.freeze(['input', 'output', 'input-pullup']);
@@ -30,6 +30,9 @@ export function validSimulationArguments(operation, args) {
     case 5: return first === 0 && second === 0;
     case 7: return first <= 65535 && second <= 119;
     case 8: return first <= 65535 && second <= 30719;
+    case 9: return first <= 16383 && second <= 0x1dffffff;
+    case 10: return first <= 0xfffffff && second <= 0x100ffff;
+    case 11: return first <= 7 && second === 0;
     default: return false;
     }
 }
@@ -46,8 +49,9 @@ export function validSimulationValue(operation, value) {
     if (operation === 3) return value === 0 || value === 1;
     if (operation === 5) return integer(value);
     if (operation === 7) return integer(value, 257);
-    if (operation === 8) return value === 0 || value === 256 || value === 257;
-    return [1, 2, 4, 6].includes(operation) && value === 0;
+    if (operation === 8 || operation === 9) return value === 0 || value === 256 || value === 257;
+    if (operation === 11) return integer(value, 255);
+    return [1, 2, 4, 6, 10].includes(operation) && value === 0;
 }
 
 export function validSimulationReply(record, runId, requestId, operation) {

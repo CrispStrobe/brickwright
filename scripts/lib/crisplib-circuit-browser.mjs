@@ -35,9 +35,18 @@ async function fixture(bench, {noPullups = false} = {}) {
     }};
 }
 
-export async function runBench(language, bench) {
+export async function runBench(language, bench, verify = true) {
     const {board, runtime} = await fixture(bench, {noPullups: bench === 'bus-held'});
     const led = [], edges = [], contact = [];
+    const isI2cBatch = ['ds3231', 'mcp4725', 'at24c02'].includes(bench);
+    const dacReadings = [], adcCodes = [], rtcTimes = [];
+    let adcVoltages;
+    let eeprom, matrix, displayTest = false, sampledAdc = false;
+    let busActive = false, previousSda = 1, repeatedStarts = 0;
+    const netOf = (part, terminal) => board.nets.find(net =>
+        net.terminals.some(pin => pin.part === part && pin.terminal === terminal))?.id;
+    const dacOutput = netOf('dac', 'out');
+    const adcNets = bench === 'mcp3008' ? ['ch0', 'ch1', 'ch2', 'ch3', 'vref'].map(pin => netOf('adc', pin)) : [];
     let maxVelocity = 0, minVelocity = 0, expander, display, expelledLed = 0;
     let enable = false, safeDirection = true, braked = false;
     const motorLevels = {d4: false, d5: false};
@@ -73,6 +82,43 @@ export async function runBench(language, bench) {
         if (bench === 'pcf8574' && expander === 0xfb) {
             expelledLed = Math.max(expelledLed, -board.branchCurrent('expLed', 'anode'));
         }
+        if (isI2cBatch) {
+            const scl = board.readPin('uno.a5'), sda = board.readPin('uno.a4');
+            if (scl && previousSda !== sda) {
+                if (!sda) {
+                    repeatedStarts += Number(busActive);
+                    busActive = true;
+                } else busActive = false;
+            }
+            previousSda = sda;
+        }
+        if (bench === 'ds3231' && (time < 50000000n || time >= 1000000000n)) {
+            const {year, month, date, hour, min, sec, osf} = board.getDeviceState('rtc');
+            const fields = [year, month, date, hour, min, sec, osf];
+            if (String(fields) !== String(rtcTimes.at(-1))) rtcTimes.push(fields);
+        }
+        if (bench === 'mcp4725') {
+            const code = board.getDeviceState('dac').dacCode;
+            if (code !== dacReadings.at(-1)?.[0]) dacReadings.push([code, board.nodeVoltage(dacOutput)]);
+        }
+        if (bench === 'at24c02') {
+            const memory = board.getDeviceState('eeprom').mem;
+            eeprom = [memory[7], memory[8], memory[255], board.getDeviceState('protected').mem[8]];
+        }
+        if (bench === 'max7219') {
+            const {digits, intensity, scanLimit, decodeMode, shutdown, displayTest: testing} = board.getDeviceState('matrix');
+            displayTest ||= testing;
+            matrix = {digits: [...digits], intensity, scanLimit, decodeMode, shutdown, displayTest: testing};
+        }
+        if (bench === 'mcp3008') {
+            const state = board.getDeviceState('adc');
+            if (!state._haveCfg) sampledAdc = false;
+            if (state._haveCfg && state._pos >= 2 && !sampledAdc) {
+                adcVoltages ||= adcNets.map(id => board.nodeVoltage(id));
+                adcCodes.push(state._result);
+                sampledAdc = true;
+            }
+        }
         const lcd = board.getDeviceState('lcd');
         if (lcd) display = {row1: String.fromCharCode(...lcd.ddram.slice(0, 5)),
             row2: String.fromCharCode(...lcd.ddram.slice(42, 44)), on: lcd.displayOn};
@@ -81,17 +127,18 @@ export async function runBench(language, bench) {
     if (language === 'crispbasic') {
         const runner = createCrispBasicRunner({circuit: {runtime}});
         try {
-            const result = await runner.run(crispBasicBenchSource(bench, true));
+            const result = await runner.run(crispBasicBenchSource(bench, verify));
             status = result.status;
             text = result.error?.message || result.text;
         } finally { await runner.dispose(); }
     } else {
-        const image = await compileCircuitProgram(language, emCircuitBenchSource(language, bench, true));
+        const image = await compileCircuitProgram(language, emCircuitBenchSource(language, bench, verify));
         const result = await runAckCircuit('em44', image, {runtime});
         status = result.status;
         text = new TextDecoder().decode(result.bytes);
     }
     return {status, text, led, edges, contact, maxVelocity, minVelocity, expander, display, expelledLed, safeDirection, braked,
+        repeatedStarts, rtcTimes, dacReadings, eeprom, matrix, displayTest, adcCodes, adcVoltages,
         elapsedMs: Number(board.getTime()) / 1e6, powered: board.powered,
         released: board.getPinStates().every(pin => pin.mode === 'input')};
 }

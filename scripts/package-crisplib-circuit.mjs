@@ -21,17 +21,25 @@ if (sdkPath) {
         'provider/gpio.c': 'c/core/gpio.c',
         'provider/pcf8574.c': 'c/core/pcf8574.c',
         'provider/hd44780.c': 'c/core/hd44780.c',
+        'provider/i2c_peripherals.c': 'c/core/i2c_peripherals.c',
+        'provider/spi_peripherals.c': 'c/core/spi_peripherals.c',
         'provider/ack_em_circuit.c': 'c/ports/ack_em_circuit.c'
     };
-    for (const header of ['gpio', 'pcf8574', 'hd44780', 'circuit']) {
+    for (const header of ['gpio', 'pcf8574', 'hd44780', 'circuit', 'i2c_peripherals', 'spi_peripherals']) {
         providerPaths[`provider/include/crisp/${header}.h`] = `include/crisp/${header}.h`;
     }
     const provider = Object.fromEntries(await Promise.all(Object.entries(providerPaths).sort()
         .map(async ([name, path]) => [name, await read(path)])));
     const basicFiles = Object.fromEntries(await Promise.all(Object.entries({
-        gpio: 'gpio-debounce', pwm: 'gpio-pwm', motor: 'gpio-motor', pcf8574: 'pcf8574', hd44780: 'hd44780'
+        gpio: 'gpio-debounce', pwm: 'gpio-pwm', motor: 'gpio-motor', pcf8574: 'pcf8574', hd44780: 'hd44780',
+        ds3231: 'ds3231', mcp4725: 'mcp4725', at24c02: 'at24c02', max7219: 'max7219', mcp3008: 'mcp3008'
     }).map(async ([key, file]) => [key, await read(`bindings/basic/${file}.bas`)])));
     basicFiles.hd44780 = basicFiles.pcf8574 + '\n' + basicFiles.hd44780;
+    for (const [prefix, targets] of [['i2c-transfer', ['ds3231', 'mcp4725', 'at24c02']],
+        ['spi-transfer', ['max7219', 'mcp3008']]]) {
+        const transport = await read(`bindings/basic/${prefix}.bas`);
+        for (const target of targets) basicFiles[target] = transport + '\n' + basicFiles[target];
+    }
     const cowgol = Object.fromEntries(await Promise.all(['em22', 'em44'].map(async model =>
         [model, await read(`bindings/cowgol/${model}/circuit.coh`)])));
     const module = (name, value) => '// SPDX-License-Identifier: MIT\n' +
@@ -64,6 +72,7 @@ if (action === '--check') {
     const [pins, ack, logo] = await Promise.all([
         join(root, 'vendor-pins.json'), join(gui, 'static/ack-wasm-cpm/manifest.json'), join(bundle, 'logo/build.json')
     ].map(async file => JSON.parse(await readFile(file, 'utf8'))));
+    assert.equal(manifest.sources.bwBoard.revision, pins['bw-board'], 'Circuit engine pin');
     assert.equal(manifest.sources.crispbasic.revision, pins.crispbasic, 'CrispBASIC consumer pin');
     assert.equal(manifest.sources.ackCompilerPackage.revision, ack.source.revision, 'ACK compiler package pin');
     assert.equal(manifest.sources.crisplogoCompiler.revision, logo.source.revision, 'CrispLogo compiler pin');

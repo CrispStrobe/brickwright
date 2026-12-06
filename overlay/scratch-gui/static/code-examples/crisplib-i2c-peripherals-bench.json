@@ -1,0 +1,543 @@
+{
+  "vcc": 5,
+  "parts": [
+    {
+      "id": "VCC",
+      "kind": "vcc",
+      "x": 100,
+      "y": 20,
+      "terminals": [
+        "vcc"
+      ],
+      "params": {}
+    },
+    {
+      "id": "GND",
+      "kind": "gnd",
+      "x": 200,
+      "y": 20,
+      "terminals": [
+        "gnd"
+      ],
+      "params": {}
+    },
+    {
+      "id": "uno",
+      "kind": "arduino_uno",
+      "x": 240,
+      "y": 215,
+      "terminals": [
+        "d10",
+        "d11",
+        "d12",
+        "d13",
+        "a4",
+        "a5",
+        "5v",
+        "gnd2"
+      ],
+      "params": {}
+    },
+    {
+      "id": "pullScl",
+      "kind": "resistor",
+      "x": 480,
+      "y": 78,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 4700
+      }
+    },
+    {
+      "id": "pullSda",
+      "kind": "resistor",
+      "x": 635,
+      "y": 78,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 4700
+      }
+    },
+    {
+      "id": "rtc",
+      "kind": "ds3231",
+      "x": 480,
+      "y": 310,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "sda",
+        "scl"
+      ],
+      "params": {
+        "temperature": -10.25
+      }
+    },
+    {
+      "id": "dac",
+      "kind": "mcp4725",
+      "x": 765,
+      "y": 310,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "sda",
+        "scl",
+        "a0",
+        "out"
+      ],
+      "params": {}
+    },
+    {
+      "id": "dacLoad",
+      "kind": "resistor",
+      "x": 990,
+      "y": 375,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 100000
+      }
+    },
+    {
+      "id": "eeprom",
+      "kind": "at24c02",
+      "x": 515,
+      "y": 595,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "sda",
+        "scl",
+        "a0",
+        "a1",
+        "a2",
+        "wp"
+      ],
+      "params": {}
+    },
+    {
+      "id": "protected",
+      "kind": "at24c02",
+      "x": 820,
+      "y": 595,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "sda",
+        "scl",
+        "a0",
+        "a1",
+        "a2",
+        "wp"
+      ],
+      "params": {}
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "uno",
+        "terminal": "5v"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w2",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "uno",
+        "terminal": "gnd2"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w3",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "pullScl",
+        "terminal": "a"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w4",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "pullSda",
+        "terminal": "a"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w5",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "rtc",
+        "terminal": "vcc"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w6",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "dac",
+        "terminal": "vcc"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w7",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "dac",
+        "terminal": "a0"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w8",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "eeprom",
+        "terminal": "vcc"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w9",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "protected",
+        "terminal": "vcc"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w10",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "protected",
+        "terminal": "a0"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w11",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "protected",
+        "terminal": "wp"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w12",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "rtc",
+        "terminal": "gnd"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w13",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "dac",
+        "terminal": "gnd"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w14",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "dacLoad",
+        "terminal": "b"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w15",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "eeprom",
+        "terminal": "gnd"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w16",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "eeprom",
+        "terminal": "a0"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w17",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "eeprom",
+        "terminal": "a1"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w18",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "eeprom",
+        "terminal": "a2"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w19",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "eeprom",
+        "terminal": "wp"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w20",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "protected",
+        "terminal": "gnd"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w21",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "protected",
+        "terminal": "a1"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w22",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "protected",
+        "terminal": "a2"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w23",
+      "from": {
+        "part": "uno",
+        "terminal": "a5"
+      },
+      "to": {
+        "part": "pullScl",
+        "terminal": "b"
+      },
+      "color": "blue"
+    },
+    {
+      "id": "w24",
+      "from": {
+        "part": "uno",
+        "terminal": "a5"
+      },
+      "to": {
+        "part": "rtc",
+        "terminal": "scl"
+      },
+      "color": "blue"
+    },
+    {
+      "id": "w25",
+      "from": {
+        "part": "uno",
+        "terminal": "a5"
+      },
+      "to": {
+        "part": "dac",
+        "terminal": "scl"
+      },
+      "color": "blue"
+    },
+    {
+      "id": "w26",
+      "from": {
+        "part": "uno",
+        "terminal": "a5"
+      },
+      "to": {
+        "part": "eeprom",
+        "terminal": "scl"
+      },
+      "color": "blue"
+    },
+    {
+      "id": "w27",
+      "from": {
+        "part": "uno",
+        "terminal": "a5"
+      },
+      "to": {
+        "part": "protected",
+        "terminal": "scl"
+      },
+      "color": "blue"
+    },
+    {
+      "id": "w28",
+      "from": {
+        "part": "uno",
+        "terminal": "a4"
+      },
+      "to": {
+        "part": "pullSda",
+        "terminal": "b"
+      },
+      "color": "green"
+    },
+    {
+      "id": "w29",
+      "from": {
+        "part": "uno",
+        "terminal": "a4"
+      },
+      "to": {
+        "part": "rtc",
+        "terminal": "sda"
+      },
+      "color": "green"
+    },
+    {
+      "id": "w30",
+      "from": {
+        "part": "uno",
+        "terminal": "a4"
+      },
+      "to": {
+        "part": "dac",
+        "terminal": "sda"
+      },
+      "color": "green"
+    },
+    {
+      "id": "w31",
+      "from": {
+        "part": "uno",
+        "terminal": "a4"
+      },
+      "to": {
+        "part": "eeprom",
+        "terminal": "sda"
+      },
+      "color": "green"
+    },
+    {
+      "id": "w32",
+      "from": {
+        "part": "uno",
+        "terminal": "a4"
+      },
+      "to": {
+        "part": "protected",
+        "terminal": "sda"
+      },
+      "color": "green"
+    },
+    {
+      "id": "w33",
+      "from": {
+        "part": "dac",
+        "terminal": "out"
+      },
+      "to": {
+        "part": "dacLoad",
+        "terminal": "a"
+      },
+      "color": "yellow"
+    }
+  ]
+}

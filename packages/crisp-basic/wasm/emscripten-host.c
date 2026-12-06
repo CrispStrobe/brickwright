@@ -28,7 +28,8 @@ EM_ASYNC_JS(int, crisp_host_simulation_request, (int operation, int argument1, i
     const validValue = operation === 3 ? result <= 1 :
         operation === 5 ? result <= 2147483647 :
         operation === 7 ? result <= 257 :
-        operation === 8 ? result === 0 || result === 256 || result === 257 : result === 0;
+        operation === 8 || operation === 9 ? result === 0 || result === 256 || result === 257 :
+        operation === 11 ? result <= 255 : result === 0;
     if (!Number.isInteger(result) || result < -9 || (result >= 0 && !validValue)) {
         throw new Error('Invalid CrispBASIC simulation reply');
     }

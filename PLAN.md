@@ -47,11 +47,19 @@ ACK BASIC, compact CrispLogo, Cowgol and ACK Pascal and the restricted
 BBC BASIC WASM interpreter for CrispBASIC.
 [Execution record](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md)
 
-The next library candidates are DS3231 or BH1750 with a bounded register
-transfer contract, then MAX7219 and MCP3008 over SPI. Verify the exact
-engine register model and add combined I²C transactions before accepting
-drivers that require repeated START. Keep hardware timers and physical
-board execution as separate qualifications.
+### Second five libraries qualified
+
+DS3231, MCP4725, AT24C02, MAX7219, and MCP3008 pass in the same five
+languages. The new route uses combined I²C and SPI mode 0 and adopts the
+MCP3008 timing correction in bw-board `a334bedb`. The two batches now
+have 50 browser matrix cells and 26 additional cancellation and failure
+checks. Retain the single-byte transport for the existing GPIO expander
+and LCD. [Second-batch execution record](docs/CRISPLIB-CIRCUIT-QUALIFICATION.md#second-five-library-batch)
+
+The next candidates are a register-oriented environmental sensor, SSD1306
+with a bounded image buffer, and a timed actuator or pulse input.
+Physical boards and additional execution models have separate replay
+requirements.
 
 ### Simulator acceptance
 

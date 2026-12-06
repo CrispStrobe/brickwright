@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Standard-mode, single-controller byte transfers. Releasing either line
-// leaves its pull-up and any other devices in control of the solved level.
+// Standard-mode, single-controller transfers over solved open-drain pins.
 const NACK = -3;
 const BUS_HELD = -4;
 const STRETCH_TICKS = 200;
 
-export async function transferI2cByte ({drive, read, tick}, scl, sda, address, octet) {
+export async function transferI2c ({drive, read, tick}, scl, sda, address, output, inputLength) {
     const line = async (pin, high) => {
         drive(pin, high);
         await tick();
@@ -16,8 +15,20 @@ export async function transferI2cByte ({drive, read, tick}, scl, sda, address, o
             if (elapsed === STRETCH_TICKS) throw BUS_HELD;
             await tick();
         }
-        // Keep the high interval even if the target released SCL late.
         await tick();
+    };
+    const start = async () => {
+        await line(sda, true);
+        await clockHigh();
+        if (!read(sda)) throw BUS_HELD;
+        await line(sda, false);
+        await line(scl, false);
+    };
+    const stop = async () => {
+        await line(sda, false);
+        await clockHigh();
+        await line(sda, true);
+        if (!read(sda)) throw BUS_HELD;
     };
     const clockBit = async high => {
         await line(sda, high);
@@ -28,35 +39,35 @@ export async function transferI2cByte ({drive, read, tick}, scl, sda, address, o
     };
     const send = async byte => {
         for (let mask = 128; mask !== 0; mask >>= 1) await clockBit(Boolean(byte & mask));
-        return !(await clockBit(true));
+        if (await clockBit(true)) throw NACK;
     };
-    const receive = async () => {
+    const receive = async last => {
         let result = 0;
         for (let index = 0; index < 8; index++) result = result * 2 + Number(await clockBit(true));
-        await clockBit(true); // A single-byte read ends with a controller NACK.
+        await clockBit(last);
         return result;
     };
-    let started = false;
     try {
-        await line(sda, true);
-        await clockHigh();
-        if (!read(sda)) return BUS_HELD;
-        await line(sda, false);
-        started = true;
-        await line(scl, false);
-        let result = NACK;
-        const reading = octet === undefined;
-        if (await send(address * 2 + Number(reading))) {
-            if (reading) result = await receive();
-            else if (await send(octet)) result = 0;
+        await start();
+        const input = [];
+        if (output.length) {
+            await send(address * 2);
+            for (const byte of output) await send(byte);
         }
-        await line(sda, false);
-        await clockHigh();
-        await line(sda, true);
-        return read(sda) ? result : BUS_HELD;
+        if (inputLength) {
+            if (output.length) await start();
+            await send(address * 2 + 1);
+            for (let i = 0; i < inputLength; i++) input.push(await receive(i === inputLength - 1));
+        }
+        await stop();
+        return input;
     } catch (error) {
-        if (error !== BUS_HELD) throw error;
-        if (started) await line(sda, true);
-        return BUS_HELD;
+        if (error === NACK) {
+            try { await stop(); } catch (stopError) {
+                if (stopError !== BUS_HELD) throw stopError;
+                return BUS_HELD;
+            }
+        } else if (error !== BUS_HELD) throw error;
+        return error;
     }
 }

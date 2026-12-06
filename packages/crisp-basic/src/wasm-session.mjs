@@ -289,7 +289,7 @@ export class WasmSession {
             methods[name] = host[name].bind(host);
         }
         // Original adapters may omit the newer optional operations.
-        for (const name of ['digitalToggle', 'i2cByte']) {
+        for (const name of ['digitalToggle', 'i2cByte', 'serialTransfer', 'serialResult']) {
             if (!(name in host)) {
                 methods[name] = () => { throw new SimulationError('unavailable', `Host does not implement ${name}`); };
                 continue;
@@ -340,11 +340,17 @@ export class WasmSession {
             case 6: return host.digitalToggle(first);
             case 7: return host.i2cByte(first >> 8, first & 255, second);
             case 8: return host.i2cByte(first >> 8, first & 255, second >> 8, second & 255);
+            case 9: return host.serialTransfer('i2c', first, second);
+            case 10: return host.serialTransfer('spi', first, second);
+            case 11: return host.serialResult(first);
             }
         }).then(value => {
             if (!current()) return;
             let scalar = [1, 2, 4, 6].includes(event.operation) && value === undefined ? 0 : value;
-            if (event.operation >= 7 && (value === -3 || value === -4)) scalar = 253 - value;
+            if (event.operation >= 7 && event.operation <= 9) {
+                if (value === -3) scalar = 256;
+                if (value === -4) scalar = 257;
+            }
             if (!validSimulationValue(event.operation, scalar)) {
                 fail('Simulation host returned an invalid result');
                 return;

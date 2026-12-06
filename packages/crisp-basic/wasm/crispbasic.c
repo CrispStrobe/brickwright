@@ -57,13 +57,16 @@ static const unsigned char simulation_source[] =
     "5 DEF FNmillis=FN_crispSimulation(5,0,0)\n"
     "6 DEF PROCdigitalToggle(_crispPin):LOCAL _crispResult:_crispResult=FN_crispSimulation(6,_crispPin,0):ENDPROC\n"
     "7 DEF FNi2cRead(_crispPins,_crispAddress)=FN_crispSimulation(7,_crispPins,_crispAddress)\n"
-    "8 DEF FNi2cWrite(_crispPins,_crispAddressData)=FN_crispSimulation(8,_crispPins,_crispAddressData)\n";
+    "8 DEF FNi2cWrite(_crispPins,_crispAddressData)=FN_crispSimulation(8,_crispPins,_crispAddressData)\n"
+    "9 DEF FNi2cTransfer(_crispPins,_crispFrame)=FN_crispSimulation(9,_crispPins,_crispFrame)\n"
+    "10 DEF FNspiTransfer(_crispPins,_crispFrame)=FN_crispSimulation(10,_crispPins,_crispFrame)\n"
+    "11 DEF FNserialByte(_crispIndex)=FN_crispSimulation(11,_crispIndex,0)\n";
 static unsigned char simulation_library[4096];
 static int simulation_enabled;
 static heapptr simulation_callsite;
 static heapptr simulation_eval_origin;
 
-int crisp_simulation_abi(void) { return 3; }
+int crisp_simulation_abi(void) { return 4; }
 
 static int in_simulation_library(const signed char *address)
 {
@@ -172,10 +175,13 @@ int crisp_simulation_function(VAR *result)
      * validate the final argument without evaluating another expression. */
     VAR second = expr();
     braket();
-    int operation = simulation_integer(operation_value, 1, 8,
+    int operation = simulation_integer(operation_value, 1, 11,
         CRISP_SIM_INVALID_OPERATION, origin);
     int argument1 = 0, argument2 = 0;
-    if (operation <= 3 || operation >= 6) argument1 = simulation_integer(first, 0, 65535, CRISP_SIM_INVALID_PIN, origin);
+    if (operation == 9) argument1 = simulation_integer(first, 0, 16383, CRISP_SIM_INVALID_PIN, origin);
+    else if (operation == 10) argument1 = simulation_integer(first, 0, 0xfffffff, CRISP_SIM_INVALID_PIN, origin);
+    else if (operation == 11) argument1 = simulation_integer(first, 0, 7, CRISP_SIM_INVALID_LEVEL, origin);
+    else if (operation <= 3 || operation >= 6) argument1 = simulation_integer(first, 0, 65535, CRISP_SIM_INVALID_PIN, origin);
     else if (operation == 4) argument1 = simulation_integer(first, 0, INT_MAX, CRISP_SIM_INVALID_TIME, origin);
     else (void)simulation_integer(first, 0, 0, CRISP_SIM_INVALID_OPERATION, origin);
     if (operation == 1) {
@@ -187,14 +193,18 @@ int crisp_simulation_function(VAR *result)
         else simulation_error(CRISP_SIM_INVALID_MODE, origin);
     } else if (operation == 2) {
         argument2 = simulation_integer(second, 0, 1, CRISP_SIM_INVALID_LEVEL, origin);
-    } else if (operation >= 7) {
+    } else if (operation == 9 || operation == 10) {
+        argument2 = simulation_integer(second, 0, operation == 9 ? 0x1dffffff : 0x100ffff, CRISP_SIM_INVALID_LEVEL, origin);
+    } else if (operation == 7 || operation == 8) {
         argument2 = simulation_integer(second, 0, operation == 7 ? 119 : 30719, CRISP_SIM_INVALID_LEVEL, origin);
     } else {
         (void)simulation_integer(second, 0, 0, CRISP_SIM_INVALID_OPERATION, origin);
     }
     int reply = crisp_host_simulation_request(operation, argument1, argument2);
     if (reply < 0) simulation_error(-reply, origin);
-    result->i.n = operation >= 7 && reply >= 256 ? 253 - reply : reply;
+    if (operation >= 7 && operation <= 9 && reply == 256) reply = -3;
+    if (operation >= 7 && operation <= 9 && reply == 257) reply = -4;
+    result->i.n = reply;
     result->i.t = 0;
     return 1;
 }

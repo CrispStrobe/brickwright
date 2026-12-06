@@ -14,7 +14,8 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const require = createRequire(import.meta.url);
 const basicRequire = createRequire(resolve(root, 'packages/crisp-basic/package.json'));
 const gui = resolve(root, 'overlay/scratch-gui');
-const libraries = ['gpio', 'pwm', 'motor', 'pcf8574', 'hd44780'];
+const libraries = ['gpio', 'pwm', 'motor', 'pcf8574', 'hd44780',
+    'ds3231', 'mcp4725', 'at24c02', 'max7219', 'mcp3008'];
 const languages = ['ack-basic', 'crispbasic', 'logo', 'cowgol', 'pascal'];
 let server, browser, context, origin, page;
 const outbound = [];
@@ -134,12 +135,40 @@ for (const language of languages) {
             case 'hd44780':
                 assert.deepEqual(result.display, {row1: 'CRISP', row2: 'OK', on: true});
                 break;
+            case 'ds3231':
+                assert.ok(result.repeatedStarts >= 4, JSON.stringify(result));
+                assert.deepEqual(result.rtcTimes.at(-1), [24, 2, 29, 0, 0, 0, false]);
+                assert.ok(result.rtcTimes.some(fields => String(fields) === '24,2,28,23,59,59,false'));
+                break;
+            case 'mcp4725':
+                assert.deepEqual(result.dacReadings.map(row => row[0]), [0, 2048, 3072]);
+                for (const [code, volt] of result.dacReadings) {
+                    assert.ok(Math.abs(volt - (code / 4096) * 5) < 0.01, JSON.stringify(result.dacReadings));
+                }
+                break;
+            case 'at24c02':
+                assert.ok(result.repeatedStarts >= 5, JSON.stringify(result));
+                assert.deepEqual(result.eeprom, [91, 166, 195, 255]);
+                break;
+            case 'max7219':
+                assert.deepEqual(result.matrix, {digits: [129, 66, 36, 24, 24, 36, 66, 129],
+                    intensity: 7, scanLimit: 7, decodeMode: 0, shutdown: false, displayTest: false});
+                assert.equal(result.displayTest, true);
+                break;
+            case 'mcp3008':
+                assert.deepEqual(result.adcCodes, [512, 0, 1023, 767, 1023, 512, 0]);
+                const expected = [2.5, 0, 5, 3.75, 5];
+                assert.equal(result.adcVoltages.length, expected.length);
+                assert.ok(result.adcVoltages.every((volt, index) => Math.abs(volt - expected[index]) < 0.001));
+                break;
             }
         });
     }
 }
 for (const language of languages) {
-    for (const [bench, minimum, maximum] of [['pwm', 2, 5], ['pcf8574', 0.15, 0.16]]) {
+    for (const [bench, minimum, maximum] of [
+        ['pwm', 2, 5], ['pcf8574', 0.15, 0.16], ['ds3231', 0.15, 0.16], ['mcp3008', 0.15, 0.16]
+    ]) {
         test(`${language} Stop releases the shared Circuit during ${bench}`, {timeout: 90000}, async () => {
             const result = await page.evaluate(([lang, id]) => window.bench.stopBench(lang, id), [language, bench]);
             const {elapsedMs, ...outcome} = result;

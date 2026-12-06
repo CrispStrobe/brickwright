@@ -23,7 +23,7 @@ export const WASM_CAPABILITIES = freeze({
     debug: {pause: false, step: false, breakpoints: false, variables: false, callStack: false},
     hardware: false,
     simulation: {available: true, enabled: false, basicBridge: false,
-        contractVersion: SIMULATION_ABI, digitalToggle: true, i2cByte: true, maxRequests: 4096},
+        contractVersion: SIMULATION_ABI, digitalToggle: true, i2cByte: true, serialTransfers: true, maxRequests: 4096},
     sandboxed: true,
     isolation: 'webassembly-worker',
     host: {

@@ -407,6 +407,20 @@ software GPIO. The two I²C drivers use single-byte transactions with
 external pull-ups. [Circuit ABI and wiring](https://github.com/CrispStrobe/CrispLib/blob/main/docs/circuit-peripherals.md)
 · [Simulator qualification](CRISPLIB-CIRCUIT-QUALIFICATION.md)
 
+## Use an RTC, DAC, EEPROM, LED matrix or ADC
+
+Choose the **CrispLib DS3231 real-time clock**, **CrispLib MCP4725 DAC**,
+**CrispLib AT24C02 EEPROM**, **CrispLib MAX7219 LED matrix**, or
+**CrispLib MCP3008 ADC** lesson. Select a language variant and use
+**Run in Circuit**. These lessons cover combined I²C reads with repeated
+START and two- or three-byte SPI mode 0 transfers.
+
+The RTC lesson advances a simulated leap-day rollover. The DAC changes
+the voltage on a loaded output. The EEPROM demonstrates a write-protected
+second device on the same I²C bus. The matrix writes eight rows, and the
+ADC reads voltages from wired dividers and supply rails.
+[Wiring, device scope and replay](CRISPLIB-CIRCUIT-QUALIFICATION.md#second-five-library-batch)
+
 ## Updating the embedded module
 
 The portable implementation and generator are pinned to
