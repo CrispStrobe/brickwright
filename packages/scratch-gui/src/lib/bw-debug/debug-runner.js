@@ -1238,7 +1238,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         }
         // Event kinds do not imply a safe halt point. The target must explicitly
         // promise that interior facts are followed by an instruction retire.
-        if (!eventBreakpointDispatcher) return null;
+        if (!eventBreakpointDispatcher || circuitMutationRefusal()) return null;
         const failuresBefore = eventBreakpointFailures.length;
         let result;
         try {
@@ -4922,9 +4922,6 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                     }
                 }
                 if (!checkMediaLaunch()) return {accepted: false, code: 'cancelled'};
-                // A cancelled attachment may have returned a stopped session.
-                // Subscribe when a live Run first uses it.
-                if (!unsubscribeBps) unsubscribeBps = subscribeBreakpoints(syncBreakpoints);
                 // A ready observer can synchronously switch circuits before
                 // start, and a stopped session can be started again later.
                 const error = wiredCircuitError(bootMedia?.wired6502Board, '65C02') ||
@@ -4933,6 +4930,15 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                 if (error) throw error;
                 // Claim the board before start() can reset it or notify observers.
                 if (!publishRunBoard()) return {accepted: false, code: destroyed ? 'destroyed' : 'cancelled'};
+                // The subscription immediately sends existing project marks.
+                // Claim the board first, and catch up on marks skipped during a handoff.
+                if (!unsubscribeBps) unsubscribeBps = subscribeBreakpoints(syncBreakpoints);
+                else syncBreakpoints(listBreakpoints());
+                const denied = circuitMutationRefusal();
+                if (denied) {
+                    releaseRunBoard();
+                    return denied;
+                }
                 session.start();
                 if (runBoardUnavailable()) return circuitMutationRefusal();
                 if (!checkMediaLaunch()) return {accepted: false, code: destroyed ? 'destroyed' : 'cancelled'};
@@ -5068,6 +5074,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
          * subscription above pushes it into the target when there is one.
          */
         toggleBreakpoint(blockId) {
+            if (circuitMutationRefusal()) return false;
             const now = toggleBreakpoint(blockId);
             emit();
             return now;
@@ -5081,6 +5088,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
          * Returns the parse error, or undefined on success.
          */
         setCondition(blockId, source) {
+            const denied = circuitMutationRefusal();
+            if (denied) return {error: denied.reason};
             if (source) {
                 const parsed = parseCondition(source);
                 if (parsed.error) {
@@ -5303,7 +5312,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         /** A breakpoint at a code ADDRESS, which blocks cannot express. */
         addressBreakpoints: () => [...addrBps.keys()],
         toggleAddressBreakpoint(addr) {
-            if (!target) return false;
+            if (!target || circuitMutationRefusal()) return false;
             const result = toggleTargetCodeBreakpoint({target, addrBps, addr});
             if (!result.added && !result.removed) return false;
             breakpointGeneration++;
@@ -5328,6 +5337,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         }),
 
         toggleWatchpoint(space, addr) {
+            const denied = circuitMutationRefusal();
+            if (denied) return denied;
             if (!target) return { refused: 'nothing is running yet' };
             const caps = capsNow();
             if (!caps || !(caps.breakpoints || []).includes('write')) {
@@ -5390,6 +5401,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             return {queued: eventStream.size(), dropped: eventStream.dropped()};
         },
         addEventBreakpoint: spec => {
+            const denied = circuitMutationRefusal();
+            if (denied) return {ok: false, refusal: {code: denied.code, message: denied.reason}};
             ensureDebugEvents();
             const result = debugFoundation.addBreakpoint(spec);
             if (result.ok) breakpointGeneration++;
@@ -5397,27 +5410,32 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         },
         eventBreakpoints: () => debugFoundation.listBreakpoints(),
         removeEventBreakpoint: (id, generation) => {
+            if (circuitMutationRefusal()) return false;
             const changed = debugFoundation.removeBreakpoint(id, generation);
             if (changed) breakpointGeneration++;
             return changed;
         },
         enableEventBreakpoint: (id, generation) => {
+            if (circuitMutationRefusal()) return false;
             const changed = debugFoundation.enableBreakpoint(id, generation);
             if (changed) breakpointGeneration++;
             return changed;
         },
         disableEventBreakpoint: (id, generation) => {
+            if (circuitMutationRefusal()) return false;
             const changed = debugFoundation.disableBreakpoint(id, generation);
             if (changed) breakpointGeneration++;
             return changed;
         },
         clearEventBreakpoints: () => {
+            if (circuitMutationRefusal()) return 0;
             const removed = debugFoundation.clearBreakpoints();
             if (removed) breakpointGeneration++;
             eventBreakpointDispatcher.clear();
             return removed;
         },
-        evaluateEventBreakpoints: (event, context) => debugFoundation.evaluateBreakpoints(event, context),
+        evaluateEventBreakpoints: (event, context) => circuitMutationRefusal() ?
+            {matchingIds: [], halt: false, actions: []} : debugFoundation.evaluateBreakpoints(event, context),
         eventBreakpointActionStatus: () => ({
             failures: eventBreakpointFailures.map(item => ({...item})),
             log: eventBreakpointLog.map(item => ({...item})),
@@ -6338,7 +6356,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
      * snapshot is what a UI shows for those).
      */
     function syncBreakpoints(ids) {
-        if (!target) return;
+        if (!target || circuitMutationRefusal()) return;
         const wanted = new Set(ids);
         let changed = false;
         for (const [blockId, handle] of [...bps]) {
