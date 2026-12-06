@@ -379,7 +379,9 @@ When the native bridge or stock Scratch Link supplies a reason for closing
 the session, the chooser and pending operations report it as a `NetworkError`.
 This includes replies acknowledged just before the connection closes.
 The bridge reports an open or send failure while native teardown is pending.
-A retry waits for teardown before opening its replacement session.
+A retry waits for teardown before opening its replacement session. If the
+native service rejected the close, reconnecting retries it using the previous
+session ID.
 
 Call `gatt.disconnect()` while `gatt.connect()` is pending to cancel the
 attempt with `AbortError`. The built-in transport releases that attempted
