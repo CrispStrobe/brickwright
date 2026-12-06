@@ -39,7 +39,7 @@ carriers are available (Settings › "How Scratch Link connects…", `scratchlin
 |---|---|---|
 | `socket` | our Rust, over `ws://127.0.0.1:20111` | everywhere; the only one in a browser, where it reaches a desktop Scratch Link |
 | `native` | our Rust, over Tauri IPC — no socket at all | the installed app |
-| `auto` (default) | socket first, `native` if it never opens | everywhere |
+| `auto` (default) | socket first, `native` if the handshake fails or stalls for two seconds | the installed app |
 | `original` | the Scratch Foundation’s Swift BLE session over Tauri IPC | the iPhone and iPad app |
 
 When Original Scratch Link is selected, BLE uses the Swift session and

@@ -145,6 +145,89 @@ describe('the bridge takes over only when the socket cannot', () => {
         await new Promise(r => setTimeout(r, 10));
         assert.ok(invoked.some(i => i.cmd === 'scratchlink_bridge_open'));
     });
+
+    for (const kind of ['ble', 'bt']) {
+        test(`a stalled ${kind} WebSocket handshake gives way to the native bridge`, async t => {
+            t.mock.timers.enable({apis: ['setTimeout']});
+            const socket = openSocket(`ws://127.0.0.1:20111/scratch/${kind}`);
+            const real = built[0];
+            t.mock.timers.tick(1999);
+            await flush();
+            assert.equal(socket.readyState, 0);
+            assert.equal(invoked.length, 0);
+
+            t.mock.timers.tick(1);
+            await flush();
+            assert.equal(real.closed, true);
+            assert.equal(socket.readyState, 1);
+            assert.deepEqual(invoked.map(({cmd, args}) => [cmd, args.kind]), [['scratchlink_bridge_open', kind]]);
+        });
+    }
+
+    test('a real socket that opens before the deadline keeps the connection', async t => {
+        t.mock.timers.enable({apis: ['setTimeout']});
+        const socket = openSocket(LINK);
+        const real = built[0];
+        t.mock.timers.tick(1999);
+        real.onopen(new Event('open'));
+        t.mock.timers.tick(1);
+        await flush();
+        socket.send('real frame');
+        assert.equal(real.closed, undefined);
+        assert.deepEqual(real.sent, ['real frame']);
+        assert.deepEqual(invoked, []);
+    });
+
+    test('cancelling while the real handshake is pending prevents a timed fallback', async t => {
+        t.mock.timers.enable({apis: ['setTimeout']});
+        const socket = openSocket(LINK);
+        const real = built[0];
+        socket.close();
+        t.mock.timers.tick(2000);
+        await flush();
+        assert.equal(real.closed, true);
+        assert.equal(socket.readyState, 3);
+        assert.deepEqual(invoked, []);
+    });
+
+    test('a failed handshake falls back once even if the deadline also elapses', async t => {
+        t.mock.timers.enable({apis: ['setTimeout']});
+        const socket = openSocket(LINK);
+        built[0].onclose({code: 1006});
+        t.mock.timers.tick(2000);
+        await flush();
+        assert.equal(socket.readyState, 1);
+        assert.deepEqual(invoked.map(({cmd}) => cmd), ['scratchlink_bridge_open']);
+    });
+
+    test('an open notification after the deadline cannot reclaim the native connection', async t => {
+        t.mock.timers.enable({apis: ['setTimeout']});
+        const socket = openSocket(LINK);
+        const real = built[0];
+        const lateOpen = real.onopen;
+        let opened = 0;
+        socket.onopen = () => opened++;
+        t.mock.timers.tick(2000);
+        await flush();
+        lateOpen(new Event('open'));
+        socket.send('native frame');
+        await flush();
+        assert.equal(opened, 1);
+        assert.equal(real.closed, true);
+        assert.deepEqual(real.sent, []);
+        assert.deepEqual(invoked.map(({cmd}) => cmd), ['scratchlink_bridge_open', 'scratchlink_bridge_send']);
+    });
+
+    test('WebSocket-only mode keeps waiting for a stalled handshake', async t => {
+        t.mock.timers.enable({apis: ['setTimeout']});
+        store.set('bw-scratchlink-transport', 'socket');
+        const socket = openSocket(LINK);
+        t.mock.timers.tick(2000);
+        await flush();
+        assert.equal(socket, built[0]);
+        assert.equal(socket.closed, undefined);
+        assert.deepEqual(invoked, []);
+    });
 });
 
 describe('the transport is selectable, so it is a path and not just a net', () => {
