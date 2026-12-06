@@ -77,9 +77,7 @@ test('RV32 BASIC stops before each PRINT and steps by statement on the riscv32 t
     const controller = createSourceDebugController({info, target, machine: createRiscvSourceMachine(target),
         schedule: callback => setImmediate(callback)});
     const runToHalt = () => {
-        // Until bw-board#851 is pinned, run() from a breakpoint re-hits it at once:
-        // retire the instruction under it first, as Resume will then do itself.
-        if (target.state() === 'halted') { target.step('insn', 1); target.runFor(10); }
+        // bw-board#851 (in the pin): run() from a breakpoint leaves it first.
         target.run();
         for (let n = 0; n < 4000 && target.state() === 'running'; n++) target.runFor(2_000_000);
     };

@@ -58,10 +58,9 @@ covers these routes as of 6 December 2026
 Remaining gaps, in the order they will be taken
 ([survey](lanes/2026-12-06-source-debug-gaps.md)):
 
-1. **Land and deploy.** bw-board #851 (Resume from a breakpoint on RISC-V and
-   ESP8266) is merged; move the app pin (40 commits, 33 pin references with
-   regenerated census and provenance). stc-compiler #34 adds the RV32 and ARM
-   line tables; deploy it. The AVR, micro:bit, Calliope and RV32 compile
+1. **Land and deploy.** The bw-board pin includes #851 (Resume from a
+   breakpoint on RISC-V and ESP8266) since `e3ecbb8`. stc-compiler #34 adds the
+   RV32 and ARM line tables; deploy it. The AVR, micro:bit, Calliope and RV32 compile
    endpoints are not configured in the hosted app, so those routes are
    qualified in CI but not yet reachable by users.
 2. **Step out of a frameless leaf** (Cortex-M and RISC-V): `BX LR`/`ret` with

@@ -29,6 +29,7 @@ question from whether the row agrees with the code.
 | Language / compiler | Machine | Execution or output | Requirement |
 | --- | --- | --- | --- |
 | Pascal-P5 1.4 | None / In-app | Edited Pascal source to P-code and Controller output | Packaged P5 compiler, P-machine and ACK EM44 Wasm host |
+| Pascual → C | None / In-app | Edited Pascal source to a desktop C project ZIP (make CC=clang, ./app) | Packaged offline Pascual translator (Wasm worker, pinned by pascual-translator.lock.json) |
 | Cowgol | Scratch stage | Checked Blocks subset | Built in |
 | Cowgol | None / In-app | Z80 CP/M console | Packaged WASM compiler |
 | Cowgol | None / In-app | 8080 CP/M console | Packaged WASM compiler |
@@ -113,6 +114,9 @@ question from whether the row agrees with the code.
 | ACK Fortran | None / In-app | Linux 68K console | Packaged ACK WASM compiler |
 | ACK Occam | None / In-app | Linux 68K console | Packaged ACK WASM compiler |
 | ACK Algol 68S | None / In-app | Linux 68K console | Packaged ACK WASM compiler |
+| ACK C | None / In-app | Linux Motorola 68000 console | Packaged ACK WASM compiler |
+| ACK Pascal | None / In-app | Linux Motorola 68000 console | Packaged ACK WASM compiler |
+| ACK Modula-2 | None / In-app | Linux Motorola 68000 console | Packaged ACK WASM compiler |
 | ACK C | FreeDOS 386 (DPMI) | DPMI .EXE | Packaged ACK WASM compiler · FreeDOS and CWSDPMI media |
 | ACK C | None / In-app | FreeDOS 386 (DPMI) | Packaged ACK WASM compiler · FreeDOS and CWSDPMI media |
 | ACK Pascal | FreeDOS 386 (DPMI) | DPMI .EXE | Packaged ACK WASM compiler · FreeDOS and CWSDPMI media |
@@ -192,6 +196,7 @@ question from whether the row agrees with the code.
 | C (SDCC · in-app WASM) | STC 8051 parts | 8051 firmware (Intel HEX) | SDCC toolchain downloaded on request from its own GPL origin |
 | C (ACK · in-app WASM) | STC 8051 parts | 8051 firmware (Intel HEX) | Packaged ACK WASM compiler · evidence level 5 (hardware) per part; C reached: stc12 4, stc15 3, stc15w 3, stc89 3 |
 | C (ACK · hosted compiler) | STC 8051 parts | 8051 firmware (Intel HEX) | Compiler service reporting ACK in /health · evidence level 5 (hardware) per part; C reached: stc12 4, stc15 3, stc15w 3, stc89 3 |
+| OpenSE BASIC · Spectrum 48K | ZX Spectrum 48K | Run in Controller or download TAP | On-demand zmakebas WebAssembly and OpenSE BASIC ROM |
 | CrispBASIC | Scratch stage / In-app | WASM interpreter | Built in |
 | CrispBASIC | Raspberry Pi Pico | PicoBB firmware and portable BASIC library | PicoBB machine image |
 | CrispBASIC · EM44 (Controller) | None / In-app | Compile and run from BASIC | Packaged CrispBASIC and ACK Wasm compilers |
@@ -398,7 +403,7 @@ service with `BW_COWGOL_COMPILE_ENDPOINT` and the target list with
 
 ## Oracles the tiers rest on (bw-board census at the pinned sha)
 
-Joined from `docs/generated/bw-board-census.json` (bw-board `df225e1fb`, read 2026-12-05).
+Joined from `docs/generated/bw-board-census.json` (bw-board `e3ecbb820`, read 2026-12-06).
 **standing** = bw-board's CI runs the oracle on every push (the census reports bw-board's gates only — a cell whose
 standing check lives in lite's own CI, like the labwired heavy tier, says so in its row); **recorded** = measured once
 on the box the census was read on; **absent** = not present there; a **service** row is reachability, never probed.

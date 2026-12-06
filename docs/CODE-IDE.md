@@ -278,10 +278,8 @@ first instructions and moves rare paths out of line, so only is_stmt rows that
 begin a new line are breakpoint and step stops; the other code of the line
 still locates the PC. The [RISC-V machine](../overlay/scratch-gui/src/lib/bw-debug/riscv-source-machine.js)
 recognises `jal`/`jalr` through `ra` or `t0` and `c.jal`/`c.jalr` as calls,
-and `ret`, `jr t0` and `c.jr ra` as returns. Resuming from a breakpoint needs
-bw-board's leave-breakpoint fix (CrispStrobe/bw-board#851); until the pin
-includes it, Resume on the RISC-V bench stops again at once at the same
-address, and so does Resume for an assembly breakpoint. On a GCC 8.3 build of
+and `ret`, `jr t0` and `c.jr ra` as returns. Resume leaves a breakpoint before
+running on (bw-board#851, in the pin since `e3ecbb8`). On a GCC 8.3 build of
 a FOR/PRINT/NEXT program the breakpoint stops before each `PRINT` and steps 3,
 4 from the last pass ([test](../test/riscv-source-debug.test.mjs), with the
 build as a [fixture](../test/fixtures/riscv-basic-gcc8/README.md)).

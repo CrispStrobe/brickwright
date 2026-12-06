@@ -14,7 +14,7 @@ const terminals = ['vout_1', 'vout_2', 'sense_adj', 'gnd', 'en', 'ss', 'vin_7', 
 
 test('the exact installed packages expose and solve the physical ADP7118', async () => {
     const pins = JSON.parse(readFileSync(path.join(root, 'vendor-pins.json'), 'utf8'));
-    assert.equal(pins['bw-board'], 'df225e1fbd3853928d9e68c42551441a94e54733');
+    assert.equal(pins['bw-board'], 'e3ecbb820a78b734b841489e57db1bd608d0f159');
     assert.equal(pins['bw-circuit-ui'], '72173f36ccf9fbae62be026fe92834c2a6f8cb69');
 
     const sidecar = JSON.parse(readFileSync(
