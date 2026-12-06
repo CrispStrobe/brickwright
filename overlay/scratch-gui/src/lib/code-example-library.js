@@ -9,6 +9,7 @@ import ackFrontends from './code-example-ack-frontends.js';
 import ackPdp11 from './code-example-ack-pdp11.js';
 import ack8052 from './code-example-ack-8052.js';
 import ackEm from './code-example-ack-em.js';
+import gPascal from './code-example-gpascal.js';
 import pascalP5Checksum from './code-example-pascal-p5.js';
 import hardware from './code-example-hardware.js';
 import z80C from './code-example-z80-c.js';
@@ -114,7 +115,7 @@ const riscvStarters = riscvCExamplesFor('riscv32').map(example => ({
 }));
 
 export const examplesForCode = [
-    ...stage, ...stageConsole, ...stageCExamples, ...arcadePseudocode, ...gpioPseudocode, ...retro, ...ackFrontends, ...ackEm, pascalP5Checksum, ...ack8052, ...ackPdp11,
+    ...stage, ...stageConsole, ...stageCExamples, ...arcadePseudocode, ...gpioPseudocode, ...retro, ...ackFrontends, ...ackEm, ...gPascal, pascalP5Checksum, ...ack8052, ...ackPdp11,
     ...hardware, ...machinePseudocode, ...unoBasic, ...z80C, ...spectrumC, ...smallercExamples, ...eater6502C,
     ...picoC, ...stcC, ...esp8266C,
     ...arduinoStarters.values(), ...riscvStarters,
