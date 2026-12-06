@@ -55,18 +55,24 @@ export const transportPreference = () => {
     return 'auto';
 };
 
-/** Scratch Link lives on these ports — ours on 20111, the legacy host on 20110. */
-const isScratchLinkUrl = url => /:(20110|20111)\//.test(String(url));
+/** Resolve a local or legacy Scratch Link URL to its Bluetooth backend. */
+const transportOf = value => {
+    let url;
+    try {
+        url = new URL(value);
+    } catch (e) {
+        return null;
+    }
+    const {protocol, hostname, port, pathname} = url;
+    if ((protocol !== 'ws:' && protocol !== 'wss:') ||
+        url.username || url.password || url.href.includes('#')) return null;
+    const loopback = hostname === '127.0.0.1' || hostname === 'localhost' || hostname === '[::1]';
+    const legacy = hostname === 'device-manager.scratch.mit.edu' && port === '20110';
+    if (!legacy && !(loopback && (port === '20110' || port === '20111'))) return null;
+    return /^\/(?:scratch\/)?(ble|bt)$/.exec(pathname)?.[1] ?? null;
+};
 
-/**
- * Which backend a Scratch Link URL is asking for. `/scratch/bt` is Bluetooth
- * Classic (EV3, NXT, legacy SPIKE over RFCOMM); everything else is BLE. Read
- * from the path exactly as the socket route reads it, so the two ways in
- * cannot disagree about what a URL means.
- * @param {string} url the URL being dialled.
- * @returns {string} 'bt' or 'ble'.
- */
-const transportOf = url => (/\/bt\b|\/scratch\/bt/.test(String(url)) ? 'bt' : 'ble');
+const isScratchLinkUrl = url => transportOf(url) !== null;
 
 const isNativeApp = () => typeof window !== 'undefined' && typeof window.__TAURI__ !== 'undefined';
 
@@ -302,11 +308,13 @@ class BridgedSocket {
 /**
  * Try the real socket; fall back to the bridge only if it never opens.
  * @param {*} NativeWebSocket the original constructor.
- * @param {string} url the scratch-link URL being dialled.
+ * @param {string|URL} url the scratch-link URL being dialled.
+ * @param {string} kind the Bluetooth backend for this endpoint.
+ * @param {string|string[]} [protocols] the requested WebSocket subprotocols.
  * @returns {object} a WebSocket-shaped object.
  */
-const socketWithBridgeFallback = (NativeWebSocket, url) => {
-    const facade = new BridgedSocket(transportOf(url));
+const socketWithBridgeFallback = (NativeWebSocket, url, kind, protocols) => {
+    const facade = new BridgedSocket(kind);
     let real = null;
     let settled = false;
     const closeFacade = () => BridgedSocket.prototype.close.call(facade);
@@ -327,7 +335,7 @@ const socketWithBridgeFallback = (NativeWebSocket, url) => {
     };
 
     try {
-        real = new NativeWebSocket(url);
+        real = protocols === undefined ? new NativeWebSocket(url) : new NativeWebSocket(url, protocols);
     } catch (e) {
         useBridge(`constructor threw: ${e.message}`);
         return facade;
@@ -388,7 +396,8 @@ export default function installScratchLinkBridge () {
     if (NativeWebSocket.__bwScratchLinkBridge) return 'already installed';
 
     const Wrapped = function WebSocket (url, protocols) {
-        if (!isScratchLinkUrl(url)) {
+        const kind = transportOf(url);
+        if (!kind) {
             return protocols === undefined
                 ? new NativeWebSocket(url)
                 : new NativeWebSocket(url, protocols);
@@ -401,11 +410,11 @@ export default function installScratchLinkBridge () {
                 : new NativeWebSocket(url, protocols);
         }
         if (pref === 'native' || pref === 'original') {
-            const facade = new BridgedSocket(transportOf(url), pref === 'original');
+            const facade = new BridgedSocket(kind, pref === 'original');
             facade._start();
             return facade;
         }
-        return socketWithBridgeFallback(NativeWebSocket, url);
+        return socketWithBridgeFallback(NativeWebSocket, url, kind, protocols);
     };
     Wrapped.prototype = NativeWebSocket.prototype;
     ['CONNECTING', 'OPEN', 'CLOSING', 'CLOSED'].forEach(k => {
@@ -413,7 +422,7 @@ export default function installScratchLinkBridge () {
     });
     Wrapped.__bwScratchLinkBridge = true;
     Wrapped.__bwOpenNativeBle = url => transportPreference() === 'original' ?
-        socketWithBridgeFallback(NativeWebSocket, url) : new Wrapped(url);
+        socketWithBridgeFallback(NativeWebSocket, url, 'ble') : new Wrapped(url);
     try {
         window.WebSocket = Wrapped;
     } catch (e) {

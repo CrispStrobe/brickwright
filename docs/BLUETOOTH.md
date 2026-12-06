@@ -45,6 +45,9 @@ carriers are available (Settings › "How Scratch Link connects…", `scratchlin
 When Original Scratch Link is selected, BLE uses the Swift session and
 Bluetooth Classic uses the native Rust channel. Other platforms use
 Automatic if a synced preference selects Original Scratch Link.
+The carrier preference applies to Scratch Link’s BLE and Bluetooth Classic
+endpoints on loopback and to the legacy Scratch device-manager endpoint.
+Other WebSocket connections use their requested destination.
 
 ```
   extension (navigator.bluetooth)          extension ("scratchlink")      stock Scratch ext
