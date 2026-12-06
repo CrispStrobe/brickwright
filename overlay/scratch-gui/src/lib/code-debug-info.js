@@ -295,13 +295,65 @@ const decodeBytes = (bytes, type) => {
     return type?.signed && raw >= top / 2 ? raw - top : raw;
 };
 
+const functionAt = (table, address) => (table || []).find(item => address >= item.start && item.end > address);
+
+/**
+ * The C callers of the stopped function on the 8051, innermost first.
+ *
+ * The 8051 stack grows up; LCALL and ACALL leave the return address at
+ * iram[a-1] (low) and iram[a] (high). Code also pushes temporaries there, so
+ * a stack slot counts as a frame only when the code before that address is
+ * an LCALL or ACALL to the start of one of this image's C functions. SDCC
+ * turns a call in tail position into LJMP, which leaves no return address:
+ * when the verified call targets another function than the one the walk is
+ * in, the frame is marked `elided` (tail calls in between left no trace).
+ * A call through a pointer or an interrupt entry ends the walk: nothing is
+ * guessed past it.
+ *
+ * @returns {{function:string, callAt:number, returnTo:number, slot:number, elided:boolean}[]}
+ */
+export function walkSdccFrames (table, {pc, sp, readMem, maxDepth = 32}) {
+    const frames = [];
+    let callee = functionAt(table, pc);
+    let slot = sp & 0xff;
+    const byte = (space, address) => (readMem(space, address & 0xffff, 1) || [])[0] ?? 0;
+    while (callee && frames.length < maxDepth) {
+        let found = null;
+        for (let a = slot; a >= 0x08 && !found; a--) {
+            const returnTo = byte('iram', a - 1) | (byte('iram', a) << 8);
+            const caller = functionAt(table, returnTo - 1);
+            if (!caller) continue;
+            let callAt = null;
+            let targetAddress = null;
+            if (returnTo >= 3 && byte('code', returnTo - 3) === 0x12) {
+                callAt = returnTo - 3;
+                targetAddress = (byte('code', returnTo - 2) << 8) | byte('code', returnTo - 1);
+            } else if (returnTo >= 2 && (byte('code', returnTo - 2) & 0x1f) === 0x11) {
+                callAt = returnTo - 2;
+                targetAddress = (returnTo & 0xf800) | ((byte('code', returnTo - 2) & 0xe0) << 3) |
+                    byte('code', returnTo - 1);
+            }
+            const target = callAt === null ? null : (table || []).find(item => item.start === targetAddress);
+            if (target) found = {caller, callAt, returnTo, slot: a, elided: target !== callee};
+        }
+        if (!found) break;
+        frames.push({function: found.caller.function, callAt: found.callAt, returnTo: found.returnTo,
+            slot: found.slot, elided: found.elided});
+        callee = found.caller;
+        slot = found.slot - 2;
+    }
+    return frames;
+}
+
 /**
  * The locals of the function that holds `pc`, decoded at this stop.
  * `regs` is the target's register view (`r`: R0-R7 of the active bank);
- * `readMem(space, addr, size)` reads the same paused machine.
+ * `readMem(space, addr, size)` reads the same paused machine. For a caller
+ * frame (`caller: true`) only locals in memory are read: its registers now
+ * belong to the functions it called.
  */
-export function readSdccLocals (table, {pc, regs, readMem}) {
-    const fn = (table || []).find(item => pc >= item.start && pc < item.end);
+export function readSdccLocals (table, {pc, regs, readMem, caller = false}) {
+    const fn = functionAt(table, pc);
     if (!fn) return null;
     const variables = fn.locals.map(local => {
         const base = {name: local.name, home: local.home};
@@ -309,6 +361,9 @@ export function readSdccLocals (table, {pc, regs, readMem}) {
             const bytes = Array.from(readMem(local.space, local.addr, local.size) || []);
             return {...base, value: decodeBytes(bytes, local.type),
                 where: `${local.space} 0x${local.addr.toString(16).toUpperCase()}`};
+        }
+        if (local.home === 'registers' && caller) {
+            return {...base, value: null, where: local.registers.map(n => `R${n}`).join(':')};
         }
         if (local.home === 'registers' && Array.isArray(regs?.r)) {
             return {...base, value: decodeBytes(local.registers.map(n => regs.r[n]), local.type),
@@ -471,4 +526,28 @@ export function sdccSourceDebugInfo (listing, {source, imageText, authoredFile =
     });
     if (!info.lines.length) throw new Error('the listing maps no machine code to the authored source');
     return info;
+}
+
+/**
+ * What Inspect shows for authored C: the stopped function's locals and its
+ * verified callers, innermost first, each with the line of its call (from
+ * `info`, the loaded image's map) and the locals it keeps in memory. SDCC's
+ * non-reentrant functions keep memory locals at one fixed address, so an
+ * outer activation of a function that is also active deeper would show the
+ * deeper one's values; those are marked `shared` instead.
+ */
+export function readSdccCallStack (table, {pc, regs, readMem, info = null}) {
+    const current = readSdccLocals(table, {pc, regs, readMem});
+    if (!current) return null;
+    const deeper = new Set([current.function]);
+    const frames = walkSdccFrames(table, {pc, sp: regs.sp, readMem}).map(frame => {
+        const at = info?.locate(frame.callAt);
+        const shared = deeper.has(frame.function);
+        deeper.add(frame.function);
+        const variables = readSdccLocals(table, {pc: frame.callAt, regs, readMem, caller: true}).variables
+            .map(local => shared && local.home === 'memory' ? {...local, home: 'shared', value: null} : local);
+        return {function: frame.function, line: at && at.origin === 'authored' ? at.line : null,
+            elided: frame.elided, variables};
+    });
+    return {...current, frames};
 }

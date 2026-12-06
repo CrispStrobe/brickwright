@@ -192,7 +192,9 @@ test('paused inspection names the C function and where each local lives', async 
         inspect: () => ({registers: {pc: 0xbb}, variables: [], locals: {function: 'main', variables: [
             {name: 'acc', home: 'registers', value: -5, where: 'R6:R7'},
             {name: 'big', home: 'memory', value: -70000, where: 'iram 0xB'},
-            {name: 'sum', home: 'none', value: null, where: null}]}})});
+            {name: 'sum', home: 'none', value: null, where: null}], frames: [
+            {function: 'main', line: 15, elided: true, variables: [{name: 'i', home: 'registers', value: null},
+                {name: 'marker', home: 'memory', value: -3}]}]}})});
     let f;
     f = fixture({snapshot: session.read(), connected: true, onInspect: async () => {
         f.update({inspection: (await session.inspect(handle.generation)).value});
@@ -205,6 +207,9 @@ test('paused inspection names the C function and where each local lives', async 
         assert.match(table, /big -70000 iram 0xB/);
         assert.match(table, /sum optimised away/);
         assert.match(words(f.find('inspection')), /exact only while the compiler keeps it live/);
+        const callers = words(f.root().findByProps({'data-testid': 'bw-code-ide-callers'}));
+        assert.match(callers, /main\s*\(\)\s*\(\s*tail calls in between left no frame\s*\)\s*15/);
+        assert.match(callers, /i = in registers \(overwritten by the callee\), marker = -3/);
     } finally { f.close(); }
 });
 

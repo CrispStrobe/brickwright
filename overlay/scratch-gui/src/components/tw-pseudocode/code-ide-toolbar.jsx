@@ -25,6 +25,8 @@ const LABELS = {
         registers: 'Registers', variables: 'Variables', ports: 'Special function registers', time: 'Simulated time', noValues: 'No values are exposed by this session.',
         name: 'Name', value: 'Value', inspectHint: 'Values captured while paused. Inspect again to refresh.',
         locals: 'Locals in', where: 'Where', optimised: 'optimised away', notRead: 'not readable here',
+        callers: 'Called from', function: 'Function', line: 'Line', callerRegister: 'in registers (overwritten by the callee)',
+        elided: 'tail calls in between left no frame', shared: 'shared with the deeper call of this function',
         registerNote: 'A local held in registers (R0–R7) is exact only while the compiler keeps it live there.',
         generatedStop: 'Stopped in the generated program (not your Code text)', stopBlock: 'block',
         statement: 'Statement', cp1: 'CP1 command', 'line-over': 'Step over', 'line-out': 'Step out',
@@ -58,6 +60,8 @@ const LABELS = {
         registers: 'Register', variables: 'Variablen', ports: 'Spezialfunktionsregister', time: 'Simulierte Zeit', noValues: 'Diese Sitzung stellt keine Werte bereit.',
         name: 'Name', value: 'Wert', inspectHint: 'Werte im angehaltenen Zustand. Zum Aktualisieren erneut inspizieren.',
         locals: 'Lokale Variablen in', where: 'Ort', optimised: 'wegoptimiert', notRead: 'hier nicht lesbar',
+        callers: 'Aufgerufen von', function: 'Funktion', line: 'Zeile', callerRegister: 'in Registern (von der aufgerufenen Funktion überschrieben)',
+        elided: 'dazwischen liegende Endaufrufe hinterlassen keinen Rahmen', shared: 'mit dem tieferen Aufruf dieser Funktion geteilt',
         registerNote: 'Eine lokale Variable in Registern (R0–R7) stimmt nur, solange der Compiler sie dort lebendig hält.',
         generatedStop: 'Angehalten im erzeugten Programm (nicht in deinem Code-Text)', stopBlock: 'Block',
         statement: 'Anweisung', cp1: 'CP1-Befehl', 'line-over': 'Überspringen', 'line-out': 'Herausspringen',
@@ -89,6 +93,11 @@ export const CodeIdeInspection = ({value, locale}) => {
         Object.entries(value?.variables || {}).slice(0, 64).map(([name, item]) => ({name, value: item}));
     const ports = Object.entries(value?.ports || {}).slice(0, 64).map(([name, item]) => ({name, value: item}));
     const locals = Array.isArray(value?.locals?.variables) ? value.locals.variables.slice(0, 64) : [];
+    const callers = Array.isArray(value?.locals?.frames) ? value.locals.frames.slice(0, 32) : [];
+    const frameValues = frame => (frame.variables || []).map(row => `${row.name} = ${row.value === null
+        ? (row.home === 'registers' ? t.callerRegister : row.home === 'none' ? t.optimised :
+            row.home === 'shared' ? t.shared : t.notRead)
+        : displayValue(row.value)}`).join(', ');
     return <details open data-testid="bw-code-ide-inspection" className="bw-code-ide-details">
         <summary>{t.inspect}</summary>
         <div className="bw-code-ide-scroll">
@@ -110,6 +119,15 @@ export const CodeIdeInspection = ({value, locale}) => {
                     <td>{row.value === null ? <em>{row.home === 'none' ? t.optimised : t.notRead}</em> :
                         <code>{displayValue(row.value)}</code>}</td>
                     <td>{row.where || ''}</td>
+                </tr>)}</tbody>
+            </table> : null}
+            {callers.length ? <table data-testid="bw-code-ide-callers">
+                <caption>{t.callers}</caption>
+                <thead><tr><th>{t.function}</th><th>{t.line}</th><th>{t.variables}</th></tr></thead>
+                <tbody>{callers.map((frame, i) => <tr key={`${frame.function}-${i}`}>
+                    <th scope="row"><code>{frame.function}()</code>{frame.elided ? <em> ({t.elided})</em> : null}</th>
+                    <td>{Number.isSafeInteger(frame.line) ? frame.line : ''}</td>
+                    <td>{frameValues(frame)}</td>
                 </tr>)}</tbody>
             </table> : null}
             {locals.some(row => row.home === 'registers') ? <p>{t.registerNote}</p> : null}

@@ -13,7 +13,7 @@ import {fileURLToPath, pathToFileURL} from 'node:url';
 
 import {compileWithToolchain} from '../overlay/scratch-gui/src/lib/sdcc-wasm/compiler.js';
 import {createSourceDebugInfo, sdccSourceDebugInfo, sdccListingRows, sitesFromRows, sourceDigest, sdccDataSymbols,
-    sdccLocalSymbols, readSdccLocals}
+    sdccLocalSymbols, readSdccLocals, walkSdccFrames, readSdccCallStack}
     from '../overlay/scratch-gui/src/lib/code-debug-info.js';
 import {createSourceStep} from '../overlay/scratch-gui/src/lib/code-source-stepper.js';
 import {createMcs51SourceMachine} from '../overlay/scratch-gui/src/lib/bw-debug/mcs51-source-machine.js';
@@ -331,6 +331,78 @@ test('locals of the stopped C function decode from their own homes on the real 8
         assert.equal(target.readMem('iram', table[0].locals.find(local => local.name === 'b').addr, 1)[0], 2);
         runToLine(16);
         assert.deepEqual(read(), {function: 'main', i: 2, acc: -2, big: -70009});
+    } finally {
+        close();
+    }
+});
+
+// Recursion: no call is in tail position, so every activation of depth()
+// returns to an LCALL of depth. Lines are the contract.
+const FRAMES = [
+    '#include <8051.h>',                                        // 1
+    'unsigned char deepest;',                                   // 2
+    '',                                                         // 3
+    'void leaf(unsigned char n) {',                             // 4
+    '    deepest = n;',                                         // 5
+    '}',                                                        // 6
+    '',                                                         // 7
+    'void depth(unsigned char n) {',                            // 8
+    '    if (n == 0) { leaf(42); deepest++; return; }',         // 9
+    '    depth(n - 1);',                                        // 10
+    '    deepest++;',                                           // 11
+    '}',                                                        // 12
+    'void main(void) {',                                        // 13
+    '    volatile long marker = -3;',                           // 14
+    '    depth(2);',                                            // 15
+    '    P1 = (unsigned char)marker;',                          // 16
+    '    while (1) {}',                                         // 17
+    '}',                                                        // 18
+    ''
+].join('\n');
+
+test('caller frames are walked through verified calls, recursion included, on the real 8051', {skip, timeout: 60000}, async () => {
+    const {out, info, target, runToLine, close} = await lesson(FRAMES);
+    try {
+        const table = sdccLocalSymbols(out.listing.asm, {source: FRAMES});
+        runToLine(5);
+        const regs = target.regs();
+        const readMem = (space, addr, size) => target.readMem(space, addr, size);
+        const frames = walkSdccFrames(table, {pc: regs.pc, sp: regs.sp, readMem});
+        assert.deepEqual(frames.map(frame => [frame.function, info.locate(frame.callAt).line, frame.elided]),
+            [['depth', 9, false], ['depth', 10, false], ['depth', 10, false], ['main', 15, false]]);
+        const main = readSdccLocals(table, {pc: frames[3].callAt, regs, readMem, caller: true});
+        assert.equal(main.variables.find(local => local.name === 'marker').value, -3,
+            'a caller keeps its memory locals');
+        const stack = readSdccCallStack(table, {pc: regs.pc, regs, readMem, info});
+        assert.equal(stack.function, 'leaf');
+        assert.deepEqual(stack.frames.map(frame => [frame.function, frame.line]),
+            [['depth', 9], ['depth', 10], ['depth', 10], ['main', 15]]);
+        assert.deepEqual(stack.frames[3].variables.find(local => local.name === 'marker'),
+            {name: 'marker', home: 'memory', value: -3, where: main.variables.find(local => local.name === 'marker').where});
+        // Outer depth() activations share the innermost one's memory: not shown as theirs.
+        for (const frame of stack.frames.slice(1, 3)) {
+            assert.ok(frame.variables.every(local => local.home !== 'memory'), JSON.stringify(frame.variables));
+        }
+    } finally {
+        close();
+    }
+});
+
+test('a call SDCC compiled as a tail jump leaves no frame, and the walk says so', {skip, timeout: 60000}, async () => {
+    // leaf(42) and depth(n - 1) end their functions: SDCC emits LJMP, so
+    // leaf returns straight into main and no depth activation is on the stack.
+    const program = FRAMES.replace('leaf(42); deepest++; return;', 'leaf(42); return;')
+        .replace('    deepest++;\n}\nvoid main', '\n}\nvoid main');
+    const {out, info, target, runToLine, close} = await lesson(program);
+    try {
+        assert.match(out.listing.asm, /ljmp\s+_leaf/);
+        const table = sdccLocalSymbols(out.listing.asm, {source: program});
+        runToLine(5);
+        const regs = target.regs();
+        const frames = walkSdccFrames(table, {pc: regs.pc, sp: regs.sp,
+            readMem: (space, addr, size) => target.readMem(space, addr, size)});
+        assert.deepEqual(frames.map(frame => [frame.function, info.locate(frame.callAt).line, frame.elided]),
+            [['main', 15, true]]);
     } finally {
         close();
     }

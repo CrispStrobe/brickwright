@@ -4,7 +4,7 @@
 // The real compiler and emulator run in code-source-debug-8051.test.mjs.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {cFunctionLocalTypes, readSdccLocals, sdccDataSymbols, sdccLocalSymbols}
+import {cFunctionLocalTypes, readSdccLocals, sdccDataSymbols, sdccLocalSymbols, walkSdccFrames, readSdccCallStack}
     from '../overlay/scratch-gui/src/lib/code-debug-info.js';
 
 // Rows as SDCC 4.5.0 writes them in main.rst (measured 2026-12-06).
@@ -103,4 +103,48 @@ test('the stopped function decodes registers of the active bank and memory, sign
     assert.deepEqual(readSdccLocals(table, {pc: 0xa8, regs: {r}, readMem}).variables.map(local => local.value),
         [2, -5, null]);
     assert.equal(readSdccLocals(table, {pc: 0x40, regs: {r}, readMem}), null, 'runtime code has no C locals');
+});
+
+test('the frame walk accepts only verified calls: LCALL, ACALL, tail calls marked elided', () => {
+    const fn = (name, start, end) => ({function: name, start, end, locals: []});
+    const table = [fn('f', 0x100, 0x120), fn('g', 0x120, 0x140), fn('main', 0x140, 0x180), fn('h', 0x180, 0x190)];
+    const code = new Uint8Array(0x200);
+    code.set([0x12, 0x01, 0x20], 0x150);   // main: LCALL g, returns to 0x153
+    code.set([0x31, 0x00], 0x128);         // g: ACALL f (page bits 001), returns to 0x12A
+    code.set([0x12, 0x01, 0x80], 0x160);   // main: LCALL h, returns to 0x163
+    const iram = new Uint8Array(256);
+    iram.set([0x53, 0x01], 0x09);          // return into main
+    iram.set([0x45, 0x01], 0x0b);          // a pushed temporary that looks like an address in main
+    iram.set([0x2a, 0x01], 0x0d);          // return into g
+    iram[0x0f] = 0x00;                     // another pushed byte
+    const readMem = (space, addr, size) => (space === 'code' ? code : iram).slice(addr, addr + size);
+    assert.deepEqual(walkSdccFrames(table, {pc: 0x104, sp: 0x0f, readMem}), [
+        {function: 'g', callAt: 0x128, returnTo: 0x12a, slot: 0x0e, elided: false},
+        {function: 'main', callAt: 0x150, returnTo: 0x153, slot: 0x0a, elided: false}]);
+    // f reached by a tail jump from h, which main called: one frame, marked.
+    const tail = new Uint8Array(256);
+    tail.set([0x63, 0x01], 0x09);
+    const fromTail = (space, addr, size) => (space === 'code' ? code : tail).slice(addr, addr + size);
+    assert.deepEqual(walkSdccFrames(table, {pc: 0x104, sp: 0x0a, readMem: fromTail}).map(frame =>
+        [frame.function, frame.elided]), [['main', true]]);
+    assert.deepEqual(walkSdccFrames(table, {pc: 0x40, sp: 0x0f, readMem}), [], 'runtime code has no C frames');
+});
+
+test('an outer activation of a recursive function does not claim the shared memory locals', () => {
+    const count = {name: 'count', home: 'memory', space: 'iram', addr: 0x30, size: 1, type: {signed: false, float: false}};
+    const table = [{function: 'r', start: 0x100, end: 0x120, locals: [count]},
+        {function: 'main', start: 0x140, end: 0x180, locals: []}];
+    const code = new Uint8Array(0x200);
+    code.set([0x12, 0x01, 0x00], 0x108);   // r: LCALL r, returns to 0x10B
+    code.set([0x12, 0x01, 0x00], 0x150);   // main: LCALL r, returns to 0x153
+    const iram = new Uint8Array(256);
+    iram.set([0x53, 0x01, 0x0b, 0x01], 0x09);
+    iram[0x30] = 7;
+    const readMem = (space, addr, size) => (space === 'code' ? code : iram).slice(addr, addr + size);
+    const info = {locate: address => ({line: address === 0x108 ? 4 : 9, origin: 'authored'})};
+    const stack = readSdccCallStack(table, {pc: 0x104, regs: {pc: 0x104, sp: 0x0c, r: []}, readMem, info});
+    assert.deepEqual(stack.variables.map(local => local.value), [7], 'the innermost call owns the value');
+    assert.deepEqual(stack.frames.map(frame => [frame.function, frame.line, frame.variables[0]?.home ?? null]),
+        [['r', 4, 'shared'], ['main', 9, null]]);
+    assert.equal(stack.frames[0].variables[0].value, null);
 });

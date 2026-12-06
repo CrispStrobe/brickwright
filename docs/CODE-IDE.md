@@ -240,7 +240,25 @@ and `big` (negative 16- and 32-bit values) and the overlaid parameter `b`
 ([test](../test/code-source-debug-8051.test.mjs)). The data labels of locals
 no longer appear as globals with mangled names.
 
-Still to do: the caller's frames for C (walking the 8051 stack), the other CrispBASIC targets, and line information from Cowgol. The [production-browser journey](../scripts/verify-code-source-debug-browser.mjs)
+**Callers (Called from).** Below the locals, Inspect lists the functions
+that called the stopped one, innermost first, each with the line of its
+call (`walkSdccFrames`, `readSdccCallStack`). The 8051 keeps no frame
+pointer, and code pushes temporaries onto the same stack, so a stack slot
+counts as a return address only when the code before it is an LCALL or
+ACALL to the start of one of the image's C functions. SDCC compiles a call
+in tail position to LJMP, which leaves no return address: when the verified
+call targets another function than the one the walk is in, the frame says
+that tail calls in between left no frame. A call through a function pointer
+or an interrupt entry ends the walk. A caller shows the locals it keeps in
+memory; its register locals now belong to the callee, and SDCC saves the
+live ones on the stack, which is not decoded yet. SDCC's functions are not
+reentrant, so an outer activation of a function that is also active deeper
+shares that one's memory locals; they are marked shared, not shown as its
+own. On the emulated 8051 a recursive chain reads leaf ← depth (line 9) ←
+depth (10) ← depth (10) ← main (15), and the same program with tail calls
+reads leaf ← main (15), marked.
+
+Still to do: the register values a C caller saved on the stack, reentrant (stack) locals, the other CrispBASIC targets, and line information from Cowgol. The [production-browser journey](../scripts/verify-code-source-debug-browser.mjs)
 for the 8051 lesson passes all 20 checks in Chromium on macOS
 ([receipt](receipts/code-source-debug-20261204/README.md)). It is not yet a CI
 gate, because it needs the opt-in GPL toolchain files staged locally.
