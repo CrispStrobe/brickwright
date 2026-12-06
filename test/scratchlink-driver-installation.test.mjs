@@ -43,7 +43,7 @@ class ScratchLinkPeer {
     opened = false;
 
     setOnOpen(handler) { this.ready = handler; }
-    setOnClose() {}
+    setOnClose(handler) { this.onClose = handler; }
     setOnError() {}
     setHandleMessage(handler) { this.onMessage = handler; }
     open() { this.opened = true; }
@@ -64,39 +64,46 @@ const events = [
     'PERIPHERAL_LIST_UPDATE',
     'PERIPHERAL_SCAN_COMPLETE',
     'PERIPHERAL_REQUEST_ERROR',
-    'PERIPHERAL_DISCONNECTED'
+    'PERIPHERAL_CONNECTED',
+    'PERIPHERAL_DISCONNECTED',
+    'PERIPHERAL_CONNECTION_LOST_ERROR'
 ];
 
-for (const [extensionId, kind, discoveryFilter] of [
-    ['microbit', 'BLE', {services: [0xf005]}],
-    ['boost', 'BLE', {services: ['00001623-1212-efde-1623-785feabcd123']}],
-    ['wedo2', 'BLE', {services: ['00001523-1212-efde-1523-785feabcd123']}],
-    ['gdxfor', 'BLE', {namePrefix: 'GDX-FOR'}],
-    ['ev3', 'BT', {majorDeviceClass: 8, minorDeviceClass: 1}]
+async function loadPeripheralFixture(t, extensionId) {
+    t.after(quietConsole().restore);
+    const VM = require(path.join(installedVm, 'src/index.js'));
+    const hadWindow = 'window' in globalThis;
+    if (!hadWindow) globalThis.window = globalThis;
+    const vm = new VM();
+    t.after(() => {
+        vm.disconnectPeripheral(extensionId);
+        vm.quit();
+        if (!hadWindow) delete globalThis.window;
+    });
+
+    const peers = [];
+    const observed = [];
+    vm.configureScratchLinkSocketFactory(type => {
+        const peer = new ScratchLinkPeer();
+        peers.push({type, peer});
+        return peer;
+    });
+    for (const event of events) vm.on(event, (...args) => observed.push([event, ...args]));
+
+    await vm.extensionManager.loadExtensionURL(extensionId);
+    assert.ok(vm.extensionManager.isExtensionLoaded(extensionId));
+    return {vm, peers, observed};
+}
+
+for (const [extensionId, kind, discoveryFilter, startupMethods] of [
+    ['microbit', 'BLE', {services: [0xf005]}, ['read']],
+    ['boost', 'BLE', {services: ['00001623-1212-efde-1623-785feabcd123']}, ['startNotifications']],
+    ['wedo2', 'BLE', {services: ['00001523-1212-efde-1523-785feabcd123']}, ['write', 'write', 'startNotifications']],
+    ['gdxfor', 'BLE', {namePrefix: 'GDX-FOR'}, ['startNotifications']],
+    ['ev3', 'BT', {majorDeviceClass: 8, minorDeviceClass: 1}, []]
 ]) {
     test(`the installed VM routes ${extensionId} discovery and pairing through Scratch Link`, async t => {
-        t.after(quietConsole().restore);
-        const VM = require(path.join(installedVm, 'src/index.js'));
-        const hadWindow = 'window' in globalThis;
-        if (!hadWindow) globalThis.window = globalThis;
-        const vm = new VM();
-        t.after(() => {
-            vm.disconnectPeripheral(extensionId);
-            vm.quit();
-            if (!hadWindow) delete globalThis.window;
-        });
-
-        const peers = [];
-        const observed = [];
-        vm.configureScratchLinkSocketFactory(type => {
-            const peer = new ScratchLinkPeer();
-            peers.push({type, peer});
-            return peer;
-        });
-        for (const event of events) vm.on(event, (...args) => observed.push([event, ...args]));
-
-        await vm.extensionManager.loadExtensionURL(extensionId);
-        assert.ok(vm.extensionManager.isExtensionLoaded(extensionId));
+        const {vm, peers, observed} = await loadPeripheralFixture(t, extensionId);
         assert.equal(peers.length, 0, 'loading should wait for a scan before opening a transport');
         assert.equal(vm.getPeripheralIsConnected(extensionId), false);
 
@@ -144,6 +151,61 @@ for (const [extensionId, kind, discoveryFilter] of [
         vm.disconnectPeripheral(extensionId);
         assert.equal(peer.opened, false);
         peer.receive({method: 'didDiscoverPeripheral', params: advertisement});
+        assert.deepEqual(observed, [['PERIPHERAL_DISCONNECTED', {extensionId}]]);
+    });
+
+    test(`the installed VM reconnects ${extensionId} after losing its Scratch Link connection`, async t => {
+        t.mock.timers.enable({apis: ['setTimeout', 'setInterval']});
+        const {vm, peers, observed} = await loadPeripheralFixture(t, extensionId);
+        const pair = async peripheralId => {
+            vm.scanForPeripheral(extensionId);
+            const {peer} = peers.at(-1);
+            peer.ready();
+            const [discover] = peer.sent;
+            assert.equal(discover.method, 'discover');
+            peer.receive({id: discover.id, result: null});
+            peer.receive({method: 'didDiscoverPeripheral', params: {peripheralId, scanId: discover.params.scanId}});
+            vm.connectPeripheral(extensionId, peripheralId);
+            const connect = peer.sent.at(-1);
+            assert.equal(connect.method, 'connect');
+            assert.equal(connect.params.peripheralId, peripheralId);
+            assert.equal(vm.getPeripheralIsConnected(extensionId), false);
+            peer.receive({id: connect.id, result: null});
+            await settle();
+            assert.equal(vm.getPeripheralIsConnected(extensionId), true);
+            assert.deepEqual(observed.splice(0), [
+                ['PERIPHERAL_LIST_UPDATE', {[peripheralId]: {peripheralId, scanId: discover.params.scanId}}, {extensionId}],
+                ['PERIPHERAL_CONNECTED', {extensionId}]
+            ]);
+            assert.deepEqual(peer.sent.slice(2).map(frame => frame.method), startupMethods);
+            return peer;
+        };
+
+        // Hold startup replies in flight so transport loss also exercises their cancellation.
+        const first = await pair('first-device');
+        first.onClose({reason: 'Peer went offline'});
+        await settle();
+        assert.equal(first.opened, false);
+        assert.equal(vm.getPeripheralIsConnected(extensionId), false);
+        assert.deepEqual(observed.splice(0), [
+            ['PERIPHERAL_DISCONNECTED', {extensionId}],
+            ['PERIPHERAL_CONNECTION_LOST_ERROR', {
+                extensionId, message: 'Scratch lost connection to', reason: 'Peer went offline'
+            }]
+        ]);
+
+        const replacement = await pair('replacement-device');
+        assert.notEqual(first, replacement);
+        for (const frame of first.sent) first.receive({id: frame.id, result: null});
+        first.onClose({reason: 'Duplicate close from the old peer'});
+        await settle();
+        assert.equal(vm.getPeripheralIsConnected(extensionId), true);
+        assert.deepEqual(observed, []);
+
+        vm.disconnectPeripheral(extensionId);
+        await settle();
+        assert.equal(replacement.opened, false);
+        assert.equal(vm.getPeripheralIsConnected(extensionId), false);
         assert.deepEqual(observed, [['PERIPHERAL_DISCONNECTED', {extensionId}]]);
     });
 }
