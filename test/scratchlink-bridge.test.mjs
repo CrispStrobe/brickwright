@@ -643,23 +643,147 @@ describe('native cancellation and reconnect ownership', () => {
         await flush();
     });
 
-    test('native close failure is reported and prevents an unsafe new open', async () => {
+    for (const [label, kind, swift, open, close] of [
+        ['Rust BLE', 'ble', false, 'scratchlink_bridge_open', 'scratchlink_bridge_close'],
+        ['Rust Classic', 'bt', false, 'scratchlink_bridge_open', 'scratchlink_bridge_close'],
+        ['Swift BLE', 'ble', true, 'plugin:scratchlink-original|open_session', 'plugin:scratchlink-original|close_session']
+    ]) {
+        test(`${label} retries a rejected close before opening a fresh session`, async () => {
+            const calls = [];
+            const closing = deferred();
+            let attempts = 0;
+            const {BridgedSocket} = await freshBridge(async (name, args) => {
+                calls.push({name, args});
+                if (name !== close) return;
+                if (++attempts === 1) throw new Error('temporary close failure');
+                if (attempts === 2) await closing.promise;
+            });
+            if (swift) window.__TAURI__.core.Channel = class {};
+            const first = new BridgedSocket(kind, swift);
+            const next = new BridgedSocket(kind, swift);
+            const errors = [];
+            first.onerror = event => errors.push(event.message);
+            await first._start();
+            first.close();
+            await flush();
+            const retry = next._start();
+            try {
+                await flush();
+                assert.deepEqual(errors, ['Native Bluetooth close failed: temporary close failure']);
+                assert.deepEqual(calls.map(call => call.name), [open, close, close]);
+                assert.equal(calls[2].args.sessionId, calls[0].args.sessionId);
+                assert.equal(next.readyState, 0);
+                closing.resolve();
+                await retry;
+                assert.equal(next.readyState, 1);
+                assert.equal(calls[3].name, open);
+                assert.notEqual(calls[3].args.sessionId, calls[0].args.sessionId);
+            } finally {
+                next.close();
+                closing.resolve();
+                await retry;
+                await flush();
+            }
+        });
+    }
+
+    test('a second close failure blocks open and a later attempt can still recover', async () => {
         const calls = [];
-        const {BridgedSocket} = await freshBridge(async name => {
-            calls.push(name);
-            if (name === 'scratchlink_bridge_close') throw new Error('close failed');
+        let allowClose = false;
+        const {BridgedSocket} = await freshBridge(async (name, args) => {
+            calls.push({name, args});
+            if (name === 'scratchlink_bridge_close' && !allowClose) throw new Error('close failed');
         });
         const first = new BridgedSocket();
-        let errors = 0;
-        first.onerror = () => errors++;
         await first._start();
         first.close();
         await flush();
+
+        const blocked = new BridgedSocket();
+        const closes = [];
+        blocked.onclose = event => closes.push(event);
+        await blocked._start();
+        assert.equal(blocked.readyState, 3);
+        assert.deepEqual(closes, [{code: 1006, reason: 'close failed', wasClean: false}]);
+        assert.deepEqual(calls.slice(1).map(call => [call.name, call.args.sessionId]), [
+            ['scratchlink_bridge_close', calls[0].args.sessionId],
+            ['scratchlink_bridge_close', calls[0].args.sessionId]
+        ]);
+
+        allowClose = true;
         const next = new BridgedSocket();
-        await next._start();
-        assert.equal(next.readyState, 3);
-        assert.equal(errors, 1);
-        assert.equal(calls.filter(name => name === 'scratchlink_bridge_open').length, 1);
+        try {
+            await next._start();
+            assert.equal(next.readyState, 1);
+            assert.equal(calls[3].args.sessionId, calls[0].args.sessionId);
+            assert.notEqual(calls[4].args.sessionId, calls[0].args.sessionId);
+        } finally {
+            next.close();
+            await flush();
+        }
+    });
+
+    test('cancelling during repeated teardown leaves no replacement native session open', async () => {
+        const calls = [];
+        const closing = deferred();
+        let attempts = 0;
+        const {BridgedSocket} = await freshBridge(async name => {
+            calls.push(name);
+            if (name !== 'scratchlink_bridge_close') return;
+            if (++attempts === 1) throw new Error('temporary close failure');
+            await closing.promise;
+        });
+        const first = new BridgedSocket();
+        await first._start();
+        first.close();
+        await flush();
+
+        const next = new BridgedSocket();
+        const opening = next._start();
+        try {
+            await flush();
+            assert.equal(attempts, 2);
+            next.close();
+            closing.resolve();
+            await opening;
+            await flush();
+            assert.equal(next.readyState, 3);
+            assert.deepEqual(calls, ['scratchlink_bridge_open', 'scratchlink_bridge_close', 'scratchlink_bridge_close']);
+        } finally {
+            next.close();
+            closing.resolve();
+            await opening;
+            await flush();
+        }
+    });
+
+    test('recovery uses the old backend to close before switching from Swift BLE to Rust Classic', async () => {
+        const calls = [];
+        const swiftClose = 'plugin:scratchlink-original|close_session';
+        let failClose = true;
+        const {BridgedSocket} = await freshBridge(async (name, args) => {
+            calls.push({name, args});
+            if (name === swiftClose && failClose) {
+                failClose = false;
+                throw new Error('temporary Swift close failure');
+            }
+        });
+        window.__TAURI__.core.Channel = class {};
+        const first = new BridgedSocket('ble', true);
+        await first._start();
+        first.close();
+        const classic = new BridgedSocket('bt');
+        try {
+            await classic._start();
+            const {sessionId} = calls[0].args;
+            assert.deepEqual(calls.slice(1, 3), [{name: swiftClose, args: {sessionId}}, {name: swiftClose, args: {sessionId}}]);
+            assert.equal(calls[3].name, 'scratchlink_bridge_open');
+            assert.equal(calls[3].args.kind, 'bt');
+            assert.equal(classic.readyState, 1);
+        } finally {
+            classic.close();
+            await flush();
+        }
     });
 
     test('closing an unopened real socket cancels fallback even after late failure events', async () => {

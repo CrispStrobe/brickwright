@@ -168,18 +168,18 @@ class BridgedSocket {
         }
     }
 
+    async _closeNativeSession () {
+        // A cancelled opening may never have reached native code. It
+        // must not close a different socket's active session.
+        if (nativeOwner !== this) return;
+        const t = tauri();
+        if (!t) throw new Error('the native bridge is unavailable during close');
+        await t.invoke(this._commands.close, {sessionId: this._sessionId});
+        nativeOwner = null;
+    }
+
     _releaseNative () {
-        if (!this._closing) {
-            this._closing = transitionNative(async () => {
-                // A cancelled opening may never have reached native code. It
-                // must not close a different socket's active session.
-                if (nativeOwner !== this) return;
-                const t = tauri();
-                if (!t) throw new Error('the native bridge is unavailable during close');
-                await t.invoke(this._commands.close, {sessionId: this._sessionId});
-                nativeOwner = null;
-            });
-        }
+        if (!this._closing) this._closing = transitionNative(() => this._closeNativeSession());
         return this._closing;
     }
 
@@ -222,7 +222,13 @@ class BridgedSocket {
             }
             const opened = await transitionNative(async () => {
                 if (this._closed) return false;
-                if (nativeOwner) throw new Error('another native bridge session is still active');
+                if (nativeOwner) {
+                    if (!nativeOwner._closed) throw new Error('another native bridge session is still active');
+                    // A previous close was rejected. Both native backends
+                    // accept a repeated close for the same session ID.
+                    await nativeOwner._closeNativeSession();
+                    if (this._closed) return false;
+                }
                 // Retain ownership even if open rejects: it may have partially
                 // initialized native state, which must close before reuse.
                 nativeOwner = this;
