@@ -412,7 +412,10 @@ test('`wait until` on a pin finishes when the world changes', async () => {
         {bytes: built.bytes, format: built.format, chips: built.chips});
     let n = 0;
     while (n < 300_000 && !b.terminated) {
-        if (n > 5000) b.target.setInput('ppi1', 'b', 0, 0);   // the switch closes
+        if (n === 5001) {
+            assert.deepEqual(b.screenText().filter(Boolean), [], 'the open switch still holds the wait');
+            assert.equal(b.target.setInput('ppi1', 'b', 0, 0), true);
+        }
         b.step();
         n++;
     }
@@ -443,13 +446,16 @@ test('`wait until` on variables alone is warned, and the warning is TRUE', async
 
 // ── PIN EVENT HATS ──────────────────────────────────────────────────────
 
+const SWITCH_PHASE_STEPS = 100_000;
+
 /** Press the switch three times, ACTIVE LOW: pressed = the pin driven low. */
 function threePresses (b, n) {
-    const phase = Math.floor(n / 400_000);
-    b.target.setInput('ppi1', 'b', 0, (phase % 2 === 1 && phase < 6) ? 0 : 1);
+    if (n % SWITCH_PHASE_STEPS !== 0 || n > SWITCH_PHASE_STEPS * 6) return;
+    const phase = n / SWITCH_PHASE_STEPS;
+    assert.equal(b.target.setInput('ppi1', 'b', 0, phase % 2 === 1 ? 0 : 1), true);
 }
 
-async function runDriven (lines, drive, cap = 6_000_000) {
+async function runDriven (lines, drive, cap = SWITCH_PHASE_STEPS * 8) {
     const src = lines.join('\n');
     const c = new SB3();
     c.parse(src);
@@ -531,34 +537,42 @@ test('`wait until` on variables is NOT warned when another script could change t
 
 // ── PWM: REAL PULSES, FROM A SCHEDULED TASK ─────────────────────────────
 
-/** Duty measured CYCLE-WEIGHTED over a window, which is the only honest way. */
-async function measureDuty (pct) {
+async function buildPwmProgram (percent) {
     const src = ['DEVICE i8086', 'PIN led = P1.0 PWM',
-        'WHEN flag clicked:', `  set led to ${pct} percent`,
+        'WHEN flag clicked:', `  set led to ${percent} percent`,
         '  wait 3 secs', '  stop all'].join('\n');
     const c = new SB3();
     c.parse(src);
-    const built = await buildPseudocode8086({project: c.project, source: src});
+    return buildPseudocode8086({project: c.project, source: src});
+}
+
+/** Weight every sampled pin state by the simulated CPU cycles it lasts. */
+async function measureDuty (percent) {
+    const built = await buildPwmProgram(percent);
     const b = await createI8086DosBench(
         {bytes: built.bytes, format: built.format, chips: built.chips});
-    // THE WINDOW, NOT THE RUN. Dividing post-warmup "on" time by the whole
-    // elapsed time -- which includes the scheduler's 20 ms calibration and
-    // the steps before the duty was even set -- made 100% measure 70.6%.
-    let n = 0, onMs = 0, warm = 0, startMs = null, lastMs = 0;
-    while (n < 12_000_000 && !b.terminated) {
-        const t = b.machine.tMs;
-        if (warm === 400_000) { startMs = t; lastMs = t; }
-        if (startMs !== null) {
-            const p = b.target.outputs().find(x => x.port === 'a');
-            if (p && (p.value & 1)) onMs += t - lastMs;
-            lastMs = t;
-        }
-        warm++;
+    const ppi = b.machine.chips.ppi1;
+    // Give the scheduler 100 ms to calibrate, then measure half a second
+    // of steady output. Both windows use simulated cycles.
+    const warmupCycles = b.machine.clockHz / 10;
+    const windowCycles = b.machine.clockHz / 2;
+    const stepLimit = 12_000_000;
+    let n = 0;
+    while (n < stepLimit && b.machine.cycles < warmupCycles && !b.terminated) { b.step(); n++; }
+    assert.equal(ppi.dirA & 1, 1, 'port A bit 0 drives the PWM waveform');
+    const start = b.machine.cycles;
+    const end = start + windowCycles;
+    let onCycles = 0;
+    while (n < stepLimit && b.machine.cycles < end && !b.terminated) {
+        const before = b.machine.cycles;
+        const high = ppi.outA & 1;
         b.step();
+        if (high) onCycles += b.machine.cycles - before;
         n++;
     }
-    const window = startMs === null ? 0 : b.machine.tMs - startMs;
-    return {duty: window > 0 ? (onMs / window * 100) : 0, built};
+    const elapsed = b.machine.cycles - start;
+    assert.ok(elapsed >= windowCycles, 'complete the PWM measurement window');
+    return onCycles / elapsed * 100;
 }
 
 test('PWM produces REAL pulses, and the endpoints are exact', async () => {
@@ -567,9 +581,9 @@ test('PWM produces REAL pulses, and the endpoints are exact', async () => {
     // with. This pulses the pin, so 0% is off and 100% is on rather than
     // 0 V and 5 V that merely look like it.
     const off = await measureDuty(0);
-    assert.equal(off.duty, 0, '0% never turns on');
+    assert.equal(off, 0, '0% never turns on');
     const on = await measureDuty(100);
-    assert.ok(on.duty > 99.5, `100% never turns off (${on.duty.toFixed(1)}%)`);
+    assert.ok(on > 99.5, `100% never turns off (${on.toFixed(1)}%)`);
 });
 
 test('the duty is monotonic and close, with the compression the build warns about', async () => {
@@ -578,7 +592,7 @@ test('the duty is monotonic and close, with the compression the build warns abou
     // review lane measured the period steady to six microseconds over 655
     // periods -- so a fade stays a fade and loses a little travel at the ends.
     const points = [];
-    for (const p of [10, 25, 50, 75]) points.push({asked: p, got: (await measureDuty(p)).duty});
+    for (const p of [10, 25, 50, 75]) points.push({asked: p, got: await measureDuty(p)});
     for (let i = 1; i < points.length; i++) {
         assert.ok(points[i].got > points[i - 1].got,
             `duty must rise: ${JSON.stringify(points)}`);
@@ -590,7 +604,7 @@ test('the duty is monotonic and close, with the compression the build warns abou
 });
 
 test('the build says PWM is generated, not hardware, and what that costs', async () => {
-    const {built} = await measureDuty(50);
+    const built = await buildPwmProgram(50);
     assert.match(built.warnings.join(' '), /an 8255 has no PWM hardware/);
     assert.match(built.warnings.join(' '), /About 20 levels are distinguishable/);
     assert.match(built.warnings.join(' '), /pulled toward 50/);
@@ -615,30 +629,34 @@ test('a percentage on a pin that is not PWM is refused by name', async () => {
 const SEG_FONT = {0x3F: '0', 0x06: '1', 0x5B: '2', 0x4F: '3', 0x66: '4',
     0x6D: '5', 0x7D: '6', 0x07: '7', 0x7F: '8', 0x6F: '9'};
 
-/** Run, watching which digit is selected and what segments it drives. */
-async function readDisplay (body) {
+async function buildDisplayProgram (body) {
     const src = ['DEVICE i8086', 'PART disp = SEVENSEG8 SEGMENTS P1 SELECT P2.0 P2.1 P2.2',
-        'WHEN flag clicked:', ...body, '  wait 2 secs', '  stop all'].join('\n');
+        'WHEN flag clicked:', ...body, '  wait 0.5 secs', '  stop all'].join('\n');
     const c = new SB3();
     c.parse(src);
     assert.deepEqual(c.warnings || [], [], 'parses clean');
-    const built = await buildPseudocode8086({project: c.project, source: src});
+    return buildPseudocode8086({project: c.project, source: src});
+}
+
+/** Run, watching which digit is selected and what segments it drives. */
+async function readDisplay (body) {
+    const built = await buildDisplayProgram(body);
     const b = await createI8086DosBench(
         {bytes: built.bytes, format: built.format, chips: built.chips});
+    const ppi = b.machine.chips.ppi1;
     const seen = new Map();
     let n = 0;
     while (n < 4_000_000 && !b.terminated) {
-        const o = b.target.outputs();
-        const a = o.find(x => x.port === 'a'), sel = o.find(x => x.port === 'b');
-        // Only non-zero segment patterns: a blank digit drives nothing, and
-        // the scan blanks the segments before it moves the select lines.
-        if (a && sel && a.value) seen.set(sel.value & 7, a.value);
+        // The driver blanks the segments before moving the select lines.
+        const segments = ppi.outA;
+        if (segments) seen.set(ppi.outB & 7, segments);
         b.step();
         n++;
     }
+    assert.ok(b.terminated, 'the display program completed its scan window');
     let out = '';
     for (let d = 0; d < 8; d++) out += seen.has(d) ? (SEG_FONT[seen.get(d)] ?? '?') : ' ';
-    return {text: out, lit: seen.size, built};
+    return {text: out, lit: seen.size};
 }
 
 test('an eight-digit display shows a number, right-aligned', async () => {
@@ -672,9 +690,9 @@ test('filling the buffer is ATOMIC against the scan task', async () => {
 });
 
 test('the build says a display costs a script, and why', async () => {
-    const r = await readDisplay(['  show number 1 on disp']);
-    assert.match(r.built.warnings.join(' '), /adds a script for each to scan it/);
-    assert.match(r.built.warnings.join(' '), /ONE digit at a time/);
+    const built = await buildDisplayProgram(['  show number 1 on disp']);
+    assert.match(built.warnings.join(' '), /adds a script for each to scan it/);
+    assert.match(built.warnings.join(' '), /ONE digit at a time/);
 });
 
 test('an ANALOG program handed NO converter refuses, instead of reading fiction', async () => {

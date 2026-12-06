@@ -483,6 +483,7 @@ test('a wired gallery ROM waits for the matching circuit and sees its board befo
     host.props.vm.runtime = runtime;
     const old = {}, selected = {}, board = {};
     const media = {kind: 'eater6502', name: 'rom.bin'};
+    host.state.circuitData = selected;
     host._wiredExample = {data: selected, media};
     host.handleWiredBootReady(old, {}, {ok: true});
     assert.equal(snapshots.length, 0);
@@ -497,6 +498,7 @@ test('a wired gallery ROM waits for the matching circuit and sees its board befo
 test('a failed gallery extract exposes its reason and leaves the ROM unbooted', () => {
     const {host} = fixture({window: {dispatchEvent: () => assert.fail('unexpected boot')}});
     const data = {};
+    host.state.circuitData = data;
     host._wiredExample = {data, media: {kind: 'eater6502'}};
     host.handleWiredBootReady(data, {}, {ok: false, reasons: ['Missing reset vector']});
     assert.equal(host.state.examplesError, 'Missing reset vector');

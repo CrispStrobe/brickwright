@@ -315,24 +315,11 @@ class DebugPanel extends React.Component {
          *  {slot, bytes, profile, name, romAt}. Kept off state: the bytes are
          *  runner input, not render input. */
         this._bootMedia = null;
-        /** STABLE identity, bound once -- SwitchPanel's toggle handler is
-         *  useCallback'd on it, so an inline arrow would rebuild every
-         *  switch's handler on every runner emit (rAF cadence). */
         /** STABLE identity, bound once -- PortLeds calls it on every render
          *  and an inline arrow would defeat any memoisation above it. */
         this._outputsFn = () => {
             const r = this.state.runner;
             return r && typeof r.outputs === 'function' ? r.outputs() : null;
-        };
-        this._setInputFn = (chip, port, bit, level) => {
-            const r = this.state.runner;
-            const accepted = r && typeof r.setInput === 'function'
-                ? r.setInput(chip, port, bit, level) : false;
-            if (accepted !== false) {
-                this._updatePcController?.(r);
-                this.forceUpdate();
-            }
-            return accepted;
         };
     }
 
@@ -380,10 +367,19 @@ class DebugPanel extends React.Component {
      *  real bytes, not from a zero-filled ROM it booted with earlier. */
     async _onMediaLoad (e) {
         const completion = e.detail?.bootCompletion;
+        const stopGeneration = this._stopGeneration;
         try {
             const consumed = await this._bootFromMedia(e);
             if (consumed) completion?.resolve();
         } catch (error) {
+            if (stopGeneration !== this._stopGeneration) {
+                completion?.cancel?.();
+                return;
+            }
+            if (this._lastMediaDetail === e.detail && this.state.ui.phase === 'attaching') {
+                this._teardownRunner();
+                this.setState({runner: null, ui: {phase: 'error', message: error.message}});
+            }
             // DOM dispatch does not await an async listener. Return attachment
             // failures to Machine Manager when it requested completion.
             if (completion) {
@@ -411,7 +407,8 @@ class DebugPanel extends React.Component {
         // The boot runner releases its launch-control reference at attachment.
         const worksheetSignal = worksheet ? e.detail.taliRecoverySignal || launchControl?.signal : null;
         const worksheetOwner = worksheet ? e.detail.taliRecoveryIsCurrent || launchControl?.isCurrent : null;
-        const ownsLaunch = () => !worksheetSignal?.aborted && (!worksheetOwner || worksheetOwner()) &&
+        const stopGeneration = this._stopGeneration;
+        const ownsLaunch = () => stopGeneration === this._stopGeneration && !worksheetSignal?.aborted && (!worksheetOwner || worksheetOwner()) &&
             (!launchControl || (!launchControl.cancelled && !launchControl.signal?.aborted &&
                 (!launchControl.isCurrent || launchControl.isCurrent())));
         const cancelLaunch = () => {
@@ -445,7 +442,6 @@ class DebugPanel extends React.Component {
             if (isI8086Rom({kind, slotId, profile})) {
                 const machine = window.__bwMachineExtracted;
                 const board = ['i8086', '8086', 'i8088', '8088'].includes(machine?.kind) ? machine.config : null;
-                const currentParts = this.props.vm?.runtime?.circuitBoard?.getParts?.() || [];
                 let image = {profile, romAt, bytes, machineConfig8086};
                 if (board && bytes?.[0] === 0x3a) {
                     try {
@@ -454,6 +450,12 @@ class DebugPanel extends React.Component {
                         image = {...image, bytes: decoded.bytes, romAt: decoded.origin};
                     } catch { /* The runner reports malformed Intel HEX in the Debugger. */ }
                 }
+                if (this._lastMediaDetail !== e.detail || !ownsLaunch()) return cancelLaunch();
+                const circuitBoard = this.props.vm?.runtime?.circuitBoard;
+                if (e.detail?.wired8086Board && circuitBoard !== e.detail.wired8086Board) {
+                    throw new Error('The 8086 circuit changed before boot.');
+                }
+                const currentParts = circuitBoard?.getParts?.() || [];
                 const hasWiredRoute = currentParts.some(part => ['i8086', '8086', 'i8088', '8088'].includes(part.kind)) &&
                     i8086CanUseBreadboard(board, image);
                 const wiredExample = e.detail.wiredExample === true;
@@ -478,6 +480,7 @@ class DebugPanel extends React.Component {
                 ? (linuxSnapshot instanceof Uint8Array ? linuxSnapshot : new Uint8Array(linuxSnapshot)) : null,
             profile: profile || null,
             i8086Hardware,
+            wired8086Board: e.detail?.wired8086Board,
             i8086Assembly,
             asmBlink: e.detail?.asmBlink,
             codeRoute: Boolean(e.detail?.codeRoute),
@@ -545,7 +548,7 @@ class DebugPanel extends React.Component {
                     : kind === 'i80386' || kind === '80386' ? 'i80386'
                         : this.state.kind;
         await new Promise(resolve => this.setState(
-            {kind: nextKind, runner: null, ui: {phase: 'idle', message: ''},
+            {kind: nextKind, runner: null, ui: {phase: 'attaching', message: ''},
                 ...(i8086WiredConfig ? {machineConfig: i8086WiredConfig} : {})}, resolve));
         if (this._lastMediaDetail !== e.detail || !ownsLaunch()) return cancelLaunch();
         const pending = this.runner();
@@ -561,7 +564,7 @@ class DebugPanel extends React.Component {
         if (this._lastMediaDetail !== e.detail || this._runnerPromise !== owner || !ownsLaunch()) {
             return discardLaunch();
         }
-        const started = await runner.start({paused: nextKind === 'cp1' || e.detail.startPaused === true});
+        const started = await this._startRunner(runner, {paused: nextKind === 'cp1' || e.detail.startPaused === true});
         // The runner reports attachment failures in state() rather than
         // rejecting start(). Promote that failure to the media completion
         // promise before the manager closes or a dead screen is mirrored.
@@ -653,6 +656,16 @@ class DebugPanel extends React.Component {
             typeof window.bwPlayMachineAudio === 'function') {
             window.bwPlayMachineAudio({audioFn: () => runner.audio()});
         }
+        if (e.detail?.onGPascalReady && profile === 'gpascal') {
+            if (!runner.gPascalSerial) throw new Error('The G-Pascal serial port is unavailable.');
+            const ownsRunner = () => this._lastMediaDetail === e.detail && this._runnerPromise === owner;
+            e.detail.onGPascalReady({
+                run: (source, options) => runner.gPascalSerial.run(source, {...options,
+                    isCurrent: () => ownsRunner() && options.isCurrent()}),
+                reset: () => { if (ownsRunner()) runner.resetCpu(); }
+            });
+            delete e.detail.onGPascalReady;
+        }
         if (worksheet) {
             const isCurrent = () => this._lastMediaDetail === e.detail && this._runnerPromise === owner && ownsLaunch();
             if (!await runTaliRecovery(runner, worksheet, isCurrent)) return discardLaunch();
@@ -681,11 +694,12 @@ class DebugPanel extends React.Component {
         // `running` ("not running — assembled image on the Searle map") — the
         // intermittent verify-debug-run-to-inspection timeout. A new Run sends
         // a new detail object, so identity is the right key here as well. Only
-        // while the runner it booted lives: a repeat after something else tore
-        // that runner down (an edit, a device change) still boots it again.
+        // while the runner it booted lives. An explicit Stop also suppresses
+        // the queued replay of this same delivery.
         if (e.detail && e.detail === this._lastAsmDetail &&
-            (this._runnerPromise || this.state.runner)) return false;
+            (this._lastAsmDetailStopped || this._runnerPromise || this.state.runner)) return false;
         this._lastAsmDetail = e.detail || null;
+        this._lastAsmDetailStopped = false;
         const {rom, target, slotId, profile, chips} = e.detail || {};
         // A local RV32IM build is a loadable {entry, segments} image, not a flat
         // ROM — boot it on the RISC-V bench through _onMediaLoad's riscvImage
@@ -707,7 +721,9 @@ class DebugPanel extends React.Component {
         if (format === 'avr-sketch' || format === 'firmware') {
             if (!e.detail?.asmBlink) return this._runSketch(e.detail);
             this._bootMedia = null;
+            const stopGeneration = this._stopGeneration;
             return this._runSketch(e.detail).then(() => {
+                if (stopGeneration !== this._stopGeneration) return e.detail.bootCompletion?.cancel?.();
                 const runner = this.state.runner;
                 const state = runner?.state();
                 if (!state || state.phase === 'error') {
@@ -715,7 +731,8 @@ class DebugPanel extends React.Component {
                 }
                 this._installBlinkController(runner, e.detail.asmBlink);
                 e.detail.bootCompletion?.resolve();
-            }).catch(error => e.detail.bootCompletion?.reject(error));
+            }).catch(error => stopGeneration === this._stopGeneration ?
+                e.detail.bootCompletion?.reject(error) : e.detail.bootCompletion?.cancel?.());
         }
         if (!rom) return;
         return this._onMediaLoad({detail: {
@@ -779,6 +796,7 @@ class DebugPanel extends React.Component {
         // The machine-bench pipeline: Build Machine → config; Machine
         // Loader / ASM tab → image; both meet in _onMediaLoad's reboot.
         window.addEventListener('bw-machine-extracted', this._onMachineExtracted);
+        window.addEventListener('bw-circuit-replaced', this._onCircuitReplaced);
         this._onCp1CircuitDetached = event => {
             this._suspendedCp1Media = event.detail?.suspended ? this._bootMedia : null;
             if (this.state.kind !== 'cp1') return;
@@ -918,6 +936,25 @@ class DebugPanel extends React.Component {
             .finally(() => { this._labwiredChipsLoading = false; });
     }
 
+    _onCircuitReplaced = event => {
+        const {detail} = event;
+        if (!detail || detail.vm !== this.props.vm) return;
+        if (!detail.retireRunner) {
+            this.setState({machineConfig: null});
+            return;
+        }
+        this._lastMediaDetail = null;
+        this._lastAsmDetail = null;
+        this._suspendedCp1Media = null;
+        this._bootMedia = null;
+        this._codeFirmware = false;
+        this._userFirmware = null;
+        this._lastCore = null;
+        this._teardownRunner();
+        this.setState({kind: 'emulator', machineConfig: null, runner: null, firmwareName: '',
+            boardSource: null, ui: {phase: 'idle', message: ''}}, () => this.syncDeviceKind());
+    };
+
     // When the project's DEVICE declaration changes, switch the default
     // target kind to match the architecture. The user can still override
     // it via the picker — this only sets the default so an Arduino project
@@ -1031,6 +1068,7 @@ class DebugPanel extends React.Component {
         this._userFirmware = firmware;
         this._codeFirmware = Boolean(detail?.codeRoute);
         this._teardownRunner();
+        const stopGeneration = this._stopGeneration;
         return new Promise(resolve => this.setState({
             firmwareName: firmware.name,
             kind: kind || this.state.kind,
@@ -1039,8 +1077,8 @@ class DebugPanel extends React.Component {
             // chip picker was last left at.
             ...(kind === 'labwired' && typeof labwiredChip === 'string' ? {labwiredChip} : {}),
             runner: null,
-            ui: {phase: 'idle', message: ''}
-        }, () => resolve(this.onStart())));
+            ui: {phase: 'attaching', message: ''}
+        }, () => resolve(stopGeneration === this._stopGeneration ? this.onStart() : false)));
     }
 
     onFirmwareClear () {
@@ -1087,9 +1125,10 @@ class DebugPanel extends React.Component {
     };
 
     async startProjectInDebugger (vm, isCurrent) {
+        const stopGeneration = this._stopGeneration;
         const {runnerCompilesProjectBlocks, selectDebugTargetKind} = await import(
             /* webpackChunkName: "bw-debug" */ '../../lib/bw-debug/debug-runner.js');
-        if (!isCurrent()) return true;
+        if (!isCurrent() || stopGeneration !== this._stopGeneration) return true;
         const selectedKind = selectDebugTargetKind(vm.runtime.stc?.device, this.state.kind);
         if (!this.props.projectRunInDebugger ||
             !runnerCompilesProjectBlocks({selectedKind, bootMedia: this._bootMedia, userFirmware: this._userFirmware})) {
@@ -1102,8 +1141,10 @@ class DebugPanel extends React.Component {
     }
 
     async onGreenFlag () {
+        const stopGeneration = this._stopGeneration;
         const {runnerCompilesProjectBlocks, selectDebugTargetKind} = await import(
             /* webpackChunkName: "bw-debug" */ '../../lib/bw-debug/debug-runner.js');
+        if (stopGeneration !== this._stopGeneration) return;
         const rt = this.props.vm && this.props.vm.runtime;
         const device = String((rt && rt.stc && rt.stc.device) || '').toLowerCase();
         const selectedKind = selectDebugTargetKind(device, this.state.kind);
@@ -1120,6 +1161,7 @@ class DebugPanel extends React.Component {
         if (rt && rt.off && this._onProjectChanged) rt.off('PROJECT_CHANGED', this._onProjectChanged);
         else if (rt && rt.removeListener && this._onProjectChanged) rt.removeListener('PROJECT_CHANGED', this._onProjectChanged);
         window.removeEventListener('bw-machine-extracted', this._onMachineExtracted);
+        window.removeEventListener('bw-circuit-replaced', this._onCircuitReplaced);
         window.removeEventListener('bw-cp1-circuit-detached', this._onCp1CircuitDetached);
         window.removeEventListener('bw-cardiac-detached', this._onCardiacDetached);
         window.removeEventListener('bw-cardiac-run', this._onCardiacRun);
@@ -1146,6 +1188,7 @@ class DebugPanel extends React.Component {
         this._sqliteSession = null;
         const p = this._runnerPromise;
         this._runnerPromise = null;
+        this._startingRunner = null;
         this._runnerOwnership.release();
         this._consolePanel?.removeListener(this._onConsoleWidgetsChanged);
         this._consolePanel = null;
@@ -1206,6 +1249,7 @@ class DebugPanel extends React.Component {
             labwiredChip: kind === 'labwired' ? (labwiredChip || null) : null,
             esp32s3Console,
             esp32S040McuId: esp32S040McuId || null,
+            ownsGuestInput: () => this._runnerOwnership.isCurrent(claim),
             // A replaced runner still inside its attach await publishes
             // attaching/ready when that await resolves; dropped, not applied
             // over its replacement's phase.
@@ -1249,28 +1293,47 @@ class DebugPanel extends React.Component {
         return runner;
     }
 
+    async _startRunner (runner, options) {
+        if (this._startingRunner === runner) return {accepted: false, code: 'pending'};
+        this._startingRunner = runner;
+        try {
+            return await runner.start(options);
+        } finally {
+            if (this._startingRunner === runner) this._startingRunner = null;
+        }
+    }
+
     async onStart ({restart = false, isCurrent = () => true} = {}) {
         if (restart) this._teardownRunner();
         this._invalidateHddDownload();
-        // The runner is no longer a stopped image once a new start begins.
-        // `ui.phase` may still read idle while attach() is awaiting chunks.
         this._runnerStoppedExplicitly = false;
+        const stopGeneration = this._stopGeneration;
+        if (!this._runnerPromise && !this.state.runner) {
+            this.setState({ui: {phase: 'attaching', message: ''}});
+        }
         const pending = this.runner();
         const owner = this._runnerPromise;
-        const runner = await pending;
-        if (this._runnerPromise !== owner || !isCurrent()) return;
-        const phase = this.state.ui.phase;
-        if (!restart && phase === 'paused') runner.resume();
-        else {
-            await runner.start();
-            // Loading and attaching can outlive this panel's ownership. Its
-            // replacement alone may publish a Widgets display.
-            if (this._runnerPromise !== owner) return;
-            if (this.state.kind === 'labwired') this.mirrorRunnerDisplay(runner);
-            else if (!this._bootMedia && ['i8086', 'i80286', 'i80386'].includes(this.state.kind)) {
-                this.mirrorRunnerDisplay(runner, this.state.kind === 'i8086' ? 'xt-set1' : 'at-set1');
+        const ownsStart = () => this._runnerPromise === owner && this._stopGeneration === stopGeneration && isCurrent();
+        try {
+            const runner = await pending;
+            if (!ownsStart()) return false;
+            if (!restart && this.state.ui.phase === 'paused') runner.resume();
+            else {
+                const started = await this._startRunner(runner);
+                if (!ownsStart() || started?.accepted === false) return false;
+                if (this.state.kind === 'labwired') this.mirrorRunnerDisplay(runner);
+                else if (!this._bootMedia && ['i8086', 'i80286', 'i80386'].includes(this.state.kind)) {
+                    this.mirrorRunnerDisplay(runner, this.state.kind === 'i8086' ? 'xt-set1' : 'at-set1');
+                }
+                this._mountGuestTerminal(runner, runner.state());
             }
-            this._mountGuestTerminal(runner, runner.state());
+        } catch (error) {
+            if (!ownsStart()) return false;
+            if (this.state.ui.phase === 'attaching') {
+                this._teardownRunner();
+                this.setState({runner: null, ui: {phase: 'error', message: error.message}});
+            }
+            throw error;
         }
     }
 
@@ -1279,7 +1342,7 @@ class DebugPanel extends React.Component {
         const owner = this._runnerPromise;
         const runner = await pending;
         if (this._runnerPromise !== owner) throw new Error('The selected machine changed.');
-        if (!runner.cardiacSnapshot()) await runner.start({paused: true});
+        if (!runner.cardiacSnapshot()) await this._startRunner(runner, {paused: true});
         if (this._runnerPromise !== owner || !runner.cardiacSnapshot()) {
             throw new Error(this.state.ui.message || 'CARDIAC could not start.');
         }
@@ -1293,7 +1356,7 @@ class DebugPanel extends React.Component {
         const runner = await pending;
         if (signal.aborted || this._runnerPromise !== owner) return;
         if (!runner.cp1Snapshot()) {
-            await runner.start({paused: true});
+            await this._startRunner(runner, {paused: true});
             if (signal.aborted || this._runnerPromise !== owner) return;
             if (!runner.cp1Snapshot()) throw new Error(this.state.ui.message || 'The CP1 monitor could not start.');
         }
@@ -1455,6 +1518,24 @@ class DebugPanel extends React.Component {
         };
         panel.setMode('play');
         setCircuitView({fullWidth: false, dock: 'controller'});
+    }
+
+    _switchInputFor (runner) {
+        const routes = this._switchInputRoutes ??= new WeakMap();
+        const cached = routes.get(runner);
+        if (cached) return cached;
+        const send = (chip, port, bit, level) => {
+            if (this.state.runner !== runner || typeof runner.setInput !== 'function') return false;
+            const accepted = runner.setInput(chip, port, bit, level);
+            if (accepted !== false && this.state.runner === runner) {
+                this._updatePcController?.(runner);
+                this.forceUpdate();
+            }
+            return accepted;
+        };
+        // Keep SwitchPanel's callbacks stable across frame updates.
+        routes.set(runner, send);
+        return send;
     }
 
     _installPcController (runner, {displayName, blinkLed}) {
@@ -1659,11 +1740,22 @@ class DebugPanel extends React.Component {
 
     onPause () { if (this.state.runner) this.state.runner.pause(); }
     onStop () {
+        this._stopGeneration = (this._stopGeneration || 0) + 1;
+        this._lastAsmDetailStopped = true;
         this._invalidateHddDownload();
-        if (!this.state.runner) return;
-        this.releaseSamdButtons();
-        this._runnerStoppedExplicitly = true;
-        this.state.runner.stop();
+        const {runner, ui} = this.state;
+        if (this._startingRunner || (!runner && this._runnerPromise) ||
+            ui.phase === 'building' || ui.phase === 'attaching') {
+            this._teardownRunner();
+            this._runnerStoppedExplicitly = true;
+            this.setState({runner: null, ui: {phase: 'idle', message: ''}});
+        } else if (runner) {
+            this.releaseSamdButtons();
+            this._runnerStoppedExplicitly = true;
+            runner.stop();
+        } else {
+            this.setState({ui: {phase: 'idle', message: ''}});
+        }
     }
     async onStep () {
         this._invalidateHddDownload();
@@ -2058,8 +2150,8 @@ class DebugPanel extends React.Component {
                     >{'⏭'}</button>
 
                     <button
-                        style={running || paused ? {...BTN, borderColor: '#c0392b', color: '#e74c3c'} : OFF}
-                        disabled={!running && !paused}
+                        style={running || paused || busy ? {...BTN, borderColor: '#c0392b', color: '#e74c3c'} : OFF}
+                        disabled={!running && !paused && !busy}
                         onClick={this.onStop}
                         title={this.tx('stop')}
                         aria-label={this.tx('stop')}
@@ -2682,7 +2774,7 @@ class DebugPanel extends React.Component {
                             <SwitchPanel
                                 inputs={this.state.runner.inputs}
                                 pinStates={this._outputsFn()}
-                                setInputFn={this._setInputFn}
+                                setInputFn={this._switchInputFor(this.state.runner)}
                             />
                         </React.Suspense>
                     ) : null}

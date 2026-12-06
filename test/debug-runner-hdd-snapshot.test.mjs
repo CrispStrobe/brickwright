@@ -19,7 +19,7 @@ function fixture () {
     const method = between('        async snapshotAtaMaster()', '\n\n        /** Move the PC.');
     const stop = between('        stop() {', '\n\n        setSpeed');
     const destroy = between('        destroy({preserveRuntime = false} = {}) {', '\n    };');
-    const basic = between('    function publishBasicSerial(active)', '    const runner = {');
+    const publication = between('    function runBoardUnavailable()', '    const runner = {');
     const attach = between('    async function attach(built) {', '        const device =');
     vm.runInContext(`
         ${declarations}
@@ -34,10 +34,10 @@ function fixture () {
         const forkRecordingStore = {summaries: () => []};
         const debugFoundation = {clear() {}};
         const unschedule = () => {}, clearGlow = () => {}, setStatus = () => {};
-        const setValueResolver = () => {}, unsubscribeRecordingEvents = () => {};
+        const clearValueResolver = () => {}, unsubscribeRecordingEvents = () => {};
         const resetEventBreakpointRuntime = () => {};
         ${launch}
-        ${basic}
+        ${publication}
         const runner = {${method}\n${stop}\n${destroy}};
         ${attach} throw new Error('authored-engine-construction-stop'); }
         globalThis.api = {runner, attach,

@@ -6,6 +6,7 @@ export const isConsoleMonitor = widget =>
 
 export function sendConsoleLine(runner, line) {
     if (typeof runner?.sendSerial !== 'function') return false;
+    if (runner.gPascalSerial) return runner.gPascalSerial.line(line);
     if (runner.sendBasicLine) return runner.sendBasicLine(line) !== false;
     return runner.sendSerial(`${line}\r`) !== false;
 }

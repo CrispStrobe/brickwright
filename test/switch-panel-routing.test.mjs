@@ -59,14 +59,40 @@ test('no inputs, no panel — at all three layers', () => {
         'the panel mounts only for a machine that declares inputs');
 });
 
-test('the toggle handler has a stable identity, or every switch rebuilds each frame', () => {
-    // Same defect that once kept VdpScreen black: the panel re-renders on
-    // every runner emit at rAF cadence, and an inline arrow would give the
-    // memoised handler a new dependency every time.
-    assert.match(debugPanel, /this\._setInputFn = \(chip, port, bit, level\) =>/,
-        'bound once in the constructor');
-    assert.match(debugPanel, /setInputFn=\{this\._setInputFn\}/,
-        'and passed by reference, not inline');
+function switchInputHost () {
+    const first = debugPanel.indexOf('    _switchInputFor (runner) {');
+    const last = debugPanel.indexOf('    _installPcController (', first);
+    assert.ok(first >= 0 && last > first);
+    const Panel = new Function(`return class {${debugPanel.slice(first, last)}}`)();
+    const host = new Panel();
+    host.state = {};
+    host.forceUpdate = () => {};
+    return host;
+}
+
+test('the toggle handler has a stable identity within a run and stays tied to that runner', () => {
+    const writes = [], host = switchInputHost();
+    const first = {setInput: (...args) => { writes.push(['first', ...args]); return true; }};
+    const current = {setInput: (...args) => { writes.push(['current', ...args]); return true; }};
+    host.state.runner = first;
+    const stale = host._switchInputFor(first);
+    assert.equal(stale, host._switchInputFor(first));
+    assert.equal(stale('ppi', 'C', 0, 0), true);
+    host.state.runner = current;
+    const live = host._switchInputFor(current);
+    assert.notEqual(stale, live);
+    assert.equal(stale('ppi', 'C', 0, 1), false);
+    assert.equal(live('ppi', 'C', 0, 0), true);
+    assert.deepEqual(writes, [['first', 'ppi', 'C', 0, 0], ['current', 'ppi', 'C', 0, 0]]);
+    assert.match(debugPanel, /setInputFn=\{this\._switchInputFor\(this\.state\.runner\)\}/);
+});
+
+test('a refused switch input does not refresh the Controller', () => {
+    const host = switchInputHost();
+    host.state.runner = {setInput: () => false};
+    host.forceUpdate = () => assert.fail('refused input refreshed the panel');
+    host._updatePcController = () => assert.fail('refused input refreshed PC GPIO');
+    assert.equal(host._switchInputFor(host.state.runner)('ppi', 'C', 0, 0), false);
 });
 
 test('bit 7 is drawn leftmost, as a datasheet prints a port', () => {

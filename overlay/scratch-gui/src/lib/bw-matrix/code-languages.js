@@ -155,6 +155,13 @@ const ackRows = ({language, device, remoteImages}) => (device ? ackAvailableRout
     .filter(route => !route.guest || remoteImages)
     .map(route => run(`ack:${route.platform}`, ackProfileLabel(route)));
 
+const pascalRows = context => {
+    const routes = ackRows(context);
+    if (!context.device) routes.push(run('pascal-p5', 'Pascal-P5 1.4', 'browser'));
+    if (context.device === 'eater6502') routes.push(run('gpascal', 'G-Pascal v4.07 · VIA', 'guest'));
+    return routes;
+};
+
 export const ackBasicAvailable = (device, {remoteImages = true} = {}) =>
     ackRows({language: ACK_BASIC_PROFILE, device, remoteImages}).length > 0;
 
@@ -277,6 +284,7 @@ const definitions = {
     ...Object.fromEntries(Object.entries(ACK_SOURCE_LANGUAGES).map(([language, {label}]) => [language, {
         label, inApp: true, editor: (_device, context) => ackRows(context).length > 0, routes: ackRows
     }])),
+    pascal: {label: 'Pascal', inApp: true, editor: (_device, context) => pascalRows(context).length > 0, routes: pascalRows},
     ...Object.fromEntries(['fe', 'forth', 'tcl'].map(language => [language, {
         label: {fe: 'fe (Lisp)', forth: 'Forth', tcl: 'Tcl'}[language],
         editor: (_device, context) => retroRows(context).length > 0, routes: retroRows
