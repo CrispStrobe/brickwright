@@ -60,6 +60,7 @@ const mediaInfo = makeT({
         tali65c02: 'Choose ACIA in Controller. Define a word, or write grayscale pixels at $3000. Switch to Screen to see the framebuffer.', forthCpm: 'zForth on CP/M',
         taliRecoveryWorksheet: 'Recovery worksheet',
         ackPascal: 'Prints the primes first. The DOS service then reports a file-close error.',
+        openseBasic: 'Uses the verified 3.2.1 ROM. You can mount a TAP or standard-speed TZX, or resume a 48K snapshot. Click the Controller screen to type. Alt is Symbol Shift. Use Alt+B for * and Alt+P for quotation marks.',
         dosForth: 'In Controller, enter : SQUARE DUP * ; and then 7 SQUARE . on separate lines.',
         elksDesmet: 'Run opens C in Code and compiles it on ELKS. Use the original ELKS release images, a prepared work floppy, or a disk exported with Save image in Controller.',
         smallC: 'Build C with the guest compiler, assembler and linker. Edit the sample in C and run it again. Output appears in Controller.',
@@ -87,6 +88,7 @@ const mediaInfo = makeT({
         tali65c02: 'Wähle im Controller ACIA. Definiere ein Wort oder schreibe Graustufenpixel ab $3000. Wähle Bildschirm für die Bildausgabe.', forthCpm: 'zForth unter CP/M',
         taliRecoveryWorksheet: 'Übung zur Fehlerbehebung',
         ackPascal: 'Gibt zuerst die Primzahlen aus. Danach meldet der DOS-Dienst einen Fehler beim Schließen der Datei.',
+        openseBasic: 'Verwendet das geprüfte ROM 3.2.1. Du kannst eine TAP- oder Standard-TZX-Datei einlegen oder mit einem 48K-Snapshot fortfahren. Klicke zum Tippen auf den Controller-Bildschirm. Alt ist Symbol Shift. Alt+B ergibt *, Alt+P Anführungszeichen.',
         dosForth: 'Gib im Controller : SQUARE DUP * ; und danach 7 SQUARE . in zwei Zeilen ein.',
         elksDesmet: 'Starten öffnet C im Code-Tab und kompiliert es unter ELKS. Verwende die Originalabbilder von ELKS, eine vorbereitete Arbeitsdiskette oder ein im Controller gespeichertes Abbild.',
         smallC: 'Kompiliere, assembliere und linke C im DOS-Gast. Bearbeite das Beispiel im C-Tab. Die Ausgabe erscheint im Controller.',
@@ -210,6 +212,19 @@ export const libraryMedia = [
         license: 'MIT', licenseFile: 'LICENSE', revision: '322937a64254e96117ff02f6a0fc2aabc345d30e',
         offlinePlayer: {file: 'pulse-panel.html', size: 50465,
             sha256: '0ec5e2b132a1f8e4e5c4a4d5f8c9a1abc918a5f5dc9e45ec802f809cd5afc960'}},
+    {id: 'opense-basic', title: 'OpenSE BASIC 3.2.1', machine: 'zx48', infoKey: 'openseBasic',
+        license: 'GPL-2.0-or-later OR CC-BY-SA-3.0',
+        licenseFile: 'https://metadata.ftp-master.debian.org/changelogs/main/o/opense-basic/opense-basic_3.2.1-1_copyright',
+        localRom: {
+            url: 'https://raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/d748cf144b6c19a9817094d688b3c0f20e50f431/opense-basic/opense.rom',
+            sha256: '7038f98c22105a03d8416f213fab0b53a248405bbb7e351366f0a7158cae4815'
+        },
+        guestFiles: [
+            {label: 'openseRom', accept: '.rom,.bin', testId: 'bw-mm-opense-rom', required: true, optionalWithDownloads: true},
+            {label: 'openseTap', accept: '.tap,.tzx', testId: 'bw-mm-opense-tape'},
+            {label: 'openseSnapshot', accept: '.sna,.z80', testId: 'bw-mm-opense-snapshot'}
+        ],
+        supportSource: {title: 'OpenSE BASIC source', url: 'https://github.com/CrispStrobe/brickwright-media-lab/tree/d748cf144b6c19a9817094d688b3c0f20e50f431/opense-basic'}},
     {id: 'forth-cpm', title: mediaInfo('en', 'forthCpm'), titleKey: 'forthCpm', machine: 'z80',
         license: 'MIT', licenseFile: 'LICENSE.zforth', revision: 'eb67d8db6145cdbd8f25daa26f0e1bef27d37161',
         cpmForth: {comSha256: '80f30b853e2cd7c886bdf31c2ece93321884e8b5f0994fa16d49a39de897f2a0',

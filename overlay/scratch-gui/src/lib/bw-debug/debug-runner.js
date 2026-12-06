@@ -3672,7 +3672,9 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             return null;
         }
         if (spectrum) {
-            const {errors} = spectrumMedia.applyMedia(result, spectrum.entries, {kind: spectrum.kind});
+            const {errors} = spectrumMedia.applyMedia(result, spectrum.entries, {
+                kind: spectrum.kind, snapshotFormat: spectrum.snapshotFormat
+            });
             if (errors.length) throw new Error(errors.map(({slot, error}) => `${slot}: ${error}`).join(', '));
         }
         if (wiredBoard && !attachWiredBoard(result, wiredBoard, 'Z80')) return null;
