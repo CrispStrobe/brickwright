@@ -13,6 +13,7 @@ import {AVR_BASIC_DEVICES, AVR_BASIC_RUN_ACTION} from '../bw-debug/avr-basic-fir
 import {CALLIOPE_BASIC_RUN_ACTION} from '../bw-debug/calliope-basic-firmware.js';
 import {MICROBIT_BASIC_FIRMWARE_ACTION, MICROBIT_BASIC_RUN_ACTION} from '../bw-debug/microbit-basic-firmware.js';
 import {C8051_PARTS, C8051_ROUTES, routeLabel, routeRequirement, routeReadiness} from './c8051-routes.js';
+import {pascualTranslatorPath} from '../bw-lang/pascual-export.js';
 
 const cowgol = Object.entries(COWGOL_MACHINES).map(([device, {label, targets}]) => ({
     label: 'Cowgol', machine: label, device,
@@ -64,6 +65,10 @@ const ackBoot = ackInAppRoutes('ack-em22').filter(route => route.bootDevice).map
 export const compilerMatrix = Object.freeze([
     {label: 'Pascal-P5 1.4', machine: 'None / In-app', execution: 'Edited Pascal source to P-code and Controller output',
         available: () => true, requirement: 'Packaged P5 compiler, P-machine and ACK EM44 Wasm host'},
+    {label: 'Pascual → C', machine: 'None / In-app',
+        execution: 'Edited Pascal source to a desktop C project ZIP (make CC=clang, ./app)',
+        available: () => Boolean(pascualTranslatorPath()),
+        requirement: 'Packaged offline Pascual translator (Wasm worker, pinned by pascual-translator.lock.json)'},
     {label: 'Cowgol', machine: 'Scratch stage', execution: 'Checked Blocks subset', available: () => true,
         requirement: 'Built in'},
     ...COWGOL_IN_APP_TARGETS.map(target => ({
