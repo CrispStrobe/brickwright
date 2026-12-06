@@ -123,7 +123,8 @@ function attachHost (actualBoard = null, mcuId = null) {
         `let board = null, engineNotes = [], releaseEsp32S040Target = null;
          const destroyed = false, checkMediaLaunch = () => true;
          const runBoardOwners = new WeakMap();
-         ${runnerFunctions(['publishRunBoard'])}
+         let runBoardPublication = null;
+         ${runnerFunctions(['publishRunBoard', 'runBoardUnavailable'])}
          ${generate(attachDeclaration).code}
          return {attach: attachEsp32S040, board: () => board, notes: () => engineNotes};`)(
         selectEsp32S040Circuit, vm, mcuId, runner,
@@ -232,7 +233,7 @@ function deferred () {
 
 function runnerLifecycle ({pauseAt, firmware = {name: 'test.bin', bytes: Uint8Array.of(0xe9)},
     selection = 'firmware:esp32-4848s040-merged-flash', destroyInSession = false,
-    targetDestroyFailure = false, failStart = false, window} = {}) {
+    targetDestroyFailure = false, failStart = false, onSessionStart, window} = {}) {
     const reached = deferred(), resume = deferred();
     const stages = [], phases = [];
     const counts = {compiled: 0, targetCreated: 0, targetDestroyed: 0,
@@ -278,7 +279,9 @@ function runnerLifecycle ({pauseAt, firmware = {name: 'test.bin', bytes: Uint8Ar
                         if (stopped) resetMachine();
                         stopped = false;
                         counts.started++;
+                        onSessionStart?.(host.runner);
                     },
+                        pause: () => {},
                         stop: () => {resetMachine(); stopped = true; counts.stopped++;},
                         destroy: () => {counts.sessionDestroyed++;}};
                 }};
@@ -304,13 +307,13 @@ function runnerLifecycle ({pauseAt, firmware = {name: 'test.bin', bytes: Uint8Ar
     // Unrelated runner services are inert; selection, firmware routing, import
     // awaits, target/session adoption and destruction are production methods.
     host = new Function('deps', 'importForTest', 'selectEsp32S040Circuit', 'isEsp32S040Target', `
-        const {vm, counts, phases, window, userFirmware, labwiredChip} = deps;
+        const {vm, counts, phases, window, userFirmware, labwiredChip, onSessionStart} = deps;
         const targetKind = 'labwired', bootMedia = null, labwiredBoardVariant = null;
         const esp32S040McuId = null, esp32s3Console = 'uart0';
         let board = null, target = null, session = null, symbols = null, destroyed = false;
         let releaseEsp32S040Target = null;
         let engineNotes = [], serialLines = [], variableTable = [], pinTable = [], status = {};
-        let hddSnapshotOwner = {}, serialTerminal, serialEsc, terminalOutput, linuxProgressWatch;
+        let sessionOperationOwner = {}, serialTerminal, serialEsc, terminalOutput, linuxProgressWatch;
         let imageProvenance, boardBaseNs, reverseCursor, blockOf, yieldOf;
         let unsubscribeBps, unsubscribeDebugEvents, unsubscribeDebugInputs, debugEventsTarget;
         let i8086ExecutionResult, activeRunTo, runToTarget, runToController;
@@ -329,16 +332,17 @@ function runnerLifecycle ({pauseAt, firmware = {name: 'test.bin', bytes: Uint8Ar
         const replayingDebugHistory = false, replayOutputGate = {emit: noop};
         const snapshotEmitter = {immediate: () => phases.push(status.phase)};
         const S = value => value;
+        const ownsRunner = () => true;
         ${mediaLaunchState}
         class CustomEvent {constructor(type) {this.type = type;}}
         ${exported('runnerCompilesProjectBlocks')}
         ${runnerFunctions(['attach', 'attachLabwiredTarget', 'attachEsp32S040', 'esp32S3BootOptions',
         'finishLabwiredAttach', 'builtFromUserFirmware', 'setStatus', 'publishCp1Observations',
-        'publishBasicSerial', 'emit', 'wiredCircuitError', 'publishRunBoard', 'releaseRunBoard',
-        'readDebugVariables', 'readBlockValues', 'publishDebugVariables'])}
+        'publishBasicSerial', 'emit', 'wiredCircuitError', 'publishRunBoard', 'releaseRunBoard', 'runBoardUnavailable',
+        'circuitMutationRefusal', 'readDebugVariables', 'readBlockValues', 'publishDebugVariables'])}
         const runner = {${runnerMethods(['start', 'stop', 'destroy'])}, variables: () => []};
         return {runner, board: () => board, state: () => status};
-    `)({vm, counts, phases, window, userFirmware: firmware, labwiredChip: selection},
+    `)({vm, counts, phases, window, userFirmware: firmware, labwiredChip: selection, onSessionStart},
         importForTest, selectEsp32S040Circuit, isEsp32S040Target);
     return {...host, vm, counts, phases, stages, reached: reached.promise, resume: resume.resolve,
         frame: value => {frame = value;}};
@@ -387,6 +391,113 @@ test('a session returned during synchronous teardown is disposed without startin
     assert.equal('_bwDebugVariables' in h.vm.runtime, false);
     assert.equal('esp32S040PartId' in h.runner, false);
     assert.equal('video' in h.runner, false);
+});
+
+test('a pending hosted compile receives the preparation abort signal', async () => {
+    const preparation = new AbortController();
+    const requested = deferred();
+    const build = new Function('importForTest', 'circuitPreparation', 'fetch', `
+        const checkMediaLaunch = () => !circuitPreparation.signal.aborted;
+        const S = value => value, setStatus = () => {};
+        const projectForEmit = () => ({stc: {device: 'arduino-uno', pins: [{}]}});
+        const LOCAL_8051_TARGETS = new Set(), compileTargetFor = () => 'atmega328p';
+        const compileFormatFor = () => 'ihx', shippedImageFor = async () => null;
+        const compileCacheGet = () => null, compilerUrl = 'https://compiler.invalid';
+        let imageProvenance;
+        ${runnerFunctions(['build'])}
+        return build;
+    `)(async path => path.includes('register-art')
+        ? {default: class {generateC () { return 'int main(void) {}'; }}}
+        : {readYieldMap: () => [1]},
+    preparation, (_url, {signal}) => new Promise((_resolve, reject) => {
+        requested.resolve(signal);
+        signal?.addEventListener('abort', () => reject(signal.reason), {once: true});
+    }));
+    const building = build();
+    const signal = await Promise.race([requested.promise,
+        building.then(() => assert.fail('the hosted compile never started'))]);
+    assert.equal(signal, preparation.signal);
+    preparation.abort();
+    await assert.rejects(building, /compiler service .* could not be reached/);
+});
+
+for (const stage of ['validator-import', 'engine-import', 'rom-fetch', 'factory']) {
+    test(`runner Stop during ${stage} cancels startup and admits a later Run`, async () => {
+        const h = runnerLifecycle({pauseAt: stage});
+        try {
+            const starting = h.runner.start();
+            await Promise.race([h.reached, starting.then(() => assert.fail(`${stage} was never reached`))]);
+            const preparation = h.vm.runtime.bwCircuitRunPreparing;
+            h.runner.stop();
+            assert.ok(preparation.signal.aborted);
+            assert.equal(h.state().phase, 'idle');
+            await assert.rejects(h.runner.start(), /Another circuit run is preparing/);
+            const phases = [...h.phases];
+            const stages = [...h.stages];
+            h.resume();
+            assert.deepEqual(await starting, {accepted: false, code: 'cancelled'});
+            assert.deepEqual(h.phases, phases, 'no late Ready or error update');
+            assert.deepEqual(h.stages, stages, 'no later stage starts for the stopped request');
+            assert.equal(h.vm.runtime.bwCircuitRunPreparing, undefined);
+            assert.equal(h.vm.runtime.bwRunBoard, undefined);
+            assert.equal(h.board(), null);
+            assert.equal(h.counts.sessionCreated, 0);
+            assert.equal(h.counts.started, 0);
+            assert.equal(h.counts.scheduled, 0);
+            assert.equal(h.counts.targetDestroyed, stage === 'factory' ? 1 : 0);
+            assert.deepEqual(h.counts.wasmFreed, stage === 'factory' ? [1] : []);
+            await h.runner.start({paused: true});
+            assert.equal(h.state().phase, 'paused', h.state().message);
+            assert.equal(h.counts.started, 1);
+            assert.equal(h.vm.runtime.bwRunBoard, h.board());
+        } finally {
+            h.resume();
+            h.runner.destroy();
+        }
+    });
+}
+
+test('runner Stop from a board-ready listener releases the provisional S040 engine', async () => {
+    let h, stopFirst = true;
+    h = runnerLifecycle({window: {dispatchEvent () {
+        if (!stopFirst) return;
+        stopFirst = false;
+        h.runner.stop();
+    }}});
+    try {
+        assert.deepEqual(await h.runner.start(), {accepted: false, code: 'cancelled'});
+        assert.equal(h.state().phase, 'idle');
+        assert.equal(h.board(), null);
+        assert.equal(h.vm.runtime.bwRunBoard, undefined);
+        assert.equal(h.runner.esp32S040PartId, undefined);
+        assert.deepEqual(h.counts.wasmFreed, [1]);
+        assert.equal(h.counts.started, 0);
+        await h.runner.start();
+        assert.equal(h.counts.started, 1);
+        assert.equal(h.counts.scheduled, 1);
+    } finally { h.runner.destroy(); }
+});
+
+test('runner Stop during the first session update prevents scheduling an already-stopped engine', async () => {
+    let stopFirst = true;
+    const h = runnerLifecycle({onSessionStart (runner) {
+        if (stopFirst) {
+            stopFirst = false;
+            runner.stop();
+        }
+    }});
+    try {
+        assert.deepEqual(await h.runner.start({paused: false}), {accepted: false, code: 'cancelled'});
+        assert.equal(h.state().phase, 'idle');
+        assert.equal(h.vm.runtime.bwRunBoard, undefined);
+        assert.equal(h.counts.scheduled, 0);
+        assert.equal(h.counts.stopped, 1);
+        await h.runner.start({paused: false});
+        assert.equal(h.state().phase, 'running');
+        assert.equal(h.counts.sessionCreated, 1);
+        assert.equal(h.counts.scheduled, 1);
+        assert.equal(h.vm.runtime.bwRunBoard, h.board());
+    } finally { h.runner.destroy(); }
 });
 
 test('a synchronous board-ready teardown disposes the not-yet-adopted target', async () => {
@@ -521,7 +632,8 @@ const CircuitHost = new Function('applyBenchTemperature', 'advanceDebugPhase',
         'createEsp32S040InputOwner', 'releaseEsp32S040Input'])}
 }`)(() => {}, (_previous, phase) => ({next: phase, dispatch: false}), () => true, 250);
 const PanelHost = new Function(`return class {
-    ${classMethods(panelClass, ['_teardownRunner', 'onStart', 'runner'])}
+    ${classMethods(panelClass, ['_teardownRunner', '_startRunner', 'onStart', 'onStop', 'runner',
+        '_onMediaLoad', '_bootFromMedia', '_ownsCodeMedia', '_onAsmRomReady', '_runSketch'])}
 }`)();
 function panelHost () {
     const panel = new PanelHost();
@@ -529,6 +641,10 @@ function panelHost () {
     panel.props = {};
     panel._runnerOwnership = createRunnerOwnership();
     panel.releaseSamdButtons = panel._invalidateHddDownload = panel._mouseLeave = () => {};
+    panel.setState = (patch, done) => {
+        Object.assign(panel.state, patch);
+        done?.();
+    };
     return panel;
 }
 
@@ -607,6 +723,125 @@ for (const pauseAt of ['creation', 'start']) {
         assert.deepEqual(events, pauseAt === 'creation' ? ['old:destroy'] : ['old:start', 'old:destroy']);
     });
 }
+
+for (const stage of ['runner creation', 'compilation', 'attachment', 'the first running update']) {
+    test(`Debugger Stop during ${stage} cancels startup and leaves the next Run available`, async () => {
+        const panel = panelHost(), entered = deferred(), release = deferred(), events = [];
+        const old = {
+            async start () {
+                events.push('old:start');
+                panel.state.ui.phase = stage === 'compilation' ? 'building' :
+                    stage === 'attachment' ? 'attaching' : 'running';
+                entered.resolve();
+                await release.promise;
+                if (stage === 'compilation') throw new Error('an obsolete compiler failure');
+            },
+            destroy: () => events.push('old:destroy'),
+            stop: () => assert.fail('startup must be retired')
+        };
+        panel.state.kind = 'labwired';
+        panel._createRunner = async () => {
+            if (stage === 'runner creation') {
+                entered.resolve();
+                await release.promise;
+            } else {
+                panel.state.runner = old;
+            }
+            return old;
+        };
+        panel.mirrorRunnerDisplay = runner => events.push(runner === old ? 'old:mirror' : 'new:mirror');
+        panel._mountGuestTerminal = () => events.push('terminal');
+        const starting = panel.onStart();
+        await entered.promise;
+        panel.onStop();
+        assert.equal(panel.state.ui.phase, 'idle');
+        assert.equal(panel.state.runner, null);
+        assert.equal(panel._runnerPromise, null);
+        const replacement = {async start () {events.push('new:start');}, state: () => ({phase: 'running'})};
+        panel._createRunner = async () => replacement;
+        await panel.onStart();
+        release.resolve();
+        assert.equal(await starting, false);
+        assert.deepEqual(events.filter(event => event.startsWith('old:')),
+            stage === 'runner creation' ? ['old:destroy'] : ['old:start', 'old:destroy']);
+        assert.deepEqual(events.filter(event => !event.startsWith('old:')), ['new:start', 'new:mirror', 'terminal']);
+    });
+}
+
+test('Stop cancels a gallery ROM completion and retains the selected image', async () => {
+    const panel = panelHost(), entered = deferred(), release = deferred(), events = [];
+    const detail = {kind: 'z80', slotId: 'rom', bytes: Uint8Array.of(0x42), bootCompletion: {
+        resolve: () => assert.fail('stopped boot completed'),
+        reject: () => assert.fail('stopped boot reported an error'),
+        cancel: () => events.push('cancel')
+    }};
+    panel._createRunner = async () => ({
+        async start () { entered.resolve(); await release.promise; },
+        destroy: () => events.push('destroy')
+    });
+    const starting = panel._onMediaLoad({detail});
+    await entered.promise;
+    panel.onStop();
+    release.resolve();
+    await starting;
+    assert.deepEqual(events, ['destroy', 'cancel']);
+    assert.equal(panel._bootMedia.bytes, detail.bytes);
+    assert.equal(panel.state.ui.phase, 'idle');
+    assert.equal(await panel._bootFromMedia({detail}), false, 'a deferred copy of this delivery cannot start it again');
+});
+
+test('Stop before sketch state commits cancels startup and suppresses the deferred ASM replay', async () => {
+    const panel = panelHost();
+    const commits = [];
+    panel.setState = (patch, done) => commits.push(() => {
+        Object.assign(panel.state, patch);
+        done?.();
+    });
+    let starts = 0;
+    panel.onStart = () => { starts++; };
+    const detail = {format: 'avr-sketch', kind: 'avr8js', firmware: {name: 'Blink', bytes: Uint8Array.of(0)}};
+    const starting = panel._onAsmRomReady({detail});
+    panel.onStop();
+    while (commits.length) commits.shift()();
+    assert.equal(await starting, false);
+    assert.equal(panel._onAsmRomReady({detail}), false);
+    assert.equal(starts, 0);
+    assert.equal(panel._userFirmware, detail.firmware);
+    assert.equal(panel.state.ui.phase, 'idle');
+    const next = panel._onAsmRomReady({detail: {...detail}});
+    while (commits.length) commits.shift()();
+    await next;
+    assert.equal(starts, 1);
+});
+
+test('a failed debugger chunk leaves a retryable launch', async () => {
+    const panel = panelHost();
+    panel._createRunner = async () => { throw new Error('debugger chunk unavailable'); };
+    await assert.rejects(panel.onStart(), /debugger chunk unavailable/);
+    assert.equal(panel.state.ui.phase, 'error');
+    assert.equal(panel._runnerPromise, null);
+    let starts = 0;
+    panel._createRunner = async () => ({
+        async start () { starts++; },
+        state: () => ({phase: 'running'})
+    });
+    panel._mountGuestTerminal = () => {};
+    await panel.onStart();
+    assert.equal(starts, 1);
+});
+
+test('Stop after startup keeps the stopped debugger available for Run', () => {
+    const panel = panelHost();
+    let stops = 0;
+    const runner = {stop: () => { stops++; }, destroy: () => assert.fail('the attached runner can be reused')};
+    panel.state.runner = runner;
+    panel.state.ui.phase = 'running';
+    panel._runnerPromise = Promise.resolve(runner);
+    panel.onStop();
+    assert.equal(stops, 1);
+    assert.equal(panel.state.runner, runner);
+    assert.equal(panel._runnerStoppedExplicitly, true);
+});
 
 test('the current panel runner still starts and mirrors normally, and paused runs resume', async () => {
     const panel = panelHost(), events = [];

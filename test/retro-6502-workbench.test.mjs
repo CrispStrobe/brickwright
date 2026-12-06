@@ -17,11 +17,12 @@ import {extract6502Machine} from 'bw-board/m6502-extract.js';
 import {createI8086Adapter} from 'bw-board/i8086-adapter.js';
 import {extract8086Machine} from 'bw-board/i8086-extract.js';
 import {extractZ80Machine} from 'bw-board/z80-extract.js';
-import {BLINK8086} from 'bw-board/i8086-machine.js';
+import {BLINK8086, PCAT80286, PCXT8086} from 'bw-board/i8086-machine.js';
 import {checkZ80Bench} from '../scripts/lib/circuit-retro-lessons.mjs';
 import {warningsBadge, warningsView} from '../overlay/scratch-gui/src/lib/circuit-panels-model.js';
 import {boardAtClockOrigin} from '../overlay/scratch-gui/src/lib/bw-debug/board-clock-origin.js';
 import {createDebugRunner} from '../overlay/scratch-gui/src/lib/bw-debug/debug-runner.js';
+import {createRunnerOwnership} from '../overlay/scratch-gui/src/lib/bw-debug/runner-ownership.js';
 
 import {MS_PROFILE} from 'bw-board/basic-machine-runner.js';
 import {createBasicStartup, isBundledMicrosoftBasic, microsoftBasicLine} from '../overlay/scratch-gui/src/lib/bw-debug/basic-startup.js';
@@ -618,8 +619,7 @@ for (const [label, targetKind, exampleId, boardKey, extract] of [
         assert.equal(clock.pending(), 0);
     });
 
-    for (const retireRunner of [false, true]) {
-        const action = retireRunner ? 'debugger teardown' : 'circuit swap';
+    for (const action of ['circuit swap', 'debugger teardown', 'Stop']) {
         test(`a ${label} target awaiting construction leaves the original board alone after ${action}`, async t => {
             const {original, replacement, runner, runtime, clock} = fixture(t);
             const io = [];
@@ -637,16 +637,20 @@ for (const [label, targetKind, exampleId, boardKey, extract] of [
                 if (acquisition) {
                     acquisition = false;
                     queueMicrotask(() => {
-                        current = replacement;
-                        if (retireRunner) runner.destroy();
+                        if (action !== 'Stop') current = replacement;
+                        if (action === 'debugger teardown') runner.destroy();
+                        if (action === 'Stop') runner.stop();
                     });
                 }
                 return current;
             }});
             const result = await runner.start();
-            assert.equal(runtime.circuitBoard, replacement);
-            if (retireRunner) assert.equal(result.accepted, false);
-            else {
+            assert.equal(runtime.circuitBoard, action === 'Stop' ? original : replacement);
+            if (action === 'debugger teardown') assert.equal(result.accepted, false);
+            else if (action === 'Stop') {
+                assert.deepEqual(result, {accepted: false, code: 'cancelled'});
+                assert.equal(runner.state().phase, 'idle');
+            } else {
                 assert.equal(runner.state().phase, 'error');
                 assert.match(runner.state().message, boardChanged);
             }
@@ -654,6 +658,11 @@ for (const [label, targetKind, exampleId, boardKey, extract] of [
             assert.equal(runner.board(), null);
             assert.equal(runtime.bwRunBoard, undefined);
             assert.equal(clock.pending(), 0);
+            if (action === 'Stop') {
+                await runner.start({paused: true});
+                assert.equal(runner.state().phase, 'paused', runner.state().message);
+                assert.equal(runtime.bwRunBoard, original);
+            }
         });
     }
 
@@ -682,8 +691,8 @@ function z80RunBoardFixture(t) {
     const runners = [];
     t.after(() => runners.forEach(runner => runner.destroy()));
     const clock = frameClock(t);
-    const createRunner = (wiredBoard = null) => {
-        const runner = createDebugRunner({vm: {runtime}, targetKind: 'z80', machineConfig: config, bootMedia: {
+    const createRunner = (wiredBoard = null, ownsRunner) => {
+        const runner = createDebugRunner({vm: {runtime}, targetKind: 'z80', machineConfig: config, ownsRunner, bootMedia: {
             slot: 'rom', bytes, wiredZ80Board: wiredBoard,
             ...(wiredBoard ? {} : {machineConfigZ80: {clockHz: 4_000_000, ...config}})
         }});
@@ -712,6 +721,229 @@ for (const action of ['stop', 'destroy']) {
         assert.equal(clock.pending(), 0);
     });
 }
+
+for (const [command, args] of [
+    ['pause', []],
+    ['resume', []],
+    ['step', ['insn']],
+    ['setSpeed', [2]],
+    ['resetCpu', []],
+    ['loadRom', [Uint8Array.of(0x76), 0]],
+]) {
+    test(`a retired Z80 runner refuses ${command} before its board is replaced`, async t => {
+        const {board, runtime, clock, createRunner} = z80RunBoardFixture(t);
+        const owner = createRunnerOwnership();
+        const claim = owner.claim();
+        const runner = createRunner(board, () => owner.isCurrent(claim));
+        await runner.start({paused: command !== 'pause'});
+        const phase = command === 'pause' ? 'running' : 'paused';
+        assert.equal(runner.state().phase, phase, runner.state().message);
+        const time = runner.timeMs();
+        owner.release();
+        assert.equal(runtime.bwRunBoard, board, 'the previous runner still has its board during handoff');
+        assert.equal(runner[command](...args).code, 'cancelled');
+        assert.equal(runner.state().phase, phase);
+        clock.advance();
+        assert.equal(runner.timeMs(), time);
+        assert.equal(clock.pending(), 0);
+    });
+}
+
+test('a replaced runner cannot start again while awaiting teardown', async t => {
+    const {board, runtime, createRunner} = z80RunBoardFixture(t);
+    const owner = createRunnerOwnership();
+    const claim = owner.claim();
+    const runner = createRunner(board, () => owner.isCurrent(claim));
+    await runner.start({paused: true});
+    assert.equal(runner.state().phase, 'paused', runner.state().message);
+    runner.stop();
+    owner.release();
+    assert.deepEqual(await runner.start(), {accepted: false, code: 'cancelled'});
+    assert.equal(runtime.bwRunBoard, undefined);
+});
+
+test('a retired CARDIAC controller cannot queue cards or reset the program', async t => {
+    const owner = createRunnerOwnership();
+    const claim = owner.claim();
+    const runner = createDebugRunner({targetKind: 'cardiac', ownsRunner: () => owner.isCurrent(claim)});
+    t.after(() => runner.destroy());
+    await runner.start({paused: true});
+    assert.equal(runner.state().phase, 'paused', runner.state().message);
+    const before = runner.cardiacControl('enqueueInput', [21]);
+    owner.release();
+    assert.throws(() => runner.cardiacControl('enqueueInput', [42]), /no longer active/);
+    assert.throws(() => runner.cardiacControl('reset'), /no longer active/);
+    assert.deepEqual(runner.cardiacSnapshot(), before);
+});
+
+for (const retire of ['panel release', 'runner destruction']) {
+    test(`a captured CP/M console rejects input after ${retire}`, async t => {
+        const owner = createRunnerOwnership();
+        const claim = owner.claim();
+        const runner = createDebugRunner({targetKind: 'z80', ownsRunner: () => owner.isCurrent(claim),
+            bootMedia: {slot: 'com', profile: 'cpm', bytes: Uint8Array.of(0xc9)}});
+        t.after(() => runner.destroy());
+        await runner.start({paused: true});
+        assert.equal(runner.state().phase, 'paused', runner.state().message);
+        const send = runner.sendSerial;
+        assert.equal(send('x'), true);
+        if (retire === 'panel release') owner.release();
+        else runner.destroy();
+        assert.equal(send('y'), false);
+    });
+}
+
+test('a captured serial callback refuses input after another runner takes the board', async t => {
+    const {circuit} = z80UsbFifoBench();
+    const runtime = {circuitBoard: circuit.board};
+    const createRunner = () => createDebugRunner({vm: {runtime}, targetKind: 'z80',
+        bootMedia: {slot: 'com', profile: 'cpm', bytes: Uint8Array.of(0xc9)}});
+    const old = createRunner(), current = createRunner();
+    t.after(() => { old.destroy(); current.destroy(); });
+    await old.start({paused: true});
+    assert.equal(old.state().phase, 'paused', old.state().message);
+    const send = old.sendSerial;
+    assert.equal(send('x'), true);
+    await current.start({paused: true});
+    assert.equal(current.state().phase, 'paused', current.state().message);
+    assert.equal(current.board(), old.board());
+    assert.equal(runtime.bwRunBoard, circuit.board);
+    assert.equal(send('y'), false);
+    assert.equal(current.sendSerial('z'), true);
+});
+
+test('retired XT keyboard and UART callbacks refuse bytes at the front of their queues', async t => {
+    const owner = createRunnerOwnership();
+    const claim = owner.claim();
+    const bytes = readFileSync(new URL('i8086-bios.bin', roms));
+    const machineConfig8086 = {...PCXT8086, chips: [...PCXT8086.chips,
+        {kind: 'uart16550', name: 'uart1', at: 0x3f8, irq: 4}]};
+    const runner = createDebugRunner({targetKind: 'i8086', ownsRunner: () => owner.isCurrent(claim),
+        bootMedia: {slot: 'rom', i8086Hardware: 'virtual', bytes, machineConfig8086}});
+    t.after(() => runner.destroy());
+    await runner.start({paused: true});
+    assert.equal(runner.state().phase, 'paused', runner.state().message);
+    const {keyIn, sendSerial} = runner;
+    assert.equal(keyIn(0x20), true);
+    assert.equal(sendSerial(0x41), true);
+    owner.claim();
+    assert.equal(keyIn(0xa0), false);
+    assert.equal(sendSerial(0x42), false);
+});
+
+test('a retained AT mouse callback refuses packets once its panel is replaced', async t => {
+    const owner = createRunnerOwnership();
+    const claim = owner.claim();
+    const machineConfig8086 = {...PCAT80286, a20: {...PCAT80286.a20, mouse: true}};
+    const runner = createDebugRunner({targetKind: 'i80286', ownsRunner: () => owner.isCurrent(claim),
+        bootMedia: {slot: 'rom', i8086Hardware: 'virtual', machineConfig8086,
+            bytes: readFileSync(new URL('i8086-bios.bin', roms))}});
+    t.after(() => runner.destroy());
+    await runner.start({paused: true});
+    assert.equal(runner.state().phase, 'paused', runner.state().message);
+    const mouse = runner.mouseIn;
+    assert.equal(typeof mouse, 'function');
+    owner.claim();
+    assert.equal(mouse({dx: 1, dy: 2, buttons: 1}), false);
+});
+
+test('a queued frame from a superseded Z80 runner leaves the shared board clock to its successor', async t => {
+    const {board, runtime, clock, createRunner} = z80RunBoardFixture(t);
+    const previous = createRunner(board);
+    const current = createRunner(board);
+    await previous.start();
+    await current.start();
+    assert.equal(clock.pending(), 2, 'both callbacks were queued before the handoff');
+    const before = previous.timeMs();
+    for (let frame = 0; frame < 3; frame++) clock.advance();
+    assert.equal(previous.timeMs(), before);
+    assert.ok(current.timeMs() > 0);
+    assert.equal(previous.state().phase, 'idle');
+    assert.equal(runtime.bwRunBoard, board);
+    assert.equal(clock.pending(), 1);
+});
+
+for (const [command, args] of [
+    ['resume', []], ['step', []], ['stepInstruction', []], ['stepCycle', []],
+    ['runToAddress', [0]], ['resetCpu', []], ['loadRom', [Uint8Array.of(0)]], ['start', []]
+]) {
+    test(`a superseded Z80 runner refuses ${command} before changing its machine`, async t => {
+        const {board, runtime, clock, createRunner} = z80RunBoardFixture(t);
+        const previous = createRunner(board);
+        const current = createRunner(board);
+        await previous.start({paused: true});
+        await current.start({paused: true});
+        const originalTime = previous.timeMs();
+        const originalPc = previous.inspect().regs.pc;
+        const result = await previous[command](...args);
+        assert.equal(result.code, 'circuit-owned');
+        assert.equal(previous.timeMs(), originalTime);
+        assert.equal(previous.inspect().regs.pc, originalPc);
+        assert.equal(runtime.bwRunBoard, board);
+        assert.equal(clock.pending(), 0);
+    });
+}
+
+test('a superseded wired debugger refuses history mutations before looking up or restoring a checkpoint', async t => {
+    const {board, runtime, clock, createRunner} = z80RunBoardFixture(t);
+    const previous = createRunner(board);
+    const current = createRunner(board);
+    await previous.start({paused: true});
+    await current.start({paused: true});
+    const oldTime = previous.timeMs();
+    for (const [command, args] of [
+        ['restoreDebugCheckpoint', [0]], ['activateDebugBranch', [{branchId: 'main', eventCursor: 0}]],
+        ['reverseDebugToEvent', [0]], ['reverseDebugToCycle', [0]],
+        ['reverseStepDebugInstruction', []], ['reverseStepDebugCycle', []],
+        ['reverseContinueDebug', []], ['seekSelectedDebugEvent', []],
+        ['startDebugBisection', []], ['restoreCorrelatedDebugTargets', []]
+    ]) {
+        assert.equal((await previous[command](...args)).code, 'circuit-owned', command);
+    }
+    assert.equal(runtime.bwRunBoard, board);
+    assert.equal(previous.timeMs(), oldTime);
+    assert.equal(current.state().phase, 'paused');
+    assert.equal(clock.pending(), 0);
+});
+
+test('releasing the board does not let a superseded debugger resume by itself', async t => {
+    const {board, runtime, clock, createRunner} = z80RunBoardFixture(t);
+    const previous = createRunner(board);
+    const current = createRunner(board);
+    await previous.start({paused: true});
+    await current.start({paused: true});
+    current.stop();
+    assert.equal(runtime.bwRunBoard, undefined);
+    assert.equal(previous.resume().code, 'circuit-owned');
+    assert.equal((await previous.start()).code, 'circuit-owned');
+    assert.equal(clock.pending(), 0);
+    await current.start({paused: true});
+    assert.equal(current.state().phase, 'paused', current.state().message);
+    assert.equal(runtime.bwRunBoard, board);
+});
+
+test('Stop on a superseded 65C02 runner skips the CPU reset on the borrowed board', async t => {
+    const {files, circuit, config} = bench('eater6502-vdp-hello');
+    const board = circuit.board;
+    const runtime = {circuitBoard: board};
+    const bytes = readFileSync(new URL(files.rom, examples));
+    const createRunner = () => createDebugRunner({
+        vm: {runtime}, targetKind: 'eater6502', machineConfig: config,
+        bootMedia: {slot: 'rom', wired6502Board: board, bytes}
+    });
+    const previous = createRunner();
+    const current = createRunner();
+    t.after(() => { previous.destroy(); current.destroy(); });
+    await previous.start({paused: true});
+    await current.start({paused: true});
+    const oldTime = previous.timeMs();
+    const currentTime = current.timeMs();
+    previous.stop();
+    assert.equal(previous.timeMs(), oldTime, 'the 65C02 reset sequence would advance its clock');
+    assert.equal(current.timeMs(), currentTime);
+    assert.equal(runtime.bwRunBoard, board);
+    assert.equal(previous.state().phase, 'idle');
+});
 
 test('stopping a virtual Z80 run preserves the wired run board on the same VM', async t => {
     const {board, runtime, clock, createRunner} = z80RunBoardFixture(t);

@@ -17,7 +17,8 @@ test('the Spectrum runner captures guest RAM and refuses retired sessions', asyn
     const before = [globalThis.requestAnimationFrame, globalThis.cancelAnimationFrame];
     globalThis.requestAnimationFrame = fn => { next = fn; return 1; };
     globalThis.cancelAnimationFrame = () => { next = null; };
-    const runner = createDebugRunner({targetKind: 'z80', bootMedia: boot('zx48')});
+    let ownsRunner = true;
+    const runner = createDebugRunner({targetKind: 'z80', bootMedia: boot('zx48'), ownsRunner: () => ownsRunner});
     try {
         await runner.start({paused: true});
         assert.equal(runner.state().phase, 'paused');
@@ -35,6 +36,8 @@ test('the Spectrum runner captures guest RAM and refuses retired sessions', asyn
         assert.equal(restored.cpu.a, 0x42);
         assert.deepEqual(capture(), snapshot);
 
+        ownsRunner = false;
+        assert.throws(capture, /session has ended/, 'a retained screen cannot save a deselected runner');
         runner.destroy();
         assert.throws(capture, /session has ended/);
     } finally {

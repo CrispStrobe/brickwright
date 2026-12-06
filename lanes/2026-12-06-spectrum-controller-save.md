@@ -16,3 +16,9 @@ rendered Save snapshot action, native download handoff, retired exports, and
 boot, PRINT 42 survived a Controller capture and a cold restore, followed by
 PRINT 87 on the restored machine. Four tracked mirrors match their overlays.
 The 48K reset-vector guard is temporary until bw-board #848 is adopted.
+
+Current-main reconciliation keeps the Spectrum keyboard's ownership guard
+and applies the same runner ownership check at snapshot capture. A retained
+screen could still save after deselection without that check. The new
+regression reproduced it and all 32 focused controls now pass. The separate
+CARDIAC browser fixture fix is in Brickwright #2459.

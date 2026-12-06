@@ -19,7 +19,7 @@ function fixture () {
     const method = between('        async snapshotAtaMaster()', '\n\n        /** Move the PC.');
     const stop = between('        stop() {', '\n\n        setSpeed');
     const destroy = between('        destroy({preserveRuntime = false} = {}) {', '\n    };');
-    const publication = between('    function publishRunBoard()', '    const runner = {');
+    const publication = between('    function runBoardUnavailable()', '    const runner = {');
     const attach = between('    async function attach(built) {', '        const device =');
     vm.runInContext(`
         ${declarations}

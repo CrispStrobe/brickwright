@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {ackActionPrefix, ackInAppRoutes} from './bw-lang/ack.js';
 import {ACK_EM_MODELS} from '../../static/ack-em22/runtime.mjs';
+import {crispLibPascalCrcSource} from './code-example-pascal-crc.js';
 import {ackClassicConsoleLessons, ackRetroConsoleLessons} from './code-example-ack-frontends.js';
 
 const emPrograms = {
@@ -162,5 +163,15 @@ const frontendExamples = [...Object.keys(ACK_EM_MODELS), 'emvm'].flatMap(platfor
             routes: [`ack:${platform}`], runProfile: `${ackActionPrefix(route, null)}-run`}];
     }));
 });
+
+const pascalEm44 = ackInAppRoutes('pascal').find(route => route.platform === 'em44');
+if (pascalEm44) {
+    const id = 'pascal-crisplib-crc16-em44';
+    frontendExamples.push({
+        id, key: `code:${id}`, title: {en: 'CRC-16 checksum (CrispLib)', de: 'CRC-16-Prüfsumme (CrispLib)'},
+        language: 'pascal', kind: 'stage', origin: 'code', source: crispLibPascalCrcSource,
+        routes: ['ack:em44'], runProfile: `${ackActionPrefix(pascalEm44, null)}-run`, pascalProvider: 'standalone-pascal'
+    });
+}
 
 export default [...frontendExamples, ...moduleExamples];

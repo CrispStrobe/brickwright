@@ -353,10 +353,30 @@ print(isqrt(32760), isqrt(32761), isqrt(32768))
 
 Out-of-range integers return `-1`. JavaScript accepts integer `Number` values and Python accepts `int` values. Booleans, fractions and strings raise `TypeError`. Both workers load the same embedded C89 WebAssembly provider on their first valid call.
 
+## Decode a packed BCD byte
+
+Use `crispLib.bcdDecode(value)` in JavaScript or import `bcd_decode` from
+`crisplib` in Python. Each nibble holds a decimal digit. For example, the
+clock-register bytes `0x23` and `0x59` decode to 23 hours and 59 minutes.
+
+```js
+const minutes = crispLib.bcdDecode(0x23) * 60 + crispLib.bcdDecode(0x59);
+console.log(minutes); // 1439
+```
+
+```python
+from crisplib import bcd_decode
+print(bcd_decode(0x23) * 60 + bcd_decode(0x59))  # 1439
+```
+
+An integer outside 0–255 or a byte with a nibble above 9 returns `-1`.
+Both languages raise a type error for booleans, strings and fractional values.
+
 ## Updating the embedded module
 
-The portable implementation, generator and upstream inventory are pinned to
-[CrispLib 3fa1ec9b](https://github.com/CrispStrobe/CrispLib/tree/3fa1ec9b6d5bdee8f05d743d336aaaf55225555b).
+The portable implementation and generator are pinned to
+[CrispLib dce4d30](https://github.com/CrispStrobe/CrispLib/tree/dce4d30a3016d1b6c95682b716431edf36b9539a).
+This revision combines the existing worker SDK with the packed BCD provider.
 Use the LLVM installation from Emscripten SDK 4.0.23 for an identical build.
 Run the following from the Brickwright checkout with `CRISPLIB` set to
 the pinned source directory and `WASM_CC` set to that SDK's Clang executable.
