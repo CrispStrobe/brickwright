@@ -54,6 +54,7 @@ covers these routes as of 6 December 2026
 | Pico (rp2040js) | C | GCC DWARF (stc-compiler `rp2040` with `lines`), exception-aware M0+ machine |
 | Code console | Python (Skulpt) | per-statement debug hook, live pause |
 | Z80 bench | C | SDCC `.cdb` line rows (stc-compiler `z80` with `lines`) |
+| Eater 6502 (virtual) | C | cc65 debug file (`eater6502` with `lines`): `line type=1` rows over segment spans |
 | CP/M library program (sieve) | C | `z80-cpm` with `lines`: `.cdb` rows at absolute TPA addresses |
 | ZX Spectrum 48K / 128K | C, CrispBASIC | the same rows (BASIC through `#line`), bound to the boot ROM page through `runMachineConfig` |
 | CP1 | its own two-level step model | — |
@@ -73,9 +74,10 @@ Remaining gaps, in the order they will be taken
 3. **ACK native CP/M and DOS** (all ACK languages and CrispBASIC): `-NL`
    already stores each line number to `hol0`; a write watch on it feeds the
    line-event core.
-4. **6502**: Eater C through `cc65 -g`/`ld65 --dbgfile`; then Cowgol native
-   backends (they drop `LINE`) and KIM-1 BASIC, which also needs a debugger
-   surface instead of its standalone terminal.
+4. **6502, rest**: Eater C is built (cc65 `-g`/`ld65 --dbgfile`, stc-compiler
+   #34; Resume from a breakpoint needs bw-board #853). Remaining: the wired
+   Eater board, Cowgol native backends (they drop `LINE`) and KIM-1 BASIC,
+   which also needs a debugger surface instead of its standalone terminal.
 5. **Other host-run languages** on the line-event core: JavaScript (statement
    instrumentation with replay), Logo (`#line` from logoc gives the EM route),
    the CrispBASIC WASM interpreter (a host line import), Pascal-P5.

@@ -56,6 +56,7 @@ import {picoBasicAtPrompt, picoBasicConsoleSpec} from '../bw-machines/pico-basic
 import {mountPicoFlashStorage} from '../bw-machines/pico-basic-flash.js';
 import {createEngineeringInputRoute} from './engineering-input-route.js';
 import {cpmFileName} from './cpm-z80.js';
+import {createM6502SourceMachine, m6502RomImageText} from './m6502-source-machine.js';
 import { canRecordDebugInput } from 'bw-board/debug-replay-contract.js';
 import { createTrace, IO_SFRS, TIMER_SFRS } from './trace.js';
 import {createDebugFoundation, subscribeDebugTargetEvents} from './debug-foundation.js';
@@ -3508,6 +3509,13 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             if (errors.length) throw new Error(`sd-image: ${errors[0].error}`);
         }
         wireMachineBench(result, createDebugSession);
+        // Code's hosted cc65 build carries a source map for exactly this ROM,
+        // which the default map ends at $FFFF.
+        if (bootMedia?.romDebugInfo && targetOpts.rom) {
+            installSourceDebug({debugInfo: bootMedia.romDebugInfo,
+                debugImageText: m6502RomImageText(targetOpts.rom, targetOpts.romAt ?? 0x10000 - targetOpts.rom.length),
+                sourceBreakpoints: bootMedia.sourceBreakpoints}, '6502', () => createM6502SourceMachine(target));
+        }
         if (blink && !blink.led) {
             const via = Object.values(result.adapter.machine.chips).find(chip => Number.isInteger(chip.orb));
             if (!via) throw new Error('Blink requires a 65C22 VIA');

@@ -6033,7 +6033,7 @@ ${pseudo}`;
             }
             // The Pico's SRAM image comes with GCC's line table when the service
             // offers one (stc-compiler `lines`); an older service ignores the key.
-            if (route.target === 'rp2040') options.lines = true;
+            if (route.target === 'rp2040' || route.target === 'eater6502') options.lines = true;
             const built = await this.hostedCompileC(source, route.target, route.format, 'c', options, build.signal);
             if (!build.current()) { build.finish(); return; }
             const bytes = Uint8Array.from(atob(built.base64), character => character.charCodeAt(0));
@@ -6060,6 +6060,23 @@ ${pseudo}`;
                     detail.firmware.sourceBreakpoints = [...this.state.ideBreakpoints];
                 } catch (error) {
                     console.warn('No source map for this Pico image:', error.message);
+                }
+            }
+            if (route.target === 'eater6502' && !detail.wired6502Board && built.lines?.format === 'cc65-dbg' &&
+                typeof built.lines.dbg === 'string') {
+                try {
+                    const [{lineSitesFromCc65Dbg}, {m6502RomImageText}] = await Promise.all([
+                        import('../../lib/cc65-dbg-sites.js'), import('../../lib/bw-debug/m6502-source-machine.js')]);
+                    const origin = Number.isInteger(built.origin) ? built.origin : 0x8000;
+                    const file = built.lines.file || 'main.c';
+                    const sites = lineSitesFromCc65Dbg(built.lines.dbg, {file, imageStart: origin,
+                        imageEnd: origin + bytes.length});
+                    detail.debugInfo = firmwareLineDebugInfo(sites, {source: this.codeSourceDebugIdentity(source, 'c'),
+                        imageText: m6502RomImageText(bytes, origin), authoredFile: file, architecture: '6502',
+                        producer: 'cc65-dbg', imageFormat: 'm6502-rom'});
+                    detail.sourceBreakpoints = [...(this.state.ideBreakpoints || [])];
+                } catch (error) {
+                    console.warn('No source map for this 6502 image:', error.message);
                 }
             }
         } catch (error) {

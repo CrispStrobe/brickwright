@@ -522,7 +522,7 @@ class DebugPanel extends React.Component {
             riscvImage: riscvImage || null,
             riscvEcallTraps: riscvEcallTraps || false,
             riscvDebugInfo: riscvImage && riscvDebugInfo || null,
-            romDebugInfo: !riscvImage && kind === 'z80' && bytes && romDebugInfo || null,
+            romDebugInfo: !riscvImage && ['z80', 'eater6502'].includes(kind) && bytes && romDebugInfo || null,
             sourceBreakpoints: (riscvImage || romDebugInfo) && Array.isArray(sourceBreakpoints) ? sourceBreakpoints : null,
             linuxInitrd: linuxInitrd
                 ? (linuxInitrd instanceof Uint8Array ? linuxInitrd : new Uint8Array(linuxInitrd)) : null,
@@ -809,8 +809,8 @@ class DebugPanel extends React.Component {
             kind: target === 'z80' ? 'z80'
                 : target === 'i8086' ? 'i8086' : 'eater6502',
             name: 'assembled image', asmBlink: e.detail?.asmBlink, codeRoute: e.detail?.codeRoute,
-            // A hosted SDCC build's source map (pseudocode-importer runCOnZ80).
-            ...(target === 'z80' && e.detail?.debugInfo ? {
+            // A hosted SDCC or cc65 build's source map (runCOnZ80, the Eater C route).
+            ...(target !== 'i8086' && e.detail?.debugInfo ? {
                 romDebugInfo: e.detail.debugInfo, sourceBreakpoints: e.detail.sourceBreakpoints || null
             } : {}),
             keepCircuitView: e.detail?.keepCircuitView,

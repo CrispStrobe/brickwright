@@ -330,6 +330,18 @@ The edited CP/M library program (the sieve) builds with `z80-cpm` and
 full CP/M system loads it ([fixture](../test/fixtures/z80-cpm-sdcc/)).
 Pseudocode on the wired bench does not request lines yet.
 
+**C on the Eater 6502 (cc65)**: Run asks the service's `eater6502` build for
+`lines`. cc65 and ca65 run with `-g` and ld65 writes its debug file; the
+[reader](../overlay/scratch-gui/src/lib/cc65-dbg-sites.js) places each C line
+(`line … type=1`) on its segment spans, the narrowest span owning a byte. The
+[6502 machine](../overlay/scratch-gui/src/lib/bw-debug/m6502-source-machine.js)
+orders frames by the hardware stack (JSR pushes two bytes; RTS and RTI return;
+an interrupt's three-byte push runs natively); cc65's software stack holds only
+locals. The map binds to the ROM at $8000 on the virtual board; the wired
+board does not carry it yet. Resume and Step from a breakpoint need bw-board
+#853 ([test](../test/m6502-source-debug.test.mjs), fixture in
+`test/fixtures/eater6502-c-cc65/`).
+
 **Python in the console (Skulpt)**: Run with breakpoints set starts the
 program under source debugging. The worker compiles it with Skulpt's
 `debugging` option, so every statement first asks `Sk.breakpoints`. The
