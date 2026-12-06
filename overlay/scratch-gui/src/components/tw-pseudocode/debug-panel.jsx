@@ -929,6 +929,7 @@ class DebugPanel extends React.Component {
         }
         this._lastMediaDetail = null;
         this._lastAsmDetail = null;
+        this._suspendedCp1Media = null;
         this._bootMedia = null;
         this._codeFirmware = false;
         this._userFirmware = null;
