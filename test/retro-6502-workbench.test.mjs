@@ -577,48 +577,96 @@ test('the wired Z80 runner waits for Run and drives the same breadboard after lo
     }
 });
 
-test('a queued Z80 ROM refuses a replacement board before CPU execution', async t => {
-    const original = z80UsbFifoBench().circuit;
-    const replacement = z80UsbFifoBench().circuit;
-    const machineConfig = extractZ80Machine({parts: original.parts, wires: original.wires.map(flatWire)});
+function wiredRomFixture (t, targetKind, exampleId, boardKey, extract) {
+    if (targetKind === 'i8086') {
+        for (const kind of ['i8255', '74hc138', '74hc04']) {
+            registerSidecar(json(cui, `./parts-data/${kind}.json`));
+        }
+    }
+    const files = exampleId ? index.find(item => item.id === exampleId).files : null;
+    const loadCircuit = files ? () => Circuit.fromJSON(json(examples, files.circuit)) : () => z80UsbFifoBench().circuit;
+    const original = loadCircuit();
+    const replacement = loadCircuit();
+    const machineConfig = extract({parts: original.parts, wires: original.wires.map(flatWire)});
     assert.ok(machineConfig.ok, machineConfig.reasons.join(', '));
-    const runtime = {circuitBoard: replacement.board};
     const clock = frameClock(t);
-    const runner = createDebugRunner({vm: {runtime}, targetKind: 'z80', machineConfig,
-        bootMedia: {slot: 'rom', wiredZ80Board: original.board, bytes: readFileSync(new URL('z80-mirror.bin', roms))}});
+    const runtime = {circuitBoard: original.board};
+    const runner = createDebugRunner({vm: {runtime}, targetKind, machineConfig, bootMedia: {
+        slot: 'rom', [boardKey]: original.board,
+        bytes: readFileSync(files ? new URL(files.rom, examples) : new URL('z80-mirror.bin', roms)),
+        ...(targetKind === 'i8086' ? {i8086Hardware: 'wired'} : {})
+    }});
     t.after(() => runner.destroy());
-    await runner.start();
-    assert.equal(runner.state().phase, 'error');
-    assert.match(runner.state().message, /Z80 circuit changed before boot/);
-    assert.equal(runtime.bwRunBoard, undefined);
-    assert.equal(clock.pending(), 0);
-});
+    return {original: original.board, replacement: replacement.board, runner, runtime, clock};
+}
 
 for (const [label, targetKind, exampleId, boardKey, extract] of [
     ['65C02', 'eater6502', 'eater6502-vdp-hello', 'wired6502Board', extract6502Machine],
+    ['Z80', 'z80', null, 'wiredZ80Board', extractZ80Machine],
     ['8086', 'i8086', 'i8086-blink', 'wired8086Board', extract8086Machine]
 ]) {
+    const fixture = t => wiredRomFixture(t, targetKind, exampleId, boardKey, extract);
+    const boardChanged = new RegExp(`${label} circuit changed before boot`);
+
     test(`a queued ${label} ROM refuses an equivalent replacement board before CPU execution`, async t => {
-        const {files} = index.find(item => item.id === exampleId);
-        if (targetKind === 'i8086') {
-            for (const kind of ['i8255', '74hc138', '74hc04']) {
-                registerSidecar(json(cui, `./parts-data/${kind}.json`));
-            }
-        }
-        const original = Circuit.fromJSON(json(examples, files.circuit));
-        const replacement = Circuit.fromJSON(json(examples, files.circuit));
-        const machineConfig = extract({parts: original.parts, wires: original.wires.map(flatWire)});
-        assert.ok(machineConfig.ok, machineConfig.reasons.join(', '));
-        const runtime = {circuitBoard: replacement.board};
-        const clock = frameClock(t);
-        const runner = createDebugRunner({vm: {runtime}, targetKind, machineConfig, bootMedia: {
-            slot: 'rom', [boardKey]: original.board, bytes: readFileSync(new URL(files.rom, examples)),
-            ...(targetKind === 'i8086' ? {i8086Hardware: 'wired'} : {})
-        }});
-        t.after(() => runner.destroy());
+        const {replacement, runner, runtime, clock} = fixture(t);
+        runtime.circuitBoard = replacement;
         await runner.start();
         assert.equal(runner.state().phase, 'error');
-        assert.match(runner.state().message, new RegExp(`${label} circuit changed before boot`));
+        assert.match(runner.state().message, boardChanged);
+        assert.equal(runtime.bwRunBoard, undefined);
+        assert.equal(clock.pending(), 0);
+    });
+
+    for (const retireRunner of [false, true]) {
+        const action = retireRunner ? 'debugger teardown' : 'circuit swap';
+        test(`a ${label} target awaiting construction leaves the original board alone after ${action}`, async t => {
+            const {original, replacement, runner, runtime, clock} = fixture(t);
+            const io = [];
+            for (const method of ['setPin', 'advanceTo', 'readPin', 'getDeviceState']) {
+                const originalMethod = original[method].bind(original);
+                original[method] = (...args) => {
+                    io.push(method);
+                    return originalMethod(...args);
+                };
+            }
+            // Let the old circuit pass preflight, then switch as the factory yields.
+            let current = original;
+            let acquisition = true;
+            Object.defineProperty(runtime, 'circuitBoard', {get () {
+                if (acquisition) {
+                    acquisition = false;
+                    queueMicrotask(() => {
+                        current = replacement;
+                        if (retireRunner) runner.destroy();
+                    });
+                }
+                return current;
+            }});
+            const result = await runner.start();
+            assert.equal(runtime.circuitBoard, replacement);
+            if (retireRunner) assert.equal(result.accepted, false);
+            else {
+                assert.equal(runner.state().phase, 'error');
+                assert.match(runner.state().message, boardChanged);
+            }
+            assert.deepEqual(io, [], 'an abandoned target must never reset or read the old board');
+            assert.equal(runner.board(), null);
+            assert.equal(runtime.bwRunBoard, undefined);
+            assert.equal(clock.pending(), 0);
+        });
+    }
+
+    test(`a stopped wired ${label} debugger cannot restart after the circuit changes`, async t => {
+        const {original, replacement, runner, runtime, clock} = fixture(t);
+        await runner.start({paused: true});
+        assert.equal(runner.state().phase, 'paused', runner.state().message);
+        assert.equal(runtime.bwRunBoard, original);
+        runner.stop();
+        runtime.circuitBoard = replacement;
+        await runner.start();
+        assert.equal(runner.state().phase, 'error');
+        assert.match(runner.state().message, boardChanged);
         assert.equal(runtime.bwRunBoard, undefined);
         assert.equal(clock.pending(), 0);
     });
