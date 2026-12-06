@@ -191,7 +191,7 @@ export default function MachineConsole({widget, keyIn, serialIn, mouseIn, keyboa
                     const bytes = await captureSpectrumSnapshot();
                     if (isCurrent()) {
                         await downloadBlob('spectrum-session.z80', new Blob([bytes], {type: 'application/octet-stream'}),
-                            {allowBrowserShare: false});
+                            {allowBrowserShare: false, isCurrent});
                     }
                 }) : captureFloppy && (() => runExport(isCurrent =>
                     saveDiskImage('freedos-session.img', captureFloppy(), isCurrent)))} exportBusy={exportBusy} />

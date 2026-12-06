@@ -22,3 +22,10 @@ and applies the same runner ownership check at snapshot capture. A retained
 screen could still save after deselection without that check. The new
 regression reproduced it and all 32 focused controls now pass. The separate
 CARDIAC browser fixture fix is in Brickwright #2459.
+
+The Controller now passes session ownership into the native snapshot download
+helper from Brickwright #2465. A rendered regression replaces the machine
+while native staging is pending. Before the fix it invoked both share and
+Save As for the retired machine. The combined tree passed all 22 focused
+Controller and download tests and both headless Spectrum runner tests with
+the pinned bw-board. Hosted qualification is pending.
