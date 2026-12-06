@@ -521,7 +521,8 @@ const CircuitHost = new Function('applyBenchTemperature', 'advanceDebugPhase',
         'createEsp32S040InputOwner', 'releaseEsp32S040Input'])}
 }`)(() => {}, (_previous, phase) => ({next: phase, dispatch: false}), () => true, 250);
 const PanelHost = new Function(`return class {
-    ${classMethods(panelClass, ['_teardownRunner', 'onStart', 'runner'])}
+    ${classMethods(panelClass, ['_teardownRunner', '_startRunner', 'onStart', 'onStop', 'runner',
+        '_onMediaLoad', '_bootFromMedia', '_ownsCodeMedia', '_onAsmRomReady', '_runSketch'])}
 }`)();
 function panelHost () {
     const panel = new PanelHost();
@@ -529,6 +530,10 @@ function panelHost () {
     panel.props = {};
     panel._runnerOwnership = createRunnerOwnership();
     panel.releaseSamdButtons = panel._invalidateHddDownload = panel._mouseLeave = () => {};
+    panel.setState = (patch, done) => {
+        Object.assign(panel.state, patch);
+        done?.();
+    };
     return panel;
 }
 
@@ -607,6 +612,125 @@ for (const pauseAt of ['creation', 'start']) {
         assert.deepEqual(events, pauseAt === 'creation' ? ['old:destroy'] : ['old:start', 'old:destroy']);
     });
 }
+
+for (const stage of ['runner creation', 'compilation', 'attachment', 'the first running update']) {
+    test(`Debugger Stop during ${stage} cancels startup and leaves the next Run available`, async () => {
+        const panel = panelHost(), entered = deferred(), release = deferred(), events = [];
+        const old = {
+            async start () {
+                events.push('old:start');
+                panel.state.ui.phase = stage === 'compilation' ? 'building' :
+                    stage === 'attachment' ? 'attaching' : 'running';
+                entered.resolve();
+                await release.promise;
+                if (stage === 'compilation') throw new Error('an obsolete compiler failure');
+            },
+            destroy: () => events.push('old:destroy'),
+            stop: () => assert.fail('startup must be retired')
+        };
+        panel.state.kind = 'labwired';
+        panel._createRunner = async () => {
+            if (stage === 'runner creation') {
+                entered.resolve();
+                await release.promise;
+            } else {
+                panel.state.runner = old;
+            }
+            return old;
+        };
+        panel.mirrorRunnerDisplay = runner => events.push(runner === old ? 'old:mirror' : 'new:mirror');
+        panel._mountGuestTerminal = () => events.push('terminal');
+        const starting = panel.onStart();
+        await entered.promise;
+        panel.onStop();
+        assert.equal(panel.state.ui.phase, 'idle');
+        assert.equal(panel.state.runner, null);
+        assert.equal(panel._runnerPromise, null);
+        const replacement = {async start () {events.push('new:start');}, state: () => ({phase: 'running'})};
+        panel._createRunner = async () => replacement;
+        await panel.onStart();
+        release.resolve();
+        assert.equal(await starting, false);
+        assert.deepEqual(events.filter(event => event.startsWith('old:')),
+            stage === 'runner creation' ? ['old:destroy'] : ['old:start', 'old:destroy']);
+        assert.deepEqual(events.filter(event => !event.startsWith('old:')), ['new:start', 'new:mirror', 'terminal']);
+    });
+}
+
+test('Stop cancels a gallery ROM completion and retains the selected image', async () => {
+    const panel = panelHost(), entered = deferred(), release = deferred(), events = [];
+    const detail = {kind: 'z80', slotId: 'rom', bytes: Uint8Array.of(0x42), bootCompletion: {
+        resolve: () => assert.fail('stopped boot completed'),
+        reject: () => assert.fail('stopped boot reported an error'),
+        cancel: () => events.push('cancel')
+    }};
+    panel._createRunner = async () => ({
+        async start () { entered.resolve(); await release.promise; },
+        destroy: () => events.push('destroy')
+    });
+    const starting = panel._onMediaLoad({detail});
+    await entered.promise;
+    panel.onStop();
+    release.resolve();
+    await starting;
+    assert.deepEqual(events, ['destroy', 'cancel']);
+    assert.equal(panel._bootMedia.bytes, detail.bytes);
+    assert.equal(panel.state.ui.phase, 'idle');
+    assert.equal(await panel._bootFromMedia({detail}), false, 'a deferred copy of this delivery cannot start it again');
+});
+
+test('Stop before sketch state commits cancels startup and suppresses the deferred ASM replay', async () => {
+    const panel = panelHost();
+    const commits = [];
+    panel.setState = (patch, done) => commits.push(() => {
+        Object.assign(panel.state, patch);
+        done?.();
+    });
+    let starts = 0;
+    panel.onStart = () => { starts++; };
+    const detail = {format: 'avr-sketch', kind: 'avr8js', firmware: {name: 'Blink', bytes: Uint8Array.of(0)}};
+    const starting = panel._onAsmRomReady({detail});
+    panel.onStop();
+    while (commits.length) commits.shift()();
+    assert.equal(await starting, false);
+    assert.equal(panel._onAsmRomReady({detail}), false);
+    assert.equal(starts, 0);
+    assert.equal(panel._userFirmware, detail.firmware);
+    assert.equal(panel.state.ui.phase, 'idle');
+    const next = panel._onAsmRomReady({detail: {...detail}});
+    while (commits.length) commits.shift()();
+    await next;
+    assert.equal(starts, 1);
+});
+
+test('a failed debugger chunk leaves a retryable launch', async () => {
+    const panel = panelHost();
+    panel._createRunner = async () => { throw new Error('debugger chunk unavailable'); };
+    await assert.rejects(panel.onStart(), /debugger chunk unavailable/);
+    assert.equal(panel.state.ui.phase, 'error');
+    assert.equal(panel._runnerPromise, null);
+    let starts = 0;
+    panel._createRunner = async () => ({
+        async start () { starts++; },
+        state: () => ({phase: 'running'})
+    });
+    panel._mountGuestTerminal = () => {};
+    await panel.onStart();
+    assert.equal(starts, 1);
+});
+
+test('Stop after startup keeps the stopped debugger available for Run', () => {
+    const panel = panelHost();
+    let stops = 0;
+    const runner = {stop: () => { stops++; }, destroy: () => assert.fail('the attached runner can be reused')};
+    panel.state.runner = runner;
+    panel.state.ui.phase = 'running';
+    panel._runnerPromise = Promise.resolve(runner);
+    panel.onStop();
+    assert.equal(stops, 1);
+    assert.equal(panel.state.runner, runner);
+    assert.equal(panel._runnerStoppedExplicitly, true);
+});
 
 test('the current panel runner still starts and mirrors normally, and paused runs resume', async () => {
     const panel = panelHost(), events = [];
