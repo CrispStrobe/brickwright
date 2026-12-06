@@ -14,3 +14,11 @@ passed on the pinned dependencies. Headless runs of the verified OpenSE BASIC
 ROM in both sizes typed PRINT 42 and verified the result with zero pin or
 clock calls on the open circuit. The explicit wired Z80 regression observed
 the expected OUT edge and Circuit clock advancement.
+
+Reconciled with main at 910290648 and included the shared CARDIAC routing
+fixture repair from Brickwright #2459. The original fixture reproduced the
+hosted failure because it omitted the debugger retirement method. The
+current-main runner still reproduced both virtual Spectrum isolation failures,
+while the explicit wired Z80 control passed. All 27 focused checks passed
+with the pinned Board dependency and hosted assembler and SDCC enabled.
+The runner mirror matches. Hosted qualification of the new head is pending.
