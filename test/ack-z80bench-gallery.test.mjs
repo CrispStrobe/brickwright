@@ -50,7 +50,9 @@ for (const [platform, languages] of Object.entries({z80bench: ['c', 'pascal', 'm
                         output.push(byte);
                         write(register, byte);
                     };
-                    for (let step = 0; step < 100; step++) adapter.advanceNs(10_000_000);
+                    const {machine} = adapter;
+                    while (!machine.cpu.halted && machine.cycles < 10_000_000) machine.step();
+                    assert.ok(machine.cpu.halted, `${example.id} did not reach HALT`);
                     const prefix = `${language}-ack-z80-${platform}-`;
                     assert.ok(example.id.startsWith(prefix), example.id);
                     const oracle = expected.get(example.id.slice(prefix.length));
