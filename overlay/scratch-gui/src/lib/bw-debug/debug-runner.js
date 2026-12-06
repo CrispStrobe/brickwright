@@ -93,7 +93,7 @@ import {DEBUG_SESSION_SNAPSHOT_CODEC, structuredSessionSnapshotCodec} from './se
 import {createDivergenceBisection} from './divergence-bisection.js';
 import {createCorrelatedDebugger} from './correlated-debug.js';
 import {negotiateCycleProvider} from './cycle-provider.js';
-import { setValueResolver } from './hover-values.js';
+import {clearValueResolver, setValueResolver} from './hover-values.js';
 import { instructionLength } from './opcodes.js';
 import {
     LOCAL_8051_TARGETS, compileTargetFor, compileFormatFor,
@@ -650,6 +650,7 @@ export function selectEsp32S040Circuit (sourceBoard, model, mcuId = null) {
 
 let picoTerminalSequence = 0;
 let xv6TerminalSequence = 0;
+const runBoardOwners = new WeakMap();
 
 export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.vercel.app', targetKind = 'emulator', machineConfig = null, bootMedia = null, labwiredChip = null, labwiredBoardVariant = null, esp32S040McuId = null, esp32s3Console = 'uart0', onChange = () => {} }) {
     let session = null;
@@ -1851,8 +1852,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         // part-bound display widget stayed dark and a widget key press
         // reached a board nobody was executing against (owner report,
         // 2026-08-25). Cleared in stop(), announced so the epoch bumps.
-        if (vm && vm.runtime) vm.runtime.bwRunBoard = board;
-        if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('bw-board-ready'));
+        if (!publishRunBoard()) return null;
         adapter.attachBoard(board);
 
         // Serial, both ways, as on the AVR (task B11). The 8051 path had
@@ -1887,8 +1887,6 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
 
         // The block editor asks for hover values through this, because the
         // workspace and the runner are in different component trees.
-        setValueResolver((blockId) => runner.valuesAtBlock(blockId));
-
         // The condition editor (block-menu.js) offers a list of variable names
         // to pick from. It falls back to the stage's Scratch variables, which
         // are CLOSE but not the same list: this one is what the current build
@@ -1896,7 +1894,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         // than offered. Offering a name that is not in the build produces a
         // condition that parses, never fires, and looks like a broken pause
         // point — the exact failure setCondition() warns about.
-        if (vm && vm.runtime) vm.runtime._bwDebugVariables = () => runner.variables();
+        publishDebugVariables();
         symbols = built.symbols;
         variableTable = (symbols?.variables || []).filter((v) => v.space);
         localTable = Array.isArray(built.sourceLocals) ? built.sourceLocals : [];
@@ -2012,8 +2010,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         // part-bound display widget stayed dark and a widget key press
         // reached a board nobody was executing against (owner report,
         // 2026-08-25). Cleared in stop(), announced so the epoch bumps.
-        if (vm && vm.runtime) vm.runtime.bwRunBoard = board;
-        if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('bw-board-ready'));
+        if (!publishRunBoard()) return null;
 
         // The factory creates the adapter, attaches the board, parses the
         // Intel HEX into Uint16Array words, loads the program, and — if
@@ -2083,8 +2080,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         }
 
         // Same value-resolver and variable wiring as the emu8051 path.
-        setValueResolver((blockId) => runner.valuesAtBlock(blockId));
-        if (vm && vm.runtime) vm.runtime._bwDebugVariables = () => runner.variables();
+        publishDebugVariables();
         // Firmware with no symbol table (a picked .hex, a compiled sketch) and
         // a project with no pin declarations are both legitimate here: the
         // image runs, pins/board/serial/stepping work, and only the
@@ -2143,8 +2139,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         // part-bound display widget stayed dark and a widget key press
         // reached a board nobody was executing against (owner report,
         // 2026-08-25). Cleared in stop(), announced so the epoch bumps.
-        if (vm && vm.runtime) vm.runtime.bwRunBoard = board;
-        if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('bw-board-ready'));
+        if (!publishRunBoard()) return null;
 
         // Convert raw binary to Uint16Array halfwords (Thumb).
         // The compile response returns base64 of the raw SRAM image.
@@ -2179,8 +2174,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         }
 
         // Value resolver and variable wiring — same as AVR.
-        setValueResolver((blockId) => runner.valuesAtBlock(blockId));
-        if (vm && vm.runtime) vm.runtime._bwDebugVariables = () => runner.variables();
+        publishDebugVariables();
         symbols = built.symbols;
         variableTable = (symbols && symbols.variables || []).filter((v) => v.space);
         localTable = [];
@@ -2257,8 +2251,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         board = new BoardImpl(3.3);
         board.setNetlist(netlist.parts, netlist.nets);
         board.setPower(true);
-        if (vm && vm.runtime) vm.runtime.bwRunBoard = board;
-        if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('bw-board-ready'));
+        if (!publishRunBoard()) return null;
 
         // Boot from flash: stage 2 first, exactly as silicon does. resetToProgram
         // restores THIS entry (bootFromFlash sets entryPC = FLASH_BASE), so the
@@ -2330,8 +2323,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             flashStorage?.tick(performance.now());
         };
 
-        setValueResolver((blockId) => runner.valuesAtBlock(blockId));
-        if (vm && vm.runtime) vm.runtime._bwDebugVariables = () => runner.variables();
+        publishDebugVariables();
         symbols = null;
         variableTable = [];
         localTable = [];
@@ -2444,8 +2436,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         board = new BoardImpl(isAvr ? 5.0 : 3.3);
         board.setNetlist(netlist.parts, netlist.nets);
         board.setPower(true);
-        if (vm && vm.runtime) vm.runtime.bwRunBoard = board;
-        if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('bw-board-ready'));
+        if (!publishRunBoard()) return null;
 
         const program = isAvr
             ? (typeof built.hex === 'string'
@@ -2644,11 +2635,9 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         board = attachedBoard;
         // Use the supplier's confirmed owner, never every matching circuit part.
         runner.esp32S040PartId = lwAdapter.labwiredBoard.mcuId;
-        if (board && vm?.runtime) vm.runtime.bwRunBoard = board;
-        if (board && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('bw-board-ready'));
         // A board-ready listener can synchronously tear the runner down too;
         // the target has not yet been transferred to finishLabwiredAttach.
-        if (destroyed) {
+        if (!publishRunBoard()) {
             release();
             return null;
         }
@@ -2843,7 +2832,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         localTable = [];
         localInfo = null;
         pinTable = pins;
-        if (vm && vm.runtime) vm.runtime._bwDebugVariables = () => runner.variables();
+        publishDebugVariables(false);
 
         installSourceDebug(sourceBuilt, 'thumb', () => createCortexMSourceMachine(target));
 
@@ -2886,8 +2875,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         board.setPower(true);
         // Publish the RUN board — same one-board-one-truth rule as the
         // Pico path above (widget panel binds to the executing board).
-        if (vm && vm.runtime) vm.runtime.bwRunBoard = board;
-        if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('bw-board-ready'));
+        if (!publishRunBoard()) return null;
 
         const program = built.image instanceof Uint8Array ? built.image : null;
         if (!program) throw new Error(`the ${targetKind} build produced no flash image`);
@@ -2929,8 +2917,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             };
         }
 
-        setValueResolver((blockId) => runner.valuesAtBlock(blockId));
-        if (vm && vm.runtime) vm.runtime._bwDebugVariables = () => runner.variables();
+        publishDebugVariables();
         symbols = built.symbols;
         variableTable = (symbols && symbols.variables || []).filter((v) => v.space);
         localTable = [];
@@ -2973,8 +2960,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         board = new BoardImpl(3.3);
         board.setNetlist(netlist.parts, netlist.nets);
         board.setPower(true);
-        if (vm && vm.runtime) vm.runtime.bwRunBoard = board;
-        if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('bw-board-ready'));
+        if (!publishRunBoard()) return null;
 
         const image = built.image instanceof Uint8Array ? built.image : null;
         if (!image) throw new Error('the ESP8266 build produced no flash image');
@@ -2999,8 +2985,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             espSerialInput.write(Uint8Array.from(String(data), char => char.charCodeAt(0)));
         terminalFrame = espSerialInput.flush;
 
-        setValueResolver((blockId) => runner.valuesAtBlock(blockId));
-        if (vm && vm.runtime) vm.runtime._bwDebugVariables = () => runner.variables();
+        publishDebugVariables();
         symbols = built.symbols || null;
         variableTable = (symbols && symbols.variables || []).filter((v) => v.space);
         localTable = [];
@@ -4770,11 +4755,49 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         }
         return [...cp1BreakpointHandles.keys()].sort((a, b) => a - b);
     };
+    function publishRunBoard() {
+        if (!checkMediaLaunch()) return false;
+        const runtime = vm?.runtime;
+        if (runtime && board) {
+            const changed = runtime.bwRunBoard !== board;
+            runBoardOwners.set(runtime, {runner, board});
+            runtime.bwRunBoard = board;
+            if (changed && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('bw-board-ready'));
+        }
+        return checkMediaLaunch();
+    }
+
+    function releaseRunBoard() {
+        const runtime = vm?.runtime;
+        const publication = runtime && runBoardOwners.get(runtime);
+        if (publication?.runner !== runner) return;
+        runBoardOwners.delete(runtime);
+        if (runtime.bwRunBoard !== publication.board) return;
+        delete runtime.bwRunBoard;
+        if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('bw-board-ready'));
+    }
+
+    function readDebugVariables() {
+        return runner.variables();
+    }
+
+    function readBlockValues(blockId) {
+        return runner.valuesAtBlock(blockId);
+    }
+
+    function publishDebugVariables(hover = true) {
+        if (!checkMediaLaunch()) return;
+        const runtime = vm?.runtime;
+        if (runtime && board && (runtime.bwRunBoard !== board || runBoardOwners.get(runtime)?.runner !== runner)) return;
+        if (hover) setValueResolver(readBlockValues);
+        if (runtime) runtime._bwDebugVariables = readDebugVariables;
+    }
+
     function publishBasicSerial(active) {
         const runtime = vm?.runtime;
         const send = runner.sendBasicLine;
         if (!runtime || !send) return;
-        if (active && board && runtime.bwRunBoard === board) {
+        if (active && board && runBoardOwners.get(runtime)?.runner === runner && runtime.bwRunBoard === board) {
             runtime.bwBasicSerial = send;
         } else if (runtime.bwBasicSerial === send) {
             delete runtime.bwBasicSerial;
@@ -4958,7 +4981,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             if (vm?.runtime?.bwCrispBasicSimulation) {
                 throw new Error('Stop BASIC before starting the circuit debugger');
             }
-            if (vm?.runtime?.bwCircuitRunPreparing) throw new Error('Another circuit run is preparing');
+            const pending = vm?.runtime?.bwCircuitRunPreparing;
+            if (pending && !pending.picoSignal?.aborted) throw new Error('Another circuit run is preparing');
             if (destroyed) return {accepted: false, code: 'destroyed'};
             if (!checkMediaLaunch()) return {accepted: false, code: 'cancelled'};
             mediaLaunchSignal?.addEventListener('abort', cancelMediaLaunch, {once: true});
@@ -5031,11 +5055,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                 // Stop returns the board to the designer, but a restart reuses
                 // this session. Restore its publication for Widgets as well as
                 // the designer's direct runner.board() binding.
-                if (board && vm?.runtime && vm.runtime.bwRunBoard !== board) {
-                    vm.runtime.bwRunBoard = board;
-                    if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('bw-board-ready'));
-                }
-                if (destroyed) return {accepted: false, code: 'destroyed'};
+                if (!publishRunBoard()) return {accepted: false, code: destroyed ? 'destroyed' : 'cancelled'};
                 publishBasicSerial(true);
                 setStatus(paused ? 'paused' : 'running');
                 if (paused) unschedule(); else schedule();
@@ -5049,6 +5069,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                 unschedule();
                 i8086Execution.release(i8086ExecutionResult);
                 i8086ExecutionResult = null;
+                publishBasicSerial(false);
+                releaseRunBoard();
                 // A failed lazy chunk (emu8051, bw-board) inside this try is
                 // exactly the caught-import blind spot the page recovery
                 // documents: the rejection is handled here, so the global
@@ -5176,10 +5198,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             }
             clearGlow();
             // The run board dies with the run — fall back to the designer's.
-            if (vm && vm.runtime && vm.runtime.bwRunBoard) {
-                delete vm.runtime.bwRunBoard;
-                if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('bw-board-ready'));
-            }
+            releaseRunBoard();
             setStatus('idle');
         },
 
@@ -6393,8 +6412,10 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             disposeTerminal?.();
             disposeTerminal = null;
             terminalFrame = null;
-            if (!preserveRuntime) {setValueResolver(null);
-                if (vm && vm.runtime) delete vm.runtime._bwDebugVariables;}
+            if (!preserveRuntime) {
+                clearValueResolver(readBlockValues);
+                if (vm?.runtime?._bwDebugVariables === readDebugVariables) delete vm.runtime._bwDebugVariables;
+            }
             unschedule();
             if (activeRunTo) {
                 runToController.cancel();
@@ -6425,10 +6446,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             } catch (error) { cleanupErrors.push(error); }
             // The run board dies with the runner too, as in stop(): a destroyed
             // runner's board left published was still what Widgets resolved.
-            if (vm && vm.runtime && board && vm.runtime.bwRunBoard === board) {
-                delete vm.runtime.bwRunBoard;
-                if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('bw-board-ready'));
-            }
+            releaseRunBoard();
             session = target = board = symbols = null;
             delete runner.esp32S040PartId;
             delete runner.video;

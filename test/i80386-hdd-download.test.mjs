@@ -293,7 +293,7 @@ function panelMethod (name) {
     assert.ok(end > start); return panelSource.slice(start, end + '\n    }'.length);
 }
 const methodNames = ['_supportsHddDownload', '_invalidateHddDownload', '_updateHddDownloadSession',
-    '_hddDownloadSession', 'onHddDownload', 'onStart', 'onStop', 'onStep', '_teardownRunner',
+    '_hddDownloadSession', 'onHddDownload', '_startRunner', 'onStart', 'onStop', 'onStep', '_teardownRunner',
     'componentWillUnmount', 'onReverseStep', 'onReverseCycle', 'onReverseContinue', 'onRestoreLast',
     'onTimelineGoSelected', 'onCorrelatedRestore', 'onDebugSessionImport', 'releaseSamdButtons'];
 function panelFixture (f = fixture(), asyncState = false) {
