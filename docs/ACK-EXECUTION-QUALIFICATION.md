@@ -1,19 +1,16 @@
 # ACK execution in Brickwright
 
-Brickwright ships the [ACK Wasm release at `4f435862`](https://github.com/CrispStrobe/ack/releases/tag/brickwright-wasm-4f435862b42465dd49c78d789f622cf0d4728bf5).
-The build receipt identifies the SDK, source tree, and archive hashes. This
-revision adds em_int line stops (CrispStrobe/ack#174, #180), which Code's
-source debugger for the EM22/EM44 routes uses; the release also publishes
-ACK #172's Pascal EM44 provider files, which the package importer accepts
-but Brickwright does not read yet. The earlier `734ac299` added mixed C and
-external EM linking and reports the executed
-instruction count and next EM program counter when the full interpreter
-reaches its instruction limit. It includes the earlier 8051 optimizer and
-8086 signed division fixes. Brickwright checks the compiler and guest output
-through its existing Code and CLI routes.
-The package manifest lists supported compilation targets and languages.
-Brickwright exposes Run profiles for combinations verified with the production
+Brickwright ships [ACK Wasm revision `4f435862`](https://github.com/CrispStrobe/ack/releases/tag/brickwright-wasm-4f435862b42465dd49c78d789f622cf0d4728bf5).
+Its archive SHA-256 is `5d9c8d0857fad52cbd9bd942120641570146f363c45e69ec2731fc0c370fba8c`.
+The release includes ACK's EM source-stop fixes (em_int line stops,
+CrispStrobe/ack#174, #180), which Code's source debugger for the EM22/EM44
+routes uses, and the EM44 Pascal/C89 provider qualification. Brickwright verifies the two Pascal receipts during
+package intake. The Code Run profiles below continue to use their existing
 machine loaders and guest emulators.
+
+Brickwright checks loop rotation, word wraparound, byte locals, volatile
+stores, and long shifts on the generic 8052 and STC15 at both optimization
+levels. It also checks signed division on DOS and PC/XT at both levels.
 
 An earlier [ACK Wasm release](https://github.com/CrispStrobe/ack/releases/tag/brickwright-wasm-c0dd3410151a26ff5bafe4da09079b84b85b78c2)
 has archive SHA-256 `68b85c5753d5d9d68d524e22896bb90eb2d81433008643e9d60684d4fa48b2fa`

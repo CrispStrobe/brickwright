@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
-import {copyFile, mkdir, mkdtemp, readFile, readdir, rm, writeFile} from 'node:fs/promises';
+import {appendFile, copyFile, mkdir, mkdtemp, readFile, readdir, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import test from 'node:test';
@@ -63,6 +63,25 @@ test('an intact ACK release installs its package and updates the generated profi
     assert.match(profiles, /"cpm":\["c"\]/);
     assert.ok(profiles.includes('"cpm":{"label":"CP/M (Intel 8080)","extension":".com","maxBytes":65536}'));
     assert.match(profiles, /ackWasmExternalEm22Targets = Object.freeze\(\[\]\)/);
+});
+
+test('release staging verifies the optional Pascal receipts without installing them', async t => {
+    const {release, bundle, stage} = await releaseFixture(t);
+    const receipts = ['pascal-em44.json', 'pascal-provider.json'];
+    const content = '{}\n';
+    for (const name of receipts) {
+        await writeFile(join(release, name), content);
+        await appendFile(join(release, 'SHA256SUMS'), `${digest(content)}  ${name}\n`);
+    }
+    const result = stage();
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual((await readdir(bundle)).sort(), ['manifest.json', 'worker.mjs']);
+
+    await writeFile(join(release, receipts[1]), '{"changed":true}\n');
+    const invalid = stage();
+    assert.notEqual(invalid.status, 0);
+    assert.match(invalid.stderr, /pascal-provider\.json/);
+    assert.deepEqual((await readdir(bundle)).sort(), ['manifest.json', 'worker.mjs']);
 });
 
 test('release staging publishes the EM22 Code route from its per-model target declaration', async t => {
