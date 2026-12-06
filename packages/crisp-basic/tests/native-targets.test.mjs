@@ -71,3 +71,26 @@ test('CLI refuses native runner flags on WASM and runner arguments without a run
         assert.equal(result.stdout, '');
     }
 });
+
+test('macos-arm64 verification accepts only a 64-bit arm64 Mach-O executable', () => {
+    const mac = nativeTarget('macos-arm64');
+    assert.equal(mac.platform, 'darwin');
+    assert.equal(mac.dataSource, 'bbdata_arm_64.s');
+    assert.equal(hostNativeTarget('darwin', 'arm64'), 'macos-arm64');
+    assert.throws(() => nativeTarget('macos-x64'), /Unsupported native target/);
+    const bytes = Buffer.alloc(32);
+    bytes.writeUInt32LE(0xfeedfacf, 0);
+    bytes.writeUInt32LE(0x0100000c, 4);
+    bytes.writeUInt32LE(2, 12);
+    verifyNativeBinary(bytes, mac);
+    for (const [offset, value] of [[0, 0xfeedface], [4, 0x01000007], [12, 6]]) {
+        const wrong = Buffer.from(bytes);
+        wrong.writeUInt32LE(value, offset);
+        assert.throws(() => verifyNativeBinary(wrong, mac), /incompatible Mach-O/);
+    }
+    const elf = Buffer.alloc(64);
+    elf.set([0x7f, 0x45, 0x4c, 0x46, 2, 1]);
+    elf.writeUInt16LE(183, 18);
+    assert.throws(() => verifyNativeBinary(elf, mac), /incompatible Mach-O/);
+    verifyNativeBinary(elf, nativeTarget('linux-arm64'));
+});

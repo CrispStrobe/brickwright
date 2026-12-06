@@ -12,6 +12,7 @@ import {decodeInterpreterSource} from '../src/detokenize.mjs';
 import {prepareSource, SourceError} from '../src/source.mjs';
 import {compileSource, CompileError} from '../src/compiler/index.mjs';
 import {listCompilerTargets} from '../src/compiler-target-catalog.mjs';
+import {loadLockedLibraries} from '../src/library-lock.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const {values} = parseArgs({options: {upstream: {type: 'string'}, help: {type: 'boolean'}}});
@@ -35,6 +36,8 @@ if (values.help) {
         throw new Error('The IDE audit needs the pinned BBCSDL Git checkout; run build:sdl:native or pass --upstream. ' + error.message);
     }
     const sha256 = value => createHash('sha256').update(value).digest('hex');
+    // INSTALL @lib$ + "<name>" links the hash-locked libraries (ide/libraries.lock.json).
+    const libraries = loadLockedLibraries({checkout});
     const diagnostic = error => ({code: error.code, message: error.message, line: error.line,
         column: error.column, ...(error.basicLine !== undefined ? {basicLine: error.basicLine} : {})});
     const targets = listCompilerTargets();
@@ -57,8 +60,9 @@ if (values.help) {
         }
         const compilation = routes.map(options => {
             try {
-                const result = compileSource(source, {...options, filename: file.path});
-                return {...options, status: 'emitted-c', cBytes: Buffer.byteLength(result.c), cSha256: sha256(result.c)};
+                const result = compileSource(source, {...options, filename: file.path, libraries});
+                return {...options, status: 'emitted-c', cBytes: Buffer.byteLength(result.c), cSha256: sha256(result.c),
+                    ...(result.metadata.libraries ? {libraries: result.metadata.libraries} : {})};
             } catch (error) {
                 if (!(error instanceof CompileError) && !(error instanceof SourceError)) throw error;
                 return {...options, status: 'refused', diagnostic: diagnostic(error)};
@@ -66,8 +70,8 @@ if (values.help) {
         });
         return {...file, decodedUtf8Sha256: sha256(source), preparation, compilation};
     });
-    const sourcePaths = ['scripts/audit-ide.mjs', 'ide/upstream.lock.json', 'sdl/upstream.lock.json',
-        'src/source.mjs', 'src/file-source.mjs', 'src/detokenize.mjs', 'src/compiler-target-catalog.mjs'];
+    const sourcePaths = ['scripts/audit-ide.mjs', 'ide/upstream.lock.json', 'ide/libraries.lock.json', 'sdl/upstream.lock.json',
+        'src/source.mjs', 'src/file-source.mjs', 'src/detokenize.mjs', 'src/compiler-target-catalog.mjs', 'src/library-lock.mjs'];
     function compilerInputs(directory) {
         for (const entry of readdirSync(directory, {withFileTypes: true})) {
             const path = join(directory, entry.name);

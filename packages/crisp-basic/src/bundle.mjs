@@ -1,4 +1,5 @@
 // Original code, BSD-3-Clause. Packaging never translates BASIC statements.
+import {crisplibRuntimeNotices} from './crisplib-json-package.mjs';
 import {createHash} from 'node:crypto';
 import {chmod, link, mkdir, mkdtemp, readFile, rename, rm, writeFile} from 'node:fs/promises';
 import {basename, dirname, extname, join, resolve} from 'node:path';
@@ -115,6 +116,8 @@ export async function bundle(source, {
         if (manifest && (manifest.moduleSha256 !== sha256(moduleBytes) || manifest.wasmSha256 !== sha256(wasmBytes))) {
             throw new Error('WASM runtime does not match its build receipt; rebuild it before bundling');
         }
+        for (const {name, bytes} of crisplibRuntimeNotices(wasmBytes, manifest, dirname(moduleFile)))
+            base.notices.push({path: 'licenses/' + name, text: bytes.toString('utf8')});
         metadata = {...base, backend: 'bbcsdl-wasm', capabilities: {
             ...WASM_CAPABILITIES, platforms: ['browser-worker'],
             execution: {...WASM_CAPABILITIES.execution, timeout: false},

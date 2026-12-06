@@ -1,0 +1,62 @@
+{
+  "sourceCommit": "d719fac81baf1fae9a06ed9562463e2ab8518062",
+  "referenceArtifact": "wasm-artifact-provenance.json",
+  "nativeBuild": "native-build-receipt.json",
+  "freshWasmBuild": "wasm-fresh-build-reproducibility.json",
+  "runs": [
+    {
+      "command": "node --test --test-concurrency=1 tests/compiler-block-if-continuation-core.test.mjs tests/compiler-block-if-continuation-wasm.test.mjs",
+      "log": "block-if-core-wasm-exact-d719fac.log",
+      "exitCode": 0,
+      "tests": 174,
+      "pass": 174,
+      "fail": 0,
+      "skip": 0,
+      "scope": "Frozen d719fac: 132 compiler core checks including emitted-C UBSan executions and refusal checks, plus 42 WASM-interpreter/reference comparisons.",
+      "logSha256": "142d68be4ef3d1bc3580feecfd359b990c2491760ce3929b65b9c307502060a2"
+    },
+    {
+      "command": "node --test --test-concurrency=1 tests/compiler-block-if-continuation.test.mjs",
+      "log": "block-if-native-exact-d719fac.log",
+      "exitCode": 0,
+      "tests": 42,
+      "pass": 42,
+      "fail": 0,
+      "skip": 0,
+      "scope": "Frozen d719fac: 42 native-interpreter/reference checks, including four explicit compilation refusals anchored by interpreter execution.",
+      "logSha256": "59d6c51e0cb73ca91c59e2a299e5f9dd39dc8becf81aae9494044a1e7f261091"
+    },
+    {
+      "command": "node --test --test-name-pattern='^array errors under ASan/UBSan native-bbcsdl: dim-string$' tests/compiler-array-error-core.test.mjs",
+      "log": "array-errors-dim-string-native-exact-d719fac.log",
+      "exitCode": 0,
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "skip": 0,
+      "scope": "Original test unchanged with original ASan/UBSan flags and existing ASAN_OPTIONS. Linux execution only; does not qualify macOS failure.",
+      "logSha256": "26e65dc3ebd3418bd05b766fce4f3e61ca44d216785a66f879fbb6c67638b1b8"
+    },
+    {
+      "command": "node --test --test-concurrency=1 tests/compiler-block-if-continuation-wasm.test.mjs",
+      "log": "block-if-fresh-wasm-exact-d719fac.log",
+      "exitCode": 0,
+      "tests": 42,
+      "pass": 42,
+      "fail": 0,
+      "skip": 0,
+      "scope": "Frozen d719fac with freshly built Emscripten 3.1.64 interpreter. Repeats 42 prior WASM comparisons; counts overlap.",
+      "logSha256": "a62010e9b906e3e1ff20dbd72fd237427c6c6a9289bbe491f74fdcdc300f6fd9"
+    }
+  ],
+  "workingTreeRun": {
+    "log": "block-if-core-wasm-initial.log",
+    "pass": 174,
+    "scope": "Earlier current-working-tree run overlapped compact-host edits; retained but not used as exact d719fac qualification."
+  },
+  "limits": [
+    "All observations here are Linux x64; hosted gate remains authoritative for native macOS/Windows/ARM/browser qualification.",
+    "Initial WASM outage failure was not reproduced in sequential replay; no root cause inferred.",
+    "The 216 exact-slice tests include compile/refusal checks and runtime comparisons; do not describe all as interpreter or generated-C executions."
+  ]
+}

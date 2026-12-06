@@ -1,0 +1,70 @@
+[
+  {
+    "name": "private numeric",
+    "source": "PROCtest\nEND\nDEF PROCtest\nPRIVATE a{}\nON ERROR PRINT ;ERR;\":\";REPORT$:END\nPRINT a.0%\nENDPROC\n",
+    "native": {
+      "status": "completed",
+      "exitCode": 0,
+      "signal": null,
+      "output": "26:No such variable\r\n"
+    },
+    "wasm": {
+      "status": "completed",
+      "exitCode": 0,
+      "signal": null,
+      "output": "26:No such variable\r\n"
+    }
+  },
+  {
+    "name": "local actual to formal",
+    "source": "PROCtest\nEND\nDEF PROCtest\nLOCAL a{}\nON ERROR PRINT ;ERR;\":\";REPORT$:END\nPROCuse(a{})\nENDPROC\nDEF PROCuse(p{})\nPRINT p.0%\nENDPROC\n",
+    "native": {
+      "status": "host-error",
+      "error": {
+        "kind": "host",
+        "message": "Native backend exited without a valid completion (exit null, signal SIGSEGV)"
+      },
+      "exitCode": null,
+      "signal": "SIGSEGV",
+      "output": ""
+    },
+    "wasm": {
+      "status": "completed",
+      "exitCode": 0,
+      "signal": null,
+      "output": "56:Bad use of structure\r\n"
+    }
+  },
+  {
+    "name": "local prototype numeric nested",
+    "source": "PROCtest\nEND\nDEF PROCtest\nLOCAL p{}\nON ERROR PRINT ;ERR;\":\";REPORT$:END\nDIM a{0{}=p{}}\nPRINT \"ok\"\nENDPROC\n",
+    "native": {
+      "status": "completed",
+      "exitCode": 0,
+      "signal": null,
+      "output": "10:Bad DIM statement\r\n"
+    },
+    "wasm": {
+      "status": "completed",
+      "exitCode": 0,
+      "signal": null,
+      "output": "10:Bad DIM statement\r\n"
+    }
+  },
+  {
+    "name": "restored-local name numeric",
+    "source": "PROCtest\nON ERROR PRINT ;ERR;\":\";REPORT$:END\nPRINT a.0%\nEND\nDEF PROCtest\nLOCAL a{}\nENDPROC\n",
+    "native": {
+      "status": "completed",
+      "exitCode": 0,
+      "signal": null,
+      "output": "26:No such variable\r\n"
+    },
+    "wasm": {
+      "status": "completed",
+      "exitCode": 0,
+      "signal": null,
+      "output": "26:No such variable\r\n"
+    }
+  }
+]

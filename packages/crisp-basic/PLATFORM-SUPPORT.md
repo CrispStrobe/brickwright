@@ -18,7 +18,7 @@ graphics distinctions that a target count alone cannot describe.
 | Linux x86-64 | `native`, actual ELF executable tests | Yes | Native pack and replay viewer | Node and browser |
 | Linux ARM64 | `native`, actual ARM64 ELF CI and CPU-emulation comparisons | Yes | Native pack and replay viewer | Node; browser uses the common restricted WASM artifact |
 | Linux ARMv7 hard-float | `native` / `lxthumb2`, CPU-emulated execution | Yes, VFPv3-D16 | Native pack, requires NEON; CPU-emulated qualification | Common WASM artifact; no separate ARMv7 Node/browser qualification claim |
-| macOS ARM64 | `native`, actual Mach-O compiler CI | No headless native CLI backend | Native `.app` ZIP and replay viewer; dedicated native execution gate | Actual macOS Node CLI CI |
+| macOS ARM64 | `native`, actual Mach-O compiler CI | Yes (`macos-arm64`, Apple clang; local `test:native`, no CI gate yet) | Native `.app` ZIP and replay viewer; dedicated native execution gate | Actual macOS Node CLI CI |
 | macOS x86-64 | `native`, dedicated Intel Mach-O compiler execution gate | No headless native CLI backend | Native `.app` ZIP and replay viewer; dedicated Intel execution gate | Dedicated Intel Node CLI gate |
 | Windows x86-64 | `native`, MinGW C99; real PE execution gate | No headless native CLI backend | Native self-extracting `.exe` and replay viewer; dedicated native execution gate | Node CLI plus fresh Windows Emscripten interpreter/application build gates |
 | Windows ARM64 | `native`, pinned native LLVM-MinGW; dedicated ARM64 PE execution gate | No | Native self-extracting ARM64 `.exe`; dedicated native execution gate, with results recorded separately | Dedicated ARM64 Node CLI execution gate |
@@ -94,9 +94,11 @@ existing SDL jobs. Local Linux structural checks do not qualify macOS signing,
 Windows execution or complete IDE interaction on those hosts. Linux ARM64
 selects installed startup/run/cleanup checks; ARMv7 retains its QEMU stage
 startup check, with installed child execution explicitly separate. Every changed
-candidate still needs its own hosted qualification. Whole-IDE independent C
-compilation remains refused on every audited target. See the
-[package evidence](validation/ide-packaging-20261203/README.md).
+candidate still needs its own hosted qualification. The
+[3 December package record](validation/ide-packaging-20261203/README.md)
+predates native compilation of both editors. The
+[IDE build guide](docs/ide-build-status.md) records the subsequent Linux x64
+and macOS ARM64 executions.
 
 ## From implemented hosts to downloadable releases
 
@@ -105,8 +107,11 @@ SDL package routes. A source build, execution of its exact artifact, and a
 versioned release installed by another user are separate states. The records
 above preserve their original tested revisions; a later source change does
 not inherit that qualification automatically. The
-[active plan](PLAN.md#em44-and-desktop-delivery-follow-up) records the current
-source snapshot and the gates still needed for it.
+[desktop release plan](PLAN.md#desktop-packages-and-release) lists the
+remaining packaging and installation checks. A local macOS ARM64 run
+installed the private development tarball offline, relocated it, and used
+it to compile a native program and bundle a signed SDL sample.
+[macOS ARM64 installation receipt](validation/macos-arm64-install-20261205/README.md)
 
 The next [desktop delivery milestone](docs/ack-em-roadmap.md#em44-and-desktop-delivery-milestone)
 covers all six OS/architecture cells. It requires durable SDK/tool/runtime

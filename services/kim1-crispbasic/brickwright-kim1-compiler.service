@@ -1,0 +1,23 @@
+[Unit]
+Description=Brickwright expanded KIM-1 BASIC compiler
+After=network.target
+
+[Service]
+Type=exec
+Environment=CL65=/usr/bin/cl65
+EnvironmentFile=/etc/brickwright/kim1-compiler.env
+WorkingDirectory=/opt/brickwright-kim1-compiler
+ExecStartPre=/usr/bin/env ${CL65} --version
+ExecStart=/usr/bin/env node services/kim1-crispbasic/server.mjs
+Restart=on-failure
+RestartSec=5s
+DynamicUser=yes
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+IPAddressDeny=any
+IPAddressAllow=localhost
+
+[Install]
+WantedBy=multi-user.target

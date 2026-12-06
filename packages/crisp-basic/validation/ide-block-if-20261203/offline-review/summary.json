@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 1,
+  "observedUtc": "2026-12-03 21:48:04 UTC",
+  "sourceCommit": "786ecdd64e207fcca05934bddecafc683cbf6c73",
+  "compositionCommit": "a073c9f0cafae292c4497e043d8f0426262aa6c3",
+  "baselineCommit": "55b6397a76f99a0d06bb41e69746262f73d4a99c",
+  "fixtureCommit": "b68396a880741700b1f520ed9d7b8f9ce564d837",
+  "scope": "Independent V8 source loading, parsing, C emission, refusal and generated-text checks only. No C compilation, executable run, actual generated-WASM execution, browser execution, sanitizer run or hosted integration qualification.",
+  "fixtureMatrix": {
+    "fixtures": 38,
+    "routes": 37,
+    "attempts": 1406,
+    "emittedC": 1091,
+    "expectedCompactRefusals": 315,
+    "unexpected": 0,
+    "baselineNativeRefusals": 38
+  },
+  "physicalBoundary": {
+    "fixtures": 4,
+    "routes": 37,
+    "refusals": 148
+  },
+  "staticHeaderJumps": {
+    "forms": [
+      "GOTO",
+      "GOSUB",
+      "ON 1 GOTO",
+      "ON 1 GOSUB",
+      "RETURN"
+    ],
+    "headerRecords": [
+      120,
+      140
+    ],
+    "routes": 37,
+    "refusals": 370
+  },
+  "validJumps": {
+    "forms": [
+      "GOTO",
+      "GOSUB"
+    ],
+    "records": [
+      100,
+      160
+    ],
+    "routes": 37,
+    "emittedC": 148
+  },
+  "dynamicHeaderJumps": {
+    "forms": [
+      "GOTO",
+      "GOSUB",
+      "ON 1 GOTO",
+      "ON 1 GOSUB",
+      "RETURN"
+    ],
+    "c99Routes": 22,
+    "emittedC": 110,
+    "allExpectedGuardRecordsAndEscapedNewlines": true
+  },
+  "malformed": {
+    "correctedFixtures": 14,
+    "routes": 37,
+    "expectedRefusals": 518,
+    "unexpected": 0,
+    "initialUnpairedInput": {
+      "attempts": 37,
+      "result": "source preparation refuses unnumbered record beginning with 0 as an out-of-range BASIC line number before continuation parsing; unchanged original and revised variable-leading probe are both retained"
+    }
+  },
+  "unchangedControls": {
+    "programs": 10,
+    "routes": 37,
+    "outcomes": 370,
+    "allByteIdentical": true
+  },
+  "coreCallbacks": {
+    "registered": 132,
+    "passed": 27,
+    "failed": 0,
+    "notExecuted": 105
+  },
+  "ideAudit": {
+    "programs": 2,
+    "routesPerProgram": 37,
+    "attempts": 74,
+    "emittedC": 0,
+    "refused": 74
+  },
+  "counting": "Suites overlap; counts are not additive."
+}

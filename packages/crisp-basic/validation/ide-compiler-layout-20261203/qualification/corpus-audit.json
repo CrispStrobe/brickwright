@@ -1,0 +1,25 @@
+{
+  "status": "passed",
+  "census": {
+    "trackedBasicFiles": 46,
+    "reusableFixtures": 51,
+    "programs": 97,
+    "profiles": [
+      "native",
+      "binary64",
+      "pico",
+      "arduino-uno"
+    ]
+  },
+  "totals": {
+    "prepared": 97,
+    "emitted": 340,
+    "expectedRefusals": 48,
+    "interpreterExecutions": 156,
+    "unavailableNativePinReferences": 38,
+    "compiledExecutions": 170,
+    "exactComparisons": 154,
+    "failures": 0
+  },
+  "failures": []
+}

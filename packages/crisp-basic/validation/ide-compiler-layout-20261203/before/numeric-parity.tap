@@ -1,0 +1,107 @@
+✔ compiler structs / BBCSDL WASM: numeric palette array is addressable and zero-initialized (492.791303ms)
+✔ compiler structs / BBCSDL WASM: digit-leading scalar and string member names retain literal spelling (635.756384ms)
+✔ compiler structs / BBCSDL WASM: duplicate numeric member names retain first-member lookup (732.560061ms)
+✔ compiler structs / BBCSDL WASM: nested numeric members and numeric array members compose (540.042339ms)
+✔ compiler structs / BBCSDL WASM: structure arrays expose numeric scalar and string-array members (474.773187ms)
+✔ compiler structs / BBCSDL WASM: numeric structure copy preserves independent string values (530.713488ms)
+✔ compiler structs / BBCSDL WASM: repeated numeric structure DIM retains scalar and string-array values (501.212104ms)
+✔ compiler structs / BBCSDL WASM: numeric prototype DIM zero-initializes and explicit copy transfers values (408.372227ms)
+✔ compiler structs / BBCSDL WASM: numeric structure reference parameters mutate caller values (445.562935ms)
+✔ compiler structs / BBCSDL WASM: numeric LOCAL structure bindings restore caller values (539.239415ms)
+✔ compiler structs / BBCSDL WASM: leading zeros distinguish numeric member names (372.629904ms)
+✔ compiler structs / BBCSDL WASM: exponent-looking member names are names and remain case-sensitive (396.256624ms)
+✔ compiler structs / BBCSDL WASM: numeric members do not change decimal and exponent expressions (651.071787ms)
+✔ compiler structs / BBCSDL WASM: numeric nested structure prototypes preserve member lookup (535.836891ms)
+✔ compiler structs / BBCSDL WASM: numeric member-array negative bounds preserve Bad DIM and error line (601.655062ms)
+✔ compiler structs / BBCSDL WASM: numeric member-array invalid indices preserve Bad subscript and error line (500.969166ms)
+✖ compiler structs / BBCSDL WASM: absent numeric members preserve No such variable and error line (385.787485ms)
+✔ compiler structs / BBCSDL WASM: renamed numeric member layouts reject repeated DIM (380.96822ms)
+✔ compiler structs / BBCSDL WASM: paired continued DIM permits a new numeric field after the comma (435.57717ms)
+✔ compiler structs / BBCSDL WASM: DATA READ destinations include numeric member names (329.535895ms)
+✔ compiler structs / BBCSDL native: numeric palette array is addressable and zero-initialized (339.113694ms)
+✔ compiler structs / BBCSDL native: digit-leading scalar and string member names retain literal spelling (247.646646ms)
+✔ compiler structs / BBCSDL native: duplicate numeric member names retain first-member lookup (454.230818ms)
+✔ compiler structs / BBCSDL native: nested numeric members and numeric array members compose (437.440718ms)
+✔ compiler structs / BBCSDL native: structure arrays expose numeric scalar and string-array members (695.375275ms)
+✔ compiler structs / BBCSDL native: numeric structure copy preserves independent string values (508.437689ms)
+✔ compiler structs / BBCSDL native: repeated numeric structure DIM retains scalar and string-array values (300.148665ms)
+✔ compiler structs / BBCSDL native: numeric prototype DIM zero-initializes and explicit copy transfers values (389.674255ms)
+✔ compiler structs / BBCSDL native: numeric structure reference parameters mutate caller values (355.95837ms)
+✔ compiler structs / BBCSDL native: numeric LOCAL structure bindings restore caller values (344.873319ms)
+✔ compiler structs / BBCSDL native: leading zeros distinguish numeric member names (359.84303ms)
+✔ compiler structs / BBCSDL native: exponent-looking member names are names and remain case-sensitive (251.739585ms)
+✔ compiler structs / BBCSDL native: numeric members do not change decimal and exponent expressions (456.71538ms)
+✔ compiler structs / BBCSDL native: numeric nested structure prototypes preserve member lookup (416.89248ms)
+✔ compiler structs / BBCSDL native: numeric member-array negative bounds preserve Bad DIM and error line (401.569778ms)
+✔ compiler structs / BBCSDL native: numeric member-array invalid indices preserve Bad subscript and error line (413.381351ms)
+✖ compiler structs / BBCSDL native: absent numeric members preserve No such variable and error line (389.915586ms)
+✔ compiler structs / BBCSDL native: renamed numeric member layouts reject repeated DIM (483.428515ms)
+✔ compiler structs / BBCSDL native: paired continued DIM permits a new numeric field after the comma (499.408826ms)
+✔ compiler structs / BBCSDL native: DATA READ destinations include numeric member names (286.40267ms)
+✔ compiler structs / BBCSDL native: numeric members retain byte int32 int64 default float double and string suffixes (365.70633ms)
+ℹ tests 41
+ℹ suites 0
+ℹ pass 39
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10048.527809
+
+✖ failing tests:
+
+test at tests/compiler-struct-cases.mjs:285:9
+✖ compiler structs / BBCSDL WASM: absent numeric members preserve No such variable and error line (385.787485ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + Buffer(7) [Uint8Array] [
+  - Buffer(6) [Uint8Array] [
+      50,
+  +   53,
+  +   53,
+  -   54,
+      58,
+      51,
+      13,
+      10
+    ]
+  
+      at TestContext.<anonymous> (file:///home/agent/crispbasic-ide-20261203/tests/compiler-struct-cases.mjs:294:20)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: <Buffer 32 35 35 3a 33 0d 0a>,
+    expected: <Buffer 32 36 3a 33 0d 0a>,
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests/compiler-struct-cases.mjs:285:9
+✖ compiler structs / BBCSDL native: absent numeric members preserve No such variable and error line (389.915586ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + Buffer(7) [Uint8Array] [
+  - Buffer(6) [Uint8Array] [
+      50,
+  +   53,
+  +   53,
+  -   54,
+      58,
+      51,
+      13,
+      10
+    ]
+  
+      at TestContext.<anonymous> (file:///home/agent/crispbasic-ide-20261203/tests/compiler-struct-cases.mjs:294:20)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: <Buffer 32 35 35 3a 33 0d 0a>,
+    expected: <Buffer 32 36 3a 33 0d 0a>,
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

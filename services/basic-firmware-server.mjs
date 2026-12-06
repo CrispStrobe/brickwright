@@ -40,15 +40,16 @@ async function compileInWorker (target, compilerEntry, source, signal) {
     }
 }
 
-export function createBasicFirmwareServer ({target, origins, compilerEntry, build, buildTimeoutMs = 60_000}) {
-    const path = '/compile/' + target;
+export function createBasicFirmwareHandler ({target, origins, compilerEntry, build, buildTimeoutMs = 60_000,
+    requestPaths = ['/compile/' + target]}) {
+    const paths = new Set(requestPaths);
     const allowed = new Set(origins);
     if (!allowed.size || [...allowed].some(origin => !isEditorOrigin(origin))) {
         throw new Error('Configure explicit editor origins (HTTP, HTTPS, or tauri://localhost).');
     }
     const compilerUrl = pathToFileURL(resolve(compilerEntry)).href;
     let building = false;
-    return createServer({requestTimeout: 10_000, headersTimeout: 10_000, connectionsCheckingInterval: 1000}, async (req, res) => {
+    return async (req, res) => {
         const send = (status, body) => {
             if (res.destroyed) return;
             res.writeHead(status, {'content-type': 'application/json', 'cache-control': 'no-store'});
@@ -58,7 +59,7 @@ export function createBasicFirmwareServer ({target, origins, compilerEntry, buil
         const origin = req.headers.origin;
         if (!allowed.has(origin)) return send(403, {error: 'This editor origin is not allowed.'});
         res.setHeader('access-control-allow-origin', origin);
-        if (req.url !== path) return send(404, {error: 'Unknown compiler route.'});
+        if (!paths.has(req.url)) return send(404, {error: 'Unknown compiler route.'});
         if (req.method === 'OPTIONS') {
             res.setHeader('access-control-allow-methods', 'POST');
             res.setHeader('access-control-allow-headers', 'content-type');
@@ -96,7 +97,10 @@ export function createBasicFirmwareServer ({target, origins, compilerEntry, buil
         building = true;
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(new Error('The BASIC build timed out.')), buildTimeoutMs);
-        res.once('close', () => controller.abort());
+        const cancel = () => controller.abort();
+        res.once('close', cancel);
+        req.once('aborted', cancel);
+        req.once('error', cancel);
         let work;
         let status, payload;
         try {
@@ -116,6 +120,9 @@ export function createBasicFirmwareServer ({target, origins, compilerEntry, buil
             payload = {error: error.message, line: error.line, column: error.column};
         } finally {
             clearTimeout(timer);
+            res.removeListener('close', cancel);
+            req.removeListener('aborted', cancel);
+            req.removeListener('error', cancel);
             try { if (work) await rm(work, {recursive: true, force: true}); }
             catch {
                 status = 500;
@@ -124,5 +131,10 @@ export function createBasicFirmwareServer ({target, origins, compilerEntry, buil
             building = false;
         }
         send(status, payload);
-    });
+    };
+}
+
+export function createBasicFirmwareServer (options) {
+    return createServer({requestTimeout: 10_000, headersTimeout: 10_000, connectionsCheckingInterval: 1000},
+        createBasicFirmwareHandler(options));
 }

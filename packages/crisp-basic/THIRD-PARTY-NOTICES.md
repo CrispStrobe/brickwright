@@ -63,6 +63,24 @@ printing providers, or arbitrary user-installed fonts/add-ins. Their presence
 in the upstream repository does not make them dependencies of this fixed stage.
 See the inventory's exclusions and the [IDE guide](docs/ide-build-status.md).
 
+## Optional reference font layer
+
+`npm run stage:sdl-fonts` copies a verified SDL runtime pack and adds the nine
+fonts that a BBCSDL installation from the pinned commit has in `lib/`
+([`sdl/reference-fonts.lock.json`](sdl/reference-fonts.lock.json): Bedstead,
+Bedstead-ext, DejaVu Sans, DejaVu Sans Oblique, DejaVu Sans Mono, GNU FreeMono,
+FreeSans, FreeSerif and Unifont). Programs that select those fonts by name with
+`*FONT` then behave as they do in the reference installation instead of
+raising error 246, No such font. Each font keeps the notice embedded in its own
+name table (ID 13, or the ID 0 copyright record for Bedstead, which carries no
+licence record), written to `notices/fonts/` with the lock beside it.
+
+GNU FreeFont is GPL-3.0-or-later with the font exception and Unifont is
+OFL-1.1 or GPL-2.0-or-later with the font embedding exception. The layer is
+therefore opt-in: it is never part of `build:sdl:native`, the default runtime
+pack or a default bundle, and a distribution made from a font-staged pack
+carries those licences.
+
 ## Emscripten and browser test tooling
 
 The WASM build uses the separately installed Emscripten 3.1.64 toolchain. The
@@ -92,6 +110,12 @@ not vendored into this package. No Matrix Brandy, PicoBB, SDL or Box2D runtime
 is linked by the headless native or restricted WASM session backend. Full SDL
 bundles have a distinct dependency and notice contract; see
 [SDL-BUNDLING.md](SDL-BUNDLING.md) and [SDL-WEB.md](SDL-WEB.md).
+
+The optional Linux x86-64 EM44 package copies selected files from the pinned
+Amsterdam Compiler Kit installation. Its `licenses/` directory carries the
+[supplier's Copyright](compiler-platforms/retro/licenses/ACK-Copyright) and
+[component notices](compiler-platforms/retro/licenses/ACK-runtime-notices.txt).
+The package manifest covers both notice files. [Build procedure](ACK-INTEGRATION.md#verified-em44-package-on-linux-x86-64)
 
 The separate RP2040 interpreter route uses unmodified [PicoBB](https://github.com/Memotech-Bill/PicoBB)
 console firmware (zlib). Its own BBCSDL submodule (zlib), LittleFS (BSD-3-Clause),

@@ -1,0 +1,3376 @@
+{
+  "fixtures": [
+    {
+      "id": "print",
+      "source": "PRINT \"ok\"\n"
+    },
+    {
+      "id": "numeric-palette",
+      "source": "DIM pal{0%(15)}\npal.0%(5)=17\nPRINT ;pal.0%(5)\n"
+    },
+    {
+      "id": "ordinary-block",
+      "source": "IF 1 THEN\nPRINT 2\nELSE\nPRINT 3\nENDIF\nEND\n"
+    },
+    {
+      "id": "ordinary-inline",
+      "source": "IF 1 PRINT \"yes\" ELSE PRINT \"no\"\nEND\n"
+    },
+    {
+      "id": "continued-assignment",
+      "source": "x%=1+\\\n\\2\nPRINT ;x%\nEND\n"
+    },
+    {
+      "id": "continued-print",
+      "source": "PRINT ;1+\\\n\\2\nEND\n"
+    },
+    {
+      "id": "ordinary-goto",
+      "source": "10 GOTO 30\n20 PRINT \"wrong\"\n30 PRINT \"yes\"\n40 END\n"
+    },
+    {
+      "id": "ordinary-dynamic-goto",
+      "source": "10 n%=30:GOTO n%\n20 PRINT \"wrong\"\n30 PRINT \"yes\"\n40 END\n"
+    },
+    {
+      "id": "function",
+      "source": "PRINT ;FNsum(1,2)\nEND\nDEF FNsum(a%,b%)=a%+b%\n"
+    },
+    {
+      "id": "ordinary-loop",
+      "source": "FOR i%=1 TO 3\nPRINT ;i%\nNEXT\nEND\n"
+    }
+  ],
+  "results": [
+    {
+      "id": "print",
+      "target": "native",
+      "numericProfile": "native-bbcsdl",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "990f968b616731e8eb49d5cef9e5f4bd640fb14bc559ecd90c6bd5d8e4a68c94",
+      "candidateSha256": "990f968b616731e8eb49d5cef9e5f4bd640fb14bc559ecd90c6bd5d8e4a68c94"
+    },
+    {
+      "id": "print",
+      "target": "pico",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "304f63463a7b23d5692d66cc05bd5567c84688edfcff744043fc33c2c63ceef4",
+      "candidateSha256": "304f63463a7b23d5692d66cc05bd5567c84688edfcff744043fc33c2c63ceef4"
+    },
+    {
+      "id": "print",
+      "target": "arduino-uno",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "8ae827268aa91448f6de95bd1f837c606f5098099f56e6fa54f8f9c18da348e1",
+      "candidateSha256": "8ae827268aa91448f6de95bd1f837c606f5098099f56e6fa54f8f9c18da348e1"
+    },
+    {
+      "id": "print",
+      "target": "arduino-nano",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "ec8db149510bcbea5c598a2b3e4638d6d86077c5070f6a61c0f61ba781c3086f",
+      "candidateSha256": "ec8db149510bcbea5c598a2b3e4638d6d86077c5070f6a61c0f61ba781c3086f"
+    },
+    {
+      "id": "print",
+      "target": "arduino-mega",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "d638968767da2c5ba00d7430a4c5b872dbd96a13421a3cb6ab99c7d16c42414a",
+      "candidateSha256": "d638968767da2c5ba00d7430a4c5b872dbd96a13421a3cb6ab99c7d16c42414a"
+    },
+    {
+      "id": "print",
+      "target": "atmega168p",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "d500bc6dcf6c13ebfe91937464f3b4f10f376e2138b5d79ec98d7df148973ff1",
+      "candidateSha256": "d500bc6dcf6c13ebfe91937464f3b4f10f376e2138b5d79ec98d7df148973ff1"
+    },
+    {
+      "id": "print",
+      "target": "wasm32-wasi",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "ca0e67b116e86bfc272f29f6104a54ab4ef38310130db07385b606542ae163b9",
+      "candidateSha256": "ca0e67b116e86bfc272f29f6104a54ab4ef38310130db07385b606542ae163b9"
+    },
+    {
+      "id": "print",
+      "target": "wasm32-brickwright",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "e3afd1a80a5a8e737eae3761812d576e0a2661cf7eac2ba70aa27450cb66066c",
+      "candidateSha256": "e3afd1a80a5a8e737eae3761812d576e0a2661cf7eac2ba70aa27450cb66066c"
+    },
+    {
+      "id": "print",
+      "target": "microbit-v2",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "9b340c0c6cc77118e3670bf285c4284df383e278443a4f5293dc4471ed574027",
+      "candidateSha256": "9b340c0c6cc77118e3670bf285c4284df383e278443a4f5293dc4471ed574027"
+    },
+    {
+      "id": "print",
+      "target": "esp8266",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "c5fa6fdb07e9c05c983e4c0f1190c3b23e991a803b3018dee9f3058975bbb014",
+      "candidateSha256": "c5fa6fdb07e9c05c983e4c0f1190c3b23e991a803b3018dee9f3058975bbb014"
+    },
+    {
+      "id": "print",
+      "target": "stm32",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "99730711d27802b714065897790d92a66c4c0ef45b9b66e892462250b24997c4",
+      "candidateSha256": "99730711d27802b714065897790d92a66c4c0ef45b9b66e892462250b24997c4"
+    },
+    {
+      "id": "print",
+      "target": "pybadge",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "da822e89403e25c2cb439673fc8ae9bb9a3a9bd02fcb08a11d887d94335ba3e5",
+      "candidateSha256": "da822e89403e25c2cb439673fc8ae9bb9a3a9bd02fcb08a11d887d94335ba3e5"
+    },
+    {
+      "id": "print",
+      "target": "esp32",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "32d78cfb202565248fb1d3788df9a75e329008c682b5b99f372267ec000d7868",
+      "candidateSha256": "32d78cfb202565248fb1d3788df9a75e329008c682b5b99f372267ec000d7868"
+    },
+    {
+      "id": "print",
+      "target": "esp32-c3",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "438a704eab9c41ab3c3eaf27cbd7c3c3098805ad1171d944b2778226da65d132",
+      "candidateSha256": "438a704eab9c41ab3c3eaf27cbd7c3c3098805ad1171d944b2778226da65d132"
+    },
+    {
+      "id": "print",
+      "target": "esp32-s3",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "ab29b4e5c08ad63614e1bff44c21035dbc92a4dd3772a8b7e3386dc615674456",
+      "candidateSha256": "ab29b4e5c08ad63614e1bff44c21035dbc92a4dd3772a8b7e3386dc615674456"
+    },
+    {
+      "id": "print",
+      "target": "rp2040-sram",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "6dc7be2c2f1e134cfb72a000e6a9aff418c49b492c97439d56c003a18feda5a5",
+      "candidateSha256": "6dc7be2c2f1e134cfb72a000e6a9aff418c49b492c97439d56c003a18feda5a5"
+    },
+    {
+      "id": "print",
+      "target": "riscv32",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "22f603d656f396e13ccd66eb949b4c21c3fc918df7d1734bca617fd52480ce6c",
+      "candidateSha256": "22f603d656f396e13ccd66eb949b4c21c3fc918df7d1734bca617fd52480ce6c"
+    },
+    {
+      "id": "print",
+      "target": "lx386",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "1518e513be2609f5c78ffb3edecdfa216c50c5c72c08c7c4f1841ad4d1639f11",
+      "candidateSha256": "1518e513be2609f5c78ffb3edecdfa216c50c5c72c08c7c4f1841ad4d1639f11"
+    },
+    {
+      "id": "print",
+      "target": "lxthumb2",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "1518e513be2609f5c78ffb3edecdfa216c50c5c72c08c7c4f1841ad4d1639f11",
+      "candidateSha256": "1518e513be2609f5c78ffb3edecdfa216c50c5c72c08c7c4f1841ad4d1639f11"
+    },
+    {
+      "id": "print",
+      "target": "lxppc",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "1518e513be2609f5c78ffb3edecdfa216c50c5c72c08c7c4f1841ad4d1639f11",
+      "candidateSha256": "1518e513be2609f5c78ffb3edecdfa216c50c5c72c08c7c4f1841ad4d1639f11"
+    },
+    {
+      "id": "print",
+      "target": "lx68k",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "1518e513be2609f5c78ffb3edecdfa216c50c5c72c08c7c4f1841ad4d1639f11",
+      "candidateSha256": "1518e513be2609f5c78ffb3edecdfa216c50c5c72c08c7c4f1841ad4d1639f11"
+    },
+    {
+      "id": "print",
+      "target": "cpm8080",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "1b80f7aca0257b94e8d25a4a548f5719a61682e5d49f668981d41a8dec9eb5fb",
+      "candidateSha256": "1b80f7aca0257b94e8d25a4a548f5719a61682e5d49f668981d41a8dec9eb5fb"
+    },
+    {
+      "id": "print",
+      "target": "cpmz80",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "3ff08ebb59e7d2d4de722f12aa28a9834e181b1b88127129b5ea811761de91ce",
+      "candidateSha256": "3ff08ebb59e7d2d4de722f12aa28a9834e181b1b88127129b5ea811761de91ce"
+    },
+    {
+      "id": "print",
+      "target": "msdos",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "021c4403a0af862bd2cc46a86b4128fef92d01e737a3629e0e2af2c264b5f829",
+      "candidateSha256": "021c4403a0af862bd2cc46a86b4128fef92d01e737a3629e0e2af2c264b5f829"
+    },
+    {
+      "id": "print",
+      "target": "unixv7",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "37e3586212b183d671b0029289047bc7272d02d6fe9e78af40a6365708f3853a",
+      "candidateSha256": "37e3586212b183d671b0029289047bc7272d02d6fe9e78af40a6365708f3853a"
+    },
+    {
+      "id": "print",
+      "target": "eater6502",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "2f8314fda437f83be62dd2f7974170e6c0df3e637cc1ab55985d0959643a4892",
+      "candidateSha256": "2f8314fda437f83be62dd2f7974170e6c0df3e637cc1ab55985d0959643a4892"
+    },
+    {
+      "id": "print",
+      "target": "bbct",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "7a93ba6b7b3aa5701b23a65bc39712718f6d25fd06f941b4037b4faf109c01c5",
+      "candidateSha256": "7a93ba6b7b3aa5701b23a65bc39712718f6d25fd06f941b4037b4faf109c01c5"
+    },
+    {
+      "id": "print",
+      "target": "bbctiny",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "7a93ba6b7b3aa5701b23a65bc39712718f6d25fd06f941b4037b4faf109c01c5",
+      "candidateSha256": "7a93ba6b7b3aa5701b23a65bc39712718f6d25fd06f941b4037b4faf109c01c5"
+    },
+    {
+      "id": "print",
+      "target": "bbct6502",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "7a93ba6b7b3aa5701b23a65bc39712718f6d25fd06f941b4037b4faf109c01c5",
+      "candidateSha256": "7a93ba6b7b3aa5701b23a65bc39712718f6d25fd06f941b4037b4faf109c01c5"
+    },
+    {
+      "id": "print",
+      "target": "stc89c52rc",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "c62f3cc429f9ff8d1abbda0ba6ceb3d654e7016494d6fa779a3553ca42e9404d",
+      "candidateSha256": "c62f3cc429f9ff8d1abbda0ba6ceb3d654e7016494d6fa779a3553ca42e9404d"
+    },
+    {
+      "id": "print",
+      "target": "ataritos",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "f0512d726f8c5ce7f785ebf90a79b18b470e210113b70ae484dc944d83720701",
+      "candidateSha256": "f0512d726f8c5ce7f785ebf90a79b18b470e210113b70ae484dc944d83720701"
+    },
+    {
+      "id": "print",
+      "target": "amigacpm",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "a2777349b8240c1e0a5e811fa237cd33c2d20de9e0932bc09dca8a221b049a84",
+      "candidateSha256": "a2777349b8240c1e0a5e811fa237cd33c2d20de9e0932bc09dca8a221b049a84"
+    },
+    {
+      "id": "print",
+      "target": "fuzix6303",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "2dff6ba837359338423231998246272a1d7e6f170e415d2d309455d8e38566b3",
+      "candidateSha256": "2dff6ba837359338423231998246272a1d7e6f170e415d2d309455d8e38566b3"
+    },
+    {
+      "id": "print",
+      "target": "em44",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "7d16408a60ee039234250e98615d54795dee7d16744c5cb0615ccd775ace3aaa",
+      "candidateSha256": "7d16408a60ee039234250e98615d54795dee7d16744c5cb0615ccd775ace3aaa"
+    },
+    {
+      "id": "print",
+      "target": "em22",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "45c2c05ffc1ed24c19faea9f33d37e15dec46c6f7c63c2ee8d463d18b61ef9a2",
+      "candidateSha256": "45c2c05ffc1ed24c19faea9f33d37e15dec46c6f7c63c2ee8d463d18b61ef9a2"
+    },
+    {
+      "id": "print",
+      "target": "bk10dx",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "e4b5cbc69d761faa6889b5c698de4799df5af4622374212d9dd3a37e2833a121",
+      "candidateSha256": "e4b5cbc69d761faa6889b5c698de4799df5af4622374212d9dd3a37e2833a121"
+    },
+    {
+      "id": "print",
+      "target": "native",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "1518e513be2609f5c78ffb3edecdfa216c50c5c72c08c7c4f1841ad4d1639f11",
+      "candidateSha256": "1518e513be2609f5c78ffb3edecdfa216c50c5c72c08c7c4f1841ad4d1639f11"
+    },
+    {
+      "id": "numeric-palette",
+      "target": "native",
+      "numericProfile": "native-bbcsdl",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "23c152aee9708958f2684ddc887d4d7fd7212e4c0b49da8d521553cf9c2c3327",
+      "candidateSha256": "23c152aee9708958f2684ddc887d4d7fd7212e4c0b49da8d521553cf9c2c3327"
+    },
+    {
+      "id": "numeric-palette",
+      "target": "pico",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "0af7b9b6f567f37c3391cd84e5e87dbf00133959d9eacdb0bc6a5f46021d6284",
+      "candidateSha256": "0af7b9b6f567f37c3391cd84e5e87dbf00133959d9eacdb0bc6a5f46021d6284"
+    },
+    {
+      "id": "numeric-palette",
+      "target": "arduino-uno",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "0ec680dc5f7072580522127abbdc12ff0f9b5fe484b61e54ed3dbf35e22d1878",
+      "candidateSha256": "0ec680dc5f7072580522127abbdc12ff0f9b5fe484b61e54ed3dbf35e22d1878"
+    },
+    {
+      "id": "numeric-palette",
+      "target": "arduino-nano",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "3585c9f437e675e3045e08592656148796ef72c507a6233a3cd65925cf36552b",
+      "candidateSha256": "3585c9f437e675e3045e08592656148796ef72c507a6233a3cd65925cf36552b"
+    },
+    {
+      "id": "numeric-palette",
+      "target": "arduino-mega",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "7bcf95e75b40e37b34cfe087f388a48149d414d522e0fc75779da839df064743",
+      "candidateSha256": "7bcf95e75b40e37b34cfe087f388a48149d414d522e0fc75779da839df064743"
+    },
+    {
+      "id": "numeric-palette",
+      "target": "atmega168p",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "5d85875aa9092614e616f70c9465c0a41798c363afa5b782f7379d82c6f398e5",
+      "candidateSha256": "5d85875aa9092614e616f70c9465c0a41798c363afa5b782f7379d82c6f398e5"
+    },
+    {
+      "id": "numeric-palette",
+      "target": "wasm32-wasi",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "291fc59cbe8b23dbf8709a67d00fe77ae2d16efd097d0f409cea1fd06319c0b4",
+      "candidateSha256": "291fc59cbe8b23dbf8709a67d00fe77ae2d16efd097d0f409cea1fd06319c0b4"
+    },
+    {
+      "id": "numeric-palette",
+      "target": "wasm32-brickwright",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "e472751c8149e75bd6a8259d4c9b594f47576835da6d9799b1f3a4779c6e5153",
+      "candidateSha256": "e472751c8149e75bd6a8259d4c9b594f47576835da6d9799b1f3a4779c6e5153"
+    },
+    {
+      "id": "numeric-palette",
+      "target": "microbit-v2",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "4c0941860ad89bc5a71d9789eecdd461ece2dfa813b214dcf2313fc8e187f5ce",
+      "candidateSha256": "4c0941860ad89bc5a71d9789eecdd461ece2dfa813b214dcf2313fc8e187f5ce"
+    },
+    {
+      "id": "numeric-palette",
+      "target": "esp8266",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "69fc3a9ff2e44247298b7a07a28db672d14274bbb486213518f6e9ad380b0a14",
+      "candidateSha256": "69fc3a9ff2e44247298b7a07a28db672d14274bbb486213518f6e9ad380b0a14"
+    },
+    {
+      "id": "numeric-palette",
+      "target": "stm32",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "8f4a2ffb52fd26e257dd8b487bafe14ef78cc2b23ca1e221e9a8442d92b7cb3a",
+      "candidateSha256": "8f4a2ffb52fd26e257dd8b487bafe14ef78cc2b23ca1e221e9a8442d92b7cb3a"
+    },
+    {
+      "id": "numeric-palette",
+      "target": "pybadge",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "017db7ee6191b4d1ddd1107a6172d10dcc811ee7d2ebb74c323646ce67eac5a0",
+      "candidateSha256": "017db7ee6191b4d1ddd1107a6172d10dcc811ee7d2ebb74c323646ce67eac5a0"
+    },
+    {
+      "id": "numeric-palette",
+      "target": "esp32",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "19c50f7d84b5ef9864fe848fbb7c36dd785074ef4efe6d5309940a10632b823e",
+      "candidateSha256": "19c50f7d84b5ef9864fe848fbb7c36dd785074ef4efe6d5309940a10632b823e"
+    },
+    {
+      "id": "numeric-palette",
+      "target": "esp32-c3",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "da5b78edff6cb4f404bbcd548b9e38dc7cc3095918ad7cdd0e16b30e48c253e3",
+      "candidateSha256": "da5b78edff6cb4f404bbcd548b9e38dc7cc3095918ad7cdd0e16b30e48c253e3"
+    },
+    {
+      "id": "numeric-palette",
+      "target": "esp32-s3",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "a669366fd3f5f934ccf7ae9fdf4385d4c4cfd0635519f8bb34271575bcc9c5b3",
+      "candidateSha256": "a669366fd3f5f934ccf7ae9fdf4385d4c4cfd0635519f8bb34271575bcc9c5b3"
+    },
+    {
+      "id": "numeric-palette",
+      "target": "rp2040-sram",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "c32250ef74d6e6dac615167bcbe7e296e6cbd5427190759c450929f3f9dffeb5",
+      "candidateSha256": "c32250ef74d6e6dac615167bcbe7e296e6cbd5427190759c450929f3f9dffeb5"
+    },
+    {
+      "id": "numeric-palette",
+      "target": "riscv32",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "31d5717206de019479ca03eec43d569cba1b5250cad909fd5f463ac0de273d4b",
+      "candidateSha256": "31d5717206de019479ca03eec43d569cba1b5250cad909fd5f463ac0de273d4b"
+    },
+    {
+      "id": "numeric-palette",
+      "target": "lx386",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "b69c42adfc3c71660a2b2569a72c560ddeee9278aa327e2e464580d6fb79abd0",
+      "candidateSha256": "b69c42adfc3c71660a2b2569a72c560ddeee9278aa327e2e464580d6fb79abd0"
+    },
+    {
+      "id": "numeric-palette",
+      "target": "lxthumb2",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "b69c42adfc3c71660a2b2569a72c560ddeee9278aa327e2e464580d6fb79abd0",
+      "candidateSha256": "b69c42adfc3c71660a2b2569a72c560ddeee9278aa327e2e464580d6fb79abd0"
+    },
+    {
+      "id": "numeric-palette",
+      "target": "lxppc",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "b69c42adfc3c71660a2b2569a72c560ddeee9278aa327e2e464580d6fb79abd0",
+      "candidateSha256": "b69c42adfc3c71660a2b2569a72c560ddeee9278aa327e2e464580d6fb79abd0"
+    },
+    {
+      "id": "numeric-palette",
+      "target": "lx68k",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "b69c42adfc3c71660a2b2569a72c560ddeee9278aa327e2e464580d6fb79abd0",
+      "candidateSha256": "b69c42adfc3c71660a2b2569a72c560ddeee9278aa327e2e464580d6fb79abd0"
+    },
+    {
+      "id": "numeric-palette",
+      "target": "cpm8080",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "error",
+      "baselineSha256": "5c881e4af83a80ebca3eb7adee2f43b7cb63e6858a7d8139b04a5f6aa7f2ce2b",
+      "candidateSha256": "5c881e4af83a80ebca3eb7adee2f43b7cb63e6858a7d8139b04a5f6aa7f2ce2b"
+    },
+    {
+      "id": "numeric-palette",
+      "target": "cpmz80",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "error",
+      "baselineSha256": "5c881e4af83a80ebca3eb7adee2f43b7cb63e6858a7d8139b04a5f6aa7f2ce2b",
+      "candidateSha256": "5c881e4af83a80ebca3eb7adee2f43b7cb63e6858a7d8139b04a5f6aa7f2ce2b"
+    },
+    {
+      "id": "numeric-palette",
+      "target": "msdos",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "error",
+      "baselineSha256": "5c881e4af83a80ebca3eb7adee2f43b7cb63e6858a7d8139b04a5f6aa7f2ce2b",
+      "candidateSha256": "5c881e4af83a80ebca3eb7adee2f43b7cb63e6858a7d8139b04a5f6aa7f2ce2b"
+    },
+    {
+      "id": "numeric-palette",
+      "target": "unixv7",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "error",
+      "baselineSha256": "5c881e4af83a80ebca3eb7adee2f43b7cb63e6858a7d8139b04a5f6aa7f2ce2b",
+      "candidateSha256": "5c881e4af83a80ebca3eb7adee2f43b7cb63e6858a7d8139b04a5f6aa7f2ce2b"
+    },
+    {
+      "id": "numeric-palette",
+      "target": "eater6502",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "error",
+      "baselineSha256": "5c881e4af83a80ebca3eb7adee2f43b7cb63e6858a7d8139b04a5f6aa7f2ce2b",
+      "candidateSha256": "5c881e4af83a80ebca3eb7adee2f43b7cb63e6858a7d8139b04a5f6aa7f2ce2b"
+    },
+    {
+      "id": "numeric-palette",
+      "target": "bbct",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "error",
+      "baselineSha256": "5c881e4af83a80ebca3eb7adee2f43b7cb63e6858a7d8139b04a5f6aa7f2ce2b",
+      "candidateSha256": "5c881e4af83a80ebca3eb7adee2f43b7cb63e6858a7d8139b04a5f6aa7f2ce2b"
+    },
+    {
+      "id": "numeric-palette",
+      "target": "bbctiny",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "error",
+      "baselineSha256": "5c881e4af83a80ebca3eb7adee2f43b7cb63e6858a7d8139b04a5f6aa7f2ce2b",
+      "candidateSha256": "5c881e4af83a80ebca3eb7adee2f43b7cb63e6858a7d8139b04a5f6aa7f2ce2b"
+    },
+    {
+      "id": "numeric-palette",
+      "target": "bbct6502",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "error",
+      "baselineSha256": "5c881e4af83a80ebca3eb7adee2f43b7cb63e6858a7d8139b04a5f6aa7f2ce2b",
+      "candidateSha256": "5c881e4af83a80ebca3eb7adee2f43b7cb63e6858a7d8139b04a5f6aa7f2ce2b"
+    },
+    {
+      "id": "numeric-palette",
+      "target": "stc89c52rc",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "error",
+      "baselineSha256": "5c881e4af83a80ebca3eb7adee2f43b7cb63e6858a7d8139b04a5f6aa7f2ce2b",
+      "candidateSha256": "5c881e4af83a80ebca3eb7adee2f43b7cb63e6858a7d8139b04a5f6aa7f2ce2b"
+    },
+    {
+      "id": "numeric-palette",
+      "target": "ataritos",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "error",
+      "baselineSha256": "5c881e4af83a80ebca3eb7adee2f43b7cb63e6858a7d8139b04a5f6aa7f2ce2b",
+      "candidateSha256": "5c881e4af83a80ebca3eb7adee2f43b7cb63e6858a7d8139b04a5f6aa7f2ce2b"
+    },
+    {
+      "id": "numeric-palette",
+      "target": "amigacpm",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "error",
+      "baselineSha256": "5c881e4af83a80ebca3eb7adee2f43b7cb63e6858a7d8139b04a5f6aa7f2ce2b",
+      "candidateSha256": "5c881e4af83a80ebca3eb7adee2f43b7cb63e6858a7d8139b04a5f6aa7f2ce2b"
+    },
+    {
+      "id": "numeric-palette",
+      "target": "fuzix6303",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "error",
+      "baselineSha256": "5c881e4af83a80ebca3eb7adee2f43b7cb63e6858a7d8139b04a5f6aa7f2ce2b",
+      "candidateSha256": "5c881e4af83a80ebca3eb7adee2f43b7cb63e6858a7d8139b04a5f6aa7f2ce2b"
+    },
+    {
+      "id": "numeric-palette",
+      "target": "em44",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "error",
+      "baselineSha256": "5c881e4af83a80ebca3eb7adee2f43b7cb63e6858a7d8139b04a5f6aa7f2ce2b",
+      "candidateSha256": "5c881e4af83a80ebca3eb7adee2f43b7cb63e6858a7d8139b04a5f6aa7f2ce2b"
+    },
+    {
+      "id": "numeric-palette",
+      "target": "em22",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "error",
+      "baselineSha256": "5c881e4af83a80ebca3eb7adee2f43b7cb63e6858a7d8139b04a5f6aa7f2ce2b",
+      "candidateSha256": "5c881e4af83a80ebca3eb7adee2f43b7cb63e6858a7d8139b04a5f6aa7f2ce2b"
+    },
+    {
+      "id": "numeric-palette",
+      "target": "bk10dx",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "error",
+      "baselineSha256": "5c881e4af83a80ebca3eb7adee2f43b7cb63e6858a7d8139b04a5f6aa7f2ce2b",
+      "candidateSha256": "5c881e4af83a80ebca3eb7adee2f43b7cb63e6858a7d8139b04a5f6aa7f2ce2b"
+    },
+    {
+      "id": "numeric-palette",
+      "target": "native",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "b69c42adfc3c71660a2b2569a72c560ddeee9278aa327e2e464580d6fb79abd0",
+      "candidateSha256": "b69c42adfc3c71660a2b2569a72c560ddeee9278aa327e2e464580d6fb79abd0"
+    },
+    {
+      "id": "ordinary-block",
+      "target": "native",
+      "numericProfile": "native-bbcsdl",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "4d160389290dc7d987b7a2bcbd1463eb14a5f37a1e3c8091003f106770a24c66",
+      "candidateSha256": "4d160389290dc7d987b7a2bcbd1463eb14a5f37a1e3c8091003f106770a24c66"
+    },
+    {
+      "id": "ordinary-block",
+      "target": "pico",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "f3bb69e01d5cea2188196973b4fb3bb47f9fcae7fbf4e908b155a8ab288bd0a5",
+      "candidateSha256": "f3bb69e01d5cea2188196973b4fb3bb47f9fcae7fbf4e908b155a8ab288bd0a5"
+    },
+    {
+      "id": "ordinary-block",
+      "target": "arduino-uno",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "169066b9601e78aa91fcee45d6612abbf8ae33337cae1735bd204a5b2243d123",
+      "candidateSha256": "169066b9601e78aa91fcee45d6612abbf8ae33337cae1735bd204a5b2243d123"
+    },
+    {
+      "id": "ordinary-block",
+      "target": "arduino-nano",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "63e281bd527f50e83c7b6f342fc495b6f1e3ee8f6b9fa2b7048b3a28e9f30e59",
+      "candidateSha256": "63e281bd527f50e83c7b6f342fc495b6f1e3ee8f6b9fa2b7048b3a28e9f30e59"
+    },
+    {
+      "id": "ordinary-block",
+      "target": "arduino-mega",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "83c391d014194f155bf2a9da8a2d0cd2ddbfc642ce951034f15af98ec4a6ae7b",
+      "candidateSha256": "83c391d014194f155bf2a9da8a2d0cd2ddbfc642ce951034f15af98ec4a6ae7b"
+    },
+    {
+      "id": "ordinary-block",
+      "target": "atmega168p",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "0d65bbee53e74bcf80fd5d41a6d82a4e9227dbbe73ceae4bd2dced942d5f77aa",
+      "candidateSha256": "0d65bbee53e74bcf80fd5d41a6d82a4e9227dbbe73ceae4bd2dced942d5f77aa"
+    },
+    {
+      "id": "ordinary-block",
+      "target": "wasm32-wasi",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "2577cf56eedfaf758242458b26fc9709d617960b51509d66cad9f29ddf072dc1",
+      "candidateSha256": "2577cf56eedfaf758242458b26fc9709d617960b51509d66cad9f29ddf072dc1"
+    },
+    {
+      "id": "ordinary-block",
+      "target": "wasm32-brickwright",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "aaa329c9b29dd585be59ec4b06371a549e93262bf5e03bba08098ca893504b77",
+      "candidateSha256": "aaa329c9b29dd585be59ec4b06371a549e93262bf5e03bba08098ca893504b77"
+    },
+    {
+      "id": "ordinary-block",
+      "target": "microbit-v2",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "1c77bfa7eb9f46b0a430c5c6608edf643993786dce478af585756b99d58e3337",
+      "candidateSha256": "1c77bfa7eb9f46b0a430c5c6608edf643993786dce478af585756b99d58e3337"
+    },
+    {
+      "id": "ordinary-block",
+      "target": "esp8266",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "5340789719f408023202da6660d599b2ef1f88c822062d8fdfbd48ecc2ff009e",
+      "candidateSha256": "5340789719f408023202da6660d599b2ef1f88c822062d8fdfbd48ecc2ff009e"
+    },
+    {
+      "id": "ordinary-block",
+      "target": "stm32",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "da3e9ffa5564489befc84c4c88030edddd93033a9f5e08308e8e51cce4d90d94",
+      "candidateSha256": "da3e9ffa5564489befc84c4c88030edddd93033a9f5e08308e8e51cce4d90d94"
+    },
+    {
+      "id": "ordinary-block",
+      "target": "pybadge",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "37218929d756e460ebffeb911aaf1347e52fe1ff3a6e925b6c5a082265bbcab9",
+      "candidateSha256": "37218929d756e460ebffeb911aaf1347e52fe1ff3a6e925b6c5a082265bbcab9"
+    },
+    {
+      "id": "ordinary-block",
+      "target": "esp32",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "4ac55a0df2ecb527a82bb44ba84e7b4344285dd3ed0eb7ccc42c8a885dc5faa3",
+      "candidateSha256": "4ac55a0df2ecb527a82bb44ba84e7b4344285dd3ed0eb7ccc42c8a885dc5faa3"
+    },
+    {
+      "id": "ordinary-block",
+      "target": "esp32-c3",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "7ab345b6dc6e5213c3e63f1ddb65c3ad8f6f9571d250677cd1b7ca8d8de3591a",
+      "candidateSha256": "7ab345b6dc6e5213c3e63f1ddb65c3ad8f6f9571d250677cd1b7ca8d8de3591a"
+    },
+    {
+      "id": "ordinary-block",
+      "target": "esp32-s3",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "79ca51115ddcc5a0c4dee74bd53e8cbe6ba66ea2ea48a35062a1fc03c047a11d",
+      "candidateSha256": "79ca51115ddcc5a0c4dee74bd53e8cbe6ba66ea2ea48a35062a1fc03c047a11d"
+    },
+    {
+      "id": "ordinary-block",
+      "target": "rp2040-sram",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "ea086cba6f1c9f28d29d38ad9680325329da4dadedb0f42b1cd5e3189fbc0b87",
+      "candidateSha256": "ea086cba6f1c9f28d29d38ad9680325329da4dadedb0f42b1cd5e3189fbc0b87"
+    },
+    {
+      "id": "ordinary-block",
+      "target": "riscv32",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "8b8dd8ea2b6093880277259e3239ca785e46139dd8a34b6f606b1174cbcc1257",
+      "candidateSha256": "8b8dd8ea2b6093880277259e3239ca785e46139dd8a34b6f606b1174cbcc1257"
+    },
+    {
+      "id": "ordinary-block",
+      "target": "lx386",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "5de169b2dddb8d21d85b03ad5482c637de63691f981c9cf9ff3784b265ae3119",
+      "candidateSha256": "5de169b2dddb8d21d85b03ad5482c637de63691f981c9cf9ff3784b265ae3119"
+    },
+    {
+      "id": "ordinary-block",
+      "target": "lxthumb2",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "5de169b2dddb8d21d85b03ad5482c637de63691f981c9cf9ff3784b265ae3119",
+      "candidateSha256": "5de169b2dddb8d21d85b03ad5482c637de63691f981c9cf9ff3784b265ae3119"
+    },
+    {
+      "id": "ordinary-block",
+      "target": "lxppc",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "5de169b2dddb8d21d85b03ad5482c637de63691f981c9cf9ff3784b265ae3119",
+      "candidateSha256": "5de169b2dddb8d21d85b03ad5482c637de63691f981c9cf9ff3784b265ae3119"
+    },
+    {
+      "id": "ordinary-block",
+      "target": "lx68k",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "5de169b2dddb8d21d85b03ad5482c637de63691f981c9cf9ff3784b265ae3119",
+      "candidateSha256": "5de169b2dddb8d21d85b03ad5482c637de63691f981c9cf9ff3784b265ae3119"
+    },
+    {
+      "id": "ordinary-block",
+      "target": "cpm8080",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "2e68f85a65ba7c2437b8e7446381f5918f72e2a40105f9576d89ce7794827896",
+      "candidateSha256": "2e68f85a65ba7c2437b8e7446381f5918f72e2a40105f9576d89ce7794827896"
+    },
+    {
+      "id": "ordinary-block",
+      "target": "cpmz80",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "93c76263d1331aa177d54cc66debf2b481530cabc9caec462eb7a3e49a97aa48",
+      "candidateSha256": "93c76263d1331aa177d54cc66debf2b481530cabc9caec462eb7a3e49a97aa48"
+    },
+    {
+      "id": "ordinary-block",
+      "target": "msdos",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "f8bbc7ea94f476c78270df069f1e47ecf7c96c668cc35369d3e32eff32c22fb2",
+      "candidateSha256": "f8bbc7ea94f476c78270df069f1e47ecf7c96c668cc35369d3e32eff32c22fb2"
+    },
+    {
+      "id": "ordinary-block",
+      "target": "unixv7",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "dc1e4a281e2081ac06d309bb47610e8708075f22c2804a4584b4973e00066146",
+      "candidateSha256": "dc1e4a281e2081ac06d309bb47610e8708075f22c2804a4584b4973e00066146"
+    },
+    {
+      "id": "ordinary-block",
+      "target": "eater6502",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "d5f2bb7cc76f7b73f3fe92d320b3eb5e51d0bcde1b9bbc8a67879a8afcada977",
+      "candidateSha256": "d5f2bb7cc76f7b73f3fe92d320b3eb5e51d0bcde1b9bbc8a67879a8afcada977"
+    },
+    {
+      "id": "ordinary-block",
+      "target": "bbct",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "39f51f152aca423a10534578cc6b9447c33002060dfb9b509cf27cd17e00d294",
+      "candidateSha256": "39f51f152aca423a10534578cc6b9447c33002060dfb9b509cf27cd17e00d294"
+    },
+    {
+      "id": "ordinary-block",
+      "target": "bbctiny",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "39f51f152aca423a10534578cc6b9447c33002060dfb9b509cf27cd17e00d294",
+      "candidateSha256": "39f51f152aca423a10534578cc6b9447c33002060dfb9b509cf27cd17e00d294"
+    },
+    {
+      "id": "ordinary-block",
+      "target": "bbct6502",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "39f51f152aca423a10534578cc6b9447c33002060dfb9b509cf27cd17e00d294",
+      "candidateSha256": "39f51f152aca423a10534578cc6b9447c33002060dfb9b509cf27cd17e00d294"
+    },
+    {
+      "id": "ordinary-block",
+      "target": "stc89c52rc",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "e1ddf6b044a54fa5f478d6d0d52b73032f2323b436a35525b24d6b59254e7fb1",
+      "candidateSha256": "e1ddf6b044a54fa5f478d6d0d52b73032f2323b436a35525b24d6b59254e7fb1"
+    },
+    {
+      "id": "ordinary-block",
+      "target": "ataritos",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "3b6fbfacb21ce8eef46ad2c18919508dfd4bdbf3e2f9f84d9ecbef68acc1c792",
+      "candidateSha256": "3b6fbfacb21ce8eef46ad2c18919508dfd4bdbf3e2f9f84d9ecbef68acc1c792"
+    },
+    {
+      "id": "ordinary-block",
+      "target": "amigacpm",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "5ab344c99efbf2ef1c2286fa0150ce7f7589afb5db90966fda18cdd56cb6a7c6",
+      "candidateSha256": "5ab344c99efbf2ef1c2286fa0150ce7f7589afb5db90966fda18cdd56cb6a7c6"
+    },
+    {
+      "id": "ordinary-block",
+      "target": "fuzix6303",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "e0437c5d1fb7976cac1b377b94f749f70b9f35c7d4cc71e2cf948c3e0960f942",
+      "candidateSha256": "e0437c5d1fb7976cac1b377b94f749f70b9f35c7d4cc71e2cf948c3e0960f942"
+    },
+    {
+      "id": "ordinary-block",
+      "target": "em44",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "b77f6877d61cafad542119a5be1cf557d5d5594849147dadfbbeebf0668f6b9c",
+      "candidateSha256": "b77f6877d61cafad542119a5be1cf557d5d5594849147dadfbbeebf0668f6b9c"
+    },
+    {
+      "id": "ordinary-block",
+      "target": "em22",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "9beeb7a76b8f5376bd0c9ae285c1556649695998197ba7f20cd4cd91cac8616c",
+      "candidateSha256": "9beeb7a76b8f5376bd0c9ae285c1556649695998197ba7f20cd4cd91cac8616c"
+    },
+    {
+      "id": "ordinary-block",
+      "target": "bk10dx",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "917b0c2be863186e29dd066d30761859f90c4e79c78d0b2e2beaa56154b7c420",
+      "candidateSha256": "917b0c2be863186e29dd066d30761859f90c4e79c78d0b2e2beaa56154b7c420"
+    },
+    {
+      "id": "ordinary-block",
+      "target": "native",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "5de169b2dddb8d21d85b03ad5482c637de63691f981c9cf9ff3784b265ae3119",
+      "candidateSha256": "5de169b2dddb8d21d85b03ad5482c637de63691f981c9cf9ff3784b265ae3119"
+    },
+    {
+      "id": "ordinary-inline",
+      "target": "native",
+      "numericProfile": "native-bbcsdl",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "f301145dfb4eb7e7d0e76378fa0d3e928405f5b21666e0c099384b6af8b3e65f",
+      "candidateSha256": "f301145dfb4eb7e7d0e76378fa0d3e928405f5b21666e0c099384b6af8b3e65f"
+    },
+    {
+      "id": "ordinary-inline",
+      "target": "pico",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "12d5a934cf327f8d9631bdc2fcf789c94875aafea335bcdd55be38e69ba3e543",
+      "candidateSha256": "12d5a934cf327f8d9631bdc2fcf789c94875aafea335bcdd55be38e69ba3e543"
+    },
+    {
+      "id": "ordinary-inline",
+      "target": "arduino-uno",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "2b35bfc4550fc8179033c39140c94bb3f602fb3ca6b87166b9ba606f9b5b1f36",
+      "candidateSha256": "2b35bfc4550fc8179033c39140c94bb3f602fb3ca6b87166b9ba606f9b5b1f36"
+    },
+    {
+      "id": "ordinary-inline",
+      "target": "arduino-nano",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "7bf97360d753ef02cac464794291e62283f9f2fc4d9e710627b24f5baee98eea",
+      "candidateSha256": "7bf97360d753ef02cac464794291e62283f9f2fc4d9e710627b24f5baee98eea"
+    },
+    {
+      "id": "ordinary-inline",
+      "target": "arduino-mega",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "710b9bfbaa22f5d058f12e48eff6d9fc2f6ea72d36bd081fc8fe9278ff68a2d1",
+      "candidateSha256": "710b9bfbaa22f5d058f12e48eff6d9fc2f6ea72d36bd081fc8fe9278ff68a2d1"
+    },
+    {
+      "id": "ordinary-inline",
+      "target": "atmega168p",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "5dbbb98e54fb82cef3587dc8693d68229af1ed3dda826921872a722e6dd5ab3c",
+      "candidateSha256": "5dbbb98e54fb82cef3587dc8693d68229af1ed3dda826921872a722e6dd5ab3c"
+    },
+    {
+      "id": "ordinary-inline",
+      "target": "wasm32-wasi",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "142a015e956ec14ead9a31af547daf9fc2adc31b77e21ff33d315416ad45f8f6",
+      "candidateSha256": "142a015e956ec14ead9a31af547daf9fc2adc31b77e21ff33d315416ad45f8f6"
+    },
+    {
+      "id": "ordinary-inline",
+      "target": "wasm32-brickwright",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "c03fc0326d8b173bd0c94742dea1f5ff5e6c40d946dcc0eaeb2c8d532d5f3115",
+      "candidateSha256": "c03fc0326d8b173bd0c94742dea1f5ff5e6c40d946dcc0eaeb2c8d532d5f3115"
+    },
+    {
+      "id": "ordinary-inline",
+      "target": "microbit-v2",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "f6ced8fe6c69c310f7efaed05b0ba05a56555efbe1a4bf1815c64ac7e4daeff6",
+      "candidateSha256": "f6ced8fe6c69c310f7efaed05b0ba05a56555efbe1a4bf1815c64ac7e4daeff6"
+    },
+    {
+      "id": "ordinary-inline",
+      "target": "esp8266",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "099fa4d13b170c3e8c805375f4c97537fce0695ba0c09308b92e86642d971d2a",
+      "candidateSha256": "099fa4d13b170c3e8c805375f4c97537fce0695ba0c09308b92e86642d971d2a"
+    },
+    {
+      "id": "ordinary-inline",
+      "target": "stm32",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "d2e4d96ff6214379dcc808d8492d3394e6ea42b002b78630b87e63997fe98946",
+      "candidateSha256": "d2e4d96ff6214379dcc808d8492d3394e6ea42b002b78630b87e63997fe98946"
+    },
+    {
+      "id": "ordinary-inline",
+      "target": "pybadge",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "0f73d5e3cdc2362ab2cf2a1f6188e903c34aabf5f4c341b0850e452dca134ec8",
+      "candidateSha256": "0f73d5e3cdc2362ab2cf2a1f6188e903c34aabf5f4c341b0850e452dca134ec8"
+    },
+    {
+      "id": "ordinary-inline",
+      "target": "esp32",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "f71b567baf349442d31b1fbb673d18004623332efcf6d57d1e9ea394afdc7beb",
+      "candidateSha256": "f71b567baf349442d31b1fbb673d18004623332efcf6d57d1e9ea394afdc7beb"
+    },
+    {
+      "id": "ordinary-inline",
+      "target": "esp32-c3",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "c53faf54df863d098d69e8bae91fb45e7338c97449d38ee722cd9971d636de1e",
+      "candidateSha256": "c53faf54df863d098d69e8bae91fb45e7338c97449d38ee722cd9971d636de1e"
+    },
+    {
+      "id": "ordinary-inline",
+      "target": "esp32-s3",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "2cdde8f67bfe45f62633b48bb21b37c776c202eadbf5d2d46edfe4a19f496588",
+      "candidateSha256": "2cdde8f67bfe45f62633b48bb21b37c776c202eadbf5d2d46edfe4a19f496588"
+    },
+    {
+      "id": "ordinary-inline",
+      "target": "rp2040-sram",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "28c7d94a57645c96b12200195c3f38d598aa840926e97a3b073c2924ce2d9038",
+      "candidateSha256": "28c7d94a57645c96b12200195c3f38d598aa840926e97a3b073c2924ce2d9038"
+    },
+    {
+      "id": "ordinary-inline",
+      "target": "riscv32",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "174a74aaefbde26a88dc3ee9a405f4ca23e4b86b7642655f2fdcd6cb0352d581",
+      "candidateSha256": "174a74aaefbde26a88dc3ee9a405f4ca23e4b86b7642655f2fdcd6cb0352d581"
+    },
+    {
+      "id": "ordinary-inline",
+      "target": "lx386",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "2fbe658496fa28b4a43ad51e7097f4e384b5e658a609fd6c8258c0566ffe802f",
+      "candidateSha256": "2fbe658496fa28b4a43ad51e7097f4e384b5e658a609fd6c8258c0566ffe802f"
+    },
+    {
+      "id": "ordinary-inline",
+      "target": "lxthumb2",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "2fbe658496fa28b4a43ad51e7097f4e384b5e658a609fd6c8258c0566ffe802f",
+      "candidateSha256": "2fbe658496fa28b4a43ad51e7097f4e384b5e658a609fd6c8258c0566ffe802f"
+    },
+    {
+      "id": "ordinary-inline",
+      "target": "lxppc",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "2fbe658496fa28b4a43ad51e7097f4e384b5e658a609fd6c8258c0566ffe802f",
+      "candidateSha256": "2fbe658496fa28b4a43ad51e7097f4e384b5e658a609fd6c8258c0566ffe802f"
+    },
+    {
+      "id": "ordinary-inline",
+      "target": "lx68k",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "2fbe658496fa28b4a43ad51e7097f4e384b5e658a609fd6c8258c0566ffe802f",
+      "candidateSha256": "2fbe658496fa28b4a43ad51e7097f4e384b5e658a609fd6c8258c0566ffe802f"
+    },
+    {
+      "id": "ordinary-inline",
+      "target": "cpm8080",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "e3dcc5119d48e47851d9d303d822da6e828e516c497df8bece2f529f3db2fd44",
+      "candidateSha256": "e3dcc5119d48e47851d9d303d822da6e828e516c497df8bece2f529f3db2fd44"
+    },
+    {
+      "id": "ordinary-inline",
+      "target": "cpmz80",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "78b98b0b678f041ac7c711aa511f37868bd1e48e444ea4097815409168e9ddc0",
+      "candidateSha256": "78b98b0b678f041ac7c711aa511f37868bd1e48e444ea4097815409168e9ddc0"
+    },
+    {
+      "id": "ordinary-inline",
+      "target": "msdos",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "8c702d1254db39dab2ebb9e4a3aa42e871881ec019d8dd3cc4a18af1dabbec0a",
+      "candidateSha256": "8c702d1254db39dab2ebb9e4a3aa42e871881ec019d8dd3cc4a18af1dabbec0a"
+    },
+    {
+      "id": "ordinary-inline",
+      "target": "unixv7",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "1cc25d2ab424e30b2c2f503b01f09ebfd12dcae58531feb2211107da53fcd181",
+      "candidateSha256": "1cc25d2ab424e30b2c2f503b01f09ebfd12dcae58531feb2211107da53fcd181"
+    },
+    {
+      "id": "ordinary-inline",
+      "target": "eater6502",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "91bf252d9cc6a11c9e061df69448322fb0ff4b0129a89b045cc458faee8f703c",
+      "candidateSha256": "91bf252d9cc6a11c9e061df69448322fb0ff4b0129a89b045cc458faee8f703c"
+    },
+    {
+      "id": "ordinary-inline",
+      "target": "bbct",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "d4648aba81f300c744035a814d241ea8f774219ba8ea839db88cf8d207205868",
+      "candidateSha256": "d4648aba81f300c744035a814d241ea8f774219ba8ea839db88cf8d207205868"
+    },
+    {
+      "id": "ordinary-inline",
+      "target": "bbctiny",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "d4648aba81f300c744035a814d241ea8f774219ba8ea839db88cf8d207205868",
+      "candidateSha256": "d4648aba81f300c744035a814d241ea8f774219ba8ea839db88cf8d207205868"
+    },
+    {
+      "id": "ordinary-inline",
+      "target": "bbct6502",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "d4648aba81f300c744035a814d241ea8f774219ba8ea839db88cf8d207205868",
+      "candidateSha256": "d4648aba81f300c744035a814d241ea8f774219ba8ea839db88cf8d207205868"
+    },
+    {
+      "id": "ordinary-inline",
+      "target": "stc89c52rc",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "70254317945b4729b44dfea5c3b022b0a28654e2001c9fa796766c7cdd6702b4",
+      "candidateSha256": "70254317945b4729b44dfea5c3b022b0a28654e2001c9fa796766c7cdd6702b4"
+    },
+    {
+      "id": "ordinary-inline",
+      "target": "ataritos",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "0e3278fa6cf588b51e7abe6265fb3f3524daf8608caa088300a2b69444c535b1",
+      "candidateSha256": "0e3278fa6cf588b51e7abe6265fb3f3524daf8608caa088300a2b69444c535b1"
+    },
+    {
+      "id": "ordinary-inline",
+      "target": "amigacpm",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "3092e306e4728c979bbcaef4d161903d24d7485306501db07ebfa2f21551ae18",
+      "candidateSha256": "3092e306e4728c979bbcaef4d161903d24d7485306501db07ebfa2f21551ae18"
+    },
+    {
+      "id": "ordinary-inline",
+      "target": "fuzix6303",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "3ebf2b690fc837a47bc81f7fea957cacc0ac478287549400743dbabf1ee031ff",
+      "candidateSha256": "3ebf2b690fc837a47bc81f7fea957cacc0ac478287549400743dbabf1ee031ff"
+    },
+    {
+      "id": "ordinary-inline",
+      "target": "em44",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "f00e1344436d9b1177529fd8293ff230332c91f603ebe971eb6d0926ffcf9b29",
+      "candidateSha256": "f00e1344436d9b1177529fd8293ff230332c91f603ebe971eb6d0926ffcf9b29"
+    },
+    {
+      "id": "ordinary-inline",
+      "target": "em22",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "85aa61f263761ba5dc43141188abd398ecb1e4d69dd7059bd1e37277a2afabbe",
+      "candidateSha256": "85aa61f263761ba5dc43141188abd398ecb1e4d69dd7059bd1e37277a2afabbe"
+    },
+    {
+      "id": "ordinary-inline",
+      "target": "bk10dx",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "21d2af2b0a09b9cf426f494218171c0de5d8f09af6d2aab1de3a16c47bd3c1c9",
+      "candidateSha256": "21d2af2b0a09b9cf426f494218171c0de5d8f09af6d2aab1de3a16c47bd3c1c9"
+    },
+    {
+      "id": "ordinary-inline",
+      "target": "native",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "2fbe658496fa28b4a43ad51e7097f4e384b5e658a609fd6c8258c0566ffe802f",
+      "candidateSha256": "2fbe658496fa28b4a43ad51e7097f4e384b5e658a609fd6c8258c0566ffe802f"
+    },
+    {
+      "id": "continued-assignment",
+      "target": "native",
+      "numericProfile": "native-bbcsdl",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "7258afae30b321808411e3ab2a7d62a30d44c3b9d1c8221abcf5066e88e69f14",
+      "candidateSha256": "7258afae30b321808411e3ab2a7d62a30d44c3b9d1c8221abcf5066e88e69f14"
+    },
+    {
+      "id": "continued-assignment",
+      "target": "pico",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "76fae7aa65f989b1d12da98389141ae6c2f7fa95e73a3e19d57cb2a4ceacd4ee",
+      "candidateSha256": "76fae7aa65f989b1d12da98389141ae6c2f7fa95e73a3e19d57cb2a4ceacd4ee"
+    },
+    {
+      "id": "continued-assignment",
+      "target": "arduino-uno",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "42cb6ef0cb12f4d55c491c76653147cb15121708226480d32b8ce922f8405c38",
+      "candidateSha256": "42cb6ef0cb12f4d55c491c76653147cb15121708226480d32b8ce922f8405c38"
+    },
+    {
+      "id": "continued-assignment",
+      "target": "arduino-nano",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "9c165cec824cfee0fe06754c111ec1d31769c78533343e100a0dffaba5c3315a",
+      "candidateSha256": "9c165cec824cfee0fe06754c111ec1d31769c78533343e100a0dffaba5c3315a"
+    },
+    {
+      "id": "continued-assignment",
+      "target": "arduino-mega",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "548a9276a84d17e4d812a5dc2bf8017b87960e313a6fbd8e4b8962aab999ab20",
+      "candidateSha256": "548a9276a84d17e4d812a5dc2bf8017b87960e313a6fbd8e4b8962aab999ab20"
+    },
+    {
+      "id": "continued-assignment",
+      "target": "atmega168p",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "5d4da865d2f160cfe66e5acf7bd8b5e5091636928de3b0dd2f0d9315a8c02415",
+      "candidateSha256": "5d4da865d2f160cfe66e5acf7bd8b5e5091636928de3b0dd2f0d9315a8c02415"
+    },
+    {
+      "id": "continued-assignment",
+      "target": "wasm32-wasi",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "43f36be9a5af4a4b71b61e3211f449ae73ece02fa74554801fc834ffa9d2505e",
+      "candidateSha256": "43f36be9a5af4a4b71b61e3211f449ae73ece02fa74554801fc834ffa9d2505e"
+    },
+    {
+      "id": "continued-assignment",
+      "target": "wasm32-brickwright",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "0bcb0ae9c380839ac3e4edfd829b1dad4c6d200175bee10bbb0543372fd98349",
+      "candidateSha256": "0bcb0ae9c380839ac3e4edfd829b1dad4c6d200175bee10bbb0543372fd98349"
+    },
+    {
+      "id": "continued-assignment",
+      "target": "microbit-v2",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "4b09b3d112a2b424eea2ae93ee60accdf31d081f3e5f8f5e836c3b6558b8fd29",
+      "candidateSha256": "4b09b3d112a2b424eea2ae93ee60accdf31d081f3e5f8f5e836c3b6558b8fd29"
+    },
+    {
+      "id": "continued-assignment",
+      "target": "esp8266",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "33ad779d3cd300bbb02ba89d8de324ea5dd2ed53bdb5eaaedd75f0523f47f9e4",
+      "candidateSha256": "33ad779d3cd300bbb02ba89d8de324ea5dd2ed53bdb5eaaedd75f0523f47f9e4"
+    },
+    {
+      "id": "continued-assignment",
+      "target": "stm32",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "9eece1c7077d5d1b871b61141313c28ffd0e75cec6a90d90320fad31b9cd451d",
+      "candidateSha256": "9eece1c7077d5d1b871b61141313c28ffd0e75cec6a90d90320fad31b9cd451d"
+    },
+    {
+      "id": "continued-assignment",
+      "target": "pybadge",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "093fbaf17b53a3f34d550c4d35930c4b1a621771f3cd8d24eecdebd73613f3ab",
+      "candidateSha256": "093fbaf17b53a3f34d550c4d35930c4b1a621771f3cd8d24eecdebd73613f3ab"
+    },
+    {
+      "id": "continued-assignment",
+      "target": "esp32",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "5d14c456ab11a84c760a881ca69ac70a56bf80b3f88f932314957a3d8268c2ad",
+      "candidateSha256": "5d14c456ab11a84c760a881ca69ac70a56bf80b3f88f932314957a3d8268c2ad"
+    },
+    {
+      "id": "continued-assignment",
+      "target": "esp32-c3",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "efcc230bfacf7b3f009e6ae43c40376ffedf11447c4682927b113e172c62f28c",
+      "candidateSha256": "efcc230bfacf7b3f009e6ae43c40376ffedf11447c4682927b113e172c62f28c"
+    },
+    {
+      "id": "continued-assignment",
+      "target": "esp32-s3",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "260107cba6a641bb659a6c53ca0bf64ac12fbef373ba2d9db05dd0fcb9ad0b35",
+      "candidateSha256": "260107cba6a641bb659a6c53ca0bf64ac12fbef373ba2d9db05dd0fcb9ad0b35"
+    },
+    {
+      "id": "continued-assignment",
+      "target": "rp2040-sram",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "df36d96a1c48a8bb43b893406947495e33b112dbb9c6363a5aca9a376727ee23",
+      "candidateSha256": "df36d96a1c48a8bb43b893406947495e33b112dbb9c6363a5aca9a376727ee23"
+    },
+    {
+      "id": "continued-assignment",
+      "target": "riscv32",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "1034dbe978fe4697b666883c87c1ddf780c3248854cc7e0d922c5f0e5321e047",
+      "candidateSha256": "1034dbe978fe4697b666883c87c1ddf780c3248854cc7e0d922c5f0e5321e047"
+    },
+    {
+      "id": "continued-assignment",
+      "target": "lx386",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "8d32693da51baee76f0d3dd0494b613611bb97a95165b29431f37b1969830ee8",
+      "candidateSha256": "8d32693da51baee76f0d3dd0494b613611bb97a95165b29431f37b1969830ee8"
+    },
+    {
+      "id": "continued-assignment",
+      "target": "lxthumb2",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "8d32693da51baee76f0d3dd0494b613611bb97a95165b29431f37b1969830ee8",
+      "candidateSha256": "8d32693da51baee76f0d3dd0494b613611bb97a95165b29431f37b1969830ee8"
+    },
+    {
+      "id": "continued-assignment",
+      "target": "lxppc",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "8d32693da51baee76f0d3dd0494b613611bb97a95165b29431f37b1969830ee8",
+      "candidateSha256": "8d32693da51baee76f0d3dd0494b613611bb97a95165b29431f37b1969830ee8"
+    },
+    {
+      "id": "continued-assignment",
+      "target": "lx68k",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "8d32693da51baee76f0d3dd0494b613611bb97a95165b29431f37b1969830ee8",
+      "candidateSha256": "8d32693da51baee76f0d3dd0494b613611bb97a95165b29431f37b1969830ee8"
+    },
+    {
+      "id": "continued-assignment",
+      "target": "cpm8080",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "6d1bcb7f336c6b72ec25aefd3361c7b2afe438ee86d6e4322655407754d85a2d",
+      "candidateSha256": "6d1bcb7f336c6b72ec25aefd3361c7b2afe438ee86d6e4322655407754d85a2d"
+    },
+    {
+      "id": "continued-assignment",
+      "target": "cpmz80",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "1cb242cc69dedde5bcf1ea4f084c7f9e504cad3dc000a56228a17eb9ca1489f5",
+      "candidateSha256": "1cb242cc69dedde5bcf1ea4f084c7f9e504cad3dc000a56228a17eb9ca1489f5"
+    },
+    {
+      "id": "continued-assignment",
+      "target": "msdos",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "8fbb68b1026545b7de8b36b80f84b8211f53e8fc7fe9e2307e7df3d312ac7a25",
+      "candidateSha256": "8fbb68b1026545b7de8b36b80f84b8211f53e8fc7fe9e2307e7df3d312ac7a25"
+    },
+    {
+      "id": "continued-assignment",
+      "target": "unixv7",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "938a48aa3f9c1ba6803de860c747992d0eabc07ef5d8a4a0510dba284d0f90c5",
+      "candidateSha256": "938a48aa3f9c1ba6803de860c747992d0eabc07ef5d8a4a0510dba284d0f90c5"
+    },
+    {
+      "id": "continued-assignment",
+      "target": "eater6502",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "4fb0d7c6796a45e3b16c60a506fb0db2758e6fab4e59a0c0897c11c043b5111f",
+      "candidateSha256": "4fb0d7c6796a45e3b16c60a506fb0db2758e6fab4e59a0c0897c11c043b5111f"
+    },
+    {
+      "id": "continued-assignment",
+      "target": "bbct",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "7ca647de2648d3b7a0101c5eb90edbc238f87fbef71e78e5159812237ea80035",
+      "candidateSha256": "7ca647de2648d3b7a0101c5eb90edbc238f87fbef71e78e5159812237ea80035"
+    },
+    {
+      "id": "continued-assignment",
+      "target": "bbctiny",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "7ca647de2648d3b7a0101c5eb90edbc238f87fbef71e78e5159812237ea80035",
+      "candidateSha256": "7ca647de2648d3b7a0101c5eb90edbc238f87fbef71e78e5159812237ea80035"
+    },
+    {
+      "id": "continued-assignment",
+      "target": "bbct6502",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "7ca647de2648d3b7a0101c5eb90edbc238f87fbef71e78e5159812237ea80035",
+      "candidateSha256": "7ca647de2648d3b7a0101c5eb90edbc238f87fbef71e78e5159812237ea80035"
+    },
+    {
+      "id": "continued-assignment",
+      "target": "stc89c52rc",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "e948e000337cbf3e0049b6a202cae6b9b1693deb63c9ce55ccb12863a11ba52c",
+      "candidateSha256": "e948e000337cbf3e0049b6a202cae6b9b1693deb63c9ce55ccb12863a11ba52c"
+    },
+    {
+      "id": "continued-assignment",
+      "target": "ataritos",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "dbaac28702059b979142f444eee4f1ef471affcc21dcef3e035818356230683b",
+      "candidateSha256": "dbaac28702059b979142f444eee4f1ef471affcc21dcef3e035818356230683b"
+    },
+    {
+      "id": "continued-assignment",
+      "target": "amigacpm",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "d26f1b79859fda7c62c23376c318c251e0441f8fda65fdecba6a4be823fbe3fa",
+      "candidateSha256": "d26f1b79859fda7c62c23376c318c251e0441f8fda65fdecba6a4be823fbe3fa"
+    },
+    {
+      "id": "continued-assignment",
+      "target": "fuzix6303",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "b97689e1e4cb7cc95b685f6b3acee19fe47ec94ec0b1b5f5b9afccff88d90531",
+      "candidateSha256": "b97689e1e4cb7cc95b685f6b3acee19fe47ec94ec0b1b5f5b9afccff88d90531"
+    },
+    {
+      "id": "continued-assignment",
+      "target": "em44",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "fe1c7956526703e91dcefd3c7d3336813a60a7fee1921de0702a197dde20288b",
+      "candidateSha256": "fe1c7956526703e91dcefd3c7d3336813a60a7fee1921de0702a197dde20288b"
+    },
+    {
+      "id": "continued-assignment",
+      "target": "em22",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "3b6990e6426c1ac7125a4727867109606b0197f0340daeff7911488ea2d55e5a",
+      "candidateSha256": "3b6990e6426c1ac7125a4727867109606b0197f0340daeff7911488ea2d55e5a"
+    },
+    {
+      "id": "continued-assignment",
+      "target": "bk10dx",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "76d91b7f19d2a15d0b072d910932faa16be2ec12e767fd1b7eeadc4c2186afd0",
+      "candidateSha256": "76d91b7f19d2a15d0b072d910932faa16be2ec12e767fd1b7eeadc4c2186afd0"
+    },
+    {
+      "id": "continued-assignment",
+      "target": "native",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "8d32693da51baee76f0d3dd0494b613611bb97a95165b29431f37b1969830ee8",
+      "candidateSha256": "8d32693da51baee76f0d3dd0494b613611bb97a95165b29431f37b1969830ee8"
+    },
+    {
+      "id": "continued-print",
+      "target": "native",
+      "numericProfile": "native-bbcsdl",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "a9d0187c8f9e8e14a1d330c562e272987565f290317b9362ec8b2416bc5f47f3",
+      "candidateSha256": "a9d0187c8f9e8e14a1d330c562e272987565f290317b9362ec8b2416bc5f47f3"
+    },
+    {
+      "id": "continued-print",
+      "target": "pico",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "b7170f3389e3e7f49f4a51432c7abff3977e6f780ecb2fc9da0c09b8293c5516",
+      "candidateSha256": "b7170f3389e3e7f49f4a51432c7abff3977e6f780ecb2fc9da0c09b8293c5516"
+    },
+    {
+      "id": "continued-print",
+      "target": "arduino-uno",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "6ffdf9c8fab2ef5901a2a632017f119b6220410a9b4efe245ff46fd41b3a183d",
+      "candidateSha256": "6ffdf9c8fab2ef5901a2a632017f119b6220410a9b4efe245ff46fd41b3a183d"
+    },
+    {
+      "id": "continued-print",
+      "target": "arduino-nano",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "c02fbf8e5fd777f7516263dce06f979a4dab2d8b96a1e6a8410baa2bad3f3158",
+      "candidateSha256": "c02fbf8e5fd777f7516263dce06f979a4dab2d8b96a1e6a8410baa2bad3f3158"
+    },
+    {
+      "id": "continued-print",
+      "target": "arduino-mega",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "5764602f03e82f980c28273b21bde8e38e2541c09f1e00d7abf3918acc446ef1",
+      "candidateSha256": "5764602f03e82f980c28273b21bde8e38e2541c09f1e00d7abf3918acc446ef1"
+    },
+    {
+      "id": "continued-print",
+      "target": "atmega168p",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "c27c23efbe79ed632f65c05bf27600f343c86df45954735430c6dca9b4dd7a12",
+      "candidateSha256": "c27c23efbe79ed632f65c05bf27600f343c86df45954735430c6dca9b4dd7a12"
+    },
+    {
+      "id": "continued-print",
+      "target": "wasm32-wasi",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "ba259588ad920755cee1913e678fef41e027256b4f0a0cc093c36eede39a62d8",
+      "candidateSha256": "ba259588ad920755cee1913e678fef41e027256b4f0a0cc093c36eede39a62d8"
+    },
+    {
+      "id": "continued-print",
+      "target": "wasm32-brickwright",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "202256e7902354d83848d3dda023d8584b5ee3df354ee7a76ced426927060d44",
+      "candidateSha256": "202256e7902354d83848d3dda023d8584b5ee3df354ee7a76ced426927060d44"
+    },
+    {
+      "id": "continued-print",
+      "target": "microbit-v2",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "148b6923a9f47ed6f59aac2b4c81d05dfb5af4ef65d8fd6e050cbd8b0f0a8805",
+      "candidateSha256": "148b6923a9f47ed6f59aac2b4c81d05dfb5af4ef65d8fd6e050cbd8b0f0a8805"
+    },
+    {
+      "id": "continued-print",
+      "target": "esp8266",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "3b7366551b6787c57afadffe6139e9ecee84d9581cf0d5f64cc38cb3af3ef018",
+      "candidateSha256": "3b7366551b6787c57afadffe6139e9ecee84d9581cf0d5f64cc38cb3af3ef018"
+    },
+    {
+      "id": "continued-print",
+      "target": "stm32",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "f7fce23b2ee6fb4b293a5b6448338485552efd34019c29483f1b5e06d83bce5c",
+      "candidateSha256": "f7fce23b2ee6fb4b293a5b6448338485552efd34019c29483f1b5e06d83bce5c"
+    },
+    {
+      "id": "continued-print",
+      "target": "pybadge",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "284973b082c3f267d565f32a723c39be107f79b08b00a38bbe34106c5d1a666d",
+      "candidateSha256": "284973b082c3f267d565f32a723c39be107f79b08b00a38bbe34106c5d1a666d"
+    },
+    {
+      "id": "continued-print",
+      "target": "esp32",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "2c8315a3c88b8d3de8f116a7d4827dc61eb54aa2e8a786f5187405ea62ccf34c",
+      "candidateSha256": "2c8315a3c88b8d3de8f116a7d4827dc61eb54aa2e8a786f5187405ea62ccf34c"
+    },
+    {
+      "id": "continued-print",
+      "target": "esp32-c3",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "17a947b37006c9bd3db0d2d3cbc93aa405ff513685a2f2ef4a66292059ce9db3",
+      "candidateSha256": "17a947b37006c9bd3db0d2d3cbc93aa405ff513685a2f2ef4a66292059ce9db3"
+    },
+    {
+      "id": "continued-print",
+      "target": "esp32-s3",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "83c981540265f8e7e66a00c47dab93845d6c5646c78e4f5cbb473034385220de",
+      "candidateSha256": "83c981540265f8e7e66a00c47dab93845d6c5646c78e4f5cbb473034385220de"
+    },
+    {
+      "id": "continued-print",
+      "target": "rp2040-sram",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "98ffceb7e90f188c6d556b0a2599f1479ed2b6b7f9ba7201807233592a49ccdf",
+      "candidateSha256": "98ffceb7e90f188c6d556b0a2599f1479ed2b6b7f9ba7201807233592a49ccdf"
+    },
+    {
+      "id": "continued-print",
+      "target": "riscv32",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "0871e80a484cb939f037954f1ef13360d017bc7624b14b735aa43c21bc69fdd8",
+      "candidateSha256": "0871e80a484cb939f037954f1ef13360d017bc7624b14b735aa43c21bc69fdd8"
+    },
+    {
+      "id": "continued-print",
+      "target": "lx386",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "1adf61c1b54679e669437c3b8b2e50379c359c438124337e99f960933c769f50",
+      "candidateSha256": "1adf61c1b54679e669437c3b8b2e50379c359c438124337e99f960933c769f50"
+    },
+    {
+      "id": "continued-print",
+      "target": "lxthumb2",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "1adf61c1b54679e669437c3b8b2e50379c359c438124337e99f960933c769f50",
+      "candidateSha256": "1adf61c1b54679e669437c3b8b2e50379c359c438124337e99f960933c769f50"
+    },
+    {
+      "id": "continued-print",
+      "target": "lxppc",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "1adf61c1b54679e669437c3b8b2e50379c359c438124337e99f960933c769f50",
+      "candidateSha256": "1adf61c1b54679e669437c3b8b2e50379c359c438124337e99f960933c769f50"
+    },
+    {
+      "id": "continued-print",
+      "target": "lx68k",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "1adf61c1b54679e669437c3b8b2e50379c359c438124337e99f960933c769f50",
+      "candidateSha256": "1adf61c1b54679e669437c3b8b2e50379c359c438124337e99f960933c769f50"
+    },
+    {
+      "id": "continued-print",
+      "target": "cpm8080",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "46f1f47fa9d43a915629418862c1848928bef54c0576d10888f347bbdeb7d583",
+      "candidateSha256": "46f1f47fa9d43a915629418862c1848928bef54c0576d10888f347bbdeb7d583"
+    },
+    {
+      "id": "continued-print",
+      "target": "cpmz80",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "1f00236640a5dbf9cbdc88c3a4f11b2827005206e3b19c1a802ede64e4684a77",
+      "candidateSha256": "1f00236640a5dbf9cbdc88c3a4f11b2827005206e3b19c1a802ede64e4684a77"
+    },
+    {
+      "id": "continued-print",
+      "target": "msdos",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "b2659c7bbd59a15e48a37fd77c465ece87f79d5d7e2dfff6c76c770497c403f6",
+      "candidateSha256": "b2659c7bbd59a15e48a37fd77c465ece87f79d5d7e2dfff6c76c770497c403f6"
+    },
+    {
+      "id": "continued-print",
+      "target": "unixv7",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "7f7b00eb282ecda414a61bcb5d12f00dde21079c0dcffb9125b16e812b345cdb",
+      "candidateSha256": "7f7b00eb282ecda414a61bcb5d12f00dde21079c0dcffb9125b16e812b345cdb"
+    },
+    {
+      "id": "continued-print",
+      "target": "eater6502",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "12b20c5529424166fd161f57b0d8e638fb869cb335e3f00bae800908e331e6a2",
+      "candidateSha256": "12b20c5529424166fd161f57b0d8e638fb869cb335e3f00bae800908e331e6a2"
+    },
+    {
+      "id": "continued-print",
+      "target": "bbct",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "d98409d9813ccfa303f639a6de32a39a04c007ff5b340bdbc327ad01d6e995d7",
+      "candidateSha256": "d98409d9813ccfa303f639a6de32a39a04c007ff5b340bdbc327ad01d6e995d7"
+    },
+    {
+      "id": "continued-print",
+      "target": "bbctiny",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "d98409d9813ccfa303f639a6de32a39a04c007ff5b340bdbc327ad01d6e995d7",
+      "candidateSha256": "d98409d9813ccfa303f639a6de32a39a04c007ff5b340bdbc327ad01d6e995d7"
+    },
+    {
+      "id": "continued-print",
+      "target": "bbct6502",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "d98409d9813ccfa303f639a6de32a39a04c007ff5b340bdbc327ad01d6e995d7",
+      "candidateSha256": "d98409d9813ccfa303f639a6de32a39a04c007ff5b340bdbc327ad01d6e995d7"
+    },
+    {
+      "id": "continued-print",
+      "target": "stc89c52rc",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "cef3ee998775273a363e10bfdf8efc00e87ffd524c7fdc0cdb7e435c35238c42",
+      "candidateSha256": "cef3ee998775273a363e10bfdf8efc00e87ffd524c7fdc0cdb7e435c35238c42"
+    },
+    {
+      "id": "continued-print",
+      "target": "ataritos",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "23ff9dc6d8c79b45a6e7e39661619b4c84a8cf2a8f4a3b19b12629cdbad36a09",
+      "candidateSha256": "23ff9dc6d8c79b45a6e7e39661619b4c84a8cf2a8f4a3b19b12629cdbad36a09"
+    },
+    {
+      "id": "continued-print",
+      "target": "amigacpm",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "dfcf90598c6600881546d3a8eaa5e06200da02b77a7082f1ede43a38198568fc",
+      "candidateSha256": "dfcf90598c6600881546d3a8eaa5e06200da02b77a7082f1ede43a38198568fc"
+    },
+    {
+      "id": "continued-print",
+      "target": "fuzix6303",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "4b504ad81c9184fb4abcd9112842131ff8fffec50c432fc228f689da55c64537",
+      "candidateSha256": "4b504ad81c9184fb4abcd9112842131ff8fffec50c432fc228f689da55c64537"
+    },
+    {
+      "id": "continued-print",
+      "target": "em44",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "f37bd2f5d01f54cc19064cf9bd873c533b44c4919e07f885ef76f2dd94648315",
+      "candidateSha256": "f37bd2f5d01f54cc19064cf9bd873c533b44c4919e07f885ef76f2dd94648315"
+    },
+    {
+      "id": "continued-print",
+      "target": "em22",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "038397e66c597d2077cc2bc1d1bfaf81b31af4ef682ded5e976af6230e3499c6",
+      "candidateSha256": "038397e66c597d2077cc2bc1d1bfaf81b31af4ef682ded5e976af6230e3499c6"
+    },
+    {
+      "id": "continued-print",
+      "target": "bk10dx",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "9206126007d09009560bb93b44325ca8b6cd81c98745430aa6b463d3fcc57543",
+      "candidateSha256": "9206126007d09009560bb93b44325ca8b6cd81c98745430aa6b463d3fcc57543"
+    },
+    {
+      "id": "continued-print",
+      "target": "native",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "1adf61c1b54679e669437c3b8b2e50379c359c438124337e99f960933c769f50",
+      "candidateSha256": "1adf61c1b54679e669437c3b8b2e50379c359c438124337e99f960933c769f50"
+    },
+    {
+      "id": "ordinary-goto",
+      "target": "native",
+      "numericProfile": "native-bbcsdl",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "e80b452452e57dfb2929cbedc574a9add4f648de662aa08b2e24cf09f459e424",
+      "candidateSha256": "e80b452452e57dfb2929cbedc574a9add4f648de662aa08b2e24cf09f459e424"
+    },
+    {
+      "id": "ordinary-goto",
+      "target": "pico",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "f116afceba2e8db1868da8a876fee7b0500f8590de3d9c502b5fbd131de5730e",
+      "candidateSha256": "f116afceba2e8db1868da8a876fee7b0500f8590de3d9c502b5fbd131de5730e"
+    },
+    {
+      "id": "ordinary-goto",
+      "target": "arduino-uno",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "3ff262f36bac161fd5545cad5cd5ec50fd9a23cf474db6edd2cea23627c01866",
+      "candidateSha256": "3ff262f36bac161fd5545cad5cd5ec50fd9a23cf474db6edd2cea23627c01866"
+    },
+    {
+      "id": "ordinary-goto",
+      "target": "arduino-nano",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "2dbef7944bb2d2382cd7e86a9fb5938e5642b1bd8194ea545f7d11e1b7715012",
+      "candidateSha256": "2dbef7944bb2d2382cd7e86a9fb5938e5642b1bd8194ea545f7d11e1b7715012"
+    },
+    {
+      "id": "ordinary-goto",
+      "target": "arduino-mega",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "887bf684740b7aa2ee271bb5079b627e75bb504c554c9573323efee97b322368",
+      "candidateSha256": "887bf684740b7aa2ee271bb5079b627e75bb504c554c9573323efee97b322368"
+    },
+    {
+      "id": "ordinary-goto",
+      "target": "atmega168p",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "aabfa79ece9ea580ad9ad3609369231bb7d04535a3141dad01b8aaae42f9dda9",
+      "candidateSha256": "aabfa79ece9ea580ad9ad3609369231bb7d04535a3141dad01b8aaae42f9dda9"
+    },
+    {
+      "id": "ordinary-goto",
+      "target": "wasm32-wasi",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "893b4dbc140f3ec4899a5b173fdf1662ad1b70410f7f8d94ad2bcc25c45b393f",
+      "candidateSha256": "893b4dbc140f3ec4899a5b173fdf1662ad1b70410f7f8d94ad2bcc25c45b393f"
+    },
+    {
+      "id": "ordinary-goto",
+      "target": "wasm32-brickwright",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "3c0e72268972873c13cbe7f0e38c8bacfdfb0ab213c62e3d642047223083ee98",
+      "candidateSha256": "3c0e72268972873c13cbe7f0e38c8bacfdfb0ab213c62e3d642047223083ee98"
+    },
+    {
+      "id": "ordinary-goto",
+      "target": "microbit-v2",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "57f6b6d0f010999a58c87f92b270a1e39b6b8b0f051dbc4cb18df3b4882770f4",
+      "candidateSha256": "57f6b6d0f010999a58c87f92b270a1e39b6b8b0f051dbc4cb18df3b4882770f4"
+    },
+    {
+      "id": "ordinary-goto",
+      "target": "esp8266",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "4a691cad3d6db051a43bb377d47eece877a675f54f0e209944a6275093c12c53",
+      "candidateSha256": "4a691cad3d6db051a43bb377d47eece877a675f54f0e209944a6275093c12c53"
+    },
+    {
+      "id": "ordinary-goto",
+      "target": "stm32",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "875fd97f7cebd81d38f70236c5d97d315f3f9eba5acdd7a6d8f5ffcd7555b37e",
+      "candidateSha256": "875fd97f7cebd81d38f70236c5d97d315f3f9eba5acdd7a6d8f5ffcd7555b37e"
+    },
+    {
+      "id": "ordinary-goto",
+      "target": "pybadge",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "868ce9747636306efedb5f2d22a8472618955bae5300d21acac88f2f6d0a14c8",
+      "candidateSha256": "868ce9747636306efedb5f2d22a8472618955bae5300d21acac88f2f6d0a14c8"
+    },
+    {
+      "id": "ordinary-goto",
+      "target": "esp32",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "64574f1f6faf757eb628195ac988ea82590c69c4711b4dacbb201f7629912d9a",
+      "candidateSha256": "64574f1f6faf757eb628195ac988ea82590c69c4711b4dacbb201f7629912d9a"
+    },
+    {
+      "id": "ordinary-goto",
+      "target": "esp32-c3",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "572bce861c93e5ab5b505d8d4520ff7e8e6e18a818003cd2e8e731b8d9de2a81",
+      "candidateSha256": "572bce861c93e5ab5b505d8d4520ff7e8e6e18a818003cd2e8e731b8d9de2a81"
+    },
+    {
+      "id": "ordinary-goto",
+      "target": "esp32-s3",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "14a36bfa14aa78a21eb7cd60bf476d5eb3da082d8ef79f37731d125003537c93",
+      "candidateSha256": "14a36bfa14aa78a21eb7cd60bf476d5eb3da082d8ef79f37731d125003537c93"
+    },
+    {
+      "id": "ordinary-goto",
+      "target": "rp2040-sram",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "f4c78a1a3b305a87855b2d66fe50d308359c8540629709ea5d71ccb8ca46776e",
+      "candidateSha256": "f4c78a1a3b305a87855b2d66fe50d308359c8540629709ea5d71ccb8ca46776e"
+    },
+    {
+      "id": "ordinary-goto",
+      "target": "riscv32",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "6a01fd21d97f299212d2baacf205e0e09bd3c0a2a97b1c33971e832f9a71a0f3",
+      "candidateSha256": "6a01fd21d97f299212d2baacf205e0e09bd3c0a2a97b1c33971e832f9a71a0f3"
+    },
+    {
+      "id": "ordinary-goto",
+      "target": "lx386",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "b01a47ce6a3ff53ff335b69c1ecb10a386a46918482961c30887e3ba28f926b1",
+      "candidateSha256": "b01a47ce6a3ff53ff335b69c1ecb10a386a46918482961c30887e3ba28f926b1"
+    },
+    {
+      "id": "ordinary-goto",
+      "target": "lxthumb2",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "b01a47ce6a3ff53ff335b69c1ecb10a386a46918482961c30887e3ba28f926b1",
+      "candidateSha256": "b01a47ce6a3ff53ff335b69c1ecb10a386a46918482961c30887e3ba28f926b1"
+    },
+    {
+      "id": "ordinary-goto",
+      "target": "lxppc",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "b01a47ce6a3ff53ff335b69c1ecb10a386a46918482961c30887e3ba28f926b1",
+      "candidateSha256": "b01a47ce6a3ff53ff335b69c1ecb10a386a46918482961c30887e3ba28f926b1"
+    },
+    {
+      "id": "ordinary-goto",
+      "target": "lx68k",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "b01a47ce6a3ff53ff335b69c1ecb10a386a46918482961c30887e3ba28f926b1",
+      "candidateSha256": "b01a47ce6a3ff53ff335b69c1ecb10a386a46918482961c30887e3ba28f926b1"
+    },
+    {
+      "id": "ordinary-goto",
+      "target": "cpm8080",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "56f1c789ca5a6f044cf88c38a5e28109f54846fc5ad1e890c14984b380fe5c69",
+      "candidateSha256": "56f1c789ca5a6f044cf88c38a5e28109f54846fc5ad1e890c14984b380fe5c69"
+    },
+    {
+      "id": "ordinary-goto",
+      "target": "cpmz80",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "74fbb0cc43d2730027d07c06596900fb80c00559eb957ce80870eafb25d47611",
+      "candidateSha256": "74fbb0cc43d2730027d07c06596900fb80c00559eb957ce80870eafb25d47611"
+    },
+    {
+      "id": "ordinary-goto",
+      "target": "msdos",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "efed7ec18c19bf44b7bb59d5dfbf78989a026892a8af409a2287adafff31a2c7",
+      "candidateSha256": "efed7ec18c19bf44b7bb59d5dfbf78989a026892a8af409a2287adafff31a2c7"
+    },
+    {
+      "id": "ordinary-goto",
+      "target": "unixv7",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "6e6a8851f08a80efd740c01de0eb2aa95d13a2ccea29c5ae9f9b8408669aaf8f",
+      "candidateSha256": "6e6a8851f08a80efd740c01de0eb2aa95d13a2ccea29c5ae9f9b8408669aaf8f"
+    },
+    {
+      "id": "ordinary-goto",
+      "target": "eater6502",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "ff607a1c1e4dd02c7cd2cb74c8461538821e304597c4a9ba6946e286636a0199",
+      "candidateSha256": "ff607a1c1e4dd02c7cd2cb74c8461538821e304597c4a9ba6946e286636a0199"
+    },
+    {
+      "id": "ordinary-goto",
+      "target": "bbct",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "a0b4cbf84914ab675515679edbcd2e1e1bbd552233a3237c9e9269bf99b8ee30",
+      "candidateSha256": "a0b4cbf84914ab675515679edbcd2e1e1bbd552233a3237c9e9269bf99b8ee30"
+    },
+    {
+      "id": "ordinary-goto",
+      "target": "bbctiny",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "a0b4cbf84914ab675515679edbcd2e1e1bbd552233a3237c9e9269bf99b8ee30",
+      "candidateSha256": "a0b4cbf84914ab675515679edbcd2e1e1bbd552233a3237c9e9269bf99b8ee30"
+    },
+    {
+      "id": "ordinary-goto",
+      "target": "bbct6502",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "a0b4cbf84914ab675515679edbcd2e1e1bbd552233a3237c9e9269bf99b8ee30",
+      "candidateSha256": "a0b4cbf84914ab675515679edbcd2e1e1bbd552233a3237c9e9269bf99b8ee30"
+    },
+    {
+      "id": "ordinary-goto",
+      "target": "stc89c52rc",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "2a269cae3ebd394174c8880559b979189766205177e7e9af4a0143a5d81bb398",
+      "candidateSha256": "2a269cae3ebd394174c8880559b979189766205177e7e9af4a0143a5d81bb398"
+    },
+    {
+      "id": "ordinary-goto",
+      "target": "ataritos",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "660acf043f6eb60b6693fdcb46fd5ac1f716f436f4a761ae6bef5ea312cb00c5",
+      "candidateSha256": "660acf043f6eb60b6693fdcb46fd5ac1f716f436f4a761ae6bef5ea312cb00c5"
+    },
+    {
+      "id": "ordinary-goto",
+      "target": "amigacpm",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "6522661e125acd7455c3fb1b44af0013f3818794e8349a47f548eb833237f1fe",
+      "candidateSha256": "6522661e125acd7455c3fb1b44af0013f3818794e8349a47f548eb833237f1fe"
+    },
+    {
+      "id": "ordinary-goto",
+      "target": "fuzix6303",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "4ea990281af75ff311583de592b516548d773507eb76ab49559e5c6601c5ed44",
+      "candidateSha256": "4ea990281af75ff311583de592b516548d773507eb76ab49559e5c6601c5ed44"
+    },
+    {
+      "id": "ordinary-goto",
+      "target": "em44",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "a7ec5c78f6f7658ef40f305df1f1847bdb9a24c56fc8ff6f78486c02a1dec036",
+      "candidateSha256": "a7ec5c78f6f7658ef40f305df1f1847bdb9a24c56fc8ff6f78486c02a1dec036"
+    },
+    {
+      "id": "ordinary-goto",
+      "target": "em22",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "747d322e3467366d838f6dfed80aa92b22d9fd3030ca31e6ff52e82714152834",
+      "candidateSha256": "747d322e3467366d838f6dfed80aa92b22d9fd3030ca31e6ff52e82714152834"
+    },
+    {
+      "id": "ordinary-goto",
+      "target": "bk10dx",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "f714ca3b9363d0ea9976e5c6fb4377bc46d7f04444edf2403dbaef619c0011a0",
+      "candidateSha256": "f714ca3b9363d0ea9976e5c6fb4377bc46d7f04444edf2403dbaef619c0011a0"
+    },
+    {
+      "id": "ordinary-goto",
+      "target": "native",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "b01a47ce6a3ff53ff335b69c1ecb10a386a46918482961c30887e3ba28f926b1",
+      "candidateSha256": "b01a47ce6a3ff53ff335b69c1ecb10a386a46918482961c30887e3ba28f926b1"
+    },
+    {
+      "id": "ordinary-dynamic-goto",
+      "target": "native",
+      "numericProfile": "native-bbcsdl",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "5706e28704236ba51e877eec3f9ef2f70c6bec2f6869cdeaf3bdb2aadac6b3b3",
+      "candidateSha256": "5706e28704236ba51e877eec3f9ef2f70c6bec2f6869cdeaf3bdb2aadac6b3b3"
+    },
+    {
+      "id": "ordinary-dynamic-goto",
+      "target": "pico",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "4b39d18217a4a294a250b8415f99f56b29c850c25d9b27c50ab23ab83952dabc",
+      "candidateSha256": "4b39d18217a4a294a250b8415f99f56b29c850c25d9b27c50ab23ab83952dabc"
+    },
+    {
+      "id": "ordinary-dynamic-goto",
+      "target": "arduino-uno",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "83c91317002d53dcbe0dea63a6225eace8e446d7d537452604037f52a9de830d",
+      "candidateSha256": "83c91317002d53dcbe0dea63a6225eace8e446d7d537452604037f52a9de830d"
+    },
+    {
+      "id": "ordinary-dynamic-goto",
+      "target": "arduino-nano",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "e95816e0595053814f5ce04396ccbb682a56b2798741b0682b265fdf6e7cd633",
+      "candidateSha256": "e95816e0595053814f5ce04396ccbb682a56b2798741b0682b265fdf6e7cd633"
+    },
+    {
+      "id": "ordinary-dynamic-goto",
+      "target": "arduino-mega",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "9cbb8b67b683fd1688203561e994fc1113a5f3c2af0cd3918e05ff884f38fc61",
+      "candidateSha256": "9cbb8b67b683fd1688203561e994fc1113a5f3c2af0cd3918e05ff884f38fc61"
+    },
+    {
+      "id": "ordinary-dynamic-goto",
+      "target": "atmega168p",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "038f7827906ee80f5b79a251fe805454c2abcf96ec33d952866dceecb96420c5",
+      "candidateSha256": "038f7827906ee80f5b79a251fe805454c2abcf96ec33d952866dceecb96420c5"
+    },
+    {
+      "id": "ordinary-dynamic-goto",
+      "target": "wasm32-wasi",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "5bdc4a88ed8846cf08b399dd40da1d187ab1c5375acef78f8448a2add9bd5e72",
+      "candidateSha256": "5bdc4a88ed8846cf08b399dd40da1d187ab1c5375acef78f8448a2add9bd5e72"
+    },
+    {
+      "id": "ordinary-dynamic-goto",
+      "target": "wasm32-brickwright",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "b2ccb4499e8009f1a0404037ecec64eeb269eb03812b3fa680fb4f317d690272",
+      "candidateSha256": "b2ccb4499e8009f1a0404037ecec64eeb269eb03812b3fa680fb4f317d690272"
+    },
+    {
+      "id": "ordinary-dynamic-goto",
+      "target": "microbit-v2",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "5cf52b813367cf4a9bfadc5e460ef98482c3103fe530e887c0af5ed409228dbb",
+      "candidateSha256": "5cf52b813367cf4a9bfadc5e460ef98482c3103fe530e887c0af5ed409228dbb"
+    },
+    {
+      "id": "ordinary-dynamic-goto",
+      "target": "esp8266",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "e20555dfff11246e761a9d754b205d1639b65f6a291bdd5d5c0b52e69369c33d",
+      "candidateSha256": "e20555dfff11246e761a9d754b205d1639b65f6a291bdd5d5c0b52e69369c33d"
+    },
+    {
+      "id": "ordinary-dynamic-goto",
+      "target": "stm32",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "15a8ae852b322b231e509a745026e86f350b3281faebf26362c013d119111967",
+      "candidateSha256": "15a8ae852b322b231e509a745026e86f350b3281faebf26362c013d119111967"
+    },
+    {
+      "id": "ordinary-dynamic-goto",
+      "target": "pybadge",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "b61213ceaee35b079dd98b1344649d7e4bee25e5788240a37bbf6d7415aa7cd7",
+      "candidateSha256": "b61213ceaee35b079dd98b1344649d7e4bee25e5788240a37bbf6d7415aa7cd7"
+    },
+    {
+      "id": "ordinary-dynamic-goto",
+      "target": "esp32",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "ffab6c696675ac6005be1a6cbf218c19fc2f8826b194662e185726b599ab70a4",
+      "candidateSha256": "ffab6c696675ac6005be1a6cbf218c19fc2f8826b194662e185726b599ab70a4"
+    },
+    {
+      "id": "ordinary-dynamic-goto",
+      "target": "esp32-c3",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "5ff50e7ad0483eb29784de8c17a9d45646a0f71b61bc7d71da7d30a1b1590e4a",
+      "candidateSha256": "5ff50e7ad0483eb29784de8c17a9d45646a0f71b61bc7d71da7d30a1b1590e4a"
+    },
+    {
+      "id": "ordinary-dynamic-goto",
+      "target": "esp32-s3",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "d36dc0970e5a79dbe180e7c40f7d93dbfc8ece2407daeff9fcfd8a884648356c",
+      "candidateSha256": "d36dc0970e5a79dbe180e7c40f7d93dbfc8ece2407daeff9fcfd8a884648356c"
+    },
+    {
+      "id": "ordinary-dynamic-goto",
+      "target": "rp2040-sram",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "3fb3fe6f2f612eb994e0c053c0264fa8d2de5bd15dee0c64df5ef2aa28851290",
+      "candidateSha256": "3fb3fe6f2f612eb994e0c053c0264fa8d2de5bd15dee0c64df5ef2aa28851290"
+    },
+    {
+      "id": "ordinary-dynamic-goto",
+      "target": "riscv32",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "0807126cec271ff8a655f87e9ce5e7a95d873dd77c6827896c2cca709d575865",
+      "candidateSha256": "0807126cec271ff8a655f87e9ce5e7a95d873dd77c6827896c2cca709d575865"
+    },
+    {
+      "id": "ordinary-dynamic-goto",
+      "target": "lx386",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "273314e3825186226a787b9917bf1747891e593d23b5e29d44e38f387d043b41",
+      "candidateSha256": "273314e3825186226a787b9917bf1747891e593d23b5e29d44e38f387d043b41"
+    },
+    {
+      "id": "ordinary-dynamic-goto",
+      "target": "lxthumb2",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "273314e3825186226a787b9917bf1747891e593d23b5e29d44e38f387d043b41",
+      "candidateSha256": "273314e3825186226a787b9917bf1747891e593d23b5e29d44e38f387d043b41"
+    },
+    {
+      "id": "ordinary-dynamic-goto",
+      "target": "lxppc",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "273314e3825186226a787b9917bf1747891e593d23b5e29d44e38f387d043b41",
+      "candidateSha256": "273314e3825186226a787b9917bf1747891e593d23b5e29d44e38f387d043b41"
+    },
+    {
+      "id": "ordinary-dynamic-goto",
+      "target": "lx68k",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "273314e3825186226a787b9917bf1747891e593d23b5e29d44e38f387d043b41",
+      "candidateSha256": "273314e3825186226a787b9917bf1747891e593d23b5e29d44e38f387d043b41"
+    },
+    {
+      "id": "ordinary-dynamic-goto",
+      "target": "cpm8080",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "error",
+      "baselineSha256": "0a3a50c80439a70055c5a79f9ace9df58afc49245d22e1fbd76a9efede87c129",
+      "candidateSha256": "0a3a50c80439a70055c5a79f9ace9df58afc49245d22e1fbd76a9efede87c129"
+    },
+    {
+      "id": "ordinary-dynamic-goto",
+      "target": "cpmz80",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "error",
+      "baselineSha256": "0a3a50c80439a70055c5a79f9ace9df58afc49245d22e1fbd76a9efede87c129",
+      "candidateSha256": "0a3a50c80439a70055c5a79f9ace9df58afc49245d22e1fbd76a9efede87c129"
+    },
+    {
+      "id": "ordinary-dynamic-goto",
+      "target": "msdos",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "error",
+      "baselineSha256": "0a3a50c80439a70055c5a79f9ace9df58afc49245d22e1fbd76a9efede87c129",
+      "candidateSha256": "0a3a50c80439a70055c5a79f9ace9df58afc49245d22e1fbd76a9efede87c129"
+    },
+    {
+      "id": "ordinary-dynamic-goto",
+      "target": "unixv7",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "error",
+      "baselineSha256": "0a3a50c80439a70055c5a79f9ace9df58afc49245d22e1fbd76a9efede87c129",
+      "candidateSha256": "0a3a50c80439a70055c5a79f9ace9df58afc49245d22e1fbd76a9efede87c129"
+    },
+    {
+      "id": "ordinary-dynamic-goto",
+      "target": "eater6502",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "error",
+      "baselineSha256": "0a3a50c80439a70055c5a79f9ace9df58afc49245d22e1fbd76a9efede87c129",
+      "candidateSha256": "0a3a50c80439a70055c5a79f9ace9df58afc49245d22e1fbd76a9efede87c129"
+    },
+    {
+      "id": "ordinary-dynamic-goto",
+      "target": "bbct",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "error",
+      "baselineSha256": "0a3a50c80439a70055c5a79f9ace9df58afc49245d22e1fbd76a9efede87c129",
+      "candidateSha256": "0a3a50c80439a70055c5a79f9ace9df58afc49245d22e1fbd76a9efede87c129"
+    },
+    {
+      "id": "ordinary-dynamic-goto",
+      "target": "bbctiny",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "error",
+      "baselineSha256": "0a3a50c80439a70055c5a79f9ace9df58afc49245d22e1fbd76a9efede87c129",
+      "candidateSha256": "0a3a50c80439a70055c5a79f9ace9df58afc49245d22e1fbd76a9efede87c129"
+    },
+    {
+      "id": "ordinary-dynamic-goto",
+      "target": "bbct6502",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "error",
+      "baselineSha256": "0a3a50c80439a70055c5a79f9ace9df58afc49245d22e1fbd76a9efede87c129",
+      "candidateSha256": "0a3a50c80439a70055c5a79f9ace9df58afc49245d22e1fbd76a9efede87c129"
+    },
+    {
+      "id": "ordinary-dynamic-goto",
+      "target": "stc89c52rc",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "error",
+      "baselineSha256": "0a3a50c80439a70055c5a79f9ace9df58afc49245d22e1fbd76a9efede87c129",
+      "candidateSha256": "0a3a50c80439a70055c5a79f9ace9df58afc49245d22e1fbd76a9efede87c129"
+    },
+    {
+      "id": "ordinary-dynamic-goto",
+      "target": "ataritos",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "error",
+      "baselineSha256": "0a3a50c80439a70055c5a79f9ace9df58afc49245d22e1fbd76a9efede87c129",
+      "candidateSha256": "0a3a50c80439a70055c5a79f9ace9df58afc49245d22e1fbd76a9efede87c129"
+    },
+    {
+      "id": "ordinary-dynamic-goto",
+      "target": "amigacpm",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "error",
+      "baselineSha256": "0a3a50c80439a70055c5a79f9ace9df58afc49245d22e1fbd76a9efede87c129",
+      "candidateSha256": "0a3a50c80439a70055c5a79f9ace9df58afc49245d22e1fbd76a9efede87c129"
+    },
+    {
+      "id": "ordinary-dynamic-goto",
+      "target": "fuzix6303",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "error",
+      "baselineSha256": "0a3a50c80439a70055c5a79f9ace9df58afc49245d22e1fbd76a9efede87c129",
+      "candidateSha256": "0a3a50c80439a70055c5a79f9ace9df58afc49245d22e1fbd76a9efede87c129"
+    },
+    {
+      "id": "ordinary-dynamic-goto",
+      "target": "em44",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "error",
+      "baselineSha256": "0a3a50c80439a70055c5a79f9ace9df58afc49245d22e1fbd76a9efede87c129",
+      "candidateSha256": "0a3a50c80439a70055c5a79f9ace9df58afc49245d22e1fbd76a9efede87c129"
+    },
+    {
+      "id": "ordinary-dynamic-goto",
+      "target": "em22",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "error",
+      "baselineSha256": "0a3a50c80439a70055c5a79f9ace9df58afc49245d22e1fbd76a9efede87c129",
+      "candidateSha256": "0a3a50c80439a70055c5a79f9ace9df58afc49245d22e1fbd76a9efede87c129"
+    },
+    {
+      "id": "ordinary-dynamic-goto",
+      "target": "bk10dx",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "error",
+      "baselineSha256": "0a3a50c80439a70055c5a79f9ace9df58afc49245d22e1fbd76a9efede87c129",
+      "candidateSha256": "0a3a50c80439a70055c5a79f9ace9df58afc49245d22e1fbd76a9efede87c129"
+    },
+    {
+      "id": "ordinary-dynamic-goto",
+      "target": "native",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "273314e3825186226a787b9917bf1747891e593d23b5e29d44e38f387d043b41",
+      "candidateSha256": "273314e3825186226a787b9917bf1747891e593d23b5e29d44e38f387d043b41"
+    },
+    {
+      "id": "function",
+      "target": "native",
+      "numericProfile": "native-bbcsdl",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "eaad66fef7599c6438ef3ca1fe3b1b51e384776a6c5390622fd05a30696ecd91",
+      "candidateSha256": "eaad66fef7599c6438ef3ca1fe3b1b51e384776a6c5390622fd05a30696ecd91"
+    },
+    {
+      "id": "function",
+      "target": "pico",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "38b07b658eb45b85424513e1a80127c00e0de9ed659cb8b3e953a8a69c38321a",
+      "candidateSha256": "38b07b658eb45b85424513e1a80127c00e0de9ed659cb8b3e953a8a69c38321a"
+    },
+    {
+      "id": "function",
+      "target": "arduino-uno",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "70c302b91de7fb9f98c783c1d2eeba56fdc0d642c35606a1eabf3e526669bd4f",
+      "candidateSha256": "70c302b91de7fb9f98c783c1d2eeba56fdc0d642c35606a1eabf3e526669bd4f"
+    },
+    {
+      "id": "function",
+      "target": "arduino-nano",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "cf3c683c08ff63d639f8792aaca0ffb71ea106e241314301e17e8c9dc4c829dc",
+      "candidateSha256": "cf3c683c08ff63d639f8792aaca0ffb71ea106e241314301e17e8c9dc4c829dc"
+    },
+    {
+      "id": "function",
+      "target": "arduino-mega",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "977cf71b530dd5c01c9d65b67378435d9359fe1f738e9c40e61b8cf8cccfd43e",
+      "candidateSha256": "977cf71b530dd5c01c9d65b67378435d9359fe1f738e9c40e61b8cf8cccfd43e"
+    },
+    {
+      "id": "function",
+      "target": "atmega168p",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "9f580b60cd8374ffed74abfed11f1a459c999e5f5db3606ba76d08243af588af",
+      "candidateSha256": "9f580b60cd8374ffed74abfed11f1a459c999e5f5db3606ba76d08243af588af"
+    },
+    {
+      "id": "function",
+      "target": "wasm32-wasi",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "00e2dceef1b48d93eba05e9a6010a83ea75e4f76360ed04fb6c407fb11bca0ac",
+      "candidateSha256": "00e2dceef1b48d93eba05e9a6010a83ea75e4f76360ed04fb6c407fb11bca0ac"
+    },
+    {
+      "id": "function",
+      "target": "wasm32-brickwright",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "9432d8e4788ff3791f9946526b28eabc897c6f816c13cfb8c8abda79ef56a891",
+      "candidateSha256": "9432d8e4788ff3791f9946526b28eabc897c6f816c13cfb8c8abda79ef56a891"
+    },
+    {
+      "id": "function",
+      "target": "microbit-v2",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "b4f886a88151e7aa7ca74b10248edc5bd0dac4d4181fb1170a4ffbbe7b283491",
+      "candidateSha256": "b4f886a88151e7aa7ca74b10248edc5bd0dac4d4181fb1170a4ffbbe7b283491"
+    },
+    {
+      "id": "function",
+      "target": "esp8266",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "9afc1bedaac2fdd3061171969d91c3f30f716bc89c073dbae8eec3ff0675754c",
+      "candidateSha256": "9afc1bedaac2fdd3061171969d91c3f30f716bc89c073dbae8eec3ff0675754c"
+    },
+    {
+      "id": "function",
+      "target": "stm32",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "c453d4efcd7bd2d5cc792dcd51d5d716270ec99f6e952ed4b77ab9b17f6d3beb",
+      "candidateSha256": "c453d4efcd7bd2d5cc792dcd51d5d716270ec99f6e952ed4b77ab9b17f6d3beb"
+    },
+    {
+      "id": "function",
+      "target": "pybadge",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "4230a3bd2d08c303c9b0845b4e8041aafa782dc1866c9c994a84e0775ec8dc6e",
+      "candidateSha256": "4230a3bd2d08c303c9b0845b4e8041aafa782dc1866c9c994a84e0775ec8dc6e"
+    },
+    {
+      "id": "function",
+      "target": "esp32",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "43de1e63c97507eb3cf4cca78ee490d796e72c3934673bac513ee896dbe8bb4f",
+      "candidateSha256": "43de1e63c97507eb3cf4cca78ee490d796e72c3934673bac513ee896dbe8bb4f"
+    },
+    {
+      "id": "function",
+      "target": "esp32-c3",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "eb27dacbd6337444af196ea657c89b5140be096a26617a6adbb46d86a5461ea7",
+      "candidateSha256": "eb27dacbd6337444af196ea657c89b5140be096a26617a6adbb46d86a5461ea7"
+    },
+    {
+      "id": "function",
+      "target": "esp32-s3",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "edcaf8e3612b48272820a5d2bbc793bf3c62e1d5633ec7241eef53e0d78618de",
+      "candidateSha256": "edcaf8e3612b48272820a5d2bbc793bf3c62e1d5633ec7241eef53e0d78618de"
+    },
+    {
+      "id": "function",
+      "target": "rp2040-sram",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "4879d23d541572c620ec6b10f531bc8c2fff5e4cdfd5768ae35d2eb15b143bee",
+      "candidateSha256": "4879d23d541572c620ec6b10f531bc8c2fff5e4cdfd5768ae35d2eb15b143bee"
+    },
+    {
+      "id": "function",
+      "target": "riscv32",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "6492451764d2ad6f2588a2080aab5b9da056ba586ac0297c99f8a06759413096",
+      "candidateSha256": "6492451764d2ad6f2588a2080aab5b9da056ba586ac0297c99f8a06759413096"
+    },
+    {
+      "id": "function",
+      "target": "lx386",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "193d9b0f5b8c4997d973ed6e0b305456385efe0e2de030512d468f8bdb8fccf8",
+      "candidateSha256": "193d9b0f5b8c4997d973ed6e0b305456385efe0e2de030512d468f8bdb8fccf8"
+    },
+    {
+      "id": "function",
+      "target": "lxthumb2",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "193d9b0f5b8c4997d973ed6e0b305456385efe0e2de030512d468f8bdb8fccf8",
+      "candidateSha256": "193d9b0f5b8c4997d973ed6e0b305456385efe0e2de030512d468f8bdb8fccf8"
+    },
+    {
+      "id": "function",
+      "target": "lxppc",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "193d9b0f5b8c4997d973ed6e0b305456385efe0e2de030512d468f8bdb8fccf8",
+      "candidateSha256": "193d9b0f5b8c4997d973ed6e0b305456385efe0e2de030512d468f8bdb8fccf8"
+    },
+    {
+      "id": "function",
+      "target": "lx68k",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "193d9b0f5b8c4997d973ed6e0b305456385efe0e2de030512d468f8bdb8fccf8",
+      "candidateSha256": "193d9b0f5b8c4997d973ed6e0b305456385efe0e2de030512d468f8bdb8fccf8"
+    },
+    {
+      "id": "function",
+      "target": "cpm8080",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "error",
+      "baselineSha256": "48b1b034b2fc6befe9ba3158940626e00b45b3bdaba70ad9c9ddb4f5f9acd313",
+      "candidateSha256": "48b1b034b2fc6befe9ba3158940626e00b45b3bdaba70ad9c9ddb4f5f9acd313"
+    },
+    {
+      "id": "function",
+      "target": "cpmz80",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "error",
+      "baselineSha256": "48b1b034b2fc6befe9ba3158940626e00b45b3bdaba70ad9c9ddb4f5f9acd313",
+      "candidateSha256": "48b1b034b2fc6befe9ba3158940626e00b45b3bdaba70ad9c9ddb4f5f9acd313"
+    },
+    {
+      "id": "function",
+      "target": "msdos",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "error",
+      "baselineSha256": "48b1b034b2fc6befe9ba3158940626e00b45b3bdaba70ad9c9ddb4f5f9acd313",
+      "candidateSha256": "48b1b034b2fc6befe9ba3158940626e00b45b3bdaba70ad9c9ddb4f5f9acd313"
+    },
+    {
+      "id": "function",
+      "target": "unixv7",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "error",
+      "baselineSha256": "48b1b034b2fc6befe9ba3158940626e00b45b3bdaba70ad9c9ddb4f5f9acd313",
+      "candidateSha256": "48b1b034b2fc6befe9ba3158940626e00b45b3bdaba70ad9c9ddb4f5f9acd313"
+    },
+    {
+      "id": "function",
+      "target": "eater6502",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "error",
+      "baselineSha256": "48b1b034b2fc6befe9ba3158940626e00b45b3bdaba70ad9c9ddb4f5f9acd313",
+      "candidateSha256": "48b1b034b2fc6befe9ba3158940626e00b45b3bdaba70ad9c9ddb4f5f9acd313"
+    },
+    {
+      "id": "function",
+      "target": "bbct",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "error",
+      "baselineSha256": "48b1b034b2fc6befe9ba3158940626e00b45b3bdaba70ad9c9ddb4f5f9acd313",
+      "candidateSha256": "48b1b034b2fc6befe9ba3158940626e00b45b3bdaba70ad9c9ddb4f5f9acd313"
+    },
+    {
+      "id": "function",
+      "target": "bbctiny",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "error",
+      "baselineSha256": "48b1b034b2fc6befe9ba3158940626e00b45b3bdaba70ad9c9ddb4f5f9acd313",
+      "candidateSha256": "48b1b034b2fc6befe9ba3158940626e00b45b3bdaba70ad9c9ddb4f5f9acd313"
+    },
+    {
+      "id": "function",
+      "target": "bbct6502",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "error",
+      "baselineSha256": "48b1b034b2fc6befe9ba3158940626e00b45b3bdaba70ad9c9ddb4f5f9acd313",
+      "candidateSha256": "48b1b034b2fc6befe9ba3158940626e00b45b3bdaba70ad9c9ddb4f5f9acd313"
+    },
+    {
+      "id": "function",
+      "target": "stc89c52rc",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "error",
+      "baselineSha256": "48b1b034b2fc6befe9ba3158940626e00b45b3bdaba70ad9c9ddb4f5f9acd313",
+      "candidateSha256": "48b1b034b2fc6befe9ba3158940626e00b45b3bdaba70ad9c9ddb4f5f9acd313"
+    },
+    {
+      "id": "function",
+      "target": "ataritos",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "error",
+      "baselineSha256": "48b1b034b2fc6befe9ba3158940626e00b45b3bdaba70ad9c9ddb4f5f9acd313",
+      "candidateSha256": "48b1b034b2fc6befe9ba3158940626e00b45b3bdaba70ad9c9ddb4f5f9acd313"
+    },
+    {
+      "id": "function",
+      "target": "amigacpm",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "error",
+      "baselineSha256": "48b1b034b2fc6befe9ba3158940626e00b45b3bdaba70ad9c9ddb4f5f9acd313",
+      "candidateSha256": "48b1b034b2fc6befe9ba3158940626e00b45b3bdaba70ad9c9ddb4f5f9acd313"
+    },
+    {
+      "id": "function",
+      "target": "fuzix6303",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "error",
+      "baselineSha256": "48b1b034b2fc6befe9ba3158940626e00b45b3bdaba70ad9c9ddb4f5f9acd313",
+      "candidateSha256": "48b1b034b2fc6befe9ba3158940626e00b45b3bdaba70ad9c9ddb4f5f9acd313"
+    },
+    {
+      "id": "function",
+      "target": "em44",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "error",
+      "baselineSha256": "48b1b034b2fc6befe9ba3158940626e00b45b3bdaba70ad9c9ddb4f5f9acd313",
+      "candidateSha256": "48b1b034b2fc6befe9ba3158940626e00b45b3bdaba70ad9c9ddb4f5f9acd313"
+    },
+    {
+      "id": "function",
+      "target": "em22",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "error",
+      "baselineSha256": "48b1b034b2fc6befe9ba3158940626e00b45b3bdaba70ad9c9ddb4f5f9acd313",
+      "candidateSha256": "48b1b034b2fc6befe9ba3158940626e00b45b3bdaba70ad9c9ddb4f5f9acd313"
+    },
+    {
+      "id": "function",
+      "target": "bk10dx",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "error",
+      "baselineSha256": "48b1b034b2fc6befe9ba3158940626e00b45b3bdaba70ad9c9ddb4f5f9acd313",
+      "candidateSha256": "48b1b034b2fc6befe9ba3158940626e00b45b3bdaba70ad9c9ddb4f5f9acd313"
+    },
+    {
+      "id": "function",
+      "target": "native",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "193d9b0f5b8c4997d973ed6e0b305456385efe0e2de030512d468f8bdb8fccf8",
+      "candidateSha256": "193d9b0f5b8c4997d973ed6e0b305456385efe0e2de030512d468f8bdb8fccf8"
+    },
+    {
+      "id": "ordinary-loop",
+      "target": "native",
+      "numericProfile": "native-bbcsdl",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "6e5d211ed6ca580c1b0fa1b1f8eeedccab2b5469d18de43d34e3ddb38e2b60c3",
+      "candidateSha256": "6e5d211ed6ca580c1b0fa1b1f8eeedccab2b5469d18de43d34e3ddb38e2b60c3"
+    },
+    {
+      "id": "ordinary-loop",
+      "target": "pico",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "d6ad759465002471ef912774632dd8b5e9e547d5fb13b12e6e22dba212b9bc86",
+      "candidateSha256": "d6ad759465002471ef912774632dd8b5e9e547d5fb13b12e6e22dba212b9bc86"
+    },
+    {
+      "id": "ordinary-loop",
+      "target": "arduino-uno",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "91eaaa25c9241374cf578136db817b1f171fc6d9c85d9897c09b21d6bb370891",
+      "candidateSha256": "91eaaa25c9241374cf578136db817b1f171fc6d9c85d9897c09b21d6bb370891"
+    },
+    {
+      "id": "ordinary-loop",
+      "target": "arduino-nano",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "665f3ad0a96bd1fa0d27830175bec39807de9d4ac30a5b253520baca838c5f27",
+      "candidateSha256": "665f3ad0a96bd1fa0d27830175bec39807de9d4ac30a5b253520baca838c5f27"
+    },
+    {
+      "id": "ordinary-loop",
+      "target": "arduino-mega",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "ee20a72ec97d2a8ac9b3c399c5ccb4093906dfc8dd7511565ddcfd49735c4fa9",
+      "candidateSha256": "ee20a72ec97d2a8ac9b3c399c5ccb4093906dfc8dd7511565ddcfd49735c4fa9"
+    },
+    {
+      "id": "ordinary-loop",
+      "target": "atmega168p",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "40e73a9ab92a27f91b992d3fd5447328660fe8325caea84fe12bc83e980559be",
+      "candidateSha256": "40e73a9ab92a27f91b992d3fd5447328660fe8325caea84fe12bc83e980559be"
+    },
+    {
+      "id": "ordinary-loop",
+      "target": "wasm32-wasi",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "8ab958b88fe8d94d4bf5e6e28992c1728e6564f003c63b4f232ae617b43e1b81",
+      "candidateSha256": "8ab958b88fe8d94d4bf5e6e28992c1728e6564f003c63b4f232ae617b43e1b81"
+    },
+    {
+      "id": "ordinary-loop",
+      "target": "wasm32-brickwright",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "510cb0af1a832efbdc9d324f462b4850b0aaa7b36e3a0d49c9714c4a926c64e1",
+      "candidateSha256": "510cb0af1a832efbdc9d324f462b4850b0aaa7b36e3a0d49c9714c4a926c64e1"
+    },
+    {
+      "id": "ordinary-loop",
+      "target": "microbit-v2",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "1ddcd1de29bc13af763b5b23802d51e1d0b57b028deb8fe6a5a0b136199f8ae2",
+      "candidateSha256": "1ddcd1de29bc13af763b5b23802d51e1d0b57b028deb8fe6a5a0b136199f8ae2"
+    },
+    {
+      "id": "ordinary-loop",
+      "target": "esp8266",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "3cb0bc91b69256b223c75ab9ac54b24dba84de54f5ea34bd9a9eaff362f49598",
+      "candidateSha256": "3cb0bc91b69256b223c75ab9ac54b24dba84de54f5ea34bd9a9eaff362f49598"
+    },
+    {
+      "id": "ordinary-loop",
+      "target": "stm32",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "4f58aae9456b97ba0c2fc1278586a4e25b7b03eaa509c98e2c05a26fd36bc8a6",
+      "candidateSha256": "4f58aae9456b97ba0c2fc1278586a4e25b7b03eaa509c98e2c05a26fd36bc8a6"
+    },
+    {
+      "id": "ordinary-loop",
+      "target": "pybadge",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "7787816f228cc95205470f11a2894c23451332b90f4a54ffa708d541f3f59a17",
+      "candidateSha256": "7787816f228cc95205470f11a2894c23451332b90f4a54ffa708d541f3f59a17"
+    },
+    {
+      "id": "ordinary-loop",
+      "target": "esp32",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "d8dd53d23b524be99ddbd5eb92fcc8c01bfefd7598d6cf71baf847d557d0e77e",
+      "candidateSha256": "d8dd53d23b524be99ddbd5eb92fcc8c01bfefd7598d6cf71baf847d557d0e77e"
+    },
+    {
+      "id": "ordinary-loop",
+      "target": "esp32-c3",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "2226c92d36740a97fbad99648a0d27c30e4952fa6eadc5511433b7d2413ad4f5",
+      "candidateSha256": "2226c92d36740a97fbad99648a0d27c30e4952fa6eadc5511433b7d2413ad4f5"
+    },
+    {
+      "id": "ordinary-loop",
+      "target": "esp32-s3",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "493515483a043d7386aae8d1cfe05f26fa204eed07d24b929b2c62376b27526a",
+      "candidateSha256": "493515483a043d7386aae8d1cfe05f26fa204eed07d24b929b2c62376b27526a"
+    },
+    {
+      "id": "ordinary-loop",
+      "target": "rp2040-sram",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "132ee0b00642bdf8a572fbb31a5a1f40f2143f6d2bb03029d92c083ce484385f",
+      "candidateSha256": "132ee0b00642bdf8a572fbb31a5a1f40f2143f6d2bb03029d92c083ce484385f"
+    },
+    {
+      "id": "ordinary-loop",
+      "target": "riscv32",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "9a55cb354253b8746b236a57eee8b1f37b8eadd7c8b6603d6c88f4cd34440e29",
+      "candidateSha256": "9a55cb354253b8746b236a57eee8b1f37b8eadd7c8b6603d6c88f4cd34440e29"
+    },
+    {
+      "id": "ordinary-loop",
+      "target": "lx386",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "3108ce66100f996b94bd692c0eda74c3c7d7a8d1c9b38532703c1707e1e2381b",
+      "candidateSha256": "3108ce66100f996b94bd692c0eda74c3c7d7a8d1c9b38532703c1707e1e2381b"
+    },
+    {
+      "id": "ordinary-loop",
+      "target": "lxthumb2",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "3108ce66100f996b94bd692c0eda74c3c7d7a8d1c9b38532703c1707e1e2381b",
+      "candidateSha256": "3108ce66100f996b94bd692c0eda74c3c7d7a8d1c9b38532703c1707e1e2381b"
+    },
+    {
+      "id": "ordinary-loop",
+      "target": "lxppc",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "3108ce66100f996b94bd692c0eda74c3c7d7a8d1c9b38532703c1707e1e2381b",
+      "candidateSha256": "3108ce66100f996b94bd692c0eda74c3c7d7a8d1c9b38532703c1707e1e2381b"
+    },
+    {
+      "id": "ordinary-loop",
+      "target": "lx68k",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "3108ce66100f996b94bd692c0eda74c3c7d7a8d1c9b38532703c1707e1e2381b",
+      "candidateSha256": "3108ce66100f996b94bd692c0eda74c3c7d7a8d1c9b38532703c1707e1e2381b"
+    },
+    {
+      "id": "ordinary-loop",
+      "target": "cpm8080",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "99c9ce319cf1020459e55c3d273819cb0d84429115f725a760eeff934d1cf955",
+      "candidateSha256": "99c9ce319cf1020459e55c3d273819cb0d84429115f725a760eeff934d1cf955"
+    },
+    {
+      "id": "ordinary-loop",
+      "target": "cpmz80",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "56c3f65151d19142f5d896758bb12e64fd0ae3f7e8dd7e0c8dada2a279b02ca0",
+      "candidateSha256": "56c3f65151d19142f5d896758bb12e64fd0ae3f7e8dd7e0c8dada2a279b02ca0"
+    },
+    {
+      "id": "ordinary-loop",
+      "target": "msdos",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "0d5c289c2a8ff95ee644bc3fc734b4eeea0d047c60d92b0eeec7f0b6fc54f7be",
+      "candidateSha256": "0d5c289c2a8ff95ee644bc3fc734b4eeea0d047c60d92b0eeec7f0b6fc54f7be"
+    },
+    {
+      "id": "ordinary-loop",
+      "target": "unixv7",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "7e3ab4ab0469310e338830f4bcc92b82867c1b5ad6c6f18d1ff92407c2469a98",
+      "candidateSha256": "7e3ab4ab0469310e338830f4bcc92b82867c1b5ad6c6f18d1ff92407c2469a98"
+    },
+    {
+      "id": "ordinary-loop",
+      "target": "eater6502",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "5ec8f25bac4c733120da73c5a2771b8dae4c7ee58f4766df8158782048f1bfd1",
+      "candidateSha256": "5ec8f25bac4c733120da73c5a2771b8dae4c7ee58f4766df8158782048f1bfd1"
+    },
+    {
+      "id": "ordinary-loop",
+      "target": "bbct",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "10fc4c34ab38375f00ecce6f30ee9188fdb36441ab88811c07fab3577abc8f78",
+      "candidateSha256": "10fc4c34ab38375f00ecce6f30ee9188fdb36441ab88811c07fab3577abc8f78"
+    },
+    {
+      "id": "ordinary-loop",
+      "target": "bbctiny",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "10fc4c34ab38375f00ecce6f30ee9188fdb36441ab88811c07fab3577abc8f78",
+      "candidateSha256": "10fc4c34ab38375f00ecce6f30ee9188fdb36441ab88811c07fab3577abc8f78"
+    },
+    {
+      "id": "ordinary-loop",
+      "target": "bbct6502",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "10fc4c34ab38375f00ecce6f30ee9188fdb36441ab88811c07fab3577abc8f78",
+      "candidateSha256": "10fc4c34ab38375f00ecce6f30ee9188fdb36441ab88811c07fab3577abc8f78"
+    },
+    {
+      "id": "ordinary-loop",
+      "target": "stc89c52rc",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "6a0940560f472c0ca5e776c9d45746dd26e8f797f65a9c7f0222532e9daa9f7d",
+      "candidateSha256": "6a0940560f472c0ca5e776c9d45746dd26e8f797f65a9c7f0222532e9daa9f7d"
+    },
+    {
+      "id": "ordinary-loop",
+      "target": "ataritos",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "5589c1bcfbf90a25cd54c618d760075f545c38bd2acb1626e3ba7fcdbe448410",
+      "candidateSha256": "5589c1bcfbf90a25cd54c618d760075f545c38bd2acb1626e3ba7fcdbe448410"
+    },
+    {
+      "id": "ordinary-loop",
+      "target": "amigacpm",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "eb8f57d558fc84f822ee17034c67fa5fde970ebc681b3d6141e2769b578d3175",
+      "candidateSha256": "eb8f57d558fc84f822ee17034c67fa5fde970ebc681b3d6141e2769b578d3175"
+    },
+    {
+      "id": "ordinary-loop",
+      "target": "fuzix6303",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "2e65b480048046c67abdcde1c05e37c99b3fc3f915aa358ddbfcdb8dc0aad9fc",
+      "candidateSha256": "2e65b480048046c67abdcde1c05e37c99b3fc3f915aa358ddbfcdb8dc0aad9fc"
+    },
+    {
+      "id": "ordinary-loop",
+      "target": "em44",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "41bf6496f9b65901b5a750652bc954155c5eaea27fca1c636f3e73d659f2285d",
+      "candidateSha256": "41bf6496f9b65901b5a750652bc954155c5eaea27fca1c636f3e73d659f2285d"
+    },
+    {
+      "id": "ordinary-loop",
+      "target": "em22",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "a9470c044c2898b2a9bf283a02114efb7495d1b4cf6fe8a2a8b7d228018a4b7b",
+      "candidateSha256": "a9470c044c2898b2a9bf283a02114efb7495d1b4cf6fe8a2a8b7d228018a4b7b"
+    },
+    {
+      "id": "ordinary-loop",
+      "target": "bk10dx",
+      "numericProfile": "portable-integer",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "b452d3ea5d4de101ae21e58e11c90a360d80940298dd47903d7fc861f7e306e5",
+      "candidateSha256": "b452d3ea5d4de101ae21e58e11c90a360d80940298dd47903d7fc861f7e306e5"
+    },
+    {
+      "id": "ordinary-loop",
+      "target": "native",
+      "numericProfile": "binary64",
+      "identical": true,
+      "kind": "c",
+      "baselineSha256": "3108ce66100f996b94bd692c0eda74c3c7d7a8d1c9b38532703c1707e1e2381b",
+      "candidateSha256": "3108ce66100f996b94bd692c0eda74c3c7d7a8d1c9b38532703c1707e1e2381b"
+    }
+  ]
+}

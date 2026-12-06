@@ -1,0 +1,25 @@
+{"reference":"success-1","output":"aaaaaaaab\r\ndone:1:0\r\n"}
+{"reference":"outer-skip-1","output":"done:0:0\r\n"}
+{"reference":"truth-error-1","output":"6:Type mismatch:aaaaaaaab\r\ndone:1:1\r\n"}
+{"reference":"body-error-1","output":"26:No such variable:aaaaaaaab\r\ndone:1:1\r\n"}
+{"reference":"success-25","output":"aaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\naaaaaaaab\r\ndone:25:0\r\n"}
+{"reference":"outer-skip-25","output":"done:0:0\r\n"}
+{"reference":"truth-error-25","output":"6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\n6:Type mismatch:aaaaaaaab\r\ndone:25:25\r\n"}
+{"reference":"body-error-25","output":"26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\n26:No such variable:aaaaaaaab\r\ndone:25:25\r\n"}
+{"id":"success-1","profile":"native-bbcsdl","liveAllocations":2}
+{"id":"success-1","profile":"binary64","liveAllocations":2}
+{"id":"outer-skip-1","profile":"native-bbcsdl","liveAllocations":0}
+{"id":"outer-skip-1","profile":"binary64","liveAllocations":0}
+{"id":"truth-error-1","profile":"native-bbcsdl","liveAllocations":3}
+{"id":"truth-error-1","profile":"binary64","liveAllocations":3}
+{"id":"body-error-1","profile":"native-bbcsdl","liveAllocations":3}
+{"id":"body-error-1","profile":"binary64","liveAllocations":3}
+{"id":"success-25","profile":"native-bbcsdl","liveAllocations":2}
+{"id":"success-25","profile":"binary64","liveAllocations":2}
+{"id":"outer-skip-25","profile":"native-bbcsdl","liveAllocations":0}
+{"id":"outer-skip-25","profile":"binary64","liveAllocations":0}
+{"id":"truth-error-25","profile":"native-bbcsdl","liveAllocations":3}
+{"id":"truth-error-25","profile":"binary64","liveAllocations":3}
+{"id":"body-error-25","profile":"native-bbcsdl","liveAllocations":3}
+{"id":"body-error-25","profile":"binary64","liveAllocations":3}
+{"referenceExecutions":16,"sanitizedCompiledExecutions":16,"allocationComparisons":8,"allStable":true}

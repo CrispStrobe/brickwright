@@ -333,6 +333,10 @@ test('extended SDL queries share the output queue and own exact WIDTH byte snaps
     const f = requestFixture({revision: 2}), stream = await createSDLStream(f.options);
     assert.equal(stream.graphicsRevision, 2);
     assert.ok([13, 14, 15, 16].every(operation => stream.supportsOperation(operation)));
+    // A revision-2 runtime predates the Escape-state request; refuse it
+    // before touching the mailbox instead of silently ignoring *ESC.
+    assert.equal(stream.supportsOperation(17), false);
+    await assert.rejects(stream.request(17, [1]), {code: 'unsupported-runtime'});
     const write = stream.write(Uint8Array.of(22, 8, 31, 4, 2));
     const bytes = Uint8Array.of(9, 65, 0, 128, 255, 9);
     const width = stream.request(16, bytes.subarray(1, 5)); bytes.fill(7);
@@ -366,11 +370,11 @@ test('WIDTH consumes the bounded queue and releases capacity after completion or
 });
 
 test('revision-one and unknown-revision SDL hosts refuse new queries before reading mailbox memory', async () => {
-    for (const revision of [1, 0, 3, 1.5]) {
+    for (const revision of [1, 0, 6, 1.5]) {
         const f = requestFixture({revision}), stream = await createSDLStream(f.options);
         f.runtime._crisp_sdl_request_buffer = () => { throw Error('Must not inspect unsupported memory'); };
         assert.equal(stream.supportsOperation(16), false);
-        for (const [operation, args] of [[13, []], [14, []], [15, [0, 0]], [16, Uint8Array.of(65)]])
+        for (const [operation, args] of [[13, []], [14, []], [15, [0, 0]], [16, Uint8Array.of(65)], [17, [1]]])
             await assert.rejects(stream.request(operation, args), {code: 'unsupported-runtime'});
         assert.deepEqual(f.calls, []); assert.equal(stream.state, 'open');
         await stream.write(Uint8Array.of(65)); await stream.close(); await stream.dispose();

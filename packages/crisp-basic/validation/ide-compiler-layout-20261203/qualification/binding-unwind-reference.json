@@ -1,0 +1,14 @@
+{
+  "name": "caught-local-error-restores-caller-after-discard",
+  "source": "DIM a{0%,1$}\na.0%=99:a.1$=\"outer\"\nPROCtry\nPRINT ;a.0%;\":\";a.1$\nEND\nDEF PROCtry\nLOCAL a{}\nON ERROR LOCAL PRINT ;ERR;\":\";REPORT$:ENDPROC\nDIM a{0%,1$}\na.0%=7:a.1$=\"inner\"\nERROR 99,\"fail\"\nENDPROC\n",
+  "refs": {
+    "native": {
+      "status": "completed",
+      "text": "99:fail\r\n99:outer\r\n"
+    },
+    "wasm": {
+      "status": "completed",
+      "text": "99:fail\r\n99:outer\r\n"
+    }
+  }
+}

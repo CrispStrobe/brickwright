@@ -1,0 +1,581 @@
+{
+ "schemaVersion": 1,
+ "host": "darwin-arm64",
+ "summary": {
+  "match": 47,
+  "mismatch": 0,
+  "declared-present-on-host": 1
+ },
+ "rows": [
+  {
+   "id": "resolve-table",
+   "outcome": "match",
+   "reference": {
+    "status": 0,
+    "stdout": "SDL_CaptureMouse -1\r\nSDL_CloseAudioDevice -1\r\nSDL_free -1\r\nSDL_GetClipboardText -1\r\nSDL_GetPerformanceCounter -1\r\nSDL_GetWindowFlags -1\r\nSDL_HasClipboardText -1\r\nSDL_IsChromebook 0\r\nSDL_malloc -1\r\nSDL_MaximizeWindow -1\r\nSDL_memcpy -1\r\nSDL_PushEvent -1\r\nSDL_SetClipboardText -1\r\nSDL_SetHint -1\r\nSDL_SetWindowFullscreen -1\r\nSDL_SetWindowTitle -1\r\nSDL_AndroidGetActivity 0\r\nSDL_AndroidGetJNIEnv 0\r\nCloseClipboard 0\r\nDeleteObject 0\r\nEmptyClipboard 0\r\nGetClipboardData 0\r\nGetForegroundWindow 0\r\nGetPaletteEntries 0\r\nGetProcAddress 0\r\nGlobalAlloc 0\r\nGlobalLock 0\r\nGlobalUnlock 0\r\nIsClipboardFormatAvailable 0\r\nIsZoomed 0\r\nLoadLibraryA 0\r\nMultiByteToWideChar 0\r\nOpenClipboard 0\r\nQueryPerformanceCounter 0\r\nSelectObject 0\r\nSendMessage 0\r\nSetClipboardData 0\r\nSetPaletteEntries 0\r\nSetStretchBltMode 0\r\nSetWindowText 0\r\nShellExecute 0\r\nShellExecuteA 0\r\nShowWindow -1\r\nWideCharToMultiByte 0\r\nWinExec 0\r\nemscripten_run_script_string 0\r\n"
+   },
+   "compiled": {
+    "status": 0,
+    "stdout": "SDL_CaptureMouse -1\r\nSDL_CloseAudioDevice -1\r\nSDL_free -1\r\nSDL_GetClipboardText -1\r\nSDL_GetPerformanceCounter -1\r\nSDL_GetWindowFlags -1\r\nSDL_HasClipboardText -1\r\nSDL_IsChromebook 0\r\nSDL_malloc -1\r\nSDL_MaximizeWindow -1\r\nSDL_memcpy -1\r\nSDL_PushEvent -1\r\nSDL_SetClipboardText -1\r\nSDL_SetHint -1\r\nSDL_SetWindowFullscreen -1\r\nSDL_SetWindowTitle -1\r\nSDL_AndroidGetActivity 0\r\nSDL_AndroidGetJNIEnv 0\r\nCloseClipboard 0\r\nDeleteObject 0\r\nEmptyClipboard 0\r\nGetClipboardData 0\r\nGetForegroundWindow 0\r\nGetPaletteEntries 0\r\nGetProcAddress 0\r\nGlobalAlloc 0\r\nGlobalLock 0\r\nGlobalUnlock 0\r\nIsClipboardFormatAvailable 0\r\nIsZoomed 0\r\nLoadLibraryA 0\r\nMultiByteToWideChar 0\r\nOpenClipboard 0\r\nQueryPerformanceCounter 0\r\nSelectObject 0\r\nSendMessage 0\r\nSetClipboardData 0\r\nSetPaletteEntries 0\r\nSetStretchBltMode 0\r\nSetWindowText 0\r\nShellExecute 0\r\nShellExecuteA 0\r\nShowWindow -1\r\nWideCharToMultiByte 0\r\nWinExec 0\r\nemscripten_run_script_string 0\r\n"
+   }
+  },
+  {
+   "id": "absent-SDL_AndroidGetActivity",
+   "outcome": "match",
+   "reference": {
+    "status": 0,
+    "stdout": "E51 No such system call\r\n"
+   },
+   "compiled": {
+    "status": 0,
+    "stdout": "E51 No such system call\r\n"
+   }
+  },
+  {
+   "id": "absent-SDL_AndroidGetJNIEnv",
+   "outcome": "match",
+   "reference": {
+    "status": 0,
+    "stdout": "E51 No such system call\r\n"
+   },
+   "compiled": {
+    "status": 0,
+    "stdout": "E51 No such system call\r\n"
+   }
+  },
+  {
+   "id": "absent-CloseClipboard",
+   "outcome": "match",
+   "reference": {
+    "status": 0,
+    "stdout": "E51 No such system call\r\n"
+   },
+   "compiled": {
+    "status": 0,
+    "stdout": "E51 No such system call\r\n"
+   }
+  },
+  {
+   "id": "absent-DeleteObject",
+   "outcome": "match",
+   "reference": {
+    "status": 0,
+    "stdout": "E51 No such system call\r\n"
+   },
+   "compiled": {
+    "status": 0,
+    "stdout": "E51 No such system call\r\n"
+   }
+  },
+  {
+   "id": "absent-EmptyClipboard",
+   "outcome": "match",
+   "reference": {
+    "status": 0,
+    "stdout": "E51 No such system call\r\n"
+   },
+   "compiled": {
+    "status": 0,
+    "stdout": "E51 No such system call\r\n"
+   }
+  },
+  {
+   "id": "absent-GetClipboardData",
+   "outcome": "match",
+   "reference": {
+    "status": 0,
+    "stdout": "E51 No such system call\r\n"
+   },
+   "compiled": {
+    "status": 0,
+    "stdout": "E51 No such system call\r\n"
+   }
+  },
+  {
+   "id": "absent-GetForegroundWindow",
+   "outcome": "match",
+   "reference": {
+    "status": 0,
+    "stdout": "E51 No such system call\r\n"
+   },
+   "compiled": {
+    "status": 0,
+    "stdout": "E51 No such system call\r\n"
+   }
+  },
+  {
+   "id": "absent-GetPaletteEntries",
+   "outcome": "match",
+   "reference": {
+    "status": 0,
+    "stdout": "E51 No such system call\r\n"
+   },
+   "compiled": {
+    "status": 0,
+    "stdout": "E51 No such system call\r\n"
+   }
+  },
+  {
+   "id": "absent-GetProcAddress",
+   "outcome": "match",
+   "reference": {
+    "status": 0,
+    "stdout": "E51 No such system call\r\n"
+   },
+   "compiled": {
+    "status": 0,
+    "stdout": "E51 No such system call\r\n"
+   }
+  },
+  {
+   "id": "absent-GlobalAlloc",
+   "outcome": "match",
+   "reference": {
+    "status": 0,
+    "stdout": "E51 No such system call\r\n"
+   },
+   "compiled": {
+    "status": 0,
+    "stdout": "E51 No such system call\r\n"
+   }
+  },
+  {
+   "id": "absent-GlobalLock",
+   "outcome": "match",
+   "reference": {
+    "status": 0,
+    "stdout": "E51 No such system call\r\n"
+   },
+   "compiled": {
+    "status": 0,
+    "stdout": "E51 No such system call\r\n"
+   }
+  },
+  {
+   "id": "absent-GlobalUnlock",
+   "outcome": "match",
+   "reference": {
+    "status": 0,
+    "stdout": "E51 No such system call\r\n"
+   },
+   "compiled": {
+    "status": 0,
+    "stdout": "E51 No such system call\r\n"
+   }
+  },
+  {
+   "id": "absent-IsClipboardFormatAvailable",
+   "outcome": "match",
+   "reference": {
+    "status": 0,
+    "stdout": "E51 No such system call\r\n"
+   },
+   "compiled": {
+    "status": 0,
+    "stdout": "E51 No such system call\r\n"
+   }
+  },
+  {
+   "id": "absent-IsZoomed",
+   "outcome": "match",
+   "reference": {
+    "status": 0,
+    "stdout": "E51 No such system call\r\n"
+   },
+   "compiled": {
+    "status": 0,
+    "stdout": "E51 No such system call\r\n"
+   }
+  },
+  {
+   "id": "absent-LoadLibraryA",
+   "outcome": "match",
+   "reference": {
+    "status": 0,
+    "stdout": "E51 No such system call\r\n"
+   },
+   "compiled": {
+    "status": 0,
+    "stdout": "E51 No such system call\r\n"
+   }
+  },
+  {
+   "id": "absent-MultiByteToWideChar",
+   "outcome": "match",
+   "reference": {
+    "status": 0,
+    "stdout": "E51 No such system call\r\n"
+   },
+   "compiled": {
+    "status": 0,
+    "stdout": "E51 No such system call\r\n"
+   }
+  },
+  {
+   "id": "absent-OpenClipboard",
+   "outcome": "match",
+   "reference": {
+    "status": 0,
+    "stdout": "E51 No such system call\r\n"
+   },
+   "compiled": {
+    "status": 0,
+    "stdout": "E51 No such system call\r\n"
+   }
+  },
+  {
+   "id": "absent-QueryPerformanceCounter",
+   "outcome": "match",
+   "reference": {
+    "status": 0,
+    "stdout": "E51 No such system call\r\n"
+   },
+   "compiled": {
+    "status": 0,
+    "stdout": "E51 No such system call\r\n"
+   }
+  },
+  {
+   "id": "absent-SelectObject",
+   "outcome": "match",
+   "reference": {
+    "status": 0,
+    "stdout": "E51 No such system call\r\n"
+   },
+   "compiled": {
+    "status": 0,
+    "stdout": "E51 No such system call\r\n"
+   }
+  },
+  {
+   "id": "absent-SendMessage",
+   "outcome": "match",
+   "reference": {
+    "status": 0,
+    "stdout": "E51 No such system call\r\n"
+   },
+   "compiled": {
+    "status": 0,
+    "stdout": "E51 No such system call\r\n"
+   }
+  },
+  {
+   "id": "absent-SetClipboardData",
+   "outcome": "match",
+   "reference": {
+    "status": 0,
+    "stdout": "E51 No such system call\r\n"
+   },
+   "compiled": {
+    "status": 0,
+    "stdout": "E51 No such system call\r\n"
+   }
+  },
+  {
+   "id": "absent-SetPaletteEntries",
+   "outcome": "match",
+   "reference": {
+    "status": 0,
+    "stdout": "E51 No such system call\r\n"
+   },
+   "compiled": {
+    "status": 0,
+    "stdout": "E51 No such system call\r\n"
+   }
+  },
+  {
+   "id": "absent-SetStretchBltMode",
+   "outcome": "match",
+   "reference": {
+    "status": 0,
+    "stdout": "E51 No such system call\r\n"
+   },
+   "compiled": {
+    "status": 0,
+    "stdout": "E51 No such system call\r\n"
+   }
+  },
+  {
+   "id": "absent-SetWindowText",
+   "outcome": "match",
+   "reference": {
+    "status": 0,
+    "stdout": "E51 No such system call\r\n"
+   },
+   "compiled": {
+    "status": 0,
+    "stdout": "E51 No such system call\r\n"
+   }
+  },
+  {
+   "id": "absent-ShellExecute",
+   "outcome": "match",
+   "reference": {
+    "status": 0,
+    "stdout": "E51 No such system call\r\n"
+   },
+   "compiled": {
+    "status": 0,
+    "stdout": "E51 No such system call\r\n"
+   }
+  },
+  {
+   "id": "absent-ShellExecuteA",
+   "outcome": "match",
+   "reference": {
+    "status": 0,
+    "stdout": "E51 No such system call\r\n"
+   },
+   "compiled": {
+    "status": 0,
+    "stdout": "E51 No such system call\r\n"
+   }
+  },
+  {
+   "id": "absent-ShowWindow",
+   "outcome": "declared-present-on-host",
+   "reference": "present\r\n",
+   "compiled": "present\r\n"
+  },
+  {
+   "id": "absent-WideCharToMultiByte",
+   "outcome": "match",
+   "reference": {
+    "status": 0,
+    "stdout": "E51 No such system call\r\n"
+   },
+   "compiled": {
+    "status": 0,
+    "stdout": "E51 No such system call\r\n"
+   }
+  },
+  {
+   "id": "absent-WinExec",
+   "outcome": "match",
+   "reference": {
+    "status": 0,
+    "stdout": "E51 No such system call\r\n"
+   },
+   "compiled": {
+    "status": 0,
+    "stdout": "E51 No such system call\r\n"
+   }
+  },
+  {
+   "id": "absent-emscripten_run_script_string",
+   "outcome": "match",
+   "reference": {
+    "status": 0,
+    "stdout": "E51 No such system call\r\n"
+   },
+   "compiled": {
+    "status": 0,
+    "stdout": "E51 No such system call\r\n"
+   }
+  },
+  {
+   "id": "sdlide-49-50-60",
+   "outcome": "match",
+   "reference": {
+    "status": 0,
+    "stdout": "        -1\r\n        -1\r\n         1\r\n"
+   },
+   "compiled": {
+    "status": 0,
+    "stdout": "        -1\r\n        -1\r\n         1\r\n"
+   }
+  },
+  {
+   "id": "touchide-9",
+   "outcome": "match",
+   "reference": {
+    "status": 0,
+    "stdout": "         0\r\n"
+   },
+   "compiled": {
+    "status": 0,
+    "stdout": "         0\r\n"
+   }
+  },
+  {
+   "id": "window-flags",
+   "outcome": "match",
+   "reference": {
+    "status": 0,
+    "stdout": "        24\r\n        24\r\n        -1\r\n"
+   },
+   "compiled": {
+    "status": 0,
+    "stdout": "        24\r\n        24\r\n        -1\r\n"
+   }
+  },
+  {
+   "id": "handles",
+   "outcome": "match",
+   "reference": {
+    "status": 0,
+    "stdout": "        -1        -1        -1        -1\r\n        -1        -1         0\r\n"
+   },
+   "compiled": {
+    "status": 0,
+    "stdout": "        -1        -1        -1        -1\r\n        -1        -1         0\r\n"
+   }
+  },
+  {
+   "id": "clipboard-query",
+   "outcome": "match",
+   "reference": {
+    "status": 0,
+    "stdout": "        -1\r\n"
+   },
+   "compiled": {
+    "status": 0,
+    "stdout": "        -1\r\n"
+   }
+  },
+  {
+   "id": "capture-mouse",
+   "outcome": "match",
+   "reference": {
+    "status": 0,
+    "stdout": "        -1\r\n"
+   },
+   "compiled": {
+    "status": 0,
+    "stdout": "        -1\r\n"
+   }
+  },
+  {
+   "id": "malloc-memcpy-free",
+   "outcome": "match",
+   "reference": {
+    "status": 0,
+    "stdout": "        -1\r\n         0\r\n        -1\r\nfreed\r\n"
+   },
+   "compiled": {
+    "status": 0,
+    "stdout": "        -1\r\n         0\r\n        -1\r\nfreed\r\n"
+   }
+  },
+  {
+   "id": "to-truncation",
+   "outcome": "match",
+   "reference": {
+    "status": 0,
+    "stdout": "         0 -1\r\n         1 -1\r\n        -1 -1\r\n2.14748365E9 -1\r\n-2.14748365E9 -1\r\n        -1 -1\r\n         0 -1\r\n-2.14748365E9 -1\r\n2.14748365E9 -1\r\n"
+   },
+   "compiled": {
+    "status": 0,
+    "stdout": "         0 -1\r\n         1 -1\r\n        -1 -1\r\n2.14748365E9 -1\r\n-2.14748365E9 -1\r\n        -1 -1\r\n         0 -1\r\n-2.14748365E9 -1\r\n2.14748365E9 -1\r\n"
+   }
+  },
+  {
+   "id": "real-argument",
+   "outcome": "match",
+   "reference": {
+    "status": 0,
+    "stdout": "        -1\r\n"
+   },
+   "compiled": {
+    "status": 0,
+    "stdout": "        -1\r\n"
+   }
+  },
+  {
+   "id": "hwo",
+   "outcome": "match",
+   "reference": {
+    "status": 0,
+    "stdout": "         0\r\n        -1\r\n"
+   },
+   "compiled": {
+    "status": 0,
+    "stdout": "         0\r\n        -1\r\n"
+   }
+  },
+  {
+   "id": "by-address",
+   "outcome": "match",
+   "reference": {
+    "status": 0,
+    "stdout": "        -1\r\ndone\r\n"
+   },
+   "compiled": {
+    "status": 0,
+    "stdout": "        -1\r\ndone\r\n"
+   }
+  },
+  {
+   "id": "error-8-zero",
+   "outcome": "match",
+   "reference": {
+    "status": 0,
+    "stdout": "E8 Address out of range\r\n"
+   },
+   "compiled": {
+    "status": 0,
+    "stdout": "E8 Address out of range\r\n"
+   }
+  },
+  {
+   "id": "error-8-ffff",
+   "outcome": "match",
+   "reference": {
+    "status": 0,
+    "stdout": "E8 Address out of range\r\n"
+   },
+   "compiled": {
+    "status": 0,
+    "stdout": "E8 Address out of range\r\n"
+   }
+  },
+  {
+   "id": "error-8-missing-by-address",
+   "outcome": "match",
+   "reference": {
+    "status": 0,
+    "stdout": "E8 Address out of range\r\n"
+   },
+   "compiled": {
+    "status": 0,
+    "stdout": "E8 Address out of range\r\n"
+   }
+  },
+  {
+   "id": "error-31-integers",
+   "outcome": "match",
+   "reference": {
+    "status": 0,
+    "stdout": "x\r\nE31 Incorrect arguments\r\n"
+   },
+   "compiled": {
+    "status": 0,
+    "stdout": "x\r\nE31 Incorrect arguments\r\n"
+   }
+  },
+  {
+   "id": "error-31-reals",
+   "outcome": "match",
+   "reference": {
+    "status": 0,
+    "stdout": "E31 Incorrect arguments\r\n"
+   },
+   "compiled": {
+    "status": 0,
+    "stdout": "E31 Incorrect arguments\r\n"
+   }
+  },
+  {
+   "id": "error-51-local",
+   "outcome": "match",
+   "reference": {
+    "status": 0,
+    "stdout": "        51 No such system call\r\n        51 No such system call\r\nend\r\n"
+   },
+   "compiled": {
+    "status": 0,
+    "stdout": "        51 No such system call\r\n        51 No such system call\r\nend\r\n"
+   }
+  }
+ ]
+}

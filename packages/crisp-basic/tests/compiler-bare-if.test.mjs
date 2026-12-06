@@ -4,4 +4,4 @@ import {nativeOptions, target} from './native-test-target.mjs';
 import {registerCompilerBareIf} from './compiler-bare-if-cases.mjs';
 
 registerCompilerBareIf({name: 'native', createSession: () => createNativeSession(nativeOptions()),
-    saturatingIntegerConversions: target.name === 'linux-arm64'});
+    saturatingIntegerConversions: target.architecture === 'arm64'});

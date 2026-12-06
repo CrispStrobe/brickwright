@@ -20,10 +20,18 @@ export async function buildKim1BasicHex (source, signal) {
     try {
         const response = await fetch(endpoint, {method: 'POST', headers: {'Content-Type': 'application/json'},
             body: JSON.stringify({source, contract: 1}), signal: controller.signal});
-        const result = await response.json();
-        if (!response.ok) throw Object.assign(new Error(result.error || `KIM-1 compiler HTTP ${response.status}`),
-            {line: result.line, column: result.column});
-        if (result.contract !== 1 || result.target !== 'kim1') {
+        const httpError = `KIM-1 compiler HTTP ${response.status}`;
+        let result;
+        try {
+            result = await response.json();
+        } catch (error) {
+            controller.signal.throwIfAborted();
+            throw new Error(response.ok ? 'The KIM-1 compiler returned an invalid response.' : httpError,
+                {cause: error});
+        }
+        if (!response.ok) throw Object.assign(new Error(result?.error || httpError),
+            {line: result?.line, column: result?.column});
+        if (result?.contract !== 1 || result.target !== 'kim1') {
             throw new Error('The compiler returned the wrong firmware target.');
         }
         return result.hex;

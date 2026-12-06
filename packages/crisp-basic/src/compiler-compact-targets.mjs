@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {createHash, randomUUID} from 'node:crypto';
-import {chmod, copyFile, lstat, mkdir, mkdtemp, readFile, realpath, rename, rm, stat, writeFile} from 'node:fs/promises';
+import {chmod, copyFile, lstat, mkdir, mkdtemp, readFile, realpath, rename, rm, stat, symlink, writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {COMPACT_COMPILER_TARGETS} from './compiler/compact-platforms.mjs';
@@ -40,7 +40,7 @@ async function run(command, args, options, commands) {
     commands.push(record);
     return new Promise((resolve, reject) => {
         let child;
-        try { child = spawn(command, args, {cwd: options.cwd, shell: false, signal: options.signal,
+        try { child = spawn(command, args, {cwd: options.cwd, shell: false, signal: options.signal, env: options.env,
             detached: process.platform !== 'win32', stdio: ['ignore', 'pipe', 'pipe']}); }
         catch (error) { reject(failure('toolchain-unavailable', error.message, {command: record})); return; }
         let stdout = '', stderr = '', count = 0, error;
@@ -353,9 +353,11 @@ async function publishCompanions(published, signal) {
     return retainedBackups;
 }
 
-export async function buildCompactC({sourcePath, target: name, output, cc, buildDirectory, ackRoot,
+export async function buildCompactC({sourcePath, target: name, output, cc, buildDirectory, ackRoot, ackEmPackage,
     timeoutMs = 120000, signal, assembler} = {}) {
     const target = resolveCompactCompilerTarget(typeof name === 'string' ? name : name?.id);
+    if (ackEmPackage !== undefined && (target.id !== 'em44' || !ackEmPackage || cc !== undefined))
+        throw new TypeError('ackEmPackage requires an em44 build with a package directory and no cc override');
     if (['amigacpm', 'ataritos', 'bk10dx'].includes(target.id)) {
         const {buildLegacyC} = await import('./compiler-legacy-targets.mjs');
         return buildLegacyC({sourcePath, target: target.id, output, cc, buildDirectory, ackRoot, timeoutMs, signal});
@@ -375,6 +377,7 @@ export async function buildCompactC({sourcePath, target: name, output, cc, build
     const work = await mkdtemp(path.join(parent, '.crispbasic-compact-'));
     const commands = [], companions = [], options = {cwd: work, timeoutMs, signal};
     const cfile = path.join(work, 'program.c'), binary = path.join(work, 'program' + target.extension);
+    let provider;
     cc = executable(cc);
     try {
         await copyFile(source, cfile);
@@ -460,10 +463,22 @@ export async function buildCompactC({sourcePath, target: name, output, cc, build
             // Export readable EM first, then link that exported module as external EM
             // with an explicitly selected C runtime (ACK doc/EXTERNAL-EM.md).
             // em22 has 2-byte words and pointers (16-bit int, 32-bit long).
-            const ack = cc || executable(process.env.ACK_EM) || executable(process.env.ACK) || 'ack';
+            let ack = cc || executable(process.env.ACK_EM) || executable(process.env.ACK) || 'ack';
             const exported = path.join(work, 'program.e'), model = '-m' + target.id;
             const size = target.id === 'em22' ? 2 : 4;
-            await run(ack, [model, '-ansi', '-O', '-c.e', cfile, '-o', exported], options, commands);
+            if (ackEmPackage !== undefined) {
+                const {verifyEm44Package} = await import('./ack-em44-package.mjs');
+                const verified = await verifyEm44Package(ackEmPackage);
+                ack = verified.driver;
+                // ACK splits the descriptor's include and library paths at spaces.
+                // Its private working directory gives the verified root a stable, space-free name.
+                await symlink(verified.root, path.join(work, 'ack-sdk'), 'dir');
+                options.env = {ACKDIR: './ack-sdk', TMPDIR: '.'};
+                provider = {manifestSha256: verified.manifestSha256};
+            }
+            // The input spelling appears in the exported EM's source records.
+            const sourceArgument = provider ? 'program.c' : cfile;
+            await run(ack, [model, '-ansi', '-O', '-c.e', sourceArgument, '-o', exported], options, commands);
             companions.push([exported, '.e', validateExportedEm(await readFile(exported), {word: size, pointer: size})]);
             await run(ack, [model, '-.c', exported, '-o', binary], options, commands);
         } else if (target.id === 'fuzix6303') {
@@ -503,6 +518,7 @@ export async function buildCompactC({sourcePath, target: name, output, cc, build
         }
         return {schemaVersion: 1, status: 'built', target: target.id, backend: 'crispbasic-c89',
             numericProfile: 'portable-integer', toolchain: target.toolchain,
+            ...(provider ? {provider} : {}),
             artifacts: published.map(([, file, info]) => ({path: file, ...info})), commands,
             ...(retainedBackups.length ? {retainedOutputBackups: retainedBackups} : {}),
             ...(buildDirectory ? {buildDirectory: work} : {}),

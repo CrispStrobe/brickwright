@@ -1,0 +1,227 @@
+[
+  {
+    "id": "chain-guard-order",
+    "source": "FOR stop%=-1 TO 6\nPROCcheck(stop%)\nPRINT \"back\"\nNEXT\nEND\nDEF PROCcheck(stop%)\nIF FNguard(0) IF FNguard(1) IF FNguard(2) IF FNguard(3) \\\n\\ IF FNguard(4) IF FNguard(5) IF FNguard(6) ENDPROC\nPRINT \"body\";\nENDPROC\nDEF FNguard(i%)\nPRINT ;i%;\n=i%<>stop%\n",
+    "expected": "0123456back\r\n0bodyback\r\n01bodyback\r\n012bodyback\r\n0123bodyback\r\n01234bodyback\r\n012345bodyback\r\n0123456bodyback\r\n",
+    "results": {
+      "native": {
+        "status": "completed",
+        "output": "0123456back\r\n0bodyback\r\n01bodyback\r\n012bodyback\r\n0123bodyback\r\n01234bodyback\r\n012345bodyback\r\n0123456bodyback\r\n"
+      },
+      "wasm": {
+        "status": "completed",
+        "output": "0123456back\r\n0bodyback\r\n01bodyback\r\n012bodyback\r\n0123bodyback\r\n01234bodyback\r\n012345bodyback\r\n0123456bodyback\r\n"
+      }
+    }
+  },
+  {
+    "id": "chain-return-frame",
+    "source": "s$=\"a\":x$=\"outer\"\nPROCedit(s$,0):PRINT s$;\":\";x$\nPROCedit(s$,-1):PRINT s$;\":\";x$\nEND\nDEF PROCedit(RETURN value$,force%)\nLOCAL x$\nx$=\"inner\":value$+=x$\nIF value$<>\"\" IF x$=\"inner\" \\\n\\ IF NOT force% ENDPROC\nvalue$+=\"!\"\nENDPROC\n",
+    "expected": "ainner:outer\r\nainnerinner!:outer\r\n",
+    "results": {
+      "native": {
+        "status": "completed",
+        "output": "ainner:outer\r\nainnerinner!:outer\r\n"
+      },
+      "wasm": {
+        "status": "completed",
+        "output": "ainner:outer\r\nainnerinner!:outer\r\n"
+      }
+    }
+  },
+  {
+    "id": "chain-outer-block",
+    "source": "PROCcheck(0):PROCcheck(1):END\nDEF PROCcheck(v%)\nIF v% THEN\nIF FNguard(1) \\\n\\ IF FNguard(2) ENDPROC\nELSE\nPRINT \"outer no\"\nENDIF\nPRINT \"body\":ENDPROC\nDEF FNguard(v%)\nPRINT ;v%\n=1\n",
+    "expected": "outer no\r\nbody\r\n1\r\n2\r\n",
+    "results": {
+      "native": {
+        "status": "completed",
+        "output": "outer no\r\nbody\r\n1\r\n2\r\n"
+      },
+      "wasm": {
+        "status": "completed",
+        "output": "outer no\r\nbody\r\n1\r\n2\r\n"
+      }
+    }
+  },
+  {
+    "id": "chain-error-left-operation",
+    "source": "10 s$=\"a\"\n20 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$;\":\";s$:END\n30 PROCcheck:PRINT \"back\":END\n100 DEF PROCcheck\n110 IF 1 IF 1 DIV 0 \\\n180 \\ IF 1 ENDPROC\n190 PRINT \"body\":ENDPROC\n200 DEF FNword$(RETURN a$)\n210 a$+=\"!\"\n220 =a$\n",
+    "expected": "18:180:Division by zero:a\r\n",
+    "results": {
+      "native": {
+        "status": "completed",
+        "output": "18:180:Division by zero:a\r\n"
+      },
+      "wasm": {
+        "status": "completed",
+        "output": "18:180:Division by zero:a\r\n"
+      }
+    }
+  },
+  {
+    "id": "chain-error-left-variable",
+    "source": "10 s$=\"a\"\n20 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$;\":\";s$:END\n30 PROCcheck:PRINT \"back\":END\n100 DEF PROCcheck\n110 IF 1 IF missing% \\\n180 \\ IF 1 ENDPROC\n190 PRINT \"body\":ENDPROC\n200 DEF FNword$(RETURN a$)\n210 a$+=\"!\"\n220 =a$\n",
+    "expected": "26:110:No such variable:a\r\n",
+    "results": {
+      "native": {
+        "status": "completed",
+        "output": "26:110:No such variable:a\r\n"
+      },
+      "wasm": {
+        "status": "completed",
+        "output": "26:110:No such variable:a\r\n"
+      }
+    }
+  },
+  {
+    "id": "chain-error-left-truth",
+    "source": "10 s$=\"a\"\n20 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$;\":\";s$:END\n30 PROCcheck:PRINT \"back\":END\n100 DEF PROCcheck\n110 IF 1 IF \"s\" \\\n180 \\ IF 1 ENDPROC\n190 PRINT \"body\":ENDPROC\n200 DEF FNword$(RETURN a$)\n210 a$+=\"!\"\n220 =a$\n",
+    "expected": "6:180:Type mismatch:a\r\n",
+    "results": {
+      "native": {
+        "status": "completed",
+        "output": "6:180:Type mismatch:a\r\n"
+      },
+      "wasm": {
+        "status": "completed",
+        "output": "6:180:Type mismatch:a\r\n"
+      }
+    }
+  },
+  {
+    "id": "chain-error-left-copyback",
+    "source": "10 s$=\"a\"\n20 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$;\":\";s$:END\n30 PROCcheck:PRINT \"back\":END\n100 DEF PROCcheck\n110 IF 1 IF FNword$(s$) \\\n180 \\ IF 1 ENDPROC\n190 PRINT \"body\":ENDPROC\n200 DEF FNword$(RETURN a$)\n210 a$+=\"!\"\n220 =a$\n",
+    "expected": "6:180:Type mismatch:a!\r\n",
+    "results": {
+      "native": {
+        "status": "completed",
+        "output": "6:180:Type mismatch:a!\r\n"
+      },
+      "wasm": {
+        "status": "completed",
+        "output": "6:180:Type mismatch:a!\r\n"
+      }
+    }
+  },
+  {
+    "id": "chain-error-earlier-left",
+    "source": "10 s$=\"a\"\n20 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$;\":\";s$:END\n30 PROCcheck:PRINT \"back\":END\n100 DEF PROCcheck\n110 IF 1 IF \"s\" IF 1 \\\n180 \\ IF 1 ENDPROC\n190 PRINT \"body\":ENDPROC\n200 DEF FNword$(RETURN a$)\n210 a$+=\"!\"\n220 =a$\n",
+    "expected": "6:110:Type mismatch:a\r\n",
+    "results": {
+      "native": {
+        "status": "completed",
+        "output": "6:110:Type mismatch:a\r\n"
+      },
+      "wasm": {
+        "status": "completed",
+        "output": "6:110:Type mismatch:a\r\n"
+      }
+    }
+  },
+  {
+    "id": "chain-error-right-operation",
+    "source": "10 s$=\"a\"\n20 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$;\":\";s$:END\n30 PROCcheck:PRINT \"back\":END\n100 DEF PROCcheck\n110 IF 1 IF 1 \\\n180 \\ IF 1 DIV 0 ENDPROC\n190 PRINT \"body\":ENDPROC\n200 DEF FNword$(RETURN a$)\n210 a$+=\"!\"\n220 =a$\n",
+    "expected": "18:180:Division by zero:a\r\n",
+    "results": {
+      "native": {
+        "status": "completed",
+        "output": "18:180:Division by zero:a\r\n"
+      },
+      "wasm": {
+        "status": "completed",
+        "output": "18:180:Division by zero:a\r\n"
+      }
+    }
+  },
+  {
+    "id": "chain-error-right-variable",
+    "source": "10 s$=\"a\"\n20 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$;\":\";s$:END\n30 PROCcheck:PRINT \"back\":END\n100 DEF PROCcheck\n110 IF 1 IF 1 \\\n180 \\ IF missing% ENDPROC\n190 PRINT \"body\":ENDPROC\n200 DEF FNword$(RETURN a$)\n210 a$+=\"!\"\n220 =a$\n",
+    "expected": "26:180:No such variable:a\r\n",
+    "results": {
+      "native": {
+        "status": "completed",
+        "output": "26:180:No such variable:a\r\n"
+      },
+      "wasm": {
+        "status": "completed",
+        "output": "26:180:No such variable:a\r\n"
+      }
+    }
+  },
+  {
+    "id": "chain-error-right-truth",
+    "source": "10 s$=\"a\"\n20 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$;\":\";s$:END\n30 PROCcheck:PRINT \"back\":END\n100 DEF PROCcheck\n110 IF 1 IF 1 \\\n180 \\ IF \"s\" ENDPROC\n190 PRINT \"body\":ENDPROC\n200 DEF FNword$(RETURN a$)\n210 a$+=\"!\"\n220 =a$\n",
+    "expected": "6:180:Type mismatch:a\r\n",
+    "results": {
+      "native": {
+        "status": "completed",
+        "output": "6:180:Type mismatch:a\r\n"
+      },
+      "wasm": {
+        "status": "completed",
+        "output": "6:180:Type mismatch:a\r\n"
+      }
+    }
+  },
+  {
+    "id": "chain-error-skipped-right",
+    "source": "10 s$=\"a\"\n20 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$;\":\";s$:END\n30 PROCcheck:PRINT \"back\":END\n100 DEF PROCcheck\n110 IF 1 IF 0 \\\n180 \\ IF 1 DIV 0 ENDPROC\n190 PRINT \"body\":ENDPROC\n200 DEF FNword$(RETURN a$)\n210 a$+=\"!\"\n220 =a$\n",
+    "expected": "body\r\nback\r\n",
+    "results": {
+      "native": {
+        "status": "completed",
+        "output": "body\r\nback\r\n"
+      },
+      "wasm": {
+        "status": "completed",
+        "output": "body\r\nback\r\n"
+      }
+    }
+  },
+  {
+    "id": "chain-error-skipped-final",
+    "source": "10 s$=\"a\"\n20 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$;\":\";s$:END\n30 PROCcheck:PRINT \"back\":END\n100 DEF PROCcheck\n110 IF 1 IF 1 \\\n180 \\ IF 0 IF missing% ENDPROC\n190 PRINT \"body\":ENDPROC\n200 DEF FNword$(RETURN a$)\n210 a$+=\"!\"\n220 =a$\n",
+    "expected": "body\r\nback\r\n",
+    "results": {
+      "native": {
+        "status": "completed",
+        "output": "body\r\nback\r\n"
+      },
+      "wasm": {
+        "status": "completed",
+        "output": "body\r\nback\r\n"
+      }
+    }
+  },
+  {
+    "id": "chain-literal-first",
+    "source": "10 PROCcheck:PRINT \"back\":END\n100 DEF PROCcheck\n110 GOTO 140\n120 PRINT \"wrong\"\n140 IF 1 \\\n180 \\ IF 1 ENDPROC\n200 ENDPROC\n",
+    "expected": "back\r\n",
+    "results": {
+      "native": {
+        "status": "completed",
+        "output": "back\r\n"
+      },
+      "wasm": {
+        "status": "completed",
+        "output": "back\r\n"
+      }
+    }
+  },
+  {
+    "id": "chain-computed-first",
+    "source": "10 PROCcheck:PRINT \"back\":END\n100 DEF PROCcheck\n110 n%=140:GOTO n%\n120 PRINT \"wrong\"\n140 IF 1 \\\n180 \\ IF 1 ENDPROC\n200 ENDPROC\n",
+    "expected": "back\r\n",
+    "results": {
+      "native": {
+        "status": "completed",
+        "output": "back\r\n"
+      },
+      "wasm": {
+        "status": "completed",
+        "output": "back\r\n"
+      }
+    }
+  }
+]

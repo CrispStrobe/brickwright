@@ -1,0 +1,45 @@
+{
+  "scope": "Compiler source frozen at f554a4e; late binding/null-actual fixtures have separate focused results and are selected by final hosted head",
+  "inputs": [
+    {
+      "path": "src/compiler/index.mjs",
+      "sha256": "def848edd4148e43923c5c5db14981abd74a4a5efe3b040f47722e42116c0180"
+    },
+    {
+      "path": "src/compiler/runtime.mjs",
+      "sha256": "62e6dc0578ef64a30bae9c96e6ac092f9ee6569339bcef4a015a49d0f402400e"
+    },
+    {
+      "path": "src/source.mjs",
+      "sha256": "852790802d37e2a9a0c2d7e62deb99e0107e1e76b94f66fc20ffc4d148fc32e0"
+    },
+    {
+      "path": "tests/compiler-struct-core.test.mjs",
+      "sha256": "9b8f8fb6f575a30760d4d2f59fb4165bbfbae3e4ec2e29b9d937afda299ab72c"
+    },
+    {
+      "path": "tests/compiler-struct-cases.mjs",
+      "sha256": "7524074aa77b2dc9a3f45cccd619e3a50c121932cc59cb575dc575c6f1163389"
+    },
+    {
+      "path": "tests/compiler-struct-numeric-cases.mjs",
+      "sha256": "14b2ba99b5a015d04de87c23925dab6d140ebcd1ac78a5b2e4ea6b31df36ddec"
+    },
+    {
+      "path": "tests/compiler-struct-lookup-cases.mjs",
+      "sha256": "b6f47f650df24284bfe13e6e8a96bb77464bd67a999b1e9d0ad2f238dcfa5408"
+    },
+    {
+      "path": "tests/compiler-struct-lookup-core.test.mjs",
+      "sha256": "c88a8e43e4ee427d05a1e96c58e8712f983f3cb1c036af50591d65aab0a0e73f"
+    },
+    {
+      "path": "tests/compiler-struct-binding-cases.mjs",
+      "sha256": "5837f794bd2c31c766a90d77cfdceb07621bbad43954acc647079d7590cc6218"
+    },
+    {
+      "path": "tests/compiler-struct-binding-core.test.mjs",
+      "sha256": "7089128a2568a97dc8f160cb014fcca3b9f624322759e8fa10df8eb37f97891c"
+    }
+  ]
+}

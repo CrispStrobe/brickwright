@@ -8,14 +8,17 @@ import {dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {bundleSDL} from '../src/bundle-sdl.mjs';
 import {bundleVDU, createVDUReplaySource, VDU_REPLAY_ASSET_PATH} from '../src/vdu-replay.mjs';
-import {hostNativeTarget} from '../scripts/native-targets.mjs';
+import {hostSDLTarget, sdlNativeTarget} from '../scripts/sdl-native-targets.mjs';
+import {sdlBundleExecutable} from './helpers/sdl-bundle-executable.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const target = process.env.CRISP_BASIC_TEST_NATIVE_TARGET || hostNativeTarget();
+const target = process.env.CRISP_BASIC_TEST_NATIVE_TARGET || hostSDLTarget();
+const configuration = sdlNativeTarget(target);
 const runtimePack = resolve(process.env.CRISP_BASIC_SDL_RUNTIME_PACK || join(root, '.build/sdl/native', target, 'runtime'));
 assert.ok(existsSync(join(runtimePack, 'runtime.json')), 'Full SDL runtime pack missing: ' + runtimePack);
 const runner = process.env.CRISP_BASIC_TEST_NATIVE_RUNNER ? JSON.parse(process.env.CRISP_BASIC_TEST_NATIVE_RUNNER) : undefined;
-const env = {...process.env, SDL_VIDEODRIVER: process.env.SDL_VIDEODRIVER || 'offscreen',
+const env = {...process.env,
+    SDL_VIDEODRIVER: process.env.SDL_VIDEODRIVER || (configuration.platform === 'linux' ? 'offscreen' : 'dummy'),
     SDL_RENDER_DRIVER: process.env.SDL_RENDER_DRIVER || 'software',
     SDL_AUDIODRIVER: process.env.SDL_AUDIODRIVER || 'dummy', CRISP_BASIC_VDU_STDOUT: '1', CRISP_BASIC_BATCH: '1'};
 function run(path, directory) {
@@ -50,7 +53,7 @@ for (const [name, input] of [
     await writeFile(filename, input);
     const result = await bundleVDU(input, {filename, output: join(directory, 'viewer'), target, runtimePack, hold: false});
     await rm(filename);
-    assert.deepEqual(run(result.path, directory), input);
+    assert.deepEqual(run(sdlBundleExecutable(result), directory), input);
     assert.deepEqual(await readdir(join(directory, 'extract')), [], 'extracted files are cleaned after finite replay');
 });
 
@@ -64,7 +67,7 @@ test('native SDL binary reader matches independent drawing POINT and TINT observ
         'BPUT#q%,r%\nBPUT#q%,r%>>8\nBPUT#q%,r%>>16\nNEXT\nCLOSE#q%\nEND\n';
     const direct = await bundleSDL(drawing + probes, {filename: join(directory, 'reference.bas'),
         output: join(directory, 'reference'), target, runtimePack});
-    const bytes = run(direct.path, directory), expected = await readFile(join(directory, 'observations.bin'));
+    const bytes = run(sdlBundleExecutable(direct), directory), expected = await readFile(join(directory, 'observations.bin'));
     assert.deepEqual([...expected.subarray(0, 3)], [1, 2, 0], 'fixed independent POINT anchors');
     assert.equal(expected.length, 9);
     const asset = join(directory, 'replay.bin'); await writeFile(asset, bytes);
@@ -73,22 +76,24 @@ test('native SDL binary reader matches independent drawing POINT and TINT observ
     const source = createVDUReplaySource().replace(/END\n$/, probes);
     const replay = await bundleSDL(source, {filename: join(directory, 'reader.bas'),
         output: join(directory, 'reader'), target, runtimePack, assets: [{source: asset, path: VDU_REPLAY_ASSET_PATH}]});
-    assert.deepEqual(run(replay.path, directory), bytes);
+    assert.deepEqual(run(sdlBundleExecutable(replay), directory), bytes);
     assert.deepEqual(await readFile(join(directory, 'observations.bin')), expected);
     assert.deepEqual(await readdir(join(directory, 'extract')), []);
 });
 
 test('native default hold forwards cancellation and removes its extracted runtime', {timeout: 25000}, async t => {
     const directory = await setup(t);
-    // Enough no-op bytes to flush the native capture pipe before GET blocks.
-    const input = Buffer.alloc(8193);
+    // The macOS libc sizes the stdout buffer to Node's 64 KiB socket block.
+    // Send one extra VDU no-op to force a flush before the reader blocks in GET.
+    const input = Buffer.alloc((configuration.platform === 'darwin' ? 65536 : 8192) + 1);
     const result = await bundleVDU(input, {filename: join(directory, 'hold.vdu'),
         output: join(directory, 'hold-viewer'), target, runtimePack});
     assert.equal(result.replay.hold, 'key');
     const runnerEnv = runner ? {CRISP_BASIC_SDL_RUNNER_EXE: runner.executable,
         CRISP_BASIC_SDL_RUNNER_ARGC: String((runner.args || []).length),
         ...Object.fromEntries((runner.args || []).map((arg, i) => ['CRISP_BASIC_SDL_RUNNER_ARG_' + i, arg]))} : {};
-    const child = spawn(runner?.executable || result.path, runner ? [...(runner.args || []), result.path] : [], {
+    const executable = sdlBundleExecutable(result);
+    const child = spawn(runner?.executable || executable, runner ? [...(runner.args || []), executable] : [], {
         cwd: directory, env: {...env, ...runnerEnv, TMPDIR: join(directory, 'extract')},
         detached: true, stdio: ['ignore', 'pipe', 'pipe']
     });
@@ -117,7 +122,10 @@ test('native default hold forwards cancellation and removes its extracted runtim
     });
     await bounded(started, 15000, 'Native replay did not emit its initial bytes');
     await new Promise(resolve => setTimeout(resolve, 50));
-    assert.equal(closed, false, 'the native default must remain open at EOF');
+    if (closed) {
+        const {code, signal} = await completion;
+        assert.fail(`The native default exited at EOF (${code ?? signal}): ${errors}`);
+    }
     child.kill('SIGTERM');
     const stopped = await bounded(completion, 5000, 'Launcher did not forward SIGTERM while the reader held');
     assert.equal(stopped.signal, null, 'launcher should reap its child and perform normal cleanup');

@@ -3,22 +3,30 @@
 import {readFile, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
-import {createBasicFirmwareServer} from '../basic-firmware-server.mjs';
+import {createBasicFirmwareHandler, createBasicFirmwareServer} from '../basic-firmware-server.mjs';
 import {buildCompactC} from '../../packages/crisp-basic/src/compiler-compact-targets.mjs';
 
 const target = 'kim1';
 const compilerEntry = fileURLToPath(new URL('../../packages/crisp-basic/src/compiler/index.mjs', import.meta.url));
 
-async function buildKim1 ({c, work, signal}) {
+async function buildKim1 ({c, work, signal}, cc) {
     const sourcePath = join(work, 'program.c');
     const output = join(work, 'program.hex');
     await writeFile(sourcePath, c);
-    await buildCompactC({sourcePath, target, output, cc: process.env.CL65, signal, timeoutMs: 30_000});
+    await buildCompactC({sourcePath, target, output, cc, signal, timeoutMs: 30_000});
     return {hex: await readFile(output, 'ascii')};
 }
 
+function kim1Options ({getCompiler = () => process.env.CL65, ...options}) {
+    return {compilerEntry, build: async input => buildKim1(input, await getCompiler()), ...options, target};
+}
+
 export function createKim1CompilerServer (options) {
-    return createBasicFirmwareServer({compilerEntry, build: buildKim1, ...options, target});
+    return createBasicFirmwareServer(kim1Options(options));
+}
+
+export function createKim1CompilerHandler (options) {
+    return createBasicFirmwareHandler(kim1Options(options));
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

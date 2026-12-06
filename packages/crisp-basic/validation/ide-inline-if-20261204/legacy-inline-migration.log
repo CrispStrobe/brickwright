@@ -1,0 +1,13 @@
+✔ native-bbcsdl: continued inline IF fixed output: original general-continuation refusal now has exact inline output (245.791191ms)
+✔ binary64: continued inline IF fixed output: original general-continuation refusal now has exact inline output (178.625354ms)
+✔ portable-integer: continued inline IF fixed output: original general-continuation refusal now has exact inline output (78.549158ms)
+✔ continued inline IF / BBCSDL binary64: original general-continuation refusal now has exact inline output (362.706357ms)
+✔ continued inline IF / BBCSDL native: original general-continuation refusal now has exact inline output (233.049246ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 609.477617

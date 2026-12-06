@@ -83,9 +83,9 @@ explicitly connected circuit project can still use the host to drive its circuit
 The micro:bit V2 profile exports the source produced by the pinned SDK compiler.
 Its examples are scoped to that profile. Calliope mini 1.x uses the
 board-specific C99 source target. The browser compiler and vendored interpreter
-source both use CrispBASIC `864811d84c7c20740efa17bd7a2da5347481b7df`.
-This revision includes Calliope C99 generation, Spectrum C89 ROM generation,
-and the micro:bit V2 SDK linker change for floating-point output. The GUI
+source both use CrispBASIC `dfe01f91ad89d8c47476854c1aa685a2521ce295`.
+This revision includes the `debugLines` option for the AVR source-debug build (#130), and Calliope C99 generation, Spectrum C89 ROM generation,
+the micro:bit V2 SDK linker change for floating-point output, and numeric READ support for a bare decimal point in DATA. The GUI
 needs a configured compiler endpoint and bundled LabWired to offer Run.
 [CrispBASIC PR #86](https://github.com/CrispStrobe/crispbasic/pull/86)
 [CrispBASIC PR #90](https://github.com/CrispStrobe/crispbasic/pull/90)
@@ -101,6 +101,8 @@ monitor workflow uses an Intel HEX image linked at `$2000`. [Build and import th
 | ID | Request and acceptance |
 | --- | --- |
 | BASIC-KIM-01 | Configured Code Run and the green flag compile the active listing with cc65 and boot it through the monitor TTY in Controller. Both the service and app validate the image in `$2000–$3BFF`. The full-app acceptance workflow checks all twelve lessons in the monitor and exercises Code Run, Green Flag, Stop, cancellation and recovery in the built editor. Set `BW_CRISPBASIC_KIM1_ENDPOINT` for the intended distribution and qualify this route on native WebViews. |
+
+[Linux compiler service deployment](../services/kim1-crispbasic/README.md#linux-deployment)
 
 Run the firmware probe with the packaged compiler, LabWired assets, ARM GNU
 GCC, binutils, and newlib-nano on PATH.

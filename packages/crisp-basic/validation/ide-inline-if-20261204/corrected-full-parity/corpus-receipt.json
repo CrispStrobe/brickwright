@@ -1,0 +1,29 @@
+{
+  "name": "corpus",
+  "command": [
+    "node",
+    "scripts/audit-corpus.mjs",
+    "--output",
+    "/workspace/scratch/a18abdc991a2/candidate-parity/corrected-8ac3d253/corpus-audit.json",
+    "--work-dir",
+    "/workspace/scratch/a18abdc991a2/candidate-parity/corrected-8ac3d253/corpus-builds"
+  ],
+  "cwd": "/workspace/scratch/a18abdc991a2/crispbasic",
+  "startedAt": "2026-12-04T03:49:24.763550+00:00",
+  "head": "8ac3d253bec758acbea317a55887e397bb0b6fc5",
+  "status": "passed",
+  "exitCode": 0,
+  "finishedAt": "2026-12-04T03:50:09.527932+00:00",
+  "durationSeconds": 44.764,
+  "counts": {},
+  "log": {
+    "path": "corpus.log",
+    "bytes": 1268,
+    "sha256": "a029e0d99ce64d60b53653fadc701389666197360ca26f12ac13d546b7410994"
+  },
+  "inputStability": {
+    "headUnchanged": true,
+    "changedTrackedFiles": [],
+    "runtimeHashesUnchanged": true
+  }
+}

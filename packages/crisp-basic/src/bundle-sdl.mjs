@@ -147,8 +147,10 @@ export async function packageSDLApplication(application, {
         if (!info.isFile()) throw new Error('SDL assets must be ordinary files: ' + input);
         if (info.size > maximum) throw new Error('SDL asset exceeds 512 MiB: ' + input);
         const bytes = await readFile(input);
+        const assetSha256 = digest(bytes);
+        if (asset.sha256 !== undefined && asset.sha256 !== assetSha256) throw new Error('SDL asset SHA-256 mismatch: ' + path);
         add({path: 'program/' + path, bytes, executable: false});
-        resources.push({path, bytes: bytes.length, sha256: digest(bytes)});
+        resources.push({path, bytes: bytes.length, sha256: assetSha256});
     }
     const canonicalDestination = await canonical(destination);
     for (const input of inputs) if (canonicalDestination === await canonical(input)) {
@@ -158,7 +160,8 @@ export async function packageSDLApplication(application, {
         schemaVersion: 1, format: 'crispbasic-sdl-bundle', profile: 'bbcsdl-full-native', target, title,
         filename: basename(filename), upstreamCommit: receipt.upstreamCommit, cpuRequirement: receipt.cpuRequirement,
         sourceSha256: digest(program), ...(sourceMap ? {sourceMap} : {}),
-        ...(runtimeEntry ? {programEntry: {path: 'runtime/' + runtimeEntry, encoding: 'tokenized-bbc', contract: receipt.launcher.programEntry}, ideResources} : {}),
+        ...(runtimeEntry ? {programEntry: {path: 'runtime/' + runtimeEntry, encoding: 'tokenized-bbc', contract: receipt.launcher.programEntry}} : {}),
+        ...(ideResources ? {ideResources} : {}),
         implementation: runtimeEntry ? 'Pinned full BBCSDL interpreter and SDL host; unchanged tokenized BASIC is loaded by the native binary loader' :
             'Pinned full BBCSDL interpreter and SDL host; original BASIC source is embedded and tokenized by BBCSDL',
         lifetime: 'END/fallthrough exits the application; QUIT preserves the exit status; ON ERROR remains active',
@@ -185,10 +188,13 @@ export async function packageSDLApplication(application, {
         // Stable app folder name; the user's title is data, never a path.
         const prefix = 'CrispBASIC.app/Contents/';
         const xml = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
+        const bundleIdentifier = runtimeEntry === 'examples/tools/touchide.bbc' ? 'org.crispbasic.touchide' :
+            runtimeEntry === 'examples/tools/SDLIDE.bbc' || ideResources?.variant === 'readable-menus' ?
+                'org.crispbasic.sdlide' : 'org.crispbasic.application';
         const plist = '<?xml version="1.0" encoding="UTF-8"?>\n' +
             '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n' +
             '<plist version="1.0"><dict><key>CFBundleExecutable</key><string>launcher</string>' +
-            '<key>CFBundleIdentifier</key><string>org.crispbasic.application</string><key>CFBundleName</key><string>' + xml(title) +
+            '<key>CFBundleIdentifier</key><string>' + bundleIdentifier + '</string><key>CFBundleName</key><string>' + xml(title) +
             '</string><key>CFBundlePackageType</key><string>APPL</string>' +
             '<key>CFBundleVersion</key><string>1</string><key>CFBundleShortVersionString</key><string>1.0</string>' +
             '<key>NSHighResolutionCapable</key><true/></dict></plist>\n';
@@ -196,10 +202,20 @@ export async function packageSDLApplication(application, {
             {path: prefix + 'Info.plist', bytes: Buffer.from(plist)},
             {path: prefix + 'MacOS/launcher', bytes: launcher, executable: true},
             {path: prefix + 'Resources/bundle.json', bytes: Buffer.from(JSON.stringify(metadata, null, 2) + '\n')},
-            ...entries.map(entry => ({...entry, path: prefix + (entry.path === 'runtime/' + configuration.runtime ?
-                'MacOS/' + configuration.runtime : entry.path.startsWith('runtime/') && (runtimeEntry || entry.path.startsWith('runtime/lib/')) ?
-                    'Resources/' + entry.path.slice('runtime/'.length) : 'Resources/' + entry.path)})),
-            ...(runtimeEntry ? [{path: prefix + 'Resources/bbcsdl', symlink: '../MacOS/bbcsdl'}] : [])
+            ...entries.map(entry => {
+                let path = entry.path;
+                if (path === 'runtime/' + configuration.runtime)
+                    return {...entry, path: prefix + 'MacOS/' + configuration.runtime};
+                // Staged IDE examples, including keywords.txt, are siblings
+                // of lib/ in both the interpreter app and compiled renderer.
+                if (path.startsWith('runtime/') && (runtimeEntry || path.startsWith('runtime/lib/') ||
+                    (receipt.ideResources && path.startsWith('runtime/examples/'))))
+                    path = path.slice('runtime/'.length);
+                return {...entry, path: prefix + 'Resources/' + path};
+            }),
+            // BBCSDL's @lib$ is Resources/lib/ in every app; the reference
+            // starts child interpreters as @lib$+"../bbcsdl" (SDLIDE *RUN).
+            {path: prefix + 'Resources/bbcsdl', symlink: '../MacOS/bbcsdl'}
         ];
         if (process.platform === 'darwin') {
             const signed = await createSignedMacAppDistribution(appEntries, {configuration: signing});

@@ -1,0 +1,9 @@
+SDLIDE 834 {"record/control form":16,"language form: syntax":3,"language form: unsupported-array-swap":1,"THEN; / empty-statement form":7,"DEF section marker (not PROC/FN)":12,"shared-body or unterminated DEF":4,"language form: unsupported-array-initializer":1}
+TouchIDE 406 {"THEN; / empty-statement form":8,"record/control form":14,"language form: syntax":2,"language form: unsupported-syntax":1,"shared-body or unterminated DEF":1}
+fnusing 9 {"THEN; / empty-statement form":1}
+stringlib 25 {"THEN; / empty-statement form":13,"language form: reentrant-slice":1}
+sortlib 25 {"record/control form":3}
+dlglib 471 {"record/control form":11,"shared-body or unterminated DEF":2,"language form: syntax":1,"masked":2}
+script 73 {"shared-body or unterminated DEF":1}
+utf8lib 10 {"THEN; / empty-statement form":2}
+TOTAL {"record/control form":44,"language form: syntax":6,"language form: unsupported-array-swap":1,"THEN; / empty-statement form":31,"DEF section marker (not PROC/FN)":12,"shared-body or unterminated DEF":8,"language form: unsupported-array-initializer":1,"language form: unsupported-syntax":1,"language form: reentrant-slice":1,"masked":2}

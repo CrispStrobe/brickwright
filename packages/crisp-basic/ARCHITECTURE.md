@@ -256,13 +256,28 @@ or `bw-board`. [PORTABILITY.md](PORTABILITY.md) gives the exact support inventor
 The independent C99 compiler has an explicit `debug: true` native process
 protocol. Generated statement hooks report physical and BASIC source lines,
 stop on selected physical or BASIC lines, and implement step, next and step-out
-using PROC/FN depth. The depth is restored after scoped error unwinding. Scalar
-snapshots retain BASIC byte strings and represent integer/real values as
-decimal strings, avoiding JavaScript number rounding during inspection.
+using PROC/FN depth. The depth is restored after scoped error unwinding.
+Scalar snapshots and single array-element reads preserve BASIC byte strings,
+exact integers and the active real profile's precision. The debugger resolves
+the current array binding and checks every subscript before reading its cell.
+An editor can discover dimensioned ordinary array names with `listArrays()`,
+request the current inclusive upper bounds with `inspectArray(name)`,
+and select a cell with `inspectElement(name, indices)`. The session also offers
+`inspectArrayPage(name, startIndices, limit)`. It holds the same stop across a
+shape query and a bounded sequence of single-cell reads, advancing the last
+subscript first. The page cursor contains BASIC subscripts, so traversal never
+needs to compute the total element count.
 Physical lines remain the default. The session's `lineKind` selector replaces
 one bounded breakpoint set in either coordinate system; it does not change
 statement hooks or the source map. The CLI exposes the same choice through
 `--line-kind physical|basic`.
+
+While the compiled program runs, an editor can call `session.pause()`.
+The next eligible statement hook reports its physical line, BASIC line and
+call depth. An already pending step receives that stop. A breakpoint or step
+at the same hook keeps its reason, and resuming consumes no stale request.
+Blocking calls and loops without statement hooks retain the session deadline
+and the existing termination path.
 
 The host owns its POSIX process group and uses bounded command/event pipes,
 input and output. It reaps processes on ordinary completion, protocol errors,
@@ -274,8 +289,8 @@ The public entry points are `@crispstrobe/crispbasic/compiled-native/debug` and
 [protocol and capability boundary](docs/debug-protocol.md).
 
 This first slice is POSIX native C99. Windows descriptors, combined native
-graphics/debug transport, WASM or interpreter debugging, array/structure
-inspection, arbitrary pause, reset and variable writes require separate
+graphics/debug transport, WASM or interpreter debugging, whole-array and
+structure inspection, arbitrary pause, reset and variable writes require separate
 adapters and qualification. CPU-level inspection belongs to target adapters.
 The existing interpreter run/input/cancel/reset API does not acquire debugger
 capabilities from the independent compiler protocol.

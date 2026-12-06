@@ -9,6 +9,8 @@ import {dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import test from 'node:test';
 import {bundleSDLIDE} from '../src/bundle-ide.mjs';
+import {bundleSDL} from '../src/bundle-sdl.mjs';
+import {sdlBundleExecutable} from './helpers/sdl-bundle-executable.mjs';
 import {stageIDEResources} from '../src/ide-resources.mjs';
 import {hostSDLTarget, sdlNativeTarget} from '../scripts/sdl-native-targets.mjs';
 
@@ -33,6 +35,16 @@ test('locked IDE package refuses corrupted staging without replacing an existing
     assert.equal(control.metadata.programEntry.encoding, 'tokenized-bbc');
     assert.equal(control.metadata.filename, 'SDLIDE.bbc');
     assert.equal(control.metadata.ideResources.manifestSha256, receipt.ideResources.manifest.sha256);
+
+    if (target.platform === 'darwin' && process.platform === 'darwin') {
+        await t.test('a source bundle preserves the staged IDE keyword database beside lib/', async () => {
+            const bundle = await bundleSDL('END', {runtimePack: stage.path, target: target.name,
+                output: join(directory, 'renderer.app.zip')});
+            const resources = join(dirname(sdlBundleExecutable(bundle)), '../Resources');
+            assert.deepEqual(await readFile(join(resources, 'examples/keywords.txt')),
+                await readFile(join(stage.path, 'examples/keywords.txt')));
+        });
+    }
 
     async function refusal(name, mutate, restore) {
         await t.test(name, async () => {

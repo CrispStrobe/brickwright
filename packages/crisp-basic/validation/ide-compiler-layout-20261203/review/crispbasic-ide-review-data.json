@@ -1,0 +1,50 @@
+[
+  {
+    "source": "DIM a{0%}\na.0%=7\nON ERROR PRINT ;ERR;\":\";REPORT$:END\nREAD x%\nPRINT ;x%\nEND\nDATA a.0%\n",
+    "reference": {
+      "status": "completed",
+      "output": "7\r\n"
+    },
+    "candidate": {
+      "status": 0,
+      "stdout": "26:No such variable\r\n",
+      "stderr": ""
+    }
+  },
+  {
+    "source": "DIM a{x%}\na.x%=7\nON ERROR PRINT ;ERR;\":\";REPORT$:END\nREAD x%\nPRINT ;x%\nEND\nDATA a.x%\n",
+    "reference": {
+      "status": "completed",
+      "output": "7\r\n"
+    },
+    "candidate": {
+      "status": 0,
+      "stdout": "26:No such variable\r\n",
+      "stderr": ""
+    }
+  },
+  {
+    "source": "DIM a{0%}\na.0%=7\nREAD x$\nPRINT x$\nEND\nDATA a.0%\n",
+    "reference": {
+      "status": "completed",
+      "output": "a.0%\r\n"
+    },
+    "candidate": {
+      "status": 0,
+      "stdout": "a.0%\r\n",
+      "stderr": ""
+    }
+  },
+  {
+    "source": "DIM a{0}\na.0=7\nON ERROR PRINT ;ERR;\":\";REPORT$:END\nREAD x\nPRINT ;x\nEND\nDATA a.0\n",
+    "reference": {
+      "status": "completed",
+      "output": "7\r\n"
+    },
+    "candidate": {
+      "status": 0,
+      "stdout": "26:No such variable\r\n",
+      "stderr": ""
+    }
+  }
+]

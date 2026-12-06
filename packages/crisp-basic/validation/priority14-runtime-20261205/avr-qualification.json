@@ -1,0 +1,399 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-05",
+  "scope": "ATmega328P compiler firmware and the existing board verifier, Linux x86-64. Sizes are linked flash and static SRAM. Uno firmware was executed on a pinned avr8js CPU model. Nano has build and link evidence.",
+  "revisions": {
+    "intakeMain": {
+      "commit": "80d53fa36c5c9874c63b3a5dd7f9f99eb8e5f9cd",
+      "tree": "4a7cd983353d6c23758da91323edeb0e0766f470"
+    },
+    "runtimeBeforeAvrRepair": {
+      "commit": "e2ecda84ae029c0b08daf7ed04f04983c871fd6a",
+      "tree": "39626d91c7e9d6b92865e6b1b32c9a3e9bc87e15"
+    },
+    "relaxationOnly": {
+      "commit": "452bae2c1fe154753b3817272d26a4583dc50ed7",
+      "tree": "96e8411be4bc42b6b4620b3badec23a8ccabd9bd"
+    },
+    "qualifiedImplementation": {
+      "commit": "3dde973999a1bb03cf0db48d32ea50d81a8ac9d2",
+      "tree": "2e68c9f8137c34cb714366d7cfafa01a5186bad8"
+    },
+    "publicImplementationWithSameMeasuredInputs": {
+      "commit": "50942c80ccf942aa8b0b41cef347a9a9625db305",
+      "tree": "fe151805974cba97a1ce9bf9745f10f8954b078c"
+    },
+    "publicRelaxationCheckpoint": {
+      "commit": "4157b873b1f030c50b9d46596c10411fdada2951",
+      "tree": "96e8411be4bc42b6b4620b3badec23a8ccabd9bd"
+    }
+  },
+  "productionInputs": {
+    "src/compiler/index.mjs": "d39f0277f44583c897a7f07d1fb3528616503a26",
+    "src/compiler/runtime.mjs": "04c083f937eb8d4f3f53c97505676af701578c38",
+    "src/compiler-targets.mjs": "6e06870ebc00d724348963382dba026322cef797",
+    "src/compiler-extended-targets.mjs": "744caca2e1cca0288c607b6446e3d698d936e2a5",
+    "scripts/verify-compiler-boards.mjs": "4c88e1cd4f70e58e6853bbdc67cd88e0b41c158f"
+  },
+  "toolchain": {
+    "packages": {
+      "gcc-avr": {
+        "version": "14.2.0-2",
+        "debSha256": "e1c9985199b9329bcb3efd7a720e9f0b82b8705e80efc883945e0f4be6a915fd"
+      },
+      "binutils-avr": {
+        "version": "2.43.50.20250108-1",
+        "debSha256": "d1b81c9a828371037a22a6daa75d1c88ac22941df2f9d729b2305b57cc940854"
+      },
+      "avr-libc": {
+        "version": "2.2.1-1",
+        "debSha256": "7a5574cd3dad522d72de1304c4e9c15b730b217a7d6a5182c2d7e296ba6b528f"
+      }
+    },
+    "compileAndLink": {
+      "executable": "avr-gcc",
+      "args": [
+        "-std=c99",
+        "-Os",
+        "-mrelax",
+        "-mmcu=atmega328p",
+        "-DF_CPU=16000000UL",
+        "-mdouble=64",
+        "-mlong-double=64",
+        "-ffunction-sections",
+        "-fdata-sections",
+        "program.c",
+        "-Wl,--gc-sections",
+        "-Wl,-u,vfprintf",
+        "-lprintf_flt",
+        "-lm",
+        "-o",
+        "program.elf"
+      ]
+    },
+    "sizeAndHex": [
+      {
+        "executable": "avr-size",
+        "args": [
+          "-A",
+          "program.elf"
+        ]
+      },
+      {
+        "executable": "avr-objcopy",
+        "args": [
+          "-O",
+          "ihex",
+          "-R",
+          ".eeprom",
+          "program.elf",
+          "program.hex"
+        ]
+      }
+    ]
+  },
+  "oracle": {
+    "backend": "BBCSDL-WASM",
+    "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+    "emscripten": "3.1.64",
+    "emscriptenCommit": "a1fe3902bf73a3802eae0357d273d0e37ea79898",
+    "githubArtifactId": 15825637989,
+    "archiveSha256": "5e9d3cef65722a86abafc4f2e8bcc3a42e321773a3a4214cf03671763382e149",
+    "moduleSha256": "66bc29cf09a830d0b2731243d3345c4ee10a4030a6c0167ae0581b27cace5f92",
+    "wasmSha256": "0a6a56cde38da0287d677aaa2f0beddc7c6cd938a5a56b34683b88f6e7e81031"
+  },
+  "simulator": {
+    "repo": "CrispStrobe/bw-board",
+    "commit": "cda715c16d4b733ceb73f7720a236b5ea9e3f21d",
+    "avr8jsVersion": "0.21.1-bw.1",
+    "packageIntegrity": "sha512-j47AidGJCL2TARLfqmXe+Lq1lEkua83eyOIBsv7TPilLTisZaorZvXTPMEB+BvPUvTZ6k/xnsPzVC8qNcIl6tA==",
+    "adaptersSha256": {
+      "avr8js-adapter.js": "16f15a2a0111ccad27ff34dc213c21d59a70c6be93dc53430609c998ed0e3589",
+      "intel-hex.js": "625efa84278ae2e3ba629ec22939d051de223313eeb5605c1f1639fcc0ea3fa5"
+    },
+    "clockHz": 16000000,
+    "timingToleranceMs": 1,
+    "physicalHardware": "not-run",
+    "circuitPhysics": false
+  },
+  "limits": {
+    "unoFlash": 32256,
+    "nanoFlash": 30720,
+    "staticSram": 1536,
+    "reservedStack": 512
+  },
+  "beforeRepair": {
+    "arraysNano": {
+      "intakeMain": {
+        "flashBytes": 28196,
+        "staticSramBytes": 850
+      },
+      "runtimeBeforeAvrRepair": {
+        "status": "application-capacity-exceeded",
+        "flashBytes": 31024,
+        "flashLimitBytes": 30720,
+        "staticSramBytes": 906
+      },
+      "afterRelaxationOnly": {
+        "flashBytes": 30306,
+        "staticSramBytes": 906
+      }
+    },
+    "returnParametersUno": {
+      "intakeMain": {
+        "status": "link-failed",
+        "physicalFlashOverflowBytes": 2190
+      },
+      "runtimeBeforeAvrRepair": {
+        "status": "link-failed",
+        "physicalFlashOverflowBytes": 2952
+      }
+    },
+    "overflowUart": {
+      "input": "examples/compiler/overflow.bas",
+      "referenceError": 20,
+      "line": 3,
+      "priorVerifierExpected": "BASIC line 3: numeric overflow or domain error",
+      "observed": "BASIC line 3: number too big"
+    }
+  },
+  "fixtures": [
+    {
+      "source": "examples/compiler/pins.bas",
+      "sourceSha256": "0262019990d4d3010d1ba4b7f3626b0b53a43fa8439fe4df9f580fa99e2f9c50",
+      "uno": {
+        "flashBytes": 7512,
+        "staticSramBytes": 450,
+        "hexSha256": "37088f00dfc5d24178a07a6d29ab9de9a2a39adf83a105a2ccd96e15a443e874",
+        "coldBoots": 2,
+        "uartComparison": "exact-bytes",
+        "output": "",
+        "gpioIntervalsMs": [
+          [
+            {
+              "expectedMs": 10,
+              "observedMs": 10.350624999999999,
+              "errorMs": 0.3506249999999991
+            },
+            {
+              "expectedMs": 5,
+              "observedMs": 5.78575,
+              "errorMs": 0.7857500000000002
+            }
+          ],
+          [
+            {
+              "expectedMs": 10,
+              "observedMs": 10.350624999999999,
+              "errorMs": 0.3506249999999991
+            },
+            {
+              "expectedMs": 5,
+              "observedMs": 5.78575,
+              "errorMs": 0.7857500000000002
+            }
+          ]
+        ]
+      },
+      "nano": {
+        "flashBytes": 7558,
+        "staticSramBytes": 470,
+        "hexSha256": "34a5e408e05efe82e1a6bfb18c31f3b2110ecaa6e7580db8c63e8950130642b0"
+      }
+    },
+    {
+      "source": "examples/compiler/console.bas",
+      "sourceSha256": "a0005ffbcaaaf4a5d704813e496c1056ece0603df235fbc57bd3933e176893ed",
+      "uno": {
+        "flashBytes": 28940,
+        "staticSramBytes": 688,
+        "hexSha256": "b74bd0d08d47692c06a265bdd08816d94db6920cac9d0e7fbb42d9a9b11d701d",
+        "coldBoots": 2,
+        "uartComparison": "exact-bytes",
+        "output": "board console\r\n     12345\r\n      1.25\r\n      11.5\r\nstrck\r\nFMT     x\r\n  y\u001fAB3\r\ndone\r\n"
+      },
+      "nano": {
+        "flashBytes": 28940,
+        "staticSramBytes": 688,
+        "hexSha256": "b74bd0d08d47692c06a265bdd08816d94db6920cac9d0e7fbb42d9a9b11d701d"
+      }
+    },
+    {
+      "source": "examples/compiler/decimal.bas",
+      "sourceSha256": "75bcfacd631e40302ae9de71ad467df68ac3367166413a44b424b985f8e6c4cf",
+      "uno": {
+        "flashBytes": 19546,
+        "staticSramBytes": 594,
+        "hexSha256": "aba1c327d724dbb395ec651ff5e0a3a9663bdad086b238365c03ad61dd3010da",
+        "coldBoots": 2,
+        "uartComparison": "exact-bytes",
+        "output": "   1.7E308\r\n    1E-308\r\n4.94065646E-324\r\n4.94065646E-324\r\n4.94065646E-324\r\n        -0\r\n1.23456788\r\n       1E9\r\n    0.0001\r\n         0\r\n        -1\r\n      -125\r\ndone\r\n"
+      },
+      "nano": {
+        "flashBytes": 19546,
+        "staticSramBytes": 594,
+        "hexSha256": "aba1c327d724dbb395ec651ff5e0a3a9663bdad086b238365c03ad61dd3010da"
+      }
+    },
+    {
+      "source": "examples/compiler/overflow.bas",
+      "sourceSha256": "4535d9f30fd47c00179bb7b291b47f0defe4db597dc2be092f612705178a9e32",
+      "uno": {
+        "flashBytes": 16414,
+        "staticSramBytes": 400,
+        "hexSha256": "c47f30a084c8ba5d0b412b82b87a585cfddea00521a3a08b4aa93d79ede6f3e0",
+        "coldBoots": 2,
+        "uartComparison": "exact-prefix-and-runtime-error",
+        "output": "before overflow\r\nBASIC line 3: number too big\n"
+      },
+      "nano": {
+        "flashBytes": 16414,
+        "staticSramBytes": 400,
+        "hexSha256": "c47f30a084c8ba5d0b412b82b87a585cfddea00521a3a08b4aa93d79ede6f3e0"
+      }
+    },
+    {
+      "source": "examples/compiler/formatted-data.bas",
+      "sourceSha256": "0cb8de3e45d58024f0e2c3442b1de9e632d075276b20d074a4eaddbd963e9bf6",
+      "uno": {
+        "flashBytes": 19166,
+        "staticSramBytes": 726,
+        "hexSha256": "d447f94483fa6a9fdf99db7b4350555db6c76caed28e9be5b1eaf944e21bb666",
+        "coldBoots": 2,
+        "uartComparison": "exact-bytes",
+        "output": "hello world\r\n      3.50\r\n42\r\n      0.33\r\nhello world\r\n"
+      },
+      "nano": {
+        "flashBytes": 19166,
+        "staticSramBytes": 726,
+        "hexSha256": "d447f94483fa6a9fdf99db7b4350555db6c76caed28e9be5b1eaf944e21bb666"
+      }
+    },
+    {
+      "source": "examples/compiler/input.bas",
+      "sourceSha256": "dda985403fea46eb21df4e587b9423b0d42c9672f72713f6a9fed8f407965249",
+      "uno": {
+        "flashBytes": 19450,
+        "staticSramBytes": 684,
+        "hexSha256": "c882b63a7dd5f1df0b4f461e67d4bf1167f708a00470017be1097a03448c220c",
+        "coldBoots": 2,
+        "uartComparison": "exact-bytes",
+        "output": "name: \r\npair: \r\nline: \r\nAda\r\n7,1.25\r\none,two,three\r\ninput done\r\n"
+      },
+      "nano": {
+        "flashBytes": 19450,
+        "staticSramBytes": 684,
+        "hexSha256": "c882b63a7dd5f1df0b4f461e67d4bf1167f708a00470017be1097a03448c220c"
+      }
+    },
+    {
+      "source": "examples/compiler/arrays.bas",
+      "sourceSha256": "aaea1e436607418a3f244f96339e3ad7ef3717b8fac195bda4549d79673859f0",
+      "uno": {
+        "flashBytes": 30306,
+        "staticSramBytes": 906,
+        "hexSha256": "d49ecd8bd51376493bb8828fe89884cbb6460979bfc65837e1b7354a27b226c2",
+        "coldBoots": 2,
+        "uartComparison": "exact-bytes",
+        "output": "strck\r\n"
+      },
+      "nano": {
+        "flashBytes": 30306,
+        "staticSramBytes": 906,
+        "hexSha256": "d49ecd8bd51376493bb8828fe89884cbb6460979bfc65837e1b7354a27b226c2"
+      }
+    },
+    {
+      "source": "examples/compiler/array-queries.bas",
+      "sourceSha256": "6b069433725dc3e463ba7f168ee8689018c28fe8567334e41011f84df12574a2",
+      "uno": {
+        "flashBytes": 18676,
+        "staticSramBytes": 722,
+        "hexSha256": "be96fa9234148c7622318b8e8888ae6649dd20603e3a40e271fdb3952094e3e7",
+        "coldBoots": 2,
+        "uartComparison": "exact-bytes",
+        "output": "1,1,7:abc:3\r\n"
+      },
+      "nano": {
+        "flashBytes": 18676,
+        "staticSramBytes": 722,
+        "hexSha256": "be96fa9234148c7622318b8e8888ae6649dd20603e3a40e271fdb3952094e3e7"
+      }
+    },
+    {
+      "source": "examples/compiler/array-parameters.bas",
+      "sourceSha256": "4d417dfae8347b6000d9078fe57c6f3b1cc3cc8697681d892447a093b0f0f64c",
+      "uno": {
+        "flashBytes": 21430,
+        "staticSramBytes": 816,
+        "hexSha256": "92fda8ee581f1318b980b6f7a0e342770e6118b2452c5c9767e0b358828d468a",
+        "coldBoots": 2,
+        "uartComparison": "exact-bytes",
+        "output": "1,1,12:abc!:4\r\n"
+      },
+      "nano": {
+        "flashBytes": 21430,
+        "staticSramBytes": 816,
+        "hexSha256": "92fda8ee581f1318b980b6f7a0e342770e6118b2452c5c9767e0b358828d468a"
+      }
+    },
+    {
+      "source": "examples/compiler/return-parameters.bas",
+      "sourceSha256": "54373784e610b2940129ab9f8709751f77456e760226f32b6b4be40f9951e04c",
+      "uno": {
+        "flashBytes": 28232,
+        "staticSramBytes": 1036,
+        "hexSha256": "ea5ce3d775a5de8546f20b8144c6790d84086c175d7545232fd06a64e622ac40",
+        "coldBoots": 2,
+        "uartComparison": "exact-bytes",
+        "output": "8:go!:10\r\n8:2\r\n"
+      },
+      "nano": {
+        "flashBytes": 28232,
+        "staticSramBytes": 1036,
+        "hexSha256": "ea5ce3d775a5de8546f20b8144c6790d84086c175d7545232fd06a64e622ac40"
+      }
+    }
+  ],
+  "additionalUnoPrograms": [
+    {
+      "name": "avr-infinity",
+      "basic": "x=VAL(STRING$(309,\"9\"))\nPRINT ;x\nEND\n",
+      "sourceSha256": "9452f92d19b3142428faf9e55aeed78f495494dc5233a2ae936e5d6b2b5af101",
+      "flashBytes": 26086,
+      "staticSramBytes": 736,
+      "hexSha256": "0baa406ec31c3826273761799a9a55d935a4a13fea3cdc264db1c1e58d8604f3",
+      "coldBoots": 2,
+      "uartComparison": "exact-bytes",
+      "output": "INF\r\n"
+    },
+    {
+      "name": "power",
+      "basic": "a=2:a^=3\nPRINT ;a;\":\";a^2\nPRINT ;9^0.5\nDATA 2^3\nREAD n:PRINT ;n\nEND\n",
+      "sourceSha256": "127288865b5a7a93282863ed767f268efd9171f39359fe56834a0131c6e78ca1",
+      "flashBytes": 22790,
+      "staticSramBytes": 590,
+      "hexSha256": "232fb6ff54077ed6b351b0681ada68b9708c49851fb2eff58054b10792de1f92",
+      "coldBoots": 2,
+      "uartComparison": "exact-bytes",
+      "output": "8:64\r\n3\r\n8\r\n"
+    },
+    {
+      "name": "arraypower",
+      "basic": "DIM a%(1)\na%()=2\na%()^=3\nPRINT ;a%(0);\":\";a%(1)\nEND\n",
+      "sourceSha256": "c947a3e5c4b1c391f739db3bb9eea45d51f7f8f2dbf377a88a396f13be06202d",
+      "flashBytes": 31268,
+      "staticSramBytes": 744,
+      "hexSha256": "3eb5cd3e8f399bc4d2691f333ee59cee007ab65dc360536de2336327506e7351",
+      "coldBoots": 2,
+      "uartComparison": "exact-bytes",
+      "output": "8:8\r\n"
+    }
+  ],
+  "reproduction": {
+    "inputs": "Use the qualified implementation or the identical production blobs, the three AVR packages in the repository CI workflow, a local BBCSDL-WASM build with the oracle hashes above and the simulator commit with npm ci --ignore-scripts.",
+    "allTenUno": "node scripts/verify-compiler-boards.mjs --target arduino-uno --fixture all --board-root /path/to/bw-board --output-directory /path/to/uno-reports",
+    "eachNano": "node bin/crispbasic.mjs compile examples/compiler/FIXTURE.bas --target arduino-nano -o /path/to/FIXTURE.hex --json",
+    "additionalUno": "Write each additionalUnoPrograms[].basic exactly to a plain text .bas file. Run node scripts/verify-compiler-boards.mjs --target arduino-uno --source /path/to/program.bas --board-root /path/to/bw-board --output-directory /path/to/reports."
+  }
+}

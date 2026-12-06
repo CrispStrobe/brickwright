@@ -1,0 +1,2828 @@
+{"suite":"test","command":["/opt/codex/runtimes/codex-primary-runtime/dependencies/node/bin/node","--test","--test-concurrency=2","--test-reporter=tap","tests/source.test.mjs","tests/detokenize.test.mjs","tests/file-source.test.mjs","tests/cli-options.test.mjs","tests/simulation-host.test.mjs","tests/simulation-bridge.test.mjs","tests/native-targets.test.mjs","tests/board-targets.test.mjs","tests/board-target-cli.test.mjs","tests/board-target-pins.test.mjs","tests/stage-release.test.mjs","tests/bundle.test.mjs","tests/serve-bundle.test.mjs","tests/bundle-sdl-web.test.mjs","tests/corpus-audit.test.mjs","tests/picobb-library.test.mjs","tests/external-corpus-audit.test.mjs","tests/vdu-replay.test.mjs","tests/toolchain-command.test.mjs","tests/compiler-browser-catalog.test.mjs","tests/compiled-wasm-host.test.mjs","tests/compiled-wasm-session.test.mjs","tests/compiled-wasm-adversarial.test.mjs","tests/sdl-stream.test.mjs","tests/compiled-wasm-streaming.test.mjs","tests/compiled-graphics.test.mjs","tests/compiler-graphics-core.test.mjs","tests/sdl-desktop.test.mjs","tests/sdl-launcher-signal.test.mjs","tests/release-verify.test.mjs","tests/run-sdl-native.test.mjs","tests/sdl-build-routing.test.mjs","tests/ide-resources.test.mjs","tests/ide-process-lifecycle.test.mjs","tests/sdl-app-symlink.test.mjs","tests/sdl-entry-launcher.test.mjs","tests/sdl-package-namespace.test.mjs"],"scope":"Original package test inventory with two file workers"}
+TAP version 13
+# Subtest: target discovery reports every admitted board without loading an interpreter
+ok 1 - target discovery reports every admitted board without loading an interpreter
+  ---
+  duration_ms: 275.83008
+  type: 'test'
+  ...
+# Subtest: CLI selects 8051 as the explicit mcu logical target
+ok 2 - CLI selects 8051 as the explicit mcu logical target
+  ---
+  duration_ms: 156.025049
+  type: 'test'
+  ...
+# Subtest: CLI selects stc15 as the explicit stc15_mcu logical target
+ok 3 - CLI selects stc15 as the explicit stc15_mcu logical target
+  ---
+  duration_ms: 119.647091
+  type: 'test'
+  ...
+# Subtest: CLI selects stm32 as the explicit stm32f030 logical target
+ok 4 - CLI selects stm32 as the explicit stm32f030 logical target
+  ---
+  duration_ms: 146.880078
+  type: 'test'
+  ...
+# Subtest: CLI selects pico as the explicit pi_pico logical target
+ok 5 - CLI selects pico as the explicit pi_pico logical target
+  ---
+  duration_ms: 131.263138
+  type: 'test'
+  ...
+# Subtest: CLI selects rp2040 as the explicit pi_pico logical target
+ok 6 - CLI selects rp2040 as the explicit pi_pico logical target
+  ---
+  duration_ms: 99.312454
+  type: 'test'
+  ...
+# Subtest: CLI selects nano as the explicit arduino_nano logical target
+ok 7 - CLI selects nano as the explicit arduino_nano logical target
+  ---
+  duration_ms: 137.638833
+  type: 'test'
+  ...
+# Subtest: CLI selects 8266 as the explicit esp8266 logical target
+ok 8 - CLI selects 8266 as the explicit esp8266 logical target
+  ---
+  duration_ms: 120.481203
+  type: 'test'
+  ...
+# Subtest: CLI selects esp8266 as the explicit esp8266 logical target
+ok 9 - CLI selects esp8266 as the explicit esp8266 logical target
+  ---
+  duration_ms: 98.498773
+  type: 'test'
+  ...
+# Subtest: CLI selects microbit as the explicit microbit logical target
+ok 10 - CLI selects microbit as the explicit microbit logical target
+  ---
+  duration_ms: 148.048077
+  type: 'test'
+  ...
+# Subtest: CLI selects micro:bit as the explicit microbit logical target
+ok 11 - CLI selects micro:bit as the explicit microbit logical target
+  ---
+  duration_ms: 183.405241
+  type: 'test'
+  ...
+# Subtest: CLI selects microbit-breakout as the explicit microbit_breakout logical target
+ok 12 - CLI selects microbit-breakout as the explicit microbit_breakout logical target
+  ---
+  duration_ms: 113.718791
+  type: 'test'
+  ...
+# Subtest: CLI validates target and option conflicts before opening files or creating a worker
+ok 13 - CLI validates target and option conflicts before opening files or creating a worker
+  ---
+  duration_ms: 1255.95469
+  type: 'test'
+  ...
+# Subtest: target fixtures admit exact terminal names and can narrow the pin set
+ok 14 - target fixtures admit exact terminal names and can narrow the pin set
+  ---
+  duration_ms: 99.210335
+  type: 'test'
+  ...
+# Subtest: target fixtures cannot expand the target, duplicate terminals, or hide malformed fields
+ok 15 - target fixtures cannot expand the target, duplicate terminals, or hide malformed fields
+  ---
+  duration_ms: 807.792082
+  type: 'test'
+  ...
+# Subtest: help identifies logical targets and the classic Nano/STM32 scope
+ok 16 - help identifies logical targets and the classic Nano/STM32 scope
+  ---
+  duration_ms: 107.877475
+  type: 'test'
+  ...
+# Subtest: pins.json names the bw-board commit the catalog was generated from
+ok 17 - pins.json names the bw-board commit the catalog was generated from
+  ---
+  duration_ms: 1.695819
+  type: 'test'
+  ...
+# Subtest: the sync reads no pin or lockfile outside this repository
+ok 18 - the sync reads no pin or lockfile outside this repository
+  ---
+  duration_ms: 0.408749
+  type: 'test'
+  ...
+# Subtest: the sync refuses to judge the catalog without the supplier source
+ok 19 - the sync refuses to judge the catalog without the supplier source
+  ---
+  duration_ms: 246.350875
+  type: 'test'
+  ...
+# Subtest: rendering refuses an inexact pin or empty profiles
+ok 20 - rendering refuses an inexact pin or empty profiles
+  ---
+  duration_ms: 0.965663
+  type: 'test'
+  ...
+# Subtest: all canonical profiles and explicit aliases resolve to immutable targets
+ok 21 - all canonical profiles and explicit aliases resolve to immutable targets
+  ---
+  duration_ms: 2.904583
+  type: 'test'
+  ...
+# Subtest: 8051 uses the exact model pins with logical timing and retained latches
+ok 22 - 8051 uses the exact model pins with logical timing and retained latches
+  ---
+  duration_ms: 2.877412
+  type: 'test'
+  ...
+# Subtest: stc15 uses the exact model pins with logical timing and retained latches
+ok 23 - stc15 uses the exact model pins with logical timing and retained latches
+  ---
+  duration_ms: 0.532629
+  type: 'test'
+  ...
+# Subtest: stm32 uses the exact model pins with logical timing and retained latches
+ok 24 - stm32 uses the exact model pins with logical timing and retained latches
+  ---
+  duration_ms: 0.405974
+  type: 'test'
+  ...
+# Subtest: pico uses the exact model pins with logical timing and retained latches
+ok 25 - pico uses the exact model pins with logical timing and retained latches
+  ---
+  duration_ms: 0.489519
+  type: 'test'
+  ...
+# Subtest: rp2040 uses the exact model pins with logical timing and retained latches
+ok 26 - rp2040 uses the exact model pins with logical timing and retained latches
+  ---
+  duration_ms: 0.628127
+  type: 'test'
+  ...
+# Subtest: nano uses the exact model pins with logical timing and retained latches
+ok 27 - nano uses the exact model pins with logical timing and retained latches
+  ---
+  duration_ms: 0.417876
+  type: 'test'
+  ...
+# Subtest: 8266 uses the exact model pins with logical timing and retained latches
+ok 28 - 8266 uses the exact model pins with logical timing and retained latches
+  ---
+  duration_ms: 0.418277
+  type: 'test'
+  ...
+# Subtest: micro:bit uses the exact model pins with logical timing and retained latches
+ok 29 - micro:bit uses the exact model pins with logical timing and retained latches
+  ---
+  duration_ms: 0.318862
+  type: 'test'
+  ...
+# Subtest: microbit-breakout uses the exact model pins with logical timing and retained latches
+ok 30 - microbit-breakout uses the exact model pins with logical timing and retained latches
+  ---
+  duration_ms: 0.591058
+  type: 'test'
+  ...
+# Subtest: every catalog profile can construct a host without the Circuit solver
+ok 31 - every catalog profile can construct a host without the Circuit solver
+  ---
+  duration_ms: 2.662543
+  type: 'test'
+  ...
+# Subtest: target pin subsets cannot expand through aliases, stimuli, or runtime calls
+ok 32 - target pin subsets cannot expand through aliases, stimuli, or runtime calls
+  ---
+  duration_ms: 0.503184
+  type: 'test'
+  ...
+# Subtest: unknown and malformed targets and fixture fields refuse before creating a run
+ok 33 - unknown and malformed targets and fixture fields refuse before creating a run
+  ---
+  duration_ms: 1.173208
+  type: 'test'
+  ...
+# Subtest: prepared fixtures copy mutable inputs and create isolated fresh state
+ok 34 - prepared fixtures copy mutable inputs and create isolated fresh state
+  ---
+  duration_ms: 0.344289
+  type: 'test'
+  ...
+# Subtest: profile wrapper preserves atomic trace/time budgets and disposal
+ok 35 - profile wrapper preserves atomic trace/time budgets and disposal
+  ---
+  duration_ms: 0.504056
+  type: 'test'
+  ...
+# Subtest: runtime containment follows POSIX and Windows drive/UNC path boundaries
+ok 36 - runtime containment follows POSIX and Windows drive/UNC path boundaries
+  ---
+  duration_ms: 3.013074
+  type: 'test'
+  ...
+# Subtest: full SDL page embeds bytes, escapes source and title, and preserves notices
+ok 37 - full SDL page embeds bytes, escapes source and title, and preserves notices
+  ---
+  duration_ms: 33.576661
+  type: 'test'
+  ...
+# Subtest: runtime integrity and required BBCSDL notice are enforced
+ok 38 - runtime integrity and required BBCSDL notice are enforced
+  ---
+  duration_ms: 12.823909
+  type: 'test'
+  ...
+# Subtest: virtual resource paths reject traversal, reserved roots and collisions
+ok 39 - virtual resource paths reject traversal, reserved roots and collisions
+  ---
+  duration_ms: 42.590475
+  type: 'test'
+  ...
+# Subtest: atomic output never replaces an existing file or any aliased input accidentally
+ok 40 - atomic output never replaces an existing file or any aliased input accidentally
+  ---
+  duration_ms: 18.242551
+  type: 'test'
+  ...
+# Subtest: runtime receipt paths cannot escape their pack through traversal or symlinks
+ok 41 - runtime receipt paths cannot escape their pack through traversal or symlinks
+  ---
+  duration_ms: 10.746813
+  type: 'test'
+  ...
+# Subtest: Start creates and resumes audio before async loading and SDL reuses that owned context
+ok 42 - Start creates and resumes audio before async loading and SDL reuses that owned context
+  ---
+  duration_ms: 10.107005
+  type: 'test'
+  ...
+# Subtest: startup failure and page departure close the owned audio context and terminate SDL workers
+ok 43 - startup failure and page departure close the owned audio context and terminate SDL workers
+  ---
+  duration_ms: 7.774256
+  type: 'test'
+  ...
+# Subtest: Stop during embedded script loading closes audio and prevents a later runtime from starting
+ok 44 - Stop during embedded script loading closes audio and prevents a later runtime from starting
+  ---
+  duration_ms: 4.573431
+  type: 'test'
+  ...
+# Subtest: preRun failure releases preloaded workers without invoking uninitialized C exports
+ok 45 - preRun failure releases preloaded workers without invoking uninitialized C exports
+  ---
+  duration_ms: 4.083231
+  type: 'test'
+  ...
+# Subtest: normal completion retains the canvas runtime until page departure and legacy packs remain cancellable
+ok 46 - normal completion retains the canvas runtime until page departure and legacy packs remain cancellable
+  ---
+  duration_ms: 11.675788
+  type: 'test'
+  ...
+# Subtest: capture export failures preserve the output prefix and settle with cleanup after abort or polling
+ok 47 - capture export failures preserve the output prefix and settle with cleanup after abort or polling
+  ---
+  duration_ms: 5.871301
+  type: 'test'
+  ...
+# Subtest: the public bundle API defaults to the SDL pack for each target family
+ok 48 - the public bundle API defaults to the SDL pack for each target family
+  ---
+  duration_ms: 10.27634
+  type: 'test'
+  ...
+# Subtest: bundle dispatch rejects mismatched profile options before opening runtime files
+ok 49 - bundle dispatch rejects mismatched profile options before opening runtime files
+  ---
+  duration_ms: 0.908537
+  type: 'test'
+  ...
+# Subtest: bundle retains Latin-1 source, line mapping, runtime bytes and notices
+ok 50 - bundle retains Latin-1 source, line mapping, runtime bytes and notices
+  ---
+  duration_ms: 11.879758
+  type: 'test'
+  ...
+# Subtest: bundler verifies ELF target and rejects old hosts and already bundled inputs
+ok 51 - bundler verifies ELF target and rejects old hosts and already bundled inputs
+  ---
+  duration_ms: 9.782758
+  type: 'test'
+  ...
+# Subtest: bundle checks build receipts, never overwrites sources, and preserves existing outputs
+ok 52 - bundle checks build receipts, never overwrites sources, and preserves existing outputs
+  ---
+  duration_ms: 10.124327
+  type: 'test'
+  ...
+# Subtest: source diagnostics retain physical line positions and malformed overlays fail closed
+ok 53 - source diagnostics retain physical line positions and malformed overlays fail closed
+  ---
+  duration_ms: 0.755683
+  type: 'test'
+  ...
+# Subtest: offline page embeds assets safely without external script or stylesheet references
+ok 54 - offline page embeds assets safely without external script or stylesheet references
+  ---
+  duration_ms: 12.845562
+  type: 'test'
+  ...
+# Subtest: CLI capability discovery requires no program or built interpreter artifact
+ok 55 - CLI capability discovery requires no program or built interpreter artifact
+  ---
+  duration_ms: 272.195423
+  type: 'test'
+  ...
+# Subtest: CLI and package version describe the same runtime revision
+ok 56 - CLI and package version describe the same runtime revision
+  ---
+  duration_ms: 0.443103
+  type: 'test'
+  ...
+# Subtest: CLI rejects ambiguous backend and discovery arguments before source access
+ok 57 - CLI rejects ambiguous backend and discovery arguments before source access
+  ---
+  duration_ms: 649.933159
+  type: 'test'
+  ...
+# Subtest: native capability flags are refused by runtime and bundle commands before source access
+ok 58 - native capability flags are refused by runtime and bundle commands before source access
+  ---
+  duration_ms: 624.685348
+  type: 'test'
+  ...
+# Subtest: fixture discovery reports the selected pins and limits without connecting hardware
+ok 59 - fixture discovery reports the selected pins and limits without connecting hardware
+  ---
+  duration_ms: 93.287919
+  type: 'test'
+  ...
+# Subtest: fixtures create isolated repeatable hosts and preserve equal-time stimulus order
+ok 60 - fixtures create isolated repeatable hosts and preserve equal-time stimulus order
+  ---
+  duration_ms: 1.954739
+  type: 'test'
+  ...
+# Subtest: invalid fixture shapes, unsupported fields and out-of-domain stimuli fail before execution
+ok 61 - invalid fixture shapes, unsupported fields and out-of-domain stimuli fail before execution
+  ---
+  duration_ms: 1.19024
+  type: 'test'
+  ...
+# Subtest: typed graphics ABI works in both builders and direct execution, preserves signed values and callback identity
+ok 62 - typed graphics ABI works in both builders and direct execution, preserves signed values and callback identity
+  ---
+  duration_ms: 15.056679
+  type: 'test'
+  ...
+# Subtest: graphics ABI refuses missing hosts and wrong signatures before any output
+ok 63 - graphics ABI refuses missing hosts and wrong signatures before any output
+  ---
+  duration_ms: 2.747972
+  type: 'test'
+  ...
+# Subtest: invalid opcode, count or guest pointer produces no host effects and keeps prior output
+ok 64 - invalid opcode, count or guest pointer produces no host effects and keeps prior output
+  ---
+  duration_ms: 6.618909
+  type: 'test'
+  ...
+# Subtest: direct replies require complete int32 arrays and reject asynchronous results without unhandled rejections
+ok 65 - direct replies require complete int32 arrays and reject asynchronous results without unhandled rejections
+  ---
+  duration_ms: 8.535196
+  type: 'test'
+  ...
+# Subtest: all ABI operation shapes, including commands and three-value mouse replies, execute as declared
+ok 66 - all ABI operation shapes, including commands and three-value mouse replies, execute as declared
+  ---
+  duration_ms: 7.632852
+  type: 'test'
+  ...
+# Subtest: graphics requests have an independent exact budget
+ok 67 - graphics requests have an independent exact budget
+  ---
+  duration_ms: 91.346194
+  type: 'test'
+  ...
+# Subtest: WIDTH owns exact raw bytes through direct and asynchronous worker hosts
+ok 68 - WIDTH owns exact raw bytes through direct and asynchronous worker hosts
+  ---
+  duration_ms: 277.230295
+  type: 'test'
+  ...
+# Subtest: WIDTH counts and guest ranges fail before callbacks, including oversize and unsigned overflow
+ok 69 - WIDTH counts and guest ranges fail before callbacks, including oversize and unsigned overflow
+  ---
+  duration_ms: 598.132403
+  type: 'test'
+  ...
+# Subtest: graphics text validation preserves byte subviews and rejects text, sparse arrays and coercions
+ok 70 - graphics text validation preserves byte subviews and rejects text, sparse arrays and coercions
+  ---
+  duration_ms: 0.749
+  type: 'test'
+  ...
+# Subtest: worker awaits asynchronous graphics and output in original program order
+ok 71 - worker awaits asynchronous graphics and output in original program order
+  ---
+  duration_ms: 73.020901
+  type: 'test'
+  ...
+# Subtest: worker cancellation aborts the host request, keeps delivered bytes, and allows a fresh session run
+ok 72 - worker cancellation aborts the host request, keeps delivered bytes, and allows a fresh session run
+  ---
+  duration_ms: 156.916325
+  type: 'test'
+  ...
+# Subtest: deadline expires while the real worker is blocked in a graphics callback
+ok 73 - deadline expires while the real worker is blocked in a graphics callback
+  ---
+  duration_ms: 77.199428
+  type: 'test'
+  ...
+# Subtest: rejected worker graphics callbacks preserve the original error and output prefix
+ok 74 - rejected worker graphics callbacks preserve the original error and output prefix
+  ---
+  duration_ms: 163.822819
+  type: 'test'
+  ...
+# Subtest: worker graphics protocol rejects malformed, overlapping and premature messages
+ok 75 - worker graphics protocol rejects malformed, overlapping and premature messages
+  ---
+  duration_ms: 878.534642
+  type: 'test'
+  ...
+# Subtest: malformed later iovecs cannot partially write output or consume finite input
+ok 76 - malformed later iovecs cannot partially write output or consume finite input
+  ---
+  duration_ms: 10.681762
+  type: 'test'
+  ...
+# Subtest: signed pointers, descriptor numbers and large vector counts return guest errno without wrapping
+ok 77 - signed pointers, descriptor numbers and large vector counts return guest errno without wrapping
+  ---
+  duration_ms: 6.93211
+  type: 'test'
+  ...
+# Subtest: partial reads preserve EOF and descriptor close state, while the next run starts fresh
+ok 78 - partial reads preserve EOF and descriptor close state, while the next run starts fresh
+  ---
+  duration_ms: 2.19807
+  type: 'test'
+  ...
+# Subtest: WASI argument and environment counts use UTF-8 bytes and invalid destinations do not corrupt tables
+ok 79 - WASI argument and environment counts use UTF-8 bytes and invalid destinations do not corrupt tables
+  ---
+  duration_ms: 2.052451
+  type: 'test'
+  ...
+# Subtest: stdout and stderr share one exact byte limit and retain the accepted prefix on failure
+ok 80 - stdout and stderr share one exact byte limit and retain the accepted prefix on failure
+  ---
+  duration_ms: 91.151798
+  type: 'test'
+  ...
+# Subtest: owned memory growth refreshes WASI views and never exceeds a declared byte-input maximum
+ok 81 - owned memory growth refreshes WASI views and never exceeds a declared byte-input maximum
+  ---
+  duration_ms: 2.380529
+  type: 'test'
+  ...
+# Subtest: invalid byte signatures refuse before execution; caller-validated modules still check entry and memory after execution
+ok 82 - invalid byte signatures refuse before execution; caller-validated modules still check entry and memory after execution
+  ---
+  duration_ms: 1.765037
+  type: 'test'
+  ...
+# Subtest: proc_exit preserves all unsigned i32 bits and a trap remains an execution error
+ok 83 - proc_exit preserves all unsigned i32 bits and a trap remains an execution error
+  ---
+  duration_ms: 1.545419
+  type: 'test'
+  ...
+# Subtest: custom simulation request budgets stop before another callback and reject asynchronous results without unhandled rejection
+ok 84 - custom simulation request budgets stop before another callback and reject asynchronous results without unhandled rejection
+  ---
+  duration_ms: 3.907434
+  type: 'test'
+  ...
+# Subtest: direct execution copies caller input and application bytes before asynchronous compilation
+ok 85 - direct execution copies caller input and application bytes before asynchronous compilation
+  ---
+  duration_ms: 1.415979
+  type: 'test'
+  ...
+# Subtest: direct host preserves every binary byte, Latin-1 code point and nonzero proc_exit
+ok 86 - direct host preserves every binary byte, Latin-1 code point and nonzero proc_exit
+  ---
+  duration_ms: 12.174022
+  type: 'test'
+  ...
+# Subtest: Buffer input, nonzero-offset views and source bytes are snapshotted before asynchronous compilation
+ok 87 - Buffer input, nonzero-offset views and source bytes are snapshotted before asynchronous compilation
+  ---
+  duration_ms: 3.065041
+  type: 'test'
+  ...
+# Subtest: repeat and concurrent runs allocate fresh WASM memory and independent stdin state
+ok 88 - repeat and concurrent runs allocate fresh WASM memory and independent stdin state
+  ---
+  duration_ms: 2.487078
+  type: 'test'
+  ...
+# Subtest: stdout and stderr share an exact output budget and failures retain the accepted prefix
+ok 89 - stdout and stderr share an exact output budget and failures retain the accepted prefix
+  ---
+  duration_ms: 2.851935
+  type: 'test'
+  ...
+# Subtest: invalid stdio descriptors return BADF and close state does not escape its run
+ok 90 - invalid stdio descriptors return BADF and close state does not escape its run
+  ---
+  duration_ms: 3.471595
+  type: 'test'
+  ...
+# Subtest: all output iovecs and count pointer are checked before any write, including unsigned overflow
+ok 91 - all output iovecs and count pointer are checked before any write, including unsigned overflow
+  ---
+  duration_ms: 2.581663
+  type: 'test'
+  ...
+# Subtest: failed reads leave stdin untouched and read vectors are snapshotted before overlapping writes
+ok 92 - failed reads leave stdin untouched and read vectors are snapshotted before overlapping writes
+  ---
+  duration_ms: 1.347211
+  type: 'test'
+  ...
+# Subtest: WASI arguments and environment use byte-counted UTF-8 with explicit trailing NUL
+ok 93 - WASI arguments and environment use byte-counted UTF-8 with explicit trailing NUL
+  ---
+  duration_ms: 2.40764
+  type: 'test'
+  ...
+# Subtest: WASI argument pointer failures do not perform partial writes
+ok 94 - WASI argument pointer failures do not perform partial writes
+  ---
+  duration_ms: 1.888427
+  type: 'test'
+  ...
+# Subtest: fdstat reports closed-stdio capabilities and fd_seek reports a nonseekable stream
+ok 95 - fdstat reports closed-stdio capabilities and fd_seek reports a nonseekable stream
+  ---
+  duration_ms: 2.086584
+  type: 'test'
+  ...
+# Subtest: WASI clock uses nanoseconds, validates pointers/IDs and rejects a negative host clock
+ok 96 - WASI clock uses nanoseconds, validates pointers/IDs and rejects a negative host clock
+  ---
+  duration_ms: 4.074477
+  type: 'test'
+  ...
+# Subtest: declarations reject unsupported imports, incorrect signatures and implicit starts before execution
+ok 97 - declarations reject unsupported imports, incorrect signatures and implicit starts before execution
+  ---
+  duration_ms: 2.936291
+  type: 'test'
+  ...
+# Subtest: byte inputs require declared bounded memory and Module inputs are checked at execution boundaries
+ok 98 - byte inputs require declared bounded memory and Module inputs are checked at execution boundaries
+  ---
+  duration_ms: 2.12243
+  type: 'test'
+  ...
+# Subtest: compiled GPIO uses actual board-constrained fresh hosts and all six typed callbacks
+ok 99 - compiled GPIO uses actual board-constrained fresh hosts and all six typed callbacks
+  ---
+  duration_ms: 6.435378
+  type: 'test'
+  ...
+# Subtest: explicit synchronous hosts remain caller-owned; request limits and async/invalid replies are failures
+ok 100 - explicit synchronous hosts remain caller-owned; request limits and async/invalid replies are failures
+  ---
+  duration_ms: 5.933867
+  type: 'test'
+  ...
+# Subtest: options reject ambiguous, oversized or non-byte input without hidden host capabilities
+ok 101 - options reject ambiguous, oversized or non-byte input without hidden host capabilities
+  ---
+  duration_ms: 2.287648
+  type: 'test'
+  ...
+# Subtest: worker returns actual WASI raw bytes and nonzero process exit unchanged
+ok 102 - worker returns actual WASI raw bytes and nonzero process exit unchanged
+  ---
+  duration_ms: 82.211253
+  type: 'test'
+  ...
+# Subtest: worker copies application views and binary input before any asynchronous boundary
+ok 103 - worker copies application views and binary input before any asynchronous boundary
+  ---
+  duration_ms: 72.021225
+  type: 'test'
+  ...
+# Subtest: worker snapshots shared byte views rather than sharing mutable application or input stores
+ok 104 - worker snapshots shared byte views rather than sharing mutable application or input stores
+  ---
+  duration_ms: 70.208264
+  type: 'test'
+  ...
+# Subtest: compiled modules have fresh application memory on repeated and concurrent runs
+ok 105 - compiled modules have fresh application memory on repeated and concurrent runs
+  ---
+  duration_ms: 165.340985
+  type: 'test'
+  ...
+# Subtest: host errors survive worker serialization with bytes written before a trap
+ok 106 - host errors survive worker serialization with bytes written before a trap
+  ---
+  duration_ms: 67.655765
+  type: 'test'
+  ...
+# Subtest: parent deadline terminates a tight WASM loop without host calls and permits reuse
+ok 107 - parent deadline terminates a tight WASM loop without host calls and permits reuse
+  ---
+  duration_ms: 287.13109
+  type: 'test'
+  ...
+# Subtest: explicit cancellation terminates active execution exactly once and permits reuse
+ok 108 - explicit cancellation terminates active execution exactly once and permits reuse
+  ---
+  duration_ms: 128.635976
+  type: 'test'
+  ...
+# Subtest: AbortSignal rejects before startup and terminates an already running application
+ok 109 - AbortSignal rejects before startup and terminates an already running application
+  ---
+  duration_ms: 52.853344
+  type: 'test'
+  ...
+# Subtest: reset stops the prior run, busy admission rejects overlap and disposal is terminal
+ok 110 - reset stops the prior run, busy admission rejects overlap and disposal is terminal
+  ---
+  duration_ms: 18.250654
+  type: 'test'
+  ...
+# Subtest: worker admission rejects non-data options and invalid budgets without owning a run
+ok 111 - worker admission rejects non-data options and invalid budgets without owning a run
+  ---
+  duration_ms: 1.570345
+  type: 'test'
+  ...
+# Subtest: constructor budgets and per-run overrides reach the actual host
+ok 112 - constructor budgets and per-run overrides reach the actual host
+  ---
+  duration_ms: 253.379668
+  type: 'test'
+  ...
+# Subtest: missing trusted worker asset fails visibly and releases the session
+ok 113 - missing trusted worker asset fails visibly and releases the session
+  ---
+  duration_ms: 59.927843
+  type: 'test'
+  ...
+# Subtest: cancellation during worker startup retains the cancellation result without an unhandled worker error
+ok 114 - cancellation during worker startup retains the cancellation result without an unhandled worker error
+  ---
+  duration_ms: 7.95056
+  type: 'test'
+  ...
+# Subtest: direct output callbacks observe raw bytes in fd_write order and cannot mutate retained output
+ok 115 - direct output callbacks observe raw bytes in fd_write order and cannot mutate retained output
+  ---
+  duration_ms: 11.186371
+  type: 'test'
+  ...
+# Subtest: direct output callbacks are bounded and retain only the accepted prefix when consumers fail
+ok 116 - direct output callbacks are bounded and retain only the accepted prefix when consumers fail
+  ---
+  duration_ms: 25.84276
+  type: 'test'
+  ...
+# Subtest: direct host rejects promises without leaking their rejection and validates callback types
+ok 117 - direct host rejects promises without leaking their rejection and validates callback types
+  ---
+  duration_ms: 2.639788
+  type: 'test'
+  ...
+# Subtest: worker delivers output before a nonterminating guest completes and cancellation retains delivered bytes
+ok 118 - worker delivers output before a nonterminating guest completes and cancellation retains delivered bytes
+  ---
+  duration_ms: 180.55884
+  type: 'test'
+  ...
+# Subtest: worker awaits each asynchronous consumer before allowing the producer to write again
+ok 119 - worker awaits each asynchronous consumer before allowing the producer to write again
+  ---
+  duration_ms: 103.743213
+  type: 'test'
+  ...
+# Subtest: worker bounds large deliveries and covers streams without a registered consumer
+ok 120 - worker bounds large deliveries and covers streams without a registered consumer
+  ---
+  duration_ms: 202.627644
+  type: 'test'
+  ...
+# Subtest: consumer rejection preserves the worker output prefix and original diagnostic, then permits reuse
+ok 121 - consumer rejection preserves the worker output prefix and original diagnostic, then permits reuse
+  ---
+  duration_ms: 151.255213
+  type: 'test'
+  ...
+# Subtest: deadline and disposal terminate a producer waiting on a consumer that never completes
+ok 122 - deadline and disposal terminate a producer waiting on a consumer that never completes
+  ---
+  duration_ms: 2107.897844
+  type: 'test'
+  ...
+# Subtest: streamed failures preserve the exact output limit and guest traps
+ok 123 - streamed failures preserve the exact output limit and guest traps
+  ---
+  duration_ms: 155.5575
+  type: 'test'
+  ...
+# Subtest: worker output admission fails without affecting no-callback execution
+ok 124 - worker output admission fails without affecting no-callback execution
+  ---
+  duration_ms: 77.584158
+  type: 'test'
+  ...
+# Subtest: worker output protocol rejects unsolicited, out-of-order, oversized, overlapping and premature deliveries
+ok 125 - worker output protocol rejects unsolicited, out-of-order, oversized, overlapping and premature deliveries
+  ---
+  duration_ms: 567.960692
+  type: 'test'
+  ...
+# Subtest: portable and native discovery expose the same 36 targets, aliases and numeric contracts
+ok 126 - portable and native discovery expose the same 36 targets, aliases and numeric contracts
+  ---
+  duration_ms: 9.169636
+  type: 'test'
+  ...
+# Subtest: portable discovery requires an explicit Windows build host and native discovery retains automatic .exe
+ok 127 - portable discovery requires an explicit Windows build host and native discovery retains automatic .exe
+  ---
+  duration_ms: 88.04802
+  type: 'test'
+  ...
+# Subtest: catalog and compiler module closures have only local browser-readable dependencies
+ok 128 - catalog and compiler module closures have only local browser-readable dependencies
+  ---
+  duration_ms: 13.053535
+  type: 'test'
+  ...
+# Subtest: all 36 target C outputs and metadata are unchanged without Node globals
+ok 129 - all 36 target C outputs and metadata are unchanged without Node globals
+  ---
+  duration_ms: 165.450989
+  type: 'test'
+  ...
+# Subtest: wasm32-wasi accepts the complete interactive graphics surface
+ok 130 - wasm32-wasi accepts the complete interactive graphics surface
+  ---
+  duration_ms: 12.660576
+  type: 'test'
+  ...
+# Subtest: wasm32-brickwright accepts the complete interactive graphics surface
+ok 131 - wasm32-brickwright accepts the complete interactive graphics surface
+  ---
+  duration_ms: 2.757249
+  type: 'test'
+  ...
+# Subtest: all other compiler targets retain an explicit mapped interactive graphics boundary
+ok 132 - all other compiler targets retain an explicit mapped interactive graphics boundary
+  ---
+  duration_ms: 41.349953
+  type: 'test'
+  ...
+# Subtest: console-only source does not opt into the graphics ABI
+ok 133 - console-only source does not opt into the graphics ABI
+  ---
+  duration_ms: 1.112546
+  type: 'test'
+  ...
+# Subtest: graphics expression types participate in function discovery and string boundaries
+ok 134 - graphics expression types participate in function discovery and string boundaries
+  ---
+  duration_ms: 3.505629
+  type: 'test'
+  ...
+# Subtest: revision-2 graphics text queries emit exact ABI operations 13-16 and preserve console WIDTH
+ok 135 - revision-2 graphics text queries emit exact ABI operations 13-16 and preserve console WIDTH
+  ---
+  duration_ms: 1.211138
+  type: 'test'
+  ...
+# Subtest: malformed graphics forms remain explicit compile errors
+ok 136 - malformed graphics forms remain explicit compile errors
+  ---
+  duration_ms: 1.557071
+  type: 'test'
+  ...
+# Subtest: every tracked BASIC file is included exactly once in the corpus audit
+ok 137 - every tracked BASIC file is included exactly once in the corpus audit
+  ---
+  duration_ms: 39.274711
+  type: 'test'
+  ...
+# Subtest: all repository programs and reusable fixtures generate C or the reviewed source diagnostic
+ok 138 - all repository programs and reusable fixtures generate C or the reviewed source diagnostic
+  ---
+  duration_ms: 329.743053
+  type: 'test'
+  ...
+# Subtest: the corpus gate does not turn a new unsupported construct into a passing refusal
+ok 139 - the corpus gate does not turn a new unsupported construct into a passing refusal
+  ---
+  duration_ms: 1.777089
+  type: 'test'
+  ...
+# Subtest: isTokenizedBbc, detokenizeBbc, and decodeInterpreterSource handle numbered and unnumbered BBCSDL records
+ok 140 - isTokenizedBbc, detokenizeBbc, and decodeInterpreterSource handle numbered and unnumbered BBCSDL records
+  ---
+  duration_ms: 3.316598
+  type: 'test'
+  ...
+# Subtest: detokenizeBbc never invents fake line numbers for mixed numbered/unnumbered records
+ok 141 - detokenizeBbc never invents fake line numbers for mixed numbered/unnumbered records
+  ---
+  duration_ms: 0.512782
+  type: 'test'
+  ...
+# Subtest: detokenizeBbc decodes TLINO 3-byte line number references and REM/DATA/*cmd modes
+ok 142 - detokenizeBbc decodes TLINO 3-byte line number references and REM/DATA/*cmd modes
+  ---
+  duration_ms: 0.303293
+  type: 'test'
+  ...
+# Subtest: detokenizeBbc reconstructs delimiter spaces for crunched token sequences
+ok 143 - detokenizeBbc reconstructs delimiter spaces for crunched token sequences
+  ---
+  duration_ms: 0.292744
+  type: 'test'
+  ...
+# Subtest: isTokenizedBbc rejects plain text and malformed binary
+ok 144 - isTokenizedBbc rejects plain text and malformed binary
+  ---
+  duration_ms: 0.41476
+  type: 'test'
+  ...
+# Subtest: DATA, REM and star-command tails preserve raw Latin-1 bytes and quotes
+ok 145 - DATA, REM and star-command tails preserve raw Latin-1 bytes and quotes
+  ---
+  duration_ms: 2.31094
+  type: 'test'
+  ...
+# Subtest: keyword delimiters distinguish crunched constants from legal identifiers
+ok 146 - keyword delimiters distinguish crunched constants from legal identifiers
+  ---
+  duration_ms: 0.233464
+  type: 'test'
+  ...
+# Subtest: the independent compiler refuses interpreter binary input explicitly
+ok 147 - the independent compiler refuses interpreter binary input explicitly
+  ---
+  duration_ms: 0.719006
+  type: 'test'
+  ...
+# Subtest: external byte classification preserves text precedence and distinguishes both binary record families
+ok 148 - external byte classification preserves text precedence and distinguishes both binary record families
+  ---
+  duration_ms: 118.134371
+  type: 'test'
+  ...
+# Subtest: external manifests select exact tracked paths and refuse ambiguous or missing requirements
+ok 149 - external manifests select exact tracked paths and refuse ambiguous or missing requirements
+  ---
+  duration_ms: 1.964247
+  type: 'test'
+  ...
+# Subtest: a complete synthetic Git census records refusals, exclusions, source hashes and incremental receipts
+ok 150 - a complete synthetic Git census records refusals, exclusions, source hashes and incremental receipts
+  ---
+  duration_ms: 130.788449
+  type: 'test'
+  ...
+# Subtest: curated execution has mandatory native and WASM prerequisites
+ok 151 - curated execution has mandatory native and WASM prerequisites
+  ---
+  duration_ms: 79.725356
+  type: 'test'
+  ...
+# Subtest: optional WASM census distinguishes interactive graphics acceptance from execution
+ok 152 - optional WASM census distinguishes interactive graphics acceptance from execution
+  ---
+  duration_ms: 156.370979
+  type: 'test'
+  ...
+# Subtest: an audit report cannot replace a tracked source file
+ok 153 - an audit report cannot replace a tracked source file
+  ---
+  duration_ms: 200.958511
+  type: 'test'
+  ...
+# Subtest: a tracked symlink cannot read source from outside the corpus
+ok 154 - a tracked symlink cannot read source from outside the corpus
+  ---
+  duration_ms: 107.538984
+  type: 'test'
+  ...
+# Subtest: an aliased work directory cannot overwrite tracked input through generated C
+ok 155 - an aliased work directory cannot overwrite tracked input through generated C
+  ---
+  duration_ms: 63.466116
+  type: 'test'
+  ...
+# Subtest: preexisting generated-C symlinks and hardlinks cannot replace corpus or compiler inputs
+ok 156 - preexisting generated-C symlinks and hardlinks cannot replace corpus or compiler inputs
+  ---
+  duration_ms: 264.660459
+  type: 'test'
+  ...
+# Subtest: an audit report cannot replace its untracked selection manifest
+ok 157 - an audit report cannot replace its untracked selection manifest
+  ---
+  duration_ms: 53.290733
+  type: 'test'
+  ...
+# Subtest: the build mode really compiles both native profiles and does not execute unselected loops
+ok 158 - the build mode really compiles both native profiles and does not execute unselected loops
+  ---
+  duration_ms: 462.816645
+  type: 'test'
+  ...
+# Subtest: C toolchain failures remain failures instead of becoming source refusals
+ok 159 - C toolchain failures remain failures instead of becoming source refusals
+  ---
+  duration_ms: 104.554263
+  type: 'test'
+  ...
+# Subtest: bounded child execution rejects timeouts and excessive output with bounded evidence
+ok 160 - bounded child execution rejects timeouts and excessive output with bounded evidence
+  ---
+  duration_ms: 126.583735
+  type: 'test'
+  ...
+# Subtest: execution comparison requires exact bytes, exits and an optional independent expected result
+ok 161 - execution comparison requires exact bytes, exits and an optional independent expected result
+  ---
+  duration_ms: 3.447802
+  type: 'test'
+  ...
+# Subtest: accented CRLF source is text despite matching the old compiler first-record heuristic
+ok 162 - accented CRLF source is text despite matching the old compiler first-record heuristic
+  ---
+  duration_ms: 1.620028
+  type: 'test'
+  ...
+# Subtest: complete CR-only record framing still gives valid accented and ASCII text precedence
+ok 163 - complete CR-only record framing still gives valid accented and ASCII text precedence
+  ---
+  duration_ms: 1.406571
+  type: 'test'
+  ...
+# Subtest: ordinary source line endings, initial BOM, tabs and empty input retain their bytes as text
+ok 164 - ordinary source line endings, initial BOM, tabs and empty input retain their bytes as text
+  ---
+  duration_ms: 0.413708
+  type: 'test'
+  ...
+# Subtest: unsupported printable Unicode remains text even when it also has binary framing
+ok 165 - unsupported printable Unicode remains text even when it also has binary framing
+  ---
+  duration_ms: 0.885524
+  type: 'test'
+  ...
+# Subtest: genuine tokenized records keep canonical, lone-zero and exact-EOF endings
+ok 166 - genuine tokenized records keep canonical, lone-zero and exact-EOF endings
+  ---
+  duration_ms: 0.333369
+  type: 'test'
+  ...
+# Subtest: UTF-8-decodable binary with source-control header bytes remains binary
+ok 167 - UTF-8-decodable binary with source-control header bytes remains binary
+  ---
+  duration_ms: 0.288065
+  type: 'test'
+  ...
+# Subtest: incomplete binary records do not win on a plausible first record alone
+ok 168 - incomplete binary records do not win on a plausible first record alone
+  ---
+  duration_ms: 0.28561
+  type: 'test'
+  ...
+# Subtest: nonrecord raw controls, C1 characters and corrupt UTF-8 cannot become accepted source
+ok 169 - nonrecord raw controls, C1 characters and corrupt UTF-8 cannot become accepted source
+  ---
+  duration_ms: 0.440919
+  type: 'test'
+  ...
+# Subtest: process identity accepts an unowned kernel record with zero group and session
+ok 170 - process identity accepts an unowned kernel record with zero group and session
+  ---
+  duration_ms: 1.762643
+  type: 'test'
+  ...
+# Subtest: ordinary process identity preserves positive ownership and exact start time
+ok 171 - ordinary process identity preserves positive ownership and exact start time
+  ---
+  duration_ms: 0.211603
+  type: 'test'
+  ...
+# Subtest: process identity still refuses malformed or negative identity fields
+ok 172 - process identity still refuses malformed or negative identity fields
+  ---
+  duration_ms: 0.887728
+  type: 'test'
+  ...
+# Subtest: exited leader with descendant-held pipes times out and its group is cleaned up
+ok 173 - exited leader with descendant-held pipes times out and its group is cleaned up
+  ---
+  duration_ms: 295.046192
+  type: 'test'
+  ...
+# Subtest: cleanup kills a TERM-resistant descendant after leader and output streams close
+ok 174 - cleanup kills a TERM-resistant descendant after leader and output streams close
+  ---
+  duration_ms: 270.663516
+  type: 'test'
+  ...
+# Subtest: cleanup stops a TERM-resistant separate runtime group by discovering owned ancestry before cleanup
+ok 175 - cleanup stops a TERM-resistant separate runtime group by discovering owned ancestry before cleanup
+  ---
+  duration_ms: 348.302306
+  type: 'test'
+  ...
+# Subtest: cleanup stops a TERM-resistant separate runtime group after explicit verified registration
+ok 176 - cleanup stops a TERM-resistant separate runtime group after explicit verified registration
+  ---
+  duration_ms: 289.173974
+  type: 'test'
+  ...
+# Subtest: checked-in SDLIDE inventory pins the unchanged audited editor and carries real font notices
+ok 177 - checked-in SDLIDE inventory pins the unchanged audited editor and carries real font notices
+  ---
+  duration_ms: 9.892617
+  type: 'test'
+  ...
+# Subtest: IDE staging preserves runtime and locked Git bytes, records provenance, and supports relocation
+ok 178 - IDE staging preserves runtime and locked Git bytes, records provenance, and supports relocation
+  ---
+  duration_ms: 58.180792
+  type: 'test'
+  ...
+# Subtest: IDE staging refuses an existing output and leaves all earlier files intact
+ok 179 - IDE staging refuses an existing output and leaves all earlier files intact
+  ---
+  duration_ms: 21.175396
+  type: 'test'
+  ...
+# Subtest: IDE staging refuses output/input overlap before changing either provider
+ok 180 - IDE staging refuses output/input overlap before changing either provider
+  ---
+  duration_ms: 23.667899
+  type: 'test'
+  ...
+# Subtest: IDE staging rejects corrupt runtime or launcher bytes before publication
+    # Subtest: bbcsdl.exe
+    ok 1 - bbcsdl.exe
+      ---
+      duration_ms: 25.340888
+      type: 'test'
+      ...
+    # Subtest: launcher.exe
+    ok 2 - launcher.exe
+      ---
+      duration_ms: 28.110285
+      type: 'test'
+      ...
+    1..2
+ok 181 - IDE staging rejects corrupt runtime or launcher bytes before publication
+  ---
+  duration_ms: 54.335625
+  type: 'test'
+  ...
+# Subtest: IDE staging rejects a missing locked source or digest mismatch and leaves no output
+    # Subtest: missing
+    ok 1 - missing
+      ---
+      duration_ms: 36.599733
+      type: 'test'
+      ...
+    # Subtest: digest
+    ok 2 - digest
+      ---
+      duration_ms: 39.14525
+      type: 'test'
+      ...
+    1..2
+ok 182 - IDE staging rejects a missing locked source or digest mismatch and leaves no output
+  ---
+  duration_ms: 76.510976
+  type: 'test'
+  ...
+# Subtest: IDE staging rejects mismatched upstream and incomplete runtime receipts
+    # Subtest: commit
+    ok 1 - commit
+      ---
+      duration_ms: 25.82691
+      type: 'test'
+      ...
+    # Subtest: target
+    ok 2 - target
+      ---
+      duration_ms: 24.687226
+      type: 'test'
+      ...
+    # Subtest: required
+    ok 3 - required
+      ---
+      duration_ms: 26.812893
+      type: 'test'
+      ...
+    1..3
+ok 183 - IDE staging rejects mismatched upstream and incomplete runtime receipts
+  ---
+  duration_ms: 78.358193
+  type: 'test'
+  ...
+# Subtest: IDE staging refuses runtime symlink directories instead of copying external files
+ok 184 - IDE staging refuses runtime symlink directories instead of copying external files
+  ---
+  duration_ms: 23.351903
+  type: 'test'
+  ...
+# Subtest: IDE staging rejects path aliases, traversal and tampered embedded notices
+    # Subtest: traversal
+    ok 1 - traversal
+      ---
+      duration_ms: 23.891076
+      type: 'test'
+      ...
+    # Subtest: case-collision
+    ok 2 - case-collision
+      ---
+      duration_ms: 37.21628
+      type: 'test'
+      ...
+    # Subtest: file-directory
+    ok 3 - file-directory
+      ---
+      duration_ms: 40.790252
+      type: 'test'
+      ...
+    # Subtest: notice
+    ok 4 - notice
+      ---
+      duration_ms: 22.921637
+      type: 'test'
+      ...
+    1..4
+ok 185 - IDE staging rejects path aliases, traversal and tampered embedded notices
+  ---
+  duration_ms: 125.690102
+  type: 'test'
+  ...
+# Subtest: IDE staging reserves generated receipt names for target filesystems before publication
+    # Subtest: runtime.json
+    ok 1 - runtime.json
+      ---
+      duration_ms: 51.920839
+      type: 'test'
+      ...
+    # Subtest: RUNTIME.JSON
+    ok 2 - RUNTIME.JSON
+      ---
+      duration_ms: 136.946052
+      type: 'test'
+      ...
+    # Subtest: Runtime.Json
+    ok 3 - Runtime.Json
+      ---
+      duration_ms: 59.781745
+      type: 'test'
+      ...
+    # Subtest: runtime.json/child.bin
+    ok 4 - runtime.json/child.bin
+      ---
+      duration_ms: 41.792571
+      type: 'test'
+      ...
+    # Subtest: RUNTIME.JSON/child.bin
+    ok 5 - RUNTIME.JSON/child.bin
+      ---
+      duration_ms: 45.166278
+      type: 'test'
+      ...
+    1..5
+ok 186 - IDE staging reserves generated receipt names for target filesystems before publication
+  ---
+  duration_ms: 338.775126
+  type: 'test'
+  ...
+# Subtest: concurrent IDE stages publish only one verified directory and remove their temporary files
+ok 187 - concurrent IDE stages publish only one verified directory and remove their temporary files
+  ---
+  duration_ms: 50.753132
+  type: 'test'
+  ...
+# Subtest: IDE stage CLI requires explicit destinations and rejects duplicate or unknown options
+ok 188 - IDE stage CLI requires explicit destinations and rejects duplicate or unknown options
+  ---
+  duration_ms: 422.474487
+  type: 'test'
+  ...
+# Subtest: target selection keeps ARM32 and ARM64 layouts distinct and refuses unknown CPUs
+ok 189 - target selection keeps ARM32 and ARM64 layouts distinct and refuses unknown CPUs
+  ---
+  duration_ms: 1.554025
+  type: 'test'
+  ...
+# Subtest: binary verification rejects a wrong CPU, ELF class, byte order or ARM soft-float ABI
+ok 190 - binary verification rejects a wrong CPU, ELF class, byte order or ARM soft-float ABI
+  ---
+  duration_ms: 0.473149
+  type: 'test'
+  ...
+# Subtest: native runner validation rejects malformed configuration without launching a child
+ok 191 - native runner validation rejects malformed configuration without launching a child
+  ---
+  duration_ms: 0.768728
+  type: 'test'
+  ...
+# Subtest: a configured runner receives copied literal argv without shell evaluation
+ok 192 - a configured runner receives copied literal argv without shell evaluation
+  ---
+  duration_ms: 90.493316
+  type: 'test'
+  ...
+# Subtest: CLI refuses native runner flags on WASM and runner arguments without a runner
+ok 193 - CLI refuses native runner flags on WASM and runner arguments without a runner
+  ---
+  duration_ms: 194.621779
+  type: 'test'
+  ...
+# Subtest: the library text is the one recorded in the lock file
+ok 194 - the library text is the one recorded in the lock file
+  ---
+  duration_ms: 1.321914
+  type: 'test'
+  ...
+# Subtest: library lines are numbered, reserved, ASCII and short enough for the PicoBB editor
+ok 195 - library lines are numbered, reserved, ASCII and short enough for the PicoBB editor
+  ---
+  duration_ms: 1.511647
+  type: 'test'
+  ...
+# Subtest: admitted pins are the named pico target minus the firmware console pins
+ok 196 - admitted pins are the named pico target minus the firmware console pins
+  ---
+  duration_ms: 0.278477
+  type: 'test'
+  ...
+# Subtest: typed program lines use the same BASIC line numbers as CrispBASIC source preparation
+ok 197 - typed program lines use the same BASIC line numbers as CrispBASIC source preparation
+  ---
+  duration_ms: 9.928814
+  type: 'test'
+  ...
+# Subtest: unsupported listings are refused with the physical line, never rewritten
+ok 198 - unsupported listings are refused with the physical line, never rewritten
+  ---
+  duration_ms: 0.819512
+  type: 'test'
+  ...
+# Subtest: verifyRelease validates package metadata, legal docs, and npm pack tarball cleanliness
+ok 199 - verifyRelease validates package metadata, legal docs, and npm pack tarball cleanliness
+  ---
+  duration_ms: 2558.560578
+  type: 'test'
+  ...
+# Subtest: verifyRelease catches mismatched expectedVersion cleanly
+ok 200 - verifyRelease catches mismatched expectedVersion cleanly
+  ---
+  duration_ms: 378.359841
+  type: 'test'
+  ...
+# Subtest: npm exclusions cannot hide advertised exports or required release documents
+ok 201 - npm exclusions cannot hide advertised exports or required release documents
+  ---
+  duration_ms: 625.676245
+  type: 'test'
+  ...
+# Subtest: conditional export arrays and blocked null exports preserve their package file requirements
+ok 202 - conditional export arrays and blocked null exports preserve their package file requirements
+  ---
+  duration_ms: 1165.751714
+  type: 'test'
+  ...
+# Subtest: malformed export maps fail verification and actual Node package resolution
+ok 203 - malformed export maps fail verification and actual Node package resolution
+  ---
+  duration_ms: 3066.761392
+  type: 'test'
+  ...
+# Subtest: literal export filenames cannot use URL decoding or fragment syntax to pass inventory checks
+ok 204 - literal export filenames cannot use URL decoding or fragment syntax to pass inventory checks
+  ---
+  duration_ms: 2372.535294
+  type: 'test'
+  ...
+# Subtest: legal root conditions, nested conditions and fallback arrays still resolve in Node
+ok 205 - legal root conditions, nested conditions and fallback arrays still resolve in Node
+  ---
+  duration_ms: 2151.372001
+  type: 'test'
+  ...
+# Subtest: invalid package references fail as diagnostics instead of escaping the root or throwing
+ok 206 - invalid package references fail as diagnostics instead of escaping the root or throwing
+  ---
+  duration_ms: 480.869927
+  type: 'test'
+  ...
+# Subtest: main and bin files must exist and contain bytes before packaging
+ok 207 - main and bin files must exist and contain bytes before packaging
+  ---
+  duration_ms: 479.841188
+  type: 'test'
+  ...
+# Subtest: nested environment files cannot enter an otherwise valid npm package
+ok 208 - nested environment files cannot enter an otherwise valid npm package
+  ---
+  duration_ms: 743.643001
+  type: 'test'
+  ...
+# Subtest: verification does not execute package hooks, mutate metadata, or leave an archive in the checkout
+ok 209 - verification does not execute package hooks, mutate metadata, or leave an archive in the checkout
+  ---
+  duration_ms: 639.528543
+  type: 'test'
+  ...
+# Subtest: project npm configuration cannot re-enable package hooks or select their execution shell
+ok 210 - project npm configuration cannot re-enable package hooks or select their execution shell
+  ---
+  duration_ms: 506.798674
+  type: 'test'
+  ...
+# Subtest: hook suppression works with spaces in the temporary-directory path
+ok 211 - hook suppression works with spaces in the temporary-directory path
+  ---
+  duration_ms: 937.534296
+  type: 'test'
+  ...
+# Subtest: requested git cleanliness accepts a clean checkout and rejects untracked source changes
+ok 212 - requested git cleanliness accepts a clean checkout and rejects untracked source changes
+  ---
+  duration_ms: 1419.486157
+  type: 'test'
+  ...
+# Subtest: requested git cleanliness fails closed outside a repository
+not ok 213 - requested git cleanliness fails closed outside a repository
+  ---
+  duration_ms: 609.809499
+  type: 'test'
+  location: '/home/agent/crispbasic-ide-20261203/tests/release-verify.test.mjs:234:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+    
+      assert.ok(report.errors.some(error => error.includes('cannot verify clean git working tree')))
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///home/agent/crispbasic-ide-20261203/tests/release-verify.test.mjs:239:12)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: version validation rejects empty identifiers and prerelease numeric leading zeros
+ok 214 - version validation rejects empty identifiers and prerelease numeric leading zeros
+  ---
+  duration_ms: 2848.225418
+  type: 'test'
+  ...
+# Subtest: release mode requires the exact requested changelog heading instead of an Unreleased placeholder
+ok 215 - release mode requires the exact requested changelog heading instead of an Unreleased placeholder
+  ---
+  duration_ms: 1783.567658
+  type: 'test'
+  ...
+# Subtest: requireChangelog without an expected version still requires the package version heading
+ok 216 - requireChangelog without an expected version still requires the package version heading
+  ---
+  duration_ms: 451.25792
+  type: 'test'
+  ...
+# Subtest: CLI refuses missing version values, unknown options, invalid versions and positional arguments
+ok 217 - CLI refuses missing version values, unknown options, invalid versions and positional arguments
+  ---
+  duration_ms: 347.378065
+  type: 'test'
+  ...
+# Subtest: Windows npm invocation runs the JavaScript CLI without interpreting spaces or shell characters
+ok 218 - Windows npm invocation runs the JavaScript CLI without interpreting spaces or shell characters
+  ---
+  duration_ms: 1.489987
+  type: 'test'
+  ...
+# Subtest: direct SDL runner accepts tokenized BBC input and preserves launch context
+ok 219 - direct SDL runner accepts tokenized BBC input and preserves launch context
+  ---
+  duration_ms: 181.896001
+  type: 'test'
+  ...
+# Subtest: direct SDL runner retains UTF-8 text, BOM and CR line handling
+ok 220 - direct SDL runner retains UTF-8 text, BOM and CR line handling
+  ---
+  duration_ms: 181.097658
+  type: 'test'
+  ...
+# Subtest: direct SDL runner preserves text precedence when CR records also fit binary framing
+ok 221 - direct SDL runner preserves text precedence when CR records also fit binary framing
+  ---
+  duration_ms: 170.766364
+  type: 'test'
+  ...
+# Subtest: direct SDL runner refuses malformed binary before launching or creating temporary source
+ok 222 - direct SDL runner refuses malformed binary before launching or creating temporary source
+  ---
+  duration_ms: 80.163299
+  type: 'test'
+  ...
+# Subtest: direct SDL runner preserves binary child failure status without temporary source
+ok 223 - direct SDL runner preserves binary child failure status without temporary source
+  ---
+  duration_ms: 205.18093
+  type: 'test'
+  ...
+# Subtest: direct SDL runner removes prepared source when the runtime cannot be launched
+ok 224 - direct SDL runner removes prepared source when the runtime cannot be launched
+  ---
+  duration_ms: 96.216121
+  type: 'test'
+  ...
+# Subtest: direct SDL binary route removes an inherited text-source override
+ok 225 - direct SDL binary route removes an inherited text-source override
+  ---
+  duration_ms: 189.142105
+  type: 'test'
+  ...
+# Subtest: direct SDL binary route rejects oversized input before launching
+ok 226 - direct SDL binary route rejects oversized input before launching
+  ---
+  duration_ms: 97.62707
+  type: 'test'
+  ...
+# Subtest: direct SDL binary route rejects native path truncation using UTF-8 byte length
+ok 227 - direct SDL binary route rejects native path truncation using UTF-8 byte length
+  ---
+  duration_ms: 108.722972
+  type: 'test'
+  ...
+# Subtest: direct SDL runner preserves text child failure status and removes prepared source
+ok 228 - direct SDL runner preserves text child failure status and removes prepared source
+  ---
+  duration_ms: 179.489702
+  type: 'test'
+  ...
+# Subtest: direct SDL text route keeps C1 controls and unsupported Unicode refused
+ok 229 - direct SDL text route keeps C1 controls and unsupported Unicode refused
+  ---
+  duration_ms: 168.443685
+  type: 'test'
+  ...
+# Subtest: app ZIP records the internal runtime link as a symlink with exact relative target bytes
+ok 230 - app ZIP records the internal runtime link as a symlink with exact relative target bytes
+  ---
+  duration_ms: 2.428258
+  type: 'test'
+  ...
+# Subtest: app ZIP refuses external links, alternate targets, ambiguous records and archive path collisions
+ok 231 - app ZIP refuses external links, alternate targets, ambiguous records and archive path collisions
+  ---
+  duration_ms: 1.150696
+  type: 'test'
+  ...
+# Subtest: the compatibility link survives real ZIP extraction and moving the whole app
+ok 232 - the compatibility link survives real ZIP extraction and moving the whole app
+  ---
+  duration_ms: 19.165354
+  type: 'test'
+  ...
+# Subtest: native macOS seals the compatibility link and verifies it after archiving and relocation
+ok 233 - native macOS seals the compatibility link and verifies it after archiving and relocation # SKIP native codesign and ditto require macOS
+  ---
+  duration_ms: 0.307241
+  type: 'test'
+  ...
+# Subtest: public SDL build entry rejects unknown targets before creating a build tree
+ok 234 - public SDL build entry rejects unknown targets before creating a build tree
+  ---
+  duration_ms: 86.407805
+  type: 'test'
+  ...
+# Subtest: public SDL build entry rejects unsupported cross-host builds before cloning
+ok 235 - public SDL build entry rejects unsupported cross-host builds before cloning
+  ---
+  duration_ms: 85.265913
+  type: 'test'
+  ...
+# Subtest: public SDL build entry keeps its native host default
+ok 236 - public SDL build entry keeps its native host default
+  ---
+  duration_ms: 94.578302
+  type: 'test'
+  ...
+# Subtest: public SDL build entry requires an explicit compiler for Linux to windows-x64
+ok 237 - public SDL build entry requires an explicit compiler for Linux to windows-x64
+  ---
+  duration_ms: 126.694498
+  type: 'test'
+  ...
+# Subtest: public SDL build entry reaches the desktop builder for Linux to windows-x64
+ok 238 - public SDL build entry reaches the desktop builder for Linux to windows-x64
+  ---
+  duration_ms: 148.567589
+  type: 'test'
+  ...
+# Subtest: public SDL build entry requires an explicit compiler for Linux to windows-arm64
+ok 239 - public SDL build entry requires an explicit compiler for Linux to windows-arm64
+  ---
+  duration_ms: 76.003069
+  type: 'test'
+  ...
+# Subtest: public SDL build entry reaches the desktop builder for Linux to windows-arm64
+ok 240 - public SDL build entry reaches the desktop builder for Linux to windows-arm64
+  ---
+  duration_ms: 83.972342
+  type: 'test'
+  ...
+# Subtest: public SDL build entry preserves the explicit compiler requirement for Linux CPU cross-builds
+ok 241 - public SDL build entry preserves the explicit compiler requirement for Linux CPU cross-builds
+  ---
+  duration_ms: 83.468938
+  type: 'test'
+  ...
+# Subtest: public bundle help lists every native SDL architecture and the macOS package lifetime
+ok 242 - public bundle help lists every native SDL architecture and the macOS package lifetime
+  ---
+  duration_ms: 110.602482
+  type: 'test'
+  ...
+# Subtest: full SDL targets distinguish native packages from the headless interpreter catalog
+ok 243 - full SDL targets distinguish native packages from the headless interpreter catalog
+  ---
+  duration_ms: 2.851414
+  type: 'test'
+  ...
+# Subtest: Windows resources reject device aliases, streams and normalization collisions
+ok 244 - Windows resources reject device aliases, streams and normalization collisions
+  ---
+  duration_ms: 0.634428
+  type: 'test'
+  ...
+# Subtest: Windows desktop tools follow LLVM-MinGW and GNU compiler paths without a shell
+ok 245 - Windows desktop tools follow LLVM-MinGW and GNU compiler paths without a shell
+  ---
+  duration_ms: 1.442317
+  type: 'test'
+  ...
+# Subtest: Windows ARM64 host patch refuses upstream drift and isolates the SYS register-bank change
+ok 246 - Windows ARM64 host patch refuses upstream drift and isolates the SYS register-bank change
+  ---
+  duration_ms: 1.385041
+  type: 'test'
+  ...
+# Subtest: macOS signing defaults to deterministic ad-hoc and requires an explicit Developer ID for notarization
+ok 247 - macOS signing defaults to deterministic ad-hoc and requires an explicit Developer ID for notarization
+  ---
+  duration_ms: 0.987524
+  type: 'test'
+  ...
+# Subtest: macOS signing requests fail before writing on unsupported hosts or incompatible packs
+ok 248 - macOS signing requests fail before writing on unsupported hosts or incompatible packs
+  ---
+  duration_ms: 14.668351
+  type: 'test'
+  ...
+# Subtest: stored app ZIP has independent CRC anchor and executable POSIX mode
+ok 249 - stored app ZIP has independent CRC anchor and executable POSIX mode
+  ---
+  duration_ms: 0.699469
+  type: 'test'
+  ...
+# Subtest: macos-x64 packages a relocatable app and seals its resources on macOS
+ok 250 - macos-x64 packages a relocatable app and seals its resources on macOS
+  ---
+  duration_ms: 58.253708
+  type: 'test'
+  ...
+# Subtest: macos-arm64 packages a relocatable app and seals its resources on macOS
+ok 251 - macos-arm64 packages a relocatable app and seals its resources on macOS
+  ---
+  duration_ms: 74.092224
+  type: 'test'
+  ...
+# Subtest: windows-x64 package preserves complete PE launcher and its exact binary resources
+ok 252 - windows-x64 package preserves complete PE launcher and its exact binary resources
+  ---
+  duration_ms: 9.961655
+  type: 'test'
+  ...
+# Subtest: windows-arm64 package preserves complete PE launcher and its exact binary resources
+ok 253 - windows-arm64 package preserves complete PE launcher and its exact binary resources
+  ---
+  duration_ms: 9.902015
+  type: 'test'
+  ...
+# Subtest: desktop packs refuse altered launchers and incomplete static dependencies before output
+ok 254 - desktop packs refuse altered launchers and incomplete static dependencies before output
+  ---
+  duration_ms: 8.392616
+  type: 'test'
+  ...
+# Subtest: desktop pack rejects case-folding resource aliases before writing a package
+ok 255 - desktop pack rejects case-folding resource aliases before writing a package
+  ---
+  duration_ms: 12.007684
+  type: 'test'
+  ...
+# Subtest: macOS enables Objective-C before configuring static SDL dependencies
+ok 256 - macOS enables Objective-C before configuring static SDL dependencies
+  ---
+  duration_ms: 1.07173
+  type: 'test'
+  ...
+# Subtest: native entry descriptor rejects truncation, path escapes, controls and trailing data
+ok 257 - native entry descriptor rejects truncation, path escapes, controls and trailing data
+  ---
+  duration_ms: 447.240072
+  type: 'test'
+  ...
+# Subtest: Linux binary package retains resources after editor exit and preserves the editor status
+ok 258 - Linux binary package retains resources after editor exit and preserves the editor status
+  ---
+  duration_ms: 485.633486
+  type: 'test'
+  ...
+# Subtest: Linux binary package forwards termination to descendants after the editor has exited
+ok 259 - Linux binary package forwards termination to descendants after the editor has exited
+  ---
+  duration_ms: 526.392366
+  type: 'test'
+  ...
+# Subtest: the native SDL launcher forwards SIGTERM received during fork
+ok 260 - the native SDL launcher forwards SIGTERM received during fork
+  ---
+  duration_ms: 196.984131
+  type: 'test'
+  ...
+# Subtest: macOS x64 generic runtime resources cannot shadow its entry or application namespace
+ok 261 - macOS x64 generic runtime resources cannot shadow its entry or application namespace
+  ---
+  duration_ms: 132.316807
+  type: 'test'
+  ...
+# Subtest: macOS arm64 generic runtime resources cannot shadow its entry or application namespace
+ok 262 - macOS arm64 generic runtime resources cannot shadow its entry or application namespace
+  ---
+  duration_ms: 33.959511
+  type: 'test'
+  ...
+# Subtest: SDL browser receipt includes successful teardown
+ok 263 - SDL browser receipt includes successful teardown
+  ---
+  duration_ms: 202.323036
+  type: 'test'
+  ...
+# Subtest: SDL browser receipt includes context failure
+ok 264 - SDL browser receipt includes context failure
+  ---
+  duration_ms: 127.763452
+  type: 'test'
+  ...
+# Subtest: SDL browser receipt includes browser failure
+ok 265 - SDL browser receipt includes browser failure
+  ---
+  duration_ms: 121.996809
+  type: 'test'
+  ...
+# Subtest: SDL browser receipt includes abort failure
+ok 266 - SDL browser receipt includes abort failure
+  ---
+  duration_ms: 134.211095
+  type: 'test'
+  ...
+# Subtest: live SDL snapshots typed-array subviews and serializes concurrent binary writes
+ok 267 - live SDL snapshots typed-array subviews and serializes concurrent binary writes
+  ---
+  duration_ms: 3.922582
+  type: 'test'
+  ...
+# Subtest: live SDL queue limit is immediate and does not poison accepted writes
+ok 268 - live SDL queue limit is immediate and does not poison accepted writes
+  ---
+  duration_ms: 13.603547
+  type: 'test'
+  ...
+# Subtest: live SDL cancellation interrupts a blocked write, pending close and worker lifetime
+ok 269 - live SDL cancellation interrupts a blocked write, pending close and worker lifetime
+  ---
+  duration_ms: 2.849089
+  type: 'test'
+  ...
+# Subtest: live SDL refuses an old runtime, lack of isolation and invalid API values
+ok 270 - live SDL refuses an old runtime, lack of isolation and invalid API values
+  ---
+  duration_ms: 1.031746
+  type: 'test'
+  ...
+# Subtest: live SDL times out startup and releases a late runtime
+ok 271 - live SDL times out startup and releases a late runtime
+  ---
+  duration_ms: 32.692
+  type: 'test'
+  ...
+# Subtest: live SDL cancellation before preRun releases preloaded workers without calling uninitialized C exports
+ok 272 - live SDL cancellation before preRun releases preloaded workers without calling uninitialized C exports
+  ---
+  duration_ms: 21.068457
+  type: 'test'
+  ...
+# Subtest: live SDL empty EOF is empty and capture is optional
+ok 273 - live SDL empty EOF is empty and capture is optional
+  ---
+  duration_ms: 0.536576
+  type: 'test'
+  ...
+# Subtest: live SDL capture overflow and premature renderer exit fail explicitly
+ok 274 - live SDL capture overflow and premature renderer exit fail explicitly
+  ---
+  duration_ms: 23.160571
+  type: 'test'
+  ...
+# Subtest: live SDL polling exceptions settle completion and release its workers
+ok 275 - live SDL polling exceptions settle completion and release its workers
+  ---
+  duration_ms: 9.385115
+  type: 'test'
+  ...
+# Subtest: live SDL close-export failures settle both promises and retain partial capture
+ok 276 - live SDL close-export failures settle both promises and retain partial capture
+  ---
+  duration_ms: 1.025874
+  type: 'test'
+  ...
+# Subtest: live SDL cancellation keeps byte snapshots after disposal and repeated disposal is harmless
+ok 277 - live SDL cancellation keeps byte snapshots after disposal and repeated disposal is harmless
+  ---
+  duration_ms: 4.884703
+  type: 'test'
+  ...
+# Subtest: live SDL invalid capture does not replace the original renderer failure
+ok 278 - live SDL invalid capture does not replace the original renderer failure
+  ---
+  duration_ms: 9.066524
+  type: 'test'
+  ...
+# Subtest: SDL graphics requests preserve byte/query order, snapshots and three-value replies
+ok 279 - SDL graphics requests preserve byte/query order, snapshots and three-value replies
+  ---
+  duration_ms: 1.758926
+  type: 'test'
+  ...
+# Subtest: SDL request admission and queue limits leave already accepted work intact
+ok 280 - SDL request admission and queue limits leave already accepted work intact
+  ---
+  duration_ms: 5.608212
+  type: 'test'
+  ...
+# Subtest: cancelling an active SDL request releases its wait, queued output and full display lifetime
+ok 281 - cancelling an active SDL request releases its wait, queued output and full display lifetime
+  ---
+  duration_ms: 4.14735
+  type: 'test'
+  ...
+# Subtest: old SDL packs remain one-way compatible and reject interactive requests explicitly
+ok 282 - old SDL packs remain one-way compatible and reject interactive requests explicitly
+  ---
+  duration_ms: 0.503014
+  type: 'test'
+  ...
+# Subtest: extended SDL queries share the output queue and own exact WIDTH byte snapshots
+ok 283 - extended SDL queries share the output queue and own exact WIDTH byte snapshots
+  ---
+  duration_ms: 0.890182
+  type: 'test'
+  ...
+# Subtest: WIDTH consumes the bounded queue and releases capacity after completion or cancellation
+ok 284 - WIDTH consumes the bounded queue and releases capacity after completion or cancellation
+  ---
+  duration_ms: 11.049009
+  type: 'test'
+  ...
+# Subtest: revision-one and unknown-revision SDL hosts refuse new queries before reading mailbox memory
+ok 285 - revision-one and unknown-revision SDL hosts refuse new queries before reading mailbox memory
+  ---
+  duration_ms: 1.682544
+  type: 'test'
+  ...
+# Subtest: invalid SDL byte mailboxes fail without writing fixed request or unrelated runtime memory
+ok 286 - invalid SDL byte mailboxes fail without writing fixed request or unrelated runtime memory
+  ---
+  duration_ms: 6.192818
+  type: 'test'
+  ...
+# Subtest: invalid SDL request memory, submission and completion fail without leaking an active stream
+ok 287 - invalid SDL request memory, submission and completion fail without leaking an active stream
+  ---
+  duration_ms: 1.068074
+  type: 'test'
+  ...
+# Subtest: SDL sound reserves the user gesture before asynchronous startup and releases its audio owner
+ok 288 - SDL sound reserves the user gesture before asynchronous startup and releases its audio owner
+  ---
+  duration_ms: 1.347312
+  type: 'test'
+  ...
+# Subtest: serve CLI dispatch prints a live loopback URL and exits cleanly on SIGTERM
+ok 289 - serve CLI dispatch prints a live loopback URL and exits cleanly on SIGTERM
+  ---
+  duration_ms: 197.6439
+  type: 'test'
+  ...
+# Subtest: offline SDL server binds loopback and serves one file with isolation headers
+ok 290 - offline SDL server binds loopback and serves one file with isolation headers
+  ---
+  duration_ms: 52.139556
+  type: 'test'
+  ...
+# Subtest: offline server refuses invalid ports and directories
+ok 291 - offline server refuses invalid ports and directories
+  ---
+  duration_ms: 8.457693
+  type: 'test'
+  ...
+# Subtest: the native backend explicitly refuses simulation configuration
+ok 292 - the native backend explicitly refuses simulation configuration
+  ---
+  duration_ms: 5.944947
+  type: 'test'
+  ...
+# Subtest: bridge routes only the six scalar operations and acknowledges void methods
+ok 293 - bridge routes only the six scalar operations and acknowledges void methods
+  ---
+  duration_ms: 165.239356
+  type: 'test'
+  ...
+# Subtest: an original five-operation adapter remains usable and refuses only an unavailable toggle
+ok 294 - an original five-operation adapter remains usable and refuses only an unavailable toggle
+  ---
+  duration_ms: 77.15452
+  type: 'test'
+  ...
+# Subtest: a provided nonfunction toggle is rejected before any operation
+ok 295 - a provided nonfunction toggle is rejected before any operation
+  ---
+  duration_ms: 10.544829
+  type: 'test'
+  ...
+# Subtest: a request without an explicitly enabled bridge is rejected
+ok 296 - a request without an explicitly enabled bridge is rejected
+  ---
+  duration_ms: 155.972468
+  type: 'test'
+  ...
+# Subtest: host promises are awaited serially and results remain bound to their request
+ok 297 - host promises are awaited serially and results remain bound to their request
+  ---
+  duration_ms: 89.464099
+  type: 'test'
+  ...
+# Subtest: bridge rejects wrong protocol version before invoking the host
+ok 298 - bridge rejects wrong protocol version before invoking the host
+  ---
+  duration_ms: 91.683086
+  type: 'test'
+  ...
+# Subtest: bridge rejects missing run ownership before invoking the host
+ok 299 - bridge rejects missing run ownership before invoking the host
+  ---
+  duration_ms: 103.824547
+  type: 'test'
+  ...
+# Subtest: bridge rejects another run before invoking the host
+ok 300 - bridge rejects another run before invoking the host
+  ---
+  duration_ms: 90.966515
+  type: 'test'
+  ...
+# Subtest: bridge rejects missing request ID before invoking the host
+ok 301 - bridge rejects missing request ID before invoking the host
+  ---
+  duration_ms: 80.612711
+  type: 'test'
+  ...
+# Subtest: bridge rejects zero request ID before invoking the host
+ok 302 - bridge rejects zero request ID before invoking the host
+  ---
+  duration_ms: 86.813494
+  type: 'test'
+  ...
+# Subtest: bridge rejects future request ID before invoking the host
+ok 303 - bridge rejects future request ID before invoking the host
+  ---
+  duration_ms: 95.109541
+  type: 'test'
+  ...
+# Subtest: bridge rejects fractional request ID before invoking the host
+ok 304 - bridge rejects fractional request ID before invoking the host
+  ---
+  duration_ms: 96.335874
+  type: 'test'
+  ...
+# Subtest: bridge rejects string request ID before invoking the host
+ok 305 - bridge rejects string request ID before invoking the host
+  ---
+  duration_ms: 127.203786
+  type: 'test'
+  ...
+# Subtest: bridge rejects unknown operation before invoking the host
+ok 306 - bridge rejects unknown operation before invoking the host
+  ---
+  duration_ms: 93.962307
+  type: 'test'
+  ...
+# Subtest: bridge rejects string operation before invoking the host
+ok 307 - bridge rejects string operation before invoking the host
+  ---
+  duration_ms: 103.367379
+  type: 'test'
+  ...
+# Subtest: bridge rejects missing arguments before invoking the host
+ok 308 - bridge rejects missing arguments before invoking the host
+  ---
+  duration_ms: 94.783732
+  type: 'test'
+  ...
+# Subtest: bridge rejects too many arguments before invoking the host
+ok 309 - bridge rejects too many arguments before invoking the host
+  ---
+  duration_ms: 81.36115
+  type: 'test'
+  ...
+# Subtest: bridge rejects a sparse argument tuple before invoking the host
+ok 310 - bridge rejects a sparse argument tuple before invoking the host
+  ---
+  duration_ms: 69.192608
+  type: 'test'
+  ...
+# Subtest: bridge rejects an extra argument property before invoking the host
+ok 311 - bridge rejects an extra argument property before invoking the host
+  ---
+  duration_ms: 80.266819
+  type: 'test'
+  ...
+# Subtest: bridge rejects object argument before invoking the host
+ok 312 - bridge rejects object argument before invoking the host
+  ---
+  duration_ms: 95.628491
+  type: 'test'
+  ...
+# Subtest: bridge rejects string argument before invoking the host
+ok 313 - bridge rejects string argument before invoking the host
+  ---
+  duration_ms: 73.370585
+  type: 'test'
+  ...
+# Subtest: bridge rejects fractional argument before invoking the host
+ok 314 - bridge rejects fractional argument before invoking the host
+  ---
+  duration_ms: 91.678917
+  type: 'test'
+  ...
+# Subtest: bridge rejects out of range pin before invoking the host
+ok 315 - bridge rejects out of range pin before invoking the host
+  ---
+  duration_ms: 139.405035
+  type: 'test'
+  ...
+# Subtest: bridge rejects out of range toggle pin before invoking the host
+ok 316 - bridge rejects out of range toggle pin before invoking the host
+  ---
+  duration_ms: 109.957364
+  type: 'test'
+  ...
+# Subtest: bridge rejects fractional toggle pin before invoking the host
+ok 317 - bridge rejects fractional toggle pin before invoking the host
+  ---
+  duration_ms: 89.539545
+  type: 'test'
+  ...
+# Subtest: bridge rejects unused nonzero toggle argument before invoking the host
+ok 318 - bridge rejects unused nonzero toggle argument before invoking the host
+  ---
+  duration_ms: 112.565406
+  type: 'test'
+  ...
+# Subtest: bridge rejects invalid mode enum before invoking the host
+ok 319 - bridge rejects invalid mode enum before invoking the host
+  ---
+  duration_ms: 86.393695
+  type: 'test'
+  ...
+# Subtest: bridge rejects invalid digital value before invoking the host
+ok 320 - bridge rejects invalid digital value before invoking the host
+  ---
+  duration_ms: 88.338556
+  type: 'test'
+  ...
+# Subtest: bridge rejects negative delay before invoking the host
+ok 321 - bridge rejects negative delay before invoking the host
+  ---
+  duration_ms: 81.834761
+  type: 'test'
+  ...
+# Subtest: bridge rejects overflowing delay before invoking the host
+ok 322 - bridge rejects overflowing delay before invoking the host
+  ---
+  duration_ms: 89.127389
+  type: 'test'
+  ...
+# Subtest: bridge rejects unused nonzero argument before invoking the host
+ok 323 - bridge rejects unused nonzero argument before invoking the host
+  ---
+  duration_ms: 125.114587
+  type: 'test'
+  ...
+# Subtest: an overlapping request terminates the run instead of executing concurrently
+ok 324 - an overlapping request terminates the run instead of executing concurrently
+  ---
+  duration_ms: 93.10741
+  type: 'test'
+  ...
+# Subtest: a duplicate request cannot repeat an already acknowledged mutation
+ok 325 - a duplicate request cannot repeat an already acknowledged mutation
+  ---
+  duration_ms: 94.718771
+  type: 'test'
+  ...
+# Subtest: a duplicate toggle request cannot invert a latch twice
+ok 326 - a duplicate toggle request cannot invert a latch twice
+  ---
+  duration_ms: 113.912147
+  type: 'test'
+  ...
+# Subtest: completion while a host operation is pending is a protocol failure
+ok 327 - completion while a host operation is pending is a protocol failure
+  ---
+  duration_ms: 94.878385
+  type: 'test'
+  ...
+# Subtest: typed argument and state errors cross as bounded codes, without arbitrary host text
+ok 328 - typed argument and state errors cross as bounded codes, without arbitrary host text
+  ---
+  duration_ms: 85.840657
+  type: 'test'
+  ...
+# Subtest: trace-limit remains a parent terminal outcome and never becomes a BASIC reply
+ok 329 - trace-limit remains a parent terminal outcome and never becomes a BASIC reply
+  ---
+  duration_ms: 83.956209
+  type: 'test'
+  ...
+# Subtest: input-limit remains a parent terminal outcome and never becomes a BASIC reply
+ok 330 - input-limit remains a parent terminal outcome and never becomes a BASIC reply
+  ---
+  duration_ms: 95.039306
+  type: 'test'
+  ...
+# Subtest: time-limit remains a parent terminal outcome and never becomes a BASIC reply
+ok 331 - time-limit remains a parent terminal outcome and never becomes a BASIC reply
+  ---
+  duration_ms: 76.177567
+  type: 'test'
+  ...
+# Subtest: solver-limit remains a parent terminal outcome and never becomes a BASIC reply
+ok 332 - solver-limit remains a parent terminal outcome and never becomes a BASIC reply
+  ---
+  duration_ms: 82.804009
+  type: 'test'
+  ...
+# Subtest: the request ceiling includes operations such as millis that produce no trace
+ok 333 - the request ceiling includes operations such as millis that produce no trace
+  ---
+  duration_ms: 72.171919
+  type: 'test'
+  ...
+# Subtest: ordinary Error is a host failure, never a catchable simulation response
+ok 334 - ordinary Error is a host failure, never a catchable simulation response
+  ---
+  duration_ms: 86.031141
+  type: 'test'
+  ...
+# Subtest: code-shaped object is a host failure, never a catchable simulation response
+ok 335 - code-shaped object is a host failure, never a catchable simulation response
+  ---
+  duration_ms: 102.87227
+  type: 'test'
+  ...
+# Subtest: unknown SimulationError is a host failure, never a catchable simulation response
+ok 336 - unknown SimulationError is a host failure, never a catchable simulation response
+  ---
+  duration_ms: 112.064256
+  type: 'test'
+  ...
+# Subtest: bridge rejects digital read outside 0/1 from the adapter
+ok 337 - bridge rejects digital read outside 0/1 from the adapter
+  ---
+  duration_ms: 77.564933
+  type: 'test'
+  ...
+# Subtest: bridge rejects boolean digital read from the adapter
+ok 338 - bridge rejects boolean digital read from the adapter
+  ---
+  duration_ms: 93.381538
+  type: 'test'
+  ...
+# Subtest: bridge rejects fractional millis from the adapter
+ok 339 - bridge rejects fractional millis from the adapter
+  ---
+  duration_ms: 69.32848
+  type: 'test'
+  ...
+# Subtest: bridge rejects negative millis from the adapter
+ok 340 - bridge rejects negative millis from the adapter
+  ---
+  duration_ms: 159.662922
+  type: 'test'
+  ...
+# Subtest: bridge rejects overflowing millis from the adapter
+ok 341 - bridge rejects overflowing millis from the adapter
+  ---
+  duration_ms: 80.747241
+  type: 'test'
+  ...
+# Subtest: bridge rejects string millis from the adapter
+ok 342 - bridge rejects string millis from the adapter
+  ---
+  duration_ms: 78.410772
+  type: 'test'
+  ...
+# Subtest: bridge rejects object result from the adapter
+ok 343 - bridge rejects object result from the adapter
+  ---
+  duration_ms: 67.066681
+  type: 'test'
+  ...
+# Subtest: bridge rejects NaN result from the adapter
+ok 344 - bridge rejects NaN result from the adapter
+  ---
+  duration_ms: 91.625418
+  type: 'test'
+  ...
+# Subtest: bridge rejects unexpected void result from the adapter
+ok 345 - bridge rejects unexpected void result from the adapter
+  ---
+  duration_ms: 108.099556
+  type: 'test'
+  ...
+# Subtest: bridge rejects unexpected toggle result from the adapter
+ok 346 - bridge rejects unexpected toggle result from the adapter
+  ---
+  duration_ms: 79.741313
+  type: 'test'
+  ...
+# Subtest: bridge rejects boolean toggle result from the adapter
+ok 347 - bridge rejects boolean toggle result from the adapter
+  ---
+  duration_ms: 88.030533
+  type: 'test'
+  ...
+# Subtest: cancellation aborts and disposes a pending host before the run settles
+ok 348 - cancellation aborts and disposes a pending host before the run settles
+  ---
+  duration_ms: 109.521846
+  type: 'test'
+  ...
+# Subtest: late replies from a cancelled run cannot leak into the next run
+ok 349 - late replies from a cancelled run cannot leak into the next run
+  ---
+  duration_ms: 156.025909
+  type: 'test'
+  ...
+# Subtest: timeout covers an uncooperative pending host promise
+ok 350 - timeout covers an uncooperative pending host promise
+  ---
+  duration_ms: 301.26652
+  type: 'test'
+  ...
+# Subtest: AbortSignal, reset and dispose all release an outstanding request
+ok 351 - AbortSignal, reset and dispose all release an outstanding request
+  ---
+  duration_ms: 213.54362
+  type: 'test'
+  ...
+# Subtest: each run claims a fresh host, including across different sessions
+ok 352 - each run claims a fresh host, including across different sessions
+  ---
+  duration_ms: 87.258806
+  type: 'test'
+  ...
+# Subtest: two concurrent sessions have distinct host ownership and results
+ok 353 - two concurrent sessions have distinct host ownership and results
+  ---
+  duration_ms: 191.635924
+  type: 'test'
+  ...
+# Subtest: a synchronous factory failure is reported without starting the interpreter
+ok 354 - a synchronous factory failure is reported without starting the interpreter
+  ---
+  duration_ms: 0.739132
+  type: 'test'
+  ...
+# Subtest: invalid factory results and asynchronous disposal fail clearly
+ok 355 - invalid factory results and asynchronous disposal fail clearly
+  ---
+  duration_ms: 115.148683
+  type: 'test'
+  ...
+# Subtest: dispose failure is reported and the session can still create a fresh next host
+ok 356 - dispose failure is reported and the session can still create a fresh next host
+  ---
+  duration_ms: 168.602275
+  type: 'test'
+  ...
+# Subtest: output limits stop a run before a following simulation request can mutate its host
+ok 357 - output limits stop a run before a following simulation request can mutate its host
+  ---
+  duration_ms: 70.56148
+  type: 'test'
+  ...
+# Subtest: source validation and already-aborted runs do not allocate simulation hosts
+ok 358 - source validation and already-aborted runs do not allocate simulation hosts
+  ---
+  duration_ms: 1.526895
+  type: 'test'
+  ...
+# Subtest: cancellation inside the host factory still disposes its returned host without running it
+ok 359 - cancellation inside the host factory still disposes its returned host without running it
+  ---
+  duration_ms: 0.604472
+  type: 'test'
+  ...
+# Subtest: cancellation inside a host callback suppresses its returned reply
+ok 360 - cancellation inside a host callback suppresses its returned reply
+  ---
+  duration_ms: 87.235078
+  type: 'test'
+  ...
+# Subtest: a non-coercible factory exception is reported without leaving the session running
+ok 361 - a non-coercible factory exception is reported without leaving the session running
+  ---
+  duration_ms: 68.683282
+  type: 'test'
+  ...
+# Subtest: a non-coercible operation exception is reported without leaving the session running
+ok 362 - a non-coercible operation exception is reported without leaving the session running
+  ---
+  duration_ms: 217.829575
+  type: 'test'
+  ...
+# Subtest: a non-coercible disposal exception is reported without leaving the session running
+ok 363 - a non-coercible disposal exception is reported without leaving the session running
+  ---
+  duration_ms: 172.288893
+  type: 'test'
+  ...
+# Subtest: the production worker carries a delayed host reply through its JavaScript ABI
+ok 364 - the production worker carries a delayed host reply through its JavaScript ABI
+  ---
+  duration_ms: 108.760924
+  type: 'test'
+  ...
+# Subtest: the production worker sends one atomic toggle request with a void acknowledgement
+ok 365 - the production worker sends one atomic toggle request with a void acknowledgement
+  ---
+  duration_ms: 109.617348
+  type: 'test'
+  ...
+# Subtest: a missing simulation ABI is rejected before the interpreter is called
+ok 366 - a missing simulation ABI is rejected before the interpreter is called
+  ---
+  duration_ms: 97.664756
+  type: 'test'
+  ...
+# Subtest: a unsupported zero simulation ABI is rejected before the interpreter is called
+ok 367 - a unsupported zero simulation ABI is rejected before the interpreter is called
+  ---
+  duration_ms: 140.58381
+  type: 'test'
+  ...
+# Subtest: a stale five-operation simulation ABI is rejected before the interpreter is called
+ok 368 - a stale five-operation simulation ABI is rejected before the interpreter is called
+  ---
+  duration_ms: 119.314507
+  type: 'test'
+  ...
+# Subtest: the production worker rejects a wrong run reply
+ok 369 - the production worker rejects a wrong run reply
+  ---
+  duration_ms: 82.865446
+  type: 'test'
+  ...
+# Subtest: the production worker rejects a wrong request reply
+ok 370 - the production worker rejects a wrong request reply
+  ---
+  duration_ms: 85.182251
+  type: 'test'
+  ...
+# Subtest: the production worker rejects a wrong version reply
+ok 371 - the production worker rejects a wrong version reply
+  ---
+  duration_ms: 74.104729
+  type: 'test'
+  ...
+# Subtest: the production worker rejects a invalid success value reply
+ok 372 - the production worker rejects a invalid success value reply
+  ---
+  duration_ms: 83.92036
+  type: 'test'
+  ...
+# Subtest: the production worker rejects a unknown error code reply
+ok 373 - the production worker rejects a unknown error code reply
+  ---
+  duration_ms: 66.658744
+  type: 'test'
+  ...
+# Subtest: the production worker rejects a missing result discriminator reply
+ok 374 - the production worker rejects a missing result discriminator reply
+  ---
+  duration_ms: 98.075238
+  type: 'test'
+  ...
+# Subtest: a malformed reply produces exactly one terminal record even as the pending hook rejects
+ok 375 - a malformed reply produces exactly one terminal record even as the pending hook rejects
+  ---
+  duration_ms: 101.062095
+  type: 'test'
+  ...
+# Subtest: digital pin operations produce fixed logical levels and timestamped traces
+ok 376 - digital pin operations produce fixed logical levels and timestamped traces
+  ---
+  duration_ms: 3.91504
+  type: 'test'
+  ...
+# Subtest: floating inputs refuse; pull-ups and explicit release have distinct semantics
+ok 377 - floating inputs refuse; pull-ups and explicit release have distinct semantics
+  ---
+  duration_ms: 1.234301
+  type: 'test'
+  ...
+# Subtest: output latch and input stimulus are independent, with no circuit contention claims
+ok 378 - output latch and input stimulus are independent, with no circuit contention claims
+  ---
+  duration_ms: 0.420952
+  type: 'test'
+  ...
+# Subtest: toggle inverts the retained electrical latch once without reading stimulus or moving time
+ok 379 - toggle inverts the retained electrical latch once without reading stimulus or moving time
+  ---
+  duration_ms: 0.797351
+  type: 'test'
+  ...
+# Subtest: scheduled stimuli apply in chronological and stable equal-time order
+ok 380 - scheduled stimuli apply in chronological and stable equal-time order
+  ---
+  duration_ms: 0.671427
+  type: 'test'
+  ...
+# Subtest: current-time scheduled inputs remain queued until an explicit zero delay
+ok 381 - current-time scheduled inputs remain queued until an explicit zero delay
+  ---
+  duration_ms: 0.37181
+  type: 'test'
+  ...
+# Subtest: trace limit refuses an entire time advance atomically, including due stimuli
+ok 382 - trace limit refuses an entire time advance atomically, including due stimuli
+  ---
+  duration_ms: 0.49014
+  type: 'test'
+  ...
+# Subtest: pin mode and write refusal at a trace limit do not change the completed trace
+ok 383 - pin mode and write refusal at a trace limit do not change the completed trace
+  ---
+  duration_ms: 0.77562
+  type: 'test'
+  ...
+# Subtest: time and queue limits preserve current time, trace and pending inputs
+ok 384 - time and queue limits preserve current time, trace and pending inputs
+  ---
+  duration_ms: 0.831074
+  type: 'test'
+  ...
+# Subtest: invalid pins, modes, levels and durations never coerce or silently clamp
+ok 385 - invalid pins, modes, levels and durations never coerce or silently clamp
+  ---
+  duration_ms: 1.178368
+  type: 'test'
+  ...
+# Subtest: constructor rejects invalid pin maps and unbounded resource options
+ok 386 - constructor rejects invalid pin maps and unbounded resource options
+  ---
+  duration_ms: 0.87219
+  type: 'test'
+  ...
+# Subtest: capabilities and trace snapshots cannot mutate the host
+ok 387 - capabilities and trace snapshots cannot mutate the host
+  ---
+  duration_ms: 0.615964
+  type: 'test'
+  ...
+# Subtest: reset retains configuration, clears stimuli and reproduces the same trace
+ok 388 - reset retains configuration, clears stimuli and reproduces the same trace
+  ---
+  duration_ms: 0.584817
+  type: 'test'
+  ...
+# Subtest: separate hosts have independent state; disposal is final and idempotent
+ok 389 - separate hosts have independent state; disposal is final and idempotent
+  ---
+  duration_ms: 1.969928
+  type: 'test'
+  ...
+# Subtest: structured source keeps case, strings and indentation while adding a source map
+ok 390 - structured source keeps case, strings and indentation while adding a source map
+  ---
+  duration_ms: 2.7032
+  type: 'test'
+  ...
+# Subtest: CRLF and standalone CR normalize to LF without adding a phantom final line
+ok 391 - CRLF and standalone CR normalize to LF without adding a phantom final line
+  ---
+  duration_ms: 0.273638
+  type: 'test'
+  ...
+# Subtest: an initial BOM is removed; a BOM inside a program is rejected
+ok 392 - an initial BOM is removed; a BOM inside a program is rejected
+  ---
+  duration_ms: 0.734935
+  type: 'test'
+  ...
+# Subtest: blank unnumbered lines retain editor line identity, including consecutive blanks
+ok 393 - blank unnumbered lines retain editor line identity, including consecutive blanks
+  ---
+  duration_ms: 0.270753
+  type: 'test'
+  ...
+# Subtest: explicit line numbers survive with blank separators mapped back to editor lines
+ok 394 - explicit line numbers survive with blank separators mapped back to editor lines
+  ---
+  duration_ms: 0.440819
+  type: 'test'
+  ...
+# Subtest: mixed numbering is rejected in either order and reports the physical editor line
+ok 395 - mixed numbering is rejected in either order and reports the physical editor line
+  ---
+  duration_ms: 0.262688
+  type: 'test'
+  ...
+# Subtest: duplicate, descending, zero and out-of-range numbers cannot corrupt source maps
+ok 396 - duplicate, descending, zero and out-of-range numbers cannot corrupt source maps
+  ---
+  duration_ms: 1.165434
+  type: 'test'
+  ...
+# Subtest: numeric prefixes have explicit semantics instead of guessed expression rewrites
+ok 397 - numeric prefixes have explicit semantics instead of guessed expression rewrites
+  ---
+  duration_ms: 0.636902
+  type: 'test'
+  ...
+# Subtest: Latin-1 literals round-trip as single bytes and Unicode is never silently truncated
+ok 398 - Latin-1 literals round-trip as single bytes and Unicode is never silently truncated
+  ---
+  duration_ms: 0.369516
+  type: 'test'
+  ...
+# Subtest: source control bytes cannot enter the loader while ordinary tabs remain intact
+ok 399 - source control bytes cannot enter the loader while ordinary tabs remain intact
+  ---
+  duration_ms: 0.593152
+  type: 'test'
+  ...
+# Subtest: raw byte limit includes generated line number but does not approximate token compression
+ok 400 - raw byte limit includes generated line number but does not approximate token compression
+  ---
+  duration_ms: 3.588563
+  type: 'test'
+  ...
+# Subtest: line numbering limit counts blank physical lines and ignores the terminating newline
+ok 401 - line numbering limit counts blank physical lines and ignores the terminating newline
+  ---
+  duration_ms: 88.505058
+  type: 'test'
+  ...
+# Subtest: source diagnostics carry stable code, filename, line and column
+ok 402 - source diagnostics carry stable code, filename, line and column
+  ---
+  duration_ms: 5.640533
+  type: 'test'
+  ...
+# Subtest: a valid build stages the fixed layout with matching SHA256SUMS
+ok 403 - a valid build stages the fixed layout with matching SHA256SUMS
+  ---
+  duration_ms: 10.590875
+  type: 'test'
+  ...
+# Subtest: a tampered binary, a wrong licence or a mismatched tag is refused before writing
+ok 404 - a tampered binary, a wrong licence or a mismatched tag is refused before writing
+  ---
+  duration_ms: 6.512081
+  type: 'test'
+  ...
+# Subtest: missing digest cannot authorize changed crispbasic.mjs
+ok 405 - missing digest cannot authorize changed crispbasic.mjs
+  ---
+  duration_ms: 1.537745
+  type: 'test'
+  ...
+# Subtest: mismatched digest rejects changed crispbasic.mjs
+ok 406 - mismatched digest rejects changed crispbasic.mjs
+  ---
+  duration_ms: 1.618595
+  type: 'test'
+  ...
+# Subtest: missing digest cannot authorize changed crispbasic.wasm
+ok 407 - missing digest cannot authorize changed crispbasic.wasm
+  ---
+  duration_ms: 1.586806
+  type: 'test'
+  ...
+# Subtest: mismatched digest rejects changed crispbasic.wasm
+ok 408 - mismatched digest rejects changed crispbasic.wasm
+  ---
+  duration_ms: 1.435425
+  type: 'test'
+  ...
+# Subtest: missing digest cannot authorize changed BBCSDL-LICENSE.txt
+ok 409 - missing digest cannot authorize changed BBCSDL-LICENSE.txt
+  ---
+  duration_ms: 1.705376
+  type: 'test'
+  ...
+# Subtest: mismatched digest rejects changed BBCSDL-LICENSE.txt
+ok 410 - mismatched digest rejects changed BBCSDL-LICENSE.txt
+  ---
+  duration_ms: 1.377718
+  type: 'test'
+  ...
+# Subtest: missing digest cannot authorize changed licenses/EMSCRIPTEN-LICENSE.txt
+ok 411 - missing digest cannot authorize changed licenses/EMSCRIPTEN-LICENSE.txt
+  ---
+  duration_ms: 2.910935
+  type: 'test'
+  ...
+# Subtest: mismatched digest rejects changed licenses/EMSCRIPTEN-LICENSE.txt
+ok 412 - mismatched digest rejects changed licenses/EMSCRIPTEN-LICENSE.txt
+  ---
+  duration_ms: 0.867691
+  type: 'test'
+  ...
+# Subtest: missing digest cannot authorize changed licenses/EMSCRIPTEN-AUTHORS.txt
+ok 413 - missing digest cannot authorize changed licenses/EMSCRIPTEN-AUTHORS.txt
+  ---
+  duration_ms: 1.01779
+  type: 'test'
+  ...
+# Subtest: mismatched digest rejects changed licenses/EMSCRIPTEN-AUTHORS.txt
+ok 414 - mismatched digest rejects changed licenses/EMSCRIPTEN-AUTHORS.txt
+  ---
+  duration_ms: 13.603168
+  type: 'test'
+  ...
+# Subtest: missing digest cannot authorize changed licenses/MUSL-COPYRIGHT.txt
+ok 415 - missing digest cannot authorize changed licenses/MUSL-COPYRIGHT.txt
+  ---
+  duration_ms: 3.326868
+  type: 'test'
+  ...
+# Subtest: mismatched digest rejects changed licenses/MUSL-COPYRIGHT.txt
+ok 416 - mismatched digest rejects changed licenses/MUSL-COPYRIGHT.txt
+  ---
+  duration_ms: 1.051262
+  type: 'test'
+  ...
+# Subtest: missing digest cannot authorize changed licenses/COMPILER-RT-LICENSE.txt
+ok 417 - missing digest cannot authorize changed licenses/COMPILER-RT-LICENSE.txt
+  ---
+  duration_ms: 1.021588
+  type: 'test'
+  ...
+# Subtest: mismatched digest rejects changed licenses/COMPILER-RT-LICENSE.txt
+ok 418 - mismatched digest rejects changed licenses/COMPILER-RT-LICENSE.txt
+  ---
+  duration_ms: 0.901995
+  type: 'test'
+  ...
+# Subtest: missing digest cannot authorize changed licenses/LIBC-SOURCE-NOTICES.txt
+ok 419 - missing digest cannot authorize changed licenses/LIBC-SOURCE-NOTICES.txt
+  ---
+  duration_ms: 1.253969
+  type: 'test'
+  ...
+# Subtest: mismatched digest rejects changed licenses/LIBC-SOURCE-NOTICES.txt
+ok 420 - mismatched digest rejects changed licenses/LIBC-SOURCE-NOTICES.txt
+  ---
+  duration_ms: 1.25991
+  type: 'test'
+  ...
+# Subtest: malformed digest records are refused before output is created
+ok 421 - malformed digest records are refused before output is created
+  ---
+  duration_ms: 7.16281
+  type: 'test'
+  ...
+# Subtest: an absent licence record cannot authorize a changed licence
+ok 422 - an absent licence record cannot authorize a changed licence
+  ---
+  duration_ms: 1.869301
+  type: 'test'
+  ...
+# Subtest: a failed restaging preserves every previously staged byte
+ok 423 - a failed restaging preserves every previously staged byte
+  ---
+  duration_ms: 2.858077
+  type: 'test'
+  ...
+# Subtest: Windows native tool lookup resolves explicit SDK clang and linker .exe suffixes
+ok 424 - Windows native tool lookup resolves explicit SDK clang and linker .exe suffixes
+  ---
+  duration_ms: 6.695903
+  type: 'test'
+  ...
+# Subtest: Windows executable discovery respects native PATHEXT order and case-insensitive environment keys
+ok 425 - Windows executable discovery respects native PATHEXT order and case-insensitive environment keys
+  ---
+  duration_ms: 0.367573
+  type: 'test'
+  ...
+# Subtest: Windows native lookup keeps .exe available when PATHEXT contains only script handlers
+ok 426 - Windows native lookup keeps .exe available when PATHEXT contains only script handlers
+  ---
+  duration_ms: 0.65692
+  type: 'test'
+  ...
+# Subtest: quoted Windows PATH directories are paths and do not become shell command text
+ok 427 - quoted Windows PATH directories are paths and do not become shell command text
+  ---
+  duration_ms: 0.241208
+  type: 'test'
+  ...
+# Subtest: relative Windows tool paths resolve before the child changes into its staging directory
+ok 428 - relative Windows tool paths resolve before the child changes into its staging directory
+  ---
+  duration_ms: 0.281563
+  type: 'test'
+  ...
+# Subtest: Windows emcc.bat runs its sibling Python entry point without interpreting arguments
+ok 429 - Windows emcc.bat runs its sibling Python entry point without interpreting arguments
+  ---
+  duration_ms: 0.915259
+  type: 'test'
+  ...
+# Subtest: Windows embuilder SDK wrappers preserve paths and argv through native Python
+ok 430 - Windows embuilder SDK wrappers preserve paths and argv through native Python
+  ---
+  duration_ms: 1.569664
+  type: 'test'
+  ...
+# Subtest: Windows embuilder refuses a missing requested wrapper or Python entry point
+ok 431 - Windows embuilder refuses a missing requested wrapper or Python entry point
+  ---
+  duration_ms: 1.768354
+  type: 'test'
+  ...
+# Subtest: Windows em-config SDK wrappers preserve paths and argv through native Python
+ok 432 - Windows em-config SDK wrappers preserve paths and argv through native Python
+  ---
+  duration_ms: 2.639341
+  type: 'test'
+  ...
+# Subtest: Windows em-config refuses a missing requested wrapper or Python entry point
+ok 433 - Windows em-config refuses a missing requested wrapper or Python entry point
+  ---
+  duration_ms: 0.429057
+  type: 'test'
+  ...
+# Subtest: bare emcc searches PATH for the Python entry point on Windows
+ok 434 - bare emcc searches PATH for the Python entry point on Windows
+  ---
+  duration_ms: 0.435118
+  type: 'test'
+  ...
+# Subtest: explicit Windows emcc.py and configured PYTHON retain the complete paths
+ok 435 - explicit Windows emcc.py and configured PYTHON retain the complete paths
+  ---
+  duration_ms: 0.20468
+  type: 'test'
+  ...
+# Subtest: Windows emcc.cmd is only a locator for the sibling Python source
+ok 436 - Windows emcc.cmd is only a locator for the sibling Python source
+  ---
+  duration_ms: 0.207285
+  type: 'test'
+  ...
+# Subtest: Windows Python launcher fallback selects Python 3 explicitly
+ok 437 - Windows Python launcher fallback selects Python 3 explicitly
+  ---
+  duration_ms: 0.595525
+  type: 'test'
+  ...
+# Subtest: an explicit unavailable EMSDK_PYTHON is diagnosed instead of silently choosing another interpreter
+ok 438 - an explicit unavailable EMSDK_PYTHON is diagnosed instead of silently choosing another interpreter
+  ---
+  duration_ms: 0.44731
+  type: 'test'
+  ...
+# Subtest: missing Emscripten entry point or explicitly named wrapper is diagnosed before spawn
+ok 439 - missing Emscripten entry point or explicitly named wrapper is diagnosed before spawn
+  ---
+  duration_ms: 0.691023
+  type: 'test'
+  ...
+# Subtest: arbitrary Windows batch and Python tools never enable shell execution
+ok 440 - arbitrary Windows batch and Python tools never enable shell execution
+  ---
+  duration_ms: 0.379244
+  type: 'test'
+  ...
+# Subtest: explicit emcc.exe remains a native launcher while retaining Emscripten flag recognition
+ok 441 - explicit emcc.exe remains a native launcher while retaining Emscripten flag recognition
+  ---
+  duration_ms: 0.243703
+  type: 'test'
+  ...
+# Subtest: POSIX compiler commands preserve argv and normalize explicit relative paths
+ok 442 - POSIX compiler commands preserve argv and normalize explicit relative paths
+  ---
+  duration_ms: 0.213015
+  type: 'test'
+  ...
+# Subtest: POSIX linker lookup requires an executable file and returns its absolute path
+ok 443 - POSIX linker lookup requires an executable file and returns its absolute path
+  ---
+  duration_ms: 0.28529
+  type: 'test'
+  ...
+# Subtest: tool command contracts reject malformed executable and argument values
+ok 444 - tool command contracts reject malformed executable and argument values
+  ---
+  duration_ms: 0.244254
+  type: 'test'
+  ...
+# Subtest: VDU replay snapshots all byte values and embeds its independent identity receipt
+ok 445 - VDU replay snapshots all byte values and embeds its independent identity receipt
+  ---
+  duration_ms: 102.994951
+  type: 'test'
+  ...
+# Subtest: empty and partial-command captures remain byte-exact resources
+ok 446 - empty and partial-command captures remain byte-exact resources
+  ---
+  duration_ms: 75.116299
+  type: 'test'
+  ...
+# Subtest: bounded byte-only input and explicit replay options reject unsuitable contracts
+ok 447 - bounded byte-only input and explicit replay options reject unsuitable contracts
+  ---
+  duration_ms: 2.279302
+  type: 'test'
+  ...
+# Subtest: replay refuses to replace its original capture or symlink and hard-link aliases
+ok 448 - replay refuses to replace its original capture or symlink and hard-link aliases
+  ---
+  duration_ms: 37.609675
+  type: 'test'
+  ...
+# Subtest: CLI packages raw files and emits a parseable replay receipt
+ok 449 - CLI packages raw files and emits a parseable replay receipt
+  ---
+  duration_ms: 52.556298
+  type: 'test'
+  ...
+# Subtest: CLI errors preserve inputs and reject oversized files before packaging
+ok 450 - CLI errors preserve inputs and reject oversized files before packaging
+  ---
+  duration_ms: 16.545341
+  type: 'test'
+  ...
+1..450
+# tests 466
+# suites 0
+# pass 464
+# fail 1
+# cancelled 0
+# skipped 1
+# todo 0
+# duration_ms 34447.692688

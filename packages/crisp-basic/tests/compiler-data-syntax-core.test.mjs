@@ -114,7 +114,8 @@ test('deferred DATA errors preserve explicit indirection, continuation and whole
         'READ n%\nEND\nDATA !P%\n',
         'READ n%\nEND\nDATA 1\\\n',
         'READ s$\nEND\nDATA "literal"\\\n',
-        'READ n%\nEND\nDATA missing()\n'
+        'READ n%\nEND\nDATA missing()\n',
+        'READ n%\nEND\nDATA a().b()\n'
     ]) {
         assert.throws(() => compileSource(source), error => error instanceof CompileError && error.line === 3);
     }

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "scope": "Original independently discovered counterexample preserved from the observation transcript after executor outage; not reconstructed raw test output",
+  "source": "10 GOTO 90\n20 IF 0+\\\n50 \\0+\\\n90 \\0 THEN\n100 PRINT \"yes\"\n110 ELSE\n120 PRINT \"no\"\n130 ENDIF\n140 PRINT \"tail\"\n150 END\n",
+  "initialImplementation": "497170ec2f1d77c9dff5f3b865bf46a6677a9091",
+  "nativeAndWasmReferences": {
+    "observedErrorCode": 55,
+    "observedMessage": "Missing \\",
+    "observedBasicLine": 100
+  },
+  "initialGeneratedHostC": {
+    "observedStatus": 0,
+    "observedStdout": "yes\r\ntail\r\n"
+  },
+  "boundaryCorrection": "786ecdd64e207fcca05934bddecafc683cbf6c73",
+  "correctionContract": "Static entry into a later block-IF header record is unsupported-jump at compilation; computed entry terminates with source-line unsupported-jump. Exact partial-record reference semantics are not implemented.",
+  "rawLocalProbeFiles": [
+    "/tmp/crispbasic-block-if-jump-probe.mjs",
+    "/tmp/crispbasic-block-if-jump-probe.json"
+  ],
+  "rawLogStatus": "Unavailable with the disconnected executor; no claim that the raw files are included or that correction C execution has passed."
+}

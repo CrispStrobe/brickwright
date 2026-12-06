@@ -1,23 +1,23 @@
 # Building and running the IDE
 
-Status: 3 December 2026.
+Status as of 5 December 2026.
 
-CrispBASIC can build the native BBCSDL graphical host, stage the unchanged
-BASIC-written SDLIDE and package that stage with `bundle:ide`. The recorded
-Linux x64 directory and relocated-package workflows pass 13 and 16 checks:
-open, edit, exact save, run, return to the editor, normal quit and uninstrumented
-reopen/run. [PR #79](https://github.com/CrispStrobe/crispbasic/pull/79) adds this
-package route while retaining the directory route. Native macOS/Windows package
-qualification remains open. The independent BASIC-to-C compiler still refuses
-the complete SDLIDE and TouchIDE.
+CrispBASIC supports an interpreter-backed SDLIDE package and a separate
+native compiled route for SDLIDE and TouchIDE. Choose the interpreter
+package to run the original SDLIDE program, or the compiled build to run
+the editors as native code against the pinned BBCSDL SDL host.
 
-Three separate deliverables matter here:
-
-| Deliverable | Current position |
+| Route | Verified behavior |
 | --- | --- |
-| Native graphical interpreter | Buildable for the seven native targets below; existing SDL application gates exercise their host and packaging contracts. |
-| IDE running on that interpreter | A verified development directory and native package route preserve the original SDLIDE bytes. Linux x64 has recorded directory and relocated-package editing-lifecycle evidence; full menus, debugger/add-ins, other-OS installed execution and release delivery remain open. |
-| IDE compiled independently to C/native code | Both unchanged IDEs are refused on every audited compiler route. Embedding the interpreter with BASIC source does not establish this capability. |
+| Interpreter-backed SDLIDE | Linux x64 recorded 13 directory and 16 relocated-package checks, including open, edit, exact save, Run, return, quit and uninstrumented reopen/run. [PR #79](https://github.com/CrispStrobe/crispbasic/pull/79) |
+| Compiled SDLIDE and TouchIDE on Linux x64 | Both editors edited, saved and ran the fixture headlessly. The saves matched the expected 233 bytes and TouchIDE created the 107-byte starter file. [Linux replay](../validation/ide-runtime-qualification-20261205/linux-combined-replay.json) |
+| Compiled SDLIDE and TouchIDE on macOS arm64 | Both editors build as ad-hoc signed Finder previews with the opt-in reference fonts. Local headless checks cover edit, save and Run in both editors, SDLIDE breakpoints and stepping, readable menus in light and dark mode, the PRINT tooltip and TouchIDE file operations. [Build and verification](../validation/ide-e2e-20261204/README.md#finder-previews-on-macos) |
+| Web and other native targets | The SDL host has separate packaging and runtime checks. Full compiled IDE execution on web and Windows remains a separate qualification goal. |
+
+For the macOS compiled previews, follow the linked build sequence with
+`--readable-menus`. The two native SDL test commands default to the dummy
+video driver on macOS. Their command lines and the IDE interaction probes
+are listed in the [headless reproduction steps](../validation/ide-e2e-20261204/README.md#reproduce).
 
 The [source lock](../ide/upstream.lock.json) identifies SDLIDE and TouchIDE at
 BBCSDL commit `6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f`. It is an audit inventory
@@ -369,6 +369,54 @@ replace the normal platform builds.
 
 ## Independent compiler boundary
 
+### December 4 baseline (`work/ide-e2e-20261204`)
+
+`node scripts/audit-ide.mjs` now emits C for both unchanged IDEs on exactly one
+route, native `native-bbcsdl` with file I/O and native graphics: 2 of 74
+attempts. The other 72 refuse. SDLIDE's 36 refuse at 17:1
+(`unsupported-memory-profile`): `HIMEM = PAGE + &1000000` needs hosted memory
+profile 1, which no compact, board, WASM or `lx*` target has, and binary64 has
+no exact address contract. TouchIDE's 36 refuse at 9:4 (`unsupported-sys-call`):
+`SYS("SDL_IsChromebook")` needs the native SDL provider, and binary64 cannot hold
+native addresses.
+
+The two emitted programs were linked and run on macOS arm64 against the pinned
+BBCSDL renderer. Results are in the
+[end-to-end record](../validation/ide-e2e-20261204/README.md):
+
+| | SDLIDE | TouchIDE |
+| --- | --- | --- |
+| C / binary | 11.1 MB / 2.47 MB, 0 warnings | 4.1 MB / 0.90 MB, 0 warnings |
+| `cc -Os` time | 30 s (71 s under heavy load) | 14 s (33 s) |
+| Drawn and driven | main window, `-t` file load, F9 `*RUN @lib$+"../bbcsdl"` child run, Cmd+Q quit | file list, selection, file menu, Edit listing, CHAIN run (exit 7) |
+| Against the reference | same screens; child output identical | `chained.bmp` byte-identical; start-up VDU stream an exact prefix (redraw count differs) |
+
+Running them needs the opt-in reference font layer (`npm run stage:sdl-fonts`).
+Without it, `*FONT` raises 246 No such font, as a reference installation without
+its `lib/` fonts does. The December 4 run recorded these gaps:
+
+- slow renderer round trips (start-up, and ON TIME handlers that make many
+  requests per tick);
+- the absent SDLIDE keyword database in the renderer layout;
+- input paths that were not exercised (mouse, touch, debugger, saving);
+- no Linux or Windows run.
+
+
+The [December 4 HIMEM audit](../validation/ide-himem-20261204/ide-audit.json)
+covers 36 catalog targets plus native binary64. `*ESC OFF`, `*SYS 4` and
+`*KEY 2 #` (14–16) compile where a graphics host exists, and
+`HIMEM = PAGE + &1000000` (17) compiles through hosted memory profile 1 on the
+native `native-bbcsdl` route. That route now stops at the Windows-branch
+`SYS "SetWindowText", @hwnd%, Title$` at physical 41:1. The other 36 SDLIDE
+attempts stop at 17:1 with `unsupported-memory-profile`. The
+[record-join audit](../validation/ide-onclose-20261204/ide-audit.json) admits
+TouchIDE's continued `ON CLOSE`/`ON ERROR` handlers, its continued `WHEN` and
+its continued `SYS ... TO`. Its whole-file continuation scan now completes. All 37
+TouchIDE routes stop at the OS call `SYS("SDL_IsChromebook")` at 9:4;
+`ON CLOSE` itself refuses as `unsupported-event-handler`. Both original files
+retain their locked hashes. The runnable native SDLIDE package uses the interpreter-backed
+route described above.
+
 Reproduce the unchanged-source audit after acquiring the pinned BBCSDL tree:
 
 ```sh
@@ -377,20 +425,55 @@ npm run --silent audit:ide -- --upstream .build/BBCSDL > .build/ide-audit.json
 
 The [audit script](../scripts/audit-ide.mjs) verifies each locked binary's size
 and SHA-256, decodes it outside the independent compiler, and attempts C
-generation for all 36 current catalog targets plus native `binary64`: **74
-attempts, 74 refusals, no emitted C**. This refreshed
-[audit](../validation/ide-packaging-20261203/validation/ide-audit-current-main.json)
-includes the independently merged EM22 route; the earlier 35-target/72-attempt
-receipt remains historical evidence. Native probes enable the existing file-I/O
-and graphics opt-ins. Both IDEs pass interpreter source preparation.
+generation for every catalog target plus native `binary64`. The historical
+[#79 audit](../validation/ide-packaging-20261203/validation/ide-audit-current-main.json)
+has 36 catalog targets, including EM22: **74 attempts, 74 refusals, no emitted
+C**. Its native probes enable file-I/O and graphics; both IDEs pass interpreter
+source preparation. The earlier 35-target/72-attempt receipt is also historical.
+Neither snapshot qualifies the later #80 compiler changes. Their historical
+first diagnostics remain preserved below.
 
-| Unchanged program | First compiler refusal |
+| Unchanged program | First compiler refusal in the historical #79 audit |
 | --- | --- |
 | SDLIDE | `unsupported-syntax`, physical line 4882, column 52: the `%` in the numeric-named structure field declaration `DIM pal{0%(15)}`. |
 | TouchIDE | `unsupported-continuation`, physical line 397, column 64: its continued `ON CLOSE LOCAL IF ...` handler is outside the compiled continuation subset. |
 
-These are first diagnostics, not a complete list of missing language/runtime
-features. Fixing either first refusal does not establish whole-IDE compilation.
+The [#80 candidate audit](../validation/ide-compiler-layout-20261203/ide-audit-candidate.json)
+repeats all 74 attempts against the same locked originals: **74 refusals, zero
+emitted C**, with both interpreter preparations accepted. All 16 recorded
+source-input hashes were checked unchanged before and after the audit.
+
+| Unchanged program | First compiler refusal in the candidate audit |
+| --- | --- |
+| SDLIDE | `unsupported-continuation`, physical/BASIC line 1866, column 67: a continued `IF` is outside the compiled continuation subset. The historical numeric-member lexical refusal is removed. |
+| TouchIDE | `unsupported-continuation`, physical/BASIC line 397, column 64: the continued `ON` handler remains outside the compiled continuation subset. |
+
+These are whole-file scanner diagnostics, not the earliest source-order
+dependencies. SDLIDE already uses OS commands at physical line 14 and
+interpreter-memory names at 17; TouchIDE uses an OS command at 6 and SYS at 9.
+Fixing a later scanner refusal may therefore expose an earlier parser refusal.
+It does not establish whole-IDE compilation.
+
+The #80 member-name implementation preserves exact spellings, arrays, nested
+structures, strings, prototypes, parameters and dimensioned scope. Its value
+model admits `pal.0%(5)` without claiming a native address for `pal{}`. Typed
+nested reference chains and whitespace separating numeric reference paths are
+explicitly refused. Outer declarations require an unsuffixed adjacent `name{`
+and, for structure arrays, adjacent `{(`. `@` names remain outside the new
+surface; binary64 numeric `%%` members are admitted on the native and WASM
+routes and refused only on binary64 board routes. Numeric DATA structure references retain a conservative
+source-wide refusal when any numeric READ is present; quoted literals and
+string-only literal DATA have their separate supported behavior.
+
+Active undimensioned LOCAL structure use has an explicit, untrappable runtime
+unsupported diagnostic, except direct prototype use retains Bad DIM (10).
+Ordinary missing/null PRIVATE/restored-null member lookup retains No such
+variable (26). These boundaries are specified in the
+[compiler guide](../COMPILER.md#digit-leading-structure-members-and-lookup-boundaries);
+they do not imply compatibility for undefined interpreter memory behavior.
+The current-head hosted qualification gate remains pending; this audit neither
+links an IDE nor executes a generated IDE application.
+
 Further work must preserve the originals and qualify their event handling,
 library/native interfaces, memory operations and program-launch behavior in
 bounded slices. The compact MCU/retro profiles retain their existing resource

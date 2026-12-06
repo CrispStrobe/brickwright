@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import {CANONICAL_COMPACT_TARGETS} from './fixtures/compiler-target-cases.mjs';
 import assert from 'node:assert/strict';
 import {writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
@@ -25,7 +26,8 @@ test('whole-array expressions emit on each C99 route and explicitly refuse compa
             assert.equal(result.metadata.independentImplementation, true); c99++;
         }
     }
-    assert.equal(c99, 21); assert.equal(compact, 15);
+    assert.equal(c99, 21);
+    assert.equal(compact, CANONICAL_COMPACT_TARGETS.length);
 });
 
 test('invalid dot operands, scalar-context arrays and unqualified FN lookup stay source mapped', () => {
@@ -54,7 +56,8 @@ test('matrix destination ranks keep the C99 routes and compact refusal boundary'
             assert.match(result.c, /cb_array_expression_dot\(/); c99++;
         }
     }
-    assert.equal(c99, 21); assert.equal(compact, 15);
+    assert.equal(c99, 21);
+    assert.equal(compact, CANONICAL_COMPACT_TARGETS.length);
 });
 
 test('MOD array norm retains the explicit compact real-number boundary', () => {
@@ -83,7 +86,7 @@ for (const numericProfile of ['native-bbcsdl', 'binary64']) {
             if (process.platform === 'linux') flags.push('-fno-pie', '-no-pie');
         }
         const directory = await workspace(t);
-        for (const fixture of matrixDestinationCases.filter(fixture => numericProfile !== 'binary64' || !fixture.nativeOnly)) {
+        for (const fixture of matrixDestinationCases) {
             const result = await execute(await build(directory, fixture.source, flags, numericProfile));
             assert.equal(result.status, 0, `${fixture.name}: ${result.stderr}`);
             assert.deepEqual(result.stdout, Buffer.from(fixture.output, 'latin1'), fixture.name);

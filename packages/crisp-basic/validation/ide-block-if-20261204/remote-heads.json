@@ -1,0 +1,1020 @@
+{
+  "main": "7d4e5a5e2db456eb9a9e294c439541b0afc4c173",
+  "pr81": "d719fac81baf1fae9a06ed9562463e2ab8518062",
+  "branches": [
+    {
+      "branch": "audit/bbcsdl-compatibility-20261128",
+      "sha": "b5870fb0e5afaa18d310e25f5d5c0b42882d21a7",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "audit/compiler-semantics-20261128",
+      "sha": "218ae611d7881d52b4e943485370eeb477cd393b",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "audit/parser-syntax-20261128",
+      "sha": "434f05dcd1c3b58b727eb3d097ad9290566d6af1",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "audit/repository-corpus-20261128",
+      "sha": "d83a1e55e55b9dd9e652e544f9260d579bc28248",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "brickwright-macos-intake",
+      "sha": "824a04adb6599c670b0bf6c00784b1bc933d5dcc",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "brickwright-mirror",
+      "sha": "a297da88e0bf7046103ba4c1f0732b83a6fcfbcb",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "ci/scoped-qualification-20261129",
+      "sha": "4a9fbe633588674231cc4a426f68d11556d37573",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "codex/ack-language-plan-20261129",
+      "sha": "86abfbbac0aa38324ac2e39bb36c035abbab1d64",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "diagnostic/crisp-win-record",
+      "sha": "f1a0ca7411bdfe7e2e6e1a3a6fb0835a94c66668",
+      "inMain": false,
+      "inPr81": false
+    },
+    {
+      "branch": "docs/changelog-and-v2-roadmap-20261202",
+      "sha": "1bbe7b215dd8d464448bbaa7ca731dcc9011fcd7",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "docs/matrix-qualification-followthrough-20261202",
+      "sha": "c8bd5e9e5b8313a0b134a1643b782de760d1ce95",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "docs/qualified-main-followthrough-20261202",
+      "sha": "d4a2e44161ebac5f0f8b7ded6ab9b65a0d968852",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "docs/qualified-target-gates-20261201",
+      "sha": "9db56cc7d748187afd5429913c0d68d8993cb4b3",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "docs/readme-refresh-20261202",
+      "sha": "ffaa07d4f56bb76da5e69d66860c73389288ea07",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "docs/roadmap-record-qualification-review-20261202",
+      "sha": "1bbe7b215dd8d464448bbaa7ca731dcc9011fcd7",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "docs/shared-em-64bit-roadmap-20261203",
+      "sha": "74380c1b856c11efbe19cc7432fcb3d50e8ea30c",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "evidence/array-data-errors-20261203",
+      "sha": "927c5800345b39e0c124cad82c499ab5036631b9",
+      "inMain": false,
+      "inPr81": false
+    },
+    {
+      "branch": "evidence/array-data-final-20261203",
+      "sha": "22f41d2157fd474398303acd7b9759ce752158ae",
+      "inMain": false,
+      "inPr81": false
+    },
+    {
+      "branch": "evidence/combined-qualification-20261202",
+      "sha": "b578fdc2513b0a5959622d7169cbc6c41c53b256",
+      "inMain": false,
+      "inPr81": false
+    },
+    {
+      "branch": "evidence/compiled-sdl-interaction-20261130",
+      "sha": "c931259de5361698117beeefed6e98d8d2708ba5",
+      "inMain": false,
+      "inPr81": false
+    },
+    {
+      "branch": "evidence/compiler-followthrough-20261202",
+      "sha": "fcc8b8e9818de3998e88cb6325267a7a5cfc10f9",
+      "inMain": false,
+      "inPr81": false
+    },
+    {
+      "branch": "evidence/compiler-main-boards-20261128",
+      "sha": "4faf7539acec5d96bc30ba8c4649cb0b58a28f5c",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "evidence/compiler-target-qualification-20261129-39c727fe",
+      "sha": "843cd8f7840791393c1c7c6afd8008aa814f4d93",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "evidence/consuming-value-followthrough-20261203",
+      "sha": "86822e0d2be32dda74daab8378a2682adf82d3da",
+      "inMain": false,
+      "inPr81": false
+    },
+    {
+      "branch": "evidence/continuation-error-lines-20261202",
+      "sha": "d2bae485c117a428e49b659400c29ae9af71ea69",
+      "inMain": false,
+      "inPr81": false
+    },
+    {
+      "branch": "evidence/continuation-followthrough-20261202",
+      "sha": "6d058907436865b15b64f4d1c2dae4341eb963ff",
+      "inMain": false,
+      "inPr81": false
+    },
+    {
+      "branch": "evidence/debug-basic-lines-20261202",
+      "sha": "d7316ee8d5e11a1cfd709713fe14eb8e265c871e",
+      "inMain": false,
+      "inPr81": false
+    },
+    {
+      "branch": "evidence/debug-release-followthrough-20261202",
+      "sha": "67836831557eaa374d3ed0ed92c0177bc0f7e726",
+      "inMain": false,
+      "inPr81": false
+    },
+    {
+      "branch": "evidence/error-identity-parity-20261202",
+      "sha": "6c9e451cc6e2cc21b12bf84da6f0d3022bafd563",
+      "inMain": false,
+      "inPr81": false
+    },
+    {
+      "branch": "evidence/expression-em44-followthrough-20261203",
+      "sha": "a57309d65ff7e30df46af04e85ffd8bb64811b7f",
+      "inMain": false,
+      "inPr81": false
+    },
+    {
+      "branch": "evidence/file-record-oracle-20261202",
+      "sha": "1514268f56a7ea6e05084596d856e725fe5e4f5f",
+      "inMain": false,
+      "inPr81": false
+    },
+    {
+      "branch": "evidence/file-record-reconciliation-20261202",
+      "sha": "4ccf7eccdcef1b7bec20e507790ff9654aa5dc6a",
+      "inMain": false,
+      "inPr81": false
+    },
+    {
+      "branch": "evidence/ide-block-if-offline-review-20261203",
+      "sha": "ff7603c61491dfea095a428e5aa479d496722604",
+      "inMain": false,
+      "inPr81": true
+    },
+    {
+      "branch": "evidence/ide-build-audit-20261203",
+      "sha": "478b93f2588b0162cad7cdc4fee82bfe7372d1f4",
+      "inMain": false,
+      "inPr81": false
+    },
+    {
+      "branch": "evidence/ide-package-qualification-20261203",
+      "sha": "6b571fc16876d07550b9bbb6be7e211994d56036",
+      "inMain": false,
+      "inPr81": false
+    },
+    {
+      "branch": "evidence/independent-targets-20261129-344c1b4",
+      "sha": "7e300428efef5d153f16c168a5e1f4c97b9a863b",
+      "inMain": false,
+      "inPr81": false
+    },
+    {
+      "branch": "evidence/matrix-destinations-20261202",
+      "sha": "b7e6da3835f0b6d1e04b16ed6a0865ccae4cb1f7",
+      "inMain": false,
+      "inPr81": false
+    },
+    {
+      "branch": "evidence/next-wave-integration-20261202",
+      "sha": "08c2c640e59de51bfa3cdee94f951d0ecc856413",
+      "inMain": false,
+      "inPr81": false
+    },
+    {
+      "branch": "evidence/null-array-bindings-20261203",
+      "sha": "c55cf4ad776716d9080c9fde05b91674d08aab99",
+      "inMain": false,
+      "inPr81": false
+    },
+    {
+      "branch": "evidence/ordinary-call-ownership-20261203",
+      "sha": "5a418d63769ee6871be1c2aa17316f3e7d8529dd",
+      "inMain": false,
+      "inPr81": false
+    },
+    {
+      "branch": "evidence/scalar-structure-ownership-20261203",
+      "sha": "9b4f03816409159211fc28758a2b96cb34ea2420",
+      "inMain": false,
+      "inPr81": false
+    },
+    {
+      "branch": "evidence/sdl-live-platforms-20261130",
+      "sha": "10c0ef052a64626a269dfd4df034514e7f7b9f8f",
+      "inMain": false,
+      "inPr81": false
+    },
+    {
+      "branch": "feat/bundle-c99-compiler",
+      "sha": "550f8396fdb652a1a14e3635681244d2d21e59dc",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "feat/compiler-array-initializers-20261130",
+      "sha": "8ce972a63b125c175e66ca22aa83a2cbced7300a",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "feat/compiler-array-parameters-20261130",
+      "sha": "a08c3e47e171bf14e8b120f5e9238ab7e2ab27bd",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "feat/compiler-array-reductions-20261130",
+      "sha": "6fe615c0269d7f1c3ed19d56efa94bbcadbf678f",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "feat/compiler-continuations-20261130",
+      "sha": "48c8a0e5117b7349697ed3213b51f3cfe17cc398",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "feat/compiler-return-parameters-20261130",
+      "sha": "2de9f164755f9e283a6bef4bc0dbaef3fdca2905",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "feat/cowgol-target-parity-20261129",
+      "sha": "4fce04bf55990ac15da949f78adba841b0375fc4",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "feat/debug-basic-lines-20261202",
+      "sha": "6815a0ae957dc84b63a98ec187365305c2766445",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "feat/shared-graphics-platforms-20261130",
+      "sha": "05e8d32d55f84fbad58452584644c17b00befb4b",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "feat/standalone-board-target-pins",
+      "sha": "16351f740afdac21516bb06352169a7aafff1213",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "fix/array-runtime-types-20261203",
+      "sha": "8f4c67ca455c802ee62a453c19150a29bafade90",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "fix/auto-merge-qualification-20261201",
+      "sha": "e2f21d0bf6c64d9d41ac58524d8b6902721eebd1",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "fix/bbc-extension-parity-20261202",
+      "sha": "9bda2a03c98bfbb947b8e067ea864e63f3e44b49",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "fix/browser-catalog-em44-20261203",
+      "sha": "dafe55fdd5220496d2fbc58bb77e1754ef3faf00",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "fix/byte-swap-slice-20261128",
+      "sha": "2eecf2e3d0597d7d765d23ae17346dc01037ff7f",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "fix/ci-five-board-fixtures-20261128",
+      "sha": "46d2ce8813b85a3cf68b9680813213e62f452075",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "fix/cli-text-binary-routing-20261128",
+      "sha": "90203121bb9c120a2ba396a73839d59044db95e0",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "fix/compiler-format-control-20261128",
+      "sha": "90b568b0aa9078154848ce6292178f0b3eef4ee0",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "fix/compiler-function-result-types-20261129",
+      "sha": "63bef32214e8061e7cbd7dbfeb371921c753bcb7",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "fix/compiler-main-parity-20261128",
+      "sha": "0de5d73f3228f319d5ab23d0efbb0ce5cc7fc951",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "fix/compiler-string-semantics-20261129",
+      "sha": "4470081f2718c574b9d4d6b65568baabd822e59e",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "fix/compiler-validation-20261128",
+      "sha": "eff597d992898d5d604bb95486c1b10e13d5c4ce",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "fix/compiler-vector-return-20261202",
+      "sha": "6c6b2921d5e7175fd5ea1d3d6cf42bb0fb9442fc",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "fix/consuming-value-cleanup-20261203",
+      "sha": "d07131ab157fa03d221e24bdea86a991031c76ce",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "fix/continuation-error-lines-20261202",
+      "sha": "1f1702e0e491c56c9242714aa8c4b0e880895dbc",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "fix/corpus-parity-and-bbc-extensions",
+      "sha": "d7b4daf030eeb981832c8e5e6fa4f2eef1aa0c31",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "fix/corpus-target-qualification-20261129",
+      "sha": "39c727fef05f12e9497b38795a425fc0e914400a",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "fix/data-error-identities-20261202",
+      "sha": "25d610c60ac361ef4770edb85bb057741cfb6f17",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "fix/data-syntax-errors-20261203",
+      "sha": "8a6cb85070718284a6faa963ae640ea3a1fae551",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "fix/debug-cli-lifecycle-20261202",
+      "sha": "4e1c89435a477e12f9fe6ac3e95550362e714079",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "fix/debug-session-contract-20261202",
+      "sha": "14321d8442c66c4740c406d0d06d6901c4521cac",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "fix/em44-output-integrity-20261203",
+      "sha": "87fb34f0fc524f6ccef938463efb4c81ba1feea9",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "fix/error-identity-portable-20261202",
+      "sha": "061968c5b8aa63bb6105ca59007123dfe215fed1",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "fix/error-parity-followthrough-20261202",
+      "sha": "1f1702e0e491c56c9242714aa8c4b0e880895dbc",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "fix/error-scope-discard-20261202",
+      "sha": "6799a8c2acca995268dff7f49e50016e3484897b",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "fix/expression-temporaries-20261203",
+      "sha": "127ba538ed70442cf674648f7843942bbf3856ea",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "fix/hardware-wasm-selection-20261129",
+      "sha": "9d9a91b5a16a72de6f117ea69997d0b2c3d0ecb0",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "fix/host-file-io-contract-20261201",
+      "sha": "897f3d28b3259edca33eecfcd2d0b39a5ecb9a1f",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "fix/immutable-ci-base-20261202",
+      "sha": "989517c36d3f5519932241484fff5d8d71a5a5b6",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "fix/matrix-dot-dest-shapes-20261202",
+      "sha": "7f17d77ed3ca408f5659eaaa794edfdb292cbe47",
+      "inMain": false,
+      "inPr81": false
+    },
+    {
+      "branch": "fix/mingw-error-unwind-20261202",
+      "sha": "4429b13072b8e41dbf72274b72d0564f92723469",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "fix/optional-release-qualification-20261203",
+      "sha": "34ce40bb21a5ad87341563a6285ad58b577bd536",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "fix/ordinary-scalar-call-cleanup-20261203",
+      "sha": "6b995453adbcf1280fedb023eecda3f0828eb929",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "fix/portable-compiler-allocation-test",
+      "sha": "33698b435be1a90b58424414baa433ee308657bf",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "fix/private-string-bindings-20261202",
+      "sha": "583a8bf9d545ba3ad47086e393ffe290ab3f2c4a",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "fix/refuse-native-file-io-20261128",
+      "sha": "193495250f5a49d16c73eba15a71dde75ec970af",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "fix/release-integrity-20261129",
+      "sha": "a652223da76de5da4f542fe45f6333c541eb9b45",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "fix/release-lifecycle-npm10-20261202",
+      "sha": "38b29ef2d5979eda75f607c4b33548fcaa11aef3",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "fix/release-package-verification-20261202",
+      "sha": "3868d44b835d771ad22f675e0e7033166d5b6caf",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "fix/restore-error-profile-20261202",
+      "sha": "5fa18dc08e538102ebafa10df3843505fd25343f",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "fix/runtime-error-identities-20261202",
+      "sha": "708b2da6bc260be42f3a734ec1a50b4ce7e6782e",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "fix/scalar-structure-call-cleanup-20261203",
+      "sha": "f58c68b237264f61f5c2a299f742c6db8390cb6d",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "fix/sdl-launcher-portable-tests-20261202",
+      "sha": "e0bae415a26419ab31f455ba0363a81955d9cb2c",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "fix/sdl-launcher-signal-race-20261202",
+      "sha": "e0bae415a26419ab31f455ba0363a81955d9cb2c",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "fix/standalone-wasm-on-error",
+      "sha": "df8625c955c7e3c7b87cea988fa611dcc63217f6",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "fix/structure-redim-20261202",
+      "sha": "4d8771eb4f4b39c4e86817246d6b02fc9053ccae",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "fix/thorough-audit-remediation",
+      "sha": "89695da25f0cf565ac0ea039772c708641dbcf11",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "integration/all-worktrees-picobb-20261129",
+      "sha": "5e76e5ee270f289d3b4e18673747c857b7df7f00",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "integration/brickwright-compiler-20261130",
+      "sha": "5a0019894b58a4c3b9b9195e767033fd116c77b1",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "integration/crispbasic-20261129",
+      "sha": "ae0c05a32fbe88a1be00ed4a18e48f7107fee481",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "main",
+      "sha": "7d4e5a5e2db456eb9a9e294c439541b0afc4c173",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "pin/board-ata-revision",
+      "sha": "f0ec0a05cee0921373c14d7aa7228fb1be0930ac",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "pin/qualified-board-ata-cpm",
+      "sha": "14ed0be4345035d28ebdea5c37419065a224f3f0",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "qualification/compiler-array-parameters-evidence-20261130",
+      "sha": "fa05f3f2f95d33e6b4c61d9854be41ef6ba5532a",
+      "inMain": false,
+      "inPr81": false
+    },
+    {
+      "branch": "qualification/compiler-return-parameters-evidence-20261130",
+      "sha": "cc03baf61a60d30a6771e1c0a1b523e7dac52f0a",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "qualification/desktop-native-20261201",
+      "sha": "ee0c5aa84f949f770ba1371a9b6ef8d1182ebfcf",
+      "inMain": false,
+      "inPr81": false
+    },
+    {
+      "branch": "switchover",
+      "sha": "9b81f4e188137ca1b3d5f0574f37f43416928c29",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "test/compiler-extension-boards-20261128",
+      "sha": "299f962f317c75c651e15215fa0a352d18d8f1c4",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "test/debug-record-integration-20261202",
+      "sha": "ea7bd5924090d08c058a0215663a3079bbb75743",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "tests/consuming-value-cleanup-20261203",
+      "sha": "c84bc4bf8ff2f9f3ac8795300582eee447c94aca",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "tests/file-record-oracle-20261202",
+      "sha": "5ea2a00e45005ca5ed74e04bce607c7387cf94e0",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "validation/compiler-array-cpus-20261130",
+      "sha": "fa59e466915ff3e27f5d04b3d9515ba1f7ddbe66",
+      "inMain": false,
+      "inPr81": false
+    },
+    {
+      "branch": "validation/compiler-array-firmware-20261130",
+      "sha": "f17f5645c57c8fcabb6987e6d2779f96d55c3cba",
+      "inMain": false,
+      "inPr81": false
+    },
+    {
+      "branch": "validation/compiler-array-initializers-20261130",
+      "sha": "f7fb8b5d69bbddcf9755477f877bf8a5ea32c7b1",
+      "inMain": false,
+      "inPr81": false
+    },
+    {
+      "branch": "validation/compiler-array-reductions-20261130",
+      "sha": "c40860cab987ffd6f0598a8c1f522cc05ccf69e7",
+      "inMain": false,
+      "inPr81": false
+    },
+    {
+      "branch": "validation/compiler-continuations-20261130",
+      "sha": "72d28ffcc24fdae71ef7147b9d45c46586b959b0",
+      "inMain": false,
+      "inPr81": false
+    },
+    {
+      "branch": "validation/compiler-sdk-20261130",
+      "sha": "7f4186708b66e73c9477a31fa7418772265fac82",
+      "inMain": false,
+      "inPr81": false
+    },
+    {
+      "branch": "validation/desktop-graphics-closure-20261201",
+      "sha": "15515e18d93afea198285a5999b88144a071f35d",
+      "inMain": false,
+      "inPr81": false
+    },
+    {
+      "branch": "validation/desktop-graphics-integration-20261201",
+      "sha": "81bd3765cc8b4a667f6c8734a9cd427523e6819c",
+      "inMain": false,
+      "inPr81": false
+    },
+    {
+      "branch": "validation/graphics-query-audit-20261201",
+      "sha": "4501aaa1d15a5dd997003df7fd77dee69f2573c8",
+      "inMain": false,
+      "inPr81": false
+    },
+    {
+      "branch": "wip/native-file-records-20261128",
+      "sha": "48bb900f9379241d833dd0f4a91d1dcb4f263552",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "work/all-platforms-20261130",
+      "sha": "9aee1da5a16a90a529a41c0752e44c011ae41474",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "work/array-error-parity-20261203",
+      "sha": "d8b3d04fb40d4ac763aed95e39ee4ed907f29c55",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "work/cli-debugger-20261202",
+      "sha": "07ef930ba158c5aae132ef399413fe104313b700",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "work/cli-opt-in-flags-20261201",
+      "sha": "c8643561b395347fe035d76d32a32bf6a45bbf51",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "work/combined-qualification-20261202",
+      "sha": "fbb72e4112008d6fdbc405d85a16a6e5254924c2",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "work/compiled-sdl-interaction-20261130",
+      "sha": "d2af4d294496a5ed083b7bbf5690d61543eae0f7",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "work/compiler-bare-if-and-time-str-20261202",
+      "sha": "d0698736862b2e43cfea0b810359ad05b58d07bc",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "work/compiler-continued-dim-20261201",
+      "sha": "0ec1c868b0b83eb56821893c711b06ffbe6f5b9b",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "work/compiler-file-record-reconciliation-20261202",
+      "sha": "b8f4ca4c7aade946400fafe45c7df54ed9520ad4",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "work/compiler-file-records-20261202",
+      "sha": "b8f4ca4c7aade946400fafe45c7df54ed9520ad4",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "work/compiler-followthrough-20261202",
+      "sha": "a14829f56f073ea9e76ab1f2ed212e97365e050c",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "work/compiler-graphics-20261130",
+      "sha": "7e87f83771f06255552880b1276aab94787cd01d",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "work/compiler-lang-enhancements-20261201",
+      "sha": "f663a88a675f2562d0046039a56cc713df053268",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "work/compiler-language-integration-20261202",
+      "sha": "60ce2ebf921354d40ce530dedaf558dcd259cc8d",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "work/compiler-multi-input-20261201",
+      "sha": "33983d66d7968209b8804cc6866141807c611ba8",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "work/compiler-qualification-20261201",
+      "sha": "739f937274c9c57b627a1b666f70119e108858a9",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "work/consumer-adoption-notes-20261201",
+      "sha": "72f2aabf8c838846c5cf43d4b2be74bf53b516e4",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "work/consuming-value-followthrough-20261203",
+      "sha": "06916c43c14a6f7cad9b49851004e494b53ff34f",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "work/debug-protocol-20261202",
+      "sha": "83a548a4cb56bceddf262835963df07a4d6a6072",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "work/debug-release-followthrough-20261202",
+      "sha": "5fa18dc08e538102ebafa10df3843505fd25343f",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "work/desktop-sdl-20261130",
+      "sha": "33fce0cff67c34d1b78bb68ff672fbd196f502c7",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "work/error-identity-parity-20261202",
+      "sha": "7a369686e543efa925f0a9147a6b313cd18fe38e",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "work/expression-em44-followthrough-20261203",
+      "sha": "06916c43c14a6f7cad9b49851004e494b53ff34f",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "work/graphics-queries-20261201",
+      "sha": "b8458b77f98d3f033d7e4c0129416323c2a45b36",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "work/ide-block-if-20261203",
+      "sha": "d719fac81baf1fae9a06ed9562463e2ab8518062",
+      "inMain": false,
+      "inPr81": true
+    },
+    {
+      "branch": "work/ide-block-if-source-20261203",
+      "sha": "786ecdd64e207fcca05934bddecafc683cbf6c73",
+      "inMain": false,
+      "inPr81": true
+    },
+    {
+      "branch": "work/ide-block-if-tests-20261203",
+      "sha": "e36a8732502b32ff253118422026d10a393eafdb",
+      "inMain": false,
+      "inPr81": true
+    },
+    {
+      "branch": "work/ide-compiler-layout-20261203",
+      "sha": "55b6397a76f99a0d06bb41e69746262f73d4a99c",
+      "inMain": false,
+      "inPr81": true
+    },
+    {
+      "branch": "work/native-artifact-validation-20261130",
+      "sha": "c290087de220594ed1050e2b5025daacf7da904a",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "work/native-graphics-host-20261201",
+      "sha": "bbeac1f34b02f36e09de0e61fba028e20dcc4291",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "work/native-sdl-compiled-20261201",
+      "sha": "fef3ddb955a2418b7f9690b15b83762204506284",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "work/next-wave-integration-20261202",
+      "sha": "59f3079e7ed185534362fc4d0422b1f7f918d83b",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "work/null-array-bindings-20261203",
+      "sha": "9a2d36fc38bb0d3cdc0809f80777ec3ac43e441a",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "work/on-proc-20261201",
+      "sha": "f246b84358d024c13e0bbd61c6c53ce89db02b3b",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "work/platform-ci-20261130",
+      "sha": "c3b6a79a520515d81d9030f4c985c5e8d2ece4e1",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "work/print-tabulation-20261201",
+      "sha": "c454bd4047bb18dca2858937795e4f7ab7f59868",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "work/private-def-20261201",
+      "sha": "323556346de35e72f4527116feca17634bb482f1",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "work/release-verify-script-20261202",
+      "sha": "9d8b862bb999957ab898149518bbc7630ccd59a2",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "work/scalar-call-cleanup-20261203",
+      "sha": "922e49eda9bb80baedc3c45d9f947145b1ef601d",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "work/scalar-structure-ownership-20261203",
+      "sha": "66702a9752eaadaca0d5d6897bb91c6982ac85bc",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "work/sdl-platform-continuation-20261130",
+      "sha": "9e32d22ee2f118b744b0e7e77885d4be3579e6ba",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "work/standalone-wasm-followthrough-20261203",
+      "sha": "db2c80b09f2ea190a1d7b54dfb1a785de72c6c2f",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "work/wasm-array-followthrough-20261203",
+      "sha": "47be323222056a31318ad55e1043de703ad9e3d0",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "work/wasm-platforms-20261130",
+      "sha": "ce539981c69a147c348d8301bbdaee75f105b8b9",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "work/whole-array-expressions-20261201",
+      "sha": "b86afc9a5ca45fd756d9bcd9e4c5f11f5fe4f1a8",
+      "inMain": true,
+      "inPr81": true
+    },
+    {
+      "branch": "work/windows-wasm-tools-20261130",
+      "sha": "c51e7ca43164ae709693b792d26ec033d16fbeaa",
+      "inMain": true,
+      "inPr81": true
+    }
+  ]
+}

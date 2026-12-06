@@ -1,0 +1,159 @@
+{
+  "schemaVersion": 1,
+  "sourceCommit": "50942c80ccf942aa8b0b41cef347a9a9625db305",
+  "toolchain": {
+    "compiler": "Emscripten",
+    "version": "3.1.64",
+    "commit": "a1fe3902bf73a3802eae0357d273d0e37ea79898"
+  },
+  "host": {
+    "platform": "linux",
+    "architecture": "x64",
+    "node": "v24.22.3"
+  },
+  "manifestSha256": "5118ac44c00ba28c5c2866d579706e93f1c97ff9c0fb0905e52a5eca6694db91",
+  "sourceFingerprintsVerified": 67,
+  "manifestModules": 42,
+  "node": {
+    "receipt": "node-results-linux-x64.json",
+    "receiptSha256": "f19d1ad186266c0735776c779f05e4e63833facc082c647c5e1dfff706efa00a",
+    "standaloneDirectAndWorkerExecutions": 168,
+    "independentNodeWasiComparisons": 24,
+    "logicalBoardProfiles": 18
+  },
+  "browsers": [
+    {
+      "engine": "chromium",
+      "version": "151.0.7922.34",
+      "passedTests": 44,
+      "executions": 168,
+      "receipt": "browser-results.json",
+      "receiptSha256": "161b219f5cef35a125d5c6ef69ecd0d64e24ab71baa4d632e4bc03dbe69c1c13"
+    },
+    {
+      "engine": "firefox",
+      "version": "153.0",
+      "passedTests": 44,
+      "executions": 168,
+      "receipt": "browser-results-firefox.json",
+      "receiptSha256": "2b404f1ea0dfb034a41b411990b431c6f287b76f30a96456620c05f348e26d7d"
+    },
+    {
+      "engine": "webkit",
+      "version": "26.5",
+      "passedTests": 44,
+      "executions": 168,
+      "receipt": "browser-results-webkit.json",
+      "receiptSha256": "b434ed509193d9a56d12a003fdf296bfaec1b86af802b5af0a0377a07986bdba"
+    }
+  ],
+  "regressionApplications": [
+    {
+      "id": "wasm32-wasi-consuming-colour",
+      "sourceSha256": "99f5f9ffbdd8f73f07305d34d43b83abbdc82a00d7294c2eb6b739359c5115bb",
+      "generatedCSha256": "6a7090355493b697606157fe3de2172f5f58e1b3a85c9bf6ae83d70a59ebea48",
+      "wasmSha256": "6c9129764cd2e33b775be9b843b0dcc946e790831e9628f599aaaebd43ce5371",
+      "wasmBytes": 25669,
+      "expectedAndObservedStdout": "done\r\n",
+      "exitCode": 0
+    },
+    {
+      "id": "wasm32-brickwright-consuming-colour",
+      "sourceSha256": "99f5f9ffbdd8f73f07305d34d43b83abbdc82a00d7294c2eb6b739359c5115bb",
+      "generatedCSha256": "c40a701acc139c513ce54f3b69236b2865067061b9d3f8ecf85d64b4b524ee3b",
+      "wasmSha256": "6c9129764cd2e33b775be9b843b0dcc946e790831e9628f599aaaebd43ce5371",
+      "wasmBytes": 25669,
+      "expectedAndObservedStdout": "done\r\n",
+      "exitCode": 0
+    },
+    {
+      "id": "wasm32-wasi-val-decimal-overflow",
+      "sourceSha256": "86509bee91d7641f0cb61435491c73821a4ea189cf906f55c8bb229fb8b81cd1",
+      "generatedCSha256": "257d11e8c35006dd905e76e8bf4ea1a46066ff08fd01436484f67a906f08682e",
+      "wasmSha256": "58820345158147ae7bf7ee4ef0383c36166bcbbb0f8bfc68b9cb278a2705b084",
+      "wasmBytes": 59045,
+      "expectedAndObservedStdout": "20:Number too big\r\ndone\r\n",
+      "exitCode": 0
+    },
+    {
+      "id": "wasm32-brickwright-val-decimal-overflow",
+      "sourceSha256": "86509bee91d7641f0cb61435491c73821a4ea189cf906f55c8bb229fb8b81cd1",
+      "generatedCSha256": "508bc57da83470fc0e0ccc95207ac1ed6af5ada215ee32280a39cf14ca9f941c",
+      "wasmSha256": "58820345158147ae7bf7ee4ef0383c36166bcbbb0f8bfc68b9cb278a2705b084",
+      "wasmBytes": 59045,
+      "expectedAndObservedStdout": "20:Number too big\r\ndone\r\n",
+      "exitCode": 0
+    }
+  ],
+  "comparison": {
+    "earlierSourceCommit": "e2ecda84ae029c0b08daf7ed04f04983c871fd6a",
+    "sameBasicSources": 42,
+    "sameGeneratedC": 0,
+    "sameWasmBinaries": 42
+  },
+  "additionalStandaloneComparisons": {
+    "sources": [
+      "tests/compiler-decimal-range-cases.mjs: decimalRangeCases(true) (15 output lines)",
+      "tests/compiler-infinity-cases.mjs: infinityConsumerFixture(true) (32 output lines)"
+    ],
+    "results": [
+      {
+        "target": "wasm32-wasi",
+        "name": "decimal-range",
+        "bytes": 65050,
+        "outputBytes": 139,
+        "routes": [
+          "node-wasi",
+          "direct",
+          "worker"
+        ],
+        "wasmSha256": "bf63aae72ce016f7e9d390d590470c113fda5331c0da8e895e33f4616c36f9bd"
+      },
+      {
+        "target": "wasm32-brickwright",
+        "name": "decimal-range",
+        "bytes": 65050,
+        "outputBytes": 139,
+        "routes": [
+          "node-wasi",
+          "direct",
+          "worker"
+        ],
+        "wasmSha256": "bf63aae72ce016f7e9d390d590470c113fda5331c0da8e895e33f4616c36f9bd"
+      },
+      {
+        "target": "wasm32-wasi",
+        "name": "infinity-consumers",
+        "bytes": 588909,
+        "outputBytes": 502,
+        "routes": [
+          "node-wasi",
+          "direct",
+          "worker"
+        ],
+        "wasmSha256": "41d4eb6e4e030822326c7ee8552c52ce86589b63e9bd734238e5d2b7e10d1d85"
+      },
+      {
+        "target": "wasm32-brickwright",
+        "name": "infinity-consumers",
+        "bytes": 588909,
+        "outputBytes": 502,
+        "routes": [
+          "node-wasi",
+          "direct",
+          "worker"
+        ],
+        "wasmSha256": "41d4eb6e4e030822326c7ee8552c52ce86589b63e9bd734238e5d2b7e10d1d85"
+      }
+    ]
+  },
+  "reproduceApplicationMatrixOnLinux": [
+    "git checkout --detach 50942c80ccf942aa8b0b41cef347a9a9625db305",
+    "npm ci",
+    "emsdk install 3.1.64 && emsdk activate 3.1.64",
+    "export EMCC=\"$(command -v emcc)\"  # after sourcing emsdk_env.sh",
+    "npx playwright install --with-deps chromium firefox webkit",
+    "node scripts/verify-compiled-wasm.mjs --error-trapping --directory .build/p14-compiled-apps",
+    "for engine in chromium firefox webkit; do CRISPBASIC_BROWSER=\"$engine\" node scripts/test-compiled-wasm-browser.mjs --error-trapping --directory .build/p14-compiled-apps; done"
+  ]
+}

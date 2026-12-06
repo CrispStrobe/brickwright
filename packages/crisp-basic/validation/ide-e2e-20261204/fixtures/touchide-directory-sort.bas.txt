@@ -1,0 +1,10 @@
+INSTALL @lib$+"sortlib"
+Sort%% = FN_sortinit(0,0)
+DIM type&(7), name$(7)
+type&() = 9,2,1,1,1,2,1,8
+name$() = "L","p","a","A",CHR$(200),"p","aa","R"
+N% = 6
+C% = N%
+CALL Sort%%, type&(1), name$(1)
+FOR I%=0 TO 7:PRINT ;type&(I%);"/";ASC(name$(I%));"/";LEN(name$(I%)):NEXT
+END

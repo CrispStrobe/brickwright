@@ -207,7 +207,6 @@ export function registerCompilerContinuation({name, createSession, numericProfil
             source('DIM a%(1)', 'PRINT ;a%' + slash, slash + '(1)', 'END'),
             source('PRINT ;1<' + slash, slash + '=2', 'END'),
             source('x%=1', 'x%+' + slash, slash + '=2', 'END'),
-            source('IF 1+' + slash, slash + '0 PRINT "yes"', 'END'),
             source('FOR i%=1 TO' + slash, slash + '2', 'NEXT', 'END'),
             source('WHILE 0+' + slash, slash + '0', 'ENDWHILE', 'END'),
             source('CASE 1+' + slash, slash + '0 OF', 'WHEN 1:PRINT "one"', 'ENDCASE', 'END'),

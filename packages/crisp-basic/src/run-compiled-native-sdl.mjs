@@ -16,6 +16,10 @@ export async function runCompiledNativeSDL(executable, {sdl = {}, ...options} = 
     try {
         const result = await runCompiledNativeGraphics(executable, {...options, provider});
         await provider.close();
+        // After CHAIN the renderer's interpreter ran the chained program in
+        // the same window; its exit status is the application's.
+        const chained = provider.chained;
+        if (chained) return {...result, exitCode: chained.exitCode, signal: chained.signal, chained, graphics: provider.receipt};
         return {...result, graphics: provider.receipt};
     } catch (error) {
         failed = true;

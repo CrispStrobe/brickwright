@@ -1,0 +1,248 @@
+{
+  "reviewed_commit": "f554a4efeca3f20a5a89818cf85e682b39274d61",
+  "source_hashes": {
+    "src/compiler/index.mjs": "def848edd4148e43923c5c5db14981abd74a4a5efe3b040f47722e42116c0180",
+    "src/compiler/runtime.mjs": "62e6dc0578ef64a30bae9c96e6ac092f9ee6569339bcef4a015a49d0f402400e",
+    "tests/compiler-struct-lookup-cases.mjs": "b6f47f650df24284bfe13e6e8a96bb77464bd67a999b1e9d0ad2f238dcfa5408",
+    "tests/compiler-struct-lookup-core.test.mjs": "c88a8e43e4ee427d05a1e96c58e8712f983f3cb1c036af50591d65aab0a0e73f"
+  },
+  "original_report": "/home/agent/crispbasic-ide-review-binding-integration.json",
+  "original_report_sha256": "f6be99138dbc7340800ea6d585bfefe96a2a6c5e02f31ac82d903ec3ef64199e",
+  "summary": {
+    "stable_lookup_fixtures": 46,
+    "registered_profile_tests": 92,
+    "earlier_profile_tests_passed": 90,
+    "additional_nullactual_tests_passed": 2,
+    "binding_replays": 8,
+    "binding_replays_passed": 8,
+    "scope": "One stable missing-global actual error-parity case; three terminal dynamic-binding refusals preserving pre-failure output and source line. Native crashes and differing WASM outputs are retained, not counted as parity."
+  },
+  "ownership_review": [
+    "cb_capture_struct copies ptr/local_null and retains the saved pointer.",
+    "cb_local_struct transfers the saved binding and establishes an active LOCAL-null marker.",
+    "cb_restore and cb_restore_to release the current value then restore the complete saved binding.",
+    "cb_discard_scope_to releases saved.structure.ptr without restoring discarded bindings.",
+    "cb_struct_bind clears local_null only when installing a dimensioned value or PRIVATE cached binding.",
+    "cb_struct_dim_scoped captures only the active LOCAL-null allocation, preserving repeat-DIM values and restoring the marker on helper return.",
+    "Existing pending DIM ownership protects the candidate allocation if scope capture fails.",
+    "Scalar argument resolution runs before the missing-global check, separating unsupported active LOCAL-null from stable error26."
+  ],
+  "results": [
+    {
+      "name": "absent global scalar structure actual",
+      "source": "ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\nPROCuse(a{})\nEND\nDEF PROCuse(p{})\nPRINT p.0%\nENDPROC\n",
+      "original_native": {
+        "status": "completed",
+        "exitCode": 0,
+        "signal": null,
+        "output": "26:2:No such variable\r\n"
+      },
+      "original_wasm": {
+        "status": "completed",
+        "exitCode": 0,
+        "signal": null,
+        "output": "26:2:No such variable\r\n"
+      },
+      "original_compiled": {
+        "native-bbcsdl": {
+          "status": 0,
+          "signal": null,
+          "stdout": "255:2:Unknown structure\r\n",
+          "stderr": ""
+        },
+        "binary64": {
+          "status": 0,
+          "signal": null,
+          "stdout": "255:2:Unknown structure\r\n",
+          "stderr": ""
+        }
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "26:2:No such variable\r\n",
+        "stderr": ""
+      },
+      "final_compiled": {
+        "native-bbcsdl": {
+          "status": 0,
+          "stdout": "26:2:No such variable\r\n",
+          "stderr": "",
+          "signal": null,
+          "passed": true
+        },
+        "binary64": {
+          "status": 0,
+          "stdout": "26:2:No such variable\r\n",
+          "stderr": "",
+          "signal": null,
+          "passed": true
+        }
+      }
+    },
+    {
+      "name": "LOCAL dimensioned in nested helper",
+      "source": "PROCouter\nEND\nDEF PROCouter\nLOCAL a{}\nPROCdim\nON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\nPRINT ;a.0%\nENDPROC\nDEF PROCdim\nDIM a{0%}\na.0%=7\nENDPROC\n",
+      "original_native": {
+        "status": "host-error",
+        "error": {
+          "kind": "host",
+          "message": "Native backend exited without a valid completion (exit null, signal SIGSEGV)"
+        },
+        "exitCode": null,
+        "signal": "SIGSEGV",
+        "output": ""
+      },
+      "original_wasm": {
+        "status": "completed",
+        "exitCode": 0,
+        "signal": null,
+        "output": "3.45845952E-323028:7:Bad hex or binary\r\n"
+      },
+      "original_compiled": {
+        "native-bbcsdl": {
+          "status": 0,
+          "signal": null,
+          "stdout": "7\r\n",
+          "stderr": ""
+        },
+        "binary64": {
+          "status": 0,
+          "signal": null,
+          "stdout": "7\r\n",
+          "stderr": ""
+        }
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "line": 7
+      },
+      "final_compiled": {
+        "native-bbcsdl": {
+          "status": 1,
+          "stdout": "",
+          "stderr": "BASIC line 7: unsupported-structure-binding: undimensioned LOCAL structure; DIM it before use\n",
+          "signal": null,
+          "passed": true
+        },
+        "binary64": {
+          "status": 1,
+          "stdout": "",
+          "stderr": "BASIC line 7: unsupported-structure-binding: undimensioned LOCAL structure; DIM it before use\n",
+          "signal": null,
+          "passed": true
+        }
+      }
+    },
+    {
+      "name": "formal restores active LOCAL null",
+      "source": "DIM g{0%}:g.0%=7\nPROCouter\nEND\nDEF PROCouter\nLOCAL a{}\nPROCuse(g{})\nON ERROR PRINT \"caught\";ERR:END\nPRINT ;a.0%\nENDPROC\nDEF PROCuse(a{})\nPRINT ;a.0%\nENDPROC\n",
+      "original_native": {
+        "status": "host-error",
+        "error": {
+          "kind": "host",
+          "message": "Native backend exited without a valid completion (exit null, signal SIGSEGV)"
+        },
+        "exitCode": null,
+        "signal": "SIGSEGV",
+        "output": "7\r\n"
+      },
+      "original_wasm": {
+        "status": "completed",
+        "exitCode": 0,
+        "signal": null,
+        "output": "7\r\ncaught56\r\n"
+      },
+      "original_compiled": {
+        "native-bbcsdl": {
+          "status": 1,
+          "signal": null,
+          "stdout": "7\r\n",
+          "stderr": "BASIC line 8: unsupported-structure-binding: undimensioned LOCAL structure; DIM it before use\n"
+        },
+        "binary64": {
+          "status": 1,
+          "signal": null,
+          "stdout": "7\r\n",
+          "stderr": "BASIC line 8: unsupported-structure-binding: undimensioned LOCAL structure; DIM it before use\n"
+        }
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "7\r\n",
+        "line": 8
+      },
+      "final_compiled": {
+        "native-bbcsdl": {
+          "status": 1,
+          "stdout": "7\r\n",
+          "stderr": "BASIC line 8: unsupported-structure-binding: undimensioned LOCAL structure; DIM it before use\n",
+          "signal": null,
+          "passed": true
+        },
+        "binary64": {
+          "status": 1,
+          "stdout": "7\r\n",
+          "stderr": "BASIC line 8: unsupported-structure-binding: undimensioned LOCAL structure; DIM it before use\n",
+          "signal": null,
+          "passed": true
+        }
+      }
+    },
+    {
+      "name": "PRIVATE restores active LOCAL null",
+      "source": "PROCouter\nEND\nDEF PROCouter\nLOCAL a{}\nPROCprivate\nON ERROR PRINT \"caught\";ERR:END\nPRINT ;a.0%\nENDPROC\nDEF PROCprivate\nPRIVATE a{}\nON ERROR LOCAL PRINT ;ERR;\":\";REPORT$:ENDPROC\nPRINT a.0%\nENDPROC\n",
+      "original_native": {
+        "status": "host-error",
+        "error": {
+          "kind": "host",
+          "message": "Native backend exited without a valid completion (exit null, signal SIGSEGV)"
+        },
+        "exitCode": null,
+        "signal": "SIGSEGV",
+        "output": "26:No such variable\r\n"
+      },
+      "original_wasm": {
+        "status": "completed",
+        "exitCode": 0,
+        "signal": null,
+        "output": "26:No such variable\r\ncaught56\r\n"
+      },
+      "original_compiled": {
+        "native-bbcsdl": {
+          "status": 1,
+          "signal": null,
+          "stdout": "26:No such variable\r\n",
+          "stderr": "BASIC line 7: unsupported-structure-binding: undimensioned LOCAL structure; DIM it before use\n"
+        },
+        "binary64": {
+          "status": 1,
+          "signal": null,
+          "stdout": "26:No such variable\r\n",
+          "stderr": "BASIC line 7: unsupported-structure-binding: undimensioned LOCAL structure; DIM it before use\n"
+        }
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "26:No such variable\r\n",
+        "line": 7
+      },
+      "final_compiled": {
+        "native-bbcsdl": {
+          "status": 1,
+          "stdout": "26:No such variable\r\n",
+          "stderr": "BASIC line 7: unsupported-structure-binding: undimensioned LOCAL structure; DIM it before use\n",
+          "signal": null,
+          "passed": true
+        },
+        "binary64": {
+          "status": 1,
+          "stdout": "26:No such variable\r\n",
+          "stderr": "BASIC line 7: unsupported-structure-binding: undimensioned LOCAL structure; DIM it before use\n",
+          "signal": null,
+          "passed": true
+        }
+      }
+    }
+  ]
+}

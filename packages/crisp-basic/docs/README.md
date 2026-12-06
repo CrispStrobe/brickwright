@@ -12,7 +12,7 @@ All standalone shell commands below and in the linked manuals are relative to th
 | Run a program or embed a native/worker session | [Getting started](../README.md#try-it), [CLI](../CLI.md), [native host](../native/README.md), [restricted WASM host](../wasm/README.md) |
 | Render captured graphics or compare architecture support | [Shared SDL graphics](../GRAPHICS.md), [platform support matrix](../PLATFORM-SUPPORT.md) |
 | Write programs that compile independently of BBCSDL | [Compiler language and API](../COMPILER.md) |
-| Step through a compiled native program and inspect scalars | [Native source debug protocol](debug-protocol.md), [debugger architecture](../ARCHITECTURE.md#2-source-debugger) |
+| Step through a compiled native program and inspect scalars or array elements | [Native source debug protocol](debug-protocol.md), [debugger architecture](../ARCHITECTURE.md#2-source-debugger) |
 | Verify the source package before a release | [Package inventory and release gates](../.github/README.md#verify-the-source-package-before-a-release) |
 | Package a graphical BASIC application | [Linux/macOS/Windows SDL bundles](../SDL-BUNDLING.md), [offline HTML bundles](../SDL-WEB.md) |
 | Build the graphical runtime, stage/run unchanged SDLIDE or investigate whole-IDE compilation | [IDE build and compilation status](ide-build-status.md), [pinned resource inventory](../ide/resources.lock.json) |
@@ -35,6 +35,7 @@ The compiler's supported language, numeric profiles and diagnostic behavior are 
 
 ## Testing and contributing
 
+- [Open work plan](../PLAN.md) and [development history](../HISTORY.md) track outstanding tasks and the revisions that delivered earlier work.
 - [Compatibility audit](../AUDITING.md): the complete tracked BASIC corpus and shared fixtures, the real interpreter oracles, and explicit compiler refusals.
 - [Validation records](../VALIDATION.md): historical runs, exact source identities and observed results.
 - [MCU execution evidence](../COMPILING-BOARDS.md): firmware vs reference output, cold boots, pins, timing and memory limitations.

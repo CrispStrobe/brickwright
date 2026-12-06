@@ -1,0 +1,1138 @@
+[
+  {
+    "id": "multiple-else-0-0",
+    "source": "IF 0+\\\n\\0 PRINT \"yes\" ELSE PRINT \"first\" ELSE PRINT \"second\"\nPRINT \"tail\"\nEND\n",
+    "native": {
+      "reference": {
+        "status": "completed",
+        "output": "first\r\ntail\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "first\r\ntail\r\n",
+        "stderr": ""
+      }
+    },
+    "wasm": {
+      "reference": {
+        "status": "completed",
+        "output": "first\r\ntail\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "first\r\ntail\r\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "id": "empty-else-0-0",
+    "source": "IF 0+\\\n\\0 PRINT \"yes\" ELSE\nPRINT \"tail\"\nEND\n",
+    "native": {
+      "reference": {
+        "status": "completed",
+        "output": "tail\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "tail\r\n",
+        "stderr": ""
+      }
+    },
+    "wasm": {
+      "reference": {
+        "status": "completed",
+        "output": "tail\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "tail\r\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "id": "padded-colons-0-0",
+    "source": "IF 0+\\\n\\0  : : PRINT \"yes\" : : ELSE : PRINT \"no\" : : \nPRINT \"tail\"\nEND\n",
+    "native": {
+      "reference": {
+        "status": "completed",
+        "output": "no\r\ntail\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "no\r\ntail\r\n",
+        "stderr": ""
+      }
+    },
+    "wasm": {
+      "reference": {
+        "status": "completed",
+        "output": "no\r\ntail\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "no\r\ntail\r\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "id": "no-space-0-0",
+    "source": "IF 0+\\\n\\0PRINT \"yes\" ELSE PRINT \"no\"\nPRINT \"tail\"\nEND\n",
+    "native": {
+      "reference": {
+        "status": "completed",
+        "output": "no\r\ntail\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "no\r\ntail\r\n",
+        "stderr": ""
+      }
+    },
+    "wasm": {
+      "reference": {
+        "status": "completed",
+        "output": "no\r\ntail\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "no\r\ntail\r\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "id": "multiple-else-0-5",
+    "source": "IF 0+\\\n\\0 THEN PRINT \"yes\" ELSE PRINT \"first\" ELSE PRINT \"second\"\nPRINT \"tail\"\nEND\n",
+    "native": {
+      "reference": {
+        "status": "completed",
+        "output": "first\r\ntail\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "first\r\ntail\r\n",
+        "stderr": ""
+      }
+    },
+    "wasm": {
+      "reference": {
+        "status": "completed",
+        "output": "first\r\ntail\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "first\r\ntail\r\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "id": "empty-else-0-5",
+    "source": "IF 0+\\\n\\0 THEN PRINT \"yes\" ELSE\nPRINT \"tail\"\nEND\n",
+    "native": {
+      "reference": {
+        "status": "completed",
+        "output": "tail\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "tail\r\n",
+        "stderr": ""
+      }
+    },
+    "wasm": {
+      "reference": {
+        "status": "completed",
+        "output": "tail\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "tail\r\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "id": "padded-colons-0-5",
+    "source": "IF 0+\\\n\\0 THEN  : : PRINT \"yes\" : : ELSE : PRINT \"no\" : : \nPRINT \"tail\"\nEND\n",
+    "native": {
+      "reference": {
+        "status": "completed",
+        "output": "no\r\ntail\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "no\r\ntail\r\n",
+        "stderr": ""
+      }
+    },
+    "wasm": {
+      "reference": {
+        "status": "completed",
+        "output": "no\r\ntail\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "no\r\ntail\r\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "id": "no-space-0-5",
+    "source": "IF 0+\\\n\\0THEN PRINT \"yes\" ELSE PRINT \"no\"\nPRINT \"tail\"\nEND\n",
+    "native": {
+      "reference": {
+        "status": "completed",
+        "output": "no\r\ntail\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "no\r\ntail\r\n",
+        "stderr": ""
+      }
+    },
+    "wasm": {
+      "reference": {
+        "status": "completed",
+        "output": "no\r\ntail\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "no\r\ntail\r\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "id": "multiple-else-1-0",
+    "source": "IF 1+\\\n\\0 PRINT \"yes\" ELSE PRINT \"first\" ELSE PRINT \"second\"\nPRINT \"tail\"\nEND\n",
+    "native": {
+      "reference": {
+        "status": "completed",
+        "output": "yes\r\ntail\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "yes\r\ntail\r\n",
+        "stderr": ""
+      }
+    },
+    "wasm": {
+      "reference": {
+        "status": "completed",
+        "output": "yes\r\ntail\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "yes\r\ntail\r\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "id": "empty-else-1-0",
+    "source": "IF 1+\\\n\\0 PRINT \"yes\" ELSE\nPRINT \"tail\"\nEND\n",
+    "native": {
+      "reference": {
+        "status": "completed",
+        "output": "yes\r\ntail\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "yes\r\ntail\r\n",
+        "stderr": ""
+      }
+    },
+    "wasm": {
+      "reference": {
+        "status": "completed",
+        "output": "yes\r\ntail\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "yes\r\ntail\r\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "id": "padded-colons-1-0",
+    "source": "IF 1+\\\n\\0  : : PRINT \"yes\" : : ELSE : PRINT \"no\" : : \nPRINT \"tail\"\nEND\n",
+    "native": {
+      "reference": {
+        "status": "completed",
+        "output": "yes\r\ntail\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "yes\r\ntail\r\n",
+        "stderr": ""
+      }
+    },
+    "wasm": {
+      "reference": {
+        "status": "completed",
+        "output": "yes\r\ntail\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "yes\r\ntail\r\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "id": "no-space-1-0",
+    "source": "IF 1+\\\n\\0PRINT \"yes\" ELSE PRINT \"no\"\nPRINT \"tail\"\nEND\n",
+    "native": {
+      "reference": {
+        "status": "completed",
+        "output": "yes\r\ntail\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "yes\r\ntail\r\n",
+        "stderr": ""
+      }
+    },
+    "wasm": {
+      "reference": {
+        "status": "completed",
+        "output": "yes\r\ntail\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "yes\r\ntail\r\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "id": "multiple-else-1-5",
+    "source": "IF 1+\\\n\\0 THEN PRINT \"yes\" ELSE PRINT \"first\" ELSE PRINT \"second\"\nPRINT \"tail\"\nEND\n",
+    "native": {
+      "reference": {
+        "status": "completed",
+        "output": "yes\r\ntail\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "yes\r\ntail\r\n",
+        "stderr": ""
+      }
+    },
+    "wasm": {
+      "reference": {
+        "status": "completed",
+        "output": "yes\r\ntail\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "yes\r\ntail\r\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "id": "empty-else-1-5",
+    "source": "IF 1+\\\n\\0 THEN PRINT \"yes\" ELSE\nPRINT \"tail\"\nEND\n",
+    "native": {
+      "reference": {
+        "status": "completed",
+        "output": "yes\r\ntail\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "yes\r\ntail\r\n",
+        "stderr": ""
+      }
+    },
+    "wasm": {
+      "reference": {
+        "status": "completed",
+        "output": "yes\r\ntail\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "yes\r\ntail\r\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "id": "padded-colons-1-5",
+    "source": "IF 1+\\\n\\0 THEN  : : PRINT \"yes\" : : ELSE : PRINT \"no\" : : \nPRINT \"tail\"\nEND\n",
+    "native": {
+      "reference": {
+        "status": "completed",
+        "output": "yes\r\ntail\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "yes\r\ntail\r\n",
+        "stderr": ""
+      }
+    },
+    "wasm": {
+      "reference": {
+        "status": "completed",
+        "output": "yes\r\ntail\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "yes\r\ntail\r\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "id": "no-space-1-5",
+    "source": "IF 1+\\\n\\0THEN PRINT \"yes\" ELSE PRINT \"no\"\nPRINT \"tail\"\nEND\n",
+    "native": {
+      "reference": {
+        "status": "completed",
+        "output": "yes\r\ntail\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "yes\r\ntail\r\n",
+        "stderr": ""
+      }
+    },
+    "wasm": {
+      "reference": {
+        "status": "completed",
+        "output": "yes\r\ntail\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "yes\r\ntail\r\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "id": "in-outer-else-0-0",
+    "source": "IF 0 THEN\nPRINT \"outer yes\"\nELSE\nIF 0+\\\n\\0 PRINT \"inner yes\" ELSE PRINT \"inner no\"\nPRINT \"else tail\"\nENDIF\nPRINT \"tail\"\nEND\n",
+    "native": {
+      "reference": {
+        "status": "completed",
+        "output": "inner no\r\nelse tail\r\ntail\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "inner no\r\nelse tail\r\ntail\r\n",
+        "stderr": ""
+      }
+    },
+    "wasm": {
+      "reference": {
+        "status": "completed",
+        "output": "inner no\r\nelse tail\r\ntail\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "inner no\r\nelse tail\r\ntail\r\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "id": "nested-depth-0-0",
+    "source": "IF 0 THEN\nIF 1 THEN\nIF 0+\\\n\\0 PRINT \"inner yes\" ELSE PRINT \"inner no\"\nELSE\nPRINT \"wrong\"\nENDIF\nELSE\nPRINT \"outer no\"\nENDIF\nPRINT \"tail\"\nEND\n",
+    "native": {
+      "reference": {
+        "status": "completed",
+        "output": "outer no\r\ntail\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "outer no\r\ntail\r\n",
+        "stderr": ""
+      }
+    },
+    "wasm": {
+      "reference": {
+        "status": "completed",
+        "output": "outer no\r\ntail\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "outer no\r\ntail\r\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "id": "in-outer-else-0-1",
+    "source": "IF 0 THEN\nPRINT \"outer yes\"\nELSE\nIF 1+\\\n\\0 PRINT \"inner yes\" ELSE PRINT \"inner no\"\nPRINT \"else tail\"\nENDIF\nPRINT \"tail\"\nEND\n",
+    "native": {
+      "reference": {
+        "status": "completed",
+        "output": "inner yes\r\nelse tail\r\ntail\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "inner yes\r\nelse tail\r\ntail\r\n",
+        "stderr": ""
+      }
+    },
+    "wasm": {
+      "reference": {
+        "status": "completed",
+        "output": "inner yes\r\nelse tail\r\ntail\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "inner yes\r\nelse tail\r\ntail\r\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "id": "nested-depth-0-1",
+    "source": "IF 0 THEN\nIF 1 THEN\nIF 1+\\\n\\0 PRINT \"inner yes\" ELSE PRINT \"inner no\"\nELSE\nPRINT \"wrong\"\nENDIF\nELSE\nPRINT \"outer no\"\nENDIF\nPRINT \"tail\"\nEND\n",
+    "native": {
+      "reference": {
+        "status": "completed",
+        "output": "outer no\r\ntail\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "outer no\r\ntail\r\n",
+        "stderr": ""
+      }
+    },
+    "wasm": {
+      "reference": {
+        "status": "completed",
+        "output": "outer no\r\ntail\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "outer no\r\ntail\r\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "id": "in-outer-else-1-0",
+    "source": "IF 1 THEN\nPRINT \"outer yes\"\nELSE\nIF 0+\\\n\\0 PRINT \"inner yes\" ELSE PRINT \"inner no\"\nPRINT \"else tail\"\nENDIF\nPRINT \"tail\"\nEND\n",
+    "native": {
+      "reference": {
+        "status": "completed",
+        "output": "outer yes\r\ntail\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "outer yes\r\ntail\r\n",
+        "stderr": ""
+      }
+    },
+    "wasm": {
+      "reference": {
+        "status": "completed",
+        "output": "outer yes\r\ntail\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "outer yes\r\ntail\r\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "id": "nested-depth-1-0",
+    "source": "IF 1 THEN\nIF 1 THEN\nIF 0+\\\n\\0 PRINT \"inner yes\" ELSE PRINT \"inner no\"\nELSE\nPRINT \"wrong\"\nENDIF\nELSE\nPRINT \"outer no\"\nENDIF\nPRINT \"tail\"\nEND\n",
+    "native": {
+      "reference": {
+        "status": "completed",
+        "output": "inner no\r\ntail\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "inner no\r\ntail\r\n",
+        "stderr": ""
+      }
+    },
+    "wasm": {
+      "reference": {
+        "status": "completed",
+        "output": "inner no\r\ntail\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "inner no\r\ntail\r\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "id": "in-outer-else-1-1",
+    "source": "IF 1 THEN\nPRINT \"outer yes\"\nELSE\nIF 1+\\\n\\0 PRINT \"inner yes\" ELSE PRINT \"inner no\"\nPRINT \"else tail\"\nENDIF\nPRINT \"tail\"\nEND\n",
+    "native": {
+      "reference": {
+        "status": "completed",
+        "output": "outer yes\r\ntail\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "outer yes\r\ntail\r\n",
+        "stderr": ""
+      }
+    },
+    "wasm": {
+      "reference": {
+        "status": "completed",
+        "output": "outer yes\r\ntail\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "outer yes\r\ntail\r\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "id": "nested-depth-1-1",
+    "source": "IF 1 THEN\nIF 1 THEN\nIF 1+\\\n\\0 PRINT \"inner yes\" ELSE PRINT \"inner no\"\nELSE\nPRINT \"wrong\"\nENDIF\nELSE\nPRINT \"outer no\"\nENDIF\nPRINT \"tail\"\nEND\n",
+    "native": {
+      "reference": {
+        "status": "completed",
+        "output": "inner yes\r\ntail\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "inner yes\r\ntail\r\n",
+        "stderr": ""
+      }
+    },
+    "wasm": {
+      "reference": {
+        "status": "completed",
+        "output": "inner yes\r\ntail\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "inner yes\r\ntail\r\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "id": "not-split",
+    "source": "IF NOT\\\n\\0 PRINT \"yes\" ELSE PRINT \"no\"\nEND\n",
+    "native": {
+      "reference": {
+        "status": "completed",
+        "output": "yes\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "yes\r\n",
+        "stderr": ""
+      }
+    },
+    "wasm": {
+      "reference": {
+        "status": "completed",
+        "output": "yes\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "yes\r\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "id": "unary-split",
+    "source": "IF -\\\n\\1 PRINT \"yes\" ELSE PRINT \"no\"\nEND\n",
+    "native": {
+      "reference": {
+        "status": "completed",
+        "output": "yes\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "yes\r\n",
+        "stderr": ""
+      }
+    },
+    "wasm": {
+      "reference": {
+        "status": "completed",
+        "output": "yes\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "yes\r\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "id": "closing-paren-split",
+    "source": "IF (1+2\\\n\\)=3 PRINT \"yes\" ELSE PRINT \"no\"\nEND\n",
+    "native": {
+      "reference": {
+        "status": "completed",
+        "output": "yes\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "yes\r\n",
+        "stderr": ""
+      }
+    },
+    "wasm": {
+      "reference": {
+        "status": "completed",
+        "output": "yes\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "yes\r\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "id": "comparison-split",
+    "source": "IF 1+2=\\\n\\3 PRINT \"yes\" ELSE PRINT \"no\"\nEND\n",
+    "native": {
+      "reference": {
+        "status": "completed",
+        "output": "yes\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "yes\r\n",
+        "stderr": ""
+      }
+    },
+    "wasm": {
+      "reference": {
+        "status": "completed",
+        "output": "yes\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "yes\r\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "id": "many-marker-joins",
+    "source": "10 IF 1\\\n20 \\\\\n50 \\\\\n70 \\ PRINT \"yes\" ELSE PRINT \"no\"\n100 END\n",
+    "native": {
+      "reference": {
+        "status": "completed",
+        "output": "yes\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "yes\r\n",
+        "stderr": ""
+      }
+    },
+    "wasm": {
+      "reference": {
+        "status": "completed",
+        "output": "yes\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "yes\r\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "id": "skipped-two-errors",
+    "source": "IF 0 THEN\nIF missing%+\\\n\\other% PRINT \"wrong\" ELSE PRINT \"wrong\"\nELSE\nPRINT \"outer no\"\nENDIF\nEND\n",
+    "native": {
+      "reference": {
+        "status": "completed",
+        "output": "outer no\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "outer no\r\n",
+        "stderr": ""
+      }
+    },
+    "wasm": {
+      "reference": {
+        "status": "completed",
+        "output": "outer no\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "outer no\r\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "id": "record-error-after-op",
+    "source": "10 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n20 IF (1 DIV 0)\\\n70 \\ PRINT \"wrong\"\n90 END\n",
+    "native": {
+      "reference": {
+        "status": "completed",
+        "output": "18:20:Division by zero\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "18:20:Division by zero\r\n",
+        "stderr": ""
+      }
+    },
+    "wasm": {
+      "reference": {
+        "status": "completed",
+        "output": "18:20:Division by zero\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "18:20:Division by zero\r\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "id": "record-error-before-div",
+    "source": "10 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n20 IF (1 DIV\\\n70 \\0) PRINT \"wrong\"\n90 END\n",
+    "native": {
+      "reference": {
+        "status": "completed",
+        "output": "18:70:Division by zero\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "18:70:Division by zero\r\n",
+        "stderr": ""
+      }
+    },
+    "wasm": {
+      "reference": {
+        "status": "completed",
+        "output": "18:70:Division by zero\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "18:70:Division by zero\r\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "id": "string-body-error",
+    "source": "10 s$=\"a\"\n20 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$;\":\";s$:END\n30 IF 1+\\\n80 \\0 THEN s$+=\"b\":s$+=missing$\n90 END\n",
+    "native": {
+      "reference": {
+        "status": "completed",
+        "output": "26:80:No such variable:ab\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "26:80:No such variable:ab\r\n",
+        "stderr": ""
+      }
+    },
+    "wasm": {
+      "reference": {
+        "status": "completed",
+        "output": "26:80:No such variable:ab\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "26:80:No such variable:ab\r\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "id": "else-body-error",
+    "source": "10 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n20 IF 0+\\\n70 \\0 PRINT \"wrong\" ELSE PRINT ;missing%\n90 END\n",
+    "native": {
+      "reference": {
+        "status": "completed",
+        "output": "26:70:No such variable\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "26:70:No such variable\r\n",
+        "stderr": ""
+      }
+    },
+    "wasm": {
+      "reference": {
+        "status": "completed",
+        "output": "26:70:No such variable\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "26:70:No such variable\r\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "id": "else-function-error",
+    "source": "10 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n20 IF 0+\\\n70 \\0 PRINT \"wrong\" ELSE PRINT ;FNbad\n90 END\n100 DEF FNbad\n120 =1 DIV 0\n",
+    "native": {
+      "reference": {
+        "status": "completed",
+        "output": "18:120:Division by zero\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "18:120:Division by zero\r\n",
+        "stderr": ""
+      }
+    },
+    "wasm": {
+      "reference": {
+        "status": "completed",
+        "output": "18:120:Division by zero\r\n"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "output": "18:120:Division by zero\r\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "id": "data-keyword-member",
+    "source": "DIM r{THEN%,ELSE%}:r.THEN%=1:r.ELSE%=2\nIF r.THEN%+\\\n\\r.ELSE%=3 r.ELSE%+=4 ELSE r.THEN%=7\nPRINT ;r.THEN%;\":\";r.ELSE%\nEND\n",
+    "native": {
+      "reference": {
+        "status": "error",
+        "output": "",
+        "error": {
+          "kind": "basic",
+          "code": 16,
+          "message": "Syntax error",
+          "basicLine": 1,
+          "line": 1,
+          "filename": "adversarial-data-keyword-member.bas"
+        }
+      },
+      "compiled": {
+        "refused": "unsupported-syntax",
+        "line": 1,
+        "column": 11,
+        "message": "adversarial-data-keyword-member.bas:1:11: unsupported source character \"%\""
+      }
+    },
+    "wasm": {
+      "reference": {
+        "status": "error",
+        "output": "",
+        "error": {
+          "code": 16,
+          "message": "Syntax error",
+          "basicLine": 1,
+          "kind": "basic",
+          "line": 1,
+          "filename": "adversarial-data-keyword-member.bas"
+        }
+      },
+      "compiled": {
+        "refused": "unsupported-syntax",
+        "line": 1,
+        "column": 11,
+        "message": "adversarial-data-keyword-member.bas:1:11: unsupported source character \"%\""
+      }
+    }
+  },
+  {
+    "id": "continued-body-assignment",
+    "source": "IF 0+\\\n\\0 THEN n%=1+\\\n\\2 ELSE PRINT \"no\"\nPRINT \"tail\"\nEND\n",
+    "native": {
+      "reference": {
+        "status": "completed",
+        "output": "tail\r\n"
+      },
+      "compiled": {
+        "refused": "unsupported-continuation",
+        "line": 1,
+        "column": 6,
+        "message": "adversarial-continued-body-assignment.bas:1:6: IF on a continued logical line is outside the compiled continuation subset"
+      }
+    },
+    "wasm": {
+      "reference": {
+        "status": "completed",
+        "output": "tail\r\n"
+      },
+      "compiled": {
+        "refused": "unsupported-continuation",
+        "line": 1,
+        "column": 6,
+        "message": "adversarial-continued-body-assignment.bas:1:6: IF on a continued logical line is outside the compiled continuation subset"
+      }
+    }
+  },
+  {
+    "id": "continued-body-colon-before-last",
+    "source": "IF 0:\\\n\\PRINT \"yes\" ELSE PRINT \"no\"\nPRINT \"tail\"\nEND\n",
+    "native": {
+      "reference": {
+        "status": "completed",
+        "output": "tail\r\n"
+      },
+      "compiled": {
+        "refused": "unsupported-continuation",
+        "line": 1,
+        "column": 6,
+        "message": "adversarial-continued-body-colon-before-last.bas:1:6: a continued inline IF requires its complete nonempty body on the final physical record"
+      }
+    },
+    "wasm": {
+      "reference": {
+        "status": "completed",
+        "output": "tail\r\n"
+      },
+      "compiled": {
+        "refused": "unsupported-continuation",
+        "line": 1,
+        "column": 6,
+        "message": "adversarial-continued-body-colon-before-last.bas:1:6: a continued inline IF requires its complete nonempty body on the final physical record"
+      }
+    }
+  },
+  {
+    "id": "empty-true-else",
+    "source": "IF 0+\\\n\\0 THEN ELSE PRINT \"no\"\nPRINT \"tail\"\nEND\n",
+    "native": {
+      "reference": {
+        "status": "completed",
+        "output": "no\r\ntail\r\n"
+      },
+      "compiled": {
+        "refused": "unsupported-continuation",
+        "line": 1,
+        "column": 6,
+        "message": "adversarial-empty-true-else.bas:1:6: a continued inline IF requires its complete nonempty body on the final physical record"
+      }
+    },
+    "wasm": {
+      "reference": {
+        "status": "completed",
+        "output": "no\r\ntail\r\n"
+      },
+      "compiled": {
+        "refused": "unsupported-continuation",
+        "line": 1,
+        "column": 6,
+        "message": "adversarial-empty-true-else.bas:1:6: a continued inline IF requires its complete nonempty body on the final physical record"
+      }
+    }
+  },
+  {
+    "id": "no-body-only-colon",
+    "source": "IF 1+\\\n\\0 THEN :\nPRINT \"tail\"\nEND\n",
+    "native": {
+      "reference": {
+        "status": "completed",
+        "output": "tail\r\n"
+      },
+      "compiled": {
+        "refused": "unsupported-continuation",
+        "line": 1,
+        "column": 6,
+        "message": "adversarial-no-body-only-colon.bas:1:6: a continued inline IF requires its complete nonempty body on the final physical record"
+      }
+    },
+    "wasm": {
+      "reference": {
+        "status": "completed",
+        "output": "tail\r\n"
+      },
+      "compiled": {
+        "refused": "unsupported-continuation",
+        "line": 1,
+        "column": 6,
+        "message": "adversarial-no-body-only-colon.bas:1:6: a continued inline IF requires its complete nonempty body on the final physical record"
+      }
+    }
+  }
+]

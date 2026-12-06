@@ -18,6 +18,7 @@ on:
       - 'services/basic-firmware-compiler-worker.mjs'
       - 'services/kim1-crispbasic/**'
       - 'scripts/verify-code-kim1-basic.mjs'
+      - 'scripts/verify-kim1-vercel.mjs'
       - 'test/kim1-crispbasic.test.mjs'
       - 'test/workflow-trigger-coverage.test.mjs'
       - 'overlay/scratch-gui/webpack.config.js'
@@ -51,6 +52,7 @@ on:
       - 'services/basic-firmware-compiler-worker.mjs'
       - 'services/kim1-crispbasic/**'
       - 'scripts/verify-code-kim1-basic.mjs'
+      - 'scripts/verify-kim1-vercel.mjs'
       - 'test/kim1-crispbasic.test.mjs'
       - 'test/workflow-trigger-coverage.test.mjs'
       - 'overlay/scratch-gui/webpack.config.js'
@@ -131,10 +133,16 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends cc65
           cl65 --version
+      - name: Validate the Linux service unit
+        run: systemd-analyze verify services/kim1-crispbasic/brickwright-kim1-compiler.service
       - name: Verify committed source and mirror checks
         run: npm run test:source
       - name: Compile and execute all twelve KIM-1 BASIC lessons
         run: node --test test/kim1-crispbasic.test.mjs
+      - name: Stage and exercise the Vercel compiler bundle
+        run: |
+          services/kim1-crispbasic/stage-vercel.sh "$RUNNER_TEMP/kim1-vercel"
+          node scripts/verify-kim1-vercel.mjs "$RUNNER_TEMP/kim1-vercel"
       - name: Vendor the pinned permissive Scratch sources
         run: npm run vendor
       - name: Integrate the owned app and gallery

@@ -4,7 +4,7 @@
 import {prepareTargetSimulation} from './board-targets.mjs';
 import {SimulationHost} from './simulation-host.mjs';
 import {DEFAULT_SIMULATION_REQUESTS, MAX_SIMULATION_REQUESTS, SIMULATION_MODES} from './simulation-protocol.mjs';
-import {DEFAULT_GRAPHICS_REQUESTS, MAX_GRAPHICS_REQUESTS, graphicsOperation, graphicsArgumentByteLength, graphicsValues} from './graphics-protocol.mjs';
+import {DEFAULT_GRAPHICS_REQUESTS, MAX_GRAPHICS_REQUESTS, graphicsOperation, graphicsArgumentByteLength, graphicsReply} from './graphics-protocol.mjs';
 
 const PAGE = 65536;
 const MAX_BINARY_BYTES = 64 * 1024 * 1024;
@@ -507,14 +507,16 @@ export async function runCompiledWasm(wasm, options = {}) {
                 Promise.resolve(result).catch(() => {});
                 fail('async-graphics', 'Direct compiled graphics callbacks must return synchronously; use a worker session for asynchronous hosts');
             }
-            try { result = graphicsValues(result, resultCount, 'graphics results'); }
+            let status;
+            try { ({status, results: result} = graphicsReply(result, resultCount, 'graphics results')); }
             catch (error) { fail('invalid-graphics', errorText(error)); }
             // A callback may grow a caller-validated module's memory. Refresh
             // the view before committing any result, including aliased ranges.
             const destination = checkMemory();
             for (let index = 0; index < resultCount; ++index)
                 destination.setInt32(resultPointer + index * 4, result[index], true);
-            return 0;
+            // 17 reports Escape (revision 4); the program raises BASIC error 17.
+            return status;
         }};
         let instance;
         try { instance = await WebAssembly.instantiate(module, {wasi_snapshot_preview1: wasi,

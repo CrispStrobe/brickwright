@@ -40,7 +40,9 @@ function response(status, results) {
  * provider.onOutput(bytes, {signal}) is optional and may be asynchronous.
  * provider.request(operation, args, {signal, resultCount, rawPayload,
  * stdoutSoFar}) must return exact signed-i32 results (Array or Int32Array),
- * or {status, results}. WIDTH arguments are owned Uint8Array bytes.
+ * or {status, results}. An optional provider.eventPendingPath names the
+ * renderer-owned one-byte notification file for event-enabled programs.
+ * WIDTH arguments are owned Uint8Array bytes.
  * maxGraphicsBytes bounds cumulative request headers and payloads retained in
  * the operation trace; maxGraphicsRequests independently bounds record count.
  *
@@ -81,7 +83,8 @@ export async function runCompiledNativeGraphics(executable, {
     return new Promise((resolve, reject) => {
         const controller = new AbortController();
         const child = spawn(executable, args.slice(), {cwd, shell: false, detached: true,
-            env: {...process.env, ...env, CRISPBASIC_GFX_REQ_FD: '3', CRISPBASIC_GFX_RES_FD: '4'},
+            env: {...process.env, ...env, CRISPBASIC_GFX_REQ_FD: '3', CRISPBASIC_GFX_RES_FD: '4',
+                CRISPBASIC_GFX_EVENT_FILE: provider.eventPendingPath ?? ''},
             stdio: ['pipe', 'pipe', 'pipe', 'pipe', 'pipe']});
         const stdoutChunks = [], stderrChunks = [], requests = [];
         let stdoutBytes = 0, stderrBytes = 0, processedBytes = 0, lastWatermark = 0, graphicsBytes = 0;

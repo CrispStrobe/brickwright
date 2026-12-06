@@ -1,0 +1,18 @@
+✔ Windows native artifacts require the host PE machine, class and executable flag (5.195454ms)
+✔ Windows native image accepts raw padding, BSS, GUI, low alignment and byte-array subviews (0.948967ms)
+✔ Windows PE refuses truncated headers, directory declarations and loader extents (1.251802ms)
+✔ Windows PE entry must be backed by executable section data, excluding headers, padding and BSS (0.853493ms)
+✔ Windows PE rejects overlapping sections, wrapped ranges and non-code truncation (1.035217ms)
+✔ generated MinGW C selects C99 stdio before any header and refuses a disabled formatter (73.956411ms)
+✔ Windows default suffix and program.exe staging both preserve the original source (75.472497ms)
+✔ native platform preserves every standard-input/output byte including Ctrl-Z and CR/LF (73.769976ms)
+✔ compact C89 host preserves every standard-stream byte including Ctrl-Z and CR/LF (51.78426ms)
+✔ native TIME advances independently from the deterministic logical-pin clock (100.736252ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 482.439053
