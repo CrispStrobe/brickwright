@@ -504,6 +504,7 @@ class DebugPanel extends React.Component {
             i80386Media: kind === 'i80386' ? i80386Media || null : null,
             i80386HddGeometry: kind === 'i80386' ? i80386HddGeometry || null : null,
             machineConfig6502: kind === 'eater6502' ? machineConfig6502 || null : null,
+            sdImage: kind === 'eater6502' ? e.detail?.sdImage : undefined,
             wired6502Board: kind === 'eater6502' ? e.detail?.wired6502Board : null,
             machineConfigZ80: kind === 'z80' ? e.detail?.machineConfigZ80 : null,
             wiredZ80Board: kind === 'z80' ? e.detail?.wiredZ80Board : null,
