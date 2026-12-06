@@ -96,7 +96,14 @@ export const createLabVirtualTransports = ({host = globalThis,
             const ble = createVirtualBleBridge(() => current() ? radio.filter(peripheral =>
                 records.some(record => record.hub === peripheral.hub && hubOf(record)())) : []);
             add(() => () => ble.dispose());
-            add(() => registerVirtualHttp({port: 8080, matches: url => BLE_PATHS.has(url.pathname), handle: ble}));
+            add(() => registerVirtualHttp({port: 8080, matches: url => BLE_PATHS.has(url.pathname), handle: request => {
+                // Scene retirement binds the empty route before stopping the
+                // VM. Its final motor writes belong to the closed connection.
+                if (!captured && request.method === 'POST' && request.path === '/write') {
+                    throw new DOMException('The virtual connection was closed.', 'AbortError');
+                }
+                return ble(request);
+            }}));
             const ev3dev = createVirtualEv3dev(hubOf(recordFor('ev3')));
             add(() => registerVirtualHttp({port: 8080, matches: ev3devPath, handle: ev3dev}));
             const serial = [ev3, nxt].filter(peripheral => peripheral.available());

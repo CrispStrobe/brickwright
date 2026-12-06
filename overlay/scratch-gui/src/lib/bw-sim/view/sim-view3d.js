@@ -67,9 +67,20 @@ export const frameModel = (box, aspect, fovDeg = 40) => {
     return {position: centre.clone().add(direction.multiplyScalar(distance)), target: centre};
 };
 
+/** Creates the renderer owned by a Simulate pane. */
+export const createSimRenderer = () => {
+    if (!webglAvailable()) throw new WebGLUnavailableError('this browser gives a canvas no WebGL 2 context');
+    try {
+        return new WebGLRenderer({antialias: true});
+    } catch (error) {
+        throw new WebGLUnavailableError(error.message);
+    }
+};
+
 /**
  * @param {object} options
  * @param {HTMLElement} options.container
+ * @param {WebGLRenderer} options.renderer the pane's renderer reused across scenes
  * @param {object} options.model the PlacedModel
  * @param {object} options.mechanism its CompiledMechanism
  * @param {(path: string) => string|undefined} options.read LDraw files (fetchLDrawClosure with withConfig)
@@ -77,16 +88,9 @@ export const frameModel = (box, aspect, fovDeg = 40) => {
  * @param {function} [options.onContextLost]
  * @returns {{canvas, render(snapshot), resize(), resetCamera(), dispose()}}
  */
-export const createSimView3D = ({container, model, mechanism, read, catalog = null, onContextLost = null, drawingLabel = 'Drawing'}) => {
-    if (!webglAvailable()) throw new WebGLUnavailableError('this browser gives a canvas no WebGL 2 context');
+export const createSimView3D = ({container, renderer, model, mechanism, read, catalog = null, onContextLost = null, drawingLabel = 'Drawing'}) => {
     const config = read('ldconfig.ldr');
     if (!config) throw new Error('LDConfig.ldr (the LDraw colour table) is missing');
-    let renderer;
-    try {
-        renderer = new WebGLRenderer({antialias: true});
-    } catch (error) {
-        throw new WebGLUnavailableError(error.message);
-    }
     const canvas = renderer.domElement;
     canvas.dataset.testid = 'bw-sim-lab-3d-canvas';
     canvas.setAttribute('role', 'img');
@@ -449,10 +453,7 @@ export const createSimView3D = ({container, model, mechanism, read, catalog = nu
         measurementPicker.dispose();
         controls.dispose();
         built.dispose();
-        renderer.dispose();
-        // Give the context back now, not at garbage collection: a big model's buffers live in it, and
-        // on a software GPU the next view's context is slow to make while the old one still holds them.
-        renderer.forceContextLoss();
+        renderer.renderLists.dispose();
         canvas.remove();
     };
 

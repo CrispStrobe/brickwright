@@ -26,7 +26,7 @@ test('target selection, cross-core triggers and causal navigation remain runner-
 
 test('whole-machine checkpoint controls delegate atomic prepare/commit/rollback to the coordinator', () => {
     assert.match(runner, /await correlatedDebugger\.captureCheckpoint\('main'\)/);
-    assert.match(runner, /await correlatedDebugger\.restoreCheckpoint\(correlatedCheckpoint\)/);
+    assert.match(runner, /await correlatedDebugger\.restoreCheckpoint\(correlatedCheckpoint, \{refuse\}\)/);
     assert.doesNotMatch(runner, /restoreCorrelatedDebugTargets[\s\S]{0,500}target\.restoreCheckpoint/,
         'runner must not independently mutate only one CPU');
 });

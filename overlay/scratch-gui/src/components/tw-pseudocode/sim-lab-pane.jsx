@@ -98,7 +98,7 @@ const TEXT = {
             'rcx-line-follower.nqc': 'The NQC program is in the NQC tab and in the Lab\'s RCX. Press Run and watch it follow the line\'s edge with its light sensor. Challenge: change THRESHOLD and see what happens.',
             'motor-bench.bw': 'The example program is in the Code tab now, in lab words: no hub, the Robot Lab turns the motor itself. Press Run. Challenge: make it turn back the other way.',
             'ev3-wall-stopper.bw': 'The example program is in the Code tab now, in EV3 words. Press Run: the program connects to the Lab\'s EV3 over Scratch Link and drives at the wall until its ultrasonic sensor sees it closer than 15 cm.',
-            'nxt-bumper-bot.blocks.json': 'The NXT blocks are on the sprite now. Press Run: the program connects to the Lab\'s NXT over Scratch Link, turns both wheels once, then drives until the bumper touches the wall.',
+            'nxt-bumper-bot.bw': 'The NXT example is in the Code tab. Press Run: the program connects to the Lab\'s NXT over Scratch Link, turns both wheels once, then drives until the bumper touches the wall.',
             'technic-hub-bench.bw': 'The example program is in the Code tab now, in pup words: the LEGO Powered Up blocks. The blocks are loaded automatically. Press Run: the blocks connect to the Lab\'s Technic Hub and turn motor A one full turn. Challenge: make it turn three quarters.',
             'boost-rover.bw': 'The example program is in the Code tab now, in boost words: the LEGO BOOST blocks. The blocks are loaded automatically. Press Run: the Move Hub drives ahead with its motors A and B, then spins on the spot. Challenge: make it spin the other way.',
             'wedo-milo.bw': 'The example program is in the Code tab now, in wedo words: the LEGO WeDo 2.0 blocks. The blocks are loaded automatically. Press Run: the rover drives until its motion sensor sees the wall. Challenge: make it stop further away.',
@@ -221,7 +221,7 @@ const TEXT = {
             'rcx-line-follower.nqc': 'Das NQC-Programm steht jetzt im NQC-Tab und im RCX des Labors. Drücke Start und schau zu, wie er mit dem Lichtsensor dem Rand der Linie folgt. Aufgabe: Ändere THRESHOLD und schau, was passiert.',
             'motor-bench.bw': 'Das Beispielprogramm steht jetzt im Code-Tab, in lab-Wörtern: ohne Hub dreht das Robot Lab den Motor selbst. Drücke Start. Aufgabe: Lass ihn wieder zurückdrehen.',
             'ev3-wall-stopper.bw': 'Das Beispielprogramm steht jetzt im Code-Tab, in EV3-Wörtern. Drücke Start: Das Programm verbindet sich über Scratch Link mit dem EV3 des Labors und fährt auf die Wand zu, bis sein Ultraschallsensor sie näher als 15 cm sieht.',
-            'nxt-bumper-bot.blocks.json': 'Die NXT-Blöcke sind jetzt bei der Figur. Drücke Start: Das Programm verbindet sich über Scratch Link mit dem NXT des Labors, dreht beide Räder einmal und fährt dann, bis der Stoßfänger die Wand berührt.',
+            'nxt-bumper-bot.bw': 'Das NXT-Beispiel steht jetzt im Code-Tab. Drücke Start: Das Programm verbindet sich über Scratch Link mit dem NXT des Labors, dreht beide Räder einmal und fährt dann, bis der Stoßfänger die Wand berührt.',
             'technic-hub-bench.bw': 'Das Beispielprogramm steht jetzt im Code-Tab, in pup-Wörtern: die Blöcke von LEGO Powered Up. Die Blöcke werden automatisch geladen. Drücke Start: Die Blöcke verbinden sich mit dem Technic-Hub des Labors und drehen Motor A einmal ganz herum. Aufgabe: Lass ihn eine Dreivierteldrehung machen.',
             'boost-rover.bw': 'Das Beispielprogramm steht jetzt im Code-Tab, in boost-Wörtern: die Blöcke von LEGO BOOST. Die Blöcke werden automatisch geladen. Drücke Start: Der Move Hub fährt mit seinen Motoren A und B geradeaus und dreht sich dann auf der Stelle. Aufgabe: Lass ihn andersherum drehen.',
             'wedo-milo.bw': 'Das Beispielprogramm steht jetzt im Code-Tab, in wedo-Wörtern: die Blöcke von LEGO WeDo 2.0. Die Blöcke werden automatisch geladen. Drücke Start: Der Rover fährt, bis sein Bewegungssensor die Wand sieht. Aufgabe: Lass ihn weiter vorher anhalten.',
@@ -439,6 +439,7 @@ class SimLabPane extends React.Component {
         this.manualPolicy = null;
         this.manualPolicyResolver = null;
         this.view = null;
+        this.viewRenderer = null;
         this.frame = this.frame.bind(this);
         this.onBundleCollect = this.onBundleCollect.bind(this);
         this.onBundleLoaded = this.onBundleLoaded.bind(this);
@@ -680,8 +681,14 @@ class SimLabPane extends React.Component {
         catch (error) { failed(error); return Promise.resolve(); }
     }
 
-    connectLegacy (vm, connect, isCurrent) {
-        return this.lib.serializeLabLegacyConnection({vm, connect, isCurrent}).catch(error => {
+    releaseRadioConnection () {
+        const radio = this.radioConnection;
+        this.radioConnection = null;
+        if (radio) this.observeConnection(() => this.lib.retireLabLegacyRadio(radio));
+    }
+
+    connectLegacy (vm, connect, isCurrent, radio) {
+        return this.lib.serializeLabLegacyConnection({vm, connect, isCurrent, radio}).catch(error => {
             if (isCurrent() && this.lib.labProviderRetirementFailure(vm)) {
                 // The ordinary Bluetooth connection-error fallback must not
                 // start a script after provider retirement became uncertain.
@@ -705,6 +712,7 @@ class SimLabPane extends React.Component {
 
     selectConnection (selection) {
         this.runConnection = null;
+        this.releaseRadioConnection();
         this.stopClock();
         this.setState({status: 'paused'});
         this.observeConnection(() => this.connections.select(selection));
@@ -712,6 +720,7 @@ class SimLabPane extends React.Component {
 
     disconnectConnection () {
         this.runConnection = null;
+        this.releaseRadioConnection();
         this.stopClock();
         this.setState({status: 'paused'});
         this.observeConnection(() => this.connections.disconnect());
@@ -820,7 +829,7 @@ class SimLabPane extends React.Component {
      * (Web Bluetooth, Scratch Link) — with connectVirtualHub choosing this hub. scratch-vm's own boost and
      * wedo2 connect through the runtime's peripheral scan, as the connection dialog does.
      */
-    async connectRadioHub (hub, id, isCurrent) {
+    async connectRadioHub (hub, id, isCurrent, onSelected) {
         const vm = this.props.vm;
         const prim = name => vm.runtime._primitives[`${id}_${name}`];
         const stock = id === 'boost' || id === 'wedo2';
@@ -841,6 +850,7 @@ class SimLabPane extends React.Component {
         try {
             await this.lib.connectVirtualHub({host: window, extensionId: id, hubState: hub, timeoutMs: 15000, connected,
                 disconnect: () => (stock ? vm.disconnectPeripheral(id) : prim('disconnect')?.({})),
+                onSelected,
                 connect: () => {
                     if (!stock) return prim('connect')({});
                     vm.runtime.on('PERIPHERAL_LIST_UPDATE', onList);
@@ -872,8 +882,13 @@ class SimLabPane extends React.Component {
             return;
         }
         this.setState({info: ''});
+        const peripherals = new Set();
+        const radio = this.radioConnection = {vm, disconnect: () => {
+            for (const peripheral of peripherals) peripheral.dispose();
+            peripherals.clear();
+        }};
         try {
-            await this.connectLegacy(vm, () => this.connectRadioHub(hub, id, current), current);
+            await this.connectLegacy(vm, () => this.connectRadioHub(hub, id, current, peripheral => peripherals.add(peripheral)), current, radio);
         } catch (error) {
             if (!current()) return;
             this.setState({status: 'paused', message: this.t('connectFailed', {error: error?.message || String(error)})});
@@ -887,6 +902,7 @@ class SimLabPane extends React.Component {
 
     componentDidUpdate (prevProps, prevState) {
         if (prevProps.vm !== this.props.vm) {
+            this.releaseRadioConnection();
             this.programRequest?.abort();
             this.programRequest = null;
             this.toolbarStarting = null;
@@ -1377,19 +1393,32 @@ class SimLabPane extends React.Component {
         if (this.clock) this.clock.uninstall();
     }
 
-    teardown ({preserveProgram = false} = {}) {
+    releaseView (keepRenderer = false) {
+        if (this.view) { try { this.view.dispose(); } catch { /* a lost context may already be gone */ } }
+        this.view = null;
+        const renderer = this.viewRenderer;
+        if (!renderer) return;
+        renderer.domElement.remove();
+        const lost = renderer.getContext().isContextLost();
+        if (keepRenderer && !lost) return;
+        this.viewRenderer = null;
+        renderer.dispose();
+        if (!lost) renderer.forceContextLoss();
+    }
+
+    teardown ({preserveProgram = false, keepRenderer = false} = {}) {
         this.manualJogs.clear();
         this.driving = null;
         this.drivePointer = null;
         this.manualPolicy = null;
         this.runConnection = null;
+        this.releaseRadioConnection();
         if (this.connections) this.observeConnection(() => this.connections.setScene(null, {preserveProgram}));
         if (this.unregisterBt) this.observeConnection(() => this.unregisterBt());
         this.stopClock();
         if (this.unsubscribeDrawing) this.unsubscribeDrawing();
         this.unsubscribeDrawing = null;
-        if (this.view) { try { this.view.dispose(); } catch { /* a lost context may already be gone */ } }
-        this.view = null;
+        this.releaseView(keepRenderer);
         if (this.session) this.session.dispose();
         this.session = null;
         if (this.api) this.api.sessionChanged();
@@ -1684,10 +1713,10 @@ class SimLabPane extends React.Component {
         const rcxImage = preserveRcxProgram ? this.rcxHub()?.image : null;
         this.clearReplay();
         this.opened = {text, name};
-        this.teardown({preserveProgram});
+        this.teardown({preserveProgram, keepRenderer: true});
         this.setState({status: 'loading', instructions: null, manualOverride: false, programLoading, runNeedsProgram: false, message: '', issues: [], blockers: [], modelFile: name, shipped, mat, route, simMs: 0, rtf: null, view3d: 'loading',
             ...(openInSimulate ? {mode: 'simulate', placing: null, selection: []} : {})});
-        const {SimSession, fetchModelDrawing, createSimView3D, CATALOG} = this.lib;
+        const {SimSession, fetchModelDrawing, createSimRenderer, createSimView3D, CATALOG} = this.lib;
         // The SPIKE firmware route (desktop): the emulated hub starts first; the scene then runs
         // in lockstep with it (lib/bw-sim/routes/renode-lockstep).
         let firmware = null;
@@ -1778,7 +1807,10 @@ class SimLabPane extends React.Component {
             // The parts, the decoration (a cable's segments) and the model's own embedded parts.
             const {read} = await fetchModelDrawing(runModel, {withConfig: true});
             if (!viewIsCurrent()) return;
-            this.view = createSimView3D({drawingLabel: this.text.drawingPreview,container: this.box.current, model: runModel, mechanism: session.mechanism, read, catalog: CATALOG});
+            // WebKit can retain retired contexts across rapid model swaps. Reuse this pane's canvas.
+            this.viewRenderer ||= createSimRenderer();
+            this.view = createSimView3D({drawingLabel: this.text.drawingPreview, container: this.box.current,
+                renderer: this.viewRenderer, model: runModel, mechanism: session.mechanism, read, catalog: CATALOG});
             if (runModel.drawings?.length || runModel.parts.some(part => part.pen)) {
                 this.unsubscribeDrawing = session.onAdvance(() => {
                     if (this.session === session && this.view && this.state.replayAt === null) {
@@ -1813,6 +1845,7 @@ class SimLabPane extends React.Component {
             this.view.render(session.viewSnapshot());
         } catch (error) {
             if (!viewIsCurrent()) return;
+            this.releaseView();
             view3d = 'fallback';
             this.setState({message: this.t('noWebgl', {error: error.message})});
         }
@@ -2708,7 +2741,7 @@ class SimLabPane extends React.Component {
             return;
         }
         // Pause stops the program too (a Robot Lab program's next motor command would run the world again).
-        if (this.spikeLoaded() || this.robotLabLoaded() || this.hubExtension()) {
+        if (this.spikeLoaded() || this.robotLabLoaded() || this.hubExtension() || this.btProfile()) {
             try { this.props.vm.stopAll(); } catch { /* the VM may be mid-load */ }
         }
         this.hub.backend.cancel();

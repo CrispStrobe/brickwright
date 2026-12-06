@@ -1,14 +1,28 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import path from 'node:path';
 import JSZip from 'jszip';
-import {chromium} from 'playwright';
+import {p5BuildServer} from './lib/p5-build-server.mjs';
+import {chromium, firefox, webkit} from 'playwright';
 import hostLock from '../services/pascal-variants/p5/ack-host.lock.json' with {type: 'json'};
 import {selectCodeLanguage} from './lib-code-actions.mjs';
 import {typeIntoEditor} from './lib/type-into-editor.mjs';
 
-const url = process.argv[2];
-assert.ok(url, 'Pass the URL of the assembled Brickwright frontend.');
+const build = process.argv[2] === '--build' && process.argv[3];
+assert.ok(build || /^https?:\/\//.test(process.argv[2]), 'Pass a frontend URL or --build DIRECTORY.');
+const server = build ? p5BuildServer(() => path.resolve(build)) : null;
+const listen = port => new Promise((resolve, reject) => {
+    server.once('error', reject).listen(port, '127.0.0.1', () => {
+        server.off('error', reject);
+        resolve();
+    });
+});
+const closeOrigin = async () => {
+    const closed = new Promise(resolve => server.close(resolve));
+    server.closeAllConnections();
+    await closed;
+};
 const runProfile = 'bw-pascal-p5-run';
 const ackDraft = "program separate(output); begin writeln('ACK draft') end.";
 const badSource = 'program spelling(output);\nbegin\n  writeln(missing)\nend.';
@@ -31,8 +45,27 @@ const excessive = [
     "  for i := 1 to 1000 do writeln('" + 'x'.repeat(80) + "')",
     'end.'
 ].join('\n');
-const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
+const engines = {chromium, firefox, webkit};
+const browserName = process.env.BW_BROWSER_ENGINE || 'chromium';
+assert.ok(Object.hasOwn(engines, browserName), 'BW_BROWSER_ENGINE must be chromium, firefox, or webkit.');
+const browser = await engines[browserName].launch({
+    headless: process.env.BW_BROWSER_HEADED !== '1',
+    executablePath: process.env[`PLAYWRIGHT_${browserName.toUpperCase()}_EXECUTABLE_PATH`]
+});
+console.log(`Rendered P5 Stage in ${browserName} ${browser.version()}`);
 const compilerRequests = [];
+let url = process.argv[2];
+let port;
+
+async function disconnect (page) {
+    if (server) {
+        await closeOrigin();
+        await assert.rejects(fetch(url), error => error.cause?.code === 'ECONNREFUSED');
+    } else {
+        await page.context().setOffline(true);
+        assert.equal(await page.evaluate(() => navigator.onLine), false);
+    }
+}
 
 async function openPage () {
     // browser.newPage creates a fresh storage context. Use the built app's service
@@ -115,6 +148,11 @@ async function restoreProject (page, saved) {
 }
 
 try {
+    if (server) {
+        await listen(0);
+        port = server.address().port;
+        url = `http://127.0.0.1:${port}/`;
+    }
     const page = await openPage();
     await openCode(page);
     await selectCodeLanguage(page, 'Pascal');
@@ -131,8 +169,7 @@ try {
     await run(page, /^\s*36\s*$/);
     const checksum = await openChecksum(page);
     const editedChecksum = checksum.replace("'123456789'", "'123456788'");
-    await page.context().setOffline(true);
-    assert.equal(await page.evaluate(() => navigator.onLine), false);
+    await disconnect(page);
 
     await typeIntoEditor(page, product);
     await run(page, /^\s*42\s*$/);
@@ -177,6 +214,7 @@ try {
     assert.equal(state.code.pascal.drafts.ack.code, ackDraft);
     await page.close();
 
+    if (server) await listen(port);
     const reopened = await openPage();
     await restoreProject(reopened, saved);
     assert.equal(await reopened.getByTestId('bw-device-select').inputValue(), '');
@@ -187,7 +225,7 @@ try {
     assert.equal(await editorText(reopened), ackDraft);
     await engine(reopened).selectOption('pascal-p5');
     assert.equal(await editorText(reopened), editedChecksum);
-    await reopened.context().setOffline(true);
+    await disconnect(reopened);
     await typeIntoEditor(reopened, checksum);
     await run(reopened, /^\s*10673\s*$/);
     await typeIntoEditor(reopened, editedChecksum);
@@ -198,5 +236,6 @@ try {
     console.log('Pascal-P5 Stage: offline 42 → 48, main.pas:3 and output-limit recovery, interpreter closed on Stop and dialect switch, ' +
         'CRC-16 10673 → 14736, fresh SB3 reopen 14736, separate ACK draft and disconnected rerun.');
 } finally {
+    if (server?.listening) await closeOrigin();
     await browser.close();
 }

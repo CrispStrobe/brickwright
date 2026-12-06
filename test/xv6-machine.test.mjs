@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import {libraryLicenseUrl, libraryMedia, openLibraryMedia, openLibraryXv6} from '../overlay/scratch-gui/src/lib/bw-machines/library-media.js';
 import {runMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/run-machine.js';
@@ -128,4 +129,51 @@ test('xv6 honours cancellation while waiting for the published manifest', async 
         return Response.json(published);
     });
     await assert.rejects(openLibraryXv6(item, null, controller.signal), {name: 'AbortError'});
+});
+
+function filesystemExport () {
+    const source = readFileSync(new URL('../overlay/scratch-gui/src/lib/bw-debug/debug-runner.js', import.meta.url), 'utf8');
+    const capture = source.match(/        if \(typeof result\.adapter\.captureXv6Filesystem[\s\S]*?\n        }/);
+    assert.ok(capture, 'production filesystem callback exists');
+    return new Function(`
+        const bytes = Uint8Array.of(42);
+        const runner = {}, input = {}, uart = {rxFifo: []};
+        const serialLines = ['$ '];
+        let calls = 0, owned = true, intent = 'running', shellReady = true;
+        const session = {state: () => ({intent})};
+        const result = {adapter: {captureXv6Filesystem() {calls++; return {bytes};}}};
+        let i8086ExecutionResult = result;
+        const circuitMutationRefusal = () => owned ? null : {code: 'cancelled'};
+        ${capture[0]}
+        return {
+            exportImage: runner.captureXv6Filesystem,
+            calls: () => calls,
+            retire() {owned = false;},
+            stop() {intent = 'stopped';},
+            replace() {i8086ExecutionResult = {};},
+            waitForPrompt() {shellReady = false;}
+        };
+    `)();
+}
+
+test('xv6 saves the active filesystem from a ready shell', () => {
+    const f = filesystemExport();
+    assert.deepEqual(f.exportImage(), Uint8Array.of(42));
+    assert.equal(f.calls(), 1);
+});
+
+for (const [label, end] of [['Controller handoff', 'retire'], ['Stop', 'stop'], ['execution replacement', 'replace']]) {
+    test(`xv6 refuses a retained filesystem export after ${label}`, () => {
+        const f = filesystemExport();
+        f[end]();
+        assert.throws(f.exportImage, /machine session has ended/);
+        assert.equal(f.calls(), 0);
+    });
+}
+
+test('xv6 still waits for the active shell prompt before exporting', () => {
+    const f = filesystemExport();
+    f.waitForPrompt();
+    assert.throws(f.exportImage, /Wait for the xv6 shell prompt/);
+    assert.equal(f.calls(), 0);
 });

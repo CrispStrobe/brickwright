@@ -185,9 +185,9 @@ six AA cells.
   brake). Choose **Local bridge** or **USB serial** under **Program connection** for this
   example. The stock Scratch EV3 blocks retain their Bluetooth route (test and gate).
 - **NXT bumper bot** (`nxt-bumper-bot.ldr`, Wall mat): the same layout on the NXT and its motors, the touch
-  sensor's button as the bumper on input 1. Example: `nxt-bumper-bot.blocks.json` — legonxt blocks (the same
-  script in `nxt …` words is in test/lego-hubs-dialect.test.mjs): set up the touch sensor, B and C 360° at power 75, wait 2 s, B and C on at 60,
-  wait until touched, stop both. *Load example program* adds the script to the editing sprite.
+  sensor's button as the bumper on input 1. The `nxt-bumper-bot.bw` example sets up the touch sensor,
+  turns B and C 360° at power 75, waits 2 s, then drives at power 60 until the bumper touches and stops both motors.
+  **Load example program** opens the source in Code and compiles it into blocks.
 
 ## Known open
 
@@ -209,9 +209,7 @@ six AA cells.
   motors (power, for degrees/rotations, stop brake/coast, position), sensor setup and readings, the touch
   sensor as a condition (`wait until nxt touch sensor S1 pressed`), tone and note, screen text, start/stop
   program. The pinned compiler has no `DEVICE NXT` target, so (as for the radio hubs) the words apply under
-  any DEVICE line. Open: the colour sensor's "all colors" mode has no spelling (a menu value with a space),
-  and the Lab's NXT example is still the blocks file (`test/lego-hubs-dialect.test.mjs` checks the same
-  script in words equals it).
+  any DEVICE line. The colour sensor's "all colors" mode has no spelling because the menu value contains a space.
 - The NXT's MOTOR_SYNC, its buttons and both ultrasonic listen modes are modelled (see *NXT motor sync,
   buttons and listening*). EV3 sync now couples shaft phase with the documented signed turn ratios;
   the Lab's **Brick buttons** controls and `runtime.robotLab.holdButton` / `pressButton` release

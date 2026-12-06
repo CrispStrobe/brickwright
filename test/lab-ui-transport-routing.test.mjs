@@ -72,7 +72,7 @@ for (const route of ['serial', 'bridge']) {
 
     test(`production Lab ${route} route carries the actual NXT bumper program`, async () => {
         let pressedAt = null;
-        const result = await runOverVirtualTransport({project: projectOfBlocks(JSON.parse(programText('nxt-bumper-bot.blocks.json')))}, {
+        const result = await runOverVirtualTransport({bw: programText('nxt-bumper-bot.bw')}, {
             modelText: modelText('nxt-bumper-bot.ldr'), mat: 'wall', profile: 'nxt', extensionId: 'legonxt',
             route, useLabRouting: true, timeLimitMs: 12000,
             stopWhen: (point, all, hub) => {
@@ -172,7 +172,7 @@ for (const stock of [false, true]) test(`serialized Lab Bluetooth preserves the 
 
 test('serialized Lab Bluetooth preserves the actual NXT bumper program and stopped encoders', async () => {
     let pressedAt = null;
-    const result = await runOnBtHub({project: projectOfBlocks(JSON.parse(programText('nxt-bumper-bot.blocks.json')))}, {
+    const result = await runOnBtHub({bw: programText('nxt-bumper-bot.bw')}, {
         modelText: modelText('nxt-bumper-bot.ldr'), mat: 'wall', profile: 'nxt', extensionId: 'legonxt', useLabProviderQueue: true, timeLimitMs: 12000,
         stopWhen: (point, all, hub) => {
             if (pressedAt === null && hub.getInputValues(0).scaled === 1) pressedAt = point.t;
