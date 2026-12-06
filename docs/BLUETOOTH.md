@@ -177,7 +177,32 @@ valid updates stop for 4.5 seconds, the connection dialog reports that the
 micro:bit stopped sending data. Reconnecting clears the previous session's
 sensor and write timers.
 
+The stock Go Direct driver releases sensor listeners and the SDK write timer
+when the BLE session ends. The connection dialog reports SDK setup failures
+and also reports when measurements stop arriving.
+
+The stock BOOST driver ends pending motor actions when a motor detaches or
+the link closes. Each connection has its own firmware query and port mapping
+and sends one health check at a time.
+
+The stock WeDo 2.0 driver cancels scheduled motor commands when a motor
+stops, detaches, or loses its connection. It uses one subscription for input
+values and one battery check at a time, and discards truncated sensor data.
+
+The stock EV3 driver assembles length-prefixed replies from the Bluetooth
+Classic byte stream. It accepts both replies split across reads and multiple
+replies in a single read. Reconnecting clears any partial reply and starts
+with a new device-list poll. That poll retries until the brick replies.
+If no valid poll reply arrives for 4.5 seconds, Brickwright closes the
+connection and shows **Try again**.
+
 ## Gates
+
+The default pull-request source checks run the Bluetooth lifecycle, dialog,
+transport, and protocol tests with simulated peers. The integrated suite also
+compares the installed Scratch VM drivers with the checked-in copies, so a
+missing build-time patch fails the build.
+
 
 On macOS, `node --test test/scratchlink-vendor-integrity.test.mjs` compiles
 the generated Swift session and sends JSON-RPC through the production socket

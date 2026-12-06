@@ -848,7 +848,7 @@ test('an unanswered BLE stop closes the stalled connection and clears the subscr
     assert.equal(device._openRequests.size, 0);
 });
 
-function loadStockExtension (directory) {
+function loadStockExtension (directory, goDirect = {}) {
     const load = (path, imports) => {
         const url = new URL(`../packages/scratch-vm/src/${path}`, import.meta.url);
         const relativeRequire = createRequire(url);
@@ -859,8 +859,7 @@ function loadStockExtension (directory) {
     };
     const base64 = load('util/base64-util.js', {atob, btoa});
     const sdk = directory === 'gdx_for' ? {
-        // This fixture stops at discovery, before the Go Direct SDK is opened.
-        '@vernier/godirect': {},
+        '@vernier/godirect': goDirect,
         './scratch-link-device-adapter': load('extensions/scratch3_gdx_for/scratch-link-device-adapter.js', {
             '../../util/base64-util': base64
         })
@@ -875,7 +874,7 @@ function loadStockExtension (directory) {
     });
 }
 
-const stockPeripheralFixture = (t, directory, extensionId) => {
+const stockPeripheralFixture = (t, directory, extensionId, goDirect) => {
     const {sockets} = transportFixture(t);
     const peripherals = new Map();
     const events = [];
@@ -897,7 +896,7 @@ const stockPeripheralFixture = (t, directory, extensionId) => {
     for (const event of ['connected', 'disconnected', 'lost', 'error', 'list', 'complete']) {
         runtime.on(event, (...args) => events.push([event, ...args]));
     }
-    const Extension = loadStockExtension(directory);
+    const Extension = loadStockExtension(directory, goDirect);
     new Extension(runtime);
     const peripheral = peripherals.get(extensionId);
     assert.ok(peripheral, `stock ${extensionId} extension must register its driver`);
@@ -1107,6 +1106,693 @@ test('stock EV3 pairs over Classic and sends a base64 poll before cleaning up on
         assert.equal(poll, undefined);
         assert.equal(peripheral.isConnected(), false);
         assert.equal(events.at(-1)[1].reason, 'EV3 link lost');
+    } finally {
+        peripheral.disconnect();
+    }
+});
+
+async function connectedStockEv3 (t) {
+    const {peripheral, sockets, events} = stockPeripheralFixture(t, 'ev3', 'ev3');
+    const timers = deviceTimers(t);
+    let poll;
+    window.setInterval = callback => {
+        poll = callback;
+        return 1;
+    };
+    window.clearInterval = () => { poll = undefined; };
+    const connect = async socket => {
+        socket.open();
+        socket.receive({id: 0, result: null});
+        peripheral.connect('ev3');
+        socket.receive({id: 1, result: null});
+        await flush();
+    };
+    peripheral.scan();
+    await connect(sockets[0]);
+    const notify = (socket, chunk) => socket.receive({method: 'didReceiveMessage', params: {
+        encoding: 'base64', message: chunk.toString('base64')
+    }});
+    return {peripheral, sockets, events, timers, connect, notify, poll: () => poll(), isPolling: () => Boolean(poll)};
+}
+
+function ev3DirectReply (payload, type = 0x02) {
+    const telegram = Buffer.alloc(5 + payload.length);
+    telegram.writeUInt16LE(telegram.length - 2);
+    telegram[4] = type;
+    payload.copy(telegram, 5);
+    return telegram;
+}
+
+function ev3DeviceList () {
+    const devices = Buffer.alloc(33, 126);
+    devices[0] = 16; // Touch sensor, port 1.
+    devices[16] = 7; // Large motor, port A.
+    return ev3DirectReply(devices);
+}
+
+function ev3SensorValues (button, position) {
+    const values = Buffer.alloc(32);
+    values.writeFloatLE(button);
+    values.writeInt32LE(position, 16);
+    return ev3DirectReply(values);
+}
+
+test('stock EV3 waits for a complete device list across a split length field and payload', async t => {
+    const {peripheral, sockets, notify} = await connectedStockEv3(t);
+    try {
+        const list = ev3DeviceList();
+        notify(sockets[0], list.subarray(0, 1));
+        notify(sockets[0], list.subarray(1, 21));
+        assert.deepEqual(peripheral._sensorPorts, []);
+        notify(sockets[0], list.subarray(21));
+        assert.deepEqual(peripheral._sensorPorts, ['touch', 'none', 'none', 'none']);
+        assert.equal(peripheral._motors[0].type, 'largeMotor');
+    } finally {
+        peripheral.disconnect();
+    }
+});
+
+test('stock EV3 decodes a coalesced device list and sensor reply in order', async t => {
+    const {peripheral, sockets, notify} = await connectedStockEv3(t);
+    try {
+        notify(sockets[0], Buffer.concat([ev3DeviceList(), ev3SensorValues(1, 123)]));
+        assert.equal(peripheral._sensors.buttons[0], 1);
+        assert.equal(peripheral._motors[0].position, 123);
+        assert.equal(peripheral._replyBytes.length, 0);
+    } finally {
+        peripheral.disconnect();
+    }
+});
+
+test('stock EV3 retains the tail of a read that contains the start of the next reply', async t => {
+    const {peripheral, sockets, notify} = await connectedStockEv3(t);
+    try {
+        const values = ev3SensorValues(1, 321);
+        notify(sockets[0], Buffer.concat([ev3DeviceList(), values.subarray(0, 9)]));
+        assert.equal(peripheral._sensorPorts[0], 'touch');
+        assert.equal(peripheral._sensors.buttons[0], 0);
+        notify(sockets[0], values.subarray(9));
+        assert.equal(peripheral._sensors.buttons[0], 1);
+        assert.equal(peripheral._motors[0].position, 321);
+    } finally {
+        peripheral.disconnect();
+    }
+});
+
+test('stock EV3 ignores short or error replies without changing the last sensor values', async t => {
+    const {peripheral, sockets, notify} = await connectedStockEv3(t);
+    try {
+        const socket = sockets[0];
+        notify(socket, Buffer.concat([ev3DeviceList(), ev3SensorValues(1, 55)]));
+        socket.receive({method: 'didReceiveMessage', params: {message: 'not valid base64'}});
+        notify(socket, Buffer.concat([
+            Buffer.from([0, 0]), ev3DirectReply(Buffer.from([0])), ev3DirectReply(Buffer.alloc(32), 0x04)
+        ]));
+        assert.equal(peripheral._sensors.buttons[0], 1);
+        assert.equal(peripheral._motors[0].position, 55);
+        notify(socket, ev3SensorValues(0, 90));
+        assert.equal(peripheral._sensors.buttons[0], 0);
+        assert.equal(peripheral._motors[0].position, 90);
+    } finally {
+        peripheral.disconnect();
+    }
+});
+
+test('stock EV3 rescanning discards a partial reply and restarts with a device-list poll', async t => {
+    const {peripheral, sockets, connect, notify, poll} = await connectedStockEv3(t);
+    try {
+        poll();
+        sockets[0].receive({id: sockets[0].sent.at(-1).id, result: null});
+        notify(sockets[0], ev3DeviceList().subarray(0, 11));
+        assert.equal(peripheral._replyBytes.length, 11);
+
+        peripheral.scan();
+        const replacement = sockets[2];
+        await connect(replacement);
+        assert.equal(peripheral._replyBytes.length, 0);
+        poll();
+        const request = replacement.sent.at(-1);
+        assert.equal(request.method, 'send');
+        assert.equal(Buffer.from(request.params.message, 'base64')[5], 33);
+        replacement.receive({id: request.id, result: null});
+        notify(replacement, ev3DeviceList());
+        assert.equal(peripheral._sensorPorts[0], 'touch');
+    } finally {
+        peripheral.disconnect();
+    }
+});
+
+test('stock EV3 reports a lost brick when sends are acknowledged without a sensor reply', async t => {
+    const {peripheral, sockets, events, timers, poll, isPolling} = await connectedStockEv3(t);
+    try {
+        poll();
+        const socket = sockets[0];
+        const send = socket.sent.at(-1);
+        assert.equal(send.method, 'send');
+        socket.receive({id: send.id, result: null});
+        const [{callback: expire, delay}] = timers.values();
+        assert.equal(delay, 4500);
+        expire();
+        assert.equal(isPolling(), false);
+        assert.equal(peripheral.isConnected(), false);
+        assert.equal(socket.closeCount, 1);
+        assert.equal(timers.size, 0);
+        assert.equal(events.at(-1)[1].reason, 'EV3 stopped replying to sensor polls');
+    } finally {
+        peripheral.disconnect();
+    }
+});
+
+test('stock EV3 keeps the watchdog deadline for partial, short and error replies', async t => {
+    const {peripheral, sockets, timers, notify} = await connectedStockEv3(t);
+    try {
+        const deadline = [...timers.keys()];
+        const socket = sockets[0];
+        notify(socket, ev3DirectReply(Buffer.alloc(32), 0x04));
+        notify(socket, ev3DirectReply(Buffer.from([0])));
+        const partial = ev3DeviceList().subarray(0, 10);
+        notify(socket, partial);
+        assert.deepEqual([...timers.keys()], deadline);
+        assert.equal(peripheral.isConnected(), true);
+    } finally {
+        peripheral.disconnect();
+    }
+});
+
+test('valid stock EV3 device and sensor replies renew the watchdog', async t => {
+    const {peripheral, sockets, timers, notify} = await connectedStockEv3(t);
+    try {
+        const [first] = timers.values();
+        notify(sockets[0], ev3DeviceList());
+        const [second] = timers.values();
+        notify(sockets[0], ev3SensorValues(1, 21));
+        const [third] = timers.values();
+        assert.notEqual(first, second);
+        assert.notEqual(second, third);
+        first.callback();
+        second.callback();
+        assert.equal(peripheral.isConnected(), true);
+        assert.equal(timers.size, 1);
+        assert.equal(peripheral._motors[0].position, 21);
+    } finally {
+        peripheral.disconnect();
+    }
+});
+
+test('stock EV3 retries the device-list poll until the first list arrives', async t => {
+    const {peripheral, sockets, notify, poll} = await connectedStockEv3(t);
+    try {
+        const socket = sockets[0];
+        const allocation = () => {
+            poll();
+            const request = socket.sent.at(-1);
+            socket.receive({id: request.id, result: null});
+            return Buffer.from(request.params.message, 'base64')[5];
+        };
+        assert.equal(allocation(), 33);
+        assert.equal(allocation(), 33);
+        notify(socket, ev3DeviceList());
+        assert.equal(allocation(), 32);
+    } finally {
+        peripheral.disconnect();
+    }
+});
+
+test('stock EV3 reconnect cancels the last connection watchdog', async t => {
+    const {peripheral, sockets, timers, connect} = await connectedStockEv3(t);
+    try {
+        const [{callback: oldDeadline}] = timers.values();
+        peripheral.scan();
+        assert.equal(timers.size, 0);
+        await connect(sockets[2]);
+        oldDeadline();
+        assert.equal(peripheral.isConnected(), true);
+        assert.equal(timers.size, 1);
+    } finally {
+        peripheral.disconnect();
+    }
+});
+
+async function connectedStockBoost (t) {
+    const {peripheral, sockets} = stockPeripheralFixture(t, 'boost', 'boost');
+    const timers = deviceTimers(t, globalThis);
+    window.setTimeout = globalThis.setTimeout;
+    window.clearTimeout = globalThis.clearTimeout;
+    const intervals = new Map();
+    let nextInterval = 0;
+    window.setInterval = callback => {
+        intervals.set(++nextInterval, callback);
+        return nextInterval;
+    };
+    window.clearInterval = id => intervals.delete(id);
+    const connect = async socket => {
+        socket.open();
+        socket.receive({id: 0, result: null});
+        peripheral.connect('boost');
+        socket.receive({id: 1, result: null});
+        await flush();
+        const subscription = socket.sent.at(-1);
+        assert.equal(subscription.method, 'startNotifications');
+        socket.receive({id: subscription.id, result: null});
+        await flush();
+        return bytes => socket.receive({method: 'characteristicDidChange', params: {
+            ...subscription.params, message: Buffer.from(bytes).toString('base64')
+        }});
+    };
+    peripheral.scan();
+    const notify = await connect(sockets[0]);
+    return {peripheral, sockets, timers, intervals, connect, notify};
+}
+
+test('stock BOOST resolves a pending motor rotation when the link drops', async t => {
+    const {peripheral, sockets, notify, intervals, timers} = await connectedStockBoost(t);
+    try {
+        notify([7, 0, 0x04, 0, 1, 0x27, 0]);
+        const motor = peripheral.motor(0);
+        motor.turnOnForDegrees(90, 1);
+        const rotation = Promise.withResolvers();
+        motor.pendingRotationPromise = rotation.resolve;
+        sockets[0].drop('BOOST switched off');
+        await rotation.promise;
+        assert.equal(motor.pendingRotationPromise, null);
+        assert.equal(peripheral.motor(0), undefined);
+        assert.equal(intervals.size, 0);
+        assert.equal(timers.size, 0);
+    } finally {
+        peripheral.disconnect();
+    }
+});
+
+test('stock BOOST detaching a motor retires its timer and repeated attach keeps the motor', async t => {
+    const {peripheral, sockets, notify, timers} = await connectedStockBoost(t);
+    try {
+        const attach = [7, 0, 0x04, 0, 1, 0x27, 0];
+        notify(attach);
+        const motor = peripheral.motor(0);
+        motor.turnOnFor(800);
+        const delayed = [...timers.values()].find(timer => timer.delay === 800);
+        notify(attach);
+        assert.equal(peripheral.motor(0), motor);
+        notify([5, 0, 0x04, 0, 0]);
+        assert.equal(peripheral.motor(0), null);
+        assert.equal(motor.pendingDurationTimeoutDelay, null);
+        notify(attach);
+        const replacement = peripheral.motor(0);
+        assert.notEqual(replacement, motor);
+        const frameCount = sockets[0].sent.length;
+        delayed.callback();
+        assert.equal(sockets[0].sent.length, frameCount);
+    } finally {
+        peripheral.disconnect();
+    }
+});
+
+test('a replaced stock BOOST connection does not run its old firmware query or ping', async t => {
+    const {peripheral, sockets, connect, timers, intervals} = await connectedStockBoost(t);
+    try {
+        const oldQuery = [...timers.values()].find(timer => timer.delay === 500);
+        const [oldPing] = intervals.values();
+        peripheral.scan();
+        const replacement = sockets[2];
+        await connect(replacement);
+        assert.equal(intervals.size, 1);
+        const sent = replacement.sent.length;
+        oldQuery.callback();
+        oldPing();
+        assert.equal(replacement.sent.length, sent);
+        const query = [...timers.values()].find(timer => timer.delay === 500);
+        query.callback();
+        const request = replacement.sent.at(-1);
+        assert.equal(request.method, 'write');
+        assert.equal(Buffer.from(request.params.message, 'base64')[3], 0x03);
+        replacement.receive({id: request.id, result: null});
+        await flush();
+    } finally {
+        peripheral.disconnect();
+    }
+});
+
+test('stock BOOST coalesces pings until the pending BLE read settles', async t => {
+    const {peripheral, sockets, intervals} = await connectedStockBoost(t);
+    try {
+        const socket = sockets[0];
+        const [ping] = intervals.values();
+        ping();
+        const request = socket.sent.at(-1);
+        assert.equal(request.method, 'read');
+        ping();
+        assert.equal(socket.sent.at(-1), request);
+        socket.receive({id: request.id, result: {message: ''}});
+        await flush();
+        ping();
+        assert.notEqual(socket.sent.at(-1), request);
+        assert.equal(socket.sent.at(-1).method, 'read');
+    } finally {
+        peripheral.disconnect();
+    }
+});
+
+test('stock BOOST restores the default motor port mapping on reconnect', async t => {
+    const {peripheral, sockets, connect, notify} = await connectedStockBoost(t);
+    try {
+        assert.equal(peripheral.portMap.A, 0);
+        notify([9, 0, 0x01, 0x03, 0x06, 0x23, 0x02, 0, 0x10]);
+        assert.equal(peripheral.portMap.A, 55);
+        peripheral.scan();
+        const replacementNotify = await connect(sockets[2]);
+        assert.equal(peripheral.portMap.A, 0);
+        replacementNotify([9, 0, 0x01, 0x03, 0x06, 0x24, 0x02, 0, 0x10]);
+        assert.equal(peripheral.portMap.A, 0);
+    } finally {
+        peripheral.disconnect();
+    }
+});
+
+const WEDO_DEVICE_SERVICE = '00001523-1212-efde-1523-785feabcd123';
+const WEDO_IO_SERVICE = '00004f0e-1212-efde-1523-785feabcd123';
+const WEDO_ATTACH = '00001527-1212-efde-1523-785feabcd123';
+const WEDO_VALUES = '00001560-1212-efde-1523-785feabcd123';
+
+async function connectedStockWedo2 (t) {
+    const {peripheral, sockets} = stockPeripheralFixture(t, 'wedo2', 'wedo2');
+    const timers = deviceTimers(t, globalThis);
+    window.setTimeout = globalThis.setTimeout;
+    window.clearTimeout = globalThis.clearTimeout;
+    const intervals = new Map();
+    let nextInterval = 0;
+    window.setInterval = callback => {
+        intervals.set(++nextInterval, callback);
+        return nextInterval;
+    };
+    window.clearInterval = id => intervals.delete(id);
+    const acknowledge = socket => {
+        for (const request of socket.sent) {
+            socket.receive({id: request.id, result: null});
+        }
+    };
+    const connect = async socket => {
+        socket.open();
+        socket.receive({id: 0, result: null});
+        peripheral.connect('wedo2');
+        socket.receive({id: 1, result: null});
+        await flush();
+        const subscription = socket.sent.at(-1);
+        assert.equal(subscription.method, 'startNotifications');
+        assert.equal(subscription.params.characteristicId, WEDO_ATTACH);
+        acknowledge(socket);
+        await flush();
+        return (characteristicId, bytes) => socket.receive({method: 'characteristicDidChange', params: {
+            serviceId: characteristicId === WEDO_ATTACH ? WEDO_DEVICE_SERVICE : WEDO_IO_SERVICE,
+            characteristicId,
+            message: Buffer.from(bytes).toString('base64')
+        }});
+    };
+    peripheral.scan();
+    const notify = await connect(sockets[0]);
+    return {peripheral, sockets, timers, intervals, connect, notify, acknowledge};
+}
+
+test('stock WeDo 2.0 reconnect retires motor brakes from the old hub', async t => {
+    const {peripheral, sockets, timers, intervals, connect, notify} = await connectedStockWedo2(t);
+    try {
+        notify(WEDO_ATTACH, [1, 1, 0, 1]);
+        const oldMotor = peripheral.motor(0);
+        oldMotor.turnOnFor(700);
+        const oldBrake = [...timers.values()].find(timer => timer.delay === 700);
+        peripheral.scan();
+        const replacement = sockets[2];
+        const newNotify = await connect(replacement);
+        newNotify(WEDO_ATTACH, [1, 1, 0, 1]);
+        const newMotor = peripheral.motor(0);
+        assert.notEqual(newMotor, oldMotor);
+        assert.equal(oldMotor.pendingTimeoutDelay, null);
+        assert.equal(oldMotor.isOn, false);
+        assert.equal(intervals.size, 1);
+        const sent = replacement.sent.length;
+        oldBrake.callback();
+        assert.equal(replacement.sent.length, sent);
+    } finally {
+        peripheral.disconnect();
+    }
+});
+
+test('stock WeDo 2.0 detaching a motor clears its pending brake and repeat attach preserves it', async t => {
+    const {peripheral, sockets, timers, notify} = await connectedStockWedo2(t);
+    try {
+        notify(WEDO_ATTACH, [1, 1, 0, 1]);
+        const motor = peripheral.motor(0);
+        motor.turnOnFor(800);
+        const brake = [...timers.values()].find(timer => timer.delay === 800);
+        notify(WEDO_ATTACH, [1, 1, 0, 1]);
+        assert.equal(peripheral.motor(0), motor);
+        notify(WEDO_ATTACH, [1, 0]);
+        assert.equal(peripheral.motor(0), null);
+        assert.equal(motor.pendingTimeoutDelay, null);
+        const sent = sockets[0].sent.length;
+        brake.callback();
+        assert.equal(sockets[0].sent.length, sent);
+    } finally {
+        peripheral.disconnect();
+    }
+});
+
+test('stock WeDo 2.0 manual motor stop prevents a later scheduled brake', async t => {
+    const {peripheral, sockets, timers, notify} = await connectedStockWedo2(t);
+    try {
+        notify(WEDO_ATTACH, [1, 1, 0, 1]);
+        const motor = peripheral.motor(0);
+        motor.turnOnFor(900);
+        const brake = [...timers.values()].find(timer => timer.delay === 900);
+        motor.turnOff(false);
+        const stop = sockets[0].sent.at(-1);
+        assert.deepEqual([...Buffer.from(stop.params.message, 'base64')], [1, 1, 1, 0]);
+        assert.equal(motor.isOn, false);
+        assert.equal(motor.pendingTimeoutDelay, null);
+        brake.callback();
+        assert.equal(sockets[0].sent.at(-1), stop);
+    } finally {
+        peripheral.disconnect();
+    }
+});
+
+test('stock WeDo 2.0 shares the sensor subscription and ignores truncated values', async t => {
+    const {peripheral, sockets, notify, acknowledge} = await connectedStockWedo2(t);
+    try {
+        const socket = sockets[0];
+        notify(WEDO_ATTACH, [1, 1, 0, 34]);
+        notify(WEDO_ATTACH, [2, 1, 0, 35]);
+        notify(WEDO_ATTACH, [1, 1, 0, 34]);
+        acknowledge(socket);
+        await flush();
+        const subscriptions = socket.sent.filter(frame => frame.method === 'startNotifications');
+        assert.deepEqual(subscriptions.map(frame => frame.params), [
+            {serviceId: WEDO_DEVICE_SERVICE, characteristicId: WEDO_ATTACH},
+            {serviceId: WEDO_IO_SERVICE, characteristicId: WEDO_VALUES}
+        ]);
+        notify(WEDO_VALUES, [0, 1, 12, 21]);
+        notify(WEDO_VALUES, [0, 2, 43]);
+        notify(WEDO_VALUES, [0, 1, 14]);
+        notify(WEDO_VALUES, [0, 2]);
+        notify(WEDO_ATTACH, [1, 1]);
+        assert.deepEqual([peripheral.tiltX, peripheral.tiltY, peripheral.distance], [12, 21, 43]);
+    } finally {
+        peripheral.disconnect();
+    }
+});
+
+test('stock WeDo 2.0 battery checks skip overlap and ignore a previous connection timer', async t => {
+    const {peripheral, sockets, connect, intervals} = await connectedStockWedo2(t);
+    try {
+        const socket = sockets[0];
+        const [check] = intervals.values();
+        check();
+        const read = socket.sent.at(-1);
+        assert.equal(read.method, 'read');
+        assert.equal(read.params.serviceId, WEDO_DEVICE_SERVICE);
+        check();
+        assert.equal(socket.sent.at(-1), read);
+        socket.receive({id: read.id, result: {message: 'AA=='}});
+        await flush();
+        check();
+        assert.notEqual(socket.sent.at(-1), read);
+
+        peripheral.scan();
+        const replacement = sockets[2];
+        await connect(replacement);
+        const frames = replacement.sent.length;
+        check();
+        assert.equal(replacement.sent.length, frames);
+        const [newCheck] = intervals.values();
+        newCheck();
+        assert.equal(replacement.sent.at(-1).method, 'read');
+    } finally {
+        peripheral.disconnect();
+    }
+});
+
+function goDirectDevice () {
+    const sensor = new EventEmitter();
+    Object.assign(sensor, {
+        number: 1,
+        value: 0,
+        setEnabled (enabled) { this.enabled = enabled; },
+        clear () { this.value = 0; }
+    });
+    const device = Object.assign(new EventEmitter(), {
+        sensors: [sensor],
+        deviceWriteInterval: Symbol('SDK write pump'),
+        collecting: false,
+        async open () {},
+        async _startMeasurements () { this.collecting = true; }
+    });
+    return {device, sensor};
+}
+
+function connectGoDirect (peripheral, socket) {
+    socket.open();
+    socket.receive({id: 0, result: null});
+    peripheral.connect('gdxfor');
+    socket.receive({id: 1, result: null});
+    return flush();
+}
+
+test('Go Direct starts one sensor listener and clears it and the SDK write pump on disconnect', async t => {
+    const {device, sensor} = goDirectDevice();
+    const cleared = [];
+    const clear = globalThis.clearInterval;
+    t.mock.method(globalThis, 'clearInterval', id => {
+        if (id === device.deviceWriteInterval) cleared.push(id);
+        else clear(id);
+    });
+    let delivered;
+    const {peripheral, sockets} = stockPeripheralFixture(t, 'gdx_for', 'gdxfor', {
+        async createDevice (adapter, options) {
+            assert.deepEqual(options, {open: false});
+            device.open = () => adapter.setup({onResponse: value => (delivered = value)});
+            return device;
+        }
+    });
+    const timers = deviceTimers(t);
+    try {
+        peripheral.scan();
+        const socket = sockets[0];
+        await connectGoDirect(peripheral, socket);
+        const subscription = socket.sent.at(-1);
+        assert.equal(subscription.method, 'startNotifications');
+        socket.receive({id: subscription.id, result: null});
+        await flush();
+        socket.receive({method: 'characteristicDidChange', params: {
+            ...subscription.params, message: 'AQI='
+        }});
+        assert.equal(delivered.getUint16(0), 0x0102);
+        assert.equal(sensor.listenerCount('value-changed'), 1);
+        assert.equal(sensor.enabled, true);
+        assert.equal(device.keepValues, false);
+        assert.equal(device.measurementPeriod, 80);
+        sensor.value = 12;
+        sensor.emit('value-changed', sensor);
+        assert.equal(peripheral.getForce(), 24);
+        assert.equal(timers.size, 1);
+        peripheral.disconnect();
+        assert.equal(sensor.listenerCount('value-changed'), 0);
+        assert.deepEqual(cleared, [device.deviceWriteInterval]);
+        assert.equal(timers.size, 0);
+        assert.equal(peripheral.getForce(), 0);
+    } finally {
+        peripheral.disconnect();
+    }
+});
+
+test('Go Direct reports a failed SDK open and stops the write pump', async t => {
+    const {device} = goDirectDevice();
+    device.open = async () => { throw new Error('Go Direct handshake refused'); };
+    const cleared = new Set();
+    t.mock.method(globalThis, 'clearInterval', id => cleared.add(id));
+    const {peripheral, sockets, events} = stockPeripheralFixture(t, 'gdx_for', 'gdxfor', {
+        async createDevice () { return device; }
+    });
+    try {
+        peripheral.scan();
+        await connectGoDirect(peripheral, sockets[0]);
+        assert.equal(peripheral.isConnected(), false);
+        assert.equal(sockets[0].closeCount, 1);
+        assert.equal(cleared.has(device.deviceWriteInterval), true);
+        assert.equal(events.at(-1)[1].reason, 'Go Direct handshake refused');
+    } finally {
+        peripheral.disconnect();
+    }
+});
+
+test('Go Direct surfaces an SDK measurement start rejection and removes the attached callbacks', async t => {
+    const {device, sensor} = goDirectDevice();
+    device._startMeasurements = async () => { throw new Error('Go Direct start command failed'); };
+    t.mock.method(globalThis, 'clearInterval', () => {});
+    const {peripheral, sockets, events} = stockPeripheralFixture(t, 'gdx_for', 'gdxfor', {
+        async createDevice () { return device; }
+    });
+    try {
+        peripheral.scan();
+        await connectGoDirect(peripheral, sockets[0]);
+        assert.equal(peripheral.isConnected(), false);
+        assert.equal(sensor.listenerCount('value-changed'), 0);
+        assert.equal(events.at(-1)[1].reason, 'Go Direct start command failed');
+    } finally {
+        peripheral.disconnect();
+    }
+});
+
+test('a late Go Direct open from an abandoned scan cannot start measurements on the new connection', async t => {
+    const old = goDirectDevice();
+    const current = goDirectDevice();
+    const opening = Promise.withResolvers();
+    old.device.open = () => opening.promise;
+    old.device._startMeasurements = () => assert.fail('superseded SDK device started measuring');
+    const cleared = new Set();
+    t.mock.method(globalThis, 'clearInterval', id => cleared.add(id));
+    let opens = 0;
+    const {peripheral, sockets, events} = stockPeripheralFixture(t, 'gdx_for', 'gdxfor', {
+        async createDevice () { return [old.device, current.device][opens++]; }
+    });
+    const timers = deviceTimers(t);
+    try {
+        peripheral.scan();
+        await connectGoDirect(peripheral, sockets[0]);
+        peripheral.scan();
+        await connectGoDirect(peripheral, sockets[2]);
+        opening.resolve();
+        await flush();
+        assert.equal(peripheral.isConnected(), true);
+        assert.equal(cleared.has(old.device.deviceWriteInterval), true);
+        assert.equal(cleared.has(current.device.deviceWriteInterval), false);
+        assert.equal(current.sensor.listenerCount('value-changed'), 1);
+        assert.equal(timers.size, 1);
+        assert.equal(events.some(([event]) => event === 'lost'), false);
+    } finally {
+        peripheral.disconnect();
+    }
+});
+
+test('Go Direct retires old watchdog deadlines and reports when measurements stop', async t => {
+    const {device, sensor} = goDirectDevice();
+    t.mock.method(globalThis, 'clearInterval', () => {});
+    const {peripheral, sockets, events} = stockPeripheralFixture(t, 'gdx_for', 'gdxfor', {
+        async createDevice () { return device; }
+    });
+    const timers = deviceTimers(t);
+    try {
+        peripheral.scan();
+        await connectGoDirect(peripheral, sockets[0]);
+        const [{callback: oldDeadline, delay}] = timers.values();
+        assert.equal(delay, 4500);
+        sensor.value = 12;
+        sensor.emit('value-changed', sensor);
+        const [{callback: newDeadline}] = timers.values();
+        oldDeadline();
+        assert.equal(peripheral.isConnected(), true);
+        newDeadline();
+        assert.equal(peripheral.isConnected(), false);
+        assert.equal(sensor.listenerCount('value-changed'), 0);
+        assert.equal(events.at(-1)[1].reason, 'Force and Acceleration extension stopped receiving data');
     } finally {
         peripheral.disconnect();
     }

@@ -224,7 +224,7 @@ const ExamplesBody = ({ui, examples, examplesError, currentDevice, locale, onLoa
     return (
         <div style={{display: 'flex', flexDirection: 'column', flex: '1 1 0', minHeight: 0}}>
             <ExampleNotice message={examplesError} locale={locale} onDismiss={onDismissError} />
-            <div style={{flex: 1, minHeight: 0, overflow: 'auto'}}>
+            <div style={{display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, overflow: 'hidden'}}>
                 <ui.ExamplesBrowser examples={examples} onLoadExample={onLoadExample} currentDevice={currentDevice}
                     lang={designerLang(locale)} />
             </div>

@@ -147,6 +147,7 @@ export async function runMachineConfig(config, opts = {}) {
     if (bm.cpmLaunch) detail.cpmLaunch = bm.cpmLaunch;
     if (bm.cpmFiles) detail.cpmFiles = bm.cpmFiles;
     if (bm.spectrum) detail.spectrum = bm.spectrum;
+    if (bm.sdImage) detail.sdImage = bm.sdImage;
     if (bm.picoWakeOnPrompt) detail.picoWakeOnPrompt = true;
     if (bm.picoBasicConsole) detail.picoBasicConsole = bm.picoBasicConsole;
     if (bm.picoFlashStorage) detail.picoFlashStorage = bm.picoFlashStorage;

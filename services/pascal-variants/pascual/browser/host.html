@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pascual application</title>
+<style>
+  :root { color-scheme: light dark; font: 1rem/1.5 system-ui, sans-serif }
+  body { max-width: 60rem; margin: 2rem auto; padding: 0 1rem }
+  button { font: inherit; margin-right: .4rem }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere }
+</style>
+<h1>Pascual application</h1>
+<button id="run">Run again</button><button id="stop">Stop</button>
+<output id="status" aria-live="polite"></output>
+<pre id="output" aria-label="Application output"></pre>
+<script type="application/octet-stream" id="engine">EMSCRIPTEN_JAVASCRIPT</script>
+<script type="application/octet-stream" id="wasm">APPLICATION_WASM</script>
+<script type="text/plain" id="worker">
+self.onmessage = async ({data}) => {
+  try {
+    const print = line => postMessage({line});
+    const app = await createPascual({wasmBinary: data, print, printErr: print, stdin: () => null});
+    postMessage({status: 'Exited ' + app.callMain([])});
+  } catch (error) {
+    postMessage({line: String(error), status: 'Failed'});
+  }
+};
+</script>
+<script>
+const el = id => document.getElementById(id);
+const bytes = id => Uint8Array.from(atob(el(id).textContent), c => c.charCodeAt(0));
+const workerURL = URL.createObjectURL(new Blob([bytes('engine'), '\n', el('worker').textContent],
+                                             {type: 'text/javascript'}));
+let active;
+function finish(message) {
+  active?.terminate();
+  active = null;
+  el('stop').disabled = true;
+  el('status').textContent = message;
+}
+function run() {
+  active?.terminate();
+  const worker = new Worker(workerURL);
+  active = worker;
+  el('stop').disabled = false;
+  el('output').textContent = '';
+  el('status').textContent = 'Running';
+  worker.onmessage = ({data}) => {
+    if (worker !== active) return;
+    if ('line' in data) el('output').append(document.createTextNode(data.line + '\n'));
+    if (data.status) finish(data.status);
+  };
+  worker.onerror = event => {
+    if (worker !== active) return;
+    el('output').append(document.createTextNode(event.message));
+    finish('Failed');
+  };
+  const binary = bytes('wasm');
+  worker.postMessage(binary, [binary.buffer]);
+}
+el('run').onclick = run;
+el('stop').onclick = () => finish('Stopped');
+run();
+</script>
+</html>
