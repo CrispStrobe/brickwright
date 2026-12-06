@@ -15,3 +15,15 @@ URL and reaches the Spectrum runtime. All 19 app tests passed against that
 candidate. The collision fixture restored PC to zero before the app change
 and to $8000 afterward. A live OpenSE BASIC file handoff reopened both
 uppercase .SNA and .Z80 and ran a new command in each restored machine.
+
+Reconciled with the validated tape picker and current Brickwright main.
+The ambiguous uppercase .Z80 fixture now mounts a standard-speed TZX
+at the same time. The shipping runner restores PC, SP and RAM, then the
+restored program calls LD-BYTES, reads the tape byte and sets the red border.
+Removing the format handoff restarted at PC zero. Removing the tape
+preserved the old RAM byte instead of reading the new one.
+
+All 20 focused app checks passed with the hosted assembler and SDCC cases
+enabled. On Board candidate 975673ae, 54 Board checks passed and nine
+external-ROM cases were skipped. The tracked mirrors match. The
+application pin is still pending.

@@ -202,7 +202,7 @@ test('OpenSE BASIC rejects broken or unsupported TZX data before mounting a tape
     assert.deepEqual(machine.tape.blocks, [{flag: 0xff, data: Uint8Array.of(0x42)}]);
 });
 
-test('selecting a .Z80 file of SNA length reaches the correct decoder in the real runner', async () => {
+test('a .Z80 file of SNA length restores and reads its mounted TZX in the real runner', async () => {
     const candidate = {...item, localRom: {sha256: await sha256Hex(rom)}};
     const source = new Z80Machine({ula: true});
     source.cpu.pc = 0x8000;
@@ -210,11 +210,20 @@ test('selecting a .Z80 file of SNA length reaches the correct decoder in the rea
     const ram = source.mem.subarray(0x4000);
     for (let i = 0; i < ram.length; i++) ram[i] = 1 + (i & 1);
     ram.fill(0x33, 0, 11);
-    source.mem.set([0xf3, 0x3e, 0x02, 0xd3, 0xfe, 0x76], 0x8000);
+    source.mem.set([
+        0xf3,                    // DI
+        0x3e, 0xff, 0x37,        // LD A,$FF and SCF for LD-BYTES
+        0xdd, 0x21, 0x00, 0x90,  // LD IX,$9000
+        0x11, 0x01, 0x00,        // LD DE,1
+        0xcd, 0x56, 0x05,        // CALL $0556
+        0x3a, 0x00, 0x90,        // LD A,($9000)
+        0xd3, 0xfe, 0x76         // OUT ($FE),A and HALT
+    ], 0x8000);
     const snapshot = saveZ80(source);
     assert.equal(snapshot.length, 49179);
     const {config, fetcher} = await readOpenSeMedia(candidate, [
-        asFile(rom, 'local.rom'), undefined, asFile(snapshot, 'saved.Z80')
+        asFile(rom, 'local.rom'), asFile(Uint8Array.of(...tzxHeader, ...tzxData), 'lesson.TZX'),
+        asFile(snapshot, 'saved.Z80')
     ]);
     const {activated, detail} = await runMachineConfig(config, {fetcher, dispatch () {}});
     const oldWindow = globalThis.window;
@@ -229,6 +238,7 @@ test('selecting a .Z80 file of SNA length reaches the correct decoder in the rea
         assert.deepEqual(target.readMem('mem', 0x4000, 49152), ram);
         target.run();
         target.runFor(200_000_000);
+        assert.deepEqual(target.readMem('mem', 0x9000, 1), Uint8Array.of(0x42));
         assert.deepEqual([...runner.video().rgba.subarray(0, 4)], [205, 0, 0, 255]);
     } finally {
         runner.destroy();
