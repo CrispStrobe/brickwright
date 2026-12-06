@@ -20,7 +20,7 @@ try {
     const artworkTab = page.getByRole('tab', {name: /^(Costumes|Backdrops)$/});
     for (const [name, term] of [
         ['Blocks', 'Blocks palette'], ['Artwork', 'Tools'], ['Sounds', 'Sound list and waveform'],
-        ['Code', 'Code and Blocks'], ['Circuit', 'Parts and wires'], ['Robots', 'Two-finger slide'], ['CAD', 'Two-finger slide']
+        ['Circuit', 'Parts and wires'], ['Robots', 'Two-finger slide'], ['CAD', 'Two-finger slide']
     ]) {
         await (name === 'Artwork' ? artworkTab : tab(name)).click();
         const label = await help.getAttribute('aria-label');
@@ -37,6 +37,19 @@ try {
         await dialog.waitFor({state: 'hidden'});
         assert.equal(await help.evaluate(node => node === document.activeElement), true);
     }
+    await tab('Code').click();
+    const codeHelp = page.getByRole('button', {name: 'About the Code tab', exact: true});
+    const codeDialog = page.getByRole('dialog', {name: 'About the Code tab', exact: true});
+    await codeHelp.click();
+    await codeDialog.getByText('What is a language profile?', {exact: true}).waitFor();
+    assert.equal(await codeHelp.getAttribute('aria-expanded'), 'true');
+    const closeCodeHelp = codeDialog.getByRole('button', {name: 'Close Code help', exact: true});
+    await page.waitForFunction(button => button === document.activeElement, await closeCodeHelp.elementHandle());
+    await page.keyboard.press('Escape');
+    await codeDialog.waitFor({state: 'hidden'});
+    assert.equal(await codeHelp.getAttribute('aria-expanded'), 'false');
+    assert.equal(await codeHelp.evaluate(node => node === document.activeElement), true);
+
     await tab('Blocks').click();
     const showRight = page.getByRole('button', {name: 'Show right panel'});
     if (await showRight.isVisible()) await showRight.click();
