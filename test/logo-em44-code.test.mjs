@@ -9,7 +9,7 @@ import fs from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {test} from 'node:test';
-import {ackRouteFor, compileAck} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
+import {ackArtifactFormat, ackRouteFor, compileAck} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
 import {runAckExternalEm} from '../overlay/scratch-gui/src/lib/bw-lang/ack-em-console.js';
 import {codeLanguageRoutes} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {createCodeDocument} from '../overlay/scratch-gui/src/lib/code-source-document.js';
@@ -124,7 +124,7 @@ function editor (source, target = 'em44', inject = {}) {
     const highlighted = [];
     const window = {bwMirrorMachineTerminal: session => session.subscribe(value => transcript.push(value))};
     const Editor = codeDocumentEditorClass(importer, methods, {
-        logoEmRoute, logoEmLabel, logoDiagnostic, window,
+        logoEmRoute, logoEmLabel, logoDiagnostic, window, ackArtifactFormat,
         prepareCompactLogo: options => prepareCompactLogo({...options, baseURL}),
         compileAck: build, runAckExternalEm: run,
         downloadBlob: async (name, blob) => downloads.push([name, new Uint8Array(await blob.arrayBuffer())]),
