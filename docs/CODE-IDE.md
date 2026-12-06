@@ -220,6 +220,25 @@ rule. On a FOR loop over two lines, line steps visit 1, 2, 3, 2, 3, 2, 3, 4,
 and a breakpoint on the loop body stops once per iteration, with the console
 growing 1, 3, 6.
 
+**CrispBASIC on the Calliope mini 1.x** compiles on its configured service,
+which now also returns BASIC line sites when Code asks for them
+(`"lines": true`). The service lowers the generated C with the same `#line`
+markers (stride 0), builds with GCC `-g`, and reads the line table back from
+DWARF ([basic-firmware-lines.mjs](../services/basic-firmware-lines.mjs)).
+`-g` adds only debug sections: the flashed HEX is byte-identical. At `-Os`
+GCC inlines runtime helpers into a statement, so consecutive ranges of one
+BASIC line within a function become one site. A breakpoint then stops once
+per execution instead of once per inlined fragment. On LabWired the
+[Cortex-M machine](../overlay/scratch-gui/src/lib/bw-debug/cortexm-source-machine.js)
+recognises `BL`/`BLX` calls by the instruction that ran (SP is unchanged),
+returns (`BX LR`, `POP {…, PC}`), and exception entry (eight stacked words,
+`EXC_RETURN` in LR). On a FOR loop over lines 1 to 4, a breakpoint on the
+`PRINT` stops before each value is printed, and statement steps from there
+visit 3, 2, 3, 4 ([test](../test/calliope-basic-source-debug.test.mjs), with
+the real compiler, toolchain and engine). A service from before the option
+refuses the extra key; Code then builds again without it and runs without
+source stops.
+
 **CP1** keeps both meanings of Step on one 8049. The session preserves the
 target's `cp1` kind (one teaching command) beside `insn` (one 8049
 instruction), and the toolbar offers the teaching command first. CP1's own
@@ -271,7 +290,7 @@ caller's `_bp` right above the return address, so each activation of a
 reentrant recursive function shows its own stack locals: in `fact(4)`, the
 three waiting activations read -10, -9 and -8 at the base case.
 
-Still to do: the other CrispBASIC targets. The [production-browser journey](../scripts/verify-code-source-debug-browser.mjs)
+Still to do: the other CrispBASIC targets (micro:bit V2 needs the same `lines` option in its compile service, which is not in this repository). The [production-browser journey](../scripts/verify-code-source-debug-browser.mjs)
 for the 8051 lesson passes all 20 checks in Chromium on macOS
 ([receipt](receipts/code-source-debug-20261204/README.md)). It is not yet a CI
 gate, because it needs the opt-in GPL toolchain files staged locally.

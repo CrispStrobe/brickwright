@@ -11,7 +11,8 @@ import {collectCodeToolbarActions, runCodeActionFromFlag, selectCodeAction} from
 import CodeIdeToolbar from './code-ide-toolbar.jsx';
 import {codeIdeOwnsRoute, codeIdeSessionFor} from '../../lib/code-ide-session.js';
 import {codeIdeRouteSummary} from '../../lib/code-ide-routes.js';
-import {sdccSourceDebugInfo, sdccDataSymbols, sdccLocalSymbols, sourceDigest} from '../../lib/code-debug-info.js';
+import {firmwareLineDebugInfo, sdccSourceDebugInfo, sdccDataSymbols, sdccLocalSymbols, sourceDigest}
+    from '../../lib/code-debug-info.js';
 import {editBasicLineNumbers} from '../../lib/basic-line-numbers.js';
 import {Icon, Popup, toolStyles} from './sim-lab-toolbar.jsx';
 import ScrollRow from './toolbar-scroll-row.jsx';
@@ -48,7 +49,7 @@ import {buildEsp8266BasicFirmware, esp8266BasicRunAvailable, ESP8266_BASIC_PROFI
 import {AVR_BASIC_RUN_ACTION, avrBasicRunAvailable, buildAvrBasicFirmware} from '../../lib/bw-debug/avr-basic-firmware.js';
 import {buildPybadgeBasic, pybadgeBasicRunAvailable, PYBADGE_BASIC_PROFILE, PYBADGE_UART_SIM}
     from '../../lib/bw-debug/pybadge-compile.js';
-import {buildCalliopeBasicHex, calliopeBasicRunAvailable, CALLIOPE_BASIC_BOARD, CALLIOPE_BASIC_PROFILE,
+import {buildCalliopeBasicFirmware, calliopeBasicRunAvailable, CALLIOPE_BASIC_BOARD, CALLIOPE_BASIC_PROFILE,
     CALLIOPE_BASIC_RUN_ACTION} from '../../lib/bw-debug/calliope-basic-firmware.js';
 import {buildMicrobitBasicHex, microbitV2HexToElf, microbitBasicFirmwareAvailable, microbitBasicRunAvailable,
     MICROBIT_BASIC_SOURCE_PROFILE, MICROBIT_BASIC_FIRMWARE_ACTION, MICROBIT_BASIC_RUN_ACTION, MICROBIT_V2_LABWIRED_BOARD}
@@ -9823,11 +9824,22 @@ ${document.code}` : document.code;
         try {
             if (!await loadLabwired()) throw new Error('The LabWired simulator is unavailable in this build.');
             if (!build.current()) { build.finish(); return; }
-            const text = await buildCalliopeBasicHex(source, build.signal);
+            const {hex: text, lines} = await buildCalliopeBasicFirmware(source, build.signal, {lines: true});
             if (!build.finish()) return;
+            // Line sites from the service (GCC's DWARF for #line-marked C) give
+            // the Code debugger breakpoints and source steps on this image.
+            let sourceDebug = {};
+            if (lines) {
+                try {
+                    sourceDebug = {debugInfo: firmwareLineDebugInfo(lines, {source: this.codeSourceDebugIdentity(source, 'basic'),
+                        imageText: text, authoredFile: 'editor.bas'}), sourceBreakpoints: [...this.state.ideBreakpoints]};
+                } catch (error) {
+                    console.warn('No source map for this Calliope image:', error.message);
+                }
+            }
             const detail = {format: 'firmware', target: 'calliopemini', kind: 'labwired', labwiredChip: CALLIOPE_BASIC_BOARD,
                 firmware: {name: 'calliope-mini-v1-basic.hex', text, device: 'calliopemini',
-                    focusController: true, clearOnStop: true}};
+                    focusController: true, clearOnStop: true, ...sourceDebug}};
             showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
                 window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
             this.deliverAssembly(detail, null, '');

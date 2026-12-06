@@ -29,24 +29,51 @@ export function readCalliopeOutputs (sim) {
     }));
 }
 
-export async function buildCalliopeBasicHex (source, signal) {
+const FLASH_START = 0x18000;
+const FLASH_END = 0x3c000;
+
+/** The service's BASIC line sites, kept only when well formed and inside the application flash. */
+export function calliopeLineSites (lines) {
+    if (!lines || lines.file !== 'editor.bas' || !Array.isArray(lines.sites)) return null;
+    const sites = lines.sites.filter(site => site && [site.start, site.end, site.line].every(Number.isSafeInteger) &&
+        site.start >= FLASH_START && site.end <= FLASH_END && site.start < site.end && site.line >= 1)
+        .map(({start, end, line}) => ({start, end, line}));
+    return sites.length ? sites : null;
+}
+
+/**
+ * Compile on the configured service. With `lines`, ask for BASIC line sites
+ * too; a service from before that option refuses the extra key (HTTP 400),
+ * and the build is then repeated without it, so Run never depends on it.
+ */
+export async function buildCalliopeBasicFirmware (source, signal, {lines = false, url = endpoint,
+    fetcher = (...args) => fetch(...args)} = {}) {
     signal.throwIfAborted();
     const controller = new AbortController();
     const cancel = () => controller.abort(signal.reason);
     signal.addEventListener('abort', cancel, {once: true});
     const timeout = setTimeout(() => controller.abort(new Error('The Calliope compiler timed out.')), 70_000);
+    const request = async withLines => {
+        const response = await fetcher(url, {method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(withLines ? {source, contract: 1, lines: true} : {source, contract: 1}),
+            signal: controller.signal});
+        return {response, result: await response.json()};
+    };
     try {
-        const response = await fetch(endpoint, {method: 'POST', headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({source, contract: 1}), signal: controller.signal});
-        const result = await response.json();
+        let {response, result} = await request(lines);
+        if (lines && response.status === 400) ({response, result} = await request(false));
         if (!response.ok) throw Object.assign(new Error(result.error || `Calliope compiler HTTP ${response.status}`),
             {line: result.line, column: result.column});
         if (result.contract !== 1 || result.target !== CALLIOPE_BASIC_TARGET) {
             throw new Error('The compiler returned the wrong firmware target.');
         }
-        return validateCalliopeBasicHex(result.hex);
+        return {hex: validateCalliopeBasicHex(result.hex), lines: lines ? calliopeLineSites(result.lines) : null};
     } finally {
         clearTimeout(timeout);
         signal.removeEventListener('abort', cancel);
     }
+}
+
+export async function buildCalliopeBasicHex (source, signal, options = {}) {
+    return (await buildCalliopeBasicFirmware(source, signal, options)).hex;
 }

@@ -13,6 +13,12 @@
 // ranges whose row names the BASIC file become sites. Sequences of sections
 // that --gc-sections dropped stay in the table near address 0, so a range
 // outside the image's segments is discarded.
+//
+// One statement is then several ranges with inlined helper code between
+// them. A breakpoint on each would stop several times per execution, and a
+// statement step would stop inside the statement, so consecutive ranges of
+// the same line within one sequence (one function under -ffunction-sections)
+// with no other BASIC line between them become one site, gap included.
 
 const ROW = /^(\S+)\s+(\d+|-)\s+0x([0-9a-f]+)(?:\s|$)/i;
 
@@ -26,6 +32,7 @@ export function basicSitesFromDecodedLines (text, {file = 'editor.bas', segments
         start >= addr && end <= addr + data.length);
     const ranges = [];
     let previous = null;
+    let sequence = 0;
     for (const raw of String(text).split('\n')) {
         const match = raw.match(ROW);
         if (!match) continue;
@@ -33,20 +40,21 @@ export function basicSitesFromDecodedLines (text, {file = 'editor.bas', segments
         const address = Number.parseInt(addressText, 16);
         if (previous && address > previous.address && previous.name === file) {
             if (inImage(previous.address, address)) {
-                ranges.push({start: previous.address, end: address, line: previous.line});
+                ranges.push({start: previous.address, end: address, line: previous.line, sequence});
             }
         }
+        if (lineText === '-') sequence++;
         previous = lineText === '-' ? null : {name, line: Number(lineText), address};
     }
     ranges.sort((a, b) => a.start - b.start || a.end - b.end);
     const sites = [];
     for (const range of ranges) {
         const last = sites[sites.length - 1];
-        if (last && last.line === range.line && range.start <= last.end) {
+        if (last && last.line === range.line && (range.start <= last.end || range.sequence === last.sequence)) {
             last.end = Math.max(last.end, range.end);
         } else if (!last || range.start >= last.end) {
             sites.push({...range});
         }
     }
-    return sites;
+    return sites.map(({start, end, line}) => ({start, end, line}));
 }

@@ -572,6 +572,24 @@ export function sdccSourceDebugInfo (listing, {source, imageText, authoredFile =
 }
 
 /**
+ * Debug information from line sites a firmware compiler returned beside its
+ * Intel HEX (for example the Calliope BASIC service, read from GCC's DWARF
+ * line table). Every site belongs to the authored file.
+ */
+export function firmwareLineDebugInfo (sites, {source, imageText, authoredFile = 'editor.bas',
+    architecture = 'thumb', producer = 'gcc-dwarf'}) {
+    const authoredName = String(authoredFile).split(/[\\/]/).pop();
+    const info = createSourceDebugInfo({
+        source: {...source, path: authoredName},
+        image: {digest: sourceDigest(imageText || ''), format: 'ihex'},
+        sites: (sites || []).map(site => ({...site, path: authoredName})),
+        space: 'code', architecture, producer
+    });
+    if (!info.lines.length) throw new Error('the compiler mapped no machine code to the authored source');
+    return info;
+}
+
+/**
  * What Inspect shows for authored C: the stopped function's locals and its
  * verified callers, innermost first, each with the line of its call (from
  * `info`, the loaded image's map) and the locals it keeps in memory. SDCC's

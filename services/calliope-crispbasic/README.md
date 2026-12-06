@@ -30,6 +30,6 @@ from each native build before adding it. Verify the configured release from
 Code using both Run controls, confirm serial and a ring-pad transition in
 Controller, then Stop and confirm the widget output clears.
 
-The Code editor sends JSON `{"contract":1,"source":"PRINT 42\nEND"}` by POST to `/compile/calliope-mini-v1`. A successful response contains `contract`, `target`, and `hex`. Source diagnostics can include `line` and `column`. The server allows one build at a time, caps request bodies at 64 KiB, and cancels work when the client disconnects or the build deadline expires.
+The Code editor sends JSON `{"contract":1,"source":"PRINT 42\nEND"}` by POST to `/compile/calliope-mini-v1`. A successful response contains `contract`, `target`, and `hex`. With `"lines":true` in the request, the build adds GCC `-g` (the HEX is unchanged) and the response also carries `lines: {file: "editor.bas", sites: [{start, end, line}]}`, the BASIC line sites for Code's source debugger. Any other extra key is refused. Source diagnostics can include `line` and `column`. The server allows one build at a time, caps request bodies at 64 KiB, and cancels work when the client disconnects or the build deadline expires.
 
 The firmware targets LabWired. Physical flashing requires separate board support and hardware qualification.

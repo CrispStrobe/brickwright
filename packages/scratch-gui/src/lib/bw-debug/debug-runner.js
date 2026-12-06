@@ -81,6 +81,7 @@ import {chipRefusalLines} from './chip-refusal-lines.js';
 import {createRunToCoordinator} from './run-to.js';
 import {createSourceDebugController} from './source-debug-controller.js';
 import {createMcs51SourceMachine} from './mcs51-source-machine.js';
+import {createCortexMSourceMachine} from './cortexm-source-machine.js';
 import {settleStep} from './settle-step.js';
 import {SOURCE_STEP_KINDS} from '../code-source-stepper.js';
 import {readSdccCallStack, sourceDigest} from '../code-debug-info.js';
@@ -2548,7 +2549,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                   'memory and the serial console.'
         ];
         emit();
-        return finishLabwiredAttach(lwTarget, lwAdapter, built.image.length, [], createDebugSession);
+        return finishLabwiredAttach(lwTarget, lwAdapter, built.image.length, [], createDebugSession, false, {}, built);
     }
 
     async function attachEsp32S3MergedFlash (built, wasm, createDebugTarget, createDebugSession) {
@@ -2710,7 +2711,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
      *  AND in), the runner's target/session, and the ready line. Shared by the
      *  bench attach and the firmware-only one so the two cannot drift. */
     function finishLabwiredAttach (lwTarget, lwAdapter, programBytes, pins, createDebugSession, allowPendingVideo = false,
-        sessionOptions = {}) {
+        sessionOptions = {}, sourceBuilt = null) {
         if (lwAdapter && lwAdapter.onSerial) {
             let lineBuf = '';
             serialLines = [];
@@ -2797,12 +2798,37 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         pinTable = pins;
         if (vm && vm.runtime) vm.runtime._bwDebugVariables = () => runner.variables();
 
+        // A source map describes one image: an earlier attach's controller
+        // (another target, another program) must not survive this one.
+        sourceDebug?.dispose();
+        sourceDebug = null;
+        lastSourceHalt = null;
+        if (sourceBuilt?.debugInfo && typeof sourceBuilt.hex === 'string' &&
+            sourceBuilt.debugInfo.image?.digest === sourceDigest(sourceBuilt.hex) &&
+            sourceBuilt.debugInfo.architecture === 'thumb') {
+            sourceDebug = createSourceDebugController({
+                info: sourceBuilt.debugInfo, target, machine: createCortexMSourceMachine(target), onChange: emit,
+                schedule: callback => (typeof requestAnimationFrame === 'function'
+                    ? requestAnimationFrame(callback) : setTimeout(callback, 0))
+            });
+            if (sourceBuilt.sourceBreakpoints?.length) sourceDebug.setBreakpoints(sourceBuilt.sourceBreakpoints);
+        }
+
         session = createDebugSession(target, {
             ...sessionOptions,
             // No symbols means no glow and no variable trace — the block/yield
             // machinery the other tiers use has nothing to work from. The panel
             // still has to follow the target, so emit on every change.
-            onChange: () => emit()
+            onChange: (st) => {
+                // As on the 8051: a source step's intermediate halts are not
+                // stops; the controller reports the one that ends the step.
+                if (sourceDebug?.busy) { lastSourceHalt = st?.why; return; }
+                if (st?.halted && sourceDebug && st.why !== lastSourceHalt) {
+                    lastSourceHalt = st.why;
+                    sourceDebug.noteHalt(st.why);
+                }
+                emit();
+            }
         });
         // Said in the status line rather than left for the user to infer from a
         // greyed-out button.
@@ -4620,7 +4646,9 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                 const hexText = fw.text || (!isElf && !isUf2 && bytes.length && bytes[0] === 0x3a
                     ? new TextDecoder().decode(bytes) : null);
                 if (hexText && String(labwiredChip || '').startsWith('board:')) {
+                    // Compiled BASIC brings the line map built with THIS image.
                     return { hex: hexText, image: new TextEncoder().encode(hexText), symbols: null, c: null,
+                        debugInfo: fw.debugInfo || null, sourceBreakpoints: fw.sourceBreakpoints || null,
                         bytes: hexText.length, f_cpu: null, format: 'hex' };
                 }
                 if (!isElf && !isUf2) {

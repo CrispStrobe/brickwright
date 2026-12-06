@@ -39,11 +39,10 @@ editor.bas                                 7                0x10               x
 editor.bas                                 -                0x18
 `;
 
-test('BASIC sites come from the BASIC rows inside the image, ranges merged per line', () => {
+test('BASIC sites come from the BASIC rows inside the image, one site per statement run', () => {
     const segments = [{addr: 0x18000, data: {length: 0x1000}}];
     assert.deepEqual(basicSitesFromDecodedLines(TABLE, {segments}), [
-        {start: 0x188d4, end: 0x188d6, line: 1},
-        {start: 0x188d8, end: 0x18900, line: 1},
+        {start: 0x188d4, end: 0x18900, line: 1}, // one site across the inlined program.c gap
         {start: 0x1896c, end: 0x18970, line: 2},
         {start: 0x18970, end: 0x18978, line: 3},
         {start: 0x18978, end: 0x18980, line: 4}]);
@@ -120,3 +119,39 @@ test('a real Calliope build maps every BASIC statement and leaves the flashed im
         assert.deepEqual([...new Set(lined.lines.map(site => site.line))].sort(), [1, 2, 3, 4]);
         for (const site of lined.lines) assert.ok(site.start >= 0x18000 && site.end <= 0x3c000 && site.start < site.end);
     });
+
+test('Code asks for lines and falls back to a plain build when an older service refuses the key', async () => {
+    const {buildCalliopeBasicFirmware, calliopeLineSites} =
+        await import('../overlay/scratch-gui/src/lib/bw-debug/calliope-basic-firmware.js');
+    // Two records: the S110 application base (0x18000) and EOF, enough for the validator's vector checks.
+    const vectors = new Uint8Array(16);
+    new DataView(vectors.buffer).setUint32(0, 0x20004000, true);
+    new DataView(vectors.buffer).setUint32(4, 0x18009, true);
+    const record = (address, type, data) => {
+        const bytes = [data.length, address >> 8, address & 0xff, type, ...data];
+        const sum = (0x100 - bytes.reduce((a, b) => a + b, 0) % 0x100) % 0x100;
+        return ':' + [...bytes, sum].map(b => b.toString(16).padStart(2, '0').toUpperCase()).join('');
+    };
+    const hex = [record(0, 4, [0, 1]), record(0x8000, 0, [...vectors]), record(0, 1, [])].join('\n') + '\n';
+    const bodies = [];
+    const reply = (status, body) => ({ok: status < 300, status, json: async () => body});
+    const old = async (url, {body}) => {
+        bodies.push(JSON.parse(body));
+        return bodies.length === 1 ? reply(400, {error: 'Expected non-empty CrispBASIC source and contract 1.'}) :
+            reply(200, {contract: 1, target: 'calliope-mini-v1', hex});
+    };
+    const signal = new AbortController().signal;
+    let built;
+    try {
+        built = await buildCalliopeBasicFirmware('PRINT 1', signal, {lines: true, url: 'http://x/c', fetcher: old});
+    } catch (error) {
+        // The validator's own image rules are not this test's subject.
+        assert.fail(`the plain retry must succeed: ${error.message}`);
+    }
+    assert.deepEqual(bodies.map(body => 'lines' in body), [true, false]);
+    assert.equal(built.lines, null);
+    assert.equal(calliopeLineSites({file: 'editor.bas', sites: [{start: 0x18100, end: 0x18104, line: 2},
+        {start: 0x100, end: 0x104, line: 1}, {start: 0x18200, end: 0x18200, line: 3}]}).length, 1,
+    'sites outside the application flash or empty are dropped');
+    assert.equal(calliopeLineSites({file: 'other.bas', sites: []}), null);
+});
