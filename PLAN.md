@@ -65,22 +65,20 @@ Remaining gaps, in the order they will be taken
    RV32 and ARM line tables; deploy it. The AVR, micro:bit, Calliope and RV32 compile
    endpoints are not configured in the hosted app, so those routes are
    qualified in CI but not yet reachable by users.
-2. **Step out of a frameless leaf** (Cortex-M and RISC-V): `BX LR`/`ret` with
-   SP unchanged never counts as leaving the frame.
-3. **Z80, rest of SDCC** (bench C is built): adopt bw-board #852 (Resume and
+2. **Z80, rest of SDCC** (bench C is built): adopt bw-board #852 (Resume and
    Step from a Z80 breakpoint). Spectrum C is built on the same map
    (Machine Manager launch); Spectrum CrispBASIC and SDCC CP/M remain, on
    the same `.cdb` reader and machine.
-4. **ACK native CP/M and DOS** (all ACK languages and CrispBASIC): `-NL`
+3. **ACK native CP/M and DOS** (all ACK languages and CrispBASIC): `-NL`
    already stores each line number to `hol0`; a write watch on it feeds the
    line-event core.
-5. **6502**: Eater C through `cc65 -g`/`ld65 --dbgfile`; then Cowgol native
+4. **6502**: Eater C through `cc65 -g`/`ld65 --dbgfile`; then Cowgol native
    backends (they drop `LINE`) and KIM-1 BASIC, which also needs a debugger
    surface instead of its standalone terminal.
-6. **Other host-run languages** on the line-event core: JavaScript (statement
+5. **Other host-run languages** on the line-event core: JavaScript (statement
    instrumentation with replay), Logo (`#line` from logoc gives the EM route),
    the CrispBASIC WASM interpreter (a host line import), Pascal-P5.
-7. **ESP8266 / ESP32 BASIC firmware:** the debug target exists; an Xtensa
+6. **ESP8266 / ESP32 BASIC firmware:** the debug target exists; an Xtensa
    toolchain for line tables does not.
 
 Current CrispBASIC runtime capabilities do not supply authored-source pause,

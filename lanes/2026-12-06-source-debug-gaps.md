@@ -23,8 +23,10 @@ the packaged ACK WASM compiler, logoc, arm-none-eabi-gcc 16.1.0.
   stacks that instruction's own PC, and the handler's first instruction runs in the
   same step. The RP2040 machine therefore runs a taken exception natively back to
   the interrupted instruction and retries the step.
-- Known shared gap: Step out from a frameless leaf (no PUSH) never sees a
-  shallower SP after `BX LR`; RISC-V has the same rule.
+- Step out from a frameless leaf (no PUSH): fixed 2026-12-06. Machines whose
+  calls link through a register (Cortex-M, RISC-V) declare
+  `linkRegisterCalls`. The stepper counts the calls it descended into, and a
+  return at depth 0 with SP back at the step's start leaves the frame.
 - Pico BASIC is the PicoBB interpreter (UF2); compiled CrispBASIC for the Pico is
   refused (needs the Pico SDK), so there is no BASIC line table yet.
 

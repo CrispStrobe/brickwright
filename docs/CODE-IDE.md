@@ -297,8 +297,10 @@ the handler's first instruction runs in the same step. A step that takes an
 exception therefore runs the handler natively back to the interrupted
 instruction and is retried, so a SysTick handler never ends a step. A
 breakpoint inside the handler still stops there. Step out of a leaf
-function without a frame (`BX LR` with SP unchanged) does not finish; the
-RISC-V machine shares this gap ([test](../test/rp2040-source-debug.test.mjs),
+function without a frame (`BX LR` with SP unchanged) returns to the caller.
+The stepper counts the calls it stepped into, so on Cortex-M and RISC-V,
+where calls link through a register, a return it did not step into, with SP
+back where the step began, leaves the frame ([test](../test/rp2040-source-debug.test.mjs),
 GCC 16.1 fixtures in `test/fixtures/rp2040-c-gcc/`).
 
 **C on the Z80 bench** asks stc-compiler for `"lines": true` on the `z80`

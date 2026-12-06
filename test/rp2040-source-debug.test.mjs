@@ -79,14 +79,12 @@ for (const [name, makeMachine] of [['generic Cortex-M machine', t => createCorte
         assert.deepEqual(hits.map(([line]) => line), [10, 10, 10, 10, 10, 10]);
         assert.equal(hits[5][1], '1,2,3', 'six stops, one before each byte');
         s.controller.setBreakpoints([]);
-        // KNOWN GAP (shared stepper, not Pico-specific): put_digit is a frameless
-        // leaf (no PUSH), so its BX LR leaves SP unchanged; `returned && shallower`
-        // never holds and Step out runs on into main's for(;;). Cancel it.
-        s.controller.step('line-out');
-        const until = Date.now() + 1500;
-        while (s.controller.busy && Date.now() < until) await new Promise(done => setImmediate(done));
-        t0.diagnostic(`line-out from a leaf still busy after 1.5 s: ${s.controller.busy}`);
-        s.controller.cancel();
+        // put_digit is a frameless leaf (no PUSH): its BX LR leaves SP where the
+        // step began, and that return still ends Step out. GCC unrolled the
+        // loop, so the third call returns straight to main's for(;;).
+        const out = await s.step('line-out');
+        assert.equal(out, 26, 'step out of the leaf returns to main');
+        assert.equal(s.target.regs().pc >>> 0, 0x20000034, 'at the instruction after the third BL');
         // Fresh run: breakpoint on line 18 (first statement), then step over calls.
         const t = await boot(bytes, makeMachine, info);
         t.controller.setBreakpoints([20]);

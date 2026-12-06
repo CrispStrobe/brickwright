@@ -40,6 +40,9 @@ export const SOURCE_STEP_KINDS = Object.freeze(Object.keys(SOURCE_STEP_COMMANDS)
  *   entered(prevPc, prevSp) -> {address, kind:'call'|'interrupt'} | null,
  *   returned(prevPc, prevSp) -> boolean (the last instruction left a frame),
  *   shallower(sp, base) / deeper(sp, base) -> boolean,
+ *   linkRegisterCalls (optional, true for Cortex-M and RISC-V): a call keeps
+ *     its return address in a register, so a leaf that saves nothing returns
+ *     with SP unchanged,
  *   runUntil(address, sp, budget) -> {outcome:'hit'|'budget'|'stopped', cost}
  */
 export function createSourceStep ({info, machine, unit = 'line', call = 'into', maxInstructions = 1_000_000}) {
@@ -54,6 +57,9 @@ export function createSourceStep ({info, machine, unit = 'line', call = 'into', 
     let executed = 0;
     let pendingReturn = null;
     let result = null;
+    // Calls this step descended into and has not yet returned from.
+    let descended = 0;
+    const linkCalls = machine.linkRegisterCalls === true;
 
     const finish = (reason, extra = {}) => {
         const pc = machine.pc();
@@ -112,12 +118,20 @@ export function createSourceStep ({info, machine, unit = 'line', call = 'into', 
                         pendingReturn = {address: entry.address, sp: prevSp, kind: entry.kind, callPc: prevPc};
                         continue;
                     }
+                    descended++;
                 }
-                if (machine.returned(prevPc, prevSp) && machine.shallower(sp, startSp)) {
+                if (machine.returned(prevPc, prevSp)) {
+                    // A return leaves the starting frame when SP rises above
+                    // it, or, where calls link through a register, when it is
+                    // not the return of a call this step descended into and SP
+                    // is back where the step began (a leaf that saved nothing).
+                    const leaves = machine.shallower(sp, startSp) ||
+                        (linkCalls && descended === 0 && sp === startSp);
+                    if (descended > 0 && !machine.shallower(sp, startSp)) descended--;
                     // Leaving the starting frame ends Step out, and ends any
                     // step at the caller's line: the caller is mid-statement,
                     // exactly where a native debugger's `finish` reports it.
-                    if (call === 'out' || info.locate(pc)?.origin === 'authored') return finish('return');
+                    if (leaves && (call === 'out' || info.locate(pc)?.origin === 'authored')) return finish('return');
                 }
                 const stop = arrival(prevPc, pc, sp);
                 if (stop) return stop;

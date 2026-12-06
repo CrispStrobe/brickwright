@@ -116,3 +116,65 @@ test('runaway steps end with a named limit and Pause reports the real location',
     assert.deepEqual([paused.reason, paused.location.line, paused.location.exact], ['pause', 5, false]);
     assert.equal(engine.advance(10), paused, 'a finished step stays finished');
 });
+
+/** A link-register machine (BL/JAL): calls keep SP, only a frame push moves it. */
+function linkMachine (program, {pc = 0, lr = 0x7f} = {}) {
+    const state = {pc, sp: 0x20, lr};
+    const exec = () => {
+        const insn = program[state.pc] || {op: 'nop'};
+        if (insn.op === 'bl') { state.lr = state.pc + 1; state.pc = insn.to; }
+        else if (insn.op === 'push') { state.saved = state.lr; state.sp -= 8; state.pc++; }
+        else if (insn.op === 'pop-pc') { state.sp += 8; state.pc = state.saved; }
+        else if (insn.op === 'bx-lr') state.pc = state.lr;
+        else if (insn.op === 'jmp') state.pc = insn.to;
+        else state.pc++;
+    };
+    return {
+        state,
+        linkRegisterCalls: true,
+        pc: () => state.pc,
+        sp: () => state.sp,
+        deeper: (now, base) => now < base,
+        shallower: (now, base) => now > base,
+        stepInstruction () { exec(); },
+        entered: (prevPc, prevSp) => program[prevPc]?.op === 'bl' && state.sp === prevSp
+            ? {address: prevPc + 1, kind: 'call'} : null,
+        returned: prevPc => ['bx-lr', 'pop-pc'].includes(program[prevPc]?.op),
+        runUntil (address, sp, budget) {
+            for (let n = 0; n < budget; n++) {
+                exec();
+                if (state.pc === address && state.sp === sp) return {outcome: 'hit', cost: n + 1};
+            }
+            return {outcome: 'budget', cost: budget};
+        }
+    };
+}
+
+test('link-register calls: Step out of a frameless leaf ends at its BX LR', () => {
+    // main 0..3 calls leaf 0x10..0x12 at 1; main spins at 3.
+    const program = {1: {op: 'bl', to: 0x10}, 3: {op: 'jmp', to: 3}, 0x12: {op: 'bx-lr'}};
+    const map = info([[0, 2, 1], [2, 4, 2], [0x10, 0x11, 10], [0x11, 0x13, 11]]);
+    const cpu = linkMachine(program, {pc: 0x10, lr: 2});
+    const result = run(map, cpu, 'line', 'out');
+    assert.equal(result.reason, 'return');
+    assert.equal(result.pc, 2);
+    assert.equal(result.location.line, 2);
+});
+
+test('link-register calls: a step into a leaf and back does not count as leaving main', () => {
+    // From line 1 (the call), step into the leaf, then step out of it: the
+    // leaf's return belongs to the descended call, not to main.
+    const program = {1: {op: 'bl', to: 0x10}, 3: {op: 'jmp', to: 3}, 0x12: {op: 'bx-lr'}};
+    const map = info([[0, 2, 1], [2, 4, 2], [0x10, 0x11, 10], [0x11, 0x13, 11]]);
+    const into = run(map, linkMachine(program, {pc: 1}), 'line', 'into');
+    assert.equal(into.location.line, 10);
+    const cpu = linkMachine(program, {pc: 0x11, lr: 2});
+    const overLeaf = run(map, cpu, 'statement', 'into');
+    assert.equal(overLeaf.pc, 2, 'statement steps from the leaf return into main');
+    // A frameful function that pushed LR returns with SP back where a step
+    // begun at its entry stood: that also leaves it.
+    const framed = {1: {op: 'bl', to: 0x10}, 3: {op: 'jmp', to: 3}, 0x10: {op: 'push'}, 0x12: {op: 'pop-pc'}};
+    const out = run(map, linkMachine(framed, {pc: 0x10, lr: 2}), 'line', 'out');
+    assert.equal(out.reason, 'return');
+    assert.equal(out.pc, 2);
+});

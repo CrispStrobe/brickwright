@@ -48,6 +48,8 @@ export function createCortexMSourceMachine (target, {sliceNs = 2_000_000} = {}) 
     return Object.freeze({
         pc,
         sp,
+        // BL/BLX and JAL/JALR keep the return address in LR or ra.
+        linkRegisterCalls: true,
         deeper: (now, base) => now < base,
         shallower: (now, base) => now > base,
         /** Retire exactly one instruction. */
