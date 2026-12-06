@@ -251,10 +251,13 @@ class FakeWebSocket {
         }, 0);
     }
     close () {
+        this.finishClose(1000);
+    }
+    finishClose (code, reason = '') {
         if (this.readyState === 3) return;
         this.readyState = 3;
         native.sockets = native.sockets.filter(s => s !== this);
-        if (this.onclose) this.onclose({code: 1000, reason: ''});
+        this.onclose?.({code, reason});
     }
 }
 FakeWebSocket.OPEN = 1;
@@ -772,9 +775,11 @@ describe('a hub connection, end to end', () => {
         t.mock.method(native, 'handle', (socket, message) => {
             if (message.method !== 'connect') return handle(socket, message);
             socket.onmessage({data: JSON.stringify({id: message.id, result: null})});
-            socket.close();
+            socket.finishClose(1006, 'The native bridge closed after pairing');
         });
-        await assert.rejects(gatt.connect(), {name: 'NetworkError'});
+        await assert.rejects(gatt.connect(), {
+            name: 'NetworkError', message: 'The native bridge closed after pairing'
+        });
         assert.equal(gatt.connected, false);
     });
 
@@ -783,9 +788,11 @@ describe('a hub connection, end to end', () => {
         const handle = native.handle.bind(native);
         t.mock.method(native, 'handle', (socket, message) => {
             if (message.method !== 'connect') return handle(socket, message);
-            socket.onclose({code: 1006});
+            socket.finishClose(1006, 'The adapter stopped during pairing');
         });
-        await assert.rejects(gatt.connect(), {name: 'NetworkError'});
+        await assert.rejects(gatt.connect(), {
+            name: 'NetworkError', message: 'The adapter stopped during pairing'
+        });
         assert.equal(gatt.connected, false);
     });
 
@@ -1278,12 +1285,13 @@ describe('a hub connection, end to end', () => {
         t.mock.method(native, 'handle', (socket, message) => {
             if (message.method !== 'read' && message.method !== 'write') return handle(socket, message);
             sent.add(message.method);
-            if (sent.size === 2) socket.onclose({code: 1006});
+            if (sent.size === 2) socket.finishClose(1006, 'Bluetooth radio was turned off');
         });
 
+        const expected = {name: 'NetworkError', message: 'Bluetooth radio was turned off'};
         await Promise.all([
-            assert.rejects(characteristic.readValue(), {name: 'NetworkError'}),
-            assert.rejects(characteristic.writeValueWithResponse(new Uint8Array([9])), {name: 'NetworkError'})
+            assert.rejects(characteristic.readValue(), expected),
+            assert.rejects(characteristic.writeValueWithResponse(new Uint8Array([9])), expected)
         ]);
         assert.deepEqual(sent, new Set(['read', 'write']));
         assert.equal(gatt.connected, false);
@@ -1299,9 +1307,11 @@ describe('a hub connection, end to end', () => {
         t.mock.method(native, 'handle', (socket, message) => {
             if (message.method !== 'write') return handle(socket, message);
             socket.onmessage({data: JSON.stringify({id: message.id, result: 1})});
-            socket.onclose({code: 1006});
+            socket.finishClose(1006, 'The native bridge closed after writing');
         });
-        await assert.rejects(characteristic.writeValueWithoutResponse(new Uint8Array([9])), {name: 'NetworkError'});
+        await assert.rejects(characteristic.writeValueWithoutResponse(new Uint8Array([9])), {
+            name: 'NetworkError', message: 'The native bridge closed after writing'
+        });
         assert.equal(gatt.connected, false);
         assert.equal(characteristic.value, null);
     });
@@ -2187,6 +2197,24 @@ describe('a hub connection, end to end', () => {
             acknowledge?.();
         }
         assert.equal((await within(request, 1000, 'confirmation reply')).id, 'A1B2');
+    });
+
+    test('a close after acknowledging native selection keeps its reason and permits retry', async t => {
+        t.after(closeTestChoosers);
+        native.status.stopDiscovery = true;
+        const handle = native.handle.bind(native);
+        let dropped = false;
+        t.mock.method(native, 'handle', (socket, message) => {
+            if (message.method !== 'stopDiscovery' || dropped) return handle(socket, message);
+            dropped = true;
+            socket.onmessage({data: JSON.stringify({id: message.id, result: null})});
+            socket.finishClose(1006, 'The native Bluetooth service stopped after selection');
+        });
+        await within(assert.rejects(pickHub(), {
+            name: 'NetworkError', message: 'The native Bluetooth service stopped after selection'
+        }), 1000, 'selection interrupted by transport close');
+        assert.equal(body.children.length, 0);
+        assert.equal((await within(pickHub(), 1000, 'replacement chooser')).id, 'A1B2');
     });
 
     test('a rejected selection ends discovery and permits a fresh chooser', async t => {
@@ -3150,13 +3178,15 @@ describe('a hub connection, end to end', () => {
     test('a disconnected transport dismisses a populated chooser', async t => {
         t.after(closeTestChoosers);
         const request = requestWith([{services: [BOOST_SERVICE]}]);
-        const rejection = assert.rejects(request, {name: 'NetworkError'});
+        const rejection = assert.rejects(request, {
+            name: 'NetworkError', message: 'Bluetooth permission was revoked during discovery'
+        });
         await waitForDiscover();
         for (let i = 0; i < 50 && !rowFor(body, 'LEGO Move Hub'); i++) {
             await new Promise(resolve => setTimeout(resolve, 5));
         }
         assert.ok(rowFor(body, 'LEGO Move Hub'));
-        getSession().close();
+        native.sockets.at(-1).finishClose(1006, 'Bluetooth permission was revoked during discovery');
         try {
             await within(rejection, 500, 'chooser on a closed Bluetooth connection');
             assert.equal(body.children.length, 0);

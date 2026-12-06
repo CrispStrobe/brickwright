@@ -372,9 +372,9 @@ Connection attempts, reads, and writes report `NetworkError` if the transport
 drops while they are pending. A write still rejects if the connection closes
 after acknowledgement and before the operation finishes. Refusals on a live
 connection keep their original error details.
-When stock Scratch Link reports that the radio or peripheral disconnected,
-the session closes and any pending requests or open chooser receive a
-`NetworkError` with the peer's reason.
+When the native bridge or stock Scratch Link supplies a reason for closing
+the session, the chooser and pending operations report it as a `NetworkError`.
+This includes replies acknowledged just before the connection closes.
 
 Call `gatt.disconnect()` while `gatt.connect()` is pending to cancel the
 attempt with `AbortError`. The built-in transport releases that attempted
