@@ -1,7 +1,9 @@
 /* Run an EM22 or EM44 load image in ACK's full checked EM interpreter (em_int), with a
  * fresh worker and interpreter instance for each run. The deadline and worker
  * termination bound every run; an optional instructionLimit is a deterministic
- * em_int instruction budget (em_int -n) that ends the run as INSTRUCTION_LIMIT. */
+ * em_int instruction budget (em_int -n) that ends the run as INSTRUCTION_LIMIT.
+ * An optional lineStop ends the run early, as a result, at a source line event
+ * (em_int -E/-B/-S); runs are deterministic, so a debugger resumes by replay. */
 export const EM_LIMITS = Object.freeze({
   artifactBytes: 16 * 1024 * 1024,
   stdinBytes: 1024 * 1024,
@@ -12,9 +14,15 @@ export const EM_LIMITS = Object.freeze({
   defaultTimeoutMs: 30000,
   maximumTimeoutMs: 300000,
   maximumInstructions: 1e12,
+  breakpoints: 64,
+  breakpointFileBytes: 240,
 });
 
+const STEP_MODES = Object.freeze({into: 'i', over: 'o', out: 'u'});
+
 export const EM_FILE_NAME = /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$/;
+// The assembler writes VERSION from local.h and em_int checks it in rd_header().
+export const EM_LOAD_IMAGE_VERSION = 3;
 const RESERVED = new Set(['program.out', 'int.mess']);
 
 /** Word and pointer sizes from an EM load image header (magic 0x0EAD), else null. */
@@ -34,6 +42,73 @@ function integer(value, maximum, label) {
   return value;
 }
 
+function normalizeBreakpoint(point) {
+  if (typeof point === 'number') return integer(point, 0x7fffffff, 'breakpoint line');
+  if (!point || typeof point !== 'object' || Array.isArray(point) ||
+      !Object.hasOwn(point, 'line') || !Object.hasOwn(point, 'file') ||
+      Object.keys(point).some(key => key !== 'line' && key !== 'file')) {
+    throw failure('TypeError', 'INVALID_REQUEST', 'A breakpoint must be a line number or a {file, line} pair');
+  }
+  const line = integer(point.line, 0x7fffffff, 'breakpoint line');
+  const file = point.file;
+  if (typeof file !== 'string' || !file.length || file.length > EM_LIMITS.breakpointFileBytes ||
+      /[^\x20-\x7e]/.test(file)) {
+    throw failure('TypeError', 'INVALID_REQUEST',
+      `breakpoint file must contain 1–${EM_LIMITS.breakpointFileBytes} printable ASCII characters`);
+  }
+  return {file, line};
+}
+
+/* {after, breakpoints, step, frame}: stop at the first line event (one
+ * executed LIN or LNI; an immediate repeat of the same line is not a new
+ * event) after `after` events that is a breakpoint line or
+ * satisfies the step: into any frame, over the same or an outer frame, out of
+ * it. `frame` is the Local Base a previous stop reported. */
+function lineStopOptions(value) {
+  if (value === undefined || value === null) return null;
+  if (typeof value !== 'object' || Array.isArray(value)) {
+    throw failure('TypeError', 'INVALID_REQUEST', 'lineStop must be an object');
+  }
+  for (const key of Object.keys(value)) {
+    if (!['after', 'breakpoints', 'step', 'frame'].includes(key)) {
+      throw failure('TypeError', 'UNSUPPORTED_OPTION', `Unsupported lineStop option: ${key}`);
+    }
+  }
+  const after = value.after ?? 0;
+  if (!Number.isSafeInteger(after) || after < 0 || after > EM_LIMITS.maximumInstructions) {
+    throw failure('RangeError', 'INVALID_REQUEST', 'lineStop.after must be a non-negative integer');
+  }
+  const breakpoints = value.breakpoints ?? [];
+  if (!Array.isArray(breakpoints) || breakpoints.length > EM_LIMITS.breakpoints) {
+    throw failure('RangeError', 'INVALID_REQUEST', `Supply at most ${EM_LIMITS.breakpoints} breakpoints`);
+  }
+  const step = value.step ?? null;
+  if (step !== null && !Object.hasOwn(STEP_MODES, step)) {
+    throw failure('TypeError', 'INVALID_REQUEST', 'lineStop.step must be into, over or out');
+  }
+  const frame = value.frame ?? null;
+  if ((step === 'over' || step === 'out') !== (frame !== null) ||
+      frame !== null && (!Number.isSafeInteger(frame) || frame < 0 || frame > 0xffffffff)) {
+    throw failure('TypeError', 'INVALID_REQUEST', 'lineStop.frame is required exactly for step over and out');
+  }
+  if (!step && !breakpoints.length) {
+    throw failure('TypeError', 'INVALID_REQUEST', 'lineStop needs breakpoints or a step');
+  }
+  const points = [];
+  for (let i = 0; i < breakpoints.length; i++) points.push(normalizeBreakpoint(breakpoints[i]));
+  return {after, breakpoints: points, step, frame};
+}
+
+/** em_int options for a normalized lineStop. */
+export function lineStopArguments(lineStop) {
+  if (!lineStop) return [];
+  const {after, breakpoints, step, frame} = lineStop;
+  const points = breakpoints.map(point =>
+    typeof point === 'number' ? '-B' + point : `-B${point.line}:${point.file}`);
+  return ['-E' + after, ...new Set(points),
+    ...(step ? ['-S' + STEP_MODES[step] + (frame ?? '')] : [])];
+}
+
 function deadline(value) {
   if (!Number.isFinite(value) || value <= 0 || value > EM_LIMITS.maximumTimeoutMs) {
     throw failure('RangeError', 'INVALID_REQUEST', 'timeoutMs must be greater than zero and at most 300000');
@@ -45,22 +120,39 @@ function normalize(request) {
   if (!request || typeof request !== 'object' || Array.isArray(request)) {
     throw failure('TypeError', 'INVALID_REQUEST', 'Supply an EM run request');
   }
-  const supported = new Set(['artifact', 'stdin', 'args', 'files', 'maxOutputBytes', 'instructionLimit']);
+  const supported = new Set(['artifact', 'stdin', 'args', 'files', 'maxOutputBytes', 'instructionLimit', 'lineStop']);
   for (const key of Object.keys(request)) {
     if (!supported.has(key)) throw failure('TypeError', 'UNSUPPORTED_OPTION', `Unsupported runner option: ${key}`);
   }
-  if (!(request.artifact instanceof Uint8Array)) {
+  const source = request.artifact;
+  if (!(source instanceof Uint8Array)) {
     throw failure('TypeError', 'INVALID_REQUEST', 'artifact must be a Uint8Array');
   }
-  if (!request.artifact.length || request.artifact.length > EM_LIMITS.artifactBytes) {
+  if (!source.length || source.length > EM_LIMITS.artifactBytes) {
     throw failure('RangeError', 'INPUT_LIMIT', `EM load image must contain 1–${EM_LIMITS.artifactBytes} bytes`);
   }
-  const sizes = emLoadImageModel(request.artifact);
+  // Validate the exact bytes that will be sent to the worker. Buffer.slice()
+  // aliases its input, and the caller can supply a shared backing store.
+  const artifact = Uint8Array.from(source);
+  const sizes = emLoadImageModel(artifact);
   if (!sizes) throw failure('TypeError', 'INVALID_REQUEST', 'artifact is not an EM load image');
+  const header = new DataView(artifact.buffer);
+  if (header.getUint16(4, true) !== 0) {
+    throw failure('TypeError', 'INVALID_REQUEST', 'EM load image contains unresolved references');
+  }
+  const version = header.getUint16(6, true);
+  if (version !== EM_LOAD_IMAGE_VERSION) {
+    throw failure('RangeError', 'UNSUPPORTED_IMAGE_VERSION',
+      `EM load image version ${version} is unsupported; expected ${EM_LOAD_IMAGE_VERSION}`);
+  }
   const {word, pointer} = sizes;
   if (word !== pointer || (word !== 2 && word !== 4)) {
     throw failure('RangeError', 'UNSUPPORTED_OPTION',
       `EM load image is ${word}/${pointer}; this runner supports EM22 (2/2) and EM44 (4/4)`);
+  }
+  // rd_header() reads eight 16-bit fields and eight pointer-sized fields.
+  if (artifact.length < 16 + 8 * pointer) {
+    throw failure('TypeError', 'INVALID_REQUEST', 'EM load image header is truncated');
   }
   const input = request.stdin ?? new Uint8Array();
   if (typeof input !== 'string' && !(input instanceof Uint8Array)) {
@@ -95,18 +187,19 @@ function normalize(request) {
     files[normalized] = Uint8Array.from(contents);
   }
   return {
-    // Buffer is a Uint8Array subclass whose slice() aliases its input. Always
-    // allocate owned storage, including for Node fs.readFile() results.
-    artifact: Uint8Array.from(request.artifact), model: `em${word}${pointer}`, stdin, args: [...args], files,
+    artifact, model: `em${word}${pointer}`, stdin, args: [...args], files,
     maxOutputBytes: integer(request.maxOutputBytes ?? EM_LIMITS.defaultOutputBytes,
       EM_LIMITS.maximumOutputBytes, 'maxOutputBytes'),
     instructionLimit: request.instructionLimit === undefined ? null
       : integer(request.instructionLimit, EM_LIMITS.maximumInstructions, 'instructionLimit'),
+    lineStop: lineStopOptions(request.lineStop),
   };
 }
 
 /** Buffered console input/output and an ephemeral flat working directory. No
- * host directories or environment are exposed. Guest nonzero exits are results;
+ * host directories or environment are exposed. Guest nonzero exits are results,
+ * and so is a requested line stop (result.lineStop; null when the program ended
+ * first, exitCode null when it stopped);
  * host limits (including INSTRUCTION_LIMIT when request.instructionLimit EM
  * instructions have run), interpreter failures and cancellation are errors. Error
  * stdout/stderr, when present, are Uint8Array values like result streams.
@@ -122,6 +215,10 @@ export function createEmRunner({baseURL = new URL('./', import.meta.url), timeou
       if (active) throw failure('Error', 'BUSY', 'This runner already has an active job');
       const normalized = normalize(request);
       const timeout = deadline(options.timeoutMs ?? timeoutMs);
+      const onStdout = options.onStdout;
+      if (onStdout != null && typeof onStdout !== 'function') {
+        throw failure('TypeError', 'INVALID_REQUEST', 'onStdout must be a function');
+      }
       const signal = options.signal;
       if (signal != null && (typeof signal.aborted !== 'boolean' ||
           typeof signal.addEventListener !== 'function' || typeof signal.removeEventListener !== 'function')) {
@@ -153,6 +250,9 @@ export function createEmRunner({baseURL = new URL('./', import.meta.url), timeou
               try { options.onProgress(message.progress); }
               catch (error) { finish(error); }
             }
+          } else if (message.type === 'stdout' && onStdout) {
+            try { onStdout(message.bytes); }
+            catch (error) { finish(error); }
           } else if (message.type === 'result') finish(null, message.result);
           else if (message.type === 'error') {
             const {name, code, message: text, ...details} = message.error;
@@ -178,7 +278,7 @@ export function createEmRunner({baseURL = new URL('./', import.meta.url), timeou
               });
             }
             if (settled) { void worker.terminate(); return; }
-            worker.postMessage({type: 'run', request: normalized, baseURL: packageURL.href});
+            worker.postMessage({type: 'run', request: normalized, baseURL: packageURL.href, streamStdout: Boolean(onStdout)});
           } catch (error) { finish(failure('Error', 'WORKER_ERROR', error.message)); }
         };
         void start();
