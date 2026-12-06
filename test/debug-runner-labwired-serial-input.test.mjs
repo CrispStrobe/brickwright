@@ -10,6 +10,13 @@ import {readFileSync} from 'node:fs';
 const source = readFileSync(new URL(
     '../overlay/scratch-gui/src/lib/bw-debug/debug-runner.js', import.meta.url), 'utf8');
 
+function guestInputGuard() {
+    const start = source.indexOf('    function guardGuestInput(send)');
+    const end = source.indexOf('    function setStatus(', start);
+    assert.ok(start >= 0 && end > start);
+    return source.slice(start, end);
+}
+
 function labwiredRxBlock() {
     // Every labwired attach (the bench one and firmware-only) ends in this
     // shared finisher, so the RX block lives there once.
@@ -25,7 +32,10 @@ function labwiredRxBlock() {
         const next = source.indexOf('\n    }\n', at);
         assert.match(source.slice(at, next), /return finishLabwiredAttach\(/, `${caller} ends in the shared finisher`);
     }
-    return new Function('lwAdapter', 'runner', 'lwTarget', 'allowPendingVideo', body.slice(start, stop));
+    return new Function('lwAdapter', 'runner', 'lwTarget', 'allowPendingVideo', 'ownsGuestInput = () => true',
+        `const checkMediaLaunch = () => true, circuitMutationRefusal = () => null;
+        ${guestInputGuard()}
+        ${body.slice(start, stop)}`);
 }
 
 test('labwired attach exposes sendSerial that feeds the adapter byte by byte', () => {
@@ -36,6 +46,17 @@ test('labwired attach exposes sendSerial that feeds the adapter byte by byte', (
     runner.sendSerial('hi\r');
     runner.sendSerial(0x141);
     assert.deepEqual(fed, [0x68, 0x69, 0x0d, 0x41], 'a typed line byte by byte, then one masked byte');
+});
+
+test('a retained LabWired serial callback rejects input after its panel claim ends', () => {
+    const fed = [], runner = {};
+    let current = true;
+    labwiredRxBlock()({feedSerial: byte => fed.push(byte)}, runner, null, false, () => current);
+    const send = runner.sendSerial;
+    send('A');
+    current = false;
+    assert.equal(send('B'), false);
+    assert.deepEqual(fed, [0x41]);
 });
 
 test('an adapter without feedSerial leaves no input line from an earlier attach', () => {
@@ -82,3 +103,32 @@ test('a board with a display gets runner.video; anything else clears a stale one
     labwiredRxBlock()({feedSerial() {}}, pending, {video: () => null}, true);
     assert.equal(typeof pending.video, 'function', 'an explicit profile display may attach before its first frame');
 });
+
+for (const [label, start, end] of [
+    ['Pico UART', '        const send = guardGuestInput(input.write);', '        terminalFrame ='],
+    ['RISC-V Linux', '        runner.sendSerial = guardGuestInput(data => linuxConsole.send(data));', "        let shown ="]
+]) {
+    test(`retained ${label} raw and line terminal sends reject a displaced controller`, () => {
+        const first = source.indexOf(start);
+        const last = source.indexOf(end, first);
+        assert.ok(first >= 0 && last > first);
+        let current = true;
+        const fed = [];
+        const send = data => { fed.push(data); return true; };
+        const runner = new Function('ownsGuestInput', 'input', 'linuxConsole', `
+            const checkMediaLaunch = () => true, circuitMutationRefusal = () => null;
+            const TERMINAL_ROWS = 24, TERMINAL_COLS = 80, output = {subscribe() {}};
+            let picoTerminalSequence = 0;
+            const runner = {};
+            ${guestInputGuard()}
+            ${source.slice(first, last)}
+            return runner;
+        `)(() => current, {write: send}, {output: {subscribe() {}}, send});
+        const raw = runner.terminal.send;
+        assert.equal(raw(Uint8Array.of(0x41)), true);
+        current = false;
+        assert.equal(raw(Uint8Array.of(0x42)), false);
+        assert.equal(runner.sendSerial(0x43), false);
+        assert.deepEqual(fed, [Uint8Array.of(0x41)]);
+    });
+}
