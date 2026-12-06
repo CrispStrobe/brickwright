@@ -183,6 +183,7 @@ try {
 
     await page.getByTestId('bw-code-ide-stop').click();
     await phase('idle');
+    await page.locator('.cm-bw-highlighted-line').waitFor({state: 'detached'});
     check('the BASIC journey makes no hosted compiler request', hosted.length === 0, hosted);
     check('the large-model supplement came through the opt-in download path',
         toolchainServed.includes('runtime-large.json'), toolchainServed);

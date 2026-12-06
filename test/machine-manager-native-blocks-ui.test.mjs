@@ -1015,8 +1015,9 @@ test('closing Machines cancels both CHIP-8 Controller downloads before attaching
     try {
         let pending;
         act(() => { pending = renderer.root.findByProps({'data-testid': 'bw-mm-chip8-run'}).props.onClick(); });
-        assert.deepEqual(requests.map(({url}) => new URL(url).pathname.split('/').at(-1)),
-            ['chip8-runtime.wasm', 'pulse-panel.ch8']);
+        assert.equal(requests.length, 2);
+        assert.match(requests[0].url, /^https:\/\/raw\.githubusercontent\.com\/CrispStrobe\/brickwright-media-lab\/[a-f0-9]{40}\/projects\/chip8-octo\/chip8-runtime\.wasm$/);
+        assert.match(requests[1].url, /^https:\/\/raw\.githubusercontent\.com\/CrispStrobe\/brickwright-media-lab\/[a-f0-9]{40}\/projects\/chip8-octo\/pulse-panel\.ch8$/);
         assert.equal(requests[0].signal, requests[1].signal);
         act(() => renderer.root.findByProps({'data-testid': 'bw-mm-close'}).props.onClick());
         assert.ok(requests.every(({signal}) => signal.aborted));
