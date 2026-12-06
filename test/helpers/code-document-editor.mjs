@@ -28,7 +28,6 @@ import {KIM1_BASIC_PROFILE} from '../../overlay/scratch-gui/src/lib/bw-machines/
 import {avrBasicRunAvailable} from '../../overlay/scratch-gui/src/lib/bw-debug/avr-basic-firmware.js';
 import {esp8266BasicRunAvailable, ESP8266_BASIC_PROFILE} from '../../overlay/scratch-gui/src/lib/bw-debug/esp8266-basic-firmware.js';
 import {CALLIOPE_BASIC_PROFILE} from '../../overlay/scratch-gui/src/lib/bw-debug/calliope-basic-firmware.js';
-import {KIM1_BASIC_PROFILE} from '../../overlay/scratch-gui/src/lib/bw-machines/kim1-basic.js';
 import {MICROBIT_BASIC_SOURCE_PROFILE, MICROBIT_V2_LABWIRED_BOARD} from '../../overlay/scratch-gui/src/lib/bw-debug/microbit-basic-firmware.js';
 import {editBasicLineNumbers} from '../../overlay/scratch-gui/src/lib/basic-line-numbers.js';
 import {M68K_SERIAL_MACHINE} from '../../overlay/scratch-gui/src/lib/bw-machines/m68k-terminal.js';

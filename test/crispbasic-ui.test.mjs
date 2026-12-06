@@ -14,7 +14,6 @@ import {crispBasicSpectrumProfile, CRISPBASIC_RISCV_PROFILE} from '../overlay/sc
 import {PYBADGE_BASIC_PROFILE} from '../overlay/scratch-gui/src/lib/bw-debug/pybadge-compile.js';
 import {KIM1_BASIC_PROFILE} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-basic.js';
 import {CALLIOPE_BASIC_PROFILE} from '../overlay/scratch-gui/src/lib/bw-debug/calliope-basic-firmware.js';
-import {KIM1_BASIC_PROFILE} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-basic.js';
 import {MICROBIT_BASIC_SOURCE_PROFILE} from '../overlay/scratch-gui/src/lib/bw-debug/microbit-basic-firmware.js';
 
 const editorSource = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
