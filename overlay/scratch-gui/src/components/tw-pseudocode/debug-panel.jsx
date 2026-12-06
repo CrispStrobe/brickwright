@@ -1687,6 +1687,7 @@ class DebugPanel extends React.Component {
 
     _supportsHddDownload (runner) {
         return !!(runner && typeof runner.snapshotAtaMaster === 'function' &&
+            typeof runner.ataSnapshotIdentity === 'function' &&
             typeof runner.supports === 'function' && runner.supports('snapshotAtaMaster') === true);
     }
 
@@ -1717,7 +1718,8 @@ class DebugPanel extends React.Component {
         if (!this._hddDownloadMounted || this.state.ui.phase !== 'paused' ||
             this._hddDownloadPhase !== 'paused' || runner !== this._hddDownloadRunner ||
             !this._supportsHddDownload(runner)) return null;
-        return {target: runner, identity: this._hddDownloadToken};
+        const identity = runner.ataSnapshotIdentity();
+        return identity ? {target: runner, identity, panelToken: this._hddDownloadToken} : null;
     }
 
     async onHddDownload () {
@@ -1733,10 +1735,11 @@ class DebugPanel extends React.Component {
         try { result = await helper.download(); }
         catch (error) { result = {refused: {reason: String(error?.message || error)}}; }
         if (!this._hddDownloadMounted || this._hddDownload !== helper ||
-            this._hddDownloadToken !== session.identity || this.state.runner !== session.target) return;
+            this._hddDownloadToken !== session.panelToken || this.state.runner !== session.target) return;
         this._hddDownloadPending = false;
-        this.setState({hddDownloadBusy: false, hddDownloadStatus: result.refused ?
-            result.refused.reason : this.tx('hddDownloadInitiated')});
+        const current = this._hddDownloadSession()?.identity === session.identity;
+        const status = result.refused ? result.refused.reason : this.tx('hddDownloadInitiated');
+        this.setState({hddDownloadBusy: false, hddDownloadStatus: current ? status : null});
     }
 
     onPause () { if (this.state.runner) this.state.runner.pause(); }
@@ -1856,20 +1859,24 @@ class DebugPanel extends React.Component {
     }
 
     async onAddBookmark () {
+        const {runner} = this.state;
+        const identity = runner?.debugEditIdentity();
         const cursor = this.selectedHistoryCursor();
-        if (!cursor) return;
+        if (!cursor || !identity) return;
         const label = await promptAsync('Bookmark label');
-        if (label === null) return;
-        const result = this.state.runner.addDebugBookmark({cursor, label});
+        if (label === null || this.state.runner !== runner || runner.debugEditIdentity() !== identity) return;
+        const result = runner.addDebugBookmark({cursor, label});
         this.setState({historyStatus: result});
     }
 
     async onAddAnnotation () {
+        const {runner} = this.state;
+        const identity = runner?.debugEditIdentity();
         const cursor = this.selectedHistoryCursor();
-        if (!cursor) return;
+        if (!cursor || !identity) return;
         const annotation = await promptAsync('Annotation');
-        if (annotation === null) return;
-        const result = this.state.runner.addDebugAnnotation({cursor, annotation});
+        if (annotation === null || this.state.runner !== runner || runner.debugEditIdentity() !== identity) return;
+        const result = runner.addDebugAnnotation({cursor, annotation});
         this.setState({historyStatus: result});
     }
 

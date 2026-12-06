@@ -301,7 +301,8 @@ function panelFixture (f = fixture(), asyncState = false) {
     const Panel = new Function('createRawHddDownload', 'window', `return class {\n${methodNames.map(panelMethod).join('\n')}\n};`)(
         options => createRawHddDownload({...options, browser: f.browser}), fakeWindow);
     const panel = new Panel();
-    const runner = {supports: name => name === 'snapshotAtaMaster', snapshotAtaMaster: async () => f.supplied,
+    let snapshotIdentity = {};
+    const runner = {ataSnapshotIdentity: () => snapshotIdentity, supports: name => name === 'snapshotAtaMaster', snapshotAtaMaster: async () => f.supplied,
         resume () {events.push('resume');}, start () {events.push('start');}, stop () {events.push('stop');},
         step (kind) {events.push(`step-${kind}`);}, destroy () {events.push('destroy');},
         reverseStepDebugInstruction () {return {accepted: true};}, reverseStepDebugCycle () {return {accepted: true};},
@@ -328,7 +329,7 @@ function panelFixture (f = fixture(), asyncState = false) {
     assert.ok(end > start);
     const onChange = new Function('runner', 'ReactDOM', `return function (ui) {${panelSource.slice(start, end)}\n};`)(
         runner, {unstable_batchedUpdates: fn => fn()}).bind(panel);
-    return {panel, runner, f, events, onChange, flush: () => {for (const state of pendingState.splice(0)) Object.assign(panel.state, state);}};
+    return {panel, runner, f, events, onChange, setIdentity: value => {snapshotIdentity = value;}, flush: () => {for (const state of pendingState.splice(0)) Object.assign(panel.state, state);}};
 }
 
 test('panel gates both bridge and supplier support, paused selection, and visible JSX action', () => {
@@ -399,6 +400,37 @@ test('session import invalidates immediately before mutation after its own async
     assert.equal(f.calls.clicks.length, 0); assert.equal(panel.state.hddDownloadStatus, null);
 });
 
+for (const [label, identity] of [['loses ownership', null], ['starts a new run', {}]]) {
+    test(`disk export produces no downloads if its runner ${label} during hashing without a React update`, async () => {
+        const {panel, runner, f, setIdentity} = panelFixture();
+        const gate = hashGate(f);
+        const pending = panel.onHddDownload();
+        await gate.entered.promise;
+        setIdentity(identity);
+        gate.release.resolve();
+        await pending;
+        assert.equal(panel.state.runner, runner);
+        assert.equal(panel.state.ui.phase, 'paused');
+        assert.equal(panel.state.hddDownloadBusy, false);
+        assert.equal(panel.state.hddDownloadStatus, null);
+        assert.deepEqual(f.calls.clicks, []);
+        allRevoked(f);
+        if (identity) {
+            await panel.onHddDownload();
+            assert.deepEqual(f.calls.clicks, ['386-master-hdd.img', '386-master-hdd.json']);
+        }
+    });
+}
+
+test('a stale paused panel never requests a disk copy from a retired runner', async () => {
+    const {panel, runner, setIdentity} = panelFixture();
+    runner.snapshotAtaMaster = () => assert.fail('inactive runner must not capture');
+    setIdentity(null);
+    await panel.onHddDownload();
+    assert.equal(panel.state.hddDownloadBusy, false);
+    assert.equal(panel.state.hddDownloadStatus, null);
+});
+
 test('panel surfaces snapshot refusal without claiming saved output', async () => {
     const {panel, runner, f} = panelFixture(); runner.snapshotAtaMaster = async () => ({refused: {code: 'snapshot-ata-busy', reason: 'ATA DRQ is active'}});
     await panel.onHddDownload(); assert.equal(panel.state.hddDownloadStatus, 'ATA DRQ is active');
@@ -409,7 +441,9 @@ test('replacement can finish its own action while old snapshot completion stays 
     const {panel, runner, f, events} = panelFixture(); const old = deferred();
     runner.snapshotAtaMaster = () => old.promise; const pending = panel.onHddDownload();
     panel._teardownRunner();
-    const replacement = {supports: () => true, snapshotAtaMaster: async () => snapshot()};
+    const replacementIdentity = {};
+    const replacement = {supports: () => true, snapshotAtaMaster: async () => snapshot(),
+        ataSnapshotIdentity: () => replacementIdentity};
     panel.state.runner = replacement;
     const ui = {phase: 'paused', session: {why: {pc: 9}}};
     panel._updateHddDownloadSession(replacement, ui); panel.state.ui = ui;
