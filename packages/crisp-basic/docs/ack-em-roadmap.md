@@ -297,8 +297,18 @@ existing compact language contract. Priority: P1, followed by EM22 at P2.**
 - [x] EM22 independently replays the repository and boundary programs on the
       installed ACK tools. The capacity, stack, cross-model and failed-rebuild
       controls run against actual EM22 images. [EM22 receipt](../validation/em22-corpus-20261205/em22.json) · [Boundary tests](../tests/compiler-em22.test.mjs)
-- [ ] Stage and relocate the Linux x86-64 EM22 provider. Verify its helpers and
-      runtime libraries, then repeat the corpus and failure controls from the package.
+- [ ] Qualify the Linux x86-64 EM22 provider with the hosted corpus and failure
+      controls. Stage with `node scripts/package-ack-em22.mjs "$ACK_EM_ROOT" /absolute/staging/em22`,
+      relocate the directory, then run `node scripts/package-ack-em22.mjs --verify /absolute/relocated/em22`.
+      Compile with `crispbasic compile program.bas --target em22 --ack-em-package /absolute/relocated/em22 --output program.em`;
+      execute the image with the package's `lib/ack/em_int`. Keep `em22-package.json`
+      with the package, and retain the exact receipt from `CRISPBASIC_EM22_REPORT`.
+      The verifier shares the EM44 host-tool inventory but requires the EM22
+      descriptor, runtime archives and manifest model. A different model, missing
+      or altered helper, or extra header must be rejected before invoking ACK.
+      [Package failure tests](../tests/compiler-em44-package.test.mjs) · [Live corpus](../tests/compiler-em22-corpus.test.mjs).
+      The manifest checks integrity, not a publisher signature; release distribution
+      and further hosts remain separate.
 - [ ] Any compact-EMVM route is separately admitted against its actual opcode,
       integer, float, monitor-call and memory support. Full `em_int`
       qualification does not qualify the compact VM.
@@ -567,14 +577,16 @@ an explicit continuation cursor. It can also read one direct scalar structure
 field by name, including members of a local binding or procedure parameter.
 The session and CLI tests
 exercise exact values and dynamic binding changes in both native numeric profiles.
-Editor adoption, reset, and the EM, WASM and interpreter adapters remain open.
+The [WASI worker](debug-protocol.md#compiled-wasi-debugger) supports statement
+stepping, scalar inspection, cancellation and restart. Editor adoption and
+the EM and interpreter transports remain open.
 
 - [ ] Build on the implemented POSIX native C99 debugger and preserve its
       physical/BASIC line selection, step/next/out, scalar inspection,
       cancellation and unchanged non-debug output.
 - [ ] Agree versioned source locations, stop reasons, call/frame identity,
-      exact values and capability discovery; add EM, WASM and interpreter
-      adapters separately. Define arrays/structures, pause/reset and combined
+      exact values and capability discovery. Extend WASI with breakpoint support
+      and qualify the EM and interpreter adapters separately. Define arrays/structures, pause/reset and combined
       graphics/debug transport explicitly rather than infer them from run/stop.
 - [ ] Exercise scoped errors, recursion, cancelled inspection, malformed
       packets, byte strings and integers above 2^53. Verify the actual editor

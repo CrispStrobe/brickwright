@@ -251,7 +251,7 @@ test('SDLIDE and TouchIDE handler lines compile in isolation', () => {
 // RESTORE LOCAL needs no host: native C against the pinned console
 // interpreter (built by npm run build:native, or named by
 // CRISP_BASIC_TEST_NATIVE_EXECUTABLE).
-const consoleReference = (await import('./native-test-target.mjs')).executable;
+const consoleReference = (await import('./native-test-executable.mjs')).executable;
 const {existsSync} = await import('node:fs');
 const consoleOptions = {skip: !existsSync(consoleReference) && 'native console interpreter not built', timeout: 120000};
 const restoreLocalPrograms = [

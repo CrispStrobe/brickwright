@@ -998,8 +998,13 @@ separate. A numeric READ consumes a bare decimal point as real zero. For
 example, `DATA .,.E-2+8` supplies zero and eight. A second point in `..5`
 leaves an invalid separator for the next READ. A string READ preserves the
 literal spelling. The [numeric DATA compatibility record](https://github.com/CrispStrobe/crispbasic/blob/ccaeacb33b3610d4c0a4e92fe5e4c0e9eb34365e/PLAN.md#L1900-L1912)
-traces the decimal-point and incomplete-exponent changes and identifies
-unclosed array operands with differing first errors.
+traces the decimal-point and incomplete-exponent changes.
+
+In numeric DATA, `missing(1/0` raises error 26 at the DATA line because lookup
+precedes index evaluation. After `DIM a(1)`, `a(1/0` raises error 18, `a(2`
+raises error 15, and `a(0` raises error 27. After `DIM a(1,1)`, `a(0` raises
+error 5 for the missing comma. A string `READ` returns the literal field, even
+when it contains an unclosed array reference. [DATA parity tests](tests/compiler-data-cases.mjs)
 
 Relative `RESTORE +n`, `LOCAL DATA` and `RESTORE DATA` are not supported. Put
 fractional/exponent expressions or expressions beginning with literal zero in
@@ -1979,3 +1984,13 @@ For rich C99 or portable-integer C89 output, select `--allow-crisplib-isqrt
 Build the restricted Wasm interpreter with `CRISPLIB_ISQRT_ROOT` pointing to
 the supplier checkout. The build verifies its header, core and MIT notice and
 records their hashes for release staging.
+
+
+### Packed BCD bytes
+
+With `--emit-c --allow-crisplib-bcd-decode`, `FNclbcddecode(&42)` returns
+42. Each hexadecimal digit must be 0 through 9. Invalid digits, fractions
+and numbers outside 0 through 255 return −1. Strings raise a type error.
+Add the CrispLib root and its `include` directory to the C include path and
+link `c/core/bcd_decode.c`. For restricted interpreter packages, set
+`CRISPLIB_BCD_DECODE_ROOT` to the same supplier checkout at build time.

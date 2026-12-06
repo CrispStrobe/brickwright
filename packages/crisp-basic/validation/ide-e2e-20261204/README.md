@@ -281,8 +281,9 @@ CRISPBASIC_IDE_MENU_TIMING=1 node validation/ide-e2e-20261204/verify-in-process-
 On macOS, add `--hidden-cocoa` to use the Cocoa driver for the timing run.
 The preview starts in the background with SDL's hidden-window flag. The
 verifier checks the actual driver and window flags before clicking the
-menus. The measurement ends at SDLIDE's first input poll after drawing,
-with the window hidden throughout.
+menus. VSync is disabled for this probe because Cocoa OpenGL can wait
+indefinitely for a hidden window to refresh. The measurement ends at
+SDLIDE's first input poll after drawing, with the window hidden throughout.
 Add `CRISPBASIC_IDE_PROFILE=1` to record time spent by renderer operation.
 
 Three headless launches per package measured median startup of 1.90 s for
@@ -446,7 +447,9 @@ Pass that file to `--reopen` in a second invocation to put the saved bytes
 in a fresh preview workspace. SDLIDE displays the restored remark before
 Run. TouchIDE launches the restored file through its file list. Both
 checks compare the resulting bitmap and confirm that the saved file bytes
-survive the run.
+survive the run. On macOS, adding `--hidden-cocoa` to SDLIDE's reopen
+probe exercises the Run menu with a hidden Cocoa editor. The child uses
+SDL's dummy video driver to keep its window off the desktop.
 
 ```sh
 CRISPBASIC_IDE_EDIT=1 node validation/ide-e2e-20261204/verify-in-process-ide.mjs \

@@ -73,8 +73,9 @@ every admitted operation and its exact `i32` argument/result contract.
 Workers provide an external execution deadline, including for a BASIC loop
 that never writes output or calls a host function. Each invocation gets a
 fresh worker, WASM instance, memory, input position and standard descriptors.
-The deadline terminates the worker by elapsed time. It does not count EM
-instructions or preserve a paused machine for resumable stepping.
+The deadline measures elapsed time. Compile a console application for
+`wasm32-wasi` with `--debug` and supply `onDebug` to step BASIC statements
+and inspect scalar values in the running instance. [Debugger API and example](docs/debug-protocol.md#compiled-wasi-debugger)
 
 ```js
 import {createCompiledWasmSession} from './browser.mjs';
@@ -120,8 +121,8 @@ Keep `src/compiled-wasm-worker.mjs` and its relative module dependencies
 available when serving or bundling the package. `workerURL` can select an
 explicit trusted module-worker asset. Ordinary buffered execution needs no
 cross-origin isolation or `SharedArrayBuffer`. Optional live worker output
-callbacks require shared memory for backpressure, and therefore browser
-cross-origin isolation. Native ES modules, WebAssembly, BigInt,
+callbacks and interactive debug replies require shared memory, and therefore
+browser cross-origin isolation. Native ES modules, WebAssembly, BigInt,
 structured cloning and the compiler's JSON-module imports must be supported.
 
 ## Live output and the shared SDL display

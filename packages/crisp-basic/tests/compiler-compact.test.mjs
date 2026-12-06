@@ -485,3 +485,17 @@ test('integer square root reserves only the opted-in function and requires one a
     }
     assert.doesNotMatch(compileSource(source + 'END\n' + definition).c, /cl_basic_isqrt/);
 });
+
+test('packed BCD decoding reserves only the opted-in function and requires one argument', () => {
+    const source = 'PRINT FNclbcddecode(81)\n';
+    const definition = 'DEF FNclbcddecode(n)=99\n';
+    for (const target of ['native', 'compact-host']) {
+        const options = {target, allowCrispLibBcdDecode: true};
+        assert.throws(() => compileSource(source, {target}), /FNclbcddecode/);
+        assert.match(compileSource(source, options).c, /cl_basic_bcd_decode/);
+        assert.throws(() => compileSource('PRINT FNclbcddecode(81,9)\n', options), /expects one argument/);
+        assert.throws(() => compileSource('END\n' + definition, options), /supplied by CrispLib/);
+        assert.doesNotMatch(compileSource('END\n', options).c, /bindings\/basic\/bcd_decode/);
+    }
+    assert.doesNotMatch(compileSource(source + 'END\n' + definition).c, /cl_basic_bcd_decode/);
+});

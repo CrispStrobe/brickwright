@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Worker-owned command host. No source evaluation or runtime download occurs.
-import {runCompiledWasm} from './compiled-wasm.mjs';
+import {runCompiledWasm, WASM_DEBUG_COMMANDS} from './compiled-wasm.mjs';
 import {graphicsOperation} from './graphics-protocol.mjs';
 
 const isNode = typeof process !== 'undefined' && Boolean(process.versions?.node);
@@ -65,6 +65,23 @@ function graphicsCallbacks(channel, envelope) {
     }};
 }
 
+function debugCallbacks(channel, envelope) {
+    if (channel === undefined) return {};
+    if (typeof SharedArrayBuffer !== 'function' || !(channel instanceof SharedArrayBuffer) ||
+        channel.byteLength !== Int32Array.BYTES_PER_ELEMENT)
+        throw new TypeError('Invalid compiled WASM debug reply channel');
+    const reply = new Int32Array(channel);
+    let sequence = 0;
+    return {onDebug(event) {
+        Atomics.store(reply, 0, 0);
+        send({...envelope, type: 'debug', sequence: ++sequence, event: JSON.stringify(event)});
+        while (Atomics.load(reply, 0) === 0) Atomics.wait(reply, 0, 0);
+        const command = WASM_DEBUG_COMMANDS[Atomics.load(reply, 0) - 1];
+        if (!command) throw new Error('Debug host rejected the event');
+        return command;
+    }};
+}
+
 async function execute(message) {
     if (started) return;
     started = true;
@@ -75,12 +92,12 @@ async function execute(message) {
             !message.options || typeof message.options !== 'object' ||
             Object.hasOwn(message.options, 'simulationHost') ||
             Object.hasOwn(message.options, 'onStdout') || Object.hasOwn(message.options, 'onStderr') ||
-            Object.hasOwn(message.options, 'onGraphics')) {
+            Object.hasOwn(message.options, 'onGraphics') || Object.hasOwn(message.options, 'onDebug')) {
             throw new TypeError('Invalid compiled WASM worker start record');
         }
         const result = await runCompiledWasm(message.wasm, {
             ...message.options, ...streamingCallbacks(message.outputChannel, envelope),
-            ...graphicsCallbacks(message.graphicsChannel, envelope)
+            ...graphicsCallbacks(message.graphicsChannel, envelope), ...debugCallbacks(message.debugChannel, envelope)
         });
         send({...envelope, type: 'result', result});
     } catch (error) {

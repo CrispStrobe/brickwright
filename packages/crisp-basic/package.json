@@ -59,6 +59,7 @@
     "audit:corpus": "node scripts/audit-corpus.mjs",
     "test:compiler:avr": "CRISPBASIC_REQUIRE_AVR_TOOLCHAIN=1 node --test tests/compiler-stack.test.mjs",
     "test:compiler:targets": "node --test tests/compiler-target-coverage.test.mjs tests/compiler-extended-targets.test.mjs tests/compiler-freestanding.test.mjs tests/compiler-linux-cross.test.mjs tests/compiler-sdk.test.mjs tests/compiler-sdk-guards.test.mjs tests/compiler-sdk-package.test.mjs tests/compiler-sdk-c99-parity.test.mjs tests/compiler-compact.test.mjs tests/compiler-compact-cross.test.mjs tests/compiler-spectrum.test.mjs tests/compiler-legacy-targets.test.mjs tests/compiler-dos.test.mjs tests/compiler-em44.test.mjs tests/compiler-em44-output.test.mjs tests/compiler-em44-package.test.mjs tests/compiler-em22.test.mjs tests/compiler-em22-output.test.mjs tests/compiler-em22-corpus.test.mjs",
+    "test:compiled-wasm:debug": "node --test tests/compiler-wasm-debug.test.mjs",
     "test:compiled-wasm": "node --test tests/compiled-wasm-host.test.mjs tests/compiled-wasm-session.test.mjs tests/compiled-wasm-adversarial.test.mjs tests/compiled-wasm-streaming.test.mjs tests/compiled-graphics.test.mjs",
     "verify:compiled-wasm": "node scripts/verify-compiled-wasm.mjs --error-trapping",
     "test:compiled-wasm:browser": "node scripts/test-compiled-wasm-browser.mjs --error-trapping",

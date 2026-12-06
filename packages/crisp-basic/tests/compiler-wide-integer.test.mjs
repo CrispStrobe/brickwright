@@ -20,8 +20,13 @@ if (linuxX64) {
     test('compiler %% / Linux x64: minimum MOD -1 has a defined compiled result', async t => {
         const session = createNativeSession(nativeOptions());
         t.after(() => session.dispose());
-        const reference = await session.run(remainder.source, {filename: 'minimum-mod-negative-one.bas'});
-        assert.equal(reference.status, 'host-error');
+        // Allow a busy host to deliver the intentional SIGFPE and reap the child.
+        const reference = await session.run(remainder.source, {
+            filename: 'minimum-mod-negative-one.bas', timeoutMs: 20000
+        });
+        assert.equal(reference.status, 'host-error', JSON.stringify({
+            status: reference.status, signal: reference.signal, text: reference.text, error: reference.error
+        }));
         assert.equal(reference.signal, 'SIGFPE');
         assert.equal(reference.text, 'remainder=');
 

@@ -12,7 +12,7 @@ import path from 'node:path';
 import test from 'node:test';
 import {createNativeSession} from '../index.mjs';
 import {compileSource} from '../src/compiler/index.mjs';
-import {executable as referenceExecutable} from './native-test-target.mjs';
+import {executable as referenceExecutable} from './native-test-executable.mjs';
 
 const LITERALS = ['&0', '&7FFFFFFF', '&80000000', '&FFFFFFFF', '&100000000', '&123456789', '&FFFFFFFFFFFFFFFF',
     '&1FFFFFFFFFFFFFFFF', '&123456789ABCDEF0123', '&ffffffff80000000', '%1', '%' + '1'.repeat(31), '%' + '1'.repeat(32),

@@ -2136,6 +2136,7 @@ static void cb_try_trap_fail(const char *message) {
     else if (!strcmp(message, "Missing ,")) { code = 5; }
     else if (!strcmp(message, "Missing )")) { code = 27; }
     else if (!strcmp(message, "Syntax error")) { code = 16; }
+    else if (!strcmp(message, "Bad use of array")) { code = 14; }
     else if (!strcmp(message, "Bad DIM statement")) { code = 10; }
     else if (!strncmp(message, "type mismatch", 13) || !strcmp(message, "number required")) { code = 6; text = "Type mismatch"; }
     else if (!strncmp(message, "number too big", 14) || !strncmp(message, "integer overflow", 16)) { code = 20; text = "Number too big"; }
@@ -2947,13 +2948,18 @@ static void cb_file_ptr_set(int64_t channel, cb_value pos_val) {
 }
 `;
 
-export const debugRuntime = String.raw`
+export function debugRuntime(target) {
+    const wasi = target === 'wasm32-wasi';
+    return String.raw`
 /* CrispBASIC source-level debug hook runtime (protocol v1, BSD-3-Clause). */
-#ifdef _WIN32
+${wasi ? String.raw`__attribute__((import_module("crispbasic_debug"), import_name("write")))
+extern void cb_dbg_write_str(const char *bytes, size_t length);
+__attribute__((import_module("crispbasic_debug"), import_name("read_command")))
+extern int32_t cb_dbg_read_command_bytes(char *buffer, size_t capacity);` : String.raw`#ifdef _WIN32
 #error "Compiled debug protocol v1 requires POSIX file descriptors"
 #endif
 #include <unistd.h>
-#include <poll.h>
+#include <poll.h>`}
 #include <errno.h>
 typedef struct { const char *name; cb_var *var; } cb_debug_entry;
 typedef struct { const char *name; const cb_array *array; } cb_debug_array_entry;
@@ -2963,7 +2969,7 @@ static const cb_debug_struct_entry *cb_dbg_structs;
 #endif
 static const cb_debug_entry *cb_dbg_vars = NULL;
 static const cb_debug_array_entry *cb_dbg_arrays = NULL;
-static int cb_dbg_evt_fd = -1, cb_dbg_cmd_fd = -1, cb_dbg_active = 0;
+${wasi ? '' : 'static int cb_dbg_evt_fd = -1, cb_dbg_cmd_fd = -1, cb_dbg_active = 0;'}
 static int cb_dbg_mode = 1; /* 0=continue, 1=step(entry), 2=next, 3=stepOut */
 static int cb_dbg_target_depth = 0;
 static int cb_debug_depth = 0;
@@ -2981,7 +2987,7 @@ static void cb_dbg_fail(const char *message) {
     fprintf(stderr, "Compiled debug protocol: %s\n", message);
     cb_dbg_finish(1);
 }
-static int cb_dbg_parse_fd(const char *name) {
+${wasi ? '' : String.raw`static int cb_dbg_parse_fd(const char *name) {
     const char *raw = getenv(name);
     char *end = NULL;
     long fd;
@@ -2999,7 +3005,7 @@ static void cb_dbg_write_str(const char *s, size_t len) {
         if (n <= 0) { cb_dbg_fail("event pipe closed"); return; }
         off += (size_t)n;
     }
-}
+}`}
 static void cb_dbg_write_cstr(const char *s) { cb_dbg_write_str(s, strlen(s)); }
 static void cb_dbg_write_json_str(const unsigned char *s, size_t len) {
     size_t i;
@@ -3144,7 +3150,14 @@ static void cb_dbg_emit_cell(const char *event, const cb_var *cell) {
     } else cb_dbg_write_cstr("null");
     cb_dbg_write_cstr("}\n");
 }
-static int cb_dbg_read_line(char *buf, size_t cap) {
+${wasi ? String.raw`static int cb_dbg_read_line(char *buf, size_t cap) {
+    /* The host copies one command without its LF and adds a NUL. Match the
+     * native wire bound, which counts the trailing LF within the 2047 bytes. */
+    int32_t count = cb_dbg_read_command_bytes(buf, cap);
+    if (count <= 0 || (size_t)count >= cap - 1 || buf[count] != 0 ||
+        memchr(buf, 0, (size_t)count)) return -1;
+    return 1;
+}` : String.raw`static int cb_dbg_read_line(char *buf, size_t cap) {
     size_t len = 0;
     while (len + 1 < cap) {
         char ch;
@@ -3159,7 +3172,7 @@ static int cb_dbg_read_line(char *buf, size_t cap) {
     }
     buf[len] = 0;
     return -1;
-}
+}`}
 /* Commands use the bounded canonical JSON shape emitted by encodeDebugCommand.
  * Token matching rejects trailing fields, substring lookalikes and partial EOF. */
 static const char *cb_dbg_space(const char *p) {
@@ -3268,7 +3281,7 @@ static int cb_dbg_read_command(cb_dbg_selection *selection) {
     if (!command) cb_dbg_fail("invalid command");
     return command;
 }
-static int cb_dbg_poll_pause(void) {
+${wasi ? '' : String.raw`static int cb_dbg_poll_pause(void) {
     struct pollfd fd = {cb_dbg_cmd_fd, POLLIN, 0};
     int ready, command;
     do { ready = poll(&fd, 1, 0); } while (ready < 0 && errno == EINTR);
@@ -3278,17 +3291,17 @@ static int cb_dbg_poll_pause(void) {
     if (command == 7) cb_dbg_finish(0);
     if (command != 9) cb_dbg_fail("only pause or terminate is permitted while running");
     return 1;
-}
+}`}
 static void cb_debug_init(const cb_debug_entry *vars, const cb_debug_array_entry *arrays) {
     cb_dbg_vars = vars;
     cb_dbg_arrays = arrays;
-    cb_dbg_evt_fd = cb_dbg_parse_fd("CRISPBASIC_DBG_EVT_FD");
+${wasi ? '' : String.raw`    cb_dbg_evt_fd = cb_dbg_parse_fd("CRISPBASIC_DBG_EVT_FD");
     cb_dbg_cmd_fd = cb_dbg_parse_fd("CRISPBASIC_DBG_CMD_FD");
     if (((getenv("CRISPBASIC_DBG_EVT_FD") && *getenv("CRISPBASIC_DBG_EVT_FD")) ||
          (getenv("CRISPBASIC_DBG_CMD_FD") && *getenv("CRISPBASIC_DBG_CMD_FD"))) &&
         (cb_dbg_evt_fd < 0 || cb_dbg_cmd_fd < 0 || cb_dbg_evt_fd == cb_dbg_cmd_fd))
         cb_dbg_fail("invalid pipe descriptor configuration");
-    cb_dbg_active = (cb_dbg_evt_fd >= 0 && cb_dbg_cmd_fd >= 0);
+    cb_dbg_active = (cb_dbg_evt_fd >= 0 && cb_dbg_cmd_fd >= 0);`}
     cb_dbg_mode = 1;
     cb_debug_depth = 0;
     cb_dbg_entered = 0;
@@ -3300,7 +3313,7 @@ static void cb_debug_hook(unsigned long line, int32_t basic_line, int frame_dept
     /* Each generated frame owns its stable depth. A caught BASIC error can
      * longjmp past any number of ordinary return hooks. */
     cb_debug_depth = frame_depth;
-    if (!cb_dbg_active) return;
+${wasi ? '' : '    if (!cb_dbg_active) return;'}
     for (i = 0; i < cb_dbg_bp_count; i++)
         if (cb_dbg_bps[i] == (cb_dbg_bp_basic ? (unsigned long)basic_line : line)) { hit_bp = 1; break; }
     if (!cb_dbg_entered) { reason = "entry"; cb_dbg_entered = 1; }
@@ -3308,7 +3321,7 @@ static void cb_debug_hook(unsigned long line, int32_t basic_line, int frame_dept
     else if (cb_dbg_mode == 2 && cb_debug_depth <= cb_dbg_target_depth) reason = "step";
     else if (cb_dbg_mode == 3 && cb_debug_depth < cb_dbg_target_depth) reason = "step";
     else if (hit_bp) reason = "breakpoint";
-    else if (cb_dbg_poll_pause()) reason = "pause";
+${wasi ? '' : '    else if (cb_dbg_poll_pause()) reason = "pause";'}
     if (!reason) return;
     fflush(stdout);
     {
@@ -3338,6 +3351,7 @@ static void cb_debug_hook(unsigned long line, int32_t basic_line, int frame_dept
     }
 }
 `;
+}
 
 /* Hosted memory profile 1 needs mmap's anonymous mappings, which glibc and
  * musl hide in strict ISO C99 mode. This must precede every header. */

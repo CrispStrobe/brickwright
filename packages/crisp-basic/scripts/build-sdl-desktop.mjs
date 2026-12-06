@@ -29,14 +29,27 @@ const run=(command,args,options={})=>{
 };
 for(const p of [work,output,sources,dependencies,join(root,'.build/tmp')])mkdirSync(p,{recursive:true});
 const git=(repo,args)=>run('git',['-C',repo,...args],{stdio:'pipe'});
-function acquire(repository,commit,destination){
-    mkdirSync(dirname(destination),{recursive:true});
-    if(!existsSync(join(destination,'.git')))run('git',['clone','--filter=blob:none','--no-checkout',repository,destination]);
-    try {git(destination,['cat-file','-e',commit+'^{commit}']);}
-    catch {run('git',['-C',destination,'fetch','origin',commit]);}
-    if(git(destination,['rev-parse',commit+'^{commit}']).toString().trim()!==commit)throw new Error('Unexpected upstream commit');
+function acquire(repository, commit, destination, {completeSnapshot = false} = {}) {
+    mkdirSync(dirname(destination), {recursive: true});
+    if (!existsSync(join(destination, '.git'))) {
+        if (completeSnapshot) {
+            run('git', ['init', destination]);
+            run('git', ['-C', destination, 'remote', 'add', 'origin', repository]);
+        } else {
+            run('git', ['clone', '--filter=blob:none', '--no-checkout', repository, destination]);
+        }
+    }
+    try { git(destination, ['cat-file', '-e', commit + '^{commit}']); }
+    catch {
+        run('git', ['-C', destination, 'fetch', ...(completeSnapshot ? ['--depth=1'] : []), 'origin', commit]);
+    }
+    if (git(destination, ['rev-parse', commit + '^{commit}']).toString().trim() !== commit)
+        throw new Error('Unexpected upstream commit');
 }
-acquire(lock.repository,lock.commit,checkout);
+
+// IDE and font staging read the BBCSDL checkout again during packaging.
+// Fetch the complete pinned tree up front so fresh builds can stage offline.
+acquire(lock.repository, lock.commit, checkout, {completeSnapshot: true});
 for(const file of lock.files){
     const bytes=git(checkout,['show',lock.commit+':'+file.path]);
     if(digest(bytes)!==file.sha256)throw new Error('SDL source hash mismatch: '+file.path);

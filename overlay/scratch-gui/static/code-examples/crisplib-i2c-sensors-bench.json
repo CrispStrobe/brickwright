@@ -1,0 +1,447 @@
+{
+  "vcc": 3.3,
+  "parts": [
+    {
+      "id": "VCC",
+      "kind": "vcc",
+      "x": 100,
+      "y": 20,
+      "terminals": [
+        "vcc"
+      ],
+      "params": {}
+    },
+    {
+      "id": "GND",
+      "kind": "gnd",
+      "x": 200,
+      "y": 20,
+      "terminals": [
+        "gnd"
+      ],
+      "params": {}
+    },
+    {
+      "id": "uno",
+      "kind": "arduino_uno",
+      "x": 240,
+      "y": 215,
+      "terminals": [
+        "d10",
+        "d11",
+        "d12",
+        "d13",
+        "a4",
+        "a5",
+        "5v",
+        "gnd2"
+      ],
+      "params": {}
+    },
+    {
+      "id": "pullScl",
+      "kind": "resistor",
+      "x": 480,
+      "y": 78,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 4700
+      }
+    },
+    {
+      "id": "pullSda",
+      "kind": "resistor",
+      "x": 635,
+      "y": 78,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 4700
+      }
+    },
+    {
+      "id": "light",
+      "kind": "bh1750",
+      "x": 540,
+      "y": 260,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "sda",
+        "scl",
+        "addr"
+      ],
+      "params": {
+        "lux": 40000
+      }
+    },
+    {
+      "id": "angle",
+      "kind": "as5600",
+      "x": 800,
+      "y": 260,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "sda",
+        "scl",
+        "dir",
+        "out"
+      ],
+      "params": {
+        "angle": 270,
+        "magnitude": 3000
+      }
+    },
+    {
+      "id": "oled",
+      "kind": "ssd1306",
+      "x": 540,
+      "y": 520,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "sda",
+        "scl"
+      ],
+      "params": {}
+    },
+    {
+      "id": "bmp",
+      "kind": "bmp280",
+      "x": 800,
+      "y": 520,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "sda",
+        "scl",
+        "csb",
+        "sdo"
+      ],
+      "params": {
+        "temperature": -12.5,
+        "pressure": 98760
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "uno",
+        "terminal": "5v"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w2",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "uno",
+        "terminal": "gnd2"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w3",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "pullScl",
+        "terminal": "a"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w4",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "pullSda",
+        "terminal": "a"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w23",
+      "from": {
+        "part": "uno",
+        "terminal": "a5"
+      },
+      "to": {
+        "part": "pullScl",
+        "terminal": "b"
+      },
+      "color": "blue"
+    },
+    {
+      "id": "w28",
+      "from": {
+        "part": "uno",
+        "terminal": "a4"
+      },
+      "to": {
+        "part": "pullSda",
+        "terminal": "b"
+      },
+      "color": "green"
+    },
+    {
+      "id": "new6",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "light",
+        "terminal": "vcc"
+      },
+      "color": "red"
+    },
+    {
+      "id": "new7",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "light",
+        "terminal": "gnd"
+      },
+      "color": "black"
+    },
+    {
+      "id": "new8",
+      "from": {
+        "part": "uno",
+        "terminal": "a5"
+      },
+      "to": {
+        "part": "light",
+        "terminal": "scl"
+      },
+      "color": "blue"
+    },
+    {
+      "id": "new9",
+      "from": {
+        "part": "uno",
+        "terminal": "a4"
+      },
+      "to": {
+        "part": "light",
+        "terminal": "sda"
+      },
+      "color": "green"
+    },
+    {
+      "id": "new10",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "angle",
+        "terminal": "vcc"
+      },
+      "color": "red"
+    },
+    {
+      "id": "new11",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "angle",
+        "terminal": "gnd"
+      },
+      "color": "black"
+    },
+    {
+      "id": "new12",
+      "from": {
+        "part": "uno",
+        "terminal": "a5"
+      },
+      "to": {
+        "part": "angle",
+        "terminal": "scl"
+      },
+      "color": "blue"
+    },
+    {
+      "id": "new13",
+      "from": {
+        "part": "uno",
+        "terminal": "a4"
+      },
+      "to": {
+        "part": "angle",
+        "terminal": "sda"
+      },
+      "color": "green"
+    },
+    {
+      "id": "new14",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "oled",
+        "terminal": "vcc"
+      },
+      "color": "red"
+    },
+    {
+      "id": "new15",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "oled",
+        "terminal": "gnd"
+      },
+      "color": "black"
+    },
+    {
+      "id": "new16",
+      "from": {
+        "part": "uno",
+        "terminal": "a5"
+      },
+      "to": {
+        "part": "oled",
+        "terminal": "scl"
+      },
+      "color": "blue"
+    },
+    {
+      "id": "new17",
+      "from": {
+        "part": "uno",
+        "terminal": "a4"
+      },
+      "to": {
+        "part": "oled",
+        "terminal": "sda"
+      },
+      "color": "green"
+    },
+    {
+      "id": "new18",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "bmp",
+        "terminal": "vcc"
+      },
+      "color": "red"
+    },
+    {
+      "id": "new19",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "bmp",
+        "terminal": "gnd"
+      },
+      "color": "black"
+    },
+    {
+      "id": "new20",
+      "from": {
+        "part": "uno",
+        "terminal": "a5"
+      },
+      "to": {
+        "part": "bmp",
+        "terminal": "scl"
+      },
+      "color": "blue"
+    },
+    {
+      "id": "new21",
+      "from": {
+        "part": "uno",
+        "terminal": "a4"
+      },
+      "to": {
+        "part": "bmp",
+        "terminal": "sda"
+      },
+      "color": "green"
+    },
+    {
+      "id": "new22",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "bmp",
+        "terminal": "csb"
+      },
+      "color": "red"
+    },
+    {
+      "id": "new23",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "bmp",
+        "terminal": "sdo"
+      },
+      "color": "red"
+    },
+    {
+      "id": "new24",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "light",
+        "terminal": "addr"
+      },
+      "color": "red"
+    },
+    {
+      "id": "new25",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "angle",
+        "terminal": "dir"
+      },
+      "color": "black"
+    }
+  ]
+}

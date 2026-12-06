@@ -449,13 +449,16 @@ drawing, opening a file, editing in TouchIDE, CHAIN (TouchIDE) and `*RUN`
 
 At that first macOS checkpoint the following limits were recorded. Later Linux and macOS
 results are in the [IDE history](../HISTORY.md#ide-compilation-and-packaging).
+The open items are scoped as tasks in [PLAN.md](../PLAN.md#ide-workflows-and-hosts).
 
 - Event timing differs when a handler makes many renderer round trips per
   timer tick (milliseconds each compiled, microseconds in the interpreter).
   Handlers can then nest where the reference's would not. A reply-carried
   "event pending" flag would remove the per-statement poll.
 - Start-up is about 18 s for SDLIDE.
-- The renderer layout lacks `examples/keywords.txt`.
+- The renderer layout lacks `examples/keywords.txt`. *Since resolved:* the
+  file is locked in `ide/resources.lock.json` and `src/bundle-sdl.mjs` stages
+  it beside `lib/` in both the interpreter app and the compiled renderer.
 - Mouse and touch input, the debugger, saving, add-ins and every other platform
   are unqualified.
 

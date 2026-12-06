@@ -85,6 +85,10 @@ or `watch grid%(1,2)` to follow it at later stops. To browse the array, enter
 select the BASIC binding. The [debugger guide](docs/debug-protocol.md#command-line-debugger)
 describes scripting, exact values, resource limits and cleanup.
 
+To debug in a Node or browser worker, use `crispbasic compile program.bas
+--target wasm32-wasi --debug -o program.wasm` and pass `onDebug` to the worker
+session. [Compiled WASI debugger](docs/debug-protocol.md#compiled-wasi-debugger)
+
 ## Run and inspect
 
 From the repository root:

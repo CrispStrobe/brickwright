@@ -10,6 +10,7 @@ This history covers the compiler, runtime and delivery work recorded through 5 D
 | 2 December · P1/P10 | The external BBC BASIC corpus qualified supplier `944b88cc` across 1,620 files. The four primary profiles each accepted 342 originals. The run covered 684 host builds, 182 exact comparisons and 68 artifact builds across the 34 targets registered at the time. Brickwright adopted that supplier through #2073 and qualified its editor/browser integration. [Corpus receipts and accepted set](https://github.com/CrispStrobe/crispbasic/blob/ccaeacb33b3610d4c0a4e92fe5e4c0e9eb34365e/PLAN.md#L1113-L1186) · [Brickwright #2073](https://github.com/CrispStrobe/brickwright/pull/2073) |
 | 2–3 December · P12/P14 | The native opt-in file runtime gained interoperable five-byte numeric records and CR-terminated byte-string records for `PRINT#`/`INPUT#`. The #63–#74 series corrected error line identity, scope unwinding, absent versus present-but-undimensioned arrays, scalar-structure argument ownership, ordinary calls, `RETURN` copyback and expression temporaries. Saved counterexamples exercise both successful returns and repeated caught failures. [Record regressions](tests/compiler-file-record-core.test.mjs) · [Original semantic findings](https://github.com/CrispStrobe/crispbasic/blob/ccaeacb33b3610d4c0a4e92fe5e4c0e9eb34365e/PLAN.md#L1828-L2035) |
 | 5 December · P14 | #87 and its integration addressed retained strings after a failed `COLOUR` conversion, profile-dependent `VAL` overflow, and Uno/Nano flash growth. #91 qualified a bare decimal point in numeric `DATA`; the combined compiler also preserves the low-32-bit behavior of wide hexadecimal literals. The AVR run booted all ten Uno fixtures twice. The standalone Wasm run identified 42 applications and exercised Chromium, Firefox and WebKit. [AVR receipt](validation/priority14-runtime-20261205/avr-qualification.json) · [Wasm receipt](validation/priority14-runtime-20261205/wasm-qualification.json) · [Combined integration](validation/compiler-integration-20261205/README.md) |
+| 5 December · P14 | Both pinned BBCSDL interpreters and the rich C99 profiles reproduce the original unclosed numeric `DATA` probes. Array lookup, index evaluation, bounds and rank determine the first error at the DATA line. A string `READ` preserves the literal for a later numeric replay through `RESTORE`. [Fixed outputs and parity tests](tests/compiler-data-cases.mjs) · [Original probes and target checks](tests/compiler-data-syntax-core.test.mjs) · [#124](https://github.com/CrispStrobe/crispbasic/pull/124) |
 
 ## Graphics and board targets
 
@@ -18,6 +19,8 @@ P9 shipped the compiled Wasm graphics queries `POS`, `VPOS`, `GET(x,y)`, `GET$(x
 In December the fork added Calliope mini simulator source support (#86), KIM-1 expanded-memory monitor execution (#88), and the standalone Spectrum ROM and micro:bit V2 integration (#90/#94). Two independent Spectrum boots compared the full 6,144-byte bitmap and 768 attributes. The micro:bit evidence covers linked ARM images, floating-point printing and checked flash/RAM use. At #94 the catalog contained 38 compiler targets, including 17 compact targets. [KIM-1 record](validation/kim1-compact-20261205/README.md) · [Spectrum and micro:bit record](validation/board-integration-20261205/README.md)
 
 ## ACK EM and desktop delivery
+
+On 5 December the Linux x86-64 development SDK passed two isolated installations on Debian 13.7. Both GCC 14 and Clang 19 compiled the edited BASIC program. The installed SDL pack bundled the edit, and the prebuilt sample executed with the host SDL library masked. [Archive, runtime and execution receipts](validation/linux-x64-install-20261205/README.md)
 
 For P11, the source-package verifier checked npm's file inventory, exports, executable entry points, notices and requested changelog version. P10 shipped the native Windows ARM64 SDL build and execution route, macOS bundle signing hooks, and the distinction between BBC BASIC and ACK BASIC in Brickwright. The evidence identifies the packages, hosts and signing modes actually exercised. [Package staging](validation/release-staging-20261129/README.md) · [Windows ARM64 and macOS signing](validation/desktop-arm64-signing-20261201/README.md) · [Dialect boundaries](ACK-INTEGRATION.md)
 
@@ -37,7 +40,7 @@ The 3–5 December compiler series added physical-record control flow, events, m
 
 The Apple silicon in-process previews gained a Foundation launcher, private workspaces, checked runtime receipts, cancellation cleanup and ad-hoc signed app bundles. The packaged interaction verifier at `ccaeacb` uses a copy of the supplied app and a disposable workspace for injected input. Its scenarios include edit/save/run, TouchIDE file operations and SDLIDE debugger controls. The edit scenario now compares every saved tokenized byte and records the file hash. [Preview builds, measurements and replay commands](validation/ide-e2e-20261204/README.md) · [Packaged verifier](https://github.com/CrispStrobe/crispbasic/commit/ccaeacb33b3610d4c0a4e92fe5e4c0e9eb34365e) · [Exact-save check](https://github.com/CrispStrobe/crispbasic/commit/7713875a11fb5adb19c020af9f1cde22c5671cbe)
 
-## Native debugger
+## Source debugger
 
 P13 established a read-only source debugger for opted-in native POSIX programs. #63 brought the controller and CLI together, #64 added BASIC-line breakpoints alongside physical lines, and #101 added cooperative pause at a running statement hook. The protocol preserves full-width integers, byte strings, call depth and the program's own exit status. [Debugger protocol and CLI](docs/debug-protocol.md)
 
@@ -47,6 +50,14 @@ The native debugger can now print and watch a direct scalar structure field
 such as `rec.count%%`. Tests cover local shadowing and restoration, procedure
 parameters, digit-leading members, exact 64-bit integers and byte strings.
 [Session tests](tests/compiler-debug-session.test.mjs) · [CLI tests](tests/compiler-debug-cli.test.mjs) · [API contract](docs/debug-protocol.md#session-api-and-state)
+
+On 6 December the compiled WASI worker stepped through a procedure call,
+inspected the exact local integer `9007199254740995`, and restored the
+caller’s integer `9007199254740993` on return. Cancelling a paused callback
+aborted its signal. The next run started with an empty scalar snapshot and
+printed the same six bytes. Node 24.22.3, Chromium 151.0.7922.34, Firefox
+153.0 and WebKit 26.5 ran the fixture built with Emscripten 4.0.23.
+[Reproducible qualification](tests/compiler-wasm-debug.test.mjs) · [WASI debugger](docs/debug-protocol.md#compiled-wasi-debugger)
 
 ## CrispLib providers
 

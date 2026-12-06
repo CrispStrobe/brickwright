@@ -105,6 +105,12 @@ export const isqrtInputs = Object.freeze({
     "LICENSE": "bddd7c54c915cd4bf69a13658cc866ae8c913178ce2d807acb53fa1538835e14"
 });
 export const isqrtNotices = gcdNotices;
+export const bcdDecodeInputs = Object.freeze({
+    "include/crisp/bcd_decode.h": "d98ec4cc6e39f69d83c1e3425459943348d1565ffa16ef7adb4db6ad5613c28e",
+    "c/core/bcd_decode.c": "e78f1d83d590155b570afe432456caf958d22e47bbf25d0d4b539a61cd25dc72",
+    "LICENSE": "bddd7c54c915cd4bf69a13658cc866ae8c913178ce2d807acb53fa1538835e14"
+});
+export const bcdDecodeNotices = gcdNotices;
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 
 function buildInputs(directory, qualified, label) {
@@ -124,6 +130,7 @@ export const ceildivBuildInputs = directory => buildInputs(directory, ceildivInp
 export const gcdBuildInputs = directory => buildInputs(directory, gcdInputs, 'gcd');
 export const popcount16BuildInputs = directory => buildInputs(directory, popcount16Inputs, 'popcount16');
 export const isqrtBuildInputs = directory => buildInputs(directory, isqrtInputs, 'isqrt');
+export const bcdDecodeBuildInputs = directory => buildInputs(directory, bcdDecodeInputs, 'bcd_decode');
 export const jsonBuildInputs = directory => buildInputs(directory, jsonInputs, 'JSON');
 export const base64EncodeNotices = base64Notices;
 export const hexEncodeNotices = base64Notices;
@@ -170,6 +177,8 @@ export function crisplibRuntimeNotices(wasm, receipt, directory) {
             popcount16Inputs, popcount16Notices, 'crisp_popcount16_abi', 'popcount16'),
         ...runtimeNotices(exports, receipt?.crisplibIsqrtInputs, directory,
             isqrtInputs, isqrtNotices, 'crisp_isqrt_abi', 'isqrt'),
+        ...runtimeNotices(exports, receipt?.crisplibBcdDecodeInputs, directory,
+            bcdDecodeInputs, bcdDecodeNotices, 'crisp_bcd_decode_abi', 'bcd_decode'),
         ...runtimeNotices(exports, receipt?.crisplibCeildivInputs, directory,
             ceildivInputs, ceildivNotices, 'crisp_ceildiv_abi', 'ceildiv'),
         ...runtimeNotices(exports, receipt?.crisplibGcdInputs, directory,

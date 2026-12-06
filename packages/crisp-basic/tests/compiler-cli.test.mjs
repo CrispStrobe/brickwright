@@ -49,6 +49,16 @@ test('emit-c needs no toolchain and retains the requested target platform', asyn
     assert.deepEqual((await readdir(dir)).sort(), ['program.bas', 'program.c']);
 });
 
+test('compile --debug records the protocol only for opted-in compilations', async t => {
+    const dir = await workspace(t);
+    for (const flags of [[], ['--debug']]) {
+        const result = run(['program.bas', '--emit-c', '--json', ...flags], dir);
+        assert.equal(result.status, 0, result.stderr || result.stdout);
+        assert.equal(JSON.parse(result.stdout).metadata.debugProtocol, flags.length ? 1 : undefined);
+    }
+    assert.notEqual(run(['--list-targets', '--debug'], dir).status, 0);
+});
+
 const fileByteSource = 'f%=OPENOUT("data.bin")\n' +
     'BPUT#f%,0:BPUT#f%,255:BPUT#f%,"line";\nCLOSE#f%\n' +
     'f%=OPENIN("data.bin")\n' +

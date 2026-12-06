@@ -8,7 +8,7 @@ import {extname, isAbsolute, relative, resolve, sep} from 'node:path';
 const mime = new Map([['.js', 'text/javascript'], ['.mjs', 'text/javascript'],
     ['.wasm', 'application/wasm'], ['.json', 'application/json']]);
 
-export function createCrispBasicBrowserServer({html, dynamic, gui, boardSource, runtimeAssets, compilerAssets}) {
+export function createCrispBasicBrowserServer({html, dynamic, gui, boardSource, runtimeAssets, compilerAssets, assetDirectories = []}) {
     // ACK's production route registry imports these validators eagerly. At
     // /test-gui/lib/bw-lang/ack.js its ../../../static/ imports resolve here,
     // independently of the prefixed interpreter/compiler asset directories.
@@ -23,7 +23,8 @@ export function createCrispBasicBrowserServer({html, dynamic, gui, boardSource, 
         ['/test-gui/lib/', resolve(gui, 'lib')],
         ['/vendor/bw-board/', boardSource],
         ['/workbench/static/crispbasic/', runtimeAssets],
-        ['/workbench/static/crispbasic-compiler/', compilerAssets]
+        ['/workbench/static/crispbasic-compiler/', compilerAssets],
+        ...assetDirectories
     ]);
     return createServer(async (request, response) => {
         try {

@@ -15,6 +15,7 @@ import {ceildivBuildInputs, ceildivNotices} from '../src/crisplib-json-package.m
 import {gcdBuildInputs, gcdNotices} from '../src/crisplib-json-package.mjs';
 import {popcount16BuildInputs, popcount16Notices} from '../src/crisplib-json-package.mjs';
 import {isqrtBuildInputs, isqrtNotices} from '../src/crisplib-json-package.mjs';
+import {bcdDecodeBuildInputs, bcdDecodeNotices} from '../src/crisplib-json-package.mjs';
 import {base64BuildInputs, base64Notices} from '../src/crisplib-json-package.mjs';
 import {base64EncodeBuildInputs, base64EncodeNotices} from '../src/crisplib-json-package.mjs';
 import {hexEncodeBuildInputs, hexEncodeNotices} from '../src/crisplib-json-package.mjs';
@@ -35,6 +36,7 @@ const ceildivRoot = process.env.CRISPLIB_CEILDIV_ROOT ? resolve(process.env.CRIS
 const gcdRoot = process.env.CRISPLIB_GCD_ROOT ? resolve(process.env.CRISPLIB_GCD_ROOT) : null;
 const popcount16Root = process.env.CRISPLIB_POPCOUNT16_ROOT ? resolve(process.env.CRISPLIB_POPCOUNT16_ROOT) : null;
 const isqrtRoot = process.env.CRISPLIB_ISQRT_ROOT ? resolve(process.env.CRISPLIB_ISQRT_ROOT) : null;
+const bcdDecodeRoot = process.env.CRISPLIB_BCD_DECODE_ROOT ? resolve(process.env.CRISPLIB_BCD_DECODE_ROOT) : null;
 const base64Root = process.env.CRISPLIB_BASE64_ROOT ? resolve(process.env.CRISPLIB_BASE64_ROOT) : null;
 const base64EncodeRoot = process.env.CRISPLIB_BASE64_ENCODE_ROOT ? resolve(process.env.CRISPLIB_BASE64_ENCODE_ROOT) : null;
 const hexEncodeRoot = process.env.CRISPLIB_HEX_ENCODE_ROOT ? resolve(process.env.CRISPLIB_HEX_ENCODE_ROOT) : null;
@@ -45,6 +47,7 @@ const ceildivInputs = ceildivRoot ? ceildivBuildInputs(ceildivRoot) : [];
 const gcdInputs = gcdRoot ? gcdBuildInputs(gcdRoot) : [];
 const popcount16Inputs = popcount16Root ? popcount16BuildInputs(popcount16Root) : [];
 const isqrtInputs = isqrtRoot ? isqrtBuildInputs(isqrtRoot) : [];
+const bcdDecodeInputs = bcdDecodeRoot ? bcdDecodeBuildInputs(bcdDecodeRoot) : [];
 const base64Inputs = base64Root ? base64BuildInputs(base64Root) : [];
 const base64EncodeInputs = base64EncodeRoot ? base64EncodeBuildInputs(base64EncodeRoot) : [];
 const hexEncodeInputs = hexEncodeRoot ? hexEncodeBuildInputs(hexEncodeRoot) : [];
@@ -118,6 +121,7 @@ if (ceildivRoot) includes.push('-DCRISPLIB_CEILDIV=1', '-I', ceildivRoot, '-I', 
 if (gcdRoot) includes.push('-DCRISPLIB_GCD=1', '-I', gcdRoot, '-I', join(gcdRoot, 'include'));
 if (popcount16Root) includes.push('-DCRISPLIB_POPCOUNT16=1', '-I', popcount16Root, '-I', join(popcount16Root, 'include'));
 if (isqrtRoot) includes.push('-DCRISPLIB_ISQRT=1', '-I', isqrtRoot, '-I', join(isqrtRoot, 'include'));
+if (bcdDecodeRoot) includes.push('-DCRISPLIB_BCD_DECODE=1', '-I', bcdDecodeRoot, '-I', join(bcdDecodeRoot, 'include'));
 if (base64Root) includes.push('-DCRISPLIB_BASE64=1', '-I', base64Root, '-I', join(base64Root, 'include'));
 if (base64EncodeRoot) includes.push('-DCRISPLIB_BASE64_ENCODE=1', '-I', base64EncodeRoot, '-I', join(base64EncodeRoot, 'include'));
 if (hexEncodeRoot) includes.push('-DCRISPLIB_HEX_ENCODE=1', '-I', hexEncodeRoot, '-I', join(hexEncodeRoot, 'include'));
@@ -170,6 +174,11 @@ if (isqrtRoot) {
     runCompiler(['-O2', ...includes, '-c', join(isqrtRoot, 'c/core/isqrt.c'), '-o', object]);
     objects.push(object);
 }
+if (bcdDecodeRoot) {
+    const object = join(work, 'crisplib-bcd_decode.o');
+    runCompiler(['-O2', ...includes, '-c', join(bcdDecodeRoot, 'c/core/bcd_decode.c'), '-o', object]);
+    objects.push(object);
+}
 if (base64Root) {
     const object = join(work, 'crisplib-base64.o');
     runCompiler(['-O2', ...includes, '-c', join(base64Root, 'c/core/base64.c'), '-o', object]);
@@ -212,6 +221,7 @@ const settings = [
         ...(gcdRoot ? ['_crisp_gcd_abi'] : []),
         ...(popcount16Root ? ['_crisp_popcount16_abi'] : []),
         ...(isqrtRoot ? ['_crisp_isqrt_abi'] : []),
+        ...(bcdDecodeRoot ? ['_crisp_bcd_decode_abi'] : []),
         ...(base64Root ? ['_crisp_base64_abi'] : []),
         ...(base64EncodeRoot ? ['_crisp_base64_encode_abi'] : []),
         ...(hexEncodeRoot ? ['_crisp_hex_encode_abi'] : []),
@@ -278,6 +288,11 @@ if (isqrtRoot) {
     for (const [name, path] of Object.entries(isqrtNotices))
         writeFileSync(join(work, 'licenses', name), readFileSync(join(isqrtRoot, path)));
 }
+if (bcdDecodeRoot) {
+    bcdDecodeBuildInputs(bcdDecodeRoot);
+    for (const [name, path] of Object.entries(bcdDecodeNotices))
+        writeFileSync(join(work, 'licenses', name), readFileSync(join(bcdDecodeRoot, path)));
+}
 if (base64Root) {
     base64BuildInputs(base64Root);
     for (const [name, path] of Object.entries(base64Notices))
@@ -319,6 +334,7 @@ writeFileSync(join(work, 'build.json'), JSON.stringify({
     ...(gcdRoot ? {crisplibGcdInputs: gcdInputs} : {}),
     ...(popcount16Root ? {crisplibPopcount16Inputs: popcount16Inputs} : {}),
     ...(isqrtRoot ? {crisplibIsqrtInputs: isqrtInputs} : {}),
+    ...(bcdDecodeRoot ? {crisplibBcdDecodeInputs: bcdDecodeInputs} : {}),
     ...(base64Root ? {crisplibBase64Inputs: base64Inputs} : {}),
     ...(base64EncodeRoot ? {crisplibBase64EncodeInputs: base64EncodeInputs} : {}),
     ...(hexEncodeRoot ? {crisplibHexEncodeInputs: hexEncodeInputs} : {}),

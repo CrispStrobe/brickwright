@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // A fresh dedicated worker owns each compiled WASM application invocation.
-import {CompiledWasmError} from './compiled-wasm.mjs';
+import {CompiledWasmError, WASM_DEBUG_COMMANDS, validateWasmDebugEvent} from './compiled-wasm.mjs';
+import {parseDebugEvent} from './debug-protocol.mjs';
 import {DEFAULT_GRAPHICS_REQUESTS, MAX_GRAPHICS_REQUESTS, graphicsOperation, graphicsArguments, graphicsReply} from './graphics-protocol.mjs';
 
 const DEFAULT_WORKER_URL = new URL('./compiled-wasm-worker.mjs', import.meta.url);
@@ -96,6 +97,7 @@ function outputChannel(onStdout, onStderr, maxOutputBytes, required = false) {
 function receiveOutput(active, message) {
     const stream = active.stream;
     if (!stream || stream.pending || stream.error || active.graphics?.pending || active.graphics?.error ||
+        active.debug?.pending || active.debug?.error ||
         message.sequence !== stream.sequence + 1 ||
         (message.fd !== 1 && message.fd !== 2) || !(message.bytes instanceof Uint8Array) ||
         message.bytes.length < 1 || message.bytes.length > 65536 ||
@@ -146,6 +148,7 @@ function receiveGraphics(active, message) {
     let shape, args;
     try {
         if (!channel || channel.pending || channel.error || active.stream?.pending || active.stream?.error ||
+            active.debug?.pending || active.debug?.error ||
             message.sequence !== channel.sequence + 1 || message.sequence > channel.limit)
             throw new Error('Unsolicited, overlapping or out-of-order graphics request');
         shape = graphicsOperation(message.operation);
@@ -171,6 +174,53 @@ function receiveGraphics(active, message) {
         if (active.settled) return;
         channel.pending = false;
         channel.error = `onGraphics: ${messageOf(error)}`;
+        Atomics.store(channel.reply, 0, -1);
+        Atomics.notify(channel.reply, 0);
+    });
+}
+
+function debugChannel(onDebug) {
+    if (onDebug === undefined) return null;
+    if (typeof onDebug !== 'function') throw new TypeError('onDebug must be a function');
+    if (typeof SharedArrayBuffer !== 'function' || typeof Atomics !== 'object' || typeof Atomics.wait !== 'function')
+        throw sessionError('debug-unavailable', 'Interactive debugging needs SharedArrayBuffer and cross-origin isolation');
+    return {reply: new Int32Array(new SharedArrayBuffer(Int32Array.BYTES_PER_ELEMENT)),
+        callback: onDebug, controller: new AbortController(), sequence: 0, expected: 'entry', depth: 0,
+        pending: false, error: null};
+}
+
+function receiveDebug(active, message) {
+    const channel = active.debug;
+    let event;
+    try {
+        if (!channel || channel.pending || channel.error || active.stream?.pending || active.stream?.error ||
+            active.graphics?.pending || active.graphics?.error || message.sequence !== channel.sequence + 1)
+            throw new Error('Unsolicited, overlapping or out-of-order debug event');
+        if (typeof message.event !== 'string' || message.event.length > 1024 * 1024)
+            throw new Error('Invalid debug event size or type');
+        event = parseDebugEvent(message.event);
+        validateWasmDebugEvent(event, channel.expected, channel.depth);
+        if (event.event === 'stopped') channel.depth = event.depth;
+    } catch (error) {
+        active.settle('error', sessionError('worker-protocol', `Invalid compiled WASM debug event: ${messageOf(error)}`));
+        return;
+    }
+    channel.sequence = message.sequence;
+    channel.pending = true;
+    Promise.resolve().then(() => {
+        if (!active.settled) return channel.callback(event, {signal: channel.controller.signal});
+    }).then(command => {
+        if (active.settled) return;
+        const index = WASM_DEBUG_COMMANDS.indexOf(command);
+        if (index < 0) throw new TypeError('Expected a WASM debugger command');
+        channel.expected = command;
+        channel.pending = false;
+        Atomics.store(channel.reply, 0, index + 1);
+        Atomics.notify(channel.reply, 0);
+    }).catch(error => {
+        if (active.settled) return;
+        channel.pending = false;
+        channel.error = `onDebug: ${messageOf(error)}`;
         Atomics.store(channel.reply, 0, -1);
         Atomics.notify(channel.reply, 0);
     });
@@ -264,6 +314,8 @@ async function createWorker(url) {
  * promises. With callbacks, a SharedArrayBuffer acknowledgement applies
  * backpressure to the worker, never the main thread. Forced termination
  * retains delivered bytes; bytes still buffered inside the worker are lost.
+ * onDebug(event, {signal}) may return a command or a promise for one. The
+ * same worker remains paused until the command arrives or the run ends.
  */
 export class CompiledWasmSession {
     #state = 'idle';
@@ -282,8 +334,8 @@ export class CompiledWasmSession {
 
     get state() { return this.#state; }
 
-    run(wasm, {timeoutMs = this.#options.timeoutMs, signal, onStdout, onStderr, onGraphics, ...options} = {}) {
-        let application, copied, stream, graphics;
+    run(wasm, {timeoutMs = this.#options.timeoutMs, signal, onStdout, onStderr, onGraphics, onDebug, ...options} = {}) {
+        let application, copied, stream, graphics, debug;
         try {
             if (this.#disposed) throw sessionError('disposed', 'Compiled WASM session is disposed');
             if (this.#active) throw sessionError('busy', 'Compiled WASM session is already running');
@@ -298,15 +350,21 @@ export class CompiledWasmSession {
                 ...options
             });
             graphics = graphicsChannel(onGraphics, copied.maxGraphicsRequests);
-            stream = outputChannel(onStdout, onStderr, copied.maxOutputBytes, Boolean(graphics));
+            debug = debugChannel(onDebug);
+            stream = outputChannel(onStdout, onStderr, copied.maxOutputBytes, Boolean(graphics || debug));
         } catch (error) { return Promise.reject(error); }
 
         let settle;
         const terminal = new Promise(resolve => { settle = resolve; });
-        const active = {id: ++lastRunId, terminal, settled: false, done: null, timer: null, abort: null, stream, graphics,
+        const active = {id: ++lastRunId, terminal, settled: false, done: null, timer: null, abort: null, stream, graphics, debug,
             settle(kind, value) {
                 if (active.settled) return false;
                 active.settled = true;
+                if (debug) {
+                    Atomics.store(debug.reply, 0, -2);
+                    Atomics.notify(debug.reply, 0);
+                    if (kind === 'error') debug.controller.abort();
+                }
                 if (graphics) {
                     Atomics.store(graphics.reply, 0, -2);
                     Atomics.notify(graphics.reply, 0);
@@ -362,13 +420,23 @@ export class CompiledWasmSession {
                         receiveOutput(active, message);
                     } else if (message.type === 'graphics') {
                         receiveGraphics(active, message);
+                    } else if (message.type === 'debug') {
+                        receiveDebug(active, message);
                     } else if (message.type === 'result' && !active.graphics?.pending && !active.graphics?.error &&
+                        !active.debug?.pending && !active.debug?.error && active.debug?.expected !== 'inspect' &&
                         validResult(message.result) && matchesStream(active.stream, message.result)) {
                         active.settle('result', message.result);
-                    } else if (message.type === 'error' && !active.stream?.pending && !active.graphics?.pending) {
+                    } else if (message.type === 'error' && !active.stream?.pending && !active.graphics?.pending && !active.debug?.pending) {
                         const error = remoteError(message.error);
                         if (error.code === 'output-callback' && active.stream?.error) error.message = active.stream.error;
                         if (error.code === 'graphics-callback' && active.graphics?.error) error.message = active.graphics.error;
+                        if (active.debug?.error) {
+                            if (error.code !== 'debug-callback') {
+                                active.settle('error', sessionError('worker-protocol', 'Mismatched debugger callback error'));
+                                return;
+                            }
+                            error.message = active.debug.error;
+                        }
                         active.settle('error', error);
                     } else {
                         active.settle('error', sessionError('worker-protocol', 'Invalid compiled WASM worker result'));
@@ -378,7 +446,8 @@ export class CompiledWasmSession {
                 if (!active.settled) {
                     try { worker.post({version: 1, type: 'run', runId: active.id, wasm, options,
                         ...(active.stream ? {outputChannel: active.stream.acknowledgement.buffer} : {}),
-                        ...(active.graphics ? {graphicsChannel: active.graphics.reply.buffer} : {})}); }
+                        ...(active.graphics ? {graphicsChannel: active.graphics.reply.buffer} : {}),
+                        ...(active.debug ? {debugChannel: active.debug.reply.buffer} : {})}); }
                     catch (error) { active.settle('error', sessionError('worker-message', messageOf(error))); }
                 }
             }

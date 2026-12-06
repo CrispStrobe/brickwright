@@ -1,19 +1,87 @@
 # CrispBASIC Source-Level Debug Protocol (v1)
 
 This opt-in, clean-room (`BSD-3-Clause`) protocol supports compiled native C99
-programs on POSIX hosts. Compile with `compileSource(source, {target: 'native',
+programs on POSIX hosts and compiled WASI applications. For a native session, compile with `compileSource(source, {target: 'native',
 debug: true})`, build the emitted C, then launch it using
 `createCompiledDebugSession(executable)`. The package exports the controller
 from `@crispstrobe/crispbasic/compiled-native/debug` and the validators/encoder
 from `@crispstrobe/crispbasic/debug/protocol`.
 
 Non-debug compilations (`debug: false`, the default) retain byte-identical C
-without debug hooks. WASM, compact C89 and cross targets remain refused.
-Windows execution is explicitly unsupported: the controller refuses Windows
+without debug hooks. The WASI callback API is described below. Compact C89 and
+other cross targets refuse this option. For native executables, the controller refuses Windows
 and debug-generated C rejects a Windows build, because Node's inherited handles
 are not qualified as CRT descriptors. Native graphics and debug mode cannot be
 combined until a controller supports both transports. Opted-in native file I/O
 can be combined with debugging.
+
+## Compiled WASI debugger
+
+Build a console program with the WASI SDK or Emscripten. The CLI and
+`compileSource(source, {target: 'wasm32-wasi', debug: true})` use the same
+statement hooks as the native compiler.
+
+```sh
+node bin/crispbasic.mjs compile program.bas --target wasm32-wasi --debug -o program.wasm
+```
+
+Pass the module bytes and an `onDebug` callback to the compiled WASM worker.
+This example records scalars before each statement. An editor can await a
+button press inside the callback before returning a command.
+
+```js
+import {createCompiledWasmSession} from '@crispstrobe/crispbasic/compiled-wasm/session';
+
+const response = await fetch('./program.wasm');
+if (!response.ok) throw new Error('Could not load program.wasm');
+const wasmBytes = await response.arrayBuffer();
+const session = createCompiledWasmSession({timeoutMs: 60000});
+try {
+    const result = await session.run(wasmBytes, {
+        onDebug(event) {
+            if (event.event === 'stopped') {
+                console.log(event.reason, event.line, event.basicLine, event.depth);
+                return 'inspect';
+            }
+            console.table(event.variables);
+            return 'step';
+        }
+    });
+    console.log(result.text);
+} finally {
+    await session.dispose();
+}
+```
+
+| Callback reply | What happens in the same WASM instance |
+| --- | --- |
+| `inspect` | Read the current scalar bindings. The next event is `variables`. Integers and reals are decimal strings. |
+| `step` | Stop before the next executable statement, entering a BASIC call. |
+| `next` | Stop at the next statement at the current depth or in a caller. |
+| `stepOut` | Stop in a caller after the current procedure or function returns. |
+| `continue` | Run to completion. Execution can also finish before a requested step finds another statement. |
+
+A program that reaches no statement hook can exit without a callback.
+The first executable statement reports `entry`. Subsequent stops report
+`step` with the physical line, BASIC line number and call depth. Each event
+accepts one reply. Paused time counts toward the session deadline.
+`session.cancel()` ends a running or paused worker. The callback receives
+`{signal}` as its second argument so an editor can dismiss an outstanding prompt.
+Await the run settling before starting a fresh invocation on the same session.
+
+Browser workers require cross-origin isolation and `SharedArrayBuffer`.
+Node workers use the same API. Direct `runCompiledWasm(bytes, {onDebug})`
+accepts synchronous callbacks. The console debugger supports scalar inspection
+and the five replies above. Breakpoints, live pause, aggregate inspection and
+combined interactive graphics are separate host capabilities.
+
+The instrumented module uses two function imports in `crispbasic_debug`.
+`write(ptr, len)` delivers ASCII JSON fragments, with LF terminating an event
+of at most 1 MiB. `read_command(ptr, capacity)` fills the guest buffer with
+one NUL-terminated command and returns its length excluding the terminator.
+Both pointers and lengths are wasm32 integers. The import signatures are
+`(i32, i32) -> void` and `(i32, i32) -> i32`, respectively.
+Program stdout and stderr retain their ordinary byte streams.
 
 ## Command-line debugger
 
@@ -102,7 +170,7 @@ failure and exceptions all dispose the debug session and temporary files.
 
 ## Session API and state
 
-Await `session.waitForStop()` for the initial `entry` event before issuing
+For the native controller, await `session.waitForStop()` for the initial `entry` event before issuing
 paused commands. `setBreakpoints(lines, options)`, `inspect()`, `listArrays()`, `inspectArray(name)`,
 `inspectElement(name, indices)`, `inspectArrayPage(name, startIndices, limit)`,
 `inspectField(name, field)`, `step()`, `next()`,
@@ -239,7 +307,7 @@ An individual wire event still has to fit the configured event limit.
 
 ## Transport
 
-The host supplies separate pipes via `CRISPBASIC_DBG_EVT_FD` (events, fd 3)
+The native host supplies separate pipes via `CRISPBASIC_DBG_EVT_FD` (events, fd 3)
 and `CRISPBASIC_DBG_CMD_FD` (commands, fd 4). When both environment variables
 are absent or empty, a debug binary executes normally without pausing.
 Incomplete or invalid descriptor configuration is an error. Stdout remains
@@ -361,4 +429,6 @@ The tests cover malformed transport, bounded output/events, process-group
 cleanup, stepping, exact snapshots, global/local error unwinding, cancellation
 and managed file-cache flushing. The dedicated ASan/UBSan test remains a
 required compiler test on POSIX hosts; ordinary probes do not replace sanitizer
-qualification. Windows is an explicit unsupported transport boundary.
+qualification. The native pipe controller requires POSIX. Run `npm run test:compiled-wasm:debug`
+with Emscripten or a WASI SDK and Playwright’s Chromium, Firefox and WebKit
+to exercise the compiled WASI worker from a real BASIC source file.

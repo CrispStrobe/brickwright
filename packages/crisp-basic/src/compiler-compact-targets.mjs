@@ -356,8 +356,8 @@ async function publishCompanions(published, signal) {
 export async function buildCompactC({sourcePath, target: name, output, cc, buildDirectory, ackRoot, ackEmPackage,
     timeoutMs = 120000, signal, assembler} = {}) {
     const target = resolveCompactCompilerTarget(typeof name === 'string' ? name : name?.id);
-    if (ackEmPackage !== undefined && (target.id !== 'em44' || !ackEmPackage || cc !== undefined))
-        throw new TypeError('ackEmPackage requires an em44 build with a package directory and no cc override');
+    if (ackEmPackage !== undefined && (!['em44', 'em22'].includes(target.id) || !ackEmPackage || cc !== undefined))
+        throw new TypeError('ackEmPackage requires an em44 or em22 build with a package directory and no cc override');
     if (['amigacpm', 'ataritos', 'bk10dx'].includes(target.id)) {
         const {buildLegacyC} = await import('./compiler-legacy-targets.mjs');
         return buildLegacyC({sourcePath, target: target.id, output, cc, buildDirectory, ackRoot, timeoutMs, signal});
@@ -467,8 +467,9 @@ export async function buildCompactC({sourcePath, target: name, output, cc, build
             const exported = path.join(work, 'program.e'), model = '-m' + target.id;
             const size = target.id === 'em22' ? 2 : 4;
             if (ackEmPackage !== undefined) {
-                const {verifyEm44Package} = await import('./ack-em44-package.mjs');
-                const verified = await verifyEm44Package(ackEmPackage);
+                const {verifyEm44Package, verifyEm22Package} = await import('./ack-em44-package.mjs');
+                const verify = target.id === 'em22' ? verifyEm22Package : verifyEm44Package;
+                const verified = await verify(ackEmPackage);
                 ack = verified.driver;
                 // ACK splits the descriptor's include and library paths at spaces.
                 // Its private working directory gives the verified root a stable, space-free name.

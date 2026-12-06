@@ -11,6 +11,8 @@
  * `{status, stdout: Uint8Array, stderr: Uint8Array, files: Map<path, Uint8Array>}`.
  */
 
+import {COWGOL_CIRCUIT_HEADERS} from './circuit-headers.js';
+
 export const MAX_SOURCE_BYTES = 1_000_000;
 export const MAX_ARTIFACT_BYTES = 4 * 1024 * 1024;
 const LOG_LIMIT = 65536;
@@ -61,11 +63,12 @@ const lineOf = (source, index) => {
 };
 
 /** `reject_source`: size, NUL, inline assembly and the trusted-header list. */
-export function rejectSource (source, family) {
+export function rejectSource (source, family, circuit = false) {
     if (utf8.encode(source).length > MAX_SOURCE_BYTES) return {success: false, stage: 'source', error: 'Cowgol source too large'};
     if (source.includes('\0')) return {success: false, stage: 'source', error: 'Cowgol source cannot contain NUL'};
     const tokens = [...source.matchAll(TOKENS())].filter(m => !isPyWhitespace(m[0]) && !m[0].startsWith('#'));
-    const allowed = ['riscv32', 'eater6502', 'avr'].includes(family) ? INCLUDES.filter(n => n !== 'file.coh') : INCLUDES;
+    let allowed = ['riscv32', 'eater6502', 'avr'].includes(family) ? INCLUDES.filter(n => n !== 'file.coh') : INCLUDES;
+    if (circuit && Object.hasOwn(COWGOL_CIRCUIT_HEADERS, family)) allowed = [...allowed, 'circuit.coh'];
     for (let index = 0; index < tokens.length; index++) {
         const word = tokens[index][0].toLowerCase();
         let error = null;
@@ -196,7 +199,8 @@ export async function buildCowgolNative (req, toolchain) {
     if (lines && !emHeader) {
         return {success: false, stage: 'options', unsupported: true, error: `Cowgol line information needs an EM target, not ${target}`};
     }
-    const refusal = rejectSource(String(req.code), family);
+    const circuit = req.circuit === true && Boolean(emHeader);
+    const refusal = rejectSource(String(req.code), family, circuit);
     if (refusal) return refusal;
     const tools = FAMILY_TOOLS[family];
     const logs = [];
@@ -218,11 +222,16 @@ export async function buildCowgolNative (req, toolchain) {
     try {
         const common = emHeader ? `${family}/common/` : '';
         const includePaths = [`-I${BUNDLE}/rt/${common}`, `-I${BUNDLE}/rt/${family}/`];
+        const sources = {[work('main.cow')]: source};
+        if (circuit) {
+            includePaths.push(`-I${WORK}`);
+            sources[work('circuit.coh')] = utf8.encode(COWGOL_CIRCUIT_HEADERS[family]);
+        }
         let out;
         try {
             out = await run(tools.cowfe, `cowfe-${family}`,
                 [...(lines ? ['-g'] : []), ...includePaths, work('main.cow'), work('main.cob')],
-                {[work('main.cow')]: source}, [work('main.cob')]);
+                sources, [work('main.cob')]);
         } catch (error) {
             // A cowfe without -g prints its usage line and stops before reading the source.
             if (lines && /syntax error: cowfe \[-I/.test(logs.at(-1) || '')) {

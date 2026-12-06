@@ -126,9 +126,9 @@ follow procedure/function calls. Use `vars` to list scalars or
 scalars and array cells can be read immediately with `print`. Program input
 comes from `--input FILE`, leaving the terminal for debug commands.
 The [debugger guide](../docs/debug-protocol.md#command-line-debugger)
-describes scripting, limits and process cleanup. Whole-array and structure inspection,
-combined native graphics/debug sessions, Windows, WASM, interpreter and compact
-debugging require separate work in the [shared roadmap](../docs/ack-em-roadmap.md#sc06).
+describes scripting, limits and process cleanup. A compiled WASI program can
+also step or inspect scalars in a Node or browser worker. [Build and run the
+WASI debugger](debug-protocol.md#compiled-wasi-debugger)
 
 ### Compile to microcontroller firmware
 

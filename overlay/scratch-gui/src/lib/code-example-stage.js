@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
+import {buttonLed, dcMotor, dcMotorPwm} from './code-example-crisplib-gpio.js';
+import {circuitBudgetSource, circuitStopChecks, crispBasicBenchSource, emCircuitBenchSource, peripheralFixtures} from './code-example-crisplib-bench.js';
 import {basicEmLessons, basicSdlLessons, extraBasicConsoleLessons} from './code-example-crispbasic.js';
 import {crispBasicConsoleTargets, crispBasicConsoleLabel, crispBasicConsoleRoute} from './crispbasic-compiler.js';
 import {MICROBIT_BASIC_SOURCE_PROFILE} from './bw-debug/microbit-basic-firmware.js';
@@ -170,6 +172,51 @@ const basicSimulatorEntry = (lesson, {machine, profile, engine}) => {
     return entry(example, 'basic', source, machine, 'simulator', {profile, ...(engine ? {engine} : {})});
 };
 
+const crispLibLessons = [
+    {id: 'gpio', title: {en: 'CrispLib button and GPIO', de: 'CrispLib-Taster und GPIO'}},
+    {id: 'pwm', title: {en: 'CrispLib LED PWM', de: 'CrispLib-LED-PWM'}},
+    {id: 'motor', title: {en: 'CrispLib L293D motor', de: 'CrispLib-L293D-Motor'}},
+    {id: 'pcf8574', title: {en: 'CrispLib PCF8574 expander', de: 'CrispLib-PCF8574-Porterweiterung'}},
+    {id: 'hd44780', title: {en: 'CrispLib HD44780 display', de: 'CrispLib-HD44780-Anzeige'}},
+    {id: 'ds3231', title: {en: 'CrispLib DS3231 real-time clock', de: 'CrispLib-DS3231-Echtzeituhr'}},
+    {id: 'mcp4725', title: {en: 'CrispLib MCP4725 DAC', de: 'CrispLib-MCP4725-DAC'}},
+    {id: 'at24c02', title: {en: 'CrispLib AT24C02 EEPROM', de: 'CrispLib-AT24C02-EEPROM'}},
+    {id: 'max7219', title: {en: 'CrispLib MAX7219 LED matrix', de: 'CrispLib-MAX7219-LED-Matrix'}},
+    {id: 'mcp3008', title: {en: 'CrispLib MCP3008 ADC', de: 'CrispLib-MCP3008-ADC'}},
+    {id: 'bh1750', title: {en: 'CrispLib BH1750 light sensor', de: 'CrispLib-BH1750-Lichtsensor'}},
+    {id: 'as5600', title: {en: 'CrispLib AS5600 angle sensor', de: 'CrispLib-AS5600-Winkelsensor'}},
+    {id: 'ssd1306', title: {en: 'CrispLib SSD1306 OLED', de: 'CrispLib-SSD1306-OLED'}},
+    {id: 'bmp280', title: {en: 'CrispLib BMP280 pressure and temperature', de: 'CrispLib-BMP280-Druck und Temperatur'}},
+    {id: 'servo', title: {en: 'CrispLib RC servo', de: 'CrispLib-RC-Servo'}}
+];
+
+const circuitLanguages = ['basic', 'ack-basic', 'logo', 'cowgol', 'pascal'];
+const circuitExample = (lesson, language, bench = lesson.id, repeat = false, program) => {
+    const basic = language === 'basic';
+    const source = program ?? (basic ? crispBasicBenchSource(bench, false, repeat) : emCircuitBenchSource(language, bench, false, repeat));
+    return entry(lesson, language, source, 'arduino-uno', 'circuit', {
+        circuitPath: peripheralFixtures[bench],
+        crispLibCircuit: true,
+        ...(basic ? {profile: 'crispbasic', connectCircuit: true} : {})
+    });
+};
+
+const circuitDiagnostics = [
+    ...circuitStopChecks.flatMap(([bench]) => {
+        const {title} = crispLibLessons.find(lesson => lesson.id === bench);
+        const lesson = {id: `${bench}-stop`,
+            title: {en: `${title.en} · Stop`, de: `${title.de} · Stopp`},
+            description: {en: 'Run the program, then press Stop while it is active.',
+                de: 'Das Programm starten und während der Ausführung auf Stopp klicken.'}};
+        return circuitLanguages.map(language => circuitExample(lesson, language, bench, true));
+    }),
+    ...circuitLanguages.map(language => circuitExample({id: 'bus-held',
+        title: {en: 'CrispLib I²C without pull-ups', de: 'CrispLib-I²C ohne Pull-ups'}}, language)),
+    circuitExample({id: 'instruction-limit',
+        title: {en: 'CrispLib ACK instruction limit', de: 'CrispLib-ACK-Instruktionslimit'}},
+        'ack-basic', 'gpio', false, circuitBudgetSource)
+];
+
 export const codeExampleStage = [
     ...lessons.flatMap(lesson => [
         ...(lesson.pseudocode ? [entry(lesson, 'pseudocode', stageScript(lesson.pseudocode))] : []),
@@ -203,6 +250,10 @@ export const codeExampleStage = [
         numbered(lesson.basic + '\nEND'), null, 'stage',
         {profile: 'crispbasic-sdl'})),
     ...canvas.map(example => entry(example, 'pseudocode', example.source || sprite(example.body))),
+    ...[buttonLed, dcMotor, dcMotorPwm].map(example => entry(example, 'basic', example.source, example.machine, 'circuit',
+        {profile: 'crispbasic', connectCircuit: true})),
+    ...crispLibLessons.flatMap(lesson => circuitLanguages.map(language => circuitExample(lesson, language))),
+    ...circuitDiagnostics,
     ...circuit.flatMap(example => [
         entry(example, 'pseudocode', example.pseudocode, 'pico', 'circuit'),
         entry(example, 'python', example.python, 'pico', 'circuit'),

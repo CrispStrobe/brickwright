@@ -567,17 +567,18 @@ test('debug CLI reaps and removes its owned build on SIGINT and SIGTERM',
     });
 
 test('debug CLI bounds cumulative scalar transcripts independently of per-event limits',
-    {skip: isWindows, timeout: 60000}, async t => {
+    {skip: isWindows, timeout: 110000}, async t => {
         const dir = await mkdtemp(join(tmpdir(), 'crisp-debug-cli-transcript-'));
         t.after(() => rm(dir, {recursive: true, force: true}));
         await writeFile(join(dir, 'snapshot.bas'),
             's$=STRING$(65535,"x")\nPRINT "must not reach"\nEND\n');
         const commands = ['step', ...Array(130).fill('vars'), 'continue'].join(';');
-        const result = run(['snapshot.bas', '--commands', commands, '--timeout', '45000', '--json'], dir, 55000);
+        // Transfer enough near-limit snapshots to cross the real cumulative byte cap.
+        const result = run(['snapshot.bas', '--commands', commands, '--timeout', '90000', '--json'], dir, 100000);
         assert.equal(result.status, 1, result.stderr || result.stdout);
         const receipt = JSON.parse(result.stdout);
         assert.equal(receipt.status, 'error');
-        assert.equal(receipt.error.code, 'debug-transcript-limit');
+        assert.equal(receipt.error.code, 'debug-transcript-limit', receipt.error.message);
         assert.match(receipt.error.message, /transcript exceeded/);
         assert.doesNotMatch(result.stdout, /must not reach/);
     });

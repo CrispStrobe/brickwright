@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {SIMULATION_ABI} from '../src/simulation-protocol.mjs';
 import {Worker} from 'node:worker_threads';
 import {createWasmSession} from '../browser.mjs';
 import {createNativeSession} from '../src/native-session.mjs';
@@ -46,7 +47,7 @@ function hostFor(overrides = {}) {
     return {host, calls};
 }
 
-test('bridge routes only the six scalar operations and acknowledges void methods', async t => {
+test('bridge routes the original six GPIO and clock operations and acknowledges void methods', async t => {
     const {host, calls} = hostFor();
     let context;
     const session = sessionFor(t, {simulation: {createHost: value => { context = value; return host; }}});
@@ -67,8 +68,38 @@ test('bridge routes only the six scalar operations and acknowledges void methods
     assert.ok(context.signal instanceof AbortSignal);
     assert.equal(context.signal.aborted, true);
     assert.equal(Object.isFrozen(context), true);
-    assert.equal(session.capabilities.simulation.contractVersion, 2);
+    assert.equal(session.capabilities.simulation.contractVersion, SIMULATION_ABI);
     assert.equal(session.capabilities.simulation.digitalToggle, true);
+});
+
+test('serial bridge reports bus status and cached octets through bounded scalar replies', async t => {
+    const {host, calls} = hostFor({
+        serialTransfer(kind, pads, frame) {
+            calls.push(['serialTransfer', kind, pads, frame]);
+            return kind === 'i2c' ? -3 : 0;
+        },
+        serialResult(index) { calls.push(['serialResult', index]); return 0xff; }
+    });
+    const first = request(9, [2450, 0x11670000]);
+    const second = request(10, [27477260, 0x1f000]);
+    const result = await sessionFor(t, {simulation: {createHost: () => host}})
+        .run(scriptedSource([first, second, request(11, [2, 0])]));
+    assert.equal(result.status, 'completed', JSON.stringify(result.error));
+    assert.deepEqual(JSON.parse(result.text).map(reply => reply.value), [256, 0, 255]);
+    assert.deepEqual(calls, [
+        ['serialTransfer', 'i2c', 2450, 0x11670000],
+        ['serialTransfer', 'spi', 27477260, 0x1f000], ['serialResult', 2], ['dispose']
+    ]);
+});
+
+test('older simulation adapters reject optional serial frames with a catchable status', async t => {
+    const {host, calls} = hostFor();
+    const result = await sessionFor(t, {simulation: {createHost: () => host}})
+        .run(scriptedSource([request(9, [2450, 0x11670000]), request(11, [3, 0]), request()]));
+    assert.equal(result.status, 'completed', JSON.stringify(result.error));
+    assert.deepEqual(JSON.parse(result.text).map(reply => reply.ok ? reply.value : reply.error),
+        [{code: 'unavailable'}, {code: 'unavailable'}, 23]);
+    assert.deepEqual(calls, [['millis'], ['dispose']]);
 });
 
 test('an original five-operation adapter remains usable and refuses only an unavailable toggle', async t => {
@@ -136,7 +167,10 @@ for (const [name, step] of [
     ['future request ID', {record: {requestId: 2}}],
     ['fractional request ID', {record: {requestId: 1.5}}],
     ['string request ID', {record: {requestId: '1'}}],
-    ['unknown operation', {record: {operation: 7}}],
+    ['unknown operation', {record: {operation: 12}}],
+    ['out of range combined I2C bus', {record: {operation: 9, args: [16384, 0]}}],
+    ['oversized SPI frame', {record: {operation: 10, args: [0, 0x1010000]}}],
+    ['out of range serial result', {record: {operation: 11, args: [8, 0]}}],
     ['string operation', {record: {operation: '5'}}],
     ['missing arguments', {omit: ['args']}],
     ['too many arguments', {record: {args: [0, 0, 0]}}],
@@ -501,7 +535,7 @@ const moduleURL = new URL(`data:text/javascript,${encodeURIComponent(`
 export default async function ({crispHost}) {
     return {
         HEAPU8: new Uint8Array(8192),
-        _malloc: () => 1, _free() {}, _crisp_simulation_abi: () => 2,
+        _malloc: () => 1, _free() {}, _crisp_simulation_abi: () => ${SIMULATION_ABI},
         async ccall(name, resultType, argumentTypes, args) {
             if (name !== 'crisp_run' || args.length !== 3 || args[2] !== 1) throw new Error('Missing bridge enable flag');
             const value = await crispHost.simulationRequest(5, 0, 0);
@@ -522,7 +556,7 @@ test('the production worker carries a delayed host reply through its JavaScript 
 test('the production worker sends one atomic toggle request with a void acknowledgement', async t => {
     const toggleModule = new URL(`data:text/javascript,${encodeURIComponent(`
         export default async function ({crispHost}) {
-            return {_crisp_simulation_abi: () => 2, HEAPU8: new Uint8Array(8192),
+            return {_crisp_simulation_abi: () => ${SIMULATION_ABI}, HEAPU8: new Uint8Array(8192),
                 _malloc: () => 1, _free() {}, async ccall() {
                     crispHost.output(await crispHost.simulationRequest(6, 42, 0));
                     return 0;
@@ -550,7 +584,7 @@ for (const [name, abiExport] of [
         const result = await sessionFor(t, {workerURL: actualWorker, moduleURL: incompatible,
             simulation: {createHost: () => host}}).run('END\n');
         assert.equal(result.status, 'host-error', JSON.stringify(result.error));
-        assert.match(result.error.message, /simulation bridge version 2/);
+        assert.match(result.error.message, new RegExp(`simulation bridge version ${SIMULATION_ABI}`));
         assert.equal(result.output.length, 0);
         assert.deepEqual(calls, [['dispose']]);
     });
@@ -589,7 +623,7 @@ test('a malformed reply produces exactly one terminal record even as the pending
     const fixtureModule = new URL(`data:text/javascript,${encodeURIComponent(`
         import {parentPort} from 'node:worker_threads';
         export default async function ({crispHost}) {
-            return {_crisp_simulation_abi: () => 2, HEAPU8: new Uint8Array(8192), _malloc: () => 1,
+            return {_crisp_simulation_abi: () => ${SIMULATION_ABI}, HEAPU8: new Uint8Array(8192), _malloc: () => 1,
                 async ccall() { await crispHost.simulationRequest(5, 0, 0); return 0; },
                 _free() { parentPort.postMessage({type: 'fixture-freed'}); }};
         }`)}`);

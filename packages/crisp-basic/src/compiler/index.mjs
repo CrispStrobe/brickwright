@@ -676,7 +676,7 @@ function expressionTypes(node, functionTypes = null) {
     // EVAL's result type is the evaluated text's, known only at run time.
     if (node.kind === 'eval') return NUMBER_RESULT | STRING_RESULT;
     if (node.kind === 'string' || node.kind === 'report-string' || node.kind === 'time-string' || (node.kind === 'file-query' && node.op === 'GET$')) return STRING_RESULT;
-    if (['number', 'constant', 'err-code', 'err-line', 'crc16-byte', 'calendar-days', 'ceildiv-call', 'gcd-call', 'isqrt-call', 'popcount16-call', 'search-scalar', 'sort-scalar', 'crc8-byte', 'q8-mul', 'base64-call', 'base64_encode-call', 'hex_encode-call', 'ini-call', 'json-call', 'hex-pair', 'prng-next',
+    if (['number', 'constant', 'err-code', 'err-line', 'crc16-byte', 'calendar-days', 'ceildiv-call', 'gcd-call', 'bcd_decode-call', 'isqrt-call', 'popcount16-call', 'search-scalar', 'sort-scalar', 'crc8-byte', 'q8-mul', 'base64-call', 'base64_encode-call', 'hex_encode-call', 'ini-call', 'json-call', 'hex-pair', 'prng-next',
         'graphics-width', 'file-open', 'file-query', 'memory-value',
         'sys-address', 'sys-variable', 'vdu-pointer', 'vdu-address', 'struct-size', 'struct-value', 'struct-offset', 'struct-member-address'].includes(node.kind)) return NUMBER_RESULT;
     if (node.kind === 'array-query' || node.kind === 'struct-array-query') return NUMBER_RESULT;
@@ -765,7 +765,7 @@ function endsInlineStatement(statement, terminalKinds) {
 }
 
 class Parser {
-    constructor(prepared, {dataExpression = false, functionTypes = null, allowFileIO = false, allowCrispLibCRC16 = false, allowCrispLibSearch = false, allowCrispLibCalendar = false, allowCrispLibCeildiv = false, allowCrispLibGcd = false, allowCrispLibIsqrt = false, allowCrispLibPopcount16 = false, allowCrispLibSort = false,
+    constructor(prepared, {dataExpression = false, functionTypes = null, allowFileIO = false, allowCrispLibCRC16 = false, allowCrispLibSearch = false, allowCrispLibCalendar = false, allowCrispLibCeildiv = false, allowCrispLibGcd = false, allowCrispLibIsqrt = false, allowCrispLibBcdDecode = false, allowCrispLibPopcount16 = false, allowCrispLibSort = false,
         allowCrispLibPrng = false, allowCrispLibHex = false, allowCrispLibJson = false, allowCrispLibIni = false, allowCrispLibBase64 = false, allowCrispLibBase64Encode = false, allowCrispLibHexEncode = false, allowCrispLibQ8 = false, allowCrispLibCRC8 = false,
         rejectDataStructures = false, memoryRefusal = defaultMemoryRefusal, sysRefusal = defaultSysRefusal, nativeHost = false,
         chainRefusal = defaultChainRefusal, link = null, lowercase = false} = {}) {
@@ -787,6 +787,7 @@ class Parser {
         // joins. Entering one directly makes the reference join forward.
         this.continuedEntryGuards = new Map(this.tokens.flatMap(t => t.continuedEntryGuards ?? []));
         this.dataExpression = dataExpression;
+        this.hasUnclosedDataArray = false;
         this.recover = dataExpression ? null : recoverySink;
         this.rejectDataStructures = rejectDataStructures;
         this.functionTypes = functionTypes;
@@ -797,6 +798,7 @@ class Parser {
         this.allowCrispLibCeildiv = allowCrispLibCeildiv;
         this.allowCrispLibGcd = allowCrispLibGcd;
         this.allowCrispLibIsqrt = allowCrispLibIsqrt;
+        this.allowCrispLibBcdDecode = allowCrispLibBcdDecode;
         this.allowCrispLibPopcount16 = allowCrispLibPopcount16;
         this.allowCrispLibSort = allowCrispLibSort;
         this.allowCrispLibPrng = allowCrispLibPrng;
@@ -914,13 +916,17 @@ class Parser {
             }
         }
     }
-    list(end, parse) {
+    listItems(end, parse) {
         const out = [];
         if (!this.is(end)) {
             do {
                 out.push(parse());
             } while (this.take(','));
         }
+        return out;
+    }
+    list(end, parse) {
+        const out = this.listItems(end, parse);
         this.expect(end);
         return out;
     }
@@ -1910,6 +1916,14 @@ class Parser {
             this.hasCrispLibIsqrt = true;
             return {kind: 'isqrt-call', args, endLine: this.tokens[this.i - 1].line, t};
         }
+        if (t.kind === 'name' && this.allowCrispLibBcdDecode && !this.dataExpression && t.value === 'FNclbcddecode') {
+            this.i++;
+            this.expect('(');
+            const args = this.list(')', () => this.expression());
+            if (args.length !== 1) this.error('FNclbcddecode expects one argument', t, 'arity');
+            this.hasCrispLibBcdDecode = true;
+            return {kind: 'bcd_decode-call', args, endLine: this.tokens[this.i - 1].line, t};
+        }
         if (t.kind === 'name' && this.allowCrispLibPopcount16 && !this.dataExpression && t.value === 'FNclpopcount16') {
             this.i++;
             this.expect('(');
@@ -1990,14 +2004,21 @@ class Parser {
                     this.error('whole structure-array values require a parameter or DIM query', t, 'forbidden-feature');
                 return node;
             }
-            const hasArgs = !!this.take('('),
-                indexStartLine = hasArgs ? this.token.line : undefined,
-                args = hasArgs ? this.list(')', () => !this.dataExpression && t.value.startsWith('FN')
-                    ? this.callArgument() : this.expression()) : [];
-            if (!this.dataExpression && t.value.startsWith('FN'))
+            const hasArgs = !!this.take('(');
+            const indexStartLine = hasArgs ? this.token.line : undefined;
+            if (this.dataExpression) {
+                const indices = hasArgs ? this.listItems(')', () => this.expression()) : null;
+                // Numeric READ resolves the array and checks each subscript before
+                // it expects a close, including when another token follows the index.
+                const dataMissingClose = hasArgs && !this.take(')');
+                if (dataMissingClose) this.hasUnclosedDataArray = true;
+                return {kind: 'variable', name: t.value, indices, indexStartLine, dataMissingClose, t};
+            }
+            const isCall = t.value.startsWith('FN');
+            const args = hasArgs ? this.list(')', () => isCall ? this.callArgument() : this.expression()) : [];
+            if (isCall)
                 return {kind: 'call', name: t.value, paren: hasArgs, args, endLine: this.tokens[this.i - 1].line, t};
-            const variable = {kind: 'variable', name: t.value, indices: hasArgs ? args : null, indexStartLine, t};
-            return this.dataExpression ? variable : parseRawInfix(this, variable);
+            return parseRawInfix(this, {kind: 'variable', name: t.value, indices: hasArgs ? args : null, indexStartLine, t});
         }
         // Numeric DATA is interpreted only when READ executes. Keep a
         // malformed primary in the expression so earlier reads/arithmetic
@@ -3501,26 +3522,31 @@ const variableKind = (name) =>
 // A deferred DATA parse error has no result. Preserve earlier evaluation,
 // releasing each finished value before the inevitable error instead of
 // retaining a string in an abandoned C expression frame.
-function dataErrorOrder(node) {
+function dataErrorOrder(node, hasUnclosedArray) {
     if (node.kind === 'data-error') {
         const before = [];
         for (const expression of node.before) {
-            const value = dataErrorOrder(expression);
+            const value = dataErrorOrder(expression, hasUnclosedArray);
             if (value.kind === 'data-error') return {...value, before: [...before, ...value.before]};
             before.push(value);
         }
         return {...node, before};
     }
-    if (node.kind === 'variable' && node.indices)
-        return {...node, indices: node.indices.map(dataErrorOrder)};
+    if (node.kind === 'variable' && node.indices) {
+        // Anywhere in a malformed field, a whole array fails only if READ
+        // reaches it as a scalar. String READ still takes the literal.
+        if (hasUnclosedArray && !node.indices.length)
+            return {kind: 'data-error', arrayLookup: node, before: [], message: 'Bad use of array', t: node.t};
+        return {...node, indices: node.indices.map(index => dataErrorOrder(index, hasUnclosedArray))};
+    }
     if (node.kind === 'unary') {
-        const value = dataErrorOrder(node.value);
+        const value = dataErrorOrder(node.value, hasUnclosedArray);
         return value.kind === 'data-error' ? value : {...node, value};
     }
     if (node.kind === 'binary') {
-        const left = dataErrorOrder(node.left);
+        const left = dataErrorOrder(node.left, hasUnclosedArray);
         if (left.kind === 'data-error') return left;
-        const right = dataErrorOrder(node.right);
+        const right = dataErrorOrder(node.right, hasUnclosedArray);
         if (right.kind === 'data-error') return {...right, before: [left, ...right.before]};
         return {...node, left, right};
     }
@@ -3529,7 +3555,7 @@ function dataErrorOrder(node) {
 
 function hasDeferredDataError(node) {
     if (!node || typeof node !== 'object') return false;
-    if (node.kind === 'data-error') return true;
+    if (node.kind === 'data-error' || node.dataMissingClose) return true;
     return Object.entries(node).some(([key, value]) => key !== 't' && hasDeferredDataError(value));
 }
 
@@ -3596,7 +3622,8 @@ function dataStates(parser) {
             }]}, {dataExpression: true, rejectDataStructures: parser.numericDataRead, lowercase});
             let expression = null, numericNext;
             try {
-                expression = dataErrorOrder(expressionParser.expression());
+                const parsed = expressionParser.expression();
+                expression = dataErrorOrder(parsed, expressionParser.hasUnclosedDataArray);
                 numericNext = after(state.record, expressionParser.token.column - record.column);
             } catch (error) {
                 if (!(error instanceof CompileError) || error.code === 'forbidden-feature') throw error;
@@ -3954,6 +3981,9 @@ class Generator {
         });
         const p = this.fresh('element');
         this.emit(`cb_var *${p} = cb_element(&${arr}, ${variable.indices.length}, ${index});`);
+        // The array must have every required subscript before numeric DATA
+        // can report a missing closing delimiter.
+        if (variable.dataMissingClose) this.emit('cb_fail("Missing )");');
         return p;
     }
     graphicsRequest(operation, args, resultCount, t, endLine = t.line) {
@@ -4008,6 +4038,7 @@ class Generator {
         switch (e.kind) {
             case 'data-error':
                 for (const expression of e.before) this.emit(`cb_release(${this.expression(expression)});`);
+                if (e.arrayLookup) this.checkArrayName(this.name(e.arrayLookup));
                 this.emit(`cb_fail(${cstring(e.message)});`);
                 return this.temp('cb_number_value(0)');
             case 'number': {
@@ -4256,6 +4287,11 @@ class Generator {
                 const value = this.expression(e.args[0]);
                 if (this.parser.hasContinuations) this.sourceLine(e.endLine);
                 return this.temp(`cb_integer_value(cl_basic_isqrt_value(${value}))`);
+            }
+            case 'bcd_decode-call': {
+                const value = this.expression(e.args[0]);
+                if (this.parser.hasContinuations) this.sourceLine(e.endLine);
+                return this.temp(`cb_integer_value(cl_basic_bcd_decode_value(${value}))`);
             }
             case 'crc8-byte':
             case 'q8-mul':
@@ -6367,7 +6403,7 @@ class Generator {
  * (INSTALL "<name>"), after the reference's ".bbc" extension rule, whose
  * values are {filename, source, sha256} with the SHA-256 of the file bytes
  * the source was decoded from. */
-export function parseCompilerSource(source, {filename = 'main.bas', allowFileIO = false, allowCrispLibCRC16 = false, allowCrispLibSearch = false, allowCrispLibCalendar = false, allowCrispLibCeildiv = false, allowCrispLibGcd = false, allowCrispLibIsqrt = false, allowCrispLibPopcount16 = false, allowCrispLibSort = false,
+export function parseCompilerSource(source, {filename = 'main.bas', allowFileIO = false, allowCrispLibCRC16 = false, allowCrispLibSearch = false, allowCrispLibCalendar = false, allowCrispLibCeildiv = false, allowCrispLibGcd = false, allowCrispLibIsqrt = false, allowCrispLibBcdDecode = false, allowCrispLibPopcount16 = false, allowCrispLibSort = false,
     allowCrispLibPrng = false, allowCrispLibHex = false, allowCrispLibJson = false, allowCrispLibIni = false, allowCrispLibBase64 = false, allowCrispLibBase64Encode = false, allowCrispLibHexEncode = false, allowCrispLibQ8 = false, allowCrispLibCRC8 = false,
     memoryRefusal = defaultMemoryRefusal, sysRefusal = defaultSysRefusal, chainRefusal = defaultChainRefusal, nativeHost = false,
     libraries = null} = {}) {
@@ -6388,11 +6424,12 @@ export function parseCompilerSource(source, {filename = 'main.bas', allowFileIO 
     if (typeof allowCrispLibCeildiv !== 'boolean') throw new TypeError('allowCrispLibCeildiv must be a boolean');
     if (typeof allowCrispLibGcd !== 'boolean') throw new TypeError('allowCrispLibGcd must be a boolean');
     if (typeof allowCrispLibIsqrt !== 'boolean') throw new TypeError('allowCrispLibIsqrt must be a boolean');
+    if (typeof allowCrispLibBcdDecode !== 'boolean') throw new TypeError('allowCrispLibBcdDecode must be a boolean');
     if (typeof allowCrispLibPopcount16 !== 'boolean') throw new TypeError('allowCrispLibPopcount16 must be a boolean');
     const prepared = prepareSource(source, {filename});
     const link = linkLibraries(prepared, libraries, tokenize);
     linkContext = link;
-    const parserOptions = {allowFileIO, allowCrispLibCRC16, allowCrispLibSearch, allowCrispLibCalendar, allowCrispLibCeildiv, allowCrispLibGcd, allowCrispLibIsqrt, allowCrispLibPopcount16, allowCrispLibSort,
+    const parserOptions = {allowFileIO, allowCrispLibCRC16, allowCrispLibSearch, allowCrispLibCalendar, allowCrispLibCeildiv, allowCrispLibGcd, allowCrispLibIsqrt, allowCrispLibBcdDecode, allowCrispLibPopcount16, allowCrispLibSort,
         allowCrispLibPrng, allowCrispLibHex, allowCrispLibJson, allowCrispLibIni, allowCrispLibBase64, allowCrispLibBase64Encode, allowCrispLibHexEncode, allowCrispLibQ8, allowCrispLibCRC8, memoryRefusal, sysRefusal, chainRefusal, nativeHost, link};
     const forced = new Set();
     for (;;) {
@@ -6407,6 +6444,7 @@ export function parseCompilerSource(source, {filename = 'main.bas', allowFileIO 
                 (allowCrispLibCeildiv && def.name === 'FNclceildiv') ||
                 (allowCrispLibGcd && def.name === 'FNclgcd') ||
                 (allowCrispLibIsqrt && def.name === 'FNclisqrt') ||
+                (allowCrispLibBcdDecode && def.name === 'FNclbcddecode') ||
                 (allowCrispLibPopcount16 && def.name === 'FNclpopcount16') ||
                 (allowCrispLibQ8 && def.name === 'FNclq8mul') ||
                 (allowCrispLibHex && def.name === 'FNclhexpair') ||
@@ -6453,7 +6491,7 @@ function compileLinkedSource(
         allowFileIO = false,
         allowNativeGraphics = false,
         allowCrispLibCRC16 = false,
-        allowCrispLibSearch = false, allowCrispLibCalendar = false, allowCrispLibCeildiv = false, allowCrispLibGcd = false, allowCrispLibIsqrt = false, allowCrispLibPopcount16 = false,
+        allowCrispLibSearch = false, allowCrispLibCalendar = false, allowCrispLibCeildiv = false, allowCrispLibGcd = false, allowCrispLibIsqrt = false, allowCrispLibBcdDecode = false, allowCrispLibPopcount16 = false,
         allowCrispLibSort = false,
         allowCrispLibPrng = false,
         allowCrispLibHex = false,
@@ -6472,13 +6510,13 @@ function compileLinkedSource(
     if (allowNativeGraphics && (target !== 'native' || numericProfile === 'portable-integer'))
         throw new TypeError('allowNativeGraphics requires the native target with a C99 numeric profile');
     if (typeof debug !== 'boolean') throw new TypeError('debug must be a boolean');
-    if (debug && (target !== 'native' || numericProfile === 'portable-integer'))
-        throw new TypeError('debug requires the native target with a C99 numeric profile');
+    if (debug && (!['native', 'wasm32-wasi'].includes(target) || numericProfile === 'portable-integer'))
+        throw new TypeError('debug requires the native or wasm32-wasi target with a C99 numeric profile');
     if (debug && allowNativeGraphics)
         throw new TypeError('debug and native graphics require separate pipe hosts and cannot be combined');
     const enableNativeGraphics = allowNativeGraphics;
     if (numericProfile === 'portable-integer') {
-        const parsed = parseCompilerSource(source, {filename, allowFileIO: false, allowCrispLibCRC16, allowCrispLibSearch, allowCrispLibCalendar, allowCrispLibCeildiv, allowCrispLibGcd, allowCrispLibIsqrt, allowCrispLibPopcount16, allowCrispLibSort,
+        const parsed = parseCompilerSource(source, {filename, allowFileIO: false, allowCrispLibCRC16, allowCrispLibSearch, allowCrispLibCalendar, allowCrispLibCeildiv, allowCrispLibGcd, allowCrispLibIsqrt, allowCrispLibBcdDecode, allowCrispLibPopcount16, allowCrispLibSort,
             allowCrispLibPrng, allowCrispLibHex, allowCrispLibJson, allowCrispLibIni, allowCrispLibBase64, allowCrispLibBase64Encode, allowCrispLibHexEncode, allowCrispLibQ8, allowCrispLibCRC8,
             memoryRefusal: memoryRefusalFor(target, numericProfile),
             sysRefusal: sysRefusalFor(target, numericProfile, false), chainRefusal: chainRefusalFor(target, false)});
@@ -6492,7 +6530,7 @@ function compileLinkedSource(
         throw new TypeError(`unknown numeric profile ${numericProfile}`);
     if (target !== 'native' && numericProfile !== 'binary64')
         throw new TypeError('board targets require the binary64 numeric profile');
-    const {prepared, parser, main, link} = parseCompilerSource(source, {filename, allowFileIO: enableFileIO, allowCrispLibCRC16, allowCrispLibSearch, allowCrispLibCalendar, allowCrispLibCeildiv, allowCrispLibGcd, allowCrispLibIsqrt, allowCrispLibPopcount16, allowCrispLibSort,
+    const {prepared, parser, main, link} = parseCompilerSource(source, {filename, allowFileIO: enableFileIO, allowCrispLibCRC16, allowCrispLibSearch, allowCrispLibCalendar, allowCrispLibCeildiv, allowCrispLibGcd, allowCrispLibIsqrt, allowCrispLibBcdDecode, allowCrispLibPopcount16, allowCrispLibSort,
         allowCrispLibPrng, allowCrispLibHex, allowCrispLibJson, allowCrispLibIni, allowCrispLibBase64, allowCrispLibBase64Encode, allowCrispLibHexEncode, allowCrispLibQ8, allowCrispLibCRC8,
         memoryRefusal: memoryRefusalFor(target, numericProfile), nativeHost: target === 'native',
         sysRefusal: sysRefusalFor(target, numericProfile, enableNativeGraphics),
@@ -6509,6 +6547,8 @@ function compileLinkedSource(
     if (parser.graphicsToken && !['wasm32-wasi', 'wasm32-brickwright'].includes(target) && !enableNativeGraphics)
         parser.error('interactive graphics require a WASM application or an opted-in native C99 application and a graphics host',
             parser.graphicsToken, 'unsupported-graphics-target');
+    if (debug && target === 'wasm32-wasi' && parser.graphicsToken)
+        parser.error('the WASI debugger does not support interactive graphics', parser.graphicsToken, 'unsupported-graphics-target');
     const generator = new Generator(prepared, parser, target, numericProfile, {debug}),
         body = generator.build(main);
     // MinGW can default to UCRT stdio even with -std=c99. The profiles that
@@ -6570,6 +6610,7 @@ typedef long double cb_real;
             (parser.hasCrispLibCeildiv ? '\n#include "bindings/basic/ceildiv-rich.h"\n' : '') +
             (parser.hasCrispLibGcd ? '\n#include "bindings/basic/gcd-rich.h"\n' : '') +
             (parser.hasCrispLibIsqrt ? '\n#include "bindings/basic/isqrt-rich.h"\n' : '') +
+            (parser.hasCrispLibBcdDecode ? '\n#include "bindings/basic/bcd_decode-rich.h"\n' : '') +
             (parser.hasCrispLibPopcount16 ? '\n#include "bindings/basic/popcount16-rich.h"\n' : '') +
             (parser.hasCrispLibCRC16 ? '\n#include "bindings/basic/rich.h"\n' : '') +
             (parser.hasFileIO ? '\n' + fileIORuntime.replace(/\blong double\b/g, 'cb_real') + fileGetRuntime : '') +
@@ -6582,7 +6623,7 @@ typedef long double cb_real;
             (parser.hasHostValues ? '\n' + hostValueRuntime + (parser.readsUserDirectory ? hostStartupRuntime : '') : '') +
             (parser.hasSystemStrings ? '\n' + systemStringRuntime : '') +
             (parser.hasChain ? '\n' + chainRuntime : '') +
-            (debug ? '\n' + debugRuntime.replace(/\blong double\b/g, 'cb_real') : '') +
+            (debug ? '\n' + debugRuntime(target).replace(/\blong double\b/g, 'cb_real') : '') +
             '\n' +
             body.replace(/\blong double\b/g, 'cb_real'),
         sourceMap: prepared.sourceMap,

@@ -11,8 +11,8 @@ import {runMacOSSigningTool} from '../../src/sdl-macos-signing.mjs';
 import {prepareSource} from '../../src/source.mjs';
 import {inProcessDispatchSource} from './in-process-dispatch.mjs';
 import {debugInput, debugProcedures, debugSetup} from './sdlide-debug-probe.mjs';
-import {addinInput, chooserFilename, chooserInput, chooserRemark, chooserSetup, menuTimingInput, menuTimingSetup,
-    recoveryInput, recoveryRetry, recoverySetup, summarizeMenuTimes, tooltipMouse, uiInput, verifyFileMenuColours} from './sdlide-ui-probe.mjs';
+import {addinInput, checkHiddenCocoa, chooserFilename, chooserInput, chooserRemark, chooserSetup, menuTimingInput, menuTimingSetup,
+    recoveryInput, recoveryRetry, recoverySetup, summarizeMenuTimes, uiInput, uiMouse, verifyFileMenuColours, verifyFileMenuHoverColours} from './sdlide-ui-probe.mjs';
 import {macOSArm64Debugger} from './sdl-debug-macos.mjs';
 import {filesSetup, filesInput, filesPointer, filesProcedures, tapPointer} from './touchide-files-probe.mjs';
 import {makeHello} from './make-hello.mjs';
@@ -57,8 +57,8 @@ const ui = sdlide && process.env.CRISPBASIC_IDE_UI === '1';
 const menuTiming = process.env.CRISPBASIC_IDE_MENU_TIMING === '1';
 if (menuTiming && !sdlide) throw new Error('Menu timing requires SDLIDE');
 const hiddenCocoa = values['hidden-cocoa'] === true;
-if (hiddenCocoa && (!menuTiming || process.platform !== 'darwin'))
-    throw new Error('--hidden-cocoa requires the macOS SDLIDE menu timing scenario');
+if (hiddenCocoa && (!(menuTiming || (reopen && sdlide)) || process.platform !== 'darwin'))
+    throw new Error('--hidden-cocoa requires macOS SDLIDE menu timing or --reopen');
 const files = !sdlide && process.env.CRISPBASIC_IDE_FILES === '1';
 const scenarios = [recovery, chooser, addin, requestedTap, reopen, process.env.CRISPBASIC_IDE_EDIT === '1',
     newFile, debug, ui, files, menuTiming];
@@ -68,12 +68,15 @@ if (reopen) assert.deepEqual(savedFixture, makeHello(' headless-check'), 'Reopen
 const scratch = await mkdtemp('/tmp/crispbasic-ide-in-process-'), result = resolve(output);
 const state = join(scratch, 'state');
 const inputReady = join(scratch, 'input-ready');
-const unbufferedOutput = addin || menuTiming ? {NSUnbufferedIO: 'YES'} : {};
+const unbufferedOutput = addin || menuTiming || (reopen && sdlide) ? {NSUnbufferedIO: 'YES'} : {};
+// An invisible Cocoa OpenGL drawable may never receive a sync tick.
+const hiddenWindowTiming = hiddenCocoa ? {SDL_RENDER_VSYNC: '0'} : {};
 const directory = packaged ? join(state, name + ' In Process', 'Workspace') : join(scratch, 'work');
 const home = join(scratch, 'home'), temporary = join(scratch, 'tmp');
 const source = inProcessDispatchSource();
 const anchor = 'CASE op% OF\nWHEN -1,0';
 assert.equal(source.split(anchor).length, 2);
+const runProgram = {x: 290, y: 39};
 const input = tap ? 'REM No keyboard input in the tap scenario' : debug ? debugInput : ui ? uiInput : menuTiming ? menuTimingInput(inputReady, hiddenCocoa, profile) : files ? filesInput : addin ? addinInput(inputReady) : sdlide ? `${recovery ? recoveryInput + '\n' : ''}${chooser ? chooserInput + '\n' : ''}${edit ? `IF probeStage%=0 AND a%(0)=0 THEN
 probeSample%+=1
 IF probeSample%=1 THEN PROCprobeEvent(&300,&4000004D,0,"")
@@ -84,7 +87,7 @@ ENDIF` : ''}
 IF a%(0)=0 AND probeStage%=0 THEN
 ${reopen ? `IF probeSample%=0 THEN probeSample%=TIME+35
 IF TIME<probeSample% THEN ENDPROC
-OSCLI "SCREENSAVE reopened-editor.bmp"
+${hiddenCocoa ? checkHiddenCocoa : ''}OSCLI "SCREENSAVE reopened-editor.bmp"
 ` : ''}${recovery ? recoveryRetry : ''}probeStage%=1
 PROCprobeEvent(&401,251,9,"")
 ENDPROC
@@ -101,13 +104,12 @@ probeStage%=2
 ENDPROC
 ENDIF
 IF a%(0)=4 AND probeStage%=2 THEN
-probeStage%=3
-PROCprobeEvent(&300,&40000051,0,"")
+probeStage%=3${reopen ? '' : '\nPROCprobeEvent(&300,&40000051,0,"")'}
 ENDPROC
 ENDIF
 IF a%(0)=4 AND probeStage%=3 THEN
 probeStage%=4
-PROCprobeEvent(&300,13,0,"")
+${reopen ? `PROCprobeEvent(&401,${runProgram.x},${runProgram.y},"")` : 'PROCprobeEvent(&300,13,0,"")'}
 ENDPROC
 ENDIF
 IF a%(0)=0 AND probeStage%=4 THEN
@@ -222,12 +224,28 @@ try {
     const program = join(packaged ? scratch : directory, 'dispatcher.bas');
     let instrumented = source.replace('\nPROCbridge\n', '\nprobeStage%=0:probeSample%=0:DIM probeEvent%% 55\nPROCbridge\n')
         .replace(anchor, 'IF op%=3 AND a%(0)>=0 THEN PROCprobeInput\n' + anchor) + driver;
+    if (hiddenCocoa && reopen) {
+        // Keep the Run interpreter headless while the editor uses Cocoa.
+        const checkChild = 'IF previewAccess% THEN r%(0)=254:oserr$="Cannot run the SDLIDE child interpreter":ENDPROC';
+        assert.equal(instrumented.split(checkChild).length, 2);
+        instrumented = instrumented.replace(checkChild, checkChild +
+            '\nc$="RUN /usr/bin/env SDL_VIDEODRIVER=dummy SDL_RENDER_DRIVER=software "+MID$(c$,5)');
+    }
     if (recovery) instrumented = instrumented.replace('\nPROCbridge\n', '\n' + recoverySetup + '\nPROCbridge\n');
     if (chooser) instrumented = instrumented.replace('\nPROCbridge\n', '\n' + chooserSetup + '\nPROCbridge\n');
     if (debug) {
         instrumented = instrumented.replace('\nPROCbridge\n', '\n' + debugSetup + '\nPROCbridge\n') + debugProcedures;
     }
-    if (ui) instrumented = instrumented.replace('WHEN 5:MOUSE r%(0),r%(1),r%(2):rc%=3', tooltipMouse);
+    // A pushed button event does not update the dummy driver's pointer.
+    // Move onto Run Program one menu poll before clicking its row.
+    if (reopen && sdlide) instrumented = instrumented.replace('WHEN 5:MOUSE r%(0),r%(1),r%(2):rc%=3', `WHEN 5:
+IF probeStage%=3 OR probeStage%=4 THEN
+r%(0)=2*${runProgram.x}:r%(1)=2*(@vdu%!212-${runProgram.y}):r%(2)=0
+ELSE
+MOUSE r%(0),r%(1),r%(2)
+ENDIF
+rc%=3`);
+    if (ui) instrumented = instrumented.replace('WHEN 5:MOUSE r%(0),r%(1),r%(2):rc%=3', uiMouse);
     if (tap) {
         instrumented = instrumented.replace('\nPROCbridge\n', '\ntapPolls%=0:tapY%=0\nPROCbridge\n')
             .replace('WHEN 5:MOUSE r%(0),r%(1),r%(2):rc%=3', tapPointer);
@@ -279,12 +297,12 @@ PROCrespond`) + profiling;
         runMacOSSigningTool('/usr/bin/codesign', ['--force', '--sign', '-', '--timestamp=none', copy]);
         runMacOSSigningTool('/usr/bin/codesign', ['--verify', '--deep', '--strict', copy]);
         run = await runEditor(join(copy, 'Contents/MacOS/launch'), [], scratch, {
-            ...process.env, ...unbufferedOutput,
+            ...process.env, ...unbufferedOutput, ...hiddenWindowTiming,
             CRISP_BASIC_VDU_STDOUT: '1', CRISPBASIC_IDE_PREVIEW_HEADLESS: '1', CRISPBASIC_IDE_PREVIEW_HEADLESS_COCOA: hiddenCocoa ? '1' : '0',
             CRISPBASIC_IDE_PREVIEW_HOME: state
         });
     } else {
-        const env = {...process.env, ...unbufferedOutput, CRISP_BASIC_SOURCE: program, CRISP_BASIC_PROGRAM_PATH: program, CRISP_BASIC_BATCH: '1',
+        const env = {...process.env, ...unbufferedOutput, ...hiddenWindowTiming, CRISP_BASIC_SOURCE: program, CRISP_BASIC_PROGRAM_PATH: program, CRISP_BASIC_BATCH: '1',
             CRISP_BASIC_CWD: directory, CRISP_BASIC_VDU_STDOUT: '1', CFFIXED_USER_HOME: home, TMPDIR: temporary, CRISPBASIC_SDL_TEMP_DIR: temporary,
             SDL_VIDEODRIVER: 'dummy', SDL_MAC_BACKGROUND_APP: '1', SDL_RENDER_DRIVER: 'software', SDL_AUDIODRIVER: 'dummy'};
         if (hiddenCocoa) {
@@ -303,7 +321,8 @@ PROCrespond`) + profiling;
     }
     if (ui) {
         await mkdir(result);
-        for (const file of ['light-file-menu.bmp', 'dark-file-menu.bmp', 'dark-mode.bmp', 'keyword-tooltip.bmp']) {
+        for (const file of ['light-file-menu.bmp', 'dark-file-menu.bmp', 'dark-mode.bmp', 'keyword-tooltip.bmp',
+            'light-title-hover.bmp', 'dark-title-hover.bmp', 'light-row-hover.bmp', 'dark-row-hover.bmp']) {
             await copyFile(join(directory, file), join(result, file)).catch(error => {
                 if (error.code !== 'ENOENT') throw error;
             });
@@ -340,7 +359,8 @@ PROCrespond`) + profiling;
         console.log(JSON.stringify(summary));
     } else if (menuTiming) {
         const menus = summarizeMenuTimes(await readFile(join(directory, 'menu-timing.csv'), 'latin1'));
-        const summary = {name, exitCode, videoDriver: hiddenCocoa ? 'cocoa' : 'dummy', menus};
+        const summary = {name, exitCode, videoDriver: hiddenCocoa ? 'cocoa' : 'dummy',
+            ...(hiddenCocoa ? {vsync: false} : {}), menus};
         await mkdir(result);
         if (profile) await copyFile(join(directory, 'menu-profile.csv'), join(result, 'menu-profile.csv'));
         await writeFile(join(result, 'summary.json'), JSON.stringify(summary, null, 2) + '\n');
@@ -354,11 +374,15 @@ PROCrespond`) + profiling;
         const pixel = pixelOffset + (height - 1 - 400) * stride + 50 * 3;
         assert.deepEqual([...screenshot.subarray(pixel, pixel + 3)], [16, 16, 16], 'dark editor background');
         if (readableMenus) {
-            verifyFileMenuColours(await readFile(join(result, 'light-file-menu.bmp')), false);
-            verifyFileMenuColours(await readFile(join(result, 'dark-file-menu.bmp')), true);
+            for (const theme of ['light', 'dark']) {
+                const [menu, title, row] = await Promise.all(['file-menu', 'title-hover', 'row-hover']
+                    .map(state => readFile(join(result, `${theme}-${state}.bmp`))));
+                verifyFileMenuColours(menu, theme === 'dark');
+                verifyFileMenuHoverColours(title, row, theme === 'dark');
+            }
         }
         const summary = {name, exitCode, darkMode: true, keywordTooltip: 'PRINT',
-            ...(readableMenus ? {fileMenuColours: ['light', 'dark']} : {})};
+            ...(readableMenus ? {fileMenuColours: ['light', 'dark'], fileMenuHover: true} : {})};
         await writeFile(join(result, 'summary.json'), JSON.stringify(summary) + '\n');
         console.log(JSON.stringify(summary));
     } else {
@@ -384,6 +408,10 @@ PROCrespond`) + profiling;
             }
             assert.deepEqual(await readFile(join(directory, 'hello.bbc')), savedFixture);
             summary.reopenedSha256 = createHash('sha256').update(savedFixture).digest('hex');
+            if (hiddenCocoa) {
+                summary.videoDriver = 'cocoa';
+                summary.childVideoDriver = 'dummy';
+            }
         }
         if (tap) {
             if (!reopen) assert.deepEqual(await readFile(join(directory, 'hello.bbc')), await readFile(join(resources, 'hello.bbc')));

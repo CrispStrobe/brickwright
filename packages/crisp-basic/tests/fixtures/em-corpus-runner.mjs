@@ -7,7 +7,7 @@ import {mkdir, mkdtemp, readFile, rename, rm, symlink, writeFile} from 'node:fs/
 import path from 'node:path';
 import test from 'node:test';
 import {fileURLToPath} from 'node:url';
-import {stageEm44Package, verifyEm44Package} from '../../src/ack-em44-package.mjs';
+import {stageEm44Package, verifyEm44Package, stageEm22Package, verifyEm22Package} from '../../src/ack-em44-package.mjs';
 import {compileSource} from '../../src/compiler/index.mjs';
 import {buildCompactC, resolveCompactCompilerTarget} from '../../src/compiler-compact-targets.mjs';
 import {emCorpus} from './em-corpus.mjs';
@@ -105,7 +105,8 @@ async function providerIdentity(work, target, provider, compareLinux386) {
     return {
         sourceInstallation: {provenance: existsSync(provenance) ? JSON.parse(await readFile(provenance, 'utf8')) : null,
             sha256: hashes},
-        em44Package: provider ? {relocated: true, manifestSha256: provider.manifestSha256, manifest: provider.manifest} : null,
+        em44Package: target === 'em44' && provider ? {relocated: true, manifestSha256: provider.manifestSha256, manifest: provider.manifest} : null,
+        ...(target === 'em22' ? {em22Package: provider ? {relocated: true, manifestSha256: provider.manifestSha256, manifest: provider.manifest} : null} : {}),
         hostCompiler: runSuccessfully(hostCc, ['--version'], work).split('\n')[0],
         linux386Runner: compareLinux386 ? runSuccessfully(qemu, ['--version'], work).split('\n')[0] : null};
 }
@@ -142,12 +143,14 @@ export function registerEmCorpus(target) {
         const work = await mkdtemp(path.join(parent, 'run-'));
         t.after(() => rm(work, {recursive: true, force: true}));
         let provider;
-        if (target === 'em44' && process.platform === 'linux' && process.arch === 'x64') {
+        if (process.platform === 'linux' && process.arch === 'x64') {
+            const stage = target === 'em22' ? stageEm22Package : stageEm44Package;
+            const verify = target === 'em22' ? verifyEm22Package : verifyEm44Package;
             const staging = path.join(work, 'staged');
-            const relocated = path.join(work, 'relocated EM44 provider');
-            await stageEm44Package(ackRoot, staging);
+            const relocated = path.join(work, 'relocated ' + label + ' provider');
+            await stage(ackRoot, staging);
             await rename(staging, relocated);
-            provider = await verifyEm44Package(relocated);
+            provider = await verify(relocated);
             process.env.ACKDIR = staging; // This path disappeared in the move.
             process.env.ACKFE = 'missing-inherited-frontend';
         }
@@ -159,14 +162,14 @@ export function registerEmCorpus(target) {
                 results.push(await qualify(program, program.filename ?? 'boundary-' + index + '.bas', subdir, target, provider, compareLinux386));
             });
         }
-        if (provider) await t.test('the CLI reproduces both EM44 outputs in a second build directory', async () => {
+        if (provider) await t.test('the CLI reproduces both ' + label + ' outputs in a second build directory', async () => {
             const sample = 'examples/compiler/targets/compact.bas';
             const original = selected.findIndex(program => program.filename === sample);
             assert.notEqual(original, -1, 'expected the compact target sample in the qualified corpus');
             const repeat = path.join(work, 'CLI repeat build');
             await mkdir(repeat);
             const cli = fileURLToPath(new URL('../../bin/crispbasic.mjs', import.meta.url));
-            const run = runChecked(process.execPath, [cli, 'compile', path.resolve(sample), '--target', 'em44',
+            const run = runChecked(process.execPath, [cli, 'compile', path.resolve(sample), '--target', target,
                 '--ack-em-package', provider.root, '--output', 'program.em', '--json'], repeat);
             assert.equal(run.status, 0, run.stderr.toString() || run.stdout.toString());
             const built = JSON.parse(run.stdout);
