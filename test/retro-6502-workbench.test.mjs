@@ -35,6 +35,7 @@ const cui = new URL('file://' + require.resolve('bw-circuit-ui'));
 const {Circuit} = await import(new URL('./model/circuit.js', cui));
 const {setEngine} = await import(new URL('./engine.js', cui));
 const {flatWire} = await import(new URL('./model/wire-endpoints.js', cui));
+const {canBootZ80SwitchMirror} = await import(new URL('./model/machine-extract.js', cui));
 const {registerSidecar} = await import(new URL('./model/parts-registry.js', cui));
 const {find6502LcdWiring, make6502LcdHelloRom} =
     await import(new URL('./model/m6502-lcd-preset.js', cui));
@@ -392,6 +393,19 @@ function z80UsbFifoBench () {
     return {files, circuit};
 }
 
+test('Switch Mirror is offered for the USB-FIFO bench and absent on the serial Z80 bench', () => {
+    const usbFifo = z80UsbFifoBench().circuit;
+    const serial = json(examples, index.find(item => item.id === 'z80-bench').files.circuit);
+    for (const [parts, wires, expected] of [
+        [usbFifo.parts, usbFifo.wires, true],
+        [serial.parts, serial.wires, false]
+    ]) {
+        const result = extractZ80Machine({parts, wires: wires.map(flatWire)});
+        assert.ok(result.ok, result.reasons.join(', '));
+        assert.equal(canBootZ80SwitchMirror({...result, kind: 'z80'}), expected);
+    }
+});
+
 test('the shipped Z80 USB-FIFO bench seats its hardware and exercises the LED walk and all DIP bits', async () => {
     const {files, circuit} = z80UsbFifoBench();
     for (const [boardId, parts] of [
@@ -551,7 +565,8 @@ test('the wired Z80 runner waits for Run and drives the same breadboard after lo
     assert.equal(leds(), 1);
     walk.destroy();
 
-    const mirror = makeRunner({slot: 'rom', name: 'z80-mirror.bin', bytes: readFileSync(new URL('z80-mirror.bin', roms))});
+    const mirror = makeRunner({slot: 'rom', name: 'z80-mirror.bin', wiredZ80Board: board,
+        bytes: readFileSync(new URL('z80-mirror.bin', roms))});
     await mirror.start();
     assert.equal(mirror.state().phase, 'running', mirror.state().message);
     assert.equal(mirror.board(), board);
