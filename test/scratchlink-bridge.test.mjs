@@ -188,6 +188,56 @@ describe('URL matching', () => {
         assert.ok(!isScratchLinkUrl('ws://127.0.0.1:8080/bridge'),
             'the user-run bridge path is a DIFFERENT option and must stay untouched');
     });
+
+    for (const [label, url] of [
+        ['a remote WebSocket on port 20111', 'wss://example.test:20111/scratch/ble'],
+        ['an unrelated local bridge on port 20111', 'ws://127.0.0.1:20111/bridge'],
+        ['a different service path under /scratch', 'ws://127.0.0.1:20111/scratch/bt/status'],
+        ['a port appearing in a query', 'wss://example.test/socket?next=ws://127.0.0.1:20111/scratch/ble'],
+        ['an HTTP URL on the Bluetooth port', 'http://127.0.0.1:20111/scratch/ble'],
+        ['an invalid WebSocket URL with a fragment', 'ws://127.0.0.1:20111/scratch/ble#']
+    ]) {
+        test(`${label} is passed to the original WebSocket constructor`, async () => {
+            store.set('bw-scratchlink-transport', 'native');
+            assert.equal(isScratchLinkUrl(url), false);
+            const protocols = ['project-demo'];
+            const socket = openSocket(url, protocols);
+            assert.ok(socket instanceof FakeWebSocket);
+            assert.equal(socket.url, url);
+            assert.equal(socket.protocols, protocols);
+            await flush();
+            assert.deepEqual(invoked, []);
+        });
+    }
+
+    test('loopback aliases and the legacy Scratch Link host still accept both transports', () => {
+        for (const [base, pathPrefix] of [
+            ['ws://127.0.0.1:20111', '/scratch/'],
+            ['ws://localhost:20110', '/'],
+            ['ws://[::1]:20111', '/scratch/'],
+            ['wss://device-manager.scratch.mit.edu:20110', '/scratch/']
+        ]) {
+            for (const kind of ['ble', 'bt']) {
+                const url = new URL(`${base}${pathPrefix}${kind}`);
+                assert.equal(isScratchLinkUrl(url), true);
+                assert.equal(transportOf(url), kind);
+            }
+        }
+    });
+
+    test('query text cannot change which Bluetooth backend is opened', async () => {
+        store.set('bw-scratchlink-transport', 'native');
+        openSocket(new URL(`${LINK}?label=/bt`));
+        await flush();
+        const open = invoked.find(entry => entry.cmd === 'scratchlink_bridge_open');
+        assert.equal(open.args.kind, 'ble');
+    });
+
+    test('the automatic carrier preserves protocols on the real WebSocket attempt', () => {
+        const protocols = ['scratch-link'];
+        openSocket(LINK, protocols);
+        assert.equal(built[0].protocols, protocols);
+    });
 });
 
 
