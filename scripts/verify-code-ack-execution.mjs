@@ -109,6 +109,8 @@ const verify = async ([language, label]) => {
         const newRoutes = ackAvailableRoutes(language).filter(route => (catalogMode || usesRetroExample || !separateProbes.has(route.platform)) &&
             (!targetFilter.size || targetFilter.has(route.platform)));
         for (const route of newRoutes) {
+            const compact = route.flashBytes && route.flashBytes <= 8192;
+            const compactPascal = compact && language === 'pascal';
             const devices = route.requiresMachine ? [route.device] : [...new Set(['', route.device ?? ''])];
             for (const device of devices) {
                 last = {language, target: route.platform, device};
@@ -116,7 +118,7 @@ const verify = async ([language, label]) => {
                     await machine.selectOption(device);
                     await page.waitForFunction(value =>
                         document.querySelector('[data-testid="bw-device-select"]')?.value === value, device);
-                    await selectCodeLanguage(page, label);
+                    if (!compactPascal) await selectCodeLanguage(page, label);
                 }
                 const testId = `${ackActionPrefix(route, device)}-run`;
                 const exampleCase = catalogMode ? catalogExample(language, route.platform, device, testId) : null;
@@ -124,16 +126,33 @@ const verify = async ([language, label]) => {
                     console.log(JSON.stringify({...last, skipped: 'No catalog example with a registered output assertion'}));
                     continue;
                 }
-                const text = exampleCase?.expected || `ACK ${route.platform} ${device ? 'machine' : 'app'}`;
-                const code = exampleCase?.example.source || (route.flashBytes && route.flashBytes <= 8192 ?
-                    compactC(text) : source[language](text));
+                const marker = exampleCase?.expected || `ACK ${route.platform} ${device ? 'machine' : 'app'}`;
+                // A compact Pascal part loads its greeting lesson from the gallery.
+                const galleryPascal = !exampleCase && compactPascal;
+                const text = galleryPascal ? 'Hello, Brickwright!' : marker;
+                const code = exampleCase?.example.source || (compact && language === 'c' ? compactC(text) : source[language](text));
+                if (galleryPascal) {
+                    const profile = page.getByTestId('bw-pascal-profile');
+                    await profile.selectOption(testId);
+                    const lessonId = `pascal-ack-${device || 'in-app'}-${route.platform}-greeting`;
+                    await page.getByTestId('bw-code-examples-trigger').click();
+                    const gallery = page.getByTestId('bw-code-examples-picker');
+                    await gallery.getByTestId('bw-catalog-search').fill(lessonId);
+                    await gallery.getByTitle(lessonId, {exact: true}).click();
+                    await page.waitForFunction(() => document.querySelector('.cm-content')?.textContent
+                        .includes("writeln('Hello, Brickwright!')"));
+                    assert.equal(await machine.inputValue(), device);
+                    assert.equal(await profile.inputValue(), testId);
+                    const priorGreeting = page.getByTestId('bw-serial-console').filter({hasText: text});
+                    assert.equal(await priorGreeting.count(), 0, 'loading the example clears any previous greeting');
+                }
                 const runOptions = page.getByTestId('bw-code-primary-run-options');
                 if (exampleCase) {
                     await loadCatalogExample(page, exampleCase.example);
                     assert.equal(await machine.inputValue(), device);
                     assert.equal(await runOptions.inputValue(), testId);
                 } else {
-                    await typeIntoEditor(page, code);
+                    if (!galleryPascal) await typeIntoEditor(page, code);
                     if (await runOptions.count()) await runOptions.selectOption(testId);
                 }
                 const requestsBefore = compilerRequests.length;
@@ -173,6 +192,19 @@ const verify = async ([language, label]) => {
                 } else {
                     // gate-shapes-allow (EVENT-AS-STATE): each run prints its own text, so only this run's output can satisfy the wait.
                     await page.getByTestId('bw-serial-console').filter({hasText: text}).first().waitFor();
+                    if (compactPascal) {
+                        await page.getByRole('img', {name: 'Stop', exact: true}).click();
+                        const rerun = marker + ' flag';
+                        await typeIntoEditor(page, source[language](rerun));
+                        await page.getByTitle('Go', {exact: true}).click();
+                        const latestOutput = page.getByTestId('bw-serial-console').filter({hasText: rerun}).first();
+                        // gate-shapes-allow (EVENT-AS-STATE): the edited marker is unique to this green-flag run.
+                        await latestOutput.waitFor();
+                        const output = (await latestOutput.innerText()).split(rerun);
+                        assert.equal(output.length, 2, 'the edited program prints once');
+                        assert.ok(!output.join('').includes(text), 'the previous run output was cleared');
+                        console.log(JSON.stringify({...last, greenFlag: true}));
+                    }
                 }
                 assert.equal(compilerRequests.length, requestsBefore);
                 assert.equal(await machine.inputValue(), device);
