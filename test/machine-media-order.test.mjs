@@ -53,3 +53,77 @@ test('a machine with no image still asks the learner to load one', () => {
 
     assert.match(panel.state.ui.message, /load a program/);
 });
+
+function firmwarePanel () {
+    const source = readFileSync(panelPath, 'utf8');
+    const methods = ['_beginFirmwareRead', '_openFirmwarePicker', 'onFirmwareFile', 'onFirmwareClear',
+        '_teardownRunner', 'onStop', '_cancelSessionImport'];
+    const authored = methods.map(name => {
+        const start = source.search(new RegExp(`^    (?:async )?${name} \\(`, 'm'));
+        assert.notEqual(start, -1, name);
+        const end = source.indexOf('\n    }', start);
+        return source.slice(start, end + 6);
+    }).join('\n');
+    // onStop reads two module constants that name Code-owned boards.
+    const Panel = new Function('MICROBIT_V2_LABWIRED_BOARD', 'PYBADGE_UART_SIM',
+        `return class { ${authored} };`)('board:microbit-v2', 'pybadge-uart-sim');
+    return Object.assign(new Panel(), {
+        props: {vm: {}}, state: {kind: 'avr8js', ui: {phase: 'idle'}, firmwareName: null},
+        firmwareInput: {click() {}}, _runnerOwnership: {release() {}},
+        _invalidateHddDownload() {}, releaseSamdButtons() {},
+        setState(patch) { Object.assign(this.state, patch); }
+    });
+}
+
+const selection = (name, read) => ({target: {files: [{name, arrayBuffer: read}], value: name}});
+const bytes = (...values) => Uint8Array.of(...values).buffer;
+
+test('active firmware selection loads raw and Intel HEX images through the file handler', async () => {
+    const panel = firmwarePanel();
+    for (const [name, contents] of [['image.bin', bytes(0x01, 0x02)], ['image.hex', bytes(0x3a, 0x31)]]) {
+        panel._openFirmwarePicker();
+        const event = selection(name, async () => contents);
+        await panel.onFirmwareFile(event);
+        assert.equal(event.target.value, '');
+        assert.equal(panel.state.firmwareName, name);
+        if (name.endsWith('.hex')) assert.equal(panel._userFirmware.text, ':1');
+        else assert.deepEqual(panel._userFirmware.bytes, new Uint8Array(contents));
+    }
+});
+
+test('a firmware picker opened for another machine never reads the selected file', async () => {
+    const panel = firmwarePanel();
+    panel._openFirmwarePicker();
+    panel.state.kind = 'z80';
+    await panel.onFirmwareFile(selection('old.bin', () => assert.fail('obsolete picker read the file')));
+    assert.equal(panel.state.firmwareName, null);
+});
+
+for (const [label, change] of [
+    ['Stop', panel => panel.onStop()],
+    ['runner teardown', panel => panel._teardownRunner()],
+    ['firmware clear', panel => panel.onFirmwareClear()],
+    ['replacement VM', panel => { panel.props.vm = {}; }],
+    ['new Run', panel => { panel.state.ui = {phase: 'running'}; }]
+]) {
+    test(`firmware read completing after ${label} is discarded`, async () => {
+        const panel = firmwarePanel();
+        let finish;
+        const reading = panel.onFirmwareFile(selection('late.bin', () => new Promise(resolve => {finish = resolve;})));
+        change(panel);
+        finish(bytes(1));
+        await reading;
+        assert.equal(panel.state.firmwareName, null);
+    });
+}
+
+test('an older firmware read cannot replace the most recent selection or report a stale error', async () => {
+    const panel = firmwarePanel();
+    let fail;
+    const pending = panel.onFirmwareFile(selection('old.bin', () => new Promise((resolve, reject) => {fail = reject;})));
+    await panel.onFirmwareFile(selection('new.bin', async () => bytes(2)));
+    fail(new Error('file disappeared'));
+    await pending;
+    assert.equal(panel.state.firmwareName, 'new.bin');
+    assert.equal(panel.state.ui.phase, 'idle');
+});

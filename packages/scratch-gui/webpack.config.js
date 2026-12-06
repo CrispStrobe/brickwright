@@ -662,6 +662,13 @@ cfgs.forEach(c => {
     // 5 KiB polyfill scratch-storage already ships, which hands back the native
     // classes when they exist.
     c.resolve.alias['text-encoding$'] = 'fastestsmallesttextencoderdecoder';
+    // Robot Lab can hide the Scratch stage while a program draws a speech bubble.
+    // Patch the renderer source even when a local build skipped the install overlay.
+    c.module.rules.push({
+        test: /[\\/]scratch-render[\\/]src[\\/]TextBubbleSkin\.js$/,
+        enforce: 'pre',
+        loader: path.resolve(__dirname, '../../scripts/lib/render-text-bubble-loader.cjs')
+    });
     // Skip babel for pre-minified blockly files — they're already compiled and 'use strict',
     // and babel deoptimising 977 KiB of minified code wastes time and memory for no benefit.
     const babelRule = (c.module.rules || []).find(r => r.loader === 'babel-loader');

@@ -381,26 +381,37 @@ class DebugPanel extends React.Component {
      *  real bytes, not from a zero-filled ROM it booted with earlier. */
     async _onMediaLoad (e) {
         const completion = e.detail?.bootCompletion;
-        const stopGeneration = this._stopGeneration;
         try {
             const consumed = await this._bootFromMedia(e);
-            if (consumed) completion?.resolve();
+            const boot = this._mediaBoot;
+            if (consumed && boot?.event === e) {
+                if (boot.isCurrent()) completion?.resolve();
+                else boot.cancel();
+            }
         } catch (error) {
-            if (stopGeneration !== this._stopGeneration) {
-                completion?.cancel?.();
+            const boot = this._mediaBoot;
+            if (boot?.event !== e) return;
+            if (!boot.isCurrent()) {
+                boot.cancel();
                 return;
             }
-            if (this._lastMediaDetail === e.detail && this.state.ui.phase === 'attaching') {
-                this._teardownRunner();
+            if (this.state.ui.phase === 'attaching') {
+                this._teardownRunner(boot);
+                if (!boot.isCurrent()) {
+                    boot.cancel();
+                    return;
+                }
                 this.setState({runner: null, ui: {phase: 'error', message: error.message}});
             }
-            // DOM dispatch does not await an async listener. Return attachment
-            // failures to Machine Manager when it requested completion.
+            // DOM dispatch does not await an async listener. Report failures
+            // only to the manager request that is still active.
             if (completion) {
                 completion.reject(error);
                 return;
             }
             throw error;
+        } finally {
+            if (this._mediaBoot?.event === e) this._mediaBoot = null;
         }
     }
 
@@ -428,8 +439,12 @@ class DebugPanel extends React.Component {
         const ownsLaunch = () => stopGeneration === this._stopGeneration && !worksheetSignal?.aborted && (!worksheetOwner || worksheetOwner()) &&
             (!launchControl || (!launchControl.cancelled && !launchControl.signal?.aborted &&
                 (!launchControl.isCurrent || launchControl.isCurrent())));
+        let cancelled = false;
         const cancelLaunch = () => {
-            e.detail?.bootCompletion?.cancel?.();
+            if (!cancelled) {
+                cancelled = true;
+                e.detail?.bootCompletion?.cancel?.();
+            }
             return false;
         };
         // A Linux kernel boots WITH its initramfs (the Machine Manager's
@@ -451,11 +466,21 @@ class DebugPanel extends React.Component {
         // 64 MiB kernel. Identity, not equality: a new Run makes a new detail.
         if (e.detail && e.detail === this._lastMediaDetail) return false;
         this._lastMediaDetail = e.detail || null;
+        const vm = this.props?.vm;
+        const boot = {event: e, cancel: cancelLaunch, isCurrent: () =>
+            this._mediaBoot === boot && !cancelled && this._lastMediaDetail === e.detail &&
+            this.props?.vm === vm && this._ownsCodeMedia(e.detail) && ownsLaunch()};
+        const previous = this._mediaBoot;
+        this._mediaBoot = boot;
+        previous?.cancel();
+        if (!boot.isCurrent()) return cancelLaunch();
         let i8086Hardware;
         let i8086WiredConfig;
+        let i8086WiredBoard;
         if (['i8086', 'i8088', '8086', '8088'].includes(kind) && slotId === 'rom') {
             const {i8086CanUseBreadboard, isI8086Rom} =
                 await import('../../lib/bw-debug/i8086-media-hardware.js');
+            if (!boot.isCurrent()) return cancelLaunch();
             if (isI8086Rom({kind, slotId, profile})) {
                 const machine = window.__bwMachineExtracted;
                 const board = ['i8086', '8086', 'i8088', '8088'].includes(machine?.kind) ? machine.config : null;
@@ -467,7 +492,7 @@ class DebugPanel extends React.Component {
                         image = {...image, bytes: decoded.bytes, romAt: decoded.origin};
                     } catch { /* The runner reports malformed Intel HEX in the Debugger. */ }
                 }
-                if (this._lastMediaDetail !== e.detail || !ownsLaunch()) return cancelLaunch();
+                if (!boot.isCurrent()) return cancelLaunch();
                 const circuitBoard = this.props.vm?.runtime?.circuitBoard;
                 if (e.detail?.wired8086Board && circuitBoard !== e.detail.wired8086Board) {
                     throw new Error('The 8086 circuit changed before boot.');
@@ -479,14 +504,19 @@ class DebugPanel extends React.Component {
                 if (wiredExample && !hasWiredRoute) throw new Error('The example ROM requires its wired 8086 breadboard.');
                 const useWired = hasWiredRoute && (wiredExample || await confirmAsync(
                     'Run on the wired breadboard? Choose Cancel to use the virtual PC.'));
+                if (!boot.isCurrent()) return cancelLaunch();
+                if (useWired && this.props.vm?.runtime?.circuitBoard !== circuitBoard) {
+                    throw new Error('The 8086 circuit changed before boot.');
+                }
+                i8086WiredBoard = useWired ? circuitBoard : null;
                 i8086WiredConfig = useWired ? board : null;
                 i8086Hardware = useWired ? 'wired' : 'virtual';
             }
-            if (this._lastMediaDetail !== e.detail || !ownsLaunch()) return cancelLaunch();
+            if (!boot.isCurrent()) return cancelLaunch();
         }
-        this._teardownRunner();
-        if (this._userFirmware?.blinkOutputOnly) this._userFirmware = null;
-        this._bootMedia = {
+        this._teardownRunner(boot);
+        if (!boot.isCurrent()) return cancelLaunch();
+        const media = {
             slot: slotId,
             bytes: bytes ? (bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes)) : null,
             riscvImage: riscvImage || null,
@@ -500,7 +530,7 @@ class DebugPanel extends React.Component {
                 ? (linuxSnapshot instanceof Uint8Array ? linuxSnapshot : new Uint8Array(linuxSnapshot)) : null,
             profile: profile || null,
             i8086Hardware,
-            wired8086Board: e.detail?.wired8086Board,
+            wired8086Board: i8086WiredBoard ?? e.detail?.wired8086Board,
             i8086Assembly,
             asmBlink: e.detail?.asmBlink,
             codeRoute: e.detail?.codeRoute || null,
@@ -569,28 +599,30 @@ class DebugPanel extends React.Component {
                     : kind === 'i80286' || kind === '80286' ? 'i80286'
                     : kind === 'i80386' || kind === '80386' ? 'i80386'
                         : this.state.kind;
-        await new Promise(resolve => this.setState(
+        await new Promise(resolve => this.setState(() => boot.isCurrent() ?
             {kind: nextKind, runner: null, ui: {phase: 'attaching', message: ''},
-                ...(i8086WiredConfig ? {machineConfig: i8086WiredConfig} : {})}, resolve));
-        if (this._lastMediaDetail !== e.detail || !ownsLaunch()) return cancelLaunch();
+                ...(i8086WiredConfig ? {machineConfig: i8086WiredConfig} : {})} : null, resolve));
+        if (!boot.isCurrent()) return cancelLaunch();
+        if (this._userFirmware?.blinkOutputOnly) this._userFirmware = null;
+        this._bootMedia = media;
         const pending = this.runner();
         const owner = this._runnerPromise;
         const runner = await pending;
         const discardLaunch = () => {
             // A cancelled older attach must never tear down its replacement.
-            if (this._lastMediaDetail === e.detail && this._runnerPromise === owner) {
+            if (this._mediaBoot === boot && this._runnerPromise === owner) {
                 this._teardownRunner();
             }
             return cancelLaunch();
         };
-        if (this._lastMediaDetail !== e.detail || this._runnerPromise !== owner || !ownsLaunch()) {
+        if (!boot.isCurrent() || this._runnerPromise !== owner) {
             return discardLaunch();
         }
         const started = await this._startRunner(runner, {paused: nextKind === 'cp1' || e.detail.startPaused === true});
         // The runner reports attachment failures in state() rather than
         // rejecting start(). Promote that failure to the media completion
         // promise before the manager closes or a dead screen is mirrored.
-        if (this._lastMediaDetail !== e.detail || this._runnerPromise !== owner || !ownsLaunch() ||
+        if (!boot.isCurrent() || this._runnerPromise !== owner ||
             (started?.accepted === false && ['cancelled', 'destroyed'].includes(started.code))) {
             return discardLaunch();
         }
@@ -703,7 +735,7 @@ class DebugPanel extends React.Component {
             delete e.detail.onGPascalReady;
         }
         if (worksheet) {
-            const isCurrent = () => this._lastMediaDetail === e.detail && this._runnerPromise === owner && ownsLaunch();
+            const isCurrent = () => boot.isCurrent() && this._runnerPromise === owner;
             if (!await runTaliRecovery(runner, worksheet, isCurrent)) return discardLaunch();
         }
         return true;
@@ -733,7 +765,7 @@ class DebugPanel extends React.Component {
         // while the runner it booted lives. An explicit Stop also suppresses
         // the queued replay of this same delivery.
         if (e.detail && e.detail === this._lastAsmDetail &&
-            (this._lastAsmDetailStopped || this._runnerPromise || this.state.runner)) return false;
+            (this._lastAsmDetailStopped || this._mediaBoot || this._runnerPromise || this.state.runner)) return false;
         this._lastAsmDetail = e.detail || null;
         this._lastAsmDetailStopped = false;
         const {rom, target, slotId, profile, chips} = e.detail || {};
@@ -756,22 +788,7 @@ class DebugPanel extends React.Component {
         // 'firmware' is the same hand-off for any engine that runs an image
         // the page built elsewhere (N4: hosted ARM assembly on the STM32F030
         // light tier or rp2040js).
-        if (format === 'avr-sketch' || format === 'firmware') {
-            if (!e.detail?.asmBlink) return this._runSketch(e.detail);
-            this._bootMedia = null;
-            const stopGeneration = this._stopGeneration;
-            return this._runSketch(e.detail).then(() => {
-                if (stopGeneration !== this._stopGeneration) return e.detail.bootCompletion?.cancel?.();
-                const runner = this.state.runner;
-                const state = runner?.state();
-                if (!state || state.phase === 'error') {
-                    throw new Error(state?.message || 'The 8051 could not start');
-                }
-                this._installBlinkController(runner, e.detail.asmBlink);
-                e.detail.bootCompletion?.resolve();
-            }).catch(error => stopGeneration === this._stopGeneration ?
-                e.detail.bootCompletion?.reject(error) : e.detail.bootCompletion?.cancel?.());
-        }
+        if (format === 'avr-sketch' || format === 'firmware') return this._runSketch(e.detail);
         if (!rom) return;
         return this._onMediaLoad({detail: {
             slotId: slotId || 'rom', bytes: rom,
@@ -1075,18 +1092,47 @@ class DebugPanel extends React.Component {
         }
     }
 
+    _beginFirmwareRead () {
+        const {vm} = this.props;
+        const {kind, machineConfig, ui} = this.state;
+        const runnerPromise = this._runnerPromise;
+        const current = () => this._firmwareRead === current && this.props.vm === vm &&
+            this.state.kind === kind && this.state.machineConfig === machineConfig &&
+            this.state.ui.phase === ui.phase && this._runnerPromise === runnerPromise && !this._startingRunner;
+        this._firmwareRead = current;
+        return current;
+    }
+
+    _openFirmwarePicker () {
+        this._firmwarePick = this._beginFirmwareRead();
+        this.firmwareInput.click();
+    }
+
     async onFirmwareFile (e) {
-        const file = e.target.files && e.target.files[0];
+        const file = e.target.files?.[0];
         e.target.value = ''; // same file again should re-trigger
+        const picked = this._firmwarePick;
+        this._firmwarePick = null;
         if (!file) return;
-        const buf = new Uint8Array(await file.arrayBuffer());
-        const isText = /\.(hex|ihx)$/i.test(file.name) || (buf.length && buf[0] === 0x3a);
-        this._userFirmware = {
-            name: file.name,
-            bytes: isText ? null : buf,
-            text: isText ? new TextDecoder().decode(buf) : null
-        };
-        this._codeFirmwareRoute = null;
+        const current = picked || this._beginFirmwareRead();
+        if (!current()) return;
+        try {
+            const buf = new Uint8Array(await file.arrayBuffer());
+            if (!current()) return;
+            const isText = /\.(hex|ihx)$/i.test(file.name) || (buf.length && buf[0] === 0x3a);
+            this._userFirmware = {
+                name: file.name,
+                bytes: isText ? null : buf,
+                text: isText ? new TextDecoder().decode(buf) : null
+            };
+            this._codeFirmwareRoute = null;
+        } catch (error) {
+            if (current()) {
+                this._firmwareRead = null;
+                this.setState({ui: {phase: 'error', message: error?.message || String(error)}});
+            }
+            return;
+        }
         // The next Start must attach fresh with this image.
         this._teardownRunner();
         this.setState({firmwareName: file.name, runner: null, ui: {phase: 'idle', message: ''}});
@@ -1100,34 +1146,71 @@ class DebugPanel extends React.Component {
      * by name with its clear button, exactly as a picked .hex file would be —
      * clearing it returns the panel to debugging the blocks.
      */
-    _runSketch (detail) {
-        const {firmware, kind, labwiredChip} = detail || {};
+    async _runSketch (detail) {
+        const {firmware, kind, labwiredChip, asmBlink, bootCompletion} = detail || {};
         if (!firmware || (!firmware.text && !(firmware.bytes && firmware.bytes.length))) return;
-        // One hand-off reaches this panel more than once: the Circuit tab stashes
-        // it and re-dispatches it a frame later so a panel that was still mounting
-        // cannot miss it. The same image, already starting or running here, is not
-        // restarted — tearing down an attach that is still loading its engine
-        // reports that attach's failure over the run that replaced it.
+        // A replay of this image should keep the existing runner.
         if (this._userFirmware === firmware && this._runnerPromise &&
             !this._runnerStoppedExplicitly && this.state.ui.phase !== 'error') return;
-        if (firmware.clearOnStop || labwiredChip === MICROBIT_V2_LABWIRED_BOARD && firmware.device === 'microbit') {
-            this._bootMedia = null;
-        }
-        this._userFirmware = firmware;
-        this._codeFirmware = Boolean(detail?.codeRoute);
-        this._codeFirmwareRoute = detail?.codeRoute || null;
-        this._teardownRunner();
+        const vm = this.props?.vm;
         const stopGeneration = this._stopGeneration;
-        return new Promise(resolve => this.setState({
-            firmwareName: firmware.name,
-            kind: kind || this.state.kind,
-            // A hand-off that names its LabWired chip or board (the MakeCode
-            // emulator image: board:microbit-v2) runs there, not on whatever the
-            // chip picker was last left at.
-            ...(kind === 'labwired' && typeof labwiredChip === 'string' ? {labwiredChip} : {}),
-            runner: null,
-            ui: {phase: 'attaching', message: ''}
-        }, () => resolve(stopGeneration === this._stopGeneration ? this.onStart() : false)));
+        let cancelled = false;
+        const boot = {
+            isCurrent: () => this._mediaBoot === boot && !cancelled && this.props?.vm === vm &&
+                this._stopGeneration === stopGeneration && this._ownsCodeMedia(detail),
+            cancel: () => {
+                if (!cancelled) {
+                    cancelled = true;
+                    bootCompletion?.cancel?.();
+                }
+                return false;
+            }
+        };
+        const previous = this._mediaBoot;
+        this._mediaBoot = boot;
+        previous?.cancel();
+        try {
+            if (!boot.isCurrent()) return boot.cancel();
+            this._teardownRunner(boot);
+            if (!boot.isCurrent()) return boot.cancel();
+            await new Promise(resolve => this.setState(() => boot.isCurrent() ? {
+                firmwareName: firmware.name,
+                kind: kind || this.state.kind,
+                ...(kind === 'labwired' && typeof labwiredChip === 'string' ? {labwiredChip} : {}),
+                runner: null,
+                ui: {phase: 'attaching', message: ''}
+            } : null, resolve));
+            if (!boot.isCurrent()) return boot.cancel();
+            this._bootMedia = null;
+            this._userFirmware = firmware;
+            this._codeFirmware = Boolean(detail.codeRoute);
+            this._codeFirmwareRoute = detail.codeRoute || null;
+            const started = this.onStart({isCurrent: boot.isCurrent, mediaBoot: boot});
+            const owner = this._runnerPromise;
+            const runner = await started;
+            if (!boot.isCurrent()) {
+                if (this._mediaBoot === boot && this._runnerPromise === owner) this._teardownRunner();
+                return boot.cancel();
+            }
+            if (runner === false) return boot.cancel();
+            if (asmBlink || bootCompletion) {
+                const state = runner?.state();
+                if (!state || state.phase === 'error') {
+                    throw new Error(state?.message || 'The firmware could not start');
+                }
+                if (asmBlink) this._installBlinkController(runner, asmBlink);
+                if (!boot.isCurrent()) return boot.cancel();
+                bootCompletion?.resolve();
+            }
+            return runner;
+        } catch (error) {
+            if (!boot.isCurrent()) return boot.cancel();
+            if (!bootCompletion) throw error;
+            bootCompletion.reject(error);
+            return false;
+        } finally {
+            if (this._mediaBoot === boot) this._mediaBoot = null;
+        }
     }
 
     onFirmwareClear () {
@@ -1232,7 +1315,13 @@ class DebugPanel extends React.Component {
     /** Destroy whatever runner exists OR is still being created. The
      *  creation is async (a chunk import), so a plain state check races —
      *  two concurrent runner() calls once produced two live machines. */
-    _teardownRunner () {
+    _teardownRunner (mediaBoot = null) {
+        const previousMediaBoot = this._mediaBoot;
+        if (previousMediaBoot !== mediaBoot) {
+            this._mediaBoot = null;
+            previousMediaBoot?.cancel();
+        }
+        this._firmwareRead = null;
         const sql = this._sqliteSession;
         if (sql && sql.runtime.bwSqliteSession === sql) delete sql.runtime.bwSqliteSession;
         this._sqliteSession = null;
@@ -1252,6 +1341,7 @@ class DebugPanel extends React.Component {
         // Accepted release writes publish synchronously. Silence the old
         // runner first, while its target is still alive to receive touch-up.
         this.releaseSamdButtons();
+        this._cancelSessionImport();
         this._invalidateHddDownload();
         this._hddDownloadRunner = null;
         this._hddDownloadPhase = 'idle';
@@ -1369,7 +1459,8 @@ class DebugPanel extends React.Component {
         }
     }
 
-    async onStart ({restart = false, isCurrent = () => true} = {}) {
+    async onStart ({restart = false, isCurrent = () => true, mediaBoot = null} = {}) {
+        if (!isCurrent()) return false;
         if (restart) this._teardownRunner();
         this._invalidateHddDownload();
         this._runnerStoppedExplicitly = false;
@@ -1377,6 +1468,7 @@ class DebugPanel extends React.Component {
         if (!this._runnerPromise && !this.state.runner) {
             this.setState({ui: {phase: 'attaching', message: ''}});
         }
+        if (!isCurrent()) return false;
         const pending = this.runner();
         const owner = this._runnerPromise;
         const ownsStart = () => this._runnerPromise === owner && this._stopGeneration === stopGeneration && isCurrent();
@@ -1391,13 +1483,15 @@ class DebugPanel extends React.Component {
                 else if (!this._bootMedia && ['i8086', 'i80286', 'i80386'].includes(this.state.kind)) {
                     this.mirrorRunnerDisplay(runner, this.state.kind === 'i8086' ? 'xt-set1' : 'at-set1');
                 }
+                if (!ownsStart()) return false;
                 this._mountGuestTerminal(runner, runner.state(), true,
                     Boolean(this._userFirmware?.focusController));
             }
+            return ownsStart() ? runner : false;
         } catch (error) {
             if (!ownsStart()) return false;
             if (this.state.ui.phase === 'attaching') {
-                this._teardownRunner();
+                this._teardownRunner(mediaBoot);
                 this.setState({runner: null, ui: {phase: 'error', message: error.message}});
             }
             throw error;
@@ -1840,7 +1934,10 @@ class DebugPanel extends React.Component {
 
     onPause () { if (this.state.runner) this.state.runner.pause(); }
     onStop () {
+        const mediaBoot = this._mediaBoot;
         this._stopGeneration = (this._stopGeneration || 0) + 1;
+        this._firmwareRead = null;
+        this._cancelSessionImport();
         this._lastAsmDetailStopped = true;
         this._invalidateHddDownload();
         const microbitBasic = this.state.labwiredChip === MICROBIT_V2_LABWIRED_BOARD && this._userFirmware?.device === 'microbit';
@@ -1866,7 +1963,10 @@ class DebugPanel extends React.Component {
         } else {
             this.setState({ui: {phase: 'idle', message: ''}});
         }
+        if (this._mediaBoot === mediaBoot) this._mediaBoot = null;
+        mediaBoot?.cancel();
     }
+
     async onStep () {
         this._invalidateHddDownload();
         (await this.runner()).step('block');
@@ -1965,20 +2065,24 @@ class DebugPanel extends React.Component {
     }
 
     async onAddBookmark () {
+        const {runner} = this.state;
+        const identity = runner?.debugEditIdentity();
         const cursor = this.selectedHistoryCursor();
-        if (!cursor) return;
+        if (!cursor || !identity) return;
         const label = await promptAsync('Bookmark label');
-        if (label === null) return;
-        const result = this.state.runner.addDebugBookmark({cursor, label});
+        if (label === null || this.state.runner !== runner || runner.debugEditIdentity() !== identity) return;
+        const result = runner.addDebugBookmark({cursor, label});
         this.setState({historyStatus: result});
     }
 
     async onAddAnnotation () {
+        const {runner} = this.state;
+        const identity = runner?.debugEditIdentity();
         const cursor = this.selectedHistoryCursor();
-        if (!cursor) return;
+        if (!cursor || !identity) return;
         const annotation = await promptAsync('Annotation');
-        if (annotation === null) return;
-        const result = this.state.runner.addDebugAnnotation({cursor, annotation});
+        if (annotation === null || this.state.runner !== runner || runner.debugEditIdentity() !== identity) return;
+        const result = runner.addDebugAnnotation({cursor, annotation});
         this.setState({historyStatus: result});
     }
 
@@ -2054,19 +2158,36 @@ class DebugPanel extends React.Component {
         }
     }
 
+    _cancelSessionImport () {
+        if (!this._sessionImport) return;
+        this._sessionImport = null;
+        if (this._hddDownloadMounted) this.setState({sessionTransferStatus: null});
+    }
+
     async onDebugSessionImport (file) {
-        const runner = this.state.runner;
-        if (!runner) return;
+        const {runner} = this.state;
+        const identity = runner?.debugEditIdentity();
+        if (!identity) return;
+        const current = () => this._sessionImport === current &&
+            this.state.runner === runner && runner.debugEditIdentity() === identity;
+        this._sessionImport = current;
         this.setState({sessionTransferStatus: {message: 'Validating session…'}});
         try {
             const text = await file.text();
+            if (!current()) return;
             this._invalidateHddDownload();
-            const result = await runner.importDebugSession(text);
+            const result = await runner.importDebugSession(text, current);
+            if (!current()) return;
             this.setState({sessionTransferStatus: result.accepted ?
                 {accepted: true, message: 'Session imported'} : result});
         } catch (error) {
-            this.setState({sessionTransferStatus: {accepted: false, code: 'session-import-failed',
+            if (current()) this.setState({sessionTransferStatus: {accepted: false, code: 'session-import-failed',
                 reason: error?.message || String(error)}});
+        } finally {
+            if (this._sessionImport === current) {
+                if (!current()) this._cancelSessionImport();
+                else this._sessionImport = null;
+            }
         }
     }
 
@@ -2270,7 +2391,7 @@ class DebugPanel extends React.Component {
                     <span style={{display: 'inline-flex', alignItems: 'center', gap: 4}}>
                         <button type="button" style={{...BTN, padding: '3px 6px'}}
                             title={this.tx('firmwareFile')} aria-label={this.tx('firmwareFile')}
-                            disabled={running || paused || busy} onClick={() => this.firmwareInput.click()}>
+                            disabled={running || paused || busy} onClick={() => this._openFirmwarePicker()}>
                             {'📂'}
                         </button>
                         <input
@@ -2309,7 +2430,10 @@ class DebugPanel extends React.Component {
                                         const dev = rt && rt.bwDeviceId;
                                         if (dev) localStorage.setItem(`bw-emulator-pref:${dev}`, kind);
                                     } catch { /* private mode */ }
-                                    this.setState({kind});
+                                    if (kind !== this.state.kind) {
+                                        this._teardownRunner();
+                                        this.setState({kind, runner: null, ui: {phase: 'idle', message: ''}});
+                                    }
                                 }}
                                 style={{...BTN, padding: '3px 6px', minWidth: 0, maxWidth: '100%'}}
                             >

@@ -295,7 +295,7 @@ function panelMethod (name) {
 const methodNames = ['_supportsHddDownload', '_invalidateHddDownload', '_updateHddDownloadSession',
     '_hddDownloadSession', 'onHddDownload', '_startRunner', 'onStart', 'onStop', 'onStep', '_teardownRunner',
     'componentWillUnmount', 'onReverseStep', 'onReverseCycle', 'onReverseContinue', 'onRestoreLast',
-    'onTimelineGoSelected', 'onCorrelatedRestore', 'onDebugSessionImport', 'releaseSamdButtons'];
+    'onTimelineGoSelected', 'onCorrelatedRestore', '_cancelSessionImport', 'onDebugSessionImport', 'releaseSamdButtons'];
 function panelFixture (f = fixture(), asyncState = false) {
     const events = []; const pendingState = [];
     const fakeWindow = {removeEventListener () {}, bwStopMachineVideo () {}, bwStopMachineKeyboard () {}, bwStopMachineAudio () {}};
@@ -305,7 +305,7 @@ function panelFixture (f = fixture(), asyncState = false) {
         options => createRawHddDownload({...options, browser: f.browser}), fakeWindow, MICROBIT_V2_LABWIRED_BOARD);
     const panel = new Panel();
     let snapshotIdentity = {};
-    const runner = {ataSnapshotIdentity: () => snapshotIdentity, supports: name => name === 'snapshotAtaMaster', snapshotAtaMaster: async () => f.supplied,
+    const runner = {ataSnapshotIdentity: () => snapshotIdentity, debugEditIdentity: () => snapshotIdentity, supports: name => name === 'snapshotAtaMaster', snapshotAtaMaster: async () => f.supplied,
         resume () {events.push('resume');}, start () {events.push('start');}, stop () {events.push('stop');},
         step (kind) {events.push(`step-${kind}`);}, destroy () {events.push('destroy');},
         reverseStepDebugInstruction () {return {accepted: true};}, reverseStepDebugCycle () {return {accepted: true};},

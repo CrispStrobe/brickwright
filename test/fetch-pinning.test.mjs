@@ -388,11 +388,34 @@ const CENSUS = [
         why: 'Historical source-package reproduction instructions, never executed by the app or its build. The next command checks out the full reference commit df32b7ff33595406ce7356d249ec61baec1fecf6 before using any sources; SHA_CONSTANTS checks that checkout remains a full SHA.'
     },
     {
-        file: 'test/machine-library-launch.test.mjs', kind: 'raw',
-        text: 'raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${item.revision}/projects/pico-logo-rp2040/',
+        file: 'overlay/scratch-gui/src/lib/bw-lang/opense-tokenizer.js', kind: 'raw',
+        text: 'raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/47a3c1b39dc62170c144922eebc092089930fdf4/zmakebas-1.8.6/',
+        class: 'content-hash',
+        why: 'The zmakebas WebAssembly tokenizer is fetched on demand from a full Media Lab commit and its SHA-256 is checked before it is instantiated.'
+    },
+    {
+        file: 'overlay/scratch-gui/src/lib/bw-machines/kim1-cpm65.js', kind: 'raw',
+        text: 'raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${revision}/projects/kim1-cpm65/${name}.zip',
+        class: 'content-hash',
+        why: 'revision is one of the full Media Lab commits named in this module, and every archive carries a pinned SHA-256 that activation checks.'
+    },
+    {
+        file: 'overlay/scratch-gui/src/lib/bw-machines/library-media.js', kind: 'raw',
+        text: 'raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/d748cf144b6c19a9817094d688b3c0f20e50f431/opense-basic/opense.rom',
+        class: 'content-hash',
+        why: 'The OpenSE BASIC ROM comes from a full Media Lab commit and its catalog entry pins the SHA-256 that activation checks.'
+    },
+    {
+        file: 'test/machine-console-window-blur.test.mjs', kind: 'raw',
+        text: 'raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/d748cf144b6c19a9817094d688b3c0f20e50f431/opense-basic/opense.rom',
+        class: 'content-hash',
+        why: 'Opt-in live test (BW_TEST_OPENSE_KEYBOARD): fetches the ROM from a full Media Lab commit and asserts its SHA-256 before booting it.'
+    },
+    {
+        file: 'test/steamboat-catalog.test.mjs', kind: 'raw',
+        text: 'raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${entries[0].revision}/projects/steamboat-willie/media/',
         class: 'source-link',
-        why: 'Expected-URL fixture for a mocked fetch: item.revision is asserted to be a full 40-hex SHA and '
-           + 'globalThis.fetch is replaced, so the test never requests the network.'
+        why: 'Expected-URL assertion: the test asserts entries[0].revision is a full 40-hex SHA and requests nothing from the network.'
     },
     {
         file: 'test/sync-examples-remote.test.mjs',
@@ -917,13 +940,6 @@ const CENSUS = [
         text: 'raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${toolsRevision}/projects/dos-guest-media/tools/',
         class: 'sha-const',
         why: 'Tool downloads use commit-addressed Media Lab archives with per-file SHA-256 checks.'
-    },
-    {
-        file: 'overlay/scratch-gui/src/lib/bw-machines/kim1-cpm65.js',
-        kind: 'raw',
-        text: 'raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${revision}/projects/kim1-cpm65/${drive}-development.zip',
-        class: 'sha-const',
-        why: 'All three CP/M-65 development archives use full revision constants and per-drive size and SHA-256 checks.'
     },
     ...[720, 1200].map(size => ({
         file: 'overlay/scratch-gui/src/lib/bw-machines/guest-downloads.js',

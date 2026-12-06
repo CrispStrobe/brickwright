@@ -439,6 +439,7 @@ class SimLabPane extends React.Component {
         this.manualPolicy = null;
         this.manualPolicyResolver = null;
         this.view = null;
+        this.viewRenderer = null;
         this.frame = this.frame.bind(this);
         this.onBundleCollect = this.onBundleCollect.bind(this);
         this.onBundleLoaded = this.onBundleLoaded.bind(this);
@@ -1377,7 +1378,20 @@ class SimLabPane extends React.Component {
         if (this.clock) this.clock.uninstall();
     }
 
-    teardown ({preserveProgram = false} = {}) {
+    releaseView (keepRenderer = false) {
+        if (this.view) { try { this.view.dispose(); } catch { /* a lost context may already be gone */ } }
+        this.view = null;
+        const renderer = this.viewRenderer;
+        if (!renderer) return;
+        renderer.domElement.remove();
+        const lost = renderer.getContext().isContextLost();
+        if (keepRenderer && !lost) return;
+        this.viewRenderer = null;
+        renderer.dispose();
+        if (!lost) renderer.forceContextLoss();
+    }
+
+    teardown ({preserveProgram = false, keepRenderer = false} = {}) {
         this.manualJogs.clear();
         this.driving = null;
         this.drivePointer = null;
@@ -1388,8 +1402,7 @@ class SimLabPane extends React.Component {
         this.stopClock();
         if (this.unsubscribeDrawing) this.unsubscribeDrawing();
         this.unsubscribeDrawing = null;
-        if (this.view) { try { this.view.dispose(); } catch { /* a lost context may already be gone */ } }
-        this.view = null;
+        this.releaseView(keepRenderer);
         if (this.session) this.session.dispose();
         this.session = null;
         if (this.api) this.api.sessionChanged();
@@ -1684,10 +1697,10 @@ class SimLabPane extends React.Component {
         const rcxImage = preserveRcxProgram ? this.rcxHub()?.image : null;
         this.clearReplay();
         this.opened = {text, name};
-        this.teardown({preserveProgram});
+        this.teardown({preserveProgram, keepRenderer: true});
         this.setState({status: 'loading', instructions: null, manualOverride: false, programLoading, runNeedsProgram: false, message: '', issues: [], blockers: [], modelFile: name, shipped, mat, route, simMs: 0, rtf: null, view3d: 'loading',
             ...(openInSimulate ? {mode: 'simulate', placing: null, selection: []} : {})});
-        const {SimSession, fetchModelDrawing, createSimView3D, CATALOG} = this.lib;
+        const {SimSession, fetchModelDrawing, createSimRenderer, createSimView3D, CATALOG} = this.lib;
         // The SPIKE firmware route (desktop): the emulated hub starts first; the scene then runs
         // in lockstep with it (lib/bw-sim/routes/renode-lockstep).
         let firmware = null;
@@ -1778,7 +1791,10 @@ class SimLabPane extends React.Component {
             // The parts, the decoration (a cable's segments) and the model's own embedded parts.
             const {read} = await fetchModelDrawing(runModel, {withConfig: true});
             if (!viewIsCurrent()) return;
-            this.view = createSimView3D({drawingLabel: this.text.drawingPreview,container: this.box.current, model: runModel, mechanism: session.mechanism, read, catalog: CATALOG});
+            // WebKit can retain retired contexts across rapid model swaps. Reuse this pane's canvas.
+            this.viewRenderer ||= createSimRenderer();
+            this.view = createSimView3D({drawingLabel: this.text.drawingPreview, container: this.box.current,
+                renderer: this.viewRenderer, model: runModel, mechanism: session.mechanism, read, catalog: CATALOG});
             if (runModel.drawings?.length || runModel.parts.some(part => part.pen)) {
                 this.unsubscribeDrawing = session.onAdvance(() => {
                     if (this.session === session && this.view && this.state.replayAt === null) {
@@ -1813,6 +1829,7 @@ class SimLabPane extends React.Component {
             this.view.render(session.viewSnapshot());
         } catch (error) {
             if (!viewIsCurrent()) return;
+            this.releaseView();
             view3d = 'fallback';
             this.setState({message: this.t('noWebgl', {error: error.message})});
         }

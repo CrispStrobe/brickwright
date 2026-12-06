@@ -168,12 +168,13 @@ function elements (tree) {
 }
 function componentFixture (Drawer, raw) {
     const reads = [], writes = [];
-    const runner = {inspect: () => ({flavor: 'generic'}),
+    let editIdentity = {};
+    const runner = {inspect: () => ({flavor: 'generic'}), debugEditIdentity: () => editIdentity,
         readMem: (...args) => {reads.push(args); return Array(args[2]).fill(0x5a);},
         writeMem: (...args) => {writes.push(args); return null;}};
     const ui = {phase: 'paused', capabilities: raw, debugCapabilities: normalizeDebugCapabilities(raw)};
     const drawer = new Drawer({runner, ui}); drawer.componentDidMount();
-    return {drawer, runner, reads, writes};
+    return {drawer, runner, reads, writes, setIdentity: value => {editIdentity = value;}};
 }
 
 test('actual drawer cells respect read-only rights; legacy cell writes through its real handler', async () => {
@@ -189,8 +190,8 @@ test('actual drawer cells respect read-only rights; legacy cell writes through i
     assert.equal(prompts, 1); assert.deepEqual(old.writes, [['mem', 0, 0xab]]);
 });
 
-test('actual pending drawer edit cancels on target switch, rights switch, running or unmount', async () => {
-    for (const change of ['target', 'rights', 'running', 'unmount']) {
+test('actual pending drawer edit cancels on target switch, rights switch, running, unmount or restart', async () => {
+    for (const change of ['target', 'rights', 'running', 'unmount', 'restart', 'retirement']) {
         let release;
         const Drawer = loadDrawer(() => new Promise(resolve => {release = resolve;}));
         const f = componentFixture(Drawer, {steps: ['insn']});
@@ -200,6 +201,7 @@ test('actual pending drawer edit cancels on target switch, rights switch, runnin
         if (change === 'rights') f.drawer.props = {...f.drawer.props, ui: {phase: 'paused', capabilities: {spaces: {mem}}, debugCapabilities: normalizeDebugCapabilities({spaces: {mem}})}};
         if (change === 'running') f.drawer.props.ui.phase = 'running';
         if (change === 'unmount') f.drawer.componentWillUnmount();
+        if (change === 'restart' || change === 'retirement') f.setIdentity(change === 'restart' ? {} : null);
         release('AB'); await pending; assert.equal(f.writes.length, 0, change);
     }
 });
@@ -240,3 +242,45 @@ test('actual drawer preserves normalized read-only bounds despite inconsistent r
     assert.equal(f.drawer.renderMemory().children[0], 'Memory inspection is unavailable for this target.');
     assert.equal(f.reads.length, count);
 });
+
+for (const action of ['overview PC', 'generic PC', 'generic register', 'watchpoint', 'run-to-address', '8051 register']) {
+    test(`actual ${action} prompt cannot edit a replaced or restarted runner`, async () => {
+        let answer;
+        const Drawer = loadDrawer(() => new Promise(resolve => {answer = resolve;}));
+        const f = componentFixture(Drawer, {steps: ['insn'], breakpoints: ['write'],
+            runTo: [{kind: 'address', space: 'code', stopSides: ['before'], addressMin: 0, addressMax: 0xffff, installation: 'sync'}]});
+        const updates = [];
+        Object.assign(f.runner, {
+            inspect: () => ({flavor: '8051', regs: {pc: 1, a: 2, r: []}}),
+            setPc: (...args) => updates.push(args),
+            canWriteRegs: () => true,
+            writeReg: (...args) => updates.push(args),
+            toggleWatchpoint: (...args) => updates.push(args),
+            runToAddress: (...args) => updates.push(args)
+        });
+        const actionable = element => typeof element.props.onClick === 'function';
+        const generic = () => elements(f.drawer.renderNowGeneric({pc: 1, a: 2}))
+            .filter(element => element.props.role === 'button');
+        const click = () => {
+            switch (action) {
+            case 'overview PC': return elements(f.drawer.renderNow()).find(element => element.children[0]?.children?.[0] === 'PC ');
+            case 'generic PC': return generic()[0];
+            case 'generic register': return generic()[1];
+            case 'watchpoint': return elements(f.drawer.renderWatchpoints()).find(element => Object.hasOwn(element.props, 'data-add-watchpoint'));
+            case 'run-to-address': return elements(f.drawer.renderControls()).find(element => Object.hasOwn(element.props, 'data-run-to-address'));
+            default: return elements(f.drawer.renderNow()).find(element => actionable(element) && element.children[0]?.children?.[0] === 'A ');
+            }
+        };
+        for (const change of [null, 'replacement', 'restart', 'unmount']) {
+            f.drawer.props = {...f.drawer.props, runner: f.runner};
+            f.drawer.componentDidMount();
+            const pending = click().props.onClick();
+            if (change === 'replacement') f.drawer.props = {...f.drawer.props, runner: {setPc: () => assert.fail('replacement PC changed'),
+                writeMem: () => assert.fail('replacement register changed')}};
+            if (change === 'restart') f.setIdentity({});
+            if (change === 'unmount') f.drawer.componentWillUnmount();
+            answer('2'); await pending;
+            assert.equal(updates.length + f.writes.length, 1, String(change));
+        }
+    });
+}
