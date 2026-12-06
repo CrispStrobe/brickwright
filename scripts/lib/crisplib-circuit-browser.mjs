@@ -8,21 +8,16 @@ import {Circuit} from 'bw-circuit-ui/model/circuit.js';
 import {compileCircuitProgram} from '../../overlay/scratch-gui/src/lib/bw-lang/compile-circuit-program.js';
 import {runAckCircuit} from '../../overlay/scratch-gui/src/lib/bw-lang/ack-circuit.js';
 import {createCrispBasicRunner} from '../../overlay/scratch-gui/src/lib/crispbasic-runner.js';
-import {emCircuitBenchSource, crispBasicBenchSource, peripheralFixtures}
+import {circuitBudgetSource, emCircuitBenchSource, crispBasicBenchSource, peripheralFixtures}
     from '../../overlay/scratch-gui/src/lib/code-example-crisplib-bench.js';
 
 registerAllDevices();
 setEngine({BoardImpl, inferNetlist, checkWiring, getDevice});
 
-async function fixture(bench, {noPullups = false} = {}) {
+async function fixture(bench) {
     const response = await fetch(`static/code-examples/${peripheralFixtures[bench]}`);
     if (!response.ok) throw new Error(`Fixture HTTP ${response.status}`);
     const data = await response.json();
-    if (noPullups) {
-        const pullup = id => id === 'sclR' || id === 'sdaR';
-        data.parts = data.parts.filter(part => !pullup(part.id));
-        data.wires = data.wires.filter(wire => !pullup(wire.from.part) && !pullup(wire.to.part));
-    }
     const model = Circuit.fromJSON(data);
     if (model.netlistError) throw new Error(String(model.netlistError));
     const board = model.board;
@@ -35,10 +30,11 @@ async function fixture(bench, {noPullups = false} = {}) {
     }};
 }
 
-export async function runBench(language, bench, verify = true) {
-    const {board, runtime} = await fixture(bench, {noPullups: bench === 'bus-held'});
+export async function runBench(language, bench, verify = true, source) {
+    const {board, runtime} = await fixture(bench);
     const led = [], edges = [], contact = [];
-    const isI2cBatch = ['ds3231', 'mcp4725', 'at24c02'].includes(bench);
+    const isI2cBatch = ['ds3231', 'mcp4725', 'at24c02', 'as5600', 'bmp280'].includes(bench);
+    let device;
     const dacReadings = [], adcCodes = [], rtcTimes = [];
     let adcVoltages;
     let eeprom, matrix, displayTest = false, sampledAdc = false;
@@ -55,7 +51,7 @@ export async function runBench(language, bench, verify = true) {
         if (event.type === 'pin' && event.detail.mode === 'pushpull') {
             const pin = event.detail.pin.toLowerCase();
             const high = Boolean(event.detail.driveHigh);
-            if (pin === 'd13' && edges.at(-1)?.[1] !== high) edges.push([Number(board.getTime()) / 1e6, high]);
+            if (pin === (bench === 'servo' ? 'd9' : 'd13') && edges.at(-1)?.[1] !== high) edges.push([Number(board.getTime()) / 1e6, high]);
             if (Object.hasOwn(motorLevels, pin) && motorLevels[pin] !== high) {
                 safeDirection &&= !enable;
                 motorLevels[pin] = high;
@@ -119,6 +115,27 @@ export async function runBench(language, bench, verify = true) {
                 sampledAdc = true;
             }
         }
+        if (bench === 'bh1750') {
+            const state = board.getDeviceState('light');
+            device = {mode: state._mode, lux: state.lux, addrHigh: state._addrHigh};
+        }
+        if (bench === 'as5600') {
+            const state = board.getDeviceState('angle');
+            device = {angle: state.angle, magnitude: state.magnitude};
+        }
+        if (bench === 'bmp280') {
+            const state = board.getDeviceState('bmp');
+            device = {mode: state.regs[0xf4], temperature: state.temperature, pressure: state.pressure};
+        }
+        if (bench === 'ssd1306') {
+            const state = board.getDeviceState('oled');
+            device = {on: state.displayOn, mode: state.addrMode, pump: state.chargePump,
+                bytes: Array.from(state.fb.slice(380, 384)), final: state.fb[1023]};
+        }
+        if (bench === 'servo') {
+            const state = board.getDeviceState('servo');
+            device = {target: state.targetAngle, actual: state.actualAngle, signal: state.signal};
+        }
         const lcd = board.getDeviceState('lcd');
         if (lcd) display = {row1: String.fromCharCode(...lcd.ddram.slice(0, 5)),
             row2: String.fromCharCode(...lcd.ddram.slice(42, 44)), on: lcd.displayOn};
@@ -127,18 +144,18 @@ export async function runBench(language, bench, verify = true) {
     if (language === 'crispbasic') {
         const runner = createCrispBasicRunner({circuit: {runtime}});
         try {
-            const result = await runner.run(crispBasicBenchSource(bench, verify));
+            const result = await runner.run(source ?? crispBasicBenchSource(bench, verify));
             status = result.status;
-            text = result.error?.message || result.text;
+            text = result.error ? JSON.stringify(result.error) : result.text;
         } finally { await runner.dispose(); }
     } else {
-        const image = await compileCircuitProgram(language, emCircuitBenchSource(language, bench, verify));
+        const image = await compileCircuitProgram(language, source ?? emCircuitBenchSource(language, bench, verify));
         const result = await runAckCircuit('em44', image, {runtime});
         status = result.status;
         text = new TextDecoder().decode(result.bytes);
     }
     return {status, text, led, edges, contact, maxVelocity, minVelocity, expander, display, expelledLed, safeDirection, braked,
-        repeatedStarts, rtcTimes, dacReadings, eeprom, matrix, displayTest, adcCodes, adcVoltages,
+        repeatedStarts, rtcTimes, dacReadings, eeprom, matrix, displayTest, adcCodes, adcVoltages, device,
         elapsedMs: Number(board.getTime()) / 1e6, powered: board.powered,
         released: board.getPinStates().every(pin => pin.mode === 'input')};
 }
@@ -147,7 +164,7 @@ export async function stopBench(language, bench) {
     const {board, runtime} = await fixture(bench);
     const signal = new AbortController();
     const reason = new DOMException('Stopped', 'AbortError');
-    const deadline = bench === 'pwm' ? 2000000n : 150000n;
+    const deadline = bench === 'pwm' ? 2000000n : bench === 'servo' ? 1000000n : 150000n;
     const stop = event => {
         if (event.type === 'time' && board.getTime() >= deadline) signal.abort(reason);
     };
@@ -173,7 +190,7 @@ export async function stopBench(language, bench) {
 
 export async function exhaustAckBudget() {
     const {board, runtime} = await fixture('gpio');
-    const image = await compileCircuitProgram('ack-basic', '10 GOTO 10\n');
+    const image = await compileCircuitProgram('ack-basic', circuitBudgetSource);
     let message;
     try { await runAckCircuit('em44', image, {runtime}); }
     catch (error) { message = error.message; }

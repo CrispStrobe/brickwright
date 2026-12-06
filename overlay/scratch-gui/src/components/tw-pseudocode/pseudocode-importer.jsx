@@ -2213,6 +2213,7 @@ class PseudocodeImporter extends React.Component {
         this.props.onReady();
         this.restoreAcademyWorkspace();
         if (this.props.academyRequest) this.openAcademyRequest(this.props.academyRequest);
+        this.openRequestedCircuitExamples();
     }
 
     /**
@@ -2340,6 +2341,8 @@ class PseudocodeImporter extends React.Component {
     }
 
     componentDidUpdate (prevProps, prevState) {
+        if (this.props.circuitExamplesRequested !== prevProps.circuitExamplesRequested ||
+            this.props.isVisible !== prevProps.isVisible) this.openRequestedCircuitExamples();
         if (this.state.lang === 'pascal' && this.state.codeDocument?.pascal?.engine === 'ack' &&
             this.state.codeDocument.pascal.provider && (prevState.lang !== 'pascal' ||
                 prevState.codeDocument?.pascal?.engine !== 'ack' ||
@@ -10967,10 +10970,16 @@ ${document.code}` : document.code;
         </dialog>, document.body);
     }
 
-    openFullCatalog () {
+    openRequestedCircuitExamples () {
+        if (!this.props.circuitExamplesRequested || this.props.isVisible === false) return;
+        this.openFullCatalog('CrispLib');
+        this.props.onCircuitExamplesOpened?.();
+    }
+
+    openFullCatalog (query = '') {
         this.loadCodeExampleLibrary();
         this.setState({showCatalogFull: true, catalogMachineFilter: '', catalogLanguageFilter: '',
-            catalogSurfaceFilters: [], catalogLimit: CATALOG_BATCH_SIZE, exampleFilter: '', catalogVariantKey: null,
+            catalogSurfaceFilters: [], catalogLimit: CATALOG_BATCH_SIZE, exampleFilter: query, catalogVariantKey: null,
             actionsOpen: false, quickExamplesOpen: false});
     }
 
@@ -13523,6 +13532,8 @@ ${document.code}` : document.code;
 }
 
 PseudocodeImporter.propTypes = {
+    circuitExamplesRequested: PropTypes.bool,
+    onCircuitExamplesOpened: PropTypes.func,
     academyRequest: PropTypes.shape({lessonId: PropTypes.string, activityId: PropTypes.string,
         requestId: PropTypes.oneOfType([PropTypes.number, PropTypes.string]), resume: PropTypes.bool}),
     onAcademyRequestHandled: PropTypes.func,

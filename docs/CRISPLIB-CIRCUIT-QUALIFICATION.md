@@ -102,3 +102,47 @@ uses the datasheet frame. [Microchip DS20001295E, Figure 6-1](https://ww1.microc
 | [RTC, DAC and EEPROM](../overlay/scratch-gui/static/code-examples/crisplib-i2c-peripherals-bench.json) | `dc476cceeac7c9775bd522775c4e0a83fb0e3ac775ba02d78c91f1f55969fcfe` |
 | [MAX7219](../overlay/scratch-gui/static/code-examples/crisplib-max7219-bench.json) | `ceb1a47e6b2e65303a55a848f2df28c161cc73ee059e1deb1947c5d31f58efef` |
 | [MCP3008](../overlay/scratch-gui/static/code-examples/crisplib-mcp3008-bench.json) | `aba0a1d5589aeb24cff981322fe16f5c8dd72a248b146bd2b5305f9f2ec4609d` |
+
+## Third five-library batch
+
+Brickwright uses bw-board `3fd7c9a918099c248bb7dd34a08b33c097ec34c4`.
+The BMP280 simulator exposes a valid calibration table and inverts the
+compensation equations to model the chosen environmental readings. The
+BH1750 emits the datasheet's raw lux scaling and observes the ADDR strap.
+
+| Library | ACK EM BASIC | CrispBASIC | CrispLogo | Cowgol | ACK Pascal | Verified behavior |
+| --- | --- | --- | --- | --- | --- | --- |
+| BH1750 | Pass | Pass | Pass | Pass | Pass | ADDR high, a 180 ms wait, 40,000 lx as low/high bytes, NACK and invalid cached value |
+| AS5600 | Pass | Pass | Pass | Pass | Pass | Repeated START, raw and filtered angle counts of 3072 for 270°, status, AGC and magnitude |
+| SSD1306 | Pass | Pass | Pass | Pass | Pass | Charge pump, page mode, four column bytes in page 2 and column 127 in page 7 |
+| BMP280 | Pass | Pass | Pass | Pass | Pass | SDO high, chip ID, trim and coherent reading requests, −12.50 °C and 98,760 Pa |
+| RC servo | Pass | Pass | Pass | Pass | Pass | Measured 1 ms and 2 ms high pulses in 20 ms frames, final shaft angle and pad release |
+
+The 126 offline cases include 75 device and language runs, 45 Stop cases,
+five missing-pull-up cases, and one ACK instruction limit. All 126 have a
+Code Examples entry. For access from the Circuit editor, open **Examples →
+CrispLib Code Examples**. The first 76 cases are preserved. The source
+programs in the [L293D guide](https://github.com/CrispStrobe/CrispLib/blob/main/docs/l293d.md)
+also run as five separate wired browser checks when `CRISPLIB_SDK_DIR`
+points to a checkout of CrispLib.
+
+| Saved fixture | SHA-256 |
+| --- | --- |
+| [I²C light, angle, OLED and environmental sensor](../overlay/scratch-gui/static/code-examples/crisplib-i2c-sensors-bench.json) | `60a4ecd0e5fa9f51c8db55cfea9ca6d9e16976548b6d87f85bbc16f9923c3e17` |
+| [RC servo](../overlay/scratch-gui/static/code-examples/crisplib-servo-bench.json) | `04e4f3b02f3c631ba4fc258d4c5d3733098f5dec5bb3d47f87758ddc10bb0051` |
+| [I²C missing pull-ups](../overlay/scratch-gui/static/code-examples/crisplib-i2c-held-bench.json) | `16c8a3f7956e6c829e2017d0a62c8d045b89bf0c795dfea8460ad62bf2100277` |
+
+### Native L293D firmware
+
+[The firmware replay](../scripts/verify-crisplib-motor-firmware.mjs) connects
+each CPU simulator to a solved L293D and a DC motor. Both runs cold-boot
+twice. The shaft moves in both directions. EN is low through direction
+changes, brake and coast work, and the 200 ms, 220 ms and 80 ms intervals
+are within 1 ms. The two routes have simulator evidence.
+
+| Firmware | Compiler and hardware map | Executed image SHA-256 |
+| --- | --- | --- |
+| Pico UF2 | CrispBASIC `9cf894dd953be12d917cfb387112587975dfb96f`, Pico SDK 2.2.0, GNU Arm 14.2.Rel1, GP9/GP4/GP5 | `e03f682246a3ac8965339e3ca929e29e2be744a8d5c2810d8d452f533ac50360` |
+| Z80 CP/M .COM | ACK Pascal with the ACK i80 C and assembly port, 7.3728 MHz, 74HC374 at port 0x40 with Q2/Q1/Q0 | `9087ba3f8cd63fd719457b78341310db38e994eed2f64ec2452fa88a8e511923` |
+
+[Board-specific build commands and remaining routes](https://github.com/CrispStrobe/CrispLib/blob/main/docs/circuit-platforms.md)
