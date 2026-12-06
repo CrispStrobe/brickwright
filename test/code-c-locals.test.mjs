@@ -119,8 +119,8 @@ test('the frame walk accepts only verified calls: LCALL, ACALL, tail calls marke
     iram[0x0f] = 0x00;                     // another pushed byte
     const readMem = (space, addr, size) => (space === 'code' ? code : iram).slice(addr, addr + size);
     assert.deepEqual(walkSdccFrames(table, {pc: 0x104, sp: 0x0f, readMem}), [
-        {function: 'g', callAt: 0x128, returnTo: 0x12a, slot: 0x0e, elided: false},
-        {function: 'main', callAt: 0x150, returnTo: 0x153, slot: 0x0a, elided: false}]);
+        {function: 'g', callAt: 0x128, returnTo: 0x12a, slot: 0x0e, elided: false, saved: {}},
+        {function: 'main', callAt: 0x150, returnTo: 0x153, slot: 0x0a, elided: false, saved: {}}]);
     // f reached by a tail jump from h, which main called: one frame, marked.
     const tail = new Uint8Array(256);
     tail.set([0x63, 0x01], 0x09);
@@ -147,4 +147,22 @@ test('an outer activation of a recursive function does not claim the shared memo
     assert.deepEqual(stack.frames.map(frame => [frame.function, frame.line, frame.variables[0]?.home ?? null]),
         [['r', 4, 'shared'], ['main', 9, null]]);
     assert.equal(stack.frames[0].variables[0].value, null);
+});
+
+test('a caller register local is read only from the pushes directly before its call', () => {
+    const acc = {name: 'acc', home: 'registers', registers: [6, 7], type: {signed: true, float: false}};
+    const i = {name: 'i', home: 'registers', registers: [1], type: {signed: false, float: false}};
+    const table = [{function: 'f', start: 0x100, end: 0x120, locals: []},
+        {function: 'main', start: 0x140, end: 0x180, locals: [acc, i]}];
+    const code = new Uint8Array(0x200);
+    // main: push ar7; push ar6; lcall f  (r1 is not saved)
+    code.set([0xc0, 0x07, 0xc0, 0x06, 0x12, 0x01, 0x00], 0x150);
+    const iram = new Uint8Array(256);
+    iram.set([0xff, 0xfe, 0x57, 0x01], 0x09); // ar7, ar6, return 0x157
+    const readMem = (space, addr, size) => (space === 'code' ? code : iram).slice(addr, addr + size);
+    const stack = readSdccCallStack(table, {pc: 0x104, regs: {pc: 0x104, sp: 0x0c, r: [0, 9, 0, 0, 0, 0, 1, 1]},
+        readMem});
+    assert.deepEqual(stack.frames[0].variables, [
+        {name: 'acc', home: 'registers', value: -2, where: 'R6:R7', saved: true},
+        {name: 'i', home: 'registers', value: null, where: 'R1'}], 'the live R1 belongs to the callee');
 });

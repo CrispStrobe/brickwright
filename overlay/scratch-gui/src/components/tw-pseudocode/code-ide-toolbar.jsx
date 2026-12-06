@@ -25,7 +25,7 @@ const LABELS = {
         registers: 'Registers', variables: 'Variables', ports: 'Special function registers', time: 'Simulated time', noValues: 'No values are exposed by this session.',
         name: 'Name', value: 'Value', inspectHint: 'Values captured while paused. Inspect again to refresh.',
         locals: 'Locals in', where: 'Where', optimised: 'optimised away', notRead: 'not readable here',
-        callers: 'Called from', function: 'Function', line: 'Line', callerRegister: 'in registers (overwritten by the callee)',
+        callers: 'Called from', function: 'Function', line: 'Line', callerRegister: 'in registers (not saved for this call)', savedRegister: 'saved from',
         elided: 'tail calls in between left no frame', shared: 'shared with the deeper call of this function',
         registerNote: 'A local held in registers (R0–R7) is exact only while the compiler keeps it live there.',
         generatedStop: 'Stopped in the generated program (not your Code text)', stopBlock: 'block',
@@ -60,7 +60,7 @@ const LABELS = {
         registers: 'Register', variables: 'Variablen', ports: 'Spezialfunktionsregister', time: 'Simulierte Zeit', noValues: 'Diese Sitzung stellt keine Werte bereit.',
         name: 'Name', value: 'Wert', inspectHint: 'Werte im angehaltenen Zustand. Zum Aktualisieren erneut inspizieren.',
         locals: 'Lokale Variablen in', where: 'Ort', optimised: 'wegoptimiert', notRead: 'hier nicht lesbar',
-        callers: 'Aufgerufen von', function: 'Funktion', line: 'Zeile', callerRegister: 'in Registern (von der aufgerufenen Funktion überschrieben)',
+        callers: 'Aufgerufen von', function: 'Funktion', line: 'Zeile', callerRegister: 'in Registern (für diesen Aufruf nicht gesichert)', savedRegister: 'gesichert aus',
         elided: 'dazwischen liegende Endaufrufe hinterlassen keinen Rahmen', shared: 'mit dem tieferen Aufruf dieser Funktion geteilt',
         registerNote: 'Eine lokale Variable in Registern (R0–R7) stimmt nur, solange der Compiler sie dort lebendig hält.',
         generatedStop: 'Angehalten im erzeugten Programm (nicht in deinem Code-Text)', stopBlock: 'Block',
@@ -97,7 +97,7 @@ export const CodeIdeInspection = ({value, locale}) => {
     const frameValues = frame => (frame.variables || []).map(row => `${row.name} = ${row.value === null
         ? (row.home === 'registers' ? t.callerRegister : row.home === 'none' ? t.optimised :
             row.home === 'shared' ? t.shared : t.notRead)
-        : displayValue(row.value)}`).join(', ');
+        : `${displayValue(row.value)}${row.saved ? ` (${t.savedRegister} ${row.where})` : ''}`}`).join(', ');
     return <details open data-testid="bw-code-ide-inspection" className="bw-code-ide-details">
         <summary>{t.inspect}</summary>
         <div className="bw-code-ide-scroll">

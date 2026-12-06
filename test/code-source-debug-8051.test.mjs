@@ -407,3 +407,25 @@ test('a call SDCC compiled as a tail jump leaves no frame, and the walk says so'
         close();
     }
 });
+
+test('a caller keeps a register local by the pushes before its call, on the real 8051', {skip, timeout: 60000}, async () => {
+    // Every byte of marker is used after depth(2), so SDCC keeps it in
+    // registers and pushes them around the call (measured: R4-R7).
+    const program = FRAMES.replace('    volatile long marker = -3;', '    long marker = (long)deepest - 3;')
+        .replace('    P1 = (unsigned char)marker;', '    P1 = (unsigned char)(marker >> 16); P2 = (unsigned char)marker;');
+    const {out, target, runToLine, close} = await lesson(program);
+    try {
+        const table = sdccLocalSymbols(out.listing.asm, {source: program});
+        assert.equal(table.find(fn => fn.function === 'main').locals[0].home, 'registers');
+        runToLine(5);
+        const regs = target.regs();
+        const stack = readSdccCallStack(table, {pc: regs.pc, regs,
+            readMem: (space, addr, size) => target.readMem(space, addr, size)});
+        const main = stack.frames.at(-1);
+        assert.equal(main.function, 'main');
+        assert.deepEqual(main.variables.find(local => local.name === 'marker'),
+            {name: 'marker', home: 'registers', value: -3, where: 'R4:R5:R6:R7', saved: true});
+    } finally {
+        close();
+    }
+});

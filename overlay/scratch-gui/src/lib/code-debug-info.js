@@ -310,7 +310,13 @@ const functionAt = (table, address) => (table || []).find(item => address >= ite
  * A call through a pointer or an interrupt entry ends the walk: nothing is
  * guessed past it.
  *
- * @returns {{function:string, callAt:number, returnTo:number, slot:number, elided:boolean}[]}
+ * SDCC saves the caller's live registers with `push arN` right before the
+ * call, so they sit directly below the return address, the last push
+ * nearest. When the code before the call is an unbroken run of such pushes,
+ * `saved` maps each register number to the byte it held at the call.
+ *
+ * @returns {{function:string, callAt:number, returnTo:number, slot:number, elided:boolean,
+ *     saved:Object<number, number>}[]}
  */
 export function walkSdccFrames (table, {pc, sp, readMem, maxDepth = 32}) {
     const frames = [];
@@ -337,10 +343,17 @@ export function walkSdccFrames (table, {pc, sp, readMem, maxDepth = 32}) {
             if (target) found = {caller, callAt, returnTo, slot: a, elided: target !== callee};
         }
         if (!found) break;
+        const saved = {};
+        let pushes = 0;
+        for (let at = found.callAt; at >= 2 && byte('code', at - 2) === 0xc0 && byte('code', at - 1) < 0x20; at -= 2) {
+            const register = byte('code', at - 1) & 7;
+            if (!(register in saved)) saved[register] = byte('iram', found.slot - 2 - pushes);
+            pushes++;
+        }
         frames.push({function: found.caller.function, callAt: found.callAt, returnTo: found.returnTo,
-            slot: found.slot, elided: found.elided});
+            slot: found.slot, elided: found.elided, saved});
         callee = found.caller;
-        slot = found.slot - 2;
+        slot = found.slot - 2 - pushes;
     }
     return frames;
 }
@@ -349,10 +362,11 @@ export function walkSdccFrames (table, {pc, sp, readMem, maxDepth = 32}) {
  * The locals of the function that holds `pc`, decoded at this stop.
  * `regs` is the target's register view (`r`: R0-R7 of the active bank);
  * `readMem(space, addr, size)` reads the same paused machine. For a caller
- * frame (`caller: true`) only locals in memory are read: its registers now
- * belong to the functions it called.
+ * frame (`caller: true`) its registers now belong to the functions it
+ * called: a register local is read only from the bytes the caller saved on
+ * the stack before the call (`saved`, from walkSdccFrames).
  */
-export function readSdccLocals (table, {pc, regs, readMem, caller = false}) {
+export function readSdccLocals (table, {pc, regs, readMem, caller = false, saved = {}}) {
     const fn = functionAt(table, pc);
     if (!fn) return null;
     const variables = fn.locals.map(local => {
@@ -363,7 +377,10 @@ export function readSdccLocals (table, {pc, regs, readMem, caller = false}) {
                 where: `${local.space} 0x${local.addr.toString(16).toUpperCase()}`};
         }
         if (local.home === 'registers' && caller) {
-            return {...base, value: null, where: local.registers.map(n => `R${n}`).join(':')};
+            const where = local.registers.map(n => `R${n}`).join(':');
+            return local.registers.every(n => n in saved)
+                ? {...base, value: decodeBytes(local.registers.map(n => saved[n]), local.type), where, saved: true}
+                : {...base, value: null, where};
         }
         if (local.home === 'registers' && Array.isArray(regs?.r)) {
             return {...base, value: decodeBytes(local.registers.map(n => regs.r[n]), local.type),
@@ -544,7 +561,8 @@ export function readSdccCallStack (table, {pc, regs, readMem, info = null}) {
         const at = info?.locate(frame.callAt);
         const shared = deeper.has(frame.function);
         deeper.add(frame.function);
-        const variables = readSdccLocals(table, {pc: frame.callAt, regs, readMem, caller: true}).variables
+        const variables = readSdccLocals(table, {pc: frame.callAt, regs, readMem, caller: true, saved: frame.saved})
+            .variables
             .map(local => shared && local.home === 'memory' ? {...local, home: 'shared', value: null} : local);
         return {function: frame.function, line: at && at.origin === 'authored' ? at.line : null,
             elided: frame.elided, variables};

@@ -250,15 +250,19 @@ in tail position to LJMP, which leaves no return address: when the verified
 call targets another function than the one the walk is in, the frame says
 that tail calls in between left no frame. A call through a function pointer
 or an interrupt entry ends the walk. A caller shows the locals it keeps in
-memory; its register locals now belong to the callee, and SDCC saves the
-live ones on the stack, which is not decoded yet. SDCC's functions are not
+memory. Its registers now belong to the callee, but SDCC saves the live
+ones with `push arN` right before the call, directly below the return
+address: when the code before the call is an unbroken run of such pushes,
+a register local whose registers were all saved is read from those bytes
+and shown as saved; any other register local of a caller is not read. SDCC's functions are not
 reentrant, so an outer activation of a function that is also active deeper
 shares that one's memory locals; they are marked shared, not shown as its
 own. On the emulated 8051 a recursive chain reads leaf ← depth (line 9) ←
 depth (10) ← depth (10) ← main (15), and the same program with tail calls
-reads leaf ← main (15), marked.
+reads leaf ← main (15), marked. A `long` that `main` keeps in R4–R7 across
+the call reads -3 from the pushed bytes.
 
-Still to do: the register values a C caller saved on the stack, reentrant (stack) locals, the other CrispBASIC targets, and line information from Cowgol. The [production-browser journey](../scripts/verify-code-source-debug-browser.mjs)
+Still to do: reentrant (stack) locals, the other CrispBASIC targets, and line information from Cowgol. The [production-browser journey](../scripts/verify-code-source-debug-browser.mjs)
 for the 8051 lesson passes all 20 checks in Chromium on macOS
 ([receipt](receipts/code-source-debug-20261204/README.md)). It is not yet a CI
 gate, because it needs the opt-in GPL toolchain files staged locally.
