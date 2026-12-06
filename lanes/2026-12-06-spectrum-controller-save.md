@@ -29,3 +29,12 @@ while native staging is pending. Before the fix it invoked both share and
 Save As for the retired machine. The combined tree passed all 22 focused
 Controller and download tests and both headless Spectrum runner tests with
 the pinned bw-board. Hosted qualification is pending.
+
+The combined candidate includes the CARDIAC routing fixture repair from #2459
+and the 386 drawer fixture repair from #2477. A checked-in headless test uses the
+exact Media Lab OpenSE BASIC ROM to type PRINT 42, snapshot the active Controller
+session, load the snapshot into a fresh emulator through the pinned Board
+loader, and type PRINT 87. Set BW_TEST_OPENSE_ROM to the downloaded ROM path to
+run it with test/spectrum-controller-snapshot.test.mjs. The ROM stays external
+and the test verifies its SHA-256. All 35 focused controls and integration tests
+passed with the current Board pin.
