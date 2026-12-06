@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
-import {readFile, readdir} from 'node:fs/promises';
-import {createServer} from 'node:http';
+import {readdir} from 'node:fs/promises';
+import {p5BuildServer} from './lib/p5-build-server.mjs';
 import path from 'node:path';
 import {chromium} from 'playwright';
 import {selectCodeLanguage} from './lib-code-actions.mjs';
@@ -20,22 +20,7 @@ const ids = await Promise.all(builds.map(async (dir, index) => {
 assert.notEqual(ids[0], ids[1], 'The two sites must contain different P5 packages.');
 const asset = (id, file) => `/static/pascal-p5/${id ? id + '/' : ''}${file}`;
 let site = builds[0];
-const types = {'.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript',
-    '.json': 'application/json', '.wasm': 'application/wasm', '.css': 'text/css', '.svg': 'image/svg+xml'};
-// Keep one origin and replace its entire deployment. Disabling the HTTP cache
-// leaves the production service worker in control of the warmed editor's bytes.
-const server = createServer(async (req, res) => {
-    try {
-        const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
-        const file = path.resolve(site, '.' + (pathname === '/' ? '/index.html' : pathname));
-        if (!file.startsWith(site + path.sep)) return res.writeHead(404).end();
-        const bytes = await readFile(file);
-        res.writeHead(200, {'Content-Type': types[path.extname(file)] || 'application/octet-stream',
-            'Cache-Control': 'no-store'}).end(bytes);
-    } catch (error) {
-        res.writeHead(error.code === 'ENOENT' || error.code === 'EISDIR' ? 404 : 400).end();
-    }
-});
+const server = p5BuildServer(() => site);
 await new Promise((resolve, reject) => server.once('error', reject).listen(0, '127.0.0.1', resolve));
 const origin = `http://127.0.0.1:${server.address().port}/`;
 const compilerRequests = [];

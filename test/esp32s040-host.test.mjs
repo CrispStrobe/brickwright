@@ -313,7 +313,7 @@ function runnerLifecycle ({pauseAt, firmware = {name: 'test.bin', bytes: Uint8Ar
         let board = null, target = null, session = null, symbols = null, destroyed = false;
         let releaseEsp32S040Target = null;
         let engineNotes = [], serialLines = [], variableTable = [], pinTable = [], status = {};
-        let hddSnapshotOwner = {}, serialTerminal, serialEsc, terminalOutput, linuxProgressWatch;
+        let sessionOperationOwner = {}, serialTerminal, serialEsc, terminalOutput, linuxProgressWatch;
         let imageProvenance, boardBaseNs, reverseCursor, blockOf, yieldOf;
         let unsubscribeBps, unsubscribeDebugEvents, unsubscribeDebugInputs, debugEventsTarget;
         let i8086ExecutionResult, activeRunTo, runToTarget, runToController;
@@ -323,6 +323,7 @@ function runnerLifecycle ({pauseAt, firmware = {name: 'test.bin', bytes: Uint8Ar
         const cancelCp2Recording = noop;
         const beginForwardBranch = () => ({accepted: true}), reverseContinue = {reset: noop};
         const resetEventBreakpointRuntime = noop, syncBreakpoints = noop, subscribeBreakpoints = () => noop;
+        const listBreakpoints = () => [];
         const boardTimeBase = () => 0, schedule = () => {counts.scheduled++;}, unschedule = noop;
         const build = () => {counts.compiled++; throw new Error('unexpected compiler request');};
         const i8086ExecutionLifetime = {abort: noop}, i8086Execution = {release: noop};
@@ -332,6 +333,7 @@ function runnerLifecycle ({pauseAt, firmware = {name: 'test.bin', bytes: Uint8Ar
         const replayingDebugHistory = false, replayOutputGate = {emit: noop};
         const snapshotEmitter = {immediate: () => phases.push(status.phase)};
         const S = value => value;
+        const ownsRunner = () => true;
         ${mediaLaunchState}
         class CustomEvent {constructor(type) {this.type = type;}}
         ${exported('runnerCompilesProjectBlocks')}
@@ -631,7 +633,7 @@ const CircuitHost = new Function('applyBenchTemperature', 'advanceDebugPhase',
         'createEsp32S040InputOwner', 'releaseEsp32S040Input'])}
 }`)(() => {}, (_previous, phase) => ({next: phase, dispatch: false}), () => true, 250);
 const PanelHost = new Function(`return class {
-    ${classMethods(panelClass, ['_teardownRunner', '_startRunner', 'onStart', 'onStop', 'runner',
+    ${classMethods(panelClass, ['_teardownRunner', '_cancelSessionImport', '_startRunner', 'onStart', 'onStop', 'runner',
         '_onMediaLoad', '_bootFromMedia', '_ownsCodeMedia', '_onAsmRomReady', '_runSketch'])}
 }`)();
 function panelHost () {

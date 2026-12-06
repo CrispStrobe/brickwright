@@ -10,6 +10,9 @@ import assert from 'node:assert/strict';
 import {readFileSync, writeFileSync, rmSync} from 'node:fs';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {createDebugRunner} from '../overlay/scratch-gui/src/lib/bw-debug/debug-runner.js';
+import {createRunnerOwnership} from '../overlay/scratch-gui/src/lib/bw-debug/runner-ownership.js';
+import {clearBreakpoints, conditionOf, isBreakpoint, setCondition, toggleBreakpoint} from
+    '../overlay/scratch-gui/src/lib/bw-debug/breakpoints.js';
 
 function browserShims () {
     const events = new EventTarget();
@@ -91,4 +94,86 @@ test('mutation check: the fix is the onChange publication, not a stray re-render
     const body = src.slice(start, src.indexOf('\n    }\n', start));
     assert.match(body, /createDebugSession\(target, \{[\s\S]*?onChange: \(st\) =>/);
     assert.doesNotMatch(body, /\bonHalt:|\bonRun:/, 'createDebugSession has no onHalt/onRun options');
+});
+
+async function pausedRunner (t) {
+    const ownership = createRunnerOwnership();
+    const claim = ownership.claim();
+    const runner = createDebugRunner({targetKind: 'z80', ownsRunner: () => ownership.isCurrent(claim),
+        bootMedia: {slot: 'rom', bytes: Uint8Array.of(0x00, 0xc3, 0x00, 0x00), name: 'loop'}});
+    t.after(() => runner.destroy());
+    await runner.start({paused: true});
+    assert.equal(runner.state().phase, 'paused', runner.state().message);
+    return {runner, retire: () => ownership.release()};
+}
+
+test('retired debugger cannot remove or add an address breakpoint', async t => {
+    const {runner, retire} = await pausedRunner(t);
+    assert.equal(runner.toggleAddressBreakpoint(1), true);
+    retire();
+    assert.equal(runner.toggleAddressBreakpoint(1), false);
+    assert.equal(runner.toggleAddressBreakpoint(2), false);
+    assert.deepEqual(runner.addressBreakpoints(), [1]);
+});
+
+test('retired debugger cannot remove or add a memory write watchpoint', async t => {
+    const {runner, retire} = await pausedRunner(t);
+    assert.equal(runner.toggleWatchpoint('mem', 0x8000).added, true);
+    const before = runner.watchpoints();
+    retire();
+    for (const address of [0x8000, 0x8001]) {
+        assert.equal(runner.toggleWatchpoint('mem', address).code, 'cancelled');
+    }
+    assert.deepEqual(runner.watchpoints(), before);
+});
+
+test('retired debugger cannot edit shared block breakpoint marks', async t => {
+    const {runner, retire} = await pausedRunner(t);
+    t.after(clearBreakpoints);
+    assert.equal(runner.toggleBreakpoint('first-block'), true);
+    retire();
+    assert.equal(runner.toggleBreakpoint('first-block'), false);
+    assert.equal(runner.toggleBreakpoint('new-block'), false);
+    assert.equal(isBreakpoint('first-block'), true);
+    assert.equal(isBreakpoint('new-block'), false);
+    assert.equal(toggleBreakpoint('editor-block'), true, 'the active editor still owns project marks');
+});
+
+test('retired debugger cannot edit conditions for shared block marks', async t => {
+    const {runner, retire} = await pausedRunner(t);
+    t.after(clearBreakpoints);
+    assert.equal(runner.setCondition('loop-block', 'counter > 10'), undefined);
+    retire();
+    assert.match(runner.setCondition('loop-block', 'counter > 5').error, /no longer active/);
+    assert.equal(conditionOf('loop-block'), 'counter > 10');
+    setCondition('loop-block', 'counter > 20');
+    assert.equal(conditionOf('loop-block'), 'counter > 20');
+});
+
+test('retired debugger cannot change event breakpoint definitions or their enabled state', async t => {
+    const {runner, retire} = await pausedRunner(t);
+    const first = runner.addEventBreakpoint({id: 'enabled', kind: 'execute', address: 1});
+    const second = runner.addEventBreakpoint({id: 'disabled', kind: 'execute', address: 2});
+    assert.equal(first.ok, true, JSON.stringify(first));
+    assert.equal(second.ok, true, JSON.stringify(second));
+    assert.equal(runner.disableEventBreakpoint('disabled', second.breakpoint.generation), true);
+    const before = runner.eventBreakpoints();
+    retire();
+    assert.equal(runner.addEventBreakpoint({id: 'new', kind: 'execute', address: 3}).refusal.code, 'cancelled');
+    assert.equal(runner.removeEventBreakpoint('enabled', first.breakpoint.generation), false);
+    assert.equal(runner.disableEventBreakpoint('enabled', first.breakpoint.generation), false);
+    assert.equal(runner.enableEventBreakpoint('disabled', second.breakpoint.generation), false);
+    assert.equal(runner.clearEventBreakpoints(), 0);
+    assert.deepEqual(runner.eventBreakpoints(), before);
+});
+
+test('retired debugger cannot consume one-shot event breakpoints', async t => {
+    const {runner, retire} = await pausedRunner(t);
+    const added = runner.addEventBreakpoint({id: 'once', kind: 'execute', address: 1, oneShot: true});
+    assert.equal(added.ok, true, JSON.stringify(added));
+    retire();
+    const before = runner.eventBreakpoints();
+    const plan = runner.evaluateEventBreakpoints({kind: 'instruction', pcBefore: 1});
+    assert.deepEqual(plan.matchingIds, []);
+    assert.deepEqual(runner.eventBreakpoints(), before);
 });
