@@ -280,6 +280,7 @@ function runnerLifecycle ({pauseAt, firmware = {name: 'test.bin', bytes: Uint8Ar
                         counts.started++;
                         onSessionStart?.(host.runner);
                     },
+                        pause: () => {},
                         stop: () => {resetMachine(); stopped = true; counts.stopped++;},
                         destroy: () => {counts.sessionDestroyed++;}};
                 }};
@@ -444,7 +445,7 @@ for (const stage of ['validator-import', 'engine-import', 'rom-fetch', 'factory'
             assert.equal(h.counts.targetDestroyed, stage === 'factory' ? 1 : 0);
             assert.deepEqual(h.counts.wasmFreed, stage === 'factory' ? [1] : []);
             await h.runner.start({paused: true});
-            assert.equal(h.state().phase, 'paused');
+            assert.equal(h.state().phase, 'paused', h.state().message);
             assert.equal(h.counts.started, 1);
             assert.equal(h.vm.runtime.bwRunBoard, h.board());
         } finally {
