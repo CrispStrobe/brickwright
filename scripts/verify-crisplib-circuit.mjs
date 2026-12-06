@@ -26,7 +26,9 @@ const pageErrors = [];
 
 before(async () => {
     await packageCrispBasic({check: true});
-    execFileSync(process.execPath, [resolve(root, 'scripts/package-crisplib-circuit.mjs'), '--check']);
+    const sdk = process.env.CRISPLIB_SDK_DIR;
+    execFileSync(process.execPath, [resolve(root, 'scripts/package-crisplib-circuit.mjs'), '--check',
+        ...(sdk ? [sdk] : [])]);
     const playwrightPath = process.env.CRISP_BASIC_PLAYWRIGHT ?
         require.resolve(process.env.CRISP_BASIC_PLAYWRIGHT) : basicRequire.resolve('playwright');
     const {chromium} = require(playwrightPath);
