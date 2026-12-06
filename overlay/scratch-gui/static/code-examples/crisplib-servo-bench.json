@@ -1,0 +1,114 @@
+{
+  "vcc": 5,
+  "parts": [
+    {
+      "id": "VCC",
+      "kind": "vcc",
+      "x": 160,
+      "y": 35,
+      "terminals": [
+        "vcc"
+      ],
+      "params": {}
+    },
+    {
+      "id": "GND",
+      "kind": "gnd",
+      "x": 260,
+      "y": 35,
+      "terminals": [
+        "gnd"
+      ],
+      "params": {}
+    },
+    {
+      "id": "uno",
+      "kind": "arduino_uno",
+      "x": 260,
+      "y": 200,
+      "terminals": [
+        "d9",
+        "5v",
+        "gnd2"
+      ],
+      "params": {}
+    },
+    {
+      "id": "servo",
+      "kind": "servo",
+      "x": 590,
+      "y": 200,
+      "terminals": [
+        "signal",
+        "vcc",
+        "gnd"
+      ],
+      "params": {
+        "minPulseUs": 1000,
+        "maxPulseUs": 2000
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "new0",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "uno",
+        "terminal": "5v"
+      },
+      "color": "red"
+    },
+    {
+      "id": "new1",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "uno",
+        "terminal": "gnd2"
+      },
+      "color": "black"
+    },
+    {
+      "id": "new2",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "servo",
+        "terminal": "vcc"
+      },
+      "color": "red"
+    },
+    {
+      "id": "new3",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "servo",
+        "terminal": "gnd"
+      },
+      "color": "black"
+    },
+    {
+      "id": "new4",
+      "from": {
+        "part": "uno",
+        "terminal": "d9"
+      },
+      "to": {
+        "part": "servo",
+        "terminal": "signal"
+      },
+      "color": "green"
+    }
+  ]
+}

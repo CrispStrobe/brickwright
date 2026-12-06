@@ -43,6 +43,14 @@ on:
       - 'scripts/package-crispbasic*.mjs'
       - 'crispbasic-compiler.lock.json'
       - 'scripts/verify-crispbasic-*.mjs'
+      - 'scripts/*-crisplib-circuit.mjs'
+      - 'scripts/lib/crisplib-circuit-browser.mjs'
+      - 'overlay/scratch-gui/static/ack-circuit/**'
+      - 'overlay/scratch-gui/static/code-examples/crisplib-*-bench.json'
+      - 'overlay/scratch-gui/src/lib/*circuit*.js'
+      - 'overlay/scratch-gui/src/lib/*crisplib*.js'
+      - 'overlay/scratch-gui/src/lib/bw-lang/*circuit*.js'
+      - 'overlay/scratch-gui/src/lib/cowgol-wasm/**'
       - 'scripts/verify-code-editor-routes.mjs'
       - 'scripts/verify-code-linked-ack-images.mjs'
       - 'scripts/verify-code-board-example-profiles.mjs'
@@ -133,6 +141,14 @@ on:
       - 'scripts/package-crispbasic*.mjs'
       - 'crispbasic-compiler.lock.json'
       - 'scripts/verify-crispbasic-*.mjs'
+      - 'scripts/*-crisplib-circuit.mjs'
+      - 'scripts/lib/crisplib-circuit-browser.mjs'
+      - 'overlay/scratch-gui/static/ack-circuit/**'
+      - 'overlay/scratch-gui/static/code-examples/crisplib-*-bench.json'
+      - 'overlay/scratch-gui/src/lib/*circuit*.js'
+      - 'overlay/scratch-gui/src/lib/*crisplib*.js'
+      - 'overlay/scratch-gui/src/lib/bw-lang/*circuit*.js'
+      - 'overlay/scratch-gui/src/lib/cowgol-wasm/**'
       - 'scripts/verify-code-editor-routes.mjs'
       - 'scripts/verify-code-linked-ack-images.mjs'
       - 'scripts/verify-code-board-example-profiles.mjs'
@@ -370,6 +386,9 @@ jobs:
       - name: Verify staged assets and Brickwright rendering in Chromium
         working-directory: .
         run: node scripts/verify-crispbasic-browser.mjs
+      - name: Verify the five CrispLib peripheral libraries in all five consumers
+        working-directory: .
+        run: npm run test:crisplib-circuit
 
   portable-cli:
     name: Portable CLI ${{ matrix.runner }}

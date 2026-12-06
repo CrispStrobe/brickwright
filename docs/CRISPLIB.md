@@ -394,6 +394,55 @@ Supply a numerator from 0 to 32,767 and a denominator from 1 to 32,767.
 An out-of-range integer, including a zero denominator, returns −1. Booleans,
 strings and fractional values raise `TypeError` in both languages.
 
+## Use a button, LED or DC motor in Circuit
+
+Choose **Debounce a button and drive an LED** or **Drive, coast and brake a
+DC motor** in Code Examples. Each lesson opens its matching circuit and
+selects **Connect Circuit**. Run the Pico lesson and press its button.
+The LED follows after three consecutive samples at 10 ms intervals. The
+Uno zoetrope lesson drives the motor forward, coasts, drives in reverse,
+then brakes before disabling the bridge. **Change DC motor speed with PWM**
+uses the same Uno circuit and compares 5 ms and 15 ms enable pulses in a
+20 ms period. This runs as software GPIO timing in Circuit.
+
+The editable listings contain the CrispLib MIT BASIC helpers. The button
+lesson uses GP3 and GP15. The motor lesson uses D9 (enable), D4 and D5
+(direction). `PROCclmotor` lowers enable before writing either direction
+pin. See [Third-Party Notices](../THIRD-PARTY-NOTICES.md#crisplib-gpio-examples)
+and the [CrispLib GPIO API](https://github.com/CrispStrobe/CrispLib/blob/main/docs/gpio.md).
+
+## Use all five circuit libraries
+
+In Code Examples, look for **CrispLib button and GPIO**, **CrispLib LED PWM**,
+**CrispLib L293D motor**, **CrispLib PCF8574 expander**, or
+**CrispLib HD44780 display**. Select the language variant, then choose
+**Run in Circuit**. The saved Uno circuit opens with editable source.
+The I²C example has two devices on the same pair of wires. The port
+expander is strapped at 0x20 and the LCD backpack is strapped at 0x27.
+
+The explicit action uses the local CrispBASIC interpreter or the ACK EM44
+Circuit host. It shares the Circuit clock with the existing simulator
+and releases its pins when it finishes or when you choose **Stop**.
+Turn on Circuit power before running if you want to inspect the resulting
+display under power after the program exits. The qualified PWM is timed
+software GPIO. The two I²C drivers use single-byte transactions with
+external pull-ups. [Circuit ABI and wiring](https://github.com/CrispStrobe/CrispLib/blob/main/docs/circuit-peripherals.md)
+· [Simulator qualification](CRISPLIB-CIRCUIT-QUALIFICATION.md)
+
+## Use an RTC, DAC, EEPROM, LED matrix or ADC
+
+Choose the **CrispLib DS3231 real-time clock**, **CrispLib MCP4725 DAC**,
+**CrispLib AT24C02 EEPROM**, **CrispLib MAX7219 LED matrix**, or
+**CrispLib MCP3008 ADC** lesson. Select a language variant and use
+**Run in Circuit**. These lessons cover combined I²C reads with repeated
+START and two- or three-byte SPI mode 0 transfers.
+
+The RTC lesson advances a simulated leap-day rollover. The DAC changes
+the voltage on a loaded output. The EEPROM demonstrates a write-protected
+second device on the same I²C bus. The matrix writes eight rows, and the
+ADC reads voltages from wired dividers and supply rails.
+[Wiring, device scope and replay](CRISPLIB-CIRCUIT-QUALIFICATION.md#second-five-library-batch)
+
 ## Updating the embedded module
 
 The portable implementation and generator are pinned to
