@@ -8,7 +8,8 @@ import {selectCodeLanguage} from './lib-code-actions.mjs';
 import {typeIntoEditor} from './lib/type-into-editor.mjs';
 
 const [url, mediaDir, ...filter] = process.argv.slice(2);
-assert.ok(url, 'Pass a Brickwright preview URL and optionally a directory with pinned FreeDOS and CWSDPMI media');
+const galleryHandoff = mediaDir === '--gallery-handoff';
+assert.ok(url, 'Pass a Brickwright preview URL, then optionally a FreeDOS/CWSDPMI media directory or --gallery-handoff');
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
 const targetFilter = new Set((process.env.BW_ACK_VERIFY_TARGETS || '').split(',').map(id => id.trim()).filter(Boolean));
 const verifyX87 = process.env.BW_ACK_VERIFY_DOS386_X87 === '1';
@@ -66,6 +67,7 @@ const verify = async ([language, label]) => {
             example.language === language && example.id.endsWith('-retro-console-greeting'));
         const newRoutes = ackAvailableRoutes(language).filter(route => (usesRetroExample || !separateProbes.has(route.platform)) &&
             (!targetFilter.size || targetFilter.has(route.platform)));
+        let checkedEmptyEditor = false;
         for (const route of newRoutes) {
             const devices = route.requiresMachine ? [route.device] : [...new Set(['', route.device ?? ''])];
             for (const device of devices) {
@@ -79,8 +81,14 @@ const verify = async ([language, label]) => {
                 const testId = `${ackActionPrefix(route, device)}-run`;
                 const text = `ACK ${route.platform} ${device ? 'machine' : 'app'}`;
                 const code = route.flashBytes && route.flashBytes <= 8192 ? compactC(text) : source[language](text);
-                await typeIntoEditor(page, code);
                 const runOptions = page.getByTestId('bw-code-primary-run-options');
+                if (!device && !checkedEmptyEditor) {
+                    await typeIntoEditor(page, '');
+                    await runOptions.selectOption(testId);
+                    await page.locator(`[data-testid="${testId}"]:disabled`).waitFor();
+                    checkedEmptyEditor = true;
+                }
+                await typeIntoEditor(page, code);
                 if (await runOptions.count()) await runOptions.selectOption(testId);
                 const requestsBefore = compilerRequests.length;
                 // Require a new guest before accepting any bytes from the old VGA buffer.
@@ -132,10 +140,60 @@ const verify = async ([language, label]) => {
     } finally { await page.close(); }
 };
 
+// Use one page so a previous language's preferences and Controller session
+// are still present at each handoff.
+async function verifyGalleryHandoff () {
+    const page = await browser.newPage({locale: 'en-US', viewport: {width: 1280, height: 800}, serviceWorkers: 'block'});
+    page.setDefaultTimeout(45000);
+    await page.addInitScript(() => localStorage.setItem('bw-starter-v1-complete', '1'));
+    const dialogs = [];
+    page.on('dialog', async dialog => {
+        dialogs.push(dialog.message());
+        await dialog.dismiss();
+    });
+    const profile = 'bw-ack-in-app-linux68000-run';
+    const options = page.getByTestId('bw-code-primary-run-options');
+    const picker = page.getByTestId('bw-code-examples-picker');
+    const output = page.getByTestId('bw-serial-console')
+        .and(page.getByLabel('Linux Motorola 68000 console', {exact: true}));
+    try {
+        await page.goto(url, {waitUntil: 'domcontentloaded'});
+        await page.getByRole('tab', {name: 'Code', exact: true}).click();
+        for (const [language, lessonId, title, expected] of [
+            ['c', 'greeting', 'A first message', 'Hello, Brickwright!'],
+            ['pascal', 'rectangle-area', 'Area of a rectangle', '42'],
+            ['modula2', 'count-up', 'Count from one to five', '1\n2\n3\n4\n5']
+        ]) {
+            await selectCodeLanguage(page, languages[language]);
+            await options.selectOption(profile);
+            assert.equal(await options.inputValue(), profile);
+            await page.getByTestId('bw-code-examples-trigger').click();
+            await picker.getByRole('button', {name: title, exact: true})
+                .and(picker.getByTitle(`${language}-ack-in-app-linux68000-${lessonId}`, {exact: true})).click();
+            await picker.waitFor({state: 'hidden'});
+            assert.equal(await options.inputValue(), profile);
+            assert.equal(await page.getByTestId('bw-device-select').inputValue(), '');
+            const greenFlag = language === 'modula2';
+            const run = greenFlag ? page.getByTitle('Go', {exact: true}).first() : page.getByTestId(profile);
+            await run.click();
+            // gate-shapes-allow (EVENT-AS-STATE): each example has unique console text, so a previous run cannot satisfy this wait.
+            await output.filter({hasText: expected.replaceAll('\n', ' ')}).waitFor();
+            assert.equal((await output.innerText()).trim().split(/\r?\n/).map(line => line.trim()).join('\n'), expected);
+            assert.equal(await options.inputValue(), profile);
+            assert.deepEqual(dialogs, []);
+            console.log(JSON.stringify({language, lesson: lessonId, profile, greenFlag, output: expected}));
+        }
+    } finally { await page.close(); }
+}
+
 try {
-    const entries = Object.entries(languages).filter(([id]) => !filter.length || filter.includes(id));
-    assert.ok(entries.length, 'Pass valid language IDs');
-    for (const entry of entries) await verify(entry);
-    assert.ok(verified.size, 'No ACK targets were exercised');
-    for (const target of targetFilter) assert.ok(verified.has(target), `ACK target was not exercised: ${target}`);
+    if (galleryHandoff) {
+        await verifyGalleryHandoff();
+    } else {
+        const entries = Object.entries(languages).filter(([id]) => !filter.length || filter.includes(id));
+        assert.ok(entries.length, 'Pass valid language IDs');
+        for (const entry of entries) await verify(entry);
+        assert.ok(verified.size, 'No ACK targets were exercised');
+        for (const target of targetFilter) assert.ok(verified.has(target), `ACK target was not exercised: ${target}`);
+    }
 } finally { await browser.close(); }
