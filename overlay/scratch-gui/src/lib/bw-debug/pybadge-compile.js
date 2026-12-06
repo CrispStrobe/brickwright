@@ -3,7 +3,8 @@ import {remoteToolchainsAllowed} from '../distribution-policy.js';
 
 export const PYBADGE_BASIC_PROFILE = 'source:pybadge';
 export const PYBADGE_UART_SIM = 'software:pybadge-crispbasic-uart';
-const endpoint = process.env.BW_CRISPBASIC_PYBADGE_ENDPOINT || null;
+let endpoint = null;
+try { endpoint = process.env.BW_CRISPBASIC_PYBADGE_ENDPOINT || null; } catch { /* Unbundled browser. */ }
 
 export const pybadgeBasicRunAvailable = (device, toolchains = remoteToolchainsAllowed()) =>
     device === 'pybadge' && Boolean(endpoint) && toolchains;

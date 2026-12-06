@@ -4,6 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
 import {codeDocumentEditorClass} from './helpers/code-document-editor.mjs';
 import {conversionFailure} from '../overlay/scratch-gui/src/lib/bw-conversion-error.js';
 import {EventEmitter} from 'node:events';
@@ -15,6 +16,17 @@ import {PYBADGE_BASIC_PROFILE} from '../overlay/scratch-gui/src/lib/bw-debug/pyb
 import {KIM1_BASIC_PROFILE} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-basic.js';
 import {CALLIOPE_BASIC_PROFILE} from '../overlay/scratch-gui/src/lib/bw-debug/calliope-basic-firmware.js';
 import {MICROBIT_BASIC_SOURCE_PROFILE} from '../overlay/scratch-gui/src/lib/bw-debug/microbit-basic-firmware.js';
+
+test('optional PyBadge compiler imports when the browser has no process global', () => {
+    const moduleUrl = new URL('../overlay/scratch-gui/src/lib/bw-debug/pybadge-compile.js', import.meta.url);
+    execFileSync(process.execPath, ['--input-type=module', '--eval', `
+        import assert from 'node:assert/strict';
+        const moduleUrl = process.argv[1];
+        delete globalThis.process;
+        const {pybadgeBasicRunAvailable} = await import(moduleUrl);
+        assert.equal(pybadgeBasicRunAvailable('pybadge', true), false);
+    `, moduleUrl.href]);
+});
 
 const editorSource = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
 function between(source, start, end) {
