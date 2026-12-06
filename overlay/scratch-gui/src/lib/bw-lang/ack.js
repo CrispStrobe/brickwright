@@ -40,7 +40,7 @@ export const ACK_PLATFORMS = Object.freeze({
     cpm: {device: 'z80', cpu: 'i8080', abi: 'cpm', label: 'CP/M (8080)', format: 'com', execution: 'Native .COM'},
     msdos86: {device: 'i8086', cpu: 'i8086', abi: 'dos', label: 'DOS 8086', format: 'com', execution: 'Native .COM'},
     z80bench: {device: 'z80', cpu: 'i8080', abi: 'z80bench', label: 'Z80 bench ROM', format: 'bin', execution: 'Native ROM'},
-    z80native: {device: 'z80', cpu: 'z80', label: 'Z80 bench ROM (Z80 instructions)', format: 'bin',
+    z80native: {device: 'z80', cpu: 'z80', label: 'Z80 bench ROM (Z80)', format: 'bin',
         maxBytes: 0x8000, execution: 'Native Z80 ROM', languages: ['c', 'pascal', 'modula2']},
     ...Object.fromEntries(emTargets.map(platform => [platform, {
         device: null, label: `${platform.toUpperCase()} console`, format: 'out', maxBytes: ACK_EM_MAX_IMAGE_BYTES,

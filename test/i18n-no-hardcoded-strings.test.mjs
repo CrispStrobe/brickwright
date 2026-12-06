@@ -157,7 +157,7 @@ const PROPER_NOUN_LABELS = {
     // ACK's source-language name and its target labels, in the forms the other
     // compiler modules already admit ('Z80 bench ROM', 'RISC-V console'). The
     // Fortran DOS386 qualifier is prose and is translated in ack.js instead.
-    'lib/bw-lang/ack.js': new Set(['ACK BASIC', 'Algol 68S', 'CP/M (8080)', 'Z80 bench ROM', 'EMVM console',
+    'lib/bw-lang/ack.js': new Set(['ACK BASIC', 'Algol 68S', 'CP/M (8080)', 'Z80 bench ROM', 'Z80 bench ROM (Z80)', 'EMVM console',
         'Linux 68K console', 'FreeDOS 386 (DPMI)', 'PC/XT boot floppy']),
     'lib/bw-lang/cowgol-compile.js': new Set(['Z80 bench', 'RISC-V console', 'Ben Eater 6502',
         'Arduino Uno', 'ATmega328P', 'Arduino Nano', 'ATmega168P']),
