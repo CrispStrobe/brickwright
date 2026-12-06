@@ -14,6 +14,7 @@ import {createLdebugMachine, ldebugDownload, ldebugManual} from './ldebug-dos.js
 import {createRelayRoomMachine, frotzDosZip, relayRoomProject, relayRoomRevision, relayRoomZip} from './relay-room.js';
 import {gwBasicProfile} from '../bw-matrix/code-languages.js';
 import {gwBasicCode} from './gwbasic-dos.js';
+import {localSpectrumMedia} from './local-spectrum.js';
 import {mikeosBasicCode} from './mikeos-basic.js';
 import {elksBootFloppy, elksCompilerDisk, elksDesmetCode, prepareElksDesmetFloppy, verifySavedElksDesmet} from './elks-desmet-c.js';
 import {createTinyasmMachine, readTinyasmCode, tinyasmDownloadUrl, tinyasmLicenseUrl} from './tinyasm-dos.js';
@@ -38,7 +39,8 @@ import {parseTaliRecovery} from './tali-recovery.js';
 import {PICOBB_FLASH} from './pico-basic-flash.js';
 
 const mediaInfo = makeT({
-    en: {chip8Player: 'Open the saved HTML file in a browser. Press D or Right Arrow to move the marker.',
+    en: {localSpectrum48: 'Local ZX Spectrum 48K', localSpectrum128: 'Local ZX Spectrum 128K',
+        chip8Player: 'Open the saved HTML file in a browser. Press D or Right Arrow to move the marker.',
         cpmWorkbench: 'At A> in Controller, try DIR, TYPE GUIDE.TXT, HELLO or SIEVE. A fresh launch restores drive A.',
         edrDos: 'Try VER, DIR or TYPE in Controller. Use Save image to keep your work. To reopen it, select the saved floppy under this info button and click Run.',
         mikeosBasic: 'Edit and run BASIC in Code, then answer its prompt in Controller. Save image exports your floppy. Select it here and run to reopen its BASIC source.',
@@ -64,7 +66,8 @@ const mediaInfo = makeT({
         ubasic: 'Open the sample in BAS. Edit the program and run it again to see the new output in Controller.',
         picoLogoHello: 'Run the compiled Logo application and read its greeting in Controller.',
         picoLogoParcel: 'Type blue or gold at each prompt in the Controller terminal.'},
-    de: {chip8Player: 'Öffne die gespeicherte HTML-Datei in einem Browser. Drücke D oder Pfeil rechts, um die Markierung zu bewegen.',
+    de: {localSpectrum48: 'Lokaler ZX Spectrum 48K', localSpectrum128: 'Lokaler ZX Spectrum 128K',
+        chip8Player: 'Öffne die gespeicherte HTML-Datei in einem Browser. Drücke D oder Pfeil rechts, um die Markierung zu bewegen.',
         cpmWorkbench: 'Gib bei A> im Controller DIR, TYPE GUIDE.TXT, HELLO oder SIEVE ein. Ein Neustart stellt Laufwerk A wieder her.',
         edrDos: 'Probiere im Controller VER, DIR oder TYPE. Speichere deine Arbeit mit „Abbild speichern“. Wähle zum Öffnen die gespeicherte Diskette hier aus und klicke auf „Starten“.',
         mikeosBasic: 'Bearbeite und starte BASIC im Code-Tab. Antworte dann im Controller. Exportiere die Diskette mit „Abbild speichern“. Wähle sie hier aus und starte sie, um den BASIC-Quelltext wieder zu öffnen.',
@@ -464,7 +467,8 @@ export const libraryMedia = [
     {...picoLogoMedia, id: 'pico-logo-hello', title: 'Pico Logo · Hello', manifestFile: 'hello.json',
         infoKey: 'picoLogoHello'},
     {...picoLogoMedia, id: 'pico-logo-parcel', title: 'Pico Logo · Parcel', manifestFile: 'parcel.json',
-        infoKey: 'picoLogoParcel'}
+        infoKey: 'picoLogoParcel'},
+    ...localSpectrumMedia
 ];
 
 export async function readMediaManifest (url, {signal} = {}) {
