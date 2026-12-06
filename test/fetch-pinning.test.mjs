@@ -968,6 +968,20 @@ const CENSUS = [
         why: 'The desktop checks the size and SHA-256 before returning the reviewed ZIP.'
     })),
     {
+        file: 'services/pascal-variants/p5/stage.py',
+        kind: 'raw',
+        text: 'raw.githubusercontent.com/samiam95124/Pascal-P5/{P5_REVISION}/source/{name}',
+        class: 'content-hash',
+        why: 'P5_REVISION is a fixed commit and obtain() checks each source file against SOURCE_HASHES before it is moved into place.'
+    },
+    {
+        file: 'services/pascal-variants/p5/stage.py',
+        kind: 'release',
+        text: 'github.com/CrispStrobe/ack/releases/download/brickwright-wasm-{revision}/ack-wasm.zip',
+        class: 'content-hash',
+        why: 'The release asset is fetched by name, but obtain() checks the archive against its reviewed SHA-256 (BOOTSTRAP_ZIP) before use, and its manifest against HOST_LOCK.'
+    },
+    {
         file: 'overlay/scratch-gui/src/lib/bw-machines/alice-pascal.js',
         kind: 'raw',
         text: 'raw.githubusercontent.com/DosWorld/alicepascal/f71afb62f4f41725c157efb8e6c4f1dab8bbbee5/',
