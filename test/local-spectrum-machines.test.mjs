@@ -12,10 +12,18 @@ const romBytes = new Uint8Array(16384);
 const editorRom = new Uint8Array(16384);
 // At reset, select ROM page 1 using port $7FFD; execution resumes at address 7.
 editorRom.set([0x01, 0xfd, 0x7f, 0x3e, 0x10, 0xed, 0x79]);
-// Paint a red border then halt. 48K starts at zero and 128K continues at seven.
-const borderProgram = [0x3e, 0x02, 0xd3, 0xfe, 0x76];
-romBytes.set(borderProgram);
-romBytes.set(borderProgram, 7);
+// The 48K reset jumps to the same entry reached after the 128K ROM switch.
+romBytes.set([0xc3, 0x07, 0x00]);
+romBytes.set([
+    0xf3,                    // DI
+    0x3e, 0xff, 0x37,        // LD A,$FF and SCF for LD-BYTES
+    0xdd, 0x21, 0x00, 0x90,  // LD IX,$9000
+    0x11, 0x01, 0x00,        // LD DE,1
+    0xcd, 0x56, 0x05,        // CALL $0556
+    0x3a, 0x00, 0x90,        // LD A,($9000)
+    0xd3, 0xfe, 0x76         // OUT ($FE),A and HALT
+], 7);
+romBytes[0x0556] = 0xc9; // RET when no tape trap is active.
 const rom = new File([romBytes], 'basic.rom');
 const editor = new File([editorRom], 'editor.rom');
 const localItems = libraryMedia.filter(item => item.localSpectrum);
@@ -29,7 +37,7 @@ test('the local Spectrum entries require the right ROM files and make tape optio
 });
 
 for (const [item, files] of [[spectrum48, [rom, tapeFile]], [spectrum128, [editor, rom, tapeFile]]]) {
-    test(`local ${item.machine} files boot through Machines and publish the guest picture`, async t => {
+    test(`local ${item.machine} files boot through Machines, read the tape and publish the guest picture`, async t => {
         const {config, fetcher} = await readLocalSpectrum(item, files);
         const {mode, activated, detail} = await runMachineConfig(config, {fetcher, dispatch () {}});
         assert.equal(mode, 'functional');
@@ -51,6 +59,7 @@ for (const [item, files] of [[spectrum48, [rom, tapeFile]], [spectrum128, [edito
             const target = window.__benchTarget;
             target.run();
             target.runFor(200_000_000);
+            assert.deepEqual(target.readMem('mem', 0x9000, 1), Uint8Array.of(0x42));
             const frame = runner.video();
             assert.deepEqual([...frame.rgba.subarray(0, 4)], [205, 0, 0, 255]);
         } finally { runner.destroy(); }
@@ -74,4 +83,14 @@ test('missing ROMs, incomplete tapes and cancelled selection never create a laun
     await assert.rejects(readLocalSpectrum(spectrum48, [cancelledRom], abort.signal), {name: 'AbortError'});
     const {config} = await readLocalSpectrum(spectrum48, [rom]);
     assert.deepEqual(Object.keys(config.slots), ['rom']);
+});
+
+test('local Spectrum tape intake reports which TAP block has a bad checksum', async () => {
+    const badBlock = Uint8Array.of(3, 0, 0xff, 0x42, 0);
+    for (const [item, roms] of [[spectrum48, [rom]], [spectrum128, [editor, rom]]]) {
+        const firstBad = new File([badBlock, tape], 'first-bad.tap');
+        const secondBad = new File([tape, badBlock], 'second-bad.tap');
+        await assert.rejects(readLocalSpectrum(item, [...roms, firstBad]), /TAP block 1.*bad checksum/);
+        await assert.rejects(readLocalSpectrum(item, [...roms, secondBad]), /TAP block 2.*bad checksum/);
+    }
 });

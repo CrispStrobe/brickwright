@@ -45,6 +45,15 @@ export async function readLocalSpectrum(item, selectedFiles, signal) {
             if (!blocks.length || payloadLength !== bytes.length) {
                 throw new Error('Choose a complete Spectrum TAP tape image.');
             }
+            let offset = 0;
+            for (const [index, {flag, data}] of blocks.entries()) {
+                // The raw block holds a two-byte length, the flag, payload and checksum.
+                const checksum = bytes[offset + data.length + 3];
+                if (data.reduce((xor, byte) => xor ^ byte, flag ^ checksum) !== 0) {
+                    throw new Error(`Spectrum TAP block ${index + 1} has a bad checksum.`);
+                }
+                offset += data.length + 4;
+            }
         }
         const url = `local-media:spectrum.${input.slot}`;
         slots[input.slot] = {url};

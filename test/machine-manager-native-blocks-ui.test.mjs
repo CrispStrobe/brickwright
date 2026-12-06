@@ -955,7 +955,7 @@ test('a cancelled circuit-open leaves Machines available for another run', async
     assert.equal(errors.mock.callCount(), 0, 'successful dismissal should end state updates');
 });
 
-test('restricted Machines can boot a local 128K Spectrum with both selected ROMs', async t => {
+test('restricted Machines can boot a local 128K Spectrum after replacing a bad tape', async t => {
     const key = 'BW_REMOTE_MACHINE_IMAGES_POLICY';
     const previous = process.env[key];
     process.env[key] = 'deny';
@@ -975,8 +975,8 @@ test('restricted Machines can boot a local 128K Spectrum with both selected ROMs
     try {
         const row = renderer.root.findByProps({'data-machine-media': 'local-zx128'});
         const run = () => row.findAllByType('button').find(button => button.props.children === 'Run');
-        const choose = (slot, bytes) => row.findByProps({'data-testid': `bw-mm-zx128-${slot}`})
-            .props.onChange({target: {files: [new File([bytes], `${slot}.rom`)]}});
+        const choose = (slot, bytes, extension = 'rom') => row.findByProps({'data-testid': `bw-mm-zx128-${slot}`})
+            .props.onChange({target: {files: [new File([bytes], `${slot}.${extension}`)]}});
         const editor = new Uint8Array(16384).fill(0x12);
         const basic = new Uint8Array(16384).fill(0x34);
         assert.equal(run().props.disabled, true);
@@ -984,9 +984,18 @@ test('restricted Machines can boot a local 128K Spectrum with both selected ROMs
         assert.equal(run().props.disabled, true);
         act(() => choose('rom1', basic));
         assert.equal(run().props.disabled, false);
+        act(() => choose('tape', Uint8Array.of(3, 0, 0xff, 0x42, 0), 'tap'));
+        await act(async () => { await run().props.onClick(); });
+        assert.deepEqual(boot, []);
+        assert.match(renderer.root.findByProps({'data-testid': 'bw-mm-status'}).props.children,
+            /TAP block 1.*bad checksum/);
+        assert.equal(run().props.disabled, false);
+
+        const tape = Uint8Array.of(3, 0, 0xff, 0x42, 0xbd);
+        act(() => choose('tape', tape, 'tap'));
         await act(async () => { await run().props.onClick(); });
         assert.equal(boot.length, 1);
         assert.equal(boot[0].spectrum.kind, 'zx128');
-        assert.deepEqual(boot[0].spectrum.entries, {rom0: editor, rom1: basic});
+        assert.deepEqual(boot[0].spectrum.entries, {rom0: editor, rom1: basic, tape});
     } finally { renderer.unmount(); }
 });
