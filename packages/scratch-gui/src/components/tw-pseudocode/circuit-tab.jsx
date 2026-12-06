@@ -1901,9 +1901,34 @@ class CircuitTab extends React.Component {
 
     handleCircuitFileLoaded = () => {
         this._cancelPendingExamples();
+        this._codeExampleBench = null;
+        const extracted = window.__bwMachineExtracted;
+        const clearMachine = ['eater6502', 'z80', 'i8086'].includes(extracted?.kind);
+        const pending = window.__bwPendingMedia;
+        const media = pending?.detail;
+        // A raw ROM can inherit the circuit's map. A guest with its own
+        // machine or disk can keep running if it has no board attached.
+        const independentRunner = !this.state.board && ['running', 'paused', 'stepping'].includes(this._lastDebugPhase);
+        const usesExtractedMap = clearMachine && !independentRunner && (!pending ||
+            ((media?.kind || media?.target) === extracted.kind &&
+                (pending.type === 'asm' || media.slotId === 'rom') && !media.profile && !media.spectrum &&
+                !media.machineConfig6502 && !media.machineConfigZ80 && !media.machineConfig8086));
+        const retireRunner = Boolean(this.state.board || usesExtractedMap || media?.wiredZ80Board ||
+            media?.wired6502Board || media?.wiredExample || media?.asmBlink?.board);
+        if (clearMachine) delete window.__bwMachineExtracted;
+        if (retireRunner) {
+            delete window.__bwPendingMedia;
+            media?.bootCompletion?.cancel?.();
+        }
+        if (retireRunner || clearMachine) {
+            window.dispatchEvent(new CustomEvent('bw-circuit-file-replaced', {
+                detail: {vm: this.props.vm, retireRunner}
+            }));
+        }
         // The Designer has already applied the file. Drop the old declarative
         // input so a remount restores the file instead of replaying the gallery.
-        this.setState({circuitData: null, loadingExample: null, examplesError: null});
+        this.setState({circuitData: null, loadingExample: null, examplesError: null,
+            machineBooted: Boolean(window.__bwMachineExtracted || window.__bwPendingMedia)});
     };
 
     handleWiredBootReady = (data, board, result) => {
@@ -2748,6 +2773,8 @@ class CircuitTab extends React.Component {
      *  takes its own back (task B8). */
     handleRunnerGone () {
         this.releaseEsp32S040Input();
+        this._lastDebugRunner = null;
+        this._lastDebugPhase = null;
         if (this.state.board === null && this.state.debugState === null) return;
         this._markReactUpdate('host:runner-state');
         this.clearDesignerRunner();

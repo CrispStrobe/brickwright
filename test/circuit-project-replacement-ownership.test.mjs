@@ -28,6 +28,7 @@ import {scopeAfter} from './helpers/js-scope.mjs';
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const tabPath = 'overlay/scratch-gui/src/components/tw-pseudocode/circuit-tab.jsx';
 const source = read(tabPath);
+const debuggerSource = read('overlay/scratch-gui/src/components/tw-pseudocode/debug-panel.jsx');
 const loader = read('overlay/scratch-gui/src/lib/bw-project-load.js');
 const scout = readFileSync(new URL('../overlay/scratch-gui/static/circuit-cad/scout-encoder.sb3', import.meta.url));
 const circuitKey = 'bw-circuit-autosave';
@@ -79,7 +80,7 @@ function fixture (t, candidate = source, {commit = bundle.commitBrickwrightInspe
     const vm = {runtime, loadProject: async input => { await f.onVmLoad(input); }};
     const host = {props: {vm, isVisible: false}, _boxRef: {current: null}, _designerShown: true,
         state: {circuit: model}, _Circuit: Circuit, _markReactUpdate () {},
-        setState (patch) { Object.assign(this.state, patch); f.onStateChange?.(); },
+        setState (patch) { Object.assign(this.state, typeof patch === 'function' ? patch(this.state) : patch); f.onStateChange?.(); },
         activateCp1Circuit () { return false; }, _onCardiacCodeSelection () {}};
     // Execute the real constructor's ownership capture, without mounting unrelated
     // UI portals. Removing it must not silently create an already-owned fixture.
@@ -97,8 +98,8 @@ function fixture (t, candidate = source, {commit = bundle.commitBrickwrightInspe
             autosave.getCircuitProjectGeneration));
     host._cancelPendingExamples = new Function(
         scopeAfter(candidate, '_cancelPendingExamples = () => {').slice(1, -1)).bind(host);
-    host.handleCircuitFileLoaded = new Function(
-        scopeAfter(candidate, 'handleCircuitFileLoaded = () => {').slice(1, -1)).bind(host);
+    host.handleCircuitFileLoaded = new Function('window', 'CustomEvent',
+        scopeAfter(candidate, 'handleCircuitFileLoaded = () => {').slice(1, -1)).bind(host, browser, CustomEvent);
     const start = candidate.indexOf('        if (prevProps.isVisible && !this.props.isVisible && !this._boxRef.current');
     const end = candidate.indexOf('        this._designerShown =', start);
     assert.ok(start >= 0 && end > start, 'the actual Circuit hide flush is identifiable');
@@ -122,6 +123,128 @@ function fixture (t, candidate = source, {commit = bundle.commitBrickwrightInspe
             autosave.readCircuitOwner, autosave.getCircuitProjectGeneration)};
     return f;
 }
+
+function bindCircuitDebugger (f, {media, machine, runner}) {
+    const callback = new Function('event', scopeAfter(debuggerSource, '_onCircuitFileReplaced = event => {').slice(1, -1));
+    f.host.releaseEsp32S040Input = () => {};
+    for (const method of ['handleRunnerGone', 'clearDesignerRunner']) {
+        f.host[method] = new Function(scopeAfter(source, `${method} () {`).slice(1, -1));
+    }
+    const panel = {
+        props: {vm: f.vm},
+        state: {kind: 'z80', machineConfig: machine?.config, runner, ui: {phase: 'running'}},
+        _bootMedia: media,
+        _lastMediaDetail: media,
+        _teardownRunner () {
+            f.host.handleRunnerGone();
+            this.state.runner?.destroy();
+            this.tornDown = true;
+        },
+        syncDeviceKind () {},
+        setState (patch, after) { Object.assign(this.state, patch); after?.(); }
+    };
+    f.browser.addEventListener('bw-circuit-file-replaced', event => callback.call(panel, event));
+    if (machine) f.browser.__bwMachineExtracted = machine;
+    if (media) f.browser.__bwPendingMedia = {type: 'media', detail: media};
+    f.host.state.machineBooted = true;
+    return panel;
+}
+
+test('opening a circuit file stops the wired debugger and retires its pending firmware replay', t => {
+    const f = fixture(t);
+    let disposed = 0;
+    let cancelled = 0;
+    const media = {kind: 'z80', slotId: 'rom', wiredZ80Board: f.model.board,
+        bootCompletion: {cancel: () => { cancelled++; }}};
+    const machine = {kind: 'z80', config: {regions: [{kind: 'rom', start: 0, end: 0x7fff}]}};
+    const panel = bindCircuitDebugger(f, {media, machine, runner: {destroy: () => { disposed++; }}});
+    f.host.state.board = f.model.board;
+    f.host._lastDebugPhase = 'running';
+    f.host._lastDebugRunner = panel.state.runner;
+    f.host._codeExampleBench = {};
+    let nextFrame;
+    let replays = 0;
+    f.browser.addEventListener('bw-machine-media-load', () => { replays++; });
+    const replay = new Function('pending', 'window', 'CustomEvent', 'requestAnimationFrame',
+        scopeAfter(source, 'replayPendingMedia (pending) {').slice(1, -1));
+    replay(f.browser.__bwPendingMedia, f.browser, CustomEvent, callback => { nextFrame = callback; });
+    f.host.handleCircuitFileLoaded();
+    nextFrame();
+    assert.equal(disposed, 1);
+    assert.equal(cancelled, 1);
+    assert.equal(replays, 0);
+    assert.equal(f.host._codeExampleBench, null);
+    assert.equal(f.host._lastDebugRunner, null);
+    assert.equal(f.host._lastDebugPhase, null);
+    assert.equal(f.host.state.board, null);
+    assert.equal(f.host.state.machineBooted, false);
+    assert.equal(f.browser.__bwPendingMedia, undefined);
+    assert.equal(f.browser.__bwMachineExtracted, undefined);
+    assert.equal(panel._bootMedia, null);
+    assert.equal(panel._lastMediaDetail, null);
+    assert.equal(panel.state.machineConfig, null);
+    assert.equal(panel.state.ui.phase, 'idle');
+});
+
+for (const [label, machine, media] of [
+    ['a pending extracted Z80 ROM', {kind: 'z80', config: {}}, {kind: 'z80', slotId: 'rom'}],
+    ['the extracted map without a ROM', {kind: 'eater6502', config: {}}, undefined],
+    ['a pending explicitly wired 8086 example', undefined, {kind: 'i8086', slotId: 'rom', wiredExample: true}]
+]) {
+    test(`opening a circuit file retires ${label} even before a runner is attached`, t => {
+        const f = fixture(t);
+        const panel = bindCircuitDebugger(f, {media, machine});
+        f.host.handleCircuitFileLoaded();
+        assert.equal(panel.tornDown, true);
+        assert.equal(panel._lastMediaDetail, null);
+        assert.equal(f.browser.__bwPendingMedia, undefined);
+        assert.equal(f.host.state.machineBooted, false);
+    });
+}
+
+for (const [label, media, phase] of [
+    ['virtual Z80 CP/M', {kind: 'z80', slotId: 'com', profile: 'cpm'}, 'attaching'],
+    ['virtual 8086 ROM', {kind: 'i8086', slotId: 'rom'}, 'running']
+]) {
+    test(`opening a circuit file clears the old map and preserves the ${label} guest`, t => {
+        const f = fixture(t);
+        f.host._lastDebugPhase = phase;
+        const machine = {kind: media.kind, config: {}};
+        const runner = {destroy: () => assert.fail('an independent guest was stopped')};
+        const panel = bindCircuitDebugger(f, {media, machine, runner});
+        f.browser.dispatchEvent(new CustomEvent('bw-circuit-file-replaced', {detail: {vm: {}, retireRunner: true}}));
+        assert.equal(panel.state.machineConfig, machine.config);
+
+        f.host.handleCircuitFileLoaded();
+        assert.equal(panel.state.runner, runner);
+        assert.equal(panel._bootMedia, media);
+        assert.equal(panel.state.machineConfig, null);
+        assert.equal(f.browser.__bwMachineExtracted, undefined);
+        assert.equal(f.browser.__bwPendingMedia.detail, media);
+        assert.equal(f.host.state.machineBooted, true);
+    });
+}
+
+test('a replaced wired 8086 example cancels while checking ROM compatibility', async t => {
+    const f = fixture(t);
+    const media = {kind: 'i8086', slotId: 'rom', wiredExample: true, bytes: Uint8Array.of(0x90)};
+    const panel = bindCircuitDebugger(f, {media, machine: {kind: 'i8086', config: {}}});
+    panel._lastMediaDetail = null;
+    panel._ownsCodeMedia = () => true;
+    const helpers = Promise.withResolvers();
+    const body = scopeAfter(debuggerSource, 'async _bootFromMedia (e) {');
+    const importSite = "import('../../lib/bw-debug/i8086-media-hardware.js')";
+    assert.ok(body.includes(importSite));
+    const boot = new Function('window', 'loadHardware', 'confirmAsync',
+        `return async function (e) ${body.replace(importSite, 'loadHardware()')};`)(
+        f.browser, () => helpers.promise, () => assert.fail('obsolete ROM prompted for a target'));
+    const pending = boot.call(panel, {detail: media});
+    assert.equal(panel._lastMediaDetail, media, 'the media request entered the hardware import');
+    f.host.handleCircuitFileLoaded();
+    helpers.resolve({isI8086Rom: () => true, i8086CanUseBreadboard: () => false});
+    assert.equal(await pending, false);
+    assert.equal(panel.state.ui.phase, 'idle');
+});
 
 function acceptedScout (f) {
     const ids = f.model.parts.map(part => part.id);
