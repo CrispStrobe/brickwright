@@ -156,7 +156,11 @@ export async function runMachineConfig(config, opts = {}) {
     }
     if (bm.cpmLaunch) detail.cpmLaunch = bm.cpmLaunch;
     if (bm.cpmFiles) detail.cpmFiles = bm.cpmFiles;
-    if (bm.spectrum) detail.spectrum = bm.spectrum;
+    if (opts.autoLoadOpenSe && (bm.spectrum?.kind !== 'zx48' || !bm.spectrum.entries.tape)) {
+        throw new Error('OpenSE BASIC startup requires a Spectrum 48K tape.');
+    }
+    if (bm.spectrum) detail.spectrum = opts.autoLoadOpenSe
+        ? {...bm.spectrum, autoLoadOpenSe: true} : bm.spectrum;
     if (bm.sdImage) detail.sdImage = bm.sdImage;
     if (bm.picoWakeOnPrompt) detail.picoWakeOnPrompt = true;
     if (bm.picoConvertEol) detail.picoConvertEol = true;

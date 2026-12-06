@@ -12,6 +12,7 @@ import {ESP8266_BASIC_RUN_ACTION} from '../bw-debug/esp8266-basic-firmware.js';
 import {AVR_BASIC_DEVICES, AVR_BASIC_RUN_ACTION} from '../bw-debug/avr-basic-firmware.js';
 import {CALLIOPE_BASIC_RUN_ACTION} from '../bw-debug/calliope-basic-firmware.js';
 import {MICROBIT_BASIC_FIRMWARE_ACTION, MICROBIT_BASIC_RUN_ACTION} from '../bw-debug/microbit-basic-firmware.js';
+import {OPENSE_BASIC_PROFILE} from '../bw-machines/opense-code.js';
 import {C8051_PARTS, C8051_ROUTES, routeLabel, routeRequirement, routeReadiness} from './c8051-routes.js';
 import {pascualTranslatorPath} from '../bw-lang/pascual-export.js';
 
@@ -99,6 +100,11 @@ export const compilerMatrix = Object.freeze([
             .some(target => routeReadiness(route.id, {target}, {localSdcc}).ready),
         requirement: routeRequirement(route.id)
     })),
+    {label: basicProfileName(OPENSE_BASIC_PROFILE), machine: 'ZX Spectrum 48K', device: 'zx48',
+        execution: 'Run in Controller or download TAP',
+        available: environment => basicProfileAvailable(basicProfilesFor('zx48')
+            .find(profile => profile.id === OPENSE_BASIC_PROFILE), environment),
+        requirement: 'On-demand zmakebas WebAssembly and OpenSE BASIC ROM'},
     {label: 'CrispBASIC', machine: 'Scratch stage / In-app', execution: 'WASM interpreter', available: () => true,
         requirement: 'Built in'},
     {label: 'CrispBASIC', machine: 'Raspberry Pi Pico', device: 'pico', execution: 'PicoBB firmware and portable BASIC library',
