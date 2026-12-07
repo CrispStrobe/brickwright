@@ -2,16 +2,17 @@
 // Copyright (c) 2026 Brickwright contributors
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,mkdir,writeFile,readFile,rm,rename,symlink} from 'node:fs/promises';
+import {mkdtemp,mkdir,writeFile,readFile,realpath,rm,rename,symlink} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join,dirname} from 'node:path';
 import {createHash} from 'node:crypto';
 import {freezeResourceProfile} from '../scripts/lib/spike-resource-profile.mjs';
 import {syntheticProfile} from './helpers/spike-profile-fixture.mjs';
 const sha=b=>createHash('sha256').update(b).digest('hex');
+// Temp roots are real paths: the freezer resolves its source (macOS's /var is a symlink).
 test('compiled NuttX templates relocate without loading retained source types again',async()=>{
     for(const seed of [false,true]){
-        const root=await mkdtemp(join(tmpdir(),'bw-profile-compiled-'));try{
+        const root=await realpath(await mkdtemp(join(tmpdir(),'bw-profile-compiled-')));try{
             const {source,manifest}=await syntheticProfile(root,'nuttx',{seed,compiled:true});
             const resources=join(root,'resources');await mkdir(resources);
             const output=join(resources,'nuttx');
@@ -35,7 +36,7 @@ test('compiled NuttX templates relocate without loading retained source types ag
     }
 });
 for(const kind of ['guest','nuttx'])test(`${kind} profile freezes exact mappings and hash cascade, then relocates`,async()=>{
-    const root=await mkdtemp(join(tmpdir(),'bw-profile-'));try{
+    const root=await realpath(await mkdtemp(join(tmpdir(),'bw-profile-')));try{
         const {source,manifest}=await syntheticProfile(root,kind,{seed:kind==='nuttx'});
         const resources=join(root,'resources');await mkdir(resources);
         const output=join(resources,kind);const original=await readFile(join(source,'manifest.json'));
@@ -58,7 +59,7 @@ for(const kind of ['guest','nuttx'])test(`${kind} profile freezes exact mappings
 });
 test('freezer rejects digest damage, unknown declarations, scripts, seed geometry and missing helper',async()=>{
     for(const failure of ['digest','unknown','scenario','seed','helper','notice']){
-        const root=await mkdtemp(join(tmpdir(),'bw-profile-reject-'));try{
+        const root=await realpath(await mkdtemp(join(tmpdir(),'bw-profile-reject-')));try{
             const {source,manifest}=await syntheticProfile(root,'nuttx',{seed:true});
             if(failure==='digest')await writeFile(join(source,'models.cs'),'changed bytes');
             if(failure==='unknown')manifest['private.bin']='0'.repeat(64);
@@ -75,7 +76,7 @@ test('freezer rejects digest damage, unknown declarations, scripts, seed geometr
     }
 });
 test('freezer rejects linked artifacts and escapes before copying',async()=>{
-    const root=await mkdtemp(join(tmpdir(),'bw-profile-links-'));try{
+    const root=await realpath(await mkdtemp(join(tmpdir(),'bw-profile-links-')));try{
         const {source}=await syntheticProfile(root,'guest');const resources=join(root,'resources');await mkdir(resources);
         const file=join(source,'arena-demo.repl');await rename(file,join(root,'outside'));await symlink(join(root,'outside'),file);
         await assert.rejects(freezeResourceProfile('guest',source,join(resources,'guest'),resources),/regular file/);
@@ -84,7 +85,7 @@ test('freezer rejects linked artifacts and escapes before copying',async()=>{
 });
 
 test('a profile frozen with the earlier bare relative platform path re-freezes to the anchored path',async()=>{
-    const root=await mkdtemp(join(tmpdir(),'bw-profile-legacy-'));try{
+    const root=await realpath(await mkdtemp(join(tmpdir(),'bw-profile-legacy-')));try{
         const {source}=await syntheticProfile(root,'nuttx',{seed:true,compiled:true});
         const resources=join(root,'resources');await mkdir(resources);
         const first=join(resources,'nuttx');
