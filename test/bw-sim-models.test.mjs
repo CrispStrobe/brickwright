@@ -67,9 +67,9 @@ test('every model in the list is a shipped file that compiles cleanly, motors an
             // the hubless bench's is `lab` words, which need no DEVICE.
             const source = readFileSync(program, 'utf8');
             if (rcx) assert.match(source, /^task main\(\)\s*$/m, entry.example);
-            // The EV3's example is DEVICE EV3 text; the NXT's, legonxt blocks.
+            // The EV3 uses DEVICE EV3 and the NXT uses device-independent nxt words.
             else if (mindstorms && mindstorms.profile === 'ev3') assert.match(source, /^DEVICE EV3\s*$/m, entry.example);
-            else if (mindstorms) assert.deepEqual(JSON.parse(source).extensions, ['legonxt'], entry.example);
+            else if (mindstorms) assert.match(source, /^\s+nxt setup touch sensor /m, entry.example);
             else if (entry.file === 'motor-bench.ldr') assert.match(source, /^\s+lab run motor A /m, entry.example);
             // The radio hubs' examples are the LEGO extensions' words (lib/legoHubsDialect.js), which need no DEVICE.
             else if (mechanism.hubs.some(h => ['technic-hub', 'boost-move-hub', 'wedo2'].includes(h.profile))) {

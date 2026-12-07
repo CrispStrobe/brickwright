@@ -45,6 +45,7 @@ test('an empty registry delegates byte-for-byte to the existing implementation',
 
 test('discovers, connects, writes and receives a notification', async () => {
     let sink = null;
+    let closeTransport = null;
     let connected = 0;
     let disconnected = 0;
     const writes = [];
@@ -57,6 +58,7 @@ test('discovers, connects, writes and receives a notification', async () => {
         }],
         connect: () => { connected++; },
         disconnect: () => { disconnected++; },
+        setTransportClose: close => { closeTransport = close; },
         onWrite: (uuid, bytes, withResponse) => writes.push({uuid, bytes: [...bytes], withResponse}),
         setNotificationSink: value => { sink = value; }
     }));
@@ -85,7 +87,9 @@ test('discovers, connects, writes and receives a notification', async () => {
 
     let closed = false;
     device.addEventListener('gattserverdisconnected', () => { closed = true; });
-    server.disconnect();
+    assert.equal(typeof closeTransport, 'function');
+    closeTransport();
+    assert.equal(closeTransport, null);
     assert.equal(disconnected, 1);
     assert.equal(closed, true);
 });

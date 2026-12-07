@@ -1,5 +1,15 @@
 # Brickwright roadmap
 
+
+## ZX Spectrum Controller keyboard — 2026-12-06
+
+The keyboard maps supported host punctuation to Spectrum Symbol Shift
+chords and respects layout-aware Latin letters. Arrow keys, Alt for Symbol
+Shift, and Esc for Break are available. The [headless regression](test/machine-console-window-blur.test.mjs)
+types a BASIC expression through the Controller input path and checks the
+result on the current Board pin. TZX and snapshot intake are tracked
+separately in [the Spectrum media lane](lanes/2026-12-06-spectrum-picker-tape-snapshot.md).
+
 ## Permissive Logo runtime and compiler programme — 2026-12-03
 
 See the [Logo language plan](docs/LOGO-LANGUAGE-PLAN.md) and

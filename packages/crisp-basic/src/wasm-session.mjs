@@ -288,15 +288,14 @@ export class WasmSession {
             if (typeof host[name] !== 'function') throw new TypeError(`Simulation host requires ${name}()`);
             methods[name] = host[name].bind(host);
         }
-        // Version-1 adapters remain usable for their original operations. A
-        // missing toggle is an explicit domain refusal, never a sensed-read
-        // approximation of a latch. Supplied methods must still be callable.
-        if ('digitalToggle' in host) {
-            const toggle = host.digitalToggle;
-            if (typeof toggle !== 'function') throw new TypeError('Simulation host digitalToggle must be a function');
-            methods.digitalToggle = toggle.bind(host);
-        } else {
-            methods.digitalToggle = () => { throw new SimulationError('unavailable', 'Host does not implement digitalToggle'); };
+        // Original adapters may omit the newer optional operations.
+        for (const name of ['digitalToggle', 'i2cByte', 'serialTransfer', 'serialResult']) {
+            if (!(name in host)) {
+                methods[name] = () => { throw new SimulationError('unavailable', `Host does not implement ${name}`); };
+                continue;
+            }
+            if (typeof host[name] !== 'function') throw new TypeError(`Simulation host ${name} must be a function`);
+            methods[name] = host[name].bind(host);
         }
         if (host.state === 'disposed') throw new Error('Simulation host is already disposed');
         active.simulationMethods = methods;
@@ -339,10 +338,19 @@ export class WasmSession {
             case 4: return host.delay(first);
             case 5: return host.millis();
             case 6: return host.digitalToggle(first);
+            case 7: return host.i2cByte(first >> 8, first & 255, second);
+            case 8: return host.i2cByte(first >> 8, first & 255, second >> 8, second & 255);
+            case 9: return host.serialTransfer('i2c', first, second);
+            case 10: return host.serialTransfer('spi', first, second);
+            case 11: return host.serialResult(first);
             }
         }).then(value => {
             if (!current()) return;
-            const scalar = [1, 2, 4, 6].includes(event.operation) && value === undefined ? 0 : value;
+            let scalar = [1, 2, 4, 6].includes(event.operation) && value === undefined ? 0 : value;
+            if (event.operation >= 7 && event.operation <= 9) {
+                if (value === -3) scalar = 256;
+                if (value === -4) scalar = 257;
+            }
             if (!validSimulationValue(event.operation, scalar)) {
                 fail('Simulation host returned an invalid result');
                 return;

@@ -7,8 +7,8 @@
 // wrapper (lib/virtual-hub/bt-classic-registry.js, installed at boot) hands their socket to the
 // Lab's "Virtual EV3" / "Virtual NXT" while the scene has that brick.
 //
-//   1. NXT bumper bot, through the UI only: choose the model, Load example program (legonxt blocks
-//      onto the sprite), Run — legonxt connects to the Virtual NXT; both drive motors turn 360 ± 2°
+//   1. NXT bumper bot, through the UI only: choose the model, Load example program (compile the
+//      `nxt` source to legonxt blocks), Run — legonxt connects to the Virtual NXT; both drive motors turn 360 ± 2°
 //      (the TachoCount the brick reports for the move), then the robot drives until the touch
 //      sensor's bumper meets the wall, and the motors stop.
 //   2. EV3 wall stopper with the stock Scratch EV3 blocks built in the page's VM (per motor: power
