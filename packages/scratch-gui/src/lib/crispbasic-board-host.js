@@ -2,8 +2,12 @@
 // GUI-owned electrical adapter. The standalone CrispBASIC package has no
 // dependency on bw-board or on the editor's circuit ownership protocol.
 import {resolvePortableGpioController} from 'bw-board/portable-gpio.js';
+import {transferI2c} from './circuit-i2c.js';
+import {transferSpi} from './circuit-spi.js';
 
 const MS_NS = 1000000n;
+const BUS_TICK_NS = 5000n;
+const BUS_TICKS_PER_TASK = 32;
 const SAFE_NS = BigInt(Number.MAX_SAFE_INTEGER);
 const MODES = Object.freeze(['input', 'output', 'input-pullup']);
 // The engine owns verified board numbering, terminal availability and logic
@@ -51,8 +55,12 @@ export function createCrispBasicBoardHost({board, signal, SimulationError, clock
     const nets = board.nets;
     const oldPower = board.powered;
     const pinStates = new Map(mapping.pinMap.map(({pin, terminal}) => [pin, {terminal, mode: 'input', latch: 0}]));
+    const serialPins = new Set();
+    const controllerPrefix = `${String(mapping.controller.id).toLowerCase()}.`;
+    const qualified = terminal => `${mapping.controller.id}.${terminal}`;
     const ownedPins = new Set(mapping.pinMap.map(({terminal}) => terminal.toLowerCase()));
     const trace = [];
+    let serialInput = [];
     let lease, disposed = false, pending = false, internal = false, invalidated = false;
     let interfered = false, externalPowerChange = false;
     let lastTime = origin, solverSteps = 0, elapsedMs = 0, terminalFailure = null;
@@ -61,7 +69,7 @@ export function createCrispBasicBoardHost({board, signal, SimulationError, clock
     const capabilities = Object.freeze({
         schemaVersion: 1, backend: 'brickwright-board-simulation', hardware: false,
         basicBridge: false, circuitPhysics: true, digitalPins: true, digitalToggle: true,
-        analogPins: false, pwm: false, interrupts: false,
+        analogPins: false, pwm: false, interrupts: false, i2cByteTransfer: true, i2cCombinedTransfer: true, spiMode0: true,
         clock: 'explicit-integer-milliseconds', digitalRead: 'solved-electrical-level',
         outputLatch: 'per-run-retained-electrical-level',
         cadPhysics: Boolean(clock), ...(clock ? {mechanicalStepMs: 5, mechanicalFeedback: 'last-completed-step'} : {}),
@@ -78,8 +86,13 @@ export function createCrispBasicBoardHost({board, signal, SimulationError, clock
             interfered = true;
             const terminal = String(event.detail?.pin).toLowerCase();
             ownedPins.delete(terminal);
-            const prefix = `${String(mapping.controller.id).toLowerCase()}.`;
-            if (terminal.startsWith(prefix)) ownedPins.delete(terminal.slice(prefix.length));
+            if (terminal.startsWith(controllerPrefix)) {
+                const pad = terminal.slice(controllerPrefix.length);
+                ownedPins.delete(pad);
+                for (const active of serialPins) {
+                    if (active.toLowerCase() === pad) serialPins.delete(active);
+                }
+            }
             message = 'Another controller changed a circuit pin; BASIC stopped';
         } else if (!internal && event?.type === 'power') {
             interfered = true;
@@ -134,6 +147,41 @@ export function createCrispBasicBoardHost({board, signal, SimulationError, clock
         elapsedMs = Number((processed - origin) / MS_NS);
         ready();
     };
+    const checkTarget = target => {
+        if (target - origin > BigInt(maxTimeMs) * MS_NS || target > SAFE_NS) {
+            budgetFailure('time-limit', 'BASIC circuit simulation time limit reached');
+        }
+    };
+    const advance = async target => {
+        checkTarget(target);
+        while (lastTime < target) {
+            ready();
+            const remaining = maxSolverSteps - solverSteps;
+            if (remaining <= 0) budgetFailure('solver-limit', 'BASIC circuit solver step limit reached');
+            const batch = Math.min(maxStepsPerBatch, remaining);
+            const started = lastTime;
+            const boundary = clock?.nextBoundaryNs;
+            if (clock && (typeof boundary !== 'bigint' || boundary <= started)) {
+                throw new Error('The CAD clock returned an invalid boundary');
+            }
+            const until = clock && boundary < target ? boundary : target;
+            const receipt = synchronous(() => board.advanceToLive(until, {maxSteps: batch}));
+            validateReceipt(receipt, started, until, batch);
+            if (clock && receipt.completed && lastTime === boundary) {
+                // Electrical charge accumulated across all sub-millisecond
+                // solver steps and all BASIC pin writes in this interval.
+                // Mechanics consumes it once, then returns shaft/sensor
+                // feedback before BASIC can observe the completed delay.
+                await clock.completeStep(synchronous);
+                ready();
+            }
+            if (!receipt.completed) {
+                if (solverSteps >= maxSolverSteps) budgetFailure('solver-limit', 'BASIC circuit solver step limit reached');
+                await yieldTask();
+                ready();
+            }
+        }
+    };
     const checkInstant = () => {
         const started = lastTime;
         const receipt = synchronous(() => board.advanceToLive(started, {maxSteps: 1}));
@@ -168,6 +216,9 @@ export function createCrispBasicBoardHost({board, signal, SimulationError, clock
             for (const {terminal} of pinStates.values()) {
                 if (ownedPins.has(terminal.toLowerCase())) {
                     attempt(() => lease.run(() => board.setPin(terminal, 'input', false)));
+                }
+                if (serialPins.has(terminal)) {
+                    attempt(() => lease.run(() => board.setPin(qualified(terminal), 'input', false)));
                 }
             }
             // A user who has just turned the circuit off keeps that choice.
@@ -205,6 +256,54 @@ export function createCrispBasicBoardHost({board, signal, SimulationError, clock
         try { dispose(); } catch { /* Preserve the original initialization failure. */ }
         throw error;
     }
+
+    const isOctet = value => Number.isInteger(value) && value >= 0 && value <= 255;
+    const validAddress = address => Number.isInteger(address) && address >= 8 && address <= 119;
+
+    const runSerial = async (mode, pads, operation) => {
+        if (new Set(pads).size !== pads.length || pads.some(pad => pad.mode !== 'input')) {
+            fail('invalid-mode', 'Serial transfer requires distinct, available pads in input mode');
+        }
+        reserve();
+        pending = true;
+        const driven = new Set();
+        try {
+            checkInstant();
+            let ticks = 0;
+            // Qualified pins force actual solves, including pulls and connected loads.
+            return await operation({
+                drive: (target, high) => {
+                    driven.add(target);
+                    serialPins.add(target.terminal);
+                    synchronous(() => board.setPin(qualified(target.terminal), mode, high));
+                },
+                read: target => synchronous(() => board.readPin(qualified(target.terminal))),
+                tick: async () => {
+                    await advance(lastTime + BUS_TICK_NS);
+                    if (++ticks % BUS_TICKS_PER_TASK === 0) {
+                        await yieldTask();
+                        ready();
+                    }
+                }
+            });
+        } catch (error) {
+            if (clock && !disposed) terminalFailure = error;
+            throw error;
+        } finally {
+            try {
+                if (!disposed && !interfered && !terminalFailure && topologyCurrent()) {
+                    for (const target of driven) {
+                        synchronous(() => board.setPin(qualified(target.terminal), 'input', false));
+                        serialPins.delete(target.terminal);
+                    }
+                }
+            } finally { pending = false; }
+        }
+    };
+    const i2c = async (sclId, sdaId, address, output, inputLength) => {
+        const scl = pin(sclId), sda = pin(sdaId);
+        return runSerial('opendrain', [scl, sda], io => transferI2c(io, scl, sda, address, output, inputLength));
+    };
 
     return Object.freeze({
         get state() { return disposed ? 'disposed' : 'ready'; },
@@ -272,41 +371,13 @@ export function createCrispBasicBoardHost({board, signal, SimulationError, clock
                 fail('invalid-time', 'Delay must be an integer from 0 to 2147483647 milliseconds');
             }
             const fromMs = elapsedMs;
-            const untilMs = elapsedMs + milliseconds;
-            const target = origin + BigInt(untilMs) * MS_NS;
-            if (untilMs > maxTimeMs || target > SAFE_NS) budgetFailure('time-limit', 'BASIC circuit simulation time limit reached');
+            const target = lastTime + BigInt(milliseconds) * MS_NS;
+            checkTarget(target);
             reserve();
             pending = true;
             try {
                 checkInstant();
-                while (lastTime < target) {
-                    ready();
-                    const remaining = maxSolverSteps - solverSteps;
-                    if (remaining <= 0) budgetFailure('solver-limit', 'BASIC circuit solver step limit reached');
-                    const batch = Math.min(maxStepsPerBatch, remaining);
-                    const started = lastTime;
-                    const boundary = clock?.nextBoundaryNs;
-                    if (clock && (typeof boundary !== 'bigint' || boundary <= started)) {
-                        throw new Error('The CAD clock returned an invalid boundary');
-                    }
-                    const until = clock && boundary < target ? boundary : target;
-                    const receipt = synchronous(() => board.advanceToLive(until, {maxSteps: batch}));
-                    validateReceipt(receipt, started, until, batch);
-                    if (clock && receipt.completed && lastTime === boundary) {
-                        // Electrical charge accumulated across all sub-millisecond
-                        // solver steps and all BASIC pin writes in this interval.
-                        // Mechanics consumes it once, then returns shaft/sensor
-                        // feedback before BASIC can observe the completed delay.
-                        await clock.completeStep(synchronous);
-                        ready();
-                    }
-                    if (!receipt.completed) {
-                        if (solverSteps >= maxSolverSteps) budgetFailure('solver-limit', 'BASIC circuit solver step limit reached');
-                        await yieldTask();
-                        ready();
-                    }
-                }
-                elapsedMs = untilMs;
+                await advance(target);
                 record('delay', {fromMs, milliseconds});
             } catch (error) {
                 // A failed mechanical reply cannot be retried against an already
@@ -314,6 +385,59 @@ export function createCrispBasicBoardHost({board, signal, SimulationError, clock
                 if (clock && !disposed) terminalFailure = error;
                 throw error;
             } finally { pending = false; }
+        },
+        async i2cByte(sclId, sdaId, address, octet) {
+            if (!validAddress(address) || (octet !== undefined && !isOctet(octet))) {
+                fail('invalid-level', 'Expected a 7-bit I2C address and optional octet');
+            }
+            serialInput = [];
+            const reading = octet === undefined;
+            const data = await i2c(sclId, sdaId, address, reading ? [] : [octet], Number(reading));
+            const result = Array.isArray(data) ? (reading ? data[0] : 0) : data;
+            record(reading ? 'i2c-read' : 'i2c-write', {scl: sclId, sda: sdaId, address, octet, result});
+            return result;
+        },
+        async serialTransfer(kind, pins, command, third = 0) {
+            ready();
+            if (pending) fail('unavailable', 'A circuit operation is pending');
+            serialInput = [];
+            if (!Number.isSafeInteger(pins) || pins < 0 || !Number.isSafeInteger(command) || command < 0) {
+                fail('invalid-level', 'Expected packed serial pins and frame');
+            }
+            const header = Math.floor(command / 65536), first = (command >>> 8) & 255, second = command & 255;
+            let data;
+            if (kind === 'i2c') {
+                const address = Math.floor(header / 64), writeCount = (header >> 4) & 3, readCount = header & 15;
+                if (pins > 16383 || !validAddress(address) || !isOctet(third) || (writeCount < 3 && third) ||
+                    (!writeCount && !readCount) || (writeCount < 2 && second) || (!writeCount && first)) {
+                    fail('invalid-level', 'Expected up to three I2C write bytes and fifteen read bytes');
+                }
+                const output = [first, second, third].slice(0, writeCount);
+                data = await i2c(pins >> 7, pins & 127, address, output, readCount);
+                record('i2c-transfer', {pins, address, output: Object.freeze(output), readCount,
+                    result: Array.isArray(data) ? Object.freeze(data) : data});
+            } else if (kind === 'spi') {
+                if (pins > 0xfffffff || header > 256) fail('invalid-level', 'Expected a two- or three-byte SPI frame');
+                const clk = pin(pins >>> 21), mosi = pin((pins >>> 14) & 127);
+                const cs = pin((pins >>> 7) & 127), miso = (pins & 127) === 127 ? null : pin(pins & 127);
+                const output = header === 256 ? [first, second] : [first, second, header];
+                const pads = miso ? [clk, mosi, miso, cs] : [clk, mosi, cs];
+                data = await runSerial('pushpull', pads, io => transferSpi(io, clk, mosi, miso, cs, output));
+                record('spi-transfer', {pins, output: Object.freeze(output), result: Object.freeze(data)});
+            } else {
+                fail('invalid-operation', 'Unknown serial protocol');
+            }
+            if (!Array.isArray(data)) return data;
+            serialInput = data;
+            return 0;
+        },
+        serialResult(index) {
+            ready();
+            if (pending) fail('unavailable', 'A circuit operation is pending');
+            if (!Number.isInteger(index) || index < 0 || index >= serialInput.length) {
+                fail('invalid-level', 'Serial frame has no byte at that index');
+            }
+            return serialInput[index];
         },
         millis() {
             ready();

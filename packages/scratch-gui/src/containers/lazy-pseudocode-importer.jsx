@@ -1,6 +1,7 @@
 import PropTypes from 'prop-types';
 import React from 'react';
 import {hardReload} from '../lib/hard-reload.js';
+import {nativeBenchBlocksDevice} from '../lib/machine-pseudocode.js';
 
 let importerRequest = null;
 const loadPseudocodeImporter = () => {
@@ -69,6 +70,12 @@ class LazyPseudocodeImporter extends React.Component {
     }
     componentDidCatch (error, info) {
         this.pendingPseudocodeDetail?.onComplete?.({ok: false, message: error.message});
+        if (this.pendingNativeFlag) {
+            window.dispatchEvent(new CustomEvent('bw-blocks-run-error', {
+                detail: {vm: this.pendingNativeFlag.vm, message: error.message}
+            }));
+            this.clearPendingNativeFlag();
+        }
         this.props.circuitCodeExample?.onResult({ok: false, error: error.message});
         const componentStack = (info && info.componentStack) || null;
         this.setState({componentStack});
@@ -79,6 +86,8 @@ class LazyPseudocodeImporter extends React.Component {
         window.addEventListener('bw-project-bundle-loaded', this.handleBundleLoaded);
         window.addEventListener('bw-load-pseudocode', this.handleLoadPseudocode);
         window.addEventListener('bw-read-blocks-into-code', this.handleReadBlocks);
+        window.addEventListener('bw-run-active-code', this.handleNativeFlagWhileLoading);
+        window.addEventListener('bw-stop-all', this.clearPendingNativeFlag);
         this.bindRuntime(this.props.vm);
     }
     componentDidUpdate (previousProps) {
@@ -86,6 +95,7 @@ class LazyPseudocodeImporter extends React.Component {
             this.setState({activated: true});
         }
         if (previousProps.vm !== this.props.vm) {
+            this.clearPendingNativeFlag();
             this.unbindRuntime(previousProps.vm);
             this.bindRuntime(this.props.vm);
         }
@@ -96,6 +106,9 @@ class LazyPseudocodeImporter extends React.Component {
         window.removeEventListener('bw-project-bundle-loaded', this.handleBundleLoaded);
         window.removeEventListener('bw-load-pseudocode', this.handleLoadPseudocode);
         window.removeEventListener('bw-read-blocks-into-code', this.handleReadBlocks);
+        window.removeEventListener('bw-run-active-code', this.handleNativeFlagWhileLoading);
+        window.removeEventListener('bw-stop-all', this.clearPendingNativeFlag);
+        this.clearPendingNativeFlag();
         this.unbindRuntime(this.props.vm);
     }
     bindRuntime (vm) {
@@ -130,6 +143,21 @@ class LazyPseudocodeImporter extends React.Component {
         this.pendingReadBlocks = true;
         this.setState({activated: true});
     };
+    clearPendingNativeFlag = () => { this.pendingNativeFlag = null; };
+    handleNativeFlagWhileLoading = event => {
+        if (this.importerReady || event.defaultPrevented || event.detail?.editor !== 'blocks') return;
+        const vm = this.props.vm;
+        if (!nativeBenchBlocksDevice(vm?.runtime)) return;
+        event.preventDefault();
+        if (this.state.error) {
+            window.dispatchEvent(new CustomEvent('bw-blocks-run-error', {
+                detail: {vm, message: this.state.error.message}
+            }));
+            return;
+        }
+        this.pendingNativeFlag = {vm, stc: vm.runtime.stc, source: vm.toJSON()};
+        this.setState({activated: true});
+    };
     handleImporterReady = () => {
         // The child has installed its event listener before calling onReady.
         // Mark readiness synchronously so replay is handled only by that child.
@@ -141,6 +169,11 @@ class LazyPseudocodeImporter extends React.Component {
         if (this.pendingReadBlocks) {
             this.pendingReadBlocks = false;
             window.dispatchEvent(new CustomEvent('bw-read-blocks-into-code'));
+        }
+        const flag = this.pendingNativeFlag;
+        this.clearPendingNativeFlag();
+        if (flag && flag.vm === this.props.vm && flag.stc === flag.vm.runtime.stc && flag.source === flag.vm.toJSON()) {
+            window.dispatchEvent(new CustomEvent('bw-run-active-code', {cancelable: true, detail: {editor: 'blocks'}}));
         }
     };
     handleRetry = () => {
