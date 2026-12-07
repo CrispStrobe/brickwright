@@ -1,13 +1,12 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {Kim1Video} from 'bw-circuit-ui/components/Kim1Video.jsx';
 import {Kim1Panel} from 'bw-circuit-ui/components/Kim1Panel.jsx';
-import {watchTrainerExamples} from '../../lib/trainer-example-input.js';
+import {deliverTrainerExample} from '../../lib/trainer-example-input.js';
 
 /** Every KIM-1 view controls the device on the Circuit tab's board. */
-export default function Kim1Surface({vm, partId, variant, locale, Editor}) {
+export default function Kim1Surface({vm, partId, variant, locale, Editor, exampleRequest}) {
     const [, redraw] = useState(0);
     const codeRoot = useRef(null);
-    useEffect(() => variant === 'code' ? watchTrainerExamples(codeRoot, 'kim1', 'kim') : undefined, [variant]);
     useEffect(() => {
         const sync = () => redraw(value => value + 1);
         window.addEventListener('bw-board-ready', sync);
@@ -22,6 +21,12 @@ export default function Kim1Surface({vm, partId, variant, locale, Editor}) {
     const circuit = vm?.runtime?.circuitModel;
     const part = circuit?.getPart?.(partId);
     const state = part?.kind === 'kim-1' && board?.getDeviceState?.(partId);
+    const ready = Boolean(state);
+    useEffect(() => {
+        if (variant === 'code' && ready) {
+            deliverTrainerExample(codeRoot.current, exampleRequest, {machine: 'kim1', extension: 'kim', board, part});
+        }
+    }, [board, exampleRequest, part, ready, variant]);
     if (!state) return null;
     if (variant === 'video') {
         return state.k1008 ? <Kim1Video device={state.k1008} memoryCard={state.memoryCard} /> : null;

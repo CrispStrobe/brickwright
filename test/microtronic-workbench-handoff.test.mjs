@@ -18,10 +18,11 @@ const obtain = (source, signature) => {
 function workbench() {
     const window = new EventTarget();
     const [createCircuit, Code] = new Function('window', `return [
-        ({${obtain(read('circuit-tab'), 'loadMicrotronicExampleCircuit (partId, nextState, isCurrent) {')}})
+        ({${obtain(read('circuit-tab'), 'loadMicrotronicExampleCircuit (partId, nextState, isCurrent, signal) {')}})
             .loadMicrotronicExampleCircuit,
         class {
             ${obtain(importer, 'selectMicrotronic = event => {')};
+            ${obtain(importer, 'selectKim1 = event => {')};
             ${obtain(importer, 'updateMicrotronicPart = () => {')};
             ${obtain(importer, 'microtronicCodeControl (action) {')}
         }
@@ -98,6 +99,21 @@ test('superseded loads and parked selections cannot activate a new machine', asy
     assert.equal(isMicrotronicFaceBound(widget, runtime.circuitBoard.getParts()), false);
 });
 
+test('aborting the launch releases a pending Microtronic board before its ready event', async () => {
+    const {window, circuit, runtime, partId, oldPart, install, selections} = workbench();
+    const request = new AbortController();
+    const result = circuit.load(partId, {circuitData: {}}, () => !request.signal.aborted, request.signal);
+    request.abort();
+    assert.equal(circuit._cancelMicrotronicExample, null);
+    assert.equal(await result, false);
+    install({...oldPart});
+    circuit.ready();
+    window.dispatchEvent(new Event('bw-board-ready'));
+    await Promise.resolve();
+    assert.deepEqual(selections, []);
+    assert.equal(runtime.bwMicrotronicSelection, undefined);
+});
+
 test('common Code actions use the current Microtronic program editor', () => {
     const {code} = workbench();
     const clicks = [];
@@ -132,4 +148,16 @@ test('green flag keeps Microtronic Code and wired CrispLib Circuit runs with the
     host._ownsCrispLibCircuit = () => true;
     host.runActiveCode(flag('circuit'));
     assert.deepEqual(calls, ['claimed', 'CrispLib']);
+});
+
+test('a board without the selected KIM-1 retires its Code tab; other boards keep it', () => {
+    const {code, install} = workbench();
+    code.state = {kim1PartId: 'kim', kim1Active: true};
+    install({id: 'kim', kind: 'kim-1'});
+    code.updateMicrotronicPart();
+    assert.deepEqual([code.state.kim1PartId, code.state.kim1Active], ['kim', true], 'the KIM-1 is still wired');
+    // Switching Code to an Arduino Nano replaces the trainer with the Nano.
+    install({id: 'nano', kind: 'atmega328p'});
+    code.updateMicrotronicPart();
+    assert.deepEqual([code.state.kim1PartId, code.state.kim1Active], [null, false]);
 });

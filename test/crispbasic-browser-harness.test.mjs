@@ -330,8 +330,12 @@ test('the browser-shell regression control detects the missing document import',
         /import \{createCodeDocument,[\s\S]*?from '\/test-gui\/lib\/code-source-document\.js';\n/, '');
     assert.notEqual(withoutImport, generated, 'mutation must remove the generated import');
     const editor = shell(withoutImport);
-    assert.throws(() => editor.setActiveCode('PRINT "unreachable"\n'), /editCodeDocument is not defined/);
-    assert.equal(editor.activeCode(), 'PRINT "before"\n');
+    const before = JSON.stringify(editor.state);
+    // Whichever name from that import the edit path reaches first is missing.
+    assert.throws(() => editor.setActiveCode('PRINT "unreachable"\n'),
+        /\b(editCodeDocument|codeTargetFromSource|resolveCodeTarget|createCodeDocument) is not defined/);
+    // Reading the source back needs the same import, so compare the state: the failed edit changed nothing.
+    assert.equal(JSON.stringify(editor.state), before);
 });
 
 test('the browser-shell regression control detects a missing production adapter', () => {

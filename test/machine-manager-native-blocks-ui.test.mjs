@@ -19,22 +19,25 @@ const guiRequire = createRequire(join(root, 'packages/scratch-gui/package.json')
 const React = guiRequire('react');
 const {create, act} = guiRequire('react-test-renderer');
 const babel = guiRequire('@babel/core');
+let transformedManager;
 
 async function loadManager() {
     const sourceUrl = new URL('../overlay/scratch-gui/src/components/tw-pseudocode/machine-manager.jsx', import.meta.url);
     const tempUrl = new URL(`./machine-manager-test-${randomUUID()}.mjs`, sourceUrl);
-    const reactUrl = pathToFileURL(guiRequire.resolve('react')).href;
-    const source = (await readFile(sourceUrl, 'utf8'))
-        .replace("from 'react'", `from '${reactUrl}'`)
-        // This renderer has no Tauri runtime. Keep the native document bridge
-        // outside its module graph while exercising the real Machines handlers.
-        .replace("import {nativeDocumentsAvailable} from '../../lib/tauri-bridge.js';",
-            'const nativeDocumentsAvailable = async () => false;');
-    const transformed = babel.transformSync(source, {
-        filename: 'machine-manager.jsx', babelrc: false, configFile: false,
-        presets: [[guiRequire.resolve('@babel/preset-react'), {runtime: 'classic'}]]
-    }).code.replace(/(from ['"][^'"]+guest-downloads\.json['"]);/, "$1 with {type: 'json'};");
-    await writeFile(tempUrl, transformed);
+    transformedManager ??= readFile(sourceUrl, 'utf8').then(source => {
+        const reactUrl = pathToFileURL(guiRequire.resolve('react')).href;
+        const rendererSource = source.replace("from 'react'", `from '${reactUrl}'`)
+            // This renderer has no Tauri runtime. Keep the native document bridge
+            // outside its module graph while exercising the real Machines handlers.
+            .replace("import {nativeDocumentsAvailable} from '../../lib/tauri-bridge.js';",
+                'const nativeDocumentsAvailable = async () => false;');
+        return babel.transformSync(rendererSource, {
+            filename: 'machine-manager.jsx', babelrc: false, configFile: false,
+            presets: [[guiRequire.resolve('@babel/preset-react'), {runtime: 'classic'}]]
+        }).code.replace(/(from ['"][^'"]+guest-downloads\.json['"]);/, "$1 with {type: 'json'};");
+    });
+    // Keep each module instance fresh while sharing the unchanged JSX transform.
+    await writeFile(tempUrl, await transformedManager);
     try { return (await import(tempUrl.href)).default; }
     finally { await unlink(tempUrl); }
 }
@@ -43,6 +46,48 @@ const config = (machine, title) => newMachineConfig({
     title, machine, executionMode: 'functional',
     ...(machine === 'i80386' ? {bios: {kind: 'bochs-lgpl'}} : {}),
     slots: {hdd: {url: 'disk.img'}}
+});
+
+test('Machines opens a wired example from a wrapped Circuit catalog', async t => {
+    const MachineManager = await loadManager();
+    const id = 'eater6502-vdp-hello';
+    t.mock.method(globalThis, 'fetch', async url => {
+        assert.equal(url, 'examples/index.json');
+        return Response.json({examples: [{id, title: {en: 'VDP Hello'}, files: {circuit: 'board.json', rom: 'hello.bin'}}]});
+    });
+    const opened = [];
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store: createMemoryMachineStore(), preferredMachine: 'eater6502', locale: 'en',
+            onOpenExample: exampleId => { opened.push(exampleId); }
+        }));
+    });
+    try {
+        const row = renderer.root.findByProps({'data-machine-example': id});
+        await act(async () => row.findByType('button').props.onClick());
+        assert.deepEqual(opened, [id]);
+    } finally { renderer.unmount(); }
+});
+
+test('dismissing Machines aborts its pending Circuit catalog fetch', async t => {
+    const MachineManager = await loadManager();
+    const response = Promise.withResolvers();
+    let signal;
+    t.mock.method(globalThis, 'fetch', (url, options) => {
+        assert.equal(url, 'examples/index.json');
+        signal = options?.signal;
+        return response.promise;
+    });
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store: createMemoryMachineStore(), onOpenExample() {}, onClose: () => renderer.unmount()
+        }));
+    });
+    act(() => renderer.root.findByProps({'data-testid': 'bw-mm-close'}).props.onClick());
+    await act(async () => { response.resolve(Response.json([])); });
+    assert.equal(signal?.aborted, true);
 });
 
 test('Machine Manager checkbox persists and runs the 386 native opt-in', async () => {
@@ -117,12 +162,15 @@ test('local DOSBox disk boot passes its native opt-in to the 386 run', async () 
             store, onRun: (cfg, opts) => { runs.push({cfg, opts}); }, onClose() {}
         }));
     });
+    const boot = renderer.root.findByProps({'data-testid': 'bw-mm-local-run'});
+    assert.equal(boot.props.disabled, true, 'boot requires a disk selection');
     const disk = {name: 'disk.img', size: 306 * 4 * 17 * 512,
         arrayBuffer: async () => new ArrayBuffer(512)};
     await act(async () => {
         renderer.root.findByProps({'data-testid': 'bw-mm-local-disk'}).props
             .onChange({target: {files: [disk]}});
     });
+    assert.equal(boot.props.disabled, false);
     const toggle = renderer.root.findByProps({'data-testid': 'bw-mm-local-native-blocks'});
     assert.equal(toggle.props.checked, false);
     await act(async () => {
@@ -136,6 +184,206 @@ test('local DOSBox disk boot passes its native opt-in to the 386 run', async () 
     assert.equal(runs[1].cfg.nativeBlocks, true);
     assert.equal(typeof runs[1].opts.fetcher, 'function');
     renderer.unmount();
+});
+
+test('replacing a local DOSBox HDD cancels its pending boot', async () => {
+    const MachineManager = await loadManager();
+    const firstRead = Promise.withResolvers();
+    const secondRead = Promise.withResolvers();
+    const readStarted = Promise.withResolvers();
+    const diskSize = 4 * 17 * 512;
+    const firstBytes = new Uint8Array(diskSize).fill(0x11);
+    const secondBytes = new Uint8Array(diskSize).fill(0x22);
+    const signals = [];
+    const boots = [];
+    let closes = 0;
+    let renderer;
+    let firstLaunch;
+    let secondLaunch;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store: createMemoryMachineStore(), locale: 'en', preferredMachine: 'i80386',
+            onRun: (cfg, opts) => {
+                signals.push(opts.signal);
+                return runMachineConfig(cfg, {...opts, dispatch: detail => { boots.push(detail); }});
+            },
+            onClose: () => { closes++; }
+        }));
+    });
+    try {
+        const get = id => renderer.root.findByProps({'data-testid': id});
+        const select = file => act(() => get('bw-mm-local-disk').props.onChange({target: {files: [file]}}));
+        const boot = () => get('bw-mm-local-run').props;
+        select({
+            name: 'first.img', size: diskSize, arrayBuffer() {
+                readStarted.resolve();
+                return firstRead.promise;
+            }
+        });
+        await act(async () => {
+            firstLaunch = boot().onClick();
+            await readStarted.promise;
+        });
+        assert.equal(boot().disabled, true);
+
+        select({name: 'second.img', size: diskSize, arrayBuffer: () => secondRead.promise});
+        assert.equal(signals[0].aborted, true);
+        assert.equal(boot().disabled, false);
+        assert.deepEqual(boots, []);
+
+        act(() => { secondLaunch = boot().onClick(); });
+        await act(async () => {
+            firstRead.resolve(firstBytes.buffer);
+            await firstLaunch;
+        });
+        assert.equal(signals[1].aborted, false);
+        assert.equal(boot().disabled, true, 'the replacement still owns the pending boot');
+        assert.deepEqual(boots, []);
+        assert.equal(closes, 0);
+
+        await act(async () => {
+            secondRead.resolve(secondBytes.buffer);
+            await secondLaunch;
+        });
+        assert.equal(boots.length, 1);
+        assert.equal(boots[0].bytes[0], 0x22);
+        assert.equal(closes, 1);
+    } finally {
+        firstRead.resolve(firstBytes.buffer);
+        secondRead.resolve(secondBytes.buffer);
+        await Promise.all([firstLaunch, secondLaunch]);
+        renderer.unmount();
+    }
+});
+
+test('local DOSBox HDD boot waits for the selected configuration file', async () => {
+    const MachineManager = await loadManager();
+    const runs = [];
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store: createMemoryMachineStore(), locale: 'en', preferredMachine: 'i80386',
+            onRun: cfg => { runs.push(cfg); }
+        }));
+    });
+    try {
+        const get = id => renderer.root.findByProps({'data-testid': id});
+        const boot = () => get('bw-mm-local-run').props;
+        const config = Promise.withResolvers();
+        const disk = {name: 'disk.img', size: 4 * 17 * 512};
+        act(() => get('bw-mm-local-disk').props.onChange({target: {files: [disk]}}));
+        let reading;
+        act(() => {
+            reading = get('bw-mm-local-conf').props.onChange({target: {files: [{text: () => config.promise}]}});
+        });
+        assert.equal(boot().disabled, true);
+        await act(async () => boot().onClick());
+        assert.deepEqual(runs, []);
+
+        await act(async () => {
+            config.resolve('[autoexec]\nimgmount c disk.img -t hdd -size 512,17,2,2');
+            await reading;
+        });
+        assert.equal(boot().disabled, false);
+        await act(async () => boot().onClick());
+        assert.deepEqual(runs[0].slots.hdd.geometry, {cylinders: 2, heads: 2, sectors: 17});
+
+        const lateConfig = Promise.withResolvers();
+        act(() => {
+            reading = get('bw-mm-local-conf').props.onChange({target: {files: [{text: () => lateConfig.promise}]}});
+        });
+        assert.equal(boot().disabled, true);
+        act(() => get('bw-mm-import-text').props.onChange({target: {value: ''}}));
+        assert.equal(boot().disabled, false, 'editing the footer supersedes the pending file');
+        await act(async () => {
+            lateConfig.resolve('[cpu]');
+            await reading;
+        });
+        assert.equal(get('bw-mm-import-text').props.value, '');
+    } finally { renderer.unmount(); }
+});
+
+test('an unreadable DOSBox configuration blocks raw HDD boot until corrected', async () => {
+    const MachineManager = await loadManager();
+    const runs = [];
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store: createMemoryMachineStore(), locale: 'en', preferredMachine: 'i80386',
+            onRun: cfg => { runs.push(cfg); }
+        }));
+    });
+    try {
+        const get = id => renderer.root.findByProps({'data-testid': id});
+        const boot = () => get('bw-mm-local-run').props;
+        const importField = () => get('bw-mm-import-text').props;
+        const oldConfig = '[autoexec]\nimgmount c disk.img -t hdd -size 512,17,4,1';
+        const newConfig = '[autoexec]\nimgmount c disk.img -t hdd -size 512,17,2,2';
+        const disk = {name: 'disk.img', size: 4 * 17 * 512};
+        const unreadable = {text: async () => { throw new Error('test read failed'); }};
+        const select = async file => {
+            const target = {files: [file], value: 'dosbox.conf'};
+            await act(async () => {
+                await get('bw-mm-local-conf').props.onChange({target});
+            });
+            return target;
+        };
+
+        act(() => get('bw-mm-local-disk').props.onChange({target: {files: [disk]}}));
+        act(() => importField().onChange({target: {value: oldConfig}}));
+        const failedInput = await select(unreadable);
+        assert.equal(boot().disabled, true, 'the previous draft must not be used after a failed read');
+        assert.equal(failedInput.value, '', 'the same file can be selected again');
+        assert.equal(importField().value, oldConfig);
+        assert.match(get('bw-mm-status').props.children, /test read failed/);
+        await act(async () => boot().onClick());
+        assert.deepEqual(runs, []);
+
+        await select({text: async () => newConfig});
+        assert.equal(boot().disabled, false);
+        await act(async () => boot().onClick());
+        assert.deepEqual(runs[0].slots.hdd.geometry, {cylinders: 2, heads: 2, sectors: 17});
+
+        await select(unreadable);
+        assert.equal(boot().disabled, true);
+        act(() => importField().onChange({target: {value: oldConfig}}));
+        assert.equal(boot().disabled, false);
+        await act(async () => boot().onClick());
+        assert.deepEqual(runs[1].slots.hdd.geometry, {cylinders: 1, heads: 4, sectors: 17});
+    } finally { renderer.unmount(); }
+});
+
+test('local DOSBox configuration selection requires a real profile header', async () => {
+    const MachineManager = await loadManager();
+    const runs = [];
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store: createMemoryMachineStore(), locale: 'en', preferredMachine: 'i80386',
+            onRun: cfg => { runs.push(cfg); }
+        }));
+    });
+    try {
+        const get = id => renderer.root.findByProps({'data-testid': id});
+        const footer = () => get('bw-mm-import-text').props;
+        const select = text => act(async () => {
+            await get('bw-mm-local-conf').props.onChange({target: {files: [{text: async () => text}]}});
+        });
+        const draft = '[cpu]';
+        act(() => footer().onChange({target: {value: draft}}));
+        await select('{"title":"Test [cpu]"}');
+        assert.equal(footer().value, draft);
+        assert.equal(get('bw-mm-local-run').props.disabled, true);
+        assert.match(get('bw-mm-status').props.children, /DOSBox configuration/);
+
+        const profile = '  [AutoExec] ; boot profile\r\nimgmount c disk.img -t hdd -size 512,17,2,2';
+        await select(profile);
+        assert.equal(footer().value, profile);
+        const disk = {name: 'disk.img', size: 4 * 17 * 512};
+        act(() => get('bw-mm-local-disk').props.onChange({target: {files: [disk]}}));
+        await act(async () => get('bw-mm-local-run').props.onClick());
+        assert.deepEqual(runs[0].slots.hdd.geometry, {cylinders: 2, heads: 2, sectors: 17});
+    } finally { renderer.unmount(); }
 });
 
 test('closing Machines during a local XT floppy read prevents boot', async () => {
@@ -262,6 +510,82 @@ test('closing Machines during a FreeDOS 386 disk read skips the remaining media'
         renderer.unmount();
     }
 });
+
+for (const source of ['local disk read', 'hosted floppy download']) {
+    test(`replacing FreeDOS VGA media cancels the pending ${source}`, async t => {
+        const MachineManager = await loadManager();
+        const previousRead = Promise.withResolvers();
+        const replacementRead = Promise.withResolvers();
+        const diskSize = 306 * 4 * 17 * 512;
+        const hosted = source === 'hosted floppy download';
+        const finishPrevious = () => previousRead.resolve(hosted ?
+            new Response(null, {status: 404}) : Uint8Array.of(0x11).buffer);
+        let downloadSignal;
+        if (hosted) {
+            t.mock.method(globalThis, 'fetch', (url, opts) => {
+                downloadSignal = opts.signal;
+                return previousRead.promise;
+            });
+        }
+        let biosReads = 0;
+        let closes = 0;
+        let renderer;
+        let previousLaunch;
+        let replacementLaunch;
+        const boots = [];
+        await act(async () => {
+            renderer = create(React.createElement(MachineManager, {
+                store: createMemoryMachineStore(), preferredMachine: 'i80386', locale: 'en',
+                onRun: async (cfg, opts) => {
+                    const {bytes} = await opts.fetcher(cfg.slots.hdd);
+                    boots.push({title: cfg.title, firstByte: bytes[0]});
+                },
+                onClose: () => { closes++; }
+            }));
+        });
+        try {
+            const get = id => renderer.root.findByProps({'data-testid': id});
+            const select = (slot, file) => act(() => get(`bw-mm-free386-${slot}`).props.onChange({target: {files: [file]}}));
+            const boot = () => get('bw-mm-free386-run').props;
+            select('bios', {
+                name: 'bios.rom', size: 65536, arrayBuffer: async () => {
+                    biosReads++;
+                    return new ArrayBuffer(65536);
+                }
+            });
+            if (!hosted) {
+                select('hdd', {name: 'previous.img', size: diskSize, arrayBuffer: () => previousRead.promise});
+            }
+            act(() => { previousLaunch = boot().onClick(); });
+            assert.equal(boot().disabled, true);
+
+            select('hdd', {name: 'replacement.img', size: diskSize, arrayBuffer: () => replacementRead.promise});
+            assert.equal(boot().disabled, false);
+            assert.equal(get('bw-mm-status').props.children, '');
+            if (hosted) assert.equal(downloadSignal?.aborted, true);
+
+            act(() => { replacementLaunch = boot().onClick(); });
+            await act(async () => { finishPrevious(); await previousLaunch; });
+            assert.equal(biosReads, 0, 'the obsolete boot stops before the ROM read');
+            assert.equal(boot().disabled, true, 'the replacement still owns the pending boot');
+            assert.deepEqual(boots, []);
+            assert.equal(closes, 0);
+
+            await act(async () => {
+                replacementRead.resolve(Uint8Array.of(0x22).buffer);
+                await replacementLaunch;
+            });
+            assert.equal(biosReads, 1);
+            assert.deepEqual(boots, [{title: 'replacement.img', firstByte: 0x22}]);
+            assert.equal(closes, 1);
+        } finally {
+            finishPrevious();
+            replacementRead.resolve(Uint8Array.of(0x22).buffer);
+            await Promise.all([previousLaunch, replacementLaunch]);
+            renderer.unmount();
+        }
+    });
+}
 
 test('FreeDOS VGA with no selected disk attempts only the pinned AT floppy', async t => {
     const MachineManager = await loadManager();
@@ -635,6 +959,26 @@ test('the Build Machine library starts on the selected target and supports showi
     }
 });
 
+test('Machines imports JSON titles containing DOSBox section names verbatim', async () => {
+    const MachineManager = await loadManager();
+    const store = createMemoryMachineStore();
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {store, locale: 'en'}));
+    });
+    try {
+        const get = id => renderer.root.findByProps({'data-testid': id});
+        const title = 'Board with [cpu] notes';
+        const manifest = JSON.stringify({title, machine: 'z80', slots: {rom: 'hello.rom'}});
+        act(() => get('bw-mm-import-text').props.onChange({target: {value: manifest}}));
+        await act(async () => get('bw-mm-import').props.onClick());
+        const [machine] = await store.list();
+        assert.equal(machine?.title, title);
+        assert.equal(machine?.machine, 'z80');
+        assert.equal(machine?.slots.rom.url, 'hello.rom');
+    } finally { renderer.unmount(); }
+});
+
 test('an HTTPS media manifest resolves relative ROM paths in the supplied repository', async t => {
     const MachineManager = await loadManager();
     const store = createMemoryMachineStore();
@@ -869,6 +1213,46 @@ test('the machine picker launches each reviewed ACK binary with its own hash', a
     }
 });
 
+test('Machines search preserves the selected execution path', async t => {
+    const MachineManager = await loadManager();
+    const id = 'i8086-blink';
+    t.mock.method(globalThis, 'fetch', async () => Response.json([
+        {id, title: {en: 'Wired Blink'}, files: {circuit: 'blink.json'}}
+    ]));
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store: createMemoryMachineStore(), locale: 'en', preferredMachine: 'i8086',
+            onOpenExample: assert.fail, onRun: assert.fail
+        }));
+    });
+    try {
+        const path = () => renderer.root.findByProps({'data-testid': 'bw-mm-path-i8086'});
+        const choose = value => act(() => path().props.onChange({target: {value}}));
+        const search = value => act(() => renderer.root.findByProps({type: 'search'}).props.onChange({target: {value}}));
+        const graphics = () => renderer.root.findAllByProps({'data-testid': 'bw-mm-8086-graphics'}).length;
+        const wired = () => renderer.root.findAllByProps({'data-machine-example': id}).length;
+
+        choose('circuit');
+        search('Graphics test');
+        assert.equal(graphics(), 0, 'a search must not restore the unselected functional route');
+        assert.equal(path().props.value, 'circuit');
+        assert.equal(renderer.root.findAllByProps({children: 'No matching entries for this path.'}).length, 1);
+
+        choose('functional');
+        assert.equal(graphics(), 1);
+        search('Wired Blink');
+        assert.equal(wired(), 0, 'a search must not restore the unselected wired route');
+        assert.equal(path().props.value, 'functional');
+
+        choose('');
+        assert.equal(wired(), 1);
+        search('');
+        assert.equal(graphics(), 1);
+        assert.equal(wired(), 1);
+    } finally { renderer.unmount(); }
+});
+
 test('Machines launches the selected 8086 graphics ROM with its matching display', async () => {
     const MachineManager = await loadManager();
     let launch;
@@ -894,6 +1278,43 @@ test('Machines launches the selected 8086 graphics ROM with its matching display
     } finally {
         renderer.unmount();
     }
+});
+
+test('Machines searches individual local 386 media rows and keeps the selected ZIP', async () => {
+    const MachineManager = await loadManager();
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store: createMemoryMachineStore(), locale: 'en', preferredMachine: 'i80386',
+            onRun: assert.fail
+        }));
+    });
+    try {
+        const get = id => renderer.root.findByProps({'data-testid': id});
+        const isVisible = node => {
+            for (let ancestor = node; ancestor; ancestor = ancestor.parent) {
+                if (ancestor.props.hidden) return false;
+            }
+            return true;
+        };
+        const ids = ['bw-mm-local-run', 'bw-mm-dos-package-run', 'bw-mm-free386-run'];
+        const search = value => act(() => renderer.root.findByProps({type: 'search'}).props.onChange({target: {value}}));
+        const visibleActions = () => ids.filter(id => isVisible(get(id)));
+        assert.deepEqual(visibleActions(), ids);
+
+        const zipInput = get('bw-mm-dos-package');
+        act(() => zipInput.props.onChange({target: {files: [new File(['test'], 'dos.zip')]}}));
+        search('DOS package');
+        assert.deepEqual(visibleActions(), [ids[1]]);
+        search('DOSBox HDD');
+        assert.deepEqual(visibleActions(), [ids[0]]);
+        search('FreeDOS VGA');
+        assert.deepEqual(visibleActions(), [ids[2]]);
+        search('Local 386 media');
+        assert.deepEqual(visibleActions(), ids);
+        assert.equal(get('bw-mm-dos-package'), zipInput, 'filtering leaves the file input mounted');
+        assert.equal(get('bw-mm-dos-package-run').props.disabled, false);
+    } finally { renderer.unmount(); }
 });
 
 test('MINIX native C exposes its local image picker and rejects an invalid disk without switching machines', async () => {
@@ -1179,7 +1600,7 @@ test('closing Machines cancels a Circuit example open and allows a fresh open', 
             store: createMemoryMachineStore(), preferredMachine: 'eater6502', locale: 'en',
             onOpenExample: async (exampleId, codeOnly, options) => {
                 const gate = Promise.withResolvers();
-                requests.push(gate);
+                requests.push({...gate, signal: options?.signal});
                 await gate.promise;
                 if (options?.isCurrent?.() === false) return false;
                 opened.push({exampleId, codeOnly});
@@ -1194,6 +1615,7 @@ test('closing Machines cancels a Circuit example open and allows a fresh open', 
         act(() => { pending = open(); });
         assert.equal(requests.length, 1);
         act(() => renderer.root.findByProps({'data-testid': 'bw-mm-close'}).props.onClick());
+        assert.equal(requests[0].signal?.aborted, true);
         await act(async () => { requests[0].resolve(); await pending; });
         assert.deepEqual(opened, []);
         assert.equal(closes, 1);
@@ -1206,4 +1628,227 @@ test('closing Machines cancels a Circuit example open and allows a fresh open', 
         assert.deepEqual(opened, [{exampleId: id, codeOnly: undefined}]);
         assert.equal(closes, 2);
     } finally { renderer.unmount(); }
+});
+
+test('opening a Circuit example cancels the lesson still booting in Machines', async t => {
+    const MachineManager = await loadManager();
+    const exampleId = 'z80-pd-bench';
+    const lessonId = 'lesson-z80-acia-echo';
+    t.mock.method(globalThis, 'fetch', async url => {
+        assert.equal(url, 'examples/index.json');
+        return Response.json([{id: exampleId, title: {en: 'Wired bench'}, files: {circuit: 'board.json', rom: 'boot.bin'}}]);
+    });
+    const started = Promise.withResolvers();
+    const finishLesson = Promise.withResolvers();
+    const finishExample = Promise.withResolvers();
+    const boots = [];
+    let closes = 0;
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store: createMemoryMachineStore(), preferredMachine: 'z80', locale: 'en',
+            onRun: async (config, {signal}) => {
+                started.resolve(signal);
+                await finishLesson.promise;
+                if (signal.aborted) return false;
+                boots.push(config.id);
+                return true;
+            },
+            onOpenExample: async (id, _codeOnly, {isCurrent}) => {
+                await finishExample.promise;
+                if (!isCurrent()) return false;
+                boots.push(id);
+                return true;
+            },
+            onClose: () => { closes++; }
+        }));
+    });
+    try {
+        const lesson = () => renderer.root.findByProps({'data-lesson-id': lessonId})
+            .findByProps({'data-testid': 'bw-mm-lesson-run'});
+        let pendingLesson;
+        act(() => { pendingLesson = lesson().props.onClick(); });
+        const signal = await started.promise;
+        const open = renderer.root.findByProps({'data-machine-example': exampleId}).findByType('button');
+        assert.equal(open.props.disabled, false);
+        let pendingExample;
+        act(() => { pendingExample = open.props.onClick(); });
+        await act(async () => { finishLesson.resolve(); await pendingLesson; });
+        assert.equal(signal.aborted, true);
+        assert.deepEqual(boots, []);
+        assert.equal(closes, 0);
+        await act(async () => { finishExample.resolve(); await pendingExample; });
+        assert.deepEqual(boots, [exampleId]);
+        assert.equal(closes, 1);
+        assert.equal(lesson().props.disabled, false);
+    } finally {
+        renderer.unmount();
+        finishLesson.resolve();
+        finishExample.resolve();
+    }
+});
+
+for (const [label, slot, size] of [
+    ['BIOS ROM', 'bios', 65536],
+    ['VGA ROM', 'vgaRom', 4096]
+]) {
+    test(`replacing the ${label} cancels the pending 386 BIOS-only boot`, async () => {
+        const MachineManager = await loadManager();
+        const previousRead = Promise.withResolvers();
+        const previousReadStarted = Promise.withResolvers();
+        const previousBytes = new Uint8Array(size).fill(0x11);
+        const replacementBytes = new Uint8Array(size).fill(0x22);
+        const signals = [];
+        const boots = [];
+        let closes = 0;
+        let renderer;
+        let previousLaunch;
+        await act(async () => {
+            renderer = create(React.createElement(MachineManager, {
+                store: createMemoryMachineStore(), locale: 'en', preferredMachine: 'i80386',
+                onRun: (cfg, opts) => {
+                    signals.push(opts.signal);
+                    return runMachineConfig(cfg, {...opts, dispatch: detail => { boots.push(detail); }});
+                },
+                onClose: () => { closes++; }
+            }));
+        });
+        try {
+            const get = id => renderer.root.findByProps({'data-testid': id});
+            const select = (kind, file) => act(() => get(`bw-mm-free386-${kind}`).props.onChange({target: {files: [file]}}));
+            const boot = () => get('bw-mm-at-bios-run').props;
+            if (slot === 'vgaRom') {
+                select('bios', {name: 'bios.rom', size: 65536, arrayBuffer: async () => new ArrayBuffer(65536)});
+            }
+            select(slot, {
+                name: 'previous.rom', size, arrayBuffer() {
+                    previousReadStarted.resolve();
+                    return previousRead.promise;
+                }
+            });
+            await act(async () => {
+                previousLaunch = boot().onClick();
+                await previousReadStarted.promise;
+            });
+            assert.equal(boot().disabled, true);
+            select('floppy', {name: 'boot.img', size: 360 * 1024});
+            assert.equal(signals[0].aborted, false, 'a disk is irrelevant to a BIOS-only boot');
+            assert.equal(boot().disabled, true);
+
+            select(slot, {name: 'replacement.rom', size, arrayBuffer: async () => replacementBytes.buffer});
+            assert.equal(signals[0].aborted, true);
+            assert.equal(boot().disabled, false);
+            await act(async () => boot().onClick());
+            await act(async () => {
+                previousRead.resolve(previousBytes.buffer);
+                await previousLaunch;
+            });
+            assert.equal(boots.length, 1);
+            assert.equal(boots[0].slotId, 'bios');
+            const rom = slot === 'bios' ? boots[0].bytes : boots[0].i80386Media['vga-rom'];
+            assert.equal(rom[0], 0x22);
+            assert.equal(closes, 1);
+        } finally {
+            previousRead.resolve(previousBytes.buffer);
+            await previousLaunch;
+            renderer.unmount();
+        }
+    });
+}
+
+test('the AT BIOS launch supersedes a pending DOS package read', async () => {
+    const MachineManager = await loadManager();
+    const archive = Promise.withResolvers();
+    const bios = Promise.withResolvers();
+    const starts = [];
+    let closes = 0;
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store: createMemoryMachineStore(), preferredMachine: 'i80386', locale: 'en',
+            onRun: async (_config, {signal}) => {
+                starts.push(signal);
+                await bios.promise;
+                return !signal.aborted;
+            },
+            onClose: () => { closes++; }
+        }));
+    });
+    const control = id => renderer.root.findByProps({'data-testid': `bw-mm-${id}`});
+    let packageRun;
+    let biosRun;
+    const startPackage = () => act(() => { packageRun = control('dos-package-run').props.onClick(); });
+    const startBios = () => act(() => { biosRun = control('at-bios-run').props.onClick(); });
+    try {
+        const file = {name: 'disk.zip', size: 22, arrayBuffer: () => archive.promise};
+        act(() => control('dos-package').props.onChange({target: {files: [file]}}));
+        startPackage();
+        startBios();
+        await act(async () => { archive.resolve(new ArrayBuffer(file.size)); await packageRun; });
+        assert.equal(control('dos-package-run').props.disabled, false);
+        assert.match(control('status').props.children, /cancelled by another action/);
+        assert.equal(starts[0].aborted, false);
+        await act(async () => { bios.resolve(); await biosRun; });
+        assert.equal(closes, 1);
+        assert.equal(starts.length, 1);
+    } finally {
+        renderer.unmount();
+        archive.resolve(new ArrayBuffer(22));
+        bios.resolve();
+    }
+});
+
+test('a DOS package and Start 386 cancel each other when taking over Machines', async () => {
+    const MachineManager = await loadManager();
+    const {default: JSZip} = await import('jszip');
+    const zip = new JSZip();
+    zip.file('dosbox.conf', '[cpu]\ncputype=386\n[autoexec]\nimgmount c disk.img -t hdd -size 512,17,4,1\nboot -l c\n');
+    zip.file('disk.img', new Uint8Array(34816));
+    const bytes = await zip.generateAsync({type: 'arraybuffer', compression: 'STORE'});
+    const file = {name: 'disk.zip', size: bytes.byteLength, arrayBuffer: async () => bytes};
+    const packageStarted = Promise.withResolvers();
+    const calls = [];
+    const boots = [];
+    let closes = 0;
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store: createMemoryMachineStore(), preferredMachine: 'i80386', locale: 'en',
+            onRun: async (config, {signal}) => {
+                const gate = Promise.withResolvers();
+                const request = {signal, gate, package: Boolean(config.slots.hdd)};
+                calls.push(request);
+                if (request.package) packageStarted.resolve(request);
+                await gate.promise;
+                if (signal.aborted) return false;
+                boots.push(request);
+                return true;
+            },
+            onClose: () => { closes++; }
+        }));
+    });
+    const action = id => renderer.root.findByProps({'data-testid': id});
+    try {
+        act(() => action('bw-mm-dos-package').props.onChange({target: {files: [file]}}));
+        let first, packageRun, last;
+        act(() => { first = action('bw-mm-at-bios-run').props.onClick(); });
+        assert.equal(action('bw-mm-dos-package-run').props.disabled, false);
+        act(() => { packageRun = action('bw-mm-dos-package-run').props.onClick(); });
+        const packageRequest = await packageStarted.promise;
+        await act(async () => { calls[0].gate.resolve(); await first; });
+        assert.equal(calls[0].signal.aborted, true);
+        assert.deepEqual(boots, []);
+        assert.equal(action('bw-mm-at-bios-run').props.disabled, false);
+
+        act(() => { last = action('bw-mm-at-bios-run').props.onClick(); });
+        await act(async () => { packageRequest.gate.resolve(); await packageRun; });
+        assert.equal(packageRequest.signal.aborted, true);
+        assert.deepEqual(boots, []);
+        await act(async () => { calls[2].gate.resolve(); await last; });
+        assert.deepEqual(boots, [calls[2]]);
+        assert.equal(closes, 1);
+    } finally {
+        renderer.unmount();
+        calls.forEach(request => request.gate.resolve());
+    }
 });

@@ -124,7 +124,8 @@ function firmwareFocusFixture (firstStart = null) {
     const terminalBody = balancedFrom(panel, panel.indexOf(terminalSignature) + terminalSignature.length, '{', '}');
     const greenFlag = scopeAfter(panel, 'async onGreenFlag () {').replace(
         /await import\([\s\S]*?debug-runner\.js'\)/, 'await loadPolicy()');
-    const Panel = new Function('window', 'ReactDOM', 'createRunner', 'loadPolicy', 'codeIdeSessionFor', 'createCodeDebugAdapter', `return class {
+    const Panel = new Function('window', 'ReactDOM', 'createRunner', 'loadPolicy', 'codeIdeSessionFor',
+        'createCodeDebugAdapter', `return class {
         _ownsCodeMedia(detail) ${scopeAfter(panel, '_ownsCodeMedia (detail) {')}
         _onAsmRomReady(e) ${scopeAfter(panel, '_onAsmRomReady (e) {')}
         async _runSketch(detail) ${scopeAfter(panel, '_runSketch (detail) {')}
@@ -137,7 +138,8 @@ function firmwareFocusFixture (firstStart = null) {
         async _startRunner(runner, options) ${scopeAfter(panel, '_startRunner (runner, options) {')}
         mirrorRunnerDisplay(runner, keyboardSet) ${scopeAfter(panel, 'mirrorRunnerDisplay (runner, keyboardSet) {')}
     }`)(browser, {unstable_batchedUpdates: callback => callback()}, createRunner,
-        async () => ({runnerCompilesProjectBlocks: () => false, selectDebugTargetKind: () => 'labwired'}), codeIdeSessionFor, createCodeDebugAdapter);
+        async () => ({runnerCompilesProjectBlocks: () => false, selectDebugTargetKind: () => 'labwired'}),
+        codeIdeSessionFor, createCodeDebugAdapter);
     const open = () => {
         const host = new Panel();
         host.props = {vm: {runtime: {}}};

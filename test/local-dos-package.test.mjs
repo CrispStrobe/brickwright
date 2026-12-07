@@ -23,6 +23,7 @@ const runUrl = new URL('../overlay/scratch-gui/src/lib/bw-machines/run-machine.j
 const {runMachineConfig} = await import(runUrl);
 const {readDosPackageZip,preflightDosPackageZip} = await import(zipUrl);
 const {localDosPackage} = await import(packageUrl);
+const {localDosboxMachine} = await import(localUrl);
 const crc = bytes => {let value=0xffffffff;for(const byte of bytes){value^=byte;for(let i=0;i<8;i++)value=(value&1)?(value>>>1)^0xedb88320:value>>>1;}return (value^0xffffffff)>>>0;};
 const text = value => Buffer.from(value,'ascii');
 const boot = Buffer.alloc(34816);
@@ -101,8 +102,8 @@ const manager=readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pse
 function chooser(onRun=async()=>{}) {
     const updates=[],closed=[],owner={current:{mounted:true,epoch:{},file:null,busy:false}};
     const start=manager.indexOf('    const selectDosPackage ='),end=manager.indexOf('    const runFree386 =',start);assert.ok(start>=0&&end>start);
-    const api=new Function('dosPackageOwner','setDosPackageFile','setDosPackageBusy','setStatus','readDosPackageZip','localDosPackage','DOS_PACKAGE_LIMITS','onRun','onClose',manager.slice(start,end)+'return {selectDosPackage,runDosPackage};')(
-        owner,()=>{},()=>{},value=>updates.push(value),readDosPackageZip,localDosPackage,{rawBytes:16*1024*1024},onRun,()=>closed.push(true));
+    const api=new Function('dosPackageOwner','setDosPackageFile','setDosPackageBusy','setStatus','readDosPackageZip','localDosPackage','DOS_PACKAGE_LIMITS','onRun','onClose','resetLaunch',manager.slice(start,end)+'return {selectDosPackage,runDosPackage};')(
+        owner,()=>{},()=>{},value=>updates.push(value),readDosPackageZip,localDosPackage,{rawBytes:16*1024*1024},onRun,()=>closed.push(true),()=>{});
     // Run the exact effect cleanup; it must revoke the same captured owner.
     const effectStart=manager.indexOf('    React.useEffect(() => {\n        const owner = dosPackageOwner.current;');
     const effectEnd=manager.indexOf('\n    }, []);',effectStart);assert.ok(effectStart>=0&&effectEnd>effectStart);
@@ -202,11 +203,11 @@ for (const mode of ['selection', 'unmount']) {
 
 // Cross-action tests evaluate the actual JSX callback expressions and actual
 // existing raw/free/library/lesson handlers, not a duplicate package guard.
-function crossChooser (phase = 'file') {
+function crossChooser (phase = 'file', {localConfStatus = null, hasLocalDisk = true, rawConf = ''} = {}) {
     const packageGate=deferred(), otherGate=deferred(), extractionGate=deferred(), extractionEntered=deferred(), updates=[],calls=[],closes=[];
     const owner={current:{mounted:true,epoch:{},file:null,busy:false}},controllerRequest={current:{}};
     const first=manager.indexOf('    const run = async'),last=manager.indexOf('    // A LESSON',first);
-    const launchStart=manager.indexOf('    const launch = async'),launchEnd=manager.indexOf('    const [lessonBusy',launchStart);
+    const launchStart=manager.indexOf('    const launch = async'),launchEnd=manager.indexOf('    const lessonFloppyInput',launchStart);
     assert.ok(launchStart>=0&&launchEnd>launchStart);
     const lessonStart=manager.indexOf('    const runLesson = async'),lessonEnd=manager.indexOf('\n    };',lessonStart)+7;
     const rawExpression=manager.match(/onClick=\{(.+)\} style=\{primary\}\s+data-testid="bw-mm-local-run"/)?.[1];
@@ -224,14 +225,18 @@ function crossChooser (phase = 'file') {
     const launchOwnerStart=manager.indexOf('    const launchOwner = React.useRef(null);'),launchOwnerEnd=manager.indexOf('    const dosPackageOwner = React.useRef',launchOwnerStart);
     assert.ok(launchOwnerStart>=0&&launchOwnerEnd>launchOwnerStart);
     const launchOwnership=manager.slice(launchOwnerStart,launchOwnerEnd);
-    const api=new Function('deps',`const {dosPackageOwner,controllerRequest,textRequest,mediaLaunch,setLaunching,setDosPackageFile,setDosPackageBusy,setStatus,readDosPackageZip,localDosPackage,DOS_PACKAGE_LIMITS,onRun,onClose,localDosboxMachine,localDisk,localNativeBlocks,text,freeMedia,freeNativeBlocks,localFreedosVgaMachine,defaultImageFetcher,setLessonBusy,lessonT,locale,m,lesson,React}=deps;${launchOwnership}${prefix}${manager.slice(first,last)}${manager.slice(launchStart,launchEnd)}${manager.slice(lessonStart,lessonEnd)};return {selectDosPackage,runDosPackage,raw:${rawExpression},saved:${savedExpression},free:${freeExpression},lesson:${lessonExpression},close:${closeExpression}};`)({
+    const profileHeader = manager.match(/^const DOSBOX_PROFILE_HEADER = .+;$/m)?.[0];
+    assert.ok(profileHeader);
+    const api=new Function('deps',`const {dosPackageOwner,controllerRequest,textRequest,mediaLaunch,setLaunching,setDosPackageFile,setDosPackageBusy,setStatus,readDosPackageZip,localDosPackage,DOS_PACKAGE_LIMITS,onRun,onClose,localDosboxMachine,localDisk,localNativeBlocks,localConfStatus,text,freeMedia,freeNativeBlocks,localFreedosVgaMachine,defaultImageFetcher,setLessonBusy,lessonT,locale,m,lesson,React}=deps;${profileHeader}${launchOwnership}${prefix}${manager.slice(first,last)}${manager.slice(launchStart,launchEnd)}${manager.slice(lessonStart,lessonEnd)};return {selectDosPackage,runDosPackage,raw:${rawExpression},saved:${savedExpression},free:${freeExpression},lesson:${lessonExpression},close:${closeExpression}};`)({
         dosPackageOwner:owner,controllerRequest,textRequest:{current:null},mediaLaunch:{current:null},setLaunching(){},setDosPackageFile(){},setDosPackageBusy(){},setStatus:value=>updates.push(value),
         readDosPackageZip:async bytes=>{const entries=await readDosPackageZip(bytes);if(phase==='extraction'){extractionEntered.resolve();await extractionGate.promise;}return entries;},localDosPackage,DOS_PACKAGE_LIMITS:{rawBytes:16*1024*1024},
         onRun:async (cfg,options)=>{
             if(cfg.kind==='raw') await options.fetcher({url:'local-media:disk'});
             calls.push(cfg);
         },onClose:()=>closes.push(true),
-        localDosboxMachine:(...args)=>({kind:'raw',args}),localDisk:{name:'owned.img',size:34816,arrayBuffer:()=>otherGate.promise},localNativeBlocks:false,text:'',
+        localDosboxMachine: options => ({...localDosboxMachine(options), kind: 'raw'}),
+        localDisk: hasLocalDisk ? {name: 'owned.img', size: 34816, arrayBuffer: () => otherGate.promise} : null,
+        localNativeBlocks: false, localConfStatus, text: rawConf,
         freeMedia:{floppy:{arrayBuffer:()=>otherGate.promise}},freeNativeBlocks:false,localFreedosVgaMachine:()=>({kind:'free'}),defaultImageFetcher:()=>{throw Error('no fallback');},
         setLessonBusy(){},lessonT:()=>'',locale:'en',m:{kind:'saved'},lesson:{config:{kind:'lesson'}},
         React:{useRef:current=>({current}),useCallback:callback=>callback,useEffect(){}}
@@ -257,5 +262,26 @@ for(const phase of ['file','extraction'])for(const intent of ['raw','free','save
 test('both Close bindings and both lesson boot variants synchronously guard the package owner',()=>{
     assert.match(manager,/<div onClick=\{closeManager\} data-testid="bw-machine-manager"/);
     assert.match(manager,/<button onClick=\{closeManager\} style=\{btn\} data-testid="bw-mm-close"/);
-    assert.match(manager,/onClick=\{\(\) => \{invalidateDosPackage\(\); return runLesson\(lesson, true\);\}\}/);
+    assert.match(manager,/onClick=\{\(\) => runLesson\(lesson\)\}/);
+    assert.match(manager,/onClick=\{\(\) => runLesson\(lesson, true\)\}/);
+    assert.match(manager,/const runLesson = async \(lesson, cold = false, file\) => \{\s*invalidateDosPackage\(\);/);
 });
+
+for (const [label, options] of [
+    ['its configuration is pending', {localConfStatus: 'readingLocalConf'}],
+    ['its configuration is unreadable', {localConfStatus: 'unreadableLocalConf'}],
+    ['no disk is selected', {hasLocalDisk: false}],
+    ['its configuration names another image', {rawConf: '[autoexec]\nimgmount c other.img -t hdd'}]
+]) {
+    test(`raw disk boot leaves the active package launch alone when ${label}`, async () => {
+        const chooser = crossChooser('file', options);
+        const pending = chooser.api.runDosPackage();
+        await chooser.api.raw();
+        assert.deepEqual(chooser.calls, []);
+        chooser.packageGate.resolve(await file(archive().bytes).arrayBuffer());
+        await pending;
+        assert.equal(chooser.calls.length, 1);
+        assert.equal(chooser.calls[0].machine, 'i80386');
+        assert.equal(chooser.closes.length, 1);
+    });
+}

@@ -21,6 +21,10 @@ import {codeExportMenuScopes, toolbarActionApplies} from '../../lib/code-toolbar
 import {notifyEditorMenuActions, registerEditorMenuActions} from '../../lib/editor-menu-actions.js';
 import {CARDIAC_WORKSPACE_KEY} from '../../lib/cardiac-project.js';
 import {hasCardiacFace} from '../../lib/controller-machine-faces.js';
+import {CARDIAC_WORKSPACE_KEY, createCardiacWorkspace, serializeCardiacWorkspace}
+    from '../../lib/cardiac-project.js';
+import {CP1_WORKSPACE_KEY, cp1WorkspaceWithSource, readCp1Workspace} from '../../lib/cp1-project.js';
+import {confirmTrainerDraftReplacement} from '../../lib/trainer-draft-replacement.js';
 import {clearControllerPanel, serializeControllerPanel} from '../../lib/controller-inputs.js';
 import PropTypes from 'prop-types';
 import {connect} from 'react-redux';
@@ -178,6 +182,7 @@ import {createP5CodeSession} from '../../lib/bw-lang/pascal-p5.js';
 import {PASCUAL_EXPORT_ACTION, exportPascalDesktopC, pascualExportSummary, pascualTranslatorPath}
     from '../../lib/bw-lang/pascual-export.js';
 import {JAVASCRIPT_WORKER_SOURCE, createPythonWorkerSource} from '../../lib/code-execution-workers.js';
+import {announceMachineChange} from '../../lib/project-stop.js';
 import AcademyPanel from './academy-panel.jsx';
 import {academyLocale, academyUI} from '../../lib/academy-ui-text.mjs';
 import {createAcademyAttempt, gradeAcademyOutput, gradeAcademyPrediction, academyRuntimeIdentity,
@@ -2455,7 +2460,12 @@ class PseudocodeImporter extends React.Component {
         recordDiagnostic('code', 'route selected', {machine: machine || 'scratch-stage', language: trainer || lang, profile});
         if (vm?.runtime) vm.runtime.bwCodeRunRoute = this._codeRunRoute;
         if (!before) return;
-        if (this._codeExampleSelection && !this.ownsCodeExampleSelection(this._codeExampleSelection)) this.cancelCodeExampleSelection();
+        const exampleSelection = this._codeExampleSelection;
+        if (exampleSelection && !this.ownsCodeExampleSelection(exampleSelection)) this.cancelCodeExampleSelection();
+        else if (exampleSelection?.trainerMachine) {
+            exampleSelection.route = this._codeRunRoute;
+            if (trainer === exampleSelection.trainerMachine) exampleSelection.trainerMachine = null;
+        }
         if (this._activeMakeCodeProgram) this.clearCodeMakeCodeProgram();
         if (this._activeMicrobitFlash) this.clearCodeMicrobitFlash();
         if (this._spikeCodeRun) this.cancelSpikeCodeRun();
@@ -5265,6 +5275,12 @@ ${pseudo}`;
         if (this.state.microtronicPartId !== partId) this.setState({
             microtronicPartId: partId, ...(partId ? {} : {microtronicActive: false})
         });
+        // A machine switch or example that removes the KIM-1 from the circuit
+        // also retires its Code tab (the tab is keyed to that part).
+        const kim1PartId = this.state.kim1PartId;
+        if (kim1PartId && runtime?.circuitBoard && !parts.some(part => part.id === kim1PartId && part.kind === 'kim-1')) {
+            this.selectKim1({});
+        }
     };
 
     async switchTab (to) {
@@ -7083,7 +7099,13 @@ ${pseudo}`;
      * cannot run the new program. Remove it with its wires; replacing the circuit
      * also retires the Debugger's runner and the trainer's Controller face.
      */
+    /** Tell the GUI another machine takes over, so the previous machine's Controller session ends. */
+    announceMachineChange () {
+        announceMachineChange();
+    }
+
     async retireStaleTrainers (machine, isCurrent = () => true) {
+        if (isCurrent()) this.announceMachineChange?.();
         const circuit = this.props.vm?.runtime?.circuitModel?.toJSON?.();
         // A `from` that names no device leaves only trainers stale, never the user's own chips.
         const plan = circuit && planCircuitMachineSwitch(circuit, {from: 'code-example', to: machine || null});
@@ -7244,6 +7266,7 @@ ${pseudo}`;
             }
             const selectionCurrent = () => owns() && this.activeCodeMachine() === (deviceId || null);
             if (!selectionCurrent()) return;
+            if (from !== (deviceId || null)) this.announceMachineChange?.();
             vm.stopAll?.();
             this.stopCodeRun();
             if (replacement) await this.applyMachineCircuit(replacement, {isCurrent: selectionCurrent});
@@ -10932,6 +10955,14 @@ ${document.code}` : document.code;
         if (this._unmounted || this._codeExampleSelection !== request || this.props.vm !== request.vm ||
             request.isGalleryCurrent?.() === false) return false;
         if (request.next) return state.buffers === request.next.buffers && state.lang === request.next.lang;
+        if (request.trainerMachine && state.buffers === request.buffers) {
+            const route = this._codeRunRoute;
+            const previous = request.route;
+            // Opening a trainer can release the previous trainer before the new panel selects itself.
+            if (route?.lang === previous?.lang && route?.device === previous?.device &&
+                (route?.machine === request.trainerMachine ||
+                    (previous?.machine !== previous?.device && route?.machine === route?.device))) return true;
+        }
         return this._codeRunRoute === request.route &&
             (request.applied ? request.applied.isCurrent() : state.buffers === request.buffers);
     }
@@ -10979,7 +11010,8 @@ ${document.code}` : document.code;
         request.conversion = this._conversionRequest;
         const applied = await pending;
         if (this._codeExampleSelection !== request || this._codeRunRoute !== request.route ||
-            !applied?.isCurrent() || this.props.vm !== request.vm || this._unmounted) return false;
+            request.isGalleryCurrent?.() === false || !applied?.isCurrent() || this.props.vm !== request.vm ||
+            this._unmounted) return false;
         request.applied = applied;
         return true;
     }
@@ -11007,8 +11039,7 @@ ${document.code}` : document.code;
         }
     }
 
-    async loadCatalogExample (ex, deviceOverride, {useAuthoredTarget = false} = {}) {
-        const request = this.beginCodeExampleSelection();
+    async loadCatalogExample (ex, deviceOverride, {useAuthoredTarget = false, request = this.beginCodeExampleSelection()} = {}) {
         const isCurrent = () => this.ownsCodeExampleSelection(request);
         const {signal} = request.controller;
         let device = (deviceOverride && this._normDevice(deviceOverride)) || null;
@@ -11028,12 +11059,13 @@ ${document.code}` : document.code;
                 // it accepts this selection.
                 const outcome = await new Promise(complete => {
                     const handled = !window.dispatchEvent(new CustomEvent('bw-open-wired-machine-example', {
-                        cancelable: true, detail: {example: ex, complete, isCurrent}
+                        cancelable: true, detail: {example: ex, complete, isCurrent, signal}
                     }));
                     if (!handled) complete({ok: false, error: 'The Circuit example loader is unavailable.'});
                 });
-                if (isCurrent()) this.setState({status: outcome.error ? this.L.stError(outcome.error) : ''});
-                return;
+                if (!isCurrent()) return false;
+                this.setState({status: outcome.error ? this.L.stError(outcome.error) : ''});
+                return outcome.ok === true;
             }
             let warnings = [];
             if (device && exDevice && exDevice !== device) {
@@ -11072,6 +11104,7 @@ ${document.code}` : document.code;
             }
             if (!await this.compileCodeExample(request, {scratchExample: !device && !exDevice && !ex.files.controller})) return;
             if (bench && typeof window !== 'undefined') {
+                this.announceMachineChange?.();
                 window.dispatchEvent(new CustomEvent('bw-example-bench', {detail: bench}));
             } else if (!bench) {
                 await this.retireStaleTrainers(device || exDevice || null, isCurrent);
@@ -11082,7 +11115,9 @@ ${document.code}` : document.code;
                 this.setState({busy: true});
                 hasController = await this.applyCodeExampleController(ex, request);
             }
-            if (isCurrent()) this.revealCodeExampleOutput('pseudocode', src, Boolean(bench), hasController);
+            if (!isCurrent()) return false;
+            this.revealCodeExampleOutput('pseudocode', src, Boolean(bench), hasController);
+            return true;
         } catch (error) {
             if (isCurrent()) this.setState({status: this.L.stError(error.message)});
         } finally {
@@ -11126,8 +11161,7 @@ ${document.code}` : document.code;
         return skipped;
     }
 
-    async loadExample (key, {useAuthoredTarget = false} = {}) {
-        const request = this.beginCodeExampleSelection();
+    async loadExample (key, {useAuthoredTarget = false, request = this.beginCodeExampleSelection()} = {}) {
         try {
             const loaded = key && (await this._loadBundledExamples());
             const src = loaded && loaded[key];
@@ -11165,11 +11199,13 @@ ${document.code}` : document.code;
             this.publishGameControls(GROUPS[0].items.some(([gameKey]) => gameKey === key) ? key : null);
             request.busy = true;
             if (!await this.compileCodeExample(request, {scratchExample: !device && !exampleDevice})) return;
+            this.announceMachineChange?.();
             this.revealCodeExampleOutput('pseudocode', source);
             if (status) {
                 this.setState(state => this.ownsCodeExampleSelection(request) ?
                     {status: [status, state.status].filter(Boolean).join(' · ')} : null);
             }
+            return true;
         } catch (error) {
             if (this.ownsCodeExampleSelection(request)) this.setState({status: this.L.stError(error.message)});
         } finally {
@@ -12003,52 +12039,90 @@ ${document.code}` : document.code;
         } finally { this._exampleLibraryLoading = false; }
     }
 
-    async openTrainerCodeExample (example) {
+    async openTrainerCodeExample (example, {isCurrent, signal, galleryRequest}) {
         const trainer = example.language;
+        let ownsDraft = () => true;
+        let storage;
+        if (trainer === 'cp1' || trainer === 'cardiac') {
+            try { storage = localStorage; } catch (error) { /* The mounted host can keep the draft. */ }
+            ownsDraft = await confirmTrainerDraftReplacement({
+                storage, kind: trainer, source: example.source, inputDeck: example.inputDeck,
+                german: pickLocale(this.props.locale) === 'de', confirmAsync, isCurrent
+            });
+            if (!ownsDraft || !isCurrent() || !ownsDraft()) return;
+        }
         const microtronicPartId = () => this.props.vm?.runtime?.circuitBoard?.getParts?.()
             ?.find(part => part.kind === 'busch-microtronic')?.id;
         const partId = trainer === 'kim1' ? this.state.kim1PartId : microtronicPartId();
         const loadBench = id => new Promise((resolve, reject) => {
             window.dispatchEvent(new CustomEvent('bw-start-journey', {detail: {
-                id: `code-example:${id}`, exampleId: id, mode: 'circuit-only',
+                id: `code-example:${id}`, exampleId: id, mode: 'circuit-only', signal, galleryRequest,
+                isCurrent: () => isCurrent() && ownsDraft(), keepCp1Draft: trainer === 'cp1',
                 onResult: result => result.ok ? resolve(true) : result.error ? reject(new Error(result.error)) : resolve(false)
             }}));
         });
         if (trainer === 'cp1') {
             if (window.__bwMachineExtracted?.kind !== 'cp1' && !await loadBench('cp1-first-display')) return;
-            window.dispatchEvent(new CustomEvent('bw-cp1-source-load', {detail: {source: example.source}}));
+            if (!isCurrent() || !ownsDraft()) return;
+            const {expansion, clockHz} = window.__bwMachineExtracted?.config || {};
+            const detail = {source: example.source, expansion, clockHz};
+            // A lazy trainer may mount after the source event. Save the draft
+            // first while keeping the event for a host that is already mounted.
+            const draft = cp1WorkspaceWithSource(readCp1Workspace(storage), detail);
+            try { storage?.setItem(CP1_WORKSPACE_KEY, JSON.stringify(draft)); }
+            catch (error) { /* The mounted host reports storage failures. */ }
+            window.dispatchEvent(new CustomEvent('bw-cp1-source-load', {detail}));
             return true;
         }
         if (trainer === 'cardiac') {
-            this.openCardiacLanguage();
+            const draft = createCardiacWorkspace(example.source, example.inputDeck);
+            const saved = serializeCardiacWorkspace(draft);
+            await this.openCardiacLanguage();
+            if (!isCurrent() || !ownsDraft()) return;
+            try { storage?.setItem(CARDIAC_WORKSPACE_KEY, saved); }
+            catch (error) { /* The mounted host reports storage failures. */ }
             window.dispatchEvent(new CustomEvent('bw-cardiac-source-load',
-                {detail: {source: example.source, inputDeck: example.inputDeck}}));
+                {detail: {source: draft.source, inputDeck: draft.inputDeck, exampleId: example.id}}));
             return true;
         }
         if (!partId && !await loadBench(trainer === 'kim1' ? 'kim1-wired-io' : 'busch-microtronic-wired-io')) return;
+        if (!isCurrent()) return;
         const id = trainer === 'kim1' ? this.state.kim1PartId : microtronicPartId();
         if (!id) throw new Error('Open the trainer in Circuit before loading this program.');
         const runtime = this.props.vm?.runtime;
         const board = runtime?.circuitBoard;
-        const part = trainer === 'microtronic' ? runtime?.circuitModel?.getPart(id) : null;
+        const part = runtime?.circuitModel?.getPart?.(id);
         if (trainer === 'kim1') this.selectKim1({detail: {partId: id}});
         else if (!this.selectMicrotronic({detail: {partId: id, board, part}})) return;
-        // The trainer and its file input are mounted lazily after selection.
-        const root = await new Promise(resolve => {
-            const ready = () => this.machineCodeRoot?.querySelector(`[data-${trainer}-view="code"] input[type="file"]`);
-            const existing = ready();
-            if (existing) { resolve(existing); return; }
-            const done = value => { observer.disconnect(); clearTimeout(timer); resolve(value); };
-            const observer = new MutationObserver(() => { if (ready()) done(ready()); });
-            const timer = setTimeout(() => done(null), 8000);
-            observer.observe(document.body, {childList: true, subtree: true});
+        if (!isCurrent() || signal.aborted) return;
+        // The panel acknowledges the selected source after its file importer mounts.
+        return new Promise((resolve, reject) => {
+            let settled = false;
+            const complete = (accepted, error) => {
+                if (settled) return;
+                settled = true;
+                clearTimeout(timer);
+                signal.removeEventListener('abort', cancel);
+                if (!this._unmounted) {
+                    this.setState(state => state.trainerExampleRequest === request ? {trainerExampleRequest: null} : null);
+                }
+                if (error) reject(error);
+                else resolve(accepted);
+            };
+            const cancel = () => complete(false);
+            const request = {
+                machine: trainer, partId: id, id: example.id, source: example.source, complete,
+                ownsTarget: (targetBoard, targetPart) => {
+                    if (settled || !isCurrent() || runtime !== this.props.vm?.runtime ||
+                        targetBoard !== runtime?.circuitBoard || targetPart !== runtime?.circuitModel?.getPart?.(id)) return false;
+                    // A cold KIM-1 bench may still be attaching its first board.
+                    return (trainer === 'kim1' && !partId) || (board === targetBoard && part === targetPart);
+                }
+            };
+            const timer = setTimeout(cancel, 8000);
+            signal.addEventListener('abort', cancel, {once: true});
+            this.setState(() => !settled && isCurrent() ? {trainerExampleRequest: request} : null);
         });
-        if (!root || this._unmounted || (trainer === 'microtronic' &&
-            (!this.state.microtronicActive || runtime !== this.props.vm?.runtime ||
-                board !== runtime?.circuitBoard || part !== runtime?.circuitModel?.getPart(id)))) return;
-        window.dispatchEvent(new CustomEvent('bw-trainer-code-example',
-            {detail: {machine: example.machine, partId: id, id: example.id, source: example.source}}));
-        return true;
     }
 
     codeActionPreference (key) {
@@ -12073,7 +12147,22 @@ ${document.code}` : document.code;
         const locale = pickLocale(this.props.locale);
         const request = this.beginCodeExampleSelection();
         request.isGalleryCurrent = circuitRequest?.isCurrent;
+        const {signal} = request.controller;
+        const galleryRequest = circuitRequest?.galleryRequest;
+        const gallerySignal = circuitRequest?.signal;
+        const cancel = () => {
+            if (this._codeExampleSelection === request) this.cancelCodeExampleSelection();
+        };
+        if (gallerySignal?.aborted) { cancel(); return; }
+        gallerySignal?.addEventListener('abort', cancel, {once: true, signal: request.controller.signal});
         const isCurrent = () => this.ownsCodeExampleSelection(request);
+        const openCircuit = (exampleId, options) => new Promise((resolve, reject) => {
+            window.dispatchEvent(new CustomEvent('bw-start-journey', {detail: {
+                id: `code-example:${example.id}`, exampleId, mode: 'circuit-only',
+                isCurrent, signal, galleryRequest, ...options,
+                onResult: result => result.ok ? resolve(true) : result.error ? reject(new Error(result.error)) : resolve(false)
+            }}));
+        });
         const library = this.state.codeExampleLibrary ||
             await import(/* webpackChunkName: "code-example-library" */ '../../lib/code-example-library.js');
         if (!isCurrent()) return;
@@ -12139,11 +12228,9 @@ ${document.code}` : document.code;
         try {
             if (example.origin === 'bundled' || example.files?.program) {
                 if (example.origin === 'bundled') {
-                    await this.loadExample(example.id, {useAuthoredTarget: true});
-                    return;
+                    return this.loadExample(example.id, {useAuthoredTarget: true, request});
                 }
-                await this.loadCatalogExample(example, exampleMachine, {useAuthoredTarget: !exampleMachine});
-                return;
+                return this.loadCatalogExample(example, exampleMachine, {useAuthoredTarget: !exampleMachine, request});
             }
             if (example.origin === 'cad') {
                 window.dispatchEvent(new CustomEvent('bw-open-cad-code-example', {detail: {id: example.id}}));
@@ -12154,17 +12241,15 @@ ${document.code}` : document.code;
                 return;
             }
             if (example.files?.circuit) {
-                window.dispatchEvent(new CustomEvent('bw-start-journey', {detail: {
-                    id: `code-example:${example.id}`, exampleId: example.id, mode: 'circuit-only', isCurrent
-                }}));
-                return;
+                return await openCircuit(example.id) && isCurrent();
             }
             if (['cp1', 'cardiac', 'kim1', 'microtronic'].includes(example.language)) {
-                if (await this.openTrainerCodeExample(example) && !this._unmounted) {
-                    this.setState({codeExampleTitle: title});
-                    this.props.dispatch(setProjectTitle(title));
-                }
-                return;
+                const trainerMachine = example.language === 'cp1' ? 'kosmos-cp1' : example.language;
+                if (trainerMachine !== this.activeTrainer()) request.trainerMachine = trainerMachine;
+                if (!await this.openTrainerCodeExample(example, {isCurrent, signal, galleryRequest}) || !isCurrent()) return;
+                this.setState({codeExampleTitle: title});
+                this.props.dispatch(setProjectTitle(title));
+                return true;
             }
             if (example.circuitPath) {
                 const path = example.circuitPath.startsWith('examples/') ? example.circuitPath :
@@ -12189,19 +12274,13 @@ ${document.code}` : document.code;
                         example = {...example, source};
                     }
                 }
-                const ownsCircuit = await this.applyMachineCircuit(data, {isCurrent, galleryRequest: circuitRequest?.galleryRequest});
+                const ownsCircuit = await this.applyMachineCircuit(data, {isCurrent, galleryRequest});
                 if (!isCurrent()) return;
                 if (example.crispLibCircuit) this._ownsCrispLibCircuit = ownsCircuit;
             }
             const prepareWiredSource = exampleMachine === 'z80' && example.language === 'pseudocode';
             if (example.circuitId && prepareWiredSource) setCircuitView({fullWidth: true, dock: 'off'});
-            if (example.circuitId && !await new Promise((resolve, reject) => {
-                window.dispatchEvent(new CustomEvent('bw-start-journey', {detail: {
-                    id: `code-example:${example.id}`, exampleId: example.circuitId, mode: 'circuit-only', isCurrent,
-                    keepCircuitView: true, prepareWiredSource, signal: request.controller.signal,
-                    onResult: result => result.ok ? resolve(true) : result.error ? reject(new Error(result.error)) : resolve(false)
-                }}));
-            })) return;
+            if (example.circuitId && !await openCircuit(example.circuitId, {keepCircuitView: true, prepareWiredSource})) return;
             if (!isCurrent()) return;
             const {language, source} = example;
             const machine = exampleMachine;
@@ -12227,6 +12306,7 @@ ${document.code}` : document.code;
                 this.setState({picoBasicMachine: null});
             }
             if (isDosSourceLanguage(language) && !example.crispLibCircuit) {
+                this.announceMachineChange?.();
                 const compactLogoTargets = language === 'logo' && !machine ? logoEmTargets.filter(target =>
                     example.routes?.includes(logoEmProfile(target)) && logoEmAvailable(machine, target)) : [];
                 const activeLogoTarget = compactLogoTargets.length ? logoEmTargetFor(this.selectedLogoProfile()) : null;
@@ -12268,7 +12348,7 @@ ${document.code}` : document.code;
             if (!example.circuitPath && !example.circuitId) {
                 await this.retireStaleTrainers(machine, isCurrent);
                 if (!isCurrent()) return;
-            }
+            } else if (example.circuitPath && !example.circuitId) this.announceMachineChange?.();
             this.revealCodeExampleOutput(language, source, Boolean(example.circuitPath || example.circuitId));
             this.props.dispatch(setProjectTitle(title));
             recordDiagnostic('examples', 'source loaded', {operation, example: example.id, language,
@@ -14933,14 +15013,14 @@ ${document.code}` : document.code;
                     <div style={{minHeight: 0, overflow: 'auto'}} ref={node => { this.machineCodeRoot = node; }}>
                         <React.Suspense fallback={null}>
                             <MicrotronicSurface vm={this.props.vm} partId={this.state.microtronicPartId} variant="code"
-                                locale={this.props.locale} Editor={CMEditor} />
+                                locale={this.props.locale} Editor={CMEditor} exampleRequest={this.state.trainerExampleRequest} />
                         </React.Suspense>
                     </div>
                 ) : this.state.kim1Active ? (
                     <div style={{minHeight: 0, overflow: 'auto'}} ref={node => { this.machineCodeRoot = node; }}>
                         <React.Suspense fallback={null}>
                             <Kim1Surface vm={this.props.vm} partId={this.state.kim1PartId} variant="code"
-                                locale={this.props.locale} Editor={CMEditor} />
+                                locale={this.props.locale} Editor={CMEditor} exampleRequest={this.state.trainerExampleRequest} />
                         </React.Suspense>
                     </div>
                 ) : this.state.cardiacActive ? (

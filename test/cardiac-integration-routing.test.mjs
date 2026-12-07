@@ -3,10 +3,11 @@
 // scheduling. These checks do not replace the real engine/browser fixture.
 import {test} from 'node:test';
 import {ControllerPanel} from 'bw-board/controller.js';
-import {addCardiacFace, isCardiacFace, isSerialFace, isChip8Face, isMicrotronicFace, isMicrotronicFaceBound, isKim1FaceVisible, isAceKimFaceVisible, isCp1Face} from
+import {addCardiacFace, isCardiacFace, isSerialFace, isChip8Face, isMicrotronicFace, isMicrotronicFaceBound, isKim1FaceVisible, isAceKimFaceVisible, isCp1Face, isChip8FaceVisible, addChip8Face} from
     '../overlay/scratch-gui/src/lib/controller-machine-faces.js';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {confirmTrainerDraftReplacement} from '../overlay/scratch-gui/src/lib/trainer-draft-replacement.js';
 import * as CardiacProject from '../overlay/scratch-gui/src/lib/cardiac-project.js';
 import {circuitGalleryExample, normalizeDeviceId} from '../overlay/scratch-gui/src/lib/example-bench.js';
 import {getCircuitProjectGeneration} from '../overlay/scratch-gui/src/lib/circuit-autosave-record.js';
@@ -35,7 +36,8 @@ const nightLight = {id: 'test-cardiac-night-light', files: {
 const image = {parts: [{id: 'new-cardiac', kind: 'cardiac', params: {}}], wires: []};
 const listing = 'ORG 01\nINP 80\nOUT 80\nHRS\n';
 
-function routingFixture ({deferState = false, circuitFailure = false, initialCircuit = {parts: [], wires: []}, beforeFetch} = {}) {
+function routingFixture ({deferState = false, circuitFailure = false, initialCircuit = {parts: [], wires: []}, incomingCircuit = image, beforeFetch,
+    confirmAsync = async () => true} = {}) {
     const values = new Map();
     const events = [];
     const scheduled = [];
@@ -57,7 +59,7 @@ function routingFixture ({deferState = false, circuitFailure = false, initialCir
             status: failed ? 404 : 200,
             text: async () => path.endsWith('input.deck') ? '042\n' : listing,
             json: async () => path === 'examples/current/circuit.json' ?
-                {parts: [{id: 'current-led', kind: 'led'}], wires: []} : structuredClone(image)
+                {parts: [{id: 'current-led', kind: 'led'}], wires: []} : structuredClone(incomingCircuit)
         };
     };
     const methods = ['activateCardiac', 'activateCp1Circuit', 'loadCardiacExample', 'loadExample', 'loadStarterJourney', 'selectKim1',
@@ -65,9 +67,11 @@ function routingFixture ({deferState = false, circuitFailure = false, initialCir
     const fields = ['_onCardiacCodeSelection', '_onCp1CodeSelection'].map(field);
     const host = new Function('window', 'localStorage', 'fetch', 'CustomEvent', ...Object.keys(CardiacProject),
         'circuitGalleryExample', 'normalizeDeviceId', 'confirmAsync', 'navigator', 'isCardiacFace', 'serializeControllerPanel',
+        'confirmTrainerDraftReplacement',
         `return new class {${methods.join('\n')}\n${fields.join('\n')}};`)(
         browser, localStorage, fetch, Event, ...Object.values(CardiacProject),
-        circuitGalleryExample, normalizeDeviceId, async () => true, {language: 'en'}, isCardiacFace, panel => panel.toJSON());
+        circuitGalleryExample, normalizeDeviceId, confirmAsync, {language: 'en'}, isCardiacFace, panel => panel.toJSON(),
+        confirmTrainerDraftReplacement);
     host.state = {circuitData: initialCircuit, debugDock: 'top'};
     host.props = {vm: {runtime: {bwDeviceCore: 'avr'}}};
     host.setState = (patch, callback) => {
@@ -140,6 +144,54 @@ test('a failed circuit fetch cannot replace the previous CARDIAC draft', async (
     assert.equal(fixture.values.get(CARDIAC_WORKSPACE_KEY), previous);
     assert.equal(fixture.events.some(event => event.type === 'bw-cardiac-source-load'), false);
     assert.equal(fixture.browser.__bwMachineExtracted, undefined);
+});
+
+test('a CARDIAC circuit with no adapter fails before replacing the running bench', async () => {
+    const {host, values, events} = routingFixture({incomingCircuit: {parts: [], wires: []}});
+    const previousCircuit = host.state.circuitData;
+    const previous = JSON.stringify(createCardiacWorkspace('My draft'));
+    values.set(CARDIAC_WORKSPACE_KEY, previous);
+    host.announceMachineChange = () => assert.fail('invalid example replaced the previous machine');
+    const result = await host.loadCardiacExample(nightLight);
+    assert.deepEqual(result, {ok: false, error: 'The CARDIAC example needs a CARDIAC adapter.'});
+    assert.equal(host.state.circuitData, previousCircuit);
+    assert.equal(values.get(CARDIAC_WORKSPACE_KEY), previous);
+    assert.deepEqual(events, []);
+});
+
+test('declining a different CARDIAC deck preserves the draft and Controller', async () => {
+    const prompts = [];
+    const {host, values, events} = routingFixture({confirmAsync: async prompt => {
+        prompts.push(prompt);
+        return false;
+    }});
+    host.announceMachineChange = () => assert.fail('declined example retired the previous Controller');
+    const previous = JSON.stringify(createCardiacWorkspace(listing, '009'));
+    values.set(CARDIAC_WORKSPACE_KEY, previous);
+    assert.deepEqual(await host.loadCardiacExample(nightLight), {ok: false, cancelled: true});
+    assert.equal(values.get(CARDIAC_WORKSPACE_KEY), previous);
+    assert.deepEqual(events, []);
+    assert.equal(host.state.loadingExample, null);
+    assert.equal(prompts.length, 1);
+});
+
+test('editing a CARDIAC draft after approval prevents the pending circuit replacement', async () => {
+    const fetching = Promise.withResolvers();
+    const release = Promise.withResolvers();
+    const {host, values, events} = routingFixture({beforeFetch: path => {
+        if (path !== 'examples/cardiac/circuit.json') return;
+        fetching.resolve();
+        return release.promise;
+    }});
+    values.set(CARDIAC_WORKSPACE_KEY, JSON.stringify(createCardiacWorkspace('Before approval')));
+    const pending = host.loadCardiacExample(nightLight);
+    await Promise.race([fetching.promise, pending.then(() => assert.fail('the circuit download never started'))]);
+    const edited = JSON.stringify(createCardiacWorkspace('Edited after approval', '008'));
+    values.set(CARDIAC_WORKSPACE_KEY, edited);
+    release.resolve();
+    assert.deepEqual(await pending, {ok: false, cancelled: true});
+    assert.equal(values.get(CARDIAC_WORKSPACE_KEY), edited);
+    assert.deepEqual(events, []);
 });
 
 const currentExample = {id: 'current', files: {circuit: 'current/circuit.json'}};
@@ -381,7 +433,7 @@ test('the Controller hides a saved CARDIAC face until its workspace is active ag
         import.meta.url), 'utf8');
     const renderSetup = view.match(/^    render\(\) \{\n(        const panel = this\._getPanel\(\);[\s\S]*?^        const cardiacWidget = widgets\.find\(isCardiacFace\);)/m)?.[1];
     assert.ok(renderSetup, 'read the production Controller render setup');
-    const helpers = {isCardiacFace, isSerialFace, isChip8Face, isMicrotronicFace, isMicrotronicFaceBound, isKim1FaceVisible, isAceKimFaceVisible, isCp1Face};
+    const helpers = {isCardiacFace, isSerialFace, isChip8Face, isMicrotronicFace, isMicrotronicFaceBound, isKim1FaceVisible, isAceKimFaceVisible, isCp1Face, isChip8FaceVisible};
     const visibleWidgets = new Function(...Object.keys(helpers),
         `return function () { ${renderSetup}\n return {widgets, cardiacWidget}; }`)(...Object.values(helpers));
 
@@ -402,4 +454,25 @@ test('the Controller hides a saved CARDIAC face until its workspace is active ag
     const restored = visibleWidgets.call(context);
     assert.deepEqual(restored.widgets.map(widget => widget.id), [cardiac.id, button.id]);
     assert.equal(restored.cardiacWidget.id, cardiac.id);
+});
+
+test('the Controller hides a stopped CHIP-8 face so switching machines leaves no stale panel', () => {
+    const view = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/controller-panel-view.jsx',
+        import.meta.url), 'utf8');
+    const renderSetup = view.match(/^    render\(\) \{\n(        const panel = this\._getPanel\(\);[\s\S]*?^        const cardiacWidget = widgets\.find\(isCardiacFace\);)/m)?.[1];
+    assert.ok(renderSetup, 'read the production Controller render setup');
+    const helpers = {isCardiacFace, isSerialFace, isChip8Face, isMicrotronicFace, isMicrotronicFaceBound, isKim1FaceVisible, isAceKimFaceVisible, isCp1Face, isChip8FaceVisible};
+    const visibleWidgets = new Function(...Object.keys(helpers),
+        `return function () { ${renderSetup}\n return {widgets}; }`)(...Object.values(helpers));
+    const panel = new ControllerPanel();
+    const face = addChip8Face(panel);
+    const button = panel.addWidget('Other control', 'button');
+    const context = {_getPanel: () => panel, props: {chip8Session: null}};
+    panel.setMode('play');
+    assert.deepEqual(visibleWidgets.call(context).widgets.map(widget => widget.id), [button.id]);
+    panel.setMode('edit');
+    assert.deepEqual(visibleWidgets.call(context).widgets.map(widget => widget.id), [face.id, button.id]);
+    panel.setMode('play');
+    context.props.chip8Session = {};
+    assert.deepEqual(visibleWidgets.call(context).widgets.map(widget => widget.id), [face.id, button.id]);
 });

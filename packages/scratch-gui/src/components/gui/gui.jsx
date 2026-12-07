@@ -58,7 +58,7 @@ const ControllerPanelView = React.lazy(() =>
 );
 import tabStyles from 'react-tabs/style/react-tabs.css';
 import VM from 'scratch-vm';
-import {subscribeProjectStop} from '../../lib/project-stop.js';
+import {MACHINE_CHANGE_EVENT, subscribeProjectStop} from '../../lib/project-stop.js';
 import Renderer from 'scratch-render';
 
 import Blocks from '../../containers/blocks.jsx';
@@ -231,19 +231,29 @@ const GUIComponent = props => {
     React.useEffect(() => {
         const open = ({detail}) => {
             currentCircuitCodeExample.current?.onResult({ok: false, cancelled: true});
+            const controller = new AbortController();
+            let accepted = false;
+            const cancel = () => request.onResult({ok: false, cancelled: true});
             const request = {
                 example: detail.example,
                 device: detail.device,
                 galleryRequest: detail.galleryRequest,
-                isCurrent: () => currentCircuitCodeExample.current === request && detail.isCurrent?.() !== false,
+                signal: controller.signal,
+                isCurrent: () => (accepted || currentCircuitCodeExample.current === request) &&
+                    !controller.signal.aborted && detail.isCurrent?.() !== false,
                 onResult: result => {
                     if (currentCircuitCodeExample.current !== request) return;
                     currentCircuitCodeExample.current = null;
+                    detail.signal?.removeEventListener('abort', cancel);
+                    accepted = result.ok === true;
+                    if (!accepted) controller.abort();
                     setCircuitCodeExample(null);
                     detail.onResult(result);
                 }
             };
             currentCircuitCodeExample.current = request;
+            if (detail.signal?.aborted) { cancel(); return; }
+            detail.signal?.addEventListener('abort', cancel, {once: true});
             setCircuitCodeExample(request);
         };
         window.addEventListener('bw-load-circuit-code-example', open);
@@ -645,7 +655,7 @@ const GUIComponent = props => {
             ownedControllerSession.current = null;
         };
         const events = ['bw-stop-all', 'bw-cp1-stop-request', 'bw-cardiac-stop-request',
-            'bw-machine-media-load', 'bw-machine-extracted', 'bw-start-journey'];
+            'bw-machine-media-load', 'bw-machine-extracted', MACHINE_CHANGE_EVENT];
         for (const event of events) window.addEventListener(event, stop);
         const unsubscribe = subscribeProjectStop(props.vm?.runtime, stop);
         return () => {

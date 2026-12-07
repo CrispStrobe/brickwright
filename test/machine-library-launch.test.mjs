@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
+import {KIM1_PASCAL_TARGET} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-pascal-worksheet.js';
 import test from 'node:test';
 import JSZip from 'jszip';
 import {sha256Hex} from '../overlay/scratch-gui/src/lib/bw-machines/activate.js';
@@ -811,6 +812,7 @@ ${handoff};}`)(
             syncCodeRunRoute () {},
             updateCompactChrome () {},
             updateMicrotronicPart () {},
+            onCodeDebugSlot () {},
             syncMicrobitSensorSource () { microbitSourcesSynced++; },
             invalidateArcadeReport () {}
         });

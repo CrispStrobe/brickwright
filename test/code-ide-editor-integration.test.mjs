@@ -482,3 +482,36 @@ test('the stepper follows the visible pane when Controller and Debugger switch w
         globalThis.IntersectionObserver = saved;
     }
 });
+
+test('the Code top bar picks its overflow tier from its measured width', async () => {
+    const {codeEditorMethod} = await import('./helpers/code-document-editor.mjs');
+    const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
+        import.meta.url), 'utf8');
+    const observers = [];
+    class FakeResizeObserver {
+        constructor (callback) { this.callback = callback; this.nodes = []; observers.push(this); }
+        observe (node) { this.nodes.push(node); }
+        disconnect () { this.disconnected = true; }
+    }
+    const Host = new Function('ResizeObserver', `return class { ${codeEditorMethod(source, 'observeCodeBar = node => {')} }`)(
+        FakeResizeObserver);
+    const host = Object.assign(new Host(), {state: {codeBarTier: 0}, renders: 0,
+        setState (patch) { this.renders++; Object.assign(this.state, patch); }});
+    const bar = {};
+    host.observeCodeBar(bar);
+    host.observeCodeBar(bar);
+    assert.equal(observers.length, 1, 'the same root is observed once across re-renders');
+    const resize = width => observers[0].callback([{contentRect: {width}}]);
+    // Wide: everything fits. Below 1000 px the editor commands and the Examples
+    // label move out; below 860 px Save follows them into the ⋯ menu.
+    for (const [width, tier] of [[1440, 0], [1000, 0], [999, 1], [860, 1], [859, 2], [400, 2], [1200, 0]]) {
+        resize(width);
+        assert.equal(host.state.codeBarTier, tier, `${width}px`);
+    }
+    const renders = host.renders;
+    resize(1300);
+    resize(0);
+    assert.equal(host.renders, renders, 'an unchanged tier or a hidden (0 px) bar does not re-render');
+    host.observeCodeBar(null);
+    assert.equal(observers[0].disconnected, true, 'unmounting the bar stops observing it');
+});

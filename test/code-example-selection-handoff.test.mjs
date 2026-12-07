@@ -10,19 +10,25 @@ import {logoEmTargets} from '../overlay/scratch-gui/src/lib/logo-compact-compile
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {machinePseudocodeProfileFor} from '../overlay/scratch-gui/src/lib/machine-pseudocode.js';
 import {CRISPBASIC_CIRCUIT_PROFILE} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
+import {CP1_WORKSPACE_KEY, cp1WorkspaceWithSource, readCp1Workspace} from '../overlay/scratch-gui/src/lib/cp1-project.js';
+import {CARDIAC_WORKSPACE_KEY, createCardiacWorkspace, serializeCardiacWorkspace}
+    from '../overlay/scratch-gui/src/lib/cardiac-project.js';
+import {confirmTrainerDraftReplacement} from '../overlay/scratch-gui/src/lib/trainer-draft-replacement.js';
+import {deliverTrainerExample} from '../overlay/scratch-gui/src/lib/trainer-example-input.js';
 
 const read = file => readFileSync(new URL(`../overlay/scratch-gui/src/components/tw-pseudocode/${file}.jsx`,
     import.meta.url), 'utf8');
 const importer = read('pseudocode-importer');
 const methods = [
     'async chooseCodeExample (example, selectedMachine, circuitRequest) {',
+    'async openTrainerCodeExample (example, {isCurrent, signal, galleryRequest}) {',
     'allowsCodeLanguage (lang) {',
     'replaceCatalogExample (example = null) {', 'async retireStaleTrainers (machine, isCurrent = () => true) {',
     'revealCodeExampleOutput (language, source, hasBench = false, hasController = false) {',
-    'async loadCatalogExample (ex, deviceOverride, {useAuthoredTarget = false} = {}) {',
+    'async loadCatalogExample (ex, deviceOverride, {useAuthoredTarget = false, request = this.beginCodeExampleSelection()} = {}) {',
     'async applyCodeExampleController (example, request) {',
     'restoreCodeExampleController (runtime, layout) {',
-    'async loadExample (key, {useAuthoredTarget = false} = {}) {',
+    'async loadExample (key, {useAuthoredTarget = false, request = this.beginCodeExampleSelection()} = {}) {',
     'async restoreMachineSnapshot (snapshot, vm) {',
     'syncCodeRunRoute () {',
     'setCodeActionPreference (key, selected) {'
@@ -43,6 +49,8 @@ function fixture (bindings = {}) {
         setProjectTitle: title => ({title}), resolveExampleBench: example => ({path: example.files.circuit}),
         GROUPS: [{items: [['game', 'Game']]}],
         clearControllerPanel: panel => panel.clear(),
+        CP1_WORKSPACE_KEY, cp1WorkspaceWithSource, readCp1Workspace,
+        CARDIAC_WORKSPACE_KEY, createCardiacWorkspace, serializeCardiacWorkspace, confirmTrainerDraftReplacement,
         hasArcadeConsole: device => ['arcade', 'pybadge', 'pybadge-lc', 'samd51'].includes(device),
         setCircuitView: detail => events.push({type: 'circuit-view', detail}),
         window, CustomEvent: class { constructor(type, {detail}) { Object.assign(this, {type, detail}); } },
@@ -66,7 +74,7 @@ function fixture (bindings = {}) {
         done?.();
     };
     editor.syncCodeRunRoute();
-    return {editor, titles, events, controls, window};
+    return {editor, titles, events, controls, window, storage};
 }
 
 for (const {codeExample} of crispLibCircuitExamples().find(example => example.id === 'crisplib-gpio').variants) {
@@ -206,6 +214,252 @@ test('a superseded catalog download cannot set its title, circuit or game contro
     assert.deepEqual(titles, []);
     assert.deepEqual(events, []);
     assert.deepEqual(controls, []);
+});
+
+test('cancelling the Circuit handoff aborts a catalog download delegated to Code', async () => {
+    const caller = new AbortController();
+    let downloadSignal;
+    const {editor, titles, events} = fixture({fetch: (_url, {signal}) => {
+        downloadSignal = signal;
+        return new Promise((resolve, reject) => {
+            signal.addEventListener('abort', () => reject(signal.reason), {once: true});
+        });
+    }});
+    const loading = editor.chooseCodeExample({id: 'catalog', machine: 'z80', files: {program: 'catalog.bw'}},
+        'z80', {signal: caller.signal, isCurrent: () => !caller.signal.aborted});
+    assert.equal(editor.state.busy, true);
+    caller.abort();
+    assert.equal(downloadSignal?.aborted, true);
+    assert.equal(await loading, undefined);
+    assert.equal(editor.state.busy, false);
+    assert.deepEqual(titles, []);
+    assert.deepEqual(events, []);
+});
+
+for (const bundled of [false, true]) {
+    test(`a delegated ${bundled ? 'bundled' : 'catalog'} selection keeps the Circuit owner and reports success`, async () => {
+        const download = deferred();
+        const {editor, titles} = fixture({fetch: () => download.promise});
+        editor._loadBundledExamples = () => download.promise;
+        const example = bundled ? {id: 'game', origin: 'bundled', machine: 'z80'} :
+            {id: 'catalog', machine: 'z80', files: {program: 'catalog.bw'}};
+        let current = true;
+        const ownership = {isCurrent: () => current};
+        const reply = bundled ? {game: 'DEVICE Z80\nprint "game"'} :
+            {ok: true, text: async () => 'DEVICE Z80\nprint "catalog"'};
+        const stale = editor.chooseCodeExample(example, 'z80', ownership);
+        current = false;
+        download.resolve(reply);
+        assert.equal(await stale, undefined);
+        assert.deepEqual(titles, []);
+
+        current = true;
+        assert.equal(await editor.chooseCodeExample(example, 'z80', ownership), true);
+        assert.deepEqual(titles, [bundled ? 'Game' : 'catalog']);
+    });
+}
+
+test('cancelling a Code catalog selection aborts its wired Circuit handoff', async () => {
+    const caller = new AbortController();
+    const handoff = deferred();
+    const {editor, titles} = fixture({
+        fetch: async () => ({ok: true, text: async () => 'DEVICE EATER6502'}),
+        window: {dispatchEvent: event => {
+            assert.equal(event.type, 'bw-open-wired-machine-example');
+            const {signal, complete} = event.detail;
+            signal?.addEventListener('abort', () => complete({ok: false, cancelled: true}), {once: true});
+            handoff.resolve(event.detail);
+            return false;
+        }}
+    });
+    const example = {id: 'wired-6502', machine: 'eater6502', files: {
+        program: 'example.bw', rom: 'example.bin', circuit: 'example.json'
+    }};
+    const loading = editor.chooseCodeExample(example, 'eater6502',
+        {signal: caller.signal, isCurrent: () => !caller.signal.aborted});
+    const detail = await Promise.race([handoff.promise, loading.then(() => assert.fail('wired handoff did not start'))]);
+    caller.abort();
+    assert.equal(detail.signal?.aborted, true);
+    assert.equal(await loading, false);
+    assert.equal(editor.state.busy, false);
+    assert.deepEqual(titles, []);
+});
+
+for (const outcome of ['cold', 'switch', 'cancel']) {
+    test(`a CP1 example preserves launch ownership for a ${outcome} request`, async () => {
+        const caller = new AbortController();
+        const bench = deferred();
+        const sources = [];
+        const browser = {dispatchEvent(event) {
+            if (event.type === 'bw-start-journey') bench.resolve(event.detail);
+            if (event.type === 'bw-cp1-source-load') {
+                sources.push(event.detail.source);
+                assert.equal(JSON.parse(storage.get(CP1_WORKSPACE_KEY)).source, event.detail.source);
+            }
+            return true;
+        }};
+        const {editor, titles, storage} = fixture({window: browser});
+        const previous = cp1WorkspaceWithSource(null, {source: 'Previous draft', expansion: true, clockHz: 4000000});
+        previous.rom = {sha256: 'a'.repeat(64), byteLength: 2048};
+        storage.set(CP1_WORKSPACE_KEY, JSON.stringify(previous));
+        if (outcome === 'switch') editor.setState({cardiacActive: true});
+        const galleryRequest = {};
+        const result = editor.chooseCodeExample({
+            id: 'double', title: 'Double', language: 'cp1', machine: 'kosmos-cp1', source: 'LDA value'
+        }, 'kosmos-cp1', {signal: caller.signal, galleryRequest, isCurrent: () => !caller.signal.aborted});
+        const handoff = await Promise.race([bench.promise, result.then(() => assert.fail('trainer bench did not start'))]);
+        assert.equal(handoff.exampleId, 'cp1-first-display');
+        assert.equal(handoff.galleryRequest, galleryRequest);
+        assert.equal(handoff.keepCp1Draft, true);
+        const cancel = outcome === 'cancel';
+        if (cancel) caller.abort();
+        else {
+            if (outcome === 'switch') {
+                editor.setState({cardiacActive: false});
+                assert.equal(handoff.isCurrent(), true);
+            }
+            editor.setState({cp1Active: true});
+        }
+        assert.equal(handoff.signal.aborted, cancel);
+        handoff.onResult({ok: true});
+        assert.equal(await result, cancel ? undefined : true);
+        assert.deepEqual(sources, cancel ? [] : ['LDA value']);
+        assert.deepEqual(titles, cancel ? [] : ['Double']);
+        assert.deepEqual(JSON.parse(storage.get(CP1_WORKSPACE_KEY)), {
+            ...previous, source: cancel ? previous.source : 'LDA value'
+        });
+    });
+}
+
+for (const language of ['kim1', 'microtronic']) {
+    for (const cancelled of [false, true]) {
+        test(`a late ${language} panel ${cancelled ? 'ignores a cancelled' : 'receives the current'} listing once`, async t => {
+            const enqueued = deferred();
+            const board = {getParts: () => [{id: 'trainer', kind: 'busch-microtronic'}]};
+            const part = {id: 'trainer'};
+            const {editor, titles} = fixture();
+            editor.props.vm.runtime = {circuitBoard: board, circuitModel: {getPart: () => part}};
+            editor.state.kim1PartId = 'trainer';
+            editor.selectKim1 = () => editor.setState({kim1Active: true});
+            editor.selectMicrotronic = () => { editor.setState({microtronicActive: true, microtronicPartId: 'trainer'}); return true; };
+            const apply = editor.setState;
+            editor.setState = (patch, done) => {
+                apply(patch, done);
+                if (editor.state.trainerExampleRequest) enqueued.resolve(editor.state.trainerExampleRequest);
+            };
+            const result = editor.chooseCodeExample({id: 'trainer-program', machine: language, language, source: '01'},
+                language);
+            const request = await Promise.race([enqueued.promise, result.then(() => assert.fail('trainer source was not queued'))]);
+            const extension = language === 'kim1' ? 'kim' : 'mic';
+            const target = {machine: language, extension, board, part};
+            const files = [];
+            const input = {
+                dispatchEvent (event) {
+                    assert.equal(event.type, 'change');
+                    files.push(this.files[0]);
+                }
+            };
+            const root = {querySelector: () => input};
+            const original = Object.getOwnPropertyDescriptor(globalThis, 'DataTransfer');
+            Object.defineProperty(globalThis, 'DataTransfer', {configurable: true, value: class {
+                files = [];
+                items = {add: file => this.files.push(file)};
+            }});
+            t.after(() => {
+                if (original) Object.defineProperty(globalThis, 'DataTransfer', original);
+                else delete globalThis.DataTransfer;
+            });
+            try {
+                deliverTrainerExample(root, request, {...target, part: {id: part.id}});
+                deliverTrainerExample(root, request, {...target, board: {}});
+                assert.deepEqual(files, []);
+                if (cancelled) editor.setState({kim1Active: false, microtronicActive: false});
+                deliverTrainerExample(root, request, target);
+                deliverTrainerExample(root, request, target);
+                assert.equal(await result, cancelled ? undefined : true);
+                assert.deepEqual(titles, cancelled ? [] : ['trainer-program']);
+                assert.equal(editor.state.trainerExampleRequest, null);
+                assert.equal(files.length, cancelled ? 0 : 1);
+                if (!cancelled) {
+                    assert.equal(files[0].name, `trainer-program.${extension}`);
+                    assert.equal(await files[0].text(), '01');
+                }
+            } finally { request.complete(false); }
+        });
+    }
+}
+
+test('a late CARDIAC activation cannot publish a listing after another Code example starts', async () => {
+    const opening = deferred(), started = deferred();
+    const {editor, events, titles, storage} = fixture();
+    editor.openCardiacLanguage = () => { started.resolve(); return opening.promise; };
+    const old = editor.chooseCodeExample({id: 'old', machine: 'cardiac', language: 'cardiac', source: '000'},
+        'cardiac');
+    await Promise.race([started.promise, old.then(() => assert.fail('CARDIAC did not start'))]);
+    await editor.chooseCodeExample({id: 'new', title: 'New', machine: 'z80', language: 'pseudocode', source: 'DEVICE Z80'},
+        'z80');
+    opening.resolve();
+    await old;
+    assert.deepEqual(titles, ['New']);
+    assert.ok(!events.some(event => event.type === 'bw-cardiac-source-load'));
+    assert.equal(storage.has(CARDIAC_WORKSPACE_KEY), false);
+});
+
+test('a CARDIAC listing and deck are available before the lazy host sees the source event', async () => {
+    const example = {id: 'deck-demo', machine: 'cardiac', language: 'cardiac',
+        source: 'ORG 01\nHRS', inputDeck: '042\n'};
+    const browser = {dispatchEvent(event) {
+        assert.equal(event.type, 'bw-cardiac-source-load');
+        assert.equal(event.detail.exampleId, example.id);
+        assert.deepEqual(JSON.parse(storage.get(CARDIAC_WORKSPACE_KEY)),
+            createCardiacWorkspace(example.source, example.inputDeck));
+        return true;
+    }};
+    const {editor, storage, titles} = fixture({window: browser});
+    editor.openCardiacLanguage = async () => editor.setState({cardiacActive: true});
+    assert.equal(await editor.chooseCodeExample(example, 'cardiac'), true);
+    assert.deepEqual(titles, [example.id]);
+});
+
+for (const language of ['cp1', 'cardiac']) {
+    test(`cancelling the ${language} draft confirmation preserves its source and deck`, async () => {
+        const machine = language === 'cp1' ? 'kosmos-cp1' : 'cardiac';
+        const prompts = [];
+        const {editor, storage, titles, window, events} = fixture({confirmAsync: async prompt => {
+            prompts.push(prompt);
+            return false;
+        }});
+        editor.setState(language === 'cp1' ? {cp1Active: true} : {cardiacActive: true});
+        window.__bwMachineExtracted = {kind: language};
+        const key = language === 'cp1' ? CP1_WORKSPACE_KEY : CARDIAC_WORKSPACE_KEY;
+        const previous = language === 'cp1' ? cp1WorkspaceWithSource(null, {source: 'My draft'}) :
+            createCardiacWorkspace('My draft', '042');
+        storage.set(key, JSON.stringify(previous));
+        editor.openCardiacLanguage = () => assert.fail('cancelled example activated CARDIAC');
+        assert.equal(await editor.chooseCodeExample({id: 'replace', machine, language, source: 'Example'}, machine), undefined);
+        assert.deepEqual(prompts, ['Replace the current trainer draft with this example?']);
+        assert.deepEqual(JSON.parse(storage.get(key)), previous);
+        assert.deepEqual(titles, []);
+        assert.deepEqual(events, []);
+    });
+}
+
+test('a trainer example cannot replace an edit made while the replacement prompt waits', async () => {
+    const prompt = deferred();
+    const opened = deferred();
+    const {editor, storage, titles} = fixture({confirmAsync: () => { opened.resolve(); return prompt.promise; }});
+    editor.setState({cardiacActive: true});
+    editor.openCardiacLanguage = () => assert.fail('stale confirmation activated CARDIAC');
+    storage.set(CARDIAC_WORKSPACE_KEY, serializeCardiacWorkspace(createCardiacWorkspace('Before prompt')));
+    const pending = editor.chooseCodeExample({id: 'replace', machine: 'cardiac', language: 'cardiac', source: 'Example'},
+        'cardiac');
+    await Promise.race([opened.promise, pending.then(() => assert.fail('the draft was not confirmed'))]);
+    const edited = serializeCardiacWorkspace(createCardiacWorkspace('While prompt was open'));
+    storage.set(CARDIAC_WORKSPACE_KEY, edited);
+    prompt.resolve(true);
+    assert.equal(await pending, undefined);
+    assert.equal(storage.get(CARDIAC_WORKSPACE_KEY), edited);
+    assert.deepEqual(titles, []);
 });
 
 for (const outcome of ['install', 'switch']) {
@@ -432,4 +686,13 @@ test('loading an EM22 example keeps the separate EM44 BASIC draft', async () => 
     assert.equal(editor.state.codeDocument.code, em22Example);
     assert.equal(editor.state.buffers['crispbasic-em22'], em22Example);
     assert.equal(editor.state.buffers['crispbasic-em44'], em44Draft);
+});
+
+test('an invalid CARDIAC lesson leaves the active machine selected', async () => {
+    const {editor, events, storage} = fixture();
+    editor.openCardiacLanguage = () => assert.fail('invalid lesson activated CARDIAC');
+    await assert.rejects(editor.openTrainerCodeExample({language: 'cardiac', source: 'HRS', inputDeck: '1'.repeat(32769)},
+        {isCurrent: () => true}), /Input deck must be text of at most 32 KB/);
+    assert.deepEqual(events, []);
+    assert.equal(storage.has(CARDIAC_WORKSPACE_KEY), false);
 });

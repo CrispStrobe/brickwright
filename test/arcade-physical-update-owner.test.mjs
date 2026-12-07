@@ -29,6 +29,7 @@ function setup(){
     const retired=[];runtime.sequencer={activeThread:null,retireThread:thread=>{retired.push(thread);thread.isKilled=true;}};
     runtime.emit('PROJECT_START');phase.active=true;phase.phaseContext={};
     function push(){const thread={target,blockContainer:blocks,topBlock:'definition',stack:['definition'],
+        stackFrames:[{}],peekStackFrame(){return this.stackFrames[this.stackFrames.length-1];},
         status:0,isKilled:false,constructor:{STATUS_DONE:4}};runtime.threads.push(thread);return thread;}
     function prepare(name,values,util){const args={NAME:name,ARGS:JSON.stringify(values),bwExceptionCaller:null},callUtil={target,sequencer:null};
         provider.prepareCall(name,values,util,args,callUtil);return {args,util:callUtil};}

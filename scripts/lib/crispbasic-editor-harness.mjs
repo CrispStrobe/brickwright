@@ -92,7 +92,7 @@ import {basicProfileFor, basicProfilesFor, basicProfileChoices, basicProfileName
     retroCodeTarget}
     from '/test-gui/lib/bw-matrix/code-languages.js';
 import {createCodeDocument, editCodeDocument, selectCodeDocumentLanguage, addCodeProjection,
-    restoreCodeDocumentState, codeTargetFromSource, OWNED_CONSOLE_EXECUTION}
+    restoreCodeDocumentState, codeTargetFromSource, OWNED_CONSOLE_EXECUTION, resolveCodeTarget}
     from '/test-gui/lib/code-source-document.js';
 import {validateCrispBasicPseudocode} from '/test-gui/lib/sb3-creator-crispbasic-mode.js';
 // This focused shell has no CAD pane. Its full-editor counterpart qualifies CAD.

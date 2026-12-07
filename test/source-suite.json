@@ -45,10 +45,12 @@
   "native-bluetooth.test.mjs",
   "native-broker-protocol.test.mjs",
   "wedo2-scratchlink-session.test.mjs",
+  "kim1-tape-launch-ownership.test.mjs",
   "sound-tab-deferral.test.mjs",
   "sync-examples-remote.test.mjs",
   "test-setup.test.mjs",
   "toolchain-integrity.test.mjs",
   "vector-art-registration.test.mjs",
-  "pico-logo-package.test.mjs"
+  "pico-logo-package.test.mjs",
+  "machine-library-circuit-programs.test.mjs"
 ]

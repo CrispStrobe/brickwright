@@ -14,7 +14,8 @@ const led = {id: 'led', files: {circuit: 'led/circuit.json'}};
 const lego = {id: 'lego', files: {program: 'lego/program.bw', controller: 'lego/controller.json'}};
 const responses = url => ({ok: true, json: async () => ({parts: [{id: url.split('/')[1], kind: 'led'}], wires: []})});
 
-const methods = ['loadStarterJourney', 'loadExample', 'loadProgramOnlyStarter'].map(name => {
+const methods = ['loadStarterJourney', 'loadExample', 'loadProgramOnlyStarter', 'loadExampleProgram',
+    'applyControllerLayout', 'loadCardiacExample'].map(name => {
     const start = source.indexOf(`    async ${name} (`);
     assert.ok(start >= 0);
     const brace = source.indexOf(') {', start) + 2;
@@ -34,12 +35,17 @@ function fixture (options = {}) {
     host.state = {};
     host.load = options.load || (async () => {});
     host.loadExamples = options.catalog || (async () => [wired, lego]);
-    host.loadExampleProgram = options.program || (async () => assert.fail('superseded program imported'));
-    host.applyControllerLayout = options.controller || (async () => false);
+    if (!options.useProgramLoader) {
+        host.loadExampleProgram = options.program || (async () => assert.fail('superseded program imported'));
+    }
+    if (!options.useControllerLoader) host.applyControllerLayout = options.controller || (async () => false);
     host.readStc = () => null;
     host.activateCp1Circuit = host.selectKim1 = host.retireCircuitDebugger = host.showControllerDock = () => {};
     host.publishExampleTitle = example => { host.title = example.id; };
-    host.setState = patch => Object.assign(host.state, typeof patch === 'function' ? patch(host.state) : patch);
+    host.setState = (patch, callback) => {
+        Object.assign(host.state, typeof patch === 'function' ? patch(host.state) : patch);
+        callback?.();
+    };
     const journey = async (exampleId, options) => {
         let result;
         await host.loadStarterJourney({detail: {exampleId, ...options, onResult: detail => { result = detail; }}});
@@ -65,6 +71,131 @@ for (const stage of ['catalog', 'designer']) {
         assert.equal(host.title, 'led');
         assert.equal(host.state.circuitData.parts[0].id, 'led');
         assert.equal(host.state.examplesError, null);
+    });
+}
+
+for (const outcome of ['ready', 'superseded', 'failed']) {
+    test(`opening a native gallery ROM waits for the designer when ${outcome}`, async () => {
+        const native = new URL('../overlay/scratch-gui/native-examples/', import.meta.url);
+        const example = JSON.parse(readFileSync(new URL('index.json', native)))
+            .find(row => row.id === 'crisplib-via-spi-sensors-crispbasic');
+        const image = Uint8Array.from(readFileSync(new URL(example.files.rom, native)));
+        const ready = Promise.withResolvers();
+        const waiting = Promise.withResolvers();
+        const romRequests = [];
+        let designerLoad;
+        const {host, events, journey} = fixture({
+            catalog: async () => [example],
+            load: () => {
+                waiting.resolve();
+                return (designerLoad ??= ready.promise.then(() => {
+                    if (outcome === 'failed') host.state.error = 'Circuit designer unavailable';
+                    else host.state.Designer = {supportsWiredExampleBoot: true};
+                }));
+            },
+            fetch: url => {
+                if (url === `examples/${example.files.circuit}`) {
+                    return {ok: true, json: async () => JSON.parse(readFileSync(new URL(example.files.circuit, native)))};
+                }
+                if (url === `examples/${example.files.rom}`) {
+                    romRequests.push(url);
+                    return {ok: true, arrayBuffer: async () => image.buffer};
+                }
+                return responses(url);
+            }
+        });
+        const opening = journey(example.id);
+        await waiting.promise;
+        await nextTurn();
+        try {
+            assert.deepEqual(romRequests, []);
+            assert.deepEqual(events, []);
+            if (outcome === 'superseded') assert.equal((await host.loadExample(led)).ok, true);
+        } finally { ready.resolve(); }
+        const result = await opening;
+        assert.deepEqual(events, []);
+        if (outcome === 'ready') {
+            assert.deepEqual(result, {ok: true});
+            assert.equal(romRequests.length, 1);
+            assert.equal(host._wiredExample.data, host.state.circuitData);
+            assert.equal(host._wiredExample.media.kind, 'eater6502');
+            assert.deepEqual(host._wiredExample.media.bytes, image);
+            assert.equal(host._wiredExample.media.startPaused, true);
+        } else {
+            assert.deepEqual(romRequests, []);
+            assert.ok(!host._wiredExample);
+            if (outcome === 'superseded') {
+                assert.deepEqual(result, cancelled);
+                assert.equal(host.title, 'led');
+            } else {
+                assert.deepEqual(result, {ok: false, error: 'Circuit designer unavailable'});
+                assert.equal(host.title, undefined);
+            }
+        }
+    });
+}
+
+test('closing Machines aborts the Circuit example download without reporting a load error', async () => {
+    const request = new AbortController();
+    const fetching = Promise.withResolvers();
+    const {host, journey} = fixture({fetch: (_url, {signal}) => {
+        assert.equal(signal, request.signal);
+        const download = new Promise((resolve, reject) => {
+            signal.addEventListener('abort', () => reject(signal.reason), {once: true});
+        });
+        fetching.resolve();
+        return download;
+    }});
+    const opening = journey('wired', {signal: request.signal, isCurrent: () => !request.signal.aborted});
+    await Promise.race([fetching.promise, opening.then(() => assert.fail('download did not receive the signal'))]);
+    request.abort();
+    assert.deepEqual(await opening, cancelled);
+    assert.equal(host.state.loadingExample, null);
+    assert.equal(host.state.examplesError, null);
+    assert.equal(host.title, undefined);
+});
+
+for (const [mode, file] of [
+    ['program-only', 'program'], ['program-only', 'controller'],
+    ['wired', 'program'], ['wired', 'controller'], ['wired', 'cardiac'], ['wired', 'deck']
+]) {
+    test(`aborting a ${mode} starter stops its ${file} download`, async () => {
+        const request = new AbortController();
+        const fetching = Promise.withResolvers();
+        const files = mode === 'wired' ? {circuit: 'board.json'} : {program: 'program.bw'};
+        if (file === 'cardiac' || file === 'deck') files.cardiac = 'listing.txt';
+        files[file] ||= `${file}.json`;
+        const target = `examples/${files[file]}`;
+        const example = {id: 'abort-download', files};
+        const {host, events, journey} = fixture({
+            catalog: async () => [example],
+            useProgramLoader: file === 'program',
+            useControllerLoader: file === 'controller',
+            program: async () => {},
+            fetch: (url, {signal}) => {
+                if (url !== target) {
+                    if (url === 'examples/listing.txt') return {ok: true, text: async () => '000 001'};
+                    assert.equal(url, 'examples/board.json');
+                    return responses(url);
+                }
+                assert.equal(signal, request.signal);
+                const download = new Promise((resolve, reject) => {
+                    signal.addEventListener('abort', () => reject(signal.reason), {once: true});
+                });
+                fetching.resolve();
+                return download;
+            }
+        });
+        host.props = {vm: {runtime: {}, loadProject: () => assert.fail('cancelled program imported')}};
+        const launchMode = mode === 'program-only' ? mode : undefined;
+        const opening = journey(example.id, {mode: launchMode, signal: request.signal});
+        await Promise.race([fetching.promise, opening.then(() => assert.fail('download did not receive the signal'))]);
+        request.abort();
+        assert.deepEqual(await opening, cancelled);
+        assert.equal(host.state.loadingExample, null);
+        assert.equal(host.state.examplesError, null);
+        assert.equal(host.state.circuitData, undefined);
+        assert.deepEqual(events, []);
     });
 }
 
@@ -110,6 +241,37 @@ test('clicking a starter claims ownership before its catalog request completes',
     assert.deepEqual(await newer, {ok: true});
     assert.equal(host.title, 'wired');
 });
+
+test('a Code variant can open a child circuit under its existing gallery request', async () => {
+    const {host, journey} = fixture();
+    const galleryRequest = host._galleryExampleRequest = {};
+    const isCurrent = () => host._galleryExampleRequest === galleryRequest;
+    assert.deepEqual(await journey('wired', {galleryRequest, isCurrent}), {ok: true});
+    assert.equal(host._galleryExampleRequest, galleryRequest);
+    assert.equal(host.title, 'wired');
+    assert.deepEqual(await journey('lego', {galleryRequest: {}}), cancelled);
+    assert.equal(host._galleryExampleRequest, galleryRequest);
+    assert.equal(host.title, 'wired');
+});
+
+for (const outcome of ['declined', 'download failed', 'opened']) {
+    test(`a Circuit example ends the previous Controller session only when it is committed (${outcome})`, async () => {
+        const actions = [];
+        const {host, journey} = fixture({
+            catalog: async () => [{...wired, files: {...wired.files, program: 'program.bw'}}],
+            confirm: () => { actions.push('confirm'); return outcome !== 'declined'; },
+            fetch: url => {
+                actions.push('download');
+                return outcome === 'download failed' ? {ok: false, status: 404} : responses(url);
+            },
+            program: async () => {}
+        });
+        host.announceMachineChange = () => actions.push('stop previous Controller');
+        assert.equal((await journey(wired.id)).ok, outcome === 'opened');
+        assert.deepEqual(actions, outcome === 'declined' ? ['confirm'] : outcome === 'download failed' ?
+            ['confirm', 'download'] : ['confirm', 'download', 'stop previous Controller']);
+    });
+}
 
 test('accepting a superseded LEGO replacement prompt does not import the program', async () => {
     const dialog = Promise.withResolvers();

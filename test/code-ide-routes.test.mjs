@@ -14,6 +14,7 @@ import {STC_ASM_TARGETS} from '../overlay/scratch-gui/src/lib/bw-asm/stc-image.j
 import {basicCompilerTarget, crispBasicSourceTargets, prepareCompiledBasic}
     from '../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
 import {listCompilerTargets} from '../packages/crisp-basic/src/compiler-targets.mjs';
+import {compileSource} from '../packages/crisp-basic/src/compiler/index.mjs';
 
 const ids = items => items.map(item => item.id);
 const options = {remoteImages: false, remoteToolchains: false, riscvHosted: false, usbAvailable: false};
@@ -43,9 +44,17 @@ test('IDE summaries retain every registered language/machine route and its avail
 test('all pinned CrispBASIC targets remain source exports, including both application-WASM targets', () => {
     const summary = codeIdeRouteSummary('basic');
     assert.deepEqual(ids(summary.buildTargets), ids(crispBasicSourceTargets));
+    // The catalog's targets, plus board variants the generator accepts without a
+    // catalog entry (Calliope mini 1.x shares the micro:bit SDK with its own pin map).
+    const catalog = listCompilerTargets();
+    const extra = ids(summary.buildTargets).filter(id => !catalog.some(target => target.id === id));
+    assert.deepEqual(extra, ['calliope-mini-v1']);
+    for (const target of extra) {
+        assert.match(compileSource('PRINT 1\n', {filename: 'main.bas', target}).c, /\S/, `${target} generates C`);
+    }
     assert.deepEqual(Object.fromEntries(summary.buildTargets.map(target => [target.id, target.output.format])),
-        Object.fromEntries(listCompilerTargets().map(target => [target.id,
-            target.backend === 'crispbasic-c89' ? 'C89' : 'C99'])));
+        Object.fromEntries([...catalog.map(target => [target.id,
+            target.backend === 'crispbasic-c89' ? 'C89' : 'C99']), ...extra.map(id => [id, 'C99'])]));
     for (const target of summary.buildTargets) {
         assert.equal(target.compiler.id, 'browser-js');
         assert.equal(target.output.kind, 'source');
