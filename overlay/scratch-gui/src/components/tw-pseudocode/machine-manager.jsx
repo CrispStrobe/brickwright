@@ -1370,7 +1370,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                         {group.examples.map(example => <MachineEntry key={example.id} title={circuitTitle(example)} rowAttributes={{'data-machine-example': example.id}} actions={
                                             <button type="button" disabled={launching !== null} style={btn}
                                                 onClick={() => launchWithMedia(example.id, signal =>
-                                                    onOpenExample(example.id, example.codeOnly, {isCurrent: () => !signal.aborted}))}>
+                                                    onOpenExample(example.id, example.codeOnly, {signal, isCurrent: () => !signal.aborted}))}>
                                                 {/^de/i.test(locale) ? 'Öffnen' : 'Open'}
                                             </button>
                                         } />)}

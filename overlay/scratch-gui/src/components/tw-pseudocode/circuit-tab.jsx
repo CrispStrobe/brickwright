@@ -2536,7 +2536,7 @@ class CircuitTab extends React.Component {
             // generated bench for a genuinely different picked device.
             let circuitPath = path;
             if (pick && hasProgram) {
-                const pres = await fetch(`examples/${ex.files.program}`);
+                const pres = await fetch(`examples/${ex.files.program}`, {signal: opts?.signal});
                 if (!pres.ok) throw new Error(`program: HTTP ${pres.status}`);
                 const psrc = await pres.text();
                 const exDev = (psrc.match(/^DEVICE\s+([\w-]+)/im) || [])[1] || '';
@@ -2544,7 +2544,7 @@ class CircuitTab extends React.Component {
                 if (resolved.error) throw new Error(resolved.error);
                 circuitPath = resolved.path || path;
             }
-            const res = await fetch(`examples/${circuitPath}`);
+            const res = await fetch(`examples/${circuitPath}`, {signal: opts?.signal});
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
             const data = await res.json();
             // The VM cannot cancel an import already in progress. Let it finish
@@ -2577,7 +2577,7 @@ class CircuitTab extends React.Component {
             }
             let cp1Draft;
             if (ex.files?.cp1) {
-                const sourceResponse = await fetch(`examples/${ex.files.cp1}`);
+                const sourceResponse = await fetch(`examples/${ex.files.cp1}`, {signal: opts?.signal});
                 if (!sourceResponse.ok) throw new Error(`CP1 program: HTTP ${sourceResponse.status}`);
                 const source = await sourceResponse.text();
                 if (!isCurrent()) return cancelled;
@@ -2649,7 +2649,7 @@ class CircuitTab extends React.Component {
             try {
                 const romPath = ex.files && ex.files.rom;
                 if (romPath && exampleMachine && !circuitFirmware && !prepareWiredSource) {
-                    const rres = await fetch(`examples/${romPath}`);
+                    const rres = await fetch(`examples/${romPath}`, {signal: opts?.signal});
                     if (!rres.ok) throw new Error(`HTTP ${rres.status}`);
                     const bytes = new Uint8Array(await rres.arrayBuffer());
                     if (!isCurrent()) return cancelled;

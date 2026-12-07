@@ -1179,7 +1179,7 @@ test('closing Machines cancels a Circuit example open and allows a fresh open', 
             store: createMemoryMachineStore(), preferredMachine: 'eater6502', locale: 'en',
             onOpenExample: async (exampleId, codeOnly, options) => {
                 const gate = Promise.withResolvers();
-                requests.push(gate);
+                requests.push({...gate, signal: options?.signal});
                 await gate.promise;
                 if (options?.isCurrent?.() === false) return false;
                 opened.push({exampleId, codeOnly});
@@ -1194,6 +1194,7 @@ test('closing Machines cancels a Circuit example open and allows a fresh open', 
         act(() => { pending = open(); });
         assert.equal(requests.length, 1);
         act(() => renderer.root.findByProps({'data-testid': 'bw-mm-close'}).props.onClick());
+        assert.equal(requests[0].signal?.aborted, true);
         await act(async () => { requests[0].resolve(); await pending; });
         assert.deepEqual(opened, []);
         assert.equal(closes, 1);

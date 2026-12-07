@@ -131,6 +131,27 @@ for (const outcome of ['ready', 'superseded', 'failed']) {
         }
     });
 }
+
+test('closing Machines aborts the Circuit example download without reporting a load error', async () => {
+    const request = new AbortController();
+    const fetching = Promise.withResolvers();
+    const {host, journey} = fixture({fetch: (_url, {signal}) => {
+        assert.equal(signal, request.signal);
+        const download = new Promise((resolve, reject) => {
+            signal.addEventListener('abort', () => reject(signal.reason), {once: true});
+        });
+        fetching.resolve();
+        return download;
+    }});
+    const opening = journey('wired', {signal: request.signal, isCurrent: () => !request.signal.aborted});
+    await Promise.race([fetching.promise, opening.then(() => assert.fail('download did not receive the signal'))]);
+    request.abort();
+    assert.deepEqual(await opening, cancelled);
+    assert.equal(host.state.loadingExample, null);
+    assert.equal(host.state.examplesError, null);
+    assert.equal(host.title, undefined);
+});
+
 test('wired firmware already sent to the debugger keeps the Machines abort signal', async () => {
     const request = new AbortController();
     const {host, events, journey} = fixture({fetch: async () => ({ok: true,
