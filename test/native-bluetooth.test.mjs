@@ -3942,8 +3942,13 @@ describe('switching transport while connected is not a silent no-op', () => {
     for (const [id, field] of [['legoboostunified', '_peripheral'], ['legopoweredup', '_hub']]) {
         test(`${id} reconnects instead of returning on a changed transport`, () => {
             const src = extensionSource(id);
+            // Either shape: `if (this.<field> && this.<field>.isConnected()) {…}`, or
+            // (legopoweredup since 61cce19) `if (this.<field>) { if (….isConnected() &&
+            // ….connectionType === …) return; …disconnect()… }`, read from connect().
             const guard = src.match(new RegExp(
-                `if \\(this\\.${field} && this\\.${field}\\.isConnected\\(\\)\\) \\{([\\s\\S]*?)\\n        \\}`));
+                `if \\(this\\.${field} && this\\.${field}\\.isConnected\\(\\)\\) \\{([\\s\\S]*?)\\n        \\}`)) ||
+                src.match(new RegExp(`async connect\\(\\) \\{[\\s\\S]{0,200}?if \\(this\\.${field}\\) \\{` +
+                    `([\\s\\S]*?this\\.${field}\\.isConnected\\(\\)[\\s\\S]*?this\\.${field} = null;)`));
             assert.ok(guard, `${id}: the already-connected guard is gone or reshaped — re-read this test`);
             assert.match(guard[1], /_connectionType === this\._connectionType/,
                 `${id}: the guard must compare transports, not just "am I connected"`);
