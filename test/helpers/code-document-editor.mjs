@@ -87,6 +87,7 @@ const adapterSignatures = [
     'cancelLibraryProgramRun () {',
     'activeTrainer () {',
     'activeCodeMachine () {',
+    'applyBasicProfile (profile, retargeted = false) {',
     'selectedBasicProfile () {',
     'selectedPicoBasicMachine () {',
     'usesCrispBasicInterpreter (profile = this.selectedBasicProfile(), state = this.state) {',

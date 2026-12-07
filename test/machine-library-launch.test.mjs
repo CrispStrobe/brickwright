@@ -13,6 +13,7 @@ import {compiledBasicTarget, crispBasicEmTargets} from '../overlay/scratch-gui/s
 import {fromMediaManifest} from '../overlay/scratch-gui/src/lib/bw-machines/importers.js';
 import {runMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/run-machine.js';
 import {createAlicePascalMachine} from '../overlay/scratch-gui/src/lib/bw-machines/alice-pascal.js';
+import {KIM1_PASCAL_TARGET} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-pascal-worksheet.js';
 import {libraryLicenseUrl, libraryMedia, loadLibraryFloppy, localizedMedia, openLibraryMedia, saveLibraryPlayer}
     from '../overlay/scratch-gui/src/lib/bw-machines/library-media.js';
 import {localAtBiosMachine} from '../overlay/scratch-gui/src/lib/bw-machines/local-freedos-vga.js';
@@ -781,10 +782,10 @@ test('a Machines BASIC listing survives the first lazy Code mount with an older 
     const setup = codeEditorMethod(source, 'componentDidMount () {')
         .split('        // If a device is already set')[0];
     const handoff = codeEditorMethod(source, 'openLibraryCode = event => {');
-    const Editor = new Function('window', 'registerEditorMenuActions', 'isDosSourceLanguage', 'LANG_LABEL',
+    const Editor = new Function('window', 'registerEditorMenuActions', 'isDosSourceLanguage', 'LANG_LABEL', 'KIM1_PASCAL_TARGET',
         `return class {${setup}}
 ${handoff};}`)(
-        {addEventListener () {}}, () => () => {}, () => false, {});
+        {addEventListener () {}}, () => () => {}, () => false, {}, KIM1_PASCAL_TARGET);
     for (const withHandoff of [true, false]) {
         const profile = {id: 'mikeos-basic', standalone: true};
         const program = {language: 'basic', machine: 'i80386', basicProfile: profile, text: 'PRINT 54\nEND\n'};
@@ -802,6 +803,7 @@ ${handoff};}`)(
             restoreStandaloneBasic: () => ({}),
             _publishControlsFor () {},
             onLibraryMachineSelected () {},
+            onCodeDebugSlot () {},
             cancelLibraryBuild () {},
             cancelLibraryProgramRun () {},
             bindCodeStopRuntime () {},
@@ -829,7 +831,7 @@ test('opening DeSmet C from Arduboy retargets the document and keeps Run on the 
         import.meta.url), 'utf8');
     const methods = ['openLibraryCode = event => {', 'runLibraryProgram = async () => {', 'activeCode () {']
         .map(signature => codeEditorMethod(source, signature)).join('\n');
-    const Editor = codeDocumentEditorClass(source, methods);
+    const Editor = codeDocumentEditorClass(source, methods, {KIM1_PASCAL_TARGET});
     const editor = new Editor();
     editor.props = {vm: {runtime: {}}};
     editor.state = {lang: 'c', buffers: {pseudocode: 'DEVICE arduboy\n'}};
@@ -949,8 +951,9 @@ test('Code runs the GW-BASIC profile and discards an obsolete floppy download', 
     };
     editor.setDevice = async (target, options) => {
         assert.equal(target, 'i8086');
-        assert.deepEqual(options, {basicEditor: 'basic'});
+        assert.deepEqual(options, {basicEditor: 'basic', basicProfile: gwBasicProfile});
         editor.state.buffers.pseudocode = 'DEVICE I8086';
+        await editor.applyBasicProfile(options.basicProfile, true);
     };
     await editor.selectBasicProfile(gwBasicProfile.id);
     assert.equal(editor.state.basicProfile, 'crispbasic');

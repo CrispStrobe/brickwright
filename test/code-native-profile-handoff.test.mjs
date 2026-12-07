@@ -50,9 +50,10 @@ function editorFor (device, lang, text, bindings, state = {}) {
     editor.state = {lang, libraryTarget: device, buffers: {[lang]: text}, ...state};
     editor.L = {ackLoading: 'Preparing compiler', stCompiling: 'Compiling', basicLoading: 'Loading', basicC99Compiling: 'Compiling BASIC', stError: message => `Error: ${message}`};
     editor.activeCode = () => editor.state.buffers[editor.state.lang];
-    editor.setState = update => {
+    editor.setState = (update, done) => {
         Object.assign(editor.state, typeof update === 'function' ? update(editor.state) : update);
         editor.syncCodeRunRoute();
+        done?.();
     };
     editor.syncCodeRunRoute();
     return editor;

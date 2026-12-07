@@ -7054,6 +7054,7 @@ ${pseudo}`;
     machineHistorySnapshot (withCircuit = false, withCp1 = false) {
         const fields = ['lang', 'buffers', 'codeDocument', 'authoredSources', 'libraryProgram', 'libraryTarget',
             'picoBasicMachine', 'basicProfile', 'basicProfileDevice', 'basicEngine', 'basicPortableLibrary',
+            'basicFilename', 'basicLineNumbers', 'basicWarnings', 'basicGenerationFailed',
             'basicConnectCircuit', 'basicConnectCad', 'pythonRunProfile', 'asmRunDevice', 'asmProfileOverride', 'asmDialect',
             'asmMode', 'asmListing', 'activeStcFirmware', 'cp1Active', 'cardiacActive', 'kim1Active',
             'kim1PartId', 'microtronicActive', 'showCatalog', 'codeExampleTitle', 'extraLangs'];
@@ -7135,7 +7136,7 @@ ${pseudo}`;
             redo: () => this.restoreMachineSnapshot(after, vm)});
     }
 
-    async setDevice (deviceId, {freshLanguage = null, pythonProfile = null, basicEditor = null} = {}) {
+    async setDevice (deviceId, {freshLanguage = null, pythonProfile = null, basicEditor = null, basicProfile = null} = {}) {
         if (deviceId === '__manage__') return this.applyDeviceSelection(deviceId);
         const vm = this.props.vm;
         const from = this.activeCodeMachine();
@@ -7211,11 +7212,15 @@ ${pseudo}`;
             if (pythonProfile) await this.applyPythonRunProfile(pythonProfile);
             if (basicEditor) {
                 await this.switchTab(basicEditor);
+                if (!selectionCurrent()) return;
                 await new Promise(resolve => this.setState({basicProfileOverride: false}, resolve));
+                if (!selectionCurrent()) return;
+                if (basicProfile && this.state.lang === basicEditor) await this.applyBasicProfile(basicProfile, true);
             }
+            if (!selectionCurrent()) return;
             const after = this.machineHistorySnapshot(before.circuit !== undefined, withCp1);
             if (saveProject) after.project = await vm.saveProjectSb3();
-            if (!owns()) return;
+            if (!selectionCurrent()) return;
             const label = freshLanguage ? `Code: ${LANG_LABEL[freshLanguage]} · ${name}` :
                 (german ? `Code: Zielsystem → ${name}` : `Code: Switch machine to ${name}`);
             this.recordMachineHistory(label, before, after);
@@ -10216,17 +10221,27 @@ ${document.code}` : document.code;
             (!this.state.basicProfileOverride && !basicProfileCompatible(profile, device))) return;
         const profileTarget = profile.device || ((profile.inApp || (profile.browser && !basicProfileCompatible(profile, device))) ? null : device);
         if (profileTarget !== device) {
-            await this.setDevice(profileTarget, {basicEditor: 'basic'});
-            if (this._unmounted || this.codeDevice() !== profileTarget) return;
+            return this.setDevice(profileTarget, {basicEditor: 'basic', basicProfile: profile});
         }
-        if (this.state.lang !== 'basic') await this.switchTab('basic');
-        const profileDevice = profile.device && (profile.device !== device || this.state.basicProfileDevice === device)
+        if (this.state.lang !== 'basic') {
+            await this.switchTab('basic');
+            if (this._unmounted || this.codeDevice() !== device) return;
+            await new Promise(resolve => this.setState({basicProfileOverride: false}, resolve));
+        }
+        if (this._unmounted || this.state.lang !== 'basic' || this.codeDevice() !== device) return;
+        return this.applyBasicProfile(profile);
+    }
+
+    applyBasicProfile (profile, retargeted = false) {
+        const profileDevice = profile.device && (retargeted || this.state.basicProfileDevice === this.codeDevice())
             ? profile.device : null;
         const libraryTarget = profileDevice || (this.state.basicProfileDevice ? null : this.state.libraryTarget);
-        this.setGenOpt({libraryTarget, basicProfileDevice: profileDevice, basicProfileOverride: false, picoBasicMachine: null,
-            basicProfile: id, basicEngine: id === 'bbc' ? 'z80' : 'crispbasic',
+        this.setGenOpt({libraryTarget, basicProfileDevice: profileDevice, picoBasicMachine: null,
+            basicProfile: profile.id, basicEngine: profile.id === 'bbc' ? 'z80' : 'crispbasic',
             ...((profile.circuitHost || profile.sourceTarget === 'cpm8080') && {libraryProgram: null}),
             basicFilename: 'editor.bas', basicWarnings: [], basicGenerationFailed: false});
+        // Let React commit the generator options before taking the history snapshot.
+        return new Promise(resolve => this.setState({basicProfileOverride: false}, resolve));
     }
 
     selectedPicoBasicMachine () {

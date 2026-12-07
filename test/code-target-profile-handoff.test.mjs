@@ -17,7 +17,7 @@ const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-ps
     import.meta.url), 'utf8');
 const signatures = [
     'chooseEditorMachine (device) {',
-    'async setDevice (deviceId, {freshLanguage = null, pythonProfile = null, basicEditor = null} = {}) {',
+    'async setDevice (deviceId, {freshLanguage = null, pythonProfile = null, basicEditor = null, basicProfile = null} = {}) {',
     'async applyDeviceSelection (deviceId, {preserveHistory = false, keepCircuit = false, preserveWiring = false,\n        keepPythonDraft = false} = {}) {',
     'machineHistorySnapshot (withCircuit = false, withCp1 = false) {',
     'recordMachineHistory (label, before, after) {',
@@ -188,6 +188,55 @@ test('an ESP8266 machine switch requires consent and undo restores its Circuit a
     await edit.redo();
     assert.equal(f.editor.codeDevice(), 'pico');
     assert.deepEqual(runtime.circuitModel.toJSON().parts.map(part => part.id), ['led']);
+});
+
+test('a cross-machine BASIC profile selection survives undo and redo', async () => {
+    const source = '10 PRINT 42';
+    const {editor, history} = fixture({device: 'i8086', lang: 'basic', code: source, realMachineHistory: true});
+    editor.setState({basicProfile: 'i8086-dos', basicFilename: 'START.BAS', basicProfileOverride: true});
+
+    await editor.selectBasicProfile('pico-stefan');
+    assert.equal(editor.codeDevice(), 'pico');
+    assert.equal(editor.selectedBasicProfile().id, 'pico-stefan');
+    assert.equal(history.length, 1);
+
+    const [edit] = history;
+    await edit.undo();
+    assert.equal(editor.codeDevice(), 'i8086');
+    assert.equal(editor.selectedBasicProfile().id, 'i8086-dos');
+    assert.equal(editor.state.basicFilename, 'START.BAS');
+    assert.equal(editor.activeCode(), source);
+
+    await edit.redo();
+    assert.equal(editor.codeDevice(), 'pico');
+    assert.equal(editor.selectedBasicProfile().id, 'pico-stefan');
+    assert.equal(editor.state.basicFilename, 'editor.bas');
+});
+
+test('a delayed BASIC profile selection cannot overwrite a newer trip to the same machine', async () => {
+    const {editor, history} = fixture({device: 'i8086', lang: 'basic', code: '10 PRINT 1'});
+    const entered = Promise.withResolvers(), resume = Promise.withResolvers();
+    let first = true;
+    editor.switchTab = async lang => {
+        if (first) {
+            first = false;
+            entered.resolve();
+            await resume.promise;
+        }
+        editor.setState({lang});
+    };
+
+    editor.setState({basicProfileOverride: true});
+    const old = editor.selectBasicProfile('pico-stefan');
+    await entered.promise;
+    await editor.setDevice('i8086');
+    editor.setState({basicProfileOverride: true});
+    await editor.selectBasicProfile('pico-piccolo');
+    resume.resolve();
+    await old;
+    assert.equal(editor.codeDevice(), 'pico');
+    assert.equal(editor.selectedBasicProfile().id, 'pico-piccolo');
+    assert.equal(history.length, 2);
 });
 
 test('Blocks green flag compiles the live Z80 project and keeps the selected right pane', async () => {
