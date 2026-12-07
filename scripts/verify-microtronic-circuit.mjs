@@ -200,7 +200,7 @@ try {
     for (const summary of ['Registers', 'Keys, wiring and model']) {
         await panel.getByText(summary, {exact: true}).waitFor();
         const fits = await panel.getByText(summary, {exact: true}).evaluate(node =>
-            node.getBoundingClientRect().bottom <= node.closest('[data-microtronic-view]').parentElement
+            node.getBoundingClientRect().bottom <= node.closest('[data-testid^="bw-ctl-widget-"]')
                 .getBoundingClientRect().bottom + 1);
         assert.equal(fits, true, `${summary} should fit in the default Controller face`);
     }
