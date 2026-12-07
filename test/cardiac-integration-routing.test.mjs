@@ -53,7 +53,8 @@ function routingFixture ({deferState = false, circuitFailure = false, initialCir
         text: async () => path.endsWith('input.deck') ? '042\n' : listing,
         json: async () => structuredClone(image)
     });
-    const methods = ['activateCardiac', 'activateCp1Circuit', 'loadCardiacExample', 'loadExample', 'selectKim1'].map(method);
+    const methods = ['activateCardiac', 'activateCp1Circuit', 'loadCardiacExample', 'loadExample', 'selectKim1',
+        'retireCircuitDebugger'].map(method);
     const fields = ['_onCardiacCodeSelection', '_onCp1CodeSelection'].map(field);
     const host = new Function('window', 'localStorage', 'fetch', 'CustomEvent', ...Object.keys(CardiacProject),
         'normalizeDeviceId', 'confirmAsync', 'navigator', 'isCardiacFace', 'serializeControllerPanel',
@@ -91,9 +92,20 @@ function routingFixture ({deferState = false, circuitFailure = false, initialCir
 test('a night-light load uses its newly fetched circuit before React commits pending state', async () => {
     const fixture = routingFixture({deferState: true,
         initialCircuit: {parts: [{id: 'old-cardiac', kind: 'cardiac'}], wires: []}});
+    const previousBoard = {};
+    fixture.host.state.board = previousBoard;
+    fixture.browser.__bwMachineExtracted = {kind: 'z80'};
+    let cancelled = 0;
+    fixture.browser.__bwPendingMedia = {detail: {kind: 'z80', wiredZ80Board: previousBoard,
+        bootCompletion: {cancel: () => { cancelled++; }}}};
     const result = await fixture.host.loadCardiacExample(nightLight);
     await fixture.flush();
     assert.equal(result.ok, true, result.error);
+    assert.equal(cancelled, 1);
+    assert.equal(fixture.browser.__bwPendingMedia, undefined);
+    const retired = fixture.events.findIndex(event => event.type === 'bw-circuit-replaced' && event.detail.retireRunner);
+    const selected = fixture.events.findIndex(event => event.type === 'bw-machine-extracted' && event.detail.kind === 'cardiac');
+    assert.ok(retired >= 0 && selected > retired, 'retire the previous debugger before selecting CARDIAC');
     assert.equal(fixture.browser.__bwMachineExtracted?.config?.partId, 'new-cardiac',
         'the new source must attach to the newly loaded part, not a previous React state');
     assert.equal(fixture.host.applied.at(-1)?.parts[0].id, 'new-cardiac');
