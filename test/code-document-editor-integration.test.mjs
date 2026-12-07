@@ -652,6 +652,22 @@ test('authored Python keeps explicit target and runtime through editing, saving 
     assert.equal(reopen.libraryCalls, 0, 'Changing an authored Python target does not roundtrip through Pseudocode');
 });
 
+test('editing Pico Python keeps a hidden Tcl draft through consecutive edits', () => {
+    const {editor} = fixture({lang: 'python', code: 'print(1)\n', target: 'pico'});
+    const tcl = 'puts "DOS worksheet"\n';
+    editor.state.buffers.tcl = tcl;
+    editor.state.authoredSources = {tcl};
+
+    editor.setActiveCode('print(2)\n');
+    assert.equal(editor.state.buffers.pseudocode, '');
+    assert.equal(editor.state.authoredSources.tcl, tcl);
+
+    editor.setActiveCode('print(3)\n');
+    assert.equal(editor.currentDevice(), 'pico');
+    assert.equal(editor.activeCode(), 'print(3)\n');
+    assert.equal(editor.state.buffers.tcl, tcl);
+});
+
 test('retargeting Pseudocode while a generated tab is selected changes source and target atomically', async () => {
     const f = fixture();
     f.editor.switchTab('javascript'); await turn();
