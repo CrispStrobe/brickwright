@@ -4816,8 +4816,24 @@ class PseudocodeImporter extends React.Component {
             runtime: this.codeRuntimeFor(lang, resolvedTarget), generationOptions: this.codeGenerationOptions()}));
     }
 
+    codeDocumentForRetarget () {
+        const document = this.codeDocumentSnapshot();
+        const drafts = hiddenCodeDrafts(this.state.authoredSources, this.state.buffers,
+            document.target, document.selectedLang);
+        let retained = document;
+        // A machine switch can reveal a hidden authored buffer. Store it as an
+        // independent draft so changing target invalidates only generated views.
+        for (const [lang, code] of Object.entries(drafts)) {
+            if (lang === document.lang || document.projections[lang]?.options.inAppDraft) continue;
+            retained = addCodeProjection(retained, {lang, code, sourceRevision: document.revision,
+                options: {inAppDraft: true}});
+        }
+        return retained === document ? document :
+            selectCodeDocumentLanguage(retained, document.selectedLang, {runtime: document.runtime});
+    }
+
     retargetCodeState (source, selectedLang = this.state.lang) {
-        const document = editCodeDocument(this.codeDocumentSnapshot(), {lang: 'pseudocode', code: source,
+        const document = editCodeDocument(this.codeDocumentForRetarget(), {lang: 'pseudocode', code: source,
             runtime: null, generationOptions: this.codeGenerationOptions()});
         this._codeRestoreError = null;
         return this.codeDocumentState(selectCodeDocumentLanguage(document, selectedLang,
@@ -7151,7 +7167,7 @@ ${pseudo}`;
             basicConnectCircuit: false, basicConnectCad: false, kim1Active: false, microtronicActive: false, langMenuOpen: false});
         // Selecting an execution target for authored text does not recompile
         // an unrelated Pseudo projection or replace the visible source.
-        const document = this.codeDocumentSnapshot();
+        const document = this.codeDocumentForRetarget();
         const draftLanguage = this.state.lang;
         const pythonDraft = keepPythonDraft && document.projections[draftLanguage];
         const usePythonDraft = pythonDraft?.options?.inAppDraft;

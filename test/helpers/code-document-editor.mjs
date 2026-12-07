@@ -63,6 +63,7 @@ const adapterSignatures = [
     'codeDocumentSnapshot (state = this.state) {',
     'codeDocumentState (document) {',
     'authoredCodeState (lang, code, target = undefined) {',
+    'codeDocumentForRetarget () {',
     'retargetCodeState (source, selectedLang = this.state.lang) {',
     'codeProjectionState (state, document, buffers, lang, code) {',
     'codeDocumentWithBuffers (buffers, sourceLang, selectedLang = this.state.lang, diagnostics = null,\n        authoredDocument = null) {',
