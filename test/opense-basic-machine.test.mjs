@@ -103,9 +103,11 @@ test('the OpenSE launch preserves TZX and snapshot bytes independently and toget
     const candidate = {...item, localRom: {sha256: await sha256Hex(rom)}};
     const romFile = asFile(rom, 'opense.rom');
     const tape = Uint8Array.of(...tzxHeader, ...tzxData);
-    const snapshot = Uint8Array.of(0x12, 0x34, 0x56);
+    const source = new Z80Machine({ula: true});
+    source.cpu.pc = 0x8000;
+    source.cpu.sp = 0xff00;
     const tapeFile = asFile(tape, 'lesson.tzx');
-    for (const extension of ['sna', 'z80']) {
+    for (const [extension, snapshot] of [['sna', saveSNA(source)], ['z80', saveZ80(source)]]) {
         const snapshotFile = asFile(snapshot, `lesson.${extension}`);
         for (const mountedTape of [undefined, tapeFile]) {
             const {config, fetcher} = await readOpenSeMedia(candidate, [romFile, mountedTape, snapshotFile]);
@@ -119,7 +121,11 @@ test('the OpenSE launch preserves TZX and snapshot bytes independently and toget
 
     await assert.rejects(readOpenSeMedia(candidate, [romFile, undefined, asFile([], 'empty.sna')]),
         /non-empty Spectrum snapshot/);
+    await assert.rejects(readOpenSeMedia(candidate, [
+        romFile, tapeFile, asFile(Uint8Array.of(1, 2, 3), 'bad.z80')
+    ]), /Spectrum snapshot:.*shorter than the v1 header/i);
     const abort = new AbortController();
+    const snapshot = saveZ80(source);
     const cancelledSnapshot = {
         size: snapshot.length,
         async arrayBuffer () {

@@ -25,3 +25,10 @@ images disabled, verifies both optional file controls and the help text,
 rejects a bad tape, and selects a TZX and SNA together. The resulting
 launch restores PC at $8100 and renders the expected Controller border.
 English and German help now describe both optional media inputs.
+
+Machines now validates selected snapshots with Board's boot decoder on a
+temporary 48K or 128K machine before dispatch. The previous loader accepted
+a three-byte SNA. Both intake paths now reject malformed snapshots, and the
+local 48K path rejects a 128K SNA. The rendered test confirms the bad
+selection does not dispatch a new boot and a replacement file still runs.
+All 27 focused checks passed with the Media Lab ROM enabled.

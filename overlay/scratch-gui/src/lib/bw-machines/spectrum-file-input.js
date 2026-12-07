@@ -21,6 +21,20 @@ export function validateSpectrumTape (tape, filename) {
     }
 }
 
-export function spectrumSnapshotSuffix (filename) {
-    return filename?.match(/\.(sna|z80)$/i)?.[0].toLowerCase() || '';
+export async function validateSpectrumSnapshot (bytes, filename, machine, signal) {
+    const suffix = filename?.match(/\.(sna|z80)$/i)?.[0].toLowerCase() || '';
+    const [{Z80Machine}, {loadSpectrumSnapshot}] = await Promise.all([
+        import('bw-board/z80-machine.js'), import('bw-board/zx-z80file.js')
+    ]);
+    signal?.throwIfAborted();
+
+    // Exercise the same decoder as boot on a temporary machine. Machines
+    // can report errors before it replaces the currently running guest.
+    const preview = new Z80Machine(machine === 'zx128' ? {zx128: true} : {ula: true}, {});
+    try {
+        loadSpectrumSnapshot(preview, bytes, suffix ? suffix.slice(1) : undefined);
+    } catch (error) {
+        throw new Error(`Spectrum snapshot: ${error.message}`, {cause: error});
+    }
+    return suffix;
 }

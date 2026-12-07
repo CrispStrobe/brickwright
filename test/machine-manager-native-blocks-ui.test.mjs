@@ -1087,11 +1087,17 @@ test('restricted Machines can boot a local 128K Spectrum with a TZX and snapshot
         saved._setBank(5);
         saved.cpu.pc = 0x8100;
         saved.pages[2].set([0xf3, 0x3e, 2, 0xd3, 0xfe, 0x76], 0x100); // DI, red border, HALT
-        const snapshot = saveSNA128(saved);
         act(() => {
             choose('tape', tape, 'TZX');
-            choose('snapshot', snapshot, 'SNA');
+            choose('snapshot', Uint8Array.of(1, 2, 3), 'SNA');
         });
+        await act(async () => { await run().props.onClick(); });
+        assert.deepEqual(boot, [], 'invalid snapshot leaves the current machine in place');
+        assert.match(renderer.root.findByProps({'data-testid': 'bw-mm-status'}).props.children,
+            /unsupported \.SNA snapshot size/i);
+
+        const snapshot = saveSNA128(saved);
+        act(() => choose('snapshot', snapshot, 'SNA'));
         await act(async () => { await run().props.onClick(); });
         assert.equal(boot.length, 1);
         assert.equal(boot[0].spectrum.kind, 'zx128');
