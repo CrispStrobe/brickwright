@@ -1714,9 +1714,13 @@ class CircuitTab extends React.Component {
         const cancelled = {ok: false, cancelled: true};
         const {signal} = journey;
         const callerOwnsLaunch = () => !signal?.aborted && journey.isCurrent?.() !== false;
-        if (!callerOwnsLaunch()) { finish(cancelled); return; }
+        const galleryRequest = journey.galleryRequest ?? {};
+        if (!callerOwnsLaunch() || (journey.galleryRequest && this._galleryExampleRequest !== galleryRequest)) {
+            finish(cancelled);
+            return;
+        }
         this._cancelMicrotronicExample?.();
-        const galleryRequest = this._galleryExampleRequest = {};
+        this._galleryExampleRequest = galleryRequest;
         const isCurrent = () => this._galleryExampleRequest === galleryRequest && callerOwnsLaunch();
         if (this.state.loadingExample) this.setState({loadingExample: null});
         try {
@@ -2419,7 +2423,8 @@ class CircuitTab extends React.Component {
         });
     }
 
-    loadMicrotronicExampleCircuit (partId, nextState, isCurrent) {
+    loadMicrotronicExampleCircuit (partId, nextState, isCurrent, signal) {
+        if (signal?.aborted || !isCurrent()) return Promise.resolve(false);
         const runtime = this.props.vm?.runtime;
         if (!runtime) return Promise.reject(new Error('The circuit runtime is unavailable.'));
         const previousPart = runtime.circuitModel?.getPart(partId);
@@ -2430,6 +2435,7 @@ class CircuitTab extends React.Component {
                 settled = true;
                 clearTimeout(timeout);
                 window.removeEventListener('bw-board-ready', onBoardReady);
+                signal?.removeEventListener('abort', cancel);
                 if (this._cancelMicrotronicExample === cancel) this._cancelMicrotronicExample = null;
                 if (error) reject(error);
                 else resolve(loaded);
@@ -2455,6 +2461,7 @@ class CircuitTab extends React.Component {
                 finish(false, new Error('The Microtronic circuit did not become ready.')) : cancel(), 15000);
             this._cancelMicrotronicExample = cancel;
             window.addEventListener('bw-board-ready', onBoardReady);
+            signal?.addEventListener('abort', cancel, {once: true});
             this.setState(nextState, ready);
         });
     }
@@ -2756,7 +2763,7 @@ class CircuitTab extends React.Component {
                 if (!(await this.loadKim1TapeCircuit(circuitData, kim1Part.id, kim1Tape, nextState,
                     {signal: opts?.signal, isCurrent}))) return cancelled;
             } else if (microtronicPart) {
-                if (!await this.loadMicrotronicExampleCircuit(microtronicPart.id, nextState, isCurrent)) return cancelled;
+                if (!await this.loadMicrotronicExampleCircuit(microtronicPart.id, nextState, isCurrent, opts?.signal)) return cancelled;
             } else if (directMedia) await new Promise(resolve => this.setState(nextState, resolve));
             else this.setState(nextState);
             if (directMedia && isCurrent()) {

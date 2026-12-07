@@ -116,6 +116,6 @@ test('the gallery keeps cancellable KIM-1 and Microtronic launches on their own 
         {signal: request.signal}, isCurrent, null, cancelled), true);
     assert.deepEqual(calls, [
         ['kim1', circuitData, 'kim1', tape, nextState, {signal: request.signal, isCurrent}],
-        ['microtronic', 'microtronic', nextState, isCurrent]
+        ['microtronic', 'microtronic', nextState, isCurrent, request.signal]
     ]);
 });

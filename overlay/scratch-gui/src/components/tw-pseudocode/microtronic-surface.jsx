@@ -1,13 +1,11 @@
 // SPDX-License-Identifier: BSD-3-Clause
-import React, {useEffect, useLayoutEffect, useRef, useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import {MicrotronicPanel} from 'bw-circuit-ui/components/MicrotronicPanel.jsx';
-import {watchTrainerExamples} from '../../lib/trainer-example-input.js';
+import {deliverTrainerExample} from '../../lib/trainer-example-input.js';
 
-export default function MicrotronicSurface({vm, partId, variant, locale, Editor}) {
+export default function MicrotronicSurface({vm, partId, variant, locale, Editor, exampleRequest}) {
     const [, redraw] = useState(0);
     const codeRoot = useRef(null);
-    useLayoutEffect(() => variant === 'code' ?
-        watchTrainerExamples(codeRoot, 'microtronic', 'mic', partId) : undefined, [partId, variant]);
     useEffect(() => {
         const sync = () => redraw(value => value + 1);
         window.addEventListener('bw-board-ready', sync);
@@ -20,7 +18,13 @@ export default function MicrotronicSurface({vm, partId, variant, locale, Editor}
 
     const board = vm?.runtime?.circuitBoard;
     const part = vm?.runtime?.circuitModel?.getPart?.(partId);
-    if (part?.kind !== 'busch-microtronic' || !board?.getDeviceState?.(partId)) return null;
+    const ready = part?.kind === 'busch-microtronic' && Boolean(board?.getDeviceState?.(partId));
+    useEffect(() => {
+        if (variant === 'code' && ready) {
+            deliverTrainerExample(codeRoot.current, exampleRequest, {machine: 'microtronic', extension: 'mic', board, part});
+        }
+    }, [board, exampleRequest, part, ready, variant]);
+    if (!ready) return null;
     const control = detail => window.dispatchEvent(new CustomEvent('bw-microtronic-control', {
         detail: {board, partId, ...detail}
     }));

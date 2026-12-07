@@ -19,22 +19,25 @@ const guiRequire = createRequire(join(root, 'packages/scratch-gui/package.json')
 const React = guiRequire('react');
 const {create, act} = guiRequire('react-test-renderer');
 const babel = guiRequire('@babel/core');
+let transformedManager;
 
 async function loadManager() {
     const sourceUrl = new URL('../overlay/scratch-gui/src/components/tw-pseudocode/machine-manager.jsx', import.meta.url);
     const tempUrl = new URL(`./machine-manager-test-${randomUUID()}.mjs`, sourceUrl);
-    const reactUrl = pathToFileURL(guiRequire.resolve('react')).href;
-    const source = (await readFile(sourceUrl, 'utf8'))
-        .replace("from 'react'", `from '${reactUrl}'`)
-        // This renderer has no Tauri runtime. Keep the native document bridge
-        // outside its module graph while exercising the real Machines handlers.
-        .replace("import {nativeDocumentsAvailable} from '../../lib/tauri-bridge.js';",
-            'const nativeDocumentsAvailable = async () => false;');
-    const transformed = babel.transformSync(source, {
-        filename: 'machine-manager.jsx', babelrc: false, configFile: false,
-        presets: [[guiRequire.resolve('@babel/preset-react'), {runtime: 'classic'}]]
-    }).code.replace(/(from ['"][^'"]+guest-downloads\.json['"]);/, "$1 with {type: 'json'};");
-    await writeFile(tempUrl, transformed);
+    transformedManager ??= readFile(sourceUrl, 'utf8').then(source => {
+        const reactUrl = pathToFileURL(guiRequire.resolve('react')).href;
+        const rendererSource = source.replace("from 'react'", `from '${reactUrl}'`)
+            // This renderer has no Tauri runtime. Keep the native document bridge
+            // outside its module graph while exercising the real Machines handlers.
+            .replace("import {nativeDocumentsAvailable} from '../../lib/tauri-bridge.js';",
+                'const nativeDocumentsAvailable = async () => false;');
+        return babel.transformSync(rendererSource, {
+            filename: 'machine-manager.jsx', babelrc: false, configFile: false,
+            presets: [[guiRequire.resolve('@babel/preset-react'), {runtime: 'classic'}]]
+        }).code.replace(/(from ['"][^'"]+guest-downloads\.json['"]);/, "$1 with {type: 'json'};");
+    });
+    // Keep each module instance fresh while sharing the unchanged JSX transform.
+    await writeFile(tempUrl, await transformedManager);
     try { return (await import(tempUrl.href)).default; }
     finally { await unlink(tempUrl); }
 }
@@ -159,12 +162,15 @@ test('local DOSBox disk boot passes its native opt-in to the 386 run', async () 
             store, onRun: (cfg, opts) => { runs.push({cfg, opts}); }, onClose() {}
         }));
     });
+    const boot = renderer.root.findByProps({'data-testid': 'bw-mm-local-run'});
+    assert.equal(boot.props.disabled, true, 'boot requires a disk selection');
     const disk = {name: 'disk.img', size: 306 * 4 * 17 * 512,
         arrayBuffer: async () => new ArrayBuffer(512)};
     await act(async () => {
         renderer.root.findByProps({'data-testid': 'bw-mm-local-disk'}).props
             .onChange({target: {files: [disk]}});
     });
+    assert.equal(boot.props.disabled, false);
     const toggle = renderer.root.findByProps({'data-testid': 'bw-mm-local-native-blocks'});
     assert.equal(toggle.props.checked, false);
     await act(async () => {
@@ -178,6 +184,136 @@ test('local DOSBox disk boot passes its native opt-in to the 386 run', async () 
     assert.equal(runs[1].cfg.nativeBlocks, true);
     assert.equal(typeof runs[1].opts.fetcher, 'function');
     renderer.unmount();
+});
+
+test('local DOSBox HDD boot waits for the selected configuration file', async () => {
+    const MachineManager = await loadManager();
+    const runs = [];
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store: createMemoryMachineStore(), locale: 'en', preferredMachine: 'i80386',
+            onRun: cfg => { runs.push(cfg); }
+        }));
+    });
+    try {
+        const get = id => renderer.root.findByProps({'data-testid': id});
+        const boot = () => get('bw-mm-local-run').props;
+        const config = Promise.withResolvers();
+        const disk = {name: 'disk.img', size: 4 * 17 * 512};
+        act(() => get('bw-mm-local-disk').props.onChange({target: {files: [disk]}}));
+        let reading;
+        act(() => {
+            reading = get('bw-mm-local-conf').props.onChange({target: {files: [{text: () => config.promise}]}});
+        });
+        assert.equal(boot().disabled, true);
+        await act(async () => boot().onClick());
+        assert.deepEqual(runs, []);
+
+        await act(async () => {
+            config.resolve('[autoexec]\nimgmount c disk.img -t hdd -size 512,17,2,2');
+            await reading;
+        });
+        assert.equal(boot().disabled, false);
+        await act(async () => boot().onClick());
+        assert.deepEqual(runs[0].slots.hdd.geometry, {cylinders: 2, heads: 2, sectors: 17});
+
+        const lateConfig = Promise.withResolvers();
+        act(() => {
+            reading = get('bw-mm-local-conf').props.onChange({target: {files: [{text: () => lateConfig.promise}]}});
+        });
+        assert.equal(boot().disabled, true);
+        act(() => get('bw-mm-import-text').props.onChange({target: {value: ''}}));
+        assert.equal(boot().disabled, false, 'editing the footer supersedes the pending file');
+        await act(async () => {
+            lateConfig.resolve('[cpu]');
+            await reading;
+        });
+        assert.equal(get('bw-mm-import-text').props.value, '');
+    } finally { renderer.unmount(); }
+});
+
+test('an unreadable DOSBox configuration blocks raw HDD boot until corrected', async () => {
+    const MachineManager = await loadManager();
+    const runs = [];
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store: createMemoryMachineStore(), locale: 'en', preferredMachine: 'i80386',
+            onRun: cfg => { runs.push(cfg); }
+        }));
+    });
+    try {
+        const get = id => renderer.root.findByProps({'data-testid': id});
+        const boot = () => get('bw-mm-local-run').props;
+        const importField = () => get('bw-mm-import-text').props;
+        const oldConfig = '[autoexec]\nimgmount c disk.img -t hdd -size 512,17,4,1';
+        const newConfig = '[autoexec]\nimgmount c disk.img -t hdd -size 512,17,2,2';
+        const disk = {name: 'disk.img', size: 4 * 17 * 512};
+        const unreadable = {text: async () => { throw new Error('test read failed'); }};
+        const select = async file => {
+            const target = {files: [file], value: 'dosbox.conf'};
+            await act(async () => {
+                await get('bw-mm-local-conf').props.onChange({target});
+            });
+            return target;
+        };
+
+        act(() => get('bw-mm-local-disk').props.onChange({target: {files: [disk]}}));
+        act(() => importField().onChange({target: {value: oldConfig}}));
+        const failedInput = await select(unreadable);
+        assert.equal(boot().disabled, true, 'the previous draft must not be used after a failed read');
+        assert.equal(failedInput.value, '', 'the same file can be selected again');
+        assert.equal(importField().value, oldConfig);
+        assert.match(get('bw-mm-status').props.children, /test read failed/);
+        await act(async () => boot().onClick());
+        assert.deepEqual(runs, []);
+
+        await select({text: async () => newConfig});
+        assert.equal(boot().disabled, false);
+        await act(async () => boot().onClick());
+        assert.deepEqual(runs[0].slots.hdd.geometry, {cylinders: 2, heads: 2, sectors: 17});
+
+        await select(unreadable);
+        assert.equal(boot().disabled, true);
+        act(() => importField().onChange({target: {value: oldConfig}}));
+        assert.equal(boot().disabled, false);
+        await act(async () => boot().onClick());
+        assert.deepEqual(runs[1].slots.hdd.geometry, {cylinders: 1, heads: 4, sectors: 17});
+    } finally { renderer.unmount(); }
+});
+
+test('local DOSBox configuration selection requires a real profile header', async () => {
+    const MachineManager = await loadManager();
+    const runs = [];
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store: createMemoryMachineStore(), locale: 'en', preferredMachine: 'i80386',
+            onRun: cfg => { runs.push(cfg); }
+        }));
+    });
+    try {
+        const get = id => renderer.root.findByProps({'data-testid': id});
+        const footer = () => get('bw-mm-import-text').props;
+        const select = text => act(async () => {
+            await get('bw-mm-local-conf').props.onChange({target: {files: [{text: async () => text}]}});
+        });
+        const draft = '[cpu]';
+        act(() => footer().onChange({target: {value: draft}}));
+        await select('{"title":"Test [cpu]"}');
+        assert.equal(footer().value, draft);
+        assert.equal(get('bw-mm-local-run').props.disabled, true);
+        assert.match(get('bw-mm-status').props.children, /DOSBox configuration/);
+
+        const profile = '  [AutoExec] ; boot profile\r\nimgmount c disk.img -t hdd -size 512,17,2,2';
+        await select(profile);
+        assert.equal(footer().value, profile);
+        const disk = {name: 'disk.img', size: 4 * 17 * 512};
+        act(() => get('bw-mm-local-disk').props.onChange({target: {files: [disk]}}));
+        await act(async () => get('bw-mm-local-run').props.onClick());
+        assert.deepEqual(runs[0].slots.hdd.geometry, {cylinders: 2, heads: 2, sectors: 17});
+    } finally { renderer.unmount(); }
 });
 
 test('closing Machines during a local XT floppy read prevents boot', async () => {
@@ -675,6 +811,26 @@ test('the Build Machine library starts on the selected target and supports showi
     } finally {
         renderer.unmount();
     }
+});
+
+test('Machines imports JSON titles containing DOSBox section names verbatim', async () => {
+    const MachineManager = await loadManager();
+    const store = createMemoryMachineStore();
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {store, locale: 'en'}));
+    });
+    try {
+        const get = id => renderer.root.findByProps({'data-testid': id});
+        const title = 'Board with [cpu] notes';
+        const manifest = JSON.stringify({title, machine: 'z80', slots: {rom: 'hello.rom'}});
+        act(() => get('bw-mm-import-text').props.onChange({target: {value: manifest}}));
+        await act(async () => get('bw-mm-import').props.onClick());
+        const [machine] = await store.list();
+        assert.equal(machine?.title, title);
+        assert.equal(machine?.machine, 'z80');
+        assert.equal(machine?.slots.rom.url, 'hello.rom');
+    } finally { renderer.unmount(); }
 });
 
 test('an HTTPS media manifest resolves relative ROM paths in the supplied repository', async t => {
