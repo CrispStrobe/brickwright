@@ -15,3 +15,11 @@ after both ROM files were present. The headless runner booted both models,
 including a 128K program that switched from the editor ROM into BASIC ROM.
 A verified OpenSE BASIC ROM loaded the project-owned TAP through the local
 48K file path and printed TAPE READY. No installed app launch was needed.
+
+Reconciled with current main and made local TAP checksum validation match
+the OpenSE Machines path. The earlier loader accepted an invalid first
+block. The tests now reject bad first and second blocks for both models.
+Both guests read a known byte through their mounted tape and publish the
+resulting video. All 15 focused checks passed with the hosted assembler and
+SDCC cases enabled. The rendered restricted-mode picker passed a bad-tape
+recovery test, and the Manager mirror matches.
