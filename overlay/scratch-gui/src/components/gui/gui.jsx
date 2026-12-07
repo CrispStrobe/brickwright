@@ -509,6 +509,22 @@ const GUIComponent = props => {
     }, []);
     const cp1Surfaces = React.useMemo(() => ({code: cp1CodeSlot, tools: cp1ToolsSlot, sharedCode: true,
         controller: cp1ControllerSlot, Editor: MachineCodeEditor}), [cp1CodeSlot, cp1ToolsSlot, cp1ControllerSlot]);
+    const [blocksRunError, setBlocksRunError] = React.useState('');
+    React.useEffect(() => {
+        const onError = ({detail}) => {
+            if (detail.vm === props.vm) setBlocksRunError(detail.message);
+        };
+        const clear = () => setBlocksRunError('');
+        window.addEventListener('bw-blocks-run-error', onError);
+        window.addEventListener('bw-stop-all', clear);
+        const runtime = props.vm?.runtime;
+        runtime?.on('PROJECT_CHANGED', clear);
+        return () => {
+            window.removeEventListener('bw-blocks-run-error', onError);
+            window.removeEventListener('bw-stop-all', clear);
+            runtime?.removeListener('PROJECT_CHANGED', clear);
+        };
+    }, [props.vm]);
     const [gameControlKey, setGameControlKey] = React.useState(() =>
         props.vm?.runtime?.bwGameControlKey || null);
     React.useEffect(() => {
@@ -867,10 +883,12 @@ const GUIComponent = props => {
         // Imperative API so a run path need not know the event names.
         window.bwMirrorMachineVideo = payload => start(payload);
         window.bwMirrorMachineTerminal = (session, focus) => {
-            if (session) setCodeDisplay(null);
+            if (session) {
+                setCodeDisplay(null);
+                controllerPanel.setMode('play');
+            }
             setMachineTerminal(session);
             if (focus) {
-                controllerPanel.setMode('play');
                 window.dispatchEvent(new CustomEvent('bw-settings-change',
                     {detail: {key: 'bw-right-pane-hidden', value: '0'}}));
                 window.dispatchEvent(new CustomEvent('bw-settings-change',
@@ -979,7 +997,6 @@ const GUIComponent = props => {
         backpackHost,
         backpackVisible,
         blocksId,
-        blocksTabVisible,
         cardsVisible,
         canChangeLanguage,
         canChangeTheme,
@@ -1250,6 +1267,67 @@ const GUIComponent = props => {
         const middleSize = paneLayout?.middle?.size || 'l';
         const rightSize = paneLayout?.right?.size || 'm';
         const middleContent = paneLayout?.middle?.upper || 'blocks-canvas';
+        const codeFirst = middleContent === 'code';
+        const codeTabIndex = codeFirst ? 0 : CODE_TAB_INDEX;
+        const blocksTabIndex = codeFirst ? CODE_TAB_INDEX : 0;
+        const renderProgramTab = code => {
+            const label = code ? intl.formatMessage({id: 'gui.gui.codeTab', defaultMessage: 'Code'}) :
+                intl.formatMessage({id: 'gui.gui.blocksTab', defaultMessage: 'Blocks'});
+            return (
+                <Tab className={tabClassNames.tab} title={label} aria-label={label}
+                    onFocus={preloadPseudocodeImporter} onMouseEnter={preloadPseudocodeImporter}>
+                    {code ? <svg aria-hidden="true" data-bw-tab-icon="" viewBox="0 0 24 24" focusable="false">
+                        <path d="m8 5-6 7 6 7m8-14 6 7-6 7M14 3l-4 18" fill="none" stroke="currentColor" strokeWidth="2" />
+                    </svg> : <img aria-hidden="true" data-bw-tab-icon="" draggable={false} src={codeIcon} />}
+                    <span data-bw-tab-label="">{label}</span>
+                </Tab>
+            );
+        };
+        const renderBlocksPane = () => (
+            <React.Fragment>
+                <Box className={styles.blocksWrapper}>
+                    {blocksRunError && <div role="alert" style={{position: 'absolute', top: 4, left: 8,
+                        right: 8, zIndex: 5, padding: 8, background: '#fff8e1', color: '#752d12'}}>
+                        {blocksRunError}
+                        <button type="button" aria-label={intl.locale.startsWith('de') ? 'Schließen' : 'Dismiss'}
+                            onClick={() => setBlocksRunError('')} style={{marginInlineStart: 8}}>×</button>
+                    </div>}
+                    <Blocks
+                        key={`${blocksId}/${theme}`}
+                        canUseCloud={canUseCloud}
+                        grow={1}
+                        isVisible={activeTabIndex === blocksTabIndex}
+                        onAddExtension={onExtensionButtonClick}
+                        onReadCode={() => {
+                            onActivateTab(codeTabIndex);
+                            window.dispatchEvent(new CustomEvent('bw-read-blocks-into-code'));
+                        }}
+                        options={{
+                            media: `${basePath}static/${themeMap[theme].blocksMediaFolder}/`
+                        }}
+                        stageSize={stageSize}
+                        theme={theme}
+                        vm={vm}
+                    />
+                </Box>
+                <Box className={styles.extensionButtonContainer}>
+                    <button
+                        className={styles.extensionButton}
+                        title={intl.formatMessage(messages.addExtension)}
+                        onClick={onExtensionButtonClick}
+                    >
+                        <img
+                            className={styles.extensionButtonIcon}
+                            draggable={false}
+                            src={addExtensionIcon}
+                        />
+                    </button>
+                </Box>
+                <Box className={styles.watermark}>
+                    <Watermark />
+                </Box>
+            </React.Fragment>
+        );
         const renderCodePane = isVisible => (
             <EditorErrorBoundary name="Code"><LazyPseudocodeImporter
                 isVisible={isVisible} vm={vm} onCp1CodeSlot={setCp1CodeSlot} onCp1ToolsSlot={setCp1ToolsSlot}
@@ -1453,13 +1531,7 @@ const GUIComponent = props => {
                             >
                                 <TabList className={tabClassNames.tabList} data-bw-editor-tabs="">
                                     <ChromeToggle className={chromeStyles.chromeToggle} hidden={stageFullScreen} />
-                                    <Tab className={tabClassNames.tab}
-                                        title={intl.formatMessage({id: 'gui.gui.blocksTab', defaultMessage: 'Blocks'})}
-                                        aria-label={intl.formatMessage({id: 'gui.gui.blocksTab', defaultMessage: 'Blocks'})}
-                                        onFocus={preloadPseudocodeImporter} onMouseEnter={preloadPseudocodeImporter}>
-                                        <img aria-hidden="true" data-bw-tab-icon="" draggable={false} src={codeIcon} />
-                                        <span data-bw-tab-label=""><FormattedMessage id="gui.gui.blocksTab" defaultMessage="Blocks" /></span>
-                                    </Tab>
+                                    {renderProgramTab(codeFirst)}
                                     <Tab className={tabClassNames.tab} onClick={onActivateCostumesTab}
                                         title={intl.formatMessage(targetIsStage ? {id: 'gui.gui.backdropsTab', defaultMessage: 'Backdrops'} : {id: 'gui.gui.costumesTab', defaultMessage: 'Costumes'})}
                                         aria-label={intl.formatMessage(targetIsStage ? {id: 'gui.gui.backdropsTab', defaultMessage: 'Backdrops'} : {id: 'gui.gui.costumesTab', defaultMessage: 'Costumes'})}>
@@ -1477,14 +1549,7 @@ const GUIComponent = props => {
                                         <img aria-hidden="true" data-bw-tab-icon="" draggable={false} src={soundsIcon} />
                                         <span data-bw-tab-label=""><FormattedMessage defaultMessage="Sounds" description="Button to get to the sounds panel" id="gui.gui.soundsTab" /></span>
                                     </Tab>
-                                    <Tab className={tabClassNames.tab}
-                                        title={intl.formatMessage({id: 'gui.gui.codeTab', defaultMessage: 'Code'})}
-                                        aria-label={intl.formatMessage({id: 'gui.gui.codeTab', defaultMessage: 'Code'})}>
-                                        <svg aria-hidden="true" data-bw-tab-icon="" viewBox="0 0 24 24" focusable="false">
-                                            <path d="m8 5-6 7 6 7m8-14 6 7-6 7M14 3l-4 18" fill="none" stroke="currentColor" strokeWidth="2" />
-                                        </svg>
-                                        <span data-bw-tab-label=""><FormattedMessage defaultMessage="Code" description="Brickwright code editor tab" id="gui.gui.codeTab" /></span>
-                                    </Tab>
+                                    {renderProgramTab(!codeFirst)}
                                     <Tab className={tabClassNames.tab}
                                         title={intl.formatMessage({id: 'gui.gui.circuitTab', defaultMessage: 'Circuit'})}
                                         aria-label={intl.formatMessage({id: 'gui.gui.circuitTab', defaultMessage: 'Circuit'})}>
@@ -1518,50 +1583,7 @@ const GUIComponent = props => {
                                     <li role="presentation" data-bw-code-compact-tools="" />
                                 </TabList>
                                 <TabPanel className={tabClassNames.tabPanel}>
-                                    {middleContent === 'code' ? (
-                                        /* Content swap: the code preset puts the pseudocode editor
-                                           in the first (blocks) tab panel. The blocks workspace
-                                           stays mounted in TabPanel index 3 so it is not destroyed. */
-                                        renderCodePane(activeTabIndex === 0)
-                                    ) : (
-                                        <React.Fragment>
-                                            <Box className={styles.blocksWrapper}>
-                                                <Blocks
-                                                    key={`${blocksId}/${theme}`}
-                                                    canUseCloud={canUseCloud}
-                                                    grow={1}
-                                                    isVisible={blocksTabVisible}
-                                                    onAddExtension={onExtensionButtonClick}
-                                                    onReadCode={() => {
-                                                        onActivateTab(CODE_TAB_INDEX);
-                                                        window.dispatchEvent(new CustomEvent('bw-read-blocks-into-code'));
-                                                    }}
-                                                    options={{
-                                                        media: `${basePath}static/${themeMap[theme].blocksMediaFolder}/`
-                                                    }}
-                                                    stageSize={stageSize}
-                                                    theme={theme}
-                                                    vm={vm}
-                                                />
-                                            </Box>
-                                            <Box className={styles.extensionButtonContainer}>
-                                                <button
-                                                    className={styles.extensionButton}
-                                                    title={intl.formatMessage(messages.addExtension)}
-                                                    onClick={onExtensionButtonClick}
-                                                >
-                                                    <img
-                                                        className={styles.extensionButtonIcon}
-                                                        draggable={false}
-                                                        src={addExtensionIcon}
-                                                    />
-                                                </button>
-                                            </Box>
-                                            <Box className={styles.watermark}>
-                                                <Watermark />
-                                            </Box>
-                                        </React.Fragment>
-                                    )}
+                                    {codeFirst ? renderCodePane(activeTabIndex === codeTabIndex) : renderBlocksPane()}
                                 </TabPanel>
                                 <TabPanel className={tabClassNames.tabPanel}>
                                     {costumesTabVisible ? <CostumeTab vm={vm} /> : null}
@@ -1570,7 +1592,7 @@ const GUIComponent = props => {
                                     {soundsTabVisible ? <LazySoundTab vm={vm} /> : null}
                                 </TabPanel>
                                 <TabPanel className={tabClassNames.tabPanel}>
-                                    {middleContent !== 'code' ? renderCodePane(activeTabIndex === CODE_TAB_INDEX) : null}
+                                    {codeFirst ? renderBlocksPane() : renderCodePane(activeTabIndex === codeTabIndex)}
                                 </TabPanel>
                                 <TabPanel className={tabClassNames.tabPanel}>
                                     <EditorErrorBoundary name="Circuit"><CircuitTab /></EditorErrorBoundary>
@@ -1785,7 +1807,6 @@ GUIComponent.propTypes = {
     backpackHost: PropTypes.string,
     backpackVisible: PropTypes.bool,
     basePath: PropTypes.string,
-    blocksTabVisible: PropTypes.bool,
     blocksId: PropTypes.string,
     canChangeLanguage: PropTypes.bool,
     canChangeTheme: PropTypes.bool,

@@ -193,10 +193,11 @@ test('focusing a Controller terminal expands the right pane and selects the Cont
     const old = {};
     const replacement = {};
     const unmount = focus(old, false);
+    assert.deepEqual(events, ['play'], 'the terminal is playable without changing the dock');
     focus(replacement, true);
     unmount();
     assert.equal(active, replacement);
-    assert.deepEqual(events, ['play', {key: 'bw-right-pane-hidden', value: '0'}, {key: 'bw-debug-dock', value: 'controller'}]);
+    assert.deepEqual(events, ['play', 'play', {key: 'bw-right-pane-hidden', value: '0'}, {key: 'bw-debug-dock', value: 'controller'}]);
 });
 
 test('a newly mounted Controller selects a terminal that requested focus', () => {

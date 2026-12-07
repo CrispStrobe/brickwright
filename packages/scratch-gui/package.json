@@ -50,7 +50,7 @@
     "base64-loader": "^1.0.0",
     "bowser": "^1.9.4",
     "bw-board": "github:CrispStrobe/bw-board#bad9b02a3a560d220effa131490831336e85038f",
-    "bw-circuit-ui": "github:CrispStrobe/bw-circuit-ui#04e6fee835c720a5a0279f0795d0edbb1d515aec",
+    "bw-circuit-ui": "github:CrispStrobe/bw-circuit-ui#f94b843a748a0ac3521da4f3aa23b16790041608",
     "cat-blocks": "npm:scratch-blocks@0.1.0-prerelease.20220318143026",
     "classnames": "^2.2.6",
     "codemirror": "^6.0.1",
