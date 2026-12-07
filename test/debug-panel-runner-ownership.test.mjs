@@ -4,6 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {scopeAfter} from './helpers/js-scope.mjs';
 import {createRunnerOwnership} from '../overlay/scratch-gui/src/lib/bw-debug/runner-ownership.js';
 
 const panelSource = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/debug-panel.jsx', import.meta.url), 'utf8');
@@ -56,4 +57,87 @@ test('the panel wires every runner notification and adoption through its claim',
 test('a destroyed runner publishes nothing', () => {
     assert.match(runnerSource, /function emit\(\) \{[^}]*?if \(destroyed\) return undefined;/);
     assert.match(runnerSource, /function emitLive\(\) \{\s+if \(destroyed\) return undefined;/);
+});
+
+function flagDuringRomLoadFixture (loadPolicy = async () => ({
+    runnerCompilesProjectBlocks: () => false,
+    selectDebugTargetKind: () => 'z80'
+})) {
+    const greenFlag = scopeAfter(panelSource, 'async onGreenFlag () {')
+        .replace(/await import\([\s\S]*?debug-runner\.js'\)/, 'await loadPolicy()');
+    const Panel = new Function('loadPolicy', `return class {
+        async onGreenFlag () ${greenFlag}
+        async _onMediaLoad (e) ${scopeAfter(panelSource, 'async _onMediaLoad (e) {')}
+        syncProjectTokens (prevProps, initial) ${scopeAfter(panelSource, 'syncProjectTokens (prevProps, initial) {')}
+    }`)(loadPolicy);
+    const host = new Panel();
+    const flags = [];
+    const completions = [];
+    host.props = {runToken: 1};
+    host.state = {kind: 'z80'};
+    host.onStart = () => flags.push(host.props.runToken);
+    host.onStop = () => {
+        host._mediaBoot?.cancel();
+        host._mediaBoot = null;
+        host._stopGeneration = (host._stopGeneration || 0) + 1;
+    };
+    const flag = (token, runMachineOnFlag = true) => {
+        host.props = {runToken: token, runMachineOnFlag};
+        return host.onGreenFlag();
+    };
+    const attach = name => {
+        const ready = Promise.withResolvers();
+        host._bootFromMedia = e => {
+            let current = true;
+            const boot = {event: e, isCurrent: () => current && host._mediaBoot === boot,
+                completion: {resolve: () => completions.push(name)},
+                cancel: () => { current = false; }};
+            host._mediaBoot?.cancel();
+            host._mediaBoot = boot;
+            return ready.promise;
+        };
+        const closed = host._onMediaLoad({detail: {name}});
+        return async (accepted = true) => {
+            ready.resolve(accepted);
+            await closed;
+        };
+    };
+    return {host, flags, completions, flag, attach};
+}
+
+test('flags clicked during a mounted ROM load wait and only the latest starts afterward', async () => {
+    const f = flagDuringRomLoadFixture();
+    const finish = f.attach('ROM');
+    await f.flag(2);
+    await f.flag(3);
+    assert.deepEqual(f.flags, []);
+    await finish();
+    assert.deepEqual(f.flags, [3]);
+    assert.deepEqual(f.completions, ['ROM']);
+});
+
+for (const outcome of ['Stop', 'replacement', 'refusal', 'disabled machine run']) {
+    test(`a queued flag is discarded after a ROM load ends in ${outcome}`, async () => {
+        const f = flagDuringRomLoadFixture();
+        const finish = f.attach('ROM');
+        await f.flag(2);
+        if (outcome === 'Stop') f.host.onStop();
+        const replacement = outcome === 'replacement' ? f.attach('replacement ROM') : null;
+        if (outcome === 'disabled machine run') f.host.props.runMachineOnFlag = false;
+        await finish(outcome !== 'refusal');
+        if (replacement) await replacement();
+        assert.deepEqual(f.flags, []);
+    });
+}
+
+test('a flag waiting on the runner module queues behind a ROM load that starts meanwhile', async () => {
+    const gate = Promise.withResolvers();
+    const f = flagDuringRomLoadFixture(() => gate.promise);
+    const flag = f.flag(2);
+    const finish = f.attach('ROM');
+    gate.resolve({runnerCompilesProjectBlocks: () => false, selectDebugTargetKind: () => 'z80'});
+    await flag;
+    assert.deepEqual(f.flags, []);
+    await finish();
+    assert.deepEqual(f.flags, [2]);
 });

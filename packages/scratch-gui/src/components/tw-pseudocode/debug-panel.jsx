@@ -359,12 +359,15 @@ class DebugPanel extends React.Component {
      *  must boot TOGETHER so the CPU reads its reset vector from the
      *  real bytes, not from a zero-filled ROM it booted with earlier. */
     async _onMediaLoad (e) {
+        let accepted = false;
         try {
             const consumed = await this._bootFromMedia(e);
             const boot = this._mediaBoot;
             if (consumed && boot?.event === e) {
-                if (boot.isCurrent()) boot.completion?.resolve();
-                else boot.cancel();
+                if (boot.isCurrent()) {
+                    boot.completion?.resolve();
+                    accepted = true;
+                } else boot.cancel();
             }
         } catch (error) {
             const boot = this._mediaBoot;
@@ -389,7 +392,12 @@ class DebugPanel extends React.Component {
             }
             throw error;
         } finally {
-            if (this._mediaBoot?.event === e) this._mediaBoot = null;
+            const boot = this._mediaBoot;
+            if (boot?.event === e) {
+                const queuedRun = accepted && boot.isCurrent() && boot.queuedRunToken;
+                this._mediaBoot = null;
+                if (queuedRun && queuedRun === this.props.runToken) this.syncProjectTokens({}, true);
+            }
         }
     }
 
@@ -612,7 +620,7 @@ class DebugPanel extends React.Component {
             (started?.accepted === false && ['cancelled', 'destroyed'].includes(started.code))) {
             return discardLaunch();
         }
-        const bootState = retained || completion || i8086Hardware ? runner.state() : null;
+        const bootState = retained || completion || i8086Hardware || boot.queuedRunToken ? runner.state() : null;
         if ((completion || i8086Hardware) && bootState?.phase === 'error') {
             throw new Error(bootState.message || 'The machine failed to attach');
         }
@@ -719,6 +727,7 @@ class DebugPanel extends React.Component {
             }
             if (i8086Hardware) retained.i8086Hardware = {kind: i8086Hardware, board: i8086WiredBoard};
         }
+        if (started?.accepted === false || bootState?.phase === 'error') boot.queuedRunToken = null;
         return true;
     }
 
@@ -1153,6 +1162,7 @@ class DebugPanel extends React.Component {
         const stopGeneration = this._stopGeneration;
         const runToken = this.props?.runToken || 0;
         let cancelled = false;
+        let accepted = false;
         const boot = {
             isCurrent: () => this._mediaBoot === boot && !cancelled && this.props?.vm === vm &&
                 this._stopGeneration === stopGeneration && this._ownsCodeMedia(detail),
@@ -1191,7 +1201,7 @@ class DebugPanel extends React.Component {
                 return boot.cancel();
             }
             if (runner === false) return boot.cancel();
-            const state = asmBlink || bootCompletion || retained ? runner?.state() : null;
+            const state = asmBlink || bootCompletion || retained || boot.queuedRunToken ? runner?.state() : null;
             if (asmBlink || bootCompletion) {
                 if (!state || state.phase === 'error') {
                     throw new Error(state?.message || 'The firmware could not start');
@@ -1204,6 +1214,7 @@ class DebugPanel extends React.Component {
                 retained.attached = true;
                 retained.lastRunToken ??= retained.stoppedAtRunToken ?? runToken;
             }
+            accepted = state?.phase !== 'error';
             return runner;
         } catch (error) {
             if (!boot.isCurrent()) return boot.cancel();
@@ -1211,7 +1222,11 @@ class DebugPanel extends React.Component {
             bootCompletion.reject(error);
             return false;
         } finally {
-            if (this._mediaBoot === boot) this._mediaBoot = null;
+            if (this._mediaBoot === boot) {
+                const queuedRun = accepted && boot.isCurrent() && boot.queuedRunToken;
+                this._mediaBoot = null;
+                if (queuedRun && queuedRun === this.props.runToken) this.syncProjectTokens({}, true);
+            }
         }
     }
 
@@ -1277,9 +1292,15 @@ class DebugPanel extends React.Component {
     async onGreenFlag () {
         const stopGeneration = this._stopGeneration;
         const runToken = this.props.runToken;
+        const queueWhileAttaching = () => {
+            if (!this._mediaBoot) return false;
+            this._mediaBoot.queuedRunToken = runToken;
+            return true;
+        };
+        if (queueWhileAttaching()) return;
         const {runnerCompilesProjectBlocks, selectDebugTargetKind} = await import(
             /* webpackChunkName: "bw-debug" */ '../../lib/bw-debug/debug-runner.js');
-        if (stopGeneration !== this._stopGeneration || runToken !== this.props.runToken) return;
+        if (stopGeneration !== this._stopGeneration || runToken !== this.props.runToken || queueWhileAttaching()) return;
         const rt = this.props.vm && this.props.vm.runtime;
         const device = String((rt && rt.stc && rt.stc.device) || '').toLowerCase();
         const selectedKind = selectDebugTargetKind(device, this.state.kind);
