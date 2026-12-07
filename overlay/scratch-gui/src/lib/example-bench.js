@@ -7,6 +7,7 @@ export const SIMULATOR_ONLY_DEVICES = new Set(['microbit', 'calliopemini']);
 
 /** Collect the actual Circuit Editor benches advertised by a gallery entry. */
 export const circuitGalleryExample = example => {
+    if (!example) return null;
     if (example.files?.cardiac) return example;
     const authored = normalizeDeviceId(example.authored || example.device) || null;
     const circuit = example.files?.circuit || example.benches?.[authored];

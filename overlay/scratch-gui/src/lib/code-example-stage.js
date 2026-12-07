@@ -280,8 +280,8 @@ export const crispLibCircuitExamples = () => {
             id, title: variant.title, category: 'CrispLib', kind: 'program',
             authored: variant.machine, devices: [variant.machine], targets: [variant.machine],
             desc: variant.description || {
-                en: 'Choose a language when you open this example. In the Code editor, select Run to control the circuit.',
-                de: 'Wähle beim Öffnen eine Sprache. Klicke im Code-Editor auf Starten, um die Schaltung zu steuern.'
+                en: 'Choose a language when you open this example. In the Code editor, select Run in Circuit to control the circuit.',
+                de: 'Wähle beim Öffnen eine Sprache. Klicke im Code-Editor auf „In der Schaltung ausführen“.'
             },
             variants: []
         });

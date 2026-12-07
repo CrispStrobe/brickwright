@@ -6,7 +6,7 @@ import {loadCircuitModel} from '../scripts/lib/polarity-oracle.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 const boardPin = 'fda9f5d1589c4e955a6492fd4ee61b624eb68a83';
-const cuiPin = 'f94b843a748a0ac3521da4f3aa23b16790041608';
+const cuiPin = 'c6bebfa713e9bab904d420b6af9855146b3fc4b8';
 async function bench(sine = false) {
     const {Circuit} = await loadCircuitModel(root);
     const circuit = Circuit.fromJSON({parts: [

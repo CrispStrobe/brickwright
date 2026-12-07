@@ -2313,7 +2313,7 @@ class CircuitTab extends React.Component {
         const cancelled = {ok: false, cancelled: true};
         if (opts?.isCurrent?.() === false || opts?.canStart?.() === false) return cancelled;
         if (ex?.files?.cardiac) return this.loadCardiacExample(ex, opts);
-        const codeExample = ex.variants?.find(variant => variant.id === opts?.variant)?.codeExample;
+        const codeExample = ex?.variants?.find(variant => variant.id === opts?.variant)?.codeExample;
         if (codeExample) {
             const result = await new Promise(resolve => window.dispatchEvent(new CustomEvent('bw-load-circuit-code-example', {
                 detail: {example: codeExample, onResult: resolve}
