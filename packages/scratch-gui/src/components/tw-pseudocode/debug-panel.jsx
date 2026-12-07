@@ -862,6 +862,7 @@ class DebugPanel extends React.Component {
         const pending = window.__bwPendingMedia;
         let pendingReplay = null;
         if (pending) {
+            this._initialMediaReplay = pending;
             pendingReplay = pending.type === 'asm'
                 ? this._onAsmRomReady({detail: pending.detail})
                 : this._onMediaLoad({detail: pending.detail});
@@ -872,14 +873,21 @@ class DebugPanel extends React.Component {
         // booted the extracted machine with an EMPTY ROM, won state.runner,
         // and put a black VDP on screen while the real program ran unseen.
         // _onMediaLoad awaits setState before constructing its runner. Do not
-        // let token auto-run race through that await and install a generic
-        // no-pin runner first.
+        // let either the initial token or a prop update start a runner
+        // before replay finishes. Stop still reaches the pending attachment.
         const syncInitialRun = () => {
-            if (pending?.stoppedAtRunToken === (this.props.runToken || 0)) return;
+            if (pending && this._initialMediaReplay !== pending) return;
+            this._initialMediaReplay = null;
+            const runToken = this.props.runToken || 0;
+            if (pending?.stoppedAtRunToken === runToken || this._stoppedRunToken === runToken) return;
             this.syncProjectTokens({}, true);
         };
-        if (pendingReplay) Promise.resolve(pendingReplay).then(syncInitialRun);
-        else syncInitialRun();
+        if (pendingReplay) {
+            Promise.resolve(pendingReplay).then(syncInitialRun, error => {
+                if (this._initialMediaReplay === pending) this._initialMediaReplay = null;
+                throw error;
+            });
+        } else syncInitialRun();
         // The menu comes from bw-board, not from a list duplicated here: it owns
         // which targets exist and what each one is called.
         import(/* webpackChunkName: "bw-debug-target-kinds" */ 'bw-board/target-kinds.js')
@@ -1178,7 +1186,7 @@ class DebugPanel extends React.Component {
     }
 
     syncProjectTokens (prevProps, initial) {
-        if (this.props.runToken && (initial || this.props.runToken !== prevProps.runToken) &&
+        if (!this._initialMediaReplay && this.props.runToken && (initial || this.props.runToken !== prevProps.runToken) &&
             this.props.runMachineOnFlag !== false) {
             this.onGreenFlag();
         }
@@ -1232,9 +1240,10 @@ class DebugPanel extends React.Component {
 
     async onGreenFlag () {
         const stopGeneration = this._stopGeneration;
+        const runToken = this.props.runToken;
         const {runnerCompilesProjectBlocks, selectDebugTargetKind} = await import(
             /* webpackChunkName: "bw-debug" */ '../../lib/bw-debug/debug-runner.js');
-        if (stopGeneration !== this._stopGeneration) return;
+        if (stopGeneration !== this._stopGeneration || runToken !== this.props.runToken) return;
         const rt = this.props.vm && this.props.vm.runtime;
         const device = String((rt && rt.stc && rt.stc.device) || '').toLowerCase();
         const selectedKind = selectDebugTargetKind(device, this.state.kind);
@@ -1246,6 +1255,8 @@ class DebugPanel extends React.Component {
     }
 
     componentWillUnmount () {
+        this._initialMediaReplay = null;
+        this._stopGeneration = (this._stopGeneration || 0) + 1;
         this._hddDownloadMounted = false;
         const rt = this.props.vm && this.props.vm.runtime;
         if (rt && rt.off && this._onProjectChanged) rt.off('PROJECT_CHANGED', this._onProjectChanged);
@@ -1824,13 +1835,14 @@ class DebugPanel extends React.Component {
     onPause () { if (this.state.runner) this.state.runner.pause(); }
     onStop () {
         const mediaBoot = this._mediaBoot;
+        this._stoppedRunToken = this.props.runToken || 0;
         this._stopGeneration = (this._stopGeneration || 0) + 1;
         this._firmwareRead = null;
         this._cancelSessionImport();
         this._lastAsmDetailStopped = true;
         const pending = typeof window !== 'undefined' ? window.__bwPendingMedia : null;
         if (pending?.type === 'asm' && pending.detail === this._lastAsmDetail) {
-            pending.stoppedAtRunToken = this.props.runToken || 0;
+            pending.stoppedAtRunToken = this._stoppedRunToken;
         }
         this._invalidateHddDownload();
         const {runner, ui} = this.state;
