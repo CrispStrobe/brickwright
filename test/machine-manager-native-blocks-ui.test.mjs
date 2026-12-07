@@ -866,6 +866,46 @@ test('the machine picker launches each reviewed ACK binary with its own hash', a
     }
 });
 
+test('Machines search preserves the selected execution path', async t => {
+    const MachineManager = await loadManager();
+    const id = 'i8086-blink';
+    t.mock.method(globalThis, 'fetch', async () => Response.json([
+        {id, title: {en: 'Wired Blink'}, files: {circuit: 'blink.json'}}
+    ]));
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store: createMemoryMachineStore(), locale: 'en', preferredMachine: 'i8086',
+            onOpenExample: assert.fail, onRun: assert.fail
+        }));
+    });
+    try {
+        const path = () => renderer.root.findByProps({'data-testid': 'bw-mm-path-i8086'});
+        const choose = value => act(() => path().props.onChange({target: {value}}));
+        const search = value => act(() => renderer.root.findByProps({type: 'search'}).props.onChange({target: {value}}));
+        const graphics = () => renderer.root.findAllByProps({'data-testid': 'bw-mm-8086-graphics'}).length;
+        const wired = () => renderer.root.findAllByProps({'data-machine-example': id}).length;
+
+        choose('circuit');
+        search('Graphics test');
+        assert.equal(graphics(), 0, 'a search must not restore the unselected functional route');
+        assert.equal(path().props.value, 'circuit');
+        assert.equal(renderer.root.findAllByProps({children: 'No matching entries for this path.'}).length, 1);
+
+        choose('functional');
+        assert.equal(graphics(), 1);
+        search('Wired Blink');
+        assert.equal(wired(), 0, 'a search must not restore the unselected wired route');
+        assert.equal(path().props.value, 'functional');
+
+        choose('');
+        assert.equal(wired(), 1);
+        search('');
+        assert.equal(graphics(), 1);
+        assert.equal(wired(), 1);
+    } finally { renderer.unmount(); }
+});
+
 test('Machines launches the selected 8086 graphics ROM with its matching display', async () => {
     const MachineManager = await loadManager();
     let launch;
