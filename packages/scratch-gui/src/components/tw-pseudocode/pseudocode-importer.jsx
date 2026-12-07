@@ -2453,7 +2453,12 @@ class PseudocodeImporter extends React.Component {
         recordDiagnostic('code', 'route selected', {machine: machine || 'scratch-stage', language: trainer || lang, profile});
         if (vm?.runtime) vm.runtime.bwCodeRunRoute = this._codeRunRoute;
         if (!before) return;
-        if (this._codeExampleSelection && !this.ownsCodeExampleSelection(this._codeExampleSelection)) this.cancelCodeExampleSelection();
+        const exampleSelection = this._codeExampleSelection;
+        if (exampleSelection && !this.ownsCodeExampleSelection(exampleSelection)) this.cancelCodeExampleSelection();
+        else if (exampleSelection?.trainerMachine) {
+            exampleSelection.route = this._codeRunRoute;
+            if (trainer === exampleSelection.trainerMachine) exampleSelection.trainerMachine = null;
+        }
         if (this._activeMakeCodeProgram) this.clearCodeMakeCodeProgram();
         if (this._activeMicrobitFlash) this.clearCodeMicrobitFlash();
         if (this._spikeCodeRun) this.cancelSpikeCodeRun();
@@ -10868,6 +10873,14 @@ ${document.code}` : document.code;
         if (this._unmounted || this._codeExampleSelection !== request || this.props.vm !== request.vm ||
             request.isGalleryCurrent?.() === false) return false;
         if (request.next) return state.buffers === request.next.buffers && state.lang === request.next.lang;
+        if (request.trainerMachine && state.buffers === request.buffers) {
+            const route = this._codeRunRoute;
+            const previous = request.route;
+            // Opening a trainer can release the previous trainer before the new panel selects itself.
+            if (route?.lang === previous?.lang && route?.device === previous?.device &&
+                (route?.machine === request.trainerMachine ||
+                    (previous?.machine !== previous?.device && route?.machine === route?.device))) return true;
+        }
         return this._codeRunRoute === request.route &&
             (request.applied ? request.applied.isCurrent() : state.buffers === request.buffers);
     }
@@ -11942,29 +11955,32 @@ ${document.code}` : document.code;
         } finally { this._exampleLibraryLoading = false; }
     }
 
-    async openTrainerCodeExample (example) {
+    async openTrainerCodeExample (example, {isCurrent, signal, galleryRequest}) {
         const trainer = example.language;
         const microtronicPartId = () => this.props.vm?.runtime?.circuitBoard?.getParts?.()
             ?.find(part => part.kind === 'busch-microtronic')?.id;
         const partId = trainer === 'kim1' ? this.state.kim1PartId : microtronicPartId();
         const loadBench = id => new Promise((resolve, reject) => {
             window.dispatchEvent(new CustomEvent('bw-start-journey', {detail: {
-                id: `code-example:${id}`, exampleId: id, mode: 'circuit-only',
+                id: `code-example:${id}`, exampleId: id, mode: 'circuit-only', isCurrent, signal, galleryRequest,
                 onResult: result => result.ok ? resolve(true) : result.error ? reject(new Error(result.error)) : resolve(false)
             }}));
         });
         if (trainer === 'cp1') {
             if (window.__bwMachineExtracted?.kind !== 'cp1' && !await loadBench('cp1-first-display')) return;
+            if (!isCurrent()) return;
             window.dispatchEvent(new CustomEvent('bw-cp1-source-load', {detail: {source: example.source}}));
             return true;
         }
         if (trainer === 'cardiac') {
-            this.openCardiacLanguage();
+            await this.openCardiacLanguage();
+            if (!isCurrent()) return;
             window.dispatchEvent(new CustomEvent('bw-cardiac-source-load',
                 {detail: {source: example.source, inputDeck: example.inputDeck}}));
             return true;
         }
         if (!partId && !await loadBench(trainer === 'kim1' ? 'kim1-wired-io' : 'busch-microtronic-wired-io')) return;
+        if (!isCurrent()) return;
         const id = trainer === 'kim1' ? this.state.kim1PartId : microtronicPartId();
         if (!id) throw new Error('Open the trainer in Circuit before loading this program.');
         const runtime = this.props.vm?.runtime;
@@ -11974,15 +11990,27 @@ ${document.code}` : document.code;
         else if (!this.selectMicrotronic({detail: {partId: id, board, part}})) return;
         // The trainer and its file input are mounted lazily after selection.
         const root = await new Promise(resolve => {
+            if (!isCurrent()) { resolve(null); return; }
             const ready = () => this.machineCodeRoot?.querySelector(`[data-${trainer}-view="code"] input[type="file"]`);
             const existing = ready();
             if (existing) { resolve(existing); return; }
-            const done = value => { observer.disconnect(); clearTimeout(timer); resolve(value); };
-            const observer = new MutationObserver(() => { if (ready()) done(ready()); });
+            const done = value => {
+                observer.disconnect();
+                clearTimeout(timer);
+                signal.removeEventListener('abort', cancel);
+                resolve(value);
+            };
+            const cancel = () => done(null);
+            const observer = new MutationObserver(() => {
+                if (!isCurrent()) { cancel(); return; }
+                const input = ready();
+                if (input) done(input);
+            });
             const timer = setTimeout(() => done(null), 8000);
+            signal.addEventListener('abort', cancel, {once: true});
             observer.observe(document.body, {childList: true, subtree: true});
         });
-        if (!root || this._unmounted || (trainer === 'microtronic' &&
+        if (!root || !isCurrent() || (trainer === 'kim1' && this.state.kim1PartId !== id) || (trainer === 'microtronic' &&
             (!this.state.microtronicActive || runtime !== this.props.vm?.runtime ||
                 board !== runtime?.circuitBoard || part !== runtime?.circuitModel?.getPart(id)))) return;
         window.dispatchEvent(new CustomEvent('bw-trainer-code-example',
@@ -12012,6 +12040,8 @@ ${document.code}` : document.code;
         const locale = pickLocale(this.props.locale);
         const request = this.beginCodeExampleSelection();
         request.isGalleryCurrent = circuitRequest?.isCurrent;
+        const {signal} = request.controller;
+        const galleryRequest = circuitRequest?.galleryRequest;
         const gallerySignal = circuitRequest?.signal;
         const cancel = () => {
             if (this._codeExampleSelection === request) this.cancelCodeExampleSelection();
@@ -12019,6 +12049,13 @@ ${document.code}` : document.code;
         if (gallerySignal?.aborted) { cancel(); return; }
         gallerySignal?.addEventListener('abort', cancel, {once: true, signal: request.controller.signal});
         const isCurrent = () => this.ownsCodeExampleSelection(request);
+        const openCircuit = (exampleId, options) => new Promise((resolve, reject) => {
+            window.dispatchEvent(new CustomEvent('bw-start-journey', {detail: {
+                id: `code-example:${example.id}`, exampleId, mode: 'circuit-only',
+                isCurrent, signal, galleryRequest, ...options,
+                onResult: result => result.ok ? resolve(true) : result.error ? reject(new Error(result.error)) : resolve(false)
+            }}));
+        });
         const library = this.state.codeExampleLibrary ||
             await import(/* webpackChunkName: "code-example-library" */ '../../lib/code-example-library.js');
         if (!isCurrent()) return;
@@ -12097,17 +12134,15 @@ ${document.code}` : document.code;
                 return;
             }
             if (example.files?.circuit) {
-                window.dispatchEvent(new CustomEvent('bw-start-journey', {detail: {
-                    id: `code-example:${example.id}`, exampleId: example.id, mode: 'circuit-only', isCurrent
-                }}));
-                return;
+                return await openCircuit(example.id) && isCurrent();
             }
             if (['cp1', 'cardiac', 'kim1', 'microtronic'].includes(example.language)) {
-                if (await this.openTrainerCodeExample(example) && !this._unmounted) {
-                    this.setState({codeExampleTitle: title});
-                    this.props.dispatch(setProjectTitle(title));
-                }
-                return;
+                const trainerMachine = example.language === 'cp1' ? 'kosmos-cp1' : example.language;
+                if (trainerMachine !== this.activeTrainer()) request.trainerMachine = trainerMachine;
+                if (!await this.openTrainerCodeExample(example, {isCurrent, signal, galleryRequest}) || !isCurrent()) return;
+                this.setState({codeExampleTitle: title});
+                this.props.dispatch(setProjectTitle(title));
+                return true;
             }
             if (example.circuitPath) {
                 const path = example.circuitPath.startsWith('examples/') ? example.circuitPath :
@@ -12132,19 +12167,13 @@ ${document.code}` : document.code;
                         example = {...example, source};
                     }
                 }
-                const ownsCircuit = await this.applyMachineCircuit(data, {isCurrent, galleryRequest: circuitRequest?.galleryRequest});
+                const ownsCircuit = await this.applyMachineCircuit(data, {isCurrent, galleryRequest});
                 if (!isCurrent()) return;
                 if (example.crispLibCircuit) this._ownsCrispLibCircuit = ownsCircuit;
             }
             const prepareWiredSource = exampleMachine === 'z80' && example.language === 'pseudocode';
             if (example.circuitId && prepareWiredSource) setCircuitView({fullWidth: true, dock: 'off'});
-            if (example.circuitId && !await new Promise((resolve, reject) => {
-                window.dispatchEvent(new CustomEvent('bw-start-journey', {detail: {
-                    id: `code-example:${example.id}`, exampleId: example.circuitId, mode: 'circuit-only', isCurrent,
-                    keepCircuitView: true, prepareWiredSource, signal: request.controller.signal,
-                    onResult: result => result.ok ? resolve(true) : result.error ? reject(new Error(result.error)) : resolve(false)
-                }}));
-            })) return;
+            if (example.circuitId && !await openCircuit(example.circuitId, {keepCircuitView: true, prepareWiredSource})) return;
             if (!isCurrent()) return;
             const {language, source} = example;
             const machine = exampleMachine;
