@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {crispBasicEmTargets} from '../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
 import {circuitGalleryExample} from '../overlay/scratch-gui/src/lib/example-bench.js';
+import {crispLibCircuitExamples} from '../overlay/scratch-gui/src/lib/code-example-stage.js';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {machinePseudocodeProfileFor} from '../overlay/scratch-gui/src/lib/machine-pseudocode.js';
 
@@ -12,6 +13,7 @@ const read = file => readFileSync(new URL(`../overlay/scratch-gui/src/components
 const importer = read('pseudocode-importer');
 const methods = [
     'async chooseCodeExample (example, selectedMachine, circuitRequest) {',
+    'allowsCodeLanguage (lang) {',
     'revealCodeExampleCircuit (language, source, hasBench = false) {',
     'async loadCatalogExample (ex, deviceOverride, {useAuthoredTarget = false} = {}) {',
     'async applyCodeExampleController (example, request) {',
@@ -58,6 +60,23 @@ function fixture (bindings = {}) {
     };
     editor.syncCodeRunRoute();
     return {editor, titles, events, controls, window};
+}
+
+for (const {codeExample} of crispLibCircuitExamples().find(example => example.id === 'crisplib-gpio').variants) {
+    test(`a wired ${codeExample.language} example keeps its authored source on the Uno`, async () => {
+        const {editor} = fixture({fetch: async () => ({ok: true, json: async () => ({parts: [], wires: []})})});
+        editor.applyMachineCircuit = async () => {};
+        editor.codeModeSupported = () => false;
+        assert.equal(await editor.chooseCodeExample(codeExample, 'arduino-uno', {isCurrent: () => true}), true);
+        assert.equal(editor.state.lang, codeExample.language);
+        assert.equal(editor.codeDocumentSnapshot().target, 'arduino-uno');
+        assert.equal(editor.codeDocumentSnapshot().code, codeExample.source);
+        assert.equal(editor.codeDocumentSnapshot().runtime, 'crisplib-circuit');
+        assert.equal(editor.allowsCodeLanguage(codeExample.language), true);
+        editor.state.buffers[codeExample.language] += '\n';
+        assert.equal(editor.codeDocumentSnapshot().code, codeExample.source + '\n');
+        assert.equal(editor.codeDocumentSnapshot().runtime, 'crisplib-circuit');
+    });
 }
 
 test('an older machine-change confirmation cannot replace a newer example on the original machine', async () => {
