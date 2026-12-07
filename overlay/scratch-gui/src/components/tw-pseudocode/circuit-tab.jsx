@@ -724,13 +724,47 @@ class CircuitTab extends React.Component {
 
     _findUndoButton = () => this._findHistoryButton('↶')
 
+    designerScrollElements () {
+        const box = this._boxRef.current;
+        return {box, main: box?.querySelector('[data-designer-main]')};
+    }
+
     getSnapshotBeforeUpdate (prevProps, prevState) {
-        if (prevProps.isVisible === this.props.isVisible && prevState.debugDock === this.state.debugDock &&
-            prevState.showInStage === this.state.showInStage && prevState.rightPaneHidden === this.state.rightPaneHidden) {
-            return null;
+        const {debugDock, showInStage, hideStage, rightPaneHidden, panel, cadCircuitRequested, circuitData, Designer} = this.state;
+        if (prevProps.isVisible === this.props.isVisible && prevState.debugDock === debugDock &&
+            prevState.showInStage === showInStage && prevState.hideStage === hideStage &&
+            prevState.rightPaneHidden === rightPaneHidden && prevState.panel === panel &&
+            prevState.cadCircuitRequested === cadCircuitRequested) return null;
+        const generation = getCircuitProjectGeneration();
+        if (prevProps.vm !== this.props.vm || prevState.circuitData !== circuitData || prevState.Designer !== Designer ||
+            this._circuitProjectGeneration !== generation) return null;
+        const offsets = {};
+        for (const [name, element] of Object.entries(this.designerScrollElements())) {
+            if (element?.clientWidth && element.clientHeight) offsets[name] = {left: element.scrollLeft, top: element.scrollTop};
         }
-        const scroller = this._boxRef.current?.querySelector('[data-designer-main]');
-        return scroller?.clientWidth ? {scroller, left: scroller.scrollLeft, top: scroller.scrollTop} : null;
+        return {vm: this.props.vm, generation, circuitData, Designer, offsets};
+    }
+
+    restoreDesignerScroll (snapshot) {
+        if (!snapshot && !this._designerScroll) return;
+        const generation = getCircuitProjectGeneration();
+        const belongsToCircuit = saved => saved && saved.vm === this.props.vm && saved.generation === generation &&
+            saved.circuitData === this.state.circuitData && saved.Designer === this.state.Designer;
+        let saved = belongsToCircuit(this._designerScroll) ? this._designerScroll : null;
+        if (belongsToCircuit(snapshot)) {
+            // A second layout change can occur while one of the scrollers is still hidden.
+            saved = {...snapshot, offsets: {...saved?.offsets, ...snapshot.offsets}};
+        }
+        if (saved) {
+            for (const [name, element] of Object.entries(this.designerScrollElements())) {
+                const offset = saved.offsets[name];
+                if (!offset || !element?.clientWidth || !element.clientHeight) continue;
+                element.scrollLeft = offset.left;
+                element.scrollTop = offset.top;
+                delete saved.offsets[name];
+            }
+        }
+        this._designerScroll = saved && Object.keys(saved.offsets).length ? saved : null;
     }
 
     componentDidUpdate (prevProps, prevState, scrollSnapshot) {
@@ -823,15 +857,8 @@ class CircuitTab extends React.Component {
                 (portalNow && this._portalRendered) || rightHere ? 'block' : 'none';
 
         }
-        // Moving the portal host can clear an overflow element's scroll
-        // offset even though the canvas itself survives the dock change.
-        if (scrollSnapshot) this._designerScroll = scrollSnapshot;
-        const saved = this._designerScroll;
-        if (saved?.scroller.clientWidth) {
-            saved.scroller.scrollLeft = saved.left;
-            saved.scroller.scrollTop = saved.top;
-            this._designerScroll = null;
-        }
+        // A portal move can reset the visible scroll offsets without remounting the canvas.
+        this.restoreDesignerScroll(scrollSnapshot);
     }
 
     /** The tab panel gives height:100% nothing definite to resolve
