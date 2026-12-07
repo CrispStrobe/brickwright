@@ -13,6 +13,7 @@
   "i8086-pseudocode-examples.test.mjs",
   "lego-spike-roundtrip.test.mjs",
   "machine-route-qualification.test.mjs",
+  "microtronic-workbench-handoff.test.mjs",
   "no-tracked-package-examples.test.mjs",
   "optional-toolchain-cache-retention.test.mjs",
   "overlay-packages-pairs.test.mjs",

@@ -153,16 +153,20 @@ try {
     assert.equal(placed.sameBoard, true, 'The panel must observe the host-owned circuit Board');
     pass('Palette placement and Add Widget expose the Microtronic’s 24-key front panel');
 
-    const selectCode = async () => {
+    const selectCode = async (selectTrainer = true) => {
         await page.getByRole('tab', {name: 'Code', exact: true}).click();
-        await page.getByTestId('bw-code-microtronic-tab').click();
+        if (selectTrainer) await page.getByTestId('bw-code-microtronic-tab').click();
         const code = page.locator('[data-microtronic-view="code"]:visible');
         await code.locator('.cm-content').waitFor();
         return code;
     };
+    const codeAction = async action => {
+        await page.getByTestId('bw-code-actions-trigger').click();
+        await page.getByTestId(`bw-microtronic-code-${action}`).click();
+    };
     let code = await selectCode();
     await typeIntoEditor(page, '00: 1A0\n01: FE0\n02: F00');
-    await code.locator('[data-microtronic-run-source]').click();
+    await codeAction('run');
     await waitForProgram(firstId, {output: 10, pc: 2, running: false});
     assert.equal(await panel.locator('[data-microtronic-bit="OUT2"]').getAttribute('data-high'), 'true');
     assert.equal(await panel.locator('[data-microtronic-bit="OUT4"]').getAttribute('data-high'), 'true');
@@ -170,15 +174,16 @@ try {
 
     const accepted = (await snapshot(firstId)).source;
     await typeIntoEditor(page, '00: WRONG');
-    await code.locator('[data-microtronic-load]').click();
+    await codeAction('load');
     await code.getByRole('alert').waitFor();
     assert.equal((await snapshot(firstId)).source, accepted, 'Invalid text must not replace the accepted program');
-    await code.getByLabel('Microtronic program file', {exact: true}).setInputFiles({
+    const [programFile] = await Promise.all([page.waitForEvent('filechooser'), codeAction('open')]);
+    await programFile.setFiles({
         name: 'microtronic-echo.mic', mimeType: 'text/plain', buffer: Buffer.from('FD0\nFE0\nC00')
     });
     await code.locator('.cm-content').filter({hasText: 'C00'}).waitFor();
     assert.equal(await code.locator('.cm-content').innerText(), 'FD0\nFE0\nC00');
-    await code.locator('[data-microtronic-load]').click();
+    await codeAction('load');
     assert.equal(await code.getByRole('alert').count(), 0);
     pass('Program file input works and an invalid draft leaves the accepted program intact');
 
@@ -186,11 +191,23 @@ try {
     await page.getByTestId('bw-circuit-panel-examples').first().click();
     await page.getByPlaceholder(/^Search \d+ examples/).first().fill('Busch Microtronic');
     await page.locator('[data-example-id="busch-microtronic-wired-io"]:visible')
-        .getByText(/Busch Microtronic 2090: Wired I\/O/).click();
+        .getByTestId('bw-example-intro-toggle').click();
+    await page.getByTestId('bw-example-intro-open-bench').click();
     await page.getByRole('button', {name: 'OK', exact: true}).click();
     panel = page.locator('[data-microtronic-panel="microtronic"][data-microtronic-view="front"]:visible');
     await panel.waitFor();
     await page.waitForFunction(() => window.__circuit?.board?.getDeviceState?.('microtronic'));
+    for (const summary of ['Registers', 'Keys, wiring and model']) {
+        await panel.getByText(summary, {exact: true}).waitFor();
+        const fits = await panel.getByText(summary, {exact: true}).evaluate(node =>
+            node.getBoundingClientRect().bottom <= node.closest('[data-testid^="bw-ctl-widget-"]')
+                .getBoundingClientRect().bottom + 1);
+        assert.equal(fits, true, `${summary} should fit in the default Controller face`);
+    }
+    code = await selectCode(false);
+    assert.match(await code.locator('.cm-content').innerText(), /FD0[\s\S]*FE0[\s\S]*C00/);
+    await circuitTab.click();
+    pass('The wired example opens the Microtronic program in Code on the first attempt');
     const example = await snapshot('microtronic');
     assert.equal(example.wireCount, 25, 'The example must load all switch, LED and CLOCK wires');
     await panel.locator('[data-microtronic-action="run"]').click();
@@ -264,9 +281,9 @@ try {
     const beforeDraftTick = await snapshot('microtronic');
     await waitForElapsed(beforeDraftTick.tNs, 300_000_000n);
     assert.equal(await code.locator('.cm-content').innerText(), draft);
-    await code.locator('[data-microtronic-run-source]').click();
+    await page.locator('[class*="green-flag_green-flag"]:visible').first().click();
     await waitForProgram('microtronic', {output: 11, pc: 2, running: false});
-    pass('Unloaded editor text survives live rerenders and Run executes the retained draft');
+    pass('Unloaded editor text survives live rerenders and the green flag executes the retained draft');
 
     await circuitTab.click();
     const savedBytes = await saveCircuit();
@@ -278,7 +295,7 @@ try {
     await writeFile(path.join(output, 'saved-circuit.json'), savedBytes);
     code = await selectCode();
     await typeIntoEditor(page, 'F00');
-    await code.locator('[data-microtronic-load]').click();
+    await codeAction('load');
     assert.equal((await snapshot('microtronic')).program[0], 0xF00, 'The load check must restore a genuinely different program');
     await circuitTab.click();
     await page.getByText('File', {exact: true}).first().click();
@@ -297,6 +314,28 @@ try {
     pass('The real File menu saves and reopens the wired circuit with its accepted program, which runs again');
     await panel.scrollIntoViewIfNeeded();
     await page.screenshot({path: path.join(output, 'round-trip-program.png'), fullPage: true});
+
+    await selectCode();
+    const machine = page.getByTestId('bw-device-select');
+    assert.equal(await machine.inputValue(), 'microtronic');
+    await machine.selectOption('__all_machines__');
+    await machine.locator('option[value="atmega328p"]:not([disabled])').waitFor({state: 'attached'});
+    await machine.selectOption('atmega328p');
+    await page.waitForFunction(() => {
+        const picker = document.querySelector('[data-testid="bw-device-select"]');
+        const circuit = window.__circuit;
+        return picker?.value === 'atmega328p' && Array.isArray(circuit?.parts) &&
+            !circuit.parts.some(part => part.kind === 'busch-microtronic');
+    });
+    const canvas = page.getByTestId('bw-controller-canvas');
+    if (!await canvas.isVisible()) {
+        if (await view.isVisible()) await view.selectOption('controller');
+        else await page.getByTitle('Controller', {exact: true}).click();
+    }
+    await canvas.waitFor();
+    await canvas.locator('[data-testid^="bw-ctl-widget-microtronic"]').first().waitFor({state: 'detached'});
+    await page.locator('[data-microtronic-view="code"]').waitFor({state: 'detached'});
+    pass('Switching Code to ATmega328P removes the stale Microtronic face from Controller play mode');
 
     assert.deepEqual(pageErrors, [], 'The complete application flow must not throw browser page errors');
     const result = {

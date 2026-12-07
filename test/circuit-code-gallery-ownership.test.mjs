@@ -73,3 +73,21 @@ test('a later Code variant supersedes a pending ordinary circuit load', async ()
     assert.deepEqual(await old, cancelled);
     assert.equal(host.state.circuitData, undefined);
 });
+
+test('a Code variant retires a pending Microtronic handoff at admission', async () => {
+    const {host, props, openVariant} = fixture();
+    let cancellations = 0;
+    host._cancelMicrotronicExample = () => {
+        assert.equal(props.circuitCodeExample, undefined);
+        cancellations++;
+    };
+
+    const refused = await host.loadExample(variant, {variant: 'basic', canStart: () => false});
+    assert.deepEqual(refused, cancelled);
+    assert.equal(cancellations, 0);
+
+    const opened = openVariant();
+    assert.equal(cancellations, 1);
+    props.circuitCodeExample.onResult({ok: true});
+    assert.deepEqual(await opened, {ok: true});
+});

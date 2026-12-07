@@ -184,6 +184,20 @@ test('a standalone CARDIAC selection supersedes an older pending circuit load', 
     assert.equal(JSON.parse(values.get(CARDIAC_WORKSPACE_KEY)).source, listing);
 });
 
+test('a confirmed CARDIAC selection cancels a pending Microtronic handoff at admission', async () => {
+    const {host} = routingFixture();
+    const standalone = {...nightLight, files: {...nightLight.files, circuit: undefined}};
+    let cancellations = 0;
+    host._cancelMicrotronicExample = () => { cancellations++; };
+
+    assert.deepEqual(await host.loadCardiacExample(standalone, {canStart: () => false}),
+        {ok: false, cancelled: true});
+    assert.equal(cancellations, 0);
+    const opened = host.loadCardiacExample(standalone);
+    assert.equal(cancellations, 1, 'release the previous board listener before fetching CARDIAC');
+    assert.deepEqual(await opened, {ok: true});
+});
+
 test('a cancelled gallery journey does not install a standalone CARDIAC workspace', async () => {
     let current = true;
     const {host, values, events} = routingFixture({beforeFetch: () => { current = false; }});

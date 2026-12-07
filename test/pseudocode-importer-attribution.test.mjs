@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
-import {createRequire} from 'node:module';
 import {spawnSync} from 'node:child_process';
 import {mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import {scopeAfter} from './helpers/js-scope.mjs';
 
 import {nativeBenchBlocksDevice} from '../overlay/scratch-gui/src/lib/machine-pseudocode.js';
 import {attributePseudocodeImporter, P21_EMITTED_FLOOR_BYTES} from
@@ -47,13 +47,11 @@ test('P21 has one retryable background-safe Code importer boundary', () => {
 
 test('a cold Blocks flag starts the native editor on demand and Stop cancels the queued run', () => {
     const source = read('overlay/scratch-gui/src/containers/lazy-pseudocode-importer.jsx');
-    const requireGui = createRequire(new URL('../packages/scratch-gui/package.json', import.meta.url));
-    const {parse} = requireGui('@babel/parser');
-    const wrapper = parse(source, {sourceType: 'module', plugins: ['jsx']}).program.body
-        .find(node => node.type === 'ClassDeclaration' && node.id.name === 'LazyPseudocodeImporter');
-    const methods = wrapper.body.body.filter(node =>
-        ['clearPendingNativeFlag', 'handleNativeFlagWhileLoading', 'handleImporterReady'].includes(node.key?.name))
-        .map(node => source.slice(node.start, node.end)).join('\n');
+    const methods = [
+        'clearPendingNativeFlag = () => ',
+        'handleNativeFlagWhileLoading = event => ',
+        'handleImporterReady = () => '
+    ].map(signature => signature + scopeAfter(source, signature) + ';').join('\n');
     const replay = [];
     const Host = new Function('nativeBenchBlocksDevice', 'window', `return class {${methods}};`)(
         nativeBenchBlocksDevice, {dispatchEvent: event => replay.push(event)});

@@ -28,6 +28,8 @@ export const addKim1Face = (panel, partId) => addMachineFace(panel, 'kim1', 'KIM
 export const addKim1VideoFace = (panel, partId) => addMachineFace(panel, 'kim1-video', 'K-1008', partId, 300);
 
 export const isMicrotronicFace = widget => widget.type === 'machine' && widget.config.face === 'microtronic';
+export const isMicrotronicFaceBound = (widget, parts) => isMicrotronicFace(widget) &&
+    parts.some(part => part.id === widget.config.partId && part.kind === 'busch-microtronic');
 export const addMicrotronicFace = (panel, partId) => addMachineFace(panel, 'microtronic', 'Busch Microtronic', partId);
 
 export const isSerialFace = widget => widget.type === 'machine' && widget.config.face === 'serial';
