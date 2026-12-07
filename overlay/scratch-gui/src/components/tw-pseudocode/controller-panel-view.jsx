@@ -12,7 +12,7 @@ import {kim1T} from '../../lib/bw-machines/kim1-l10n.js';
 import {browserLocale, makeT} from '../../lib/bw-i18n.js';
 import {activateUndoSurface, notifyUndoState, registerUndoSurface} from '../../lib/global-undo.js';
 import {addAceKimFace, isAceKimFace, addCardiacFace, addKim1Face, addKim1VideoFace, addMicrotronicFace, isCardiacFace, isKim1Face, isKim1VideoFace, isMicrotronicFace, MACHINE_WIDGET_HEIGHT} from '../../lib/controller-machine-faces.js';
-import {LOGIKUS_LAMP_WIDGETS, LOGIKUS_SWITCH_WIDGETS, LOGIKUS_TEST_WIDGET} from '../../lib/logikus/controller-bridge.js';
+import {LOGIKUS_LAMP_WIDGETS, LOGIKUS_SWITCH_WIDGETS, LOGIKUS_TEST_WIDGET, logikusWidgetBindings} from '../../lib/logikus/controller-bridge.js';
 import SpikePortMonitor from './spike-port-monitor.jsx';
 import {CONSOLE_6502_CHANGED, isConsoleMonitor, sendConsoleLine} from '../../lib/bw-debug/console-6502.js';
 
@@ -1869,6 +1869,7 @@ class ControllerPanelView extends React.Component {
         const german = /^de/i.test(this.props.locale || '');
         const sendLogikus = (type, detail) => window.dispatchEvent(new CustomEvent(`bw-logikus-${type}`, {detail}));
         const microtronicParts = (this.props.board?.parts || []).filter(part => part.kind === 'busch-microtronic');
+        const logikusWidgets = logikusWidgetBindings(panel);
         const machineChoices = [
             ...microtronicParts.map(part => ({
                 label: microtronicParts.length > 1 ? `Busch Microtronic · ${part.id}` : 'Busch Microtronic',
@@ -1903,7 +1904,7 @@ class ControllerPanelView extends React.Component {
                 [german ? 'Logikus-Lampe' : 'Logikus lamp', LOGIKUS_LAMP_WIDGETS],
                 ['Logikus Test', [LOGIKUS_TEST_WIDGET]]
             ].map(([label, names]) => {
-                const name = names.find(candidate => !panel.getWidget(candidate));
+                const name = names.find(candidate => !logikusWidgets.has(candidate) && !panel.getWidget(candidate));
                 return {label, disabled: !name,
                     run: () => this._addMachineWidget(() => sendLogikus('add-control', {name}))};
             })
