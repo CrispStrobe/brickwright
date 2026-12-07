@@ -23,7 +23,7 @@ function extract(start, end) {
 }
 const methods = extractCrispBasicEditorMethods(source) +
     extract('    convertedSource ({pseudocode, warnings = []}) {', '    /**\n     * Is the RCX extension loaded?') +
-    extract('    async compile ({strict = false, pseudocode = null, scratchExample = false, preserveHistory = false} = {}) {',
+    extract('    async compile ({strict = false, pseudocode = null, scratchExample = false, preserveHistory = false, sourceIsCurrent} = {}) {',
         '    // Read the running project into all languages at once.');
 const readerImport = '(await import(/* webpackChunkName: "sb3-creator-basic" */ \'../../lib/sb3-creator-basic.js\')).default';
 assert.equal(methods.split(readerImport).length - 1, 2, 'both real BASIC-reader consumers are exercised');

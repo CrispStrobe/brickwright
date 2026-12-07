@@ -69,7 +69,9 @@ class LazyPseudocodeImporter extends React.Component {
         return {error};
     }
     componentDidCatch (error, info) {
-        this.pendingPseudocodeDetail?.onComplete?.({ok: false, message: error.message});
+        if (typeof this.pendingPseudocodeDetail?.onComplete === 'function') {
+            this.takePendingPseudocode().onComplete({ok: false, message: error.message});
+        }
         if (this.pendingNativeFlag) {
             window.dispatchEvent(new CustomEvent('bw-blocks-run-error', {
                 detail: {vm: this.pendingNativeFlag.vm, message: error.message}
@@ -95,14 +97,14 @@ class LazyPseudocodeImporter extends React.Component {
             this.setState({activated: true});
         }
         if (previousProps.vm !== this.props.vm) {
+            this.cancelPendingPseudocode('The project changed.');
             this.clearPendingNativeFlag();
             this.unbindRuntime(previousProps.vm);
             this.bindRuntime(this.props.vm);
         }
     }
     componentWillUnmount () {
-        this.pendingPseudocodeDetail?.onComplete?.({ok: false, message: 'Code editor closed.'});
-        this.pendingPseudocodeDetail = null;
+        this.cancelPendingPseudocode('Code editor closed.');
         window.removeEventListener('bw-project-bundle-loaded', this.handleBundleLoaded);
         window.removeEventListener('bw-load-pseudocode', this.handleLoadPseudocode);
         window.removeEventListener('bw-read-blocks-into-code', this.handleReadBlocks);
@@ -130,12 +132,35 @@ class LazyPseudocodeImporter extends React.Component {
         }
     };
     handlePendingBundleHandled = () => this.setState({pendingBundleDetail: null});
+    takePendingPseudocode () {
+        const detail = this.pendingPseudocodeDetail;
+        if (this.pendingPseudocodeAbort) detail?.signal?.removeEventListener('abort', this.pendingPseudocodeAbort);
+        this.pendingPseudocodeAbort = null;
+        this.pendingPseudocodeDetail = null;
+        return detail;
+    }
+    cancelPendingPseudocode (message) {
+        this.takePendingPseudocode()?.onComplete?.({ok: false, cancelled: true, message});
+    }
     handleLoadPseudocode = event => {
         // Robot Lab can be opened before Code. Keep the latest explicit example
         // selection while its editor chunk loads; ordinary startup stays lazy.
-        if (this.importerReady || typeof event?.detail?.code !== 'string') return;
-        this.pendingPseudocodeDetail?.onComplete?.({ok: false, message: 'A newer example was selected.'});
-        this.pendingPseudocodeDetail = event.detail;
+        const detail = event?.detail;
+        if ((this.importerReady && !this.state.error) || typeof detail?.code !== 'string') return;
+        if (detail.signal?.aborted || detail.isCurrent?.() === false) {
+            detail.onComplete?.({ok: false, cancelled: true, message: 'The example is no longer selected.'});
+            return;
+        }
+        if (this.state.error && typeof detail.onComplete === 'function') {
+            detail.onComplete({ok: false, message: this.state.error.message});
+            return;
+        }
+        this.cancelPendingPseudocode('A newer example was selected.');
+        this.pendingPseudocodeDetail = detail;
+        if (detail.signal) {
+            this.pendingPseudocodeAbort = () => this.cancelPendingPseudocode('The example is no longer selected.');
+            detail.signal.addEventListener('abort', this.pendingPseudocodeAbort, {once: true});
+        }
         this.setState({activated: true});
     };
     handleReadBlocks = () => {
@@ -163,9 +188,10 @@ class LazyPseudocodeImporter extends React.Component {
         // Mark readiness synchronously so replay is handled only by that child.
         this.importerReady = true;
         this.setState({importerReady: true});
-        const detail = this.pendingPseudocodeDetail;
-        this.pendingPseudocodeDetail = null;
-        if (detail) window.dispatchEvent(new CustomEvent('bw-load-pseudocode', {detail}));
+        const detail = this.takePendingPseudocode();
+        if (detail?.signal?.aborted || detail?.isCurrent?.() === false) {
+            detail.onComplete?.({ok: false, cancelled: true, message: 'The example is no longer selected.'});
+        } else if (detail) window.dispatchEvent(new CustomEvent('bw-load-pseudocode', {detail}));
         if (this.pendingReadBlocks) {
             this.pendingReadBlocks = false;
             window.dispatchEvent(new CustomEvent('bw-read-blocks-into-code'));
