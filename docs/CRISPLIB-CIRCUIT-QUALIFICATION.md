@@ -194,3 +194,40 @@ Cowgol used `c69bbcdffc776fb4924b1376be0db63954630ae0` and its native Z80
 backend and assembler.
 
 [Board-specific build commands and remaining routes](https://github.com/CrispStrobe/CrispLib/blob/main/docs/circuit-platforms.md)
+
+### Native Pico I²C firmware
+
+The Pico replay uses GPIO open-drain signaling on GP5 (SCL) and GP4
+(SDA). The mixed fixture combines the existing PCF8574/LCD bench and
+RTC/DAC/EEPROM bench on a 3.3 V rail. The CPU executes the actual UF2.
+The engine resolves SCL and SDA through the wires and pull-ups.
+
+| Consumer | Flash image bytes | Executed UF2 SHA-256 |
+| --- | ---: | --- |
+| CrispBASIC | 11,428 | `c03a2215a41bed8fc5f9c011364b00e2b00467692f42c59648fd0b22da8537f7` |
+| CrispLogo | 25,204 | `6a48412fcc1874a36776eb4ce3bab34ff0a0db6ffe76cfca6046f0c34e5c1a30` |
+| Cowgol | 11,348 | `c52ea68be7a40743a317322ec3f2a7a0495356581da4669c0b191c3b24e6d262` |
+
+Each image passed two cold boots with 113 decoded frames per boot.
+The verifier checks the expander latch and LED current, both LCD rows,
+the RTC seconds field, the DAC's 3072 code and 2.473 V solved output,
+and byte 255 on both the writable and write-protected EEPROMs. It decodes
+the solved lines and checks four repeated STARTs, intermediate read ACKs,
+the final read NACKs, an absent address NACK, and the EEPROM write-cycle
+delay. It also checks that neither GPIO drives the bus high.
+
+Across all three programs, a missing pull-up or held line produced the
+first UART timeout marker 1.135–1.159 ms after simulated startup. Both
+held-line cases then resumed the expander write/read and absent-address
+probe when released. The verifier held SCL low for 300 µs during a
+transfer and observed the same three preflight transactions complete.
+The five-language browser Circuit regression passed all 131 checks
+against the corrected bw-board revision.
+
+Pico SDK 2.2.0 and GNU Arm GCC 14.2.Rel1 built the three images. The replay
+uses bw-board `24540b0729a789d76b6ae910063e8f5c54d86a96`, which preserves
+the pull-up requirement and propagates fast-path expander output changes
+to downstream circuits. The fix is also on bw-board `master` at
+`a5b38cbf61243bb73b0d2c3807ad05f449014136`.
+
+[CrispLib source, API, and build commands](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-i2c.md)
