@@ -339,6 +339,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     const [guestFiles, setGuestFiles] = React.useState({});
     const mediaLaunch = React.useRef(null);
     const launchOwner = React.useRef(null);
+    const rawDiskLaunch = React.useRef(null);
     const cancelLaunch = React.useCallback(() => {
         launchOwner.current = null;
         const request = mediaLaunch.current;
@@ -399,11 +400,12 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
         resetLaunch();
         if (onClose) onClose(event);
     };
-    const run = async (cfg, opts) => {
+    const run = async (cfg, opts, {rawDisk = false} = {}) => {
         invalidateDosPackage();
         resetLaunch();
         const request = new AbortController();
         mediaLaunch.current = request;
+        if (rawDisk) rawDiskLaunch.current = request;
         const {signal} = request;
         setLaunching(cfg.id);
         try {
@@ -419,12 +421,18 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
             if (!signal.aborted) setStatus(error.message);
             return;
         } finally {
+            if (rawDiskLaunch.current === request) rawDiskLaunch.current = null;
             if (mediaLaunch.current === request) {
                 mediaLaunch.current = null;
                 setLaunching(null);
             }
         }
         onClose?.();
+    };
+    const selectLocalDisk = file => {
+        const request = rawDiskLaunch.current;
+        if (request && mediaLaunch.current === request) resetLaunch();
+        setLocalDisk(file);
     };
     const runLocal = async () => {
         if (localConfStatus || !localDisk || !onRun) return;
@@ -434,7 +442,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                 fileName: localDisk.name, byteLength: localDisk.size,
                 nativeBlocks: localNativeBlocks});
             await run(cfg, {fetcher: async (ref, options) => ref.url === 'local-media:disk'
-                ? {bytes: new Uint8Array(await localDisk.arrayBuffer())} : defaultImageFetcher(ref, options)});
+                ? {bytes: new Uint8Array(await localDisk.arrayBuffer())} : defaultImageFetcher(ref, options)}, {rawDisk: true});
         } catch (e) { setStatus(e.message); }
     };
     const selectDosPackage = file => {
@@ -1442,7 +1450,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                             <div style={fieldsStyle}>
                                                 <label>{t('diskImage')}{' '}
                                                     <input type="file" accept=".img,.ima,.bin" data-testid="bw-mm-local-disk"
-                                                        onChange={e => setLocalDisk(e.target.files?.[0] || null)} />
+                                                        onChange={e => selectLocalDisk(e.target.files?.[0] || null)} />
                                                 </label>
                                                 <label>DOSBox .conf{' '}
                                                     <input type="file" accept=".conf,.txt" data-testid="bw-mm-local-conf"
