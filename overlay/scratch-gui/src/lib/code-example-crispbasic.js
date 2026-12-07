@@ -45,8 +45,8 @@ export const basicEmLessons = model => [
         '10 A%=65535\n20 PRINT ;A%+1;",";~(A%+1)\n30 END')] : [])
 ];
 
-export const basicStc89Lessons = [
-    ...basicEmLessons('STC89C52RC'),
+export const basicCompactLessons = model => [
+    ...basicEmLessons(model),
     lesson('threshold', 'Choose an alarm state', 'Einen Alarmzustand wählen',
         '10 T%=28\n20 IF T% >= 25 THEN PRINT "WARM" ELSE PRINT "COOL"\n30 END'),
     lesson('counter-step', 'Count down in steps of two', 'In Zweierschritten herunterzählen',

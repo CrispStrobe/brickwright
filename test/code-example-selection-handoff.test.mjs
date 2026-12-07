@@ -2,9 +2,9 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
-import {crispBasicEmTargets} from '../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
+import {CRISPBASIC_CPM_PROFILE, crispBasicEmTargets} from '../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
 import {circuitGalleryExample} from '../overlay/scratch-gui/src/lib/example-bench.js';
-import {crispLibCircuitExamples} from '../overlay/scratch-gui/src/lib/code-example-stage.js';
+import {codeExampleStage, crispLibCircuitExamples} from '../overlay/scratch-gui/src/lib/code-example-stage.js';
 import retroExamples, {compactLogoExamples} from '../overlay/scratch-gui/src/lib/code-example-retro.js';
 import {logoEmTargets} from '../overlay/scratch-gui/src/lib/logo-compact-compiler.js';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
@@ -111,6 +111,23 @@ test('loading a DOS Logo lesson from EM22 selects Berkeley Logo', async () => {
     assert.equal(editor.selectedLogoProfile(), 'berkeley-dos');
     assert.equal(editor.activeCodeMachine(), 'i8086');
     assert.equal(editor.state.buffers.logo, lesson.source);
+});
+
+test('a CrispBASIC CP/M lesson replaces the attached BBC BASIC profile without changing machines', async () => {
+    const {editor} = fixture({confirmAsync: async prompt => {
+        assert.match(prompt, /uses the CrispBASIC · CP\/M \(8080\) profile/);
+        return true;
+    }});
+    const lesson = codeExampleStage.find(row => row.profile === CRISPBASIC_CPM_PROFILE);
+    editor.basicProfileLabel = id => id === CRISPBASIC_CPM_PROFILE ? 'CrispBASIC · CP/M (8080)' : id;
+    editor.setState({lang: 'basic', libraryTarget: 'z80', basicProfile: 'bbc',
+        libraryProgram: {language: 'basic', machine: 'z80', basicProfile: {id: 'bbc'}}});
+    editor.state.codeExampleLibrary.codeExampleBasicProfile = example => example.profile;
+    assert.equal(await editor.chooseCodeExample(lesson, 'z80'), true);
+    assert.equal(editor.selectedBasicProfile().id, CRISPBASIC_CPM_PROFILE);
+    assert.equal(editor.activeCodeMachine(), 'z80');
+    assert.equal(editor.state.libraryProgram, null);
+    assert.equal(editor.state.buffers.basic, lesson.source);
 });
 
 test('an older machine-change confirmation cannot replace a newer example on the original machine', async () => {

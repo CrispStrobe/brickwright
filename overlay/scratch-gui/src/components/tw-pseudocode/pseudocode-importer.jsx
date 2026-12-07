@@ -42,7 +42,7 @@ import {isArduboySketch, requestSketchBuild, sketchBoardFor, sketchFirmware} fro
 import {prepareCompiledBasic, compiledBasicTarget, basicCompilerTarget, assertCompiledBasicRoute,
     requestCompiledBasicBuild, crispBasicAvrAvailable, crispBasicAvrEndpoint, crispBasicSourceTargets,
     crispBasicStcAvailable, requestCompiledBasicStcBuild,
-    crispBasicCpmAvailable, crispBasicEmAvailable, crispBasicEmTargets, crispBasicConsoleRoute,
+    crispBasicCpmAvailable, CRISPBASIC_CPM_PROFILE, crispBasicEmAvailable, crispBasicEmTargets, crispBasicConsoleRoute,
     crispBasicConsoleLabel, isCrispBasicConsoleRunProfile, CRISPBASIC_RISCV_PROFILE, prepareCrispBasicRiscv,
     crispBasicSpectrumProfile, CRISPBASIC_SPECTRUM_TARGET, buildCrispBasicSpectrumImage} from '../../lib/crispbasic-compiler.js';
 import {buildEsp8266BasicFirmware, esp8266BasicRunAvailable, ESP8266_BASIC_PROFILE, ESP8266_BASIC_RUN_ACTION}
@@ -2057,7 +2057,8 @@ class PseudocodeImporter extends React.Component {
         const board = this.props.vm?.runtime?.circuitBoard;
         const circuitIntent = event.detail.editor === 'circuit';
         const circuitSource = codeDocument?.runtime === 'crisplib-circuit' &&
-            codeDocument.lang === this.state.lang;
+            codeDocument.lang === this.state.lang &&
+            (this.state.lang !== 'basic' || this.selectedBasicProfile()?.sourceTarget !== 'cpm8080');
         if (!this.state.microtronicActive && circuitSource && board && (circuitIntent ? this._ownsCrispLibCircuit?.() : this.props.isVisible)) {
             event.preventDefault();
             return this.runCrispLibCircuit();
@@ -9756,12 +9757,12 @@ ${document.code}` : document.code;
             const built = await prepare({source, device, filename: this.state.basicFilename || 'editor.bas'});
             if (!current()) return;
             if (runOnBoard && built.target === 'cpm8080') {
-                const route = ackRouteFor('c', 'z80');
+                const route = ackRouteFor('c', 'z80', 'cpm');
                 const bytes = await compileAck(built.c, route);
                 if (current()) await runMachineConfig({...ackMachineConfig(route),
                     id: 'crispbasic-cpm8080', title: 'CrispBASIC · CP/M (8080)',
                     provenance: {language: 'basic', compilerTarget: built.target}},
-                    {fetcher: () => ({bytes}), codeRoute,
+                    {fetcher: () => ({bytes}), codeRoute, controllerConsole: true,
                         isCurrent: () => this._basicNativeLaunch === request && editorCurrent()});
                 if (current()) this.setState({status: ''});
                 return;
@@ -10218,6 +10219,7 @@ ${document.code}` : document.code;
         const libraryTarget = profileDevice || (this.state.basicProfileDevice ? null : this.state.libraryTarget);
         this.setGenOpt({libraryTarget, basicProfileDevice: profileDevice, basicProfileOverride: false, picoBasicMachine: null,
             basicProfile: id, basicEngine: id === 'bbc' ? 'z80' : 'crispbasic',
+            ...(profile.sourceTarget === 'cpm8080' && {libraryProgram: null}),
             basicFilename: 'editor.bas', basicWarnings: [], basicGenerationFailed: false});
     }
 
@@ -10703,6 +10705,10 @@ ${document.code}` : document.code;
 
     async runBasic () {
         const selection = this.selectedBasicProfile();
+        if (selection?.sourceTarget === 'cpm8080') {
+            if (crispBasicCpmAvailable(this.codeDevice())) return this.compileCrispBasic({runOnBoard: true});
+            return;
+        }
         if (selection?.id === KIM1_BASIC_PROFILE) return this.runKim1Basic();
         if (selection?.id === PYBADGE_BASIC_PROFILE) return this.runPybadgeBasic();
         if (selection?.id === CALLIOPE_BASIC_PROFILE) return this.runCalliopeBasic();
@@ -12141,9 +12147,11 @@ ${document.code}` : document.code;
             recordDiagnostic('examples', 'editor route resolved', {operation, example: example.id,
                 language, machine: machine || 'scratch-stage',
                 profile: example.runProfile || (language === 'basic' ? profileId : undefined)});
-            const standalone = language === 'basic' && basicProfileFor(machine, profileId)?.standalone;
+            const chosenBasicProfile = language === 'basic' && basicProfileFor(machine, profileId);
+            const standalone = chosenBasicProfile?.standalone;
             const previousProgram = this.state.libraryProgram;
-            const libraryProgram = previousProgram?.language === language && currentMachine === machine ? previousProgram : null;
+            const libraryProgram = previousProgram?.language === language && currentMachine === machine &&
+                chosenBasicProfile?.sourceTarget !== 'cpm8080' ? previousProgram : null;
             this.leaveCardiac();
             this.leaveCp1();
             this.disposeCodeRun();
@@ -13647,7 +13655,7 @@ ${document.code}` : document.code;
                                 ▶ {this.L.run} {pythonProfile ? `Python · ${pythonProfileLabel}` : dojs ? 'DOjS' : 'JavaScript'}
                             </button>
                         ) : null}
-                        {this.props.vm?.runtime?.circuitBoard &&
+                        {this.props.vm?.runtime?.circuitBoard && basicRunProfile?.id !== CRISPBASIC_CPM_PROFILE &&
                             ['basic', ACK_BASIC_PROFILE, 'pascal', 'logo', 'cowgol'].includes(this.state.lang) &&
                             this.activeCode().trim() ? (
                                 <button data-code-action="run" data-code-explicit-run type="button"
@@ -13801,7 +13809,8 @@ ${document.code}` : document.code;
                             <button type="button" data-code-action="run"
                             style={actionBtn} disabled={compilerActionDisabled} data-testid="bw-basic-compiled-run"
                             onClick={() => this.runBasic()}>{this.L.basicC99Emulate}</button>}
-                        {this.state.lang === 'basic' && this.usesCrispBasicInterpreter() && crispBasicCpmAvailable(codeDevice) &&
+                        {basicRunProfile && (basicRunProfile.id === CRISPBASIC_CPM_PROFILE ||
+                            this.usesCrispBasicInterpreter(basicRunProfile)) && crispBasicCpmAvailable(codeDevice) &&
                             <button type="button" data-code-action="run" data-testid="bw-basic-cpm-compiled-run"
                                 style={actionBtn} disabled={compilerActionDisabled}
                                 onClick={() => this.compileCrispBasic({runOnBoard: true})}>▶ CrispBASIC · CP/M (8080)</button>}

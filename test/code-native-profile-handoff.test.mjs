@@ -6,6 +6,9 @@ import {test} from 'node:test';
 import {ackArtifactExportRoutes, ackArtifactFormat, ackAvailableRoutes, ackMachineConfig, ackRouteAvailable, ackRouteFor, ackUsesPackagedCompiler, isAckEm} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
 import {PDP11_DEVICE} from '../overlay/scratch-gui/src/lib/bw-lang/ack-pdp11.js';
 import {cowgolTargetForDevice} from '../overlay/scratch-gui/src/lib/bw-lang/cowgol-compile.js';
+import {CRISPBASIC_CPM_PROFILE, crispBasicCpmAvailable} from '../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
+import {basicProfileCompatible, basicProfileFor} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
+import {runMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/run-machine.js';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 
 const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
@@ -24,6 +27,8 @@ const methods = [
     'async runForthOnCpm () {',
     'async runPicoBasic (source, profile) {',
     'async runGuestBasic (source, profile) {',
+    'async selectBasicProfile (id) {',
+    'async runBasic () {',
     'async compileCrispBasic ({runOnBoard = false, chooseTarget = false} = {}) {'
 ].map(signature => codeEditorMethod(source, signature)).join('\n');
 
@@ -363,6 +368,54 @@ test('Compiled CrispBASIC ignores a target chooser left open across a profile ro
     await compile;
     assert.deepEqual(compiles, []);
     assert.ok(!editor.state.busy);
+});
+
+test('choosing CrispBASIC CP/M clears the attached BBC BASIC profile on the same machine', async () => {
+    const source = '10 PRINT 42';
+    const editor = editorFor('z80', 'basic', source, {basicProfileCompatible}, {
+        basicProfile: 'bbc',
+        libraryProgram: {language: 'basic', machine: 'z80', basicProfile: basicProfileFor('z80', 'bbc')}
+    });
+    editor.setGenOpt = patch => editor.setState(patch);
+    await editor.selectBasicProfile(CRISPBASIC_CPM_PROFILE);
+    assert.equal(editor.selectedBasicProfile().id, CRISPBASIC_CPM_PROFILE);
+    assert.equal(editor.codeDevice(), 'z80');
+    assert.equal(editor.state.libraryProgram, null);
+    assert.equal(editor.activeCode(), source);
+});
+
+test('Run on the Z80 CrispBASIC profile hands an 8080 CP/M image to the Controller', async () => {
+    const source = '10 PRINT 42';
+    const bytes = Uint8Array.of(1, 2, 3);
+    const launches = [];
+    const editor = editorFor('z80', 'basic', source, {
+        crispBasicCpmAvailable, ackMachineConfig,
+        prepareCompiledBasic: async options => {
+            assert.equal(options.device, 'z80');
+            assert.equal(options.source, source);
+            return {target: 'cpm8080', c: 'int main(void) { return 0; }'};
+        },
+        compileAck: async (_c, route) => {
+            assert.equal(route.platform, 'cpm');
+            assert.equal(route.device, 'z80');
+            return bytes;
+        },
+        runMachineConfig: (config, options) => runMachineConfig(config, {...options,
+            dispatch: detail => launches.push({config, options, detail})})
+    }, {basicProfile: CRISPBASIC_CPM_PROFILE});
+    await editor.runBasic();
+    assert.equal(launches.length, 1);
+    const [{config, options, detail}] = launches;
+    assert.equal(detail.machineView, 'controller');
+    assert.equal(detail.slotId, 'com');
+    assert.deepEqual(detail.bytes, bytes);
+    assert.equal(config.machine, 'z80');
+    assert.deepEqual(config.provenance, {language: 'basic', compilerTarget: 'cpm8080'});
+    assert.deepEqual(Object.keys(config.slots), ['com']);
+    assert.equal(options.fetcher().bytes, bytes);
+    assert.equal(editor.selectedBasicProfile().id, CRISPBASIC_CPM_PROFILE);
+    assert.equal(editor.activeCode(), source);
+    assert.equal(editor.state.busy, false);
 });
 
 test('Compiled CrispBASIC revokes a queued CP/M attachment after changing profiles and back', async () => {

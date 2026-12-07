@@ -8,6 +8,7 @@ import {examplesForCode, groupCodeExamples, matchesCodeExampleScope}
     from '../overlay/scratch-gui/src/lib/code-example-library.js';
 import {cowgolEm22BootRoutes, COWGOL_IN_APP_TARGETS, COWGOL_MACHINES}
     from '../overlay/scratch-gui/src/lib/bw-lang/cowgol-compile.js';
+import {CRISPBASIC_CPM_PROFILE} from '../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
 import {toolsForTarget} from '../overlay/scratch-gui/src/lib/cowgol-wasm/pipeline.js';
 import {COWGOL_WASM_PINS} from '../overlay/scratch-gui/src/lib/cowgol-wasm/pins.js';
 
@@ -21,7 +22,9 @@ function examplesForRoute (language, machine, route) {
     const ackBasic = language === 'basic' && route.id.startsWith('ack:');
     const scope = {
         language: ackBasic ? 'ack-basic' : language, machine: machine || 'stage',
-        ...(language === 'basic' && !ackBasic && {basicProfile: route.id === 'crispbasic-cpm' ? 'crispbasic' : route.id}),
+        ...(language === 'basic' && !ackBasic && {
+            basicProfile: !machine && route.id === CRISPBASIC_CPM_PROFILE ? 'crispbasic' : route.id
+        }),
         ...(route.riscvCompiler && {riscvCompiler: route.riscvCompiler})
     };
     const entries = examples.filter(example => {

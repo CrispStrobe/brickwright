@@ -26,7 +26,7 @@ import {sketchBoardFor} from '../bw-debug/arduino-sketch.js';
 import {machinePseudocodeProfileFor} from '../machine-pseudocode.js';
 import {pythonCodeProfiles, usesMicrobitPythonSimulator} from '../python-code-profiles.js';
 import {crispBasicAvrAvailable, crispBasicStcAvailable, crispBasicCpmAvailable, crispBasicConsoleLabel, crispBasicConsoleRoute, crispBasicConsoleTargets,
-    crispBasicSourceTargets, CRISPBASIC_RISCV_PROFILE,
+    crispBasicSourceTargets, CRISPBASIC_CPM_PROFILE, CRISPBASIC_RISCV_PROFILE,
     crispBasicSpectrumProfile, CRISPBASIC_SPECTRUM_TARGET} from '../crispbasic-compiler.js';
 import {logoEmAvailable, logoEmLabel, logoEmProfile, logoEmTargets} from '../logo-compact-compiler.js';
 
@@ -52,6 +52,7 @@ const sourceTargets = new Map(crispBasicSourceTargets.flatMap(route => route.dev
 const basicProfiles = [
     {id: OPENSE_BASIC_PROFILE, device: 'zx48', dialect: 'sinclair', standalone: true, afterDefault: true, openSe: true},
     {id: 'bbc', device: 'z80', dialect: 'bbc'},
+    {id: CRISPBASIC_CPM_PROFILE, device: 'z80', dialect: 'bbc', compiled: true, sourceTarget: 'cpm8080'},
     {id: 'ms', device: 'eater6502', dialect: 'ms'},
     {id: 'i8086', device: 'i8086', dialect: 'ms'},
     {id: 'i8086-dos', device: 'i8086', dialect: 'ms'},
@@ -182,6 +183,7 @@ const basicLabels = {
     crispbasic: 'CrispBASIC (in app)', [CRISPBASIC_CIRCUIT_PROFILE]: 'CrispBASIC · simulated board', 'crispbasic-sdl': 'CrispBASIC · SDL (Controller)',
     ...Object.fromEntries(crispBasicConsoleTargets.map(target =>
         [`crispbasic-${target}`, `CrispBASIC · ${crispBasicConsoleLabel(target)} (Controller)`])), 'bbc-c99': 'BBC BASIC (compiled C99)',
+    [CRISPBASIC_CPM_PROFILE]: 'CrispBASIC · CP/M (8080)',
     'bbc-c89': 'BBC BASIC (compiled C89)'
 };
 
@@ -197,11 +199,14 @@ export const basicProfileName = id => {
 export const basicProfileAvailable = (profile, {remoteImages = true, remoteToolchains = true} = {}) =>
     Boolean(profile && (!(profile.media || profile.guestLibrary) || remoteImages) &&
         (profile.id !== OPENSE_BASIC_PROFILE || (remoteImages && remoteToolchains)) &&
+        (profile.id !== CRISPBASIC_CPM_PROFILE || crispBasicCpmAvailable(profile.device)) &&
         (!profile.ackTarget || crispBasicConsoleRoute(null, profile.ackTarget)));
 
 const profileRowsForBasic = ({device, remoteImages, remoteToolchains, riscvHosted}) => {
     const rows = basicProfilesFor(device).filter(profile => basicProfileCompatible(profile, device))
-        .map(profile => profile.id === CRISPBASIC_RISCV_PROFILE ?
+        .map(profile => profile.id === CRISPBASIC_CPM_PROFILE ?
+            run(profile.id, basicProfileName(profile.id), 'simulator', basicProfileAvailable(profile)) :
+            profile.id === CRISPBASIC_RISCV_PROFILE ?
             run(profile.id, basicProfileName(profile.id), 'simulator', remoteToolchains && riscvHosted) :
             profile.id === crispBasicSpectrumProfile(device) ?
                 run(profile.id, basicProfileName(profile.id), 'simulator', remoteToolchains) :
@@ -239,7 +244,9 @@ const profileRowsForBasic = ({device, remoteImages, remoteToolchains, riscvHoste
     if (target && !rows.some(row => row.id === `source:${target.id}`)) rows.push({
         ...run(`source:${target.id}`, `${target.compact ? 'C89' : 'C99'} source · ${target.label}`, 'export'), runnable: false
     });
-    if (crispBasicCpmAvailable(device)) rows.push(run('crispbasic-cpm', 'CrispBASIC · CP/M (8080)'));
+    if (!device && crispBasicCpmAvailable(device)) {
+        rows.push(run(CRISPBASIC_CPM_PROFILE, basicProfileName(CRISPBASIC_CPM_PROFILE)));
+    }
     if (compiledWasmDisplayFor('basic', device, 'crispbasic-sdl')) {
         rows.push(run('crispbasic-wasm-file', 'CrispBASIC · Wasm graphics', 'artifact'));
     }

@@ -11,6 +11,7 @@ import {withBasicLineMarkers, STATEMENT_STRIDE} from './basic-source-lines.js';
 const emModels = ['em44', 'em22'];
 export const crispBasicEmTargets = Object.freeze(emModels.filter(isCompactTarget));
 export const CRISPBASIC_RISCV_PROFILE = 'crispbasic-riscv32';
+export const CRISPBASIC_CPM_PROFILE = 'crispbasic-cpm';
 export const crispBasicSpectrumProfile = device => device === 'zx48' || device === 'zx128' ?
     `crispbasic-spectrum-rom:${device}` : null;
 export const CRISPBASIC_SPECTRUM_TARGET = 'zx-spectrum-rom';

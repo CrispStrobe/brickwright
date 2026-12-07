@@ -21,7 +21,7 @@ try {
     await page.getByRole('tab', {name: 'Code', exact: true}).click();
     await page.getByTestId('bw-device-select').selectOption('z80');
     await selectCodeLanguage(page, '📺 BAS');
-    await page.getByTestId('bw-basic-profile').selectOption('crispbasic');
+    await page.getByTestId('bw-basic-profile').selectOption('crispbasic-cpm');
     const source = 'DIM A%(2)\nA%()=10,20,30\nPRINT A%(1)+23';
     await typeIntoEditor(page, source);
     await page.getByTestId('bw-code-actions-trigger').click();
@@ -33,7 +33,6 @@ try {
     assert.equal(new Set(targetIds).size, targetIds.length);
     await targets.getByRole('button', {name: 'Cancel'}).click();
     await page.keyboard.press('Escape');
-    await page.getByTestId('bw-code-primary-run-options').selectOption('bw-basic-cpm-compiled-run');
     await page.getByTestId('bw-basic-cpm-compiled-run').click();
     await page.locator('[data-bw-stage-dock="controller"]').getByText('43', {exact: true}).first().waitFor();
     assert.deepEqual(posts, []);
