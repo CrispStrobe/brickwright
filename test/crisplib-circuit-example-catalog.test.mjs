@@ -7,9 +7,9 @@ import {codeExampleSurfaces, groupCodeExamples} from '../overlay/scratch-gui/src
 
 test('CrispLib Circuit checks are discoverable as editable Code examples', async () => {
     const rows = codeExampleStage.filter(example => example.crispLibCircuit);
-    assert.equal(rows.length, 126);
+    assert.equal(rows.length, 151);
     assert.equal(new Set(rows.map(example => example.id)).size, rows.length);
-    assert.equal(groupCodeExamples(rows, example => example.title.en).length, 26);
+    assert.equal(groupCodeExamples(rows, example => example.title.en).length, 31);
     for (const row of rows) {
         assert.equal(row.machine, 'arduino-uno');
         assert.ok(codeExampleSurfaces(row).includes('circuit'));

@@ -563,7 +563,7 @@ int crisp_simulation_function(VAR *result)
     int argument1 = 0, argument2 = 0;
     if (operation == 9) argument1 = simulation_integer(first, 0, 16383, CRISP_SIM_INVALID_PIN, origin);
     else if (operation == 10) argument1 = simulation_integer(first, 0, 0xfffffff, CRISP_SIM_INVALID_PIN, origin);
-    else if (operation == 11) argument1 = simulation_integer(first, 0, 7, CRISP_SIM_INVALID_LEVEL, origin);
+    else if (operation == 11) argument1 = simulation_integer(first, 0, 14, CRISP_SIM_INVALID_LEVEL, origin);
     else if (operation <= 3 || operation >= 6) argument1 = simulation_integer(first, 0, 65535, CRISP_SIM_INVALID_PIN, origin);
     else if (operation == 4) argument1 = simulation_integer(first, 0, INT_MAX, CRISP_SIM_INVALID_TIME, origin);
     else (void)simulation_integer(first, 0, 0, CRISP_SIM_INVALID_OPERATION, origin);

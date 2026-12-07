@@ -1826,17 +1826,25 @@ class CircuitTab extends React.Component {
     }
 
     async loadCardiacExample (example, opts = {}) {
+        const cancelled = {ok: false, cancelled: true};
+        if (opts.isCurrent?.() === false || opts.canStart?.() === false) return cancelled;
+        const request = this._galleryExampleRequest = {};
+        let admitted = false;
+        const isCurrent = () => this._galleryExampleRequest === request && opts.isCurrent?.() !== false &&
+            (admitted || opts.canStart?.() !== false);
         this.setState({loadingExample: example.id, examplesError: null});
         try {
             const sourceResponse = await fetch(`examples/${example.files.cardiac}`);
             if (!sourceResponse.ok) throw new Error(`CARDIAC source: HTTP ${sourceResponse.status}`);
             const source = await sourceResponse.text();
+            if (!isCurrent()) return cancelled;
             let inputDeck = '';
             if (example.files.deck) {
                 const deckResponse = await fetch(`examples/${example.files.deck}`);
                 if (!deckResponse.ok) throw new Error(`CARDIAC deck: HTTP ${deckResponse.status}`);
                 inputDeck = await deckResponse.text();
             }
+            if (!isCurrent()) return cancelled;
             if (source.length > 131072 || inputDeck.length > 32768) throw new Error('CARDIAC example exceeds workspace limits.');
             // Persist before mounting: a lazy host can miss the source event.
             const draft = createCardiacWorkspace(source, inputDeck);
@@ -1844,14 +1852,19 @@ class CircuitTab extends React.Component {
             let partId = null;
             if (example.files.circuit) {
                 await this.load({explicit: true});
-                const opened = await this.loadExample({...example, files: {...example.files, cardiac: null}}, opts);
+                if (!isCurrent()) return cancelled;
+                const opened = await this.loadExample({...example, files: {...example.files, cardiac: null}},
+                    {...opts, galleryRequest: request});
                 if (!opened.ok) return opened;
+                admitted = true;
+                if (!isCurrent()) return cancelled;
                 const data = opened.circuitData;
                 const part = data?.parts?.find(item => item.kind === 'cardiac');
                 if (!part) throw new Error('The CARDIAC example needs a CARDIAC adapter.');
                 this._applyToLiveCircuit(data);
                 partId = part.id;
             }
+            if (!isCurrent()) return cancelled;
             localStorage.setItem(CARDIAC_WORKSPACE_KEY, JSON.stringify(draft));
             this.activateCardiac(partId);
             if (!partId) window.dispatchEvent(new CustomEvent('bw-activate-tab', {detail: {index: 3}}));
@@ -1861,8 +1874,11 @@ class CircuitTab extends React.Component {
             this.setState({loadingExample: null});
             return {ok: true};
         } catch (error) {
+            if (!isCurrent()) return cancelled;
             this.setState({loadingExample: null, examplesError: error.message});
             return {ok: false, error: error.message};
+        } finally {
+            if (this._galleryExampleRequest === request && !isCurrent()) this.setState({loadingExample: null});
         }
     }
 
@@ -2375,7 +2391,9 @@ class CircuitTab extends React.Component {
         // kind:'circuit' (it is ABOUT a circuit) and still declare pins
         // that need loading. The gate must be the file, not the tag.
         const hasProgram = !(opts && opts.circuitOnly) && !ex.files?.cp1 && !!(ex.files && ex.files.program);
-        const request = {};
+        // A CARDIAC example's source, deck and circuit share ownership of one load.
+        const request = opts?.galleryRequest ?? {};
+        if (opts?.galleryRequest && this._galleryExampleRequest !== request) return cancelled;
         this._galleryExampleRequest = request;
         let admitted = false;
         const isCurrent = () => this._galleryExampleRequest === request && opts?.isCurrent?.() !== false &&

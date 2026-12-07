@@ -187,7 +187,12 @@ const crispLibLessons = [
     {id: 'as5600', title: {en: 'CrispLib AS5600 angle sensor', de: 'CrispLib-AS5600-Winkelsensor'}},
     {id: 'ssd1306', title: {en: 'CrispLib SSD1306 OLED', de: 'CrispLib-SSD1306-OLED'}},
     {id: 'bmp280', title: {en: 'CrispLib BMP280 pressure and temperature', de: 'CrispLib-BMP280-Druck und Temperatur'}},
-    {id: 'servo', title: {en: 'CrispLib RC servo', de: 'CrispLib-RC-Servo'}}
+    {id: 'servo', title: {en: 'CrispLib RC servo', de: 'CrispLib-RC-Servo'}},
+    {id: 'tcs34725', title: {en: 'CrispLib TCS34725 color sensor', de: 'CrispLib-TCS34725-Farbsensor'}},
+    {id: 'ina219', title: {en: 'CrispLib INA219 shunt and bus voltage', de: 'CrispLib-INA219-Shunt- und Busspannung'}},
+    {id: 'mpu6050', title: {en: 'CrispLib MPU6050 motion sensor', de: 'CrispLib-MPU6050-Bewegungssensor'}},
+    {id: 'veml7700', title: {en: 'CrispLib VEML7700 light sensor', de: 'CrispLib-VEML7700-Lichtsensor'}},
+    {id: 'sgp30', title: {en: 'CrispLib SGP30 raw gas readings', de: 'CrispLib-SGP30-Gasrohwerte'}}
 ];
 
 const circuitLanguages = ['basic', 'ack-basic', 'logo', 'cowgol', 'pascal'];

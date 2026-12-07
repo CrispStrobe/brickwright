@@ -78,15 +78,17 @@ implement `i2cByte(scl, sda, address, byte)` and return these BASIC values.
 When the byte is absent, perform a read. Hosts without that optional
 method report the same catchable unavailable error as digital toggle.
 
-Operation `9` extends I²C to two write bytes and eight read bytes with a
-repeated START between directions. Pack the two logical pads as `SCL *
-128 + SDA`. The frame is `(address * 64 + writeCount * 16 + readCount) *
-65536 + firstByte * 256 + secondByte`. Operation `10` shifts a two- or
+Operation `9` sends a combined I²C frame with a repeated START between
+write and read. Pack the logical pads as `SCL * 128 + SDA`. The frame is
+`(address * 64 + writeCount * 16 + readCount) * 65536 + firstByte * 256 +
+secondByte`. A host can support up to fifteen read bytes. The Brickwright
+host also accepts a third write byte of zero in this BASIC frame.
+Operation `10` shifts a two- or
 three-byte SPI mode 0 frame with active-low selection. Pack CLK, MOSI,
 CS and MISO as four base-128 digits. MISO 127 means transmit only.
 The frame is `thirdByte * 65536 + firstByte * 256 + secondByte`, with 256
 as the third-byte field for a two-byte transfer. Operation `11` reads an
-indexed byte from the most recent frame. The BASIC wrappers are
+indexed byte from the most recent frame, with indices 0 through 14. The BASIC wrappers are
 `FNi2cTransfer`, `FNspiTransfer` and `FNserialByte`. Custom hosts can expose
 `serialTransfer(kind, packedPins, frame)` and `serialResult(byteIndex)`.
 

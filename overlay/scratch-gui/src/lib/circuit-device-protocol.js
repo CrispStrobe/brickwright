@@ -10,7 +10,7 @@ export async function dispatchCircuitRequest (host, packet) {
     const view = new DataView(packet.buffer, packet.byteOffset, packet.byteLength);
     const a = view.getInt16(2, true), b = view.getInt16(4, true);
     const operation = packet[1];
-    const c = operation === 8 ? view.getUint16(6, true) : view.getInt16(6, true);
+    const c = (operation === 7 || operation === 8) ? view.getUint16(6, true) : view.getInt16(6, true);
     const d = view.getInt16(8, true);
     if (a < 0 || b < 0 || c < 0 || d < 0) return -1;
     try {
@@ -33,9 +33,11 @@ export async function dispatchCircuitRequest (host, packet) {
             return d ? -1 : await host.i2cByte(a, b, c);
         case 6:
             return await host.i2cByte(a, b, c, d);
-        case 7:
-            if (c > 255 || d > 255) return -1;
-            return await host.serialTransfer('i2c', a, b * 65536 + c * 256 + d);
+        case 7: {
+            const threeBytes = (b & 0x30) === 0x30;
+            if (d > 255 || (!threeBytes && c > 255)) return -1;
+            return await host.serialTransfer('i2c', a, b * 65536 + (threeBytes ? c : c * 256 + d), threeBytes ? d : 0);
+        }
         case 8:
             if (a > 16383 || b > 16383 || d > 256) return -1;
             return await host.serialTransfer('spi', a * 16384 + b, d * 65536 + c);

@@ -499,3 +499,15 @@ test('packed BCD decoding reserves only the opted-in function and requires one a
     }
     assert.doesNotMatch(compileSource(source + 'END\n' + definition).c, /cl_basic_bcd_decode/);
 });
+
+test('compact Circuit reporter requires opt-in and emits a checked provider call', () => {
+    const source = '10 PRINT FNclcircuit(7,2,1,0,65537)\n';
+    const options = {target: 'cpm8080', allowCrispLibCircuit: true};
+    assert.throws(() => compileSource(source, {target: 'cpm8080'}), /unknown|no such|outside/i);
+    assert.throws(() => compileSource(source, {allowCrispLibCircuit: true}), /portable-integer/);
+    assert.throws(() => compileSource('10 PRINT FNclcircuit(7,2,1,0)\n', options), /five arguments/);
+    const {c} = compileSource(source, options);
+    assert.match(c, /#include "bindings\/basic\/circuit-arguments\.h"/);
+    assert.match(c, /cl_basic_circuit\(\(\(cb_int\)7L\), .*\(\(cb_int\)65537L\)\)/);
+    assert.doesNotMatch(compileSource('10 PRINT 1\n', options).c, /circuit-arguments/);
+});

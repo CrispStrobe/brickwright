@@ -356,6 +356,9 @@ class CompactGenerator {
                 node.kind === 'hex-pair' ? 'cl_basic_hex_pair' : node.kind === 'sort-scalar' ? 'cl_basic_sort_after' :
                 node.name === 'FNclsearchmid' ? 'cl_basic_search_mid' : 'cl_basic_search_step';
             value = `(cb_int)${name}(${args.join(', ')})`;
+        } else if (node.kind === 'circuit-call') {
+            const args = node.args.map(arg => this.expression(arg));
+            value = `(cb_int)cl_basic_circuit(${args.join(', ')})`;
         } else if (node.kind === 'crc16-byte') {
             const state = this.expression(node.args[0]), octet = this.expression(node.args[1]);
             value = `(cb_int)cl_basic_crc16(${state}, ${octet})`;
@@ -370,7 +373,7 @@ class CompactGenerator {
                     node.name === 'SGN' ? `(${argument} < 0 ? (cb_int)-1 : ${argument} > 0 ? (cb_int)1 : (cb_int)0)` : argument;
             } else this.error(`function ${node.name} is outside the compact integer subset`, node);
         } else this.error(`${node.name || node.value || node.kind} is outside the compact integer subset`, node);
-        if ((node.kind === 'builtin' || node.kind === 'crc16-byte' || node.kind === 'crc8-byte' || node.kind === 'q8-mul' || node.kind === 'base64-call' || node.kind === 'base64_encode-call' || node.kind === 'hex_encode-call' || node.kind === 'ini-call' || node.kind === 'json-call' || node.kind === 'hex-pair' || node.kind === 'calendar-days' || node.kind === 'ceildiv-call' || node.kind === 'gcd-call' || node.kind === 'popcount16-call' || node.kind === 'search-scalar' || node.kind === 'sort-scalar' || node.kind === 'prng-next' || node.kind === 'isqrt-call' || node.kind === 'bcd_decode-call') && this.parser.hasContinuations)
+        if ((node.kind === 'builtin' || node.kind === 'circuit-call' || node.kind === 'crc16-byte' || node.kind === 'crc8-byte' || node.kind === 'q8-mul' || node.kind === 'base64-call' || node.kind === 'base64_encode-call' || node.kind === 'hex_encode-call' || node.kind === 'ini-call' || node.kind === 'json-call' || node.kind === 'hex-pair' || node.kind === 'calendar-days' || node.kind === 'ceildiv-call' || node.kind === 'gcd-call' || node.kind === 'popcount16-call' || node.kind === 'search-scalar' || node.kind === 'sort-scalar' || node.kind === 'prng-next' || node.kind === 'isqrt-call' || node.kind === 'bcd_decode-call') && this.parser.hasContinuations)
             this.emit(`cb_line = ${node.endLine}UL;`);
         this.emit(`${output} = ${value};`);
         return output;
@@ -625,6 +628,7 @@ class CompactGenerator {
             (this.parser.hasCrispLibIsqrt ? '\n#include "bindings/basic/isqrt-arguments.h"\n' : '') +
             (this.parser.hasCrispLibBcdDecode ? '\n#include "bindings/basic/bcd_decode-arguments.h"\n' : '') +
             (this.parser.hasCrispLibPopcount16 ? '\n#include "bindings/basic/popcount16-arguments.h"\n' : '') +
+            (this.parser.hasCrispLibCircuit ? '\n#include "bindings/basic/circuit-arguments.h"\n' : '') +
             (this.parser.hasCrispLibCRC16 ? '\n#include "bindings/basic/arguments.h"\n' : '') +
             '\n' + declarations.join('\n') + '\nstatic void cb_program(void) {\n' +
             this.declarations.map(declaration => `    ${declaration}`).join('\n') + '\n' + this.lines.join('\n') +
