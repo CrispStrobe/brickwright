@@ -7117,7 +7117,15 @@ ${pseudo}`;
             window.dispatchEvent(new StorageEvent('storage', {key, newValue: snapshot.cp1Workspace}));
         }
         if (snapshot.circuit) await this.applyMachineCircuit(snapshot.circuit, {isCurrent});
+        const previousPythonProfile = this.state.pythonRunProfile;
         if (!isCurrent() || !await this.applyCodeExamplePatch(request, {...snapshot.editor, output: null, status: ''})) return;
+        const {pythonRunProfile} = snapshot.editor;
+        if (pythonRunProfile !== previousPythonProfile) {
+            try {
+                if (pythonRunProfile) localStorage.setItem('bw-python-run-profile', pythonRunProfile);
+                else localStorage.removeItem('bw-python-run-profile');
+            } catch { /* session selection still works */ }
+        }
         vm.runtime.stc = snapshot.stc;
         this._lastCatalogExample = snapshot.catalogExample;
         if (snapshot.editor.cardiacActive) {
@@ -7132,8 +7140,11 @@ ${pseudo}`;
     recordMachineHistory (label, before, after) {
         const vm = this.props.vm;
         if (!vm.bwProjectHistory) return;
-        recordProjectEdit({label, undo: () => this.restoreMachineSnapshot(before, vm),
-            redo: () => this.restoreMachineSnapshot(after, vm)});
+        const restore = snapshot => {
+            this._machineSwitchRequest = null;
+            return this.restoreMachineSnapshot(snapshot, vm);
+        };
+        recordProjectEdit({label, undo: () => restore(before), redo: () => restore(after)});
     }
 
     async setDevice (deviceId, {freshLanguage = null, pythonProfile = null, basicEditor = null, basicProfile = null} = {}) {

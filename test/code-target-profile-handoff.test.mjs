@@ -64,7 +64,8 @@ const launchers = {arduboy: 'runSketchOnAvr', z80: 'runCOnZ80', i8086: 'runCOn80
 function fixture ({device = 'arduboy', code = sketch, dock = 'arduboy', lang = 'c', compile, translate = async () => c, asmFamily = null, launchSpectrum, realMachineHistory = false, confirmMachineSwitch = async () => true} = {}) {
     const events = [], builds = [], launches = [], history = [];
     const storage = new Map([['bw-debug-dock', dock]]);
-    const localStorage = {getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value)};
+    const localStorage = {getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value),
+        removeItem: key => storage.delete(key)};
     const window = {
         __bwArduboyPending: {hex: 'old', name: 'Arduboy'},
         __TAURI__: {core: {}},
@@ -620,6 +621,53 @@ for (const [from, fromProfile] of pythonMachines) {
         });
     }
 }
+
+test('Python machine undo and redo restore the running and remembered profile', async () => {
+    const code = 'print(42)\n';
+    const {editor, vm, storage, history} = fixture({device: null, lang: 'python', code, realMachineHistory: true});
+    const preference = 'bw-python-run-profile';
+    editor.setState({pythonRunProfile: null, pythonProfileOverride: true});
+
+    await editor.selectPythonRunProfile('pico-simulator');
+    assert.equal(storage.get(preference), 'pico-simulator');
+    assert.equal(history.length, 1);
+
+    await history[0].undo();
+    assert.equal(editor.codeDevice(), null);
+    assert.equal(vm.runtime.bwCodeRunRoute.profile, null);
+    assert.equal(editor.activeCode(), code);
+    assert.equal(storage.has(preference), false);
+
+    await history[0].redo();
+    assert.equal(editor.codeDevice(), 'pico');
+    assert.equal(vm.runtime.bwCodeRunRoute.profile, 'pico-simulator');
+    assert.equal(storage.get(preference), 'pico-simulator');
+});
+
+test('undo supersedes a pending Python switch even if its circuit later fails', async () => {
+    const {editor, vm, history} = fixture({device: null, lang: 'python', code: 'print(42)', realMachineHistory: true});
+    await editor.selectPythonRunProfile('skulpt');
+    editor.setState({pythonProfileOverride: true});
+    await editor.selectPythonRunProfile('pico-simulator');
+    assert.equal(history.length, 1);
+    vm.runtime.circuitModel = {toJSON: () => ({vcc: 3.3, parts: [{id: 'pico', kind: 'pi_pico'}], wires: []})};
+    const applying = Promise.withResolvers(), replacement = Promise.withResolvers();
+    editor.applyMachineCircuit = (_data, options) => {
+        applying.resolve(options);
+        return replacement.promise;
+    };
+    editor.setState({pythonProfileOverride: true});
+    const pending = editor.selectPythonRunProfile('microbit-simulator');
+    await applying.promise;
+
+    await history[0].undo();
+    replacement.reject(new Error('old circuit failure'));
+    await pending;
+    assert.equal(editor.codeDevice(), null);
+    assert.equal(vm.runtime.bwCodeRunRoute.profile, 'skulpt');
+    assert.equal(editor.state.status, '');
+    assert.equal(history.length, 1);
+});
 
 for (const outcome of ['success', 'failure']) {
     test(`an older Python machine switch cannot overwrite the newer profile after circuit ${outcome}`, async () => {
