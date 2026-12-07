@@ -122,6 +122,64 @@ test('rate limiting honors a short retry-after and reports a distant reset witho
         log: () => {}}), /retry window is 100s away/);
 });
 
+test('the hosted wait retries pending CI and verifies the completed exact-pin jobs', async () => {
+    const run = successfulRun(42);
+    const runs = [{...run, status: 'queued', conclusion: null}];
+    const gh = fakeGitHub({runs});
+    const delays = [];
+    let time = 0;
+    const result = await verifyBwBoardCi({
+        sha: SHA, ...gh, waitForPendingMs: 120_000, now: () => time, log: () => {},
+        sleep: async delay => {
+            delays.push(delay);
+            time += delay;
+            runs[0] = delays.length === 1 ? {...runs[0], status: 'in_progress'} : run;
+        }
+    });
+    assert.equal(result.run.id, run.id);
+    assert.deepEqual(delays, [60_000, 60_000]);
+    assert.equal(gh.calls.filter(url => url.includes('/jobs?')).length, 1);
+});
+
+test('the hosted wait stops when pending CI fails or the time budget expires', async t => {
+    for (const fails of [true, false]) {
+        await t.test(fails ? 'terminal failure' : 'budget expires', async () => {
+            const run = successfulRun(42);
+            const runs = [{...run, status: 'in_progress', conclusion: null}];
+            let time = 0;
+            const delays = [];
+            await assert.rejects(verifyBwBoardCi({
+                sha: SHA, ...fakeGitHub({runs}), waitForPendingMs: 65_000, now: () => time, log: () => {},
+                sleep: async delay => {
+                    delays.push(delay);
+                    time += delay;
+                    if (fails) runs[0] = {...run, conclusion: 'failure'};
+                }
+            }), fails ? /42:completed\/failure/ : /42:in_progress\/-.*wait expired/);
+            assert.deepEqual(delays, fails ? [60_000] : [60_000, 5_000]);
+        });
+    }
+});
+
+test('missing evidence, unrelated pending runs, and the default path fail immediately', async () => {
+    const pending = {...successfulRun(42), status: 'in_progress', conclusion: null};
+    const sleep = async () => assert.fail('must not wait without an exact pending run and an opted-in caller');
+    await assert.rejects(verifyBwBoardCi({sha: SHA, ...fakeGitHub({runs: [pending]}), sleep, log: () => {}}),
+        /42:in_progress/);
+    const unrelated = [{...pending, head_sha: 'b'.repeat(40)}, {...pending, path: '.github/workflows/other.yml'}];
+    for (const runs of [[], unrelated]) {
+        await assert.rejects(verifyBwBoardCi({
+            sha: SHA, ...fakeGitHub({runs}), waitForPendingMs: 60_000, sleep, log: () => {}
+        }), /matching runs: none/);
+    }
+});
+
+test('only the separate macOS test build opts into waiting', () => {
+    const workflow = name => fs.readFileSync(new URL(`../.github/workflows/${name}.yml`, import.meta.url), 'utf8');
+    assert.match(workflow('macos-test-app'), /BW_BOARD_CI_WAIT_SECONDS: '1800'[\s\S]*?run: bash scripts\/vercel-build\.sh/);
+    for (const name of ['build', 'release', 'mobile']) assert.doesNotMatch(workflow(name), /BW_BOARD_CI_WAIT_SECONDS/);
+});
+
 test('networked production paths verify evidence before vendoring or building', () => {
     const build = fs.readFileSync(new URL('../.github/workflows/build.yml', import.meta.url), 'utf8');
     const vercel = fs.readFileSync(new URL('../scripts/vercel-build.sh', import.meta.url), 'utf8');
