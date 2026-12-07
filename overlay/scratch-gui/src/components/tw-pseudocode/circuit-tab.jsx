@@ -1894,7 +1894,8 @@ class CircuitTab extends React.Component {
             const draft = createCardiacWorkspace(source, inputDeck);
             if (example.files.circuit) draft.inputMode = 'circuit';
             ownsDraft = await confirmTrainerDraftReplacement({
-                storage: localStorage, kind: 'cardiac', source, inputDeck, german: /^de/i.test(navigator.language),
+                storage: localStorage, kind: 'cardiac', source, inputDeck, inputMode: draft.inputMode,
+                german: /^de/i.test(navigator.language),
                 confirmAsync, isCurrent
             });
             if (!isCurrent()) return cancelled;
@@ -1903,13 +1904,12 @@ class CircuitTab extends React.Component {
                 await this.load({explicit: true});
                 if (!isCurrent()) return cancelled;
                 const opened = await this.loadExample({...example, files: {...example.files, cardiac: null}},
-                    {...opts, galleryRequest: request, isCurrent});
+                    {...opts, galleryRequest: request, isCurrent, requireCardiacAdapter: true});
                 if (!opened.ok) return opened;
                 admitted = true;
                 if (!isCurrent()) return cancelled;
                 const data = opened.circuitData;
                 const part = data?.parts?.find(item => item.kind === 'cardiac');
-                if (!part) throw new Error('The CARDIAC example needs a CARDIAC adapter.');
                 this._applyToLiveCircuit(data);
                 partId = part.id;
             }
@@ -2588,6 +2588,9 @@ class CircuitTab extends React.Component {
                 !(Array.isArray(data.wires) || Array.isArray(data.nets))) {
                 throw new Error('not a circuit (no parts with wires or nets)');
             }
+            if (opts?.requireCardiacAdapter && !data.parts.some(part => part.kind === 'cardiac')) {
+                throw new Error('The CARDIAC example needs a CARDIAC adapter.');
+            }
             // Wired examples take over the Code route when they publish their program.
             admitted = true;
             const circuitFirmware = opts?.circuitFirmware;
@@ -2619,7 +2622,8 @@ class CircuitTab extends React.Component {
                 cp1Draft = cp1WorkspaceWithSource(null, {source, expansion: cp1Part.params?.expansion === true,
                     clockHz: cp1Part.params?.clockHz || 6000000});
                 ownsDraft = await confirmTrainerDraftReplacement({
-                    storage: localStorage, kind: 'cp1', source, german: /^de/i.test(navigator.language),
+                    storage: localStorage, kind: 'cp1', source, configuration: cp1Draft.configuration,
+                    german: /^de/i.test(navigator.language),
                     confirmAsync, isCurrent
                 });
                 if (!isCurrent()) return cancelled;
@@ -2724,9 +2728,11 @@ class CircuitTab extends React.Component {
             this.announceMachineChange?.();
             this.retireCircuitDebugger();
             if (ex.files?.cp1) {
-                const config = this.activateCp1Circuit(data, true);
+                const config = this.activateCp1Circuit(data, !opts?.keepCp1Draft);
                 if (cp1Draft) {
-                    window.dispatchEvent(new CustomEvent('bw-cp1-source-load', {detail: {source: cp1Draft.source, ...config}}));
+                    window.dispatchEvent(new CustomEvent('bw-cp1-source-load', {
+                        detail: {source: cp1Draft.source, rom: cp1Draft.rom, ...config}
+                    }));
                 }
             } else if (!data.parts.some(item => item.kind === 'kosmos-cp1')) {
                 this.activateCp1Circuit(data);
