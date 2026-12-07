@@ -51,6 +51,18 @@ try {
     await page.waitForFunction(original =>
         document.querySelector('[data-testid="bw-ctl-widget-cardiac"]')?.offsetLeft > original, originalX);
     await page.getByTestId('bw-ctl-insp-ok').click();
+    const movedX = await widget.evaluate(element => element.offsetLeft);
+    await page.getByTestId('bw-ctl-mode-play').click();
+    const picker = page.getByTestId('bw-device-select');
+    await picker.selectOption('');
+    await page.waitForFunction(() => window.__bwMachineExtracted?.kind !== 'cardiac');
+    await widget.waitFor({state: 'detached'});
+    await picker.selectOption('cardiac');
+    await widget.locator('[data-cardiac-controller]').waitFor();
+    assert.equal(await widget.evaluate(element => element.offsetLeft), movedX);
+    await toolbar.getByRole('button', {name: 'Run source + cards', exact: true}).click();
+    await page.waitForFunction(() => document.querySelector('[data-cardiac-controller]')?.dataset.cardiacStatus === 'halted');
+    await page.getByTestId('bw-ctl-mode-edit').click();
     const remove = page.getByTestId('bw-ctl-remove-cardiac');
     const add = page.getByRole('button', {name: '+ Add Widget', exact: true});
     await add.click();
