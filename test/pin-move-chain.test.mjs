@@ -159,7 +159,7 @@ const HISTORICAL_X86_CURRENT_BOARD = '836867513c3e7fac420ddaa32c17e1c7b6d3e513';
 // the reviewed bodies (historicalSb3Spans) and this declaration may carry.
 const HISTORICAL_X86_SB3 = '1cbaeed325f5a890e43b78a4211acae8f801f2d2';
 // The live supplier identity follows the current pin, separate from consumed F10.
-const LIVE_X86_SB3 = '2ec5ff1da7679a0868e4f2ccba3e91ab3ff6a4c9';
+const LIVE_X86_SB3 = '485133f0bec6efe2ad3b7b7afc4f85041a724662';
 // Consumed F10 controllers remain whole-file sealed at this shipped epoch.
 const HISTORICAL_X86_F10_SB3 = '8e53c1621a1b9eeb42e0565f987c4c47ab598961';
 const HISTORICAL_X86_FINITE_V7_PINS = "FINITE_V7_PINS = {'bw-board':'" + HISTORICAL_X86_CURRENT_BOARD + "','bw-circuit-ui':'" + HISTORICAL_X86_V8_CUI + "','sb3-creator':'" + HISTORICAL_X86_SB3 + "'}";
@@ -249,6 +249,7 @@ const SEALED_GALLERY_RUN_FILES = Object.freeze({
 // These fixed validation outputs record runs at the source versions installed
 // when the measurements were taken. Bind each exact file to its original bytes.
 const SEALED_VALIDATION_RUN_FILES = Object.freeze({
+    'docs/receipts/logo-wasm-admission-20261204/integration.log': '5553b94250c80dfad78b5e819cd1a0e10a4296e969076e1a0a205efb0502533e',
     'docs/validation/pico-firmware-profile-scope-20261128.json': '48bc39c4ebd341ea52e5bc30fb2042912ff7b353fada2649f1b6acae17f88552',
     'docs/validation/pico-firmware-profile-scope-20261128/actual-skip-pointer-results.json': 'f6b1cc3fc4cfec20098a3ae179761381c5dbfe49f6cc8dadb01b627dd7b3ff9c',
     'docs/validation/unit7-contracts-independent-20261128.json': '29dfb41b2a89571f29ed67612c5d5a7bf5e4d6b8a00fa4dd596f615b3d191cfb'
