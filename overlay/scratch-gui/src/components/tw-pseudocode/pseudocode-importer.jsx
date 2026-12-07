@@ -4709,14 +4709,20 @@ class PseudocodeImporter extends React.Component {
     /** Keep generated buffers tied to the source and options that produced them. */
     codeDocumentWithBuffers (buffers, sourceLang, selectedLang = this.state.lang, diagnostics = null,
         authoredDocument = null) {
+        const previous = authoredDocument || this.codeDocumentSnapshot();
         const code = buffers[sourceLang] || '';
-        const target = sourceLang === 'pseudocode' ? codeTargetFromSource(sourceLang, code) :
-            this.codeDocumentSnapshot().target;
-        let document = authoredDocument ? {...authoredDocument, projections: {}} :
-            createCodeDocument({lang: sourceLang, code, target,
-                runtime: this.codeRuntimeFor(sourceLang, target), generationOptions: this.codeGenerationOptions()});
+        const target = sourceLang === 'pseudocode' ? codeTargetFromSource(sourceLang, code) : previous.target;
+        let document = authoredDocument || createCodeDocument({lang: sourceLang, code, target,
+            runtime: this.codeRuntimeFor(sourceLang, target), generationOptions: this.codeGenerationOptions()});
+        // Only generated views get rebuilt. Independent drafts keep their source,
+        // including an intentionally empty buffer.
+        const drafts = Object.fromEntries(Object.entries(previous.projections)
+            .filter(([lang, projection]) => lang !== document.lang && projection.options.inAppDraft)
+            .map(([lang, projection]) => [lang, {...projection, sourceRevision: document.revision}]));
+        document = {...document, projections: drafts,
+            ...(drafts.pascal && previous.pascal && {pascal: previous.pascal})};
         for (const [lang, text] of Object.entries(buffers)) {
-            if (lang !== document.lang && text) document = addCodeProjection(document, {lang, code: text,
+            if (lang !== document.lang && text && !Object.hasOwn(drafts, lang)) document = addCodeProjection(document, {lang, code: text,
                 sourceRevision: document.revision, options: this.genOpts(lang), diagnostics,
                 runtime: this.codeRuntimeFor(lang, document.target)});
         }
