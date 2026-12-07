@@ -125,6 +125,33 @@ test('the published wired I/O gallery circuit starts with its listing and drives
     assert.ok(circuit.ledBrightness('lamp3') > 0.01);
 });
 
+test('the wired lesson runs native TMS1600 firmware and single-steps an edited MIC program', () => {
+    const source = new URL('../overlay/scratch-gui/examples/busch-microtronic-wired-io/circuit.json', import.meta.url);
+    const circuit = Circuit.fromJSON(JSON.parse(readFileSync(source, 'utf8')));
+    const board = circuit.board;
+    const state = () => board.getDeviceState('microtronic');
+    const control = (verb, value) => assert.equal(board.setDeviceControl('microtronic', verb, value), true);
+    circuit.setPartParam('microtronic', 'executionMode', 'tms1600');
+    assert.equal(state().model, 'tms1600');
+    assert.equal(circuit.getPart('microtronic').params.executionMode, 'tms1600');
+
+    circuit.setControl('input1', 1);
+    control('run', 0);
+    circuit.advanceTo(350n * MS);
+    assert.ok(state().nativeInstructions > state().executed);
+    assert.equal(state().output & 7, 1);
+    assert.ok(circuit.ledBrightness('lamp1') > 0.01);
+
+    control('halt');
+    control('loadProgram', '@ 00\n1A0\nFE0\nF00');
+    control('step');
+    assert.equal(state().pc, 1);
+    assert.equal(state().registers[0], 10);
+    control('step');
+    assert.equal(state().output, 10);
+    assert.equal(state().running, false);
+});
+
 test('retargeting the wired lesson to ATmega retires its Microtronic Controller binding', () => {
     const source = new URL('../overlay/scratch-gui/examples/busch-microtronic-wired-io/circuit.json', import.meta.url);
     const circuit = Circuit.fromJSON(JSON.parse(readFileSync(source, 'utf8')));

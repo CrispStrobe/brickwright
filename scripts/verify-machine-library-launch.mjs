@@ -222,12 +222,13 @@ try {
     assert.equal(await front.locator('[data-microtronic-load]').count(), 0);
     assert.equal(await micro.locator('[data-instruments-column] [data-microtronic-panel]').count(), 0);
     await micro.getByRole('tab', {name: 'Code', exact: true}).click();
-    await micro.getByTestId('bw-code-microtronic-tab').click();
     const code = micro.locator('[data-microtronic-view="code"]');
     await code.locator('.cm-content').waitFor();
+    assert.match(await code.locator('.cm-content').innerText(), /FD0[\s\S]*FE0[\s\S]*C00/);
     assert.equal(await code.locator('[data-microtronic-key]').count(), 0);
     await code.locator('.cm-content').fill('F00');
-    await code.locator('[data-microtronic-load]').click();
+    await micro.getByTestId('bw-code-actions-trigger').click();
+    await micro.getByTestId('bw-microtronic-code-load').click();
     await code.getByText(/Program loaded/).waitFor();
     await front.locator('[data-microtronic-display]').waitFor();
     console.log('Microtronic source and front panel use the same device from Code and Controller.');
