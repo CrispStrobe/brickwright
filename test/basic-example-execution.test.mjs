@@ -64,8 +64,14 @@ test('micro:bit V2 source export has twelve compilable BASIC lessons and no in-a
     for (const {source, id} of lessons) {
         assert.match(compileSource(source, {target: 'microbit-v2', filename: `${id}.bas`}).c, /crispbasic_sdk_init/, id);
     }
-    assert.equal(examples('microbit', 'crispbasic').length, 0);
-    assert.equal(examples('calliopemini', 'crispbasic').length, 0);
+    // No in-app interpreter variant of a BASIC lesson. CrispLib Circuit lessons
+    // carry the crispbasic profile too, but they build firmware for the wired
+    // board (micro:bit among them), so they are not in-app variants.
+    const inApp = machine => examples(machine, 'crispbasic').filter(example => !example.crispLibCircuit);
+    assert.deepEqual(inApp('microbit').map(example => example.id), []);
+    assert.deepEqual(inApp('calliopemini').map(example => example.id), []);
+    assert.ok(examples('microbit', 'crispbasic').every(example => example.kind === 'circuit' && example.connectCircuit),
+        'every micro:bit crispbasic entry is a wired Circuit lesson');
 });
 
 test('twelve Pico C99 examples compile for the Pico SDK target', () => {

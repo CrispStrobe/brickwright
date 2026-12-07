@@ -38,6 +38,30 @@ const ROOT = path.resolve(import.meta.dirname, '..');
  * UI rather than tweaking a selector.
  */
 const KNOWN_UNWIRED = {
+    // Listed 2026-12-07 in the integration batch (#2250): browser and firmware
+    // probes added on main and in the batch without a workflow step. Each needs a
+    // served build or a locally built firmware image; wiring them is follow-up work.
+    'verify-code-ide-browser.mjs': "manual/local: Code IDE journey on the production GUI: authored source, editor commands, Debugger attach and step, and the top bar at 1440/940/768 px. Requires a served build and Chromium. `node scripts/verify-code-ide-browser.mjs http://127.0.0.1:8766/`.",
+    'verify-code-source-debug-browser.mjs': "manual/local: C source debugging on the emulated STC12 (local SDCC listing, gutter breakpoint, line steps). Requires a served build with the local SDCC toolchain and Chromium. `node scripts/verify-code-source-debug-browser.mjs URL` (or PROOF_URL).",
+    'verify-basic-source-debug-browser.mjs': "manual/local: compiled BBC BASIC (C89) source debugging on the emulated STC89C52RC. Requires a served build with the local SDCC large-model supplement and Chromium. `node scripts/verify-basic-source-debug-browser.mjs URL` (or PROOF_URL).",
+    'verify-micropython-source-debug-browser.mjs': "manual/local: MicroPython source debugging under the micro:bit simulator's settrace firmware. Requires a served build and Chromium. `node scripts/verify-micropython-source-debug-browser.mjs URL` (or PROOF_URL).",
+    'verify-chip8-pulse-panel.mjs': "manual/local: CHIP-8 Controller pulse panel probe against a served build. Requires Chromium. `node scripts/verify-chip8-pulse-panel.mjs`.",
+    'verify-code-pascal-p5-upgrade.mjs': "manual/local: Code Pascal P5 upgrade path against a served build. Requires Chromium. `node scripts/verify-code-pascal-p5-upgrade.mjs`.",
+    'verify-code-pascual-export.mjs': "manual/local: built-app Code → Export desktop C project (Pascual), compiled with a host C compiler. Requires a built GUI, Chromium and cc/make. `node scripts/verify-code-pascual-export.mjs packages/scratch-gui/build --results DIR`.",
+    'verify-kim1-pascal-source.mjs': "manual/local: KIM-1 Pascal-M source journey with export captured at the download boundary. Requires a served build and Chromium. `node scripts/verify-kim1-pascal-source.mjs`.",
+    'verify-kim1-pascal-reopen.mjs': "manual/local: reopening a saved KIM-1 Pascal-M worksheet in Code. Requires a served build and Chromium. `node scripts/verify-kim1-pascal-reopen.mjs`.",
+    'verify-circuit-gallery-choices.mjs': "manual/local: Circuit gallery choices against a served build. Requires Chromium. `node scripts/verify-circuit-gallery-choices.mjs http://localhost:8617/`.",
+    'verify-crisplib-z80-gallery.mjs': "manual/local: the native Z80 CrispLib programs opened from the Circuit gallery. Requires a served build and Chromium. `node scripts/verify-crisplib-z80-gallery.mjs http://127.0.0.1:8617/`.",
+    'verify-crisplib-circuit.mjs': "manual/local: CrispLib Circuit integration probe. Requires the packaged CrispLib circuit assets. `node scripts/verify-crisplib-circuit.mjs`.",
+    'verify-crisplib-spi-sensors-firmware.mjs': "manual/local: CrispLib SPI sensor firmware against the simulated parts. Requires a locally built firmware image. `node scripts/verify-crisplib-spi-sensors-firmware.mjs`.",
+    'verify-crisplib-bmp-servo-firmware.mjs': "manual/local: CrispLib BMP sensor and servo firmware on the simulated Pico. Requires a locally built UF2. `node scripts/verify-crisplib-bmp-servo-firmware.mjs FIRMWARE.uf2`.",
+    'verify-crisplib-gpio-motor-firmware.mjs': "manual/local: CrispLib GPIO motor firmware on the simulated Pico. Requires a locally built UF2. `node scripts/verify-crisplib-gpio-motor-firmware.mjs FIRMWARE.uf2`.",
+    'verify-crisplib-i2c-firmware.mjs': "manual/local: CrispLib I2C firmware scenarios on the simulated Pico. Requires a locally built UF2. `node scripts/verify-crisplib-i2c-firmware.mjs FIRMWARE.uf2 [SCENARIO ...]`.",
+    'verify-crisplib-sensor-firmware.mjs': "manual/local: CrispLib sensor firmware on the simulated Pico. Requires a locally built UF2. `node scripts/verify-crisplib-sensor-firmware.mjs FIRMWARE.uf2`.",
+    'verify-crisplib-motor-firmware.mjs': "manual/local: CrispLib motor firmware timing per board. Requires a locally built image. `node scripts/verify-crisplib-motor-firmware.mjs pico|pico-sram|arduino-uno|z80-latch|eater6502 FIRMWARE`.",
+    'verify-crisplib-via-firmware.mjs': "manual/local: CrispLib W65C22 VIA firmware on the Eater/G-Pascal 6502 maps. Requires a locally built ROM. `node scripts/verify-crisplib-via-firmware.mjs eater|gpascal FIRMWARE.rom`.",
+    'verify-crisplib-via-i2c.mjs': "manual/local: CrispLib VIA I2C scenarios on the 6502 maps. Requires a locally built ROM. `node scripts/verify-crisplib-via-i2c.mjs eater|gpascal FIRMWARE.rom [SCENARIO ...]`.",
+    'verify-crisplib-via-sensors.mjs': "manual/local: CrispLib VIA sensor scenarios on the 6502 maps. Requires a locally built ROM. `node scripts/verify-crisplib-via-sensors.mjs eater|gpascal FIRMWARE.rom [SCENARIO ...]`.",
     'verify-code-esp8266-basic.mjs': 'Manual Code Run, Green Flag and Controller UART qualification. Requires the open-runtime Xtensa compiler endpoint. See services/pybadge-crispbasic/README.md for the invocation.',
     'verify-code-avr-basic.mjs': 'Manual Code Run and green flag check on Nano, Mega and ATmega168P, including capacity refusals. Requires an editor configured for the binary64 AVR GCC compiler service. See services/pybadge-crispbasic/README.md for the invocation.',
     'verify-calliope-basic-firmware.mjs': 'Manual firmware qualification. Requires ARM GNU GCC, binutils, newlib-nano and the pinned LabWired assets. See the Calliope section of docs/WORKBENCH-OWNER-ROADMAP.md.',
