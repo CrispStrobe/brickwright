@@ -3,7 +3,7 @@
 // scheduling. These checks do not replace the real engine/browser fixture.
 import {test} from 'node:test';
 import {ControllerPanel} from 'bw-board/controller.js';
-import {addCardiacFace, isCardiacFace, isSerialFace, isChip8Face, isMicrotronicFace, isMicrotronicFaceBound, isKim1FaceVisible, isAceKimFaceVisible, isCp1Face} from
+import {addCardiacFace, isCardiacFace, isSerialFace, isChip8Face, isMicrotronicFace, isMicrotronicFaceBound, isKim1FaceVisible, isAceKimFaceVisible, isCp1Face, isChip8FaceVisible, addChip8Face} from
     '../overlay/scratch-gui/src/lib/controller-machine-faces.js';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -359,7 +359,7 @@ test('the Controller hides a saved CARDIAC face until its workspace is active ag
         import.meta.url), 'utf8');
     const renderSetup = view.match(/^    render\(\) \{\n(        const panel = this\._getPanel\(\);[\s\S]*?^        const cardiacWidget = widgets\.find\(isCardiacFace\);)/m)?.[1];
     assert.ok(renderSetup, 'read the production Controller render setup');
-    const helpers = {isCardiacFace, isSerialFace, isChip8Face, isMicrotronicFace, isMicrotronicFaceBound, isKim1FaceVisible, isAceKimFaceVisible, isCp1Face};
+    const helpers = {isCardiacFace, isSerialFace, isChip8Face, isMicrotronicFace, isMicrotronicFaceBound, isKim1FaceVisible, isAceKimFaceVisible, isCp1Face, isChip8FaceVisible};
     const visibleWidgets = new Function(...Object.keys(helpers),
         `return function () { ${renderSetup}\n return {widgets, cardiacWidget}; }`)(...Object.values(helpers));
 
@@ -380,4 +380,25 @@ test('the Controller hides a saved CARDIAC face until its workspace is active ag
     const restored = visibleWidgets.call(context);
     assert.deepEqual(restored.widgets.map(widget => widget.id), [cardiac.id, button.id]);
     assert.equal(restored.cardiacWidget.id, cardiac.id);
+});
+
+test('the Controller hides a stopped CHIP-8 face so switching machines leaves no stale panel', () => {
+    const view = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/controller-panel-view.jsx',
+        import.meta.url), 'utf8');
+    const renderSetup = view.match(/^    render\(\) \{\n(        const panel = this\._getPanel\(\);[\s\S]*?^        const cardiacWidget = widgets\.find\(isCardiacFace\);)/m)?.[1];
+    assert.ok(renderSetup, 'read the production Controller render setup');
+    const helpers = {isCardiacFace, isSerialFace, isChip8Face, isMicrotronicFace, isMicrotronicFaceBound, isKim1FaceVisible, isAceKimFaceVisible, isCp1Face, isChip8FaceVisible};
+    const visibleWidgets = new Function(...Object.keys(helpers),
+        `return function () { ${renderSetup}\n return {widgets}; }`)(...Object.values(helpers));
+    const panel = new ControllerPanel();
+    const face = addChip8Face(panel);
+    const button = panel.addWidget('Other control', 'button');
+    const context = {_getPanel: () => panel, props: {chip8Session: null}};
+    panel.setMode('play');
+    assert.deepEqual(visibleWidgets.call(context).widgets.map(widget => widget.id), [button.id]);
+    panel.setMode('edit');
+    assert.deepEqual(visibleWidgets.call(context).widgets.map(widget => widget.id), [face.id, button.id]);
+    panel.setMode('play');
+    context.props.chip8Session = {};
+    assert.deepEqual(visibleWidgets.call(context).widgets.map(widget => widget.id), [face.id, button.id]);
 });

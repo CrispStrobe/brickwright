@@ -9,6 +9,7 @@ import {createMicrobitDebugController} from '../overlay/scratch-gui/src/lib/bw-d
 import {codeIdeSessionFor} from '../overlay/scratch-gui/src/lib/code-ide-session.js';
 import {usesMicrobitSensors} from '../overlay/scratch-gui/src/lib/microbit-sensor-use.js';
 import {sourceDigest} from '../overlay/scratch-gui/src/lib/code-debug-info.js';
+import {codeDebugSlotRef} from '../overlay/scratch-gui/src/lib/bw-debug/debug-view.js';
 
 const source = readFileSync(new URL(
     '../overlay/scratch-gui/src/components/tw-pseudocode/microbit-sim-pane.jsx', import.meta.url), 'utf8');
@@ -21,9 +22,10 @@ class Component {
         else Object.assign(this.state, typeof update === 'function' ? update(this.state) : update);
     }
 }
-const Pane = new Function('React', 'createMicrobitDebugController', 'codeIdeSessionFor', 'usesMicrobitSensors', 'sourceDigest',
+const Pane = new Function('React', 'createMicrobitDebugController', 'codeIdeSessionFor', 'usesMicrobitSensors', 'sourceDigest', 'codeDebugSlotRef',
     source.slice(0, renderAt).replace(/^import .*;$/gm, '') + '\n}\nreturn MicrobitSimPane;')(
-    {Component, createRef: () => ({current: null})}, createMicrobitDebugController, codeIdeSessionFor, usesMicrobitSensors, sourceDigest);
+    {Component, createRef: () => ({current: null})}, createMicrobitDebugController, codeIdeSessionFor, usesMicrobitSensors, sourceDigest,
+    codeDebugSlotRef);
 const RS = '\x1e';
 
 function fixture (t) {
