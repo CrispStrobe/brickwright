@@ -243,6 +243,7 @@ test('opening standalone CARDIAC from a CP1 session restores the real previous c
     const result = await fixture.host.loadCardiacExample({id: 'echo', files: {cardiac: 'cardiac/program.cardiac'}});
     assert.equal(result.ok, true, result.error);
     assert.equal(fixture.host.props.vm.runtime.bwDeviceCore, 'cardiac');
+    assert.deepEqual(fixture.events.find(event => event.type === 'bw-activate-tab')?.detail, {tab: 'code'});
     fixture.host._onCardiacCodeSelection({detail: {active: false}});
     assert.equal(fixture.host.props.vm.runtime.bwDeviceCore, 'avr',
         'CP1 must be released before CARDIAC remembers the normal device core');

@@ -18,21 +18,23 @@ test('machine mirror preserves default focus and permits a live background widge
     const mirror = {widget, start() { calls.push('start'); }};
     const win = {dispatchEvent(event) { calls.push(['dock', event.detail.value]); }};
     class Event { constructor(type, options) { this.type = type; this.detail = options.detail; } }
-    const activate = {onActivateTab(index) { calls.push(['tab', index]); }};
+    const activateCodeTab = () => calls.push('Code');
     const captures = [];
-    const factory = new Function('stop', 'setCodeDisplay', 'createMachineVideoMirror', 'controllerPanel',
-        'setMachineConsole', 'window', 'CustomEvent', 'props', 'CODE_TAB_INDEX',
+    // setCodeDisplay is the component's React state setter (2abdae1c2: a machine mirror replaces a
+    // CrispBASIC Code display); recording its argument is all a setter does in this scope.
+    const factory = new Function('stop', 'createMachineVideoMirror', 'controllerPanel', 'setMachineConsole',
+        'window', 'CustomEvent', 'activateCodeTab', 'setCodeDisplay',
         `let mirror; ${gui.slice(start, end)} return start;`);
-    const run = factory(() => calls.push('stop'), value => calls.push(['code-display', value]),
-        ({videoFn}) => { assert.equal(videoFn(), 'frame'); return mirror; },
+    const run = factory(() => calls.push('stop'), ({videoFn}) => { assert.equal(videoFn(), 'frame'); return mirror; },
         {setMode(mode) { calls.push(['mode', mode]); }}, state => {
             assert.equal(state.widget, widget);
             calls.push(['console', state.widget.name]);
             captures.push(state.captureDisk);
-        }, win, Event, activate, 42);
+        }, win, Event, activateCodeTab,
+        value => calls.push(['code-display', value]));
     const payload = {widget: {name: 'display'}, videoFn: () => 'frame'};
     run(payload);
-    assert.deepEqual(calls, ['stop', ['code-display', null], 'start', ['console', 'display'], ['mode', 'play'], ['dock', 'controller'], ['tab', 42]]);
+    assert.deepEqual(calls, ['stop', ['code-display', null], 'start', ['console', 'display'], ['mode', 'play'], ['dock', 'controller'], 'Code']);
     calls.length = 0;
     const captureDisk = () => Uint8Array.of(42);
     run({...payload, captureDisk, focusController: false});
