@@ -138,14 +138,22 @@ points to a checkout of CrispLib.
 ### Native L293D firmware
 
 [The firmware replay](../scripts/verify-crisplib-motor-firmware.mjs) connects
-each CPU simulator to a solved L293D and a DC motor. Both runs cold-boot
-twice. The shaft moves in both directions. EN is low through direction
-changes, brake and coast work, and the 200 ms, 220 ms and 80 ms intervals
-are within 1 ms. The two routes have simulator evidence.
+each CPU simulator to a solved L293D and a DC motor. All four images
+cold-booted twice. Each moved the shaft in both directions, dropped EN
+before direction changes, braked, and coasted to finish. Measured EN
+high was 3.3 V on Pico and 5 V on Uno and Z80. Pico and Z80 active
+intervals were within 1 ms of 200, 220 and 80 ms. Uno measured 203.29,
+224.58 and 83.25 ms with compiled BASIC procedure overhead, within its
+6 ms budget.
 
 | Firmware | Compiler and hardware map | Executed image SHA-256 |
 | --- | --- | --- |
-| Pico UF2 | CrispBASIC `9cf894dd953be12d917cfb387112587975dfb96f`, Pico SDK 2.2.0, GNU Arm 14.2.Rel1, GP9/GP4/GP5 | `e03f682246a3ac8965339e3ca929e29e2be744a8d5c2810d8d452f533ac50360` |
-| Z80 CP/M .COM | ACK Pascal with the ACK i80 C and assembly port, 7.3728 MHz, 74HC374 at port 0x40 with Q2/Q1/Q0 | `9087ba3f8cd63fd719457b78341310db38e994eed2f64ec2452fa88a8e511923` |
+| Pico UF2, CrispBASIC | CrispBASIC `9cf894dd953be12d917cfb387112587975dfb96f`, Pico SDK 2.2.0, GNU Arm 14.2.Rel1, GP9/GP4/GP5 | `e03f682246a3ac8965339e3ca929e29e2be744a8d5c2810d8d452f533ac50360` |
+| Pico UF2, ACK Pascal | ACK `636de9afac3689172ef79fd16a5e4926894201e6`, native Thumb plus the CrispLib RP2040 C89 adapter, GP9/GP4/GP5 | `26492b5f91192d1f4c0a4e156c16df7d982eb96bdb835420d5c4027666f783e9` |
+| Uno Intel HEX, CrispBASIC | Brickwright vendor pin `67ebae21a1a1a8ed0cd62f4a71de6ccc9e2fc58a`, AVR GCC 14.4.0, ATmega328P at 16 MHz, D9/D4/D5 | `159b0dcf6e49524c80c98f283d152b594d8b7b7396c85dc1ebd87651da7bb26e` |
+| Z80 CP/M .COM, ACK Pascal | ACK i80 C and assembly port, 7.3728 MHz, 74HC374 at port 0x40 with Q2/Q1/Q0 | `9087ba3f8cd63fd719457b78341310db38e994eed2f64ec2452fa88a8e511923` |
+
+The Uno image uses 31,058 bytes of flash and 454 bytes of static SRAM.
+The simulator measurements apply to these firmware images and wiring.
 
 [Board-specific build commands and remaining routes](https://github.com/CrispStrobe/CrispLib/blob/main/docs/circuit-platforms.md)

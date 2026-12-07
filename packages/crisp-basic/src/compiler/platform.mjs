@@ -6,11 +6,20 @@ import {sdkCompilerPlatform} from './sdk-platform.mjs';
 import {freestandingCompilerPlatform, isLinuxCrossTarget} from './freestanding-platforms.mjs';
 const common = String.raw`
 /* CrispBASIC compiled platform ABI. cb_fail is supplied by the C runtime. */
+/* Keep fixed diagnostics in flash on AVR. Trapping builds keep RAM
+ * strings for BBC BASIC error classification and REPORT$. */
+#if defined(__AVR__) && !defined(CB_HAS_ERROR_TRAPPING)
+#include <avr/pgmspace.h>
+static void cb_fail_flash(PGM_P message);
+#define cb_fail_literal(message) cb_fail_flash(PSTR(message))
+#else
+#define cb_fail_literal(message) cb_fail(message)
+#endif
 static void cb_platform_check_mode(int32_t mode) {
     if (mode < 0 || mode > 2) cb_fail("pin mode must be input, output or input-pullup");
 }
 static void cb_platform_check_level(int32_t level) {
-    if (level != 0 && level != 1) cb_fail("digital level must be 0 or 1");
+    if (level != 0 && level != 1) cb_fail_literal("digital level must be 0 or 1");
 }
 `;
 
@@ -369,7 +378,7 @@ static volatile uint32_t cb_avr_ms;
 static unsigned char cb_pin_modes[20], cb_pin_latches[20];
 ISR(TIMER0_COMPA_vect) { ++cb_avr_ms; }
 static void cb_platform_pin(int32_t pin) {
-    if (pin < 0 || pin >= 20) cb_fail("Arduino Uno pin must be D0..D13 or A0..A5 (14..19)");
+    if (pin < 0 || pin >= 20) cb_fail_literal("Arduino Uno pin must be D0..D13 or A0..A5 (14..19)");
 }
 static volatile uint8_t *cb_avr_port(int32_t pin) { return pin < 8 ? &PORTD : pin < 14 ? &PORTB : &PORTC; }
 static volatile uint8_t *cb_avr_ddr(int32_t pin) { return pin < 8 ? &DDRD : pin < 14 ? &DDRB : &DDRC; }
@@ -417,7 +426,7 @@ static void cb_platform_pin_mode(int32_t pin, int32_t mode) {
 static void cb_platform_write(int32_t pin, int32_t value) {
     uint8_t mask; volatile uint8_t *port;
     cb_platform_pin(pin); cb_platform_check_level(value);
-    if (cb_pin_modes[pin] != 1) cb_fail("pin is not configured as an output");
+    if (cb_pin_modes[pin] != 1) cb_fail_literal("pin is not configured as an output");
     mask = cb_avr_mask(pin); port = cb_avr_port(pin);
     ATOMIC_BLOCK(ATOMIC_RESTORESTATE) {
         if (value) *port |= mask; else *port &= (uint8_t)~mask;
@@ -426,7 +435,7 @@ static void cb_platform_write(int32_t pin, int32_t value) {
 }
 static void cb_platform_toggle(int32_t pin) {
     cb_platform_pin(pin);
-    if (cb_pin_modes[pin] != 1) cb_fail("pin is not configured as an output");
+    if (cb_pin_modes[pin] != 1) cb_fail_literal("pin is not configured as an output");
     cb_platform_write(pin, 1 - cb_pin_latches[pin]);
 }
 static int32_t cb_platform_read(int32_t pin) {
@@ -434,7 +443,7 @@ static int32_t cb_platform_read(int32_t pin) {
 }
 static void cb_platform_delay(int32_t milliseconds) {
     uint32_t start;
-    if (milliseconds < 0) cb_fail("portable delay must be nonnegative");
+    if (milliseconds < 0) cb_fail_literal("portable delay must be nonnegative");
     start = cb_platform_millis();
     while ((uint32_t)(cb_platform_millis() - start) < (uint32_t)milliseconds) { }
 }

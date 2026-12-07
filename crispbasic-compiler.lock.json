@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "repository": "https://github.com/CrispStrobe/crispbasic.git",
-  "commit": "9cf894dd953be12d917cfb387112587975dfb96f",
+  "commit": "013295f99244a2b1b0329b3549f04f540886f2dc",
   "files": {
     "LICENSE": {
       "bytes": 1520,
@@ -20,8 +20,8 @@
       "sha256": "26f8dc946245b7e459dd985f6100d3805107a9259a776ce6cf86189f01c95e12"
     },
     "src/compiler/extended-platforms.mjs": {
-      "bytes": 8690,
-      "sha256": "3f09528e5c5a8e9de80f5fc9f5eda7f6370c91e42e19420eb6ba7bcc5d353c5b"
+      "bytes": 8706,
+      "sha256": "7bb74eeaee4480d1b54b20e2b9328eb5dea5205488dfb03f92c658948796907f"
     },
     "src/compiler/freestanding-platforms.mjs": {
       "bytes": 3263,
@@ -48,8 +48,8 @@
       "sha256": "8859d0ffbc55618db070462a363ea8c56989d3d0adb099cb58acefc0c015c654"
     },
     "src/compiler/platform.mjs": {
-      "bytes": 20408,
-      "sha256": "6b0a1e411b0723a9ff13c53ebd288adcb230d207f51af13fdba7eb1eb3234c07"
+      "bytes": 20827,
+      "sha256": "16b050cc426c8c97312c80875df3fd972d135bd8b8a099f7fe7bd9521aca8ab1"
     },
     "src/compiler/raw-memory.mjs": {
       "bytes": 108466,
@@ -60,8 +60,8 @@
       "sha256": "ffc9835359dd5604f8e13334a93ae3be65a330f28024f2ca82af3428602f138d"
     },
     "src/compiler/runtime.mjs": {
-      "bytes": 162969,
-      "sha256": "db3647ce3ef5383d45afe38ea90054f03ba8ee7b5d86df64c730b5a1b83b1957"
+      "bytes": 163593,
+      "sha256": "09ccaadb7ba7204abf4fc458705862145890c8dde83fb2f46f19d29382335056"
     },
     "src/compiler/sdk-boards.json": {
       "bytes": 8125,

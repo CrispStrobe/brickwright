@@ -183,7 +183,7 @@ export default function MachineConsole({widget, keyIn, serialIn, mouseIn, keyboa
                     if (!isCurrent()) return;
                     const file = files.find(entry => entry.name === output);
                     if (!file?.bytes.length) throw new Error(exportHelp(locale, 'missing', {name: output}));
-                    await downloadBlob(file.name, new Blob([file.bytes], {type: 'application/octet-stream'}));
+                    await downloadBlob(file.name, new Blob([file.bytes], {type: 'application/octet-stream'}), {isCurrent});
                 }))}
                 exportImageLabel={captureSpectrumSnapshot && exportHelp(locale, 'snapshot')}
                 onExportImage={captureSpectrumSnapshot ? () => runExport(async isCurrent => {
