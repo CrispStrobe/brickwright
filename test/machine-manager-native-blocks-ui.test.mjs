@@ -277,6 +277,39 @@ test('an unreadable DOSBox configuration blocks raw HDD boot until corrected', a
     } finally { renderer.unmount(); }
 });
 
+test('local DOSBox configuration selection requires a real profile header', async () => {
+    const MachineManager = await loadManager();
+    const runs = [];
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store: createMemoryMachineStore(), locale: 'en', preferredMachine: 'i80386',
+            onRun: cfg => { runs.push(cfg); }
+        }));
+    });
+    try {
+        const get = id => renderer.root.findByProps({'data-testid': id});
+        const footer = () => get('bw-mm-import-text').props;
+        const select = text => act(async () => {
+            await get('bw-mm-local-conf').props.onChange({target: {files: [{text: async () => text}]}});
+        });
+        const draft = '[cpu]';
+        act(() => footer().onChange({target: {value: draft}}));
+        await select('{"title":"Test [cpu]"}');
+        assert.equal(footer().value, draft);
+        assert.equal(get('bw-mm-local-run').props.disabled, true);
+        assert.match(get('bw-mm-status').props.children, /DOSBox configuration/);
+
+        const profile = '  [AutoExec] ; boot profile\r\nimgmount c disk.img -t hdd -size 512,17,2,2';
+        await select(profile);
+        assert.equal(footer().value, profile);
+        const disk = {name: 'disk.img', size: 4 * 17 * 512};
+        act(() => get('bw-mm-local-disk').props.onChange({target: {files: [disk]}}));
+        await act(async () => get('bw-mm-local-run').props.onClick());
+        assert.deepEqual(runs[0].slots.hdd.geometry, {cylinders: 2, heads: 2, sectors: 17});
+    } finally { renderer.unmount(); }
+});
+
 test('closing Machines during a local XT floppy read prevents boot', async () => {
     const MachineManager = await loadManager();
     const size = 360 * 1024;
@@ -772,6 +805,26 @@ test('the Build Machine library starts on the selected target and supports showi
     } finally {
         renderer.unmount();
     }
+});
+
+test('Machines imports JSON titles containing DOSBox section names verbatim', async () => {
+    const MachineManager = await loadManager();
+    const store = createMemoryMachineStore();
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {store, locale: 'en'}));
+    });
+    try {
+        const get = id => renderer.root.findByProps({'data-testid': id});
+        const title = 'Board with [cpu] notes';
+        const manifest = JSON.stringify({title, machine: 'z80', slots: {rom: 'hello.rom'}});
+        act(() => get('bw-mm-import-text').props.onChange({target: {value: manifest}}));
+        await act(async () => get('bw-mm-import').props.onClick());
+        const [machine] = await store.list();
+        assert.equal(machine?.title, title);
+        assert.equal(machine?.machine, 'z80');
+        assert.equal(machine?.slots.rom.url, 'hello.rom');
+    } finally { renderer.unmount(); }
 });
 
 test('an HTTPS media manifest resolves relative ROM paths in the supplied repository', async t => {

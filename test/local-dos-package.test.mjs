@@ -224,7 +224,9 @@ function crossChooser (phase = 'file', {localConfStatus = null} = {}) {
     const launchOwnerStart=manager.indexOf('    const launchOwner = React.useRef(null);'),launchOwnerEnd=manager.indexOf('    const dosPackageOwner = React.useRef',launchOwnerStart);
     assert.ok(launchOwnerStart>=0&&launchOwnerEnd>launchOwnerStart);
     const launchOwnership=manager.slice(launchOwnerStart,launchOwnerEnd);
-    const api=new Function('deps',`const {dosPackageOwner,controllerRequest,textRequest,mediaLaunch,setLaunching,setDosPackageFile,setDosPackageBusy,setStatus,readDosPackageZip,localDosPackage,DOS_PACKAGE_LIMITS,onRun,onClose,localDosboxMachine,localDisk,localNativeBlocks,localConfStatus,text,freeMedia,freeNativeBlocks,localFreedosVgaMachine,defaultImageFetcher,setLessonBusy,lessonT,locale,m,lesson,React}=deps;${launchOwnership}${prefix}${manager.slice(first,last)}${manager.slice(launchStart,launchEnd)}${manager.slice(lessonStart,lessonEnd)};return {selectDosPackage,runDosPackage,raw:${rawExpression},saved:${savedExpression},free:${freeExpression},lesson:${lessonExpression},close:${closeExpression}};`)({
+    const profileHeader = manager.match(/^const DOSBOX_PROFILE_HEADER = .+;$/m)?.[0];
+    assert.ok(profileHeader);
+    const api=new Function('deps',`const {dosPackageOwner,controllerRequest,textRequest,mediaLaunch,setLaunching,setDosPackageFile,setDosPackageBusy,setStatus,readDosPackageZip,localDosPackage,DOS_PACKAGE_LIMITS,onRun,onClose,localDosboxMachine,localDisk,localNativeBlocks,localConfStatus,text,freeMedia,freeNativeBlocks,localFreedosVgaMachine,defaultImageFetcher,setLessonBusy,lessonT,locale,m,lesson,React}=deps;${profileHeader}${launchOwnership}${prefix}${manager.slice(first,last)}${manager.slice(launchStart,launchEnd)}${manager.slice(lessonStart,lessonEnd)};return {selectDosPackage,runDosPackage,raw:${rawExpression},saved:${savedExpression},free:${freeExpression},lesson:${lessonExpression},close:${closeExpression}};`)({
         dosPackageOwner:owner,controllerRequest,textRequest:{current:null},mediaLaunch:{current:null},setLaunching(){},setDosPackageFile(){},setDosPackageBusy(){},setStatus:value=>updates.push(value),
         readDosPackageZip:async bytes=>{const entries=await readDosPackageZip(bytes);if(phase==='extraction'){extractionEntered.resolve();await extractionGate.promise;}return entries;},localDosPackage,DOS_PACKAGE_LIMITS:{rawBytes:16*1024*1024},
         onRun:async (cfg,options)=>{
@@ -262,9 +264,9 @@ test('both Close bindings and both lesson boot variants synchronously guard the 
     assert.match(manager,/const runLesson = async \(lesson, cold = false, file\) => \{\s*invalidateDosPackage\(\);/);
 });
 
-for (const status of ['readingLocalConf', 'unreadableLocalConf']) {
-    test(`a raw disk blocked by ${status} leaves the active package launch alone`, async () => {
-        const chooser = crossChooser('file', {localConfStatus: status});
+for (const [label, localConfStatus] of [['pending', 'readingLocalConf'], ['unreadable', 'unreadableLocalConf']]) {
+    test(`raw disk boot leaves the active package launch alone while its DOSBox configuration is ${label}`, async () => {
+        const chooser = crossChooser('file', {localConfStatus});
         const pending = chooser.api.runDosPackage();
         await chooser.api.raw();
         assert.deepEqual(chooser.calls, []);
