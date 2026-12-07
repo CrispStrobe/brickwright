@@ -1,13 +1,11 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import {parseTzx} from 'bw-board/zx-tzx.js';
 import {defaultImageFetcher, sha256Hex} from './activate.js';
 import {remoteMachineImagesAllowed} from '../distribution-policy.js';
 import {newMachineConfig} from './machine-config.js';
 
 const romSize = 0x4000;
 const romUrl = 'local-media:opense.rom';
-
-const TZX_SIGNATURE = [0x5a, 0x58, 0x54, 0x61, 0x70, 0x65, 0x21, 0x1a];
-const isTzx = bytes => TZX_SIGNATURE.every((byte, index) => bytes[index] === byte);
 
 function validateTap (tape) {
     let offset = 0;
@@ -48,8 +46,11 @@ export async function readOpenSeMedia ({title, localRom}, [romFile, tapeFile, sn
         if (!bytes.length || bytes.length !== file.size) {
             throw new Error(`Choose a non-empty Spectrum ${slot} file.`);
         }
-        // A TAP tape is checked block by block; a TZX file carries its own signature.
-        if (slot === 'tape' && !isTzx(bytes)) validateTap(bytes);
+        if (slot === 'tape') {
+            const isTzx = /\.tzx$/i.test(file.name) || String.fromCharCode(...bytes.subarray(0, 7)) === 'ZXTape!';
+            if (isTzx) parseTzx(bytes, {standardOnly: true});
+            else validateTap(bytes);
+        }
         const snapshotSuffix = slot === 'snapshot' ? file.name?.match(/\.(sna|z80)$/i)?.[0].toLowerCase() : undefined;
         const url = `local-media:opense.${slot}${snapshotSuffix || ''}`;
         files.set(url, bytes);
