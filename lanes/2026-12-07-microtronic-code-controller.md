@@ -7,7 +7,9 @@ Scope is the Microtronic gallery handoff, Code program actions and example
 picker, Controller widget visibility and sizing, tracked mirrors, and focused
 tests. Preserve Circuit UI and Board supplier pins.
 
-Implementation and focused checks complete. Seven Node tests passed with the
+Implementation and focused checks complete. Eight Node tests passed with the
 pinned Board and Circuit UI sources, including the published 25-wire lesson.
-Updated the browser scenario for first-open source and the shared Code menu.
+The retarget test removes the trainer through the production circuit planner.
+The browser scenario covers first open, the Code menu, the green flag and the
+ATmega328P transition.
 Rendered browser and production build qualification are pending.

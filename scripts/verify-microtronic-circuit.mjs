@@ -281,9 +281,9 @@ try {
     const beforeDraftTick = await snapshot('microtronic');
     await waitForElapsed(beforeDraftTick.tNs, 300_000_000n);
     assert.equal(await code.locator('.cm-content').innerText(), draft);
-    await codeAction('run');
+    await page.locator('[class*="green-flag_green-flag"]:visible').first().click();
     await waitForProgram('microtronic', {output: 11, pc: 2, running: false});
-    pass('Unloaded editor text survives live rerenders and Run executes the retained draft');
+    pass('Unloaded editor text survives live rerenders and the green flag executes the retained draft');
 
     await circuitTab.click();
     const savedBytes = await saveCircuit();
@@ -314,6 +314,28 @@ try {
     pass('The real File menu saves and reopens the wired circuit with its accepted program, which runs again');
     await panel.scrollIntoViewIfNeeded();
     await page.screenshot({path: path.join(output, 'round-trip-program.png'), fullPage: true});
+
+    await selectCode();
+    const machine = page.getByTestId('bw-device-select');
+    assert.equal(await machine.inputValue(), 'microtronic');
+    await machine.selectOption('__all_machines__');
+    await machine.locator('option[value="atmega328p"]:not([disabled])').waitFor({state: 'attached'});
+    await machine.selectOption('atmega328p');
+    await page.waitForFunction(() => {
+        const picker = document.querySelector('[data-testid="bw-device-select"]');
+        const circuit = window.__circuit;
+        return picker?.value === 'atmega328p' && Array.isArray(circuit?.parts) &&
+            !circuit.parts.some(part => part.kind === 'busch-microtronic');
+    });
+    const canvas = page.getByTestId('bw-controller-canvas');
+    if (!await canvas.isVisible()) {
+        if (await view.isVisible()) await view.selectOption('controller');
+        else await page.getByTitle('Controller', {exact: true}).click();
+    }
+    await canvas.waitFor();
+    await canvas.locator('[data-testid^="bw-ctl-widget-microtronic"]').first().waitFor({state: 'detached'});
+    await page.locator('[data-microtronic-view="code"]').waitFor({state: 'detached'});
+    pass('Switching Code to ATmega328P removes the stale Microtronic face from Controller play mode');
 
     assert.deepEqual(pageErrors, [], 'The complete application flow must not throw browser page errors');
     const result = {

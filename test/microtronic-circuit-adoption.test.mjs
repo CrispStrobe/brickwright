@@ -13,6 +13,8 @@ import {setEngine} from 'bw-circuit-ui/engine.js';
 import {Circuit} from 'bw-circuit-ui/model/circuit.js';
 import {registerSidecar} from 'bw-circuit-ui/model/parts-registry.js';
 import {classifyRunPins} from 'bw-circuit-ui/model/simulation.js';
+import {isMicrotronicFaceBound} from '../overlay/scratch-gui/src/lib/controller-machine-faces.js';
+import {planCircuitMachineSwitch} from '../overlay/scratch-gui/src/lib/circuit-machine-switch.js';
 
 const require = createRequire(import.meta.url);
 const kind = 'busch-microtronic';
@@ -121,4 +123,16 @@ test('the published wired I/O gallery circuit starts with its listing and drives
     assert.ok(circuit.ledBrightness('lamp1') > 0.01);
     assert.ok(circuit.ledBrightness('lamp2') < 0.01);
     assert.ok(circuit.ledBrightness('lamp3') > 0.01);
+});
+
+test('retargeting the wired lesson to ATmega retires its Microtronic Controller binding', () => {
+    const source = new URL('../overlay/scratch-gui/examples/busch-microtronic-wired-io/circuit.json', import.meta.url);
+    const circuit = Circuit.fromJSON(JSON.parse(readFileSync(source, 'utf8')));
+    const widget = {type: 'machine', config: {face: 'microtronic', partId: 'microtronic'}};
+    assert.ok(isMicrotronicFaceBound(widget, circuit.board.getParts()));
+    const plan = planCircuitMachineSwitch(circuit.toJSON(), {from: 'microtronic', to: 'atmega328p'});
+    const replacement = Circuit.fromJSON(plan.removed);
+    assert.ok(replacement.getPart('lamp1'), 'the independent circuit components must survive');
+    assert.equal(replacement.board.getDeviceState('microtronic'), null);
+    assert.equal(isMicrotronicFaceBound(widget, replacement.board.getParts()), false);
 });
