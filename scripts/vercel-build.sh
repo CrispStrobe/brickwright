@@ -30,7 +30,6 @@ fi
 # Non-fatal: a network hiccup here must not take the whole site down; the
 # engine simply is not offered, which lib/labwired-engine.js already handles.
 node scripts/sync-labwired-wasm.mjs || echo "labwired-wasm unavailable — the heavy tier will not be offered"
-node scripts/sync-esp32s3-roms.mjs || echo "ESP32-S3 ROM assets unavailable — merged-flash boot will report the missing assets"
 # The pinned MakeCode runtimes (static/makecode/<target>/target.json, pxtworker.js,
 # firmware bases; ~55 MB), which the MakeCode import/compile worker fetches
 # same-origin. build.yml's Pages build syncs them; without this step Vercel served
@@ -45,7 +44,13 @@ npm install --ignore-scripts --legacy-peer-deps --no-audit --no-fund
 # surface ships, so the settings toggle appears. @yowasp/yosys is the real package
 # for the in-browser local synthesis tier (an off build gets the yosys-absent stub).
 npm install --no-save --ignore-scripts --legacy-peer-deps --no-audit --no-fund @yowasp/yosys
-cd ../.. && node scripts/apply-vm-overlay.mjs && node scripts/apply-paint-overlay.mjs && node scripts/apply-render-overlay.mjs && cd packages/scratch-gui
+cd ../..
+# The ROM descriptors come from the installed GUI bw-board pin.
+node scripts/sync-esp32s3-roms.mjs || echo "ESP32-S3 ROM assets unavailable — merged-flash boot will report the missing assets"
+node scripts/apply-vm-overlay.mjs
+node scripts/apply-paint-overlay.mjs
+node scripts/apply-render-overlay.mjs
+cd packages/scratch-gui
 NODE_ENV=production CI=true NODE_OPTIONS=--max-old-space-size=2560 BW_ENABLE_CAD=1 BW_ENABLE_FPGA=1 BW_SYNTHESIS_ENDPOINT=https://synth.crispstro.be/api npm run build
 cd ../..
 if [[ "${BW_RELEASE_CRISPBASIC:-0}" == 1 ]]; then

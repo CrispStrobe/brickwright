@@ -373,12 +373,15 @@ class DebugPanel extends React.Component {
      *  must boot TOGETHER so the CPU reads its reset vector from the
      *  real bytes, not from a zero-filled ROM it booted with earlier. */
     async _onMediaLoad (e) {
+        let accepted = false;
         try {
             const consumed = await this._bootFromMedia(e);
             const boot = this._mediaBoot;
             if (consumed && boot?.event === e) {
-                if (boot.isCurrent()) boot.completion?.resolve();
-                else boot.cancel();
+                if (boot.isCurrent()) {
+                    boot.completion?.resolve();
+                    accepted = true;
+                } else boot.cancel();
             }
         } catch (error) {
             const boot = this._mediaBoot;
@@ -403,7 +406,12 @@ class DebugPanel extends React.Component {
             }
             throw error;
         } finally {
-            if (this._mediaBoot?.event === e) this._mediaBoot = null;
+            const boot = this._mediaBoot;
+            if (boot?.event === e) {
+                const queuedRun = accepted && boot.isCurrent() && boot.queuedRunToken;
+                this._mediaBoot = null;
+                if (queuedRun && queuedRun === this.props.runToken) this.syncProjectTokens({}, true);
+            }
         }
     }
 
@@ -436,6 +444,7 @@ class DebugPanel extends React.Component {
         const worksheetSignal = worksheet ? e.detail.taliRecoverySignal || launchControl?.signal : null;
         const worksheetOwner = worksheet ? e.detail.taliRecoveryIsCurrent || launchControl?.isCurrent : null;
         const stopGeneration = this._stopGeneration;
+        const runToken = this.props?.runToken || 0;
         const ownsLaunch = () => stopGeneration === this._stopGeneration && !worksheetSignal?.aborted && (!worksheetOwner || worksheetOwner()) &&
             (!launchControl || (!launchControl.cancelled && !launchControl.signal?.aborted &&
                 (!launchControl.isCurrent || launchControl.isCurrent())));
@@ -751,8 +760,14 @@ class DebugPanel extends React.Component {
         }
         if (retained && bootState?.phase !== 'error' && window.__bwPendingMedia === retained && boot.isCurrent()) {
             retained.claimed = true;
-            if (started?.accepted !== false) retained.attached = true;
+            if (started?.accepted !== false) {
+                retained.attached = true;
+                retained.lastRunToken ??= retained.stoppedAtRunToken ?? runToken;
+            }
             if (i8086Hardware) retained.i8086Hardware = {kind: i8086Hardware, board: i8086WiredBoard};
+        }
+        if (boot.queuedRunToken && (started?.accepted === false || runner.state()?.phase === 'error')) {
+            boot.queuedRunToken = null;
         }
         return true;
     }
@@ -943,7 +958,10 @@ class DebugPanel extends React.Component {
             if (pending && this._initialMediaReplay !== pending) return;
             this._initialMediaReplay = null;
             const runToken = this.props.runToken || 0;
-            if (pending?.stoppedAtRunToken === runToken || this._stoppedRunToken === runToken) return;
+            const retained = window.__bwPendingMedia === pending ? pending : null;
+            // Attachment has already handled the original Run. A later flag is still actionable.
+            if (retained?.lastRunToken === runToken || retained?.stoppedAtRunToken === runToken ||
+                this._stoppedRunToken === runToken) return;
             this.syncProjectTokens({}, true);
         };
         if (pendingReplay) {
@@ -1192,7 +1210,9 @@ class DebugPanel extends React.Component {
             !this._runnerStoppedExplicitly && this.state.ui.phase !== 'error') return;
         const vm = this.props?.vm;
         const stopGeneration = this._stopGeneration;
+        const runToken = this.props?.runToken || 0;
         let cancelled = false;
+        let accepted = false;
         const boot = {
             isCurrent: () => this._mediaBoot === boot && !cancelled && this.props?.vm === vm &&
                 this._stopGeneration === stopGeneration && this._ownsCodeMedia(detail),
@@ -1232,7 +1252,7 @@ class DebugPanel extends React.Component {
                 return boot.cancel();
             }
             if (runner === false) return boot.cancel();
-            const state = asmBlink || bootCompletion || retained ? runner?.state() : null;
+            const state = asmBlink || bootCompletion || retained || boot.queuedRunToken ? runner?.state() : null;
             if (asmBlink || bootCompletion) {
                 if (!state || state.phase === 'error') {
                     throw new Error(state?.message || 'The firmware could not start');
@@ -1243,7 +1263,9 @@ class DebugPanel extends React.Component {
             }
             if (retained && state && state.phase !== 'error' && window.__bwPendingMedia === retained && boot.isCurrent()) {
                 retained.attached = true;
+                retained.lastRunToken ??= retained.stoppedAtRunToken ?? runToken;
             }
+            accepted = state?.phase !== 'error';
             return runner;
         } catch (error) {
             if (!boot.isCurrent()) return boot.cancel();
@@ -1251,7 +1273,11 @@ class DebugPanel extends React.Component {
             bootCompletion.reject(error);
             return false;
         } finally {
-            if (this._mediaBoot === boot) this._mediaBoot = null;
+            if (this._mediaBoot === boot) {
+                const queuedRun = accepted && boot.isCurrent() && boot.queuedRunToken;
+                this._mediaBoot = null;
+                if (queuedRun && queuedRun === this.props.runToken) this.syncProjectTokens({}, true);
+            }
         }
     }
 
@@ -1318,9 +1344,15 @@ class DebugPanel extends React.Component {
     async onGreenFlag () {
         const stopGeneration = this._stopGeneration;
         const runToken = this.props.runToken;
+        const queueWhileAttaching = () => {
+            if (!this._mediaBoot) return false;
+            this._mediaBoot.queuedRunToken = runToken;
+            return true;
+        };
+        if (queueWhileAttaching()) return;
         const {runnerCompilesProjectBlocks, selectDebugTargetKind} = await import(
             /* webpackChunkName: "bw-debug" */ '../../lib/bw-debug/debug-runner.js');
-        if (stopGeneration !== this._stopGeneration || runToken !== this.props.runToken) return;
+        if (stopGeneration !== this._stopGeneration || runToken !== this.props.runToken || queueWhileAttaching()) return;
         const rt = this.props.vm && this.props.vm.runtime;
         const device = String((rt && rt.stc && rt.stc.device) || '').toLowerCase();
         const selectedKind = selectDebugTargetKind(device, this.state.kind);
@@ -1510,6 +1542,7 @@ class DebugPanel extends React.Component {
         this._invalidateHddDownload();
         this._runnerStoppedExplicitly = false;
         const stopGeneration = this._stopGeneration;
+        const runToken = this.props.runToken || 0;
         if (!this._runnerPromise && !this.state.runner) {
             this.setState({ui: {phase: 'attaching', message: ''}});
         }
@@ -1535,7 +1568,10 @@ class DebugPanel extends React.Component {
             if (!ownsStart()) return false;
             const retained = typeof window !== 'undefined' ? window.__bwPendingMedia : null;
             const detail = retained?.type === 'asm' ? this._lastAsmDetail : this._lastMediaDetail;
-            if (!paused && retained && retained.detail === detail) delete retained.stoppedAtRunToken;
+            if (!mediaBoot && !paused && retained && retained.detail === detail) {
+                retained.lastRunToken = runToken;
+                delete retained.stoppedAtRunToken;
+            }
             return runner;
         } catch (error) {
             if (!ownsStart()) return false;
@@ -2007,6 +2043,13 @@ class DebugPanel extends React.Component {
         mediaBoot?.cancel();
     }
 
+    onToolbarStop = () => {
+        const {runToken, onDebuggerStop} = this.props;
+        this.onStop();
+        // Keep this flag stopped even if the panel instance is replaced.
+        onDebuggerStop?.(runToken || 0);
+    };
+
     async onStep () {
         this._invalidateHddDownload();
         (await this.runner()).step('block');
@@ -2416,7 +2459,7 @@ class DebugPanel extends React.Component {
                     <button
                         style={running || paused || busy ? {...BTN, borderColor: '#c0392b', color: '#e74c3c'} : OFF}
                         disabled={!running && !paused && !busy}
-                        onClick={this.onStop}
+                        onClick={this.onToolbarStop}
                         title={this.tx('stop')}
                         aria-label={this.tx('stop')}
                     >{'⏹'}</button>
@@ -3236,6 +3279,7 @@ DebugPanel.propTypes = {
     clockHz: PropTypes.number,
     onRunnerChange: PropTypes.func,
     onRunnerGone: PropTypes.func,
+    onDebuggerStop: PropTypes.func,
     runToken: PropTypes.number,
     runMachineOnFlag: PropTypes.bool,
     projectRunInDebugger: PropTypes.bool,

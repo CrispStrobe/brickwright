@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
+import {setImmediate as nextTurn} from 'node:timers/promises';
+import {createMachineLaunchControl} from '../overlay/scratch-gui/src/lib/bw-machines/machine-launch-control.js';
 import {circuitGalleryExample, normalizeDeviceId} from '../overlay/scratch-gui/src/lib/example-bench.js';
 import {balancedFrom} from './helpers/js-scope.mjs';
 
@@ -17,14 +19,18 @@ const methods = ['loadStarterJourney', 'loadExample', 'loadProgramOnlyStarter'].
     assert.ok(start >= 0);
     const brace = source.indexOf(') {', start) + 2;
     return source.slice(start, brace) + balancedFrom(source, brace, '{', '}');
-}).join('\n');
+});
+const readyStart = source.indexOf('    handleWiredBootReady = (data, board, result) => {');
+assert.ok(readyStart >= 0);
+const readyBody = source.indexOf('{', readyStart);
+methods.push(source.slice(readyStart, readyBody) + balancedFrom(source, readyBody, '{', '}') + ';');
 
 function fixture (options = {}) {
     const events = [];
     const window = {dispatchEvent: event => events.push(event)};
     const host = new Function('window', 'fetch', 'confirmAsync', 'navigator', 'circuitGalleryExample', 'normalizeDeviceId',
-        `return new class {${methods}};`)(window, options.fetch || responses, options.confirm || (() => true),
-        {language: 'en'}, circuitGalleryExample, normalizeDeviceId);
+        'createMachineLaunchControl', `return new class {${methods.join('\n')}};`)(window, options.fetch || responses, options.confirm || (() => true),
+        {language: 'en'}, circuitGalleryExample, normalizeDeviceId, createMachineLaunchControl);
     host.state = {};
     host.load = options.load || (async () => {});
     host.loadExamples = options.catalog || (async () => [wired, lego]);
@@ -61,6 +67,32 @@ for (const stage of ['catalog', 'designer']) {
         assert.equal(host.state.examplesError, null);
     });
 }
+
+test('wired firmware already sent to the debugger keeps the Machines abort signal', async () => {
+    const request = new AbortController();
+    const {host, events, journey} = fixture({fetch: async () => ({ok: true,
+        json: async () => ({parts: [{id: 'cpu', kind: 'z80'}], wires: []})})});
+    host.state.Designer = {supportsWiredExampleBoot: true};
+    host.props = {vm: {runtime: {}}};
+    const pending = journey('wired', {circuitFirmware: {kind: 'z80', slotId: 'rom', bytes: Uint8Array.of(0)},
+        signal: request.signal, isCurrent: () => !request.signal.aborted});
+    try {
+        await nextTurn();
+        assert.ok(host._wiredExample);
+        const board = {};
+        host.handleWiredBootReady(host.state.circuitData, board, {ok: true});
+        const media = events.find(event => event.type === 'bw-machine-media-load')?.detail;
+        assert.equal(media?.wiredZ80Board, board);
+        const control = media.launchControl;
+        assert.equal(control?.signal, request.signal);
+        request.abort();
+        assert.deepEqual(await pending, cancelled);
+        assert.equal(control.cancelled, true);
+        assert.equal(control.signal, null);
+        assert.equal(control.isCurrent, null);
+        assert.equal(host.title, undefined);
+    } finally { request.abort(); }
+});
 
 test('clicking a starter claims ownership before its catalog request completes', async () => {
     const circuit = Promise.withResolvers();

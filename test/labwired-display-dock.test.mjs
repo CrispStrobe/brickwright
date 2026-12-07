@@ -85,11 +85,12 @@ test('microbit mirror keeps debugger visible while other LabWired defaults remai
     assert.equal(calls.length, 2, 'a placed S040 retains its circuit face');
 });
 
-function firmwareFocusFixture () {
+function firmwareFocusFixture (firstStart = null) {
     const displays = [];
     const terminals = [];
     const starts = [];
     const completions = [];
+    const starting = Promise.withResolvers();
     const browser = {
         bwMirrorMachineVideo: payload => displays.push(payload.focusController),
         bwMirrorMachineTerminal: (_session, focus) => {
@@ -105,6 +106,10 @@ function firmwareFocusFixture () {
             state: () => ({phase}),
             async start (options) {
                 starts.push(Boolean(options?.paused));
+                if (firstStart && starts.length === 1) {
+                    starting.resolve();
+                    await firstStart;
+                }
                 phase = options?.paused ? 'paused' : 'running';
                 onChange({phase});
             },
@@ -117,17 +122,22 @@ function firmwareFocusFixture () {
     const startBody = balancedFrom(panel, panel.indexOf(startSignature) + startSignature.length, '{', '}');
     const terminalSignature = '_mountGuestTerminal (runner, ui, preferController = true, focusOnOpen = false, {userRequested = false} = {})';
     const terminalBody = balancedFrom(panel, panel.indexOf(terminalSignature) + terminalSignature.length, '{', '}');
-    const Panel = new Function('window', 'ReactDOM', 'createRunner', 'codeIdeSessionFor', 'createCodeDebugAdapter', `return class {
+    const greenFlag = scopeAfter(panel, 'async onGreenFlag () {').replace(
+        /await import\([\s\S]*?debug-runner\.js'\)/, 'await loadPolicy()');
+    const Panel = new Function('window', 'ReactDOM', 'createRunner', 'loadPolicy', 'codeIdeSessionFor', 'createCodeDebugAdapter', `return class {
         _ownsCodeMedia(detail) ${scopeAfter(panel, '_ownsCodeMedia (detail) {')}
         _onAsmRomReady(e) ${scopeAfter(panel, '_onAsmRomReady (e) {')}
         async _runSketch(detail) ${scopeAfter(panel, '_runSketch (detail) {')}
         async _createRunner(claim) ${createBody}
         async runner() ${scopeAfter(panel, 'async runner () {')}
         ${startSignature} ${startBody}
+        async onGreenFlag() ${greenFlag}
+        syncProjectTokens(prevProps, initial) ${scopeAfter(panel, 'syncProjectTokens (prevProps, initial) {')}
         ${terminalSignature} ${terminalBody}
         async _startRunner(runner, options) ${scopeAfter(panel, '_startRunner (runner, options) {')}
         mirrorRunnerDisplay(runner, keyboardSet) ${scopeAfter(panel, 'mirrorRunnerDisplay (runner, keyboardSet) {')}
-    }`)(browser, {unstable_batchedUpdates: callback => callback()}, createRunner, codeIdeSessionFor, createCodeDebugAdapter);
+    }`)(browser, {unstable_batchedUpdates: callback => callback()}, createRunner,
+        async () => ({runnerCompilesProjectBlocks: () => false, selectDebugTargetKind: () => 'labwired'}), codeIdeSessionFor, createCodeDebugAdapter);
     const open = () => {
         const host = new Panel();
         host.props = {vm: {runtime: {}}};
@@ -161,7 +171,7 @@ function firmwareFocusFixture () {
         await host._onAsmRomReady({detail: browser.__bwPendingMedia.detail});
         return host;
     };
-    return {browser, open, load, reopen, displays, terminals, starts, completions};
+    return {browser, open, load, reopen, displays, terminals, starts, completions, starting: starting.promise};
 }
 
 for (const format of ['firmware', 'avr-sketch']) {
@@ -175,6 +185,18 @@ for (const format of ['firmware', 'avr-sketch']) {
         assert.deepEqual(f.completions, ['resolve']);
     });
 }
+
+test('firmware attachment preserves its original run token across an active replay', async () => {
+    const f = firmwareFocusFixture();
+    const host = f.open();
+    host.props.runToken = 6;
+    const load = f.load(host);
+    host.props.runToken = 7;
+    await load;
+    assert.equal(f.browser.__bwPendingMedia.lastRunToken, 6);
+    await f.reopen();
+    assert.equal(f.browser.__bwPendingMedia.lastRunToken, 6);
+});
 
 test('reopening stopped firmware preserves the pane and attaches paused', async () => {
     const f = firmwareFocusFixture();
@@ -204,4 +226,28 @@ test('the explicit serial widget action can focus the pane after firmware replay
     assert.deepEqual(f.terminals, [true, false]);
     host._mountGuestTerminal(host.state.runner, host.state.ui, true, true, {userRequested: true});
     assert.deepEqual(f.terminals, [true, false, true]);
+});
+
+test('a green flag during compiled firmware attachment starts once the load settles', async () => {
+    const gate = Promise.withResolvers();
+    const f = firmwareFocusFixture(gate.promise);
+    const host = f.open();
+    host.props.runToken = 1;
+    const queued = Promise.withResolvers();
+    const start = host.onStart.bind(host);
+    host.onStart = options => {
+        const run = start(options);
+        if (!options) queued.resolve(run);
+        return run;
+    };
+    const load = f.load(host);
+    await f.starting;
+    host.props.runToken = 2;
+    await host.onGreenFlag();
+    assert.deepEqual(f.starts, [false]);
+    gate.resolve();
+    await load;
+    await queued.promise;
+    assert.deepEqual(f.starts, [false, false]);
+    assert.deepEqual(f.completions, ['resolve']);
 });
