@@ -34,7 +34,8 @@ export function circuitExamplesWithArtwork(examples, records) {
     let any = false;
     const decorated = examples.map(example => {
         const record = records[example.id];
-        const artworkUrl = record?.[0] === example.files?.circuit && galleryArtworkUrl(record?.[1]);
+        const artworkUrl = record?.[0] === (example.artworkSource || example.files?.circuit) &&
+            galleryArtworkUrl(record?.[1]);
         if (!artworkUrl) return example;
         any = true;
         return {...example, artworkUrl};

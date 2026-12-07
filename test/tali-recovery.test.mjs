@@ -202,6 +202,58 @@ test('the wired Tali worksheet follows the extracted board and stops on a circui
     assert.equal(events.length, 2, 'a stale gallery request must never dispatch worksheet media');
 });
 
+test('reattaching the Tali ROM skips the original worksheet, while a fresh Run sends it', async () => {
+    const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/debug-panel.jsx',
+        import.meta.url), 'utf8');
+    const browser = {};
+    const methods = ['async _onMediaLoad (e) {', 'async _bootFromMedia (e) {', '_ownsCodeMedia (detail) {']
+        .map(signature => codeEditorMethod(source, signature)).join('\n');
+    const Panel = new Function('window', 'runTaliRecovery', `return class {${methods}}`)(browser, runTaliRecovery);
+    const sent = [];
+    const images = [];
+    const completions = [];
+    const open = () => {
+        const serialOutput = ["Type 'bye' to exit", ''];
+        const runner = {
+            state: () => ({phase: 'running', serialOutput}),
+            sendSerial (bytes) {
+                sent.push(bytes);
+                serialOutput[serialOutput.length - 1] = '42 . 42  ok';
+                serialOutput.push('');
+            }
+        };
+        return Object.assign(new Panel(), {
+            state: {kind: 'eater6502', ui: {phase: 'idle'}},
+            props: {vm: {runtime: {}}},
+            _teardownRunner () {},
+            _mountGuestTerminal () {},
+            setState (update, done) { Object.assign(this.state, update()); done(); },
+            runner () {
+                images.push(this._bootMedia.bytes);
+                this._runnerPromise = Promise.resolve(runner);
+                return this._runnerPromise;
+            },
+            _startRunner: async () => ({accepted: true})
+        });
+    };
+    const bytes = Uint8Array.of(0xea);
+    const event = {detail: {slotId: 'rom', kind: 'eater6502', bytes,
+        widgets: [{name: 'CRT', source: 'video'}], taliRecovery: parseTaliRecovery('42 .'),
+        bootCompletion: {resolve: () => completions.push('first')}}};
+    browser.__bwPendingMedia = {type: 'media', detail: event.detail};
+    await open()._onMediaLoad(event);
+    await open()._onMediaLoad(event);
+    assert.deepEqual(images, [bytes, bytes]);
+    assert.deepEqual(sent, ['42 .\r']);
+    assert.deepEqual(completions, ['first']);
+
+    const fresh = {detail: {...event.detail, bootCompletion: {resolve: () => completions.push('fresh')}}};
+    browser.__bwPendingMedia = {type: 'media', detail: fresh.detail};
+    await open()._onMediaLoad(fresh);
+    assert.deepEqual(sent, ['42 .\r', '42 .\r']);
+    assert.deepEqual(completions, ['first', 'fresh']);
+});
+
 function wiredTaliFixture () {
     const data = {};
     const originalNets = [];

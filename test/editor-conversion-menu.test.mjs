@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {balancedAfter, scopeAfter} from './helpers/js-scope.mjs';
 import {registerEditorMenuActions, runEditorMenuAction} from '../overlay/scratch-gui/src/lib/editor-menu-actions.js';
-import {isDosSourceLanguage} from '../overlay/scratch-gui/src/lib/code-source-document.js';
+import {codeDocumentConversionRefusal, isDosSourceLanguage} from '../overlay/scratch-gui/src/lib/code-source-document.js';
+import {isCrispBasicPseudocode} from '../overlay/scratch-gui/src/lib/sb3-creator-crispbasic-mode.js';
 import {isAckSourceLanguage} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
@@ -14,10 +15,12 @@ const method = (source, signature, args, bindings = {}) => new Function(...Objec
 // codeMenuActions' from-blocks availability reads the importer's real language predicates
 // (6b2efcbe0 / 914c1cae5: DOS and ACK sources cannot be regenerated from blocks); bind those
 // same imports. Its standaloneBasicProfile() term is only reached for lang 'basic'.
-const MENU_BINDINGS = {isDosSourceLanguage, isAckSourceLanguage};
 // Use the actual supported-language table, not a duplicate list in the test.
 const TWO_WAY = new Set(new Function(`return ${balancedAfter(importer, 'const TWO_WAY = new Set(')}`)());
 const canCompile = method(importer, '    canCompileToBlocks ()', '', {TWO_WAY});
+const supports = method(importer, '    supportsBlockConversion (direction)', 'direction', {
+    TWO_WAY, codeDocumentConversionRefusal, isCrispBasicPseudocode, isDosSourceLanguage, isAckSourceLanguage
+});
 
 test('toolbar and menu share busy, empty, language and supported-ASM availability', () => {
     const host = {state: {busy: false, lang: 'pseudocode'}, activeCode: () => 'say "hello"', canLiftAsm: () => false};
@@ -39,11 +42,12 @@ test('toolbar and menu share busy, empty, language and supported-ASM availabilit
 
 test('conversion menu calls the bound originals and rechecks busy state and hidden ownership', () => {
     const calls = [];
-    const provider = method(importer, '    codeMenuActions ()', '', MENU_BINDINGS);
+    const provider = method(importer, '    codeMenuActions ()', '');
     const host = {props: {isVisible: true}, state: {revealed: true, busy: false, lang: 'pseudocode'},
         _codeFileInput: {current: null}, activeCode: () => 'say "hello"', canLiftAsm: () => false,
         saveCodeFile: () => {}, compile: () => calls.push('compile'), fromBlocks: () => calls.push('generate')};
     host.canCompileToBlocks = () => canCompile.call(host);
+    host.supportsBlockConversion = direction => supports.call(host, direction);
     const unregister = registerEditorMenuActions('test-conversion', () => provider.call(host));
     try {
         assert.equal(runEditorMenuAction('test-conversion', 'to-blocks'), true);
@@ -57,6 +61,29 @@ test('conversion menu calls the bound originals and rechecks busy state and hidd
         assert.equal(runEditorMenuAction('test-conversion', 'from-blocks'), false);
         assert.deepEqual(calls, ['compile', 'generate', 'generate']);
     } finally { unregister(); }
+});
+
+test('unsupported directions are absent from Code menus', () => {
+    const provider = method(importer, '    codeMenuActions ()', '');
+    const host = {props: {isVisible: true}, _codeFileInput: {current: null},
+        state: {revealed: true, lang: 'basic', basicConnectCircuit: true},
+        standaloneBasicProfile: () => false, activeCode: () => 'PRINT 42',
+        canLiftAsm: () => false, canCompileToBlocks: () => true};
+    host.supportsBlockConversion = direction => supports.call(host, direction);
+    assert.deepEqual(Object.keys(provider.call(host)), ['open', 'save']);
+    host.state.basicConnectCircuit = false;
+    assert.ok(provider.call(host)['to-blocks']);
+    assert.ok(provider.call(host)['from-blocks']);
+    host.state.lang = 'micropython';
+    assert.equal(provider.call(host)['to-blocks'], undefined);
+    assert.ok(provider.call(host)['from-blocks']);
+    host.state.lang = 'asm';
+    assert.deepEqual(Object.keys(provider.call(host)), ['open', 'save']);
+    host.canLiftAsm = () => true;
+    assert.ok(provider.call(host)['to-blocks']);
+    assert.equal(provider.call(host)['from-blocks'], undefined);
+    host.state = {...host.state, lang: 'cowgol', codeDocument: {runtime: 'crisplib-circuit'}};
+    assert.deepEqual(Object.keys(provider.call(host)), ['open', 'save']);
 });
 
 test('conversion routing closes Edit and never sends a command from another editor', () => {
@@ -79,8 +106,8 @@ test('text, language and ASM changes refresh conversion availability', () => {
         assert.ok(update.includes(`prevState.${property} !== this.state.${property}`), property);
     }
     assert.match(update, /notifyEditorMenuActions\(\)/);
-    assert.match(menu, /disabled=\{!this\.state\.codeToBlocksAvailable\}/);
-    assert.match(menu, /disabled=\{!this\.state\.codeFromBlocksAvailable\}/);
+    assert.match(menu, /this\.state\.codeToBlocksAvailable && <MenuItem/);
+    assert.match(menu, /this\.state\.codeFromBlocksAvailable && <MenuItem/);
 });
 
 

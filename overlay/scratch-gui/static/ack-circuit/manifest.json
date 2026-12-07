@@ -99,8 +99,8 @@
     },
     {
       "path": "provider.json",
-      "bytes": 51717,
-      "sha256": "8dd82e67b52a770e4978bab1589d6fb7876bc7179bda67123102fd9ca9dfbc08"
+      "bytes": 52467,
+      "sha256": "e0ab0c322561ed65f583042e39d30ef807711add6f545f0f1b07e87ca5a7f856"
     },
     {
       "path": "stage-em-circuit.mjs",
@@ -120,7 +120,7 @@
   ],
   "sources": {
     "crisplib": {
-      "revision": "90a86ba9d56698ac97bb40f0bc336b32d50c4257",
+      "revision": "340bb7145a4202fb2366dbec67f7fb4106eb021d",
       "license": "MIT"
     },
     "ackInterpreter": {
@@ -142,7 +142,7 @@
       "toolchain": "Emscripten 3.1.64"
     },
     "bwBoard": {
-      "revision": "fda9f5d1589c4e955a6492fd4ee61b624eb68a83"
+      "revision": "d3143a8a27cbf2606a4c65054c5c3a529ac72321"
     }
   }
 }

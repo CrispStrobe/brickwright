@@ -559,3 +559,43 @@ testing is deferred.
 node scripts/verify-crisplib-spi-sensors-firmware.mjs /path/to/firmware.hex uno
 node scripts/verify-crisplib-spi-sensors-firmware.mjs /path/to/firmware.hex nano
 ```
+
+## Circuit gallery chip selection
+
+The Circuit gallery contains 31 CrispLib lesson cards with 151 editable
+language variants. The gallery also includes five native W65C22 lesson
+cards. Artwork is generated from the authored circuit files. Choosing
+an alternate chip rewires the fixture and regenerates the source arguments
+for the chosen language.
+
+| Circuit target | Browser replay checks |
+| --- | ---: |
+| Classic Arduino Nano | 110 |
+| Raspberry Pi Pico (RP2040) | 110 |
+| micro:bit breakout | 110 |
+| STM32F030 | 110 |
+| STC89C52RC | 110 |
+
+These 550 checks cover all 20 libraries in all five languages, one
+no-pull-up fault and one PWM Stop case per language on each of the five
+reseated boards. The 3.3 V targets use a bidirectional I²C level shifter
+for PCF8574 and HD44780 and a 74HCT245 logic buffer for MAX7219. A separate replay of
+the actual HD44780 lesson source in all five languages checks `CRISP` and
+`OK` in display memory as well as a successful exit and released pads.
+
+```sh
+CRISPLIB_RESEAT=arduino-nano,pico,microbit,stm32f030,stc89c52rc \
+  node --test --test-name-pattern '^reseated ' scripts/verify-crisplib-circuit.mjs
+CRISPLIB_CHECK_EXAMPLE_SOURCE=1 \
+  node --test --test-name-pattern 'runs the hd44780 Code Examples source' scripts/verify-crisplib-circuit.mjs
+node scripts/verify-circuit-gallery-choices.mjs http://localhost:8617/
+```
+
+### Native Z80 SPI and I²C fixture
+
+All five CP/M builds pass on the explicit 7.3728 MHz latch and buffer
+bench. Each executes two cold boots and one disconnected-MISO replay.
+The register checks and independently sampled bus frames cover all five
+devices. CrispBASIC and CrispLogo use a dedicated 4 KiB stack on this
+fixture. Native gallery delivery remains open.
+[Wiring, build commands, and sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/z80-spi-sensors.md)

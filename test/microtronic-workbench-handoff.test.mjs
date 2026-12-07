@@ -23,6 +23,7 @@ function workbench() {
         class {
             ${obtain(importer, 'selectMicrotronic = event => {')};
             ${obtain(importer, 'updateMicrotronicPart = () => {')};
+            ${obtain(importer, 'runActiveCode = event => {')};
             ${obtain(importer, 'microtronicCodeControl (action) {')}
         }
     ];`)(window);
@@ -109,4 +110,18 @@ test('common Code actions use the current Microtronic program editor', () => {
     assert.deepEqual(clicks, ['input[type="file"]', '[data-microtronic-load]', '[data-microtronic-run-source]']);
     code.machineCodeRoot = {querySelector: () => ({disabled: true, click: () => assert.fail('disabled action ran')})};
     code.microtronicCodeControl('load');
+});
+
+test('the Code green flag keeps the active Microtronic editor as the Run owner', () => {
+    const {code} = workbench();
+    const actions = [];
+    code.props.isVisible = true;
+    code.state = {lang: 'basic', microtronicActive: true,
+        codeDocument: {lang: 'basic', runtime: 'crisplib-circuit'}};
+    code.microtronicCodeControl = action => actions.push(action);
+    code.runCrispLibCircuit = () => assert.fail('an earlier CrispLib document took over the Microtronic run');
+    let prevented = false;
+    code.runActiveCode({detail: {editor: 'code'}, preventDefault() { prevented = true; }});
+    assert.equal(prevented, true);
+    assert.deepEqual(actions, ['run']);
 });

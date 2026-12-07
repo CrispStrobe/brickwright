@@ -428,10 +428,10 @@ class DebugPanel extends React.Component {
         const retained = stashedDetail && stashed?.detail === stashedDetail ? stashed : null;
         const replayPaused = retained?.stoppedAtRunToken !== undefined;
         const restoringMedia = replayPaused || retained?.attached === true;
-        // A stopped replay attaches the image without reopening the original launch request.
-        const launchControl = replayPaused ? null : e.detail?.launchControl;
-        const completion = replayPaused ? null : e.detail?.bootCompletion;
-        const worksheet = !replayPaused && kind === 'eater6502' && e.detail?.taliRecovery;
+        // The accepted image can be restored after its original launch request has settled.
+        const launchControl = restoringMedia ? null : e.detail?.launchControl;
+        const completion = restoringMedia ? null : e.detail?.bootCompletion;
+        const worksheet = !restoringMedia && kind === 'eater6502' && e.detail?.taliRecovery;
         // The boot runner releases its launch-control reference at attachment.
         const worksheetSignal = worksheet ? e.detail.taliRecoverySignal || launchControl?.signal : null;
         const worksheetOwner = worksheet ? e.detail.taliRecoveryIsCurrent || launchControl?.isCurrent : null;
@@ -712,7 +712,7 @@ class DebugPanel extends React.Component {
                 focusController: nextKind !== 'i8086' && !media.keepCircuitView});
             if (nextKind === 'i8086' && !media.keepCircuitView) this._showPcController();
         }
-        const focusWorksheet = Boolean(worksheet) && !restoringMedia;
+        const focusWorksheet = Boolean(worksheet);
         this._mountGuestTerminal(runner, runner.state(),
             focusWorksheet || (!screen && !media.keepCircuitView), focusWorksheet);
         // A declared keyboard widget (source:'keyIn') steers the machine: its

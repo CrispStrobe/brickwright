@@ -26,50 +26,101 @@ try {
     await info.click();
     await page.locator('[data-example-info]').waitFor({state: 'hidden'});
 
-    for (const [id, language, marker] of [
-        ['crisplib-pwm', 'CrispBASIC', 'LED PWM'],
-        ['crisplib-tcs34725', 'ACK EM BASIC', 'TCS34725 color sensor'],
-        ['crisplib-ina219', 'CrispLogo', 'INA219 shunt and bus voltage'],
-        ['crisplib-mpu6050', 'Cowgol', 'MPU6050 motion sample'],
-        ['crisplib-veml7700', 'ACK Pascal', 'VEML7700 light sensor'],
-        ['crisplib-sgp30', 'CrispBASIC', 'SGP30 raw gas readings']
+    for (const [id, language, marker, device, partKind] of [
+        ['crisplib-pwm', 'CrispBASIC', 'LED PWM', 'arduino-nano', 'arduino_nano'],
+        ['crisplib-tcs34725', 'ACK EM BASIC', 'TCS34725 color sensor', 'pico', 'pi_pico'],
+        ['crisplib-ina219', 'CrispLogo', 'INA219 shunt and bus voltage', 'microbit', 'microbit_breakout'],
+        ['crisplib-mpu6050', 'Cowgol', 'MPU6050 motion sample', 'stm32f030', 'stm32f030'],
+        ['crisplib-veml7700', 'ACK Pascal', 'VEML7700 light sensor', 'stc89c52rc', 'mcu'],
+        ['crisplib-sgp30', 'CrispBASIC', 'SGP30 raw gas readings', 'arduino-uno', 'arduino_uno'],
+        ['crisplib-pwm-stop', 'CrispBASIC', 'LED PWM', 'arduino-nano', 'arduino_nano'],
+        ['crisplib-hd44780', 'ACK EM BASIC', 'TEXT$="CRISP"', 'arduino-nano', 'arduino_nano'],
+        ['crisplib-hd44780', 'CrispBASIC', 'FNcllcdtext(lcdPins%, lcdAddress%, backlight%, "CRISP")', 'pico', 'pi_pico']
     ]) {
         const {title, variants} = examples.find(example => example.id === id);
         const {codeExample} = variants.find(variant => variant.label === language);
-        await (await findCircuitGalleryExample(page, id, title.en)).click();
+        const cardTitle = await findCircuitGalleryExample(page, id, title.en);
+        const card = page.locator(`[data-example-id=${JSON.stringify(id)}]:visible`);
+        const artwork = card.locator('[data-example-artwork]');
+        await artwork.scrollIntoViewIfNeeded();
+        await page.waitForFunction(exampleId => {
+            const element = document.querySelector(`[data-example-id="${exampleId}"] [data-example-artwork]`);
+            return element?.complete && element.naturalWidth > 0;
+        }, id);
+        await cardTitle.click();
         const chooser = page.getByRole('dialog', {name: `Open “${title.en}”?`});
-        await chooser.getByText('Chip · Uno', {exact: true}).waitFor();
+        await chooser.getByLabel('Chip', {exact: true}).selectOption(device);
         await chooser.getByLabel('Language').selectOption({label: language});
         await chooser.getByRole('button', {name: 'OK'}).click();
 
         const fixture = JSON.parse(readFileSync(new URL(
             `../overlay/scratch-gui/static/code-examples/${codeExample.circuitPath}`, import.meta.url)));
-        await page.waitForFunction(ids => {
-            const parts = window.__circuit?.board?.getParts()?.map(part => part.id);
-            return ids.every(id => parts?.includes(id));
-        }, fixture.parts.map(part => part.id));
+        await page.waitForFunction(({ids, kind}) => {
+            const parts = window.__circuit?.board?.getParts();
+            return parts?.some(part => part.id === 'uno' && part.kind === kind) &&
+                ids.every(id => parts.some(part => part.id === id));
+        }, {ids: fixture.parts.map(part => part.id).filter(id => id !== 'unoSupply' || !['pico', 'microbit', 'stm32f030'].includes(device)),
+            kind: partKind});
         await page.locator('[data-circuit-panel="examples"]').waitFor({state: 'hidden'});
+        if (id === 'crisplib-pwm' || id === 'crisplib-pwm-stop') {
+            const led = page.locator('wokwi-led:visible').first();
+            await led.waitFor();
+            await page.locator('[class*="green-flag_green-flag"]:visible').first().click();
+            const ledIs = on => page.waitForFunction(expected => [...document.querySelectorAll('wokwi-led')]
+                .some(element => element.getClientRects().length && Boolean(element.value) === expected), on);
+            await ledIs(true).catch(error => { throw new Error(`${id} did not light its LED`, {cause: error}); });
+            if (id === 'crisplib-pwm-stop')
+                await page.locator('[class*="stop-all_stop-all"]:visible').first().click();
+            await ledIs(false);
+        }
+        if (id === 'crisplib-hd44780') {
+            await page.evaluate(() => {
+                window.__galleryLcdText = false;
+                const board = window.__circuit.board;
+                const observe = () => {
+                    const lcd = board.getDeviceState('lcd');
+                    if (lcd?.displayOn && String.fromCharCode(...lcd.ddram.slice(0, 5)) === 'CRISP' &&
+                        String.fromCharCode(...lcd.ddram.slice(42, 44)) === 'OK') {
+                        window.__galleryLcdText = true;
+                        board.offChange(observe);
+                    }
+                };
+                board.onChange(observe);
+            });
+            await page.locator('[class*="green-flag_green-flag"]:visible').first().click();
+            await page.waitForFunction(() => window.__galleryLcdText).catch(error => {
+                throw new Error(`${language} did not write the LCD on ${device}`, {cause: error});
+            });
+        }
         await page.getByRole('tab', {name: 'Code', exact: true}).click();
-        assert.equal(await page.getByTestId('bw-device-select').inputValue(), 'arduino-uno');
+        assert.equal(await page.getByTestId('bw-device-select').inputValue(), device);
         const editor = page.getByTestId('bw-code-editor').locator('.cm-content');
         await editor.getByText(marker, {exact: false}).first().waitFor();
         assert.equal(await page.getByRole('dialog', {name: 'Examples library'}).count(), 0);
-        if (id === 'crisplib-pwm') {
-            const led = page.locator('wokwi-led:visible').first();
-            await led.waitFor();
-            const run = page.getByTestId('bw-crisplib-circuit-run');
-            if (!(await run.isVisible())) {
-                await page.getByTestId('bw-code-actions-trigger').click();
-                await page.getByTestId('bw-crisplib-circuit-run-menu').click();
-            } else {
-                await run.click();
-            }
-            const ledIs = on => page.waitForFunction(expected => [...document.querySelectorAll('wokwi-led')]
-                .some(element => element.getClientRects().length && Boolean(element.value) === expected), on);
-            await ledIs(true);
-            await ledIs(false);
+        if (id === 'crisplib-hd44780') {
+            await page.getByTestId('bw-code-actions-trigger').click();
+            const actions = page.getByTestId('bw-code-actions-menu');
+            assert.equal(await actions.getByRole('button', {name: /(?:To|From) blocks/i}).count(), 0);
+            await page.keyboard.press('Escape');
         }
     }
+
+    await page.getByTestId('bw-code-examples-trigger').click();
+    await page.getByTestId('bw-open-full-example-library').click();
+    const library = page.getByRole('dialog', {name: 'Examples library'});
+    await library.getByText('Targets', {exact: true}).click();
+    const stage = library.getByRole('group', {name: 'Targets'}).getByText('Scratch stage', {exact: true});
+    await stage.waitFor();
+    assert.equal(await stage.evaluate(element => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        return range.getClientRects().length;
+    }), 1);
+    await library.getByTestId('bw-catalog-search').fill('CrispLib LED PWM');
+    const codeCard = library.getByTestId('bw-catalog-card').filter({hasText: 'CrispLib LED PWM'}).first();
+    await codeCard.getByTestId('bw-catalog-item').click();
+    assert.equal(await codeCard.getByTestId('bw-catalog-variant').count(), 5);
+    await library.getByRole('button', {name: 'Close', exact: true}).click();
 
     const {default: index} = await import('../overlay/scratch-gui/examples/index.json', {with: {type: 'json'}});
     const ordinary = index.find(example => example.id === '79-a2-sampler');
@@ -82,7 +133,7 @@ try {
     await chooser.getByRole('button', {name: 'OK'}).click();
     await page.locator('[data-circuit-panel="examples"]').waitFor({state: 'hidden'});
     await page.waitForFunction(() => window.__circuit?.board?.getParts()?.some(part => part.kind === 'stc15_mcu'));
-    console.log('The Circuit gallery opened five CrispLib sensor cards across all five languages and ran the Uno PWM example and selected an alternate 8051 bench.');
+    console.log('Circuit gallery artwork, chip and language choices, PWM Run and Stop, LCD source, Code actions, and alternate 8051 bench passed.');
 } finally {
     await browser.close();
 }

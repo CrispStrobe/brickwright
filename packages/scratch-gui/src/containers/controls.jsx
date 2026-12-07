@@ -19,7 +19,8 @@ class Controls extends React.Component {
             this.props.vm.setTurboMode(!this.props.turbo);
         } else {
             const blocksTab = this.props.codeInFirstTab ? 3 : 0;
-            const intent = {editor: this.props.activeTabIndex === blocksTab ? 'blocks' : null};
+            const intent = {editor: this.props.activeTabIndex === blocksTab ? 'blocks' :
+                this.props.activeTabIndex === 4 ? 'circuit' : null};
             const codeRun = new CustomEvent('bw-run-active-code', {cancelable: true, detail: intent});
             if (!window.dispatchEvent(codeRun)) {
                 recordDiagnostic('controls', 'green flag routed to Code');

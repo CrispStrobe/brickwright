@@ -11,6 +11,7 @@ import {createCrispBasicBrowserServer} from './lib/crispbasic-browser-server.mjs
 import {CRISPBASIC_DESTINATION, packageCrispBasic} from './package-crispbasic.mjs';
 
 import {circuitStopChecks} from '../overlay/scratch-gui/src/lib/code-example-crisplib-bench.js';
+import {crispLibCircuitAvailability} from '../overlay/scratch-gui/src/lib/code-example-crisplib-board.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const require = createRequire(import.meta.url);
@@ -242,6 +243,46 @@ if (process.env.CRISPLIB_CHECK_EXAMPLE_SOURCE) {
                 assert.match(result.text, /CIRCUIT[- ]OK/);
                 assert.doesNotMatch(result.text, /FAILED/);
                 assert.equal(result.released, true);
+                if (device === 'hd44780') assert.deepEqual(result.display, {row1: 'CRISP', row2: 'OK', on: true});
+            });
+        }
+    }
+}
+
+if (process.env.CRISPLIB_RESEAT) {
+    const devices = process.env.CRISPLIB_RESEAT.split(',');
+    for (const target of devices) {
+        for (const bench of [...libraries, 'bus-held']) {
+            if (!crispLibCircuitAvailability().targets.includes(target)) continue;
+            for (const language of languages) {
+                test(`reseated ${target} ${language} exercises ${bench}`, {timeout: 90000}, async () => {
+                    const result = await page.evaluate(([lang, id, device]) =>
+                        window.bench.runBench(lang, id, true, null, device), [language, bench, target]);
+                    assert.equal(result.status, language === 'crispbasic' ? 'completed' : 0, result.text);
+                    assert.match(result.text, /CIRCUIT[- ]OK/);
+                    assert.doesNotMatch(result.text, /FAILED/);
+                    assert.equal(result.powered, false);
+                    assert.equal(result.released, true);
+                    if (bench === 'pcf8574') {
+                        assert.equal(result.expander, 0xfb);
+                        assert.ok(result.expelledLed > 0.0005);
+                    }
+                    if (bench === 'hd44780') assert.deepEqual(result.display, {row1: 'CRISP', row2: 'OK', on: true});
+                    if (bench === 'motor') assert.ok(result.maxVelocity > 1 && result.minVelocity < -1);
+                    if (bench === 'pwm') assert.ok(result.led[0] > 0.0005 && Math.abs(result.led[1]) < 0.00001);
+                    if (bench === 'max7219') assert.deepEqual(result.matrix?.digits, [129, 66, 36, 24, 24, 36, 66, 129]);
+                    if (bench === 'mcp3008') assert.deepEqual(result.adcCodes, [512, 0, 1023, 767, 1023, 512, 0]);
+                    if (bench === 'ssd1306') assert.deepEqual(result.device?.bytes, [24, 36, 66, 129]);
+                });
+            }
+        }
+        for (const language of languages) {
+            test(`reseated ${target} ${language} PWM Stop releases the selected board`, {timeout: 90000}, async () => {
+                const result = await page.evaluate(([lang, device]) => window.bench.stopBench(lang, 'pwm', device),
+                    [language, target]);
+                const {elapsedMs, ...outcome} = result;
+                assert.ok(elapsedMs >= 2 && elapsedMs <= 16, `Unexpected stop time ${elapsedMs} ms`);
+                assert.deepEqual(outcome, {status: 'cancelled', stopped: true, powered: false, released: true});
             });
         }
     }
