@@ -27,3 +27,12 @@ All 20 focused app checks passed with the hosted assembler and SDCC cases
 enabled. On Board candidate 975673ae, 54 Board checks passed and nine
 external-ROM cases were skipped. The tracked mirrors match. The
 application pin is still pending.
+
+Board #850 has landed as 324cb67d. Reconciled the app branch with the
+latest #2438 picker and current main, retaining the live OpenSE BASIC TZX
+test. A new named 128K SNA fixture boots through the manifest and shipping
+runner, reads its aliased bank and publishes a red Controller border. The
+same fixture fails on Brickwright's current pin with an invalid Z80
+header. All 28 focused app tests and 52 Board media tests passed with the
+merged Board revision and the verified OpenSE BASIC ROM. The application
+pin is still on 3fd7c9a9.

@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises';
 import test from 'node:test';
 import {sha256Hex} from '../overlay/scratch-gui/src/lib/bw-machines/activate.js';
 import {libraryMedia} from '../overlay/scratch-gui/src/lib/bw-machines/library-media.js';
+import {newMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/machine-config.js';
 import {readOpenSeMedia} from '../overlay/scratch-gui/src/lib/bw-machines/opense-basic.js';
 import {runMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/run-machine.js';
 import {createDebugRunner} from '../overlay/scratch-gui/src/lib/bw-debug/debug-runner.js';
@@ -244,6 +245,52 @@ test('a .Z80 file of SNA length restores and reads its mounted TZX in the real r
         target.runFor(200_000_000);
         assert.deepEqual(target.readMem('mem', 0x9000, 1), Uint8Array.of(0x42));
         assert.deepEqual([...runner.video().rgba.subarray(0, 4)], [205, 0, 0, 255]);
+    } finally {
+        runner.destroy();
+        if (oldWindow === undefined) delete globalThis.window;
+        else globalThis.window = oldWindow;
+    }
+});
+
+test('a named 128K SNA starts the selected bank and produces Controller video', async () => {
+    // A 128K SNA with bank 5 at both $4000 and $C000 contains six extra
+    // banks. Encode just the fixture bytes so it can also test older readers.
+    const registers = 27;
+    const bankSize = 0x4000;
+    const extension = registers + 3 * bankSize;
+    const snapshot = new Uint8Array(extension + 4 + 6 * bankSize);
+    snapshot[registers] = snapshot[registers + 2 * bankSize] = 2;
+    snapshot.set([0, 0x81, 5, 0], extension);
+    snapshot.set([0xf3, 0x3a, 0, 0xc0, 0x32, 0, 0x60, 0xd3, 0xfe, 0x76], registers + bankSize + 0x100);
+    const config = newMachineConfig({
+        title: '128K snapshot',
+        machine: 'zx128',
+        executionMode: 'functional',
+        bootOrder: ['rom0'],
+        slots: {
+            rom0: {url: 'local-media:rom0.bin'},
+            rom1: {url: 'local-media:rom1.bin'},
+            snapshot: {url: 'local-media:saved.SNA?source=test'}
+        }
+    });
+    const fetcher = ({url}) => ({bytes: url === config.slots.snapshot.url ? snapshot : rom});
+    const {activated, detail} = await runMachineConfig(config, {fetcher, dispatch () {}});
+    assert.equal(detail.spectrum.snapshotFormat, 'sna');
+
+    const oldWindow = globalThis.window;
+    globalThis.window = new EventTarget();
+    const runner = createDebugRunner({targetKind: detail.kind, bootMedia: activated.bootMedia});
+    try {
+        await runner.start({paused: true});
+        assert.equal(runner.state().phase, 'paused', runner.state().message);
+        const target = window.__benchTarget;
+        assert.equal(target.regs().pc, 0x8100);
+        target.run();
+        target.runFor(200_000_000);
+        assert.deepEqual(target.readMem('mem', 0x6000, 1), Uint8Array.of(2));
+        const frame = runner.video();
+        assert.equal(frame.signal, true);
+        assert.deepEqual([...frame.rgba.subarray(0, 4)], [205, 0, 0, 255]);
     } finally {
         runner.destroy();
         if (oldWindow === undefined) delete globalThis.window;
