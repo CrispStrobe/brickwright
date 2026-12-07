@@ -436,6 +436,7 @@ class DebugPanel extends React.Component {
         const worksheetSignal = worksheet ? e.detail.taliRecoverySignal || launchControl?.signal : null;
         const worksheetOwner = worksheet ? e.detail.taliRecoveryIsCurrent || launchControl?.isCurrent : null;
         const stopGeneration = this._stopGeneration;
+        const runToken = this.props?.runToken || 0;
         const ownsLaunch = () => stopGeneration === this._stopGeneration && !worksheetSignal?.aborted && (!worksheetOwner || worksheetOwner()) &&
             (!launchControl || (!launchControl.cancelled && !launchControl.signal?.aborted &&
                 (!launchControl.isCurrent || launchControl.isCurrent())));
@@ -751,7 +752,10 @@ class DebugPanel extends React.Component {
         }
         if (retained && bootState?.phase !== 'error' && window.__bwPendingMedia === retained && boot.isCurrent()) {
             retained.claimed = true;
-            if (started?.accepted !== false) retained.attached = true;
+            if (started?.accepted !== false) {
+                retained.attached = true;
+                retained.lastRunToken ??= retained.stoppedAtRunToken ?? runToken;
+            }
             if (i8086Hardware) retained.i8086Hardware = {kind: i8086Hardware, board: i8086WiredBoard};
         }
         return true;
@@ -943,7 +947,10 @@ class DebugPanel extends React.Component {
             if (pending && this._initialMediaReplay !== pending) return;
             this._initialMediaReplay = null;
             const runToken = this.props.runToken || 0;
-            if (pending?.stoppedAtRunToken === runToken || this._stoppedRunToken === runToken) return;
+            const retained = window.__bwPendingMedia === pending ? pending : null;
+            // Attachment has already handled the original Run. A later flag is still actionable.
+            if (retained?.lastRunToken === runToken || retained?.stoppedAtRunToken === runToken ||
+                this._stoppedRunToken === runToken) return;
             this.syncProjectTokens({}, true);
         };
         if (pendingReplay) {
@@ -1192,6 +1199,7 @@ class DebugPanel extends React.Component {
             !this._runnerStoppedExplicitly && this.state.ui.phase !== 'error') return;
         const vm = this.props?.vm;
         const stopGeneration = this._stopGeneration;
+        const runToken = this.props?.runToken || 0;
         let cancelled = false;
         const boot = {
             isCurrent: () => this._mediaBoot === boot && !cancelled && this.props?.vm === vm &&
@@ -1243,6 +1251,7 @@ class DebugPanel extends React.Component {
             }
             if (retained && state && state.phase !== 'error' && window.__bwPendingMedia === retained && boot.isCurrent()) {
                 retained.attached = true;
+                retained.lastRunToken ??= retained.stoppedAtRunToken ?? runToken;
             }
             return runner;
         } catch (error) {
@@ -1510,6 +1519,7 @@ class DebugPanel extends React.Component {
         this._invalidateHddDownload();
         this._runnerStoppedExplicitly = false;
         const stopGeneration = this._stopGeneration;
+        const runToken = this.props.runToken || 0;
         if (!this._runnerPromise && !this.state.runner) {
             this.setState({ui: {phase: 'attaching', message: ''}});
         }
@@ -1535,7 +1545,10 @@ class DebugPanel extends React.Component {
             if (!ownsStart()) return false;
             const retained = typeof window !== 'undefined' ? window.__bwPendingMedia : null;
             const detail = retained?.type === 'asm' ? this._lastAsmDetail : this._lastMediaDetail;
-            if (!paused && retained && retained.detail === detail) delete retained.stoppedAtRunToken;
+            if (!mediaBoot && !paused && retained && retained.detail === detail) {
+                retained.lastRunToken = runToken;
+                delete retained.stoppedAtRunToken;
+            }
             return runner;
         } catch (error) {
             if (!ownsStart()) return false;
