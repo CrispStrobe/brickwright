@@ -33,7 +33,18 @@ try {
     };
     const selectDevice = async id => {
         await device.selectOption(id);
-        await page.waitForFunction(value => document.querySelector('[data-testid="bw-device-select"]')?.value === value, id);
+        const selector = '[data-testid="bw-device-select"]';
+        const dialog = page.getByTestId('bw-code-target-dialog');
+        const outcome = await page.waitForFunction(({selector, id}) => {
+            if (document.querySelector('[data-testid="bw-code-target-dialog"][open]')) return 'dialog';
+            if (document.querySelector(selector)?.value === id) return 'selected';
+            return false;
+        }, {selector, id});
+        if (await outcome.jsonValue() === 'dialog') {
+            await dialog.getByLabel('Compatible machine').selectOption('rewire');
+            await dialog.getByRole('button', {name: 'Continue', exact: true}).click();
+        }
+        await page.waitForFunction(({selector, id}) => document.querySelector(selector)?.value === id, {selector, id});
     };
     const loadExample = async id => {
         await search.fill(id);
