@@ -255,6 +255,7 @@ export const RISCV_CC_ENDPOINT = process.env.BW_RISCV_CC_ENDPOINT || null;
 export async function requestRiscvCBuild ({source, endpoint = RISCV_CC_ENDPOINT,
     fetchImpl = null, route = 'browser', hostedTarget = 'riscv32-gcc',
     preferHosted = false, signal, lines = false} = {}) {
+    signal?.throwIfAborted();
     // The user CHOOSES the path (a subset that runs with no server, or the full
     // compiler on the service). 'browser' = in-browser shecc.wasm (a C subset,
     // no server); 'server' = the hosted service — full C via native gcc+picolibc
@@ -265,9 +266,12 @@ export async function requestRiscvCBuild ({source, endpoint = RISCV_CC_ENDPOINT,
         try {
             const {compileRiscvC} = await import(
                 /* webpackChunkName: "riscv-cc-wasm" */ 'bw-board/riscv-cc-wasm.js');
+            signal?.throwIfAborted();
             const r = await compileRiscvC(source);
+            signal?.throwIfAborted();
             return riscvImageResult('local-wasm', r.image, r.log);
         } catch (e) {
+            signal?.throwIfAborted();
             // A compile error is the program's — surface it, do not fall through
             // to a service that would reject the same source identically.
             if (e && e.name === 'RiscvCcError' && e.reason === 'compile') {

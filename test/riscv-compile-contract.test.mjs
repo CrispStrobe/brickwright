@@ -161,3 +161,31 @@ test('a hosted compile error becomes a SOURCE-reason route error', async () => {
         () => requestRiscvCBuild({source: 'oops', endpoint: 'https://cc/api', fetchImpl, preferHosted: true}),
         e => { assert.equal(e.reason, 'source'); return true; });
 });
+
+test('the hosted route forwards Stop to the compile request and preserves the cancellation reason', async () => {
+    const controller = new AbortController();
+    const started = Promise.withResolvers();
+    const reason = new Error('Stopped');
+    const pending = requestRiscvCBuild({
+        source: HELLO, route: 'server', endpoint: 'https://x/api', signal: controller.signal,
+        fetchImpl: (_url, {signal}) => {
+            started.resolve(signal);
+            return new Promise((resolve, reject) => {
+                if (!signal) resolve({status: 200, json: async () => okBody()});
+                else signal.addEventListener('abort', () => reject(signal.reason), {once: true});
+            });
+        }
+    });
+    const signal = await started.promise;
+    controller.abort(reason);
+    assert.equal(signal, controller.signal);
+    await assert.rejects(pending, error => error === reason);
+});
+
+test('Stop before a hosted RISC-V build starts prevents the request', async () => {
+    const reason = new Error('Stopped');
+    await assert.rejects(requestRiscvCBuild({
+        source: HELLO, route: 'server', endpoint: 'https://x/api', signal: AbortSignal.abort(reason),
+        fetchImpl: () => assert.fail('an already stopped build reached the service')
+    }), error => error === reason);
+});

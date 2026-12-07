@@ -20,6 +20,7 @@ const signatures = [
     'async applyDeviceSelection (deviceId, {preserveHistory = false, keepCircuit = false, preserveWiring = false,\n        keepPythonDraft = false} = {}) {',
     'syncCodeRunRoute () {',
     'runActiveCode = event => {',
+    '_onExplicitStopCodeRun = () => {',
     'publishBlocksRunError (message) {',
     'setCodeActionPreference (key, selected) {',
     'arduboySourceMismatch (source, device) {',
@@ -129,7 +130,7 @@ function fixture ({device = 'arduboy', code = sketch, dock = 'arduboy', lang = '
     editor.activeCode = () => editor.state.buffers[editor.state.lang] || '';
     editor.hostedCompileC = async (...args) => {
         builds.push(args);
-        return compile?.(args[1], {source: args[0]}) ?? finished[args[1]];
+        return compile?.(args[1], {source: args[0], signal: args[5]}) ?? finished[args[1]];
     };
     editor.runArduboyProgram = (...args) => launches.push(args);
     editor.syncCodeRunRoute();
@@ -183,6 +184,57 @@ test('Blocks green flag can start the native RISC-V profile without selecting it
     assert.equal(program.detail.keepCircuitView, true);
     assert.ok(f.events.every(({type}) => type !== 'bw-settings-change'));
 });
+
+for (const [device, rejects] of [['z80', false], ['riscv32', true]]) {
+    test(`Stop cancels a pending ${device} Blocks build and a late ${rejects ? 'error' : 'image'} cannot interrupt a restart`, async () => {
+        const started = Promise.withResolvers();
+        const restarted = Promise.withResolvers();
+        const first = Promise.withResolvers();
+        const next = Promise.withResolvers();
+        const requests = [];
+        const f = fixture({device, compile: (target, options) => {
+            assert.equal(target, device);
+            requests.push(options);
+            if (requests.length === 1) {
+                started.resolve();
+                return first.promise;
+            }
+            restarted.resolve();
+            return next.promise;
+        }});
+        const runtime = f.vm.runtime;
+        runtime.stc = {device};
+        runtime.targets = [{blocks: {getScripts: () => ['start'], getBlock: () => ({opcode: 'event_whenflagclicked'})}}];
+        runtime.circuitModel = {};
+        runtime.circuitBoard = {getParts: () => [{kind: device}]};
+        f.editor.blinkCircuitConfig = async () => ({ports: [{at: 0, kind: 'latch'}]});
+        f.editor.codeProfileEnvironment = () => ({remoteToolchains: true, riscvHosted: true});
+        f.vm.toJSON = () => '{"targets":[]}';
+        f.editor.lowerBenchBlocks = async () => c;
+        f.events.length = 0;
+        const run = () => f.editor.runActiveCode(new CustomEvent('bw-run-active-code',
+            {cancelable: true, detail: {editor: 'blocks'}}));
+        const old = run();
+        await started.promise;
+        assert.equal(requests[0].signal.aborted, false);
+        f.editor._onExplicitStopCodeRun();
+        assert.equal(requests[0].signal.aborted, true);
+        assert.equal(f.editor.state.busy, false);
+        const replacement = run();
+        await restarted.promise;
+        if (rejects) first.reject(new Error('late compiler error'));
+        else first.resolve(finished[device]);
+        await old;
+        assert.equal(f.editor.state.busy, true);
+        assert.equal(requests[1].signal.aborted, false);
+        assert.equal(f.events.some(({type}) => type === 'bw-asm-rom-ready'), false);
+        assert.equal(f.events.some(({type, detail}) => type === 'bw-blocks-run-error' && detail.message), false);
+        next.resolve(finished[device]);
+        await replacement;
+        assert.equal(f.events.filter(({type}) => type === 'bw-asm-rom-ready').length, 1);
+        assert.equal(f.editor.state.busy, false);
+    });
+}
 
 test('Blocks green flag retains Scratch and reports unavailable native compilers', async () => {
     const f = fixture({device: 'z80'});

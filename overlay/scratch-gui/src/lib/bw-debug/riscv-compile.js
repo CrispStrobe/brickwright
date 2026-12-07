@@ -116,10 +116,12 @@ export function validateResponse (body) {
  * @param {string|null} [req.endpoint]  BASE url; the request goes to `<endpoint>/compile`.
  * @param {object} [req.options]
  * @param {Function} [req.fetchImpl]    injected for tests
+ * @param {AbortSignal} [req.signal]    aborts the hosted request
  * @returns {Promise<{ok:true, image:object, log:?string}|{ok:false, code:string, reason:string}>}
  */
 export async function compileRiscvC ({source, endpoint = null, target = 'riscv32-gcc',
     options = [], fetchImpl = null, signal, lines = false} = {}) {
+    signal?.throwIfAborted();
     if (typeof source !== 'string' || !source.trim()) {
         return refusal('no-source', 'There is no C to compile.');
     }
@@ -149,15 +151,21 @@ export async function compileRiscvC ({source, endpoint = null, target = 'riscv32
             })
         });
     } catch (e) {
+        signal?.throwIfAborted();
         return refusal('service-unreachable',
             `The compile service could not be reached: ${e.message}`);
     }
+    signal?.throwIfAborted();
     if (!res || typeof res.status !== 'number' || res.status < 200 || res.status >= 300) {
         return refusal('service-error', `The compile service answered HTTP ${res && res.status}.`);
     }
     let body;
     try { body = await res.json(); }
-    catch { return refusal('bad-response', 'The compile service returned a body that is not JSON.'); }
+    catch {
+        signal?.throwIfAborted();
+        return refusal('bad-response', 'The compile service returned a body that is not JSON.');
+    }
+    signal?.throwIfAborted();
     return validateResponse(body);
 }
 

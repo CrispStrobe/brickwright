@@ -264,10 +264,8 @@ test('Green Flag and Red Flag reach Circuit Designer even without MCU code', () 
         assert.equal(timers.length, 0, 'the board clear is synchronous and precedes the first VM write');
         calls.length = 0;
         red.call(host, click);
-        assert.deepEqual(calls, ['vm-stop'], 'the stop event is deferred until after the VM stops');
-        assert.equal(timers.length, 1);
-        timers.shift()();
-        assert.deepEqual(calls, ['vm-stop', 'bw-stop-all']);
+        assert.deepEqual(calls, ['vm-stop', 'bw-stop-all'], 'Stop reaches the Circuit in the same turn after the VM stops');
+        assert.equal(timers.length, 0);
         calls.length = 0;
         admit = false;
         green.call(host, click);
@@ -278,6 +276,43 @@ test('Green Flag and Red Flag reach Circuit Designer even without MCU code', () 
     assert.match(source, /runtime\.on\('PROJECT_STOP_ALL', this\.handleVmStopAll\)/);
     assert.match(source, /runtime\.on\('PROJECT_START', this\.handleVmProjectStart\)/);
     assert.match(source, /handleVmProjectStart \(\) \{\s*this\._vmStopPending = false;/);
+});
+
+test('an explicit Circuit Stop consumes its VM notification without a second pin release', async () => {
+    const source = read('overlay/scratch-gui/src/components/tw-pseudocode/circuit-tab.jsx');
+    const window = new EventTarget();
+    let releases = 0;
+    const globals = {window, CustomEvent, releaseCircuitProgramPins: () => { releases++; }};
+    const host = {state: {}, props: {}, setState: update => Object.assign(host.state, update(host.state))};
+    for (const name of ['handleProjectStop', 'handleProjectStart', 'handleSimulationStop',
+        'handleVmStopAll', 'handleVmProjectStart']) {
+        host[name] = executableMethod(source, 'CircuitTab', name, globals);
+    }
+    host.props.vm = {stopAll: () => host.handleVmStopAll()};
+    window.addEventListener('bw-stop-all', () => host.handleProjectStop());
+
+    host.props.vm.stopAll();
+    window.dispatchEvent(new CustomEvent('bw-stop-all'));
+    assert.equal(releases, 1);
+    await Promise.resolve();
+    assert.equal(releases, 1);
+    assert.equal(host.state.stopToken, 1);
+
+    host.handleSimulationStop();
+    await Promise.resolve();
+    assert.equal(releases, 2);
+    assert.equal(host.state.stopToken, 2);
+
+    host.handleVmStopAll();
+    host.handleVmProjectStart();
+    await Promise.resolve();
+    assert.equal(host.state.runToken, 1);
+    assert.equal(host.state.stopToken, 2);
+
+    host.handleVmStopAll();
+    await Promise.resolve();
+    assert.equal(host.state.stopToken, 3);
+    assert.equal(releases, 3);
 });
 
 test('SIM starts the same MCU program path as Green Flag', () => {

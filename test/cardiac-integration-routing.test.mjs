@@ -60,7 +60,7 @@ function routingFixture ({deferState = false, circuitFailure = false, initialCir
                 {parts: [{id: 'current-led', kind: 'led'}], wires: []} : structuredClone(image)
         };
     };
-    const methods = ['activateCardiac', 'activateCp1Circuit', 'loadCardiacExample', 'loadExample', 'selectKim1',
+    const methods = ['activateCardiac', 'activateCp1Circuit', 'loadCardiacExample', 'loadExample', 'loadStarterJourney', 'selectKim1',
         'retireCircuitDebugger'].map(method);
     const fields = ['_onCardiacCodeSelection', '_onCp1CodeSelection'].map(field);
     const host = new Function('window', 'localStorage', 'fetch', 'CustomEvent', ...Object.keys(CardiacProject),
@@ -119,6 +119,16 @@ test('a night-light load uses its newly fetched circuit before React commits pen
     const saved = JSON.parse(fixture.values.get(CARDIAC_WORKSPACE_KEY));
     assert.equal(saved.source, listing);
     assert.equal(saved.inputDeck, '042\n');
+});
+
+test('a wired CARDIAC starter owns both the journey result and its Controller', async () => {
+    const {host, browser, values} = routingFixture();
+    host.loadExamples = async () => [nightLight];
+    let result;
+    await host.loadStarterJourney({detail: {exampleId: nightLight.id, onResult: detail => { result = detail; }}});
+    assert.deepEqual(result, {ok: true});
+    assert.equal(browser.__bwMachineExtracted?.config?.partId, 'new-cardiac');
+    assert.equal(JSON.parse(values.get(CARDIAC_WORKSPACE_KEY)).inputDeck, '042\n');
 });
 
 test('a failed circuit fetch cannot replace the previous CARDIAC draft', async () => {

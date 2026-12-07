@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {codeEditorMethod} from './helpers/code-document-editor.mjs';
+import {circuitGalleryExample} from '../overlay/scratch-gui/src/lib/example-bench.js';
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const tab = read('overlay/scratch-gui/src/components/tw-pseudocode/circuit-tab.jsx');
@@ -38,8 +39,8 @@ function cp1Loader (applyControllerLayout = async () => false) {
         return {ok: true, text: async () => read(`overlay/scratch-gui/${path}`)};
     };
     const Event = class { constructor(type, {detail} = {}) { Object.assign(this, {type, detail}); } };
-    Object.assign(host, new Function('window', 'localStorage', 'fetch', 'CustomEvent', 'normalizeDeviceId',
-        `return {${activate}, ${retire}, ${loadExample}};`)(window, localStorage, fetch, Event, value => value));
+    Object.assign(host, new Function('window', 'localStorage', 'fetch', 'CustomEvent', 'normalizeDeviceId', 'circuitGalleryExample',
+        `return {${activate}, ${retire}, ${loadExample}};`)(window, localStorage, fetch, Event, value => value, circuitGalleryExample));
     const load = (entry, data) => {
         circuit = {wires: [], ...data};
         return host.loadExample({...entry, files: {...entry.files, circuit: 'bench.json'}}, {circuitOnly: true});

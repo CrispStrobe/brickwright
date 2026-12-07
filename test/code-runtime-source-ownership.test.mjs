@@ -299,7 +299,7 @@ test('an already queued completion cannot clear a request started before React a
 // Integrate the actual component run methods with the actual session service.
 // Only the worker transport and clock are fake here; Python/JS is not evaluated.
 const runSignatures = [
-    'async run () {', 'stopCodeRun () {', 'disposeCodeRun () {',
+    'async run () {', 'stopCodeRun () {', '_onExplicitStopCodeRun = () => {', 'disposeCodeRun () {',
     'pythonProfiles (target = this.currentDevice()) {',
     'submitCodeInput (event, expectedInput = this.state.codeInput) {', 'bindCodeStopRuntime () {',
     'componentDidUpdate (prevProps, prevState) {', 'syncCodeRunRoute () {', 'syncMicrobitSensorSource () {',
@@ -699,7 +699,7 @@ test('unmount disposes a pending runtime load and removes both Stop listeners', 
     assert.equal(f.editor._codeRunRequest, null);
     assert.equal(f.sessions[0].disposals, 1);
     assert.equal(oldRuntime.listeners.has('PROJECT_STOP_ALL'), false);
-    assert.ok(f.windowEvents.some(event => event.name === 'bw-stop-all' && event.callback === f.editor._onStopCodeRun));
+    assert.ok(f.windowEvents.some(event => event.name === 'bw-stop-all' && event.callback === f.editor._onExplicitStopCodeRun));
     const current = {...f.editor.state};
     f.sessions[0].options.onOutput('unmounted output');
     f.sessions[0].options.onInput(null);
@@ -718,6 +718,23 @@ test('project Stop reaches the owned console session', async context => {
     await pending;
     assert.equal(f.sessions[0].stops, 1);
     assert.equal(f.editor.state.running, false);
+});
+
+test('a VM lifecycle stop leaves a pending compiler to the explicit Stop action', context => {
+    const {editor} = runFixture(context);
+    const controller = new AbortController();
+    const build = editor._codeBuild = {controller, running: true};
+    editor.state = {...editor.state, busy: true, running: true, status: 'Building'};
+    editor.bindCodeStopRuntime();
+    editor.props.vm.runtime.listeners.get('PROJECT_STOP_ALL')();
+    assert.equal(editor._codeBuild, build);
+    assert.equal(controller.signal.aborted, false);
+    editor._onExplicitStopCodeRun();
+    assert.equal(editor._codeBuild, null);
+    assert.equal(controller.signal.aborted, true);
+    assert.equal(editor.state.busy, false);
+    assert.equal(editor.state.running, false);
+    assert.equal(editor.state.status, '');
 });
 
 test('the existing Pico dispatch is retained instead of silently starting a console worker', async context => {
