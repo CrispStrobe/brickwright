@@ -2,9 +2,10 @@
 
 // Use the panel's actual file import, which updates its editable draft and
 // keeps the simulator state untouched until the panel's normal Run or Load.
-export function watchTrainerExamples (root, machine, extension) {
+export function watchTrainerExamples (root, machine, extension, partId) {
     const load = event => {
-        if (event.detail?.machine !== machine || typeof event.detail.source !== 'string') return;
+        if (event.detail?.machine !== machine || typeof event.detail.source !== 'string' ||
+            (partId && event.detail.partId !== partId)) return;
         const input = root.current?.querySelector('input[type="file"]');
         if (!input) return;
         const {id, source} = event.detail;

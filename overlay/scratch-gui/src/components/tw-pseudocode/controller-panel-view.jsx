@@ -11,7 +11,7 @@ import MachineTerminal from './machine-terminal.jsx';
 import {kim1T} from '../../lib/bw-machines/kim1-l10n.js';
 import {browserLocale, makeT} from '../../lib/bw-i18n.js';
 import {activateUndoSurface, notifyUndoState, registerUndoSurface} from '../../lib/global-undo.js';
-import {addAceKimFace, isAceKimFace, addCardiacFace, addKim1Face, addKim1VideoFace, addMicrotronicFace, isCardiacFace, isKim1Face, isKim1VideoFace, isMicrotronicFace, MACHINE_WIDGET_HEIGHT} from '../../lib/controller-machine-faces.js';
+import {addAceKimFace, isAceKimFace, addCardiacFace, addKim1Face, addKim1VideoFace, addMicrotronicFace, isCardiacFace, isKim1Face, isKim1VideoFace, isMicrotronicFace, isMicrotronicFaceBound, MACHINE_WIDGET_HEIGHT} from '../../lib/controller-machine-faces.js';
 import {LOGIKUS_LAMP_WIDGETS, LOGIKUS_SWITCH_WIDGETS, LOGIKUS_TEST_WIDGET} from '../../lib/logikus/controller-bridge.js';
 import SpikePortMonitor from './spike-port-monitor.jsx';
 import {CONSOLE_6502_CHANGED, isConsoleMonitor, sendConsoleLine} from '../../lib/bw-debug/console-6502.js';
@@ -1862,13 +1862,15 @@ class ControllerPanelView extends React.Component {
         const panel = this._getPanel();
         const mode = panel.mode;
         const {cp1WidgetSlot, cardiacWidgetSlot, aceKimMachine} = this.props;
-        const widgets = panel.getWidgets().filter(widget => cardiacWidgetSlot || !isCardiacFace(widget));
+        const microtronicParts = (this.props.board?.parts || []).filter(part => part.kind === 'busch-microtronic');
+        const widgets = panel.getWidgets().filter(widget =>
+            (cardiacWidgetSlot || !isCardiacFace(widget)) &&
+            (mode === 'edit' || !isMicrotronicFace(widget) || isMicrotronicFaceBound(widget, microtronicParts)));
         const logikusLabel = /^de/i.test(this.props.locale || '') ? 'Logikus-Labor' : 'Logikus Lab';
         const cardiacWidget = widgets.find(isCardiacFace);
         const kimParts = (this.props.board?.parts || []).filter(part => part.kind === 'kim-1');
         const german = /^de/i.test(this.props.locale || '');
         const sendLogikus = (type, detail) => window.dispatchEvent(new CustomEvent(`bw-logikus-${type}`, {detail}));
-        const microtronicParts = (this.props.board?.parts || []).filter(part => part.kind === 'busch-microtronic');
         const machineChoices = [
             ...microtronicParts.map(part => ({
                 label: microtronicParts.length > 1 ? `Busch Microtronic · ${part.id}` : 'Busch Microtronic',
@@ -2176,7 +2178,8 @@ class ControllerPanelView extends React.Component {
                                 key={w.name}
                                 widget={w}
                                 fitCanvas={widgets.length === 1 && w.layout.x === 8 && w.layout.y === 8 && !w.layout.w &&
-                                    ((isCardiacFace(w) && w.layout.h === MACHINE_WIDGET_HEIGHT) || isAceKimFace(w))}
+                                    (((isCardiacFace(w) || isMicrotronicFace(w)) && w.layout.h === MACHINE_WIDGET_HEIGHT) ||
+                                        isAceKimFace(w))}
                                 mode={mode}
                                 selected={mode === 'edit' && this.state.selected === w.name}
                                 snap={v => this._snap(v)}
@@ -2207,7 +2210,7 @@ class ControllerPanelView extends React.Component {
                                             w === cardiacWidget && cardiacWidgetSlot ?
                                             <div ref={cardiacWidgetSlot} data-cardiac-widget-slot
                                                 style={{flex: 1, minHeight: 0, overflow: 'auto', scrollbarWidth: 'thin'}} /> :
-                                            isMicrotronicFace(w) && microtronicParts.some(part => part.id === w.config.partId) ?
+                                            isMicrotronicFaceBound(w, microtronicParts) ?
                                                 <div style={{flex: 1, minHeight: 0, overflow: 'auto', scrollbarWidth: 'thin'}}>
                                                     <React.Suspense fallback={null}>
                                                         <MicrotronicSurface vm={this.props.vm} partId={w.config.partId}

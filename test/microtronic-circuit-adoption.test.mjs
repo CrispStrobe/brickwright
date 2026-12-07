@@ -105,3 +105,20 @@ test('the one-hertz terminal reaches the program only through an authored wire',
             'CLOCK is an independent terminal, with IN4 representing bit weight 8');
     }
 });
+
+test('the published wired I/O gallery circuit starts with its listing and drives its wired LEDs', () => {
+    const source = new URL('../overlay/scratch-gui/examples/busch-microtronic-wired-io/circuit.json', import.meta.url);
+    const circuit = Circuit.fromJSON(JSON.parse(readFileSync(source, 'utf8')));
+    assert.equal(circuit.wires.length, 25);
+    const board = circuit.board;
+    const state = () => board.getDeviceState('microtronic');
+    assert.deepEqual(state().program.slice(0, 3), [0xFD0, 0xFE0, 0xC00]);
+    board.setDeviceControl('microtronic', 'run', 0);
+    circuit.setControl('input1', 1);
+    circuit.setControl('input3', 1);
+    circuit.advanceTo(350n * MS);
+    assert.equal(state().output & 7, 5);
+    assert.ok(circuit.ledBrightness('lamp1') > 0.01);
+    assert.ok(circuit.ledBrightness('lamp2') < 0.01);
+    assert.ok(circuit.ledBrightness('lamp3') > 0.01);
+});

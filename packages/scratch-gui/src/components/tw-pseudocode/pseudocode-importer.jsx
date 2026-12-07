@@ -1912,9 +1912,12 @@ class PseudocodeImporter extends React.Component {
     }
 
     runActiveCode = event => {
-        if (!this.props.isVisible || this.state.cardiacActive || this.state.cp1Active ||
-            this.state.kim1Active || this.state.microtronicActive) return;
+        if (!this.props.isVisible || this.state.cardiacActive || this.state.cp1Active || this.state.kim1Active) return;
         event.detail.editor = 'code';
+        if (this.state.microtronicActive) {
+            event.preventDefault();
+            return this.microtronicCodeControl('run');
+        }
         const {lang, busy, running} = this.state;
         const device = this.codeDevice();
         const committed = this._committedCodeRun;
@@ -3793,6 +3796,10 @@ class PseudocodeImporter extends React.Component {
 
     codeMenuActions () {
         if (this._unmounted || !this.props.isVisible || !this.state.revealed) return null;
+        if (this.state.microtronicActive) return {
+            open: {label: this.L.openFile, location: 'file', enabled: Boolean(this.machineCodeRoot),
+                run: () => this.microtronicCodeControl('open')}
+        };
         return {
             open: {label:'Open code file…',location:'file',
                 enabled: !this.state.busy && !!this._codeFileInput.current,
@@ -5010,13 +5017,34 @@ ${pseudo}`;
     }
 
     selectMicrotronic = event => {
-        const partId = event.detail?.partId || this.state.microtronicPartId;
-        if (partId) this.setState({microtronicPartId: partId, microtronicActive: true,
+        const runtime = this.props.vm?.runtime;
+        const selection = event?.detail;
+        const partId = selection?.partId || this.state.microtronicPartId;
+        const board = runtime?.circuitBoard;
+        const part = runtime?.circuitModel?.getPart?.(partId);
+        if (!partId || part?.kind !== 'busch-microtronic' || !board?.getDeviceState?.(partId) ||
+            (selection?.board && (selection.board !== board || selection.part !== part))) return false;
+        if (runtime.bwMicrotronicSelection === selection) delete runtime.bwMicrotronicSelection;
+        this.setState({microtronicPartId: partId, microtronicActive: true,
             cp1Active: false, cardiacActive: false, kim1Active: false});
+        return true;
     };
 
+    microtronicCodeControl (action) {
+        const selector = {open: 'input[type="file"]', load: '[data-microtronic-load]',
+            run: '[data-microtronic-run-source]'}[action];
+        const control = this.machineCodeRoot?.querySelector(`[data-microtronic-view="code"] ${selector}`);
+        if (control && !control.disabled) control.click();
+    }
+
     updateMicrotronicPart = () => {
-        const parts = this.props.vm?.runtime?.circuitBoard?.getParts?.() || [];
+        const runtime = this.props.vm?.runtime;
+        const selection = runtime?.bwMicrotronicSelection;
+        if (selection) {
+            if (this.selectMicrotronic({detail: selection})) return;
+            delete runtime.bwMicrotronicSelection;
+        }
+        const parts = runtime?.circuitBoard?.getParts?.() || [];
         const partId = parts.find(part => part.kind === 'busch-microtronic')?.id || null;
         if (this.state.microtronicPartId !== partId) this.setState({
             microtronicPartId: partId, ...(partId ? {} : {microtronicActive: false})
@@ -10470,7 +10498,9 @@ ${document.code}` : document.code;
 
     async openTrainerCodeExample (example) {
         const trainer = example.language;
-        const partId = trainer === 'kim1' ? this.state.kim1PartId : this.state.microtronicPartId;
+        const microtronicPartId = () => this.props.vm?.runtime?.circuitBoard?.getParts?.()
+            ?.find(part => part.kind === 'busch-microtronic')?.id;
+        const partId = trainer === 'kim1' ? this.state.kim1PartId : microtronicPartId();
         const loadBench = id => new Promise((resolve, reject) => {
             window.dispatchEvent(new CustomEvent('bw-start-journey', {detail: {
                 id: `code-example:${id}`, exampleId: id, mode: 'circuit-only',
@@ -10489,10 +10519,13 @@ ${document.code}` : document.code;
             return true;
         }
         if (!partId && !await loadBench(trainer === 'kim1' ? 'kim1-wired-io' : 'busch-microtronic-wired-io')) return;
-        const id = trainer === 'kim1' ? this.state.kim1PartId : this.state.microtronicPartId;
+        const id = trainer === 'kim1' ? this.state.kim1PartId : microtronicPartId();
         if (!id) throw new Error('Open the trainer in Circuit before loading this program.');
+        const runtime = this.props.vm?.runtime;
+        const board = runtime?.circuitBoard;
+        const part = trainer === 'microtronic' ? runtime?.circuitModel?.getPart(id) : null;
         if (trainer === 'kim1') this.selectKim1({detail: {partId: id}});
-        else this.selectMicrotronic({detail: {partId: id}});
+        else if (!this.selectMicrotronic({detail: {partId: id, board, part}})) return;
         // The trainer and its file input are mounted lazily after selection.
         const root = await new Promise(resolve => {
             const ready = () => this.machineCodeRoot?.querySelector(`[data-${trainer}-view="code"] input[type="file"]`);
@@ -10503,9 +10536,11 @@ ${document.code}` : document.code;
             const timer = setTimeout(() => done(null), 8000);
             observer.observe(document.body, {childList: true, subtree: true});
         });
-        if (!root || this._unmounted) return;
+        if (!root || this._unmounted || (trainer === 'microtronic' &&
+            (!this.state.microtronicActive || runtime !== this.props.vm?.runtime ||
+                board !== runtime?.circuitBoard || part !== runtime?.circuitModel?.getPart(id)))) return;
         window.dispatchEvent(new CustomEvent('bw-trainer-code-example',
-            {detail: {machine: example.machine, id: example.id, source: example.source}}));
+            {detail: {machine: example.machine, partId: id, id: example.id, source: example.source}}));
         return true;
     }
 
@@ -11486,6 +11521,19 @@ ${document.code}` : document.code;
                         </details>
                     </div>
                 </>}
+                {machine === 'microtronic' && <div data-code-menu-group role="group" aria-label={this.L.actionFiles}>
+                    {[
+                        ['open', 'open', this.L.openFile],
+                        ['load', 'chip', pickLocale(this.props.locale) === 'de' ? 'Programm laden' : 'Load program'],
+                        ['run', 'run', this.L.run]
+                    ].map(([action, icon, label]) => <button key={action} type="button" data-overflow-action style={item}
+                        data-testid={`bw-microtronic-code-${action}`} onClick={() => {
+                            this.microtronicCodeControl(action);
+                            this.setState({actionsOpen: false});
+                        }}>
+                        <Icon name={icon} />{label}
+                    </button>)}
+                </div>}
                 {!machine && <>
                     <div data-code-menu-group role="group" aria-label={this.L.actionFiles}>
                     <label data-overflow-action style={item} title={this.L.openFileTitle(`${CODE_ACCEPT},${IMPORT_ACCEPT}`)}
@@ -12623,9 +12671,9 @@ ${document.code}` : document.code;
         if (!machine) primary.download.push({id: 'source', label: this.L.saveFile, action: this.saveCodeFile});
         if (machine === 'cp1') primary.download.push({id: 'cp1-listing', label: german ? 'CP1-Listing' : 'CP1 listing',
             action: () => window.dispatchEvent(new CustomEvent('bw-cp1-export-request'))});
-        const trainerRun = {kim1: '[data-kim1-run-source]', microtronic: '[data-microtronic-run-source]'}[machine];
-        if (trainerRun) primary.run.push({id: machine, label: `${this.L.run} ${machineLabel}`,
-            action: () => this.machineCodeRoot?.querySelector(trainerRun)?.click()});
+        if (machine === 'kim1' || machine === 'microtronic') primary.run.push({id: machine, label: `${this.L.run} ${machineLabel}`,
+            action: () => machine === 'microtronic' ? this.microtronicCodeControl('run') :
+                this.machineCodeRoot?.querySelector('[data-kim1-run-source]')?.click()});
         if (machine === 'cardiac') primary.download.push({id: 'cardiac-listing', label: german ? 'CARDIAC-Listing' : 'CARDIAC listing',
             action: () => window.dispatchEvent(new CustomEvent('bw-cardiac-export-request'))});
         if (this.state.lang === 'nqc' && this.activeCode().trim()) {

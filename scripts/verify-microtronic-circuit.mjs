@@ -153,16 +153,20 @@ try {
     assert.equal(placed.sameBoard, true, 'The panel must observe the host-owned circuit Board');
     pass('Palette placement and Add Widget expose the Microtronic’s 24-key front panel');
 
-    const selectCode = async () => {
+    const selectCode = async (selectTrainer = true) => {
         await page.getByRole('tab', {name: 'Code', exact: true}).click();
-        await page.getByTestId('bw-code-microtronic-tab').click();
+        if (selectTrainer) await page.getByTestId('bw-code-microtronic-tab').click();
         const code = page.locator('[data-microtronic-view="code"]:visible');
         await code.locator('.cm-content').waitFor();
         return code;
     };
+    const codeAction = async action => {
+        await page.getByTestId('bw-code-actions-trigger').click();
+        await page.getByTestId(`bw-microtronic-code-${action}`).click();
+    };
     let code = await selectCode();
     await typeIntoEditor(page, '00: 1A0\n01: FE0\n02: F00');
-    await code.locator('[data-microtronic-run-source]').click();
+    await codeAction('run');
     await waitForProgram(firstId, {output: 10, pc: 2, running: false});
     assert.equal(await panel.locator('[data-microtronic-bit="OUT2"]').getAttribute('data-high'), 'true');
     assert.equal(await panel.locator('[data-microtronic-bit="OUT4"]').getAttribute('data-high'), 'true');
@@ -170,15 +174,16 @@ try {
 
     const accepted = (await snapshot(firstId)).source;
     await typeIntoEditor(page, '00: WRONG');
-    await code.locator('[data-microtronic-load]').click();
+    await codeAction('load');
     await code.getByRole('alert').waitFor();
     assert.equal((await snapshot(firstId)).source, accepted, 'Invalid text must not replace the accepted program');
-    await code.getByLabel('Microtronic program file', {exact: true}).setInputFiles({
+    const [programFile] = await Promise.all([page.waitForEvent('filechooser'), codeAction('open')]);
+    await programFile.setFiles({
         name: 'microtronic-echo.mic', mimeType: 'text/plain', buffer: Buffer.from('FD0\nFE0\nC00')
     });
     await code.locator('.cm-content').filter({hasText: 'C00'}).waitFor();
     assert.equal(await code.locator('.cm-content').innerText(), 'FD0\nFE0\nC00');
-    await code.locator('[data-microtronic-load]').click();
+    await codeAction('load');
     assert.equal(await code.getByRole('alert').count(), 0);
     pass('Program file input works and an invalid draft leaves the accepted program intact');
 
@@ -191,6 +196,10 @@ try {
     panel = page.locator('[data-microtronic-panel="microtronic"][data-microtronic-view="front"]:visible');
     await panel.waitFor();
     await page.waitForFunction(() => window.__circuit?.board?.getDeviceState?.('microtronic'));
+    code = await selectCode(false);
+    assert.match(await code.locator('.cm-content').innerText(), /FD0[\s\S]*FE0[\s\S]*C00/);
+    await circuitTab.click();
+    pass('The wired example opens the Microtronic program in Code on the first attempt');
     const example = await snapshot('microtronic');
     assert.equal(example.wireCount, 25, 'The example must load all switch, LED and CLOCK wires');
     await panel.locator('[data-microtronic-action="run"]').click();
@@ -264,7 +273,7 @@ try {
     const beforeDraftTick = await snapshot('microtronic');
     await waitForElapsed(beforeDraftTick.tNs, 300_000_000n);
     assert.equal(await code.locator('.cm-content').innerText(), draft);
-    await code.locator('[data-microtronic-run-source]').click();
+    await codeAction('run');
     await waitForProgram('microtronic', {output: 11, pc: 2, running: false});
     pass('Unloaded editor text survives live rerenders and Run executes the retained draft');
 
@@ -278,7 +287,7 @@ try {
     await writeFile(path.join(output, 'saved-circuit.json'), savedBytes);
     code = await selectCode();
     await typeIntoEditor(page, 'F00');
-    await code.locator('[data-microtronic-load]').click();
+    await codeAction('load');
     assert.equal((await snapshot('microtronic')).program[0], 0xF00, 'The load check must restore a genuinely different program');
     await circuitTab.click();
     await page.getByText('File', {exact: true}).first().click();

@@ -832,6 +832,7 @@ class CircuitTab extends React.Component {
         this._stopWatchingRf?.();
         this.galleryArtworkRequest = null;
         this._galleryExampleRequest = null;
+        this._cancelMicrotronicExample?.();
         // A coupled clock owner can retire its board during stop. Release held
         // inputs while their original runner is still alive.
         this.releaseEsp32S040Input();
@@ -1916,6 +1917,7 @@ class CircuitTab extends React.Component {
     }
 
     _cancelPendingExamples = () => {
+        this._cancelMicrotronicExample?.();
         this._galleryExampleRequest = null;
         const pending = this._wiredExample;
         this._wiredExample = null;
@@ -2309,6 +2311,46 @@ class CircuitTab extends React.Component {
         });
     }
 
+    loadMicrotronicExampleCircuit (partId, nextState, isCurrent) {
+        const runtime = this.props.vm?.runtime;
+        if (!runtime) return Promise.reject(new Error('The circuit runtime is unavailable.'));
+        const previousPart = runtime.circuitModel?.getPart(partId);
+        return new Promise((resolve, reject) => {
+            let settled = false;
+            const finish = (loaded, error) => {
+                if (settled) return;
+                settled = true;
+                clearTimeout(timeout);
+                window.removeEventListener('bw-board-ready', onBoardReady);
+                if (this._cancelMicrotronicExample === cancel) this._cancelMicrotronicExample = null;
+                if (error) reject(error);
+                else resolve(loaded);
+            };
+            const cancel = () => finish(false);
+            const ready = () => {
+                if (settled) return;
+                if (!isCurrent() || this.props.vm?.runtime !== runtime) return cancel();
+                const board = runtime.circuitBoard;
+                const model = runtime.circuitModel;
+                const part = model?.getPart(partId);
+                if (this.state.circuitData !== nextState.circuitData || part === previousPart ||
+                    model?.board !== board || part?.kind !== 'busch-microtronic' || !board?.getDeviceState?.(partId)) return;
+                // Code can mount after Circuit. Carry the live board and part rather than a reusable id alone.
+                const selection = {board, part, partId};
+                runtime.bwMicrotronicSelection = selection;
+                finish(true);
+                window.dispatchEvent(new CustomEvent('bw-microtronic-selected', {detail: selection}));
+            };
+            // Designer can publish the board before its circuit model on the same React commit.
+            const onBoardReady = () => queueMicrotask(ready);
+            const timeout = setTimeout(() => isCurrent() ?
+                finish(false, new Error('The Microtronic circuit did not become ready.')) : cancel(), 15000);
+            this._cancelMicrotronicExample = cancel;
+            window.addEventListener('bw-board-ready', onBoardReady);
+            this.setState(nextState, ready);
+        });
+    }
+
     async loadExample (ex, opts) {
         const cancelled = {ok: false, cancelled: true};
         if (opts?.isCurrent?.() === false || opts?.canStart?.() === false) return cancelled;
@@ -2351,6 +2393,7 @@ class CircuitTab extends React.Component {
         // that need loading. The gate must be the file, not the tag.
         const hasProgram = !(opts && opts.circuitOnly) && !ex.files?.cp1 && !!(ex.files && ex.files.program);
         const request = {};
+        this._cancelMicrotronicExample?.();
         this._galleryExampleRequest = request;
         let admitted = false;
         const isCurrent = () => this._galleryExampleRequest === request && opts?.isCurrent?.() !== false &&
@@ -2475,7 +2518,6 @@ class CircuitTab extends React.Component {
                             detail: {data: serializeControllerPanel(panel)}
                         }));
                     }
-                    window.dispatchEvent(new CustomEvent('bw-microtronic-selected', {detail: {partId: microtronicPart.id}}));
                 }
                 if (!opts?.keepCircuitView && (applied || ex.files?.cp1 || kim1Part || microtronicPart)) {
                     this.showControllerDock();
@@ -2576,7 +2618,9 @@ class CircuitTab extends React.Component {
                 ].filter(Boolean).join(' ') || null
             };
             if (kim1Tape) await this.loadKim1TapeCircuit(circuitData, kim1Part.id, kim1Tape, nextState);
-            else if (directMedia) await new Promise(resolve => this.setState(nextState, resolve));
+            else if (microtronicPart) {
+                if (!await this.loadMicrotronicExampleCircuit(microtronicPart.id, nextState, isCurrent)) return cancelled;
+            } else if (directMedia) await new Promise(resolve => this.setState(nextState, resolve));
             else this.setState(nextState);
             if (directMedia && isCurrent()) {
                 window.dispatchEvent(new CustomEvent('bw-machine-media-load', {detail: directMedia}));
