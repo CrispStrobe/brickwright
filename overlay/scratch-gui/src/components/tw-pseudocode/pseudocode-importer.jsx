@@ -10511,13 +10511,13 @@ ${document.code}` : document.code;
         const build = this.beginCodeBuild(() => this.activeCode());
         if (!build) return;
         this._codeBuild.stopOnCodeStop = true;
-        this.setState({busy: true, status: this.L.basicC99Compiling, output: null, basicDiagnostic: null});
+        this.setState({busy: true, status: this.L.basicEmCompiling('OpenSE BASIC'), output: null, basicDiagnostic: null});
         try {
             const tape = await compileOpenSeBasic(source, build.signal);
             if (!build.current()) { build.finish(); return; }
             if (download) {
                 await downloadBlob('open-se-basic.tap', new Blob([tape], {type: 'application/octet-stream'}),
-                    {allowBrowserShare: false});
+                    {allowBrowserShare: false, isCurrent: build.current});
             } else {
                 const item = libraryMedia.find(entry => entry.id === 'opense-basic');
                 const {config, fetcher} = await readOpenSeMedia(item, [undefined, new File([tape], 'editor.tap')],
