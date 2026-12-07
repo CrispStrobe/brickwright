@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Verify that Lite's exact vendored bw-board commit has green upstream evidence.
+ * Verify that Brickwright's exact vendored bw-board commit has green upstream evidence.
  *
  * This deliberately reads GitHub's run record instead of re-running the large
  * vector and program corpora. It belongs in networked CI/release builds, not in
@@ -69,7 +69,7 @@ async function githubJson(url, {
     const headers = {
         accept: 'application/vnd.github+json',
         'x-github-api-version': '2022-11-28',
-        'user-agent': 'brickwright-lite-bw-board-evidence'
+        'user-agent': 'brickwright-bw-board-evidence'
     };
     if (token) headers.authorization = `Bearer ${token}`;
 
@@ -143,11 +143,25 @@ function verifyJob(job, name, requiredSteps, sha) {
 }
 
 async function inspectRun(run, sha, options) {
-    const jobs = await paged(`${API}/actions/runs/${run.id}/jobs?filter=latest`, 'jobs', options);
+    const {id, run_attempt: attempt} = run;
+    if (!Number.isSafeInteger(attempt) || attempt < 1) {
+        return {failures: ['workflow run has no valid attempt number'], acceptedJobs: []};
+    }
+    // A partial rerun retains successful jobs from earlier attempts. Limit the
+    // search to the attempt whose conclusion we read, even if a rerun starts
+    // between listing the workflow runs and listing their jobs.
+    const jobs = await paged(`${API}/actions/runs/${id}/jobs?filter=all`, 'jobs', options);
     const failures = [];
     const acceptedJobs = [];
     for (const [name, steps] of Object.entries(REQUIRED_BW_BOARD_JOBS)) {
-        const found = jobs.filter(job => job.name === name);
+        const named = jobs.filter(job => job.name === name);
+        if (named.some(job => !Number.isSafeInteger(job.run_attempt) || job.run_attempt < 1)) {
+            failures.push(`${name}: job has no valid attempt number`);
+            continue;
+        }
+        const eligible = named.filter(job => job.run_attempt <= attempt);
+        const latest = Math.max(0, ...eligible.map(job => job.run_attempt));
+        const found = eligible.filter(job => job.run_attempt === latest);
         if (found.length !== 1) {
             failures.push(`${name}: appears ${found.length} times`);
             continue;
@@ -193,7 +207,7 @@ export async function verifyBwBoardCi({
             }
             const url = run.html_url || `https://github.com/${REPO}/actions/runs/${run.id}`;
             log(`bw-board@${sha}: upstream CI evidence is green`);
-            log(`  run ${run.id}, attempt ${run.run_attempt || 1}: ${url}`);
+            log(`  run ${run.id}, attempt ${run.run_attempt}: ${url}`);
             for (const job of acceptedJobs) log(`  ${job.name}: ${job.html_url || 'success'}`);
             return {sha, run, jobs: acceptedJobs};
         }
