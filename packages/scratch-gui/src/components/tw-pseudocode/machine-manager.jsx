@@ -566,7 +566,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     const launch = async (id, action, status = /^de/i.test(locale) ? 'Wird gestartet…' : 'Starting…') => {
         invalidateDosPackage();
         resetLaunch();
-        const owner = {};
+        const owner = {id};
         launchOwner.current = owner;
         setLaunching(id);
         setStatus(status);
@@ -1498,6 +1498,10 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                     <input type="file" accept={accept} data-testid={`bw-mm-free386-${slot}`}
                                                         onChange={e => {
                                                             const file = e.target.files?.[0] || null;
+                                                            if (launchOwner.current?.id === 'freedos-vga') {
+                                                                resetLaunch();
+                                                                setStatus('');
+                                                            }
                                                             setFreeMedia(current => ({...current, [slot]: file}));
                                                         }} />
                                                 </label>)}
