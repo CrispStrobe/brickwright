@@ -726,6 +726,10 @@ class DebugPanel extends React.Component {
             (this._lastAsmDetailStopped || this._mediaBoot || this._runnerPromise || this.state.runner)) return false;
         this._lastAsmDetail = e.detail || null;
         this._lastAsmDetailStopped = false;
+        const pending = typeof window !== 'undefined' ? window.__bwPendingMedia : null;
+        const isPending = pending?.type === 'asm' && pending.detail === this._lastAsmDetail;
+        if (isPending) pending.claimed = true;
+        const startPaused = isPending && pending.stoppedAtRunToken !== undefined;
         const {rom, target, slotId, profile, chips} = e.detail || {};
         // A local RV32IM build is a loadable {entry, segments} image, not a flat
         // ROM — boot it on the RISC-V bench through _onMediaLoad's riscvImage
@@ -736,7 +740,8 @@ class DebugPanel extends React.Component {
             return this._onMediaLoad({detail: {
                 kind: 'riscv32', riscvImage: image, riscvEcallTraps: false,
                 name: 'assembled RISC-V program', codeRoute: e.detail?.codeRoute,
-                keepCircuitView: e.detail?.keepCircuitView
+                keepCircuitView: e.detail?.keepCircuitView,
+                ...(startPaused && {startPaused})
             }});
         }
         // A compiled Arduino sketch (the C tab's ▶ Run sketch) is an Intel HEX
@@ -745,7 +750,9 @@ class DebugPanel extends React.Component {
         // 'firmware' is the same hand-off for any engine that runs an image
         // the page built elsewhere (N4: hosted ARM assembly on the STM32F030
         // light tier or rp2040js).
-        if (format === 'avr-sketch' || format === 'firmware') return this._runSketch(e.detail);
+        if (format === 'avr-sketch' || format === 'firmware') {
+            return this._runSketch(startPaused ? {...e.detail, startPaused, bootCompletion: undefined} : e.detail);
+        }
         if (!rom) return;
         return this._onMediaLoad({detail: {
             slotId: slotId || 'rom', bytes: rom,
@@ -767,7 +774,8 @@ class DebugPanel extends React.Component {
                 : target === 'i8086' ? 'i8086' : 'eater6502',
             name: 'assembled image', asmBlink: e.detail?.asmBlink, codeRoute: e.detail?.codeRoute,
             keepCircuitView: e.detail?.keepCircuitView,
-            bootCompletion: e.detail?.bootCompletion
+            bootCompletion: startPaused ? undefined : e.detail?.bootCompletion,
+            ...(startPaused && {startPaused})
         }});
     }
 
@@ -866,11 +874,12 @@ class DebugPanel extends React.Component {
         // _onMediaLoad awaits setState before constructing its runner. Do not
         // let token auto-run race through that await and install a generic
         // no-pin runner first.
-        if (pendingReplay) {
-            Promise.resolve(pendingReplay).then(() => this.syncProjectTokens({}, true));
-        } else {
+        const syncInitialRun = () => {
+            if (pending?.stoppedAtRunToken === (this.props.runToken || 0)) return;
             this.syncProjectTokens({}, true);
-        }
+        };
+        if (pendingReplay) Promise.resolve(pendingReplay).then(syncInitialRun);
+        else syncInitialRun();
         // The menu comes from bw-board, not from a list duplicated here: it owns
         // which targets exist and what each one is called.
         import(/* webpackChunkName: "bw-debug-target-kinds" */ 'bw-board/target-kinds.js')
@@ -1134,7 +1143,7 @@ class DebugPanel extends React.Component {
             this._bootMedia = null;
             this._userFirmware = firmware;
             this._codeFirmware = Boolean(detail.codeRoute);
-            const started = this.onStart({isCurrent: boot.isCurrent, mediaBoot: boot});
+            const started = this.onStart({isCurrent: boot.isCurrent, mediaBoot: boot, paused: detail.startPaused});
             const owner = this._runnerPromise;
             const runner = await started;
             if (!boot.isCurrent()) {
@@ -1391,7 +1400,7 @@ class DebugPanel extends React.Component {
         }
     }
 
-    async onStart ({restart = false, isCurrent = () => true, mediaBoot = null} = {}) {
+    async onStart ({restart = false, isCurrent = () => true, mediaBoot = null, paused = false} = {}) {
         if (!isCurrent()) return false;
         if (restart) this._teardownRunner();
         this._invalidateHddDownload();
@@ -1407,9 +1416,9 @@ class DebugPanel extends React.Component {
         try {
             const runner = await pending;
             if (!ownsStart()) return false;
-            if (!restart && this.state.ui.phase === 'paused') runner.resume();
+            if (!paused && !restart && this.state.ui.phase === 'paused') runner.resume();
             else {
-                const started = await this._startRunner(runner);
+                const started = await this._startRunner(runner, paused ? {paused: true} : undefined);
                 if (!ownsStart() || started?.accepted === false) return false;
                 if (this.state.kind === 'labwired') this.mirrorRunnerDisplay(runner);
                 else if (!this._bootMedia && ['i8086', 'i80286', 'i80386'].includes(this.state.kind)) {
@@ -1418,7 +1427,12 @@ class DebugPanel extends React.Component {
                 if (!ownsStart()) return false;
                 this._mountGuestTerminal(runner, runner.state(), !this._bootMedia?.keepCircuitView);
             }
-            return ownsStart() ? runner : false;
+            if (!ownsStart()) return false;
+            const retained = typeof window !== 'undefined' ? window.__bwPendingMedia : null;
+            if (!paused && retained?.type === 'asm' && retained.detail === this._lastAsmDetail) {
+                delete retained.stoppedAtRunToken;
+            }
+            return runner;
         } catch (error) {
             if (!ownsStart()) return false;
             if (this.state.ui.phase === 'attaching') {
@@ -1814,6 +1828,10 @@ class DebugPanel extends React.Component {
         this._firmwareRead = null;
         this._cancelSessionImport();
         this._lastAsmDetailStopped = true;
+        const pending = typeof window !== 'undefined' ? window.__bwPendingMedia : null;
+        if (pending?.type === 'asm' && pending.detail === this._lastAsmDetail) {
+            pending.stoppedAtRunToken = this.props.runToken || 0;
+        }
         this._invalidateHddDownload();
         const {runner, ui} = this.state;
         if (this._startingRunner || (!runner && this._runnerPromise) ||

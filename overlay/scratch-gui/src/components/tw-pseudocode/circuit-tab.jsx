@@ -624,7 +624,11 @@ class CircuitTab extends React.Component {
         };
         window.addEventListener('bw-code-run-route-change', this._codeRouteChanged);
         this._asmStashHandler = e => {
-            window.__bwPendingMedia = {type: 'asm', detail: e && e.detail};
+            const detail = e?.detail;
+            const pending = window.__bwPendingMedia;
+            if (pending?.type !== 'asm' || pending.detail !== detail) {
+                window.__bwPendingMedia = {type: 'asm', detail};
+            }
             this._markReactUpdate('host:machine-booted');
             this.setState({machineBooted: true});
         };
@@ -1048,13 +1052,25 @@ class CircuitTab extends React.Component {
         window.dispatchEvent(new CustomEvent('bw-stop-all'));
     }
 
-    handleProjectStop () {
+    handleProjectStop (event) {
         // Explicit Stop already covers the VM notification queued in this turn.
         this._vmStopPending = false;
         if (this._coupledBoard) return;
+        if (event?.type === 'bw-stop-all' || event?.type === 'bw-power-off') {
+            const pending = window.__bwPendingMedia;
+            // A cold debugger has not received this program yet.
+            if (pending?.type === 'asm') {
+                if (pending.claimed) {
+                    pending.stoppedAtRunToken = this.state.runToken || 0;
+                } else {
+                    delete window.__bwPendingMedia;
+                    pending.detail?.bootCompletion?.cancel?.();
+                }
+            }
+        }
         const runtime = this.props.vm?.runtime;
         releaseCircuitProgramPins(runtime?.circuitBoard, runtime?.stc);
-        this.setState(state => ({stopToken: (state.stopToken || 0) + 1}));
+        this.setState(state => ({stopToken: (state.stopToken || 0) + 1, runMachineOnFlag: false}));
     }
 
     /**

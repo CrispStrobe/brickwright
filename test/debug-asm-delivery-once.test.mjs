@@ -9,6 +9,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {balancedFrom, scopeAfter} from './helpers/js-scope.mjs';
 import {createDebugRunner} from '../overlay/scratch-gui/src/lib/bw-debug/debug-runner.js';
 
 const panel = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/debug-panel.jsx', import.meta.url), 'utf8');
@@ -63,11 +64,170 @@ test('a repeated ASM delivery is dropped while the runner it booted lives', () =
     assert.ok(guard < body.indexOf('this._onMediaLoad('), 'guard precedes every boot route');
     assert.ok(guard < body.indexOf('this._runSketch('), 'guard precedes the sketch route');
     // The re-dispatch hands back the very same stashed object, so identity matches.
-    assert.match(circuit, /window\.__bwPendingMedia = \{type: 'asm', detail: e && e\.detail\};/);
+    assert.match(circuit, /window\.__bwPendingMedia = \{type: 'asm', detail\};/);
     const replay = circuit.slice(circuit.indexOf('    replayPendingMedia (pending) {'), circuit.indexOf('    _findHistoryButton'));
     assert.match(replay, /if \(window\.__bwPendingMedia !== pending\) return;/);
     assert.match(replay, /new CustomEvent\(type, \{detail: pending\.detail\}\)/);
     assert.equal((circuit.match(/this\.replayPendingMedia\(pending\)/g) || []).length, 2);
     // The mount replay passes the stashed detail itself too.
     assert.match(panel, /this\._onAsmRomReady\(\{detail: pending\.detail\}\)/);
+});
+
+function deliveryFixture () {
+    const window = new EventTarget();
+    const frames = [];
+    const deliveries = [];
+    const host = {state: {runToken: 2, runMachineOnFlag: true}, props: {},
+        _markReactUpdate() {},
+        setState(patch) { Object.assign(this.state, typeof patch === 'function' ? patch(this.state) : patch); }};
+    const stop = new Function('event', 'window', 'releaseCircuitProgramPins',
+        scopeAfter(circuit, 'handleProjectStop (event) {').slice(1, -1)).bind(host);
+    const stash = new Function('e', 'window',
+        scopeAfter(circuit, 'this._asmStashHandler = e => {').slice(1, -1)).bind(host);
+    const replay = new Function('pending', 'window', 'requestAnimationFrame',
+        scopeAfter(circuit, 'replayPendingMedia (pending) {').slice(1, -1));
+    const receive = new Function('e', 'window',
+        scopeAfter(panel, '_onAsmRomReady (e) {').slice(1, -1));
+    const debuggerPanel = {state: {}, _ownsCodeMedia: detail => detail?.codeRoute !== 'expired',
+        _onMediaLoad: ({detail}) => deliveries.push(detail), _runSketch: detail => deliveries.push(detail)};
+    window.addEventListener('bw-asm-rom-ready', event => stash(event, window));
+    return {window, host, debuggerPanel, deliveries, stop: type => stop(type && {type}, window, () => {}),
+        deliver: detail => receive.call(debuggerPanel, {detail}, window),
+        queueReplay: () => replay(window.__bwPendingMedia, window, fn => frames.push(fn)),
+        flush: () => frames.splice(0).forEach(fn => fn())};
+}
+
+for (const [label, launch] of [
+    ['Z80 ROM', {target: 'z80', rom: Uint8Array.of(42)}],
+    ['RISC-V image', {target: 'riscv32', format: 'riscv', image: {entry: 0}}]
+]) {
+    test(`Stop cancels a queued ${label} before the debugger mounts`, () => {
+        const f = deliveryFixture();
+        let cancelled = 0;
+        const detail = {...launch, bootCompletion: {cancel: () => { cancelled++; }}};
+        f.window.dispatchEvent(new CustomEvent('bw-asm-rom-ready', {detail}));
+        f.queueReplay();
+        f.window.addEventListener('bw-asm-rom-ready', event => f.deliver(event.detail));
+        f.stop('bw-stop-all');
+        f.flush();
+        assert.equal(f.window.__bwPendingMedia, undefined);
+        assert.equal(cancelled, 1);
+        assert.deepEqual(f.deliveries, []);
+        assert.equal(f.host.state.runMachineOnFlag, false);
+    });
+}
+
+test('Stop preserves the image already accepted by the debugger when the host replays its event', () => {
+    const f = deliveryFixture();
+    let cancelled = 0;
+    const detail = {target: 'z80', rom: Uint8Array.of(42), bootCompletion: {cancel: () => { cancelled++; }}};
+    f.window.__bwPendingMedia = {type: 'asm', detail};
+    const pending = f.window.__bwPendingMedia;
+    f.deliver(detail);
+    f.window.dispatchEvent(new CustomEvent('bw-asm-rom-ready', {detail}));
+    assert.equal(f.window.__bwPendingMedia, pending);
+    assert.equal(pending.claimed, true);
+    f.stop('bw-stop-all');
+    assert.equal(f.window.__bwPendingMedia, pending);
+    assert.equal(cancelled, 0);
+    assert.equal(f.deliveries.length, 1);
+    assert.equal(f.host.state.runMachineOnFlag, false);
+});
+
+test('a later ASM delivery gets its own claim and survives the earlier Stop', () => {
+    const f = deliveryFixture();
+    const old = {target: 'z80', rom: Uint8Array.of(42)};
+    f.window.dispatchEvent(new CustomEvent('bw-asm-rom-ready', {detail: old}));
+    f.deliver(old);
+    f.queueReplay();
+    f.stop('bw-stop-all');
+    const next = {target: 'z80', rom: Uint8Array.of(43)};
+    f.window.dispatchEvent(new CustomEvent('bw-asm-rom-ready', {detail: next}));
+    assert.equal(f.window.__bwPendingMedia.claimed, undefined);
+    f.window.addEventListener('bw-asm-rom-ready', event => f.deliver(event.detail));
+    f.queueReplay();
+    f.flush();
+    assert.deepEqual(f.deliveries.map(detail => detail.bytes[0]), [42, 43]);
+    assert.equal(f.window.__bwPendingMedia.claimed, true);
+});
+
+test('a stale Code delivery cannot claim pending media and a power cut clears it', () => {
+    const f = deliveryFixture();
+    const detail = {target: 'z80', rom: Uint8Array.of(42), codeRoute: 'expired'};
+    f.window.dispatchEvent(new CustomEvent('bw-asm-rom-ready', {detail}));
+    assert.equal(f.deliver(detail), false);
+    assert.equal(f.window.__bwPendingMedia.claimed, undefined);
+    f.stop('bw-power-off');
+    assert.equal(f.window.__bwPendingMedia, undefined);
+});
+
+test('a VM lifecycle stop leaves staged media for the explicit Stop action', () => {
+    const f = deliveryFixture();
+    const pending = f.window.__bwPendingMedia = {type: 'asm', detail: {target: 'z80'}};
+    f.stop();
+    assert.equal(f.window.__bwPendingMedia, pending);
+    f.stop('bw-stop-all');
+    assert.equal(f.window.__bwPendingMedia, undefined);
+});
+
+for (const [label, image] of [
+    ['Z80 ROM', {target: 'z80', rom: Uint8Array.of(42)}],
+    ['RISC-V image', {target: 'riscv32', format: 'riscv', image: {entry: 0}}],
+    ['firmware', {format: 'firmware', firmware: {text: ':00000001FF'}}]
+]) {
+    test(`reopening the debugger attaches a stopped ${label} paused`, () => {
+        const f = deliveryFixture();
+        const bootCompletion = {cancel: () => assert.fail('an accepted image was discarded')};
+        const detail = {...image, bootCompletion};
+        f.window.dispatchEvent(new CustomEvent('bw-asm-rom-ready', {detail}));
+        f.deliver(detail);
+        f.stop('bw-stop-all');
+        assert.equal(f.window.__bwPendingMedia.stoppedAtRunToken, 2);
+        // Model the new panel instance's empty delivery history.
+        f.debuggerPanel._lastAsmDetail = null;
+        f.deliver(detail);
+        assert.equal(f.deliveries.length, 2);
+        assert.equal(f.deliveries[0].startPaused, undefined);
+        assert.equal(f.deliveries[1].startPaused, true);
+        assert.equal(f.deliveries[1].bootCompletion, undefined);
+    });
+}
+
+test('the initial debugger replay ignores the stopped flag and honors a newer one', () => {
+    const body = scopeAfter(panel, 'const syncInitialRun = () => {');
+    const sync = new Function('pending', body.slice(1, -1));
+    const calls = [];
+    const host = {props: {runToken: 2}, syncProjectTokens: (...args) => calls.push(args)};
+    sync.call(host, {stoppedAtRunToken: 2});
+    assert.deepEqual(calls, []);
+    host.props.runToken = 3;
+    sync.call(host, {stoppedAtRunToken: 2});
+    assert.deepEqual(calls, [[{}, true]]);
+});
+
+test('Stop in the debugger remembers the current image until explicit Run resumes it', async () => {
+    const f = deliveryFixture();
+    const detail = {format: 'firmware', firmware: {text: ':00000001FF'}};
+    f.window.__bwPendingMedia = {type: 'asm', detail, claimed: true};
+    const stop = new Function('window', scopeAfter(panel, '    onStop () {').slice(1, -1));
+    const signature = panel.indexOf('    async onStart (');
+    const brace = panel.indexOf(') {', signature) + 2;
+    const run = new Function('window', `return async function ${panel.slice(signature + '    async onStart '.length, brace)}${balancedFrom(panel, brace, '{', '}')}`)(f.window);
+    const calls = [];
+    const runner = {stop: () => calls.push('stop'), resume: () => calls.push('resume'), state: () => ({})};
+    const host = {
+        _lastAsmDetail: detail, _runnerPromise: Promise.resolve(runner), props: {runToken: 4},
+        state: {runner, ui: {phase: 'running'}}, _invalidateHddDownload() {}, _cancelSessionImport() {},
+        releaseSamdButtons() {}, runner: () => host._runnerPromise,
+        _startRunner: async (_runner, options) => { calls.push(options); return {accepted: true}; },
+        _mountGuestTerminal() {}
+    };
+    stop.call(host, f.window);
+    assert.equal(f.window.__bwPendingMedia.stoppedAtRunToken, 4);
+    await run.call(host, {paused: true});
+    assert.equal(f.window.__bwPendingMedia.stoppedAtRunToken, 4);
+    host.state.ui.phase = 'paused';
+    await run.call(host);
+    assert.deepEqual(calls, ['stop', {paused: true}, 'resume']);
+    assert.equal(f.window.__bwPendingMedia.stoppedAtRunToken, undefined);
 });
