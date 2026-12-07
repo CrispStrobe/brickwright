@@ -117,7 +117,7 @@ export async function verifyDataModelFiles(filesystem, model) {
 function dataModelContract(model, target, inventory) {
   const invalid = () => { throw manifestError('Invalid declared data model: ' + target); };
   const architectures = ['em22', 'em24', 'em44', 'i386', 'i51', 'i80', 'i86',
-    'm68020', 'm68k2', 'mips', 'pdp', 'powerpc', 'vc4'];
+    'm68020', 'm68k2', 'm68k4', 'mips', 'pdp', 'powerpc', 'vc4'];
   const typeWidths = {short: [2], int: [2, 4], long: [4], longLong: [8], pointer: [2, 4],
     float: [4], double: [4, 8], longDouble: [4, 8]};
   if (!exactKeys(model, ['schemaVersion', 'profile', 'architecture', 'em', 'c', 'descriptor', 'frontend']) ||
