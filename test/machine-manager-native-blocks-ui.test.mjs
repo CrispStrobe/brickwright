@@ -186,6 +186,76 @@ test('local DOSBox disk boot passes its native opt-in to the 386 run', async () 
     renderer.unmount();
 });
 
+test('replacing a local DOSBox HDD cancels its pending boot', async () => {
+    const MachineManager = await loadManager();
+    const firstRead = Promise.withResolvers();
+    const secondRead = Promise.withResolvers();
+    const readStarted = Promise.withResolvers();
+    const diskSize = 4 * 17 * 512;
+    const firstBytes = new Uint8Array(diskSize).fill(0x11);
+    const secondBytes = new Uint8Array(diskSize).fill(0x22);
+    const signals = [];
+    const boots = [];
+    let closes = 0;
+    let renderer;
+    let firstLaunch;
+    let secondLaunch;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store: createMemoryMachineStore(), locale: 'en', preferredMachine: 'i80386',
+            onRun: (cfg, opts) => {
+                signals.push(opts.signal);
+                return runMachineConfig(cfg, {...opts, dispatch: detail => { boots.push(detail); }});
+            },
+            onClose: () => { closes++; }
+        }));
+    });
+    try {
+        const get = id => renderer.root.findByProps({'data-testid': id});
+        const select = file => act(() => get('bw-mm-local-disk').props.onChange({target: {files: [file]}}));
+        const boot = () => get('bw-mm-local-run').props;
+        select({
+            name: 'first.img', size: diskSize, arrayBuffer() {
+                readStarted.resolve();
+                return firstRead.promise;
+            }
+        });
+        await act(async () => {
+            firstLaunch = boot().onClick();
+            await readStarted.promise;
+        });
+        assert.equal(boot().disabled, true);
+
+        select({name: 'second.img', size: diskSize, arrayBuffer: () => secondRead.promise});
+        assert.equal(signals[0].aborted, true);
+        assert.equal(boot().disabled, false);
+        assert.deepEqual(boots, []);
+
+        act(() => { secondLaunch = boot().onClick(); });
+        await act(async () => {
+            firstRead.resolve(firstBytes.buffer);
+            await firstLaunch;
+        });
+        assert.equal(signals[1].aborted, false);
+        assert.equal(boot().disabled, true, 'the replacement still owns the pending boot');
+        assert.deepEqual(boots, []);
+        assert.equal(closes, 0);
+
+        await act(async () => {
+            secondRead.resolve(secondBytes.buffer);
+            await secondLaunch;
+        });
+        assert.equal(boots.length, 1);
+        assert.equal(boots[0].bytes[0], 0x22);
+        assert.equal(closes, 1);
+    } finally {
+        firstRead.resolve(firstBytes.buffer);
+        secondRead.resolve(secondBytes.buffer);
+        await Promise.all([firstLaunch, secondLaunch]);
+        renderer.unmount();
+    }
+});
+
 test('local DOSBox HDD boot waits for the selected configuration file', async () => {
     const MachineManager = await loadManager();
     const runs = [];
