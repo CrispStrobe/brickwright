@@ -284,7 +284,7 @@ test('external EM runner output mirrors to Controller and stays in Code on a tra
     const error = Object.assign(new Error('EM interpreter trap'), {stdout: Uint8Array.of(65), stderr: Uint8Array.of(66)});
     const pane = editor({
         window: {bwMirrorMachineTerminal: session => session.subscribe(text => transcript.push(text))},
-        runAckExternalEm: async () => { throw error; }
+        runAckExternalEm: async () => { throw error; }, ackArtifactFormat
     });
     const {signal} = new AbortController();
     await assert.rejects(pane.runAckConsole(runRoute, Uint8Array.of(1), signal, () => true), /interpreter trap/);
