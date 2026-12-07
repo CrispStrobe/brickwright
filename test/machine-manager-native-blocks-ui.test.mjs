@@ -511,6 +511,82 @@ test('closing Machines during a FreeDOS 386 disk read skips the remaining media'
     }
 });
 
+for (const source of ['local disk read', 'hosted floppy download']) {
+    test(`replacing FreeDOS VGA media cancels the pending ${source}`, async t => {
+        const MachineManager = await loadManager();
+        const previousRead = Promise.withResolvers();
+        const replacementRead = Promise.withResolvers();
+        const diskSize = 306 * 4 * 17 * 512;
+        const hosted = source === 'hosted floppy download';
+        const finishPrevious = () => previousRead.resolve(hosted ?
+            new Response(null, {status: 404}) : Uint8Array.of(0x11).buffer);
+        let downloadSignal;
+        if (hosted) {
+            t.mock.method(globalThis, 'fetch', (url, opts) => {
+                downloadSignal = opts.signal;
+                return previousRead.promise;
+            });
+        }
+        let biosReads = 0;
+        let closes = 0;
+        let renderer;
+        let previousLaunch;
+        let replacementLaunch;
+        const boots = [];
+        await act(async () => {
+            renderer = create(React.createElement(MachineManager, {
+                store: createMemoryMachineStore(), preferredMachine: 'i80386', locale: 'en',
+                onRun: async (cfg, opts) => {
+                    const {bytes} = await opts.fetcher(cfg.slots.hdd);
+                    boots.push({title: cfg.title, firstByte: bytes[0]});
+                },
+                onClose: () => { closes++; }
+            }));
+        });
+        try {
+            const get = id => renderer.root.findByProps({'data-testid': id});
+            const select = (slot, file) => act(() => get(`bw-mm-free386-${slot}`).props.onChange({target: {files: [file]}}));
+            const boot = () => get('bw-mm-free386-run').props;
+            select('bios', {
+                name: 'bios.rom', size: 65536, arrayBuffer: async () => {
+                    biosReads++;
+                    return new ArrayBuffer(65536);
+                }
+            });
+            if (!hosted) {
+                select('hdd', {name: 'previous.img', size: diskSize, arrayBuffer: () => previousRead.promise});
+            }
+            act(() => { previousLaunch = boot().onClick(); });
+            assert.equal(boot().disabled, true);
+
+            select('hdd', {name: 'replacement.img', size: diskSize, arrayBuffer: () => replacementRead.promise});
+            assert.equal(boot().disabled, false);
+            assert.equal(get('bw-mm-status').props.children, '');
+            if (hosted) assert.equal(downloadSignal?.aborted, true);
+
+            act(() => { replacementLaunch = boot().onClick(); });
+            await act(async () => { finishPrevious(); await previousLaunch; });
+            assert.equal(biosReads, 0, 'the obsolete boot stops before the ROM read');
+            assert.equal(boot().disabled, true, 'the replacement still owns the pending boot');
+            assert.deepEqual(boots, []);
+            assert.equal(closes, 0);
+
+            await act(async () => {
+                replacementRead.resolve(Uint8Array.of(0x22).buffer);
+                await replacementLaunch;
+            });
+            assert.equal(biosReads, 1);
+            assert.deepEqual(boots, [{title: 'replacement.img', firstByte: 0x22}]);
+            assert.equal(closes, 1);
+        } finally {
+            finishPrevious();
+            replacementRead.resolve(Uint8Array.of(0x22).buffer);
+            await Promise.all([previousLaunch, replacementLaunch]);
+            renderer.unmount();
+        }
+    });
+}
+
 test('FreeDOS VGA with no selected disk attempts only the pinned AT floppy', async t => {
     const MachineManager = await loadManager();
     const fetch = t.mock.method(globalThis, 'fetch', async () => new Response(null, {status: 404}));
