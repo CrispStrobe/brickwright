@@ -4,6 +4,7 @@ import test from 'node:test';
 import {readFile} from 'node:fs/promises';
 import {codeExampleStage} from '../overlay/scratch-gui/src/lib/code-example-stage.js';
 import {codeExampleSurfaces, groupCodeExamples} from '../overlay/scratch-gui/src/lib/code-example-library.js';
+import {circuitGalleryExample} from '../overlay/scratch-gui/src/lib/example-bench.js';
 
 test('CrispLib Circuit checks are discoverable as editable Code examples', async () => {
     const rows = codeExampleStage.filter(example => example.crispLibCircuit);
@@ -21,5 +22,24 @@ test('CrispLib Circuit checks are discoverable as editable Code examples', async
         if (row.id.endsWith('-bus-held')) {
             assert.ok(!fixture.parts.some(part => part.id === 'sclR' || part.id === 'sdaR'));
         }
+    }
+});
+
+test('the Circuit gallery serves all five native W65C22 SPI and I²C ROMs', async () => {
+    const root = new URL('../overlay/scratch-gui/native-examples/', import.meta.url);
+    const index = JSON.parse(await readFile(new URL('index.json', root), 'utf8'));
+    const prefix = 'crisplib-via-spi-sensors';
+    const languages = new Set(['ack-basic', 'crispbasic', 'logo', 'cowgol', 'pascal']);
+    const rows = index.filter(row => row.id.startsWith(`${prefix}-`));
+    assert.equal(rows.length, languages.size);
+    for (const row of rows) {
+        const language = row.id.slice(prefix.length + 1);
+        assert.ok(languages.delete(language));
+        const example = circuitGalleryExample(row);
+        assert.deepEqual(example.targets, ['eater6502']);
+        assert.equal(example.files.circuit, `${prefix}/circuit.json`);
+        assert.equal(example.files.rom, `${prefix}/${language}.bin`);
+        const rom = await readFile(new URL(example.files.rom, root));
+        assert.equal(rom.length, 32768);
     }
 });

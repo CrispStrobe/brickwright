@@ -10,7 +10,10 @@ const HtmlWebpackPlugin = require('html-webpack-plugin');
 function addExampleTargets (bytes, filename) {
     if (filename !== path.resolve(__dirname, 'examples/index.json')) return bytes;
     const manifest = JSON.parse(bytes);
-    for (const entry of Array.isArray(manifest) ? manifest : manifest.examples || []) {
+    const entries = Array.isArray(manifest) ? manifest : manifest.examples || [];
+    const nativeIndex = path.resolve(__dirname, 'native-examples/index.json');
+    if (existsSync(nativeIndex)) entries.push(...JSON.parse(readFileSync(nativeIndex)));
+    for (const entry of entries) {
         const program = entry.files?.program;
         if (!program || entry.device || entry.devices?.length) continue;
         let target = entry.authored;
@@ -549,6 +552,13 @@ const buildConfig = baseConfig.clone()
                 from: 'examples',
                 to: 'examples',
                 transform: addExampleTargets,
+                noErrorOnMissing: true
+            },
+            {
+                // App-owned ROM examples are independent of the upstream catalog sync.
+                from: 'native-examples',
+                to: 'examples',
+                globOptions: {ignore: ['**/index.json']},
                 noErrorOnMissing: true
             }
         ]

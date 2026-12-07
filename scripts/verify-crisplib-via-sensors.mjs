@@ -1,0 +1,198 @@
+#!/usr/bin/env node
+// SPDX-License-Identifier: BSD-3-Clause
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {BoardImpl} from 'bw-board/board.js';
+import {registerAllDevices} from 'bw-board/register-all.js';
+import {inferNetlist, checkWiring} from 'bw-board/infer-netlist.js';
+import {getDevice} from 'bw-board/devices.js';
+import {createM6502Adapter} from 'bw-board/m6502-adapter.js';
+import {EATER6502, GPASCAL} from 'bw-board/m6502-machine.js';
+import {setEngine} from 'bw-circuit-ui/engine.js';
+import {Circuit} from 'bw-circuit-ui/model/circuit.js';
+import {clockFrames} from './lib/crisplib-i2c-trace.mjs';
+
+const [profile, path, ...requested] = process.argv.slice(2);
+const config = {eater: EATER6502, gpascal: GPASCAL}[profile];
+const cases = ['cold-boot-1', 'cold-boot-2', 'wrong-id', 'not-ready', 'crc-first', 'crc-second'];
+assert.ok(config && path && requested.every(name => cases.includes(name)),
+    'Usage: node scripts/verify-crisplib-via-sensors.mjs eater|gpascal FIRMWARE.rom [SCENARIO ...]');
+const rom = await readFile(path);
+assert.equal(rom.length, 32768);
+const fixture = JSON.parse(await readFile(new URL(
+    '../overlay/scratch-gui/static/code-examples/crisplib-via-sensor-snapshots-bench.json', import.meta.url), 'utf8'));
+registerAllDevices();
+setEngine({BoardImpl, inferNetlist, checkWiring, getDevice});
+
+const sclPin = 'via1.PB6', sdaPin = 'via1.PB7';
+const wired = new Set([sclPin, sdaPin]);
+
+function replay(scenario) {
+    const model = Circuit.fromJSON(structuredClone(fixture));
+    assert.equal(model.netlistError, null);
+    const {board} = model;
+    const adapter = createM6502Adapter({config, rom});
+    const trace = [];
+    let output = '';
+    let injected = false;
+    board.setPower(true);
+    if (scenario === 'wrong-id' || scenario === 'not-ready') {
+        const color = board.getDeviceState('color');
+        const handlers = color._i2c.handlers;
+        const read = handlers.onReadByte;
+        handlers.onReadByte = () => {
+            const register = color.ptr;
+            const value = read();
+            if (scenario === 'wrong-id' && register === 0x12) {
+                injected = true;
+                return 0;
+            }
+            if (scenario === 'not-ready' && register === 0x13) {
+                injected = true;
+                return value & ~1;
+            }
+            return value;
+        };
+    } else if (scenario.startsWith('crc-')) {
+        const gas = board.getDeviceState('gas');
+        const handlers = gas._i2c.handlers;
+        const read = handlers.onReadByte;
+        const badByte = scenario === 'crc-first' ? 2 : 5;
+        handlers.onReadByte = () => {
+            const index = gas._respIdx;
+            const value = read();
+            if (index !== badByte)
+                return value;
+            injected = true;
+            return value ^ 1;
+        };
+    }
+    function sample() {
+        const scl = board.readPin(sclPin), sda = board.readPin(sdaPin);
+        if (trace.at(-1)?.scl !== scl || trace.at(-1)?.sda !== sda)
+            trace.push({scl, sda, time: Number(board.getTime()) / 1000});
+    }
+    sample();
+    adapter.onSerial(byte => { output += String.fromCharCode(byte); });
+    adapter.attachBoard({
+        advanceTo(t) { board.advanceTo(t); },
+        dueDeviceDeadline(t) { return board.dueDeviceDeadline(t); },
+        readPin(pin) { return wired.has(pin) ? board.readPin(pin) : 1; },
+        setPin(pin, mode, high) {
+            if (!wired.has(pin)) return;
+            assert.ok(mode !== 'pushpull' || !high, 'Firmware drove an I²C wire high');
+            board.setPin(pin, mode, high);
+            sample();
+        }
+    });
+    for (let ms = 0; ms < 60000; ms += 5) {
+        adapter.advanceNs(5_000_000);
+        if (/SENSOR[ -](OK|ERROR)[^\n]*\n|SENSOR[ -]FAULT\s+-[789](?=\s|$)|\x04/.test(output))
+            break;
+    }
+
+    assert.equal(adapter.machine.chips.via1.ddrb & 0xc0, 0, output);
+    assert.equal(board.readPin(sclPin), 1, output);
+    assert.equal(board.readPin(sdaPin), 1, output);
+    for (const pin of wired)
+        assert.ok(Math.abs(board.readAnalog(pin) - 3.3) < 0.02, `${pin} idle voltage`);
+    const frames = clockFrames(trace);
+    const fault = {'wrong-id': -7, 'not-ready': -8, 'crc-first': -9, 'crc-second': -9}[scenario];
+    if (fault) {
+        assert.ok(injected);
+        assert.match(output, new RegExp(`SENSOR[ -]FAULT\\s+${fault}(?:\\s|$)`), output);
+        assert.doesNotMatch(output, /SENSOR[ -]OK|SENSOR[ -]ERROR/);
+        const last = frames.at(-1);
+        assert.ok(last?.stop !== undefined);
+        if (fault === -9) {
+            assert.deepEqual(last.values,
+                [0xb1, 0x26, 0, scenario === 'crc-first' ? 6 : 7, 0x1a, 0, scenario === 'crc-second' ? 0 : 1]);
+        } else {
+            assert.deepEqual(last.values, [0x53, 0]);
+        }
+        return {scenario, status: fault, frames: frames.length};
+    }
+
+    assert.match(output, /SENSOR[ -]OK/, JSON.stringify({output, lastFrames: frames.slice(-5)}));
+    assert.deepEqual(frames.filter(frame => frame.ack[0]).map(frame => frame.values[0]), [0xd2]);
+    for (const [index, frame] of frames.entries()) {
+        assert.ok(frame.stop !== undefined || frames[index + 1]?.repeated);
+        if (frame.values[0] === 0xd2) continue;
+        const expected = frame.values.map(() => 0);
+        if (frame.values[0] & 1) expected[expected.length - 1] = 1;
+        assert.deepEqual(frame.ack, expected, JSON.stringify(frame));
+    }
+    const writes = [
+        [0x52, 0x80, 1], [0x52, 0x81, 0xc0], [0x52, 0x8f, 0], [0x52, 0x80, 3],
+        [0xd0, 0x6b, 1], [0xd0, 0x1b, 0], [0xd0, 0x1c, 0], [0x20, 0, 0, 0]
+    ];
+    for (const values of writes)
+        assert.ok(frames.some(frame => JSON.stringify(frame.values) === JSON.stringify(values)), JSON.stringify(values));
+    function transfer(address, register, expected) {
+        const i = frames.findIndex(frame => frame.values.length === 2 &&
+            frame.values[0] === 2 * address && frame.values[1] === register);
+        assert.ok(i >= 0);
+        const read = frames[i + 1];
+        assert.equal(read.repeated, true);
+        assert.deepEqual(read.values, [2 * address + 1, ...expected]);
+        return read;
+    }
+    const stopAfter = bytes => frames.find(frame =>
+        frame.values.length === bytes.length && bytes.every((value, i) => value === frame.values[i])).stop;
+    const startOf = (address, register) => frames.find(frame =>
+        frame.values.length === 2 && frame.values[0] === 2 * address && frame.values[1] === register).start;
+    const warmupUs = [
+        startOf(0x29, 0x93) - stopAfter([0x52, 0x80, 3]),
+        startOf(0x68, 0x3b) - stopAfter([0xd0, 0x1c, 0]),
+        startOf(0x10, 4) - stopAfter([0x20, 0, 0, 0])
+    ];
+    assert.ok(warmupUs.every((value, i) => value >= [180000, 100000, 110000][i]), JSON.stringify(warmupUs));
+
+    transfer(0x29, 0xb4, [80, 195, 0, 1, 11, 118, 255, 255]);
+    transfer(0x40, 1, [0xfb, 0x1e]);
+    transfer(0x40, 2, [0x25, 0x82]);
+    transfer(0x68, 0x3b, [0x10, 0, 0xe0, 0, 0x40, 0, 0x4f, 0xb0, 0xf5, 0xc4, 0x19, 0x96, 0, 0]);
+    transfer(0x10, 4, [0x40, 0x9c]);
+    transfer(0x10, 5, [0, 0x64]);
+
+    const gasIndex = frames.findIndex(frame => frame.values[0] === 0xb0);
+    assert.ok(gasIndex >= 0);
+    const gasCommand = frames[gasIndex], gasRead = frames[gasIndex + 1];
+    assert.deepEqual(gasCommand.values, [0xb0, 0x20, 0x50]);
+    assert.equal(gasRead.repeated, false);
+    assert.ok(gasRead.start - gasCommand.stop >= 25000);
+    assert.deepEqual(gasRead.values, [0xb1, 0x26, 0, 7, 0x1a, 0, 1]);
+
+    let lastClockEdge;
+    const clockRises = [];
+    for (const edge of trace) {
+        if (lastClockEdge?.scl === edge.scl) continue;
+        if (lastClockEdge) {
+            assert.ok(edge.time - lastClockEdge.time >= (lastClockEdge.scl ? 4 : 4.7));
+            if (edge.scl) clockRises.push(edge.time);
+        }
+        lastClockEdge = edge;
+    }
+    const lightPeriods = [];
+    for (const [index, frame] of frames.entries()) {
+        if (frame.values[0] !== 0x20 && frame.values[0] !== 0x21) continue;
+        // Count the address and data clocks, including their ACK bits. A
+        // rising edge for STOP or repeated START belongs to neither byte.
+        const end = frame.stop ?? frames[index + 1].start;
+        const expectedClocks = frame.values.length * 9;
+        const rises = clockRises.filter(time => time > frame.start && time < end).slice(0, expectedClocks);
+        assert.equal(rises.length, expectedClocks);
+        for (let i = 1; i < rises.length; ++i) lightPeriods.push(rises[i] - rises[i - 1]);
+    }
+    assert.ok(lightPeriods.length > 10);
+    assert.ok(lightPeriods.every(period => period >= 10 && period <= 100),
+        `VEML7700 clock periods outside 10–100 µs: ${JSON.stringify(lightPeriods)}`);
+    return {scenario, frames: frames.length, repeatedStarts: frames.filter(frame => frame.repeated).length,
+        gasWaitUs: gasRead.start - gasCommand.stop,
+        lightShortestClockUs: Math.min(...lightPeriods), lightLongestClockUs: Math.max(...lightPeriods)};
+}
+
+const results = (requested.length ? requested : cases).map(replay);
+if (results[0]?.scenario === 'cold-boot-1' && results[1]?.scenario === 'cold-boot-2')
+    assert.deepEqual(results[0], {...results[1], scenario: 'cold-boot-1'});
+console.log(JSON.stringify(results, null, 2));
