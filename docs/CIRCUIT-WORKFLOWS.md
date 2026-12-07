@@ -4,6 +4,21 @@ The **Circuit** tab shows both the physical layout and the simulated
 electrical connections. Start with a gallery example, then change one part,
 input, or connection at a time so you can explain what changed.
 
+## Open a wired code example
+
+In **Circuit → Examples**, search for **CrispLib LED PWM** or
+**CrispLib L293D motor**. Open the example and choose a language.
+The chooser shows the Uno used by those fixtures. Open **Code** to
+edit the source and select **Run in Circuit**. The PWM example holds
+each phase long enough to see the LED turn on and off in the board view.
+
+Other programmed examples show a chip selector when they have more
+than one runnable bench. A single-chip example shows its chip at
+confirmation. The gallery’s **Example info** button explains the
+choices before you load a circuit.
+
+[CrispLib language bindings and device guides](https://github.com/CrispStrobe/CrispLib#circuit-peripherals)
+
 ## Measure a voltage divider
 
 1. In **Circuit → Examples**, search for **Voltage divider**. Open the passive
