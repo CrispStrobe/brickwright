@@ -8,6 +8,8 @@ import React from 'react';
 import {clearControllerPanel, serializeControllerPanel} from '../../lib/controller-inputs.js';
 import {makeT} from '../../lib/bw-i18n.js';
 import {createCardiacWorkspace, CARDIAC_WORKSPACE_KEY, readCardiacWorkspaceActive, setCardiacWorkspaceActive} from '../../lib/cardiac-project.js';
+import {CP1_WORKSPACE_KEY, cp1WorkspaceWithSource} from '../../lib/cp1-project.js';
+import {confirmTrainerDraftReplacement} from '../../lib/trainer-draft-replacement.js';
 import ReactDOM from 'react-dom';
 import PropTypes from 'prop-types';
 import {connect} from 'react-redux';
@@ -1748,7 +1750,7 @@ class CircuitTab extends React.Component {
                     keepCircuitView: journey.keepCircuitView === true,
                     kim1Tape: journey.kim1Tape,
                     circuitFirmware: journey.circuitFirmware, galleryRequest, isCurrent: callerOwnsLaunch,
-                    prepareWiredSource: journey.prepareWiredSource, signal
+                    prepareWiredSource: journey.prepareWiredSource, keepCp1Draft: journey.keepCp1Draft, signal
                 });
             if (!isCurrent()) { finish(cancelled); return; }
             finish(result && result.ok ? {ok: true} : {
@@ -1871,8 +1873,9 @@ class CircuitTab extends React.Component {
         this._cancelMicrotronicExample?.();
         this._galleryExampleRequest = request;
         let admitted = false;
+        let ownsDraft = () => true;
         const isCurrent = () => this._galleryExampleRequest === request && !opts.signal?.aborted && opts.isCurrent?.() !== false &&
-            (admitted || opts.canStart?.() !== false);
+            (admitted || opts.canStart?.() !== false) && ownsDraft?.() === true;
         this.setState({loadingExample: example.id, examplesError: null});
         try {
             const sourceResponse = await fetch(`examples/${example.files.cardiac}`, {signal: opts.signal});
@@ -1890,12 +1893,17 @@ class CircuitTab extends React.Component {
             // Persist before mounting: a lazy host can miss the source event.
             const draft = createCardiacWorkspace(source, inputDeck);
             if (example.files.circuit) draft.inputMode = 'circuit';
+            ownsDraft = await confirmTrainerDraftReplacement({
+                storage: localStorage, kind: 'cardiac', source, inputDeck, german: /^de/i.test(navigator.language),
+                confirmAsync, isCurrent
+            });
+            if (!isCurrent()) return cancelled;
             let partId = null;
             if (example.files.circuit) {
                 await this.load({explicit: true});
                 if (!isCurrent()) return cancelled;
                 const opened = await this.loadExample({...example, files: {...example.files, cardiac: null}},
-                    {...opts, galleryRequest: request});
+                    {...opts, galleryRequest: request, isCurrent});
                 if (!opened.ok) return opened;
                 admitted = true;
                 if (!isCurrent()) return cancelled;
@@ -1906,6 +1914,7 @@ class CircuitTab extends React.Component {
                 partId = part.id;
             }
             if (!isCurrent()) return cancelled;
+            if (!partId) this.announceMachineChange?.();
             localStorage.setItem(CARDIAC_WORKSPACE_KEY, JSON.stringify(draft));
             this.activateCardiac(partId);
             if (!partId) window.dispatchEvent(new CustomEvent('bw-activate-tab', {detail: {tab: 'code'}}));
@@ -2532,8 +2541,9 @@ class CircuitTab extends React.Component {
         const hasProgram = !(opts && opts.circuitOnly) && !ex.files?.cp1 && !!(ex.files && ex.files.program);
         this._galleryExampleRequest = request;
         let admitted = false;
+        let ownsDraft = () => true;
         const isCurrent = () => this._galleryExampleRequest === request && !opts?.signal?.aborted && opts?.isCurrent?.() !== false &&
-            (admitted || opts?.canStart?.() !== false);
+            (admitted || opts?.canStart?.() !== false) && ownsDraft?.() === true;
         if (hasProgram) {
             const msg = /^de/i.test(navigator.language)
                 ? `„${ex.id}" öffnen?\n\nDas ersetzt das aktuelle Projekt — seine Blöcke, Pins und sein Board. Nicht Gespeichertes geht verloren.`
@@ -2599,16 +2609,20 @@ class CircuitTab extends React.Component {
                 kim1Part.params = {...kim1Part.params, clockHz: 1000000, program: kim1Tape.program};
             }
             let cp1Draft;
-            if (ex.files?.cp1) {
+            const cp1Part = ex.files?.cp1 && data.parts.find(item => item.kind === 'kosmos-cp1');
+            if (ex.files?.cp1 && !cp1Part) throw new Error('The CP1 example needs a CP1 board');
+            if (ex.files?.cp1 && !opts?.keepCp1Draft) {
                 const sourceResponse = await fetch(`examples/${ex.files.cp1}`, {signal: opts?.signal});
                 if (!sourceResponse.ok) throw new Error(`CP1 program: HTTP ${sourceResponse.status}`);
                 const source = await sourceResponse.text();
                 if (!isCurrent()) return cancelled;
-                const part = data.parts.find(item => item.kind === 'kosmos-cp1');
-                if (!part) throw new Error('The CP1 example needs a CP1 board');
-                const configuration = {expansion: part.params?.expansion === true,
-                    clockHz: part.params?.clockHz || 6000000};
-                cp1Draft = {format: 'brickwright.cp1-workspace', version: 1, configuration, rom: null, source};
+                cp1Draft = cp1WorkspaceWithSource(null, {source, expansion: cp1Part.params?.expansion === true,
+                    clockHz: cp1Part.params?.clockHz || 6000000});
+                ownsDraft = await confirmTrainerDraftReplacement({
+                    storage: localStorage, kind: 'cp1', source, german: /^de/i.test(navigator.language),
+                    confirmAsync, isCurrent
+                });
+                if (!isCurrent()) return cancelled;
             }
             // The program first: it calls vm.loadProject, which would otherwise
             // discard a circuit loaded a moment earlier. Its failure is not
@@ -2704,13 +2718,16 @@ class CircuitTab extends React.Component {
                     : hasProgram ? data : {...data, fileOnly: true};
             // A lazy trainer panel can miss the source event. Persist the
             // listing before retiring the old machine and selecting the new one.
-            if (cp1Draft) localStorage.setItem('bw-cp1-workspace', JSON.stringify(cp1Draft));
+            ownsDraft = () => true;
+            if (cp1Draft) localStorage.setItem(CP1_WORKSPACE_KEY, JSON.stringify(cp1Draft));
             this._firmwareCircuitRequest = null;
             this.announceMachineChange?.();
             this.retireCircuitDebugger();
-            if (cp1Draft) {
+            if (ex.files?.cp1) {
                 const config = this.activateCp1Circuit(data, true);
-                window.dispatchEvent(new CustomEvent('bw-cp1-source-load', {detail: {source: cp1Draft.source, ...config}}));
+                if (cp1Draft) {
+                    window.dispatchEvent(new CustomEvent('bw-cp1-source-load', {detail: {source: cp1Draft.source, ...config}}));
+                }
             } else if (!data.parts.some(item => item.kind === 'kosmos-cp1')) {
                 this.activateCp1Circuit(data);
             }

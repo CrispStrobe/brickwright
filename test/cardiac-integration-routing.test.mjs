@@ -7,6 +7,7 @@ import {addCardiacFace, isCardiacFace, isSerialFace, isChip8Face, isMicrotronicF
     '../overlay/scratch-gui/src/lib/controller-machine-faces.js';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {confirmTrainerDraftReplacement} from '../overlay/scratch-gui/src/lib/trainer-draft-replacement.js';
 import * as CardiacProject from '../overlay/scratch-gui/src/lib/cardiac-project.js';
 import {circuitGalleryExample, normalizeDeviceId} from '../overlay/scratch-gui/src/lib/example-bench.js';
 import {getCircuitProjectGeneration} from '../overlay/scratch-gui/src/lib/circuit-autosave-record.js';
@@ -35,7 +36,8 @@ const nightLight = {id: 'test-cardiac-night-light', files: {
 const image = {parts: [{id: 'new-cardiac', kind: 'cardiac', params: {}}], wires: []};
 const listing = 'ORG 01\nINP 80\nOUT 80\nHRS\n';
 
-function routingFixture ({deferState = false, circuitFailure = false, initialCircuit = {parts: [], wires: []}, beforeFetch} = {}) {
+function routingFixture ({deferState = false, circuitFailure = false, initialCircuit = {parts: [], wires: []}, beforeFetch,
+    confirmAsync = async () => true} = {}) {
     const values = new Map();
     const events = [];
     const scheduled = [];
@@ -65,9 +67,11 @@ function routingFixture ({deferState = false, circuitFailure = false, initialCir
     const fields = ['_onCardiacCodeSelection', '_onCp1CodeSelection'].map(field);
     const host = new Function('window', 'localStorage', 'fetch', 'CustomEvent', ...Object.keys(CardiacProject),
         'circuitGalleryExample', 'normalizeDeviceId', 'confirmAsync', 'navigator', 'isCardiacFace', 'serializeControllerPanel',
+        'confirmTrainerDraftReplacement',
         `return new class {${methods.join('\n')}\n${fields.join('\n')}};`)(
         browser, localStorage, fetch, Event, ...Object.values(CardiacProject),
-        circuitGalleryExample, normalizeDeviceId, async () => true, {language: 'en'}, isCardiacFace, panel => panel.toJSON());
+        circuitGalleryExample, normalizeDeviceId, confirmAsync, {language: 'en'}, isCardiacFace, panel => panel.toJSON(),
+        confirmTrainerDraftReplacement);
     host.state = {circuitData: initialCircuit, debugDock: 'top'};
     host.props = {vm: {runtime: {bwDeviceCore: 'avr'}}};
     host.setState = (patch, callback) => {
@@ -140,6 +144,41 @@ test('a failed circuit fetch cannot replace the previous CARDIAC draft', async (
     assert.equal(fixture.values.get(CARDIAC_WORKSPACE_KEY), previous);
     assert.equal(fixture.events.some(event => event.type === 'bw-cardiac-source-load'), false);
     assert.equal(fixture.browser.__bwMachineExtracted, undefined);
+});
+
+test('declining a different CARDIAC deck preserves the draft and Controller', async () => {
+    const prompts = [];
+    const {host, values, events} = routingFixture({confirmAsync: async prompt => {
+        prompts.push(prompt);
+        return false;
+    }});
+    host.announceMachineChange = () => assert.fail('declined example retired the previous Controller');
+    const previous = JSON.stringify(createCardiacWorkspace(listing, '009'));
+    values.set(CARDIAC_WORKSPACE_KEY, previous);
+    assert.deepEqual(await host.loadCardiacExample(nightLight), {ok: false, cancelled: true});
+    assert.equal(values.get(CARDIAC_WORKSPACE_KEY), previous);
+    assert.deepEqual(events, []);
+    assert.equal(host.state.loadingExample, null);
+    assert.equal(prompts.length, 1);
+});
+
+test('editing a CARDIAC draft after approval prevents the pending circuit replacement', async () => {
+    const fetching = Promise.withResolvers();
+    const release = Promise.withResolvers();
+    const {host, values, events} = routingFixture({beforeFetch: path => {
+        if (path !== 'examples/cardiac/circuit.json') return;
+        fetching.resolve();
+        return release.promise;
+    }});
+    values.set(CARDIAC_WORKSPACE_KEY, JSON.stringify(createCardiacWorkspace('Before approval')));
+    const pending = host.loadCardiacExample(nightLight);
+    await Promise.race([fetching.promise, pending.then(() => assert.fail('the circuit download never started'))]);
+    const edited = JSON.stringify(createCardiacWorkspace('Edited after approval', '008'));
+    values.set(CARDIAC_WORKSPACE_KEY, edited);
+    release.resolve();
+    assert.deepEqual(await pending, {ok: false, cancelled: true});
+    assert.equal(values.get(CARDIAC_WORKSPACE_KEY), edited);
+    assert.deepEqual(events, []);
 });
 
 const currentExample = {id: 'current', files: {circuit: 'current/circuit.json'}};

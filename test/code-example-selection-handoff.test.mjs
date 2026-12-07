@@ -8,8 +8,9 @@ import {crispLibCircuitExamples} from '../overlay/scratch-gui/src/lib/code-examp
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {machinePseudocodeProfileFor} from '../overlay/scratch-gui/src/lib/machine-pseudocode.js';
 import {CP1_WORKSPACE_KEY, cp1WorkspaceWithSource, readCp1Workspace} from '../overlay/scratch-gui/src/lib/cp1-project.js';
-import {CARDIAC_WORKSPACE_KEY, createCardiacWorkspace, serializeCardiacWorkspace, validateCardiacWorkspace}
+import {CARDIAC_WORKSPACE_KEY, createCardiacWorkspace, serializeCardiacWorkspace}
     from '../overlay/scratch-gui/src/lib/cardiac-project.js';
+import {confirmTrainerDraftReplacement} from '../overlay/scratch-gui/src/lib/trainer-draft-replacement.js';
 import {deliverTrainerExample} from '../overlay/scratch-gui/src/lib/trainer-example-input.js';
 
 const read = file => readFileSync(new URL(`../overlay/scratch-gui/src/components/tw-pseudocode/${file}.jsx`,
@@ -46,7 +47,7 @@ function fixture (bindings = {}) {
         GROUPS: [{items: [['game', 'Game']]}],
         clearControllerPanel: panel => panel.clear(),
         CP1_WORKSPACE_KEY, cp1WorkspaceWithSource, readCp1Workspace,
-        CARDIAC_WORKSPACE_KEY, createCardiacWorkspace, serializeCardiacWorkspace, validateCardiacWorkspace,
+        CARDIAC_WORKSPACE_KEY, createCardiacWorkspace, serializeCardiacWorkspace, confirmTrainerDraftReplacement,
         hasArcadeConsole: device => ['arcade', 'pybadge', 'pybadge-lc', 'samd51'].includes(device),
         setCircuitView: detail => events.push({type: 'circuit-view', detail}),
         window, CustomEvent: class { constructor(type, {detail}) { Object.assign(this, {type, detail}); } },
@@ -241,6 +242,7 @@ for (const outcome of ['cold', 'switch', 'cancel']) {
         const handoff = await Promise.race([bench.promise, result.then(() => assert.fail('trainer bench did not start'))]);
         assert.equal(handoff.exampleId, 'cp1-first-display');
         assert.equal(handoff.galleryRequest, galleryRequest);
+        assert.equal(handoff.keepCp1Draft, true);
         const cancel = outcome === 'cancel';
         if (cancel) caller.abort();
         else {
