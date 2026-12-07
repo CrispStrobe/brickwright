@@ -4738,15 +4738,15 @@ class PseudocodeImporter extends React.Component {
                 const next = editCodeDocument(document, {lang: s.lang, code: text});
                 return {...this.withRetainedDrafts(this.codeDocumentState(next), s, s.lang, null), ...basicState};
             }
-            const device = s.buffers.pseudocode?.match(/^DEVICE\s+([\w-]+)[^\n]*/im);
-            const nextDevice = s.lang === 'pseudocode' ? text.match(/^DEVICE\s+([\w-]+)/im) : device;
-            const target = nextDevice?.[1]?.toLowerCase() || s.libraryTarget;
-            const next = this.withRetainedDrafts(this.codeDocumentState(editCodeDocument(this.codeDocumentSnapshot(s),
-                {lang: s.lang, code: text, generationOptions: this.codeGenerationOptions(s)})), s, s.lang, target);
+            const edited = editCodeDocument(this.codeDocumentSnapshot(s),
+                {lang: s.lang, code: text, generationOptions: this.codeGenerationOptions(s)});
+            const declaredTarget = s.lang === 'pseudocode' ? edited.target : null;
+            const target = declaredTarget || s.libraryTarget || edited.target;
+            const next = this.withRetainedDrafts(this.codeDocumentState(edited), s, s.lang, target);
             const academy = this.academyOwnsDocument(s) ? {...s.academy, saveStatus: 'unsaved',
                 result: s.academy.result ? {...s.academy.result, status: 'stale'} : null} : null;
             if (academy) this._academyOwnedDocument = next.codeDocument;
-            return {...next, ...basicState, ...(nextDevice && {libraryTarget: null}),
+            return {...next, ...basicState, ...(declaredTarget && {libraryTarget: null}),
                 ...(academy ? {academy} : {}),
                 authoredSources: {...hiddenCodeDrafts(s.authoredSources, s.buffers, target, s.lang), [s.lang]: text}};
         }, () => {
