@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {fromMediaManifest, fromManifestRepo} from '../overlay/scratch-gui/src/lib/bw-machines/importers.js';
 import {runMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/run-machine.js';
+import {Z80Machine} from 'bw-board/z80-machine.js';
+import {saveZ80} from 'bw-board/zx-z80file.js';
 
 const geometry = {cylinders: 1, heads: 4, sectors: 17};
 const manifest = slots => ({
@@ -64,4 +66,37 @@ test('sibling floppy geometry does not mutate or require a writable source slot'
     assert.equal(cfg.slots.floppy.url, 'https://example.test/project/boot.img');
     assert.deepEqual(cfg.slots.floppy.geometry, source.floppy.geometry);
     assert.deepEqual(source.slots.floppy.geometry, {cylinders: 40});
+});
+
+
+test('imported Spectrum snapshots are checked before dispatching a boot', async () => {
+    const rom = new Uint8Array(0x4000);
+    const source = new Z80Machine({ula: true});
+    source.cpu.pc = 0x8100;
+    source.cpu.sp = 0xf000;
+    const saved = saveZ80(source);
+    const dispatches = [];
+    const launch = (filename, bytes) => {
+        const config = fromMediaManifest({
+            title: 'Captured Spectrum session',
+            machine: 'zx48',
+            slots: {rom: 'system.rom', snapshot: filename}
+        }, {baseUrl: 'https://example.test/spectrum/'});
+        return runMachineConfig(config, {
+            fetcher: ref => ({bytes: ref.url.endsWith('/system.rom') ? rom : bytes}),
+            dispatch: detail => dispatches.push(detail)
+        });
+    };
+    await assert.rejects(launch('saved.Z80?download=1', Uint8Array.of(1, 2, 3)),
+        /Spectrum snapshot:.*shorter than the v1 header/i);
+    assert.deepEqual(dispatches, []);
+    await assert.rejects(launch('wrong.SNA', saved), /unsupported \.SNA snapshot size/i);
+    assert.deepEqual(dispatches, []);
+
+    const {detail} = await launch('saved.Z80?download=1', saved);
+    assert.equal(detail.spectrum.snapshotFormat, 'z80');
+    assert.deepEqual(detail.spectrum.entries.snapshot, saved);
+    await launch('download', saved);
+    assert.equal(dispatches.length, 2);
+    assert.equal(dispatches[1].spectrum.snapshotFormat, undefined);
 });

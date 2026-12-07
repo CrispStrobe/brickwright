@@ -121,9 +121,12 @@ test('the OpenSE launch preserves TZX and snapshot bytes independently and toget
 
     await assert.rejects(readOpenSeMedia(candidate, [romFile, undefined, asFile([], 'empty.sna')]),
         /non-empty Spectrum snapshot/);
-    await assert.rejects(readOpenSeMedia(candidate, [
+    const invalid = await readOpenSeMedia(candidate, [
         romFile, tapeFile, asFile(Uint8Array.of(1, 2, 3), 'bad.z80')
-    ]), /Spectrum snapshot:.*shorter than the v1 header/i);
+    ]);
+    await assert.rejects(runMachineConfig(invalid.config, {
+        fetcher: invalid.fetcher, dispatch: () => assert.fail('invalid snapshot launched')
+    }), /Spectrum snapshot:.*shorter than the v1 header/i);
     const abort = new AbortController();
     const snapshot = saveZ80(source);
     const cancelledSnapshot = {

@@ -32,3 +32,11 @@ a three-byte SNA. Both intake paths now reject malformed snapshots, and the
 local 48K path rejects a 128K SNA. The rendered test confirms the bad
 selection does not dispatch a new boot and a replacement file still runs.
 All 27 focused checks passed with the Media Lab ROM enabled.
+
+Snapshot validation now runs in shared functional activation. This keeps
+the picker recovery behavior and covers imported Spectrum machine
+manifests, without repeating preflight in the two picker readers.
+An imported malformed Z80 was previously dispatched as a boot. Now it and
+a mismatched filename are refused before dispatch, while named and unnamed
+valid snapshots still reach the runner. All 33 focused checks passed,
+including the rendered restricted picker.

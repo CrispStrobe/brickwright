@@ -119,10 +119,14 @@ test('invalid optional local Spectrum files are rejected before launch', async (
         /no standard-speed data/i);
     await assert.rejects(readLocalSpectrum(spectrum48, [rom, undefined, new File([], 'empty.z80')]),
         /non-empty Spectrum snapshot/);
-    await assert.rejects(readLocalSpectrum(spectrum128, [editor, rom, undefined, new File(['bad'], 'invalid.SNA')]),
+    const launch = async (item, files) => {
+        const {config, fetcher} = await readLocalSpectrum(item, files);
+        return runMachineConfig(config, {fetcher, dispatch: () => assert.fail('invalid snapshot launched')});
+    };
+    await assert.rejects(launch(spectrum128, [editor, rom, undefined, new File(['bad'], 'invalid.SNA')]),
         /unsupported \.SNA snapshot size/i);
     const wide = saveSNA128(new Z80Machine({zx128: true}, {}));
-    await assert.rejects(readLocalSpectrum(spectrum48, [rom, undefined, new File([wide], 'wide.sna')]),
+    await assert.rejects(launch(spectrum48, [rom, undefined, new File([wide], 'wide.sna')]),
         /128K \.SNA requires a zx128/);
 });
 

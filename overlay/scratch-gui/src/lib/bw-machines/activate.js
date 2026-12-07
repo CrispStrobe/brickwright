@@ -248,8 +248,13 @@ export async function activateConfig(config, opts = {}) {
         for (const id of spectrumRoms) {
             if (entries[id].length !== 16384) throw new Error(`Spectrum ${id} must contain 16384 bytes`);
         }
-        const snapshotPath = cfg.slots.snapshot?.url?.split(/[?#]/, 1)[0];
-        const snapshotFormat = snapshotPath?.match(/\.(sna|z80)$/i)?.[1].toLowerCase();
+        let snapshotFormat;
+        if (entries.snapshot) {
+            const {spectrumSnapshotSuffix, validateSpectrumSnapshot} = await import('./spectrum-file-input.js');
+            const snapshotPath = cfg.slots.snapshot.url.split(/[?#]/, 1)[0];
+            snapshotFormat = spectrumSnapshotSuffix(snapshotPath).slice(1) || undefined;
+            await validateSpectrumSnapshot(entries.snapshot, snapshotFormat, cfg.machine, signal);
+        }
         bootMedia.spectrum = {kind: cfg.machine, entries, ...(snapshotFormat && {snapshotFormat})};
     }
     if (cfg.machine === 'gpascal') bootMedia.profile = 'gpascal';
