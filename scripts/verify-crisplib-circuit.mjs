@@ -10,12 +10,14 @@ import test, {before, after} from 'node:test';
 import {createCrispBasicBrowserServer} from './lib/crispbasic-browser-server.mjs';
 import {CRISPBASIC_DESTINATION, packageCrispBasic} from './package-crispbasic.mjs';
 
+import {circuitStopChecks} from '../overlay/scratch-gui/src/lib/code-example-crisplib-bench.js';
+
 const root = fileURLToPath(new URL('../', import.meta.url));
 const require = createRequire(import.meta.url);
 const basicRequire = createRequire(resolve(root, 'packages/crisp-basic/package.json'));
 const gui = resolve(root, 'overlay/scratch-gui');
 const libraries = ['gpio', 'pwm', 'motor', 'pcf8574', 'hd44780',
-    'ds3231', 'mcp4725', 'at24c02', 'max7219', 'mcp3008'];
+    'ds3231', 'mcp4725', 'at24c02', 'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306', 'bmp280', 'servo'];
 const languages = ['ack-basic', 'crispbasic', 'logo', 'cowgol', 'pascal'];
 let server, browser, context, origin, page;
 const outbound = [];
@@ -24,14 +26,18 @@ const pageErrors = [];
 
 before(async () => {
     await packageCrispBasic({check: true});
-    execFileSync(process.execPath, [resolve(root, 'scripts/package-crisplib-circuit.mjs'), '--check']);
+    const sdk = process.env.CRISPLIB_SDK_DIR;
+    execFileSync(process.execPath, [resolve(root, 'scripts/package-crisplib-circuit.mjs'), '--check',
+        ...(sdk ? [sdk] : [])]);
     const playwrightPath = process.env.CRISP_BASIC_PLAYWRIGHT ?
         require.resolve(process.env.CRISP_BASIC_PLAYWRIGHT) : basicRequire.resolve('playwright');
     const {chromium} = require(playwrightPath);
     const {build, transform} = process.env.CRISP_BASIC_PLAYWRIGHT ?
         createRequire(playwrightPath)('esbuild') : basicRequire('esbuild');
-    const editor = await readFile(resolve(gui, 'src/components/tw-pseudocode/pseudocode-importer.jsx'), 'utf8');
-    await transform(editor, {loader: 'jsx', format: 'esm', target: 'chrome126'});
+    await Promise.all(['gui/gui.jsx', 'tw-pseudocode/pseudocode-importer.jsx',
+        'tw-pseudocode/circuit-tab.jsx', 'tw-pseudocode/circuit-panels.jsx'].map(async path =>
+        transform(await readFile(resolve(gui, 'src/components', path), 'utf8'),
+            {loader: 'jsx', format: 'esm', target: 'chrome126'})));
     const base = {bundle: true, platform: 'browser', format: 'esm', target: 'chrome126', external: ['node:*'], write: false};
     const ownerSource = await readFile(resolve(gui, 'src/components/tw-pseudocode/circuit-tab.jsx'), 'utf8');
     const start = ownerSource.indexOf('        this._couplingHandler = event => {');
@@ -161,14 +167,34 @@ for (const language of languages) {
                 assert.equal(result.adcVoltages.length, expected.length);
                 assert.ok(result.adcVoltages.every((volt, index) => Math.abs(volt - expected[index]) < 0.001));
                 break;
+            case 'bh1750':
+                assert.deepEqual(result.device, {mode: 16, lux: 40000, addrHigh: true});
+                assert.ok(result.elapsedMs >= 180);
+                break;
+            case 'as5600':
+                assert.deepEqual(result.device, {angle: 270, magnitude: 3000});
+                assert.ok(result.repeatedStarts >= 5);
+                break;
+            case 'ssd1306':
+                assert.deepEqual(result.device, {on: true, mode: 2, pump: true, bytes: [24, 36, 66, 129], final: 165});
+                break;
+            case 'bmp280':
+                assert.deepEqual(result.device, {mode: 39, temperature: -12.5, pressure: 98760});
+                assert.ok(result.repeatedStarts >= 5);
+                break;
+            case 'servo': {
+                const highs = result.edges.flatMap(([time, high], index) => high ? [result.edges[index + 1][0] - time] : []);
+                assert.deepEqual(highs, [...Array(20).fill(1), ...Array(35).fill(2)]);
+                assert.equal(result.elapsedMs, 1100);
+                assert.deepEqual(result.device, {target: 180, actual: 180, signal: 'pulse'});
+                break;
+            }
             }
         });
     }
 }
 for (const language of languages) {
-    for (const [bench, minimum, maximum] of [
-        ['pwm', 2, 5], ['pcf8574', 0.15, 0.16], ['ds3231', 0.15, 0.16], ['mcp3008', 0.15, 0.16]
-    ]) {
+    for (const [bench, minimum, maximum] of circuitStopChecks) {
         test(`${language} Stop releases the shared Circuit during ${bench}`, {timeout: 90000}, async () => {
             const result = await page.evaluate(([lang, id]) => window.bench.stopBench(lang, id), [language, bench]);
             const {elapsedMs, ...outcome} = result;
@@ -192,3 +218,44 @@ test('A computing ACK guest reaches its instruction limit and releases the Circu
     assert.deepEqual({elapsedMs: result.elapsedMs, powered: result.powered, released: result.released},
         {elapsedMs: 0, powered: false, released: true});
 });
+
+if (process.env.CRISPLIB_CHECK_EXAMPLE_SOURCE) {
+    for (const language of languages) {
+        for (const device of libraries) {
+            test(`${language} runs the ${device} Code Examples source`, {timeout: 90000}, async () => {
+                const result = await page.evaluate(([lang, id]) => window.bench.runBench(lang, id, false),
+                    [language, device]);
+                assert.equal(result.status, language === 'crispbasic' ? 'completed' : 0, result.text);
+                assert.match(result.text, /CIRCUIT[- ]OK/);
+                assert.doesNotMatch(result.text, /FAILED/);
+                assert.equal(result.released, true);
+            });
+        }
+    }
+}
+
+if (process.env.CRISPLIB_SDK_DIR) {
+    for (const [language, heading, fence] of [
+        ['ack-basic', 'ACK EM BASIC', 'basic'], ['crispbasic', 'CrispBASIC', 'basic'],
+        ['logo', 'CrispLogo', 'logo'], ['cowgol', 'Cowgol', 'cowgol'], ['pascal', 'ACK Pascal', 'pascal']
+    ]) {
+        test(`${language} runs the published L293D guide program through the wired Circuit`, async () => {
+            const sdk = process.env.CRISPLIB_SDK_DIR;
+            const guide = await readFile(resolve(sdk, 'docs/l293d.md'), 'utf8');
+            const fenceMark = String.fromCharCode(96).repeat(3);
+            const block = guide.split(`## ${heading}\n`)[1].split(fenceMark);
+            assert.ok(block[1]?.startsWith(fence + '\n'));
+            let source = block[1].slice(fence.length + 1);
+            if (language === 'crispbasic') source += '\n' +
+                await readFile(resolve(sdk, 'bindings/basic/gpio-motor.bas'), 'utf8');
+            const result = await page.evaluate(([lang, program]) => window.bench.runBench(lang, 'motor', false, program),
+                [language, source]);
+            assert.equal(result.status, language === 'crispbasic' ? 'completed' : 0, result.text);
+            assert.doesNotMatch(result.text, /motor[- ]error/i);
+            assert.ok(result.maxVelocity > 1, JSON.stringify(result));
+            assert.equal(result.elapsedMs, 200);
+            assert.equal(result.safeDirection, true);
+            assert.equal(result.released, true);
+        });
+    }
+}

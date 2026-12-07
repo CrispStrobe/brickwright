@@ -18,6 +18,7 @@ assert.ok(['--stage-sdk', '--check', '--record'].includes(action) &&
 if (sdkPath) {
     const read = name => readFile(resolve(sdkPath, name), 'utf8');
     const providerPaths = {
+        'provider/circuit_devices.c': 'c/core/circuit_devices.c',
         'provider/gpio.c': 'c/core/gpio.c',
         'provider/pcf8574.c': 'c/core/pcf8574.c',
         'provider/hd44780.c': 'c/core/hd44780.c',
@@ -25,17 +26,19 @@ if (sdkPath) {
         'provider/spi_peripherals.c': 'c/core/spi_peripherals.c',
         'provider/ack_em_circuit.c': 'c/ports/ack_em_circuit.c'
     };
-    for (const header of ['gpio', 'pcf8574', 'hd44780', 'circuit', 'i2c_peripherals', 'spi_peripherals']) {
+    for (const header of ['circuit_devices', 'gpio', 'pcf8574', 'hd44780', 'circuit', 'i2c_peripherals', 'spi_peripherals']) {
         providerPaths[`provider/include/crisp/${header}.h`] = `include/crisp/${header}.h`;
     }
     const provider = Object.fromEntries(await Promise.all(Object.entries(providerPaths).sort()
         .map(async ([name, path]) => [name, await read(path)])));
     const basicFiles = Object.fromEntries(await Promise.all(Object.entries({
         gpio: 'gpio-debounce', pwm: 'gpio-pwm', motor: 'gpio-motor', pcf8574: 'pcf8574', hd44780: 'hd44780',
-        ds3231: 'ds3231', mcp4725: 'mcp4725', at24c02: 'at24c02', max7219: 'max7219', mcp3008: 'mcp3008'
+        ds3231: 'ds3231', mcp4725: 'mcp4725', at24c02: 'at24c02', max7219: 'max7219', mcp3008: 'mcp3008',
+        bh1750: 'bh1750', as5600: 'as5600', ssd1306: 'ssd1306', bmp280: 'bmp280', servo: 'servo'
     }).map(async ([key, file]) => [key, await read(`bindings/basic/${file}.bas`)])));
+    basicFiles.servo = basicFiles.pwm + '\n' + basicFiles.servo;
     basicFiles.hd44780 = basicFiles.pcf8574 + '\n' + basicFiles.hd44780;
-    for (const [prefix, targets] of [['i2c-transfer', ['ds3231', 'mcp4725', 'at24c02']],
+    for (const [prefix, targets] of [['i2c-transfer', ['ds3231', 'mcp4725', 'at24c02', 'bh1750', 'as5600', 'ssd1306', 'bmp280']],
         ['spi-transfer', ['max7219', 'mcp3008']]]) {
         const transport = await read(`bindings/basic/${prefix}.bas`);
         for (const target of targets) basicFiles[target] = transport + '\n' + basicFiles[target];
