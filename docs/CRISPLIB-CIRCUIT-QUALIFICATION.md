@@ -138,14 +138,35 @@ points to a checkout of CrispLib.
 ### Native L293D firmware
 
 [The firmware replay](../scripts/verify-crisplib-motor-firmware.mjs) connects
-each CPU simulator to a solved L293D and a DC motor. Both runs cold-boot
-twice. The shaft moves in both directions. EN is low through direction
-changes, brake and coast work, and the 200 ms, 220 ms and 80 ms intervals
-are within 1 ms. The two routes have simulator evidence.
+each CPU simulator to a solved L293D and a DC motor. All seven images
+cold-booted twice. Each moved the shaft in both directions, dropped EN
+before direction changes, braked, and coasted to finish. Measured EN
+high was 3.3 V on Pico and 5 V on Uno, Z80 and Eater. Pico and Z80 active
+intervals were within 1 ms of 200, 220 and 80 ms. CrispBASIC Uno measured 203.29,
+224.58 and 83.25 ms with compiled BASIC procedure overhead, within its
+6 ms budget.
 
 | Firmware | Compiler and hardware map | Executed image SHA-256 |
 | --- | --- | --- |
-| Pico UF2 | CrispBASIC `9cf894dd953be12d917cfb387112587975dfb96f`, Pico SDK 2.2.0, GNU Arm 14.2.Rel1, GP9/GP4/GP5 | `e03f682246a3ac8965339e3ca929e29e2be744a8d5c2810d8d452f533ac50360` |
-| Z80 CP/M .COM | ACK Pascal with the ACK i80 C and assembly port, 7.3728 MHz, 74HC374 at port 0x40 with Q2/Q1/Q0 | `9087ba3f8cd63fd719457b78341310db38e994eed2f64ec2452fa88a8e511923` |
+| Pico UF2, CrispBASIC | CrispBASIC `9cf894dd953be12d917cfb387112587975dfb96f`, Pico SDK 2.2.0, GNU Arm 14.2.Rel1, GP9/GP4/GP5 | `e03f682246a3ac8965339e3ca929e29e2be744a8d5c2810d8d452f533ac50360` |
+| Pico UF2, ACK Pascal | ACK `636de9afac3689172ef79fd16a5e4926894201e6`, native Thumb plus the CrispLib RP2040 C89 adapter, GP9/GP4/GP5 | `26492b5f91192d1f4c0a4e156c16df7d982eb96bdb835420d5c4027666f783e9` |
+| Pico SRAM binary, Cowgol | Cowgol `c69bbcdffc776fb4924b1376be0db63954630ae0`, GNU Arm GCC 16.1.0, 12 MHz, GP9/GP4/GP5 | `e76b06870cb8f10b1198049e44185008a0c0892ff19b4d883d01d0d19858f6c0` |
+| Eater 65C02 ROM, Cowgol | Same Cowgol revision, ca65/ld65 2.18 and 64tass 1.60.3243 produced byte-identical ROMs, 1 MHz, W65C22 at $6000 with PB2/PB1/PB0 | `1ef20e5ac2e098582f77a310ea8a2c1463277c79da476c1c94b0a83795df0688` |
+| Uno Intel HEX, CrispBASIC | Brickwright vendor pin `67ebae21a1a1a8ed0cd62f4a71de6ccc9e2fc58a`, AVR GCC 14.4.0, ATmega328P at 16 MHz, D9/D4/D5 | `159b0dcf6e49524c80c98f283d152b594d8b7b7396c85dc1ebd87651da7bb26e` |
+| Uno Intel HEX, Cowgol | Same Cowgol revision, AVR GCC 14.4.0, ATmega328P at 16 MHz, D9/D4/D5 | `5726e0b85642d1938059978640b930052a60a31b06d444a6462235b94136bbbb` |
+| Z80 CP/M .COM, ACK Pascal | ACK i80 C and assembly port, 7.3728 MHz, 74HC374 at port 0x40 with Q2/Q1/Q0 | `9087ba3f8cd63fd719457b78341310db38e994eed2f64ec2452fa88a8e511923` |
+
+The Eater active intervals measured 201.61, 221.60 and 81.63 ms, within
+the 2 ms budget. With the VIA timer flag held low, the exact same ROM
+returned the motor to coast after 11.66 ms and printed `MOTOR ERROR`.
+The Pico SRAM image reached the Cowgol completion mailbox with status 0
+and halted. The Cowgol Uno active intervals measured 200.15, 220.17 and
+80.08 ms. All three Cowgol runs used bw-board
+`3fd7c9a918099c248bb7dd34a08b33c097ec34c4`.
+
+The Uno CrispBASIC image uses 31,058 bytes of flash and 454 bytes of
+static SRAM. The Uno Cowgol image uses 3,042 bytes of flash and 803 bytes
+of static SRAM, including its 512-byte allocation arena.
+The simulator measurements apply to these firmware images and wiring.
 
 [Board-specific build commands and remaining routes](https://github.com/CrispStrobe/CrispLib/blob/main/docs/circuit-platforms.md)

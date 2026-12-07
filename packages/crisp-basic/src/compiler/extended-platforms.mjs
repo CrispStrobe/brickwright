@@ -59,8 +59,8 @@ function avrPlatform(target, base) {
         `#if !defined(${cpu})\n#error "CrispBASIC ${target} requires its selected AVR CPU"\n#endif\n` +
         `/* ${target}: UART0 9600 baud, Timer0 CTC 1 kHz, digital GPIO only. */`);
     source = replaceExactly(source,
-        'if (pin < 0 || pin >= 20) cb_fail("Arduino Uno pin must be D0..D13 or A0..A5 (14..19)");',
-        `if (pin < 2 || pin >= ${mega ? 70 : 20}) cb_fail("${target} GPIO requires pins 2..${mega ? 69 : 19}; pins 0/1 are reserved for serial");`);
+        'if (pin < 0 || pin >= 20) cb_fail_literal("Arduino Uno pin must be D0..D13 or A0..A5 (14..19)");',
+        `if (pin < 2 || pin >= ${mega ? 70 : 20}) cb_fail_literal("${target} GPIO requires pins 2..${mega ? 69 : 19}; pins 0/1 are reserved for serial");`);
     if (mega) {
         source = replaceExactly(source, 'cb_pin_modes[20], cb_pin_latches[20]', 'cb_pin_modes[70], cb_pin_latches[70]');
         const begin = source.indexOf('static volatile uint8_t *cb_avr_port(');

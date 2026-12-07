@@ -28,7 +28,7 @@ test('reverse step queries bounded instruction boundaries without cloning histor
 
 test('reverse execution is quiesced and never inferred from target capabilities', () => {
     assert.match(runner, /recordingSession\.stop\(\);[\s\S]*?session\.pause\(\);[\s\S]*?unschedule\(\);[\s\S]*?instructionReplay\.reverseToEvent/);
-    assert.match(runner, /canReverseDebug: \(\) => instructionReplay\.canReverse\(\)/);
+    assert.match(runner, /canReverseDebug: \(\) => historyMutationRefusal\(\) \|\| instructionReplay\.canReverse\(\)/);
     assert.doesNotMatch(panel, /caps\.reverse/,
         'the UI must use composed runner/session readiness, not a target claim');
 });
