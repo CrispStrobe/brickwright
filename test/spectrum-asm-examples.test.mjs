@@ -7,12 +7,13 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {FUNSCII} from 'bw-board/funscii-font.js';
 import test from 'node:test';
+import {isSpectrumBasicCompileResponse} from '../scripts/lib/spectrum-basic-response.mjs';
 import {asmExamplesFor} from '../overlay/scratch-gui/src/lib/bw-asm/examples.js';
 import {requestAssembly} from '../overlay/scratch-gui/src/lib/bw-asm/assemble-route.js';
 import {asmProfileEnabled, selectedAsmEditorProfile} from '../overlay/scratch-gui/src/lib/bw-asm/editor-profiles.js';
 import spectrumC from '../overlay/scratch-gui/src/lib/code-example-spectrum-c.js';
 import spectrumBasic from '../overlay/scratch-gui/src/lib/code-example-spectrum-basic.js';
-import {buildCrispBasicSpectrumRom, crispBasicSpectrumProfile} from '../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
+import {buildCrispBasicSpectrumImage, buildCrispBasicSpectrumRom, crispBasicSpectrumProfile} from '../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
 import {buildCompactC} from '../packages/crisp-basic/src/compiler-compact-targets.mjs';
 import {compileSource} from '../packages/crisp-basic/src/compiler/index.mjs';
 import {examplesForCode, matchesCodeExampleScope} from '../overlay/scratch-gui/src/lib/code-example-library.js';
@@ -295,3 +296,30 @@ test('every Spectrum BASIC lesson renders its expected text on both models',
             }
         }
     });
+
+test('the Spectrum production probe identifies a line-mapped BASIC compiler response', async () => {
+    const endpoint = 'https://stc-compiler.vercel.app/compile';
+    const response = (body, {url = endpoint, method = 'POST'} = {}) => ({
+        url: () => url, request: () => ({method: () => method, postDataJSON: () => body})
+    });
+    for (const device of ['zx48', 'zx128']) {
+        await buildCrispBasicSpectrumImage({
+            source: 'PRINT "HELLO, SPECTRUM!"', device, lines: true,
+            loadCompiler: spectrumCompilerModule, baseURL: spectrumCompilerBase,
+            compile: async (code, target, format, language, options) => {
+                const body = {code, target, format, language, ...options};
+                assert.match(code, /^#line 1 "main\.c"\n/);
+                assert.equal(code.startsWith('/* CrispBASIC C89 target: zx-spectrum-rom */'), false);
+                assert.equal(isSpectrumBasicCompileResponse(response(body)), true);
+                for (const [field, value] of [
+                    ['code', 'int main(void) { return 0; }'], ['lines', false],
+                    ['target', 'i8086'], ['format', 'hex'], ['language', 'asm']
+                ]) assert.equal(isSpectrumBasicCompileResponse(response({...body, [field]: value})), false);
+                assert.equal(isSpectrumBasicCompileResponse(response(body, {method: 'GET'})), false);
+                assert.equal(isSpectrumBasicCompileResponse(response(body, {url: 'https://example.test/compile'})), false);
+                const image = Uint8Array.of(0xc3, 0x03, 0x00, 0x76);
+                return {toolchain: 'sdcc-z80', origin: 0, base64: Buffer.from(image).toString('base64')};
+            }
+        });
+    }
+});

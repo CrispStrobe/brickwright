@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
 import {openCodeDebugger, selectCodeLanguage} from './lib-code-actions.mjs';
+import {isSpectrumBasicCompileResponse} from './lib/spectrum-basic-response.mjs';
 import {FUNSCII} from 'bw-board/funscii-font.js';
 
 const url = process.argv[2];
@@ -63,10 +64,13 @@ try {
         const run = machine === 'zx48' ? page.getByTestId('bw-basic-run-spectrum') :
             page.getByTitle('Go', {exact: true});
         const [response] = await Promise.all([
-            page.waitForResponse(reply => reply.url() === 'https://stc-compiler.vercel.app/compile' &&
-                reply.request().postDataJSON()?.code?.startsWith('/* CrispBASIC C89 target: zx-spectrum-rom */')),
+            page.waitForResponse(isSpectrumBasicCompileResponse),
             run.click()
-        ]);
+        ]).catch(async error => {
+            const status = await page.getByTestId('bw-code-editor').getAttribute('data-code-operation-status')
+                .catch(() => null);
+            throw new Error(`${machine} BASIC Run did not return a compiler response. ${status || ''}`, {cause: error});
+        });
         if (!response.ok()) assert.fail(`Spectrum SDCC returned HTTP ${response.status()}: ${await response.text()}`);
         const result = await response.json();
         assert.equal(result.success, true, result.error || 'SDCC compiled the BASIC ROM');
