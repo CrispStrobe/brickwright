@@ -10,6 +10,7 @@ import {machinePseudocodeProfileFor} from '../overlay/scratch-gui/src/lib/machin
 import {CP1_WORKSPACE_KEY, cp1WorkspaceWithSource, readCp1Workspace} from '../overlay/scratch-gui/src/lib/cp1-project.js';
 import {CARDIAC_WORKSPACE_KEY, createCardiacWorkspace, serializeCardiacWorkspace}
     from '../overlay/scratch-gui/src/lib/cardiac-project.js';
+import {deliverTrainerExample} from '../overlay/scratch-gui/src/lib/trainer-example-input.js';
 
 const read = file => readFileSync(new URL(`../overlay/scratch-gui/src/components/tw-pseudocode/${file}.jsx`,
     import.meta.url), 'utf8');
@@ -261,31 +262,61 @@ for (const outcome of ['cold', 'switch', 'cancel']) {
 }
 
 for (const language of ['kim1', 'microtronic']) {
-    test(`leaving ${language} aborts the wait for its lazy Code input`, async () => {
-        const mounted = deferred();
-        let disconnected = false;
-        const board = {getParts: () => [{id: 'trainer', kind: 'busch-microtronic'}]};
-        const part = {};
-        const {editor, events, titles} = fixture({
-            document: {body: {}},
-            MutationObserver: class {
-                observe () { mounted.resolve(); }
-                disconnect () { disconnected = true; }
-            }
+    for (const cancelled of [false, true]) {
+        test(`a late ${language} panel ${cancelled ? 'ignores a cancelled' : 'receives the current'} listing once`, async t => {
+            const enqueued = deferred();
+            const board = {getParts: () => [{id: 'trainer', kind: 'busch-microtronic'}]};
+            const part = {id: 'trainer'};
+            const {editor, titles} = fixture();
+            editor.props.vm.runtime = {circuitBoard: board, circuitModel: {getPart: () => part}};
+            editor.state.kim1PartId = 'trainer';
+            editor.selectKim1 = () => editor.setState({kim1Active: true});
+            editor.selectMicrotronic = () => { editor.setState({microtronicActive: true, microtronicPartId: 'trainer'}); return true; };
+            const apply = editor.setState;
+            editor.setState = (patch, done) => {
+                apply(patch, done);
+                if (editor.state.trainerExampleRequest) enqueued.resolve(editor.state.trainerExampleRequest);
+            };
+            const result = editor.chooseCodeExample({id: 'trainer-program', machine: language, language, source: '01'},
+                language);
+            const request = await Promise.race([enqueued.promise, result.then(() => assert.fail('trainer source was not queued'))]);
+            const extension = language === 'kim1' ? 'kim' : 'mic';
+            const target = {machine: language, extension, board, part};
+            const files = [];
+            const input = {
+                dispatchEvent (event) {
+                    assert.equal(event.type, 'change');
+                    files.push(this.files[0]);
+                }
+            };
+            const root = {querySelector: () => input};
+            const original = Object.getOwnPropertyDescriptor(globalThis, 'DataTransfer');
+            Object.defineProperty(globalThis, 'DataTransfer', {configurable: true, value: class {
+                files = [];
+                items = {add: file => this.files.push(file)};
+            }});
+            t.after(() => {
+                if (original) Object.defineProperty(globalThis, 'DataTransfer', original);
+                else delete globalThis.DataTransfer;
+            });
+            try {
+                deliverTrainerExample(root, request, {...target, part: {id: part.id}});
+                deliverTrainerExample(root, request, {...target, board: {}});
+                assert.deepEqual(files, []);
+                if (cancelled) editor.setState({kim1Active: false, microtronicActive: false});
+                deliverTrainerExample(root, request, target);
+                deliverTrainerExample(root, request, target);
+                assert.equal(await result, cancelled ? undefined : true);
+                assert.deepEqual(titles, cancelled ? [] : ['trainer-program']);
+                assert.equal(editor.state.trainerExampleRequest, null);
+                assert.equal(files.length, cancelled ? 0 : 1);
+                if (!cancelled) {
+                    assert.equal(files[0].name, `trainer-program.${extension}`);
+                    assert.equal(await files[0].text(), '01');
+                }
+            } finally { request.complete(false); }
         });
-        editor.props.vm.runtime = {circuitBoard: board, circuitModel: {getPart: () => part}};
-        editor.state.kim1PartId = 'trainer';
-        editor.selectKim1 = () => editor.setState({kim1Active: true});
-        editor.selectMicrotronic = () => { editor.setState({microtronicActive: true}); return true; };
-        const result = editor.chooseCodeExample({id: 'trainer-program', machine: language, language, source: '01'},
-            language);
-        await Promise.race([mounted.promise, result.then(() => assert.fail('trainer input was not observed'))]);
-        editor.setState({kim1Active: false, microtronicActive: false});
-        assert.equal(disconnected, true);
-        assert.equal(await result, undefined);
-        assert.deepEqual(titles, []);
-        assert.ok(!events.some(event => event.type === 'bw-trainer-code-example'));
-    });
+    }
 }
 
 test('a late CARDIAC activation cannot publish a listing after another Code example starts', async () => {

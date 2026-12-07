@@ -12000,37 +12000,38 @@ ${document.code}` : document.code;
         if (!id) throw new Error('Open the trainer in Circuit before loading this program.');
         const runtime = this.props.vm?.runtime;
         const board = runtime?.circuitBoard;
-        const part = trainer === 'microtronic' ? runtime?.circuitModel?.getPart(id) : null;
+        const part = runtime?.circuitModel?.getPart?.(id);
         if (trainer === 'kim1') this.selectKim1({detail: {partId: id}});
         else if (!this.selectMicrotronic({detail: {partId: id, board, part}})) return;
-        // The trainer and its file input are mounted lazily after selection.
-        const root = await new Promise(resolve => {
-            if (!isCurrent()) { resolve(null); return; }
-            const ready = () => this.machineCodeRoot?.querySelector(`[data-${trainer}-view="code"] input[type="file"]`);
-            const existing = ready();
-            if (existing) { resolve(existing); return; }
-            const done = value => {
-                observer.disconnect();
+        if (!isCurrent() || signal.aborted) return;
+        // The panel acknowledges the selected source after its file importer mounts.
+        return new Promise((resolve, reject) => {
+            let settled = false;
+            const complete = (accepted, error) => {
+                if (settled) return;
+                settled = true;
                 clearTimeout(timer);
                 signal.removeEventListener('abort', cancel);
-                resolve(value);
+                if (!this._unmounted) {
+                    this.setState(state => state.trainerExampleRequest === request ? {trainerExampleRequest: null} : null);
+                }
+                if (error) reject(error);
+                else resolve(accepted);
             };
-            const cancel = () => done(null);
-            const observer = new MutationObserver(() => {
-                if (!isCurrent()) { cancel(); return; }
-                const input = ready();
-                if (input) done(input);
-            });
-            const timer = setTimeout(() => done(null), 8000);
+            const cancel = () => complete(false);
+            const request = {
+                machine: trainer, partId: id, id: example.id, source: example.source, complete,
+                ownsTarget: (targetBoard, targetPart) => {
+                    if (settled || !isCurrent() || runtime !== this.props.vm?.runtime ||
+                        targetBoard !== runtime?.circuitBoard || targetPart !== runtime?.circuitModel?.getPart?.(id)) return false;
+                    // A cold KIM-1 bench may still be attaching its first board.
+                    return (trainer === 'kim1' && !partId) || (board === targetBoard && part === targetPart);
+                }
+            };
+            const timer = setTimeout(cancel, 8000);
             signal.addEventListener('abort', cancel, {once: true});
-            observer.observe(document.body, {childList: true, subtree: true});
+            this.setState(() => !settled && isCurrent() ? {trainerExampleRequest: request} : null);
         });
-        if (!root || !isCurrent() || (trainer === 'kim1' && this.state.kim1PartId !== id) || (trainer === 'microtronic' &&
-            (!this.state.microtronicActive || runtime !== this.props.vm?.runtime ||
-                board !== runtime?.circuitBoard || part !== runtime?.circuitModel?.getPart(id)))) return;
-        window.dispatchEvent(new CustomEvent('bw-trainer-code-example',
-            {detail: {machine: example.machine, partId: id, id: example.id, source: example.source}}));
-        return true;
     }
 
     codeActionPreference (key) {
@@ -14905,14 +14906,14 @@ ${document.code}` : document.code;
                     <div style={{minHeight: 0, overflow: 'auto'}} ref={node => { this.machineCodeRoot = node; }}>
                         <React.Suspense fallback={null}>
                             <MicrotronicSurface vm={this.props.vm} partId={this.state.microtronicPartId} variant="code"
-                                locale={this.props.locale} Editor={CMEditor} />
+                                locale={this.props.locale} Editor={CMEditor} exampleRequest={this.state.trainerExampleRequest} />
                         </React.Suspense>
                     </div>
                 ) : this.state.kim1Active ? (
                     <div style={{minHeight: 0, overflow: 'auto'}} ref={node => { this.machineCodeRoot = node; }}>
                         <React.Suspense fallback={null}>
                             <Kim1Surface vm={this.props.vm} partId={this.state.kim1PartId} variant="code"
-                                locale={this.props.locale} Editor={CMEditor} />
+                                locale={this.props.locale} Editor={CMEditor} exampleRequest={this.state.trainerExampleRequest} />
                         </React.Suspense>
                     </div>
                 ) : this.state.cardiacActive ? (
