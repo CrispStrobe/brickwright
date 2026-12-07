@@ -19,22 +19,25 @@ const guiRequire = createRequire(join(root, 'packages/scratch-gui/package.json')
 const React = guiRequire('react');
 const {create, act} = guiRequire('react-test-renderer');
 const babel = guiRequire('@babel/core');
+let transformedManager;
 
 async function loadManager() {
     const sourceUrl = new URL('../overlay/scratch-gui/src/components/tw-pseudocode/machine-manager.jsx', import.meta.url);
     const tempUrl = new URL(`./machine-manager-test-${randomUUID()}.mjs`, sourceUrl);
-    const reactUrl = pathToFileURL(guiRequire.resolve('react')).href;
-    const source = (await readFile(sourceUrl, 'utf8'))
-        .replace("from 'react'", `from '${reactUrl}'`)
-        // This renderer has no Tauri runtime. Keep the native document bridge
-        // outside its module graph while exercising the real Machines handlers.
-        .replace("import {nativeDocumentsAvailable} from '../../lib/tauri-bridge.js';",
-            'const nativeDocumentsAvailable = async () => false;');
-    const transformed = babel.transformSync(source, {
-        filename: 'machine-manager.jsx', babelrc: false, configFile: false,
-        presets: [[guiRequire.resolve('@babel/preset-react'), {runtime: 'classic'}]]
-    }).code.replace(/(from ['"][^'"]+guest-downloads\.json['"]);/, "$1 with {type: 'json'};");
-    await writeFile(tempUrl, transformed);
+    transformedManager ??= readFile(sourceUrl, 'utf8').then(source => {
+        const reactUrl = pathToFileURL(guiRequire.resolve('react')).href;
+        const rendererSource = source.replace("from 'react'", `from '${reactUrl}'`)
+            // This renderer has no Tauri runtime. Keep the native document bridge
+            // outside its module graph while exercising the real Machines handlers.
+            .replace("import {nativeDocumentsAvailable} from '../../lib/tauri-bridge.js';",
+                'const nativeDocumentsAvailable = async () => false;');
+        return babel.transformSync(rendererSource, {
+            filename: 'machine-manager.jsx', babelrc: false, configFile: false,
+            presets: [[guiRequire.resolve('@babel/preset-react'), {runtime: 'classic'}]]
+        }).code.replace(/(from ['"][^'"]+guest-downloads\.json['"]);/, "$1 with {type: 'json'};");
+    });
+    // Keep each module instance fresh while sharing the unchanged JSX transform.
+    await writeFile(tempUrl, await transformedManager);
     try { return (await import(tempUrl.href)).default; }
     finally { await unlink(tempUrl); }
 }
