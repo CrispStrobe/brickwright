@@ -2,7 +2,7 @@ import {releaseCircuitProgramPins} from '../../lib/circuit-program-pins.js';
 import {startKim1ExpansionTape} from '../../lib/bw-machines/kim1-expansion-tape.js';
 import {bindGrayFramebufferToCircuit} from '../../lib/bw-machines/gray-framebuffer.js';
 import {setCircuitView, showCircuitDebugger} from '../../lib/bw-debug/debug-view.js';
-import {addCardiacFace, isCardiacFace, addMicrotronicFace, addKim1Face, addKim1VideoFace} from '../../lib/controller-machine-faces.js';
+import {addCardiacFace, addMicrotronicFace, addKim1Face, addKim1VideoFace} from '../../lib/controller-machine-faces.js';
 import React from 'react';
 import {clearControllerPanel, serializeControllerPanel} from '../../lib/controller-inputs.js';
 import {makeT} from '../../lib/bw-i18n.js';
@@ -1767,19 +1767,13 @@ class CircuitTab extends React.Component {
         }
         const active = window.__bwMachineExtracted?.kind === 'cardiac';
         const runtime = this.props.vm?.runtime;
-        const panel = runtime?.controllerPanel;
-        const faces = panel?.getWidgets().filter(isCardiacFace) || [];
-        if (!active && !faces.length && runtime?.bwDeviceCore !== 'cardiac') return;
+        if (!active && runtime?.bwDeviceCore !== 'cardiac' && !readCardiacWorkspaceActive(localStorage)) return;
         this._cardiacAttachedBoard = null;
         setCardiacWorkspaceActive(localStorage, false);
         if (active) delete window.__bwMachineExtracted;
         if (runtime?.bwDeviceCore === 'cardiac') runtime.bwDeviceCore = this._cardiacNormalCore;
         this._cardiacNormalCore = undefined;
-        for (const widget of faces) panel.removeWidget(widget.name);
-        if (faces.length) window.dispatchEvent(new CustomEvent('bw-controller-changed', {
-            detail: {data: serializeControllerPanel(panel)}
-        }));
-        if (this.state.debugDock === 'controller' && (active || (faces.length && !panel.getWidgets().length))) {
+        if (active && this.state.debugDock === 'controller') {
             window.dispatchEvent(new CustomEvent('bw-settings-change', {
                 detail: {key: 'bw-debug-dock', value: this._cardiacNormalDock || 'top'}
             }));
@@ -1815,13 +1809,13 @@ class CircuitTab extends React.Component {
     };
 
     _onCardiacRunRequest = () => {
-        if (window.__bwMachineExtracted?.kind === 'cardiac') this.showCardiacController();
+        if (window.__bwMachineExtracted?.kind === 'cardiac') this.showCardiacController({placeFace: false});
     };
 
-    showCardiacController () {
+    showCardiacController ({placeFace = true} = {}) {
         if (CIRCUIT_DOCKS.has(this.state.debugDock)) this._cardiacNormalDock = this.state.debugDock;
         const panel = this.props.vm?.runtime?.controllerPanel;
-        if (panel && addCardiacFace(panel)) {
+        if (placeFace && panel && addCardiacFace(panel)) {
             window.dispatchEvent(new CustomEvent('bw-controller-changed', {
                 detail: {data: serializeControllerPanel(panel)}
             }));

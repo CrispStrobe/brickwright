@@ -1883,7 +1883,7 @@ class ControllerPanelView extends React.Component {
         const kimBoard = this.props.vm?.runtime?.circuitBoard;
         const kimParts = (kimBoard?.getParts?.() || []).filter(part => part.kind === 'kim-1');
         const kimStates = new Map(kimParts.map(part => [part.id, kimBoard.getDeviceState?.(part.id)]));
-        const widgets = panel.getWidgets().filter(widget => (cardiacWidgetSlot || !isCardiacFace(widget)) &&
+        const widgets = panel.getWidgets().filter(widget => (mode === 'edit' || cardiacWidgetSlot || !isCardiacFace(widget)) &&
             (serialSession || !isSerialFace(widget)) &&
             (cp1WidgetSlot || mode === 'edit' || !isCp1Face(widget)) &&
             (mode === 'edit' || !isMicrotronicFace(widget) || isMicrotronicFaceBound(widget, microtronicParts)) &&

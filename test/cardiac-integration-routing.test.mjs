@@ -3,7 +3,7 @@
 // scheduling. These checks do not replace the real engine/browser fixture.
 import {test} from 'node:test';
 import {ControllerPanel} from 'bw-board/controller.js';
-import {addCardiacFace, isCardiacFace, isSerialFace, isChip8Face, isMicrotronicFace, isMicrotronicFaceBound, isKim1FaceVisible, isAceKimFaceVisible} from
+import {addCardiacFace, isCardiacFace, isSerialFace, isChip8Face, isMicrotronicFace, isMicrotronicFaceBound, isKim1FaceVisible, isAceKimFaceVisible, isCp1Face} from
     '../overlay/scratch-gui/src/lib/controller-machine-faces.js';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -230,22 +230,50 @@ test('choosing another device detaches CARDIAC before device-kind routing runs',
     assert.equal(fixture.events.at(-1).type, 'bw-cardiac-detached');
 });
 
-test('a disconnected CARDIAC face is removed without touching the newer machine or its other widgets', () => {
+test('a disconnected CARDIAC face preserves its layout and leaves the newer machine alone', () => {
     const f = routingFixture();
     const panel = f.host.props.vm.runtime.controllerPanel = new ControllerPanel();
-    addCardiacFace(panel);
+    const face = addCardiacFace(panel);
+    panel.setWidgetLayout(face.name, {x: 118, y: 205, w: 493, h: 362});
     panel.addWidget('Other control', 'button');
+    const saved = structuredClone(panel.toJSON());
+    f.values.set(CARDIAC_WORKSPACE_KEY, JSON.stringify({...createCardiacWorkspace('HRS'), active: true}));
     f.host.props.vm.runtime.bwDeviceCore = 'arm';
     f.browser.__bwMachineExtracted = {kind: 'stm32f0'};
     f.host.state.machineBooted = true;
     f.host.state.debugDock = 'controller';
     f.host._onCardiacCodeSelection({detail: {active: false}});
-    assert.deepEqual(panel.getWidgetNames(), ['Other control']);
+    assert.deepEqual(panel.toJSON(), saved);
     assert.equal(f.host.props.vm.runtime.bwDeviceCore, 'arm');
     assert.equal(f.browser.__bwMachineExtracted.kind, 'stm32f0');
     assert.equal(f.host.state.machineBooted, true);
-    assert.ok(f.events.some(event => event.type === 'bw-controller-changed'));
-    assert.ok(!f.events.some(event => event.type === 'bw-settings-change'));
+    assert.equal(JSON.parse(f.values.get(CARDIAC_WORKSPACE_KEY)).active, false);
+    assert.ok(!f.events.some(event => ['bw-controller-changed', 'bw-settings-change'].includes(event.type)));
+});
+
+test('reactivating CARDIAC reuses the saved face and Run respects its removal', () => {
+    const f = routingFixture();
+    const panel = f.host.props.vm.runtime.controllerPanel = new ControllerPanel();
+    const face = addCardiacFace(panel);
+    const placement = {x: 99, y: 88, w: 400, h: 350};
+    panel.setWidgetLayout(face.name, placement);
+    f.host.showCardiacController = new Function('CIRCUIT_DOCKS', 'addCardiacFace',
+        `return ({${method('showCardiacController')}}).showCardiacController;`)(new Set(['top']), addCardiacFace);
+    f.host.activateCardiac();
+    f.host._onCardiacCodeSelection({detail: {active: false}});
+    f.host.activateCardiac();
+    assert.deepEqual(panel.getWidgetNames(), [face.name]);
+    for (const [key, value] of Object.entries(placement)) assert.equal(panel.getWidget(face.name).layout[key], value);
+
+    panel.removeWidget(face.name);
+    let dock = false;
+    f.host.showControllerDock = () => { dock = true; };
+    const flag = new Function('window', `return new class {${field('_onCardiacRunRequest')}}`)(f.browser);
+    Object.assign(flag, {state: f.host.state, props: f.host.props,
+        showControllerDock: f.host.showControllerDock, showCardiacController: f.host.showCardiacController});
+    flag._onCardiacRunRequest();
+    assert.equal(dock, true);
+    assert.deepEqual(panel.getWidgetNames(), []);
 });
 
 test('opening standalone CARDIAC from a CP1 session restores the real previous core on exit', async () => {
@@ -331,7 +359,7 @@ test('the Controller hides a saved CARDIAC face until its workspace is active ag
         import.meta.url), 'utf8');
     const renderSetup = view.match(/^    render\(\) \{\n(        const panel = this\._getPanel\(\);[\s\S]*?^        const cardiacWidget = widgets\.find\(isCardiacFace\);)/m)?.[1];
     assert.ok(renderSetup, 'read the production Controller render setup');
-    const helpers = {isCardiacFace, isSerialFace, isChip8Face, isMicrotronicFace, isMicrotronicFaceBound, isKim1FaceVisible, isAceKimFaceVisible};
+    const helpers = {isCardiacFace, isSerialFace, isChip8Face, isMicrotronicFace, isMicrotronicFaceBound, isKim1FaceVisible, isAceKimFaceVisible, isCp1Face};
     const visibleWidgets = new Function(...Object.keys(helpers),
         `return function () { ${renderSetup}\n return {widgets, cardiacWidget}; }`)(...Object.values(helpers));
 
@@ -340,9 +368,13 @@ test('the Controller hides a saved CARDIAC face until its workspace is active ag
     const button = panel.addWidget('Other control', 'button');
     assert.ok(cardiac && button);
     const context = {_getPanel: () => panel, props: {cardiacWidgetSlot: null}};
+    panel.setMode('play');
     const hidden = visibleWidgets.call(context);
     assert.deepEqual(hidden.widgets.map(widget => widget.id), [button.id]);
     assert.equal(hidden.cardiacWidget, undefined);
+    panel.setMode('edit');
+    assert.deepEqual(visibleWidgets.call(context).widgets.map(widget => widget.id), [cardiac.id, button.id]);
+    panel.setMode('play');
 
     context.props.cardiacWidgetSlot = {partId: 'cardiac'};
     const restored = visibleWidgets.call(context);
