@@ -74,9 +74,10 @@ test('Tiny BASIC Code keeps the old terminal until validation and survives its o
     const marker = 'onOpenKim1BasicCode={({title, text, rebuild}) =>';
     const offset = gui.indexOf(marker);
     assert.ok(offset >= 0);
-    const open = new Function('vm', 'props', 'window', 'CODE_TAB_INDEX', 'startStandaloneTerminal', 'setStandaloneMachine',
+    let openedCode = 0;
+    const open = new Function('vm', 'window', 'activateCodeTab', 'startStandaloneTerminal', 'setStandaloneMachine',
         `return ({title, text, rebuild}) => ${balancedFrom(gui, offset + marker.length, '{', '}')};`
-    )(vm, {onActivateTab: tab => assert.equal(tab, 3)}, window, 3, start, () => {});
+    )(vm, window, () => { openedCode++; }, start, () => {});
     const editor = {
         props: {vm},
         L: {},
@@ -95,6 +96,7 @@ test('Tiny BASIC Code keeps the old terminal until validation and survives its o
     const run = method('runLibraryProgram = async () =>', 'async function ()');
     let prepare;
     open({title: 'Tiny BASIC', text: '10 END', rebuild: (...args) => prepare(...args)});
+    assert.equal(openedCode, 1);
     editor.state.libraryProgram = runtime.bwLibraryCode;
 
     const commands = [];
