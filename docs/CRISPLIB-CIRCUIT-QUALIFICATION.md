@@ -273,3 +273,36 @@ all 30 replays again. The browser Circuit regression passed all 131 checks.
 
 [Circuit JSON](../overlay/scratch-gui/static/code-examples/crisplib-pico-spi-sensors-bench.json) ·
 [CrispLib build, pin map, and API](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-spi-sensors.md)
+
+### Native Pico BMP280 and servo firmware
+
+All five compiled programs exercised both devices over two cold boots
+each. Every boot decoded 13 I²C frames. The program verified the
+BMP280 chip ID, the two address NACKs, cache invalidation, and the
+simulated sample of −12.50 °C and 98,760 Pa. The replay observed
+the actual trim and measurement reads and checked the 10 ms startup
+wait.
+
+The same boot generated six 1 ms pulses and twelve 2 ms pulses on
+GP9. The verifier checked the 20 ms frame spacing, pulse widths
+within 8 µs, a low output after the train, and simulated shaft travel
+in both directions.
+
+| Consumer | Flash image bytes | Executed UF2 SHA-256 |
+| --- | ---: | --- |
+| ACK EM BASIC | 56,064 | `42e4eab79171467be2294c2f0fe26a0e07a1dc7bfe7f502dbc0144ee4631efe5` |
+| CrispBASIC | 14,080 | `2332b45c26f5a5498229bc2127bb6d5bae7242a23d18bd6ed78bf8900722de61` |
+| CrispLogo | 26,112 | `a5ad8410e1e75bd99893c64b7ebebe7c7c4cd5236ab3b9f2e1e5a63492afb507` |
+| Cowgol | 13,824 | `1bd325612ae069e97996284ced48108cb0b75f31b618acb95e8a6fcb87abde66` |
+| ACK Pascal | 34,816 | `0d75fe69e341e0829edda2f01c6a7120bb742b1c8e529145e4e7cbcea0cd3c07` |
+
+The builds used Pico SDK 2.2.0 with GNU Arm GCC 14.2.Rel1 or the
+same pinned ACK revision used for the earlier Pico fixtures. The
+circuit and replay used bw-board `bad9b02a3a560d220effa131490831336e85038f`.
+The rebuilt earlier Pico I²C example passed all six cases in ACK
+Pascal, and the earlier SPI and sensor example passed all three
+cases in CrispBASIC. All 131 browser Circuit checks passed with the
+regenerated provider package.
+
+[Circuit JSON](../overlay/scratch-gui/static/code-examples/crisplib-pico-bmp-servo-bench.json) ·
+[CrispLib build, pin map, and API](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-bmp-servo.md)

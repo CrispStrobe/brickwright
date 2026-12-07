@@ -1,0 +1,31 @@
+{
+  "vcc": 3.3,
+  "parts": [
+    {"id": "VCC", "kind": "vcc", "x": 100, "y": 20, "terminals": ["vcc"], "params": {}},
+    {"id": "GND", "kind": "gnd", "x": 200, "y": 20, "terminals": ["gnd"], "params": {}},
+    {"id": "pico", "kind": "pi_pico", "x": 240, "y": 215, "terminals": ["3v3", "gnd_1", "gp4", "gp5", "gp9"], "params": {}},
+    {"id": "pullScl", "kind": "resistor", "x": 480, "y": 78, "terminals": ["a", "b"], "params": {"ohms": 4700}},
+    {"id": "pullSda", "kind": "resistor", "x": 635, "y": 78, "terminals": ["a", "b"], "params": {"ohms": 4700}},
+    {"id": "bmp", "kind": "bmp280", "x": 800, "y": 520, "terminals": ["vcc", "gnd", "sda", "scl", "csb", "sdo"], "params": {"temperature": -12.5, "pressure": 98760}},
+    {"id": "servo", "kind": "servo", "x": 650, "y": 355, "terminals": ["signal", "vcc", "gnd"], "params": {"minPulseUs": 1000, "maxPulseUs": 2000}},
+    {"id": "servoSupply", "kind": "battery", "x": 390, "y": 420, "terminals": ["pos", "neg"], "params": {"volts": 5, "rInternal": 0.1}}
+  ],
+  "wires": [
+    {"id": "w1", "from": {"part": "VCC", "terminal": "vcc"}, "to": {"part": "pico", "terminal": "3v3"}, "color": "red"},
+    {"id": "w2", "from": {"part": "GND", "terminal": "gnd"}, "to": {"part": "pico", "terminal": "gnd_1"}, "color": "black"},
+    {"id": "w3", "from": {"part": "VCC", "terminal": "vcc"}, "to": {"part": "pullScl", "terminal": "a"}, "color": "red"},
+    {"id": "w4", "from": {"part": "VCC", "terminal": "vcc"}, "to": {"part": "pullSda", "terminal": "a"}, "color": "red"},
+    {"id": "w23", "from": {"part": "pico", "terminal": "gp5"}, "to": {"part": "pullScl", "terminal": "b"}, "color": "blue"},
+    {"id": "w28", "from": {"part": "pico", "terminal": "gp4"}, "to": {"part": "pullSda", "terminal": "b"}, "color": "green"},
+    {"id": "new18", "from": {"part": "VCC", "terminal": "vcc"}, "to": {"part": "bmp", "terminal": "vcc"}, "color": "red"},
+    {"id": "new19", "from": {"part": "GND", "terminal": "gnd"}, "to": {"part": "bmp", "terminal": "gnd"}, "color": "black"},
+    {"id": "new20", "from": {"part": "pico", "terminal": "gp5"}, "to": {"part": "bmp", "terminal": "scl"}, "color": "blue"},
+    {"id": "new21", "from": {"part": "pico", "terminal": "gp4"}, "to": {"part": "bmp", "terminal": "sda"}, "color": "green"},
+    {"id": "new22", "from": {"part": "VCC", "terminal": "vcc"}, "to": {"part": "bmp", "terminal": "csb"}, "color": "red"},
+    {"id": "new23", "from": {"part": "VCC", "terminal": "vcc"}, "to": {"part": "bmp", "terminal": "sdo"}, "color": "red"},
+    {"id": "pico-gp9-servo-signal", "from": {"part": "pico", "terminal": "gp9"}, "to": {"part": "servo", "terminal": "signal"}},
+    {"id": "servoSupply-pos-servo-vcc", "from": {"part": "servoSupply", "terminal": "pos"}, "to": {"part": "servo", "terminal": "vcc"}},
+    {"id": "servoSupply-neg-GND-gnd", "from": {"part": "servoSupply", "terminal": "neg"}, "to": {"part": "GND", "terminal": "gnd"}},
+    {"id": "GND-gnd-servo-gnd", "from": {"part": "GND", "terminal": "gnd"}, "to": {"part": "servo", "terminal": "gnd"}}
+  ]
+}
