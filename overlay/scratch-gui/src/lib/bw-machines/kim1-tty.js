@@ -27,6 +27,7 @@ export async function createKim1Tty ({locale = 'en', setup, boot, bootPrompt, co
     let remaining = 24_000_000;
     let timer = null;
     let closed = false;
+    const isOpen = () => !closed;
     const publish = text => {
         if (shown === text) return;
         shown = text;
@@ -125,7 +126,7 @@ export async function createKim1Tty ({locale = 'en', setup, boot, bootPrompt, co
             pendingExport = {resolve, reject};
             schedule();
         });
-        if (!closed) return textExport.save(transcript);
+        if (isOpen()) return textExport.save(transcript, isOpen);
     }
     function dispose () {
         closed = true;
@@ -144,9 +145,11 @@ export async function createKim1Tty ({locale = 'en', setup, boot, bootPrompt, co
     return {
         title, inputLabel, help, focusOnOpen: true,
         exportFileName: textExport?.label,
-        exportFiles: textExport ? exportText : exportFiles && (() => exportFiles(machine.corshamDisk.exportFiles())),
+        exportFiles: textExport ? exportText : exportFiles && (() => {
+            if (isOpen()) return exportFiles(machine.corshamDisk.exportFiles(), isOpen);
+        }),
         exportImage: exportImage && (() => {
-            if (!closed) return exportImage(captureImage(machine, phase === 'ready'), () => !closed);
+            if (isOpen()) return exportImage(captureImage(machine, phase === 'ready'), isOpen);
         }),
         start,
         async prepare (signal) {

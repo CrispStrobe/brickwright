@@ -704,8 +704,8 @@ export async function createLibraryKim1TinyBasic (item, locale = 'en', signal, {
                 notReady: kim1T(locale, 'tinyBasicSaveWait'),
                 command: 'LIST',
                 ready: tinyBasicPrompt,
-                save: transcript => downloadBlob('PROGRAM.BAS',
-                    new Blob([kim1TinyBasicListing(transcript, locale)], {type: 'text/plain'}))
+                save: (transcript, isCurrent) => downloadBlob('PROGRAM.BAS',
+                    new Blob([kim1TinyBasicListing(transcript, locale)], {type: 'text/plain'}), {isCurrent})
             },
             help: `${item.summary} ${kim1T(locale, 'tinyBasicOpenHelp')}`
         });

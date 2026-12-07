@@ -70,7 +70,8 @@ export function createXkimTerminal ({rom, files, diskImage, timerLine = 'none', 
         // xKIM takes one key at its main prompt and a line at the file prompt.
         encodeInput: (line, transcript) =>
             !line || /(?:filename|display to console|load from console):\s*$/i.test(transcript) ? line + '\r' : line,
-        exportFiles: async snapshot => downloadBlob('xkim-files.zip', await createXkimArchive(snapshot)),
+        exportFiles: async (snapshot, isCurrent) => downloadBlob('xkim-files.zip', await createXkimArchive(snapshot),
+            {isCurrent}),
         exportImage: diskImage && ((snapshot, isOpen) => {
             const updated = writeXkimFatImage(diskImage.source, snapshot);
             const stem = diskImage.name?.replace(/\.[^.]+$/, '') || 'xkim';
