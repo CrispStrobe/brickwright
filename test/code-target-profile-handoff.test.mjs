@@ -12,6 +12,8 @@ import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document
 import {machinePseudocodeProfileFor, nativeBenchBlocksDevice} from '../overlay/scratch-gui/src/lib/machine-pseudocode.js';
 import {addCodeProjection} from '../overlay/scratch-gui/src/lib/code-source-document.js';
 import {planCircuitMachineSwitch} from '../overlay/scratch-gui/src/lib/circuit-machine-switch.js';
+import {ControllerPanel} from 'bw-board/controller.js';
+import {clearControllerPanel, serializeControllerPanel} from '../overlay/scratch-gui/src/lib/controller-inputs.js';
 
 const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
     import.meta.url), 'utf8');
@@ -19,8 +21,10 @@ const signatures = [
     'chooseEditorMachine (device) {',
     'async setDevice (deviceId, {freshLanguage = null, pythonProfile = null, basicEditor = null, basicProfile = null} = {}) {',
     'async applyDeviceSelection (deviceId, {preserveHistory = false, keepCircuit = false, preserveWiring = false,\n        keepPythonDraft = false} = {}) {',
-    'machineHistorySnapshot (withCircuit = false, withCp1 = false) {',
+    'machineHistorySnapshot (withCircuit = false, withCp1 = false, withController = false) {',
     'recordMachineHistory (label, before, after) {',
+    'replaceCatalogExample (example = null) {',
+    'restoreCodeExampleController (runtime, layout) {',
     'async restoreMachineSnapshot (snapshot, vm) {',
     'syncCodeRunRoute () {',
     'runActiveCode = event => {',
@@ -84,6 +88,7 @@ function fixture ({device = 'arduboy', code = sketch, dock = 'arduboy', lang = '
         planCircuitMachineSwitch: realMachineHistory ? planCircuitMachineSwitch :
             (_circuit, {to}) => to === 'microbit' ? {removed: {parts: []}} : null,
         recordProjectEdit: edit => history.push(edit),
+        clearControllerPanel, serializeControllerPanel,
         confirmAsync: confirmMachineSwitch,
         remoteToolchainsAllowed: () => true, remoteMachineImagesAllowed: () => true,
         asmTargetForDevice: device => device, asmRouteFor: () => 'local',
@@ -189,6 +194,51 @@ test('an ESP8266 machine switch requires consent and undo restores its Circuit a
     await edit.redo();
     assert.equal(f.editor.codeDevice(), 'pico');
     assert.deepEqual(runtime.circuitModel.toJSON().parts.map(part => part.id), ['led']);
+});
+
+test('machine history retires an example Controller layout and restores its inputs on undo', async () => {
+    const {editor, vm, storage, history} = fixture({device: 'z80', code: c, dock: 'controller', realMachineHistory: true});
+    const runtime = vm.runtime;
+    const panel = runtime.controllerPanel = new ControllerPanel();
+    const slider = panel.addWidget('Speed', 'slider', {min: 0, max: 100, value: 32}, {x: 1, y: 1});
+    slider.binding = {target: 'variable', variableName: 'speed'};
+    panel.setHideBindings(true);
+    panel.setMode('play');
+    panel.setSliderInput('Speed', 68);
+    const layout = serializeControllerPanel(panel);
+    runtime.stc = {device: 'z80', controller: layout};
+    const example = {id: 'speed', files: {controller: 'speed.controller.json'}};
+    editor._lastCatalogExample = example;
+    storage.set('bw-ctl-widgets', JSON.stringify(layout));
+
+    await editor.setDevice('pico');
+    assert.deepEqual(panel.getWidgetNames(), []);
+    assert.equal(storage.has('bw-ctl-widgets'), false);
+    assert.equal(runtime.stc.controller, undefined);
+    assert.equal(history.length, 1);
+    assert.equal(storage.get('bw-debug-dock'), 'controller');
+
+    await history[0].undo();
+    assert.equal(editor.codeDevice(), 'z80');
+    assert.deepEqual(serializeControllerPanel(panel), layout);
+    assert.equal(panel.getWidget('Speed').state.value, 68);
+    assert.deepEqual(runtime.stc.controller, layout);
+    assert.deepEqual(JSON.parse(storage.get('bw-ctl-widgets')), layout);
+    assert.equal(editor._lastCatalogExample, example);
+
+    await history[0].redo();
+    assert.equal(editor.codeDevice(), 'pico');
+    assert.deepEqual(panel.getWidgetNames(), []);
+    assert.equal(storage.has('bw-ctl-widgets'), false);
+});
+
+test('a machine switch leaves a project Controller layout without an example owner in place', async () => {
+    const {editor, vm, history} = fixture({device: 'z80', code: c, realMachineHistory: true});
+    const panel = vm.runtime.controllerPanel = new ControllerPanel();
+    const widget = panel.addWidget('Status', 'slider', {}, {});
+    await editor.setDevice('pico');
+    await history[0].undo();
+    assert.equal(panel.getWidget('Status'), widget);
 });
 
 test('the ASM profile menu uses the machine switch and keeps the circuit and source in history', async () => {

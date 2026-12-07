@@ -7051,22 +7051,26 @@ ${pseudo}`;
     // retargetPseudocode rewrites them to the target's conventional pins and reports
     // any hard blockers ("no ADC on this chip"). Code without pins just gets its
     // DEVICE line rewritten — there is nothing to refuse.
-    machineHistorySnapshot (withCircuit = false, withCp1 = false) {
+    machineHistorySnapshot (withCircuit = false, withCp1 = false, withController = false) {
         const fields = ['lang', 'buffers', 'codeDocument', 'authoredSources', 'libraryProgram', 'libraryTarget',
             'picoBasicMachine', 'basicProfile', 'basicProfileDevice', 'basicEngine', 'basicPortableLibrary',
             'basicFilename', 'basicLineNumbers', 'basicWarnings', 'basicGenerationFailed',
             'basicConnectCircuit', 'basicConnectCad', 'pythonRunProfile', 'asmRunDevice', 'asmProfileOverride', 'asmDialect',
             'asmMode', 'asmListing', 'asmLineMap', 'activeStcFirmware', 'cp1Active', 'cardiacActive', 'kim1Active',
             'kim1PartId', 'microtronicActive', 'showCatalog', 'codeExampleTitle', 'extraLangs'];
-        const circuit = this.props.vm.runtime?.circuitModel;
+        const runtime = this.props.vm.runtime;
+        const circuit = runtime?.circuitModel;
+        const panel = runtime?.controllerPanel;
+        const controller = withController && panel ? structuredClone(serializeControllerPanel(panel)) : undefined;
+        const stc = runtime?.stc || null;
         let cp1Workspace;
         if (withCp1) {
             try { cp1Workspace = localStorage.getItem('bw-cp1-workspace'); } catch { /* storage unavailable */ }
         }
         return {editor: Object.fromEntries(fields.map(field => [field, this.state[field]])), cp1Workspace,
             circuit: withCircuit ? structuredClone(circuit?.toJSON() || {vcc: 5, parts: [], wires: [], holeWires: []}) : undefined,
-            catalogExample: this._lastCatalogExample,
-            stc: this.props.vm.runtime?.stc || null, title: this.props.projectTitle};
+            catalogExample: this._lastCatalogExample, controller,
+            stc: withController && stc ? {...stc} : stc, title: this.props.projectTitle};
     }
 
     /**
@@ -7126,8 +7130,16 @@ ${pseudo}`;
                 else localStorage.removeItem('bw-python-run-profile');
             } catch { /* session selection still works */ }
         }
-        vm.runtime.stc = snapshot.stc;
+        vm.runtime.stc = snapshot.controller && snapshot.stc ? {...snapshot.stc} : snapshot.stc;
         this._lastCatalogExample = snapshot.catalogExample;
+        if (snapshot.controller && vm.runtime.controllerPanel) {
+            this.restoreCodeExampleController(vm.runtime, structuredClone(snapshot.controller));
+            const layout = serializeControllerPanel(vm.runtime.controllerPanel);
+            try {
+                if (layout.widgets.length) localStorage.setItem('bw-ctl-widgets', JSON.stringify(layout));
+                else localStorage.removeItem('bw-ctl-widgets');
+            } catch { /* live panel already restored */ }
+        }
         if (snapshot.editor.cardiacActive) {
             window.dispatchEvent(new CustomEvent('bw-cardiac-code-selection', {detail: {active: true}}));
         } else if (!snapshot.editor.cp1Active) {
@@ -7199,7 +7211,11 @@ ${pseudo}`;
             }
         }
         const withCp1 = from === 'kosmos-cp1' || deviceId === 'kosmos-cp1';
-        const before = this.machineHistorySnapshot(Boolean(circuit) || withCp1, withCp1);
+        // Trainer activation owns its faceplate. Other machine changes retire
+        // layouts supplied with the previous example.
+        const withController = from !== (deviceId || null) && deviceId !== 'kosmos-cp1' && deviceId !== 'cardiac' &&
+            Boolean(this._lastCatalogExample?.files?.controller);
+        const before = this.machineHistorySnapshot(Boolean(circuit) || withCp1, withCp1, withController);
         const saveProject = Boolean(!freshLanguage && vm.bwProjectHistory && document.lang === 'pseudocode' &&
             deviceId && deviceId !== 'kosmos-cp1' && deviceId !== 'cardiac' && deviceId !== 'riscv32' && vm.saveProjectSb3);
         let changing = false;
@@ -7229,7 +7245,8 @@ ${pseudo}`;
                 if (basicProfile && this.state.lang === basicEditor) await this.applyBasicProfile(basicProfile, true);
             }
             if (!selectionCurrent()) return;
-            const after = this.machineHistorySnapshot(before.circuit !== undefined, withCp1);
+            if (withController && this._lastCatalogExample === before.catalogExample) this.replaceCatalogExample();
+            const after = this.machineHistorySnapshot(before.circuit !== undefined, withCp1, withController);
             if (saveProject) after.project = await vm.saveProjectSb3();
             if (!selectionCurrent()) return;
             const label = freshLanguage ? `Code: ${LANG_LABEL[freshLanguage]} · ${name}` :
@@ -7355,7 +7372,7 @@ ${pseudo}`;
                 `${reason} Start a new program for ${info.label}?`;
             if (!(await confirmAsync(question)) || !ownsEditor()) return;
             const source = `DEVICE ${deviceId.toUpperCase()}\n`;
-            this._lastCatalogExample = null;
+            this.replaceCatalogExample();
             delete window.__bwExampleBench;
             await new Promise(resolve => this.setState({...this.retargetCodeState(source), showCatalog: false, status: ''}, resolve));
             if (ownsRequest()) await compile(source);
@@ -12942,7 +12959,7 @@ ${document.code}` : document.code;
         this._codeBuild = null;
         build?.controller?.abort();
         if (this._codeExampleSelection) this.cancelCodeExampleSelection();
-        this._lastCatalogExample = null;
+        this.replaceCatalogExample();
         this._makeCodeRequest = null;
         this._makeCodeProject = null;
         this._codeArtwork = null;
