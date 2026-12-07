@@ -3,6 +3,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createCardiacWorkspace, CARDIAC_WORKSPACE_KEY, validateCardiacWorkspace} from '../overlay/scratch-gui/src/lib/cardiac-project.js';
+import {scopeAfter} from './helpers/js-scope.mjs';
 
 const hostSource = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/cardiac-host.jsx', import.meta.url), 'utf8');
 const controlsSource = readFileSync(new URL('../overlay/scratch-gui/src/containers/controls.jsx', import.meta.url), 'utf8');
@@ -75,6 +76,26 @@ test('storage refresh ignores another key and clears the old image when this wor
     assert.deepEqual(fixture.calls, []);
     fixture.restore({type: 'storage', key: CARDIAC_WORKSPACE_KEY});
     assert.deepEqual(fixture.calls.find(call => call[0] === 'loadProgram'), ['loadProgram', {words: [], entry: 0}]);
+});
+
+test('CARDIAC reads a listing saved between the host render and listener registration', () => {
+    const workspace = createCardiacWorkspace('ORG 01\nHRS', '042\n');
+    const current = {current: createCardiacWorkspace('old listing')};
+    const window = new EventTarget();
+    const bindings = {
+        window, current, generation: {current: 0}, alive: {current: false}, callbacks: {current: {}},
+        initialWorkspace: () => workspace,
+        readStoredWorkspace: () => workspace,
+        CARDIAC_WORKSPACE_KEY,
+        exampleForSource: () => '',
+        setWorkspace: value => assert.equal(value, workspace),
+        setExampleId () {}, setSuppliedCards () {}, setPrediction () {}, setBusy () {},
+        exportListing () {}
+    };
+    const body = scopeAfter(hostSource, 'useEffect(() => {');
+    const cleanup = new Function(...Object.keys(bindings), body.slice(1, -1))(...Object.values(bindings));
+    try { assert.equal(current.current, workspace); }
+    finally { cleanup(); }
 });
 
 function globalControlFixture (kind) {

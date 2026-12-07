@@ -7,6 +7,9 @@ import {circuitGalleryExample} from '../overlay/scratch-gui/src/lib/example-benc
 import {crispLibCircuitExamples} from '../overlay/scratch-gui/src/lib/code-example-stage.js';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {machinePseudocodeProfileFor} from '../overlay/scratch-gui/src/lib/machine-pseudocode.js';
+import {CP1_WORKSPACE_KEY, cp1WorkspaceWithSource, readCp1Workspace} from '../overlay/scratch-gui/src/lib/cp1-project.js';
+import {CARDIAC_WORKSPACE_KEY, createCardiacWorkspace, serializeCardiacWorkspace}
+    from '../overlay/scratch-gui/src/lib/cardiac-project.js';
 
 const read = file => readFileSync(new URL(`../overlay/scratch-gui/src/components/tw-pseudocode/${file}.jsx`,
     import.meta.url), 'utf8');
@@ -41,6 +44,8 @@ function fixture (bindings = {}) {
         setProjectTitle: title => ({title}), resolveExampleBench: example => ({path: example.files.circuit}),
         GROUPS: [{items: [['game', 'Game']]}],
         clearControllerPanel: panel => panel.clear(),
+        CP1_WORKSPACE_KEY, cp1WorkspaceWithSource, readCp1Workspace,
+        CARDIAC_WORKSPACE_KEY, createCardiacWorkspace, serializeCardiacWorkspace,
         hasArcadeConsole: device => ['arcade', 'pybadge', 'pybadge-lc', 'samd51'].includes(device),
         setCircuitView: detail => events.push({type: 'circuit-view', detail}),
         window, CustomEvent: class { constructor(type, {detail}) { Object.assign(this, {type, detail}); } },
@@ -64,7 +69,7 @@ function fixture (bindings = {}) {
         done?.();
     };
     editor.syncCodeRunRoute();
-    return {editor, titles, events, controls, window};
+    return {editor, titles, events, controls, window, storage};
 }
 
 for (const {codeExample} of crispLibCircuitExamples().find(example => example.id === 'crisplib-gpio').variants) {
@@ -217,10 +222,16 @@ for (const outcome of ['cold', 'switch', 'cancel']) {
         const sources = [];
         const browser = {dispatchEvent(event) {
             if (event.type === 'bw-start-journey') bench.resolve(event.detail);
-            if (event.type === 'bw-cp1-source-load') sources.push(event.detail.source);
+            if (event.type === 'bw-cp1-source-load') {
+                sources.push(event.detail.source);
+                assert.equal(JSON.parse(storage.get(CP1_WORKSPACE_KEY)).source, event.detail.source);
+            }
             return true;
         }};
-        const {editor, titles} = fixture({window: browser});
+        const {editor, titles, storage} = fixture({window: browser});
+        const previous = cp1WorkspaceWithSource(null, {source: 'Previous draft', expansion: true, clockHz: 4000000});
+        previous.rom = {sha256: 'a'.repeat(64), byteLength: 2048};
+        storage.set(CP1_WORKSPACE_KEY, JSON.stringify(previous));
         if (outcome === 'switch') editor.setState({cardiacActive: true});
         const galleryRequest = {};
         const result = editor.chooseCodeExample({
@@ -243,6 +254,9 @@ for (const outcome of ['cold', 'switch', 'cancel']) {
         assert.equal(await result, cancel ? undefined : true);
         assert.deepEqual(sources, cancel ? [] : ['LDA value']);
         assert.deepEqual(titles, cancel ? [] : ['Double']);
+        assert.deepEqual(JSON.parse(storage.get(CP1_WORKSPACE_KEY)), {
+            ...previous, source: cancel ? previous.source : 'LDA value'
+        });
     });
 }
 
@@ -276,7 +290,7 @@ for (const language of ['kim1', 'microtronic']) {
 
 test('a late CARDIAC activation cannot publish a listing after another Code example starts', async () => {
     const opening = deferred(), started = deferred();
-    const {editor, events, titles} = fixture();
+    const {editor, events, titles, storage} = fixture();
     editor.openCardiacLanguage = () => { started.resolve(); return opening.promise; };
     const old = editor.chooseCodeExample({id: 'old', machine: 'cardiac', language: 'cardiac', source: '000'},
         'cardiac');
@@ -287,6 +301,23 @@ test('a late CARDIAC activation cannot publish a listing after another Code exam
     await old;
     assert.deepEqual(titles, ['New']);
     assert.ok(!events.some(event => event.type === 'bw-cardiac-source-load'));
+    assert.equal(storage.has(CARDIAC_WORKSPACE_KEY), false);
+});
+
+test('a CARDIAC listing and deck are available before the lazy host sees the source event', async () => {
+    const example = {id: 'deck-demo', machine: 'cardiac', language: 'cardiac',
+        source: 'ORG 01\nHRS', inputDeck: '042\n'};
+    const browser = {dispatchEvent(event) {
+        assert.equal(event.type, 'bw-cardiac-source-load');
+        assert.equal(event.detail.exampleId, example.id);
+        assert.deepEqual(JSON.parse(storage.get(CARDIAC_WORKSPACE_KEY)),
+            createCardiacWorkspace(example.source, example.inputDeck));
+        return true;
+    }};
+    const {editor, storage, titles} = fixture({window: browser});
+    editor.openCardiacLanguage = async () => editor.setState({cardiacActive: true});
+    assert.equal(await editor.chooseCodeExample(example, 'cardiac'), true);
+    assert.deepEqual(titles, [example.id]);
 });
 
 for (const outcome of ['install', 'switch']) {

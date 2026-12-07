@@ -1,8 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {webcrypto} from 'node:crypto';
+import {readFileSync} from 'node:fs';
+import {scopeAfter} from './helpers/js-scope.mjs';
 import {createCp1Project, validateCp1Project, serializeCp1Project, deserializeCp1Project,
-    cp1ProjectBytes, cp1RomReference, validateCp1Workspace} from '../overlay/scratch-gui/src/lib/cp1-project.js';
+    cp1ProjectBytes, cp1RomReference, validateCp1Workspace, cp1WorkspaceWithSource, readCp1Workspace, CP1_WORKSPACE_KEY}
+    from '../overlay/scratch-gui/src/lib/cp1-project.js';
 
 const source = 'ORG 0\nAKO 42\nANZ\nHLT\n';
 const project = () => createCp1Project({source});
@@ -13,6 +16,41 @@ const invalid = input => {
     assert.ok(result.errors.length);
     return result.errors;
 };
+
+test('a CP1 listing replaces source and retains the valid local ROM and unspecified hardware settings', () => {
+    const previous = cp1WorkspaceWithSource(null, {source, expansion: true, clockHz: 4000000});
+    previous.rom = {sha256: 'b'.repeat(64), byteLength: 2048};
+    const storage = {getItem: key => key === CP1_WORKSPACE_KEY ? JSON.stringify(previous) : null};
+    const next = cp1WorkspaceWithSource(readCp1Workspace(storage), {source: 'typing…', clockHz: 7500000});
+    assert.deepEqual(next, {...previous, source: 'typing…', configuration: {expansion: true, clockHz: 7500000}});
+    assert.notEqual(next.rom, previous.rom);
+    assert.equal(readCp1Workspace({getItem: () => 'broken draft'}), null);
+});
+
+test('CP1 reads a listing saved between the host render and listener registration', async () => {
+    const host = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/cp1-host.jsx', import.meta.url), 'utf8');
+    const workspace = cp1WorkspaceWithSource(null, {source, expansion: true, clockHz: 7500000});
+    const workspaceRef = {current: cp1WorkspaceWithSource(null, {source: 'old listing'})};
+    const window = new EventTarget();
+    const configurations = [];
+    const queued = [];
+    const bindings = {
+        window, workspaceRef, alive: {current: false}, callbacks: {current: {}},
+        readStoredWorkspace: () => workspace,
+        enqueue: operation => { const pending = operation(); queued.push(pending); return pending; },
+        configure: configuration => configurations.push(configuration),
+        save: update => { workspaceRef.current = update(workspaceRef.current); },
+        setWorkspace: value => assert.equal(value, workspace),
+        report: error => assert.fail(error.message)
+    };
+    const body = scopeAfter(host, 'useEffect(() => {');
+    const cleanup = new Function(...Object.keys(bindings), body.slice(1, -1))(...Object.values(bindings));
+    try {
+        await Promise.all(queued);
+        assert.deepEqual(workspaceRef.current, workspace);
+        assert.deepEqual(configurations, [workspace.configuration]);
+    } finally { cleanup(); }
+});
 
 test('CP1 project saves source, explicit configuration and opcode-first cells with a stable version', () => {
     const original = project();

@@ -20,6 +20,8 @@ import ScrollRow from './toolbar-scroll-row.jsx';
 import {codeExportMenuScopes, toolbarActionApplies} from '../../lib/code-toolbar-actions.js';
 import {notifyEditorMenuActions, registerEditorMenuActions} from '../../lib/editor-menu-actions.js';
 import {hasCardiacFace} from '../../lib/controller-machine-faces.js';
+import {CARDIAC_WORKSPACE_KEY, createCardiacWorkspace, serializeCardiacWorkspace} from '../../lib/cardiac-project.js';
+import {CP1_WORKSPACE_KEY, cp1WorkspaceWithSource, readCp1Workspace} from '../../lib/cp1-project.js';
 import {clearControllerPanel, serializeControllerPanel} from '../../lib/controller-inputs.js';
 import PropTypes from 'prop-types';
 import {connect} from 'react-redux';
@@ -11969,14 +11971,27 @@ ${document.code}` : document.code;
         if (trainer === 'cp1') {
             if (window.__bwMachineExtracted?.kind !== 'cp1' && !await loadBench('cp1-first-display')) return;
             if (!isCurrent()) return;
-            window.dispatchEvent(new CustomEvent('bw-cp1-source-load', {detail: {source: example.source}}));
+            const {expansion, clockHz} = window.__bwMachineExtracted?.config || {};
+            const detail = {source: example.source, expansion, clockHz};
+            // A lazy trainer may mount after the source event. Save the draft
+            // first while keeping the event for a host that is already mounted.
+            let storage;
+            try { storage = localStorage; } catch (error) { /* The mounted host can keep the draft. */ }
+            const draft = cp1WorkspaceWithSource(readCp1Workspace(storage), detail);
+            try { storage?.setItem(CP1_WORKSPACE_KEY, JSON.stringify(draft)); }
+            catch (error) { /* The mounted host reports storage failures. */ }
+            window.dispatchEvent(new CustomEvent('bw-cp1-source-load', {detail}));
             return true;
         }
         if (trainer === 'cardiac') {
             await this.openCardiacLanguage();
             if (!isCurrent()) return;
+            const draft = createCardiacWorkspace(example.source, example.inputDeck);
+            const saved = serializeCardiacWorkspace(draft);
+            try { localStorage.setItem(CARDIAC_WORKSPACE_KEY, saved); }
+            catch (error) { /* The mounted host reports storage failures. */ }
             window.dispatchEvent(new CustomEvent('bw-cardiac-source-load',
-                {detail: {source: example.source, inputDeck: example.inputDeck}}));
+                {detail: {source: draft.source, inputDeck: draft.inputDeck, exampleId: example.id}}));
             return true;
         }
         if (!partId && !await loadBench(trainer === 'kim1' ? 'kim1-wired-io' : 'busch-microtronic-wired-io')) return;

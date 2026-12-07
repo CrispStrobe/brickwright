@@ -1,21 +1,16 @@
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import PropTypes from 'prop-types';
 import Cp1Panel from './cp1-panel.jsx';
-import {validateCp1Workspace} from '../../lib/cp1-project.js';
+import {CP1_WORKSPACE_KEY, cp1WorkspaceWithSource, readCp1Workspace, validateCp1Workspace} from '../../lib/cp1-project.js';
 import {browserLocale} from '../../lib/bw-i18n.js';
 import downloadBlob from '../../lib/download-blob.js';
 import styles from './cp1-panel.css';
 
-const STORAGE_KEY = 'bw-cp1-workspace';
-const emptyWorkspace = () => ({format: 'brickwright.cp1-workspace', version: 1,
-    configuration: {expansion: false, clockHz: 6000000}, rom: null, source: ''});
-function readWorkspace () {
-    try {
-        const result = validateCp1Workspace(JSON.parse(localStorage.getItem(STORAGE_KEY)));
-        if (result.ok) return result.project;
-    } catch (error) { /* No project yet, unavailable storage, or an older invalid draft. */ }
-    return emptyWorkspace();
-}
+const readStoredWorkspace = () => {
+    try { return readCp1Workspace(localStorage); }
+    catch (error) { return null; }
+};
+const readWorkspace = () => readStoredWorkspace() || cp1WorkspaceWithSource(null, {source: ''});
 const programConfig = config => ({expansion: config.expansion === true, clockHz: config.clockHz || 6000000});
 
 /** Application state and persistence only. All execution belongs to the shared runner. */
@@ -41,7 +36,7 @@ export default function Cp1Host ({runner, running, locale, configuration, onImpo
         // refuses storage. The UI must never revert a line being typed.
         workspaceRef.current = result.project;
         if (alive.current) setWorkspace(result.project);
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(result.project)); }
+        try { localStorage.setItem(CP1_WORKSPACE_KEY, JSON.stringify(result.project)); }
         catch (failure) {
             report(new Error(message('The current draft remains in this view, but browser storage could not save it: ',
                 'Der aktuelle Entwurf bleibt in dieser Ansicht, konnte aber nicht im Browser gespeichert werden: ') +
@@ -96,15 +91,14 @@ export default function Cp1Host ({runner, running, locale, configuration, onImpo
             }).catch(report);
         };
         const restore = event => {
-            if (event.type === 'storage' && event.key !== null && event.key !== STORAGE_KEY) return;
+            if (event.type === 'storage' && event.key !== null && event.key !== CP1_WORKSPACE_KEY) return;
             applyWorkspace(readWorkspace());
         };
         const loadSource = event => {
             if (typeof event.detail?.source !== 'string') return;
             try {
                 setError('');
-                const next = {expansion: event.detail.expansion === true, clockHz: 6000000};
-                save(previous => ({...previous, source: event.detail.source, configuration: next}));
+                const {configuration: next} = save(previous => cp1WorkspaceWithSource(previous, event.detail));
                 enqueue(async () => {
                     await configure(next);
                     if (alive.current) save(previous => ({...previous, configuration: next}));
@@ -114,6 +108,8 @@ export default function Cp1Host ({runner, running, locale, configuration, onImpo
         window.addEventListener('bw-cp1-source-load', loadSource);
         window.addEventListener('storage', restore);
         window.addEventListener('bw-project-bundle-loaded', restore);
+        const latest = readStoredWorkspace();
+        if (latest && JSON.stringify(latest) !== JSON.stringify(workspaceRef.current)) applyWorkspace(latest);
         return () => {
             alive.current = false;
             callbacks.current.runner?.cp1ReleaseKeys?.();
