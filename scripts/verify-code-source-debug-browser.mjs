@@ -61,7 +61,7 @@ const check = (name, value, detail) => {
     console.log(`${value ? 'PASS' : 'FAIL'} ${name}${value || detail === undefined ? '' : ` ${JSON.stringify(detail)}`}`);
     assert.ok(value, name);
 };
-const ide = () => page.getByTestId('bw-code-ide');
+const ide = () => page.getByTestId('bw-code-ide-edit');
 const phase = (value, timeout = 120000) => page.waitForFunction(expected =>
     document.querySelector('[data-testid="bw-code-ide"]')?.getAttribute('data-debug-phase') === expected,
 value, {timeout});
@@ -157,6 +157,8 @@ try {
     assert.ok(navigation?.ok(), `production frontend returned HTTP ${navigation?.status()}`);
     await page.getByRole('tab', {name: 'Code', exact: true}).click();
     await ide().waitFor();
+    // Code's stepper lives in the Debugger pane; the top bar holds the editor tools.
+    await page.getByTestId('bw-code-ide-debugger').click();
     await page.getByTestId('bw-device-select').selectOption('stc12c5a60s2');
     // The button carries both its wide and narrow labels; its accessible
     // label is exact. A locator click waits for the lazily rendered row.
@@ -225,7 +227,7 @@ try {
     await editor.pressSequentially(' ');
     await page.waitForFunction(() => document.querySelectorAll('.cm-bw-highlighted-line').length === 0);
     check('an edited source no longer shows the running location',
-        /no longer holds the source/.test(await page.getByTestId('bw-code-ide-help').innerText()));
+        /no longer holds the source/.test(await page.getByTestId('bw-code-ide-state').getAttribute('title')));
     await editor.press('Backspace');
     await page.waitForFunction(() => document.querySelectorAll('.cm-bw-highlighted-line').length === 1);
     check('restoring the exact compiled text restores the location', true);

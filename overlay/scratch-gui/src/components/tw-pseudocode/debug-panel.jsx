@@ -3,7 +3,7 @@ import {PYBADGE_UART_SIM} from '../../lib/bw-debug/pybadge-compile.js';
 import {MICROBIT_V2_LABWIRED_BOARD} from '../../lib/bw-debug/microbit-basic-firmware.js';
 import {pickLocale} from '../../lib/bw-i18n.js';
 import React from 'react';
-import {setCircuitView} from '../../lib/bw-debug/debug-view.js';
+import {codeDebugSlotRef, setCircuitView} from '../../lib/bw-debug/debug-view.js';
 import {s040PartIds} from '../../lib/bw-debug/s040-part-ids.js';
 import ReactDOM from 'react-dom';
 import PropTypes from 'prop-types';
@@ -1936,6 +1936,9 @@ class DebugPanel extends React.Component {
         this.setState({hddDownloadBusy: false, hddDownloadStatus: current ? status : null});
     }
 
+    // Code's source stepper renders into this node; tell Code when it appears or goes.
+    announceCodeDebugSlot = codeDebugSlotRef();
+
     onPause () { if (this.state.runner) this.state.runner.pause(); }
     onStop () {
         const mediaBoot = this._mediaBoot;
@@ -2411,6 +2414,8 @@ class DebugPanel extends React.Component {
                     <button type="button" style={{...BTN, marginLeft: 'auto'}} aria-label={this.tx('controlsHelp')}
                         title={this.tx('controlsHelp')} onClick={() => this.debugControlsHelp?.showModal()}>?</button>
                 </div>
+                {/* Code's source stepper renders here (pseudocode-importer portals into it). */}
+                <div data-bw-code-debug-slot ref={this.announceCodeDebugSlot} />
                 <div data-debug-controls style={{display: 'flex', flexWrap: 'wrap', gap: 4, alignItems: 'center'}}>
                 <div data-debug-target-controls style={{display: 'flex', gap: 4, alignItems: 'center', flex: '1 1 180px', minWidth: 0}}>
                     {this.state.kinds && this.state.kinds.length > 1 ? (

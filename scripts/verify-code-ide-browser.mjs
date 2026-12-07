@@ -73,8 +73,10 @@ try {
     const navigation = await page.goto(url, {waitUntil: 'domcontentloaded', timeout: 90000});
     assert.ok(navigation?.ok(), `production frontend returned HTTP ${navigation?.status()}`);
     await page.getByRole('tab', {name: 'Code', exact: true}).click();
+    await page.getByTestId('bw-code-ide-edit').waitFor();
+    // Code's stepper lives in the Debugger pane; the top bar holds the editor tools.
+    await page.getByTestId('bw-code-ide-debugger').click();
     const ide = page.getByTestId('bw-code-ide');
-    await ide.waitFor();
     await page.getByTestId('bw-device-select').selectOption('i8086');
     await selectCodeLanguage(page, '🔩 ASM');
     const program = '; IDE_FIND_ME\norg 100h\nmov ax, 0\nmain_loop:\n  inc ax\n  call tick\n  jmp main_loop\ntick:\n  inc bx\n  ret';
@@ -207,20 +209,23 @@ try {
     await page.getByTestId('bw-code-ide-stop').click();
     await phase('idle');
 
+    // Routes and compiler targets are in the Code info popover.
+    await page.getByTestId('bw-code-info').click();
     await page.getByTestId('bw-code-ide-targets').locator(':scope > summary').click();
     check('platform and run-route capability information is available in Code',
         await page.getByTestId('bw-code-ide-targets').locator('tr[data-route-id]').count() > 0);
-    await page.getByTestId('bw-code-ide-targets').locator(':scope > summary').click();
+    await page.keyboard.press('Escape');
     for (const width of [1440, 940, 768]) {
         await page.setViewportSize({width, height: 1000});
-        const layout = await ide.evaluate(element => {
-            const box = element.getBoundingClientRect();
-            const overflow = [...element.querySelectorAll('[role="toolbar"] button,[role="toolbar"] select')]
+        const layout = await page.getByTestId('bw-code-ide-edit').evaluate(element => {
+            const box = {left: 0, right: innerWidth};
+            const overflow = [...element.querySelectorAll('button'), element.ownerDocument.querySelector('[data-testid="bw-code-ide-debugger"]')]
                 .filter(control => {
                     const rect = control.getBoundingClientRect();
                     return rect.width && (rect.left < box.left - 1 || rect.right > box.right + 1);
-                }).map(control => control.textContent);
-            return {left: box.left, right: box.right, viewport: innerWidth, overflow};
+                }).map(control => control.getAttribute('aria-label'));
+            const own = element.getBoundingClientRect();
+            return {left: own.left, right: own.right, viewport: innerWidth, overflow};
         });
         check(`IDE controls stay reachable at ${width}px`, layout.overflow.length === 0 &&
             layout.left >= 0 && layout.right <= layout.viewport + 1, layout);

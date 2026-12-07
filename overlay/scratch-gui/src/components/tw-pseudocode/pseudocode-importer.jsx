@@ -9,7 +9,7 @@ import {usesScratchStage} from './code-example-view.js';
 import {isMachinePickerBackdrop} from './machine-picker-view.js';
 import {collectCodeNotices} from './code-notices.js';
 import {collectCodeToolbarActions, runCodeActionFromFlag, selectCodeAction} from './code-toolbar-options.js';
-import CodeIdeToolbar from './code-ide-toolbar.jsx';
+import CodeIdeDebugControls, {CodeIdeEditTools, CodeIdeStyle, CodeIdeTargets} from './code-ide-toolbar.jsx';
 import {codeIdeOwnsRoute, codeIdeSessionFor} from '../../lib/code-ide-session.js';
 import {codeIdeRouteSummary} from '../../lib/code-ide-routes.js';
 import {firmwareLineDebugInfo, sdccSourceDebugInfo, sdccDataSymbols, sdccLocalSymbols, sourceDigest}
@@ -2102,6 +2102,9 @@ class PseudocodeImporter extends React.Component {
     }
 
     componentDidMount () {
+        // The Debugger pane announces its Code slot; it may already be mounted.
+        window.addEventListener('bw-code-debug-slot', this.onCodeDebugSlot);
+        this.onCodeDebugSlot();
         this.bindCodeIde();
         if (this.state.lang === 'pascal' && this.state.codeDocument?.pascal?.engine === 'ack' &&
             this.state.codeDocument.pascal.provider) this.probePascalProvider();
@@ -4569,6 +4572,7 @@ class PseudocodeImporter extends React.Component {
     }
 
     componentWillUnmount () {
+        window.removeEventListener('bw-code-debug-slot', this.onCodeDebugSlot);
         window.removeEventListener('beforeunload', this._onAcademyBeforeUnload);
         this._unmounted = true;
         if (this._sqliteDatabase || this._sqliteRequest) this.clearInAppSql();
@@ -11569,9 +11573,7 @@ ${document.code}` : document.code;
         }
     };
 
-    renderCodeIde (readOnly) {
-        const snapshot = this.state.ideSnapshot;
-        const connected = this.codeIdeConnected(snapshot);
+    codeIdeSummary () {
         const language = this.activeTrainer() || this.state.lang;
         const device = this.activeTrainer() || this.codeDevice();
         const options = this.codeProfileEnvironment();
@@ -11580,21 +11582,65 @@ ${document.code}` : document.code;
             this._ideSummaryKey = key;
             this._ideSummary = codeIdeRouteSummary(language, device, options);
         }
-        return <CodeIdeToolbar locale={this.props.locale} snapshot={snapshot} connected={connected}
+        return this._ideSummary;
+    }
+
+    /** Find, Replace, Go to line, cursor and the Debugger button for the Code top bar. */
+    renderCodeIdeEditTools (readOnly) {
+        const snapshot = this.state.ideSnapshot;
+        const live = this.codeIdeConnected(snapshot) || Boolean(this.codeIdeHostRunLabel());
+        const label = pickLocale(this.props.locale) === 'de' ? 'Debugger öffnen' : 'Open debugger';
+        return <>
+            <CodeIdeStyle />
+            <CodeIdeEditTools locale={this.props.locale} cursor={this.state.ideCursor}
+                onEditorCommand={command => this._cmEditor?.runCommand(command)}
+                editorReady={this.state.ideEditorReady} readOnly={readOnly} />
+            <button type="button" className="bw-code-ide-icon" data-testid="bw-code-ide-debugger"
+                title={label} aria-label={label} data-active={live || undefined}
+                onClick={() => showCircuitDebugger()}>
+                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" fill="none"
+                    stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                    <ellipse cx="8" cy="9.5" rx="3.5" ry="4.5" />
+                    <path d="M8 6v8M1.5 9.5h3M11.5 9.5h3M2.5 5.5l2 1.5M13.5 5.5l-2 1.5M2.5 13.5l2-1.5M13.5 13.5l-2-1.5M6.5 3.5 7.2 5M9.5 3.5 8.8 5" />
+                </svg>
+            </button>
+        </>;
+    }
+
+    /** The source stepper lives in the Debugger pane's Code slot. */
+    renderCodeIde () {
+        const slot = this.state.ideDebugSlot;
+        return slot && this.props.isVisible !== false ? createPortal(this.codeIdeDebugElement(), slot) : null;
+    }
+
+    codeIdeDebugElement () {
+        const snapshot = this.state.ideSnapshot;
+        const connected = this.codeIdeConnected(snapshot);
+        return <CodeIdeDebugControls locale={this.props.locale} snapshot={snapshot} connected={connected}
             canAttach={Boolean(snapshot?.attached && !connected && !this.codeIdeHostRunLabel())}
             onAttach={this.attachCodeIde} onCommand={this.codeIdeCommand} onInspect={this.inspectCodeIde}
-            onOpenDebugger={() => showCircuitDebugger()}
             inspection={connected && snapshot.canInspect && this.state.ideInspectionIdentity === this.ideEditorIdentity() ?
                 this.state.ideInspection : null}
             error={this.state.ideError} cursor={this.state.ideCursor}
-            onEditorCommand={command => this._cmEditor?.runCommand(command)}
-            editorReady={this.state.ideEditorReady} readOnly={readOnly} summary={this._ideSummary}
             hostRunLabel={this.codeIdeHostRunLabel()} hostCanStop={this.codeIdeHostCanStop()} onHostStop={this.stopCodeIdeHost}
             stepKind={this.state.ideStepKind} onStepKind={ideStepKind => this.setState({ideStepKind})}
             sourceState={connected && snapshot?.source && !snapshot.sourceText ?
                 (this.codeIdeSourceMatches(snapshot) ? 'match' : 'changed') : null}
             onRunToCursor={this.runCodeIdeToCursor} />;
     }
+
+    /** Track every announced stepper slot; render into the newest visible one. */
+    onCodeDebugSlot = event => {
+        const slots = this._ideSlots || (this._ideSlots = new Set());
+        const detail = event?.detail;
+        if (detail?.node) {
+            slots.delete(detail.node);
+            if (detail.mounted) slots.add(detail.node);
+        } else document.querySelectorAll('[data-bw-code-debug-slot]').forEach(node => slots.add(node));
+        const live = [...slots].filter(node => node.isConnected).reverse();
+        const node = live.find(item => item.offsetParent !== null) || live[0] || null;
+        if (!this._unmounted && node !== this.state.ideDebugSlot) this.setState({ideDebugSlot: node});
+    };
 
     /** The connected session's map describes the text now in the C editor. */
     codeIdeSourceMatches (snapshot = this.state.ideSnapshot) {
@@ -12542,6 +12588,7 @@ ${document.code}` : document.code;
                         </div>)}
                     </details>}
                 </>}
+                <CodeIdeTargets locale={this.props.locale} summary={this.codeIdeSummary()} />
                 <div>{local('Ctrl or ⌘ + F searches. Ctrl or ⌘ + Z undoes a text edit.',
                     'Strg oder ⌘ + F sucht. Strg oder ⌘ + Z macht eine Texteingabe rückgängig.')}</div>
             </div>
@@ -14383,6 +14430,7 @@ ${document.code}` : document.code;
             content: profileOptions
         } : null;
         const codeTools = <>
+            {this.renderCodeIdeEditTools(!TWO_WAY.has(this.state.lang) && !EDITABLE_ONE_WAY(this.state.lang, this.state.asmMode) || academyReadOnly)}
             {this.renderCodeInfo(machine)}
             {this.renderActionMenu(csel, () => controls, renderLanguages, machine, renderDeviceSelect, profileOptionsInMenu)}
         </>;
@@ -14491,11 +14539,12 @@ ${document.code}` : document.code;
                         {machine === 'cardiac' && !this.state.actionsOpen && <div ref={this.props.onCardiacToolsSlot}
                             data-cardiac-tools-slot />}
                     </ScrollRow>}
+                {!profileInMenu && profileOptions}
                 {this.props.isVisible !== false && this.state.showCatalogFull && this.renderCatalogControl(true)}
                 {this.renderAcademyPanel()}
                 {this.renderBlinkMachinePicker()}
                 {this.renderCodeTargetDialog()}
-                {this.renderCodeIde(!TWO_WAY.has(this.state.lang) && !EDITABLE_ONE_WAY(this.state.lang, this.state.asmMode) || academyReadOnly)}
+                {this.renderCodeIde()}
                 {this.renderPdp11DiskDialog()}
                 {this.state.microtronicActive ? (
                     <div style={{minHeight: 0, overflow: 'auto'}} ref={node => { this.machineCodeRoot = node; }}>
@@ -14527,7 +14576,6 @@ ${document.code}` : document.code;
                 ) : null}
                 {this.state.showMatrix && !max && this.renderMatrixPanel()}
 
-                {!profileInMenu && profileOptions}
                 {codeDevice === PDP11_DEVICE && <div style={{display: 'flex', alignItems: 'center', gap: 8}}>
                     <button type="button" data-testid="bw-pdp11-load-disk"
                         onClick={() => this.setState({showPdp11DiskDialog: true})}

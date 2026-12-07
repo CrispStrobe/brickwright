@@ -132,7 +132,9 @@ try {
     const navigation = await page.goto(url, {waitUntil: 'domcontentloaded', timeout: 90000});
     assert.ok(navigation?.ok(), `production frontend returned HTTP ${navigation?.status()}`);
     await page.getByRole('tab', {name: 'Code', exact: true}).click();
-    await page.getByTestId('bw-code-ide').waitFor();
+    await page.getByTestId('bw-code-ide-edit').waitFor();
+    // Code's stepper lives in the Debugger pane; the top bar holds the editor tools.
+    await page.getByTestId('bw-code-ide-debugger').click();
     await page.getByTestId('bw-device-select').selectOption('stc89c52rc');
     await page.getByTestId('bw-lang-row').locator('button[aria-label="📺 BAS"]').click();
     await typeIntoEditor(page, LESSON);

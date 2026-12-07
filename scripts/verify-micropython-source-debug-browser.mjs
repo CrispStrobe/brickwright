@@ -97,7 +97,7 @@ try {
     const navigation = await page.goto(url, {waitUntil: 'domcontentloaded', timeout: 90000});
     assert.ok(navigation?.ok(), `production frontend returned HTTP ${navigation?.status()}`);
     await page.getByRole('tab', {name: 'Code', exact: true}).click();
-    await page.getByTestId('bw-code-ide').waitFor();
+    await page.getByTestId('bw-code-ide-edit').waitFor();
     await page.getByTestId('bw-device-select').selectOption('microbit');
     const python = page.getByTestId('bw-lang-row').locator('button[aria-label="🐍 Py"]');
     await python.click();

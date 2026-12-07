@@ -34,9 +34,9 @@ const generated = gui('@babel/core').transformSync(`${labels}\nclass Editor {${m
     filename: 'code-ide-editor-fixture.jsx', babelrc: false, configFile: false,
     presets: [gui.resolve('@babel/preset-react')]
 }).code;
-const Toolbar = () => null;
+const Toolbar = () => null, EditTools = () => null, IdeStyle = () => null;
 const createEditorClass = new Function('React', 'codeIdeOwnsRoute', 'codeIdeSessionFor', 'codeIdeRouteSummary',
-    'CodeIdeToolbar', 'ACK_SOURCE_LANGUAGES', 'runCodeActionFromFlag', 'recordDiagnostic',
+    'CodeIdeDebugControls', 'CodeIdeEditTools', 'CodeIdeStyle', 'pickLocale', 'ACK_SOURCE_LANGUAGES', 'runCodeActionFromFlag', 'recordDiagnostic',
     'showCircuitDebugger', 'remoteToolchainsAllowed', 'remoteMachineImagesAllowed', 'RISCV_CC_ENDPOINT',
     'window', 'navigator', 'CustomEvent', 'DEVICE_BY_ID', `${generated}\nreturn Editor;`);
 
@@ -52,7 +52,7 @@ function fixture ({vm = {runtime: {bwCodeRunRoute: {}}}, state = {}, policy = {r
     const calls = [];
     class DetailEvent extends Event {constructor (name, options) {super(name); this.detail = options.detail;}}
     const Editor = createEditorClass(React, codeIdeOwnsRoute, codeIdeSessionFor, codeIdeRouteSummary,
-        Toolbar, ACK_SOURCE_LANGUAGES, runCodeActionFromFlag, () => {}, () => calls.push('open-debugger'),
+        Toolbar, EditTools, IdeStyle, locale => /^de/i.test(locale || '') ? 'de' : 'en', ACK_SOURCE_LANGUAGES, runCodeActionFromFlag, () => {}, () => calls.push('open-debugger'),
         () => policy.remote, () => policy.images, 'https://compiler.example/compile', window, {}, DetailEvent, {});
     const editor = new Editor();
     editor.props = {vm, locale: 'en', isVisible: true};
@@ -208,7 +208,7 @@ test('legacy host execution hides unrelated machine controls without advertising
         const m = machine(editor.props.vm);
         editor._codeRunRequest = {};
         assert.equal(editor.codeIdeConnected(), false);
-        const toolbar = editor.renderCodeIde(false);
+        const toolbar = editor.codeIdeDebugElement();
         assert.equal(toolbar.props.hostRunLabel, 'Classic JavaScript');
         assert.equal(toolbar.props.hostCanStop, false);
         const event = key('F5', {shiftKey: true});
@@ -240,7 +240,7 @@ test('inspection uses paused values and drops late results after a host run star
         await editor.inspectCodeIde();
         assert.deepEqual(editor.state.ideInspection, next);
         editor.setState({codeSessionRunning: true, codeRunLabel: 'JavaScript console'});
-        assert.equal(editor.renderCodeIde(false).props.inspection, null, 'existing machine values stay hidden behind a host run');
+        assert.equal(editor.codeIdeDebugElement().props.inspection, null, 'existing machine values stay hidden behind a host run');
         editor.setState({codeSessionRunning: false});
         m.set({phase: 'running'});
         assert.equal(editor.state.ideInspection, null);
@@ -263,16 +263,16 @@ test('paused inspection follows source revisions while cursor movement preserves
         let next = {registers: {pc: 256}, variables: [{name: 'counter', value: 7}]};
         machine(editor.props.vm, {inspect: () => next});
         await editor.inspectCodeIde();
-        assert.deepEqual(editor.renderCodeIde(false).props.inspection, next);
+        assert.deepEqual(editor.codeIdeDebugElement().props.inspection, next);
         editor.onCodeIdeCursor({line: 1, column: 2, lines: 1, selectedChars: 0});
-        assert.deepEqual(editor.renderCodeIde(false).props.inspection, next, 'cursor movement does not revise the source');
+        assert.deepEqual(editor.codeIdeDebugElement().props.inspection, next, 'cursor movement does not revise the source');
         editor.setState({buffers: {basic: 'PRINT 2'}});
-        assert.equal(editor.renderCodeIde(false).props.inspection, null, 'old paused values must disappear after a source edit');
+        assert.equal(editor.codeIdeDebugElement().props.inspection, null, 'old paused values must disappear after a source edit');
         editor.setState({buffers: {basic: 'PRINT 1'}});
-        assert.equal(editor.renderCodeIde(false).props.inspection, null, 'restoring old text must not revive its inspection');
+        assert.equal(editor.codeIdeDebugElement().props.inspection, null, 'restoring old text must not revive its inspection');
         next = {registers: {pc: 257}, variables: [{name: 'counter', value: 8}]};
         await editor.inspectCodeIde();
-        assert.deepEqual(editor.renderCodeIde(false).props.inspection, next, 'an explicit new inspection binds to the current source revision');
+        assert.deepEqual(editor.codeIdeDebugElement().props.inspection, next, 'an explicit new inspection binds to the current source revision');
     } finally { f.close(); }
 });
 
@@ -283,15 +283,15 @@ test('pending inspection cannot publish after authored source is edited and reve
         const route = editor.props.vm.runtime.bwCodeRunRoute;
         const inspecting = editor.inspectCodeIde();
         editor.setState({buffers: {basic: 'PRINT 2'}});
-        editor.renderCodeIde(false);
+        editor.codeIdeDebugElement();
         editor.setState({buffers: {basic: 'PRINT 1'}});
-        editor.renderCodeIde(false);
+        editor.codeIdeDebugElement();
         assert.equal(editor.props.vm.runtime.bwCodeRunRoute, route);
         assert.equal(m.session.read().canInspect, true, 'the paused execution owner itself has not changed');
         completion.resolve({registers: {pc: 256}});
         await inspecting;
         assert.equal(editor.state.ideInspection, null, 'a stale async result must not be stored for the revised source');
-        assert.equal(editor.renderCodeIde(false).props.inspection, null);
+        assert.equal(editor.codeIdeDebugElement().props.inspection, null);
     } finally { completion.resolve(null); f.close(); }
 });
 
@@ -396,36 +396,44 @@ test('source identity tracks revisions and cannot revive an old highlight after 
     } finally { f.close(); }
 });
 
-test('the real toolbar constructor receives current policy, language, machine and editor callbacks', () => {
+test('the real Code IDE constructors receive current policy, language, machine and editor callbacks', () => {
     const f = fixture(), {editor} = f;
+    // The top bar's edit tools, with the Debugger button beside them.
+    const editTools = readOnly => {
+        const children = React.Children.toArray(editor.renderCodeIdeEditTools(readOnly).props.children);
+        return {tools: children.find(child => child.type === EditTools),
+            debuggerButton: children.find(child => child.props?.['data-testid'] === 'bw-code-ide-debugger')};
+    };
     try {
-        let first = editor.renderCodeIde(false);
-        assert.equal(first.type, Toolbar);
-        assert.equal(first.props.summary.language, 'basic');
-        assert.equal(first.props.editorReady, false);
+        assert.equal(editor.codeIdeDebugElement().type, Toolbar);
+        let summary = editor.codeIdeSummary();
+        assert.equal(summary.language, 'basic');
+        let {tools, debuggerButton} = editTools(false);
+        assert.equal(tools.props.editorReady, false);
         const commands = [];
         editor.captureCodeIdeEditor({runCommand: command => commands.push(command)});
         editor.onCodeIdeCursor({line: 3, column: 4, selectedChars: 0, lines: 7});
-        const next = editor.renderCodeIde(true);
-        assert.equal(next.props.summary, first.props.summary, 'cursor changes reuse immutable route metadata');
-        assert.equal(next.props.editorReady, true);
-        assert.equal(next.props.readOnly, true);
-        assert.equal(next.props.cursor.line, 3);
-        next.props.onEditorCommand('find');
-        next.props.onOpenDebugger();
+        ({tools, debuggerButton} = editTools(true));
+        assert.equal(editor.codeIdeSummary(), summary, 'cursor changes reuse immutable route metadata');
+        assert.equal(tools.props.editorReady, true);
+        assert.equal(tools.props.readOnly, true);
+        assert.equal(tools.props.cursor.line, 3);
+        assert.equal(editor.codeIdeDebugElement().props.cursor.line, 3);
+        tools.props.onEditorCommand('find');
+        debuggerButton.props.onClick();
         assert.deepEqual(commands, ['find']);
         assert.deepEqual(f.calls, ['open-debugger']);
         editor.setState({lang: 'pascal'}); editor.device = 'z80';
-        first = editor.renderCodeIde(false);
-        assert.equal(first.props.summary.language, 'pascal');
-        assert.equal(first.props.summary.device, 'z80');
-        assert.deepEqual(first.props.summary, codeIdeRouteSummary('pascal', 'z80', {
+        summary = editor.codeIdeSummary();
+        assert.equal(summary.language, 'pascal');
+        assert.equal(summary.device, 'z80');
+        assert.deepEqual(summary, codeIdeRouteSummary('pascal', 'z80', {
             remoteToolchains: false, remoteImages: false, riscvHosted: false, usbAvailable: false}));
         editor.trainer = 'cardiac';
-        assert.equal(editor.renderCodeIde(false).props.summary.language, 'cardiac');
+        assert.equal(editor.codeIdeSummary().language, 'cardiac');
         editor.trainer = null;
         f.policy.remote = true;
-        assert.notEqual(editor.renderCodeIde(false).props.summary, first.props.summary);
+        assert.notEqual(editor.codeIdeSummary(), summary);
     } finally { f.close(); }
 });
 

@@ -5,6 +5,7 @@ import {connect} from 'react-redux';
 import {usesMicrobitSensors} from '../../lib/microbit-sensor-use.js';
 import {createMicrobitDebugController} from '../../lib/bw-debug/microbit-debug.js';
 import {codeIdeSessionFor} from '../../lib/code-ide-session.js';
+import {codeDebugSlotRef} from '../../lib/bw-debug/debug-view.js';
 import {sourceDigest} from '../../lib/code-debug-info.js';
 
 const L10N = {
@@ -128,6 +129,8 @@ const SIM_URL = 'static/microbit-sim/simulator.html';
 const SIM_DEBUG_URL = 'static/microbit-sim/simulator-debug.html';
 
 class MicrobitSimPane extends React.Component {
+    announceCodeDebugSlot = codeDebugSlotRef();
+
     constructor (props) {
         super(props);
         const runtime = props.vm?.runtime;
@@ -682,6 +685,8 @@ class MicrobitSimPane extends React.Component {
                         sandbox="allow-scripts allow-same-origin"
                     />
                 </div>
+                {/* Code's source stepper renders here while the micro:bit runs Code. */}
+                <div data-bw-code-debug-slot ref={this.announceCodeDebugSlot} style={{padding: '0 8px', color: '#334155', flexShrink: 0}} />
                 {/* Debug controls — only while a debug run is active. Step and
                     Continue are enabled only when the program is HALTED at a
                     breakpoint; otherwise the program is free-running and there

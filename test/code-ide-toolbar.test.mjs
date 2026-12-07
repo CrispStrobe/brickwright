@@ -21,7 +21,10 @@ const code = gui('@babel/core').transformSync(readFileSync(new URL(
 }).code;
 const module = {exports: {}};
 new Function('require', 'module', 'exports', code)(gui, module, module.exports);
-const Toolbar = module.exports.default;
+const {CodeIdeEditTools, CodeIdeTargets} = module.exports, Debug = module.exports.default;
+// Code renders these in three places: the top bar, the Debugger pane and the info popover.
+const Toolbar = props => React.createElement(React.Fragment, null, React.createElement(CodeIdeEditTools, props),
+    React.createElement(Debug, props), React.createElement(CodeIdeTargets, props));
 const words = node => typeof node === 'string' ? node : (node?.children || []).map(words).join(' ');
 
 function fixture (properties = {}) {
@@ -47,10 +50,11 @@ function fixture (properties = {}) {
         close: () => act(() => renderer.unmount())};
 }
 
-test('unsupported debug commands stay disabled while source editing commands remain available', () => {
+test('without a session no debug row is shown while source editing commands remain available', () => {
     const f = fixture({cursor: {line: 12, column: 7, selectedChars: 4, lines: 20}});
     try {
-        for (const id of ['pause', 'continue', 'step', 'stop', 'inspect']) assert.equal(f.find(id).props.disabled, true, id);
+        assert.equal(f.root().findAllByProps({'data-testid': 'bw-code-ide'}).length, 0);
+        for (const id of ['find', 'replace', 'goto']) assert.equal(f.find(id).findAllByType('svg').length, 1, `${id} is an icon`);
         for (const id of ['find', 'replace', 'goto']) assert.equal(f.find(id).props.disabled, false, id);
         assert.match(words(f.find('cursor')), /Ln 12, Col 7.*4 selected/);
         f.find('find').props.onClick(); f.find('replace').props.onClick(); f.find('goto').props.onClick();
@@ -94,10 +98,11 @@ test('actual language and machine summaries render human labels and preserve rou
 test('catalog-only compiler targets and generated WASM-target source are not rendered as runnable firmware', () => {
     const f = fixture({summary: codeIdeRouteSummary('pascal')});
     try {
-        const stc = f.root().findByProps({'data-target-id': 'stc89'});
-        assert.match(words(stc), /Not yet connected to Code/);
-        assert.match(words(stc), /no integrated Run route/);
-        assert.equal(stc.findAllByType('button').length, 0);
+        // STC89 Pascal now runs from Code (#2284); Linux MIPS is still catalog-only.
+        const mips = f.root().findByProps({'data-target-id': 'linuxmips'});
+        assert.match(words(mips), /Not yet connected to Code/);
+        assert.match(words(mips), /no integrated Run route/);
+        assert.equal(mips.findAllByType('button').length, 0);
         f.update({summary: codeIdeRouteSummary('basic')});
         for (const id of ['wasm32-wasi', 'wasm32-brickwright']) {
             const row = f.root().findByProps({'data-target-id': id});
@@ -128,9 +133,9 @@ test('capability-driven step selection dispatches the actual supported command t
         assert.equal(f.find('pause').props.disabled, true);
         assert.equal(f.find('continue').props.disabled, false);
         assert.deepEqual(f.find('step-kind').findAllByType('option').map(option => option.props.value), ['block', 'insn']);
-        assert.match(words(f.find('step')), /Block/);
+        assert.match(f.find('step').props['aria-label'], /Block/);
         f.find('step-kind').props.onChange({target: {value: 'insn'}});
-        assert.match(words(f.find('step')), /Instruction/);
+        assert.match(f.find('step').props['aria-label'], /Instruction/);
         await f.find('step').props.onClick();
         await f.find('over').props.onClick();
         await f.find('out').props.onClick();
@@ -139,7 +144,7 @@ test('capability-driven step selection dispatches the actual supported command t
         assert.equal(f.find('pause').props.disabled, false);
         assert.equal(f.find('step').props.disabled, true);
         assert.match(words(f.find('state')), /z80.*Running/);
-        assert.doesNotMatch(words(f.find('help')), /Source line/);
+        assert.doesNotMatch(String(f.find('state').props.title), /Source line/);
     } finally { f.close(); }
 });
 
@@ -158,7 +163,7 @@ test('host execution owns Stop while an unrelated machine remains explicitly det
         assert.equal(f.find('stop').props.disabled, true, 'a label cannot invent a cancellation owner');
         assert.equal(f.find('step').props.disabled, true);
         f.update({hostRunLabel: null, canAttach: true});
-        assert.match(words(f.find('help')), /Another machine session/);
+        assert.match(String(f.find('state').props.title), /Another machine session/);
         f.find('attach').props.onClick();
         assert.deepEqual(f.calls, ['host-stop', 'attach']);
     } finally { f.close(); }
@@ -169,17 +174,17 @@ test('runtime line stepping names the missing authored-source map instead of imp
     session.register({target: 'runtime', read: () => ({phase: 'paused', session: {}, capabilities: {steps: ['line']}}), execute () {}});
     const f = fixture({snapshot: session.read(), connected: true});
     try {
-        assert.equal(words(f.find('step')), 'Step · Line');
-        assert.match(words(f.find('help')), /no location map for the authored source/);
+        assert.equal(f.find('step').props['aria-label'], 'Step · Line');
+        assert.match(String(f.find('state').props.title), /no location map for the authored source/);
         assert.equal(session.read().line, null);
         f.update({locale: 'de'});
-        assert.equal(words(f.find('step')), 'Schritt · Zeile');
-        assert.match(words(f.find('help')), /keine Zuordnung zum eingegebenen Quelltext/);
+        assert.equal(f.find('step').props['aria-label'], 'Schritt · Zeile');
+        assert.match(String(f.find('state').props.title), /keine Zuordnung zum eingegebenen Quelltext/);
         const source = {};
         session.register({target: 'mapped runtime', source,
             read: () => ({phase: 'paused', session: {}, capabilities: {steps: ['line']}, location: {source, line: 2}}), execute () {}});
         f.update({snapshot: session.read(), locale: 'en'});
-        assert.equal(words(f.find('help')), 'Line');
+        assert.equal(String(f.find('state').props.title), 'Line');
         assert.equal(session.read().line, 2);
     } finally { f.close(); }
 });
@@ -272,8 +277,8 @@ test('a CP1 session offers its teaching-command step first and the 8049 instruct
     const f = fixture({snapshot: session.read(), connected: true});
     try {
         assert.deepEqual(f.find('step-kind').findAllByType('option').map(option => words(option)), ['CP1 command', 'Instruction']);
-        assert.equal(words(f.find('step')), 'Step · CP1 command');
+        assert.equal(f.find('step').props['aria-label'], 'Step · CP1 command');
         f.update({locale: 'de'});
-        assert.equal(words(f.find('step')), 'Schritt · CP1-Befehl');
+        assert.equal(f.find('step').props['aria-label'], 'Schritt · CP1-Befehl');
     } finally { f.close(); }
 });
