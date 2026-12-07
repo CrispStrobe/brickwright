@@ -224,7 +224,7 @@ for (const [label, image] of [
     });
 }
 
-function initialReplayFixture (pending = {type: 'asm', detail: {}, stoppedAtRunToken: 2}) {
+function initialReplayFixture (pending = {type: 'asm', detail: {}, stoppedAtRunToken: 2}, runToken = 2) {
     const start = panel.indexOf('        const pending = window.__bwPendingMedia;', panel.indexOf('    componentDidMount () {'));
     const end = panel.indexOf('        // The menu comes from bw-board', start);
     const mount = new Function('window', panel.slice(start, end));
@@ -235,7 +235,7 @@ function initialReplayFixture (pending = {type: 'asm', detail: {}, stoppedAtRunT
     const flags = [];
     const stops = [];
     const host = {
-        props: {runToken: 2},
+        props: {runToken},
         _onAsmRomReady: () => replay,
         _onMediaLoad: () => replay,
         syncProjectTokens: sync,
@@ -245,9 +245,11 @@ function initialReplayFixture (pending = {type: 'asm', detail: {}, stoppedAtRunT
             stops.push(host.props.stopToken);
         }
     };
-    mount.call(host, {__bwPendingMedia: pending});
+    const browser = {__bwPendingMedia: pending};
+    mount.call(host, browser);
     return {
         flags, stops,
+        replaceMedia (next) { browser.__bwPendingMedia = next; },
         update (props) {
             const previous = host.props;
             host.props = {...previous, ...props};
@@ -265,6 +267,27 @@ test('the initial debugger replay ignores the stopped flag', async () => {
     const f = initialReplayFixture();
     await f.finish();
     assert.deepEqual(f.flags, []);
+});
+
+test('the initial debugger replay skips the flag already handled by running media', async () => {
+    const f = initialReplayFixture({type: 'media', detail: {}, attached: true, lastRunToken: 2});
+    await f.finish();
+    assert.deepEqual(f.flags, []);
+    f.update({runToken: 3});
+    assert.deepEqual(f.flags, [3]);
+});
+
+test('the initial debugger replay dispatches a newer flag already present when it mounts', async () => {
+    const f = initialReplayFixture({type: 'media', detail: {}, attached: true, lastRunToken: 2}, 3);
+    await f.finish();
+    assert.deepEqual(f.flags, [3]);
+});
+
+test('a replaced image cannot suppress the initial debugger run', async () => {
+    const f = initialReplayFixture({type: 'media', detail: {}, attached: true, lastRunToken: 2});
+    f.replaceMedia({type: 'media', detail: {}});
+    await f.finish();
+    assert.deepEqual(f.flags, [2]);
 });
 
 test('flags clicked during initial media replay wait and only the latest starts the runner', async () => {
@@ -335,4 +358,5 @@ test('Stop in the debugger remembers the current image until explicit Run resume
     await run.call(host);
     assert.deepEqual(calls, ['stop', {paused: true}, 'resume']);
     assert.equal(f.window.__bwPendingMedia.stoppedAtRunToken, undefined);
+    assert.equal(f.window.__bwPendingMedia.lastRunToken, 4);
 });
