@@ -10,6 +10,9 @@ import {createMemoryMachineStore} from
 import {newMachineConfig} from
     '../overlay/scratch-gui/src/lib/bw-machines/machine-config.js';
 import {runMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/run-machine.js';
+import {createDebugRunner} from '../overlay/scratch-gui/src/lib/bw-debug/debug-runner.js';
+import {Z80Machine} from 'bw-board/z80-machine.js';
+import {saveSNA128} from 'bw-board/zx-sna.js';
 
 const root = dirname(fileURLToPath(new URL('../package.json', import.meta.url)));
 const guiRequire = createRequire(join(root, 'packages/scratch-gui/package.json'));
@@ -1032,7 +1035,7 @@ test('closing Machines cancels both CHIP-8 Controller downloads before attaching
     }
 });
 
-test('restricted Machines can boot a local 128K Spectrum after replacing a bad tape', async t => {
+test('restricted Machines can boot a local 128K Spectrum with a TZX and snapshot after replacing an invalid tape', async t => {
     const key = 'BW_REMOTE_MACHINE_IMAGES_POLICY';
     const previous = process.env[key];
     process.env[key] = 'deny';
@@ -1042,18 +1045,28 @@ test('restricted Machines can boot a local 128K Spectrum after replacing a bad t
     });
     const MachineManager = await loadManager();
     const boot = [];
+    let activated;
     let renderer;
     await act(async () => {
         renderer = create(React.createElement(MachineManager, {
             store: createMemoryMachineStore(), preferredMachine: 'zx128', locale: 'en', onClose() {},
-            onRun: (config, opts) => runMachineConfig(config, {...opts, dispatch: payload => boot.push(payload)})
+            onRun: async (config, opts) => {
+                ({activated} = await runMachineConfig(config, {...opts, dispatch: payload => boot.push(payload)}));
+            }
         }));
     });
     try {
         const row = renderer.root.findByProps({'data-machine-media': 'local-zx128'});
         const run = () => row.findAllByType('button').find(button => button.props.children === 'Run');
-        const choose = (slot, bytes, extension = 'rom') => row.findByProps({'data-testid': `bw-mm-zx128-${slot}`})
-            .props.onChange({target: {files: [new File([bytes], `${slot}.${extension}`)]}});
+        const input = slot => row.findByProps({'data-testid': `bw-mm-zx128-${slot}`});
+        const choose = (slot, bytes, extension = 'rom') =>
+            input(slot).props.onChange({target: {files: [new File([bytes], `${slot}.${extension}`)]}});
+        assert.equal(input('tape').props.accept, '.tap,.tzx');
+        assert.equal(input('snapshot').props.accept, '.sna,.z80');
+        act(() => row.findByProps({'data-testid': 'bw-mm-item-info'}).props.onClick());
+        const description = row.findByProps({'data-testid': 'bw-mm-item-description'});
+        assert.ok(description.children.some(child =>
+            typeof child === 'string' && child.includes('a tape, a snapshot, or both')));
         const editor = new Uint8Array(16384).fill(0x12);
         const basic = new Uint8Array(16384).fill(0x34);
         assert.equal(run().props.disabled, true);
@@ -1068,11 +1081,44 @@ test('restricted Machines can boot a local 128K Spectrum after replacing a bad t
             /TAP block 1.*bad checksum/);
         assert.equal(run().props.disabled, false);
 
-        const tape = Uint8Array.of(3, 0, 0xff, 0x42, 0xbd);
-        act(() => choose('tape', tape, 'tap'));
+        const tape = Uint8Array.of(...Buffer.from('ZXTape!'), 0x1a, 1, 20, 0x10, 0xe8, 3,
+            3, 0, 0xff, 0x42, 0xbd);
+        const saved = new Z80Machine({zx128: true});
+        saved._setBank(5);
+        saved.cpu.pc = 0x8100;
+        saved.pages[2].set([0xf3, 0x3e, 2, 0xd3, 0xfe, 0x76], 0x100); // DI, red border, HALT
+        act(() => {
+            choose('tape', tape, 'TZX');
+            choose('snapshot', Uint8Array.of(1, 2, 3), 'SNA');
+        });
+        await act(async () => { await run().props.onClick(); });
+        assert.deepEqual(boot, [], 'invalid snapshot leaves the current machine in place');
+        assert.match(renderer.root.findByProps({'data-testid': 'bw-mm-status'}).props.children,
+            /unsupported \.SNA snapshot size/i);
+
+        const snapshot = saveSNA128(saved);
+        act(() => choose('snapshot', snapshot, 'SNA'));
         await act(async () => { await run().props.onClick(); });
         assert.equal(boot.length, 1);
         assert.equal(boot[0].spectrum.kind, 'zx128');
-        assert.deepEqual(boot[0].spectrum.entries, {rom0: editor, rom1: basic, tape});
+        assert.equal(boot[0].spectrum.snapshotFormat, 'sna');
+        assert.deepEqual(boot[0].spectrum.entries, {rom0: editor, rom1: basic, tape, snapshot});
+
+        const previousWindow = globalThis.window;
+        globalThis.window = new EventTarget();
+        const runner = createDebugRunner({targetKind: boot[0].kind, bootMedia: activated.bootMedia});
+        try {
+            await runner.start({paused: true});
+            assert.equal(runner.state().phase, 'paused', runner.state().message);
+            const target = window.__benchTarget;
+            assert.equal(target.regs().pc, 0x8100);
+            target.run();
+            target.runFor(200_000_000);
+            assert.deepEqual([...runner.video().rgba.subarray(0, 4)], [205, 0, 0, 255]);
+        } finally {
+            runner.destroy();
+            if (previousWindow === undefined) delete globalThis.window;
+            else globalThis.window = previousWindow;
+        }
     } finally { renderer.unmount(); }
 });

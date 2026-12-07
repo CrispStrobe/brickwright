@@ -103,9 +103,11 @@ test('the OpenSE launch preserves TZX and snapshot bytes independently and toget
     const candidate = {...item, localRom: {sha256: await sha256Hex(rom)}};
     const romFile = asFile(rom, 'opense.rom');
     const tape = Uint8Array.of(...tzxHeader, ...tzxData);
-    const snapshot = Uint8Array.of(0x12, 0x34, 0x56);
+    const source = new Z80Machine({ula: true});
+    source.cpu.pc = 0x8000;
+    source.cpu.sp = 0xff00;
     const tapeFile = asFile(tape, 'lesson.tzx');
-    for (const extension of ['sna', 'z80']) {
+    for (const [extension, snapshot] of [['sna', saveSNA(source)], ['z80', saveZ80(source)]]) {
         const snapshotFile = asFile(snapshot, `lesson.${extension}`);
         for (const mountedTape of [undefined, tapeFile]) {
             const {config, fetcher} = await readOpenSeMedia(candidate, [romFile, mountedTape, snapshotFile]);
@@ -119,7 +121,14 @@ test('the OpenSE launch preserves TZX and snapshot bytes independently and toget
 
     await assert.rejects(readOpenSeMedia(candidate, [romFile, undefined, asFile([], 'empty.sna')]),
         /non-empty Spectrum snapshot/);
+    const invalid = await readOpenSeMedia(candidate, [
+        romFile, tapeFile, asFile(Uint8Array.of(1, 2, 3), 'bad.z80')
+    ]);
+    await assert.rejects(runMachineConfig(invalid.config, {
+        fetcher: invalid.fetcher, dispatch: () => assert.fail('invalid snapshot launched')
+    }), /Spectrum snapshot:.*shorter than the v1 header/i);
     const abort = new AbortController();
+    const snapshot = saveZ80(source);
     const cancelledSnapshot = {
         size: snapshot.length,
         async arrayBuffer () {
@@ -173,9 +182,12 @@ test('OpenSE BASIC rejects a malformed TAP before the Machines launch can mount 
         [[...validBlock, 1, 0, 0xff], /block 2.*length/],
         [[...validBlock, 3, 0, 0xff, 0x42, 0], /block 2.*checksum/]
     ]) {
-        await assert.rejects(readOpenSeMedia(candidate, [
+        const {config, fetcher} = await readOpenSeMedia(candidate, [
             romFile, asFile(Uint8Array.from(bytes), 'broken.tap')
-        ]), reason);
+        ]);
+        await assert.rejects(runMachineConfig(config, {
+            fetcher, dispatch: () => assert.fail('invalid tape launched')
+        }), reason);
     }
 
     const tape = Uint8Array.from([...validBlock, ...validBlock]);
@@ -193,9 +205,12 @@ test('OpenSE BASIC rejects broken or unsupported TZX data before mounting a tape
         ['bad-checksum.TZX', [...tzxHeader, ...tzxData.slice(0, -1), 0], /invalid TZX data block checksum/i],
         ['wrong-format.tzx', [3, 0, 0xff, 0x42, 0xbd], /not a TZX file/i]
     ]) {
-        await assert.rejects(readOpenSeMedia(candidate, [
+        const {config, fetcher} = await readOpenSeMedia(candidate, [
             romFile, asFile(Uint8Array.from(bytes), file)
-        ]), reason);
+        ]);
+        await assert.rejects(runMachineConfig(config, {
+            fetcher, dispatch: () => assert.fail('invalid tape launched')
+        }), reason);
     }
 
     const tape = Uint8Array.of(...tzxHeader, ...tzxData);
