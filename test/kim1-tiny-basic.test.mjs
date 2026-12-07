@@ -333,7 +333,7 @@ test('the Controller adopts a verified listing only while its original terminal 
     assert.equal(shown, newer);
 });
 
-test('opening a listing clears unsent input when Controller reuses its terminal component', () => {
+test('opening a listing clears unsent input when Controller reuses its terminal component', async () => {
     const requireGui = createRequire(process.env.BW_INTEGRATED_ROOT ?
         pathToFileURL(resolve(process.env.BW_INTEGRATED_ROOT, 'package.json')) :
         new URL('../packages/scratch-gui/package.json', import.meta.url));
@@ -360,7 +360,8 @@ test('opening a listing clears unsent input when Controller reuses its terminal 
             plugins: [requireGui.resolve('@babel/plugin-transform-modules-commonjs')]}).code;
         const module = {exports: {}};
         const imports = {react: React, './machine-screen-header.jsx': () => null,
-            './use-machine-export.js': () => ({})};
+            './use-machine-export.js': () => ({}),
+            '../../lib/bw-i18n.js': await import('../overlay/scratch-gui/src/lib/bw-i18n.js')};
         new Function('require', 'module', 'exports', js)(key => imports[key], module, module.exports);
         const first = {title: 'Tiny BASIC', inputLabel: 'BASIC', subscribe: () => () => {}, send: () => true};
         const render = session => act(() => { ReactDOM.render(React.createElement(module.exports.default, {session}), root); });
