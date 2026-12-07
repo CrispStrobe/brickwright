@@ -18,3 +18,10 @@ All 35 focused checks passed on Board 324cb67d, including hosted assembler
 and SDCC and the live OpenSE BASIC tape. The standalone all-lessons native
 SDCC sweep was excluded from the final focused run. The JSX mirror matches.
 This branch stacks on Brickwright #2250.
+
+Reconciled the candidate with the updated integration head 4c73b771.
+The rendered Machines control now opens the local 128K row with remote
+images disabled, verifies both optional file controls and the help text,
+rejects a bad tape, and selects a TZX and SNA together. The resulting
+launch restores PC at $8100 and renders the expected Controller border.
+English and German help now describe both optional media inputs.
