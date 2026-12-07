@@ -2527,6 +2527,7 @@ class PseudocodeImporter extends React.Component {
             this._lastBasicEditor = this.state.lang;
         }
         this.syncCodeRunRoute();
+        if (this.state.codeTargetDialog?.isCurrent() === false) this._cancelCodeTarget?.();
         this.syncMicrobitSensorSource();
         if (this.props.academyRequest && this.props.academyRequest !== prevProps.academyRequest) {
             this.openAcademyRequest(this.props.academyRequest);
@@ -7202,6 +7203,8 @@ ${pseudo}`;
     }
 
     async setDevice (deviceId, {freshLanguage = null, pythonProfile = null, basicEditor = null, basicProfile = null} = {}) {
+        const request = this._machineSwitchRequest = {};
+        this._cancelCodeTarget?.();
         if (deviceId === '__manage__') return this.applyDeviceSelection(deviceId);
         const vm = this.props.vm;
         const from = this.activeCodeMachine();
@@ -7215,9 +7218,9 @@ ${pseudo}`;
         const circuit = live?.toJSON();
         const circuitAtStart = JSON.stringify(circuit);
         const editorAtStart = this.state.buffers;
-        const request = this._machineSwitchRequest = {};
+        const routeAtStart = this._codeRunRoute;
         const owns = () => !this._unmounted && this.props.vm === vm && this._machineSwitchRequest === request;
-        const current = () => owns() && this.state.buffers === editorAtStart &&
+        const current = () => owns() && this.state.buffers === editorAtStart && this._codeRunRoute === routeAtStart &&
             vm.runtime?.circuitModel === live && JSON.stringify(live?.toJSON()) === circuitAtStart;
         const german = pickLocale(this.props.locale) === 'de';
         const name = DEVICE_BY_ID[deviceId]?.label || (deviceId ? deviceId : this.L.noChips);
@@ -8916,15 +8919,25 @@ ${pseudo}`;
     }
 
     chooseCodeTarget (title, options) {
+        this._cancelCodeTarget?.();
+        if (this._unmounted || this.props.isVisible === false || !options.length) return Promise.resolve(null);
+        const {vm} = this.props;
+        const {buffers, codeDocument, lang} = this.state;
+        const route = this._codeRunRoute;
+        const isCurrent = () => !this._unmounted && this.props.isVisible !== false && this.props.vm === vm &&
+            this.state.buffers === buffers && this.state.codeDocument === codeDocument && this.state.lang === lang &&
+            this._codeRunRoute === route;
         return new Promise(resolve => {
-            this._cancelCodeTarget?.();
-            this._cancelCodeTarget = () => finish(null);
             const finish = value => {
+                if (this._cancelCodeTarget !== cancel) return;
+                const accepted = isCurrent() && options.some(option => option.id === value);
                 this._cancelCodeTarget = null;
                 if (!this._unmounted) this.setState({codeTargetDialog: null});
-                resolve(value);
+                resolve(accepted ? value : null);
             };
-            this.setState({actionsOpen: false, codeTargetDialog: {title, options, finish}});
+            const cancel = () => finish(null);
+            this._cancelCodeTarget = cancel;
+            this.setState({actionsOpen: false, codeTargetDialog: {title, options, finish, isCurrent}});
         });
     }
 
