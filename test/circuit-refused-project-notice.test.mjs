@@ -22,7 +22,7 @@ test('refused project notifications do not republish or reload the current circu
     const owner = {props: {vm: {runtime: {}}}, _markReactUpdate() { changes.push('mark'); },
         setState(value) { changes.push(['state', value]); }, _applyToLiveCircuit(value) { changes.push(['apply', value]); },
         activateCp1Circuit() {}, _onCardiacCodeSelection() {}};
-    owner._cancelPendingExamples = new Function(scopeAfter(source, '_cancelPendingExamples = () => {').slice(1, -1));
+    owner._cancelPendingExamples = new Function('galleryRequest = null', scopeAfter(source, '_cancelPendingExamples = (galleryRequest = null) => {').slice(1, -1));
     const listener = construct(storage, () => 1, () => false).call(owner);
     const request = {};
     let cancelled = 0;

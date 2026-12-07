@@ -1,0 +1,75 @@
+// SPDX-License-Identifier: BSD-3-Clause
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {test} from 'node:test';
+import {circuitGalleryExample, normalizeDeviceId} from '../overlay/scratch-gui/src/lib/example-bench.js';
+import {scopeAfter} from './helpers/js-scope.mjs';
+
+const read = file => readFileSync(new URL(`../overlay/scratch-gui/src/components/${file}`, import.meta.url), 'utf8');
+const tab = read('tw-pseudocode/circuit-tab.jsx');
+const gui = read('gui/gui.jsx');
+const code = read('tw-pseudocode/pseudocode-importer.jsx');
+const cancelled = {ok: false, cancelled: true};
+const variant = {id: 'pwm', variants: [{id: 'basic', codeExample: {id: 'pwm-basic'}}]};
+const regular = {id: 'led', files: {circuit: 'led/circuit.json'}};
+
+function fixture ({fetch = async () => ({ok: true, json: async () => ({
+    parts: [{id: 'led', kind: 'led'}], wires: []
+})})} = {}) {
+    const window = new EventTarget();
+    const props = {};
+    const currentRequest = {current: null};
+    const open = new Function('currentCircuitCodeExample', 'setCircuitCodeExample',
+        `return ({detail}) => ${scopeAfter(gui, '=> {\n            currentCircuitCodeExample.current?.onResult')}`)(
+        currentRequest, request => { props.circuitCodeExample = request; });
+    window.addEventListener('bw-load-circuit-code-example', open);
+    const loadExample = new Function('fetch', 'window', 'circuitGalleryExample', 'normalizeDeviceId',
+        `return async function (ex, opts) ${scopeAfter(tab, 'async loadExample (ex, opts) {')}`)(
+        fetch, window, circuitGalleryExample, normalizeDeviceId);
+    const host = {state: {}, loadExample, readStc() {}, selectKim1() {}, activateCp1Circuit() {},
+        retireCircuitDebugger() {}, async applyControllerLayout() {},
+        publishExampleTitle(example) { this.title = example.id; },
+        setState(patch) { Object.assign(this.state, typeof patch === 'function' ? patch(this.state) : patch); }};
+    const openRequestedCircuitExample = new Function(
+        scopeAfter(code, 'openRequestedCircuitExample () {').slice(1, -1));
+    return {host, props, openRequestedCircuitExample,
+        openVariant: () => host.loadExample(variant, {variant: 'basic'})};
+}
+
+for (const result of [{ok: true}, {ok: false, error: 'late Code error'}]) {
+    test(`a late Code variant ${result.ok ? 'success' : 'error'} preserves the newer gallery selection`, async () => {
+        const {host, props, openVariant} = fixture();
+        const pending = openVariant();
+        const request = props.circuitCodeExample;
+        assert.equal(request.isCurrent(), true);
+        assert.equal((await host.loadExample(regular)).ok, true);
+        assert.equal(request.isCurrent(), false);
+        request.onResult(result);
+        assert.deepEqual(await pending, cancelled);
+        assert.equal(props.circuitCodeExample, null);
+        assert.equal(host.title, 'led');
+        assert.equal(host.state.circuitData.parts[0].id, 'led');
+        assert.equal(host.state.examplesError, null);
+    });
+}
+
+test('the lazy Code editor settles an expired gallery request without opening its source', async () => {
+    const {host, props, openRequestedCircuitExample, openVariant} = fixture();
+    const pending = openVariant();
+    assert.equal((await host.loadExample(regular)).ok, true);
+    openRequestedCircuitExample.call({props, chooseCodeExample: () => assert.fail('superseded Code example opened')});
+    assert.deepEqual(await pending, cancelled);
+    assert.equal(props.circuitCodeExample, null);
+});
+
+test('a later Code variant supersedes a pending ordinary circuit load', async () => {
+    const response = Promise.withResolvers();
+    const {host, props, openVariant} = fixture({fetch: () => response.promise});
+    const old = host.loadExample(regular);
+    const current = openVariant();
+    props.circuitCodeExample.onResult({ok: true});
+    assert.deepEqual(await current, {ok: true});
+    response.resolve({ok: true, json: async () => ({parts: [], wires: []})});
+    assert.deepEqual(await old, cancelled);
+    assert.equal(host.state.circuitData, undefined);
+});

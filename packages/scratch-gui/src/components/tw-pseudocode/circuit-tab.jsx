@@ -1364,7 +1364,7 @@ class CircuitTab extends React.Component {
 
     /** Install a firmware's real bench before its image reaches the debugger. */
     async loadFirmwareCircuit (detail) {
-        const {data, onLoaded, onError, machineSwitch, isCurrent} = detail || {};
+        const {data, onLoaded, onError, machineSwitch, isCurrent, galleryRequest} = detail || {};
         const request = this._firmwareCircuitRequest = {};
         const current = () => this._firmwareCircuitRequest === request && isCurrent?.() !== false;
         const checkCurrent = () => {
@@ -1381,7 +1381,7 @@ class CircuitTab extends React.Component {
             // errors, so absence of an exception alone does not prove success.
             const parsed = this._Circuit.fromJSON(data);
             if (parsed.netlistError) throw new Error(parsed.netlistError);
-            this._cancelPendingExamples();
+            this._cancelPendingExamples(galleryRequest);
             this._codeExampleBench = null;
             this.retireCircuitDebugger();
             checkCurrent();
@@ -1956,8 +1956,8 @@ class CircuitTab extends React.Component {
         window.dispatchEvent(new CustomEvent('bw-kim1-selection', {detail: {partId: part.id}}));
     }
 
-    _cancelPendingExamples = () => {
-        this._galleryExampleRequest = null;
+    _cancelPendingExamples = (galleryRequest = null) => {
+        if (this._galleryExampleRequest !== galleryRequest) this._galleryExampleRequest = null;
         const pending = this._wiredExample;
         this._wiredExample = null;
         pending?.media?.bootCompletion?.cancel?.();
@@ -2356,11 +2356,14 @@ class CircuitTab extends React.Component {
         if (ex?.files?.cardiac) return this.loadCardiacExample(ex, opts);
         const codeExample = ex?.variants?.find(variant => variant.id === opts?.variant)?.codeExample;
         if (codeExample) {
+            const request = this._galleryExampleRequest = {};
+            const isCurrent = () => this._galleryExampleRequest === request && opts?.isCurrent?.() !== false;
             const result = await new Promise(resolve => window.dispatchEvent(new CustomEvent('bw-load-circuit-code-example', {
-                detail: {example: codeExample, onResult: resolve}
+                detail: {example: codeExample, galleryRequest: request, isCurrent, onResult: resolve}
             })));
-            if (result.ok) this.setState({panel: 'designer', examplesError: null});
-            else if (result.error) this.setState({examplesError: result.error});
+            if (!isCurrent()) return cancelled;
+            if (result.ok) this.setState(() => isCurrent() ? {panel: 'designer', examplesError: null} : null);
+            else if (result.error) this.setState(() => isCurrent() ? {examplesError: result.error} : null);
             return result;
         }
         ex = circuitGalleryExample(ex) || ex;

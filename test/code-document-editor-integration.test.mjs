@@ -152,7 +152,7 @@ test('loading a Code example replaces the old project title with the localized e
     assert.equal(title, 'Table worksheet');
 });
 
-for (const outcome of ['install', 'supersede', 'cancel']) {
+for (const outcome of ['install', 'supersede', 'cancel', 'gallery-superseded-before-commit']) {
     test(`opening the STM32 C example handles a delayed PA5 bench fetch (${outcome})`, async () => {
         const pause = deferred();
         const example = hardwareCodeExamples.find(item => item.id === 'stm32f030-starter-pa5');
@@ -170,19 +170,27 @@ for (const outcome of ['install', 'supersede', 'cancel']) {
         });
         const editor = new Editor();
         const applied = [], titles = [];
+        const galleryRequest = {};
+        let galleryCurrent = true;
+        const gallerySuperseded = outcome === 'gallery-superseded-before-commit';
         editor.props = {vm: {runtime: {}}, dispatch: action => titles.push(action.title)};
         const program = {language: 'c', machine: 'i8086'};
         editor.state = {lang: 'c', libraryTarget: 'i8086', libraryProgram: program, buffers: {c: 'old'},
             codeExampleLibrary: {codeExampleMachines, resolveCodeExampleTarget, codeExampleBasicProfile: () => null}};
         editor.L = {stError: String};
-        editor.setState = applyEditorState;
+        editor.setState = function (update, done) {
+            if (gallerySuperseded && typeof update === 'function' && done) galleryCurrent = false;
+            applyEditorState.call(this, update, done);
+        };
         editor.publishGameControls = () => {};
-        editor.applyMachineCircuit = async (data, {isCurrent}) => {
+        editor.applyMachineCircuit = async (data, {isCurrent, galleryRequest: owner}) => {
             assert.equal(isCurrent(), true);
+            assert.equal(owner, gallerySuperseded ? galleryRequest : undefined);
             assert.equal(editor.state.buffers.c, 'old');
             applied.push(data);
         };
-        const selection = editor.chooseCodeExample(example, 'stm32f030');
+        const selection = editor.chooseCodeExample(example, 'stm32f030',
+            gallerySuperseded ? {galleryRequest, isCurrent: () => galleryCurrent} : undefined);
         await turn();
         assert.equal(circuitSignal.aborted, false);
         if (outcome === 'supersede') editor._codeRunRoute = {};
@@ -194,10 +202,11 @@ for (const outcome of ['install', 'supersede', 'cancel']) {
         pause.resolve({ok: true, json: async () => data});
         await selection;
         if (outcome !== 'install') {
-            assert.deepEqual(applied, []);
+            assert.deepEqual(applied, gallerySuperseded ? [data] : []);
             assert.deepEqual(titles, []);
             assert.deepEqual(views, []);
             assert.equal(editor.state.libraryProgram, program);
+            assert.equal(editor.state.buffers.c, 'old');
         } else {
             assert.deepEqual(applied, [data]);
             assert.deepEqual(titles, [example.title.en]);

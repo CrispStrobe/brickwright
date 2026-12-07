@@ -24,6 +24,7 @@ import {CAD_STORAGE_KEY, getLiveCadText, getCadProjectGeneration} from '../overl
 import {createWorkspace, getLiveWorkspace, setLiveWorkspace,
     getWorkspaceGeneration} from '../overlay/scratch-gui/src/lib/logikus/workspace.js';
 import {scopeAfter} from './helpers/js-scope.mjs';
+import {circuitGalleryExample, normalizeDeviceId} from '../overlay/scratch-gui/src/lib/example-bench.js';
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const tabPath = 'overlay/scratch-gui/src/components/tw-pseudocode/circuit-tab.jsx';
@@ -98,8 +99,8 @@ function fixture (t, candidate = source, {commit = bundle.commitBrickwrightInspe
     browser.addEventListener('bw-project-bundle-loaded', event =>
         consume.call(host, event, storage, readCardiacWorkspaceActive, setCardiacWorkspaceActive,
             autosave.getCircuitProjectGeneration));
-    host._cancelPendingExamples = new Function(
-        scopeAfter(candidate, '_cancelPendingExamples = () => {').slice(1, -1)).bind(host);
+    host._cancelPendingExamples = new Function('galleryRequest = null',
+        scopeAfter(candidate, '_cancelPendingExamples = (galleryRequest = null) => {').slice(1, -1)).bind(host);
     host.retireCircuitDebugger = new Function('window', 'CustomEvent', 'projectReplaced',
         scopeAfter(candidate, 'retireCircuitDebugger (projectReplaced = false) {').slice(1, -1)).bind(host, browser, CustomEvent);
     host.handleCircuitFileLoaded = new Function('window', 'CustomEvent',
@@ -386,9 +387,9 @@ function galleryReplacement (t, {cpu = 'resistor', wired = true, readCircuit, ha
     const fetch = async path => path.endsWith('rom.bin')
         ? {ok: romOk, status: romOk ? 200 : 404, arrayBuffer: async () => Uint8Array.of(0x42).buffer}
         : readCircuit ? readCircuit() : {ok: true, json: async () => circuit};
-    const loadExample = new Function('fetch', 'normalizeDeviceId', 'window', 'CustomEvent',
+    const loadExample = new Function('fetch', 'circuitGalleryExample', 'normalizeDeviceId', 'window', 'CustomEvent',
         `return async function (ex, opts) ${scopeAfter(source, 'async loadExample (ex, opts) {')};`)(
-        fetch, () => null, f.browser, CustomEvent);
+        fetch, circuitGalleryExample, normalizeDeviceId, f.browser, CustomEvent);
     const files = {circuit: 'new/circuit.json', ...(hasRom ? {rom: 'new/rom.bin'} : {})};
     return Object.assign(f, {runner, panel, old,
         open: () => loadExample.call(f.host, {id: 'new', title: 'New board', files})});
@@ -527,8 +528,8 @@ for (const opened of ['project', 'circuit file']) test(`an accepted ${opened} re
         assert.match(path, /circuit\.json$/);
         return {ok: true, json: async () => galleryCircuit};
     };
-    const loadExample = new Function('fetch', 'normalizeDeviceId',
-        `return async function (ex, opts) ${scopeAfter(source, 'async loadExample (ex, opts) {')};`)(fetch, () => null);
+    const loadExample = new Function('fetch', 'circuitGalleryExample', 'normalizeDeviceId',
+        `return async function (ex, opts) ${scopeAfter(source, 'async loadExample (ex, opts) {')};`)(fetch, circuitGalleryExample, normalizeDeviceId);
     const start = source.indexOf('    async applyControllerLayout (');
     const end = source.indexOf('    /** Program-only starters', start);
     const applyLayout = new Function('fetch', 'clearControllerPanel',

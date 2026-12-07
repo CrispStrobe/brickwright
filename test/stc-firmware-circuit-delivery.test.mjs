@@ -81,8 +81,8 @@ function circuitHost ({window = eventWindow(), runtime = {}, loadGate = null, de
     host._applyToLiveCircuit = new Function('window', 'CustomEvent',
         `return function (data) ${scopeAfter(tabSource, 'this._applyToLiveCircuit = data => {')}`)(
         window, CustomEvent).bind(host);
-    host._cancelPendingExamples = new Function(
-        scopeAfter(tabSource, '_cancelPendingExamples = () => {').slice(1, -1)).bind(host);
+    host._cancelPendingExamples = new Function('galleryRequest = null',
+        scopeAfter(tabSource, '_cancelPendingExamples = (galleryRequest = null) => {').slice(1, -1)).bind(host);
     host.retireCircuitDebugger = new Function('window', 'CustomEvent', 'projectReplaced',
         scopeAfter(tabSource, 'retireCircuitDebugger (projectReplaced = false) {').slice(1, -1)).bind(host, window, CustomEvent);
     host.handleCircuitFileLoaded = new Function('window', 'CustomEvent',
@@ -112,6 +112,18 @@ for (const outcome of ['success', 'failure']) {
         assert.deepEqual(h.window.events, []);
     });
 }
+
+test('a Code gallery variant keeps ownership as its own firmware bench is installed', async () => {
+    const h = circuitHost();
+    const galleryRequest = h.host._galleryExampleRequest = {};
+    let acknowledged = false;
+    await h.host.loadFirmwareCircuit({data: bench(), galleryRequest,
+        isCurrent: () => h.host._galleryExampleRequest === galleryRequest,
+        onLoaded: () => { acknowledged = true; }, onError: error => assert.fail(error.message)});
+    assert.equal(acknowledged, true);
+    assert.equal(h.host._galleryExampleRequest, galleryRequest);
+    assert.equal(h.host.state.circuitData.parts[2].id, 'LED');
+});
 
 test('actual circuit loader waits for the designer and render commit before acknowledging a cold load', async () => {
     const gate = deferred();
