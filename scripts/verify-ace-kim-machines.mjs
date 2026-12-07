@@ -62,6 +62,9 @@ try {
     await waitForDisplay(/ESC TO START/);
 
     await page.getByTitle('Stop', {exact: true}).click();
+    await widget.waitFor({state: 'detached'});
+    await page.getByTestId('bw-ctl-widget-btn1').waitFor();
+    await page.getByTestId('bw-ctl-mode-edit').click();
     await widget.getByText('Disconnected', {exact: true}).waitFor();
     assert.deepEqual(errors, []);
     console.log('ACE KIM booted from Machines, accepted mouse and keyboard, showed $5A at $0800, survived widget re-addition, reset, and stopped.');

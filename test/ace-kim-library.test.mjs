@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {ControllerPanel} from 'bw-board';
 import {aceKimLicenses, aceKimMedia, createLibraryAceKim, readAceKimFirmware} from '../overlay/scratch-gui/src/lib/bw-machines/ace-kim-library.js';
-import {addAceKimFace, isAceKimFace} from '../overlay/scratch-gui/src/lib/controller-machine-faces.js';
+import {addAceKimFace, isAceKimFace, isAceKimFaceVisible} from '../overlay/scratch-gui/src/lib/controller-machine-faces.js';
 
 test('ACE KIM exposes both MIT licenses and rejects an altered firmware download', async context => {
     assert.equal(aceKimMedia.machine, 'kim1');
@@ -31,6 +31,19 @@ test('ACE KIM uses the removable and serializable machine widget model', () => {
     assert.equal(isAceKimFace(ControllerPanel.fromJSON(panel.toJSON()).getWidget(widget.name)), true);
     panel.removeWidget(widget.name);
     assert.ok(addAceKimFace(panel));
+});
+
+test('a stopped ACE KIM face is hidden in play mode and remains editable', () => {
+    const panel = new ControllerPanel();
+    const face = addAceKimFace(panel);
+    const button = panel.addWidget('button', 'button', {}, {x: 24, y: 24});
+    const saved = structuredClone(panel.toJSON());
+    const visible = (mode, session) => panel.getWidgets().filter(widget => isAceKimFaceVisible(widget, mode, session));
+    assert.deepEqual(visible('play', {active: true}), [face, button]);
+    assert.deepEqual(visible('play', null), [button]);
+    assert.deepEqual(visible('edit', null), [face, button]);
+    assert.deepEqual(panel.toJSON(), saved);
+    assert.deepEqual(visible('play', {active: true}), [face, button]);
 });
 
 // Run the published-media check separately so the default test run stays offline.

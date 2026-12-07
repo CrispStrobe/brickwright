@@ -6,6 +6,7 @@ export const isCardiacFace = widget => widget.type === 'machine' && widget.confi
 
 export const isChip8Face = widget => widget.type === 'machine' && widget.config.face === 'chip8';
 export const isAceKimFace = widget => widget.type === 'machine' && widget.config.face === 'ace-kim';
+export const isAceKimFaceVisible = (widget, mode, session) => mode === 'edit' || Boolean(session) || !isAceKimFace(widget);
 export const isKim1VideoFace = widget => widget.type === 'machine' && widget.config.face === 'kim1-video';
 export const isKim1Face = widget => widget.type === 'machine' && widget.config.face === 'kim1';
 export const isKim1FaceBound = (widget, states) => {
