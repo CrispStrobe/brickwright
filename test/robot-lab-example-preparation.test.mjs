@@ -404,9 +404,16 @@ for (const outcome of ['model changed', 'VM changed', 'sprite changed', 'extensi
             const previousProps = pane.props;
             pane.toolbarStarting = {};
             pane.props = {vm: {editingTarget: {id: 'replacement'}}};
+            const retiredRadios = [];
+            const previousRadio = pane.radioConnection = {vm};
+            pane.observeConnection = retire => retire();
+            pane.lib.retireLabLegacyRadio = radio => retiredRadios.push(radio);
+            pane.releaseRadioConnection = paneMethod('releaseRadioConnection (', '\n    connectLegacy (');
             paneMethod('componentDidUpdate (', '\n    editorMenuActions (', {notifyEditorMenuActions () {}})
                 .call(pane, previousProps, {...pane.state});
             assert.equal(pane.toolbarStarting, null);
+            assert.equal(pane.radioConnection, null);
+            assert.deepEqual(retiredRadios, [previousRadio]);
         }
         if (outcome === 'sprite changed') vm.editingTarget = {id: 'replacement'};
         finish();

@@ -113,7 +113,7 @@ test('the C tab offers ▶ Run C on Z80, compiled by the one hosted compile', ()
     for (const device of [null, 'i8086', 'pico', 'z80-extra']) {
         assert.equal(button.offered('c', device), false, String(device) + ': not a Z80 target');
     }
-    const fn = scopeAfter(src, 'async runCOnZ80 ()');
+    const fn = scopeAfter(src, 'async runCOnZ80 (eventOrBlocks)');
     assert.match(fn, /await this\.hostedCompileC\(source, 'z80', 'bin', 'c', \{\}, build.signal\)/);
     assert.match(fn, /target: 'z80', slotId: 'rom'/, 'the ROM must take the assembled-Z80 path');
     assert.doesNotMatch(fn, /fetch\(/);
@@ -121,4 +121,28 @@ test('the C tab offers ▶ Run C on Z80, compiled by the one hosted compile', ()
         'runCZ80Refused', 'runCZ80Unavailable']) {
         assert.equal(src.split(`${key}:`).length - 1, 2, `${key} is not in both locales`);
     }
+});
+
+
+test('the native Pseudocode run profile and language picker are available in compact Code', () => {
+    const src = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
+        import.meta.url), 'utf8');
+    const ast = babel.parseSync(src, {babelrc: false, configFile: false, parserOpts: {plugins: ['jsx']}});
+    const code = ast.program.body.find(node => node.type === 'ClassDeclaration' && node.id.name === 'PseudocodeImporter');
+    const render = code.body.body.find(node => node.key?.name === 'render');
+    const value = name => render.body.body.flatMap(node => node.declarations || [])
+        .find(node => node.id.name === name).init;
+    const kind = value('profileKind');
+    const choose = new Function('machine', 'language', 'primary', 'hasBasicOptions', 'pythonProfile',
+        'hasAsmOptions', 'isAckSourceLanguage', `return ${src.slice(kind.start, kind.end)};`);
+    assert.equal(choose(null, 'pseudocode', {run: [{}]}, false, false, false, () => false), 'pseudocode');
+    assert.equal(choose(null, 'pseudocode', {run: []}, false, false, false, () => false), null);
+    const profileInMenu = value('profileInMenu');
+    const collapsed = new Function('collapseKey', `return function () {
+        return ${src.slice(profileInMenu.start, profileInMenu.end)};
+    };`)('pseudocodeOptionsCollapsed');
+    assert.equal(collapsed.call({state: {}}), false);
+    assert.equal(collapsed.call({state: {pseudocodeOptionsCollapsed: true}}), true);
+    const compact = value('compactTools');
+    assert.match(src.slice(compact.start, compact.end), /renderLanguages\(false, true\)/);
 });

@@ -53,7 +53,7 @@ import {basicProfileFor, basicProfilesFor, basicProfileChoices, basicProfileComp
     picoBasicProfileForDialect, standaloneBasicDrafts, codeRunsInApp, gwBasicProfile, basicProfileName, basicProfileAvailable,
     codeProfileLanguages, codeProfileMachines, codeProfileMachineOptions, codeLanguageRoutes, compiledWasmDisplayFor,
     directCProfile, asmBenchLabel, javascriptProfiles, retroCodeTarget, ACK_BASIC_PROFILE, ackBasicAvailable, basicEditorLanguage} from '../../lib/bw-matrix/code-languages.js';
-import {lowerMachinePseudocode, machinePseudocodeProfileFor} from '../../lib/machine-pseudocode.js';
+import {lowerMachineBlockProject, lowerMachinePseudocode, machinePseudocodeProfileFor, nativeBenchBlocksDevice} from '../../lib/machine-pseudocode.js';
 import {readLocalCodeProgram} from '../../lib/bw-machines/local-code-program.js';
 import {libraryMedia, loadLibraryFloppy, loadPicoBasicFirmware, openLibraryMedia} from '../../lib/bw-machines/library-media.js';
 import {GPASCAL_ACTION, GPASCAL_ROM_SHA256, gPascalSource} from '../../lib/bw-machines/gpascal.js';
@@ -1912,6 +1912,27 @@ class PseudocodeImporter extends React.Component {
     }
 
     runActiveCode = event => {
+        if (event.detail.editor === 'blocks') {
+            const vm = this.props.vm;
+            const runtime = vm?.runtime;
+            const stc = runtime?.stc;
+            const device = nativeBenchBlocksDevice(runtime);
+            if (!device) return;
+            const profile = machinePseudocodeProfileFor(device);
+            event.preventDefault();
+            if (this.state.busy) return;
+            this.publishBlocksRunError('');
+            if (!codeLanguageRoutes('pseudocode', device, this.codeProfileEnvironment())
+                .some(route => route.id === profile.id && route.available !== false)) {
+                this.publishBlocksRunError(pickLocale(this.props.locale) === 'de' ?
+                    'Der Compiler für diese Maschine ist nicht verfügbar.' :
+                    'The compiler for this machine is unavailable.');
+                return;
+            }
+            const readBlocks = () => this.props.vm === vm && runtime.stc === stc ? vm.toJSON() : '';
+            return device === 'z80' ? this.runCOnZ80(readBlocks) : this.runCOnRiscv('server', async snapshot =>
+                this.lowerBenchBlocks(snapshot, stc, device), readBlocks);
+        }
         if (!this.props.isVisible || this.state.cardiacActive || this.state.cp1Active ||
             this.state.kim1Active || this.state.microtronicActive) return;
         event.detail.editor = 'code';
@@ -1938,6 +1959,10 @@ class PseudocodeImporter extends React.Component {
             recordDiagnostic('code', 'green flag has no code route', {language: lang, machine: device || 'scratch-stage'});
         }
     };
+
+    publishBlocksRunError (message) {
+        window.dispatchEvent(new CustomEvent('bw-blocks-run-error', {detail: {vm: this.props.vm, message}}));
+    }
 
     updateCompactChrome = () => this.setState({compactChrome: document.body.classList.contains('bw-compact-chrome')});
 
@@ -2213,7 +2238,7 @@ class PseudocodeImporter extends React.Component {
         this.props.onReady();
         this.restoreAcademyWorkspace();
         if (this.props.academyRequest) this.openAcademyRequest(this.props.academyRequest);
-        this.openRequestedCircuitExamples();
+        this.openRequestedCircuitExample();
     }
 
     /**
@@ -2341,8 +2366,7 @@ class PseudocodeImporter extends React.Component {
     }
 
     componentDidUpdate (prevProps, prevState) {
-        if (this.props.circuitExamplesRequested !== prevProps.circuitExamplesRequested ||
-            this.props.isVisible !== prevProps.isVisible) this.openRequestedCircuitExamples();
+        if (this.props.circuitCodeExample !== prevProps.circuitCodeExample) this.openRequestedCircuitExample();
         if (this.state.lang === 'pascal' && this.state.codeDocument?.pascal?.engine === 'ack' &&
             this.state.codeDocument.pascal.provider && (prevState.lang !== 'pascal' ||
                 prevState.codeDocument?.pascal?.engine !== 'ack' ||
@@ -4593,7 +4617,8 @@ class PseudocodeImporter extends React.Component {
     codeDocumentSnapshot (state = this.state) {
         // Guest worksheets are session drafts outside the authored Code model.
         // Keep the existing document as the source for conversions and saves.
-        const guestDraft = isDosSourceLanguage(state.lang) ||
+        const circuitSource = state.codeDocument?.runtime === 'crisplib-circuit' && state.codeDocument.lang === state.lang;
+        const guestDraft = (isDosSourceLanguage(state.lang) && !circuitSource) ||
             (state.lang === 'basic' && state.libraryProgram?.basicProfile?.standalone);
         if (guestDraft && state.codeDocument) return state.codeDocument;
         const lang = guestDraft ? 'pseudocode' : state.lang;
@@ -4608,10 +4633,11 @@ class PseudocodeImporter extends React.Component {
             const expected = document.lang === lang ? document.code : document.projections[lang]?.code;
             if (expected === code || (expected === undefined && !code)) {
                 return document.selectedLang === lang ? document : selectCodeDocumentLanguage(document, lang,
-                    {runtime: this.codeRuntimeFor(lang, document.target)});
+                    {runtime: circuitSource ? document.runtime : this.codeRuntimeFor(lang, document.target)});
             }
             return editCodeDocument(document, {lang, code,
-                runtime: this.codeRuntimeFor(lang, lang === 'pseudocode' ? codeTargetFromSource(lang, code) : document.target),
+                runtime: circuitSource ? document.runtime : this.codeRuntimeFor(lang,
+                    lang === 'pseudocode' ? codeTargetFromSource(lang, code) : document.target),
                 generationOptions: this.codeGenerationOptions(state)});
         }
         const target = codeTargetFromSource('pseudocode', state.buffers.pseudocode || '');
@@ -4732,7 +4758,9 @@ class PseudocodeImporter extends React.Component {
                 basicGenerationFailed: generationFailed};
             // An independent draft beside a document of another language stays a
             // draft; when ASM/NQC IS the authored document, the edit revises it.
-            if (isDosSourceLanguage(s.lang) || ((s.lang === 'asm' || s.lang === 'nqc') && s.codeDocument && s.codeDocument.lang !== s.lang)) {
+            const circuitSource = s.codeDocument?.runtime === 'crisplib-circuit' && s.codeDocument.lang === s.lang;
+            if ((isDosSourceLanguage(s.lang) && !circuitSource) ||
+                ((s.lang === 'asm' || s.lang === 'nqc') && s.codeDocument && s.codeDocument.lang !== s.lang)) {
                 return {buffers: {...s.buffers, [s.lang]: text}, ...basicState};
             }
             const document = s.codeDocument;
@@ -5954,11 +5982,11 @@ ${pseudo}`;
             lowerMachinePseudocode((await this.lib()).default, source, 'riscv32'));
     }
 
-    async runCOnRiscv (forceRoute, sourceOverride) {
-        const readSource = sourceOverride === undefined ? () => this.state.buffers.c || '' : () => this.activeCode();
+    async runCOnRiscv (forceRoute, sourceOverride, readBlocks) {
+        const readSource = readBlocks || (sourceOverride === undefined ? () => this.state.buffers.c || '' : () => this.activeCode());
         const editorSource = readSource();
         if (!editorSource.trim()) { this.setState({status: this.L.runCRiscvEmpty}); return; }
-        const build = this.beginCodeCBuild(readSource);
+        const build = readBlocks ? this.beginCodeBuild(readSource) : this.beginCodeCBuild(readSource);
         if (!build) return;
         // `forceRoute` (from the "try the server" hint) overrides the picker.
         const route = typeof forceRoute === 'string' ? forceRoute : this.state.riscvCRoute;
@@ -5978,16 +6006,19 @@ ${pseudo}`;
             // the SERVER may still accept it — offer a one-click retry instead
             // of dead-ending on a subset limitation.
             const canRetryServer = route === 'browser' && e.reason === 'source' && !!RISCV_CC_ENDPOINT;
-            this.setState({busy: false, riscvCanRetryServer: canRetryServer,
-                status: e.reason === 'source'
+            const status = e.reason === 'source'
                     ? this.L.runCRiscvRefused(e.message)
-                    : this.L.runCRiscvUnavailable(e.message)});
+                    : this.L.runCRiscvUnavailable(e.message);
+            if (readBlocks) this.publishBlocksRunError(status);
+            this.setState({busy: false, riscvCanRetryServer: canRetryServer,
+                status});
             return;
         }
         if (!build.finish()) return;
         const detail = {rom: null, image: out.image, listing: null, target: 'riscv32',
             slotId: 'riscv', profile: 'riscv', format: 'riscv', codeRoute: this._codeRunRoute};
-        showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
+        if (readBlocks) detail.keepCircuitView = true;
+        else showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
             window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
         window.__bwPendingMedia = {type: 'asm', detail};
         window.dispatchEvent(new CustomEvent('bw-asm-rom-ready', {detail}));
@@ -6028,6 +6059,13 @@ ${pseudo}`;
         }};
     }
 
+    async lowerBenchBlocks (snapshot, stc, device, options) {
+        const SB3Creator = (await this.lib()).default;
+        const project = JSON.parse(snapshot);
+        project.stc = stc;
+        return lowerMachineBlockProject(new SB3Creator(), project, device, options);
+    }
+
     /**
      * ▶ Run C on Z80 (N1) — the C tab's route onto the Z80 bench.
      *
@@ -6038,14 +6076,15 @@ ${pseudo}`;
      * the bench, the latch LEDs and the debugger are the ones it already has.
      * Hosted, and says so: SDCC is GPL and does not ship in the page.
      */
-    async runCOnZ80 () {
-        const pseudocode = this.state.lang === 'pseudocode';
-        const readSource = pseudocode ? () => this.activeCode() : () => this.state.buffers.c || '';
+    async runCOnZ80 (eventOrBlocks) {
+        const readBlocks = typeof eventOrBlocks === 'function' ? eventOrBlocks : null;
+        const pseudocode = Boolean(readBlocks) || this.state.lang === 'pseudocode';
+        const readSource = readBlocks || (pseudocode ? () => this.activeCode() : () => this.state.buffers.c || '');
         const editorSource = readSource();
         if (!editorSource.trim()) { this.setState({status: this.L.runCRiscvEmpty}); return; }
-        const build = this.beginCodeCBuild(readSource);
+        const build = readBlocks ? this.beginCodeBuild(readSource) : this.beginCodeCBuild(readSource);
         if (!build) return;
-        const device = this.codeDevice();
+        const device = readBlocks ? 'z80' : this.codeDevice();
         const spectrum = isSpectrumAssemblyTarget(device);
         this.setState({busy: true, status: this.L.runCZ80Building, output: null});
         let out, wiredZ80Board, machineConfigZ80;
@@ -6065,8 +6104,12 @@ ${pseudo}`;
                     'Öffne zuerst ein Z80-Steckbrett-Beispiel mit einem Ausgangslatch an Port 0.' :
                     'Open a Z80 breadboard example with a port 0 output latch first.');
             }
-            const source = pseudocode ? lowerMachinePseudocode((await this.lib()).default, editorSource, 'z80',
-                {z80Ports: machineConfigZ80.ports}) : editorSource;
+            let source = editorSource;
+            if (pseudocode) {
+                const options = {z80Ports: machineConfigZ80.ports};
+                source = readBlocks ? await this.lowerBenchBlocks(editorSource, runtime.stc, device, options) :
+                    lowerMachinePseudocode((await this.lib()).default, editorSource, device, options);
+            }
             if (!build.current()) { build.finish(); return; }
             out = await this.hostedCompileC(source, 'z80', 'bin', 'c', {}, build.signal);
             if (!build.current()) { build.finish(); return; }
@@ -6088,16 +6131,16 @@ ${pseudo}`;
             if (!build.finish()) return;
             const message = e && e.message ? e.message : String(e);
             const transport = (e && e.name === 'TypeError') || /failed to fetch|network/i.test(message);
-            this.setState({busy: false, output: (e && e.log) || null,
-                status: transport ? this.L.runCZ80Unavailable(message) : this.L.runCZ80Refused(message)});
+            const status = transport ? this.L.runCZ80Unavailable(message) : this.L.runCZ80Refused(message);
+            if (readBlocks) this.publishBlocksRunError(status);
+            this.setState({busy: false, output: (e && e.log) || null, status});
             return;
         }
         if (!build.finish()) return;
         const rom = Uint8Array.from(atob(out.base64), c => c.charCodeAt(0));
         const detail = {rom, image: null, listing: null, target: 'z80', slotId: 'rom', profile: null, format: 'rom',
-            codeRoute: this._codeRunRoute, wiredZ80Board, machineConfigZ80, keepCircuitView: pseudocode};
-        if (pseudocode) setCircuitView({fullWidth: true, dock: 'off'});
-        else showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
+            codeRoute: this._codeRunRoute, wiredZ80Board, machineConfigZ80, keepCircuitView: pseudocode || Boolean(wiredZ80Board)};
+        if (!detail.keepCircuitView) showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
             window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
         window.__bwPendingMedia = {type: 'asm', detail};
         window.dispatchEvent(new CustomEvent('bw-asm-rom-ready', {detail}));
@@ -6491,8 +6534,10 @@ ${pseudo}`;
 
 
     allowsCodeLanguage (lang) {
-        const {libraryProgram} = this.state;
+        const {codeDocument, libraryProgram} = this.state;
         if (this.selectedPicoBasicMachine()) return lang === 'basic';
+        if (codeDocument?.runtime === 'crisplib-circuit' && codeDocument.lang === lang &&
+            codeDocument.target === this.codeDevice()) return true;
         if (isDosSourceLanguage(lang)) {
             const device = this.codeDevice();
             if ((!device || device === DOS_SOURCE_LANGUAGES[lang]) &&
@@ -6621,7 +6666,7 @@ ${pseudo}`;
             stc: this.props.vm.runtime?.stc || null, title: this.props.projectTitle};
     }
 
-    applyMachineCircuit (data, {isCurrent} = {}) {
+    applyMachineCircuit (data, {isCurrent, galleryRequest} = {}) {
         return new Promise((resolve, reject) => {
             let timedOut = false;
             const timer = setTimeout(() => {
@@ -6629,7 +6674,7 @@ ${pseudo}`;
                 reject(new Error('Circuit Designer did not accept the machine change.'));
             }, 15000);
             window.dispatchEvent(new CustomEvent('bw-load-firmware-circuit', {detail: {
-                data, machineSwitch: true, isCurrent: () => !timedOut && isCurrent?.() !== false,
+                data, machineSwitch: true, galleryRequest, isCurrent: () => !timedOut && isCurrent?.() !== false,
                 onLoaded: () => { clearTimeout(timer); resolve(); },
                 onError: error => { clearTimeout(timer); reject(error); }
             }}));
@@ -9751,7 +9796,8 @@ ${document.code}` : document.code;
     }
 
     ownsCodeExampleSelection (request, state = this.state) {
-        if (this._unmounted || this._codeExampleSelection !== request || this.props.vm !== request.vm) return false;
+        if (this._unmounted || this._codeExampleSelection !== request || this.props.vm !== request.vm ||
+            request.isGalleryCurrent?.() === false) return false;
         if (request.next) return state.buffers === request.next.buffers && state.lang === request.next.lang;
         return this._codeRunRoute === request.route &&
             (request.applied ? request.applied.isCurrent() : state.buffers === request.buffers);
@@ -10560,11 +10606,14 @@ ${document.code}` : document.code;
         try { localStorage.setItem(`bw-${key}`, selected); } catch { /* session choice remains active */ }
     }
 
-    async chooseCodeExample (example, selectedMachine) {
+    async chooseCodeExample (example, selectedMachine, circuitRequest) {
         const locale = pickLocale(this.props.locale);
-        const library = this.state.codeExampleLibrary;
         const request = this.beginCodeExampleSelection();
+        request.isGalleryCurrent = circuitRequest?.isCurrent;
         const isCurrent = () => this.ownsCodeExampleSelection(request);
+        const library = this.state.codeExampleLibrary ||
+            await import(/* webpackChunkName: "code-example-library" */ '../../lib/code-example-library.js');
+        if (!isCurrent()) return;
         const currentMachine = this.activeCodeMachine();
         const operation = recordDiagnostic('examples', 'selection requested', {example: example.id, language: example.language,
             machine: currentMachine || 'scratch-stage', catalogMachine: selectedMachine || 'any',
@@ -10661,7 +10710,7 @@ ${document.code}` : document.code;
                 if (!response.ok) throw new Error(`Circuit HTTP ${response.status}`);
                 const data = await response.json();
                 if (!isCurrent()) return;
-                await this.applyMachineCircuit(data, {isCurrent});
+                await this.applyMachineCircuit(data, {isCurrent, galleryRequest: circuitRequest?.galleryRequest});
                 if (!isCurrent()) return;
             }
             const prepareWiredSource = exampleMachine === 'z80' && example.language === 'pseudocode';
@@ -10694,7 +10743,7 @@ ${document.code}` : document.code;
             if (this.state.picoBasicMachine && (machine !== 'pico' || profileId !== this.state.picoBasicMachine.profile.id)) {
                 this.setState({picoBasicMachine: null});
             }
-            if (isDosSourceLanguage(language)) {
+            if (isDosSourceLanguage(language) && !example.crispLibCircuit) {
                 this.setState(state => ({lang: language, libraryTarget: machine, libraryProgram,
                     buffers: {...state.buffers, [language]: source}, codeExampleTitle: title, output: null, status: ''}));
                 this.props.dispatch(setProjectTitle(title));
@@ -10706,7 +10755,8 @@ ${document.code}` : document.code;
                 profiles: {[machine || 'scratch-stage']: nextRunProfile}
             } : undefined;
             const document = createCodeDocument({lang: language, code: source, target: machine,
-                runtime: this.codeRuntimeFor(language, machine), generationOptions: options, pascal});
+                runtime: example.crispLibCircuit ? 'crisplib-circuit' : this.codeRuntimeFor(language, machine),
+                generationOptions: options, pascal});
             const retained = retainPascalExampleDrafts(document, this.state.codeDocument);
             const editor = this.withRetainedDrafts(this.codeDocumentState(retained), this.state, language, machine);
             if (!await this.applyCodeExamplePatch(request, {
@@ -10727,9 +10777,11 @@ ${document.code}` : document.code;
             this.props.dispatch(setProjectTitle(title));
             recordDiagnostic('examples', 'source loaded', {operation, example: example.id, language,
                 machine: machine || 'scratch-stage'});
+            return true;
         } catch (error) {
             recordDiagnostic('examples', 'load failed', {operation, example: example.id, ...diagnosticErrorFields(error)}, 'error');
             if (isCurrent()) this.setState({status: this.L.stError(error.message)});
+            if (circuitRequest && isCurrent()) throw error;
         }
     }
 
@@ -10871,12 +10923,15 @@ ${document.code}` : document.code;
                         {local('Targets', 'Bereiche')}{tags.length > 0 && ` (${tags.length})`}
                     </summary>
                     <div role="group" aria-label={local('Targets', 'Bereiche')}
-                        style={{...field, position: 'absolute', insetInline: 0, top: '100%', zIndex: 1,
+                        style={{...field, position: 'absolute', insetInlineStart: 0, top: '100%', zIndex: 1,
+                            width: 'max-content', minWidth: '100%', boxSizing: 'border-box',
                             background: '#fff', boxShadow: '0 4px 12px #0f172a26', display: 'grid', gap: 4}}>
-                        {Object.entries(surfaceNames).map(([id, name]) => <label key={id}>
+                        {Object.entries(surfaceNames).map(([id, name]) => <label key={id}
+                            style={{display: 'flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap'}}>
                             <input type="checkbox" checked={tags.includes(id)} onChange={event =>
                                 filterCatalog({catalogSurfaceFilters: event.target.checked ?
-                                    [...tags, id] : tags.filter(tag => tag !== id)})} />{' '}{name}
+                                    [...tags, id] : tags.filter(tag => tag !== id)})} />
+                            <span>{name}</span>
                         </label>)}
                     </div>
                 </details>
@@ -10923,20 +10978,25 @@ ${document.code}` : document.code;
                         const subtitle = multiple ? (full ? [...new Set(variants.flatMap(getLanguages))]
                             .map(languageLabel).join(' · ') : '') :
                             (full ? describe(example) : '');
-                        return <div key={key} style={{minWidth: 0}}>
+                        return <div key={key} data-testid="bw-catalog-card"
+                            style={full ? {minWidth: 0, alignSelf: 'start', border: '1px solid #cbd5e1', borderRadius: 6} :
+                                {minWidth: 0}}>
                             <button type="button" data-keep-open={multiple || undefined}
                                 aria-expanded={multiple ? expanded : undefined}
                                 onClick={() => multiple ? this.setState({catalogVariantKey: expanded ? null : key}) : load(example)}
                                 style={{...button, width: '100%', flexDirection: subtitle ? 'column' : 'row',
                                     alignItems: subtitle ? 'flex-start' : 'center', height: 'auto', minHeight: 32,
                                     padding: '6px 8px', textAlign: 'left', whiteSpace: 'normal',
-                                    border: full ? '1px solid #cbd5e1' : undefined}}
+                                    border: full ? 'none' : button.border,
+                                    borderRadius: full && expanded ? '5px 5px 0 0' : button.borderRadius}}
                                 data-overflow-action={!full || undefined} title={multiple ? undefined : example.id}
                                 data-testid="bw-catalog-item">
                                 <span>{group.title}{multiple && <Icon name={expanded ? 'caret' : 'chevronRight'} size={12} />}</span>
                                 {subtitle && <small style={{color: '#475569'}}>{subtitle}</small>}
                             </button>
-                            {multiple && expanded && <div style={{paddingInlineStart: 12, display: 'grid', gap: 4, marginBlock: 4}}>
+                            {multiple && expanded && <div style={{display: 'grid', gap: 4,
+                                ...(full ? {padding: 6, borderTop: '1px solid #cbd5e1'} :
+                                    {paddingInlineStart: 12, marginBlock: 4})}}>
                                 {variants.map(variant => <button type="button" key={variant.key || `${variant.language || 'catalog'}:${variant.id}`}
                                     style={{...button, height: 'auto', whiteSpace: 'normal', textAlign: 'left'}}
                                     title={variant.id} data-testid="bw-catalog-variant" data-overflow-action={!full || undefined}
@@ -10970,16 +11030,23 @@ ${document.code}` : document.code;
         </dialog>, document.body);
     }
 
-    openRequestedCircuitExamples () {
-        if (!this.props.circuitExamplesRequested || this.props.isVisible === false) return;
-        this.openFullCatalog('CrispLib');
-        this.props.onCircuitExamplesOpened?.();
+    openRequestedCircuitExample () {
+        const request = this.props.circuitCodeExample;
+        if (!request) return;
+        if (!request.isCurrent()) {
+            request.onResult({ok: false, cancelled: true});
+            return;
+        }
+        this.chooseCodeExample(request.example, request.example.machine, request).then(
+            ok => request.onResult(ok ? {ok: true} : {ok: false, cancelled: true}),
+            error => request.onResult({ok: false, error: error.message})
+        );
     }
 
-    openFullCatalog (query = '') {
+    openFullCatalog () {
         this.loadCodeExampleLibrary();
         this.setState({showCatalogFull: true, catalogMachineFilter: '', catalogLanguageFilter: '',
-            catalogSurfaceFilters: [], catalogLimit: CATALOG_BATCH_SIZE, exampleFilter: query, catalogVariantKey: null,
+            catalogSurfaceFilters: [], catalogLimit: CATALOG_BATCH_SIZE, exampleFilter: '', catalogVariantKey: null,
             actionsOpen: false, quickExamplesOpen: false});
     }
 
@@ -12503,8 +12570,13 @@ ${document.code}` : document.code;
         const activeTab = ackBasicActive ? 'basic' : this.state.lang;
         const libraryBuildCanCancel = this._libraryBuild?.allowLanguageSwitch;
         const lockLanguageTabs = this.state.busy && !this._codeBuild?.allowLanguageSwitch && !libraryBuildCanCancel;
-        const openLanguageTab = lang => this.switchTab(lang === 'basic' ?
-            basicEditorLanguage(codeDevice, this._lastBasicEditor ?? this.state.lang, this.codeProfileEnvironment()) : lang);
+        const openLanguageTab = lang => {
+            if (lang !== 'basic') return this.switchTab(lang);
+            const document = this.state.codeDocument;
+            const wiredAckBasic = document?.runtime === 'crisplib-circuit' && document.lang === ACK_BASIC_PROFILE;
+            return this.switchTab(wiredAckBasic ? ACK_BASIC_PROFILE :
+                basicEditorLanguage(codeDevice, this._lastBasicEditor ?? this.state.lang, this.codeProfileEnvironment()));
+        };
         const narrowLanguages = new Set([activeTab,
             ...languageRows.filter(([lang]) => languageAvailable(lang) && lang !== activeTab).slice(0, 2).map(([lang]) => lang)]);
         const unavailableLanguages = [...languageRows, ...BW_OPTIONAL_LANGS, ['micropython', 'MicroPython']]
@@ -12519,9 +12591,9 @@ ${document.code}` : document.code;
                 {german ? 'Anderen Modus zulassen' : 'Allow a different mode'}
             </button>
         </>;
-        const renderLanguages = menu => (
+        const renderLanguages = (menu, compact = false) => (
             <React.Fragment>
-                    {languageRows.filter(([l]) => languageAvailable(l) && (menu || narrowLanguages.has(l))).map(([l, label]) => {
+                    {languageRows.filter(([l]) => languageAvailable(l) && (menu || (compact ? activeTab === l : narrowLanguages.has(l)))).map(([l, label]) => {
                         const active = !this.state.cp1Active && !this.state.cardiacActive && !this.state.kim1Active && !this.state.microtronicActive && activeTab === l;
                         return (
                             <button key={l} type="button" aria-pressed={active} onClick={() => openLanguageTab(l)}
@@ -12562,7 +12634,7 @@ ${document.code}` : document.code;
                         if (!machine && !codeDevice) hidden.push(['cp1', 'CP1', this.L.cp1Language, () => this.setDevice('kosmos-cp1')]);
                         if (!machine && !codeDevice) hidden.push(['cardiac', 'CARDIAC', this.L.cardiacLanguage, () => this.openCardiacLanguage()]);
                         const narrowOverflow = menu ? [] : languageRows.filter(([l]) =>
-                            languageAvailable(l) && !narrowLanguages.has(l))
+                            languageAvailable(l) && (compact ? l !== activeTab : !narrowLanguages.has(l)))
                             .map(([l, label]) => [l, label, LANG_LABEL[l], () => openLanguageTab(l)]);
                         if (!hidden.length && !narrowOverflow.length && !unavailableLanguages.length) return null;
                         if (menu) return <>{hidden.map(([language, label, name, open]) =>
@@ -12686,7 +12758,7 @@ ${document.code}` : document.code;
                     otherMachine: true})) : [];
         const profileKind = !machine && language === 'sql' ? 'sql' : hasBasicOptions ? 'basic' : !machine && pythonProfile ? 'python' : hasAsmOptions ? 'asm' :
             !machine && (['c', 'javascript', 'cowgol'].includes(language) ||
-                isAckSourceLanguage(language) || (!['basic', 'pseudocode'].includes(language) && primary.run.length > 0)) ?
+                isAckSourceLanguage(language) || (language !== 'basic' && primary.run.length > 0)) ?
                 language : null;
         const profileName = {basic: 'BASIC', asm: 'ASM', python: 'Python', c: 'C', javascript: 'JavaScript'}[profileKind] ||
             LANG_LABEL[profileKind];
@@ -12697,11 +12769,11 @@ ${document.code}` : document.code;
                 style={menu ? undefined : {display: 'flex', flexWrap: 'wrap', gap: hasAsmOptions ? 8 : 16, padding: '6px 12px',
                     background: '#f8fafc', border: '1px solid #e2e8f0', borderTop: 'none', fontSize: 13, alignItems: 'center'}}>
                 {fields}
-                {!(menu && compactCode) && <button type="button" onClick={() => this.setState({[collapseKey]: !menu})}
+                <button type="button" onClick={() => this.setState({[collapseKey]: !menu})}
                     aria-label={german ? `${profileName}-Optionen ${menu ? 'einblenden' : 'ausblenden'}` :
                         `${menu ? 'Show' : 'Hide'} ${profileName} options row`}>
                     {menu ? (german ? 'Optionsleiste einblenden' : 'Show options row') : '×'}
-                </button>}
+                </button>
             </div>
         );
         const renderProfileChoices = (profiles, onCurrentMachine, option, override) => {
@@ -13015,7 +13087,7 @@ ${document.code}` : document.code;
                 </label>}
             </>;
         })();
-        const profileInMenu = compactCode || this.state[collapseKey];
+        const profileInMenu = Boolean(this.state[collapseKey]);
         const profileOptions = profileKind && renderProfileOptions(profileInMenu,
             hasBasicOptions ? renderBasicOptions() : hasAsmOptions ? renderAsmOptions(profileInMenu) :
                 profileKind === 'python' ? renderPythonOptions() :
@@ -13045,6 +13117,7 @@ ${document.code}` : document.code;
         const onEditorChange = text => this.setActiveCode(language === 'pascal' ?
             applyPascalEditorText(authoredText, text) : text);
         const compactTools = <div data-code-max-tools>
+            {renderLanguages(false, true)}
             {toolbarActions}
             {renderCodeExamplePicker(true)}
             {codeTools}
@@ -13532,8 +13605,7 @@ ${document.code}` : document.code;
 }
 
 PseudocodeImporter.propTypes = {
-    circuitExamplesRequested: PropTypes.bool,
-    onCircuitExamplesOpened: PropTypes.func,
+    circuitCodeExample: PropTypes.object,
     academyRequest: PropTypes.shape({lessonId: PropTypes.string, activityId: PropTypes.string,
         requestId: PropTypes.oneOfType([PropTypes.number, PropTypes.string]), resume: PropTypes.bool}),
     onAcademyRequestHandled: PropTypes.func,

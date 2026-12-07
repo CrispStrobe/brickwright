@@ -138,14 +138,281 @@ points to a checkout of CrispLib.
 ### Native L293D firmware
 
 [The firmware replay](../scripts/verify-crisplib-motor-firmware.mjs) connects
-each CPU simulator to a solved L293D and a DC motor. Both runs cold-boot
-twice. The shaft moves in both directions. EN is low through direction
-changes, brake and coast work, and the 200 ms, 220 ms and 80 ms intervals
-are within 1 ms. The two routes have simulator evidence.
+each CPU simulator to a solved L293D and a DC motor. All eleven images
+cold-booted twice. Each moved the shaft in both directions, dropped EN
+before direction changes, braked, and coasted to finish. Measured EN
+high was 3.3 V on Pico and 5 V on Uno, Z80 and Eater. Pico active
+intervals were within 1 ms of 200, 220 and 80 ms. CrispBASIC Uno measured
+203.29, 224.58 and 83.25 ms within its 6 ms budget.
 
 | Firmware | Compiler and hardware map | Executed image SHA-256 |
 | --- | --- | --- |
-| Pico UF2 | CrispBASIC `9cf894dd953be12d917cfb387112587975dfb96f`, Pico SDK 2.2.0, GNU Arm 14.2.Rel1, GP9/GP4/GP5 | `e03f682246a3ac8965339e3ca929e29e2be744a8d5c2810d8d452f533ac50360` |
-| Z80 CP/M .COM | ACK Pascal with the ACK i80 C and assembly port, 7.3728 MHz, 74HC374 at port 0x40 with Q2/Q1/Q0 | `9087ba3f8cd63fd719457b78341310db38e994eed2f64ec2452fa88a8e511923` |
+| Pico UF2, CrispBASIC | CrispBASIC `9cf894dd953be12d917cfb387112587975dfb96f`, Pico SDK 2.2.0, GNU Arm 14.2.Rel1, GP9/GP4/GP5 | `e03f682246a3ac8965339e3ca929e29e2be744a8d5c2810d8d452f533ac50360` |
+| Pico UF2, ACK Pascal | ACK `636de9afac3689172ef79fd16a5e4926894201e6`, native Thumb plus the CrispLib RP2040 C89 adapter, GP9/GP4/GP5 | `26492b5f91192d1f4c0a4e156c16df7d982eb96bdb835420d5c4027666f783e9` |
+| Pico SRAM binary, Cowgol | Cowgol `c69bbcdffc776fb4924b1376be0db63954630ae0`, GNU Arm GCC 16.1.0, 12 MHz, GP9/GP4/GP5 | `e76b06870cb8f10b1198049e44185008a0c0892ff19b4d883d01d0d19858f6c0` |
+| Eater 65C02 ROM, Cowgol | Same Cowgol revision, ca65/ld65 2.18 and 64tass 1.60.3243 produced byte-identical ROMs, 1 MHz, W65C22 at $6000 with PB2/PB1/PB0 | `1ef20e5ac2e098582f77a310ea8a2c1463277c79da476c1c94b0a83795df0688` |
+| Uno Intel HEX, CrispBASIC | Brickwright vendor pin `67ebae21a1a1a8ed0cd62f4a71de6ccc9e2fc58a`, AVR GCC 14.4.0, ATmega328P at 16 MHz, D9/D4/D5 | `159b0dcf6e49524c80c98f283d152b594d8b7b7396c85dc1ebd87651da7bb26e` |
+| Uno Intel HEX, Cowgol | Same Cowgol revision, AVR GCC 14.4.0, ATmega328P at 16 MHz, D9/D4/D5 | `5726e0b85642d1938059978640b930052a60a31b06d444a6462235b94136bbbb` |
+
+The Eater active intervals measured 201.61, 221.60 and 81.63 ms, within
+the 2 ms budget. With the VIA timer flag held low, the exact same ROM
+returned the motor to coast after 11.66 ms and printed `MOTOR ERROR`.
+The Pico SRAM image reached the Cowgol completion mailbox with status 0
+and halted. The Cowgol Uno active intervals measured 200.15, 220.17 and
+80.08 ms. The three Cowgol builds above used bw-board
+`3fd7c9a918099c248bb7dd34a08b33c097ec34c4`.
+
+The Uno CrispBASIC image uses 31,058 bytes of flash and 454 bytes of
+static SRAM. The Uno Cowgol image uses 3,042 bytes of flash and 803 bytes
+of static SRAM, including its 512-byte allocation arena.
+The simulator measurements apply to these firmware images and wiring.
+
+#### Z80/CP/M L293D in all five languages
+
+All five native `.COM` images ran at 7.3728 MHz on bw-board
+`3fd7c9a918099c248bb7dd34a08b33c097ec34c4`. Writes to port `0x40`
+drive the 74HC374 with Q2/Q1/Q0 wired to EN1/IN1/IN2. The replay runs
+the guest CPU and uses bw-board's CP/M BDOS shim for console calls.
+
+| Consumer | Forward / reverse / brake (ms) | COM bytes | Executed image SHA-256 |
+| --- | --- | ---: | --- |
+| ACK EM BASIC | 200.96 / 220.94 / 81.05 | 21,615 | `adb04106baf32dec0f9feb000eaec0f839dd4a2e1602b7e8d6f4965363fdad5d` |
+| CrispBASIC | 202.36 / 222.35 / 82.45 | 8,984 | `0b0a1d2635a5d945006aad8ebfcf91b47b7b7cb2bcf211ddd92663a54b8dd079` |
+| CrispLogo | 213.36 / 233.28 / 93.39 | 19,827 | `50322463fa218312e2ce2ef84f99be84d7daee11f8bb3915c9b7e9954ae96ebd` |
+| Cowgol | 199.83 / 219.80 / 79.99 | 404 | `0f859fc99f3ab3133cf5e800562607ba7cdb84b2f5c82af3957b8d56f6927fc1` |
+| ACK Pascal | 200.07 / 220.06 / 80.17 | 5,908 | `df7ac67405fa7fecdcfbce8c556b5a336a0e325b9f169ab77ff65f4f6d935f6f` |
+
+The active intervals include execution between the board wait and the next
+motor command. Compact Logo added about 13.4 ms per phase on this profile.
+CrispBASIC's compact route also passed a replay that rejected over-range
+service and command words and an invalid pin tuple before driving the motor.
+
+ACK `3ee81e227289c6e4bb290af3d4a0fd657cbfb395` built the four ACK-linked
+images using CrispBASIC `bc0f11ed0eb31c93cc2da11ea06e385086bf2a3c` and
+CrispLogo `dec2508e6e8c3096f70c847ed3d27351fb697e4a` for their C sources.
+Cowgol used `c69bbcdffc776fb4924b1376be0db63954630ae0` and its native Z80
+backend and assembler.
 
 [Board-specific build commands and remaining routes](https://github.com/CrispStrobe/CrispLib/blob/main/docs/circuit-platforms.md)
+
+### Native Pico I2C firmware
+
+The Pico replay uses GPIO open-drain signaling on GP5 (SCL) and GP4
+(SDA). The mixed fixture combines the existing PCF8574/LCD bench and
+RTC/DAC/EEPROM bench on a 3.3 V rail. The CPU executes the actual UF2.
+The engine resolves SCL and SDA through the wires and pull-ups.
+
+| Consumer | Flash image bytes | Executed UF2 SHA-256 |
+| --- | ---: | --- |
+| ACK EM BASIC | 45,820 | `48a39cd3e690ef2abec490013805535e4d4d792e74189fd74552b3637c965267` |
+| CrispBASIC | 11,428 | `c03a2215a41bed8fc5f9c011364b00e2b00467692f42c59648fd0b22da8537f7` |
+| CrispLogo | 25,204 | `6a48412fcc1874a36776eb4ce3bab34ff0a0db6ffe76cfca6046f0c34e5c1a30` |
+| Cowgol | 11,348 | `c52ea68be7a40743a317322ec3f2a7a0495356581da4669c0b191c3b24e6d262` |
+| ACK Pascal | 21,936 | `f74abbef9dc2062bdfbf7bbcce4c404ca00ccd5e0c3c717c04c25706e33e5697` |
+
+All five images passed six scenarios each. Both cold boots for each
+consumer completed 113 decoded frames.
+The verifier checks the expander latch and LED current, both LCD rows,
+the RTC seconds field, the DAC's 3072 code and 2.473 V solved output,
+and byte 255 on both the writable and write-protected EEPROMs. It decodes
+the solved lines and checks four repeated STARTs, intermediate read ACKs,
+the final read NACKs, an absent address NACK, and the EEPROM write-cycle
+delay. It also checks that neither GPIO drives the bus high.
+
+A missing pull-up or held line produced the first UART timeout marker
+1.086–1.176 ms after simulated startup across the five programs. Both
+held-line cases then resumed the expander write/read and absent-address
+probe when released. The verifier held SCL low for 300 µs during a
+transfer and observed the same three preflight transactions complete.
+The five-language browser Circuit regression passed all 131 checks
+against the corrected bw-board revision.
+
+Pico SDK 2.2.0 and GNU Arm GCC 14.2.Rel1 built the CrispBASIC,
+CrispLogo, and Cowgol images. ACK at
+`f88e0ebbe1b14c89dbb9e7bc85034ca212730d1b` built both ACK images.
+Its Pico regression suite passed 16 checks, including BASIC and Pascal
+console output on rp2040js and LabWired.
+
+The wired replay uses bw-board `bad9b02a3a560d220effa131490831336e85038f`.
+This revision publishes the first transition from the default GPIO
+pull-down to high impedance when firmware disables the internal pull.
+The external pull-up then establishes the bus idle level before START.
+
+[CrispLib source, API, and build commands](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-i2c.md)
+
+### Native Pico SPI and sensor firmware
+
+The second Pico fixture drives MAX7219 through a 5 V 74HCT245, reads
+MCP3008 at 3.3 V, and runs BH1750, AS5600, and SSD1306 on the 3.3 V
+I²C bus. The example uses GPIO SPI mode 0 on GP18/GP19 with separate
+chip selects and GP16 as the ADC return. Each program builds using
+the same toolchain revisions as the first Pico fixture.
+
+| Consumer | Flash image bytes | Executed UF2 SHA-256 |
+| --- | ---: | --- |
+| ACK EM BASIC | 65,792 | `7a5624cbaaaffb34b00fab6b814f6a692dcd4d23a70ea43ed7aee4bf3c6c2bf7` |
+| CrispBASIC | 13,568 | `bc6f2882ad8a86a85ba52d1c456de6a83af2e5dff1304c38956929528bee4f8d` |
+| CrispLogo | 31,232 | `3780b509b083ae30a342cba4f43ede0e3d3953997cb9f5abe27e9c69952826fb` |
+| Cowgol | 14,080 | `30e0b536eb42e0144e4f09f35466986b8a10930b8dd965d383d0374c12e5ae33` |
+| ACK Pascal | 35,328 | `27f95d0ebe7f3ea9e91f22bfc2b96998adbc07b580394b6f173575a210fc2327` |
+
+Each image passed two cold boots and a separate disconnected-MISO
+replay. A cold boot produced 24 MAX7219 frames, 7 MCP3008 frames,
+and 60 I²C frames. The replay decoded both sides of each ADC transfer
+and measured SPI clock and select intervals between 1.584 and 4.448 µs.
+With MISO disconnected it still observed the ADC transmit code 512
+and verified that the program rejected the sample at the Pico.
+
+The I²C trace recorded at least 180 ms before the BH1750 read, raw code
+48,000 for 40,000 lx, five AS5600 repeated STARTs, and three expected
+address NACKs. The simulated displays showed all eight MAX7219 rows
+and the SSD1306 bytes at columns 124–127 of page 2 and column 127 of
+page 7. Both fixtures ran with the same bw-board dependency. The
+first Pico fixture was rebuilt with the expanded provider and passed
+all 30 replays again. The browser Circuit regression passed all 131 checks.
+
+[Circuit JSON](../overlay/scratch-gui/static/code-examples/crisplib-pico-spi-sensors-bench.json) ·
+[CrispLib build, pin map, and API](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-spi-sensors.md)
+
+### Native Pico BMP280 and servo firmware
+
+All five compiled programs exercised both devices over two cold boots
+each. Every boot decoded 13 I²C frames. The program verified the
+BMP280 chip ID, the two address NACKs, cache invalidation, and the
+simulated sample of −12.50 °C and 98,760 Pa. The replay observed
+the actual trim and measurement reads and checked the 10 ms startup
+wait.
+
+The same boot generated six 1 ms pulses and twelve 2 ms pulses on
+GP9. The verifier checked the 20 ms frame spacing, pulse widths
+within 8 µs, a low output after the train, and simulated shaft travel
+in both directions.
+
+| Consumer | Flash image bytes | Executed UF2 SHA-256 |
+| --- | ---: | --- |
+| ACK EM BASIC | 56,064 | `42e4eab79171467be2294c2f0fe26a0e07a1dc7bfe7f502dbc0144ee4631efe5` |
+| CrispBASIC | 14,080 | `2332b45c26f5a5498229bc2127bb6d5bae7242a23d18bd6ed78bf8900722de61` |
+| CrispLogo | 26,112 | `a5ad8410e1e75bd99893c64b7ebebe7c7c4cd5236ab3b9f2e1e5a63492afb507` |
+| Cowgol | 13,824 | `1bd325612ae069e97996284ced48108cb0b75f31b618acb95e8a6fcb87abde66` |
+| ACK Pascal | 34,816 | `0d75fe69e341e0829edda2f01c6a7120bb742b1c8e529145e4e7cbcea0cd3c07` |
+
+The builds used Pico SDK 2.2.0 with GNU Arm GCC 14.2.Rel1 or the
+same pinned ACK revision used for the earlier Pico fixtures. The
+circuit and replay used bw-board `bad9b02a3a560d220effa131490831336e85038f`.
+The rebuilt earlier Pico I²C example passed all six cases in ACK
+Pascal, and the earlier SPI and sensor example passed all three
+cases in CrispBASIC. All 131 browser Circuit checks passed with the
+regenerated provider package.
+
+[Circuit JSON](../overlay/scratch-gui/static/code-examples/crisplib-pico-bmp-servo-bench.json) ·
+[CrispLib build, pin map, and API](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-bmp-servo.md)
+
+
+### Native Pico GPIO, button debounce, LED PWM and L293D
+
+All five compiled programs passed two identical cold boots and a
+reset during forward motion on the wired Pico fixture. Each cold boot
+reads the solved GPIO pad, rejects invalid operations, and makes one
+debounced press and one debounced release through the bouncing
+pushbutton. The LED reaches at least 0.5 mA on each high phase.
+The verifier measures 5 ms highs in three 20 ms frames, checks
+0% and 100% duty, and verifies a low output at the end.
+
+The simulated L293D receives about 3.3 V at enable and runs the
+motor forward for 200 ms, in reverse for 220 ms and with brake
+engaged for 80 ms before coasting. The verifier checks signed
+shaft movement and that direction pins only change with enable low.
+Reset releases enable to its external pull-down.
+
+| Consumer | Flash image bytes | Executed UF2 SHA-256 |
+| --- | ---: | --- |
+| ACK EM BASIC | 153,600 | `1d1264cc0b71c409a1fb7a80db10ffbc73db403e927d80187d2d41810af47fa8` |
+| CrispBASIC | 30,208 | `a0d8a9c6fdfb43ab9c7b88308086ea41fd87ead3526f098ad20e5ddfa320599e` |
+| CrispLogo | 68,608 | `2a645b4725c0bf4d5c8d0c566f7a2690b7819a0901c6704aeb559aec9ff48178` |
+| Cowgol | 31,744 | `518328fc7bab822f95d17f151ec98691855ede6ce3c5fd24c84d785db8afb394` |
+| ACK Pascal | 85,504 | `fd26fd0115e9f2a461ab683428bf5c2c115db8b83350f576de72011c0bf50813` |
+
+The builds used Pico SDK 2.2.0 with GNU Arm GCC 14.2.Rel1 or the
+pinned ACK Pico toolchain from the earlier fixtures. The replay uses
+bw-board `fda9f5d1589c4e955a6492fd4ee61b624eb68a83`.
+
+The board regression passed 84 tests. All 136 browser Circuit checks
+passed, including a visible LED on phase and off phase for each of the
+five PWM examples.
+
+[Wired Pico fixture](../overlay/scratch-gui/static/code-examples/crisplib-pico-gpio-motor-bench.json) ·
+[Firmware replay](../scripts/verify-crisplib-gpio-motor-firmware.mjs) ·
+[CrispLib builds, wiring and API](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-gpio-motor.md)
+
+
+### Five raw I²C sensor snapshots
+
+The TCS34725, INA219, MPU6050, VEML7700, and SGP30 each ran from all
+five consumers through the offline Uno Circuit route. All 25 cases
+verified their field octets and released their pins at the end of
+the run. MPU6050 also checks that a NACK discards the previous sample.
+
+The native Pico fixture booted each firmware image twice. Each boot
+produced 31 I²C frames with 10 repeated starts. The verifier decoded
+the TCS34725 and MPU6050 bursts, the separate INA219 and VEML7700
+register reads, and the unattached MPU6050 address NACK. The SGP30
+command and read had a STOP between them and a 25.015–25.023 ms
+gap. Independent C vectors corrupt each SGP30 CRC octet in turn and
+verify that neither frame can publish a sample.
+
+| Consumer | UF2 bytes | Executed UF2 SHA-256 |
+| --- | ---: | --- |
+| ACK EM BASIC | 158,720 | `1ea541e3682db17f72c1bd58796b254edb588919cdb484c69c3c8ba9f37b0f62` |
+| CrispBASIC | 34,304 | `7e8462c3b4be925a67e842f608e20baacfd0251871b838c016d1c4a8670ced74` |
+| CrispLogo | 71,168 | `9d53cad43a5c08d1f873330c1140c6e44a9638f3cb94bd39422ba88680698bcc` |
+| Cowgol | 35,840 | `dec42f5d2819181ffa87b7f6e876c430dc4fa514bf4af14f0e35f1339d0bcb38` |
+| ACK Pascal | 94,720 | `5a01b6a6183df4f507e69d53ec5f05fd6bd5a007abff851a0a553ef475d48e6f` |
+
+The replays use bw-board `fda9f5d1589c4e955a6492fd4ee61b624eb68a83`.
+The Uno needs the CrispBASIC serial reply window at
+`1bcb6098dfb539820f9d2a2e3ab9875c168f4d7e` for the MPU6050 burst.
+The native builds use Pico SDK 2.2.0 and GNU Arm GCC 14.2.Rel1 or
+the pinned ACK Pico target from the preceding firmware fixtures.
+The full browser regression passed all 161 cases. The assembled
+editor opened each new sensor card from Circuit and retained its
+chosen source in Code.
+
+[Uno fixture](../overlay/scratch-gui/static/code-examples/crisplib-sensor-snapshots-bench.json) ·
+[Pico fixture](../overlay/scratch-gui/static/code-examples/crisplib-pico-sensor-snapshots-bench.json) ·
+[Pico replay](../scripts/verify-crisplib-sensor-firmware.mjs) ·
+[Sensor APIs, wiring and five firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/i2c-sensor-snapshots.md)
+
+### Native 65C02 W65C22 GPIO and motor
+
+The 1 MHz W65C02 boots 32 KiB ROMs and drives the solved
+[W65C22 peripheral circuit](../overlay/scratch-gui/static/code-examples/crisplib-via-gpio-motor-bench.json).
+The firmware reads an externally pulled-up PB5 button through a press and
+release with contact bounce. PB3 drives a 1 kΩ green LED at 3.08 mA.
+PB2/PB1/PB0 drive L293D EN1/IN1/IN2. The replay verifies that the shaft
+moves in both directions, the motor sees the brake inputs, and direction
+pins only change with EN1 low. The test reports results after two
+identical cold boots per ROM and one replay per fault scenario. On a
+stalled Timer 1 flag during PWM, the LED turns off and firmware reports
+the fault. On a stalled flag during forward drive, the firmware
+coasts and reports the fault. The model pins were bw-board `fda9f5d1`
+and bw-circuit-ui `c6bebfa7`. Physical-board testing is deferred.
+[CrispLib wiring, bindings, and builds](https://github.com/CrispStrobe/CrispLib/blob/main/docs/w65c22-gpio-motor.md)
+
+| Consumer | Board map | 25% PWM high time | Forward, reverse, brake at EN1 | ROM SHA-256 |
+| --- | --- | ---: | --- | --- |
+| ACK EM BASIC | G-Pascal $7FF0 | 23.095 ms | 240.289 / 247.209 / 107.419 ms | `d7be4611a325e9b83ae91245038fe50a687fc1cc4a530590909d29163c5da65a` |
+| CrispBASIC | Eater $6000 | 20.490 ms | 216.300 / 230.819 / 90.805 ms | `beca17fd3d5dabc0f988538bb62ef527aed327ee7f85959ac4c3e79eaa90c96e` |
+| CrispLogo | Eater $6000 | 20.052 ms | 267.572 / 264.949 / 124.943 ms | `e391b2492ea8908522d3425566a172c6f95a98221cb6e56cf626197a72a5f611` |
+| Cowgol | Eater $6000 | 20.973 ms | 204.540 / 223.135 / 83.161 ms | `c4fe0179ba388c6bbc29d03015a0cde89eca6df7a5ef6aee50de75cfa2eb4563` |
+| ACK Pascal | G-Pascal $7FF0 | 23.095 ms | 227.563 / 238.725 / 98.935 ms | `4619b56d0d8d4c0eab74d33d71091576f37fb62b8f316c4fd62d8b47f809d66e` |
+
+Timer 1 counts the requested 20 ms PWM high phase and the 200, 220,
+and 80 ms motor waits. The measured pin durations include each
+language runtime's calls and the provider's setup and cleanup.
+The verifier counts Timer 1 flag acknowledgments separately and
+checks the 1,000-cycle timer periods. It also checks zero and full duty.
+
+```sh
+node scripts/verify-crisplib-via-firmware.mjs eater /path/to/cowgol.rom
+node scripts/verify-crisplib-via-firmware.mjs gpascal /path/to/ack-basic.rom
+```

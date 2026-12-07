@@ -78,9 +78,15 @@ static void cb_fail(const char *message) {
     fprintf(stderr, "BASIC line %lu: %s\n", cb_line, message);
     exit(1);
 }
+#if defined(__AVR__) && !defined(CB_HAS_ERROR_TRAPPING)
+static void cb_fail_flash(PGM_P message) {
+    fprintf_P(stderr, PSTR("BASIC line %lu: %S\n"), cb_line, message);
+    exit(1);
+}
+#endif
 static void *cb_allocate(size_t bytes) {
     void *p = malloc(bytes ? bytes : 1);
-    if (!p) cb_fail("out of memory");
+    if (!p) cb_fail_literal("out of memory");
     return p;
 }
 #if defined(CB_REAL_BINARY64) && (defined(__AVR__) || defined(CB_TEST_AVR_DECIMAL))
@@ -260,7 +266,7 @@ static size_t cb_decimal_format(char *buffer,size_t capacity,double value) {
 #endif
 static cb_value cb_number_value(long double number) {
     cb_value v; v.string=0; v.number=number; v.text=NULL;v.integer=0;v.whole=0;
-    if (!isfinite(number)) cb_fail("numeric overflow or domain error");
+    if (!isfinite(number)) cb_fail_literal("numeric overflow or domain error");
 #ifndef CB_REAL_BINARY64
     /* The extended BBC numeric representation shares positive real zero's
      * zero tag with integer zero. Binary64 keeps its explicit real tag. */
@@ -302,7 +308,7 @@ static long double cb_decimal_scale(long double value,int64_t exponent) {
     const int64_t limit=8192;
 #endif
     unsigned int bit=0;int divide=exponent<0;
-    if(exponent>=limit)cb_fail("numeric overflow or domain error");
+    if(exponent>=limit)cb_fail_literal("numeric overflow or domain error");
     if(exponent<=-limit)return 0;
     if(divide)exponent=-exponent;
     while(exponent) {
@@ -338,7 +344,7 @@ static cb_value cb_numeric_text(const char *text) {
 }
 static cb_value cb_string_value(const unsigned char *bytes, size_t length) {
     cb_value v;
-    if (length > SIZE_MAX - sizeof(cb_string) - 1) cb_fail("string too long");
+    if (length > SIZE_MAX - sizeof(cb_string) - 1) cb_fail_literal("string too long");
     v.string=1; v.number=0; v.integer=0;v.whole=0;v.text=cb_allocate(sizeof(cb_string)+length+1);
     v.text->references=1; v.text->length=length;
     if (length) memcpy(v.text->data,bytes,length);
@@ -353,16 +359,16 @@ static void cb_release(cb_value value) {
     if(value.string && value.text && --value.text->references==0) free(value.text);
 }
 static long double cb_number(cb_value value) {
-    if(value.string) cb_fail("type mismatch: number required");
+    if(value.string) cb_fail_literal("type mismatch: number required");
     return value.number;
 }
 static cb_string *cb_text(cb_value value) {
-    if(!value.string) cb_fail("type mismatch: string required");
+    if(!value.string) cb_fail_literal("type mismatch: string required");
     return value.text;
 }
 static int32_t cb_int32(long double value) {
     long double r;
-    if(!isfinite(value)) cb_fail("integer conversion overflow");
+    if(!isfinite(value)) cb_fail_literal("integer conversion overflow");
     r=fmodl(truncl(value),4294967296.0L);
     if(r<0)r+=4294967296.0L;
     if(r>=2147483648.0L)r-=4294967296.0L;
@@ -370,7 +376,7 @@ static int32_t cb_int32(long double value) {
 }
 static int64_t cb_int64(long double value) {
     long double r;
-    if(!isfinite(value)) cb_fail("integer conversion overflow");
+    if(!isfinite(value)) cb_fail_literal("integer conversion overflow");
     r=truncl(value);
 #ifdef CB_NATIVE_AARCH64
     /* The qualified native AArch64 BBCSDL build saturates real-to-integer
@@ -381,7 +387,7 @@ static int64_t cb_int64(long double value) {
     if(r < -9223372036854775808.0L)return INT64_MIN;
 #else
     if(r < -9223372036854775808.0L || r >= 9223372036854775808.0L)
-        cb_fail("number too big for integer conversion");
+        cb_fail_literal("number too big for integer conversion");
 #endif
     return (int64_t)r;
 }
@@ -392,7 +398,7 @@ static int64_t cb_armv7_assignment_integer(cb_value value) {
     long double real,magnitude;uint64_t bits;
     if(value.integer)return value.whole;
     real=truncl(cb_number(value));magnitude=real<0?-real:real;
-    if(!isfinite(magnitude))cb_fail("integer conversion overflow");
+    if(!isfinite(magnitude))cb_fail_literal("integer conversion overflow");
     /* Match the native ARM EABI magnitude conversion without an undefined
      * out-of-range signed cast. Expression conversions still use cb_int64. */
     bits=magnitude>=18446744073709551616.0L?UINT64_MAX:(uint64_t)magnitude;
@@ -407,11 +413,11 @@ static void cb_ensure(cb_var *variable) {
     if(!variable->defined){variable->value=cb_zero(variable->kind);variable->defined=1;}
 }
 static cb_value cb_get(cb_var *variable) {
-    if(!variable->defined)cb_fail("no such variable");
+    if(!variable->defined)cb_fail_literal("no such variable");
     return cb_copy(variable->value);
 }
 static void cb_set(cb_var *variable, cb_value value) {
-    if((variable->kind==2)!=value.string)cb_fail("type mismatch in assignment");
+    if((variable->kind==2)!=value.string)cb_fail_literal("type mismatch in assignment");
     if(!value.string) {
         if(variable->kind==1||variable->kind==5) {
 #ifdef CB_NATIVE_ARMV7
@@ -419,7 +425,7 @@ static void cb_set(cb_var *variable, cb_value value) {
 #else
             int64_t integer=cb_as_int64(value);
 #endif
-            if(integer<INT32_MIN||integer>INT32_MAX)cb_fail("number too big for integer assignment");
+            if(integer<INT32_MIN||integer>INT32_MAX)cb_fail_literal("number too big for integer assignment");
             /* Byte stores first require the same checked signed-32 value as
              * integer stores, then retain its low eight bits. This is not a
              * bitwise conversion that silently wraps an out-of-range input. */
@@ -466,7 +472,7 @@ static int32_t cb_slice_parameter(cb_value value) {
     return cb_as_int32(value);
 }
 static void cb_slice_target(cb_var *target) {
-    if(!target->defined)cb_fail("no such variable");
+    if(!target->defined)cb_fail_literal("no such variable");
     if(target->kind!=2)cb_fail("type mismatch");
 }
 static void cb_slice_assign(cb_var *target,int mode,int32_t a,int32_t b,int has_b,cb_value rhs) {
@@ -512,7 +518,7 @@ static void cb_free_array(cb_array *array) {
     array->items=NULL;array->bounds=NULL;array->count=array->dimensions=0;
 }
 static int32_t cb_dimension_bound(cb_value value) {
-    if(value.string){cb_release(value);cb_fail("type mismatch: number required");}
+    if(value.string){cb_release(value);cb_fail_literal("type mismatch: number required");}
     int32_t bound=cb_as_int32(value);cb_release(value);
     if(bound<0)cb_fail("Bad DIM statement");
     return bound;
@@ -560,7 +566,7 @@ static cb_array cb_copy_array(const cb_array *array) {
 static cb_array cb_array_argument(const cb_array *array) {
     /* Named but undimensioned arrays may be passed. A negative kind marks a
      * present null binding (-2) or LOCAL marker (-1), independently of shape. */
-    if(!array->dimensions && array->kind>=0)cb_fail("no such variable");
+    if(!array->dimensions && array->kind>=0)cb_fail_literal("no such variable");
     return cb_copy_array(array);
 }
 static void cb_bind_array(cb_array *array,cb_array argument) {
@@ -580,7 +586,7 @@ static cb_array cb_return_array_argument(cb_array *array) {
 static cb_value cb_array_dimension(const cb_array *array,cb_value value) {
     /* DIM converts through the expression integer before retaining its low
      * 32 bits. This intentionally differs from checked assignment to %. */
-    if(value.string){cb_release(value);cb_fail("type mismatch: number required");}
+    if(value.string){cb_release(value);cb_fail_literal("type mismatch: number required");}
     uint32_t dimension=(uint32_t)(uint64_t)cb_as_int64(value);
     cb_release(value);
     if(!dimension||dimension>array->dimensions)cb_fail("array dimension out of range");
@@ -610,7 +616,7 @@ static void cb_index_dimension(const cb_array *array,size_t dimension) {
     if(dimension>=array->dimensions)cb_fail("Missing )");
 }
 static size_t cb_index(const cb_array *array,size_t dimension,size_t index,cb_value value) {
-    if(value.string){cb_release(value);cb_fail("type mismatch: number required");}
+    if(value.string){cb_release(value);cb_fail_literal("type mismatch: number required");}
     int32_t n=cb_as_int32(value);cb_release(value);
     cb_index_dimension(array,dimension);
     if(n<0||(uint64_t)n>=array->bounds[dimension])cb_fail("array subscript out of range");
@@ -796,7 +802,7 @@ static void cb_restore(cb_scope_record **scope) {
 }
 #endif
 static int cb_compare(cb_value a,cb_value b) {
-    if(a.string!=b.string)cb_fail("type mismatch in comparison");
+    if(a.string!=b.string)cb_fail_literal("type mismatch in comparison");
     if(a.string){size_t length=a.text->length<b.text->length?a.text->length:b.text->length;int n=memcmp(a.text->data,b.text->data,length);
         if(n)return n;return (a.text->length>b.text->length)-(a.text->length<b.text->length);}
     if(a.integer&&b.integer)return(a.whole>b.whole)-(a.whole<b.whole);
@@ -807,13 +813,13 @@ static int cb_truth(cb_value value){
     int yes;
     /* A condition owns its value even when conversion raises a trapped
      * error. Release a string before longjmp and retain BBC's error 6. */
-    if(value.string){cb_release(value);cb_fail("type mismatch: number required");}
+    if(value.string){cb_release(value);cb_fail_literal("type mismatch: number required");}
     yes=cb_as_int64(value)!=0;cb_release(value);return yes;
 }
 static cb_value cb_unary(const char *operation,cb_value value) {
     /* Unary evaluation consumes its input. The numeric inspectors also serve
      * borrowed/staged values, so rejected ownership must end here instead. */
-    if(value.string){cb_release(value);cb_fail("type mismatch: number required");}
+    if(value.string){cb_release(value);cb_fail_literal("type mismatch: number required");}
     long double n=cb_number(value);
     if(!strcmp(operation,"NOT")){int64_t i=cb_as_int64(value);cb_release(value);return cb_integer_value(~i);}
     if(value.integer){int64_t i=value.whole;cb_release(value);if(!strcmp(operation,"+")||i==0)return cb_integer_value(i);if(i!=INT64_MIN)return cb_integer_value(-i);}
@@ -867,7 +873,7 @@ static cb_value cb_binary(const char *operation,cb_value a,cb_value b) {
         size_t length=a.text->length+b.text->length;
         /* The character sum may fit size_t while the allocation header and
          * trailing NUL do not, particularly with AVR's 16-bit size_t. */
-        if(length<a.text->length||length>SIZE_MAX-sizeof(cb_string)-1)cb_fail("string too long");
+        if(length<a.text->length||length>SIZE_MAX-sizeof(cb_string)-1)cb_fail_literal("string too long");
         result=cb_string_value((const unsigned char *)"",0);
         free(result.text);result.text=cb_allocate(sizeof(cb_string)+length+1);
         result.text->references=1;result.text->length=length;
@@ -889,13 +895,13 @@ static cb_value cb_binary(const char *operation,cb_value a,cb_value b) {
     if(a.integer&&b.integer&&strlen(operation)==1&&strchr("+-",operation[0])){int64_t integral;if(cb_integer_math(operation[0],a.whole,b.whole,&integral)){cb_release(a);cb_release(b);return cb_integer_value(integral);}}
     if(!strcmp(operation,"+"))n=x+y;
     else if(!strcmp(operation,"-"))n=x-y;
-    else if(!strcmp(operation,"/")){if(y==0)cb_fail("division by zero");n=x/y;}
+    else if(!strcmp(operation,"/")){if(y==0)cb_fail_literal("division by zero");n=x/y;}
     else if(!strcmp(operation,"^")) {
         if(b.integer&&b.whole>=INT32_MIN&&b.whole<=INT32_MAX) {
             uint32_t exponent=(uint32_t)(b.whole<0?-b.whole:b.whole),bit=1;
             result=cb_integer_value(1);
             if(b.whole<0) {
-                if(x==0)cb_fail("division by zero");
+                if(x==0)cb_fail_literal("division by zero");
                 cb_release(a);a=cb_arithmetic_value(1/x);
             }
             /* Scan exponent bits from most significant to least significant.
@@ -913,7 +919,7 @@ static cb_value cb_binary(const char *operation,cb_value a,cb_value b) {
     }
     else if(!strcmp(operation,"DIV")||!strcmp(operation,"MOD")) {
         int64_t ix=cb_as_int64(a),iy=cb_as_int64(b),answer;
-        if(!iy)cb_fail("division by zero");
+        if(!iy)cb_fail_literal("division by zero");
         if(ix==INT64_MIN&&iy==-1)answer=operation[0]=='D'?INT64_MIN:0;
         else answer=operation[0]=='D'?ix/iy:ix%iy;
         cb_release(a);cb_release(b);return cb_integer_value(answer);
@@ -955,7 +961,7 @@ static cb_value cb_binary(const char *operation,cb_value a,cb_value b) {
         }
         cb_release(a);cb_release(b);return cb_integer_value(answer);
     }
-    else cb_fail("unknown generated operator");
+    else cb_fail_literal("unknown generated operator");
     cb_release(a);cb_release(b);return cb_arithmetic_value(n);
 }
 static cb_value cb_array_sum(const cb_array *array,int lengths) {
@@ -972,7 +978,7 @@ static cb_value cb_array_sum(const cb_array *array,int lengths) {
             length+=text->length;
         }
         if(lengths)return cb_integer_value((int64_t)length);
-        if(length>SIZE_MAX-sizeof(cb_string)-1)cb_fail("string too long");
+        if(length>SIZE_MAX-sizeof(cb_string)-1)cb_fail_literal("string too long");
         result.string=1;result.number=0;result.integer=0;result.whole=0;
         result.text=cb_allocate(sizeof(cb_string)+(size_t)length+1);
         result.text->references=1;result.text->length=(size_t)length;
@@ -1051,9 +1057,9 @@ typedef struct { size_t *items; size_t depth, capacity; } cb_gosub_stack;
 static void cb_gosub_push(cb_gosub_stack *stack,size_t id) {
     if(stack->depth==stack->capacity) {
         size_t next=stack->capacity?stack->capacity*2:16,*p;
-        if(next>SIZE_MAX/sizeof(size_t))cb_fail("out of memory");
+        if(next>SIZE_MAX/sizeof(size_t))cb_fail_literal("out of memory");
         p=realloc(stack->items,next*sizeof(size_t));
-        if(!p)cb_fail("out of memory");
+        if(!p)cb_fail_literal("out of memory");
         stack->items=p;stack->capacity=next;
     }
     stack->items[stack->depth++]=id;
@@ -1126,7 +1132,7 @@ static void cb_local_struct(cb_scope_record **scope, cb_struct_var *slot) {
 static size_t cb_struct_format_identity;
 static int32_t cb_struct_dimension_bound(cb_value value) {
     int32_t bound;
-    if (value.string) { cb_release(value); cb_fail("type mismatch: number required"); }
+    if (value.string) { cb_release(value); cb_fail_literal("type mismatch: number required"); }
     bound = cb_as_int32(value); cb_release(value);
     if (bound < 0) cb_fail("Bad DIM statement");
     return bound;
@@ -1321,7 +1327,7 @@ static void cb_struct_array_dim(cb_struct_array_var *slot, size_t dims, const in
     for (i = 0; i < dims; i++) {
         if (bounds[i] < 0) { free(sizes); cb_fail("negative array dimension"); }
         sizes[i] = (size_t)bounds[i] + 1;
-        if (count > SIZE_MAX / sizes[i]) { free(sizes); cb_fail("out of memory"); }
+        if (count > SIZE_MAX / sizes[i]) { free(sizes); cb_fail_literal("out of memory"); }
         count *= sizes[i];
     }
     sa = cb_allocate(sizeof *sa);
@@ -1347,7 +1353,7 @@ static const cb_struct_array *cb_struct_array_query_array(const cb_struct_array_
 }
 static cb_value cb_struct_array_query_bound(size_t dimensions, const size_t *bounds, cb_value axis_val) {
     uint32_t axis;
-    if (axis_val.string) { cb_release(axis_val); cb_fail("type mismatch: number required"); }
+    if (axis_val.string) { cb_release(axis_val); cb_fail_literal("type mismatch: number required"); }
     axis = (uint32_t)(uint64_t)cb_as_int64(axis_val);
     cb_release(axis_val);
     if (!axis || axis > dimensions) cb_fail("array subscript out of range");
@@ -1498,7 +1504,7 @@ static cb_value cb_builtin(const char *name,int count,cb_value a,cb_value b,cb_v
         if(repeat<=0||s->length==0)result=cb_string_value((const unsigned char *)"",0);
         else {
             if((uint64_t)repeat>INT32_MAX/s->length||
-                (uint64_t)repeat>(SIZE_MAX-sizeof(cb_string)-1)/s->length)cb_fail("string too long");
+                (uint64_t)repeat>(SIZE_MAX-sizeof(cb_string)-1)/s->length)cb_fail_literal("string too long");
             length=(size_t)repeat*s->length;
             result=cb_string_value((const unsigned char *)"",0);free(result.text);result.text=cb_allocate(sizeof(cb_string)+length+1);result.text->references=1;result.text->length=length;
             for(i=0;i<(size_t)repeat;i++)memcpy(result.text->data+i*s->length,s->data,s->length);result.text->data[length]=0;
@@ -1512,7 +1518,7 @@ static cb_value cb_builtin(const char *name,int count,cb_value a,cb_value b,cb_v
     else if(!strcmp(name,"SQR")) {
         /* SQR owns its argument, including a string rejected before the
          * domain check. Release that value before a caught type error jumps. */
-        if(a.string){cb_release(a);cb_fail("type mismatch: number required");}
+        if(a.string){cb_release(a);cb_fail_literal("type mismatch: number required");}
         n=cb_number(a);
         if(n<0)cb_fail("Negative root");
         result=cb_number_value(sqrtl(n));
@@ -1580,9 +1586,9 @@ static cb_value cb_time_string(void) {
     return cb_string_value((const unsigned char *)buf, n > 0 ? (size_t)n : 0);
 }
 #endif
-static int32_t cb_pin_argument(cb_value value){long double n=cb_number(value);int32_t i;if(n<0||n>INT32_MAX||n!=truncl(n))cb_fail("portable pin arguments must be nonnegative integers");i=(int32_t)n;cb_release(value);return i;}
-static int32_t cb_delay_argument(cb_value value){long double n=cb_number(value);int32_t i;if(n<0||n>INT32_MAX||n!=truncl(n))cb_fail("portable delay arguments must be nonnegative integers");i=(int32_t)n;cb_release(value);return i;}
-static void cb_pin_mode(cb_value pin,cb_value mode){int32_t p=cb_pin_argument(pin),m;cb_string*s=cb_text(mode);if(s->length==5&&!memcmp(s->data,"input",5))m=0;else if(s->length==6&&!memcmp(s->data,"output",6))m=1;else if(s->length==12&&!memcmp(s->data,"input-pullup",12))m=2;else{cb_fail("invalid pin mode");m=0;}cb_release(mode);cb_platform_pin_mode(p,m);}
+static int32_t cb_pin_argument(cb_value value){long double n=cb_number(value);int32_t i;if(n<0||n>INT32_MAX||n!=truncl(n))cb_fail_literal("portable pin arguments must be nonnegative integers");i=(int32_t)n;cb_release(value);return i;}
+static int32_t cb_delay_argument(cb_value value){long double n=cb_number(value);int32_t i;if(n<0||n>INT32_MAX||n!=truncl(n))cb_fail_literal("portable delay arguments must be nonnegative integers");i=(int32_t)n;cb_release(value);return i;}
+static void cb_pin_mode(cb_value pin,cb_value mode){int32_t p=cb_pin_argument(pin),m;cb_string*s=cb_text(mode);if(s->length==5&&!memcmp(s->data,"input",5))m=0;else if(s->length==6&&!memcmp(s->data,"output",6))m=1;else if(s->length==12&&!memcmp(s->data,"input-pullup",12))m=2;else{cb_fail_literal("invalid pin mode");m=0;}cb_release(mode);cb_platform_pin_mode(p,m);}
 static void cb_pin_write(cb_value pin,cb_value value){int32_t p=cb_pin_argument(pin),v=cb_pin_argument(value);cb_platform_write(p,v);}
 static void cb_pin_toggle(cb_value pin){cb_platform_toggle(cb_pin_argument(pin));}
 static cb_value cb_pin_read(cb_value pin){return cb_integer_value(cb_platform_read(cb_pin_argument(pin)));}
@@ -1596,7 +1602,7 @@ static void cb_input_read_line(void) {
     size_t capacity=32;int ch;free(cb_input_buffer);cb_input_buffer=cb_allocate(capacity);cb_input_length=cb_input_position=0;
     if(cb_input_question){cb_put('?');cb_put(' ');}
     for(;;){ch=cb_platform_getchar();if(cb_input_pending_lf){cb_input_pending_lf=0;if(ch==10)continue;}if(ch==EOF)cb_fail("end of input");if(ch==13||ch==10){cb_input_pending_lf=ch==13;break;}
-        if(cb_input_length==255)cb_fail("input line too long");if(cb_input_length+1>=capacity){unsigned char*next;capacity*=2;next=realloc(cb_input_buffer,capacity);if(!next)cb_fail("out of memory");cb_input_buffer=next;}cb_input_buffer[cb_input_length++]=(unsigned char)ch;
+        if(cb_input_length==255)cb_fail("input line too long");if(cb_input_length+1>=capacity){unsigned char*next;capacity*=2;next=realloc(cb_input_buffer,capacity);if(!next)cb_fail_literal("out of memory");cb_input_buffer=next;}cb_input_buffer[cb_input_length++]=(unsigned char)ch;
     }
     cb_input_buffer[cb_input_length]=0;cb_newline();
 }

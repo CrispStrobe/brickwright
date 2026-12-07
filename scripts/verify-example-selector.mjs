@@ -33,7 +33,18 @@ try {
     };
     const selectDevice = async id => {
         await device.selectOption(id);
-        await page.waitForFunction(value => document.querySelector('[data-testid="bw-device-select"]')?.value === value, id);
+        const selector = '[data-testid="bw-device-select"]';
+        const dialog = page.getByTestId('bw-code-target-dialog');
+        const outcome = await page.waitForFunction(({selector, id}) => {
+            if (document.querySelector('[data-testid="bw-code-target-dialog"][open]')) return 'dialog';
+            if (document.querySelector(selector)?.value === id) return 'selected';
+            return false;
+        }, {selector, id});
+        if (await outcome.jsonValue() === 'dialog') {
+            await dialog.getByLabel('Compatible machine').selectOption('rewire');
+            await dialog.getByRole('button', {name: 'Continue', exact: true}).click();
+        }
+        await page.waitForFunction(({selector, id}) => document.querySelector(selector)?.value === id, {selector, id});
     };
     const loadExample = async id => {
         await search.fill(id);
@@ -115,6 +126,13 @@ try {
         const scratch = library.getByRole('checkbox', {name: 'Scratch stage'});
         const circuit = library.getByRole('checkbox', {name: 'Circuit', exact: true});
         assert.equal(await library.getByRole('checkbox').count(), 5);
+        const scratchLines = await scratch.locator('..').evaluate(label => {
+            const text = [...label.childNodes].find(node => node.textContent.includes('Scratch stage'));
+            const range = document.createRange();
+            range.selectNodeContents(text);
+            return new Set([...range.getClientRects()].map(rect => rect.top)).size;
+        });
+        assert.equal(scratchLines, 1, 'Scratch stage occupies one line');
         await scratch.check();
         await circuit.check();
         assert.equal(await scratch.isChecked(), true);
@@ -132,8 +150,34 @@ try {
         await library.getByTestId('bw-catalog-search').fill('Triple Bingo');
         await libraryItems.filter({hasText: 'Triple Bingo'}).waitFor();
         assert.equal(await libraryItems.count(), 1);
+
+        await machineFilter.selectOption('arduino-uno');
+        await languageFilter.selectOption('');
+        await targets.click();
+        await scratch.uncheck();
+        await library.getByTestId('bw-catalog-search').fill('CrispLib LED PWM');
+        const pwmCard = results.getByTestId('bw-catalog-card').filter({
+            has: page.getByTestId('bw-catalog-item').filter({hasText: 'CrispLib LED PWM', hasNotText: ' · Stop'})
+        });
+        const pwm = pwmCard.getByTestId('bw-catalog-item');
+        const pwmVariants = pwmCard.getByTestId('bw-catalog-variant');
+        await pwm.click();
+        assert.equal(await pwm.getAttribute('aria-expanded'), 'true');
+        assert.equal(await pwmVariants.count(), 5);
+        assert.ok(await pwmCard.evaluate(card => {
+            const outer = card.getBoundingClientRect();
+            return parseFloat(getComputedStyle(card).borderTopWidth) > 0 &&
+                [...card.querySelectorAll('button')].every(button => {
+                    const inner = button.getBoundingClientRect();
+                    return inner.left >= outer.left && inner.right <= outer.right &&
+                        inner.top >= outer.top && inner.bottom <= outer.bottom;
+                });
+        }), 'CrispLib LED PWM language choices sit inside the visible card border');
+        await pwm.click();
+        assert.equal(await pwm.getAttribute('aria-expanded'), 'false');
+        assert.equal(await pwmVariants.count(), 0);
         await library.getByRole('button', {name: 'Close', exact: true}).click();
-        console.log('The full library appended successive batches by scrolling and reset them when its filters changed.');
+        console.log('The full library appended and filtered results, kept Scratch stage on one line and expanded CrispLib language choices inside the card.');
         await page.setViewportSize({width: 1600, height: 1000});
 
         await openCode();

@@ -10,7 +10,7 @@ import {createCardiacWorkspace, CARDIAC_WORKSPACE_KEY, readCardiacWorkspaceActiv
 import ReactDOM from 'react-dom';
 import PropTypes from 'prop-types';
 import {connect} from 'react-redux';
-import {normalizeDeviceId, resolveExampleBench} from '../../lib/example-bench.js';
+import {circuitGalleryExample, normalizeDeviceId, resolveExampleBench} from '../../lib/example-bench.js';
 import {advanceDebugPhase} from '../../lib/bw-debug/debug-phase-transition.js';
 import {shouldLoadCircuitDesigner} from '../../lib/bw-debug/circuit-designer-load-policy.js';
 import {getReactPerformanceProbe, profileReactSubtree} from '../../lib/bw-debug/react-perf-profiler.js';
@@ -111,13 +111,11 @@ class PanelBoundary extends React.Component {
     }
 }
 
-// A dock SLOT: adopts the persistent debug-host DOM node. The DebugPanel
-// renders through ONE portal into ONE node that never changes identity —
-// docking moves the NODE between slots, so the runner survives the move
-// (owner requirement: '>>' must not reset a running session).
-const HostMount = ({host, style}) => (
+// Adopt a persistent portal host without remounting its designer or debugger.
+const HostMount = ({host, style, slot = 'debug'}) => (
     <div
-        data-debug-host-slot
+        data-bw-host-slot={slot}
+        data-debug-host-slot={slot === 'debug' || undefined}
         style={{display: 'flex', flexDirection: 'column', flex: '1 1 auto',
             minHeight: 0, minWidth: 0, ...style}}
         ref={el => { if (el && host && host.parentElement !== el) el.appendChild(host); }}
@@ -717,7 +715,16 @@ class CircuitTab extends React.Component {
 
     _findUndoButton = () => this._findHistoryButton('↶')
 
-    componentDidUpdate (prevProps, prevState) {
+    getSnapshotBeforeUpdate (prevProps, prevState) {
+        if (prevProps.isVisible === this.props.isVisible && prevState.debugDock === this.state.debugDock &&
+            prevState.showInStage === this.state.showInStage && prevState.rightPaneHidden === this.state.rightPaneHidden) {
+            return null;
+        }
+        const scroller = this._boxRef.current?.querySelector('[data-designer-main]');
+        return scroller?.clientWidth ? {scroller, left: scroller.scrollLeft, top: scroller.scrollTop} : null;
+    }
+
+    componentDidUpdate (prevProps, prevState, scrollSnapshot) {
         if (prevState.board !== this.state.board) this.watchActiveRfBoard();
         if (prevProps.isVisible !== this.props.isVisible || prevProps.locale !== this.props.locale ||
             prevState.panel !== this.state.panel) notifyEditorMenuActions();
@@ -806,6 +813,15 @@ class CircuitTab extends React.Component {
             this._stageHost.style.display =
                 (portalNow && this._portalRendered) || rightHere ? 'block' : 'none';
 
+        }
+        // Moving the portal host can clear an overflow element's scroll
+        // offset even though the canvas itself survives the dock change.
+        if (scrollSnapshot) this._designerScroll = scrollSnapshot;
+        const saved = this._designerScroll;
+        if (saved?.scroller.clientWidth) {
+            saved.scroller.scrollLeft = saved.left;
+            saved.scroller.scrollTop = saved.top;
+            this._designerScroll = null;
         }
     }
 
@@ -1088,6 +1104,15 @@ class CircuitTab extends React.Component {
         return this._debugHost;
     }
 
+    _ensureDesignerHost () {
+        if (!this._designerHost) {
+            const el = document.createElement('div');
+            el.style.cssText = 'display:flex;flex-direction:column;flex:1 1 auto;min-height:0;min-width:0;';
+            this._designerHost = el;
+        }
+        return this._designerHost;
+    }
+
     _ensureStageHost () {
         const slot = document.querySelector('[data-bw-circuit-stage-slot]');
         const wrap = slot || document.querySelector('div[class*="stage-and-target-wrapper"]');
@@ -1339,7 +1364,7 @@ class CircuitTab extends React.Component {
 
     /** Install a firmware's real bench before its image reaches the debugger. */
     async loadFirmwareCircuit (detail) {
-        const {data, onLoaded, onError, machineSwitch, isCurrent} = detail || {};
+        const {data, onLoaded, onError, machineSwitch, isCurrent, galleryRequest} = detail || {};
         const request = this._firmwareCircuitRequest = {};
         const current = () => this._firmwareCircuitRequest === request && isCurrent?.() !== false;
         const checkCurrent = () => {
@@ -1356,7 +1381,7 @@ class CircuitTab extends React.Component {
             // errors, so absence of an exception alone does not prove success.
             const parsed = this._Circuit.fromJSON(data);
             if (parsed.netlistError) throw new Error(parsed.netlistError);
-            this._cancelPendingExamples();
+            this._cancelPendingExamples(galleryRequest);
             this._codeExampleBench = null;
             this.retireCircuitDebugger();
             checkCurrent();
@@ -1596,14 +1621,19 @@ class CircuitTab extends React.Component {
         const artwork = loadGalleryArtwork('circuits');
         if (this.galleryArtworkRequest === artwork) return;
         this.galleryArtworkRequest = artwork;
-        Promise.all([this.loadExamples(), artwork]).then(([list, index]) => {
+        const code = import(/* webpackChunkName: "code-example-stage" */ '../../lib/code-example-stage.js');
+        Promise.all([this.loadExamples(), artwork, code]).then(([list, index, {crispLibCircuitExamples}]) => {
             if (this.galleryArtworkRequest !== artwork) return;
             if (!list) {
                 this.galleryArtworkRequest = null;
                 return;
             }
             const decorated = circuitExamplesWithArtwork(list, index);
-            if (decorated !== list) this.setState(state => state.examples === list ? {examples: decorated} : null);
+            const galleryExamples = [...decorated.map(circuitGalleryExample).filter(Boolean), ...crispLibCircuitExamples()];
+            this.setState({examples: decorated, galleryExamples});
+        }).catch(error => {
+            this.galleryArtworkRequest = null;
+            this.setState({examplesError: error.message});
         });
     }
 
@@ -1796,17 +1826,25 @@ class CircuitTab extends React.Component {
     }
 
     async loadCardiacExample (example, opts = {}) {
+        const cancelled = {ok: false, cancelled: true};
+        if (opts.isCurrent?.() === false || opts.canStart?.() === false) return cancelled;
+        const request = this._galleryExampleRequest = {};
+        let admitted = false;
+        const isCurrent = () => this._galleryExampleRequest === request && opts.isCurrent?.() !== false &&
+            (admitted || opts.canStart?.() !== false);
         this.setState({loadingExample: example.id, examplesError: null});
         try {
             const sourceResponse = await fetch(`examples/${example.files.cardiac}`);
             if (!sourceResponse.ok) throw new Error(`CARDIAC source: HTTP ${sourceResponse.status}`);
             const source = await sourceResponse.text();
+            if (!isCurrent()) return cancelled;
             let inputDeck = '';
             if (example.files.deck) {
                 const deckResponse = await fetch(`examples/${example.files.deck}`);
                 if (!deckResponse.ok) throw new Error(`CARDIAC deck: HTTP ${deckResponse.status}`);
                 inputDeck = await deckResponse.text();
             }
+            if (!isCurrent()) return cancelled;
             if (source.length > 131072 || inputDeck.length > 32768) throw new Error('CARDIAC example exceeds workspace limits.');
             // Persist before mounting: a lazy host can miss the source event.
             const draft = createCardiacWorkspace(source, inputDeck);
@@ -1814,25 +1852,33 @@ class CircuitTab extends React.Component {
             let partId = null;
             if (example.files.circuit) {
                 await this.load({explicit: true});
-                const opened = await this.loadExample({...example, files: {...example.files, cardiac: null}}, opts);
+                if (!isCurrent()) return cancelled;
+                const opened = await this.loadExample({...example, files: {...example.files, cardiac: null}},
+                    {...opts, galleryRequest: request});
                 if (!opened.ok) return opened;
+                admitted = true;
+                if (!isCurrent()) return cancelled;
                 const data = opened.circuitData;
                 const part = data?.parts?.find(item => item.kind === 'cardiac');
                 if (!part) throw new Error('The CARDIAC example needs a CARDIAC adapter.');
                 this._applyToLiveCircuit(data);
                 partId = part.id;
             }
+            if (!isCurrent()) return cancelled;
             localStorage.setItem(CARDIAC_WORKSPACE_KEY, JSON.stringify(draft));
             this.activateCardiac(partId);
-            if (!partId) window.dispatchEvent(new CustomEvent('bw-activate-tab', {detail: {index: 3}}));
+            if (!partId) window.dispatchEvent(new CustomEvent('bw-activate-tab', {detail: {tab: 'code'}}));
             window.dispatchEvent(new CustomEvent('bw-cardiac-source-load',
                 {detail: {source, inputDeck, inputMode: draft.inputMode, exampleId: example.id}}));
             this.publishExampleTitle(example);
             this.setState({loadingExample: null});
             return {ok: true};
         } catch (error) {
+            if (!isCurrent()) return cancelled;
             this.setState({loadingExample: null, examplesError: error.message});
             return {ok: false, error: error.message};
+        } finally {
+            if (this._galleryExampleRequest === request && !isCurrent()) this.setState({loadingExample: null});
         }
     }
 
@@ -1910,8 +1956,8 @@ class CircuitTab extends React.Component {
         window.dispatchEvent(new CustomEvent('bw-kim1-selection', {detail: {partId: part.id}}));
     }
 
-    _cancelPendingExamples = () => {
-        this._galleryExampleRequest = null;
+    _cancelPendingExamples = (galleryRequest = null) => {
+        if (this._galleryExampleRequest !== galleryRequest) this._galleryExampleRequest = null;
         const pending = this._wiredExample;
         this._wiredExample = null;
         pending?.media?.bootCompletion?.cancel?.();
@@ -2308,6 +2354,19 @@ class CircuitTab extends React.Component {
         const cancelled = {ok: false, cancelled: true};
         if (opts?.isCurrent?.() === false || opts?.canStart?.() === false) return cancelled;
         if (ex?.files?.cardiac) return this.loadCardiacExample(ex, opts);
+        const codeExample = ex?.variants?.find(variant => variant.id === opts?.variant)?.codeExample;
+        if (codeExample) {
+            const request = this._galleryExampleRequest = {};
+            const isCurrent = () => this._galleryExampleRequest === request && opts?.isCurrent?.() !== false;
+            const result = await new Promise(resolve => window.dispatchEvent(new CustomEvent('bw-load-circuit-code-example', {
+                detail: {example: codeExample, galleryRequest: request, isCurrent, onResult: resolve}
+            })));
+            if (!isCurrent()) return cancelled;
+            if (result.ok) this.setState(() => isCurrent() ? {panel: 'designer', examplesError: null} : null);
+            else if (result.error) this.setState(() => isCurrent() ? {examplesError: result.error} : null);
+            return result;
+        }
+        ex = circuitGalleryExample(ex) || ex;
         // The Examples browser's device chip arrives here as opts.device
         // (with opts.bench naming the generated per-device circuit). It
         // used to be DROPPED: clicking Pico on any example loaded the
@@ -2335,7 +2394,9 @@ class CircuitTab extends React.Component {
         // kind:'circuit' (it is ABOUT a circuit) and still declare pins
         // that need loading. The gate must be the file, not the tag.
         const hasProgram = !(opts && opts.circuitOnly) && !ex.files?.cp1 && !!(ex.files && ex.files.program);
-        const request = {};
+        // A CARDIAC example's source, deck and circuit share ownership of one load.
+        const request = opts?.galleryRequest ?? {};
+        if (opts?.galleryRequest && this._galleryExampleRequest !== request) return cancelled;
         this._galleryExampleRequest = request;
         let admitted = false;
         const isCurrent = () => this._galleryExampleRequest === request && opts?.isCurrent?.() !== false &&
@@ -3000,23 +3061,16 @@ class CircuitTab extends React.Component {
         // applies while portalled: on the dedicated Circuit tab, 'right'
         // keeps the designer beside the panel (below) and 'solo' falls back
         // to the instruments-column dock, so the designer stays reachable.
-        if (debuggerDock) {
+        const soloPane = debuggerDock ? ReactDOM.createPortal(
+            <div style={{...box, paddingTop: this._stageHost.parentElement?.hasAttribute('data-bw-circuit-stage-slot') ? 8 : 48}}
+                data-debugger-solo-pane>
+                <HostMount host={this._ensureDebugHost()} />
+            </div>, this._stageHost, 'solo-debugger-slot') : null;
+        if (debuggerDock && !Designer) {
             this._portalOn = true;
-            const solo = (
-                // paddingTop clears the stage-header row: the panel (and the
-                // no-code warning) rendered flush against the tab strip and
-                // read as misplaced (owner report, 2026-08-17 — and 7 hours
-                // before that).
-                <div style={{...box, overflow: 'auto', paddingTop: this._stageHost.parentElement?.hasAttribute('data-bw-circuit-stage-slot') ? 8 : 48}}
-                    data-debugger-solo-pane>
-                    <HostMount host={this._ensureDebugHost()} />
-                </div>
-            );
             this._portalRendered = true;
-            return [
-                ReactDOM.createPortal(solo, this._stageHost),
-                ReactDOM.createPortal(this.renderDebugPanel(true), this._ensureDebugHost(), 'debug-panel')
-            ];
+            return [soloPane,
+                ReactDOM.createPortal(this.renderDebugPanel(true), this._ensureDebugHost(), 'debug-panel')];
         }
         if (!Designer) {
             // Loading the circuit designer changes only the view. Keep the
@@ -3038,6 +3092,7 @@ class CircuitTab extends React.Component {
         const cp1ControllerDock = this.state.debugDock === 'controller' && ['cp1', 'cardiac', 'kim1'].includes(window.__bwMachineExtracted?.kind);
         const dock = this.state.debugDock === 'solo' || cp1ControllerDock ? 'top'
             : CIRCUIT_DOCKS.has(this.state.debugDock) ? this.state.debugDock : 'off';
+        const designerHost = this._ensureDesignerHost();
         const content = (
             <div ref={this._boxRef} style={box} onPointerDown={() => activateUndoSurface('circuit')}>
                 {/* The standalone-circuit invitation and the debugger hint used to render here
@@ -3148,8 +3203,8 @@ class CircuitTab extends React.Component {
                     // column in both the Code Blocks portal and the dedicated
                     // Circuit tab. The old visibility guard made “switch to
                     // debugger” a no-op whenever Circuit itself was active.
-                    debuggerOn={dock === 'top'}
-                    debuggerPanel={dock === 'top' ? <HostMount host={this._ensureDebugHost()} /> : null}
+                    debuggerOn={!debuggerDock && dock === 'top'}
+                    debuggerPanel={!debuggerDock && dock === 'top' ? <HostMount host={this._ensureDebugHost()} /> : null}
                     // The >> / << move buttons in the Designer's instruments
                     // debugger header (cui 526dc9b) are gated on this
                     // callback — without it they never rendered, and the
@@ -3183,10 +3238,18 @@ class CircuitTab extends React.Component {
             </div>
         );
         const panelPortal = ReactDOM.createPortal(
-            this.renderDebugPanel(), this._ensureDebugHost(), 'debug-panel');
+            this.renderDebugPanel(debuggerDock), this._ensureDebugHost(), 'debug-panel');
+        const designerPortal = ReactDOM.createPortal(content, designerHost, 'circuit-designer');
+        const designerSlot = <HostMount key="designer-slot" slot="designer" host={designerHost} />;
         if (this._portalOn) {
             this._portalRendered = true;
-            return [ReactDOM.createPortal(content, this._stageHost), panelPortal];
+            // Keep the designer's owner, board and camera alive under the
+            // hidden Circuit tab while the debugger occupies the right pane.
+            if (debuggerDock) return [designerSlot, soloPane, designerPortal, panelPortal];
+            return [ReactDOM.createPortal(
+                <HostMount slot="designer" host={designerHost} style={{height: '100%'}} />,
+                this._stageHost, 'stage-designer-slot'),
+                designerPortal, panelPortal];
         }
         // Dedicated Circuit tab, dock 'right': the panel lives in the REAL
         // right pane — the stage column beyond the movable splitter.
@@ -3204,7 +3267,7 @@ class CircuitTab extends React.Component {
                     </div>, host);
             }
         }
-        return [content, stagePane, panelPortal];
+        return [designerSlot, stagePane, designerPortal, panelPortal];
     }
 
     /** One DebugPanel instance, rendered through ONE portal into ONE
@@ -3312,7 +3375,7 @@ class CircuitTab extends React.Component {
     }
 
     renderPanel () {
-        const {panels, panel, ui, circuit, examples, examplesError} = this.state;
+        const {panels, panel, ui, circuit, galleryExamples, examplesError} = this.state;
         if (!panels || panel === 'designer') return null;
         const stc = this.readStc();
         return (
@@ -3323,11 +3386,10 @@ class CircuitTab extends React.Component {
                 drc={this.drcWarnings()}
                 ui={ui}
                 circuit={circuit}
-                examples={examples}
+                examples={galleryExamples}
                 examplesError={examplesError}
                 currentDevice={stc && stc.device ? String(stc.device).toLowerCase() : null}
                 onLoadExample={this.loadExample}
-                onOpenCodeExamples={() => window.dispatchEvent(new CustomEvent('bw-open-circuit-code-examples'))}
                 onDismissError={() => this.setState({examplesError: null})}
             />
         );

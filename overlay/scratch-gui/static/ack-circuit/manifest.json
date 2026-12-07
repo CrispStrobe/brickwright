@@ -99,8 +99,8 @@
     },
     {
       "path": "provider.json",
-      "bytes": 38972,
-      "sha256": "64a7bd92e8ca3863b185335cb89c187668658b8fefa5bf4ef1b91f51a3a9055d"
+      "bytes": 51717,
+      "sha256": "8dd82e67b52a770e4978bab1589d6fb7876bc7179bda67123102fd9ca9dfbc08"
     },
     {
       "path": "stage-em-circuit.mjs",
@@ -137,12 +137,12 @@
       "cmakeOption": "LOGO_ENABLE_CIRCUIT=ON"
     },
     "crispbasic": {
-      "revision": "76665b2b33c96c78705e8d680449819c2dc7a77d",
+      "revision": "1bcb6098dfb539820f9d2a2e3ab9875c168f4d7e",
       "simulationAbi": 4,
       "toolchain": "Emscripten 3.1.64"
     },
     "bwBoard": {
-      "revision": "3fd7c9a918099c248bb7dd34a08b33c097ec34c4"
+      "revision": "fda9f5d1589c4e955a6492fd4ee61b624eb68a83"
     }
   }
 }

@@ -22,6 +22,7 @@
 //      `confirm(...)` goes red;
 //   3. a census of every confirm() call in the sources the app ships: a new direct use of
 //      `confirm(...)` anywhere turns this red, naming file and line.
+import {circuitGalleryExample} from '../overlay/scratch-gui/src/lib/example-bench.js';
 import assert from 'node:assert/strict';
 import {readFileSync, readdirSync, existsSync, statSync} from 'node:fs';
 import {createRequire} from 'node:module';
@@ -229,7 +230,7 @@ const SITES = [
             // state: a cancelled load clears a pending loadingExample it reads from there.
             const self = {state: {}, setState (state) { if (state && state.loadingExample) loading = true; }};
             const load = asMethod(methodSource(CIRCUIT, 'loadExample', src[CIRCUIT]), {
-                confirmAsync: helper.confirmAsync, normalizeDeviceId: () => null,
+                confirmAsync: helper.confirmAsync, normalizeDeviceId: () => null, circuitGalleryExample,
                 noCircuitMessage: () => ({}),
                 fetch: () => Promise.reject(new Error('stop here'))
             });
@@ -295,7 +296,7 @@ const SITES = [
             const current = 'int main(void) { return 1; } /* twenty minutes of typing */';
             // The methods and bindings test/code-example-selection-handoff.test.mjs runs chooseCodeExample with.
             const methods = [
-                'async chooseCodeExample (example, selectedMachine) {',
+                'async chooseCodeExample (example, selectedMachine, circuitRequest) {',
                 'revealCodeExampleCircuit (language, source, hasBench = false) {',
                 'async loadCatalogExample (ex, deviceOverride, {useAuthoredTarget = false} = {}) {',
                 'async applyCodeExampleController (example, request) {',

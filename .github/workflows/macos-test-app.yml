@@ -9,7 +9,7 @@ permissions:
 jobs:
   frontend:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 65
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -19,6 +19,9 @@ jobs:
           node-version: 22
       - name: Build the production frontend
         env:
+          GH_TOKEN: ${{ github.token }}
+          # An exact-pin run already in progress can finish before the frontend build starts.
+          BW_BOARD_CI_WAIT_SECONDS: '1800'
           BW_COWGOL_APPLICATION_ENDPOINT: ${{ vars.BW_COWGOL_APPLICATION_ENDPOINT }}
         run: bash scripts/vercel-build.sh
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

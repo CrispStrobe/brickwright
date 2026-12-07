@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Verify that Lite's exact vendored bw-board commit has green upstream evidence.
+ * Verify that Brickwright's exact vendored bw-board commit has green upstream evidence.
  *
  * This deliberately reads GitHub's run record instead of re-running the large
  * vector and program corpora. It belongs in networked CI/release builds, not in
@@ -69,7 +69,7 @@ async function githubJson(url, {
     const headers = {
         accept: 'application/vnd.github+json',
         'x-github-api-version': '2022-11-28',
-        'user-agent': 'brickwright-lite-bw-board-evidence'
+        'user-agent': 'brickwright-bw-board-evidence'
     };
     if (token) headers.authorization = `Bearer ${token}`;
 
@@ -142,60 +142,96 @@ function verifyJob(job, name, requiredSteps, sha) {
     return null;
 }
 
+async function inspectRun(run, sha, options) {
+    const {id, run_attempt: attempt} = run;
+    if (!Number.isSafeInteger(attempt) || attempt < 1) {
+        return {failures: ['workflow run has no valid attempt number'], acceptedJobs: []};
+    }
+    // A partial rerun retains successful jobs from earlier attempts. Limit the
+    // search to the attempt whose conclusion we read, even if a rerun starts
+    // between listing the workflow runs and listing their jobs.
+    const jobs = await paged(`${API}/actions/runs/${id}/jobs?filter=all`, 'jobs', options);
+    const failures = [];
+    const acceptedJobs = [];
+    for (const [name, steps] of Object.entries(REQUIRED_BW_BOARD_JOBS)) {
+        const named = jobs.filter(job => job.name === name);
+        if (named.some(job => !Number.isSafeInteger(job.run_attempt) || job.run_attempt < 1)) {
+            failures.push(`${name}: job has no valid attempt number`);
+            continue;
+        }
+        const eligible = named.filter(job => job.run_attempt <= attempt);
+        const latest = Math.max(0, ...eligible.map(job => job.run_attempt));
+        const found = eligible.filter(job => job.run_attempt === latest);
+        if (found.length !== 1) {
+            failures.push(`${name}: appears ${found.length} times`);
+            continue;
+        }
+        const failure = verifyJob(found[0], name, steps, sha);
+        if (failure) failures.push(failure);
+        else acceptedJobs.push(found[0]);
+    }
+    return {failures, acceptedJobs};
+}
+
 export async function verifyBwBoardCi({
     sha = pinnedBwBoardSha(),
     fetchImpl = globalThis.fetch,
     token = process.env.BW_BOARD_CI_TOKEN || process.env.GH_TOKEN || '',
     sleep = sleepDefault,
     now = Date.now,
+    waitForPendingMs = 0,
     log = console.log
 } = {}) {
     if (!FULL_SHA.test(sha || '')) throw new Error(`bw-board SHA is not a lowercase 40-hex commit: ${JSON.stringify(sha)}`);
     if (typeof fetchImpl !== 'function') throw new Error('fetch is unavailable; Node 22 or a fetch implementation is required');
-    const options = {fetchImpl, token, sleep, now};
-    const runs = await paged(
-        `${API}/actions/workflows/${WORKFLOW}/runs?head_sha=${sha}`,
-        'workflow_runs', options);
-    const candidates = runs
-        .filter(run => run.head_sha === sha && run.status === 'completed' && run.conclusion === 'success' &&
-            String(run.path || '').split('@')[0] === `.github/workflows/${WORKFLOW}`)
-        .sort((a, b) => (b.run_number || b.id || 0) - (a.run_number || a.id || 0));
-
-    if (!candidates.length) {
-        const states = runs.map(run => `${run.id}:${run.status}/${run.conclusion || '-'}`).join(', ') || 'none';
-        throw new Error(`no successful ${REPO} CI workflow exists for pinned SHA ${sha} (matching runs: ${states})`);
+    if (!Number.isSafeInteger(waitForPendingMs) || waitForPendingMs < 0) {
+        throw new Error('bw-board CI wait must be a nonnegative whole number of milliseconds');
     }
+    const options = {fetchImpl, token, sleep, now};
+    const deadline = now() + waitForPendingMs;
 
-    const rejected = [];
-    for (const run of candidates) {
-        const jobs = await paged(`${API}/actions/runs/${run.id}/jobs?filter=latest`, 'jobs', options);
-        const failures = [];
-        const acceptedJobs = [];
-        for (const [name, steps] of Object.entries(REQUIRED_BW_BOARD_JOBS)) {
-            const found = jobs.filter(job => job.name === name);
-            if (found.length !== 1) {
-                failures.push(`${name}: appears ${found.length} times`);
+    while (true) {
+        const runs = await paged(
+            `${API}/actions/workflows/${WORKFLOW}/runs?head_sha=${sha}`,
+            'workflow_runs', options);
+        const matching = runs.filter(run => run.head_sha === sha &&
+            String(run.path || '').split('@')[0] === `.github/workflows/${WORKFLOW}`);
+        const candidates = matching.filter(run => run.status === 'completed' && run.conclusion === 'success')
+            .sort((a, b) => (b.run_number || b.id || 0) - (a.run_number || a.id || 0));
+        const rejected = [];
+        for (const run of candidates) {
+            const {failures, acceptedJobs} = await inspectRun(run, sha, options);
+            if (failures.length) {
+                rejected.push(`run ${run.id}: ${failures.join('; ')}`);
                 continue;
             }
-            const failure = verifyJob(found[0], name, steps, sha);
-            if (failure) failures.push(failure);
-            else acceptedJobs.push(found[0]);
+            const url = run.html_url || `https://github.com/${REPO}/actions/runs/${run.id}`;
+            log(`bw-board@${sha}: upstream CI evidence is green`);
+            log(`  run ${run.id}, attempt ${run.run_attempt}: ${url}`);
+            for (const job of acceptedJobs) log(`  ${job.name}: ${job.html_url || 'success'}`);
+            return {sha, run, jobs: acceptedJobs};
         }
-        if (failures.length) {
-            rejected.push(`run ${run.id}: ${failures.join('; ')}`);
+
+        const pending = matching.filter(run => ['queued', 'in_progress', 'requested', 'waiting', 'pending'].includes(run.status));
+        const remaining = deadline - now();
+        if (pending.length && remaining > 0) {
+            const delay = Math.min(60_000, remaining);
+            log(`bw-board@${sha}: waiting for upstream CI run ${pending.map(run => run.id).join(', ')} (checking in ${Math.ceil(delay / 1000)}s)`);
+            await sleep(delay);
             continue;
         }
-        const url = run.html_url || `https://github.com/${REPO}/actions/runs/${run.id}`;
-        log(`bw-board@${sha}: upstream CI evidence is green`);
-        log(`  run ${run.id}, attempt ${run.run_attempt || 1}: ${url}`);
-        for (const job of acceptedJobs) log(`  ${job.name}: ${job.html_url || 'success'}`);
-        return {sha, run, jobs: acceptedJobs};
+        const timedOut = pending.length && waitForPendingMs > 0 ? ' (upstream CI wait expired)' : '';
+        if (rejected.length) {
+            throw new Error(`successful workflow runs for ${sha} lack the required evidence${timedOut}:\n${rejected.join('\n')}`);
+        }
+        const states = matching.map(run => `${run.id}:${run.status}/${run.conclusion || '-'}`).join(', ') || 'none';
+        throw new Error(`no successful ${REPO} CI workflow exists for pinned SHA ${sha} (matching runs: ${states})${timedOut}`);
     }
-    throw new Error(`successful workflow runs for ${sha} lack the required evidence:\n${rejected.join('\n')}`);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-    verifyBwBoardCi().catch(error => {
+    const waitForPendingMs = Number(process.env.BW_BOARD_CI_WAIT_SECONDS ?? 0) * 1000;
+    verifyBwBoardCi({waitForPendingMs}).catch(error => {
         console.error(`bw-board CI evidence FAILED: ${error.message}`);
         process.exitCode = 1;
     });

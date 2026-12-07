@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {crispBasicEmTargets} from '../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
+import {circuitGalleryExample} from '../overlay/scratch-gui/src/lib/example-bench.js';
+import {crispLibCircuitExamples} from '../overlay/scratch-gui/src/lib/code-example-stage.js';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {machinePseudocodeProfileFor} from '../overlay/scratch-gui/src/lib/machine-pseudocode.js';
 
@@ -10,7 +12,8 @@ const read = file => readFileSync(new URL(`../overlay/scratch-gui/src/components
     import.meta.url), 'utf8');
 const importer = read('pseudocode-importer');
 const methods = [
-    'async chooseCodeExample (example, selectedMachine) {',
+    'async chooseCodeExample (example, selectedMachine, circuitRequest) {',
+    'allowsCodeLanguage (lang) {',
     'revealCodeExampleCircuit (language, source, hasBench = false) {',
     'async loadCatalogExample (ex, deviceOverride, {useAuthoredTarget = false} = {}) {',
     'async applyCodeExampleController (example, request) {',
@@ -57,6 +60,23 @@ function fixture (bindings = {}) {
     };
     editor.syncCodeRunRoute();
     return {editor, titles, events, controls, window};
+}
+
+for (const {codeExample} of crispLibCircuitExamples().find(example => example.id === 'crisplib-gpio').variants) {
+    test(`a wired ${codeExample.language} example keeps its authored source on the Uno`, async () => {
+        const {editor} = fixture({fetch: async () => ({ok: true, json: async () => ({parts: [], wires: []})})});
+        editor.applyMachineCircuit = async () => {};
+        editor.codeModeSupported = () => false;
+        assert.equal(await editor.chooseCodeExample(codeExample, 'arduino-uno', {isCurrent: () => true}), true);
+        assert.equal(editor.state.lang, codeExample.language);
+        assert.equal(editor.codeDocumentSnapshot().target, 'arduino-uno');
+        assert.equal(editor.codeDocumentSnapshot().code, codeExample.source);
+        assert.equal(editor.codeDocumentSnapshot().runtime, 'crisplib-circuit');
+        assert.equal(editor.allowsCodeLanguage(codeExample.language), true);
+        editor.state.buffers[codeExample.language] += '\n';
+        assert.equal(editor.codeDocumentSnapshot().code, codeExample.source + '\n');
+        assert.equal(editor.codeDocumentSnapshot().runtime, 'crisplib-circuit');
+    });
 }
 
 test('an older machine-change confirmation cannot replace a newer example on the original machine', async () => {
@@ -239,9 +259,9 @@ test('a late Circuit gallery confirmation cannot start loading a superseded proj
     const loadExample = codeEditorMethod(source, 'async loadExample (ex, opts) {');
     const earlier = deferred(), later = deferred();
     const dialogs = [earlier, later], retrievals = [];
-    const Gallery = new Function('confirmAsync', 'normalizeDeviceId', 'navigator', 'fetch',
+    const Gallery = new Function('confirmAsync', 'normalizeDeviceId', 'navigator', 'fetch', 'circuitGalleryExample',
         `return class { ${loadExample} };`)(() => dialogs.shift().promise, value => value,
-        {language: 'en'}, url => retrievals.push(url));
+        {language: 'en'}, url => retrievals.push(url), circuitGalleryExample);
     const gallery = new Gallery();
     const old = gallery.loadExample({id: 'old', files: {program: 'old.bw', circuit: 'old.json'}});
     const next = gallery.loadExample({id: 'new', files: {program: 'new.bw', circuit: 'new.json'}});
@@ -258,9 +278,9 @@ test('a late Circuit gallery confirmation cannot start loading a superseded proj
 test('a wired example is cancelled if Code switches routes before Circuit reads its board', async () => {
     const loadExample = codeEditorMethod(read('circuit-tab'), 'async loadExample (ex, opts) {');
     const download = deferred(), waiting = deferred();
-    const Gallery = new Function('confirmAsync', 'normalizeDeviceId', 'navigator', 'fetch',
+    const Gallery = new Function('confirmAsync', 'normalizeDeviceId', 'navigator', 'fetch', 'circuitGalleryExample',
         `return class { ${loadExample} };`)(async () => true, value => value, {language: 'en'},
-        () => { waiting.resolve(); return download.promise; });
+        () => { waiting.resolve(); return download.promise; }, circuitGalleryExample);
     const gallery = new Gallery();
     const changes = [];
     gallery.setState = patch => changes.push(patch);

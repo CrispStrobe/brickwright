@@ -7,15 +7,15 @@ const here = dirname(fileURLToPath(import.meta.url));
 
 test('Circuit tab hard-coded index matches gui.jsx tab order', () => {
     const gui = readFileSync(resolve(here, '../overlay/scratch-gui/src/components/gui/gui.jsx'), 'utf8');
-    const tlStart = gui.indexOf('<TabList');
+    const tlStart = gui.indexOf('<TabList className=');
     const tlEnd = gui.indexOf('</TabList>');
     const tabList = gui.slice(tlStart, tlEnd);
     const circuitPos = tabList.indexOf('gui.gui.circuitTab');
     assert.ok(circuitPos > 0, 'gui.gui.circuitTab not found in TabList');
-    // Count <Tab (not <TabList/<TabPanel) up to AND including the circuit entry,
-    // then subtract 1 for the circuit tab itself to get its 0-based index.
+    // The Blocks and Code slots each render one Tab through renderProgramTab.
+    // Count those slots and the literal tabs before the Circuit tab.
     const upTo = tabList.slice(0, circuitPos);
-    const count = (upTo.match(/<Tab\b(?!List|Panel)/g) || []).length;
+    const count = (upTo.match(/<Tab\b(?!List|Panel)|\{renderProgramTab\(/g) || []).length;
     // The <Tab containing circuitTab opens BEFORE the id string, so count
     // includes it. The 0-based index is count - 1.
     const circuitIndex = count - 1;
