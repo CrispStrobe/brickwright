@@ -1688,9 +1688,15 @@ class CircuitTab extends React.Component {
             }));
             journey.onResult?.(detail);
         };
+        const cancelled = {ok: false, cancelled: true};
+        if (journey.isCurrent?.() === false) { finish(cancelled); return; }
+        this._cancelMicrotronicExample?.();
+        const galleryRequest = this._galleryExampleRequest = {};
+        const isCurrent = () => this._galleryExampleRequest === galleryRequest && journey.isCurrent?.() !== false;
+        if (this.state.loadingExample) this.setState({loadingExample: null});
         try {
             const list = await this.loadExamples();
-            if (journey.isCurrent?.() === false) { finish({ok: false, cancelled: true}); return; }
+            if (!isCurrent()) { finish(cancelled); return; }
             if (!Array.isArray(list)) throw new Error(this.examplesLoadError ||
                 pt(this.props.locale, 'examples.indexFailed'));
             const example = list.find(item => item.id === journey.exampleId);
@@ -1698,23 +1704,25 @@ class CircuitTab extends React.Component {
                 `Starter example "${journey.exampleId}" is missing from examples/index.json.`);
             if (journey.circuitFirmware || journey.prepareWiredSource) await this.load({explicit: true});
             else if (journey.mode !== 'program-only') this.load({explicit: true});
+            if (!isCurrent()) { finish(cancelled); return; }
             const result = journey.mode === 'program-only' ?
-                await this.loadProgramOnlyStarter(example) :
+                await this.loadProgramOnlyStarter(example, {galleryRequest, isCurrent: journey.isCurrent}) :
                 await this.loadExample(example, {
                     circuitOnly: journey.mode === 'circuit-only' || !!journey.kim1Tape || !!journey.circuitFirmware,
                     activateCircuit: !!journey.kim1Tape,
                     keepCircuitView: journey.keepCircuitView === true,
                     kim1Tape: journey.kim1Tape,
-                    circuitFirmware: journey.circuitFirmware, isCurrent: journey.isCurrent,
+                    circuitFirmware: journey.circuitFirmware, galleryRequest, isCurrent: journey.isCurrent,
                     prepareWiredSource: journey.prepareWiredSource, signal: journey.signal
                 });
+            if (!isCurrent()) { finish(cancelled); return; }
             finish(result && result.ok ? {ok: true} : {
                 ok: false,
                 cancelled: !!(result && result.cancelled),
                 error: result && result.error
             });
         } catch (error) {
-            finish({ok: false, error: error.message});
+            finish(isCurrent() ? {ok: false, error: error.message} : cancelled);
         }
     }
 
@@ -1829,8 +1837,10 @@ class CircuitTab extends React.Component {
     async loadCardiacExample (example, opts = {}) {
         const cancelled = {ok: false, cancelled: true};
         if (opts.isCurrent?.() === false || opts.canStart?.() === false) return cancelled;
+        const request = opts.galleryRequest ?? {};
+        if (opts.galleryRequest && this._galleryExampleRequest !== request) return cancelled;
         this._cancelMicrotronicExample?.();
-        const request = this._galleryExampleRequest = {};
+        this._galleryExampleRequest = request;
         let admitted = false;
         const isCurrent = () => this._galleryExampleRequest === request && opts.isCurrent?.() !== false &&
             (admitted || opts.canStart?.() !== false);
@@ -2133,21 +2143,29 @@ class CircuitTab extends React.Component {
     }
 
     /** Program-only starters (currently LEGO) have no fictional circuit to load. */
-    async loadProgramOnlyStarter (example) {
-        if (example.files?.cardiac) return this.loadCardiacExample(example);
+    async loadProgramOnlyStarter (example, opts = {}) {
+        const cancelled = {ok: false, cancelled: true};
+        const request = opts.galleryRequest ?? {};
+        if (opts.isCurrent?.() === false || (opts.galleryRequest && this._galleryExampleRequest !== request)) return cancelled;
+        if (example.files?.cardiac) return this.loadCardiacExample(example, opts);
+        this._galleryExampleRequest = request;
+        const isCurrent = () => this._galleryExampleRequest === request && opts.isCurrent?.() !== false;
         const message = /^de/i.test(navigator.language) ?
             `„${example.id}" öffnen?\n\nDas ersetzt das aktuelle Projekt. Nicht Gespeichertes geht verloren.` :
             `Open "${example.id}"?\n\nThis replaces the current project. Anything unsaved is lost.`;
         // Awaited: a native dialog in the desktop/iOS app (lib/native-dialog.js). With no
         // way to ask at all (a headless harness), go ahead, as before.
-        if (!(await confirmAsync(message, {unavailable: true}))) return {ok: false, cancelled: true};
+        if (!(await confirmAsync(message, {unavailable: true}))) return cancelled;
+        if (!isCurrent()) return cancelled;
         this.setState({loadingExample: example.id, examplesError: null});
         try {
-            await this.loadExampleProgram(example, null);
+            await this.loadExampleProgram(example, null, isCurrent);
+            if (!isCurrent()) return cancelled;
             this.setState({loadingExample: null, stc: this.readStc()});
             this.publishExampleTitle(example);
             if (example.files && example.files.controller) {
-                await this.applyControllerLayout(example, {required: true});
+                await this.applyControllerLayout(example, {required: true, isCurrent});
+                if (!isCurrent()) return cancelled;
                 window.dispatchEvent(new CustomEvent('bw-settings-change', {
                     detail: {key: 'bw-stage-circuit', value: '1'}
                 }));
@@ -2163,9 +2181,12 @@ class CircuitTab extends React.Component {
             }
             return {ok: true};
         } catch (error) {
+            if (!isCurrent()) return cancelled;
             this.setState({loadingExample: null, examplesError:
                 `Could not fully open "${example.id}": ${error.message}.`});
             return {ok: false, error: error.message};
+        } finally {
+            if (this._galleryExampleRequest === request && !isCurrent()) this.setState({loadingExample: null});
         }
     }
 
@@ -2396,11 +2417,13 @@ class CircuitTab extends React.Component {
     async loadExample (ex, opts) {
         const cancelled = {ok: false, cancelled: true};
         if (opts?.isCurrent?.() === false || opts?.canStart?.() === false) return cancelled;
+        const request = opts?.galleryRequest ?? {};
+        if (opts?.galleryRequest && this._galleryExampleRequest !== request) return cancelled;
         if (ex?.files?.cardiac) return this.loadCardiacExample(ex, opts);
+        this._cancelMicrotronicExample?.();
         const codeExample = ex?.variants?.find(variant => variant.id === opts?.variant)?.codeExample;
         if (codeExample) {
-            this._cancelMicrotronicExample?.();
-            const request = this._galleryExampleRequest = {};
+            this._galleryExampleRequest = request;
             const isCurrent = () => this._galleryExampleRequest === request && opts?.isCurrent?.() !== false;
             const result = await new Promise(resolve => window.dispatchEvent(new CustomEvent('bw-load-circuit-code-example', {
                 detail: {example: codeExample, galleryRequest: request, isCurrent, onResult: resolve}
@@ -2438,10 +2461,6 @@ class CircuitTab extends React.Component {
         // kind:'circuit' (it is ABOUT a circuit) and still declare pins
         // that need loading. The gate must be the file, not the tag.
         const hasProgram = !(opts && opts.circuitOnly) && !ex.files?.cp1 && !!(ex.files && ex.files.program);
-        // A CARDIAC example's source, deck and circuit share ownership of one load.
-        const request = opts?.galleryRequest ?? {};
-        if (opts?.galleryRequest && this._galleryExampleRequest !== request) return cancelled;
-        this._cancelMicrotronicExample?.();
         this._galleryExampleRequest = request;
         let admitted = false;
         const isCurrent = () => this._galleryExampleRequest === request && opts?.isCurrent?.() !== false &&

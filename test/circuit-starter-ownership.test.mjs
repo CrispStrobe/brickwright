@@ -1,0 +1,175 @@
+// SPDX-License-Identifier: BSD-3-Clause
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {test} from 'node:test';
+import {circuitGalleryExample, normalizeDeviceId} from '../overlay/scratch-gui/src/lib/example-bench.js';
+import {balancedFrom} from './helpers/js-scope.mjs';
+
+const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/circuit-tab.jsx', import.meta.url), 'utf8');
+const cancelled = {ok: false, cancelled: true};
+const wired = {id: 'wired', files: {circuit: 'wired/circuit.json'}};
+const led = {id: 'led', files: {circuit: 'led/circuit.json'}};
+const lego = {id: 'lego', files: {program: 'lego/program.bw', controller: 'lego/controller.json'}};
+const responses = url => ({ok: true, json: async () => ({parts: [{id: url.split('/')[1], kind: 'led'}], wires: []})});
+
+const methods = ['loadStarterJourney', 'loadExample', 'loadProgramOnlyStarter'].map(name => {
+    const start = source.indexOf(`    async ${name} (`);
+    assert.ok(start >= 0);
+    const brace = source.indexOf(') {', start) + 2;
+    return source.slice(start, brace) + balancedFrom(source, brace, '{', '}');
+}).join('\n');
+
+function fixture (options = {}) {
+    const events = [];
+    const window = {dispatchEvent: event => events.push(event)};
+    const host = new Function('window', 'fetch', 'confirmAsync', 'navigator', 'circuitGalleryExample', 'normalizeDeviceId',
+        `return new class {${methods}};`)(window, options.fetch || responses, options.confirm || (() => true),
+        {language: 'en'}, circuitGalleryExample, normalizeDeviceId);
+    host.state = {};
+    host.load = options.load || (async () => {});
+    host.loadExamples = options.catalog || (async () => [wired, lego]);
+    host.loadExampleProgram = options.program || (async () => assert.fail('superseded program imported'));
+    host.applyControllerLayout = options.controller || (async () => false);
+    host.readStc = () => null;
+    host.activateCp1Circuit = host.selectKim1 = host.retireCircuitDebugger = host.showControllerDock = () => {};
+    host.publishExampleTitle = example => { host.title = example.id; };
+    host.setState = patch => Object.assign(host.state, typeof patch === 'function' ? patch(host.state) : patch);
+    const journey = async (exampleId, options) => {
+        let result;
+        await host.loadStarterJourney({detail: {exampleId, ...options, onResult: detail => { result = detail; }}});
+        return result;
+    };
+    return {host, events, journey};
+}
+
+for (const stage of ['catalog', 'designer']) {
+    test(`a starter waiting for the ${stage} cannot replace a newer gallery circuit`, async () => {
+        const ready = Promise.withResolvers();
+        const waiting = Promise.withResolvers();
+        const wait = () => { waiting.resolve(); return ready.promise; };
+        const {host, journey} = fixture(stage === 'catalog' ? {catalog: wait} : {load: wait});
+        const older = journey('wired', stage === 'designer' ? {prepareWiredSource: true} : {});
+        await waiting.promise;
+        try {
+            assert.equal((await host.loadExample(led)).ok, true);
+        } finally {
+            ready.resolve([wired, lego]);
+        }
+        assert.deepEqual(await older, cancelled);
+        assert.equal(host.title, 'led');
+        assert.equal(host.state.circuitData.parts[0].id, 'led');
+        assert.equal(host.state.examplesError, null);
+    });
+}
+
+test('clicking a starter claims ownership before its catalog request completes', async () => {
+    const circuit = Promise.withResolvers();
+    const catalog = Promise.withResolvers();
+    const {host, journey} = fixture({catalog: () => catalog.promise,
+        fetch: url => url === 'examples/led/circuit.json' ? circuit.promise : responses(url)});
+    const older = host.loadExample(led);
+    const newer = journey('wired');
+    circuit.resolve(responses('examples/led/circuit.json'));
+    try {
+        assert.deepEqual(await older, cancelled);
+    } finally {
+        catalog.resolve([wired]);
+    }
+    assert.deepEqual(await newer, {ok: true});
+    assert.equal(host.title, 'wired');
+});
+
+test('accepting a superseded LEGO replacement prompt does not import the program', async () => {
+    const dialog = Promise.withResolvers();
+    const prompted = Promise.withResolvers();
+    const {host, journey} = fixture({confirm: () => { prompted.resolve(); return dialog.promise; }});
+    const older = journey('lego', {mode: 'program-only'});
+    await prompted.promise;
+    try {
+        assert.equal((await host.loadExample(led)).ok, true);
+    } finally {
+        dialog.resolve(true);
+    }
+    assert.deepEqual(await older, cancelled);
+    assert.equal(host.title, 'led');
+    assert.equal(host.state.examplesError, null);
+});
+
+test('a late program-only Controller layout cannot change the newer dock or report an old error', async () => {
+    const layout = Promise.withResolvers();
+    const loading = Promise.withResolvers();
+    const {host, events, journey} = fixture({program: async () => {}, controller: async (example, {isCurrent} = {}) => {
+        if (example !== lego) return false;
+        loading.resolve();
+        await layout.promise;
+        if (isCurrent?.() !== false) throw new Error('old layout failed');
+    }});
+    const older = journey('lego', {mode: 'program-only'});
+    await loading.promise;
+    try {
+        assert.equal((await host.loadExample(led)).ok, true);
+    } finally {
+        layout.resolve();
+    }
+    assert.deepEqual(await older, cancelled);
+    assert.equal(host.state.examplesError, null);
+    assert.equal(host.title, 'led');
+    assert.deepEqual(events, []);
+});
+
+test('caller cancellation reaches a program-only import while its source is pending', async () => {
+    const program = Promise.withResolvers();
+    const started = Promise.withResolvers();
+    let current = true;
+    const {host, events, journey} = fixture({program: async (example, pick, isCurrent) => {
+        started.resolve();
+        await program.promise;
+        assert.equal(isCurrent?.(), false);
+    }});
+    const opening = journey('lego', {mode: 'program-only', isCurrent: () => current});
+    await started.promise;
+    current = false;
+    program.resolve();
+    assert.deepEqual(await opening, cancelled);
+    assert.equal(host.state.loadingExample, null);
+    assert.equal(host.title, undefined);
+    assert.deepEqual(events, []);
+});
+
+test('the current LEGO starter applies its program and opens its Controller', async () => {
+    const {host, events, journey} = fixture({
+        program: async (example, pick, isCurrent) => {
+            assert.equal(example, lego);
+            assert.equal(pick, null);
+            assert.equal(isCurrent(), true);
+        },
+        controller: async (example, {required, isCurrent}) => {
+            assert.equal(example, lego);
+            assert.equal(required, true);
+            assert.equal(isCurrent(), true);
+            return true;
+        }
+    });
+    assert.deepEqual(await journey('lego', {mode: 'program-only'}), {ok: true});
+    assert.equal(host.title, 'lego');
+    assert.equal(host.state.loadingExample, null);
+    assert.deepEqual(events.map(event => event.detail), [
+        {key: 'bw-stage-circuit', value: '1'}, {key: 'bw-debug-dock', value: 'controller'}
+    ]);
+});
+
+test('starting a newer journey releases a pending Microtronic handoff before the catalog arrives', async () => {
+    const catalog = Promise.withResolvers();
+    const {host, journey} = fixture({catalog: () => catalog.promise});
+    let cancelledHandoffs = 0;
+    host._cancelMicrotronicExample = () => {
+        cancelledHandoffs++;
+        host._cancelMicrotronicExample = null;
+    };
+    assert.deepEqual(await journey('wired', {isCurrent: () => false}), cancelled);
+    assert.equal(cancelledHandoffs, 0);
+    const loading = journey('wired');
+    assert.equal(cancelledHandoffs, 1);
+    catalog.resolve([wired]);
+    assert.deepEqual(await loading, {ok: true});
+});
