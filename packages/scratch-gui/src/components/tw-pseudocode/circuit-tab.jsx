@@ -1719,9 +1719,15 @@ class CircuitTab extends React.Component {
             const example = list.find(item => item.id === journey.exampleId);
             if (!example) throw new Error(
                 `Starter example "${journey.exampleId}" is missing from examples/index.json.`);
-            if (journey.circuitFirmware || journey.prepareWiredSource) await this.load({explicit: true});
+            // A gallery ROM needs the designer's wired boot capability before
+            // loadExample can choose which board receives the firmware.
+            const galleryRom = journey.mode !== 'program-only' && example.files?.circuit && example.files?.rom;
+            if (journey.circuitFirmware || journey.prepareWiredSource || galleryRom) await this.load({explicit: true});
             else if (journey.mode !== 'program-only') this.load({explicit: true});
             if (!isCurrent()) { finish(cancelled); return; }
+            if (galleryRom && !this.state.Designer) {
+                throw new Error(this.state.error || 'Circuit designer is unavailable');
+            }
             const result = journey.mode === 'program-only' ?
                 await this.loadProgramOnlyStarter(example, {galleryRequest, isCurrent: journey.isCurrent}) :
                 await this.loadExample(example, {

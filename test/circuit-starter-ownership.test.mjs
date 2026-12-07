@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
+import {setImmediate as nextTurn} from 'node:timers/promises';
 import {circuitGalleryExample, normalizeDeviceId} from '../overlay/scratch-gui/src/lib/example-bench.js';
 import {balancedFrom} from './helpers/js-scope.mjs';
 
@@ -33,7 +34,10 @@ function fixture (options = {}) {
     host.readStc = () => null;
     host.activateCp1Circuit = host.selectKim1 = host.retireCircuitDebugger = host.showControllerDock = () => {};
     host.publishExampleTitle = example => { host.title = example.id; };
-    host.setState = patch => Object.assign(host.state, typeof patch === 'function' ? patch(host.state) : patch);
+    host.setState = (patch, callback) => {
+        Object.assign(host.state, typeof patch === 'function' ? patch(host.state) : patch);
+        callback?.();
+    };
     const journey = async (exampleId, options) => {
         let result;
         await host.loadStarterJourney({detail: {exampleId, ...options, onResult: detail => { result = detail; }}});
@@ -59,6 +63,67 @@ for (const stage of ['catalog', 'designer']) {
         assert.equal(host.title, 'led');
         assert.equal(host.state.circuitData.parts[0].id, 'led');
         assert.equal(host.state.examplesError, null);
+    });
+}
+
+for (const outcome of ['ready', 'superseded', 'failed']) {
+    test(`opening a native gallery ROM waits for the designer when ${outcome}`, async () => {
+        const native = new URL('../overlay/scratch-gui/native-examples/', import.meta.url);
+        const example = JSON.parse(readFileSync(new URL('index.json', native)))
+            .find(row => row.id === 'crisplib-via-spi-sensors-crispbasic');
+        const image = Uint8Array.from(readFileSync(new URL(example.files.rom, native)));
+        const ready = Promise.withResolvers();
+        const waiting = Promise.withResolvers();
+        const romRequests = [];
+        let designerLoad;
+        const {host, events, journey} = fixture({
+            catalog: async () => [example],
+            load: () => {
+                waiting.resolve();
+                return (designerLoad ??= ready.promise.then(() => {
+                    if (outcome === 'failed') host.state.error = 'Circuit designer unavailable';
+                    else host.state.Designer = {supportsWiredExampleBoot: true};
+                }));
+            },
+            fetch: url => {
+                if (url === `examples/${example.files.circuit}`) {
+                    return {ok: true, json: async () => JSON.parse(readFileSync(new URL(example.files.circuit, native)))};
+                }
+                if (url === `examples/${example.files.rom}`) {
+                    romRequests.push(url);
+                    return {ok: true, arrayBuffer: async () => image.buffer};
+                }
+                return responses(url);
+            }
+        });
+        const opening = journey(example.id);
+        await waiting.promise;
+        await nextTurn();
+        try {
+            assert.deepEqual(romRequests, []);
+            assert.deepEqual(events, []);
+            if (outcome === 'superseded') assert.equal((await host.loadExample(led)).ok, true);
+        } finally { ready.resolve(); }
+        const result = await opening;
+        assert.deepEqual(events, []);
+        if (outcome === 'ready') {
+            assert.deepEqual(result, {ok: true});
+            assert.equal(romRequests.length, 1);
+            assert.equal(host._wiredExample.data, host.state.circuitData);
+            assert.equal(host._wiredExample.media.kind, 'eater6502');
+            assert.deepEqual(host._wiredExample.media.bytes, image);
+            assert.equal(host._wiredExample.media.startPaused, true);
+        } else {
+            assert.deepEqual(romRequests, []);
+            assert.ok(!host._wiredExample);
+            if (outcome === 'superseded') {
+                assert.deepEqual(result, cancelled);
+                assert.equal(host.title, 'led');
+            } else {
+                assert.deepEqual(result, {ok: false, error: 'Circuit designer unavailable'});
+                assert.equal(host.title, undefined);
+            }
+        }
     });
 }
 
