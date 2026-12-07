@@ -53,6 +53,21 @@ try {
         const editor = page.getByTestId('bw-code-editor').locator('.cm-content');
         await editor.getByText(codeExample.source.trim().split('\n')[0].trim(), {exact: true}).first().waitFor();
         assert.equal(await page.getByRole('dialog', {name: 'Examples library'}).count(), 0);
+        if (id === 'crisplib-pwm') {
+            const led = page.locator('wokwi-led:visible').first();
+            await led.waitFor();
+            const run = page.getByTestId('bw-crisplib-circuit-run');
+            if (!(await run.isVisible())) {
+                await page.getByTestId('bw-code-actions-trigger').click();
+                await page.getByTestId('bw-crisplib-circuit-run-menu').click();
+            } else {
+                await run.click();
+            }
+            const ledIs = on => page.waitForFunction(expected => [...document.querySelectorAll('wokwi-led')]
+                .some(element => element.getClientRects().length && Boolean(element.value) === expected), on);
+            await ledIs(true);
+            await ledIs(false);
+        }
     }
 
     const {default: index} = await import('../overlay/scratch-gui/examples/index.json', {with: {type: 'json'}});

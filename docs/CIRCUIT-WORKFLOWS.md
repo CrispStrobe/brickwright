@@ -17,7 +17,7 @@ than one runnable bench. A single-chip example shows its chip at
 confirmation. The gallery’s **Example info** button explains the
 choices before you load a circuit.
 
-[CrispLib language bindings and device guides](https://github.com/CrispStrobe/CrispLib#circuit-peripherals)
+[CrispLib language bindings and device guides](https://github.com/CrispStrobe/CrispLib#circuit-peripheral-libraries)
 
 ## Measure a voltage divider
 
