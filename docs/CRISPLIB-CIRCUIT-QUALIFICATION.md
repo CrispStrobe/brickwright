@@ -483,3 +483,48 @@ Standard-mode limits. Physical-board testing is deferred.
 | CrispLogo | Eater $6000 | 45–91 µs | 25,935 µs | `59e1a8689f2ffe36738d6de2e14131715a558b83ba05f65e815c17a415452c72` |
 | Cowgol | Eater $6000 | 45–91 µs | 25,925 µs | `2f1fe38f6e68bd33127968eb19bf53bda542e12cd14b1b3beedf39e3afb02722` |
 | ACK Pascal | G-Pascal $7FF0 | 45–91 µs | 36,618 µs | `14625617d488d00d86310c6af494fbf68be98d17fd187d39a0dabc83486085ad` |
+
+
+### Native 65C02 SPI and I²C peripherals
+
+All five native ROMs run at 1 MHz on a W65C22. The MAX7219 matrix and
+MCP3008 ADC share PB0 clock and PB1 data out. PB2 and PB3 select the
+matrix and ADC respectively, and PB4 reads ADC data. The BH1750,
+AS5600, and SSD1306 share the open-drain I²C bus on PB6 and PB7.
+The replay used bw-board `d3143a8a` and bw-circuit-ui `c6bebfa7`.
+[Circuit gallery and ROMs](../overlay/scratch-gui/native-examples/crisplib-via-spi-sensors) ·
+[Wiring, language examples, source, and build](https://github.com/CrispStrobe/CrispLib/blob/main/docs/w65c22-spi-sensors.md)
+
+Each ROM passed two cold boots and a disconnected MISO run. Each cold
+boot produced 24 matrix frames, seven ADC frames, and 60 I²C frames.
+The replay checked all eight display rows, single-ended and
+pseudo-differential ADC codes, the BH1750's 180 ms measurement wait
+and 40,000 lux result, all five AS5600 fields, and SSD1306
+framebuffer bytes at the right edge and last address. It detected
+the expected I²C NACKs and verified that SPI chip selects stayed
+high during I²C activity. The disconnected ADC still transmitted
+half scale and the program rejected the reading at the VIA.
+Physical-board testing is deferred.
+
+All five images also passed on the gallery's extracted circuit. Its
+address decoder mirrors the VIA over $6000–$7FFF. This gives both
+sets of ROMs the same pins on the gallery board. The command-line
+replay captures ACK's PA1 serial output.
+
+The longest measured ADC conversion interval was 678 µs. The
+datasheet allows up to 1.2 ms from the end of sampling to readout.
+[MCP3008 datasheet](https://ww1.microchip.com/downloads/aemDocuments/documents/MSLD/ProductDocuments/DataSheets/MCP3004-MCP3008-Data-Sheet-DS20001295.pdf)
+
+| Consumer | VIA map | SPI edge intervals | Longest ADC conversion | ROM SHA-256 |
+| --- | --- | ---: | ---: | --- |
+| ACK EM BASIC | G-Pascal $7FF0 | 22–56 µs | 678 µs | `b09312e23f41e37dccbda5eaaa804812a1bc118fe9ce5d6ace0b8a91d7a00e26` |
+| CrispBASIC | Eater $6000 | 22–56 µs | 678 µs | `75374d3911a5da9c335dcd3ead9587bc03a00e094ee491ab584b40177b7df333` |
+| CrispLogo | Eater $6000 | 22–56 µs | 678 µs | `797d91af1aadd2e746ab465542443e26e66ab47d1c0a361b4aac503be83ae706` |
+| Cowgol | Eater $6000 | 22–56 µs | 678 µs | `8d4224d8d22349ace5409f310126bbd1904787f8b1dac875dfb2ec81216b0f43` |
+| ACK Pascal | G-Pascal $7FF0 | 22–56 µs | 678 µs | `5713efa86f7171c620d7105d07756881ed35b49dce309e8ebd53f6d084fe1e30` |
+
+```sh
+node scripts/verify-crisplib-spi-sensors-firmware.mjs /path/to/cowgol.rom eater
+node scripts/verify-crisplib-spi-sensors-firmware.mjs /path/to/ack-basic.rom gpascal
+node scripts/verify-crisplib-spi-sensors-firmware.mjs overlay/scratch-gui/native-examples/crisplib-via-spi-sensors/ack-basic.bin gpascal --gallery
+```

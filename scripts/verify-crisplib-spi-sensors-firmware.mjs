@@ -6,20 +6,52 @@ import {BoardImpl} from 'bw-board/board.js';
 import {registerAllDevices} from 'bw-board/register-all.js';
 import {inferNetlist, checkWiring} from 'bw-board/infer-netlist.js';
 import {getDevice} from 'bw-board/devices.js';
+import {createM6502Adapter} from 'bw-board/m6502-adapter.js';
+import {EATER6502, GPASCAL} from 'bw-board/m6502-machine.js';
+import {extract6502Machine} from 'bw-board/m6502-extract.js';
 import {createRp2040jsAdapter} from 'bw-board/rp2040js-adapter.js';
 import {parseUF2} from 'bw-board/uf2.js';
 import {setEngine} from 'bw-circuit-ui/engine.js';
 import {Circuit} from 'bw-circuit-ui/model/circuit.js';
 import {clockFrames} from './lib/crisplib-i2c-trace.mjs';
 
-const [path] = process.argv.slice(2);
-assert.ok(path, 'Usage: node scripts/verify-crisplib-spi-sensors-firmware.mjs FIRMWARE.uf2');
-const {image, base} = parseUF2(await readFile(path));
-assert.equal(base, 0x10000000);
-const fixture = JSON.parse(await readFile(new URL(
-    '../overlay/scratch-gui/static/code-examples/crisplib-pico-spi-sensors-bench.json', import.meta.url), 'utf8'));
+const [path, profile, option] = process.argv.slice(2);
+const preset = {eater: EATER6502, gpascal: GPASCAL}[profile];
+const gallery = option === '--gallery';
+assert.ok(path && (!profile || preset) && (!option || (gallery && preset)),
+    'Usage: node scripts/verify-crisplib-spi-sensors-firmware.mjs FIRMWARE.uf2 | FIRMWARE.rom eater|gpascal [--gallery]');
+const firmware = await readFile(path);
+let image;
+if (preset) {
+    assert.equal(firmware.length, 32768);
+} else {
+    const uf2 = parseUF2(firmware);
+    assert.equal(uf2.base, 0x10000000);
+    image = uf2.image;
+}
+const platform = preset ? 'via' : 'pico';
+const fixturePath = gallery ? 'native-examples/crisplib-via-spi-sensors/circuit.json' :
+    `static/code-examples/crisplib-${platform}-spi-sensors-bench.json`;
+const fixture = JSON.parse(await readFile(new URL(`../overlay/scratch-gui/${fixturePath}`, import.meta.url), 'utf8'));
+const pins = preset ? {
+    part: 'via1', miso: 'pb4', scl: 'via1.PB6', sda: 'via1.PB7',
+    spi: ['via1.PB0', 'via1.PB1', 'via1.PB2', 'via1.PB3', 'via1.PB4']
+} : {
+    part: 'pico', miso: 'gp16', scl: 'GP5', sda: 'GP4',
+    spi: ['GP16', 'GP17', 'GP18', 'GP19', 'GP20']
+};
+const wired = new Set([pins.scl, pins.sda, ...pins.spi]);
 registerAllDevices();
 setEngine({BoardImpl, inferNetlist, checkWiring, getDevice});
+let config = preset;
+if (gallery) {
+    const extracted = extract6502Machine(fixture);
+    assert.ok(extracted.ok, extracted.reasons.join('; '));
+    const via = extracted.chips.find(chip => chip.kind === 'via');
+    assert.deepEqual([via.name, via.at, via.span], ['via1', 0x6000, 0x2000]);
+    // ACK firmware reports through VIA PA1 on the same extracted bus.
+    config = {...preset, chips: extracted.chips, regions: extracted.regions};
+}
 
 function recordSpi(read, select) {
     const frames = [];
@@ -57,14 +89,26 @@ function octets(bits) {
 function replay(disconnectMiso = false) {
     const data = structuredClone(fixture);
     if (disconnectMiso) {
-        const misoWire = data.wires.find(w => w.from.part === 'pico' && w.from.terminal === 'gp16');
+        const misoWire = data.wires.find(w => gallery ? w.from === pins.part && w.fromTerminal === pins.miso :
+            w.from.part === pins.part && w.from.terminal === pins.miso);
         assert.ok(misoWire);
-        // Keep DOUT on a measurable net after disconnecting GP16.
+        // Keep DOUT on a measurable net and define the detached input low.
         data.parts.push({id: 'doutProbe', kind: 'resistor', x: 0, y: 0,
             terminals: ['a', 'b'], params: {ohms: 100000}});
-        misoWire.from = {part: 'doutProbe', terminal: 'a'};
-        data.wires.push({id: 'dout-probe-ground', from: {part: 'doutProbe', terminal: 'b'},
-            to: {part: 'GND', terminal: 'gnd'}});
+        if (gallery) {
+            Object.assign(misoWire, {from: 'doutProbe', fromTerminal: 'a'});
+            data.wires.push(
+                {from: 'doutProbe', fromTerminal: 'b', to: 'gnd1', toTerminal: 'gnd'},
+                {from: pins.part, fromTerminal: pins.miso, to: 'gnd1', toTerminal: 'gnd'}
+            );
+        } else {
+            misoWire.from = {part: 'doutProbe', terminal: 'a'};
+            const ground = {part: 'GND', terminal: 'gnd'};
+            data.wires.push(
+                {id: 'dout-probe-ground', from: {part: 'doutProbe', terminal: 'b'}, to: ground},
+                {id: 'disconnected-miso-ground', from: {part: pins.part, terminal: pins.miso}, to: ground}
+            );
+        }
     }
     const circuit = Circuit.fromJSON(data);
     assert.equal(circuit.netlistError, null);
@@ -81,45 +125,51 @@ function replay(disconnectMiso = false) {
     const matrix = recordSpi(pin => Number(matrixSignals[pin]() > 3.5), 'cs');
     const adc = recordSpi(pin => Number(adcSignals[pin]() > 1.65), 'csb');
     const i2c = [];
-    const wired = new Set(['GP4', 'GP5', 'GP16', 'GP17', 'GP18', 'GP19', 'GP20']);
-    const adapter = createRp2040jsAdapter();
+    const adapter = config ? createM6502Adapter({config, rom: firmware}) : createRp2040jsAdapter();
     let output = '';
     adapter.onSerial(byte => {output += String.fromCharCode(byte);});
-    adapter.bootFromFlash(image);
+    if (!config) adapter.bootFromFlash(image);
     board.setPower(true);
+    function sampleI2c(time) {
+        const scl = board.readPin(pins.scl), sda = board.readPin(pins.sda);
+        if (i2c.at(-1)?.scl !== scl || i2c.at(-1)?.sda !== sda)
+            i2c.push({scl, sda, time});
+    }
+    sampleI2c(0);
     adapter.attachBoard({
         advanceTo(t) { board.advanceTo(t); },
         dueDeviceDeadline(t) { return board.dueDeviceDeadline(t); },
         readPin(pin) { return wired.has(pin) ? board.readPin(pin) : 0; },
         setPin(pin, mode, high) {
             if (!wired.has(pin)) return;
-            if (pin === 'GP4' || pin === 'GP5')
+            if (pin === pins.sda || pin === pins.scl)
                 assert.ok(mode !== 'pushpull' || !high, 'Firmware drove an I²C line high');
             board.setPin(pin, mode, high);
             const time = Number(board.getTime()) / 1000;
-            if (pin === 'GP4' || pin === 'GP5') {
-                const scl = board.readPin('GP5'), sda = board.readPin('GP4');
-                if (i2c.at(-1)?.scl !== scl || i2c.at(-1)?.sda !== sda)
-                    i2c.push({scl, sda, time});
+            if (pin === pins.sda || pin === pins.scl) {
+                if (config)
+                    assert.ok(matrixSignals.cs() > 3.5 && adcSignals.csb() > 1.65,
+                        'An I²C edge asserted an SPI chip select');
+                sampleI2c(time);
             } else {
                 matrix.sample(time);
                 adc.sample(time);
             }
         }
     });
-    for (let ms = 0; ms < 300; ++ms) {
-        adapter.advanceNs(1_000_000);
-        if (/(?:BUS[ -](?:OK|ERROR)|I2C INIT ERROR).*\n/.test(output)) break;
+    for (let ms = 0; ms < (config ? 2500 : 300); ms += 5) {
+        adapter.advanceNs(5_000_000);
+        if (/(?:BUS[ -](?:OK|ERROR)|I2C (?:OK|ERROR|INIT ERROR)).*\n/.test(output)) break;
     }
     const lines = output.trim().split(/\r?\n/).filter(line => line && line !== 'exit 0' && line !== '\x04');
     if (disconnectMiso) {
-        assert.match(output, /^BUS[ -]ERROR/);
+        assert.match(output, /^(?:BUS[ -]|I2C )ERROR/);
         assert.equal(adc.frames.length, 1, 'Expected failure on the first ADC measurement');
         assert.deepEqual(octets(adc.frames[0].bits), [1, 128, 0]);
         assert.deepEqual(octets(adc.frames[0].read).slice(1), [2, 0]);
         return {deviceCode: 512, programRejectedSample: true};
     }
-    if (lines.length !== 1 || !/^BUS[ -]OK$/.test(lines[0]))
+    if (lines.length !== 1 || !/^(?:BUS[ -]|I2C )OK$/.test(lines[0]))
         assert.fail(JSON.stringify({output, matrixFrames: matrix.frames.length, adcFrames: adc.frames.length,
             i2c: clockFrames(i2c, true).slice(-10)}));
 
@@ -143,10 +193,16 @@ function replay(disconnectMiso = false) {
         const timing = [f.start, ...f.edges, f.stop];
         for (let i = 1; i < timing.length; ++i) {
             const elapsed = timing[i] - timing[i - 1];
-            assert.ok(elapsed >= 1 && elapsed < 40, `Invalid SPI edge interval: ${elapsed} µs`);
+            assert.ok(elapsed >= 1 && elapsed < (config ? 100 : 40), `Invalid SPI edge interval: ${elapsed} µs`);
             halfPeriods.push(elapsed);
         }
     }
+    // At 1 MHz the slow end of the ADC timing budget is significant.
+    // Include the gaps across byte boundaries in the conversion.
+    // The sample ends on falling edge 11 of the three-byte command.
+    // The tenth result bit is in place by the final falling edge.
+    const conversions = adc.frames.map(f => f.edges.at(-1) - f.edges[21]);
+    assert.ok(conversions.every(elapsed => elapsed <= 1200), 'MCP3008 conversion exceeded 1.2 ms');
     const display = board.getDeviceState('matrix');
     assert.deepEqual(display.digits, rows);
     assert.equal(display.shutdown, false);
@@ -180,8 +236,15 @@ function replay(disconnectMiso = false) {
             assert.ok(f.ack.every(bit => bit === 0), JSON.stringify(f));
         }
     }
+    if (config) {
+        assert.equal(adapter.machine.chips.via1.ddrb, 0x0f);
+        assert.equal(board.readPin(pins.sda), 1);
+        assert.equal(board.readPin(pins.scl), 1);
+        assert.ok(matrixSignals.cs() > 3.5 && adcSignals.csb() > 1.65);
+    }
     return {
         matrixFrames: matrix.frames.length, adcFrames: adc.frames.length, i2cFrames: frames.length,
+        longestAdcConversionUs: Math.max(...conversions),
         shortestSpiIntervalUs: Math.min(...halfPeriods), longestSpiIntervalUs: Math.max(...halfPeriods)
     };
 }

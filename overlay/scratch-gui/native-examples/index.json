@@ -1,0 +1,87 @@
+[
+  {
+    "id": "crisplib-via-spi-sensors-crispbasic",
+    "title": {
+      "en": "CrispLib SPI and I²C · CrispBASIC",
+      "de": "CrispLib SPI und I²C · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-spi-sensors/circuit.json",
+      "rom": "crisplib-via-spi-sensors/crispbasic.bin",
+      "intro": "crisplib-via-spi-sensors/intro.md",
+      "introDE": "crisplib-via-spi-sensors/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-spi-sensors-logo",
+    "title": {
+      "en": "CrispLib SPI and I²C · CrispLogo",
+      "de": "CrispLib SPI und I²C · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-spi-sensors/circuit.json",
+      "rom": "crisplib-via-spi-sensors/logo.bin",
+      "intro": "crisplib-via-spi-sensors/intro.md",
+      "introDE": "crisplib-via-spi-sensors/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-spi-sensors-cowgol",
+    "title": {
+      "en": "CrispLib SPI and I²C · Cowgol",
+      "de": "CrispLib SPI und I²C · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-spi-sensors/circuit.json",
+      "rom": "crisplib-via-spi-sensors/cowgol.bin",
+      "intro": "crisplib-via-spi-sensors/intro.md",
+      "introDE": "crisplib-via-spi-sensors/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-spi-sensors-ack-basic",
+    "title": {
+      "en": "CrispLib SPI and I²C · ACK EM BASIC",
+      "de": "CrispLib SPI und I²C · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-spi-sensors/circuit.json",
+      "rom": "crisplib-via-spi-sensors/ack-basic.bin",
+      "intro": "crisplib-via-spi-sensors/intro.md",
+      "introDE": "crisplib-via-spi-sensors/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-via-spi-sensors-pascal",
+    "title": {
+      "en": "CrispLib SPI and I²C · ACK Pascal",
+      "de": "CrispLib SPI und I²C · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "eater6502",
+    "files": {
+      "circuit": "crisplib-via-spi-sensors/circuit.json",
+      "rom": "crisplib-via-spi-sensors/pascal.bin",
+      "intro": "crisplib-via-spi-sensors/intro.md",
+      "introDE": "crisplib-via-spi-sensors/intro.de.md"
+    },
+    "kind": "circuit"
+  }
+]
