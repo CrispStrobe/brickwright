@@ -42,7 +42,11 @@ const avrExamples = machine => examplesForCode.filter(example => matchesCodeExam
 
 test('the hosted AVR Cowgol profiles each list twenty-five examples for their own board', () => {
     for (const machine of avrMachines) {
-        const rows = avrExamples(machine);
+        // The wired CrispLib Circuit lessons have Cowgol variants for the Uno too; they
+        // build firmware for a bench, so they are not part of the console set.
+        const all = avrExamples(machine);
+        const rows = all.filter(example => !example.crispLibCircuit);
+        assert.ok(all.filter(example => example.crispLibCircuit).every(example => example.kind === 'circuit'), machine);
         assert.deepEqual(rows.map(example => example.id).sort(),
             Object.keys(avrOutputs).map(lesson => `cowgol-${machine}-${lesson}`).sort());
         assert.equal(new Set(rows.map(example => example.title.en)).size, rows.length, machine);
