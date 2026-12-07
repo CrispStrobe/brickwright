@@ -306,3 +306,40 @@ regenerated provider package.
 
 [Circuit JSON](../overlay/scratch-gui/static/code-examples/crisplib-pico-bmp-servo-bench.json) ·
 [CrispLib build, pin map, and API](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-bmp-servo.md)
+
+
+### Native Pico GPIO, button debounce, LED PWM and L293D
+
+All five compiled programs passed two identical cold boots and a
+reset during forward motion on the wired Pico fixture. Each cold boot
+reads the solved GPIO pad, rejects invalid operations, and makes one
+debounced press and one debounced release through the bouncing
+pushbutton. The LED reaches at least 0.5 mA on each high phase.
+The verifier measures 5 ms highs in three 20 ms frames, checks
+0% and 100% duty, and verifies a low output at the end.
+
+The simulated L293D receives about 3.3 V at enable and runs the
+motor forward for 200 ms, in reverse for 220 ms and with brake
+engaged for 80 ms before coasting. The verifier checks signed
+shaft movement and that direction pins only change with enable low.
+Reset releases enable to its external pull-down.
+
+| Consumer | Flash image bytes | Executed UF2 SHA-256 |
+| --- | ---: | --- |
+| ACK EM BASIC | 153,600 | `1d1264cc0b71c409a1fb7a80db10ffbc73db403e927d80187d2d41810af47fa8` |
+| CrispBASIC | 30,208 | `a0d8a9c6fdfb43ab9c7b88308086ea41fd87ead3526f098ad20e5ddfa320599e` |
+| CrispLogo | 68,608 | `2a645b4725c0bf4d5c8d0c566f7a2690b7819a0901c6704aeb559aec9ff48178` |
+| Cowgol | 31,744 | `518328fc7bab822f95d17f151ec98691855ede6ce3c5fd24c84d785db8afb394` |
+| ACK Pascal | 85,504 | `fd26fd0115e9f2a461ab683428bf5c2c115db8b83350f576de72011c0bf50813` |
+
+The builds used Pico SDK 2.2.0 with GNU Arm GCC 14.2.Rel1 or the
+pinned ACK Pico toolchain from the earlier fixtures. The replay uses
+bw-board `fda9f5d1589c4e955a6492fd4ee61b624eb68a83`.
+
+The board regression passed 84 tests. All 136 browser Circuit checks
+passed, including a visible LED on phase and off phase for each of the
+five PWM examples.
+
+[Wired Pico fixture](../overlay/scratch-gui/static/code-examples/crisplib-pico-gpio-motor-bench.json) ·
+[Firmware replay](../scripts/verify-crisplib-gpio-motor-firmware.mjs) ·
+[CrispLib builds, wiring and API](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-gpio-motor.md)
