@@ -158,7 +158,7 @@ const PROPER_NOUN_LABELS = {
     // compiler modules already admit ('Z80 bench ROM', 'RISC-V console'). The
     // Fortran DOS386 qualifier is prose and is translated in ack.js instead.
     'lib/bw-lang/ack.js': new Set(['ACK BASIC', 'Algol 68S', 'CP/M (8080)', 'Z80 bench ROM', 'EMVM console',
-        'Linux 68K console', 'FreeDOS 386 (DPMI)', 'PC/XT boot floppy']),
+        'Linux 68K console', 'Linux Motorola 68000 console', 'FreeDOS 386 (DPMI)', 'PC/XT boot floppy']),
     'lib/bw-lang/cowgol-compile.js': new Set(['Z80 bench', 'RISC-V console', 'Ben Eater 6502',
         'Arduino Uno', 'ATmega328P', 'Arduino Nano', 'ATmega168P']),
     'lib/bw-matrix/compiler-routes.js': new Set(['Pascal-P5 1.4', 'Cowgol EM22', 'CrispBASIC', 'CrispBASIC → C89', 'CrispBASIC → C99']),
