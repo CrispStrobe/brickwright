@@ -278,6 +278,46 @@ test('FreeDOS VGA with no selected disk attempts only the pinned AT floppy', asy
     renderer.unmount();
 });
 
+test('closing Machines after a wired lesson downloads cancels its Circuit handoff', async t => {
+    const MachineManager = await loadManager();
+    const rom = await readFile(new URL('../overlay/scratch-gui/static/roms/z80-acia-echo.bin', import.meta.url));
+    t.mock.method(globalThis, 'fetch', async url => {
+        if (url === 'examples/index.json') return Response.json([]);
+        assert.equal(url, 'static/roms/z80-acia-echo.bin');
+        return new Response(rom);
+    });
+    const handoff = Promise.withResolvers();
+    const finish = Promise.withResolvers();
+    let boots = 0;
+    let closes = 0;
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store: createMemoryMachineStore(), preferredMachine: 'z80', locale: 'en',
+            onOpenExample: async (example, _codeOnly, options) => {
+                handoff.resolve({example, options});
+                await finish.promise;
+                if (options.isCurrent?.() === false) return false;
+                boots++;
+                return true;
+            },
+            onClose: () => { closes++; }
+        }));
+    });
+    try {
+        const row = renderer.root.findByProps({'data-lesson-id': 'lesson-z80-acia-echo'});
+        let launch;
+        act(() => { launch = row.findByProps({'data-testid': 'bw-mm-lesson-wired'}).props.onClick(); });
+        const {example, options} = await handoff.promise;
+        assert.equal(example, 'z80-bench');
+        act(() => renderer.root.findByProps({'data-testid': 'bw-mm-close'}).props.onClick());
+        await act(async () => { finish.resolve(); await launch; });
+        assert.equal(boots, 0);
+        assert.equal(closes, 1);
+        assert.equal(options.signal?.aborted, true);
+    } finally { renderer.unmount(); }
+});
+
 test('closing Machines during a wired lesson download leaves the circuit alone', async t => {
     const MachineManager = await loadManager();
     const rom = await readFile(new URL('../overlay/scratch-gui/static/roms/z80-acia-echo.bin', import.meta.url));

@@ -1,5 +1,6 @@
 import {releaseCircuitProgramPins} from '../../lib/circuit-program-pins.js';
 import {startKim1ExpansionTape} from '../../lib/bw-machines/kim1-expansion-tape.js';
+import {createMachineLaunchControl} from '../../lib/bw-machines/machine-launch-control.js';
 import {bindGrayFramebufferToCircuit} from '../../lib/bw-machines/gray-framebuffer.js';
 import {setCircuitView, showCircuitDebugger} from '../../lib/bw-debug/debug-view.js';
 import {addCardiacFace, isCardiacFace, addMicrotronicFace, addKim1Face, addKim1VideoFace} from '../../lib/controller-machine-faces.js';
@@ -2639,7 +2640,10 @@ class CircuitTab extends React.Component {
                     clearTimeout(timer);
                     signal?.removeEventListener('abort', cancel);
                     if (this._wiredExample?.data === circuitData) this._wiredExample = null;
-                    if (wiredMedia) delete wiredMedia.bootCompletion;
+                    if (wiredMedia) {
+                        wiredMedia.launchControl?.release(Boolean(error) || !accepted, error);
+                        delete wiredMedia.bootCompletion;
+                    }
                     if (error) reject(error);
                     else resolve(accepted);
                 };
@@ -2648,7 +2652,8 @@ class CircuitTab extends React.Component {
                 signal?.addEventListener('abort', cancel, {once: true});
                 const completion = {resolve: () => settle(null), reject: settle, cancel};
                 if (prepareWiredSource) sourceAttachment = completion;
-                else wiredMedia = {...wiredMedia, bootCompletion: completion};
+                else wiredMedia = {...wiredMedia, bootCompletion: completion,
+                    ...(signal && {launchControl: createMachineLaunchControl({isCurrent, signal})})};
             });
             this._wiredExample?.media?.bootCompletion?.cancel?.();
             this._wiredExample?.attachment?.cancel();
