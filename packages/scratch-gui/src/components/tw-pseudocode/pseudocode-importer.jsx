@@ -20,7 +20,8 @@ import ScrollRow from './toolbar-scroll-row.jsx';
 import {codeExportMenuScopes, toolbarActionApplies} from '../../lib/code-toolbar-actions.js';
 import {notifyEditorMenuActions, registerEditorMenuActions} from '../../lib/editor-menu-actions.js';
 import {hasCardiacFace} from '../../lib/controller-machine-faces.js';
-import {CARDIAC_WORKSPACE_KEY, createCardiacWorkspace, serializeCardiacWorkspace} from '../../lib/cardiac-project.js';
+import {CARDIAC_WORKSPACE_KEY, createCardiacWorkspace, serializeCardiacWorkspace, validateCardiacWorkspace}
+    from '../../lib/cardiac-project.js';
 import {CP1_WORKSPACE_KEY, cp1WorkspaceWithSource, readCp1Workspace} from '../../lib/cp1-project.js';
 import {clearControllerPanel, serializeControllerPanel} from '../../lib/controller-inputs.js';
 import PropTypes from 'prop-types';
@@ -7163,7 +7164,6 @@ ${pseudo}`;
             freshLanguage = this.fallbackEditorLanguage(deviceId);
             if (!freshLanguage) return;
         }
-        if (from !== (deviceId || null)) this.announceMachineChange?.();
         const document = this.codeDocumentSnapshot();
         const live = vm.runtime?.circuitModel;
         const circuit = live?.toJSON();
@@ -7224,6 +7224,7 @@ ${pseudo}`;
             }
             const selectionCurrent = () => owns() && this.activeCodeMachine() === (deviceId || null);
             if (!selectionCurrent()) return;
+            if (from !== (deviceId || null)) this.announceMachineChange?.();
             vm.stopAll?.();
             this.stopCodeRun();
             if (replacement) await this.applyMachineCircuit(replacement, {isCurrent: selectionCurrent});
@@ -11127,6 +11128,7 @@ ${document.code}` : document.code;
             this.publishGameControls(GROUPS[0].items.some(([gameKey]) => gameKey === key) ? key : null);
             request.busy = true;
             if (!await this.compileCodeExample(request, {scratchExample: !device && !exampleDevice})) return;
+            this.announceMachineChange?.();
             this.revealCodeExampleOutput('pseudocode', source);
             if (status) {
                 this.setState(state => this.ownsCodeExampleSelection(request) ?
@@ -11968,6 +11970,29 @@ ${document.code}` : document.code;
 
     async openTrainerCodeExample (example, {isCurrent, signal, galleryRequest}) {
         const trainer = example.language;
+        if (trainer === 'cp1' || trainer === 'cardiac') {
+            let storage;
+            let previous;
+            const key = trainer === 'cp1' ? CP1_WORKSPACE_KEY : CARDIAC_WORKSPACE_KEY;
+            let before;
+            try {
+                storage = localStorage;
+                before = storage.getItem(key);
+                previous = trainer === 'cp1' ? readCp1Workspace(storage) :
+                    validateCardiacWorkspace(JSON.parse(before)).project;
+            } catch (error) { /* Unavailable storage or an invalid saved draft. */ }
+            const sourceChanges = previous?.source.trim() && previous.source !== example.source;
+            const deckChanges = previous?.inputDeck?.trim() && previous.inputDeck !== (example.inputDeck || '');
+            if (sourceChanges || deckChanges) {
+                const prompt = pickLocale(this.props.locale) === 'de' ?
+                    'Den aktuellen Trainer-Entwurf durch dieses Beispiel ersetzen?' :
+                    'Replace the current trainer draft with this example?';
+                if (!await confirmAsync(prompt) || !isCurrent()) return;
+                try {
+                    if (storage.getItem(key) !== before) return;
+                } catch (error) { return; }
+            }
+        }
         const microtronicPartId = () => this.props.vm?.runtime?.circuitBoard?.getParts?.()
             ?.find(part => part.kind === 'busch-microtronic')?.id;
         const partId = trainer === 'kim1' ? this.state.kim1PartId : microtronicPartId();
@@ -12221,6 +12246,7 @@ ${document.code}` : document.code;
                 this.setState({picoBasicMachine: null});
             }
             if (isDosSourceLanguage(language) && !example.crispLibCircuit) {
+                this.announceMachineChange?.();
                 this.setState(state => ({lang: language, libraryTarget: machine, libraryProgram,
                     buffers: {...state.buffers, [language]: source}, codeExampleTitle: title, output: null, status: ''}));
                 this.props.dispatch(setProjectTitle(title));
@@ -12253,7 +12279,7 @@ ${document.code}` : document.code;
             if (!example.circuitPath && !example.circuitId) {
                 await this.retireStaleTrainers(machine, isCurrent);
                 if (!isCurrent()) return;
-            }
+            } else if (example.circuitPath && !example.circuitId) this.announceMachineChange?.();
             this.revealCodeExampleOutput(language, source, Boolean(example.circuitPath || example.circuitId));
             this.props.dispatch(setProjectTitle(title));
             recordDiagnostic('examples', 'source loaded', {operation, example: example.id, language,

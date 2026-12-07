@@ -8,7 +8,7 @@ import {crispLibCircuitExamples} from '../overlay/scratch-gui/src/lib/code-examp
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {machinePseudocodeProfileFor} from '../overlay/scratch-gui/src/lib/machine-pseudocode.js';
 import {CP1_WORKSPACE_KEY, cp1WorkspaceWithSource, readCp1Workspace} from '../overlay/scratch-gui/src/lib/cp1-project.js';
-import {CARDIAC_WORKSPACE_KEY, createCardiacWorkspace, serializeCardiacWorkspace}
+import {CARDIAC_WORKSPACE_KEY, createCardiacWorkspace, serializeCardiacWorkspace, validateCardiacWorkspace}
     from '../overlay/scratch-gui/src/lib/cardiac-project.js';
 import {deliverTrainerExample} from '../overlay/scratch-gui/src/lib/trainer-example-input.js';
 
@@ -46,7 +46,7 @@ function fixture (bindings = {}) {
         GROUPS: [{items: [['game', 'Game']]}],
         clearControllerPanel: panel => panel.clear(),
         CP1_WORKSPACE_KEY, cp1WorkspaceWithSource, readCp1Workspace,
-        CARDIAC_WORKSPACE_KEY, createCardiacWorkspace, serializeCardiacWorkspace,
+        CARDIAC_WORKSPACE_KEY, createCardiacWorkspace, serializeCardiacWorkspace, validateCardiacWorkspace,
         hasArcadeConsole: device => ['arcade', 'pybadge', 'pybadge-lc', 'samd51'].includes(device),
         setCircuitView: detail => events.push({type: 'circuit-view', detail}),
         window, CustomEvent: class { constructor(type, {detail}) { Object.assign(this, {type, detail}); } },
@@ -349,6 +349,47 @@ test('a CARDIAC listing and deck are available before the lazy host sees the sou
     editor.openCardiacLanguage = async () => editor.setState({cardiacActive: true});
     assert.equal(await editor.chooseCodeExample(example, 'cardiac'), true);
     assert.deepEqual(titles, [example.id]);
+});
+
+for (const language of ['cp1', 'cardiac']) {
+    test(`cancelling the ${language} draft confirmation preserves its source and deck`, async () => {
+        const machine = language === 'cp1' ? 'kosmos-cp1' : 'cardiac';
+        const prompts = [];
+        const {editor, storage, titles, window, events} = fixture({confirmAsync: async prompt => {
+            prompts.push(prompt);
+            return false;
+        }});
+        editor.setState(language === 'cp1' ? {cp1Active: true} : {cardiacActive: true});
+        window.__bwMachineExtracted = {kind: language};
+        const key = language === 'cp1' ? CP1_WORKSPACE_KEY : CARDIAC_WORKSPACE_KEY;
+        const previous = language === 'cp1' ? cp1WorkspaceWithSource(null, {source: 'My draft'}) :
+            createCardiacWorkspace('My draft', '042');
+        storage.set(key, JSON.stringify(previous));
+        editor.openCardiacLanguage = () => assert.fail('cancelled example activated CARDIAC');
+        assert.equal(await editor.chooseCodeExample({id: 'replace', machine, language, source: 'Example'}, machine), undefined);
+        assert.deepEqual(prompts, ['Replace the current trainer draft with this example?']);
+        assert.deepEqual(JSON.parse(storage.get(key)), previous);
+        assert.deepEqual(titles, []);
+        assert.deepEqual(events, []);
+    });
+}
+
+test('a trainer example cannot replace an edit made while the replacement prompt waits', async () => {
+    const prompt = deferred();
+    const opened = deferred();
+    const {editor, storage, titles} = fixture({confirmAsync: () => { opened.resolve(); return prompt.promise; }});
+    editor.setState({cardiacActive: true});
+    editor.openCardiacLanguage = () => assert.fail('stale confirmation activated CARDIAC');
+    storage.set(CARDIAC_WORKSPACE_KEY, serializeCardiacWorkspace(createCardiacWorkspace('Before prompt')));
+    const pending = editor.chooseCodeExample({id: 'replace', machine: 'cardiac', language: 'cardiac', source: 'Example'},
+        'cardiac');
+    await Promise.race([opened.promise, pending.then(() => assert.fail('the draft was not confirmed'))]);
+    const edited = serializeCardiacWorkspace(createCardiacWorkspace('While prompt was open'));
+    storage.set(CARDIAC_WORKSPACE_KEY, edited);
+    prompt.resolve(true);
+    assert.equal(await pending, undefined);
+    assert.equal(storage.get(CARDIAC_WORKSPACE_KEY), edited);
+    assert.deepEqual(titles, []);
 });
 
 for (const outcome of ['install', 'switch']) {

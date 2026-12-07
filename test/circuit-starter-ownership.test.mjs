@@ -254,6 +254,25 @@ test('a Code variant can open a child circuit under its existing gallery request
     assert.equal(host.title, 'wired');
 });
 
+for (const outcome of ['declined', 'download failed', 'opened']) {
+    test(`a Circuit example ends the previous Controller session only when it is committed (${outcome})`, async () => {
+        const actions = [];
+        const {host, journey} = fixture({
+            catalog: async () => [{...wired, files: {...wired.files, program: 'program.bw'}}],
+            confirm: () => { actions.push('confirm'); return outcome !== 'declined'; },
+            fetch: url => {
+                actions.push('download');
+                return outcome === 'download failed' ? {ok: false, status: 404} : responses(url);
+            },
+            program: async () => {}
+        });
+        host.announceMachineChange = () => actions.push('stop previous Controller');
+        assert.equal((await journey(wired.id)).ok, outcome === 'opened');
+        assert.deepEqual(actions, outcome === 'declined' ? ['confirm'] : outcome === 'download failed' ?
+            ['confirm', 'download'] : ['confirm', 'download', 'stop previous Controller']);
+    });
+}
+
 test('accepting a superseded LEGO replacement prompt does not import the program', async () => {
     const dialog = Promise.withResolvers();
     const prompted = Promise.withResolvers();

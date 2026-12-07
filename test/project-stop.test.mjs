@@ -47,14 +47,16 @@ test('a machine or example change ends the session the Controller owns for the p
     }
     const read = file => readFileSync(new URL(`../overlay/scratch-gui/src/components/${file}`, import.meta.url), 'utf8');
     // The GUI releases CHIP-8, ACE KIM and standalone terminals on it, like on Stop.
-    assert.match(read('gui/gui.jsx'),
+    const subscription = read('gui/gui.jsx').match(
         /const events = \[[^\]]*MACHINE_CHANGE_EVENT\];\s*for \(const event of events\) window\.addEventListener\(event, stop\);/);
+    assert.ok(subscription);
+    assert.doesNotMatch(subscription[0], /bw-start-journey/);
     const importer = read('tw-pseudocode/pseudocode-importer.jsx');
-    assert.match(importer, /async setDevice \([\s\S]*?if \(from !== \(deviceId \|\| null\)\) this\.announceMachineChange\?\.\(\);\n        const document = this\.codeDocumentSnapshot\(\);/);
+    assert.match(importer, /if \(!selectionCurrent\(\)\) return;\n\s*if \(from !== \(deviceId \|\| null\)\) this\.announceMachineChange\?\.\(\);/);
     assert.match(importer, /async retireStaleTrainers \(machine, isCurrent = \(\) => true\) \{\n        if \(isCurrent\(\)\) this\.announceMachineChange\?\.\(\);/);
     assert.match(importer, /this\.announceMachineChange\?\.\(\);\n\s*window\.dispatchEvent\(new CustomEvent\('bw-example-bench'/);
     assert.match(read('tw-pseudocode/circuit-tab.jsx'),
-        /async loadExample \(ex, opts\) \{[\s\S]*?this\.announceMachineChange\?\.\(\);\n        if \(ex\?\.files\?\.cardiac\)/);
+        /if \(cp1Draft\) localStorage\.setItem[^\n]*\n[^\n]*\n\s*this\.announceMachineChange\?\.\(\);\n\s*this\.retireCircuitDebugger\(\);/);
     // Both components implement the method with the shared announcement.
     for (const source of [importer, read('tw-pseudocode/circuit-tab.jsx')]) {
         assert.match(source, /\n    announceMachineChange \(\) \{\n        announceMachineChange\(\);\n    \}\n/);

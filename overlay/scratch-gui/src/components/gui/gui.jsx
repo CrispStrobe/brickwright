@@ -655,7 +655,7 @@ const GUIComponent = props => {
             ownedControllerSession.current = null;
         };
         const events = ['bw-stop-all', 'bw-cp1-stop-request', 'bw-cardiac-stop-request',
-            'bw-machine-media-load', 'bw-machine-extracted', 'bw-start-journey', MACHINE_CHANGE_EVENT];
+            'bw-machine-media-load', 'bw-machine-extracted', MACHINE_CHANGE_EVENT];
         for (const event of events) window.addEventListener(event, stop);
         const unsubscribe = subscribeProjectStop(props.vm?.runtime, stop);
         return () => {

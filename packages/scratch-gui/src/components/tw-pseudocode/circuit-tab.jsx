@@ -2195,6 +2195,7 @@ class CircuitTab extends React.Component {
         try {
             await this.loadExampleProgram(example, null, isCurrent, opts.signal);
             if (!isCurrent()) return cancelled;
+            this.announceMachineChange?.();
             this.setState({loadingExample: null, stc: this.readStc()});
             this.publishExampleTitle(example);
             if (example.files && example.files.controller) {
@@ -2476,7 +2477,6 @@ class CircuitTab extends React.Component {
         if (opts?.signal?.aborted || opts?.isCurrent?.() === false || opts?.canStart?.() === false) return cancelled;
         const request = opts?.galleryRequest ?? {};
         if (opts?.galleryRequest && this._galleryExampleRequest !== request) return cancelled;
-        this.announceMachineChange?.();
         if (ex?.files?.cardiac) return this.loadCardiacExample(ex, opts);
         this._cancelMicrotronicExample?.();
         const codeExamples = ex?.variants?.filter(variant => variant.codeExample);
@@ -2706,6 +2706,7 @@ class CircuitTab extends React.Component {
             // listing before retiring the old machine and selecting the new one.
             if (cp1Draft) localStorage.setItem('bw-cp1-workspace', JSON.stringify(cp1Draft));
             this._firmwareCircuitRequest = null;
+            this.announceMachineChange?.();
             this.retireCircuitDebugger();
             if (cp1Draft) {
                 const config = this.activateCp1Circuit(data, true);
