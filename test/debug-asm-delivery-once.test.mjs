@@ -9,7 +9,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {scopeAfter} from './helpers/js-scope.mjs';
+import {balancedFrom, scopeAfter} from './helpers/js-scope.mjs';
 import {createDebugRunner} from '../overlay/scratch-gui/src/lib/bw-debug/debug-runner.js';
 
 const panel = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/debug-panel.jsx', import.meta.url), 'utf8');
@@ -84,13 +84,16 @@ function deliveryFixture () {
         scopeAfter(circuit, 'handleProjectStop (event) {').slice(1, -1)).bind(host);
     const stash = new Function('e', 'window',
         scopeAfter(circuit, 'this._asmStashHandler = e => {').slice(1, -1)).bind(host);
+    const stashMedia = new Function('e', 'window', 'showCircuitDebugger', 'setCircuitView',
+        scopeAfter(circuit, 'this._mediaStashHandler = e => {').slice(1, -1)).bind(host);
     const replay = new Function('pending', 'window', 'requestAnimationFrame',
         scopeAfter(circuit, 'replayPendingMedia (pending) {').slice(1, -1));
     const receive = new Function('e', 'window',
         scopeAfter(panel, '_onAsmRomReady (e) {').slice(1, -1));
     const debuggerPanel = {state: {}, _ownsCodeMedia: detail => detail?.codeRoute !== 'expired',
-        _onMediaLoad: ({detail}) => deliveries.push(detail)};
+        _onMediaLoad: ({detail}) => deliveries.push(detail), _runSketch: detail => deliveries.push(detail)};
     window.addEventListener('bw-asm-rom-ready', event => stash(event, window));
+    window.addEventListener('bw-machine-media-load', event => stashMedia(event, window, () => {}, () => {}));
     return {window, host, debuggerPanel, deliveries, stop: type => stop(type && {type}, window, () => {}),
         deliver: detail => receive.call(debuggerPanel, {detail}, window),
         queueReplay: () => replay(window.__bwPendingMedia, window, fn => frames.push(fn)),
@@ -116,6 +119,34 @@ for (const [label, launch] of [
         assert.equal(f.host.state.runMachineOnFlag, false);
     });
 }
+
+test('explicit Stop cancels a queued file load before the debugger opens', () => {
+    const f = deliveryFixture();
+    let cancellations = 0;
+    const detail = {bytes: Uint8Array.of(42), bootCompletion: {cancel: () => { cancellations++; }}};
+    f.window.dispatchEvent(new CustomEvent('bw-machine-media-load', {detail}));
+    f.queueReplay();
+    f.stop('bw-stop-all');
+    f.flush();
+    assert.equal(f.window.__bwPendingMedia, undefined);
+    assert.equal(cancellations, 1);
+});
+
+test('powering off retains the accepted media and its stop marker through event replay', () => {
+    const f = deliveryFixture();
+    const detail = {bytes: Uint8Array.of(42)};
+    f.window.dispatchEvent(new CustomEvent('bw-machine-media-load', {detail}));
+    const pending = f.window.__bwPendingMedia;
+    pending.claimed = true;
+    f.queueReplay();
+    f.stop('bw-power-off');
+    f.flush();
+    assert.equal(f.window.__bwPendingMedia, pending);
+    assert.equal(pending.stoppedAtRunToken, 2);
+    const replacement = {bytes: Uint8Array.of(43)};
+    f.window.dispatchEvent(new CustomEvent('bw-machine-media-load', {detail: replacement}));
+    assert.deepEqual(f.window.__bwPendingMedia, {type: 'media', detail: replacement});
+});
 
 test('Stop preserves the image already accepted by the debugger when the host replays its event', () => {
     const f = deliveryFixture();
@@ -168,4 +199,140 @@ test('a VM lifecycle stop leaves staged media for the explicit Stop action', () 
     assert.equal(f.window.__bwPendingMedia, pending);
     f.stop('bw-stop-all');
     assert.equal(f.window.__bwPendingMedia, undefined);
+});
+
+for (const [label, image] of [
+    ['Z80 ROM', {target: 'z80', rom: Uint8Array.of(42)}],
+    ['RISC-V image', {target: 'riscv32', format: 'riscv', image: {entry: 0}}],
+    ['firmware', {format: 'firmware', firmware: {text: ':00000001FF'}}]
+]) {
+    test(`reopening the debugger attaches a stopped ${label} paused`, () => {
+        const f = deliveryFixture();
+        const bootCompletion = {cancel: () => assert.fail('an accepted image was discarded')};
+        const detail = {...image, bootCompletion};
+        f.window.dispatchEvent(new CustomEvent('bw-asm-rom-ready', {detail}));
+        f.deliver(detail);
+        f.stop('bw-stop-all');
+        assert.equal(f.window.__bwPendingMedia.stoppedAtRunToken, 2);
+        // Model the new panel instance's empty delivery history.
+        f.debuggerPanel._lastAsmDetail = null;
+        f.deliver(detail);
+        assert.equal(f.deliveries.length, 2);
+        assert.equal(f.deliveries[0].startPaused, undefined);
+        assert.equal(f.deliveries[1].startPaused, true);
+        assert.equal(f.deliveries[1].bootCompletion, undefined);
+    });
+}
+
+function initialReplayFixture (pending = {type: 'asm', detail: {}, stoppedAtRunToken: 2}) {
+    const start = panel.indexOf('        const pending = window.__bwPendingMedia;', panel.indexOf('    componentDidMount () {'));
+    const end = panel.indexOf('        // The menu comes from bw-board', start);
+    const mount = new Function('window', panel.slice(start, end));
+    const sync = new Function('prevProps', 'initial',
+        scopeAfter(panel, 'syncProjectTokens (prevProps, initial) {').slice(1, -1));
+    let finish;
+    const replay = new Promise(resolve => { finish = resolve; });
+    const flags = [];
+    const stops = [];
+    const host = {
+        props: {runToken: 2},
+        _onAsmRomReady: () => replay,
+        _onMediaLoad: () => replay,
+        syncProjectTokens: sync,
+        onGreenFlag: () => flags.push(host.props.runToken),
+        onStop: () => {
+            host._stoppedRunToken = host.props.runToken;
+            stops.push(host.props.stopToken);
+        }
+    };
+    mount.call(host, {__bwPendingMedia: pending});
+    return {
+        flags, stops,
+        update (props) {
+            const previous = host.props;
+            host.props = {...previous, ...props};
+            sync.call(host, previous, false);
+        },
+        unmount () { host._initialMediaReplay = null; },
+        async finish () {
+            finish();
+            await replay;
+        }
+    };
+}
+
+test('the initial debugger replay ignores the stopped flag', async () => {
+    const f = initialReplayFixture();
+    await f.finish();
+    assert.deepEqual(f.flags, []);
+});
+
+test('flags clicked during initial media replay wait and only the latest starts the runner', async () => {
+    const f = initialReplayFixture();
+    f.update({runToken: 3});
+    f.update({runToken: 4});
+    assert.deepEqual(f.flags, []);
+    await f.finish();
+    assert.deepEqual(f.flags, [4]);
+    f.update({runToken: 5});
+    assert.deepEqual(f.flags, [4, 5]);
+});
+
+test('Stop reaches the debugger during initial media replay and cancels that flag', async () => {
+    const f = initialReplayFixture({type: 'media', detail: {}});
+    f.update({runToken: 3});
+    f.update({stopToken: 1});
+    assert.deepEqual(f.stops, [1]);
+    await f.finish();
+    assert.deepEqual(f.flags, []);
+});
+
+test('a fresh flag after Stop can still start once initial media replay finishes', async () => {
+    const f = initialReplayFixture();
+    f.update({runToken: 3, stopToken: 1});
+    f.update({runToken: 4});
+    assert.deepEqual(f.flags, []);
+    await f.finish();
+    assert.deepEqual(f.flags, [4]);
+});
+
+test('an unmounted debugger cannot replay a queued flag', async () => {
+    const f = initialReplayFixture();
+    f.update({runToken: 3});
+    assert.match(scopeAfter(panel, 'componentWillUnmount () {'), /this\._initialMediaReplay = null;/);
+    f.unmount();
+    await f.finish();
+    assert.deepEqual(f.flags, []);
+});
+
+test('the initial flag starts immediately when there is no media to replay', () => {
+    const f = initialReplayFixture(null);
+    assert.deepEqual(f.flags, [2]);
+});
+
+test('Stop in the debugger remembers the current image until explicit Run resumes it', async () => {
+    const f = deliveryFixture();
+    const detail = {format: 'firmware', firmware: {text: ':00000001FF'}};
+    f.window.__bwPendingMedia = {type: 'asm', detail, claimed: true};
+    const stop = new Function('window', scopeAfter(panel, '    onStop () {').slice(1, -1));
+    const signature = panel.indexOf('    async onStart (');
+    const brace = panel.indexOf(') {', signature) + 2;
+    const run = new Function('window', `return async function ${panel.slice(signature + '    async onStart '.length, brace)}${balancedFrom(panel, brace, '{', '}')}`)(f.window);
+    const calls = [];
+    const runner = {stop: () => calls.push('stop'), resume: () => calls.push('resume'), state: () => ({})};
+    const host = {
+        _lastAsmDetail: detail, _runnerPromise: Promise.resolve(runner), props: {runToken: 4},
+        state: {runner, ui: {phase: 'running'}}, _invalidateHddDownload() {}, _cancelSessionImport() {},
+        releaseSamdButtons() {}, runner: () => host._runnerPromise,
+        _startRunner: async (_runner, options) => { calls.push(options); return {accepted: true}; },
+        _mountGuestTerminal() {}
+    };
+    stop.call(host, f.window);
+    assert.equal(f.window.__bwPendingMedia.stoppedAtRunToken, 4);
+    await run.call(host, {paused: true});
+    assert.equal(f.window.__bwPendingMedia.stoppedAtRunToken, 4);
+    host.state.ui.phase = 'paused';
+    await run.call(host);
+    assert.deepEqual(calls, ['stop', {paused: true}, 'resume']);
+    assert.equal(f.window.__bwPendingMedia.stoppedAtRunToken, undefined);
 });

@@ -311,7 +311,7 @@ function runnerLifecycle ({pauseAt, firmware = {name: 'test.bin', bytes: Uint8Ar
         const targetKind = 'labwired', bootMedia = null, labwiredBoardVariant = null;
         const esp32S040McuId = null, esp32s3Console = 'uart0';
         let board = null, target = null, session = null, symbols = null, destroyed = false;
-        let releaseEsp32S040Target = null;
+        let releaseEsp32S040Target = null, sourceDebug = null, espSerialInput = null;
         let engineNotes = [], serialLines = [], variableTable = [], pinTable = [], status = {};
         let sessionOperationOwner = {}, serialTerminal, serialEsc, terminalOutput, linuxProgressWatch;
         let imageProvenance, boardBaseNs, reverseCursor, blockOf, yieldOf;
@@ -323,7 +323,7 @@ function runnerLifecycle ({pauseAt, firmware = {name: 'test.bin', bytes: Uint8Ar
         const cancelCp2Recording = noop;
         const beginForwardBranch = () => ({accepted: true}), reverseContinue = {reset: noop};
         const resetEventBreakpointRuntime = noop, syncBreakpoints = noop, subscribeBreakpoints = () => noop;
-        const listBreakpoints = () => [];
+        const listBreakpoints = () => [], installSourceDebug = noop;
         const boardTimeBase = () => 0, schedule = () => {counts.scheduled++;}, unschedule = noop;
         const build = () => {counts.compiled++; throw new Error('unexpected compiler request');};
         const i8086ExecutionLifetime = {abort: noop}, i8086Execution = {release: noop};
@@ -634,7 +634,7 @@ const CircuitHost = new Function('applyBenchTemperature', 'advanceDebugPhase',
 }`)(() => {}, (_previous, phase) => ({next: phase, dispatch: false}), () => true, 250);
 const panelMethods = classMethods(panelClass, ['_teardownRunner', '_cancelSessionImport', '_startRunner',
     'onStart', 'onStop', 'runner', '_onMediaLoad', '_bootFromMedia', '_ownsCodeMedia', '_onAsmRomReady', '_runSketch']);
-const PanelHost = new Function(`return class { ${panelMethods} }`)();
+const PanelHost = new Function('MICROBIT_V2_LABWIRED_BOARD', `return class { ${panelMethods} }`)('board:microbit-v2');
 function panelHost (Panel = PanelHost) {
     const panel = new Panel();
     panel.state = {runner: null, ui: {phase: 'idle'}};
@@ -959,9 +959,10 @@ test('the checked host source connects exact owner, input and live video and rel
         node.expression.callee.property.name === 'releaseEsp32S040Input');
     assert.ok(releaseIndex >= 0, 'unmount unconditionally releases the S040 owner');
     assert.ok(statements.slice(0, releaseIndex).every(node => {
-        // Invalidating pending gallery loads and unsubscribing the RF failure watcher (a board change
-        // listener, circuit-rf-status.js) touch no runner either.
-        if (['this.galleryArtworkRequest = null;', 'this._galleryExampleRequest = null;', 'this._stopWatchingRf?.();']
+        // Invalidating pending gallery loads (a superseded Microtronic example too) and unsubscribing the
+        // RF failure watcher (a board change listener, circuit-rf-status.js) touch no runner either.
+        if (['this.galleryArtworkRequest = null;', 'this._galleryExampleRequest = null;', 'this._stopWatchingRf?.();',
+            'this._cancelMicrotronicExample?.();']
             .includes(generate(node, {comments: false}).code)) return true;
         const call = node.expression;
         return call?.type === 'CallExpression' && call.callee.type === 'MemberExpression' &&
@@ -982,23 +983,36 @@ function mediaBootFixture () {
     const config = {};
     const window = {__bwMachineExtracted: {kind: 'i8086', config}};
     const methods = panelMethods.replace("import('../../lib/bw-debug/i8086-media-hardware.js')", 'loadHardware()');
-    const Panel = new Function('window', 'confirmAsync', 'loadHardware', `return class { ${methods} }`)(
+    const Panel = new Function('window', 'confirmAsync', 'loadHardware', 'MICROBIT_V2_LABWIRED_BOARD', `return class { ${methods} }`)(
         window, () => {prompted.resolve(); return confirmation.promise;},
-        async () => ({isI8086Rom: () => true, i8086CanUseBreadboard: () => true}));
-    const panel = panelHost(Panel);
-    panel.props.vm = {runtime: {circuitBoard: board}};
+        async () => ({isI8086Rom: () => true, i8086CanUseBreadboard: () => true}), 'board:microbit-v2');
     const events = [];
     const images = [];
-    panel._createRunner = async () => {
-        const image = panel._bootMedia;
-        images.push(image);
-        return {
-            start: async () => events.push(`start:${image.name}`),
-            state: () => ({phase: 'running'}),
-            destroy: () => events.push(`destroy:${image.name}`)
+    const starts = [];
+    const makePanel = () => {
+        const panel = panelHost(Panel);
+        panel.props.vm = {runtime: {circuitBoard: board}};
+        panel._createRunner = async () => {
+            const image = panel._bootMedia;
+            images.push(image);
+            const runner = {
+                start: async options => {
+                    starts.push(options);
+                    panel.state.runner = runner;
+                    panel.state.ui.phase = options?.paused ? 'paused' : 'running';
+                    events.push(`start:${image.name}`);
+                },
+                state: () => ({phase: panel.state.ui.phase}),
+                stop: () => events.push(`stop:${image.name}`),
+                resume: () => events.push(`resume:${image.name}`),
+                destroy: () => events.push(`destroy:${image.name}`)
+            };
+            return runner;
         };
+        panel._mountGuestTerminal = () => {};
+        return panel;
     };
-    panel._mountGuestTerminal = () => {};
+    const panel = makePanel();
     const event = (name = 'old', kind = 'i8086', extra = {}) => ({detail: {
         kind, slotId: 'rom', name, bytes: Uint8Array.of(0x90), ...extra, bootCompletion: {
             resolve: () => events.push(`resolve:${name}`),
@@ -1006,8 +1020,48 @@ function mediaBootFixture () {
             cancel: () => events.push(`cancel:${name}`)
         }
     }});
-    return {panel, board, config, confirmation, prompted: prompted.promise, events, images, event};
+    return {panel, board, config, confirmation, prompted: prompted.promise, events, images, starts, event, window, makePanel};
 }
+
+test('a stopped file or preset attaches paused on a new panel without completing the original launch twice', async () => {
+    const f = mediaBootFixture();
+    const launchControl = {released: true};
+    const event = f.event('disk', 'z80', {launchControl});
+    const pending = {type: 'media', detail: event.detail};
+    f.window.__bwPendingMedia = pending;
+    await f.panel._onMediaLoad(event);
+    assert.equal(pending.claimed, true);
+    assert.deepEqual(f.starts, [{paused: false}]);
+    assert.deepEqual(f.events, ['start:disk', 'resolve:disk']);
+    f.panel.props.runToken = 7;
+    f.panel.onStop();
+    assert.equal(pending.stoppedAtRunToken, 7);
+
+    const reopened = f.makePanel();
+    await reopened._onMediaLoad({detail: event.detail});
+    await reopened._onMediaLoad({detail: event.detail});
+    assert.deepEqual(f.starts, [{paused: false}, {paused: true}]);
+    assert.deepEqual(f.events, ['start:disk', 'resolve:disk', 'stop:disk', 'start:disk']);
+    assert.equal(f.images[1].launchControl, null);
+    assert.equal(event.detail.launchControl, launchControl);
+    await reopened.onStart();
+    assert.equal(f.events.at(-1), 'resume:disk');
+    assert.equal(pending.stoppedAtRunToken, undefined);
+});
+
+test('Stop during a file boot removes the unfinished handoff', async () => {
+    const f = mediaBootFixture();
+    const event = f.event();
+    f.window.__bwPendingMedia = {type: 'media', detail: event.detail};
+    const load = f.panel._onMediaLoad(event);
+    await f.prompted;
+    f.panel.onStop();
+    f.confirmation.resolve(true);
+    await load;
+    assert.equal(f.window.__bwPendingMedia, undefined);
+    assert.deepEqual(f.events, ['cancel:old']);
+    assert.deepEqual(f.starts, []);
+});
 
 test('retiring the selected machine cancels its open 8086 confirmation', async () => {
     const f = mediaBootFixture();

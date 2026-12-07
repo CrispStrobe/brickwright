@@ -460,7 +460,7 @@ test('replacement can finish its own action while old snapshot completion stays 
 
 test('panel lifecycle source mounts the guard and mirrors only the existing tracked panel', () => {
     assert.match(panelSource, /componentDidMount \(\) \{\s*this\._hddDownloadMounted = true;/);
-    assert.match(panelSource, /componentWillUnmount \(\) \{\s*this\._hddDownloadMounted = false;/);
+    assert.match(panelSource, /componentWillUnmount \(\) \{(?:\s*this\.\w+ = [^;]+;)*?\s*this\._hddDownloadMounted = false;/);
     assert.equal(fs.readFileSync(new URL('../packages/scratch-gui/src/components/tw-pseudocode/debug-panel.jsx', import.meta.url), 'utf8'), panelSource);
 });
 

@@ -373,12 +373,11 @@ class DebugPanel extends React.Component {
      *  must boot TOGETHER so the CPU reads its reset vector from the
      *  real bytes, not from a zero-filled ROM it booted with earlier. */
     async _onMediaLoad (e) {
-        const completion = e.detail?.bootCompletion;
         try {
             const consumed = await this._bootFromMedia(e);
             const boot = this._mediaBoot;
             if (consumed && boot?.event === e) {
-                if (boot.isCurrent()) completion?.resolve();
+                if (boot.isCurrent()) boot.completion?.resolve();
                 else boot.cancel();
             }
         } catch (error) {
@@ -398,8 +397,8 @@ class DebugPanel extends React.Component {
             }
             // DOM dispatch does not await an async listener. Report failures
             // only to the manager request that is still active.
-            if (completion) {
-                completion.reject(error);
+            if (boot.completion) {
+                boot.completion.reject(error);
                 return;
             }
             throw error;
@@ -424,8 +423,13 @@ class DebugPanel extends React.Component {
         // A Z80 ROM or CP/M program from Code's SDCC or ACK build, an Eater cc65 ROM
         // or an ACK DOS .COM may carry its source map.
         const {romDebugInfo} = e.detail || {};
-        const {launchControl} = e.detail || {};
-        const worksheet = kind === 'eater6502' && e.detail?.taliRecovery;
+        const stashed = typeof window !== 'undefined' ? window.__bwPendingMedia : null;
+        const retained = stashed?.type === 'media' && stashed.detail === e.detail ? stashed : null;
+        const replayPaused = retained?.stoppedAtRunToken !== undefined;
+        // A stopped replay attaches the image without reopening the original launch request.
+        const launchControl = replayPaused ? null : e.detail?.launchControl;
+        const completion = replayPaused ? null : e.detail?.bootCompletion;
+        const worksheet = !replayPaused && kind === 'eater6502' && e.detail?.taliRecovery;
         // The boot runner releases its launch-control reference at attachment.
         const worksheetSignal = worksheet ? e.detail.taliRecoverySignal || launchControl?.signal : null;
         const worksheetOwner = worksheet ? e.detail.taliRecoveryIsCurrent || launchControl?.isCurrent : null;
@@ -437,7 +441,7 @@ class DebugPanel extends React.Component {
         const cancelLaunch = () => {
             if (!cancelled) {
                 cancelled = true;
-                e.detail?.bootCompletion?.cancel?.();
+                completion?.cancel?.();
             }
             return false;
         };
@@ -461,7 +465,7 @@ class DebugPanel extends React.Component {
         if (e.detail && e.detail === this._lastMediaDetail) return false;
         this._lastMediaDetail = e.detail || null;
         const vm = this.props?.vm;
-        const boot = {event: e, cancel: cancelLaunch, isCurrent: () =>
+        const boot = {event: e, completion, cancel: cancelLaunch, isCurrent: () =>
             this._mediaBoot === boot && !cancelled && this._lastMediaDetail === e.detail &&
             this.props?.vm === vm && this._ownsCodeMedia(e.detail) && ownsLaunch()};
         const previous = this._mediaBoot;
@@ -614,7 +618,7 @@ class DebugPanel extends React.Component {
         if (!boot.isCurrent() || this._runnerPromise !== owner) {
             return discardLaunch();
         }
-        const started = await this._startRunner(runner, {paused: nextKind === 'cp1' || e.detail.startPaused === true});
+        const started = await this._startRunner(runner, {paused: replayPaused || nextKind === 'cp1' || e.detail.startPaused === true});
         // The runner reports attachment failures in state() rather than
         // rejecting start(). Promote that failure to the media completion
         // promise before the manager closes or a dead screen is mirrored.
@@ -622,8 +626,9 @@ class DebugPanel extends React.Component {
             (started?.accepted === false && ['cancelled', 'destroyed'].includes(started.code))) {
             return discardLaunch();
         }
-        const bootState = e.detail?.bootCompletion || e.detail?.cpmDiskImage || i8086Hardware ? runner.state() : null;
-        if (bootState?.phase === 'error') {
+        const cpmBoot = !replayPaused && e.detail?.cpmDiskImage;
+        const bootState = retained || completion || cpmBoot || i8086Hardware ? runner.state() : null;
+        if ((completion || cpmBoot || i8086Hardware) && bootState?.phase === 'error') {
             throw new Error(bootState.message || 'The machine failed to attach');
         }
         // A machine that declares a screen widget (a source:'video' display in
@@ -734,6 +739,9 @@ class DebugPanel extends React.Component {
             const isCurrent = () => boot.isCurrent() && this._runnerPromise === owner;
             if (!await runTaliRecovery(runner, worksheet, isCurrent)) return discardLaunch();
         }
+        if (retained && bootState?.phase !== 'error' && window.__bwPendingMedia === retained && boot.isCurrent()) {
+            retained.claimed = true;
+        }
         return true;
     }
 
@@ -765,7 +773,9 @@ class DebugPanel extends React.Component {
         this._lastAsmDetail = e.detail || null;
         this._lastAsmDetailStopped = false;
         const pending = typeof window !== 'undefined' ? window.__bwPendingMedia : null;
-        if (pending?.type === 'asm' && pending.detail === this._lastAsmDetail) pending.claimed = true;
+        const isPending = pending?.type === 'asm' && pending.detail === this._lastAsmDetail;
+        if (isPending) pending.claimed = true;
+        const startPaused = isPending && pending.stoppedAtRunToken !== undefined;
         const {rom, target, slotId, profile, chips} = e.detail || {};
         // A local RV32IM build is a loadable {entry, segments} image, not a flat
         // ROM — boot it on the RISC-V bench through _onMediaLoad's riscvImage
@@ -778,7 +788,8 @@ class DebugPanel extends React.Component {
                 name: 'assembled RISC-V program', codeRoute: e.detail?.codeRoute,
                 // A hosted GCC build's source map (pseudocode-importer runCOnRiscv).
                 riscvDebugInfo: e.detail?.debugInfo || null, sourceBreakpoints: e.detail?.sourceBreakpoints || null,
-                keepCircuitView: e.detail?.keepCircuitView
+                keepCircuitView: e.detail?.keepCircuitView,
+                ...(startPaused && {startPaused})
             }});
         }
         // A compiled Arduino sketch (the C tab's ▶ Run sketch) is an Intel HEX
@@ -787,7 +798,9 @@ class DebugPanel extends React.Component {
         // 'firmware' is the same hand-off for any engine that runs an image
         // the page built elsewhere (N4: hosted ARM assembly on the STM32F030
         // light tier or rp2040js).
-        if (format === 'avr-sketch' || format === 'firmware') return this._runSketch(e.detail);
+        if (format === 'avr-sketch' || format === 'firmware') {
+            return this._runSketch(startPaused ? {...e.detail, startPaused, bootCompletion: undefined} : e.detail);
+        }
         if (!rom) return;
         return this._onMediaLoad({detail: {
             slotId: slotId || 'rom', bytes: rom,
@@ -813,7 +826,8 @@ class DebugPanel extends React.Component {
                 romDebugInfo: e.detail.debugInfo, sourceBreakpoints: e.detail.sourceBreakpoints || null
             } : {}),
             keepCircuitView: e.detail?.keepCircuitView,
-            bootCompletion: e.detail?.bootCompletion
+            bootCompletion: startPaused ? undefined : e.detail?.bootCompletion,
+            ...(startPaused && {startPaused})
         }});
     }
 
@@ -900,6 +914,7 @@ class DebugPanel extends React.Component {
         const pending = window.__bwPendingMedia;
         let pendingReplay = null;
         if (pending) {
+            this._initialMediaReplay = pending;
             pendingReplay = pending.type === 'asm'
                 ? this._onAsmRomReady({detail: pending.detail})
                 : this._onMediaLoad({detail: pending.detail});
@@ -910,13 +925,21 @@ class DebugPanel extends React.Component {
         // booted the extracted machine with an EMPTY ROM, won state.runner,
         // and put a black VDP on screen while the real program ran unseen.
         // _onMediaLoad awaits setState before constructing its runner. Do not
-        // let token auto-run race through that await and install a generic
-        // no-pin runner first.
-        if (pendingReplay) {
-            Promise.resolve(pendingReplay).then(() => this.syncProjectTokens({}, true));
-        } else {
+        // let either the initial token or a prop update start a runner
+        // before replay finishes. Stop still reaches the pending attachment.
+        const syncInitialRun = () => {
+            if (pending && this._initialMediaReplay !== pending) return;
+            this._initialMediaReplay = null;
+            const runToken = this.props.runToken || 0;
+            if (pending?.stoppedAtRunToken === runToken || this._stoppedRunToken === runToken) return;
             this.syncProjectTokens({}, true);
-        }
+        };
+        if (pendingReplay) {
+            Promise.resolve(pendingReplay).then(syncInitialRun, error => {
+                if (this._initialMediaReplay === pending) this._initialMediaReplay = null;
+                throw error;
+            });
+        } else syncInitialRun();
         // The menu comes from bw-board, not from a list duplicated here: it owns
         // which targets exist and what each one is called.
         import(/* webpackChunkName: "bw-debug-target-kinds" */ 'bw-board/target-kinds.js')
@@ -1184,7 +1207,7 @@ class DebugPanel extends React.Component {
             this._userFirmware = firmware;
             this._codeFirmware = Boolean(detail.codeRoute);
             this._codeFirmwareRoute = detail.codeRoute || null;
-            const started = this.onStart({isCurrent: boot.isCurrent, mediaBoot: boot});
+            const started = this.onStart({isCurrent: boot.isCurrent, mediaBoot: boot, paused: detail.startPaused});
             const owner = this._runnerPromise;
             const runner = await started;
             if (!boot.isCurrent()) {
@@ -1220,7 +1243,7 @@ class DebugPanel extends React.Component {
     }
 
     syncProjectTokens (prevProps, initial) {
-        if (this.props.runToken && (initial || this.props.runToken !== prevProps.runToken) &&
+        if (!this._initialMediaReplay && this.props.runToken && (initial || this.props.runToken !== prevProps.runToken) &&
             this.props.runMachineOnFlag !== false) {
             this.onGreenFlag();
         }
@@ -1274,9 +1297,10 @@ class DebugPanel extends React.Component {
 
     async onGreenFlag () {
         const stopGeneration = this._stopGeneration;
+        const runToken = this.props.runToken;
         const {runnerCompilesProjectBlocks, selectDebugTargetKind} = await import(
             /* webpackChunkName: "bw-debug" */ '../../lib/bw-debug/debug-runner.js');
-        if (stopGeneration !== this._stopGeneration) return;
+        if (stopGeneration !== this._stopGeneration || runToken !== this.props.runToken) return;
         const rt = this.props.vm && this.props.vm.runtime;
         const device = String((rt && rt.stc && rt.stc.device) || '').toLowerCase();
         const selectedKind = selectDebugTargetKind(device, this.state.kind);
@@ -1288,6 +1312,8 @@ class DebugPanel extends React.Component {
     }
 
     componentWillUnmount () {
+        this._initialMediaReplay = null;
+        this._stopGeneration = (this._stopGeneration || 0) + 1;
         this._hddDownloadMounted = false;
         const rt = this.props.vm && this.props.vm.runtime;
         if (rt && rt.off && this._onProjectChanged) rt.off('PROJECT_CHANGED', this._onProjectChanged);
@@ -1458,7 +1484,7 @@ class DebugPanel extends React.Component {
         }
     }
 
-    async onStart ({restart = false, isCurrent = () => true, mediaBoot = null} = {}) {
+    async onStart ({restart = false, isCurrent = () => true, mediaBoot = null, paused = false} = {}) {
         if (!isCurrent()) return false;
         if (restart) this._teardownRunner();
         this._invalidateHddDownload();
@@ -1474,9 +1500,9 @@ class DebugPanel extends React.Component {
         try {
             const runner = await pending;
             if (!ownsStart()) return false;
-            if (!restart && this.state.ui.phase === 'paused') runner.resume();
+            if (!paused && !restart && this.state.ui.phase === 'paused') runner.resume();
             else {
-                const started = await this._startRunner(runner);
+                const started = await this._startRunner(runner, paused ? {paused: true} : undefined);
                 if (!ownsStart() || started?.accepted === false) return false;
                 if (this.state.kind === 'labwired') this.mirrorRunnerDisplay(runner);
                 else if (!this._bootMedia && ['i8086', 'i80286', 'i80386'].includes(this.state.kind)) {
@@ -1486,7 +1512,11 @@ class DebugPanel extends React.Component {
                 this._mountGuestTerminal(runner, runner.state(), !this._bootMedia?.keepCircuitView,
                     Boolean(this._userFirmware?.focusController));
             }
-            return ownsStart() ? runner : false;
+            if (!ownsStart()) return false;
+            const retained = typeof window !== 'undefined' ? window.__bwPendingMedia : null;
+            const detail = retained?.type === 'asm' ? this._lastAsmDetail : this._lastMediaDetail;
+            if (!paused && retained && retained.detail === detail) delete retained.stoppedAtRunToken;
+            return runner;
         } catch (error) {
             if (!ownsStart()) return false;
             if (this.state.ui.phase === 'attaching') {
@@ -1913,10 +1943,17 @@ class DebugPanel extends React.Component {
     onPause () { if (this.state.runner) this.state.runner.pause(); }
     onStop () {
         const mediaBoot = this._mediaBoot;
+        this._stoppedRunToken = this.props.runToken || 0;
         this._stopGeneration = (this._stopGeneration || 0) + 1;
         this._firmwareRead = null;
         this._cancelSessionImport();
         this._lastAsmDetailStopped = true;
+        const pending = typeof window !== 'undefined' ? window.__bwPendingMedia : null;
+        const detail = pending?.type === 'asm' ? this._lastAsmDetail : this._lastMediaDetail;
+        if (pending && pending.detail === detail) {
+            if (pending.type === 'asm' || pending.claimed) pending.stoppedAtRunToken = this._stoppedRunToken;
+            else delete window.__bwPendingMedia;
+        }
         this._invalidateHddDownload();
         const microbitBasic = this.state.labwiredChip === MICROBIT_V2_LABWIRED_BOARD && this._userFirmware?.device === 'microbit';
         if (this._codeFirmware && (this._userFirmware?.clearOnStop || this.state.labwiredChip === PYBADGE_UART_SIM ||
