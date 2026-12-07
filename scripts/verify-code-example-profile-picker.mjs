@@ -180,14 +180,28 @@ try {
     await gallery.getByTestId('bw-catalog-language-filter').selectOption('asm');
     await gallery.getByTestId('bw-catalog-search').fill('Blink 0');
     const blink = gallery.getByTestId('bw-catalog-item').filter({hasText: 'Blink 0'});
+    const editor = page.getByTestId('bw-code-editor').locator('.cm-content');
+    const before = {machine: await machine.inputValue(), profile: await profile.inputValue(),
+        source: await editor.innerText()};
+    assert.ok(before.machine && before.machine !== 'arduino-uno', 'Blink 0 must require a machine switch');
+    await page.evaluate(() => {
+        window.__exampleProfileConfirmation = null;
+        window.__approveExampleMachineSwitch = false;
+    });
     await blink.click();
     await page.waitForFunction(() => /Blink 0.*switch from/i.test(window.__exampleProfileConfirmation || ''));
-    assert.equal(await machine.inputValue(), 'riscv32');
-    await page.evaluate(() => { window.__approveExampleMachineSwitch = true; });
+    assert.deepEqual({machine: await machine.inputValue(), profile: await profile.inputValue(),
+        source: await editor.innerText()}, before, 'cancelling the example preserves the current Code session');
+
+    await page.evaluate(() => {
+        window.__exampleProfileConfirmation = null;
+        window.__approveExampleMachineSwitch = true;
+    });
     await blink.click();
+    await page.waitForFunction(() => /Blink 0.*switch from/i.test(window.__exampleProfileConfirmation || ''));
     await page.waitForFunction(() => document.querySelector('[data-testid="bw-device-select"]')?.value === 'arduino-uno');
     assert.equal(await page.locator('[data-code-language-tab=asm]').getAttribute('aria-pressed'), 'true');
-    assert.match(await page.getByTestId('bw-code-editor').locator('.cm-content').innerText(), /PB0|PORTB|out/i);
+    assert.match(await editor.innerText(), /PB0|PORTB|out/i);
     console.log('Grouped examples, explicit variants, C profiles, Spectrum machine scope, offline CP/M and the cross-machine assembly example passed.');
 } finally {
     await browser.close();
