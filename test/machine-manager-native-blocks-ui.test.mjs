@@ -1265,3 +1265,58 @@ test('opening a Circuit example cancels the lesson still booting in Machines', a
         finishExample.resolve();
     }
 });
+
+test('a DOS package and Start 386 cancel each other when taking over Machines', async () => {
+    const MachineManager = await loadManager();
+    const {default: JSZip} = await import('jszip');
+    const zip = new JSZip();
+    zip.file('dosbox.conf', '[cpu]\ncputype=386\n[autoexec]\nimgmount c disk.img -t hdd -size 512,17,4,1\nboot -l c\n');
+    zip.file('disk.img', new Uint8Array(34816));
+    const bytes = await zip.generateAsync({type: 'arraybuffer', compression: 'STORE'});
+    const file = {name: 'disk.zip', size: bytes.byteLength, arrayBuffer: async () => bytes};
+    const packageStarted = Promise.withResolvers();
+    const calls = [];
+    const boots = [];
+    let closes = 0;
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store: createMemoryMachineStore(), preferredMachine: 'i80386', locale: 'en',
+            onRun: async (config, {signal}) => {
+                const gate = Promise.withResolvers();
+                const request = {signal, gate, package: Boolean(config.slots.hdd)};
+                calls.push(request);
+                if (request.package) packageStarted.resolve(request);
+                await gate.promise;
+                if (signal.aborted) return false;
+                boots.push(request);
+                return true;
+            },
+            onClose: () => { closes++; }
+        }));
+    });
+    const action = id => renderer.root.findByProps({'data-testid': id});
+    try {
+        act(() => action('bw-mm-dos-package').props.onChange({target: {files: [file]}}));
+        let first, packageRun, last;
+        act(() => { first = action('bw-mm-at-bios-run').props.onClick(); });
+        assert.equal(action('bw-mm-dos-package-run').props.disabled, false);
+        act(() => { packageRun = action('bw-mm-dos-package-run').props.onClick(); });
+        const packageRequest = await packageStarted.promise;
+        await act(async () => { calls[0].gate.resolve(); await first; });
+        assert.equal(calls[0].signal.aborted, true);
+        assert.deepEqual(boots, []);
+        assert.equal(action('bw-mm-at-bios-run').props.disabled, false);
+
+        act(() => { last = action('bw-mm-at-bios-run').props.onClick(); });
+        await act(async () => { packageRequest.gate.resolve(); await packageRun; });
+        assert.equal(packageRequest.signal.aborted, true);
+        assert.deepEqual(boots, []);
+        await act(async () => { calls[2].gate.resolve(); await last; });
+        assert.deepEqual(boots, [calls[2]]);
+        assert.equal(closes, 1);
+    } finally {
+        renderer.unmount();
+        calls.forEach(request => request.gate.resolve());
+    }
+});

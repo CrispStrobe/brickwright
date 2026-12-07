@@ -389,6 +389,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
         if (onClose) onClose(event);
     };
     const run = async (cfg, opts) => {
+        invalidateDosPackage();
         resetLaunch();
         const request = new AbortController();
         mediaLaunch.current = request;
@@ -436,6 +437,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     const runDosPackage = async () => {
         const owner = dosPackageOwner.current, file = owner.file, epoch = owner.epoch;
         if (!owner.mounted || owner.busy || !file) return;
+        resetLaunch();
         const current = () => owner.mounted && owner.epoch === epoch && owner.file === file;
         const request = new AbortController();
         owner.request = request;
@@ -562,6 +564,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     const lessonFloppyInput = React.useRef(null);
     // `cold`: the lesson's "Boot from scratch" config (no snapshot slot).
     const runLesson = async (lesson, cold = false, file) => {
+        invalidateDosPackage();
         resetLaunch();
         const title = lesson.config.title;
         const request = new AbortController();
@@ -928,7 +931,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                         data-testid="bw-mm-lesson-source">{lesson.sourceLabel}</a>
                                                 </div>
                                             </>} actions={<>
-                                                {group.path !== 'circuit' && <button onClick={() => {invalidateDosPackage(); return runLesson(lesson);}} style={primary}
+                                                {group.path !== 'circuit' && <button onClick={() => runLesson(lesson)} style={primary}
                                                     disabled={lessonBusy !== null || launching !== null}
                                                     data-testid="bw-mm-lesson-run">{lessonT(locale, 'lessons.run')}</button>}
                                                 {group.path !== 'functional' && canOpenExample && lesson.wiredExample &&
@@ -946,15 +949,12 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                             onChange={event => {
                                                                 const file = event.currentTarget.files?.[0];
                                                                 event.currentTarget.value = '';
-                                                                if (file) {
-                                                                    invalidateDosPackage();
-                                                                    runLesson(lesson, false, file);
-                                                                }
+                                                                if (file) runLesson(lesson, false, file);
                                                             }} />
                                                     </>
                                                 )}
                                                 {lesson.coldConfig && (
-                                                    <button onClick={() => {invalidateDosPackage(); return runLesson(lesson, true);}} style={btn}
+                                                    <button onClick={() => runLesson(lesson, true)} style={btn}
                                                         disabled={lessonBusy !== null || launching !== null}
                                                         data-testid="bw-mm-lesson-cold">{lesson.coldLabel}</button>
                                                 )}
@@ -967,7 +967,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                 {m.cpu?.variant ? ` · ${m.cpu.variant}` : ''}
                                             </>} actions={<>
                                                 <button disabled={launching !== null || lessonBusy !== null}
-                                                    onClick={() => {invalidateDosPackage(); return run(m);}} style={primary} data-testid="bw-mm-run">{t('run')}</button>
+                                                    onClick={() => run(m)} style={primary} data-testid="bw-mm-run">{t('run')}</button>
                                                 <button onClick={() => dup(m.id)} style={btn}>{t('dup')}</button>
                                                 <button onClick={() => del(m.id)} style={{...btn, color: '#b91c1c'}}>{t('del')}</button>
                                             </>}>
@@ -1396,7 +1396,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                         <MachineEntry title={t('localDos')} infoPrefix={infoPrefix}
                                             info={t('localDosInfo')}
                                             actions={<button disabled={launching !== null || lessonBusy !== null}
-                                                onClick={() => {invalidateDosPackage(); return runLocal();}} style={primary}
+                                                onClick={runLocal} style={primary}
                                                 data-testid="bw-mm-local-run">{t('bootDisk')}</button>}>
                                             <div style={fieldsStyle}>
                                                 <label>{t('diskImage')}{' '}
