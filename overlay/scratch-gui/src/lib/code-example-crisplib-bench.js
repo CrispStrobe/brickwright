@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {CRISP_BASIC_CIRCUIT_BINDINGS} from './crisplib-basic-bindings.js';
 
-// Each frontend runs the same five operations against the same physical nets.
+// Every frontend runs the same device checks against the same physical nets.
 export const peripheralFixtures = Object.freeze({
     gpio: 'crisplib-gpio-bench.json',
     pwm: 'crisplib-gpio-bench.json',
-    'bus-held': 'crisplib-i2c-bench.json',
+    'bus-held': 'crisplib-i2c-held-bench.json',
     motor: 'crisplib-motor-bench.json',
     pcf8574: 'crisplib-i2c-bench.json',
     hd44780: 'crisplib-i2c-bench.json',
@@ -13,8 +13,21 @@ export const peripheralFixtures = Object.freeze({
     mcp4725: 'crisplib-i2c-peripherals-bench.json',
     at24c02: 'crisplib-i2c-peripherals-bench.json',
     max7219: 'crisplib-max7219-bench.json',
-    mcp3008: 'crisplib-mcp3008-bench.json'
+    mcp3008: 'crisplib-mcp3008-bench.json',
+    bh1750: 'crisplib-i2c-sensors-bench.json',
+    as5600: 'crisplib-i2c-sensors-bench.json',
+    ssd1306: 'crisplib-i2c-sensors-bench.json',
+    bmp280: 'crisplib-i2c-sensors-bench.json',
+    servo: 'crisplib-servo-bench.json'
 });
+
+export const circuitStopChecks = Object.freeze([
+    ['pwm', 2, 5], ['pcf8574', 0.15, 0.16], ['ds3231', 0.15, 0.16], ['mcp3008', 0.15, 0.16],
+    ['bh1750', 0.15, 0.16], ['as5600', 0.15, 0.16], ['ssd1306', 0.15, 0.16],
+    ['bmp280', 0.15, 0.16], ['servo', 1, 1]
+]);
+
+export const circuitBudgetSource = '10 GOTO 10\n';
 
 const setup = (fn, ...args) => [fn, args, 0];
 const suites = [
@@ -80,6 +93,31 @@ const suites = [
         [25, [0, 1], 512, 'sample'], [25, [1, 1], 0, 'sample'], [25, [2, 1], 1023, 'sample'],
         [25, [3, 1], 767, 'sample'], [25, [7, 1], 1023, 'sample'],
         [25, [0, 0], 512, 'sample'], [25, [1, 0], 0, 'sample']
+    ]},
+    {id: 'bh1750', title: 'BH1750 ambient light sensor', checks: [
+        [26, [19, 18, 35], -3, 'check'], setup(26, 19, 18, 92), setup(27, 19, 18, 92),
+        [28, [0], 64, 'sample'], [28, [1], 156, 'sample'],
+        [27, [19, 18, 35], -3, 'check'], [28, [0], -1, 'check']
+    ]},
+    {id: 'as5600', title: 'AS5600 magnetic angle sensor', checks: [
+        [29, [19, 18, 5], -1, 'check'],
+        ...[3072, 3072, 32, 128, 3000].map((value, selector) => [29, [19, 18, selector], value, 'sample'])
+    ]},
+    {id: 'ssd1306', title: 'SSD1306 OLED', checks: [
+        [30, [19, 18, 61], -3, 'check'], setup(30, 19, 18, 60),
+        [31, [2450, 60, 1024, 17], -1, 'check'],
+        ...[24, 36, 66, 129].map((value, index) => setup(31, 2450, 60, 380 + index, value)),
+        setup(31, 2450, 60, 1023, 165)
+    ]},
+    {id: 'bmp280', title: 'BMP280 temperature and pressure', checks: [
+        [32, [19, 18, 118], -3, 'check'], [34, [0], -1, 'check'],
+        setup(32, 19, 18, 119), setup(33, 19, 18, 119),
+        [34, [0], 2750, 'sample'], [34, [1], 9876, 'sample'],
+        [33, [19, 18, 118], -3, 'check'], [34, [1], -1, 'check']
+    ]},
+    {id: 'servo', title: 'RC servo', checks: [
+        setup(1, 9, 1), [35, [9, 3, 2], -1, 'check'],
+        setup(35, 9, 1, 20), setup(35, 9, 2, 35)
     ]}
 ];
 
@@ -118,9 +156,21 @@ const cowgol = {
     done: ['print("CIRCUIT OK"); print_nl();']
 };
 
-export function emCircuitBenchSource (language, bench, verify = false) {
+const stopLoop = {
+    'ack-basic': {open: ['FOR I%=1 TO 60'], close: ['NEXT I%']},
+    pascal: {open: ['  for iteration := 1 to 60 do begin'], close: ['  end;']},
+    logo: {open: ['  repeat 60 ['], close: ['  ]']},
+    cowgol: {open: ['var iteration: uint8 := 0;', 'while iteration < 60 loop'],
+        close: ['iteration := iteration + 1;', 'end loop;']}
+};
+
+export function emCircuitBenchSource (language, bench, verify = false, repeat = false) {
     const format = {'ack-basic': basic, pascal, logo, cowgol}[language];
     const lines = [...format.begin];
+    if (repeat) {
+        if (language === 'pascal') lines[2] = 'var result, iteration: integer;';
+        lines.push(...stopLoop[language].open);
+    }
     for (const {title, checks} of suites.filter(row => row.id === bench)) {
         lines.push(format.title(title));
         for (const [service, args, expected, mode] of checks) {
@@ -129,6 +179,7 @@ export function emCircuitBenchSource (language, bench, verify = false) {
             lines.push(...format.lines(input, expected, mode === 'sample' && !verify));
         }
     }
+    if (repeat) lines.push(...stopLoop[language].close);
     lines.push(...format.done);
     return format.finish ? format.finish(lines) : lines.join('\n') + '\n';
 }
@@ -163,12 +214,23 @@ result% = FNcllcdinit(lcdPins%, lcdAddress%, backlight%)`, true];
     case 23: return [`result% = FNclmatrixinit(spiPins%, ${a})`, true];
     case 24: return [`result% = FNclmatrixreg(spiPins%, ${a}, ${b})`, true];
     case 25: return [`result% = FNcladcread(spiPins%, ${a}, ${b})`, true];
+    case 26: return [`result% = FNcllightstart(${a * 128 + b}, ${c})`, true];
+    case 27: return [`lightLux% = FNcllightlux(${a * 128 + b}, ${c}): result% = 0: IF lightLux% < 0 THEN result% = lightLux%`, true];
+    case 28: return [`result% = -1: IF lightLux% >= 0 THEN result% = (lightLux% DIV ${a ? 256 : 1}) MOD 256`, true];
+    case 29: return [`result% = FNclangle(${a * 128 + b}, ${c})`, true];
+    case 30: return [`result% = FNcloledinit(${a * 128 + b}, ${c})`, true];
+    case 31: return [`result% = FNcloledput(${a}, ${b}, ${Math.floor(c / 128)}, ${c % 128}, ${d})`, true];
+    case 32: return [`result% = FNclbmpstart(${a * 128 + b}, ${c})`, true];
+    case 33: return [`result% = FNclbmpsample(${a * 128 + b}, ${c})`, true];
+    case 34: return [`result% = FNclbmpfield(${a})`, true];
+    case 35: return [`result% = FNclservo(${a}, ${b}, ${c})`, true];
     default: throw new Error('Unknown peripheral bench operation');
     }
 }
 
-export function crispBasicBenchSource (bench, verify = false) {
-    const lines = [];
+export function crispBasicBenchSource (bench, verify = false, repeat = false) {
+    const lines = bench === 'bmp280' ? ['clBmpReady%=0'] : [];
+    if (repeat) lines.push('FOR repeatCount%=1 TO 60');
     for (const {title, checks} of suites.filter(row => row.id === bench)) {
         lines.push(`REM ${title}`);
         for (const [service, args, expected, mode] of checks) {
@@ -182,6 +244,7 @@ export function crispBasicBenchSource (bench, verify = false) {
                 `IF result% <> ${expected} THEN ERROR 100, "Peripheral check failed"`);
         }
     }
+    if (repeat) lines.push('NEXT repeatCount%');
     const source = CRISP_BASIC_CIRCUIT_BINDINGS[bench === 'bus-held' ? 'pcf8574' : bench];
     lines.push('PRINT "CIRCUIT OK"', 'END', '', source, '');
     return lines.join('\n');
