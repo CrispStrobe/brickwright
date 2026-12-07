@@ -373,6 +373,9 @@ The Uno needs the CrispBASIC serial reply window at
 `1bcb6098dfb539820f9d2a2e3ab9875c168f4d7e` for the MPU6050 burst.
 The native builds use Pico SDK 2.2.0 and GNU Arm GCC 14.2.Rel1 or
 the pinned ACK Pico target from the preceding firmware fixtures.
+The full browser regression passed all 161 cases. The assembled
+editor opened each new sensor card from Circuit and retained its
+chosen source in Code.
 
 [Uno fixture](../overlay/scratch-gui/static/code-examples/crisplib-sensor-snapshots-bench.json) ·
 [Pico fixture](../overlay/scratch-gui/static/code-examples/crisplib-pico-sensor-snapshots-bench.json) ·
