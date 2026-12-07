@@ -36,3 +36,13 @@ staging previously invoked both share and Save As. The regression executes
 the production build and export handlers with a mocked native bridge.
 All 18 focused checks passed with the published tokenizer and ROM enabled
 on the pinned Board. Code JSX parsed and all five tracked mirrors match.
+
+Reconciled the Code profile with Brickwright main at 5cc2de321 and the latest
+Machines parent, using the existing Board pin 3fd7c9a9. The live test now uses
+the production Code worker in a separate Node thread. Its only platform shim
+loads the verified tokenizer glue from a temporary file URL in place of a
+browser blob URL. The worker keeps the source line on a compiler error and
+produces tapes that the shipping runner boots on the real Media Lab ROM.
+Removing the diagnostic line from the worker caused the new test to fail.
+All 29 focused tests passed, including the hosted assembler and SDCC cases.
+The Code JSX parsed and all five tracked mirrors match.

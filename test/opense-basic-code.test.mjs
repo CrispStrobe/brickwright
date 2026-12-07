@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {readFile, mkdtemp, writeFile, rm} from 'node:fs/promises';
+import {readFile, mkdtemp, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {pathToFileURL} from 'node:url';
+import {Worker as NodeWorker} from 'node:worker_threads';
 import {OPENSE_BASIC_PROFILE, compileOpenSeBasic} from '../overlay/scratch-gui/src/lib/bw-machines/opense-code.js';
 import {tokenizeOpenSeSource} from '../overlay/scratch-gui/src/lib/bw-lang/opense-tokenizer.js';
 import {basicProfileFor, codeLanguageRoutes} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
@@ -67,34 +67,60 @@ test('cancelling an OpenSE build terminates its owned worker', async t => {
     assert.equal(stopped, 1);
 });
 
-test('the published tokenizer and ROM run edited source through the shipping Spectrum runner', {
+test('the Code worker and published ROM run edited source through the shipping Spectrum runner', {
     skip: !process.env.BW_TEST_OPENSE_TOKENIZER && 'set BW_TEST_OPENSE_TOKENIZER=1 for the published tokenizer and ROM'
 }, async () => {
     const directory = await mkdtemp(join(tmpdir(), 'opense-code-test-'));
-    const oldWindow = globalThis.window;
+    const previousWindow = globalThis.window;
+    const previousWorker = globalThis.Worker;
+    const workers = [];
     globalThis.window = new EventTarget();
-    try {
-        const glueFile = join(directory, 'zmakebas.mjs');
-        const loadGlue = async bytes => {
-            await writeFile(glueFile, new Uint8Array(bytes));
-            return import(pathToFileURL(glueFile).href);
-        };
-        const item = libraryMedia.find(entry => entry.id === 'opense-basic');
-        const exitCode = process.exitCode;
-        try {
-            await assert.rejects(tokenizeOpenSeSource('99999 PRINT 42\n', {loadGlue}), {
-                line: 1, message: /line no\. out of range/i
-            });
-        } finally {
-            // Emscripten's Node dispatcher records the guest exit code.
-            process.exitCode = exitCode;
+    globalThis.Worker = class {
+        constructor (entry, options) {
+            assert.equal(options.type, 'module');
+            this.worker = new NodeWorker(`
+                const {parentPort, workerData} = require('node:worker_threads');
+                const {writeFileSync} = require('node:fs');
+                const {pathToFileURL} = require('node:url');
+                const scriptBytes = new WeakMap();
+                globalThis.Blob = class extends Blob {
+                    constructor (parts, options) {
+                        super(parts, options);
+                        scriptBytes.set(this, parts[0]);
+                    }
+                };
+                // Node cannot import blob: modules. Import the verified glue
+                // bytes from a private file URL inside the same worker.
+                URL.createObjectURL = blob => {
+                    writeFileSync(workerData.glue, new Uint8Array(scriptBytes.get(blob)));
+                    return pathToFileURL(workerData.glue).href;
+                };
+                URL.revokeObjectURL = () => {};
+                globalThis.self = {
+                    postMessage: (data, transfer) => parentPort.postMessage(data, transfer)
+                };
+                import(workerData.entry).then(() => {
+                    parentPort.on('message', data => self.onmessage({data}));
+                });
+            `, {eval: true, workerData: {entry: entry.href, glue: join(directory, 'zmakebas.mjs')}});
+            workers.push(this.worker);
+            this.worker.on('message', data => this.onmessage({data}));
+            this.worker.on('error', error => this.onerror(error));
         }
+        postMessage (data) { this.worker.postMessage(data); }
+        terminate () { this.worker.terminate(); }
+    };
+    try {
+        const item = libraryMedia.find(entry => entry.id === 'opense-basic');
+        await assert.rejects(compileOpenSeBasic('99999 PRINT 42\n'), {
+            line: 1, message: /line no\. out of range/i
+        });
         for (const [source, expected] of [
             [openSeBasicExample.source, 'SUMSQ=55'],
             [openSeBasicExample.source.replace('TO 5', 'TO 6'), 'SUMSQ=91'],
             ['20 PRINT 42\n', '42']
         ]) {
-            const tape = await tokenizeOpenSeSource(source, {loadGlue});
+            const tape = await compileOpenSeBasic(source);
             const {config, fetcher} = await readOpenSeMedia(item, [undefined, new File([tape], 'editor.tap')]);
             const launched = await runMachineConfig(config, {fetcher, autoLoadOpenSe: true, dispatch () {}});
             const runner = createDebugRunner({targetKind: launched.detail.kind,
@@ -113,8 +139,11 @@ test('the published tokenizer and ROM run edited source through the shipping Spe
             }
         }
     } finally {
-        if (oldWindow === undefined) delete globalThis.window;
-        else globalThis.window = oldWindow;
+        if (previousWindow === undefined) delete globalThis.window;
+        else globalThis.window = previousWindow;
+        if (previousWorker === undefined) delete globalThis.Worker;
+        else globalThis.Worker = previousWorker;
+        await Promise.all(workers.map(worker => worker.terminate()));
         await rm(directory, {recursive: true});
     }
 });
