@@ -726,6 +726,8 @@ class DebugPanel extends React.Component {
             (this._lastAsmDetailStopped || this._mediaBoot || this._runnerPromise || this.state.runner)) return false;
         this._lastAsmDetail = e.detail || null;
         this._lastAsmDetailStopped = false;
+        const pending = typeof window !== 'undefined' ? window.__bwPendingMedia : null;
+        if (pending?.type === 'asm' && pending.detail === this._lastAsmDetail) pending.claimed = true;
         const {rom, target, slotId, profile, chips} = e.detail || {};
         // A local RV32IM build is a loadable {entry, segments} image, not a flat
         // ROM — boot it on the RISC-V bench through _onMediaLoad's riscvImage
