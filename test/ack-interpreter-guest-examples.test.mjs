@@ -2,8 +2,11 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import test from 'node:test';
-import {ackActionPrefix, ackDiskImage, ackMachineConfig, ackRouteFor, compileAck} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
+import {ackActionPrefix, ackDiskImage, ackMachineConfig, ackRouteAvailable, ackRouteFor, compileAck} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
+import {ackWasmLanguagesByTarget} from '../overlay/scratch-gui/src/lib/bw-lang/ack-packaged-profiles.js';
 import {PDP11_DEVICE, readPdp11Disk, stagePdp11Program} from '../overlay/scratch-gui/src/lib/bw-lang/ack-pdp11.js';
+import {codeLanguageRoutes} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
+import {compilerMatrix} from '../overlay/scratch-gui/src/lib/bw-matrix/compiler-routes.js';
 import {examplesForCode, matchesCodeExampleScope} from '../overlay/scratch-gui/src/lib/code-example-library.js';
 import {ACK_EM_MODELS, executeAckEm} from '../overlay/scratch-gui/static/ack-em22/runtime.mjs';
 import createEmInterpreter from '../overlay/scratch-gui/static/ack-em22/stage-em-int.mjs';
@@ -43,7 +46,7 @@ const run = async (route, image) => {
         const {exitCode, stdout} = await runV7(stagePdp11Program(disk, image), 'bwrun');
         return {status: exitCode, stdout};
     }
-    if (platform === 'linux68k') {
+    if (route.format === 'elf') {
         const {exitCode, stderr, stdout} = await runLinux68k(image);
         assert.equal(stderr, '');
         return {status: exitCode, stdout};
@@ -72,9 +75,33 @@ const run = async (route, image) => {
     return {status, stdout: Buffer.concat(chunks).toString()};
 };
 
-for (const platform of [...Object.keys(ACK_EM_MODELS), 'emvm', 'pdpv7', 'linux68k', 'pc86']) {
+const linux68000Languages = ['c', 'pascal', 'modula2'];
+
+test('Linux 68000 profiles and gallery follow the bundled compiler capabilities', () => {
+    const target = 'linux68000';
+    const rows = compilerMatrix.filter(row => row.execution === 'Linux Motorola 68000 console');
+    assert.equal(rows.length, linux68000Languages.length);
+    assert.ok(rows.every(row => row.machine === 'None / In-app' && row.requirement === 'Packaged ACK WASM compiler'));
+    const matrixLabels = {c: 'ACK C', pascal: 'ACK Pascal', modula2: 'ACK Modula-2'};
+    for (const language of [...classic, 'fortran', 'occam', 'algol68', 'ack-em22', 'ack-em44']) {
+        const supported = linux68000Languages.includes(language) &&
+            (ackWasmLanguagesByTarget[target]?.includes(language) ?? false);
+        assert.equal(ackRouteAvailable(language, null, target), supported, language);
+        assert.equal(ackRouteAvailable(language, 'pybadge', target), false, language);
+        assert.equal(codeLanguageRoutes(language, null).some(route => route.id === `ack:${target}`), supported, language);
+        assert.equal(rows.find(row => row.label === matrixLabels[language])?.available() ?? false, supported, language);
+        const examples = examplesForCode.filter(example => example.routes?.includes(`ack:${target}`) &&
+            matchesCodeExampleScope(example, {machine: 'stage', language}));
+        assert.equal(examples.length, supported ? 12 : 0, language);
+    }
+});
+
+const platforms = [...Object.keys(ACK_EM_MODELS), 'emvm', 'pdpv7', 'linux68k', 'linux68000', 'pc86'];
+for (const platform of platforms) {
     const machine = {pdpv7: PDP11_DEVICE, pc86: 'i8086'}[platform] || 'stage';
-    const languages = ['emvm', 'pdpv7', 'pc86'].includes(platform) ? classic :
+    const languages = platform === 'linux68000' ?
+        linux68000Languages.filter(language => ackRouteAvailable(language, null, platform)) :
+        ['emvm', 'pdpv7', 'pc86'].includes(platform) ? classic :
         [...classic, 'fortran', 'occam', ...(platform === 'em22' ? [] : ['algol68'])];
     for (const language of languages) {
         test(`${platform} ${language} gallery listings run to completion with expected output`, {
@@ -83,7 +110,8 @@ for (const platform of [...Object.keys(ACK_EM_MODELS), 'emvm', 'pdpv7', 'linux68
             const route = ackRouteFor(language, machine === 'stage' ? null : machine, platform);
             assert.ok(route);
             const profile = `${ackActionPrefix(route, machine === 'stage' ? null : machine)}-run`;
-            const prefix = {linux68k: `${language}-ack-in-app-linux68k-`, pc86: `${language}-ack-i8086-pc86-`,
+            const prefix = {linux68k: `${language}-ack-in-app-linux68k-`,
+                linux68000: `${language}-ack-in-app-linux68000-`, pc86: `${language}-ack-i8086-pc86-`,
                 pdpv7: `${language}-ack-`}[platform] || `${language}-ack-in-app-check-${platform}-`;
             // The classic twelve lessons use this profile’s original interpreter. The standalone
             // Pascal provider has its own full-EM44 execution and gallery checks.

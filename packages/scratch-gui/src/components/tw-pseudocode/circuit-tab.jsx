@@ -3327,6 +3327,7 @@ class CircuitTab extends React.Component {
                 examplesError={examplesError}
                 currentDevice={stc && stc.device ? String(stc.device).toLowerCase() : null}
                 onLoadExample={this.loadExample}
+                onOpenCodeExamples={() => window.dispatchEvent(new CustomEvent('bw-open-circuit-code-examples'))}
                 onDismissError={() => this.setState({examplesError: null})}
             />
         );

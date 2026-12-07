@@ -112,6 +112,9 @@ question from whether the row agrees with the code.
 | ACK Fortran | None / In-app | Linux 68K console | Packaged ACK WASM compiler |
 | ACK Occam | None / In-app | Linux 68K console | Packaged ACK WASM compiler |
 | ACK Algol 68S | None / In-app | Linux 68K console | Packaged ACK WASM compiler |
+| ACK C | None / In-app | Linux Motorola 68000 console | Packaged ACK WASM compiler |
+| ACK Pascal | None / In-app | Linux Motorola 68000 console | Packaged ACK WASM compiler |
+| ACK Modula-2 | None / In-app | Linux Motorola 68000 console | Packaged ACK WASM compiler |
 | ACK C | FreeDOS 386 (DPMI) | DPMI .EXE | Packaged ACK WASM compiler · FreeDOS and CWSDPMI media |
 | ACK C | None / In-app | FreeDOS 386 (DPMI) | Packaged ACK WASM compiler · FreeDOS and CWSDPMI media |
 | ACK Pascal | FreeDOS 386 (DPMI) | DPMI .EXE | Packaged ACK WASM compiler · FreeDOS and CWSDPMI media |

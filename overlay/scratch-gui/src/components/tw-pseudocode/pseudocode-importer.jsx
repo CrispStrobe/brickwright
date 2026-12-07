@@ -8572,7 +8572,7 @@ ${pseudo}`;
             const image = format === 'img' ? ackDiskImage(bytes) : bytes;
             if (download) {
                 await downloadBlob(`ack-${route.platform}.${format}`, new Blob([image], {type: 'application/octet-stream'}));
-            } else if (['mcs51', 'linux68k', 'pdpv7'].includes(route.platform) || isAckEm(route.platform)) {
+            } else if (format === 'elf' || ['mcs51', 'pdpv7'].includes(route.platform) || isAckEm(route.platform)) {
                 const fullEm = (route.platform === 'em44' && Boolean(pascalProvider)) ||
                     (crispBasicEmTargets.includes(route.platform) && compiledBasicTarget(source) === route.platform);
                 await this.runAckConsole(fullEm ? {...route, fullEm} : route, image, build.signal, current);
@@ -8633,7 +8633,7 @@ ${pseudo}`;
                 const {stdout, exitCode} = await runAckPdp11(this._pdp11Disk, image, {signal});
                 publish(stdout);
                 status = exitCode;
-            } else if (route.platform === 'linux68k') {
+            } else if (ackArtifactFormat(route) === 'elf') {
                 const {stdout, stderr, exitCode} = await runLinux68kWorker(image, {signal});
                 publish(stdout);
                 publish(stderr);
@@ -11726,7 +11726,8 @@ ${document.code}` : document.code;
         const codeDevice = this.codeDevice();
         const cowgolTarget = this.state.lang === 'cowgol' && cowgolTargetForDevice(codeDevice);
         const cowgolNative = cowgolCompilerAvailable(cowgolTarget);
-        const compilerActionDisabled = this.state.busy || this.state.running || !this.activeCode().trim();
+        const compilerBusy = this.state.busy || this.state.running;
+        const compilerActionDisabled = compilerBusy || !this.activeCode().trim();
         const usesMacDevicePicker = typeof window !== 'undefined' && window.__TAURI__ && /^Mac/.test(navigator.platform);
         const ownedConsoleSource = Boolean(codeDocumentConversionRefusal(
             this.state.codeDocument, this.state.lang, this.activeCode()));
@@ -11843,7 +11844,8 @@ ${document.code}` : document.code;
                 <select title={label} aria-label={label} data-testid={`${id}-options`} value={choice.id}
                     onChange={event => this.setCodeActionPreference(stateKey, event.target.value)}
                     style={{position: 'absolute', insetBlock: 0, insetInlineEnd: 0, width: 24, opacity: 0, cursor: 'pointer'}}>
-                    {options.map(option => <option key={option.id} value={option.id} disabled={option.disabled}>{option.label}</option>)}
+                    {options.map(option => <option key={option.id} value={option.id}
+                        disabled={option.disabled && !option.selectableWhileDisabled}>{option.label}</option>)}
                 </select>
             </span>;
         };
@@ -12232,10 +12234,12 @@ ${document.code}` : document.code;
                         {pascalRefusal && <div data-overflow-action data-testid="bw-pascal-unavailable">{pascalRefusal}</div>}
                         {showAckProfiles && ackCodeRoutes.map(route => {
                             const id = ackActionPrefix(route, codeDevice);
-                            const disabled = compilerActionDisabled || Boolean(pascalDocument &&
+                            const refused = Boolean(pascalDocument &&
                                 pascalRouteRefusal(pascalDocument, codeDevice, route.platform, this.state.pascalC89Available));
+                            const disabled = compilerActionDisabled || refused;
                             return <React.Fragment key={route.platform}>
                                 <button type="button" data-code-action="run" data-testid={`${id}-run`}
+                                    data-code-action-selectable-while-disabled={!compilerBusy && !refused}
                                     style={actionBtn} disabled={disabled}
                                     onClick={() => this.runAck(false, route.device, route.platform)}>
                                     ▶ {ackProfileLabel(route, german ? 'de' : 'en')}
