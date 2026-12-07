@@ -17,7 +17,8 @@ const require = createRequire(import.meta.url);
 const basicRequire = createRequire(resolve(root, 'packages/crisp-basic/package.json'));
 const gui = resolve(root, 'overlay/scratch-gui');
 const libraries = ['gpio', 'pwm', 'motor', 'pcf8574', 'hd44780',
-    'ds3231', 'mcp4725', 'at24c02', 'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306', 'bmp280', 'servo'];
+    'ds3231', 'mcp4725', 'at24c02', 'max7219', 'mcp3008', 'bh1750', 'as5600', 'ssd1306', 'bmp280', 'servo',
+    'tcs34725', 'ina219', 'mpu6050', 'veml7700', 'sgp30'];
 const languages = ['ack-basic', 'crispbasic', 'logo', 'cowgol', 'pascal'];
 let server, browser, context, origin, page;
 const outbound = [];

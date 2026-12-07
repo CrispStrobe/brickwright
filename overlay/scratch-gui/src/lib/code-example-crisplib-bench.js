@@ -2,6 +2,14 @@
 import {CRISP_BASIC_CIRCUIT_BINDINGS} from './crisplib-basic-bindings.js';
 
 // Every frontend runs the same device checks against the same physical nets.
+const i2cSensorFixtures = Object.freeze({
+    tcs34725: 'crisplib-sensor-snapshots-bench.json',
+    ina219: 'crisplib-sensor-snapshots-bench.json',
+    mpu6050: 'crisplib-sensor-snapshots-bench.json',
+    veml7700: 'crisplib-sensor-snapshots-bench.json',
+    sgp30: 'crisplib-sensor-snapshots-bench.json'
+});
+
 export const peripheralFixtures = Object.freeze({
     gpio: 'crisplib-gpio-bench.json',
     pwm: 'crisplib-gpio-bench.json',
@@ -18,7 +26,8 @@ export const peripheralFixtures = Object.freeze({
     as5600: 'crisplib-i2c-sensors-bench.json',
     ssd1306: 'crisplib-i2c-sensors-bench.json',
     bmp280: 'crisplib-i2c-sensors-bench.json',
-    servo: 'crisplib-servo-bench.json'
+    servo: 'crisplib-servo-bench.json',
+    ...i2cSensorFixtures
 });
 
 export const circuitStopChecks = Object.freeze([
@@ -30,7 +39,23 @@ export const circuitStopChecks = Object.freeze([
 export const circuitBudgetSource = '10 GOTO 10\n';
 
 const setup = (fn, ...args) => [fn, args, 0];
+const sensorChecks = (kind, address, words) => [
+    [38, [0, 0], -1, 'check'],
+    ...(kind === 5 ? [] : [setup(36, 2450, address, kind)]),
+    setup(37, 2450, address, kind),
+    ...words.flatMap((word, field) => [[38, [field, 0], word & 255, 'sample'], [38, [field, 1], (word >> 8) & 255, 'sample']]),
+    [38, [words.length, 0], -1, 'check']
+];
+
 const suites = [
+    {id: 'tcs34725', comment: 'TCS34725 color sensor', checks: sensorChecks(1, 0x29, [50000, 256, 30219, 65535])},
+    {id: 'ina219', comment: 'INA219 shunt and bus voltage', checks: sensorChecks(2, 0x40, [-1250, 9602])},
+    {id: 'mpu6050', comment: 'MPU6050 motion sample', checks: [
+        ...sensorChecks(3, 0x68, [4096, -8192, 16384, 20400, -2620, 6550, 0]),
+        [37, [2450, 0x69, 3], -3, 'check'], [38, [0, 0], -1, 'check']
+    ]},
+    {id: 'veml7700', comment: 'VEML7700 light sensor', checks: sensorChecks(4, 0x10, [40000, 25600])},
+    {id: 'sgp30', comment: 'SGP30 raw gas readings', checks: sensorChecks(5, 0x58, [0x2600, 0x1a00])},
     {id: 'gpio', comment: 'Button and GPIO', checks: [
         setup(1, 13, 1), setup(1, 2, 2), [3, [2], 1, 'sample'],
         setup(2, 13, 1), setup(4, 10), [3, [2], 0, 'sample'], setup(2, 13, 0),
@@ -230,12 +255,17 @@ result% = FNcllcdinit(lcdPins%, lcdAddress%, backlight%)`, true];
     case 33: return [`result% = FNclbmpsample(${a * 128 + b}, ${c})`, true];
     case 34: return [`result% = FNclbmpfield(${a})`, true];
     case 35: return [`result% = FNclservo(${a}, ${b}, ${c})`, true];
+    case 36: return [`result% = FNclsensorinit(${a}, ${b}, ${c})`, true];
+    case 37: return [`result% = FNclsensorread(${a}, ${b}, ${c})`, true];
+    case 38: return [`result% = FNclsensorbyte(${a}, ${b})`, true];
     default: throw new Error('Unknown peripheral bench operation');
     }
 }
 
 export function crispBasicBenchSource (bench, verify = false, repeat = false) {
     const lines = bench === 'bmp280' ? ['clBmpReady%=0'] : [];
+    const sensor = Object.hasOwn(i2cSensorFixtures, bench);
+    if (sensor) lines.push('clSensorReady%=0:clSensorAllocated%=0');
     if (repeat) lines.push('FOR repeatCount%=1 TO 60');
     for (const {comment, checks} of suites.filter(row => row.id === bench)) {
         lines.push(`REM ${comment}`);
@@ -251,7 +281,7 @@ export function crispBasicBenchSource (bench, verify = false, repeat = false) {
         }
     }
     if (repeat) lines.push('NEXT repeatCount%');
-    const source = CRISP_BASIC_CIRCUIT_BINDINGS[bench === 'bus-held' ? 'pcf8574' : bench];
+    const source = CRISP_BASIC_CIRCUIT_BINDINGS[sensor ? 'sensors' : bench === 'bus-held' ? 'pcf8574' : bench];
     lines.push('PRINT "CIRCUIT OK"', 'END', '', source, '');
     return lines.join('\n');
 }
