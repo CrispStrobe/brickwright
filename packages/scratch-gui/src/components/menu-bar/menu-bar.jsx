@@ -900,20 +900,19 @@ class MenuBar extends React.Component {
                                         </MenuItem>
                                     </MenuSection>
                                 )}
-                                {this.props.activeTabIndex === 3 && (
+                                {this.props.activeTabIndex === 3 &&
+                                    (this.state.codeToBlocksAvailable || this.state.codeFromBlocksAvailable) && (
                                     <MenuSection>
-                                        <MenuItem
-                                            disabled={!this.state.codeToBlocksAvailable}
+                                        {this.state.codeToBlocksAvailable && <MenuItem
                                             onClick={() => this.handleCodeConversionAction('to-blocks')}
                                         >
                                             <FormattedMessage id="gui.menuBar.codeToBlocks" defaultMessage="Convert code to blocks" />
-                                        </MenuItem>
-                                        <MenuItem
-                                            disabled={!this.state.codeFromBlocksAvailable}
+                                        </MenuItem>}
+                                        {this.state.codeFromBlocksAvailable && <MenuItem
                                             onClick={() => this.handleCodeConversionAction('from-blocks')}
                                         >
                                             <FormattedMessage id="gui.menuBar.codeFromBlocks" defaultMessage="Generate code from blocks" />
-                                        </MenuItem>
+                                        </MenuItem>}
                                     </MenuSection>
                                 )}
                                 <DeletionRestorer>{(handleRestore, {restorable, deletedItem}) => (

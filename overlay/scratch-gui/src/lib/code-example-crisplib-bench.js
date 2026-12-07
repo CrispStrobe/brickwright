@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import {remapCrispLibArguments} from './code-example-crisplib-board.js';
 import {CRISP_BASIC_CIRCUIT_BINDINGS} from './crisplib-basic-bindings.js';
 
 // Every frontend runs the same device checks against the same physical nets.
@@ -31,7 +32,7 @@ export const peripheralFixtures = Object.freeze({
 });
 
 export const circuitStopChecks = Object.freeze([
-    ['pwm', 2, 5], ['pcf8574', 0.15, 0.16], ['ds3231', 0.15, 0.16], ['mcp3008', 0.15, 0.16],
+    ['pwm', 2, 16], ['pcf8574', 0.15, 0.16], ['ds3231', 0.15, 0.16], ['mcp3008', 0.15, 0.16],
     ['bh1750', 0.15, 0.16], ['as5600', 0.15, 0.16], ['ssd1306', 0.15, 0.16],
     ['bmp280', 0.15, 0.16], ['servo', 1, 1]
 ]);
@@ -185,7 +186,8 @@ const cowgol = {
 // Keep the 20 ms waveform in qualification, and give the gallery demo
 // enough time in each phase for the on and off states to be seen.
 const presentationChecks = (bench, checks, verify, repeat) =>
-    bench === 'pwm' && !verify && !repeat ? [setup(1, 13, 1), setup(6, 13, 25, 3200, 3)] : checks;
+    bench === 'pwm' && !verify ? [setup(1, 13, 1),
+        repeat ? setup(6, 13, 25, 800, 1) : setup(6, 13, 25, 3200, 3)] : checks;
 
 const stopLoop = {
     'ack-basic': {open: ['FOR I%=1 TO 60'], close: ['NEXT I%']},
@@ -195,7 +197,45 @@ const stopLoop = {
         close: ['iteration := iteration + 1;', 'end loop;']}
 };
 
-export function emCircuitBenchSource (language, bench, verify = false, repeat = false) {
+function ackLcdTextExample (device) {
+    const [scl, sda] = remapCrispLibArguments(device, 10, [19, 18]);
+    return `10 REM Write two lines on the HD44780
+20 SCL%=${scl}:SDA%=${sda}:ADDRESS%=39:BACKLIGHT%=0
+30 GOSUB 1000
+40 GOSUB 1100
+50 ROW%=0:COLUMN%=0:TEXT$="CRISP":GOSUB 1200
+60 ROW%=1:COLUMN%=2:TEXT$="OK":GOSUB 1200
+70 PRINT "CIRCUIT OK"
+80 END
+
+1000 REM Initialize LCD
+1010 OP%=10:A%=SCL%:B%=SDA%:C%=ADDRESS%:D%=BACKLIGHT%
+1020 GOSUB 2000
+1030 RETURN
+
+1100 REM Clear LCD
+1110 OP%=13:A%=0:B%=0:C%=0:D%=0:GOSUB 2000
+1120 RETURN
+
+1200 REM Write TEXT$ starting at ROW%, COLUMN%
+1210 OP%=11:A%=ROW%:B%=COLUMN%:C%=0:D%=0:GOSUB 2000
+1220 IF LEN(TEXT$)=0 THEN RETURN
+1230 FOR I%=1 TO LEN(TEXT$)
+1240 OP%=12:A%=ASC(MID$(TEXT$,I%,1)):B%=0:C%=0:D%=0
+1250 GOSUB 2000
+1260 NEXT I%
+1270 RETURN
+
+2000 CALL clbcircuit(OP%,A%,B%,C%,D%,RESULT%)
+2010 IF RESULT% <> 0 THEN 9000
+2020 RETURN
+9000 PRINT "LCD ERROR ";RESULT%
+9010 END
+`;
+}
+
+export function emCircuitBenchSource (language, bench, verify = false, repeat = false, device = 'arduino-uno') {
+    if (language === 'ack-basic' && bench === 'hd44780' && !verify && !repeat) return ackLcdTextExample(device);
     const format = {'ack-basic': basic, pascal, logo, cowgol}[language];
     const lines = [...format.begin];
     if (repeat) {
@@ -206,7 +246,7 @@ export function emCircuitBenchSource (language, bench, verify = false, repeat = 
         lines.push(format.comment(comment));
         for (const [service, args, expected, mode] of presentationChecks(bench, checks, verify, repeat)) {
             if (mode === 'check' && !verify) continue;
-            const input = [service, ...args, ...Array(4 - args.length).fill(0)];
+            const input = [service, ...remapCrispLibArguments(device, service, args), ...Array(4 - args.length).fill(0)];
             lines.push(...format.lines(input, expected, mode === 'sample' && !verify));
         }
     }
@@ -262,7 +302,26 @@ result% = FNcllcdinit(lcdPins%, lcdAddress%, backlight%)`, true];
     }
 }
 
-export function crispBasicBenchSource (bench, verify = false, repeat = false) {
+export function crispBasicBenchSource (bench, verify = false, repeat = false, device = 'arduino-uno') {
+    if (bench === 'hd44780' && !verify && !repeat) {
+        const [scl, sda] = remapCrispLibArguments(device, 10, [19, 18]);
+        return `REM Write two lines on the HD44780
+lcdPins% = ${scl * 256 + sda}: lcdAddress% = 39: backlight% = 0
+PROCcheck(FNcllcdinit(lcdPins%, lcdAddress%, backlight%))
+PROCcheck(FNcllcdclear(lcdPins%, lcdAddress%, backlight%))
+PROCcheck(FNcllcdseek(lcdPins%, lcdAddress%, backlight%, 0, 0))
+PROCcheck(FNcllcdtext(lcdPins%, lcdAddress%, backlight%, "CRISP"))
+PROCcheck(FNcllcdseek(lcdPins%, lcdAddress%, backlight%, 1, 2))
+PROCcheck(FNcllcdtext(lcdPins%, lcdAddress%, backlight%, "OK"))
+PRINT "CIRCUIT OK"
+END
+
+DEF PROCcheck(status%)
+IF status% THEN ERROR 100, "LCD error " + STR$(status%)
+ENDPROC
+
+${CRISP_BASIC_CIRCUIT_BINDINGS.hd44780}`;
+    }
     const lines = bench === 'bmp280' ? ['clBmpReady%=0'] : [];
     const sensor = Object.hasOwn(i2cSensorFixtures, bench);
     if (sensor) lines.push('clSensorReady%=0:clSensorAllocated%=0');
@@ -273,7 +332,7 @@ export function crispBasicBenchSource (bench, verify = false, repeat = false) {
             // Invalid raw GPIO raises a BASIC diagnostic. The runtime
             // qualification exercises it independently of the bench lesson.
             if (mode === 'check' && (!verify || service === 3)) continue;
-            const [operation, hasResult] = basicOperation(service, args, expected);
+            const [operation, hasResult] = basicOperation(service, remapCrispLibArguments(device, service, args), expected);
             lines.push(operation);
             if (!hasResult) continue;
             lines.push(mode === 'sample' && !verify ? 'PRINT ;result%' :

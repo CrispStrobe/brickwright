@@ -110,3 +110,26 @@ test('common Code actions use the current Microtronic program editor', () => {
     code.machineCodeRoot = {querySelector: () => ({disabled: true, click: () => assert.fail('disabled action ran')})};
     code.microtronicCodeControl('load');
 });
+
+test('green flag keeps Microtronic Code and wired CrispLib Circuit runs with their owners', () => {
+    const Code = new Function(`return class {${obtain(importer, 'runActiveCode = event => {')};};`)();
+    const calls = [];
+    const host = Object.assign(new Code(), {
+        props: {isVisible: true, vm: {runtime: {circuitBoard: {}}}},
+        state: {microtronicActive: true, lang: 'basic', codeDocument: {runtime: 'crisplib-circuit', lang: 'basic'}},
+        _ownsCrispLibCircuit: () => false,
+        runCrispLibCircuit: () => calls.push('CrispLib'),
+        microtronicCodeControl: action => calls.push(action)
+    });
+    const flag = editor => ({detail: {editor}, preventDefault: () => calls.push('claimed')});
+    host.runActiveCode(flag('code'));
+    assert.deepEqual(calls.splice(0), ['claimed', 'run']);
+
+    host.props.isVisible = false;
+    host.state.microtronicActive = false;
+    host.runActiveCode(flag('circuit'));
+    assert.deepEqual(calls, [], 'an unrelated Circuit leaves the previous CrispLib source idle');
+    host._ownsCrispLibCircuit = () => true;
+    host.runActiveCode(flag('circuit'));
+    assert.deepEqual(calls, ['claimed', 'CrispLib']);
+});
