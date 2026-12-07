@@ -296,6 +296,18 @@ test('a delayed bundled example does not replace a newer catalog selection', asy
     assert.match(editor.state.buffers.pseudocode, /catalog/);
 });
 
+test('machine history restores a parked CP1 circuit without selecting it', async () => {
+    const {editor} = fixture();
+    editor.publishAppliedDevice = () => {};
+    const data = {parts: [{id: 'parked', kind: 'kosmos-cp1'}], wires: []};
+    const loaded = [];
+    editor.applyMachineCircuit = async (circuit, options) => { loaded.push({circuit, syncTrainer: options.syncTrainer}); };
+    await editor.restoreMachineSnapshot({editor: {lang: 'pseudocode', buffers: {pseudocode: 'DEVICE Z80'},
+        cp1Active: false}, circuit: data, stc: {device: 'z80'}}, editor.props.vm);
+    assert.deepEqual(loaded, [{circuit: data, syncTrainer: false}]);
+    assert.equal(editor.state.cp1Active, false);
+});
+
 test('machine history skips a delayed circuit after the editor moves to another route', async () => {
     const ready = deferred(), circuit = deferred();
     const {editor, titles} = fixture();

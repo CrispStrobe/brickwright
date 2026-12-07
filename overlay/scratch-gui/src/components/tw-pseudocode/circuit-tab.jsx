@@ -1385,7 +1385,7 @@ class CircuitTab extends React.Component {
 
     /** Install a firmware's real bench before its image reaches the debugger. */
     async loadFirmwareCircuit (detail) {
-        const {data, onLoaded, onError, machineSwitch, isCurrent, galleryRequest} = detail || {};
+        const {data, onLoaded, onError, machineSwitch, isCurrent, galleryRequest, syncTrainer = true} = detail || {};
         const request = this._firmwareCircuitRequest = {};
         const current = () => this._firmwareCircuitRequest === request && isCurrent?.() !== false;
         const checkCurrent = () => {
@@ -1434,7 +1434,7 @@ class CircuitTab extends React.Component {
                     if (record !== null) localStorage.setItem('bw-circuit-autosave', record);
                     localStorage.setItem('bw-circuit-file-loaded', '1');
                 } catch { /* storage unavailable */ }
-                if (this.activateCp1Circuit(data)) this.showControllerDock();
+                if (syncTrainer && this.activateCp1Circuit(data)) this.showControllerDock();
             }
             if (typeof onLoaded === 'function') onLoaded(() => this.state.circuitData === installedCircuit);
         } catch (error) {
@@ -1771,8 +1771,16 @@ class CircuitTab extends React.Component {
 
     _onCardiacCodeSelection = event => {
         if (event.detail?.active) {
-            if (window.__bwMachineExtracted?.kind !== 'cardiac') this.activateCardiac();
-            else this.showCardiacController();
+            const active = window.__bwMachineExtracted;
+            const requestedPart = event.detail.partId;
+            const board = this.props.vm?.runtime?.circuitBoard;
+            const attached = requestedPart && board?.getParts?.().some(part =>
+                part.kind === 'cardiac' && part.id === requestedPart);
+            const partId = attached ? requestedPart : null;
+            if (active?.kind !== 'cardiac' || (requestedPart !== undefined &&
+                ((active.config?.partId ?? null) !== partId || (attached && this._cardiacAttachedBoard !== board)))) {
+                this.activateCardiac(partId);
+            } else this.showCardiacController();
             window.dispatchEvent(new CustomEvent('bw-cardiac-selected'));
             return;
         }
@@ -1915,11 +1923,16 @@ class CircuitTab extends React.Component {
         const active = window.__bwMachineExtracted;
         if (event.detail?.active) {
             if (active?.kind === 'cardiac') this._onCardiacCodeSelection({detail: {active: false}});
+            const restore = event.detail.restore === true;
+            if (active?.kind === 'cp1' && !restore) return;
+            const circuit = runtime?.circuitModel || this.state.circuit || this.state.circuitData;
             const suspended = this._cp1Suspended;
-            if (active?.kind === 'cp1' || !suspended) return;
-            const parts = this.state.circuit?.parts || this.state.circuitData?.parts;
+            if (restore || !suspended || !circuit?.parts?.some(part =>
+                part.kind === 'kosmos-cp1' && part.id === suspended.config.partId)) {
+                if (this.activateCp1Circuit(circuit)) this.showControllerDock();
+                return;
+            }
             this._cp1Suspended = null;
-            if (!parts?.some(part => part.kind === 'kosmos-cp1' && part.id === suspended.config.partId)) return;
             this._cp1NormalCore = runtime?.bwDeviceCore;
             if (runtime) runtime.bwDeviceCore = 'cp1';
             delete window.__bwPendingMedia;

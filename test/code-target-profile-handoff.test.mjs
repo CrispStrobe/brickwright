@@ -196,6 +196,30 @@ test('an ESP8266 machine switch requires consent and undo restores its Circuit a
     assert.deepEqual(runtime.circuitModel.toJSON().parts.map(part => part.id), ['led']);
 });
 
+test('undo of a CARDIAC machine switch reselects its restored circuit part', async () => {
+    const {editor, vm, window, events, history} = fixture({device: 'z80', code: c, realMachineHistory: true});
+    const circuit = {vcc: 5, parts: [{id: 'mounted-cardiac', kind: 'cardiac'}], wires: []};
+    const setCircuit = data => { vm.runtime.circuitModel = {toJSON: () => structuredClone(data)}; };
+    setCircuit(circuit);
+    editor.applyMachineCircuit = async data => { setCircuit(data); };
+    editor.setState({cardiacActive: true});
+    window.__bwMachineExtracted = {kind: 'cardiac', config: {partId: 'mounted-cardiac'}};
+    editor.leaveCardiac = () => {
+        delete window.__bwMachineExtracted;
+        editor.setState({cardiacActive: false});
+    };
+
+    await editor.setDevice('pico');
+    assert.equal(editor.codeDevice(), 'pico');
+    assert.deepEqual(vm.runtime.circuitModel.toJSON().parts, []);
+
+    await history[0].undo();
+    assert.equal(editor.activeCodeMachine(), 'cardiac');
+    assert.deepEqual(vm.runtime.circuitModel.toJSON(), circuit);
+    assert.deepEqual(events.find(event => event.type === 'bw-cardiac-code-selection').detail,
+        {active: true, partId: 'mounted-cardiac'});
+});
+
 test('machine history retires an example Controller layout and restores its inputs on undo', async () => {
     const {editor, vm, storage, history} = fixture({device: 'z80', code: c, dock: 'controller', realMachineHistory: true});
     const runtime = vm.runtime;

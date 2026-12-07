@@ -7063,13 +7063,15 @@ ${pseudo}`;
         const panel = runtime?.controllerPanel;
         const controller = withController && panel ? structuredClone(serializeControllerPanel(panel)) : undefined;
         const stc = runtime?.stc || null;
+        const trainer = this.state.cardiacActive && window.__bwMachineExtracted;
+        const cardiacPartId = trainer?.kind === 'cardiac' ? trainer.config?.partId ?? null : null;
         let cp1Workspace;
         if (withCp1) {
             try { cp1Workspace = localStorage.getItem('bw-cp1-workspace'); } catch { /* storage unavailable */ }
         }
         return {editor: Object.fromEntries(fields.map(field => [field, this.state[field]])), cp1Workspace,
             circuit: withCircuit ? structuredClone(circuit?.toJSON() || {vcc: 5, parts: [], wires: [], holeWires: []}) : undefined,
-            catalogExample: this._lastCatalogExample, controller,
+            catalogExample: this._lastCatalogExample, controller, cardiacPartId,
             stc: withController && stc ? {...stc} : stc, title: this.props.projectTitle};
     }
 
@@ -7087,7 +7089,7 @@ ${pseudo}`;
         await this.applyMachineCircuit(plan.removed, {isCurrent});
     }
 
-    applyMachineCircuit (data, {isCurrent, galleryRequest} = {}) {
+    applyMachineCircuit (data, {isCurrent, galleryRequest, syncTrainer = true} = {}) {
         return new Promise((resolve, reject) => {
             let timedOut = false;
             const timer = setTimeout(() => {
@@ -7095,7 +7097,7 @@ ${pseudo}`;
                 reject(new Error('Circuit Designer did not accept the machine change.'));
             }, 15000);
             window.dispatchEvent(new CustomEvent('bw-load-firmware-circuit', {detail: {
-                data, machineSwitch: true, galleryRequest, isCurrent: () => !timedOut && isCurrent?.() !== false,
+                data, machineSwitch: true, galleryRequest, syncTrainer, isCurrent: () => !timedOut && isCurrent?.() !== false,
                 onLoaded: ownsCircuit => { clearTimeout(timer); resolve(ownsCircuit); },
                 onError: error => { clearTimeout(timer); reject(error); }
             }}));
@@ -7114,13 +7116,7 @@ ${pseudo}`;
             await loadProjectPreservingHistory(vm, bytes);
             if (!isCurrent()) return;
         }
-        if (snapshot.cp1Workspace !== undefined) {
-            const key = 'bw-cp1-workspace';
-            if (snapshot.cp1Workspace === null) localStorage.removeItem(key);
-            else localStorage.setItem(key, snapshot.cp1Workspace);
-            window.dispatchEvent(new StorageEvent('storage', {key, newValue: snapshot.cp1Workspace}));
-        }
-        if (snapshot.circuit) await this.applyMachineCircuit(snapshot.circuit, {isCurrent});
+        if (snapshot.circuit) await this.applyMachineCircuit(snapshot.circuit, {isCurrent, syncTrainer: false});
         const previousPythonProfile = this.state.pythonRunProfile;
         if (!isCurrent() || !await this.applyCodeExamplePatch(request, {...snapshot.editor, output: null, status: ''})) return;
         const {pythonRunProfile} = snapshot.editor;
@@ -7140,9 +7136,20 @@ ${pseudo}`;
                 else localStorage.removeItem('bw-ctl-widgets');
             } catch { /* live panel already restored */ }
         }
+        if (snapshot.cp1Workspace !== undefined) {
+            const key = 'bw-cp1-workspace';
+            if (snapshot.cp1Workspace === null) localStorage.removeItem(key);
+            else localStorage.setItem(key, snapshot.cp1Workspace);
+            window.dispatchEvent(new StorageEvent('storage', {key, newValue: snapshot.cp1Workspace}));
+        }
         if (snapshot.editor.cardiacActive) {
-            window.dispatchEvent(new CustomEvent('bw-cardiac-code-selection', {detail: {active: true}}));
-        } else if (!snapshot.editor.cp1Active) {
+            window.dispatchEvent(new CustomEvent('bw-cardiac-code-selection', {
+                detail: {active: true, partId: snapshot.cardiacPartId}
+            }));
+        } else if (snapshot.editor.cp1Active) {
+            window.dispatchEvent(new CustomEvent('bw-cp1-code-selection', {detail: {active: true, restore: true}}));
+        } else {
+            this.leaveCp1();
             this.leaveCardiac();
             this.publishAppliedDevice(snapshot.stc);
         }
