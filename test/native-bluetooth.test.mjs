@@ -23,6 +23,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {resolve, dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {runInNewContext} from 'node:vm';
 import {balancedAfter} from './helpers/js-scope.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -3932,28 +3933,43 @@ describe('a scan that cannot start does not leave a dialog behind', () => {
 });
 
 describe('switching transport while connected is not a silent no-op', () => {
-    // The reported symptom was "set connection to Scratch Link, then connect —
-    // nothing happens". One way to get exactly that, with a working Scratch
-    // Link, is to have connected over Direct first: the guard saw a live
-    // connection and returned, logging only to a console no phone displays.
-    // Whether or not it was THE cause, a connect block that silently does
-    // nothing is wrong on its own terms — and both extensions that offer a
-    // transport menu had the identical guard, so both are checked.
     for (const [id, field] of [['legoboostunified', '_peripheral'], ['legopoweredup', '_hub']]) {
-        test(`${id} reconnects instead of returning on a changed transport`, () => {
-            const src = extensionSource(id);
-            // Either shape: `if (this.<field> && this.<field>.isConnected()) {…}`, or
-            // (legopoweredup since 61cce19) `if (this.<field>) { if (….isConnected() &&
-            // ….connectionType === …) return; …disconnect()… }`, read from connect().
-            const guard = src.match(new RegExp(
-                `if \\(this\\.${field} && this\\.${field}\\.isConnected\\(\\)\\) \\{([\\s\\S]*?)\\n        \\}`)) ||
-                src.match(new RegExp(`async connect\\(\\) \\{[\\s\\S]{0,200}?if \\(this\\.${field}\\) \\{` +
-                    `([\\s\\S]*?this\\.${field}\\.isConnected\\(\\)[\\s\\S]*?this\\.${field} = null;)`));
-            assert.ok(guard, `${id}: the already-connected guard is gone or reshaped — re-read this test`);
-            assert.match(guard[1], /_connectionType === this\._connectionType/,
-                `${id}: the guard must compare transports, not just "am I connected"`);
-            assert.match(guard[1], /disconnect\(\)/,
-                `${id}: a changed transport has to drop the old connection before reconnecting`);
+        test(`${id} retires the old connection before scanning on the new transport`, async () => {
+            const calls = [];
+            const scanBoundary = new Error('test stops at the replacement bridge scan');
+            const retired = Promise.withResolvers();
+            let extension;
+            const Scratch = {
+                extensions: {register: instance => { extension = instance; }},
+                fetch: async (url, {method}) => {
+                    calls.push([method, new URL(url).pathname]);
+                    throw scanBoundary;
+                }
+            };
+            runInNewContext(extensionSource(id), {Scratch}, {filename: `${id}/index.js`});
+            const connectedHub = {
+                _connectionType: 'ble',
+                isConnected: () => true,
+                disconnect: () => {
+                    calls.push('disconnect');
+                    return retired.promise;
+                }
+            };
+            extension[field] = connectedHub;
+            extension.setConnectionType({TYPE: 'ble'});
+            await extension.connect();
+            assert.equal(extension[field], connectedHub);
+            assert.deepEqual(calls, []);
+
+            extension.setConnectionType({TYPE: 'bridge'});
+            const reconnect = assert.rejects(extension.connect(), error => error === scanBoundary);
+            try {
+                assert.deepEqual(calls, ['disconnect'], 'the new transport waits for retirement');
+            } finally {
+                retired.resolve();
+                await reconnect;
+            }
+            assert.deepEqual(calls, ['disconnect', ['POST', '/scan']]);
         });
     }
 });
