@@ -183,6 +183,7 @@ test('the manual scanner subscribes before discovery and ignores another extensi
     assert.equal(scanner.state.scanning, false);
     assert.deepEqual(scanner.state.peripheralList, [{peripheralId: 'hub'}]);
     const view = readGui('components/connection-modal/scanning-step.jsx');
+    // gate-shapes-allow: the lazy part ends at the distinctive `) : props.scanning ? (`, which a nested ) cannot imitate.
     assert.match(view, /\{props\.peripheralList\.length > 0 \? \(\s*<div[^>]*peripheralTilePane[^>]*>[\s\S]*?\) : props\.scanning \? \(/);
     scanner.handleRefresh();
     assert.equal(scanner.state.scanning, true);

@@ -205,6 +205,7 @@ test('exported projects build and print 10673, 14736, Pascal 42 and Pascal 48', 
     for (const [name, source, expected] of CASES.filter(([name]) => name.includes('checksum') || name.includes('product'))) {
         const dir = path.join(work, name);
         await fs.writeFile(dir + '.zip', await translate(source));
+        // gate-shapes-allow: the host unzip, make and C compiler build the exported desktop project; that is what this qualifies.
         execFileSync('unzip', ['-q', dir + '.zip', '-d', dir]);
         execFileSync(process.env.MAKE || 'make', ['CC=' + (process.env.CC || 'clang')], {cwd: dir, stdio: 'pipe'});
         assert.equal(execFileSync(path.join(dir, 'app'), {cwd: dir, input: ''}).toString(), expected, name);

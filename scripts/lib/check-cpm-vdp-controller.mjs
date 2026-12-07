@@ -9,6 +9,7 @@ export async function checkCpmVdpController(vdp, {verifyDrive = false, failureIm
     await vdp.getByRole('combobox', {name: 'Machine type'}).selectOption('z80');
     await vdp.locator('[data-lesson-id="lesson-cpm-z80-vdp"]').getByTestId('bw-mm-lesson-run').click();
     const screen = vdp.getByTestId('bw-machine-canvas');
+    // gate-shapes-allow: synchronisation; the VDP text checks below read the canvas pixels, including text that must be gone.
     await screen.waitFor();
     const waitForVdpText = (value, atStart = false, present = true) => vdp.waitForFunction(({glyphs, length, atStart, present}) => {
         const screenCanvas = document.querySelector('[data-testid="bw-machine-canvas"]');
