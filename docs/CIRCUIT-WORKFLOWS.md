@@ -33,6 +33,19 @@ the pin or port that feeds the circuit. Look in **Controller** for device
 output and **Debugger** for execution state when the target supports it.
 See the [Code guide](CODE-WORKFLOWS.md) for source and profile switches.
 
+## Restart after a simulation error
+
+When Circuit shows **STOPPED — simulation error**, correct the control setting
+or wiring, then click the green flag. The local simulation restarts at time
+zero with that setting. Start a fresh meter or scope capture after it restarts.
+
+In **An oscillator that switches itself on and off**, the **big bypass** switch
+can cause a solver error. Turn the bypass off and click the green flag to
+restore the steady carrier and quiet earphone. Open **Meissner oscillator with
+comparator quench** to hear a circuit interrupt and restart its carrier.
+[Original oscillator lesson](../overlay/scratch-gui/examples/lab-meissner-squegg/intro.md)
+· [Comparator lesson](../overlay/scratch-gui/examples/lab-meissner-comparator-quench/intro.md)
+
 ## Capture a waveform you can repeat
 
 Open **RC low-pass filter on scope** to compare the input and the voltage
