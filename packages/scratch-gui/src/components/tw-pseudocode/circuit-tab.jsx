@@ -111,13 +111,11 @@ class PanelBoundary extends React.Component {
     }
 }
 
-// A dock SLOT: adopts the persistent debug-host DOM node. The DebugPanel
-// renders through ONE portal into ONE node that never changes identity —
-// docking moves the NODE between slots, so the runner survives the move
-// (owner requirement: '>>' must not reset a running session).
-const HostMount = ({host, style}) => (
+// Adopt a persistent portal host without remounting its designer or debugger.
+const HostMount = ({host, style, slot = 'debug'}) => (
     <div
-        data-debug-host-slot
+        data-bw-host-slot={slot}
+        data-debug-host-slot={slot === 'debug' || undefined}
         style={{display: 'flex', flexDirection: 'column', flex: '1 1 auto',
             minHeight: 0, minWidth: 0, ...style}}
         ref={el => { if (el && host && host.parentElement !== el) el.appendChild(host); }}
@@ -717,7 +715,16 @@ class CircuitTab extends React.Component {
 
     _findUndoButton = () => this._findHistoryButton('↶')
 
-    componentDidUpdate (prevProps, prevState) {
+    getSnapshotBeforeUpdate (prevProps, prevState) {
+        if (prevProps.isVisible === this.props.isVisible && prevState.debugDock === this.state.debugDock &&
+            prevState.showInStage === this.state.showInStage && prevState.rightPaneHidden === this.state.rightPaneHidden) {
+            return null;
+        }
+        const scroller = this._boxRef.current?.querySelector('[data-designer-main]');
+        return scroller?.clientWidth ? {scroller, left: scroller.scrollLeft, top: scroller.scrollTop} : null;
+    }
+
+    componentDidUpdate (prevProps, prevState, scrollSnapshot) {
         if (prevState.board !== this.state.board) this.watchActiveRfBoard();
         if (prevProps.isVisible !== this.props.isVisible || prevProps.locale !== this.props.locale ||
             prevState.panel !== this.state.panel) notifyEditorMenuActions();
@@ -806,6 +813,15 @@ class CircuitTab extends React.Component {
             this._stageHost.style.display =
                 (portalNow && this._portalRendered) || rightHere ? 'block' : 'none';
 
+        }
+        // Moving the portal host can clear an overflow element's scroll
+        // offset even though the canvas itself survives the dock change.
+        if (scrollSnapshot) this._designerScroll = scrollSnapshot;
+        const saved = this._designerScroll;
+        if (saved?.scroller.clientWidth) {
+            saved.scroller.scrollLeft = saved.left;
+            saved.scroller.scrollTop = saved.top;
+            this._designerScroll = null;
         }
     }
 
@@ -1087,6 +1103,15 @@ class CircuitTab extends React.Component {
             this._debugHost = el;
         }
         return this._debugHost;
+    }
+
+    _ensureDesignerHost () {
+        if (!this._designerHost) {
+            const el = document.createElement('div');
+            el.style.cssText = 'display:flex;flex-direction:column;flex:1 1 auto;min-height:0;min-width:0;';
+            this._designerHost = el;
+        }
+        return this._designerHost;
     }
 
     _ensureStageHost () {
@@ -3059,23 +3084,16 @@ class CircuitTab extends React.Component {
         // applies while portalled: on the dedicated Circuit tab, 'right'
         // keeps the designer beside the panel (below) and 'solo' falls back
         // to the instruments-column dock, so the designer stays reachable.
-        if (debuggerDock) {
+        const soloPane = debuggerDock ? ReactDOM.createPortal(
+            <div style={{...box, paddingTop: this._stageHost.parentElement?.hasAttribute('data-bw-circuit-stage-slot') ? 8 : 48}}
+                data-debugger-solo-pane>
+                <HostMount host={this._ensureDebugHost()} />
+            </div>, this._stageHost, 'solo-debugger-slot') : null;
+        if (debuggerDock && !Designer) {
             this._portalOn = true;
-            const solo = (
-                // paddingTop clears the stage-header row: the panel (and the
-                // no-code warning) rendered flush against the tab strip and
-                // read as misplaced (owner report, 2026-08-17 — and 7 hours
-                // before that).
-                <div style={{...box, overflow: 'auto', paddingTop: this._stageHost.parentElement?.hasAttribute('data-bw-circuit-stage-slot') ? 8 : 48}}
-                    data-debugger-solo-pane>
-                    <HostMount host={this._ensureDebugHost()} />
-                </div>
-            );
             this._portalRendered = true;
-            return [
-                ReactDOM.createPortal(solo, this._stageHost),
-                ReactDOM.createPortal(this.renderDebugPanel(true), this._ensureDebugHost(), 'debug-panel')
-            ];
+            return [soloPane,
+                ReactDOM.createPortal(this.renderDebugPanel(true), this._ensureDebugHost(), 'debug-panel')];
         }
         if (!Designer) {
             // Loading the circuit designer changes only the view. Keep the
@@ -3097,6 +3115,7 @@ class CircuitTab extends React.Component {
         const cp1ControllerDock = this.state.debugDock === 'controller' && ['cp1', 'cardiac', 'kim1'].includes(window.__bwMachineExtracted?.kind);
         const dock = this.state.debugDock === 'solo' || cp1ControllerDock ? 'top'
             : CIRCUIT_DOCKS.has(this.state.debugDock) ? this.state.debugDock : 'off';
+        const designerHost = this._ensureDesignerHost();
         const content = (
             <div ref={this._boxRef} style={box} onPointerDown={() => activateUndoSurface('circuit')}>
                 {/* The standalone-circuit invitation and the debugger hint used to render here
@@ -3207,8 +3226,8 @@ class CircuitTab extends React.Component {
                     // column in both the Code Blocks portal and the dedicated
                     // Circuit tab. The old visibility guard made “switch to
                     // debugger” a no-op whenever Circuit itself was active.
-                    debuggerOn={dock === 'top'}
-                    debuggerPanel={dock === 'top' ? <HostMount host={this._ensureDebugHost()} /> : null}
+                    debuggerOn={!debuggerDock && dock === 'top'}
+                    debuggerPanel={!debuggerDock && dock === 'top' ? <HostMount host={this._ensureDebugHost()} /> : null}
                     // The >> / << move buttons in the Designer's instruments
                     // debugger header (cui 526dc9b) are gated on this
                     // callback — without it they never rendered, and the
@@ -3242,10 +3261,18 @@ class CircuitTab extends React.Component {
             </div>
         );
         const panelPortal = ReactDOM.createPortal(
-            this.renderDebugPanel(), this._ensureDebugHost(), 'debug-panel');
+            this.renderDebugPanel(debuggerDock), this._ensureDebugHost(), 'debug-panel');
+        const designerPortal = ReactDOM.createPortal(content, designerHost, 'circuit-designer');
+        const designerSlot = <HostMount key="designer-slot" slot="designer" host={designerHost} />;
         if (this._portalOn) {
             this._portalRendered = true;
-            return [ReactDOM.createPortal(content, this._stageHost), panelPortal];
+            // Keep the designer's owner, board and camera alive under the
+            // hidden Circuit tab while the debugger occupies the right pane.
+            if (debuggerDock) return [designerSlot, soloPane, designerPortal, panelPortal];
+            return [ReactDOM.createPortal(
+                <HostMount slot="designer" host={designerHost} style={{height: '100%'}} />,
+                this._stageHost, 'stage-designer-slot'),
+                designerPortal, panelPortal];
         }
         // Dedicated Circuit tab, dock 'right': the panel lives in the REAL
         // right pane — the stage column beyond the movable splitter.
@@ -3263,7 +3290,7 @@ class CircuitTab extends React.Component {
                     </div>, host);
             }
         }
-        return [content, stagePane, panelPortal];
+        return [designerSlot, stagePane, designerPortal, panelPortal];
     }
 
     /** One DebugPanel instance, rendered through ONE portal into ONE

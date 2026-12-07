@@ -53,7 +53,7 @@ import {basicProfileFor, basicProfilesFor, basicProfileChoices, basicProfileComp
     picoBasicProfileForDialect, standaloneBasicDrafts, codeRunsInApp, gwBasicProfile, basicProfileName, basicProfileAvailable,
     codeProfileLanguages, codeProfileMachines, codeProfileMachineOptions, codeLanguageRoutes, compiledWasmDisplayFor,
     directCProfile, asmBenchLabel, javascriptProfiles, retroCodeTarget, ACK_BASIC_PROFILE, ackBasicAvailable, basicEditorLanguage} from '../../lib/bw-matrix/code-languages.js';
-import {lowerMachinePseudocode, machinePseudocodeProfileFor} from '../../lib/machine-pseudocode.js';
+import {lowerMachineBlockProject, lowerMachinePseudocode, machinePseudocodeProfileFor, nativeBenchBlocksDevice} from '../../lib/machine-pseudocode.js';
 import {readLocalCodeProgram} from '../../lib/bw-machines/local-code-program.js';
 import {libraryMedia, loadLibraryFloppy, loadPicoBasicFirmware, openLibraryMedia} from '../../lib/bw-machines/library-media.js';
 import {GPASCAL_ACTION, GPASCAL_ROM_SHA256, gPascalSource} from '../../lib/bw-machines/gpascal.js';
@@ -443,7 +443,7 @@ const L10N = {
         stWarn: w => `Loaded with warnings — ${w}`,
         foreverLoop: 'This project has a forever (game) loop, so it runs in the blocks — press the green flag to play it. For a text run, try an algorithmic example (quiz, operators, 2048, …).',
         cNote: 'C for the STC12 / 8051. Paste your own firmware and press ⇦ To blocks, or compile it to a .hex with stc-compiler.vercel.app. One 8051 gap to know: tone (set <buzzer> to N hz) has no STC12 driver yet — it compiles to a SILENT no-op on the 8051 (and on the Pico), with no error; only the Arduino/AVR build makes sound. On the 8086 the C compiles and runs locally (SmallerC + the in-browser assembler); drive the 8255’s pins with the port-I/O primitives bw_outb(port, value) and bw_inb(port) — cdecl, 16-bit args, caller cleans — the same ones the generated C uses. Keep scalar variables and parameters unsigned (word-wide), not unsigned char: reading a byte value makes SmallerC emit MOVZX, an 80386 instruction the 8086 assembler refuses.',
-        basicNote: 'BBC BASIC runs in CrispBASIC, the restricted browser build of R.T. Russell’s BBCSDL interpreter. Choose BBC BASIC Z80 for the retro machine, or the 6502/8086 profiles for those targets. VDU rendering supports text and basic drawing; full graphics compatibility, graphics queries, files, sound and source debugging are unavailable in CrispBASIC. Connect Circuit enables digital GPIO and simulated time on the active supported circuit; analog I/O, PWM and physical-board execution are unavailable. Conversion to blocks still supports only the reader’s documented subset. Multi-WHEN programs cannot be shown (BASIC is single-threaded).',
+        basicNote: 'BBC BASIC runs in CrispBASIC, the restricted browser build of R.T. Russell’s BBCSDL interpreter. Choose BBC BASIC Z80 for the retro machine, or the 6502/8086 profiles for those targets. VDU rendering supports text and basic drawing; full graphics compatibility, graphics queries, files, sound and source debugging are unavailable in CrispBASIC. Connect Circuit exposes digital GPIO, simulated time, and bounded I²C and SPI on supported circuits. CrispLib examples use these operations for timed pulses and external analog converters. Conversion to blocks still supports only the reader’s documented subset. Multi-WHEN programs cannot be shown (BASIC is single-threaded).',
         asmNote: 'Write assembly or view the compiled listing. Source mode: write per-device assembly and assemble+run — the 6502/Z80/8086 benches boot the image directly. TWO ASSEMBLERS, and which one runs is always in the status line: 8086 assembly is built IN THIS BROWSER (no network, MASM syntax), while 8051/6502/Z80/AVR go to the hosted toolchain. Listing mode: generated read-only evidence, linked locally for bundled 8051 targets and explicitly hosted for unsupported targets. To blocks: 8086 assembly that ▶ Run on 8086 produced reads back; anything else is refused by name, with a count.',
         asmLifted: n => `${n} assembly statement(s) read back into the dialect`,
         asmLiftRefused: (why, n) => `Not read back: ${why}${n ? ` (${n} statement(s) before it were)` : ''}`,
@@ -867,7 +867,7 @@ const L10N = {
         stWarn: w => `Mit Warnungen geladen — ${w}`,
         foreverLoop: 'Dieses Projekt hat eine Endlosschleife (Spiel), es läuft daher in den Blöcken — klicke die grüne Flagge zum Spielen. Für einen Text-Lauf nimm ein algorithmisches Beispiel (Quiz, Operatoren, 2048, …).',
         cNote: 'C für den STC12 / 8051. Eigene Firmware einfügen und „⇦ Zu Blöcken” drücken, oder auf stc-compiler.vercel.app zu .hex kompilieren. Eine 8051-Lücke: tone (set <buzzer> to N hz) hat noch keinen STC12-Treiber — es kompiliert auf dem 8051 (und dem Pico) zu einem STILLEN No-op, ohne Fehler; nur der Arduino/AVR-Build erzeugt Ton. Auf dem 8086 wird das C lokal kompiliert und ausgeführt (SmallerC + der In-Browser-Assembler); die Pins des 8255 werden mit den Port-I/O-Primitiven bw_outb(port, value) und bw_inb(port) angesteuert — cdecl, 16-Bit-Argumente, der Aufrufer räumt auf — dieselben, die das erzeugte C nutzt. Skalare Variablen und Parameter unsigned (wortbreit) halten, nicht unsigned char: das Lesen eines Byte-Werts lässt SmallerC MOVZX erzeugen, eine 80386-Instruktion, die der 8086-Assembler ablehnt.',
-        basicNote: 'BBC BASIC läuft in CrispBASIC, der eingeschränkten Browser-Version von R.T. Russells BBCSDL-Interpreter. Für die Retro-Maschine BBC BASIC Z80 wählen; 6502/8086 haben eigene Profile. Die VDU-Anzeige unterstützt Text und einfache Zeichnungen. Vollständige Grafikkompatibilität, Grafikabfragen, Dateien, Ton und Quelltext-Debugging sind in CrispBASIC nicht verfügbar. Schaltung verbinden ermöglicht digitale GPIOs und simulierte Zeit in der aktiven unterstützten Schaltung; analoge Ein-/Ausgabe, PWM und Ausführung auf physischer Hardware sind nicht verfügbar. Die Umwandlung in Blöcke unterstützt weiterhin nur die dokumentierte Teilmenge des Readers. Multi-WHEN-Programme werden nicht dargestellt (BASIC ist einzel-threaded).',
+        basicNote: 'BBC BASIC läuft in CrispBASIC, der eingeschränkten Browser-Version von R.T. Russells BBCSDL-Interpreter. Für die Retro-Maschine BBC BASIC Z80 wählen; 6502/8086 haben eigene Profile. Die VDU-Anzeige unterstützt Text und einfache Zeichnungen. Vollständige Grafikkompatibilität, Grafikabfragen, Dateien, Ton und Quelltext-Debugging sind in CrispBASIC nicht verfügbar. Schaltung verbinden stellt in unterstützten Schaltungen digitale GPIOs, simulierte Zeit sowie begrenzte I²C- und SPI-Übertragungen bereit. Die CrispLib-Beispiele verwenden diese Funktionen für zeitgesteuerte Impulse und externe Analogwandler. Die Umwandlung in Blöcke unterstützt weiterhin nur die dokumentierte Teilmenge des Readers. Multi-WHEN-Programme werden nicht dargestellt (BASIC ist einzel-threaded).',
         asmNote: 'Assembler schreiben oder kompiliertes Listing ansehen. Source-Modus: gerätespezifischen Assembler schreiben und assemblieren+ausführen — die 6502-/Z80-/8086-Werkbänke booten das Image direkt. ZWEI ASSEMBLER, und welcher lief, steht immer in der Statuszeile: 8086-Assembler wird IN DIESEM BROWSER gebaut (ohne Netz, MASM-Syntax), 8051/6502/Z80/AVR gehen an den gehosteten Dienst. Listing-Modus: erzeugter, schreibgeschützter Beleg, für gebündelte 8051-Ziele lokal gelinkt und für nicht unterstützte Ziele ausdrücklich gehostet. Zu Blöcken: 8086-Assembler, den ▶ Auf 8086 ausführen erzeugt hat, wird zurückgelesen; alles andere wird namentlich und gezählt abgelehnt.',
         asmLifted: n => `${n} Assembler-Anweisung(en) in den Dialekt zurückgelesen`,
         asmLiftRefused: (why, n) => `Nicht zurückgelesen: ${why}${n ? ` (${n} Anweisung(en) davor schon)` : ''}`,
@@ -1912,6 +1912,27 @@ class PseudocodeImporter extends React.Component {
     }
 
     runActiveCode = event => {
+        if (event.detail.editor === 'blocks') {
+            const vm = this.props.vm;
+            const runtime = vm?.runtime;
+            const stc = runtime?.stc;
+            const device = nativeBenchBlocksDevice(runtime);
+            if (!device) return;
+            const profile = machinePseudocodeProfileFor(device);
+            event.preventDefault();
+            if (this.state.busy) return;
+            this.publishBlocksRunError('');
+            if (!codeLanguageRoutes('pseudocode', device, this.codeProfileEnvironment())
+                .some(route => route.id === profile.id && route.available !== false)) {
+                this.publishBlocksRunError(pickLocale(this.props.locale) === 'de' ?
+                    'Der Compiler für diese Maschine ist nicht verfügbar.' :
+                    'The compiler for this machine is unavailable.');
+                return;
+            }
+            const readBlocks = () => this.props.vm === vm && runtime.stc === stc ? vm.toJSON() : '';
+            return device === 'z80' ? this.runCOnZ80(readBlocks) : this.runCOnRiscv('server', async snapshot =>
+                this.lowerBenchBlocks(snapshot, stc, device), readBlocks);
+        }
         if (!this.props.isVisible || this.state.cardiacActive || this.state.cp1Active || this.state.kim1Active) return;
         event.detail.editor = 'code';
         if (this.state.microtronicActive) {
@@ -1941,6 +1962,10 @@ class PseudocodeImporter extends React.Component {
             recordDiagnostic('code', 'green flag has no code route', {language: lang, machine: device || 'scratch-stage'});
         }
     };
+
+    publishBlocksRunError (message) {
+        window.dispatchEvent(new CustomEvent('bw-blocks-run-error', {detail: {vm: this.props.vm, message}}));
+    }
 
     updateCompactChrome = () => this.setState({compactChrome: document.body.classList.contains('bw-compact-chrome')});
 
@@ -5985,11 +6010,11 @@ ${pseudo}`;
             lowerMachinePseudocode((await this.lib()).default, source, 'riscv32'));
     }
 
-    async runCOnRiscv (forceRoute, sourceOverride) {
-        const readSource = sourceOverride === undefined ? () => this.state.buffers.c || '' : () => this.activeCode();
+    async runCOnRiscv (forceRoute, sourceOverride, readBlocks) {
+        const readSource = readBlocks || (sourceOverride === undefined ? () => this.state.buffers.c || '' : () => this.activeCode());
         const editorSource = readSource();
         if (!editorSource.trim()) { this.setState({status: this.L.runCRiscvEmpty}); return; }
-        const build = this.beginCodeCBuild(readSource);
+        const build = readBlocks ? this.beginCodeBuild(readSource) : this.beginCodeCBuild(readSource);
         if (!build) return;
         // `forceRoute` (from the "try the server" hint) overrides the picker.
         const route = typeof forceRoute === 'string' ? forceRoute : this.state.riscvCRoute;
@@ -6009,16 +6034,19 @@ ${pseudo}`;
             // the SERVER may still accept it — offer a one-click retry instead
             // of dead-ending on a subset limitation.
             const canRetryServer = route === 'browser' && e.reason === 'source' && !!RISCV_CC_ENDPOINT;
-            this.setState({busy: false, riscvCanRetryServer: canRetryServer,
-                status: e.reason === 'source'
+            const status = e.reason === 'source'
                     ? this.L.runCRiscvRefused(e.message)
-                    : this.L.runCRiscvUnavailable(e.message)});
+                    : this.L.runCRiscvUnavailable(e.message);
+            if (readBlocks) this.publishBlocksRunError(status);
+            this.setState({busy: false, riscvCanRetryServer: canRetryServer,
+                status});
             return;
         }
         if (!build.finish()) return;
         const detail = {rom: null, image: out.image, listing: null, target: 'riscv32',
             slotId: 'riscv', profile: 'riscv', format: 'riscv', codeRoute: this._codeRunRoute};
-        showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
+        if (readBlocks) detail.keepCircuitView = true;
+        else showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
             window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
         window.__bwPendingMedia = {type: 'asm', detail};
         window.dispatchEvent(new CustomEvent('bw-asm-rom-ready', {detail}));
@@ -6059,6 +6087,13 @@ ${pseudo}`;
         }};
     }
 
+    async lowerBenchBlocks (snapshot, stc, device, options) {
+        const SB3Creator = (await this.lib()).default;
+        const project = JSON.parse(snapshot);
+        project.stc = stc;
+        return lowerMachineBlockProject(new SB3Creator(), project, device, options);
+    }
+
     /**
      * ▶ Run C on Z80 (N1) — the C tab's route onto the Z80 bench.
      *
@@ -6069,14 +6104,15 @@ ${pseudo}`;
      * the bench, the latch LEDs and the debugger are the ones it already has.
      * Hosted, and says so: SDCC is GPL and does not ship in the page.
      */
-    async runCOnZ80 () {
-        const pseudocode = this.state.lang === 'pseudocode';
-        const readSource = pseudocode ? () => this.activeCode() : () => this.state.buffers.c || '';
+    async runCOnZ80 (eventOrBlocks) {
+        const readBlocks = typeof eventOrBlocks === 'function' ? eventOrBlocks : null;
+        const pseudocode = Boolean(readBlocks) || this.state.lang === 'pseudocode';
+        const readSource = readBlocks || (pseudocode ? () => this.activeCode() : () => this.state.buffers.c || '');
         const editorSource = readSource();
         if (!editorSource.trim()) { this.setState({status: this.L.runCRiscvEmpty}); return; }
-        const build = this.beginCodeCBuild(readSource);
+        const build = readBlocks ? this.beginCodeBuild(readSource) : this.beginCodeCBuild(readSource);
         if (!build) return;
-        const device = this.codeDevice();
+        const device = readBlocks ? 'z80' : this.codeDevice();
         const spectrum = isSpectrumAssemblyTarget(device);
         this.setState({busy: true, status: this.L.runCZ80Building, output: null});
         let out, wiredZ80Board, machineConfigZ80;
@@ -6096,8 +6132,12 @@ ${pseudo}`;
                     'Öffne zuerst ein Z80-Steckbrett-Beispiel mit einem Ausgangslatch an Port 0.' :
                     'Open a Z80 breadboard example with a port 0 output latch first.');
             }
-            const source = pseudocode ? lowerMachinePseudocode((await this.lib()).default, editorSource, 'z80',
-                {z80Ports: machineConfigZ80.ports}) : editorSource;
+            let source = editorSource;
+            if (pseudocode) {
+                const options = {z80Ports: machineConfigZ80.ports};
+                source = readBlocks ? await this.lowerBenchBlocks(editorSource, runtime.stc, device, options) :
+                    lowerMachinePseudocode((await this.lib()).default, editorSource, device, options);
+            }
             if (!build.current()) { build.finish(); return; }
             out = await this.hostedCompileC(source, 'z80', 'bin', 'c', {}, build.signal);
             if (!build.current()) { build.finish(); return; }
@@ -6119,16 +6159,16 @@ ${pseudo}`;
             if (!build.finish()) return;
             const message = e && e.message ? e.message : String(e);
             const transport = (e && e.name === 'TypeError') || /failed to fetch|network/i.test(message);
-            this.setState({busy: false, output: (e && e.log) || null,
-                status: transport ? this.L.runCZ80Unavailable(message) : this.L.runCZ80Refused(message)});
+            const status = transport ? this.L.runCZ80Unavailable(message) : this.L.runCZ80Refused(message);
+            if (readBlocks) this.publishBlocksRunError(status);
+            this.setState({busy: false, output: (e && e.log) || null, status});
             return;
         }
         if (!build.finish()) return;
         const rom = Uint8Array.from(atob(out.base64), c => c.charCodeAt(0));
         const detail = {rom, image: null, listing: null, target: 'z80', slotId: 'rom', profile: null, format: 'rom',
-            codeRoute: this._codeRunRoute, wiredZ80Board, machineConfigZ80, keepCircuitView: pseudocode};
-        if (pseudocode) setCircuitView({fullWidth: true, dock: 'off'});
-        else showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
+            codeRoute: this._codeRunRoute, wiredZ80Board, machineConfigZ80, keepCircuitView: pseudocode || Boolean(wiredZ80Board)};
+        if (!detail.keepCircuitView) showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
             window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
         window.__bwPendingMedia = {type: 'asm', detail};
         window.dispatchEvent(new CustomEvent('bw-asm-rom-ready', {detail}));
@@ -8501,6 +8541,44 @@ ${pseudo}`;
         }
     }
 
+    async runCrispLibCircuit () {
+        const {lang, busy, running, buffers} = this.state;
+        const source = this.activeCode();
+        const runtime = this.props.vm?.runtime;
+        const board = runtime?.circuitBoard;
+        if (busy || running || !source.trim() || !board) return;
+        if (lang === 'basic') return this.runCrispBasic(source, null, true);
+        if (![ACK_BASIC_PROFILE, 'pascal', 'logo', 'cowgol'].includes(lang)) return;
+
+        this._ackConsoleUnmirror?.();
+        const controller = new AbortController();
+        const matchesSource = (state = this.state) => this.props.vm?.runtime === runtime &&
+            state.buffers === buffers && state.lang === lang;
+        const build = {stopOnCodeStop: true, signal: controller.signal, abort: () => controller.abort(), matchesSource};
+        const current = (state = this.state) => !this._unmounted && !build.signal.aborted &&
+            this._libraryBuild === build && matchesSource(state) && runtime.circuitBoard === board;
+        this._libraryBuild = build;
+        this.setState({busy: true, output: null, status: this.L.stCompiling});
+        try {
+            const [{compileCircuitProgram}, {runAckCircuit}] = await Promise.all([
+                import('../../lib/bw-lang/compile-circuit-program.js'),
+                import('../../lib/bw-lang/ack-circuit.js')
+            ]);
+            if (!current()) return;
+            const image = await compileCircuitProgram(lang, source, {signal: build.signal});
+            if (!current()) return;
+            this.setState({status: /^de/i.test(this.props.locale || '') ?
+                'CrispLib läuft in der Schaltung.' : 'CrispLib is running in Circuit.'});
+            const {status, bytes} = await runAckCircuit('em44', image, {runtime, signal: build.signal});
+            if (current()) this.setState({output: new TextDecoder().decode(bytes),
+                status: status === 0 ? '' : this.L.stError(`EM exited with status ${status}`)});
+        } catch (error) {
+            if (current()) this.setState({status: this.L.stError(error.message)});
+        } finally {
+            this.finishLibraryBuild(build, current);
+        }
+    }
+
     async runAck (download = false, compilerDevice = this.codeDevice(), platform) {
         const {lang} = this.state;
         const device = this.codeDevice();
@@ -9025,11 +9103,11 @@ ${document.code}` : document.code;
         }
     }
 
-    async runCrispBasic (code, display = null) {
+    async runCrispBasic (code, display = null, connectCircuit = this.state.basicConnectCircuit) {
         if (this._unmounted || this._crispBasicRun || this._crispBasicReset || this.state.running) return;
         const epoch = this._crispBasicEpoch = (this._crispBasicEpoch || 0) + 1;
         const run = {source: code, filename: this.state.basicFilename || 'editor.bas', runner: null, cancelled: false};
-        const circuit = !display && this.state.basicConnectCircuit ? {runtime: this.props.vm?.runtime,
+        const circuit = !display && connectCircuit ? {runtime: this.props.vm?.runtime,
             ...(this.state.basicConnectCad ? {cad: true} : {})} : undefined;
         this._crispBasicRun = run;
         const owns = () => !this._unmounted && this._crispBasicRun === run;
@@ -10994,10 +11072,10 @@ ${document.code}` : document.code;
         );
     }
 
-    openFullCatalog (query = '') {
+    openFullCatalog () {
         this.loadCodeExampleLibrary();
         this.setState({showCatalogFull: true, catalogMachineFilter: '', catalogLanguageFilter: '',
-            catalogSurfaceFilters: [], catalogLimit: CATALOG_BATCH_SIZE, exampleFilter: query, catalogVariantKey: null,
+            catalogSurfaceFilters: [], catalogLimit: CATALOG_BATCH_SIZE, exampleFilter: '', catalogVariantKey: null,
             actionsOpen: false, quickExamplesOpen: false});
     }
 
@@ -12119,6 +12197,16 @@ ${document.code}` : document.code;
                                 ▶ {this.L.run} {pythonProfile ? `Python · ${pythonProfileLabel}` : dojs ? 'DOjS' : 'JavaScript'}
                             </button>
                         ) : null}
+                        {this.props.vm?.runtime?.circuitBoard &&
+                            ['basic', ACK_BASIC_PROFILE, 'pascal', 'logo', 'cowgol'].includes(this.state.lang) &&
+                            this.activeCode().trim() ? (
+                                <button data-code-action="run" data-code-explicit-run type="button"
+                                    onClick={() => this.runCrispLibCircuit()} disabled={this.state.busy || this.state.running}
+                                    data-testid={menu ? "bw-crisplib-circuit-run-menu" : "bw-crisplib-circuit-run"}
+                                    style={actionBtn}>
+                                    ▶ {german ? 'In der Schaltung ausführen' : 'Run in Circuit'}
+                                </button>
+                            ) : null}
                         {this.state.codeSessionRunning || this._libraryBuild?.stopOnCodeStop ? (
                             <button data-code-action="stop" type="button" onClick={this._onStopCodeRun}
                                 data-testid={menu ? "bw-code-stop-menu" : "bw-code-stop"} style={actionBtn}>
@@ -12545,9 +12633,9 @@ ${document.code}` : document.code;
                 {german ? 'Anderen Modus zulassen' : 'Allow a different mode'}
             </button>
         </>;
-        const renderLanguages = menu => (
+        const renderLanguages = (menu, compact = false) => (
             <React.Fragment>
-                    {languageRows.filter(([l]) => languageAvailable(l) && (menu || narrowLanguages.has(l))).map(([l, label]) => {
+                    {languageRows.filter(([l]) => languageAvailable(l) && (menu || (compact ? activeTab === l : narrowLanguages.has(l)))).map(([l, label]) => {
                         const active = !this.state.cp1Active && !this.state.cardiacActive && !this.state.kim1Active && !this.state.microtronicActive && activeTab === l;
                         return (
                             <button key={l} type="button" aria-pressed={active} onClick={() => openLanguageTab(l)}
@@ -12588,7 +12676,7 @@ ${document.code}` : document.code;
                         if (!machine && !codeDevice) hidden.push(['cp1', 'CP1', this.L.cp1Language, () => this.setDevice('kosmos-cp1')]);
                         if (!machine && !codeDevice) hidden.push(['cardiac', 'CARDIAC', this.L.cardiacLanguage, () => this.openCardiacLanguage()]);
                         const narrowOverflow = menu ? [] : languageRows.filter(([l]) =>
-                            languageAvailable(l) && !narrowLanguages.has(l))
+                            languageAvailable(l) && (compact ? l !== activeTab : !narrowLanguages.has(l)))
                             .map(([l, label]) => [l, label, LANG_LABEL[l], () => openLanguageTab(l)]);
                         if (!hidden.length && !narrowOverflow.length && !unavailableLanguages.length) return null;
                         if (menu) return <>{hidden.map(([language, label, name, open]) =>
@@ -12712,7 +12800,7 @@ ${document.code}` : document.code;
                     otherMachine: true})) : [];
         const profileKind = !machine && language === 'sql' ? 'sql' : hasBasicOptions ? 'basic' : !machine && pythonProfile ? 'python' : hasAsmOptions ? 'asm' :
             !machine && (['c', 'javascript', 'cowgol'].includes(language) ||
-                isAckSourceLanguage(language) || (!['basic', 'pseudocode'].includes(language) && primary.run.length > 0)) ?
+                isAckSourceLanguage(language) || (language !== 'basic' && primary.run.length > 0)) ?
                 language : null;
         const profileName = {basic: 'BASIC', asm: 'ASM', python: 'Python', c: 'C', javascript: 'JavaScript'}[profileKind] ||
             LANG_LABEL[profileKind];
@@ -12723,11 +12811,11 @@ ${document.code}` : document.code;
                 style={menu ? undefined : {display: 'flex', flexWrap: 'wrap', gap: hasAsmOptions ? 8 : 16, padding: '6px 12px',
                     background: '#f8fafc', border: '1px solid #e2e8f0', borderTop: 'none', fontSize: 13, alignItems: 'center'}}>
                 {fields}
-                {!(menu && compactCode) && <button type="button" onClick={() => this.setState({[collapseKey]: !menu})}
+                <button type="button" onClick={() => this.setState({[collapseKey]: !menu})}
                     aria-label={german ? `${profileName}-Optionen ${menu ? 'einblenden' : 'ausblenden'}` :
                         `${menu ? 'Show' : 'Hide'} ${profileName} options row`}>
                     {menu ? (german ? 'Optionsleiste einblenden' : 'Show options row') : '×'}
-                </button>}
+                </button>
             </div>
         );
         const renderProfileChoices = (profiles, onCurrentMachine, option, override) => {
@@ -13041,7 +13129,7 @@ ${document.code}` : document.code;
                 </label>}
             </>;
         })();
-        const profileInMenu = compactCode || this.state[collapseKey];
+        const profileInMenu = Boolean(this.state[collapseKey]);
         const profileOptions = profileKind && renderProfileOptions(profileInMenu,
             hasBasicOptions ? renderBasicOptions() : hasAsmOptions ? renderAsmOptions(profileInMenu) :
                 profileKind === 'python' ? renderPythonOptions() :
@@ -13071,6 +13159,7 @@ ${document.code}` : document.code;
         const onEditorChange = text => this.setActiveCode(language === 'pascal' ?
             applyPascalEditorText(authoredText, text) : text);
         const compactTools = <div data-code-max-tools>
+            {renderLanguages(false, true)}
             {toolbarActions}
             {renderCodeExamplePicker(true)}
             {codeTools}
