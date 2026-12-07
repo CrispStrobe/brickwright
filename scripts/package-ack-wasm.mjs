@@ -70,16 +70,19 @@ function codeProfiles (manifest) {
 export async function extractAckRelease (release, revision, destination) {
     assert.match(revision, revisionPattern, 'Specify the complete ACK release revision');
     const names = ['ack-wasm.zip', 'manifest.json', 'build-receipt.json'];
+    const pascalReceipts = ['pascal-em44.json', 'pascal-provider.json'];
     const checksums = (await readFile(join(release, 'SHA256SUMS'), 'utf8')).trimEnd().split(/\r?\n/);
     const entries = checksums.map(line => {
         const match = /^([a-f0-9]{64}) [ *](.+)$/.exec(line);
         assert.ok(match, 'Invalid ACK release checksum entry');
         return [match[2], match[1]];
     });
-    assert.deepEqual(entries.map(([name]) => name).sort(), [...names].sort());
+    const releaseNames = entries.map(([name]) => name).sort();
+    const verifiedNames = releaseNames.length === names.length ? names : [...names, ...pascalReceipts];
+    assert.deepEqual(releaseNames, [...verifiedNames].sort());
     const expected = new Map(entries);
     const verified = {};
-    for (const name of names) {
+    for (const name of verifiedNames) {
         const bytes = await readFile(join(release, name));
         assert.equal(digest(bytes), expected.get(name), name);
         verified[name] = bytes;

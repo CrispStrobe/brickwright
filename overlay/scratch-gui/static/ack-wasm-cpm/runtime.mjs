@@ -23,13 +23,150 @@ function manifestError(message) {
   return Object.assign(new Error(message), { name: 'PackageError', code: 'INVALID_PACKAGE' });
 }
 
+function exactKeys(value, keys) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value) &&
+    Object.keys(value).length === keys.length && keys.every(key => Object.hasOwn(value, key));
+}
+
+function canonicalFilesystemEntries(entries) {
+  if (!Array.isArray(entries)) throw manifestError('Missing compiler filesystem entries');
+  const paths = new Set();
+  for (const entry of entries) {
+    const path = entry?.path;
+    if (typeof path !== 'string' || !path.startsWith('/ack/') || /[\\\0]/.test(path) ||
+        path.split('/').slice(1).some(part => part === '' || part === '.' || part === '..') || paths.has(path)) {
+      throw manifestError('Noncanonical or duplicate compiler filesystem path');
+    }
+    paths.add(path);
+  }
+}
+
+// Web Crypto is unavailable on ordinary HTTP LAN origins. Compilation has
+// always supported those hosts, so descriptor integrity cannot depend on a
+// secure context. This bounded-byte SHA-256 fallback hashes public descriptors;
+// it supplies the same digest, without adding a network or package dependency.
+function descriptorSha256Fallback(bytes) {
+  const constants = [
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+  ];
+  const state = new Uint32Array([0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
+    0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19]);
+  const padded = new Uint8Array(Math.ceil((bytes.length + 9) / 64) * 64);
+  padded.set(bytes);
+  padded[bytes.length] = 0x80;
+  const view = new DataView(padded.buffer);
+  view.setUint32(padded.length - 8, Math.floor(bytes.length / 0x20000000), false);
+  view.setUint32(padded.length - 4, (bytes.length * 8) >>> 0, false);
+  const words = new Uint32Array(64);
+  const rotate = (value, bits) => (value >>> bits) | (value << (32 - bits));
+  for (let offset = 0; offset < padded.length; offset += 64) {
+    for (let i = 0; i < 16; i++) words[i] = view.getUint32(offset + i * 4, false);
+    for (let i = 16; i < 64; i++) {
+      const a = words[i - 15], b = words[i - 2];
+      const s0 = rotate(a, 7) ^ rotate(a, 18) ^ (a >>> 3);
+      const s1 = rotate(b, 17) ^ rotate(b, 19) ^ (b >>> 10);
+      words[i] = (words[i - 16] + s0 + words[i - 7] + s1) >>> 0;
+    }
+    let [a, b, c, d, e, f, g, h] = state;
+    for (let i = 0; i < 64; i++) {
+      const s1 = rotate(e, 6) ^ rotate(e, 11) ^ rotate(e, 25);
+      const choice = (e & f) ^ (~e & g);
+      const t1 = (h + s1 + choice + constants[i] + words[i]) >>> 0;
+      const s0 = rotate(a, 2) ^ rotate(a, 13) ^ rotate(a, 22);
+      const majority = (a & b) ^ (a & c) ^ (b & c);
+      const t2 = (s0 + majority) >>> 0;
+      h = g; g = f; f = e; e = (d + t1) >>> 0;
+      d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+    }
+    const updated = [a, b, c, d, e, f, g, h];
+    for (let i = 0; i < state.length; i++) state[i] = (state[i] + updated[i]) >>> 0;
+  }
+  return [...state].map(value => value.toString(16).padStart(8, '0')).join('');
+}
+
+/** Validate actual source-bound descriptor payloads before installing them. */
+export async function verifyDataModelFiles(filesystem, model) {
+  if (filesystem?.schemaVersion !== 1) throw manifestError('Unsupported compiler filesystem bundle');
+  canonicalFilesystemEntries(filesystem.files);
+  if (!model) return; // Existing packages have no declared-layout extension.
+  for (const [field, path] of [
+    ['descriptor', '/ack/share/ack/descr/' + model.profile.slice(4, -8)],
+    ['frontend', '/ack/share/ack/descr/fe'],
+  ]) {
+    const entry = filesystem.files.find(item => item.path === path);
+    if (!entry || typeof entry.data !== 'string') throw manifestError('Missing declared data model descriptor');
+    let bytes;
+    try { bytes = decodeBase64(entry.data); }
+    catch { throw manifestError('Invalid declared data model descriptor encoding'); }
+    const hex = globalThis.crypto?.subtle
+      ? [...new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256', bytes))]
+        .map(byte => byte.toString(16).padStart(2, '0')).join('')
+      : descriptorSha256Fallback(bytes);
+    if (hex !== model[field].sha256) throw manifestError('Declared data model descriptor bytes differ from metadata');
+  }
+}
+
+/** Declared default C layout. This is not a runtime or arithmetic-support claim. */
+function dataModelContract(model, target, inventory) {
+  const invalid = () => { throw manifestError('Invalid declared data model: ' + target); };
+  const architectures = ['em22', 'em24', 'em44', 'i386', 'i51', 'i80', 'i86',
+    'm68020', 'm68k2', 'mips', 'pdp', 'powerpc', 'vc4'];
+  const typeWidths = {short: [2], int: [2, 4], long: [4], longLong: [8], pointer: [2, 4],
+    float: [4], double: [4, 8], longDouble: [4, 8]};
+  if (!exactKeys(model, ['schemaVersion', 'profile', 'architecture', 'em', 'c', 'descriptor', 'frontend']) ||
+      model.schemaVersion !== 1 || model.profile !== 'ack-' + target + '-default' ||
+      !architectures.includes(model.architecture) ||
+      !exactKeys(model.em, ['wordBytes', 'pointerBytes']) ||
+      ![2, 4].includes(model.em.wordBytes) || ![2, 4].includes(model.em.pointerBytes) ||
+      model.em.pointerBytes < model.em.wordBytes || !exactKeys(model.c, Object.keys(typeWidths))) invalid();
+  const emModel = {em22: [2, 2], em24: [2, 4], em44: [4, 4]}[model.architecture];
+  if (emModel && (model.em.wordBytes !== emModel[0] || model.em.pointerBytes !== emModel[1])) invalid();
+  const c = {};
+  for (const [type, widths] of Object.entries(typeWidths)) {
+    const layout = model.c[type];
+    if (type === 'longLong' && layout === null) { c[type] = null; continue; }
+    if (!exactKeys(layout, ['bytes', 'alignmentBytes']) || !widths.includes(layout.bytes) ||
+        ![1, 2, 4, 8].includes(layout.alignmentBytes) || layout.alignmentBytes > layout.bytes ||
+        layout.bytes % layout.alignmentBytes !== 0) invalid();
+    c[type] = {bytes: layout.bytes, alignmentBytes: layout.alignmentBytes};
+  }
+  if (c.int.bytes !== model.em.wordBytes || c.pointer.bytes !== model.em.pointerBytes ||
+      c.longDouble.bytes < c.double.bytes) invalid();
+  const references = {};
+  for (const [key, sourcePath, packagePath] of [
+    ['descriptor', 'plat/' + target + '/descr', '/ack/share/ack/descr/' + target],
+    ['frontend', 'lib/descr/fe', '/ack/share/ack/descr/fe'],
+  ]) {
+    const ref = model[key];
+    if (!exactKeys(ref, ['path', 'sha256']) || ref.path !== sourcePath ||
+        typeof ref.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(ref.sha256)) invalid();
+    // The exported descriptors are unchanged source bytes. The manifest's
+    // source identity separately binds the frontend table compiled into ack.
+    const entries = inventory.filter(entry => entry?.path === packagePath);
+    if (entries.length !== 1 || entries[0].sha256 !== ref.sha256 ||
+        entries[0].nativeSha256 !== ref.sha256) invalid();
+    references[key] = {path: ref.path, sha256: ref.sha256};
+  }
+  return {schemaVersion: 1, profile: model.profile, architecture: model.architecture,
+    em: {...model.em}, c, ...references};
+}
+
 /** Validate package declarations without compiling or instantiating any stage. */
 export function compilerCapabilities(manifest) {
   const caps = manifest?.capabilities;
+  const externalOnly = caps?.profile === 'external-em';
   if (manifest?.schemaVersion !== 1 || !manifest.driver || !manifest.stages ||
       typeof manifest.stages !== 'object' || Array.isArray(manifest.stages) ||
       !Array.isArray(caps?.languages) || !caps.languages.length ||
-      caps.languages.some(language => !['c', 'pascal', 'modula2', 'basic', 'fortran', 'occam', 'algol68'].includes(language)) ||
+      (externalOnly ? (caps.languages.length !== 1 || caps.languages[0] !== 'em') :
+        caps.languages.some(language => !['c', 'pascal', 'modula2', 'basic', 'fortran', 'occam', 'algol68'].includes(language))) ||
       new Set(caps.languages).size !== caps.languages.length ||
       !Array.isArray(caps.targets) || !caps.targets.length || caps.targets.length > 128 ||
       caps.targets.some(target => typeof target !== 'string' || !/^[a-z][a-z0-9_]{0,63}$/.test(target)) ||
@@ -47,6 +184,12 @@ export function compilerCapabilities(manifest) {
     throw manifestError('Compiler package omits target details');
   }
   const targetDetails = Object.create(null);
+  const hasDataModels = Object.hasOwn(caps, 'dataModelSchemaVersion');
+  if (hasDataModels && (caps.dataModelSchemaVersion !== 1 || legacy ||
+      !Array.isArray(manifest.filesystemInventory))) {
+    throw manifestError('Unsupported declared data model schema');
+  }
+  if (hasDataModels) canonicalFilesystemEntries(manifest.filesystemInventory);
   for (const target of caps.targets) {
     const detail = legacy ? {label: 'CP/M (Intel 8080)', languages: caps.languages,
       extension: '.com', optimization: caps.optimization, maxArtifactBytes: 64 * 1024,
@@ -61,7 +204,9 @@ export function compilerCapabilities(manifest) {
         detail.optimization.some(level => !caps.optimization.includes(level)) ||
         !Number.isSafeInteger(detail.maxArtifactBytes) || detail.maxArtifactBytes <= 0 ||
         detail.maxArtifactBytes > MAX_ARTIFACT_BYTES ||
-        !(detail.runner === null || (detail.runner === 'cpm' && target === 'cpm' && manifest.runner?.target === 'cpm')) ||
+        !(detail.runner === null || (detail.runner === 'cpm' && target === 'cpm' && manifest.runner?.target === 'cpm') ||
+          (detail.runner === 'em' && (target === 'em22' || target === 'em44') &&
+            Array.isArray(detail.stages) && detail.stages.includes('/ack/lib/ack/em_int'))) ||
         (detail.note !== undefined && (typeof detail.note !== 'string' || detail.note.length > 1024)) ||
         (detail.languageProfiles !== undefined && (!detail.languageProfiles ||
           typeof detail.languageProfiles !== 'object' || Array.isArray(detail.languageProfiles) ||
@@ -75,11 +220,31 @@ export function compilerCapabilities(manifest) {
           path.split('/').some(part => part === '..') || !Object.hasOwn(manifest.stages, path))) {
       throw manifestError('Invalid compiler target details: ' + target);
     }
+    const hasPascalProfile = Object.hasOwn(detail, 'pascalConsoleProfile');
+    if (hasPascalProfile && (detail.pascalConsoleProfile !== 'classical-console-v1' ||
+        target !== 'em44' || detail.runner !== 'em' || detail.extension !== '.out' ||
+        !detail.optimization.includes(1) || !detail.stages.includes('/ack/lib/ack/em_opt') ||
+        !detail.languages.includes('pascal') || !detail.stages.includes('/ack/lib/ack/em_pc') ||
+        !detail.stages.includes('/ack/lib/ack/em_ass'))) {
+      throw manifestError('Invalid Pascal console profile for ' + target);
+    }
+    const hasProvider = Object.hasOwn(detail, 'pascalCProviderVersion');
+    if (hasProvider && (detail.pascalCProviderVersion !== 1 || !hasPascalProfile ||
+        !detail.languages.includes('c') || !detail.stages.includes('/ack/lib/ack/cpp.ansi') ||
+        !detail.stages.includes('/ack/lib/ack/em_cemcom.ansi'))) {
+      throw manifestError('Invalid Pascal C provider declaration for ' + target);
+    }
+    if (Object.hasOwn(detail, 'dataModel') !== hasDataModels) {
+      throw manifestError('Compiler package omits or mixes declared data models');
+    }
     targetDetails[target] = {
       label: detail.label, languages: [...detail.languages], extension: detail.extension,
       optimization: [...detail.optimization], maxArtifactBytes: detail.maxArtifactBytes,
       runner: detail.runner, stages: [...detail.stages],
+      ...(hasProvider ? {pascalCProviderVersion: 1} : {}),
+      ...(hasPascalProfile ? {pascalConsoleProfile: detail.pascalConsoleProfile} : {}),
       note: detail.note ?? '', languageProfiles: {...(detail.languageProfiles ?? {})},
+      ...(hasDataModels ? {dataModel: dataModelContract(detail.dataModel, target, manifest.filesystemInventory)} : {}),
     };
   }
   const defaultTarget = caps.defaultTarget ?? (caps.targets.includes('cpm') ? 'cpm' : caps.targets[0]);
@@ -107,6 +272,11 @@ export function compilerCapabilities(manifest) {
             !targetDetails[target]?.stages.includes('/ack/lib/ack/em_encode'))) {
         throw manifestError('Invalid external EM model: ' + model);
       }
+      if (hasDataModels && targets.some(target =>
+        targetDetails[target].dataModel.em.wordBytes !== detail.word ||
+        targetDetails[target].dataModel.em.pointerBytes !== detail.pointer)) {
+        throw manifestError('External EM capability conflicts with declared data model: ' + model);
+      }
       models[model] = {word: detail.word, pointer: detail.pointer, targets: [...targets]};
     }
     const targets = new Set(Object.values(models).flatMap(model => model.targets));
@@ -115,7 +285,11 @@ export function compilerCapabilities(manifest) {
     }
     externalEm = {models, runtimes: ['c'], targets: [...em.targets]};
   }
-  return {languages: [...caps.languages], targets: [...caps.targets],
+  if (externalOnly && (!hasDataModels || !externalEm || externalEm.targets.length !== caps.targets.length)) {
+    throw manifestError('External EM compiler profile requires target models and external EM on every target');
+  }
+  return {...(externalOnly ? {profile: 'external-em'} : {}),
+    ...(hasDataModels ? {dataModelSchemaVersion: 1} : {}), languages: [...caps.languages], targets: [...caps.targets],
     optimization: [...caps.optimization], defaultTarget, targetDetails, externalEm};
 }
 
@@ -156,12 +330,20 @@ function compilationTarget(manifest, request) {
       {name: 'CompileError', code: 'UNSUPPORTED_TARGET', target, language: request.language});
   }
   const detail = capabilities.targetDetails[target];
+  if (request.pascalProvider && detail.pascalCProviderVersion !== 1) {
+    throw Object.assign(new Error('Package does not support version 1 Pascal C providers on ' + target),
+      {name: 'CompileError', code: 'UNSUPPORTED_LANGUAGE', target, language: request.language});
+  }
   if (request.language === 'em') {
     const em = capabilities.externalEm;
     if (!em || !em.models[request.model]?.targets?.includes(target) ||
         !em.runtimes.includes(request.runtime)) {
       throw Object.assign(new Error('Compiler package does not support external ' + request.model +
         ' EM with the ' + request.runtime + ' runtime on ' + target),
+        {name: 'CompileError', code: 'UNSUPPORTED_LANGUAGE', target, language: request.language});
+    }
+    if (request.entrypoints.some(path => path.endsWith('.c')) && !detail.languages.includes('c')) {
+      throw Object.assign(new Error('Compiler package does not support C modules on ' + target),
         {name: 'CompileError', code: 'UNSUPPORTED_LANGUAGE', target, language: request.language});
     }
   } else if (!detail.languages.includes(request.language)) {
@@ -271,9 +453,7 @@ export async function runCompilation(base, request, onProgress = () => {}) {
       [path, await loadExecutable(manifest.stages[path], baseURL)])),
     readJSON(assetURL(manifest.filesystem, baseURL)),
   ]);
-  if (filesystem.schemaVersion !== 1 || !Array.isArray(filesystem.files)) {
-    throw new Error('Unsupported compiler filesystem bundle');
-  }
+  await verifyDataModelFiles(filesystem, detail.dataModel);
   const executables = new Map(stagePairs);
   const stdout = [];
   const stderr = [];
@@ -371,7 +551,9 @@ export async function runCompilation(base, request, onProgress = () => {}) {
     // External EM names its runtime explicitly: ACK otherwise selects startup
     // code and libraries only from a source-language suffix.
     exitCode = runMain(driver, ['-m' + target, '-O' + request.optimize,
+      ...(request.lineNumbers ? ['-NL'] : []),
       ...(request.language === 'em' ? ['-.' + request.runtime] : []),
+      ...(request.pascalProvider ? ['-.p', '-Iprovider/include'] : []),
       ...Object.entries(request.defines ?? {}).map(([name, value]) =>
         '-D' + name + (value === null ? '' : '=' + value)),
       ...request.entrypoints, '-o', outputName]);
@@ -381,6 +563,7 @@ export async function runCompilation(base, request, onProgress = () => {}) {
   const decode = bytes => new TextDecoder().decode(new Uint8Array(bytes));
   const result = {
     target, language: request.language, filename: outputName,
+    ...(request.pascalProvider ? {pascalProvider: request.pascalProvider} : {}),
     exitCode, stdout: decode(stdout), stderr: decode(stderr),
     stages, elapsedMs: performance.now() - started,
   };

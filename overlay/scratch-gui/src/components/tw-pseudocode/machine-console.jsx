@@ -7,6 +7,7 @@ import {saveDiskImage} from '../../lib/bw-machines/disk-image-download.js';
 import {makeT} from '../../lib/bw-i18n.js';
 import {keyToBytes} from '../../lib/bw-debug/terminal-keys.js';
 import {pcSet1Bytes} from '../../lib/bw-machines/pc-scancodes.js';
+import {spectrumKeyboardEvent} from '../../lib/bw-machines/spectrum-keyboard.js';
 import {ps2ButtonBit, ps2Delta} from '../../lib/bw-machines/ps2-pointer.js';
 
 const exportHelp = makeT({
@@ -16,18 +17,6 @@ const exportHelp = makeT({
         missing: '{name} fehlt. Warte auf den Build im Gastsystem oder prüfe dessen Ausgabe.'}
 });
 
-const spectrumSpecialKeys = {
-    ShiftLeft: ['caps'], ShiftRight: ['caps'], AltLeft: ['sym'], AltRight: ['sym'],
-    Enter: ['enter'], NumpadEnter: ['enter'], Space: ['space'], Backspace: ['caps', '0'],
-    ArrowLeft: ['caps', '5'], ArrowDown: ['caps', '6'], ArrowUp: ['caps', '7'], ArrowRight: ['caps', '8']
-};
-
-function spectrumKeys (code) {
-    if (/^Key[A-Z]$/.test(code)) return [code.slice(3).toLowerCase()];
-    if (/^Digit[0-9]$/.test(code)) return [code.slice(5)];
-    return spectrumSpecialKeys[code] || [];
-}
-
 /** Large, focusable VGA face for the Widgets pane. The panel owns frame storage;
  * this face only paints it and sends live input to the active machine runner. */
 export default function MachineConsole({widget, keyIn, serialIn, mouseIn, keyboardSet, captureFloppy, isFullScreen, onToggleFullScreen, locale}) {
@@ -36,16 +25,20 @@ export default function MachineConsole({widget, keyIn, serialIn, mouseIn, keyboa
     const aspect = widget.config.displayAspect;
     const hasDisplayAspect = Number.isFinite(aspect) && aspect > 0;
     const held = React.useRef(new Set());
+    const spectrumHeld = React.useRef(new Map());
     const buttons = React.useRef(0);
     const point = React.useRef(null);
     const [focused, setFocused] = React.useState(false);
     const {runExport, exportBusy, exportError} = useMachineExport(captureFloppy);
     const keyboardHelp = (keyIn || serialIn) && (mouseIn ? 'Click the screen to use the keyboard and mouse.'
         : 'Click the screen to type into the machine.');
+    const spectrumHelp = keyboardSet === 'spectrum' && keyIn && (/^de/i.test(locale)
+        ? 'Satzzeichen direkt eingeben. Alt ist Symbol Shift, Esc unterbricht das Programm.'
+        : 'Type punctuation directly. Alt is Symbol Shift. Esc sends Break.');
     const declaredOutput = widget.config.floppyExportFile;
     const output = captureFloppy && typeof declaredOutput === 'string' && XKIM_SHORT_NAME.test(declaredOutput)
         ? declaredOutput.toUpperCase() : null;
-    const help = [keyboardHelp, captureFloppy && exportHelp(locale, 'save')].filter(Boolean).join(' ');
+    const help = [keyboardHelp, spectrumHelp, captureFloppy && exportHelp(locale, 'save')].filter(Boolean).join(' ');
     React.useEffect(() => {
         const el = canvas.current;
         const rgba = widget?.state?.rgba;
@@ -69,7 +62,8 @@ export default function MachineConsole({widget, keyIn, serialIn, mouseIn, keyboa
     };
     const release = () => {
         if (keyboardSet === 'spectrum') {
-            if (held.current.size) keyIn?.([]);
+            if (spectrumHeld.current.size) keyIn?.([]);
+            spectrumHeld.current.clear();
         } else {
             for (const code of held.current) {
                 for (const byte of pcSet1Bytes(code, false, keyboardSet === 'at-set1')) keyIn?.(byte);
@@ -105,13 +99,11 @@ export default function MachineConsole({widget, keyIn, serialIn, mouseIn, keyboa
                 return;
             }
             if (keyboardSet === 'spectrum') {
-                const names = spectrumKeys(e.code);
-                if (!names.length) return;
+                const names = spectrumKeyboardEvent(spectrumHeld.current, e, down);
+                if (names === null) return;
                 e.preventDefault();
                 e.stopPropagation();
-                if (down) held.current.add(e.code);
-                else held.current.delete(e.code);
-                keyIn([...new Set([...held.current].flatMap(spectrumKeys))]);
+                keyIn(names);
                 return;
             }
             const bytes = pcSet1Bytes(e.code, down, keyboardSet === 'at-set1');
@@ -181,7 +173,7 @@ export default function MachineConsole({widget, keyIn, serialIn, mouseIn, keyboa
                     if (!isCurrent()) return;
                     const file = files.find(entry => entry.name === output);
                     if (!file?.bytes.length) throw new Error(exportHelp(locale, 'missing', {name: output}));
-                    await downloadBlob(file.name, new Blob([file.bytes], {type: 'application/octet-stream'}));
+                    await downloadBlob(file.name, new Blob([file.bytes], {type: 'application/octet-stream'}), {isCurrent});
                 }))}
                 onExportImage={captureFloppy && (() => runExport(isCurrent =>
                     saveDiskImage('freedos-session.img', captureFloppy(), isCurrent)))} exportBusy={exportBusy} />

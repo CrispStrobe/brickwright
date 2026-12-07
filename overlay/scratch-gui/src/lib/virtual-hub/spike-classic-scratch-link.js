@@ -13,10 +13,13 @@ import {applyHubPython, applyScratchVerb} from './spike-hub-commands.js';
 
 export const CLASSIC_MESSAGE_MAX_BYTES = 64 * 1024;
 
-/** Whether a URL is Scratch Link's BT endpoint on this machine (loopback only, as Scratch Link listens). */
+/** Whether a URL is a local Scratch Link BT endpoint or its legacy TLS alias. */
 export const isClassicScratchLink = value => {
     let url;
     try { url = new URL(String(value)); } catch (_) { return false; }
+    // Scratch Link's physical transport races loopback and this legacy alias.
+    // A virtual brick must claim both to keep the race inside the simulation.
+    if (url.origin === 'wss://device-manager.scratch.mit.edu:20110' && url.pathname === '/scratch/bt') return true;
     const loopback = ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname);
     return loopback && ['ws:', 'wss:'].includes(url.protocol) && ['20110', '20111'].includes(url.port) &&
         (/^\/bt(?:\/|$)/.test(url.pathname) || /^\/scratch\/bt(?:\/|$)/.test(url.pathname));

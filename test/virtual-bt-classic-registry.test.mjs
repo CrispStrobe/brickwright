@@ -104,12 +104,15 @@ test('the WebSocket wrapper: nothing registered falls through to the real socket
     t.after(clearVirtualClassicPeripheralsForTest);
     class Native { constructor (url) { this.url = url; this.native = true; } }
     const host = {WebSocket: Native};
+    const legacy = 'wss://device-manager.scratch.mit.edu:20110/scratch/bt';
     assert.equal(installVirtualClassicScratchLink({host}), 'installed');
     assert.equal(installVirtualClassicScratchLink({host}), 'already installed');
     assert.equal(new host.WebSocket(URL).native, true, 'nothing registered: the real Scratch Link');
+    assert.equal(new host.WebSocket(legacy).native, true);
     assert.equal(new host.WebSocket('ws://example.com:20111/scratch/bt').native, true);
     const unregister = registerVirtualClassicPeripheral(echo('virtual-ev3', 'Virtual EV3').peripheral);
     assert.ok(new host.WebSocket(URL) instanceof VirtualClassicSocket, 'a registered brick: the registry');
+    assert.ok(new host.WebSocket(legacy) instanceof VirtualClassicSocket, 'both endpoints stay virtual');
     assert.equal(new host.WebSocket('ws://127.0.0.1:20111/scratch/ble').native, true, 'BLE is not this registry\'s');
     // SPIKE's REPL simulation: its claim comes first while it is enabled, and passes otherwise.
     const hubState = new HubState();
@@ -122,5 +125,6 @@ test('the WebSocket wrapper: nothing registered falls through to the real socket
     hubState.setSimulationEnabled(false);
     unregister();
     assert.equal(new host.WebSocket(URL).native, true);
+    assert.equal(new host.WebSocket(legacy).native, true);
     host.__brickwrightVirtualSpikeClassicClaim();
 });

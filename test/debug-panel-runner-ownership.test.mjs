@@ -42,7 +42,7 @@ test('release without a replacement silences the torn-down runner too', () => {
 
 test('the panel wires every runner notification and adoption through its claim', () => {
     assert.match(panelSource, /this\._runnerPromise = this\._createRunner\(this\._runnerOwnership\.claim\(\)\)/);
-    const teardownStart = panelSource.indexOf('    _teardownRunner () {');
+    const teardownStart = panelSource.indexOf('    _teardownRunner (mediaBoot = null) {');
     const teardownEnd = panelSource.indexOf('    async runner ()', teardownStart);
     const teardown = panelSource.slice(teardownStart, teardownEnd);
     assert.ok(teardownStart >= 0 && teardownEnd > teardownStart);

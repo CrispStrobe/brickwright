@@ -55,17 +55,40 @@ a source file nor accepts a path. A module instance may run once; the owner
 discards it after the result. The C host validates source size, line numbers,
 control bytes and token-record sizes before execution.
 
-The worker checks the exported `crisp_simulation_abi()` marker equals `2` before
+The worker checks the exported `crisp_simulation_abi()` marker equals `4` before
 enabling simulation. This rejects stale generated modules with an actionable
 host error. `crisp_host_simulation_request(operation, argument1, argument2)`
-allows only pinMode, digitalWrite, digitalRead, delay, millis and digitalToggle.
+allows the digital GPIO, clock and single-byte I²C operations described here.
 Operation `6` is digitalToggle, with arguments `[pin, 0]` and void success `0`.
 Its ordinary `PROCdigitalToggle(pin)` library wrapper retains user `DEF`
 overrides and source identity. The simulation capability's `contractVersion`
-is `2`; worker record framing remains version `1`. All crossing
+is `4`; worker record framing remains version `1`. All crossing
 values are int32 scalars; modes are enums and domain failures use the fixed
 negative codes in `crisp-host.h`. JavaScript validates replies before int32
 conversion. The parent handles resource/protocol failures without a BASIC reply.
+
+Operation `7` is a byte read and operation `8` is a byte write. Both
+encode the two pads as `SCL * 256 + SDA`. The read's second argument is
+the 7-bit address. The write's second argument is `address * 256 + byte`.
+The ordinary BASIC wrappers are `FNi2cRead` and `FNi2cWrite`. A read
+returns the octet and a write returns zero. The wrappers return `-3`
+for NACK and `-4` for a held bus, conveyed in the worker as 256 and 257
+to keep them distinct from simulation domain errors. A custom host can
+implement `i2cByte(scl, sda, address, byte)` and return these BASIC values.
+When the byte is absent, perform a read. Hosts without that optional
+method report the same catchable unavailable error as digital toggle.
+
+Operation `9` extends I²C to two write bytes and eight read bytes with a
+repeated START between directions. Pack the two logical pads as `SCL *
+128 + SDA`. The frame is `(address * 64 + writeCount * 16 + readCount) *
+65536 + firstByte * 256 + secondByte`. Operation `10` shifts a two- or
+three-byte SPI mode 0 frame with active-low selection. Pack CLK, MOSI,
+CS and MISO as four base-128 digits. MISO 127 means transmit only.
+The frame is `thirdByte * 65536 + firstByte * 256 + secondByte`, with 256
+as the third-byte field for a two-byte transfer. Operation `11` reads an
+indexed byte from the most recent frame. The BASIC wrappers are
+`FNi2cTransfer`, `FNspiTransfer` and `FNserialByte`. Custom hosts can expose
+`serialTransfer(kind, packedPins, frame)` and `serialResult(byteIndex)`.
 
 The bridge uses Emscripten
 [`EM_ASYNC_JS` and Asyncify](https://emscripten.org/docs/porting/asyncify.html)
