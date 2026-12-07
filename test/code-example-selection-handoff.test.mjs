@@ -335,13 +335,19 @@ for (const language of ['kim1', 'microtronic']) {
     for (const cancelled of [false, true]) {
         test(`a late ${language} panel ${cancelled ? 'ignores a cancelled' : 'receives the current'} listing once`, async t => {
             const enqueued = deferred();
-            const board = {getParts: () => [{id: 'trainer', kind: 'busch-microtronic'}]};
-            const part = {id: 'trainer'};
+            const part = {id: 'trainer', kind: language === 'kim1' ? 'kim-1' : 'busch-microtronic'};
+            const other = {id: 'first', kind: part.kind};
+            const parts = [other, part];
+            const board = {getParts: () => parts};
             const {editor, titles} = fixture();
-            editor.props.vm.runtime = {circuitBoard: board, circuitModel: {getPart: () => part}};
-            editor.state.kim1PartId = 'trainer';
+            editor.props.vm.runtime = {circuitBoard: board, circuitModel: {getPart: id => parts.find(item => item.id === id)}};
+            editor.state.kim1PartId = part.id;
+            editor.state.microtronicPartId = part.id;
             editor.selectKim1 = () => editor.setState({kim1Active: true});
-            editor.selectMicrotronic = () => { editor.setState({microtronicActive: true, microtronicPartId: 'trainer'}); return true; };
+            editor.selectMicrotronic = ({detail}) => {
+                editor.setState({microtronicActive: true, microtronicPartId: detail.partId});
+                return true;
+            };
             const apply = editor.setState;
             editor.setState = (patch, done) => {
                 apply(patch, done);
@@ -370,6 +376,8 @@ for (const language of ['kim1', 'microtronic']) {
                 else delete globalThis.DataTransfer;
             });
             try {
+                assert.equal(request.partId, part.id);
+                deliverTrainerExample(root, request, {...target, part: other});
                 deliverTrainerExample(root, request, {...target, part: {id: part.id}});
                 deliverTrainerExample(root, request, {...target, board: {}});
                 assert.deepEqual(files, []);

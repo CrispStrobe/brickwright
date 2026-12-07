@@ -12074,9 +12074,6 @@ ${document.code}` : document.code;
             });
             if (!ownsDraft || !isCurrent() || !ownsDraft()) return;
         }
-        const microtronicPartId = () => this.props.vm?.runtime?.circuitBoard?.getParts?.()
-            ?.find(part => part.kind === 'busch-microtronic')?.id;
-        const partId = trainer === 'kim1' ? this.state.kim1PartId : microtronicPartId();
         const loadBench = id => new Promise((resolve, reject) => {
             window.dispatchEvent(new CustomEvent('bw-start-journey', {detail: {
                 id: `code-example:${id}`, exampleId: id, mode: 'circuit-only', signal, galleryRequest,
@@ -12108,9 +12105,16 @@ ${document.code}` : document.code;
                 {detail: {source: draft.source, inputDeck: draft.inputDeck, exampleId: example.id}}));
             return true;
         }
+        const selectedPartId = () => {
+            if (trainer === 'kim1') return this.state.kim1PartId;
+            const parts = this.props.vm?.runtime?.circuitBoard?.getParts?.() || [];
+            const trainers = parts.filter(part => part.kind === 'busch-microtronic');
+            return trainers.find(part => part.id === this.state.microtronicPartId)?.id || trainers[0]?.id;
+        };
+        const partId = selectedPartId();
         if (!partId && !await loadBench(trainer === 'kim1' ? 'kim1-wired-io' : 'busch-microtronic-wired-io')) return;
         if (!isCurrent()) return;
-        const id = trainer === 'kim1' ? this.state.kim1PartId : microtronicPartId();
+        const id = partId || selectedPartId();
         if (!id) throw new Error('Open the trainer in Circuit before loading this program.');
         const runtime = this.props.vm?.runtime;
         const board = runtime?.circuitBoard;
