@@ -49,7 +49,7 @@ test('bundled examples stay lazy while the current example library exposes loadi
         'showing Code must not fetch its optional bundled-example picker');
 
     const menu = scopeAfter(source,
-        '    renderActionMenu (csel, renderCodeControls, renderLanguages, machine, renderDeviceSelect, profileOptions)');
+        '    renderActionMenu (csel, renderCodeControls, renderLanguages, machine, renderDeviceSelect, profileOptions, overflow)');
     assert.match(menu, /onToggle=\{\(\) => this\.setState\(state => \(\{actionsOpen: !state\.actionsOpen\}\)\)\}/,
         'the popup must retain whether Tools is open across device changes');
     assert.match(menu, /onClose=\{\(\) => this\.setState\(\{actionsOpen: false, languageModeOverride: false\}\)\}/,

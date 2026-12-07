@@ -9,7 +9,7 @@ import {usesScratchStage} from './code-example-view.js';
 import {isMachinePickerBackdrop} from './machine-picker-view.js';
 import {collectCodeNotices} from './code-notices.js';
 import {collectCodeToolbarActions, runCodeActionFromFlag, selectCodeAction} from './code-toolbar-options.js';
-import CodeIdeDebugControls, {CodeIdeEditTools, CodeIdeStyle, CodeIdeTargets} from './code-ide-toolbar.jsx';
+import CodeIdeDebugControls, {CodeIdeEditMenuItems, CodeIdeEditTools, CodeIdeStyle, CodeIdeTargets} from './code-ide-toolbar.jsx';
 import {codeIdeOwnsRoute, codeIdeSessionFor} from '../../lib/code-ide-session.js';
 import {codeIdeRouteSummary} from '../../lib/code-ide-routes.js';
 import {firmwareLineDebugInfo, sdccSourceDebugInfo, sdccDataSymbols, sdccLocalSymbols, sourceDigest}
@@ -1614,6 +1614,7 @@ class PseudocodeImporter extends React.Component {
             // Editor maximize: collapses reference/art panels and hides the right stage pane
             maximized: false,
             compactChrome: false,
+            codeBarTier: 0,
             basicOptionsCollapsed: false,
             basicProfileOverride: false, machineModeOverride: false, languageModeOverride: false,
             pythonOptionsCollapsed: false, profileMachineOverride: null,
@@ -4604,6 +4605,7 @@ class PseudocodeImporter extends React.Component {
 
     componentWillUnmount () {
         window.removeEventListener('bw-code-debug-slot', this.onCodeDebugSlot);
+        this._codeBarObserver?.disconnect();
         this._ideSlotObserver?.disconnect();
         window.removeEventListener('beforeunload', this._onAcademyBeforeUnload);
         this._unmounted = true;
@@ -11703,30 +11705,37 @@ ${document.code}` : document.code;
         return this._ideSummary;
     }
 
-    /** Find, Replace, Go to line, cursor and the Debugger button for the Code top bar. */
-    renderCodeIdeEditTools (readOnly) {
-        const snapshot = this.state.ideSnapshot;
-        const live = this.codeIdeConnected(snapshot) || Boolean(this.codeIdeHostRunLabel());
-        const label = pickLocale(this.props.locale) === 'de' ? 'Debugger öffnen' : 'Open debugger';
+    /**
+     * Find, Replace, Go to line and the cursor for the Code top bar. In a narrow
+     * bar the commands move to the ⋯ menu and only the cursor stays. The
+     * Debugger opens from the right pane's own button and the ⋯ menu.
+     */
+    renderCodeIdeEditTools (readOnly, commands = true) {
         return <>
             <CodeIdeStyle />
-            <CodeIdeEditTools locale={this.props.locale} cursor={this.state.ideCursor}
+            <CodeIdeEditTools locale={this.props.locale} cursor={this.state.ideCursor} commands={commands}
                 onEditorCommand={command => this._cmEditor?.runCommand(command)}
                 editorReady={this.state.ideEditorReady} readOnly={readOnly} />
-            <button type="button" className="bw-code-ide-icon" data-testid="bw-code-ide-debugger"
-                title={label} aria-label={label} data-active={live || undefined}
-                onClick={this.openCodeDebugger}>
-                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" fill="none"
-                    stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                    <ellipse cx="8" cy="9.5" rx="3.5" ry="4.5" />
-                    <path d="M8 6v8M1.5 9.5h3M11.5 9.5h3M2.5 5.5l2 1.5M13.5 5.5l-2 1.5M2.5 13.5l2-1.5M13.5 13.5l-2-1.5M6.5 3.5 7.2 5M9.5 3.5 8.8 5" />
-                </svg>
-            </button>
         </>;
     }
 
-    /** The top bar's Debugger button; the ⋯ menu's entry opens the same pane. */
-    openCodeDebugger = () => showCircuitDebugger();
+    /**
+     * How much of the Code top bar fits: 0 everything, 1 the editor commands
+     * move to the ⋯ menu and Examples shows as its icon, 2 Save moves there too.
+     */
+    observeCodeBar = node => {
+        if (node === this._codeBarNode) return;
+        this._codeBarObserver?.disconnect();
+        this._codeBarNode = node;
+        if (!node || typeof ResizeObserver !== 'function') return;
+        this._codeBarObserver = new ResizeObserver(([entry]) => {
+            const width = entry?.contentRect?.width || 0;
+            if (!width || this._unmounted) return;
+            const tier = width >= 1000 ? 0 : width >= 860 ? 1 : 2;
+            if (tier !== this.state.codeBarTier) this.setState({codeBarTier: tier});
+        });
+        this._codeBarObserver.observe(node);
+    };
 
     /** The source stepper lives in the Debugger pane's Code slot. */
     renderCodeIde () {
@@ -12896,7 +12905,7 @@ ${document.code}` : document.code;
         </details>;
     }
 
-    renderActionMenu (csel, renderCodeControls, renderLanguages, machine, renderDeviceSelect, profileOptions) {
+    renderActionMenu (csel, renderCodeControls, renderLanguages, machine, renderDeviceSelect, profileOptions, overflow) {
         const item = {...csel, ...toolStyles(false).button, display: 'flex', alignItems: 'center', justifyContent: 'flex-start',
             width: '100%', boxSizing: 'border-box', textAlign: 'left', cursor: 'pointer', height: 'auto',
             minHeight: 32, padding: '6px 8px', whiteSpace: 'normal', fontSize: 12};
@@ -12914,6 +12923,17 @@ ${document.code}` : document.code;
                 button={<button type="button" data-testid="bw-code-actions-trigger" style={toolStyles(false).button}
                     title={L10N[pickLocale(this.props.locale)].fileMenuTitle}
                     aria-label={this.L.fileMenuTitle}><Icon name="more" /></button>}>
+                {this.state.actionsOpen && (overflow?.editorReadOnly != null || overflow?.downloads?.length) &&
+                    <div data-code-menu-group data-testid="bw-code-bar-overflow" role="group">
+                        {overflow.editorReadOnly != null && <CodeIdeEditMenuItems locale={this.props.locale} itemStyle={item}
+                            onEditorCommand={command => this._cmEditor?.runCommand(command)} editorReady={this.state.ideEditorReady}
+                            readOnly={overflow.editorReadOnly} onDone={() => this.setState({actionsOpen: false})} />}
+                        {overflow.downloads?.map(option => <button key={option.id} type="button" data-overflow-action style={item}
+                            data-testid={`bw-code-download-menu-${option.id}`} disabled={option.disabled}
+                            onClick={event => { this.setState({actionsOpen: false}); option.action(event); }}>
+                            <Icon name="save" />{option.label}
+                        </button>)}
+                    </div>}
                 {this.state.actionsOpen && <>
                     <div data-code-menu-group data-code-overflow-controls>
                         {renderDeviceSelect(true)}
@@ -14027,16 +14047,15 @@ ${document.code}` : document.code;
                             {menu ? <><Icon name="grid" /><span>{pickLocale(this.props.locale) === 'de' ? 'Sprachmatrix' : 'Language matrix'}</span></> :
                                 <span aria-hidden="true">⊞⊟</span>}
                         </button>
-                        <button type="button" onClick={() => showCircuitDebugger()}
+                        {menu && <button type="button" onClick={() => showCircuitDebugger()}
                             aria-label={pickLocale(this.props.locale) === 'de' ? 'Debugger öffnen' : 'Open debugger'}
                             title={pickLocale(this.props.locale) === 'de' ? 'Debugger im rechten Bereich öffnen' : 'Open debugger in the right pane'}
                             data-testid={menu ? "bw-open-circuit-debugger-menu" : "bw-open-circuit-debugger"}
                             style={{display: 'inline-flex', alignItems: 'center', justifyContent: 'center', height: 20,
                                 padding: '0 7px', border: 'none', borderRadius: 10, background: '#e2e8f0',
                                 color: '#475569', fontSize: 11, fontWeight: 700, cursor: 'pointer', alignSelf: 'center'}}>
-                            {menu ? <><Icon name="debugger" />{pickLocale(this.props.locale) === 'de' ? 'Debugger öffnen' : 'Open debugger'}</> :
-                                <span aria-hidden="true">🐞</span>}
-                        </button>
+                            <Icon name="debugger" />{pickLocale(this.props.locale) === 'de' ? 'Debugger öffnen' : 'Open debugger'}
+                        </button>}
                         {!menu && renderDeviceSelect(false)}
                     </React.Fragment>
             </React.Fragment>
@@ -14068,8 +14087,14 @@ ${document.code}` : document.code;
             return this.switchTab(wiredAckBasic ? ACK_BASIC_PROFILE :
                 basicEditorLanguage(codeDevice, this._lastBasicEditor ?? this.state.lang, this.codeProfileEnvironment()));
         };
+        // At most three tabs: the active language, then others, with machine
+        // tabs (CP1, CARDIAC, Microtronic, KIM-1) counted; the rest go behind +.
+        const machineTabs = [this.state.cp1Active, this.state.cardiacActive,
+            this.state.microtronicPartId && (!machine || machine === 'microtronic'),
+            this.state.kim1PartId && (!machine || machine === 'kim1')].filter(Boolean).length;
         const narrowLanguages = new Set([activeTab,
-            ...languageRows.filter(([lang]) => languageAvailable(lang) && lang !== activeTab).slice(0, 2).map(([lang]) => lang)]);
+            ...languageRows.filter(([lang]) => languageAvailable(lang) && lang !== activeTab)
+                .slice(0, Math.max(0, 2 - machineTabs)).map(([lang]) => lang)]);
         const unavailableLanguages = [...languageRows, ...BW_OPTIONAL_LANGS, ['micropython', 'MicroPython']]
             .filter(([lang], index, all) => !languageAvailable(lang) && all.findIndex(([id]) => id === lang) === index);
         const renderUnavailableLanguages = () => unavailableLanguages.length > 0 && <>
@@ -14236,16 +14261,17 @@ ${document.code}` : document.code;
             .find(id => primary.run.some(option => option.id === id));
         if (defaultRun) primary.run.sort((left, right) => Number(right.id === defaultRun) - Number(left.id === defaultRun));
         const runChoiceKey = 'run:' + (machine || this.state.lang) + ':' + (codeDevice || '');
+        const downloadKey = 'download:' + (machine || this.state.lang) + ':' + (codeDevice || '');
+        const downloadOptions = primary.download.map(option => ({...option, testId: undefined,
+            id: is8086Pseudocode && /^bw-export-8086-(com|img)$/.test(option.id) ? option.id.split('-').at(-1) : option.id}));
         const toolbarActions = <>
             {renderSplitAction(runChoiceKey, 'bw-code-primary-run', '▶',
                 german ? 'Ausführen mit' : 'Run using', primary.run)}
             {primary.stop.map(option => <button key={option.id} type="button" style={actionBtn} disabled={option.disabled}
                 data-testid={option.testId} onClick={option.action} title={option.label} aria-label={option.label}>■</button>)}
-            {renderSplitAction('download:' + (machine || this.state.lang) + ':' + (codeDevice || ''),
+            {this.state.codeBarTier < 2 && renderSplitAction(downloadKey,
                 is8086Pseudocode ? 'bw-download-8086' : 'bw-code-primary-download', '↓',
-                german ? 'Downloadformat' : 'Download format',
-                primary.download.map(option => ({...option, testId: undefined,
-                    id: is8086Pseudocode && /^bw-export-8086-(com|img)$/.test(option.id) ? option.id.split('-').at(-1) : option.id})))}
+                german ? 'Downloadformat' : 'Download format', downloadOptions)}
         </>;
         const hasBasicOptions = !machine && (ackBasicActive || (this.state.lang === 'basic' && !guestBasic));
         const hasAsmOptions = !machine && this.state.lang === 'asm';
@@ -14630,10 +14656,14 @@ ${document.code}` : document.code;
             label: german ? `${profileName}-Optionen` : `${profileName} options`,
             content: profileOptions
         } : null;
+        const editorReadOnly = !TWO_WAY.has(this.state.lang) && !EDITABLE_ONE_WAY(this.state.lang, this.state.asmMode) || academyReadOnly;
         const codeTools = <>
-            {this.renderCodeIdeEditTools(!TWO_WAY.has(this.state.lang) && !EDITABLE_ONE_WAY(this.state.lang, this.state.asmMode) || academyReadOnly)}
+            {this.renderCodeIdeEditTools(editorReadOnly, this.state.codeBarTier === 0)}
             {this.renderCodeInfo(machine)}
-            {this.renderActionMenu(csel, () => controls, renderLanguages, machine, renderDeviceSelect, profileOptionsInMenu)}
+            {this.renderActionMenu(csel, () => controls, renderLanguages, machine, renderDeviceSelect, profileOptionsInMenu, {
+                editorReadOnly: this.state.codeBarTier > 0 ? editorReadOnly : null,
+                downloads: this.state.codeBarTier > 1 ? downloadOptions : null
+            })}
         </>;
         const maximizeButton = <button type="button" onClick={() => this.toggleMaximize()}
             style={{...csel, cursor: 'pointer', minWidth: 24, alignSelf: 'center'}}
@@ -14662,6 +14692,7 @@ ${document.code}` : document.code;
             <div style={{...wrap, position: 'relative'}} data-testid="bw-code-editor" onKeyDown={this.onCodeIdeKeyDown}
                 ref={node => {
                     this._committedCodeRun = node ? {language, device: codeDevice, choice: actionChoice(runChoiceKey, primary.run)} : null;
+                    this.observeCodeBar(node);
                 }}
                 data-code-operation-status={this.state.status || undefined} data-code-editor-maximized={max || undefined}>
                 {!machine && <input type="file" hidden accept=".out,.em,.em22,.em24,.em44,application/octet-stream"
@@ -14735,7 +14766,7 @@ ${document.code}` : document.code;
                         style={{marginBottom: -1, container: 'bw-code-toolbar / inline-size'}} scrollerStyle={{paddingBottom: 1, userSelect: 'none', scrollbarWidth: 'auto'}}
                         trailing={<>{toolbarActions}{codeTools}{maximizeButton}</>}>
                         {renderDeviceSelect(false)}
-                        {renderCodeExamplePicker(false)}
+                        {renderCodeExamplePicker(this.state.codeBarTier > 0)}
                         {renderLanguages(false)}
                         {blockActions}
                         {machine === 'cardiac' && !this.state.actionsOpen && <div ref={this.props.onCardiacToolsSlot}

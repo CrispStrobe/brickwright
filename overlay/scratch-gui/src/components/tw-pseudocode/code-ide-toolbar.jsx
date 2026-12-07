@@ -10,7 +10,7 @@ const LABELS = {
         attach: 'Control this machine', advanced: 'Open debugger',
         ready: 'Ready', running: 'Running', stepping: 'Stepping', paused: 'Paused',
         idle: 'Stopped', building: 'Building', attaching: 'Loading', error: 'Error',
-        line: 'Line', block: 'Block', insn: 'Instruction', cycle: 'Cycle',
+        line: 'Line', column: 'Column', block: 'Block', insn: 'Instruction', cycle: 'Cycle',
         granularity: 'Step size', noSession: 'Run a simulator program to use its debug controls here.',
         noSource: 'This runtime does not provide source stepping.',
         noSourceMap: 'Runtime line stepping; no location map for the authored source.',
@@ -45,7 +45,7 @@ const LABELS = {
         attach: 'Diese Maschine steuern', advanced: 'Debugger öffnen',
         ready: 'Bereit', running: 'Läuft', stepping: 'Einzelschritt', paused: 'Angehalten',
         idle: 'Gestoppt', building: 'Wird gebaut', attaching: 'Wird geladen', error: 'Fehler',
-        line: 'Zeile', block: 'Block', insn: 'Befehl', cycle: 'Takt',
+        line: 'Zeile', column: 'Spalte', block: 'Block', insn: 'Befehl', cycle: 'Takt',
         granularity: 'Schrittweite', noSession: 'Ein Simulatorprogramm starten, um es hier zu debuggen.',
         noSource: 'Diese Laufzeit bietet kein Debugging auf Quelltextebene.',
         noSourceMap: 'Laufzeit-Zeilenschritte; keine Zuordnung zum eingegebenen Quelltext.',
@@ -191,16 +191,37 @@ const STYLE = `
 export const CodeIdeStyle = () => <style>{STYLE}</style>;
 
 /** Editor commands for the Code top bar: Find, Replace, Go to line, cursor. */
-export function CodeIdeEditTools ({locale, cursor, onEditorCommand, editorReady, readOnly}) {
+const EDIT_COMMANDS = [['find', 'find'], ['replace', 'replace'], ['goto', 'go-to-line']];
+const commandEnabled = (id, editorReady, readOnly) => editorReady && !(id === 'replace' && readOnly);
+
+/**
+ * Find, Replace, Go to line and the cursor for the Code top bar. With
+ * `commands` false only the cursor shows: the commands are in the ⋯ menu.
+ */
+export function CodeIdeEditTools ({locale, cursor, onEditorCommand, editorReady, readOnly, commands = true}) {
     const t = LABELS[localeOf(locale)];
+    const selected = cursor?.selectedChars ? ` · ${cursor.selectedChars}` : '';
+    const spoken = cursor ? `${t.cursor}: ${t.line} ${cursor.line}, ${t.column} ${cursor.column}` +
+        (cursor.selectedChars ? `, ${cursor.selectedChars} ${t.selected}` : '') : t.cursor;
     return <span className="bw-code-ide-tools" role="group" aria-label={t.toolbar} data-testid="bw-code-ide-edit">
-        {iconButton('find', t.find, () => onEditorCommand('find'), editorReady, `${t.find} (Ctrl/Cmd+F)`)}
-        {iconButton('replace', t.replace, () => onEditorCommand('replace'), editorReady && !readOnly)}
-        {iconButton('goto', t.goto, () => onEditorCommand('go-to-line'), editorReady)}
-        <span className="bw-code-ide-cursor" aria-label={t.cursor} title={t.cursor} data-testid="bw-code-ide-cursor">
-            {cursor ? `Ln ${cursor.line}, Col ${cursor.column}${cursor.selectedChars ? ` · ${cursor.selectedChars} ${t.selected}` : ''}` : ''}
+        {commands && EDIT_COMMANDS.map(([id, command]) => iconButton(id, t[id], () => onEditorCommand(command),
+            commandEnabled(id, editorReady, readOnly), id === 'find' ? `${t.find} (Ctrl/Cmd+F)` : undefined))}
+        <span className="bw-code-ide-cursor" aria-label={spoken} title={spoken} data-testid="bw-code-ide-cursor">
+            {cursor ? `L${cursor.line} C${cursor.column}${selected}` : ''}
         </span>
     </span>;
+}
+
+/** The same editor commands as ⋯ menu entries, for a top bar without room for them. */
+export function CodeIdeEditMenuItems ({locale, onEditorCommand, editorReady, readOnly, itemStyle, onDone}) {
+    const t = LABELS[localeOf(locale)];
+    return EDIT_COMMANDS.map(([id, command]) => <button key={id} type="button" data-overflow-action style={itemStyle}
+        data-testid={`bw-code-ide-${id}-menu`} disabled={!commandEnabled(id, editorReady, readOnly)}
+        onClick={() => { onDone?.(); onEditorCommand(command); }}>
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" fill="none"
+            stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">{ICONS[id]}</svg>
+        {t[id]}
+    </button>);
 }
 
 /** The Code run's routes and compiler targets, for the Code info popover. */
@@ -307,6 +328,7 @@ export default function CodeIdeDebugControls ({locale, snapshot, connected, canA
 
 CodeIdeInspection.propTypes = {value: PropTypes.object, locale: PropTypes.oneOf(['en', 'de']).isRequired};
 CodeIdeEditTools.propTypes = {
+    commands: PropTypes.bool,
     locale: PropTypes.string, cursor: PropTypes.object, onEditorCommand: PropTypes.func.isRequired,
     editorReady: PropTypes.bool, readOnly: PropTypes.bool
 };
@@ -318,4 +340,8 @@ CodeIdeDebugControls.propTypes = {
     hostRunLabel: PropTypes.string, hostCanStop: PropTypes.bool, onHostStop: PropTypes.func.isRequired,
     stepKind: PropTypes.string, onStepKind: PropTypes.func.isRequired,
     sourceState: PropTypes.oneOf(['match', 'changed', null]), onRunToCursor: PropTypes.func
+};
+CodeIdeEditMenuItems.propTypes = {
+    locale: PropTypes.string, onEditorCommand: PropTypes.func.isRequired, editorReady: PropTypes.bool,
+    readOnly: PropTypes.bool, itemStyle: PropTypes.object, onDone: PropTypes.func
 };

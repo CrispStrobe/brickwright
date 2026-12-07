@@ -10,6 +10,7 @@ import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
 import {selectCodeLanguage} from './lib-code-actions.mjs';
 import {typeIntoEditor} from './lib/type-into-editor.mjs';
+import {codeEditorCommand, codeEditorCommandEnabled, openCodeDebugger} from './lib/code-ide-browser.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const build = join(root, 'packages/scratch-gui/build');
@@ -75,15 +76,15 @@ try {
     await page.getByRole('tab', {name: 'Code', exact: true}).click();
     await page.getByTestId('bw-code-ide-edit').waitFor();
     // Code's stepper lives in the Debugger pane; the top bar holds the editor tools.
-    await page.getByTestId('bw-code-ide-debugger').click();
+    await openCodeDebugger(page);
     const ide = page.getByTestId('bw-code-ide');
     await page.getByTestId('bw-device-select').selectOption('i8086');
     await selectCodeLanguage(page, '🔩 ASM');
     const program = '; IDE_FIND_ME\norg 100h\nmov ax, 0\nmain_loop:\n  inc ax\n  call tick\n  jmp main_loop\ntick:\n  inc bx\n  ret';
     await typeIntoEditor(page, program);
-    check('editor commands appear beside authored Code', await page.getByTestId('bw-code-ide-find').isEnabled());
+    check('editor commands appear beside authored Code', await codeEditorCommandEnabled(page, 'find'));
 
-    await page.getByTestId('bw-code-ide-find').click();
+    await codeEditorCommand(page, 'find');
     const search = page.locator('.cm-search');
     const find = search.locator('input[name="search"]');
     await find.waitFor();
@@ -91,20 +92,20 @@ try {
     await find.fill('');
     await find.pressSequentially('IDE_FIND_ME');
     await find.press('Enter');
-    await page.getByTestId('bw-code-ide-cursor').filter({hasText: /11 selected/}).waitFor();
+    await page.getByTestId('bw-code-ide-cursor').filter({hasText: /· 11$/}).waitFor();
     await search.locator('button[name="close"]').click();
-    await page.getByTestId('bw-code-ide-replace').click();
+    await codeEditorCommand(page, 'replace');
     await search.locator('input[name="replace"]').fill('IDE_REPLACED');
     await search.locator('input[name="replace"]').press('Tab');
     await search.locator('button[name="replaceAll"]').click();
     await page.waitForFunction(() => document.querySelector('.cm-content')?.textContent.includes('IDE_REPLACED'));
     check('Replace changes the authored document', !(await source().innerText()).includes('IDE_FIND_ME'));
     await search.locator('button[name="close"]').click();
-    await page.getByTestId('bw-code-ide-goto').click();
+    await codeEditorCommand(page, 'goto');
     const line = page.locator('.cm-panel input[name="line"]');
     await line.fill('5');
     await line.press('Enter');
-    await page.getByTestId('bw-code-ide-cursor').filter({hasText: /Ln 5, Col 1/}).waitFor();
+    await page.getByTestId('bw-code-ide-cursor').filter({hasText: /^L5 C1$/}).waitFor();
     check('Go to line updates the visible source cursor', true);
 
     await page.getByTestId('bw-asm-assemble').click();
@@ -167,7 +168,7 @@ try {
         number(out.bx) === ((number(insideCall.bx) + 1) & 0xffff), {insideCall, out});
     await page.screenshot({path: join(artifacts, '01-paused-machine.png'), fullPage: true});
 
-    await page.getByTestId('bw-code-ide-debugger').click();
+    await openCodeDebugger(page);
     const panel = page.locator('[data-debug-panel]:visible').first();
     await panel.waitFor();
     check('Open debugger shows the same paused execution owner', await panel.getAttribute('data-debug-phase') === 'paused' &&
@@ -217,19 +218,27 @@ try {
     await page.keyboard.press('Escape');
     for (const width of [1440, 940, 768]) {
         await page.setViewportSize({width, height: 1000});
-        const layout = await page.getByTestId('bw-code-ide-edit').evaluate(element => {
-            const box = {left: 0, right: innerWidth};
-            const overflow = [...element.querySelectorAll('button'), element.ownerDocument.querySelector('[data-testid="bw-code-ide-debugger"]')]
-                .filter(control => {
-                    const rect = control.getBoundingClientRect();
-                    return rect.width && (rect.left < box.left - 1 || rect.right > box.right + 1);
-                }).map(control => control.getAttribute('aria-label'));
-            const own = element.getBoundingClientRect();
-            return {left: own.left, right: own.right, viewport: innerWidth, overflow};
+        // Every control in the Code top bar's trailing group must be on screen;
+        // what does not fit moves into ⋯ instead of scrolling out of reach.
+        const layout = await page.getByTestId('bw-code-actions-trigger').evaluate(trigger => {
+            const row = trigger.closest('[data-testid="bw-lang-row"]') || trigger.parentElement;
+            const offscreen = [...row.querySelectorAll('button, select')].filter(control => {
+                const rect = control.getBoundingClientRect();
+                return rect.width && control.closest('[data-bw-scroll-row-end]') &&
+                    (rect.left < -1 || rect.right > innerWidth + 1);
+            }).map(control => control.getAttribute('aria-label') || control.dataset.testid);
+            const own = trigger.getBoundingClientRect();
+            return {trigger: {left: own.left, right: own.right}, viewport: innerWidth, offscreen};
         });
-        check(`IDE controls stay reachable at ${width}px`, layout.overflow.length === 0 &&
-            layout.left >= 0 && layout.right <= layout.viewport + 1, layout);
+        const inBar = await page.getByTestId('bw-code-ide-find').isVisible().catch(() => false);
+        const reachable = inBar || await codeEditorCommandEnabled(page, 'find');
+        check(`Code top bar controls stay reachable at ${width}px`, layout.offscreen.length === 0 &&
+            layout.trigger.right <= layout.viewport + 1 && reachable, {...layout, findInBar: inBar});
     }
+    await page.setViewportSize({width: 768, height: 1000});
+    check('a narrow bar keeps the cursor and offers the editor commands in the ⋯ menu',
+        !await page.getByTestId('bw-code-ide-find').isVisible().catch(() => false) &&
+        await page.getByTestId('bw-code-ide-cursor').isVisible() && await codeEditorCommandEnabled(page, 'find'));
     await page.screenshot({path: join(artifacts, '02-narrow-code.png'), fullPage: true});
     check('local machine journey makes no hosted compiler request', hosted.length === 0, hosted);
     check('production GUI has no uncaught JavaScript error', pageErrors.length === 0, pageErrors);

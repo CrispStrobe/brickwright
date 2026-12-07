@@ -21,7 +21,7 @@ const code = gui('@babel/core').transformSync(readFileSync(new URL(
 }).code;
 const module = {exports: {}};
 new Function('require', 'module', 'exports', code)(gui, module, module.exports);
-const {CodeIdeEditTools, CodeIdeTargets} = module.exports, Debug = module.exports.default;
+const {CodeIdeEditMenuItems, CodeIdeEditTools, CodeIdeTargets} = module.exports, Debug = module.exports.default;
 // Code renders these in three places: the top bar, the Debugger pane and the info popover.
 const Toolbar = props => React.createElement(React.Fragment, null, React.createElement(CodeIdeEditTools, props),
     React.createElement(Debug, props), React.createElement(CodeIdeTargets, props));
@@ -56,7 +56,8 @@ test('without a session no debug row is shown while source editing commands rema
         assert.equal(f.root().findAllByProps({'data-testid': 'bw-code-ide'}).length, 0);
         for (const id of ['find', 'replace', 'goto']) assert.equal(f.find(id).findAllByType('svg').length, 1, `${id} is an icon`);
         for (const id of ['find', 'replace', 'goto']) assert.equal(f.find(id).props.disabled, false, id);
-        assert.match(words(f.find('cursor')), /Ln 12, Col 7.*4 selected/);
+        assert.equal(words(f.find('cursor')), 'L12 C7 · 4');
+        assert.match(f.find('cursor').props['aria-label'], /Line 12, Column 7, 4 selected/);
         f.find('find').props.onClick(); f.find('replace').props.onClick(); f.find('goto').props.onClick();
         assert.deepEqual(f.calls, ['find', 'replace', 'go-to-line']);
         f.update({readOnly: true});
@@ -281,4 +282,29 @@ test('a CP1 session offers its teaching-command step first and the 8049 instruct
         f.update({locale: 'de'});
         assert.equal(f.find('step').props['aria-label'], 'Schritt · CP1-Befehl');
     } finally { f.close(); }
+});
+
+test('a narrow bar keeps the cursor and moves Find, Replace and Go to line into the ⋯ menu', () => {
+    const calls = [];
+    let bar, menu;
+    act(() => {
+        bar = create(React.createElement(CodeIdeEditTools, {locale: 'de', commands: false, editorReady: true,
+            cursor: {line: 3, column: 9, selectedChars: 0}, onEditorCommand: command => calls.push(command)}));
+        menu = create(React.createElement(CodeIdeEditMenuItems, {locale: 'de', editorReady: true, readOnly: true,
+            onEditorCommand: command => calls.push(command), onDone: () => calls.push('close')}));
+    });
+    try {
+        for (const id of ['find', 'replace', 'goto']) {
+            assert.equal(bar.root.findAllByProps({'data-testid': `bw-code-ide-${id}`}).length, 0, `${id} left the bar`);
+        }
+        assert.equal(words(bar.root.findByProps({'data-testid': 'bw-code-ide-cursor'})), 'L3 C9');
+        const item = id => menu.root.findByProps({'data-testid': `bw-code-ide-${id}-menu`});
+        assert.deepEqual(['find', 'replace', 'goto'].map(id => words(item(id)).trim()), ['Suchen', 'Ersetzen', 'Gehe zu Zeile']);
+        assert.equal(item('replace').props.disabled, true, 'a read-only editor offers no Replace');
+        item('find').props.onClick();
+        item('goto').props.onClick();
+        assert.deepEqual(calls, ['close', 'find', 'close', 'go-to-line']);
+    } finally {
+        act(() => { bar.unmount(); menu.unmount(); });
+    }
 });

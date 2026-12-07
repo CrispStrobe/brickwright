@@ -398,31 +398,31 @@ test('source identity tracks revisions and cannot revive an old highlight after 
 
 test('the real Code IDE constructors receive current policy, language, machine and editor callbacks', () => {
     const f = fixture(), {editor} = f;
-    // The top bar's edit tools, with the Debugger button beside them.
-    const editTools = readOnly => {
-        const children = React.Children.toArray(editor.renderCodeIdeEditTools(readOnly).props.children);
-        return {tools: children.find(child => child.type === EditTools),
-            debuggerButton: children.find(child => child.props?.['data-testid'] === 'bw-code-ide-debugger')};
+    // The top bar's edit tools. The Debugger opens from the right pane and the ⋯ menu, not from here.
+    const editTools = (readOnly, commands) => {
+        const children = React.Children.toArray(editor.renderCodeIdeEditTools(readOnly, commands).props.children);
+        assert.equal(children.some(child => child.props?.['data-testid'] === 'bw-code-ide-debugger'), false);
+        return {tools: children.find(child => child.type === EditTools)};
     };
     try {
         assert.equal(editor.codeIdeDebugElement().type, Toolbar);
         let summary = editor.codeIdeSummary();
         assert.equal(summary.language, 'basic');
-        let {tools, debuggerButton} = editTools(false);
+        let {tools} = editTools(false);
+        assert.equal(tools.props.commands, true);
         assert.equal(tools.props.editorReady, false);
         const commands = [];
         editor.captureCodeIdeEditor({runCommand: command => commands.push(command)});
         editor.onCodeIdeCursor({line: 3, column: 4, selectedChars: 0, lines: 7});
-        ({tools, debuggerButton} = editTools(true));
+        ({tools} = editTools(true, false));
+        assert.equal(tools.props.commands, false, 'a narrow bar keeps only the cursor');
         assert.equal(editor.codeIdeSummary(), summary, 'cursor changes reuse immutable route metadata');
         assert.equal(tools.props.editorReady, true);
         assert.equal(tools.props.readOnly, true);
         assert.equal(tools.props.cursor.line, 3);
         assert.equal(editor.codeIdeDebugElement().props.cursor.line, 3);
         tools.props.onEditorCommand('find');
-        debuggerButton.props.onClick();
         assert.deepEqual(commands, ['find']);
-        assert.deepEqual(f.calls, ['open-debugger']);
         editor.setState({lang: 'pascal'}); editor.device = 'z80';
         summary = editor.codeIdeSummary();
         assert.equal(summary.language, 'pascal');

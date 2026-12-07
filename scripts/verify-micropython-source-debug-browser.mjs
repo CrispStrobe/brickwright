@@ -11,6 +11,7 @@ import {dirname, extname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
 import {typeIntoEditor} from './lib/type-into-editor.mjs';
+import {codeEditorCommand, codeEditorCommandEnabled, openCodeDebugger} from './lib/code-ide-browser.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const build = join(root, 'packages/scratch-gui/build');
@@ -43,11 +44,11 @@ const highlighted = () => page.locator('.cm-bw-highlighted-line').allInnerTexts(
 const stopText = () => page.getByTestId('bw-code-ide-stop-reason').innerText().catch(() => '');
 const stopId = () => page.getByTestId('bw-code-ide-stop-reason').getAttribute('data-stop-id').catch(() => null);
 const goToLine = async line => {
-    await page.getByTestId('bw-code-ide-goto').click();
+    await codeEditorCommand(page, 'goto');
     const input = page.locator('.cm-panel input[name="line"]');
     await input.fill(String(line));
     await input.press('Enter');
-    await page.getByTestId('bw-code-ide-cursor').filter({hasText: new RegExp(`Ln ${line},`)}).waitFor();
+    await page.getByTestId('bw-code-ide-cursor').filter({hasText: new RegExp(`L${line} `)}).waitFor();
 };
 const nextStop = async before => {
     await page.waitForFunction(previous => {
