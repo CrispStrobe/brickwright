@@ -95,6 +95,7 @@ async function openSource (page, name, source) {
     const file = path.join(work, name + '.pas');
     await writeFile(file, source);
     await page.getByTestId('bw-open-file').locator('input[type=file]').setInputFiles(file);
+    // gate-shapes-allow: the opened file's text replaces the editor; the export below asserts the built program's output.
     await page.locator('.cm-content').filter({hasText: source.split('\n')[0].trim()}).waitFor();
 }
 // Code's ↓ split action lists the editable source first and the C export by name.
@@ -126,6 +127,7 @@ async function exportZip (page, name) {
 }
 function buildAndRun (zip, name) {
     const dest = path.join(work, 'extracted ' + name);
+    // gate-shapes-allow: the host unzip, make and C compiler build the exported desktop project; that is what this qualifies.
     execFileSync('unzip', ['-q', zip, '-d', dest]);
     execFileSync(values.make, ['CC=' + values.cc], {cwd: dest, stdio: 'pipe'});
     return {dest, stdout: execFileSync(path.join(dest, 'app'), {cwd: dest, input: ''}).toString()};

@@ -48,7 +48,9 @@ test('camera and LAN permission declarations are purpose-limited and do not requ
 test('browser sharing falls back to download and camera costumes become real stored assets', () => {
     const download = readFileSync(path.join(root, 'overlay/scratch-gui/src/lib/download-blob.js'), 'utf8');
     const bridge = readFileSync(path.join(root, 'overlay/scratch-gui/src/lib/tauri-bridge.js'), 'utf8');
-    assert.match(download, /navigator\.share\(shareData\)\.catch\(\(\) => browserDownload/);
+    // A rejected share falls back to the (still current) browser download.
+    assert.match(download, /navigator\.share\(shareData\)\.catch\(saveInBrowser\)/);
+    assert.match(download, /const saveInBrowser = \(\) => \{\n\s+if \(isCurrent\(\)\) return browserDownload\(/);
     assert.match(bridge, /storage\.createAsset\(/);
     assert.match(bridge, /storage\.AssetType\.ImageBitmap/);
     assert.match(bridge, /vm\.addCostume\(md5/);

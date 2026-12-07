@@ -97,6 +97,7 @@ test('actual Code provider invokes its original chooser and bound save handler w
     const calls = [];
     const host = {props: {isVisible: true}, state: {revealed: true, busy: false},
         _codeFileInput: {current: {click: () => calls.push('chooser')}}, saveCodeFile: () => calls.push('save'), canCompileToBlocks: () => true,
+        supportsBlockConversion: () => true,
         compile: () => calls.push('compile'), fromBlocks: () => calls.push('from-blocks')};
     const actions = method(importer, '    codeMenuActions ()', '', MENU_BINDINGS);
     const unregister = registerEditorMenuActions('test-code', () => actions.call(host));

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
+import {KIM1_PASCAL_TARGET} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-pascal-worksheet.js';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import {balancedFrom} from './helpers/js-scope.mjs';
@@ -126,8 +127,8 @@ test('Tali Code Run and green flag launch the edited worksheet on the selected 6
     const methods = ['openLibraryCode = event => {', 'allowsCodeLanguage (lang) {',
         'runLibraryProgram = async () => {', 'runActiveCode = event => {']
         .map(signature => codeEditorMethod(importer, signature)).join('\n');
-    const Editor = new Function('isDosSourceLanguage', 'runCodeActionFromFlag', 'recordDiagnostic',
-        `return class {${methods}}`)(() => false, runCodeActionFromFlag, () => {});
+    const Editor = new Function('isDosSourceLanguage', 'runCodeActionFromFlag', 'recordDiagnostic', 'KIM1_PASCAL_TARGET',
+        `return class {${methods}}`)(() => false, runCodeActionFromFlag, () => {}, KIM1_PASCAL_TARGET);
     const editor = Object.assign(new Editor(), {
         props: {vm, isVisible: true}, state: {lang: 'basic', buffers: {pseudocode: 'DEVICE Z80\n'}},
         _codeRunRoute: {},

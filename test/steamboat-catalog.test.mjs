@@ -13,6 +13,7 @@ test('Machines lists the two direct 65C02 playback variants with matching source
     const fetch = context.mock.method(globalThis, 'fetch', async url => new Response(JSON.stringify({
         machine: 'eater6502', license: 'GPL-3.0-only', boot: true, slots: {
             rom: {url: 'steamboat.rom', sha256: 'a'.repeat(64)},
+            // gate-shapes-allow: the mock names its fixture after the requested file; nothing is tested for membership.
             'sd-image': {url: `https://example.test/${new URL(url).pathname.split('/').at(-1)}.bin`, sha256: 'b'.repeat(64)}
         }
     })));

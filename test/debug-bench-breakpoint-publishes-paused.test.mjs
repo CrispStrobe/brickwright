@@ -72,7 +72,10 @@ test('a bench breakpoint hit publishes paused with no other UI action, and resum
 test('mutation check: restoring the ignored onHalt/onRun wiring makes the hit invisible again', async () => {
     const url = new URL('../overlay/scratch-gui/src/lib/bw-debug/debug-runner.js', import.meta.url);
     const src = readFileSync(url, 'utf8');
-    const start = src.indexOf('            onChange: (st) => {\n                if (st.halted && !benchHalted) {');
+    // The bench's onChange may first hand a source step's own halts to it; the
+    // mutation replaces the whole publication, guard included.
+    const halt = src.indexOf('                if (st.halted && !benchHalted) {');
+    const start = src.lastIndexOf('            onChange: (st) => {\n', halt);
     const end = src.indexOf('                } else emit();\n            },\n', start);
     assert.ok(start > 0 && end > start, 'fix anchor');
     const mutant = src.slice(0, start) +
