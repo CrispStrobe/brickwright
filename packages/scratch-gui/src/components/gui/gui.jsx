@@ -58,7 +58,7 @@ const ControllerPanelView = React.lazy(() =>
 );
 import tabStyles from 'react-tabs/style/react-tabs.css';
 import VM from 'scratch-vm';
-import {subscribeProjectStop} from '../../lib/project-stop.js';
+import {MACHINE_CHANGE_EVENT, subscribeProjectStop} from '../../lib/project-stop.js';
 import Renderer from 'scratch-render';
 
 import Blocks from '../../containers/blocks.jsx';
@@ -655,7 +655,7 @@ const GUIComponent = props => {
             ownedControllerSession.current = null;
         };
         const events = ['bw-stop-all', 'bw-cp1-stop-request', 'bw-cardiac-stop-request',
-            'bw-machine-media-load', 'bw-machine-extracted', 'bw-start-journey'];
+            'bw-machine-media-load', 'bw-machine-extracted', 'bw-start-journey', MACHINE_CHANGE_EVENT];
         for (const event of events) window.addEventListener(event, stop);
         const unsubscribe = subscribeProjectStop(props.vm?.runtime, stop);
         return () => {

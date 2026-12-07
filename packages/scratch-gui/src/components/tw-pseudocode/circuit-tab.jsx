@@ -28,6 +28,7 @@ import {confirmAsync} from '../../lib/native-dialog.js';
 import {runProjectOperation} from '../../lib/bw-project-operation.js';
 import {circuitExamplesWithArtwork, loadGalleryArtwork} from '../../lib/gallery-artwork.js';
 import {watchRfFailure} from '../../lib/circuit-rf-status.js';
+import {announceMachineChange} from '../../lib/project-stop.js';
 import {applyBenchTemperature, clampBenchTemperature, loadBenchTemperature, saveBenchTemperature} from
     '../../lib/bench-temperature.js';
 
@@ -2465,11 +2466,17 @@ class CircuitTab extends React.Component {
         });
     }
 
+    /** Tell the GUI another machine takes over, so the previous machine's Controller session ends. */
+    announceMachineChange () {
+        announceMachineChange();
+    }
+
     async loadExample (ex, opts) {
         const cancelled = {ok: false, cancelled: true};
         if (opts?.signal?.aborted || opts?.isCurrent?.() === false || opts?.canStart?.() === false) return cancelled;
         const request = opts?.galleryRequest ?? {};
         if (opts?.galleryRequest && this._galleryExampleRequest !== request) return cancelled;
+        this.announceMachineChange?.();
         if (ex?.files?.cardiac) return this.loadCardiacExample(ex, opts);
         this._cancelMicrotronicExample?.();
         const codeExamples = ex?.variants?.filter(variant => variant.codeExample);
