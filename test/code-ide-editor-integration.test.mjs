@@ -448,3 +448,37 @@ test('actual unmount cleanup unsubscribes and ignores late cursor/editor callbac
     assert.equal(editor.state, state);
     assert.equal(editor._unsubscribeCodeIde, null);
 });
+
+test('the stepper follows the visible pane when Controller and Debugger switch without remounting', () => {
+    const {editor} = fixture();
+    const observers = [];
+    const saved = globalThis.IntersectionObserver;
+    globalThis.IntersectionObserver = class {
+        constructor (callback) { this.callback = callback; this.nodes = new Set(); observers.push(this); }
+        observe (node) { this.nodes.add(node); }
+        unobserve (node) { this.nodes.delete(node); }
+        disconnect () { this.nodes.clear(); }
+    };
+    try {
+        const slot = visible => ({isConnected: true, offsetParent: visible ? {} : null});
+        const debuggerSlot = slot(false);   // mounted first, while hidden
+        const controllerSlot = slot(true);
+        const announce = (node, mounted = true) => editor.onCodeDebugSlot({detail: {node, mounted}});
+        announce(debuggerSlot);
+        announce(controllerSlot);
+        assert.equal(editor.state.ideDebugSlot, controllerSlot);
+        const [observer] = observers;
+        assert.deepEqual([...observer.nodes], [debuggerSlot, controllerSlot]);
+
+        // Open debugger: the panes swap visibility and nothing remounts.
+        controllerSlot.offsetParent = null;
+        debuggerSlot.offsetParent = {};
+        observer.callback([]);
+        assert.equal(editor.state.ideDebugSlot, debuggerSlot);
+
+        announce(controllerSlot, false);
+        assert.deepEqual([...observer.nodes], [debuggerSlot]);
+    } finally {
+        globalThis.IntersectionObserver = saved;
+    }
+});

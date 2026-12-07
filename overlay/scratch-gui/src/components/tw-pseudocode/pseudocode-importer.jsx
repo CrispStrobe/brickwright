@@ -4597,6 +4597,7 @@ class PseudocodeImporter extends React.Component {
 
     componentWillUnmount () {
         window.removeEventListener('bw-code-debug-slot', this.onCodeDebugSlot);
+        this._ideSlotObserver?.disconnect();
         window.removeEventListener('beforeunload', this._onAcademyBeforeUnload);
         this._unmounted = true;
         if (this._sqliteDatabase || this._sqliteRequest) this.clearInAppSql();
@@ -11711,7 +11712,37 @@ ${document.code}` : document.code;
             slots.delete(detail.node);
             if (detail.mounted) slots.add(detail.node);
         } else document.querySelectorAll('[data-bw-code-debug-slot]').forEach(node => slots.add(node));
-        const live = [...slots].filter(node => node.isConnected).reverse();
+        for (const node of slots) if (!node.isConnected) slots.delete(node);
+        this.watchCodeDebugSlots(slots);
+        this.pickCodeDebugSlot();
+    };
+
+    /**
+     * A pane can be shown or hidden without remounting (Controller and Debugger
+     * share the right pane), which announces nothing. Watching each slot's
+     * visibility re-picks the target whenever the visible pane changes.
+     */
+    watchCodeDebugSlots (slots) {
+        if (typeof IntersectionObserver !== 'function') return;
+        const observer = this._ideSlotObserver ||
+            (this._ideSlotObserver = new IntersectionObserver(() => this.pickCodeDebugSlot()));
+        const watched = this._ideSlotsWatched || (this._ideSlotsWatched = new Set());
+        for (const node of watched) {
+            if (!slots.has(node)) {
+                observer.unobserve(node);
+                watched.delete(node);
+            }
+        }
+        for (const node of slots) {
+            if (!watched.has(node)) {
+                observer.observe(node);
+                watched.add(node);
+            }
+        }
+    }
+
+    pickCodeDebugSlot = () => {
+        const live = [...(this._ideSlots || [])].filter(node => node.isConnected).reverse();
         const node = live.find(item => item.offsetParent !== null) || live[0] || null;
         if (!this._unmounted && node !== this.state.ideDebugSlot) this.setState({ideDebugSlot: node});
     };
