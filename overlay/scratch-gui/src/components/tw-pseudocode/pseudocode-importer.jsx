@@ -7006,7 +7006,7 @@ ${pseudo}`;
             stc: this.props.vm.runtime?.stc || null, title: this.props.projectTitle};
     }
 
-    applyMachineCircuit (data, {isCurrent} = {}) {
+    applyMachineCircuit (data, {isCurrent, galleryRequest} = {}) {
         return new Promise((resolve, reject) => {
             let timedOut = false;
             const timer = setTimeout(() => {
@@ -7014,7 +7014,7 @@ ${pseudo}`;
                 reject(new Error('Circuit Designer did not accept the machine change.'));
             }, 15000);
             window.dispatchEvent(new CustomEvent('bw-load-firmware-circuit', {detail: {
-                data, machineSwitch: true, isCurrent: () => !timedOut && isCurrent?.() !== false,
+                data, machineSwitch: true, galleryRequest, isCurrent: () => !timedOut && isCurrent?.() !== false,
                 onLoaded: () => { clearTimeout(timer); resolve(); },
                 onError: error => { clearTimeout(timer); reject(error); }
             }}));
@@ -10768,7 +10768,8 @@ ${document.code}` : document.code;
     }
 
     ownsCodeExampleSelection (request, state = this.state) {
-        if (this._unmounted || this._codeExampleSelection !== request || this.props.vm !== request.vm) return false;
+        if (this._unmounted || this._codeExampleSelection !== request || this.props.vm !== request.vm ||
+            request.isGalleryCurrent?.() === false) return false;
         if (request.next) return state.buffers === request.next.buffers && state.lang === request.next.lang;
         return this._codeRunRoute === request.route &&
             (request.applied ? request.applied.isCurrent() : state.buffers === request.buffers);
@@ -11893,7 +11894,8 @@ ${document.code}` : document.code;
     async chooseCodeExample (example, selectedMachine, circuitRequest) {
         const locale = pickLocale(this.props.locale);
         const request = this.beginCodeExampleSelection();
-        const isCurrent = () => this.ownsCodeExampleSelection(request) && circuitRequest?.isCurrent() !== false;
+        request.isGalleryCurrent = circuitRequest?.isCurrent;
+        const isCurrent = () => this.ownsCodeExampleSelection(request);
         const library = this.state.codeExampleLibrary ||
             await import(/* webpackChunkName: "code-example-library" */ '../../lib/code-example-library.js');
         if (!isCurrent()) return;
@@ -11994,7 +11996,7 @@ ${document.code}` : document.code;
                 if (!response.ok) throw new Error(`Circuit HTTP ${response.status}`);
                 const data = await response.json();
                 if (!isCurrent()) return;
-                await this.applyMachineCircuit(data, {isCurrent});
+                await this.applyMachineCircuit(data, {isCurrent, galleryRequest: circuitRequest?.galleryRequest});
                 if (!isCurrent()) return;
             }
             const prepareWiredSource = exampleMachine === 'z80' && example.language === 'pseudocode';
@@ -12336,7 +12338,11 @@ ${document.code}` : document.code;
 
     openRequestedCircuitExample () {
         const request = this.props.circuitCodeExample;
-        if (!request?.isCurrent()) return;
+        if (!request) return;
+        if (!request.isCurrent()) {
+            request.onResult({ok: false, cancelled: true});
+            return;
+        }
         this.chooseCodeExample(request.example, request.example.machine, request).then(
             ok => request.onResult(ok ? {ok: true} : {ok: false, cancelled: true}),
             error => request.onResult({ok: false, error: error.message})

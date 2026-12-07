@@ -230,9 +230,10 @@ const GUIComponent = props => {
             currentCircuitCodeExample.current?.onResult({ok: false, cancelled: true});
             const request = {
                 example: detail.example,
-                isCurrent: () => currentCircuitCodeExample.current === request,
+                galleryRequest: detail.galleryRequest,
+                isCurrent: () => currentCircuitCodeExample.current === request && detail.isCurrent?.() !== false,
                 onResult: result => {
-                    if (!request.isCurrent()) return;
+                    if (currentCircuitCodeExample.current !== request) return;
                     currentCircuitCodeExample.current = null;
                     setCircuitCodeExample(null);
                     detail.onResult(result);
