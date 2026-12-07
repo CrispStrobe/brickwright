@@ -3096,7 +3096,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
     /** Shared wiring for the machine benches: serial face, session,
      *  keyboard input, video face (when the machine's chips include one),
      *  and a hot loadRom for media applied to a live machine. */
-    function wireMachineBench(result, createDebugSession) {
+    function wireMachineBench(result, createDebugSession, consumeSerialByte) {
         cancelCp2Recording();
         if (unsubscribeCp1Lessons) unsubscribeCp1Lessons();
         unsubscribeCp1Lessons = null;
@@ -3131,6 +3131,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             // LINE-buffer the byte stream: one array entry per byte rendered
             // "B\nB\nC\n…" in the console. CR is display noise; LF ends a line.
             adapter.onSerial((byte) => {
+                if (consumeSerialByte?.(byte)) return;
                 runner.gPascalSerial?.receive(byte);
                 if (terminalOutput) terminalOutput.push(byte);
                 const ch = String.fromCharCode(byte & 0x7f);
@@ -3428,7 +3429,9 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
 
         const targetOpts = {};
         const blink = bootMedia?.asmBlink;
-        const declaredMachine = bootMedia?.machineConfig6502 || blink?.config;
+        const ackEater = bootMedia?.machinePreset === 'ack-eater65c02';
+        const declaredMachine = ackEater ? (await import('bw-board/m6502-machine.js')).GPASCAL :
+            bootMedia?.machineConfig6502 || blink?.config;
         let readyMsg;
         if (bootMedia) {
             setStatus('attaching', S('boot.media', {name: bootMedia.name || S('noun.image')}));
@@ -3511,7 +3514,20 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             const {errors} = applySdMedia(result, {'sd-image': bootMedia.sdImage}, {kind: 'eater6502'});
             if (errors.length) throw new Error(`sd-image: ${errors[0].error}`);
         }
-        wireMachineBench(result, createDebugSession);
+        let ackFinished = false;
+        wireMachineBench(result, createDebugSession, ackEater ? byte => {
+            if (byte !== 0x04) return false;
+            ackFinished = true;
+            return true;
+        } : undefined);
+        if (ackEater) {
+            runner.terminalName = 'ACK · VIA serial';
+            terminalFrame = () => {
+                if (!ackFinished) return;
+                ackFinished = false;
+                session.pause();
+            };
+        }
         // Code's hosted cc65 build carries a source map for exactly this ROM,
         // which the default map ends at $FFFF.
         if (bootMedia?.romDebugInfo && targetOpts.rom) {

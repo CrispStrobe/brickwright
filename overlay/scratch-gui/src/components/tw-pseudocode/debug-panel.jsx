@@ -555,7 +555,8 @@ class DebugPanel extends React.Component {
             nativeBlocks: kind === 'i80386' && nativeBlocks === true,
             ackDos386: kind === 'i80386' && machinePreset === 'freedos-vga' ? e.detail?.ackDos386 : null,
             machinePreset: kind === 'i80386' || kind === 'z80' ||
-                (kind === 'i8086' && machinePreset === 'PCXT8086_FIRMWARE') ? machinePreset || null : null,
+                (kind === 'i8086' && machinePreset === 'PCXT8086_FIRMWARE') ||
+                (kind === 'eater6502' && machinePreset === 'ack-eater65c02') ? machinePreset || null : null,
             i8086Bios: kind === 'i8086' && slotId === 'floppy' ? i8086Bios || null : null,
             i80386Media: kind === 'i80386' ? i80386Media || null : null,
             i80386HddGeometry: kind === 'i80386' ? i80386HddGeometry || null : null,

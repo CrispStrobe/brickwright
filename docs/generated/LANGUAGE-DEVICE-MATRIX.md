@@ -81,6 +81,8 @@ question from whether the row agrees with the code.
 | ACK Modula-2 | None / In-app | Z80 bench ROM | Packaged ACK WASM compiler |
 | ACK BASIC | Z80 bench ROM | Native ROM | Packaged ACK WASM compiler |
 | ACK BASIC | None / In-app | Z80 bench ROM | Packaged ACK WASM compiler |
+| ACK C | Eater 65C02 VIA console | 65C02 ROM · VIA serial | Qualified ACK endpoint · eater65c02:c |
+| ACK Pascal | Eater 65C02 VIA console | 65C02 ROM · VIA serial | Qualified ACK endpoint · eater65c02:pascal |
 | ACK C | None / In-app | EM22 console | Packaged ACK WASM compiler |
 | ACK Pascal | None / In-app | EM22 console | Packaged ACK WASM compiler |
 | ACK Modula-2 | None / In-app | EM22 console | Packaged ACK WASM compiler |

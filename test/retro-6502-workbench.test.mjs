@@ -528,6 +528,50 @@ function frameClock(t) {
     };
 }
 
+test('ACK Eater ROMs use the VIA machine and stop on completion in the debugger', async t => {
+    const {ackActionPrefix, ackMachineConfig, ackRouteFor} =
+        await import('../overlay/scratch-gui/src/lib/bw-lang/ack.js');
+    const {runMachineConfig} = await import('../overlay/scratch-gui/src/lib/bw-machines/run-machine.js');
+    const {loadAckCompiler} = await import('./helpers/ack-wasm-package.mjs');
+    const {getCompilerCapabilities, createCompiler} = await loadAckCompiler();
+    const available = (await getCompilerCapabilities()).targets.includes('eater65c02');
+    const clock = available ? frameClock(t) : null;
+    const compiler = available ? createCompiler() : null;
+    t.after(() => compiler?.dispose());
+    for (const [language, file, source] of [
+        ['c', 'main.c', '#include <stdio.h>\nint main(void) { puts("ACK VIA C"); return 0; }'],
+        ['pascal', 'main.p', "program probe(output); begin writeln('ACK VIA PASCAL') end."]
+    ]) {
+        const route = ackRouteFor(language, 'eater6502', 'eater65c02');
+        assert.equal(ackActionPrefix(route, 'eater6502'), 'bw-ack-eater65c02');
+        const config = ackMachineConfig(route);
+        assert.equal(config.machineConfig, 'ack-eater65c02');
+        assert.equal(config.slots.rom.url, 'local-media:ack.rom');
+        if (!available) continue;
+
+        const {artifact} = await compiler.compile({language, target: 'eater65c02',
+            files: {[file]: source}, entrypoints: [file], output: 'program.rom'});
+        let detail;
+        await runMachineConfig(config, {fetcher: () => ({bytes: artifact}), controllerConsole: true,
+            dispatch: message => { detail = message; }});
+        assert.equal(detail.kind, 'eater6502');
+        assert.equal(detail.machineView, 'controller');
+        assert.equal(detail.machinePreset, 'ack-eater65c02');
+        const runner = createDebugRunner({targetKind: detail.kind, bootMedia: {
+            slot: detail.slotId, bytes: detail.bytes, machinePreset: detail.machinePreset, name: detail.name
+        }});
+        try {
+            await runner.start();
+            assert.equal(runner.terminalName, 'ACK · VIA serial');
+            for (let frame = 0; frame < 300 && runner.state().phase === 'running'; frame++) clock.advance();
+            assert.equal(runner.state().phase, 'paused', runner.state().message);
+            assert.equal(runner.state().serialOutput.join('\n').trim(), `ACK VIA ${language.toUpperCase()}`);
+        } finally {
+            runner.destroy();
+        }
+    }
+});
+
 test('the wired Z80 runner waits for Run and drives the same breadboard after loading Switch Mirror', async t => {
     const {circuit, files} = z80UsbFifoBench();
     const board = circuit.board;
