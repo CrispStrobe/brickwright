@@ -68,10 +68,27 @@ import path from 'node:path';
 const DAY = 86400000;
 
 /** Every live process's cwd, so a worktree in use is never touched. */
+function lsofCwds () {
+    const out = new Set();
+    try {
+        const text = execFileSync('lsof', ['-a', '-d', 'cwd', '-Fn'],
+            {encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024});
+        for (const line of text.split('\n')) if (line.startsWith('n/')) out.add(line.slice(1));
+    } catch (err) {
+        // lsof exits 1 when some processes are unreadable; its partial output still counts.
+        for (const line of String(err.stdout || '').split('\n')) if (line.startsWith('n/')) out.add(line.slice(1));
+    }
+    return out;
+}
+
 export function liveCwds (procRoot = '/proc') {
     const out = new Set();
     let entries = [];
-    try { entries = readdirSync(procRoot); } catch { return out; }
+    try { entries = readdirSync(procRoot); } catch {
+        // No /proc (macOS): ask lsof instead, or every in-use worktree would look idle.
+        if (procRoot === '/proc') return lsofCwds();
+        return out;
+    }
     for (const pid of entries) {
         if (!/^\d+$/.test(pid)) continue;
         try {

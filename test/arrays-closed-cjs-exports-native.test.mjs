@@ -11,7 +11,7 @@ const keys={
  // Arcade-only source value operations moved to bw-array-source-values (lazy
  // Arcade chunk), which takes this module's private support exactly once.
  'bw-array-operations':['registerSource','bind','consumeFailureLease','sourceValueSupport'],
- 'bw-arcade-exceptions':['rejectConditionWait','create','consume','failed','capture','stale','diagnostic','reported','arrayCoordinatorReady','rejectArrayOperation','attachArrayCoordinator']
+ 'bw-arcade-exceptions':['rejectConditionWait','create','createStructuredPreview','createStructuredEngine','consume','failed','capture','stale','diagnostic','reported','arrayCoordinatorReady','rejectArrayOperation','attachArrayCoordinator']
 };
 function actualEntry(first){
  const priorDescriptor=Object.getOwnPropertyDescriptor(Module,'_cache');
