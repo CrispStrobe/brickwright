@@ -436,15 +436,17 @@ displayed `CRISP` and `OK`, the RTC returned minutes 12 and −10.25 °C,
 the DAC reached 3.747 V, and the write-protected EEPROM retained 255.
 Both held-line scenarios recovered on retry after release. The board
 also passed the missing-pull-up fault and produced a 300 µs SCL
-stretch before continuing. Physical boards are outside this replay.
+stretch before continuing. All six scenarios passed with the revised
+Timer 2 millisecond delays used by the sensor ROMs. Physical-board
+testing is deferred.
 
 | Consumer | VIA map | Frames per cold boot | ROM SHA-256 |
 | --- | --- | ---: | --- |
-| ACK EM BASIC | G-Pascal $7FF0 | 113 | `053c0aec70afd528eb6a574a5d7b07296402a71fe0910bad3b6f0a940b6542a9` |
-| CrispBASIC | Eater $6000 | 113 | `b13e5306076f980ea7e5d1fc6f2b8b16b34df021638961d23ee2424f2b181897` |
-| CrispLogo | Eater $6000 | 113 | `21eb15d03d1608b6e1afbdcff9e4c4f301f3d084bb296f0ac1d1318549cabedf` |
-| Cowgol | Eater $6000 | 113 | `098e5a80f01037d5d264fafc1086aa59f1282552ed1482cb3608c0df5aa145eb` |
-| ACK Pascal | G-Pascal $7FF0 | 113 | `9c3dce4fe6724a805b12b73c9544f3cd1ca1bba50e1e3a03434f5b0527769672` |
+| ACK EM BASIC | G-Pascal $7FF0 | 113 | `26851d1f9377d4f9d5f39c2eff242087e32da6341c28f780e923b1db31036746` |
+| CrispBASIC | Eater $6000 | 113 | `290c8897804e8b5f290c5055d8cc75321c943efe41af04ad657abdaf91381f21` |
+| CrispLogo | Eater $6000 | 113 | `a6baf5f208ca08ceaacf0446882eb16dddb05cf1a4380edd4417b5474a5241c5` |
+| Cowgol | Eater $6000 | 113 | `0626c6ff9bd66de5a19afc2e990c1ac297b9a119e4ae0c12a350c00e6d6bdc77` |
+| ACK Pascal | G-Pascal $7FF0 | 113 | `e24128211700b69eee5c481aad93630d7be3480e0f18237ae07f6bdd7ab8376b` |
 
 
 ### Native 65C02 sensor snapshots
