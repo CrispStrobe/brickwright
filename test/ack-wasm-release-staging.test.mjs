@@ -60,6 +60,7 @@ test('an intact ACK release installs its package and updates the generated profi
     assert.deepEqual((await readdir(bundle)).sort(), ['manifest.json', 'worker.mjs']);
     assert.equal(await readFile(join(bundle, 'worker.mjs'), 'utf8'), payload);
     const profiles = await readFile(profile, 'utf8');
+    assert.ok(profiles.includes(`export const ackWasmRevision = "${revision}";`));
     assert.match(profiles, /"cpm":\["c"\]/);
     assert.ok(profiles.includes('"cpm":{"label":"CP/M (Intel 8080)","extension":".com","maxBytes":65536}'));
     assert.match(profiles, /ackWasmExternalEm22Targets = Object.freeze\(\[\]\)/);
@@ -106,8 +107,10 @@ test('release staging restores the previous package if profile publication fails
 test('further checksummed release assets are allowed; a missing or repeated package file is not', async t => {
     const {directory, release} = await releaseFixture(t);
     const sums = await readFile(join(release, 'SHA256SUMS'), 'utf8');
-    await writeFile(join(release, 'SHA256SUMS'), `${sums}${'0'.repeat(64)}  pascal-provider.json\n`);
+    await writeFile(join(release, 'SHA256SUMS'), `${sums}${'0'.repeat(64)}  qualification-summary.json\n`);
     await extractAckRelease(release, revision, join(directory, 'extracted'));
+    await writeFile(join(release, 'SHA256SUMS'), `${sums}${'0'.repeat(64)}  ../qualification-summary.json\n`);
+    await assert.rejects(extractAckRelease(release, revision, join(directory, 'unsafe')), /Invalid ACK release asset name/);
     await writeFile(join(release, 'SHA256SUMS'), sums.split('\n').filter(line => !line.endsWith('build-receipt.json')).join('\n'));
     await assert.rejects(extractAckRelease(release, revision, join(directory, 'again')), /omit build-receipt\.json/);
     await writeFile(join(release, 'SHA256SUMS'), `${sums}${sums}`);
