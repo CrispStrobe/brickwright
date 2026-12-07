@@ -620,7 +620,7 @@ class DebugPanel extends React.Component {
             (started?.accepted === false && ['cancelled', 'destroyed'].includes(started.code))) {
             return discardLaunch();
         }
-        const bootState = retained || completion || i8086Hardware || boot.queuedRunToken ? runner.state() : null;
+        const bootState = retained || completion || i8086Hardware ? runner.state() : null;
         if ((completion || i8086Hardware) && bootState?.phase === 'error') {
             throw new Error(bootState.message || 'The machine failed to attach');
         }
@@ -727,7 +727,9 @@ class DebugPanel extends React.Component {
             }
             if (i8086Hardware) retained.i8086Hardware = {kind: i8086Hardware, board: i8086WiredBoard};
         }
-        if (started?.accepted === false || bootState?.phase === 'error') boot.queuedRunToken = null;
+        if (boot.queuedRunToken && (started?.accepted === false || runner.state()?.phase === 'error')) {
+            boot.queuedRunToken = null;
+        }
         return true;
     }
 
