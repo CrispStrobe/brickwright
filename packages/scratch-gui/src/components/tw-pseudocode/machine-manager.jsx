@@ -92,6 +92,7 @@ const T = {
         runTaliRecoveryWired: 'Run worksheet on circuit',
         local386: 'Local 386 media',
         localDos: 'Boot a local DOSBox HDD',
+        readingLocalConf: 'Reading configuration…',
         localDosInfo: 'Select a raw hard-disk image. An optional DOSBox configuration supplies the 386 CPU and disk geometry. Its imgmount filename must match the image.',
         localPackage: 'Local DOS package (STORED ZIP)',
         localPackageInfo: 'Select an uncompressed ZIP up to 16 MiB containing one DOSBox configuration and its matching raw hard-disk image.',
@@ -174,6 +175,7 @@ const T = {
         runTaliRecoveryWired: 'Übungsblatt auf Schaltung starten',
         local386: 'Lokale 386-Medien',
         localDos: 'Lokales DOSBox-Festplattenabbild starten',
+        readingLocalConf: 'Konfiguration wird gelesen…',
         localDosInfo: 'Wähle ein Rohabbild der Festplatte. Eine optionale DOSBox-Konfiguration legt die 386-CPU und die Geometrie fest. Der Dateiname im imgmount-Befehl muss zum Abbild passen.',
         localPackage: 'Lokales DOS-Paket (unkomprimiertes ZIP)',
         localPackageInfo: 'Wähle ein unkomprimiertes ZIP bis 16 MiB mit einer DOSBox-Konfiguration und dem passenden Rohabbild der Festplatte.',
@@ -324,6 +326,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     const textRequest = React.useRef(null);
     React.useEffect(() => () => textRequest.current?.abort(), []);
     const [localDisk, setLocalDisk] = React.useState(null);
+    const [localConfPending, setLocalConfPending] = React.useState(false);
     const [xtFloppy, setXtFloppy] = React.useState(null);
     const [localNativeBlocks, setLocalNativeBlocks] = React.useState(false);
     const [dosPackageFile, setDosPackageFile] = React.useState(null);
@@ -423,6 +426,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     const runLocal = async () => {
         invalidateDosPackage();
         try {
+            if (localConfPending) return;
             if (!localDisk) throw new Error('select a raw hard-disk image first');
             const confText = /\[(dosbox|cpu|autoexec)\]/i.test(text) ? text : '';
             const cfg = localDosboxMachine({confText,
@@ -672,17 +676,21 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
         } catch (e) { setStatus(e.message); }
     };
 
-    const runTextAction = async (action, errorPrefix = '') => {
+    const runTextAction = async (action, {errorPrefix = '', blocksLocalBoot = false} = {}) => {
         textRequest.current?.abort();
         const request = new AbortController();
         textRequest.current = request;
+        setLocalConfPending(blocksLocalBoot);
         const {signal} = request;
         try {
             await action(signal);
         } catch (error) {
             if (!signal.aborted) setStatus(errorPrefix + error.message);
         } finally {
-            if (textRequest.current === request) textRequest.current = null;
+            if (textRequest.current === request) {
+                textRequest.current = null;
+                if (blocksLocalBoot && !signal.aborted) setLocalConfPending(false);
+            }
         }
     };
 
@@ -715,7 +723,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
             signal.throwIfAborted();
             setOpenGroups(current => ({...current, [cfg.machine]: true}));
             setText(''); setStatus(t('imported')); await refresh();
-        }, t('badImport'));
+        }, {errorPrefix: t('badImport')});
     };
 
     const doExport = () => runTextAction(async signal => {
@@ -729,7 +737,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
         const config = await file.text();
         signal.throwIfAborted();
         setText(config);
-    });
+    }, {blocksLocalBoot: true});
 
     const stop = e => e.stopPropagation();
     const availableGraphics = graphics8086Presets.filter(([title]) =>
@@ -1410,9 +1418,9 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                         <MachineEntry title={t('localDos')} infoPrefix={infoPrefix}
                                             rowAttributes={{hidden: !matchesLocalMedia('localDos')}}
                                             info={t('localDosInfo')}
-                                            actions={<button disabled={launching !== null || lessonBusy !== null}
+                                            actions={<button disabled={localConfPending || launching !== null || lessonBusy !== null}
                                                 onClick={runLocal} style={primary}
-                                                data-testid="bw-mm-local-run">{t('bootDisk')}</button>}>
+                                                data-testid="bw-mm-local-run">{t(localConfPending ? 'readingLocalConf' : 'bootDisk')}</button>}>
                                             <div style={fieldsStyle}>
                                                 <label>{t('diskImage')}{' '}
                                                     <input type="file" accept=".img,.ima,.bin" data-testid="bw-mm-local-disk"
@@ -1489,6 +1497,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                     <textarea aria-label={showLocal386 ? t('importL') : 'Import a manifest URL or machine JSON'}
                         rows={1} value={text} onChange={e => {
                             textRequest.current?.abort();
+                            setLocalConfPending(false);
                             setText(e.target.value);
                         }}
                         placeholder={showLocal386 ? t('importL') : 'Paste a manifest URL or machine JSON'} data-testid="bw-mm-import-text"
