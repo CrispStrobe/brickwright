@@ -54,7 +54,7 @@ test('the tab is dropped at BUILD time and hidden behind the user opt-in at RUNT
         'the build gate must read the substituted literal directly, so webpack can fold it');
     assert.match(gui, /const showFpga = FPGA_BUILT && fpgaEnabled;/,
         'visibility is BUILD and the user opt-in — the build half still folds to false when off');
-    const tabList = gui.slice(gui.indexOf('<TabList'), gui.indexOf('</TabList>'));
+    const tabList = gui.slice(gui.indexOf('<TabList className='), gui.indexOf('</TabList>'));
     assert.match(tabList, /showFpga \? \(/, 'the <Tab> is not gated on showFpga');
     const panels = gui.slice(gui.indexOf('</TabList>'), gui.indexOf('</Tabs>'));
     assert.match(panels, /showFpga \? \(/,
@@ -80,12 +80,12 @@ test('the user opt-in is a runtime preference, and OFF by default', () => {
 
 test('the FPGA tab is LAST, so no existing tab index moved', () => {
     const gui = read(GUI);
-    const tabList = gui.slice(gui.indexOf('<TabList'), gui.indexOf('</TabList>'));
+    const tabList = gui.slice(gui.indexOf('<TabList className='), gui.indexOf('</TabList>'));
     const fpga = tabList.indexOf('gui.gui.fpgaTab');
     const circuit = tabList.indexOf('gui.gui.circuitTab');
-    const code = tabList.indexOf('gui.gui.codeTab');
+    const secondProgramTab = tabList.indexOf('renderProgramTab(!codeFirst)');
     assert.ok(fpga > 0, 'gui.gui.fpgaTab not found in the TabList');
-    assert.ok(fpga > circuit && circuit > code,
+    assert.ok(secondProgramTab > 0 && fpga > circuit && circuit > secondProgramTab,
         'FPGA must come after Circuit, which must come after Code: inserting it '
         + 'earlier silently invalidates CODE_TAB_INDEX and circuit-tab.jsx');
 });

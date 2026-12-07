@@ -175,10 +175,10 @@ test('debugger selection is not disabled merely because the Circuit tab is activ
             assert.equal(chooseDock.call({state: {debugDock: input}}), expected, `${input}, machine=${machine?.kind}`);
         }
     }
-    assert.match(source, /debuggerOn=\{dock === 'top'\}/);
+    assert.match(source, /debuggerOn=\{!debuggerDock && dock === 'top'\}/);
     // The panel now renders through ONE portal into a persistent host node;
     // the instruments slot ADOPTS that node when dock is 'top' (HostMount).
-    assert.match(source, /debuggerPanel=\{dock === 'top' \? <HostMount host=\{this\._ensureDebugHost\(\)\} \/> : null\}/);
+    assert.match(source, /debuggerPanel=\{!debuggerDock && dock === 'top' \? <HostMount host=\{this\._ensureDebugHost\(\)\} \/> : null\}/);
 });
 
 test("debugger-only pane: dock 'solo' portals just the DebugPanel while coding", () => {
@@ -191,18 +191,16 @@ test("debugger-only pane: dock 'solo' portals just the DebugPanel while coding",
     const soloPredicate = render.body.body.flatMap(node => node.declarations || [])
         .find(node => node.id.name === 'debuggerDock')?.init;
     assert.ok(soloPredicate, 'the debugger-only pane has a shared predicate');
-    const soloBranches = render.body.body.filter(node => node.type === 'IfStatement' &&
-        node.test.type === 'Identifier' && node.test.name === 'debuggerDock' &&
-        [...nodes(node.consequent)].some(child => child.type === 'JSXAttribute' && child.name.name === 'data-debugger-solo-pane'));
-    assert.equal(soloBranches.length, 1, 'one actual render branch owns the debugger-only pane');
-    const [solo] = soloBranches;
+    const solo = render.body.body.flatMap(node => node.declarations || [])
+        .find(node => node.id.name === 'soloPane')?.init;
+    assert.ok(solo, 'one shared right-pane debugger slot');
+    assert.equal([...nodes(solo)].filter(child =>
+        child.type === 'JSXAttribute' && child.name.name === 'data-debugger-solo-pane').length, 1);
     const loading = render.body.body.find(node => node.type === 'IfStatement' &&
         node.test.type === 'UnaryExpression' && node.test.operator === '!' && node.test.argument.name === 'Designer');
-    assert.ok(solo && loading && solo.start < loading.start, 'the solo pane precedes the Designer chunk gate');
-    assert.ok([...nodes(solo.consequent)].some(node => node.type === 'CallExpression' &&
-        node.callee.object?.type === 'ThisExpression' && node.callee.property.name === 'renderDebugPanel'),
-    'the pane renders the actual debugger');
-    assert.equal([...nodes(solo.consequent)].some(node => node.type === 'JSXOpeningElement' && node.name.name === 'Designer'), false);
+    assert.ok(loading && solo.start < loading.start, 'the solo pane precedes the Designer chunk gate');
+    assert.match(source, /if \(debuggerDock && !Designer\) \{[\s\S]*?renderDebugPanel\(true\)/);
+    assert.match(source, /if \(debuggerDock\) return \[designerSlot, soloPane, designerPortal, panelPortal\]/);
     const chooseSolo = new Function(`return function (portalOn) {
         return ${source.slice(soloPredicate.start, soloPredicate.end)};
     };`)();
@@ -225,6 +223,16 @@ test("debugger-only pane: dock 'solo' portals just the DebugPanel while coding",
     assert.match(settings, /\{value: 'solo', label: t\('gui\.workspace\.fullPane', 'Full pane'\)\}/);
 });
 
+test('the Code-first preset keeps both editor tabs and their labels aligned', () => {
+    const source = read('overlay/scratch-gui/src/components/gui/gui.jsx');
+    assert.match(source, /const codeTabIndex = codeFirst \? 0 : CODE_TAB_INDEX;/);
+    assert.match(source, /const blocksTabIndex = codeFirst \? CODE_TAB_INDEX : 0;/);
+    assert.match(source, /renderProgramTab\(codeFirst\)/);
+    assert.match(source, /renderProgramTab\(!codeFirst\)/);
+    assert.match(source, /codeFirst \? renderCodePane\(activeTabIndex === codeTabIndex\) : renderBlocksPane\(\)/);
+    assert.match(source, /codeFirst \? renderBlocksPane\(\) : renderCodePane\(activeTabIndex === codeTabIndex\)/);
+});
+
 test('Green Flag and Red Flag reach Circuit Designer even without MCU code', () => {
     const source = read('overlay/scratch-gui/src/components/tw-pseudocode/circuit-tab.jsx');
     const controls = read('overlay/scratch-gui/src/containers/controls.jsx');
@@ -235,14 +243,14 @@ test('Green Flag and Red Flag reach Circuit Designer even without MCU code', () 
     // The start event goes out BEFORE the VM starts, synchronously: the designer
     // clears its board on it, and the program's first write must follow the clear
     // (task B7; scripts/verify-green-flag-first-write.mjs is the browser gate).
-    for (const activeTabIndex of [0, 1]) for (const isStarted of [false, true]) {
+    for (const codeInFirstTab of [false, true]) for (const activeTabIndex of [0, 1, 3]) for (const isStarted of [false, true]) {
         const calls = [], timers = [], events = [];
         let admit = true;
         const window = {
             dispatchEvent (event) { events.push(event); calls.push(event.type); return admit; },
             setTimeout (callback, delay) { assert.equal(delay, 0); timers.push(callback); }
         };
-        const host = {props: {activeTabIndex, isStarted, vm: {runtime: {},
+        const host = {props: {activeTabIndex, codeInFirstTab, isStarted, vm: {runtime: {},
             start: () => calls.push('vm-start'), greenFlag: () => calls.push('vm-green-flag'),
             stopAll: () => calls.push('vm-stop')}}};
         const green = executableMethod(controls, 'Controls', 'handleGreenFlagClick', {window, CustomEvent, recordDiagnostic});
@@ -250,8 +258,9 @@ test('Green Flag and Red Flag reach Circuit Designer even without MCU code', () 
         const click = {shiftKey: false, preventDefault () {}};
         green.call(host, click);
         assert.deepEqual(calls, ['bw-run-active-code', ...(!isStarted ? ['vm-start'] : []), 'bw-green-flag', 'vm-green-flag']);
-        assert.equal(events[0].detail.editor, activeTabIndex === 0 ? 'blocks' : null);
-        assert.equal(events.find(event => event.type === 'bw-green-flag').detail.runMachine, activeTabIndex !== 0);
+        const inBlocks = activeTabIndex === (codeInFirstTab ? 3 : 0);
+        assert.equal(events[0].detail.editor, inBlocks ? 'blocks' : null);
+        assert.equal(events.find(event => event.type === 'bw-green-flag').detail.runMachine, !inBlocks);
         assert.equal(timers.length, 0, 'the board clear is synchronous and precedes the first VM write');
         calls.length = 0;
         red.call(host, click);

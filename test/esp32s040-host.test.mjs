@@ -866,6 +866,36 @@ test('the current panel runner still starts and mirrors normally, and paused run
 });
 
 
+test('a wired bench publishes serial to Controller without replacing the Circuit pane', () => {
+    const mounts = [];
+    const window = {bwMirrorMachineTerminal: (session, focus) => {
+        mounts.push({session, focus});
+        return () => {};
+    }};
+    const TerminalHost = new Function('window', 'sendConsoleLine',
+        `return class {${classMethods(panelClass, ['_mountGuestTerminal'])}};`)(window,
+        (runner, line) => runner.sendSerial(line));
+    const host = new TerminalHost();
+    host.state = {kind: 'z80', consoleDestination: 'controller'};
+    host.tx = key => key;
+    const input = [];
+    const runner = {sendSerial: line => input.push(line)};
+    const ui = {phase: 'running', serialOutput: ['ready']};
+    host._mountGuestTerminal(runner, ui, false);
+    assert.equal(mounts.length, 1);
+    assert.equal(mounts[0].focus, false);
+    const lines = [];
+    mounts[0].session.subscribe(text => lines.push(text));
+    host._guestTerminal.update({...ui, serialOutput: ['ready', 'next']});
+    mounts[0].session.send('test');
+    assert.deepEqual(lines, ['ready', 'ready\nnext']);
+    assert.deepEqual(input, ['test']);
+    host._mountGuestTerminal(runner, ui, true, true);
+    assert.equal(mounts.at(-1).focus, true, 'explicit Controller action opens the terminal');
+    assert.equal(mounts.at(-1).session.focusOnOpen, true);
+});
+
+
 const unmountMethod = classMethods(circuitClass, ['componentWillUnmount']);
 const exerciseUnmount = method => {
     // Only browser plumbing is supplied here. Input ownership and the complete

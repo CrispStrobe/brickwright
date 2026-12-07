@@ -140,21 +140,31 @@ export async function runBench(language, bench, verify = true, source) {
         if (lcd) display = {row1: String.fromCharCode(...lcd.ddram.slice(0, 5)),
             row2: String.fromCharCode(...lcd.ddram.slice(42, 44)), on: lcd.displayOn};
     });
+    const visibleLed = [];
+    // The Designer's LED reader is sampled at the canvas' 100 ms cadence.
+    const presentationTimer = !verify && bench === 'pwm' ? setInterval(() => {
+        const on = board.ledBrightness('led') > 0.01;
+        if (visibleLed.at(-1) !== on) visibleLed.push(on);
+    }, 100) : undefined;
     let text, status;
-    if (language === 'crispbasic') {
-        const runner = createCrispBasicRunner({circuit: {runtime}});
-        try {
-            const result = await runner.run(source ?? crispBasicBenchSource(bench, verify));
+    try {
+        if (language === 'crispbasic') {
+            const runner = createCrispBasicRunner({circuit: {runtime}});
+            try {
+                const result = await runner.run(source ?? crispBasicBenchSource(bench, verify));
+                status = result.status;
+                text = result.error ? JSON.stringify(result.error) : result.text;
+            } finally { await runner.dispose(); }
+        } else {
+            const image = await compileCircuitProgram(language, source ?? emCircuitBenchSource(language, bench, verify));
+            const result = await runAckCircuit('em44', image, {runtime});
             status = result.status;
-            text = result.error ? JSON.stringify(result.error) : result.text;
-        } finally { await runner.dispose(); }
-    } else {
-        const image = await compileCircuitProgram(language, source ?? emCircuitBenchSource(language, bench, verify));
-        const result = await runAckCircuit('em44', image, {runtime});
-        status = result.status;
-        text = new TextDecoder().decode(result.bytes);
+            text = new TextDecoder().decode(result.bytes);
+        }
+    } finally {
+        clearInterval(presentationTimer);
     }
-    return {status, text, led, edges, contact, maxVelocity, minVelocity, expander, display, expelledLed, safeDirection, braked,
+    return {status, text, led, visibleLed, edges, contact, maxVelocity, minVelocity, expander, display, expelledLed, safeDirection, braked,
         repeatedStarts, rtcTimes, dacReadings, eeprom, matrix, displayTest, adcCodes, adcVoltages, device,
         elapsedMs: Number(board.getTime()) / 1e6, powered: board.powered,
         released: board.getPinStates().every(pin => pin.mode === 'input')};

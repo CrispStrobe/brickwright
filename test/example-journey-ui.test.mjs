@@ -112,7 +112,7 @@ test('Circuit examples stay general while Code keeps quick examples scoped to th
     const picker = scopeAfter(importer, 'renderCatalogControl (full, activeMachine, activeLanguage, runProfile)');
     assert.match(picker, /this\.chooseCodeExample\([\s\S]*variant, selectedMachine\)/);
     assert.match(picker, /onClick=\{\(\) => this\.openFullCatalog\(\)\}[\s\S]*bw-open-full-example-library/);
-    const choose = scopeAfter(importer, 'async chooseCodeExample (example, selectedMachine)');
+    const choose = scopeAfter(importer, 'async chooseCodeExample (example, selectedMachine, circuitRequest)');
     assert.match(choose, /this\.loadCatalogExample\(example, exampleMachine, \{useAuthoredTarget: !exampleMachine\}\)/);
     assert.doesNotMatch(importer, /data-testid="bw-catalog-device"/);
 });

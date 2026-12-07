@@ -25,7 +25,7 @@ const methods = [
     'async compile ({strict = false, pseudocode = null, scratchExample = false, preserveHistory = false} = {}) {'
 ].map(signature => codeEditorMethod(source, signature)).join('\n');
 const exampleMethods = [
-    'async chooseCodeExample (example, selectedMachine) {',
+    'async chooseCodeExample (example, selectedMachine, circuitRequest) {',
     'revealCodeExampleCircuit (language, source, hasBench = false) {'
 ].map(signature => codeEditorMethod(source, signature)).join('\n');
 const turn = () => new Promise(resolve => setImmediate(resolve));

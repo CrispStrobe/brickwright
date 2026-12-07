@@ -159,7 +159,7 @@ const TABLE = {
             'The Z80 drives the VDP at ports $98 and $99. CP/M and BBC BASIC are bundled.',
         'cpm.summary': 'DRI’s real CP/M 2.2 (CCP+BDOS, not a shim) boots on the emulated Z80 to the A> prompt. ' +
             'BBC BASIC is on drive A: — type DIR to list it, BBCBASIC to run it. ' +
-            'The console is the Debug panel’s serial terminal. Everything ships in the app — no download.',
+            'Open the serial terminal in Controller. Everything ships in the app — no download.',
         'cpm.licence': 'CP/M 2.2 is DRI’s redistributable release (2022 grant); BBC BASIC (Z80) is zlib (R.T. Russell). ' +
             'Both ship in this app.',
         'cpm.source': 'Project',
@@ -207,7 +207,7 @@ const TABLE = {
             'Der Z80 steuert den VDP über die Ports $98 und $99. CP/M und BBC BASIC sind enthalten.',
         'cpm.summary': 'DRIs echtes CP/M 2.2 (CCP+BDOS, kein Shim) startet auf dem emulierten Z80 am A>-Prompt. ' +
             'BBC BASIC liegt auf Laufwerk A: — DIR listet es, BBCBASIC startet es. ' +
-            'Die Konsole ist das serielle Terminal im Debug-Panel. Alles ist in der App enthalten — kein Download.',
+            'Öffne das serielle Terminal im Controller. Alles ist in der App enthalten — kein Download.',
         'cpm.licence': 'CP/M 2.2 ist DRIs weitergabefähige Ausgabe (Freigabe 2022); BBC BASIC (Z80) steht unter zlib (R.T. Russell). ' +
             'Beides ist in dieser App enthalten.',
         'cpm.source': 'Projekt',
@@ -351,7 +351,7 @@ export function lessonMachines (locale) {
     // from static/roms); the slot points at BBC BASIC, placed on drive A:. The
     // program name is BBCBASIC.COM, so it coincides with the copy
     // the boot already loads — one A: entry, not a duplicate. The console is the
-    // Debug serial terminal (no video widget). CP/M 2.2 is DRI-redistributable
+    // Controller serial terminal (no video widget). CP/M 2.2 is DRI-redistributable
     // and BBC BASIC is zlib, so neither is GPL media — hence not behind the gate.
     const cpmConfig = newMachineConfig({
         id: 'lesson-cpm-z80',

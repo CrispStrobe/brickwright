@@ -105,6 +105,18 @@ after(async () => {
 });
 
 for (const language of languages) {
+    test(`${language} makes both LED states visible in the PWM gallery example`, {timeout: 90000}, async () => {
+        const result = await page.evaluate(lang => window.bench.runBench(lang, 'pwm', false), language);
+        assert.equal(result.status, language === 'crispbasic' ? 'completed' : 0, result.text);
+        assert.match(result.text, /CIRCUIT[- ]OK/);
+        const firstOn = result.visibleLed.indexOf(true);
+        assert.notEqual(firstOn, -1, 'No visible on phase');
+        assert.equal(result.visibleLed[firstOn + 1], false, 'No visible off phase');
+        assert.equal(result.elapsedMs, 9600);
+    });
+}
+
+for (const language of languages) {
     for (const library of libraries) {
         test(`${language} exercises ${library} through the offline wired Circuit`, {timeout: 90000}, async () => {
             const result = await page.evaluate(([lang, id]) => window.bench.runBench(lang, id), [language, library]);
