@@ -194,3 +194,48 @@ Cowgol used `c69bbcdffc776fb4924b1376be0db63954630ae0` and its native Z80
 backend and assembler.
 
 [Board-specific build commands and remaining routes](https://github.com/CrispStrobe/CrispLib/blob/main/docs/circuit-platforms.md)
+
+### Native Pico I²C firmware
+
+The Pico replay uses GPIO open-drain signaling on GP5 (SCL) and GP4
+(SDA). The mixed fixture combines the existing PCF8574/LCD bench and
+RTC/DAC/EEPROM bench on a 3.3 V rail. The CPU executes the actual UF2.
+The engine resolves SCL and SDA through the wires and pull-ups.
+
+| Consumer | Flash image bytes | Executed UF2 SHA-256 |
+| --- | ---: | --- |
+| ACK EM BASIC | 45,820 | `48a39cd3e690ef2abec490013805535e4d4d792e74189fd74552b3637c965267` |
+| CrispBASIC | 11,428 | `c03a2215a41bed8fc5f9c011364b00e2b00467692f42c59648fd0b22da8537f7` |
+| CrispLogo | 25,204 | `6a48412fcc1874a36776eb4ce3bab34ff0a0db6ffe76cfca6046f0c34e5c1a30` |
+| Cowgol | 11,348 | `c52ea68be7a40743a317322ec3f2a7a0495356581da4669c0b191c3b24e6d262` |
+| ACK Pascal | 21,936 | `f74abbef9dc2062bdfbf7bbcce4c404ca00ccd5e0c3c717c04c25706e33e5697` |
+
+All five images passed six scenarios each. Both cold boots for each
+consumer completed 113 decoded frames.
+The verifier checks the expander latch and LED current, both LCD rows,
+the RTC seconds field, the DAC's 3072 code and 2.473 V solved output,
+and byte 255 on both the writable and write-protected EEPROMs. It decodes
+the solved lines and checks four repeated STARTs, intermediate read ACKs,
+the final read NACKs, an absent address NACK, and the EEPROM write-cycle
+delay. It also checks that neither GPIO drives the bus high.
+
+A missing pull-up or held line produced the first UART timeout marker
+1.086–1.176 ms after simulated startup across the five programs. Both
+held-line cases then resumed the expander write/read and absent-address
+probe when released. The verifier held SCL low for 300 µs during a
+transfer and observed the same three preflight transactions complete.
+The five-language browser Circuit regression passed all 131 checks
+against the corrected bw-board revision.
+
+Pico SDK 2.2.0 and GNU Arm GCC 14.2.Rel1 built the CrispBASIC,
+CrispLogo, and Cowgol images. ACK at
+`f88e0ebbe1b14c89dbb9e7bc85034ca212730d1b` built both ACK images.
+Its Pico regression suite passed 16 checks, including BASIC and Pascal
+console output on rp2040js and LabWired.
+
+The wired replay uses bw-board `bad9b02a3a560d220effa131490831336e85038f`.
+This revision publishes the first transition from the default GPIO
+pull-down to high impedance when firmware disables the internal pull.
+The external pull-up then establishes the bus idle level before START.
+
+[CrispLib source, API, and build commands](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-i2c.md)
