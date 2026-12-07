@@ -80,6 +80,49 @@ matching ACK runtime. The last prints `Hello from Cowgol`. To use EM44, select
 The [native Cowgol checkout workflow](ACK-EXECUTION-QUALIFICATION.md#compile-cowgol-source-from-the-cli)
 covers using Cowgol's host stages and linking directly for a guest machine.
 
+## Compile Logo through CrispLogo and ACK
+
+[CrispLogo](https://github.com/CrispStrobe/CrispLogo)'s compiler, `logoc`,
+has a compact C89 target: a console subset of Logo with procedures, words
+and checked integers from −32767 to 32767. Brickwright's ACK package
+compiles that C for the EM interpreters and the retro guests. Code has no
+Logo profile for this route yet; use the terminal.
+
+Build `logoc` in a CrispLogo checkout (on macOS, first run
+`export SDKROOT="$(xcrun --sdk macosx --show-sdk-path)"`):
+
+```sh
+cmake --preset=host -DCMAKE_C_COMPILER=clang
+cmake --build --preset=host --target logoc
+```
+
+Then compile a Logo program to C89 and build and run it with Brickwright.
+CrispLogo's `tests/fixtures/compiler/compact-console.lgo` is a good first
+program:
+
+```sh
+build-host/logoc --target c89 tests/fixtures/compiler/compact-console.lgo -o lesson.c
+brickwright ack build lesson.c --target em44 --out lesson.out
+brickwright ack em-run lesson.out
+```
+
+It prints `5`, `40`, `007`, `9` and `done`, one per line. The same
+`lesson.c` prints the same lines on EM22 (`--target em22`), and as DOS and
+CP/M programs:
+
+```sh
+brickwright ack build lesson.c --target msdos86 --out LESSON.COM
+brickwright machine run-program LESSON.COM --target msdos86
+brickwright ack build lesson.c --target cpm --out LESSONC.COM
+brickwright machine run-program LESSONC.COM --target cpm
+```
+
+Logo outside the compact subset is
+refused by `logoc` with the source line. CrispLogo's
+[compact C89 guide](https://github.com/CrispStrobe/CrispLogo/blob/main/docs/COMPACT-C89.md)
+lists the supported words, the CP/M stack option and its own qualification
+on Linux/i386 and real ACK SDKs.
+
 ## Open the right output in Brickwright
 
 | Artifact | Where to open it |

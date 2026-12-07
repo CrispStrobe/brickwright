@@ -954,3 +954,125 @@ test('a cancelled circuit-open leaves Machines available for another run', async
     assert.equal(closes, 1);
     assert.equal(errors.mock.callCount(), 0, 'successful dismissal should end state updates');
 });
+
+test('Machines lists the offline player under CHIP-8 and cancels its download on close', async t => {
+    const MachineManager = await loadManager();
+    const store = createMemoryMachineStore([]);
+    let finish;
+    let signal;
+    let closes = 0;
+    let renderer;
+    const fetch = t.mock.method(globalThis, 'fetch', (url, opts) => {
+        assert.match(url, /\/brickwright-media-lab\/[a-f0-9]{40}\/projects\/chip8-octo\/pulse-panel\.html$/);
+        signal = opts.signal;
+        return new Promise(resolve => { finish = resolve; });
+    });
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store, locale: 'en', preferredMachine: 'chip8',
+            onRun: () => assert.fail('an offline download must not boot a machine'),
+            onClose: () => { closes++; }
+        }));
+    });
+    try {
+        const row = renderer.root.findByProps({'data-machine-media': 'chip8-octo'});
+        const download = row.findAllByType('button').find(button => button.props.children === 'Download offline player');
+        assert.ok(download);
+        assert.equal(download.props.disabled, false);
+        assert.equal(fetch.mock.callCount(), 0);
+
+        let pending;
+        act(() => { pending = download.props.onClick(); });
+        assert.ok(signal && !signal.aborted);
+        act(() => renderer.root.findByProps({'data-testid': 'bw-mm-close'}).props.onClick());
+        assert.equal(signal.aborted, true);
+        await act(async () => {
+            finish(new Response(new Uint8Array(50465)));
+            await pending;
+        });
+        assert.equal(closes, 1);
+        assert.equal(fetch.mock.callCount(), 1);
+    } finally {
+        renderer.unmount();
+    }
+});
+
+test('closing Machines cancels both CHIP-8 Controller downloads before attaching', async t => {
+    const MachineManager = await loadManager();
+    const requests = [];
+    t.mock.method(globalThis, 'fetch', (url, opts) => new Promise(resolve => {
+        requests.push({url, signal: opts.signal, resolve});
+    }));
+    let renderer;
+    let calls = 0;
+    let closes = 0;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store: createMemoryMachineStore([]), locale: 'en', preferredMachine: 'chip8',
+            onRunChip8: () => { calls++; }, onClose: () => { closes++; }
+        }));
+    });
+    try {
+        let pending;
+        act(() => { pending = renderer.root.findByProps({'data-testid': 'bw-mm-chip8-run'}).props.onClick(); });
+        assert.equal(requests.length, 2);
+        assert.match(requests[0].url, /^https:\/\/raw\.githubusercontent\.com\/CrispStrobe\/brickwright-media-lab\/[a-f0-9]{40}\/projects\/chip8-octo\/chip8-runtime\.wasm$/);
+        assert.match(requests[1].url, /^https:\/\/raw\.githubusercontent\.com\/CrispStrobe\/brickwright-media-lab\/[a-f0-9]{40}\/projects\/chip8-octo\/pulse-panel\.ch8$/);
+        assert.equal(requests[0].signal, requests[1].signal);
+        act(() => renderer.root.findByProps({'data-testid': 'bw-mm-close'}).props.onClick());
+        assert.ok(requests.every(({signal}) => signal.aborted));
+        await act(async () => {
+            requests.forEach(({resolve}) => resolve(new Response(Uint8Array.of(0))));
+            await pending;
+        });
+        assert.equal(calls, 0);
+        assert.equal(closes, 1);
+    } finally {
+        renderer.unmount();
+    }
+});
+
+test('restricted Machines can boot a local 128K Spectrum after replacing a bad tape', async t => {
+    const key = 'BW_REMOTE_MACHINE_IMAGES_POLICY';
+    const previous = process.env[key];
+    process.env[key] = 'deny';
+    t.after(() => {
+        if (previous === undefined) delete process.env[key];
+        else process.env[key] = previous;
+    });
+    const MachineManager = await loadManager();
+    const boot = [];
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store: createMemoryMachineStore(), preferredMachine: 'zx128', locale: 'en', onClose() {},
+            onRun: (config, opts) => runMachineConfig(config, {...opts, dispatch: payload => boot.push(payload)})
+        }));
+    });
+    try {
+        const row = renderer.root.findByProps({'data-machine-media': 'local-zx128'});
+        const run = () => row.findAllByType('button').find(button => button.props.children === 'Run');
+        const choose = (slot, bytes, extension = 'rom') => row.findByProps({'data-testid': `bw-mm-zx128-${slot}`})
+            .props.onChange({target: {files: [new File([bytes], `${slot}.${extension}`)]}});
+        const editor = new Uint8Array(16384).fill(0x12);
+        const basic = new Uint8Array(16384).fill(0x34);
+        assert.equal(run().props.disabled, true);
+        act(() => choose('rom0', editor));
+        assert.equal(run().props.disabled, true);
+        act(() => choose('rom1', basic));
+        assert.equal(run().props.disabled, false);
+        act(() => choose('tape', Uint8Array.of(3, 0, 0xff, 0x42, 0), 'tap'));
+        await act(async () => { await run().props.onClick(); });
+        assert.deepEqual(boot, []);
+        assert.match(renderer.root.findByProps({'data-testid': 'bw-mm-status'}).props.children,
+            /TAP block 1.*bad checksum/);
+        assert.equal(run().props.disabled, false);
+
+        const tape = Uint8Array.of(3, 0, 0xff, 0x42, 0xbd);
+        act(() => choose('tape', tape, 'tap'));
+        await act(async () => { await run().props.onClick(); });
+        assert.equal(boot.length, 1);
+        assert.equal(boot[0].spectrum.kind, 'zx128');
+        assert.deepEqual(boot[0].spectrum.entries, {rom0: editor, rom1: basic, tape});
+    } finally { renderer.unmount(); }
+});

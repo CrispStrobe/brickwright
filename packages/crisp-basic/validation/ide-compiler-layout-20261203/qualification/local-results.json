@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "scope": "Local execution; does not replace trusted current-head/current-main hosted qualification",
+  "compilerSourceCommit": "f554a4efeca3f20a5a89818cf85e682b39274d61",
+  "node": "v24.22.3",
+  "tests": [
+    {
+      "gate": "source",
+      "tests": 466,
+      "passed": 465,
+      "failed": 0,
+      "skipped": 1
+    },
+    {
+      "gate": "workflow",
+      "tests": 114,
+      "passed": 114,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "gate": "compiler",
+      "tests": 2322,
+      "passed": 2282,
+      "failed": 1,
+      "skipped": 39
+    },
+    {
+      "gate": "native-parity",
+      "tests": 1525,
+      "passed": 1525,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "gate": "wasm-reference-parity",
+      "tests": 1415,
+      "passed": 1415,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "gate": "late-binding-parity",
+      "tests": 22,
+      "passed": 22,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "gate": "binding-core",
+      "tests": 34,
+      "passed": 34,
+      "failed": 0,
+      "skipped": 0
+    }
+  ],
+  "retainedFailure": {
+    "test": "compiled debug session supports breakpoints, step, next, stepOut, inspect, and clean exit under ASan/UBSan",
+    "reason": "LeakSanitizer reports it cannot operate under ptrace",
+    "baseReplay": "base-debug-sanitizer.tap",
+    "baseCommit": "7d4e5a5e2db456eb9a9e294c439541b0afc4c173",
+    "testUnmodified": true
+  },
+  "actualCompiledWasmLocal": "not-run; no verified pinned toolchain available",
+  "hostedGate": "ci:compiler + ci:compact, 27 jobs, not yet qualified"
+}

@@ -34,6 +34,7 @@ crispbasic serve program.html
 crispbasic bundle program.bas --profile headless --target web -o console.html
 crispbasic compile program.bas -o program
 crispbasic compile program.bas --emit-c -o program.c
+crispbasic compile program.bas --target em44 --ack-em-package "/opt/ACK EM44" -o program.em
 crispbasic compile program.bas --target arduino-uno -o program.hex
 crispbasic compile program.bas --target pico --pico-sdk /path/to/pico-sdk -o program.uf2
 ```
@@ -61,6 +62,10 @@ before output is written. See [COMPILER.md](COMPILER.md) and
 [COMPILING-BOARDS.md](COMPILING-BOARDS.md) for the subset, numeric profiles and
 board toolchain requirements.
 
+On Linux x86-64, `--ack-em-package DIR` selects the packaged EM44 build.
+The result includes the manifest SHA-256 and the hashes of the linked `.em`
+and readable `.e` files. [Stage and relocate the provider](ACK-INTEGRATION.md#verified-em44-package-on-linux-x86-64)
+
 ## Debug compiled native programs
 
 `crispbasic debug program.bas` builds a temporary native C99 executable and
@@ -70,10 +75,19 @@ for an automated transcript. `--input FILE` supplies the BASIC program's
 input; stdin remains the debugger command channel. `--allow-file-io` retains
 the compiler's explicit native filesystem opt-in.
 
-The [debugger guide](docs/debug-protocol.md#command-line-debugger) describes
-commands, exit status, resource limits and cleanup. Breakpoint selection uses
-physical source lines, scalar inspection preserves exact numeric strings, and
-this command does not select the interpreter or WASM runtime.
+At a stop, `arrays` lists the dimensioned ordinary arrays in the current scope.
+If the list includes `grid%`, enter `dims grid%` to see its inclusive upper
+bounds. For `DIM grid%(1,2)`, indices run from 0 to 1 on the first axis and
+from 0 to 2 on the second. Use `print grid%(1,2)` to read that cell
+or `watch grid%(1,2)` to follow it at later stops. To browse the array, enter
+`page grid% 4`. It shows `(0,0)`, `(0,1)`, `(0,2)` and `(1,0)`, then prints
+`page grid%(1,1) 4` to continue from the next cell. Type suffixes and case
+select the BASIC binding. The [debugger guide](docs/debug-protocol.md#command-line-debugger)
+describes scripting, exact values, resource limits and cleanup.
+
+To debug in a Node or browser worker, use `crispbasic compile program.bas
+--target wasm32-wasi --debug -o program.wasm` and pass `onDebug` to the worker
+session. [Compiled WASI debugger](docs/debug-protocol.md#compiled-wasi-debugger)
 
 ## Run and inspect
 

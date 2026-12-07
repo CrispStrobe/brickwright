@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-import {ackActionPrefix, ackInAppRoutes, ackUsesPackagedCompiler} from './bw-lang/ack.js';
+import {ackActionPrefix, ackAvailableRoutes, ackInAppRoutes, ackUsesPackagedCompiler} from './bw-lang/ack.js';
 import codeExampleStage from './code-example-stage.js';
 import codeExampleZ80C from './code-example-z80-c.js';
 
@@ -262,9 +262,10 @@ int main(void) {
     }, 'Calculate a cube with a subroutine', 'Mit einem Unterprogramm eine Kubikzahl berechnen']
 ];
 
-const routedExamples = (id, title, language, source, allowedPlatforms) => ackInAppRoutes(language)
+const routedExamples = (id, title, language, source, allowedPlatforms, machine = null) =>
+    (machine ? ackAvailableRoutes(language, machine) : ackInAppRoutes(language))
     .filter(route => allowedPlatforms.includes(route.platform) && ackUsesPackagedCompiler(route))
-    .flatMap(route => (route.device ? [null, route.device] : [null]).map(machine => ({
+    .flatMap(route => (machine ? [machine] : route.device ? [null, route.device] : [null]).map(machine => ({
         id: `${language}-ack-${machine || 'in-app'}-${route.platform}-${id}`,
         title, language, machine, source: source.trimEnd() + '\n', kind: machine ? 'simulator' : 'stage',
         routes: [`ack:${route.platform}`], runProfile: `${ackActionPrefix(route, machine)}-run`
@@ -317,13 +318,17 @@ export default [
     ...[retroFrontendLessons[0], ...ackRetroConsoleLessons].flatMap(({id, title, programs}) =>
         ['fortran', 'occam'].flatMap(language => routedExamples(id, title, language, programs[language], ['msdos386']))),
     ...classicExamples,
+    ...ackClassicConsoleLessons.flatMap(({id, title, programs}) => ['c', 'pascal'].flatMap(language =>
+        routedExamples(id, title, language, programs[language], ['eater65c02'], 'eater6502'))),
     ...codeExampleZ80C.filter(example => example.routes.includes('ack:z80bench')).flatMap(example =>
         routedExamples(example.id, example.title, 'c', example.source, ['z80bench']).filter(variant => !variant.machine)),
+    ...ackClassicConsoleLessons.flatMap(({id, title, programs}) => Object.entries(programs)
+        .flatMap(([language, source]) => routedExamples(id, title, language, source, ['z80native']))),
     ...ackClassicConsoleLessons.flatMap(({id, title, programs}) => Object.entries(programs)
         .filter(([language]) => language !== 'c')
         .flatMap(([language, source]) => routedExamples(id, title, language, source, ['z80bench']))),
     ...ackClassicConsoleLessons.flatMap(({id, title, programs}) => Object.entries(programs).flatMap(([language, source]) =>
-        routedExamples(id, title, language, source, ['linux68k', 'pc86', 'msdos386']))),
+        routedExamples(id, title, language, source, ['linux68k', 'linux68000', 'pc86', 'msdos386']))),
     ...ackRetroConsoleLessons.slice(1).flatMap(({id, title, programs}) => Object.entries(programs).flatMap(([language, source]) =>
         routedExamples(id, title, language, source, ['linux68k']))),
     ...extraRetroLessons.flatMap(([id, en, de, fortranSource, occamSource]) => [

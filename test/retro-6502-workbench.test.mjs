@@ -29,7 +29,7 @@ import {createBasicStartup, isBundledMicrosoftBasic, microsoftBasicLine} from '.
 
 import {add6502ControllerDevices} from '../overlay/scratch-gui/src/lib/bw-debug/6502-controller-devices.js';
 import {isConsoleMonitor, sendConsoleLine} from '../overlay/scratch-gui/src/lib/bw-debug/console-6502.js';
-import {addCardiacFace, hasCardiacFace} from '../overlay/scratch-gui/src/lib/controller-machine-faces.js';
+import {addCardiacFace, hasCardiacFace, addSerialFace, isSerialFace} from '../overlay/scratch-gui/src/lib/controller-machine-faces.js';
 
 const require = createRequire(import.meta.url);
 const cui = new URL('file://' + require.resolve('bw-circuit-ui'));
@@ -527,6 +527,50 @@ function frameClock(t) {
         }
     };
 }
+
+test('ACK Eater ROMs use the VIA machine and stop on completion in the debugger', async t => {
+    const {ackActionPrefix, ackMachineConfig, ackRouteFor} =
+        await import('../overlay/scratch-gui/src/lib/bw-lang/ack.js');
+    const {runMachineConfig} = await import('../overlay/scratch-gui/src/lib/bw-machines/run-machine.js');
+    const {loadAckCompiler} = await import('./helpers/ack-wasm-package.mjs');
+    const {getCompilerCapabilities, createCompiler} = await loadAckCompiler();
+    const available = (await getCompilerCapabilities()).targets.includes('eater65c02');
+    const clock = available ? frameClock(t) : null;
+    const compiler = available ? createCompiler() : null;
+    t.after(() => compiler?.dispose());
+    for (const [language, file, source] of [
+        ['c', 'main.c', '#include <stdio.h>\nint main(void) { puts("ACK VIA C"); return 0; }'],
+        ['pascal', 'main.p', "program probe(output); begin writeln('ACK VIA PASCAL') end."]
+    ]) {
+        const route = ackRouteFor(language, 'eater6502', 'eater65c02');
+        assert.equal(ackActionPrefix(route, 'eater6502'), 'bw-ack-eater65c02');
+        const config = ackMachineConfig(route);
+        assert.equal(config.machineConfig, 'ack-eater65c02');
+        assert.equal(config.slots.rom.url, 'local-media:ack.rom');
+        if (!available) continue;
+
+        const {artifact} = await compiler.compile({language, target: 'eater65c02',
+            files: {[file]: source}, entrypoints: [file], output: 'program.rom'});
+        let detail;
+        await runMachineConfig(config, {fetcher: () => ({bytes: artifact}), controllerConsole: true,
+            dispatch: message => { detail = message; }});
+        assert.equal(detail.kind, 'eater6502');
+        assert.equal(detail.machineView, 'controller');
+        assert.equal(detail.machinePreset, 'ack-eater65c02');
+        const runner = createDebugRunner({targetKind: detail.kind, bootMedia: {
+            slot: detail.slotId, bytes: detail.bytes, machinePreset: detail.machinePreset, name: detail.name
+        }});
+        try {
+            await runner.start();
+            assert.equal(runner.terminalName, 'ACK · VIA serial');
+            for (let frame = 0; frame < 300 && runner.state().phase === 'running'; frame++) clock.advance();
+            assert.equal(runner.state().phase, 'paused', runner.state().message);
+            assert.equal(runner.state().serialOutput.join('\n').trim(), `ACK VIA ${language.toUpperCase()}`);
+        } finally {
+            runner.destroy();
+        }
+    }
+});
 
 test('the wired Z80 runner waits for Run and drives the same breadboard after loading Switch Mirror', async t => {
     const {circuit, files} = z80UsbFifoBench();
@@ -1207,4 +1251,17 @@ test('the library lists ROM projects and all six CARDIAC programs under their ac
     assert.equal(programs.filter(program => program.machine === 'cardiac').length, 6);
     assert.equal(programs.find(program => program.id === 'cardiac-echo').codeOnly, true);
     assert.equal(programs.find(program => program.id === 'cardiac-night-light').codeOnly, false);
+});
+
+test('serial consoles share the Controller widget layout while retaining their live sessions', () => {
+    const panel = new ControllerPanel();
+    const serial = addSerialFace(panel);
+    assert.ok(isSerialFace(serial));
+    panel.setWidgetLayout(serial.name, {w: 300, h: 220, label: 'Pico UART'});
+    assert.equal(addSerialFace(panel), undefined);
+    const restored = ControllerPanel.fromJSON(panel.toJSON());
+    const widget = restored.getWidgets().find(isSerialFace);
+    assert.equal(widget.layout.w, 300);
+    assert.equal(widget.layout.h, 220);
+    assert.equal(widget.layout.label, 'Pico UART');
 });

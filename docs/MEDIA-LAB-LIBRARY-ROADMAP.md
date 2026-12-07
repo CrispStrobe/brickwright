@@ -87,6 +87,7 @@ The [FreeDOS candidate review](https://github.com/CrispStrobe/brickwright-media-
 | 6502 Animation Lab | The 6502 Machines entry runs the same MIT ROM on the functional machine and the Ben Eater breadboard. Controller shows each complete 100 × 64 frame when the guest publishes it at $0200. Source editing and rebuilding are part of the Media Lab CLI lesson. |
 | Linux on RISC-V | Existing Linux lesson and cold-boot option. |
 | xv6 x86 | Machines → 80386 boots two pinned ATA disks and opens COM1 in Controller. Run `bwlesson` to see the child process send 42 over a pipe. **Save filesystem** preserves files written in the guest. The same Machines entry reopens the saved filesystem while fetching the reviewed boot disk. [Publisher and lesson files](https://github.com/CrispStrobe/brickwright-media-lab/tree/fd2dc10a49d357673c615bc491a5b9ba212d9a7c/projects/xv6-x86) |
+| Pico Logo on RP2040 | Machines offers Hello and the interactive Parcel puzzle. The two compiled UART applications download from an immutable Media Lab commit with pinned checksums. Controller shows their output and takes Parcel choices. The guest binaries also import directly through their manifests. An editable Logo Code profile and Pico 2 execution remain open. [Firmware and runtime notices](https://github.com/CrispStrobe/brickwright-media-lab/tree/fa14267f8edbcad94b30d14cbf3aed9907ccebc4/projects/pico-logo-rp2040) |
 | PicoBB | Existing RP2040 entry using the reviewed filesystem-enabled revision. |
 | PiccoloBASIC and Stefan’s BASIC | Machines offers both UART firmware images under RP2040. The active firmware selects BAS syntax and Controller handles console input. The Media Lab recipes document the UART builds and their filesystem dependencies. [PiccoloBASIC](https://github.com/CrispStrobe/brickwright-media-lab/tree/32bd673b1e46fd767cd54f44fc70f0cdb142ce23/projects/piccolobasic-rp2040) · [Stefan’s BASIC](https://github.com/CrispStrobe/brickwright-media-lab/tree/32bd673b1e46fd767cd54f44fc70f0cdb142ce23/projects/stefan-basic-rp2040) |
 | TOPBENCH and Native 386 Sieve | Both run from the 80386 Machines group. Sieve loads the MIT raw binary in 32-bit protected mode and validates its AT UART output and guest halt. |
@@ -96,6 +97,7 @@ The [FreeDOS candidate review](https://github.com/CrispStrobe/brickwright-media-
 | Small-C | Runs under 8086 in Machines. The compiler, assembler and linker share a DOS filesystem during each build. The C tab opens the editable sample. Controller runs the resulting executable and shows its output. The machine fetches checksum-pinned tools and links to the upstream public-domain notice. |
 | MINIX 2.0.4 | Runs under 80386 in Machines with a checksum-pinned floppy and the bundled free AT BIOS. Boot with `=` in Controller and log in as `root`. The GUI regression exercises the keyboard, full screen and a root-directory listing from the shell. [Floppy and licence](https://github.com/CrispStrobe/brickwright-media-lab/pull/45) |
 | MINIX 2.0.4 · native C | Machines → 80386 boots the reviewed hard disk with the native compiler, headers and linker. Desktop Run downloads the publisher gzip. In a browser, choose that gzip or the prepared `minix204.img` on the row. The desktop puts the same local override behind ⓘ. Log in as `root` in Controller and run `cc` in the guest. The app supplies the disk geometry. The headless `reopened` path shut down MINIX with `shutdown -h now`, booted a fresh machine from the ATA snapshot, and recovered the source and executable. Rebuilding an edited program on the reopened disk and Controller export remain open. [Publisher disk and C exercise](https://github.com/CrispStrobe/brickwright-media-lab/tree/0039e231063a1cb922e45253dff2bff9701b3d91/projects/minix-2.0-native-cc) |
+| ZX Spectrum 48K and 128K Code integration | Machines ROM, tape and snapshot sessions keep the Spectrum identity in Code. The quick picker uses the selected machine and editor profile. The twelve assembly and twelve C examples compile to standalone ROMs and have framebuffer or keyboard checks on both models. Sinclair BASIC source requires a corresponding interpreter route. |
 | MikeOS 4.7 | Machines → 80386 boots a pinned 1.44 MB Media Lab floppy with the bundled AT BIOS and VGA. The publisher’s verified ZIP and raw floppy remain available as local overrides. In Controller, choose Cancel for the CLI. SIZE checks a disk file and LINES opens the 320 × 200 VGA demo. Esc reboots MikeOS. COPY and Save image preserve files written on the guest floppy. Reopen that disk from the same Machines entry. [Release provenance and browser check](https://github.com/CrispStrobe/brickwright-media-lab/blob/5537d067efcce3f188a9b2764c4862cff7e93e66/projects/mikeos-at/README.md) |
 | MikeOS BASIC | Machines → 80386 downloads the same reviewed MikeOS floppy, opens the tile calculator in BAS and runs it in Controller. Code and the green flag write the current ASCII source to AUTORUN.BAS on a fresh copy of the selected MikeOS floppy. Answer INPUT in Controller. Save image preserves the source on the exported floppy. Reopening the disk in the MikeOS BASIC entry restores AUTORUN.BAS in BAS and runs it against that disk. [Sample and verification](https://github.com/CrispStrobe/brickwright-media-lab/blob/5537d067efcce3f188a9b2764c4862cff7e93e66/projects/mikeos-at/README.md#basic-from-code) |
 | MINIX 1.7.5 | Machines → 8086 boots the publisher floppy. At the boot monitor, set `rootdev=fd0`, then boot and log in as `root`. The CLI verifies a synced file after reopening the saved floppy. |
@@ -138,3 +140,49 @@ Imported 80386 manifests can boot a floppy and mount a separate FAT16 hard disk 
 The Media Lab CLI update reports the x86 benchmark archive checks and each nested benchmark separately. Local runs on the pinned 386 verified Native Sieve’s UART output and halt, all six TOPBENCH numeric results, and Whetstone’s software floating-point validation. The older 8086 Whetstone build is still unqualified. [Media Lab #137](https://github.com/CrispStrobe/brickwright-media-lab/pull/137)
 
 For remaining candidates, review the exact source and every included dependency before assigning a library licence. Prioritize MIT, Apache-2.0, BSD and CC0 projects. GPL and LGPL media can be offered as separate downloads under their licence terms. Continue beyond the ledger by CPU, with a boot or interpreter acceptance test and at least one meaningful user action for each entry.
+
+
+## Compiler and media intake — 4 December 2026
+
+- MikeOS disk input and cold reopen are verified in the Media Lab CLI. The
+  verifier can emit JSON and identifies skipped checks explicitly. [MikeOS verification](https://github.com/CrispStrobe/brickwright-media-lab/pull/132) [JSON verifier](https://github.com/CrispStrobe/brickwright-media-lab/pull/133)
+- The Cowgol BBC Tube candidate fetches the supplier's compiler disk and
+  verifies each archive member. The native Tube and bw-board candidate both
+  reproduced the 2,440-byte Mandelbrot result. An installed Brickwright
+  launch route remains open. [Media Lab package](https://github.com/CrispStrobe/brickwright-media-lab/pull/134) [Cowgol BBC core integration](https://github.com/CrispStrobe/cowgol/pull/103)
+- Brickwright's compiler intake adds offline Cowgol EM22 to the CP/M routes,
+  includes its 8086 signed division fix, and updates the ACK compiler package
+  to support mixed C and EM modules. [Brickwright PR #2281](https://github.com/CrispStrobe/brickwright/pull/2281)
+- CrispBASIC's current standalone SDLIDE passed 48 local package and process
+  checks. Four Linux process cases skipped on macOS. All 11 compiler files
+  still match Brickwright's locked hashes. Compose the downstream pin with
+  the active Code and gallery candidate before qualifying the app. [CrispBASIC source](https://github.com/CrispStrobe/crispbasic/commit/80d53fa36c5c9874c63b3a5dd7f9f99eb8e5f9cd) [Brickwright PR #2220](https://github.com/CrispStrobe/brickwright/pull/2220)
+
+## Language and media expansion — 5 December 2026
+
+- Cowgol's native CLI builds STC89C52RC firmware through ACK. ACK Pascal adds
+  offline authoring on STC89C52RC and STC15W408AS, with 12 gallery examples
+  per board. Browser qualification and physical-board execution are separate.
+- CrispBASIC compiles for expanded NMOS KIM-1 and produces Intel HEX accepted
+  by the existing program loader. Its compiled output was verified through
+  the monitor TTY. Pending upstream qualification and downstream pin intake.
+  [CrispBASIC #88](https://github.com/CrispStrobe/crispbasic/pull/88)
+- The Cowgol BBC Tube disk archive and BBC BASIC CP/M disk round-trip are on
+  Media Lab main. The BBC BASIC proof saves a program in the original guest
+  and reloads it from the exported disk in a fresh CLI process. Controller
+  still needs a validated CP/M disk import and snapshot path.
+  [BBC Tube archive](https://github.com/CrispStrobe/brickwright-media-lab/pull/134) [CP/M disk round-trip](https://github.com/CrispStrobe/brickwright-media-lab/pull/135)
+
+## CP/M drive A in Controller
+
+The BBC BASIC and TMS9918A session offers **Save image** and **Open disk**
+with the CP/M disk adapter. Save the program in the guest before exporting
+`cpm-drive-a.img`. Open disk validates the 256,256-byte image and its
+CCP/BDOS system tracks before restarting the same machine at `A>`. Use
+`BBCBASIC` and `LOAD` to continue the program. The serial-only CP/M lesson
+keeps its existing launch path. [Engine API and proof](https://github.com/CrispStrobe/bw-board/pull/836)
+
+With the CP/M disk adapter pinned, run
+`BW_VERIFY_CPM_DRIVE=1 node scripts/verify-machine-library-launch.mjs <app-url>`
+to check the download, rejection of a mismatched disk while BASIC remains
+responsive, and reopening the download through the Controller file picker.

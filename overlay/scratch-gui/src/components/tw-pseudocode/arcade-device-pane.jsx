@@ -4,12 +4,15 @@ import React from 'react';
 import {mirrorArcadeDeviceFrame, paintArcadeDeviceFrame} from '../../lib/bw-arcade-device-frame.js';
 import VM from 'scratch-vm';
 import {createArcadeStatsOutput} from '../../lib/bw-arcade-stats-output.js';
+import styles from './arcade-device-pane.css';
 const ArcadeStatsOutput=createArcadeStatsOutput(React,PropTypes);
 
 // Our component, so a local table rather than react-intl — see lib/bw-i18n.js.
 const A11Y_L10N = {
     en: {
         'a11y.player': 'Player',
+        'a11y.settings': 'Sensors and display details',
+        'a11y.run': 'Run Arcade program',
         'a11y.neopixels': 'NeoPixels',
         'a11y.lightSensor': 'Light sensor',
         'a11y.tiltX': 'Tilt X',
@@ -19,6 +22,8 @@ const A11Y_L10N = {
     },
     de: {
         'a11y.player': 'Spieler',
+        'a11y.settings': 'Sensoren und Displaydetails',
+        'a11y.run': 'Arcade-Programm starten',
         'a11y.neopixels': 'NeoPixel-LEDs',
         'a11y.lightSensor': 'Lichtsensor',
         'a11y.tiltX': 'Neigung X',
@@ -45,8 +50,8 @@ const buttonStyle = (kind, down) => ({
     appearance: 'none', WebkitAppearance: 'none', touchAction: 'none', userSelect: 'none',
     border: '2px solid rgba(255,255,255,.34)', color: '#fff', fontWeight: 800,
     background: down ? '#38bdf8' : (kind === 'action' ? '#e11d48' : '#172033'),
-    boxShadow: down ? 'inset 0 2px 5px rgba(0,0,0,.5)' : '0 4px 0 #070b12',
-    transform: down ? 'translateY(3px)' : 'none', cursor: 'pointer'
+    boxShadow: down ? 'inset 0 2px 5px rgba(0,0,0,.5)' : '0 2px 0 #070b12',
+    padding: 0, cursor: 'pointer'
 });
 
 const ControlButton = ({button, kind, down, onDown, onUp, style}) => (
@@ -168,11 +173,18 @@ const ArcadeDevicePane = ({vm}) => {
         let release = null;
         const follow = () => {
             const renderer = vm.runtime.renderer || null;
+            // The Scratch stage can have no layout box behind Controller.
+            // Keep a drawable backing buffer for the console in that case.
+            const canvas = renderer?.canvas;
+            const needsBuffer = canvas && (!canvas.width || !canvas.height);
+            if (needsBuffer) renderer.resize(480, 360);
             if (renderer !== attached) {
                 if (release) release();
                 attached = renderer;
                 release = mirrorArcadeDeviceFrame(renderer, () => canvasRef.current);
                 if (!renderer) paintArcadeDeviceFrame(canvasRef.current, null);
+            } else if (needsBuffer) {
+                renderer.draw();
             }
             frame = requestAnimationFrame(follow);
         };
@@ -202,45 +214,72 @@ const ArcadeDevicePane = ({vm}) => {
 
     const pixels = vm.runtime.bwArcadeDeviceState?.neopixels || [];
     const serial = vm.runtime.bwArcadeDeviceState?.serial || '';
-    const round = {width: 62, height: 62, borderRadius: '50%', fontSize: 24};
-    const dpad = {position: 'absolute', width: 52, height: 52, borderRadius: 8, fontSize: 20};
+    const locale = browserLocale();
+    const title = {arcade: 'MakeCode Arcade', pybadge: 'PyBadge', 'pybadge-lc': 'PyBadge LC',
+        samd51: 'SAMD51', microbit: 'micro:bit Arcade'}[device] || 'MakeCode Arcade';
+    const run = () => {
+        const route = new CustomEvent('bw-run-active-code', {cancelable: true, detail: {}});
+        if (window.dispatchEvent(route)) {
+            vm.start();
+            vm.greenFlag();
+        }
+    };
+    const control = (button, style, kind) => <ControlButton button={button} kind={kind}
+        down={Boolean(held[button])} onDown={name => setButton(name, true)} onUp={name => setButton(name, false)}
+        style={style} />;
     return (
-        <div data-testid="bw-arcade-device" style={{height: '100%', minHeight: 620, overflow: 'auto', background: 'radial-gradient(circle at 50% 5%,#334155,#070b12 70%)', padding: '18px 12px', boxSizing: 'border-box', color: '#e2e8f0'}}>
-            <div style={{maxWidth: 660, margin: '0 auto'}}>
-                <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 8}}>
-                    <strong>{compact ? 'PyBadge LC' : device === 'microbit' ? 'micro:bit Arcade' : 'MakeCode Arcade · PyBadge'}</strong>
-                    <label>{at(browserLocale(), 'a11y.player')} <select
-                        aria-label={at(browserLocale(), 'a11y.player')} data-testid="bw-arcade-player"
-                        value={player} onChange={selectPlayer}>
-                        {[1, 2, 3, 4].map(number => <option key={number} value={number}>{number}</option>)}
-                    </select></label>
-                    <small>160 × 120 game · 160 × 128 TFT</small>
+        <div data-testid="bw-arcade-device" className={styles.pane}>
+            <div className={styles.console}>
+                <div className={styles.toolbar}>
+                    <strong className={styles.title} title={title}>{title}</strong>
+                    <button type="button" title={at(locale, 'a11y.run')} aria-label={at(locale, 'a11y.run')}
+                        data-testid="bw-arcade-run" onClick={run}>▶</button>
+                    <select aria-label={at(locale, 'a11y.player')} title={at(locale, 'a11y.player')}
+                        data-testid="bw-arcade-player" value={player} onChange={selectPlayer}>
+                        {[1, 2, 3, 4].map(number => <option key={number} value={number}>P{number}</option>)}
+                    </select>
+                    <details className={styles.settings}>
+                        <summary title={at(locale, 'a11y.settings')} aria-label={at(locale, 'a11y.settings')}
+                            data-testid="bw-arcade-settings">⋯</summary>
+                        <div className={styles.settingsPanel}>
+                            <small>160 × 120 game · 160 × 128 TFT</small>
+                            <label>{at(locale, 'a11y.lightSensor')}: {light}<input aria-label={at(locale, 'a11y.lightSensor')}
+                                type="range" min="0" max="100" value={light} onChange={e => setLight(Number(e.target.value))} /></label>
+                            {!compact && <label>{at(locale, 'a11y.tiltX')}: {tiltX}<input aria-label={at(locale, 'a11y.tiltX')}
+                                type="range" min="-1024" max="1024" value={tiltX} onChange={e => setTiltX(Number(e.target.value))} /></label>}
+                            {!compact && <label>{at(locale, 'a11y.tiltY')}: {tiltY}<input aria-label={at(locale, 'a11y.tiltY')}
+                                type="range" min="-1024" max="1024" value={tiltY} onChange={e => setTiltY(Number(e.target.value))} /></label>}
+                        </div>
+                    </details>
                 </div>
-                <div style={{position: 'relative', borderRadius: 38, padding: '35px 42px 28px', background: 'linear-gradient(145deg,#5b21b6,#312e81)', border: '4px solid #8b5cf6', boxShadow: '0 14px 32px rgba(0,0,0,.5),inset 0 0 0 2px rgba(255,255,255,.13)'}}>
-                    <div style={{display: 'flex', justifyContent: 'center', gap: 15, height: 14, marginTop: -23, marginBottom: 11}} aria-label={at(browserLocale(), 'a11y.neopixels')}>
-                        {Array.from({length: compact ? 1 : 5}, (_, index) => <span key={index} data-testid={`bw-arcade-pixel-${index}`} style={{width: 12, height: 12, borderRadius: '50%', background: pixels[index] || '#111827', border: '1px solid #fff8', boxShadow: `0 0 10px ${pixels[index] || 'transparent'}`}} />)}
-                    </div>
-                    <div style={{maxWidth: 512, margin: '0 auto', background: '#020617', padding: 12, borderRadius: 10, border: '3px solid #111827', boxShadow: 'inset 0 0 18px #000'}}>
-                        <canvas ref={canvasRef} width="160" height="128" style={{display: 'block', width: '100%', aspectRatio: '5 / 4', imageRendering: 'pixelated', background: '#020617'}} />
+                <div className={styles.chassis}>
+                    <div className={styles.screen}>
+                        <canvas ref={canvasRef} width="160" height="128" data-testid="bw-arcade-display" />
                         <ArcadeStatsOutput runtime={vm.runtime} />
                     </div>
-                    <div style={{height: 220, position: 'relative', marginTop: 20}}>
-                        <div style={{position: 'absolute', left: 8, top: 13, width: 164, height: 164}}>
-                            <ControlButton button="up" down={Boolean(held.up)} onDown={name => setButton(name, true)} onUp={name => setButton(name, false)} style={{...dpad, left: 56, top: 0}} />
-                            <ControlButton button="left" down={Boolean(held.left)} onDown={name => setButton(name, true)} onUp={name => setButton(name, false)} style={{...dpad, left: 0, top: 56}} />
-                            <ControlButton button="right" down={Boolean(held.right)} onDown={name => setButton(name, true)} onUp={name => setButton(name, false)} style={{...dpad, left: 112, top: 56}} />
-                            <ControlButton button="down" down={Boolean(held.down)} onDown={name => setButton(name, true)} onUp={name => setButton(name, false)} style={{...dpad, left: 56, top: 112}} />
+                    <div className={styles.controls}>
+                        <div className={styles.dpad}>
+                            {control('up', {gridColumn: 2, gridRow: 1})}
+                            {control('left', {gridColumn: 1, gridRow: 2})}
+                            {control('right', {gridColumn: 3, gridRow: 2})}
+                            {control('down', {gridColumn: 2, gridRow: 3})}
                         </div>
-                        <ControlButton button="b" kind="action" down={Boolean(held.b)} onDown={name => setButton(name, true)} onUp={name => setButton(name, false)} style={{...round, position: 'absolute', right: 85, top: 78}} />
-                        <ControlButton button="a" kind="action" down={Boolean(held.a)} onDown={name => setButton(name, true)} onUp={name => setButton(name, false)} style={{...round, position: 'absolute', right: 8, top: 25}} />
-                        <ControlButton button="select" down={Boolean(held.select)} onDown={name => setButton(name, true)} onUp={name => setButton(name, false)} style={{position: 'absolute', left: '38%', bottom: 0, width: 72, height: 28, borderRadius: 14, fontSize: 9}} />
-                        <ControlButton button="start" down={Boolean(held.start)} onDown={name => setButton(name, true)} onUp={name => setButton(name, false)} style={{position: 'absolute', left: '54%', bottom: 0, width: 72, height: 28, borderRadius: 14, fontSize: 9}} />
+                        <div className={styles.actions}>
+                            {control('b', undefined, 'action')}
+                            {control('a', undefined, 'action')}
+                        </div>
                     </div>
-                </div>
-                <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(170px,1fr))', gap: 12, marginTop: 14, padding: 12, borderRadius: 12, background: '#111827'}}>
-                    <label>Light (A7): {light}<input aria-label={at(browserLocale(), 'a11y.lightSensor')} type="range" min="0" max="100" value={light} onChange={e => setLight(Number(e.target.value))} style={{width: '100%'}} /></label>
-                    {!compact && <label>Tilt X: {tiltX}<input aria-label={at(browserLocale(), 'a11y.tiltX')} type="range" min="-1024" max="1024" value={tiltX} onChange={e => setTiltX(Number(e.target.value))} style={{width: '100%'}} /></label>}
-                    {!compact && <label>Tilt Y: {tiltY}<input aria-label={at(browserLocale(), 'a11y.tiltY')} type="range" min="-1024" max="1024" value={tiltY} onChange={e => setTiltY(Number(e.target.value))} style={{width: '100%'}} /></label>}
+                    <div className={styles.system}>
+                        <div style={{display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: 4}}
+                            aria-label={at(locale, 'a11y.neopixels')}>
+                            {Array.from({length: compact ? 1 : 5}, (_, index) => <span key={index}
+                                data-testid={`bw-arcade-pixel-${index}`} style={{width: 7, height: 7, borderRadius: '50%',
+                                    background: pixels[index] || '#111827', border: '1px solid #fff8',
+                                    boxShadow: `0 0 6px ${pixels[index] || 'transparent'}`}} />)}
+                        </div>
+                        {control('select')}
+                        {control('start')}
+                    </div>
                 </div>
                 {runtimeDiagnostic && <div role="alert" data-testid="bw-arcade-runtime-diagnostic"
                     style={{marginTop: 12, padding: 12, borderRadius: 8, background: '#451a03', color: '#fef3c7'}}>

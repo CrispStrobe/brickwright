@@ -60,6 +60,7 @@ jobs:
         run: node --test test/cycle-core-qualification.test.mjs test/cycle-browser-receipt.test.mjs test/cycle-candidate-decision.test.mjs
 
   qualify:
+    if: ${{ github.event_name != 'pull_request' || ((contains(github.event.pull_request.labels.*.name, 'ci:full') || contains(github.event.pull_request.labels.*.name, 'ci:cycle-core')) && (github.event.action != 'labeled' || github.event.label.name == 'ci:full' || github.event.label.name == 'ci:cycle-core')) }}
     needs: contracts
     runs-on: ubuntu-latest
     timeout-minutes: 45

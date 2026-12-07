@@ -1,5 +1,89 @@
 # Brickwright improvement plan
 
+## Shared Code IDE across languages and targets — 2026-12-01
+
+Implementation: [PR #1984](https://github.com/CrispStrobe/brickwright/pull/1984),
+following the [merged coordination claim](lanes/2026-12-01-code-ide.md).
+The [Code IDE contract](docs/CODE-IDE.md) describes the shared editor, execution
+owners, target discovery and remaining qualification. SDLIDE is an interaction
+reference; its BASIC-specific native debugger is not the common runtime.
+
+The first slice adds Find/Replace/Go to line, cursor status, revision-bound
+highlights and capability-gated Pause/Continue/Step/Stop/Inspect beside source.
+Code and Debugger observe the same runner. The micro:bit generated-program
+adapter keeps block and runtime-line steps distinct. Host console execution
+retains its own cancellation owner; unrelated machines require explicit
+attachment. Source editing, route changes, VM replacement and late asynchronous
+replies cannot silently transfer control or stale inspection into another run.
+
+Extend the shared contract in this order:
+
+1. Qualify the integrated editor and actual Code-to-machine handoffs, including
+   paused inspection and clean Stop/rerun. Keep commands unavailable unless the
+   live owner supports them; retain domain-specific trainer editors.
+2. Add language services (diagnostic positions, symbols and procedure navigation)
+   independently of execution. Add source-debug adapters for each runtime:
+   CrispBASIC statement hooks and asynchronous WASM worker control first,
+   then the admitted Python/JavaScript modes. Bind every source location and
+   breakpoint to exact source identity; frames, scopes and step-over/out each
+   need runtime evidence.
+3. Carry compiler diagnostics and source maps through existing build/image
+   loaders, including BASIC-to-C lowering. Instruction/cycle stepping remains
+   useful before authored-source maps exist. No inferred PC-to-line mapping.
+4. Expand the existing LP2–LP4 board routes and qualify packaged web/native
+   hosts separately. Use the existing language/machine and compiler registries;
+   discovery never creates a Run action from a catalog-only compiler target.
+5. Qualify application WASM through an actual source → module → declared
+   imports/runtime route. A compiler hosted in WASM, C source for a WASM target,
+   an application WASM module and native MCU firmware are different artifacts.
+   Device WASM retains LP5's runtime/ABI/memory gates; no universal MCU claim.
+
+Shared source debugging (debug information bound to source and image digests,
+statement/line units separate from into/over/out call policies, stop identity)
+covers these routes as of 6 December 2026
+([contract](docs/CODE-IDE.md#source-level-debugging)):
+
+| Machine | Languages | Line information |
+| --- | --- | --- |
+| STC / 8051 | C, CrispBASIC (STC89C52RC) | SDCC listing, `#line` lowering |
+| micro:bit simulator | MicroPython (typed or from Blocks) | interpreter line hooks |
+| In-app EM22 / EM44 | ACK C, Pascal, Modula-2, BASIC, Fortran, Occam; Cowgol; CrispBASIC | em_int line stops (`ack -NL`, `cowfe -g`) |
+| Calliope mini 1.x, micro:bit V2 | CrispBASIC | GCC DWARF, Cortex-M machine |
+| AVR Nano, Mega 2560, ATmega168P | CrispBASIC | avr-gcc DWARF |
+| RV32 console | C, CrispBASIC | GCC DWARF (stc-compiler `riscv32-gcc` with `lines`) |
+| Pico (rp2040js) | C | GCC DWARF (stc-compiler `rp2040` with `lines`), exception-aware M0+ machine |
+| Code console | Python (Skulpt) | per-statement debug hook, live pause |
+| Z80 bench | C | SDCC `.cdb` line rows (stc-compiler `z80` with `lines`) |
+| Eater 6502 (virtual or wired) | C | cc65 debug file (`eater6502` with `lines`): `line type=1` rows over segment spans |
+| ACK CP/M on the Z80 machine, ACK DOS on the 8086 | C, Pascal, Modula-2 (and other ACK languages) | `-NL` line stores to `hol0`, read from the image itself; the DOS map relocated to the load segment |
+| CP/M library program (sieve) | C | `z80-cpm` with `lines`: `.cdb` rows at absolute TPA addresses |
+| ZX Spectrum 48K / 128K | C, CrispBASIC | the same rows (BASIC through `#line`), bound to the boot ROM page through `runMachineConfig` |
+| CP1 | its own two-level step model | — |
+
+Remaining gaps, in the order they will be taken
+([survey](lanes/2026-12-06-source-debug-gaps.md)):
+
+1. **Hosted endpoints.** The bw-board pin includes #851 and #852 (Resume
+   from a breakpoint on RISC-V, ESP8266 and Z80) since `df2b2d7`.
+   stc-compiler #34 (line tables for RV32, ARM, Z80/CP/M and cc65) is merged
+   and deployed (2026-12-07). The AVR, micro:bit, Calliope and RV32 compile
+   endpoints are not configured in the hosted app, so those routes are
+   qualified in CI but not yet reachable by users.
+2. **6502, rest**: Eater C is built (cc65 `-g`/`ld65 --dbgfile`, stc-compiler
+   #34; Resume and Step from a breakpoint via bw-board #853, in the pin). The wired Eater
+   board carries the same map. Remaining: Cowgol native backends (they drop
+   `LINE`; ACK's `hol0` reader is the model) and KIM-1 BASIC,
+   which also needs a debugger surface instead of its standalone terminal.
+3. **Other host-run languages** on the line-event core: JavaScript (statement
+   instrumentation with replay), Logo (`#line` from logoc gives the EM route),
+   the CrispBASIC WASM interpreter (a host line import), Pascal-P5.
+4. **ESP8266 / ESP32 BASIC firmware:** the debug target exists; an Xtensa
+   toolchain for line tables does not.
+
+Current CrispBASIC runtime capabilities do not supply authored-source pause,
+step, breakpoints, frames or variables. The first IDE slice does not close
+those supplier gates or any unmeasured hardware/mobile qualification.
+
 ## Code profile and example execution qualification
 
 The [language and device qualification plan](docs/LANGUAGE-DEVICE-MATRIX-PLAN.md)

@@ -1,11 +1,11 @@
 # ACK execution in Brickwright
 
-Brickwright ships [ACK Wasm revision `4f435862`](https://github.com/CrispStrobe/ack/releases/tag/brickwright-wasm-4f435862b42465dd49c78d789f622cf0d4728bf5).
-Its archive SHA-256 is `5d9c8d0857fad52cbd9bd942120641570146f363c45e69ec2731fc0c370fba8c`.
-The release includes ACK's EM source-stop fixes and the EM44 Pascal/C89
-provider qualification. Brickwright verifies the two Pascal receipts during
-package intake. The Code Run profiles below continue to use their existing
-machine loaders and guest emulators.
+Brickwright ships [ACK Wasm revision `23e920745`](https://github.com/CrispStrobe/ack/releases/tag/brickwright-wasm-23e920745b21230ddbe432dd23f657b57e748837).
+Its archive SHA-256 is `3a5d9566986c2f08414b92c21ac60dbf3c98f3f76f230fce075f405f9934d02c`.
+Brickwright verifies the archive, package inventory and both Pascal provider
+receipts during intake. The package adds the Linux 68000 console target. It also carries ACK's EM
+source-stop fixes (em_int line stops, CrispStrobe/ack#174, #180), which Code's
+source debugger for the EM22/EM44 routes uses.
 
 Brickwright checks loop rotation, word wraparound, byte locals, volatile
 stores, and long shifts on the generic 8052 and STC15 at both optimization
@@ -48,8 +48,15 @@ SHA-256 matches the independently reassembled loader from ACK #128.
 | `mcs51` | Generic 8052, 32 KiB XDATA and a UART output console | C, Pascal, Modula-2, ACK BASIC |
 | `stc12` | STC12C5A60S2 firmware and serial | Small C and Pascal programs |
 | `stc15` | STC15F2K60S2 firmware and serial | C, Pascal, Modula-2, ACK BASIC within the board's RAM limits |
-| `stc15w` | STC15W408AS firmware and serial | Compact C |
-| `stc89` | STC89C52RC firmware and serial | Compact C |
+| `stc15w` | STC15W408AS firmware and serial | Compact C and Pascal |
+| `stc89` | STC89C52RC firmware and serial | Compact C and Pascal |
+
+For STC15W408AS and STC89C52RC, select Pascal and the board in Code. The
+small integer and text lessons run through the packaged firmware compiler
+and the serial console. From the CLI use `ack build` with `--target stc15w`
+or `--target stc89` to export Intel HEX. The qualified lessons fit both
+boards at optimization levels 0 and 1. Large libraries can exceed flash,
+and the guest runtime and data share a tight RAM budget.
 
 Choose Fortran or Occam from the Code tab’s **+** menu. The Examples
 gallery offers a greeting and a sum-of-squares program for both CP/M and
@@ -184,7 +191,7 @@ The hosted compiler can still produce artifacts for some of the excluded pairs.
 | `osx386`, `osxppc` | A compatible Darwin guest for each architecture. |
 | `rpi` | A VideoCore IV runner. Brickwright's Raspberry Pi Pico engine simulates RP2040. |
 
-### Linux 68000 console candidate
+### Linux 68000 console
 
 The native ACK compiler from [#198 at `9defcfc`](https://github.com/CrispStrobe/ack/tree/9defcfc16a9c405a6b7c042b95ae3c36ee674bfd)
 compiled eight C fixtures plus Pascal and Modula-2 greetings from
@@ -194,13 +201,11 @@ stderr in Brickwright's Musashi worker in Chromium 151.0.7922.34. The same
 files passed under QEMU 8.2.2 with `qemu-m68k -cpu m68000`. The latter
 checks the binaries against the original 68000 instruction set.
 
-To enable this profile, admit a verified ACK Wasm package that exposes
-`linux68000` and passes the C, Pascal and Modula-2 compile-and-run cases
-through the existing Linux ELF worker. Add the target to the profile
-registry and verify Examples, Run, the green flag, Controller output and
-ELF download in the assembled app. The current Code profiles use the
-packaged `linux68k` target. Floating-point support for the plain 68000
-requires a separate compiler and runtime qualification.
+The packaged `linux68000` profile runs C, Pascal and Modula-2 source in
+the Musashi console worker. Each language provides twelve examples. Code
+Run opens the Controller console and the download action exports the ELF.
+This profile covers integer and text programs. Floating-point programs
+use the separately qualified Linux m68k profile.
 
 ## EM44 compiler and runner qualification
 
@@ -255,8 +260,14 @@ Cowgol [PR #66](https://github.com/CrispStrobe/cowgol/pull/66) added a
 its native host stages compile Cowgol to EM22. Brickwright's bundled ACK
 package links the resulting module to an EM22 interpreter image, an
 8080 CP/M `.COM`, or a PC/XT floppy. The CLI qualification pins Cowgol
-`ed7ba7e5b5a5087ea5d204488daf9baaacfeedc2` and runs its separate arithmetic
-and file workloads on both destinations. Cowgol also qualifies a native
+`db9e57d7bc63f854984c665a0c4f1853e5c4b6a0` and runs its separate arithmetic
+and file workloads on both destinations. The offline EM22 compiler in Code is
+built from the same revision. An 8086 raises a divide error for any quotient
+of -32768, so 16-bit `MIN / 1` and `MIN % 1` need Cowgol's divisor-1 guard
+(Cowgol #75) or ACK's i86 code generator fix (ACK #152). The bundled ACK
+package has the latter, and `test/cowgol-wasm.test.mjs` runs the case on the
+PC/XT and in DOS. Without either fix, the 8086 resumes after the fault and
+the program prints `0001 ffff` instead of `8000 0000`. Cowgol also qualifies a native
 `pc86` link upstream. Use `--emit-em` to open the readable module in
 Code or export it as a PC/XT floppy from the EM22 tab.
 
@@ -265,6 +276,13 @@ Code or export it as a PC/XT floppy from the EM22 tab.
 link an EM22 image, and execute it in Controller. Download produces
 a linked `program.em` that **Run linked EM image…** can reopen. All
 22 gallery programs are checked against their expected output.
+
+**Cowgol · CP/M (8080, via EM22)** offers a second route to the CP/M
+machine beside Cowgol's own Z80 and 8080 backends: the same EM22 module is
+linked by ACK's 8080 code generator and booted under CP/M. The two routes
+produce different code from the same source, so they can be compared on
+one machine. `test/cowgol-wasm.test.mjs` runs all 22 gallery programs this
+way.
 
 The offline compiler package builds Cowgol's
 `cowfe-for-em22-with-ncgen`, `cowbe-for-em22-with-ncgen`, and
@@ -289,6 +307,15 @@ Chromium. A fresh worker successfully compiled the arithmetic fixture
 again after that error.
 
 The two Cowgol EM profiles each share the 22 qualified console lessons.
+Both EM packages pin Cowgol `db9e57d7bc63f854984c665a0c4f1853e5c4b6a0`,
+which includes the divisor-1 guards ([Cowgol #75](https://github.com/CrispStrobe/cowgol/pull/75))
+and EM line information for source debugging (`cowfe -g`,
+[Cowgol #112](https://github.com/CrispStrobe/cowgol/pull/112)).
+Its linker emits guards for signed 16-bit minimum divided by one and the
+corresponding remainder on 8086 and 8088. The package regression checks
+both guards in the generated EM and verifies the expected output on DOS
+and PC/XT.
+
 The package records the source revision, compiler flags, hashes of
 the generated C and wrapped runtime, and the relevant notices. It
 adds its files to the existing Cowgol integrity manifest and keeps the
@@ -431,6 +458,47 @@ Choose `cpm` for a CP/M `.COM`, `pc86` for a 360 KiB boot floppy,
 or `em22` or `em44` for a linked image that `brickwright ack em-run` can execute.
 
 
+## Run compact Logo in Code
+
+In Code, choose **Scratch stage / In-app** and Logo, then select
+**Compact Logo · ACK EM44** or **Compact Logo · ACK EM22** as the profile.
+Run compiles the Logo source to C89 with CrispLogo's own compiler, `logoc
+--target c89`, builds that C offline with the packaged ACK compiler and
+runs it on the full `em_int` interpreter for the selected model. Output
+appears in Controller and stays in Code. **Save EM44 image** or **Save EM22
+image** downloads `logo-em44.em` or `logo-em22.em`. The **Berkeley Logo on
+FreeDOS** profile keeps the existing DOS guest. When the build disallows
+downloadable machine images, Compact Logo · ACK EM44 is the default.
+
+Compact Logo is CrispLogo's console subset: procedures with inputs,
+`OUTPUT` and `STOP`, `MAKE`, `LOCAL` and `LOCALMAKE`, quoted words,
+`PRINT`, `IF`, `REPEAT` and `REPCOUNT`, and checked integer arithmetic and
+comparison from −32767 through 32767. Up to 16 procedure calls can be
+active at once. [CrispLogo's compact C89 guide](https://github.com/CrispStrobe/CrispLogo/blob/main/docs/COMPACT-C89.md)
+lists the operations and limits. `logoc` refuses turtle graphics, lists,
+fractional numbers and input. Its `editor.lgo:LINE:COLUMN` diagnostic
+appears in Code, and the line is highlighted. ACK is not run for refused
+source. Errors at run time use the same form, for example `editor.lgo:4:7:
+numeric word outside compact range -32767..32767`. Output printed before
+the error stays visible, and Code highlights the reported line.
+
+The compiler is CrispLogo's WebAssembly `logoc` package. Brickwright pins
+its archive in `crisplogo-compiler.lock.json` and stages it unchanged in
+`static/crisplogo-compiler/`:
+
+```sh
+node scripts/package-crisplogo-compiler.mjs --check
+nice -n 19 node --test test/logo-em44-code.test.mjs
+```
+
+The test compiles CrispLogo's qualified compact cases with the locked
+`logoc`, builds them with the packaged ACK and runs each one on EM44 and
+EM22. It checks the exact exit status, stdout and stderr: the console
+fixture, the range failure, the 16-bit bounds, the depth limit, underflow
+and a product that overflows. It also covers logoc's refusals, the Code
+Run, Download and Stop paths and line highlighting. Logo has no
+source-line debugger on these profiles. `logoc` emits no `#line` markers.
+
 ## Open an EM module in Code
 
 Choose **EM44** from the Code tab’s **+** menu, open a readable `.e` file, or
@@ -465,6 +533,25 @@ CP/M, and matched native ACK’s output bytes at both optimization settings.
 or EM44 load image and runs it in Controller. Brickwright reads the model from
 the image header and shows the guest exit status in Code. The open source and
 selected machine remain available, and Stop cancels a pending read or run.
+
+## Genuine Z80 ROM through ACK
+
+The **Z80 bench ROM (Z80)** profile uses ACK's `z80native` backend. It is
+available for C, Pascal, and Modula-2 when the installed ACK manifest advertises
+the target and frontend. It appears on the Z80 bench and in the in-app Run menu.
+It boots a 32 KiB ROM at `0x0000` and reports port-0 writes in Controller.
+Download saves the `.bin` image. The twelve console examples per frontend use
+integer operations and run until the processor halts.
+
+The existing `z80bench` profile generates 8080 instructions. The `cpm` profile
+builds a `.COM` for the CP/M operating system. Each profile keeps its own Run
+choice and example scope.
+
+The candidate [ACK Wasm package](https://github.com/CrispStrobe/ack/pull/210)
+matched native bytes under Node and Chromium for twelve cases across both
+optimization levels and all three frontends. Brickwright's gallery test covers
+the thirty-six lessons through its pinned board adapter. Release availability
+follows the bundled compiler manifest.
 
 ## Open compiled artifacts in Code
 

@@ -52,7 +52,7 @@ for (const numericProfile of ['native-bbcsdl', 'binary64']) {
     });
 }
 
-test('ON ERROR emits on all 21 C99 targets and explicitly refuses all 15 compact targets', () => {
+test('ON ERROR emits on all 21 C99 targets and explicitly refuses all 17 compact targets', () => {
     for (const target of listCompilerTargets()) {
         if (target.numericProfile === 'portable-integer') {
             assert.throws(() => compileSource(smoke, {target: target.id, filename: 'on-error.bas'}), error =>
@@ -64,8 +64,10 @@ test('ON ERROR emits on all 21 C99 targets and explicitly refuses all 15 compact
     }
 });
 
-test('ON ERROR LOCAL and LOCAL ERROR outside PROC/FN fail closed', () => {
-    for (const source of ['ON ERROR LOCAL PRINT ERR\n', 'LOCAL ERROR\n']) {
+// ON ERROR LOCAL at top level is compiled (no isloc check in the reference;
+// see top-level-local-handlers in compiler-control-forms-cases.mjs).
+test('LOCAL ERROR outside PROC/FN fails closed', () => {
+    for (const source of ['LOCAL ERROR\n']) {
         assert.throws(() => compileSource(source, {filename: 'err-scope.bas'}), error =>
             error instanceof CompileError && error.code === 'syntax' && error.line === 1);
     }
@@ -105,9 +107,9 @@ test('ASan/UBSan verifies nested LOCAL string and array unwinding across ON ERRO
     }
 });
 
-test('error-scope discard retains current bindings without accumulating abandoned snapshots', async t => {
-    // Count live allocations independently of LSan: currently visible values
-    // remain owned, but repeating the error must not retain old binding saves.
+// Visible globals can still own allocations when BASIC exits. Comparing the
+// live count after one and many iterations isolates allocations lost on errors.
+async function countLiveAllocations(t, source, output, numericProfile) {
     const preamble = '#include <stdlib.h>\n' +
         'static void *tracked_malloc(size_t); static void *tracked_realloc(void *,size_t); static void tracked_free(void *);\n' +
         '#define malloc tracked_malloc\n#define realloc tracked_realloc\n#define free tracked_free\n#define main cb_example_main\n';
@@ -128,6 +130,23 @@ static void tracked_free(void *p) { if(p)--live_allocations; free(p); }
 static void report_allocations(void) { fprintf(stderr,"%zu\\n",live_allocations); }
 int main(void) { atexit(report_allocations); return cb_example_main(); }
 `;
+    const dir = await workspace(t), file = join(dir, 'scope.c'), bin = join(dir, 'scope');
+    await writeFile(file, preamble + compileSource(source, {numericProfile}).c + harness);
+    const built = spawnSync(process.env.CRISP_BASIC_C99_CC || 'gcc',
+        ['-std=c99', '-pedantic-errors', '-O1', '-g', '-fsanitize=address,undefined',
+            '-fno-sanitize-recover=all', file, '-lm', '-o', bin], {encoding: 'utf8', timeout: 30000});
+    assert.ifError(built.error);
+    assert.equal(built.status, 0, built.stderr);
+    const run = spawnSync(bin, [], {timeout: 5000,
+        env: {...process.env, ASAN_OPTIONS: 'detect_leaks=0'}});
+    assert.ifError(run.error);
+    assert.equal(run.status, 0, run.stderr.toString());
+    assert.equal(run.stdout.toString('latin1'), output, numericProfile);
+    assert.match(run.stderr.toString(), /^\d+\n$/);
+    return Number(run.stderr.toString());
+}
+
+test('error-scope discard retains current bindings without accumulating abandoned snapshots', async t => {
     for (const id of ['original-exact', 'private-after-local-handler',
         'private-array-after-local-handler', 'private-struct-after-local-handler']) {
         const fixture = onErrorScopeCases.find(item => item.id === id);
@@ -142,25 +161,41 @@ int main(void) { atexit(report_allocations); return cb_example_main(); }
                     ? 'x'.repeat(128) + ':' + iterations + '\r\n'
                     : Array.from({length: iterations}, (_, i) => 'handler:' + 'x'.repeat(i + 1) + '\r\n').join('') +
                         'after:' + 'x'.repeat(iterations) + '\r\n';
-                const dir = await workspace(t), file = join(dir, 'scope.c'), bin = join(dir, 'scope');
-                await writeFile(file, preamble + compileSource(source, {numericProfile}).c + harness);
-                const built = spawnSync(process.env.CRISP_BASIC_C99_CC || 'gcc',
-                    ['-std=c99', '-pedantic-errors', '-O1', '-g', '-fsanitize=address,undefined',
-                        '-fno-sanitize-recover=all', file, '-lm', '-o', bin], {encoding: 'utf8', timeout: 30000});
-                assert.ifError(built.error);
-                assert.equal(built.status, 0, built.stderr);
-                const run = spawnSync(bin, [], {timeout: 5000,
-                    env: {...process.env, ASAN_OPTIONS: 'detect_leaks=0'}});
-                assert.ifError(run.error);
-                assert.equal(run.status, 0, run.stderr.toString());
-                assert.equal(run.stdout.toString('latin1'), output, numericProfile + ': ' + id);
-                assert.match(run.stderr.toString(), /^\d+\n$/);
-                counts.push(Number(run.stderr.toString()));
+                counts.push(await countLiveAllocations(t, source, output, numericProfile));
             }
             assert.equal(counts[1], counts[0], numericProfile + ' retains abandoned snapshots: ' + id);
         }
     }
 });
+
+for (const routine of ['FN', 'PROC']) {
+    test(`a wrong ${routine} return releases both CASE selectors and inner LOCAL bindings`, async t => {
+        const fn = routine === 'FN';
+        for (const numericProfile of ['native-bbcsdl', 'binary64']) {
+            const counts = [];
+            for (const iterations of [1, 25]) {
+                const source = [
+                    '10 caught%=0:s$="global":DIM a$(1):a$(0)="saved"',
+                    `20 FOR i%=1 TO ${iterations}`, fn ? '30 v$=FNprobe$' : '30 PROCprobe', '40 NEXT',
+                    '50 PRINT ;caught%;":";s$;":";a$(0)' + (fn ? ';":";v$' : '') + ':END',
+                    fn ? '100 DEF FNprobe$' : '100 DEF PROCprobe',
+                    '110 LOCAL s$,a$():s$="proc":DIM a$(1):a$(0)="outer"',
+                    '120 ON ERROR LOCAL caught%+=1:' + (fn ? '="recover"+s$+a$(0)' : 'ENDPROC'),
+                    '130 GOSUB 200', fn ? '140 ="fallthrough"' : '140 GOTO 380',
+                    '200 ON ERROR LOCAL PRINT "wrong handler":END',
+                    '210 LOCAL s$,a$():s$="sub":DIM a$(1):a$(0)="nested"',
+                    '220 CASE STRING$(8,"x")+s$ OF', '230 WHEN "xxxxxxxxsub"',
+                    '235 CASE s$+a$(0) OF', '237 WHEN "subnested"',
+                    fn ? '240 =STRING$(30,"t")+s$+a$(0)' : '240 IF 1 ENDPROC',
+                    '245 ENDCASE', '250 ENDCASE', '270 RETURN', fn ? '380 ="end"' : '380 ENDPROC'
+                ].join('\n') + '\n';
+                const output = iterations + ':global:saved' + (fn ? ':recoverprocouter' : '') + '\r\n';
+                counts.push(await countLiveAllocations(t, source, output, numericProfile));
+            }
+            assert.equal(counts[1], counts[0], numericProfile + ' retains a CASE selector or binding');
+        }
+    });
+}
 
 test('ASan/UBSan rejects invalid RESTORE ERROR before revisiting discarded LOCAL checkpoints', async t => {
     const fixture = onErrorRestoreCases.find(item => item.id === 'mixed-local-global-rethrow');

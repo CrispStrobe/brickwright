@@ -1,0 +1,179 @@
+{
+ "schemaVersion": 1,
+ "host": "darwin-arm64",
+ "summary": {
+  "match": 13,
+  "mismatch": 0
+ },
+ "rows": [
+  {
+   "id": "names",
+   "outcome": "match",
+   "reference": {
+    "status": 0,
+    "stdout": "TTF_SetFontDirection -1\r\nTTF_SetFontScriptName -1\r\nTTF_RenderUTF8_Blended -1\r\nTTF_RenderUTF8_Shaded -1\r\nTTF_SizeUTF8 -1\r\nSDL_ComposeCustomBlendMode -1\r\nSDL_CreateTextureFromSurface -1\r\nSDL_FreeSurface -1\r\nSDL_QueryTexture -1\r\nSDL_SetTextureBlendMode -1\r\nSDL_RenderCopy -1\r\nSDL_DestroyTexture -1\r\n"
+   },
+   "compiled": {
+    "status": 0,
+    "stdout": "TTF_SetFontDirection -1\r\nTTF_SetFontScriptName -1\r\nTTF_RenderUTF8_Blended -1\r\nTTF_RenderUTF8_Shaded -1\r\nTTF_SizeUTF8 -1\r\nSDL_ComposeCustomBlendMode -1\r\nSDL_CreateTextureFromSurface -1\r\nSDL_FreeSurface -1\r\nSDL_QueryTexture -1\r\nSDL_SetTextureBlendMode -1\r\nSDL_RenderCopy -1\r\nSDL_DestroyTexture -1\r\n",
+    "stderr": ""
+   }
+  },
+  {
+   "id": "font-handle",
+   "outcome": "match",
+   "reference": {
+    "status": 0,
+    "stdout": "        -1\r\n        -1\r\n         0\r\n"
+   },
+   "compiled": {
+    "status": 0,
+    "stdout": "        -1\r\n        -1\r\n         0\r\n",
+    "stderr": ""
+   }
+  },
+  {
+   "id": "direction-script",
+   "outcome": "match",
+   "reference": {
+    "status": 0,
+    "stdout": "        -1\r\n        -1\r\n        -1\r\n        -1\r\n        -1\r\n"
+   },
+   "compiled": {
+    "status": 0,
+    "stdout": "        -1\r\n        -1\r\n        -1\r\n        -1\r\n        -1\r\n",
+    "stderr": ""
+   }
+  },
+  {
+   "id": "size-variables",
+   "outcome": "match",
+   "reference": {
+    "status": 0,
+    "stdout": "        40        19         0\r\n        49        19\r\n         0        58         0        19\r\n        19        67\r\n        76        19\r\n         0        19         0\r\n         9        19\r\n         0        18         0        19\r\n        19        27\r\n        36        19\r\n        24        19         0\r\n        33        19\r\n         0        42         0        19\r\n        19        51\r\n        60        19\r\n        31        19         0\r\n        40        19\r\n         0        49         0        19\r\n        19        58\r\n        67        19\r\n        -7        -9        -1\r\n        19         0\r\n"
+   },
+   "compiled": {
+    "status": 0,
+    "stdout": "        40        19         0\r\n        49        19\r\n         0        58         0        19\r\n        19        67\r\n        76        19\r\n         0        19         0\r\n         9        19\r\n         0        18         0        19\r\n        19        27\r\n        36        19\r\n        24        19         0\r\n        33        19\r\n         0        42         0        19\r\n        19        51\r\n        60        19\r\n        31        19         0\r\n        40        19\r\n         0        49         0        19\r\n        19        58\r\n        67        19\r\n        -7        -9        -1\r\n        19         0\r\n",
+    "stderr": ""
+   }
+  },
+  {
+   "id": "pipeline-shaded",
+   "outcome": "match",
+   "reference": {
+    "status": 0,
+    "stdout": "\u0016\b        -1\r\n        -1\r\n  16161804         0       126        25         0\r\n         0\r\n         0\r\n         0\r\n  10982106\r\n"
+   },
+   "compiled": {
+    "status": 0,
+    "stdout": "\u0016\b        -1\r\n        -1\r\n  16161804         0       126        25         0\r\n         0\r\n         0\r\n         0\r\n  10982106\r\n",
+    "stderr": ""
+   }
+  },
+  {
+   "id": "pipeline-blended",
+   "outcome": "match",
+   "reference": {
+    "status": 0,
+    "stdout": "\u0016\b        -1\r\n        -1\r\n  16362004         0       133        25         0\r\n         0\r\n         0\r\n         0\r\n   8768101\r\n"
+   },
+   "compiled": {
+    "status": 0,
+    "stdout": "\u0016\b        -1\r\n        -1\r\n  16362004         0       133        25         0\r\n         0\r\n         0\r\n         0\r\n   8768101\r\n",
+    "stderr": ""
+   }
+  },
+  {
+   "id": "compose",
+   "outcome": "match",
+   "reference": {
+    "status": 0,
+    "stdout": "   2110481\r\n        -1\r\n"
+   },
+   "compiled": {
+    "status": 0,
+    "stdout": "   2110481\r\n        -1\r\n",
+    "stderr": ""
+   }
+  },
+  {
+   "id": "script-vdu5",
+   "outcome": "match",
+   "reference": {
+    "status": 0,
+    "stdout": "\u0016\b\u0005\u0012\u0000\u0003\u0012\u0000\u0019\u0004\u0014\u0000è\u0003\t\b123,11\u0012\u0001\u0003\u0012\u0000\u0019\u0004\u0014\u0000¬\u0003\t\b123,41\u0012\u0002\u0003\u0012\u0000\u0019\u0004\u0014\u0000p\u0003\t\b123,71\u0012\u0003\u0003\u0012\u0000\u0019\u0004\u0014\u00004\u0003\t\b123,101\u0012\u0004\u0003\u0012\u0000\u0019\u0004\u0014\u0000ø\u0002\t\b123,131\u0012\u0005\u0003\u0012\u0000\u0019\u0004\u0014\u0000¼\u0002\t\b123,161\u0012\u0006\u0003\u0012\u0000\u0019\u0004\u0014\u0000\u0002\t\b123,191\u0012\u0007\u0003\u0012\u0000\u0019\u0004\u0014\u0000D\u0002\t\b123,221\u0004\r\n  10074899\r\n"
+   },
+   "compiled": {
+    "status": 0,
+    "stdout": "\u0016\b\u0005\u0012\u0000\u0003\u0012\u0000\u0019\u0004\u0014\u0000è\u0003\t\b123,11\u0012\u0001\u0003\u0012\u0000\u0019\u0004\u0014\u0000¬\u0003\t\b123,41\u0012\u0002\u0003\u0012\u0000\u0019\u0004\u0014\u0000p\u0003\t\b123,71\u0012\u0003\u0003\u0012\u0000\u0019\u0004\u0014\u00004\u0003\t\b123,101\u0012\u0004\u0003\u0012\u0000\u0019\u0004\u0014\u0000ø\u0002\t\b123,131\u0012\u0005\u0003\u0012\u0000\u0019\u0004\u0014\u0000¼\u0002\t\b123,161\u0012\u0006\u0003\u0012\u0000\u0019\u0004\u0014\u0000\u0002\t\b123,191\u0012\u0007\u0003\u0012\u0000\u0019\u0004\u0014\u0000D\u0002\t\b123,221\u0004\r\n  10074899\r\n",
+    "stderr": ""
+   }
+  },
+  {
+   "id": "script-vdu4",
+   "outcome": "match",
+   "reference": {
+    "status": 0,
+    "stdout": "\u0016\b\u0011\u0001\u0011\u001f\u0002\u0003\t\b\t\b\u001f\u0000\n125,69\r\n  16693499\r\n"
+   },
+   "compiled": {
+    "status": 0,
+    "stdout": "\u0016\b\u0011\u0001\u0011\u001f\u0002\u0003\t\b\t\b\u001f\u0000\n125,69\r\n  16693499\r\n",
+    "stderr": ""
+   }
+  },
+  {
+   "id": "scriptsel",
+   "outcome": "match",
+   "reference": {
+    "status": 0,
+    "stdout": "\u0016\b\u0011\u0000\u0011\f\u001f\u0001\u0002\t\b\t\b\u001f\u001e\u000292,46\u001f\u0001\u0004\t\b\t\b\u001f\u001e\u0004123,92\u001f\u0001\u0006\t\b\t\b\u001f\u001e\u000692,138\u001f\u0001\b\t\b\t\b\u001f\u001e\b123,184\u001f\u0000\u001415599971\r\n"
+   },
+   "compiled": {
+    "status": 0,
+    "stdout": "\u0016\b\u0011\u0000\u0011\f\u001f\u0001\u0002\t\b\t\b\u001f\u001e\u000292,46\u001f\u0001\u0004\t\b\t\b\u001f\u001e\u0004123,92\u001f\u0001\u0006\t\b\t\b\u001f\u001e\u000692,138\u001f\u0001\b\t\b\t\b\u001f\u001e\b123,184\u001f\u0000\u001415599971\r\n",
+    "stderr": ""
+   }
+  },
+  {
+   "id": "cp2xy",
+   "outcome": "match",
+   "reference": {
+    "status": 0,
+    "stdout": "\u0016\b        -1        -1        -1\r\n         0         0         0\r\n         1        14        11\r\n         2        26        11\r\n         3        31        11\r\n         4        36        11\r\n         5        48        23\r\n         6        48        23\r\n         4\r\n"
+   },
+   "compiled": {
+    "status": 0,
+    "stdout": "\u0016\b        -1        -1        -1\r\n         0         0         0\r\n         1        14        11\r\n         2        26        11\r\n         3        31        11\r\n         4        36        11\r\n         5        48        23\r\n         6        48        23\r\n         4\r\n",
+    "stderr": ""
+   }
+  },
+  {
+   "id": "script-no-font",
+   "outcome": "match",
+   "reference": {
+    "status": 0,
+    "stdout": "\u0016\b\u0005\u0019\u0004d\u0000ô\u0001\t\b50,261\r\n\u0004\r\n"
+   },
+   "compiled": {
+    "status": 0,
+    "stdout": "\u0016\b\u0005\u0019\u0004d\u0000ô\u0001\t\b50,261\r\n\u0004\r\n",
+    "stderr": ""
+   }
+  },
+  {
+   "id": "sdlide-statusbar",
+   "outcome": "match",
+   "reference": {
+    "status": 0,
+    "stdout": "\u0016\b\u0005\u0012\u0000\u0000\u0005\u0017\u0010@\u0000\u0000\u0000\u0000\u0000\u0000\u0000 OVR \u0000\u0000\u0012\u0000\u0001\u0019\u0004¦\u0004\u0000\u0000\u0019\u0005¦\u0004(\u0000\u0005\u0017\u0010@\u0000\u0000\u0000\u0000\u0000\u0000\u0000O\u0000\u0000\u0019\u0000 \u0000ÿÿ\u0012\u0000\u0002O1190 caller\u0005\u0017\u0010@\u0000\u0000\u0000\u0000\u0000\u0000\u0000 999,99999 \u0000\u0000\u0012\u0000\u0001\u0019\u0004è\u0003\u0000\u0000\u0019\u0005è\u0003(\u0000\u0005\u0017\u0010@\u0000\u0000\u0000\u0000\u0000\u0000\u000012,345\u0000\u0000\u0019\u0000(\u0000ÿÿ\u0012\u0000\u000212,3451000 caller\u0005\u0017\u0010@\u0000\u0000\u0000\u0000\u0000\u0000\u0000 999999 \u0000\u0000\u0012\u0000\u0001\u0019\u0004\\\u0003\u0000\u0000\u0019\u0005\\\u0003(\u0000\u0005\u0017\u0010@\u0000\u0000\u0000\u0000\u0000\u0000\u00006\u0000\u0000\u0019\u0000<\u0000ÿÿ\u0012\u0000\u00026860 caller\u0005\u0017\u0010@\u0000\u0000\u0000\u0000\u0000\u0000\u0000 Unicode \u0000\u0000\u0012\u0000\u0001\u0019\u0004Æ\u0002\u0000\u0000\u0019\u0005Æ\u0002(\u0000\u0005\u0017\u0010@\u0000\u0000\u0000\u0000\u0000\u0000\u0000ANSI\u0000\u0000\u0019\u0000%\u0000ÿÿ\u0012\u0000\u0002ANSI710 caller\u0004\r\n  11925063\r\n"
+   },
+   "compiled": {
+    "status": 0,
+    "stdout": "\u0016\b\u0005\u0012\u0000\u0000\u0005\u0017\u0010@\u0000\u0000\u0000\u0000\u0000\u0000\u0000 OVR \u0000\u0000\u0012\u0000\u0001\u0019\u0004¦\u0004\u0000\u0000\u0019\u0005¦\u0004(\u0000\u0005\u0017\u0010@\u0000\u0000\u0000\u0000\u0000\u0000\u0000O\u0000\u0000\u0019\u0000 \u0000ÿÿ\u0012\u0000\u0002O1190 caller\u0005\u0017\u0010@\u0000\u0000\u0000\u0000\u0000\u0000\u0000 999,99999 \u0000\u0000\u0012\u0000\u0001\u0019\u0004è\u0003\u0000\u0000\u0019\u0005è\u0003(\u0000\u0005\u0017\u0010@\u0000\u0000\u0000\u0000\u0000\u0000\u000012,345\u0000\u0000\u0019\u0000(\u0000ÿÿ\u0012\u0000\u000212,3451000 caller\u0005\u0017\u0010@\u0000\u0000\u0000\u0000\u0000\u0000\u0000 999999 \u0000\u0000\u0012\u0000\u0001\u0019\u0004\\\u0003\u0000\u0000\u0019\u0005\\\u0003(\u0000\u0005\u0017\u0010@\u0000\u0000\u0000\u0000\u0000\u0000\u00006\u0000\u0000\u0019\u0000<\u0000ÿÿ\u0012\u0000\u00026860 caller\u0005\u0017\u0010@\u0000\u0000\u0000\u0000\u0000\u0000\u0000 Unicode \u0000\u0000\u0012\u0000\u0001\u0019\u0004Æ\u0002\u0000\u0000\u0019\u0005Æ\u0002(\u0000\u0005\u0017\u0010@\u0000\u0000\u0000\u0000\u0000\u0000\u0000ANSI\u0000\u0000\u0019\u0000%\u0000ÿÿ\u0012\u0000\u0002ANSI710 caller\u0004\r\n  11925063\r\n",
+    "stderr": ""
+   }
+  }
+ ]
+}

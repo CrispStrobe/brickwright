@@ -1,0 +1,5243 @@
+{
+ "mismatches": 0,
+ "comparisons": [
+  {
+   "compiled": "compiled-crisp-host-linux-x64",
+   "reference": "crisp-linux-x64",
+   "cases": 62,
+   "compared": 60,
+   "matched": 60,
+   "rows": [
+    {
+     "id": "initial",
+     "compare": true,
+     "reference": {
+      "output": "  33554432\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  33554432\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "sdlide-line-17",
+     "compare": true,
+     "reference": {
+      "output": "  16777216\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777216\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "sdlide-line-17-compact",
+     "compare": true,
+     "reference": {
+      "output": "  16777216\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777216\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align--5",
+     "compare": true,
+     "reference": {
+      "output": "  16777208\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777208\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align--4",
+     "compare": true,
+     "reference": {
+      "output": "  16777212\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777212\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align--3",
+     "compare": true,
+     "reference": {
+      "output": "  16777212\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777212\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align--2",
+     "compare": true,
+     "reference": {
+      "output": "  16777212\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777212\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align--1",
+     "compare": true,
+     "reference": {
+      "output": "  16777212\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777212\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align-0",
+     "compare": true,
+     "reference": {
+      "output": "  16777216\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777216\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align-1",
+     "compare": true,
+     "reference": {
+      "output": "  16777216\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777216\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align-2",
+     "compare": true,
+     "reference": {
+      "output": "  16777216\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777216\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align-3",
+     "compare": true,
+     "reference": {
+      "output": "  16777216\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777216\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align-4",
+     "compare": true,
+     "reference": {
+      "output": "  16777220\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777220\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align-5",
+     "compare": true,
+     "reference": {
+      "output": "  16777220\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777220\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align-6",
+     "compare": true,
+     "reference": {
+      "output": "  16777220\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777220\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align-7",
+     "compare": true,
+     "reference": {
+      "output": "  16777220\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777220\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "raise-above-default",
+     "compare": true,
+     "reference": {
+      "output": "",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 1
+      }
+     },
+     "compiled": {
+      "output": "",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 1
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "lower-raise-lower",
+     "compare": true,
+     "reference": {
+      "output": "  16777216\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "  16777216\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "self",
+     "compare": true,
+     "reference": {
+      "output": "  33554432\n  33554428\n  33554432\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  33554432\n  33554428\n  33554432\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "upper-crisp-exact",
+     "compare": true,
+     "reference": {
+      "output": "         0\n  33624832\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         0\n  33624832\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "upper-crisp-align-1",
+     "compare": true,
+     "reference": {
+      "output": "  33624832\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  33624832\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "upper-crisp-align-2",
+     "compare": true,
+     "reference": {
+      "output": "  33624832\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  33624832\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "upper-crisp-align-3",
+     "compare": true,
+     "reference": {
+      "output": "  33624832\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  33624832\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "upper-crisp-below",
+     "compare": true,
+     "reference": {
+      "output": "  33624828\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  33624828\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "upper-crisp-over",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "upper-console-exact",
+     "compare": true,
+     "reference": {
+      "output": "         0\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "         0\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "upper-console-align-1",
+     "compare": true,
+     "reference": {
+      "output": "",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 2
+      }
+     },
+     "compiled": {
+      "output": "",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 2
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "upper-console-align-2",
+     "compare": true,
+     "reference": {
+      "output": "",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 2
+      }
+     },
+     "compiled": {
+      "output": "",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 2
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "upper-console-align-3",
+     "compare": true,
+     "reference": {
+      "output": "",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 2
+      }
+     },
+     "compiled": {
+      "output": "",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 2
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "upper-console-below",
+     "compare": true,
+     "reference": {
+      "output": "",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 2
+      }
+     },
+     "compiled": {
+      "output": "",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 2
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "upper-console-over",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "upper-far",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 2
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 2
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "lower-far",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 2
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 2
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "hex-wraps",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-zero",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-minus-one",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-minus-four",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-true",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-false",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-page",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-page-508",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-page-511",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-below-base",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-base",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-not-trappable",
+     "compare": true,
+     "reference": {
+      "output": "",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 2
+      }
+     },
+     "compiled": {
+      "output": "",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 2
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-keeps-old",
+     "compare": true,
+     "reference": {
+      "output": "",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-in-proc",
+     "compare": true,
+     "reference": {
+      "output": "   1048576\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 7
+      }
+     },
+     "compiled": {
+      "output": "   1048576\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 7
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "real-truncates",
+     "compare": true,
+     "reference": {
+      "output": "  16777216\n  16777216\n  16777216\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777216\n  16777216\n  16777216\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "real-negative",
+     "compare": true,
+     "reference": {
+      "output": "  16777212\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777212\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "real-too-big",
+     "compare": true,
+     "reference": {
+      "output": "        20 Number too big 2\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "        20 Number too big 2\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "string-mismatch",
+     "compare": true,
+     "reference": {
+      "output": "         6 Type mismatch 2\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         6 Type mismatch 2\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "string-mismatch-untrapped",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "code": 6,
+       "message": "Type mismatch",
+       "line": 2
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 6,
+       "message": "Type mismatch",
+       "line": 2,
+       "runtimeText": "number required"
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "side-effect-before-check",
+     "compare": true,
+     "reference": {
+      "output": "s\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 1
+      }
+     },
+     "compiled": {
+      "output": "s\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 1
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "page-stable",
+     "compare": true,
+     "reference": {
+      "output": "         0\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 4
+      }
+     },
+     "compiled": {
+      "output": "         0\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 4
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "if-then-else",
+     "compare": true,
+     "reference": {
+      "output": "   1048576\n   2097152\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "   1048576\n   2097152\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "compare",
+     "compare": true,
+     "reference": {
+      "output": "        -1        -1        -1        -1        -1\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "        -1        -1        -1        -1        -1\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "compare-sdlide-4702",
+     "compare": true,
+     "reference": {
+      "output": "keep\nfree\nfree\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "keep\nfree\nfree\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "int32-difference",
+     "compare": true,
+     "reference": {
+      "output": "  33554432\n   2000000\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  33554432\n   2000000\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "lowercase-names",
+     "compare": true,
+     "reference": {
+      "output": "         5         7\n  33554432\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         5         7\n  33554432\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "loop",
+     "compare": true,
+     "reference": {
+      "output": "   1048576\n   2097152\n   3145728\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "   1048576\n   2097152\n   3145728\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "low-request",
+     "compare": false,
+     "reference": {
+      "output": "        64\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 2
+      }
+     },
+     "compiled": {
+      "output": "       512\n      4096\n",
+      "error": null,
+      "exitCode": 0
+     }
+    },
+    {
+     "id": "heap-below-himem",
+     "compare": false,
+     "reference": {
+      "output": "",
+      "error": {
+       "code": 11,
+       "message": "DIM space",
+       "line": 2
+      }
+     },
+     "compiled": {
+      "output": "dim ok\n",
+      "error": null,
+      "exitCode": 0
+     }
+    }
+   ]
+  },
+  {
+   "compiled": "compiled-console-linux-x64",
+   "reference": "console-linux-x64",
+   "cases": 62,
+   "compared": 60,
+   "matched": 60,
+   "rows": [
+    {
+     "id": "initial",
+     "compare": true,
+     "reference": {
+      "output": "  33554432\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  33554432\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "sdlide-line-17",
+     "compare": true,
+     "reference": {
+      "output": "  16777216\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777216\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "sdlide-line-17-compact",
+     "compare": true,
+     "reference": {
+      "output": "  16777216\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777216\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align--5",
+     "compare": true,
+     "reference": {
+      "output": "  16777208\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777208\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align--4",
+     "compare": true,
+     "reference": {
+      "output": "  16777212\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777212\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align--3",
+     "compare": true,
+     "reference": {
+      "output": "  16777212\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777212\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align--2",
+     "compare": true,
+     "reference": {
+      "output": "  16777212\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777212\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align--1",
+     "compare": true,
+     "reference": {
+      "output": "  16777212\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777212\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align-0",
+     "compare": true,
+     "reference": {
+      "output": "  16777216\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777216\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align-1",
+     "compare": true,
+     "reference": {
+      "output": "  16777216\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777216\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align-2",
+     "compare": true,
+     "reference": {
+      "output": "  16777216\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777216\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align-3",
+     "compare": true,
+     "reference": {
+      "output": "  16777216\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777216\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align-4",
+     "compare": true,
+     "reference": {
+      "output": "  16777220\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777220\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align-5",
+     "compare": true,
+     "reference": {
+      "output": "  16777220\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777220\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align-6",
+     "compare": true,
+     "reference": {
+      "output": "  16777220\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777220\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align-7",
+     "compare": true,
+     "reference": {
+      "output": "  16777220\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777220\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "raise-above-default",
+     "compare": true,
+     "reference": {
+      "output": "  50331648\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  50331648\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "lower-raise-lower",
+     "compare": true,
+     "reference": {
+      "output": "  16777216\n  67108864\n   8388608\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777216\n  67108864\n   8388608\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "self",
+     "compare": true,
+     "reference": {
+      "output": "  33554432\n  33554428\n  33554432\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  33554432\n  33554428\n  33554432\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "upper-crisp-exact",
+     "compare": true,
+     "reference": {
+      "output": "         0\n  33624832\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         0\n  33624832\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "upper-crisp-align-1",
+     "compare": true,
+     "reference": {
+      "output": "  33624832\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  33624832\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "upper-crisp-align-2",
+     "compare": true,
+     "reference": {
+      "output": "  33624832\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  33624832\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "upper-crisp-align-3",
+     "compare": true,
+     "reference": {
+      "output": "  33624832\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  33624832\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "upper-crisp-below",
+     "compare": true,
+     "reference": {
+      "output": "  33624828\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  33624828\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "upper-crisp-over",
+     "compare": true,
+     "reference": {
+      "output": "a\nb\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "a\nb\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "upper-console-exact",
+     "compare": true,
+     "reference": {
+      "output": "         0\n         0\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         0\n         0\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "upper-console-align-1",
+     "compare": true,
+     "reference": {
+      "output": "         0\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         0\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "upper-console-align-2",
+     "compare": true,
+     "reference": {
+      "output": "         0\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         0\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "upper-console-align-3",
+     "compare": true,
+     "reference": {
+      "output": "         0\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         0\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "upper-console-below",
+     "compare": true,
+     "reference": {
+      "output": "4.29496729E9\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "4.29496729E9\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "upper-console-over",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "upper-far",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "message": "No room",
+       "line": 2
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 2
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "lower-far",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "message": "No room",
+       "line": 2
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 2
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "hex-wraps",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-zero",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-minus-one",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-minus-four",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-true",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-false",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-page",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-page-508",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-page-511",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-below-base",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-base",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-not-trappable",
+     "compare": true,
+     "reference": {
+      "output": "",
+      "error": {
+       "message": "No room",
+       "line": 2
+      }
+     },
+     "compiled": {
+      "output": "",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 2
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-keeps-old",
+     "compare": true,
+     "reference": {
+      "output": "",
+      "error": {
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-in-proc",
+     "compare": true,
+     "reference": {
+      "output": "   1048576\n",
+      "error": {
+       "message": "No room",
+       "line": 7
+      }
+     },
+     "compiled": {
+      "output": "   1048576\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 7
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "real-truncates",
+     "compare": true,
+     "reference": {
+      "output": "  16777216\n  16777216\n  16777216\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777216\n  16777216\n  16777216\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "real-negative",
+     "compare": true,
+     "reference": {
+      "output": "  16777212\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777212\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "real-too-big",
+     "compare": true,
+     "reference": {
+      "output": "        20 Number too big 2\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "        20 Number too big 2\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "string-mismatch",
+     "compare": true,
+     "reference": {
+      "output": "         6 Type mismatch 2\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         6 Type mismatch 2\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "string-mismatch-untrapped",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "message": "Type mismatch",
+       "line": 2
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 6,
+       "message": "Type mismatch",
+       "line": 2,
+       "runtimeText": "number required"
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "side-effect-before-check",
+     "compare": true,
+     "reference": {
+      "output": "s\n",
+      "error": {
+       "message": "No room",
+       "line": 1
+      }
+     },
+     "compiled": {
+      "output": "s\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 1
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "page-stable",
+     "compare": true,
+     "reference": {
+      "output": "         0\n         0\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         0\n         0\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "if-then-else",
+     "compare": true,
+     "reference": {
+      "output": "   1048576\n   2097152\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "   1048576\n   2097152\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "compare",
+     "compare": true,
+     "reference": {
+      "output": "        -1        -1        -1        -1        -1\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "        -1        -1        -1        -1        -1\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "compare-sdlide-4702",
+     "compare": true,
+     "reference": {
+      "output": "keep\nfree\nfree\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "keep\nfree\nfree\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "int32-difference",
+     "compare": true,
+     "reference": {
+      "output": "  33554432\n   2000000\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  33554432\n   2000000\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "lowercase-names",
+     "compare": true,
+     "reference": {
+      "output": "         5         7\n  33554432\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         5         7\n  33554432\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "loop",
+     "compare": true,
+     "reference": {
+      "output": "   1048576\n   2097152\n   3145728\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "   1048576\n   2097152\n   3145728\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "low-request",
+     "compare": false,
+     "reference": {
+      "output": "        64\n",
+      "error": {
+       "message": "No room",
+       "line": 2
+      }
+     },
+     "compiled": {
+      "output": "       512\n      4096\n",
+      "error": null,
+      "exitCode": 0
+     }
+    },
+    {
+     "id": "heap-below-himem",
+     "compare": false,
+     "reference": {
+      "output": "",
+      "error": {
+       "message": "DIM space",
+       "line": 2
+      }
+     },
+     "compiled": {
+      "output": "dim ok\n",
+      "error": null,
+      "exitCode": 0
+     }
+    }
+   ]
+  },
+  {
+   "compiled": "compiled-sdl-linux-x64",
+   "reference": "console-linux-x64",
+   "cases": 62,
+   "compared": 60,
+   "matched": 60,
+   "rows": [
+    {
+     "id": "initial",
+     "compare": true,
+     "reference": {
+      "output": "  33554432\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  33554432\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "sdlide-line-17",
+     "compare": true,
+     "reference": {
+      "output": "  16777216\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777216\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "sdlide-line-17-compact",
+     "compare": true,
+     "reference": {
+      "output": "  16777216\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777216\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align--5",
+     "compare": true,
+     "reference": {
+      "output": "  16777208\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777208\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align--4",
+     "compare": true,
+     "reference": {
+      "output": "  16777212\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777212\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align--3",
+     "compare": true,
+     "reference": {
+      "output": "  16777212\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777212\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align--2",
+     "compare": true,
+     "reference": {
+      "output": "  16777212\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777212\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align--1",
+     "compare": true,
+     "reference": {
+      "output": "  16777212\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777212\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align-0",
+     "compare": true,
+     "reference": {
+      "output": "  16777216\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777216\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align-1",
+     "compare": true,
+     "reference": {
+      "output": "  16777216\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777216\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align-2",
+     "compare": true,
+     "reference": {
+      "output": "  16777216\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777216\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align-3",
+     "compare": true,
+     "reference": {
+      "output": "  16777216\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777216\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align-4",
+     "compare": true,
+     "reference": {
+      "output": "  16777220\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777220\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align-5",
+     "compare": true,
+     "reference": {
+      "output": "  16777220\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777220\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align-6",
+     "compare": true,
+     "reference": {
+      "output": "  16777220\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777220\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align-7",
+     "compare": true,
+     "reference": {
+      "output": "  16777220\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777220\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "raise-above-default",
+     "compare": true,
+     "reference": {
+      "output": "  50331648\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  50331648\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "lower-raise-lower",
+     "compare": true,
+     "reference": {
+      "output": "  16777216\n  67108864\n   8388608\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777216\n  67108864\n   8388608\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "self",
+     "compare": true,
+     "reference": {
+      "output": "  33554432\n  33554428\n  33554432\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  33554432\n  33554428\n  33554432\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "upper-crisp-exact",
+     "compare": true,
+     "reference": {
+      "output": "         0\n  33624832\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         0\n  33624832\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "upper-crisp-align-1",
+     "compare": true,
+     "reference": {
+      "output": "  33624832\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  33624832\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "upper-crisp-align-2",
+     "compare": true,
+     "reference": {
+      "output": "  33624832\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  33624832\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "upper-crisp-align-3",
+     "compare": true,
+     "reference": {
+      "output": "  33624832\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  33624832\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "upper-crisp-below",
+     "compare": true,
+     "reference": {
+      "output": "  33624828\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  33624828\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "upper-crisp-over",
+     "compare": true,
+     "reference": {
+      "output": "a\nb\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "a\nb\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "upper-console-exact",
+     "compare": true,
+     "reference": {
+      "output": "         0\n         0\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         0\n         0\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "upper-console-align-1",
+     "compare": true,
+     "reference": {
+      "output": "         0\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         0\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "upper-console-align-2",
+     "compare": true,
+     "reference": {
+      "output": "         0\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         0\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "upper-console-align-3",
+     "compare": true,
+     "reference": {
+      "output": "         0\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         0\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "upper-console-below",
+     "compare": true,
+     "reference": {
+      "output": "4.29496729E9\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "4.29496729E9\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "upper-console-over",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "upper-far",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "message": "No room",
+       "line": 2
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 2
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "lower-far",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "message": "No room",
+       "line": 2
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 2
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "hex-wraps",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-zero",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-minus-one",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-minus-four",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-true",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-false",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-page",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-page-508",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-page-511",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-below-base",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-base",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-not-trappable",
+     "compare": true,
+     "reference": {
+      "output": "",
+      "error": {
+       "message": "No room",
+       "line": 2
+      }
+     },
+     "compiled": {
+      "output": "",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 2
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-keeps-old",
+     "compare": true,
+     "reference": {
+      "output": "",
+      "error": {
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-in-proc",
+     "compare": true,
+     "reference": {
+      "output": "   1048576\n",
+      "error": {
+       "message": "No room",
+       "line": 7
+      }
+     },
+     "compiled": {
+      "output": "   1048576\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 7
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "real-truncates",
+     "compare": true,
+     "reference": {
+      "output": "  16777216\n  16777216\n  16777216\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777216\n  16777216\n  16777216\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "real-negative",
+     "compare": true,
+     "reference": {
+      "output": "  16777212\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777212\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "real-too-big",
+     "compare": true,
+     "reference": {
+      "output": "        20 Number too big 2\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "        20 Number too big 2\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "string-mismatch",
+     "compare": true,
+     "reference": {
+      "output": "         6 Type mismatch 2\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         6 Type mismatch 2\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "string-mismatch-untrapped",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "message": "Type mismatch",
+       "line": 2
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 6,
+       "message": "Type mismatch",
+       "line": 2,
+       "runtimeText": "number required"
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "side-effect-before-check",
+     "compare": true,
+     "reference": {
+      "output": "s\n",
+      "error": {
+       "message": "No room",
+       "line": 1
+      }
+     },
+     "compiled": {
+      "output": "s\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 1
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "page-stable",
+     "compare": true,
+     "reference": {
+      "output": "         0\n         0\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         0\n         0\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "if-then-else",
+     "compare": true,
+     "reference": {
+      "output": "   1048576\n   2097152\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "   1048576\n   2097152\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "compare",
+     "compare": true,
+     "reference": {
+      "output": "        -1        -1        -1        -1        -1\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "        -1        -1        -1        -1        -1\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "compare-sdlide-4702",
+     "compare": true,
+     "reference": {
+      "output": "keep\nfree\nfree\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "keep\nfree\nfree\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "int32-difference",
+     "compare": true,
+     "reference": {
+      "output": "  33554432\n   2000000\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  33554432\n   2000000\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "lowercase-names",
+     "compare": true,
+     "reference": {
+      "output": "         5         7\n  33554432\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         5         7\n  33554432\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "loop",
+     "compare": true,
+     "reference": {
+      "output": "   1048576\n   2097152\n   3145728\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "   1048576\n   2097152\n   3145728\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "low-request",
+     "compare": false,
+     "reference": {
+      "output": "        64\n",
+      "error": {
+       "message": "No room",
+       "line": 2
+      }
+     },
+     "compiled": {
+      "output": "       512\n      4096\n",
+      "error": null,
+      "exitCode": 0
+     }
+    },
+    {
+     "id": "heap-below-himem",
+     "compare": false,
+     "reference": {
+      "output": "",
+      "error": {
+       "message": "DIM space",
+       "line": 2
+      }
+     },
+     "compiled": {
+      "output": "dim ok\n",
+      "error": null,
+      "exitCode": 0
+     }
+    }
+   ]
+  },
+  {
+   "compiled": "compiled-console-darwin-arm64",
+   "reference": "console-darwin-arm64",
+   "cases": 62,
+   "compared": 60,
+   "matched": 60,
+   "rows": [
+    {
+     "id": "initial",
+     "compare": true,
+     "reference": {
+      "output": "  33554432\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  33554432\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "sdlide-line-17",
+     "compare": true,
+     "reference": {
+      "output": "  16777216\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777216\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "sdlide-line-17-compact",
+     "compare": true,
+     "reference": {
+      "output": "  16777216\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777216\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align--5",
+     "compare": true,
+     "reference": {
+      "output": "  16777208\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777208\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align--4",
+     "compare": true,
+     "reference": {
+      "output": "  16777212\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777212\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align--3",
+     "compare": true,
+     "reference": {
+      "output": "  16777212\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777212\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align--2",
+     "compare": true,
+     "reference": {
+      "output": "  16777212\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777212\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align--1",
+     "compare": true,
+     "reference": {
+      "output": "  16777212\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777212\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align-0",
+     "compare": true,
+     "reference": {
+      "output": "  16777216\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777216\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align-1",
+     "compare": true,
+     "reference": {
+      "output": "  16777216\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777216\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align-2",
+     "compare": true,
+     "reference": {
+      "output": "  16777216\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777216\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align-3",
+     "compare": true,
+     "reference": {
+      "output": "  16777216\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777216\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align-4",
+     "compare": true,
+     "reference": {
+      "output": "  16777220\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777220\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align-5",
+     "compare": true,
+     "reference": {
+      "output": "  16777220\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777220\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align-6",
+     "compare": true,
+     "reference": {
+      "output": "  16777220\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777220\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align-7",
+     "compare": true,
+     "reference": {
+      "output": "  16777220\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777220\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "raise-above-default",
+     "compare": true,
+     "reference": {
+      "output": "  50331648\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  50331648\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "lower-raise-lower",
+     "compare": true,
+     "reference": {
+      "output": "  16777216\n  67108864\n   8388608\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777216\n  67108864\n   8388608\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "self",
+     "compare": true,
+     "reference": {
+      "output": "  33554432\n  33554428\n  33554432\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  33554432\n  33554428\n  33554432\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "upper-crisp-exact",
+     "compare": true,
+     "reference": {
+      "output": "         0\n  33624832\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         0\n  33624832\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "upper-crisp-align-1",
+     "compare": true,
+     "reference": {
+      "output": "  33624832\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  33624832\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "upper-crisp-align-2",
+     "compare": true,
+     "reference": {
+      "output": "  33624832\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  33624832\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "upper-crisp-align-3",
+     "compare": true,
+     "reference": {
+      "output": "  33624832\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  33624832\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "upper-crisp-below",
+     "compare": true,
+     "reference": {
+      "output": "  33624828\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  33624828\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "upper-crisp-over",
+     "compare": true,
+     "reference": {
+      "output": "a\nb\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "a\nb\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "upper-console-exact",
+     "compare": true,
+     "reference": {
+      "output": "        -1\n",
+      "error": {
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "        -1\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "upper-console-align-1",
+     "compare": true,
+     "reference": {
+      "output": "",
+      "error": {
+       "message": "No room",
+       "line": 2
+      }
+     },
+     "compiled": {
+      "output": "",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 2
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "upper-console-align-2",
+     "compare": true,
+     "reference": {
+      "output": "",
+      "error": {
+       "message": "No room",
+       "line": 2
+      }
+     },
+     "compiled": {
+      "output": "",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 2
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "upper-console-align-3",
+     "compare": true,
+     "reference": {
+      "output": "",
+      "error": {
+       "message": "No room",
+       "line": 2
+      }
+     },
+     "compiled": {
+      "output": "",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 2
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "upper-console-below",
+     "compare": true,
+     "reference": {
+      "output": "4.29496729E9\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "4.29496729E9\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "upper-console-over",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "upper-far",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "message": "No room",
+       "line": 2
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 2
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "lower-far",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "message": "No room",
+       "line": 2
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 2
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "hex-wraps",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-zero",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-minus-one",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-minus-four",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-true",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-false",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-page",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-page-508",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-page-511",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-below-base",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-base",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-not-trappable",
+     "compare": true,
+     "reference": {
+      "output": "",
+      "error": {
+       "message": "No room",
+       "line": 2
+      }
+     },
+     "compiled": {
+      "output": "",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 2
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-keeps-old",
+     "compare": true,
+     "reference": {
+      "output": "",
+      "error": {
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-in-proc",
+     "compare": true,
+     "reference": {
+      "output": "   1048576\n",
+      "error": {
+       "message": "No room",
+       "line": 7
+      }
+     },
+     "compiled": {
+      "output": "   1048576\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 7
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "real-truncates",
+     "compare": true,
+     "reference": {
+      "output": "  16777216\n  16777216\n  16777216\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777216\n  16777216\n  16777216\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "real-negative",
+     "compare": true,
+     "reference": {
+      "output": "  16777212\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777212\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "real-too-big",
+     "compare": true,
+     "reference": {
+      "output": "",
+      "error": {
+       "message": "No room",
+       "line": 2
+      }
+     },
+     "compiled": {
+      "output": "",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 2
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "string-mismatch",
+     "compare": true,
+     "reference": {
+      "output": "         6 Type mismatch 2\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         6 Type mismatch 2\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "string-mismatch-untrapped",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "message": "Type mismatch",
+       "line": 2
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 6,
+       "message": "Type mismatch",
+       "line": 2,
+       "runtimeText": "number required"
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "side-effect-before-check",
+     "compare": true,
+     "reference": {
+      "output": "s\n",
+      "error": {
+       "message": "No room",
+       "line": 1
+      }
+     },
+     "compiled": {
+      "output": "s\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 1
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "page-stable",
+     "compare": true,
+     "reference": {
+      "output": "         0\n         0\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         0\n         0\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "if-then-else",
+     "compare": true,
+     "reference": {
+      "output": "   1048576\n   2097152\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "   1048576\n   2097152\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "compare",
+     "compare": true,
+     "reference": {
+      "output": "        -1        -1        -1        -1        -1\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "        -1        -1        -1        -1        -1\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "compare-sdlide-4702",
+     "compare": true,
+     "reference": {
+      "output": "keep\nfree\nfree\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "keep\nfree\nfree\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "int32-difference",
+     "compare": true,
+     "reference": {
+      "output": "  33554432\n   2000000\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  33554432\n   2000000\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "lowercase-names",
+     "compare": true,
+     "reference": {
+      "output": "         5         7\n  33554432\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         5         7\n  33554432\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "loop",
+     "compare": true,
+     "reference": {
+      "output": "   1048576\n   2097152\n   3145728\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "   1048576\n   2097152\n   3145728\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "low-request",
+     "compare": false,
+     "reference": {
+      "output": "        64\n",
+      "error": {
+       "message": "No room",
+       "line": 2
+      }
+     },
+     "compiled": {
+      "output": "       512\n      4096\n",
+      "error": null,
+      "exitCode": 0
+     }
+    },
+    {
+     "id": "heap-below-himem",
+     "compare": false,
+     "reference": {
+      "output": "",
+      "error": {
+       "message": "DIM space",
+       "line": 2
+      }
+     },
+     "compiled": {
+      "output": "dim ok\n",
+      "error": null,
+      "exitCode": 0
+     }
+    }
+   ]
+  },
+  {
+   "compiled": "compiled-sdl-darwin-arm64",
+   "reference": "console-darwin-arm64",
+   "cases": 62,
+   "compared": 60,
+   "matched": 60,
+   "rows": [
+    {
+     "id": "initial",
+     "compare": true,
+     "reference": {
+      "output": "  33554432\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  33554432\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "sdlide-line-17",
+     "compare": true,
+     "reference": {
+      "output": "  16777216\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777216\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "sdlide-line-17-compact",
+     "compare": true,
+     "reference": {
+      "output": "  16777216\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777216\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align--5",
+     "compare": true,
+     "reference": {
+      "output": "  16777208\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777208\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align--4",
+     "compare": true,
+     "reference": {
+      "output": "  16777212\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777212\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align--3",
+     "compare": true,
+     "reference": {
+      "output": "  16777212\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777212\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align--2",
+     "compare": true,
+     "reference": {
+      "output": "  16777212\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777212\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align--1",
+     "compare": true,
+     "reference": {
+      "output": "  16777212\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777212\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align-0",
+     "compare": true,
+     "reference": {
+      "output": "  16777216\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777216\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align-1",
+     "compare": true,
+     "reference": {
+      "output": "  16777216\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777216\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align-2",
+     "compare": true,
+     "reference": {
+      "output": "  16777216\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777216\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align-3",
+     "compare": true,
+     "reference": {
+      "output": "  16777216\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777216\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align-4",
+     "compare": true,
+     "reference": {
+      "output": "  16777220\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777220\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align-5",
+     "compare": true,
+     "reference": {
+      "output": "  16777220\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777220\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align-6",
+     "compare": true,
+     "reference": {
+      "output": "  16777220\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777220\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "align-7",
+     "compare": true,
+     "reference": {
+      "output": "  16777220\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777220\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "raise-above-default",
+     "compare": true,
+     "reference": {
+      "output": "  50331648\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  50331648\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "lower-raise-lower",
+     "compare": true,
+     "reference": {
+      "output": "  16777216\n  67108864\n   8388608\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777216\n  67108864\n   8388608\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "self",
+     "compare": true,
+     "reference": {
+      "output": "  33554432\n  33554428\n  33554432\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  33554432\n  33554428\n  33554432\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "upper-crisp-exact",
+     "compare": true,
+     "reference": {
+      "output": "         0\n  33624832\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         0\n  33624832\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "upper-crisp-align-1",
+     "compare": true,
+     "reference": {
+      "output": "  33624832\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  33624832\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "upper-crisp-align-2",
+     "compare": true,
+     "reference": {
+      "output": "  33624832\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  33624832\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "upper-crisp-align-3",
+     "compare": true,
+     "reference": {
+      "output": "  33624832\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  33624832\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "upper-crisp-below",
+     "compare": true,
+     "reference": {
+      "output": "  33624828\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  33624828\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "upper-crisp-over",
+     "compare": true,
+     "reference": {
+      "output": "a\nb\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "a\nb\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "upper-console-exact",
+     "compare": true,
+     "reference": {
+      "output": "        -1\n",
+      "error": {
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "        -1\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "upper-console-align-1",
+     "compare": true,
+     "reference": {
+      "output": "",
+      "error": {
+       "message": "No room",
+       "line": 2
+      }
+     },
+     "compiled": {
+      "output": "",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 2
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "upper-console-align-2",
+     "compare": true,
+     "reference": {
+      "output": "",
+      "error": {
+       "message": "No room",
+       "line": 2
+      }
+     },
+     "compiled": {
+      "output": "",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 2
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "upper-console-align-3",
+     "compare": true,
+     "reference": {
+      "output": "",
+      "error": {
+       "message": "No room",
+       "line": 2
+      }
+     },
+     "compiled": {
+      "output": "",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 2
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "upper-console-below",
+     "compare": true,
+     "reference": {
+      "output": "4.29496729E9\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "4.29496729E9\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "upper-console-over",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "upper-far",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "message": "No room",
+       "line": 2
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 2
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "lower-far",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "message": "No room",
+       "line": 2
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 2
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "hex-wraps",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-zero",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-minus-one",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-minus-four",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-true",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-false",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-page",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-page-508",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-page-511",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-below-base",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-base",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-not-trappable",
+     "compare": true,
+     "reference": {
+      "output": "",
+      "error": {
+       "message": "No room",
+       "line": 2
+      }
+     },
+     "compiled": {
+      "output": "",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 2
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-keeps-old",
+     "compare": true,
+     "reference": {
+      "output": "",
+      "error": {
+       "message": "No room",
+       "line": 3
+      }
+     },
+     "compiled": {
+      "output": "",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 3
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "no-room-in-proc",
+     "compare": true,
+     "reference": {
+      "output": "   1048576\n",
+      "error": {
+       "message": "No room",
+       "line": 7
+      }
+     },
+     "compiled": {
+      "output": "   1048576\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 7
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "real-truncates",
+     "compare": true,
+     "reference": {
+      "output": "  16777216\n  16777216\n  16777216\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777216\n  16777216\n  16777216\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "real-negative",
+     "compare": true,
+     "reference": {
+      "output": "  16777212\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  16777212\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "real-too-big",
+     "compare": true,
+     "reference": {
+      "output": "",
+      "error": {
+       "message": "No room",
+       "line": 2
+      }
+     },
+     "compiled": {
+      "output": "",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 2
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "string-mismatch",
+     "compare": true,
+     "reference": {
+      "output": "         6 Type mismatch 2\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         6 Type mismatch 2\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "string-mismatch-untrapped",
+     "compare": true,
+     "reference": {
+      "output": "a\n",
+      "error": {
+       "message": "Type mismatch",
+       "line": 2
+      }
+     },
+     "compiled": {
+      "output": "a\n",
+      "error": {
+       "code": 6,
+       "message": "Type mismatch",
+       "line": 2,
+       "runtimeText": "number required"
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "side-effect-before-check",
+     "compare": true,
+     "reference": {
+      "output": "s\n",
+      "error": {
+       "message": "No room",
+       "line": 1
+      }
+     },
+     "compiled": {
+      "output": "s\n",
+      "error": {
+       "code": 512,
+       "message": "No room",
+       "line": 1
+      },
+      "exitCode": 1
+     },
+     "match": true
+    },
+    {
+     "id": "page-stable",
+     "compare": true,
+     "reference": {
+      "output": "         0\n         0\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         0\n         0\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "if-then-else",
+     "compare": true,
+     "reference": {
+      "output": "   1048576\n   2097152\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "   1048576\n   2097152\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "compare",
+     "compare": true,
+     "reference": {
+      "output": "        -1        -1        -1        -1        -1\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "        -1        -1        -1        -1        -1\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "compare-sdlide-4702",
+     "compare": true,
+     "reference": {
+      "output": "keep\nfree\nfree\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "keep\nfree\nfree\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "int32-difference",
+     "compare": true,
+     "reference": {
+      "output": "  33554432\n   2000000\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "  33554432\n   2000000\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "lowercase-names",
+     "compare": true,
+     "reference": {
+      "output": "         5         7\n  33554432\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "         5         7\n  33554432\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "loop",
+     "compare": true,
+     "reference": {
+      "output": "   1048576\n   2097152\n   3145728\n",
+      "error": null
+     },
+     "compiled": {
+      "output": "   1048576\n   2097152\n   3145728\n",
+      "error": null,
+      "exitCode": 0
+     },
+     "match": true
+    },
+    {
+     "id": "low-request",
+     "compare": false,
+     "reference": {
+      "output": "        64\n",
+      "error": {
+       "message": "No room",
+       "line": 2
+      }
+     },
+     "compiled": {
+      "output": "       512\n      4096\n",
+      "error": null,
+      "exitCode": 0
+     }
+    },
+    {
+     "id": "heap-below-himem",
+     "compare": false,
+     "reference": {
+      "output": "",
+      "error": {
+       "message": "DIM space",
+       "line": 2
+      }
+     },
+     "compiled": {
+      "output": "dim ok\n",
+      "error": null,
+      "exitCode": 0
+     }
+    }
+   ]
+  }
+ ]
+}

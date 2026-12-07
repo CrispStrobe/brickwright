@@ -182,6 +182,7 @@ test('worker output admission fails without affecting no-callback execution', as
     try {
         Object.defineProperty(globalThis, 'SharedArrayBuffer', {...descriptor, value: undefined});
         await assert.rejects(session.run(compiledSessionFixture(), {onStdout() {}}), {code: 'streaming-unavailable'});
+        await assert.rejects(session.run(compiledSessionFixture(), {onDebug() {}}), {code: 'debug-unavailable'});
         assert.deepEqual((await session.run(compiledSessionFixture())).stdout, SESSION_BYTES);
     } finally { Object.defineProperty(globalThis, 'SharedArrayBuffer', descriptor); }
     assert.equal(session.state, 'idle');

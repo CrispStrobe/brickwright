@@ -9,9 +9,11 @@ import ackFrontends from './code-example-ack-frontends.js';
 import ackPdp11 from './code-example-ack-pdp11.js';
 import ack8052 from './code-example-ack-8052.js';
 import ackEm from './code-example-ack-em.js';
+import gPascal from './code-example-gpascal.js';
 import pascalP5Checksum from './code-example-pascal-p5.js';
 import hardware from './code-example-hardware.js';
 import z80C from './code-example-z80-c.js';
+import {ackRouteAvailable} from './bw-lang/ack.js';
 import spectrumC from './code-example-spectrum-c.js';
 import smallercExamples from './code-example-smallerc.js';
 import eater6502C from './code-example-eater6502-c.js';
@@ -20,7 +22,14 @@ import stcC from './code-example-stc-c.js';
 import esp8266C from './code-example-esp8266-c.js';
 import {arduinoSketchExamplesFor, riscvCExamplesFor} from './bw-asm/examples.js';
 import {ARDUINO_SKETCH_BOARDS} from './bw-debug/arduino-sketch.js';
-import unoBasic from './code-example-uno-basic.js';
+import unoBasic, {avrBoardBasic} from './code-example-uno-basic.js';
+import atmega168pBasic from './code-example-atmega168p-basic.js';
+import calliopeBasic from './code-example-calliope-basic.js';
+import esp8266Basic from './code-example-esp8266-basic.js';
+import pybadgeBasic from './code-example-pybadge-basic.js';
+import spectrumBasic from './code-example-spectrum-basic.js';
+import kim1Basic from './code-example-kim1-basic.js';
+import riscvBasic from './code-example-riscv-basic.js';
 import {CAD_ROBOT_EXAMPLES} from './bw-cad-robot-catalog.js';
 import {MODELS} from './bw-sim/model/library-models.js';
 import {normalizeDeviceId} from './example-bench.js';
@@ -114,8 +123,11 @@ const riscvStarters = riscvCExamplesFor('riscv32').map(example => ({
 }));
 
 export const examplesForCode = [
-    ...stage, ...stageConsole, ...stageCExamples, ...arcadePseudocode, ...gpioPseudocode, ...retro, ...ackFrontends, ...ackEm, pascalP5Checksum, ...ack8052, ...ackPdp11,
-    ...hardware, ...machinePseudocode, ...unoBasic, ...z80C, ...spectrumC, ...smallercExamples, ...eater6502C,
+    ...stage, ...stageConsole, ...stageCExamples, ...arcadePseudocode, ...gpioPseudocode, ...retro, ...ackFrontends, ...ackEm, ...gPascal, pascalP5Checksum, ...ack8052, ...ackPdp11,
+    ...hardware, ...machinePseudocode, ...unoBasic, ...avrBoardBasic, ...atmega168pBasic, ...esp8266Basic, ...calliopeBasic,
+    ...pybadgeBasic, ...riscvBasic, ...spectrumBasic, ...kim1Basic,
+    ...z80C.filter(example => !example.routes.includes('ack:z80bench') || ackRouteAvailable('c', 'z80', 'z80bench')),
+    ...spectrumC, ...smallercExamples, ...eater6502C,
     ...picoC, ...stcC, ...esp8266C,
     ...arduinoStarters.values(), ...riscvStarters,
     ...(process.env.BW_ENABLE_CAD ? CAD_ROBOT_EXAMPLES.map(example => ({

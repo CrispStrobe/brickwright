@@ -1,0 +1,442 @@
+[
+  {
+    "id": "simple-bare-0-noelse",
+    "source": "x%=1\nIF 0+\\\n\\0 x%=2\nPRINT ;x%\nPRINT \"tail\"\nEND\n",
+    "result": {
+      "status": "completed",
+      "output": "1\r\ntail\r\n"
+    }
+  },
+  {
+    "id": "outer-0-bare-0-noelse",
+    "source": "x%=1\nIF 0 THEN\nIF 0+\\\n\\0 x%=2\nPRINT \"outer body\"\nELSE\nPRINT \"outer no\"\nENDIF\nPRINT ;x%\nPRINT \"tail\"\nEND\n",
+    "result": {
+      "status": "completed",
+      "output": "outer no\r\n1\r\ntail\r\n"
+    }
+  },
+  {
+    "id": "outer-1-bare-0-noelse",
+    "source": "x%=1\nIF 1 THEN\nIF 0+\\\n\\0 x%=2\nPRINT \"outer body\"\nELSE\nPRINT \"outer no\"\nENDIF\nPRINT ;x%\nPRINT \"tail\"\nEND\n",
+    "result": {
+      "status": "completed",
+      "output": "outer body\r\n1\r\ntail\r\n"
+    }
+  },
+  {
+    "id": "simple-bare-0-else",
+    "source": "x%=1\nIF 0+\\\n\\0 x%=2 ELSE x%=3\nPRINT ;x%\nPRINT \"tail\"\nEND\n",
+    "result": {
+      "status": "completed",
+      "output": "3\r\ntail\r\n"
+    }
+  },
+  {
+    "id": "outer-0-bare-0-else",
+    "source": "x%=1\nIF 0 THEN\nIF 0+\\\n\\0 x%=2 ELSE x%=3\nPRINT \"outer body\"\nELSE\nPRINT \"outer no\"\nENDIF\nPRINT ;x%\nPRINT \"tail\"\nEND\n",
+    "result": {
+      "status": "completed",
+      "output": "outer no\r\n1\r\ntail\r\n"
+    }
+  },
+  {
+    "id": "outer-1-bare-0-else",
+    "source": "x%=1\nIF 1 THEN\nIF 0+\\\n\\0 x%=2 ELSE x%=3\nPRINT \"outer body\"\nELSE\nPRINT \"outer no\"\nENDIF\nPRINT ;x%\nPRINT \"tail\"\nEND\n",
+    "result": {
+      "status": "completed",
+      "output": "outer body\r\n3\r\ntail\r\n"
+    }
+  },
+  {
+    "id": "simple-bare-1-noelse",
+    "source": "x%=1\nIF 1+\\\n\\0 x%=2\nPRINT ;x%\nPRINT \"tail\"\nEND\n",
+    "result": {
+      "status": "completed",
+      "output": "2\r\ntail\r\n"
+    }
+  },
+  {
+    "id": "outer-0-bare-1-noelse",
+    "source": "x%=1\nIF 0 THEN\nIF 1+\\\n\\0 x%=2\nPRINT \"outer body\"\nELSE\nPRINT \"outer no\"\nENDIF\nPRINT ;x%\nPRINT \"tail\"\nEND\n",
+    "result": {
+      "status": "completed",
+      "output": "outer no\r\n1\r\ntail\r\n"
+    }
+  },
+  {
+    "id": "outer-1-bare-1-noelse",
+    "source": "x%=1\nIF 1 THEN\nIF 1+\\\n\\0 x%=2\nPRINT \"outer body\"\nELSE\nPRINT \"outer no\"\nENDIF\nPRINT ;x%\nPRINT \"tail\"\nEND\n",
+    "result": {
+      "status": "completed",
+      "output": "outer body\r\n2\r\ntail\r\n"
+    }
+  },
+  {
+    "id": "simple-bare-1-else",
+    "source": "x%=1\nIF 1+\\\n\\0 x%=2 ELSE x%=3\nPRINT ;x%\nPRINT \"tail\"\nEND\n",
+    "result": {
+      "status": "completed",
+      "output": "2\r\ntail\r\n"
+    }
+  },
+  {
+    "id": "outer-0-bare-1-else",
+    "source": "x%=1\nIF 0 THEN\nIF 1+\\\n\\0 x%=2 ELSE x%=3\nPRINT \"outer body\"\nELSE\nPRINT \"outer no\"\nENDIF\nPRINT ;x%\nPRINT \"tail\"\nEND\n",
+    "result": {
+      "status": "completed",
+      "output": "outer no\r\n1\r\ntail\r\n"
+    }
+  },
+  {
+    "id": "outer-1-bare-1-else",
+    "source": "x%=1\nIF 1 THEN\nIF 1+\\\n\\0 x%=2 ELSE x%=3\nPRINT \"outer body\"\nELSE\nPRINT \"outer no\"\nENDIF\nPRINT ;x%\nPRINT \"tail\"\nEND\n",
+    "result": {
+      "status": "completed",
+      "output": "outer body\r\n2\r\ntail\r\n"
+    }
+  },
+  {
+    "id": "simple-then-0-noelse",
+    "source": "x%=1\nIF 0+\\\n\\0 THEN x%=2\nPRINT ;x%\nPRINT \"tail\"\nEND\n",
+    "result": {
+      "status": "completed",
+      "output": "1\r\ntail\r\n"
+    }
+  },
+  {
+    "id": "outer-0-then-0-noelse",
+    "source": "x%=1\nIF 0 THEN\nIF 0+\\\n\\0 THEN x%=2\nPRINT \"outer body\"\nELSE\nPRINT \"outer no\"\nENDIF\nPRINT ;x%\nPRINT \"tail\"\nEND\n",
+    "result": {
+      "status": "completed",
+      "output": "outer no\r\n1\r\ntail\r\n"
+    }
+  },
+  {
+    "id": "outer-1-then-0-noelse",
+    "source": "x%=1\nIF 1 THEN\nIF 0+\\\n\\0 THEN x%=2\nPRINT \"outer body\"\nELSE\nPRINT \"outer no\"\nENDIF\nPRINT ;x%\nPRINT \"tail\"\nEND\n",
+    "result": {
+      "status": "completed",
+      "output": "outer body\r\n1\r\ntail\r\n"
+    }
+  },
+  {
+    "id": "simple-then-0-else",
+    "source": "x%=1\nIF 0+\\\n\\0 THEN x%=2 ELSE x%=3\nPRINT ;x%\nPRINT \"tail\"\nEND\n",
+    "result": {
+      "status": "completed",
+      "output": "3\r\ntail\r\n"
+    }
+  },
+  {
+    "id": "outer-0-then-0-else",
+    "source": "x%=1\nIF 0 THEN\nIF 0+\\\n\\0 THEN x%=2 ELSE x%=3\nPRINT \"outer body\"\nELSE\nPRINT \"outer no\"\nENDIF\nPRINT ;x%\nPRINT \"tail\"\nEND\n",
+    "result": {
+      "status": "completed",
+      "output": "outer no\r\n1\r\ntail\r\n"
+    }
+  },
+  {
+    "id": "outer-1-then-0-else",
+    "source": "x%=1\nIF 1 THEN\nIF 0+\\\n\\0 THEN x%=2 ELSE x%=3\nPRINT \"outer body\"\nELSE\nPRINT \"outer no\"\nENDIF\nPRINT ;x%\nPRINT \"tail\"\nEND\n",
+    "result": {
+      "status": "completed",
+      "output": "outer body\r\n3\r\ntail\r\n"
+    }
+  },
+  {
+    "id": "simple-then-1-noelse",
+    "source": "x%=1\nIF 1+\\\n\\0 THEN x%=2\nPRINT ;x%\nPRINT \"tail\"\nEND\n",
+    "result": {
+      "status": "completed",
+      "output": "2\r\ntail\r\n"
+    }
+  },
+  {
+    "id": "outer-0-then-1-noelse",
+    "source": "x%=1\nIF 0 THEN\nIF 1+\\\n\\0 THEN x%=2\nPRINT \"outer body\"\nELSE\nPRINT \"outer no\"\nENDIF\nPRINT ;x%\nPRINT \"tail\"\nEND\n",
+    "result": {
+      "status": "completed",
+      "output": "outer no\r\n1\r\ntail\r\n"
+    }
+  },
+  {
+    "id": "outer-1-then-1-noelse",
+    "source": "x%=1\nIF 1 THEN\nIF 1+\\\n\\0 THEN x%=2\nPRINT \"outer body\"\nELSE\nPRINT \"outer no\"\nENDIF\nPRINT ;x%\nPRINT \"tail\"\nEND\n",
+    "result": {
+      "status": "completed",
+      "output": "outer body\r\n2\r\ntail\r\n"
+    }
+  },
+  {
+    "id": "simple-then-1-else",
+    "source": "x%=1\nIF 1+\\\n\\0 THEN x%=2 ELSE x%=3\nPRINT ;x%\nPRINT \"tail\"\nEND\n",
+    "result": {
+      "status": "completed",
+      "output": "2\r\ntail\r\n"
+    }
+  },
+  {
+    "id": "outer-0-then-1-else",
+    "source": "x%=1\nIF 0 THEN\nIF 1+\\\n\\0 THEN x%=2 ELSE x%=3\nPRINT \"outer body\"\nELSE\nPRINT \"outer no\"\nENDIF\nPRINT ;x%\nPRINT \"tail\"\nEND\n",
+    "result": {
+      "status": "completed",
+      "output": "outer no\r\n1\r\ntail\r\n"
+    }
+  },
+  {
+    "id": "outer-1-then-1-else",
+    "source": "x%=1\nIF 1 THEN\nIF 1+\\\n\\0 THEN x%=2 ELSE x%=3\nPRINT \"outer body\"\nELSE\nPRINT \"outer no\"\nENDIF\nPRINT ;x%\nPRINT \"tail\"\nEND\n",
+    "result": {
+      "status": "completed",
+      "output": "outer body\r\n2\r\ntail\r\n"
+    }
+  },
+  {
+    "id": "many-body-0",
+    "source": "x%=1\nIF 0+\\\n\\0 THEN x%=2:PRINT \"body\":x%+=3 ELSE x%=9:PRINT \"else\"\nPRINT ;x%\nEND\n",
+    "result": {
+      "status": "completed",
+      "output": "else\r\n9\r\n"
+    }
+  },
+  {
+    "id": "many-body-1",
+    "source": "x%=1\nIF 1+\\\n\\0 THEN x%=2:PRINT \"body\":x%+=3 ELSE x%=9:PRINT \"else\"\nPRINT ;x%\nEND\n",
+    "result": {
+      "status": "completed",
+      "output": "body\r\n5\r\n"
+    }
+  },
+  {
+    "id": "numeric-member-0",
+    "source": "DIM pal{0%(2)}\npal.0%(1)=7\nIF 0+\\\n\\pal.0%(1)=8 pal.0%(2)=9\nPRINT ;pal.0%(1);\":\";pal.0%(2)\nEND\n",
+    "result": {
+      "status": "completed",
+      "output": "7:0\r\n"
+    }
+  },
+  {
+    "id": "numeric-member-1",
+    "source": "DIM pal{0%(2)}\npal.0%(1)=7\nIF 1+\\\n\\pal.0%(1)=8 pal.0%(2)=9\nPRINT ;pal.0%(1);\":\";pal.0%(2)\nEND\n",
+    "result": {
+      "status": "completed",
+      "output": "7:9\r\n"
+    }
+  },
+  {
+    "id": "nested-inline-0",
+    "source": "IF 0+\\\n\\0 THEN IF 0 THEN PRINT \"bad\" ELSE PRINT \"nested no\" ELSE PRINT \"last\"\nPRINT \"tail\"\nEND\n",
+    "result": {
+      "status": "completed",
+      "output": "nested no\r\ntail\r\n"
+    }
+  },
+  {
+    "id": "nested-inline-1",
+    "source": "IF 1+\\\n\\0 THEN IF 0 THEN PRINT \"bad\" ELSE PRINT \"nested no\" ELSE PRINT \"last\"\nPRINT \"tail\"\nEND\n",
+    "result": {
+      "status": "completed",
+      "output": "nested no\r\ntail\r\n"
+    }
+  },
+  {
+    "id": "bare-empty-0",
+    "source": "IF 0+\\\n\\0\nPRINT \"tail\"\nEND\n",
+    "result": {
+      "status": "completed",
+      "output": "tail\r\n"
+    }
+  },
+  {
+    "id": "bare-empty-1",
+    "source": "IF 1+\\\n\\0\nPRINT \"tail\"\nEND\n",
+    "result": {
+      "status": "completed",
+      "output": "tail\r\n"
+    }
+  },
+  {
+    "id": "error-div-before",
+    "source": "10 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n20 IF 1 DIV 0\\\n70 \\+1 THEN PRINT \"wrong\"\n90 PRINT \"tail\"\n100 END\n",
+    "result": {
+      "status": "completed",
+      "output": "18:70:Division by zero\r\n"
+    }
+  },
+  {
+    "id": "error-div-after",
+    "source": "10 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n20 IF 1 DIV\\\n70 \\0 THEN PRINT \"wrong\"\n90 PRINT \"tail\"\n100 END\n",
+    "result": {
+      "status": "completed",
+      "output": "18:70:Division by zero\r\n"
+    }
+  },
+  {
+    "id": "error-missing-before",
+    "source": "10 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n20 IF missing%\\\n70 \\+1 THEN PRINT \"wrong\"\n90 PRINT \"tail\"\n100 END\n",
+    "result": {
+      "status": "completed",
+      "output": "26:20:No such variable\r\n"
+    }
+  },
+  {
+    "id": "error-missing-after",
+    "source": "10 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n20 IF 1+\\\n70 \\missing% THEN PRINT \"wrong\"\n90 PRINT \"tail\"\n100 END\n",
+    "result": {
+      "status": "completed",
+      "output": "26:70:No such variable\r\n"
+    }
+  },
+  {
+    "id": "error-string-truth",
+    "source": "10 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n20 IF \"a\"+\\\n70 \\\"b\" THEN PRINT \"wrong\"\n90 PRINT \"tail\"\n100 END\n",
+    "result": {
+      "status": "completed",
+      "output": "6:70:Type mismatch\r\n"
+    }
+  },
+  {
+    "id": "error-body-error",
+    "source": "10 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n20 IF 1+\\\n70 \\0 THEN PRINT ;missing%\n90 PRINT \"tail\"\n100 END\n",
+    "result": {
+      "status": "completed",
+      "output": "26:70:No such variable\r\n"
+    }
+  },
+  {
+    "id": "error-body-skipped-error",
+    "source": "10 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n20 IF 0+\\\n70 \\0 THEN PRINT ;missing%\n90 PRINT \"tail\"\n100 END\n",
+    "result": {
+      "status": "completed",
+      "output": "tail\r\n"
+    }
+  },
+  {
+    "id": "arguments-order",
+    "source": "calls%=0\nIF FNjoin(FNarg(1),\\\n\\FNarg(2),\\\n\\FNarg(3))=123 PRINT \"yes\":PRINT ;calls% ELSE PRINT \"no\"\nPRINT \"tail\"\nEND\nDEF FNarg(n%)\ncalls%+=1\nPRINT \"arg:\";n%\n=n%\nDEF FNjoin(a%,b%,c%)=a%*100+b%*10+c%\n",
+    "result": {
+      "status": "completed",
+      "output": "arg:1\r\narg:2\r\narg:3\r\nyes\r\n3\r\ntail\r\n"
+    }
+  },
+  {
+    "id": "return-search-7",
+    "source": "DIM values%(2)\nvalues%()=4,7,9:found%=-1:flags%=&30007\nIF NOT FNsearch(values%(),\\\n\\7,found%) flags% AND= &30000\nPRINT ;found%;\":\";flags%;\":\";values%(1)\nEND\nDEF FNsearch(a%(),needle%,RETURN index%)\nLOCAL i%\nindex%=-1\nFOR i%=0 TO DIM(a%(),1)\nIF a%(i%)=needle% THEN index%=i%\nNEXT\n=index%>=0\n",
+    "result": {
+      "status": "completed",
+      "output": "1:196615:7\r\n"
+    }
+  },
+  {
+    "id": "return-search-8",
+    "source": "DIM values%(2)\nvalues%()=4,7,9:found%=-1:flags%=&30007\nIF NOT FNsearch(values%(),\\\n\\8,found%) flags% AND= &30000\nPRINT ;found%;\":\";flags%;\":\";values%(1)\nEND\nDEF FNsearch(a%(),needle%,RETURN index%)\nLOCAL i%\nindex%=-1\nFOR i%=0 TO DIM(a%(),1)\nIF a%(i%)=needle% THEN index%=i%\nNEXT\n=index%>=0\n",
+    "result": {
+      "status": "completed",
+      "output": "-1:196608:7\r\n"
+    }
+  },
+  {
+    "id": "return-before-truth",
+    "source": "10 result$=\"a\"\n20 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$;\":\";result$:END\n30 IF FNchange$(result$,\\\n80 \\\"b\") PRINT \"wrong\"\n90 END\n200 DEF FNchange$(RETURN value$,suffix$)\n210 value$+=suffix$\n220 =value$\n",
+    "result": {
+      "status": "completed",
+      "output": "6:80:Type mismatch:ab\r\n"
+    }
+  },
+  {
+    "id": "recursive",
+    "source": "PRINT ;FNsum(4)\nEND\nDEF FNsum(n%)\nIF n%>\\\n\\0 THEN =n%+FNsum(n%-1) ELSE =0\n",
+    "result": {
+      "status": "completed",
+      "output": "10\r\n"
+    }
+  },
+  {
+    "id": "blank-record",
+    "source": "10 IF 1+\\\n\n70 \\2=3 PRINT \"yes\"\n100 PRINT \"tail\"\n300 END\n",
+    "result": {
+      "status": "completed",
+      "output": "yes\r\ntail\r\n"
+    }
+  },
+  {
+    "id": "marker-only-0",
+    "source": "10 IF 0+\\\n20 \\\\\n70 \\0 PRINT \"yes\" ELSE PRINT \"no\"\n100 PRINT \"tail\"\n200 END\n",
+    "result": {
+      "status": "completed",
+      "output": "no\r\ntail\r\n"
+    }
+  },
+  {
+    "id": "marker-only-1",
+    "source": "10 IF 1+\\\n20 \\\\\n70 \\0 PRINT \"yes\" ELSE PRINT \"no\"\n100 PRINT \"tail\"\n200 END\n",
+    "result": {
+      "status": "completed",
+      "output": "yes\r\ntail\r\n"
+    }
+  },
+  {
+    "id": "body-continuation-0",
+    "source": "IF 0+\\\n\\0 THEN PRINT \"yes\";\\\n\\\"end\" ELSE PRINT \"no\"\nPRINT \"tail\"\nEND\n",
+    "result": {
+      "status": "completed",
+      "output": "tail\r\n"
+    }
+  },
+  {
+    "id": "body-continuation-1",
+    "source": "IF 1+\\\n\\0 THEN PRINT \"yes\";\\\n\\\"end\" ELSE PRINT \"no\"\nPRINT \"tail\"\nEND\n",
+    "result": {
+      "status": "completed",
+      "output": "yesend\r\ntail\r\n"
+    }
+  },
+  {
+    "id": "prefix-0",
+    "source": "x%=1:IF 0+\\\n\\0 x%=2 ELSE x%=3\nPRINT ;x%\nEND\n",
+    "result": {
+      "status": "completed",
+      "output": "3\r\n"
+    }
+  },
+  {
+    "id": "prefix-1",
+    "source": "x%=1:IF 1+\\\n\\0 x%=2 ELSE x%=3\nPRINT ;x%\nEND\n",
+    "result": {
+      "status": "completed",
+      "output": "2\r\n"
+    }
+  },
+  {
+    "id": "nested-prefix-0",
+    "source": "IF 0 THEN IF 0+\\\n\\0 PRINT \"yes\" ELSE PRINT \"no\"\nPRINT \"tail\"\nEND\n",
+    "result": {
+      "status": "completed",
+      "output": "tail\r\n"
+    }
+  },
+  {
+    "id": "nested-prefix-1",
+    "source": "IF 1 THEN IF 0+\\\n\\0 PRINT \"yes\" ELSE PRINT \"no\"\nPRINT \"tail\"\nEND\n",
+    "result": {
+      "status": "completed",
+      "output": "no\r\ntail\r\n"
+    }
+  },
+  {
+    "id": "jump-50",
+    "source": "10 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n20 GOTO 50\n30 IF 0+\\\n50 \\0+\\\n90 \\0 PRINT \"yes\" ELSE PRINT \"no\"\n100 PRINT \"tail\"\n200 END\n",
+    "result": {
+      "status": "completed",
+      "output": "16:90:Syntax error\r\n"
+    }
+  },
+  {
+    "id": "jump-90",
+    "source": "10 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n20 GOTO 90\n30 IF 0+\\\n50 \\0+\\\n90 \\0 PRINT \"yes\" ELSE PRINT \"no\"\n100 PRINT \"tail\"\n200 END\n",
+    "result": {
+      "status": "completed",
+      "output": "55:100:Missing \\\r\n"
+    }
+  }
+]

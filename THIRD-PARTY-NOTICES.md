@@ -2093,6 +2093,47 @@ commit in `vendor-pins.json`, without its repository-only `.github/` and
 `tools/` paths. `scripts/sync-crispbasic.mjs` copies it and
 `test/crispbasic-vendor-identity.test.mjs` holds the copy byte-identical.
 
+## Pico Logo browser runtime — MIT
+
+The standalone Logo interpreter package under `static/pico-logo/` is
+**Pico Logo**, Copyright (c) 2025-2026 Blair Leduc, under the **MIT
+License**. Brickwright ships the browser build of the CrispStrobe fork; the
+fork's portable additions are Copyright 2026 CrispStrobe contributors, also
+under MIT.
+
+- **Upstream:** https://github.com/BlairLeduc/pico-logo
+- **Fork (source of the shipped build):** https://github.com/CrispStrobe/pico-logo
+- **Pinned identity:** revision `7b9519e3cd0ae07a7d1cd9ec80775d30af6254b4`,
+  tree `40ee93db21af91a1acc292d357a1e559cd2986a6`; archive SHA-256
+  `68c1ae9ddc0e45c6e785875cccff58ca0fa07e36eae874a218b4b04e3c1bde37`,
+  recorded in `pico-logo-browser.lock.json`.
+- **What ships:** the 21 files listed in that lock, unmodified, in
+  `overlay/scratch-gui/static/pico-logo/` (served as `static/pico-logo/`),
+  imported by `scripts/package-pico-logo.mjs` and verified by
+  `test/pico-logo-package.test.mjs`.
+- **Licence:** MIT. Full text:
+  `static/pico-logo/licenses/pico-logo-MIT.txt`.
+
+The compiled runtime (`runtime/pico-logo.wasm`, `runtime/pico-logo.mjs`) is
+built with Emscripten **4.0.23**
+(`7a5d93b50f6a3a35e85a0d2fc9e667b8498e6aed`) and carries these bundled
+components, whose complete original notices ship in
+`static/pico-logo/licenses/`:
+
+- **Emscripten runtime and support code** — the MIT license and the
+  University of Illinois/NCSA Open Source License:
+  `emscripten-MIT-NCSA.txt`, `emscripten-AUTHORS.txt`, and the per-file
+  source notices in `emscripten-runtime-notices.txt`.
+- **LLVM compiler-rt builtins** — Apache License v2.0 with LLVM Exceptions
+  (`Apache-2.0 WITH LLVM-exception`): `compiler-rt-Apache-LLVM.txt`.
+- **musl libc** — standard MIT license, Copyright © 2005-2020 Rich Felker,
+  et al.: `musl-MIT.txt`, with the additional source notices in
+  `musl-extra-notices.txt` and the math-library notices (Sun Microsystems,
+  Arm Limited and others) in `musl-math-notices.txt`.
+
+The Emscripten compiler, LLVM toolchain, Python and Node executables used to
+build the package are not distributed.
+
 ## CP/M 2.2 (Z80) — redistributable (DRDOS grant) + MIT
 
 The Z80 machine can boot a **real CP/M 2.2 computer** (an `A>` prompt, not

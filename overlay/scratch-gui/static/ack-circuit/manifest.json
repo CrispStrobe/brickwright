@@ -14,8 +14,8 @@
     },
     {
       "path": "compiler-runtime.mjs",
-      "bytes": 31104,
-      "sha256": "4424afe9a0d71ed855b0655c8ef8bc3e065f5f335cd4b4e415ab556b1eec0517"
+      "bytes": 31113,
+      "sha256": "094d3719a3e5f15537af295d7fd70e8d2cc8810c0ca10d9a968d2a2e72602f28"
     },
     {
       "path": "compiler-worker.mjs",
@@ -128,7 +128,7 @@
       "toolchain": "Emscripten 4.0.23"
     },
     "ackCompilerPackage": {
-      "revision": "4f435862b42465dd49c78d789f622cf0d4728bf5",
+      "revision": "23e920745b21230ddbe432dd23f657b57e748837",
       "path": "../ack-wasm-cpm/manifest.json"
     },
     "crisplogoCompiler": {
@@ -137,12 +137,12 @@
       "cmakeOption": "LOGO_ENABLE_CIRCUIT=ON"
     },
     "crispbasic": {
-      "revision": "67ebae21a1a1a8ed0cd62f4a71de6ccc9e2fc58a",
+      "revision": "013295f99244a2b1b0329b3549f04f540886f2dc",
       "simulationAbi": 4,
       "toolchain": "Emscripten 3.1.64"
     },
     "bwBoard": {
-      "revision": "3fd7c9a918099c248bb7dd34a08b33c097ec34c4"
+      "revision": "324cb67d190b0533f9b4fba7c9c539fe877b22d7"
     }
   }
 }

@@ -135,6 +135,7 @@ test('worker admission rejects non-data options and invalid budgets without owni
     await assert.rejects(session.run(compiledSessionFixture(), {simulation: {createHost() {}}}), /structured-cloneable/);
     await assert.rejects(session.run(compiledSessionFixture(), {timeoutMs: 0}), /timeoutMs/);
     await assert.rejects(session.run(compiledSessionFixture(), {signal: {aborted: false}}), /AbortSignal/);
+    await assert.rejects(session.run(compiledSessionFixture(), {onDebug: true}), /onDebug must be a function/);
     await assert.rejects(session.run('https://example.test/never-fetch.wasm'), /WebAssembly.Module/);
     await assert.rejects(session.run(compiledSessionFixture(), {input: new Uint8Array(16 * 1024 * 1024 + 1)}), /input exceeds/);
     assert.equal(session.state, 'idle');
@@ -177,4 +178,24 @@ test('cancellation during worker startup retains the cancellation result without
         await rejected;
         assert.equal(session.state, 'idle');
     } finally { await session.dispose(); }
+});
+
+test('worker debugger rejects invalid events, replay, missing snapshots and overlapping channel deliveries', {timeout: 20000}, async t => {
+    const workerURL = new URL('./fixtures/compiled-wasm-debug-protocol.mjs', import.meta.url);
+    const session = new CompiledWasmSession({workerURL});
+    t.after(() => session.dispose());
+    for (const probe of ['sequence', 'oversized', 'malformed', 'unsolicited', 'snapshot-first', 'entry-depth',
+        'duplicate', 'next-depth', 'missing-snapshot', 'overlap', 'output', 'result', 'error', 'wrong-error']) {
+        const options = {env: {PROBE: probe}};
+        if (probe !== 'unsolicited') {
+            options.onDebug = () => {
+                if (probe === 'duplicate' || probe === 'next-depth') return 'next';
+                if (probe === 'missing-snapshot') return 'inspect';
+                if (probe === 'wrong-error') throw new Error('callback failed');
+                return new Promise(() => {});
+            };
+        }
+        await assert.rejects(session.run(compiledSessionFixture(), options), {code: 'worker-protocol'}, probe);
+        assert.equal(session.state, 'idle');
+    }
 });

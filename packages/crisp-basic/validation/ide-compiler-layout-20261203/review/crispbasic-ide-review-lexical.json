@@ -1,0 +1,801 @@
+[
+  {
+    "label": "dot x=5:PRINT x.5\n",
+    "source": "x=5:PRINT x.5\n",
+    "native": {
+      "status": "error",
+      "error": {
+        "kind": "basic",
+        "code": 26,
+        "message": "No such variable",
+        "basicLine": 1,
+        "line": 1,
+        "filename": "main.bas"
+      },
+      "output": ""
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "label": "dot x%=5:PRINT x%.5\n",
+    "source": "x%=5:PRINT x%.5\n",
+    "native": {
+      "status": "completed",
+      "output": "         5       0.5\r\n"
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "label": "dot DIM a{x%}\nPRINT a.0\n",
+    "source": "DIM a{x%}\nPRINT a.0\n",
+    "native": {
+      "status": "error",
+      "error": {
+        "kind": "basic",
+        "code": 26,
+        "message": "No such variable",
+        "basicLine": 2,
+        "line": 2,
+        "filename": "main.bas"
+      },
+      "output": ""
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "label": "dot x=5:PRINT x .5\n",
+    "source": "x=5:PRINT x .5\n",
+    "native": {
+      "status": "completed",
+      "output": "         5       0.5\r\n"
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "label": "dot DIM a{0}\na.0=7:PRINT a.0\n",
+    "source": "DIM a{0}\na.0=7:PRINT a.0\n",
+    "native": {
+      "status": "completed",
+      "output": "         7\r\n"
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "label": "dot DIM a{0{1%}}\na.0.1%=7:PRINT a.0.1%\n",
+    "source": "DIM a{0{1%}}\na.0.1%=7:PRINT a.0.1%\n",
+    "native": {
+      "status": "completed",
+      "output": "         7\r\n"
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "label": "0AUTO",
+    "source": "DIM a{0AUTO}\nPRINT \"ok\"\n",
+    "native": {
+      "status": "completed",
+      "output": "ok\r\n"
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "label": "0BEAT",
+    "source": "DIM a{0BEAT}\nPRINT \"ok\"\n",
+    "native": {
+      "status": "completed",
+      "output": "ok\r\n"
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "label": "0BEATS",
+    "source": "DIM a{0BEATS}\nPRINT \"ok\"\n",
+    "native": {
+      "status": "completed",
+      "output": "ok\r\n"
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "label": "0BELL",
+    "source": "DIM a{0BELL}\nPRINT \"ok\"\n",
+    "native": {
+      "status": "completed",
+      "output": "ok\r\n"
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "label": "0BREAK",
+    "source": "DIM a{0BREAK}\nPRINT \"ok\"\n",
+    "native": {
+      "status": "completed",
+      "output": "ok\r\n"
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "label": "0DELETE",
+    "source": "DIM a{0DELETE}\nPRINT \"ok\"\n",
+    "native": {
+      "status": "completed",
+      "output": "ok\r\n"
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "label": "0EDIT",
+    "source": "DIM a{0EDIT}\nPRINT \"ok\"\n",
+    "native": {
+      "status": "completed",
+      "output": "ok\r\n"
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "label": "0HELP",
+    "source": "DIM a{0HELP}\nPRINT \"ok\"\n",
+    "native": {
+      "status": "completed",
+      "output": "ok\r\n"
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "label": "0LIST",
+    "source": "DIM a{0LIST}\nPRINT \"ok\"\n",
+    "native": {
+      "status": "completed",
+      "output": "ok\r\n"
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "label": "0LOAD",
+    "source": "DIM a{0LOAD}\nPRINT \"ok\"\n",
+    "native": {
+      "status": "completed",
+      "output": "ok\r\n"
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "label": "0NEW",
+    "source": "DIM a{0NEW}\nPRINT \"ok\"\n",
+    "native": {
+      "status": "completed",
+      "output": "ok\r\n"
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "label": "0OLD",
+    "source": "DIM a{0OLD}\nPRINT \"ok\"\n",
+    "native": {
+      "status": "completed",
+      "output": "ok\r\n"
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "label": "0RENUMBER",
+    "source": "DIM a{0RENUMBER}\nPRINT \"ok\"\n",
+    "native": {
+      "status": "completed",
+      "output": "ok\r\n"
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "label": "0SAVE",
+    "source": "DIM a{0SAVE}\nPRINT \"ok\"\n",
+    "native": {
+      "status": "completed",
+      "output": "ok\r\n"
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "label": "0TEMPO",
+    "source": "DIM a{0TEMPO}\nPRINT \"ok\"\n",
+    "native": {
+      "status": "completed",
+      "output": "ok\r\n"
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "label": "0VOICE",
+    "source": "DIM a{0VOICE}\nPRINT \"ok\"\n",
+    "native": {
+      "status": "completed",
+      "output": "ok\r\n"
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "label": "0VOICES",
+    "source": "DIM a{0VOICES}\nPRINT \"ok\"\n",
+    "native": {
+      "status": "completed",
+      "output": "ok\r\n"
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "label": "0SUM",
+    "source": "DIM a{0SUM}\nPRINT \"ok\"\n",
+    "native": {
+      "status": "error",
+      "error": {
+        "kind": "basic",
+        "code": 16,
+        "message": "Syntax error",
+        "basicLine": 1,
+        "line": 1,
+        "filename": "main.bas"
+      },
+      "output": ""
+    },
+    "candidate": {
+      "status": "refused",
+      "error": "main.bas:1:7: expected a structure member name",
+      "code": "syntax"
+    }
+  },
+  {
+    "label": "0WIDTH",
+    "source": "DIM a{0WIDTH}\nPRINT \"ok\"\n",
+    "native": {
+      "status": "error",
+      "error": {
+        "kind": "basic",
+        "code": 16,
+        "message": "Syntax error",
+        "basicLine": 1,
+        "line": 1,
+        "filename": "main.bas"
+      },
+      "output": ""
+    },
+    "candidate": {
+      "status": "refused",
+      "error": "main.bas:1:7: expected a structure member name",
+      "code": "syntax"
+    }
+  },
+  {
+    "label": "0APPEND",
+    "source": "DIM a{0APPEND}\nPRINT \"ok\"\n",
+    "native": {
+      "status": "completed",
+      "output": "ok\r\n"
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "label": "0OPENOUT",
+    "source": "DIM a{0OPENOUT}\nPRINT \"ok\"\n",
+    "native": {
+      "status": "error",
+      "error": {
+        "kind": "basic",
+        "code": 16,
+        "message": "Syntax error",
+        "basicLine": 1,
+        "line": 1,
+        "filename": "main.bas"
+      },
+      "output": ""
+    },
+    "candidate": {
+      "status": "refused",
+      "error": "main.bas:1:7: expected a structure member name",
+      "code": "syntax"
+    }
+  },
+  {
+    "label": "0GET",
+    "source": "DIM a{0GET}\nPRINT \"ok\"\n",
+    "native": {
+      "status": "error",
+      "error": {
+        "kind": "basic",
+        "code": 16,
+        "message": "Syntax error",
+        "basicLine": 1,
+        "line": 1,
+        "filename": "main.bas"
+      },
+      "output": ""
+    },
+    "candidate": {
+      "status": "refused",
+      "error": "main.bas:1:7: expected a structure member name",
+      "code": "syntax"
+    }
+  },
+  {
+    "label": "0ON",
+    "source": "DIM a{0ON}\nPRINT \"ok\"\n",
+    "native": {
+      "status": "error",
+      "error": {
+        "kind": "basic",
+        "code": 16,
+        "message": "Syntax error",
+        "basicLine": 1,
+        "line": 1,
+        "filename": "main.bas"
+      },
+      "output": ""
+    },
+    "candidate": {
+      "status": "refused",
+      "error": "main.bas:1:7: expected a structure member name",
+      "code": "syntax"
+    }
+  },
+  {
+    "label": "0ELSE",
+    "source": "DIM a{0ELSE}\nPRINT \"ok\"\n",
+    "native": {
+      "status": "error",
+      "error": {
+        "kind": "basic",
+        "code": 16,
+        "message": "Syntax error",
+        "basicLine": 1,
+        "line": 1,
+        "filename": "main.bas"
+      },
+      "output": ""
+    },
+    "candidate": {
+      "status": "refused",
+      "error": "main.bas:1:7: expected a structure member name",
+      "code": "syntax"
+    }
+  },
+  {
+    "label": "0TIME$",
+    "source": "DIM a{0TIME$}\nPRINT \"ok\"\n",
+    "native": {
+      "status": "error",
+      "error": {
+        "kind": "basic",
+        "code": 16,
+        "message": "Syntax error",
+        "basicLine": 1,
+        "line": 1,
+        "filename": "main.bas"
+      },
+      "output": ""
+    },
+    "candidate": {
+      "status": "refused",
+      "error": "main.bas:1:7: expected a structure member name",
+      "code": "syntax"
+    }
+  },
+  {
+    "label": "0TRUE",
+    "source": "DIM a{0TRUE}\nPRINT \"ok\"\n",
+    "native": {
+      "status": "error",
+      "error": {
+        "kind": "basic",
+        "code": 16,
+        "message": "Syntax error",
+        "basicLine": 1,
+        "line": 1,
+        "filename": "main.bas"
+      },
+      "output": ""
+    },
+    "candidate": {
+      "status": "refused",
+      "error": "main.bas:1:7: expected a structure member name",
+      "code": "syntax"
+    }
+  },
+  {
+    "label": "0FALSE",
+    "source": "DIM a{0FALSE}\nPRINT \"ok\"\n",
+    "native": {
+      "status": "error",
+      "error": {
+        "kind": "basic",
+        "code": 16,
+        "message": "Syntax error",
+        "basicLine": 1,
+        "line": 1,
+        "filename": "main.bas"
+      },
+      "output": ""
+    },
+    "candidate": {
+      "status": "refused",
+      "error": "main.bas:1:7: expected a structure member name",
+      "code": "syntax"
+    }
+  },
+  {
+    "label": "0HIMEM",
+    "source": "DIM a{0HIMEM}\nPRINT \"ok\"\n",
+    "native": {
+      "status": "error",
+      "error": {
+        "kind": "basic",
+        "code": 16,
+        "message": "Syntax error",
+        "basicLine": 1,
+        "line": 1,
+        "filename": "main.bas"
+      },
+      "output": ""
+    },
+    "candidate": {
+      "status": "refused",
+      "error": "main.bas:1:7: expected a structure member name",
+      "code": "syntax"
+    }
+  },
+  {
+    "label": "0PAGE",
+    "source": "DIM a{0PAGE}\nPRINT \"ok\"\n",
+    "native": {
+      "status": "error",
+      "error": {
+        "kind": "basic",
+        "code": 16,
+        "message": "Syntax error",
+        "basicLine": 1,
+        "line": 1,
+        "filename": "main.bas"
+      },
+      "output": ""
+    },
+    "candidate": {
+      "status": "refused",
+      "error": "main.bas:1:7: expected a structure member name",
+      "code": "syntax"
+    }
+  },
+  {
+    "label": "0USR",
+    "source": "DIM a{0USR}\nPRINT \"ok\"\n",
+    "native": {
+      "status": "error",
+      "error": {
+        "kind": "basic",
+        "code": 16,
+        "message": "Syntax error",
+        "basicLine": 1,
+        "line": 1,
+        "filename": "main.bas"
+      },
+      "output": ""
+    },
+    "candidate": {
+      "status": "refused",
+      "error": "main.bas:1:7: expected a structure member name",
+      "code": "syntax"
+    }
+  },
+  {
+    "label": "0DIM",
+    "source": "DIM a{0DIM}\nPRINT \"ok\"\n",
+    "native": {
+      "status": "error",
+      "error": {
+        "kind": "basic",
+        "code": 16,
+        "message": "Syntax error",
+        "basicLine": 1,
+        "line": 1,
+        "filename": "main.bas"
+      },
+      "output": ""
+    },
+    "candidate": {
+      "status": "refused",
+      "error": "main.bas:1:7: expected a structure member name",
+      "code": "syntax"
+    }
+  },
+  {
+    "label": "0HIMEMx",
+    "source": "DIM a{0HIMEMx}\nPRINT \"ok\"\n",
+    "native": {
+      "status": "completed",
+      "output": "ok\r\n"
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "label": "0PI",
+    "source": "DIM a{0PI}\nPRINT \"ok\"\n",
+    "native": {
+      "status": "error",
+      "error": {
+        "kind": "basic",
+        "code": 16,
+        "message": "Syntax error",
+        "basicLine": 1,
+        "line": 1,
+        "filename": "main.bas"
+      },
+      "output": ""
+    },
+    "candidate": {
+      "status": "refused",
+      "error": "main.bas:1:7: expected a structure member name",
+      "code": "syntax"
+    }
+  },
+  {
+    "label": "0PIx",
+    "source": "DIM a{0PIx}\nPRINT \"ok\"\n",
+    "native": {
+      "status": "completed",
+      "output": "ok\r\n"
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "label": "0RND",
+    "source": "DIM a{0RND}\nPRINT \"ok\"\n",
+    "native": {
+      "status": "error",
+      "error": {
+        "kind": "basic",
+        "code": 16,
+        "message": "Syntax error",
+        "basicLine": 1,
+        "line": 1,
+        "filename": "main.bas"
+      },
+      "output": ""
+    },
+    "candidate": {
+      "status": "refused",
+      "error": "main.bas:1:7: expected a structure member name",
+      "code": "syntax"
+    }
+  },
+  {
+    "label": "0RNDx",
+    "source": "DIM a{0RNDx}\nPRINT \"ok\"\n",
+    "native": {
+      "status": "completed",
+      "output": "ok\r\n"
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "label": "0INSTR",
+    "source": "DIM a{0INSTR}\nPRINT \"ok\"\n",
+    "native": {
+      "status": "completed",
+      "output": "ok\r\n"
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "label": "0INSTRx",
+    "source": "DIM a{0INSTRx}\nPRINT \"ok\"\n",
+    "native": {
+      "status": "completed",
+      "output": "ok\r\n"
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "label": "0INSTR(1)",
+    "source": "DIM a{0INSTR(1)}\nPRINT \"ok\"\n",
+    "native": {
+      "status": "error",
+      "error": {
+        "kind": "basic",
+        "code": 16,
+        "message": "Syntax error",
+        "basicLine": 1,
+        "line": 1,
+        "filename": "main.bas"
+      },
+      "output": ""
+    },
+    "candidate": {
+      "status": "refused",
+      "error": "main.bas:1:7: expected a structure member name",
+      "code": "syntax"
+    }
+  },
+  {
+    "label": "0`x%",
+    "source": "DIM a{0`x%}\nPRINT \"ok\"\n",
+    "native": {
+      "status": "completed",
+      "output": "ok\r\n"
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "label": "0_x%",
+    "source": "DIM a{0_x%}\nPRINT \"ok\"\n",
+    "native": {
+      "status": "completed",
+      "output": "ok\r\n"
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "label": "0e1",
+    "source": "DIM a{0e1}\nPRINT \"ok\"\n",
+    "native": {
+      "status": "completed",
+      "output": "ok\r\n"
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "label": "0E1",
+    "source": "DIM a{0E1}\nPRINT \"ok\"\n",
+    "native": {
+      "status": "completed",
+      "output": "ok\r\n"
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "label": "00E+1",
+    "source": "DIM a{00E+1}\nPRINT \"ok\"\n",
+    "native": {
+      "status": "error",
+      "error": {
+        "kind": "basic",
+        "code": 16,
+        "message": "Syntax error",
+        "basicLine": 1,
+        "line": 1,
+        "filename": "main.bas"
+      },
+      "output": ""
+    },
+    "candidate": {
+      "status": "refused",
+      "error": "main.bas:1:10: expected }, found +",
+      "code": "syntax"
+    }
+  },
+  {
+    "label": "0FNx",
+    "source": "DIM a{0FNx}\nPRINT \"ok\"\n",
+    "native": {
+      "status": "error",
+      "error": {
+        "kind": "basic",
+        "code": 16,
+        "message": "Syntax error",
+        "basicLine": 1,
+        "line": 1,
+        "filename": "main.bas"
+      },
+      "output": ""
+    },
+    "candidate": {
+      "status": "refused",
+      "error": "main.bas:1:7: expected a structure member name",
+      "code": "syntax"
+    }
+  },
+  {
+    "label": "0FN",
+    "source": "DIM a{0FN}\nPRINT \"ok\"\n",
+    "native": {
+      "status": "error",
+      "error": {
+        "kind": "basic",
+        "code": 16,
+        "message": "Syntax error",
+        "basicLine": 1,
+        "line": 1,
+        "filename": "main.bas"
+      },
+      "output": ""
+    },
+    "candidate": {
+      "status": "refused",
+      "error": "main.bas:1:7: expected a structure member name",
+      "code": "syntax"
+    }
+  },
+  {
+    "label": "0PROCa",
+    "source": "DIM a{0PROCa}\nPRINT \"ok\"\n",
+    "native": {
+      "status": "error",
+      "error": {
+        "kind": "basic",
+        "code": 16,
+        "message": "Syntax error",
+        "basicLine": 1,
+        "line": 1,
+        "filename": "main.bas"
+      },
+      "output": ""
+    },
+    "candidate": {
+      "status": "refused",
+      "error": "main.bas:1:7: expected a structure member name",
+      "code": "syntax"
+    }
+  }
+]

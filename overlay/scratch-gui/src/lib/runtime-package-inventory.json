@@ -90,7 +90,16 @@
             "gitBlobSha": "063f6224f8d621844159704c2e6212ab124da5ed"
           }
         },
-        "note": "Digests and byte lengths were measured from immutable supplier bytes and checked against their Git blob identities. Managed downloads, cache reuse and browser imports verify these bytes; compiler-component, linked-runtime and generated-output license review remains separate."
+        "note": "Digests and byte lengths were measured from immutable supplier bytes and checked against their Git blob identities. Managed downloads, cache reuse and browser imports verify these bytes; compiler-component, linked-runtime and generated-output license review remains separate.",
+        "supplements": {
+          "runtime-large.json": {
+            "sha256": "9b11de8298563847d49a874be1b548b17f7d37e9126263a174b579d38de251cb",
+            "bytes": 1279508,
+            "gitBlobSha": "b6f9d615c676e0009ff92cdfefa274f09e36def8",
+            "sourceRevision": "f443340eea5b752f4862eae7bb29e91e3d202944",
+            "purpose": "mcs51 large-model libraries and the remaining top-level headers; fetched only for --model-large builds"
+          }
+        }
       },
       "buildExclusions": {
         "directories": [

@@ -1,0 +1,24 @@
+{
+  "beforeBase": "8a22ea8b0e3cf817eccf3cde0dc55a028cf73032",
+  "afterCommit": "382514b9264bd5d79072ca761e7eda370825b528",
+  "before": {
+    "scripts/ide-process-lifecycle.mjs": "2bd2bf9595f717c67dc1821ec48146d9cbf15295d4fb19027de09a19e0596b96",
+    "scripts/verify-ide-linux.mjs": "5b0a857d84219259d5d7a555898a9af50bcc164bc2418ebb45632e7bf17c735a",
+    "tests/ide-process-lifecycle.test.mjs": "f1a366951b7a62b4694bcf4c43bb60c79610f38549b98eaa056ceff514fada6e"
+  },
+  "after": {
+    "scripts/ide-process-lifecycle.mjs": "ae6502b30ef708d09dc7dcf6ed2055e19c9d9b9f9514a0f6f92eb40932e4c91d",
+    "scripts/verify-ide-linux.mjs": "586c1451d4776c6cfc9dace7800a806ff88ca01bb39c817effb2c9978efe768f",
+    "tests/ide-process-lifecycle.test.mjs": "c1a3273ce40df003bdd1a30f4fa879237e226079dcab307be42ccf75f5e39dc5"
+  },
+  "nativeLauncherSourceSha256": "dfe3a9132fe13820ed63312bdfc4ad099f854d471f215f5dad4ce788b52f4561",
+  "focusedTests": {
+    "passed": 4,
+    "failed": 0,
+    "skipped": 0
+  },
+  "actualLauncherReplay": {
+    "before": "descendant-cleanup-report.json",
+    "after": "after-descendant-cleanup-report.json"
+  }
+}

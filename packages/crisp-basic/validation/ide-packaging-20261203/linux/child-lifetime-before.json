@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 1,
+  "suite": "sdlide-bundle-native",
+  "target": "linux-x64",
+  "startedAt": "2026-12-03T16:12:48.470Z",
+  "status": "failed",
+  "source": {
+    "head": "9de84353064ff2c0be16817fb3599ec3e3d722c2",
+    "tree": "05dfe6565692e07428db60e05995816257bc7ee2"
+  },
+  "scope": "Original binary SDLIDE installed-package integrity, relocation, original -a startup/quit and two original -r -a child executions with isolated preferences and removed input stage. No file-menu, keyboard editing, debugger, native desktop-window or release qualification.",
+  "executions": [
+    {
+      "label": "mutable-path-isolation",
+      "executable": "/tmp/crispbasic-idepack-8c57e779053b/.build/sdl/native/linux-x64/runtime/bbcsdl",
+      "args": [
+        "/tmp/crisp-ide-package-q2Nwqk/isolation.bas"
+      ],
+      "code": 0,
+      "signal": null,
+      "error": null,
+      "stdout": {
+        "encoding": "base64",
+        "data": "VVNFUj0vdG1wL2NyaXNwLWlkZS1wYWNrYWdlLXEyTndxay9pc29sYXRlZCBwcmVmZXJlbmNlcy9CQkNCYXNpYy8NClRFTVA9L3RtcC9jcmlzcC1pZGUtcGFja2FnZS1xMk53cWsvaXNvbGF0ZWQgcHJlZmVyZW5jZXMvdG1wLw0K"
+      },
+      "stderr": {
+        "encoding": "base64",
+        "data": ""
+      }
+    },
+    {
+      "label": "relocated-original-a-startup-quit",
+      "executable": "/tmp/crisp-ide-package-q2Nwqk/relocated installation with spaces/Editor application",
+      "args": [
+        "-a"
+      ],
+      "code": 0,
+      "signal": null,
+      "error": null,
+      "stdout": {
+        "encoding": "base64",
+        "data": "FxbAA1gCCBAQiBcBAAAAAAAAAAATABAAAAATBxDw8PATCBCAgIATCRCwsLATChDQ0NATCxCA4P8TDBAAHz8TDRAAgP8TDhDAwAATDxD///8TARD/gAATAhD/AP8TAxD/AAATBBAAgAATBRAAAP8TBhAAAAAVEgCOGQAgAAAAGWMYAOj/GQAIAAgAGQDo/wAAGXPw//D/GQAIAAgAGWIYABgAGQAAAPD/GQEIAAAAGQHw//D/GQHo/wAAGQEIAAgAGQAoABgAGQAAAAAAEgCOGQAgAAAAGQAYAAAAGWPo/+D/GQAQAPj/GQAAACAAGXPw/wgAGQEAAOD/GQEQAPj/GQEAACAAGQHw/wgAGQEYAAAAGQEAAOD/GQH4/wAAGQAYACAABhMAEP///xIAABkEAAAAABlhIAAgABMAEMD//xIAABkEAAAAABlhIAAgABMAEID//xIAABkEAAAAABlhIAAgABMAEAD//xIAABkEAAAAABlhIAAgABMAEP/A/xIAABkEAAAAABlhIAAgABMAEMDA/xIAABkEAAAAABlhIAAgABMAEIDA/xIAABkEAAAAABlhIAAgABMAEADA/xIAABkEAAAAABlhIAAgABMAEP//wBIAABkEAAAAABlhIAAgABMAEMD/wBIAABkEAAAAABlhIAAgABMAEID/wBIAABkEAAAAABlhIAAgABMAEAD/wBIAABkEAAAAABlhIAAgABMAEP/AwBIAABkEAAAAABlhIAAgABMAEMDAwBIAABkEAAAAABlhIAAgABMAEIDAwBIAABkEAAAAABlhIAAgABMAEADAwBIAABkEAAAAABlhIAAgABMAEP//ABIAABkEAAAAABlhIAAgABMAEMD/ABIAABkEAAAAABlhIAAgABMAEID/ABIAABkEAAAAABlhIAAgABMAEAD/ABIAABkEAAAAABlhIAAgABMAEP/AABIAABkEAAAAABlhIAAgABMAEMDAABIAABkEAAAAABlhIAAgABMAEIDAABIAABkEAAAAABlhIAAgABMAEADAABIAABkEAAAAABlhIAAgABMAEP+A/xIAABkEAAAAABlhIAAgABMAEMCA/xIAABkEAAAAABlhIAAgABMAEICA/xIAABkEAAAAABlhIAAgABMAEACA/xIAABkEAAAAABlhIAAgABMAEP8A/xIAABkEAAAAABlhIAAgABMAEMAA/xIAABkEAAAAABlhIAAgABMAEIAA/xIAABkEAAAAABlhIAAgABMAEAAA/xIAABkEAAAAABlhIAAgABMAEP+AwBIAABkEAAAAABlhIAAgABMAEMCAwBIAABkEAAAAABlhIAAgABMAEICAwBIAABkEAAAAABlhIAAgABMAEACAwBIAABkEAAAAABlhIAAgABMAEP8AwBIAABkEAAAAABlhIAAgABMAEMAAwBIAABkEAAAAABlhIAAgABMAEIAAwBIAABkEAAAAABlhIAAgABMAEAAAwBIAABkEAAAAABlhIAAgABMAEP+AABIAABkEAAAAABlhIAAgABMAEMCAABIAABkEAAAAABlhIAAgABMAEICAABIAABkEAAAAABlhIAAgABMAEACAABIAABkEAAAAABlhIAAgABMAEP8AABIAABkEAAAAABlhIAAgABMAEMAAABIAABkEAAAAABlhIAAgABMAEIAAABIAABkEAAAAABlhIAAgABMAEAAAABIAABkEAAAAABlhIAAgAA=="
+      },
+      "stderr": {
+        "encoding": "base64",
+        "data": ""
+      }
+    },
+    {
+      "label": "relocated-original-r-a-child-1",
+      "executable": "/tmp/crisp-ide-package-q2Nwqk/relocated installation with spaces/Editor application",
+      "args": [
+        "-r",
+        "-a",
+        "/tmp/crisp-ide-package-q2Nwqk/document directory/program with spaces.bas"
+      ],
+      "code": 0,
+      "signal": null,
+      "error": null,
+      "stdout": {
+        "encoding": "base64",
+        "data": "FxbAA1gCCBAQiBcBAAAAAAAAAAATABAAAAATBxDw8PATCBCAgIATCRCwsLATChDQ0NATCxCA4P8TDBAAHz8TDRAAgP8TDhDAwAATDxD///8TARD/gAATAhD/AP8TAxD/AAATBBAAgAATBRAAAP8TBhAAAAAVEgCOGQAgAAAAGWMYAOj/GQAIAAgAGQDo/wAAGXPw//D/GQAIAAgAGWIYABgAGQAAAPD/GQEIAAAAGQHw//D/GQHo/wAAGQEIAAgAGQAoABgAGQAAAAAAEgCOGQAgAAAAGQAYAAAAGWPo/+D/GQAQAPj/GQAAACAAGXPw/wgAGQEAAOD/GQEQAPj/GQEAACAAGQHw/wgAGQEYAAAAGQEAAOD/GQH4/wAAGQAYACAABhMAEP///xIAABkEAAAAABlhIAAgABMAEMD//xIAABkEAAAAABlhIAAgABMAEID//xIAABkEAAAAABlhIAAgABMAEAD//xIAABkEAAAAABlhIAAgABMAEP/A/xIAABkEAAAAABlhIAAgABMAEMDA/xIAABkEAAAAABlhIAAgABMAEIDA/xIAABkEAAAAABlhIAAgABMAEADA/xIAABkEAAAAABlhIAAgABMAEP//wBIAABkEAAAAABlhIAAgABMAEMD/wBIAABkEAAAAABlhIAAgABMAEID/wBIAABkEAAAAABlhIAAgABMAEAD/wBIAABkEAAAAABlhIAAgABMAEP/AwBIAABkEAAAAABlhIAAgABMAEMDAwBIAABkEAAAAABlhIAAgABMAEIDAwBIAABkEAAAAABlhIAAgABMAEADAwBIAABkEAAAAABlhIAAgABMAEP//ABIAABkEAAAAABlhIAAgABMAEMD/ABIAABkEAAAAABlhIAAgABMAEID/ABIAABkEAAAAABlhIAAgABMAEAD/ABIAABkEAAAAABlhIAAgABMAEP/AABIAABkEAAAAABlhIAAgABMAEMDAABIAABkEAAAAABlhIAAgABMAEIDAABIAABkEAAAAABlhIAAgABMAEADAABIAABkEAAAAABlhIAAgABMAEP+A/xIAABkEAAAAABlhIAAgABMAEMCA/xIAABkEAAAAABlhIAAgABMAEICA/xIAABkEAAAAABlhIAAgABMAEACA/xIAABkEAAAAABlhIAAgABMAEP8A/xIAABkEAAAAABlhIAAgABMAEMAA/xIAABkEAAAAABlhIAAgABMAEIAA/xIAABkEAAAAABlhIAAgABMAEAAA/xIAABkEAAAAABlhIAAgABMAEP+AwBIAABkEAAAAABlhIAAgABMAEMCAwBIAABkEAAAAABlhIAAgABMAEICAwBIAABkEAAAAABlhIAAgABMAEACAwBIAABkEAAAAABlhIAAgABMAEP8AwBIAABkEAAAAABlhIAAgABMAEMAAwBIAABkEAAAAABlhIAAgABMAEIAAwBIAABkEAAAAABlhIAAgABMAEAAAwBIAABkEAAAAABlhIAAgABMAEP+AABIAABkEAAAAABlhIAAgABMAEMCAABIAABkEAAAAABlhIAAgABMAEICAABIAABkEAAAAABlhIAAgABMAEACAABIAABkEAAAAABlhIAAgABMAEP8AABIAABkEAAAAABlhIAAgABMAEMAAABIAABkEAAAAABlhIAAgABMAEIAAABIAABkEAAAAABlhIAAgABMAEAAAABIAABkEAAAAABlhIAAgAFBBQ0tBR0VEX1JFU09VUkNFX01JU1NJTkcNCg=="
+      },
+      "stderr": {
+        "encoding": "base64",
+        "data": ""
+      }
+    }
+  ],
+  "package": {
+    "bytes": 5406644,
+    "sha256": "93f8be6a6635ec1dcf6cdfc7463c0ccf2e9e336fbfad8ca63ae058b1ada71fea",
+    "relocated": "/tmp/crisp-ide-package-q2Nwqk/relocated installation with spaces/Editor application",
+    "entryDescriptor": "CRISPBASIC-SDL-ENTRY-1\nbinary\nruntime/examples/tools/SDLIDE.bbc\n",
+    "unchangedEditorSha256": "9544c4d7e03d287c3c01914ec1b1404bff39eb5bdafdfc9892cddf92ddcb56dc",
+    "embeddedFiles": 49,
+    "inputRuntimeReceiptSha256": "07f02b0af13405bc0a7a157693e65f75a46fc19d07acfc61e0c30a6299bfffc8"
+  },
+  "configurationIsolation": {
+    "mechanism": "XDG_DATA_HOME",
+    "userPath": "/tmp/crisp-ide-package-q2Nwqk/isolated preferences/BBCBasic/",
+    "temporaryPath": "/tmp/crisp-ide-package-q2Nwqk/isolated preferences/tmp/"
+  },
+  "failure": {
+    "message": "The input did not match the regular expression /PACKAGED_IDE_CHILD_OK\\r\\n/. Input:\n\n'\\x17\\x16À\\x03X\\x02\\b\\x10\\x10\\x88\\x17\\x01\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x13\\x00\\x10\\x00\\x00\\x00\\x13\\x07\\x10ððð\\x13\\b\\x10\\x80\\x80\\x80\\x13\\t\\x10°°°\\x13\\n' +\n  '\\x10ÐÐÐ\\x13\\x0B\\x10\\x80àÿ\\x13\\f\\x10\\x00\\x1F?\\x13\\r\\x10\\x00\\x80ÿ\\x13\\x0E\\x10ÀÀ\\x00\\x13\\x0F\\x10ÿÿÿ\\x13\\x01\\x10ÿ\\x80\\x00\\x13\\x02\\x10ÿ\\x00ÿ\\x13\\x03\\x10ÿ\\x00\\x00\\x13\\x04\\x10\\x00\\x80\\x00\\x13\\x05\\x10\\x00\\x00ÿ\\x13\\x06\\x10\\x00\\x00\\x00\\x15\\x12\\x00\\x8E\\x19\\x00 \\x00\\x00\\x00\\x19c\\x18\\x00èÿ\\x19\\x00\\b\\x00\\b\\x00\\x19\\x00èÿ\\x00\\x00\\x19sðÿðÿ\\x19\\x00\\b\\x00\\b\\x00\\x19b\\x18\\x00\\x18\\x00\\x19\\x00\\x00\\x00ðÿ\\x19\\x01\\b\\x00\\x00\\x00\\x19\\x01ðÿðÿ\\x19\\x01èÿ\\x00\\x00\\x19\\x01\\b\\x00\\b\\x00\\x19\\x00(\\x00\\x18\\x00\\x19\\x00\\x00\\x00\\x00\\x00\\x12\\x00\\x8E\\x19\\x00 \\x00\\x00\\x00\\x19\\x00\\x18\\x00\\x00\\x00\\x19cèÿàÿ\\x19\\x00\\x10\\x00øÿ\\x19\\x00\\x00\\x00 \\x00\\x19sðÿ\\b\\x00\\x19\\x01\\x00\\x00àÿ\\x19\\x01\\x10\\x00øÿ\\x19\\x01\\x00\\x00 \\x00\\x19\\x01ðÿ\\b\\x00\\x19\\x01\\x18\\x00\\x00\\x00\\x19\\x01\\x00\\x00àÿ\\x19\\x01øÿ\\x00\\x00\\x19\\x00\\x18\\x00 \\x00\\x06\\x13\\x00\\x10ÿÿÿ\\x12\\x00\\x00\\x19\\x04\\x00\\x00\\x00\\x00\\x19a \\x00 \\x00\\x13\\x00\\x10Àÿÿ\\x12\\x00\\x00\\x19\\x04\\x00\\x00\\x00\\x00\\x19a \\x00 \\x00\\x13\\x00\\x10\\x80ÿÿ\\x12\\x00\\x00\\x19\\x04\\x00\\x00\\x00\\x00\\x19a \\x00 \\x00\\x13\\x00\\x10\\x00ÿÿ\\x12\\x00\\x00\\x19\\x04\\x00\\x00\\x00\\x00\\x19a \\x00 \\x00\\x13\\x00\\x10ÿÀÿ\\x12\\x00\\x00\\x19\\x04\\x00\\x00\\x00\\x00\\x19a \\x00 \\x00\\x13\\x00\\x10ÀÀÿ\\x12\\x00\\x00\\x19\\x04\\x00\\x00\\x00\\x00\\x19a \\x00 \\x00\\x13\\x00\\x10\\x80Àÿ\\x12\\x00\\x00\\x19\\x04\\x00\\x00\\x00\\x00\\x19a \\x00 \\x00\\x13\\x00\\x10\\x00Àÿ\\x12\\x00\\x00\\x19\\x04\\x00\\x00\\x00\\x00\\x19a \\x00 \\x00\\x13\\x00\\x10ÿÿÀ\\x12\\x00\\x00\\x19\\x04\\x00\\x00\\x00\\x00\\x19a \\x00 \\x00\\x13\\x00\\x10ÀÿÀ\\x12\\x00\\x00\\x19\\x04\\x00\\x00\\x00\\x00\\x19a \\x00 \\x00\\x13\\x00\\x10\\x80ÿÀ\\x12\\x00\\x00\\x19\\x04\\x00\\x00\\x00\\x00\\x19a \\x00 \\x00\\x13\\x00\\x10\\x00ÿÀ\\x12\\x00\\x00\\x19\\x04\\x00\\x00\\x00\\x00\\x19a \\x00 \\x00\\x13\\x00\\x10ÿÀÀ\\x12\\x00\\x00\\x19\\x04\\x00\\x00\\x00\\x00\\x19a \\x00 \\x00\\x13\\x00\\x10ÀÀÀ\\x12\\x00\\x00\\x19\\x04\\x00\\x00\\x00\\x00\\x19a \\x00 \\x00\\x13\\x00\\x10\\x80ÀÀ\\x12\\x00\\x00\\x19\\x04\\x00\\x00\\x00\\x00\\x19a \\x00 \\x00\\x13\\x00\\x10\\x00ÀÀ\\x12\\x00\\x00\\x19\\x04\\x00\\x00\\x00\\x00\\x19a \\x00 \\x00\\x13\\x00\\x10ÿÿ\\x00\\x12\\x00\\x00\\x19\\x04\\x00\\x00\\x00\\x00\\x19a \\x00 \\x00\\x13\\x00\\x10Àÿ\\x00\\x12\\x00\\x00\\x19\\x04\\x00\\x00\\x00\\x00\\x19a \\x00 \\x00\\x13\\x00\\x10\\x80ÿ\\x00\\x12\\x00\\x00\\x19\\x04\\x00\\x00\\x00\\x00\\x19a \\x00 \\x00\\x13\\x00\\x10\\x00ÿ\\x00\\x12\\x00\\x00\\x19\\x04\\x00\\x00\\x00\\x00\\x19a \\x00 \\x00\\x13\\x00\\x10ÿÀ\\x00\\x12\\x00\\x00\\x19\\x04\\x00\\x00\\x00\\x00\\x19a \\x00 \\x00\\x13\\x00\\x10ÀÀ\\x00\\x12\\x00\\x00\\x19\\x04\\x00\\x00\\x00\\x00\\x19a \\x00 \\x00\\x13\\x00\\x10\\x80À\\x00\\x12\\x00\\x00\\x19\\x04\\x00\\x00\\x00\\x00\\x19a \\x00 \\x00\\x13\\x00\\x10\\x00À\\x00\\x12\\x00\\x00\\x19\\x04\\x00\\x00\\x00\\x00\\x19a \\x00 \\x00\\x13\\x00\\x10ÿ\\x80ÿ\\x12\\x00\\x00\\x19\\x04\\x00\\x00\\x00\\x00\\x19a \\x00 \\x00\\x13\\x00\\x10À\\x80ÿ\\x12\\x00\\x00\\x19\\x04\\x00\\x00\\x00\\x00\\x19a \\x00 \\x00\\x13\\x00\\x10\\x80\\x80ÿ\\x12\\x00\\x00\\x19\\x04\\x00\\x00\\x00\\x00\\x19a \\x00 \\x00\\x13\\x00\\x10\\x00\\x80ÿ\\x12\\x00\\x00\\x19\\x04\\x00\\x00\\x00\\x00\\x19a \\x00 \\x00\\x13\\x00\\x10ÿ\\x00ÿ\\x12\\x00\\x00\\x19\\x04\\x00\\x00\\x00\\x00\\x19a \\x00 \\x00\\x13\\x00\\x10À\\x00ÿ\\x12\\x00\\x00\\x19\\x04\\x00\\x00\\x00\\x00\\x19a \\x00 \\x00\\x13\\x00\\x10\\x80\\x00ÿ\\x12\\x00\\x00\\x19\\x04\\x00\\x00\\x00\\x00\\x19a \\x00 \\x00\\x13\\x00\\x10\\x00\\x00ÿ\\x12\\x00\\x00\\x19\\x04\\x00\\x00\\x00\\x00\\x19a \\x00 \\x00\\x13\\x00\\x10ÿ\\x80À\\x12\\x00\\x00\\x19\\x04\\x00\\x00\\x00\\x00\\x19a \\x00 \\x00\\x13\\x00\\x10À\\x80À\\x12\\x00\\x00\\x19\\x04\\x00\\x00\\x00\\x00\\x19a \\x00 \\x00\\x13\\x00\\x10\\x80\\x80À\\x12\\x00\\x00\\x19\\x04\\x00\\x00\\x00\\x00\\x19a \\x00 \\x00\\x13\\x00\\x10\\x00\\x80À\\x12\\x00\\x00\\x19\\x04\\x00\\x00\\x00\\x00\\x19a \\x00 \\x00\\x13\\x00\\x10ÿ\\x00À\\x12\\x00\\x00\\x19\\x04\\x00\\x00\\x00\\x00\\x19a \\x00 \\x00\\x13\\x00\\x10À\\x00À\\x12\\x00\\x00\\x19\\x04\\x00\\x00\\x00\\x00\\x19a \\x00 \\x00\\x13\\x00\\x10\\x80\\x00À\\x12\\x00\\x00\\x19\\x04\\x00\\x00\\x00\\x00\\x19a \\x00 \\x00\\x13\\x00\\x10\\x00\\x00À\\x12\\x00\\x00\\x19\\x04\\x00\\x00\\x00\\x00\\x19a \\x00 \\x00\\x13\\x00\\x10ÿ\\x80\\x00\\x12\\x00\\x00\\x19\\x04\\x00\\x00\\x00\\x00\\x19a \\x00 \\x00\\x13\\x00\\x10À\\x80\\x00\\x12\\x00\\x00\\x19\\x04\\x00\\x00\\x00\\x00\\x19a \\x00 \\x00\\x13\\x00\\x10\\x80\\x80\\x00\\x12\\x00\\x00\\x19\\x04\\x00\\x00\\x00\\x00\\x19a \\x00 \\x00\\x13\\x00\\x10\\x00\\x80\\x00\\x12\\x00\\x00\\x19\\x04\\x00\\x00\\x00\\x00\\x19a \\x00 \\x00\\x13\\x00\\x10ÿ\\x00\\x00\\x12\\x00\\x00\\x19\\x04\\x00\\x00\\x00\\x00\\x19a \\x00 \\x00\\x13\\x00\\x10À\\x00\\x00\\x12\\x00\\x00\\x19\\x04\\x00\\x00\\x00\\x00\\x19a \\x00 \\x00\\x13\\x00\\x10\\x80\\x00\\x00\\x12\\x00\\x00\\x19\\x04\\x00\\x00\\x00\\x00\\x19a \\x00 \\x00\\x13\\x00\\x10\\x00\\x00\\x00\\x12\\x00\\x00\\x19\\x04\\x00\\x00\\x00\\x00\\x19a \\x00 \\x00PACKAGED_RESOURCE_MISSING\\r\\n'\n",
+    "code": "ERR_ASSERTION"
+  },
+  "finishedAt": "2026-12-03T16:12:50.380Z"
+}

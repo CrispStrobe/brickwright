@@ -14,6 +14,8 @@ const items = [
     ['z80', 'zForth on CP/M', 'download', /total=40/i],
     ['z80', 'CP/M Sieve', 'download', /prime|sieve/i],
     ['rp2040js', 'PicoBB BBC BASIC', 'download', /BBC BASIC/i],
+    ['rp2040js', 'Pico Logo · Hello', 'download', /Hello from Pico Logo/],
+    ['rp2040js', 'Pico Logo · Parcel', 'download', /Balanced delivery!/],
     ['z80', 'lesson-cpm-z80', 'lesson', /A>/],
     ['i8086', 'lesson-elks-i8086', 'lesson', null],
     ['z80','lesson-cpm-z80-vdp','lesson',null],
@@ -136,6 +138,16 @@ async function run([machine, name, route, expected]) {
             button = page.getByTestId(name);
         }
         await button.click();
+        if (name === 'Pico Logo · Parcel') {
+            const terminal = page.locator('[data-bw-stage-dock="controller"]').getByTestId('bw-picobb-terminal');
+            const rows = terminal.locator('.xterm-rows');
+            for (const [index, color] of ['blue', 'gold', 'gold', 'blue'].entries()) {
+                await rows.getByText(`Parcel weight ${index + 2} Choose blue or gold.`, {exact: true}).waitFor();
+                await terminal.locator('textarea').focus();
+                await page.keyboard.type(color, {delay: 14});
+                await page.keyboard.press('Enter');
+            }
+        }
         if (/keyboard-demo|desk-demo/.test(name)) {
             await page.getByTestId('bw-machine-console').focus();
             await page.keyboard.press('z');

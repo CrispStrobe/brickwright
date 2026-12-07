@@ -130,6 +130,20 @@ test('the HOSTED fallback (preferHosted) still returns the shared riscv image sh
     assert.equal(out.slotId, 'riscv');
 });
 
+test('cancelling the hosted RISC-V build aborts its in-flight request', async () => {
+    const controller = new AbortController();
+    const received = Promise.withResolvers();
+    const fetchImpl = (_url, {signal}) => {
+        received.resolve(signal);
+        return new Promise((resolve, reject) => signal.addEventListener('abort', () => reject(signal.reason), {once: true}));
+    };
+    const rejected = assert.rejects(requestRiscvCBuild({source: HELLO, route: 'server',
+        endpoint: 'https://cc/api', fetchImpl, signal: controller.signal}), /aborted/i);
+    assert.equal(await received.promise, controller.signal);
+    controller.abort();
+    await rejected;
+});
+
 test('the hosted fallback tolerates the stc-compiler {success, image} shape', async () => {
     // stc-compiler shares one base response shape across targets: success/image,
     // no top-level {contract, ok}. riscv-compile.js accepts it.

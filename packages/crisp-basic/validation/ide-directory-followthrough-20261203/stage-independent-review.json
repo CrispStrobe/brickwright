@@ -1,0 +1,84 @@
+{
+  "reviewed_initial_commit": "58aaf2eb84cee5b2f9e1663bc999ebd9c85fe35a",
+  "fix_base": "01045bf",
+  "fix_commit": "154ce1d8228e6802adad9a7f0732fa15856e3a67",
+  "fix_scope": "Normalize target-filesystem reserved runtime.json name and reject its directory descendants before copying.",
+  "findings": [
+    {
+      "severity": "P2",
+      "path": "src/ide-resources.mjs",
+      "issue": "Case variants of generated runtime.json and directory prefixes could be published on case-sensitive hosts for Windows targets; relocation becomes ambiguous or corrupts the receipt.",
+      "status": "fixed",
+      "independent_counterexamples": [
+        "RUNTIME.JSON and Runtime.Json published successfully",
+        "RUNTIME.JSON/child.bin published successfully",
+        "runtime.json/child.bin was rejected only after temporary files were written"
+      ]
+    }
+  ],
+  "tests": {
+    "command": "node --test tests/ide-resources.test.mjs",
+    "passed": 28,
+    "failed": 0,
+    "skipped": 0,
+    "before_log": "/tmp/crispbasic-ide-reserved-path-before-721059a4.tap",
+    "after_log": "/tmp/crispbasic-ide-reserved-path-after-721059a4.tap"
+  },
+  "font_checks": [
+    {
+      "path": "lib/DejaVuSans.ttf",
+      "font_sha256": "7da195a74c55bef988d0d48f9508bd5d849425c1770dba5d7bfc6ce9ed848954",
+      "notice_path": "notices/ide/DejaVuSans-LICENSE.txt",
+      "name13_records": [
+        {
+          "platform": 1,
+          "encoding": 0,
+          "language": 0,
+          "name_id": 13,
+          "utf8_sha256": "f1d7e97481cf4ac81f2d3ab8b14a483fb34b0b4824a3f8d2b1c70a6fa86a3b08",
+          "matches_manifest_text": true
+        },
+        {
+          "platform": 3,
+          "encoding": 1,
+          "language": 1033,
+          "name_id": 13,
+          "utf8_sha256": "f1d7e97481cf4ac81f2d3ab8b14a483fb34b0b4824a3f8d2b1c70a6fa86a3b08",
+          "matches_manifest_text": true
+        }
+      ]
+    },
+    {
+      "path": "lib/DejaVuSansMono.ttf",
+      "font_sha256": "7710eca189ce1d5f4c87e706314d617e71c35653aaea6b89c1c15a6741268d1b",
+      "notice_path": "notices/ide/DejaVuSansMono-LICENSE.txt",
+      "name13_records": [
+        {
+          "platform": 1,
+          "encoding": 0,
+          "language": 0,
+          "name_id": 13,
+          "utf8_sha256": "4b4be197b7c797d2becfbc927ad683143716bf00392c5e68e7edb9ca4d79fff9",
+          "matches_manifest_text": true
+        },
+        {
+          "platform": 3,
+          "encoding": 1,
+          "language": 1033,
+          "name_id": 13,
+          "utf8_sha256": "4b4be197b7c797d2becfbc927ad683143716bf00392c5e68e7edb9ca4d79fff9",
+          "matches_manifest_text": true
+        }
+      ]
+    }
+  ],
+  "locked_stage_files_verified": 27,
+  "input_preservation_review": "Checksummed raw base runtime receipt and resource lock are copied as immutable provenance; source blobs are addressed by exact Git commit and per-file SHA256. Runtime source files and modes are copied without rewriting.",
+  "publication_review": "Same-destination cooperating publishers serialize through mkdir of the publication lock. Existing nonempty outputs remain intact. POSIX rename can replace an unrelated empty directory created between the final absence check and rename; this is not an atomic no-replace API against arbitrary writers.",
+  "limits": [
+    "Custom locks carry their own digest and do not inherit real-IDE qualification.",
+    "Font verification independently parsed the actual staged binary font name tables, not only manifest strings.",
+    "Linux x64 host tests; target-specific hosted staging/relocation gates remain required.",
+    "No installed app/signing/whole-IDE interaction qualification from resource integrity tests."
+  ]
+}

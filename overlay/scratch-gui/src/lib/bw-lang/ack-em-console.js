@@ -54,3 +54,20 @@ export async function runAckExternalEm (artifact, {signal, loadRunner = loadFull
         runner.dispose();
     }
 }
+
+/**
+ * An EM source debug session on the full EM interpreter. Runs replay the image
+ * to each stop (em-source-session.js); release() ends the session and the runner.
+ */
+export async function createAckEmDebugSession (artifact, {file, source, onChange, isAuthored,
+    loadRunner = loadFullEmRunner} = {}) {
+    const [{createEmRunner}, {createEmSourceSession}] = await Promise.all([loadRunner(),
+        import('./em-source-session.js')]);
+    const runner = createEmRunner({timeoutMs: 15000});
+    const session = createEmSourceSession({run: request => runner.run(request), artifact, file, source, onChange,
+        ...(isAuthored && {isAuthored})});
+    return {session, release () {
+        session.dispose();
+        runner.dispose();
+    }};
+}

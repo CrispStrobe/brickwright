@@ -1,0 +1,92 @@
+[
+  {
+    "path": "src/source.mjs",
+    "blobSha": "8e7c2a5ae4eeb3684e6b349c9be994d4dd0fdba7",
+    "utf8Bytes": 6903,
+    "sha256": "852790802d37e2a9a0c2d7e62deb99e0107e1e76b94f66fc20ffc4d148fc32e0"
+  },
+  {
+    "path": "src/compiler/index.mjs",
+    "blobSha": "365c0e0f182ea441f97166f66e11f060f1c816d2",
+    "utf8Bytes": 216727,
+    "sha256": "af5b0aafd970ffefbc059cda21a6ff0c77f8ea4223a7240115fc4a7075b93d64"
+  },
+  {
+    "path": "src/compiler/platform.mjs",
+    "blobSha": "44ec12f268a1454c40729c754d58f630edfcf3b4",
+    "utf8Bytes": 17169,
+    "sha256": "a05895ca844553a8ff718f79f6684fee2151c1a2896a1c87e23167e5e2999cfd"
+  },
+  {
+    "path": "src/compiler/runtime.mjs",
+    "blobSha": "ba5950d6c11f05a7dcd000b2658304052f76f7c2",
+    "utf8Bytes": 123597,
+    "sha256": "62e6dc0578ef64a30bae9c96e6ac092f9ee6569339bcef4a015a49d0f402400e"
+  },
+  {
+    "path": "src/compiler/compact.mjs",
+    "blobSha": "185bf8a560cc203dddb2fdb15f5ea31266bf06b6",
+    "utf8Bytes": 33149,
+    "sha256": "318dcffdcdee543478d87ba130f390f75ff2afbffcce633275bbd28c1270fa23"
+  },
+  {
+    "path": "src/compiler/compact-platforms.mjs",
+    "blobSha": "36f18ee78fb2c2f3bbe3c2a90e7e444d85a33b62",
+    "utf8Bytes": 13675,
+    "sha256": "f954604b0c2f844ac7130d97e685ca62f28d65f79e264436bd5e64e9620f8662"
+  },
+  {
+    "path": "src/compiler/extended-platforms.mjs",
+    "blobSha": "50ce8724b706915ef1300faf06d7b4b4665eb355",
+    "utf8Bytes": 8475,
+    "sha256": "197a8a25b7596660d6c3221ce9b78d986d2ae35758ec17377cc349792b8272ba"
+  },
+  {
+    "path": "src/compiler/sdk-platform.mjs",
+    "blobSha": "8927b69571cfef12ffe70c610bad2d6488c486dd",
+    "utf8Bytes": 4306,
+    "sha256": "7a115271d481174e6b73bd0358b3e76a1c14029751292355b7377f576420c1fe"
+  },
+  {
+    "path": "src/compiler/freestanding-platforms.mjs",
+    "blobSha": "33e27702d470478d86b0ff5291356ee7c276cbd4",
+    "utf8Bytes": 3263,
+    "sha256": "8f9708d78bce238327ce3f2d2d510739f49b76c5a750ef4c307380b925a53484"
+  },
+  {
+    "path": "src/compiler/sdk-boards.json",
+    "blobSha": "0ca2f259fc102eba3119e2111912bd8df465467a",
+    "utf8Bytes": 8125,
+    "sha256": "ed8d7f0e1059b1bf1c8daaeefe1c6e4b57f060bea3f65af1ac6ba4a5452ba40d"
+  },
+  {
+    "path": "src/compiler-target-catalog.mjs",
+    "blobSha": "ed69c77da6a5f059e7b37423bc95ef8051c3288e",
+    "utf8Bytes": 5978,
+    "sha256": "0fcb2554da38a1e803d1be886544e8639fc5ba22743d72670b79caebcecd554c"
+  },
+  {
+    "path": "src/detokenize.mjs",
+    "blobSha": "f6f77d7edbb3a75092961d12e1e91877464fe7d4",
+    "utf8Bytes": 7358,
+    "sha256": "e6ddb4c096df9039f361c4893da36b9784496851c792cfa1e2b56aa4c9d808de"
+  },
+  {
+    "path": "src/file-source.mjs",
+    "blobSha": "b7c737437b21e5957f31da1bfd65f8ee0696f54b",
+    "utf8Bytes": 2267,
+    "sha256": "57afeb292687aafb655a5b1ab520e00c5db075daffb0132d509b3ed80771d4b7"
+  },
+  {
+    "path": "tests/compiler-block-if-continuation-cases.mjs",
+    "ref": "b68396a880741700b1f520ed9d7b8f9ce564d837",
+    "blobSha": "a58e5c73e4ea985b419a3722495abcfadf64952b",
+    "sha256": "877ff84f64a749442e0cd01ac96d9b7325962876684ba563a37774cec110e862"
+  },
+  {
+    "path": "tests/compiler-block-if-continuation-core.test.mjs",
+    "ref": "a073c9f0cafae292c4497e043d8f0426262aa6c3",
+    "blobSha": "ada238eea0f7ce30726012b2e08587f11a6b6677",
+    "sha256": "8db7d782479cd61e0df587c6f964bec0512fb2693245933ef415f245c70d066d"
+  }
+]

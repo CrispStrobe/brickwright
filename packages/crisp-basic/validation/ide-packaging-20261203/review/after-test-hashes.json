@@ -1,0 +1,16 @@
+{
+  "base": "69d12f82f779d715c9bb07a19ce2451527261366",
+  "candidateSource": "copied exact reviewed root source files, tests remain unchanged from failing run",
+  "inputs": {
+    "src/bundle-ide.mjs": "ba3c762aac9f6f4ae3bdf21a4b9b14da3f52401a32f29fa3605c05cd746ababf",
+    "src/bundle-sdl.mjs": "4348bbf876e2942f5c54e45d96640100755c48ff28a2d1374ad545f12241762b",
+    "src/sdl-app-zip.mjs": "ad2495882616d59b2dd15b34b5e9346a3116983efd6aa553e6aa0025e47d9067",
+    "tests/ide-bundle-integrity.test.mjs": "cdb72149249c57e462e41e42a42f7df5f6c0305ec4c611c12e6706d15ee54805",
+    "tests/sdl-package-namespace.test.mjs": "bf0366d564756cab6078358de40b1e3c7adcde9e51b3e90750a4762199a57eda"
+  },
+  "testResult": {
+    "passed": 14,
+    "failed": 0,
+    "skipped": 0
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "status": "workflow-output-shortened",
+  "checkoutEvidence": {
+    "archive": "../hosted-first-head/original-failure-evidence.tar.xz",
+    "member": "linux-x64-failure.log",
+    "sha256": "42db3f66036c4eb8038766227e3f2f3800e14eb28289ccf47617c838b8ee20aa",
+    "exactLogLine": "2026-12-03T17:02:52.1590857Z Working directory is '/home/runner/work/crispbasic/crispbasic'"
+  },
+  "calculation": "The unchanged SDLIDE command is reconstructed from the observed hosted checkout root, selected workflow output path, six-character private mkdtemp suffix, and fixed generated document name. XXXXXX is a length-preserving placeholder; these hypothetical hosted commands were not executed.",
+  "paths": [
+    {
+      "workflowOutput": ".build/ide-package-interaction",
+      "reconstructedRunArgument": "\"/home/runner/work/crispbasic/crispbasic/.build/ide-package-interaction/private extraction/crispbasic-sdl-XXXXXX/runtime/lib/../bbcsdl\" \"/home/runner/work/crispbasic/crispbasic/.build/ide-package-interaction/isolated user data/tmp/program with spaces.bas.tmp\" ;",
+      "argumentBytes": 261,
+      "first259Bytes": "\"/home/runner/work/crispbasic/crispbasic/.build/ide-package-interaction/private extraction/crispbasic-sdl-XXXXXX/runtime/lib/../bbcsdl\" \"/home/runner/work/crispbasic/crispbasic/.build/ide-package-interaction/isolated user data/tmp/program with spaces.bas.tmp\"",
+      "prefixSyntaxOnly": {
+        "status": 0,
+        "stderr": ""
+      },
+      "asynchronousSemicolonRetained": false
+    },
+    {
+      "workflowOutput": ".build/ide-gui",
+      "reconstructedRunArgument": "\"/home/runner/work/crispbasic/crispbasic/.build/ide-gui/private extraction/crispbasic-sdl-XXXXXX/runtime/lib/../bbcsdl\" \"/home/runner/work/crispbasic/crispbasic/.build/ide-gui/isolated user data/tmp/program with spaces.bas.tmp\" ;",
+      "argumentBytes": 229,
+      "first259Bytes": "\"/home/runner/work/crispbasic/crispbasic/.build/ide-gui/private extraction/crispbasic-sdl-XXXXXX/runtime/lib/../bbcsdl\" \"/home/runner/work/crispbasic/crispbasic/.build/ide-gui/isolated user data/tmp/program with spaces.bas.tmp\" ;",
+      "prefixSyntaxOnly": {
+        "status": 0,
+        "stderr": ""
+      },
+      "asynchronousSemicolonRetained": true
+    }
+  ],
+  "beforeImplication": "261 bytes exceed the259-byte copy. The prefix retains both quotes but loses the trailing space and semicolon that the runtime would convert to an asynchronous ampersand. Unlike the observed local269-byte failure, a shell syntax error is not inferred for this hosted prefix.",
+  "afterImplication": "The shorter selected output produces229 bytes, preserving the complete Run argument. The same directory is uploaded as evidence.",
+  "hostedResultBoundary": "The first-head hosted GUI workflow step was skipped after an earlier native lifecycle failure. This analysis predicts a concrete length problem; it does not claim that a hosted GUI launch failed or that the revised hosted GUI step has passed.",
+  "workflow": {
+    "path": ".github/workflows/sdl-bundles.yml",
+    "beforeSha256": "c7092732e6f02e3f9c9552951c7fc54a4e1e095f5c435e906402705c453b03a6",
+    "afterSha256": "13fa1e2c890303fe1ac540e25f70fc95781fb48e79a4a875f3fd8128083ff88a",
+    "onlyChange": "Both occurrences of .build/ide-package-interaction changed to .build/ide-gui: verifier output and artifact upload. No gate, dependency, timeout or test assertion changed."
+  },
+  "workflowContracts": "../validation/workflow-kernel-fix-path.tap"
+}

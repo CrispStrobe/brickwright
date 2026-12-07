@@ -31,7 +31,7 @@ def archive(destination, files):
             z.writestr(item, data)
 
 
-def project_files(source, board):
+def project_files(source, board, debug_lines=False):
     native = lambda p: f"P{'ABC'[p // 16]}{p % 16}" if board['id'] == 'stm32' else str(p)
     cases = "\n".join(f"    case {p}: return {native(p)};" for p in board['inputPins'])
     profile = ("// SPDX-License-Identifier: BSD-3-Clause\n"
@@ -41,10 +41,14 @@ def project_files(source, board):
     flags = ["-fno-strict-aliasing", "-ffunction-sections", "-fdata-sections"]
     if board['id'].startswith('esp32'):
         flags += ["-DARDUINO_USB_CDC_ON_BOOT=0"]
-    # STM32's newlib-nano needs floating output, but BASIC INPUT uses our own
-    # parser. Forcing the unused scanf engine wastes several KiB of 64-KiB flash.
-    if board['id'] == 'stm32':
+    # These SDKs link newlib-nano. BASIC's number formatting needs its
+    # opt-in floating output, while INPUT uses CrispBASIC's own parser.
+    if board['id'] in ('stm32', 'microbit-v2'):
         flags += ["-Wl,-u,_printf_float"]
+    # A DWARF line table for source debugging. -g adds debug sections only;
+    # the flashed image is unchanged.
+    if debug_lines:
+        flags += ["-g"]
     config = ("[platformio]\ndefault_envs = crispbasic\n\n[env:crispbasic]\n"
               f"platform = {board['platform']}\nboard = {board['board']}\nframework = arduino\n"
               "extra_scripts = post:capture.py\n"
@@ -171,6 +175,7 @@ def main():
     p.add_argument('--platformio', default=os.environ.get('PLATFORMIO', 'pio'))
     p.add_argument('--timeout-ms', type=int, default=600000)
     p.add_argument('--emit-project', action='store_true')
+    p.add_argument('--debug-lines', action='store_true', help='build with -g for a DWARF line table')
     args = p.parse_args()
     if not 1 <= args.timeout_ms <= 3600000: p.error('timeout must be in 1..3600000 milliseconds')
     source, output = args.source.resolve(), args.output.resolve()
@@ -185,7 +190,7 @@ def main():
     commands, resources = [], None
     with tempfile.TemporaryDirectory(prefix='.crispbasic-sdk-', dir=output.parent) as temporary:
         work = Path(temporary)
-        files = project_files(source, board)
+        files = project_files(source, board, args.debug_lines)
         for name, data in files.items():
             item = work / name; item.parent.mkdir(parents=True, exist_ok=True); item.write_bytes(data)
         project = work / 'project.zip'; archive(project, files)

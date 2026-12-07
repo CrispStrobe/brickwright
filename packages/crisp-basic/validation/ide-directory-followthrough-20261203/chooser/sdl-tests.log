@@ -1,0 +1,32 @@
+✔ SDL asset paths reject traversal, absolute paths, controls and empty segments (2.226033ms)
+✔ full SDL source/bundle bytes: graphics draw and pixel readback (983.685602ms)
+✔ full SDL source/bundle bytes: sound and envelope through real SDL audio queue (988.49836ms)
+✔ full SDL source/bundle bytes: EVAL raw memory and native SDL system call (637.769863ms)
+✔ full SDL source/bundle bytes: ON ERROR trap keeps batch lifetime (596.94824ms)
+✔ full SDL source/bundle bytes: interactive-state APIs and VDU bytes (545.739476ms)
+✔ full SDL source/bundle bytes: relative external file write and read (647.881026ms)
+✔ full SDL source/bundle bytes: QUIT preserves exit code (388.881056ms)
+✔ full SDL source/bundle bytes: linux-x64 inline assembly and USR execution (404.354772ms)
+✔ full SDL embeds application resources accessed through @dir$ (282.344793ms)
+✔ direct source runner preserves original @dir$ and matches the bundle (599.086382ms)
+✔ full SDL packaging rejects duplicate assets and overwriting an input (77.55748ms)
+✔ full SDL consumes launch overrides before an IDE starts a child program (479.305778ms)
+✔ full SDL retains the parent batch lifetime after clearing overrides: ordinary END (206.285525ms)
+✔ full SDL retains the parent batch lifetime after clearing overrides: caught error END (196.879248ms)
+✔ direct full SDL preserves tokenized UTF-8/C1/Latin-1 bytes, original resources and caller cwd (498.695843ms)
+✔ direct full SDL retains original tokenized error record 0 and caught-END lifetime (832.595667ms)
+✔ direct full SDL retains original tokenized error record 400 and caught-END lifetime (601.004314ms)
+✔ native SDL replay preserves empty (457.216526ms)
+✔ native SDL replay preserves all octets in valid user-glyph commands (419.725817ms)
+✔ native SDL replay preserves NUL, high bytes and CR/LF (591.750486ms)
+✔ native SDL replay preserves unfinished plot command (676.252042ms)
+✔ native SDL binary reader matches independent drawing POINT and TINT observations (1190.02172ms)
+✔ native default hold forwards cancellation and removes its extracted runtime (349.332667ms)
+ℹ tests 24
+ℹ suites 0
+ℹ pass 24
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6332.798999

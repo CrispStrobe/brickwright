@@ -122,8 +122,9 @@ Open `checksum-browser/app.html` directly in Chromium. The application runs in
 a worker. The page displays its output, errors and final status, including while
 disconnected. **Stop** terminates the current worker and **Run again** starts
 with fresh memory and an empty working directory. Standard input supplies EOF.
-The host uses Emscripten's in-memory filesystem. Browser compilation of edited
-Pascal and integration with the Code tab remain separate work.
+The host uses Emscripten's in-memory filesystem. Edited Pascal is translated in
+the browser by the offline editor and the Code tab below; this browser-Wasm
+application export is not yet a Code-tab action.
 
 The ZIP includes the executable `app.wasm`, the matching JavaScript runtime
 embedded with that binary in `app.html`, the authored source, generated C,
@@ -203,7 +204,8 @@ downloads projects through the UI, compares the generated C with the native
 translator's recorded hashes, builds the extracted projects using Clang and
 compares their output. On success the workflow uploads the portable editor
 ZIP, a downloaded C project and the replay receipt as `pascual-browser-translator`.
-The portable editor is independent of Brickwright's Code tab.
+The Code tab runs the same admitted editor build; see
+[Export from the Code tab](#export-from-the-code-tab).
 
 ### Wasm compiler regression
 
@@ -243,3 +245,40 @@ created a fresh downloadable project.
 Two independent builds of the portable editor under different directory names
 produced the same ZIP. These identities correspond to native Clang 19.1.7,
 Emscripten 4.0.23 and the source and dependency pins in this recipe.
+
+## Export from the Code tab
+
+In Code, open or write Pascal, then choose **Export desktop C project · Pascual**
+from the download (↓) menu. That menu lists **Save** (the editable `.pas` file)
+first. The export translates the text the project stores, including CRLF line
+endings, and downloads `<project title>-pascual-c.zip`. Extract it on Linux
+and run `make CC=clang`, then `./app`. The status panel shows the source
+SHA-256, the Pascual, CrispLib and translator Wasm pins and the build command.
+Inside the ZIP, `manifest.json` repeats these with the `desktop-c` target and
+every member's hash. The licences ship beside the sources.
+
+[`pascual-translator.lock.json`](../../../pascual-translator.lock.json) admits the portable
+editor ZIP listed above, from the qualifying CI run. The ZIP is kept in
+`docs/receipts/pascual-translator-20261205/`.
+`npm run package:pascual-translator` unpacks the seven worker inputs of its
+`compiler.html` unchanged into `overlay/scratch-gui/static/pascual-translator/`
+and regenerates the GUI pins; `npm run package:pascual-translator:check`
+verifies tree, pins and archive. Before starting a worker, the Code tab checks
+each member's size and SHA-256 and the translator identity against those pins.
+A missing, truncated, corrupted or mismatched package is refused with the
+member named. It then builds the editor's worker from the same bytes and posts
+the same message. The downloaded ZIP is the editor's ZIP for the same source.
+Translation makes no compiler-service request; the package is read once per
+page from the app's own origin. Diagnostics become `main.pas:LINE:COL: message`
+with the authored line quoted. Editing the source or Stop cancels a running
+translation.
+
+`test/pascual-code-export.test.mjs` runs the packaged worker script under Node
+for the six replayed sources and the four recorded diagnostics. With
+`BW_PASCUAL_NATIVE_BUILD=1` it also builds and runs four exported projects.
+`scripts/verify-code-pascual-export.mjs <build> --results DIR` drives an
+assembled GUI build in Chromium. It aborts requests to every other host, opens
+each source through Code's file picker and clicks the export action. The edited
+checksum is typed in the editor and exported offline. Each extracted download
+is rebuilt and run.
+

@@ -35,13 +35,29 @@ export const compilerProfiles = [
 const graphicsFiles = new Map([
     ['readback', 11], ['keyboard', 3], ['mouse', 4], ['timing', 3], ['sound', 1],
     ['cancel-get', 2], ['cancel-wait', 2], ['cancel-point', 7], ['cancel-tint', 7], ['cancel-sound', 2],
-    ['escape-inkey', 2]
+    ['escape-inkey', 2], ['escape-disabled', 1], ['system-flags', 2], ['function-key', 1], ['escape-trapped', 2],
+    ['event-time', 2], ['event-mouse', 4], ['event-close', 2], ['event-move', 2], ['event-sys', 1]
 ].map(([name, line]) => [`examples/compiler/interactive-${name}.bas`, line]));
+// These source fixtures exercise an explicitly linked SDK. Without the
+// provider, the compiler and both reference interpreters stop at the first call.
+const sortProviderFixtures = new Set([
+    'file:validation/crisplib-sort-20261205/scalar.bas',
+    'file:validation/crisplib-sort-20261205/rich-errors.bas'
+]);
 const compilerRefusals = new Map([
+    ...[...sortProviderFixtures].map(id => [id, {code: 'undefined-procedure', line: 1, token: 'undefined FNclsortafter'}]),
     ['interpreter:fixed line input and byte input', {code: 'unsupported-graphics-target', line: 3, token: 'graphics host'}],
     ...[...graphicsFiles].map(([filename, line]) => [`file:${filename}`,
-        {code: 'unsupported-graphics-target', line, token: 'graphics host'}])
+        {code: 'unsupported-graphics-target', line, token: 'graphics host'}]),
+    // Revision-5 OS commands: native programs read host values locally, so
+    // the first native refusal is the filesystem command without file I/O;
+    // board targets stop at the first host value, which needs the graphics host.
+    ['file:examples/compiler/interactive-os-commands.bas', {
+        native: {code: 'unsupported-os-command', line: 24, token: 'needs hosted file I/O'},
+        other: {code: 'unsupported-graphics-target', line: 2, token: 'graphics host'}}]
 ]);
+// The one SDL fixture whose refusal differs between the native and board profiles.
+graphicsFiles.set('examples/compiler/interactive-os-commands.bas', 2);
 const pinFiles = new Set([
     ...['8051', 'esp8266', 'microbit-breakout', 'microbit', 'nano', 'pico', 'stc15', 'stm32']
         .map(name => `examples/board-targets/${name}.bas`),
@@ -85,7 +101,8 @@ export async function discoverCorpus(directory = root) {
 }
 
 export function compileFixture(fixture, profile) {
-    const expected = compilerRefusals.get(fixture.id);
+    const reviewed = compilerRefusals.get(fixture.id);
+    const expected = reviewed?.native ? (profile.target === 'native' ? reviewed.native : reviewed.other) : reviewed;
     let generated;
     try {
         generated = compileSource(fixture.source, {...profile, filename: fixture.filename});
@@ -104,8 +121,12 @@ export function compileFixture(fixture, profile) {
 }
 
 function expectedOutcome(fixture, backend) {
+    if (sortProviderFixtures.has(fixture.id)) return {status: 'error', code: 29, line: 1};
     if (fixture.id === 'file:examples/runtime-error.bas') return {status: 'error', code: 18, line: 4};
-    if (fixture.id === 'file:examples/compiler/overflow.bas' && backend === 'binary64')
+    // Both the native BBCSDL interpreter and the native C99 profile use binary64 on ARM.
+    const usesBinary64 = backend === 'binary64' || (backend === 'native' &&
+        (process.arch === 'arm' || process.arch === 'arm64'));
+    if (fixture.id === 'file:examples/compiler/overflow.bas' && usesBinary64)
         return {status: 'error', code: 20, line: 3};
     if (fixture.id === 'file:examples/cad-robot/source.bas')
         return {status: 'error', simulationCode: 'floating-input', line: 21};

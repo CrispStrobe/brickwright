@@ -38,6 +38,9 @@ const ROOT = path.resolve(import.meta.dirname, '..');
  * UI rather than tweaking a selector.
  */
 const KNOWN_UNWIRED = {
+    'verify-code-esp8266-basic.mjs': 'Manual Code Run, Green Flag and Controller UART qualification. Requires the open-runtime Xtensa compiler endpoint. See services/pybadge-crispbasic/README.md for the invocation.',
+    'verify-code-avr-basic.mjs': 'Manual Code Run and green flag check on Nano, Mega and ATmega168P, including capacity refusals. Requires an editor configured for the binary64 AVR GCC compiler service. See services/pybadge-crispbasic/README.md for the invocation.',
+    'verify-calliope-basic-firmware.mjs': 'Manual firmware qualification. Requires ARM GNU GCC, binutils, newlib-nano and the pinned LabWired assets. See the Calliope section of docs/WORKBENCH-OWNER-ROADMAP.md.',
     'verify-machine-video-boot.mjs': 'manual/local: launches the real ELKS lesson and verifies video and '
         + 'fullscreen in the built GUI. It downloads the pinned floppy unless ELKS_IMG points to a local copy. '
         + 'Run `node scripts/verify-machine-video-boot.mjs` after building the GUI.',
@@ -109,6 +112,18 @@ const KNOWN_UNWIRED = {
         + "Evidence: docs/WORKBENCH-OWNER-ROADMAP.md:129,132. "
         + "The cited record documents the local probe scope or historical run; no hosted/current-browser qualification was observed for this script in this audit. "
         + "Run `node scripts/verify-code-language-readback.mjs <served-editor-url>`.",
+    'verify-code-riscv-basic.mjs': 'manual/local: CrispBASIC RISC-V examples and Controller execution. '
+        + 'Requires assembled editor, Chromium and the hosted RISC-V toolchain. '
+        + 'Run `node scripts/verify-code-riscv-basic.mjs <served-editor-url>`.',
+    'verify-code-calliope-basic.mjs': 'manual/local: Calliope mini 1.x BASIC Run, UART echo, P3, machine switch and firmware target rejection. '
+        + 'Requires a LabWired editor build configured with the Calliope compiler and its ARM GNU toolchain. '
+        + 'Run `node scripts/verify-code-calliope-basic.mjs <served-editor-url> <compiler-url>`.',
+    'verify-code-pybadge-basic.mjs': 'manual/local: BASIC source and PyBadge simulator with the configured compiler. '
+        + 'Requires assembled editor, Chromium, LabWired assets and the PyBadge compiler. '
+        + 'Run `node scripts/verify-code-pybadge-basic.mjs <served-editor-url> <compiler-url>`.',
+    'verify-crispbasic-pybadge-firmware.mjs': 'manual/local: PyBadge SDK firmware and simulated board behavior. '
+        + 'Requires the pinned production LabWired assets and the PyBadge SDK toolchain. '
+        + 'Run `node scripts/verify-crispbasic-pybadge-firmware.mjs <output-directory>`.',
     'verify-code-machine-choices.mjs': "manual/local: on-demand CP1/CARDIAC tabs and the live hosted RISC-V GCC compile/run route. "
         + "Requires served editor, Chromium and a reachable hosted compiler; this is not an offline compiler fixture. "
         + "Evidence: introduced by dc7042973689084e5e43571ac5fe272234512fec; hosted response and UART assertions remain in the script. "

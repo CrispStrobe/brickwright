@@ -1,0 +1,231 @@
+// SPDX-License-Identifier: BSD-3-Clause
+import assert from 'node:assert/strict';
+
+function verifyMenuColours(bitmap, {label, bounds, foreground, background, minimumBackground}) {
+    const dataOffset = bitmap.readUInt32LE(10);
+    const width = bitmap.readInt32LE(18);
+    const height = bitmap.readInt32LE(22);
+    const [left, top, right, bottom] = bounds;
+    assert.ok(width >= right && height >= bottom && bitmap.readUInt16LE(28) === 24,
+        'Expected a 24-bit File menu screenshot');
+    const stride = (width * 3 + 3) & ~3;
+    let foregroundPixels = 0, backgroundPixels = 0;
+    for (let y = top; y < bottom; y++) {
+        for (let x = left; x < right; x++) {
+            const pixel = dataOffset + (height - 1 - y) * stride + x * 3;
+            const colour = bitmap.readUIntLE(pixel, 3);
+            if (colour === foreground) foregroundPixels++;
+            if (colour === background) backgroundPixels++;
+        }
+    }
+    assert.ok(foregroundPixels >= 8 && backgroundPixels >= minimumBackground,
+        `Expected legible ${label} (text pixels: ${foregroundPixels}, background pixels: ${backgroundPixels})`);
+}
+
+export function verifyFileMenuColours(bitmap, dark) {
+    const theme = dark ? 'dark' : 'light';
+    // The pinned font and preview scale place New and disabled Save here.
+    for (const [label, top, bottom, foreground] of [
+        ['New', 32, 50, dark ? 0xffffff : 0x000000],
+        ['Save', 70, 87, dark ? 0xb8b8b8 : 0x686868],
+    ]) {
+        verifyMenuColours(bitmap, {label: `${theme} File menu ${label}`, bounds: [34, top, 90, bottom],
+            foreground, background: dark ? 0x404040 : 0xf0f0f0, minimumBackground: 450});
+    }
+}
+
+export function verifyFileMenuHoverColours(title, row, dark) {
+    const theme = dark ? 'dark' : 'light';
+    const foreground = dark ? 0xffffff : 0x001f3f;
+    const background = dark ? 0x407f7f : 0x80ffff;
+    verifyMenuColours(title, {label: `${theme} hovered File title`, bounds: [4, 5, 39, 23],
+        foreground, background, minimumBackground: 300});
+    verifyMenuColours(row, {label: `${theme} highlighted New row`, bounds: [34, 32, 90, 50],
+        foreground, background, minimumBackground: 450});
+}
+
+export const uiInput = `CASE probeStage% OF
+WHEN 0:
+IF a%(0)=0 THEN
+probeSample%+=1
+IF probeSample%=20 THEN
+OSCLI "SCREENSAVE light-title-hover.bmp"
+PROCprobeEvent(&401,17,9,""):probeStage%=1:probeSample%=0
+ENDIF
+ENDIF
+WHEN 1:
+IF a%(0)=4 THEN
+probeSample%+=1
+IF probeSample%=1 THEN OSCLI "SCREENSAVE light-file-menu.bmp"
+IF probeSample%=8 THEN OSCLI "SCREENSAVE light-row-hover.bmp":PROCprobeEvent(&300,27,0,""):probeStage%=2
+ENDIF
+WHEN 2:
+IF a%(0)=0 THEN PROCprobeEvent(&401,193,9,""):probeStage%=3
+WHEN 3:
+IF a%(0)=4 THEN PROCprobeEvent(&303,0,0,"d"):probeStage%=4:probeSample%=0
+WHEN 4:
+IF a%(0)=0 THEN
+probeSample%+=1
+IF probeSample%=1 THEN OSCLI "SCREENSAVE dark-mode.bmp"
+IF probeSample%=20 THEN
+OSCLI "SCREENSAVE dark-title-hover.bmp"
+PROCprobeEvent(&401,17,9,""):probeStage%=5:probeSample%=0
+ENDIF
+ENDIF
+WHEN 5:
+IF a%(0)=4 THEN
+probeSample%+=1
+IF probeSample%=1 THEN OSCLI "SCREENSAVE dark-file-menu.bmp"
+IF probeSample%=8 THEN OSCLI "SCREENSAVE dark-row-hover.bmp":PROCprobeEvent(&300,27,0,""):probeStage%=6
+ENDIF
+WHEN 6:
+IF a%(0)=1 THEN
+OSCLI "SCREENSAVE keyword-tooltip.bmp"
+PROCprobeEvent(&300,&4000004F,0,"")
+probeStage%=7
+ENDIF
+WHEN 7:
+IF a%(0)=0 THEN PROCprobeEvent(&100,0,0,""):probeStage%=8
+ENDCASE`;
+
+const sdlideMenus = [['File', 17], ['Edit', 62], ['Utilities', 121], ['Options', 193], ['Run', 251], ['Help', 302]];
+const menuTrials = 5;
+
+export const menuTimingSetup = `DIM menuX%(${sdlideMenus.length - 1})
+menuX%()=${sdlideMenus.map(([, x]) => x).join(',')}
+menuTimingFile%=OPENOUT("menu-timing.csv")`;
+
+export const checkHiddenCocoa = `LOCAL probeDriver%%, probeFlags%
+SYS "SDL_GetCurrentVideoDriver" TO probeDriver%%
+IF probeDriver%%=0 THEN ERROR 254,"Missing SDL video driver"
+IF $$probeDriver%%<>"cocoa" THEN ERROR 254,"Expected the Cocoa SDL video driver"
+SYS "SDL_GetWindowFlags",@hwnd% TO probeFlags%
+IF (probeFlags% AND &C)<>&8 THEN ERROR 254,"Expected a hidden SDL window"
+`;
+
+export const menuTimingInput = (readyFile, hiddenCocoa, profile) => `CASE probeStage% OF
+WHEN 0:
+IF a%(0)=0 THEN
+IF probeSample%=0 THEN
+SYS "access","${readyFile}",0 TO probeFile%
+IF probeFile% THEN ENDPROC
+ENDIF
+${hiddenCocoa ? checkHiddenCocoa : ''}PROCprobeEvent(&401,menuX%(probeSample% MOD ${sdlideMenus.length}),9,"")
+probeStage%=1
+ENDIF
+WHEN 1:
+IF a%(0)=4 THEN
+SYS "SDL_GetPerformanceCounter" TO probeStop%%
+SYS "SDL_GetPerformanceFrequency" TO probeFrequency%%
+BPUT#menuTimingFile%,STR$(1000*(probeStop%%-probeStart%%)/probeFrequency%%)+CHR$10;
+probeSample%+=1
+PROCprobeEvent(&300,27,0,"")
+probeStage%=2
+ENDIF
+WHEN 2:
+IF a%(0)=0 THEN
+IF probeSample%<${sdlideMenus.length * menuTrials} THEN probeStage%=0:ENDPROC
+CLOSE#menuTimingFile%
+${profile ? 'PROCprobeReport\n' : ''}PROCprobeEvent(&100,0,0,"")
+probeStage%=3
+ENDIF
+ENDCASE`;
+
+export function summarizeMenuTimes(csv) {
+    const samples = csv.trim().split('\n').map(Number);
+    assert.equal(samples.length, sdlideMenus.length * menuTrials, 'Expected one timing per menu on each pass');
+    assert.ok(samples.every(ms => Number.isFinite(ms) && ms > 0), 'Expected positive menu timings');
+    return Object.fromEntries(sdlideMenus.map(([name], index) => {
+        const timesMs = samples.filter((_, n) => n % sdlideMenus.length === index);
+        const sorted = timesMs.toSorted((a, b) => a - b);
+        return [name, {timesMs, medianMs: sorted[Math.floor(sorted.length / 2)], maxMs: sorted.at(-1)}];
+    }));
+}
+
+// Provide the pointer position for the File title, its first row and the
+// PRINT tooltip. The dummy driver has no hardware pointer to query.
+export const uiMouse = `WHEN 5:
+CASE probeStage% OF
+WHEN 0,4: r%(0)=34:r%(1)=2*(@vdu%!212-9):r%(2)=0
+WHEN 1,5:
+IF probeSample%>1 THEN r%(0)=80:r%(1)=2*(@vdu%!212-39):r%(2)=0 ELSE r%(0)=34:r%(1)=2*(@vdu%!212-9):r%(2)=0
+WHEN 6: r%(0)=170:r%(1)=1012:r%(2)=0
+OTHERWISE: MOUSE r%(0),r%(1),r%(2)
+ENDCASE
+rc%=3`;
+
+// The first Run goes through SDLIDE's usual asynchronous child command.
+// Keep its private interpreter non-executable until just before the retry.
+export const recoverySetup = 'probeStage%=50:recoveryDue%=0';
+export const recoveryInput = `CASE probeStage% OF
+WHEN 50:
+IF a%(0)=0 THEN
+SYS "chmod", @lib$+"../bbcsdl", &180 TO recoveryResult%
+IF recoveryResult% THEN ERROR 254,"Cannot disable the preview child interpreter"
+PROCprobeEvent(&401,251,9,""):probeStage%=51
+ENDIF
+ENDPROC
+WHEN 51:
+IF a%(0)=4 THEN PROCprobeEvent(&303,0,0,"r"):probeStage%=52:recoveryDue%=TIME+25
+ENDPROC
+WHEN 52:
+IF TIME>=recoveryDue% THEN
+OSCLI "SCREENSAVE first-run-alert.bmp"
+PROCprobeEvent(&300,13,0,""):probeStage%=53:recoveryDue%=TIME+20
+ENDIF
+ENDPROC
+WHEN 53:
+IF a%(0)=0 AND TIME>=recoveryDue% THEN probeStage%=0
+ENDPROC
+ENDCASE`;
+export const recoveryRetry = `probeFile%=OPENIN("chained.bmp")
+IF probeFile% CLOSE#probeFile%:ERROR 254,"First Run unexpectedly reached the child program"
+SYS "chmod", @lib$+"../bbcsdl", &1C0 TO recoveryResult%
+IF recoveryResult% THEN ERROR 254,"Cannot restore the preview child interpreter"
+`;
+
+// The standard preview opens a 960×600 display. Click the File name field
+// in the centred Load File dialog.
+export const chooserFilename = 'chooser file.bbc';
+export const chooserRemark = ' loaded from the chooser';
+export const chooserSetup = 'probeStage%=60:chooserDue%=0';
+export const chooserInput = `IF TIME<chooserDue% THEN IF probeStage%>=60 THEN ENDPROC
+CASE probeStage% OF
+WHEN 60:
+IF a%(0)=0 THEN PROCprobeEvent(&300,108,&C0,""):probeStage%=61:chooserDue%=TIME+25
+ENDPROC
+WHEN 61:
+PROCprobeEvent(&401,407,485,""):probeStage%=62:chooserDue%=TIME+18
+ENDPROC
+WHEN 62:
+PROCprobeEvent(&303,0,0,"${chooserFilename}"):probeStage%=63:chooserDue%=TIME+18
+ENDPROC
+WHEN 63:
+OSCLI "SCREENSAVE load-file.bmp"
+PROCprobeEvent(&300,13,0,""):probeStage%=64:chooserDue%=TIME+20
+ENDPROC
+WHEN 64:
+IF a%(0)=0 THEN probeStage%=0
+ENDPROC
+ENDCASE`;
+
+// Open Utilities and invoke its first add-in by its menu accelerator.
+export const addinInput = readyFile => `CASE probeStage% OF
+WHEN 0:
+IF a%(0)=0 THEN PROCprobeEvent(&401,121,9,""):probeStage%=1
+WHEN 1:
+IF a%(0)=4 THEN
+OSCLI "SCREENSAVE utilities.bmp"
+PROCprobeEvent(&303,0,0,"1"):probeStage%=2
+ENDIF
+WHEN 2:
+IF a%(0)=0 THEN
+SYS "access","${readyFile}",0 TO probeFile%
+IF probeFile%=0 THEN PROCprobeEvent(&401,17,9,""):probeStage%=3
+ENDIF
+WHEN 3:
+IF a%(0)=4 THEN
+OSCLI "SCREENSAVE addin-quit.bmp"
+PROCprobeEvent(&303,0,0,"x"):probeStage%=4
+ENDIF
+ENDCASE`;

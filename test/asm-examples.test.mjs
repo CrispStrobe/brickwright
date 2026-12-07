@@ -124,7 +124,8 @@ test('the tab offers them, and does not eat what you typed', () => {
     const src = readFileSync(
         join(REPO, 'overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx'),
         'utf8');
-    assert.match(src, /const asmStarters = .*this\._asmExamples\(\)\.map/);
+    // The gallery offers each listed machine's starters, not only the current target's.
+    assert.match(src, /const asmStarters = \[\];[\s\S]*?for \(const example of this\._asmExamples\(target\)\)/);
     assert.match(src, /return this\.loadAsmExample\(variant\.id\);/);
     assert.doesNotMatch(src, /bw-asm-examples-menu|renderAsmExamplePicker/);
     // Replacing a non-empty buffer without asking is how someone loses

@@ -64,7 +64,9 @@ function firmwarePanel () {
         const end = source.indexOf('\n    }', start);
         return source.slice(start, end + 6);
     }).join('\n');
-    const Panel = new Function(`return class { ${authored} };`)();
+    // onStop reads two module constants that name Code-owned boards.
+    const Panel = new Function('MICROBIT_V2_LABWIRED_BOARD', 'PYBADGE_UART_SIM',
+        `return class { ${authored} };`)('board:microbit-v2', 'pybadge-uart-sim');
     return Object.assign(new Panel(), {
         props: {vm: {}}, state: {kind: 'avr8js', ui: {phase: 'idle'}, firmwareName: null},
         firmwareInput: {click() {}}, _runnerOwnership: {release() {}},

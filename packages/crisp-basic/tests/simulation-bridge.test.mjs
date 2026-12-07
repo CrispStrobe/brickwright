@@ -364,7 +364,8 @@ test('late replies from a cancelled run cannot leak into the next run', async t 
     assert.deepEqual(disposed, [0, 1]);
 });
 
-test('timeout covers an uncooperative pending host promise', async t => {
+test('timeout covers an uncooperative pending host promise', {timeout: 10000}, async t => {
+    t.mock.timers.enable({apis: ['setTimeout']});
     let disposed = 0;
     const entered = deferred();
     const {host} = hostFor({
@@ -374,10 +375,12 @@ test('timeout covers an uncooperative pending host promise', async t => {
     const session = sessionFor(t, {timeoutMs: 300, simulation: {createHost: () => host}});
     const pending = session.run(scriptedSource([request()]));
     await entered.promise;
+    assert.equal(disposed, 0);
+    t.mock.timers.tick(300);
     const result = await pending;
     assert.equal(result.status, 'timeout');
     assert.equal(disposed, 1);
-    assert.ok(result.durationMs < 2000);
+    assert.equal(session.state, 'idle');
 });
 
 test('AbortSignal, reset and dispose all release an outstanding request', async t => {

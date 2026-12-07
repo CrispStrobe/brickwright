@@ -1,0 +1,3286 @@
+TAP version 13
+# Subtest: continued block IF / BBCSDL native: simple-0
+ok 1 - continued block IF / BBCSDL native: simple-0
+  ---
+  duration_ms: 1299.49006
+  type: 'test'
+  ...
+# Subtest: continued block IF / BBCSDL native: simple-1
+ok 2 - continued block IF / BBCSDL native: simple-1
+  ---
+  duration_ms: 747.865731
+  type: 'test'
+  ...
+# Subtest: continued block IF / BBCSDL native: nested-0-0
+ok 3 - continued block IF / BBCSDL native: nested-0-0
+  ---
+  duration_ms: 814.94589
+  type: 'test'
+  ...
+# Subtest: continued block IF / BBCSDL native: nested-0-1
+ok 4 - continued block IF / BBCSDL native: nested-0-1
+  ---
+  duration_ms: 823.08365
+  type: 'test'
+  ...
+# Subtest: continued block IF / BBCSDL native: nested-1-0
+ok 5 - continued block IF / BBCSDL native: nested-1-0
+  ---
+  duration_ms: 824.570928
+  type: 'test'
+  ...
+# Subtest: continued block IF / BBCSDL native: nested-1-1
+ok 6 - continued block IF / BBCSDL native: nested-1-1
+  ---
+  duration_ms: 756.798396
+  type: 'test'
+  ...
+# Subtest: continued block IF / BBCSDL native: continued-outer-0-0
+ok 7 - continued block IF / BBCSDL native: continued-outer-0-0
+  ---
+  duration_ms: 753.194055
+  type: 'test'
+  ...
+# Subtest: continued block IF / BBCSDL native: continued-outer-0-1
+ok 8 - continued block IF / BBCSDL native: continued-outer-0-1
+  ---
+  duration_ms: 668.53337
+  type: 'test'
+  ...
+# Subtest: continued block IF / BBCSDL native: continued-outer-1-0
+ok 9 - continued block IF / BBCSDL native: continued-outer-1-0
+  ---
+  duration_ms: 586.176705
+  type: 'test'
+  ...
+# Subtest: continued block IF / BBCSDL native: continued-outer-1-1
+ok 10 - continued block IF / BBCSDL native: continued-outer-1-1
+  ---
+  duration_ms: 745.346564
+  type: 'test'
+  ...
+# Subtest: continued block IF / BBCSDL native: three continued arguments preserve left-to-right effects
+ok 11 - continued block IF / BBCSDL native: three continued arguments preserve left-to-right effects
+  ---
+  duration_ms: 1091.276907
+  type: 'test'
+  ...
+# Subtest: continued block IF / BBCSDL native: array-reference search copies RETURN index back before entering the branch
+ok 12 - continued block IF / BBCSDL native: array-reference search copies RETURN index back before entering the branch
+  ---
+  duration_ms: 2044.986918
+  type: 'test'
+  ...
+# Subtest: continued block IF / BBCSDL native: RETURN string copyback completes before condition type failure
+ok 13 - continued block IF / BBCSDL native: RETURN string copyback completes before condition type failure
+  ---
+  duration_ms: 1069.707156
+  type: 'test'
+  ...
+# Subtest: continued block IF / BBCSDL native: recursive functions preserve continued block return paths
+ok 14 - continued block IF / BBCSDL native: recursive functions preserve continued block return paths
+  ---
+  duration_ms: 1503.134222
+  type: 'test'
+  ...
+# Subtest: continued block IF / BBCSDL native: blank numbered records preserve paired continuation and source identities
+ok 15 - continued block IF / BBCSDL native: blank numbered records preserve paired continuation and source identities
+  ---
+  duration_ms: 989.767004
+  type: 'test'
+  ...
+# Subtest: continued block IF / BBCSDL native: owned string condition preserves concatenation and comparison
+ok 16 - continued block IF / BBCSDL native: owned string condition preserves concatenation and comparison
+  ---
+  duration_ms: 1233.887861
+  type: 'test'
+  ...
+# Subtest: continued block IF / BBCSDL native: continued fractional conditions retain integer truth conversion
+ok 17 - continued block IF / BBCSDL native: continued fractional conditions retain integer truth conversion
+  ---
+  duration_ms: 1517.324435
+  type: 'test'
+  ...
+# Subtest: continued block IF / BBCSDL native: DIV error follows lookahead onto the continued record
+ok 18 - continued block IF / BBCSDL native: DIV error follows lookahead onto the continued record
+  ---
+  duration_ms: 1781.280076
+  type: 'test'
+  ...
+# Subtest: continued block IF / BBCSDL native: DIV error follows its continued operand record
+ok 19 - continued block IF / BBCSDL native: DIV error follows its continued operand record
+  ---
+  duration_ms: 1781.804669
+  type: 'test'
+  ...
+# Subtest: continued block IF / BBCSDL native: undefined first-record leaf fails before continuation lookahead
+ok 20 - continued block IF / BBCSDL native: undefined first-record leaf fails before continuation lookahead
+  ---
+  duration_ms: 1321.455316
+  type: 'test'
+  ...
+# Subtest: continued block IF / BBCSDL native: undefined continued leaf reports its own BASIC record
+ok 21 - continued block IF / BBCSDL native: undefined continued leaf reports its own BASIC record
+  ---
+  duration_ms: 1006.470664
+  type: 'test'
+  ...
+# Subtest: continued block IF / BBCSDL native: completed string condition reports the final physical record
+ok 22 - continued block IF / BBCSDL native: completed string condition reports the final physical record
+  ---
+  duration_ms: 933.327895
+  type: 'test'
+  ...
+# Subtest: continued block IF / BBCSDL native: complete builtin fails before subsequent continuation lookahead
+ok 23 - continued block IF / BBCSDL native: complete builtin fails before subsequent continuation lookahead
+  ---
+  duration_ms: 2192.789042
+  type: 'test'
+  ...
+# Subtest: continued block IF / BBCSDL native: builtin with continued argument reports that argument record
+ok 24 - continued block IF / BBCSDL native: builtin with continued argument reports that argument record
+  ---
+  duration_ms: 2038.457471
+  type: 'test'
+  ...
+# Subtest: continued block IF / BBCSDL native: first array bounds check precedes later continued argument effects
+ok 25 - continued block IF / BBCSDL native: first array bounds check precedes later continued argument effects
+  ---
+  duration_ms: 1028.742309
+  type: 'test'
+  ...
+# Subtest: continued block IF / BBCSDL native: later argument error preserves earlier argument effects
+ok 26 - continued block IF / BBCSDL native: later argument error preserves earlier argument effects
+  ---
+  duration_ms: 1166.128931
+  type: 'test'
+  ...
+# Subtest: continued block IF / BBCSDL native: called function error keeps its body BASIC record
+ok 27 - continued block IF / BBCSDL native: called function error keeps its body BASIC record
+  ---
+  duration_ms: 780.19771
+  type: 'test'
+  ...
+# Subtest: continued block IF / BBCSDL native: DIM expression remains permitted within a continued condition
+ok 28 - continued block IF / BBCSDL native: DIM expression remains permitted within a continued condition
+  ---
+  duration_ms: 1263.837763
+  type: 'test'
+  ...
+# Subtest: continued block IF / BBCSDL native: continued block condition composes with digit-leading structure members
+ok 29 - continued block IF / BBCSDL native: continued block condition composes with digit-leading structure members
+  ---
+  duration_ms: 1194.657193
+  type: 'test'
+  ...
+# Subtest: continued block IF / BBCSDL native: false outer block skips two complete continued nested blocks
+ok 30 - continued block IF / BBCSDL native: false outer block skips two complete continued nested blocks
+  ---
+  duration_ms: 740.627204
+  type: 'test'
+  ...
+# Subtest: continued block IF / BBCSDL native: condition may begin on the continuation record
+ok 31 - continued block IF / BBCSDL native: condition may begin on the continuation record
+  ---
+  duration_ms: 446.26682
+  type: 'test'
+  ...
+# Subtest: continued block IF / BBCSDL native: THEN alone on the final record starts the block
+ok 32 - continued block IF / BBCSDL native: THEN alone on the final record starts the block
+  ---
+  duration_ms: 410.847098
+  type: 'test'
+  ...
+# Subtest: continued block IF / BBCSDL native: an empty paired middle record preserves the condition
+ok 33 - continued block IF / BBCSDL native: an empty paired middle record preserves the condition
+  ---
+  duration_ms: 808.089537
+  type: 'test'
+  ...
+# Subtest: continued block IF / BBCSDL native: false outer block skips nested continued function effects
+ok 34 - continued block IF / BBCSDL native: false outer block skips nested continued function effects
+  ---
+  duration_ms: 1091.633885
+  type: 'test'
+  ...
+# Subtest: continued block IF / BBCSDL native: loop iterations choose the continued block once per iteration
+ok 35 - continued block IF / BBCSDL native: loop iterations choose the continued block once per iteration
+  ---
+  duration_ms: 1168.863597
+  type: 'test'
+  ...
+# Subtest: continued block IF / BBCSDL native: AND and OR retain evaluation of both continued operands
+ok 36 - continued block IF / BBCSDL native: AND and OR retain evaluation of both continued operands
+  ---
+  duration_ms: 1490.385705
+  type: 'test'
+  ...
+# Subtest: continued block IF / BBCSDL native: RETURN copyback is visible in the false arm
+ok 37 - continued block IF / BBCSDL native: RETURN copyback is visible in the false arm
+  ---
+  duration_ms: 1342.740503
+  type: 'test'
+  ...
+# Subtest: continued block IF / BBCSDL native: control words colons and backslashes inside strings remain literal
+ok 38 - continued block IF / BBCSDL native: control words colons and backslashes inside strings remain literal
+  ---
+  duration_ms: 910.412394
+  type: 'test'
+  ...
+# Subtest: continued block IF boundary / BBCSDL native: inline IF with continuation retains physical ELSE refusal
+ok 39 - continued block IF boundary / BBCSDL native: inline IF with continuation retains physical ELSE refusal
+  ---
+  duration_ms: 20.435968
+  type: 'test'
+  ...
+# Subtest: continued block IF boundary / BBCSDL native: THEN before continuation does not become an ordinary block
+ok 40 - continued block IF boundary / BBCSDL native: THEN before continuation does not become an ordinary block
+  ---
+  duration_ms: 25.047558
+  type: 'test'
+  ...
+# Subtest: continued block IF boundary / BBCSDL native: THEN followed by whitespace retains physical-record refusal
+ok 41 - continued block IF boundary / BBCSDL native: THEN followed by whitespace retains physical-record refusal
+  ---
+  duration_ms: 18.870814
+  type: 'test'
+  ...
+# Subtest: continued block IF boundary / BBCSDL native: a statement prefix before a continued IF remains outside the slice
+ok 42 - continued block IF boundary / BBCSDL native: a statement prefix before a continued IF remains outside the slice
+  ---
+  duration_ms: 22.053931
+  type: 'test'
+  ...
+# Subtest: independent C99 / BBCSDL native continuation: continued literal strings concatenate across three physical records
+ok 43 - independent C99 / BBCSDL native continuation: continued literal strings concatenate across three physical records
+  ---
+  duration_ms: 1238.320638
+  type: 'test'
+  ...
+# Subtest: independent C99 / BBCSDL native continuation: continued string functions keep evaluation order and results
+ok 44 - independent C99 / BBCSDL native continuation: continued string functions keep evaluation order and results
+  ---
+  duration_ms: 971.623508
+  type: 'test'
+  ...
+# Subtest: independent C99 / BBCSDL native continuation: continued arithmetic retains precedence and unary binding
+ok 45 - independent C99 / BBCSDL native continuation: continued arithmetic retains precedence and unary binding
+  ---
+  duration_ms: 761.560795
+  type: 'test'
+  ...
+# Subtest: independent C99 / BBCSDL native continuation: continued PRINT apostrophes follow completed function calls
+ok 46 - independent C99 / BBCSDL native continuation: continued PRINT apostrophes follow completed function calls
+  ---
+  duration_ms: 512.740497
+  type: 'test'
+  ...
+# Subtest: independent C99 / BBCSDL native continuation: continued PRINT items retain width instead of merging numeric tokens
+ok 47 - independent C99 / BBCSDL native continuation: continued PRINT items retain width instead of merging numeric tokens
+  ---
+  duration_ms: 579.137173
+  type: 'test'
+  ...
+# Subtest: independent C99 / BBCSDL native continuation: continued PRINT preserves separators and Latin-1 strings
+ok 48 - independent C99 / BBCSDL native continuation: continued PRINT preserves separators and Latin-1 strings
+  ---
+  duration_ms: 513.531368
+  type: 'test'
+  ...
+# Subtest: independent C99 / BBCSDL native continuation: continued function arguments retain left-to-right side effects
+ok 49 - independent C99 / BBCSDL native continuation: continued function arguments retain left-to-right side effects
+  ---
+  duration_ms: 1187.00666
+  type: 'test'
+  ...
+# Subtest: independent C99 / BBCSDL native continuation: continued arguments may begin after an opening parenthesis
+ok 50 - independent C99 / BBCSDL native continuation: continued arguments may begin after an opening parenthesis
+  ---
+  duration_ms: 880.425841
+  type: 'test'
+  ...
+# Subtest: independent C99 / BBCSDL native continuation: continued array expressions retain multidimensional indexing
+ok 51 - independent C99 / BBCSDL native continuation: continued array expressions retain multidimensional indexing
+  ---
+  duration_ms: 916.604615
+  type: 'test'
+  ...
+# Subtest: independent C99 / BBCSDL native continuation: continued statements execute within ordinary structured loops
+ok 52 - independent C99 / BBCSDL native continuation: continued statements execute within ordinary structured loops
+  ---
+  duration_ms: 975.739072
+  type: 'test'
+  ...
+# Subtest: independent C99 / BBCSDL native continuation: continued arithmetic inside a parenthesis closes on a later record
+ok 53 - independent C99 / BBCSDL native continuation: continued arithmetic inside a parenthesis closes on a later record
+  ---
+  duration_ms: 963.29399
+  type: 'test'
+  ...
+# Subtest: independent C99 / BBCSDL native continuation: literal backslashes remain data in strings REM and DATA
+ok 54 - independent C99 / BBCSDL native continuation: literal backslashes remain data in strings REM and DATA
+  ---
+  duration_ms: 932.157093
+  type: 'test'
+  ...
+# Subtest: independent C99 / BBCSDL native continuation: numbered continuation records retain their source identities
+ok 55 - independent C99 / BBCSDL native continuation: numbered continuation records retain their source identities
+  ---
+  duration_ms: 912.828503
+  type: 'test'
+  ...
+# Subtest: independent C99 / BBCSDL native continuation: continued DIM declarations support multi-line arrays and structures
+ok 56 - independent C99 / BBCSDL native continuation: continued DIM declarations support multi-line arrays and structures
+  ---
+  duration_ms: 1184.825637
+  type: 'test'
+  ...
+# Subtest: independent C99 / BBCSDL native continuation: continued structure fields may begin after adjacent opening braces
+ok 57 - independent C99 / BBCSDL native continuation: continued structure fields may begin after adjacent opening braces
+  ---
+  duration_ms: 1392.931846
+  type: 'test'
+  ...
+# Subtest: continued DIM delimiter / native: top-level structure
+ok 58 - continued DIM delimiter / native: top-level structure
+  ---
+  duration_ms: 21.158858
+  type: 'test'
+  ...
+# Subtest: continued DIM delimiter / native: nested structure
+ok 59 - continued DIM delimiter / native: nested structure
+  ---
+  duration_ms: 12.93307
+  type: 'test'
+  ...
+# Subtest: continued DIM delimiter / native: structure array
+ok 60 - continued DIM delimiter / native: structure array
+  ---
+  duration_ms: 14.992525
+  type: 'test'
+  ...
+# Subtest: continued DIM delimiter / native: prototype target
+ok 61 - continued DIM delimiter / native: prototype target
+  ---
+  duration_ms: 32.649183
+  type: 'test'
+  ...
+# Subtest: independent continuation errors / native: division after a continued operand is attributed to that record
+ok 62 - independent continuation errors / native: division after a continued operand is attributed to that record
+  ---
+  duration_ms: 1567.834404
+  type: 'test'
+  ...
+# Subtest: independent continuation errors / native: DIV lookahead crosses a continuation before performing the operation
+ok 63 - independent continuation errors / native: DIV lookahead crosses a continuation before performing the operation
+  ---
+  duration_ms: 1019.686334
+  type: 'test'
+  ...
+# Subtest: independent continuation errors / native: exponentiation fails before its subsequent continuation lookahead
+ok 64 - independent continuation errors / native: exponentiation fails before its subsequent continuation lookahead
+  ---
+  duration_ms: 1117.072934
+  type: 'test'
+  ...
+# Subtest: independent continuation errors / native: a closing parenthesis keeps inner arithmetic before the continuation
+ok 65 - independent continuation errors / native: a closing parenthesis keeps inner arithmetic before the continuation
+  ---
+  duration_ms: 1052.14345
+  type: 'test'
+  ...
+# Subtest: independent continuation errors / native: an undefined leaf before continuation fails before lookahead
+ok 66 - independent continuation errors / native: an undefined leaf before continuation fails before lookahead
+  ---
+  duration_ms: 424.787555
+  type: 'test'
+  ...
+# Subtest: independent continuation errors / native: an undefined leaf after continuation uses the later record
+ok 67 - independent continuation errors / native: an undefined leaf after continuation uses the later record
+  ---
+  duration_ms: 555.367425
+  type: 'test'
+  ...
+# Subtest: independent continuation errors / native: a failing complete builtin precedes following continuation lookahead
+ok 68 - independent continuation errors / native: a failing complete builtin precedes following continuation lookahead
+  ---
+  duration_ms: 860.898022
+  type: 'test'
+  ...
+# Subtest: independent continuation errors / native: a builtin with a continued argument fails on the argument record
+ok 69 - independent continuation errors / native: a builtin with a continued argument fails on the argument record
+  ---
+  duration_ms: 514.77375
+  type: 'test'
+  ...
+# Subtest: independent continuation errors / native: a builtin argument lookahead crosses the join before its closing parenthesis
+ok 70 - independent continuation errors / native: a builtin argument lookahead crosses the join before its closing parenthesis
+  ---
+  duration_ms: 454.765244
+  type: 'test'
+  ...
+# Subtest: independent continuation errors / native: a continued FN call restores its caller line before later arithmetic
+ok 71 - independent continuation errors / native: a continued FN call restores its caller line before later arithmetic
+  ---
+  duration_ms: 729.048466
+  type: 'test'
+  ...
+# Subtest: independent continuation errors / native: a function failure retains the function body source line
+ok 72 - independent continuation errors / native: a function failure retains the function body source line
+  ---
+  duration_ms: 750.257672
+  type: 'test'
+  ...
+# Subtest: independent continuation errors / native: a first FN argument fails before later continued arguments
+ok 73 - independent continuation errors / native: a first FN argument fails before later continued arguments
+  ---
+  duration_ms: 787.609439
+  type: 'test'
+  ...
+# Subtest: independent continuation errors / native: a later FN argument failure uses its continuation record
+ok 74 - independent continuation errors / native: a later FN argument failure uses its continuation record
+  ---
+  duration_ms: 1286.713716
+  type: 'test'
+  ...
+# Subtest: independent continuation errors / native: an earlier string argument type failure prevents later continued effects
+ok 75 - independent continuation errors / native: an earlier string argument type failure prevents later continued effects
+  ---
+  duration_ms: 428.830264
+  type: 'test'
+  ...
+# Subtest: independent continuation errors / native: an earlier array bound failure prevents later continued effects
+ok 76 - independent continuation errors / native: an earlier array bound failure prevents later continued effects
+  ---
+  duration_ms: 661.369949
+  type: 'test'
+  ...
+# Subtest: independent continuation errors / native: numbered runtime failures retain physical and BASIC line identities
+ok 77 - independent continuation errors / native: numbered runtime failures retain physical and BASIC line identities
+  ---
+  duration_ms: 835.557587
+  type: 'test'
+  ...
+# Subtest: explicit continuation boundary / native: false IF cannot see ELSE on a continuation record
+ok 78 - explicit continuation boundary / native: false IF cannot see ELSE on a continuation record
+  ---
+  duration_ms: 8.218036
+  type: 'test'
+  ...
+# Subtest: explicit continuation boundary / native: THEN followed by a join is not physical end-of-line block syntax
+ok 79 - explicit continuation boundary / native: THEN followed by a join is not physical end-of-line block syntax
+  ---
+  duration_ms: 8.678703
+  type: 'test'
+  ...
+# Subtest: explicit continuation boundary / native: REM followed by a final slash skips a following leading-slash record
+ok 80 - explicit continuation boundary / native: REM followed by a final slash skips a following leading-slash record
+  ---
+  duration_ms: 30.941954
+  type: 'test'
+  ...
+# Subtest: explicit continuation boundary / native: an incomplete exponent before continuation is not a separate E variable
+ok 81 - explicit continuation boundary / native: an incomplete exponent before continuation is not a separate E variable
+  ---
+  duration_ms: 33.527079
+  type: 'test'
+  ...
+# Subtest: native: unsupported continuation shapes retain source-position diagnostics
+ok 82 - native: unsupported continuation shapes retain source-position diagnostics
+  ---
+  duration_ms: 18.967303
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: each first-false position skips remaining guards and only the all-true chain returns early
+ok 83 - continued inline IF / BBCSDL native: each first-false position skips remaining guards and only the all-true chain returns early
+  ---
+  duration_ms: 1412.975714
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: early and ordinary ENDPROC each restore LOCAL and copy back RETURN strings once
+ok 84 - continued inline IF / BBCSDL native: early and ordinary ENDPROC each restore LOCAL and copy back RETURN strings once
+  ---
+  duration_ms: 1181.362132
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: a skipped outer block never evaluates the continued guards and an active block returns early
+ok 85 - continued inline IF / BBCSDL native: a skipped outer block never evaluates the continued guards and an active block returns early
+  ---
+  duration_ms: 778.580754
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: numbered guard evaluation and trapped error identity (left-operation)
+ok 86 - continued inline IF / BBCSDL native: numbered guard evaluation and trapped error identity (left-operation)
+  ---
+  duration_ms: 1125.539697
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: numbered guard evaluation and trapped error identity (left-variable)
+ok 87 - continued inline IF / BBCSDL native: numbered guard evaluation and trapped error identity (left-variable)
+  ---
+  duration_ms: 871.835079
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: numbered guard evaluation and trapped error identity (left-truth)
+ok 88 - continued inline IF / BBCSDL native: numbered guard evaluation and trapped error identity (left-truth)
+  ---
+  duration_ms: 879.49647
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: numbered guard evaluation and trapped error identity (left-copyback)
+ok 89 - continued inline IF / BBCSDL native: numbered guard evaluation and trapped error identity (left-copyback)
+  ---
+  duration_ms: 1342.711002
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: numbered guard evaluation and trapped error identity (earlier-left)
+ok 90 - continued inline IF / BBCSDL native: numbered guard evaluation and trapped error identity (earlier-left)
+  ---
+  duration_ms: 873.610593
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: numbered guard evaluation and trapped error identity (right-operation)
+ok 91 - continued inline IF / BBCSDL native: numbered guard evaluation and trapped error identity (right-operation)
+  ---
+  duration_ms: 1545.496459
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: numbered guard evaluation and trapped error identity (right-variable)
+ok 92 - continued inline IF / BBCSDL native: numbered guard evaluation and trapped error identity (right-variable)
+  ---
+  duration_ms: 1176.827955
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: numbered guard evaluation and trapped error identity (right-truth)
+ok 93 - continued inline IF / BBCSDL native: numbered guard evaluation and trapped error identity (right-truth)
+  ---
+  duration_ms: 1369.112166
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: numbered guard evaluation and trapped error identity (skipped-right)
+ok 94 - continued inline IF / BBCSDL native: numbered guard evaluation and trapped error identity (skipped-right)
+  ---
+  duration_ms: 932.15483
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: numbered guard evaluation and trapped error identity (skipped-final)
+ok 95 - continued inline IF / BBCSDL native: numbered guard evaluation and trapped error identity (skipped-final)
+  ---
+  duration_ms: 1408.317171
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: procedure-local GOTO 140 can enter the first guard
+ok 96 - continued inline IF / BBCSDL native: procedure-local GOTO 140 can enter the first guard
+  ---
+  duration_ms: 1532.302194
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: procedure-local n%=140:GOTO n% can enter the first guard
+ok 97 - continued inline IF / BBCSDL native: procedure-local n%=140:GOTO n% can enter the first guard
+  ---
+  duration_ms: 1435.289472
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: pending procedure GOSUB at the first chained guard (direct)
+ok 98 - continued inline IF / BBCSDL native: pending procedure GOSUB at the first chained guard (direct)
+  ---
+  duration_ms: 1322.327904
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: pending procedure GOSUB at the first chained guard (computed)
+ok 99 - continued inline IF / BBCSDL native: pending procedure GOSUB at the first chained guard (computed)
+  ---
+  duration_ms: 1170.266681
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: pending procedure GOSUB at the first chained guard (selected)
+ok 100 - continued inline IF / BBCSDL native: pending procedure GOSUB at the first chained guard (selected)
+  ---
+  duration_ms: 1277.973532
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: pending procedure GOSUB at the first chained guard (selected-computed)
+ok 101 - continued inline IF / BBCSDL native: pending procedure GOSUB at the first chained guard (selected-computed)
+  ---
+  duration_ms: 1521.882761
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: pending procedure GOSUB at the first chained guard (guard-false)
+ok 102 - continued inline IF / BBCSDL native: pending procedure GOSUB at the first chained guard (guard-false)
+  ---
+  duration_ms: 1018.273293
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: ordinary inline ENDPROC reports its own record under pending GOSUB
+ok 103 - continued inline IF / BBCSDL native: ordinary inline ENDPROC reports its own record under pending GOSUB
+  ---
+  duration_ms: 765.517443
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: terminating ENDPROC reached from a GOSUB reports the terminating source record
+ok 104 - continued inline IF / BBCSDL native: terminating ENDPROC reached from a GOSUB reports the terminating source record
+  ---
+  duration_ms: 929.198217
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: the caller's pending GOSUB permits the callee to execute ENDPROC
+ok 105 - continued inline IF / BBCSDL native: the caller's pending GOSUB permits the callee to execute ENDPROC
+  ---
+  duration_ms: 1042.29207
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: a failed ENDPROC never copies a RETURN formal back to a global handler
+ok 106 - continued inline IF / BBCSDL native: a failed ENDPROC never copies a RETURN formal back to a global handler
+  ---
+  duration_ms: 1771.389367
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: a local handler restores its GOSUB depth and returns its formal
+ok 107 - continued inline IF / BBCSDL native: a local handler restores its GOSUB depth and returns its formal
+  ---
+  duration_ms: 1869.399043
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: ENDPROC with a handler installed inside GOSUB (global)
+ok 108 - continued inline IF / BBCSDL native: ENDPROC with a handler installed inside GOSUB (global)
+  ---
+  duration_ms: 1172.461773
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: ENDPROC with a handler installed inside GOSUB (local)
+ok 109 - continued inline IF / BBCSDL native: ENDPROC with a handler installed inside GOSUB (local)
+  ---
+  duration_ms: 1096.865711
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: the outer LOCAL handler observes changed PROC bindings and ENDPROC restores the caller
+ok 110 - continued inline IF / BBCSDL native: the outer LOCAL handler observes changed PROC bindings and ENDPROC restores the caller
+  ---
+  duration_ms: 2285.762306
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: a global handler clears nested GOSUBs on an explicit ERROR
+ok 111 - continued inline IF / BBCSDL native: a global handler clears nested GOSUBs on an explicit ERROR
+  ---
+  duration_ms: 1430.542929
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: a global handler clears nested GOSUBs on wrong ENDPROC
+ok 112 - continued inline IF / BBCSDL native: a global handler clears nested GOSUBs on wrong ENDPROC
+  ---
+  duration_ms: 973.712886
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: wrong ENDPROC restores the discarded subroutine LOCAL bindings before a global handler
+ok 113 - continued inline IF / BBCSDL native: wrong ENDPROC restores the discarded subroutine LOCAL bindings before a global handler
+  ---
+  duration_ms: 1189.659631
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: wrong ENDPROC restores the discarded subroutine LOCAL bindings before a lower LOCAL handler
+ok 114 - continued inline IF / BBCSDL native: wrong ENDPROC restores the discarded subroutine LOCAL bindings before a lower LOCAL handler
+  ---
+  duration_ms: 1063.149435
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: the outer subroutine handler can RETURN after a nested ENDPROC
+ok 115 - continued inline IF / BBCSDL native: the outer subroutine handler can RETURN after a nested ENDPROC
+  ---
+  duration_ms: 928.097122
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: the outer subroutine handler can RETURN after a nested FN result
+ok 116 - continued inline IF / BBCSDL native: the outer subroutine handler can RETURN after a nested FN result
+  ---
+  duration_ms: 1118.645886
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: a pending GOSUB permits FN result evaluation before testing the return frame (side-effect)
+ok 117 - continued inline IF / BBCSDL native: a pending GOSUB permits FN result evaluation before testing the return frame (side-effect)
+  ---
+  duration_ms: 860.310121
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: a pending GOSUB permits FN result evaluation before testing the return frame (undefined-name)
+ok 118 - continued inline IF / BBCSDL native: a pending GOSUB permits FN result evaluation before testing the return frame (undefined-name)
+  ---
+  duration_ms: 861.08375
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: a pending GOSUB permits FN result evaluation before testing the return frame (callee-error)
+ok 119 - continued inline IF / BBCSDL native: a pending GOSUB permits FN result evaluation before testing the return frame (callee-error)
+  ---
+  duration_ms: 916.48654
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: simple-bare-0-noelse
+ok 120 - continued inline IF / BBCSDL native: simple-bare-0-noelse
+  ---
+  duration_ms: 624.079617
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: outer-0-bare-0-noelse
+ok 121 - continued inline IF / BBCSDL native: outer-0-bare-0-noelse
+  ---
+  duration_ms: 564.003236
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: outer-1-bare-0-noelse
+ok 122 - continued inline IF / BBCSDL native: outer-1-bare-0-noelse
+  ---
+  duration_ms: 600.986494
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: simple-bare-0-else
+ok 123 - continued inline IF / BBCSDL native: simple-bare-0-else
+  ---
+  duration_ms: 527.911959
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: outer-0-bare-0-else
+ok 124 - continued inline IF / BBCSDL native: outer-0-bare-0-else
+  ---
+  duration_ms: 604.13821
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: outer-1-bare-0-else
+ok 125 - continued inline IF / BBCSDL native: outer-1-bare-0-else
+  ---
+  duration_ms: 498.024029
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: simple-bare-1-noelse
+ok 126 - continued inline IF / BBCSDL native: simple-bare-1-noelse
+  ---
+  duration_ms: 729.962136
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: outer-0-bare-1-noelse
+ok 127 - continued inline IF / BBCSDL native: outer-0-bare-1-noelse
+  ---
+  duration_ms: 814.272884
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: outer-1-bare-1-noelse
+ok 128 - continued inline IF / BBCSDL native: outer-1-bare-1-noelse
+  ---
+  duration_ms: 547.379246
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: simple-bare-1-else
+ok 129 - continued inline IF / BBCSDL native: simple-bare-1-else
+  ---
+  duration_ms: 542.06382
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: outer-0-bare-1-else
+ok 130 - continued inline IF / BBCSDL native: outer-0-bare-1-else
+  ---
+  duration_ms: 601.7051
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: outer-1-bare-1-else
+ok 131 - continued inline IF / BBCSDL native: outer-1-bare-1-else
+  ---
+  duration_ms: 543.922259
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: simple-then-0-noelse
+ok 132 - continued inline IF / BBCSDL native: simple-then-0-noelse
+  ---
+  duration_ms: 487.441627
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: outer-0-then-0-noelse
+ok 133 - continued inline IF / BBCSDL native: outer-0-then-0-noelse
+  ---
+  duration_ms: 504.276985
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: outer-1-then-0-noelse
+ok 134 - continued inline IF / BBCSDL native: outer-1-then-0-noelse
+  ---
+  duration_ms: 642.869425
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: simple-then-0-else
+ok 135 - continued inline IF / BBCSDL native: simple-then-0-else
+  ---
+  duration_ms: 730.943961
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: outer-0-then-0-else
+ok 136 - continued inline IF / BBCSDL native: outer-0-then-0-else
+  ---
+  duration_ms: 622.537331
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: outer-1-then-0-else
+ok 137 - continued inline IF / BBCSDL native: outer-1-then-0-else
+  ---
+  duration_ms: 569.756043
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: simple-then-1-noelse
+ok 138 - continued inline IF / BBCSDL native: simple-then-1-noelse
+  ---
+  duration_ms: 568.851234
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: outer-0-then-1-noelse
+ok 139 - continued inline IF / BBCSDL native: outer-0-then-1-noelse
+  ---
+  duration_ms: 585.879641
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: outer-1-then-1-noelse
+ok 140 - continued inline IF / BBCSDL native: outer-1-then-1-noelse
+  ---
+  duration_ms: 589.219977
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: simple-then-1-else
+ok 141 - continued inline IF / BBCSDL native: simple-then-1-else
+  ---
+  duration_ms: 628.007709
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: outer-0-then-1-else
+ok 142 - continued inline IF / BBCSDL native: outer-0-then-1-else
+  ---
+  duration_ms: 640.307201
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: outer-1-then-1-else
+ok 143 - continued inline IF / BBCSDL native: outer-1-then-1-else
+  ---
+  duration_ms: 530.902994
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: many-body-0
+ok 144 - continued inline IF / BBCSDL native: many-body-0
+  ---
+  duration_ms: 565.775135
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: many-body-1
+ok 145 - continued inline IF / BBCSDL native: many-body-1
+  ---
+  duration_ms: 745.961241
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: numeric-member-0
+ok 146 - continued inline IF / BBCSDL native: numeric-member-0
+  ---
+  duration_ms: 1009.352172
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: numeric-member-1
+ok 147 - continued inline IF / BBCSDL native: numeric-member-1
+  ---
+  duration_ms: 1077.780998
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: division before the join reports lookahead onto the continued record
+ok 148 - continued inline IF / BBCSDL native: division before the join reports lookahead onto the continued record
+  ---
+  duration_ms: 907.22744
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: division by the continued operand reports that operand record
+ok 149 - continued inline IF / BBCSDL native: division by the continued operand reports that operand record
+  ---
+  duration_ms: 1404.993256
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: an undefined first-record condition leaf fails before the join
+ok 150 - continued inline IF / BBCSDL native: an undefined first-record condition leaf fails before the join
+  ---
+  duration_ms: 930.476097
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: an undefined final-record condition leaf reports its own record
+ok 151 - continued inline IF / BBCSDL native: an undefined final-record condition leaf reports its own record
+  ---
+  duration_ms: 2165.060375
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: a completed string condition reports the final physical record
+ok 152 - continued inline IF / BBCSDL native: a completed string condition reports the final physical record
+  ---
+  duration_ms: 1373.106536
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: a selected inline body failure reports its final physical record
+ok 153 - continued inline IF / BBCSDL native: a selected inline body failure reports its final physical record
+  ---
+  duration_ms: 2249.265248
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: a false condition skips the failing inline body
+ok 154 - continued inline IF / BBCSDL native: a false condition skips the failing inline body
+  ---
+  duration_ms: 2275.069539
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: three continued arguments preserve left-to-right effects before the inline body
+ok 155 - continued inline IF / BBCSDL native: three continued arguments preserve left-to-right effects before the inline body
+  ---
+  duration_ms: 1102.723772
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: successful array search copies its RETURN index and preserves the SDLIDE-style flags
+ok 156 - continued inline IF / BBCSDL native: successful array search copies its RETURN index and preserves the SDLIDE-style flags
+  ---
+  duration_ms: 1213.683473
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: failed array search copies its RETURN index before NOT selects the flags update
+ok 157 - continued inline IF / BBCSDL native: failed array search copies its RETURN index before NOT selects the flags update
+  ---
+  duration_ms: 1778.808106
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: RETURN string copyback completes before the final-record truth-conversion error
+ok 158 - continued inline IF / BBCSDL native: RETURN string copyback completes before the final-record truth-conversion error
+  ---
+  duration_ms: 1396.872169
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: blank numbered records preserve the inline continuation and record identities
+ok 159 - continued inline IF / BBCSDL native: blank numbered records preserve the inline continuation and record identities
+  ---
+  duration_ms: 1170.374742
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: marker-only-0
+ok 160 - continued inline IF / BBCSDL native: marker-only-0
+  ---
+  duration_ms: 1198.218679
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: marker-only-1
+ok 161 - continued inline IF / BBCSDL native: marker-only-1
+  ---
+  duration_ms: 1443.741347
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: a skipped outer block does not evaluate the continued function condition
+ok 162 - continued inline IF / BBCSDL native: a skipped outer block does not evaluate the continued function condition
+  ---
+  duration_ms: 1585.141222
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: an active outer block evaluates each continued condition call once
+ok 163 - continued inline IF / BBCSDL native: an active outer block evaluates each continued condition call once
+  ---
+  duration_ms: 1042.130182
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: continued-outer-0
+ok 164 - continued inline IF / BBCSDL native: continued-outer-0
+  ---
+  duration_ms: 1586.063422
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: continued-outer-1
+ok 165 - continued inline IF / BBCSDL native: continued-outer-1
+  ---
+  duration_ms: 2360.919859
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: owned string condition and selected string assignment preserve byte output
+ok 166 - continued inline IF / BBCSDL native: owned string condition and selected string assignment preserve byte output
+  ---
+  duration_ms: 836.667095
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: continued fractional conditions retain integer truth conversion
+ok 167 - continued inline IF / BBCSDL native: continued fractional conditions retain integer truth conversion
+  ---
+  duration_ms: 1104.466928
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: loop visits preserve true and false inline updates
+ok 168 - continued inline IF / BBCSDL native: loop visits preserve true and false inline updates
+  ---
+  duration_ms: 1977.03071
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: selected final-record procedure calls execute in order
+ok 169 - continued inline IF / BBCSDL native: selected final-record procedure calls execute in order
+  ---
+  duration_ms: 966.192349
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: selected final-record DIM and indexed assignment compose
+ok 170 - continued inline IF / BBCSDL native: selected final-record DIM and indexed assignment compose
+  ---
+  duration_ms: 1600.319136
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: RETURN copyback completes before a failing selected body
+ok 171 - continued inline IF / BBCSDL native: RETURN copyback completes before a failing selected body
+  ---
+  duration_ms: 1918.44214
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: a condition function failure retains its callee BASIC record
+ok 172 - continued inline IF / BBCSDL native: a condition function failure retains its callee BASIC record
+  ---
+  duration_ms: 1644.247004
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: an error after a successful condition call restores the continued caller record
+ok 173 - continued inline IF / BBCSDL native: an error after a successful condition call restores the continued caller record
+  ---
+  duration_ms: 2224.907847
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: an undefined first leaf prevents the later side-effecting call
+ok 174 - continued inline IF / BBCSDL native: an undefined first leaf prevents the later side-effecting call
+  ---
+  duration_ms: 2480.681793
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: computed jump to the first inline header record remains valid
+ok 175 - continued inline IF / BBCSDL native: computed jump to the first inline header record remains valid
+  ---
+  duration_ms: 1244.820317
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: literal jump to the first inline header record remains valid
+ok 176 - continued inline IF / BBCSDL native: literal jump to the first inline header record remains valid
+  ---
+  duration_ms: 1460.085398
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: condition-end-before-join-0
+ok 177 - continued inline IF / BBCSDL native: condition-end-before-join-0
+  ---
+  duration_ms: 891.307804
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: condition-end-before-join-1
+ok 178 - continued inline IF / BBCSDL native: condition-end-before-join-1
+  ---
+  duration_ms: 1368.838679
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: colon-after-condition-0
+ok 179 - continued inline IF / BBCSDL native: colon-after-condition-0
+  ---
+  duration_ms: 831.43661
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: colon-after-condition-1
+ok 180 - continued inline IF / BBCSDL native: colon-after-condition-1
+  ---
+  duration_ms: 740.972895
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: the exact former block-IF inline refusal now emits its observed body
+ok 181 - continued inline IF / BBCSDL native: the exact former block-IF inline refusal now emits its observed body
+  ---
+  duration_ms: 985.440654
+  type: 'test'
+  ...
+# Subtest: continued inline IF / BBCSDL native: original general-continuation refusal now has exact inline output
+ok 182 - continued inline IF / BBCSDL native: original general-continuation refusal now has exact inline output
+  ---
+  duration_ms: 971.241271
+  type: 'test'
+  ...
+# Subtest: targeted RETURN profile / BBCSDL native: PROC targeted RETURN to a continued ENDPROC
+ok 183 - targeted RETURN profile / BBCSDL native: PROC targeted RETURN to a continued ENDPROC
+  ---
+  duration_ms: 32.895993
+  type: 'test'
+  ...
+# Subtest: targeted RETURN profile / BBCSDL native: FN targeted RETURN to a result
+ok 184 - targeted RETURN profile / BBCSDL native: FN targeted RETURN to a result
+  ---
+  duration_ms: 22.281685
+  type: 'test'
+  ...
+# Subtest: targeted RETURN profile / BBCSDL native: nested main GOSUB with an effectful targeted RETURN
+ok 185 - targeted RETURN profile / BBCSDL native: nested main GOSUB with an effectful targeted RETURN
+  ---
+  duration_ms: 1566.772187
+  type: 'test'
+  ...
+# Subtest: continued inline IF boundary / BBCSDL native: retained boundary: body-continuation-0
+ok 186 - continued inline IF boundary / BBCSDL native: retained boundary: body-continuation-0
+  ---
+  duration_ms: 30.119087
+  type: 'test'
+  ...
+# Subtest: continued inline IF boundary / BBCSDL native: retained boundary: prefix-0
+ok 187 - continued inline IF boundary / BBCSDL native: retained boundary: prefix-0
+  ---
+  duration_ms: 34.153197
+  type: 'test'
+  ...
+# Subtest: continued inline IF boundary / BBCSDL native: retained boundary: nested-prefix-0
+ok 188 - continued inline IF boundary / BBCSDL native: retained boundary: nested-prefix-0
+  ---
+  duration_ms: 7.561189
+  type: 'test'
+  ...
+# Subtest: continued inline IF boundary / BBCSDL native: retained boundary: bare-empty-0
+ok 189 - continued inline IF boundary / BBCSDL native: retained boundary: bare-empty-0
+  ---
+  duration_ms: 20.550775
+  type: 'test'
+  ...
+# Subtest: continued inline IF boundary / BBCSDL native: retained boundary: nested-inline-0
+ok 190 - continued inline IF boundary / BBCSDL native: retained boundary: nested-inline-0
+  ---
+  duration_ms: 7.607704
+  type: 'test'
+  ...
+# Subtest: continued inline IF boundary / BBCSDL native: retained boundary: then-before-join-0
+ok 191 - continued inline IF boundary / BBCSDL native: retained boundary: then-before-join-0
+  ---
+  duration_ms: 12.830985
+  type: 'test'
+  ...
+# Subtest: continued inline IF boundary / BBCSDL native: retained boundary: jump-body
+ok 192 - continued inline IF boundary / BBCSDL native: retained boundary: jump-body
+  ---
+  duration_ms: 11.366811
+  type: 'test'
+  ...
+# Subtest: continued inline IF boundary / BBCSDL native: retained boundary: gosub-body
+ok 193 - continued inline IF boundary / BBCSDL native: retained boundary: gosub-body
+  ---
+  duration_ms: 69.117733
+  type: 'test'
+  ...
+# Subtest: continued inline IF boundary / BBCSDL native: retained boundary: return-body
+ok 194 - continued inline IF boundary / BBCSDL native: retained boundary: return-body
+  ---
+  duration_ms: 18.664601
+  type: 'test'
+  ...
+# Subtest: continued inline IF boundary / BBCSDL native: retained boundary: on-body
+ok 195 - continued inline IF boundary / BBCSDL native: retained boundary: on-body
+  ---
+  duration_ms: 17.381003
+  type: 'test'
+  ...
+# Subtest: continued inline IF boundary / BBCSDL native: retained boundary: literal-number-then
+ok 196 - continued inline IF boundary / BBCSDL native: retained boundary: literal-number-then
+  ---
+  duration_ms: 17.160551
+  type: 'test'
+  ...
+# Subtest: continued inline IF boundary / BBCSDL native: retained boundary: body-nested-block-0
+ok 197 - continued inline IF boundary / BBCSDL native: retained boundary: body-nested-block-0
+  ---
+  duration_ms: 42.464514
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: continued DIV preserves the exact debugger-review ERL counterexample
+ok 198 - compiler ON ERROR / BBCSDL native: continued DIV preserves the exact debugger-review ERL counterexample
+  ---
+  duration_ms: 952.338451
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: global ON ERROR captures ERR, ERL, REPORT$, and REPORT for division by zero
+ok 199 - compiler ON ERROR / BBCSDL native: global ON ERROR captures ERR, ERL, REPORT$, and REPORT for division by zero
+  ---
+  duration_ms: 1002.458586
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: unnumbered ON ERROR captures user ERROR code, line, and custom message
+ok 200 - compiler ON ERROR / BBCSDL native: unnumbered ON ERROR captures user ERROR code, line, and custom message
+  ---
+  duration_ms: 1046.98137
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: ON ERROR LOCAL scopes to PROC, unwinds nested calls, and restores outer handler on exit
+ok 201 - compiler ON ERROR / BBCSDL native: ON ERROR LOCAL scopes to PROC, unwinds nested calls, and restores outer handler on exit
+  ---
+  duration_ms: 1429.410579
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: RESTORE ERROR rethrows to outer global handler
+ok 202 - compiler ON ERROR / BBCSDL native: RESTORE ERROR rethrows to outer global handler
+  ---
+  duration_ms: 937.020496
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: standard runtime errors map to exact BBCSDL ERR codes and REPORT$ text
+ok 203 - compiler ON ERROR / BBCSDL native: standard runtime errors map to exact BBCSDL ERR codes and REPORT$ text
+  ---
+  duration_ms: 2453.729789
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: ON ERROR handler can GOTO recovery label in same frame
+ok 204 - compiler ON ERROR / BBCSDL native: ON ERROR handler can GOTO recovery label in same frame
+  ---
+  duration_ms: 874.398307
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: a bare string function condition reports the calling BASIC line
+ok 205 - compiler ON ERROR / BBCSDL native: a bare string function condition reports the calling BASIC line
+  ---
+  duration_ms: 747.927357
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: arithmetic after a continued function return reports the closing caller record
+ok 206 - compiler ON ERROR / BBCSDL native: arithmetic after a continued function return reports the closing caller record
+  ---
+  duration_ms: 862.963787
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: an error inside a called function still reports the callee record
+ok 207 - compiler ON ERROR / BBCSDL native: an error inside a called function still reports the callee record
+  ---
+  duration_ms: 835.575411
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: local handler unwinds nested owned strings and arrays repeatedly
+ok 208 - compiler ON ERROR / BBCSDL native: local handler unwinds nested owned strings and arrays repeatedly
+  ---
+  duration_ms: 1317.158096
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: normal return restores a LOCAL string binding
+ok 209 - compiler ON ERROR / BBCSDL native: normal return restores a LOCAL string binding
+  ---
+  duration_ms: 281.561342
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: LOCAL declared after its handler retains the error-time binding
+ok 210 - compiler ON ERROR / BBCSDL native: LOCAL declared after its handler retains the error-time binding
+  ---
+  duration_ms: 510.253651
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: LOCAL declared before its handler restores on normal ENDPROC
+ok 211 - compiler ON ERROR / BBCSDL native: LOCAL declared before its handler restores on normal ENDPROC
+  ---
+  duration_ms: 782.29901
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: an outer handler observes and retains the abandoned inner LOCAL value
+ok 212 - compiler ON ERROR / BBCSDL native: an outer handler observes and retains the abandoned inner LOCAL value
+  ---
+  duration_ms: 740.257219
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: the handler sees the inner value before restoring its own earlier LOCAL
+ok 213 - compiler ON ERROR / BBCSDL native: the handler sees the inner value before restoring its own earlier LOCAL
+  ---
+  duration_ms: 567.269503
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: the handler sees the inner value before restoring its own formal parameter
+ok 214 - compiler ON ERROR / BBCSDL native: the handler sees the inner value before restoring its own formal parameter
+  ---
+  duration_ms: 675.818197
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: global ON ERROR keeps the abandoned LOCAL value
+ok 215 - compiler ON ERROR / BBCSDL native: global ON ERROR keeps the abandoned LOCAL value
+  ---
+  duration_ms: 531.169927
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: nested numeric LOCAL bindings also retain error-time values
+ok 216 - compiler ON ERROR / BBCSDL native: nested numeric LOCAL bindings also retain error-time values
+  ---
+  duration_ms: 413.414882
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: RESTORE ERROR rethrow discards the original LOCAL save
+ok 217 - compiler ON ERROR / BBCSDL native: RESTORE ERROR rethrow discards the original LOCAL save
+  ---
+  duration_ms: 671.550564
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: global ON ERROR retains a bound scalar formal
+ok 218 - compiler ON ERROR / BBCSDL native: global ON ERROR retains a bound scalar formal
+  ---
+  duration_ms: 566.589003
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: global ON ERROR retains a heap array formal binding
+ok 219 - compiler ON ERROR / BBCSDL native: global ON ERROR retains a heap array formal binding
+  ---
+  duration_ms: 610.985742
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: global ON ERROR retains a heap structure formal binding
+ok 220 - compiler ON ERROR / BBCSDL native: global ON ERROR retains a heap structure formal binding
+  ---
+  duration_ms: 606.230356
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: global ON ERROR retains a heap structure-array formal binding
+ok 221 - compiler ON ERROR / BBCSDL native: global ON ERROR retains a heap structure-array formal binding
+  ---
+  duration_ms: 749.22244
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: an abandoned RETURN formal retains its value without copying back
+ok 222 - compiler ON ERROR / BBCSDL native: an abandoned RETURN formal retains its value without copying back
+  ---
+  duration_ms: 452.839389
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: PRIVATE before the handler saves state and restores on ENDPROC
+ok 223 - compiler ON ERROR / BBCSDL native: PRIVATE before the handler saves state and restores on ENDPROC
+  ---
+  duration_ms: 961.78816
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: discarded PRIVATE scalar control records keep the declaration reentrant
+ok 224 - compiler ON ERROR / BBCSDL native: discarded PRIVATE scalar control records keep the declaration reentrant
+  ---
+  duration_ms: 686.31718
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: discarded PRIVATE array control records keep the heap binding reentrant
+ok 225 - compiler ON ERROR / BBCSDL native: discarded PRIVATE array control records keep the heap binding reentrant
+  ---
+  duration_ms: 940.791191
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: discarded PRIVATE structure control records keep the heap binding reentrant
+ok 226 - compiler ON ERROR / BBCSDL native: discarded PRIVATE structure control records keep the heap binding reentrant
+  ---
+  duration_ms: 985.047327
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: discarded scalar RETURN self-alias snapshots are not released twice
+ok 227 - compiler ON ERROR / BBCSDL native: discarded scalar RETURN self-alias snapshots are not released twice
+  ---
+  duration_ms: 516.553421
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: discarded array RETURN self-alias snapshots are not released twice
+ok 228 - compiler ON ERROR / BBCSDL native: discarded array RETURN self-alias snapshots are not released twice
+  ---
+  duration_ms: 528.253682
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: repeated LOCAL declarations retain only the last error-time value
+ok 229 - compiler ON ERROR / BBCSDL native: repeated LOCAL declarations retain only the last error-time value
+  ---
+  duration_ms: 513.794413
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: a LOCAL array established before the handler remains valid until ENDPROC
+ok 230 - compiler ON ERROR / BBCSDL native: a LOCAL array established before the handler remains valid until ENDPROC
+  ---
+  duration_ms: 782.007033
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: a terminating global handler in a procedure keeps its current LOCAL value
+ok 231 - compiler ON ERROR / BBCSDL native: a terminating global handler in a procedure keeps its current LOCAL value
+  ---
+  duration_ms: 517.454413
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: source cursor: div-rhs-record
+ok 232 - compiler ON ERROR / BBCSDL native: source cursor: div-rhs-record
+  ---
+  duration_ms: 433.245446
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: source cursor: div-lookahead-record
+ok 233 - compiler ON ERROR / BBCSDL native: source cursor: div-lookahead-record
+  ---
+  duration_ms: 597.986502
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: source cursor: exponent-before-lookahead
+ok 234 - compiler ON ERROR / BBCSDL native: source cursor: exponent-before-lookahead
+  ---
+  duration_ms: 537.653332
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: source cursor: parenthesis-before-lookahead
+ok 235 - compiler ON ERROR / BBCSDL native: source cursor: parenthesis-before-lookahead
+  ---
+  duration_ms: 535.625081
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: source cursor: undefined-before-lookahead
+ok 236 - compiler ON ERROR / BBCSDL native: source cursor: undefined-before-lookahead
+  ---
+  duration_ms: 495.419336
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: source cursor: undefined-after-lookahead
+ok 237 - compiler ON ERROR / BBCSDL native: source cursor: undefined-after-lookahead
+  ---
+  duration_ms: 544.530429
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: source cursor only: sqrt-argument-continuation
+ok 238 - compiler ON ERROR / BBCSDL native: source cursor only: sqrt-argument-continuation
+  ---
+  duration_ms: 553.350507
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: source cursor only: sqrt-closing-continuation
+ok 239 - compiler ON ERROR / BBCSDL native: source cursor only: sqrt-closing-continuation
+  ---
+  duration_ms: 419.60775
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: source cursor only: sqrt-complete-before-continuation
+ok 240 - compiler ON ERROR / BBCSDL native: source cursor only: sqrt-complete-before-continuation
+  ---
+  duration_ms: 562.12413
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: source cursor: three-record-div-lookahead
+ok 241 - compiler ON ERROR / BBCSDL native: source cursor: three-record-div-lookahead
+  ---
+  duration_ms: 695.654724
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: source cursor: after-return-caller-record
+ok 242 - compiler ON ERROR / BBCSDL native: source cursor: after-return-caller-record
+  ---
+  duration_ms: 554.050221
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: source cursor: callee-error-record
+ok 243 - compiler ON ERROR / BBCSDL native: source cursor: callee-error-record
+  ---
+  duration_ms: 582.082526
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: source cursor: first-argument-before-next
+ok 244 - compiler ON ERROR / BBCSDL native: source cursor: first-argument-before-next
+  ---
+  duration_ms: 752.389084
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: source cursor: later-argument-record
+ok 245 - compiler ON ERROR / BBCSDL native: source cursor: later-argument-record
+  ---
+  duration_ms: 995.651537
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: source cursor: mid-type-before-later-side-effect
+ok 246 - compiler ON ERROR / BBCSDL native: source cursor: mid-type-before-later-side-effect
+  ---
+  duration_ms: 1457.38429
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: source cursor: array-bound-before-later-side-effect
+ok 247 - compiler ON ERROR / BBCSDL native: source cursor: array-bound-before-later-side-effect
+  ---
+  duration_ms: 1307.991175
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: source cursor: assignment-overflow-after-continuation
+ok 248 - compiler ON ERROR / BBCSDL native: source cursor: assignment-overflow-after-continuation
+  ---
+  duration_ms: 1942.039061
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: source cursor only: continued-dim-negative-bound
+ok 249 - compiler ON ERROR / BBCSDL native: source cursor only: continued-dim-negative-bound
+  ---
+  duration_ms: 660.11878
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: source cursor: colon-after-continuation
+ok 250 - compiler ON ERROR / BBCSDL native: source cursor: colon-after-continuation
+  ---
+  duration_ms: 1142.570468
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: source cursor: read-numeric-data-type
+ok 251 - compiler ON ERROR / BBCSDL native: source cursor: read-numeric-data-type
+  ---
+  duration_ms: 1515.519638
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: source cursor: read-data-undefined
+ok 252 - compiler ON ERROR / BBCSDL native: source cursor: read-data-undefined
+  ---
+  duration_ms: 1205.651842
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: source cursor: read-data-overflow
+ok 253 - compiler ON ERROR / BBCSDL native: source cursor: read-data-overflow
+  ---
+  duration_ms: 2138.587317
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: source cursor: unnumbered-after-rhs
+ok 254 - compiler ON ERROR / BBCSDL native: source cursor: unnumbered-after-rhs
+  ---
+  duration_ms: 1050.669391
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: source cursor: unnumbered-earlier-power
+ok 255 - compiler ON ERROR / BBCSDL native: source cursor: unnumbered-earlier-power
+  ---
+  duration_ms: 1000.714474
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: source cursor: read-success-restores-callsite
+ok 256 - compiler ON ERROR / BBCSDL native: source cursor: read-success-restores-callsite
+  ---
+  duration_ms: 685.144898
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: source cursor: read-success-restores-callsite-named-data
+ok 257 - compiler ON ERROR / BBCSDL native: source cursor: read-success-restores-callsite-named-data
+  ---
+  duration_ms: 1681.666832
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: source cursor only: array-initializer-comma-before-continuation
+ok 258 - compiler ON ERROR / BBCSDL native: source cursor only: array-initializer-comma-before-continuation
+  ---
+  duration_ms: 1713.175054
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: source cursor only: array-initializer-comma-after-continuation
+ok 259 - compiler ON ERROR / BBCSDL native: source cursor only: array-initializer-comma-after-continuation
+  ---
+  duration_ms: 1100.508038
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: source cursor: array-initializer-first-value-overflow
+ok 260 - compiler ON ERROR / BBCSDL native: source cursor: array-initializer-first-value-overflow
+  ---
+  duration_ms: 1318.814108
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: source cursor: array-initializer-later-value-overflow
+ok 261 - compiler ON ERROR / BBCSDL native: source cursor: array-initializer-later-value-overflow
+  ---
+  duration_ms: 1577.991621
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: source cursor: continued assignment prints its stored integer
+ok 262 - compiler ON ERROR / BBCSDL native: source cursor: continued assignment prints its stored integer
+  ---
+  duration_ms: 1655.556339
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: source cursor: numeric DATA prints its stored integer
+ok 263 - compiler ON ERROR / BBCSDL native: source cursor: numeric DATA prints its stored integer
+  ---
+  duration_ms: 1151.993765
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: source cursor: first initializer conversion preserves later stores
+ok 264 - compiler ON ERROR / BBCSDL native: source cursor: first initializer conversion preserves later stores
+  ---
+  duration_ms: 894.073623
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: source cursor: later initializer conversion preserves earlier stores
+ok 265 - compiler ON ERROR / BBCSDL native: source cursor: later initializer conversion preserves earlier stores
+  ---
+  duration_ms: 1205.726134
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: source cursor only: array-query-axis-later-record
+ok 266 - compiler ON ERROR / BBCSDL native: source cursor only: array-query-axis-later-record
+  ---
+  duration_ms: 1335.231824
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: source cursor only: array-query-closing-record
+ok 267 - compiler ON ERROR / BBCSDL native: source cursor only: array-query-closing-record
+  ---
+  duration_ms: 1067.519588
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: source cursor: whole-array-shape-later-record
+ok 268 - compiler ON ERROR / BBCSDL native: source cursor: whole-array-shape-later-record
+  ---
+  duration_ms: 769.801099
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: source cursor: whole-array-type-later-record
+ok 269 - compiler ON ERROR / BBCSDL native: source cursor: whole-array-type-later-record
+  ---
+  duration_ms: 1044.908869
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: source cursor: no-cont-data-type
+ok 270 - compiler ON ERROR / BBCSDL native: source cursor: no-cont-data-type
+  ---
+  duration_ms: 1032.948756
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: source cursor: read-exhaustion-restores
+ok 271 - compiler ON ERROR / BBCSDL native: source cursor: read-exhaustion-restores
+  ---
+  duration_ms: 1038.257065
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: source cursor: read-success-second-target
+ok 272 - compiler ON ERROR / BBCSDL native: source cursor: read-success-second-target
+  ---
+  duration_ms: 969.698824
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: error identity: sqrt-argument-continuation
+ok 273 - compiler ON ERROR / BBCSDL native: error identity: sqrt-argument-continuation
+  ---
+  duration_ms: 772.664926
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: error identity: sqrt-closing-continuation
+ok 274 - compiler ON ERROR / BBCSDL native: error identity: sqrt-closing-continuation
+  ---
+  duration_ms: 554.861733
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: error identity: sqrt-complete-before-continuation
+ok 275 - compiler ON ERROR / BBCSDL native: error identity: sqrt-complete-before-continuation
+  ---
+  duration_ms: 641.043789
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: error identity: continued-dim-negative-bound
+ok 276 - compiler ON ERROR / BBCSDL native: error identity: continued-dim-negative-bound
+  ---
+  duration_ms: 848.884219
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: error identity: array-initializer-comma-before-continuation
+ok 277 - compiler ON ERROR / BBCSDL native: error identity: array-initializer-comma-before-continuation
+  ---
+  duration_ms: 466.573551
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: error identity: array-initializer-comma-after-continuation
+ok 278 - compiler ON ERROR / BBCSDL native: error identity: array-initializer-comma-after-continuation
+  ---
+  duration_ms: 804.162719
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: error identity: array-query-axis-later-record
+ok 279 - compiler ON ERROR / BBCSDL native: error identity: array-query-axis-later-record
+  ---
+  duration_ms: 1572.747235
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: error identity: array-query-closing-record
+ok 280 - compiler ON ERROR / BBCSDL native: error identity: array-query-closing-record
+  ---
+  duration_ms: 764.655499
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: error identity: sqrt-side-effect
+ok 281 - compiler ON ERROR / BBCSDL native: error identity: sqrt-side-effect
+  ---
+  duration_ms: 927.743801
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: error identity: sqrt-negative-zero
+ok 282 - compiler ON ERROR / BBCSDL native: error identity: sqrt-negative-zero
+  ---
+  duration_ms: 1432.108582
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: error identity: sqrt-string
+ok 283 - compiler ON ERROR / BBCSDL native: error identity: sqrt-string
+  ---
+  duration_ms: 1068.088892
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: error identity: sqrt-owned-string
+ok 284 - compiler ON ERROR / BBCSDL native: error identity: sqrt-owned-string
+  ---
+  duration_ms: 1463.415966
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: error identity: dim-first-bound
+ok 285 - compiler ON ERROR / BBCSDL native: error identity: dim-first-bound
+  ---
+  duration_ms: 921.48521
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: error identity: dim-second-bound
+ok 286 - compiler ON ERROR / BBCSDL native: error identity: dim-second-bound
+  ---
+  duration_ms: 770.035539
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: error identity: dim-existing-negative
+ok 287 - compiler ON ERROR / BBCSDL native: error identity: dim-existing-negative
+  ---
+  duration_ms: 1367.844617
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: error identity: dim-fraction-negative
+ok 288 - compiler ON ERROR / BBCSDL native: error identity: dim-fraction-negative
+  ---
+  duration_ms: 967.543715
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: error identity: initializer-partial-numeric
+ok 289 - compiler ON ERROR / BBCSDL native: error identity: initializer-partial-numeric
+  ---
+  duration_ms: 1476.728438
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: error identity: initializer-type-before-excess
+ok 290 - compiler ON ERROR / BBCSDL native: error identity: initializer-type-before-excess
+  ---
+  duration_ms: 1216.984668
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: error identity: initializer-expr-excess
+ok 291 - compiler ON ERROR / BBCSDL native: error identity: initializer-expr-excess
+  ---
+  duration_ms: 987.933702
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: error identity: query-zero
+ok 292 - compiler ON ERROR / BBCSDL native: error identity: query-zero
+  ---
+  duration_ms: 526.691127
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: error identity: query-negative
+ok 293 - compiler ON ERROR / BBCSDL native: error identity: query-negative
+  ---
+  duration_ms: 393.713096
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: error identity: query-fraction
+ok 294 - compiler ON ERROR / BBCSDL native: error identity: query-fraction
+  ---
+  duration_ms: 481.699465
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: error identity: query-axis-side-effect
+ok 295 - compiler ON ERROR / BBCSDL native: error identity: query-axis-side-effect
+  ---
+  duration_ms: 463.11632
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: original string DIM bound reports Type mismatch
+ok 296 - compiler ON ERROR / BBCSDL native: original string DIM bound reports Type mismatch
+  ---
+  duration_ms: 371.433673
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: original string DIM query axis reports Type mismatch
+ok 297 - compiler ON ERROR / BBCSDL native: original string DIM query axis reports Type mismatch
+  ---
+  duration_ms: 528.257228
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: string numeric-array read subscript reports Type mismatch
+ok 298 - compiler ON ERROR / BBCSDL native: string numeric-array read subscript reports Type mismatch
+  ---
+  duration_ms: 534.350667
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: string array write subscript preserves the old value
+ok 299 - compiler ON ERROR / BBCSDL native: string array write subscript preserves the old value
+  ---
+  duration_ms: 467.611024
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: string-element arrays reject string subscripts
+ok 300 - compiler ON ERROR / BBCSDL native: string-element arrays reject string subscripts
+  ---
+  duration_ms: 491.0102
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: structure member arrays reject string subscripts
+ok 301 - compiler ON ERROR / BBCSDL native: structure member arrays reject string subscripts
+  ---
+  duration_ms: 612.343043
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: first string DIM bound suppresses later bound effects
+ok 302 - compiler ON ERROR / BBCSDL native: first string DIM bound suppresses later bound effects
+  ---
+  duration_ms: 888.954838
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: earlier DIM bound effects precede a later type error
+ok 303 - compiler ON ERROR / BBCSDL native: earlier DIM bound effects precede a later type error
+  ---
+  duration_ms: 520.607114
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: DIM bound function returns its owned string before the error
+ok 304 - compiler ON ERROR / BBCSDL native: DIM bound function returns its owned string before the error
+  ---
+  duration_ms: 565.659271
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: DIM axis function effects precede its type error
+ok 305 - compiler ON ERROR / BBCSDL native: DIM axis function effects precede its type error
+  ---
+  duration_ms: 623.933943
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: index function effects precede its type error
+ok 306 - compiler ON ERROR / BBCSDL native: index function effects precede its type error
+  ---
+  duration_ms: 654.393908
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: first string subscript suppresses later index effects
+ok 307 - compiler ON ERROR / BBCSDL native: first string subscript suppresses later index effects
+  ---
+  duration_ms: 601.184655
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: earlier index effects precede a later type error
+ok 308 - compiler ON ERROR / BBCSDL native: earlier index effects precede a later type error
+  ---
+  duration_ms: 768.146633
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: extra dimension is rejected before its string expression
+ok 309 - compiler ON ERROR / BBCSDL native: extra dimension is rejected before its string expression
+  ---
+  duration_ms: 417.612544
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: extra write dimension is rejected before its numeric expression
+ok 310 - compiler ON ERROR / BBCSDL native: extra write dimension is rejected before its numeric expression
+  ---
+  duration_ms: 498.126699
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: missing read dimension reports Missing comma after supplied index effects
+ok 311 - compiler ON ERROR / BBCSDL native: missing read dimension reports Missing comma after supplied index effects
+  ---
+  duration_ms: 492.739568
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: missing write dimension does not evaluate the assignment value
+ok 312 - compiler ON ERROR / BBCSDL native: missing write dimension does not evaluate the assignment value
+  ---
+  duration_ms: 384.924221
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: supplied subscript type errors precede missing dimensions
+ok 313 - compiler ON ERROR / BBCSDL native: supplied subscript type errors precede missing dimensions
+  ---
+  duration_ms: 451.874164
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: member-array excess dimensions reject the extra expression
+ok 314 - compiler ON ERROR / BBCSDL native: member-array excess dimensions reject the extra expression
+  ---
+  duration_ms: 975.12508
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: member-array missing dimensions preserve array access errors
+ok 315 - compiler ON ERROR / BBCSDL native: member-array missing dimensions preserve array access errors
+  ---
+  duration_ms: 755.409192
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: bad earlier subscript precedes a later string expression
+ok 316 - compiler ON ERROR / BBCSDL native: bad earlier subscript precedes a later string expression
+  ---
+  duration_ms: 562.626938
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: changed DIM upper bound reports Bad DIM and retains values
+ok 317 - compiler ON ERROR / BBCSDL native: changed DIM upper bound reports Bad DIM and retains values
+  ---
+  duration_ms: 419.514094
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: changed DIM rank reports Bad DIM and retains values
+ok 318 - compiler ON ERROR / BBCSDL native: changed DIM rank reports Bad DIM and retains values
+  ---
+  duration_ms: 523.457753
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: equal element count does not permit a different DIM shape
+ok 319 - compiler ON ERROR / BBCSDL native: equal element count does not permit a different DIM shape
+  ---
+  duration_ms: 828.886085
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: changed string-array DIM preserves owned element strings
+ok 320 - compiler ON ERROR / BBCSDL native: changed string-array DIM preserves owned element strings
+  ---
+  duration_ms: 516.115309
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: all valid re-DIM bound expressions run before shape comparison
+ok 321 - compiler ON ERROR / BBCSDL native: all valid re-DIM bound expressions run before shape comparison
+  ---
+  duration_ms: 457.334161
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: invalid later bound type precedes the changed shape error
+ok 322 - compiler ON ERROR / BBCSDL native: invalid later bound type precedes the changed shape error
+  ---
+  duration_ms: 660.1779
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: negative bound retains its Bad DIM error
+ok 323 - compiler ON ERROR / BBCSDL native: negative bound retains its Bad DIM error
+  ---
+  duration_ms: 455.844271
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: continued string DIM bound retains the failing BASIC record
+ok 324 - compiler ON ERROR / BBCSDL native: continued string DIM bound retains the failing BASIC record
+  ---
+  duration_ms: 538.808639
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: continued string DIM axis retains the failing BASIC record
+ok 325 - compiler ON ERROR / BBCSDL native: continued string DIM axis retains the failing BASIC record
+  ---
+  duration_ms: 593.743842
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: continued string subscript retains the failing BASIC record
+ok 326 - compiler ON ERROR / BBCSDL native: continued string subscript retains the failing BASIC record
+  ---
+  duration_ms: 560.152852
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: continued changed DIM shape retains the closing BASIC record
+ok 327 - compiler ON ERROR / BBCSDL native: continued changed DIM shape retains the closing BASIC record
+  ---
+  duration_ms: 494.652882
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: valid integer conversions and repeated equal DIM remain unchanged
+ok 328 - compiler ON ERROR / BBCSDL native: valid integer conversions and repeated equal DIM remain unchanged
+  ---
+  duration_ms: 467.290857
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: original swap element first
+ok 329 - compiler ON ERROR / BBCSDL native: original swap element first
+  ---
+  duration_ms: 608.899418
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: original swap element second
+ok 330 - compiler ON ERROR / BBCSDL native: original swap element second
+  ---
+  duration_ms: 548.176036
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: original swap array first
+ok 331 - compiler ON ERROR / BBCSDL native: original swap array first
+  ---
+  duration_ms: 741.996253
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: original swap array second
+ok 332 - compiler ON ERROR / BBCSDL native: original swap array second
+  ---
+  duration_ms: 539.83377
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: original dim query
+ok 333 - compiler ON ERROR / BBCSDL native: original dim query
+  ---
+  duration_ms: 459.510911
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: original dim axis query
+ok 334 - compiler ON ERROR / BBCSDL native: original dim axis query
+  ---
+  duration_ms: 631.805019
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: original sum query
+ok 335 - compiler ON ERROR / BBCSDL native: original sum query
+  ---
+  duration_ms: 672.464828
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: original mod query
+ok 336 - compiler ON ERROR / BBCSDL native: original mod query
+  ---
+  duration_ms: 808.812373
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: original copy rhs
+ok 337 - compiler ON ERROR / BBCSDL native: original copy rhs
+  ---
+  duration_ms: 1002.386751
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: original dot left
+ok 338 - compiler ON ERROR / BBCSDL native: original dot left
+  ---
+  duration_ms: 831.954989
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: sumlen
+ok 339 - compiler ON ERROR / BBCSDL native: sumlen
+  ---
+  duration_ms: 514.656182
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: dot right
+ok 340 - compiler ON ERROR / BBCSDL native: dot right
+  ---
+  duration_ms: 713.318115
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: copy second
+ok 341 - compiler ON ERROR / BBCSDL native: copy second
+  ---
+  duration_ms: 685.234589
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: negative rhs
+ok 342 - compiler ON ERROR / BBCSDL native: negative rhs
+  ---
+  duration_ms: 798.180894
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: dim axis effect
+ok 343 - compiler ON ERROR / BBCSDL native: dim axis effect
+  ---
+  duration_ms: 423.352101
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: swap first effect
+ok 344 - compiler ON ERROR / BBCSDL native: swap first effect
+  ---
+  duration_ms: 639.304714
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: swap second effect
+ok 345 - compiler ON ERROR / BBCSDL native: swap second effect
+  ---
+  duration_ms: 446.917053
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: local rank
+ok 346 - compiler ON ERROR / BBCSDL native: local rank
+  ---
+  duration_ms: 472.180367
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: local axis
+ok 347 - compiler ON ERROR / BBCSDL native: local axis
+  ---
+  duration_ms: 644.757738
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: local sum
+ok 348 - compiler ON ERROR / BBCSDL native: local sum
+  ---
+  duration_ms: 397.823449
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: local mod
+ok 349 - compiler ON ERROR / BBCSDL native: local mod
+  ---
+  duration_ms: 535.798511
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: local copy
+ok 350 - compiler ON ERROR / BBCSDL native: local copy
+  ---
+  duration_ms: 572.002315
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: local swap first
+ok 351 - compiler ON ERROR / BBCSDL native: local swap first
+  ---
+  duration_ms: 413.465756
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: local swap second
+ok 352 - compiler ON ERROR / BBCSDL native: local swap second
+  ---
+  duration_ms: 505.251479
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: continued write
+ok 353 - compiler ON ERROR / BBCSDL native: continued write
+  ---
+  duration_ms: 339.799842
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: continued read
+ok 354 - compiler ON ERROR / BBCSDL native: continued read
+  ---
+  duration_ms: 417.770582
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: continued rank
+ok 355 - compiler ON ERROR / BBCSDL native: continued rank
+  ---
+  duration_ms: 467.281793
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: continued sum
+ok 356 - compiler ON ERROR / BBCSDL native: continued sum
+  ---
+  duration_ms: 519.526183
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: continued rhs
+ok 357 - compiler ON ERROR / BBCSDL native: continued rhs
+  ---
+  duration_ms: 459.149309
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: dim side formal
+ok 358 - compiler ON ERROR / BBCSDL native: dim side formal
+  ---
+  duration_ms: 729.156966
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: sum bare
+ok 359 - compiler ON ERROR / BBCSDL native: sum bare
+  ---
+  duration_ms: 629.199083
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: sum bare local
+ok 360 - compiler ON ERROR / BBCSDL native: sum bare local
+  ---
+  duration_ms: 740.958603
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: sum two paren
+ok 361 - compiler ON ERROR / BBCSDL native: sum two paren
+  ---
+  duration_ms: 650.630334
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: mod bare
+ok 362 - compiler ON ERROR / BBCSDL native: mod bare
+  ---
+  duration_ms: 570.432725
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: mod bare private
+ok 363 - compiler ON ERROR / BBCSDL native: mod bare private
+  ---
+  duration_ms: 763.350807
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: mod two paren
+ok 364 - compiler ON ERROR / BBCSDL native: mod two paren
+  ---
+  duration_ms: 733.123332
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: sumlen bare
+ok 365 - compiler ON ERROR / BBCSDL native: sumlen bare
+  ---
+  duration_ms: 521.410379
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: sumlen paren private
+ok 366 - compiler ON ERROR / BBCSDL native: sumlen paren private
+  ---
+  duration_ms: 721.725716
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: copy before
+ok 367 - compiler ON ERROR / BBCSDL native: copy before
+  ---
+  duration_ms: 786.715244
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: copy before local
+ok 368 - compiler ON ERROR / BBCSDL native: copy before local
+  ---
+  duration_ms: 811.485844
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: copy after
+ok 369 - compiler ON ERROR / BBCSDL native: copy after
+  ---
+  duration_ms: 745.109554
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: copy staged
+ok 370 - compiler ON ERROR / BBCSDL native: copy staged
+  ---
+  duration_ms: 722.91331
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: continued dim inner close local
+ok 371 - compiler ON ERROR / BBCSDL native: continued dim inner close local
+  ---
+  duration_ms: 444.371712
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: continued dim outer close local
+ok 372 - compiler ON ERROR / BBCSDL native: continued dim outer close local
+  ---
+  duration_ms: 566.070883
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: continued sum outer close local
+ok 373 - compiler ON ERROR / BBCSDL native: continued sum outer close local
+  ---
+  duration_ms: 927.868216
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: continued sum bare after name
+ok 374 - compiler ON ERROR / BBCSDL native: continued sum bare after name
+  ---
+  duration_ms: 735.779435
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: continued mod outer close local
+ok 375 - compiler ON ERROR / BBCSDL native: continued mod outer close local
+  ---
+  duration_ms: 736.039414
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: continued copy before name
+ok 376 - compiler ON ERROR / BBCSDL native: continued copy before name
+  ---
+  duration_ms: 706.035633
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: continued copy inner close local
+ok 377 - compiler ON ERROR / BBCSDL native: continued copy inner close local
+  ---
+  duration_ms: 866.945094
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: continued undefined write index
+ok 378 - compiler ON ERROR / BBCSDL native: continued undefined write index
+  ---
+  duration_ms: 544.564943
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: continued undefined write close
+ok 379 - compiler ON ERROR / BBCSDL native: continued undefined write close
+  ---
+  duration_ms: 514.738583
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: continued undefined write right local
+ok 380 - compiler ON ERROR / BBCSDL native: continued undefined write right local
+  ---
+  duration_ms: 673.29941
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: continued undefined compound index
+ok 381 - compiler ON ERROR / BBCSDL native: continued undefined compound index
+  ---
+  duration_ms: 850.621555
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: grouped write first token
+ok 382 - compiler ON ERROR / BBCSDL native: grouped write first token
+  ---
+  duration_ms: 483.55128
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: grouped write later first token
+ok 383 - compiler ON ERROR / BBCSDL native: grouped write later first token
+  ---
+  duration_ms: 459.620898
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: grouped null read first token
+ok 384 - compiler ON ERROR / BBCSDL native: grouped null read first token
+  ---
+  duration_ms: 422.552494
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: grouped unknown read name
+ok 385 - compiler ON ERROR / BBCSDL native: grouped unknown read name
+  ---
+  duration_ms: 378.445955
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: swap first null a
+ok 386 - compiler ON ERROR / BBCSDL native: swap first null a
+  ---
+  duration_ms: 577.74547
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: swap second null a
+ok 387 - compiler ON ERROR / BBCSDL native: swap second null a
+  ---
+  duration_ms: 454.925657
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: dot left null a
+ok 388 - compiler ON ERROR / BBCSDL native: dot left null a
+  ---
+  duration_ms: 773.623659
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: swap first null b
+ok 389 - compiler ON ERROR / BBCSDL native: swap first null b
+  ---
+  duration_ms: 480.750347
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: swap second null b
+ok 390 - compiler ON ERROR / BBCSDL native: swap second null b
+  ---
+  duration_ms: 402.49427
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: dot right null b
+ok 391 - compiler ON ERROR / BBCSDL native: dot right null b
+  ---
+  duration_ms: 853.384129
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: swap number null first values
+ok 392 - compiler ON ERROR / BBCSDL native: swap number null first values
+  ---
+  duration_ms: 653.672178
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: swap number null second values
+ok 393 - compiler ON ERROR / BBCSDL native: swap number null second values
+  ---
+  duration_ms: 595.008575
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: swap integer null first values
+ok 394 - compiler ON ERROR / BBCSDL native: swap integer null first values
+  ---
+  duration_ms: 529.391505
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: swap integer null second values
+ok 395 - compiler ON ERROR / BBCSDL native: swap integer null second values
+  ---
+  duration_ms: 548.122204
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: swap string null first values
+ok 396 - compiler ON ERROR / BBCSDL native: swap string null first values
+  ---
+  duration_ms: 640.351526
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: swap string null second values
+ok 397 - compiler ON ERROR / BBCSDL native: swap string null second values
+  ---
+  duration_ms: 650.056732
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: swap double null first values
+ok 398 - compiler ON ERROR / BBCSDL native: swap double null first values
+  ---
+  duration_ms: 794.882677
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: swap double null second values
+ok 399 - compiler ON ERROR / BBCSDL native: swap double null second values
+  ---
+  duration_ms: 638.204267
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: swap byte null first values
+ok 400 - compiler ON ERROR / BBCSDL native: swap byte null first values
+  ---
+  duration_ms: 621.847403
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: swap byte null second values
+ok 401 - compiler ON ERROR / BBCSDL native: swap byte null second values
+  ---
+  duration_ms: 632.499953
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: swap null mismatch 18
+ok 402 - compiler ON ERROR / BBCSDL native: swap null mismatch 18
+  ---
+  duration_ms: 437.44833
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: swap null mismatch 19
+ok 403 - compiler ON ERROR / BBCSDL native: swap null mismatch 19
+  ---
+  duration_ms: 506.928205
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: swap null mismatch 20
+ok 404 - compiler ON ERROR / BBCSDL native: swap null mismatch 20
+  ---
+  duration_ms: 401.627628
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: swap null mismatch 21
+ok 405 - compiler ON ERROR / BBCSDL native: swap null mismatch 21
+  ---
+  duration_ms: 401.033166
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: swap two null same
+ok 406 - compiler ON ERROR / BBCSDL native: swap two null same
+  ---
+  duration_ms: 562.037851
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: swap null self
+ok 407 - compiler ON ERROR / BBCSDL native: swap null self
+  ---
+  duration_ms: 581.308812
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: dot null before unknown
+ok 408 - compiler ON ERROR / BBCSDL native: dot null before unknown
+  ---
+  duration_ms: 764.451269
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: dot null string
+ok 409 - compiler ON ERROR / BBCSDL native: dot null string
+  ---
+  duration_ms: 821.223438
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: dot continued right
+ok 410 - compiler ON ERROR / BBCSDL native: dot continued right
+  ---
+  duration_ms: 849.254766
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: dot continued left close
+ok 411 - compiler ON ERROR / BBCSDL native: dot continued left close
+  ---
+  duration_ms: 920.104616
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: dot cursor right close
+ok 412 - compiler ON ERROR / BBCSDL native: dot cursor right close
+  ---
+  duration_ms: 818.398095
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: dot cursor right name close
+ok 413 - compiler ON ERROR / BBCSDL native: dot cursor right name close
+  ---
+  duration_ms: 786.154685
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: dot cursor before dot
+ok 414 - compiler ON ERROR / BBCSDL native: dot cursor before dot
+  ---
+  duration_ms: 1143.823238
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: dot cursor before dot and name
+ok 415 - compiler ON ERROR / BBCSDL native: dot cursor before dot and name
+  ---
+  duration_ms: 967.950431
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: dot cursor close and name
+ok 416 - compiler ON ERROR / BBCSDL native: dot cursor close and name
+  ---
+  duration_ms: 824.453422
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: dot cursor with addition
+ok 417 - compiler ON ERROR / BBCSDL native: dot cursor with addition
+  ---
+  duration_ms: 912.033169
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: dot cursor addition continued
+ok 418 - compiler ON ERROR / BBCSDL native: dot cursor addition continued
+  ---
+  duration_ms: 859.724908
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: swap two null type error
+ok 419 - compiler ON ERROR / BBCSDL native: swap two null type error
+  ---
+  duration_ms: 503.976801
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: swap null type error preserves value
+ok 420 - compiler ON ERROR / BBCSDL native: swap null type error preserves value
+  ---
+  duration_ms: 710.866115
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: dot cursor after right close
+ok 421 - compiler ON ERROR / BBCSDL native: dot cursor after right close
+  ---
+  duration_ms: 1041.885329
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: swap null roundtrip strings
+ok 422 - compiler ON ERROR / BBCSDL native: swap null roundtrip strings
+  ---
+  duration_ms: 688.432033
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: private left null dot
+ok 423 - compiler ON ERROR / BBCSDL native: private left null dot
+  ---
+  duration_ms: 928.022919
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: return created left null dot
+ok 424 - compiler ON ERROR / BBCSDL native: return created left null dot
+  ---
+  duration_ms: 994.144456
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: ordinary call preserves the original later-argument failure
+ok 425 - compiler ON ERROR / BBCSDL native: ordinary call preserves the original later-argument failure
+  ---
+  duration_ms: 812.807418
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: ordinary call releases saved formals when the first actual fails
+ok 426 - compiler ON ERROR / BBCSDL native: ordinary call releases saved formals when the first actual fails
+  ---
+  duration_ms: 766.990448
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: ordinary call releases a rejected scalar string actual
+ok 427 - compiler ON ERROR / BBCSDL native: ordinary call releases a rejected scalar string actual
+  ---
+  duration_ms: 811.113017
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: ordinary call releases earlier array and string actuals after a later error
+ok 428 - compiler ON ERROR / BBCSDL native: ordinary call releases earlier array and string actuals after a later error
+  ---
+  duration_ms: 1076.405972
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: ordinary call releases an array actual rejected before the next argument
+ok 429 - compiler ON ERROR / BBCSDL native: ordinary call releases an array actual rejected before the next argument
+  ---
+  duration_ms: 944.129481
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: ordinary call releases unbound actuals when reverse conversion fails
+ok 430 - compiler ON ERROR / BBCSDL native: ordinary call releases unbound actuals when reverse conversion fails
+  ---
+  duration_ms: 989.906055
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: ordinary call releases saved bindings after partial reverse binding
+ok 431 - compiler ON ERROR / BBCSDL native: ordinary call releases saved bindings after partial reverse binding
+  ---
+  duration_ms: 845.704339
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: ordinary call releases a RETURN array owner after a failing subscript
+ok 432 - compiler ON ERROR / BBCSDL native: ordinary call releases a RETURN array owner after a failing subscript
+  ---
+  duration_ms: 747.846269
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: ordinary call releases a RETURN array owner after a later argument failure
+ok 433 - compiler ON ERROR / BBCSDL native: ordinary call releases a RETURN array owner after a later argument failure
+  ---
+  duration_ms: 1001.971956
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: ordinary call releases RETURN destination ownership after a body error
+ok 434 - compiler ON ERROR / BBCSDL native: ordinary call releases RETURN destination ownership after a body error
+  ---
+  duration_ms: 783.114924
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: ordinary call releases a RETURN whole-array actual before entry
+ok 435 - compiler ON ERROR / BBCSDL native: ordinary call releases a RETURN whole-array actual before entry
+  ---
+  duration_ms: 920.377075
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: ordinary string function releases evaluated actuals before entry
+ok 436 - compiler ON ERROR / BBCSDL native: ordinary string function releases evaluated actuals before entry
+  ---
+  duration_ms: 892.759464
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: ordinary call keeps an outer pending argument through a nested LOCAL handler
+ok 437 - compiler ON ERROR / BBCSDL native: ordinary call keeps an outer pending argument through a nested LOCAL handler
+  ---
+  duration_ms: 856.959483
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: ordinary reverse conversion preserves already bound scalar values
+ok 438 - compiler ON ERROR / BBCSDL native: ordinary reverse conversion preserves already bound scalar values
+  ---
+  duration_ms: 486.522109
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: ordinary reverse conversion preserves already bound arrays and RETURN values
+ok 439 - compiler ON ERROR / BBCSDL native: ordinary reverse conversion preserves already bound arrays and RETURN values
+  ---
+  duration_ms: 705.119095
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: ordinary argument errors preserve preceding changes to formal globals
+ok 440 - compiler ON ERROR / BBCSDL native: ordinary argument errors preserve preceding changes to formal globals
+  ---
+  duration_ms: 617.750209
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: ordinary scalar type failure stops before the next argument side effect
+ok 441 - compiler ON ERROR / BBCSDL native: ordinary scalar type failure stops before the next argument side effect
+  ---
+  duration_ms: 637.747451
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: ordinary array type failure stops before the next argument side effect
+ok 442 - compiler ON ERROR / BBCSDL native: ordinary array type failure stops before the next argument side effect
+  ---
+  duration_ms: 547.495786
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: ordinary nested LOCAL handler preserves caller argument ownership
+ok 443 - compiler ON ERROR / BBCSDL native: ordinary nested LOCAL handler preserves caller argument ownership
+  ---
+  duration_ms: 436.669433
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: ordinary successful RETURN copyback restores caller formals
+ok 444 - compiler ON ERROR / BBCSDL native: ordinary successful RETURN copyback restores caller formals
+  ---
+  duration_ms: 676.817443
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: ordinary recursive functions preserve each pending call
+ok 445 - compiler ON ERROR / BBCSDL native: ordinary recursive functions preserve each pending call
+  ---
+  duration_ms: 810.797968
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: ordinary numbered call retains the callee error record
+ok 446 - compiler ON ERROR / BBCSDL native: ordinary numbered call retains the callee error record
+  ---
+  duration_ms: 458.12055
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: ordinary ON PROC dispatch stages only the selected call
+ok 447 - compiler ON ERROR / BBCSDL native: ordinary ON PROC dispatch stages only the selected call
+  ---
+  duration_ms: 1061.478304
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: ordinary zero-argument LOCAL handler keeps the enclosing pending call
+ok 448 - compiler ON ERROR / BBCSDL native: ordinary zero-argument LOCAL handler keeps the enclosing pending call
+  ---
+  duration_ms: 678.42223
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: RETURN copyback preserves the original repeated failure
+ok 449 - compiler ON ERROR / BBCSDL native: RETURN copyback preserves the original repeated failure
+  ---
+  duration_ms: 828.5234
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: RETURN return copyback failure residual
+ok 450 - compiler ON ERROR / BBCSDL native: RETURN return copyback failure residual
+  ---
+  duration_ms: 757.465677
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: RETURN return array copyback before later conversion
+ok 451 - compiler ON ERROR / BBCSDL native: RETURN return array copyback before later conversion
+  ---
+  duration_ms: 1091.426613
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: RETURN function string result before copyback error
+ok 452 - compiler ON ERROR / BBCSDL native: RETURN function string result before copyback error
+  ---
+  duration_ms: 730.782827
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: RETURN completed reverse string copyback before failure
+ok 453 - compiler ON ERROR / BBCSDL native: RETURN completed reverse string copyback before failure
+  ---
+  duration_ms: 835.636965
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: RETURN copyback errors bypass the callee LOCAL handler
+ok 454 - compiler ON ERROR / BBCSDL native: RETURN copyback errors bypass the callee LOCAL handler
+  ---
+  duration_ms: 789.110947
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: FN result copyback errors bypass the callee LOCAL handler
+ok 455 - compiler ON ERROR / BBCSDL native: FN result copyback errors bypass the callee LOCAL handler
+  ---
+  duration_ms: 636.482793
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: RETURN copyback error partial state
+ok 456 - compiler ON ERROR / BBCSDL native: RETURN copyback error partial state
+  ---
+  duration_ms: 624.050727
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: RETURN nested function result before inner copyback error
+ok 457 - compiler ON ERROR / BBCSDL native: RETURN nested function result before inner copyback error
+  ---
+  duration_ms: 1030.303333
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: RETURN copyback does not execute the departed callee rethrow handler
+ok 458 - compiler ON ERROR / BBCSDL native: RETURN copyback does not execute the departed callee rethrow handler
+  ---
+  duration_ms: 1183.034945
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: RETURN handler state no copyback
+ok 459 - compiler ON ERROR / BBCSDL native: RETURN handler state no copyback
+  ---
+  duration_ms: 496.424413
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: RETURN handler state body local and handler
+ok 460 - compiler ON ERROR / BBCSDL native: RETURN handler state body local and handler
+  ---
+  duration_ms: 757.189688
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: RETURN handler state partial copyback
+ok 461 - compiler ON ERROR / BBCSDL native: RETURN handler state partial copyback
+  ---
+  duration_ms: 820.158002
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: RETURN handler state function result
+ok 462 - compiler ON ERROR / BBCSDL native: RETURN handler state function result
+  ---
+  duration_ms: 897.383129
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: FN result expression keeps its LOCAL handler
+ok 463 - compiler ON ERROR / BBCSDL native: FN result expression keeps its LOCAL handler
+  ---
+  duration_ms: 787.078172
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: FN result expression keeps its LOCAL handler and body scope
+ok 464 - compiler ON ERROR / BBCSDL native: FN result expression keeps its LOCAL handler and body scope
+  ---
+  duration_ms: 937.538491
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: FN result and RETURN string may share the same allocation
+ok 465 - compiler ON ERROR / BBCSDL native: FN result and RETURN string may share the same allocation
+  ---
+  duration_ms: 839.224355
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: expression temporary preserves the original nested argument failure
+ok 466 - compiler ON ERROR / BBCSDL native: expression temporary preserves the original nested argument failure
+  ---
+  duration_ms: 654.692234
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: expression temporary releases an assignment operand before a failed FN
+ok 467 - compiler ON ERROR / BBCSDL native: expression temporary releases an assignment operand before a failed FN
+  ---
+  duration_ms: 988.367041
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: expression temporary releases completed and nested concatenation operands
+ok 468 - compiler ON ERROR / BBCSDL native: expression temporary releases completed and nested concatenation operands
+  ---
+  duration_ms: 930.51608
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: expression temporary releases a comparison operand before a failed FN
+ok 469 - compiler ON ERROR / BBCSDL native: expression temporary releases a comparison operand before a failed FN
+  ---
+  duration_ms: 991.799549
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: expression temporary releases both mismatched concatenation operands
+ok 470 - compiler ON ERROR / BBCSDL native: expression temporary releases both mismatched concatenation operands
+  ---
+  duration_ms: 1015.827058
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: expression temporary releases a rejected comparison string operand
+ok 471 - compiler ON ERROR / BBCSDL native: expression temporary releases a rejected comparison string operand
+  ---
+  duration_ms: 1251.246187
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: expression temporary releases LEFT$ text before a failed length FN
+ok 472 - compiler ON ERROR / BBCSDL native: expression temporary releases LEFT$ text before a failed length FN
+  ---
+  duration_ms: 1101.69329
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: expression temporary releases RIGHT$ text before a failed length FN
+ok 473 - compiler ON ERROR / BBCSDL native: expression temporary releases RIGHT$ text before a failed length FN
+  ---
+  duration_ms: 817.551372
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: expression temporary releases MID$ text before a failed start FN
+ok 474 - compiler ON ERROR / BBCSDL native: expression temporary releases MID$ text before a failed start FN
+  ---
+  duration_ms: 1026.387363
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: expression temporary releases MID$ text before a failed length FN
+ok 475 - compiler ON ERROR / BBCSDL native: expression temporary releases MID$ text before a failed length FN
+  ---
+  duration_ms: 699.691142
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: expression temporary releases INSTR text before a failed needle FN
+ok 476 - compiler ON ERROR / BBCSDL native: expression temporary releases INSTR text before a failed needle FN
+  ---
+  duration_ms: 963.814721
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: expression temporary releases both INSTR strings before a failed start FN
+ok 477 - compiler ON ERROR / BBCSDL native: expression temporary releases both INSTR strings before a failed start FN
+  ---
+  duration_ms: 751.149431
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: expression temporary releases two retained aliases without freeing their live binding
+ok 478 - compiler ON ERROR / BBCSDL native: expression temporary releases two retained aliases without freeing their live binding
+  ---
+  duration_ms: 1529.944635
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: expression temporary consumes two retained aliases exactly once on success
+ok 479 - compiler ON ERROR / BBCSDL native: expression temporary consumes two retained aliases exactly once on success
+  ---
+  duration_ms: 1041.486368
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: expression temporary releases a retained binary alias after a failed FN
+ok 480 - compiler ON ERROR / BBCSDL native: expression temporary releases a retained binary alias after a failed FN
+  ---
+  duration_ms: 715.982411
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: expression temporary releases both strings rejected by LEFT$ length conversion
+ok 481 - compiler ON ERROR / BBCSDL native: expression temporary releases both strings rejected by LEFT$ length conversion
+  ---
+  duration_ms: 1194.891516
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: expression temporary releases MID$ strings rejected by early start conversion
+ok 482 - compiler ON ERROR / BBCSDL native: expression temporary releases MID$ strings rejected by early start conversion
+  ---
+  duration_ms: 1004.52141
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: expression temporary releases all INSTR strings rejected by position conversion
+ok 483 - compiler ON ERROR / BBCSDL native: expression temporary releases all INSTR strings rejected by position conversion
+  ---
+  duration_ms: 1013.210537
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: expression temporary releases STRING$ data rejected by length capacity
+ok 484 - compiler ON ERROR / BBCSDL native: expression temporary releases STRING$ data rejected by length capacity
+  ---
+  duration_ms: 1322.569681
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: expression temporary releases a rejected STRING$ count before text evaluation
+ok 485 - compiler ON ERROR / BBCSDL native: expression temporary releases a rejected STRING$ count before text evaluation
+  ---
+  duration_ms: 1037.746006
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: expression temporary preserves two pending strings across a nested rethrow
+ok 486 - compiler ON ERROR / BBCSDL native: expression temporary preserves two pending strings across a nested rethrow
+  ---
+  duration_ms: 764.751523
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: expression temporary releases an owned function result expression on error
+ok 487 - compiler ON ERROR / BBCSDL native: expression temporary releases an owned function result expression on error
+  ---
+  duration_ms: 902.610103
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: expression temporary guards a mixed FN result before a failing sibling
+ok 488 - compiler ON ERROR / BBCSDL native: expression temporary guards a mixed FN result before a failing sibling
+  ---
+  duration_ms: 941.764951
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: expression temporary guards an unsuffixed string FN before an unknown result
+ok 489 - compiler ON ERROR / BBCSDL native: expression temporary guards an unsuffixed string FN before an unknown result
+  ---
+  duration_ms: 638.714586
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: expression temporary transfers a successful builtin result to failed outer operand cleanup
+ok 490 - compiler ON ERROR / BBCSDL native: expression temporary transfers a successful builtin result to failed outer operand cleanup
+  ---
+  duration_ms: 1078.389565
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: expression temporary preserves early builtin conversion and skips later effects
+ok 491 - compiler ON ERROR / BBCSDL native: expression temporary preserves early builtin conversion and skips later effects
+  ---
+  duration_ms: 920.995367
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: expression temporary preserves binary evaluation before type rejection
+ok 492 - compiler ON ERROR / BBCSDL native: expression temporary preserves binary evaluation before type rejection
+  ---
+  duration_ms: 797.595203
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: expression temporary preserves STRING$ count type error before later effects
+ok 493 - compiler ON ERROR / BBCSDL native: expression temporary preserves STRING$ count type error before later effects
+  ---
+  duration_ms: 621.01634
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: expression temporary preserves INSTR position type error identity
+ok 494 - compiler ON ERROR / BBCSDL native: expression temporary preserves INSTR position type error identity
+  ---
+  duration_ms: 705.148019
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: expression temporary retains outer values through a nested LOCAL handler
+ok 495 - compiler ON ERROR / BBCSDL native: expression temporary retains outer values through a nested LOCAL handler
+  ---
+  duration_ms: 524.638825
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: expression temporary retains builtin text through a nested LOCAL handler
+ok 496 - compiler ON ERROR / BBCSDL native: expression temporary retains builtin text through a nested LOCAL handler
+  ---
+  duration_ms: 672.868221
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: expression temporary preserves mixed FN string and numeric success paths
+ok 497 - compiler ON ERROR / BBCSDL native: expression temporary preserves mixed FN string and numeric success paths
+  ---
+  duration_ms: 903.671192
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: expression temporary preserves inferred numeric dollar FN arithmetic
+ok 498 - compiler ON ERROR / BBCSDL native: expression temporary preserves inferred numeric dollar FN arithmetic
+  ---
+  duration_ms: 781.3667
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: expression temporary preserves normal recursive success and cleanup
+ok 499 - compiler ON ERROR / BBCSDL native: expression temporary preserves normal recursive success and cleanup
+  ---
+  duration_ms: 1093.26823
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: expression temporary transfers completed repeated string operations once
+ok 500 - compiler ON ERROR / BBCSDL native: expression temporary transfers completed repeated string operations once
+  ---
+  duration_ms: 1182.782863
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: expression temporary retains the callee BASIC error record
+ok 501 - compiler ON ERROR / BBCSDL native: expression temporary retains the callee BASIC error record
+  ---
+  duration_ms: 620.281361
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: expression temporary retains a continued builtin closing error record
+ok 502 - compiler ON ERROR / BBCSDL native: expression temporary retains a continued builtin closing error record
+  ---
+  duration_ms: 721.27641
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: consuming value preserves the original ABS rejection
+ok 503 - compiler ON ERROR / BBCSDL native: consuming value preserves the original ABS rejection
+  ---
+  duration_ms: 1122.802137
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: consuming value preserves the original nested unary rejection
+ok 504 - compiler ON ERROR / BBCSDL native: consuming value preserves the original nested unary rejection
+  ---
+  duration_ms: 1054.684993
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: consuming value preserves the original owned FN result assignment
+ok 505 - compiler ON ERROR / BBCSDL native: consuming value preserves the original owned FN result assignment
+  ---
+  duration_ms: 871.065177
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: consuming value preserves the original CHR$ rejection
+ok 506 - compiler ON ERROR / BBCSDL native: consuming value preserves the original CHR$ rejection
+  ---
+  duration_ms: 1082.510036
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: consuming value releases a rejected INT argument
+ok 507 - compiler ON ERROR / BBCSDL native: consuming value releases a rejected INT argument
+  ---
+  duration_ms: 1011.159408
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: consuming value releases a rejected SGN argument
+ok 508 - compiler ON ERROR / BBCSDL native: consuming value releases a rejected SGN argument
+  ---
+  duration_ms: 1054.423382
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: consuming value releases a rejected SIN argument
+ok 509 - compiler ON ERROR / BBCSDL native: consuming value releases a rejected SIN argument
+  ---
+  duration_ms: 892.709414
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: consuming value releases a rejected COS argument
+ok 510 - compiler ON ERROR / BBCSDL native: consuming value releases a rejected COS argument
+  ---
+  duration_ms: 1014.262791
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: consuming value releases a rejected TAN argument
+ok 511 - compiler ON ERROR / BBCSDL native: consuming value releases a rejected TAN argument
+  ---
+  duration_ms: 1174.4116
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: consuming value releases a rejected ASN argument
+ok 512 - compiler ON ERROR / BBCSDL native: consuming value releases a rejected ASN argument
+  ---
+  duration_ms: 1022.947917
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: consuming value releases a rejected ACS argument
+ok 513 - compiler ON ERROR / BBCSDL native: consuming value releases a rejected ACS argument
+  ---
+  duration_ms: 994.152432
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: consuming value releases a rejected ATN argument
+ok 514 - compiler ON ERROR / BBCSDL native: consuming value releases a rejected ATN argument
+  ---
+  duration_ms: 1014.293315
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: consuming value releases a rejected EXP argument
+ok 515 - compiler ON ERROR / BBCSDL native: consuming value releases a rejected EXP argument
+  ---
+  duration_ms: 1037.638152
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: consuming value releases a rejected LN argument
+ok 516 - compiler ON ERROR / BBCSDL native: consuming value releases a rejected LN argument
+  ---
+  duration_ms: 1118.59087
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: consuming value releases a rejected LOG argument
+ok 517 - compiler ON ERROR / BBCSDL native: consuming value releases a rejected LOG argument
+  ---
+  duration_ms: 1148.134074
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: consuming value releases a rejected RAD argument
+ok 518 - compiler ON ERROR / BBCSDL native: consuming value releases a rejected RAD argument
+  ---
+  duration_ms: 1123.734739
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: consuming value releases a rejected DEG argument
+ok 519 - compiler ON ERROR / BBCSDL native: consuming value releases a rejected DEG argument
+  ---
+  duration_ms: 1078.138614
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: consuming value releases a rejected RND argument
+ok 520 - compiler ON ERROR / BBCSDL native: consuming value releases a rejected RND argument
+  ---
+  duration_ms: 1073.897659
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: consuming value releases a rejected STR$ argument
+ok 521 - compiler ON ERROR / BBCSDL native: consuming value releases a rejected STR$ argument
+  ---
+  duration_ms: 1002.937771
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: consuming value releases unary plus string input
+ok 522 - compiler ON ERROR / BBCSDL native: consuming value releases unary plus string input
+  ---
+  duration_ms: 969.772588
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: consuming value releases unary NOT string input
+ok 523 - compiler ON ERROR / BBCSDL native: consuming value releases unary NOT string input
+  ---
+  duration_ms: 783.532439
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: consuming value preserves nested SQR rejection cleanup
+ok 524 - compiler ON ERROR / BBCSDL native: consuming value preserves nested SQR rejection cleanup
+  ---
+  duration_ms: 1095.835859
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: consuming value releases rejected numeric array assignments
+ok 525 - compiler ON ERROR / BBCSDL native: consuming value releases rejected numeric array assignments
+  ---
+  duration_ms: 1179.611209
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: consuming value releases rejected structure member assignments
+ok 526 - compiler ON ERROR / BBCSDL native: consuming value releases rejected structure member assignments
+  ---
+  duration_ms: 936.839676
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: consuming value releases rejected TIME assignment
+ok 527 - compiler ON ERROR / BBCSDL native: consuming value releases rejected TIME assignment
+  ---
+  duration_ms: 888.871191
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: consuming value releases rejected compound assignment
+ok 528 - compiler ON ERROR / BBCSDL native: consuming value releases rejected compound assignment
+  ---
+  duration_ms: 932.538272
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: consuming value preserves the live alias after builtin rejection
+ok 529 - compiler ON ERROR / BBCSDL native: consuming value preserves the live alias after builtin rejection
+  ---
+  duration_ms: 707.548237
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: consuming value preserves the live alias after unary rejection
+ok 530 - compiler ON ERROR / BBCSDL native: consuming value preserves the live alias after unary rejection
+  ---
+  duration_ms: 649.752498
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: consuming value preserves the destination and live alias on assignment rejection
+ok 531 - compiler ON ERROR / BBCSDL native: consuming value preserves the destination and live alias on assignment rejection
+  ---
+  duration_ms: 609.542149
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: consuming value preserves completed RETURN copyback before assignment rejection
+ok 532 - compiler ON ERROR / BBCSDL native: consuming value preserves completed RETURN copyback before assignment rejection
+  ---
+  duration_ms: 743.830525
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: consuming value retains outer operands through local recovery
+ok 533 - compiler ON ERROR / BBCSDL native: consuming value retains outer operands through local recovery
+  ---
+  duration_ms: 1203.717511
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: consuming value retains rethrow identity and outer handler scope
+ok 534 - compiler ON ERROR / BBCSDL native: consuming value retains rethrow identity and outer handler scope
+  ---
+  duration_ms: 845.131995
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: consuming value retains continued builtin error coordinates
+ok 535 - compiler ON ERROR / BBCSDL native: consuming value retains continued builtin error coordinates
+  ---
+  duration_ms: 633.284004
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: consuming value retains caller coordinates after a successful FN result
+ok 536 - compiler ON ERROR / BBCSDL native: consuming value retains caller coordinates after a successful FN result
+  ---
+  duration_ms: 482.565007
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: consuming value preserves successful string builtin and alias ownership
+ok 537 - compiler ON ERROR / BBCSDL native: consuming value preserves successful string builtin and alias ownership
+  ---
+  duration_ms: 837.281325
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR / BBCSDL native: consuming value preserves successful numeric calls and stores
+ok 538 - compiler ON ERROR / BBCSDL native: consuming value preserves successful numeric calls and stores
+  ---
+  duration_ms: 721.821773
+  type: 'test'
+  ...
+# Subtest: compiler RESTORE ERROR / BBCSDL native: no-handler
+ok 539 - compiler RESTORE ERROR / BBCSDL native: no-handler
+  ---
+  duration_ms: 255.148651
+  type: 'test'
+  ...
+# Subtest: compiler RESTORE ERROR / BBCSDL native: global-handler
+ok 540 - compiler RESTORE ERROR / BBCSDL native: global-handler
+  ---
+  duration_ms: 377.583286
+  type: 'test'
+  ...
+# Subtest: compiler RESTORE ERROR / BBCSDL native: local-error-preserves-global
+ok 541 - compiler RESTORE ERROR / BBCSDL native: local-error-preserves-global
+  ---
+  duration_ms: 393.261684
+  type: 'test'
+  ...
+# Subtest: compiler RESTORE ERROR / BBCSDL native: local-handler-restore
+ok 542 - compiler RESTORE ERROR / BBCSDL native: local-handler-restore
+  ---
+  duration_ms: 493.957594
+  type: 'test'
+  ...
+# Subtest: compiler RESTORE ERROR / BBCSDL native: local-error-only
+ok 543 - compiler RESTORE ERROR / BBCSDL native: local-error-only
+  ---
+  duration_ms: 342.285505
+  type: 'test'
+  ...
+# Subtest: compiler RESTORE ERROR / BBCSDL native: global-in-procedure
+ok 544 - compiler RESTORE ERROR / BBCSDL native: global-in-procedure
+  ---
+  duration_ms: 225.399368
+  type: 'test'
+  ...
+# Subtest: compiler RESTORE ERROR / BBCSDL native: mixed-local-global-rethrow
+ok 545 - compiler RESTORE ERROR / BBCSDL native: mixed-local-global-rethrow
+  ---
+  duration_ms: 492.654147
+  type: 'test'
+  ...
+# Subtest: compiler ON ERROR uncaught / BBCSDL native: ON ERROR OFF disables active error handler
+ok 546 - compiler ON ERROR uncaught / BBCSDL native: ON ERROR OFF disables active error handler
+  ---
+  duration_ms: 420.656022
+  type: 'test'
+  ...
+1..546
+# tests 546
+# suites 0
+# pass 546
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 302952.420898

@@ -1,0 +1,22 @@
+{
+  "status": "passed",
+  "output": "/tmp/crispbasic-idepack-8c57e779053b/.build/interaction-package-head",
+  "checks": [
+    "staged runtime receipt and original SDLIDE bytes verified",
+    "exact descendant editor and every extracted runtime resource verified before events",
+    "original SDLIDE opens the filename containing spaces and renders",
+    "open screenshot captured",
+    "Ctrl+S saves changed source through the original editor",
+    "saved source screenshot captured",
+    "F9 runs the edited program and writes its exact marker",
+    "child prints the independent completion marker",
+    "generated child exits normally with status zero",
+    "editor is responsive and renders after child execution",
+    "original SDL_QUIT handler exits the parent",
+    "original exit handler writes its preference file",
+    "first packaged invocation removes its extracted runtime",
+    "second invocation reopens the saved file and runs it",
+    "second original -r -a invocation exits cleanly",
+    "uninstrumented second package run cleans extraction and preserves application bytes"
+  ]
+}

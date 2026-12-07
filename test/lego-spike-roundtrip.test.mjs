@@ -386,11 +386,16 @@ test('vendored SPIKE compiler emits a canonical executable round-trip artifact',
     // pull-downs, 74-ammeter I2C pull-ups) and a Pages link; src/ unchanged.
     // -> a32dac96 (2026-12-03): example circuit data only (#285: bench faults Circuit
     // Check found); src/ unchanged.
-    // -> 2ec5ff1d (2026-12-05): reviewed Ohm’s law documents, R7a bench notes
-    // and a RISC-V equality emitter fix. The SPIKE emitter remains unchanged.
+    // -> 0144d2ac (2026-12-04): r7a bench metadata (#286), docs (#287), the Ohm's law
+    // gallery lesson; src/ changes only riscvConsole.js (RISC-V if-condition parentheses),
+    // so the SPIKE emitter is unchanged. Re-run every artifact assertion.
+    // -> 886dee72 (2026-12-04): re-exports the existing MicroPython debug serializer
+    // (#289). The SPIKE emitter is unchanged. Re-run every artifact assertion.
+    // -> 485133f0 (2026-12-06): example files only (the wired gallery's
+    // 6502 and Z80 lessons); src/ is unchanged. Re-run every artifact assertion.
     // Keep the exact supplier identity gate and every SPIKE artifact assertion below.
     assert.equal(JSON.parse(readFileSync(new URL('../vendor-pins.json', import.meta.url)))['sb3-creator'],
-        '2ec5ff1da7679a0868e4f2ccba3e91ab3ff6a4c9');
+        '485133f0bec6efe2ad3b7b7afc4f85041a724662');
 
     const creator = new SB3Creator();
     creator.parse(PROGRAM);

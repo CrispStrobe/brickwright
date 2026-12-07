@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import {CANONICAL_COMPILER_TARGETS} from './fixtures/compiler-target-cases.mjs';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 import {writeFile} from 'node:fs/promises';
@@ -27,9 +28,9 @@ async function sanitized(t, source, numericProfile) {
     return result;
 }
 
-test('all 36 targets emit whole-array fills and staged lists through the shared parser', () => {
+test('all targets emit whole-array fills and staged lists through the shared parser', () => {
     const targets = listCompilerTargets();
-    assert.equal(targets.length, 36);
+    assert.equal(targets.length, CANONICAL_COMPILER_TARGETS.length);
     for (const target of targets) {
         const result = compileSource(integerSource, {target: target.id});
         assert.equal(result.metadata.target, target.id);

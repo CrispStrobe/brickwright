@@ -1,0 +1,10 @@
+{
+  "head": "69d12f82f779d715c9bb07a19ce2451527261366",
+  "inputs": {
+    "src/bundle-ide.mjs": "3a0f381a5f6a025e931f2f7647eafcef1cbbb616dc57a3ebd72c69340b282e4c",
+    "src/bundle-sdl.mjs": "b3a5aa846027ff08572dd08e990e3c851d24e16b5e6019170085fbc1ef07d8e3",
+    "src/sdl-app-zip.mjs": "ad2495882616d59b2dd15b34b5e9346a3116983efd6aa553e6aa0025e47d9067",
+    "tests/ide-bundle-integrity.test.mjs": "cdb72149249c57e462e41e42a42f7df5f6c0305ec4c611c12e6706d15ee54805",
+    "tests/sdl-package-namespace.test.mjs": "bf0366d564756cab6078358de40b1e3c7adcde9e51b3e90750a4762199a57eda"
+  }
+}

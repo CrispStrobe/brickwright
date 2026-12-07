@@ -1,0 +1,87 @@
+{
+  "directory": "/home/agent/ide-numeric-dot-review-eujuFg",
+  "results": [
+    {
+      "source": "x%=5:PRINT x%.5\n",
+      "reference": {
+        "status": "completed",
+        "output": "         5       0.5\r\n"
+      },
+      "candidate": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "BASIC line 1: Unknown structure\n"
+      }
+    },
+    {
+      "source": "x%%=5:PRINT x%%.5\n",
+      "reference": {
+        "status": "completed",
+        "output": "         5       0.5\r\n"
+      },
+      "candidate": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "BASIC line 1: Unknown structure\n"
+      }
+    },
+    {
+      "source": "x#=5:PRINT x#.5\n",
+      "reference": {
+        "status": "completed",
+        "output": "         5       0.5\r\n"
+      },
+      "candidate": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "BASIC line 1: Unknown structure\n"
+      }
+    },
+    {
+      "source": "x&=5:PRINT x&.5\n",
+      "reference": {
+        "status": "completed",
+        "output": "         5       0.5\r\n"
+      },
+      "candidate": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "BASIC line 1: Unknown structure\n"
+      }
+    },
+    {
+      "source": "x$=\"v\":PRINT x$.5\n",
+      "reference": {
+        "status": "completed",
+        "output": "v       0.5\r\n"
+      },
+      "candidate": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "BASIC line 1: Unknown structure\n"
+      }
+    },
+    {
+      "source": "DIM a{x%}\na.x%=5:PRINT a.x%.5\n",
+      "reference": {
+        "status": "completed",
+        "output": "         5       0.5\r\n"
+      },
+      "candidate": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "BASIC line 2: type mismatch: expected sub-structure member\n"
+      }
+    },
+    {
+      "source": "DIM a{0%}\na.0%=5:PRINT a.0%.5\n",
+      "reference": {
+        "status": "completed",
+        "output": "         5       0.5\r\n"
+      },
+      "candidate": {
+        "refused": "main.bas:2:16: a nested structure member cannot have a scalar type suffix"
+      }
+    }
+  ]
+}

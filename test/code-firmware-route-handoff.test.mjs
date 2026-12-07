@@ -22,6 +22,8 @@ const methods = [
     'flashMicrobitSim (options = {}) {',
     'publishMicrobitFlash (request) {',
     'clearCodeMicrobitFlash () {',
+    // The debug action branches on authored MicroPython before regenerating it.
+    'typedMicrobitPython () {',
     'async flashMicrobitSimDebug () {'
 ].map(signature => codeEditorMethod(importer, signature)).join('\n').replace(
     /\bimport\(\s*(?:\/\*[\s\S]*?\*\/\s*)?(['"])\.\.\/\.\.\/lib\/([^'"]+)\1\s*\)/g,
@@ -227,7 +229,7 @@ test('an obsolete micro:bit debug compile cannot open the simulator; its replace
 
 function paneFixture () {
     const source = read('microbit-sim-pane');
-    const methods = source.slice(source.indexOf('    _showProgramSensors (source)'), source.indexOf('    /**\n     * Wire conditional'));
+    const methods = source.slice(source.indexOf('    _onCodeRunRouteChange ({detail})'), source.indexOf('    /**\n     * Wire conditional'));
     const window = {};
     const Pane = new Function('window', 'SIM_URL', 'SIM_DEBUG_URL', 'readSensors', 'usesMicrobitSensors',
         `return class {${methods}}`)(window, 'plain', 'trace', () => ({}), usesMicrobitSensors);

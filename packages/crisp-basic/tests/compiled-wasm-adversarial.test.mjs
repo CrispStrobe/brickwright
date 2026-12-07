@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {runCompiledWasm} from '../src/compiled-wasm.mjs';
-import {runCompiledWasmInWorker} from '../src/compiled-wasm-session.mjs';
+import {createCompiledWasmSession, runCompiledWasmInWorker} from '../src/compiled-wasm-session.mjs';
 
 const I32 = 0x7f, I64 = 0x7e;
 const unsigned = value => {
@@ -218,4 +218,147 @@ test('direct execution copies caller input and application bytes before asynchro
     const pending = runCompiledWasm(new DataView(bytes.buffer), {input});
     bytes.fill(0); input.fill(13);
     assert.deepEqual((await pending).stdout, expected);
+});
+
+const debugImports = [
+    {module: 'crispbasic_debug', name: 'write', signature: [[I32, I32], []]},
+    {module: 'crispbasic_debug', name: 'read_command', signature: [[I32, I32], [I32]]}
+];
+const debugStop = (reason, depth = 0) => JSON.stringify({event: 'stopped', reason, line: 1, basicLine: 10, depth}) + '\n';
+const entryStop = debugStop('entry');
+const scalarEvent = '{"event":"variables","variables":[{"name":"n%%","kind":"integer","value":"9007199254740993"}]}\n';
+
+// String operations send guest fragments. A command operation reads and checks
+// the byte count, every wire byte and the NUL written to a nonzero-filled buffer.
+function debugGuest(operations) {
+    const data = [];
+    const body = [];
+    for (const operation of operations) {
+        if (typeof operation === 'string') {
+            const bytes = new TextEncoder().encode(operation);
+            body.push(...constant(data.length), ...constant(bytes.length), 0x10, 0);
+            data.push(...bytes);
+            continue;
+        }
+        const {command, address = 32768, capacity = 2048} = operation;
+        const wire = JSON.stringify({cmd: command});
+        if (address === 32768) body.push(...constant(address), ...constant(255), ...constant(wire.length + 1), 0xfc, 11, 0);
+        body.push(...equals([...constant(address), ...constant(capacity), 0x10, 1], wire.length));
+        for (let index = 0; index <= wire.length; index++) {
+            const byte = [...constant(address + index), 0x2d, 0, 0]; // i32.load8_u
+            body.push(...equals(byte, index === wire.length ? 0 : wire.charCodeAt(index)));
+        }
+    }
+    return probe({imports: debugImports, data, body});
+}
+
+test('direct WASM debugger reassembles fragmented events and writes exact commands into guest memory', async () => {
+    const commands = ['inspect', 'step', 'stepOut', 'continue'];
+    const wasm = debugGuest([entryStop.slice(0, -1), '\n', {command: 'inspect'}, scalarEvent, {command: 'step'},
+        debugStop('step', 1), {command: 'stepOut'}, debugStop('step', 0), {command: 'continue'}]);
+    const events = [];
+    const result = await runCompiledWasm(wasm, {onDebug(event) {
+        events.push(event);
+        return commands[events.length - 1];
+    }});
+    assert.equal(result.exitCode, 0);
+    assert.equal(events[1].variables[0].value, '9007199254740993');
+    assert.deepEqual(events.filter(event => event.event === 'stopped').map(event => event.depth), [0, 1, 0]);
+    await assert.rejects(runCompiledWasm(wasm), {code: 'missing-debug'});
+});
+
+test('an application may exit before reaching its first debug hook', async () => {
+    const wasm = debugGuest([]);
+    const options = {onDebug: () => assert.fail('no statement executed')};
+    assert.equal((await runCompiledWasm(wasm, options)).exitCode, 0);
+    assert.equal((await runCompiledWasmInWorker(wasm, options)).exitCode, 0);
+});
+
+test('direct WASM debugger rejects malformed, unsolicited and unfinished exchanges', async () => {
+    for (const [label, operations, reply] of [
+        ['unread event', [entryStop], 'continue'],
+        ['partial event at exit', [entryStop.slice(0, -1)], 'continue'],
+        ['non-entry first stop', [debugStop('step')], 'step'],
+        ['event before command read', [entryStop, entryStop], 'continue'],
+        ['missing inspection reply', [entryStop, {command: 'inspect'}], 'inspect'],
+        ['command before event', [{command: 'step'}], 'step'],
+        ['second command for one stop', [entryStop, {command: 'step'}, {command: 'step'}], 'step'],
+        ['step-out to deeper frame', [entryStop, {command: 'stepOut'}, debugStop('step', 1)], 'stepOut'],
+        ['step-over to deeper frame', [entryStop, {command: 'next'}, debugStop('step', 1)], 'next'],
+        ['stop after continue', [entryStop, {command: 'continue'}, debugStop('step')], 'continue'],
+        ['small reply buffer', [entryStop, {command: 'step', capacity: 1}], 'step'],
+        ['invalid reply pointer', [entryStop, {command: 'step', address: 65535, capacity: 20}], 'step'],
+        ['unsupported callback command', [entryStop, {command: 'pause'}], 'pause'],
+        ['non-ASCII wire', ['ä\n'], 'step'],
+        ['invalid JSON', ['x\n'], 'step'],
+        ['trailing data after LF', [entryStop + entryStop], 'step']
+    ]) {
+        await assert.rejects(runCompiledWasm(debugGuest(operations), {onDebug: () => reply}), {code: 'invalid-debug'}, label);
+    }
+    const wasm = debugGuest([entryStop, {command: 'step'}]);
+    await assert.rejects(runCompiledWasm(wasm, {onDebug: async () => { throw Error('rejected'); }}), {code: 'async-debug'});
+    await assert.rejects(runCompiledWasm(wasm, {onDebug() { throw Error('refused'); }}), {code: 'debug-callback'});
+});
+
+test('direct WASM debugger checks the full import set and exact argument and result types', async () => {
+    const graphics = {module: 'crispbasic_graphics', name: 'request', signature: [[I32, I32, I32, I32, I32], [I32]]};
+    for (const imports of [[debugImports[0]], [debugImports[0], debugImports[0]], [...debugImports, graphics],
+        [debugImports[0], {...debugImports[1], signature: [[I64, I32], [I32]]}],
+        [{...debugImports[0], signature: [[I32, I32], [I32]]}, debugImports[1]]]) {
+        await assert.rejects(runCompiledWasm(probe({imports}), {onDebug: () => 'continue'}), {code: 'invalid-abi'});
+    }
+    const millis = {module: 'crispbasic', name: 'millis', signature: [[], [I32]]};
+    const mixed = probe({imports: [...debugImports, millis], body: call => [...call('millis'), 0x1a]});
+    let calls = 0;
+    const simulationHost = {millis() { calls++; return 0; }};
+    for (const application of [mixed, await WebAssembly.compile(mixed)]) {
+        for (const options of [{}, {simulationHost}])
+            await assert.rejects(runCompiledWasm(application, {onDebug: () => 'continue', ...options}),
+                {code: 'invalid-abi', message: /Brickwright simulation imports/});
+    }
+    assert.equal(calls, 0);
+});
+
+test('direct WASM debugger accepts a fragmented 1 MiB event and rejects the next payload byte', async () => {
+    const page = 65536;
+    const bytes = new TextEncoder().encode(entryStop);
+    function paddedStop(extra) {
+        return probe({imports: debugImports, memory: [1, 2, 2], data: bytes, body: call => {
+            const writeSpaces = count => call('write', constant(page), constant(count));
+            const instructions = [...constant(page), ...constant(32), ...constant(page), 0xfc, 11, 0]; // memory.fill
+            for (let i = 0; i < 15; i++) instructions.push(...writeSpaces(page));
+            instructions.push(...writeSpaces(page - (bytes.length - 1) + extra),
+                ...call('write', constant(0), constant(bytes.length)),
+                ...equals(call('read_command', constant(4096), constant(2048)), JSON.stringify({cmd: 'continue'}).length));
+            return instructions;
+        }});
+    }
+    const options = {onDebug: () => 'continue'};
+    assert.equal((await runCompiledWasm(paddedStop(0), options)).exitCode, 0);
+    await assert.rejects(runCompiledWasm(paddedStop(1), options), {code: 'debug-limit'});
+});
+
+test('worker debugger reports callback rejection, aborts a timed-out stop and accepts a fresh run', {timeout: 30000}, async t => {
+    const session = createCompiledWasmSession({timeoutMs: 5000});
+    t.after(() => session.dispose());
+    const wasm = debugGuest([entryStop, {command: 'continue'}]);
+    await assert.rejects(session.run(wasm, {onDebug: async () => { throw Error('editor closed'); }}),
+        {code: 'debug-callback', message: /editor closed/});
+    assert.equal(session.state, 'idle');
+
+    let stoppedSignal;
+    await assert.rejects(session.run(wasm, {timeoutMs: 3000, onDebug(event, {signal}) {
+        assert.equal(event.reason, 'entry');
+        stoppedSignal = signal;
+        return new Promise(resolve => signal.addEventListener('abort', () => resolve('step'), {once: true}));
+    }}), {code: 'timeout'});
+    assert.ok(stoppedSignal?.aborted, 'the waiting callback observed the deadline');
+    assert.equal(session.state, 'idle');
+
+    const result = await session.run(wasm, {onDebug: async (event, {signal}) => {
+        assert.equal(event.reason, 'entry');
+        assert.equal(signal.aborted, false);
+        return 'continue';
+    }});
+    assert.equal(result.exitCode, 0);
 });

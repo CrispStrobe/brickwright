@@ -60,6 +60,175 @@ KIM comparison references include schematics, ROMs, documentation, and independe
 | MACHINE-06 | Verify Logikus and CARDIAC machine-specific Controller widgets can be added, moved, removed, and used alongside ordinary widgets. Show Logikus only for projects with its machine or controls. Open circuit-less CARDIAC lessons with Code and Controller. Fit its layout to the canvas, keep status at the bottom, align the listing, preserve the example name, and verify the input deck, output tray, memory, and reset behavior. |
 | MACHINE-07 | Re-test every supported machine and simulator profile after the integration. Exercise the normal GUI handoff and verify guest output and input. Keep CLI, unit, firmware, browser, and desktop evidence labeled by scope. Track physical hardware and untested third-party media separately. |
 
+### CrispBASIC on the Spectrum models
+
+Code offers a compiled CrispBASIC profile and twelve examples on each Spectrum
+model. The bundled compiler generates C89 for hosted SDCC Z80. The standalone
+16 KiB ROM covers integer arithmetic, control flow and text output through ULA
+screen RAM. C89 source export remains available with remote toolchains disabled.
+
+`test/spectrum-asm-examples.test.mjs` verifies the ROM reset vector, image bounds
+and exact screen text for all twelve examples on both simulated machines.
+`scripts/verify-code-spectrum-basic.mjs` exercises Code Run on 48K and the green
+flag on 128K, checks the greeting in Controller and verifies the ROM download on
+both models. It verifies that global Stop halts the runner, then edits the BASIC
+source and checks the new output on rerun. The CrispBASIC production workflow
+runs this check against the hosted SDCC compiler. Keyboard input and physical hardware
+qualification remain open.
+
+### CrispBASIC on micro:bit and Calliope
+
+The host interpreter belongs to Scratch stage / In-app. An existing portable or
+explicitly connected circuit project can still use the host to drive its circuit.
+The micro:bit V2 profile exports the source produced by the pinned SDK compiler.
+Its examples are scoped to that profile. Calliope mini 1.x uses the
+board-specific C99 source target. The browser compiler and vendored interpreter
+source both use CrispBASIC `dfe01f91ad89d8c47476854c1aa685a2521ce295`.
+This revision includes the `debugLines` option for the AVR source-debug build (#130), and Calliope C99 generation, Spectrum C89 ROM generation,
+the micro:bit V2 SDK linker change for floating-point output, and numeric READ support for a bare decimal point in DATA. The GUI
+needs a configured compiler endpoint and bundled LabWired to offer Run.
+[CrispBASIC PR #86](https://github.com/CrispStrobe/crispbasic/pull/86)
+[CrispBASIC PR #90](https://github.com/CrispStrobe/crispbasic/pull/90)
+[Calliope compiler setup](../services/calliope-crispbasic/README.md)
+
+### CrispBASIC on expanded KIM-1
+
+Select **KIM-1**, **BAS**, and **CrispBASIC · Expanded KIM-1 (C89 source)**.
+The profile offers twelve examples and exports C89 from the current listing,
+including edits. It uses the compact signed-integer dialect. The KIM-1
+monitor workflow uses an Intel HEX image linked at `$2000`. [Build and import the image](KIM1-CIRCUITS.md#compiled-crispbasic)
+
+| ID | Request and acceptance |
+| --- | --- |
+| BASIC-KIM-01 | Configured Code Run and the green flag compile the active listing with cc65 and boot it through the monitor TTY in Controller. Both the service and app validate the image in `$2000–$3BFF`. The full-app acceptance workflow checks all twelve lessons in the monitor and exercises Code Run, Green Flag, Stop, cancellation and recovery in the built editor. Set `BW_CRISPBASIC_KIM1_ENDPOINT` for the intended distribution and qualify this route on native WebViews. |
+
+[Linux compiler service deployment](../services/kim1-crispbasic/README.md#linux-deployment)
+
+Run the firmware probe with the packaged compiler, LabWired assets, ARM GNU
+GCC, binutils, and newlib-nano on PATH.
+
+```sh
+node scripts/verify-calliope-basic-firmware.mjs <new-output-directory> packages/scratch-gui/static/crispbasic-compiler/src/compiler/index.mjs
+```
+
+The builder links a Cortex-M0 application at `0x18000`, verifies the reset
+vector and flash bounds, and reserves 4 KiB for stack. LabWired observed GPIO
+0, 1, 2, and 22 switch high and low in response to BASIC writes and toggles on
+printed pads P0–P3. Each 10 ms output pulse measured 11 ms at 1 ms sampling.
+BASIC read back each output and then read P0 with its input pull-up enabled
+and disabled. A control that swapped P0 and P1 failed the physical-pin
+sequence assertion. The compiler tests rejected reserved pins before they
+reached the host ABI. UART0 on GPIO 24/25 printed a count and `4.25`, read a
+complete `INPUT LINE`, and reported 54 ms across a 50 ms delay.
+
+The manufacturer uses DAL aliases P12, P0, P1, and P16 for the four ring pads.
+The generated HEX is for LabWired. All twelve examples ran against the
+configured HTTP compiler and the board model. The Chromium preview verified
+Code Run, the green flag, UART input and output, P3 high and low, Stop,
+machine-change cleanup, and rejection of a micro:bit V2 compiler response.
+[Manufacturer test](https://github.com/calliope-mini/calliope-demo/blob/6a17a469d0d52627ad8a4de4c2257539f77c6ad4/source/RunTests.cpp#L136-L147)
+[DAL aliases](https://github.com/calliope-mini/microbit-dal/blob/ae1b5379d3bf9477ce95afa9b7e2ab9b96a2f559/inc/drivers/MicroBitPin.h#L47-L70)
+[nRF51 definitions](https://github.com/calliope-mini/mbed-classic/blob/4542494d839390a46197d60e34ce656ecdfef36b/targets/hal/TARGET_NORDIC/TARGET_MCU_NRF51822/TARGET_NRF51_CALLIOPE/PinNames.h)
+
+When a compiler is configured for micro:bit V2, the download menu also builds
+flashable Intel HEX with the pinned `nordicnrf52@10.9.0` SDK. Brickwright checks record lengths,
+checksums, flash bounds and the nRF52833 reset vector before saving it. The
+browser gate builds two different listings and checks both downloads.
+With LabWired bundled, Code Run and the green flag boot that same HEX on the
+micro:bit V2 model. Serial appears in Controller. The browser test checks Stop
+and a rerun with edited source that reads back P0. A separate LabWired probe
+measured a 401 ms high pulse on P0 for a 400 ms `PROCdelay` and received `4.25`
+over emulated serial.
+
+| ID | Request and acceptance |
+| --- | --- |
+| BASIC-NRF-01 | **Code HEX download implemented.** Deploy the configured compiler to the intended distribution and qualify `PRINT` over USB serial and one GPIO lesson on a physical V2. Use the same BASIC source, HEX bytes and board revision when recording the hardware result. |
+| BASIC-NRF-02 | **Firmware execution verified on the micro:bit V2 model.** Code Run, green flag, Stop, edited rerun and Controller serial passed. The Controller P0 indicator shows input, high and low from the modeled GPIO registers and clears on Stop or machine change. |
+| BASIC-NRF-03 | **Calliope mini 1.x simulator execution verified.** Code Run and the green flag boot the nRF51 model. Controller shows serial and four ring-pad outputs. The twelve examples are scoped to this profile. Configure the compiler endpoint in distributions that offer simulator Run. Qualify other Calliope revisions separately and verify a flash image on physical mini 1.x hardware before offering a download. |
+
+### CrispBASIC project profiles
+
+The Code profile registry keeps the in-app interpreter on Scratch stage.
+Selecting it from another machine requires switching to the in-app target.
+An explicitly connected circuit may use the Circuit host profile.
+
+| Boards | Current Brickwright path | Next execution gate |
+| --- | --- | --- |
+| Pico, micro:bit V2, PyBadge M4, RISC-V, Spectrum 48K/128K, Uno and ATmega328P | Board-specific profiles with their configured simulator or firmware toolchain. PicoBB sends BASIC to its installed firmware. | Preserve those routes through editor switches and exercise their matching stop and output paths. |
+| Classic Nano and Mega 2560 | Board-specific C99 source export and a configured BASIC compiler service. GCC 14.2.0 built all 12 examples per board within application flash and SRAM budgets. In the assembled editor, Code Run and the green flag both booted edited BASIC on the matching AVR model, printed `4.25` in the Controller serial widget, and removed the session on Stop. | Deploy a compiler endpoint for release builds that offer simulator Run. See [compiler configuration and live test](../services/pybadge-crispbasic/README.md#avr-basic-simulators). |
+| ATmega168P | Board-specific C99 source export and configured simulator Run. Twelve lessons fit the 16 KiB flash and 512-byte static SRAM budgets. Code Run and the green flag both boot on the ATmega168P model. Code reports flash and SRAM refusals and can run a corrected listing. | Deploy a compiler endpoint for release builds that offer simulator Run. |
+| NodeMCU ESP8266 | Board-specific C99 source export and configured simulator Run. All twelve BASIC examples executed on the pinned open-runtime model. The simulator path offers Controller UART and circuit GPIO. The pinned PlatformIO SDK builds hardware firmware through the separate C99 path. | Configure the open-runtime endpoint in release builds that offer simulator Run. |
+| ATtiny85, ATtiny88, STM32F030, generic SAMD51, Arduboy, PyBadge LC | No qualified board-specific CrispBASIC run. | Add and verify target-specific runtime and pin contracts. The STM32F103 and PyBadge M4 toolchains cover their stated boards. |
+| Calliope mini 1.x | C99 source export and configured LabWired Run. Controller shows UART and ring-pad GPIO. | Deploy a release compiler endpoint and qualify physical flashing separately. |
+
+The shared editor, desktop release and mobile bundle workflows forward the
+`BW_CRISPBASIC_AVR_BOARD_ENDPOINT`, `BW_CRISPBASIC_CALLIOPE_ENDPOINT`,
+`BW_CRISPBASIC_ESP8266_ENDPOINT`, `BW_CRISPBASIC_KIM1_ENDPOINT`,
+`BW_CRISPBASIC_MICROBIT_ENDPOINT` and
+`BW_CRISPBASIC_PYBADGE_ENDPOINT` repository variables to webpack. Vercel reads
+the same variables from its build environment. Set the complete compile
+route for each service. Record the distribution's configured Run, output and
+Stop proof against the production endpoint before marking a release qualified.
+
+The desktop and mobile release bundles build the in-app WASM interpreter
+with the SDK from CrispBASIC's toolchain lock. Their shared web build verifies
+the emitted interpreter and compiler files before Android, iOS, or desktop
+packaging consumes them. Qualify Run and Stop in each native WebView.
+
+### BASIC-ESP-01. Release the open-runtime ESP8266 simulator profile
+
+**Evidence.** On Linux, CrispBASIC `15cb79e9ffee9859c04a9568c15fcdb85798ec92`
+and `espressif8266@4.2.1` built a NodeMCU 1.0 greeting with 266,139 bytes of
+flash and 28,276 bytes of static RAM. The build was for physical hardware and
+has no board-run receipt. SDK terms restrict use to ESP8266 hardware.
+[Espressif SDK license](https://github.com/espressif/ESP8266_NONOS_SDK/blob/master/License)
+
+The simulator proof uses Brickwright's pinned
+[esp8266js runtime](https://github.com/CrispStrobe/esp8266js/tree/a241f9555b4666baed200efd7a2b42fd598648af/firmware).
+The linker keeps startup and interrupts in instruction RAM and maps the
+C library's code into flash. It checks the permitted link inputs and
+reserves the top 8 KiB of data RAM for the stack. The host heap splits and
+coalesces free blocks. The probe verifies realloc data preservation,
+calloc zeroing and overflow, and recovery of a 64,000-byte span.
+
+The same image printed `42` and `4.25`, produced a 19.929 ms GPIO2 pulse for
+`PROCdelay(20)`, read a 61-character UART line, and ran 2,400 string
+allocation cycles. A 100,000-byte allocation produced a BASIC error.
+After reset the program booted and accepted a different input. The
+119,624-byte probe image had SHA-256
+`96aa8c4960ba8c4da9f7cab52d43d8cd2a4bae49575093b520b27aa7ce53c15d`.
+
+With dependencies integrated, run the proof using the above runtime commit
+and the Xtensa LX106 GCC 10.3.0 compiler supplied by the PlatformIO toolchain.
+
+```sh
+node scripts/probe-esp8266-crispbasic.mjs /path/to/esp8266js /path/to/xtensa-lx106-elf-gcc
+```
+
+**Integration.** Code Run and the green flag boot the source-built
+open-runtime firmware through the ESP8266 runner. Controller serial displays
+partial prompts and feeds the receiver in order as FIFO space becomes
+available. The editor test sent a line longer than 128 bytes and checked
+the exact echo. Stop, a rejected source build followed by another run, and
+switching from BAS to C were verified in Chromium. A frame budget and
+cycle-aligned idle deadlines keep the editor responsive when firmware waits
+for an interrupt.
+
+**Board adapter.** The bw-board adapter advances idle time to whole CPU cycles.
+Its regression tests cover sub-cycle budgets, timer delivery, and the timed
+GPIO2 blink. Brickwright pins `d36b771665b017472bdbb240e86e4f9ead5fdd41` and keeps
+its per-frame wall-time budget. A Chromium preview built with this pin passed
+Code Run, the green flag, a 191-byte UART echo, Stop, recovery after a rejected
+compile, and switching from BASIC to C.
+[bw-board PR #835](https://github.com/CrispStrobe/bw-board/pull/835)
+
+The twelve lessons compiled and ran through the hosted builder with checks
+for UART output and timed GPIO. The endpoint accepts BASIC source and audits
+its link inputs. The Code client checks the open-runtime boot receipt. Use
+the simulator's supported GPIO pins for the lessons. GPIO16 remains
+available through the physical NodeMCU SDK path. See
+[service configuration and test commands](../services/pybadge-crispbasic/README.md#nodemcu-esp8266-simulator).
+
 ## Workbench UI and circuit examples
 
 | ID | Request and acceptance |

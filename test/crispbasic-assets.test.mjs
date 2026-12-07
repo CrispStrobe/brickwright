@@ -7,6 +7,7 @@ import {fileURLToPath, pathToFileURL} from 'node:url';
 import {createCrispBasicPackage, packageCrispBasic, CRISPBASIC_SOURCE_FILES} from '../scripts/package-crispbasic.mjs';
 import {verifyCrispBasicProductionAssets} from '../scripts/verify-crispbasic-production-assets.mjs';
 import {WASM_LOCAL_INPUTS, WASM_UPSTREAM_INPUTS} from '../packages/crisp-basic/wasm/build-inputs.mjs';
+import compilerLock from '../crispbasic-compiler.lock.json' with {type: 'json'};
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -69,6 +70,9 @@ test('packaging produces a complete relocatable payload and a deterministic byte
     assert.ok(manifest.files['src/board-targets.mjs']);
     assert.ok(manifest.files['src/board-target-catalog.mjs']);
     assert.ok(manifest.files['src/cli-simulation.mjs']);
+    for (const [path, identity] of Object.entries(compilerLock.files)) {
+        if (path !== 'LICENSE') assert.deepEqual(manifest.files[path], identity, path);
+    }
     for (const source of ['src/detokenize.mjs', 'src/file-source.mjs']) {
         assert.ok(manifest.files[source], `${source} is included in the relocated runtime`);
         assert.deepEqual(await readFile(join(options.destination, source)),
@@ -99,6 +103,12 @@ test('packaging produces a complete relocatable payload and a deterministic byte
     assert.deepEqual(await readFile(join(options.destination, 'manifest.json')), first);
     assert.deepEqual(await readFile(join(options.destination, 'src/wasm-worker.mjs')),
         await readFile(join(options.packageRoot, 'src/wasm-worker.mjs')), 'ESM worker bytes stay unmodified');
+});
+
+test('the interpreter package rejects a compiler module that differs from the shared lock', async t => {
+    const options = await fixture(t);
+    await write(options.packageRoot, 'src/compiler/index.mjs', 'export const changed = true;\n');
+    await assert.rejects(createCrispBasicPackage(options.packageRoot), /SHA-256 mismatch: src\/compiler\/index\.mjs/);
 });
 
 test('check rejects a missing payload without creating it', async t => {

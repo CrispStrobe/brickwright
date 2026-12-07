@@ -52,10 +52,10 @@ export const arrayQueryCases = [
         output: '-1\r\n0\r\n'},
     {name: 'SUM preserves int64 cancellation before any floating promotion', source: source(
         'DIM a%%(2)', 'a%%()=9223372036854775807,-9223372036854775807,1',
-        'PRINT ;SUM(a%%())', 'END'), output: '1\r\n', nativeOnly: true},
+        'PRINT ;SUM(a%%())', 'END'), output: '1\r\n'},
     {name: 'int64 SUM overflow promotes once and continues in storage order', source: source(
         'DIM a%%(2)', 'a%%()=9223372036854775807,1,-9223372036854775807',
-        'PRINT ;SUM(a%%())', 'END'), output: '1\r\n', binary64Output: '0\r\n', nativeOnly: true},
+        'PRINT ;SUM(a%%())', 'END'), output: '1\r\n', binary64Output: '0\r\n'},
     {name: 'floating SUM uses the profile precision and last-subscript-fastest order', source: source(
         'DIM a(0,2)', 'a()=1E16,1,-1E16', 'PRINT ;SUM(a())',
         'a()=1E16,-1E16,1', 'PRINT ;SUM(a())', 'END'),
@@ -172,11 +172,9 @@ export const arrayQueryErrors = [
 ];
 
 export function registerCompilerArrayQueries({name, createSession, numericProfile, binary64Accumulation = numericProfile === 'binary64'}) {
-    // The explicitly named binary64 compiler profile still excludes %% storage.
-    // Native-profile int64 fixtures also run on native ARM through its target
-    // harness, where the accumulator uses binary64 precision.
-    for (const fixture of [...arrayQueryCases, ...arrayQueryErrors]
-        .filter(fixture => numericProfile !== 'binary64' || !fixture.nativeOnly)) {
+    // Int64 fixtures run on every profile; native ARM and binary64 accumulate
+    // promoted int64 overflow with binary64 precision (binary64Output).
+    for (const fixture of [...arrayQueryCases, ...arrayQueryErrors]) {
         test(`compiler array query / ${name}: ${fixture.name}`, async t => {
             const session = createSession();
             t.after(() => session.dispose());

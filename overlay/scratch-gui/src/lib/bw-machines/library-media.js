@@ -1,4 +1,4 @@
-import {downloadGuestNativeArtifact, freedosBootRevision, guestWebMedia} from './guest-downloads.js';
+import {downloadGuestNativeArtifact, downloadGuestWebArtifact, freedosBootRevision, guestWebMedia} from './guest-downloads.js';
 import {createGrafx2Machine, grafx2Download, grafx2License} from './grafx2-dos.js';
 import {cuteMouseDownload} from './freedos-mouse.js';
 import {createSqliteMachine, readSqliteCode, sqliteDownload, sqliteLicense} from './sqlite-dos.js';
@@ -14,6 +14,7 @@ import {createLdebugMachine, ldebugDownload, ldebugManual} from './ldebug-dos.js
 import {createRelayRoomMachine, frotzDosZip, relayRoomProject, relayRoomRevision, relayRoomZip} from './relay-room.js';
 import {gwBasicProfile} from '../bw-matrix/code-languages.js';
 import {gwBasicCode} from './gwbasic-dos.js';
+import {localSpectrumMedia} from './local-spectrum.js';
 import {mikeosBasicCode} from './mikeos-basic.js';
 import {elksBootFloppy, elksCompilerDisk, elksDesmetCode, prepareElksDesmetFloppy, verifySavedElksDesmet} from './elks-desmet-c.js';
 import {createTinyasmMachine, readTinyasmCode, tinyasmDownloadUrl, tinyasmLicenseUrl} from './tinyasm-dos.js';
@@ -38,7 +39,9 @@ import {parseTaliRecovery} from './tali-recovery.js';
 import {PICOBB_FLASH} from './pico-basic-flash.js';
 
 const mediaInfo = makeT({
-    en: {cpmWorkbench: 'At A> in Controller, try DIR, TYPE GUIDE.TXT, HELLO or SIEVE. A fresh launch restores drive A.',
+    en: {localSpectrum48: 'Local ZX Spectrum 48K', localSpectrum128: 'Local ZX Spectrum 128K',
+        chip8Player: 'Open the saved HTML file in a browser. Press D or Right Arrow to move the marker.',
+        cpmWorkbench: 'At A> in Controller, try DIR, TYPE GUIDE.TXT, HELLO or SIEVE. A fresh launch restores drive A.',
         edrDos: 'Try VER, DIR or TYPE in Controller. Use Save image to keep your work. To reopen it, select the saved floppy under this info button and click Run.',
         mikeosBasic: 'Edit and run BASIC in Code, then answer its prompt in Controller. Save image exports your floppy. Select it here and run to reopen its BASIC source.',
         mikeos: 'In Controller, choose Cancel for the command line and try DIR or LINES. Press Esc to leave the graphics demo. To reopen your work, select a floppy exported with Save image here and run it.',
@@ -57,11 +60,16 @@ const mediaInfo = makeT({
         tali65c02: 'Choose ACIA in Controller. Define a word, or write grayscale pixels at $3000. Switch to Screen to see the framebuffer.', forthCpm: 'zForth on CP/M',
         taliRecoveryWorksheet: 'Recovery worksheet',
         ackPascal: 'Prints the primes first. The DOS service then reports a file-close error.',
+        openseBasic: 'Uses the verified 3.2.1 ROM. You can mount a TAP or standard-speed TZX, or resume a 48K snapshot. Click the Controller screen to type. Alt is Symbol Shift. Use Alt+B for * and Alt+P for quotation marks.',
         dosForth: 'In Controller, enter : SQUARE DUP * ; and then 7 SQUARE . on separate lines.',
         elksDesmet: 'Run opens C in Code and compiles it on ELKS. Use the original ELKS release images, a prepared work floppy, or a disk exported with Save image in Controller.',
         smallC: 'Build C with the guest compiler, assembler and linker. Edit the sample in C and run it again. Output appears in Controller.',
-        ubasic: 'Open the sample in BAS. Edit the program and run it again to see the new output in Controller.'},
-    de: {cpmWorkbench: 'Gib bei A> im Controller DIR, TYPE GUIDE.TXT, HELLO oder SIEVE ein. Ein Neustart stellt Laufwerk A wieder her.',
+        ubasic: 'Open the sample in BAS. Edit the program and run it again to see the new output in Controller.',
+        picoLogoHello: 'Run the compiled Logo application and read its greeting in Controller.',
+        picoLogoParcel: 'Type blue or gold at each prompt in the Controller terminal.'},
+    de: {localSpectrum48: 'Lokaler ZX Spectrum 48K', localSpectrum128: 'Lokaler ZX Spectrum 128K',
+        chip8Player: 'Öffne die gespeicherte HTML-Datei in einem Browser. Drücke D oder Pfeil rechts, um die Markierung zu bewegen.',
+        cpmWorkbench: 'Gib bei A> im Controller DIR, TYPE GUIDE.TXT, HELLO oder SIEVE ein. Ein Neustart stellt Laufwerk A wieder her.',
         edrDos: 'Probiere im Controller VER, DIR oder TYPE. Speichere deine Arbeit mit „Abbild speichern“. Wähle zum Öffnen die gespeicherte Diskette hier aus und klicke auf „Starten“.',
         mikeosBasic: 'Bearbeite und starte BASIC im Code-Tab. Antworte dann im Controller. Exportiere die Diskette mit „Abbild speichern“. Wähle sie hier aus und starte sie, um den BASIC-Quelltext wieder zu öffnen.',
         mikeos: 'Wähle im Controller Cancel für die Kommandozeile und probiere DIR oder LINES. Esc beendet die Grafikdemo. Wähle hier ein mit „Abbild speichern“ exportiertes Diskettenabbild und starte es, um deine Arbeit wieder zu öffnen.',
@@ -80,10 +88,13 @@ const mediaInfo = makeT({
         tali65c02: 'Wähle im Controller ACIA. Definiere ein Wort oder schreibe Graustufenpixel ab $3000. Wähle Bildschirm für die Bildausgabe.', forthCpm: 'zForth unter CP/M',
         taliRecoveryWorksheet: 'Übung zur Fehlerbehebung',
         ackPascal: 'Gibt zuerst die Primzahlen aus. Danach meldet der DOS-Dienst einen Fehler beim Schließen der Datei.',
+        openseBasic: 'Verwendet das geprüfte ROM 3.2.1. Du kannst eine TAP- oder Standard-TZX-Datei einlegen oder mit einem 48K-Snapshot fortfahren. Klicke zum Tippen auf den Controller-Bildschirm. Alt ist Symbol Shift. Alt+B ergibt *, Alt+P Anführungszeichen.',
         dosForth: 'Gib im Controller : SQUARE DUP * ; und danach 7 SQUARE . in zwei Zeilen ein.',
         elksDesmet: 'Starten öffnet C im Code-Tab und kompiliert es unter ELKS. Verwende die Originalabbilder von ELKS, eine vorbereitete Arbeitsdiskette oder ein im Controller gespeichertes Abbild.',
         smallC: 'Kompiliere, assembliere und linke C im DOS-Gast. Bearbeite das Beispiel im C-Tab. Die Ausgabe erscheint im Controller.',
-        ubasic: 'Öffne das Beispiel in BAS. Bearbeite das Programm und starte es erneut, um die neue Ausgabe im Controller zu sehen.'}
+        ubasic: 'Öffne das Beispiel in BAS. Bearbeite das Programm und starte es erneut, um die neue Ausgabe im Controller zu sehen.',
+        picoLogoHello: 'Starte das kompilierte Logo-Programm und lies die Begrüßung im Controller.',
+        picoLogoParcel: 'Gib bei jeder Aufforderung im Controller-Terminal blue oder gold ein.'}
 });
 
 export function localizedMedia (item, locale) {
@@ -99,6 +110,12 @@ const floppyBirdImage = `https://raw.githubusercontent.com/icebreaker/floppybird
 const taliRecoveryRevision = '8bb4288034e4ceeb0a7ace60c368d0fc5ac9170c';
 const elksDesmetRevision = '590a17a09bc9f6878952d1a3f66e1494914858e7';
 const kim1TinyBasicRevision = 'cceb7b34277a7d189129321f930a70baf2d9f951';
+const picoLogoRevision = 'fa14267f8edbcad94b30d14cbf3aed9907ccebc4';
+const picoLogoMedia = {
+    project: 'pico-logo-rp2040', machine: 'rp2040js', revision: picoLogoRevision,
+    license: 'MIT AND BSD-3-Clause AND LicenseRef-Arm-GNU-Runtime',
+    licenseFile: `https://github.com/CrispStrobe/brickwright-media-lab/blob/${picoLogoRevision}/projects/pico-logo-rp2040/NOTICES.md`
+};
 const MEDIA_REVISION = '081bd4156797cf8b14b9ceef7245ff9e100577e5';
 const mediaDirectory = item => new URL(`https://raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${item.revision || MEDIA_REVISION}/projects/${item.project || item.id}/`);
 
@@ -191,6 +208,23 @@ const gwBasicMedia = {id: gwBasicProfile.guestLibrary, title: 'GW-BASIC (FreeDOS
     revision: 'c5175dad632c609d22c03b7031f52bb5d8b41e1d'};
 
 export const libraryMedia = [
+    {id: 'chip8-octo', title: 'Pulse Panel (CHIP-8)', machine: 'chip8', infoKey: 'chip8Player',
+        license: 'MIT', licenseFile: 'LICENSE', revision: '322937a64254e96117ff02f6a0fc2aabc345d30e',
+        offlinePlayer: {file: 'pulse-panel.html', size: 50465,
+            sha256: '0ec5e2b132a1f8e4e5c4a4d5f8c9a1abc918a5f5dc9e45ec802f809cd5afc960'}},
+    {id: 'opense-basic', title: 'OpenSE BASIC 3.2.1', machine: 'zx48', infoKey: 'openseBasic',
+        license: 'GPL-2.0-or-later OR CC-BY-SA-3.0',
+        licenseFile: 'https://metadata.ftp-master.debian.org/changelogs/main/o/opense-basic/opense-basic_3.2.1-1_copyright',
+        localRom: {
+            url: 'https://raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/d748cf144b6c19a9817094d688b3c0f20e50f431/opense-basic/opense.rom',
+            sha256: '7038f98c22105a03d8416f213fab0b53a248405bbb7e351366f0a7158cae4815'
+        },
+        guestFiles: [
+            {label: 'openseRom', accept: '.rom,.bin', testId: 'bw-mm-opense-rom', required: true, optionalWithDownloads: true},
+            {label: 'openseTap', accept: '.tap,.tzx', testId: 'bw-mm-opense-tape'},
+            {label: 'openseSnapshot', accept: '.sna,.z80', testId: 'bw-mm-opense-snapshot'}
+        ],
+        supportSource: {title: 'OpenSE BASIC source', url: 'https://github.com/CrispStrobe/brickwright-media-lab/tree/d748cf144b6c19a9817094d688b3c0f20e50f431/opense-basic'}},
     {id: 'forth-cpm', title: mediaInfo('en', 'forthCpm'), titleKey: 'forthCpm', machine: 'z80',
         license: 'MIT', licenseFile: 'LICENSE.zforth', revision: 'eb67d8db6145cdbd8f25daa26f0e1bef27d37161',
         cpmForth: {comSha256: '80f30b853e2cd7c886bdf31c2ece93321884e8b5f0994fa16d49a39de897f2a0',
@@ -363,6 +397,18 @@ export const libraryMedia = [
         wiredExample: 'eater6502-bench',
         revision: '5e54caab98d7ca6f641d7cc3e21f2ebdab937400',
         romHash: '45504aefefd3adc676028013b568332289876da79afc3f682045d6052e41c396'},
+    ...[
+        ['original', 'Steamboat Willie · Original'],
+        ['extra-bw', 'Steamboat Willie · Extra BW']
+    ].map(([variant, title]) => {
+        const media = {
+            id: `steamboat-willie-${variant}`, project: 'steamboat-willie/media', title, machine: 'eater6502',
+            license: 'GPL-3.0-only', licenseFile: 'LICENSE', manifestFile: `${variant}.json`,
+            revision: 'de0983ee494fc5cc70d4582fea974469e5e4ccc7'
+        };
+        return {...media, supportSource: {title: 'ROM source and build instructions',
+            url: new URL('SOURCE.md', mediaDirectory(media)).href}};
+    }),
     {id: 'tali-forth-65c02', title: 'Tali Forth 2 with framebuffer', machine: 'eater6502',
         license: 'LicenseRef-Public-Domain', licenseFile: 'LICENSE.upstream', infoKey: 'tali65c02',
         supportSource: {titleKey: 'taliRecoveryWorksheet',
@@ -432,7 +478,12 @@ export const libraryMedia = [
         licenseFile: 'README.md', revision: 'b1931dbdc0f17978b5db95ac7e9018b19913eaf7'},
     {id: 'stefan-basic-rp2040', title: 'Stefan’s BASIC (UART)', machine: 'rp2040js',
         license: 'BSD-3-Clause AND LGPL-2.1-or-later', licenseFile: 'README.md',
-        revision: 'ac3da4ed3ba0d79168903062dbef6667c361c614'}
+        revision: 'ac3da4ed3ba0d79168903062dbef6667c361c614'},
+    {...picoLogoMedia, id: 'pico-logo-hello', title: 'Pico Logo · Hello', manifestFile: 'hello.json',
+        infoKey: 'picoLogoHello'},
+    {...picoLogoMedia, id: 'pico-logo-parcel', title: 'Pico Logo · Parcel', manifestFile: 'parcel.json',
+        infoKey: 'picoLogoParcel'},
+    ...localSpectrumMedia
 ];
 
 export async function readMediaManifest (url, {signal} = {}) {
@@ -551,6 +602,14 @@ export async function openLibraryXv6 (item, file, signal) {
     return {config, fetcher: (ref, opts) => ref.url === url ? {bytes} : defaultImageFetcher(ref, opts)};
 }
 
+export async function saveLibraryPlayer (item, signal) {
+    const {file, size, sha256} = item.offlinePlayer;
+    const url = new URL(file, mediaDirectory(item)).href;
+    const blob = await downloadGuestWebArtifact({url, file, size, sha256}, signal);
+    signal?.throwIfAborted();
+    await downloadBlob(file, blob.slice(0, blob.size, 'text/html'), {allowBrowserShare: false});
+}
+
 export function libraryLicenseUrl (item) {
     return item.licenseFile ? new URL(item.licenseFile, mediaDirectory(item)).href : null;
 }
@@ -645,8 +704,8 @@ export async function createLibraryKim1TinyBasic (item, locale = 'en', signal, {
                 notReady: kim1T(locale, 'tinyBasicSaveWait'),
                 command: 'LIST',
                 ready: tinyBasicPrompt,
-                save: transcript => downloadBlob('PROGRAM.BAS',
-                    new Blob([kim1TinyBasicListing(transcript, locale)], {type: 'text/plain'}))
+                save: (transcript, isCurrent) => downloadBlob('PROGRAM.BAS',
+                    new Blob([kim1TinyBasicListing(transcript, locale)], {type: 'text/plain'}), {isCurrent})
             },
             help: `${item.summary} ${kim1T(locale, 'tinyBasicOpenHelp')}`
         });

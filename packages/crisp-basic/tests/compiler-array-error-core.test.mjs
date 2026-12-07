@@ -9,6 +9,9 @@ import {listCompilerTargets} from '../src/compiler-targets.mjs';
 import {workspace} from './compiler-regression-helpers.mjs';
 import {arrayErrorCases} from './compiler-array-error-cases.mjs';
 
+// Allow extra time for sanitizer process startup on macOS.
+const sanitizerRunTimeout = process.platform === 'darwin' ? 45000 : 5000;
+
 async function sanitized(t, source, numericProfile, {preamble = '', harness = ''} = {}) {
     const directory = await workspace(t), cPath = join(directory, 'array-errors.c');
     const binary = join(directory, 'array-errors');
@@ -20,7 +23,7 @@ async function sanitized(t, source, numericProfile, {preamble = '', harness = ''
     ], {encoding: 'utf8', timeout: 30000});
     assert.ifError(built.error);
     assert.equal(built.status, 0, built.stderr);
-    const run = spawnSync(binary, [], {timeout: 5000,
+    const run = spawnSync(binary, [], {timeout: sanitizerRunTimeout,
         env: {...process.env, ASAN_OPTIONS: 'detect_leaks=0'}});
     assert.ifError(run.error);
     assert.equal(run.signal, null);

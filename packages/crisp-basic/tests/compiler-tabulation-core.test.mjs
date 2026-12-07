@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import {CANONICAL_COMPILER_TARGETS} from './fixtures/compiler-target-cases.mjs';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 import {writeFile} from 'node:fs/promises';
@@ -11,9 +12,9 @@ import {tabulationCases} from './compiler-tabulation-cases.mjs';
 
 const smoke = 'n%=2\nPRINT "a";SPCn%;TAB(6);TAB(13,10);COUNT\nEND\n';
 
-test('all 36 compiler targets emit PRINT spacing and both tabulation forms', () => {
+test('all compiler targets emit PRINT spacing and both tabulation forms', () => {
     const targets = listCompilerTargets();
-    assert.equal(targets.length, 36);
+    assert.equal(targets.length, CANONICAL_COMPILER_TARGETS.length);
     for (const target of targets) {
         const result = compileSource(smoke, {target: target.id});
         assert.equal(result.metadata.target, target.id);

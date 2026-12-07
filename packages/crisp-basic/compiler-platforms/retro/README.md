@@ -46,7 +46,10 @@ storage; the target linker imposes its smaller actual memory limits.
 | `bk10dx` | ACK, PDP-11 | BK load image with its real load/length header and independent DX-DOS startup/monitor bindings; retained ACK object is a debugging companion. |
 
 Runtime output already contains CRLF, so every console adapter writes raw
-bytes. Bare-metal END idles after finishing output. Eater's transmitter uses a
+bytes. The compact host adapter selects binary stdin, stdout and stderr on
+Windows, preserving Ctrl-Z input and avoiding a second CRLF translation.
+Failure to select binary streams stops before executing the BASIC program.
+Bare-metal END idles after finishing output. Eater's transmitter uses a
 conservative delay because the W65C51 transmit-empty indication is unreliable;
 the fixed clock and serial settings are part of this port's contract.
 
@@ -88,3 +91,12 @@ PDP-11 and 68000 execution and executable container behavior separately.
 CPU/ABI qualification does not claim full OS boot, graphics, storage or
 physical-board execution. The builder itself reports `build-only`; execution
 receipts are produced only by the test that actually ran the artifact.
+
+
+### ZX Spectrum
+
+`zx-spectrum-rom.c` uses the stock SDCC Z80 startup with code at `0x0200`,
+static RAM at `0x8000`, and the stack at the top of RAM. The build checks
+the 16 KiB ROM boundary and reserves the top 4 KiB of RAM for stack. ASCII
+`PRINT` writes to the ULA bitmap with wrapping and scrolling. Keyboard
+input and Sinclair BASIC ROM calls are outside this compact target.

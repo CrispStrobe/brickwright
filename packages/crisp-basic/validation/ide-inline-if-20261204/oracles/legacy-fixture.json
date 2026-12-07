@@ -1,0 +1,15 @@
+{
+  "source": "10 IF 1+\\\n70 \\0 THEN PRINT \"wrong\"\n150 END\n",
+  "results": [
+    {
+      "backend": "native",
+      "status": "completed",
+      "output": "wrong\r\n"
+    },
+    {
+      "backend": "wasm",
+      "status": "completed",
+      "output": "wrong\r\n"
+    }
+  ]
+}

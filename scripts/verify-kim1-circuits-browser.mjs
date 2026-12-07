@@ -11,6 +11,7 @@ await mkdir(output, {recursive: true});
 const checks = [], pageErrors = [];
 const browser = await chromium.launch({
     headless: true,
+    ...(process.platform === 'linux' ? {args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']} : {}),
     ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ?
         {executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH} : {})
 });

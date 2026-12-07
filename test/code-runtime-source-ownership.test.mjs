@@ -662,6 +662,9 @@ for (const laterPrompt of ['another run', 'a later question in the same run']) {
 
 test('VM replacement disposes the old run and moves the project Stop listener', async context => {
     const f = runFixture(context);
+    // componentDidUpdate also rebinds the Code IDE session for the new VM; the
+    // IDE binding is covered by the IDE tests, not this run-ownership check.
+    f.editor.bindCodeIde = () => {};
     f.editor.bindCodeStopRuntime();
     const previousProps = f.editor.props;
     const oldRuntime = previousProps.vm.runtime;

@@ -67,6 +67,11 @@ sub RawAlloc(length: intptr): (block: [uint8]) is
 	# Make sure everything's rounded to 8 bytes to try and reduce
 	# fragmentation.
 	totallength := (totallength + 7) & ~7;
+	# On narrow targets the header or alignment can wrap the size.
+	if (totallength < length) or ((totallength - length) < @bytesof MallocUsedBlock) then
+		block := nil;
+		return;
+	end if;
 
 	# Fragmentation is a killer on small systems, so we use best fit.
 
@@ -157,6 +162,12 @@ sub AddFreeBlock(start: [uint8], length: intptr) is
 	# through the list until we find the last block *before* this one.
 
 	var p := freeList;
+	if p == nil then
+		# An exact-fit allocation can consume the last free block.
+		h.next := nil;
+		freeList := h;
+		return;
+	end if;
 	if h < p then
 		# Special case: the new block will become the new *first* block.
 

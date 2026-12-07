@@ -1,0 +1,7 @@
+{
+  "setupStatus": 0,
+  "status": 0,
+  "signal": null,
+  "error": "spawnSync /opt/codex/runtimes/codex-primary-runtime/dependencies/node/bin/node ETIMEDOUT",
+  "bytes": 0
+}

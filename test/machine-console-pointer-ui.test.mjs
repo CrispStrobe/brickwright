@@ -285,3 +285,126 @@ for (const handler of ['onPointerLeave', 'onPointerCancel']) {
             } finally { await act(async () => { renderer.unmount(); }); }
         }));
 }
+
+test('the VGA Controller saves its hard-disk image through the rendered Save image action',
+    async () => withConsole(async MachineConsole => {
+        const downloads = [];
+        const bytes = Uint8Array.of(1, 2, 3);
+        const oldAnchor = globalThis.HTMLAnchorElement;
+        globalThis.HTMLAnchorElement = class Anchor {};
+        globalThis.HTMLAnchorElement.prototype.download = '';
+        let pending;
+        let renderer;
+        try {
+            window.URL = {
+                createObjectURL(blob) { pending = blob; return 'blob:minix-disk'; },
+                revokeObjectURL() {}
+            };
+            window.setTimeout = callback => callback();
+            document.body = {appendChild() {}, removeChild() {}};
+            document.createElement = () => ({
+                click () { downloads.push({name: this.download, blob: pending}); }
+            });
+            await act(async () => {
+                renderer = create(React.createElement(MachineConsole, {
+                    widget: {...widget, config: {...widget.config, diskImageFileName: 'minix204-session.img'}},
+                    captureDisk: async () => bytes
+                }));
+            });
+            const save = renderer.root.findAllByType('button').find(button => button.children.join('') === 'Save image');
+            assert.ok(save);
+            await act(async () => { await save.props.onClick(); });
+            assert.equal(downloads[0].name, 'minix204-session.img');
+            assert.deepEqual(new Uint8Array(await downloads[0].blob.arrayBuffer()), bytes);
+        } finally {
+            if (renderer) await act(async () => { renderer.unmount(); });
+            if (oldAnchor) globalThis.HTMLAnchorElement = oldAnchor;
+            else delete globalThis.HTMLAnchorElement;
+        }
+    }));
+
+test('Spectrum Controller saves .z80 bytes and retires a pending export on machine switch',
+    async () => withConsole(async MachineConsole => {
+        const downloads = [];
+        window.__TAURI__ = {core: {invoke: async (method, args) => {
+            if (method === 'is_mobile') return false;
+            if (method === 'write_temp_project') downloads.push(args);
+            if (method === 'share_file_native') return true;
+            return '/tmp/mock-export';
+        }}};
+        const screen = renderer => renderer.root.findAllByType('button')
+            .find(button => button.props.children === 'Save snapshot');
+        const bytes = Uint8Array.of(3, 5, 8);
+        let renderer;
+        let settle;
+        const pending = new Promise(resolve => { settle = resolve; });
+        try {
+            await act(async () => {
+                renderer = create(React.createElement(MachineConsole, {
+                    widget, locale: 'en', captureSpectrumSnapshot: () => bytes
+                }));
+            });
+            assert.ok(screen(renderer));
+            await act(async () => { await screen(renderer).props.onClick(); });
+            assert.deepEqual(downloads, [{filename: 'spectrum-session.z80', bytes: [...bytes]}]);
+
+            await act(async () => {
+                renderer.update(React.createElement(MachineConsole, {
+                    widget, locale: 'en', captureSpectrumSnapshot: () => { throw new Error('Try after reset'); }
+                }));
+            });
+            await act(async () => { await screen(renderer).props.onClick(); });
+            assert.equal(renderer.root.findByProps({role: 'alert'}).props.children, 'Try after reset');
+
+            await act(async () => {
+                renderer.update(React.createElement(MachineConsole, {
+                    widget, locale: 'en', captureSpectrumSnapshot: () => pending
+                }));
+            });
+            let exportRequest;
+            await act(async () => { exportRequest = screen(renderer).props.onClick(); });
+            assert.equal(screen(renderer).props.disabled, true);
+            await act(async () => { renderer.update(React.createElement(MachineConsole, {widget})); });
+            await act(async () => { settle(bytes); await exportRequest; });
+            assert.equal(screen(renderer), undefined);
+            assert.equal(downloads.length, 1);
+        } finally { await act(async () => renderer?.unmount()); }
+    }));
+
+test('Spectrum Controller skips native sharing when the machine changes during snapshot staging',
+    async () => withConsole(async MachineConsole => {
+        const commands = [];
+        let startWrite;
+        let finishWrite;
+        const writeStarted = new Promise(resolve => { startWrite = resolve; });
+        const pendingWrite = new Promise(resolve => { finishWrite = resolve; });
+        window.__TAURI__ = {core: {invoke: async method => {
+            commands.push(method);
+            if (method === 'write_temp_project') {
+                startWrite();
+                return pendingWrite;
+            }
+            return false;
+        }}};
+
+        let renderer;
+        try {
+            await act(async () => {
+                renderer = create(React.createElement(MachineConsole, {
+                    widget, locale: 'en', captureSpectrumSnapshot: () => Uint8Array.of(3, 5, 8)
+                }));
+            });
+            const save = renderer.root.findAllByType('button').find(button => button.props.children === 'Save snapshot');
+            let request;
+            await act(async () => {
+                request = save.props.onClick();
+                await writeStarted;
+            });
+            await act(async () => { renderer.update(React.createElement(MachineConsole, {widget})); });
+            await act(async () => {
+                finishWrite('/tmp/mock-export');
+                await request;
+            });
+            assert.deepEqual(commands, ['is_mobile', 'write_temp_project']);
+        } finally { await act(async () => renderer?.unmount()); }
+    }));

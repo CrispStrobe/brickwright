@@ -15,11 +15,33 @@ By default write program.c and build a native executable with GCC.
   --list-targets      List compiler targets, toolchains and numeric profiles
   -o, --output PATH    Executable/firmware path; with --emit-c, the C file path
   --emit-c            Write target C without invoking a toolchain
+  --debug             Include source debugger hooks for native POSIX or wasm32-wasi
   --emit-project      Export an Arduino SDK project ZIP without building firmware
-  --allow-file-io     Enable managed file byte streams for the native C99 target
+  --allow-crisplib-crc8  Enable a CRC-8/SMBUS byte update with --emit-c and CrispLib
+  --allow-crisplib-q8  Enable raw Q8.8 multiplication with --emit-c and CrispLib
+  --allow-crisplib-ini  Enable bounded INI lookups with --emit-c and CrispLib
+  --allow-crisplib-base64  Enable bounded Base64 decoding with --emit-c and CrispLib
+  --allow-crisplib-base64-encode  Enable bounded Base64 encoding with --emit-c and CrispLib
+  --allow-crisplib-hex-encode  Enable bounded lowercase hexadecimal encoding with --emit-c and CrispLib
+  --allow-crisplib-json  Enable byte staging and token counts with --emit-c and CrispLib
+  --allow-crisplib-hex   Enable FNclhexpair with --emit-c and the CrispLib decoder
+  --allow-crisplib-prng  Enable FNclprngnext with --emit-c and the CrispLib provider
+  --allow-crisplib-sort  Enable the signed ordering helper with --emit-c and the CrispLib provider
+  --allow-crisplib-search  Enable indexed lower-bound helpers with --emit-c and the CrispLib provider
+  --allow-crisplib-calendar  Enable Gregorian month lengths and date validation with --emit-c and CrispLib
+  --allow-crisplib-ceildiv  Enable bounded ceiling division with --emit-c and CrispLib
+  --allow-crisplib-gcd  Enable the greatest common divisor with --emit-c and CrispLib
+  --allow-crisplib-isqrt  Enable bounded integer square root with --emit-c and CrispLib
+  --allow-crisplib-bcd-decode  Enable packed BCD decoding with --emit-c and CrispLib
+  --allow-crisplib-popcount16  Enable a population count of two octets with --emit-c and CrispLib
+  --allow-crisplib-crc16  Enable FNclcrc16 with --emit-c and a separately linked CrispLib provider
+  --allow-file-io     Enable byte streams and binary file records for native C99
   --numeric-profile NAME  native-bbcsdl, binary64, extended, or portable-integer
   --allow-native-graphics Opt in to the native pipe graphics host ABI on native C99
+  --library-dir PATH  Link INSTALL @lib$ + "<name>" statically from this lib folder;
+                      every file must match ide/libraries.lock.json byte for byte
   --cc PATH           Target C compiler executable (passed without a shell)
+  --ack-em-package DIR  Build em44 or em22 with a verified Linux x86-64 ACK package
   --pico-sdk PATH     Pico SDK checkout; also accepts PICO_SDK_PATH
   --wasi-sysroot PATH WASI libc sysroot; also accepts WASI_SYSROOT
   --wasm-ld PATH      WebAssembly linker; also accepts WASM_LD
@@ -29,10 +51,10 @@ By default write program.c and build a native executable with GCC.
   --json              Machine-readable result and source diagnostics
   --help              Show this help
 
-EVAL, inline assembler, indirection, dynamic variables and OS calls are refused
-at their source line. Generated code does not embed the BBCSDL interpreter.
-File I/O is refused by default. --allow-file-io enables native regular-file byte
-streams; PRINT#/INPUT# records and all WASM/cross-target file I/O remain refused.
+Generated C runs independently of the BBCSDL interpreter. Host capabilities such
+as EVAL, indirection and SYS depend on the target and numeric profile.
+File I/O is refused by default. --allow-file-io enables regular-file byte streams
+and BBCSDL PRINT#/INPUT# records on native C99.
 Native graphics require --allow-native-graphics and a separate connected host.
 The compiled native pipe runner currently supports Linux and macOS.
 Firmware results are build-only until an actual simulator or hardware run.
@@ -64,11 +86,32 @@ export async function runCompileCli(
                 'list-targets': {type: 'boolean'},
                 output: {type: 'string', short: 'o'},
                 'emit-c': {type: 'boolean'},
+                debug: {type: 'boolean'},
                 'emit-project': {type: 'boolean'},
                 'allow-file-io': {type: 'boolean'},
+                'allow-crisplib-crc8': {type: 'boolean'},
+                'allow-crisplib-q8': {type: 'boolean'},
+                'allow-crisplib-ini': {type: 'boolean'},
+                'allow-crisplib-base64': {type: 'boolean'},
+                'allow-crisplib-base64-encode': {type: 'boolean'},
+                'allow-crisplib-hex-encode': {type: 'boolean'},
+                'allow-crisplib-json': {type: 'boolean'},
+                'allow-crisplib-hex': {type: 'boolean'},
+                'allow-crisplib-prng': {type: 'boolean'},
+                'allow-crisplib-sort': {type: 'boolean'},
+                'allow-crisplib-search': {type: 'boolean'},
+                'allow-crisplib-calendar': {type: 'boolean'},
+                'allow-crisplib-ceildiv': {type: 'boolean'},
+                'allow-crisplib-gcd': {type: 'boolean'},
+                'allow-crisplib-isqrt': {type: 'boolean'},
+                'allow-crisplib-bcd-decode': {type: 'boolean'},
+                'allow-crisplib-popcount16': {type: 'boolean'},
+                'allow-crisplib-crc16': {type: 'boolean'},
                 cc: {type: 'string'},
+                'ack-em-package': {type: 'string'},
                 'numeric-profile': {type: 'string'},
                 'allow-native-graphics': {type: 'boolean'},
+                'library-dir': {type: 'string'},
                 'pico-sdk': {type: 'string'},
                 'wasi-sysroot': {type: 'string'},
                 'wasm-ld': {type: 'string'},
@@ -84,15 +127,22 @@ export async function runCompileCli(
             writeOut(HELP);
             return;
         }
+        const crispLibFlags = ['allow-crisplib-crc8', 'allow-crisplib-crc16', 'allow-crisplib-search', 'allow-crisplib-calendar', 'allow-crisplib-ceildiv', 'allow-crisplib-gcd', 'allow-crisplib-isqrt', 'allow-crisplib-bcd-decode', 'allow-crisplib-popcount16', 'allow-crisplib-sort',
+            'allow-crisplib-prng', 'allow-crisplib-hex', 'allow-crisplib-json', 'allow-crisplib-ini', 'allow-crisplib-q8', 'allow-crisplib-base64', 'allow-crisplib-base64-encode', 'allow-crisplib-hex-encode'];
         if (values['list-targets']) {
             if (positionals.length) throw new Error('--list-targets does not accept a source file');
-            if (values['allow-file-io']) throw new Error('--allow-file-io requires compilation of a source file');
-            if (values['allow-native-graphics']) throw new Error('--allow-native-graphics requires compilation of a source file');
+            for (const flag of ['debug', 'ack-em-package', 'allow-file-io', 'allow-native-graphics', ...crispLibFlags]) {
+                if (values[flag]) throw new Error(`--${flag} requires compilation of a source file`);
+            }
             const result = {schemaVersion: 1, targets: listCompilerTargets()};
             writeOut(json ? `${JSON.stringify(result)}\n` : result.targets.map(t => `${t.id}\t${t.numericProfile}\t${t.toolchain}`).join('\n') + '\n');
             return result;
         }
         if (positionals.length !== 1) throw new Error('Expected one .bas source file. Use compile --help.');
+        for (const flag of crispLibFlags) {
+            if (values[flag] && !values['emit-c'])
+                throw new Error(`--${flag} requires --emit-c so the application can link its CrispLib provider`);
+        }
         const filename = resolve(positionals[0]);
         const targetRecord = resolveCompilerTarget(values.target || 'native');
         if (values['emit-c'] && values['emit-project']) throw new Error('--emit-c and --emit-project are mutually exclusive');
@@ -101,6 +151,12 @@ export async function runCompileCli(
             typeof targetRecord === 'string'
                 ? targetRecord
                 : targetRecord.id || targetRecord.name || targetRecord.target;
+        if (values['ack-em-package'] !== undefined) {
+            if (!values['ack-em-package'] || !['em44', 'em22'].includes(target))
+                throw new Error('--ack-em-package requires a matching EM44 or EM22 package directory and --target em44 or em22');
+            if (values['emit-c']) throw new Error('--ack-em-package cannot be combined with --emit-c');
+            if (values.cc !== undefined) throw new Error('--ack-em-package and --cc select different providers; choose one');
+        }
         if (values['allow-file-io'] && (target !== 'native' || values['numeric-profile'] === 'portable-integer'))
             throw new Error('--allow-file-io requires --target native with a C99 numeric profile');
         if (values['allow-native-graphics'] && (target !== 'native' || values['numeric-profile'] === 'portable-integer'))
@@ -132,11 +188,31 @@ export async function runCompileCli(
             );
         }
         const compiled = compileSource(source, {
+            allowCrispLibCRC8: values['allow-crisplib-crc8'] ?? false,
+            allowCrispLibQ8: values['allow-crisplib-q8'] ?? false,
+            allowCrispLibIni: values['allow-crisplib-ini'] ?? false,
+            allowCrispLibBase64: values['allow-crisplib-base64'] ?? false,
+            allowCrispLibBase64Encode: values['allow-crisplib-base64-encode'] ?? false,
+            allowCrispLibHexEncode: values['allow-crisplib-hex-encode'] ?? false,
+            allowCrispLibJson: values['allow-crisplib-json'] ?? false,
+            allowCrispLibHex: values['allow-crisplib-hex'] ?? false,
+            allowCrispLibPrng: values['allow-crisplib-prng'] ?? false,
+            allowCrispLibSort: values['allow-crisplib-sort'] ?? false,
+            allowCrispLibSearch: values['allow-crisplib-search'] ?? false,
+            allowCrispLibCalendar: values['allow-crisplib-calendar'] ?? false,
+            allowCrispLibCeildiv: values['allow-crisplib-ceildiv'] ?? false,
+            allowCrispLibGcd: values['allow-crisplib-gcd'] ?? false,
+            allowCrispLibIsqrt: values['allow-crisplib-isqrt'] ?? false,
+            allowCrispLibBcdDecode: values['allow-crisplib-bcd-decode'] ?? false,
+            allowCrispLibPopcount16: values['allow-crisplib-popcount16'] ?? false,
+            allowCrispLibCRC16: values['allow-crisplib-crc16'] ?? false,
             filename,
             target,
             allowFileIO: values['allow-file-io'] ?? false,
+            debug: values.debug ?? false,
             allowNativeGraphics: values['allow-native-graphics'] ?? false,
-            ...(values['numeric-profile'] ? {numericProfile: values['numeric-profile']} : {})
+            ...(values['numeric-profile'] ? {numericProfile: values['numeric-profile']} : {}),
+            ...(values['library-dir'] ? {libraries: (await import('./library-lock.mjs')).loadLockedLibraries({directory: values['library-dir']})} : {})
         });
         await atomicWrite(cPath, compiled.c);
         let result = {
@@ -154,6 +230,7 @@ export async function runCompileCli(
                 target,
                 output,
                 cc: values.cc,
+                ackEmPackage: values['ack-em-package'],
                 picoSdkPath: values['pico-sdk'],
                 wasiSysroot: values['wasi-sysroot'],
                 wasmLd: values['wasm-ld'],

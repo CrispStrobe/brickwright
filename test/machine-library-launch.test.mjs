@@ -13,9 +13,62 @@ import {compiledBasicTarget, crispBasicEmTargets} from '../overlay/scratch-gui/s
 import {fromMediaManifest} from '../overlay/scratch-gui/src/lib/bw-machines/importers.js';
 import {runMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/run-machine.js';
 import {createAlicePascalMachine} from '../overlay/scratch-gui/src/lib/bw-machines/alice-pascal.js';
-import {libraryLicenseUrl, libraryMedia, loadLibraryFloppy, localizedMedia, openLibraryMedia}
+import {libraryLicenseUrl, libraryMedia, loadLibraryFloppy, localizedMedia, openLibraryMedia, saveLibraryPlayer}
     from '../overlay/scratch-gui/src/lib/bw-machines/library-media.js';
 import {localAtBiosMachine} from '../overlay/scratch-gui/src/lib/bw-machines/local-freedos-vga.js';
+
+test('Pico Logo catalog rows fetch checksum-verified flash and launch into Controller', async t => {
+    const bytes = Uint8Array.of(0x55, 0x46, 0x32);
+    const sha256 = await sha256Hex(bytes);
+    let mangleFirmware = false;
+    for (const name of ['hello', 'parcel']) {
+        const item = libraryMedia.find(entry => entry.id === `pico-logo-${name}`);
+        assert.ok(item);
+        assert.equal(item.machine, 'rp2040js');
+        assert.match(item.revision, /^[a-f0-9]{40}$/);
+        assert.match(libraryLicenseUrl(item), /pico-logo-rp2040\/NOTICES[.]md$/);
+        assert.ok(localizedMedia(item, 'de').summary);
+        const directory = `/CrispStrobe/brickwright-media-lab/${item.revision}/projects/pico-logo-rp2040/`;
+        const fetch = t.mock.method(globalThis, 'fetch', async url => {
+            const request = new URL(url);
+            assert.equal(request.origin, 'https://raw.githubusercontent.com');
+            assert.equal(request.search, '');
+            assert.equal(request.hash, '');
+            if (request.pathname === directory + name + '.json') return Response.json({
+                title: item.title, machine: item.machine, boot: true, license: item.license,
+                program: {kind: 'uf2', console: 'uart0', lineEnding: 'lf'},
+                slots: {flash: {url: name + '.uf2', sha256}}
+            });
+            assert.equal(request.pathname, directory + name + '.uf2');
+            return new Response(mangleFirmware ? Uint8Array.of(0) : bytes);
+        });
+        const config = await openLibraryMedia(item);
+        await runMachineConfig(config, {controllerConsole: true, dispatch: detail => {
+            assert.equal(detail.kind, 'rp2040js');
+            assert.equal(detail.slotId, 'flash');
+            assert.equal(detail.profile, 'uf2');
+            assert.equal(detail.machineView, 'controller');
+            assert.equal(detail.picoConvertEol, true);
+            assert.deepEqual(detail.bytes, bytes);
+        }});
+        mangleFirmware = true;
+        await assert.rejects(runMachineConfig(config, {
+            dispatch: () => assert.fail('damaged firmware reached the runner')
+        }), /flash: sha256 mismatch/);
+        mangleFirmware = false;
+        fetch.mock.restore();
+    }
+});
+
+test('ordinary RP2040 flash imports retain the raw terminal line ending mode', async () => {
+    const config = fromMediaManifest({
+        title: 'Pico UART', machine: 'rp2040js', slots: {flash: 'example.uf2'}
+    });
+    await runMachineConfig(config, {
+        fetcher: async () => ({bytes: Uint8Array.of(0x55)}),
+        dispatch: detail => assert.equal(detail.picoConvertEol, undefined)
+    });
+});
 
 test('the Tali Forth catalog localizes its pinned recovery worksheet without changing the boot media', () => {
     const item = libraryMedia.find(entry => entry.id === 'tali-forth-65c02');
@@ -737,6 +790,7 @@ ${handoff};}`)(
         const program = {language: 'basic', machine: 'i80386', basicProfile: profile, text: 'PRINT 54\nEND\n'};
         const saved = {lang: 'basic', code: 'PRINT 42\nEND\n'};
         const pending = [];
+        let ideBindings = 0;
         let microbitSourcesSynced = 0;
         const editor = Object.assign(new Editor(), {
             props: {vm: {runtime: {on () {}, ...(withHandoff && {bwLibraryCode: program})}}},
@@ -751,6 +805,7 @@ ${handoff};}`)(
             cancelLibraryBuild () {},
             cancelLibraryProgramRun () {},
             bindCodeStopRuntime () {},
+            bindCodeIde () { ideBindings++; },
             syncCodeRunRoute () {},
             updateCompactChrome () {},
             updateMicrotronicPart () {},
@@ -758,6 +813,7 @@ ${handoff};}`)(
             invalidateArcadeReport () {}
         });
         editor.componentDidMount();
+        assert.equal(ideBindings, 1);
         assert.equal(microbitSourcesSynced, 1);
         for (const update of pending) {
             Object.assign(editor.state, typeof update === 'function' ? update(editor.state) : update);
@@ -946,4 +1002,46 @@ test('CP/M Workbench catalog boots the shared disk shell and preserves the separ
     assert.deepEqual(Object.keys(detail.cpmFiles).sort(), ['GUIDE.TXT', 'SIEVE.COM']);
     bytes[0] = 0xff;
     await assert.rejects(runMachineConfig(config, {dispatch: assert.fail}), /sha256 mismatch/);
+});
+
+test('the CHIP-8 offline player verifies its exact bytes before reaching native Save', async t => {
+    const item = libraryMedia.find(entry => entry.id === 'chip8-octo');
+    assert.equal(item.machine, 'chip8');
+    assert.equal(item.license, 'MIT');
+    assert.match(item.revision, /^[a-f0-9]{40}$/);
+    const bytes = new TextEncoder().encode('<!doctype html><title>Offline player test</title>');
+    const offlinePlayer = {...item.offlinePlayer, size: bytes.length, sha256: await sha256Hex(bytes)};
+    const sample = {...item, offlinePlayer};
+    let responseBytes = bytes;
+    const fetch = t.mock.method(globalThis, 'fetch', async url => {
+        assert.equal(url, `https://raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${item.revision}/projects/chip8-octo/pulse-panel.html`);
+        return new Response(responseBytes);
+    });
+    const commands = [];
+    const saves = [];
+    const priorWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
+    Object.defineProperty(globalThis, 'window', {configurable: true, value: {
+        __TAURI__: {core: {invoke: async (command, args) => {
+            commands.push(command);
+            if (command === 'write_temp_project') return '/tmp/offline-player-test.html';
+            if (command === 'save_project') saves.push(args);
+            return false;
+        }}}
+    }});
+    t.after(() => priorWindow ? Object.defineProperty(globalThis, 'window', priorWindow) : delete globalThis.window);
+
+    await saveLibraryPlayer(sample);
+    assert.deepEqual(saves, [{filename: 'pulse-panel.html', bytes: [...bytes]}]);
+    assert.deepEqual(commands, ['is_mobile', 'write_temp_project', 'share_file_native', 'save_project']);
+
+    responseBytes = bytes.slice();
+    responseBytes[0] ^= 1;
+    await assert.rejects(saveLibraryPlayer(sample), /sha256 mismatch/);
+    responseBytes = bytes;
+    await assert.rejects(saveLibraryPlayer({...sample, offlinePlayer: {...offlinePlayer, size: bytes.length + 1}}),
+        /Download size differs/);
+    await assert.rejects(saveLibraryPlayer(sample, AbortSignal.abort()), {name: 'AbortError'});
+    assert.equal(fetch.mock.callCount(), 3);
+    assert.equal(saves.length, 1);
+    assert.equal(commands.length, 4);
 });

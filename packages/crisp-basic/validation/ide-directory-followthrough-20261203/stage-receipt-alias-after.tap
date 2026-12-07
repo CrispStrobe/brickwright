@@ -1,0 +1,41 @@
+✔ checked-in SDLIDE inventory pins the unchanged audited editor and carries real font notices (14.887558ms)
+✔ IDE staging preserves runtime and locked Git bytes, records provenance, and supports relocation (105.158041ms)
+✔ IDE staging refuses an existing output and leaves all earlier files intact (32.088531ms)
+✔ IDE staging refuses output/input overlap before changing either provider (32.418563ms)
+▶ IDE staging rejects corrupt runtime or launcher bytes before publication
+  ✔ bbcsdl.exe (36.28993ms)
+  ✔ launcher.exe (38.150293ms)
+✔ IDE staging rejects corrupt runtime or launcher bytes before publication (75.612971ms)
+▶ IDE staging rejects a missing locked source or digest mismatch and leaves no output
+  ✔ missing (34.491843ms)
+  ✔ digest (40.871616ms)
+✔ IDE staging rejects a missing locked source or digest mismatch and leaves no output (76.420691ms)
+▶ IDE staging rejects mismatched upstream and incomplete runtime receipts
+  ✔ commit (29.479718ms)
+  ✔ target (32.554122ms)
+  ✔ required (35.971112ms)
+✔ IDE staging rejects mismatched upstream and incomplete runtime receipts (99.088142ms)
+✔ IDE staging refuses runtime symlink directories instead of copying external files (36.374707ms)
+▶ IDE staging rejects path aliases, traversal and tampered embedded notices
+  ✔ traversal (34.309228ms)
+  ✔ case-collision (55.565891ms)
+  ✔ file-directory (58.500127ms)
+  ✔ notice (38.505499ms)
+✔ IDE staging rejects path aliases, traversal and tampered embedded notices (188.066997ms)
+▶ IDE staging reserves generated receipt names for target filesystems before publication
+  ✔ runtime.json (55.790858ms)
+  ✔ RUNTIME.JSON (40.525452ms)
+  ✔ Runtime.Json (40.193576ms)
+  ✔ runtime.json/child.bin (41.363499ms)
+  ✔ RUNTIME.JSON/child.bin (48.764367ms)
+✔ IDE staging reserves generated receipt names for target filesystems before publication (228.160478ms)
+✔ concurrent IDE stages publish only one verified directory and remove their temporary files (58.733598ms)
+✔ IDE stage CLI requires explicit destinations and rejects duplicate or unknown options (524.870601ms)
+ℹ tests 28
+ℹ suites 0
+ℹ pass 28
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1676.604573

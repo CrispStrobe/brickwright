@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "status": "confirmed-existing-command-length-limitation",
+  "pinnedUpstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+  "source": {
+    "path": ".build/sdl/native/linux-x64/src/bbccli.c",
+    "sha256": "4e9d24dec62c616609dfbf41b85ab77659a22e8f941a63b3b4c710d248828fc2",
+    "maxPathDefinition": "#define MAX_PATH 260",
+    "runImplementationExcerpt": "\t\tcase RUN:\n\t\t\tstrncpy (path1, p, MAX_PATH - 1) ;\n\t\t\tq = memchr (path1, 0x0D, MAX_PATH) ;\n\t\t\tif (q != NULL) *q = 0 ;\n\t\t\tq = path1 + strlen (path1) - 1 ;\n\t\t\tif (*q == ';')\n\t\t\t\t*q = '&' ;\n#if defined __IPHONEOS__\n\t\t\terror (255, \"Unsupported\") ;\n#elif defined __EMSCRIPTEN__\n\t\t\tpushev (EVT_RUNJS, path1, NULL) ;\n\t\t\twaitev () ;\n#else\n\t\t\tif (system (path1))\n\t\t\t    {\n\t\t\t\tSetErrorBBC () ;\n\t\t\t\terror (254, \"Bad command\") ;"
+  },
+  "originalEditorSha256": "9544c4d7e03d287c3c01914ec1b1404bff39eb5bdafdfc9892cddf92ddcb56dc",
+  "commandDerivation": "The unchanged SDLIDE PROCrun writes @tmp$ + document filename + .tmp, then PROCexecute uses OSCLI RUN with quoted @lib$ + ../bbcsdl and quoted temporary program path, followed by space and semicolon. These commands are reconstructed from that source and retained execution paths; they were not intercepted from the shell.",
+  "observedFailure": {
+    "stderrPath": "gui-package-kernel-fix-first-failure/interaction.stderr",
+    "stderrSha256": "9092500f8c9affbbe9112b29b138dc3a1ef01a6b4fe87ee76a7571fff07f5055",
+    "stderr": "sh: 1: Syntax error: Unterminated quoted string\n",
+    "checksPassed": 6,
+    "childStatusObserved": false
+  },
+  "sourceInference": "The new longer output path produces269 bytes after RUN. The pinned RUN handler copies259 bytes, truncating inside the quoted child filename. The recorded shell error agrees with a separate syntax-only parse of that truncated prefix. The exact same package/verifier passes16 checks with a shorter output path.",
+  "syntaxProbeScope": "/bin/sh -n -c parses only; none of these reconstructed commands was executed.",
+  "observations": [
+    {
+      "checkpoint": "gui-package-head",
+      "recordedStatus": "passed",
+      "output": "/tmp/crispbasic-idepack-8c57e779053b/.build/interaction-package-head",
+      "reconstructedRunArgument": "\"/tmp/crispbasic-idepack-8c57e779053b/.build/interaction-package-head/private extraction/crispbasic-sdl-UdKRsz/runtime/lib/../bbcsdl\" \"/tmp/crispbasic-idepack-8c57e779053b/.build/interaction-package-head/isolated user data/tmp/program with spaces.bas.tmp\" ;",
+      "reconstructedArgumentBytes": 257,
+      "first259Bytes": "\"/tmp/crispbasic-idepack-8c57e779053b/.build/interaction-package-head/private extraction/crispbasic-sdl-UdKRsz/runtime/lib/../bbcsdl\" \"/tmp/crispbasic-idepack-8c57e779053b/.build/interaction-package-head/isolated user data/tmp/program with spaces.bas.tmp\" ;",
+      "shellSyntaxOnly": {
+        "complete": {
+          "status": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        "first259Bytes": {
+          "status": 0,
+          "stdout": "",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "checkpoint": "gui-package-kernel-fix-first-failure",
+      "recordedStatus": "failed",
+      "output": "/tmp/crispbasic-idepack-8c57e779053b/.build/interaction-package-kernel-fix",
+      "reconstructedRunArgument": "\"/tmp/crispbasic-idepack-8c57e779053b/.build/interaction-package-kernel-fix/private extraction/crispbasic-sdl-7jT1rm/runtime/lib/../bbcsdl\" \"/tmp/crispbasic-idepack-8c57e779053b/.build/interaction-package-kernel-fix/isolated user data/tmp/program with spaces.bas.tmp\" ;",
+      "reconstructedArgumentBytes": 269,
+      "first259Bytes": "\"/tmp/crispbasic-idepack-8c57e779053b/.build/interaction-package-kernel-fix/private extraction/crispbasic-sdl-7jT1rm/runtime/lib/../bbcsdl\" \"/tmp/crispbasic-idepack-8c57e779053b/.build/interaction-package-kernel-fix/isolated user data/tmp/program with spaces.",
+      "shellSyntaxOnly": {
+        "complete": {
+          "status": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        "first259Bytes": {
+          "status": 2,
+          "stdout": "",
+          "stderr": "/bin/sh: 1: Syntax error: Unterminated quoted string\n"
+        }
+      }
+    },
+    {
+      "checkpoint": "gui-package-kernel-fix",
+      "recordedStatus": "passed",
+      "output": "/tmp/crispbasic-idepack-8c57e779053b/.build/interaction-kfix",
+      "reconstructedRunArgument": "\"/tmp/crispbasic-idepack-8c57e779053b/.build/interaction-kfix/private extraction/crispbasic-sdl-5r4f5Y/runtime/lib/../bbcsdl\" \"/tmp/crispbasic-idepack-8c57e779053b/.build/interaction-kfix/isolated user data/tmp/program with spaces.bas.tmp\" ;",
+      "reconstructedArgumentBytes": 241,
+      "first259Bytes": "\"/tmp/crispbasic-idepack-8c57e779053b/.build/interaction-kfix/private extraction/crispbasic-sdl-5r4f5Y/runtime/lib/../bbcsdl\" \"/tmp/crispbasic-idepack-8c57e779053b/.build/interaction-kfix/isolated user data/tmp/program with spaces.bas.tmp\" ;",
+      "shellSyntaxOnly": {
+        "complete": {
+          "status": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        "first259Bytes": {
+          "status": 0,
+          "stdout": "",
+          "stderr": ""
+        }
+      }
+    }
+  ],
+  "qualificationLimit": "This evidence preserves an existing runtime RUN-command length limitation. A shorter verifier directory permits bounded package qualification; it does not repair or qualify arbitrary long launch paths.",
+  "changes": "No product, original IDE, verifier, event helper, timeout or test assertion changed between failure and retry."
+}

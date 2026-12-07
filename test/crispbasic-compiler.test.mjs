@@ -20,7 +20,8 @@ function fixture(compile) {
     const editor = new Editor();
     const basic = '10 PRINT "untouched"\n';
     editor.props = {vm: {runtime: {}}, isVisible: false};
-    editor.L = {basicC99Compiling: 'compiling', basicC99Ready: 'ready', basicC99Pico: 'SDK required'};
+    editor.L = {basicC99Compiling: 'compiling', basicC99Ready: 'ready', basicC99Pico: 'SDK required',
+        basicKim1ExportReady: 'KIM-1 C89 source downloaded'};
     editor.state = {lang: 'basic', basicProfile: 'bbc', basicEngine: 'crispbasic', basicFilename: 'lesson.bas',
         basicGenerationFailed: false, basicResetting: false, running: false, busy: false,
         basicLineNumbers: false, libraryTarget: null, authoredSources: {}, driverMode: 'shim', asyncMode: false, eventsMode: false,
@@ -79,10 +80,31 @@ test('micro:bit BASIC downloads SDK C source and keeps the BASIC editor and mach
     editor.saveBlob = (...args) => { download = args; };
     await editor.compileCrispBasic();
     assert.deepEqual(request, {source: document.code, device: 'microbit', filename: 'lesson.bas'});
-    assert.deepEqual(download, [sdkSource, 'microbit-v2-basic.c', 'text/x-c']);
+    assert.deepEqual(download, [sdkSource, 'microbit-v2-basic.c', 'text/x-c', {allowBrowserShare: false}]);
     assert.equal(editor.state.codeDocument, document);
     assert.equal(editor.state.lang, 'basic');
     assert.equal(editor.state.busy, false);
+});
+
+test('expanded KIM-1 exports C89 and leaves the authored listing and profile selected', async () => {
+    const source = 'PRINT "KIM-1"\nEND\n';
+    const exported = '/* CrispBASIC C89 target: kim1 */\n';
+    const editor = fixture(async request => {
+        assert.deepEqual(request, {source, device: 'kim1', filename: 'lesson.bas'});
+        return {c: exported, target: 'kim1', standard: 'C89'};
+    });
+    const document = createCodeDocument({lang: 'basic', code: source, target: 'kim1',
+        generationOptions: {basicProfile: 'source:kim1'}});
+    editor.setState({...editor.codeDocumentState(document), basicFilename: 'lesson.bas'});
+    const authored = editor.state.codeDocument;
+    let download;
+    editor.saveBlob = (...args) => { download = args; };
+    await editor.compileCrispBasic();
+    assert.deepEqual(download, [exported, 'kim1-basic.c', 'text/x-c', {allowBrowserShare: false}]);
+    assert.equal(editor.state.codeDocument, authored);
+    assert.equal(editor.state.lang, 'basic');
+    assert.equal(editor.selectedBasicProfile().id, 'source:kim1');
+    assert.equal(editor.state.status, 'KIM-1 C89 source downloaded');
 });
 
 test('source diagnostics keep the BASIC document and highlight the physical source line', async () => {
@@ -113,7 +135,10 @@ test('an asynchronous compiler load cannot overwrite an edited or replaced docum
 test('Code offers every exact supplier source target with the correct C standard', () => {
     const listed = Object.fromEntries(crispBasicSourceTargets.map(route => [route.id, route.compact ? 'crispbasic-c89' : 'crispbasic-c99']));
     assert.equal(Object.keys(listed).length, crispBasicSourceTargets.length);
-    assert.deepEqual(listed, Object.fromEntries(listCompilerTargets().map(route => [route.id, route.backend])));
+    assert.deepEqual(listed, {
+        ...Object.fromEntries(listCompilerTargets().map(route => [route.id, route.backend])),
+        'calliope-mini-v1': 'crispbasic-c99'
+    });
 });
 
 test('compiler adapter maps only exact supported targets and preserves compiler diagnostics', async () => {
@@ -123,7 +148,7 @@ test('compiler adapter maps only exact supported targets and preserves compiler 
     assert.equal(basicCompilerTarget('arduino-mega'), 'arduino-mega');
     assert.equal(basicCompilerTarget('z80'), 'cpm8080');
     assert.equal(basicCompilerTarget('microbit'), 'microbit-v2');
-    assert.throws(() => basicCompilerTarget('calliopemini'), /no platform adapter/);
+    assert.equal(basicCompilerTarget('calliopemini'), 'calliope-mini-v1');
     assert.throws(() => basicCompilerTarget('stm32f030'), /no platform adapter/);
     let received;
     const result = await prepareCompiledBasic({source: 'PRINT "ok"', device: 'pico', filename: 'board.bas',
@@ -171,4 +196,67 @@ test('checked-in editor and compiler adapter mirrors remain exact', () => {
         assert.ok(mirror.equals(canonical), `Package mirror differs from overlay: ${name}`);
     }
     assert.match(source, /data-testid=\{menu \? 'bw-basic-compile-menu' : 'bw-basic-compile'\}/);
+});
+
+test('STC89 BASIC runs on the emulator with a BASIC source map and the editor stays on BASIC', async () => {
+    const {requestCompiledBasicStcBuild} = await import('../overlay/scratch-gui/src/lib/crispbasic-compiler.js');
+    const {stcAssemblyFirmware} = await import('../overlay/scratch-gui/src/lib/bw-asm/stc-image.js');
+    const {sdccSourceDebugInfo, sdccDataSymbols, sourceDigest} = await import('../overlay/scratch-gui/src/lib/code-debug-info.js');
+    const stcMethods = [methods, ...["withSourceDebugInfo (detail, listing, source, {authoredFile = 'main.c', lang = 'c', statementStride = 0} = {}) {",
+        "codeSourceDebugIdentity (text = this.activeCode(), lang = 'c') {"].map(signature => codeEditorMethod(source, signature))].join('\n');
+    const generated = '/* CrispBASIC C89 target: stc89c52rc */\nstatic void cb_program(void) {\n    {\n        cb_line = 1UL;\n        go();\n    }\n}\n';
+    const basic = 'PRINT 1\n';
+    const image = ':0100000000FF\n:00000001FF\n';
+    const listing = {format: 'sdcc', v: 1, lineMap: [], asm: [
+        '                                    1 ;\t/work/editor.bas:1: PRINT 1',
+        '      000040 12 00 50         [24]  2 \tlcall\t_go'].join('\n')};
+    const calls = [];
+    const Editor = codeDocumentEditorClass(source, stcMethods, {
+        prepareCompiledBasic: async () => ({c: generated, target: 'stc89c52rc', standard: 'C89'}),
+        requestCompiledBasicStcBuild, stcAssemblyFirmware, sdccSourceDebugInfo, sdccDataSymbols, sourceDigest,
+        showDebuggerOnStage: () => calls.push('debugger shown')});
+    const editor = new Editor();
+    editor.props = {vm: {runtime: {}}, isVisible: false};
+    editor.L = {basicC99Compiling: 'compiling', basicC99Ready: 'ready'};
+    editor.state = {lang: 'basic', basicProfile: 'bbc', basicEngine: 'crispbasic', basicFilename: 'lesson.bas',
+        basicGenerationFailed: false, basicResetting: false, running: false, busy: false, ideBreakpoints: [1],
+        basicLineNumbers: false, libraryTarget: null, authoredSources: {}, driverMode: 'shim', asyncMode: false, eventsMode: false,
+        buffers: {basic}, codeDocument: createCodeDocument({lang: 'basic', code: basic, target: 'stc89c52rc',
+            generationOptions: {basicProfile: 'bbc', basicLineNumbers: false}})};
+    editor.setState = (update, done) => {
+        const patch = typeof update === 'function' ? update(editor.state) : update;
+        if (patch) Object.assign(editor.state, patch);
+        editor.syncCodeRunRoute();
+        done?.();
+    };
+    editor.setHighlightedLine = () => {};
+    editor.installLocalCompilerRouting = async () => calls.push('local routing');
+    editor.hostedCompileC = async (code, target, format, language, options) => {
+        calls.push({target, format, language, options: {...options, sources: Object.keys(options.sources)}});
+        assert.match(code, /#line 1 "\/work\/editor.bas"\n {8}go\(\);/, 'statement lines carry their BASIC line');
+        assert.equal(options.sources['/work/editor.bas'], basic);
+        return {base64: btoa(image), f_cpu: 11059200, listing};
+    };
+    editor.deliverAssembly = detail => calls.push({delivered: detail});
+    editor.syncCodeRunRoute();
+    await editor.compileCrispBasic({runOnBoard: true});
+    assert.deepEqual(calls.slice(0, 2), ['local routing', {target: 'stc89c52rc', format: 'ihx', language: 'c',
+        options: {disassemble: true, model: 'large', xramLoc: 8, sources: ['/work/editor.bas']}}]);
+    const {firmware, kind} = calls.find(call => call.delivered).delivered;
+    assert.equal(kind, 'emulator');
+    assert.equal(firmware.device, 'stc89c52rc');
+    assert.equal(firmware.focusController, true, 'PRINT output is a console: the serial terminal comes forward');
+    assert.deepEqual(firmware.sourceBreakpoints, [1]);
+    assert.equal(firmware.debugInfo.describes({id: `basic-source:${sourceDigest(basic)}`, digest: sourceDigest(basic)}), true);
+    assert.deepEqual(firmware.debugInfo.resolveLine(1).sites.map(site => site.start), [0x40]);
+    assert.equal(editor.state.lang, 'basic', 'the editor stays on the authored BASIC');
+});
+
+test('compiled STC89 BASIC is a later choice and never the machine default', async () => {
+    const {basicProfilesFor, basicProfileFor} = await import('../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js');
+    // The machine's default stays the board's CrispBASIC source export; the
+    // compiled STC89 route is appended after it and never selected implicitly.
+    assert.deepEqual(basicProfilesFor('stc89c52rc').map(profile => profile.id), ['source:stc89c52rc', 'bbc-c89']);
+    assert.equal(basicProfileFor('stc89c52rc').id, 'source:stc89c52rc');
+    assert.equal(basicProfileFor('stc89c52rc', 'bbc-c89').compiled, true);
 });

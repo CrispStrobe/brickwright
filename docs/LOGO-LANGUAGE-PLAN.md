@@ -7,6 +7,30 @@ standalone Linux Chromium runtime are qualified in the supplier. The first
 CL04 consumer slice admits the unchanged browser package; Code/Controller
 integration and the remaining routes retain their own acceptance gates.
 
+## Compact Logo on the in-app EM44 and EM22 consoles — 6 December 2026
+
+Code now has a compiled Logo route besides the Berkeley DOS guest. On
+Scratch Stage, the Logo profiles **Compact Logo · ACK EM44** and
+**Compact Logo · ACK EM22** compile the source with CrispLogo's `logoc
+--target c89`, build the C89 offline with the packaged ACK compiler, and
+run it on the full EM interpreter. Output appears in Controller. The
+route accepts CrispLogo's compact console subset: procedures, words and
+checked integers from −32767 through 32767. Anything else is refused with
+`logoc`'s own `FILE:LINE:COLUMN` diagnostic.
+[ACK execution: Run compact Logo in Code](ACK-EXECUTION-QUALIFICATION.md#run-compact-logo-in-code)
+describes the profiles and their checks.
+
+The compiler comes from a separate CrispLogo package. The admitted
+`pico-logo-browser` package contains only the interpreter, so
+[CrispLogo #86](https://github.com/CrispStrobe/CrispLogo/pull/86) packages
+the WebAssembly `logoc` and its worker as `logoc-browser.tar.gz`.
+CrispLogo's browser workflow builds that package with Emscripten 4.0.23 and
+compares the unpacked compiler with native `logoc`. Brickwright pins the
+archive in `crisplogo-compiler.lock.json`. `scripts/package-crisplogo-compiler.mjs`
+stages it unchanged in `static/crisplogo-compiler/`, and the
+production build leaves those files unminified. The interactive
+permissive-Logo engine (CL04) is still open, as described below.
+
 ## CL03 browser qualification and CL04 package admission — 4 December 2026
 
 Supplier [PR #5](https://github.com/CrispStrobe/pico-logo/pull/5) merged at
@@ -39,6 +63,23 @@ The live shared Code lanes and PRs #2126, #2164 and #2131 must be reconciled bef
 those surfaces change. A staged package does not make the permissive Logo
 profile available in the Code menu. The existing Berkeley DOS guest remains
 separate.
+
+## Compact Logo for retro machines — 4 December 2026
+
+The Pico Logo compiler worker candidate compiles authored Logo to compact C89.
+Brickwright's ACK package then links it for CP/M-80, DOS 8086, PC86, EM22 or EM44.
+The supplier tests ran the same program under both the 8080 and Z80 CP/M cores,
+DOS 8086, a BIOS-booted PC86 floppy, and the EM22 and EM44 interpreters. A DOS
+negative control reports the Logo source line and exits with status 1. The Linux
+386 route also ran the generated ELF under Debian Linux in QEMU and reproduced
+the same output and zero status. [Pico Logo PR #32](https://github.com/CrispStrobe/pico-logo/pull/32)
+
+Next in CL04, admit a checksum-pinned compiler worker release with its notices
+and qualify the production browser asset paths and CSP. Then give each verified
+machine an authored Logo profile in Code and route its input and output through
+Controller, with the same Run, Stop and reset behavior as the native guest
+profiles. Keep interpreter-based Logo and compiled Logo selectable where both
+are available.
 
 ## Supplier checkpoint — 3 December 2026
 

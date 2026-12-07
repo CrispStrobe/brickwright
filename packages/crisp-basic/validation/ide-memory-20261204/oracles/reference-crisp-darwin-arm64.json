@@ -1,0 +1,482 @@
+{
+ "host": {
+  "platform": "darwin",
+  "arch": "arm64"
+ },
+ "results": [
+  {
+   "id": "variant-images",
+   "compare": true,
+   "source": "a = 1/3\nPRINT ~!^a, ~!(^a+4), ~?(^a+8), ~?(^a+9)\na = SQR 2\nPRINT ~!^a, ~!(^a+4), ~?(^a+8), ~?(^a+9)\na = -2.5\nPRINT ~!^a, ~!(^a+4), ~?(^a+8), ~?(^a+9)\na = 2^40\nPRINT ~!^a, ~!(^a+4), ~?(^a+8), ~?(^a+9)\na = 0.0\nPRINT ~!^a, ~!(^a+4), ~?(^a+8), ~?(^a+9)\na = 7\nPRINT ~!^a, ~!(^a+4), ~?(^a+8), ~?(^a+9)\na = -7\nPRINT ~!^a, ~!(^a+4), ~?(^a+8), ~?(^a+9)\na = 1E300\nPRINT ~!^a, ~!(^a+4), ~?(^a+8), ~?(^a+9)\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "  55555555  3FD55555         1         0\n  667F3BCD  3FF6A09E         1         0\n         0  C0040000         1         0\n         0       100         0         0\n         0         0         1         0\n         7         0         0         0\n  FFFFFFF9  FFFFFFFF         0         0\n  8800759C  7E37E43C         1         0\n"
+  },
+  {
+   "id": "integer-images",
+   "compare": true,
+   "source": "a% = -1 : PRINT ~!^a%\na% = &12345678 : PRINT ?^a%, ?(^a%+1), ?(^a%+2), ?(^a%+3)\nb& = 200 : PRINT ?^b&\nc%% = -2 : PRINT ~!^c%%, ~!(^c%%+4)\nc%% = &7FFFFFFF : c%% = c%% * 4 : PRINT ~!^c%%, ~!(^c%%+4)\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "  FFFFFFFF\n       120        86        52        18\n       200\n  FFFFFFFE  FFFFFFFF\n  FFFFFFFC         1\n"
+  },
+  {
+   "id": "double-images",
+   "compare": true,
+   "source": "d# = 2.5 : PRINT ~!^d#, ~!(^d#+4)\nd# = 3 : PRINT ~!^d#, ~!(^d#+4)\nd# = 0 : PRINT ~!^d#, ~!(^d#+4)\nd# = -1E-300 : PRINT ~!^d#, ~!(^d#+4)\n!^d# = 5 : !(^d#+4) = 0 : PRINT d#\n!(^d#+4) = &40000000 : !^d# = 0 : PRINT d#\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "         0  40040000\n         0  40080000\n         0         0\n  C2F8F358  81A56E1F\n         5\n         2\n"
+  },
+  {
+   "id": "string-descriptor",
+   "compare": true,
+   "source": "a$ = \"hello\" : p%% = ^a$ : PRINT p%%!4, PTR(a$) - (PAGE - !340) - !p%%\na$ = \"\" : PRINT p%%!4\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "         5         0\n         0\n"
+  },
+  {
+   "id": "write-through",
+   "compare": true,
+   "source": "x% = 5 : !^x% = 1234567 : PRINT x%\n?(^x%+1) = 0 : PRINT x%\nv = 1.5 : !^v = 9 : ?(^v+8) = 0 : ?(^v+9) = 0 : PRINT v\nv = 0 : !(^v+4) = &3FF80000 : !^v = 0 : ?(^v+8) = 1 : PRINT v\nz%% = 0 : ]^z%% = -5 : PRINT z%%\nq& = 0 : ?^q& = 255 : PRINT q&\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "   1234567\n   1179783\n4.60943422E18\n       1.5\n        -5\n       255\n"
+  },
+  {
+   "id": "static-variables",
+   "compare": true,
+   "source": "A% = 7 : PRINT !4, ^B% - ^A%, ^Z% - ^A%\n!8 = 42 : PRINT B%\nC% = 4 : PRINT C%!0, C%?0\nFOR p%% = ^A% TO ^Z% STEP 4 : !p%% = 0 : NEXT : PRINT A%, B%, C%, Z%\n!0 = &20209 : PRINT 1/3 : @% = &90A : PRINT !0\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "         7         4       100\n        42\n         7         7\n         0         0         0         0\n     0.33\n      2314\n"
+  },
+  {
+   "id": "static-fields",
+   "compare": true,
+   "source": "PRINT !340 = &11300, ?419, ]332 = PAGE - &11300, !356 - !340, !348 >= !340\nHIMEM = PAGE + &100000 : PRINT !356 - !340\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "        -1        48        -1  33554432        -1\n   1048576\n"
+  },
+  {
+   "id": "dlglib-page-idiom",
+   "compare": true,
+   "source": "D% = &100 : PRINT D% + PAGE - !340 - (PAGE - &11300)\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "       256\n"
+  },
+  {
+   "id": "low-address-errors",
+   "compare": true,
+   "source": "ON ERROR PRINT \"error \";ERR;\" \";REPORT$;\" at \";ERL : END\nPRINT ?&400\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "error 8 Address out of range at 2\n"
+  },
+  {
+   "id": "low-address-errors-word",
+   "compare": true,
+   "source": "ON ERROR PRINT \"error \";ERR;\" \";REPORT$;\" at \";ERL : END\n!&FFFF = 1\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "error 8 Address out of range at 2\n"
+  },
+  {
+   "id": "accumulator-local",
+   "compare": true,
+   "source": "Accs%% = ]332 : PROCt : PRINT \"ok\"\nEND\nDEF PROCt : LOCAL $$Accs%% : ENDPROC\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "ok\n"
+  },
+  {
+   "id": "block-strings",
+   "compare": true,
+   "source": "DIM b%% 40 : $b%% = \"abc\" : PRINT $b%%, ?(b%%+3), LEN $b%%\n$$b%% = \"xyz\" : PRINT $$b%%, ?(b%%+3)\n$b%% = \"\" : PRINT LEN $b%%, ?b%%\n$b%% = \"ab\" : $b%% += \"cd\" : PRINT $b%%\n$$b%% = \"q\" : $$b%% += \"rs\" : PRINT $$b%%\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "abc               13         3\nxyz                0\n         0        13\nabcd\nqrs\n"
+  },
+  {
+   "id": "block-zeroed",
+   "compare": true,
+   "source": "DIM b%% 100 : t% = 0 : FOR i% = 0 TO 100 : t% += b%%?i% : NEXT : PRINT t%\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "         0\n"
+  },
+  {
+   "id": "float40",
+   "compare": true,
+   "source": "DIM b%% 8\n|b%% = 1.5 : PRINT |b%%, ~!b%%, ~?(b%%+4)\n|b%% = -2.25 : PRINT |b%%, ~!b%%, ~?(b%%+4)\n|b%% = 1E10 : PRINT |b%%, ~!b%%, ~?(b%%+4)\n|b%% = 1E-10 : PRINT |b%%, ~!b%%, ~?(b%%+4)\n|b%% = 0 : PRINT |b%%, ~!b%%, ~?(b%%+4)\n|b%% = 1/3 : PRINT |b%%, ~!b%%, ~?(b%%+4)\n|b%% = -1/3 : PRINT |b%%, ~!b%%, ~?(b%%+4)\n|b%% = 3 : PRINT |b%%, ~!b%%, ~?(b%%+4)\n|b%% = 2^127 : PRINT |b%%, ~!b%%, ~?(b%%+4)\n|b%% = 1E38 : PRINT |b%%, ~!b%%, ~?(b%%+4)\n|b%% = 0.1 : PRINT |b%%, ~!b%%, ~?(b%%+4)\n!b%% = 1234 : ?(b%%+4) = 0 : PRINT |b%%\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "       1.5  40000000        80\n     -2.25  90000000        81\n      1E10  1502F900        A1\n     1E-10  5BE6FECF        5E\n         0         0         0\n0.333333333           2AAAAAAB        7E\n-0.333333333          AAAAAAAB        7E\n         3  40000000        81\n1.70141183E38                0        FF\n      1E38  16769951        FE\n       0.1  4CCCCCCD        7C\n      1234\n"
+  },
+  {
+   "id": "float40-overflow",
+   "compare": true,
+   "source": "ON ERROR PRINT \"error \";ERR;\" \";REPORT$;\" at \";ERL : END\nDIM b%% 8\n|b%% = 1E39\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "error 20 Number too big at 3\n"
+  },
+  {
+   "id": "word-store-range",
+   "compare": true,
+   "source": "ON ERROR PRINT \"error \";ERR;\" \";REPORT$;\" at \";ERL : END\nDIM b%% 8\n!b%% = -2^31 : PRINT !b%%\n!b%% = 3.7 : PRINT !b%%\n!b%% = -3.7 : PRINT !b%%\n!b%% = 2^31\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "-2.14748365E9\n         3\n        -3\nerror 20 Number too big at 6\n"
+  },
+  {
+   "id": "byte-store-range",
+   "compare": true,
+   "source": "ON ERROR PRINT \"error \";ERR;\" \";REPORT$;\" at \";ERL : END\nDIM b%% 8\n?b%% = 256 : PRINT ?b%%\n?b%% = -1 : PRINT ?b%%\n?b%% = 2.9 : PRINT ?b%%\n?b%% = 2^32\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "         0\n       255\n         2\nerror 20 Number too big at 6\n"
+  },
+  {
+   "id": "qword-store",
+   "compare": true,
+   "source": "ON ERROR PRINT \"error \";ERR;\" \";REPORT$;\" at \";ERL : END\nDIM b%% 8\n]b%% = 2^62 : PRINT ]b%%\n]b%% = -1 : PRINT ]b%%, ~!b%%\n]b%% = 1.5 : PRINT ]b%%\n]b%% = -1E30 : PRINT ]b%%\n!b%% = 2^32\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "4.61168602E18\n        -1  FFFFFFFF\n         1\n-9.22337204E18\nerror 20 Number too big at 7\n"
+  },
+  {
+   "id": "type-mismatch",
+   "compare": true,
+   "source": "ON ERROR PRINT \"error \";ERR;\" \";REPORT$;\" at \";ERL : END\nDIM b%% 8\n?b%% = \"x\"\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "error 6 Type mismatch at 3\n"
+  },
+  {
+   "id": "type-mismatch-string",
+   "compare": true,
+   "source": "ON ERROR PRINT \"error \";ERR;\" \";REPORT$;\" at \";ERL : END\nDIM b%% 8\n$b%% = 5\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "error 6 Type mismatch at 3\n"
+  },
+  {
+   "id": "ptr-numeric",
+   "compare": true,
+   "source": "ON ERROR PRINT \"error \";ERR;\" \";REPORT$;\" at \";ERL : END\nn% = 1 : PRINT PTR(n%)\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "error 6 Type mismatch at 2\n"
+  },
+  {
+   "id": "ptr-missing",
+   "compare": true,
+   "source": "ON ERROR PRINT \"error \";ERR;\" \";REPORT$;\" at \";ERL : END\nPRINT PTR(zz$)\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "error 26 No such variable at 2\n"
+  },
+  {
+   "id": "real-address",
+   "compare": true,
+   "source": "DIM b%% 8 : ?b%% = 9 : c = b%% + 0.5 : PRINT ?c\nPRINT b%%?0.9\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "         9\n         9\n"
+  },
+  {
+   "id": "dim-errors",
+   "compare": true,
+   "source": "ON ERROR PRINT \"error \";ERR;\" \";REPORT$;\" at \";ERL : END\nDIM b%% -1 : DIM c%% -1 : PRINT \"ok\"\nDIM d%% -2\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "ok\nerror 10 Bad DIM statement at 3\n"
+  },
+  {
+   "id": "dim-byte-var",
+   "compare": true,
+   "source": "ON ERROR PRINT \"error \";ERR;\" \";REPORT$;\" at \";ERL : END\nDIM b& 10\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "error 10 Bad DIM statement at 2\n"
+  },
+  {
+   "id": "dim-space",
+   "compare": true,
+   "source": "ON ERROR PRINT \"error \";ERR;\" \";REPORT$;\" at \";ERL : END\nHIMEM = PAGE + &10000\nDIM b%% &20000\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "error 11 DIM space at 3\n"
+  },
+  {
+   "id": "dim-int32",
+   "compare": true,
+   "source": "ON ERROR PRINT \"error \";ERR;\" \";REPORT$;\" at \";ERL : END\nDIM p% 10 : PRINT \"fits\"\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "error 20 Number too big at 2\n"
+  },
+  {
+   "id": "compound",
+   "compare": true,
+   "source": "DIM b%% 8 : ?b%% = 10 : ?b%% += 5 : ?b%% -= 1 : ?b%% *= 3 : PRINT ?b%%\n!b%% = 7 : !b%% AND= 3 : !b%% OR= 8 : PRINT !b%%\nb%%!4 = 100 : b%%!4 DIV= 7 : PRINT b%%!4\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "        42\n        11\n        14\n"
+  },
+  {
+   "id": "ptr-lower-upper",
+   "compare": true,
+   "source": "PRINT FN_lower(\"Hello World\"), FN_upper(\"mixed Case 123\")\na$ = \"XyZ\" : b$ = FN_lower(a$) : PRINT a$, b$\nEND\nDEF FN_lower(a$) IF LENa$=0 THEN =\"\"\nLOCAL p%%\nFOR p%% = PTR(a$) TO PTR(a$)+LENa$-1\nIF ?p%% >= 65 IF ?p%% <= 90 ?p%% += 32\nNEXT\n= a$\nDEF FN_upper(a$) IF LENa$=0 THEN =\"\"\nLOCAL p%%\nFOR p%% = PTR(a$) TO PTR(a$)+LENa$-1\nIF ?p%% >= 97 IF ?p%% <= 122 ?p%% -= 32\nNEXT\n= a$\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "hello world         MIXED CASE 123\nXyZ       xyz\n"
+  },
+  {
+   "id": "ptr-copy-semantics",
+   "compare": true,
+   "source": "a$ = \"hello\" : b$ = a$ : ?PTR(a$) = 72 : PRINT a$, b$\nc$ = a$ + \"\" : ?(PTR(a$)+1) = 69 : PRINT a$, c$\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "Hello     hello\nHEllo     Hello\n"
+  },
+  {
+   "id": "ptr-utf8",
+   "compare": true,
+   "source": "a$ = \"h\" + CHR$&C3 + CHR$&A9 + \"llo\" : PRINT FN_ulen(a$), FN_upos(a$, 3)\nEND\nDEF FN_ulen(a$) IF a$=\"\" THEN =0\nLOCAL N%,p%%\nFOR p%%=PTR(a$) TO PTR(a$)+LENa$-1\nIF ?p%% AND &C0 EOR &80 N%+=1\nNEXT\n= N%\nDEF FN_upos(a$,I%) IF I%<2 THEN =I%\nLOCAL C%,p%%\nFOR p%%=PTR(a$) TO PTR(a$)+LENa$-1\nIF ?p%% AND &C0 EOR &80 C%+=1 : IF C%=I% EXIT FOR\nNEXT\n= p%%-PTR(a$)+1\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "         5         4\n"
+  },
+  {
+   "id": "ptr-reuse-same-class",
+   "compare": true,
+   "source": "a$ = \"abcd\" : p%% = PTR(a$) : a$ = \"wxyz\" : PRINT ?p%%, PTR(a$) = p%%\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "       119        -1\n"
+  },
+  {
+   "id": "ptr-reuse-other-class",
+   "compare": false,
+   "source": "a$ = \"abcd\" : b$ = \"x\" : p%% = PTR(a$) : a$ = \"abcdefghij\" : PRINT ?p%%, PTR(a$) = p%%\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "        97         0\n"
+  },
+  {
+   "id": "ptr-shrink-class",
+   "compare": false,
+   "source": "a$ = \"abcdefghij\" : b$ = \"x\" : p%% = PTR(a$) : a$ = \"ab\" : PRINT ?p%%, PTR(a$) = p%%\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "        97         0\n"
+  },
+  {
+   "id": "ptr-grow-at-top",
+   "compare": false,
+   "source": "a$ = \"abcd\" : p%% = PTR(a$) : a$ = \"abcdefghij\" : q%% = PTR(a$) : a$ = STRING$(40, \"z\") : PRINT q%% = PTR(a$)\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "         0\n"
+  },
+  {
+   "id": "ptr-element",
+   "compare": true,
+   "source": "DIM f$(3) : f$(1) = \"XAB\" + CHR$0 : PRINT !(PTR(f$(1)) + 1) AND &FFFF, ?PTR(f$(1))\np%% = PTR(f$(1)) + 1 : ?p%% = 66 : PRINT f$(1)\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "     16961        88\nXBB\u0000\n"
+  },
+  {
+   "id": "descriptor-shift-down",
+   "compare": true,
+   "source": "DIM s$(6)\nFOR i% = 0 TO 6 : s$(i%) = \"line\" + STR$ i% : NEXT\np%% = ^s$(1)\nFOR i% = 1 TO 5\np%%!0 = p%%!8 : p%%!4 = p%%!12\np%% += 8\nNEXT\np%%!0 = 0 : p%%!4 = 0\nFOR i% = 0 TO 6 : PRINT i%; \" [\"; s$(i%); \"]\" : NEXT\ns$(3) = \"new\" : s$(6) = \"end\" : PRINT s$(2), s$(3), s$(4), s$(6)\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "         0 [line0]\n         1 [line2]\n         2 [line3]\n         3 [line4]\n         4 [line5]\n         5 [line6]\n         6 []\nline3     new       line5     end\n"
+  },
+  {
+   "id": "descriptor-shift-up",
+   "compare": true,
+   "source": "DIM s$(6)\nFOR i% = 0 TO 4 : s$(i%) = STRING$(i%+1, CHR$(65+i%)) : NEXT\np%% = ^s$(4)\nFOR i% = 4 TO 2 STEP -1\np%%!8 = p%%!0 : p%%!12 = p%%!4\np%% -= 8\nNEXT\np%%!8 = 0 : p%%!12 = 0\nFOR i% = 0 TO 6 : PRINT i%; \" [\"; s$(i%); \"]\" : NEXT\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "         0 [A]\n         1 [BB]\n         2 []\n         3 [CCC]\n         4 [DDDD]\n         5 [EEEEE]\n         6 []\n"
+  },
+  {
+   "id": "descriptor-shift-n",
+   "compare": true,
+   "source": "DIM f$(10) : N% = 3\nFOR i% = 0 TO 10 : f$(i%) = \"L\" + STR$ i% : NEXT\np%% = ^f$(10)\nFOR Y% = 10 TO 2+N% STEP -1\np%%!0 = p%%!(-N%*8)\np%%!4 = p%%!(4-N%*8)\np%% -= 8\nNEXT\nFOR Y% = 1 TO N%\np%%!0 = 0 : p%%!4 = 0\np%% -= 8\nNEXT\nFOR i% = 0 TO 10 : PRINT f$(i%); \" \"; : NEXT : PRINT\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "L0 L1    L2 L3 L4 L5 L6 L7 \n"
+  },
+  {
+   "id": "descriptor-swap",
+   "compare": true,
+   "source": "DIM s$(1) : s$(0) = \"first\" : s$(1) = \"second!\" : p%% = ^s$(0)\nt%% = ]p%% : ]p%% = ](p%%+8) : ]^s$(1) = t%%\nPRINT s$(0), s$(1), LEN s$(0), LEN s$(1)\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "second!   first              7         5\n"
+  },
+  {
+   "id": "scalar-descriptor",
+   "compare": true,
+   "source": "a$ = \"one\" : b$ = \"three\" : t%% = ]^a$ : ]^a$ = ]^b$ : ]^b$ = t%% : PRINT a$, b$\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "three     one\n"
+  },
+  {
+   "id": "array-layout",
+   "compare": true,
+   "source": "DIM b&(10), m%(2,3), r(2), d#(2), q%%(2), s$(2)\nPRINT PTR(b&()) - ^b&(0), ?PTR(b&()), !(PTR(b&())+1)\nPRINT ^m%(1,0) - ^m%(0,0), ^m%(0,1) - ^m%(0,0), ?PTR(m%()), !(PTR(m%())+1), !(PTR(m%())+5), PTR(m%()) - ^m%(0,0)\nPRINT ^r(1) - ^r(0), ^d#(1) - ^d#(0), ^q%%(1) - ^q%%(0), ^s$(1) - ^s$(0), ^b&(1) - ^b&(0)\nPRINT (^m%(0,0)) MOD 4\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "        -5         1        11\n        16         4         2         3         4        -9\n        10         8         8         8         1\n         0\n"
+  },
+  {
+   "id": "array-write-through",
+   "compare": true,
+   "source": "DIM a%(3), r(3) : !^a%(2) = 77 : PRINT a%(2)\na%(1) = 9 : PRINT !(^a%(0)+4)\nr(1) = 2.5 : PRINT ~!(^r(0)+14), ~?(^r(0)+18)\n!^r(2) = 3 : !(^r(2)+4) = 0 : ?(^r(2)+8) = 0 : ?(^r(2)+9) = 0 : PRINT r(2)\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "        77\n         9\n  40040000         1\n         3\n"
+  },
+  {
+   "id": "byte-array-string",
+   "compare": true,
+   "source": "DIM b&(10) : b&(0) = 65 : b&(1) = 66 : b&(2) = 13 : PRINT $^b&(0), LEN$^b&(0)\n$^b&(0) = \"XY\" : PRINT b&(0), b&(1), b&(2), b&(3)\nb&(LEN$^b&(0)) = 0 : PRINT b&(2)\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "AB                 2\n        88        89        13         0\n         0\n"
+  },
+  {
+   "id": "address-of-indirect",
+   "compare": true,
+   "source": "DIM b%% 8 : PRINT ^?b%% = b%%, ^!(b%%+1) = b%%+1, ^?4 = ^A%\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "        -1        -1        -1\n"
+  },
+  {
+   "id": "local-indirection",
+   "compare": true,
+   "source": "DIM b%% 8 : ?b%% = 7 : !(b%%+4) = 99 : PROCp : PRINT ?b%%, !(b%%+4)\nEND\nDEF PROCp : LOCAL ?b%%, b%%!4 : PRINT ?b%%, !(b%%+4) : ?b%% = 9 : b%%!4 = 5 : PRINT ?b%%, !(b%%+4) : ENDPROC\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "         0         0\n         9         5\n         7        99\n"
+  },
+  {
+   "id": "local-string-indirection",
+   "compare": true,
+   "source": "DIM b%% 20 : $b%% = \"keep\" : PROCp : PRINT $b%%\nEND\nDEF PROCp : LOCAL $b%% : PRINT LEN $b%% : $b%% = \"temp\" : ENDPROC\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "         0\nkeep\n"
+  },
+  {
+   "id": "dim-local",
+   "compare": true,
+   "source": "PROCa : PROCa : PRINT \"done\"\nEND\nDEF PROCa : LOCAL p%%, i%, t%\nDIM p%% LOCAL 99\nFOR i% = 0 TO 99 : t% += p%%?i% : NEXT : PRINT t%; : FOR i% = 0 TO 99 : p%%?i% = 1 : NEXT : PRINT p%% < HIMEM, p%% > PAGE : ENDPROC\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "         0        -1        -1\n         0        -1        -1\ndone\n"
+  },
+  {
+   "id": "dim-local-errors",
+   "compare": true,
+   "source": "ON ERROR PRINT \"error \";ERR;\" \";REPORT$;\" at \";ERL : END\nPROCb\nEND\nDEF PROCb : DIM p%% LOCAL -2 : ENDPROC\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "error 10 Bad DIM statement at 4\n"
+  },
+  {
+   "id": "dim-local-zero",
+   "compare": true,
+   "source": "PROCc : PRINT \"ok\"\nEND\nDEF PROCc : FOR i% = 1 TO 2 : DIM p%% LOCAL -1 : NEXT : ENDPROC\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "ok\n"
+  },
+  {
+   "id": "dim-local-in-loop",
+   "compare": true,
+   "source": "ON ERROR PRINT \"error \";ERR;\" \";REPORT$;\" at \";ERL : END\nPROCd\nEND\nDEF PROCd : FOR i% = 1 TO 2 : DIM p%% LOCAL 7 : NEXT : ENDPROC\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "error 12 Not in a FN or PROC at 4\n"
+  },
+  {
+   "id": "himem-after-dim",
+   "compare": true,
+   "source": "ON ERROR PRINT \"error \";ERR;\" \";REPORT$;\" at \";ERL : END\nDIM b%% &1000\nHIMEM = b%% + &1000 + 512 : PRINT \"ok\"\nHIMEM = b%% + &1000 + 508\n",
+   "status": "error",
+   "exitCode": 1,
+   "output": "",
+   "basicError": {
+    "code": 512,
+    "message": "No room",
+    "line": 3
+   }
+  },
+  {
+   "id": "owned-classification",
+   "compare": true,
+   "source": "DIM b%% 16 : x% = 1 : PRINT b%% > PAGE, b%% < HIMEM, ^x% > PAGE, ^x% < HIMEM, PTR(a$) >= PAGE\n",
+   "status": "error",
+   "exitCode": 1,
+   "output": "        -1        -1        -1        -1",
+   "basicError": {
+    "code": 26,
+    "message": "No such variable",
+    "line": 1
+   }
+  },
+  {
+   "id": "infix-qword",
+   "compare": false,
+   "source": "DIM b%% 16 : PRINT b%%]8\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "4.41357598E9         0\n"
+  },
+  {
+   "id": "heap-spacing",
+   "compare": false,
+   "source": "DIM x%% 10 : DIM y%% 10 : PRINT y%% - x%%\nPRINT !352 - !348\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "        26\n        52\n"
+  },
+  {
+   "id": "program-image",
+   "compare": false,
+   "source": "PRINT ?PAGE\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "         8\n"
+  },
+  {
+   "id": "accumulator-contents",
+   "compare": false,
+   "source": "PRINT ?(]332)\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "         0\n"
+  },
+  {
+   "id": "keyptr-field",
+   "compare": false,
+   "source": "PRINT !436\n",
+   "status": "completed",
+   "exitCode": 0,
+   "output": "         0\n"
+  }
+ ]
+}

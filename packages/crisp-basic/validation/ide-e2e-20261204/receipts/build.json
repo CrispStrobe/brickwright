@@ -1,0 +1,65 @@
+{
+  "commit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+  "cc": "cc",
+  "ccVersion": "Apple clang version 17.0.0 (clang-1700.6.3.2)",
+  "platform": "darwin",
+  "arch": "arm64",
+  "programs": [
+    {
+      "path": "examples/tools/SDLIDE.bbc",
+      "sourceSha256": "9544c4d7e03d287c3c01914ec1b1404bff39eb5bdafdfc9892cddf92ddcb56dc",
+      "cBytes": 11111296,
+      "cSha256": "cef02c1ac208c9a218c0ee5b1f3852344981c11178109945cd79ab0d0ad67328",
+      "libraries": [
+        "lib/fnusing.bbc",
+        "lib/stringlib.bbc",
+        "lib/sortlib.bbc",
+        "lib/dlglib.bbc",
+        "lib/script.bbc",
+        "lib/utf8lib.bbc"
+      ],
+      "generateMs": 3260,
+      "command": "cc -std=c99 -Os -ffunction-sections -fdata-sections SDLIDE.c -Wl,-dead_strip -lm -o SDLIDE",
+      "buildMs": 71713,
+      "status": 0,
+      "warningCount": 0,
+      "warningKinds": [],
+      "binaryBytes": 2466232,
+      "binarySha256": "4d3f3e985f56d5f875c7b8974c1bbfea1a3bb2830cdbc7e2540e0e48c341e02c",
+      "abi": {
+        "format": "mach-o-64",
+        "architecture": "arm64",
+        "machine": 16777228,
+        "fileType": 2,
+        "entryPoint": "0x5e8",
+        "entryKind": "LC_MAIN"
+      }
+    },
+    {
+      "path": "examples/tools/touchide.bbc",
+      "sourceSha256": "f9b65fb3e93d5fb468de7a7ac5d872de9a1d39ffbce1dbdfd3fba1f74c065fa3",
+      "cBytes": 4091867,
+      "cSha256": "f86ef9f8533e22ece7e9f36d567e7ad86f8949c42175e03742d2a3c8cdd735d0",
+      "libraries": [
+        "lib/sortlib.bbc",
+        "lib/stringlib.bbc"
+      ],
+      "generateMs": 1218,
+      "command": "cc -std=c99 -Os -ffunction-sections -fdata-sections touchide.c -Wl,-dead_strip -lm -o touchide",
+      "buildMs": 33378,
+      "status": 0,
+      "warningCount": 0,
+      "warningKinds": [],
+      "binaryBytes": 898280,
+      "binarySha256": "e06b1e0645c8ae60c693282eaf72dad60123222651218dcd1d173793fc18a5d2",
+      "abi": {
+        "format": "mach-o-64",
+        "architecture": "arm64",
+        "machine": 16777228,
+        "fileType": 2,
+        "entryPoint": "0x5e8",
+        "entryKind": "LC_MAIN"
+      }
+    }
+  ]
+}

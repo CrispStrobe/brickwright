@@ -47,7 +47,7 @@ test('native SDL wrapper runs a real compiled application twice with fresh rende
         assert.equal(result.stderr.length, 0);
         assert.ok(result.stdout.toString('latin1').endsWith('1:16\r\n'), result.stdout.toString('latin1'));
         assert.deepEqual(result.requests.map(record => record.operation), [1, 16]);
-        assert.equal(result.graphics.graphicsRevision, 2);
+        assert.equal(result.graphics.graphicsRevision, 5);
         runs.push({boot: boot + 1, exitCode: result.exitCode, stdoutSha256: digest(result.stdout),
             requests: result.requests, renderer: result.graphics});
     }

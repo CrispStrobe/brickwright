@@ -1,0 +1,68 @@
+
+main.elf:     file format elf32-littlearm
+
+Contents of the .debug_line section:
+
+CU: main.c:
+File name                        Line number    Starting address    View    Stmt
+main.c                                    13          0x20000050               x
+main.c                                    14          0x20000050       1       x
+main.c                                    10          0x20000050       2
+main.c                                    14          0x20000052        
+main.c                                    10          0x20000054        
+main.c                                    14          0x20000056        
+main.c                                     9          0x20000058               x
+main.c                                    10          0x20000058       1       x
+main.c                                    10          0x20000058       2       x
+main.c                                    10          0x20000058       3       x
+main.c                                    11          0x2000005e               x
+main.c                                    10          0x2000005e       1
+main.c                                    11          0x20000060        
+main.c                                    11          0x20000064        
+main.c                                    15          0x20000064       1       x
+main.c                                     9          0x20000064       2       x
+main.c                                    10          0x20000064       3       x
+main.c                                    10          0x20000064       4       x
+main.c                                    10          0x20000064       5       x
+main.c                                    11          0x2000006a               x
+main.c                                    16          0x2000006a       1
+main.c                                    11          0x2000006a       2
+main.c                                    11          0x2000006e        
+main.c                                    16          0x2000006e       1
+main.c                                     -          0x20000078
+
+main.c                                    17          0x20000000               x
+main.c                                    18          0x20000000       1       x
+main.c                                    17          0x20000000       2
+main.c                                    18          0x20000002        
+main.c                                    19          0x20000006        
+main.c                                    18          0x20000008        
+main.c                                    19          0x2000000a               x
+main.c                                    19          0x2000000a       1
+main.c                                    24          0x2000000c        
+main.c                                    19          0x2000000e        
+main.c                                    20          0x20000010               x
+main.c                                    20          0x20000010       1
+main.c                                    21          0x20000016               x
+main.c                                    21          0x20000016       1
+main.c                                    22          0x2000001c               x
+main.c                                    22          0x2000001c       1
+main.c                                    23          0x20000024               x
+main.c                                    23          0x20000024       1       x
+main.c                                    23          0x20000024       2       x
+main.c                                    24          0x20000024       3       x
+main.c                                    24          0x20000024       4
+main.c                                    23          0x20000028               x
+main.c                                    23          0x20000028       1       x
+main.c                                    24          0x20000028       2       x
+main.c                                    24          0x20000028       3
+main.c                                    23          0x2000002e               x
+main.c                                    23          0x2000002e       1       x
+main.c                                    24          0x2000002e       2       x
+main.c                                    23          0x20000034               x
+main.c                                    23          0x20000034       1       x
+main.c                                    26          0x20000034       2       x
+main.c                                    26          0x20000034       3       x
+main.c                                     -          0x20000050
+
+

@@ -67,7 +67,7 @@ function simulate(modules, target, firmware, expected, referenceOutput, expected
     const pinName = target === 'arduino-uno' ? 'D13' : 'GP13';
     let timeNs = 0n, previous, output = '', lastOutputMs = 0;
     const edges = [], sentInput = [];
-    const runtimeError = expectedError ? new RegExp(`^BASIC line ${expectedError.line}: numeric overflow or domain error\\r?\\n$`) : null;
+    const runtimeError = expectedError ? new RegExp(`^BASIC line ${expectedError.line}: number too big\\r?\\n$`) : null;
     const outputMatches = () => expectedError ? output.startsWith(referenceOutput) &&
         runtimeError.test(output.slice(referenceOutput.length)) : output === referenceOutput;
     adapter.onSerial(byte => { output += String.fromCharCode(byte); lastOutputMs = Number(timeNs) / 1e6; });

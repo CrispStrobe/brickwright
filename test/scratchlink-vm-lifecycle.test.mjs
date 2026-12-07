@@ -3,7 +3,11 @@ import {EventEmitter} from 'node:events';
 import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {test} from 'node:test';
+import {quietConsole} from './helpers/quiet-console.mjs';
 
+// The stock BOOST extension logs its old-firmware port mapping with console.log;
+// raw stdout corrupts the test runner's transport (see the helper).
+quietConsole();
 const require = createRequire(import.meta.url);
 const BLE = require('../overlay/scratch-vm/src/io/ble.js');
 const BT = require('../overlay/scratch-vm/src/io/bt.js');

@@ -420,7 +420,7 @@ test('source Number result evidence refuses changed implementation, arithmetic p
  // Pure producer anchor/idempotence controls do not execute a VM or bless a
  // caller table; the real VM cases below require the installed actual hook.
  const producer=readFileSync(new URL('../scripts/apply-vm-overlay.mjs',import.meta.url),'utf8');
- const begin=producer.indexOf('function patchExtensionResultOrigins(source) {'),end=producer.indexOf("\nlet rt = readFileSync(runtimePath, 'utf8');",begin);
+ const begin=producer.indexOf('function patchExtensionResultOrigins(source) {'),end=producer.indexOf("\nlet rt = ",begin);
  assert.ok(begin>=0&&end>begin);
  const patch=new Function('return ('+producer.slice(begin,end)+'\n);')();
  const sample='class Runtime extends EventEmitter {\nconstructor(){super();\n        this._primitives = {};\n        this._blockInfo = [];\n}\nregister(categoryInfo){\n        this._blockInfo.push(categoryInfo);\n}\nfill(categoryInfo){\n        categoryInfo.blocks = [];\n}\n}\nmodule.exports = Runtime;';

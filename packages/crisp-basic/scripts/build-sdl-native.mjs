@@ -7,7 +7,7 @@ import {dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {patchSDLSource} from '../sdl/patch-upstream.mjs';
 import {hostNativeTarget, nativeTarget, verifyNativeBinary} from './native-targets.mjs';
-import {hostSDLTarget, sdlNativeTarget} from './sdl-native-targets.mjs';
+import {hostSDLTarget, linuxSDLBuildInputs, linuxSDLDependencies, linuxSDLSourceNotices, sdlNativeTarget} from './sdl-native-targets.mjs';
 const selectedTarget = sdlNativeTarget(process.env.CRISP_BASIC_TARGET || hostSDLTarget());
 if (selectedTarget.platform !== 'linux' || process.platform !== 'linux') {
     if (process.platform === 'linux' && selectedTarget.platform === 'win32' && !process.env.CC) {
@@ -74,26 +74,27 @@ const add = (path, bytes, executable = false) => {
     entries.push({path, sha256: digest(bytes), bytes: bytes.length, executable});
 };
 for (const path of ['bbcsdl', 'libstb.so']) add(path, readFileSync(join(output, path)), path === 'bbcsdl');
-for (const soname of ['libSDL2-2.0.so.0', 'libSDL2_ttf-2.0.so.0', 'libSDL2_net-2.0.so.0']) {
+for (const {library: soname} of linuxSDLDependencies) {
     const path = join(libdir, soname);
     if (!existsSync(path)) throw new Error(`Missing SDL runtime ${path}; install matching target runtime libraries`);
     const bytes = readFileSync(path); verifyNativeBinary(bytes, target); add(soname, bytes);
 }
 add('notices/BBCSDL-LICENSE.txt', readFileSync(join(work, 'licence.txt')));
 add('notices/CrispBASIC-LICENSE.txt', readFileSync(join(root, 'LICENSE')));
-for (const packageName of ['libsdl2-dev', 'libsdl2-ttf-dev', 'libsdl2-net-dev']) {
+for (const {package: packageName} of linuxSDLDependencies) {
     const notice = join(prefix, 'share/doc', packageName, 'copyright');
     if (!existsSync(notice)) throw new Error(`Missing SDL redistribution notice ${notice}; provide a prefix with development-package copyright files`);
     add(`notices/${packageName}.txt`, readFileSync(notice));
 }
 // Preserve the original complete notices in the compiled third-party sources.
-for (const path of ['include/SDL2_gfxPrimitives_font.h', 'include/stb_image.h', 'include/dr_mp3.h', 'include/SDL_stbimage.h',
-    'src/SDL2_gfxPrimitives.c', 'src/SDL2_rotozoom.c', 'src/flood.c']) add('notices/upstream/' + path, git(['show', `${lock.commit}:${path}`]));
+for (const path of linuxSDLSourceNotices) add('notices/upstream/' + path, git(['show', `${lock.commit}:${path}`]));
 const receipt = {
     schemaVersion: 1, format: 'crispbasic-sdl-runtime', target: target.name, upstreamCommit: lock.commit,
+    localInputs: Object.fromEntries(linuxSDLBuildInputs.map(path => [path, digest(readFileSync(join(root, path)))])),
     profile: 'bbcsdl-full-native', architecture: target.architecture, compiler: run(cc, ['--version'], {stdio: 'pipe'}).toString().split('\n')[0],
     cpuRequirement: target.name === 'linux-armv7' ? 'ARMv7-A with NEON and hard-float ABI (upstream SDL audio mixer)' : target.architecture,
-    crossCompiled: cross, launcher: {path: 'launcher', sha256: digest(readFileSync(join(output, 'launcher')))}, files: entries,
+    crossCompiled: cross, launcher: {path: 'launcher', sha256: digest(readFileSync(join(output, 'launcher'))),
+        programEntry: 'crispbasic-sdl-entry-v1'}, files: entries,
     systemDependencies: ['Linux ELF loader and glibc compatible with the build toolchain', 'zlib', 'FreeType and HarfBuzz',
         'SDL platform graphics/audio/input dependencies and drivers (as linked by the selected SDL build)'],
     excludedOptionalLibraries: ['Box2D and application-specific shared libraries; include explicitly when required'],

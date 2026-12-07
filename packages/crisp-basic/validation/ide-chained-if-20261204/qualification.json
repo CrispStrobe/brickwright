@@ -1,0 +1,185 @@
+{
+  "revision": "e2d540468ac88de087b280b0ea8815d61376b582",
+  "tree": "2422b6dd78c37d9630aa18778270d4a0f63b8408",
+  "checks": {
+    "source": {
+      "tests": 466,
+      "pass": 465,
+      "fail": 0,
+      "skipped": 1,
+      "cancelled": 0
+    },
+    "workflow": {
+      "tests": 114,
+      "pass": 114,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0
+    },
+    "vendor": {
+      "tests": 466,
+      "pass": 465,
+      "fail": 0,
+      "skipped": 1,
+      "cancelled": 0
+    },
+    "external": {
+      "tests": 15,
+      "pass": 15,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0
+    },
+    "compiler": {
+      "tests": 2847,
+      "pass": 2807,
+      "fail": 1,
+      "skipped": 39,
+      "cancelled": 0
+    },
+    "native": {
+      "tests": 1693,
+      "suites": 0,
+      "pass": 1693,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "duration_ms": 312607.241993
+    },
+    "wasm": {
+      "tests": 1582,
+      "suites": 0,
+      "pass": 1582,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "duration_ms": 344617.015125
+    }
+  },
+  "corpus": {
+    "prepared": 97,
+    "emitted": 340,
+    "expectedRefusals": 48,
+    "interpreterExecutions": 156,
+    "unavailableNativePinReferences": 38,
+    "compiledExecutions": 170,
+    "exactComparisons": 154,
+    "failures": 0
+  },
+  "references": {
+    ".build/crispbasic-native": {
+      "bytes": 202200,
+      "sha256": "64269ac5faf93c9c0b25e5bb35645909eefff5215c96d0d33c0e98853573b99c"
+    },
+    ".build/native-build.json": {
+      "bytes": 544,
+      "sha256": "5327d7e52015ff36b95dd9f55a8d2f77ceb1ae7d77e31ca7bd45f929be6cc487"
+    },
+    ".build/wasm/crispbasic.mjs": {
+      "bytes": 43977,
+      "sha256": "66bc29cf09a830d0b2731243d3345c4ee10a4030a6c0167ae0581b27cace5f92"
+    },
+    ".build/wasm/crispbasic.wasm": {
+      "bytes": 216550,
+      "sha256": "0a6a56cde38da0287d677aaa2f0beddc7c6cd938a5a56b34683b88f6e7e81031"
+    },
+    ".build/wasm/build.json": {
+      "bytes": 7078,
+      "sha256": "f8c2b7a7b5858ef700fa855dc13ee5872476c198a212743ccc7bdbfa7fb2b601"
+    }
+  },
+  "artifactSha256": {
+    "suite-results.tar.gz": "4e30f914ffe9ebcddefd91a5a1593291400c578e061a9b0daa6247a4086bdab8",
+    "wasm-receipts-standard.tar.gz": "81f72900d9a68ee1648873f5dbc1044b8b632ae512f6ca56d681f8b275ba9a21",
+    "wasm-receipts-trapping.tar.gz": "29115d68097eb888a681c9bad3ffd0b36112cf578b64bb298a2aa955d2d1a0c7",
+    "focused-receipt.json": "35e9de08bfa116f645cc748e410285ae71f7a07dfdc7766e0bd5463a16f6ecc1"
+  },
+  "compilerFailure": {
+    "name": "compiled debug session supports breakpoints, step, next, stepOut, inspect, and clean exit under ASan/UBSan",
+    "baseline": "111c2febdf19895176f67924235c327cb8f12a61",
+    "message": "LeakSanitizer has encountered a fatal error; LeakSanitizer does not work under ptrace (strace, gdb, etc).",
+    "baselineCheckout": "924ceb1de0d47e3d3d281307d039966d1e0925d2 (same tree as 111c2feb)"
+  },
+  "vendor": {
+    "schemaVersion": 1,
+    "sourceTree": "2422b6dd78c37d9630aa18778270d4a0f63b8408",
+    "excludedPrefixes": [
+      ".github/",
+      "tools/"
+    ],
+    "verifiedFiles": 1515,
+    "command": [
+      "npm",
+      "test"
+    ],
+    "exitCode": 0
+  },
+  "cli": {
+    "revision": "e2d540468ac88de087b280b0ea8815d61376b582",
+    "host": "linux/x64",
+    "rows": [
+      {
+        "id": "chain-guard-order",
+        "profile": "native-bbcsdl",
+        "exit": 0,
+        "actualBytes": 111,
+        "expectedSha256": "c7e97589fbfeaf9aab76859ec570d718f1936bdb3ac948075441bb8df4a378f8",
+        "stdoutSha256": "c7e97589fbfeaf9aab76859ec570d718f1936bdb3ac948075441bb8df4a378f8",
+        "executableSha256": "2e003fe0c6846fb9a35732c437b54d83a15f2f897e3e8f0ae5c1eac7d7d339a5",
+        "executableHeader": "7f454c46"
+      },
+      {
+        "id": "chain-guard-order",
+        "profile": "extended",
+        "exit": 0,
+        "actualBytes": 111,
+        "expectedSha256": "c7e97589fbfeaf9aab76859ec570d718f1936bdb3ac948075441bb8df4a378f8",
+        "stdoutSha256": "c7e97589fbfeaf9aab76859ec570d718f1936bdb3ac948075441bb8df4a378f8",
+        "executableSha256": "2e003fe0c6846fb9a35732c437b54d83a15f2f897e3e8f0ae5c1eac7d7d339a5",
+        "executableHeader": "7f454c46"
+      },
+      {
+        "id": "chain-guard-order",
+        "profile": "binary64",
+        "exit": 0,
+        "actualBytes": 111,
+        "expectedSha256": "c7e97589fbfeaf9aab76859ec570d718f1936bdb3ac948075441bb8df4a378f8",
+        "stdoutSha256": "c7e97589fbfeaf9aab76859ec570d718f1936bdb3ac948075441bb8df4a378f8",
+        "executableSha256": "e701d48464acf8250a2814f2cdad437002f3317ead48f12f35832279b892b67a",
+        "executableHeader": "7f454c46"
+      },
+      {
+        "id": "gosub-local-copyback",
+        "profile": "native-bbcsdl",
+        "exit": 0,
+        "actualBytes": 30,
+        "expectedSha256": "8e73a7b8d758f68843167dcf94351965b78816aec1e0d317dd8d104e268a81aa",
+        "stdoutSha256": "8e73a7b8d758f68843167dcf94351965b78816aec1e0d317dd8d104e268a81aa",
+        "executableSha256": "293d4bca73e21f35381d1b3aca46273a49fdc1e9c2bc8e6294d7ff686d8083e7",
+        "executableHeader": "7f454c46"
+      },
+      {
+        "id": "gosub-local-copyback",
+        "profile": "extended",
+        "exit": 0,
+        "actualBytes": 30,
+        "expectedSha256": "8e73a7b8d758f68843167dcf94351965b78816aec1e0d317dd8d104e268a81aa",
+        "stdoutSha256": "8e73a7b8d758f68843167dcf94351965b78816aec1e0d317dd8d104e268a81aa",
+        "executableSha256": "293d4bca73e21f35381d1b3aca46273a49fdc1e9c2bc8e6294d7ff686d8083e7",
+        "executableHeader": "7f454c46"
+      },
+      {
+        "id": "gosub-local-copyback",
+        "profile": "binary64",
+        "exit": 0,
+        "actualBytes": 30,
+        "expectedSha256": "8e73a7b8d758f68843167dcf94351965b78816aec1e0d317dd8d104e268a81aa",
+        "stdoutSha256": "8e73a7b8d758f68843167dcf94351965b78816aec1e0d317dd8d104e268a81aa",
+        "executableSha256": "55b6d67886b8f79c1c2b4edd615a1c5ce18ebd6363db8147a4f5249b0d6789ed",
+        "executableHeader": "7f454c46"
+      }
+    ]
+  }
+}

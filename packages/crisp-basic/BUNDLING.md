@@ -54,13 +54,17 @@ node bin/crispbasic.mjs bundle examples/hello.bas --profile headless -o hello
 ./hello --bundle-info
 ```
 
-The output is one ELF executable containing the interpreter, prepared Latin-1
+The output is one ELF executable (Mach-O on macOS ARM64) containing the interpreter, prepared Latin-1
 BASIC source, source-line map, capability manifest, and software notices. It
 needs neither Node.js nor a separate `.bas` file when run. It loads its payload
 from `/proc/self/exe` directly into memory; it does not extract source into a
 temporary directory. Renaming or moving the executable does not affect loading.
 Normal Linux system shared libraries are still required; this is not a fully
-static Linux distribution or a container. Relative files opened by the BASIC
+static Linux distribution or a container. On macOS ARM64 the payload is found
+through `_NSGetExecutablePath` instead, so the executable must not be renamed
+or deleted while it runs; the overlay sits after the linker's ad-hoc code
+signature, so the bundle runs locally but `codesign --verify` reports it as
+modified and it is not suitable for distribution to other Macs. Relative files opened by the BASIC
 program continue to use the process working directory, just as source execution
 does. External application data and BASIC libraries are not automatically found
 or bundled.

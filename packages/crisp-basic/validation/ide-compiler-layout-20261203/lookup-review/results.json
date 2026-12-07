@@ -1,0 +1,974 @@
+[
+  {
+    "name": "missing-named-%-read",
+    "source": "10 DIM a{x%}\n30 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n90 PRINT a.y%\n100 END\n",
+    "refs": {
+      "native": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "wasm": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      }
+    },
+    "compiled": {
+      "native-bbcsdl": {
+        "status": 0,
+        "stdout": "255:90:Unknown structure member\r\n",
+        "stderr": "",
+        "matched": false
+      },
+      "binary64": {
+        "status": 0,
+        "stdout": "255:90:Unknown structure member\r\n",
+        "stderr": "",
+        "matched": false
+      }
+    }
+  },
+  {
+    "name": "missing-named-$-read",
+    "source": "10 DIM a{x%}\n30 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n90 PRINT a.y$\n100 END\n",
+    "refs": {
+      "native": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "wasm": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      }
+    },
+    "compiled": {
+      "native-bbcsdl": {
+        "status": 0,
+        "stdout": "255:90:Unknown structure member\r\n",
+        "stderr": "",
+        "matched": false
+      },
+      "binary64": {
+        "status": 0,
+        "stdout": "255:90:Unknown structure member\r\n",
+        "stderr": "",
+        "matched": false
+      }
+    }
+  },
+  {
+    "name": "missing-named-%-write",
+    "source": "10 DIM a{x%}\n30 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n90 a.y%=7\n100 END\n",
+    "refs": {
+      "native": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "wasm": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      }
+    },
+    "compiled": {
+      "native-bbcsdl": {
+        "status": 0,
+        "stdout": "255:90:Unknown structure member\r\n",
+        "stderr": "",
+        "matched": false
+      },
+      "binary64": {
+        "status": 0,
+        "stdout": "255:90:Unknown structure member\r\n",
+        "stderr": "",
+        "matched": false
+      }
+    }
+  },
+  {
+    "name": "missing-named-$-write",
+    "source": "10 DIM a{x%}\n30 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n90 a.y$=\"v\"\n100 END\n",
+    "refs": {
+      "native": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "wasm": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      }
+    },
+    "compiled": {
+      "native-bbcsdl": {
+        "status": 0,
+        "stdout": "255:90:Unknown structure member\r\n",
+        "stderr": "",
+        "matched": false
+      },
+      "binary64": {
+        "status": 0,
+        "stdout": "255:90:Unknown structure member\r\n",
+        "stderr": "",
+        "matched": false
+      }
+    }
+  },
+  {
+    "name": "missing-named-%-data",
+    "source": "10 DIM a{x%}\n30 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n90 READ a.y%\n100 END\n110 DATA 7\n",
+    "refs": {
+      "native": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "wasm": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      }
+    },
+    "compiled": {
+      "native-bbcsdl": {
+        "status": 0,
+        "stdout": "255:90:Unknown structure member\r\n",
+        "stderr": "",
+        "matched": false
+      },
+      "binary64": {
+        "status": 0,
+        "stdout": "255:90:Unknown structure member\r\n",
+        "stderr": "",
+        "matched": false
+      }
+    }
+  },
+  {
+    "name": "missing-named-$-data",
+    "source": "10 DIM a{x%}\n30 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n90 READ a.y$\n100 END\n110 DATA 7\n",
+    "refs": {
+      "native": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "wasm": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      }
+    },
+    "compiled": {
+      "native-bbcsdl": {
+        "status": 0,
+        "stdout": "255:90:Unknown structure member\r\n",
+        "stderr": "",
+        "matched": false
+      },
+      "binary64": {
+        "status": 0,
+        "stdout": "255:90:Unknown structure member\r\n",
+        "stderr": "",
+        "matched": false
+      }
+    }
+  },
+  {
+    "name": "missing-x-nested-leaf",
+    "source": "10 DIM a{x{present%}}\n30 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n90 PRINT a.x.missing%\n100 END\n",
+    "refs": {
+      "native": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "wasm": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      }
+    },
+    "compiled": {
+      "native-bbcsdl": {
+        "status": 0,
+        "stdout": "255:90:Unknown structure member\r\n",
+        "stderr": "",
+        "matched": false
+      },
+      "binary64": {
+        "status": 0,
+        "stdout": "255:90:Unknown structure member\r\n",
+        "stderr": "",
+        "matched": false
+      }
+    }
+  },
+  {
+    "name": "missing-x-nested-root",
+    "source": "10 DIM a{x{present%}}\n30 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n90 PRINT a.y.missing%\n100 END\n",
+    "refs": {
+      "native": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "wasm": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      }
+    },
+    "compiled": {
+      "native-bbcsdl": {
+        "status": 0,
+        "stdout": "255:90:Unknown structure member\r\n",
+        "stderr": "",
+        "matched": false
+      },
+      "binary64": {
+        "status": 0,
+        "stdout": "255:90:Unknown structure member\r\n",
+        "stderr": "",
+        "matched": false
+      }
+    }
+  },
+  {
+    "name": "missing-x-array",
+    "source": "10 DIM a{x%(1)}\n30 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n90 PRINT a.y%(0)\n100 END\n",
+    "refs": {
+      "native": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "wasm": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      }
+    },
+    "compiled": {
+      "native-bbcsdl": {
+        "status": 0,
+        "stdout": "255:90:Unknown structure member\r\n",
+        "stderr": "",
+        "matched": false
+      },
+      "binary64": {
+        "status": 0,
+        "stdout": "255:90:Unknown structure member\r\n",
+        "stderr": "",
+        "matched": false
+      }
+    }
+  },
+  {
+    "name": "missing-x-array-with-side-effect",
+    "source": "10 DIM a{x%(1)}\n30 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n90 PRINT a.y%(FNside)\n100 END\n120 DEF FNside\n130 PRINT \"side\"\n140 =0\n",
+    "refs": {
+      "native": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "wasm": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      }
+    },
+    "compiled": {
+      "native-bbcsdl": {
+        "status": 0,
+        "stdout": "255:90:Unknown structure member\r\n",
+        "stderr": "",
+        "matched": false
+      },
+      "binary64": {
+        "status": 0,
+        "stdout": "255:90:Unknown structure member\r\n",
+        "stderr": "",
+        "matched": false
+      }
+    }
+  },
+  {
+    "name": "missing-x-entire-struct",
+    "source": "10 REM no structure declaration\n30 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n90 PRINT a.x%\n100 END\n",
+    "refs": {
+      "native": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "wasm": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      }
+    },
+    "compiled": {
+      "native-bbcsdl": {
+        "status": 0,
+        "stdout": "255:90:Unknown structure\r\n",
+        "stderr": "",
+        "matched": false
+      },
+      "binary64": {
+        "status": 0,
+        "stdout": "255:90:Unknown structure\r\n",
+        "stderr": "",
+        "matched": false
+      }
+    }
+  },
+  {
+    "name": "missing-x-after-local",
+    "source": "10 PROCtest\n20 END\n30 DEF PROCtest\n40 LOCAL a{}\n50 ON ERROR LOCAL PRINT ;ERR;\":\";ERL;\":\";REPORT$:ENDPROC\n90 PRINT a.x%\n100 ENDPROC\n",
+    "refs": {
+      "native": {
+        "status": "host-error",
+        "text": "",
+        "error": {
+          "kind": "host",
+          "message": "Native backend exited without a valid completion (exit null, signal SIGSEGV)"
+        },
+        "exitCode": null
+      },
+      "wasm": {
+        "status": "completed",
+        "text": "56:90:Bad use of structure\r\n",
+        "exitCode": 0
+      }
+    },
+    "compiled": {
+      "native-bbcsdl": {
+        "status": 0,
+        "stdout": "255:90:Unknown structure\r\n",
+        "stderr": "",
+        "matched": false
+      },
+      "binary64": {
+        "status": 0,
+        "stdout": "255:90:Unknown structure\r\n",
+        "stderr": "",
+        "matched": false
+      }
+    }
+  },
+  {
+    "name": "primitive-x-as-nested",
+    "source": "10 DIM a{x%}\n30 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n90 PRINT a.x%.x%\n100 END\n",
+    "refs": {
+      "native": {
+        "status": "completed",
+        "text": "         0         026:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "wasm": {
+        "status": "completed",
+        "text": "         0         026:90:No such variable\r\n",
+        "exitCode": 0
+      }
+    },
+    "compiled": {
+      "native-bbcsdl": {
+        "status": 0,
+        "stdout": "6:90:Type mismatch\r\n",
+        "stderr": "",
+        "matched": false
+      },
+      "binary64": {
+        "status": 0,
+        "stdout": "6:90:Type mismatch\r\n",
+        "stderr": "",
+        "matched": false
+      }
+    }
+  },
+  {
+    "name": "primitive-untyped-x-as-nested",
+    "source": "10 DIM a{x}\n30 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n90 PRINT a.x.x%\n100 END\n",
+    "refs": {
+      "native": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "wasm": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      }
+    },
+    "compiled": {
+      "native-bbcsdl": {
+        "status": 0,
+        "stdout": "6:90:Type mismatch\r\n",
+        "stderr": "",
+        "matched": false
+      },
+      "binary64": {
+        "status": 0,
+        "stdout": "6:90:Type mismatch\r\n",
+        "stderr": "",
+        "matched": false
+      }
+    }
+  },
+  {
+    "name": "array-x-as-scalar",
+    "source": "10 DIM a{x%(1)}\n30 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n90 PRINT a.x%\n100 END\n",
+    "refs": {
+      "native": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "wasm": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      }
+    },
+    "compiled": {
+      "native-bbcsdl": {
+        "status": 0,
+        "stdout": "6:90:Type mismatch\r\n",
+        "stderr": "",
+        "matched": false
+      },
+      "binary64": {
+        "status": 0,
+        "stdout": "6:90:Type mismatch\r\n",
+        "stderr": "",
+        "matched": false
+      }
+    }
+  },
+  {
+    "name": "scalar-x-as-array",
+    "source": "10 DIM a{x%}\n30 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n90 PRINT a.x%(0)\n100 END\n",
+    "refs": {
+      "native": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "wasm": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      }
+    },
+    "compiled": {
+      "native-bbcsdl": {
+        "status": 0,
+        "stdout": "6:90:Type mismatch\r\n",
+        "stderr": "",
+        "matched": false
+      },
+      "binary64": {
+        "status": 0,
+        "stdout": "6:90:Type mismatch\r\n",
+        "stderr": "",
+        "matched": false
+      }
+    }
+  },
+  {
+    "name": "missing-numeric-%-read",
+    "source": "10 DIM a{0%}\n30 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n90 PRINT a.1%\n100 END\n",
+    "refs": {
+      "native": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "wasm": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      }
+    },
+    "compiled": {
+      "native-bbcsdl": {
+        "status": 0,
+        "stdout": "255:90:Unknown structure member\r\n",
+        "stderr": "",
+        "matched": false
+      },
+      "binary64": {
+        "status": 0,
+        "stdout": "255:90:Unknown structure member\r\n",
+        "stderr": "",
+        "matched": false
+      }
+    }
+  },
+  {
+    "name": "missing-numeric-$-read",
+    "source": "10 DIM a{0%}\n30 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n90 PRINT a.1$\n100 END\n",
+    "refs": {
+      "native": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "wasm": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      }
+    },
+    "compiled": {
+      "native-bbcsdl": {
+        "status": 0,
+        "stdout": "255:90:Unknown structure member\r\n",
+        "stderr": "",
+        "matched": false
+      },
+      "binary64": {
+        "status": 0,
+        "stdout": "255:90:Unknown structure member\r\n",
+        "stderr": "",
+        "matched": false
+      }
+    }
+  },
+  {
+    "name": "missing-numeric-%-write",
+    "source": "10 DIM a{0%}\n30 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n90 a.1%=7\n100 END\n",
+    "refs": {
+      "native": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "wasm": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      }
+    },
+    "compiled": {
+      "native-bbcsdl": {
+        "status": 0,
+        "stdout": "255:90:Unknown structure member\r\n",
+        "stderr": "",
+        "matched": false
+      },
+      "binary64": {
+        "status": 0,
+        "stdout": "255:90:Unknown structure member\r\n",
+        "stderr": "",
+        "matched": false
+      }
+    }
+  },
+  {
+    "name": "missing-numeric-$-write",
+    "source": "10 DIM a{0%}\n30 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n90 a.1$=\"v\"\n100 END\n",
+    "refs": {
+      "native": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "wasm": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      }
+    },
+    "compiled": {
+      "native-bbcsdl": {
+        "status": 0,
+        "stdout": "255:90:Unknown structure member\r\n",
+        "stderr": "",
+        "matched": false
+      },
+      "binary64": {
+        "status": 0,
+        "stdout": "255:90:Unknown structure member\r\n",
+        "stderr": "",
+        "matched": false
+      }
+    }
+  },
+  {
+    "name": "missing-numeric-%-data",
+    "source": "10 DIM a{0%}\n30 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n90 READ a.1%\n100 END\n110 DATA 7\n",
+    "refs": {
+      "native": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "wasm": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      }
+    },
+    "compiled": {
+      "native-bbcsdl": {
+        "status": 0,
+        "stdout": "255:90:Unknown structure member\r\n",
+        "stderr": "",
+        "matched": false
+      },
+      "binary64": {
+        "status": 0,
+        "stdout": "255:90:Unknown structure member\r\n",
+        "stderr": "",
+        "matched": false
+      }
+    }
+  },
+  {
+    "name": "missing-numeric-$-data",
+    "source": "10 DIM a{0%}\n30 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n90 READ a.1$\n100 END\n110 DATA 7\n",
+    "refs": {
+      "native": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "wasm": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      }
+    },
+    "compiled": {
+      "native-bbcsdl": {
+        "status": 0,
+        "stdout": "255:90:Unknown structure member\r\n",
+        "stderr": "",
+        "matched": false
+      },
+      "binary64": {
+        "status": 0,
+        "stdout": "255:90:Unknown structure member\r\n",
+        "stderr": "",
+        "matched": false
+      }
+    }
+  },
+  {
+    "name": "missing-0-nested-leaf",
+    "source": "10 DIM a{0{present%}}\n30 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n90 PRINT a.0.missing%\n100 END\n",
+    "refs": {
+      "native": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "wasm": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      }
+    },
+    "compiled": {
+      "native-bbcsdl": {
+        "status": 0,
+        "stdout": "255:90:Unknown structure member\r\n",
+        "stderr": "",
+        "matched": false
+      },
+      "binary64": {
+        "status": 0,
+        "stdout": "255:90:Unknown structure member\r\n",
+        "stderr": "",
+        "matched": false
+      }
+    }
+  },
+  {
+    "name": "missing-0-nested-root",
+    "source": "10 DIM a{0{present%}}\n30 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n90 PRINT a.1.missing%\n100 END\n",
+    "refs": {
+      "native": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "wasm": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      }
+    },
+    "compiled": {
+      "native-bbcsdl": {
+        "status": 0,
+        "stdout": "255:90:Unknown structure member\r\n",
+        "stderr": "",
+        "matched": false
+      },
+      "binary64": {
+        "status": 0,
+        "stdout": "255:90:Unknown structure member\r\n",
+        "stderr": "",
+        "matched": false
+      }
+    }
+  },
+  {
+    "name": "missing-0-array",
+    "source": "10 DIM a{0%(1)}\n30 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n90 PRINT a.1%(0)\n100 END\n",
+    "refs": {
+      "native": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "wasm": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      }
+    },
+    "compiled": {
+      "native-bbcsdl": {
+        "status": 0,
+        "stdout": "255:90:Unknown structure member\r\n",
+        "stderr": "",
+        "matched": false
+      },
+      "binary64": {
+        "status": 0,
+        "stdout": "255:90:Unknown structure member\r\n",
+        "stderr": "",
+        "matched": false
+      }
+    }
+  },
+  {
+    "name": "missing-0-array-with-side-effect",
+    "source": "10 DIM a{0%(1)}\n30 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n90 PRINT a.1%(FNside)\n100 END\n120 DEF FNside\n130 PRINT \"side\"\n140 =0\n",
+    "refs": {
+      "native": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "wasm": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      }
+    },
+    "compiled": {
+      "native-bbcsdl": {
+        "status": 0,
+        "stdout": "255:90:Unknown structure member\r\n",
+        "stderr": "",
+        "matched": false
+      },
+      "binary64": {
+        "status": 0,
+        "stdout": "255:90:Unknown structure member\r\n",
+        "stderr": "",
+        "matched": false
+      }
+    }
+  },
+  {
+    "name": "missing-0-entire-struct",
+    "source": "10 REM no structure declaration\n30 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n90 PRINT a.0%\n100 END\n",
+    "refs": {
+      "native": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "wasm": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      }
+    },
+    "compiled": {
+      "native-bbcsdl": {
+        "status": 0,
+        "stdout": "255:90:Unknown structure\r\n",
+        "stderr": "",
+        "matched": false
+      },
+      "binary64": {
+        "status": 0,
+        "stdout": "255:90:Unknown structure\r\n",
+        "stderr": "",
+        "matched": false
+      }
+    }
+  },
+  {
+    "name": "missing-0-after-local",
+    "source": "10 PROCtest\n20 END\n30 DEF PROCtest\n40 LOCAL a{}\n50 ON ERROR LOCAL PRINT ;ERR;\":\";ERL;\":\";REPORT$:ENDPROC\n90 PRINT a.0%\n100 ENDPROC\n",
+    "refs": {
+      "native": {
+        "status": "host-error",
+        "text": "",
+        "error": {
+          "kind": "host",
+          "message": "Native backend exited without a valid completion (exit null, signal SIGSEGV)"
+        },
+        "exitCode": null
+      },
+      "wasm": {
+        "status": "completed",
+        "text": "56:90:Bad use of structure\r\n",
+        "exitCode": 0
+      }
+    },
+    "compiled": {
+      "native-bbcsdl": {
+        "status": 0,
+        "stdout": "255:90:Unknown structure\r\n",
+        "stderr": "",
+        "matched": false
+      },
+      "binary64": {
+        "status": 0,
+        "stdout": "255:90:Unknown structure\r\n",
+        "stderr": "",
+        "matched": false
+      }
+    }
+  },
+  {
+    "name": "primitive-0-as-nested",
+    "source": "10 DIM a{0%}\n30 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n90 PRINT a.0%.x%\n100 END\n",
+    "refs": {
+      "native": {
+        "status": "completed",
+        "text": "         0         026:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "wasm": {
+        "status": "completed",
+        "text": "         0         026:90:No such variable\r\n",
+        "exitCode": 0
+      }
+    },
+    "compiled": {
+      "native-bbcsdl": {
+        "refused": true,
+        "code": "syntax",
+        "line": 3,
+        "basicLine": 90,
+        "column": 10,
+        "message": "primitive-0-as-nested.bas:3:10: a nested structure member cannot have a scalar type suffix"
+      },
+      "binary64": {
+        "refused": true,
+        "code": "syntax",
+        "line": 3,
+        "basicLine": 90,
+        "column": 10,
+        "message": "primitive-0-as-nested.bas:3:10: a nested structure member cannot have a scalar type suffix"
+      }
+    }
+  },
+  {
+    "name": "primitive-untyped-0-as-nested",
+    "source": "10 DIM a{0}\n30 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n90 PRINT a.0.x%\n100 END\n",
+    "refs": {
+      "native": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "wasm": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      }
+    },
+    "compiled": {
+      "native-bbcsdl": {
+        "status": 0,
+        "stdout": "6:90:Type mismatch\r\n",
+        "stderr": "",
+        "matched": false
+      },
+      "binary64": {
+        "status": 0,
+        "stdout": "6:90:Type mismatch\r\n",
+        "stderr": "",
+        "matched": false
+      }
+    }
+  },
+  {
+    "name": "array-0-as-scalar",
+    "source": "10 DIM a{0%(1)}\n30 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n90 PRINT a.0%\n100 END\n",
+    "refs": {
+      "native": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "wasm": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      }
+    },
+    "compiled": {
+      "native-bbcsdl": {
+        "status": 0,
+        "stdout": "6:90:Type mismatch\r\n",
+        "stderr": "",
+        "matched": false
+      },
+      "binary64": {
+        "status": 0,
+        "stdout": "6:90:Type mismatch\r\n",
+        "stderr": "",
+        "matched": false
+      }
+    }
+  },
+  {
+    "name": "scalar-0-as-array",
+    "source": "10 DIM a{0%}\n30 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n90 PRINT a.0%(0)\n100 END\n",
+    "refs": {
+      "native": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      },
+      "wasm": {
+        "status": "completed",
+        "text": "26:90:No such variable\r\n",
+        "exitCode": 0
+      }
+    },
+    "compiled": {
+      "native-bbcsdl": {
+        "status": 0,
+        "stdout": "6:90:Type mismatch\r\n",
+        "stderr": "",
+        "matched": false
+      },
+      "binary64": {
+        "status": 0,
+        "stdout": "6:90:Type mismatch\r\n",
+        "stderr": "",
+        "matched": false
+      }
+    }
+  }
+]

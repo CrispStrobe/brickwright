@@ -46,9 +46,9 @@ test('PRIVATE variables remain reserved and cannot become scalar assignments', (
     assert.throws(() => compileSource('END\nDEF PROCtest\nPRIVATEa%=2\nENDPROC\n'), CompileError);
 });
 
-test('PRIVATE strings participate in the conservative slice lifetime guard', () => {
+test('PRIVATE of the slice target participates in the slice lifetime guard', () => {
     assert.throws(() => compileSource('s$="abc"\nLEFT$(s$,1)=FNvalue$\nEND\n' +
-        'DEF FNvalue$\nPRIVATE hidden$\n="x"\n'), error => {
+        'DEF FNvalue$\nPRIVATE s$\n="x"\n'), error => {
         assert.ok(error instanceof CompileError);
         assert.equal(error.code, 'reentrant-slice');
         assert.equal(error.line, 2);
@@ -76,8 +76,9 @@ test('PRIVATE scalar string writes participate in RETURN argument-side lifetime 
     });
 });
 
-test('PRIVATE retains the binary64 wide-integer storage refusal', () => {
-    assert.throws(() => compileSource('END\nDEF PROCtest\nPRIVATE x%%\nENDPROC\n', {numericProfile: 'binary64'}), error => {
+test('PRIVATE int64 compiles on binary64 and keeps the board refusal', () => {
+    compileSource('END\nDEF PROCtest\nPRIVATE x%%\nENDPROC\n', {numericProfile: 'binary64'});
+    assert.throws(() => compileSource('END\nDEF PROCtest\nPRIVATE x%%\nENDPROC\n', {target: 'pico'}), error => {
         assert.ok(error instanceof CompileError);
         assert.equal(error.code, 'target-precision');
         return true;

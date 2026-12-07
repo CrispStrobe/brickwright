@@ -1,0 +1,112 @@
+{
+  "revision": "e2d540468ac88de087b280b0ea8815d61376b582",
+  "tree": "2422b6dd78c37d9630aa18778270d4a0f63b8408",
+  "sourceVerified": [
+    "node",
+    "chromium",
+    "firefox",
+    "webkit"
+  ],
+  "start": "2026-12-04T06:10:39.928767+00:00",
+  "runs": [
+    {
+      "route": "node",
+      "args": [
+        "node",
+        "scripts/verify-compiled-wasm.mjs"
+      ],
+      "exit": 0,
+      "logSha256": "0b13275e81fd212ea34ba62038621c4d239bc7e4427a20c59edd49eefb6162b8",
+      "elapsedSeconds": 64.903
+    },
+    {
+      "route": "chromium",
+      "args": [
+        "node",
+        "scripts/test-compiled-wasm-browser.mjs"
+      ],
+      "exit": 0,
+      "logSha256": "3ed9f10c32f7cf4374f7e5c650f482377ea5562935bf9723f856e260bbd7d906",
+      "elapsedSeconds": 28.133
+    },
+    {
+      "route": "firefox",
+      "args": [
+        "node",
+        "scripts/test-compiled-wasm-browser.mjs"
+      ],
+      "exit": 0,
+      "logSha256": "27bde64e4eceb7ff5f7ed47ff0af6cd08a55e6dd0d6fce8514b8da3282bdb820",
+      "elapsedSeconds": 58.673
+    },
+    {
+      "route": "webkit",
+      "args": [
+        "node",
+        "scripts/test-compiled-wasm-browser.mjs"
+      ],
+      "exit": 0,
+      "logSha256": "2a978fe158c0eab523f6e1bb4dc970af699583cc27b83c042f3265da91d91ea6",
+      "elapsedSeconds": 32.739
+    }
+  ],
+  "toolchain": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 3.1.64 (a1fe3902bf73a3802eae0357d273d0e37ea79898)",
+  "node": "v24.22.3",
+  "playwright": "1.62.1",
+  "nodeResult": {
+    "status": "passed",
+    "programs": 44,
+    "executions": 176,
+    "nodeWasiReferences": 26,
+    "logicalBoardProfiles": 18,
+    "artifactSource": "fresh-local-toolchain-builds",
+    "manifestSha256": "64c746a568240ab659e8a8579cc4a650a80791f02dfa698dedc79e64927383b2"
+  },
+  "anchors": [
+    "wasm32-wasi-chain-guard-order",
+    "wasm32-brickwright-chain-guard-order",
+    "wasm32-wasi-chain-return-frame",
+    "wasm32-brickwright-chain-return-frame"
+  ],
+  "inherited": {
+    "count": 40,
+    "unchangedBasicAndExpected": true,
+    "generatedCIdentical": 0,
+    "binaryWasmIdentical": 40
+  },
+  "engines": {
+    "chromium": {
+      "browserVersion": "151.0.7922.34",
+      "testCount": 46,
+      "executions": 176,
+      "receiptSha256": "f3d3947d66c8c387246dc0fbec2144231697b0727b843093c96578cae804e86c",
+      "sourceInputs": 38,
+      "fixtureFilesUnchanged": true
+    },
+    "firefox": {
+      "browserVersion": "153.0",
+      "testCount": 46,
+      "executions": 176,
+      "receiptSha256": "2d1de763dac477a2e60908f9f82803224337370fdbfbb7e4923c1e9410f4004f",
+      "sourceInputs": 38,
+      "fixtureFilesUnchanged": true
+    },
+    "webkit": {
+      "browserVersion": "26.5",
+      "testCount": 46,
+      "executions": 176,
+      "receiptSha256": "0c6486a0d38ce7fc39ef5f4bdc5255554dcd5e18b447b65ac25114ec3ee8cc5d",
+      "sourceInputs": 38,
+      "fixtureFilesUnchanged": true
+    }
+  },
+  "compilerSourceInputs": 71,
+  "end": "2026-12-04T06:13:44.681445+00:00",
+  "sdkInstallerCommit": "a7c808831a666cc903fedb906c171a718cd97341",
+  "mode": "standard",
+  "artifact": {
+    "file": "receipts-standard.tar.gz",
+    "bytes": 272880,
+    "sha256": "81f72900d9a68ee1648873f5dbc1044b8b632ae512f6ca56d681f8b275ba9a21"
+  }
+}

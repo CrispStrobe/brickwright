@@ -1,0 +1,64 @@
+{
+  "node": "v24.22.3",
+  "references": {
+    "ide": {
+      "commit": "3b33a68e694d64a6dc2abe3317181ae8e86594f4",
+      "srcTree": "bb213dade153c578120bd6afdc8414de9899dfb9"
+    },
+    "boards": {
+      "commit": "d24aa29c593e991edc8cb0c153744ed5e9cb34c4",
+      "srcTree": "68d023092c68d25e907da37b315d4eba38d7418e"
+    }
+  },
+  "candidate": {
+    "commit": "7d0eea84a552304b7e711b925b8332baacbcf595",
+    "srcTree": "4c6e09158c10a4008a8749f0c4852feaf02aa6b4"
+  },
+  "sharedTargetCount": 37,
+  "shared": [
+    {
+      "fixture": "examples/compiler/targets/compact.bas",
+      "emitted": 37,
+      "refused": 0
+    },
+    {
+      "fixture": "examples/compiler/targets/portable.bas",
+      "emitted": 21,
+      "refused": 16
+    },
+    {
+      "fixture": "examples/compiler/array-parameters.bas",
+      "emitted": 21,
+      "refused": 16
+    },
+    {
+      "fixture": "examples/compiler/return-parameters.bas",
+      "emitted": 21,
+      "refused": 16
+    },
+    {
+      "fixture": "examples/compiler/graphics.bas",
+      "emitted": 21,
+      "refused": 16
+    },
+    {
+      "fixture": "examples/runtime-error.bas",
+      "emitted": 21,
+      "refused": 16
+    },
+    {
+      "fixture": "examples/compiler/interactive-escape-trapped.bas",
+      "emitted": 2,
+      "refused": 35
+    }
+  ],
+  "spectrum": {
+    "fixture": "examples/compiler/targets/compact.bas",
+    "emitted": 1,
+    "refused": 0
+  },
+  "totals": {
+    "emitted": 145,
+    "refused": 115
+  }
+}

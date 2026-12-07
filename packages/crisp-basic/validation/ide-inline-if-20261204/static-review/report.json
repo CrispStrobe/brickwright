@@ -1,0 +1,293 @@
+{
+  "schemaVersion": 1,
+  "scope": "JavaScript compiler admission, emission and refusal only; no native, generated-WASM or browser execution claimed",
+  "candidate": {
+    "head": "8ac3d253bec758acbea317a55887e397bb0b6fc5",
+    "sourceInputs": [
+      {
+        "path": "src/compiler-target-catalog.mjs",
+        "sha256": "0fcb2554da38a1e803d1be886544e8639fc5ba22743d72670b79caebcecd554c"
+      },
+      {
+        "path": "src/compiler/compact-platforms.mjs",
+        "sha256": "6a8e80ca0ed1b80601f7aa6f0596b3d2944dd7c0999b3d4b3df8136e9f13e71e"
+      },
+      {
+        "path": "src/compiler/compact.mjs",
+        "sha256": "206fb915f67205e235fef51a84e24e83713144781e48f4fd974bdadafa1304e9"
+      },
+      {
+        "path": "src/compiler/extended-platforms.mjs",
+        "sha256": "197a8a25b7596660d6c3221ce9b78d986d2ae35758ec17377cc349792b8272ba"
+      },
+      {
+        "path": "src/compiler/freestanding-platforms.mjs",
+        "sha256": "8f9708d78bce238327ce3f2d2d510739f49b76c5a750ef4c307380b925a53484"
+      },
+      {
+        "path": "src/compiler/index.mjs",
+        "sha256": "0a36aae2d7331d182007de3a3a358539a7f638fca8a690df4ce3a47bb534f79e"
+      },
+      {
+        "path": "src/compiler/platform.mjs",
+        "sha256": "a05895ca844553a8ff718f79f6684fee2151c1a2896a1c87e23167e5e2999cfd"
+      },
+      {
+        "path": "src/compiler/runtime.mjs",
+        "sha256": "62e6dc0578ef64a30bae9c96e6ac092f9ee6569339bcef4a015a49d0f402400e"
+      },
+      {
+        "path": "src/compiler/sdk-boards.json",
+        "sha256": "ed8d7f0e1059b1bf1c8daaeefe1c6e4b57f060bea3f65af1ac6ba4a5452ba40d"
+      },
+      {
+        "path": "src/compiler/sdk-platform.mjs",
+        "sha256": "7a115271d481174e6b73bd0358b3e76a1c14029751292355b7377f576420c1fe"
+      },
+      {
+        "path": "src/source.mjs",
+        "sha256": "852790802d37e2a9a0c2d7e62deb99e0107e1e76b94f66fc20ffc4d148fc32e0"
+      }
+    ]
+  },
+  "baseline": {
+    "head": "9a610dc8b3065d5faf89e44848edb982f5c523a8",
+    "readOnlyExport": "baseline-9a610dc8",
+    "exportIdentity": [
+      {
+        "path": "src/compiler-target-catalog.mjs",
+        "sha256": "0fcb2554da38a1e803d1be886544e8639fc5ba22743d72670b79caebcecd554c"
+      },
+      {
+        "path": "src/compiler/compact-platforms.mjs",
+        "sha256": "6a8e80ca0ed1b80601f7aa6f0596b3d2944dd7c0999b3d4b3df8136e9f13e71e"
+      },
+      {
+        "path": "src/compiler/compact.mjs",
+        "sha256": "318dcffdcdee543478d87ba130f390f75ff2afbffcce633275bbd28c1270fa23"
+      },
+      {
+        "path": "src/compiler/extended-platforms.mjs",
+        "sha256": "197a8a25b7596660d6c3221ce9b78d986d2ae35758ec17377cc349792b8272ba"
+      },
+      {
+        "path": "src/compiler/freestanding-platforms.mjs",
+        "sha256": "8f9708d78bce238327ce3f2d2d510739f49b76c5a750ef4c307380b925a53484"
+      },
+      {
+        "path": "src/compiler/index.mjs",
+        "sha256": "af5b0aafd970ffefbc059cda21a6ff0c77f8ea4223a7240115fc4a7075b93d64"
+      },
+      {
+        "path": "src/compiler/platform.mjs",
+        "sha256": "a05895ca844553a8ff718f79f6684fee2151c1a2896a1c87e23167e5e2999cfd"
+      },
+      {
+        "path": "src/compiler/runtime.mjs",
+        "sha256": "62e6dc0578ef64a30bae9c96e6ac092f9ee6569339bcef4a015a49d0f402400e"
+      },
+      {
+        "path": "src/compiler/sdk-boards.json",
+        "sha256": "ed8d7f0e1059b1bf1c8daaeefe1c6e4b57f060bea3f65af1ac6ba4a5452ba40d"
+      },
+      {
+        "path": "src/compiler/sdk-platform.mjs",
+        "sha256": "7a115271d481174e6b73bd0358b3e76a1c14029751292355b7377f576420c1fe"
+      },
+      {
+        "path": "src/source.mjs",
+        "sha256": "852790802d37e2a9a0c2d7e62deb99e0107e1e76b94f66fc20ffc4d148fc32e0"
+      },
+      {
+        "path": "tests/compiler-block-if-continuation-cases.mjs",
+        "sha256": "877ff84f64a749442e0cd01ac96d9b7325962876684ba563a37774cec110e862"
+      },
+      {
+        "path": "tests/compiler-regression-helpers.mjs",
+        "sha256": "d05e252a85e45ed080c5887302e9abb3e2f7b8c386f443e323b4d84f4efe022e"
+      }
+    ]
+  },
+  "routes": [
+    {
+      "target": "native",
+      "numericProfile": "native-bbcsdl"
+    },
+    {
+      "target": "pico",
+      "numericProfile": "binary64"
+    },
+    {
+      "target": "arduino-uno",
+      "numericProfile": "binary64"
+    },
+    {
+      "target": "arduino-nano",
+      "numericProfile": "binary64"
+    },
+    {
+      "target": "arduino-mega",
+      "numericProfile": "binary64"
+    },
+    {
+      "target": "atmega168p",
+      "numericProfile": "binary64"
+    },
+    {
+      "target": "wasm32-wasi",
+      "numericProfile": "binary64"
+    },
+    {
+      "target": "wasm32-brickwright",
+      "numericProfile": "binary64"
+    },
+    {
+      "target": "microbit-v2",
+      "numericProfile": "binary64"
+    },
+    {
+      "target": "esp8266",
+      "numericProfile": "binary64"
+    },
+    {
+      "target": "stm32",
+      "numericProfile": "binary64"
+    },
+    {
+      "target": "pybadge",
+      "numericProfile": "binary64"
+    },
+    {
+      "target": "esp32",
+      "numericProfile": "binary64"
+    },
+    {
+      "target": "esp32-c3",
+      "numericProfile": "binary64"
+    },
+    {
+      "target": "esp32-s3",
+      "numericProfile": "binary64"
+    },
+    {
+      "target": "rp2040-sram",
+      "numericProfile": "binary64"
+    },
+    {
+      "target": "riscv32",
+      "numericProfile": "binary64"
+    },
+    {
+      "target": "lx386",
+      "numericProfile": "binary64"
+    },
+    {
+      "target": "lxthumb2",
+      "numericProfile": "binary64"
+    },
+    {
+      "target": "lxppc",
+      "numericProfile": "binary64"
+    },
+    {
+      "target": "lx68k",
+      "numericProfile": "binary64"
+    },
+    {
+      "target": "cpm8080",
+      "numericProfile": "portable-integer"
+    },
+    {
+      "target": "cpmz80",
+      "numericProfile": "portable-integer"
+    },
+    {
+      "target": "msdos",
+      "numericProfile": "portable-integer"
+    },
+    {
+      "target": "unixv7",
+      "numericProfile": "portable-integer"
+    },
+    {
+      "target": "eater6502",
+      "numericProfile": "portable-integer"
+    },
+    {
+      "target": "bbct",
+      "numericProfile": "portable-integer"
+    },
+    {
+      "target": "bbctiny",
+      "numericProfile": "portable-integer"
+    },
+    {
+      "target": "bbct6502",
+      "numericProfile": "portable-integer"
+    },
+    {
+      "target": "stc89c52rc",
+      "numericProfile": "portable-integer"
+    },
+    {
+      "target": "ataritos",
+      "numericProfile": "portable-integer"
+    },
+    {
+      "target": "amigacpm",
+      "numericProfile": "portable-integer"
+    },
+    {
+      "target": "fuzix6303",
+      "numericProfile": "portable-integer"
+    },
+    {
+      "target": "em44",
+      "numericProfile": "portable-integer"
+    },
+    {
+      "target": "em22",
+      "numericProfile": "portable-integer"
+    },
+    {
+      "target": "bk10dx",
+      "numericProfile": "portable-integer"
+    },
+    {
+      "target": "native",
+      "numericProfile": "binary64"
+    }
+  ],
+  "summary": {
+    "inline": {
+      "programs": 63,
+      "compactAdmitted": 39,
+      "attempts": 2331,
+      "emitted": 1971,
+      "expectedCompactRefusals": 360,
+      "unexpected": 0
+    },
+    "baseline": {
+      "ordinaryPrograms": 10,
+      "blockPrograms": 38,
+      "comparisons": 1776,
+      "byteIdenticalEmissions": 1409,
+      "identicalRefusals": 367,
+      "mismatches": 0
+    }
+  },
+  "files": [
+    {
+      "path": "review.mjs",
+      "sha256": "f2610962eba8446f657a4c1f5cdbf943f3115a0168651e2f14af2d58af95a69c"
+    },
+    {
+      "path": "inline-matrix.json",
+      "sha256": "7fc227ae23f77d10db9325aa099d0fdae58da7f95497b8e53c6698199eda872e"
+    },
+    {
+      "path": "baseline-controls.json",
+      "sha256": "98872cecee21d34dd67094548ec034b269314a7ac20a67359f690042d48ad631"
+    }
+  ]
+}

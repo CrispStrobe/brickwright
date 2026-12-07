@@ -5,6 +5,8 @@ import {codeExampleBasicProfile, codeExampleMachines, examplesForCode, resolveCo
 // worker execution and physical-device qualifications have separate controls.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {PYBADGE_UART_SIM} from '../overlay/scratch-gui/src/lib/bw-debug/pybadge-compile.js';
+import {CALLIOPE_BASIC_PROFILE} from '../overlay/scratch-gui/src/lib/bw-debug/calliope-basic-firmware.js';
 import {readFileSync} from 'node:fs';
 import {hardwareCodeExamples} from '../overlay/scratch-gui/src/lib/code-example-hardware.js';
 import SB3Creator from '../overlay/scratch-gui/src/lib/sb3-creator.js';
@@ -26,7 +28,8 @@ const methods = [
 ].map(signature => codeEditorMethod(source, signature)).join('\n');
 const exampleMethods = [
     'async chooseCodeExample (example, selectedMachine) {',
-    'revealCodeExampleCircuit (language, source, hasBench = false) {'
+    'replaceCatalogExample (example = null) {',
+    'revealCodeExampleOutput (language, source, hasBench = false, hasController = false) {'
 ].map(signature => codeEditorMethod(source, signature)).join('\n');
 const turn = () => new Promise(resolve => setImmediate(resolve));
 const deferred = () => {
@@ -61,7 +64,7 @@ function fixture ({lang = 'pseudocode', code = defaultSource, target = 'pico', o
         DOS_LANG: {cowgol: {load: async () => ({default: readCowgol})}},
         TWO_WAY: new Set(['pseudocode', 'python', 'javascript', 'cowgol']),
         DEVICE_BY_ID: {pico: {label: 'Pico', core: 'rp2040'}, i8086: {label: '8086', core: 'i8086'},
-            'arduino-uno': {label: 'Arduino Uno', core: 'avr8js'}},
+            'arduino-uno': {label: 'Arduino Uno', core: 'avr8js'}, calliopemini: {label: 'Calliope mini'}},
         classifyConversionWarnings: warnings => ({changed: warnings, unsupported: []}),
         conversionFailure: error => ({message: error.message, issues: []}),
         captureCodeArtwork: () => null,
@@ -256,10 +259,10 @@ test('a CP1 example keeps the active trainer even when the underlying document n
 test('a Code target change releases the DOS runner and selects the Pico debugger', () => {
     const debugSource = readFileSync(new URL(
         '../overlay/scratch-gui/src/components/tw-pseudocode/debug-panel.jsx', import.meta.url), 'utf8');
-    const Debugger = new Function('window', 'localStorage', `return class {
+    const Debugger = new Function('window', 'localStorage', 'PYBADGE_UART_SIM', `return class {
         ${codeEditorMethod(debugSource, '_onCodeRunRouteChange = ({detail}) => {')}
         ${codeEditorMethod(debugSource, 'syncDeviceKind () {')}
-    }`)({}, {getItem: () => null});
+    }`)({}, {getItem: () => null}, PYBADGE_UART_SIM);
     const vm = {runtime: {bwDeviceCore: 'i8086', bwDeviceId: 'i8086'}};
     const debuggerPanel = new Debugger();
     debuggerPanel.props = {vm};
@@ -690,6 +693,19 @@ test('retargeting a BASIC draft clears source attached to the old dialect', asyn
     assert.equal(f.editor.activeCode(), '');
 });
 
+test('switching from in-app BASIC to Calliope keeps BAS without choosing an unsupported profile', async () => {
+    const f = fixture({lang: 'basic', code: 'PRINT "host only"', target: null});
+    f.editor.state.basicProfile = 'crispbasic';
+    f.editor.codeModeSupported = () => false;
+    await f.editor.applyDeviceSelection('calliopemini');
+    assert.equal(f.editor.state.lang, 'basic');
+    assert.equal(f.editor.codeDevice(), 'calliopemini');
+    // The Calliope mini has its own compiled CrispBASIC profile, which is
+    // supported there; the host-only in-app profile is not carried over.
+    assert.equal(f.editor.selectedBasicProfile()?.id, CALLIOPE_BASIC_PROFILE);
+    assert.equal(f.editor.activeCode(), '');
+});
+
 test('oversized live edits remain visible while autosave refuses without replacing the last good record', () => {
     const f = fixture();
     assert.equal(f.editor.writeAutosave(), true);
@@ -865,6 +881,26 @@ test('opening the generic 8052 gallery example selects its UART machine and ACK 
     assert.equal(editor.state.codeDocument.code, example.source);
     assert.equal(editor.state['run:c:generic-8052'], 'bw-ack-run');
     assert.deepEqual(titles, [example.title.en]);
+});
+
+test('Spectrum Assembly drafts resolve their machine without re-entering the BASIC profile lookup', () => {
+    const Editor = codeDocumentEditorClass(source, '');
+    const editor = new Editor();
+    const asm = 'ld a, #2\nout (0xfe), a\n';
+    for (const target of ['zx48', 'zx128']) {
+        const pseudocode = 'DEVICE ' + target + '\n';
+        const document = createCodeDocument({lang: 'pseudocode', code: pseudocode, target});
+        editor.state = {
+            lang: 'asm', codeDocument: document, buffers: {pseudocode, asm},
+            basicProfile: 'crispbasic', basicPortableLibrary: true
+        };
+        const snapshot = editor.codeDocumentSnapshot();
+        assert.equal(editor.currentDevice(), target);
+        assert.equal(editor.codeDevice(), target);
+        assert.equal(snapshot.code, asm);
+        assert.equal(snapshot.generationOptions.basicMode, undefined);
+        assert.equal(editor.state.codeDocument, document);
+    }
 });
 
 test('gallery replacements and machine switches retain other Pascal dialect drafts in the saved project', async () => {

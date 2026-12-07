@@ -13,7 +13,7 @@ import {buildCowgolNative, rejectSource, cpmMemory, eaterMemory, toolsForTarget}
 import {createCowgolWorkerCompiler, CowgolLocalUnavailable}
     from '../overlay/scratch-gui/src/lib/cowgol-wasm/client.js';
 import {runDosProgram} from '../overlay/scratch-gui/src/lib/bw-debug/dos-compile.js';
-import {compileCowgol, COWGOL_DOS_PROFILE, COWGOL_PCXT_PROFILE, cowgolEm22BootRoutes, linkCowgolEm}
+import {compileCowgol, COWGOL_CPM_EM22_PROFILE, COWGOL_DOS_PROFILE, COWGOL_PCXT_PROFILE, cowgolEm22BootRoutes, linkCowgolEm}
     from '../overlay/scratch-gui/src/lib/bw-lang/cowgol-compile.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -110,6 +110,42 @@ test('a successful stage that omits its output cannot start the next tool', asyn
     assert.equal(result.success, false);
     assert.match(result.error, /cowfe-cpmz produced no main.cob/);
     assert.equal(tools.calls.length, 1);
+});
+
+test('EM line information passes cowfe -g, and a cowfe without it is an unsupported option', async () => {
+    const em = {'cowlink-em22': (argv, outputs) => ({status: 0, stdout: new Uint8Array(), stderr: new Uint8Array(),
+        files: new Map(outputs.map(path => [path, enc.encode(' mes 2,2,2\n lin 3\n')]))})};
+    const tools = fakeTools(em);
+    const out = await buildCowgolNative({code: 'include "cowgol.coh";', target: 'em22', format: 'em', lines: true}, tools);
+    assert.equal(out.success, true);
+    assert.deepEqual(tools.calls[0].argv, ['/bundle/bin/cowfe-em22', '-g', '-I/bundle/rt/em22/common/',
+        '-I/bundle/rt/em22/', '/work/main.cow', '/work/main.cob']);
+    const plain = fakeTools(em);
+    await buildCowgolNative({code: 'include "cowgol.coh";', target: 'em22', format: 'em'}, plain);
+    assert.equal(plain.calls[0].argv.includes('-g'), false);
+
+    const old = fakeTools({...em, 'cowfe-em22': () => ({status: 1, stderr: new Uint8Array(),
+        stdout: enc.encode('COWFE: 64kB free\nsyntax error: cowfe [-Ipath] <infile> <outfile>\n'), files: new Map()})});
+    const refused = await buildCowgolNative({code: 'x', target: 'em22', format: 'em', lines: true}, old);
+    assert.equal(refused.success, false);
+    assert.equal(refused.stage, 'options');
+    assert.equal(refused.unsupported, true);
+    // The same usage line without -g requested is an ordinary compile failure.
+    assert.equal((await buildCowgolNative({code: 'x', target: 'em22', format: 'em'}, old)).stage, 'compile');
+    assert.equal((await buildCowgolNative({code: 'x', target: 'z80-cpm', format: 'bin', lines: true}, fakeTools())).stage,
+        'options');
+    assert.equal((await buildCowgolNative({code: 'x', target: 'em22', format: 'em', lines: 1}, fakeTools(em))).stage,
+        'options');
+
+    const requests = [];
+    const emReply = {success: true, language: 'cowgol', target: 'em22', format: 'em', toolchain: 'cowgol-em22',
+        artifact_kind: 'source', base64: btoa(' mes 2,2,2\n'), bytes: 11};
+    const offline = local(async req => { requests.push(req); return emReply; }, ['em22']);
+    await compileCowgol('include "cowgol.coh";', 'em22', {fetcher: network, local: offline, lines: true});
+    await compileCowgol('include "cowgol.coh";', 'em22', {fetcher: network, local: offline});
+    assert.deepEqual(requests.map(req => req.lines), [true, undefined]);
+    await assert.rejects(compileCowgol('x', 'em22', {fetcher: network, lines: true,
+        local: local(async () => refused, ['em22'])}), error => error.code === 'UNSUPPORTED_OPTION');
 });
 
 const reply = (fields = {}) => ({success: true, language: 'cowgol', target: 'z80-cpm', format: 'bin',
@@ -344,6 +380,10 @@ test('the vendored assemblers build the checked Stage Cowgol lessons for both CP
     assert.equal(refused.stage, 'compile');
 });
 
+// EM22 needs Cowgol #75 (8879575e): without it 16-bit MIN / 1 traps on the 8086.
+const COWGOL_EM_REVISIONS = {em22: 'db9e57d7bc63f854984c665a0c4f1853e5c4b6a0',
+    em44: 'db9e57d7bc63f854984c665a0c4f1853e5c4b6a0'};
+
 for (const model of ['em22', 'em44']) {
     test(`every Cowgol ${model} gallery lesson builds offline and runs in the full interpreter`, async t => {
         const [{createCowgolWasmToolchain}, {default: examples}, {ackWasmBundle, loadAckCompiler}, {ackRouteFor, compileAck}] = await Promise.all([
@@ -374,11 +414,13 @@ for (const model of ['em22', 'em44']) {
         const dosLessons = examples.filter(example => example.runProfile === `bw-cowgol-in-app-${COWGOL_DOS_PROFILE}`);
         assert.equal(dosLessons.length, dosAvailable ? Object.keys(expected).length : 0);
         if (model === 'em22') assert.equal(pcLessons.length, lessons.length);
+        const cpmLessons = examples.filter(example => example.runProfile === `bw-cowgol-in-app-${COWGOL_CPM_EM22_PROFILE}`);
+        if (model === 'em22') assert.equal(cpmLessons.length, lessons.length);
         for (const {id, source} of lessons) {
             await t.test(id, async () => {
                 const module = await compileCowgol(source, model, {local, fetcher: network});
                 assert.equal(module.route, 'wasm');
-                assert.equal(module.compiler_commit, 'ed7ba7e5b5a5087ea5d204488daf9baaacfeedc2');
+                assert.equal(module.compiler_commit, COWGOL_EM_REVISIONS[model]);
                 const artifact = await compileAck(new TextDecoder().decode(module.bytes), route, {loadCompiler: loadAckCompiler});
                 const result = await runner.run({artifact});
                 assert.equal(result.exitCode, 0, new TextDecoder().decode(result.stderr));
@@ -403,6 +445,22 @@ for (const model of ['em22', 'em44']) {
                 }
                 assert.ok(printed(), guest.screenText().join('\n'));
             });
+            if (model === 'em22') await t.test(`${id} runs on CP/M through ACK's 8080 backend`, async () => {
+                const cpmLesson = cpmLessons.find(example => example.id === `${id}-cpm`);
+                assert.equal(cpmLesson?.source, source);
+                const [{Z80Machine, CPM64K}, {createCpm80}] = await Promise.all([
+                    import('bw-board/z80-machine.js'), import('../overlay/scratch-gui/src/lib/bw-debug/cpm-z80.js')]);
+                const module = await compileCowgol(cpmLesson.source, model, {local, fetcher: network});
+                const {bytes, filename} = await linkCowgolEm(module, {exportPlatform: 'cpm', loadCompiler: loadAckCompiler});
+                assert.equal(filename, 'program.com');
+                const guest = createCpm80(new Z80Machine(CPM64K), {blockOnKey: true});
+                guest.install();
+                guest.loadCom(bytes);
+                const end = guest.run(8_000_000);
+                assert.equal(end.terminated, true);
+                assert.equal(guest.report().stdout.replace(/\r/g, '').trim(), expected[id.slice(7, -5)]);
+                assert.deepEqual(guest.report().unsupported, []);
+            });
             if (model === 'em22' && dosAvailable) await t.test(`${id} runs in DOS`, async () => {
                 const dosLesson = dosLessons.find(example => example.id === `${id}-msdos86`);
                 assert.equal(dosLesson?.source, source);
@@ -419,3 +477,148 @@ for (const model of ['em22', 'em44']) {
             error => error.message.includes(`cowfe-${model} exited`) && Boolean(error.log));
     });
 }
+
+// The vendored stages are built from a Cowgol revision with cowfe -g
+// (Cowgol #112): each statement line of the main file starts with an EM lin,
+// which em_int line stops and the Code IDE's breakpoint binding use.
+for (const model of ['em22', 'em44']) {
+    test(`the vendored Cowgol ${model} stages emit statement lines with lines requested`, async () => {
+        const [{createCowgolWasmToolchain}, {emModuleCodeLines}] = await Promise.all([
+            import('../overlay/scratch-gui/src/lib/cowgol-wasm/runtime.js'),
+            import('../overlay/scratch-gui/src/lib/bw-lang/em-ide-adapter.js')
+        ]);
+        const local = createCowgolWasmToolchain({bundledBase: pathToFileURL(dist + '/').href});
+        const source = 'include "cowgol.coh";\n\nvar i: uint8 := 0;\nwhile i < 3 loop\n' +
+            '    i := i + 1;\nend loop;\nprint_i8(i);\nprint_nl();\n';
+        const lined = await compileCowgol(source, model, {local, fetcher: network, lines: true});
+        assert.equal(lined.compiler_commit, COWGOL_EM_REVISIONS[model]);
+        assert.deepEqual([...emModuleCodeLines(new TextDecoder().decode(lined.bytes))].sort((a, b) => a - b),
+            [3, 4, 5, 7, 8]);
+        const plain = await compileCowgol(source, model, {local, fetcher: network});
+        assert.deepEqual([...emModuleCodeLines(new TextDecoder().decode(plain.bytes))], []);
+    });
+}
+
+// End to end on the bundled packages: the offline stages compile with lines,
+// the bundled ACK links the module, and its em_int stops on each line the
+// way Code's debugger steps it (the session Code uses for Cowgol).
+for (const model of ['em22', 'em44']) {
+    test(`Cowgol ${model} line stops run through the bundled ACK linker and em_int`, async () => {
+        const [{createCowgolWasmToolchain}, {loadAckCompiler, ackWasmBundle}, {createEmSourceSession}] =
+            await Promise.all([
+                import('../overlay/scratch-gui/src/lib/cowgol-wasm/runtime.js'),
+                import('./helpers/ack-wasm-package.mjs'),
+                import('../overlay/scratch-gui/src/lib/bw-lang/em-source-session.js')
+            ]);
+        const local = createCowgolWasmToolchain({bundledBase: pathToFileURL(dist + '/').href});
+        const source = 'include "cowgol.coh";\n\nvar i: uint8 := 0;\nwhile i < 3 loop\n' +
+            '    i := i + 1;\nend loop;\nprint_i8(i);\nprint_nl();\n';
+        const module = await compileCowgol(source, model, {local, fetcher: network, lines: true});
+        const linked = await linkCowgolEm(module, {loadCompiler: loadAckCompiler});
+        const {createEmRunner} = await import(new URL('em.mjs', ackWasmBundle));
+        const runner = createEmRunner({baseURL: ackWasmBundle, timeoutMs: 60000});
+        const session = createEmSourceSession({run: request => runner.run(request), artifact: linked.bytes,
+            file: 'main.cow', isAuthored: () => true});
+        try {
+            const lines = [];
+            for (let stop = await session.step('statement'); stop?.location; stop = await session.step('statement')) {
+                lines.push(stop.location.line);
+            }
+            assert.deepEqual(lines, [3, 4, 5, 4, 5, 4, 5, 4, 7, 8]);
+            assert.equal(session.finished.exitCode, 0);
+            assert.equal(new TextDecoder().decode(session.output.stdout), '3\n');
+            // A breakpoint in the loop body stops once per iteration.
+            session.setBreakpoints([5]);
+            const hits = [];
+            for (let stop = await session.start(); stop?.location; stop = await session.continue()) {
+                hits.push(stop.location.line);
+            }
+            assert.deepEqual(hits, [5, 5, 5]);
+            assert.equal(session.finished.exitCode, 0);
+        } finally {
+            session.dispose();
+            runner.dispose();
+        }
+    });
+}
+
+test('offline Cowgol EM22 divides the 16-bit minimum by one on the 8086 PC/XT and in DOS', async t => {
+    const [{createCowgolWasmToolchain}, {loadAckCompiler}, {createI8086DosBench}] = await Promise.all([
+        import('../overlay/scratch-gui/src/lib/cowgol-wasm/runtime.js'),
+        import('./helpers/ack-wasm-package.mjs'),
+        import('../overlay/scratch-gui/src/lib/bw-debug/i8086-dos-bench.js')
+    ]);
+    const local = createCowgolWasmToolchain({bundledBase: pathToFileURL(dist + '/').href});
+    // An 8086 idiv whose quotient is -32768 raises a divide error, even for
+    // -32768 / 1; Cowgol's EM22 helpers must not reach it. Parameters keep
+    // the operands out of constant folding.
+    const source = `include "cowgol.coh";
+sub divide(a: int16, b: int16) is
+\tprint_hex_i16((a / b) as uint16); print_char(' ');
+\tprint_hex_i16((a % b) as uint16); print_nl();
+end sub;
+divide(-32767 - 1, 1);
+divide(-32767 - 1, 2);
+print("done"); print_nl();
+`;
+    const expected = ['8000 0000', 'c000 0000', 'done'];
+    const module = await compileCowgol(source, 'em22', {local, fetcher: network});
+    assert.equal(module.compiler_commit, COWGOL_EM_REVISIONS.em22);
+    await t.test('PC/XT', async () => {
+        const {bytes} = await linkCowgolEm(module, {exportPlatform: 'pc86', loadCompiler: loadAckCompiler});
+        const guest = await createI8086DosBench({bytes, variant: '8086', format: 'disk'});
+        const printed = () => {
+            const screen = guest.screenText().map(line => line.trim());
+            return screen.some((line, start) => line === expected[0] &&
+                expected.every((text, offset) => screen[start + offset] === text));
+        };
+        for (let step = 0; step < 300000; step++) {
+            guest.step();
+            if (step % 1024 === 0 && printed()) break;
+        }
+        assert.ok(printed(), guest.screenText().join('\n'));
+    });
+    if (cowgolEm22BootRoutes().some(route => route.profile === COWGOL_DOS_PROFILE)) await t.test('DOS', async () => {
+        const {bytes} = await linkCowgolEm(module, {exportPlatform: 'msdos86', loadCompiler: loadAckCompiler});
+        const dos = await runDosProgram({bytes, maxSteps: 300000});
+        assert.equal(dos.terminated, true);
+        assert.equal(dos.exitCode, 0);
+        assert.equal(dos.screen.replaceAll('\r\n', '\n').trim(), expected.join('\n'));
+    });
+});
+
+test('Cowgol EM22 signed division and remainder handle the 8086 minimum word', async () => {
+    const [{createCowgolWasmToolchain}, {loadAckCompiler}, {createI8086DosBench}] = await Promise.all([
+        import('../overlay/scratch-gui/src/lib/cowgol-wasm/runtime.js'),
+        import('./helpers/ack-wasm-package.mjs'),
+        import('../overlay/scratch-gui/src/lib/bw-debug/i8086-dos-bench.js')
+    ]);
+    const local = createCowgolWasmToolchain({bundledBase: pathToFileURL(dist + '/').href});
+    const source = `include "cowgol.coh";
+sub check(value: int16, divisor: int16) is
+    print_hex_i16((value / divisor) as uint16); print_nl();
+    print_hex_i16((value % divisor) as uint16); print_nl();
+end sub;
+check(0x8000 as int16, 1);
+`;
+    const module = await compileCowgol(source, 'em22', {local, fetcher: network});
+    // Like a real 8086, Brickwright's bench raises the divide error for the
+    // minimum signed quotient and resumes after IDIV. Require the guards in
+    // the emitted EM so the artifact never reaches IDIV for a divisor of one.
+    const em = new TextDecoder().decode(module.bytes);
+    const procedure = name => em.split(` pro $${name},0\n`)[1]?.split(' end 0')[0] || '';
+    assert.match(procedure('cow_dvs2'), /loc 1\s+bne \*2\s+lol 2\s+ret 2\s+2\s+lol 2\s+lol 0\s+dvi 2/);
+    assert.match(procedure('cow_rms2'), /loc 1\s+bne \*2\s+1\s+loc 0\s+ret 2\s+2\s+lol 2\s+lol 0\s+rmi 2/);
+    const {bytes: floppy} = await linkCowgolEm(module, {exportPlatform: 'pc86', loadCompiler: loadAckCompiler});
+    const guest = await createI8086DosBench({bytes: floppy, variant: '8086', format: 'disk'});
+    const output = /(?:^|\n)8000 *\n0000(?: |\n|$)/;
+    for (let step = 0; step < 300000; step++) {
+        guest.step();
+        if (step % 1024 === 0 && output.test(guest.screenText().join('\n'))) break;
+    }
+    assert.match(guest.screenText().join('\n'), output);
+
+    const {bytes: com} = await linkCowgolEm(module, {exportPlatform: 'msdos86', loadCompiler: loadAckCompiler});
+    const dos = await runDosProgram({bytes: com, maxSteps: 300000});
+    assert.deepEqual([dos.terminated, dos.exitCode, dos.screen], [true, 0, '8000\r\n0000\r\n']);
+});

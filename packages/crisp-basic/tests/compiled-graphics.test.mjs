@@ -45,7 +45,7 @@ test('graphics ABI refuses missing hosts and wrong signatures before any output'
 });
 
 test('invalid opcode, count or guest pointer produces no host effects and keeps prior output', async () => {
-    for (const override of [{operation: 0}, {operation: -1}, {operation: 17},
+    for (const override of [{operation: 0}, {operation: -1}, {operation: 22}, {operation: 17},
         {argsCount: 1}, {argsCount: -1}, {resultCount: 3}, {resultCount: -1},
         {argsPointer: 65533}, {resultPointer: 65535}, {argsPointer: -1}]) {
         let called = false;

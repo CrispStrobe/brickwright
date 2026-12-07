@@ -19,37 +19,44 @@ test('machine mirror preserves default focus and permits a live background widge
     const win = {dispatchEvent(event) { calls.push(['dock', event.detail.value]); }};
     class Event { constructor(type, options) { this.type = type; this.detail = options.detail; } }
     const activate = {onActivateTab(index) { calls.push(['tab', index]); }};
-    // setCodeDisplay is the component's React state setter (2abdae1c2: a machine mirror replaces a
-    // CrispBASIC Code display); recording its argument is all a setter does in this scope.
-    const factory = new Function('stop', 'createMachineVideoMirror', 'controllerPanel', 'setMachineConsole',
-        'window', 'CustomEvent', 'props', 'CODE_TAB_INDEX', 'setCodeDisplay',
+    const captures = [];
+    const factory = new Function('stop', 'setCodeDisplay', 'createMachineVideoMirror', 'controllerPanel',
+        'setMachineConsole', 'window', 'CustomEvent', 'props', 'CODE_TAB_INDEX',
         `let mirror; ${gui.slice(start, end)} return start;`);
-    const run = factory(() => calls.push('stop'), ({videoFn}) => { assert.equal(videoFn(), 'frame'); return mirror; },
-        {setMode(mode) { calls.push(['mode', mode]); }}, state => { assert.equal(state.widget, widget); calls.push(['console', state.widget.name]); }, win, Event, activate, 42,
-        value => calls.push(['code-display', value]));
+    const run = factory(() => calls.push('stop'), value => calls.push(['code-display', value]),
+        ({videoFn}) => { assert.equal(videoFn(), 'frame'); return mirror; },
+        {setMode(mode) { calls.push(['mode', mode]); }}, state => {
+            assert.equal(state.widget, widget);
+            calls.push(['console', state.widget.name]);
+            captures.push(state.captureDisk);
+        }, win, Event, activate, 42);
     const payload = {widget: {name: 'display'}, videoFn: () => 'frame'};
     run(payload);
     assert.deepEqual(calls, ['stop', ['code-display', null], 'start', ['console', 'display'], ['mode', 'play'], ['dock', 'controller'], ['tab', 42]]);
     calls.length = 0;
-    run({...payload, focusController: false});
+    const captureDisk = () => Uint8Array.of(42);
+    run({...payload, captureDisk, focusController: false});
     assert.deepEqual(calls, ['stop', ['code-display', null], 'start', ['console', 'display'], ['mode', 'play']],
         'the display still starts and remains available without changing the visible dock');
+    assert.deepEqual(captures, [null, captureDisk]);
 });
 
 test('the interactive Controller console stays on its renamed display', () => {
     const view = read('overlay/scratch-gui/src/components/tw-pseudocode/controller-panel-view.jsx');
     assert.equal(read('packages/scratch-gui/src/components/tw-pseudocode/controller-panel-view.jsx'), view);
     const start = view.indexOf('        const consoleWidget =');
-    const end = view.indexOf('        const session =', start);
+    // The screen is chosen by identity; serial terminals are Controller widgets now.
+    const end = view.indexOf('        const hasOtherWidgets =', start);
     assert.ok(start >= 0 && end > start);
-    const findScreen = new Function('mode', 'widgets', `${view.slice(start, end)} return screen;`);
+    const findScreen = new Function('mode', 'widgets', 'hasSimulator', `${view.slice(start, end)} return screen;`);
     const original = {name: 'display', type: 'simplevga'};
     const controller = {props: {machineConsole: {widget: original}}};
-    assert.equal(findScreen.call(controller, 'play', [original]), original);
+    assert.equal(findScreen.call(controller, 'play', [original], false), original);
     original.name = 'Renamed display';
     const replacement = {name: 'display', type: 'simplevga'};
-    assert.equal(findScreen.call(controller, 'play', [replacement, original]), original);
-    assert.equal(findScreen.call(controller, 'play', [replacement]), null);
+    assert.equal(findScreen.call(controller, 'play', [replacement, original], false), original);
+    assert.equal(findScreen.call(controller, 'play', [replacement], false), null);
+    assert.equal(findScreen.call(controller, 'play', [original], true), null);
 });
 
 test('microbit mirror keeps debugger visible while other LabWired defaults remain', () => {

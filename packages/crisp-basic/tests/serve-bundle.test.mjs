@@ -7,6 +7,7 @@ import {join} from 'node:path';
 import test from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {serveBundle} from '../src/serve-bundle.mjs';
+import {verifyOfflineDocument} from '../scripts/sdl-offline-document.mjs';
 
 test('serve CLI dispatch prints a live loopback URL and exits cleanly on SIGTERM', {timeout: 10000}, async t => {
     const directory = await mkdtemp(join(tmpdir(), 'crisp-serve-cli-'));
@@ -71,4 +72,22 @@ test('offline server refuses invalid ports and directories', async t => {
     t.after(() => rm(directory, {recursive: true, force: true}));
     for (const port of [-1, 65536, 1.5, NaN]) await assert.rejects(serveBundle(directory, {port}), /port/);
     await assert.rejects(serveBundle(directory, {port: 0}), /must be a file/);
+});
+
+test('offline SDL requires one actual GET and one committed main document across WebKit notifications', () => {
+    const url = 'http://127.0.0.1:1234/';
+    const received = {method: 'GET', path: '/'};
+    const request = {url, method: 'GET', type: 'document', mainNavigation: true, loading: true};
+    const observation = {received: [received], navigations: [url], requests: [request]};
+    const swapped = {...observation, requests: [request, {...request}]};
+    for (const engine of ['chromium', 'firefox', 'webkit']) verifyOfflineDocument(observation, url, engine);
+    verifyOfflineDocument(swapped, url, 'webkit');
+    for (const engine of ['chromium', 'firefox'])
+        assert.throws(() => verifyOfflineDocument(swapped, url, engine));
+    for (const invalid of [
+        {received: []}, {received: [received, received]}, {received: [{method: 'HEAD', path: '/'}]},
+        {navigations: []}, {navigations: [url, url]}, {requests: []}, {requests: [request, request, request]},
+        ...[{loading: false}, {url: url + 'asset'}, {method: 'POST'}, {type: 'fetch'}, {mainNavigation: false}]
+            .map(change => ({requests: [request, {...request, ...change}]}))
+    ]) assert.throws(() => verifyOfflineDocument({...swapped, ...invalid}, url, 'webkit'));
 });

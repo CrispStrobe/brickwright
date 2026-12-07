@@ -136,6 +136,40 @@ try {
     assert.equal((await editor.innerText()).trim(), source.replace('FLAG', 'RECOVERY'));
     assert.equal(await page.getByTestId('bw-device-select').inputValue(), '');
     if (model === 'em22') {
+        const manifest = await page.request.get(new URL('static/ack-wasm-cpm/manifest.json', url).href);
+        assert.ok(manifest.ok());
+        const em22Targets = (await manifest.json()).capabilities.externalEm?.models?.em22?.targets || [];
+        const cpmProfile = 'bw-cowgol-in-app-em22-cpm';
+        if (em22Targets.includes('cpm')) {
+            await profile.selectOption(cpmProfile);
+            await page.getByTestId('bw-code-examples-trigger').click();
+            await examples.locator('[data-catalog=ready]').waitFor();
+            assert.equal(await examples.getByTestId('bw-catalog-item').count(), 22);
+            const greeting = examples.getByRole('button', {name: 'Say hello', exact: true});
+            assert.equal(await greeting.getAttribute('aria-expanded'), null);
+            await greeting.click();
+            assert.equal(await profile.inputValue(), cpmProfile);
+            const readListing = async () => (await editor.locator('.cm-line').allTextContents()).join('\n').trim();
+            const listing = await readListing();
+            assert.match(listing, /Hello from Cowgol/);
+            await run.click();
+            await terminal.filter({hasText: 'Hello from Cowgol'}).waitFor();
+            const marker = 'Cowgol CP/M green flag';
+            await page.getByRole('img', {name: 'Stop', exact: true}).click();
+            const edited = listing.replace('Hello from Cowgol', marker);
+            await typeIntoEditor(page, edited);
+            await page.getByTitle('Go', {exact: true}).click();
+            const rerun = terminal.filter({hasText: marker});
+            await rerun.waitFor();
+            assert.ok(!(await rerun.innerText()).includes('Hello from Cowgol'));
+            assert.equal(await profile.inputValue(), cpmProfile);
+            assert.equal(await readListing(), edited);
+            assert.equal(await page.getByTestId('bw-device-select').inputValue(), '');
+            console.log('PASS Cowgol EM22 CP/M gallery, Code Run, Stop and edited green-flag run offline');
+        } else {
+            assert.equal(await profile.locator(`option[value="${cpmProfile}"]`).count(), 0);
+        }
+
         const bootProfile = 'bw-cowgol-in-app-em22-pc86';
         await profile.selectOption(bootProfile);
         await page.getByTestId('bw-code-examples-trigger').click();
@@ -164,11 +198,8 @@ try {
         assert.equal(await page.getByTestId('bw-device-select').inputValue(), '');
         console.log('PASS Cowgol PC/XT gallery, Code Run and green flag attachment offline');
 
-        const manifest = await page.request.get(new URL('static/ack-wasm-cpm/manifest.json', url).href);
-        assert.ok(manifest.ok());
-        const dosAvailable = (await manifest.json()).capabilities.externalEm?.models?.em22?.targets?.includes('msdos86');
         const dosProfile = 'bw-cowgol-in-app-em22-msdos86';
-        if (dosAvailable) {
+        if (em22Targets.includes('msdos86')) {
             await profile.selectOption(dosProfile);
             await page.getByTestId('bw-code-examples-trigger').click();
             await examples.locator('[data-catalog=ready]').waitFor();

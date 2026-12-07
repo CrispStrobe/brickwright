@@ -1,0 +1,16 @@
+✔ native BBCSDL and compiled: two queued close events nest and carry WM_CLOSE (8274.003041ms)
+ℹ {"stdout":"0,0,0\r\n<16,0,0<16,0,0>>\r\nend\r\n","requests":[[23,2,1],[24],[6,77],[24],[24],[24],[6,150],[24]]}
+✔ native BBCSDL and compiled: ON CLOSE LOCAL is restored at ENDPROC (11705.231541ms)
+ℹ {"stdout":"inner|outer\r\n","requests":[[23,2,1],[24],[23,2,2],[24],[6,77],[24],[24],[6,150],[24],[23,2,1],[24],[6,77],[24],[24],[6,150],[24]]}
+✔ native BBCSDL and compiled: QUIT inside a close handler ends the program (5479.327125ms)
+ℹ {"stdout":"bye\r\n","requests":[[23,2,1],[24],[6,77],[24],[24]]}
+✔ native BBCSDL and compiled: ON TIME from the real timer, then OFF (4961.79775ms)
+ℹ {"stdout":"2,275,0,0\r\n2\r\n","requests":[[23,1,1],[24],[24],[24],[24],[24],[24],[24],[24],[24],[24],[24],[24],[24],[24],[24],[24],[24],[24],[24],[24],[24],[24],[24],[24],[24],[24],[24],[24],[24],[24],[23,1,0],[24],[6,60]]}
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 30669.624958

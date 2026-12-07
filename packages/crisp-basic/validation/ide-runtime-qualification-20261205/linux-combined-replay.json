@@ -1,0 +1,194 @@
+{
+  "host": {
+    "platform": "linux",
+    "architecture": "x64",
+    "node": "v24.22.3"
+  },
+  "compiler": {
+    "integratedRevision": "ce85784be49af525a2295563e36aa61e61e69fac",
+    "integratedTree": "e3ca7354a12dc34fb6ea48e169a1763515b31e6e",
+    "srcGitTree": "768274ed58925d8d6cee2c2f52602c716788af1f",
+    "compilerGitTree": "1801732f66510ecf4ad4d0dd473a0f1e0b5eb65d"
+  },
+  "verifier": {
+    "scriptSha256": "aaa3489b8b46d12e8cee18eecb72de8e399faa5e01cf7583ad749e678dbc6067",
+    "fixtureGeneratorSha256": "b0eb16beecc1cd824884ff3e120d2b94487f8a24ad7dd49589f11d88374795d0",
+    "builderSha256": "0aaf8b5d5a2b679c42e71c18406efaa5fbc4ec762d33f3a32f59dd3bc2335cfe"
+  },
+  "upstream": {
+    "repository": "https://github.com/rtrussell/BBCSDL.git",
+    "commit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f"
+  },
+  "libraryLockSha256": "f0f961acbbbbcdbee4619a3e88e9d4bfdd45405712194f3a6d4ab877ab0eb6a9",
+  "staticImportSha256": {
+    "lib/dlglib.bbc": "75a24ca57533dd10f571501cb4f5bed5d5f19ca4d132eb294923ab1fda40d4f3",
+    "lib/fnusing.bbc": "d5409626453ff2eed5c4492eb3afcb90a97fcb09e21aadcd39090679d3ccb85a",
+    "lib/script.bbc": "ce2643c6a46c03421dfe4e5e0e420632dbf250ae4c159e20760a28ccc3b407c8",
+    "lib/sortlib.bbc": "e45ca1d66650025559ad24be27d1f4191d4bdaff4bfe51ae4a67a8fccb7bb7e5",
+    "lib/stringlib.bbc": "346bba8dea9d3c37052d93439de29c6f4c61c500d4b058b19e731750824e8300",
+    "lib/utf8lib.bbc": "a7fe99d7e704997d3453556ff5a2cb0ce1e77716b8f02aca1d8d767f1a020431"
+  },
+  "audit": {
+    "command": "node scripts/audit-ide.mjs --upstream BBCSDL_CHECKOUT",
+    "outputSha256": "3c18d27e6c5c43809212b6e8cce7abe9eb4dd56fd28e067deb6f3bd4f8d1aa68",
+    "catalogTargets": [
+      "native",
+      "pico",
+      "arduino-uno",
+      "arduino-nano",
+      "arduino-mega",
+      "atmega168p",
+      "wasm32-wasi",
+      "wasm32-brickwright",
+      "microbit-v2",
+      "esp8266",
+      "stm32",
+      "pybadge",
+      "esp32",
+      "esp32-c3",
+      "esp32-s3",
+      "rp2040-sram",
+      "riscv32",
+      "lx386",
+      "lxthumb2",
+      "lxppc",
+      "lx68k",
+      "cpm8080",
+      "cpmz80",
+      "msdos",
+      "unixv7",
+      "eater6502",
+      "kim1",
+      "bbct",
+      "bbctiny",
+      "bbct6502",
+      "stc89c52rc",
+      "ataritos",
+      "amigacpm",
+      "fuzix6303",
+      "em44",
+      "em22",
+      "bk10dx",
+      "zx-spectrum-rom"
+    ],
+    "programs": 2,
+    "routesPerProgram": 39,
+    "attempts": 78,
+    "emittedC": 2,
+    "refused": 76
+  },
+  "toolchain": "gcc (Debian 14.2.0-19) 14.2.0",
+  "initialBuildAttempts": {
+    "SDLIDE": "Shared /tmp ran out of space while writing assembly. Rebuilt with the workspace as TMPDIR.",
+    "touchide": "cc1 was killed during the original build. Rebuilt after SDLIDE finished linking."
+  },
+  "programs": [
+    {
+      "path": "examples/tools/SDLIDE.bbc",
+      "sourceSha256": "9544c4d7e03d287c3c01914ec1b1404bff39eb5bdafdfc9892cddf92ddcb56dc",
+      "staticImports": [
+        "lib/fnusing.bbc",
+        "lib/stringlib.bbc",
+        "lib/sortlib.bbc",
+        "lib/dlglib.bbc",
+        "lib/script.bbc",
+        "lib/utf8lib.bbc"
+      ],
+      "unchangedAudit": {
+        "target": "native",
+        "numericProfile": "native-bbcsdl",
+        "cBytes": 11119310,
+        "cSha256": "f36420a85b8e28114647d819a89f3017be35badd3a3a3d174f9e425e695e43d7",
+        "refusedRoutes": 38,
+        "firstRefusalOnAllOtherRoutes": {
+          "code": "unsupported-memory-profile",
+          "line": 17,
+          "column": 1
+        }
+      },
+      "optimizedInteractivelyTestedBuild": {
+        "sourceAdjustments": [
+          "suspend SDLIDE timer while its handler is running",
+          "measure plain menu labels with the SDL graphics font and reuse unchanged menu frames",
+          "read the original LF-delimited keyword database"
+        ],
+        "compiledSourceSha256": "4622b62937dba455cd39c63c61a972577fc4c95bc25687390c48031816f80c05",
+        "command": "gcc -std=c99 -Os -ffunction-sections -fdata-sections SDLIDE.c -Wl,--gc-sections -lm -o SDLIDE",
+        "status": 0,
+        "warningCount": 0,
+        "cBytes": 11164053,
+        "cSha256": "e0481d20f242077214fb0e8479a461d1709bffc84f9b26a2ae8de262f91c336e",
+        "binaryBytes": 3387120,
+        "binarySha256": "9ab9d5043d95f741251a8b5194ff151547d24f256bcfd2b11678c953657f8d0f"
+      }
+    },
+    {
+      "path": "examples/tools/touchide.bbc",
+      "sourceSha256": "f9b65fb3e93d5fb468de7a7ac5d872de9a1d39ffbce1dbdfd3fba1f74c065fa3",
+      "staticImports": [
+        "lib/sortlib.bbc",
+        "lib/stringlib.bbc"
+      ],
+      "unchangedAudit": {
+        "target": "native",
+        "numericProfile": "native-bbcsdl",
+        "cBytes": 4099913,
+        "cSha256": "7017adb4420098c5deb742dbf904311412c7e955cf720262651237d54cc5de38",
+        "refusedRoutes": 38,
+        "firstRefusalOnAllOtherRoutes": {
+          "code": "unsupported-sys-call",
+          "line": 9,
+          "column": 4
+        }
+      },
+      "optimizedInteractivelyTestedBuild": {
+        "sourceAdjustments": [
+          "TouchIDE starter records from the locked binary",
+          "Linux x64 TouchIDE directory type/name sort via the bounded compiled @fn%(14)"
+        ],
+        "compiledSourceSha256": "8411e825efe97f32b6ede3964efe436a48b4f6a568353ba2c7106e1c2acc986b",
+        "command": "gcc -std=c99 -Os -ffunction-sections -fdata-sections touchide.c -Wl,--gc-sections -lm -o touchide",
+        "status": 0,
+        "warningCount": 0,
+        "cBytes": 4222174,
+        "cSha256": "cb0c26c4ab23175617010b4ade9c0b496bbff202c6efcf7b9eb1c1dc39df599a",
+        "binaryBytes": 1176088,
+        "binarySha256": "9770953f3d7de46ceaaadb72a8a45a75333a49bd6b5603cbfc7729b2bef5be7a"
+      }
+    }
+  ],
+  "renderer": {
+    "bbcsdlSha256": "e45ea3e0ba8ea00c03f8b5c1bebc4dffbb9ae0c355bc3ff230c9e752c9ca2851",
+    "stagedManifestSha256": "1ef856e25119932b5b0ee5d1244f780c9c8a628ea4a99f97cc29bf28460d3489",
+    "driver": "SDL dummy video driver, software rendering"
+  },
+  "interactions": {
+    "SDLIDE-edit-run": {
+      "exitCode": 0,
+      "chained": null,
+      "savedFile": {
+        "bytes": 233,
+        "sha256": "84ef65ba35cb94195fc8d0a4444709e3a980f45d32d9d1d20ae71c1143e912c4"
+      },
+      "bmpSha256": "a549acab8c38cb9edbf3b7ff59e13cf3795a4fc0c0cac38eb286863d2abc11dd"
+    },
+    "TouchIDE-edit-chain": {
+      "exitCode": 0,
+      "chained": {
+        "exitCode": 7,
+        "signal": null
+      },
+      "savedFile": {
+        "bytes": 233,
+        "sha256": "84ef65ba35cb94195fc8d0a4444709e3a980f45d32d9d1d20ae71c1143e912c4"
+      },
+      "bmpSha256": "a549acab8c38cb9edbf3b7ff59e13cf3795a4fc0c0cac38eb286863d2abc11dd"
+    },
+    "TouchIDE-new": {
+      "createdFile": {
+        "bytes": 107,
+        "sha256": "900ea39045f81ed632a3447bb90b609d8c6fb22c2f56671723f5ad3445c1dfca"
+      }
+    }
+  }
+}

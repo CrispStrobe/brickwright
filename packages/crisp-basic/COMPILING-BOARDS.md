@@ -76,6 +76,13 @@ Decimal literals and `VAL` use the common runtime's BBC numeric conversion
 rules. They do not silently substitute libc's differently rounded `strtod`.
 Successful output and known numeric-overflow behavior are checked separately.
 
+AVR firmware builds enable linker relaxation. The compiler includes general
+exponentiation on AVR when a program uses it, including `^=`, whole-array
+assignments and numeric DATA expressions. With the qualified AVR toolchain,
+`return-parameters.bas` occupies 28,232 bytes of flash and 1,036 bytes of
+static SRAM on both Uno and Nano. The `arrays.bas` image occupies 30,306
+bytes of flash against the Nano's 30,720-byte application limit.
+
 The link gate limits application flash to 32,256 bytes and static SRAM to
 1,536 bytes, reserving 512 bytes for stack/working storage. This is a static
 capacity gate, not a bound on every possible allocation or recursive call.

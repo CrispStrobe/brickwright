@@ -33,6 +33,10 @@ const p5Stage = path.resolve(__dirname, 'static/pascal-p5');
 const p5Id = existsSync(p5Stage) ? readFileSync(path.join(p5Stage, 'package-id.txt'), 'utf8').trim() : null;
 if (p5Id !== null && !/^[0-9a-f]{64}$/.test(p5Id)) throw new Error('Invalid staged Pascal-P5 package ID');
 const p5AssetPath = p5Id ? `static/pascal-p5/${p5Id}/` : null;
+// The offline Pascual translator is admitted by scripts/package-pascual-translator.mjs.
+// Its members keep their pinned bytes; the Code tab refuses any other package.
+const pascualTranslatorPath = existsSync(path.resolve(__dirname, 'static/pascual-translator/identity.json')) ?
+    'static/pascual-translator/' : null;
 
 const reactProfiling = process.env.BW_REACT_PROFILE === '1';
 const remoteCodePolicy = process.env.BW_REMOTE_CODE_POLICY || 'allow';
@@ -71,8 +75,11 @@ const preserveProofAssetInfo = ({filename}) =>
         filename.replace(/\\/g, '/').startsWith('static/crispbasic-compiler/') ||
         filename.replace(/\\/g, '/').startsWith('static/crispbasic-sdl/') ||
         filename.replace(/\\/g, '/').startsWith('static/ack-wasm-cpm/') ||
+        filename.replace(/\\/g, '/').startsWith('static/ack-circuit/') ||
         filename.replace(/\\/g, '/').startsWith('static/pico-logo/') ||
+        filename.replace(/\\/g, '/').startsWith('static/crisplogo-compiler/') ||
         filename.replace(/\\/g, '/').startsWith('static/pascal-p5/') ||
+        filename.replace(/\\/g, '/').startsWith('static/pascual-translator/') ||
         filename.replace(/\\/g, '/').startsWith('static/ack-em22/') ||
         filename.replace(/\\/g, '/').startsWith('static/ack-emvm/') ||
         filename.replace(/\\/g, '/').startsWith('static/sqlite-in-app/') ||
@@ -283,6 +290,7 @@ const baseConfig = new ScratchWebpackConfigBuilder(
     }))
     .addPlugin(new webpack.DefinePlugin({
         'process.env.BW_PASCAL_P5_PATH': JSON.stringify(p5AssetPath),
+        'process.env.BW_PASCUAL_TRANSLATOR_PATH': JSON.stringify(pascualTranslatorPath),
         // Brickwright: stamp the build so a running page can say which commit it is. Without
         // this there is no way to tell a stale tab from a deployed regression except by
         // comparing bundle hashes against the repo by hand, which is not something a user can
@@ -334,7 +342,24 @@ const baseConfig = new ScratchWebpackConfigBuilder(
             null : process.env.BW_COWGOL_APPLICATION_ENDPOINT || null),
         'process.env.BW_COWGOL_HOSTED_TARGETS': JSON.stringify(process.env.BW_COWGOL_HOSTED_TARGETS ??
             'dos,riscv32,eater6502,atmega328p,arduino-nano,atmega168p'),
+        'process.env.BW_CRISPBASIC_PYBADGE_ENDPOINT': JSON.stringify(
+            ['labwired_wasm.js', 'labwired_wasm_bg.wasm', 'samd-no-asf-profile.json'].every(asset =>
+                existsSync(path.join(__dirname, 'static/labwired', asset))) ? process.env.BW_CRISPBASIC_PYBADGE_ENDPOINT || null : null),
+        'process.env.BW_CRISPBASIC_ESP8266_ENDPOINT': JSON.stringify(distributionPolicy.executableToolchains === 'deny' ?
+            null : process.env.BW_CRISPBASIC_ESP8266_ENDPOINT || null),
+        'process.env.BW_CRISPBASIC_AVR_BOARD_ENDPOINT': JSON.stringify(distributionPolicy.executableToolchains === 'deny' ?
+            null : process.env.BW_CRISPBASIC_AVR_BOARD_ENDPOINT || null),
         'process.env.BW_CRISPBASIC_AVR_ENDPOINT': JSON.stringify(process.env.BW_CRISPBASIC_AVR_ENDPOINT || null),
+        'process.env.BW_CRISPBASIC_CALLIOPE_ENDPOINT': JSON.stringify(distributionPolicy.executableToolchains === 'deny' ||
+            !['labwired_wasm.js', 'labwired_wasm_bg.wasm'].every(asset =>
+                existsSync(path.join(__dirname, 'static/labwired', asset))) ? null :
+                process.env.BW_CRISPBASIC_CALLIOPE_ENDPOINT || null),
+        'process.env.BW_CRISPBASIC_MICROBIT_ENDPOINT': JSON.stringify(distributionPolicy.executableToolchains === 'deny' ?
+            null : process.env.BW_CRISPBASIC_MICROBIT_ENDPOINT || null),
+        'process.env.BW_CRISPBASIC_KIM1_ENDPOINT': JSON.stringify(distributionPolicy.executableToolchains === 'deny' ?
+            null : process.env.BW_CRISPBASIC_KIM1_ENDPOINT || null),
+        'process.env.BW_MICROBIT_BASIC_SIMULATOR': JSON.stringify(['labwired_wasm.js', 'labwired_wasm_bg.wasm']
+            .every(asset => existsSync(path.join(__dirname, 'static/labwired', asset)))),
         'process.env.BW_ACK_COMPILE_ENDPOINT': JSON.stringify(process.env.BW_ACK_COMPILE_ENDPOINT || null),
         'process.env.BW_ACK_COMPILE_PROFILES': JSON.stringify(process.env.BW_ACK_COMPILE_PROFILES || ''),
         // Optional separately distributed GPL linkers, gated by an explicit opt-in.

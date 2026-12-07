@@ -1,0 +1,49 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @crispstrobe/crispbasic@0.1.0-dev.8 build:sdl:native
+> node scripts/build-sdl-native.mjs
+
+In file included from /tmp/crispbasic-ide-277b7cef9193/.build/ide-sdl-prefix/include/SDL2/SDL.h:34,
+                 from /tmp/crispbasic-ide-721059a4/.build/sdl/native/linux-x64/include/SDL2_gfxPrimitives.h:40,
+                 from /tmp/crispbasic-ide-721059a4/.build/sdl/native/linux-x64/src/bbcsdl.c:19:
+/tmp/crispbasic-ide-721059a4/.build/sdl/native/linux-x64/src/bbcsdl.c: In function ‘maintick’:
+/tmp/crispbasic-ide-277b7cef9193/.build/ide-sdl-prefix/include/SDL2/SDL_atomic.h:344:54: warning: value computed is not used [-Wunused-value]
+  344 | #define SDL_AtomicDecRef(a)    (SDL_AtomicAdd(a, -1) == 1)
+      |                                ~~~~~~~~~~~~~~~~~~~~~~^~~~~
+/tmp/crispbasic-ide-721059a4/.build/sdl/native/linux-x64/src/bbcsdl.c:1271:25: note: in expansion of macro ‘SDL_AtomicDecRef’
+ 1271 |                         SDL_AtomicDecRef ((SDL_atomic_t*) &nUserEv) ;
+      |                         ^~~~~~~~~~~~~~~~
+node:internal/child_process:1191
+    result.error = new ErrnoException(result.error, 'spawnSync ' + options.file);
+                   ^
+
+<ref *1> Error: spawnSync nasm ENOENT
+    at Object.spawnSync (node:internal/child_process:1191:20)
+    at spawnSync (node:child_process:929:24)
+    at execFileSync (node:child_process:972:15)
+    at run (file:///tmp/crispbasic-ide-721059a4/scripts/build-sdl-native.mjs:32:46)
+    at file:///tmp/crispbasic-ide-721059a4/scripts/build-sdl-native.mjs:60:18
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  errno: -2,
+  code: 'ENOENT',
+  syscall: 'spawnSync nasm',
+  path: 'nasm',
+  spawnargs: [
+    '-f',
+    'elf64',
+    '/tmp/crispbasic-ide-721059a4/.build/sdl/native/linux-x64/src/bbdata_x86_64.nas',
+    '-o',
+    '/tmp/crispbasic-ide-721059a4/.build/sdl/native/linux-x64/bbdata.o'
+  ],
+  error: [Circular *1],
+  status: null,
+  signal: null,
+  output: null,
+  pid: 0,
+  stdout: undefined,
+  stderr: undefined
+}
+
+Node.js v24.22.3

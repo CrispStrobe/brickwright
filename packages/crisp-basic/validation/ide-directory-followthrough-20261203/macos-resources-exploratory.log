@@ -1,0 +1,22 @@
+✔ full SDL targets distinguish native packages from the headless interpreter catalog (3.169091ms)
+✔ Windows resources reject device aliases, streams and normalization collisions (0.878751ms)
+✔ Windows desktop tools follow LLVM-MinGW and GNU compiler paths without a shell (1.583709ms)
+✔ Windows ARM64 host patch refuses upstream drift and isolates the SYS register-bank change (1.725091ms)
+✔ macOS signing defaults to deterministic ad-hoc and requires an explicit Developer ID for notarization (1.615919ms)
+✔ macOS signing requests fail before writing on unsupported hosts or incompatible packs (27.725143ms)
+✔ stored app ZIP has independent CRC anchor and executable POSIX mode (1.031855ms)
+✔ macos-x64 packages a relocatable app and seals its resources on macOS (70.317711ms)
+✔ macos-arm64 packages a relocatable app and seals its resources on macOS (64.118281ms)
+✔ windows-x64 package preserves complete PE launcher and its exact binary resources (13.330785ms)
+✔ windows-arm64 package preserves complete PE launcher and its exact binary resources (10.142757ms)
+✔ desktop packs refuse altered launchers and incomplete static dependencies before output (9.573735ms)
+✔ desktop pack rejects case-folding resource aliases before writing a package (9.912476ms)
+✔ macOS enables Objective-C before configuring static SDL dependencies (1.041954ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 458.907185

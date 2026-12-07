@@ -5,6 +5,10 @@ import {CompileError, compileSource} from '../src/compiler/index.mjs';
 import {build, execute, workspace} from './compiler-regression-helpers.mjs';
 import {structDimCases, structDimAllocationCases, structLayoutCallRefusals} from './compiler-struct-dim-cases.mjs';
 import {structArgumentCases} from './compiler-struct-argument-cases.mjs';
+import {numericStructCases, numericStructNativeCases, numericStructLexicalCases,
+    numericStructLexicalNativeCases, numericDataStructRefusals} from './compiler-struct-numeric-cases.mjs';
+import {lookupStructCases} from './compiler-struct-lookup-cases.mjs';
+import {bindingStructCases} from './compiler-struct-binding-cases.mjs';
 
 export const structCases = [
     {
@@ -278,7 +282,8 @@ export const structArrayArgumentCases = [
 ];
 
 export function registerCompilerStructs({name, createSession, numericProfile = 'native-bbcsdl'}) {
-    for (const fixture of [...structCases, ...structDimCases, ...structDimAllocationCases, ...structArrayQueryCases,
+    for (const fixture of [...structCases, ...numericStructCases, ...numericStructLexicalCases, ...lookupStructCases, ...bindingStructCases,
+        ...(numericProfile === 'native-bbcsdl' ? [...numericStructNativeCases, ...numericStructLexicalNativeCases] : []), ...structDimCases, ...structDimAllocationCases, ...structArrayQueryCases,
         ...structArrayArgumentCases, ...structArgumentCases]) {
         test(`compiler structs / BBCSDL ${name}: ${fixture.name}`, async t => {
             const session = createSession();
@@ -291,6 +296,19 @@ export function registerCompilerStructs({name, createSession, numericProfile = '
             assert.equal(compiled.status, 0, compiled.stderr.toString());
             assert.deepEqual(compiled.stdout, Buffer.from(reference.output));
             assert.equal(compiled.stderr.length, 0);
+        });
+    }
+    for (const fixture of numericDataStructRefusals) {
+        test(`compiler numeric DATA structure refusal / BBCSDL ${name}: ${fixture.name}`, async t => {
+            const session = createSession();
+            t.after(() => session.dispose());
+            const reference = await session.run(fixture.source, {filename: 'struct-data.bas'});
+            assert.equal(reference.status, 'completed', JSON.stringify(reference));
+            assert.deepEqual(Buffer.from(reference.output), Buffer.from(fixture.output, 'latin1'));
+            assert.throws(() => compileSource(fixture.source, {numericProfile, filename: 'struct-data.bas'}), error =>
+                error instanceof CompileError && error.code === 'forbidden-feature' &&
+                    error.filename === 'struct-data.bas' && error.line === fixture.source.trimEnd().split('\n').length &&
+                    error.column === 6);
         });
     }
     for (const fixture of structArrayQueryRefusals) {

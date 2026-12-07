@@ -1,0 +1,119 @@
+{
+  "commit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+  "cc": "gcc",
+  "ccVersion": "gcc (Debian 14.2.0-19) 14.2.0",
+  "platform": "linux",
+  "arch": "x64",
+  "programs": [
+    {
+      "path": "examples/tools/SDLIDE.bbc",
+      "sourceSha256": "9544c4d7e03d287c3c01914ec1b1404bff39eb5bdafdfc9892cddf92ddcb56dc",
+      "cBytes": 11164053,
+      "cSha256": "e0481d20f242077214fb0e8479a461d1709bffc84f9b26a2ae8de262f91c336e",
+      "libraries": [
+        "lib/fnusing.bbc",
+        "lib/stringlib.bbc",
+        "lib/sortlib.bbc",
+        "lib/dlglib.bbc",
+        "lib/script.bbc",
+        "lib/utf8lib.bbc"
+      ],
+      "generateMs": 1926,
+      "command": "gcc -std=c99 -Os -ffunction-sections -fdata-sections SDLIDE.c -Wl,--gc-sections -lm -o SDLIDE",
+      "buildMs": 78375,
+      "status": 0,
+      "warningCount": 0,
+      "sourceAdjustments": [
+        "suspend SDLIDE timer while its handler is running",
+        "measure plain menu labels with the SDL graphics font and reuse unchanged menu frames",
+        "read the original LF-delimited keyword database"
+      ],
+      "compiledSourceSha256": "4622b62937dba455cd39c63c61a972577fc4c95bc25687390c48031816f80c05",
+      "warningKinds": [],
+      "binaryBytes": 3387120,
+      "binarySha256": "9ab9d5043d95f741251a8b5194ff151547d24f256bcfd2b11678c953657f8d0f",
+      "abi": {
+        "format": "elf64",
+        "architecture": "x64",
+        "machine": 62,
+        "byteOrder": "LE",
+        "elfType": 3,
+        "entryPoint": "0x8540"
+      },
+      "companions": [
+        {
+          "path": "SDLIDE.bmp",
+          "sha256": "d684639df417681aff22a52372686df121a8f4fadd64d99a68e12a4e2df21315"
+        },
+        {
+          "path": "SDLIDEdark.bmp",
+          "sha256": "51bbd82070b3a3f95b07b2e44939a195c72e178ef3a26793ef12fdfe45d7756f"
+        },
+        {
+          "path": "profiler.bbc",
+          "sha256": "799dbeaa6fc7455b145c3a4c85b1e6cad8c1908e16a37e9fc27c810f00c13b43"
+        },
+        {
+          "path": "listvars.bbc",
+          "sha256": "5f2d0f03fd886d507ecb7c97696f7b67bc7ffcb75b090e1e953e6c0147131494"
+        },
+        {
+          "path": "crossref.bbc",
+          "sha256": "abd8b38db60de815213cdb966cef65abc315f7f1f2fff8a672817041411ca0a4"
+        },
+        {
+          "path": "searchin.bbc",
+          "sha256": "15a58178bff969e22d441563c2828f49dd9bcce2b4ba72d2ab83d85bf604cd5b"
+        },
+        {
+          "path": "memmon.bbc",
+          "sha256": "25a4231202a89bc891f2a546d8446312bf67063aa7ea52215723e000a7d7451c"
+        },
+        {
+          "path": "macrorec.bbc",
+          "sha256": "3233410f738fab7d19303ff8cc684cadc4668dec8fc2d6e1bb7ad56caf9a313b"
+        },
+        {
+          "path": "addconst.bbc",
+          "sha256": "692dfa99c4cd8897d8a7e0a61412198c8120b48fb18ba3614126b4a4cda3d17d"
+        },
+        {
+          "path": "versinfo.bbc",
+          "sha256": "c29b76b63c5d6879198718f5e24ecc836daef6eeaef79b4418412ea0790c27f7"
+        }
+      ]
+    },
+    {
+      "path": "examples/tools/touchide.bbc",
+      "sourceSha256": "f9b65fb3e93d5fb468de7a7ac5d872de9a1d39ffbce1dbdfd3fba1f74c065fa3",
+      "cBytes": 4222174,
+      "cSha256": "cb0c26c4ab23175617010b4ade9c0b496bbff202c6efcf7b9eb1c1dc39df599a",
+      "libraries": [
+        "lib/sortlib.bbc",
+        "lib/stringlib.bbc"
+      ],
+      "generateMs": 567,
+      "command": "gcc -std=c99 -Os -ffunction-sections -fdata-sections touchide.c -Wl,--gc-sections -lm -o touchide",
+      "buildMs": 25778,
+      "status": 0,
+      "warningCount": 0,
+      "sourceAdjustments": [
+        "TouchIDE starter records from the locked binary",
+        "Linux x64 TouchIDE directory type/name sort via the bounded compiled @fn%(14)"
+      ],
+      "compiledSourceSha256": "8411e825efe97f32b6ede3964efe436a48b4f6a568353ba2c7106e1c2acc986b",
+      "starterSha256": "900ea39045f81ed632a3447bb90b609d8c6fb22c2f56671723f5ad3445c1dfca",
+      "warningKinds": [],
+      "binaryBytes": 1176088,
+      "binarySha256": "9770953f3d7de46ceaaadb72a8a45a75333a49bd6b5603cbfc7729b2bef5be7a",
+      "abi": {
+        "format": "elf64",
+        "architecture": "x64",
+        "machine": 62,
+        "byteOrder": "LE",
+        "elfType": 3,
+        "entryPoint": "0x5540"
+      }
+    }
+  ]
+}

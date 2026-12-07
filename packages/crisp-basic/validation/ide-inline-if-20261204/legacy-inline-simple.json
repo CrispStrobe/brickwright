@@ -1,0 +1,23 @@
+{
+  "fixture": {
+    "id": "legacy-inline-simple",
+    "name": "original general-continuation refusal now has exact inline output",
+    "source": "IF 1+\\\n\\0 PRINT \"yes\"\nEND\n",
+    "output": "yes\r\n",
+    "compact": true
+  },
+  "results": [
+    {
+      "name": "native",
+      "source": "IF 1+\\\n\\0 PRINT \"yes\"\nEND\n",
+      "output": "yes\r\n",
+      "status": "completed"
+    },
+    {
+      "name": "wasm",
+      "source": "IF 1+\\\n\\0 PRINT \"yes\"\nEND\n",
+      "output": "yes\r\n",
+      "status": "completed"
+    }
+  ]
+}

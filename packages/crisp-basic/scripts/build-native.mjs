@@ -17,10 +17,17 @@ const output = cross ? join(build, 'targets', target.name) : build;
 const checkout = process.env.CRISP_BASIC_UPSTREAM ? resolve(process.env.CRISP_BASIC_UPSTREAM) : join(build, 'BBCSDL');
 const lock = JSON.parse(readFileSync(join(root, 'upstream.lock.json'), 'utf8')).bbcSDL;
 const executable = value => value.includes('/') ? resolve(value) : value;
-const cc = executable(process.env.CC || 'gcc');
+const cc = executable(process.env.CC || (target.platform === 'darwin' ? 'cc' : 'gcc'));
 const nasm = executable(process.env.NASM || 'nasm');
 const {architecture} = target;
-if (process.platform !== 'linux') throw new Error('The native builder currently requires a Linux build host.');
+// Linux targets need a Linux host (GNU toolchain, optional cross compiler).
+// macos-arm64 is built natively with Apple clang; it is not cross-compiled.
+if (target.platform === 'linux' && process.platform !== 'linux') {
+    throw new Error('Linux native targets require a Linux build host; on macOS arm64 build macos-arm64.');
+}
+if (target.platform === 'darwin' && process.platform !== 'darwin') {
+    throw new Error('The macos-arm64 native target requires a macOS build host.');
+}
 if (cross && !process.env.CC) throw new Error('Cross-building requires an explicit CC for CRISP_BASIC_TARGET=' + target.name);
 for (const folder of [build, output, work, join(work, 'src'), join(work, 'include'), join(build, 'tmp')]) {
     mkdirSync(folder, {recursive: true});
@@ -52,7 +59,7 @@ for (const file of lock.files) {
     if (actual !== file.sha256) throw new Error('BBCSDL SHA-256 mismatch: ' + file.path);
     const output = join(work, file.path);
     mkdirSync(dirname(output), {recursive: true});
-    writeFileSync(output, patchUpstream(file.path, bytes.toString('utf8')));
+    writeFileSync(output, patchUpstream(file.path, bytes.toString('utf8'), {platform: target.platform}));
 }
 const librariesLock = JSON.parse(readFileSync(join(root, 'native', 'libraries.lock.json'), 'utf8')).bbcSDL;
 if (librariesLock.commit !== lock.commit) throw new Error('BBCSDL library lock commit mismatch.');
@@ -63,8 +70,9 @@ if (lockedLibraries.size !== librariesLock.files.length ||
     JSON.stringify([...lockedLibraries.keys()].sort()) !== JSON.stringify(basicLibraries.slice().sort())) {
     throw new Error('BBCSDL library lock must cover every standard BASIC library exactly once.');
 }
-rmSync(join(build, 'lib'), {recursive: true, force: true});
-mkdirSync(join(build, 'lib'), {recursive: true});
+const libraryOutput = join(output, 'lib');
+rmSync(libraryOutput, {recursive: true, force: true});
+mkdirSync(libraryOutput, {recursive: true});
 for (const libPath of libFiles) {
     const bytes = git(['show', lock.commit + ':' + libPath]);
     if (lockedLibraries.has(libPath)) {
@@ -73,11 +81,11 @@ for (const libPath of libFiles) {
     }
     // Preserve the pinned fonts, databases and documentation alongside the
     // BASIC libraries; adding the library lock must not remove existing assets.
-    const outLib = join(build, libPath);
+    const outLib = join(output, libPath);
     mkdirSync(dirname(outLib), {recursive: true});
     writeFileSync(outLib, bytes);
 }
-writeFileSync(join(build, 'lib', 'BBCSDL-LICENSE.txt'), readFileSync(join(work, 'licence.txt')));
+writeFileSync(join(libraryOutput, 'BBCSDL-LICENSE.txt'), readFileSync(join(work, 'licence.txt')));
 const includes = ['-I', join(work, 'include')];
 const core = ['bbmain', 'bbexec', 'bbeval'];
 const {assemblerSource, dataSource} = target;
@@ -91,7 +99,10 @@ for (const name of [...core, ...host]) {
     // Defining it for bbccon would enable its obsolete soft-float fallback,
     // corrupting subsequent floating arguments when the first is zero.
     if (target.name === 'linux-armv7' && name === 'bbexec') flags.push('-DARMHF');
-    run(cc, ['-Wall', '-Wno-array-bounds', '-Wno-unused-result', ...target.flags, ...includes, ...flags,
+    const darwinFlags = target.platform === 'darwin' ?
+        // Apple clang warns on upstream idioms GCC accepts; keep output readable.
+        ['-Wno-unknown-warning-option', '-Wno-deprecated-declarations'] : [];
+    run(cc, ['-Wall', '-Wno-array-bounds', '-Wno-unused-result', ...darwinFlags, ...target.flags, ...includes, ...flags,
         '-c', join(work, 'src', name + '.c'), '-o', object]);
     objects.push(object);
 }
@@ -108,18 +119,39 @@ const hostObject = join(work, 'crispbasic.o');
 run(cc, ['-Wall', '-Wextra', '-O2', ...target.flags, ...includes, '-c', join(root, 'native', 'crispbasic.c'), '-o', hostObject]);
 objects.push(hostObject);
 const binary = join(output, 'crispbasic-native');
-run(cc, [...target.flags, ...objects, '-ldl', '-lm', '-lrt', '-pthread', '-Wl,-z,noexecstack', '-o', binary]);
+// The darwin receipt names the SDK and OS it was linked against. Apple clang
+// embeds LC_BUILD_VERSION and an ad-hoc code signature, so the hash is a
+// record of this build, not a cross-machine reproducibility claim.
+function darwinToolchain() {
+    const text = (command, args) => {
+        try { return execFileSync(command, args, {env, encoding: 'utf8'}).trim(); } catch { return null; }
+    };
+    return {
+        sdkVersion: text('xcrun', ['--show-sdk-version']),
+        sdkPath: text('xcrun', ['--show-sdk-path']),
+        osVersion: text('sw_vers', ['-productVersion']),
+        deploymentTarget: process.env.MACOSX_DEPLOYMENT_TARGET || null,
+        codeSignature: 'ad-hoc (linker)',
+        reproducible: false
+    };
+}
+// macOS: libdl/libm/pthread live in libSystem and there is no librt; the
+// linker ad-hoc signs arm64 output, as Apple Silicon requires.
+run(cc, [...target.flags, ...objects, ...(target.platform === 'darwin' ?
+    ['-lm'] : ['-ldl', '-lm', '-lrt', '-pthread', '-Wl,-z,noexecstack']), '-o', binary]);
 verifyNativeBinary(readFileSync(binary), target);
 writeFileSync(join(output, 'BBCSDL-LICENSE.txt'), readFileSync(join(work, 'licence.txt')));
 writeFileSync(join(output, 'native-build.json'), JSON.stringify({
     version: 1, backend: 'bbcsdl-native', upstreamCommit: revision,
-    platform: 'linux', architecture, target: target.name,
+    platform: target.platform, architecture, target: target.name,
     buildHost: `${process.platform}-${process.arch}`, crossCompiled: cross,
     compilerFlags: target.flags,
     assemblerSource: `src/${assemblerSource}.c`, dataSource: `src/${dataSource}`,
     compiler: run(cc, ['--version'], {stdio: 'pipe'}).toString().split('\n')[0],
     assembler: target.nasm ? run(nasm, ['--version'], {stdio: 'pipe'}).toString().trim() :
+        target.platform === 'darwin' ? 'Apple assembler via the selected C compiler' :
         'GNU assembly via the selected C compiler',
+    ...(target.platform === 'darwin' ? darwinToolchain() : {}),
     binarySha256: createHash('sha256').update(readFileSync(binary)).digest('hex')
 }, null, 2) + '\n');
 console.log('Built ' + binary);

@@ -1,0 +1,142 @@
+✔ numeric structure members preserve every C99 and compact target boundary (286.067736ms)
+✔ native-bbcsdl: fixed numeric structure anchor: numeric palette array is addressable and zero-initialized (314.018921ms)
+✔ native-bbcsdl: fixed numeric structure anchor: digit-leading scalar and string member names retain literal spelling (228.00583ms)
+✔ native-bbcsdl: fixed numeric structure anchor: duplicate numeric member names retain first-member lookup (300.692223ms)
+✔ native-bbcsdl: fixed numeric structure anchor: nested numeric members and numeric array members compose (280.565352ms)
+✔ native-bbcsdl: fixed numeric structure anchor: structure arrays expose numeric scalar and string-array members (340.579981ms)
+✔ native-bbcsdl: fixed numeric structure anchor: numeric structure copy preserves independent string values (264.822515ms)
+✔ native-bbcsdl: fixed numeric structure anchor: repeated numeric structure DIM retains scalar and string-array values (291.51618ms)
+✔ native-bbcsdl: fixed numeric structure anchor: numeric prototype DIM zero-initializes and explicit copy transfers values (294.723744ms)
+✔ native-bbcsdl: fixed numeric structure anchor: numeric structure reference parameters mutate caller values (313.795444ms)
+✔ native-bbcsdl: fixed numeric structure anchor: numeric LOCAL structure bindings restore caller values (297.746616ms)
+✔ native-bbcsdl: fixed numeric structure anchor: leading zeros distinguish numeric member names (238.792358ms)
+✔ native-bbcsdl: fixed numeric structure anchor: exponent-looking member names are names and remain case-sensitive (245.469839ms)
+✔ native-bbcsdl: fixed numeric structure anchor: numeric members do not change decimal and exponent expressions (356.677682ms)
+✔ native-bbcsdl: fixed numeric structure anchor: numeric nested structure prototypes preserve member lookup (297.034414ms)
+✔ native-bbcsdl: fixed numeric structure anchor: numeric member-array negative bounds preserve Bad DIM and error line (367.630621ms)
+✔ native-bbcsdl: fixed numeric structure anchor: numeric member-array invalid indices preserve Bad subscript and error line (337.621587ms)
+✖ native-bbcsdl: fixed numeric structure anchor: absent numeric members preserve No such variable and error line (261.705301ms)
+✔ native-bbcsdl: fixed numeric structure anchor: renamed numeric member layouts reject repeated DIM (295.02768ms)
+✔ native-bbcsdl: fixed numeric structure anchor: paired continued DIM permits a new numeric field after the comma (269.428269ms)
+✔ native-bbcsdl: fixed numeric structure anchor: DATA READ destinations include numeric member names (205.126878ms)
+✔ native-bbcsdl: fixed numeric structure anchor: numeric members retain byte int32 int64 default float double and string suffixes (259.97774ms)
+✔ binary64: fixed numeric structure anchor: numeric palette array is addressable and zero-initialized (232.987789ms)
+✔ binary64: fixed numeric structure anchor: digit-leading scalar and string member names retain literal spelling (241.821444ms)
+✔ binary64: fixed numeric structure anchor: duplicate numeric member names retain first-member lookup (249.798711ms)
+✔ binary64: fixed numeric structure anchor: nested numeric members and numeric array members compose (262.850373ms)
+✔ binary64: fixed numeric structure anchor: structure arrays expose numeric scalar and string-array members (319.825835ms)
+✔ binary64: fixed numeric structure anchor: numeric structure copy preserves independent string values (295.989899ms)
+✔ binary64: fixed numeric structure anchor: repeated numeric structure DIM retains scalar and string-array values (231.104161ms)
+✔ binary64: fixed numeric structure anchor: numeric prototype DIM zero-initializes and explicit copy transfers values (249.156881ms)
+✔ binary64: fixed numeric structure anchor: numeric structure reference parameters mutate caller values (339.666615ms)
+✔ binary64: fixed numeric structure anchor: numeric LOCAL structure bindings restore caller values (240.250689ms)
+✔ binary64: fixed numeric structure anchor: leading zeros distinguish numeric member names (202.727138ms)
+✔ binary64: fixed numeric structure anchor: exponent-looking member names are names and remain case-sensitive (209.509401ms)
+✔ binary64: fixed numeric structure anchor: numeric members do not change decimal and exponent expressions (333.007132ms)
+✔ binary64: fixed numeric structure anchor: numeric nested structure prototypes preserve member lookup (236.866508ms)
+✔ binary64: fixed numeric structure anchor: numeric member-array negative bounds preserve Bad DIM and error line (239.753473ms)
+✔ binary64: fixed numeric structure anchor: numeric member-array invalid indices preserve Bad subscript and error line (258.471484ms)
+✖ binary64: fixed numeric structure anchor: absent numeric members preserve No such variable and error line (231.231721ms)
+✔ binary64: fixed numeric structure anchor: renamed numeric member layouts reject repeated DIM (270.224284ms)
+✔ binary64: fixed numeric structure anchor: paired continued DIM permits a new numeric field after the comma (247.136781ms)
+✔ binary64: fixed numeric structure anchor: DATA READ destinations include numeric member names (202.406646ms)
+✔ numeric member spelling does not admit reserved keywords or malformed member declarations (14.918807ms)
+✖ numeric names keep unsupported separators and continuation boundaries explicit (0.89411ms)
+✔ new numeric int64 member forms retain an explicit binary64 precision boundary (0.695822ms)
+ℹ tests 45
+ℹ suites 0
+ℹ pass 42
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11673.390518
+
+✖ failing tests:
+
+test at tests/compiler-struct-core.test.mjs:199:37
+✖ native-bbcsdl: fixed numeric structure anchor: absent numeric members preserve No such variable and error line (261.705301ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + Buffer(7) [Uint8Array] [
+  - Buffer(6) [Uint8Array] [
+      50,
+  +   53,
+  +   53,
+  -   54,
+      58,
+      51,
+      13,
+      10
+    ]
+  
+      at TestContext.<anonymous> (file:///home/agent/crispbasic-ide-20261203/tests/compiler-struct-core.test.mjs:210:16)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: <Buffer 32 35 35 3a 33 0d 0a>,
+    expected: <Buffer 32 36 3a 33 0d 0a>,
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests/compiler-struct-core.test.mjs:199:37
+✖ binary64: fixed numeric structure anchor: absent numeric members preserve No such variable and error line (231.231721ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + Buffer(7) [Uint8Array] [
+  - Buffer(6) [Uint8Array] [
+      50,
+  +   53,
+  +   53,
+  -   54,
+      58,
+      51,
+      13,
+      10
+    ]
+  
+      at TestContext.<anonymous> (file:///home/agent/crispbasic-ide-20261203/tests/compiler-struct-core.test.mjs:210:16)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: <Buffer 32 35 35 3a 33 0d 0a>,
+    expected: <Buffer 32 36 3a 33 0d 0a>,
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests/compiler-struct-core.test.mjs:228:1
+✖ numeric names keep unsupported separators and continuation boundaries explicit (0.89411ms)
+  AssertionError [ERR_ASSERTION]: The error is expected to be an instance of "CompileError". Received "SourceError"
+  
+  Error message:
+  
+  numeric-boundary.bas:1: line number must be in 1..65279
+      at TestContext.<anonymous> (file:///home/agent/crispbasic-ide-20261203/tests/compiler-struct-core.test.mjs:237:15)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: SourceError: numeric-boundary.bas:1: line number must be in 1..65279
+        at fail (file:///home/agent/crispbasic-ide-20261203/src/source.mjs:61:15)
+        at file:///home/agent/crispbasic-ide-20261203/src/source.mjs:101:13
+        at Array.map (<anonymous>)
+        at prepareSource (file:///home/agent/crispbasic-ide-20261203/src/source.mjs:86:33)
+        at parseCompilerSource (file:///home/agent/crispbasic-ide-20261203/src/compiler/index.mjs:3903:22)
+        at compileSource (file:///home/agent/crispbasic-ide-20261203/src/compiler/index.mjs:3964:38)
+        at file:///home/agent/crispbasic-ide-20261203/tests/compiler-struct-core.test.mjs:237:28
+        at getActual (node:assert:611:5)
+        at strict.throws (node:assert:759:24)
+        at TestContext.<anonymous> (file:///home/agent/crispbasic-ide-20261203/tests/compiler-struct-core.test.mjs:237:15),
+    operator: 'throws',
+    diff: 'simple'
+  }

@@ -92,7 +92,8 @@ int main(void) { atexit(report_allocations); return cb_example_main(); }
 test('numeric DATA syntax retains all C99 target and compact refusal boundaries', () => {
     for (const target of listCompilerTargets()) {
         for (const fixture of [...dataSyntaxCases.slice(0, 2),
-            dataSyntaxCases.find(item => item.id === 'two-owned-before-unknown')]) {
+            dataSyntaxCases.find(item => item.id === 'two-owned-before-unknown'),
+            ...dataSyntaxCases.filter(item => item.id.startsWith('unclosed-unknown-array'))]) {
             if (target.numericProfile === 'portable-integer') {
                 // Compact discovery diagnoses this fixture's string binding
                 // before its statement walk reaches the ON ERROR boundary.
@@ -114,7 +115,8 @@ test('deferred DATA errors preserve explicit indirection, continuation and whole
         'READ n%\nEND\nDATA !P%\n',
         'READ n%\nEND\nDATA 1\\\n',
         'READ s$\nEND\nDATA "literal"\\\n',
-        'READ n%\nEND\nDATA missing()\n'
+        'READ n%\nEND\nDATA missing()\n',
+        'READ n%\nEND\nDATA a().b()\n'
     ]) {
         assert.throws(() => compileSource(source), error => error instanceof CompileError && error.line === 3);
     }

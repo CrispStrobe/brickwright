@@ -60,6 +60,18 @@ fetches, unsupported targets make exactly one named hosted request, cache keys
 cannot cross devices or clocks, and a local failure is rendered without network
 escape. Overlay and integrated package copies agree.
 
+### Reader correction — 2026-12-04
+
+The `.rst` reader now treats only byte-carrying rows as code
+([`sdccListingRows`](../overlay/scratch-gui/src/lib/code-debug-info.js)).
+Equate rows (`ar7 = 0x07`) and label-only rows also print an address. The
+earlier reader mapped them too, which put the reset vector and the
+label of `while (1)` on C lines. An `.area` change now ends source
+attribution. Mapping counts recorded before this date (for example the 49
+below) included such rows, so they are not comparable with current counts. Each
+`lineMap` row now also carries the full `path` beside `file`. The same rows
+feed [source-level debugging](CODE-IDE.md#source-level-debugging).
+
 ## Checkpoint 4 — production offline browser proof (50–75 minutes)
 
 Status: watched green against the `71b41aae0` production `github-pages`

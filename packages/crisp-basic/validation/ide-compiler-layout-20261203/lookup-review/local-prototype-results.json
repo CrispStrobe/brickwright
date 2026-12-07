@@ -1,0 +1,110 @@
+[
+  {
+    "name": "DIM a{}=p{}",
+    "source": "10 PROCtest\n20 END\n30 DEF PROCtest\n40 LOCAL p{}\n50 ON ERROR LOCAL PRINT ;ERR;\":\";ERL;\":\";REPORT$:ENDPROC\n90 DIM a{}=p{}\n100 ENDPROC\n",
+    "refs": {
+      "native": {
+        "status": "completed",
+        "text": "10:90:Bad DIM statement\r\n",
+        "exitCode": 0
+      },
+      "wasm": {
+        "status": "completed",
+        "text": "10:90:Bad DIM statement\r\n",
+        "exitCode": 0
+      }
+    }
+  },
+  {
+    "name": "DIM a{(1)}=p{}",
+    "source": "10 PROCtest\n20 END\n30 DEF PROCtest\n40 LOCAL p{}\n50 ON ERROR LOCAL PRINT ;ERR;\":\";ERL;\":\";REPORT$:ENDPROC\n90 DIM a{(1)}=p{}\n100 ENDPROC\n",
+    "refs": {
+      "native": {
+        "status": "completed",
+        "text": "10:90:Bad DIM statement\r\n",
+        "exitCode": 0
+      },
+      "wasm": {
+        "status": "completed",
+        "text": "10:90:Bad DIM statement\r\n",
+        "exitCode": 0
+      }
+    }
+  },
+  {
+    "name": "DIM a{0{}=p{}}",
+    "source": "10 PROCtest\n20 END\n30 DEF PROCtest\n40 LOCAL p{}\n50 ON ERROR LOCAL PRINT ;ERR;\":\";ERL;\":\";REPORT$:ENDPROC\n90 DIM a{0{}=p{}}\n100 ENDPROC\n",
+    "refs": {
+      "native": {
+        "status": "completed",
+        "text": "10:90:Bad DIM statement\r\n",
+        "exitCode": 0
+      },
+      "wasm": {
+        "status": "completed",
+        "text": "10:90:Bad DIM statement\r\n",
+        "exitCode": 0
+      }
+    }
+  },
+  {
+    "name": "DIM a{}=p.0{}",
+    "source": "10 PROCtest\n20 END\n30 DEF PROCtest\n40 LOCAL p{}\n50 ON ERROR LOCAL PRINT ;ERR;\":\";ERL;\":\";REPORT$:ENDPROC\n90 DIM a{}=p.0{}\n100 ENDPROC\n",
+    "refs": {
+      "native": {
+        "status": "host-error",
+        "text": "",
+        "error": {
+          "kind": "host",
+          "message": "Native backend exited without a valid completion (exit null, signal SIGSEGV)"
+        },
+        "exitCode": null
+      },
+      "wasm": {
+        "status": "completed",
+        "text": "56:90:Bad use of structure\r\n",
+        "exitCode": 0
+      }
+    }
+  },
+  {
+    "name": "DIM a{(1)}=p.0{}",
+    "source": "10 PROCtest\n20 END\n30 DEF PROCtest\n40 LOCAL p{}\n50 ON ERROR LOCAL PRINT ;ERR;\":\";ERL;\":\";REPORT$:ENDPROC\n90 DIM a{(1)}=p.0{}\n100 ENDPROC\n",
+    "refs": {
+      "native": {
+        "status": "host-error",
+        "text": "",
+        "error": {
+          "kind": "host",
+          "message": "Native backend exited without a valid completion (exit null, signal SIGSEGV)"
+        },
+        "exitCode": null
+      },
+      "wasm": {
+        "status": "completed",
+        "text": "56:90:Bad use of structure\r\n",
+        "exitCode": 0
+      }
+    }
+  },
+  {
+    "name": "DIM a{0{}=p.0{}}",
+    "source": "10 PROCtest\n20 END\n30 DEF PROCtest\n40 LOCAL p{}\n50 ON ERROR LOCAL PRINT ;ERR;\":\";ERL;\":\";REPORT$:ENDPROC\n90 DIM a{0{}=p.0{}}\n100 ENDPROC\n",
+    "refs": {
+      "native": {
+        "status": "host-error",
+        "text": "",
+        "error": {
+          "kind": "host",
+          "message": "Native backend exited without a valid completion (exit null, signal SIGSEGV)"
+        },
+        "exitCode": null
+      },
+      "wasm": {
+        "status": "completed",
+        "text": "56:90:Bad use of structure\r\n",
+        "exitCode": 0
+      }
+    }
+  }
+]

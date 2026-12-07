@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "repository": "CrispStrobe/crispbasic",
+  "pr": 76,
+  "qualification": "Unmodified trusted policy a46472e through fresh read-only connector transport; final proposal preserved separately",
+  "postQualificationRecheck": {
+    "head": "ec49f4bf516b163bdd87176fa7dba2d7b02853db",
+    "main": "a46472e6835824469250a5584f7e8c3cb4f4f70a",
+    "mergeable": true,
+    "mergeableState": "clean",
+    "draft": false,
+    "labels": [
+      "ci:compiler"
+    ]
+  },
+  "operation": {
+    "expectedHeadSha": "ec49f4bf516b163bdd87176fa7dba2d7b02853db",
+    "mergeMethod": "merge"
+  },
+  "result": {
+    "sha": "b02dd75685aba91f65fcfc053bca9053a0338a0e",
+    "merged": true,
+    "message": "Pull Request successfully merged"
+  },
+  "observedMergedAt": "2026-12-03T15:49:34Z",
+  "mergedTree": "22fb7cd70b9c4acd673e60600a9b1891123195ac",
+  "orderedParents": [
+    "a46472e6835824469250a5584f7e8c3cb4f4f70a",
+    "ec49f4bf516b163bdd87176fa7dba2d7b02853db"
+  ],
+  "includedPR75Head": "1b193be130b792b56c66687eaa3975d7d26f1493",
+  "pr75ObservedState": "closed and merged",
+  "automaticWorkflowRun": false,
+  "noCandidatePolicyExecuted": true
+}

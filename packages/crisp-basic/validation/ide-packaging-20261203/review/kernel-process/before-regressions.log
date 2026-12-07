@@ -1,0 +1,27 @@
+✖ process identity accepts an unowned kernel record with zero group and session (1.624937ms)
+✔ ordinary process identity preserves positive ownership and exact start time (1.872987ms)
+✔ process identity still refuses malformed or negative identity fields (1.153912ms)
+✔ exited leader with descendant-held pipes times out and its group is cleaned up (384.173534ms)
+✔ cleanup kills a TERM-resistant descendant after leader and output streams close (289.633084ms)
+✔ cleanup stops a TERM-resistant separate runtime group by discovering owned ancestry before cleanup (265.673573ms)
+✔ cleanup stops a TERM-resistant separate runtime group after explicit verified registration (308.690883ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 6
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1429.839014
+
+✖ failing tests:
+
+test at tests/ide-process-lifecycle.test.mjs:15:1
+✖ process identity accepts an unowned kernel record with zero group and session (1.624937ms)
+  Error: Invalid owned process identity
+      at identity (file:///workspace/scratch/8c57e779053b/ide-bundle-integrity/scripts/ide-process-lifecycle.mjs:17:64)
+      at TestContext.<anonymous> (file:///workspace/scratch/8c57e779053b/ide-bundle-integrity/tests/ide-process-lifecycle.test.mjs:16:22)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17)

@@ -1,0 +1,10 @@
+{
+  "accepted": true,
+  "descriptorPathInjectedIntoGenericTextApp": true,
+  "published": "/tmp/idepack-review-8c57/mac-namespace/app.zip",
+  "metadata": null,
+  "sourceHashes": {
+    "src/bundle-sdl.mjs": "f1b152e69710d4ea2da2eee185af7c5a53cba7bab47f570b84f5e54702b6ea62",
+    "sdl/launcher-macos.c": "c77f75645c2faf7ce6d516c35c550a64cbd11cf6dc3b12fed49ad6d6b5689066"
+  }
+}

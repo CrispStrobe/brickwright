@@ -74,16 +74,30 @@ export function createTrace({ capacity = DEFAULT_CAPACITY, eventStream = null, c
         record(target, why = 'halt', extra = null) {
             const regs = target.regs();
             const pc = regs.pc;
+            const spaces = target.capabilities?.()?.spaces;
+            const canRead = space => Array.isArray(spaces) ? spaces.includes(space) :
+                spaces ? spaces[space]?.read : space === 'code' || space === 'sfr';
+            const codeSpace = canRead('code') ? 'code' : canRead('mem') ? 'mem' : null;
+            const readBytes = (space, addr, length) => {
+                const bytes = space && target.readMem?.(space, addr, length);
+                return bytes instanceof Uint8Array || Array.isArray(bytes) ? bytes : [];
+            };
             const own = typeof target.instructionLength === 'function' ? target.instructionLength(pc) : null;
-            const len = Number.isSafeInteger(own) && own > 0
-                ? own : instructionLength(target.readMem('code', pc, 1)[0]);
-            const bytes = [...target.readMem('code', pc, len)];
+            let bytes;
+            if (Number.isSafeInteger(own) && own > 0) {
+                bytes = readBytes(codeSpace, pc, own);
+            } else {
+                const first = readBytes(codeSpace, pc, 1);
+                // The opcode-size table here is specific to the 8051 code space.
+                const len = codeSpace === 'code' && first.length ? instructionLength(first[0]) : 1;
+                bytes = len > 1 ? readBytes(codeSpace, pc, len) : first;
+            }
 
             const row = {
                 seq: seq++,
                 why,
                 pc,
-                bytes,
+                bytes: [...bytes],
                 text: target.disasm ? target.disasm(pc) : '',
                 a: regs.a,
                 b: regs.b,
@@ -97,8 +111,11 @@ export function createTrace({ capacity = DEFAULT_CAPACITY, eventStream = null, c
             };
             // One read per SFR of interest rather than a 0x80..0xFF sweep: the
             // sweep is 128 calls a row and nothing renders the rest.
-            for (const { name, addr } of [...IO_SFRS, ...TIMER_SFRS]) {
-                row.sfr[name] = target.readMem('sfr', addr, 1)[0];
+            if (canRead('sfr')) {
+                for (const { name, addr } of [...IO_SFRS, ...TIMER_SFRS]) {
+                    const [value] = readBytes('sfr', addr, 1);
+                    if (value !== undefined) row.sfr[name] = value;
+                }
             }
 
             // The user's own variables, captured WITH the row. This is what

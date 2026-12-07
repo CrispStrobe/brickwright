@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
-import {execFileSync, spawnSync} from 'node:child_process';
-import {chmod, mkdir, mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
+import {execFileSync, spawn, spawnSync} from 'node:child_process';
+import {once} from 'node:events';
+import {chmod, lstat, mkdir, mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import test from 'node:test';
+import {setTimeout as delay} from 'node:timers/promises';
 import {fileURLToPath} from 'node:url';
 
 const macos = process.platform === 'darwin';
@@ -109,4 +111,96 @@ test('the native SDL launcher forwards SIGTERM received during fork', {
     assert.ifError(result.error);
     assert.equal(result.signal, null);
     assert.equal(result.status, 143, result.stderr);
+});
+
+test('the macOS IDE launcher preserves a saved fixture and stops a TERM-resistant renderer group', {
+    skip: !macos ? 'native IDE preview launcher requires macOS' :
+        compilerMissing && !compilerRequired && 'C compiler (cc) unavailable'
+}, async t => {
+    assert.ok(!compilerMissing, 'CRISPBASIC_REQUIRE_SDL_LAUNCHER_CC requires an available C compiler (cc)');
+    const directory = await mkdtemp(join(tmpdir(), 'crisp-ide-launcher-'));
+    t.after(() => rm(directory, {recursive: true, force: true}));
+    const contents = join(directory, 'Preview fixture.app', 'Contents');
+    const resources = join(contents, 'Resources');
+    const entry = join(contents, 'MacOS', 'launch');
+    const state = join(directory, 'Preview State');
+    const workspace = join(state, 'SDLIDE In Process', 'Workspace');
+    await Promise.all([join(contents, 'MacOS'), join(resources, 'program'), join(resources, 'runtime', 'lib'),
+        workspace].map(path => mkdir(path, {recursive: true})));
+    const source = fileURLToPath(new URL('../validation/ide-e2e-20261204/launch-in-process.m', import.meta.url));
+    const args = ['-Wall', '-Wextra', '-Werror', '-fobjc-arc', '-framework', 'Foundation', source, '-o', entry];
+    const cache = process.env.CMAKE_C_COMPILER_LAUNCHER;
+    execFileSync(cache || 'cc', cache ? ['cc', ...args] : args);
+    await writeFile(join(contents, 'Info.plist'), '<?xml version="1.0"?><plist version="1.0"><dict>' +
+        '<key>CFBundleExecutable</key><string>launch</string>' +
+        '<key>CFBundleIdentifier</key><string>org.crispbasic.ide-launcher-test</string>' +
+        '<key>CFBundlePackageType</key><string>APPL</string></dict></plist>');
+    await writeFile(join(resources, 'program.json'), JSON.stringify({name: 'SDLIDE', inProcess: true}));
+    await writeFile(join(resources, 'hello.bbc'), 'Bundled fixture');
+    const saved = join(workspace, 'hello.bbc');
+    await writeFile(saved, 'Saved program');
+    await writeFile(join(resources, 'runtime', 'bbcsdl'), `#!/bin/sh
+trap '' HUP INT TERM
+if [ "$CRISPBASIC_IDE_PREVIEW_HEADLESS_COCOA" = 1 ]; then
+    [ "$SDL_VIDEODRIVER" = cocoa ] && [ "$#" = 1 ] && [ "$1" = -hidden ] || exit 90
+    [ "$SDL_MAC_BACKGROUND_APP" = 1 ] && [ "$SDL_AUDIODRIVER" = dummy ] || exit 93
+else
+    [ "$SDL_VIDEODRIVER" = dummy ] && [ "$#" = 0 ] || exit 90
+fi
+[ "$CRISPBASIC_IN_PROCESS_DOCUMENT" -ef hello.bbc ] || exit 91
+[ -L "$TMPDIR/lib" ] || exit 92
+/bin/sleep 120 &
+printf '%s %s %s\n' "$$" "$!" "$TMPDIR"
+if [ -n "$CRISPBASIC_TEST_RENDERER_EXIT" ]; then exit "$CRISPBASIC_TEST_RENDERER_EXIT"; fi
+wait
+`, {mode: 0o700});
+
+    for (const [label, rendererExit, status, hiddenCocoa] of [
+        ['cancellation', '', 0, '0'],
+        ['normal quit', '0', 0, '0'],
+        ['renderer error', '7', 1, '0'],
+        ['hidden Cocoa quit', '0', 0, '1'],
+    ]) {
+        await t.test(label, async () => {
+            const preview = spawn(entry, [], {cwd: directory, stdio: ['ignore', 'pipe', 'pipe'],
+                env: {...process.env, CRISPBASIC_IDE_PREVIEW_HOME: state, CRISPBASIC_IDE_PREVIEW_HEADLESS: '1',
+                    CRISPBASIC_IDE_PREVIEW_HEADLESS_COCOA: hiddenCocoa, CRISPBASIC_TEST_RENDERER_EXIT: rendererExit}});
+            const closed = once(preview, 'close');
+            let ready, stderr = '', stdout = '', group;
+            preview.stderr.setEncoding('utf8').on('data', chunk => { stderr += chunk; });
+            const data = new Promise(resolve => {
+                preview.stdout.setEncoding('utf8').on('data', chunk => {
+                    stdout += chunk;
+                    if (stdout.includes('\n')) resolve(stdout.trim());
+                });
+            });
+            try {
+                ready = await Promise.race([data, closed.then(([code]) => { throw new Error(`Exited ${code}: ${stderr}`); }),
+                    delay(10000, null, {ref: false})]);
+                assert.match(ready ?? '', /^\d+ \d+ \/(?:private\/)?tmp\/crispbasic-ide-[^/]+$/);
+                const [renderer, grandchild, temporary] = ready.split(' ');
+                group = Number(renderer);
+                assert.equal(await readFile(saved, 'utf8'), 'Saved program');
+                if (!rendererExit) preview.kill('SIGTERM');
+                assert.deepEqual(await Promise.race([closed, delay(5000, null, {ref: false})]), [status, null], stderr);
+                if (status) assert.match(stderr, /In-process IDE exited with status 7/);
+                await assert.rejects(lstat(temporary), {code: 'ENOENT'});
+                for (const pid of [renderer, grandchild]) {
+                    const deadline = Date.now() + 2000;
+                    while (spawnSync('/bin/ps', ['-p', pid, '-o', 'pid=']).status === 0) {
+                        assert.ok(Date.now() < deadline, `Renderer descendant ${pid} is still alive`);
+                        await delay(20);
+                    }
+                }
+                group = undefined;
+            } finally {
+                if (group) {
+                    try { process.kill(-group, 'SIGKILL'); }
+                    catch (error) { if (error.code !== 'ESRCH') throw error; }
+                }
+                if (preview.exitCode === null && preview.signalCode === null) preview.kill('SIGKILL');
+                await closed;
+            }
+        });
+    }
 });

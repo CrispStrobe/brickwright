@@ -1,0 +1,153 @@
+{
+  "observedAt": "2026-12-03T21:33:11.635Z",
+  "repository": "CrispStrobe/crispbasic",
+  "pr80": {
+    "url": "https://github.com/CrispStrobe/crispbasic/pull/80",
+    "number": 80,
+    "state": "open",
+    "merged": false,
+    "mergeable": true,
+    "draft": false,
+    "body": "## Why\n\nThe original SDLIDE source failed lexical analysis at `DIM pal{0%(15)}`. Pinned interpreter probes establish that numeric member names are ordinary addressable values. This PR implements that bounded compiler slice while preserving the original IDEs and explicit unsupported boundaries.\n\n## Changes\n\n- Parse digit-leading structure member names without converting their spelling to numbers; preserve keyword rules, decimals, arrays, nesting, strings, prototypes, copies and parameters.\n- Resolve members by both name and scalar/array/substructure category, fixing same-name shape lookup and exact No-such-variable error identity.\n- Preserve decimal literals after typed values, reject invalid declaration/path spacing and typed nested chains, and explicitly refuse numeric DATA structure expressions instead of emitting a wrong lookup.\n- Track active undimensioned LOCAL bindings and their scope lifetime. Stable PRIVATE/missing-variable errors and direct-prototype Bad DIM remain catchable; reference crashes/divergences produce an explicit terminal unsupported-binding diagnostic.\n- Add fixed native/WASM oracle anchors, ownership and refusal checks, and require numeric fixtures in actual compiled-WASM/browser qualification.\n- Add the seven-part independent IDE compiler roadmap and preserve original counterexamples, repaired results and the unchanged-source audit.\n\n## Validation\n\nThe source suite passes 465 tests with one platform skip; all 114 workflow-policy tests pass. The 97-program corpus audit reports zero failures. Broad native parity passes 1,525 checks; broad WASM-reference parity passes 1,415 checks. Late binding fixtures have 22 separate native/WASM checks and 34 core executions, including eight ASan/UBSan runs. Leak checking is not claimed for those eight runs.\n\nThe local compiler suite records 2,282 passes, 39 explicit skips and one LeakSanitizer failure caused by the executor's tracing environment. The same unchanged test fails identically on base main; both logs are retained. The hosted check remains required and unchanged.\n\nThe fresh audit still reports **74 explicit refusals and zero C** across both unchanged IDEs, all 36 targets and native binary64. SDLIDE now first refuses a continued IF at 1866:67; TouchIDE still refuses continued ON at 397:64. Whole-IDE independent compilation remains unsupported.\n\nSee [implementation and validation record](https://github.com/CrispStrobe/crispbasic/blob/55b6397a76f99a0d06bb41e69746262f73d4a99c/validation/ide-compiler-layout-20261203/README.md), [exact IDE audit](https://github.com/CrispStrobe/crispbasic/blob/55b6397a76f99a0d06bb41e69746262f73d4a99c/validation/ide-compiler-layout-20261203/ide-audit-candidate.json), and [remaining compiler milestones](https://github.com/CrispStrobe/crispbasic/blob/55b6397a76f99a0d06bb41e69746262f73d4a99c/docs/ide-compiler-roadmap.md).\n\n## Integration boundary\n\n`ci:compiler` plus `ci:compact` selects the unchanged trusted **27-job current-head/current-main gate**. Draft/skipped workflows and earlier-head results do not qualify this PR. Native SYS/ABI, raw layout/pointers, dynamic loading and launch, events, whole-IDE interaction, signing and release qualification remain separate milestones. Provider locks and original interpreter sources are unchanged.",
+    "title": "Compile numeric structure members toward independent SDLIDE compilation",
+    "base": "main",
+    "base_sha": "7d4e5a5e2db456eb9a9e294c439541b0afc4c173",
+    "head": "work/ide-compiler-layout-20261203",
+    "head_sha": "55b6397a76f99a0d06bb41e69746262f73d4a99c",
+    "head_repo_id": 1475824201,
+    "head_repo_full_name": "CrispStrobe/crispbasic",
+    "merge_commit_sha": "69d5b3a9471808577058e74c96067bbbabe5ec50",
+    "user": {
+      "login": "CrispStrobe",
+      "name": "CrispStrobe",
+      "email": null,
+      "avatar_url": "https://avatars.githubusercontent.com/u/154636388?v=4",
+      "id": 154636388
+    },
+    "requested_reviewers": null,
+    "requested_team_reviewers": null,
+    "diff": null,
+    "comments": null,
+    "created_at": "2026-12-03T20:17:22Z",
+    "updated_at": "2026-12-03T21:01:07Z",
+    "closed_at": null,
+    "merged_at": null,
+    "commits": 4,
+    "changed_files": 82,
+    "additions": 51291,
+    "deletions": 63,
+    "display_url": "https://github.com/CrispStrobe/crispbasic/pull/80",
+    "display_title": "Compile numeric structure members toward independent SDLIDE compilation"
+  },
+  "recentPrs": [
+    {
+      "number": 80,
+      "title": "Compile numeric structure members toward independent SDLIDE compilation",
+      "state": "open",
+      "merged": false,
+      "head": "work/ide-compiler-layout-20261203",
+      "head_sha": "55b6397a76f99a0d06bb41e69746262f73d4a99c",
+      "base_sha": "7d4e5a5e2db456eb9a9e294c439541b0afc4c173"
+    },
+    {
+      "number": 79,
+      "title": "Package unchanged SDLIDE with native entry identity and owned resource lifetime",
+      "state": "closed",
+      "merged": true,
+      "head": "work/ide-packaging-20261203",
+      "head_sha": "4bc2457a0206d443a9162d075f424fe5dc2192d6",
+      "base_sha": "8f705a6630ce8d3eb77e12cefaecfeae9452aefa"
+    },
+    {
+      "number": 78,
+      "title": "Preserve tokenized IDE bytes and stage a verified SDLIDE directory",
+      "state": "closed",
+      "merged": true,
+      "head": "work/ide-text-transport-20261203",
+      "head_sha": "9d802f3497dc347d0bfa4a6e320c2103281eda3b",
+      "base_sha": "b02dd75685aba91f65fcfc053bca9053a0338a0e"
+    },
+    {
+      "number": 77,
+      "title": "Add the em22 compact target on ACK's 16-bit EM model",
+      "state": "closed",
+      "merged": true,
+      "head": "work/em22-compact-20261203",
+      "head_sha": "2eab983e1f014bcc2098c0978de67ee7b41eac72",
+      "base_sha": "a46472e6835824469250a5584f7e8c3cb4f4f70a"
+    },
+    {
+      "number": 76,
+      "title": "Repair IDE launch/build paths and record full IDE compilation gaps",
+      "state": "closed",
+      "merged": true,
+      "head": "work/ide-build-audit-20261203",
+      "head_sha": "ec49f4bf516b163bdd87176fa7dba2d7b02853db",
+      "base_sha": "a46472e6835824469250a5584f7e8c3cb4f4f70a"
+    },
+    {
+      "number": 75,
+      "title": "docs: scope desktop delivery and full EM integration",
+      "state": "closed",
+      "merged": true,
+      "head": "docs/desktop-em-delivery-20261203",
+      "head_sha": "1b193be130b792b56c66687eaa3975d7d26f1493",
+      "base_sha": "a46472e6835824469250a5584f7e8c3cb4f4f70a"
+    },
+    {
+      "number": 74,
+      "title": "Complete expression ownership cleanup and EM44 output integrity",
+      "state": "closed",
+      "merged": true,
+      "head": "work/expression-em44-followthrough-20261203",
+      "head_sha": "06916c43c14a6f7cad9b49851004e494b53ff34f",
+      "base_sha": "929b813348cb180917da95a5babfbf533310119c"
+    },
+    {
+      "number": 73,
+      "title": "Add an em44 compact target: exported ACK EM run on the EM interpreter",
+      "state": "closed",
+      "merged": true,
+      "head": "work/em44-compact-pilot-20261203",
+      "head_sha": "7d3d6370862513012b6d1232331fcb354ccf403d",
+      "base_sha": "d9d2bca72dffa72494dcc6e4711b8d82bd0e1c63"
+    },
+    {
+      "number": 72,
+      "title": "Fix ordinary call and RETURN ownership while preserving error-handler scope",
+      "state": "closed",
+      "merged": true,
+      "head": "work/scalar-call-cleanup-20261203",
+      "head_sha": "922e49eda9bb80baedc3c45d9f947145b1ef601d",
+      "base_sha": "d9d2bca72dffa72494dcc6e4711b8d82bd0e1c63"
+    },
+    {
+      "number": 71,
+      "title": "Scope ACK EM and 64-bit adoption; refresh compiler documentation",
+      "state": "closed",
+      "merged": true,
+      "head": "docs/shared-em-64bit-roadmap-20261203",
+      "head_sha": "74380c1b856c11efbe19cc7432fcb3d50e8ea30c",
+      "base_sha": "d9d2bca72dffa72494dcc6e4711b8d82bd0e1c63"
+    },
+    {
+      "number": 70,
+      "title": "Complete standalone Wasm handlers and present-null array bindings",
+      "state": "closed",
+      "merged": true,
+      "head": "work/wasm-array-followthrough-20261203",
+      "head_sha": "47be323222056a31318ad55e1043de703ad9e3d0",
+      "base_sha": "d9d2bca72dffa72494dcc6e4711b8d82bd0e1c63"
+    },
+    {
+      "number": 69,
+      "title": "Preserve BASIC error handlers in standalone Wasm output",
+      "state": "closed",
+      "merged": true,
+      "head": "fix/standalone-wasm-on-error",
+      "head_sha": "df8625c955c7e3c7b87cea988fa611dcc63217f6",
+      "base_sha": "d9d2bca72dffa72494dcc6e4711b8d82bd0e1c63"
+    }
+  ],
+  "note": "Repository main also read directly with git ls-remote in intake-remote-heads.tsv. Historical reported base metadata does not substitute for final current-base policy proof."
+}

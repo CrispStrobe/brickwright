@@ -1,0 +1,33 @@
+{
+  "observedAt": "2026-12-03T17:08:14.947Z",
+  "head": "7ace358348b51e581432e0f559774b2c6d7e1ad0",
+  "testMerge": "56a004b7cdb1c829a3dbfc378771a43f002ddb1c",
+  "job": 144431122071,
+  "log": {
+    "bytes": 104324,
+    "sha256": "42db3f66036c4eb8038766227e3f2f3800e14eb28289ccf47617c838b8ee20aa",
+    "checkoutSha": "56a004b7cdb1c829a3dbfc378771a43f002ddb1c"
+  },
+  "failure": {
+    "step": "Compare real SDL source and embedded application bytes",
+    "test": "native Linux SDLIDE package preserves binary identity, relocates and runs twice without its input stage",
+    "message": "Invalid owned process identity",
+    "location": "scripts/ide-process-lifecycle.mjs:17"
+  },
+  "syntheticKernelRecord": {
+    "stat": "2 (kthreadd) S 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n",
+    "error": "Invalid owned process identity",
+    "scope": "Inert synthetic /proc stat record with kernel-process group/session0 is rejected by exact candidate identity parser; no signaling or process-table mutation performed."
+  },
+  "hypothesis": "processTable scans unrelated real-host kernel tasks whose processGroup/session0 are valid. Container-only testing did not cover those entries.",
+  "mutationPerformed": false,
+  "parserSourceSha256": "ae6502b30ef708d09dc7dcf6ed2055e19c9d9b9f9514a0f6f92eb40932e4c91d",
+  "parserSource": "git:7ace358348b51e581432e0f559774b2c6d7e1ad0:scripts/ide-process-lifecycle.mjs",
+  "suiteTotals": {
+    "tests": 39,
+    "passed": 38,
+    "failed": 1,
+    "skipped": 0
+  },
+  "counterScope": "TAP aggregate includes nested integrity tests; do not confuse28 top-level subtests with39 total tests."
+}

@@ -1,0 +1,98 @@
+{
+  "authenticity": "external-sha256-required",
+  "compilerBuild": {
+    "receipt": "compiler/build.json",
+    "sha256": "eb589751a362ffbe4121a27b08bfc46117edad5e0cb5a796814de9e9e69f5f23",
+    "source": {
+      "dirty": false,
+      "repository": "https://github.com/CrispStrobe/CrispLogo",
+      "revision": "8cbc25a8b578d63c6765de0e4d55624f8d30ee95",
+      "tree": "22cf29453c8f76cda550499c6e2fbebc4301d6f6"
+    }
+  },
+  "files": {
+    "README.md": {
+      "mode": "0644",
+      "sha256": "0e6061599666045bd3249d196afb4d5a0ffa185a4afab19538806df4d730a45d",
+      "size": 1501
+    },
+    "compiler/build.json": {
+      "mode": "0644",
+      "sha256": "eb589751a362ffbe4121a27b08bfc46117edad5e0cb5a796814de9e9e69f5f23",
+      "size": 1030
+    },
+    "compiler/compile-logo.mjs": {
+      "mode": "0644",
+      "sha256": "2b67a19b92ce91296ae90b9f663376addb5291e414957960faa79f357a13eaca",
+      "size": 3382
+    },
+    "compiler/compiler-worker.mjs": {
+      "mode": "0644",
+      "sha256": "99b8720ebd8dcbb693090d66699f3b6ae4d91e5dfcdb3f6356bfb452c18cd848",
+      "size": 1269
+    },
+    "compiler/logoc.mjs": {
+      "mode": "0644",
+      "sha256": "e21f2191b14a9e5dc4ca41407c1f74de5eeeb316b6b33098201a5f20a36e7382",
+      "size": 62172
+    },
+    "compiler/logoc.wasm": {
+      "mode": "0644",
+      "sha256": "95c3611c63c63873f17f5bdf0aff9f1b7d530be764f96bda0e63d598abf25840",
+      "size": 502202
+    },
+    "licenses/compiler-rt-Apache-LLVM.txt": {
+      "mode": "0644",
+      "sha256": "1a8f1058753f1ba890de984e48f0242a3a5c29a6a8f2ed9fd813f36985387e8d",
+      "size": 16708
+    },
+    "licenses/emscripten-AUTHORS.txt": {
+      "mode": "0644",
+      "sha256": "8585fa1b981f576f52806833481323007ccac5c00f31a873215e31c0f42820f0",
+      "size": 29004
+    },
+    "licenses/emscripten-MIT-NCSA.txt": {
+      "mode": "0644",
+      "sha256": "620a78084fc7ca97c0b5dea9abf891f3ffcadfdbf305276f099c9c4e12fc1d86",
+      "size": 5093
+    },
+    "licenses/emscripten-runtime-notices.txt": {
+      "mode": "0644",
+      "sha256": "baa6e9f64c97b6c82b7acb4f0ce5c7b5ef5acc604b74f4bde315ff6e3d757d59",
+      "size": 3053
+    },
+    "licenses/musl-MIT.txt": {
+      "mode": "0644",
+      "sha256": "f9bc4423732350eb0b3f7ed7e91d530298476f8fec0c6c427a1c04ade22655af",
+      "size": 6204
+    },
+    "licenses/musl-extra-notices.txt": {
+      "mode": "0644",
+      "sha256": "459535eaca798b770b7173fd7b521f88e087e9ac68f906dbcb78c9a17d98cc32",
+      "size": 1552
+    },
+    "licenses/musl-math-notices.txt": {
+      "mode": "0644",
+      "sha256": "9beab8831a8c3e2dd7126b254ceb59c88d21f6b0d7e8784dceab4f57c42eb99e",
+      "size": 89973
+    },
+    "licenses/pcg-MIT.txt": {
+      "mode": "0644",
+      "sha256": "67cce7e631a9068dad37306bd8fbf51753c918bcbd3acaf312b8ecc4707a3dae",
+      "size": 1093
+    },
+    "licenses/pico-logo-MIT.txt": {
+      "mode": "0644",
+      "sha256": "56797e8f6e7dc62df3b6478ec470142b00fe3e20ace88c51f7ecbef77845a28e",
+      "size": 1072
+    }
+  },
+  "product": "logoc-browser",
+  "schemaVersion": 1,
+  "source": {
+    "dirty": false,
+    "repository": "https://github.com/CrispStrobe/CrispLogo",
+    "revision": "8cbc25a8b578d63c6765de0e4d55624f8d30ee95",
+    "tree": "22cf29453c8f76cda550499c6e2fbebc4301d6f6"
+  }
+}

@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Brickwright contributors
 
 import {CRISPLIB_SKULPT_SOURCE, CRISPLIB_WORKER_SOURCE} from './crisplib-worker.js';
+import {createLineEventCore} from './bw-debug/line-event-core.js';
 
 // Literal worker programs, independent of Babel's generated helpers. They expose
 // only console/input for the generic preview. Device/simulator runs have their
@@ -18,6 +19,9 @@ const WORKER_START = String.raw`(function () {
     var inputSequence = 0;
     var pendingInput = null;
     var canPauseForInput = function () { return true; };
+    // A runtime that supports source debugging installs a handler for the
+    // debug-* messages of its run (the Python worker, with run.debug set).
+    var debugControl = null;
     var outputLimitSignal = {};
 
     function post(type, fields) {
@@ -113,6 +117,10 @@ const WORKER_END = String.raw`
             }
             return;
         }
+        if (typeof message.type === 'string' && message.type.indexOf('debug-') === 0) {
+            if (debugControl && !finished && message.runId === runId) debugControl(message);
+            return;
+        }
         if (message.type !== 'run' || started) return;
         started = true;
         runId = message.runId;
@@ -123,7 +131,7 @@ const WORKER_END = String.raw`
         }
         limit = message.maxOutputChars;
         self.console = previewConsole;
-        Promise.resolve().then(function () { return execute(message.code); }).then(function () {
+        Promise.resolve().then(function () { return execute(message.code, message.debug); }).then(function () {
             if (pendingInput) {
                 fail(new Error('Await input(question) before the program completes.'));
                 return;
@@ -329,7 +337,75 @@ const JAVASCRIPT_BODY = String.raw`
 `;
 
 const PYTHON_BODY = String.raw`
-    function execute(code) {
+    // Source debugging (run.debug = {breakpoints: [line...], stopOnEntry}):
+    // Skulpt compiled with debugging asks Sk.breakpoints before every
+    // statement; when the line-event core wants a look, the statement
+    // suspends with type 'Sk.debug' and the handler below decides. A stop
+    // posts debug-stop and holds the suspension until debug-resume.
+    var USER_FILE = '<brickwright>.py';
+    function debugFrames(suspension) {
+        var frames = [];
+        for (var at = suspension; at instanceof Sk.misceval.Suspension; at = at.child) {
+            if (at.$filename === USER_FILE && typeof at.$lineno === 'number') frames.push(at);
+        }
+        return frames;
+    }
+    function reprOf(value) {
+        try { return String(Sk.ffi.remapToJs(Sk.builtin.repr(value))).slice(0, 200); }
+        catch (error) { return '?'; }
+    }
+    function debugVariables(frame, moduleLevel) {
+        var names = moduleLevel ? frame.$gbl : frame.$tmps;
+        var out = [];
+        if (!names) return out;
+        Object.keys(names).forEach(function (key) {
+            var name = key.replace(/_\$rn\$$/, '');
+            var value = names[key];
+            if (out.length >= 64 || name.charAt(0) === '$' || /^__.*__$/.test(name) || value === undefined) return;
+            if (value instanceof Sk.builtin.func || value instanceof Sk.builtin.module ||
+                value instanceof Sk.builtin.type) return;
+            out.push({name: name, value: reprOf(value)});
+        });
+        return out;
+    }
+    function debugHandlers(options) {
+        var core = createLineEventCore();
+        core.setBreakpoints(options.breakpoints);
+        if (options.stopOnEntry) core.pause();
+        var held = null;
+        debugControl = function (message) {
+            if (message.type === 'debug-breakpoints') core.setBreakpoints(message.lines);
+            else if (message.type === 'debug-pause') core.pause();
+            else if (message.type === 'debug-resume' && held) {
+                var release = held;
+                held = null;
+                core.resume(message.kind, release.at);
+                release.go();
+            }
+        };
+        return {
+            breakpoints: function (file, line) { return file === USER_FILE && core.wants(line); },
+            handlers: {'Sk.debug': function (suspension) {
+                var frames = debugFrames(suspension);
+                if (!frames.length) return null;
+                var inner = frames[frames.length - 1];
+                var at = {line: inner.$lineno, depth: frames.length};
+                var reason = core.decide(at.line, at.depth);
+                if (reason === null) return null;
+                flush();
+                post('debug-stop', {reason: reason, line: at.line, depth: at.depth,
+                    stack: frames.map(function (frame) { return frame.$lineno; }).reverse(),
+                    variables: debugVariables(inner, frames.length === 1)});
+                return new Promise(function (resolve, reject) {
+                    held = {at: at, go: function () {
+                        try { resolve(suspension.resume()); } catch (error) { reject(error); }
+                    }};
+                });
+            }}
+        };
+    }
+    function execute(code, debug) {
+        var debugging = debug && typeof debug === 'object' ? debugHandlers(debug) : null;
         Sk.configure({
             output: write,
             read: function (file) {
@@ -342,11 +418,13 @@ const PYTHON_BODY = String.raw`
             inputfunTakesPrompt: true,
             yieldLimit: 25,
             execLimit: null,
+            debugging: Boolean(debugging),
+            breakpoints: debugging ? debugging.breakpoints : function () { return true; },
             __future__: Sk.python3
         });
         return Sk.misceval.asyncToPromise(function () {
             return Sk.importMainWithBody('<brickwright>', false, code, true);
-        });
+        }, debugging ? debugging.handlers : undefined);
     }
 `;
 
@@ -356,5 +434,6 @@ export const JAVASCRIPT_WORKER_SOURCE = CRISPLIB_WORKER_SOURCE + '\n' + WORKER_S
 /** Build the existing Skulpt interpreter's console worker from lazily loaded sources. */
 export const createPythonWorkerSource = ({core, stdlib}) => {
     if (typeof core !== 'string' || typeof stdlib !== 'string') throw new Error('Skulpt sources must be text.');
-    return `${core}\n;\n${stdlib}\n;\n${CRISPLIB_WORKER_SOURCE}\n${CRISPLIB_SKULPT_SOURCE}\n${WORKER_START}${PYTHON_BODY}${WORKER_END}`;
+    return `${core}\n;\n${stdlib}\n;\n${CRISPLIB_WORKER_SOURCE}\n${CRISPLIB_SKULPT_SOURCE}\n${WORKER_START}` +
+        `var createLineEventCore = ${createLineEventCore.toString()};\n${PYTHON_BODY}${WORKER_END}`;
 };

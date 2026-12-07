@@ -157,11 +157,11 @@ const PROPER_NOUN_LABELS = {
     // ACK's source-language name and its target labels, in the forms the other
     // compiler modules already admit ('Z80 bench ROM', 'RISC-V console'). The
     // Fortran DOS386 qualifier is prose and is translated in ack.js instead.
-    'lib/bw-lang/ack.js': new Set(['ACK BASIC', 'Algol 68S', 'CP/M (8080)', 'Z80 bench ROM', 'EMVM console',
+    'lib/bw-lang/ack.js': new Set(['ACK BASIC', 'Algol 68S', 'CP/M (8080)', 'Z80 bench ROM', 'Z80 bench ROM (Z80)', 'EMVM console',
         'Linux 68K console', 'FreeDOS 386 (DPMI)', 'PC/XT boot floppy']),
     'lib/bw-lang/cowgol-compile.js': new Set(['Z80 bench', 'RISC-V console', 'Ben Eater 6502',
         'Arduino Uno', 'ATmega328P', 'Arduino Nano', 'ATmega168P']),
-    'lib/bw-matrix/compiler-routes.js': new Set(['Cowgol EM22', 'CrispBASIC', 'CrispBASIC → C89', 'CrispBASIC → C99']),
+    'lib/bw-matrix/compiler-routes.js': new Set(['Pascal-P5 1.4', 'Pascual → C', 'Cowgol EM22', 'CrispBASIC', 'CrispBASIC → C89', 'CrispBASIC → C99']),
     'lib/crispbasic-compiler.js': new Set([
         'Native computer', 'Raspberry Pi Pico', 'Arduino Uno / ATmega328P', 'Arduino Nano',
         'Arduino Mega', 'ATmega168P', 'RISC-V console', 'NodeMCU ESP8266', 'Adafruit PyBadge',

@@ -16,7 +16,7 @@ const insertText = method('lib/codemirror-editor.jsx', 'insertText (text) {', 't
 const selectCostume = method('containers/costume-tab.jsx', 'handleSelectCostume (costumeIndex) {', 'costumeIndex');
 const saveBeforeSwitch = method('containers/costume-tab.jsx', 'savePixelBeforeSwitch () {', '');
 const insertResource = resources => method('components/tw-pseudocode/pseudocode-importer.jsx',
-    'insertAnimationResource (kind) {', 'kind', {syncAnimationResources: () => resources});
+    'insertAnimationResource (kind, id) {', 'kind, id', {syncAnimationResources: () => resources});
 function editor() {
     const view = {state: EditorState.create({doc: 'before SELECT after', selection: {anchor: 7, head: 13}, extensions: [history()]}),
         transactions: 0, focused: 0,
@@ -28,7 +28,7 @@ test('resource insertion replaces real CodeMirror selection in one undoable tran
     const cm = editor(), id = 'resource:walk';
     const control = {state: {animationResourceId: id}, props: {vm: {}}, _cmEditor: cm,
         activeCode: () => 'must not append', setActiveCode() { assert.fail('live editor must own insertion'); }};
-    insertResource(new Map([[id, {id}]] )).call(control, 'frames');
+    insertResource(new Map([[id, {id}]] )).call(control, 'frames', control.state.animationResourceId);
     assert.equal(cm._view.state.doc.toString(), 'before (arcade animation frames resource "resource:walk") after');
     assert.equal(cm._view.transactions, 1);
     assert.equal(cm._view.focused, 1);
@@ -42,7 +42,7 @@ test('missing resources preserve active Code and selection with a named status',
     const control = {state, props: {vm: {}}, _cmEditor: cm,
         activeCode: () => 'original', setActiveCode() { assert.fail('missing resource must not edit Code'); },
         setState(patch) { Object.assign(state, patch); }};
-    insertResource(new Map()).call(control, 'frames');
+    insertResource(new Map()).call(control, 'frames', control.state.animationResourceId);
     assert.equal(cm._view.state.doc.toString(), 'before SELECT after');
     assert.equal(cm._view.state.selection.main.from, 7);
     assert.equal(cm._view.transactions, 0);
@@ -53,7 +53,7 @@ test('unavailable editor view uses active text fallback; read-only method itself
         let code = 'original\n';
         const control = {state: {animationResourceId: 'walk'}, props: {vm: {}}, _cmEditor: unavailable,
             activeCode: () => code, setActiveCode(text) { code = text; }};
-        insertResource(new Map([['walk', {}]])).call(control, 'interval');
+        insertResource(new Map([['walk', {}]])).call(control, 'interval', 'walk');
         assert.equal(code, 'original\n(arcade animation interval resource "walk")');
     }
     const cm = editor(); cm.props.readOnly = true;
@@ -83,7 +83,7 @@ test('fresh insertion is a separate undoable Code operation', () => {
     const cm = editor();
     const control = {state: {animationResourceId: 'walk'}, props: {vm: {}}, _cmEditor: cm,
         setActiveCode() { assert.fail('live editor owns insertion'); }};
-    insertResource(new Map([['walk', {}]])).call(control, 'fresh');
+    insertResource(new Map([['walk', {}]])).call(control, 'fresh', 'walk');
     assert.equal(cm._view.state.doc.toString(), 'before (arcade animation fresh frames resource "walk") after');
     assert.equal(undoDepth(cm._view.state), 1);
     assert.equal(undo({state: cm._view.state, dispatch: spec => cm._view.dispatch(spec)}), true);

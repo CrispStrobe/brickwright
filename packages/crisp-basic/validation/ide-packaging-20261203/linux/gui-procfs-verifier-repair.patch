@@ -1,0 +1,86 @@
+diff --git a/scripts/verify-ide-linux.mjs b/scripts/verify-ide-linux.mjs
+index e428730..9998cdc 100644
+--- a/scripts/verify-ide-linux.mjs
++++ b/scripts/verify-ide-linux.mjs
+@@ -63,39 +63,49 @@ function launch(args, env, stem) {
+     return result;
+ }
+ 
+-async function descendants(pid, depth = 0) {
+-    assert.ok(depth < 8, 'Unexpected package process ancestry depth');
+-    let bytes;
+-    try { bytes = await readFile(`/proc/${pid}/task/${pid}/children`, 'utf8'); }
+-    catch (error) { if (error.code === 'ENOENT' || error.code === 'ESRCH') return []; throw error; }
+-    const ids = bytes.trim() ? bytes.trim().split(/\s+/).map(Number) : [];
+-    const result = [];
+-    for (const id of ids) {
+-        assert.ok(Number.isSafeInteger(id) && id > 0);
+-        result.push(id, ...await descendants(id, depth + 1));
++async function descendantLineage(pid, ancestor) {
++    const lineage = [];
++    for (let depth = 0; depth < 8 && pid > 0; depth++) {
++        const status = await readFile(`/proc/${pid}/stat`, 'utf8');
++        const fields = status.slice(status.lastIndexOf(')') + 2).split(' ');
++        const parent = Number(fields[1]);
++        assert.ok(Number.isSafeInteger(parent) && parent >= 0, 'Invalid observed parent PID');
++        lineage.push({pid, parent, processGroup: Number(fields[2]), processStartTicks: fields[19]});
++        if (pid === ancestor) return lineage;
++        pid = parent;
+     }
+-    return result;
++    throw new Error('Extracted editor is not a descendant of the owned package launcher');
+ }
+ 
+ async function verifyExtractedEditor(process, extraction, receipt, locked) {
+     const suffix = '/runtime/examples/tools/SDLIDE.bbc';
+     const prefix = extraction + '/crispbasic-sdl-';
+-    for (const pid of await descendants(process.child.pid)) {
+-        let command;
+-        try { command = await readFile(`/proc/${pid}/cmdline`); }
+-        catch (error) { if (error.code === 'ENOENT' || error.code === 'ESRCH') continue; throw error; }
++    // Some Linux kernels omit task/<tid>/children. Enumerating PIDs and then
++    // proving their exact PPid chain works without that optional procfs file.
++    for (const name of (await readdir('/proc')).filter(name => /^[1-9][0-9]*$/.test(name))) {
++        const pid = Number(name);
++        let command, executable;
++        try {
++            executable = await realpath(`/proc/${pid}/exe`);
++            if (!executable.startsWith(prefix) || !executable.endsWith('/runtime/bbcsdl')) continue;
++            // Read argv only for executables inside this verifier's own
++            // private extraction parent; retain no unrelated process data.
++            command = await readFile(`/proc/${pid}/cmdline`);
++        } catch (error) {
++            if (['ENOENT', 'ESRCH', 'EACCES', 'EPERM'].includes(error.code)) continue;
++            throw error;
++        }
+         const args = command.toString('utf8').split('\0');
+         const filename = args[1];
+         if (!filename?.startsWith(prefix) || !filename.endsWith(suffix)) continue;
++        const lineage = await descendantLineage(pid, process.child.pid);
+         const directory = filename.slice(0, -suffix.length);
+         assert.match(directory.slice(prefix.length), /^[A-Za-z0-9]{6}$/, 'Package extraction must be an immediate private child');
+         assert.equal(await realpath(directory), directory, 'Package extraction must not be a symlink alias');
+         assert.equal(args[0], join(directory, 'runtime/bbcsdl'));
+-        assert.equal(await realpath(`/proc/${pid}/exe`), args[0], 'Inspected executable must be the extracted runtime');
+-        const status = await readFile(`/proc/${pid}/stat`, 'utf8');
+-        const fields = status.slice(status.lastIndexOf(')') + 2).split(' ');
+-        assert.equal(Number(fields[2]), process.child.pid, 'Editor must remain in the owned launcher process group');
+-        assert.deepEqual(await readFile(join(directory, 'program/entrypoint')),
++        assert.equal(executable, args[0], 'Inspected executable must be the extracted runtime');
++        assert.equal(lineage[0].processGroup, pid, 'Runtime must own its descendant process group');
++        assert.deepEqual(await readFile(join(directory, 'crispbasic/entrypoint')),
+             Buffer.from('CRISPBASIC-SDL-ENTRY-1\nbinary\nruntime/examples/tools/SDLIDE.bbc\n'));
+         const original = await readFile(filename);
+         assert.equal(original.length, locked.bytes); assert.equal(digest(original), locked.sha256);
+@@ -104,8 +114,9 @@ async function verifyExtractedEditor(process, extraction, receipt, locked) {
+             assert.equal(bytes.length, entry.bytes, entry.path);
+             assert.equal(digest(bytes), entry.sha256, entry.path);
+         }
+-        return {pid, filename, directory, executable: args[0], processGroup: Number(fields[2]),
+-            processStartTicks: fields[19], originalSha256: digest(original), verifiedRuntimeFiles: receipt.files.length};
++        return {pid, filename, directory, executable: args[0], processGroup: lineage[0].processGroup,
++            processStartTicks: lineage[0].processStartTicks, lineage,
++            originalSha256: digest(original), verifiedRuntimeFiles: receipt.files.length};
+     }
+     return null;
+ }

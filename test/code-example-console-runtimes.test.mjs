@@ -134,6 +134,10 @@ for (const language of ['python', 'javascript']) {
             'from crisplib import crc16, popcount16\ncrc = crc16(b"123456789")\n' +
             'print(popcount16(crc >> 8, crc & 255), popcount16(256, 0))';
         assert.equal(normalize(await runWorker(runtime, popcountExample)), '7 -1');
+        const ceilDivExample = language === 'javascript' ?
+            'const blocks = crispLib.ceilDiv(32767, 128); console.log(blocks, crispLib.ceilDiv(blocks, 16));' :
+            'from crisplib import ceil_div\nblocks = ceil_div(32767, 128)\nprint(blocks, ceil_div(blocks, 16))';
+        assert.equal(normalize(await runWorker(runtime, ceilDivExample)), '256 16');
         const bcdClock = language === 'javascript' ?
             'console.log(crispLib.bcdDecode(0x23) * 60 + crispLib.bcdDecode(0x59), crispLib.bcdDecode(0x1a));' :
             'from crisplib import bcd_decode\nprint(bcd_decode(0x23) * 60 + bcd_decode(0x59), bcd_decode(0x1a))';

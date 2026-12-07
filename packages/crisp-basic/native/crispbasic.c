@@ -14,8 +14,13 @@
 #include <unistd.h>
 #include "bbccon.h"
 
-#if !defined(__linux__) || !(defined(__x86_64__) || defined(__aarch64__) || defined(__arm__))
-#error "CrispBASIC native requires Linux x64, ARM64 or ARMv7 hard-float"
+#if defined(__APPLE__)
+#if !defined(__aarch64__)
+#error "CrispBASIC native on macOS requires arm64 (Apple silicon)"
+#endif
+#include <mach-o/dyld.h>
+#elif !defined(__linux__) || !(defined(__x86_64__) || defined(__aarch64__) || defined(__arm__))
+#error "CrispBASIC native requires Linux x64, ARM64 or ARMv7 hard-float, or macOS arm64"
 #endif
 #ifdef __arm__
 #if __ARM_ARCH < 7 || !defined(__ARM_PCS_VFP)
@@ -36,7 +41,9 @@ extern char *crisp_lexan_text(char *, char *, unsigned char);
 extern void error(int, const char *);
 extern unsigned char errnum;
 extern intptr_t MaximumRAM;
+#ifdef __linux__
 extern void *crisp_find_mapping(uintptr_t);
+#endif
 extern unsigned int GetTicks(void);
 extern char *szCmdLine, *szLoadDir, *szLibrary, *szUserDir, *szTempDir;
 
@@ -290,6 +297,31 @@ static void set_dir_from_env(char *dest, const char *env_name)
     strcpy(dest, "./");
 }
 
+/* BBCSDL puts installed modules above the initial HIMEM, inside the same
+ * virtual reservation. Keep that initial BASIC workspace size independent
+ * of the total address space the host managed to reserve. */
+static void *map_basic_memory(size_t bytes)
+{
+#ifdef __APPLE__
+    /* Apple silicon may refuse RWX without MAP_JIT. */
+    void *memory = mmap(NULL, bytes, PROT_READ | PROT_WRITE | PROT_EXEC, MAP_PRIVATE | MAP_ANON, -1, 0);
+    if (memory == MAP_FAILED)
+        memory = mmap(NULL, bytes, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON, -1, 0);
+    return memory;
+#else
+    void *base = crisp_find_mapping(bytes);
+    return base ? mmap(base, bytes, PROT_READ | PROT_WRITE | PROT_EXEC,
+                       MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE | MAP_NORESERVE, -1, 0) : MAP_FAILED;
+#endif
+}
+
+int crisp_room_above_himem(const void *start, uint64_t bytes)
+{
+    uintptr_t base = (uintptr_t)userRAM, address = (uintptr_t)start;
+    if (address < base || address - base > (uintptr_t)MaximumRAM) return 0;
+    return bytes <= (uintptr_t)MaximumRAM - (address - base);
+}
+
 int main(int argc, char **argv)
 {
     char *embedded_source = NULL, *bundle_metadata = NULL;
@@ -315,17 +347,17 @@ int main(int argc, char **argv)
     setvbuf(stdin, NULL, _IONBF, 0);
     /* Isolated local native backend, including upstream's native SYS/CALL.
      * A future WASM backend will use a separate restricted host implementation. */
-    MaximumRAM = DEFAULT_RAM;
-    void *base = crisp_find_mapping((uintptr_t)MaximumRAM);
-    userRAM = base ? mmap(base, (size_t)MaximumRAM, PROT_READ | PROT_WRITE | PROT_EXEC,
-                         MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE, -1, 0) : MAP_FAILED;
+    for (MaximumRAM = MAXIMUM_RAM; MaximumRAM >= (MINIMUM_RAM); MaximumRAM /= 2) {
+        userRAM = map_basic_memory((size_t)MaximumRAM);
+        if (userRAM != MAP_FAILED) break;
+    }
     if (userRAM == MAP_FAILED) {
         userRAM = NULL;
         source_error(0, "Cannot allocate interpreter memory", 0);
         result_event();
         return 1;
     }
-    userTOP = (char *)userRAM + MaximumRAM;
+    userTOP = (char *)userRAM + (MaximumRAM < (DEFAULT_RAM) ? MaximumRAM : (DEFAULT_RAM));
     progRAM = (char *)userRAM + PAGE_OFFSET;
     szCmdLine = (char *)progRAM - 0x100;
     szTempDir = szCmdLine - 0x100;
@@ -336,9 +368,15 @@ int main(int argc, char **argv)
     set_dir_from_env(szLibrary, "CRISPBASIC_LIB_DIR");
     strcpy(szUserDir, "./"); strcpy(szTempDir, "./");
     *szCmdLine = 0;
+#ifdef __APPLE__
+    platform = 0x42; /* MacOS (2), as upstream; bit 6 denotes 64-bit. */
+#else
     platform = sizeof(void *) == 8 ? 0x41 : 1; /* Linux; upstream bit 6 denotes 64-bit. */
+#endif
     liston = 0x30;
-    FILE *source = bundled ? fmemopen(embedded_source, embedded_length, "rb") : fopen(argv[1], "rb");
+    /* macOS fmemopen refuses a zero-length buffer; an empty bundle is still valid. */
+    FILE *source = !bundled ? fopen(argv[1], "rb") : embedded_length ?
+        fmemopen(embedded_source, embedded_length, "rb") : fopen("/dev/null", "rb");
     int loaded = source ? load_source_stream(source) : source_error(214, "Cannot open BASIC source", 0);
     free(embedded_source); free(bundle_metadata);
     if (loaded) {

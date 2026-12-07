@@ -91,6 +91,8 @@ test('scope reads the shallow event merge and keeps both paths of a rename', t =
     const clone = path.join(root, 'checkout');
     mkdirSync(repo);
     const git = (...args) => {
+        // The workflow test needs real Git merge parents in this temporary repository.
+        // gate-shapes-allow
         const result = spawnSync('git', ['-c', 'user.name=CI fixture', '-c', 'user.email=ci@example.invalid',
             '-c', 'commit.gpgSign=false', ...args], {cwd: repo, encoding: 'utf8'});
         assert.equal(result.status, 0, result.stderr);

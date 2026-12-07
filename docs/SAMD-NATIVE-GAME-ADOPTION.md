@@ -41,6 +41,59 @@ a normal native SAMD compile/import/export route or physical/SDK/LVGL/radio/
 native-USB support. See the [current handoff](SAMD-NATIVE-GAME-HANDOFF.md#current-9c-release-and-consumer-boundary)
 for released byte identities and the preserved evidence boundary.
 
+## CrispBASIC on PyBadge
+
+Brickwright's PyBadge BASIC profile exports C99 for the pinned PlatformIO
+`adafruit_pybadge_m4` SDK target. The SDK console uses USB CDC. The exact
+LabWired debugger accepts addressed firmware, but its USB model does not
+provide this console transport.
+
+The pinned Arduino SDK maps `Serial1` to SERCOM5 on PB16 (TX) and PB17
+(RX). Adding that UART to the catalog board is insufficient for the stock SDK
+ELF. On the catalog board, `SystemInit` faults at NVMCTRL (`0x41004000`).
+The shipped SAMD software profile has NVMCTRL and SERCOM5, but stock SDK
+startup reaches an unsupported OSCCTRL write at `0x4000101c` on that profile.
+
+The qualification build links a LabWired-specific startup with the pinned SDK
+and uses a polled SERCOM5 byte console. It derives its GPIO and timer models
+from the shipped SAMD software profile and places the reset table at `0x4000`,
+the PyBadge application ELF's address. Run the qualifier with PlatformIO and
+the repository's Node version:
+
+```sh
+node scripts/sync-labwired-wasm.mjs
+PLATFORMIO=/path/to/pio node scripts/verify-crispbasic-pybadge-firmware.mjs /path/to/new/output-directory
+```
+
+The qualifier preserves the stock USB build as a control and compiles and
+executes all twelve PyBadge BASIC examples. It checks serial text, simulated
+timer intervals, D13 pulse edges, D5 button press and release via the simulated
+pad, and the alternating D5 and D13 outputs. It also checks terminal input with
+a separate BASIC listing. The output directory holds the ELF files and a
+receipt with the engine, configuration and firmware hashes.
+
+With the [local PyBadge compiler](../services/pybadge-crispbasic/README.md)
+configured, Code Run and the green flag compile the active BASIC listing and
+load its UART ELF on the simulated PyBadge. Controller shows serial, the D5
+button, and the D5 and D13 indicators. Debugger can step or stop the firmware.
+The SDK source export is available for a physical-board build. TFT support has
+its own qualification.
+
+## Generic ATSAMD51J19 CrispBASIC follow-up
+
+Use the authored SAMD51 software profile to qualify a console-first BASIC
+target. Give the target its own reset/vector and link map, clock initialization,
+SERCOM configuration and pin contract. The PyBadge SDK build derives these from
+the PyBadge board package, including its application vectors at `0x4000` and
+Arduino digital pin numbers.
+
+Start with `PRINT`, an integer loop, and a timed GPIO transition on a named
+MCU pad. Compile a fresh ELF from each listing, boot it on the pinned LabWired
+engine, and compare the emitted serial bytes and simulated pin timing. Show
+serial in Controller and confirm Code Run, green flag, Stop, and a machine
+change in the built editor. Qualify firmware download against a specific
+physical board and startup configuration when one is selected.
+
 ## Historical 3b adoption record
 
 The following supplier and consumer records describe the earlier

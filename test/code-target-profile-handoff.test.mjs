@@ -35,8 +35,9 @@ const signatures = [
     'otherPythonProfiles () {',
     'selectPythonRunProfile (id) {',
     'applyPythonRunProfile (id) {',
-    'async runCOnRiscv (forceRoute, sourceOverride) {',
+    'async runCOnRiscv (forceRoute, sourceOverride, debug = {}) {',
     'runTclOnRiscv () {',
+    'async z80SourceDebugInfo (out, rom, editorSource, lang = \'c\', origin = 0) {',
     'async runCOnZ80 () {',
     'async runSketchOnAvr () {'
 ];
@@ -121,6 +122,7 @@ function fixture ({device = 'arduboy', code = sketch, dock = 'arduboy', lang = '
     editor.machineHistorySnapshot = () => ({editor: {...editor.state}});
     editor.recordMachineHistory = (...args) => history.push(args);
     editor.loadCatalog = editor.stopCodeRun = () => {};
+    editor.switchTab = lang => editor.setState({lang});
     editor.activeCode = () => editor.state.buffers[editor.state.lang] || '';
     editor.hostedCompileC = async (...args) => {
         builds.push(args);
@@ -155,7 +157,8 @@ test('retargeting Arduboy C to Z80 preserves source, clears the simulator, and p
     assert.equal(f.builds.length, 1);
     const [...request] = f.builds[0];
     const signal = request.pop();
-    assert.deepEqual(request, [c, 'z80', 'bin', 'c', {}]);
+    // C on the bench asks for SDCC's line records (Z80 source debugging).
+    assert.deepEqual(request, [c, 'z80', 'bin', 'c', {lines: true}]);
     assert.ok(signal instanceof AbortSignal && !signal.aborted);
     assert.deepEqual([...f.window.__bwPendingMedia.detail.rom], [0, 1, 2]);
     assert.equal(f.window.__bwPendingMedia.detail.codeRoute, f.vm.runtime.bwCodeRunRoute);
@@ -197,7 +200,8 @@ for (const outcome of ['ROM', 'error']) test(`changing the C profile retires a l
 test('an unchanged Arduboy route still compiles and launches the original sketch', async () => {
     const f = fixture();
     await f.editor.runSketchOnAvr();
-    assert.deepEqual(f.builds, [[sketch, 'arduboy', 'hex', 'arduino', {}]]);
+    assert.deepEqual(f.builds.map(args => args.slice(0, 5)), [[sketch, 'arduboy', 'hex', 'arduino', {}]]);
+    assert.ok(f.builds[0][5] instanceof AbortSignal);
     assert.deepEqual(f.launches, [['built', 'sketch.hex']]);
 });
 
@@ -311,7 +315,8 @@ for (const [from, launcher] of Object.entries(dosProfiles)) {
                 const run = f.editor[launcher]();
                 assert.equal(f.editor.state.busy, true);
                 assert.equal(f.editor.state.running, true);
-                f.editor.selectBasicProfile(to);
+                if (to === 'crispbasic') await f.editor.selectBasicProfile('__all_profiles__');
+                await f.editor.selectBasicProfile(to);
                 assert.equal(f.vm.runtime.bwCodeRunRoute.profile, to);
                 assert.equal(f.editor.state.busy, false);
                 assert.equal(f.editor.state.running, false);
@@ -555,6 +560,8 @@ for (const machine of ['zx48', 'zx128']) {
             const rom = await options.fetcher(reference);
             assert.equal(rom.bytes.length, 0x4000);
             assert.deepEqual([...rom.bytes.subarray(0, 3)], [0xc3, 0x00, 0x02]);
+            // An image built without SDCC line records boots without a source map.
+            assert.equal(options.romDebugInfo, undefined);
             launches.push({config, route: options.codeRoute});
         };
         const f = fixture({device: machine, code: c, dock: 'right', compile, launchSpectrum});
@@ -562,6 +569,7 @@ for (const machine of ['zx48', 'zx128']) {
         assert.equal(f.editor.codeDevice(), machine);
         assert.equal(f.editor.state.busy, false);
         assert.equal(f.builds[0][1], 'z80');
+        assert.deepEqual(f.builds[0][4], {lines: true}, 'Spectrum C asks for SDCC line records too');
         assert.equal(launches.length, 1);
         assert.equal(launches[0].config.machine, machine);
         assert.equal(launches[0].route, f.vm.runtime.bwCodeRunRoute);

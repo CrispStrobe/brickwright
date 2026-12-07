@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "format": "crispbasic-linux-sdlide-interaction",
+  "status": "failed",
+  "runtimePack": "/tmp/crispbasic-idepack-8c57e779053b/.build/ide-package-stage",
+  "output": "/tmp/crispbasic-idepack-8c57e779053b/.build/interaction-package",
+  "delivery": "relocated-self-extracting-package",
+  "scope": "Original SDLIDE open/edit/save/run/return/quit and independent saved-file reopen/run; Linux only",
+  "checks": [
+    "staged runtime receipt and original SDLIDE bytes verified"
+  ],
+  "verifier": {
+    "sha256": "7ca6840fec812477e7b80515a949a3c013a77be939edb13ca17cf92c8340913b",
+    "node": "v24.22.3",
+    "processLifecycleSha256": "2bd2bf9595f717c67dc1821ec48146d9cbf15295d4fb19027de09a19e0596b96",
+    "platform": "linux",
+    "architecture": "x64"
+  },
+  "original": {
+    "path": "examples/tools/SDLIDE.bbc",
+    "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+    "bytes": 137727,
+    "sha256": "9544c4d7e03d287c3c01914ec1b1404bff39eb5bdafdfc9892cddf92ddcb56dc"
+  },
+  "runtime": {
+    "target": "linux-x64",
+    "receiptSha256": "b15c2dd5cd27165ef023bd97ed0d09f09008190e8a92ffa3c328c56eceef741a",
+    "binarySha256": "62a4aac56ea2a2d09266bb7ea25bc166d7d25885cb9226432b6e6dbd19cd342c"
+  },
+  "package": {
+    "input": "/tmp/crispbasic-idepack-8c57e779053b/.build/ide-package-linux",
+    "relocated": "/tmp/crispbasic-idepack-8c57e779053b/.build/interaction-package/relocated installation/Editor application",
+    "bytes": 5406740,
+    "sha256": "2a22f23698d523c8a88fdeda3b7ff860b83e89c4915852d4fd0bca51bd714622",
+    "extractionParent": "/tmp/crispbasic-idepack-8c57e779053b/.build/interaction-package/private extraction"
+  },
+  "helper": {
+    "sourceSha256": "b8c26facf7f34d79c755f68dc3466a59784c9fcc2033bd37a669cb0e598aab6b",
+    "binarySha256": "546af164d5d61f4b1a52fcb91615c07b3a1e9f5cd3532982a68a97cdfbb4e5b1",
+    "compiler": "cc",
+    "arguments": [
+      "-std=c11",
+      "-O2",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-fPIC",
+      "-shared",
+      "/tmp/crispbasic-idepack-8c57e779053b/tests/fixtures/ide-event-driver.c",
+      "-I",
+      "/workspace/scratch/277b7cef9193/crispbasic/.build/ide-sdl-prefix/include/SDL2",
+      "-ldl",
+      "-o",
+      "/tmp/crispbasic-idepack-8c57e779053b/.build/interaction-package/ide-event-driver.so"
+    ]
+  },
+  "error": {
+    "message": "Timed out waiting for exact descendant editor and every extracted runtime resource verified before events",
+    "stack": "Error: Timed out waiting for exact descendant editor and every extracted runtime resource verified before events\n    at waitFor (file:///tmp/crispbasic-idepack-8c57e779053b/scripts/verify-ide-linux.mjs:46:11)\n    at async file:///tmp/crispbasic-idepack-8c57e779053b/scripts/verify-ide-linux.mjs:194:9"
+  }
+}

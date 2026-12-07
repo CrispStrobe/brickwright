@@ -2,13 +2,15 @@
 # calling convention (arguments pushed last-first, cal, asp, lfr); see ACK
 # doc/EXTERNAL-EM.md. The module is linked with ACK's C runtime (-.c).
 
+include "em22-heap.coh";
+
 var LOMEM: [uint8];
 @asm "lae cowheap";
 @asm "ste ", LOMEM;
 
 var HIMEM: [uint8];
 @asm "lae cowheap";
-@asm "adp 8192";
+@asm "adp ", CowgolEMHeapBytes;
 @asm "ste ", HIMEM;
 
 sub Exit() is

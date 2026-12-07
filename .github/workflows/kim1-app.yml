@@ -13,6 +13,62 @@ on:
       - 'overlay/scratch-gui/examples/index.json'
       - 'scripts/verify-kim1-circuits-browser.mjs'
       - '.github/workflows/kim1-app.yml'
+      - 'packages/crisp-basic/**'
+      - 'services/basic-firmware-server.mjs'
+      - 'services/basic-firmware-compiler-worker.mjs'
+      - 'services/kim1-crispbasic/**'
+      - 'scripts/verify-code-kim1-basic.mjs'
+      - 'scripts/verify-kim1-vercel.mjs'
+      - 'test/kim1-crispbasic.test.mjs'
+      - 'test/workflow-trigger-coverage.test.mjs'
+      - 'overlay/scratch-gui/webpack.config.js'
+      - 'overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx'
+      - 'overlay/scratch-gui/src/lib/bw-machines/kim1-basic.js'
+      - 'overlay/scratch-gui/src/lib/bw-matrix/code-languages.js'
+      - 'overlay/scratch-gui/src/lib/code-example-library.js'
+      - 'overlay/scratch-gui/src/lib/code-example-kim1-basic.js'
+      - 'overlay/scratch-gui/src/lib/crispbasic-compiler.js'
+      - 'packages/scratch-gui/webpack.config.js'
+      - 'packages/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx'
+      - 'packages/scratch-gui/src/lib/bw-machines/kim1-basic.js'
+      - 'packages/scratch-gui/src/lib/bw-matrix/code-languages.js'
+      - 'packages/scratch-gui/src/lib/code-example-library.js'
+      - 'packages/scratch-gui/src/lib/code-example-kim1-basic.js'
+      - 'packages/scratch-gui/src/lib/crispbasic-compiler.js'
+  pull_request:
+    paths:
+      - 'vendor-pins.json'
+      - 'overlay/scratch-gui/static/licenses/bw-packages.sources.json'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'packages/scratch-gui/package.json'
+      - 'packages/scratch-gui/package-lock.json'
+      - 'overlay/scratch-gui/examples/kim1-wired-io/**'
+      - 'overlay/scratch-gui/examples/index.json'
+      - 'scripts/verify-kim1-circuits-browser.mjs'
+      - '.github/workflows/kim1-app.yml'
+      - 'packages/crisp-basic/**'
+      - 'services/basic-firmware-server.mjs'
+      - 'services/basic-firmware-compiler-worker.mjs'
+      - 'services/kim1-crispbasic/**'
+      - 'scripts/verify-code-kim1-basic.mjs'
+      - 'scripts/verify-kim1-vercel.mjs'
+      - 'test/kim1-crispbasic.test.mjs'
+      - 'test/workflow-trigger-coverage.test.mjs'
+      - 'overlay/scratch-gui/webpack.config.js'
+      - 'overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx'
+      - 'overlay/scratch-gui/src/lib/bw-machines/kim1-basic.js'
+      - 'overlay/scratch-gui/src/lib/bw-matrix/code-languages.js'
+      - 'overlay/scratch-gui/src/lib/code-example-library.js'
+      - 'overlay/scratch-gui/src/lib/code-example-kim1-basic.js'
+      - 'overlay/scratch-gui/src/lib/crispbasic-compiler.js'
+      - 'packages/scratch-gui/webpack.config.js'
+      - 'packages/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx'
+      - 'packages/scratch-gui/src/lib/bw-machines/kim1-basic.js'
+      - 'packages/scratch-gui/src/lib/bw-matrix/code-languages.js'
+      - 'packages/scratch-gui/src/lib/code-example-library.js'
+      - 'packages/scratch-gui/src/lib/code-example-kim1-basic.js'
+      - 'packages/scratch-gui/src/lib/crispbasic-compiler.js'
   workflow_dispatch:
 permissions:
   contents: read
@@ -42,6 +98,8 @@ jobs:
   app:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      BW_CRISPBASIC_KIM1_ENDPOINT: http://127.0.0.1:8838/compile/kim1
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -68,8 +126,23 @@ jobs:
           persist-credentials: false
       - name: Install locked root dependencies
         run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Prepare the Ubuntu package mirrors
+        run: sudo env "PATH=$PATH" node scripts/prepare-playwright-apt.mjs
+      - name: Install cc65 for the KIM-1 BASIC compiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends cc65
+          cl65 --version
+      - name: Validate the Linux service unit
+        run: systemd-analyze verify services/kim1-crispbasic/brickwright-kim1-compiler.service
       - name: Verify committed source and mirror checks
         run: npm run test:source
+      - name: Compile and execute all twelve KIM-1 BASIC lessons
+        run: node --test test/kim1-crispbasic.test.mjs
+      - name: Stage and exercise the Vercel compiler bundle
+        run: |
+          services/kim1-crispbasic/stage-vercel.sh "$RUNNER_TEMP/kim1-vercel"
+          node scripts/verify-kim1-vercel.mjs "$RUNNER_TEMP/kim1-vercel"
       - name: Vendor the pinned permissive Scratch sources
         run: npm run vendor
       - name: Integrate the owned app and gallery
@@ -106,14 +179,14 @@ jobs:
           node scripts/package-upstream-notices.mjs --check --build-dir packages/scratch-gui/build
           BW_EXPECT_REMOTE_CODE_POLICY=allow node scripts/verify-build-policy.mjs packages/scratch-gui/build
           node scripts/verify-no-gpl-in-build.mjs packages/scratch-gui/build
-      - name: Prepare browser dependencies
-        run: sudo env "PATH=$PATH" node scripts/prepare-playwright-apt.mjs
       - name: Install Chromium
         timeout-minutes: 10
         run: ./node_modules/.bin/playwright install --with-deps chromium
       - name: Serve the built application
+        id: serve_app
         run: |
-          python3 -m http.server 8242 --directory packages/scratch-gui/build > /tmp/kim1-app-server.log 2>&1 &
+          mkdir -p artifacts/kim1-app
+          python3 -m http.server 8242 --bind 127.0.0.1 --directory packages/scratch-gui/build > artifacts/kim1-app/http.log 2>&1 &
           node --input-type=module <<'NODE'
           const deadline=Date.now()+30000;
           for (;;) {
@@ -128,6 +201,33 @@ jobs:
           BW_KIM1_BOARD_SHA: ${{ steps.pins.outputs.bw-board }}
           BW_KIM1_UI_SHA: ${{ steps.pins.outputs.bw-circuit-ui }}
         run: node scripts/verify-kim1-circuits-browser.mjs http://127.0.0.1:8242/
+      - name: Run edited KIM-1 BASIC through Code and Controller
+        if: ${{ !cancelled() && steps.serve_app.outcome == 'success' }}
+        timeout-minutes: 4
+        env:
+          BW_KIM1_EDITOR_ORIGINS: http://127.0.0.1:8242
+        run: |
+          set -euo pipefail
+          node services/kim1-crispbasic/server.mjs > artifacts/kim1-app/basic-compiler.log 2>&1 &
+          compiler_pid=$!
+          trap 'kill "$compiler_pid" 2>/dev/null || true' EXIT
+          node --input-type=module <<'NODE'
+          const deadline = Date.now() + 15000;
+          for (;;) {
+            try {
+              const response = await fetch(process.env.BW_CRISPBASIC_KIM1_ENDPOINT, {
+                method: 'OPTIONS',
+                headers: {Origin: process.env.BW_KIM1_EDITOR_ORIGINS},
+                signal: AbortSignal.timeout(1000)
+              });
+              if (response.status === 204 &&
+                  response.headers.get('access-control-allow-origin') === process.env.BW_KIM1_EDITOR_ORIGINS) break;
+            } catch {}
+            if (Date.now() > deadline) throw new Error('KIM-1 BASIC compiler did not become ready');
+            await new Promise(resolve => setTimeout(resolve, 250));
+          }
+          NODE
+          node scripts/verify-code-kim1-basic.mjs "$BW_KIM1_EDITOR_ORIGINS/" "$BW_CRISPBASIC_KIM1_ENDPOINT" | tee artifacts/kim1-app/basic-browser.log
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:

@@ -1,0 +1,7 @@
+# Preserve raw diagnostic inputs and streams byte-for-byte on every checkout.
+linux/gui-*/*.bas.txt -text
+linux/gui-*/expected-saved.bas.txt binary
+linux/gui-*/saved-input.bas.txt binary
+linux/gui-*/*.stdout binary
+linux/gui-*/*.stderr binary
+validation/native-shm-path-probe/*.bin binary

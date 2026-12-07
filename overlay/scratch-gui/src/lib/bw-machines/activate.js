@@ -248,7 +248,9 @@ export async function activateConfig(config, opts = {}) {
         for (const id of spectrumRoms) {
             if (entries[id].length !== 16384) throw new Error(`Spectrum ${id} must contain 16384 bytes`);
         }
-        bootMedia.spectrum = {kind: cfg.machine, entries};
+        const snapshotPath = cfg.slots.snapshot?.url?.split(/[?#]/, 1)[0];
+        const snapshotFormat = snapshotPath?.match(/\.(sna|z80)$/i)?.[1].toLowerCase();
+        bootMedia.spectrum = {kind: cfg.machine, entries, ...(snapshotFormat && {snapshotFormat})};
     }
     if (cfg.machine === 'gpascal') bootMedia.profile = 'gpascal';
     if (bootSlotId === 'cpmsys' && isStr(cfg.provenance?.program?.name)) {
@@ -302,6 +304,7 @@ export async function activateConfig(config, opts = {}) {
     }
 
     if (cfg.machine === 'rp2040js' && bootSlotId === 'flash') {
+        if (cfg.provenance?.program?.lineEnding === 'lf') bootMedia.picoConvertEol = true;
         const basicConsole = cfg.provenance?.program?.basicConsole;
         if (basicConsole === 'piccolo' || basicConsole === 'stefan') {
             bootMedia.picoBasicConsole = basicConsole;

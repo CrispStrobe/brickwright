@@ -1,0 +1,94 @@
+▶ IDE staging reserves generated receipt names for target filesystems before publication
+  ✔ runtime.json (96.551879ms)
+  ✖ RUNTIME.JSON (64.860144ms)
+  ✖ Runtime.Json (63.811548ms)
+  ✖ runtime.json/child.bin (67.043177ms)
+  ✖ RUNTIME.JSON/child.bin (70.554607ms)
+✖ IDE staging reserves generated receipt names for target filesystems before publication (365.570847ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 1
+ℹ fail 5
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 539.83416
+
+✖ failing tests:
+
+test at tests/ide-resources.test.mjs:177:70
+✖ RUNTIME.JSON (64.860144ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (file:///tmp/crispbasic-ide-stage-review-721059a4/tests/ide-resources.test.mjs:181:9)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///tmp/crispbasic-ide-stage-review-721059a4/tests/ide-resources.test.mjs:177:62)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /runtime receipt/,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at tests/ide-resources.test.mjs:177:70
+✖ Runtime.Json (63.811548ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (file:///tmp/crispbasic-ide-stage-review-721059a4/tests/ide-resources.test.mjs:181:9)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///tmp/crispbasic-ide-stage-review-721059a4/tests/ide-resources.test.mjs:177:62)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /runtime receipt/,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at tests/ide-resources.test.mjs:177:70
+✖ runtime.json/child.bin (67.043177ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /runtime receipt/. Input:
+  
+  "Error: EEXIST: file already exists, open '/tmp/crisp-ide-resource-test-XKbr7V/.relocated stage-stage-N095tW/runtime.json'"
+  
+      at async TestContext.<anonymous> (file:///tmp/crispbasic-ide-stage-review-721059a4/tests/ide-resources.test.mjs:181:9)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///tmp/crispbasic-ide-stage-review-721059a4/tests/ide-resources.test.mjs:177:62)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: Error: EEXIST: file already exists, open '/tmp/crisp-ide-resource-test-XKbr7V/.relocated stage-stage-N095tW/runtime.json'
+        at async open (node:internal/fs/promises:1345:25)
+        at async writeFile (node:internal/fs/promises:1972:14)
+        at async stageIDEResources (file:///tmp/crispbasic-ide-stage-review-721059a4/src/ide-resources.mjs:194:9)
+        at async waitForActual (node:assert:646:5)
+        at async strict.rejects (node:assert:769:25)
+        at async TestContext.<anonymous> (file:///tmp/crispbasic-ide-stage-review-721059a4/tests/ide-resources.test.mjs:181:9)
+        at async Test.run (node:internal/test_runner/test:1409:7)
+        at async TestContext.<anonymous> (file:///tmp/crispbasic-ide-stage-review-721059a4/tests/ide-resources.test.mjs:177:62)
+        at async Test.run (node:internal/test_runner/test:1409:7)
+        at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3),
+    expected: /runtime receipt/,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at tests/ide-resources.test.mjs:177:70
+✖ RUNTIME.JSON/child.bin (70.554607ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (file:///tmp/crispbasic-ide-stage-review-721059a4/tests/ide-resources.test.mjs:181:9)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///tmp/crispbasic-ide-stage-review-721059a4/tests/ide-resources.test.mjs:177:62)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /runtime receipt/,
+    operator: 'rejects',
+    diff: 'simple'
+  }

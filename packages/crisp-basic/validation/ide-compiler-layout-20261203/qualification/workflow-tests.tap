@@ -1,0 +1,694 @@
+TAP version 13
+# Subtest: gh captures unmodified escaped job logs on old and new CLI versions without terminal output
+ok 1 - gh captures unmodified escaped job logs on old and new CLI versions without terminal output
+  ---
+  duration_ms: 6.666401
+  type: 'test'
+  ...
+# Subtest: real child-process stderr and escaped response bytes stay inside the adapter
+ok 2 - real child-process stderr and escaped response bytes stay inside the adapter
+  ---
+  duration_ms: 382.352584
+  type: 'test'
+  ...
+# Subtest: captured escapes cannot conceal an invalid checkout identity
+ok 3 - captured escapes cannot conceal an invalid checkout identity
+  ---
+  duration_ms: 1.005577
+  type: 'test'
+  ...
+# Subtest: gh only retries the exact isolated CLI refusal, never other transport failures
+ok 4 - gh only retries the exact isolated CLI refusal, never other transport failures
+  ---
+  duration_ms: 0.417305
+  type: 'test'
+  ...
+# Subtest: gh does not enable escapes for JSON, arbitrary text, request bodies or mutations
+ok 5 - gh does not enable escapes for JSON, arbitrary text, request bodies or mutations
+  ---
+  duration_ms: 0.392239
+  type: 'test'
+  ...
+# Subtest: failed escaped-log retries propagate without a third attempt or parser fallback
+ok 6 - failed escaped-log retries propagate without a third attempt or parser fallback
+  ---
+  duration_ms: 0.269361
+  type: 'test'
+  ...
+# Subtest: gh JSON reads and head-leased writes retain their original request and response bytes
+ok 7 - gh JSON reads and head-leased writes retain their original request and response bytes
+  ---
+  duration_ms: 0.517001
+  type: 'test'
+  ...
+# Subtest: Markdown-only PR requires all three successful baseline executions
+ok 8 - Markdown-only PR requires all three successful baseline executions
+  ---
+  duration_ms: 1.996748
+  type: 'test'
+  ...
+# Subtest: a selected skipped job cannot satisfy compiler qualification
+ok 9 - a selected skipped job cannot satisfy compiler qualification
+  ---
+  duration_ms: 3.251209
+  type: 'test'
+  ...
+# Subtest: a selected neutral job cannot satisfy compiler qualification
+ok 10 - a selected neutral job cannot satisfy compiler qualification
+  ---
+  duration_ms: 0.588152
+  type: 'test'
+  ...
+# Subtest: a selected failure job cannot satisfy compiler qualification
+ok 11 - a selected failure job cannot satisfy compiler qualification
+  ---
+  duration_ms: 0.385996
+  type: 'test'
+  ...
+# Subtest: a selected cancelled job cannot satisfy compiler qualification
+ok 12 - a selected cancelled job cannot satisfy compiler qualification
+  ---
+  duration_ms: 0.307231
+  type: 'test'
+  ...
+# Subtest: a selected timed_out job cannot satisfy compiler qualification
+ok 13 - a selected timed_out job cannot satisfy compiler qualification
+  ---
+  duration_ms: 0.214008
+  type: 'test'
+  ...
+# Subtest: a selected action_required job cannot satisfy compiler qualification
+ok 14 - a selected action_required job cannot satisfy compiler qualification
+  ---
+  duration_ms: 0.649836
+  type: 'test'
+  ...
+# Subtest: one passing job and skipped placeholders never qualify a compiler change
+ok 15 - one passing job and skipped placeholders never qualify a compiler change
+  ---
+  duration_ms: 1.273856
+  type: 'test'
+  ...
+# Subtest: compiler and full scopes require new Windows ARM64 and all portable hosts
+ok 16 - compiler and full scopes require new Windows ARM64 and all portable hosts
+  ---
+  duration_ms: 3.44591
+  type: 'test'
+  ...
+# Subtest: target families accumulate instead of weakening compiler qualification
+ok 17 - target families accumulate instead of weakening compiler qualification
+  ---
+  duration_ms: 0.340744
+  type: 'test'
+  ...
+# Subtest: source changes and source-to-Markdown renames cannot use the documentation exception
+ok 18 - source changes and source-to-Markdown renames cannot use the documentation exception
+  ---
+  duration_ms: 0.349519
+  type: 'test'
+  ...
+# Subtest: old head results cannot qualify the current integration
+ok 19 - old head results cannot qualify the current integration
+  ---
+  duration_ms: 0.978888
+  type: 'test'
+  ...
+# Subtest: old base results cannot qualify the current integration
+ok 20 - old base results cannot qualify the current integration
+  ---
+  duration_ms: 0.091861
+  type: 'test'
+  ...
+# Subtest: different PR results cannot qualify the current integration
+ok 21 - different PR results cannot qualify the current integration
+  ---
+  duration_ms: 0.078306
+  type: 'test'
+  ...
+# Subtest: fork results cannot qualify the current integration
+ok 22 - fork results cannot qualify the current integration
+  ---
+  duration_ms: 0.114272
+  type: 'test'
+  ...
+# Subtest: push results cannot qualify the current integration
+ok 23 - push results cannot qualify the current integration
+  ---
+  duration_ms: 0.955575
+  type: 'test'
+  ...
+# Subtest: manual dispatch results cannot qualify the current integration
+ok 24 - manual dispatch results cannot qualify the current integration
+  ---
+  duration_ms: 0.302111
+  type: 'test'
+  ...
+# Subtest: checkout identity is read from the initial pinned action on Linux, macOS and Windows
+ok 25 - checkout identity is read from the initial pinned action on Linux, macOS and Windows
+  ---
+  duration_ms: 1.947517
+  type: 'test'
+  ...
+# Subtest: later SDK checkout or candidate output cannot replace the first checkout identity
+ok 26 - later SDK checkout or candidate output cannot replace the first checkout identity
+  ---
+  duration_ms: 0.355701
+  type: 'test'
+  ...
+# Subtest: missing, contradictory and unrelated checkout records fail closed
+ok 27 - missing, contradictory and unrelated checkout records fail closed
+  ---
+  duration_ms: 0.51722
+  type: 'test'
+  ...
+# Subtest: retargeted run metadata cannot qualify jobs that executed an older stacked merge
+ok 28 - retargeted run metadata cannot qualify jobs that executed an older stacked merge
+  ---
+  duration_ms: 3.578086
+  type: 'test'
+  ...
+# Subtest: successful status and API-supplied fields cannot replace unavailable job logs
+ok 29 - successful status and API-supplied fields cannot replace unavailable job logs
+  ---
+  duration_ms: 3.648657
+  type: 'test'
+  ...
+# Subtest: one stale checkout cannot borrow the current checkout from another selected job
+ok 30 - one stale checkout cannot borrow the current checkout from another selected job
+  ---
+  duration_ms: 1.29232
+  type: 'test'
+  ...
+# Subtest: fresh complete current-base execution supersedes older stacked successes
+ok 31 - fresh complete current-base execution supersedes older stacked successes
+  ---
+  duration_ms: 3.212216
+  type: 'test'
+  ...
+# Subtest: a current-base retry cannot promote stale successful siblings from the old base
+ok 32 - a current-base retry cannot promote stale successful siblings from the old base
+  ---
+  duration_ms: 3.961668
+  type: 'test'
+  ...
+# Subtest: a later unrelated-label skip does not erase real execution or an unresolved failure
+ok 33 - a later unrelated-label skip does not erase real execution or an unresolved failure
+  ---
+  duration_ms: 0.377131
+  type: 'test'
+  ...
+# Subtest: a cancelled unexecuted release placeholder cannot veto later complete PR qualification
+ok 34 - a cancelled unexecuted release placeholder cannot veto later complete PR qualification
+  ---
+  duration_ms: 6.514329
+  type: 'test'
+  ...
+# Subtest: release failures and uncertain or executed cancellations retain their veto after later skips
+ok 35 - release failures and uncertain or executed cancellations retain their veto after later skips
+  ---
+  duration_ms: 9.071257
+  type: 'test'
+  ...
+# Subtest: calendar-valid leap-day and fractional release-placeholder timestamps remain supported
+ok 36 - calendar-valid leap-day and fractional release-placeholder timestamps remain supported
+  ---
+  duration_ms: 0.694601
+  type: 'test'
+  ...
+# Subtest: ignoring an unexecuted release placeholder cannot clear an earlier executed release failure
+ok 37 - ignoring an unexecuted release placeholder cannot clear an earlier executed release failure
+  ---
+  duration_ms: 0.441901
+  type: 'test'
+  ...
+# Subtest: the release-placeholder exception cannot apply to selected or unknown jobs or another workflow
+ok 38 - the release-placeholder exception cannot apply to selected or unknown jobs or another workflow
+  ---
+  duration_ms: 4.708295
+  type: 'test'
+  ...
+# Subtest: a selected cancellation followed only by skips still cannot qualify
+ok 39 - a selected cancellation followed only by skips still cannot qualify
+  ---
+  duration_ms: 0.539923
+  type: 'test'
+  ...
+# Subtest: release-placeholder identity, workflow and independent-check failures still block integration
+ok 40 - release-placeholder identity, workflow and independent-check failures still block integration
+  ---
+  duration_ms: 0.996741
+  type: 'test'
+  ...
+# Subtest: newer executions replace old failures but a later retry can block again
+ok 41 - newer executions replace old failures but a later retry can block again
+  ---
+  duration_ms: 0.288446
+  type: 'test'
+  ...
+# Subtest: rerunning an older workflow cannot hide a new failure behind a higher run ID
+ok 42 - rerunning an older workflow cannot hide a new failure behind a higher run ID
+  ---
+  duration_ms: 1.089293
+  type: 'test'
+  ...
+# Subtest: not-yet-created jobs, job identity mismatches and invalid workflows fail closed
+ok 43 - not-yet-created jobs, job identity mismatches and invalid workflows fail closed
+  ---
+  duration_ms: 2.265327
+  type: 'test'
+  ...
+# Subtest: external checks and statuses veto merging, even with a misleading auto-merge name
+ok 44 - external checks and statuses veto merging, even with a misleading auto-merge name
+  ---
+  duration_ms: 0.451048
+  type: 'test'
+  ...
+# Subtest: one status publisher cannot clear another publisher's failed context
+ok 45 - one status publisher cannot clear another publisher's failed context
+  ---
+  duration_ms: 0.207766
+  type: 'test'
+  ...
+# Subtest: active change requests veto a clean merge regardless of head or later commentary
+ok 46 - active change requests veto a clean merge regardless of head or later commentary
+  ---
+  duration_ms: 0.936911
+  type: 'test'
+  ...
+# Subtest: reviewer approval or dismissal supersedes the earlier decision, without cross-user clearing
+ok 47 - reviewer approval or dismissal supersedes the earlier decision, without cross-user clearing
+  ---
+  duration_ms: 1.217011
+  type: 'test'
+  ...
+# Subtest: review decisions use submission order, not creation IDs of pending reviews
+ok 48 - review decisions use submission order, not creation IDs of pending reviews
+  ---
+  duration_ms: 0.19931
+  type: 'test'
+  ...
+# Subtest: unidentified reviewers cannot clear one another and malformed opinions fail closed
+ok 49 - unidentified reviewers cannot clear one another and malformed opinions fail closed
+  ---
+  duration_ms: 1.083383
+  type: 'test'
+  ...
+# Subtest: late change requests are re-read in the second complete preflight
+ok 50 - late change requests are re-read in the second complete preflight
+  ---
+  duration_ms: 0.772635
+  type: 'test'
+  ...
+# Subtest: a change request beyond the first one hundred reviews still vetoes merging
+ok 51 - a change request beyond the first one hundred reviews still vetoes merging
+  ---
+  duration_ms: 1.181254
+  type: 'test'
+  ...
+# Subtest: failed-job-only retries preserve unchanged successful siblings
+ok 52 - failed-job-only retries preserve unchanged successful siblings
+  ---
+  duration_ms: 0.842365
+  type: 'test'
+  ...
+# Subtest: a queued retry cannot reuse the previous failed job as successful evidence
+ok 53 - a queued retry cannot reuse the previous failed job as successful evidence
+  ---
+  duration_ms: 0.579526
+  type: 'test'
+  ...
+# Subtest: a in_progress retry cannot reuse the previous failed job as successful evidence
+ok 54 - a in_progress retry cannot reuse the previous failed job as successful evidence
+  ---
+  duration_ms: 0.523673
+  type: 'test'
+  ...
+# Subtest: a failure retry cannot reuse the previous failed job as successful evidence
+ok 55 - a failure retry cannot reuse the previous failed job as successful evidence
+  ---
+  duration_ms: 0.499438
+  type: 'test'
+  ...
+# Subtest: a skipped retry cannot reuse the previous failed job as successful evidence
+ok 56 - a skipped retry cannot reuse the previous failed job as successful evidence
+  ---
+  duration_ms: 1.671574
+  type: 'test'
+  ...
+# Subtest: a new retry appearing in the second preflight blocks the earlier success
+ok 57 - a new retry appearing in the second preflight blocks the earlier success
+  ---
+  duration_ms: 3.195827
+  type: 'test'
+  ...
+# Subtest: uncaptured or contradictory workflow attempt identities fail closed
+ok 58 - uncaptured or contradictory workflow attempt identities fail closed
+  ---
+  duration_ms: 0.737048
+  type: 'test'
+  ...
+# Subtest: pagination includes a blocker beyond the first one hundred checks
+ok 59 - pagination includes a blocker beyond the first one hundred checks
+  ---
+  duration_ms: 16.119698
+  type: 'test'
+  ...
+# Subtest: pagination rejects an incomplete or changing advertised inventory
+ok 60 - pagination rejects an incomplete or changing advertised inventory
+  ---
+  duration_ms: 0.283337
+  type: 'test'
+  ...
+# Subtest: the only mutation is a head-leased merge after two complete qualifications
+ok 61 - the only mutation is a head-leased merge after two complete qualifications
+  ---
+  duration_ms: 6.067038
+  type: 'test'
+  ...
+# Subtest: draft before preflight 2 prevents mutation
+ok 62 - draft before preflight 2 prevents mutation
+  ---
+  duration_ms: 1.499234
+  type: 'test'
+  ...
+# Subtest: draft before preflight 3 prevents mutation
+ok 63 - draft before preflight 3 prevents mutation
+  ---
+  duration_ms: 1.858701
+  type: 'test'
+  ...
+# Subtest: hold before preflight 2 prevents mutation
+ok 64 - hold before preflight 2 prevents mutation
+  ---
+  duration_ms: 0.60857
+  type: 'test'
+  ...
+# Subtest: hold before preflight 3 prevents mutation
+ok 65 - hold before preflight 3 prevents mutation
+  ---
+  duration_ms: 0.760001
+  type: 'test'
+  ...
+# Subtest: closed before preflight 2 prevents mutation
+ok 66 - closed before preflight 2 prevents mutation
+  ---
+  duration_ms: 1.863892
+  type: 'test'
+  ...
+# Subtest: closed before preflight 3 prevents mutation
+ok 67 - closed before preflight 3 prevents mutation
+  ---
+  duration_ms: 0.735395
+  type: 'test'
+  ...
+# Subtest: head before preflight 2 prevents mutation
+ok 68 - head before preflight 2 prevents mutation
+  ---
+  duration_ms: 2.379479
+  type: 'test'
+  ...
+# Subtest: head before preflight 3 prevents mutation
+ok 69 - head before preflight 3 prevents mutation
+  ---
+  duration_ms: 0.874103
+  type: 'test'
+  ...
+# Subtest: base before preflight 2 prevents mutation
+ok 70 - base before preflight 2 prevents mutation
+  ---
+  duration_ms: 2.903111
+  type: 'test'
+  ...
+# Subtest: base before preflight 3 prevents mutation
+ok 71 - base before preflight 3 prevents mutation
+  ---
+  duration_ms: 0.738281
+  type: 'test'
+  ...
+# Subtest: labels before preflight 2 prevents mutation
+ok 72 - labels before preflight 2 prevents mutation
+  ---
+  duration_ms: 0.39316
+  type: 'test'
+  ...
+# Subtest: labels before preflight 3 prevents mutation
+ok 73 - labels before preflight 3 prevents mutation
+  ---
+  duration_ms: 0.720698
+  type: 'test'
+  ...
+# Subtest: merge before preflight 2 prevents mutation
+ok 74 - merge before preflight 2 prevents mutation
+  ---
+  duration_ms: 0.540784
+  type: 'test'
+  ...
+# Subtest: merge before preflight 3 prevents mutation
+ok 75 - merge before preflight 3 prevents mutation
+  ---
+  duration_ms: 0.523973
+  type: 'test'
+  ...
+# Subtest: unknown mergeability before preflight 2 prevents mutation
+ok 76 - unknown mergeability before preflight 2 prevents mutation
+  ---
+  duration_ms: 0.43589
+  type: 'test'
+  ...
+# Subtest: unknown mergeability before preflight 3 prevents mutation
+ok 77 - unknown mergeability before preflight 3 prevents mutation
+  ---
+  duration_ms: 0.58673
+  type: 'test'
+  ...
+# Subtest: a new pending check in the second preflight prevents a merge
+ok 78 - a new pending check in the second preflight prevents a merge
+  ---
+  duration_ms: 0.689891
+  type: 'test'
+  ...
+# Subtest: unverified integration parents and stale trusted policy cannot merge
+ok 79 - unverified integration parents and stale trusted policy cannot merge
+  ---
+  duration_ms: 0.276313
+  type: 'test'
+  ...
+# Subtest: no merge is reported for an API refusal or an incomplete file list
+ok 80 - no merge is reported for an API refusal or an incomplete file list
+  ---
+  duration_ms: 1.743909
+  type: 'test'
+  ...
+# Subtest: workflow completions require a SHA and process only that candidate
+ok 81 - workflow completions require a SHA and process only that candidate
+  ---
+  duration_ms: 0.575889
+  type: 'test'
+  ...
+# Subtest: qualification policy exactly matches real workflow selectors and expanded matrices
+ok 82 - qualification policy exactly matches real workflow selectors and expanded matrices
+  ---
+  duration_ms: 492.810406
+  type: 'test'
+  ...
+# Subtest: privileged workflow uses Actions-compatible triggers and only trusted checkout code
+ok 83 - privileged workflow uses Actions-compatible triggers and only trusted checkout code
+  ---
+  duration_ms: 1.053566
+  type: 'test'
+  ...
+# Subtest: release event policy: branch push
+ok 84 - release event policy: branch push
+  ---
+  duration_ms: 12.957302
+  type: 'test'
+  ...
+# Subtest: release event policy: release tag push
+ok 85 - release event policy: release tag push
+  ---
+  duration_ms: 6.075313
+  type: 'test'
+  ...
+# Subtest: release event policy: pull request
+ok 86 - release event policy: pull request
+  ---
+  duration_ms: 1.929023
+  type: 'test'
+  ...
+# Subtest: release event policy: other event on a tag
+ok 87 - release event policy: other event on a tag
+  ---
+  duration_ms: 5.834086
+  type: 'test'
+  ...
+# Subtest: release event policy: dispatch on branch, input omitted
+ok 88 - release event policy: dispatch on branch, input omitted
+  ---
+  duration_ms: 8.688457
+  type: 'test'
+  ...
+# Subtest: release event policy: dispatch on branch, dry run false
+ok 89 - release event policy: dispatch on branch, dry run false
+  ---
+  duration_ms: 15.698265
+  type: 'test'
+  ...
+# Subtest: release event policy: dispatch on branch, dry run true
+ok 90 - release event policy: dispatch on branch, dry run true
+  ---
+  duration_ms: 4.136392
+  type: 'test'
+  ...
+# Subtest: release event policy: dispatch on tag, input omitted
+ok 91 - release event policy: dispatch on tag, input omitted
+  ---
+  duration_ms: 1.011478
+  type: 'test'
+  ...
+# Subtest: release event policy: dispatch on tag, dry run false
+ok 92 - release event policy: dispatch on tag, dry run false
+  ---
+  duration_ms: 2.50908
+  type: 'test'
+  ...
+# Subtest: release event policy: dispatch on tag, dry run true
+ok 93 - release event policy: dispatch on tag, dry run true
+  ---
+  duration_ms: 3.866271
+  type: 'test'
+  ...
+# Subtest: qualification labels select every host job and its WASM prerequisite
+ok 94 - qualification labels select every host job and its WASM prerequisite
+  ---
+  duration_ms: 230.254481
+  type: 'test'
+  ...
+# Subtest: one full label selects all direct and compact targets and persists across updates
+ok 95 - one full label selects all direct and compact targets and persists across updates
+  ---
+  duration_ms: 366.168256
+  type: 'test'
+  ...
+# Subtest: ARM and SDL tiers follow compiler and full updates without running on drafts
+ok 96 - ARM and SDL tiers follow compiler and full updates without running on drafts
+  ---
+  duration_ms: 126.247216
+  type: 'test'
+  ...
+# Subtest: SDL qualification requires all three real browser engines and preserves their complete receipts
+ok 97 - SDL qualification requires all three real browser engines and preserves their complete receipts
+  ---
+  duration_ms: 1.010907
+  type: 'test'
+  ...
+# Subtest: every selected tier receives new commits and ready-for-review events
+ok 98 - every selected tier receives new commits and ready-for-review events
+  ---
+  duration_ms: 0.667519
+  type: 'test'
+  ...
+# Subtest: browser qualification retains both receipt families below the hidden build directory
+ok 99 - browser qualification retains both receipt families below the hidden build directory
+  ---
+  duration_ms: 0.508013
+  type: 'test'
+  ...
+# Subtest: portable and direct target qualification retain hidden build evidence
+ok 100 - portable and direct target qualification retain hidden build evidence
+  ---
+  duration_ms: 0.415251
+  type: 'test'
+  ...
+# Subtest: unrelated labels cannot cancel full, family, source or manual qualification
+ok 101 - unrelated labels cannot cancel full, family, source or manual qualification
+  ---
+  duration_ms: 500.152189
+  type: 'test'
+  ...
+# Subtest: host qualification covers both macOS CPUs and both Windows CLI CPUs
+ok 102 - host qualification covers both macOS CPUs and both Windows CLI CPUs
+  ---
+  duration_ms: 1.19538
+  type: 'test'
+  ...
+# Subtest: emulated CPU parity uses the guest suite and direct native parity also runs the clock oracle
+ok 103 - emulated CPU parity uses the guest suite and direct native parity also runs the clock oracle
+  ---
+  duration_ms: 1.497601
+  type: 'test'
+  ...
+# Subtest: Pico qualification requires the separate RP2040 SRAM route and retains its actual CPU images
+ok 104 - Pico qualification requires the separate RP2040 SRAM route and retains its actual CPU images
+  ---
+  duration_ms: 0.633627
+  type: 'test'
+  ...
+# Subtest: Windows ARM64 compiler gate executes actual native images using the pinned toolchain
+ok 105 - Windows ARM64 compiler gate executes actual native images using the pinned toolchain
+  ---
+  duration_ms: 0.308192
+  type: 'test'
+  ...
+# Subtest: native desktop SDL requires both macOS CPUs and actual Windows runtime execution
+ok 106 - native desktop SDL requires both macOS CPUs and actual Windows runtime execution
+  ---
+  duration_ms: 0.434878
+  type: 'test'
+  ...
+# Subtest: native compiled SDL requires real Linux and macOS execution and retains its receipts
+ok 107 - native compiled SDL requires real Linux and macOS execution and retains its receipts
+  ---
+  duration_ms: 0.489368
+  type: 'test'
+  ...
+# Subtest: compiled SDL interaction requires every engine and physical Escape regression results
+ok 108 - compiled SDL interaction requires every engine and physical Escape regression results
+  ---
+  duration_ms: 0.78618
+  type: 'test'
+  ...
+# Subtest: standalone Wasm handlers require portable and browser execution in the selected Emscripten gates
+ok 109 - standalone Wasm handlers require portable and browser execution in the selected Emscripten gates
+  ---
+  duration_ms: 0.787994
+  type: 'test'
+  ...
+# Subtest: credentialed macOS distribution is a separate manual, environment-scoped artifact workflow
+ok 110 - credentialed macOS distribution is a separate manual, environment-scoped artifact workflow
+  ---
+  duration_ms: 2.186802
+  type: 'test'
+  ...
+# Subtest: Windows WASM follows every selected commit and ready transition
+ok 111 - Windows WASM follows every selected commit and ready transition
+  ---
+  duration_ms: 54.603852
+  type: 'test'
+  ...
+# Subtest: Windows WASM remains scoped for ordinary pushes, drafts and unrelated labels
+ok 112 - Windows WASM remains scoped for ordinary pushes, drafts and unrelated labels
+  ---
+  duration_ms: 17.751398
+  type: 'test'
+  ...
+# Subtest: Windows WASM cannot be cancelled by an unrelated label or a branch push
+ok 113 - Windows WASM cannot be cancelled by an unrelated label or a branch push
+  ---
+  duration_ms: 31.110333
+  type: 'test'
+  ...
+# Subtest: Windows SDL requires a fresh graphical build through the SDK in a path containing spaces
+ok 114 - Windows SDL requires a fresh graphical build through the SDK in a path containing spaces
+  ---
+  duration_ms: 0.567855
+  type: 'test'
+  ...
+1..114
+# tests 114
+# suites 0
+# pass 114
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1749.939922

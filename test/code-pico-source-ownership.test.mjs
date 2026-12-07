@@ -256,6 +256,8 @@ for (const action of ['Stop', 'unmount', 'target replacement', 'VM replacement']
             const props = editor.props;
             const state = editor.state;
             editor.props = {...props, vm: {runtime: runtime()}};
+            // The IDE session rebind on a new VM is covered by the IDE tests.
+            editor.bindCodeIde = () => {};
             editor.componentDidUpdate(props, state);
         }
         assert.equal(request.args.signal.aborted, true, 'owner revocation must reach the pending helper immediately');

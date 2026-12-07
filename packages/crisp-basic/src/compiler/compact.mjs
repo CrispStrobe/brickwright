@@ -223,7 +223,8 @@ class CompactGenerator {
                     this.error('static DIM declarations for one array must have the same shape', variable);
             } else this.arrays.set(variable.name, {name: `cb_a${this.arrays.size}`, bounds, count, variable});
         }
-        if (node.kind === 'variable') {
+        // An INPUT item wraps its named variable and has no name or source token itself.
+        if (node.kind === 'variable' && node.name !== undefined) {
             this.validateName(node);
             if (node.indices === null && !this.variables.has(node.name)) this.variables.set(node.name, `cb_v${this.variables.size}`);
         }
@@ -331,6 +332,33 @@ class CompactGenerator {
         } else if (node.kind === 'binary') {
             const left = this.expression(node.left), right = this.expression(node.right);
             value = this.binary(node.op, left, right, node);
+        } else if (node.kind === 'isqrt-call') {
+            const argument = this.expression(node.args[0]);
+            value = `(cb_int)cl_basic_isqrt(${argument})`;
+        } else if (node.kind === 'bcd_decode-call') {
+            const argument = this.expression(node.args[0]);
+            value = `(cb_int)cl_basic_bcd_decode(${argument})`;
+        } else if (node.kind === 'prng-next') {
+            const state = this.expression(node.args[0]);
+            value = `(cb_int)cl_basic_prng_next(${state})`;
+        } else if (node.kind === 'crc8-byte' || node.kind === 'q8-mul' || node.kind === 'base64-call' || node.kind === 'base64_encode-call' || node.kind === 'hex_encode-call' || node.kind === 'ini-call' || node.kind === 'json-call' || node.kind === 'hex-pair' || node.kind === 'calendar-days' || node.kind === 'ceildiv-call' || node.kind === 'gcd-call' || node.kind === 'popcount16-call' || node.kind === 'search-scalar' || node.kind === 'sort-scalar') {
+            const args = node.args.map(arg => this.expression(arg));
+            const name = node.kind === 'crc8-byte' ? 'cl_basic_crc8' : node.kind === 'q8-mul' ? 'cl_basic_q8_mul' :
+                node.kind === 'ini-call' ? 'cl_front_ini_' + node.name.slice('FNclini'.length) :
+                node.kind === 'base64-call' ? 'cl_front_base64_' + node.name.slice('FNclb64'.length) :
+                node.kind === 'base64_encode-call' ? 'cl_front_base64_encode_' + node.name.slice('FNclb64e'.length) :
+                node.kind === 'hex_encode-call' ? 'cl_front_hex_encode_' + node.name.slice('FNclhexe'.length) :
+                node.kind === 'json-call' ? 'cl_front_json_' + node.name.slice('FNcljson'.length) :
+                node.kind === 'calendar-days' ? (node.name === 'FNcldatevalid' ? 'cl_basic_date_valid' : 'cl_basic_days_in_month') :
+                node.kind === 'ceildiv-call' ? 'cl_basic_ceildiv' :
+                node.kind === 'gcd-call' ? 'cl_basic_gcd' :
+                node.kind === 'popcount16-call' ? 'cl_basic_popcount16' :
+                node.kind === 'hex-pair' ? 'cl_basic_hex_pair' : node.kind === 'sort-scalar' ? 'cl_basic_sort_after' :
+                node.name === 'FNclsearchmid' ? 'cl_basic_search_mid' : 'cl_basic_search_step';
+            value = `(cb_int)${name}(${args.join(', ')})`;
+        } else if (node.kind === 'crc16-byte') {
+            const state = this.expression(node.args[0]), octet = this.expression(node.args[1]);
+            value = `(cb_int)cl_basic_crc16(${state}, ${octet})`;
         } else if (node.kind === 'builtin') {
             if (node.args.length !== 1) this.error(`${node.name} requires one supported argument`, node);
             if (['LEN', 'ASC'].includes(node.name) && node.args[0].kind === 'string') {
@@ -342,7 +370,7 @@ class CompactGenerator {
                     node.name === 'SGN' ? `(${argument} < 0 ? (cb_int)-1 : ${argument} > 0 ? (cb_int)1 : (cb_int)0)` : argument;
             } else this.error(`function ${node.name} is outside the compact integer subset`, node);
         } else this.error(`${node.name || node.value || node.kind} is outside the compact integer subset`, node);
-        if (node.kind === 'builtin' && this.parser.hasContinuations)
+        if ((node.kind === 'builtin' || node.kind === 'crc16-byte' || node.kind === 'crc8-byte' || node.kind === 'q8-mul' || node.kind === 'base64-call' || node.kind === 'base64_encode-call' || node.kind === 'hex_encode-call' || node.kind === 'ini-call' || node.kind === 'json-call' || node.kind === 'hex-pair' || node.kind === 'calendar-days' || node.kind === 'ceildiv-call' || node.kind === 'gcd-call' || node.kind === 'popcount16-call' || node.kind === 'search-scalar' || node.kind === 'sort-scalar' || node.kind === 'prng-next' || node.kind === 'isqrt-call' || node.kind === 'bcd_decode-call') && this.parser.hasContinuations)
             this.emit(`cb_line = ${node.endLine}UL;`);
         this.emit(`${output} = ${value};`);
         return output;
@@ -354,6 +382,12 @@ class CompactGenerator {
         const value = this.constant(targetNode);
         if (value === null) this.error('dynamic GOTO/GOSUB targets require the full C99 profile', targetNode);
         const num = Number(BigInt.asIntN(32, value));
+        if (this.parser.continuedBlockIfLines.has(num))
+            this.error('cannot jump into a continued block-IF condition', targetNode, 'unsupported-jump');
+        if (this.parser.continuedInlineIfLines.has(num))
+            this.error('cannot jump into a continued inline-IF condition', targetNode, 'unsupported-jump');
+        if (this.parser.continuedEntryGuards.has(num))
+            this.error('cannot jump into ' + this.parser.continuedEntryGuards.get(num), targetNode, 'unsupported-jump');
         if (!deferCheck && !this.lineEntries.has(num)) this.error(`target BASIC line ${num} does not exist`, targetNode, 'no-such-line');
         return num;
     }
@@ -374,6 +408,11 @@ class CompactGenerator {
         this.emit(`cb_line = ${s.t.line}UL;`);
         switch (s.kind) {
             case 'noop': return;
+            // *LOWERCASE OFF leaves the flag as it is when nothing sets it.
+            case 'lowercase':
+                if (s.on) this.error('OS command *LOWERCASE ON is outside the compact integer subset (it has no VAL, INPUT parser or EVAL to read the flag)', s);
+                return;
+            case 'syntax-error': this.emit('cb_fail("Syntax error");'); return;
             case 'assign': {
                 const pointer = this.pointer(s.variable);
                 const value = this.expression(s.value);
@@ -467,7 +506,7 @@ class CompactGenerator {
             case 'if': {
                 const condition = this.expression(s.condition);
                 this.emit(`if (${s.physicalEmptyThen ? '1' : condition}) {`); ++this.indent; this.block(s.yes); --this.indent;
-                if (s.no.length) { this.emit('} else {'); ++this.indent; this.emitLineLabel(s.elseLineEntry); this.block(s.no); --this.indent; }
+                if (s.no.length) { this.emit('} else {'); ++this.indent; if (s._guardElse) this.emit(`${s._guardElse}: ;`); this.emitLineLabel(s.elseLineEntry); this.block(s.no); --this.indent; }
                 this.emit('}'); this.emitLineLabel(s.endifLineEntry); return;
             }
             case 'inline-if': {
@@ -475,7 +514,12 @@ class CompactGenerator {
                 const labels = s.clauses.map((_, index) => index === s.clauses.length - 1 ? done : this.label('inline_next'));
                 for (let index = 0; index < s.clauses.length; index++) {
                     if (index) this.emit(`${labels[index - 1]}: ;`);
-                    this.inlineFalse = labels[index]; this.block(s.clauses[index]);
+                    this.inlineFalse = labels[index];
+                    // IF a IF b THEN (block): a failed guard enters the block's ELSE.
+                    const chained = s.clauses.length === 1 ? s.clauses[index].at(-1) : null;
+                    if (chained?.kind === 'if' && chained.block && chained.no.length && !chained.physicalEmptyThen)
+                        this.inlineFalse = chained._guardElse = this.label('chain_else');
+                    this.block(s.clauses[index]);
                     if (index + 1 < s.clauses.length) this.emit(`goto ${done};`);
                 }
                 this.emit(`${done}: ;`); this.inlineFalse = previous; return;
@@ -517,11 +561,14 @@ class CompactGenerator {
                 for (const branch of s.branches) {
                     const hit = this.fresh('case_hit', 'int');
                     this.emit(`if (!${matched}) {`); ++this.indent; this.emit(`${hit} = 0;`);
-                    for (const match of branch.values) {
-                        this.emit(`if (!${hit}) {`); ++this.indent;
-                        this.emit(`${hit} = ${value} == ${this.expression(match)};`);
-                        --this.indent; this.emit('}');
-                    }
+                    // After a match the reference still evaluates the rest
+                    // of the WHEN list (side effects and errors), unchecked.
+                    branch.values.forEach((match, index) => {
+                        if (index === 0) { this.emit(`${hit} = ${value} == ${this.expression(match)};`); return; }
+                        const item = this.fresh('case_item');
+                        this.emit(`${item} = ${this.expression(match)};`);
+                        this.emit(`if (!${hit}) ${hit} = ${value} == ${item};`);
+                    });
                     this.emit(`if (${hit}) {`); ++this.indent; this.emit(`${matched} = 1;`); this.block(branch.body);
                     --this.indent; this.emit('}'); --this.indent; this.emit('}');
                 }
@@ -561,6 +608,24 @@ class CompactGenerator {
         }
         return {c: `/* Generated by CrispBASIC's independent compact C89 compiler.\n * Profile: portable-integer, checked signed32; no heap, floating point or interpreter.\n * Source: ${this.prepared.filename.replace(/[\r\n*\/]/g, '_')}\n */\n` +
             prelude(this.target, this.prepared.lines.at(-1)?.line ?? 1) + compactPlatform(this.target) + runtime +
+            (this.parser.hasCrispLibCRC8 ? '\n#include "bindings/basic/crc8-arguments.h"\n' : '') +
+            (this.parser.hasCrispLibQ8 ? '\n#include "bindings/basic/q8-arguments.h"\n' : '') +
+            (this.parser.hasCrispLibIni ? '\n#include "bindings/shared/ini-stage.h"\n' : '') +
+            (this.parser.hasCrispLibBase64 ? '\n#include "bindings/shared/base64-stage.h"\n' : '') +
+            (this.parser.hasCrispLibBase64Encode ? '\n#include "bindings/shared/base64_encode-stage.h"\n' : '') +
+            (this.parser.hasCrispLibHexEncode ? '\n#include "bindings/shared/hex_encode-stage.h"\n' : '') +
+            (this.parser.hasCrispLibJson ? '\n#include "bindings/shared/json-stage.h"\n' : '') +
+            (this.parser.hasCrispLibHex ? '\n#include "bindings/basic/hex-arguments.h"\n' : '') +
+            (this.parser.hasCrispLibPrng ? '\n#include "bindings/basic/prng-arguments.h"\n' : '') +
+            (this.parser.hasCrispLibSort ? '\n#include "bindings/basic/sort-arguments.h"\n' : '') +
+            (this.parser.hasCrispLibSearch ? '\n#include "bindings/basic/search-arguments.h"\n' : '') +
+            (this.parser.hasCrispLibCalendar ? '\n#include "bindings/basic/calendar-arguments.h"\n' : '') +
+            (this.parser.hasCrispLibCeildiv ? '\n#include "bindings/basic/ceildiv-arguments.h"\n' : '') +
+            (this.parser.hasCrispLibGcd ? '\n#include "bindings/basic/gcd-arguments.h"\n' : '') +
+            (this.parser.hasCrispLibIsqrt ? '\n#include "bindings/basic/isqrt-arguments.h"\n' : '') +
+            (this.parser.hasCrispLibBcdDecode ? '\n#include "bindings/basic/bcd_decode-arguments.h"\n' : '') +
+            (this.parser.hasCrispLibPopcount16 ? '\n#include "bindings/basic/popcount16-arguments.h"\n' : '') +
+            (this.parser.hasCrispLibCRC16 ? '\n#include "bindings/basic/arguments.h"\n' : '') +
             '\n' + declarations.join('\n') + '\nstatic void cb_program(void) {\n' +
             this.declarations.map(declaration => `    ${declaration}`).join('\n') + '\n' + this.lines.join('\n') +
             '\n}\nint main(void) { cb_init(); cb_program(); cb_exit(0); return 0; }\n',

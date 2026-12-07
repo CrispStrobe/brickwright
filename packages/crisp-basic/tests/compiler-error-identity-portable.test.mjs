@@ -23,6 +23,8 @@ import {consumingValueCases} from './compiler-consuming-value-cases.mjs';
 // Execute real host artifacts here as well, including both Windows compiler
 // jobs where sanitizer runtimes are not a prerequisite. The separate core
 // suite retains its full address/undefined sanitizer and ownership checks.
+// A freshly linked executable can take longer to launch on hosted Windows ARM64.
+const executionTimeout = process.platform === 'win32' && process.arch === 'arm64' ? 15000 : 5000;
 for (const numericProfile of ['native-bbcsdl', 'binary64']) {
     const binary64Arithmetic = numericProfile === 'binary64' || ['arm', 'arm64'].includes(process.arch);
     for (const fixture of [...errorIdentityCases, ...dataErrorCases, ...arrayErrorCases,
@@ -43,7 +45,7 @@ for (const numericProfile of ['native-bbcsdl', 'binary64']) {
             assert.equal(built.status, 0, built.stderr);
             const identity = verifyNativeCompiledExecutable(await readFile(binary));
             assert.equal(identity.architecture, process.arch);
-            const run = spawnSync(binary, [], {encoding: 'buffer', timeout: 5000, maxBuffer: 1 << 20});
+            const run = spawnSync(binary, [], {encoding: 'buffer', timeout: executionTimeout, maxBuffer: 1 << 20});
             assert.ifError(run.error);
             assert.equal(run.signal, null);
             assert.equal(run.status, 0, run.stderr.toString());

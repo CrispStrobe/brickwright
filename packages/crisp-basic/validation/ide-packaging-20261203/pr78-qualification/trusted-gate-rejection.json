@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "startedAt": "2026-12-03T16:36:17.479Z",
+  "repository": "CrispStrobe/crispbasic",
+  "policy": {
+    "policyCommit": "b02dd75685aba91f65fcfc053bca9053a0338a0e",
+    "sourcePath": ".github/scripts/auto-merge.mjs",
+    "bytes": 24468,
+    "sha256": "bd1f12ececb983c0ba6057072a54fdd1c1037e06fb069b2af518ac2aacb384ac",
+    "sourceUrl": "https://github.com/CrispStrobe/crispbasic/blob/b02dd75685aba91f65fcfc053bca9053a0338a0e/.github/scripts/auto-merge.mjs"
+  },
+  "transport": "Fresh GitHub connector GET per policy API request; full UTF-8 response text preserved. Final PUT captured locally and refused.",
+  "targetSha": "9d802f3497dc347d0bfa4a6e320c2103281eda3b",
+  "merged": false,
+  "requests": [
+    {
+      "sequence": 1,
+      "endpoint": "repos/CrispStrobe/crispbasic/git/ref/heads/main",
+      "options": {},
+      "requestedAt": "2026-12-03T16:36:17.483Z",
+      "receivedAt": "2026-12-03T16:36:28.260Z",
+      "responseBytes": 342,
+      "responseSha256": "f60ac8bcc00f61a70da3a38f386caa528a981767a48d0ff9a845f0d41187b0a0",
+      "responseFile": "001.response.json"
+    }
+  ],
+  "policyLog": [
+    "main advanced beyond the trusted policy checkout; waiting for a fresh invocation."
+  ],
+  "policyResult": {
+    "merged": false
+  },
+  "status": "not-qualified",
+  "completedAt": "2026-12-03T16:36:28.261Z",
+  "sourceStillMatches": true,
+  "transportHarnessSha256": "8599bfd04ac8b3e1a0d90b8b86db2c23390d8d1db03f1dd1b929b40fbbe4ad44"
+}

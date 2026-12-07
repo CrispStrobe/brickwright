@@ -99,11 +99,15 @@ static uint32_t cb_platform_time_cs(void) {
 __attribute__((import_module("crispbasic_graphics"), import_name("request")))
 extern int32_t cb_graphics_request(int32_t operation, const int32_t *args,
     int32_t arg_count, int32_t *results, int32_t result_count);
-static void cb_platform_graphics_request(int32_t operation, const int32_t *args,
+/* Returns 0, or 17 when the host reports Escape (revision 4). The runtime's
+ * cb_platform_graphics_request turns 17 into BASIC error 17. */
+static int32_t cb_platform_graphics_call(int32_t operation, const int32_t *args,
     int32_t arg_count, int32_t *results, int32_t result_count) {
+    int32_t status;
     if (fflush(stdout)) cb_fail("cannot flush output before graphics request");
-    if (cb_graphics_request(operation, args, arg_count, results, result_count))
-        cb_fail("graphics host rejected request");
+    status = cb_graphics_request(operation, args, arg_count, results, result_count);
+    if (status != 0 && status != 17) cb_fail("graphics host rejected request");
+    return status;
 }
 #endif
 `;

@@ -26,7 +26,7 @@ const writeError = text => { if (!closedStreams.has(process.stderr)) process.std
 const HELP = `CrispBASIC ${VERSION} — BBC BASIC-compatible runtime
 
 Usage: crispbasic [options] program.bas
-       crispbasic bundle program.bas [--target linux-x64|linux-arm64|linux-armv7|web]
+       crispbasic bundle program.bas [--target linux-x64|linux-arm64|linux-armv7|macos-arm64|web]
        crispbasic render capture.vdu [--target linux-x64|linux-arm64|linux-armv7|web]
        crispbasic compile program.bas [--target native|pico|arduino-uno] [--emit-c]
        crispbasic debug program.bas [--break LINE] [--commands LIST] [--json]

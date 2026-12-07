@@ -117,7 +117,7 @@ for (const [label, start, end] of [
         const send = data => { fed.push(data); return true; };
         const runner = new Function('ownsRunner', 'input', 'linuxConsole', `
             const circuitMutationRefusal = () => ownsRunner() ? null : {code: "cancelled"};
-            const TERMINAL_ROWS = 24, TERMINAL_COLS = 80, output = {subscribe() {}};
+            const TERMINAL_ROWS = 24, TERMINAL_COLS = 80, convertEol = false, output = {subscribe() {}};
             let picoTerminalSequence = 0;
             const runner = {};
             ${guestInputGuard()}
