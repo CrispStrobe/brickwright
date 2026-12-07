@@ -10915,7 +10915,8 @@ ${document.code}` : document.code;
         request.conversion = this._conversionRequest;
         const applied = await pending;
         if (this._codeExampleSelection !== request || this._codeRunRoute !== request.route ||
-            !applied?.isCurrent() || this.props.vm !== request.vm || this._unmounted) return false;
+            request.isGalleryCurrent?.() === false || !applied?.isCurrent() || this.props.vm !== request.vm ||
+            this._unmounted) return false;
         request.applied = applied;
         return true;
     }
@@ -10943,8 +10944,7 @@ ${document.code}` : document.code;
         }
     }
 
-    async loadCatalogExample (ex, deviceOverride, {useAuthoredTarget = false} = {}) {
-        const request = this.beginCodeExampleSelection();
+    async loadCatalogExample (ex, deviceOverride, {useAuthoredTarget = false, request = this.beginCodeExampleSelection()} = {}) {
         const isCurrent = () => this.ownsCodeExampleSelection(request);
         const {signal} = request.controller;
         let device = (deviceOverride && this._normDevice(deviceOverride)) || null;
@@ -10964,12 +10964,13 @@ ${document.code}` : document.code;
                 // it accepts this selection.
                 const outcome = await new Promise(complete => {
                     const handled = !window.dispatchEvent(new CustomEvent('bw-open-wired-machine-example', {
-                        cancelable: true, detail: {example: ex, complete, isCurrent}
+                        cancelable: true, detail: {example: ex, complete, isCurrent, signal}
                     }));
                     if (!handled) complete({ok: false, error: 'The Circuit example loader is unavailable.'});
                 });
-                if (isCurrent()) this.setState({status: outcome.error ? this.L.stError(outcome.error) : ''});
-                return;
+                if (!isCurrent()) return false;
+                this.setState({status: outcome.error ? this.L.stError(outcome.error) : ''});
+                return outcome.ok === true;
             }
             let warnings = [];
             if (device && exDevice && exDevice !== device) {
@@ -11018,7 +11019,9 @@ ${document.code}` : document.code;
                 this.setState({busy: true});
                 hasController = await this.applyCodeExampleController(ex, request);
             }
-            if (isCurrent()) this.revealCodeExampleOutput('pseudocode', src, Boolean(bench), hasController);
+            if (!isCurrent()) return false;
+            this.revealCodeExampleOutput('pseudocode', src, Boolean(bench), hasController);
+            return true;
         } catch (error) {
             if (isCurrent()) this.setState({status: this.L.stError(error.message)});
         } finally {
@@ -11062,8 +11065,7 @@ ${document.code}` : document.code;
         return skipped;
     }
 
-    async loadExample (key, {useAuthoredTarget = false} = {}) {
-        const request = this.beginCodeExampleSelection();
+    async loadExample (key, {useAuthoredTarget = false, request = this.beginCodeExampleSelection()} = {}) {
         try {
             const loaded = key && (await this._loadBundledExamples());
             const src = loaded && loaded[key];
@@ -11106,6 +11108,7 @@ ${document.code}` : document.code;
                 this.setState(state => this.ownsCodeExampleSelection(request) ?
                     {status: [status, state.status].filter(Boolean).join(' · ')} : null);
             }
+            return true;
         } catch (error) {
             if (this.ownsCodeExampleSelection(request)) this.setState({status: this.L.stError(error.message)});
         } finally {
@@ -12009,6 +12012,12 @@ ${document.code}` : document.code;
         const locale = pickLocale(this.props.locale);
         const request = this.beginCodeExampleSelection();
         request.isGalleryCurrent = circuitRequest?.isCurrent;
+        const gallerySignal = circuitRequest?.signal;
+        const cancel = () => {
+            if (this._codeExampleSelection === request) this.cancelCodeExampleSelection();
+        };
+        if (gallerySignal?.aborted) { cancel(); return; }
+        gallerySignal?.addEventListener('abort', cancel, {once: true, signal: request.controller.signal});
         const isCurrent = () => this.ownsCodeExampleSelection(request);
         const library = this.state.codeExampleLibrary ||
             await import(/* webpackChunkName: "code-example-library" */ '../../lib/code-example-library.js');
@@ -12075,11 +12084,9 @@ ${document.code}` : document.code;
         try {
             if (example.origin === 'bundled' || example.files?.program) {
                 if (example.origin === 'bundled') {
-                    await this.loadExample(example.id, {useAuthoredTarget: true});
-                    return;
+                    return this.loadExample(example.id, {useAuthoredTarget: true, request});
                 }
-                await this.loadCatalogExample(example, exampleMachine, {useAuthoredTarget: !exampleMachine});
-                return;
+                return this.loadCatalogExample(example, exampleMachine, {useAuthoredTarget: !exampleMachine, request});
             }
             if (example.origin === 'cad') {
                 window.dispatchEvent(new CustomEvent('bw-open-cad-code-example', {detail: {id: example.id}}));

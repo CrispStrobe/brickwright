@@ -231,19 +231,29 @@ const GUIComponent = props => {
     React.useEffect(() => {
         const open = ({detail}) => {
             currentCircuitCodeExample.current?.onResult({ok: false, cancelled: true});
+            const controller = new AbortController();
+            let accepted = false;
+            const cancel = () => request.onResult({ok: false, cancelled: true});
             const request = {
                 example: detail.example,
                 device: detail.device,
                 galleryRequest: detail.galleryRequest,
-                isCurrent: () => currentCircuitCodeExample.current === request && detail.isCurrent?.() !== false,
+                signal: controller.signal,
+                isCurrent: () => (accepted || currentCircuitCodeExample.current === request) &&
+                    !controller.signal.aborted && detail.isCurrent?.() !== false,
                 onResult: result => {
                     if (currentCircuitCodeExample.current !== request) return;
                     currentCircuitCodeExample.current = null;
+                    detail.signal?.removeEventListener('abort', cancel);
+                    accepted = result.ok === true;
+                    if (!accepted) controller.abort();
                     setCircuitCodeExample(null);
                     detail.onResult(result);
                 }
             };
             currentCircuitCodeExample.current = request;
+            if (detail.signal?.aborted) { cancel(); return; }
+            detail.signal?.addEventListener('abort', cancel, {once: true});
             setCircuitCodeExample(request);
         };
         window.addEventListener('bw-load-circuit-code-example', open);

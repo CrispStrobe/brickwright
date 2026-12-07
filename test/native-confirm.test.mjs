@@ -298,9 +298,9 @@ const SITES = [
             const methods = [
                 'async chooseCodeExample (example, selectedMachine, circuitRequest) {',
                 'revealCodeExampleCircuit (language, source, hasBench = false) {',
-                'async loadCatalogExample (ex, deviceOverride, {useAuthoredTarget = false} = {}) {',
+                'async loadCatalogExample (ex, deviceOverride, {useAuthoredTarget = false, request = this.beginCodeExampleSelection()} = {}) {',
                 'async applyCodeExampleController (example, request) {',
-                'async loadExample (key, {useAuthoredTarget = false} = {}) {',
+                'async loadExample (key, {useAuthoredTarget = false, request = this.beginCodeExampleSelection()} = {}) {',
                 'async restoreMachineSnapshot (snapshot, vm) {',
                 'syncCodeRunRoute () {',
                 'setCodeActionPreference (key, selected) {',

@@ -674,11 +674,11 @@ class CircuitTab extends React.Component {
         };
         window.addEventListener('bw-example-bench', this._benchHandler);
         this._openMachineExample = event => {
-            const {example, complete, isCurrent} = event.detail || {};
+            const {example, complete, isCurrent, signal} = event.detail || {};
             if (!example?.files?.rom || typeof complete !== 'function') return;
             event.preventDefault();
             if (isCurrent?.() === false) { complete({ok: false, cancelled: true}); return; }
-            this.loadExample(example, {activateCircuit: true, canStart: isCurrent})
+            this.loadExample(example, {activateCircuit: true, canStart: isCurrent, signal})
                 .then(complete, error => complete({ok: false, error: error.message}));
         };
         window.addEventListener('bw-open-wired-machine-example', this._openMachineExample);
@@ -1860,13 +1860,13 @@ class CircuitTab extends React.Component {
 
     async loadCardiacExample (example, opts = {}) {
         const cancelled = {ok: false, cancelled: true};
-        if (opts.isCurrent?.() === false || opts.canStart?.() === false) return cancelled;
+        if (opts.signal?.aborted || opts.isCurrent?.() === false || opts.canStart?.() === false) return cancelled;
         const request = opts.galleryRequest ?? {};
         if (opts.galleryRequest && this._galleryExampleRequest !== request) return cancelled;
         this._cancelMicrotronicExample?.();
         this._galleryExampleRequest = request;
         let admitted = false;
-        const isCurrent = () => this._galleryExampleRequest === request && opts.isCurrent?.() !== false &&
+        const isCurrent = () => this._galleryExampleRequest === request && !opts.signal?.aborted && opts.isCurrent?.() !== false &&
             (admitted || opts.canStart?.() !== false);
         this.setState({loadingExample: example.id, examplesError: null});
         try {
@@ -2460,7 +2460,7 @@ class CircuitTab extends React.Component {
 
     async loadExample (ex, opts) {
         const cancelled = {ok: false, cancelled: true};
-        if (opts?.isCurrent?.() === false || opts?.canStart?.() === false) return cancelled;
+        if (opts?.signal?.aborted || opts?.isCurrent?.() === false || opts?.canStart?.() === false) return cancelled;
         const request = opts?.galleryRequest ?? {};
         if (opts?.galleryRequest && this._galleryExampleRequest !== request) return cancelled;
         if (ex?.files?.cardiac) return this.loadCardiacExample(ex, opts);
@@ -2475,9 +2475,13 @@ class CircuitTab extends React.Component {
         }
         if (codeExample) {
             this._galleryExampleRequest = request;
-            const isCurrent = () => this._galleryExampleRequest === request && opts?.isCurrent?.() !== false;
+            const isCurrent = () => this._galleryExampleRequest === request && !opts?.signal?.aborted &&
+                opts?.isCurrent?.() !== false;
             const result = await new Promise(resolve => window.dispatchEvent(new CustomEvent('bw-load-circuit-code-example', {
-                detail: {example: codeExample, device: opts?.device, galleryRequest: request, isCurrent, onResult: resolve}
+                detail: {
+                    example: codeExample, device: opts?.device, galleryRequest: request,
+                    isCurrent, signal: opts?.signal, onResult: resolve
+                }
             })));
             if (!isCurrent()) return cancelled;
             if (result.ok) this.setState(() => isCurrent() ? {panel: 'designer', examplesError: null} : null);
@@ -2514,7 +2518,7 @@ class CircuitTab extends React.Component {
         const hasProgram = !(opts && opts.circuitOnly) && !ex.files?.cp1 && !!(ex.files && ex.files.program);
         this._galleryExampleRequest = request;
         let admitted = false;
-        const isCurrent = () => this._galleryExampleRequest === request && opts?.isCurrent?.() !== false &&
+        const isCurrent = () => this._galleryExampleRequest === request && !opts?.signal?.aborted && opts?.isCurrent?.() !== false &&
             (admitted || opts?.canStart?.() !== false);
         if (hasProgram) {
             const msg = /^de/i.test(navigator.language)

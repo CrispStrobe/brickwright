@@ -16,10 +16,10 @@ const methods = [
     'allowsCodeLanguage (lang) {',
     'replaceCatalogExample (example = null) {', 'async retireStaleTrainers (machine, isCurrent = () => true) {',
     'revealCodeExampleOutput (language, source, hasBench = false, hasController = false) {',
-    'async loadCatalogExample (ex, deviceOverride, {useAuthoredTarget = false} = {}) {',
+    'async loadCatalogExample (ex, deviceOverride, {useAuthoredTarget = false, request = this.beginCodeExampleSelection()} = {}) {',
     'async applyCodeExampleController (example, request) {',
     'restoreCodeExampleController (runtime, layout) {',
-    'async loadExample (key, {useAuthoredTarget = false} = {}) {',
+    'async loadExample (key, {useAuthoredTarget = false, request = this.beginCodeExampleSelection()} = {}) {',
     'async restoreMachineSnapshot (snapshot, vm) {',
     'syncCodeRunRoute () {',
     'setCodeActionPreference (key, selected) {'
@@ -138,6 +138,75 @@ test('a superseded catalog download cannot set its title, circuit or game contro
     assert.deepEqual(titles, []);
     assert.deepEqual(events, []);
     assert.deepEqual(controls, []);
+});
+
+test('cancelling the Circuit handoff aborts a catalog download delegated to Code', async () => {
+    const caller = new AbortController();
+    let downloadSignal;
+    const {editor, titles, events} = fixture({fetch: (_url, {signal}) => {
+        downloadSignal = signal;
+        return new Promise((resolve, reject) => {
+            signal.addEventListener('abort', () => reject(signal.reason), {once: true});
+        });
+    }});
+    const loading = editor.chooseCodeExample({id: 'catalog', machine: 'z80', files: {program: 'catalog.bw'}},
+        'z80', {signal: caller.signal, isCurrent: () => !caller.signal.aborted});
+    assert.equal(editor.state.busy, true);
+    caller.abort();
+    assert.equal(downloadSignal?.aborted, true);
+    assert.equal(await loading, undefined);
+    assert.equal(editor.state.busy, false);
+    assert.deepEqual(titles, []);
+    assert.deepEqual(events, []);
+});
+
+for (const bundled of [false, true]) {
+    test(`a delegated ${bundled ? 'bundled' : 'catalog'} selection keeps the Circuit owner and reports success`, async () => {
+        const download = deferred();
+        const {editor, titles} = fixture({fetch: () => download.promise});
+        editor._loadBundledExamples = () => download.promise;
+        const example = bundled ? {id: 'game', origin: 'bundled', machine: 'z80'} :
+            {id: 'catalog', machine: 'z80', files: {program: 'catalog.bw'}};
+        let current = true;
+        const ownership = {isCurrent: () => current};
+        const reply = bundled ? {game: 'DEVICE Z80\nprint "game"'} :
+            {ok: true, text: async () => 'DEVICE Z80\nprint "catalog"'};
+        const stale = editor.chooseCodeExample(example, 'z80', ownership);
+        current = false;
+        download.resolve(reply);
+        assert.equal(await stale, undefined);
+        assert.deepEqual(titles, []);
+
+        current = true;
+        assert.equal(await editor.chooseCodeExample(example, 'z80', ownership), true);
+        assert.deepEqual(titles, [bundled ? 'Game' : 'catalog']);
+    });
+}
+
+test('cancelling a Code catalog selection aborts its wired Circuit handoff', async () => {
+    const caller = new AbortController();
+    const handoff = deferred();
+    const {editor, titles} = fixture({
+        fetch: async () => ({ok: true, text: async () => 'DEVICE EATER6502'}),
+        window: {dispatchEvent: event => {
+            assert.equal(event.type, 'bw-open-wired-machine-example');
+            const {signal, complete} = event.detail;
+            signal?.addEventListener('abort', () => complete({ok: false, cancelled: true}), {once: true});
+            handoff.resolve(event.detail);
+            return false;
+        }}
+    });
+    const example = {id: 'wired-6502', machine: 'eater6502', files: {
+        program: 'example.bw', rom: 'example.bin', circuit: 'example.json'
+    }};
+    const loading = editor.chooseCodeExample(example, 'eater6502',
+        {signal: caller.signal, isCurrent: () => !caller.signal.aborted});
+    const detail = await Promise.race([handoff.promise, loading.then(() => assert.fail('wired handoff did not start'))]);
+    caller.abort();
+    assert.equal(detail.signal?.aborted, true);
+    assert.equal(await loading, false);
+    assert.equal(editor.state.busy, false);
+    assert.deepEqual(titles, []);
 });
 
 for (const outcome of ['install', 'switch']) {
