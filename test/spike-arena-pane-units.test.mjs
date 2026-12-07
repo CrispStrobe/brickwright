@@ -314,3 +314,25 @@ test('dual ultrasonic chooser is sandbox/NuttX-only and frozen while a session o
         assert.equal(pane.state.topology, 'default');
     } finally {if (renderer) await act(async () => renderer.unmount()); browser.restore();}
 });
+
+test('the solution button sends the selected challenge source and displays a Code import failure', async () => {
+    const browser = installBrowser();
+    let renderer;
+    try {
+        const Pane = await loadPane();
+        const handoffs = [];
+        browser.win.addEventListener('bw-load-pseudocode', event => handoffs.push(event.detail));
+        await act(async () => { renderer = create(React.createElement(Pane, {locale: 'en'})); });
+        await settle(() => browser.win.__bwSpikeArena?.status === 'ready', 'the arena is ready');
+        const {world} = browser.win.__bwSpikeArena._pane;
+        await act(async () => { await one(renderer, 'bw-spike-arena-load-solution').props.onClick(); });
+        assert.equal(handoffs.length, 1);
+        assert.equal(handoffs[0].source, `spike-arena:${world.id}`);
+        assert.equal(handoffs[0].code, await readFile(join(STATIC_ROOT, 'static/spike-arena/rover-basics', world.solution), 'utf8'));
+        await act(async () => { handoffs[0].onComplete({ok: false, message: 'Blocks declined the source'}); });
+        assert.match(browser.win.__bwSpikeArena._pane.state.message, /Blocks declined the source/);
+    } finally {
+        if (renderer) await act(async () => renderer.unmount());
+        browser.restore();
+    }
+});
