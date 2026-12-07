@@ -109,6 +109,8 @@ The combined JSON ledger and individual raw receipts are in `artifacts/circuit-f
 
 - Build `d708267` passed all 25 firmware-library launch checks. The Controller browser gate edited CP/M Sieve to enumerate primes below 60 and confirmed that a syntax error preserves the running guest. The signed native build includes CAD and FPGA. The same edited-source check passed against the production compiler `e992c0d`. The SDCC implementation and Linux CI are recorded in the merged [compiler PR 21](https://github.com/CrispStrobe/stc-compiler/pull/21).
 
+- Machines uses the declared CPU to group native Circuit ROM lessons. All five shipped CrispLib W65C22 SPI and I²C ROMs appear under 6502. A comparison of the 825 existing gallery entries preserved all 72 Machines rows. [Native ROM catalog checks](../test/machine-library-circuit-programs.test.mjs)
+
 - The Buzzer Siren CLI check verifies the connected buzzer alternates 440 Hz and 880 Hz at 500 ms intervals on all 11 catalog variants. The 6502 CRTC lesson produced a 640×256 framebuffer with the last cell populated and lit pixels at the bottom right. Fresh CLI runs also passed all 11 Button Counter and all 10 Automatic Night Light variants, including the latter on STM32F030.
 
 - CPU grouping and the PicoBB Controller workflow are exercised by [the Machines browser gate](../scripts/verify-machine-groups-picobb.mjs). The formatted PicoBB flash recipe and independent emulation proof are pinned at [media-lab d6f09f7](https://github.com/CrispStrobe/brickwright-media-lab/tree/d6f09f79a6c73a2fcdf7f53b75624aa01f096baf/projects/picobb-rp2040).
