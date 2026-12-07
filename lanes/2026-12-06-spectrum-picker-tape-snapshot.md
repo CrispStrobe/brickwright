@@ -34,3 +34,13 @@ including the hosted assembler and SDCC cases. Media Lab #181 also ran the
 TZX lesson and cold-restored both SNA and Z80 on that revision. Board #846
 and #847 have landed. The application still awaits a Board pin that includes
 them, so this picker remains a draft.
+
+Current Brickwright main already pins Board 3fd7c9a9 with both upstream fixes.
+The reconciled picker uses that exact pin and no dependency changes. Both
+48K snapshot formats now have runner-to-Controller video tests. An opt-in
+headless test with the real OpenSE BASIC ROM selects a standard-speed TZX
+through Machines, types LOAD "", and observes TAPE READY and the live video
+frame. Set BW_TEST_OPENSE_ROM to the verified ROM path to run it. All 48 focused
+checks passed, including hosted assembler and SDCC cases and the CARDIAC
+routing fixture that failed on the earlier branch. Landing remains stacked
+on #2433 and subject to hosted checks.

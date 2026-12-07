@@ -1,0 +1,171 @@
+{
+  "vcc": 5,
+  "parts": [
+    {
+      "id": "VCC",
+      "kind": "vcc",
+      "x": 100,
+      "y": 20,
+      "terminals": [
+        "vcc"
+      ],
+      "params": {}
+    },
+    {
+      "id": "GND",
+      "kind": "gnd",
+      "x": 200,
+      "y": 20,
+      "terminals": [
+        "gnd"
+      ],
+      "params": {}
+    },
+    {
+      "id": "uno",
+      "kind": "arduino_uno",
+      "x": 220,
+      "y": 170,
+      "terminals": [
+        "d2",
+        "d4",
+        "d5",
+        "d9",
+        "d13",
+        "a4",
+        "a5",
+        "5v",
+        "gnd2"
+      ],
+      "params": {}
+    },
+    {
+      "id": "button",
+      "kind": "button",
+      "x": 130,
+      "y": 370,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "bounceMs": 4,
+        "bounces": 4,
+        "bounceSeed": 123
+      }
+    },
+    {
+      "id": "ledR",
+      "kind": "resistor",
+      "x": 270,
+      "y": 350,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 1000
+      }
+    },
+    {
+      "id": "led",
+      "kind": "led",
+      "x": 400,
+      "y": 350,
+      "terminals": [
+        "anode",
+        "cathode"
+      ],
+      "params": {
+        "color": "green",
+        "vf": 2.1
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "uno",
+        "terminal": "5v"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w13",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "uno",
+        "terminal": "gnd2"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w14",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "button",
+        "terminal": "b"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w15",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "led",
+        "terminal": "cathode"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w33",
+      "from": {
+        "part": "uno",
+        "terminal": "d2"
+      },
+      "to": {
+        "part": "button",
+        "terminal": "a"
+      },
+      "color": "green"
+    },
+    {
+      "id": "w34",
+      "from": {
+        "part": "uno",
+        "terminal": "d13"
+      },
+      "to": {
+        "part": "ledR",
+        "terminal": "a"
+      },
+      "color": "orange"
+    },
+    {
+      "id": "w35",
+      "from": {
+        "part": "ledR",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "led",
+        "terminal": "anode"
+      },
+      "color": "yellow"
+    }
+  ]
+}
