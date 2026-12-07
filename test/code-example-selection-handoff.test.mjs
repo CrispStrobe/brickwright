@@ -5,6 +5,8 @@ import {test} from 'node:test';
 import {crispBasicEmTargets} from '../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
 import {circuitGalleryExample} from '../overlay/scratch-gui/src/lib/example-bench.js';
 import {crispLibCircuitExamples} from '../overlay/scratch-gui/src/lib/code-example-stage.js';
+import retroExamples, {compactLogoExamples} from '../overlay/scratch-gui/src/lib/code-example-retro.js';
+import {logoEmTargets} from '../overlay/scratch-gui/src/lib/logo-compact-compiler.js';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {machinePseudocodeProfileFor} from '../overlay/scratch-gui/src/lib/machine-pseudocode.js';
 
@@ -82,6 +84,34 @@ for (const {codeExample} of crispLibCircuitExamples().find(example => example.id
         assert.equal(editor.codeDocumentSnapshot().runtime, 'crisplib-circuit');
     });
 }
+
+for (const [currentProfile, attachedDosGuest, expectedProfile] of [
+    ['logo-em22', false, 'logo-em22'],
+    ['berkeley-dos', true, 'logo-em44']
+]) {
+    test(`loading a Compact Logo lesson from ${currentProfile} selects ${expectedProfile}`, async () => {
+        const {editor, titles} = fixture({logoEmTargets});
+        editor.setState({lang: 'logo', logoProfile: currentProfile,
+            libraryProgram: attachedDosGuest ? {language: 'logo'} : null});
+        const [lesson] = compactLogoExamples;
+        await editor.chooseCodeExample(lesson, 'stage');
+        assert.equal(editor.selectedLogoProfile(), expectedProfile);
+        assert.equal(editor.activeCodeMachine(), null);
+        assert.equal(editor.state.libraryProgram, null);
+        assert.equal(editor.state.buffers.logo, lesson.source);
+        assert.deepEqual(titles, [lesson.title.en]);
+    });
+}
+
+test('loading a DOS Logo lesson from EM22 selects Berkeley Logo', async () => {
+    const {editor} = fixture({logoEmTargets});
+    editor.setState({lang: 'logo', logoProfile: 'logo-em22'});
+    const lesson = retroExamples.find(example => example.id === 'logo-square');
+    await editor.chooseCodeExample(lesson, 'i8086');
+    assert.equal(editor.selectedLogoProfile(), 'berkeley-dos');
+    assert.equal(editor.activeCodeMachine(), 'i8086');
+    assert.equal(editor.state.buffers.logo, lesson.source);
+});
 
 test('an older machine-change confirmation cannot replace a newer example on the original machine', async () => {
     const decision = deferred();

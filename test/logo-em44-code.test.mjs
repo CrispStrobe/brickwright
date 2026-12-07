@@ -13,6 +13,8 @@ import {ackArtifactFormat, ackRouteFor, compileAck} from '../overlay/scratch-gui
 import {runAckExternalEm} from '../overlay/scratch-gui/src/lib/bw-lang/ack-em-console.js';
 import {codeLanguageRoutes} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {createCodeDocument} from '../overlay/scratch-gui/src/lib/code-source-document.js';
+import {compactLogoExamples} from '../overlay/scratch-gui/src/lib/code-example-retro.js';
+import {examplesForCode, matchesCodeExampleScope} from '../overlay/scratch-gui/src/lib/code-example-library.js';
 import {LOGO_BERKELEY_PROFILE, logoDiagnostic, logoEmAvailable, logoEmLabel, logoEmProfile, logoEmRoute, logoEmTargets,
     prepareCompactLogo} from '../overlay/scratch-gui/src/lib/logo-compact-compiler.js';
 import {readAckEmImagePlatform} from '../overlay/scratch-gui/static/ack-em22/runtime.mjs';
@@ -96,6 +98,42 @@ for (const target of logoEmTargets) {
             assert.deepEqual(await execute(source, filename, target), expected);
         });
     }
+}
+
+test('the in-app Logo gallery has twelve unique lessons scoped to both compact consoles', () => {
+    const lessons = examplesForCode.filter(lesson =>
+        matchesCodeExampleScope(lesson, {language: 'logo', machine: 'stage'}));
+    assert.deepEqual(lessons.map(lesson => lesson.id), compactLogoExamples.map(lesson => lesson.id));
+    assert.equal(new Set(lessons.map(lesson => lesson.title.en)).size, 12);
+    for (const lesson of lessons) {
+        assert.deepEqual(lesson.routes, logoEmTargets.map(logoEmProfile));
+        assert.equal(matchesCodeExampleScope(lesson, {language: 'logo', machine: 'i8086'}), false);
+    }
+});
+
+const galleryOutput = {
+    greeting: 'Hello',
+    rectangle: '24',
+    countdown: '4\n3\n2\n1\nGo',
+    threshold: 'warm',
+    double: '42',
+    'sum-squares': '55',
+    ticket: '007\n8',
+    'early-return': '8',
+    guard: '18',
+    factorial: '120',
+    local: '45\n40',
+    table: '7\n14\n21\n28'
+};
+
+for (const target of logoEmTargets) {
+    test(`all twelve Compact Logo lessons produce their expected output on ${target.toUpperCase()}`, async () => {
+        for (const {id, source} of compactLogoExamples) {
+            const expected = galleryOutput[id.replace('logo-compact-', '')];
+            assert.equal(typeof expected, 'string', id);
+            assert.deepEqual(await execute(source, `${id}.lgo`, target), [0, `${expected}\n`, ''], id);
+        }
+    });
 }
 
 test('Logo outside the compact subset is refused with logoc\'s own diagnostic', async () => {

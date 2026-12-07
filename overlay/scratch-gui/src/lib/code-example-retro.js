@@ -2,6 +2,7 @@
 
 import {ALL_ASM_EXAMPLES} from './bw-asm/examples.js';
 import {OPENSE_BASIC_PROFILE} from './bw-machines/opense-code.js';
+import {logoEmProfile, logoEmTargets} from './logo-compact-compiler.js';
 import {retroConsoleExamples} from './code-example-retro-console.js';
 import {sqliteExamples} from './code-example-sqlite.js';
 import {cowgolAvrBoardLessons} from './code-example-cowgol-avr.js';
@@ -41,6 +42,34 @@ const logo = [
     ['dash-pattern', 'Draw a dashed line with the pen', 'Eine gestrichelte Linie mit dem Stift zeichnen',
         'cs\nrt 90\nrepeat 8 [pd fd 8 pu fd 5]\nht']
 ].map(example('logo', 'i8086', 'simulator', ['berkeley-logo-dos']));
+
+export const compactLogoExamples = [
+    ['compact-greeting', 'Print a greeting in Compact Logo', 'Eine Begrüßung in Compact Logo ausgeben',
+        'print "Hello'],
+    ['compact-rectangle', 'Calculate the area of a rectangle', 'Die Fläche eines Rechtecks berechnen',
+        'make "width 6\nmake "height 4\nprint product :width :height'],
+    ['compact-countdown', 'Count down with REPEAT', 'Mit REPEAT herunterzählen',
+        'make "n 4\nrepeat 4 [print :n make "n difference :n 1]\nprint "Go'],
+    ['compact-threshold', 'Check a temperature threshold', 'Einen Temperaturschwellwert prüfen',
+        'make "temperature 27\nif :temperature > 25 [print "warm]\nif :temperature < 26 [print "cool]'],
+    ['compact-double', 'Return a result from a procedure', 'Ein Ergebnis aus einer Prozedur zurückgeben',
+        'to double :n\n  output sum :n :n\nend\nprint double 21'],
+    ['compact-sum-squares', 'Sum the first five squares', 'Die ersten fünf Quadrate addieren',
+        'make "n 1\nmake "total 0\nrepeat 5 [make "total sum :total product :n :n make "n sum :n 1]\nprint :total'],
+    ['compact-ticket', 'Keep the leading zeros in a ticket number', 'Führende Nullen einer Ticketnummer erhalten',
+        'make "ticket "007\nprint :ticket\nprint sum :ticket 1'],
+    ['compact-early-return', 'Find the first number above a limit', 'Die erste Zahl über einer Grenze finden',
+        'to first.over :limit\n  make "n 0\n  repeat 6 [make "n sum :n 2 if :n > :limit [output :n]]\n' +
+        '  output 0\nend\nprint first.over 7'],
+    ['compact-guard', 'Skip an invalid reading', 'Einen ungültigen Messwert überspringen',
+        'to report :reading\n  if :reading < 0 [stop]\n  print :reading\nend\nreport -1\nreport 18'],
+    ['compact-factorial', 'Calculate a factorial recursively', 'Eine Fakultät rekursiv berechnen',
+        'to factorial :n\n  if :n = 0 [output 1]\n  output product :n factorial (:n - 1)\nend\nprint factorial 5'],
+    ['compact-local', 'Give a procedure its own copy of a value', 'Einer Prozedur eine eigene Kopie eines Werts geben',
+        'to preview :score\n  make "score sum :score 5\n  print :score\nend\nmake "score 40\npreview :score\nprint :score'],
+    ['compact-table', 'Print a multiplication table column', 'Eine Spalte des Einmaleins ausgeben',
+        'make "n 1\nrepeat 4 [print product 7 :n make "n sum :n 1]']
+].map(example('logo', null, 'stage', logoEmTargets.map(logoEmProfile), []));
 
 const portRecipes = [
     ['add', 'Add two values', 'Zwei Werte addieren', 'lda #3\n    clc\n    adc #4', 'ld a, #3\n    add a, #4', 7],
@@ -394,4 +423,4 @@ export const openSeBasicExamples = [
     profile: OPENSE_BASIC_PROFILE
 }));
 
-export default [...openSeBasicExamples, ...asm, ...portExamples, ...riscv, ...armExamples, ...stc, ...retroConsoleExamples, ...forthPins, ...cowgol, ...cowgolApplications, ...sqliteExamples, ...logo];
+export default [...openSeBasicExamples, ...asm, ...portExamples, ...riscv, ...armExamples, ...stc, ...retroConsoleExamples, ...forthPins, ...cowgol, ...cowgolApplications, ...sqliteExamples, ...logo, ...compactLogoExamples];

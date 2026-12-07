@@ -12154,7 +12154,16 @@ ${document.code}` : document.code;
                 this.setState({picoBasicMachine: null});
             }
             if (isDosSourceLanguage(language) && !example.crispLibCircuit) {
-                this.setState(state => ({lang: language, libraryTarget: machine, libraryProgram,
+                const compactLogoTargets = language === 'logo' && !machine ? logoEmTargets.filter(target =>
+                    example.routes?.includes(logoEmProfile(target)) && logoEmAvailable(machine, target)) : [];
+                const activeLogoTarget = compactLogoTargets.length ? logoEmTargetFor(this.selectedLogoProfile()) : null;
+                const compactLogoTarget = compactLogoTargets.includes(activeLogoTarget) ?
+                    activeLogoTarget : compactLogoTargets[0];
+                const logoProfile = compactLogoTarget ? logoEmProfile(compactLogoTarget) :
+                    language === 'logo' && machine === 'i8086' ? LOGO_BERKELEY_PROFILE : null;
+                this.setState(state => ({lang: language, libraryTarget: machine,
+                    libraryProgram: compactLogoTarget ? null : libraryProgram,
+                    ...(logoProfile && {logoProfile}),
                     buffers: {...state.buffers, [language]: source}, codeExampleTitle: title, output: null, status: ''}));
                 this.props.dispatch(setProjectTitle(title));
                 return;
