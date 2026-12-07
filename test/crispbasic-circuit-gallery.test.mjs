@@ -11,7 +11,7 @@ import {registerAllDevices} from 'bw-board/register-all.js';
 import {resolvePortableGpioController} from 'bw-board/portable-gpio.js';
 import {setEngine} from 'bw-circuit-ui/engine.js';
 import {Circuit} from 'bw-circuit-ui/model/circuit.js';
-import {CIRCUIT_BASIC_DEVICES, CRISPBASIC_CIRCUIT_PROFILE, codeLanguageRoutes}
+import {CIRCUIT_BASIC_DEVICES, CRISPBASIC_CIRCUIT_PROFILE, basicProfileFor, codeLanguageRoutes}
     from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {codeExampleStage} from '../overlay/scratch-gui/src/lib/code-example-stage.js';
 import {examplesForCode, matchesCodeExampleScope}
@@ -68,7 +68,9 @@ for (const machine of CIRCUIT_BASIC_DEVICES) {
                 const runtime = Object.assign(new EventEmitter(), {circuitModel: model, circuitBoard: board, threads: []});
                 const eventTarget = new EventTarget();
                 eventTarget.addEventListener('bw-circuit-clock-owner', event => event.detail.ready?.());
-                const runner = createCrispBasicRunner({assetBaseURL: assets, circuit: {runtime, eventTarget}});
+                const expectedController = basicProfileFor(machine, profile);
+                const runner = createCrispBasicRunner({assetBaseURL: assets,
+                    circuit: {runtime, eventTarget, expectedController}});
                 try {
                     const source = machine === lesson.machine ? lesson.source :
                         crispBasicBenchSource(bench, false, false, machine);

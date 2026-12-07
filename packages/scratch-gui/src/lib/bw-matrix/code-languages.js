@@ -94,11 +94,20 @@ const browserBasicProfile = Object.freeze({id: 'crispbasic', dialect: 'bbc', bro
 // CrispBASIC interpreter runs against the simulated board and its Circuit
 // through the portable GPIO library. Keep any existing default profile.
 export const CRISPBASIC_CIRCUIT_PROFILE = 'crispbasic-circuit';
-export const CIRCUIT_BASIC_DEVICES = Object.freeze([
-    'arduino-uno', 'arduino-nano', 'arduino-mega', 'pico', 'esp8266', 'microbit', 'stm32f030', 'stc89c52rc'
-]);
-const circuitBasicProfiles = new Map(CIRCUIT_BASIC_DEVICES.map(device => [device, Object.freeze({
-    id: CRISPBASIC_CIRCUIT_PROFILE, device, dialect: 'bbc', browser: true, circuitHost: true, afterDefault: true})]));
+const circuitBasicControllers = {
+    'arduino-uno': ['arduino_uno'],
+    'arduino-nano': ['arduino_nano'],
+    'arduino-mega': ['arduino_mega'],
+    pico: ['pi_pico'],
+    esp8266: ['esp8266'],
+    microbit: ['microbit', 'microbit_breakout'],
+    stm32f030: ['stm32f030'],
+    stc89c52rc: ['mcu']
+};
+export const CIRCUIT_BASIC_DEVICES = Object.freeze(Object.keys(circuitBasicControllers));
+const circuitBasicProfiles = new Map(Object.entries(circuitBasicControllers).map(([device, kinds]) => [device, Object.freeze({
+    id: CRISPBASIC_CIRCUIT_PROFILE, device, controllerKinds: Object.freeze(kinds),
+    dialect: 'bbc', browser: true, circuitHost: true, afterDefault: true})]));
 export const isSpectrumDevice = device => device === 'zx48' || device === 'zx128';
 
 export const basicProfilesFor = device => {

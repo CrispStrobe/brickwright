@@ -8,6 +8,7 @@ import {registerBoardKinds} from 'bw-board/devices/board-kinds.js';
 import {SimulationError} from '../packages/crisp-basic/src/simulation-host.mjs';
 import {createCrispBasicCircuitSession} from '../overlay/scratch-gui/src/lib/crispbasic-circuit-session.js';
 import {createCrispBasicRunner} from '../overlay/scratch-gui/src/lib/crispbasic-runner.js';
+import {basicProfileFor, CRISPBASIC_CIRCUIT_PROFILE} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 
 registerBoardKinds();
 const turn = () => new Promise(resolve => setImmediate(resolve));
@@ -17,12 +18,12 @@ const handlerEnd = circuitSource.indexOf('        this._couplingOpen = ', handle
 assert.ok(handlerStart >= 0 && handlerEnd > handlerStart);
 const installHandler = new Function('setTimeout', circuitSource.slice(handlerStart, handlerEnd));
 
-function makeBoard () {
+function makeBoard ({kind = 'arduino_uno', terminal = 'd13', params = {}} = {}) {
     const board = new BoardImpl();
     board.setNetlist([
-        {id: 'cpu', kind: 'arduino_uno', terminals: ['d13', 'gnd'], params: {}},
+        {id: 'cpu', kind, terminals: [terminal, 'gnd'], params},
         {id: 'ground', kind: 'gnd', terminals: ['gnd'], params: {}}
-    ], [{id: 'drive', terminals: [{part: 'cpu', terminal: 'd13'}]},
+    ], [{id: 'drive', terminals: [{part: 'cpu', terminal}]},
         {id: 'gnd', terminals: [{part: 'cpu', terminal: 'gnd'}, {part: 'ground', terminal: 'gnd'}]}]);
     return board;
 }
@@ -78,6 +79,49 @@ test('the Designer acknowledges before any host touches the actual canvas board'
     assert.equal(f.designer._coupledBoard, null);
     assert.equal(getEventListeners(f.eventTarget, 'bw-circuit-changed').length, 0);
     assert.equal(f.runtime.listenerCount('PROJECT_STOP_ALL'), 0);
+});
+
+test('a different wired controller never acquires the selected BASIC profile clock', async () => {
+    const f = fixture();
+    f.board.setPower(false);
+    const expectedController = basicProfileFor('arduino-nano', CRISPBASIC_CIRCUIT_PROFILE);
+    await assert.rejects(f.start({expectedController}).promise, /arduino_uno.*arduino-nano/);
+    assert.deepEqual(f.requests, []);
+    assert.equal(f.board.powered, false);
+    assert.equal(f.runtime.bwCrispBasicSimulation, undefined);
+});
+
+test('STC89 BASIC accepts an unlabelled legacy MCU and checks explicitly identified chips', async () => {
+    const expectedController = basicProfileFor('stc89c52rc', CRISPBASIC_CIRCUIT_PROFILE);
+    for (const device of ['STC89C52RC', undefined]) {
+        const f = fixture({board: makeBoard({kind: 'mcu', terminal: 'p1.0', params: {device}})});
+        const started = f.start({expectedController});
+        const lease = await started.promise;
+        const host = lease.createHost({signal: started.controller.signal}, SimulationError);
+        host.pinMode(8, 'output');
+        host.digitalWrite(8, 1);
+        assert.equal(host.digitalRead(8), 1);
+        lease.dispose();
+        assert.equal(f.runtime.bwCrispBasicSimulation, undefined);
+    }
+    const f = fixture({board: makeBoard({kind: 'mcu', terminal: 'p1.0', params: {device: 'stc12c5a60s2'}})});
+    await assert.rejects(f.start({expectedController}).promise, /stc12c5a60s2.*stc89c52rc/);
+    assert.deepEqual(f.requests, []);
+});
+
+test('a BASIC runner cannot adopt a replacement board even when it has the same controller', async () => {
+    const f = fixture();
+    const expectedController = basicProfileFor('arduino-uno', CRISPBASIC_CIRCUIT_PROFILE);
+    const runner = createCrispBasicRunner({circuit: {runtime: f.runtime, eventTarget: f.eventTarget, expectedController,
+        expectedBoard: f.board, expectedParts: f.board.parts, expectedNets: f.board.getNets()},
+    loadRuntime: () => assert.fail('a replaced board must fail before loading the WASM runtime')});
+    f.runtime.circuitBoard = makeBoard();
+    f.runtime.circuitModel = {board: f.runtime.circuitBoard, netlistError: null};
+    const result = await runner.run('PRINT 42');
+    assert.equal(result.status, 'host-error');
+    assert.match(result.error.message, /The Circuit changed while BASIC was loading/);
+    assert.deepEqual(f.requests, []);
+    await runner.dispose();
 });
 
 test('Stop during acknowledgement releases listeners and stale callbacks cannot take the next run', async () => {

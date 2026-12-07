@@ -9835,7 +9835,13 @@ ${document.code}` : document.code;
         if (this._unmounted || this._crispBasicRun || this._crispBasicReset || this.state.running) return;
         const epoch = this._crispBasicEpoch = (this._crispBasicEpoch || 0) + 1;
         const run = {source: code, filename: this.state.basicFilename || 'editor.bas', runner: null, cancelled: false};
-        const circuit = !display && connectCircuit ? {runtime: this.props.vm?.runtime,
+        const useCircuit = !display && connectCircuit;
+        const circuitRuntime = useCircuit ? this.props.vm?.runtime : null;
+        const board = circuitRuntime?.circuitBoard ?? null;
+        const profile = circuitRuntime && this.selectedBasicProfile();
+        const circuit = useCircuit ? {runtime: circuitRuntime,
+            expectedBoard: board, expectedParts: board?.parts, expectedNets: board?.getNets?.(),
+            ...(profile?.circuitHost && {expectedController: profile}),
             ...(this.state.basicConnectCad ? {cad: true} : {})} : undefined;
         this._crispBasicRun = run;
         const owns = () => !this._unmounted && this._crispBasicRun === run;

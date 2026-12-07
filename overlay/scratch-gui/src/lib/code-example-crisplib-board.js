@@ -138,6 +138,7 @@ export function reseatCrispLibCircuit (data, bench, device) {
         }
     }
     Object.assign(controller, {kind: board.kind, terminals: [...used]});
+    if (board.kind === 'mcu') controller.params = {...controller.params, device};
     if (device === 'stm32f030') {
         controller.terminals.push('vcc2');
         data.wires.push({id: 'controller-vdda', from: {...rail}, to: {part: controller.id, terminal: 'vcc2'}});
