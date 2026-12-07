@@ -83,5 +83,90 @@
       "introDE": "crisplib-via-spi-sensors/intro.de.md"
     },
     "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-spi-sensors-ack-basic",
+    "title": {
+      "en": "CrispLib Z80 SPI and I²C · ACK EM BASIC",
+      "de": "CrispLib Z80 SPI und I²C · ACK EM BASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-spi-sensors/circuit.json",
+      "rom": "crisplib-z80-spi-sensors/ack-basic.com",
+      "intro": "crisplib-z80-spi-sensors/intro.md",
+      "introDE": "crisplib-z80-spi-sensors/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-spi-sensors-crispbasic",
+    "title": {
+      "en": "CrispLib Z80 SPI and I²C · CrispBASIC",
+      "de": "CrispLib Z80 SPI und I²C · CrispBASIC"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-spi-sensors/circuit.json",
+      "rom": "crisplib-z80-spi-sensors/crispbasic.com",
+      "intro": "crisplib-z80-spi-sensors/intro.md",
+      "introDE": "crisplib-z80-spi-sensors/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-spi-sensors-logo",
+    "title": {
+      "en": "CrispLib Z80 SPI and I²C · CrispLogo",
+      "de": "CrispLib Z80 SPI und I²C · CrispLogo"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-spi-sensors/circuit.json",
+      "rom": "crisplib-z80-spi-sensors/logo.com",
+      "intro": "crisplib-z80-spi-sensors/intro.md",
+      "introDE": "crisplib-z80-spi-sensors/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-spi-sensors-cowgol",
+    "title": {
+      "en": "CrispLib Z80 SPI and I²C · Cowgol",
+      "de": "CrispLib Z80 SPI und I²C · Cowgol"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-spi-sensors/circuit.json",
+      "rom": "crisplib-z80-spi-sensors/cowgol.com",
+      "intro": "crisplib-z80-spi-sensors/intro.md",
+      "introDE": "crisplib-z80-spi-sensors/intro.de.md"
+    },
+    "kind": "circuit"
+  },
+  {
+    "id": "crisplib-z80-spi-sensors-pascal",
+    "title": {
+      "en": "CrispLib Z80 SPI and I²C · ACK Pascal",
+      "de": "CrispLib Z80 SPI und I²C · ACK Pascal"
+    },
+    "category": "digital",
+    "difficulty": 3,
+    "authored": "z80",
+    "files": {
+      "circuit": "crisplib-z80-spi-sensors/circuit.json",
+      "rom": "crisplib-z80-spi-sensors/pascal.com",
+      "intro": "crisplib-z80-spi-sensors/intro.md",
+      "introDE": "crisplib-z80-spi-sensors/intro.de.md"
+    },
+    "kind": "circuit"
   }
 ]

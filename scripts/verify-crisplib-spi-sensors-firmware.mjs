@@ -13,6 +13,8 @@ import {createAvr8jsAdapter} from 'bw-board/avr8js-adapter.js';
 import {parseIntelHex} from 'bw-board/intel-hex.js';
 import {createZ80Adapter} from 'bw-board/z80-adapter.js';
 import {CPM64K} from 'bw-board/z80-machine.js';
+import {extractZ80Machine} from 'bw-board/z80-extract.js';
+import {extractMachine} from 'bw-circuit-ui/model/machine-extract.js';
 import {createRp2040jsAdapter} from 'bw-board/rp2040js-adapter.js';
 import {parseUF2} from 'bw-board/uf2.js';
 import {setEngine} from 'bw-circuit-ui/engine.js';
@@ -39,8 +41,8 @@ if (z80) {
     assert.equal(uf2.base, 0x10000000);
     image = uf2.image;
 }
-const platform = preset ? 'via' : avr ? 'atmega328p' : z80 ? 'z80' : 'pico';
-const fixturePath = gallery ? 'native-examples/crisplib-via-spi-sensors/circuit.json' :
+const platform = preset ? 'via' : avr ? 'atmega328p' : 'pico';
+const fixturePath = z80 || gallery ? `native-examples/crisplib-${z80 ? 'z80' : 'via'}-spi-sensors/circuit.json` :
     `static/code-examples/crisplib-${platform}-spi-sensors-bench.json`;
 const fixture = JSON.parse(await readFile(new URL(`../overlay/scratch-gui/${fixturePath}`, import.meta.url), 'utf8'));
 const pins = preset ? {
@@ -61,6 +63,14 @@ const readable = new Set([...wired, pins.scl, pins.sda, `${pins.part}.${pins.mis
 registerAllDevices();
 setEngine({BoardImpl, inferNetlist, checkWiring, getDevice});
 let config = preset;
+let z80Config;
+if (z80) {
+    const extracted = extractMachine(fixture, {extractZ80Machine});
+    assert.ok(extracted.ok, extracted.reasons.join('; '));
+    assert.deepEqual(extracted.ports, [{kind: 'latch', name: 'latch', at: 0x40}, {kind: 'buffer', name: 'buffer', at: 0x41}]);
+    assert.deepEqual(extracted.regions, [{kind: 'ram', start: 0, end: 0x7fff}, {kind: 'ram', start: 0x8000, end: 0xffff}]);
+    z80Config = {...CPM64K, regions: extracted.regions, ports: extracted.ports};
+}
 if (gallery) {
     const extracted = extract6502Machine(fixture);
     assert.ok(extracted.ok, extracted.reasons.join('; '));
@@ -147,8 +157,7 @@ function replay(disconnectMiso = false) {
     const i2c = [];
     const adapter = config ? createM6502Adapter({config, rom: firmware}) :
         avr ? createAvr8jsAdapter({chip: 'atmega328p', clockHz: 16000000, program: image}) :
-            z80 ? createZ80Adapter({config: {...CPM64K, ports: [...CPM64K.ports,
-                {kind: 'latch', name: 'latch', at: 0x40}, {kind: 'buffer', name: 'buffer', at: 0x41}]},
+            z80 ? createZ80Adapter({config: z80Config,
                 cpm: {com: new Uint8Array(firmware)}}) :
             createRp2040jsAdapter();
     let output = '';

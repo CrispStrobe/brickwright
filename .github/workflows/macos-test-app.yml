@@ -75,12 +75,14 @@ jobs:
           codesign --verify --deep --strict "$app"
           ditto -c -k --sequesterRsrc --keepParent "$app" "$RUNNER_TEMP/Brickwright Desktop Test.zip"
           printf '%s\n' "$GITHUB_SHA" > "$RUNNER_TEMP/brickwright-commit.txt"
+          (cd "$RUNNER_TEMP" && shasum -a 256 'Brickwright Desktop Test.zip' brickwright-commit.txt > SHA256SUMS)
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: brickwright-macos-arm64-test
           path: |
             ${{ runner.temp }}/Brickwright Desktop Test.zip
             ${{ runner.temp }}/brickwright-commit.txt
+            ${{ runner.temp }}/SHA256SUMS
           if-no-files-found: error
           retention-days: 7
           compression-level: 0

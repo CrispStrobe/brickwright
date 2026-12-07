@@ -1179,6 +1179,25 @@ test('reopening a running ROM does not reuse an expired launch owner or acknowle
     assert.equal(event.detail.launchControl, launchControl);
 });
 
+test('ROM attachment records the flag it started with and preserves it when reopened', async () => {
+    const f = mediaBootFixture();
+    const event = f.event('monitor', 'z80');
+    const pending = {type: 'media', detail: event.detail};
+    f.window.__bwPendingMedia = pending;
+    f.panel.props.runToken = 4;
+    const load = f.panel._onMediaLoad(event);
+    f.panel.props.runToken = 5;
+    await load;
+    assert.equal(pending.lastRunToken, 4);
+
+    const reopened = f.makePanel();
+    reopened.props.runToken = 5;
+    await reopened._onMediaLoad(event);
+    assert.equal(pending.lastRunToken, 4);
+    await reopened.onStart();
+    assert.equal(pending.lastRunToken, 5);
+});
+
 test('a fresh ROM delivery still needs a current launch owner', async () => {
     const f = mediaBootFixture();
     const event = f.event('revoked', 'z80', {launchControl: {isCurrent: () => false}});

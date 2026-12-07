@@ -563,7 +563,7 @@ node scripts/verify-crisplib-spi-sensors-firmware.mjs /path/to/firmware.hex nano
 ## Circuit gallery chip selection
 
 The Circuit gallery contains 31 CrispLib lesson cards with 151 editable
-language variants. The gallery also includes five native W65C22 lesson
+language variants. The gallery also includes five native W65C22 and five native Z80 lesson
 cards. Artwork is generated from the authored circuit files. Choosing
 an alternate chip rewires the fixture and regenerates the source arguments
 for the chosen language.
@@ -593,9 +593,29 @@ node scripts/verify-circuit-gallery-choices.mjs http://localhost:8617/
 
 ### Native Z80 SPI and I²C fixture
 
-All five CP/M builds pass on the explicit 7.3728 MHz latch and buffer
-bench. Each executes two cold boots and one disconnected-MISO replay.
-The register checks and independently sampled bus frames cover all five
-devices. CrispBASIC and CrispLogo use a dedicated 4 KiB stack on this
-fixture. Native gallery delivery remains open.
+In **Circuit → Examples**, search for **CrispLib Z80** and choose a language.
+The gallery loads the corresponding `.COM` image into the debugger. Select
+**Sim mode** (▶) to run it on the displayed circuit and **Build mode** to stop. The Z80 extractor reads the
+address decoder in the [authored schematic](../overlay/scratch-gui/native-examples/crisplib-z80-spi-sensors/circuit.json).
+It resolves two RAM regions covering `$0000–$FFFF`, the `$40` write latch,
+and the `$41` read buffer. CP/M runs at 7.3728 MHz with the debugger's
+console services. A cold boot and a missing-MISO test run from the exact
+bundled circuit.
+
+| Packaged CP/M program | SHA-256 |
+| --- | --- |
+| [ack-basic](../overlay/scratch-gui/native-examples/crisplib-z80-spi-sensors/ack-basic.com) | `4d8caa9e8a0b22849322bb6affc33a175e98aa8259d9cb20821a240f90c60856` |
+| [cowgol](../overlay/scratch-gui/native-examples/crisplib-z80-spi-sensors/cowgol.com) | `fbd39a0150f8af8109563400d9d26de1c26227a9efa8b93ab5c95a29845b5841` |
+| [crispbasic](../overlay/scratch-gui/native-examples/crisplib-z80-spi-sensors/crispbasic.com) | `65f11324902e32af4218e6819f2705fd3ca1c600cf2cfba3ffab7b9477913fe4` |
+| [logo](../overlay/scratch-gui/native-examples/crisplib-z80-spi-sensors/logo.com) | `8b9f6728c2f62d3229dace405d0336d569a2bc407068f1195154126ccc40ed93` |
+| [pascal](../overlay/scratch-gui/native-examples/crisplib-z80-spi-sensors/pascal.com) | `d4e9ed44d5c760b9d96e2d64f4b7a9c11e9b6ea756bf4047404ce907f19d4c40` |
+
+```sh
+for consumer in ack-basic crispbasic logo cowgol pascal; do
+  node scripts/verify-crisplib-spi-sensors-firmware.mjs \
+    "overlay/scratch-gui/native-examples/crisplib-z80-spi-sensors/$consumer.com" z80
+done
+node scripts/verify-crisplib-z80-gallery.mjs http://localhost:8617/
+```
+
 [Wiring, build commands, and sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/z80-spi-sensors.md)

@@ -46,6 +46,28 @@ test('the Circuit gallery serves all five native W65C22 SPI and I²C ROMs', asyn
     }
 });
 
+test('the Circuit gallery packages the five Z80 COM images and their shared schematic', async () => {
+    const root = new URL('../overlay/scratch-gui/native-examples/', import.meta.url);
+    const index = JSON.parse(await readFile(new URL('index.json', root), 'utf8'));
+    const prefix = 'crisplib-z80-spi-sensors';
+    const rows = index.filter(row => row.id.startsWith(`${prefix}-`));
+    const languages = new Set(['ack-basic', 'crispbasic', 'logo', 'cowgol', 'pascal']);
+    assert.equal(rows.length, languages.size);
+    const artworkRoot = new URL('../overlay/scratch-gui/static/thumbnails/gallery-artwork/', import.meta.url);
+    const artwork = JSON.parse(await readFile(new URL('manifest.json', artworkRoot), 'utf8'));
+    for (const row of rows) {
+        const language = row.id.slice(prefix.length + 1);
+        assert.ok(languages.delete(language));
+        const {targets, files} = circuitGalleryExample(row);
+        assert.deepEqual(targets, ['z80']);
+        assert.equal(files.circuit, `${prefix}/circuit.json`);
+        assert.equal(files.rom, `${prefix}/${language}.com`);
+        assert.ok((await readFile(new URL(files.rom, root))).length > 0);
+        assert.equal(artwork.circuits[row.id].source, files.circuit);
+        await readFile(new URL(artwork.circuits[row.id].artwork, artworkRoot));
+    }
+});
+
 test('the Circuit gallery chip selector keeps the language and falls back to the authored variant', async () => {
     const gallery = crispLibCircuitExamples();
     const example = gallery.find(row => row.id === 'crisplib-pwm-stop');

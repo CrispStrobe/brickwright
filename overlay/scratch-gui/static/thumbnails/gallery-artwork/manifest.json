@@ -2558,6 +2558,41 @@
       "artwork": "dad6f01fdac5415dfb7f2f5cfb537d28691bb1ba9632db21b4dfa454d18eb909.svg",
       "bytes": 87169
     },
+    "crisplib-z80-spi-sensors-ack-basic": {
+      "source": "crisplib-z80-spi-sensors/circuit.json",
+      "input": "22e7414a65b10a9fe09edacb7ea18182632a2c61613064c4ff69f03c5ec058b8",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "146ae4d2ebdbbd375c86775309c32a9c9b1472118f3c6a25c4dddc10b199b84a.svg",
+      "bytes": 97102
+    },
+    "crisplib-z80-spi-sensors-cowgol": {
+      "source": "crisplib-z80-spi-sensors/circuit.json",
+      "input": "22e7414a65b10a9fe09edacb7ea18182632a2c61613064c4ff69f03c5ec058b8",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "146ae4d2ebdbbd375c86775309c32a9c9b1472118f3c6a25c4dddc10b199b84a.svg",
+      "bytes": 97102
+    },
+    "crisplib-z80-spi-sensors-crispbasic": {
+      "source": "crisplib-z80-spi-sensors/circuit.json",
+      "input": "22e7414a65b10a9fe09edacb7ea18182632a2c61613064c4ff69f03c5ec058b8",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "146ae4d2ebdbbd375c86775309c32a9c9b1472118f3c6a25c4dddc10b199b84a.svg",
+      "bytes": 97102
+    },
+    "crisplib-z80-spi-sensors-logo": {
+      "source": "crisplib-z80-spi-sensors/circuit.json",
+      "input": "22e7414a65b10a9fe09edacb7ea18182632a2c61613064c4ff69f03c5ec058b8",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "146ae4d2ebdbbd375c86775309c32a9c9b1472118f3c6a25c4dddc10b199b84a.svg",
+      "bytes": 97102
+    },
+    "crisplib-z80-spi-sensors-pascal": {
+      "source": "crisplib-z80-spi-sensors/circuit.json",
+      "input": "22e7414a65b10a9fe09edacb7ea18182632a2c61613064c4ff69f03c5ec058b8",
+      "renderer": "750d566b731ab5f0bbcdf96de6c824236ad5cf4b6c815cb8edb380c266b97663",
+      "artwork": "146ae4d2ebdbbd375c86775309c32a9c9b1472118f3c6a25c4dddc10b199b84a.svg",
+      "bytes": 97102
+    },
     "dice-pips": {
       "source": "dice-pips/circuit.stc12c5a60s2.json",
       "input": "e7ac991d8013ef0887b4d29d6b838edc5e912e4f73c08340a7047a12be8d6957",
