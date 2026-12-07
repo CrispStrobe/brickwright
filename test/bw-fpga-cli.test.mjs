@@ -10,7 +10,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {createServer} from 'node:http';
-import {mkdtempSync, readFileSync, writeFileSync, existsSync} from 'node:fs';
+import {mkdtempSync, rmSync, readFileSync, writeFileSync, existsSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -44,12 +44,16 @@ function run (args, {cwd} = {}) {
     });
 }
 
-const workdir = () => mkdtempSync(path.join(tmpdir(), 'bw-fpga-cli-'));
+const workdir = t => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'bw-fpga-cli-'));
+    t.after(() => rmSync(dir, {recursive: true, force: true}));
+    return dir;
+};
 const BLINK = 'module blink(output led);\n  assign led = 1\'b1;\nendmodule\n';
 const GPL = '// SPDX-License-Identifier: GPL-3.0-only\nmodule c(output o); assign o=1; endmodule\n';
 
-test('synth without a mode refuses and names the modes (exit 2)', async () => {
-    const dir = workdir();
+test('synth without a mode refuses and names the modes (exit 2)', async t => {
+    const dir = workdir(t);
     writeFileSync(path.join(dir, 'blink.v'), BLINK);
     const {code, err} = await run(['synth', 'blink.v'], {cwd: dir});
     assert.equal(code, 2);
@@ -57,8 +61,8 @@ test('synth without a mode refuses and names the modes (exit 2)', async () => {
     assert.match(err, /--mode online/);
 });
 
-test('a copyleft source is refused BEFORE any upload', async () => {
-    const dir = workdir();
+test('a copyleft source is refused BEFORE any upload', async t => {
+    const dir = workdir(t);
     writeFileSync(path.join(dir, 'gpl.v'), GPL);
     let hit = false;
     const {server} = stubService(() => { hit = true; return {status: 200, json: {ok: true}}; });
@@ -72,8 +76,8 @@ test('a copyleft source is refused BEFORE any upload', async () => {
     assert.equal(hit, false, 'the GPL source must never reach the service');
 });
 
-test('a good online synth saves the bitstream and the sim netlist', async () => {
-    const dir = workdir();
+test('a good online synth saves the bitstream and the sim netlist', async t => {
+    const dir = workdir(t);
     writeFileSync(path.join(dir, 'blink.v'), BLINK);
     writeFileSync(path.join(dir, 'blink.cst'), 'IO_LOC "led" 73;\n');
     const {server, hits} = stubService(() => ({status: 200, json: {
@@ -102,8 +106,8 @@ test('a good online synth saves the bitstream and the sim netlist', async () => 
         {led: {}});
 });
 
-test('a named synthesis failure is reported, not a crash', async () => {
-    const dir = workdir();
+test('a named synthesis failure is reported, not a crash', async t => {
+    const dir = workdir(t);
     writeFileSync(path.join(dir, 'bad.v'), 'module bad(output x); assign x = ; endmodule\n');
     const {server} = stubService(() => ({status: 200, json: {
         contract: 1, ok: false, code: 'synthesis-failed', reason: 'syntax error near ;', log: 'yosys: ...'
@@ -118,8 +122,8 @@ test('a named synthesis failure is reported, not a crash', async () => {
     assert.match(err, /syntax error/);
 });
 
-test('local mode from the CLI refuses with the WasmGC reason', async () => {
-    const dir = workdir();
+test('local mode from the CLI refuses with the WasmGC reason', async t => {
+    const dir = workdir(t);
     writeFileSync(path.join(dir, 'blink.v'), BLINK);
     const {code, err} = await run(['synth', 'blink.v', '--mode', 'local'], {cwd: dir});
     assert.equal(code, 1);
@@ -127,8 +131,8 @@ test('local mode from the CLI refuses with the WasmGC reason', async () => {
     assert.match(err, /WebAssembly GC/);
 });
 
-test('flash without openFPGALoader installed says how to get it', async () => {
-    const dir = workdir();
+test('flash without openFPGALoader installed says how to get it', async t => {
+    const dir = workdir(t);
     writeFileSync(path.join(dir, 'x.fs'), 'bits');
     // Force ENOENT by giving PATH nothing.
     const {code, err} = await new Promise(resolve => {
