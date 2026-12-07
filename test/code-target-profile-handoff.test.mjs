@@ -16,6 +16,7 @@ const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-ps
     import.meta.url), 'utf8');
 const signatures = [
     'chooseEditorMachine (device) {',
+    'chooseCodeTarget (title, options) {',
     'async setDevice (deviceId, {freshLanguage = null, pythonProfile = null, basicEditor = null} = {}) {',
     'async applyDeviceSelection (deviceId, {preserveHistory = false, keepCircuit = false, preserveWiring = false,\n        keepPythonDraft = false} = {}) {',
     'syncCodeRunRoute () {',
@@ -57,7 +58,8 @@ const finished = {
 };
 const launchers = {arduboy: 'runSketchOnAvr', z80: 'runCOnZ80', i8086: 'runCOn8086', riscv32: 'runCOnRiscv'};
 
-function fixture ({device = 'arduboy', code = sketch, dock = 'arduboy', lang = 'c', compile, translate = async () => c, asmFamily = null, launchSpectrum} = {}) {
+function fixture ({device = 'arduboy', code = sketch, dock = 'arduboy', lang = 'c', compile, translate = async () => c, asmFamily = null,
+    launchSpectrum, confirmAsync = async () => true} = {}) {
     const events = [], builds = [], launches = [], history = [];
     const storage = new Map([['bw-debug-dock', dock]]);
     const localStorage = {getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value)};
@@ -77,7 +79,7 @@ function fixture ({device = 'arduboy', code = sketch, dock = 'arduboy', lang = '
         asmEditorProfiles, asmProfileEnabled, isSpectrumAssemblyTarget, spectrumAssemblyMedia,
         basicProfileCompatible, codeLanguageRoutes, machinePseudocodeProfileFor, nativeBenchBlocksDevice, pythonCodeProfiles, pythonCodeProfileAlternatives,
         planCircuitMachineSwitch: (_circuit, {to}) => to === 'microbit' ? {removed: {parts: []}} : null,
-        confirmAsync: async () => true,
+        confirmAsync,
         remoteToolchainsAllowed: () => true, remoteMachineImagesAllowed: () => true,
         asmTargetForDevice: device => device, asmRouteFor: () => 'local',
         blinkFamily: () => asmFamily, blinkProgramSource: source => source,
@@ -694,5 +696,67 @@ for (const machine of ['zx48', 'zx128']) {
         assert.equal(launches[0].route, f.vm.runtime.bwCodeRunRoute);
         assert.ok(f.events.some(event => event.type === 'circuit-view' && event.detail.dock === 'controller'));
         assert.equal(f.window.__bwPendingMedia, undefined);
+    });
+}
+
+const targetOptions = [{id: 'z80', label: 'Z80'}, {id: '', label: 'Scratch stage'}];
+
+for (const [label, change] of [
+    ['source edit', ({editor}) => { editor.state.buffers = {...editor.state.buffers, c: 'new draft'}; }],
+    ['profile change', ({editor}) => { editor._codeRunRoute = {...editor._codeRunRoute, profile: 'new profile'}; }],
+    ['VM replacement', ({editor}) => { editor.props = {...editor.props, vm: {runtime: {}}}; }],
+    ['hidden Code tab', ({editor}) => { editor.props = {...editor.props, isVisible: false}; }]
+]) {
+    test(`a Code target selection is discarded after a ${label}`, async () => {
+        const f = fixture();
+        const selection = f.editor.chooseCodeTarget('Choose a machine', targetOptions);
+        const {finish} = f.editor.state.codeTargetDialog;
+        change(f);
+        finish('z80');
+        assert.equal(await selection, null);
+        assert.equal(f.editor.state.codeTargetDialog, null);
+    });
+}
+
+test('a replaced Code target dialog cannot settle or close its successor', async () => {
+    const {editor} = fixture();
+    const first = editor.chooseCodeTarget('First', targetOptions);
+    const old = editor.state.codeTargetDialog;
+    const second = editor.chooseCodeTarget('Second', targetOptions);
+    const current = editor.state.codeTargetDialog;
+    old.finish('z80');
+    assert.equal(await first, null);
+    assert.equal(editor.state.codeTargetDialog, current);
+    current.finish('');
+    assert.equal(await second, '', 'the empty Scratch Stage option is a valid target');
+});
+
+test('an unoffered target and a target prompt opened while Code is hidden both cancel', async () => {
+    const {editor} = fixture();
+    const selection = editor.chooseCodeTarget('Choose a machine', targetOptions);
+    editor.state.codeTargetDialog.finish('commodore64');
+    assert.equal(await selection, null);
+    editor.props.isVisible = false;
+    assert.equal(await editor.chooseCodeTarget('Choose a machine', targetOptions), null);
+    assert.equal(editor.state.codeTargetDialog, null);
+});
+
+for (const [label, invalidate] of [
+    ['reselecting the original machine', editor => editor.setDevice('arduboy')],
+    ['changing the active profile', editor => { editor._codeRunRoute = {...editor._codeRunRoute, profile: 'other'}; }]
+]) {
+    test(`${label} cancels a pending circuit removal prompt`, async () => {
+        const answer = Promise.withResolvers();
+        const asked = Promise.withResolvers();
+        const {editor, vm, history} = fixture({confirmAsync: () => { asked.resolve(); return answer.promise; }});
+        vm.runtime.circuitModel = {toJSON: () => ({parts: [{kind: 'arduboy'}]})};
+        editor.applyMachineCircuit = () => assert.fail('superseded machine selection replaced the circuit');
+        const pending = editor.setDevice('microbit');
+        await asked.promise;
+        await invalidate(editor);
+        answer.resolve(true);
+        await pending;
+        assert.equal(editor.activeCodeMachine(), 'arduboy');
+        assert.deepEqual(history, []);
     });
 }

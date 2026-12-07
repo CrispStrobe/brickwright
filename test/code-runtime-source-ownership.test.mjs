@@ -303,7 +303,7 @@ const runSignatures = [
     'pythonProfiles (target = this.currentDevice()) {',
     'submitCodeInput (event, expectedInput = this.state.codeInput) {', 'bindCodeStopRuntime () {',
     'componentDidUpdate (prevProps, prevState) {', 'syncCodeRunRoute () {', 'syncMicrobitSensorSource () {',
-    'componentWillUnmount () {', 'activeCode () {'
+    'componentWillUnmount () {', 'activeCode () {', 'chooseCodeTarget (title, options) {'
 ];
 const runMethods = runSignatures.map(signature => codeEditorMethod(source, signature)).join('\n');
 const runClock = () => {
@@ -759,4 +759,18 @@ test('interactive simulator JavaScript retains its declared legacy board route',
     assert.equal(f.editor.state.output, 'legacy result');
     assert.equal(f.editor.state.codeSessionRunning, false);
     assert.equal(f.editor.state.codeRunLabel, '');
+});
+
+test('leaving Code closes the pending target dialog without submitting it', async context => {
+    const {editor} = runFixture(context);
+    editor.stopInAppSql = () => {};
+    editor.props = {...editor.props, isVisible: true};
+    const props = editor.props;
+    const selection = editor.chooseCodeTarget('Choose a machine', [{id: 'z80', label: 'Z80'}]);
+    assert.equal(editor.state.codeTargetDialog.title, 'Choose a machine');
+    const state = editor.state;
+    editor.props = {...props, isVisible: false};
+    editor.componentDidUpdate(props, state);
+    assert.equal(editor.state.codeTargetDialog, null);
+    assert.equal(await selection, null);
 });
