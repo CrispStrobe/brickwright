@@ -35,7 +35,7 @@ try {
         ['crisplib-sgp30', 'CrispBASIC', 'SGP30 raw gas readings', 'arduino-uno', 'arduino_uno'],
         ['crisplib-pwm-stop', 'CrispBASIC', 'LED PWM', 'arduino-nano', 'arduino_nano'],
         ['crisplib-hd44780', 'ACK EM BASIC', 'TEXT$="CRISP"', 'arduino-nano', 'arduino_nano'],
-        ['crisplib-hd44780', 'CrispBASIC', 'FNcllcdtext(lcdPins%, lcdAddress%, backlight%, "CRISP")', 'arduino-uno', 'arduino_uno']
+        ['crisplib-hd44780', 'CrispBASIC', 'FNcllcdtext(lcdPins%, lcdAddress%, backlight%, "CRISP")', 'pico', 'pi_pico']
     ]) {
         const {title, variants} = examples.find(example => example.id === id);
         const {codeExample} = variants.find(variant => variant.label === language);
@@ -72,6 +72,22 @@ try {
             if (id === 'crisplib-pwm-stop')
                 await page.locator('[class*="stop-all_stop-all"]:visible').first().click();
             await ledIs(false);
+        }
+        if (id === 'crisplib-hd44780') {
+            await page.evaluate(() => {
+                window.__galleryLcdText = false;
+                const board = window.__circuit.board;
+                const unsubscribe = board.onChange(() => {
+                    const lcd = board.getDeviceState('lcd');
+                    if (lcd?.displayOn && String.fromCharCode(...lcd.ddram.slice(0, 5)) === 'CRISP' &&
+                        String.fromCharCode(...lcd.ddram.slice(42, 44)) === 'OK') {
+                        window.__galleryLcdText = true;
+                        unsubscribe();
+                    }
+                });
+            });
+            await page.locator('[class*="green-flag_green-flag"]:visible').first().click();
+            await page.waitForFunction(() => window.__galleryLcdText);
         }
         await page.getByRole('tab', {name: 'Code', exact: true}).click();
         assert.equal(await page.getByTestId('bw-device-select').inputValue(), device);

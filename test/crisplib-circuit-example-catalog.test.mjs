@@ -50,7 +50,7 @@ test('the Circuit gallery chip selector keeps the language and falls back to the
     const gallery = crispLibCircuitExamples();
     const example = gallery.find(row => row.id === 'crisplib-pwm-stop');
     assert.ok(example.targets.includes('arduino-nano') && example.targets.includes('pico'));
-    assert.equal(example.transformRefused.z80, 'Z80 requires a bus adapter');
+    assert.equal(example.transformRefused.z80, 'Z80 uses a separate native port fixture');
     const source = await readFile(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/circuit-tab.jsx',
         import.meta.url), 'utf8');
     const load = new Function('window', 'CustomEvent',
