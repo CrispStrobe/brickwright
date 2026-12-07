@@ -115,22 +115,26 @@ test('invalid or inaccessible saved settings retain the ordinary right-dock defa
     assert.equal(fixture({storage}).host.state.debugDock, 'right');
 });
 
-test('Scratch owns the pane on fresh load and after leaving a running debugger', () => {
+test('Scratch owns the stage while the Circuit designer and debugger stay mounted', () => {
     const {host} = fixture({storage: storageWith({'bw-debug-dock': 'right'})});
     host.state.Designer = () => null;
     assert.equal(host._stagePortalOn(), false);
     host.state.showInStage = true;
-    host.render();
+    assert.ok(portals(host.render()).some(portal => portal.container === host._stageHost));
     applyHostVisibility.call(host);
     assert.equal(host._stageHost.style.display, 'block');
     const debugHost = host._debugHost;
+    const designerHost = host._designerHost;
     for (const visible of [false, true]) {
         host.props.isVisible = visible;
         host.state.showInStage = false;
         const shown = portals(host.render());
         applyHostVisibility.call(host);
         assert.equal(host._stageHost.style.display, 'none');
-        assert.deepEqual(shown.map(portal => portal.container), [debugHost]);
+        assert.equal(shown.length, 2);
+        assert.equal(shown.find(portal => portal.key === 'circuit-designer')?.container, designerHost);
+        assert.equal(shown.find(portal => portal.key === 'debug-panel')?.container, debugHost);
+        assert.ok(shown.every(portal => portal.container !== host._stageHost));
     }
 });
 
@@ -177,11 +181,12 @@ test('the actual stage predicate suppresses every device owner and honors visibi
     assert.equal(host._stagePortalOn(), false);
 });
 
-test('actual render gives device modes no designer debugger or stage portal and retains the keyed panel', () => {
+test('device docks retain the designer and debugger outside the stage', () => {
     const {host, Panel} = fixture();
     const Designer = () => null;
     host.state.Designer = Designer;
     const debugHost = host._ensureDebugHost();
+    const designerHost = host._ensureDesignerHost();
     const callback = host.handleRunnerChange;
     for (const visible of [false, true]) {
         host.props.isVisible = visible;
@@ -194,9 +199,10 @@ test('actual render gives device modes no designer debugger or stage portal and 
             assert.equal(designer[0].props.debuggerOn, false);
             assert.equal(designer[0].props.debuggerPanel, null);
             const renderedPortals = portals(tree);
-            assert.equal(renderedPortals.length, 1, 'the device owner must not receive a circuit stage portal');
-            assert.equal(renderedPortals[0].key, 'debug-panel');
-            assert.equal(renderedPortals[0].container, debugHost);
+            assert.equal(renderedPortals.length, 2);
+            assert.equal(renderedPortals.find(portal => portal.key === 'circuit-designer')?.container, designerHost);
+            assert.equal(renderedPortals.find(portal => portal.key === 'debug-panel')?.container, debugHost);
+            assert.ok(renderedPortals.every(portal => portal.container !== host._stageHost), dock);
             assert.equal(elementsOfType(tree, Panel)[0].props.onRunnerChange, callback);
             applyHostVisibility.call(host);
             assert.equal(host._stageHost.style.display, 'none');
@@ -289,7 +295,12 @@ test('real React reconciles the actual dock renders without remounting or destro
             typeof change === 'function' ? change(host.state, host.props) : change);
         host._stageHost = document.getElementById('stage');
         const app = document.getElementById('app');
-        const Designer = props => React.createElement('div', {'data-designer': true}, props.debuggerPanel);
+        let designerMounts = 0, designerUnmounts = 0;
+        class Designer extends React.Component {
+            componentDidMount () { designerMounts++; }
+            componentWillUnmount () { designerUnmounts++; }
+            render () { return React.createElement('div', {'data-designer': true}, this.props.debuggerPanel); }
+        }
         const paint = () => {
             ReactDOM.render(React.createElement(React.Fragment, null, host.render()), app);
             applyHostVisibility.call(host);
@@ -298,6 +309,7 @@ test('real React reconciles the actual dock renders without remounting or destro
         const debugHost = host._debugHost;
         const runner = instances[0].runner;
         assert.equal(host._lastDebugRunner, runner, 'actual runner callback adopts this fixture');
+        let designerElement;
         for (const loaded of [false, true]) {
             host.state.Designer = loaded ? Designer : null;
             for (const visible of [false, true]) {
@@ -312,6 +324,14 @@ test('real React reconciles the actual dock renders without remounting or destro
                     assert.equal(host._lastDebugRunner, runner);
                     assert.equal(instances[0].runner, runner);
                     assert.equal(debugHost.querySelectorAll('[data-live-runner]').length, 1);
+                    if (loaded) {
+                        const designer = host._designerHost.querySelector('[data-designer]');
+                        assert.ok(designer);
+                        if (!designerElement) designerElement = designer;
+                        assert.equal(designer, designerElement, 'designer remounted in ' + dock);
+                        assert.equal(designerMounts, 1);
+                        assert.equal(designerUnmounts, 0);
+                    }
                     if (dock !== 'right') assert.equal(host._stageHost.style.display, 'none');
                 }
             }
@@ -327,6 +347,7 @@ test('real React reconciles the actual dock renders without remounting or destro
         ReactDOM.unmountComponentAtNode(app);
         assert.equal(unmounts, 1);
         assert.equal(destroyed, 1);
+        assert.equal(designerUnmounts, 1);
         document.defaultView.close();
         process.stdout.write('actual portal reconciliation passed\\n');
         process.exit(0);
