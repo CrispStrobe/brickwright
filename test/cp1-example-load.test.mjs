@@ -4,6 +4,8 @@ import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {circuitGalleryExample} from '../overlay/scratch-gui/src/lib/example-bench.js';
+import {CP1_WORKSPACE_KEY, cp1WorkspaceWithSource} from '../overlay/scratch-gui/src/lib/cp1-project.js';
+import {confirmTrainerDraftReplacement} from '../overlay/scratch-gui/src/lib/trainer-draft-replacement.js';
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const tab = read('overlay/scratch-gui/src/components/tw-pseudocode/circuit-tab.jsx');
@@ -11,14 +13,14 @@ const gallery = 'overlay/scratch-gui/examples/';
 const index = JSON.parse(read(`${gallery}index.json`));
 
 // Execute the production source loading path without booting the full editor.
-function cp1Loader (applyControllerLayout = async () => false) {
+function cp1Loader (applyControllerLayout = async () => false, confirmAsync = async () => true) {
     const events = [];
     const state = {machineBooted: false};
     const host = {state, props: {vm: {runtime: {}}},
         setState: patch => Object.assign(state, patch), selectKim1 () {}, showControllerDock () {},
         applyControllerLayout, readStc: () => null, publishExampleTitle () {}};
     const storage = new Map();
-    const localStorage = {setItem: (key, value) => storage.set(key, value)};
+    const localStorage = {getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value)};
     const window = {dispatchEvent: event => {
         events.push(event);
         if (event.type === 'bw-machine-extracted') {
@@ -40,14 +42,44 @@ function cp1Loader (applyControllerLayout = async () => false) {
     };
     const Event = class { constructor(type, {detail} = {}) { Object.assign(this, {type, detail}); } };
     Object.assign(host, new Function('window', 'localStorage', 'fetch', 'CustomEvent', 'normalizeDeviceId', 'circuitGalleryExample',
-        `return {${activate}, ${retire}, ${loadExample}};`)(window, localStorage, fetch, Event, value => value, circuitGalleryExample));
-    const load = (entry, data) => {
+        'CP1_WORKSPACE_KEY', 'cp1WorkspaceWithSource', 'confirmTrainerDraftReplacement', 'confirmAsync', 'navigator',
+        `return {${activate}, ${retire}, ${loadExample}};`)(window, localStorage, fetch, Event, value => value, circuitGalleryExample,
+        CP1_WORKSPACE_KEY, cp1WorkspaceWithSource, confirmTrainerDraftReplacement, confirmAsync, {language: 'en'}));
+    const load = (entry, data, opts) => {
         circuit = {wires: [], ...data};
-        return host.loadExample({...entry, files: {...entry.files, circuit: 'bench.json'}}, {circuitOnly: true});
+        return host.loadExample({...entry, files: {...entry.files, circuit: 'bench.json'}}, {circuitOnly: true, ...opts});
     };
     return {load, pendingSource, invalidate: () => { host._galleryExampleRequest = null; },
         events, state, storage, window, runtime: host.props.vm.runtime};
 }
+
+test('declining a CP1 gallery replacement preserves the previous draft and machine', async () => {
+    const entry = index.find(ex => ex.id === 'cp1-first-display');
+    const circuit = JSON.parse(read(`${gallery}${entry.files.circuit}`));
+    const prompts = [];
+    const fixture = cp1Loader(async () => assert.fail('declined example applied a Controller'), async prompt => {
+        prompts.push(prompt);
+        return false;
+    });
+    const save = JSON.stringify(cp1WorkspaceWithSource(null, {source: 'My draft'}));
+    fixture.storage.set(CP1_WORKSPACE_KEY, save);
+    assert.deepEqual(await fixture.load(entry, circuit), {ok: false, cancelled: true});
+    assert.equal(fixture.storage.get(CP1_WORKSPACE_KEY), save);
+    assert.deepEqual(fixture.events, []);
+    assert.equal(fixture.state.loadingExample, null);
+    assert.equal(prompts.length, 1);
+});
+
+test('opening a CP1 bench on behalf of Code leaves the selected listing handoff to Code', async () => {
+    const entry = index.find(ex => ex.id === 'cp1-first-display');
+    const circuit = JSON.parse(read(`${gallery}${entry.files.circuit}`));
+    const fixture = cp1Loader(undefined, () => assert.fail('bench-only opens must not ask about source'));
+    const draft = JSON.stringify(cp1WorkspaceWithSource(null, {source: 'My draft'}));
+    fixture.storage.set(CP1_WORKSPACE_KEY, draft);
+    assert.equal((await fixture.load(entry, circuit, {keepCp1Draft: true})).ok, true);
+    assert.equal(fixture.storage.get(CP1_WORKSPACE_KEY), draft);
+    assert.deepEqual(fixture.events.map(event => event.type), ['bw-machine-extracted']);
+});
 
 for (const [id, expansion] of [['cp1-first-display', false], ['cp1-cp4-relay-signals', false], ['cp1-cp4-relay-bank', false], ['cp1-cp2-sample-logger', true]]) {
     test(`${id} opens the original listing with the authored machine configuration`, async () => {
