@@ -66,10 +66,10 @@ test('the installed compiler physically advertises v1 or refuses C89 without a s
         assert.equal(result.stderr.length, 0);
         return [hash(artifact), new TextDecoder().decode(result.stdout)];
     };
-    assert.deepEqual(await run(source), ['a57af92db7c3319a515dad638e4387f95a304ad2afb51470ccf27d94ba4f8509', '10673\n']);
+    assert.deepEqual(await run(source), ['2280d30fd7c8608e5cc149b7f37eec5ccc8d293794e43876d24e558f00a9c31b', '10673\n']);
     const edited = doc.code.replace('123456789', '123456788');
     const saved = readCodeDocument(JSON.parse(serializeCodeDocument(editCodeDocument(doc, {lang: 'pascal', code: edited}))));
     assert.equal(saved.pascal.provider, mixed);
-    assert.deepEqual(await run(saved.code), ['6f438d228cb11a82a7ed26608cf70cbcb95056c7783d0de4134daf1c72a8ddb8', '14736\n']);
+    assert.deepEqual(await run(saved.code), ['b08ca8fbe316b9014c5e719ab09543e7d43e2ffd50efc979219691e0d55f4915', '14736\n']);
     await assert.rejects(compileAck(source.replace("'123456789'", ''), route, options), /checksum\.p/);
 });

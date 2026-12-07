@@ -4,11 +4,17 @@ import test from 'node:test';
 
 import {isMachinePickerBackdrop} from '../overlay/scratch-gui/src/components/tw-pseudocode/machine-picker-view.js';
 import {editorOverflowStyles} from '../overlay/scratch-gui/src/components/tw-pseudocode/editor-overflow-styles.js';
-import {balancedAfter} from './helpers/js-scope.mjs';
+import {balancedFrom} from './helpers/js-scope.mjs';
 
 const importer = readFileSync(new URL(
     '../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
-const languageRenderer = source => balancedAfter(source, 'const renderLanguages = menu => (', '(', ')');
+// The renderer's body: the parenthesised JSX after its (menu, compact) parameter list.
+const languageRenderer = source => {
+    const signature = 'const renderLanguages = (menu, compact = false) => (';
+    const at = source.indexOf(signature);
+    assert.ok(at >= 0 && source.indexOf(signature, at + 1) === -1, 'one language renderer');
+    return balancedFrom(source, at + signature.length - 1, '(', ')', signature);
+};
 const assertPlainLanguageNames = source => {
     const languages = languageRenderer(source);
     assert.doesNotMatch(languages, /<Icon|>＋ \{label\}/);

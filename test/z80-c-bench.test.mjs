@@ -114,7 +114,8 @@ test('the C tab offers ▶ Run C on Z80, compiled by the one hosted compile', ()
         assert.equal(button.offered('c', device), false, String(device) + ': not a Z80 target');
     }
     const fn = scopeAfter(src, 'async runCOnZ80 (eventOrBlocks)');
-    assert.match(fn, /await this\.hostedCompileC\(source, 'z80', 'bin', 'c', \{\}, build.signal\)/);
+    // C asks the one hosted compile for SDCC line records (source debugging); pseudocode does not.
+    assert.match(fn, /const lined = !pseudocode;\n\s+out = await this\.hostedCompileC\(source, 'z80', 'bin', 'c', lined \? \{lines: true\} : \{\}, build\.signal\)/);
     assert.match(fn, /target: 'z80', slotId: 'rom'/, 'the ROM must take the assembled-Z80 path');
     assert.doesNotMatch(fn, /fetch\(/);
     for (const key of ['runCZ80', 'runCZ80Title', 'runCZ80Building', 'runCZ80Built',

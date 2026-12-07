@@ -85,6 +85,7 @@ export async function verifyPascalCrc (browser, url, {c89 = false} = {}) {
         });
         await openCode(reopened);
         const selector = reopened.getByTestId('bw-pascal-provider');
+        // gate-shapes-allow: synchronisation; the restored provider, profile and device values are asserted next.
         await selector.waitFor();
         assert.equal(await selector.inputValue(), provider);
         assert.equal(await reopened.getByTestId('bw-pascal-profile').inputValue(), runProfile);

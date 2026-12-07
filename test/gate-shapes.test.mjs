@@ -145,7 +145,8 @@ const BASELINE = {
     // skip. ABSENCE FAILS CLOSED, MEASURED: with that variable set and a PATH holding
     // only node, 35 of the four files' tests go red; with the tools present all pass.
     // Without the variable (a developer machine without the tools) they still skip.
-    'AMBIENT-BINDING': 22,
+    // 22 -> 21 on 2026-12-07: the Pascual export checks' host toolchain use is marked at the site.
+    'AMBIENT-BINDING': 21,
     // 12 -> 0 on 2026-09-02. The rule now ignores an appearance that is immediately followed by
     // a click/fill/count/evaluate — synchronisation before the real assertion, and the correct
     // way to write a browser gate. The five that survived that narrowing were each triaged at

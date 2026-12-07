@@ -64,8 +64,15 @@ test('three Resonance presets share one assembly; the original files and behavio
     const drivingBase = previous.filter(entry => entry.file === 'driving-base.ldr');
     assert.equal(drivingBase.length, 1);
     assert.equal(drivingBase[0].example, 'driving-base.bw');
+    // Main's #2475 (8d630822bd) loads the NXT bumper bot as a complete .bw example;
+    // require that explicit change too and project its historical program name.
+    const bumper = previous.filter(entry => entry.example === 'nxt-bumper-bot.bw');
+    assert.equal(bumper.length, 1);
     const structure = previous.map(({file, id, example, mat, manualJog}) => ({
-        file, id, example: file === 'driving-base.ldr' ? undefined : example, mat, manualJog
+        file, id,
+        example: file === 'driving-base.ldr' ? undefined :
+            example === 'nxt-bumper-bot.bw' ? 'nxt-bumper-bot.blocks.json' : example,
+        mat, manualJog
     }));
     assert.equal(hash(JSON.stringify(structure)), 'abcdfa1b102676bfb722410acad20e0a4f786103dde3c541a78c0a44f3f16cbe');
     assert.equal(MODELS.length, 157);

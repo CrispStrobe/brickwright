@@ -12272,7 +12272,7 @@ ${document.code}` : document.code;
                 return;
             }
             if (example.origin === 'robots') {
-                window.dispatchEvent(new CustomEvent('bw-open-robot-lab', {detail: {example: example.id}}));
+                window.dispatchEvent(new CustomEvent('bw-open-robot-lab', {cancelable: true, detail: {example: example.id}}));
                 return;
             }
             if (example.files?.circuit) {
@@ -14508,7 +14508,7 @@ ${document.code}` : document.code;
         if (this.state.lang === 'nqc' && this.activeCode().trim()) {
             primary.run.unshift({id: 'robot-lab-rcx', label: german ? 'Im Robot Lab ausführen' : 'Run in Robot Lab',
                 action: () => window.dispatchEvent(new CustomEvent('bw-open-robot-lab', {
-                    detail: {example: 'rcx-bumper-car.ldr', source: this.activeCode()}
+                    cancelable: true, detail: {example: 'rcx-bumper-car.ldr', source: this.activeCode()}
                 }))});
         }
         // Typed Python on the micro:bit: debug the editor text line by line
