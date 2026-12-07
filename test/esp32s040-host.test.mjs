@@ -1162,6 +1162,32 @@ test('a fresh 8086 load asks again even when its ROM bytes are identical', async
     assert.deepEqual(f.starts, [{paused: false}, {paused: false}]);
 });
 
+test('reopening a running ROM does not reuse an expired launch owner or acknowledge it twice', async () => {
+    const f = mediaBootFixture();
+    let current = true;
+    const launchControl = {isCurrent: () => current};
+    const event = f.event('monitor', 'z80', {launchControl});
+    f.window.__bwPendingMedia = {type: 'media', detail: event.detail};
+    await f.panel._onMediaLoad(event);
+    current = false;
+
+    const reopened = f.makePanel();
+    await reopened._onMediaLoad(event);
+    assert.deepEqual(f.events, ['start:monitor', 'resolve:monitor', 'start:monitor']);
+    assert.deepEqual(f.starts, [{paused: false}, {paused: false}]);
+    assert.deepEqual(f.images.map(image => image.launchControl), [launchControl, null]);
+    assert.equal(event.detail.launchControl, launchControl);
+});
+
+test('a fresh ROM delivery still needs a current launch owner', async () => {
+    const f = mediaBootFixture();
+    const event = f.event('revoked', 'z80', {launchControl: {isCurrent: () => false}});
+    f.window.__bwPendingMedia = {type: 'media', detail: event.detail};
+    await f.panel._onMediaLoad(event);
+    assert.deepEqual(f.events, ['cancel:revoked']);
+    assert.deepEqual(f.starts, []);
+});
+
 test('a stopped file or preset attaches paused on a new panel without completing the original launch twice', async () => {
     const f = mediaBootFixture();
     const launchControl = {released: true};
