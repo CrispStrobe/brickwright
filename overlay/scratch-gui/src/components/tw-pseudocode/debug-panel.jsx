@@ -1931,6 +1931,13 @@ class DebugPanel extends React.Component {
         mediaBoot?.cancel();
     }
 
+    onToolbarStop = () => {
+        const {runToken, onDebuggerStop} = this.props;
+        this.onStop();
+        // Keep this flag stopped even if the panel instance is replaced.
+        onDebuggerStop?.(runToken || 0);
+    };
+
     async onStep () {
         this._invalidateHddDownload();
         (await this.runner()).step('block');
@@ -2340,7 +2347,7 @@ class DebugPanel extends React.Component {
                     <button
                         style={running || paused || busy ? {...BTN, borderColor: '#c0392b', color: '#e74c3c'} : OFF}
                         disabled={!running && !paused && !busy}
-                        onClick={this.onStop}
+                        onClick={this.onToolbarStop}
                         title={this.tx('stop')}
                         aria-label={this.tx('stop')}
                     >{'⏹'}</button>
@@ -3143,6 +3150,7 @@ DebugPanel.propTypes = {
     clockHz: PropTypes.number,
     onRunnerChange: PropTypes.func,
     onRunnerGone: PropTypes.func,
+    onDebuggerStop: PropTypes.func,
     runToken: PropTypes.number,
     runMachineOnFlag: PropTypes.bool,
     projectRunInDebugger: PropTypes.bool,

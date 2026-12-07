@@ -278,6 +278,46 @@ test('FreeDOS VGA with no selected disk attempts only the pinned AT floppy', asy
     renderer.unmount();
 });
 
+test('closing Machines after a wired lesson downloads cancels its Circuit handoff', async t => {
+    const MachineManager = await loadManager();
+    const rom = await readFile(new URL('../overlay/scratch-gui/static/roms/z80-acia-echo.bin', import.meta.url));
+    t.mock.method(globalThis, 'fetch', async url => {
+        if (url === 'examples/index.json') return Response.json([]);
+        assert.equal(url, 'static/roms/z80-acia-echo.bin');
+        return new Response(rom);
+    });
+    const handoff = Promise.withResolvers();
+    const finish = Promise.withResolvers();
+    let boots = 0;
+    let closes = 0;
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store: createMemoryMachineStore(), preferredMachine: 'z80', locale: 'en',
+            onOpenExample: async (example, _codeOnly, options) => {
+                handoff.resolve({example, options});
+                await finish.promise;
+                if (options.isCurrent?.() === false) return false;
+                boots++;
+                return true;
+            },
+            onClose: () => { closes++; }
+        }));
+    });
+    try {
+        const row = renderer.root.findByProps({'data-lesson-id': 'lesson-z80-acia-echo'});
+        let launch;
+        act(() => { launch = row.findByProps({'data-testid': 'bw-mm-lesson-wired'}).props.onClick(); });
+        const {example, options} = await handoff.promise;
+        assert.equal(example, 'z80-bench');
+        act(() => renderer.root.findByProps({'data-testid': 'bw-mm-close'}).props.onClick());
+        await act(async () => { finish.resolve(); await launch; });
+        assert.equal(boots, 0);
+        assert.equal(closes, 1);
+        assert.equal(options.signal?.aborted, true);
+    } finally { renderer.unmount(); }
+});
+
 test('closing Machines during a wired lesson download leaves the circuit alone', async t => {
     const MachineManager = await loadManager();
     const rom = await readFile(new URL('../overlay/scratch-gui/static/roms/z80-acia-echo.bin', import.meta.url));
@@ -953,4 +993,49 @@ test('a cancelled circuit-open leaves Machines available for another run', async
     await act(async () => button().props.onClick());
     assert.equal(closes, 1);
     assert.equal(errors.mock.callCount(), 0, 'successful dismissal should end state updates');
+});
+
+test('closing Machines cancels a Circuit example open and allows a fresh open', async t => {
+    const MachineManager = await loadManager();
+    const id = 'eater6502-vdp-hello';
+    t.mock.method(globalThis, 'fetch', async url => {
+        assert.equal(url, 'examples/index.json');
+        return Response.json([{id, title: {en: 'VDP Hello'}, files: {circuit: 'board.json', rom: 'hello.bin'}}]);
+    });
+    const requests = [];
+    const opened = [];
+    let closes = 0;
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store: createMemoryMachineStore(), preferredMachine: 'eater6502', locale: 'en',
+            onOpenExample: async (exampleId, codeOnly, options) => {
+                const gate = Promise.withResolvers();
+                requests.push(gate);
+                await gate.promise;
+                if (options?.isCurrent?.() === false) return false;
+                opened.push({exampleId, codeOnly});
+                return true;
+            },
+            onClose: () => { closes++; }
+        }));
+    });
+    try {
+        const open = () => renderer.root.findByProps({'data-machine-example': id}).findByType('button').props.onClick();
+        let pending;
+        act(() => { pending = open(); });
+        assert.equal(requests.length, 1);
+        act(() => renderer.root.findByProps({'data-testid': 'bw-mm-close'}).props.onClick());
+        await act(async () => { requests[0].resolve(); await pending; });
+        assert.deepEqual(opened, []);
+        assert.equal(closes, 1);
+
+        await act(async () => {
+            pending = open();
+            requests[1].resolve();
+            await pending;
+        });
+        assert.deepEqual(opened, [{exampleId: id, codeOnly: undefined}]);
+        assert.equal(closes, 2);
+    } finally { renderer.unmount(); }
 });

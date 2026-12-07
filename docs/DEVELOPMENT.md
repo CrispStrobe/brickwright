@@ -80,8 +80,9 @@ its start page offline. See the [local macOS guide](LOCAL-MACOS-ROBOT-CAD.md)
 for preparing a build to test Robot Lab and CAD.
 
 For a hosted Apple Silicon test build, run the [macOS test app workflow](../.github/workflows/macos-test-app.yml)
-and download its `brickwright-macos-arm64-test` artifact. The archive contains
-an ad-hoc-signed app with a separate bundle identifier and the source commit.
+and download its `brickwright-macos-arm64-test` artifact. Run
+`shasum -a 256 -c SHA256SUMS` in the artifact directory to check the app ZIP
+and its source commit receipt before unpacking the ad-hoc-signed test app.
 Use the desktop release workflow for the App Store package and bundled SPIKE
 firmware runtime.
 

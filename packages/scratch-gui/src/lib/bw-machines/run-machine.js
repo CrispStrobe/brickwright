@@ -14,6 +14,7 @@
 
 import {GPASCAL_ROM_SHA256} from './gpascal.js';
 import {activateConfig, defaultImageFetcher, sha256Hex} from './activate.js';
+import {createMachineLaunchControl} from './machine-launch-control.js';
 import {picoBasicProfileCommands} from './pico-basic-source.js';
 import {ubasicSource} from './ubasic-source.js';
 export function runCpmCom(config, bytes, opts = {}) {
@@ -86,20 +87,7 @@ export async function runMachineConfig(config, opts = {}) {
     }
     // The same owner must survive media resolution, the panel's lazy imports,
     // OS ROM loading, and any queued program launch at the guest's prompt.
-    const launchControl = typeof opts.isCurrent === 'function' || launchSignal
-        ? {isCurrent: opts.isCurrent, signal: launchSignal, cancelled: false, released: false,
-            release (cancelled = false, error = null) {
-                if (this.released) return;
-                this.released = true;
-                this.cancelled = cancelled;
-                // Retained media must not retain the editor/project snapshot
-                // after the launch has either transferred or been revoked.
-                this.isCurrent = null;
-                this.signal = null;
-                const notify = this.onRelease;
-                this.onRelease = null;
-                notify?.(cancelled, error);
-            }} : null;
+    const launchControl = createMachineLaunchControl({isCurrent: opts.isCurrent, signal: launchSignal});
     if (launchControl && (launchControl.signal?.aborted ||
         (launchControl.isCurrent && !launchControl.isCurrent()))) {
         return {mode: 'cancelled', activated};
