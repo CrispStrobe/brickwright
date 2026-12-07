@@ -4,7 +4,7 @@ import test from 'node:test';
 import {
     basicEditorLanguage, basicProfileChoices, basicProfileCompatible, codeLanguageAvailable, codeLanguageRoutes, codeProfileLanguages, codeProfileMachineOptions, codeProfileMachines
 } from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
-import {CODE_DOCUMENT_LANGUAGES} from '../overlay/scratch-gui/src/lib/code-source-document.js';
+import {CODE_DOCUMENT_LANGUAGES, createCodeDocument, readCodeDocument, resolveCodeTarget} from '../overlay/scratch-gui/src/lib/code-source-document.js';
 import {
     collectCodeToolbarActions, runCodeActionFromFlag, selectCodeAction
 } from '../overlay/scratch-gui/src/components/tw-pseudocode/code-toolbar-options.js';
@@ -21,6 +21,19 @@ test('every editor language has a registry entry and every pair resolves unique,
                 .includes(route.kind)), `${language} × ${machine}`);
             if (routes.length) assert.ok(codeLanguageAvailable(language, machine));
         }
+    }
+});
+
+test('DEVICE UNO exposes the canonical Uno BASIC routes for new and existing documents', () => {
+    const source = 'DEVICE UNO\nWHEN flag clicked:\n  print "Portable BASIC"';
+    const fresh = createCodeDocument({lang: 'pseudocode', code: source});
+    assert.equal(fresh.target, 'arduino-uno');
+    assert.equal(fresh.code, source);
+    const saved = readCodeDocument({...fresh, target: 'uno'});
+    assert.equal(saved.target, 'uno');
+    for (const target of [fresh.target, resolveCodeTarget(saved.target)]) {
+        assert.ok(codeLanguageAvailable('basic', target));
+        assert.deepEqual(codeLanguageRoutes('basic', target), codeLanguageRoutes('basic', 'arduino-uno'));
     }
 });
 
