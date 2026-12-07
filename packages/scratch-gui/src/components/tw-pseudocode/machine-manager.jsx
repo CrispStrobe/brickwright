@@ -529,16 +529,20 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     const showCircuitPrograms = canOpenExample && (!machineFilter || CIRCUIT_LIBRARY_MACHINES.includes(machineFilter));
     React.useEffect(() => {
         if (!canOpenExample) return undefined;
-        let current = true;
-        fetch('examples/index.json').then(response => {
+        const controller = new AbortController();
+        const {signal} = controller;
+        fetch('examples/index.json', {signal}).then(response => {
             if (!response.ok) throw new Error(`Examples HTTP ${response.status}`);
             return response.json();
         }).then(index => {
-            if (current) setCircuits(libraryCircuitPrograms(index));
+            if (signal.aborted) return;
+            const list = Array.isArray(index) ? index : index?.examples;
+            if (!Array.isArray(list)) throw new Error('Invalid example catalog');
+            setCircuits(libraryCircuitPrograms(list));
         }).catch(error => {
-            if (current) setStatus(error.message);
+            if (!signal.aborted) setStatus(error.message);
         });
-        return () => { current = false; };
+        return () => controller.abort();
     }, [canOpenExample]);
     const matchingCircuits = circuits?.filter(example => matchesType(example.machine) && matchesTitle(circuitTitle(example))) || [];
     const launch = async (id, action, status = /^de/i.test(locale) ? 'Wird gestartet…' : 'Starting…') => {
