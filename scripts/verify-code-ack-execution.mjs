@@ -159,8 +159,10 @@ async function verifyGalleryHandoff () {
             ['modula2', 'count-up', 'Count from one to five', '1\n2\n3\n4\n5']
         ]) {
             await selectCodeLanguage(page, languages[language]);
+            await typeIntoEditor(page, '');
             await options.selectOption(profile);
             assert.equal(await options.inputValue(), profile);
+            assert.equal(await page.getByTestId(profile).isDisabled(), true, 'empty source cannot run');
             await page.getByTestId('bw-code-examples-trigger').click();
             await picker.getByRole('button', {name: title, exact: true})
                 .and(picker.getByTitle(`${language}-ack-in-app-linux68000-${lessonId}`, {exact: true})).click();
