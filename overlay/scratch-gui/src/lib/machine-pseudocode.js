@@ -11,6 +11,13 @@ const profiles = {
 
 export const machinePseudocodeProfileFor = device => Object.hasOwn(profiles, device) ? profiles[device] : null;
 
+export function nativeBenchBlocksDevice (runtime) {
+    const device = runtime?.stc?.device;
+    if (!machinePseudocodeProfileFor(device)) return null;
+    return runtime.targets?.some(target => target.isOriginal !== false &&
+        target.blocks?.getScripts().some(id => target.blocks.getBlock(id)?.opcode === 'event_whenflagclicked')) ? device : null;
+}
+
 const sourceError = message => Object.assign(new Error(message), {reason: 'source'});
 
 export function lowerMachinePseudocode (SB3Creator, source, device, {z80Ports} = {}) {

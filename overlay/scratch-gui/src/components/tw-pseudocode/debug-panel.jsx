@@ -625,7 +625,7 @@ class DebugPanel extends React.Component {
             this._installBlinkController(runner, e.detail.asmBlink);
         }
         if (io) this._installPcController(runner, {displayName: screen?.name,
-            blinkLed: e.detail.wiredExample === true});
+            focusController: !media.keepCircuitView, blinkLed: e.detail.wiredExample === true});
         const hasBbcKeyboard = machineConfig6502?.chips?.some(chip => chip.kind === 'bbcvideo');
         let captureFloppy = runner.captureFloppy;
         if (nextKind === 'i80386' && declaredScreen?.name === 'SQLite · VGA' &&
@@ -657,11 +657,11 @@ class DebugPanel extends React.Component {
                     ? byte => runner.sendSerial(byte) : null,
                 mouseInFn: typeof runner.mouseIn === 'function' ? event => runner.mouseIn(event) : null,
                 captureFloppy,
-                focusController: nextKind !== 'i8086' && !e.detail.keepCircuitView});
-            if (nextKind === 'i8086' && !e.detail.keepCircuitView) this._showPcController();
+                focusController: nextKind !== 'i8086' && !media.keepCircuitView});
+            if (nextKind === 'i8086' && !media.keepCircuitView) this._showPcController();
         }
         this._mountGuestTerminal(runner, runner.state(),
-            Boolean(worksheet) || (!screen && !e.detail.wiredZ80Board && !e.detail.keepCircuitView), Boolean(worksheet));
+            Boolean(worksheet) || (!screen && !media.keepCircuitView), Boolean(worksheet));
         // A declared keyboard widget (source:'keyIn') steers the machine: its
         // keys are drained and fed runner.keyIn (design §4.5, the input side of
         // the screen mirror). Only when the machine can actually take keys.
@@ -1605,7 +1605,7 @@ class DebugPanel extends React.Component {
         return send;
     }
 
-    _installPcController (runner, {displayName, blinkLed}) {
+    _installPcController (runner, {displayName, blinkLed, focusController = true}) {
         const runtime = this.props.vm?.runtime;
         const panel = runtime?.controllerPanel;
         if (!panel) return;
@@ -1686,7 +1686,7 @@ class DebugPanel extends React.Component {
             this._removePcSwitch = null;
             if (ownedGpio && panel.getWidget(ownedGpio.name) === ownedGpio) panel.removeWidget(ownedGpio.name);
         };
-        if (!displayName && gpio) this._showPcController();
+        if (focusController && !displayName && gpio) this._showPcController();
     }
 
     _watchConsoleWidgets (runner) {

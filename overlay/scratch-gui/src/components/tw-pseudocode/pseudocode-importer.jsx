@@ -53,7 +53,7 @@ import {basicProfileFor, basicProfilesFor, basicProfileChoices, basicProfileComp
     picoBasicProfileForDialect, standaloneBasicDrafts, codeRunsInApp, gwBasicProfile, basicProfileName, basicProfileAvailable,
     codeProfileLanguages, codeProfileMachines, codeProfileMachineOptions, codeLanguageRoutes, compiledWasmDisplayFor,
     directCProfile, asmBenchLabel, javascriptProfiles, retroCodeTarget, ACK_BASIC_PROFILE, ackBasicAvailable, basicEditorLanguage} from '../../lib/bw-matrix/code-languages.js';
-import {lowerMachineBlockProject, lowerMachinePseudocode, machinePseudocodeProfileFor} from '../../lib/machine-pseudocode.js';
+import {lowerMachineBlockProject, lowerMachinePseudocode, machinePseudocodeProfileFor, nativeBenchBlocksDevice} from '../../lib/machine-pseudocode.js';
 import {readLocalCodeProgram} from '../../lib/bw-machines/local-code-program.js';
 import {libraryMedia, loadLibraryFloppy, loadPicoBasicFirmware, openLibraryMedia} from '../../lib/bw-machines/library-media.js';
 import {GPASCAL_ACTION, GPASCAL_ROM_SHA256, gPascalSource} from '../../lib/bw-machines/gpascal.js';
@@ -1912,14 +1912,13 @@ class PseudocodeImporter extends React.Component {
     }
 
     runActiveCode = event => {
-        if (event.detail.editor === 'blocks' && !this.props.isVisible) {
+        if (event.detail.editor === 'blocks') {
             const vm = this.props.vm;
             const runtime = vm?.runtime;
             const stc = runtime?.stc;
-            const device = stc?.device;
+            const device = nativeBenchBlocksDevice(runtime);
+            if (!device) return;
             const profile = machinePseudocodeProfileFor(device);
-            if (!profile || !runtime.targets?.some(target => target.isOriginal !== false &&
-                target.blocks?.getScripts().some(id => target.blocks.getBlock(id)?.opcode === 'event_whenflagclicked'))) return;
             event.preventDefault();
             if (this.state.busy) return;
             this.publishBlocksRunError('');
