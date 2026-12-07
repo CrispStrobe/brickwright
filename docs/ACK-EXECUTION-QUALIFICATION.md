@@ -201,6 +201,12 @@ and the download action exports the ELF.
 This profile covers integer and text programs. Floating-point programs
 use the separately qualified Linux m68k profile.
 
+The shipped Wasm files match the Musashi fork's
+[distribution manifest](https://github.com/CrispStrobe/Musashi/blob/295d79520f0b3cf00c7b16092b22528c1dc4b13a/dist/web/manifest.json).
+The manifest identifies source commit `3434b29b120820b7e953ba71a66b505e4055455e`,
+which is now in the fork's default `main` branch. Brickwright verifies the
+bundled files against those hashes.
+
 ## EM44 compiler and runner qualification
 
 [ACK #130](https://github.com/CrispStrobe/ack/pull/130) owns the external-EM
