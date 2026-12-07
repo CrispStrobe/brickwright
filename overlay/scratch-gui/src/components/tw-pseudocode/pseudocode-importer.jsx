@@ -7163,7 +7163,6 @@ ${pseudo}`;
             freshLanguage = this.fallbackEditorLanguage(deviceId);
             if (!freshLanguage) return;
         }
-        if (from !== (deviceId || null)) this.announceMachineChange?.();
         const document = this.codeDocumentSnapshot();
         const live = vm.runtime?.circuitModel;
         const circuit = live?.toJSON();

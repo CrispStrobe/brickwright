@@ -1873,6 +1873,7 @@ class CircuitTab extends React.Component {
         let admitted = false;
         const isCurrent = () => this._galleryExampleRequest === request && !opts.signal?.aborted && opts.isCurrent?.() !== false &&
             (admitted || opts.canStart?.() !== false);
+        this.announceMachineChange?.();
         this.setState({loadingExample: example.id, examplesError: null});
         try {
             const sourceResponse = await fetch(`examples/${example.files.cardiac}`, {signal: opts.signal});
@@ -2476,7 +2477,6 @@ class CircuitTab extends React.Component {
         if (opts?.signal?.aborted || opts?.isCurrent?.() === false || opts?.canStart?.() === false) return cancelled;
         const request = opts?.galleryRequest ?? {};
         if (opts?.galleryRequest && this._galleryExampleRequest !== request) return cancelled;
-        this.announceMachineChange?.();
         if (ex?.files?.cardiac) return this.loadCardiacExample(ex, opts);
         this._cancelMicrotronicExample?.();
         const codeExamples = ex?.variants?.filter(variant => variant.codeExample);
@@ -2548,6 +2548,8 @@ class CircuitTab extends React.Component {
                 return cancelled;
             }
         }
+        // Committed (no dialog left to cancel): the previous machine's Controller session ends.
+        this.announceMachineChange?.();
         this.setState({loadingExample: ex.id, examplesError: null});
         try {
             if (opts?.activateCircuit) {

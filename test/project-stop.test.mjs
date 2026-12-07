@@ -50,11 +50,14 @@ test('a machine or example change ends the session the Controller owns for the p
     assert.match(read('gui/gui.jsx'),
         /const events = \[[^\]]*MACHINE_CHANGE_EVENT\];\s*for \(const event of events\) window\.addEventListener\(event, stop\);/);
     const importer = read('tw-pseudocode/pseudocode-importer.jsx');
-    assert.match(importer, /async setDevice \([\s\S]*?if \(from !== \(deviceId \|\| null\)\) this\.announceMachineChange\?\.\(\);\n        const document = this\.codeDocumentSnapshot\(\);/);
+    // A device switch releases through Stop (vm.stopAll) only once it is committed.
+    assert.match(importer, /async setDevice \([\s\S]*?const selectionCurrent = [\s\S]*?vm\.stopAll\?\.\(\);\n            this\.stopCodeRun\(\);/);
     assert.match(importer, /async retireStaleTrainers \(machine, isCurrent = \(\) => true\) \{\n        if \(isCurrent\(\)\) this\.announceMachineChange\?\.\(\);/);
     assert.match(importer, /this\.announceMachineChange\?\.\(\);\n\s*window\.dispatchEvent\(new CustomEvent\('bw-example-bench'/);
-    assert.match(read('tw-pseudocode/circuit-tab.jsx'),
-        /async loadExample \(ex, opts\) \{[\s\S]*?this\.announceMachineChange\?\.\(\);\n        if \(ex\?\.files\?\.cardiac\)/);
+    const tab = read('tw-pseudocode/circuit-tab.jsx');
+    // Only after the replace confirmation: cancelling it keeps the running session.
+    assert.match(tab, /async loadExample \(ex, opts\) \{[\s\S]*?const ok = await confirmAsync\(msg[\s\S]*?return cancelled;\n            \}\n        \}\n[^\n]*\n        this\.announceMachineChange\?\.\(\);\n        this\.setState\(\{loadingExample: ex\.id/);
+    assert.match(tab, /async loadCardiacExample \(example, opts = \{\}\) \{[\s\S]*?this\.announceMachineChange\?\.\(\);\n        this\.setState\(\{loadingExample: example\.id/);
     // Both components implement the method with the shared announcement.
     for (const source of [importer, read('tw-pseudocode/circuit-tab.jsx')]) {
         assert.match(source, /\n    announceMachineChange \(\) \{\n        announceMachineChange\(\);\n    \}\n/);
