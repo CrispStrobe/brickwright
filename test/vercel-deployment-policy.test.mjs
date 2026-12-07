@@ -161,6 +161,15 @@ test('the Vercel production build is FLAG-ON, like the deployable GH Pages build
         'the in-browser local synthesis tier needs the real yosys package, not the absent-stub');
 });
 
+test('the production build stages ESP32-S3 ROMs after installing the GUI pin and before webpack', () => {
+    const script = fs.readFileSync('scripts/vercel-build.sh', 'utf8');
+    const install = script.search(/^npm install --ignore-scripts --legacy-peer-deps/m);
+    const stage = script.search(/^node scripts\/sync-esp32s3-roms\.mjs/m);
+    const build = script.search(/^NODE_ENV=production .*npm run build$/m);
+    assert.ok(install >= 0);
+    assert.ok(install < stage && stage < build);
+});
+
 const assertMakeCodeSyncOrder = script => {
     const integrate = [...script.matchAll(/^[ \t]*node scripts\/integrate\.mjs[ \t]*$/gm)];
     const sync = [...script.matchAll(/^[ \t]*node scripts\/sync-makecode-runtime\.mjs(?:[ \t][^\n]*)?$/gm)];
