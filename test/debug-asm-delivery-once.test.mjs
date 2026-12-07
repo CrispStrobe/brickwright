@@ -314,7 +314,7 @@ test('Stop in the debugger remembers the current image until explicit Run resume
     const f = deliveryFixture();
     const detail = {format: 'firmware', firmware: {text: ':00000001FF'}};
     f.window.__bwPendingMedia = {type: 'asm', detail, claimed: true};
-    const stop = new Function('window', scopeAfter(panel, '    onStop () {').slice(1, -1));
+    const stop = new Function('window', 'MICROBIT_V2_LABWIRED_BOARD', scopeAfter(panel, '    onStop () {').slice(1, -1));
     const signature = panel.indexOf('    async onStart (');
     const brace = panel.indexOf(') {', signature) + 2;
     const run = new Function('window', `return async function ${panel.slice(signature + '    async onStart '.length, brace)}${balancedFrom(panel, brace, '{', '}')}`)(f.window);
@@ -327,7 +327,7 @@ test('Stop in the debugger remembers the current image until explicit Run resume
         _startRunner: async (_runner, options) => { calls.push(options); return {accepted: true}; },
         _mountGuestTerminal() {}
     };
-    stop.call(host, f.window);
+    stop.call(host, f.window, 'board:microbit-v2');
     assert.equal(f.window.__bwPendingMedia.stoppedAtRunToken, 4);
     await run.call(host, {paused: true});
     assert.equal(f.window.__bwPendingMedia.stoppedAtRunToken, 4);
