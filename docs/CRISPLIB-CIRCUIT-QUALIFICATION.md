@@ -195,7 +195,7 @@ backend and assembler.
 
 [Board-specific build commands and remaining routes](https://github.com/CrispStrobe/CrispLib/blob/main/docs/circuit-platforms.md)
 
-### Native Pico I²C firmware
+### Native Pico I2C firmware
 
 The Pico replay uses GPIO open-drain signaling on GP5 (SCL) and GP4
 (SDA). The mixed fixture combines the existing PCF8574/LCD bench and
@@ -239,3 +239,37 @@ pull-down to high impedance when firmware disables the internal pull.
 The external pull-up then establishes the bus idle level before START.
 
 [CrispLib source, API, and build commands](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-i2c.md)
+
+### Native Pico SPI and sensor firmware
+
+The second Pico fixture drives MAX7219 through a 5 V 74HCT245, reads
+MCP3008 at 3.3 V, and runs BH1750, AS5600, and SSD1306 on the 3.3 V
+I²C bus. The example uses GPIO SPI mode 0 on GP18/GP19 with separate
+chip selects and GP16 as the ADC return. Each program builds using
+the same toolchain revisions as the first Pico fixture.
+
+| Consumer | Flash image bytes | Executed UF2 SHA-256 |
+| --- | ---: | --- |
+| ACK EM BASIC | 65,792 | `7a5624cbaaaffb34b00fab6b814f6a692dcd4d23a70ea43ed7aee4bf3c6c2bf7` |
+| CrispBASIC | 13,568 | `bc6f2882ad8a86a85ba52d1c456de6a83af2e5dff1304c38956929528bee4f8d` |
+| CrispLogo | 31,232 | `3780b509b083ae30a342cba4f43ede0e3d3953997cb9f5abe27e9c69952826fb` |
+| Cowgol | 14,080 | `30e0b536eb42e0144e4f09f35466986b8a10930b8dd965d383d0374c12e5ae33` |
+| ACK Pascal | 35,328 | `27f95d0ebe7f3ea9e91f22bfc2b96998adbc07b580394b6f173575a210fc2327` |
+
+Each image passed two cold boots and a separate disconnected-MISO
+replay. A cold boot produced 24 MAX7219 frames, 7 MCP3008 frames,
+and 60 I²C frames. The replay decoded both sides of each ADC transfer
+and measured SPI clock and select intervals between 1.584 and 4.448 µs.
+With MISO disconnected it still observed the ADC transmit code 512
+and verified that the program rejected the sample at the Pico.
+
+The I²C trace recorded at least 180 ms before the BH1750 read, raw code
+48,000 for 40,000 lx, five AS5600 repeated STARTs, and three expected
+address NACKs. The simulated displays showed all eight MAX7219 rows
+and the SSD1306 bytes at columns 124–127 of page 2 and column 127 of
+page 7. Both fixtures ran with the same bw-board dependency. The
+first Pico fixture was rebuilt with the expanded provider and passed
+all 30 replays again. The browser Circuit regression passed all 131 checks.
+
+[Circuit JSON](../overlay/scratch-gui/static/code-examples/crisplib-pico-spi-sensors-bench.json) ·
+[CrispLib build, pin map, and API](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-spi-sensors.md)
