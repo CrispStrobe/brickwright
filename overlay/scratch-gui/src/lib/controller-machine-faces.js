@@ -5,6 +5,9 @@ export const hasCardiacFace = panel => panel.getWidgets().some(isCardiacFace);
 export const isCardiacFace = widget => widget.type === 'machine' && widget.config.face === CARDIAC_FACE;
 
 export const isChip8Face = widget => widget.type === 'machine' && widget.config.face === 'chip8';
+// Without a running CHIP-8 session the face has nothing to show: hide it outside edit mode,
+// like ACE KIM, so leaving CHIP-8 for another machine does not leave its panel behind.
+export const isChip8FaceVisible = (widget, mode, session) => mode === 'edit' || Boolean(session) || !isChip8Face(widget);
 export const isCp1Face = widget => widget.type === 'machine' && widget.config.face === 'cp1';
 export const isAceKimFace = widget => widget.type === 'machine' && widget.config.face === 'ace-kim';
 export const isAceKimFaceVisible = (widget, mode, session) => mode === 'edit' || Boolean(session) || !isAceKimFace(widget);
