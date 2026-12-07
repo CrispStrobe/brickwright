@@ -605,9 +605,9 @@ class CircuitTab extends React.Component {
         window.addEventListener('bw-cp1-circuit-detached', this._restoreCp1Dock);
         this._mediaStashHandler = e => {
             const detail = e?.detail;
-            const previous = window.__bwPendingMedia?.detail;
-            window.__bwPendingMedia = {type: 'media', detail};
-            if (detail !== previous) {
+            const pending = window.__bwPendingMedia;
+            if (pending?.type !== 'media' || pending.detail !== detail) {
+                window.__bwPendingMedia = {type: 'media', detail};
                 if (detail?.machineView === 'debugger') showCircuitDebugger();
                 if (detail?.machineView === 'controller') setCircuitView({fullWidth: false, dock: 'controller'});
             }
@@ -1058,8 +1058,8 @@ class CircuitTab extends React.Component {
         if (this._coupledBoard) return;
         if (event?.type === 'bw-stop-all' || event?.type === 'bw-power-off') {
             const pending = window.__bwPendingMedia;
-            // A cold debugger has not received this program yet.
-            if (pending?.type === 'asm') {
+            // Cancel an unclaimed delivery before a deferred replay can boot it.
+            if (pending) {
                 if (pending.claimed) {
                     pending.stoppedAtRunToken = this.state.runToken || 0;
                 } else {

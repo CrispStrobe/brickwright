@@ -359,12 +359,11 @@ class DebugPanel extends React.Component {
      *  must boot TOGETHER so the CPU reads its reset vector from the
      *  real bytes, not from a zero-filled ROM it booted with earlier. */
     async _onMediaLoad (e) {
-        const completion = e.detail?.bootCompletion;
         try {
             const consumed = await this._bootFromMedia(e);
             const boot = this._mediaBoot;
             if (consumed && boot?.event === e) {
-                if (boot.isCurrent()) completion?.resolve();
+                if (boot.isCurrent()) boot.completion?.resolve();
                 else boot.cancel();
             }
         } catch (error) {
@@ -384,8 +383,8 @@ class DebugPanel extends React.Component {
             }
             // DOM dispatch does not await an async listener. Report failures
             // only to the manager request that is still active.
-            if (completion) {
-                completion.reject(error);
+            if (boot.completion) {
+                boot.completion.reject(error);
                 return;
             }
             throw error;
@@ -406,8 +405,13 @@ class DebugPanel extends React.Component {
         // `bytes`. Read on their own line so the fixed field-list gate above
         // (i8086-chips-wiring) still sees the canonical destructure unchanged.
         const {riscvImage, riscvEcallTraps} = e.detail || {};
-        const {launchControl} = e.detail || {};
-        const worksheet = kind === 'eater6502' && e.detail?.taliRecovery;
+        const stashed = typeof window !== 'undefined' ? window.__bwPendingMedia : null;
+        const retained = stashed?.type === 'media' && stashed.detail === e.detail ? stashed : null;
+        const replayPaused = retained?.stoppedAtRunToken !== undefined;
+        // A stopped replay attaches the image without reopening the original launch request.
+        const launchControl = replayPaused ? null : e.detail?.launchControl;
+        const completion = replayPaused ? null : e.detail?.bootCompletion;
+        const worksheet = !replayPaused && kind === 'eater6502' && e.detail?.taliRecovery;
         // The boot runner releases its launch-control reference at attachment.
         const worksheetSignal = worksheet ? e.detail.taliRecoverySignal || launchControl?.signal : null;
         const worksheetOwner = worksheet ? e.detail.taliRecoveryIsCurrent || launchControl?.isCurrent : null;
@@ -419,7 +423,7 @@ class DebugPanel extends React.Component {
         const cancelLaunch = () => {
             if (!cancelled) {
                 cancelled = true;
-                e.detail?.bootCompletion?.cancel?.();
+                completion?.cancel?.();
             }
             return false;
         };
@@ -443,7 +447,7 @@ class DebugPanel extends React.Component {
         if (e.detail && e.detail === this._lastMediaDetail) return false;
         this._lastMediaDetail = e.detail || null;
         const vm = this.props?.vm;
-        const boot = {event: e, cancel: cancelLaunch, isCurrent: () =>
+        const boot = {event: e, completion, cancel: cancelLaunch, isCurrent: () =>
             this._mediaBoot === boot && !cancelled && this._lastMediaDetail === e.detail &&
             this.props?.vm === vm && this._ownsCodeMedia(e.detail) && ownsLaunch()};
         const previous = this._mediaBoot;
@@ -590,7 +594,7 @@ class DebugPanel extends React.Component {
         if (!boot.isCurrent() || this._runnerPromise !== owner) {
             return discardLaunch();
         }
-        const started = await this._startRunner(runner, {paused: nextKind === 'cp1' || e.detail.startPaused === true});
+        const started = await this._startRunner(runner, {paused: replayPaused || nextKind === 'cp1' || e.detail.startPaused === true});
         // The runner reports attachment failures in state() rather than
         // rejecting start(). Promote that failure to the media completion
         // promise before the manager closes or a dead screen is mirrored.
@@ -598,8 +602,8 @@ class DebugPanel extends React.Component {
             (started?.accepted === false && ['cancelled', 'destroyed'].includes(started.code))) {
             return discardLaunch();
         }
-        const bootState = e.detail?.bootCompletion || i8086Hardware ? runner.state() : null;
-        if (bootState?.phase === 'error') {
+        const bootState = retained || completion || i8086Hardware ? runner.state() : null;
+        if ((completion || i8086Hardware) && bootState?.phase === 'error') {
             throw new Error(bootState.message || 'The machine failed to attach');
         }
         // A machine that declares a screen widget (a source:'video' display in
@@ -695,6 +699,9 @@ class DebugPanel extends React.Component {
         if (worksheet) {
             const isCurrent = () => boot.isCurrent() && this._runnerPromise === owner;
             if (!await runTaliRecovery(runner, worksheet, isCurrent)) return discardLaunch();
+        }
+        if (retained && bootState?.phase !== 'error' && window.__bwPendingMedia === retained && boot.isCurrent()) {
+            retained.claimed = true;
         }
         return true;
     }
@@ -1440,9 +1447,8 @@ class DebugPanel extends React.Component {
             }
             if (!ownsStart()) return false;
             const retained = typeof window !== 'undefined' ? window.__bwPendingMedia : null;
-            if (!paused && retained?.type === 'asm' && retained.detail === this._lastAsmDetail) {
-                delete retained.stoppedAtRunToken;
-            }
+            const detail = retained?.type === 'asm' ? this._lastAsmDetail : this._lastMediaDetail;
+            if (!paused && retained && retained.detail === detail) delete retained.stoppedAtRunToken;
             return runner;
         } catch (error) {
             if (!ownsStart()) return false;
@@ -1841,8 +1847,10 @@ class DebugPanel extends React.Component {
         this._cancelSessionImport();
         this._lastAsmDetailStopped = true;
         const pending = typeof window !== 'undefined' ? window.__bwPendingMedia : null;
-        if (pending?.type === 'asm' && pending.detail === this._lastAsmDetail) {
-            pending.stoppedAtRunToken = this._stoppedRunToken;
+        const detail = pending?.type === 'asm' ? this._lastAsmDetail : this._lastMediaDetail;
+        if (pending && pending.detail === detail) {
+            if (pending.type === 'asm' || pending.claimed) pending.stoppedAtRunToken = this._stoppedRunToken;
+            else delete window.__bwPendingMedia;
         }
         this._invalidateHddDownload();
         const {runner, ui} = this.state;
