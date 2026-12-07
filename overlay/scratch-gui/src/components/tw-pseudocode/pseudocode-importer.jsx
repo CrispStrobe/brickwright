@@ -87,7 +87,7 @@ import {setCircuitView, showCircuitDebugger} from '../../lib/bw-debug/debug-view
 import downloadBlob from '../../lib/download-blob.js';
 import animationResourceMenuItems from 'scratch-vm/src/util/bw-animation-resource-menu.js';
 import {conversionFailure} from '../../lib/bw-conversion-error.js';
-import {validateCrispBasicPseudocode, crispBasicModeError} from '../../lib/sb3-creator-crispbasic-mode.js';
+import {isCrispBasicPseudocode, validateCrispBasicPseudocode, crispBasicModeError} from '../../lib/sb3-creator-crispbasic-mode.js';
 import {portableBasicConsoleSource} from '../../lib/crispbasic-console-source.js';
 import {pythonCodeProfiles, pythonCodeProfileAlternatives, selectedPythonCodeProfile,
     usesMicrobitPythonSimulator} from '../../lib/python-code-profiles.js';
@@ -1933,7 +1933,16 @@ class PseudocodeImporter extends React.Component {
             return device === 'z80' ? this.runCOnZ80(readBlocks) : this.runCOnRiscv('server', async snapshot =>
                 this.lowerBenchBlocks(snapshot, stc, device), readBlocks);
         }
-        if (!this.props.isVisible || this.state.cardiacActive || this.state.cp1Active ||
+        const {codeDocument} = this.state;
+        const board = this.props.vm?.runtime?.circuitBoard;
+        const circuitIntent = event.detail.editor === 'circuit';
+        const circuitSource = codeDocument?.runtime === 'crisplib-circuit' &&
+            codeDocument.lang === this.state.lang;
+        if (circuitSource && board && (circuitIntent ? this._ownsCrispLibCircuit?.() : this.props.isVisible)) {
+            event.preventDefault();
+            return this.runCrispLibCircuit();
+        }
+        if (circuitIntent || !this.props.isVisible || this.state.cardiacActive || this.state.cp1Active ||
             this.state.kim1Active || this.state.microtronicActive) return;
         event.detail.editor = 'code';
         const {lang, busy, running} = this.state;
@@ -2405,6 +2414,10 @@ class PseudocodeImporter extends React.Component {
         if (prevProps.isVisible !== this.props.isVisible || prevState.busy !== this.state.busy ||
             prevState.revealed !== this.state.revealed || prevState.buffers !== this.state.buffers ||
             prevState.lang !== this.state.lang || prevState.basicProfile !== this.state.basicProfile ||
+            prevState.basicConnectCircuit !== this.state.basicConnectCircuit ||
+            prevState.basicConnectCad !== this.state.basicConnectCad ||
+            prevState.basicPortableLibrary !== this.state.basicPortableLibrary ||
+            prevState.codeDocument !== this.state.codeDocument ||
             prevState.asmMode !== this.state.asmMode) notifyEditorMenuActions();
         if (prevProps.isVisible !== this.props.isVisible) {
             this.setMaximizedChrome(this.props.isVisible !== false && this.state.maximized);
@@ -3816,6 +3829,19 @@ class PseudocodeImporter extends React.Component {
             (TWO_WAY.has(this.state.lang) || this.canLiftAsm());
     }
 
+    supportsBlockConversion (direction) {
+        const {lang, codeDocument, basicConnectCircuit, basicConnectCad, basicPortableLibrary} = this.state;
+        const source = this.activeCode();
+        if (codeDocument?.runtime === 'crisplib-circuit' ||
+            codeDocumentConversionRefusal(codeDocument, lang, source)) return false;
+        if (lang === 'basic' && (this.standaloneBasicProfile() || basicConnectCircuit || basicConnectCad ||
+            basicPortableLibrary)) return false;
+        if (lang === 'pseudocode' && isCrispBasicPseudocode(source)) return false;
+        if (direction === 'to') return TWO_WAY.has(lang) || this.canLiftAsm();
+        return (TWO_WAY.has(lang) || lang === 'micropython') &&
+            !isDosSourceLanguage(lang) && !isAckSourceLanguage(lang);
+    }
+
     codeMenuActions () {
         if (this._unmounted || !this.props.isVisible || !this.state.revealed) return null;
         return {
@@ -3825,8 +3851,12 @@ class PseudocodeImporter extends React.Component {
             },
             // Match the toolbar: saving a snapshot is allowed while compiling.
             save: {label:'Save code as…',location:'file',enabled: true, run: this.saveCodeFile},
-            'to-blocks': {label:'Convert code to blocks',location:'edit',enabled: this.canCompileToBlocks(), run: this.compile},
-            'from-blocks': {label:'Generate code from blocks',location:'edit',enabled: !this.state.busy && (this.state.lang !== 'basic' || !this.standaloneBasicProfile()) && !isDosSourceLanguage(this.state.lang) && !isAckSourceLanguage(this.state.lang), run: this.fromBlocks}
+            ...(this.supportsBlockConversion('to') && {
+                'to-blocks': {label:'Convert code to blocks',location:'edit',enabled: this.canCompileToBlocks(), run: this.compile}
+            }),
+            ...(this.supportsBlockConversion('from') && {
+                'from-blocks': {label:'Generate code from blocks',location:'edit',enabled: !this.state.busy, run: this.fromBlocks}
+            })
         };
     }
 
@@ -6675,7 +6705,7 @@ ${pseudo}`;
             }, 15000);
             window.dispatchEvent(new CustomEvent('bw-load-firmware-circuit', {detail: {
                 data, machineSwitch: true, galleryRequest, isCurrent: () => !timedOut && isCurrent?.() !== false,
-                onLoaded: () => { clearTimeout(timer); resolve(); },
+                onLoaded: ownsCircuit => { clearTimeout(timer); resolve(ownsCircuit); },
                 onError: error => { clearTimeout(timer); reject(error); }
             }}));
         });
@@ -9367,14 +9397,18 @@ ${document.code}` : document.code;
 
     async disposeCrispBasic () {
         this._crispBasicEpoch = (this._crispBasicEpoch || 0) + 1;
-        this._crispBasicReset = null;
         const run = this._crispBasicRun;
+        const reset = this._crispBasicReset;
         this._crispBasicRun = null;
-        if (run) run.cancelled = true;
-        if (run && run.runner) {
-            run.runner.cancel();
-            await run.runner.dispose();
+        this._crispBasicReset = null;
+        if (run) {
+            run.cancelled = true;
+            run.runner?.cancel();
         }
+        if ((run || reset) && !this._unmounted) {
+            this.setState({running: false, crispBasicActive: false, basicResetting: false, basicInputMethod: null});
+        }
+        await run?.runner?.dispose();
     }
 
     sendCrispBasicInput (event) {
@@ -10720,10 +10754,26 @@ ${document.code}` : document.code;
                     {signal: request.controller.signal});
                 if (!isCurrent()) return;
                 if (!response.ok) throw new Error(`Circuit HTTP ${response.status}`);
-                const data = await response.json();
+                let data = await response.json();
                 if (!isCurrent()) return;
-                await this.applyMachineCircuit(data, {isCurrent, galleryRequest: circuitRequest?.galleryRequest});
+                if (example.crispLibCircuit && exampleMachine !== example.machine) {
+                    const [{reseatCrispLibCircuit}, {crispBasicBenchSource, emCircuitBenchSource}] = await Promise.all([
+                        import('../../lib/code-example-crisplib-board.js'),
+                        import('../../lib/code-example-crisplib-bench.js')
+                    ]);
+                    if (!isCurrent()) return;
+                    const {crispLibCircuitBench: bench, crispLibCircuitRepeat: repeat} = example;
+                    data = reseatCrispLibCircuit(data, bench, exampleMachine);
+                    if (!example.crispLibCircuitCustom) {
+                        const source = example.language === 'basic' ?
+                            crispBasicBenchSource(bench, false, repeat, exampleMachine) :
+                            emCircuitBenchSource(example.language, bench, false, repeat, exampleMachine);
+                        example = {...example, source};
+                    }
+                }
+                const ownsCircuit = await this.applyMachineCircuit(data, {isCurrent, galleryRequest: circuitRequest?.galleryRequest});
                 if (!isCurrent()) return;
+                if (example.crispLibCircuit) this._ownsCrispLibCircuit = ownsCircuit;
             }
             const prepareWiredSource = exampleMachine === 'z80' && example.language === 'pseudocode';
             if (example.circuitId && prepareWiredSource) setCircuitView({fullWidth: true, dock: 'off'});
@@ -11049,7 +11099,7 @@ ${document.code}` : document.code;
             request.onResult({ok: false, cancelled: true});
             return;
         }
-        this.chooseCodeExample(request.example, request.example.machine, request).then(
+        this.chooseCodeExample(request.example, request.device || request.example.machine, request).then(
             ok => request.onResult(ok ? {ok: true} : {ok: false, cancelled: true}),
             error => request.onResult({ok: false, error: error.message})
         );
@@ -11971,6 +12021,8 @@ ${document.code}` : document.code;
                 </label>
             </>
         );
+        const toBlocks = this.supportsBlockConversion('to');
+        const fromBlocks = this.supportsBlockConversion('from');
         const renderCodeControls = menu => (
             <React.Fragment>
                     {menu && this.compiledWasmDisplay() && <button type="button" data-overflow-action
@@ -11980,19 +12032,19 @@ ${document.code}` : document.code;
                     </button>}
                     <div data-testid={menu ? undefined : "bw-code-action-row"} style={{display: 'inline-flex', alignSelf: 'center',
                         alignItems: 'center', gap: 6, flexWrap: 'nowrap', flexShrink: 0}}>
-                        <button onClick={this.compile}
+                        {toBlocks && <button onClick={this.compile}
                             aria-label={this.L.toBlocks}
                             disabled={!this.canCompileToBlocks()}
                             title={this.L.toBlocksTitle(LANG_LABEL[this.state.lang])}
                             style={actionBtn}>
                             {menu ? <><Icon name="to-blocks" />{this.L.toBlocks.replace('⇦ ', '')}</> : <span aria-hidden="true">⇦ ▣</span>}
-                        </button>
-                        <button onClick={this.fromBlocks} disabled={this.state.busy || Boolean(this.standaloneBasicProfile()) || isDosSourceLanguage(this.state.lang) || isAckSourceLanguage(this.state.lang)}
+                        </button>}
+                        {fromBlocks && <button onClick={this.fromBlocks} disabled={this.state.busy}
                             aria-label={this.L.fromBlocks}
                             title={this.L.fromBlocksTitle}
                             style={{...actionBtn, background: 'linear-gradient(135deg,#a55b80,#8e4a6c)'}}>
                             {menu ? <><Icon name="from-blocks" />{this.L.fromBlocks.replace(' ⇨', '')}</> : <span aria-hidden="true">▣ ⇨</span>}
-                        </button>
+                        </button>}
                         {menu && picoBasicHardware && <React.Fragment>
                             <button data-code-action="download" type="button" data-testid="bw-pico-basic-download"
                                 disabled={this.state.busy} onClick={() => this.downloadPicoBasicFirmware(picoBasicHardware)}>
@@ -12677,17 +12729,17 @@ ${document.code}` : document.code;
                     })()}
             </React.Fragment>
         );
-        const blockActions = !machine && <div data-testid="bw-code-action-row"
+        const blockActions = !machine && (toBlocks || fromBlocks) && <div data-testid="bw-code-action-row"
             style={{display: 'inline-flex', gap: 6, alignItems: 'center'}}>
-            <button type="button" onClick={this.compile} disabled={!this.canCompileToBlocks()}
+            {toBlocks && <button type="button" onClick={this.compile} disabled={!this.canCompileToBlocks()}
                 aria-label={this.L.toBlocks} title={this.L.toBlocksTitle(LANG_LABEL[this.state.lang])} style={actionBtn}>
                 <Icon name="to-blocks" />
-            </button>
-            <button type="button" onClick={this.fromBlocks}
-                disabled={this.state.busy || Boolean(this.standaloneBasicProfile()) || isDosSourceLanguage(this.state.lang) || isAckSourceLanguage(this.state.lang)}
+            </button>}
+            {fromBlocks && <button type="button" onClick={this.fromBlocks}
+                disabled={this.state.busy}
                 aria-label={this.L.fromBlocks} title={this.L.fromBlocksTitle} style={actionBtn}>
                 <Icon name="from-blocks" />
-            </button>
+            </button>}
         </div>;
         const controls = machine ? null : renderCodeControls(true);
         const primary = collectCodeToolbarActions(controls);

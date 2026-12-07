@@ -13,6 +13,13 @@ machine only after the compiler, runner, display or I/O, and source
 selection have passed together. Track pending supplier pins and unavailable
 media in the corresponding profile's qualification record.
 
+### Blocks conversion
+
+- Extend the qualified BASIC reader and generator with named GPIO and LCD operations, including text and cursor positions. Preserve the circuit's pin map, Run in Circuit runtime, timing, and error behavior through both directions before exposing either conversion in the menu.
+- Define which Circuit operations have an equivalent block representation. Start with digital GPIO and the existing display and motor examples. Admit I²C and SPI after the block runner can preserve transaction boundaries, pin ownership and Stop. Verify LCD text, visible LED changes, bus frames, and idle pins on replay.
+- For ACK BASIC, ACK Pascal, CrispLogo, and Cowgol, qualify source-to-blocks and blocks-to-source independently. Preserve the existing standalone conversion routes where supported. Keep actions hidden for a runtime that cannot produce an equivalent program.
+- Use the same rule for owned asynchronous JavaScript, MicroPython, ASM, and NQC. Enable each direction individually after an executable conversion test. Cover unsupported operations with diagnostics that preserve the authored text and existing blocks.
+
 ## Circuit peripherals for CrispLib consumers
 
 Use the [CrispLib peripheral roadmap](https://github.com/CrispStrobe/CrispLib/blob/main/PLAN.md#circuit-peripherals-for-the-five-language-consumers) for the part inventory, driver order and provider acceptance. Brickwright owns authored circuit selection and persistence, runtime admission, clock/pin ownership, Controller and instrument readouts, and offline package adoption. The Circuit canvas uses bw-circuit-ui for part placement and terminal mapping and bw-board for the circuit and device state. Keep the driver's view of wires identical across the editor, instrument and runner.

@@ -1416,7 +1416,8 @@ class CircuitTab extends React.Component {
                 window.dispatchEvent(new CustomEvent('bw-board-ready'));
             }
             checkCurrent();
-            await new Promise(resolve => this.setState({circuitData: {...data, fileOnly: true},
+            const installedCircuit = {...data, fileOnly: true};
+            await new Promise(resolve => this.setState({circuitData: installedCircuit,
                 loadingExample: null, examplesError: null, machineBooted: true}, resolve));
             checkCurrent();
             if (machineSwitch) {
@@ -1429,7 +1430,7 @@ class CircuitTab extends React.Component {
                 } catch { /* storage unavailable */ }
                 if (this.activateCp1Circuit(data)) this.showControllerDock();
             }
-            if (typeof onLoaded === 'function') onLoaded();
+            if (typeof onLoaded === 'function') onLoaded(() => this.state.circuitData === installedCircuit);
         } catch (error) {
             if (current()) this.setState({examplesError: error.message});
             if (typeof onError === 'function') onError(error);
@@ -1644,7 +1645,8 @@ class CircuitTab extends React.Component {
                 return;
             }
             const decorated = circuitExamplesWithArtwork(list, index);
-            const galleryExamples = [...decorated.map(circuitGalleryExample).filter(Boolean), ...crispLibCircuitExamples()];
+            const galleryExamples = [...decorated.map(circuitGalleryExample).filter(Boolean),
+                ...circuitExamplesWithArtwork(crispLibCircuitExamples(), index)];
             this.setState({examples: decorated, galleryExamples});
         }).catch(error => {
             this.galleryArtworkRequest = null;
@@ -2391,12 +2393,19 @@ class CircuitTab extends React.Component {
         const request = opts?.galleryRequest ?? {};
         if (opts?.galleryRequest && this._galleryExampleRequest !== request) return cancelled;
         if (ex?.files?.cardiac) return this.loadCardiacExample(ex, opts);
-        const codeExample = ex?.variants?.find(variant => variant.id === opts?.variant)?.codeExample;
+        const codeExamples = ex?.variants?.filter(variant => variant.codeExample);
+        const codeExample = (opts?.variant ? codeExamples?.find(variant => variant.id === opts.variant) :
+            codeExamples?.[0])?.codeExample;
+        if (codeExamples?.length && !codeExample) {
+            const error = 'This Circuit example does not have the selected language.';
+            this.setState({examplesError: error});
+            return {ok: false, error};
+        }
         if (codeExample) {
             this._galleryExampleRequest = request;
             const isCurrent = () => this._galleryExampleRequest === request && opts?.isCurrent?.() !== false;
             const result = await new Promise(resolve => window.dispatchEvent(new CustomEvent('bw-load-circuit-code-example', {
-                detail: {example: codeExample, galleryRequest: request, isCurrent, onResult: resolve}
+                detail: {example: codeExample, device: opts?.device, galleryRequest: request, isCurrent, onResult: resolve}
             })));
             if (!isCurrent()) return cancelled;
             if (result.ok) this.setState(() => isCurrent() ? {panel: 'designer', examplesError: null} : null);

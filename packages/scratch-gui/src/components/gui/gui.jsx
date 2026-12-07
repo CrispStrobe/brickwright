@@ -232,6 +232,7 @@ const GUIComponent = props => {
             currentCircuitCodeExample.current?.onResult({ok: false, cancelled: true});
             const request = {
                 example: detail.example,
+                device: detail.device,
                 galleryRequest: detail.galleryRequest,
                 isCurrent: () => currentCircuitCodeExample.current === request && detail.isCurrent?.() !== false,
                 onResult: result => {

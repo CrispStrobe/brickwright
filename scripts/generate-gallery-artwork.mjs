@@ -9,6 +9,7 @@ import {MODELS} from '../overlay/scratch-gui/src/lib/bw-sim/sim-session.js';
 import {EXPERIMENTAL_MODELS} from '../overlay/scratch-gui/src/lib/bw-sim/model/experimental-models.js';
 import {createRobotArtwork} from './lib/gallery-robot-artwork.mjs';
 import {createCircuitArtwork} from './lib/gallery-circuit-artwork.mjs';
+import {crispLibCircuitExamples} from '../overlay/scratch-gui/src/lib/code-example-stage.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const {values: args} = parseArgs({options: {
@@ -56,6 +57,16 @@ if (args.editor === 'robots') {
     const data = JSON.parse(readFileSync(join(inputRoot, 'index.json')));
     candidates = (Array.isArray(data) ? data : data.examples).filter(example => example.files?.circuit)
         .map(example => ({key: example.id, file: example.files.circuit}));
+    const nativeRoot = join(staticSrc, 'native-examples');
+    let native = [];
+    try { native = JSON.parse(readFileSync(join(nativeRoot, 'index.json'))); }
+    catch (error) { if (error.code !== 'ENOENT') throw error; }
+    candidates.push(
+        ...native.filter(example => example.files?.circuit)
+            .map(example => ({key: example.id, file: example.files.circuit, directory: nativeRoot})),
+        ...crispLibCircuitExamples()
+            .map(example => ({key: example.id, file: example.artworkSource, directory: staticSrc}))
+    );
     ext = 'svg';
     const require = createRequire(import.meta.url);
     let packageRoot = args['circuit-ui'];
@@ -102,9 +113,9 @@ try {
     if (previous.schema !== 1 || !previous.robots || !previous.circuits) throw new Error('Unsupported artwork manifest');
     const entries = args.only ? {...previous[args.editor]} : {};
     let generated = 0, reusable = 0, failed = 0;
-    for (const {key, file} of selected) {
+    for (const {key, file, directory = inputRoot} of selected) {
         try {
-            const source = readFileSync(sourcePath(inputRoot, file), 'utf8');
+            const source = readFileSync(sourcePath(directory, file), 'utf8');
             const {dependencies, render} = prepare(source);
             const input = fingerprint([['source', source], ...[...dependencies].sort(([a], [b]) => a.localeCompare(b))]);
             const old = previous[args.editor][key];

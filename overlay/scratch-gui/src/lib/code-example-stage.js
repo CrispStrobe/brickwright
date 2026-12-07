@@ -2,6 +2,7 @@
 
 import {buttonLed, dcMotor, dcMotorPwm} from './code-example-crisplib-gpio.js';
 import {circuitBudgetSource, circuitStopChecks, crispBasicBenchSource, emCircuitBenchSource, peripheralFixtures} from './code-example-crisplib-bench.js';
+import {crispLibCircuitAvailability} from './code-example-crisplib-board.js';
 import {basicEmLessons, basicSdlLessons, extraBasicConsoleLessons} from './code-example-crispbasic.js';
 import {codeLanguageRoutes, codeProfileMachines} from './bw-matrix/code-languages.js';
 import {crispBasicConsoleTargets, crispBasicConsoleLabel, crispBasicConsoleRoute} from './crispbasic-compiler.js';
@@ -206,6 +207,10 @@ const circuitExample = (lesson, language, bench = lesson.id, repeat = false, pro
         circuitPath: peripheralFixtures[bench],
         crispLibCircuit: true,
         crispLibCircuitLesson: lesson.id,
+        crispLibCircuitBench: bench,
+        crispLibCircuitRepeat: repeat,
+        crispLibCircuitCustom: Boolean(program),
+        machines: crispLibCircuitAvailability().targets,
         ...(basic ? {profile: 'crispbasic', connectCircuit: true} : {})
     });
 };
@@ -283,10 +288,11 @@ export const crispLibCircuitExamples = () => {
         const id = `crisplib-${variant.crispLibCircuitLesson}`;
         if (!examples.has(id)) examples.set(id, {
             id, title: variant.title, category: 'CrispLib', kind: 'program',
-            authored: variant.machine, devices: [variant.machine], targets: [variant.machine],
+            authored: variant.machine, ...crispLibCircuitAvailability(),
+            artworkSource: `static/code-examples/${variant.circuitPath}`,
             desc: variant.description || {
-                en: 'Choose a language when you open this example. In the Code editor, select Run in Circuit to control the circuit.',
-                de: 'Wähle beim Öffnen eine Sprache. Klicke im Code-Editor auf „In der Schaltung ausführen“.'
+                en: 'Choose a chip and language. In the Code editor, select Run in Circuit to control the circuit.',
+                de: 'Wähle Chip und Sprache. Klicke im Code-Editor auf „In der Schaltung ausführen“.'
             },
             variants: []
         });
