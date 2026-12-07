@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
+import {KIM1_PASCAL_TARGET} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-pascal-worksheet.js';
 import test from 'node:test';
 import JSZip from 'jszip';
 import {sha256Hex} from '../overlay/scratch-gui/src/lib/bw-machines/activate.js';
@@ -781,10 +782,10 @@ test('a Machines BASIC listing survives the first lazy Code mount with an older 
     const setup = codeEditorMethod(source, 'componentDidMount () {')
         .split('        // If a device is already set')[0];
     const handoff = codeEditorMethod(source, 'openLibraryCode = event => {');
-    const Editor = new Function('window', 'registerEditorMenuActions', 'isDosSourceLanguage', 'LANG_LABEL',
+    const Editor = new Function('window', 'registerEditorMenuActions', 'isDosSourceLanguage', 'LANG_LABEL', 'KIM1_PASCAL_TARGET',
         `return class {${setup}}
 ${handoff};}`)(
-        {addEventListener () {}}, () => () => {}, () => false, {});
+        {addEventListener () {}}, () => () => {}, () => false, {}, KIM1_PASCAL_TARGET);
     for (const withHandoff of [true, false]) {
         const profile = {id: 'mikeos-basic', standalone: true};
         const program = {language: 'basic', machine: 'i80386', basicProfile: profile, text: 'PRINT 54\nEND\n'};
@@ -809,6 +810,7 @@ ${handoff};}`)(
             syncCodeRunRoute () {},
             updateCompactChrome () {},
             updateMicrotronicPart () {},
+            onCodeDebugSlot () {},
             syncMicrobitSensorSource () { microbitSourcesSynced++; },
             invalidateArcadeReport () {}
         });

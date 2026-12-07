@@ -5263,6 +5263,12 @@ ${pseudo}`;
         if (this.state.microtronicPartId !== partId) this.setState({
             microtronicPartId: partId, ...(partId ? {} : {microtronicActive: false})
         });
+        // A machine switch or example that removes the KIM-1 from the circuit
+        // also retires its Code tab (the tab is keyed to that part).
+        const kim1PartId = this.state.kim1PartId;
+        if (kim1PartId && runtime?.circuitBoard && !parts.some(part => part.id === kim1PartId && part.kind === 'kim-1')) {
+            this.selectKim1({});
+        }
     };
 
     async switchTab (to) {

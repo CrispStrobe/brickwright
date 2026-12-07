@@ -22,6 +22,7 @@ function workbench() {
             .loadMicrotronicExampleCircuit,
         class {
             ${obtain(importer, 'selectMicrotronic = event => {')};
+            ${obtain(importer, 'selectKim1 = event => {')};
             ${obtain(importer, 'updateMicrotronicPart = () => {')};
             ${obtain(importer, 'microtronicCodeControl (action) {')}
         }
@@ -132,4 +133,16 @@ test('green flag keeps Microtronic Code and wired CrispLib Circuit runs with the
     host._ownsCrispLibCircuit = () => true;
     host.runActiveCode(flag('circuit'));
     assert.deepEqual(calls, ['claimed', 'CrispLib']);
+});
+
+test('a board without the selected KIM-1 retires its Code tab; other boards keep it', () => {
+    const {code, install} = workbench();
+    code.state = {kim1PartId: 'kim', kim1Active: true};
+    install({id: 'kim', kind: 'kim-1'});
+    code.updateMicrotronicPart();
+    assert.deepEqual([code.state.kim1PartId, code.state.kim1Active], ['kim', true], 'the KIM-1 is still wired');
+    // Switching Code to an Arduino Nano replaces the trainer with the Nano.
+    install({id: 'nano', kind: 'atmega328p'});
+    code.updateMicrotronicPart();
+    assert.deepEqual([code.state.kim1PartId, code.state.kim1Active], [null, false]);
 });
