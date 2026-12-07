@@ -37,7 +37,7 @@ test('switching Robot Lab models releases each view and keeps one healthy render
         pane.view = {dispose: () => events.push(model)};
         if (model === 19) pane.releaseView();
         else pane.releaseView(true);
-        assert.equal(renderer.domElement.isConnected, false);
+        assert.equal(renderer.domElement.parentNode, null);
         assert.equal(pane.view, null);
         assert.equal(pane.viewRenderer, model === 19 ? null : renderer);
     }
