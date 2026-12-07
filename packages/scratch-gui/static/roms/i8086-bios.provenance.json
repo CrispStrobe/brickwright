@@ -10,8 +10,8 @@
     "vendoredAs": "i8086-bios.asm",
     "license": "MIT",
     "sha256": "c9cbc1fb86c24d97d7f5c679c85b03df6024d62c33ae6931c2df3ce69fd02a35",
-    "sha": "fda9f5d1589c4e955a6492fd4ee61b624eb68a83",
-    "date": "2026-12-05",
+    "sha": "639d9f0996351b0addb6ee5d7049ca7e8b7be957",
+    "date": "2026-10-19",
     "lastTouchedBy": {
       "sha": "639d9f0996351b0addb6ee5d7049ca7e8b7be957",
       "subject": "Restore base files omitted by sparse-index initialization",
@@ -24,5 +24,5 @@
   },
   "pinAtBuild": "fda9f5d1589c4e955a6492fd4ee61b624eb68a83",
   "ancestorOfPinAtBuild": true,
-  "behindPinBy": 0
+  "behindPinBy": 1
 }
