@@ -13,6 +13,7 @@ import {machinePseudocodeProfileFor, nativeBenchBlocksDevice} from '../overlay/s
 import {addCodeProjection} from '../overlay/scratch-gui/src/lib/code-source-document.js';
 import {planCircuitMachineSwitch} from '../overlay/scratch-gui/src/lib/circuit-machine-switch.js';
 import {ControllerPanel} from 'bw-board/controller.js';
+import {CARDIAC_WORKSPACE_KEY, createCardiacWorkspace} from '../overlay/scratch-gui/src/lib/cardiac-project.js';
 import {clearControllerPanel, serializeControllerPanel} from '../overlay/scratch-gui/src/lib/controller-inputs.js';
 
 const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
@@ -21,7 +22,7 @@ const signatures = [
     'chooseEditorMachine (device) {',
     'async setDevice (deviceId, {freshLanguage = null, pythonProfile = null, basicEditor = null, basicProfile = null} = {}) {',
     'async applyDeviceSelection (deviceId, {preserveHistory = false, keepCircuit = false, preserveWiring = false,\n        keepPythonDraft = false} = {}) {',
-    'machineHistorySnapshot (withCircuit = false, withCp1 = false, withController = false) {',
+    'machineHistorySnapshot ({withCircuit = false, withCp1 = false, withController = false, withCardiac = false} = {}) {',
     'recordMachineHistory (label, before, after) {',
     'replaceCatalogExample (example = null) {',
     'restoreCodeExampleController (runtime, layout) {',
@@ -68,7 +69,7 @@ const launchers = {arduboy: 'runSketchOnAvr', z80: 'runCOnZ80', i8086: 'runCOn80
 function fixture ({device = 'arduboy', code = sketch, dock = 'arduboy', lang = 'c', compile, translate = async () => c, asmFamily = null, launchSpectrum, realMachineHistory = false, confirmMachineSwitch = async () => true} = {}) {
     const events = [], builds = [], launches = [], history = [];
     const storage = new Map([['bw-debug-dock', dock]]);
-    const localStorage = {getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value),
+    const localStorage = {getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value),
         removeItem: key => storage.delete(key)};
     const window = {
         __bwArduboyPending: {hex: 'old', name: 'Arduboy'},
@@ -88,7 +89,8 @@ function fixture ({device = 'arduboy', code = sketch, dock = 'arduboy', lang = '
         planCircuitMachineSwitch: realMachineHistory ? planCircuitMachineSwitch :
             (_circuit, {to}) => to === 'microbit' ? {removed: {parts: []}} : null,
         recordProjectEdit: edit => history.push(edit),
-        clearControllerPanel, serializeControllerPanel,
+        clearControllerPanel, serializeControllerPanel, CARDIAC_WORKSPACE_KEY,
+        StorageEvent: class { constructor(type, data) { Object.assign(this, {type}, data); } },
         confirmAsync: confirmMachineSwitch,
         remoteToolchainsAllowed: () => true, remoteMachineImagesAllowed: () => true,
         asmTargetForDevice: device => device, asmRouteFor: () => 'local',
@@ -196,15 +198,20 @@ test('an ESP8266 machine switch requires consent and undo restores its Circuit a
     assert.deepEqual(runtime.circuitModel.toJSON().parts.map(part => part.id), ['led']);
 });
 
-test('undo of a CARDIAC machine switch reselects its restored circuit part', async () => {
-    const {editor, vm, window, events, history} = fixture({device: 'z80', code: c, realMachineHistory: true});
+test('undo of a CARDIAC machine switch restores the circuit part, draft and accepted image', async () => {
+    const {editor, vm, window, events, history, storage} = fixture({device: 'z80', code: c, realMachineHistory: true});
     const circuit = {vcc: 5, parts: [{id: 'mounted-cardiac', kind: 'cardiac'}], wires: []};
     const setCircuit = data => { vm.runtime.circuitModel = {toJSON: () => structuredClone(data)}; };
     setCircuit(circuit);
     editor.applyMachineCircuit = async data => { setCircuit(data); };
     editor.setState({cardiacActive: true});
     window.__bwMachineExtracted = {kind: 'cardiac', config: {partId: 'mounted-cardiac'}};
+    const workspace = {...createCardiacWorkspace('ORG 01\nHRS', '042\n'), active: true,
+        inputMode: 'circuit', loadedProgram: {entry: 1, words: [{address: 1, value: 900}]}};
+    const inactive = {...workspace, active: false};
+    storage.set(CARDIAC_WORKSPACE_KEY, JSON.stringify(workspace));
     editor.leaveCardiac = () => {
+        if (editor.state.cardiacActive) storage.set(CARDIAC_WORKSPACE_KEY, JSON.stringify(inactive));
         delete window.__bwMachineExtracted;
         editor.setState({cardiacActive: false});
     };
@@ -213,11 +220,20 @@ test('undo of a CARDIAC machine switch reselects its restored circuit part', asy
     assert.equal(editor.codeDevice(), 'pico');
     assert.deepEqual(vm.runtime.circuitModel.toJSON().parts, []);
 
+    storage.set(CARDIAC_WORKSPACE_KEY, JSON.stringify(createCardiacWorkspace('OTHER', '123\n')));
     await history[0].undo();
     assert.equal(editor.activeCodeMachine(), 'cardiac');
     assert.deepEqual(vm.runtime.circuitModel.toJSON(), circuit);
     assert.deepEqual(events.find(event => event.type === 'bw-cardiac-code-selection').detail,
         {active: true, partId: 'mounted-cardiac'});
+    assert.deepEqual(JSON.parse(storage.get(CARDIAC_WORKSPACE_KEY)), workspace);
+    const restored = events.find(event => event.type === 'storage' && event.key === CARDIAC_WORKSPACE_KEY);
+    assert.deepEqual(JSON.parse(restored.newValue), workspace);
+    assert.ok(events.indexOf(restored) < events.findIndex(event => event.type === 'bw-cardiac-code-selection'));
+
+    await history[0].redo();
+    assert.equal(editor.codeDevice(), 'pico');
+    assert.deepEqual(JSON.parse(storage.get(CARDIAC_WORKSPACE_KEY)), inactive);
 });
 
 test('machine history retires an example Controller layout and restores its inputs on undo', async () => {

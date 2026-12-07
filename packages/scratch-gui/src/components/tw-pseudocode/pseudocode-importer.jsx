@@ -19,6 +19,7 @@ import {Icon, Popup, toolStyles} from './sim-lab-toolbar.jsx';
 import ScrollRow from './toolbar-scroll-row.jsx';
 import {codeExportMenuScopes, toolbarActionApplies} from '../../lib/code-toolbar-actions.js';
 import {notifyEditorMenuActions, registerEditorMenuActions} from '../../lib/editor-menu-actions.js';
+import {CARDIAC_WORKSPACE_KEY} from '../../lib/cardiac-project.js';
 import {hasCardiacFace} from '../../lib/controller-machine-faces.js';
 import {clearControllerPanel, serializeControllerPanel} from '../../lib/controller-inputs.js';
 import PropTypes from 'prop-types';
@@ -7051,7 +7052,7 @@ ${pseudo}`;
     // retargetPseudocode rewrites them to the target's conventional pins and reports
     // any hard blockers ("no ADC on this chip"). Code without pins just gets its
     // DEVICE line rewritten — there is nothing to refuse.
-    machineHistorySnapshot (withCircuit = false, withCp1 = false, withController = false) {
+    machineHistorySnapshot ({withCircuit = false, withCp1 = false, withController = false, withCardiac = false} = {}) {
         const fields = ['lang', 'buffers', 'codeDocument', 'authoredSources', 'libraryProgram', 'libraryTarget',
             'picoBasicMachine', 'basicProfile', 'basicProfileDevice', 'basicEngine', 'basicPortableLibrary',
             'basicFilename', 'basicLineNumbers', 'basicWarnings', 'basicGenerationFailed',
@@ -7065,11 +7066,12 @@ ${pseudo}`;
         const stc = runtime?.stc || null;
         const trainer = this.state.cardiacActive && window.__bwMachineExtracted;
         const cardiacPartId = trainer?.kind === 'cardiac' ? trainer.config?.partId ?? null : null;
-        let cp1Workspace;
-        if (withCp1) {
-            try { cp1Workspace = localStorage.getItem('bw-cp1-workspace'); } catch { /* storage unavailable */ }
-        }
-        return {editor: Object.fromEntries(fields.map(field => [field, this.state[field]])), cp1Workspace,
+        const workspaces = {};
+        try {
+            if (withCp1) workspaces['bw-cp1-workspace'] = localStorage.getItem('bw-cp1-workspace');
+            if (withCardiac) workspaces[CARDIAC_WORKSPACE_KEY] = localStorage.getItem(CARDIAC_WORKSPACE_KEY);
+        } catch { /* storage unavailable */ }
+        return {editor: Object.fromEntries(fields.map(field => [field, this.state[field]])), workspaces,
             circuit: withCircuit ? structuredClone(circuit?.toJSON() || {vcc: 5, parts: [], wires: [], holeWires: []}) : undefined,
             catalogExample: this._lastCatalogExample, controller, cardiacPartId,
             stc: withController && stc ? {...stc} : stc, title: this.props.projectTitle};
@@ -7136,11 +7138,12 @@ ${pseudo}`;
                 else localStorage.removeItem('bw-ctl-widgets');
             } catch { /* live panel already restored */ }
         }
-        if (snapshot.cp1Workspace !== undefined) {
-            const key = 'bw-cp1-workspace';
-            if (snapshot.cp1Workspace === null) localStorage.removeItem(key);
-            else localStorage.setItem(key, snapshot.cp1Workspace);
-            window.dispatchEvent(new StorageEvent('storage', {key, newValue: snapshot.cp1Workspace}));
+        for (const [key, newValue] of Object.entries(snapshot.workspaces || {})) {
+            try {
+                if (newValue === null) localStorage.removeItem(key);
+                else localStorage.setItem(key, newValue);
+            } catch { continue; }
+            window.dispatchEvent(new StorageEvent('storage', {key, newValue}));
         }
         if (snapshot.editor.cardiacActive) {
             window.dispatchEvent(new CustomEvent('bw-cardiac-code-selection', {
@@ -7218,11 +7221,13 @@ ${pseudo}`;
             }
         }
         const withCp1 = from === 'kosmos-cp1' || deviceId === 'kosmos-cp1';
+        const withCardiac = from === 'cardiac' || deviceId === 'cardiac';
         // Trainer activation owns its faceplate. Other machine changes retire
         // layouts supplied with the previous example.
         const withController = from !== (deviceId || null) && deviceId !== 'kosmos-cp1' && deviceId !== 'cardiac' &&
             Boolean(this._lastCatalogExample?.files?.controller);
-        const before = this.machineHistorySnapshot(Boolean(circuit) || withCp1, withCp1, withController);
+        const historyOptions = {withCircuit: Boolean(circuit) || withCp1, withCp1, withController, withCardiac};
+        const before = this.machineHistorySnapshot(historyOptions);
         const saveProject = Boolean(!freshLanguage && vm.bwProjectHistory && document.lang === 'pseudocode' &&
             deviceId && deviceId !== 'kosmos-cp1' && deviceId !== 'cardiac' && deviceId !== 'riscv32' && vm.saveProjectSb3);
         let changing = false;
@@ -7253,7 +7258,7 @@ ${pseudo}`;
             }
             if (!selectionCurrent()) return;
             if (withController && this._lastCatalogExample === before.catalogExample) this.replaceCatalogExample();
-            const after = this.machineHistorySnapshot(before.circuit !== undefined, withCp1, withController);
+            const after = this.machineHistorySnapshot(historyOptions);
             if (saveProject) after.project = await vm.saveProjectSb3();
             if (!selectionCurrent()) return;
             const label = freshLanguage ? `Code: ${LANG_LABEL[freshLanguage]} · ${name}` :
@@ -12944,7 +12949,7 @@ ${document.code}` : document.code;
         if (!await confirmAsync(confirmation + (removal ? circuitNote : '')) ||
             this._unmounted || this.props.vm !== vm) return;
         if (removal && (vm.runtime?.circuitModel !== live || JSON.stringify(live.toJSON()) !== JSON.stringify(circuit))) return;
-        const before = resetCp1 ? this.machineHistorySnapshot(Boolean(removal), true) : null;
+        const before = resetCp1 ? this.machineHistorySnapshot({withCircuit: Boolean(removal), withCp1: true}) : null;
         if (removal) {
             try {
                 await this.applyMachineCircuit(removal);
@@ -13014,7 +13019,7 @@ ${document.code}` : document.code;
         };
         await new Promise(resolve => this.setState(reset, resolve));
         if (before) this.recordMachineHistory(de ? 'Code zurücksetzen' : 'Reset Code', before,
-            this.machineHistorySnapshot(Boolean(removal), true));
+            this.machineHistorySnapshot({withCircuit: Boolean(removal), withCp1: true}));
         return true;
     }
 
