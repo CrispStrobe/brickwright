@@ -80,8 +80,7 @@ try {
     await chip.selectOption('stc15f2k60s2');
     await chooser.getByRole('button', {name: 'OK'}).click();
     await page.locator('[data-circuit-panel="examples"]').waitFor({state: 'hidden'});
-    await page.waitForFunction(() => window.__circuit?.board?.getParts()?.some(part =>
-        part.kind === 'stc_mcu' && String(part.params?.device).toLowerCase() === 'stc15f2k60s2'));
+    await page.waitForFunction(() => window.__circuit?.board?.getParts()?.some(part => part.kind === 'stc15_mcu'));
     console.log('The Circuit gallery opened five CrispLib languages on real Uno benches and selected an alternate 8051 bench.');
 } finally {
     await browser.close();

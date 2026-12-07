@@ -14,8 +14,8 @@
     },
     {
       "path": "compiler-runtime.mjs",
-      "bytes": 31113,
-      "sha256": "094d3719a3e5f15537af295d7fd70e8d2cc8810c0ca10d9a968d2a2e72602f28"
+      "bytes": 120,
+      "sha256": "8b9cba64f727063c3511cac5511745a02a0f53a24e467914059d6259c03a2c1f"
     },
     {
       "path": "compiler-worker.mjs",

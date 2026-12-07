@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as CardiacProject from '../overlay/scratch-gui/src/lib/cardiac-project.js';
 import {getCircuitProjectGeneration} from '../overlay/scratch-gui/src/lib/circuit-autosave-record.js';
+import {circuitGalleryExample} from '../overlay/scratch-gui/src/lib/example-bench.js';
 const {CARDIAC_WORKSPACE_KEY, createCardiacWorkspace} = CardiacProject;
 
 const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/circuit-tab.jsx', import.meta.url), 'utf8');
@@ -57,10 +58,11 @@ function routingFixture ({deferState = false, circuitFailure = false, initialCir
         'retireCircuitDebugger'].map(method);
     const fields = ['_onCardiacCodeSelection', '_onCp1CodeSelection'].map(field);
     const host = new Function('window', 'localStorage', 'fetch', 'CustomEvent', ...Object.keys(CardiacProject),
-        'normalizeDeviceId', 'confirmAsync', 'navigator', 'isCardiacFace', 'serializeControllerPanel',
+        'normalizeDeviceId', 'confirmAsync', 'navigator', 'isCardiacFace', 'serializeControllerPanel', 'circuitGalleryExample',
         `return new class {${methods.join('\n')}\n${fields.join('\n')}};`)(
         browser, localStorage, fetch, Event, ...Object.values(CardiacProject),
-        value => value || null, async () => true, {language: 'en'}, isCardiacFace, panel => panel.toJSON());
+        value => value || null, async () => true, {language: 'en'}, isCardiacFace, panel => panel.toJSON(),
+        circuitGalleryExample);
     host.state = {circuitData: initialCircuit, debugDock: 'top'};
     host.props = {vm: {runtime: {bwDeviceCore: 'avr'}}};
     host.setState = (patch, callback) => {

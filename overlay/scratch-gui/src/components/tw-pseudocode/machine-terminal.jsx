@@ -1,12 +1,19 @@
 import React from 'react';
 import MachineScreenHeader from './machine-screen-header.jsx';
 import useMachineExport from './use-machine-export.js';
+import {browserLocale, makeT} from '../../lib/bw-i18n.js';
 
 const LinuxTerminal = React.lazy(() =>
     import(/* webpackChunkName: "bw-xterm" */ './linux-terminal.jsx')
 );
 
+const pinsT = makeT({
+    en: {group: 'PyBadge GPIO', hold: 'Hold to pull D5 low', button: 'D5 button'},
+    de: {group: 'PyBadge-GPIO', hold: 'Gedrückt halten, um D5 auf Low zu ziehen', button: 'D5-Taster'}
+});
+
 function PybadgePins({gpio}) {
+    const locale = browserLocale();
     const [pins, setPins] = React.useState(null);
     React.useEffect(() => {
         const unsubscribe = gpio.subscribe(setPins);
@@ -25,10 +32,10 @@ function PybadgePins({gpio}) {
         gpio.setPressed(pressed);
     };
     return (
-        <div role="group" aria-label="PyBadge GPIO" style={{display: 'flex', flexWrap: 'wrap',
+        <div role="group" aria-label={pinsT(locale, 'group')} style={{display: 'flex', flexWrap: 'wrap',
             alignItems: 'center', gap: '6px 12px', padding: '6px 8px', background: '#161d29'}}>
             <button type="button" disabled={!pins.canPress} aria-pressed={pins.pressed}
-                title="Hold to pull D5 low"
+                title={pinsT(locale, 'hold')}
                 onPointerDown={event => {
                     if (event.button !== 0 || !event.isPrimary) return;
                     event.currentTarget.setPointerCapture(event.pointerId);
@@ -39,7 +46,7 @@ function PybadgePins({gpio}) {
                 onLostPointerCapture={() => gpio.setPressed(false)}
                 onKeyDown={event => keyPress(event, true)}
                 onKeyUp={event => keyPress(event, false)}
-                onBlur={() => gpio.setPressed(false)}>D5 button</button>
+                onBlur={() => gpio.setPressed(false)}>{pinsT(locale, 'button')}</button>
             {['d5', 'd13'].map(pin => (
                 <span key={pin} data-testid={`bw-pybadge-${pin}-output`}>
                     <span aria-hidden="true" style={{color: pins[pin] ? '#ff6363' : '#8291a4'}}>● </span>

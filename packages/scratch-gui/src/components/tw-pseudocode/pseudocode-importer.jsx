@@ -4745,7 +4745,8 @@ class PseudocodeImporter extends React.Component {
     codeDocumentSnapshot (state = this.state) {
         // Guest worksheets are session drafts outside the authored Code model.
         // Keep the existing document as the source for conversions and saves.
-        const guestDraft = state.lang === 'pascal-m' || isDosSourceLanguage(state.lang) ||
+        const circuitSource = state.codeDocument?.runtime === 'crisplib-circuit' && state.codeDocument.lang === state.lang;
+        const guestDraft = state.lang === 'pascal-m' || (isDosSourceLanguage(state.lang) && !circuitSource) ||
             (state.lang === 'basic' && state.libraryProgram?.basicProfile?.standalone);
         if (guestDraft && state.codeDocument) return state.codeDocument;
         const lang = guestDraft ? 'pseudocode' : state.lang;
@@ -4760,10 +4761,11 @@ class PseudocodeImporter extends React.Component {
             const expected = document.lang === lang ? document.code : document.projections[lang]?.code;
             if (expected === code || (expected === undefined && !code)) {
                 return document.selectedLang === lang ? document : selectCodeDocumentLanguage(document, lang,
-                    {runtime: this.codeRuntimeFor(lang, document.target)});
+                    {runtime: circuitSource ? document.runtime : this.codeRuntimeFor(lang, document.target)});
             }
             return editCodeDocument(document, {lang, code,
-                runtime: this.codeRuntimeFor(lang, lang === 'pseudocode' ? codeTargetFromSource(lang, code) : document.target),
+                runtime: circuitSource ? document.runtime : this.codeRuntimeFor(lang,
+                    lang === 'pseudocode' ? codeTargetFromSource(lang, code) : document.target),
                 generationOptions: this.codeGenerationOptions(state)});
         }
         const target = codeTargetFromSource('pseudocode', state.buffers.pseudocode || '');
@@ -4911,7 +4913,9 @@ class PseudocodeImporter extends React.Component {
                 basicGenerationFailed: generationFailed};
             // An independent draft beside a document of another language stays a
             // draft; when ASM/NQC IS the authored document, the edit revises it.
-            if (isDosSourceLanguage(s.lang) || ((s.lang === 'asm' || s.lang === 'nqc') && s.codeDocument && s.codeDocument.lang !== s.lang)) {
+            const circuitSource = s.codeDocument?.runtime === 'crisplib-circuit' && s.codeDocument.lang === s.lang;
+            if ((isDosSourceLanguage(s.lang) && !circuitSource) ||
+                ((s.lang === 'asm' || s.lang === 'nqc') && s.codeDocument && s.codeDocument.lang !== s.lang)) {
                 return {buffers: {...s.buffers, [s.lang]: text}, ...basicState};
             }
             const document = s.codeDocument;
@@ -6862,9 +6866,11 @@ ${pseudo}`;
 
 
     allowsCodeLanguage (lang) {
-        const {libraryProgram} = this.state;
+        const {codeDocument, libraryProgram} = this.state;
         if (lang === 'pascal-m') return libraryProgram?.compilerTarget === KIM1_PASCAL_TARGET;
         if (this.selectedPicoBasicMachine()) return lang === 'basic';
+        if (codeDocument?.runtime === 'crisplib-circuit' && codeDocument.lang === lang &&
+            codeDocument.target === this.codeDevice()) return true;
         if (isDosSourceLanguage(lang)) {
             const device = this.codeDevice();
             if ((!device || device === DOS_SOURCE_LANGUAGES[lang]) &&
@@ -9269,7 +9275,7 @@ ${pseudo}`;
                 publish(stdout);
                 status = exitCode;
             } else if (ackArtifactFormat(route) === 'elf') {
-                const {stdout, stderr, exitCode} = await runLinux68kWorker(image, {signal});
+                const {stdout, stderr, exitCode} = await runLinux68kWorker(image, {signal, cpu: route.linuxCpu});
                 publish(stdout);
                 publish(stderr);
                 status = exitCode;
@@ -11990,7 +11996,7 @@ ${document.code}` : document.code;
             if (this.state.picoBasicMachine && (machine !== 'pico' || profileId !== this.state.picoBasicMachine.profile.id)) {
                 this.setState({picoBasicMachine: null});
             }
-            if (isDosSourceLanguage(language)) {
+            if (isDosSourceLanguage(language) && !example.crispLibCircuit) {
                 this.setState(state => ({lang: language, libraryTarget: machine, libraryProgram,
                     buffers: {...state.buffers, [language]: source}, codeExampleTitle: title, output: null, status: ''}));
                 this.props.dispatch(setProjectTitle(title));
@@ -12002,7 +12008,8 @@ ${document.code}` : document.code;
                 profiles: {[machine || 'scratch-stage']: nextRunProfile}
             } : undefined;
             const document = createCodeDocument({lang: language, code: source, target: machine,
-                runtime: this.codeRuntimeFor(language, machine), generationOptions: options, pascal});
+                runtime: example.crispLibCircuit ? 'crisplib-circuit' : this.codeRuntimeFor(language, machine),
+                generationOptions: options, pascal});
             const retained = retainPascalExampleDrafts(document, this.state.codeDocument);
             const editor = this.withRetainedDrafts(this.codeDocumentState(retained), this.state, language, machine);
             if (!await this.applyCodeExamplePatch(request, {
@@ -13948,8 +13955,13 @@ ${document.code}` : document.code;
         const activeTab = ackBasicActive ? 'basic' : this.state.lang;
         const libraryBuildCanCancel = this._libraryBuild?.allowLanguageSwitch;
         const lockLanguageTabs = this.state.busy && !this._codeBuild?.allowLanguageSwitch && !libraryBuildCanCancel;
-        const openLanguageTab = lang => this.switchTab(lang === 'basic' ?
-            basicEditorLanguage(codeDevice, this._lastBasicEditor ?? this.state.lang, this.codeProfileEnvironment()) : lang);
+        const openLanguageTab = lang => {
+            if (lang !== 'basic') return this.switchTab(lang);
+            const document = this.state.codeDocument;
+            const wiredAckBasic = document?.runtime === 'crisplib-circuit' && document.lang === ACK_BASIC_PROFILE;
+            return this.switchTab(wiredAckBasic ? ACK_BASIC_PROFILE :
+                basicEditorLanguage(codeDevice, this._lastBasicEditor ?? this.state.lang, this.codeProfileEnvironment()));
+        };
         const narrowLanguages = new Set([activeTab,
             ...languageRows.filter(([lang]) => languageAvailable(lang) && lang !== activeTab).slice(0, 2).map(([lang]) => lang)]);
         const unavailableLanguages = [...languageRows, ...BW_OPTIONAL_LANGS, ['micropython', 'MicroPython']]

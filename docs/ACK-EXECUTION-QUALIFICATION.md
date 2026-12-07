@@ -202,10 +202,19 @@ files passed under QEMU 8.2.2 with `qemu-m68k -cpu m68000`. The latter
 checks the binaries against the original 68000 instruction set.
 
 The packaged `linux68000` profile runs C, Pascal and Modula-2 source in
-the Musashi console worker. Each language provides twelve examples. Code
-Run opens the Controller console and the download action exports the ELF.
+the Musashi console worker with the CPU set to MC68000. All 36 bundled
+examples across the three languages passed in the installed Wasm runner.
+A separate opcode check confirms that the MC68000 rejects a 68020-only
+instruction that runs on the 68040. Code Run opens the Controller console
+and the download action exports the ELF.
 This profile covers integer and text programs. Floating-point programs
 use the separately qualified Linux m68k profile.
+
+The shipped Wasm files match the Musashi fork's
+[distribution manifest](https://github.com/CrispStrobe/Musashi/blob/295d79520f0b3cf00c7b16092b22528c1dc4b13a/dist/web/manifest.json).
+The manifest identifies source commit `3434b29b120820b7e953ba71a66b505e4055455e`,
+which is now in the fork's default `main` branch. Brickwright verifies the
+bundled files against those hashes.
 
 ## EM44 compiler and runner qualification
 

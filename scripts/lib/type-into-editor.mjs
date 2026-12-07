@@ -22,7 +22,7 @@ import {shareOfBudget} from './gate-budget.mjs';
 
 /**
  * @param {import('playwright').Page} page
- * @param {string} text - the program; its first non-blank line is asserted present afterwards
+ * @param {string} text - program text, or an empty string to clear the editor
  * @param {{editorWaitMs?: number, typedWaitMs?: number}} [opts]
  */
 export async function typeIntoEditor (page, text, opts = {}) {
@@ -38,9 +38,11 @@ export async function typeIntoEditor (page, text, opts = {}) {
     await cm.click();
     await page.keyboard.press(process.platform === 'darwin' ? 'Meta+a' : 'Control+a');
     await page.keyboard.press('Delete');
-    await page.keyboard.insertText(text);
-    const firstLine = (text.split('\n').find(l => l.trim()) || '').trim();
-    // the state that follows: the typed text is in the editor before anything downstream is asked of it
-    await page.waitForFunction(needle => (document.querySelector('.cm-content')?.textContent || '').includes(needle),
-        firstLine, {timeout: typedWait});
+    if (text) await page.keyboard.insertText(text);
+    const firstLine = (text.split('\n').find(line => line.trim()) || '').trim();
+    await page.waitForFunction(needle => {
+        const editor = document.querySelector('.cm-content');
+        if (!editor) return false;
+        return needle ? editor.textContent.includes(needle) : !editor.textContent.trim();
+    }, firstLine, {timeout: typedWait});
 }
