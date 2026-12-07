@@ -1039,3 +1039,61 @@ test('closing Machines cancels a Circuit example open and allows a fresh open', 
         assert.equal(closes, 2);
     } finally { renderer.unmount(); }
 });
+
+test('opening a Circuit example cancels the lesson still booting in Machines', async t => {
+    const MachineManager = await loadManager();
+    const exampleId = 'z80-pd-bench';
+    const lessonId = 'lesson-z80-acia-echo';
+    t.mock.method(globalThis, 'fetch', async url => {
+        assert.equal(url, 'examples/index.json');
+        return Response.json([{id: exampleId, title: {en: 'Wired bench'}, files: {circuit: 'board.json', rom: 'boot.bin'}}]);
+    });
+    const started = Promise.withResolvers();
+    const finishLesson = Promise.withResolvers();
+    const finishExample = Promise.withResolvers();
+    const boots = [];
+    let closes = 0;
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store: createMemoryMachineStore(), preferredMachine: 'z80', locale: 'en',
+            onRun: async (config, {signal}) => {
+                started.resolve(signal);
+                await finishLesson.promise;
+                if (signal.aborted) return false;
+                boots.push(config.id);
+                return true;
+            },
+            onOpenExample: async (id, _codeOnly, {isCurrent}) => {
+                await finishExample.promise;
+                if (!isCurrent()) return false;
+                boots.push(id);
+                return true;
+            },
+            onClose: () => { closes++; }
+        }));
+    });
+    try {
+        const lesson = () => renderer.root.findByProps({'data-lesson-id': lessonId})
+            .findByProps({'data-testid': 'bw-mm-lesson-run'});
+        let pendingLesson;
+        act(() => { pendingLesson = lesson().props.onClick(); });
+        const signal = await started.promise;
+        const open = renderer.root.findByProps({'data-machine-example': exampleId}).findByType('button');
+        assert.equal(open.props.disabled, false);
+        let pendingExample;
+        act(() => { pendingExample = open.props.onClick(); });
+        await act(async () => { finishLesson.resolve(); await pendingLesson; });
+        assert.equal(signal.aborted, true);
+        assert.deepEqual(boots, []);
+        assert.equal(closes, 0);
+        await act(async () => { finishExample.resolve(); await pendingExample; });
+        assert.deepEqual(boots, [exampleId]);
+        assert.equal(closes, 1);
+        assert.equal(lesson().props.disabled, false);
+    } finally {
+        renderer.unmount();
+        finishLesson.resolve();
+        finishExample.resolve();
+    }
+});
