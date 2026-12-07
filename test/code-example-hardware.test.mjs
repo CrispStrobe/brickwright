@@ -18,7 +18,8 @@ test('Hardware starter collections match every advertised target and use distinc
     const groups = Map.groupBy(hardwareCodeExamples, example => example.machine);
     const expected = {
         arduboy: 11, attiny85: 12, calliopemini: 24, cardiac: 12, kim1: 12, 'kosmos-cp1': 12,
-        microbit: 24, microtronic: 12, rcx: 12, stm32f030: 12,
+        // Microtronic: twelve starters plus the wired binary counter (dcd632f45).
+        microbit: 24, microtronic: 13, rcx: 12, stm32f030: 12,
         // The Robot Lab's in-app NQC gallery (d75ddcfe7): the RCX starters with no physical machine.
         null: 12
     };
