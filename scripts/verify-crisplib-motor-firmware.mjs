@@ -10,10 +10,12 @@ import {setEngine} from 'bw-circuit-ui/engine.js';
 import {Circuit} from 'bw-circuit-ui/model/circuit.js';
 
 const [platform, firmwarePath] = process.argv.slice(2);
-assert.ok(['pico', 'z80-latch'].includes(platform) && firmwarePath,
-    'Usage: node scripts/verify-crisplib-motor-firmware.mjs pico|z80-latch FIRMWARE');
+assert.ok(['pico', 'arduino-uno', 'z80-latch'].includes(platform) && firmwarePath,
+    'Usage: node scripts/verify-crisplib-motor-firmware.mjs pico|arduino-uno|z80-latch FIRMWARE');
 const pico = platform === 'pico';
 const z80 = platform === 'z80-latch';
+// Uno spends extra cycles in the compiled BASIC calls on either side of delay.
+const timingToleranceMs = platform === 'arduino-uno' ? 6 : 1;
 const firmware = await readFile(firmwarePath);
 const fixture = await readFile(new URL('../overlay/scratch-gui/static/code-examples/crisplib-motor-bench.json',
     import.meta.url), 'utf8');
@@ -26,7 +28,7 @@ const makeAdapter = z80 ? await (async () => {
     return () => createZ80Adapter({config: {...CPM64K,
         ports: [...CPM64K.ports, {kind: 'latch', name: 'uno', at: 0x40}]},
         cpm: {com: new Uint8Array(firmware)}});
-})() : await (async () => {
+})() : pico ? await (async () => {
     const {createRp2040jsAdapter} = await import('bw-board/rp2040js-adapter.js');
     const {parseUF2} = await import('bw-board/uf2.js');
     const {image, base} = parseUF2(firmware);
@@ -36,11 +38,18 @@ const makeAdapter = z80 ? await (async () => {
         adapter.bootFromFlash(image);
         return adapter;
     };
+})() : await (async () => {
+    const {createAvr8jsAdapter} = await import('bw-board/avr8js-adapter.js');
+    const {parseIntelHex} = await import('bw-board/intel-hex.js');
+    const program = parseIntelHex(firmware.toString('utf8'));
+    return () => createAvr8jsAdapter({chip: 'atmega328p', clockHz: 16000000, program});
 })();
 
 function coldBoot() {
     const data = JSON.parse(fixture);
     if (pico) {
+        data.vcc = 3.3;
+        data.parts.find(part => part.id === 'VCC').params.volts = 5;
         const controller = data.parts.find(part => part.id === 'uno');
         const remap = {d9: 'gp9', d4: 'gp4', d5: 'gp5', '5v': 'vbus', gnd2: 'gnd_1'};
         controller.kind = 'pi_pico';
@@ -69,11 +78,15 @@ function coldBoot() {
     let output = '';
     let completed = false;
     let fastest = 0, slowest = 0;
-    const enable = z80 ? 'uno.q2' : 'gp9';
-    const a = z80 ? 'uno.q1' : 'gp4';
-    const b = z80 ? 'uno.q0' : 'gp5';
+    const bank = pico ? 'gp' : 'd';
+    const enable = z80 ? 'uno.q2' : bank + '9';
+    const a = z80 ? 'uno.q1' : bank + '4';
+    const b = z80 ? 'uno.q0' : bank + '5';
     const pins = new Map();
     const states = [];
+    const enableNet = board.nets.find(net => net.terminals.some(pin =>
+        pin.part === 'bridge' && pin.terminal === 'en1')).id;
+    let highVoltage;
     let clock = 0n;
     board.setPower(true);
     adapter.onSerial(byte => { output += String.fromCharCode(byte); });
@@ -82,7 +95,7 @@ function coldBoot() {
         readPin: name => board.readPin(name),
         setPin(name, mode, high) {
             const pin = name.toLowerCase();
-            if (!z80 && pin === 'gp13' && mode === 'pushpull' && high) completed = true;
+            if (!z80 && pin === bank + '13' && mode === 'pushpull' && high) completed = true;
             if (![enable, a, b].includes(pin)) return;
             const active = mode === 'pushpull' && Boolean(high);
             const prior = pins.get(pin);
@@ -91,6 +104,7 @@ function coldBoot() {
             pins.set(pin, active);
             board.advanceTo(clock);
             board.setPin(pin, mode, Boolean(high));
+            if (pin === enable && active) highVoltage ??= board.nodeVoltage(enableNet);
             if (pins.size === 3) {
                 const state = Number(!!pins.get(enable)) * 4 + Number(!!pins.get(a)) * 2 + Number(!!pins.get(b));
                 if (states.at(-1)?.[0] !== state) states.push([state, Number(clock) / 1e6]);
@@ -110,12 +124,13 @@ function coldBoot() {
     assert.ok(fastest > 1 && slowest < -1, JSON.stringify({fastest, slowest, states}));
     assert.deepEqual(states.filter(([state]) => state >= 4).map(([state]) => state), [6, 5, 4]);
     assert.equal(states.at(-1)[0], 0);
+    assert.ok(Math.abs(highVoltage - (pico ? 3.3 : 5)) < 0.05, `Unexpected enable voltage ${highVoltage}`);
     for (const [command, duration] of [[6, 200], [5, 220], [4, 80]]) {
         const start = states.findIndex(([state]) => state === command);
-        assert.ok(Math.abs(states[start + 1][1] - states[start][1] - duration) <= 1,
+        assert.ok(Math.abs(states[start + 1][1] - states[start][1] - duration) <= timingToleranceMs,
             `Incorrect timing for command ${command}: ${JSON.stringify(states)}`);
     }
-    return {fastest, slowest, states};
+    return {fastest, slowest, states, highVoltage};
 }
 
 console.log(JSON.stringify({platform, coldBoots: [coldBoot(), coldBoot()]}, null, 2));
