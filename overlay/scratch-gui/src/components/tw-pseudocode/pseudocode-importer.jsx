@@ -2058,14 +2058,12 @@ class PseudocodeImporter extends React.Component {
         const circuitIntent = event.detail.editor === 'circuit';
         const circuitSource = codeDocument?.runtime === 'crisplib-circuit' &&
             codeDocument.lang === this.state.lang;
-        const ownsCircuitRun = circuitIntent ? this._ownsCrispLibCircuit?.() :
-            this.props.isVisible && !this.state.microtronicActive;
-        if (circuitSource && board && ownsCircuitRun) {
+        if (!this.state.microtronicActive && circuitSource && board && (circuitIntent ? this._ownsCrispLibCircuit?.() : this.props.isVisible)) {
             event.preventDefault();
             return this.runCrispLibCircuit();
         }
-        if (circuitIntent || !this.props.isVisible || this.state.cardiacActive ||
-            this.state.cp1Active || this.state.kim1Active) return;
+        if (circuitIntent || !this.props.isVisible || this.state.cardiacActive || this.state.cp1Active ||
+            this.state.kim1Active) return;
         event.detail.editor = 'code';
         if (this.state.microtronicActive) {
             event.preventDefault();
