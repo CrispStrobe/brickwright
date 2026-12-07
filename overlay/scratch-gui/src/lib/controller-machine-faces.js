@@ -5,6 +5,7 @@ export const hasCardiacFace = panel => panel.getWidgets().some(isCardiacFace);
 export const isCardiacFace = widget => widget.type === 'machine' && widget.config.face === CARDIAC_FACE;
 
 export const isChip8Face = widget => widget.type === 'machine' && widget.config.face === 'chip8';
+export const isCp1Face = widget => widget.type === 'machine' && widget.config.face === 'cp1';
 export const isAceKimFace = widget => widget.type === 'machine' && widget.config.face === 'ace-kim';
 export const isAceKimFaceVisible = (widget, mode, session) => mode === 'edit' || Boolean(session) || !isAceKimFace(widget);
 export const isKim1VideoFace = widget => widget.type === 'machine' && widget.config.face === 'kim1-video';
@@ -27,6 +28,7 @@ function addMachineFace(panel, face, label, partId, height = MACHINE_WIDGET_HEIG
         {x: 8, y, h: height, label});
 }
 
+export const addCp1Face = panel => addMachineFace(panel, 'cp1', 'Kosmos CP1');
 export const addCardiacFace = panel => addMachineFace(panel, CARDIAC_FACE, 'CARDIAC');
 export const addChip8Face = panel => addMachineFace(panel, 'chip8', 'Pulse Panel (CHIP-8)');
 export const addAceKimFace = panel => addMachineFace(panel, 'ace-kim', 'ACE KIM', undefined, 310);

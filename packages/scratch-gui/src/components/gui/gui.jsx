@@ -1,4 +1,4 @@
-import {addAceKimFace, addChip8Face} from '../../lib/controller-machine-faces.js';
+import {addAceKimFace, addChip8Face, addCp1Face} from '../../lib/controller-machine-faces.js';
 import {createKim1PascalWorksheet} from '../../lib/bw-machines/kim1-pascal-worksheet.js';
 import {kim1T} from '../../lib/bw-machines/kim1-l10n.js';
 import {attachVmDiagnostics} from '../../lib/bw-diagnostic-log.js';
@@ -705,6 +705,13 @@ const GUIComponent = props => {
         onProjectLoad();
         return () => { if (props.vm) props.vm.removeListener('PROJECT_LOADED', onProjectLoad);window.removeEventListener('bw-project-bundle-loaded',onBundle); };
     }, [props.vm, controllerPanel]);
+    React.useEffect(() => {
+        if (!cp1Attached || !addCp1Face(controllerPanel)) return;
+        controllerPanel.setMode('play');
+        window.dispatchEvent(new CustomEvent('bw-controller-changed', {
+            detail: {data: serializeControllerPanel(controllerPanel)}
+        }));
+    }, [controllerPanel, cp1Attached]);
     // Listen for persistence events from the panel view
     React.useEffect(() => {
         const onChanged = (e) => {

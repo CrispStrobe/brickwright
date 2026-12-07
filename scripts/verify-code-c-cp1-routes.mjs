@@ -80,6 +80,25 @@ try {
     await page.getByTestId('bw-code-primary-run').click();
     await page.waitForFunction(() => Array.from(document.querySelectorAll('[data-cp1-widget-slot] [data-cp1-digit]'))
         .slice(-2).map(digit => digit.getAttribute('data-segments')).join(',') === '102,91');
+    const face = page.getByTestId('bw-ctl-widget-cp1');
+    const faceDigits = face.locator('[data-cp1-digit]');
+    assert.equal(await faceDigits.count(), 6);
+    await page.getByTestId('bw-ctl-mode-edit').click();
+    const addWidget = page.getByRole('button', {name: '+ Add Widget', exact: true});
+    await addWidget.click();
+    await page.getByRole('button', {name: 'Button', exact: true}).click();
+    const ordinary = page.getByTestId('bw-ctl-widget-btn1');
+    await ordinary.waitFor();
+    await page.getByTestId('bw-ctl-remove-cp1').click();
+    await face.waitFor({state: 'detached'});
+    assert.equal(await page.evaluate(() => window.__bwMachineExtracted.config.partId), part);
+    await addWidget.click();
+    await page.getByRole('button', {name: 'Kosmos CP1', exact: true}).click();
+    await page.getByTestId('bw-ctl-mode-play').click();
+    await faceDigits.last().waitFor();
+    assert.deepEqual(await faceDigits.evaluateAll(digits => digits.slice(-2).map(digit => digit.dataset.segments)),
+        ['102', '91'], 're-adding the keypad must reconnect to the same display state');
+    await ordinary.waitFor();
     assert.equal(await cp1.isVisible(), true);
     assert.equal(await output.count(), 0);
     assert.equal(await picker.inputValue(), 'kosmos-cp1');
