@@ -11,6 +11,7 @@
   "gearmotor-slug-closeout.test.mjs",
   "i8086-absent-hardware.test.mjs",
   "i8086-pseudocode-examples.test.mjs",
+  "kim1-controller-binding.test.mjs",
   "lego-spike-roundtrip.test.mjs",
   "machine-route-qualification.test.mjs",
   "microtronic-workbench-handoff.test.mjs",

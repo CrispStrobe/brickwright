@@ -15,7 +15,7 @@ const controllers = {
     stm32f030: {kind: 'stm32f030', volts: 3.3, pins: ['vdd', 'vss']},
     'kosmos-cp1': {kind: 'kosmos-cp1'},
     cardiac: {kind: 'cardiac'},
-    kim1: {kind: 'kim1'},
+    kim1: {kind: 'kim-1'},
     microtronic: {kind: 'busch-microtronic'}
 };
 const managedKinds = new Set(Object.values(controllers).map(entry => entry.kind));

@@ -8,6 +8,12 @@ export const isChip8Face = widget => widget.type === 'machine' && widget.config.
 export const isAceKimFace = widget => widget.type === 'machine' && widget.config.face === 'ace-kim';
 export const isKim1VideoFace = widget => widget.type === 'machine' && widget.config.face === 'kim1-video';
 export const isKim1Face = widget => widget.type === 'machine' && widget.config.face === 'kim1';
+export const isKim1FaceBound = (widget, states) => {
+    const state = states.get(widget.config?.partId);
+    return isKim1VideoFace(widget) ? Boolean(state?.k1008) : isKim1Face(widget) && Boolean(state);
+};
+export const isKim1FaceVisible = (widget, mode, states) =>
+    mode === 'edit' || !(isKim1Face(widget) || isKim1VideoFace(widget)) || isKim1FaceBound(widget, states);
 
 function addMachineFace(panel, face, label, partId, height = MACHINE_WIDGET_HEIGHT) {
     if (panel.getWidgets().some(widget => widget.type === 'machine' &&

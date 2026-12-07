@@ -13,7 +13,7 @@ import MachineTerminal from './machine-terminal.jsx';
 import {kim1T} from '../../lib/bw-machines/kim1-l10n.js';
 import {browserLocale, makeT} from '../../lib/bw-i18n.js';
 import {activateUndoSurface, notifyUndoState, registerUndoSurface} from '../../lib/global-undo.js';
-import {addAceKimFace, isAceKimFace, addChip8Face, isChip8Face, addCardiacFace, addKim1Face, addKim1VideoFace, addMicrotronicFace, isCardiacFace, isKim1Face, isKim1VideoFace, isMicrotronicFace, isMicrotronicFaceBound, MACHINE_WIDGET_HEIGHT, addSerialFace, isSerialFace} from '../../lib/controller-machine-faces.js';
+import {addAceKimFace, isAceKimFace, addChip8Face, isChip8Face, addCardiacFace, addKim1Face, addKim1VideoFace, addMicrotronicFace, isCardiacFace, isKim1Face, isKim1FaceBound, isKim1FaceVisible, isKim1VideoFace, isMicrotronicFace, isMicrotronicFaceBound, MACHINE_WIDGET_HEIGHT, addSerialFace, isSerialFace} from '../../lib/controller-machine-faces.js';
 import {LOGIKUS_LAMP_WIDGETS, LOGIKUS_SWITCH_WIDGETS, LOGIKUS_TEST_WIDGET} from '../../lib/logikus/controller-bridge.js';
 import SpikePortMonitor from './spike-port-monitor.jsx';
 import {CONSOLE_6502_CHANGED, isConsoleMonitor, sendConsoleLine} from '../../lib/bw-debug/console-6502.js';
@@ -1880,13 +1880,16 @@ class ControllerPanelView extends React.Component {
         const hasSimulator = Boolean(simulatorWidget || microbitWidget);
         const serialSession = !cp1WidgetSlot && !cardiacWidgetSlot && !hasSimulator ? machineTerminal : null;
         const microtronicParts = (this.props.board?.parts || []).filter(part => part.kind === 'busch-microtronic');
+        const kimBoard = this.props.vm?.runtime?.circuitBoard;
+        const kimParts = (kimBoard?.getParts?.() || []).filter(part => part.kind === 'kim-1');
+        const kimStates = new Map(kimParts.map(part => [part.id, kimBoard.getDeviceState?.(part.id)]));
         const widgets = panel.getWidgets().filter(widget => (cardiacWidgetSlot || !isCardiacFace(widget)) &&
             (serialSession || !isSerialFace(widget)) &&
-            (mode === 'edit' || !isMicrotronicFace(widget) || isMicrotronicFaceBound(widget, microtronicParts)));
+            (mode === 'edit' || !isMicrotronicFace(widget) || isMicrotronicFaceBound(widget, microtronicParts)) &&
+            isKim1FaceVisible(widget, mode, kimStates));
         const logikusLabel = /^de/i.test(this.props.locale || '') ? 'Logikus-Labor' : 'Logikus Lab';
         const cardiacWidget = widgets.find(isCardiacFace);
         const chip8Widget = chip8Session && widgets.find(isChip8Face);
-        const kimParts = (this.props.board?.parts || []).filter(part => part.kind === 'kim-1');
         const german = /^de/i.test(this.props.locale || '');
         const sendLogikus = (type, detail) => window.dispatchEvent(new CustomEvent(`bw-logikus-${type}`, {detail}));
         const machineChoices = [
@@ -1905,7 +1908,7 @@ class ControllerPanelView extends React.Component {
                 disabled: widgets.some(widget => isKim1Face(widget) && widget.config.partId === part.id),
                 run: () => this._addMachineWidget(panel => addKim1Face(panel, part.id))
             })),
-            ...kimParts.filter(part => this.props.vm?.runtime?.circuitBoard?.getDeviceState?.(part.id)?.k1008)
+            ...kimParts.filter(part => kimStates.get(part.id)?.k1008)
                 .map(part => ({
                     label: kimParts.length > 1 ? `K-1008 · ${part.id}` : 'K-1008',
                     disabled: widgets.some(widget => isKim1VideoFace(widget) && widget.config.partId === part.id),
@@ -2274,7 +2277,7 @@ class ControllerPanelView extends React.Component {
                                                             variant="front" locale={this.props.locale} />
                                                     </React.Suspense>
                                                 </div> :
-                                            (isKim1Face(w) || isKim1VideoFace(w)) && kimParts.some(part => part.id === w.config.partId) ?
+                                            isKim1FaceBound(w, kimStates) ?
                                                 <div style={{flex: 1, minHeight: 0, overflow: 'auto', scrollbarWidth: 'thin'}}>
                                                     <React.Suspense fallback={null}>
                                                         <Kim1Surface vm={this.props.vm} partId={w.config.partId}
