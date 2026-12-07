@@ -445,3 +445,39 @@ stretch before continuing. Physical boards are outside this replay.
 | CrispLogo | Eater $6000 | 113 | `21eb15d03d1608b6e1afbdcff9e4c4f301f3d084bb296f0ac1d1318549cabedf` |
 | Cowgol | Eater $6000 | 113 | `098e5a80f01037d5d264fafc1086aa59f1282552ed1482cb3608c0df5aa145eb` |
 | ACK Pascal | G-Pascal $7FF0 | 113 | `9c3dce4fe6724a805b12b73c9544f3cd1ca1bba50e1e3a03434f5b0527769672` |
+
+
+### Native 65C02 sensor snapshots
+
+The five 32 KiB ROMs run at 1 MHz through the
+[3.3 V W65C22 sensor fixture](../overlay/scratch-gui/static/code-examples/crisplib-via-sensor-snapshots-bench.json).
+PB6 is SCL and PB7 is SDA, with a 4.7 kΩ pull-up per line.
+The [replay](../scripts/verify-crisplib-via-sensors.mjs) used bw-board
+`d3143a8a` and bw-circuit-ui `c6bebfa7`.
+[Wiring, APIs, source, and ROM builds](https://github.com/CrispStrobe/CrispLib/blob/main/docs/i2c-sensor-snapshots.md#native-w65c22-sensor-roms)
+
+Each consumer completed two identical cold boots with 31 address
+frames and ten repeated STARTs. The replay checked raw clear, color,
+shunt, bus-voltage, motion, ambient-light, white, and gas-signal words.
+It observed at least 180 ms between TCS34725 enable and status read,
+100 ms after MPU6050 configuration, 110 ms before VEML7700 acquisition,
+and 25 ms between the SGP30 raw command and its read. The missing
+MPU6050 address returned NACK. Four additional runs per ROM injected
+an incorrect TCS34725 ID, a pending conversion, and separate corruption
+of each SGP30 CRC octet. The programs confirmed the corresponding
+status and an empty sample cache. The controller released both lines
+after every run.
+
+The VEML7700 clock periods below were measured during the ALS reply.
+All exceed 100 µs, corresponding to the device's 10 kHz minimum.
+That result qualifies register exchanges in the simulator. The
+physical VEML7700 requires a faster bus.
+[VEML7700 datasheet](https://www.vishay.com/docs/84286/veml7700.pdf)
+
+| Consumer | VIA map | VEML7700 clock period | SGP30 command-to-read | ROM SHA-256 |
+| --- | --- | ---: | ---: | --- |
+| ACK EM BASIC | G-Pascal $7FF0 | 10,684–12,354 µs | 48,768 µs | `b70eda5a33babdbca1124531c1bbf126f809821acdb7eaa0bb807d8c23c47ae0` |
+| CrispBASIC | Eater $6000 | 2,598–2,914 µs | 29,594 µs | `94fd895fb037b2b59c732b081380eec841b55444b2c88764897834431d1c5aa0` |
+| CrispLogo | Eater $6000 | 2,600–2,937 µs | 29,638 µs | `2c52e1ba47e9a3c73e3ae0348455d4cfacf2736ba76e4bf2e08b974553fd0d66` |
+| Cowgol | Eater $6000 | 2,598–2,914 µs | 29,642 µs | `63039ea67303a6ddb36d6abe689b1b34e2bf9c06f82865730d4ee32cac57d51c` |
+| ACK Pascal | G-Pascal $7FF0 | 10,686–12,356 µs | 48,755 µs | `63d7469bbb2eceba46469ff885cc7a538a3c05a05be272833c0b73b5dda28867` |
