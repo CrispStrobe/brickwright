@@ -221,8 +221,8 @@ export const libraryMedia = [
         },
         guestFiles: [
             {label: 'openseRom', accept: '.rom,.bin', testId: 'bw-mm-opense-rom', required: true, optionalWithDownloads: true},
-            {label: 'openseTap', accept: '.tap,.tzx', testId: 'bw-mm-opense-tape'},
-            {label: 'openseSnapshot', accept: '.sna,.z80', testId: 'bw-mm-opense-snapshot'}
+            {label: 'spectrumTape', accept: '.tap,.tzx', testId: 'bw-mm-opense-tape'},
+            {label: 'spectrumSnapshot', accept: '.sna,.z80', testId: 'bw-mm-opense-snapshot'}
         ],
         supportSource: {title: 'OpenSE BASIC source', url: 'https://github.com/CrispStrobe/brickwright-media-lab/tree/d748cf144b6c19a9817094d688b3c0f20e50f431/opense-basic'}},
     {id: 'forth-cpm', title: mediaInfo('en', 'forthCpm'), titleKey: 'forthCpm', machine: 'z80',
