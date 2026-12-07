@@ -26,7 +26,11 @@ const {emuBases, EMU_BASES_RELEASE, MICROBIT_EMU_BASES} = await import(path.join
 const sha256 = b => crypto.createHash('sha256').update(b).digest('hex');
 const GOOD = Buffer.from(':00000001FF\n');
 const PINS = {'v2-test': {sha: 'a'.repeat(64), sha256: sha256(GOOD), bytes: GOOD.length}};
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'bw-emu-fetch-'));
+const tmp = t => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bw-emu-fetch-'));
+    t.after(() => fs.rmSync(dir, {recursive: true, force: true}));
+    return dir;
+};
 const quiet = [];
 const log = m => quiet.push(m);
 const served = files => [...files.keys()];
@@ -42,8 +46,8 @@ test('the release is pinned for every emulator base the sync serves', () => {
     assert.ok(Object.keys(MICROBIT_EMU_BASES).length >= 2);
 });
 
-test('pinned bytes from the release are served and cached', async () => {
-    const dir = tmp();
+test('pinned bytes from the release are served and cached', async t => {
+    const dir = tmp(t);
     const f = fetcher(GOOD);
     const files = await emuBases({dir, pins: PINS, fetch: f, release: 'https://example.invalid/r/', log});
     assert.deepEqual(served(files), [`microbit/hexcache-emu/${'a'.repeat(64)}.hex`]);
@@ -55,8 +59,8 @@ test('pinned bytes from the release are served and cached', async () => {
     assert.equal(g.urls.length, 0);
 });
 
-test('bytes that are not the pin are refused by name and never cached', async () => {
-    const dir = tmp();
+test('bytes that are not the pin are refused by name and never cached', async t => {
+    const dir = tmp(t);
     const msgs = [];
     const files = await emuBases({dir, pins: PINS, fetch: fetcher(Buffer.from('not the base')), release: 'https://example.invalid/r/', log: m => msgs.push(m)});
     assert.equal(files.size, 0);
@@ -66,12 +70,12 @@ test('bytes that are not the pin are refused by name and never cached', async ()
         /every pinned micro:bit emulator base must be present/);
 });
 
-test('--no-emu-fetch and offline never fetch; strict then fails on the missing base', async () => {
+test('--no-emu-fetch and offline never fetch; strict then fails on the missing base', async t => {
     for (const opts of [{release: null}, {offline: true}]) {
         const f = fetcher(GOOD);
-        const files = await emuBases({dir: tmp(), pins: PINS, fetch: f, log, ...opts});
+        const files = await emuBases({dir: tmp(t), pins: PINS, fetch: f, log, ...opts});
         assert.equal(files.size, 0);
         assert.equal(f.urls.length, 0, JSON.stringify(opts));
-        await assert.rejects(emuBases({dir: tmp(), pins: PINS, fetch: f, log, strict: true, ...opts}), /must be present/);
+        await assert.rejects(emuBases({dir: tmp(t), pins: PINS, fetch: f, log, strict: true, ...opts}), /must be present/);
     }
 });

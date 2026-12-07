@@ -21,7 +21,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {readFileSync, writeFileSync, mkdtempSync} from 'node:fs';
+import {readFileSync, writeFileSync, mkdtempSync, rmSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
@@ -146,12 +146,16 @@ function loadTranspiler (source, opcode, text) {
  */
 function assertPythonCompiles (code) {
     const dir = mkdtempSync(path.join(tmpdir(), 'bw-tp-'));
-    const file = path.join(dir, 'generated.py');
-    writeFileSync(file, code);
-    // gate-shapes-allow
-    execFileSync('python3', ['-W', 'error', '-c',
-        'import sys; compile(open(sys.argv[1]).read(), "generated.py", "exec")', file],
-    {stdio: 'pipe'});
+    try {
+        const file = path.join(dir, 'generated.py');
+        writeFileSync(file, code);
+        // gate-shapes-allow
+        execFileSync('python3', ['-W', 'error', '-c',
+            'import sys; compile(open(sys.argv[1]).read(), "generated.py", "exec")', file],
+        {stdio: 'pipe'});
+    } finally {
+        rmSync(dir, {recursive: true, force: true});
+    }
 }
 
 const SPIKE = 'CrispStrobe/legospike_turbowarp_transpile';

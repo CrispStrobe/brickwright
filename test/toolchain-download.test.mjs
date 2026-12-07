@@ -18,8 +18,9 @@ import {
     TOOLCHAIN_FILES, GPL_TOOLCHAIN_ORIGIN as ORIGIN, fixtureBytes
 } from './helpers/toolchain-fixture.mjs';
 
-const newStore = async () => {
+const newStore = async t => {
     const dir = await mkdtemp(path.join(tmpdir(), 'bw-toolchain-'));
+    t.after(() => fsp.rm(dir, {recursive: true, force: true}));
     return {dir, store: fileSystemStore(dir, fsp, path)};
 };
 /** A fetch that yields distinct bodies, counts calls, and can be made to stall. */
@@ -33,8 +34,8 @@ const countingFetch = () => {
     return fn;
 };
 
-test('the filesystem store round-trips, and a zero-byte file is NOT present', async () => {
-    const {dir, store} = await newStore();
+test('the filesystem store round-trips, and a zero-byte file is NOT present', async t => {
+    const {dir, store} = await newStore(t);
     const url = `${ORIGIN}static/sdcc-wasm/sdcc.wasm`;
     assert.equal(await store.has(url), false);
     await store.put(url, new Response('abc'));
@@ -49,13 +50,13 @@ test('the filesystem store round-trips, and a zero-byte file is NOT present', as
         'an empty file must not read as a stored download');
 });
 
-test('no URL can make the store write outside its own directory', async () => {
+test('no URL can make the store write outside its own directory', async t => {
     // My first version of this asserted a REFUSAL and failed: the store takes
     // only the basename, so `../../etc/passwd` becomes `passwd` INSIDE the
     // directory. That is safe, and safer than refusing, but it is not what I
     // assumed. Assert the invariant that actually holds — containment — and
     // keep the refusal test for the case that really cannot be named.
-    const {dir, store} = await newStore();
+    const {dir, store} = await newStore(t);
     const sneaky = 'https://x/static/sdcc-wasm/../../etc/passwd';
     await store.put(sneaky, new Response('x'));
     const inside = path.join(dir, 'passwd');
@@ -74,8 +75,8 @@ test('no URL can make the store write outside its own directory', async () => {
     await assert.rejects(() => store.has('https://x/static/sdcc-wasm/'), /refusing to store/);
 });
 
-test('priming reports progress for every file, in order', async () => {
-    const {store} = await newStore();
+test('priming reports progress for every file, in order', async t => {
+    const {store} = await newStore(t);
     const fetch_ = countingFetch();
     const seen = [];
     const stored = await primeToolchainCache(ORIGIN, {
@@ -93,8 +94,8 @@ test('priming reports progress for every file, in order', async () => {
     'the first file must be reported stored before the second is fetched');
 });
 
-test('a cancel mid-download stops, and RESUME CONTINUES FROM THE REAL PARTIAL STATE', async () => {
-    const {store} = await newStore();
+test('a cancel mid-download stops, and RESUME CONTINUES FROM THE REAL PARTIAL STATE', async t => {
+    const {store} = await newStore(t);
     const controller = new AbortController();
     const stopAfter = 3;
     let fetched = 0;
@@ -125,8 +126,8 @@ test('a cancel mid-download stops, and RESUME CONTINUES FROM THE REAL PARTIAL ST
     assert.equal(after.complete, true);
 });
 
-test('inspect touches no network, so installed state renders offline', async () => {
-    const {store} = await newStore();
+test('inspect touches no network, so installed state renders offline', async t => {
+    const {store} = await newStore(t);
     const fetch_ = countingFetch();
     await primeToolchainCache(ORIGIN, {store, fetch: fetch_});
     const before = fetch_.asked.length;
@@ -137,8 +138,8 @@ test('inspect touches no network, so installed state renders offline', async () 
     assert.ok(report.bytes > 0, 'inspect reports the space it occupies');
 });
 
-test('remove frees it, and reports what it actually removed', async () => {
-    const {store} = await newStore();
+test('remove frees it, and reports what it actually removed', async t => {
+    const {store} = await newStore(t);
     await primeToolchainCache(ORIGIN, {store, fetch: countingFetch()});
     const removed = await removeToolchain(ORIGIN, {store});
     assert.deepEqual(removed.sort(), TOOLCHAIN_FILES.slice().sort());
@@ -150,8 +151,8 @@ test('remove frees it, and reports what it actually removed', async () => {
     assert.deepEqual(await removeToolchain(ORIGIN, {store}), []);
 });
 
-test('a bad response is not stored as if it were the toolchain', async () => {
-    const {store} = await newStore();
+test('a bad response is not stored as if it were the toolchain', async t => {
+    const {store} = await newStore(t);
     const fetch_ = async () => new Response('not found', {status: 404});
     await assert.rejects(() => primeToolchainCache(ORIGIN, {store, fetch: fetch_}), /404/);
     assert.equal((await inspectToolchain(ORIGIN, {store})).present.length, 0);
@@ -173,8 +174,8 @@ const cli = async (...args) => {
     }
 };
 
-test('compile REFUSES without an explicit mode, and names the modes', async () => {
-    const {dir} = await newStore();
+test('compile REFUSES without an explicit mode, and names the modes', async t => {
+    const {dir} = await newStore(t);
     const {code, stderr} = await cli('compile', '/dev/null', '--home', dir);
     assert.notEqual(code, 0, 'a missing mode must not be defaulted into');
     assert.match(stderr, /a mode is required and is not defaulted/);
@@ -185,8 +186,8 @@ test('compile REFUSES without an explicit mode, and names the modes', async () =
     assert.match(stderr, /no user session/);
 });
 
-test('status reports absence, the origin, and the licence, without a network', async () => {
-    const {dir} = await newStore();
+test('status reports absence, the origin, and the licence, without a network', async t => {
+    const {dir} = await newStore(t);
     const {stdout} = await cli('status', '--home', dir);
     assert.match(stdout, /installed\s+: no \(0\/9 files/);
     assert.match(stdout, /crispstrobe\.github\.io\/sdcc-wasm/);
@@ -201,7 +202,7 @@ test('an unknown verb fails rather than doing something plausible', async () => 
 });
 
 // ---- weighted progress ----------------------------------------------------
-test('progress is weighted by bytes, and never exceeds its own total', async () => {
+test('progress is weighted by bytes, and never exceeds its own total', async t => {
     // One file is a third of the transfer, so nine equal steps would sit still
     // through it and read as frozen. These sizes are shaped like the real ones.
     const SIZES = {
@@ -220,7 +221,7 @@ test('progress is weighted by bytes, and never exceeds its own total', async () 
     const {sizes, total} = await measureToolchain(ORIGIN, {fetch: headFetch});
     assert.equal(total, Object.values(SIZES).reduce((a, b) => a + b, 0));
 
-    const {store} = await newStore();
+    const {store} = await newStore(t);
     const seen = [];
     await primeToolchainCache(ORIGIN, {
         store, fetch: headFetch, sizes, totalBytes: total,
