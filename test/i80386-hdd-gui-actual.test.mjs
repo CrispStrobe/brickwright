@@ -6635,7 +6635,7 @@ test('physical memory waits for actual async jump and rendered address, not the 
 });
 
 test('drawer and register readiness follow actual React toggle and full-width formatting before inspection',async()=>{
-    const toggle=between(drawer,'toggle () {','\n\n    /**');
+    const toggle=between(drawer,'toggle () {','\n\n    ');
     let pendingOpen,open=false,opened=false,registersReady=false,rendered='EAX 12345677 EDI 89ABCDEF';
     const drawerCommit=deferred(),registerCommit=deferred();
     const scope=vm.createContext({assert,component:{state:{open:false},setState:update=>{pendingOpen=update({open:false}).open;}},
