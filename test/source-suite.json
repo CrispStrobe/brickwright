@@ -14,6 +14,7 @@
   "i8086-pseudocode-examples.test.mjs",
   "kim1-controller-binding.test.mjs",
   "lego-spike-roundtrip.test.mjs",
+  "linux-terminal-ui.test.mjs",
   "machine-route-qualification.test.mjs",
   "microtronic-workbench-handoff.test.mjs",
   "no-tracked-package-examples.test.mjs",

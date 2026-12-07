@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {createRequire} from 'node:module';
 import test from 'node:test';
 import {keyToBytes, textToBytes} from '../overlay/scratch-gui/src/lib/bw-debug/terminal-keys.js';
+import {createTerminalOutput} from '../overlay/scratch-gui/src/lib/bw-debug/terminal-output.js';
 
 const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/linux-terminal.jsx',
     import.meta.url), 'utf8');
@@ -66,4 +68,34 @@ test('queued callbacks from a closed terminal cannot send input or paint output'
     view.face.binary('a');
     view.receive(Uint8Array.of(0x41));
     assert.deepEqual(view.painted, []);
+});
+
+test('real xterm redraws historical queries and responds only to the live query', async () => {
+    const {Terminal} = createRequire(import.meta.url)('@xterm/xterm');
+    class HeadlessTerminal extends Terminal {
+        open () {} // The parser and its replies do not require a painted DOM.
+    }
+    const output = createTerminalOutput();
+    const publish = text => {
+        for (const byte of Buffer.from(text)) output.push(byte);
+        output.deliver();
+    };
+    publish('\x1b[4;7H\x1b[6n\x1b[6');
+    const sent = [];
+    const view = new LinuxTerminal({terminal: {
+        subscribe: output.subscribe,
+        send: bytes => { sent.push(Buffer.from(bytes).toString()); }
+    }});
+    view.host.current = {};
+    view.open(HeadlessTerminal);
+    try {
+        assert.equal(view.state.phase, 'loading');
+        // Completes a second query that straddles replay and live output.
+        publish('n');
+        await new Promise(done => view.term.write('', done));
+        assert.equal(view.state.phase, 'ready');
+        assert.equal(view.term.buffer.active.cursorX, 6);
+        assert.equal(view.term.buffer.active.cursorY, 3);
+        assert.deepEqual(sent, ['\x1b[4;7R']);
+    } finally { view.componentWillUnmount(); }
 });

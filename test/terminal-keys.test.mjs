@@ -215,8 +215,10 @@ test('output is batched per frame, and a late subscriber gets the replay', () =>
     out.deliver();
     assert.equal(seen.length, 1, 'unsubscribed');
     const late = [];
-    out.subscribe(b => late.push(Buffer.from(b).toString('latin1')));
-    assert.deepEqual(late, ['cdefghij'], 'bounded replay of recent bytes');
+    out.subscribe((b, replay) => late.push([Buffer.from(b).toString('latin1'), replay]));
+    out.push(0x6b);
+    out.deliver();
+    assert.deepEqual(late, [['cdefghij', true], ['k', false]], 'bounded replay before live output');
 });
 
 test('one burst can exceed the replay limit without truncating live terminal output', () => {
