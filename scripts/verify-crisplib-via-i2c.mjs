@@ -118,9 +118,6 @@ function replay(scenario) {
         dueDeviceDeadline(t) {
             return (releaseStretchAt !== undefined && t >= releaseStretchAt) || board.dueDeviceDeadline(t);
         },
-        dueDeviceDeadline(t) {
-            return (releaseStretchAt !== undefined && t >= releaseStretchAt) || board.dueDeviceDeadline(t);
-        },
         readPin(pin) { return pin === sdaPin || pin === sclPin ? board.readPin(pin) : 1; },
         setPin(pin, mode, high) {
             if (pin !== sdaPin && pin !== sclPin) return;

@@ -436,17 +436,17 @@ displayed `CRISP` and `OK`, the RTC returned minutes 12 and −10.25 °C,
 the DAC reached 3.747 V, and the write-protected EEPROM retained 255.
 Both held-line scenarios recovered on retry after release. The board
 also passed the missing-pull-up fault and produced a 300 µs SCL
-stretch before continuing. All six scenarios passed with the revised
-Timer 2 millisecond delays used by the sensor ROMs. Physical-board
+stretch before continuing. All six scenarios passed with the
+native whole-frame I²C routine used by the sensor ROMs. Physical-board
 testing is deferred.
 
 | Consumer | VIA map | Frames per cold boot | ROM SHA-256 |
 | --- | --- | ---: | --- |
-| ACK EM BASIC | G-Pascal $7FF0 | 113 | `26851d1f9377d4f9d5f39c2eff242087e32da6341c28f780e923b1db31036746` |
-| CrispBASIC | Eater $6000 | 113 | `290c8897804e8b5f290c5055d8cc75321c943efe41af04ad657abdaf91381f21` |
-| CrispLogo | Eater $6000 | 113 | `a6baf5f208ca08ceaacf0446882eb16dddb05cf1a4380edd4417b5474a5241c5` |
-| Cowgol | Eater $6000 | 113 | `0626c6ff9bd66de5a19afc2e990c1ac297b9a119e4ae0c12a350c00e6d6bdc77` |
-| ACK Pascal | G-Pascal $7FF0 | 113 | `e24128211700b69eee5c481aad93630d7be3480e0f18237ae07f6bdd7ab8376b` |
+| ACK EM BASIC | G-Pascal $7FF0 | 113 | `7a9fef111e7c27f7ea4df7f8b155e90f7c98ee4001fe08059a940c0bbd4c4262` |
+| CrispBASIC | Eater $6000 | 113 | `d841a76bccd1680f1ce899af97323474e1123068a33042819db3dae9e84d60c4` |
+| CrispLogo | Eater $6000 | 113 | `78fe4440977780ec6dddfdb5558c74146cdef0baa2f8afd038060ff6d4c2264c` |
+| Cowgol | Eater $6000 | 113 | `161a44bca1354a5cfd3948e494f870a6591bef401f32f8e663000469f172b64c` |
+| ACK Pascal | G-Pascal $7FF0 | 113 | `9456f10b1e703637f88b2e1e956ddd96fc41be02f67b090ce9490c19eaed07cc` |
 
 
 ### Native 65C02 sensor snapshots
@@ -470,16 +470,16 @@ of each SGP30 CRC octet. The programs confirmed the corresponding
 status and an empty sample cache. The controller released both lines
 after every run.
 
-The VEML7700 clock periods below were measured during the ALS reply.
-All exceed 100 µs, corresponding to the device's 10 kHz minimum.
-That result qualifies register exchanges in the simulator. The
-physical VEML7700 requires a faster bus.
+The replay measured the VEML7700 clock period throughout configuration
+and reads, including address, ACK, and inter-byte periods. Every
+period met the 10 kHz minimum, and SCL high and low times met I²C
+Standard-mode limits. Physical-board testing is deferred.
 [VEML7700 datasheet](https://www.vishay.com/docs/84286/veml7700.pdf)
 
 | Consumer | VIA map | VEML7700 clock period | SGP30 command-to-read | ROM SHA-256 |
 | --- | --- | ---: | ---: | --- |
-| ACK EM BASIC | G-Pascal $7FF0 | 10,684–12,354 µs | 48,768 µs | `b70eda5a33babdbca1124531c1bbf126f809821acdb7eaa0bb807d8c23c47ae0` |
-| CrispBASIC | Eater $6000 | 2,598–2,914 µs | 29,594 µs | `94fd895fb037b2b59c732b081380eec841b55444b2c88764897834431d1c5aa0` |
-| CrispLogo | Eater $6000 | 2,600–2,937 µs | 29,638 µs | `2c52e1ba47e9a3c73e3ae0348455d4cfacf2736ba76e4bf2e08b974553fd0d66` |
-| Cowgol | Eater $6000 | 2,598–2,914 µs | 29,642 µs | `63039ea67303a6ddb36d6abe689b1b34e2bf9c06f82865730d4ee32cac57d51c` |
-| ACK Pascal | G-Pascal $7FF0 | 10,686–12,356 µs | 48,755 µs | `63d7469bbb2eceba46469ff885cc7a538a3c05a05be272833c0b73b5dda28867` |
+| ACK EM BASIC | G-Pascal $7FF0 | 45–91 µs | 36,558 µs | `0c89c5d4639d6648fca1530d7a2e5298a7409bf3cc74a093c720f539a94a65fe` |
+| CrispBASIC | Eater $6000 | 45–91 µs | 25,957 µs | `1831dfb620b0ac4fa51269a799df291d93ba7b1f1ec9888d288f75819280ff7f` |
+| CrispLogo | Eater $6000 | 45–91 µs | 25,935 µs | `59e1a8689f2ffe36738d6de2e14131715a558b83ba05f65e815c17a415452c72` |
+| Cowgol | Eater $6000 | 45–91 µs | 25,925 µs | `2f1fe38f6e68bd33127968eb19bf53bda542e12cd14b1b3beedf39e3afb02722` |
+| ACK Pascal | G-Pascal $7FF0 | 45–91 µs | 36,618 µs | `14625617d488d00d86310c6af494fbf68be98d17fd187d39a0dabc83486085ad` |

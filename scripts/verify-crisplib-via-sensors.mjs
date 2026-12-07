@@ -152,7 +152,7 @@ function replay(scenario) {
     transfer(0x40, 1, [0xfb, 0x1e]);
     transfer(0x40, 2, [0x25, 0x82]);
     transfer(0x68, 0x3b, [0x10, 0, 0xe0, 0, 0x40, 0, 0x4f, 0xb0, 0xf5, 0xc4, 0x19, 0x96, 0, 0]);
-    const lightRead = transfer(0x10, 4, [0x40, 0x9c]);
+    transfer(0x10, 4, [0x40, 0x9c]);
     transfer(0x10, 5, [0, 0x64]);
 
     const gasIndex = frames.findIndex(frame => frame.values[0] === 0xb0);
@@ -163,20 +163,30 @@ function replay(scenario) {
     assert.ok(gasRead.start - gasCommand.stop >= 25000);
     assert.deepEqual(gasRead.values, [0xb1, 0x26, 0, 7, 0x1a, 0, 1]);
 
-    let lastClockEdge, lastLightRise;
-    const lightPeriods = [];
+    let lastClockEdge;
+    const clockRises = [];
     for (const edge of trace) {
         if (lastClockEdge?.scl === edge.scl) continue;
-        if (lastClockEdge)
+        if (lastClockEdge) {
             assert.ok(edge.time - lastClockEdge.time >= (lastClockEdge.scl ? 4 : 4.7));
-        const lightByte = edge.scl && edge.time > lightRead.start && edge.time < lightRead.stop;
-        if (lightByte) {
-            if (lastLightRise !== undefined) lightPeriods.push(edge.time - lastLightRise);
-            lastLightRise = edge.time;
+            if (edge.scl) clockRises.push(edge.time);
         }
         lastClockEdge = edge;
     }
+    const lightPeriods = [];
+    for (const [index, frame] of frames.entries()) {
+        if (frame.values[0] !== 0x20 && frame.values[0] !== 0x21) continue;
+        // Count the address and data clocks, including their ACK bits. A
+        // rising edge for STOP or repeated START belongs to neither byte.
+        const end = frame.stop ?? frames[index + 1].start;
+        const expectedClocks = frame.values.length * 9;
+        const rises = clockRises.filter(time => time > frame.start && time < end).slice(0, expectedClocks);
+        assert.equal(rises.length, expectedClocks);
+        for (let i = 1; i < rises.length; ++i) lightPeriods.push(rises[i] - rises[i - 1]);
+    }
     assert.ok(lightPeriods.length > 10);
+    assert.ok(lightPeriods.every(period => period >= 10 && period <= 100),
+        `VEML7700 clock periods outside 10–100 µs: ${JSON.stringify(lightPeriods)}`);
     return {scenario, frames: frames.length, repeatedStarts: frames.filter(frame => frame.repeated).length,
         gasWaitUs: gasRead.start - gasCommand.stop,
         lightShortestClockUs: Math.min(...lightPeriods), lightLongestClockUs: Math.max(...lightPeriods)};
