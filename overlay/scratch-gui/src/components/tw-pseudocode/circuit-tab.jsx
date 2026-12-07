@@ -602,6 +602,7 @@ class CircuitTab extends React.Component {
         };
         window.addEventListener('bw-machine-extracted', this._machineExtractedHandler);
         window.addEventListener('bw-cp1-code-selection', this._onCp1CodeSelection);
+        window.addEventListener('bw-kim1-code-selection', this._onKim1CodeSelection);
         window.addEventListener('bw-cardiac-code-selection', this._onCardiacCodeSelection);
         window.addEventListener('bw-cardiac-run-request', this._onCardiacRunRequest);
         window.addEventListener('bw-cardiac-open', this._onCardiacOpen);
@@ -890,6 +891,7 @@ class CircuitTab extends React.Component {
         window.removeEventListener('bw-start-journey', this._starterJourneyHandler);
         window.removeEventListener('bw-machine-extracted', this._machineExtractedHandler);
         window.removeEventListener('bw-cp1-code-selection', this._onCp1CodeSelection);
+        window.removeEventListener('bw-kim1-code-selection', this._onKim1CodeSelection);
         window.removeEventListener('bw-cardiac-code-selection', this._onCardiacCodeSelection);
         window.removeEventListener('bw-cardiac-run-request', this._onCardiacRunRequest);
         window.removeEventListener('bw-cardiac-open', this._onCardiacOpen);
@@ -1437,7 +1439,12 @@ class CircuitTab extends React.Component {
                     if (record !== null) localStorage.setItem('bw-circuit-autosave', record);
                     localStorage.setItem('bw-circuit-file-loaded', '1');
                 } catch { /* storage unavailable */ }
-                if (syncTrainer && this.activateCp1Circuit(data)) this.showControllerDock();
+                if (syncTrainer) {
+                    const active = window.__bwMachineExtracted;
+                    if (active?.kind === 'kim1' && !data.parts.some(part =>
+                        part.kind === 'kim-1' && part.id === active.config?.partId)) this.selectKim1(null);
+                    if (this.activateCp1Circuit(data)) this.showControllerDock();
+                }
             }
             if (typeof onLoaded === 'function') onLoaded(() => this.state.circuitData === installedCircuit);
         } catch (error) {
@@ -2002,7 +2009,13 @@ class CircuitTab extends React.Component {
         return config;
     }
 
-    selectKim1 (part) {
+    _onKim1CodeSelection = ({detail}) => {
+        if (detail?.vm !== this.props.vm) return;
+        const part = detail.partId && this.props.vm.runtime?.circuitModel?.getPart?.(detail.partId);
+        this.selectKim1(part?.kind === 'kim-1' ? part : null, true);
+    };
+
+    selectKim1 (part, rebind = false) {
         const current = window.__bwMachineExtracted;
         if (!part) {
             if (current?.kind === 'kim1') {
@@ -2012,7 +2025,7 @@ class CircuitTab extends React.Component {
             }
             return;
         }
-        if (current?.kind === 'kim1' && current.config.partId === part.id) return;
+        if (!rebind && current?.kind === 'kim1' && current.config.partId === part.id) return;
         window.dispatchEvent(new CustomEvent('bw-machine-extracted', {
             detail: {kind: 'kim1', config: {partId: part.id}, clearLoadedMedia: true}
         }));

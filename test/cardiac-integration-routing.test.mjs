@@ -64,7 +64,7 @@ function routingFixture ({deferState = false, circuitFailure = false, initialCir
     };
     const methods = ['activateCardiac', 'activateCp1Circuit', 'loadCardiacExample', 'loadExample', 'loadStarterJourney', 'selectKim1',
         'retireCircuitDebugger'].map(method);
-    const fields = ['_onCardiacCodeSelection', '_onCp1CodeSelection'].map(field);
+    const fields = ['_onCardiacCodeSelection', '_onCp1CodeSelection', '_onKim1CodeSelection'].map(field);
     const host = new Function('window', 'localStorage', 'fetch', 'CustomEvent', ...Object.keys(CardiacProject),
         'circuitGalleryExample', 'normalizeDeviceId', 'confirmAsync', 'navigator', 'isCardiacFace', 'serializeControllerPanel',
         'confirmTrainerDraftReplacement',
@@ -370,6 +370,20 @@ test('a CARDIAC history selection reconnects the named part on the current board
     f.host._onCardiacCodeSelection({detail: {active: true, partId: null}});
     assert.equal(f.browser.__bwMachineExtracted?.config.partId, undefined);
     assert.equal(f.host._cardiacAttachedBoard, null);
+});
+
+test('the KIM-1 selection is scoped to the current VM and the restored part', () => {
+    const {host, browser, events} = routingFixture();
+    const part = {id: 'mounted', kind: 'kim-1'};
+    const vm = host.props.vm;
+    vm.runtime.circuitModel = {getPart: id => id === part.id ? part : null};
+
+    host._onKim1CodeSelection({detail: {vm: {}, partId: part.id}});
+    assert.deepEqual(events, []);
+    host._onKim1CodeSelection({detail: {vm, partId: part.id}});
+    assert.equal(browser.__bwMachineExtracted?.config.partId, part.id);
+    host._onKim1CodeSelection({detail: {vm, partId: null}});
+    assert.equal(browser.__bwMachineExtracted, undefined);
 });
 
 test('extracting another machine releases a stale CARDIAC core but preserves a newly assigned core', () => {

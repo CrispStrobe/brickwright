@@ -5271,10 +5271,13 @@ ${pseudo}`;
             delete runtime.bwMicrotronicSelection;
         }
         const parts = runtime?.circuitBoard?.getParts?.() || [];
-        const partId = parts.find(part => part.kind === 'busch-microtronic')?.id || null;
-        if (this.state.microtronicPartId !== partId) this.setState({
-            microtronicPartId: partId, ...(partId ? {} : {microtronicActive: false})
-        });
+        const current = this.state.microtronicPartId;
+        if (!parts.some(part => part.kind === 'busch-microtronic' && part.id === current)) {
+            const partId = parts.find(part => part.kind === 'busch-microtronic')?.id || null;
+            if (current !== partId || this.state.microtronicActive) {
+                this.setState({microtronicPartId: partId, microtronicActive: false});
+            }
+        }
         // A machine switch or example that removes the KIM-1 from the circuit
         // also retires its Code tab (the tab is keyed to that part).
         const kim1PartId = this.state.kim1PartId;
@@ -7074,7 +7077,7 @@ ${pseudo}`;
             'basicFilename', 'basicLineNumbers', 'basicWarnings', 'basicGenerationFailed',
             'basicConnectCircuit', 'basicConnectCad', 'pythonRunProfile', 'asmRunDevice', 'asmProfileOverride', 'asmDialect',
             'asmMode', 'asmListing', 'asmLineMap', 'activeStcFirmware', 'cp1Active', 'cardiacActive', 'kim1Active',
-            'kim1PartId', 'microtronicActive', 'showCatalog', 'codeExampleTitle', 'extraLangs'];
+            'kim1PartId', 'microtronicActive', 'microtronicPartId', 'showCatalog', 'codeExampleTitle', 'extraLangs'];
         const runtime = this.props.vm.runtime;
         const circuit = runtime?.circuitModel;
         const panel = runtime?.controllerPanel;
@@ -7141,8 +7144,10 @@ ${pseudo}`;
             if (!isCurrent()) return;
         }
         if (snapshot.circuit) await this.applyMachineCircuit(snapshot.circuit, {isCurrent, syncTrainer: false});
+        const previousMachine = this.activeCodeMachine();
         const previousPythonProfile = this.state.pythonRunProfile;
         if (!isCurrent() || !await this.applyCodeExamplePatch(request, {...snapshot.editor, output: null, status: ''})) return;
+        if (previousMachine !== this.activeCodeMachine()) this.announceMachineChange?.();
         const {pythonRunProfile} = snapshot.editor;
         if (pythonRunProfile !== previousPythonProfile) {
             try {
@@ -7166,6 +7171,11 @@ ${pseudo}`;
                 else localStorage.setItem(key, newValue);
             } catch { continue; }
             window.dispatchEvent(new StorageEvent('storage', {key, newValue}));
+        }
+        if (snapshot.editor.kim1Active || window.__bwMachineExtracted?.kind === 'kim1') {
+            window.dispatchEvent(new CustomEvent('bw-kim1-code-selection', {
+                detail: {vm, partId: snapshot.editor.kim1Active ? snapshot.editor.kim1PartId : null}
+            }));
         }
         if (snapshot.editor.cardiacActive) {
             window.dispatchEvent(new CustomEvent('bw-cardiac-code-selection', {

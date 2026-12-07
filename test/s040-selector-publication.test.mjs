@@ -24,7 +24,7 @@ test('published boards update the actual S040 selector only when choices change'
         if (previousWindow === undefined) delete globalThis.window;
         else globalThis.window = previousWindow;
     });
-    const selectKim1 = new Function('part', scopeAfter(host, '    selectKim1 (part)'));
+    const selectKim1 = new Function('part', 'rebind = false', scopeAfter(host, '    selectKim1 (part, rebind = false)'));
     const state = {s040PartIds: []};
     let updates = 0;
     const owner = {state, selectKim1, setState(next) { updates++; Object.assign(state, next); }};

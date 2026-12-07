@@ -133,6 +133,7 @@ test('green flag keeps Microtronic Code and wired CrispLib Circuit runs with the
     const host = Object.assign(new Code(), {
         props: {isVisible: true, vm: {runtime: {circuitBoard: {}}}},
         state: {microtronicActive: true, lang: 'basic', codeDocument: {runtime: 'crisplib-circuit', lang: 'basic'}},
+        selectedBasicProfile: () => null,
         _ownsCrispLibCircuit: () => false,
         runCrispLibCircuit: () => calls.push('CrispLib'),
         microtronicCodeControl: action => calls.push(action)
@@ -148,6 +149,22 @@ test('green flag keeps Microtronic Code and wired CrispLib Circuit runs with the
     host._ownsCrispLibCircuit = () => true;
     host.runActiveCode(flag('circuit'));
     assert.deepEqual(calls, ['claimed', 'CrispLib']);
+});
+
+test('board refresh keeps the selected Microtronic until that part disappears', () => {
+    const {code, runtime} = workbench();
+    const first = {id: 'first', kind: 'busch-microtronic'};
+    const selected = {id: 'selected', kind: 'busch-microtronic'};
+    code.setState({microtronicActive: true, microtronicPartId: selected.id});
+    runtime.circuitBoard.getParts = () => [first, selected];
+    code.updateMicrotronicPart();
+    assert.equal(code.state.microtronicPartId, selected.id);
+    assert.equal(code.state.microtronicActive, true);
+
+    runtime.circuitBoard.getParts = () => [first];
+    code.updateMicrotronicPart();
+    assert.equal(code.state.microtronicPartId, first.id);
+    assert.equal(code.state.microtronicActive, false);
 });
 
 test('a board without the selected KIM-1 retires its Code tab; other boards keep it', () => {

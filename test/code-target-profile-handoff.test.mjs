@@ -198,6 +198,44 @@ test('an ESP8266 machine switch requires consent and undo restores its Circuit a
     assert.deepEqual(runtime.circuitModel.toJSON().parts.map(part => part.id), ['led']);
 });
 
+test('undo of a KIM-1 switch republishes the exact circuit part for the Controller', async () => {
+    const {editor, vm, window, events, history} = fixture({device: 'z80', code: c, realMachineHistory: true});
+    const circuit = {vcc: 5, parts: [{id: 'first', kind: 'kim-1'}, {id: 'selected', kind: 'kim-1'}], wires: []};
+    const setCircuit = data => { vm.runtime.circuitModel = {toJSON: () => structuredClone(data)}; };
+    setCircuit(circuit);
+    editor.applyMachineCircuit = async data => { setCircuit(data); };
+    editor.setState({kim1Active: true, kim1PartId: 'selected'});
+    window.__bwMachineExtracted = {kind: 'kim1', config: {partId: 'selected'}};
+
+    await editor.setDevice('pico');
+    await history[0].undo();
+    assert.equal(editor.activeCodeMachine(), 'kim1');
+    assert.deepEqual(vm.runtime.circuitModel.toJSON(), circuit);
+    const selection = events.find(event => event.type === 'bw-kim1-code-selection');
+    assert.deepEqual(selection?.detail, {vm, partId: 'selected'});
+
+    await history[0].redo();
+    assert.equal(editor.activeCodeMachine(), 'pico');
+    assert.deepEqual(events.filter(event => event.type === 'bw-kim1-code-selection').at(-1).detail, {vm, partId: null});
+});
+
+test('machine history recovers the selected Microtronic when the circuit has two trainers', async () => {
+    const {editor, vm, history} = fixture({device: 'z80', code: c, realMachineHistory: true});
+    const circuit = {vcc: 5, parts: ['first', 'selected'].map(id => ({id, kind: 'busch-microtronic'})), wires: []};
+    const setCircuit = data => { vm.runtime.circuitModel = {toJSON: () => structuredClone(data)}; };
+    setCircuit(circuit);
+    editor.applyMachineCircuit = async data => {
+        setCircuit(data);
+        editor.setState({microtronicPartId: data.parts[0]?.id || null});
+    };
+    editor.setState({microtronicActive: true, microtronicPartId: 'selected'});
+
+    await editor.setDevice('pico');
+    await history[0].undo();
+    assert.equal(editor.activeCodeMachine(), 'microtronic');
+    assert.equal(editor.state.microtronicPartId, 'selected');
+});
+
 test('undo of a CARDIAC machine switch restores the circuit part, draft and accepted image', async () => {
     const {editor, vm, window, events, history, storage} = fixture({device: 'z80', code: c, realMachineHistory: true});
     const circuit = {vcc: 5, parts: [{id: 'mounted-cardiac', kind: 'cardiac'}], wires: []};
