@@ -18,7 +18,8 @@ class Controls extends React.Component {
         if (e.shiftKey) {
             this.props.vm.setTurboMode(!this.props.turbo);
         } else {
-            const intent = {editor: this.props.activeTabIndex === 0 ? 'blocks' : null};
+            const blocksTab = this.props.codeInFirstTab ? 3 : 0;
+            const intent = {editor: this.props.activeTabIndex === blocksTab ? 'blocks' : null};
             const codeRun = new CustomEvent('bw-run-active-code', {cancelable: true, detail: intent});
             if (!window.dispatchEvent(codeRun)) {
                 recordDiagnostic('controls', 'green flag routed to Code');
@@ -79,7 +80,7 @@ class Controls extends React.Component {
         window.setTimeout(() => window.dispatchEvent(new CustomEvent('bw-stop-all')), 0);
     }
     render () {
-        const {activeTabIndex, vm, isStarted, projectRunning, turbo, ...props} = this.props;
+        const {activeTabIndex, codeInFirstTab, vm, isStarted, projectRunning, turbo, ...props} = this.props;
         return <ControlsComponent {...props} active={projectRunning} turbo={turbo}
             onGreenFlagClick={this.handleGreenFlagClick} onStopAllClick={this.handleStopAllClick} />;
     }
@@ -87,6 +88,7 @@ class Controls extends React.Component {
 
 Controls.propTypes = {
     activeTabIndex: PropTypes.number,
+    codeInFirstTab: PropTypes.bool,
     isStarted: PropTypes.bool.isRequired,
     projectRunning: PropTypes.bool.isRequired,
     turbo: PropTypes.bool.isRequired,
@@ -95,6 +97,7 @@ Controls.propTypes = {
 
 const mapStateToProps = state => ({
     activeTabIndex: state.scratchGui.editorTab.activeTabIndex,
+    codeInFirstTab: state.scratchGui.paneLayout?.middle?.upper === 'code',
     isStarted: state.scratchGui.vmStatus.running,
     projectRunning: state.scratchGui.vmStatus.running,
     turbo: state.scratchGui.vmStatus.turbo

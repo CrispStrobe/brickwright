@@ -156,6 +156,12 @@ const cowgol = {
     done: ['print("CIRCUIT OK"); print_nl();']
 };
 
+// The Designer paints at 10 Hz and averages LED current over 20 ms.
+// Keep the 20 ms waveform in qualification, and give the gallery demo
+// enough time in each phase for the on and off states to be seen.
+const presentationChecks = (bench, checks, verify, repeat) =>
+    bench === 'pwm' && !verify && !repeat ? [setup(1, 13, 1), setup(6, 13, 25, 3200, 3)] : checks;
+
 const stopLoop = {
     'ack-basic': {open: ['FOR I%=1 TO 60'], close: ['NEXT I%']},
     pascal: {open: ['  for iteration := 1 to 60 do begin'], close: ['  end;']},
@@ -173,7 +179,7 @@ export function emCircuitBenchSource (language, bench, verify = false, repeat = 
     }
     for (const {title, checks} of suites.filter(row => row.id === bench)) {
         lines.push(format.title(title));
-        for (const [service, args, expected, mode] of checks) {
+        for (const [service, args, expected, mode] of presentationChecks(bench, checks, verify, repeat)) {
             if (mode === 'check' && !verify) continue;
             const input = [service, ...args, ...Array(4 - args.length).fill(0)];
             lines.push(...format.lines(input, expected, mode === 'sample' && !verify));
@@ -233,7 +239,7 @@ export function crispBasicBenchSource (bench, verify = false, repeat = false) {
     if (repeat) lines.push('FOR repeatCount%=1 TO 60');
     for (const {title, checks} of suites.filter(row => row.id === bench)) {
         lines.push(`REM ${title}`);
-        for (const [service, args, expected, mode] of checks) {
+        for (const [service, args, expected, mode] of presentationChecks(bench, checks, verify, repeat)) {
             // Invalid raw GPIO raises a BASIC diagnostic. The runtime
             // qualification exercises it independently of the bench lesson.
             if (mode === 'check' && (!verify || service === 3)) continue;

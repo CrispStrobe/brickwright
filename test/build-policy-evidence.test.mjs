@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp, writeFile} from 'node:fs/promises';
+import {mkdtemp, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {spawnSync} from 'node:child_process';
@@ -9,8 +9,9 @@ import {readFileSync} from 'node:fs';
 const ROOT = path.resolve(import.meta.dirname, '..');
 const verifier = path.join(ROOT, 'scripts/verify-build-policy.mjs');
 
-const fixture = async policies => {
+const fixture = async (t, policies) => {
     const directory = await mkdtemp(path.join(tmpdir(), 'bw-policy-'));
+    t.after(() => rm(directory, {recursive: true, force: true}));
     await writeFile(path.join(directory, 'brickwright-build.json'), `${JSON.stringify({
         schema: 2,
         product: 'Brickwright',
@@ -37,10 +38,10 @@ const verify = (directory, expected) => spawnSync(process.execPath, [verifier, d
     encoding: 'utf8'
 });
 
-test('allow and deny artifacts carry matching immutable policy evidence', async () => {
+test('allow and deny artifacts carry matching immutable policy evidence', async t => {
     for (const policy of ['allow', 'deny']) {
         const policies = {remoteExtensions: policy, executableToolchains: policy, machineImages: policy};
-        const result = verify(await fixture(policies), policy);
+        const result = verify(await fixture(t, policies), policy);
         assert.equal(result.status, 0, result.stderr);
         assert.match(result.stdout, new RegExp(`"remoteExtensions":"${policy}"`));
     }
@@ -51,8 +52,8 @@ test('all eight independent capability profiles carry matching artifact evidence
         for (const executableToolchains of ['allow', 'deny']) {
             for (const machineImages of ['allow', 'deny']) {
                 const policies = {remoteExtensions, executableToolchains, machineImages};
-                await t.test(`${remoteExtensions}/${executableToolchains}/${machineImages}`, async () => {
-                    const directory = await fixture(policies);
+                await t.test(`${remoteExtensions}/${executableToolchains}/${machineImages}`, async subtest => {
+                    const directory = await fixture(subtest, policies);
                     const result = spawnSync(process.execPath, [verifier, directory], {
                         encoding: 'utf8',
                         env: {...process.env,
@@ -70,9 +71,9 @@ test('all eight independent capability profiles carry matching artifact evidence
     }
 });
 
-test('the artifact verifier rejects an expected-policy mismatch and missing UI evidence', async () => {
+test('the artifact verifier rejects an expected-policy mismatch and missing UI evidence', async t => {
     const policies = {remoteExtensions: 'allow', executableToolchains: 'allow', machineImages: 'allow'};
-    const directory = await fixture(policies);
+    const directory = await fixture(t, policies);
     const mismatch = verify(directory, 'deny');
     assert.notEqual(mismatch.status, 0);
     assert.match(mismatch.stderr, /compiled remoteExtensions policy is allow, expected deny/);

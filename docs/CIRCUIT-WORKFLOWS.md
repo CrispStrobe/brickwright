@@ -4,6 +4,21 @@ The **Circuit** tab shows both the physical layout and the simulated
 electrical connections. Start with a gallery example, then change one part,
 input, or connection at a time so you can explain what changed.
 
+## Open a wired code example
+
+In **Circuit → Examples**, search for **CrispLib LED PWM** or
+**CrispLib L293D motor**. Open the example and choose a language.
+The chooser shows the Uno used by those fixtures. Open **Code** to
+edit the source and select **Run in Circuit**. The PWM example holds
+each phase long enough to see the LED turn on and off in the board view.
+
+Other programmed examples show a chip selector when they have more
+than one runnable bench. A single-chip example shows its chip at
+confirmation. The gallery’s **Example info** button explains the
+choices before you load a circuit.
+
+[CrispLib language bindings and device guides](https://github.com/CrispStrobe/CrispLib#circuit-peripheral-libraries)
+
 ## Measure a voltage divider
 
 1. In **Circuit → Examples**, search for **Voltage divider**. Open the passive
@@ -32,6 +47,30 @@ On a programmed bench, check the device and profile in **Code**, then check
 the pin or port that feeds the circuit. Look in **Controller** for device
 output and **Debugger** for execution state when the target supports it.
 See the [Code guide](CODE-WORKFLOWS.md) for source and profile switches.
+
+## Restart after a simulation error
+
+When Circuit shows **STOPPED — simulation error**, correct the control setting
+or wiring, then click the green flag. The local simulation restarts at time
+zero with that setting. Start a fresh meter or scope capture after it restarts.
+
+In **An oscillator that switches itself on and off**, the **big bypass** switch
+can cause a solver error. Turn the bypass off and click the green flag to
+restore the steady carrier and quiet earphone. Open **Meissner oscillator with
+comparator quench** to hear a circuit interrupt and restart its carrier.
+[Original oscillator lesson](../overlay/scratch-gui/examples/lab-meissner-squegg/intro.md)
+· [Comparator lesson](../overlay/scratch-gui/examples/lab-meissner-comparator-quench/intro.md)
+## Run a program on the wired Z80 bench
+
+Open a Z80 breadboard example with a port 0 output latch. Use the green flag
+in **Blocks** to compile and run its current green-flag script. In **Code**,
+the green flag and the blue Run button use the selected run profile. For
+Pseudocode on this bench, choose the Z80 ROM profile.
+
+The wired program leaves the selected right pane in place. Switch to
+**Controller** when you need the serial terminal. Returning to **Circuit
+Designer** brings back the board at the zoom and position you were using.
+
 
 ## Capture a waveform you can repeat
 

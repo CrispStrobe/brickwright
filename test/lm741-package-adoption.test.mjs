@@ -14,8 +14,8 @@ const terminals = ['offset_1', 'inn', 'inp', 'vneg', 'offset_5', 'out', 'vpos', 
 
 test('the exact installed packages expose and solve the physical LM741', async () => {
     const pins = JSON.parse(readFileSync(path.join(root, 'vendor-pins.json'), 'utf8'));
-    assert.equal(pins['bw-board'], '324cb67d190b0533f9b4fba7c9c539fe877b22d7');
-    assert.equal(pins['bw-circuit-ui'], '72173f36ccf9fbae62be026fe92834c2a6f8cb69');
+    assert.equal(pins['bw-board'], 'fda9f5d1589c4e955a6492fd4ee61b624eb68a83');
+    assert.equal(pins['bw-circuit-ui'], 'c6bebfa713e9bab904d420b6af9855146b3fc4b8');
 
     const sidecar = JSON.parse(readFileSync(
         path.join(root, 'node_modules/bw-circuit-ui/src/parts-data/lm741.json'), 'utf8'));

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {crispBasicEmTargets} from '../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
+import {circuitGalleryExample} from '../overlay/scratch-gui/src/lib/example-bench.js';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {machinePseudocodeProfileFor} from '../overlay/scratch-gui/src/lib/machine-pseudocode.js';
 
@@ -10,7 +11,7 @@ const read = file => readFileSync(new URL(`../overlay/scratch-gui/src/components
     import.meta.url), 'utf8');
 const importer = read('pseudocode-importer');
 const methods = [
-    'async chooseCodeExample (example, selectedMachine) {',
+    'async chooseCodeExample (example, selectedMachine, circuitRequest) {',
     'replaceCatalogExample (example = null) {',
     'revealCodeExampleOutput (language, source, hasBench = false, hasController = false) {',
     'async loadCatalogExample (ex, deviceOverride, {useAuthoredTarget = false} = {}) {',
@@ -253,9 +254,9 @@ test('a late Circuit gallery confirmation cannot start loading a superseded proj
     const loadExample = codeEditorMethod(source, 'async loadExample (ex, opts) {');
     const earlier = deferred(), later = deferred();
     const dialogs = [earlier, later], retrievals = [];
-    const Gallery = new Function('confirmAsync', 'normalizeDeviceId', 'navigator', 'fetch',
+    const Gallery = new Function('confirmAsync', 'normalizeDeviceId', 'navigator', 'fetch', 'circuitGalleryExample',
         `return class { ${loadExample} };`)(() => dialogs.shift().promise, value => value,
-        {language: 'en'}, url => retrievals.push(url));
+        {language: 'en'}, url => retrievals.push(url), circuitGalleryExample);
     const gallery = new Gallery();
     const old = gallery.loadExample({id: 'old', files: {program: 'old.bw', circuit: 'old.json'}});
     const next = gallery.loadExample({id: 'new', files: {program: 'new.bw', circuit: 'new.json'}});
@@ -272,9 +273,9 @@ test('a late Circuit gallery confirmation cannot start loading a superseded proj
 test('a wired example is cancelled if Code switches routes before Circuit reads its board', async () => {
     const loadExample = codeEditorMethod(read('circuit-tab'), 'async loadExample (ex, opts) {');
     const download = deferred(), waiting = deferred();
-    const Gallery = new Function('confirmAsync', 'normalizeDeviceId', 'navigator', 'fetch',
+    const Gallery = new Function('confirmAsync', 'normalizeDeviceId', 'navigator', 'fetch', 'circuitGalleryExample',
         `return class { ${loadExample} };`)(async () => true, value => value, {language: 'en'},
-        () => { waiting.resolve(); return download.promise; });
+        () => { waiting.resolve(); return download.promise; }, circuitGalleryExample);
     const gallery = new Gallery();
     const changes = [];
     gallery.setState = patch => changes.push(patch);

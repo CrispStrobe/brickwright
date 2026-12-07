@@ -164,7 +164,7 @@ function assertHostedCompileRoutes (src) {
     const callers = [
         'runLibraryProgram = async () =>',
         'async runDirectC ()',
-        'async runCOnZ80 ()',
+        'async runCOnZ80 (eventOrBlocks)',
         'async runSketchOnAvr ()',
         'async flashStm32ViaSwd ()',
         'async deployPicoUf2 ()',
