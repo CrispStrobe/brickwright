@@ -1509,8 +1509,7 @@ class DebugPanel extends React.Component {
         const captureFilesystem = runner.captureXv6Filesystem;
         const writable = typeof runner.sendSerial === 'function';
         const pc = ['i8086', 'i80286', 'i80386'].includes(this.state.kind);
-        if (!raw && (!writable && !ui.serialOutput?.length ||
-            pc && !runner.i8086MediaIo?.serial)) return;
+        if (!raw && !ui.serialOutput?.length && (!writable || (pc && !runner.i8086MediaIo?.serial))) return;
         const sink = new Set();
         const getText = snapshot => {
             const serial = (snapshot.serialOutput || []).join('\n');

@@ -883,10 +883,12 @@ const GUIComponent = props => {
         // Imperative API so a run path need not know the event names.
         window.bwMirrorMachineVideo = payload => start(payload);
         window.bwMirrorMachineTerminal = (session, focus) => {
-            if (session) setCodeDisplay(null);
+            if (session) {
+                setCodeDisplay(null);
+                controllerPanel.setMode('play');
+            }
             setMachineTerminal(session);
             if (focus) {
-                controllerPanel.setMode('play');
                 window.dispatchEvent(new CustomEvent('bw-settings-change',
                     {detail: {key: 'bw-right-pane-hidden', value: '0'}}));
                 window.dispatchEvent(new CustomEvent('bw-settings-change',
