@@ -409,6 +409,7 @@ class DebugPanel extends React.Component {
         const stashedDetail = stashed?.type === 'asm' ? e.asmDetail : e.detail;
         const retained = stashedDetail && stashed?.detail === stashedDetail ? stashed : null;
         const replayPaused = retained?.stoppedAtRunToken !== undefined;
+        const restoringMedia = replayPaused || retained?.attached === true;
         // A stopped replay attaches the image without reopening the original launch request.
         const launchControl = replayPaused ? null : e.detail?.launchControl;
         const completion = replayPaused ? null : e.detail?.bootCompletion;
@@ -586,6 +587,8 @@ class DebugPanel extends React.Component {
                 ...(i8086WiredConfig ? {machineConfig: i8086WiredConfig} : {})} : null, resolve));
         if (!boot.isCurrent()) return cancelLaunch();
         if (this._userFirmware?.blinkOutputOnly) this._userFirmware = null;
+        // Restore the widgets while leaving the selected pane in focus.
+        if (restoringMedia) media.keepCircuitView = true;
         this._bootMedia = media;
         const pending = this.runner();
         const owner = this._runnerPromise;
@@ -670,8 +673,9 @@ class DebugPanel extends React.Component {
                 focusController: nextKind !== 'i8086' && !media.keepCircuitView});
             if (nextKind === 'i8086' && !media.keepCircuitView) this._showPcController();
         }
+        const focusWorksheet = Boolean(worksheet) && !restoringMedia;
         this._mountGuestTerminal(runner, runner.state(),
-            Boolean(worksheet) || (!screen && !media.keepCircuitView), Boolean(worksheet));
+            focusWorksheet || (!screen && !media.keepCircuitView), focusWorksheet);
         // A declared keyboard widget (source:'keyIn') steers the machine: its
         // keys are drained and fed runner.keyIn (design §4.5, the input side of
         // the screen mirror). Only when the machine can actually take keys.
@@ -708,6 +712,7 @@ class DebugPanel extends React.Component {
         }
         if (retained && bootState?.phase !== 'error' && window.__bwPendingMedia === retained && boot.isCurrent()) {
             retained.claimed = true;
+            if (started?.accepted !== false) retained.attached = true;
             if (i8086Hardware) retained.i8086Hardware = {kind: i8086Hardware, board: i8086WiredBoard};
         }
         return true;

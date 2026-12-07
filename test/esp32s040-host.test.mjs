@@ -975,7 +975,7 @@ test('the checked host source connects exact owner, input and live video and rel
     assert.match(panelSource, /data-esp32s040-part/);
 });
 
-function mediaBootFixture () {
+function mediaBootFixture ({video = false, i8086MediaIo = null} = {}) {
     const confirmation = Promise.withResolvers();
     const prompted = deferred();
     const prompts = [];
@@ -993,6 +993,11 @@ function mediaBootFixture () {
     const events = [];
     const images = [];
     const starts = [];
+    const terminalFocus = [];
+    const videoFocus = [];
+    const pcFocus = [];
+    const windowFocus = [];
+    window.bwMirrorMachineVideo = options => videoFocus.push(options.focusController);
     const makePanel = () => {
         const panel = panelHost(Panel);
         panel.props.vm = {runtime: {circuitBoard: board}};
@@ -1000,6 +1005,8 @@ function mediaBootFixture () {
             const image = panel._bootMedia;
             images.push(image);
             const runner = {
+                ...(video ? {video: () => ({})} : {}),
+                i8086MediaIo,
                 start: async options => {
                     starts.push(options);
                     panel.state.runner = runner;
@@ -1013,7 +1020,10 @@ function mediaBootFixture () {
             };
             return runner;
         };
-        panel._mountGuestTerminal = () => {};
+        panel._mountGuestTerminal = (_runner, _ui, preferController, focusOnOpen) =>
+            terminalFocus.push({preferController, focusOnOpen});
+        panel._installPcController = (_runner, options) => pcFocus.push(options.focusController);
+        panel._showPcController = () => windowFocus.push(true);
         return panel;
     };
     const panel = makePanel();
@@ -1024,8 +1034,64 @@ function mediaBootFixture () {
             cancel: () => events.push(`cancel:${name}`)
         }
     }});
-    return {panel, board, config, confirmation, prompted: prompted.promise, events, images, starts, prompts, event, window, makePanel};
+    return {panel, board, config, confirmation, prompted: prompted.promise, events, images, starts, prompts,
+        event, window, makePanel, terminalFocus, videoFocus, pcFocus, windowFocus};
 }
+
+for (const type of ['media', 'asm']) {
+    test(`reopening a loaded ${type} ROM keeps the current pane while mounting its serial widget`, async () => {
+        const f = mediaBootFixture();
+        const event = type === 'asm' ? {detail: {target: 'z80', rom: Uint8Array.of(42)}} : f.event('monitor', 'z80');
+        const deliver = panel => type === 'asm' ? panel._onAsmRomReady(event) : panel._onMediaLoad(event);
+        f.window.__bwPendingMedia = {type, detail: event.detail};
+        await deliver(f.panel);
+        await deliver(f.makePanel());
+        assert.deepEqual(f.terminalFocus.map(item => item.preferController), [true, false]);
+        assert.deepEqual(f.images.map(image => image.keepCircuitView), [false, true]);
+    });
+}
+
+test('reopening a video ROM restores the widget without switching panes', async () => {
+    const f = mediaBootFixture({video: true});
+    const widgets = [{name: 'CRT', source: 'video'}];
+    const event = f.event('video', 'z80', {widgets});
+    f.window.__bwPendingMedia = {type: 'media', detail: event.detail};
+    await f.panel._onMediaLoad(event);
+    f.panel.onStop();
+    await f.makePanel()._onMediaLoad(event);
+
+    const replacement = f.event('another video', 'z80', {widgets});
+    f.window.__bwPendingMedia = {type: 'media', detail: replacement.detail};
+    await f.panel._onMediaLoad(replacement);
+    assert.deepEqual(f.videoFocus, [true, false, true]);
+    assert.deepEqual(f.starts, [{paused: false}, {paused: true}, {paused: false}]);
+});
+
+test('reopening an 8086 display leaves the selected pane in focus', async () => {
+    const f = mediaBootFixture({video: true, i8086MediaIo: {display: 'cga'}});
+    const event = f.event();
+    f.window.__bwPendingMedia = {type: 'media', detail: event.detail};
+    const load = f.panel._onMediaLoad(event);
+    await f.prompted;
+    f.confirmation.resolve(false);
+    await load;
+    await f.makePanel()._onMediaLoad(event);
+    assert.deepEqual(f.videoFocus, [false, false]);
+    assert.deepEqual(f.pcFocus, [true, false]);
+    assert.equal(f.windowFocus.length, 1);
+});
+
+test('a fresh ROM with Circuit view requested keeps the current pane', async () => {
+    const f = mediaBootFixture({video: true});
+    const event = f.event('video', 'z80', {
+        keepCircuitView: true,
+        widgets: [{name: 'CRT', source: 'video'}]
+    });
+    f.window.__bwPendingMedia = {type: 'media', detail: event.detail};
+    await f.panel._onMediaLoad(event);
+    assert.deepEqual(f.videoFocus, [false]);
+    assert.deepEqual(f.terminalFocus, [{preferController: false, focusOnOpen: false}]);
+});
 
 for (const type of ['media', 'asm']) {
     for (const hardware of ['wired', 'virtual']) {
