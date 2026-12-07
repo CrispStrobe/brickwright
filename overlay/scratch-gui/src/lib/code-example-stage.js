@@ -3,7 +3,7 @@
 import {buttonLed, dcMotor, dcMotorPwm} from './code-example-crisplib-gpio.js';
 import {circuitBudgetSource, circuitStopChecks, crispBasicBenchSource, emCircuitBenchSource, peripheralFixtures} from './code-example-crisplib-bench.js';
 import {crispLibCircuitAvailability} from './code-example-crisplib-board.js';
-import {basicEmLessons, basicSdlLessons, extraBasicConsoleLessons} from './code-example-crispbasic.js';
+import {basicEmLessons, basicSdlLessons, basicStc89Lessons, extraBasicConsoleLessons} from './code-example-crispbasic.js';
 import {crispBasicConsoleTargets, crispBasicConsoleLabel, crispBasicConsoleRoute} from './crispbasic-compiler.js';
 import {MICROBIT_BASIC_SOURCE_PROFILE} from './bw-debug/microbit-basic-firmware.js';
 
@@ -257,6 +257,8 @@ export const codeExampleStage = [
                 id: `basic-crispbasic-${target}-${lesson.id}`, profile: `crispbasic-${target}`,
                 routes: [`crispbasic-${target}`]
             }))),
+    ...basicStc89Lessons.map(lesson => entry(lesson, 'basic', lesson.basic, 'stc89c52rc', 'simulator',
+        {profile: 'bbc-c89'})),
     ...basicSdlLessons.map(lesson => entry(lesson, 'basic',
         numbered(lesson.basic + '\nEND'), null, 'stage',
         {profile: 'crispbasic-sdl'})),
