@@ -370,3 +370,41 @@ test('Spectrum Controller saves .z80 bytes and retires a pending export on machi
             assert.equal(downloads.length, 1);
         } finally { await act(async () => renderer?.unmount()); }
     }));
+
+test('Spectrum Controller skips native sharing when the machine changes during snapshot staging',
+    async () => withConsole(async MachineConsole => {
+        const commands = [];
+        let startWrite;
+        let finishWrite;
+        const writeStarted = new Promise(resolve => { startWrite = resolve; });
+        const pendingWrite = new Promise(resolve => { finishWrite = resolve; });
+        window.__TAURI__ = {core: {invoke: async method => {
+            commands.push(method);
+            if (method === 'write_temp_project') {
+                startWrite();
+                return pendingWrite;
+            }
+            return false;
+        }}};
+
+        let renderer;
+        try {
+            await act(async () => {
+                renderer = create(React.createElement(MachineConsole, {
+                    widget, locale: 'en', captureSpectrumSnapshot: () => Uint8Array.of(3, 5, 8)
+                }));
+            });
+            const save = renderer.root.findAllByType('button').find(button => button.props.children === 'Save snapshot');
+            let request;
+            await act(async () => {
+                request = save.props.onClick();
+                await writeStarted;
+            });
+            await act(async () => { renderer.update(React.createElement(MachineConsole, {widget})); });
+            await act(async () => {
+                finishWrite('/tmp/mock-export');
+                await request;
+            });
+            assert.deepEqual(commands, ['is_mobile', 'write_temp_project']);
+        } finally { await act(async () => renderer?.unmount()); }
+    }));

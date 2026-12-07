@@ -190,7 +190,7 @@ export default function MachineConsole({widget, keyIn, serialIn, mouseIn, keyboa
                     const bytes = await captureSpectrumSnapshot();
                     if (isCurrent()) {
                         await downloadBlob('spectrum-session.z80', new Blob([bytes], {type: 'application/octet-stream'}),
-                            {allowBrowserShare: false});
+                            {allowBrowserShare: false, isCurrent});
                     }
                 }) : (captureDisk || cpmDrive || captureFloppy) && (() => runExport(async isCurrent => {
                     if (cpmDrive) return saveDiskImage('cpm-drive-a.img', cpmDrive.capture(), isCurrent);
