@@ -67,10 +67,11 @@ test('the Debug pane: a green flag starts the runner only when it is the run\'s 
     const importEnd = raw.indexOf("debug-runner.js');", importAt);
     assert.ok(importAt > 0 && importEnd > importAt, 'onGreenFlag no longer imports the runner module');
     const body = raw.slice(0, importAt) + 'await __import();' + raw.slice(importEnd + "debug-runner.js');".length);
-    const run = async ({kind, device, bootMedia = null, userFirmware = null, stopDuringImport = false}) => {
+    const run = async ({kind, device, bootMedia = null, userFirmware = null,
+        stopDuringImport = false, newerFlagDuringImport = false}) => {
         const calls = [];
         const self = {
-            props: {vm: {runtime: {stc: {device}}}}, state: {kind},
+            props: {vm: {runtime: {stc: {device}}}, runToken: 1}, state: {kind},
             _bootMedia: bootMedia, _userFirmware: userFirmware,
             onStop: () => calls.push('stop'), onStart: () => calls.push('start')
         };
@@ -79,6 +80,7 @@ test('the Debug pane: a green flag starts the runner only when it is the run\'s 
         const fn = new Function('__import', `return (async function () {${body}}).call(this);`);
         await fn.call(self, async () => {
             if (stopDuringImport) self._stopGeneration = 1;
+            if (newerFlagDuringImport) self.props = {...self.props, runToken: 2};
             return {runnerCompilesProjectBlocks, selectDebugTargetKind};
         });
         return calls;
@@ -89,6 +91,8 @@ test('the Debug pane: a green flag starts the runner only when it is the run\'s 
     assert.deepEqual(await run({kind: 'i8086', device: 'i8086', bootMedia: {name: 'dos'}}), ['start']);
     assert.deepEqual(await run({kind: 'i8086', device: 'i8086', bootMedia: {name: 'dos'}, stopDuringImport: true}),
         [], 'Stop wins over a green flag waiting on the debugger chunk');
+    assert.deepEqual(await run({kind: 'z80', device: 'z80', newerFlagDuringImport: true}),
+        [], 'a newer flag supersedes one waiting on the debugger chunk');
     assert.deepEqual(await run({kind: 'emulator', device: 'STC12C5A60S2', userFirmware: {name: 'a.hex'}}), ['start'], 'loaded firmware still starts');
 });
 
