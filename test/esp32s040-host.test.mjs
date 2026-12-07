@@ -1051,6 +1051,16 @@ for (const type of ['media', 'asm']) {
     });
 }
 
+test('reopening a RISC-V image preserves the selected pane and its serial widget', async () => {
+    const f = mediaBootFixture();
+    const event = {detail: {format: 'riscv', target: 'riscv32', image: {entry: 0}}};
+    f.window.__bwPendingMedia = {type: 'asm', detail: event.detail};
+    await f.panel._onAsmRomReady(event);
+    await f.makePanel()._onAsmRomReady(event);
+    assert.deepEqual(f.terminalFocus.map(item => item.preferController), [true, false]);
+    assert.deepEqual(f.images.map(image => image.riscvImage), [event.detail.image, event.detail.image]);
+});
+
 test('reopening a video ROM restores the widget without switching panes', async () => {
     const f = mediaBootFixture({video: true});
     const widgets = [{name: 'CRT', source: 'video'}];
