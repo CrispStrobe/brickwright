@@ -19,7 +19,6 @@ import {Icon, Popup, toolStyles} from './sim-lab-toolbar.jsx';
 import ScrollRow from './toolbar-scroll-row.jsx';
 import {codeExportMenuScopes, toolbarActionApplies} from '../../lib/code-toolbar-actions.js';
 import {notifyEditorMenuActions, registerEditorMenuActions} from '../../lib/editor-menu-actions.js';
-import {CARDIAC_WORKSPACE_KEY} from '../../lib/cardiac-project.js';
 import {hasCardiacFace} from '../../lib/controller-machine-faces.js';
 import {CARDIAC_WORKSPACE_KEY, createCardiacWorkspace, serializeCardiacWorkspace}
     from '../../lib/cardiac-project.js';
@@ -5659,11 +5658,11 @@ ${pseudo}`;
         const runtime = this.props.vm?.runtime;
         const board = runtime?.circuitBoard;
         const model = runtime?.circuitModel;
-        if (!model || !board?.getParts?.().some(part => part.kind === kind)) return null;
+        if (!model || !board || (kind && !board.getParts?.().some(part => part.kind === kind))) return null;
         const parts = board.parts;
         const nets = board.getNets?.();
-        return {board, model, check: () => {
-            if (runtime === this.props.vm?.runtime && runtime.circuitBoard === board &&
+        return {board, model, check: (expectedBoard = board) => {
+            if (board === expectedBoard && runtime === this.props.vm?.runtime && runtime.circuitBoard === board &&
                 runtime.circuitModel === model && board.parts === parts && board.getNets?.() === nets) return;
             throw new Error(pickLocale(this.props.locale) === 'de' ?
                 'Die Schaltung hat sich geändert. Starte das Programm erneut.' :
@@ -5719,10 +5718,12 @@ ${pseudo}`;
         const build = this.beginCodeBuild(() => this.state.buffers.asm);
         if (!build) return;
         const vm = this.props?.vm;
+        const clickedCircuit = family ? this.captureWiredCodeCircuit() : null;
         if (family && !chosenMachine) {
             this.setState({busy: true});
             try {
                 active = await this.activeBlinkMachine(family);
+                clickedCircuit?.check();
             } catch (error) {
                 if (build.finish()) this.setState({busy: false, status: this.L.stError(error.message)});
                 return;
@@ -5752,6 +5753,7 @@ ${pseudo}`;
         }
         const device = machine?.device || this._asmDevice();
         const target = asmTargetForDevice(device);
+        const wired6502Circuit = !machine && target === 'eater6502' ? this.captureWiredCodeCircuit('w65c02') : null;
         const route = asmRouteFor(device);
         const routeName = route === 'local' ? this.L.asmRouteLocal : this.L.asmRouteHosted;
         if (route === 'hosted' && !remoteToolchainsAllowed()) {
@@ -5800,14 +5802,19 @@ ${pseudo}`;
         }
         const bench = asmBenchLabel(out.target);
         let asmBlink = null;
+        let blinkCircuit;
         if (machine) {
             try {
+                clickedCircuit?.check();
                 const board = active?.board || (machine.circuit ? await this.prepareBlinkCircuit(machine, build.current) : null);
                 if (!build.current()) { build.finish(); return; }
+                blinkCircuit = active?.board ? clickedCircuit : board && this.captureWiredCodeCircuit();
+                blinkCircuit?.check(board);
                 const needsMap = machine.family === '6502' || machine.family === 'z80';
                 const config = active?.config || (board && needsMap
                     ? await this.blinkCircuitConfig(machine.family, this.props.vm.runtime.circuitModel) : null);
                 if (!build.current()) { build.finish(); return; }
+                blinkCircuit?.check(board);
                 if (board && needsMap && !config) throw new Error('The example circuit does not have the required output port');
                 asmBlink = {id: machine.id, device, label: machine.label.split(' · ')[1],
                     led: active ? active.led : machine.led, board, config};
@@ -5819,7 +5826,7 @@ ${pseudo}`;
         let wired6502;
         if (!asmBlink && out.target === 'eater6502') {
             try {
-                wired6502 = await this.wired6502FirmwareRoute();
+                wired6502 = await this.wired6502FirmwareRoute(wired6502Circuit);
             } catch (error) {
                 if (build.finish()) this.setState({busy: false, status: this.L.stError(error.message)});
                 return;
@@ -5830,8 +5837,14 @@ ${pseudo}`;
             await new Promise(resolve => this.setState(state => ({
                 buffers: {...state.buffers, asm: source}, asmRunDevice: device
             }), resolve));
-            if (this._unmounted || this.props?.vm !== vm || this.state.lang !== 'asm' ||
+            if (this._unmounted || this._codeBuild || this.props?.vm !== vm || this.state.lang !== 'asm' ||
                 this.state.buffers.asm !== source || this._asmDevice() !== device) return;
+            try {
+                blinkCircuit?.check();
+            } catch (error) {
+                this.setState({busy: false, status: this.L.stError(error.message)});
+                return;
+            }
         }
         if (machine?.family === '8051') {
             this.deliverAssembly({format: 'firmware', kind: 'emulator',

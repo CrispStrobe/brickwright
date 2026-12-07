@@ -53,6 +53,7 @@ const signatures = [
     'runTclOnRiscv () {',
     'async z80SourceDebugInfo (out, rom, editorSource, lang = \'c\', origin = 0) {',
     'captureWiredCodeCircuit (kind) {',
+    "async wired6502FirmwareRoute (circuit = this.captureWiredCodeCircuit('w65c02')) {",
     'async runCOnZ80 (eventOrBlocks) {',
     'async runSketchOnAvr () {'
 ];
@@ -123,7 +124,7 @@ function fixture ({device = 'arduboy', code = sketch, dock = 'arduboy', lang = '
         runCZ80Refused: String, runCZ80Unavailable: String, runSketchBuilding: 'Building sketch',
         runSketchBuiltArduboy: () => 'Running Arduboy', runSketchRefused: String, runSketchUnavailable: String,
         runC8086Building: 'Building 8086', runC8086Built: () => 'Built 8086', runC8086Refused: String, runC8086Failed: String,
-        asmAssembling: () => 'Assembling', asmSourceError: (_route, detail) => detail, asmTransportError: (_route, detail) => detail,
+        asmAssembling: () => 'Assembling', asmBuiltBench: () => 'Built assembly', asmSourceError: (_route, detail) => detail, asmTransportError: (_route, detail) => detail,
         basic8086Building: 'Building 8086 BASIC', basicRealDosBuilding: 'Building DOS BASIC', basicUbasicRunning: 'Running uBASIC',
         basic8086Refused: String, basic8086Failed: String, basicUbasicFailed: String,
         runCRiscvBuilding: 'Building RISC-V', runCRiscvBuilt: () => 'Built RISC-V', runCRiscvRefused: String, runCRiscvUnavailable: String};
@@ -956,6 +957,46 @@ for (const stage of ['board lookup', 'assembly', 'circuit load']) {
         assert.equal(f.window.__bwPendingMedia, undefined);
         assert.equal(f.editor.state.busy, true);
         assert.equal(f.editor.state.status, 'new work');
+    });
+}
+
+for (const [mode, device, family, kind] of [
+    ['plain assembly', 'eater6502', null, 'w65c02'],
+    ['current Blink circuit', 'z80', 'z80', 'z80'],
+    ['fresh Blink circuit', 'z80', 'z80', 'z80']
+]) {
+    test(`replacing the board during ${mode} prevents ASM firmware delivery`, async () => {
+        const entered = Promise.withResolvers(), pending = Promise.withResolvers();
+        const machine = {id: 'blink', device, family, circuit: 'bench.json', label: 'Bench · Blink'};
+        const {editor, vm, window} = fixture({device, code: 'nop', lang: 'asm', asmFamily: family,
+            compile: () => {
+                if (mode === 'fresh Blink circuit') return {...finished.i8086, target: device};
+                entered.resolve();
+                return pending.promise;
+            }});
+        const board = () => ({getParts: () => [{kind}]});
+        const original = board();
+        vm.runtime.circuitBoard = original;
+        vm.runtime.circuitModel = {};
+        const config = {regions: [], ports: [], chips: []};
+        editor.activeBlinkMachine = async () => ({machine, board: original, config});
+        editor.prepareBlinkCircuit = async () => original;
+        editor.blinkCircuitConfig = async () => {
+            if (mode !== 'fresh Blink circuit') return config;
+            entered.resolve();
+            return pending.promise;
+        };
+
+        const run = editor.assembleAndRun(mode === 'fresh Blink circuit' ? machine : undefined);
+        await entered.promise;
+        vm.runtime.circuitBoard = board();
+        vm.runtime.circuitModel = {};
+        pending.resolve(mode === 'fresh Blink circuit' ? config : {...finished.i8086, target: device});
+        await run;
+        window.__bwPendingMedia?.detail.bootCompletion?.cancel();
+        assert.equal(window.__bwPendingMedia, undefined);
+        assert.equal(editor.state.busy, false);
+        assert.equal(editor.state.status, 'The circuit changed. Run the program again.');
     });
 }
 
