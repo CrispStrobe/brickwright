@@ -138,13 +138,12 @@ points to a checkout of CrispLib.
 ### Native L293D firmware
 
 [The firmware replay](../scripts/verify-crisplib-motor-firmware.mjs) connects
-each CPU simulator to a solved L293D and a DC motor. All seven images
+each CPU simulator to a solved L293D and a DC motor. All eleven images
 cold-booted twice. Each moved the shaft in both directions, dropped EN
 before direction changes, braked, and coasted to finish. Measured EN
-high was 3.3 V on Pico and 5 V on Uno, Z80 and Eater. Pico and Z80 active
-intervals were within 1 ms of 200, 220 and 80 ms. CrispBASIC Uno measured 203.29,
-224.58 and 83.25 ms with compiled BASIC procedure overhead, within its
-6 ms budget.
+high was 3.3 V on Pico and 5 V on Uno, Z80 and Eater. Pico active
+intervals were within 1 ms of 200, 220 and 80 ms. CrispBASIC Uno measured
+203.29, 224.58 and 83.25 ms within its 6 ms budget.
 
 | Firmware | Compiler and hardware map | Executed image SHA-256 |
 | --- | --- | --- |
@@ -154,19 +153,44 @@ intervals were within 1 ms of 200, 220 and 80 ms. CrispBASIC Uno measured 203.29
 | Eater 65C02 ROM, Cowgol | Same Cowgol revision, ca65/ld65 2.18 and 64tass 1.60.3243 produced byte-identical ROMs, 1 MHz, W65C22 at $6000 with PB2/PB1/PB0 | `1ef20e5ac2e098582f77a310ea8a2c1463277c79da476c1c94b0a83795df0688` |
 | Uno Intel HEX, CrispBASIC | Brickwright vendor pin `67ebae21a1a1a8ed0cd62f4a71de6ccc9e2fc58a`, AVR GCC 14.4.0, ATmega328P at 16 MHz, D9/D4/D5 | `159b0dcf6e49524c80c98f283d152b594d8b7b7396c85dc1ebd87651da7bb26e` |
 | Uno Intel HEX, Cowgol | Same Cowgol revision, AVR GCC 14.4.0, ATmega328P at 16 MHz, D9/D4/D5 | `5726e0b85642d1938059978640b930052a60a31b06d444a6462235b94136bbbb` |
-| Z80 CP/M .COM, ACK Pascal | ACK i80 C and assembly port, 7.3728 MHz, 74HC374 at port 0x40 with Q2/Q1/Q0 | `9087ba3f8cd63fd719457b78341310db38e994eed2f64ec2452fa88a8e511923` |
 
 The Eater active intervals measured 201.61, 221.60 and 81.63 ms, within
 the 2 ms budget. With the VIA timer flag held low, the exact same ROM
 returned the motor to coast after 11.66 ms and printed `MOTOR ERROR`.
 The Pico SRAM image reached the Cowgol completion mailbox with status 0
 and halted. The Cowgol Uno active intervals measured 200.15, 220.17 and
-80.08 ms. All three Cowgol runs used bw-board
+80.08 ms. The three Cowgol builds above used bw-board
 `3fd7c9a918099c248bb7dd34a08b33c097ec34c4`.
 
 The Uno CrispBASIC image uses 31,058 bytes of flash and 454 bytes of
 static SRAM. The Uno Cowgol image uses 3,042 bytes of flash and 803 bytes
 of static SRAM, including its 512-byte allocation arena.
 The simulator measurements apply to these firmware images and wiring.
+
+#### Z80/CP/M L293D in all five languages
+
+All five native `.COM` images ran at 7.3728 MHz on bw-board
+`3fd7c9a918099c248bb7dd34a08b33c097ec34c4`. Writes to port `0x40`
+drive the 74HC374 with Q2/Q1/Q0 wired to EN1/IN1/IN2. The replay runs
+the guest CPU and uses bw-board's CP/M BDOS shim for console calls.
+
+| Consumer | Forward / reverse / brake (ms) | COM bytes | Executed image SHA-256 |
+| --- | --- | ---: | --- |
+| ACK EM BASIC | 200.96 / 220.94 / 81.05 | 21,615 | `adb04106baf32dec0f9feb000eaec0f839dd4a2e1602b7e8d6f4965363fdad5d` |
+| CrispBASIC | 202.36 / 222.35 / 82.45 | 8,984 | `0b0a1d2635a5d945006aad8ebfcf91b47b7b7cb2bcf211ddd92663a54b8dd079` |
+| CrispLogo | 213.36 / 233.28 / 93.39 | 19,827 | `50322463fa218312e2ce2ef84f99be84d7daee11f8bb3915c9b7e9954ae96ebd` |
+| Cowgol | 199.83 / 219.80 / 79.99 | 404 | `0f859fc99f3ab3133cf5e800562607ba7cdb84b2f5c82af3957b8d56f6927fc1` |
+| ACK Pascal | 200.07 / 220.06 / 80.17 | 5,908 | `df7ac67405fa7fecdcfbce8c556b5a336a0e325b9f169ab77ff65f4f6d935f6f` |
+
+The active intervals include execution between the board wait and the next
+motor command. Compact Logo added about 13.4 ms per phase on this profile.
+CrispBASIC's compact route also passed a replay that rejected over-range
+service and command words and an invalid pin tuple before driving the motor.
+
+ACK `3ee81e227289c6e4bb290af3d4a0fd657cbfb395` built the four ACK-linked
+images using CrispBASIC `bc0f11ed0eb31c93cc2da11ea06e385086bf2a3c` and
+CrispLogo `dec2508e6e8c3096f70c847ed3d27351fb697e4a` for their C sources.
+Cowgol used `c69bbcdffc776fb4924b1376be0db63954630ae0` and its native Z80
+backend and assembler.
 
 [Board-specific build commands and remaining routes](https://github.com/CrispStrobe/CrispLib/blob/main/docs/circuit-platforms.md)
