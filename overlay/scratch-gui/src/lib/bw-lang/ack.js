@@ -42,6 +42,8 @@ export const ACK_PLATFORMS = Object.freeze({
     z80bench: {device: 'z80', cpu: 'i8080', abi: 'z80bench', label: 'Z80 bench ROM', format: 'bin', execution: 'Native ROM'},
     eater65c02: {device: 'eater6502', label: 'Eater 65C02 VIA console', format: 'rom',
         maxBytes: 0x8000, execution: '65C02 ROM · VIA serial', languages: ['c', 'pascal'], requiresMachine: true},
+    z80native: {device: 'z80', cpu: 'z80', label: 'Z80 bench ROM (Z80)', format: 'bin',
+        maxBytes: 0x8000, execution: 'Native Z80 ROM', languages: ['c', 'pascal', 'modula2']},
     ...Object.fromEntries(emTargets.map(platform => [platform, {
         device: null, label: `${platform.toUpperCase()} console`, format: 'out', maxBytes: ACK_EM_MAX_IMAGE_BYTES,
         execution: 'ACK EM interpreter with floating point',
@@ -106,7 +108,7 @@ export const ackArtifactFormat = route => route.exportOnly ? route.format : ACK_
 
 export const ackActionPrefix = (route, device) => {
     if (!device) return `bw-ack-in-app-${route.platform}`;
-    return ['pc86', 'z80bench', 'eater65c02'].includes(route.platform) ? `bw-ack-${route.platform}` : 'bw-ack';
+    return ['pc86', 'z80bench', 'eater65c02', 'z80native'].includes(route.platform) ? `bw-ack-${route.platform}` : 'bw-ack';
 };
 
 const ackRoutesFor = (lang, device = null) => {

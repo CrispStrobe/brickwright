@@ -323,6 +323,8 @@ export default [
     ...codeExampleZ80C.filter(example => example.routes.includes('ack:z80bench')).flatMap(example =>
         routedExamples(example.id, example.title, 'c', example.source, ['z80bench']).filter(variant => !variant.machine)),
     ...ackClassicConsoleLessons.flatMap(({id, title, programs}) => Object.entries(programs)
+        .flatMap(([language, source]) => routedExamples(id, title, language, source, ['z80native']))),
+    ...ackClassicConsoleLessons.flatMap(({id, title, programs}) => Object.entries(programs)
         .filter(([language]) => language !== 'c')
         .flatMap(([language, source]) => routedExamples(id, title, language, source, ['z80bench']))),
     ...ackClassicConsoleLessons.flatMap(({id, title, programs}) => Object.entries(programs).flatMap(([language, source]) =>
