@@ -92,6 +92,7 @@ const T = {
         runTaliRecoveryWired: 'Run worksheet on circuit',
         local386: 'Local 386 media',
         localDos: 'Boot a local DOSBox HDD',
+        invalidLocalConf: 'Expected a DOSBox configuration with a [dosbox], [cpu], or [autoexec] section.',
         readingLocalConf: 'Reading configuration…', unreadableLocalConf: 'Configuration unreadable',
         localDosInfo: 'Select a raw hard-disk image. An optional DOSBox configuration supplies the 386 CPU and disk geometry. Its imgmount filename must match the image.',
         localPackage: 'Local DOS package (STORED ZIP)',
@@ -175,6 +176,7 @@ const T = {
         runTaliRecoveryWired: 'Übungsblatt auf Schaltung starten',
         local386: 'Lokale 386-Medien',
         localDos: 'Lokales DOSBox-Festplattenabbild starten',
+        invalidLocalConf: 'Erwartet wird eine DOSBox-Konfiguration mit einem Abschnitt [dosbox], [cpu] oder [autoexec].',
         readingLocalConf: 'Konfiguration wird gelesen…', unreadableLocalConf: 'Konfiguration nicht lesbar',
         localDosInfo: 'Wähle ein Rohabbild der Festplatte. Eine optionale DOSBox-Konfiguration legt die 386-CPU und die Geometrie fest. Der Dateiname im imgmount-Befehl muss zum Abbild passen.',
         localPackage: 'Lokales DOS-Paket (unkomprimiertes ZIP)',
@@ -221,6 +223,7 @@ const T = {
     }
 };
 const tr = makeT(T);
+const DOSBOX_PROFILE_HEADER = /^[^\S\r\n]*\[(?:dosbox|cpu|autoexec)\][^\S\r\n]*(?:[;#][^\r\n]*)?$/im;
 
 const modeBadge = m => (m === 'wired' ? '🔌 wired' : m === 'auto' ? '◐ auto' : '⚙ functional');
 
@@ -428,7 +431,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
         invalidateDosPackage();
         try {
             if (!localDisk) throw new Error('select a raw hard-disk image first');
-            const confText = /\[(dosbox|cpu|autoexec)\]/i.test(text) ? text : '';
+            const confText = DOSBOX_PROFILE_HEADER.test(text) ? text : '';
             const cfg = localDosboxMachine({confText,
                 fileName: localDisk.name, byteLength: localDisk.size,
                 nativeBlocks: localNativeBlocks});
@@ -714,7 +717,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                 const manifest = await readMediaManifest(url, {signal});
                 signal.throwIfAborted();
                 cfg = fromMediaManifest(manifest, {source: url.href, baseUrl: new URL('.', url).href});
-            } else if (/\[(dosbox|cpu|autoexec)\]/i.test(src)) {
+            } else if (DOSBOX_PROFILE_HEADER.test(src)) {
                 cfg = fromDosboxConf(src);
             } else {
                 const obj = JSON.parse(src);
@@ -746,6 +749,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
             try {
                 const config = await file.text();
                 signal.throwIfAborted();
+                if (!DOSBOX_PROFILE_HEADER.test(config)) throw new Error(t('invalidLocalConf'));
                 setText(config);
             } catch (error) {
                 if (!signal.aborted) input.value = '';
