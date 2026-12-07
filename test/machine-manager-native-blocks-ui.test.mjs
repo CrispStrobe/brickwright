@@ -1267,6 +1267,48 @@ test('opening a Circuit example cancels the lesson still booting in Machines', a
     }
 });
 
+test('the AT BIOS launch supersedes a pending DOS package read', async () => {
+    const MachineManager = await loadManager();
+    const archive = Promise.withResolvers();
+    const bios = Promise.withResolvers();
+    const starts = [];
+    let closes = 0;
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store: createMemoryMachineStore(), preferredMachine: 'i80386', locale: 'en',
+            onRun: async (_config, {signal}) => {
+                starts.push(signal);
+                await bios.promise;
+                return !signal.aborted;
+            },
+            onClose: () => { closes++; }
+        }));
+    });
+    const control = id => renderer.root.findByProps({'data-testid': `bw-mm-${id}`});
+    let packageRun;
+    let biosRun;
+    const startPackage = () => act(() => { packageRun = control('dos-package-run').props.onClick(); });
+    const startBios = () => act(() => { biosRun = control('at-bios-run').props.onClick(); });
+    try {
+        const file = {name: 'disk.zip', size: 22, arrayBuffer: () => archive.promise};
+        act(() => control('dos-package').props.onChange({target: {files: [file]}}));
+        startPackage();
+        startBios();
+        await act(async () => { archive.resolve(new ArrayBuffer(file.size)); await packageRun; });
+        assert.equal(control('dos-package-run').props.disabled, false);
+        assert.match(control('status').props.children, /cancelled by another action/);
+        assert.equal(starts[0].aborted, false);
+        await act(async () => { bios.resolve(); await biosRun; });
+        assert.equal(closes, 1);
+        assert.equal(starts.length, 1);
+    } finally {
+        renderer.unmount();
+        archive.resolve(new ArrayBuffer(22));
+        bios.resolve();
+    }
+});
+
 test('a DOS package and Start 386 cancel each other when taking over Machines', async () => {
     const MachineManager = await loadManager();
     const {default: JSZip} = await import('jszip');

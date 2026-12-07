@@ -416,6 +416,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
         onClose?.();
     };
     const runLocal = async () => {
+        invalidateDosPackage();
         try {
             if (!localDisk) throw new Error('select a raw hard-disk image first');
             const confText = /\[(dosbox|cpu|autoexec)\]/i.test(text) ? text : '';
