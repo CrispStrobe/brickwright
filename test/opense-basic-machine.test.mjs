@@ -182,9 +182,12 @@ test('OpenSE BASIC rejects a malformed TAP before the Machines launch can mount 
         [[...validBlock, 1, 0, 0xff], /block 2.*length/],
         [[...validBlock, 3, 0, 0xff, 0x42, 0], /block 2.*checksum/]
     ]) {
-        await assert.rejects(readOpenSeMedia(candidate, [
+        const {config, fetcher} = await readOpenSeMedia(candidate, [
             romFile, asFile(Uint8Array.from(bytes), 'broken.tap')
-        ]), reason);
+        ]);
+        await assert.rejects(runMachineConfig(config, {
+            fetcher, dispatch: () => assert.fail('invalid tape launched')
+        }), reason);
     }
 
     const tape = Uint8Array.from([...validBlock, ...validBlock]);
@@ -202,9 +205,12 @@ test('OpenSE BASIC rejects broken or unsupported TZX data before mounting a tape
         ['bad-checksum.TZX', [...tzxHeader, ...tzxData.slice(0, -1), 0], /invalid TZX data block checksum/i],
         ['wrong-format.tzx', [3, 0, 0xff, 0x42, 0xbd], /not a TZX file/i]
     ]) {
-        await assert.rejects(readOpenSeMedia(candidate, [
+        const {config, fetcher} = await readOpenSeMedia(candidate, [
             romFile, asFile(Uint8Array.from(bytes), file)
-        ]), reason);
+        ]);
+        await assert.rejects(runMachineConfig(config, {
+            fetcher, dispatch: () => assert.fail('invalid tape launched')
+        }), reason);
     }
 
     const tape = Uint8Array.of(...tzxHeader, ...tzxData);

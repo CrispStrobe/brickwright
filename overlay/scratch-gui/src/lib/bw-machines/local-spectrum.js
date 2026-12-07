@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {newMachineConfig} from './machine-config.js';
-import {spectrumSnapshotSuffix, validateSpectrumTape} from './spectrum-file-input.js';
+import {spectrumMediaSuffix} from './spectrum-file-input.js';
 
 const romSize = 0x4000;
 const romInput = (machine, slot, label) => ({
@@ -46,8 +46,7 @@ export async function readLocalSpectrum(item, selectedFiles, signal) {
         if (!input.required && (!bytes.length || bytes.length !== file.size)) {
             throw new Error(`Choose a non-empty Spectrum ${input.slot} file.`);
         }
-        if (input.slot === 'tape') validateSpectrumTape(bytes, file.name);
-        const suffix = input.slot === 'snapshot' ? spectrumSnapshotSuffix(file.name) : '';
+        const suffix = input.required ? '' : spectrumMediaSuffix(input.slot, file.name);
         const url = `local-media:spectrum.${input.slot}${suffix}`;
         slots[input.slot] = {url};
         images.set(url, bytes);

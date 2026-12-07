@@ -2,6 +2,7 @@
 import {parseTzx} from 'bw-board/zx-tzx.js';
 
 export function validateSpectrumTape (tape, filename) {
+    if (!tape.length) throw new Error('Choose a non-empty Spectrum tape file.');
     if (/\.tzx$/i.test(filename) || String.fromCharCode(...tape.subarray(0, 7)) === 'ZXTape!') {
         parseTzx(tape, {standardOnly: true});
         return;
@@ -21,8 +22,9 @@ export function validateSpectrumTape (tape, filename) {
     }
 }
 
-export function spectrumSnapshotSuffix (filename) {
-    return filename?.match(/\.(sna|z80)$/i)?.[0].toLowerCase() || '';
+export function spectrumMediaSuffix (slot, filename) {
+    const extension = slot === 'tape' ? /\.(tap|tzx)$/i : /\.(sna|z80)$/i;
+    return filename?.match(extension)?.[0].toLowerCase() || '';
 }
 
 export async function validateSpectrumSnapshot (bytes, format, machine, signal) {

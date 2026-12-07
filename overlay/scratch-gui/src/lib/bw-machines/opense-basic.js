@@ -2,7 +2,7 @@
 import {defaultImageFetcher, sha256Hex} from './activate.js';
 import {remoteMachineImagesAllowed} from '../distribution-policy.js';
 import {newMachineConfig} from './machine-config.js';
-import {spectrumSnapshotSuffix, validateSpectrumTape} from './spectrum-file-input.js';
+import {spectrumMediaSuffix} from './spectrum-file-input.js';
 
 const romSize = 0x4000;
 const romUrl = 'local-media:opense.rom';
@@ -30,8 +30,7 @@ export async function readOpenSeMedia ({title, localRom}, [romFile, tapeFile, sn
         if (!bytes.length || bytes.length !== file.size) {
             throw new Error(`Choose a non-empty Spectrum ${slot} file.`);
         }
-        if (slot === 'tape') validateSpectrumTape(bytes, file.name);
-        const suffix = slot === 'snapshot' ? spectrumSnapshotSuffix(file.name) : '';
+        const suffix = spectrumMediaSuffix(slot, file.name);
         const url = `local-media:opense.${slot}${suffix}`;
         files.set(url, bytes);
         slots[slot] = {url};

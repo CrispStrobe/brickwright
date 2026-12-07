@@ -100,3 +100,36 @@ test('imported Spectrum snapshots are checked before dispatching a boot', async 
     assert.equal(dispatches.length, 2);
     assert.equal(dispatches[1].spectrum.snapshotFormat, undefined);
 });
+
+test('imported Spectrum tapes are checked before dispatching a boot', async () => {
+    const rom = new Uint8Array(0x4000);
+    const tap = Uint8Array.of(3, 0, 0xff, 0x42, 0xbd);
+    const header = Uint8Array.of(...Buffer.from('ZXTape!'), 0x1a, 1, 20);
+    const tzx = Uint8Array.of(...header, 0x10, 0xe8, 3, ...tap);
+    const dispatches = [];
+    const launch = (filename, bytes) => {
+        const config = fromMediaManifest({
+            title: 'Spectrum tape lesson',
+            machine: 'zx48',
+            slots: {rom: 'system.rom', tape: filename}
+        }, {baseUrl: 'https://example.test/spectrum/'});
+        return runMachineConfig(config, {
+            fetcher: ref => ({bytes: ref.url.endsWith('/system.rom') ? rom : bytes}),
+            dispatch: detail => dispatches.push(detail)
+        });
+    };
+    for (const [filename, bytes, error] of [
+        ['bad.tap', Uint8Array.of(3, 0, 0xff, 0x42, 0), /TAP block 1.*bad checksum/],
+        ['bad.tzx', header, /no standard-speed data/i],
+        ['lesson.TZX?download=1', tap, /not a TZX file/i],
+        ['empty.tap', new Uint8Array(), /non-empty Spectrum tape/i]
+    ]) {
+        await assert.rejects(launch(filename, bytes), error);
+    }
+    assert.deepEqual(dispatches, []);
+
+    await launch('lesson.tap', tap);
+    await launch('lesson.TZX?download=1', tzx);
+    await launch('download', tzx);
+    assert.deepEqual(dispatches.map(detail => detail.spectrum.entries.tape), [tap, tzx, tzx]);
+});

@@ -40,3 +40,11 @@ An imported malformed Z80 was previously dispatched as a boot. Now it and
 a mismatched filename are refused before dispatch, while named and unnamed
 valid snapshots still reach the runner. All 33 focused checks passed,
 including the rendered restricted picker.
+
+Tape validation now runs alongside snapshot validation during functional
+activation, so imported manifests receive the same checks as both pickers.
+The picker retains the tape suffix for explicit TZX validation. A bad TAP
+checksum, a header-only TZX, mislabeled bytes, and empty tape data all stop
+before boot dispatch. Valid TAP and standard-speed TZX, including TZX found
+by signature, still launch. All 40 focused checks passed, including the
+restricted rendered picker and the live OpenSE BASIC Code worker.

@@ -114,26 +114,27 @@ for (const [item, roms, format] of [[spectrum48, [rom], 'Z80'], [spectrum128, [e
     });
 }
 
+const launchInvalidLocalMedia = async (item, files) => {
+    const {config, fetcher} = await readLocalSpectrum(item, files);
+    return runMachineConfig(config, {fetcher, dispatch: () => assert.fail('invalid media launched')});
+};
+
 test('invalid optional local Spectrum files are rejected before launch', async () => {
-    await assert.rejects(readLocalSpectrum(spectrum128, [editor, rom, new File([tzxHeader], 'empty.TZX')]),
+    await assert.rejects(launchInvalidLocalMedia(spectrum128, [editor, rom, new File([tzxHeader], 'empty.TZX')]),
         /no standard-speed data/i);
     await assert.rejects(readLocalSpectrum(spectrum48, [rom, undefined, new File([], 'empty.z80')]),
         /non-empty Spectrum snapshot/);
-    const launch = async (item, files) => {
-        const {config, fetcher} = await readLocalSpectrum(item, files);
-        return runMachineConfig(config, {fetcher, dispatch: () => assert.fail('invalid snapshot launched')});
-    };
-    await assert.rejects(launch(spectrum128, [editor, rom, undefined, new File(['bad'], 'invalid.SNA')]),
+    await assert.rejects(launchInvalidLocalMedia(spectrum128, [editor, rom, undefined, new File(['bad'], 'invalid.SNA')]),
         /unsupported \.SNA snapshot size/i);
     const wide = saveSNA128(new Z80Machine({zx128: true}, {}));
-    await assert.rejects(launch(spectrum48, [rom, undefined, new File([wide], 'wide.sna')]),
+    await assert.rejects(launchInvalidLocalMedia(spectrum48, [rom, undefined, new File([wide], 'wide.sna')]),
         /128K \.SNA requires a zx128/);
 });
 
 test('missing ROMs, incomplete tapes and cancelled selection never create a launch', async () => {
     await assert.rejects(readLocalSpectrum(spectrum128, [editor]), /ROM1 needs a 16 KiB/);
     await assert.rejects(readLocalSpectrum(spectrum48, [new File(['short'], 'boot.rom')]), /16 KiB/);
-    await assert.rejects(readLocalSpectrum(spectrum48, [rom, new File([tape, Uint8Array.of(4, 0)], 'cut.tap')]),
+    await assert.rejects(launchInvalidLocalMedia(spectrum48, [rom, new File([tape, Uint8Array.of(4, 0)], 'cut.tap')]),
         /Spectrum TAP block 2 is truncated/);
 
     const abort = new AbortController();
@@ -154,7 +155,7 @@ test('local Spectrum tape intake reports which TAP block has a bad checksum', as
     for (const [item, roms] of [[spectrum48, [rom]], [spectrum128, [editor, rom]]]) {
         const firstBad = new File([badBlock, tape], 'first-bad.tap');
         const secondBad = new File([tape, badBlock], 'second-bad.tap');
-        await assert.rejects(readLocalSpectrum(item, [...roms, firstBad]), /TAP block 1.*bad checksum/);
-        await assert.rejects(readLocalSpectrum(item, [...roms, secondBad]), /TAP block 2.*bad checksum/);
+        await assert.rejects(launchInvalidLocalMedia(item, [...roms, firstBad]), /TAP block 1.*bad checksum/);
+        await assert.rejects(launchInvalidLocalMedia(item, [...roms, secondBad]), /TAP block 2.*bad checksum/);
     }
 });
