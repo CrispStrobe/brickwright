@@ -14,7 +14,7 @@ import {kim1T} from '../../lib/bw-machines/kim1-l10n.js';
 import {browserLocale, makeT} from '../../lib/bw-i18n.js';
 import {activateUndoSurface, notifyUndoState, registerUndoSurface} from '../../lib/global-undo.js';
 import {addAceKimFace, isAceKimFace, isAceKimFaceVisible, addChip8Face, isChip8Face, addCardiacFace, addCp1Face, addKim1Face, addKim1VideoFace, addMicrotronicFace, isCardiacFace, isCp1Face, isKim1Face, isKim1FaceBound, isKim1FaceVisible, isKim1VideoFace, isMicrotronicFace, isMicrotronicFaceBound, MACHINE_WIDGET_HEIGHT, addSerialFace, isSerialFace} from '../../lib/controller-machine-faces.js';
-import {LOGIKUS_LAMP_WIDGETS, LOGIKUS_SWITCH_WIDGETS, LOGIKUS_TEST_WIDGET} from '../../lib/logikus/controller-bridge.js';
+import {LOGIKUS_LAMP_WIDGETS, LOGIKUS_SWITCH_WIDGETS, LOGIKUS_TEST_WIDGET, logikusWidgetBindings} from '../../lib/logikus/controller-bridge.js';
 import SpikePortMonitor from './spike-port-monitor.jsx';
 import {CONSOLE_6502_CHANGED, isConsoleMonitor, sendConsoleLine} from '../../lib/bw-debug/console-6502.js';
 import {codeDebugSlotRef} from '../../lib/bw-debug/debug-view.js';
@@ -1894,6 +1894,7 @@ class ControllerPanelView extends React.Component {
         const chip8Widget = chip8Session && widgets.find(isChip8Face);
         const german = /^de/i.test(this.props.locale || '');
         const sendLogikus = (type, detail) => window.dispatchEvent(new CustomEvent(`bw-logikus-${type}`, {detail}));
+        const logikusWidgets = logikusWidgetBindings(panel);
         const machineChoices = [
             serialSession && {
                 label: german ? 'Serielle Konsole' : 'Serial console',
@@ -1941,7 +1942,7 @@ class ControllerPanelView extends React.Component {
                 [german ? 'Logikus-Lampe' : 'Logikus lamp', LOGIKUS_LAMP_WIDGETS],
                 ['Logikus Test', [LOGIKUS_TEST_WIDGET]]
             ].map(([label, names]) => {
-                const name = names.find(candidate => !panel.getWidget(candidate));
+                const name = names.find(candidate => !logikusWidgets.has(candidate) && !panel.getWidget(candidate));
                 return {label, disabled: !name,
                     run: () => this._addMachineWidget(() => sendLogikus('add-control', {name}))};
             })

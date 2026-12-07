@@ -5,7 +5,7 @@ import {ControllerPanel} from 'bw-board/controller.js';
 import {ControllerExtension} from 'bw-board/controller-extension.js';
 import {createWorkspace, validateWorkspace, LOGIKUS_STORAGE_KEY} from
     '../overlay/scratch-gui/src/lib/logikus/workspace.js';
-import {connectLogikusController} from '../overlay/scratch-gui/src/lib/logikus/controller-bridge.js';
+import {connectLogikusController, logikusWidgetBindings} from '../overlay/scratch-gui/src/lib/logikus/controller-bridge.js';
 import {getPreset} from '../overlay/scratch-gui/src/lib/logikus/presets.js';
 import {inspectRailway} from '../overlay/scratch-gui/src/lib/logikus/railway.js';
 import {BUNDLE_PATH, BUNDLE_FORMAT, BUNDLE_VERSION, attachBrickwrightState, extractBrickwrightState,
@@ -259,6 +259,41 @@ test('real controller inputs evaluate the circuit and are readable by the progra
     harness.panel.setButtonInput('unrelated', true);
     assert.equal(harness.events.length, 2);
     harness.bridge.dispose();
+});
+
+test('renamed legacy controls keep their circuits and saved placement without duplicates', () => {
+    const initial = workspaceFor('code-lock', [...'0011101101'].map(Number));
+    const panel = new ControllerPanel();
+    panel.addWidget('logikus_S0', 'slider', {logikus: true, min: 0, max: 1}, {x: 111, y: 145});
+    panel.addWidget('logikus_L0', 'bargraph', {logikus: true, min: 0, max: 1, segments: 1});
+    panel.addWidget('logikus_test', 'button', {logikus: true, toggle: false});
+    panel.setMode('play');
+    const original = controller(initial, panel);
+    original.bridge.sync(initial);
+    panel.renameWidget('logikus_S0', 'First digit');
+    panel.renameWidget('logikus_L0', 'Ready lamp');
+    panel.renameWidget('logikus_test', 'Try code');
+    const bindings = logikusWidgetBindings(panel);
+    assert.deepEqual([...bindings.keys()], ['logikus_S0', 'logikus_L0', 'logikus_test']);
+    panel.setButtonInput('Try code', true);
+    assert.equal(panel.getValue('Ready lamp'), 0);
+    panel.setSliderInput('First digit', 1);
+    assert.equal(panel.getValue('Ready lamp'), 1);
+
+    const unrelated = panel.addWidget('logikus_S0', 'button', {});
+    original.bridge.install(original.workspace, 'logikus_S0');
+    assert.equal(panel.getWidget('logikus_S0'), unrelated);
+    assert.equal(panel.getWidgets().filter(widget => widget.config.logikusControl === 'logikus_S0').length, 1);
+    const restored = controller(original.workspace, ControllerPanel.fromJSON(panel.toJSON()));
+    restored.bridge.sync(restored.workspace);
+    assert.equal(restored.panel.getWidget('First digit').layout.x, 111);
+    assert.equal(restored.panel.getValue('Ready lamp'), 0, 'loading releases the momentary Test input');
+    restored.panel.setButtonInput('Try code', true);
+    assert.equal(restored.panel.getValue('Ready lamp'), 1);
+    restored.panel.removeWidget('Try code');
+    assert.equal(restored.panel.getValue('Ready lamp'), 0);
+    original.bridge.dispose();
+    restored.bridge.dispose();
 });
 
 test('momentary Test controls outputs, releases on edit mode or deletion, and dispose detaches', () => {
