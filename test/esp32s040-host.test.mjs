@@ -985,20 +985,33 @@ function mediaBootFixture () {
     const Panel = new Function('window', 'confirmAsync', 'loadHardware', `return class { ${methods} }`)(
         window, () => {prompted.resolve(); return confirmation.promise;},
         async () => ({isI8086Rom: () => true, i8086CanUseBreadboard: () => true}));
-    const panel = panelHost(Panel);
-    panel.props.vm = {runtime: {circuitBoard: board}};
     const events = [];
     const images = [];
-    panel._createRunner = async () => {
-        const image = panel._bootMedia;
-        images.push(image);
-        return {
-            start: async () => events.push(`start:${image.name}`),
-            state: () => ({phase: 'running'}),
-            destroy: () => events.push(`destroy:${image.name}`)
+    const starts = [];
+    const makePanel = () => {
+        const panel = panelHost(Panel);
+        panel.props.vm = {runtime: {circuitBoard: board}};
+        panel._createRunner = async () => {
+            const image = panel._bootMedia;
+            images.push(image);
+            const runner = {
+                start: async options => {
+                    starts.push(options);
+                    panel.state.runner = runner;
+                    panel.state.ui.phase = options?.paused ? 'paused' : 'running';
+                    events.push(`start:${image.name}`);
+                },
+                state: () => ({phase: panel.state.ui.phase}),
+                stop: () => events.push(`stop:${image.name}`),
+                resume: () => events.push(`resume:${image.name}`),
+                destroy: () => events.push(`destroy:${image.name}`)
+            };
+            return runner;
         };
+        panel._mountGuestTerminal = () => {};
+        return panel;
     };
-    panel._mountGuestTerminal = () => {};
+    const panel = makePanel();
     const event = (name = 'old', kind = 'i8086', extra = {}) => ({detail: {
         kind, slotId: 'rom', name, bytes: Uint8Array.of(0x90), ...extra, bootCompletion: {
             resolve: () => events.push(`resolve:${name}`),
@@ -1006,8 +1019,48 @@ function mediaBootFixture () {
             cancel: () => events.push(`cancel:${name}`)
         }
     }});
-    return {panel, board, config, confirmation, prompted: prompted.promise, events, images, event};
+    return {panel, board, config, confirmation, prompted: prompted.promise, events, images, starts, event, window, makePanel};
 }
+
+test('a stopped file or preset attaches paused on a new panel without completing the original launch twice', async () => {
+    const f = mediaBootFixture();
+    const launchControl = {released: true};
+    const event = f.event('disk', 'z80', {launchControl});
+    const pending = {type: 'media', detail: event.detail};
+    f.window.__bwPendingMedia = pending;
+    await f.panel._onMediaLoad(event);
+    assert.equal(pending.claimed, true);
+    assert.deepEqual(f.starts, [{paused: false}]);
+    assert.deepEqual(f.events, ['start:disk', 'resolve:disk']);
+    f.panel.props.runToken = 7;
+    f.panel.onStop();
+    assert.equal(pending.stoppedAtRunToken, 7);
+
+    const reopened = f.makePanel();
+    await reopened._onMediaLoad({detail: event.detail});
+    await reopened._onMediaLoad({detail: event.detail});
+    assert.deepEqual(f.starts, [{paused: false}, {paused: true}]);
+    assert.deepEqual(f.events, ['start:disk', 'resolve:disk', 'stop:disk', 'start:disk']);
+    assert.equal(f.images[1].launchControl, null);
+    assert.equal(event.detail.launchControl, launchControl);
+    await reopened.onStart();
+    assert.equal(f.events.at(-1), 'resume:disk');
+    assert.equal(pending.stoppedAtRunToken, undefined);
+});
+
+test('Stop during a file boot removes the unfinished handoff', async () => {
+    const f = mediaBootFixture();
+    const event = f.event();
+    f.window.__bwPendingMedia = {type: 'media', detail: event.detail};
+    const load = f.panel._onMediaLoad(event);
+    await f.prompted;
+    f.panel.onStop();
+    f.confirmation.resolve(true);
+    await load;
+    assert.equal(f.window.__bwPendingMedia, undefined);
+    assert.deepEqual(f.events, ['cancel:old']);
+    assert.deepEqual(f.starts, []);
+});
 
 test('retiring the selected machine cancels its open 8086 confirmation', async () => {
     const f = mediaBootFixture();

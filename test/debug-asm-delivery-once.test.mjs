@@ -84,6 +84,8 @@ function deliveryFixture () {
         scopeAfter(circuit, 'handleProjectStop (event) {').slice(1, -1)).bind(host);
     const stash = new Function('e', 'window',
         scopeAfter(circuit, 'this._asmStashHandler = e => {').slice(1, -1)).bind(host);
+    const stashMedia = new Function('e', 'window', 'showCircuitDebugger', 'setCircuitView',
+        scopeAfter(circuit, 'this._mediaStashHandler = e => {').slice(1, -1)).bind(host);
     const replay = new Function('pending', 'window', 'requestAnimationFrame',
         scopeAfter(circuit, 'replayPendingMedia (pending) {').slice(1, -1));
     const receive = new Function('e', 'window',
@@ -91,6 +93,7 @@ function deliveryFixture () {
     const debuggerPanel = {state: {}, _ownsCodeMedia: detail => detail?.codeRoute !== 'expired',
         _onMediaLoad: ({detail}) => deliveries.push(detail), _runSketch: detail => deliveries.push(detail)};
     window.addEventListener('bw-asm-rom-ready', event => stash(event, window));
+    window.addEventListener('bw-machine-media-load', event => stashMedia(event, window, () => {}, () => {}));
     return {window, host, debuggerPanel, deliveries, stop: type => stop(type && {type}, window, () => {}),
         deliver: detail => receive.call(debuggerPanel, {detail}, window),
         queueReplay: () => replay(window.__bwPendingMedia, window, fn => frames.push(fn)),
@@ -116,6 +119,34 @@ for (const [label, launch] of [
         assert.equal(f.host.state.runMachineOnFlag, false);
     });
 }
+
+test('explicit Stop cancels a queued file load before the debugger opens', () => {
+    const f = deliveryFixture();
+    let cancellations = 0;
+    const detail = {bytes: Uint8Array.of(42), bootCompletion: {cancel: () => { cancellations++; }}};
+    f.window.dispatchEvent(new CustomEvent('bw-machine-media-load', {detail}));
+    f.queueReplay();
+    f.stop('bw-stop-all');
+    f.flush();
+    assert.equal(f.window.__bwPendingMedia, undefined);
+    assert.equal(cancellations, 1);
+});
+
+test('powering off retains the accepted media and its stop marker through event replay', () => {
+    const f = deliveryFixture();
+    const detail = {bytes: Uint8Array.of(42)};
+    f.window.dispatchEvent(new CustomEvent('bw-machine-media-load', {detail}));
+    const pending = f.window.__bwPendingMedia;
+    pending.claimed = true;
+    f.queueReplay();
+    f.stop('bw-power-off');
+    f.flush();
+    assert.equal(f.window.__bwPendingMedia, pending);
+    assert.equal(pending.stoppedAtRunToken, 2);
+    const replacement = {bytes: Uint8Array.of(43)};
+    f.window.dispatchEvent(new CustomEvent('bw-machine-media-load', {detail: replacement}));
+    assert.deepEqual(f.window.__bwPendingMedia, {type: 'media', detail: replacement});
+});
 
 test('Stop preserves the image already accepted by the debugger when the host replays its event', () => {
     const f = deliveryFixture();
