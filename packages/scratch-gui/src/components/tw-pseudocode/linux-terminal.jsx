@@ -122,8 +122,14 @@ class LinuxTerminal extends React.Component {
             // the replay log. Suppress the duplicate CPR on the visible face.
             term.parser.registerCsiHandler({final: 'n'}, params => params.length === 1 && params[0] === 6);
         }
-        const send = bytes => {
+        let replaying = true;
+        const ready = () => {
             if (this.term !== term) return;
+            replaying = false;
+            this.setState({phase: 'ready'});
+        };
+        const send = bytes => {
+            if (this.term !== term || replaying) return;
             const blocked = terminal.send(bytes) === false;
             this.setState(({inputBlocked}) => blocked === inputBlocked ? null : {inputBlocked: blocked});
         };
@@ -143,8 +149,17 @@ class LinuxTerminal extends React.Component {
         // onBinary carries byte strings (mouse reports in X10 mode): one char, one byte.
         term.onBinary(data => send(Array.from(data, ch => ch.charCodeAt(0) & 0xff)));
         term.open(this.host.current);
-        this.unsubscribe = terminal.subscribe(bytes => {
-            if (this.term === term) term.write(bytes);
+        let hasReplay = false;
+        this.unsubscribe = terminal.subscribe((bytes, replay) => {
+            if (this.term !== term) return;
+            if (replay) {
+                // xterm can answer a query as it parses output. Historical
+                // queries redraw the screen without sending a second reply.
+                hasReplay = true;
+                term.write(bytes, ready);
+            } else {
+                term.write(bytes);
+            }
         });
         const viewport = this.host.current.parentElement?.parentElement;
         if (viewport && typeof ResizeObserver !== 'undefined') {
@@ -159,7 +174,7 @@ class LinuxTerminal extends React.Component {
             });
             this.resizeObserver.observe(viewport);
         }
-        this.setState({phase: 'ready'});
+        if (!hasReplay) ready();
     }
 
     render () {
@@ -169,6 +184,7 @@ class LinuxTerminal extends React.Component {
                 <div
                     data-testid={this.props.terminal.kind === 'pico' ? 'bw-picobb-terminal' : 'bw-linux-terminal'}
                     data-terminal-state={phase}
+                    aria-busy={phase === 'loading'}
                     ref={this.host}
                     style={{
                         overflowX: 'auto', background: '#0d1117', padding: 4,

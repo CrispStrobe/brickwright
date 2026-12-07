@@ -16,7 +16,7 @@ export const TERMINAL_REPLAY_LIMIT = 256 * 1024;
 /**
  * @param {{replayLimit?: number}} [opts]
  * @returns {{push: (byte: number) => void, deliver: () => number,
- *            subscribe: (sink: (bytes: Uint8Array) => void) => () => void,
+ *            subscribe: (sink: (bytes: Uint8Array, replay: boolean) => void) => () => void,
  *            replayed: () => Uint8Array}}
  */
 export function createTerminalOutput ({replayLimit = TERMINAL_REPLAY_LIMIT} = {}) {
@@ -59,7 +59,7 @@ export function createTerminalOutput ({replayLimit = TERMINAL_REPLAY_LIMIT} = {}
             delivering = true;
             try {
                 for (const sink of [...sinks]) {
-                    if (sinks.has(sink)) sink(chunk.slice());
+                    if (sinks.has(sink)) sink(chunk.slice(), false);
                 }
             } finally {
                 delivering = false;
@@ -70,7 +70,7 @@ export function createTerminalOutput ({replayLimit = TERMINAL_REPLAY_LIMIT} = {}
         /** Subscribe; the sink first receives the replay log, then each frame. */
         subscribe (sink) {
             if (typeof sink !== 'function') throw new TypeError('subscribe needs a function');
-            if (logBytes) sink(replayed());
+            if (logBytes) sink(replayed(), true);
             sinks.add(sink);
             return () => sinks.delete(sink);
         },
