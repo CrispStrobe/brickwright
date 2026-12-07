@@ -140,7 +140,7 @@ function replay(scenario) {
     const partial = scenario === 'stretch' || scenario.startsWith('held-');
     for (let ms = 0; ms < 120000; ms += 5) {
         adapter.advanceNs(5_000_000);
-        if (/I2C[ -](OK|HELD|ERROR|INIT ERROR).*\n|\x04/.test(output)) break;
+        if (/I2C[ -](OK|HELD|ERROR|INIT ERROR)[^\n]*\n|\x04/.test(output)) break;
         // The three preflight transactions precede the LCD power-up delay.
         // On fault benches, use them to prove the bus can transfer again.
         if (partial && trace.length > 30 && clockFrames(trace, true).some(frame =>
