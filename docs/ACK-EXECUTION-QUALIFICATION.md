@@ -184,6 +184,24 @@ The hosted compiler can still produce artifacts for some of the excluded pairs.
 | `osx386`, `osxppc` | A compatible Darwin guest for each architecture. |
 | `rpi` | A VideoCore IV runner. Brickwright's Raspberry Pi Pico engine simulates RP2040. |
 
+### Linux 68000 console candidate
+
+The native ACK compiler from [#198 at `9defcfc`](https://github.com/CrispStrobe/ack/tree/9defcfc16a9c405a6b7c042b95ae3c36ee674bfd)
+compiled eight C fixtures plus Pascal and Modula-2 greetings from
+`tests/m68k4/` with and without `-O`. On 6 December 2026, all 20
+`-mlinux68000` ELFs exited zero with the expected console output and empty
+stderr in Brickwright's Musashi worker in Chromium 151.0.7922.34. The same
+files passed under QEMU 8.2.2 with `qemu-m68k -cpu m68000`. The latter
+checks the binaries against the original 68000 instruction set.
+
+To enable this profile, admit a verified ACK Wasm package that exposes
+`linux68000` and passes the C, Pascal and Modula-2 compile-and-run cases
+through the existing Linux ELF worker. Add the target to the profile
+registry and verify Examples, Run, the green flag, Controller output and
+ELF download in the assembled app. The current Code profiles use the
+packaged `linux68k` target. Floating-point support for the plain 68000
+requires a separate compiler and runtime qualification.
+
 ## EM44 compiler and runner qualification
 
 [ACK #130](https://github.com/CrispStrobe/ack/pull/130) owns the external-EM
