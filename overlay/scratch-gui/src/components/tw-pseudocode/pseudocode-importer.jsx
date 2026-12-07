@@ -7034,6 +7034,20 @@ ${pseudo}`;
             stc: this.props.vm.runtime?.stc || null, title: this.props.projectTitle};
     }
 
+    /**
+     * An example that brings no circuit of its own keeps the user's bench, but a
+     * trainer left there from another machine (KIM-1, Microtronic, CP1, CARDIAC)
+     * cannot run the new program. Remove it with its wires; replacing the circuit
+     * also retires the Debugger's runner and the trainer's Controller face.
+     */
+    async retireStaleTrainers (machine, isCurrent = () => true) {
+        const circuit = this.props.vm?.runtime?.circuitModel?.toJSON?.();
+        // A `from` that names no device leaves only trainers stale, never the user's own chips.
+        const plan = circuit && planCircuitMachineSwitch(circuit, {from: 'code-example', to: machine || null});
+        if (!plan || !isCurrent()) return;
+        await this.applyMachineCircuit(plan.removed, {isCurrent});
+    }
+
     applyMachineCircuit (data, {isCurrent, galleryRequest} = {}) {
         return new Promise((resolve, reject) => {
             let timedOut = false;
@@ -10940,6 +10954,9 @@ ${document.code}` : document.code;
             if (!await this.compileCodeExample(request, {scratchExample: !device && !exDevice && !ex.files.controller})) return;
             if (bench && typeof window !== 'undefined') {
                 window.dispatchEvent(new CustomEvent('bw-example-bench', {detail: bench}));
+            } else if (!bench) {
+                await this.retireStaleTrainers(device || exDevice || null, isCurrent);
+                if (!isCurrent()) return;
             }
             let hasController = false;
             if (ex.files.controller) {
@@ -12094,6 +12111,10 @@ ${document.code}` : document.code;
             })) return;
             if (language === 'pseudocode' && !(machinePseudocodeProfileFor(machine) && example.circuitId) && /^[ 	]*(?:PIN|PART)\s+/im.test(source) &&
                 !await this.compileCodeExample(request, {preserveHistory: true})) return;
+            if (!example.circuitPath && !example.circuitId) {
+                await this.retireStaleTrainers(machine, isCurrent);
+                if (!isCurrent()) return;
+            }
             this.revealCodeExampleOutput(language, source, Boolean(example.circuitPath || example.circuitId));
             this.props.dispatch(setProjectTitle(title));
             recordDiagnostic('examples', 'source loaded', {operation, example: example.id, language,

@@ -14,7 +14,7 @@ const importer = read('pseudocode-importer');
 const methods = [
     'async chooseCodeExample (example, selectedMachine, circuitRequest) {',
     'allowsCodeLanguage (lang) {',
-    'replaceCatalogExample (example = null) {',
+    'replaceCatalogExample (example = null) {', 'async retireStaleTrainers (machine, isCurrent = () => true) {',
     'revealCodeExampleOutput (language, source, hasBench = false, hasController = false) {',
     'async loadCatalogExample (ex, deviceOverride, {useAuthoredTarget = false} = {}) {',
     'async applyCodeExampleController (example, request) {',

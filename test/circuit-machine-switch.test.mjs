@@ -37,3 +37,31 @@ test('rewiring a breadboard preserves connected nets and rejects an incompatible
     assert.equal(planCircuitMachineSwitch(data, {from: 'stc12c5a60s2', to: 'pico',
         pinMap: [{from: 'P1.0', to: 'GP4'}], nets: live.board.getNets()}).rewired, undefined);
 });
+
+test('a trainer leaves the circuit even when Code reports a different machine it is leaving', () => {
+    // Microtronic was loaded into Circuit and Controller while Code edited a
+    // Cowgol program, so the machine Code leaves is not the trainer.
+    const circuit = {vcc: 5, parts: [
+        {id: 'trainer', kind: 'busch-microtronic'},
+        {id: 'led', kind: 'led'}
+    ], wires: [{from: {part: 'trainer', terminal: 'out1'}, to: {part: 'led', terminal: 'a'}}]};
+    const plan = planCircuitMachineSwitch(circuit, {from: 'i8086', to: 'arduino-nano'});
+    assert.deepEqual(plan.removed.parts.map(part => part.id), ['led']);
+    assert.deepEqual(plan.removed.wires, []);
+    assert.equal(plan.rewired, undefined);
+    for (const kind of ['kim-1', 'cardiac', 'kosmos-cp1']) {
+        const other = planCircuitMachineSwitch({vcc: 5, parts: [{id: 't', kind}], wires: []}, {from: null, to: 'pico'});
+        assert.deepEqual(other.removed.parts, [], kind);
+    }
+    // The trainer that is the target stays.
+    assert.equal(planCircuitMachineSwitch(circuit, {from: 'i8086', to: 'microtronic'}), null);
+});
+
+test('an example without its own circuit removes only stale trainers, never the bench chips', () => {
+    const bench = {vcc: 5, parts: [{id: 'nano', kind: 'arduino_nano'}, {id: 'led', kind: 'led'}], wires: []};
+    assert.equal(planCircuitMachineSwitch(bench, {from: 'code-example', to: null}), null);
+    assert.equal(planCircuitMachineSwitch(bench, {from: 'code-example', to: 'pico'}), null);
+    const withTrainer = {...bench, parts: [...bench.parts, {id: 'kim', kind: 'kim-1'}]};
+    assert.deepEqual(planCircuitMachineSwitch(withTrainer, {from: 'code-example', to: null}).removed.parts.map(part => part.id),
+        ['nano', 'led']);
+});
