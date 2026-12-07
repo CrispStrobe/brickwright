@@ -18,7 +18,9 @@ import {runMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/run-m
 import {createFreedosGuest, readFreedosGuestPackage} from '../overlay/scratch-gui/src/lib/bw-machines/freedos-guest.js';
 import {guestWebMedia} from '../overlay/scratch-gui/src/lib/bw-machines/guest-downloads.js';
 import {readDosFloppyFiles} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-xkim-fat.js';
-import {loadAckCompiler} from './helpers/ack-wasm-package.mjs';
+import {getCompilerCapabilities as getCircuitCompilerCapabilities} from
+    '../overlay/scratch-gui/static/ack-circuit/compiler.mjs';
+import {ackWasmBundle, loadAckCompiler} from './helpers/ack-wasm-package.mjs';
 import {importPackageSource} from './helpers/package-source.mjs';
 
 const classic = ['c', 'pascal', 'modula2', 'ack-basic'];
@@ -77,8 +79,14 @@ const run = async (route, image) => {
 
 const linux68000Languages = ['c', 'pascal', 'modula2'];
 
-test('Linux 68000 profiles and gallery follow the bundled compiler capabilities', () => {
+test('Linux 68000 profiles and gallery follow the bundled compiler capabilities', async () => {
     const target = 'linux68000';
+    const {getCompilerCapabilities} = await loadAckCompiler();
+    const [codeCaps, circuitCaps] = await Promise.all([
+        getCompilerCapabilities({baseURL: ackWasmBundle}),
+        getCircuitCompilerCapabilities({baseURL: ackWasmBundle})
+    ]);
+    assert.deepEqual(circuitCaps, codeCaps, 'Code and Circuit accept the same installed ACK package');
     const rows = compilerMatrix.filter(row => row.execution === 'Linux Motorola 68000 console');
     assert.equal(rows.length, linux68000Languages.length);
     assert.ok(rows.every(row => row.machine === 'None / In-app' && row.requirement === 'Packaged ACK WASM compiler'));
