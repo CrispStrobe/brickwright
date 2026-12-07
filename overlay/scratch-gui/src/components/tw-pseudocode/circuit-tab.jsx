@@ -1,5 +1,6 @@
 import {releaseCircuitProgramPins} from '../../lib/circuit-program-pins.js';
 import {startKim1ExpansionTape} from '../../lib/bw-machines/kim1-expansion-tape.js';
+import {createMachineLaunchControl} from '../../lib/bw-machines/machine-launch-control.js';
 import {bindGrayFramebufferToCircuit} from '../../lib/bw-machines/gray-framebuffer.js';
 import {setCircuitView, showCircuitDebugger} from '../../lib/bw-debug/debug-view.js';
 import {addCardiacFace, addMicrotronicFace, addKim1Face, addKim1VideoFace} from '../../lib/controller-machine-faces.js';
@@ -1028,6 +1029,10 @@ class CircuitTab extends React.Component {
         this.setState(state => ({runToken: (state.runToken || 0) + 1,
             runMachineOnFlag: event?.detail?.runMachine !== false}));
     }
+
+    handleDebuggerStop = runToken => {
+        this.setState(state => (state.runToken || 0) === runToken ? {runMachineOnFlag: false} : null);
+    };
 
     handleSimulationStart () {
         const {vm} = this.props;
@@ -2075,7 +2080,10 @@ class CircuitTab extends React.Component {
         if (!media) return;
         // The debugger attaches asynchronously. Keep the ROM tied to the
         // board that was extracted even if the designer changes meanwhile.
-        if (media.kind === 'z80') media.wiredZ80Board = board;
+        if (media.kind === 'z80') {
+            media.wiredZ80Board = board;
+            if (media.slotId === 'com') media.machineConfigZ80 = {regions: result.regions, ports: result.ports};
+        }
         if (media.kind === 'eater6502') media.wired6502Board = board;
         if (media.kind === 'i8086') media.wired8086Board = board;
         if (!media.bootCompletion) {
@@ -2353,18 +2361,34 @@ class CircuitTab extends React.Component {
         };
     }
 
-    loadKim1TapeCircuit (circuitData, partId, tape, nextState) {
+    loadKim1TapeCircuit (circuitData, partId, tape, nextState, {signal, isCurrent} = {}) {
+        const ownsLaunch = () => !signal?.aborted && isCurrent?.() !== false;
+        if (!ownsLaunch()) return Promise.resolve(false);
         const runtime = this.props.vm.runtime;
         const previousPart = runtime.circuitModel?.getPart(partId);
         return new Promise((resolve, reject) => {
+            let timer;
+            const cleanup = () => {
+                clearTimeout(timer);
+                window.removeEventListener('bw-board-ready', ready);
+                signal?.removeEventListener('abort', cancel);
+            };
+            const cancel = () => {
+                cleanup();
+                resolve(false);
+            };
             const ready = () => {
+                if (!ownsLaunch()) return cancel();
                 const part = runtime.circuitModel?.getPart(partId);
                 const board = runtime.circuitBoard;
                 if (this.state.circuitData !== circuitData || part === previousPart || part?.params?.program !== tape.program ||
                     !board?.getDeviceState?.(partId)) return;
-                cleanup();
+                clearTimeout(timer);
+                window.removeEventListener('bw-board-ready', ready);
                 // Run after the Designer has attached its simulation clock to this board.
-                setTimeout(() => {
+                timer = setTimeout(() => {
+                    if (!ownsLaunch()) return cancel();
+                    cleanup();
                     if (this.state.circuitData !== circuitData || runtime.circuitBoard !== board) {
                         reject(new Error('The KIM-1 circuit was replaced before launch.'));
                         return;
@@ -2372,21 +2396,19 @@ class CircuitTab extends React.Component {
                     try {
                         startKim1ExpansionTape(board, partId, tape);
                         window.dispatchEvent(new CustomEvent('bw-kim1-control', {detail: {board, partId, run: true}}));
-                        resolve();
+                        resolve(true);
                     } catch (error) {
                         reject(error);
                     }
                 }, 0);
             };
-            const cleanup = () => {
-                clearTimeout(timeout);
-                window.removeEventListener('bw-board-ready', ready);
-            };
-            const timeout = setTimeout(() => {
+            timer = setTimeout(() => {
+                if (!ownsLaunch()) return cancel();
                 cleanup();
                 reject(new Error('The KIM-1 circuit did not become ready.'));
             }, 15000);
             window.addEventListener('bw-board-ready', ready);
+            signal?.addEventListener('abort', cancel, {once: true});
             this.setState(nextState);
         });
     }
@@ -2631,7 +2653,9 @@ class CircuitTab extends React.Component {
                     if (!rres.ok) throw new Error(`HTTP ${rres.status}`);
                     const bytes = new Uint8Array(await rres.arrayBuffer());
                     if (!isCurrent()) return cancelled;
-                    const media = {slotId: 'rom', bytes, kind: exampleMachine,
+                    const slotId = exampleMachine === 'z80' && /\.com$/i.test(romPath) ? 'com' : 'rom';
+                    if (slotId === 'com' && !wiredBoot) throw new Error('The wired CP/M circuit could not be opened.');
+                    const media = {slotId, bytes, kind: exampleMachine,
                         profile: wiredBlink ? 'blink' : null, name: romPath.split('/').pop(),
                         ...(startPaused ? {startPaused} : {}),
                         ...(wiredBoot && exampleMachine === 'i8086' ? {wiredExample: true} : {})};
@@ -2678,7 +2702,10 @@ class CircuitTab extends React.Component {
                     clearTimeout(timer);
                     signal?.removeEventListener('abort', cancel);
                     if (this._wiredExample?.data === circuitData) this._wiredExample = null;
-                    if (wiredMedia) delete wiredMedia.bootCompletion;
+                    if (wiredMedia) {
+                        wiredMedia.launchControl?.release(Boolean(error) || !accepted, error);
+                        delete wiredMedia.bootCompletion;
+                    }
                     if (error) reject(error);
                     else resolve(accepted);
                 };
@@ -2687,7 +2714,8 @@ class CircuitTab extends React.Component {
                 signal?.addEventListener('abort', cancel, {once: true});
                 const completion = {resolve: () => settle(null), reject: settle, cancel};
                 if (prepareWiredSource) sourceAttachment = completion;
-                else wiredMedia = {...wiredMedia, bootCompletion: completion};
+                else wiredMedia = {...wiredMedia, bootCompletion: completion,
+                    ...(signal && {launchControl: createMachineLaunchControl({isCurrent, signal})})};
             });
             this._wiredExample?.media?.bootCompletion?.cancel?.();
             this._wiredExample?.attachment?.cancel();
@@ -2708,8 +2736,10 @@ class CircuitTab extends React.Component {
                     controllerError && `Could not load the Controller for "${ex.id}" (${controllerError}).`
                 ].filter(Boolean).join(' ') || null
             };
-            if (kim1Tape) await this.loadKim1TapeCircuit(circuitData, kim1Part.id, kim1Tape, nextState);
-            else if (microtronicPart) {
+            if (kim1Tape) {
+                if (!(await this.loadKim1TapeCircuit(circuitData, kim1Part.id, kim1Tape, nextState,
+                    {signal: opts?.signal, isCurrent}))) return cancelled;
+            } else if (microtronicPart) {
                 if (!await this.loadMicrotronicExampleCircuit(microtronicPart.id, nextState, isCurrent)) return cancelled;
             } else if (directMedia) await new Promise(resolve => this.setState(nextState, resolve));
             else this.setState(nextState);
@@ -3382,6 +3412,7 @@ class CircuitTab extends React.Component {
                         runMachineOnFlag={this.state.runToken === this._retiredRunToken ? false : this.state.runMachineOnFlag}
                         projectRunInDebugger={projectRunInDebugger}
                         stopToken={this.state.stopToken}
+                        onDebuggerStop={this.handleDebuggerStop}
                         s040PartIds={this.state.s040PartIds}
                         onRunnerChange={this.handleRunnerChange}
                         onRunnerGone={this.handleRunnerGone}

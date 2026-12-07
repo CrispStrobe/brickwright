@@ -5,11 +5,15 @@
 export const NOTICE = {"name":"esp32s3-rom","licence":"Apache-2.0","holder":"Espressif Systems (Shanghai) Co., Ltd."};
 import {readFile, writeFile, mkdir} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
-import {fileURLToPath} from 'node:url';
+import {createRequire} from 'node:module';
+import {fileURLToPath, pathToFileURL} from 'node:url';
 import path from 'node:path';
-import {ESP32S3_FLASH_BOOT_ROMS, ESP32S3_FLASH_BOOT_ROM_SOURCE} from 'bw-board/labwired-firmware-boot.js';
 import {fetchRetry} from './lib-pin.mjs';
 import {readEsp32S3RomResponse} from '../overlay/scratch-gui/src/lib/bw-debug/esp32s3-firmware.js';
+
+const guiRequire = createRequire(new URL('../packages/scratch-gui/package.json', import.meta.url));
+const firmwareBoot = pathToFileURL(guiRequire.resolve('bw-board/labwired-firmware-boot.js'));
+const {ESP32S3_FLASH_BOOT_ROMS, ESP32S3_FLASH_BOOT_ROM_SOURCE} = await import(firmwareBoot);
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dest = path.join(root, 'packages', 'scratch-gui', 'static', 'esp32s3');
