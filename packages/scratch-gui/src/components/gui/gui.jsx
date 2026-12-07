@@ -1261,7 +1261,7 @@ const GUIComponent = props => {
                     else props.onActivateTab(CIRCUIT_TAB_INDEX);
                     window.dispatchEvent(new CustomEvent('bw-start-journey', {detail: {
                         exampleId, kim1Tape: options?.kim1Tape, circuitFirmware: options?.circuitFirmware,
-                        isCurrent: options?.isCurrent, onResult: result => {
+                        isCurrent: options?.isCurrent, signal: options?.signal, onResult: result => {
                             if (result.error) reject(new Error(result.error));
                             else {
                                 if (result.ok && options?.kim1Tape) activateCodeTab();

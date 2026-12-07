@@ -367,7 +367,8 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
             if (result?.mode === 'wired') {
                 if (!onOpenExample) throw new Error('Circuit editor unavailable');
                 const id = result.activated.circuit.ref.replace(/^circuits\//, '');
-                if (await onOpenExample(id, false) === false || signal.aborted) return;
+                if (await onOpenExample(id, false, {signal, isCurrent: () => !signal.aborted}) === false ||
+                    signal.aborted) return;
             }
         } catch (error) {
             if (!signal.aborted) setStatus(error.message);
@@ -595,8 +596,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     const launchWired = (id, example, loadFirmware) => launchWithMedia(id, async signal => {
         const circuitFirmware = await loadFirmware(signal);
         signal.throwIfAborted();
-        return onOpenExample(example, false, {circuitFirmware,
-            ...(circuitFirmware.taliRecovery && {isCurrent: () => !signal.aborted})});
+        return onOpenExample(example, false, {circuitFirmware, signal, isCurrent: () => !signal.aborted});
     });
     const runWiredLesson = lesson => launchWired(lesson.config.id, lesson.wiredExample, async signal => {
         const ref = lesson.config.slots.rom;
