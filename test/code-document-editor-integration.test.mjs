@@ -706,6 +706,32 @@ test('retargeting a BASIC draft clears source attached to the old dialect', asyn
     assert.equal(f.editor.activeCode(), '');
 });
 
+for (const lang of ['python', 'pseudocode']) {
+    test(`switching from Pico ${lang} restores the hidden Tcl draft`, async () => {
+        const code = lang === 'python' ? 'print(1)\n' : defaultSource;
+        const {editor, storage} = fixture({lang, code, target: 'pico'});
+        const tcl = 'puts "DOS worksheet"\n';
+        editor.state.buffers.tcl = tcl;
+        editor.state.authoredSources = {tcl};
+
+        await editor.applyDeviceSelection('');
+        assert.equal(editor.currentDevice(), null);
+        const primarySource = editor.activeCode();
+        await editor.switchTab('tcl');
+        assert.equal(editor.activeCode(), tcl);
+        assert.equal(editor.state.codeDocument.lang, lang);
+
+        const edited = 'puts "Edited worksheet"\n';
+        editor.setActiveCode(edited);
+        assert.equal(editor.writeAutosave(), true);
+        const reopened = fixture({storage, target: null}).editor;
+        reopened.setState(reopened.codeDocumentState(reopened.readAutosave()));
+        assert.equal(reopened.activeCode(), edited);
+        await reopened.switchTab(lang);
+        assert.equal(reopened.activeCode(), primarySource);
+    });
+}
+
 test('oversized live edits remain visible while autosave refuses without replacing the last good record', () => {
     const f = fixture();
     assert.equal(f.editor.writeAutosave(), true);
