@@ -40,7 +40,8 @@ const fixture = () => {
         setState (value, done) {Object.assign(this.state, value); done?.();},
         t: (_key, {error}) => error};
     for (const [name, end] of [
-        ['installConnections', '    observeConnection ('], ['observeConnection', '    connectLegacy ('], ['connectLegacy', '    connectConnection ('], ['connectConnection', '    selectConnection ('],
+        ['installConnections', '    observeConnection ('], ['observeConnection', '    releaseRadioConnection ('],
+        ['releaseRadioConnection', '    connectLegacy ('], ['releaseView', '    teardown ('], ['connectLegacy', '    connectConnection ('], ['connectConnection', '    selectConnection ('],
         ['selectConnection', '    disconnectConnection ('], ['disconnectConnection', '    /** loadModel'],
         ['apiStop', '    /** A motor was told']
     ]) pane[name] = method(name, end, host, navigatorHost);
@@ -445,6 +446,7 @@ const modelLoaderFixture = () => {
     const manualPolicy = {available: false, manualJog: null};
     const model = parseModel('0 Source control model\n').model;
     const pane = {measurementModels: new Map(), measurementExperiments: new Map(), measurementContext: null, measurementRevision: 0, state: {},
+        releaseView: method('releaseView', '    teardown (', {}, {}),
         rememberMeasurementHistory: method('rememberMeasurementHistory', '    /** Current project model', {}, {}),
         configureMeasurementObservations: method('configureMeasurementObservations', '    changeMeasurements (', {}, {}),
         resolveManualControlPolicy: async () => manualPolicy,
@@ -483,7 +485,7 @@ test('the Robot Lab API rejects an unadmitted replacement without losing the Bui
 for (const preserveProgram of [true, false]) test(`actual model loader preserves caller=${preserveProgram} through async scene installation`, async () => {
     const {pane, calls, session, openText} = modelLoaderFixture();
     await openText.call(pane, '0 model', 'model.ldr', null, {preserveProgram});
-    assert.deepEqual(calls, [['teardown', {preserveProgram}], ['scene', session, {preserveProgram}]]);
+    assert.deepEqual(calls, [['teardown', {keepRenderer: true, preserveProgram}], ['scene', session, {preserveProgram}]]);
     assert.equal(pane.state.status, 'ready');
     assert.equal(pane.measurementRowsTime, 0, 'plots timestamp is preserved');
 });
@@ -580,7 +582,7 @@ test('a replaced asynchronous API load cannot install its scene or leak preserva
     pending.resolve({session: old});
     await first;
     assert.equal(pane.session, session);
-    assert.deepEqual(calls, [['teardown', {preserveProgram: true}], ['teardown', {preserveProgram: false}],
+    assert.deepEqual(calls, [['teardown', {keepRenderer: true, preserveProgram: true}], ['teardown', {keepRenderer: true, preserveProgram: false}],
         ['scene', session, {preserveProgram: false}], 'old-disposed']);
 });
 
@@ -599,7 +601,7 @@ test('a pending model build cannot install after a new gallery selection starts'
     const session = {time: 0, dispose: () => { calls.push('old-disposed'); }};
     pending.resolve({session, issues: [], model, runModel: model});
     await opening;
-    assert.deepEqual(calls, [['teardown', {preserveProgram: false}], 'old-disposed']);
+    assert.deepEqual(calls, [['teardown', {keepRenderer: true, preserveProgram: false}], 'old-disposed']);
     assert.equal(pane.session, undefined);
 });
 
@@ -651,7 +653,7 @@ for (const ok of [true, false]) test(`a pending shipped API fetch cannot replace
     assert.equal(pane.session, session);
     assert.equal(pane.state.status, 'ready');
     assert.equal(pane.state.message, feedback);
-    assert.deepEqual(calls, [['teardown', {preserveProgram: false}], ['scene', session, {preserveProgram: false}]]);
+    assert.deepEqual(calls, [['teardown', {keepRenderer: true, preserveProgram: false}], ['scene', session, {preserveProgram: false}]]);
 });
 
 test('a current shipped request retains its identity through model installation and project-title publication', async () => {
@@ -756,7 +758,7 @@ test('pausing Robot Lab stops its RCX task and floats the motor until Run', asyn
     assert.ok(rcx.readDrives()[0].duty > 0);
     const pane = {
         session: {}, state: {status: 'running'}, rcxHub: () => rcx,
-        spikeLoaded: () => false, robotLabLoaded: () => false, hubExtension: () => null,
+        spikeLoaded: () => false, robotLabLoaded: () => false, hubExtension: () => null, btProfile: () => null,
         hub: {backend: {cancel () {}}}, stopClock () {}, setState: update => Object.assign(pane.state, update)
     };
     pause.call(pane);
