@@ -482,7 +482,7 @@ test('D7 CLOSED for the two 6502 benches: they ship an image and the example loa
     const bodyAt = runner.indexOf(') {', policyAt) + 2;
     const policy = new Function(`return (${runner.slice(policyAt, bodyAt).replace(/^export /, '')}${
         balancedFrom(runner, bodyAt, '{', '}')});`)();
-    const expression = /const built = ([\s\S]*?);\n\s*await attach\(built\);/.exec(runner)?.[1];
+    const expression = /const built = (runnerCompilesProjectBlocks\([\s\S]*?);/.exec(runner)?.[1];
     assert.ok(expression, 'the actual startup build decision is identifiable');
     const decide = new Function('runnerCompilesProjectBlocks', 'selectedKind', 'bootMedia',
         'userFirmware', 'builtFromUserFirmware', 'build', `return (async () => ${expression})();`);
