@@ -191,11 +191,19 @@ try {
     await page.getByTestId('bw-circuit-panel-examples').first().click();
     await page.getByPlaceholder(/^Search \d+ examples/).first().fill('Busch Microtronic');
     await page.locator('[data-example-id="busch-microtronic-wired-io"]:visible')
-        .getByText(/Busch Microtronic 2090: Wired I\/O/).click();
+        .getByTestId('bw-example-intro-toggle').click();
+    await page.getByTestId('bw-example-intro-open-bench').click();
     await page.getByRole('button', {name: 'OK', exact: true}).click();
     panel = page.locator('[data-microtronic-panel="microtronic"][data-microtronic-view="front"]:visible');
     await panel.waitFor();
     await page.waitForFunction(() => window.__circuit?.board?.getDeviceState?.('microtronic'));
+    for (const summary of ['Registers', 'Keys, wiring and model']) {
+        await panel.getByText(summary, {exact: true}).waitFor();
+        const fits = await panel.getByText(summary, {exact: true}).evaluate(node =>
+            node.getBoundingClientRect().bottom <= node.closest('[data-microtronic-view]').parentElement
+                .getBoundingClientRect().bottom + 1);
+        assert.equal(fits, true, `${summary} should fit in the default Controller face`);
+    }
     code = await selectCode(false);
     assert.match(await code.locator('.cm-content').innerText(), /FD0[\s\S]*FE0[\s\S]*C00/);
     await circuitTab.click();
