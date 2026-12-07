@@ -9,6 +9,8 @@ import {getDevice} from 'bw-board/devices.js';
 import {createM6502Adapter} from 'bw-board/m6502-adapter.js';
 import {EATER6502, GPASCAL} from 'bw-board/m6502-machine.js';
 import {extract6502Machine} from 'bw-board/m6502-extract.js';
+import {createAvr8jsAdapter} from 'bw-board/avr8js-adapter.js';
+import {parseIntelHex} from 'bw-board/intel-hex.js';
 import {createRp2040jsAdapter} from 'bw-board/rp2040js-adapter.js';
 import {parseUF2} from 'bw-board/uf2.js';
 import {setEngine} from 'bw-circuit-ui/engine.js';
@@ -17,25 +19,30 @@ import {clockFrames} from './lib/crisplib-i2c-trace.mjs';
 
 const [path, profile, option] = process.argv.slice(2);
 const preset = {eater: EATER6502, gpascal: GPASCAL}[profile];
+const avr = profile === 'uno' || profile === 'nano';
 const gallery = option === '--gallery';
-assert.ok(path && (!profile || preset) && (!option || (gallery && preset)),
-    'Usage: node scripts/verify-crisplib-spi-sensors-firmware.mjs FIRMWARE.uf2 | FIRMWARE.rom eater|gpascal [--gallery]');
+assert.ok(path && (!profile || preset || avr) && (!option || (gallery && preset)),
+    'Usage: node scripts/verify-crisplib-spi-sensors-firmware.mjs FIRMWARE.uf2 | FIRMWARE.rom eater|gpascal [--gallery] | FIRMWARE.hex uno|nano');
 const firmware = await readFile(path);
 let image;
 if (preset) {
     assert.equal(firmware.length, 32768);
+} else if (avr) {
+    image = parseIntelHex(firmware.toString('utf8'));
 } else {
     const uf2 = parseUF2(firmware);
     assert.equal(uf2.base, 0x10000000);
     image = uf2.image;
 }
-const platform = preset ? 'via' : 'pico';
+const platform = preset ? 'via' : avr ? 'atmega328p' : 'pico';
 const fixturePath = gallery ? 'native-examples/crisplib-via-spi-sensors/circuit.json' :
     `static/code-examples/crisplib-${platform}-spi-sensors-bench.json`;
 const fixture = JSON.parse(await readFile(new URL(`../overlay/scratch-gui/${fixturePath}`, import.meta.url), 'utf8'));
 const pins = preset ? {
     part: 'via1', miso: 'pb4', scl: 'via1.PB6', sda: 'via1.PB7',
     spi: ['via1.PB0', 'via1.PB1', 'via1.PB2', 'via1.PB3', 'via1.PB4']
+} : avr ? {
+    part: 'avr', miso: 'd12', scl: 'A5', sda: 'A4', spi: ['D9', 'D10', 'D11', 'D12', 'D13']
 } : {
     part: 'pico', miso: 'gp16', scl: 'GP5', sda: 'GP4',
     spi: ['GP16', 'GP17', 'GP18', 'GP19', 'GP20']
@@ -88,6 +95,7 @@ function octets(bits) {
 
 function replay(disconnectMiso = false) {
     const data = structuredClone(fixture);
+    if (profile === 'nano') data.parts.find(part => part.id === 'avr').kind = 'arduino_nano';
     if (disconnectMiso) {
         const misoWire = data.wires.find(w => gallery ? w.from === pins.part && w.fromTerminal === pins.miso :
             w.from.part === pins.part && w.from.terminal === pins.miso);
@@ -120,15 +128,18 @@ function replay(disconnectMiso = false) {
     }
     const matrixVcc = voltage('matrix', 'vcc');
     const adcVcc = voltage('adc', 'vcc');
+    const adcHigh = avr ? 2.5 : 1.65;
     const matrixSignals = Object.fromEntries(['cs', 'clk', 'din'].map(p => [p, voltage('matrix', p)]));
     const adcSignals = Object.fromEntries(['csb', 'clk', 'din', 'dout'].map(p => [p, voltage('adc', p)]));
     const matrix = recordSpi(pin => Number(matrixSignals[pin]() > 3.5), 'cs');
-    const adc = recordSpi(pin => Number(adcSignals[pin]() > 1.65), 'csb');
+    const adc = recordSpi(pin => Number(adcSignals[pin]() > adcHigh), 'csb');
     const i2c = [];
-    const adapter = config ? createM6502Adapter({config, rom: firmware}) : createRp2040jsAdapter();
+    const adapter = config ? createM6502Adapter({config, rom: firmware}) :
+        avr ? createAvr8jsAdapter({chip: 'atmega328p', clockHz: 16000000, program: image}) :
+            createRp2040jsAdapter();
     let output = '';
     adapter.onSerial(byte => {output += String.fromCharCode(byte);});
-    if (!config) adapter.bootFromFlash(image);
+    if (!config && !avr) adapter.bootFromFlash(image);
     board.setPower(true);
     function sampleI2c(time) {
         const scl = board.readPin(pins.scl), sda = board.readPin(pins.sda);
@@ -147,8 +158,8 @@ function replay(disconnectMiso = false) {
             board.setPin(pin, mode, high);
             const time = Number(board.getTime()) / 1000;
             if (pin === pins.sda || pin === pins.scl) {
-                if (config)
-                    assert.ok(matrixSignals.cs() > 3.5 && adcSignals.csb() > 1.65,
+                if (config || avr)
+                    assert.ok(matrixSignals.cs() > 3.5 && adcSignals.csb() > adcHigh,
                         'An I²C edge asserted an SPI chip select');
                 sampleI2c(time);
             } else {
@@ -157,7 +168,7 @@ function replay(disconnectMiso = false) {
             }
         }
     });
-    for (let ms = 0; ms < (config ? 2500 : 300); ms += 5) {
+    for (let ms = 0; ms < (config || avr ? 2500 : 300); ms += 5) {
         adapter.advanceNs(5_000_000);
         if (/(?:BUS[ -](?:OK|ERROR)|I2C (?:OK|ERROR|INIT ERROR)).*\n/.test(output)) break;
     }
@@ -174,7 +185,8 @@ function replay(disconnectMiso = false) {
             i2c: clockFrames(i2c, true).slice(-10)}));
 
     assert.ok(Math.abs(matrixVcc() - 5) < 0.02);
-    assert.ok(Math.abs(adcVcc() - 3.3) < 0.02);
+    assert.ok(Math.abs(adcVcc() - (avr ? 5 : 3.3)) < 0.02);
+    if (avr) assert.ok(Math.abs(voltage('light', 'vcc')() - 3.3) < 0.02);
     const rows = [129, 66, 36, 24, 24, 36, 66, 129];
     assert.deepEqual(matrix.frames.map(f => octets(f.bits)), [
         [12, 0], [15, 0], [9, 0], [11, 7], [10, 7], ...rows.map((_, i) => [i + 1, 0]), [12, 1],
@@ -236,11 +248,19 @@ function replay(disconnectMiso = false) {
             assert.ok(f.ack.every(bit => bit === 0), JSON.stringify(f));
         }
     }
-    if (config) {
-        assert.equal(adapter.machine.chips.via1.ddrb, 0x0f);
+    if (config) assert.equal(adapter.machine.chips.via1.ddrb, 0x0f);
+    if (config || avr) {
         assert.equal(board.readPin(pins.sda), 1);
         assert.equal(board.readPin(pins.scl), 1);
-        assert.ok(matrixSignals.cs() > 3.5 && adcSignals.csb() > 1.65);
+        assert.ok(matrixSignals.cs() > 3.5 && adcSignals.csb() > adcHigh);
+    }
+    if (avr) {
+        let lastEdge;
+        for (const edge of i2c) {
+            if (edge.scl === lastEdge?.scl) continue;
+            if (lastEdge) assert.ok(edge.time - lastEdge.time >= (lastEdge.scl ? 4 : 4.7));
+            lastEdge = edge;
+        }
     }
     return {
         matrixFrames: matrix.frames.length, adcFrames: adc.frames.length, i2cFrames: frames.length,
