@@ -45,6 +45,48 @@ const config = (machine, title) => newMachineConfig({
     slots: {hdd: {url: 'disk.img'}}
 });
 
+test('Machines opens a wired example from a wrapped Circuit catalog', async t => {
+    const MachineManager = await loadManager();
+    const id = 'eater6502-vdp-hello';
+    t.mock.method(globalThis, 'fetch', async url => {
+        assert.equal(url, 'examples/index.json');
+        return Response.json({examples: [{id, title: {en: 'VDP Hello'}, files: {circuit: 'board.json', rom: 'hello.bin'}}]});
+    });
+    const opened = [];
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store: createMemoryMachineStore(), preferredMachine: 'eater6502', locale: 'en',
+            onOpenExample: exampleId => { opened.push(exampleId); }
+        }));
+    });
+    try {
+        const row = renderer.root.findByProps({'data-machine-example': id});
+        await act(async () => row.findByType('button').props.onClick());
+        assert.deepEqual(opened, [id]);
+    } finally { renderer.unmount(); }
+});
+
+test('dismissing Machines aborts its pending Circuit catalog fetch', async t => {
+    const MachineManager = await loadManager();
+    const response = Promise.withResolvers();
+    let signal;
+    t.mock.method(globalThis, 'fetch', (url, options) => {
+        assert.equal(url, 'examples/index.json');
+        signal = options?.signal;
+        return response.promise;
+    });
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store: createMemoryMachineStore(), onOpenExample() {}, onClose: () => renderer.unmount()
+        }));
+    });
+    act(() => renderer.root.findByProps({'data-testid': 'bw-mm-close'}).props.onClick());
+    await act(async () => { response.resolve(Response.json([])); });
+    assert.equal(signal?.aborted, true);
+});
+
 test('Machine Manager checkbox persists and runs the 386 native opt-in', async () => {
     const MachineManager = await loadManager();
     const store = createMemoryMachineStore([
@@ -1179,7 +1221,7 @@ test('closing Machines cancels a Circuit example open and allows a fresh open', 
             store: createMemoryMachineStore(), preferredMachine: 'eater6502', locale: 'en',
             onOpenExample: async (exampleId, codeOnly, options) => {
                 const gate = Promise.withResolvers();
-                requests.push(gate);
+                requests.push({...gate, signal: options?.signal});
                 await gate.promise;
                 if (options?.isCurrent?.() === false) return false;
                 opened.push({exampleId, codeOnly});
@@ -1194,6 +1236,7 @@ test('closing Machines cancels a Circuit example open and allows a fresh open', 
         act(() => { pending = open(); });
         assert.equal(requests.length, 1);
         act(() => renderer.root.findByProps({'data-testid': 'bw-mm-close'}).props.onClick());
+        assert.equal(requests[0].signal?.aborted, true);
         await act(async () => { requests[0].resolve(); await pending; });
         assert.deepEqual(opened, []);
         assert.equal(closes, 1);
@@ -1263,6 +1306,48 @@ test('opening a Circuit example cancels the lesson still booting in Machines', a
         renderer.unmount();
         finishLesson.resolve();
         finishExample.resolve();
+    }
+});
+
+test('the AT BIOS launch supersedes a pending DOS package read', async () => {
+    const MachineManager = await loadManager();
+    const archive = Promise.withResolvers();
+    const bios = Promise.withResolvers();
+    const starts = [];
+    let closes = 0;
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store: createMemoryMachineStore(), preferredMachine: 'i80386', locale: 'en',
+            onRun: async (_config, {signal}) => {
+                starts.push(signal);
+                await bios.promise;
+                return !signal.aborted;
+            },
+            onClose: () => { closes++; }
+        }));
+    });
+    const control = id => renderer.root.findByProps({'data-testid': `bw-mm-${id}`});
+    let packageRun;
+    let biosRun;
+    const startPackage = () => act(() => { packageRun = control('dos-package-run').props.onClick(); });
+    const startBios = () => act(() => { biosRun = control('at-bios-run').props.onClick(); });
+    try {
+        const file = {name: 'disk.zip', size: 22, arrayBuffer: () => archive.promise};
+        act(() => control('dos-package').props.onChange({target: {files: [file]}}));
+        startPackage();
+        startBios();
+        await act(async () => { archive.resolve(new ArrayBuffer(file.size)); await packageRun; });
+        assert.equal(control('dos-package-run').props.disabled, false);
+        assert.match(control('status').props.children, /cancelled by another action/);
+        assert.equal(starts[0].aborted, false);
+        await act(async () => { bios.resolve(); await biosRun; });
+        assert.equal(closes, 1);
+        assert.equal(starts.length, 1);
+    } finally {
+        renderer.unmount();
+        archive.resolve(new ArrayBuffer(22));
+        bios.resolve();
     }
 });
 
