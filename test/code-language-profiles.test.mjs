@@ -176,15 +176,19 @@ test('the Green Flag consumes the selected Run route and never implicitly deploy
         onClick: () => calls.push(id), children: id, ...props}});
     const options = collectCodeToolbarActions([
         button('first', {}), button('selected', {}), button('disabled', {disabled: true}),
+        button('empty-ack', {disabled: true, 'data-code-action-selectable-while-disabled': true}),
         button('usb', {'data-code-explicit-run': true})
     ]).run;
+    assert.equal(selectCodeAction(options, 'empty-ack').selectableWhileDisabled, true);
+    assert.equal(selectCodeAction(options, 'disabled').selectableWhileDisabled, false);
     const event = {preventDefault: () => calls.push('consumed')};
     assert.equal(runCodeActionFromFlag(selectCodeAction(options, 'selected'), event), true);
     assert.equal(runCodeActionFromFlag(selectCodeAction(options, 'disabled'), event), true);
+    assert.equal(runCodeActionFromFlag(selectCodeAction(options, 'empty-ack'), event), true);
     assert.equal(runCodeActionFromFlag(selectCodeAction(options, 'usb'), event), true);
     assert.equal(runCodeActionFromFlag(selectCodeAction(options, 'selected'), event, {busy: true}), true);
     assert.equal(runCodeActionFromFlag(undefined, event), false);
-    assert.deepEqual(calls, ['consumed', 'selected', 'consumed', 'consumed', 'consumed']);
+    assert.deepEqual(calls, ['consumed', 'selected', 'consumed', 'consumed', 'consumed', 'consumed']);
 });
 
 test('only Forth gains a Z80 CP/M route and it respects remote image policy', () => {
