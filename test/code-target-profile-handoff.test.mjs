@@ -11,6 +11,7 @@ import {showDebuggerOnStage} from '../overlay/scratch-gui/src/lib/bw-debug/show-
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {machinePseudocodeProfileFor, nativeBenchBlocksDevice} from '../overlay/scratch-gui/src/lib/machine-pseudocode.js';
 import {addCodeProjection} from '../overlay/scratch-gui/src/lib/code-source-document.js';
+import {planCircuitMachineSwitch} from '../overlay/scratch-gui/src/lib/circuit-machine-switch.js';
 
 const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
     import.meta.url), 'utf8');
@@ -18,6 +19,9 @@ const signatures = [
     'chooseEditorMachine (device) {',
     'async setDevice (deviceId, {freshLanguage = null, pythonProfile = null, basicEditor = null} = {}) {',
     'async applyDeviceSelection (deviceId, {preserveHistory = false, keepCircuit = false, preserveWiring = false,\n        keepPythonDraft = false} = {}) {',
+    'machineHistorySnapshot (withCircuit = false, withCp1 = false) {',
+    'recordMachineHistory (label, before, after) {',
+    'async restoreMachineSnapshot (snapshot, vm) {',
     'syncCodeRunRoute () {',
     'runActiveCode = event => {',
     '_onExplicitStopCodeRun = () => {',
@@ -57,7 +61,7 @@ const finished = {
 };
 const launchers = {arduboy: 'runSketchOnAvr', z80: 'runCOnZ80', i8086: 'runCOn8086', riscv32: 'runCOnRiscv'};
 
-function fixture ({device = 'arduboy', code = sketch, dock = 'arduboy', lang = 'c', compile, translate = async () => c, asmFamily = null, launchSpectrum} = {}) {
+function fixture ({device = 'arduboy', code = sketch, dock = 'arduboy', lang = 'c', compile, translate = async () => c, asmFamily = null, launchSpectrum, realMachineHistory = false, confirmMachineSwitch = async () => true} = {}) {
     const events = [], builds = [], launches = [], history = [];
     const storage = new Map([['bw-debug-dock', dock]]);
     const localStorage = {getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value)};
@@ -76,8 +80,10 @@ function fixture ({device = 'arduboy', code = sketch, dock = 'arduboy', lang = '
         },
         asmEditorProfiles, asmProfileEnabled, isSpectrumAssemblyTarget, spectrumAssemblyMedia,
         basicProfileCompatible, codeLanguageRoutes, machinePseudocodeProfileFor, nativeBenchBlocksDevice, pythonCodeProfiles, pythonCodeProfileAlternatives,
-        planCircuitMachineSwitch: (_circuit, {to}) => to === 'microbit' ? {removed: {parts: []}} : null,
-        confirmAsync: async () => true,
+        planCircuitMachineSwitch: realMachineHistory ? planCircuitMachineSwitch :
+            (_circuit, {to}) => to === 'microbit' ? {removed: {parts: []}} : null,
+        recordProjectEdit: edit => history.push(edit),
+        confirmAsync: confirmMachineSwitch,
         remoteToolchainsAllowed: () => true, remoteMachineImagesAllowed: () => true,
         asmTargetForDevice: device => device, asmRouteFor: () => 'local',
         blinkFamily: () => asmFamily, blinkProgramSource: source => source,
@@ -123,8 +129,13 @@ function fixture ({device = 'arduboy', code = sketch, dock = 'arduboy', lang = '
     editor.L.asmBlinkRunning = () => 'Blink running';
     editor.setGenOpt = patch => editor.setState(patch);
     editor.machinePermitsEditorMode = () => true;
-    editor.machineHistorySnapshot = () => ({editor: {...editor.state}});
-    editor.recordMachineHistory = (...args) => history.push(args);
+    if (realMachineHistory) {
+        vm.bwProjectHistory = {};
+        editor.publishAppliedDevice = () => {};
+    } else {
+        editor.machineHistorySnapshot = () => ({editor: {...editor.state}});
+        editor.recordMachineHistory = (...args) => history.push(args);
+    }
     editor.loadCatalog = editor.stopCodeRun = () => {};
     editor.switchTab = lang => editor.setState({lang});
     editor.activeCode = () => editor.state.buffers[editor.state.lang] || '';
@@ -136,6 +147,48 @@ function fixture ({device = 'arduboy', code = sketch, dock = 'arduboy', lang = '
     editor.syncCodeRunRoute();
     return {editor, vm, window, storage, events, builds, launches, history};
 }
+
+test('an ESP8266 machine switch requires consent and undo restores its Circuit and Code target', async () => {
+    let confirmed = false;
+    const confirmations = [];
+    const f = fixture({device: 'esp8266', lang: 'basic', code: 'PRINT 42',
+        realMachineHistory: true, confirmMachineSwitch: async message => {
+            confirmations.push(message);
+            return confirmed;
+        }});
+    const circuit = {vcc: 3.3, parts: [{id: 'board', kind: 'esp8266'}, {id: 'led', kind: 'led'}], wires: [
+        {from: {part: 'board', terminal: 'gpio2'}, to: {part: 'led', terminal: 'anode'}}
+    ]};
+    const runtime = f.vm.runtime;
+    const setCircuit = data => { runtime.circuitModel = {toJSON: () => structuredClone(data)}; };
+    setCircuit(circuit);
+    f.editor.applyDeviceSelection = async (target, options) => {
+        assert.equal(options.keepCircuit, true);
+        f.editor.setState(f.editor.authoredCodeState('basic', 'PRINT 42', target));
+    };
+    f.editor.applyMachineCircuit = async data => { setCircuit(data); };
+
+    await f.editor.setDevice('pico');
+    assert.equal(f.editor.codeDevice(), 'esp8266');
+    assert.deepEqual(runtime.circuitModel.toJSON(), circuit);
+    assert.equal(f.history.length, 0);
+
+    confirmed = true;
+    await f.editor.setDevice('pico');
+    assert.equal(f.editor.codeDevice(), 'pico');
+    assert.deepEqual(runtime.circuitModel.toJSON(), {vcc: 3.3, parts: [circuit.parts[1]], wires: []});
+    assert.equal(confirmations.length, 2);
+    assert.match(confirmations[0], /removes the old controller and its connected wires/);
+    assert.equal(f.history.length, 1);
+
+    const [edit] = f.history;
+    await edit.undo();
+    assert.equal(f.editor.codeDevice(), 'esp8266');
+    assert.deepEqual(runtime.circuitModel.toJSON(), circuit);
+    await edit.redo();
+    assert.equal(f.editor.codeDevice(), 'pico');
+    assert.deepEqual(runtime.circuitModel.toJSON().parts.map(part => part.id), ['led']);
+});
 
 test('Blocks green flag compiles the live Z80 project and keeps the selected right pane', async () => {
     const f = fixture({device: 'z80', code: 'stale text draft'});

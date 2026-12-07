@@ -65,3 +65,83 @@ test('an example without its own circuit removes only stale trainers, never the 
     assert.deepEqual(planCircuitMachineSwitch(withTrainer, {from: 'code-example', to: null}).removed.parts.map(part => part.id),
         ['nano', 'led']);
 });
+
+test('the previous ESP8266 and micro:bit variants are removed with their own wires', () => {
+    for (const [kind, from] of [
+        ['esp8266', 'esp8266'], ['microbit', 'microbit'], ['microbit_breakout', 'microbit'], ['stc15_mcu', 'stc15f2k60s2']
+    ]) {
+        const original = {vcc: 3.3, parts: [{id: 'cpu', kind}, {id: 'bench', kind: 'breadboard'},
+            {id: 'led', kind: 'led'}, {id: 'load', kind: 'resistor'}], wires: [
+            {from: {part: 'cpu', terminal: 'out'}, to: {part: 'led', terminal: 'anode'}},
+            {from: {part: 'led', terminal: 'cathode'}, to: {part: 'load', terminal: 'a'}}
+        ]};
+        const plan = planCircuitMachineSwitch(original, {from, to: 'pico'});
+        assert.deepEqual(plan.removed.parts.map(part => part.id), ['bench', 'led', 'load'], kind);
+        assert.deepEqual(plan.removed.wires, [original.wires[1]], kind);
+        assert.equal(planCircuitMachineSwitch(original, {from, to: from}), null, kind);
+        assert.equal(planCircuitMachineSwitch(original, {from: 'code-example', to: 'pico'}), null, kind);
+    }
+});
+
+test('legacy generic 8051 fixtures use the machine being left when the part has no device ID', () => {
+    const original = {vcc: 5, parts: [{id: 'cpu', kind: 'mcu', params: {}}], wires: []};
+    const plan = planCircuitMachineSwitch(original, {from: 'stc89c52rc', to: 'pico'});
+    assert.deepEqual(plan.removed.parts, []);
+    assert.equal(planCircuitMachineSwitch(original, {from: 'stc89c52rc', to: 'stc89c52rc'}), null);
+});
+
+test('a same-voltage switch maps real supply terminals and keeps the signal and load connected', () => {
+    const original = {vcc: 3.3, parts: [
+        {id: 'cpu', kind: 'microbit_breakout', x: 0, y: 0, terminals: ['p0', '3v_r', 'gnd_r']},
+        {id: 'power', kind: 'vcc', x: 150, y: 0},
+        {id: 'ground', kind: 'gnd', x: 150, y: 50},
+        {id: 'load', kind: 'resistor', x: 150, y: 100, params: {ohms: 220}}
+    ], wires: [
+        {id: 'signal', from: {part: 'cpu', terminal: 'p0'}, to: {part: 'load', terminal: 'a'}},
+        {id: 'positive', from: {part: 'cpu', terminal: '3v_r'}, to: {part: 'power', terminal: 'vcc'}},
+        {id: 'ground', from: {part: 'cpu', terminal: 'gnd_r'}, to: {part: 'ground', terminal: 'gnd'}},
+        {id: 'return', from: {part: 'load', terminal: 'b'}, to: {part: 'ground', terminal: 'gnd'}}
+    ]};
+    const live = Circuit.fromJSON(original);
+    assert.equal(live.netlistError, null);
+    const {rewired} = planCircuitMachineSwitch(live.toJSON(), {from: 'microbit', to: 'pico',
+        pinMap: [{from: 'P0', to: 'GP15'}], nets: live.board.getNets()});
+    const next = Circuit.fromJSON(rewired);
+    assert.equal(next.netlistError, null);
+    assert.equal(next.parts.find(part => part.id === 'cpu').kind, 'pi_pico');
+    const netFor = terminal => next.board.getNets().find(net =>
+        net.terminals.some(end => end.part === 'cpu' && end.terminal.toLowerCase() === terminal));
+    assert.ok(netFor('gp15').terminals.some(end => end.part === 'load'));
+    assert.ok(netFor('3v3').terminals.some(end => end.part === 'power'));
+    assert.ok(netFor('gnd_1').terminals.some(end => end.part === 'ground'));
+    next.board.setPower(true);
+    next.setPin('cpu.gp15', 'pushpull', true);
+    next.advanceTo(next.board.timeNs + 5_000_000n);
+    assert.ok(Math.abs(next.board.branchCurrent('load', 'a')) > 0.01, 'the GPIO drives current through the load');
+});
+
+test('rewiring an Arduino header ground keeps the circuit return connected', () => {
+    const original = {vcc: 5, parts: [{id: 'cpu', kind: 'arduino_uno', terminals: ['d13', 'gnd2']},
+        {id: 'load', kind: 'resistor', terminals: ['a', 'b'], params: {ohms: 220}}], wires: [
+        {from: {part: 'cpu', terminal: 'd13'}, to: {part: 'load', terminal: 'a'}},
+        {from: {part: 'cpu', terminal: 'gnd2'}, to: {part: 'load', terminal: 'b'}}
+    ]};
+    const live = Circuit.fromJSON(original);
+    const {rewired} = planCircuitMachineSwitch(live.toJSON(), {from: 'arduino-uno', to: 'arduino-nano',
+        pinMap: [{from: 'D13', to: 'D13'}], nets: live.board.getNets()});
+    const next = Circuit.fromJSON(rewired);
+    assert.equal(next.netlistError, null);
+    const ground = next.board.getNets().find(net =>
+        net.terminals.some(end => end.part === 'cpu' && end.terminal.toLowerCase() === 'gnd'));
+    assert.ok(ground.terminals.some(end => end.part === 'load' && end.terminal === 'b'));
+});
+
+test('rewiring cannot move a 3.3 V peripheral supply onto the destination 5 V rail', () => {
+    const circuit = {vcc: 5, parts: [{id: 'cpu', kind: 'arduino_uno'}, {id: 'sensor', kind: 'bh1750'}], wires: [
+        {from: {part: 'cpu', terminal: '3v3'}, to: {part: 'sensor', terminal: 'vcc'}}
+    ]};
+    const plan = planCircuitMachineSwitch(circuit, {from: 'arduino-uno', to: 'arduino-nano',
+        pinMap: [{from: 'd2', to: 'd2'}]});
+    assert.equal(plan.rewired, undefined);
+    assert.deepEqual(plan.removed.parts.map(part => part.id), ['sensor']);
+});

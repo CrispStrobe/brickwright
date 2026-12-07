@@ -297,7 +297,9 @@ const SITES = [
             // The methods and bindings test/code-example-selection-handoff.test.mjs runs chooseCodeExample with.
             const methods = [
                 'async chooseCodeExample (example, selectedMachine, circuitRequest) {',
-                'revealCodeExampleCircuit (language, source, hasBench = false) {',
+                'replaceCatalogExample (example = null) {',
+                'async retireStaleTrainers (machine, isCurrent = () => true) {',
+                'revealCodeExampleOutput (language, source, hasBench = false, hasController = false) {',
                 'async loadCatalogExample (ex, deviceOverride, {useAuthoredTarget = false} = {}) {',
                 'async applyCodeExampleController (example, request) {',
                 'async loadExample (key, {useAuthoredTarget = false} = {}) {',

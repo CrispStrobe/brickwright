@@ -3,7 +3,7 @@
 const controllers = {
     stc12c5a60s2: {kind: 'mcu', volts: 5, pins: ['vcc', 'gnd']},
     stc12c5a16s2: {kind: 'mcu', volts: 5, pins: ['vcc', 'gnd']},
-    stc15f2k60s2: {kind: 'stc15f2k60s2', volts: 5, pins: ['vcc', 'gnd']},
+    stc15f2k60s2: {kind: 'stc15_mcu', volts: 5, pins: ['vcc', 'gnd']},
     stc15w408as: {kind: 'stc15w408as', volts: 5, pins: ['vcc', 'gnd']},
     stc89c52rc: {kind: 'mcu', volts: 5, pins: ['vcc', 'gnd']},
     'arduino-uno': {kind: 'arduino_uno', volts: 5, pins: ['5v', 'gnd']},
@@ -11,18 +11,25 @@ const controllers = {
     'arduino-mega': {kind: 'arduino_mega', volts: 5, pins: ['5v', 'gnd']},
     atmega328p: {kind: 'atmega328p', volts: 5, pins: ['vcc', 'gnd']},
     atmega168p: {kind: 'atmega168p', volts: 5, pins: ['vcc', 'gnd']},
-    pico: {kind: 'pi_pico', volts: 3.3, pins: ['3v3', 'gnd']},
-    stm32f030: {kind: 'stm32f030', volts: 3.3, pins: ['vdd', 'vss']},
+    pico: {kind: 'pi_pico', volts: 3.3, pins: ['3v3', 'gnd_1']},
+    esp8266: {kind: 'esp8266', volts: 3.3, pins: ['3v3', 'gnd']},
+    microbit: {kind: 'microbit_breakout', volts: 3.3, pins: ['3v_l', 'gnd_l']},
+    stm32f030: {kind: 'stm32f030', volts: 3.3, pins: ['vcc', 'gnd']},
     'kosmos-cp1': {kind: 'kosmos-cp1'},
     cardiac: {kind: 'cardiac'},
     kim1: {kind: 'kim-1'},
     microtronic: {kind: 'busch-microtronic'}
 };
-const managedKinds = new Set(Object.values(controllers).map(entry => entry.kind));
+const controllerDevice = new Map(Object.entries(controllers).map(([device, entry]) => [entry.kind, device]));
+controllerDevice.set('microbit', 'microbit');
+controllerDevice.set('stc15f2k60s2', 'stc15f2k60s2');
 const trainerKinds = new Set(['kosmos-cp1', 'cardiac', 'kim-1', 'busch-microtronic']);
-const partDevice = part => {
-    if (part.kind === 'mcu') return String(part.params?.device || 'stc12c5a60s2').toLowerCase();
-    return Object.keys(controllers).find(key => controllers[key].kind === part.kind);
+const partDevice = (part, from) => {
+    if (part.kind === 'mcu') {
+        const legacyDevice = controllers[from]?.kind === 'mcu' ? from : 'stc12c5a60s2';
+        return String(part.params?.device || legacyDevice).toLowerCase();
+    }
+    return controllerDevice.get(part.kind);
 };
 const normalized = pin => String(pin || '').toLowerCase();
 const endpoint = (wire, side) => typeof wire[side] === 'string' ?
@@ -35,9 +42,18 @@ function canRewire (circuit, chip, destination, pinMap, nets) {
     if (!old?.pins || !next?.pins || circuit.pcb || old.volts !== next.volts ||
         Number(circuit.vcc) !== next.volts || !pinMap.length) return null;
     const aliases = new Map(pinMap.map(({from, to}) => [normalized(from), normalized(to)]));
-    // Power may be wired to a regular terminal or to a breadboard strip.
-    for (const terminal of ['vcc', '5v', '3v3', 'vdd']) aliases.set(terminal, next.pins[0]);
-    for (const terminal of ['gnd', 'vss']) aliases.set(terminal, next.pins[1]);
+    // Only the controller's primary rail can move with it. For example, an
+    // Arduino's 3.3 V peripheral supply cannot be moved onto the 5 V rail.
+    const power = ['vcc', 'vdd', old.volts === 5 ? '5v' : '3v3', old.pins[0]];
+    const ground = ['gnd', 'vss', old.pins[1]];
+    if (['arduino_uno', 'arduino_nano', 'arduino_mega'].includes(chip.kind)) ground.push('gnd2', 'gnd3');
+    if (chip.kind === 'microbit') power.push('3v');
+    if (chip.kind === 'microbit_breakout') {
+        power.push('3v_r');
+        ground.push('gnd_r');
+    }
+    for (const terminal of power) aliases.set(terminal, next.pins[0]);
+    for (const terminal of ground) aliases.set(terminal, next.pins[1]);
     const usedPins = new Set();
     const visited = new Set();
     for (const net of nets) {
@@ -64,20 +80,22 @@ function canRewire (circuit, chip, destination, pinMap, nets) {
 
 export function planCircuitMachineSwitch (circuit, {from, to, pinMap = [], nets = []} = {}) {
     if (!circuit?.parts?.length) return null;
-    const managed = circuit.parts.filter(part => managedKinds.has(part.kind));
+    const managed = circuit.parts.filter(part => controllerDevice.has(part.kind));
     // A trainer is a whole machine, not a chip on a bench: it cannot stay wired
     // in while Code targets a different machine, whichever machine Code thinks
     // it is leaving (a Cowgol or BASIC profile reports its own target, not the
     // trainer that was loaded into Circuit and Controller).
-    const stale = managed.filter(part => partDevice(part) !== to &&
-        (partDevice(part) === from || (!from && managed.length === 1) || trainerKinds.has(part.kind)));
+    const stale = managed.filter(part => {
+        const device = partDevice(part, from);
+        return device !== to && (device === from || (!from && managed.length === 1) || trainerKinds.has(part.kind));
+    });
     if (!stale.length) return null;
     const staleIds = new Set(stale.map(part => part.id));
     const removed = copy(circuit);
     removed.parts = removed.parts.filter(part => !staleIds.has(part.id));
     removed.wires = removed.wires.filter(wire =>
         !['from', 'to'].some(side => staleIds.has(endpoint(wire, side)?.part)));
-    if (stale.length !== 1 || managed.some(part => partDevice(part) === to)) return {removed};
+    if (stale.length !== 1 || managed.some(part => partDevice(part, from) === to)) return {removed};
 
     const [chip] = stale;
     const mapping = canRewire(circuit, chip, to, pinMap, nets);
