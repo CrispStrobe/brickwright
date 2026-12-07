@@ -160,7 +160,7 @@ import {ACADEMY_RECOVERY_MAX_BYTES, parseAcademyRecovery, prepareAcademyRecovery
 import {
     createCodeDocument, readCodeDocument, editCodeDocument, selectCodeDocumentLanguage,
     addCodeProjection, restoreCodeDocumentState, serializeCodeDocument,
-    codeDocumentConversionRefusal, codeTargetFromSource, OWNED_CONSOLE_EXECUTION,
+    codeDocumentConversionRefusal, codeTargetFromSource, resolveCodeTarget, OWNED_CONSOLE_EXECUTION,
     PASCAL_P5_ACTION, pascalEditorText, applyPascalEditorText, adoptLegacyPascalProfile, pascalRunProfile, selectPascalRunProfile, selectPascalEngine, pascalRouteRefusal, savedPascalRunRoute, retainPascalExampleDrafts,
     selectPascalCrcProvider, DOS_SOURCE_LANGUAGES, isDosSourceLanguage
 } from '../../lib/code-source-document.js';
@@ -4576,7 +4576,7 @@ class PseudocodeImporter extends React.Component {
     }
 
     codeGenerationOptions (state = this.state) {
-        const basicTarget = state.libraryTarget || state.codeDocument?.target ||
+        const basicTarget = state.libraryTarget || resolveCodeTarget(state.codeDocument?.target) ||
             codeTargetFromSource('pseudocode', state.buffers?.pseudocode || '');
         const basicProfile = basicProfileFor(basicTarget, state.basicProfile);
         return {driver: state.driverMode || 'shim', async: Boolean(state.asyncMode),
@@ -4596,7 +4596,7 @@ class PseudocodeImporter extends React.Component {
         const lang = guestDraft ? 'pseudocode' : state.lang;
         // Resolve the BASIC profile's machine from state, not currentDevice():
         // currentDevice() reads the target through this snapshot.
-        const machine = lang === 'basic' && (state.libraryTarget || (state.codeDocument && state.codeDocument.target) ||
+        const machine = lang === 'basic' && (state.libraryTarget || resolveCodeTarget(state.codeDocument?.target) ||
             codeTargetFromSource('pseudocode', state.buffers.pseudocode || ''));
         const standalone = lang === 'basic' && basicProfileFor(machine, state.basicProfile);
         const code = state.buffers[standalone && standalone.standalone ? standalone.id : lang] || '';
@@ -6574,10 +6574,8 @@ ${pseudo}`;
     // is absent after editing Python/JS. A legacy source loader is reconciled
     // by codeDocumentSnapshot before it is saved or executed.
     currentDevice () {
-        if (this.state.codeDocument) return this.codeDocumentSnapshot().target;
-        const src = this.state.buffers.pseudocode || '';
-        const m = src.match(/^DEVICE\s+([\w-]+)/im);
-        return m ? m[1].toLowerCase() : null;
+        if (this.state.codeDocument) return resolveCodeTarget(this.codeDocumentSnapshot().target);
+        return codeTargetFromSource('pseudocode', this.state.buffers.pseudocode);
     }
 
     // Publish the device of the successfully loaded project, not a tentative

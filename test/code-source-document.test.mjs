@@ -96,7 +96,7 @@ test('explicit no-device state is durable even if older source still contains a 
     const edited = editCodeDocument(document, {lang: 'python', code: 'print(42)', target: null});
     assert.equal(edited.target, null);
     const changed = editCodeDocument(document, {lang: 'pseudocode', code: 'DEVICE NANO\n'});
-    assert.equal(changed.target, 'nano');
+    assert.equal(changed.target, 'arduino-nano');
     assert.equal(editCodeDocument(changed, {lang: 'pseudocode', code: 'say "no device"'}).target, null);
 });
 
