@@ -242,6 +242,18 @@ test('clicking a starter claims ownership before its catalog request completes',
     assert.equal(host.title, 'wired');
 });
 
+test('a Code variant can open a child circuit under its existing gallery request', async () => {
+    const {host, journey} = fixture();
+    const galleryRequest = host._galleryExampleRequest = {};
+    const isCurrent = () => host._galleryExampleRequest === galleryRequest;
+    assert.deepEqual(await journey('wired', {galleryRequest, isCurrent}), {ok: true});
+    assert.equal(host._galleryExampleRequest, galleryRequest);
+    assert.equal(host.title, 'wired');
+    assert.deepEqual(await journey('lego', {galleryRequest: {}}), cancelled);
+    assert.equal(host._galleryExampleRequest, galleryRequest);
+    assert.equal(host.title, 'wired');
+});
+
 test('accepting a superseded LEGO replacement prompt does not import the program', async () => {
     const dialog = Promise.withResolvers();
     const prompted = Promise.withResolvers();

@@ -13,6 +13,7 @@ const read = file => readFileSync(new URL(`../overlay/scratch-gui/src/components
 const importer = read('pseudocode-importer');
 const methods = [
     'async chooseCodeExample (example, selectedMachine, circuitRequest) {',
+    'async openTrainerCodeExample (example, {isCurrent, signal, galleryRequest}) {',
     'allowsCodeLanguage (lang) {',
     'replaceCatalogExample (example = null) {', 'async retireStaleTrainers (machine, isCurrent = () => true) {',
     'revealCodeExampleOutput (language, source, hasBench = false, hasController = false) {',
@@ -207,6 +208,85 @@ test('cancelling a Code catalog selection aborts its wired Circuit handoff', asy
     assert.equal(await loading, false);
     assert.equal(editor.state.busy, false);
     assert.deepEqual(titles, []);
+});
+
+for (const outcome of ['cold', 'switch', 'cancel']) {
+    test(`a CP1 example preserves launch ownership for a ${outcome} request`, async () => {
+        const caller = new AbortController();
+        const bench = deferred();
+        const sources = [];
+        const browser = {dispatchEvent(event) {
+            if (event.type === 'bw-start-journey') bench.resolve(event.detail);
+            if (event.type === 'bw-cp1-source-load') sources.push(event.detail.source);
+            return true;
+        }};
+        const {editor, titles} = fixture({window: browser});
+        if (outcome === 'switch') editor.setState({cardiacActive: true});
+        const galleryRequest = {};
+        const result = editor.chooseCodeExample({
+            id: 'double', title: 'Double', language: 'cp1', machine: 'kosmos-cp1', source: 'LDA value'
+        }, 'kosmos-cp1', {signal: caller.signal, galleryRequest, isCurrent: () => !caller.signal.aborted});
+        const handoff = await Promise.race([bench.promise, result.then(() => assert.fail('trainer bench did not start'))]);
+        assert.equal(handoff.exampleId, 'cp1-first-display');
+        assert.equal(handoff.galleryRequest, galleryRequest);
+        const cancel = outcome === 'cancel';
+        if (cancel) caller.abort();
+        else {
+            if (outcome === 'switch') {
+                editor.setState({cardiacActive: false});
+                assert.equal(handoff.isCurrent(), true);
+            }
+            editor.setState({cp1Active: true});
+        }
+        assert.equal(handoff.signal.aborted, cancel);
+        handoff.onResult({ok: true});
+        assert.equal(await result, cancel ? undefined : true);
+        assert.deepEqual(sources, cancel ? [] : ['LDA value']);
+        assert.deepEqual(titles, cancel ? [] : ['Double']);
+    });
+}
+
+for (const language of ['kim1', 'microtronic']) {
+    test(`leaving ${language} aborts the wait for its lazy Code input`, async () => {
+        const mounted = deferred();
+        let disconnected = false;
+        const board = {getParts: () => [{id: 'trainer', kind: 'busch-microtronic'}]};
+        const part = {};
+        const {editor, events, titles} = fixture({
+            document: {body: {}},
+            MutationObserver: class {
+                observe () { mounted.resolve(); }
+                disconnect () { disconnected = true; }
+            }
+        });
+        editor.props.vm.runtime = {circuitBoard: board, circuitModel: {getPart: () => part}};
+        editor.state.kim1PartId = 'trainer';
+        editor.selectKim1 = () => editor.setState({kim1Active: true});
+        editor.selectMicrotronic = () => { editor.setState({microtronicActive: true}); return true; };
+        const result = editor.chooseCodeExample({id: 'trainer-program', machine: language, language, source: '01'},
+            language);
+        await Promise.race([mounted.promise, result.then(() => assert.fail('trainer input was not observed'))]);
+        editor.setState({kim1Active: false, microtronicActive: false});
+        assert.equal(disconnected, true);
+        assert.equal(await result, undefined);
+        assert.deepEqual(titles, []);
+        assert.ok(!events.some(event => event.type === 'bw-trainer-code-example'));
+    });
+}
+
+test('a late CARDIAC activation cannot publish a listing after another Code example starts', async () => {
+    const opening = deferred(), started = deferred();
+    const {editor, events, titles} = fixture();
+    editor.openCardiacLanguage = () => { started.resolve(); return opening.promise; };
+    const old = editor.chooseCodeExample({id: 'old', machine: 'cardiac', language: 'cardiac', source: '000'},
+        'cardiac');
+    await Promise.race([started.promise, old.then(() => assert.fail('CARDIAC did not start'))]);
+    await editor.chooseCodeExample({id: 'new', title: 'New', machine: 'z80', language: 'pseudocode', source: 'DEVICE Z80'},
+        'z80');
+    opening.resolve();
+    await old;
+    assert.deepEqual(titles, ['New']);
+    assert.ok(!events.some(event => event.type === 'bw-cardiac-source-load'));
 });
 
 for (const outcome of ['install', 'switch']) {
