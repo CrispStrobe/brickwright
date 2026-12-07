@@ -22,24 +22,24 @@ test('ASM profiles resolve to concrete machines and preserve local assembler cho
     assert.equal(asmProfileEnabled(get('z80'), 'i8086', {override: true, remote: false}), false);
 });
 
-test('ASM profile choice preserves source and other-language drafts after explicit override', () => {
+test('ASM profile routes require the override before requesting a different machine', () => {
     const method = codeEditorMethod(importer, 'selectAsmRunProfile (id) {');
     const Editor = new Function('asmEditorProfiles', 'asmProfileEnabled', 'remoteToolchainsAllowed',
         `return class {${method}}`)(asmEditorProfiles, asmProfileEnabled, () => true);
     const editor = new Editor();
     const buffers = {asm: 'mov ax, 42', python: 'print(42)'};
     editor.state = {buffers, asmRunDevice: 'i8086', asmDialect: 'nasm'};
-    editor._asmDevice = () => editor.state.asmRunDevice;
+    editor._asmDevice = editor.codeDevice = () => editor.state.asmRunDevice;
+    const requested = [];
+    editor.setDevice = device => requested.push(device);
     editor.setState = update => Object.assign(editor.state, typeof update === 'function' ? update(editor.state) : update);
     editor.selectAsmRunProfile('riscv32');
-    assert.equal(editor.state.asmRunDevice, 'i8086');
+    assert.deepEqual(requested, []);
     editor.selectAsmRunProfile('__all_profiles__');
     editor.selectAsmRunProfile('riscv32');
-    assert.equal(editor.state.asmRunDevice, 'riscv32');
-    assert.equal(editor.state.asmDialect, 'auto');
-    assert.equal(editor.state.asmProfileOverride, false);
+    assert.deepEqual(requested, ['riscv32']);
+    assert.equal(editor.state.asmRunDevice, 'i8086');
     assert.equal(editor.state.buffers, buffers);
-    assert.deepEqual(editor.state.buffers, {asm: 'mov ax, 42', python: 'print(42)'});
 });
 
 test('hosted ATmega328P assembly is validated and handed to the AVR8js firmware route', () => {

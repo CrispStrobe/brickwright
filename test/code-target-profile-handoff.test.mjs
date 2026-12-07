@@ -191,6 +191,55 @@ test('an ESP8266 machine switch requires consent and undo restores its Circuit a
     assert.deepEqual(runtime.circuitModel.toJSON().parts.map(part => part.id), ['led']);
 });
 
+test('the ASM profile menu uses the machine switch and keeps the circuit and source in history', async () => {
+    const source = 'loop: rjmp loop\n';
+    let confirmed = false;
+    const confirmations = [];
+    const {editor, vm, history} = fixture({device: 'arduino-uno', lang: 'asm', code: source,
+        realMachineHistory: true, confirmMachineSwitch: async message => {
+            confirmations.push(message);
+            return confirmed;
+        }});
+    const circuit = {vcc: 5, parts: [{id: 'uno', kind: 'arduino_uno'}, {id: 'led', kind: 'led'}], wires: [
+        {from: {part: 'uno', terminal: 'd13'}, to: {part: 'led', terminal: 'anode'}}
+    ]};
+    const setCircuit = data => { vm.runtime.circuitModel = {toJSON: () => structuredClone(data)}; };
+    setCircuit(circuit);
+    editor.applyMachineCircuit = async data => { setCircuit(data); };
+
+    await editor.selectAsmRunProfile('atmega328p');
+    assert.equal(editor.codeDevice(), 'arduino-uno');
+    assert.equal(confirmations.length, 0);
+    editor.setState({asmProfileOverride: true, asmMode: 'listing', asmListing: 'old listing', asmLineMap: {0: 1}});
+
+    await editor.selectAsmRunProfile('i8086');
+    assert.equal(editor.codeDevice(), 'arduino-uno');
+    assert.deepEqual(vm.runtime.circuitModel.toJSON(), circuit);
+    assert.equal(history.length, 0);
+
+    confirmed = true;
+    await editor.selectAsmRunProfile('i8086');
+    assert.equal(confirmations.length, 2);
+    assert.equal(editor.codeDevice(), 'i8086');
+    assert.equal(editor.state.codeDocument.target, 'i8086');
+    assert.equal(editor.state.asmMode, 'source');
+    assert.equal(editor.state.asmLineMap, null);
+    assert.equal(editor.activeCode(), source);
+    assert.deepEqual(vm.runtime.circuitModel.toJSON().parts, [circuit.parts[1]]);
+    assert.equal(history.length, 1);
+
+    await history[0].undo();
+    assert.equal(editor.state.asmListing, 'old listing');
+    assert.deepEqual(editor.state.asmLineMap, {0: 1});
+    assert.equal(editor.codeDevice(), 'arduino-uno');
+    assert.equal(editor.activeCode(), source);
+    assert.deepEqual(vm.runtime.circuitModel.toJSON(), circuit);
+    await history[0].redo();
+    assert.equal(editor.codeDevice(), 'i8086');
+    assert.equal(editor.activeCode(), source);
+    assert.deepEqual(vm.runtime.circuitModel.toJSON().parts, [circuit.parts[1]]);
+});
+
 test('a cross-machine BASIC profile selection survives undo and redo', async () => {
     const source = '10 PRINT 42';
     const {editor, history} = fixture({device: 'i8086', lang: 'basic', code: source, realMachineHistory: true});

@@ -3587,9 +3587,9 @@ class PseudocodeImporter extends React.Component {
         if (!profile || !asmProfileEnabled(profile, this._asmDevice(), {
             override: this.state.asmProfileOverride, remote: remoteToolchainsAllowed()
         })) return;
-        // Keep the authored source and projections. This choice targets only
-        // Assembly, and will not reinterpret a draft in another language.
-        this.setState({asmRunDevice: profile.device, asmMode: 'source', asmDialect: 'auto', asmProfileOverride: false,
+        const device = this.codeDevice();
+        if (!device || !asmProfileEnabled(profile, device)) return this.setDevice(profile.device);
+        this.setState({asmRunDevice: device, asmMode: 'source', asmDialect: 'auto', asmProfileOverride: false,
             output: null, status: ''});
     }
 
@@ -7056,7 +7056,7 @@ ${pseudo}`;
             'picoBasicMachine', 'basicProfile', 'basicProfileDevice', 'basicEngine', 'basicPortableLibrary',
             'basicFilename', 'basicLineNumbers', 'basicWarnings', 'basicGenerationFailed',
             'basicConnectCircuit', 'basicConnectCad', 'pythonRunProfile', 'asmRunDevice', 'asmProfileOverride', 'asmDialect',
-            'asmMode', 'asmListing', 'activeStcFirmware', 'cp1Active', 'cardiacActive', 'kim1Active',
+            'asmMode', 'asmListing', 'asmLineMap', 'activeStcFirmware', 'cp1Active', 'cardiacActive', 'kim1Active',
             'kim1PartId', 'microtronicActive', 'showCatalog', 'codeExampleTitle', 'extraLangs'];
         const circuit = this.props.vm.runtime?.circuitModel;
         let cp1Workspace;
@@ -7245,8 +7245,10 @@ ${pseudo}`;
 
     async applyDeviceSelection (deviceId, {preserveHistory = false, keepCircuit = false, preserveWiring = false,
         keepPythonDraft = false} = {}) {
-        if (deviceId !== '__manage__' && (this.state.asmRunDevice || this.state.asmProfileOverride)) {
-            this.setState({asmRunDevice: null, asmProfileOverride: false, asmDialect: 'auto'});
+        const asmEditor = this.state.lang === 'asm';
+        if (deviceId !== '__manage__' && (asmEditor || this.state.asmRunDevice || this.state.asmProfileOverride)) {
+            this.setState({asmRunDevice: null, asmProfileOverride: false, asmDialect: 'auto',
+                ...(asmEditor && {asmMode: 'source', asmListing: '', asmLineMap: null, activeStcFirmware: null, output: null})});
         }
         if (this.state.libraryProgram && deviceId !== '__manage__') {
             this.cancelLibraryBuild();
