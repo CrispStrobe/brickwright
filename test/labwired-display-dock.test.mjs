@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {balancedFrom, scopeAfter} from './helpers/js-scope.mjs';
 import {createRunnerOwnership} from '../overlay/scratch-gui/src/lib/bw-debug/runner-ownership.js';
+import {createCodeDebugAdapter} from '../overlay/scratch-gui/src/lib/code-ide-debug-adapter.js';
+import {codeIdeSessionFor} from '../overlay/scratch-gui/src/lib/code-ide-session.js';
 const read = name => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');
 const gui = read('overlay/scratch-gui/src/components/gui/gui.jsx');
 const panel = read('overlay/scratch-gui/src/components/tw-pseudocode/debug-panel.jsx');
@@ -115,7 +117,7 @@ function firmwareFocusFixture () {
     const startBody = balancedFrom(panel, panel.indexOf(startSignature) + startSignature.length, '{', '}');
     const terminalSignature = '_mountGuestTerminal (runner, ui, preferController = true, focusOnOpen = false, {userRequested = false} = {})';
     const terminalBody = balancedFrom(panel, panel.indexOf(terminalSignature) + terminalSignature.length, '{', '}');
-    const Panel = new Function('window', 'ReactDOM', 'createRunner', `return class {
+    const Panel = new Function('window', 'ReactDOM', 'createRunner', 'codeIdeSessionFor', 'createCodeDebugAdapter', `return class {
         _ownsCodeMedia(detail) ${scopeAfter(panel, '_ownsCodeMedia (detail) {')}
         _onAsmRomReady(e) ${scopeAfter(panel, '_onAsmRomReady (e) {')}
         async _runSketch(detail) ${scopeAfter(panel, '_runSketch (detail) {')}
@@ -125,7 +127,7 @@ function firmwareFocusFixture () {
         ${terminalSignature} ${terminalBody}
         async _startRunner(runner, options) ${scopeAfter(panel, '_startRunner (runner, options) {')}
         mirrorRunnerDisplay(runner, keyboardSet) ${scopeAfter(panel, 'mirrorRunnerDisplay (runner, keyboardSet) {')}
-    }`)(browser, {unstable_batchedUpdates: callback => callback()}, createRunner);
+    }`)(browser, {unstable_batchedUpdates: callback => callback()}, createRunner, codeIdeSessionFor, createCodeDebugAdapter);
     const open = () => {
         const host = new Panel();
         host.props = {vm: {runtime: {}}};
