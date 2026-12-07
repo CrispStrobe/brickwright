@@ -893,6 +893,43 @@ test('Machines launches the selected 8086 graphics ROM with its matching display
     }
 });
 
+test('Machines searches individual local 386 media rows and keeps the selected ZIP', async () => {
+    const MachineManager = await loadManager();
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store: createMemoryMachineStore(), locale: 'en', preferredMachine: 'i80386',
+            onRun: assert.fail
+        }));
+    });
+    try {
+        const get = id => renderer.root.findByProps({'data-testid': id});
+        const isVisible = node => {
+            for (let ancestor = node; ancestor; ancestor = ancestor.parent) {
+                if (ancestor.props.hidden) return false;
+            }
+            return true;
+        };
+        const ids = ['bw-mm-local-run', 'bw-mm-dos-package-run', 'bw-mm-free386-run'];
+        const search = value => act(() => renderer.root.findByProps({type: 'search'}).props.onChange({target: {value}}));
+        const visibleActions = () => ids.filter(id => isVisible(get(id)));
+        assert.deepEqual(visibleActions(), ids);
+
+        const zipInput = get('bw-mm-dos-package');
+        act(() => zipInput.props.onChange({target: {files: [new File(['test'], 'dos.zip')]}}));
+        search('DOS package');
+        assert.deepEqual(visibleActions(), [ids[1]]);
+        search('DOSBox HDD');
+        assert.deepEqual(visibleActions(), [ids[0]]);
+        search('FreeDOS VGA');
+        assert.deepEqual(visibleActions(), [ids[2]]);
+        search('Local 386 media');
+        assert.deepEqual(visibleActions(), ids);
+        assert.equal(get('bw-mm-dos-package'), zipInput, 'filtering leaves the file input mounted');
+        assert.equal(get('bw-mm-dos-package-run').props.disabled, false);
+    } finally { renderer.unmount(); }
+});
+
 test('MINIX native C exposes its local image picker and rejects an invalid disk without switching machines', async () => {
     const MachineManager = await loadManager();
     let renderer;

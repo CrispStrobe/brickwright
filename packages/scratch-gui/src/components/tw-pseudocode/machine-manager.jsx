@@ -260,6 +260,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     const matchingPresets = matchesType(preferredMachine)
         ? (wiredPresets || []).filter(preset => matchesTitle(preset.title)) : [];
     const showLocal386 = matchesType('i80386');
+    const matchesLocalMedia = key => matchesTitle(t('local386')) || matchesTitle(t(key));
     const mediaAllowed = remoteMachineImagesAllowed();
     const [nativeGuestDownloads, setNativeGuestDownloads] = React.useState(false);
     React.useEffect(() => {
@@ -1285,6 +1286,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                     </MachineEntry>}
                                     {group.local && <div data-testid="bw-mm-local-386" aria-label={t('local386')}>
                                         <MachineEntry title={t('localDos')} infoPrefix={infoPrefix}
+                                            rowAttributes={{hidden: !matchesLocalMedia('localDos')}}
                                             info={t('localDosInfo')}
                                             actions={<button disabled={launching !== null || lessonBusy !== null}
                                                 onClick={() => {invalidateDosPackage(); return runLocal();}} style={primary}
@@ -1310,6 +1312,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                             </div>
                                         </MachineEntry>
                                         <MachineEntry title={t('localPackage')} infoPrefix={infoPrefix}
+                                            rowAttributes={{hidden: !matchesLocalMedia('localPackage')}}
                                             info={t('localPackageInfo')}
                                             actions={<button data-testid="bw-mm-dos-package-run" style={primary}
                                                 disabled={!dosPackageFile || dosPackageBusy} onClick={runDosPackage}>{t('bootPackage')}</button>}>
@@ -1321,6 +1324,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                             </div>
                                         </MachineEntry>
                                         <MachineEntry title={t('localFreeDos')} infoPrefix={infoPrefix}
+                                            rowAttributes={{hidden: !matchesLocalMedia('localFreeDos')}}
                                             info={<>{t('localFreeDosInfo')} {mediaAllowed && t('localFreeDosHosted')}</>}
                                             actions={<>
                                                 <button onClick={runFree386} style={primary}
