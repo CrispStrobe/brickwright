@@ -77,17 +77,20 @@ try {
             await page.evaluate(() => {
                 window.__galleryLcdText = false;
                 const board = window.__circuit.board;
-                const unsubscribe = board.onChange(() => {
+                const observe = () => {
                     const lcd = board.getDeviceState('lcd');
                     if (lcd?.displayOn && String.fromCharCode(...lcd.ddram.slice(0, 5)) === 'CRISP' &&
                         String.fromCharCode(...lcd.ddram.slice(42, 44)) === 'OK') {
                         window.__galleryLcdText = true;
-                        unsubscribe();
+                        board.offChange(observe);
                     }
-                });
+                };
+                board.onChange(observe);
             });
             await page.locator('[class*="green-flag_green-flag"]:visible').first().click();
-            await page.waitForFunction(() => window.__galleryLcdText);
+            await page.waitForFunction(() => window.__galleryLcdText).catch(error => {
+                throw new Error(`${language} did not write the LCD on ${device}`, {cause: error});
+            });
         }
         await page.getByRole('tab', {name: 'Code', exact: true}).click();
         assert.equal(await page.getByTestId('bw-device-select').inputValue(), device);
