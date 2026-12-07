@@ -38,7 +38,7 @@ test('BASIC profiles respect the selected machine and retain a compatible prefer
     assert.equal(basicProfileFor('pico', 'bbc-c99').media, undefined);
     assert.equal(basicProfileFor('arduino-uno', 'bbc').id, 'bbc-c99');
     assert.equal(codeLanguageAvailable('basic', 'arduino-uno'), true);
-    assert.equal(basicProfileFor('stm32f030', 'ms'), undefined);
+    assert.equal(basicProfileFor('stm32f030', 'ms').id, CRISPBASIC_CIRCUIT_PROFILE);
     assert.equal(codeLanguageAvailable('tcl', 'riscv32', {riscvHosted: false}), false);
     assert.equal(codeLanguageAvailable('asm', 'riscv32', {riscvHosted: false}), true);
     assert.deepEqual(allowed('spike'), ['pseudocode', 'python']);
@@ -52,20 +52,22 @@ test('CrispBASIC in app is a Scratch stage profile', () => {
     }
 });
 
-test('a board the Circuit host can drive runs CrispBASIC on its simulation, never as its default', () => {
+test('CrispBASIC Circuit is a board profile and preserves any existing default', () => {
     for (const device of CIRCUIT_BASIC_DEVICES) {
         const profile = basicProfileFor(device, CRISPBASIC_CIRCUIT_PROFILE);
         assert.equal(profile.device, device);
         assert.equal(profile.browser, true);
         assert.equal(profile.circuitHost, true);
         assert.equal(profile.inApp, undefined, device);
-        assert.notEqual(basicProfileFor(device).id, CRISPBASIC_CIRCUIT_PROFILE, device);
-        assert.notEqual(basicProfileFor(device, 'crispbasic').id, CRISPBASIC_CIRCUIT_PROFILE, device);
+        if (basicProfilesFor(device).some(option => !option.afterDefault)) {
+            assert.notEqual(basicProfileFor(device).id, CRISPBASIC_CIRCUIT_PROFILE, device);
+            assert.notEqual(basicProfileFor(device, 'crispbasic').id, CRISPBASIC_CIRCUIT_PROFILE, device);
+        }
         assert.equal(basicProfileChoices(device).find(choice => choice.id === CRISPBASIC_CIRCUIT_PROFILE), profile, device);
         assert.equal(codeLanguageAvailable('basic', device, {remoteImages: false}), true, device);
     }
     assert.equal(basicProfileFor('arduino-uno', 'crispbasic').id, 'bbc-c99');
-    assert.equal(basicProfileFor('microbit', CRISPBASIC_CIRCUIT_PROFILE)?.id, basicProfileFor('microbit')?.id);
+    assert.notEqual(basicProfileFor('microbit').id, CRISPBASIC_CIRCUIT_PROFILE);
     assert.equal(basicProfileFor('pico', 'bbc').id, 'pico-bbcbasic');
     assert.equal(basicProfileFor('pico', 'pico-stefan').id, 'pico-stefan');
     assert.equal(basicProfileFor('z80', 'bbc').id, 'bbc');

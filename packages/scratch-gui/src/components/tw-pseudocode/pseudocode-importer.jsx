@@ -10219,7 +10219,7 @@ ${document.code}` : document.code;
         const libraryTarget = profileDevice || (this.state.basicProfileDevice ? null : this.state.libraryTarget);
         this.setGenOpt({libraryTarget, basicProfileDevice: profileDevice, basicProfileOverride: false, picoBasicMachine: null,
             basicProfile: id, basicEngine: id === 'bbc' ? 'z80' : 'crispbasic',
-            ...(profile.sourceTarget === 'cpm8080' && {libraryProgram: null}),
+            ...((profile.circuitHost || profile.sourceTarget === 'cpm8080') && {libraryProgram: null}),
             basicFilename: 'editor.bas', basicWarnings: [], basicGenerationFailed: false});
     }
 
@@ -10752,9 +10752,10 @@ ${document.code}` : document.code;
         if (profile === 'crispbasic-sdl') return this.runCrispBasicSdl(code);
         if (selection.ackTarget) return this.runCrispBasicConsole(selection.ackTarget);
         if (this.usesCrispBasicInterpreter(selection)) {
+            const connectCircuit = Boolean(selection.circuitHost || this.state.basicConnectCircuit);
             recordDiagnostic('code', 'BASIC execution resolved', {profile, machine: this.codeDevice() || 'scratch-stage',
-                execution: 'browser-wasm', circuitConnected: Boolean(this.state.basicConnectCircuit)});
-            return this.runCrispBasic(code);
+                execution: 'browser-wasm', circuitConnected: connectCircuit});
+            return selection.circuitHost ? this.runCrispBasic(code, null, true) : this.runCrispBasic(code);
         }
         let runSource = code;
         if (profile === 'bbc') {
@@ -12150,8 +12151,9 @@ ${document.code}` : document.code;
             const chosenBasicProfile = language === 'basic' && basicProfileFor(machine, profileId);
             const standalone = chosenBasicProfile?.standalone;
             const previousProgram = this.state.libraryProgram;
+            const replacesGuestProgram = chosenBasicProfile?.circuitHost || chosenBasicProfile?.sourceTarget === 'cpm8080';
             const libraryProgram = previousProgram?.language === language && currentMachine === machine &&
-                chosenBasicProfile?.sourceTarget !== 'cpm8080' ? previousProgram : null;
+                !replacesGuestProgram ? previousProgram : null;
             this.leaveCardiac();
             this.leaveCp1();
             this.disposeCodeRun();
@@ -13655,7 +13657,8 @@ ${document.code}` : document.code;
                                 ▶ {this.L.run} {pythonProfile ? `Python · ${pythonProfileLabel}` : dojs ? 'DOjS' : 'JavaScript'}
                             </button>
                         ) : null}
-                        {this.props.vm?.runtime?.circuitBoard && basicRunProfile?.id !== CRISPBASIC_CPM_PROFILE &&
+                        {this.props.vm?.runtime?.circuitBoard && !basicRunProfile?.circuitHost &&
+                            basicRunProfile?.id !== CRISPBASIC_CPM_PROFILE &&
                             ['basic', ACK_BASIC_PROFILE, 'pascal', 'logo', 'cowgol'].includes(this.state.lang) &&
                             this.activeCode().trim() ? (
                                 <button data-code-action="run" data-code-explicit-run type="button"
@@ -13732,8 +13735,9 @@ ${document.code}` : document.code;
                                 {picoBasicMachine ? `▶ ${german ? 'Ausführen auf' : 'Run on'} ${machineLabel}` :
                                     guestBasic ? `▶ ${this.state.libraryProgram.title}` :
                                     basicRunProfile.ackTarget ? `▶ ${this.basicProfileLabel(basicRunProfile.id)}` :
-                                        basicInBrowser ? (german ? '▶ BASIC in der App ausführen' : '▶ Run BASIC in app') :
-                                            this.L.runBasic}
+                                        basicRunProfile.circuitHost ? (german ? '▶ In der Schaltung ausführen' : '▶ Run in Circuit') :
+                                            basicInBrowser ? (german ? '▶ BASIC in der App ausführen' : '▶ Run BASIC in app') :
+                                                this.L.runBasic}
                             </button>
                         ) : null}
                         {this._codeBuild?.stopOnCodeStop && this.state.busy &&
@@ -14442,14 +14446,14 @@ ${document.code}` : document.code;
                 ) : null}
                 {this.usesCrispBasicInterpreter(basicProfile) && <>
                     <label data-basic-toggle title={this.L.basicConnectCircuit}>
-                        <input type="checkbox" aria-label={this.L.basicConnectCircuit} checked={Boolean(this.state.basicConnectCircuit)}
-                            disabled={this.state.running || this.state.basicResetting}
+                        <input type="checkbox" aria-label={this.L.basicConnectCircuit} checked={Boolean(basicProfile?.circuitHost || this.state.basicConnectCircuit)}
+                            disabled={basicProfile?.circuitHost || this.state.running || this.state.basicResetting}
                             onChange={event => this.setState({basicConnectCircuit: event.target.checked,
                                 ...(event.target.checked ? {} : {basicConnectCad: false})})}
                             data-testid="bw-crispbasic-connect-circuit" />
                         <span aria-hidden="true"><Icon name="show-ports" size={15} /></span><span data-basic-option-label>{this.L.basicConnectCircuit}</span>
                     </label>
-                    {process.env.BW_ENABLE_CAD && this.state.basicConnectCircuit && <label data-basic-toggle title={this.L.basicConnectCadHint}>
+                    {process.env.BW_ENABLE_CAD && (basicProfile?.circuitHost || this.state.basicConnectCircuit) && <label data-basic-toggle title={this.L.basicConnectCadHint}>
                         <input type="checkbox" aria-label={this.L.basicConnectCad} checked={Boolean(this.state.basicConnectCad)}
                             disabled={this.state.running || this.state.basicResetting}
                             onChange={event => this.setState({basicConnectCad: event.target.checked})}

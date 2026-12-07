@@ -9,6 +9,7 @@ import retroExamples, {compactLogoExamples} from '../overlay/scratch-gui/src/lib
 import {logoEmTargets} from '../overlay/scratch-gui/src/lib/logo-compact-compiler.js';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {machinePseudocodeProfileFor} from '../overlay/scratch-gui/src/lib/machine-pseudocode.js';
+import {CRISPBASIC_CIRCUIT_PROFILE} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 
 const read = file => readFileSync(new URL(`../overlay/scratch-gui/src/components/tw-pseudocode/${file}.jsx`,
     import.meta.url), 'utf8');
@@ -84,6 +85,26 @@ for (const {codeExample} of crispLibCircuitExamples().find(example => example.id
         assert.equal(editor.codeDocumentSnapshot().runtime, 'crisplib-circuit');
     });
 }
+
+test('a CrispBASIC Circuit example reseats and rebinds the source for the selected ESP8266', async () => {
+    const lesson = codeExampleStage.find(row => row.language === 'basic' && row.crispLibCircuitBench === 'pwm');
+    const data = JSON.parse(readFileSync(new URL(
+        `../overlay/scratch-gui/static/code-examples/${lesson.circuitPath}`, import.meta.url), 'utf8'));
+    const {editor} = fixture({fetch: async () => ({ok: true, json: async () => data})});
+    const applied = [];
+    editor.applyMachineCircuit = async circuit => { applied.push(circuit); return () => true; };
+    editor.setState({lang: 'basic', libraryTarget: 'esp8266', basicProfile: CRISPBASIC_CIRCUIT_PROFILE});
+    editor.state.codeExampleLibrary.codeExampleBasicProfile = example => example.profile;
+    editor.state.codeExampleLibrary.resolveCodeExampleTarget = (_example, target) => target;
+    assert.equal(await editor.chooseCodeExample(lesson, 'esp8266'), true);
+    assert.equal(editor.selectedBasicProfile().id, CRISPBASIC_CIRCUIT_PROFILE);
+    assert.equal(editor.activeCodeMachine(), 'esp8266');
+    assert.equal(editor.state.codeDocument.runtime, 'crisplib-circuit');
+    assert.equal(editor.state.basicConnectCircuit, true);
+    assert.equal(applied.length, 1);
+    assert.ok(applied[0].parts.some(part => part.id === 'uno' && part.kind === 'esp8266'));
+    assert.match(editor.state.buffers.basic, /PROCpinMode\(14,/);
+});
 
 for (const [currentProfile, attachedDosGuest, expectedProfile] of [
     ['logo-em22', false, 'logo-em22'],

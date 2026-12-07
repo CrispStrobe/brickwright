@@ -13,6 +13,7 @@ import {validateCrispBasicPseudocode, crispBasicModeError} from '../overlay/scra
 import {extractCrispBasicEditorMethods} from '../scripts/lib/crispbasic-editor-harness.mjs';
 import {crispBasicSpectrumProfile, CRISPBASIC_RISCV_PROFILE} from '../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
 import {PYBADGE_BASIC_PROFILE} from '../overlay/scratch-gui/src/lib/bw-debug/pybadge-compile.js';
+import {CRISPBASIC_CIRCUIT_PROFILE} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {KIM1_BASIC_PROFILE} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-basic.js';
 import {CALLIOPE_BASIC_PROFILE} from '../overlay/scratch-gui/src/lib/bw-debug/calliope-basic-firmware.js';
 import {MICROBIT_BASIC_SOURCE_PROFILE} from '../overlay/scratch-gui/src/lib/bw-debug/microbit-basic-firmware.js';
@@ -285,6 +286,17 @@ test('editing BASIC preserves standalone and machine-hidden authored drafts', ()
     assert.equal(f.editor.state.buffers.asm, 'retained assembly');
     assert.equal(f.editor.state.buffers.nqc, 'retained NQC');
     assert.equal(f.editor.state.buffers['pico-stefan'], '10 PRINT "retained Stefan"');
+});
+
+test('Run on the Circuit profile connects the board even with an old disabled Circuit preference', async () => {
+    const {editor} = fixture();
+    Object.assign(editor.state, {libraryTarget: 'esp8266', basicProfile: CRISPBASIC_CIRCUIT_PROFILE,
+        basicConnectCircuit: false});
+    const calls = [];
+    editor.runCrispBasic = (...args) => calls.push(args);
+    assert.equal(editor.selectedBasicProfile().id, CRISPBASIC_CIRCUIT_PROFILE);
+    await editor.runBasic();
+    assert.deepEqual(calls, [[editor.state.buffers.basic, null, true]]);
 });
 
 test('Z80 refuses mixed or malformed numbering before loading its ROM', async () => {

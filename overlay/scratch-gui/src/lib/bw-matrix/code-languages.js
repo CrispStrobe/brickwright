@@ -92,10 +92,11 @@ const browserBasicProfile = Object.freeze({id: 'crispbasic', dialect: 'bbc', bro
 
 // Boards whose controller bw-board's portable GPIO host can drive. On these the
 // CrispBASIC interpreter runs against the simulated board and its Circuit
-// (Connect Circuit, portable library). It is a board profile of its own, not
-// the in-app stage profile, and never the board's default.
+// through the portable GPIO library. Keep any existing default profile.
 export const CRISPBASIC_CIRCUIT_PROFILE = 'crispbasic-circuit';
-export const CIRCUIT_BASIC_DEVICES = Object.freeze(['arduino-uno', 'arduino-nano', 'arduino-mega', 'pico', 'esp8266']);
+export const CIRCUIT_BASIC_DEVICES = Object.freeze([
+    'arduino-uno', 'arduino-nano', 'arduino-mega', 'pico', 'esp8266', 'microbit', 'stm32f030', 'stc89c52rc'
+]);
 const circuitBasicProfiles = new Map(CIRCUIT_BASIC_DEVICES.map(device => [device, Object.freeze({
     id: CRISPBASIC_CIRCUIT_PROFILE, device, dialect: 'bbc', browser: true, circuitHost: true, afterDefault: true})]));
 export const isSpectrumDevice = device => device === 'zx48' || device === 'zx128';
