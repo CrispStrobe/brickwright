@@ -1,4 +1,5 @@
 import {bindPanelToBoard} from 'bw-board/controller-binding.js';
+import {subscribeProjectStop} from './project-stop.js';
 
 /** Physical button inputs share ownership, so releasing a mouse does not release
  * a key still held on the keyboard. Program writes use the existing panel API.
@@ -35,13 +36,13 @@ export function connectControllerBoard(panel, board, runtime) {
         if (kind === 'bind') binding?.sync();
     };
     panel.addListener(changed);
-    runtime?.on?.('PROJECT_STOP_ALL', stop);
+    const unsubscribe = subscribeProjectStop(runtime, stop);
     refresh();
     return {dispose() {
         if (disposed) return;
         disposed = true;
         panel.removeListener(changed);
-        runtime?.removeListener?.('PROJECT_STOP_ALL', stop);
+        unsubscribe();
         detach();
     }};
 }

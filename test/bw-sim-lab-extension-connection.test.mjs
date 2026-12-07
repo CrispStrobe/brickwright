@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createLabExtensionConnection, serializeLabLegacyConnection} from '../overlay/scratch-gui/src/lib/bw-sim/transports/lab-extension-connection.js';
+import {createLabExtensionConnection, retireLabLegacyRadio, serializeLabLegacyConnection} from '../overlay/scratch-gui/src/lib/bw-sim/transports/lab-extension-connection.js';
 
 const fixture = (id, extra = {}) => {
     const calls = [];
@@ -19,6 +19,42 @@ const fixture = (id, extra = {}) => {
     }};
     return {vm: {runtime}, calls, start: options => createLabExtensionConnection({vm: {runtime}, extensionId: id, ...options})};
 };
+
+test('switching scenes retires the previous radio before the new provider starts', async () => {
+    const vm = {runtime: {}};
+    const events = [];
+    const poweredUp = {vm, disconnect: () => { events.push('disconnect Powered Up'); }};
+    const wedo = {vm, disconnect: () => { events.push('disconnect WeDo'); }};
+    await serializeLabLegacyConnection({vm, radio: poweredUp, connect: () => { events.push('connect Powered Up'); }});
+    const retiring = retireLabLegacyRadio(poweredUp);
+    await serializeLabLegacyConnection({vm, radio: wedo, connect: () => { events.push('connect WeDo'); }});
+    await retiring;
+    await retireLabLegacyRadio(poweredUp);
+    assert.deepEqual(events, ['connect Powered Up', 'disconnect Powered Up', 'connect WeDo']);
+    await retireLabLegacyRadio(wedo);
+    assert.equal(events.at(-1), 'disconnect WeDo');
+});
+
+test('a scene replacement waits for a pending radio to close', async () => {
+    const vm = {runtime: {}};
+    let active = true;
+    let connected = false;
+    const started = Promise.withResolvers();
+    const finish = Promise.withResolvers();
+    const radio = {vm, disconnect: () => { connected = false; }};
+    const old = serializeLabLegacyConnection({vm, radio, isCurrent: () => active, connect: async () => {
+        started.resolve();
+        await finish.promise;
+        connected = true;
+    }});
+    const rejected = assert.rejects(old, {name: 'AbortError'});
+    await started.promise;
+    active = false;
+    const retired = retireLabLegacyRadio(radio);
+    const replacement = serializeLabLegacyConnection({vm, connect: () => assert.equal(connected, false)});
+    finish.resolve();
+    await Promise.all([rejected, retired, replacement]);
+});
 
 for (const [id, route, mode, endpoint] of [
     ['ev3comprehensive', 'serial', 'serial', ''], ['ev3comprehensive', 'bridge', 'bridge', 'ws://localhost:8080'],

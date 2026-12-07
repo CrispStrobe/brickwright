@@ -10,6 +10,7 @@ const source=readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseu
 const method=(start,end,name)=>new Function('window','HUB_EXTENSIONS',`return ({${source.slice(source.indexOf(start),source.indexOf(end,source.indexOf(start)))}}).${name}`)({},{});
 const connectRadioHub=method('    async connectRadioHub (','    /** Run for a radio hub:','connectRadioHub');
 const legacy=method('    connectLegacy (','    connectConnection (','connectLegacy');
+const pause=method('    pause ()','    async reset (','pause');
 const apiStart=method('    async apiStart (','    /** stop from a block:','apiStart');
 const methods={bt:method('    async runBt (','    /** A blocks example','runBt'),radio:method('    async runRadioHub (','    componentDidUpdate (','runRadioHub'),spike:method('    async run ({','    /** Puts the current model','run')};
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
@@ -30,6 +31,17 @@ const fixture=(kind,connect=async()=>{})=>{
   text:{},t:(_key,{error}={})=>error};
  return {p,events,run:options=>kind==='radio'?methods[kind].call(p,{},options):methods[kind].call(p,options)};
 };
+test('pause stops a Classic Bluetooth program before releasing the model', async () => {
+    const {p, events} = fixture('bt');
+    p.spikeLoaded = () => false;
+    p.hubExtension = () => null;
+    p.props.vm.stopAll = () => events.push('stopAll');
+    p.hub.backend = {cancel: () => events.push('cancel motors')};
+    pause.call(p);
+    await tick();
+    assert.deepEqual(events, ['stopAll', 'cancel motors', 'stopClock']);
+    assert.equal(p.state.status, 'paused');
+});
 test('public start resumes a connected paused virtual SPIKE without reconnecting or clearing holds',async()=>{
  const {p,events,run}=fixture('spike');p.state.status='paused';
  const motors=[{mode:'hold',target:12},{mode:'hold',target:-4}];

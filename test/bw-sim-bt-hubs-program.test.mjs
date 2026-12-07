@@ -14,8 +14,7 @@
  *   EV3 wall stopper (the stock Scratch `ev3` extension): drives at the wall and stops before it
  *     on the ultrasonic sensor's distance.
  *   EV3 wall stopper (DEVICE EV3, the shipped example → ev3comprehensive): the same scenario through
- *     the pseudocode's extension — known open: that extension sends nothing over Scratch Link
- *     (docs/ROBOT-LAB-EV3-NXT.md "Known open").
+ *     the extension selected by the source program.
  */
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
@@ -40,10 +39,10 @@ if (!existsSync(missing)) {
     const {runOnBtHub, projectOfBlocks} = await import('./helpers/bt-hub-vm.mjs');
     const {blocksBuilder} = await import('./helpers/scratch-blocks-builder.mjs');
 
-    test('the NXT example\'s blocks go onto the editing sprite as the pane puts them there (vmBlocksOf + shareBlocksToTarget)', async () => {
+    test('the original NXT block fixture can still be imported onto an editing sprite', async () => {
         const {VM, FakeClock} = await import('./helpers/spike-arena-vm.mjs');
         const {vmBlocksOf} = await import(path.join(GUI, 'src/lib/bw-sim/blocks-example.js'));
-        const example = JSON.parse(program('nxt-bumper-bot.blocks.json'));
+        const example = JSON.parse(readFileSync(path.join(REPO, 'test/fixtures/nxt-bumper-bot.blocks.json'), 'utf8'));
         // Under the harness's clock: whatever timer the VM sets goes with it when it is uninstalled.
         const clock = new FakeClock(1.7e12);
         clock.install();
@@ -71,12 +70,11 @@ if (!existsSync(missing)) {
 
     test('NXT bumper bot: legonxt turns B and C 360 ± 2°, then drives until the bumper meets the wall and stops', async t => {
         const nxt = entry('nxt-bumper-bot.ldr');
-        assert.equal(nxt.example, 'nxt-bumper-bot.blocks.json');
-        const blocks = JSON.parse(program(nxt.example));
+        assert.equal(nxt.example, 'nxt-bumper-bot.bw');
         const plateau = {};
         const plateauCount = {};
         let pressedAt = null;
-        const {track, hub, connectError} = await runOnBtHub({project: projectOfBlocks(blocks)}, {
+        const {track, hub, connectError} = await runOnBtHub({bw: program(nxt.example)}, {
             modelText: text(nxt.file), mat: nxt.mat, profile: 'nxt', extensionId: 'legonxt', timeLimitMs: 12000,
             stopWhen: (point, all, hub) => {
                 // The 360° moves are the commands with a tacho limit; their result is the TachoCount the

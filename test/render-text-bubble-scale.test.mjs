@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {createRequire} from 'node:module';
+import path from 'node:path';
 import {bubbleScaleAnchor, bubbleScalePatch, patchTextBubbleScale} from '../scripts/lib/render-text-bubble-patch.mjs';
 
 // Exercise the actual pinned method with renderer-owned texture/canvas doubles.
@@ -85,4 +87,32 @@ test('source overlay is idempotent and refuses missing, duplicate or partial anc
     assert.throws(() => patchTextBubbleScale(upstream.replace(bubbleScaleAnchor, '')), /anchor/);
     assert.throws(() => patchTextBubbleScale(upstream + bubbleScaleAnchor), /anchor/);
     assert.throws(() => patchTextBubbleScale(once.replace('!Number.isFinite(requestedScale)', 'false')), /partial/);
+});
+
+test('Webpack patches pristine renderer inputs without requiring the install overlay', async () => {
+    const gui = new URL('../overlay/scratch-gui/webpack.config.js', import.meta.url);
+    const config = readFileSync(gui, 'utf8');
+    const ruleSource = config.match(/c\.module\.rules\.push\((\{[^{}]*render-text-bubble-loader\.cjs[^{}]*\})\);/);
+    assert.ok(ruleSource, 'the GUI webpack config must load the renderer patch');
+    const rule = new Function('path', '__dirname', `return (${ruleSource[1]});`)(path, path.dirname(gui.pathname));
+    assert.equal(rule.enforce, 'pre');
+    assert.ok(rule.test.test('/gui/node_modules/scratch-render/src/TextBubbleSkin.js'));
+    assert.ok(rule.test.test('C:/gui/node_modules/scratch-render/src/TextBubbleSkin.js'));
+    assert.equal(rule.test.test('/gui/src/TextBubbleSkin.js'), false);
+    const loader = createRequire(gui)(rule.loader);
+    const inputs = [];
+    const compile = source => new Promise((resolve, reject) => {
+        loader.call({
+            addDependency: file => inputs.push(file),
+            async: () => (error, output) => error ? reject(error) : resolve(output)
+        }, source);
+    });
+    const output = await compile(upstream);
+    assert.ok(output.includes(bubbleScalePatch));
+    assert.equal(await compile(output), output);
+    assert.ok(inputs.every(input => input.endsWith('render-text-bubble-patch.mjs')));
+    const hidden = skin();
+    assert.equal(methodOf(output).call(hidden, [0, 0]), null);
+    assert.equal(hidden.reads.length, 0);
+    await assert.rejects(compile(upstream.replace(bubbleScaleAnchor, '')), /anchor/);
 });

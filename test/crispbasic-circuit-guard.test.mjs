@@ -9,6 +9,8 @@ import {EventEmitter, getEventListeners} from 'node:events';
 const read = name => readFileSync(new URL(`../overlay/scratch-gui/src/lib/${name}.js`, import.meta.url), 'utf8');
 const hostSource = read('crispbasic-board-host')
     .replace("import {resolvePortableGpioController} from 'bw-board/portable-gpio.js';", '')
+    .replace("import {transferI2c} from './circuit-i2c.js';", '')
+    .replace("import {transferSpi} from './circuit-spi.js';", '')
     .replaceAll('export function ', 'function ').replaceAll('export const ', 'const ');
 const createHost = new Function('resolvePortableGpioController', `${hostSource}\nreturn createCrispBasicBoardHost;`)(
     board => ({controller: board.parts[0], pins: [8, 9],

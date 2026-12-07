@@ -35,6 +35,7 @@ const fakePeripheral = (hubState, {company = {0x0397: [0x00, 0x40]}} = {}) => {
         services: [{uuid: SERVICE, characteristics: [{uuid: CHAR}]}],
         connect () { this.connected = true; },
         disconnect () { this.connected = false; },
+        setTransportClose (close) { this.closeTransport = close; },
         setNotificationSink (fn) { this.sink = fn; },
         onStartNotifications (uuid) { this.subscribed.push(uuid); this.sink(CHAR, [0x05, 0x00, 0x04, 0x00, 0x00]); },
         onWrite (uuid, bytes) { this.written.push([uuid, [...bytes]]); },
@@ -111,8 +112,12 @@ test('the JSON-RPC session: discover → didDiscoverPeripheral, connect, startNo
     // A service the discover did not allow is refused, as Scratch Link refuses it.
     const refused = await c.call('write', {serviceId: '00004f0e-1212-efde-1523-785feabcd123', characteristicId: CHAR, message: '', encoding: 'base64'});
     assert.match(refused.error.message, /unexpected service/);
-    c.ws.close();
-    assert.equal(p.connected, false, 'closing the socket disconnects the peripheral');
+    let closed = false;
+    c.ws.onclose = () => { closed = true; };
+    p.closeTransport();
+    assert.equal(p.closeTransport, null);
+    assert.equal(p.connected, false, 'retiring the peripheral closes its socket');
+    assert.equal(closed, true);
     globalThis.__brickwrightChooseVirtualBluetooth = undefined;
 });
 
@@ -131,7 +136,9 @@ test('connectVirtualHub chooses by hubState, fails closed on another hub, and pu
     globalThis.__brickwrightChooseVirtualBluetooth = previous;
     let connected = false;
     let chose = null;
+    let owned = null;
     await connectVirtualHub({hubState: mine, connected: () => connected, disconnect: () => {}, wait: () => Promise.resolve(),
+        onSelected: candidate => { owned = candidate; },
         connect: () => {
             const chooser = globalThis.__brickwrightChooseVirtualBluetooth;
             assert.equal(chooser.virtualOnly, true);
@@ -139,6 +146,7 @@ test('connectVirtualHub chooses by hubState, fails closed on another hub, and pu
             connected = true;
         }});
     assert.equal(chose.id, 'mine');
+    assert.equal(owned, chose);
     assert.equal(globalThis.__brickwrightChooseVirtualBluetooth, previous);
     await assert.rejects(connectVirtualHub({hubState: mine, extensionId: 'legopoweredup', connected: () => false, disconnect: () => {},
         wait: () => Promise.resolve(), timeoutMs: 1,
