@@ -163,13 +163,32 @@ function normalizePascalProvider(provider, language, target, files, mains) {
   return {schemaVersion: 1, id: provider.id, model: provider.model, sources: paths};
 }
 
+// Use the original language's startup and named C support sources.
+function normalizeCircuitProvider(provider, language, target, files, mains) {
+  if (!provider || typeof provider !== 'object' || Array.isArray(provider) ||
+      Object.keys(provider).some(key => !['schemaVersion', 'id', 'model', 'sources'].includes(key)) ||
+      provider.schemaVersion !== 1 || provider.id !== 'crisplib.circuit' || provider.model !== target ||
+      !['em22', 'em44'].includes(target) || !['basic', 'pascal', 'c', 'em'].includes(language) ||
+      mains.length !== 1 || !Array.isArray(provider.sources) ||
+      provider.sources.length < 1 || provider.sources.length > 8) {
+    throw failure('TypeError', 'INVALID_REQUEST', 'Invalid CrispLib Circuit provider, language, or EM model');
+  }
+  const sources = [...provider.sources];
+  if (new Set(sources).size !== sources.length || sources.some(path =>
+    !relativePath(path) || !path.startsWith('provider/') || sourceLanguage(path) !== 'c' ||
+    !Object.hasOwn(files, path) || mains.includes(path))) {
+    throw failure('TypeError', 'INVALID_REQUEST', 'Circuit provider sources must name distinct supplied C files under provider/');
+  }
+  return {schemaVersion: 1, id: provider.id, model: target, sources};
+}
+
 function normalizeRequest(request) {
   if (!request || !request.files || typeof request.files !== 'object' ||
       Array.isArray(request.files)) {
     throw failure('TypeError', 'INVALID_REQUEST', 'files must map relative paths to source text or bytes');
   }
   const supported = new Set(['files', 'entrypoints', 'language', 'target', 'output', 'optimize', 'defines',
-    'model', 'runtime', 'pascalProvider', 'lineNumbers']);
+    'model', 'runtime', 'pascalProvider', 'circuitProvider', 'lineNumbers']);
   for (const key of Object.keys(request)) {
     if (!supported.has(key)) {
       throw failure('TypeError', 'UNSUPPORTED_OPTION', `Unsupported compiler option: ${key}`);
@@ -256,6 +275,12 @@ function normalizeRequest(request) {
   const provider = request.pascalProvider === undefined ? null :
     normalizePascalProvider(request.pascalProvider, language, target, files, entrypoints);
   if (provider) entrypoints = [...entrypoints, ...provider.sources];
+  if (provider && request.circuitProvider !== undefined) {
+    throw failure('TypeError', 'INVALID_REQUEST', 'Use only one linked C provider');
+  }
+  const circuitProvider = request.circuitProvider === undefined ? null :
+    normalizeCircuitProvider(request.circuitProvider, language, target, files, entrypoints);
+  if (circuitProvider) entrypoints = [...entrypoints, ...circuitProvider.sources];
   // ACK parses a leading '-' as a driver option. Even a nested source with
   // such a basename generates a root -name.o that the linker treats as flags.
   // Auxiliary include files and hyphens elsewhere in source paths remain valid.
@@ -299,7 +324,8 @@ function normalizeRequest(request) {
   return { files, entrypoints: [...entrypoints], language, target, output, optimize, defines,
     ...(lineNumbers ? { lineNumbers } : {}),
     ...(external ? { model: request.model, runtime: request.runtime } : {}),
-    ...(provider ? {pascalProvider: provider} : {}) };
+    ...(provider ? {pascalProvider: provider} : {}),
+    ...(circuitProvider ? {circuitProvider} : {}) };
 }
 
 /**
