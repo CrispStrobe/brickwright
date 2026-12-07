@@ -37,7 +37,8 @@ class Controls extends React.Component {
             }
 
             const device = runtime.bwDeviceId || (runtime.stc && runtime.stc.device);
-            if (device === 'microbit' || device === 'calliopemini') {
+            const circuitMachine = intent.editor === 'circuit' && Boolean(window.__bwMachineExtracted);
+            if ((device === 'microbit' || device === 'calliopemini') && !circuitMachine) {
                 // The green flag is the global Run affordance. Simulator-only
                 // boards do not have a Scratch VM execution target, so hand
                 // this real user gesture to the MicroPython runner instead of
@@ -61,7 +62,7 @@ class Controls extends React.Component {
             // led` at 68.7 ms, the clear at 174 ms). vm.greenFlag() only queues the
             // hats; the scripts run on the VM's next step, after this returns.
             window.dispatchEvent(new CustomEvent('bw-green-flag', {
-                detail: {runMachine: !intent.editor}
+                detail: {runMachine: !intent.editor || circuitMachine}
             }));
             this.props.vm.greenFlag();
         }

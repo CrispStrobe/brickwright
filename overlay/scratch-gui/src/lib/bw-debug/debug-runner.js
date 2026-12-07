@@ -3434,6 +3434,10 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         } else if (isCom) {
             setStatus('attaching', S('boot.cpmShim', {name: bootMedia.name || S('noun.com')}));
             targetOpts.cpm = { com: (await resolveMediaImage(bootMedia)).bytes };
+            if (wiredBoard && (declaredMachine || machineConfig)) {
+                const {CPM64K} = await import('bw-board/z80-machine.js');
+                targetOpts.config = {...CPM64K, ...(declaredMachine || machineConfig)};
+            }
             readyMsg = S('ready.cpmShim', {name: bootMedia.name || S('noun.cpmProgram')});
         } else if (bootMedia) {
             setStatus('attaching', S('boot.media', {name: bootMedia.name || S('noun.rom')}));

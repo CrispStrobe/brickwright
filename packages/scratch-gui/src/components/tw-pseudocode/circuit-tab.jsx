@@ -2071,7 +2071,10 @@ class CircuitTab extends React.Component {
         if (!media) return;
         // The debugger attaches asynchronously. Keep the ROM tied to the
         // board that was extracted even if the designer changes meanwhile.
-        if (media.kind === 'z80') media.wiredZ80Board = board;
+        if (media.kind === 'z80') {
+            media.wiredZ80Board = board;
+            if (media.slotId === 'com') media.machineConfigZ80 = {regions: result.regions, ports: result.ports};
+        }
         if (media.kind === 'eater6502') media.wired6502Board = board;
         if (media.kind === 'i8086') media.wired8086Board = board;
         if (!media.bootCompletion) {
@@ -2587,7 +2590,9 @@ class CircuitTab extends React.Component {
                     if (!rres.ok) throw new Error(`HTTP ${rres.status}`);
                     const bytes = new Uint8Array(await rres.arrayBuffer());
                     if (!isCurrent()) return cancelled;
-                    const media = {slotId: 'rom', bytes, kind: exampleMachine,
+                    const slotId = exampleMachine === 'z80' && /\.com$/i.test(romPath) ? 'com' : 'rom';
+                    if (slotId === 'com' && !wiredBoot) throw new Error('The wired CP/M circuit could not be opened.');
+                    const media = {slotId, bytes, kind: exampleMachine,
                         profile: wiredBlink ? 'blink' : null, name: romPath.split('/').pop(),
                         ...(startPaused ? {startPaused} : {}),
                         ...(wiredBoot && exampleMachine === 'i8086' ? {wiredExample: true} : {})};
