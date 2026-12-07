@@ -397,7 +397,7 @@ export function createCrispBasicBoardHost({board, signal, SimulationError, clock
             record(reading ? 'i2c-read' : 'i2c-write', {scl: sclId, sda: sdaId, address, octet, result});
             return result;
         },
-        async serialTransfer(kind, pins, command) {
+        async serialTransfer(kind, pins, command, third = 0) {
             ready();
             if (pending) fail('unavailable', 'A circuit operation is pending');
             serialInput = [];
@@ -408,11 +408,11 @@ export function createCrispBasicBoardHost({board, signal, SimulationError, clock
             let data;
             if (kind === 'i2c') {
                 const address = Math.floor(header / 64), writeCount = (header >> 4) & 3, readCount = header & 15;
-                if (pins > 16383 || !validAddress(address) || writeCount > 2 || readCount > 8 ||
+                if (pins > 16383 || !validAddress(address) || !isOctet(third) || (writeCount < 3 && third) ||
                     (!writeCount && !readCount) || (writeCount < 2 && second) || (!writeCount && first)) {
-                    fail('invalid-level', 'Expected up to two I2C write bytes and eight read bytes');
+                    fail('invalid-level', 'Expected up to three I2C write bytes and fifteen read bytes');
                 }
-                const output = [first, second].slice(0, writeCount);
+                const output = [first, second, third].slice(0, writeCount);
                 data = await i2c(pins >> 7, pins & 127, address, output, readCount);
                 record('i2c-transfer', {pins, address, output: Object.freeze(output), readCount,
                     result: Array.isArray(data) ? Object.freeze(data) : data});

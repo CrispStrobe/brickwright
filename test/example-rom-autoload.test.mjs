@@ -21,6 +21,7 @@ import { join } from 'node:path';
 import {balancedFrom, scopeAfter} from './helpers/js-scope.mjs';
 import {ControllerPanel} from 'bw-board/controller.js';
 import {clearControllerPanel} from '../overlay/scratch-gui/src/lib/controller-inputs.js';
+import {circuitGalleryExample, normalizeDeviceId} from '../overlay/scratch-gui/src/lib/example-bench.js';
 
 const ROOT = join(import.meta.dirname, '..');
 const TAB = join(ROOT, 'overlay/scratch-gui/src/components/tw-pseudocode/circuit-tab.jsx');
@@ -410,10 +411,10 @@ test('a valid gallery Controller layout replaces the old controls and enters Pla
 });
 
 
-for (const outcome of ['layout success', 'layout failure', 'ROM success']) {
+for (const outcome of ['layout success', 'layout failure', 'ROM success', 'ROM failure']) {
     test(`an older gallery ${outcome} leaves the newer circuit, Controller and title in place`, async () => {
         const source = readFileSync(TAB, 'utf8');
-        const program = new Function('fetch', 'clearControllerPanel', 'normalizeDeviceId', 'window',
+        const program = new Function('fetch', 'clearControllerPanel', 'circuitGalleryExample', 'normalizeDeviceId', 'window',
             `class Gallery {
                 async loadExample (ex, opts) ${scopeAfter(source, 'async loadExample (ex, opts) {')}
                 retireCircuitDebugger (projectReplaced = false) ${scopeAfter(source, 'retireCircuitDebugger (projectReplaced = false) {')}
@@ -422,8 +423,9 @@ for (const outcome of ['layout success', 'layout failure', 'ROM success']) {
         const gate = Promise.withResolvers();
         const started = Promise.withResolvers();
         const old = {id: 'old', title: 'Old', files: {circuit: 'old/circuit.json', controller: 'old/controller.json', rom: 'old/rom.bin'}};
-        const latest = {id: 'latest', title: 'Latest', files: {circuit: 'latest/circuit.json', controller: 'latest/controller.json'}};
-        const delayed = outcome === 'ROM success' ? 'old/rom.bin' : 'old/controller.json';
+        const latest = {id: 'latest', title: 'Latest', authored: 'eater6502',
+            benches: {eater6502: 'latest/circuit.json'}, files: {controller: 'latest/controller.json'}};
+        const delayed = outcome.startsWith('ROM') ? 'old/rom.bin' : 'old/controller.json';
         const events = [];
         const fetch = async path => {
             const file = path.replace(/^examples\//, '');
@@ -431,14 +433,15 @@ for (const outcome of ['layout success', 'layout failure', 'ROM success']) {
             if (file === delayed) {
                 started.resolve();
                 await gate.promise;
-                if (outcome === 'layout failure') return {ok: false, status: 404};
+                if (outcome.endsWith('failure')) return {ok: false, status: 404};
             }
             if (file.endsWith('controller.json')) return {ok: true,
                 json: async () => ({mode: 'play', widgets: [{type: 'bargraph', name: id + ' lamp'}]})};
             if (file.endsWith('rom.bin')) return {ok: true, arrayBuffer: async () => Uint8Array.of(42).buffer};
             return {ok: true, json: async () => ({parts: [{id, kind: 'w65c02'}], wires: []})};
         };
-        const host = program(fetch, clearControllerPanel, () => null, {dispatchEvent: event => events.push(event)});
+        const host = program(fetch, clearControllerPanel, circuitGalleryExample, normalizeDeviceId,
+            {dispatchEvent: event => events.push(event)});
         const controllerPanel = new ControllerPanel();
         host.props = {vm: {runtime: {controllerPanel, stc: {}}}};
         host.state = {};
@@ -447,8 +450,10 @@ for (const outcome of ['layout success', 'layout failure', 'ROM success']) {
         host.readStc = () => null;
         host.publishExampleTitle = example => { host.title = example.title; };
         const abandoned = host.loadExample(old);
-        await started.promise;
         try {
+            await Promise.race([started.promise, abandoned.then(() => {
+                assert.fail(`The older load settled before fetching ${delayed}`);
+            })]);
             assert.equal((await host.loadExample(latest)).ok, true);
             assert.equal(host.title, 'Latest');
         } finally {
