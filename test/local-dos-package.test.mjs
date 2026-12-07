@@ -23,6 +23,7 @@ const runUrl = new URL('../overlay/scratch-gui/src/lib/bw-machines/run-machine.j
 const {runMachineConfig} = await import(runUrl);
 const {readDosPackageZip,preflightDosPackageZip} = await import(zipUrl);
 const {localDosPackage} = await import(packageUrl);
+const {localDosboxMachine} = await import(localUrl);
 const crc = bytes => {let value=0xffffffff;for(const byte of bytes){value^=byte;for(let i=0;i<8;i++)value=(value&1)?(value>>>1)^0xedb88320:value>>>1;}return (value^0xffffffff)>>>0;};
 const text = value => Buffer.from(value,'ascii');
 const boot = Buffer.alloc(34816);
@@ -202,7 +203,7 @@ for (const mode of ['selection', 'unmount']) {
 
 // Cross-action tests evaluate the actual JSX callback expressions and actual
 // existing raw/free/library/lesson handlers, not a duplicate package guard.
-function crossChooser (phase = 'file', {localConfStatus = null} = {}) {
+function crossChooser (phase = 'file', {localConfStatus = null, hasLocalDisk = true, rawConf = ''} = {}) {
     const packageGate=deferred(), otherGate=deferred(), extractionGate=deferred(), extractionEntered=deferred(), updates=[],calls=[],closes=[];
     const owner={current:{mounted:true,epoch:{},file:null,busy:false}},controllerRequest={current:{}};
     const first=manager.indexOf('    const run = async'),last=manager.indexOf('    // A LESSON',first);
@@ -233,7 +234,9 @@ function crossChooser (phase = 'file', {localConfStatus = null} = {}) {
             if(cfg.kind==='raw') await options.fetcher({url:'local-media:disk'});
             calls.push(cfg);
         },onClose:()=>closes.push(true),
-        localDosboxMachine:(...args)=>({kind:'raw',args}),localDisk:{name:'owned.img',size:34816,arrayBuffer:()=>otherGate.promise},localNativeBlocks:false,localConfStatus,text:'',
+        localDosboxMachine: options => ({...localDosboxMachine(options), kind: 'raw'}),
+        localDisk: hasLocalDisk ? {name: 'owned.img', size: 34816, arrayBuffer: () => otherGate.promise} : null,
+        localNativeBlocks: false, localConfStatus, text: rawConf,
         freeMedia:{floppy:{arrayBuffer:()=>otherGate.promise}},freeNativeBlocks:false,localFreedosVgaMachine:()=>({kind:'free'}),defaultImageFetcher:()=>{throw Error('no fallback');},
         setLessonBusy(){},lessonT:()=>'',locale:'en',m:{kind:'saved'},lesson:{config:{kind:'lesson'}},
         React:{useRef:current=>({current}),useCallback:callback=>callback,useEffect(){}}
@@ -264,9 +267,14 @@ test('both Close bindings and both lesson boot variants synchronously guard the 
     assert.match(manager,/const runLesson = async \(lesson, cold = false, file\) => \{\s*invalidateDosPackage\(\);/);
 });
 
-for (const [label, localConfStatus] of [['pending', 'readingLocalConf'], ['unreadable', 'unreadableLocalConf']]) {
-    test(`raw disk boot leaves the active package launch alone while its DOSBox configuration is ${label}`, async () => {
-        const chooser = crossChooser('file', {localConfStatus});
+for (const [label, options] of [
+    ['its configuration is pending', {localConfStatus: 'readingLocalConf'}],
+    ['its configuration is unreadable', {localConfStatus: 'unreadableLocalConf'}],
+    ['no disk is selected', {hasLocalDisk: false}],
+    ['its configuration names another image', {rawConf: '[autoexec]\nimgmount c other.img -t hdd'}]
+]) {
+    test(`raw disk boot leaves the active package launch alone when ${label}`, async () => {
+        const chooser = crossChooser('file', options);
         const pending = chooser.api.runDosPackage();
         await chooser.api.raw();
         assert.deepEqual(chooser.calls, []);
