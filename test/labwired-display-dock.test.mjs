@@ -165,6 +165,18 @@ for (const format of ['firmware', 'avr-sketch']) {
     });
 }
 
+test('firmware attachment preserves its original run token across an active replay', async () => {
+    const f = firmwareFocusFixture();
+    const host = f.open();
+    host.props.runToken = 6;
+    const load = f.load(host);
+    host.props.runToken = 7;
+    await load;
+    assert.equal(f.browser.__bwPendingMedia.lastRunToken, 6);
+    await f.reopen();
+    assert.equal(f.browser.__bwPendingMedia.lastRunToken, 6);
+});
+
 test('reopening stopped firmware preserves the pane and attaches paused', async () => {
     const f = firmwareFocusFixture();
     await f.load(f.open());
