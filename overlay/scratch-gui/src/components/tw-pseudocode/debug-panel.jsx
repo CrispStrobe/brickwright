@@ -409,6 +409,7 @@ class DebugPanel extends React.Component {
         const stashedDetail = stashed?.type === 'asm' ? e.asmDetail : e.detail;
         const retained = stashedDetail && stashed?.detail === stashedDetail ? stashed : null;
         const replayPaused = retained?.stoppedAtRunToken !== undefined;
+        const restoringMedia = replayPaused || retained?.attached === true;
         // A stopped replay attaches the image without reopening the original launch request.
         const launchControl = replayPaused ? null : e.detail?.launchControl;
         const completion = replayPaused ? null : e.detail?.bootCompletion;
@@ -586,6 +587,8 @@ class DebugPanel extends React.Component {
                 ...(i8086WiredConfig ? {machineConfig: i8086WiredConfig} : {})} : null, resolve));
         if (!boot.isCurrent()) return cancelLaunch();
         if (this._userFirmware?.blinkOutputOnly) this._userFirmware = null;
+        // Restore the widgets while leaving the selected pane in focus.
+        if (restoringMedia) media.keepCircuitView = true;
         this._bootMedia = media;
         const pending = this.runner();
         const owner = this._runnerPromise;
@@ -670,8 +673,9 @@ class DebugPanel extends React.Component {
                 focusController: nextKind !== 'i8086' && !media.keepCircuitView});
             if (nextKind === 'i8086' && !media.keepCircuitView) this._showPcController();
         }
+        const focusWorksheet = Boolean(worksheet) && !restoringMedia;
         this._mountGuestTerminal(runner, runner.state(),
-            Boolean(worksheet) || (!screen && !media.keepCircuitView), Boolean(worksheet));
+            focusWorksheet || (!screen && !media.keepCircuitView), focusWorksheet);
         // A declared keyboard widget (source:'keyIn') steers the machine: its
         // keys are drained and fed runner.keyIn (design §4.5, the input side of
         // the screen mirror). Only when the machine can actually take keys.
@@ -708,6 +712,7 @@ class DebugPanel extends React.Component {
         }
         if (retained && bootState?.phase !== 'error' && window.__bwPendingMedia === retained && boot.isCurrent()) {
             retained.claimed = true;
+            if (started?.accepted !== false) retained.attached = true;
             if (i8086Hardware) retained.i8086Hardware = {kind: i8086Hardware, board: i8086WiredBoard};
         }
         return true;
@@ -751,7 +756,7 @@ class DebugPanel extends React.Component {
         // exactly as the i8086-chips-wiring source gate asserts it.
         const {format, image} = e.detail || {};
         if (format === 'riscv' && image) {
-            return this._onMediaLoad({detail: {
+            return this._onMediaLoad({asmDetail: e.detail, detail: {
                 kind: 'riscv32', riscvImage: image, riscvEcallTraps: false,
                 name: 'assembled RISC-V program', codeRoute: e.detail?.codeRoute,
                 keepCircuitView: e.detail?.keepCircuitView,
@@ -1102,6 +1107,7 @@ class DebugPanel extends React.Component {
             const buf = new Uint8Array(await file.arrayBuffer());
             if (!current()) return;
             const isText = /\.(hex|ihx)$/i.test(file.name) || (buf.length && buf[0] === 0x3a);
+            this._keepFirmwareView = false;
             this._userFirmware = {
                 name: file.name,
                 bytes: isText ? null : buf,
@@ -1128,7 +1134,10 @@ class DebugPanel extends React.Component {
      * clearing it returns the panel to debugging the blocks.
      */
     async _runSketch (detail) {
-        const {firmware, kind, labwiredChip, asmBlink, bootCompletion} = detail || {};
+        const {firmware, kind, labwiredChip, asmBlink} = detail || {};
+        const stashed = typeof window !== 'undefined' ? window.__bwPendingMedia : null;
+        const retained = stashed?.type === 'asm' && stashed.detail === this._lastAsmDetail ? stashed : null;
+        const bootCompletion = retained?.attached ? null : detail?.bootCompletion;
         if (!firmware || (!firmware.text && !(firmware.bytes && firmware.bytes.length))) return;
         // A replay of this image should keep the existing runner.
         if (this._userFirmware === firmware && this._runnerPromise &&
@@ -1163,6 +1172,7 @@ class DebugPanel extends React.Component {
             } : null, resolve));
             if (!boot.isCurrent()) return boot.cancel();
             this._bootMedia = null;
+            this._keepFirmwareView = Boolean(retained?.attached || detail.startPaused || detail.keepCircuitView);
             this._userFirmware = firmware;
             this._codeFirmware = Boolean(detail.codeRoute);
             const started = this.onStart({isCurrent: boot.isCurrent, mediaBoot: boot, paused: detail.startPaused});
@@ -1173,14 +1183,17 @@ class DebugPanel extends React.Component {
                 return boot.cancel();
             }
             if (runner === false) return boot.cancel();
+            const state = asmBlink || bootCompletion || retained ? runner?.state() : null;
             if (asmBlink || bootCompletion) {
-                const state = runner?.state();
                 if (!state || state.phase === 'error') {
                     throw new Error(state?.message || 'The firmware could not start');
                 }
                 if (asmBlink) this._installBlinkController(runner, asmBlink);
                 if (!boot.isCurrent()) return boot.cancel();
                 bootCompletion?.resolve();
+            }
+            if (retained && state && state.phase !== 'error' && window.__bwPendingMedia === retained && boot.isCurrent()) {
+                retained.attached = true;
             }
             return runner;
         } catch (error) {
@@ -1508,7 +1521,9 @@ class DebugPanel extends React.Component {
         const first = runner.video();
         // The micro:bit console must remain visible for run state and serial;
         // Widgets still receives its live display and can be opened on demand.
+        const keepCircuitView = !this._bootMedia && this._userFirmware && this._keepFirmwareView;
         window.bwMirrorMachineVideo({videoFn: () => runner.video(),
+            ...(keepCircuitView && {focusController: false}),
             keyboardSet,
             keyInFn: typeof runner.keyIn === 'function' ? byte => runner.keyIn(byte) : null,
             mouseInFn: typeof runner.mouseIn === 'function' ? event => runner.mouseIn(event) : null,
@@ -1538,9 +1553,11 @@ class DebugPanel extends React.Component {
         this._samdPressed.clear();
     }
 
-    _mountGuestTerminal (runner, ui, preferController = true, focusOnOpen = false) {
+    _mountGuestTerminal (runner, ui, preferController = true, focusOnOpen = false, {userRequested = false} = {}) {
         if (runner.blinkOutputOnly || ['cp1', 'cardiac'].includes(this.state.kind)) return;
-        if ((!focusOnOpen && this._guestTerminal?.runner === runner && this._guestTerminal.raw === runner.terminal) ||
+        const keepFirmwareView = !userRequested && !this._bootMedia && this._userFirmware && this._keepFirmwareView;
+        const focusRequested = focusOnOpen && !keepFirmwareView;
+        if ((!focusRequested && this._guestTerminal?.runner === runner && this._guestTerminal.raw === runner.terminal) ||
             typeof window.bwMirrorMachineTerminal !== 'function' ||
             !['ready', 'running', 'paused', 'stepping'].includes(ui.phase)) return;
         const raw = runner.terminal;
@@ -1556,7 +1573,7 @@ class DebugPanel extends React.Component {
         let text = getText(ui);
         const session = {
             raw,
-            focusOnOpen,
+            focusOnOpen: focusRequested,
             title: raw ? `Terminal ${raw.cols}×${raw.rows}`
                 : runner.terminalName || runner.i8086MediaIo?.terminalName || (pc ? 'PC serial' : this.state.kind === 'eater6502' ? 'ACIA' : 'Serial'),
             help: this.tx(raw?.kind === 'xv6' ? 'xv6TerminalHint' :
@@ -1574,7 +1591,8 @@ class DebugPanel extends React.Component {
                 return () => sink.delete(listener);
             }
         };
-        const focus = focusOnOpen || (preferController && (Boolean(raw) || this._userFirmware?.focusController ||
+        const focus = focusRequested || (!keepFirmwareView && preferController &&
+            (Boolean(raw) || this._userFirmware?.focusController ||
             ['eater6502', 'z80', 'riscv32'].includes(this.state.kind) ||
             pc && !runner.i8086MediaIo?.display || this.state.kind === 'rp2040js' && Boolean(this._bootMedia)));
         this._guestTerminal?.close();
@@ -2962,7 +2980,7 @@ class DebugPanel extends React.Component {
                     <div style={{borderTop: '1px solid #2c3e50', paddingTop: 8, display: 'flex', gap: 8}}>
                         {this._guestTerminal && <button type="button" style={BTN}
                             onClick={() => this.setState({consoleDestination: 'controller'}, () => {
-                                this._mountGuestTerminal(this.state.runner, this.state.ui, true, true);
+                                this._mountGuestTerminal(this.state.runner, this.state.ui, true, true, {userRequested: true});
                                 this._publish6502Console(this.state.runner, this.state.ui);
                             })}>{this.tx('consoleController')}</button>}
                         {consoleMonitors.length > 0 && (
