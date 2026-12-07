@@ -1895,7 +1895,7 @@ class CircuitTab extends React.Component {
             if (example.files.circuit) draft.inputMode = 'circuit';
             ownsDraft = await confirmTrainerDraftReplacement({
                 storage: localStorage, kind: 'cardiac', source, inputDeck, german: /^de/i.test(navigator.language),
-                confirm: confirmAsync, isCurrent
+                confirmAsync, isCurrent
             });
             if (!isCurrent()) return cancelled;
             let partId = null;
@@ -2620,7 +2620,7 @@ class CircuitTab extends React.Component {
                     clockHz: cp1Part.params?.clockHz || 6000000});
                 ownsDraft = await confirmTrainerDraftReplacement({
                     storage: localStorage, kind: 'cp1', source, german: /^de/i.test(navigator.language),
-                    confirm: confirmAsync, isCurrent
+                    confirmAsync, isCurrent
                 });
                 if (!isCurrent()) return cancelled;
             }

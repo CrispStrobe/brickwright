@@ -11977,7 +11977,7 @@ ${document.code}` : document.code;
             try { storage = localStorage; } catch (error) { /* The mounted host can keep the draft. */ }
             ownsDraft = await confirmTrainerDraftReplacement({
                 storage, kind: trainer, source: example.source, inputDeck: example.inputDeck,
-                german: pickLocale(this.props.locale) === 'de', confirm: confirmAsync, isCurrent
+                german: pickLocale(this.props.locale) === 'de', confirmAsync, isCurrent
             });
             if (!ownsDraft || !isCurrent() || !ownsDraft()) return;
         }
