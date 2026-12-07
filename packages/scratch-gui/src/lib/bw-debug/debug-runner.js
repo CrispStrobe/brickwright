@@ -3332,8 +3332,10 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
     }
 
     function wiredCircuitError(wiredBoard, cpu) {
-        return wiredBoard && vm?.runtime?.circuitBoard !== wiredBoard
-            ? new Error(`The ${cpu} circuit changed before boot.`) : null;
+        if (!wiredBoard) return null;
+        const changed = vm?.runtime?.circuitBoard !== wiredBoard ||
+            (cpu === '8086' && bootMedia?.wired8086CircuitCurrent?.() === false);
+        return changed ? new Error(`The ${cpu} circuit changed before boot.`) : null;
     }
 
     // Factories reset adapters while loading the debug target. Keep that
@@ -4167,6 +4169,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
 
         const db = virtualHardware || floppyBoot ? {board: null, why: 'virtual PC'} : designerBoard();
         const wiredBoard = bootMedia?.wired8086Board;
+        const wiringError = wiredCircuitError(wiredBoard, '8086');
+        if (wiringError) throw wiringError;
         if (wiredBoard && db.board !== wiredBoard) throw new Error('The 8086 circuit changed before boot.');
         if (typeof window !== 'undefined') window.__bwMachineBoard = db;
         if (db.board && !wiredBoard) {

@@ -484,15 +484,26 @@ class DebugPanel extends React.Component {
         previous?.cancel();
         if (!boot.isCurrent()) return cancelLaunch();
         let i8086Hardware;
-        let i8086WiredConfig;
-        let i8086WiredBoard;
+        let i8086WiredCircuit;
+        let wired8086CircuitCurrent;
         if (['i8086', 'i8088', '8086', '8088'].includes(kind) && slotId === 'rom') {
             const {i8086CanUseBreadboard, isI8086Rom} =
                 await import('../../lib/bw-debug/i8086-media-hardware.js');
             if (!boot.isCurrent()) return cancelLaunch();
             if (isI8086Rom({kind, slotId, profile})) {
                 const machine = window.__bwMachineExtracted;
-                const board = ['i8086', '8086', 'i8088', '8088'].includes(machine?.kind) ? machine.config : null;
+                const cpuKinds = ['i8086', '8086', 'i8088', '8088'];
+                const board = cpuKinds.includes(machine?.kind) ? machine.config : null;
+                const circuitBoard = this.props.vm?.runtime?.circuitBoard;
+                const circuit = {board: circuitBoard, parts: circuitBoard?.parts,
+                    nets: circuitBoard?.getNets?.(), config: board};
+                const matchesWiredCircuit = saved => {
+                    const live = this.props.vm?.runtime?.circuitBoard;
+                    const extracted = window.__bwMachineExtracted;
+                    return live === saved.board && live?.parts === saved.parts && live?.getNets?.() === saved.nets &&
+                        cpuKinds.includes(extracted?.kind) && extracted.config === saved.config &&
+                        live?.getParts?.().some(part => cpuKinds.includes(part.kind));
+                };
                 let image = {profile, romAt, bytes, machineConfig8086};
                 if (board && bytes?.[0] === 0x3a) {
                     try {
@@ -502,28 +513,25 @@ class DebugPanel extends React.Component {
                     } catch { /* The runner reports malformed Intel HEX in the Debugger. */ }
                 }
                 if (!boot.isCurrent()) return cancelLaunch();
-                const circuitBoard = this.props.vm?.runtime?.circuitBoard;
-                if (e.detail?.wired8086Board && circuitBoard !== e.detail.wired8086Board) {
+                if (e.detail?.wired8086Board && this.props.vm?.runtime?.circuitBoard !== e.detail.wired8086Board) {
                     throw new Error('The 8086 circuit changed before boot.');
                 }
-                const currentParts = circuitBoard?.getParts?.() || [];
-                const hasWiredRoute = currentParts.some(part => ['i8086', '8086', 'i8088', '8088'].includes(part.kind)) &&
-                    i8086CanUseBreadboard(board, image);
+                const hasWiredRoute = matchesWiredCircuit(circuit) && i8086CanUseBreadboard(board, image);
                 const wiredExample = e.detail.wiredExample === true;
                 if (wiredExample && !hasWiredRoute) throw new Error('The example ROM requires its wired 8086 breadboard.');
                 const hardware = retained?.i8086Hardware;
-                if (hardware?.kind === 'wired' && (!hasWiredRoute || circuitBoard !== hardware.board)) {
+                if (hardware?.kind === 'wired' && (!hasWiredRoute || !matchesWiredCircuit(hardware))) {
                     throw new Error('The 8086 circuit changed before boot.');
                 }
                 // A retained ROM keeps its original hardware choice when the panel remounts.
                 const useWired = hardware ? hardware.kind === 'wired' : hasWiredRoute && (wiredExample ||
                     await confirmAsync('Run on the wired breadboard? Choose Cancel to use the virtual PC.'));
                 if (!boot.isCurrent()) return cancelLaunch();
-                if (useWired && this.props.vm?.runtime?.circuitBoard !== circuitBoard) {
-                    throw new Error('The 8086 circuit changed before boot.');
+                if (useWired && !matchesWiredCircuit(circuit)) throw new Error('The 8086 circuit changed before boot.');
+                if (useWired) {
+                    i8086WiredCircuit = circuit;
+                    wired8086CircuitCurrent = () => matchesWiredCircuit(circuit);
                 }
-                i8086WiredBoard = useWired ? circuitBoard : null;
-                i8086WiredConfig = useWired ? board : null;
                 i8086Hardware = useWired ? 'wired' : 'virtual';
             }
             if (!boot.isCurrent()) return cancelLaunch();
@@ -544,7 +552,8 @@ class DebugPanel extends React.Component {
                 ? (linuxSnapshot instanceof Uint8Array ? linuxSnapshot : new Uint8Array(linuxSnapshot)) : null,
             profile: profile || null,
             i8086Hardware,
-            wired8086Board: i8086WiredBoard ?? e.detail?.wired8086Board,
+            wired8086Board: i8086Hardware ? i8086WiredCircuit?.board : e.detail?.wired8086Board,
+            wired8086CircuitCurrent,
             i8086Assembly,
             asmBlink: e.detail?.asmBlink,
             codeRoute: e.detail?.codeRoute || null,
@@ -617,7 +626,7 @@ class DebugPanel extends React.Component {
                         : this.state.kind;
         await new Promise(resolve => this.setState(() => boot.isCurrent() ?
             {kind: nextKind, runner: null, ui: {phase: 'attaching', message: ''},
-                ...(i8086WiredConfig ? {machineConfig: i8086WiredConfig} : {})} : null, resolve));
+                ...(i8086WiredCircuit ? {machineConfig: i8086WiredCircuit.config} : {})} : null, resolve));
         if (!boot.isCurrent()) return cancelLaunch();
         if (this._userFirmware?.blinkOutputOnly) this._userFirmware = null;
         // Restore the widgets while leaving the selected pane in focus.
@@ -764,7 +773,7 @@ class DebugPanel extends React.Component {
                 retained.attached = true;
                 retained.lastRunToken ??= retained.stoppedAtRunToken ?? runToken;
             }
-            if (i8086Hardware) retained.i8086Hardware = {kind: i8086Hardware, board: i8086WiredBoard};
+            if (i8086Hardware) retained.i8086Hardware = {kind: i8086Hardware, ...i8086WiredCircuit};
         }
         if (boot.queuedRunToken && (started?.accepted === false || runner.state()?.phase === 'error')) {
             boot.queuedRunToken = null;

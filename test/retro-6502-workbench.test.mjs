@@ -622,7 +622,7 @@ test('the wired Z80 runner waits for Run and drives the same breadboard after lo
     }
 });
 
-function wiredRomFixture (t, targetKind, exampleId, boardKey, extract) {
+function wiredRomFixture (t, targetKind, exampleId, boardKey, extract, bootOptions = {}) {
     if (targetKind === 'i8086') {
         for (const kind of ['i8255', '74hc138', '74hc04']) {
             registerSidecar(json(cui, `./parts-data/${kind}.json`));
@@ -639,11 +639,33 @@ function wiredRomFixture (t, targetKind, exampleId, boardKey, extract) {
     const runner = createDebugRunner({vm: {runtime}, targetKind, machineConfig, bootMedia: {
         slot: 'rom', [boardKey]: original.board,
         bytes: readFileSync(files ? new URL(files.rom, examples) : new URL('z80-mirror.bin', roms)),
-        ...(targetKind === 'i8086' ? {i8086Hardware: 'wired'} : {})
+        ...(targetKind === 'i8086' ? {i8086Hardware: 'wired'} : {}),
+        ...bootOptions
     }});
     t.after(() => runner.destroy());
     return {original: original.board, replacement: replacement.board, runner, runtime, clock};
 }
+
+test('a late 8086 netlist edit prevents the runner from resetting the original board', async t => {
+    let current = true;
+    const {original, runner, runtime, clock} = wiredRomFixture(t, 'i8086', 'i8086-blink',
+        'wired8086Board', extract8086Machine, {wired8086CircuitCurrent: () => {
+            if (current) queueMicrotask(() => { current = false; });
+            return current;
+        }});
+    const pins = [];
+    const setPin = original.setPin.bind(original);
+    original.setPin = (...args) => { pins.push(args); return setPin(...args); };
+
+    await runner.start();
+
+    assert.equal(runtime.circuitBoard, original);
+    assert.equal(runner.state().phase, 'error');
+    assert.match(runner.state().message, /8086 circuit changed before boot/);
+    assert.deepEqual(pins, []);
+    assert.equal(runtime.bwRunBoard, undefined);
+    assert.equal(clock.pending(), 0);
+});
 
 for (const [label, targetKind, exampleId, boardKey, extract] of [
     ['65C02', 'eater6502', 'eater6502-vdp-hello', 'wired6502Board', extract6502Machine],
