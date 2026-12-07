@@ -10,7 +10,7 @@ import {createCardiacWorkspace, CARDIAC_WORKSPACE_KEY, readCardiacWorkspaceActiv
 import ReactDOM from 'react-dom';
 import PropTypes from 'prop-types';
 import {connect} from 'react-redux';
-import {normalizeDeviceId, resolveExampleBench} from '../../lib/example-bench.js';
+import {circuitGalleryExample, normalizeDeviceId, resolveExampleBench} from '../../lib/example-bench.js';
 import {advanceDebugPhase} from '../../lib/bw-debug/debug-phase-transition.js';
 import {shouldLoadCircuitDesigner} from '../../lib/bw-debug/circuit-designer-load-policy.js';
 import {getReactPerformanceProbe, profileReactSubtree} from '../../lib/bw-debug/react-perf-profiler.js';
@@ -1596,14 +1596,19 @@ class CircuitTab extends React.Component {
         const artwork = loadGalleryArtwork('circuits');
         if (this.galleryArtworkRequest === artwork) return;
         this.galleryArtworkRequest = artwork;
-        Promise.all([this.loadExamples(), artwork]).then(([list, index]) => {
+        const code = import(/* webpackChunkName: "code-example-stage" */ '../../lib/code-example-stage.js');
+        Promise.all([this.loadExamples(), artwork, code]).then(([list, index, {crispLibCircuitExamples}]) => {
             if (this.galleryArtworkRequest !== artwork) return;
             if (!list) {
                 this.galleryArtworkRequest = null;
                 return;
             }
             const decorated = circuitExamplesWithArtwork(list, index);
-            if (decorated !== list) this.setState(state => state.examples === list ? {examples: decorated} : null);
+            const galleryExamples = [...decorated.map(circuitGalleryExample).filter(Boolean), ...crispLibCircuitExamples()];
+            this.setState({examples: decorated, galleryExamples});
+        }).catch(error => {
+            this.galleryArtworkRequest = null;
+            this.setState({examplesError: error.message});
         });
     }
 
@@ -2308,6 +2313,16 @@ class CircuitTab extends React.Component {
         const cancelled = {ok: false, cancelled: true};
         if (opts?.isCurrent?.() === false || opts?.canStart?.() === false) return cancelled;
         if (ex?.files?.cardiac) return this.loadCardiacExample(ex, opts);
+        const codeExample = ex.variants?.find(variant => variant.id === opts?.variant)?.codeExample;
+        if (codeExample) {
+            const result = await new Promise(resolve => window.dispatchEvent(new CustomEvent('bw-load-circuit-code-example', {
+                detail: {example: codeExample, onResult: resolve}
+            })));
+            if (result.ok) this.setState({panel: 'designer', examplesError: null});
+            else if (result.error) this.setState({examplesError: result.error});
+            return result;
+        }
+        ex = circuitGalleryExample(ex) || ex;
         // The Examples browser's device chip arrives here as opts.device
         // (with opts.bench naming the generated per-device circuit). It
         // used to be DROPPED: clicking Pico on any example loaded the
@@ -3312,7 +3327,7 @@ class CircuitTab extends React.Component {
     }
 
     renderPanel () {
-        const {panels, panel, ui, circuit, examples, examplesError} = this.state;
+        const {panels, panel, ui, circuit, galleryExamples, examplesError} = this.state;
         if (!panels || panel === 'designer') return null;
         const stc = this.readStc();
         return (
@@ -3323,7 +3338,7 @@ class CircuitTab extends React.Component {
                 drc={this.drcWarnings()}
                 ui={ui}
                 circuit={circuit}
-                examples={examples}
+                examples={galleryExamples}
                 examplesError={examplesError}
                 currentDevice={stc && stc.device ? String(stc.device).toLowerCase() : null}
                 onLoadExample={this.loadExample}

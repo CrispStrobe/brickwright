@@ -5,12 +5,48 @@ import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
-import {normalizeDeviceId} from '../overlay/scratch-gui/src/lib/example-bench.js';
+import {circuitGalleryExample, normalizeDeviceId, resolveExampleBench} from '../overlay/scratch-gui/src/lib/example-bench.js';
+import {crispLibCircuitExamples} from '../overlay/scratch-gui/src/lib/code-example-stage.js';
 import {scopeAfter} from './helpers/js-scope.mjs';
 
 const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/circuit-tab.jsx', import.meta.url), 'utf8');
 const body = scopeAfter(source, 'async loadExamples ()');
 const circuitCLI = new URL('../scripts/circuit-examples.mjs', import.meta.url);
+const circuitRoot = new URL('../overlay/scratch-gui/examples/', import.meta.url);
+
+test('every Circuit gallery chip choice points to a persistent circuit paired with the example', () => {
+    const catalog = JSON.parse(readFileSync(new URL('index.json', circuitRoot)));
+    const examples = catalog.map(circuitGalleryExample).filter(Boolean);
+    for (const example of examples) {
+        const {id, authored, devices, files} = example;
+        if (files.cardiac) continue;
+        for (const chip of devices.length ? devices : [null]) {
+            const bench = resolveExampleBench(example, chip, authored);
+            assert.ok(bench.path, `${id} has a bench for ${chip}`);
+            const circuit = JSON.parse(readFileSync(new URL(bench.path, circuitRoot)));
+            assert.ok(Array.isArray(circuit.parts), `${id} has circuit parts for ${chip}`);
+        }
+    }
+    assert.deepEqual(examples.find(example => example.id === 'pico01-blink').devices, ['pico']);
+    assert.deepEqual(examples.find(example => example.id === '79-a2-sampler').devices,
+        ['stc89c52rc', 'stc12c5a60s2', 'stc15f2k60s2']);
+    assert.equal(examples.some(example => example.id === 'mb01-display'), false);
+});
+
+test('CrispLib circuit cards group the same wired language variants used by the Code editor', () => {
+    const examples = crispLibCircuitExamples();
+    assert.deepEqual(examples.find(example => example.id === 'crisplib-pwm').variants.map(variant => variant.label),
+        ['CrispBASIC', 'ACK EM BASIC', 'CrispLogo', 'Cowgol', 'ACK Pascal']);
+    for (const example of examples) {
+        for (const {codeExample} of example.variants) {
+            assert.ok(example.devices.includes(codeExample.machine), codeExample.id);
+            assert.ok(codeExample.source.trim(), codeExample.id);
+            const circuit = JSON.parse(readFileSync(new URL(
+                `../overlay/scratch-gui/static/code-examples/${codeExample.circuitPath}`, import.meta.url)));
+            assert.ok(Array.isArray(circuit.parts) && circuit.parts.length > 0, codeExample.circuitPath);
+        }
+    }
+});
 
 test('the checked-in Circuit Gallery uses the same loader as the overlay', () => {
     const mirror = readFileSync(new URL('../packages/scratch-gui/src/components/tw-pseudocode/circuit-tab.jsx', import.meta.url), 'utf8');

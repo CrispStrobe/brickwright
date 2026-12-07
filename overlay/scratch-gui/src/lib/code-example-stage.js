@@ -200,6 +200,7 @@ const circuitExample = (lesson, language, bench = lesson.id, repeat = false, pro
     return entry(lesson, language, source, 'arduino-uno', 'circuit', {
         circuitPath: peripheralFixtures[bench],
         crispLibCircuit: true,
+        crispLibCircuitLesson: lesson.id,
         ...(basic ? {profile: 'crispbasic', connectCircuit: true} : {})
     });
 };
@@ -267,3 +268,25 @@ export const codeExampleStage = [
 ];
 
 export default codeExampleStage;
+
+const crispLibCircuitLanguages = {basic: 'CrispBASIC', 'ack-basic': 'ACK EM BASIC', logo: 'CrispLogo',
+    cowgol: 'Cowgol', pascal: 'ACK Pascal'};
+
+export const crispLibCircuitExamples = () => {
+    const examples = new Map();
+    for (const variant of codeExampleStage.filter(example => example.crispLibCircuit)) {
+        const id = `crisplib-${variant.crispLibCircuitLesson}`;
+        if (!examples.has(id)) examples.set(id, {
+            id, title: variant.title, category: 'CrispLib', kind: 'program',
+            authored: variant.machine, devices: [variant.machine], targets: [variant.machine],
+            desc: variant.description || {
+                en: 'Choose a language when you open this example. In the Code editor, select Run to control the circuit.',
+                de: 'Wähle beim Öffnen eine Sprache. Klicke im Code-Editor auf Starten, um die Schaltung zu steuern.'
+            },
+            variants: []
+        });
+        examples.get(id).variants.push({id: variant.id, label: crispLibCircuitLanguages[variant.language],
+            codeExample: variant});
+    }
+    return [...examples.values()];
+};

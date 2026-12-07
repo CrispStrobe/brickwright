@@ -247,7 +247,7 @@ ExamplesBody.propTypes = {
  * `overflow: clip`, and a 53-row parts list would otherwise be cut off with no way to reach it).
  */
 export const PanelView = props => {
-    const {panel, drc, locale, onSelect, onOpenCodeExamples} = props;
+    const {panel, drc, locale, onSelect} = props;
     const badge = warningsBadge(drc);
     const {name} = circuitPanelLabel(locale, panel);
     const heading = panel === 'warnings' && badge ? circuitPanelText(locale, 'heading.warnings', {count: badge.count}) : name;
@@ -265,11 +265,8 @@ export const PanelView = props => {
                 <PanelSwitch panel={panel} drc={drc} locale={locale} onSelect={onSelect} />
                 <Separator coarse={false} />
                 <h2 style={{margin: 0, fontSize: 14, fontWeight: 600, color: '#1e293b', whiteSpace: 'nowrap'}}>{heading}</h2>
-                <span style={{fontSize: 12, color: '#64748b', whiteSpace: 'nowrap'}}>{hint}</span>
-                {panel === 'examples' && onOpenCodeExamples && (
-                    <button type="button" onClick={onOpenCodeExamples} data-testid="bw-circuit-crisplib-examples">
-                        {designerLang(locale) === 'de' ? 'CrispLib-Codebeispiele' : 'CrispLib Code Examples'}
-                    </button>
+                {panel !== 'examples' && (
+                    <span style={{fontSize: 12, color: '#64748b', whiteSpace: 'nowrap'}}>{hint}</span>
                 )}
             </ScrollRow>
             <div style={{flex: '1 1 0', minHeight: 0, overflow: 'auto', display: 'flex', flexDirection: 'column'}}>
@@ -283,7 +280,6 @@ PanelView.propTypes = {
     drc: PropTypes.object,
     locale: PropTypes.string,
     onSelect: PropTypes.func.isRequired,
-    onOpenCodeExamples: PropTypes.func,
     panel: PropTypes.string.isRequired,
     ui: PropTypes.object
 };

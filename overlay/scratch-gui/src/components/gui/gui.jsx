@@ -222,16 +222,30 @@ const GUIComponent = props => {
     const [lessonsOpen, setLessonsOpen] = React.useState(false);
     const [activeLessonId, setActiveLessonId] = React.useState(null);
     const [lessonInitialEvent, setLessonInitialEvent] = React.useState('');
-    const [circuitExamplesRequested, setCircuitExamplesRequested] = React.useState(false);
-    const circuitExamplesOpened = React.useCallback(() => setCircuitExamplesRequested(false), []);
+    const [circuitCodeExample, setCircuitCodeExample] = React.useState(null);
+    const currentCircuitCodeExample = React.useRef(null);
     React.useEffect(() => {
-        const open = () => {
-            setCircuitExamplesRequested(true);
-            props.onActivateTab(props.paneLayout?.middle?.upper === 'code' ? 0 : CODE_TAB_INDEX);
+        const open = ({detail}) => {
+            currentCircuitCodeExample.current?.onResult({ok: false, cancelled: true});
+            const request = {
+                example: detail.example,
+                isCurrent: () => currentCircuitCodeExample.current === request,
+                onResult: result => {
+                    if (!request.isCurrent()) return;
+                    currentCircuitCodeExample.current = null;
+                    setCircuitCodeExample(null);
+                    detail.onResult(result);
+                }
+            };
+            currentCircuitCodeExample.current = request;
+            setCircuitCodeExample(request);
         };
-        window.addEventListener('bw-open-circuit-code-examples', open);
-        return () => window.removeEventListener('bw-open-circuit-code-examples', open);
-    }, [props.onActivateTab, props.paneLayout?.middle?.upper]);
+        window.addEventListener('bw-load-circuit-code-example', open);
+        return () => {
+            window.removeEventListener('bw-load-circuit-code-example', open);
+            currentCircuitCodeExample.current?.onResult({ok: false, cancelled: true});
+        };
+    }, []);
     const [academyRequest, setAcademyRequest] = React.useState(null);
     const academyRequestSerial = React.useRef(0);
     // Only a built-in lesson ID crosses the lazy boundary. Source text is
@@ -1333,7 +1347,7 @@ const GUIComponent = props => {
                 isVisible={isVisible} vm={vm} onCp1CodeSlot={setCp1CodeSlot} onCp1ToolsSlot={setCp1ToolsSlot}
                 onCardiacCodeSlot={setCardiacCodeSlot} onCardiacToolsSlot={setCardiacToolsSlot}
                 academyRequest={academyRequest} onAcademyRequestHandled={academyRequestHandled}
-                circuitExamplesRequested={circuitExamplesRequested} onCircuitExamplesOpened={circuitExamplesOpened}
+                circuitCodeExample={circuitCodeExample}
             /></EditorErrorBoundary>
         );
         const helpEditor = [

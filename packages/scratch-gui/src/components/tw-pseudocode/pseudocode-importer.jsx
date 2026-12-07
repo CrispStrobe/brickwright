@@ -2213,6 +2213,7 @@ class PseudocodeImporter extends React.Component {
         this.props.onReady();
         this.restoreAcademyWorkspace();
         if (this.props.academyRequest) this.openAcademyRequest(this.props.academyRequest);
+        this.openRequestedCircuitExample();
     }
 
     /**
@@ -2340,6 +2341,7 @@ class PseudocodeImporter extends React.Component {
     }
 
     componentDidUpdate (prevProps, prevState) {
+        if (this.props.circuitCodeExample !== prevProps.circuitCodeExample) this.openRequestedCircuitExample();
         if (this.state.lang === 'pascal' && this.state.codeDocument?.pascal?.engine === 'ack' &&
             this.state.codeDocument.pascal.provider && (prevState.lang !== 'pascal' ||
                 prevState.codeDocument?.pascal?.engine !== 'ack' ||
@@ -10519,11 +10521,13 @@ ${document.code}` : document.code;
         try { localStorage.setItem(`bw-${key}`, selected); } catch { /* session choice remains active */ }
     }
 
-    async chooseCodeExample (example, selectedMachine) {
+    async chooseCodeExample (example, selectedMachine, circuitRequest) {
         const locale = pickLocale(this.props.locale);
-        const library = this.state.codeExampleLibrary;
         const request = this.beginCodeExampleSelection();
-        const isCurrent = () => this.ownsCodeExampleSelection(request);
+        const isCurrent = () => this.ownsCodeExampleSelection(request) && circuitRequest?.isCurrent() !== false;
+        const library = this.state.codeExampleLibrary ||
+            await import(/* webpackChunkName: "code-example-library" */ '../../lib/code-example-library.js');
+        if (!isCurrent()) return;
         const currentMachine = this.activeCodeMachine();
         const operation = recordDiagnostic('examples', 'selection requested', {example: example.id, language: example.language,
             machine: currentMachine || 'scratch-stage', catalogMachine: selectedMachine || 'any',
@@ -10686,9 +10690,11 @@ ${document.code}` : document.code;
             this.props.dispatch(setProjectTitle(title));
             recordDiagnostic('examples', 'source loaded', {operation, example: example.id, language,
                 machine: machine || 'scratch-stage'});
+            return true;
         } catch (error) {
             recordDiagnostic('examples', 'load failed', {operation, example: example.id, ...diagnosticErrorFields(error)}, 'error');
             if (isCurrent()) this.setState({status: this.L.stError(error.message)});
+            if (circuitRequest && isCurrent()) throw error;
         }
     }
 
@@ -10830,12 +10836,15 @@ ${document.code}` : document.code;
                         {local('Targets', 'Bereiche')}{tags.length > 0 && ` (${tags.length})`}
                     </summary>
                     <div role="group" aria-label={local('Targets', 'Bereiche')}
-                        style={{...field, position: 'absolute', insetInline: 0, top: '100%', zIndex: 1,
+                        style={{...field, position: 'absolute', insetInlineStart: 0, top: '100%', zIndex: 1,
+                            width: 'max-content', minWidth: '100%', boxSizing: 'border-box',
                             background: '#fff', boxShadow: '0 4px 12px #0f172a26', display: 'grid', gap: 4}}>
-                        {Object.entries(surfaceNames).map(([id, name]) => <label key={id}>
+                        {Object.entries(surfaceNames).map(([id, name]) => <label key={id}
+                            style={{display: 'flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap'}}>
                             <input type="checkbox" checked={tags.includes(id)} onChange={event =>
                                 filterCatalog({catalogSurfaceFilters: event.target.checked ?
-                                    [...tags, id] : tags.filter(tag => tag !== id)})} />{' '}{name}
+                                    [...tags, id] : tags.filter(tag => tag !== id)})} />
+                            <span>{name}</span>
                         </label>)}
                     </div>
                 </details>
@@ -10882,20 +10891,25 @@ ${document.code}` : document.code;
                         const subtitle = multiple ? (full ? [...new Set(variants.flatMap(getLanguages))]
                             .map(languageLabel).join(' · ') : '') :
                             (full ? describe(example) : '');
-                        return <div key={key} style={{minWidth: 0}}>
+                        return <div key={key} data-testid="bw-catalog-card"
+                            style={full ? {minWidth: 0, alignSelf: 'start', border: '1px solid #cbd5e1', borderRadius: 6} :
+                                {minWidth: 0}}>
                             <button type="button" data-keep-open={multiple || undefined}
                                 aria-expanded={multiple ? expanded : undefined}
                                 onClick={() => multiple ? this.setState({catalogVariantKey: expanded ? null : key}) : load(example)}
                                 style={{...button, width: '100%', flexDirection: subtitle ? 'column' : 'row',
                                     alignItems: subtitle ? 'flex-start' : 'center', height: 'auto', minHeight: 32,
                                     padding: '6px 8px', textAlign: 'left', whiteSpace: 'normal',
-                                    border: full ? '1px solid #cbd5e1' : undefined}}
+                                    border: full ? 'none' : button.border,
+                                    borderRadius: full && expanded ? '5px 5px 0 0' : button.borderRadius}}
                                 data-overflow-action={!full || undefined} title={multiple ? undefined : example.id}
                                 data-testid="bw-catalog-item">
                                 <span>{group.title}{multiple && <Icon name={expanded ? 'caret' : 'chevronRight'} size={12} />}</span>
                                 {subtitle && <small style={{color: '#475569'}}>{subtitle}</small>}
                             </button>
-                            {multiple && expanded && <div style={{paddingInlineStart: 12, display: 'grid', gap: 4, marginBlock: 4}}>
+                            {multiple && expanded && <div style={{display: 'grid', gap: 4,
+                                ...(full ? {padding: 6, borderTop: '1px solid #cbd5e1'} :
+                                    {paddingInlineStart: 12, marginBlock: 4})}}>
                                 {variants.map(variant => <button type="button" key={variant.key || `${variant.language || 'catalog'}:${variant.id}`}
                                     style={{...button, height: 'auto', whiteSpace: 'normal', textAlign: 'left'}}
                                     title={variant.id} data-testid="bw-catalog-variant" data-overflow-action={!full || undefined}
@@ -10929,10 +10943,19 @@ ${document.code}` : document.code;
         </dialog>, document.body);
     }
 
-    openFullCatalog () {
+    openRequestedCircuitExample () {
+        const request = this.props.circuitCodeExample;
+        if (!request?.isCurrent()) return;
+        this.chooseCodeExample(request.example, request.example.machine, request).then(
+            ok => request.onResult(ok ? {ok: true} : {ok: false, cancelled: true}),
+            error => request.onResult({ok: false, error: error.message})
+        );
+    }
+
+    openFullCatalog (query = '') {
         this.loadCodeExampleLibrary();
         this.setState({showCatalogFull: true, catalogMachineFilter: '', catalogLanguageFilter: '',
-            catalogSurfaceFilters: [], catalogLimit: CATALOG_BATCH_SIZE, exampleFilter: '', catalogVariantKey: null,
+            catalogSurfaceFilters: [], catalogLimit: CATALOG_BATCH_SIZE, exampleFilter: query, catalogVariantKey: null,
             actionsOpen: false, quickExamplesOpen: false});
     }
 
@@ -13475,6 +13498,7 @@ ${document.code}` : document.code;
 }
 
 PseudocodeImporter.propTypes = {
+    circuitCodeExample: PropTypes.object,
     academyRequest: PropTypes.shape({lessonId: PropTypes.string, activityId: PropTypes.string,
         requestId: PropTypes.oneOfType([PropTypes.number, PropTypes.string]), resume: PropTypes.bool}),
     onAcademyRequestHandled: PropTypes.func,

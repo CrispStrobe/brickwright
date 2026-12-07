@@ -53,7 +53,7 @@ class LazyPseudocodeImporter extends React.Component {
     constructor (props) {
         super(props);
         this.state = {
-            activated: Boolean(props.isVisible || props.academyRequest),
+            activated: Boolean(props.isVisible || props.academyRequest || props.circuitCodeExample),
             componentStack: null,
             error: null,
             generation: 0,
@@ -76,6 +76,7 @@ class LazyPseudocodeImporter extends React.Component {
             }));
             this.clearPendingNativeFlag();
         }
+        this.props.circuitCodeExample?.onResult({ok: false, error: error.message});
         const componentStack = (info && info.componentStack) || null;
         this.setState({componentStack});
         // eslint-disable-next-line no-console
@@ -90,7 +91,9 @@ class LazyPseudocodeImporter extends React.Component {
         this.bindRuntime(this.props.vm);
     }
     componentDidUpdate (previousProps) {
-        if ((this.props.isVisible || this.props.academyRequest) && !this.state.activated) this.setState({activated: true});
+        if ((this.props.isVisible || this.props.academyRequest || this.props.circuitCodeExample) && !this.state.activated) {
+            this.setState({activated: true});
+        }
         if (previousProps.vm !== this.props.vm) {
             this.clearPendingNativeFlag();
             this.unbindRuntime(previousProps.vm);
@@ -223,6 +226,7 @@ class LazyPseudocodeImporter extends React.Component {
                     key={this.state.generation}
                     isVisible={this.props.isVisible}
                     academyRequest={this.props.academyRequest}
+                    circuitCodeExample={this.props.circuitCodeExample}
                     onAcademyRequestHandled={this.props.onAcademyRequestHandled}
                     onCp1CodeSlot={this.props.onCp1CodeSlot}
                     onCp1ToolsSlot={this.props.onCp1ToolsSlot}
@@ -238,6 +242,7 @@ class LazyPseudocodeImporter extends React.Component {
 }
 
 LazyPseudocodeImporter.propTypes = {
+    circuitCodeExample: PropTypes.object,
     academyRequest: PropTypes.shape({lessonId: PropTypes.string, activityId: PropTypes.string,
         requestId: PropTypes.oneOfType([PropTypes.number, PropTypes.string]), resume: PropTypes.bool}),
     onAcademyRequestHandled: PropTypes.func,

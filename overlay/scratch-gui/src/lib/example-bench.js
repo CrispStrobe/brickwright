@@ -5,6 +5,23 @@ export const normalizeDeviceId = id => String(id || '').trim().toLowerCase().rep
 // one of them must not be rejected for lacking a circuit.json file.
 export const SIMULATOR_ONLY_DEVICES = new Set(['microbit', 'calliopemini']);
 
+/** Collect the actual Circuit Editor benches advertised by a gallery entry. */
+export const circuitGalleryExample = example => {
+    if (example.files?.cardiac) return example;
+    const authored = normalizeDeviceId(example.authored || example.device) || null;
+    const circuit = example.files?.circuit || example.benches?.[authored];
+    if (!circuit) return null;
+    const devices = [...new Set([authored, ...(example.devices || [])].filter(Boolean))].filter(device =>
+        device === authored || (example.files?.program && example.benches?.[device]));
+    return {
+        ...example,
+        files: {...example.files, circuit},
+        ...(authored && {authored}),
+        devices,
+        ...(devices.length && {targets: devices.filter(device => !example.transformRefused?.[device])})
+    };
+};
+
 /**
  * Resolve the circuit that belongs with a program target. Retargeting is an
  * atomic program+bench operation: returning the authored circuit for a newly
