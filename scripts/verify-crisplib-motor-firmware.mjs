@@ -9,16 +9,22 @@ import {getDevice} from 'bw-board/devices.js';
 import {setEngine} from 'bw-circuit-ui/engine.js';
 import {Circuit} from 'bw-circuit-ui/model/circuit.js';
 
-const [platform, firmwarePath] = process.argv.slice(2);
+const [platform, firmwarePath, z80Consumer] = process.argv.slice(2);
 assert.ok(['pico', 'pico-sram', 'arduino-uno', 'z80-latch', 'eater6502'].includes(platform) && firmwarePath,
-    'Usage: node scripts/verify-crisplib-motor-firmware.mjs pico|pico-sram|arduino-uno|z80-latch|eater6502 FIRMWARE');
+    'Usage: node scripts/verify-crisplib-motor-firmware.mjs pico|pico-sram|arduino-uno|z80-latch|eater6502 FIRMWARE [Z80_CONSUMER]');
 const picoSram = platform === 'pico-sram';
 const pico = platform === 'pico' || picoSram;
 const z80 = platform === 'z80-latch';
 const eater = platform === 'eater6502';
 const serialCompletion = z80 || eater || picoSram;
-// 8-bit procedure calls add cycles around the authored delays.
-const timingToleranceMs = {'arduino-uno': 6, eater6502: 2}[platform] ?? 1;
+// The language wrappers and checked expressions add time around the board's wait.
+const z80TolerancesMs = new Map([
+    ['pascal', 1], ['ack-basic', 2], ['crispbasic', 3], ['logo', 16], ['cowgol', 1]
+]);
+assert.ok(z80Consumer === undefined || (z80 && z80TolerancesMs.has(z80Consumer)),
+    'Z80_CONSUMER must be pascal, ack-basic, crispbasic, logo, or cowgol and requires z80-latch');
+const timingToleranceMs = z80 ? z80TolerancesMs.get(z80Consumer ?? 'pascal') :
+    ({'arduino-uno': 6, eater6502: 2}[platform] ?? 1);
 const firmware = await readFile(firmwarePath);
 const fixture = await readFile(new URL('../overlay/scratch-gui/static/code-examples/crisplib-motor-bench.json',
     import.meta.url), 'utf8');
@@ -102,7 +108,8 @@ function coldBoot({stallViaTimer = false} = {}) {
         // Keep T1's interrupt flag low so firmware must take its timeout path.
         via.read = register => register === 0x0d ? read(register) & ~0x40 : read(register);
     }
-    const expectedOutput = stallViaTimer ? 'MOTOR ERROR' : 'MOTOR OK';
+    const successOutput = z80Consumer === 'logo' ? 'MOTOR-OK' : 'MOTOR OK';
+    const expectedOutput = stallViaTimer ? 'MOTOR ERROR' : successOutput;
     let output = '';
     let completed = false;
     let fastest = 0, slowest = 0;
@@ -174,6 +181,6 @@ function coldBoot({stallViaTimer = false} = {}) {
     return {fastest, slowest, states, highVoltage};
 }
 
-const result = {platform, coldBoots: [coldBoot(), coldBoot()]};
+const result = {platform, ...(z80 && {consumer: z80Consumer ?? 'pascal'}), coldBoots: [coldBoot(), coldBoot()]};
 if (eater) result.timerFault = coldBoot({stallViaTimer: true});
 console.log(JSON.stringify(result, null, 2));
