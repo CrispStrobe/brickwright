@@ -135,6 +135,53 @@ test('local DOSBox disk boot passes its native opt-in to the 386 run', async () 
     renderer.unmount();
 });
 
+test('local DOSBox HDD boot waits for the selected configuration file', async () => {
+    const MachineManager = await loadManager();
+    const runs = [];
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store: createMemoryMachineStore(), locale: 'en', preferredMachine: 'i80386',
+            onRun: cfg => { runs.push(cfg); }
+        }));
+    });
+    try {
+        const get = id => renderer.root.findByProps({'data-testid': id});
+        const boot = () => get('bw-mm-local-run').props;
+        const config = Promise.withResolvers();
+        const disk = {name: 'disk.img', size: 4 * 17 * 512};
+        act(() => get('bw-mm-local-disk').props.onChange({target: {files: [disk]}}));
+        let reading;
+        act(() => {
+            reading = get('bw-mm-local-conf').props.onChange({target: {files: [{text: () => config.promise}]}});
+        });
+        assert.equal(boot().disabled, true);
+        await act(async () => boot().onClick());
+        assert.deepEqual(runs, []);
+
+        await act(async () => {
+            config.resolve('[autoexec]\nimgmount c disk.img -t hdd -size 512,17,2,2');
+            await reading;
+        });
+        assert.equal(boot().disabled, false);
+        await act(async () => boot().onClick());
+        assert.deepEqual(runs[0].slots.hdd.geometry, {cylinders: 2, heads: 2, sectors: 17});
+
+        const lateConfig = Promise.withResolvers();
+        act(() => {
+            reading = get('bw-mm-local-conf').props.onChange({target: {files: [{text: () => lateConfig.promise}]}});
+        });
+        assert.equal(boot().disabled, true);
+        act(() => get('bw-mm-import-text').props.onChange({target: {value: ''}}));
+        assert.equal(boot().disabled, false, 'editing the footer supersedes the pending file');
+        await act(async () => {
+            lateConfig.resolve('[cpu]');
+            await reading;
+        });
+        assert.equal(get('bw-mm-import-text').props.value, '');
+    } finally { renderer.unmount(); }
+});
+
 test('closing Machines during a local XT floppy read prevents boot', async () => {
     const MachineManager = await loadManager();
     const size = 360 * 1024;
