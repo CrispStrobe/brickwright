@@ -5,7 +5,7 @@ import test from 'node:test';
 import {pathToFileURL} from 'node:url';
 import {ackInAppRoutes, ackMachineConfig, ackRouteAvailable, ackRouteFor, compileAck} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
 import {examplesForCode, matchesCodeExampleScope} from '../overlay/scratch-gui/src/lib/code-example-library.js';
-import {loadAckCompiler} from './helpers/ack-wasm-package.mjs';
+import {ackWasmManifest, loadAckCompiler} from './helpers/ack-wasm-package.mjs';
 import {packageSourceRoot} from './helpers/package-source.mjs';
 
 const {createZ80Adapter} = await import(pathToFileURL(join(packageSourceRoot('bw-board'), 'z80-adapter.js')).href);
@@ -15,6 +15,21 @@ const expected = new Map([
     ['sum', '15'], ['squares', '1|4|9|16|25'], ['coordinates', '11|12|13|21|22|23'],
     ['powers-of-two', '1|2|4|8|16|32'], ['swap', '25|14'], ['minutes-and-seconds', '12|34'], ['cube-function', '64']
 ]);
+
+test('native Z80 availability agrees with the package for each supported frontend', () => {
+    const nativeLanguages = ackWasmManifest.capabilities.targetDetails?.z80native?.languages ?? [];
+    for (const language of ['c', 'pascal', 'modula2']) {
+        const available = nativeLanguages.includes(language);
+        assert.equal(ackRouteAvailable(language, 'z80', 'z80native'), available,
+            `${language}: stage the package to qualify Code profiles and gallery routes for new targets`);
+        assert.equal(ackInAppRoutes(language).some(route => route.platform === 'z80native'), available, language);
+        assert.equal(ackRouteAvailable(language, 'i8086', 'z80native'), false, language);
+    }
+    for (const language of ['ack-basic', 'fortran', 'occam']) {
+        assert.equal(ackRouteAvailable(language, 'z80', 'z80native'), false, language);
+        assert.equal(ackInAppRoutes(language).some(route => route.platform === 'z80native'), false, language);
+    }
+});
 
 for (const [platform, languages] of Object.entries({z80bench: ['c', 'pascal', 'modula2', 'ack-basic'],
     z80native: ['c', 'pascal', 'modula2']})) {

@@ -375,7 +375,8 @@ C firmware on all five 8051 targets at both optimization levels. It also checks
 that MINIX68K programs using `execn` and `execnl` link at both levels.
 The prerelease tag is `brickwright-wasm-<full ACK revision>`. Download
 `ack-wasm.zip`, `manifest.json`, `build-receipt.json`, and `SHA256SUMS`
-from that release into one directory.
+from that release into one directory. Also download `pascal-em44.json`
+and `pascal-provider.json` when the sums list them.
 
 ```sh
 node scripts/package-ack-wasm.mjs --stage-release /path/to/release FULL_ACK_REVISION
@@ -385,7 +386,9 @@ node scripts/package-ack-wasm.mjs --check
 Staging checks the receipt, source revision, archive inventory, and each
 file's SHA-256 before replacing the packaged compiler and its generated
 profile registry. Before staging, you can qualify an extracted candidate
-against Brickwright's shipped profiles and machine loaders.
+against Brickwright's shipped profiles and machine loaders. To qualify
+Code routes and gallery examples for newly available targets, stage the
+release first, then run the gallery tests using the bundled package.
 
 ```sh
 BW_ACK_WASM_PACKAGE=/path/to/extracted-package BW_ACK_WASM_REVISION=FULL_ACK_REVISION \
@@ -561,6 +564,11 @@ matched native bytes under Node and Chromium for twelve cases across both
 optimization levels and all three frontends. Brickwright's gallery test covers
 the thirty-six lessons through its pinned board adapter. Release availability
 follows the bundled compiler manifest.
+
+The native compiler built all 36 lessons at both optimization levels.
+All 72 ROM executions halted with their expected port-0 output. The
+Modula-2 coordinates lesson takes more than one second of simulated CPU
+time, so the native preflight allowed up to eight seconds for Modula-2.
 
 ## Open compiled artifacts in Code
 
