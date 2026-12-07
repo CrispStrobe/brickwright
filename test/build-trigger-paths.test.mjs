@@ -9,7 +9,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync, mkdtempSync, mkdirSync, writeFileSync} from 'node:fs';
+import {readFileSync, mkdtempSync, mkdirSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {censusDocMentions, constructedTopLevelDocPaths, outputOnlyMentions, listDocs, parsePushPaths, reincludedDocs, judge} from '../scripts/lib/doc-triggers.mjs';
@@ -30,8 +30,9 @@ const pushWouldBuild = (file, paths = entries) => {
     return included;
 };
 
-test('the doc census reads shipped JSX and excludes only UUID pane compilation scratch files', () => {
+test('the doc census reads shipped JSX and excludes only UUID pane compilation scratch files', t => {
     const root = mkdtempSync(path.join(tmpdir(), 'bw-doc-pane-'));
+    t.after(() => rmSync(root, {recursive: true, force: true}));
     mkdirSync(path.join(root, 'docs'));
     mkdirSync(path.join(root, 'overlay'));
     writeFileSync(path.join(root, 'docs', 'REAL.md'), 'real');
@@ -89,7 +90,7 @@ test('every doc some non-comment line of code mentions is re-included; every re-
     assert.ok(listDocs(ROOT).length > reincluded.length, 'if every doc is re-included the negation buys nothing');
 });
 
-test('no top-level doc is read through a path built from a variable — the one shape the census cannot see', () => {
+test('no top-level doc is read through a path built from a variable — the one shape the census cannot see', t => {
     // bw-ci's question when reviewing the rule. docs/generated/… and
     // docs/schematic-baselines/<file> ARE read through constructed paths and
     // that is safe only because the one-level `!docs/*.md` never reaches a
@@ -100,6 +101,7 @@ test('no top-level doc is read through a path built from a variable — the one 
     assert.deepEqual(hits, [], 'constructed top-level docs/ path(s):\n  ' + hits.join('\n  '));
     // and the detector sees each shape (mutation):
     const dir = mkdtempSync(path.join(tmpdir(), 'doc-trig-'));
+    t.after(() => rmSync(dir, {recursive: true, force: true}));
     mkdirSync(path.join(dir, 'docs'));
     writeFileSync(path.join(dir, 'docs', 'X.md'), '');
     mkdirSync(path.join(dir, 'test'));
@@ -130,6 +132,7 @@ test('the trigger list cannot vouch for itself, and a name printed as markdown i
     assert.deepEqual(judge(mentioned, reincludedDocs(parsePushPaths(mutated).entries)).stale, [probe]);
     // and the two exclusions, each shape on its own line in a throwaway tree:
     const dir = mkdtempSync(path.join(tmpdir(), 'doc-trig-'));
+    t.after(() => rmSync(dir, {recursive: true, force: true}));
     mkdirSync(path.join(dir, 'docs'));
     for (const d of ['X.md', 'Y.md', 'Z.md']) writeFileSync(path.join(dir, 'docs', d), '');
     mkdirSync(path.join(dir, '.github', 'workflows'), {recursive: true});

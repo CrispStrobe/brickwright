@@ -18,7 +18,7 @@ const successfulRun = (id = 42) => ({
     path: '.github/workflows/ci.yml', html_url: `https://example.test/run/${id}`
 });
 const successfulJobs = () => Object.entries(REQUIRED_BW_BOARD_JOBS).map(([name, steps], i) => ({
-    id: i + 1, name, head_sha: SHA, status: 'completed', conclusion: 'success',
+    id: i + 1, name, run_attempt: 1, head_sha: SHA, status: 'completed', conclusion: 'success',
     html_url: `https://example.test/job/${name}`,
     steps: steps.map(step => ({name: step, status: 'completed', conclusion: 'success'}))
 }));
@@ -44,10 +44,37 @@ test('accepts the exact pin only when every required upstream job and step is gr
     assert.equal(gh.calls.length, 2, 'the normal verification costs two API requests');
 });
 
-test('a later failed rerun does not erase an earlier valid immutable-SHA receipt', async () => {
+test('a newer failed run does not erase an earlier valid immutable-SHA receipt', async () => {
     const runs = [{...successfulRun(44), conclusion: 'failure'}, successfulRun(43)];
     const result = await verifyBwBoardCi({...fakeGitHub({runs}), sha: SHA, log: () => {}});
     assert.equal(result.run.id, 43);
+});
+
+test('a partial rerun uses its own jobs and retains older jobs without reading ahead', async () => {
+    const run = {...successfulRun(42), run_attempt: 2};
+    const jobs = successfulJobs();
+    const previousTest = {...jobs[0], conclusion: 'failure'};
+    const rerunTest = {...jobs[0], id: 8, run_attempt: 2};
+    const nextTest = {...jobs[0], id: 9, run_attempt: 3, status: 'in_progress', conclusion: null};
+    const gh = fakeGitHub({runs: [run], jobs: [nextTest, previousTest, ...jobs.slice(1), rerunTest]});
+    const result = await verifyBwBoardCi({sha: SHA, ...gh, log: () => {}});
+    assert.equal(result.run.run_attempt, 2);
+    assert.deepEqual(result.jobs.map(job => job.id), [rerunTest.id, ...jobs.slice(1).map(job => job.id)]);
+    assert.match(gh.calls[1], /\/actions\/runs\/42\/jobs\?filter=all&/);
+});
+
+test('a later green attempt cannot replace a failed job in the observed attempt', async () => {
+    const jobs = successfulJobs();
+    const failed = {...jobs[0], conclusion: 'failure'};
+    const next = {...jobs[0], id: 8, run_attempt: 2};
+    const gh = fakeGitHub({jobs: [next, failed, ...jobs.slice(1)]});
+    await assert.rejects(verifyBwBoardCi({sha: SHA, ...gh, log: () => {}}), /test: completed\/failure/);
+});
+
+test('rejects a successful run without an attempt number before reading jobs', async () => {
+    const gh = fakeGitHub({runs: [{...successfulRun(), run_attempt: undefined}]});
+    await assert.rejects(verifyBwBoardCi({sha: SHA, ...gh, log: () => {}}), /no valid attempt number/);
+    assert.equal(gh.calls.length, 1);
 });
 
 test('refuses a wrong SHA or a missing, duplicate, skipped, or hollow required job', async t => {
@@ -59,6 +86,7 @@ test('refuses a wrong SHA or a missing, duplicate, skipped, or hollow required j
     const cases = {
         'wrong job SHA': successfulJobs().map((job, i) => i ? job : {...job, head_sha: 'b'.repeat(40)}),
         'missing job': successfulJobs().slice(1),
+        'missing job attempt': successfulJobs().map((job, i) => i ? job : {...job, run_attempt: undefined}),
         'duplicate job': [...successfulJobs(), successfulJobs()[0]],
         'skipped job': successfulJobs().map((job, i) => i ? job : {...job, conclusion: 'skipped'}),
         'missing step': successfulJobs().map((job, i) => i ? job : {...job, steps: []}),
