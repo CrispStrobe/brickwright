@@ -343,3 +343,38 @@ five PWM examples.
 [Wired Pico fixture](../overlay/scratch-gui/static/code-examples/crisplib-pico-gpio-motor-bench.json) ·
 [Firmware replay](../scripts/verify-crisplib-gpio-motor-firmware.mjs) ·
 [CrispLib builds, wiring and API](https://github.com/CrispStrobe/CrispLib/blob/main/docs/pico-gpio-motor.md)
+
+
+### Five raw I²C sensor snapshots
+
+The TCS34725, INA219, MPU6050, VEML7700, and SGP30 each ran from all
+five consumers through the offline Uno Circuit route. All 25 cases
+verified their field octets and released their pins at the end of
+the run. MPU6050 also checks that a NACK discards the previous sample.
+
+The native Pico fixture booted each firmware image twice. Each boot
+produced 31 I²C frames with 10 repeated starts. The verifier decoded
+the TCS34725 and MPU6050 bursts, the separate INA219 and VEML7700
+register reads, and the unattached MPU6050 address NACK. The SGP30
+command and read had a STOP between them and a 25.015–25.023 ms
+gap. Independent C vectors corrupt each SGP30 CRC octet in turn and
+verify that neither frame can publish a sample.
+
+| Consumer | UF2 bytes | Executed UF2 SHA-256 |
+| --- | ---: | --- |
+| ACK EM BASIC | 158,720 | `1ea541e3682db17f72c1bd58796b254edb588919cdb484c69c3c8ba9f37b0f62` |
+| CrispBASIC | 34,304 | `7e8462c3b4be925a67e842f608e20baacfd0251871b838c016d1c4a8670ced74` |
+| CrispLogo | 71,168 | `9d53cad43a5c08d1f873330c1140c6e44a9638f3cb94bd39422ba88680698bcc` |
+| Cowgol | 35,840 | `dec42f5d2819181ffa87b7f6e876c430dc4fa514bf4af14f0e35f1339d0bcb38` |
+| ACK Pascal | 94,720 | `5a01b6a6183df4f507e69d53ec5f05fd6bd5a007abff851a0a553ef475d48e6f` |
+
+The replays use bw-board `fda9f5d1589c4e955a6492fd4ee61b624eb68a83`.
+The Uno needs the CrispBASIC serial reply window at
+`1bcb6098dfb539820f9d2a2e3ab9875c168f4d7e` for the MPU6050 burst.
+The native builds use Pico SDK 2.2.0 and GNU Arm GCC 14.2.Rel1 or
+the pinned ACK Pico target from the preceding firmware fixtures.
+
+[Uno fixture](../overlay/scratch-gui/static/code-examples/crisplib-sensor-snapshots-bench.json) ·
+[Pico fixture](../overlay/scratch-gui/static/code-examples/crisplib-pico-sensor-snapshots-bench.json) ·
+[Pico replay](../scripts/verify-crisplib-sensor-firmware.mjs) ·
+[Sensor APIs, wiring and five firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/i2c-sensor-snapshots.md)

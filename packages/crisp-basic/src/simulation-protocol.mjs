@@ -32,7 +32,7 @@ export function validSimulationArguments(operation, args) {
     case 8: return first <= 65535 && second <= 30719;
     case 9: return first <= 16383 && second <= 0x1dffffff;
     case 10: return first <= 0xfffffff && second <= 0x100ffff;
-    case 11: return first <= 7 && second === 0;
+    case 11: return first <= 14 && second === 0;
     default: return false;
     }
 }

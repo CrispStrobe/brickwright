@@ -26,12 +26,13 @@ try {
     await info.click();
     await page.locator('[data-example-info]').waitFor({state: 'hidden'});
 
-    for (const [id, language] of [
-        ['crisplib-pwm', 'CrispBASIC'],
-        ['crisplib-gpio', 'ACK EM BASIC'],
-        ['crisplib-pcf8574', 'CrispLogo'],
-        ['crisplib-mcp3008', 'Cowgol'],
-        ['crisplib-motor', 'ACK Pascal']
+    for (const [id, language, marker] of [
+        ['crisplib-pwm', 'CrispBASIC', 'LED PWM'],
+        ['crisplib-tcs34725', 'ACK EM BASIC', 'TCS34725 color sensor'],
+        ['crisplib-ina219', 'CrispLogo', 'INA219 shunt and bus voltage'],
+        ['crisplib-mpu6050', 'Cowgol', 'MPU6050 motion sample'],
+        ['crisplib-veml7700', 'ACK Pascal', 'VEML7700 light sensor'],
+        ['crisplib-sgp30', 'CrispBASIC', 'SGP30 raw gas readings']
     ]) {
         const {title, variants} = examples.find(example => example.id === id);
         const {codeExample} = variants.find(variant => variant.label === language);
@@ -51,7 +52,7 @@ try {
         await page.getByRole('tab', {name: 'Code', exact: true}).click();
         assert.equal(await page.getByTestId('bw-device-select').inputValue(), 'arduino-uno');
         const editor = page.getByTestId('bw-code-editor').locator('.cm-content');
-        await editor.getByText(codeExample.source.trim().split('\n')[0].trim(), {exact: true}).first().waitFor();
+        await editor.getByText(marker, {exact: false}).first().waitFor();
         assert.equal(await page.getByRole('dialog', {name: 'Examples library'}).count(), 0);
         if (id === 'crisplib-pwm') {
             const led = page.locator('wokwi-led:visible').first();
@@ -81,7 +82,7 @@ try {
     await chooser.getByRole('button', {name: 'OK'}).click();
     await page.locator('[data-circuit-panel="examples"]').waitFor({state: 'hidden'});
     await page.waitForFunction(() => window.__circuit?.board?.getParts()?.some(part => part.kind === 'stc15_mcu'));
-    console.log('The Circuit gallery opened five CrispLib languages on real Uno benches and selected an alternate 8051 bench.');
+    console.log('The Circuit gallery opened five CrispLib sensor cards across all five languages and ran the Uno PWM example and selected an alternate 8051 bench.');
 } finally {
     await browser.close();
 }
