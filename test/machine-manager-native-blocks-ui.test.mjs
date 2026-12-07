@@ -42,6 +42,48 @@ const config = (machine, title) => newMachineConfig({
     slots: {hdd: {url: 'disk.img'}}
 });
 
+test('Machines opens a wired example from a wrapped Circuit catalog', async t => {
+    const MachineManager = await loadManager();
+    const id = 'eater6502-vdp-hello';
+    t.mock.method(globalThis, 'fetch', async url => {
+        assert.equal(url, 'examples/index.json');
+        return Response.json({examples: [{id, title: {en: 'VDP Hello'}, files: {circuit: 'board.json', rom: 'hello.bin'}}]});
+    });
+    const opened = [];
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store: createMemoryMachineStore(), preferredMachine: 'eater6502', locale: 'en',
+            onOpenExample: exampleId => { opened.push(exampleId); }
+        }));
+    });
+    try {
+        const row = renderer.root.findByProps({'data-machine-example': id});
+        await act(async () => row.findByType('button').props.onClick());
+        assert.deepEqual(opened, [id]);
+    } finally { renderer.unmount(); }
+});
+
+test('dismissing Machines aborts its pending Circuit catalog fetch', async t => {
+    const MachineManager = await loadManager();
+    const response = Promise.withResolvers();
+    let signal;
+    t.mock.method(globalThis, 'fetch', (url, options) => {
+        assert.equal(url, 'examples/index.json');
+        signal = options?.signal;
+        return response.promise;
+    });
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store: createMemoryMachineStore(), onOpenExample() {}, onClose: () => renderer.unmount()
+        }));
+    });
+    act(() => renderer.root.findByProps({'data-testid': 'bw-mm-close'}).props.onClick());
+    await act(async () => { response.resolve(Response.json([])); });
+    assert.equal(signal?.aborted, true);
+});
+
 test('Machine Manager checkbox persists and runs the 386 native opt-in', async () => {
     const MachineManager = await loadManager();
     const store = createMemoryMachineStore([
