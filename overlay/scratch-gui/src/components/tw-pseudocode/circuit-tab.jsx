@@ -1701,6 +1701,7 @@ class CircuitTab extends React.Component {
         };
         const cancelled = {ok: false, cancelled: true};
         if (journey.isCurrent?.() === false) { finish(cancelled); return; }
+        this._cancelMicrotronicExample?.();
         const galleryRequest = this._galleryExampleRequest = {};
         const isCurrent = () => this._galleryExampleRequest === galleryRequest && journey.isCurrent?.() !== false;
         if (this.state.loadingExample) this.setState({loadingExample: null});
@@ -1847,9 +1848,9 @@ class CircuitTab extends React.Component {
     async loadCardiacExample (example, opts = {}) {
         const cancelled = {ok: false, cancelled: true};
         if (opts.isCurrent?.() === false || opts.canStart?.() === false) return cancelled;
-        this._cancelMicrotronicExample?.();
         const request = opts.galleryRequest ?? {};
         if (opts.galleryRequest && this._galleryExampleRequest !== request) return cancelled;
+        this._cancelMicrotronicExample?.();
         this._galleryExampleRequest = request;
         let admitted = false;
         const isCurrent = () => this._galleryExampleRequest === request && opts.isCurrent?.() !== false &&
@@ -2430,9 +2431,9 @@ class CircuitTab extends React.Component {
         const request = opts?.galleryRequest ?? {};
         if (opts?.galleryRequest && this._galleryExampleRequest !== request) return cancelled;
         if (ex?.files?.cardiac) return this.loadCardiacExample(ex, opts);
+        this._cancelMicrotronicExample?.();
         const codeExample = ex?.variants?.find(variant => variant.id === opts?.variant)?.codeExample;
         if (codeExample) {
-            this._cancelMicrotronicExample?.();
             this._galleryExampleRequest = request;
             const isCurrent = () => this._galleryExampleRequest === request && opts?.isCurrent?.() !== false;
             const result = await new Promise(resolve => window.dispatchEvent(new CustomEvent('bw-load-circuit-code-example', {
@@ -2471,7 +2472,6 @@ class CircuitTab extends React.Component {
         // kind:'circuit' (it is ABOUT a circuit) and still declare pins
         // that need loading. The gate must be the file, not the tag.
         const hasProgram = !(opts && opts.circuitOnly) && !ex.files?.cp1 && !!(ex.files && ex.files.program);
-        this._cancelMicrotronicExample?.();
         this._galleryExampleRequest = request;
         let admitted = false;
         const isCurrent = () => this._galleryExampleRequest === request && opts?.isCurrent?.() !== false &&

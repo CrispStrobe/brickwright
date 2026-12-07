@@ -157,3 +157,19 @@ test('the current LEGO starter applies its program and opens its Controller', as
         {key: 'bw-stage-circuit', value: '1'}, {key: 'bw-debug-dock', value: 'controller'}
     ]);
 });
+
+test('starting a newer journey releases a pending Microtronic handoff before the catalog arrives', async () => {
+    const catalog = Promise.withResolvers();
+    const {host, journey} = fixture({catalog: () => catalog.promise});
+    let cancelledHandoffs = 0;
+    host._cancelMicrotronicExample = () => {
+        cancelledHandoffs++;
+        host._cancelMicrotronicExample = null;
+    };
+    assert.deepEqual(await journey('wired', {isCurrent: () => false}), cancelled);
+    assert.equal(cancelledHandoffs, 0);
+    const loading = journey('wired');
+    assert.equal(cancelledHandoffs, 1);
+    catalog.resolve([wired]);
+    assert.deepEqual(await loading, {ok: true});
+});

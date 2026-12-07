@@ -37,11 +37,12 @@ try {
     await panel.getByRole('button', {name: 'Halt', exact: true}).click();
 
     await page.getByRole('tab', {name: 'Code', exact: true}).click();
-    await page.getByTestId('bw-code-microtronic-tab').click();
     const code = page.locator('[data-microtronic-view="code"]:visible');
     await code.locator('.cm-content').waitFor();
+    assert.match(await code.locator('.cm-content').innerText(), /FD0[\s\S]*FE0[\s\S]*C00/);
     await typeIntoEditor(page, '@ 00\n1A0\nFE0\nF00');
-    await code.getByRole('button', {name: 'Load program', exact: true}).click();
+    await page.getByTestId('bw-code-actions-trigger').click();
+    await page.getByTestId('bw-microtronic-code-load').click();
     await panel.getByRole('button', {name: 'Step', exact: true}).click();
     await page.waitForFunction(() => {
         const state = window.__board?.getDeviceState('microtronic');
