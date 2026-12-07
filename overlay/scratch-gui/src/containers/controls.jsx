@@ -77,7 +77,7 @@ class Controls extends React.Component {
             return;
         }
         this.props.vm.stopAll();
-        window.setTimeout(() => window.dispatchEvent(new CustomEvent('bw-stop-all')), 0);
+        window.dispatchEvent(new CustomEvent('bw-stop-all'));
     }
     render () {
         const {activeTabIndex, codeInFirstTab, vm, isStarted, projectRunning, turbo, ...props} = this.props;

@@ -1045,11 +1045,12 @@ class CircuitTab extends React.Component {
     handleSimulationStop () {
         if (this._coupledBoard) return;
         this.props.vm?.stopAll();
-        this._vmStopPending = false;
         window.dispatchEvent(new CustomEvent('bw-stop-all'));
     }
 
     handleProjectStop () {
+        // Explicit Stop already covers the VM notification queued in this turn.
+        this._vmStopPending = false;
         if (this._coupledBoard) return;
         const runtime = this.props.vm?.runtime;
         releaseCircuitProgramPins(runtime?.circuitBoard, runtime?.stc);
@@ -1071,9 +1072,7 @@ class CircuitTab extends React.Component {
     handleVmStopAll () {
         this._vmStopPending = true;
         Promise.resolve().then(() => {
-            if (!this._vmStopPending) return;
-            this._vmStopPending = false;
-            this.handleProjectStop();
+            if (this._vmStopPending) this.handleProjectStop();
         });
     }
 
