@@ -18,7 +18,7 @@ const outputVoltage = (circuit, channel) => {
 
 test('the pinned packages expose a truthful LM324 face and four live channels', async () => {
     const pins = JSON.parse(readFileSync(path.join(root, 'vendor-pins.json'), 'utf8'));
-    assert.equal(pins['bw-board'], 'bad9b02a3a560d220effa131490831336e85038f');
+    assert.equal(pins['bw-board'], 'ad8c02e760bee67e8ada1f20d4e308cdd6a6c912');
     assert.equal(pins['bw-circuit-ui'], '04e6fee835c720a5a0279f0795d0edbb1d515aec');
 
     const sidecar = JSON.parse(readFileSync(
