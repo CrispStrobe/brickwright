@@ -1623,12 +1623,26 @@ class SimLabPane extends React.Component {
                 return false;
             }
         } else {
+            let cancel;
             try {
-                await new Promise((resolve, reject) => window.dispatchEvent(new CustomEvent('bw-load-pseudocode', {
-                    detail: {code, source: `sim-lab:${entry.file}`, onComplete: result => result.ok ? resolve() : reject(new Error(result.message))}
-                })));
+                const applied = await new Promise((resolve, reject) => {
+                    cancel = () => resolve(false);
+                    signal.addEventListener('abort', cancel, {once: true});
+                    window.dispatchEvent(new CustomEvent('bw-load-pseudocode', {
+                        detail: {code, source: `sim-lab:${entry.file}`, signal, isCurrent: current, onComplete: result => {
+                            if (result.ok || result.cancelled) resolve(result.ok);
+                            else reject(new Error(result.message));
+                        }}
+                    }));
+                });
+                if (!applied) {
+                    if (current()) this.setState({programLoading: false});
+                    return false;
+                }
             } catch (error) {
                 return fail(error);
+            } finally {
+                signal.removeEventListener('abort', cancel);
             }
         }
         if (!current()) return false;

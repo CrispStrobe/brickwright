@@ -1168,3 +1168,23 @@ test('changing the Robot Lab VM aborts both in-flight model and program transfer
     assert.equal(program.signal.aborted, true);
     assert.equal(pane.state.programLoading, false);
 });
+
+test('stopping a Robot Lab example releases it without waiting for the Code editor', async () => {
+    const delivered = gate();
+    const entry = {example: 'pending.bw', file: 'robot.ldr'};
+    const loadExample = paneMethod('async loadExample (', '\n    /**', {
+        fetch: async () => ({ok: true, text: async () => 'SAY 42'}),
+        window: {dispatchEvent: event => { delivered.resolve(event.detail); }}
+    });
+    const pane = {
+        props: {vm: {}}, state: {}, lib: {PROGRAMS_BASE: ''}, shippedModel: () => entry,
+        setState: applyState
+    };
+    const loading = loadExample.call(pane);
+    const request = await delivered.promise;
+    assert.equal(request.isCurrent(), true);
+    pane.programRequest.abort();
+    assert.equal(await loading, false);
+    assert.equal(request.signal.aborted, true);
+    assert.equal(request.isCurrent(), false);
+});

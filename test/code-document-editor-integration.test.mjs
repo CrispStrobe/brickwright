@@ -24,7 +24,7 @@ const methods = [
     'async applyDeviceSelection (deviceId, {preserveHistory = false, keepCircuit = false, preserveWiring = false,\n' +
         '        keepPythonDraft = false} = {}) {',
     'readAutosave () {', 'writeAutosave () {', 'selectedSqlProfile () {', 'async fromBlocks () {',
-    'async compile ({strict = false, pseudocode = null, scratchExample = false, preserveHistory = false} = {}) {'
+    'async compile ({strict = false, pseudocode = null, scratchExample = false, preserveHistory = false, sourceIsCurrent} = {}) {'
 ].map(signature => codeEditorMethod(source, signature)).join('\n');
 const exampleMethods = [
     'async chooseCodeExample (example, selectedMachine, circuitRequest) {',
