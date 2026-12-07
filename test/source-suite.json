@@ -50,5 +50,6 @@
   "test-setup.test.mjs",
   "toolchain-integrity.test.mjs",
   "vector-art-registration.test.mjs",
-  "pico-logo-package.test.mjs"
+  "pico-logo-package.test.mjs",
+  "machine-library-circuit-programs.test.mjs"
 ]
