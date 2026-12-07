@@ -1867,7 +1867,7 @@ class CircuitTab extends React.Component {
             if (!isCurrent()) return cancelled;
             localStorage.setItem(CARDIAC_WORKSPACE_KEY, JSON.stringify(draft));
             this.activateCardiac(partId);
-            if (!partId) window.dispatchEvent(new CustomEvent('bw-activate-tab', {detail: {index: 3}}));
+            if (!partId) window.dispatchEvent(new CustomEvent('bw-activate-tab', {detail: {tab: 'code'}}));
             window.dispatchEvent(new CustomEvent('bw-cardiac-source-load',
                 {detail: {source, inputDeck, inputMode: draft.inputMode, exampleId: example.id}}));
             this.publishExampleTitle(example);
