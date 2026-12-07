@@ -101,8 +101,8 @@ const manager=readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pse
 function chooser(onRun=async()=>{}) {
     const updates=[],closed=[],owner={current:{mounted:true,epoch:{},file:null,busy:false}};
     const start=manager.indexOf('    const selectDosPackage ='),end=manager.indexOf('    const runFree386 =',start);assert.ok(start>=0&&end>start);
-    const api=new Function('dosPackageOwner','setDosPackageFile','setDosPackageBusy','setStatus','readDosPackageZip','localDosPackage','DOS_PACKAGE_LIMITS','onRun','onClose',manager.slice(start,end)+'return {selectDosPackage,runDosPackage};')(
-        owner,()=>{},()=>{},value=>updates.push(value),readDosPackageZip,localDosPackage,{rawBytes:16*1024*1024},onRun,()=>closed.push(true));
+    const api=new Function('dosPackageOwner','setDosPackageFile','setDosPackageBusy','setStatus','readDosPackageZip','localDosPackage','DOS_PACKAGE_LIMITS','onRun','onClose','resetLaunch',manager.slice(start,end)+'return {selectDosPackage,runDosPackage};')(
+        owner,()=>{},()=>{},value=>updates.push(value),readDosPackageZip,localDosPackage,{rawBytes:16*1024*1024},onRun,()=>closed.push(true),()=>{});
     // Run the exact effect cleanup; it must revoke the same captured owner.
     const effectStart=manager.indexOf('    React.useEffect(() => {\n        const owner = dosPackageOwner.current;');
     const effectEnd=manager.indexOf('\n    }, []);',effectStart);assert.ok(effectStart>=0&&effectEnd>effectStart);
@@ -206,7 +206,7 @@ function crossChooser (phase = 'file') {
     const packageGate=deferred(), otherGate=deferred(), extractionGate=deferred(), extractionEntered=deferred(), updates=[],calls=[],closes=[];
     const owner={current:{mounted:true,epoch:{},file:null,busy:false}},controllerRequest={current:{}};
     const first=manager.indexOf('    const run = async'),last=manager.indexOf('    // A LESSON',first);
-    const launchStart=manager.indexOf('    const launch = async'),launchEnd=manager.indexOf('    const [lessonBusy',launchStart);
+    const launchStart=manager.indexOf('    const launch = async'),launchEnd=manager.indexOf('    const lessonFloppyInput',launchStart);
     assert.ok(launchStart>=0&&launchEnd>launchStart);
     const lessonStart=manager.indexOf('    const runLesson = async'),lessonEnd=manager.indexOf('\n    };',lessonStart)+7;
     const rawExpression=manager.match(/onClick=\{(.+)\} style=\{primary\}\s+data-testid="bw-mm-local-run"/)?.[1];
@@ -257,5 +257,7 @@ for(const phase of ['file','extraction'])for(const intent of ['raw','free','save
 test('both Close bindings and both lesson boot variants synchronously guard the package owner',()=>{
     assert.match(manager,/<div onClick=\{closeManager\} data-testid="bw-machine-manager"/);
     assert.match(manager,/<button onClick=\{closeManager\} style=\{btn\} data-testid="bw-mm-close"/);
-    assert.match(manager,/onClick=\{\(\) => \{invalidateDosPackage\(\); return runLesson\(lesson, true\);\}\}/);
+    assert.match(manager,/onClick=\{\(\) => runLesson\(lesson\)\}/);
+    assert.match(manager,/onClick=\{\(\) => runLesson\(lesson, true\)\}/);
+    assert.match(manager,/const runLesson = async \(lesson, cold = false, file\) => \{\s*invalidateDosPackage\(\);/);
 });
