@@ -23,6 +23,9 @@ const paneSource = babel.transformSync(readPane('microbit-sim-pane'), {
     configFile: false, babelrc: false, presets: [requireGui.resolve('@babel/preset-react')],
     plugins: [requireGui.resolve('@babel/plugin-transform-modules-commonjs')]
 }).code;
+// The pane's own library imports, loaded from the overlay it ships with.
+const paneLibs = Object.fromEntries(await Promise.all([...paneSource.matchAll(/require\("(\.\.\/\.\.\/lib\/[^"]+)"\)/g)]
+    .map(async ([, name]) => [name, await import(new URL(`src/components/tw-pseudocode/${name}`, gui))])));
 function paneFixture (device, source = '') {
     const window = {};
     const module = {exports: {}};
@@ -30,6 +33,7 @@ function paneFixture (device, source = '') {
         if (name === 'react-redux') return {connect: () => Component => Component};
         if (name.endsWith('/microbit-debug.js')) return {createMicrobitDebugController};
         if (name.endsWith('/microbit-sensor-use.js')) return {usesMicrobitSensors};
+        if (paneLibs[name]) return paneLibs[name];
         return requireGui(name);
     };
     new Function('require', 'module', 'exports', 'window', paneSource)(require, module, module.exports, window);

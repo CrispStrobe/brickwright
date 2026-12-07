@@ -8,7 +8,8 @@ export const fileRows = files => Object.entries(files).map(([name, source]) => (
     bytes: Buffer.byteLength(source), sha256: digest(Buffer.from(source))}));
 export async function fixture (operation) {
     if (!process.env.TMPDIR) throw new Error('Fixture requires an explicit owned TMPDIR');
-    const directory = fs.mkdtempSync(path.join(process.env.TMPDIR, 'conversion-context-'));
+    // Real path: the catalogue refuses symlinked segments, and macOS's TMPDIR lives under the /var symlink.
+    const directory = fs.realpathSync(fs.mkdtempSync(path.join(process.env.TMPDIR, 'conversion-context-')));
     const catalogue = {schema: 'brickwright/conversion-context-catalogue/v1', blobs: {}, subjects: []};
     const blob = (name, value, encoding = 'json', shared = false) => {
         const decoded = Buffer.from(encoding === 'utf8' ? value : JSON.stringify(value));
