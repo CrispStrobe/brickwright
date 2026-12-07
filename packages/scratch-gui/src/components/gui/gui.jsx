@@ -153,6 +153,7 @@ const recordStarterEvent = (type, journeyId) => {
 // are force-rendered, so a panel's own idea of "visible" has to come from here.
 const CODE_TAB_INDEX = 3;
 const CIRCUIT_TAB_INDEX = 4;
+const activateCodeTab = () => window.dispatchEvent(new CustomEvent('bw-activate-tab', {detail: {tab: 'code'}}));
 
 // The FPGA/HDL surface is a BUILD-TIME opt-in and ships hidden. Webpack replaces
 // this with a literal, so an off build drops the tab, its panel and everything
@@ -197,6 +198,8 @@ const placeSurface = (host, slot) => {
 const SLOT_STYLE = {display: 'flex', flexDirection: 'column', flex: '1 1 auto', width: '100%', height: '100%', minWidth: 0, minHeight: 0};
 
 const GUIComponent = props => {
+    const codeFirst = props.paneLayout?.middle?.upper === 'code';
+    const codeTabIndex = codeFirst ? 0 : CODE_TAB_INDEX;
     React.useEffect(() => props.vm?.runtime && attachVmDiagnostics(props.vm.runtime), [props.vm]);
     React.useEffect(() => { document.documentElement.dataset.bwColorMode = props.theme === 'dark' ? 'dark' : 'light'; }, [props.theme]);
     const [starterOpen, setStarterOpen] = React.useState(false);
@@ -320,17 +323,16 @@ const GUIComponent = props => {
             window.removeEventListener('bw-open-lessons', openLessons);
         };
     }, []);
-    // Let another surface (the FPGA tab) activate a tab by index — it needs the
-    // Circuit tab to become visible so its designer mounts and publishes the live
-    // circuit handle. The tab list lives here; the requester only knows the index.
+    // Other surfaces can open a fixed tab by index or request the Code editor,
+    // whose position depends on the active layout.
     React.useEffect(() => {
         const onActivate = e => {
-            const idx = e && e.detail && e.detail.index;
+            const idx = e?.detail?.tab === 'code' ? codeTabIndex : e?.detail?.index;
             if (typeof idx === 'number' && props.onActivateTab) props.onActivateTab(idx);
         };
         window.addEventListener('bw-activate-tab', onActivate);
         return () => window.removeEventListener('bw-activate-tab', onActivate);
-    }, [props.onActivateTab]);
+    }, [codeTabIndex, props.onActivateTab]);
     // The Robot Lab tab mounts once wanted and then stays mounted (its model and a running
     // program survive a trip to another tab). Before it has loaded, an open request is
     // answered here: show the tab, which then mounts visible and takes the hub.
@@ -757,7 +759,7 @@ const GUIComponent = props => {
             // are actually on screen rather than mounted into a collapsed pane.
             window.dispatchEvent(new CustomEvent('bw-settings-change',
                 {detail: {key: 'bw-debug-dock', value: 'controller'}}));
-            if (props.onActivateTab) props.onActivateTab(CODE_TAB_INDEX);
+            activateCodeTab();
         };
         const onOutput = e => {
             const leds = (e && e.detail && e.detail.leds) || [];
@@ -788,7 +790,7 @@ const GUIComponent = props => {
             controllerPanel.setMode('play');
             window.dispatchEvent(new CustomEvent('bw-settings-change',
                 {detail: {key: 'bw-debug-dock', value: 'controller'}}));
-            if (props.onActivateTab) props.onActivateTab(CODE_TAB_INDEX);
+            activateCodeTab();
         };
         window.addEventListener('bw-fpga-leds', onLeds);
         window.addEventListener('bw-fpga-output', onOutput);
@@ -879,7 +881,7 @@ const GUIComponent = props => {
             if (p.focusController !== false) {
                 window.dispatchEvent(new CustomEvent('bw-settings-change',
                     {detail: {key: 'bw-debug-dock', value: 'controller'}}));
-                if (props.onActivateTab) props.onActivateTab(CODE_TAB_INDEX);
+                activateCodeTab();
             }
         };
         const onStart = e => start(e && e.detail);
@@ -1207,7 +1209,7 @@ const GUIComponent = props => {
                     delete vm.runtime.bwLibraryMachineSelection;
                     vm.runtime.bwLibraryCode = program;
                     window.dispatchEvent(new CustomEvent('bw-library-code', {detail: program}));
-                    props.onActivateTab(CODE_TAB_INDEX);
+                    activateCodeTab();
                 }}
                 onOpenKim1Code={loadMedia => {
                     setStandaloneMachine(false);
@@ -1234,7 +1236,7 @@ const GUIComponent = props => {
                     delete vm.runtime.bwLibraryMachineSelection;
                     vm.runtime.bwLibraryCode = program;
                     window.dispatchEvent(new CustomEvent('bw-library-code', {detail: program}));
-                    props.onActivateTab(CODE_TAB_INDEX);
+                    activateCodeTab();
                 }}
                 onRunAceKim={machine => {
                     props.vm.stopAll();
@@ -1254,13 +1256,14 @@ const GUIComponent = props => {
                 }}
                 wiredPresets={showMachines.presets}
                 onOpenExample={(exampleId, codeOnly, options) => new Promise((resolve, reject) => {
-                    props.onActivateTab(codeOnly ? 3 : CIRCUIT_TAB_INDEX);
+                    if (codeOnly) activateCodeTab();
+                    else props.onActivateTab(CIRCUIT_TAB_INDEX);
                     window.dispatchEvent(new CustomEvent('bw-start-journey', {detail: {
                         exampleId, kim1Tape: options?.kim1Tape, circuitFirmware: options?.circuitFirmware,
                         isCurrent: options?.isCurrent, onResult: result => {
                             if (result.error) reject(new Error(result.error));
                             else {
-                                if (result.ok && options?.kim1Tape) props.onActivateTab(CODE_TAB_INDEX);
+                                if (result.ok && options?.kim1Tape) activateCodeTab();
                                 resolve(result.ok);
                             }
                         }
@@ -1281,9 +1284,6 @@ const GUIComponent = props => {
         const leftSize = paneLayout?.left?.size || 'm';
         const middleSize = paneLayout?.middle?.size || 'l';
         const rightSize = paneLayout?.right?.size || 'm';
-        const middleContent = paneLayout?.middle?.upper || 'blocks-canvas';
-        const codeFirst = middleContent === 'code';
-        const codeTabIndex = codeFirst ? 0 : CODE_TAB_INDEX;
         const blocksTabIndex = codeFirst ? CODE_TAB_INDEX : 0;
         const renderProgramTab = code => {
             const label = code ? intl.formatMessage({id: 'gui.gui.codeTab', defaultMessage: 'Code'}) :
@@ -1352,10 +1352,10 @@ const GUIComponent = props => {
             /></EditorErrorBoundary>
         );
         const helpEditor = [
-            middleContent === 'code' ? 'Code' : 'Blocks',
+            codeFirst ? 'Code' : 'Blocks',
             targetIsStage ? 'Backdrops' : 'Costumes',
             'Sounds',
-            middleContent === 'code' ? 'Blocks' : 'Code',
+            codeFirst ? 'Blocks' : 'Code',
             'Circuit',
             ...(showFpga ? ['FPGA'] : []),
             'Robots',
@@ -1642,7 +1642,7 @@ const GUIComponent = props => {
                                     </React.Suspense></EditorErrorBoundary>, robotsHost) : null}
                                 {showCad && cadWanted && cadHost ? ReactDOM.createPortal(<EditorErrorBoundary name="CAD">
                                     <React.Suspense fallback={<div role="status">{intl.locale.startsWith('de') ? 'CAD wird geladen…' : 'Loading CAD…'}</div>}>
-                                        <CadTab vm={vm} isVisible={cadVisible} docked={cadInPane} locale={intl.locale} theme={theme} onEditProgram={()=>props.onActivateTab(CODE_TAB_INDEX)} onOpenCircuit={()=>props.onActivateTab(4)} />
+                                        <CadTab vm={vm} isVisible={cadVisible} docked={cadInPane} locale={intl.locale} theme={theme} onEditProgram={activateCodeTab} onOpenCircuit={()=>props.onActivateTab(4)} />
                                     </React.Suspense>
                                 </EditorErrorBoundary>, cadHost) : null}
                             </React.Fragment>
