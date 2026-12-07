@@ -39,9 +39,15 @@ console.log('  overlaid scratch-gui delta (Code tab, SoundFX, de-brand, webpack,
 // The independent C99 compiler is a small, immutable source payload. Unlike the
 // optional interpreter WASM, every ordinary GUI build supplies Compile BASIC.
 // Fetch only the reviewed standalone commit and verify every packaged file.
-const crispBasicCompiler = spawnSync(process.execPath,
-    [path.join(ROOT, 'scripts/package-crispbasic-compiler.mjs')], {cwd: ROOT, stdio: 'inherit'});
-if (crispBasicCompiler.status !== 0) throw new Error('Locked CrispBASIC C99 compiler packaging failed');
+// worktree-deps.mjs link defers this step until it has linked the root
+// packages, because the packager parses the module graph with acorn.
+if (process.env.BW_DEFER_CRISPBASIC_COMPILER === '1') {
+    console.log('  deferred the locked CrispBASIC C99 compiler packaging (worktree-deps link runs it)');
+} else {
+    const crispBasicCompiler = spawnSync(process.execPath,
+        [path.join(ROOT, 'scripts/package-crispbasic-compiler.mjs')], {cwd: ROOT, stdio: 'inherit'});
+    if (crispBasicCompiler.status !== 0) throw new Error('Locked CrispBASIC C99 compiler packaging failed');
+}
 
 // Use the running Node executable with the pinned ACK Wasm build on any host.
 const p5Python = process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3');

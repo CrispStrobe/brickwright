@@ -515,8 +515,8 @@ export function gc (store, {days = 14, dryRun = false, evict = null, now = Date.
 
 // ---------------------------------------------------------------- CLI
 
-function runNode (wt, script) {
-    const r = spawnSync(process.execPath, [script], {cwd: wt, stdio: 'inherit'});
+function runNode (wt, script, env = {}) {
+    const r = spawnSync(process.execPath, [script], {cwd: wt, stdio: 'inherit', env: {...process.env, ...env}});
     if (r.status !== 0) throw new Error(`${script} failed (exit ${r.status})`);
 }
 
@@ -535,11 +535,14 @@ function main (argv) {
     if (cmd === 'link') {
         if (Number(process.versions.node.split('.')[0]) < 22) throw new Error('run with Node 22 (the store is keyed on the Node major, and CI is 22)');
         assertSameFs(store, wt);
-        if (!flag('--no-integrate')) runNode(wt, 'scripts/integrate.mjs');
+        // The compiler packager needs the root devDependency acorn, which only
+        // exists once the store is linked: integrate first, package it after.
+        if (!flag('--no-integrate')) runNode(wt, 'scripts/integrate.mjs', {BW_DEFER_CRISPBASIC_COMPILER: '1'});
         const k = computeKey(wt);
         console.log(`deps key ${k.key} (store ${store})`);
         populate(wt, store, k);
         link(wt, store, k, {replace: flag('--replace')});
+        if (!flag('--no-integrate')) runNode(wt, 'scripts/package-crispbasic-compiler.mjs');
         if (!flag('--no-overlays')) for (const s of OVERLAYS) runNode(wt, s);
         const v = verify(wt, {store, k});
         report(v);
