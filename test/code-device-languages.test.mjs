@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {basicProfileFor, basicProfilesFor, codeLanguageAvailable, hiddenCodeDrafts, picoBasicProfileForDialect, standaloneBasicDrafts} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
+import {basicProfileChoices, basicProfileFor, basicProfilesFor, CIRCUIT_BASIC_DEVICES, CRISPBASIC_CIRCUIT_PROFILE, codeLanguageAvailable, hiddenCodeDrafts, picoBasicProfileForDialect, standaloneBasicDrafts} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {picoBasicCommands} from '../overlay/scratch-gui/src/lib/bw-machines/pico-basic-source.js';
 
 const languages = ['pseudocode', 'python', 'javascript', 'c', 'basic', 'asm', 'forth', 'tcl', 'fe'];
@@ -31,7 +31,7 @@ test('BASIC profiles respect the selected machine and retain a compatible prefer
     assert.equal(basicProfileFor('pico', 'ms').id, 'pico-bbcbasic');
     assert.equal(basicProfileFor(null, 'pico-bbcbasic').id, 'crispbasic');
     assert.equal(basicProfileFor('pico', 'ms').dialect, 'bbc');
-    assert.deepEqual(basicProfilesFor('pico').map(profile => profile.id), ['pico-bbcbasic', 'pico-piccolo', 'pico-stefan', 'pico-crispbasic', 'bbc-c99']);
+    assert.deepEqual(basicProfilesFor('pico').map(profile => profile.id), ['pico-bbcbasic', 'pico-piccolo', 'pico-stefan', 'pico-crispbasic', 'bbc-c99', 'crispbasic-circuit']);
     assert.equal(basicProfileFor('pico', 'pico-piccolo').media, 'piccolobasic-rp2040');
     assert.equal(codeLanguageAvailable('basic', 'pico', {remoteImages: false}), true, 'local C99 compilation does not fetch an interpreter image');
     assert.equal(basicProfileFor('pico', 'bbc-c99').compiled, true);
@@ -50,6 +50,22 @@ test('CrispBASIC in app is a Scratch stage profile', () => {
         'calliopemini', 'stc12c5a60s2', 'stm32f030', 'i80386', 'spike']) {
         assert.ok(!basicProfilesFor(device).some(profile => profile.id === 'crispbasic'), device);
     }
+});
+
+test('a board the Circuit host can drive runs CrispBASIC on its simulation, never as its default', () => {
+    for (const device of CIRCUIT_BASIC_DEVICES) {
+        const profile = basicProfileFor(device, CRISPBASIC_CIRCUIT_PROFILE);
+        assert.equal(profile.device, device);
+        assert.equal(profile.browser, true);
+        assert.equal(profile.circuitHost, true);
+        assert.equal(profile.inApp, undefined, device);
+        assert.notEqual(basicProfileFor(device).id, CRISPBASIC_CIRCUIT_PROFILE, device);
+        assert.notEqual(basicProfileFor(device, 'crispbasic').id, CRISPBASIC_CIRCUIT_PROFILE, device);
+        assert.equal(basicProfileChoices(device).find(choice => choice.id === CRISPBASIC_CIRCUIT_PROFILE), profile, device);
+        assert.equal(codeLanguageAvailable('basic', device, {remoteImages: false}), true, device);
+    }
+    assert.equal(basicProfileFor('arduino-uno', 'crispbasic').id, 'bbc-c99');
+    assert.equal(basicProfileFor('microbit', CRISPBASIC_CIRCUIT_PROFILE)?.id, basicProfileFor('microbit')?.id);
     assert.equal(basicProfileFor('pico', 'bbc').id, 'pico-bbcbasic');
     assert.equal(basicProfileFor('pico', 'pico-stefan').id, 'pico-stefan');
     assert.equal(basicProfileFor('z80', 'bbc').id, 'bbc');

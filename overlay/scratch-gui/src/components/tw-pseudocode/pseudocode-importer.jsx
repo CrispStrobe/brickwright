@@ -4771,7 +4771,7 @@ class PseudocodeImporter extends React.Component {
         const legacyBrowser = options.basicProfile === 'bbc' &&
             (options.basicMode === 'crispbasic' || !document.target);
         const basicProfile = legacyBrowser ? 'crispbasic' : options.basicProfile || 'crispbasic';
-        const portable = options.basicMode === 'crispbasic' && basicProfile === 'crispbasic';
+        const portable = options.basicMode === 'crispbasic' && (basicProfile === 'crispbasic' || basicProfile === 'crispbasic-circuit');
         return {...restoreCodeDocumentState(document, Object.keys(LANG_LABEL)),
             driverMode: options.driver || 'shim', asyncMode: Boolean(options.async), eventsMode: Boolean(options.events),
             basicProfile, basicEngine: basicProfile === 'bbc' ? 'z80' : 'crispbasic',
@@ -14061,7 +14061,9 @@ ${document.code}` : document.code;
                                     remoteToolchains: remoteToolchainsAllowed()}) ||
                                     (profile.id !== selectedBasicId && !this.state.basicProfileOverride &&
                                     !basicProfileOnMachine(profile))}>
-                                {profile.browser && codeDevice && selectedBasicId === profile.id ?
+                                {profile.circuitHost && codeDevice ?
+                                    `CrispBASIC · ${DEVICE_BY_ID[codeDevice]?.label || codeDevice} (${german ? 'simuliert' : 'simulated'})` :
+                                    profile.browser && codeDevice && selectedBasicId === profile.id ?
                                     (german ? 'CrispBASIC · Schaltungs-Host' : 'CrispBASIC · Circuit host') : this.basicProfileLabel(profile.id)}
                             </option>, this.state.basicProfileOverride)}
                     </select>

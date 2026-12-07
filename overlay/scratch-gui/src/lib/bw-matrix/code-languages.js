@@ -88,12 +88,22 @@ const basicSourceProfiles = [...sourceTargets]
     .map(([device, target]) => ({id: `source:${target.id}`, device, dialect: 'bbc', compiled: true, sourceTarget: target.id}));
 
 const browserBasicProfile = Object.freeze({id: 'crispbasic', dialect: 'bbc', browser: true, inApp: true});
+
+// Boards whose controller bw-board's portable GPIO host can drive. On these the
+// CrispBASIC interpreter runs against the simulated board and its Circuit
+// (Connect Circuit, portable library). It is a board profile of its own, not
+// the in-app stage profile, and never the board's default.
+export const CRISPBASIC_CIRCUIT_PROFILE = 'crispbasic-circuit';
+export const CIRCUIT_BASIC_DEVICES = Object.freeze(['arduino-uno', 'arduino-nano', 'arduino-mega', 'pico', 'esp8266']);
+const circuitBasicProfiles = new Map(CIRCUIT_BASIC_DEVICES.map(device => [device, Object.freeze({
+    id: CRISPBASIC_CIRCUIT_PROFILE, device, dialect: 'bbc', browser: true, circuitHost: true, afterDefault: true})]));
 export const isSpectrumDevice = device => device === 'zx48' || device === 'zx128';
 
 export const basicProfilesFor = device => {
     const matching = [...basicProfiles, ...basicSourceProfiles].filter(profile => device ? profile.device === device :
         profile.inApp);
     // Choices added later never become a machine's default (profiles[0]).
+    if (circuitBasicProfiles.has(device)) matching.push(circuitBasicProfiles.get(device));
     const profiles = [...matching.filter(profile => !profile.afterDefault), ...matching.filter(profile => profile.afterDefault)];
     return device ? profiles : [...profiles, browserBasicProfile];
 };
@@ -169,7 +179,7 @@ const basicLabels = {
         const {label, compact} = sourceTargets.get(device);
         return [id, `CrispBASIC · ${label} (${compact ? 'C89' : 'C99'} source)`];
     })),
-    crispbasic: 'CrispBASIC (in app)', 'crispbasic-sdl': 'CrispBASIC · SDL (Controller)',
+    crispbasic: 'CrispBASIC (in app)', [CRISPBASIC_CIRCUIT_PROFILE]: 'CrispBASIC · simulated board', 'crispbasic-sdl': 'CrispBASIC · SDL (Controller)',
     ...Object.fromEntries(crispBasicConsoleTargets.map(target =>
         [`crispbasic-${target}`, `CrispBASIC · ${crispBasicConsoleLabel(target)} (Controller)`])), 'bbc-c99': 'BBC BASIC (compiled C99)',
     'bbc-c89': 'BBC BASIC (compiled C89)'
@@ -198,7 +208,7 @@ const profileRowsForBasic = ({device, remoteImages, remoteToolchains, riscvHoste
             profile.sourceTarget ? {...run(profile.id, basicLabels[profile.id], 'export'), runnable: false} : run(profile.id, basicProfileName(profile.id),
             profile.compiled && !crispBasicAvrAvailable(device) && !crispBasicStcAvailable(device) ? 'build' :
                 profile.ackTarget ? 'simulator' :
-                (profile.browser || profile.inApp) ? 'browser' : 'simulator',
+                ((profile.browser && !profile.circuitHost) || profile.inApp) ? 'browser' : 'simulator',
             basicProfileAvailable(profile, {remoteImages, remoteToolchains})));
     if (device === pybadgeBasicSimulatorProfile.device) {
         rows.push({...pybadgeBasicSimulatorProfile, available: pybadgeBasicRunAvailable(device, remoteToolchains)});

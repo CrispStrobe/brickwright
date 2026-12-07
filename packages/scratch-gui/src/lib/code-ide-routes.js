@@ -78,7 +78,7 @@ function routeDetails (language, device, route, options) {
             output: spec.format === 'c' ? sourceOutput('C') : targetOutput(spec.filename.split('.').pop())};
     }
     if (language === 'basic') {
-        if (route.id === 'crispbasic') return {...details, output: sourceOutput('BBC BASIC'),
+        if (route.id === 'crispbasic' || route.id === 'crispbasic-circuit') return {...details, output: sourceOutput('BBC BASIC'),
             execution: execution.basic, sourceDebug: 'unavailable'};
         if (route.id === 'crispbasic-cpm') return {...details, compiler: compiler.basicCpm, output: targetOutput('com')};
         if (route.id === 'bbc-c99' || route.id === 'bbc-c89') return {...details, compiler: compiler.mixed, output: targetOutput('hex')};
