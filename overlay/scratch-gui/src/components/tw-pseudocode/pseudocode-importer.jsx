@@ -12005,10 +12005,10 @@ ${document.code}` : document.code;
             return true;
         }
         if (trainer === 'cardiac') {
-            await this.openCardiacLanguage();
-            if (!isCurrent() || !ownsDraft()) return;
             const draft = createCardiacWorkspace(example.source, example.inputDeck);
             const saved = serializeCardiacWorkspace(draft);
+            await this.openCardiacLanguage();
+            if (!isCurrent() || !ownsDraft()) return;
             try { storage?.setItem(CARDIAC_WORKSPACE_KEY, saved); }
             catch (error) { /* The mounted host reports storage failures. */ }
             window.dispatchEvent(new CustomEvent('bw-cardiac-source-load',

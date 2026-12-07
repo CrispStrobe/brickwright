@@ -79,6 +79,7 @@ test('opening a CP1 bench on behalf of Code leaves the selected listing handoff 
     assert.equal((await fixture.load(entry, circuit, {keepCp1Draft: true})).ok, true);
     assert.equal(fixture.storage.get(CP1_WORKSPACE_KEY), draft);
     assert.deepEqual(fixture.events.map(event => event.type), ['bw-machine-extracted']);
+    assert.equal(fixture.events[0].detail.useDefaultMonitor, false);
 });
 
 for (const [id, expansion] of [['cp1-first-display', false], ['cp1-cp4-relay-signals', false], ['cp1-cp4-relay-bank', false], ['cp1-cp2-sample-logger', true]]) {
@@ -95,6 +96,7 @@ for (const [id, expansion] of [['cp1-first-display', false], ['cp1-cp4-relay-sig
         assert.deepEqual(fixture.events.map(event => event.type), ['bw-machine-extracted', 'bw-cp1-source-load']);
         assert.equal(fixture.events[0].detail.config.partId, 'cp1');
         assert.equal(fixture.events[1].detail.source, draft.source);
+        assert.equal(fixture.events[1].detail.rom, null);
         assert.equal(fixture.runtime.bwDeviceCore, 'cp1');
 
         fixture.window.__bwPendingMedia = {detail: {kind: 'cp1'}};
