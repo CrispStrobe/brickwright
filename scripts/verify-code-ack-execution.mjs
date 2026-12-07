@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
 import {ackActionPrefix, ackAvailableRoutes} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
 import retroExamples from '../overlay/scratch-gui/src/lib/code-example-ack-frontends.js';
@@ -174,7 +175,15 @@ async function verifyGalleryHandoff () {
             assert.equal((await output.innerText()).trim().split(/\r?\n/).map(line => line.trim()).join('\n'), expected);
             assert.equal(await options.inputValue(), profile);
             assert.deepEqual(dialogs, []);
-            console.log(JSON.stringify({language, lesson: lessonId, profile, greenFlag, output: expected}));
+            await page.getByTestId('bw-code-primary-download-options').selectOption('ack-in-app-linux68000-download');
+            const [download] = await Promise.all([page.waitForEvent('download'),
+                page.getByTestId('bw-code-primary-download').click()]);
+            assert.equal(download.suggestedFilename(), 'ack-linux68000.elf');
+            const elf = await readFile(await download.path());
+            assert.deepEqual([...elf.subarray(0, 7)], [0x7f, 0x45, 0x4c, 0x46, 1, 2, 1]);
+            assert.equal(elf.readUInt16BE(18), 4, 'Motorola 68K ELF machine');
+            console.log(JSON.stringify({language, lesson: lessonId, profile, greenFlag, output: expected,
+                downloadedElfBytes: elf.length}));
         }
     } finally { await page.close(); }
 }
