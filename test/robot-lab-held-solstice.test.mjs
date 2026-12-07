@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
-import {readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync, chmodSync, symlinkSync} from 'node:fs';
+import {readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync, chmodSync, symlinkSync, realpathSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {EventEmitter} from 'node:events';
@@ -14,6 +14,8 @@ import {intakeIdentity, writeIntakeReceipt} from '../scripts/lib/sim-lab-intake-
 import {EXPERIMENTAL_MODELS} from '../overlay/scratch-gui/src/lib/bw-sim/model/experimental-models.js';
 
 const id = 'solstice-pumpjack';
+// macOS can report TMPDIR through /var, an alias of /private/var.
+const privateTempDir = prefix => mkdtempSync(join(realpathSync(tmpdir()), prefix));
 test('a held case is explicitly selected without joining promoted or default cases', async () => {
     const {Q5_BROWSER_MODELS, R4_BROWSER_MODELS} = await browserGate();
     assert.deepEqual(selectedHeldQ5Models([]), []);
@@ -137,7 +139,7 @@ test('held page errors are retained even when an action fails', async () => {
 
 test('actual held controller retains both failures and page errors', async () => {
     const {q5BrowserInteractions} = await browserGate();
-    const dir = mkdtempSync(join(tmpdir(), 'held-solstice-source-'));
+    const dir = privateTempDir('held-solstice-source-');
     class FakePage extends EventEmitter {
         constructor(kind) { super(); this.kind = kind; this.closed = false; }
         context() { return {browser: () => ({newPage: async () => control})}; }
@@ -189,7 +191,7 @@ test('completed raw tracks are written before their law assertions', () => {
 
 test('held controller refuses any existing evidence directory', async () => {
     const {q5BrowserInteractions} = await browserGate();
-    const dir = mkdtempSync(join(tmpdir(), 'held-solstice-preserve-'));
+    const dir = privateTempDir('held-solstice-preserve-');
     try {
         for (const [index, file] of ['measurements.json', `${id}-actual-track.json`, `${id}-manual.png`, `${id}-lesson-en.png`].entries()) {
             const shots = join(dir, String(index)), target = join(shots, file), original = 'retained evidence';
@@ -218,7 +220,7 @@ test('held action, persistence, and cleanup failures remain in order', async () 
 
 test('actual held controller records nested control and close failures', async () => {
     const {q5BrowserInteractions} = await browserGate();
-    const dir = mkdtempSync(join(tmpdir(), 'held-solstice-nested-')), shots = join(dir, 'held');
+    const dir = privateTempDir('held-solstice-nested-'), shots = join(dir, 'held');
     class FakePage extends EventEmitter {
         constructor(kind) { super(); this.kind = kind; }
         context() { return {browser: () => ({newPage: async () => control})}; }
@@ -239,7 +241,7 @@ test('actual held controller records nested control and close failures', async (
 
 test('held roundtrip keeps action and close failures with its page errors', async () => {
     const {replayIntakeProject} = await import('../scripts/lib/sim-lab-intake-roundtrip.mjs');
-    const dir = mkdtempSync(join(tmpdir(), 'held-solstice-roundtrip-'));
+    const dir = privateTempDir('held-solstice-roundtrip-');
     const project = join(dir, `${id}.sb3`), receipt = join(dir, `${id}-intake.json`);
     class FakePage extends EventEmitter { async close() { throw new Error('reopen close failed'); } }
     const page = new FakePage();
@@ -311,7 +313,7 @@ test('held runtime summary excludes sensitive URL, blocks, track data and paths'
 });
 
 test('held raw errors and tracks require a private directory outside the checkout', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'held-private-output-'));
+    const dir = privateTempDir('held-private-output-');
     const beforeCI = process.env.CI, beforeActions = process.env.GITHUB_ACTIONS;
     try {
         delete process.env.GITHUB_ACTIONS;
