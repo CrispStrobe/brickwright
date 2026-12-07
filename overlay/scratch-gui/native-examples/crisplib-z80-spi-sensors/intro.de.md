@@ -1,6 +1,6 @@
 ## Was du siehst
 
-Starte das gewählte CP/M-Programm mit der grünen Flagge. Der MAX7219 zeigt eine Raute und der SSD1306 zeichnet ein kleines Muster. Die serielle Konsole meldet `BUS OK`, nachdem das Programm die Spannungswerte des MCP3008, die Helligkeit des BH1750 und den Winkel und Magnetstatus des AS5600 geprüft hat.
+Starte das gewählte CP/M-Programm im **Simulationsmodus** (▶). Der MAX7219 zeigt eine Raute und der SSD1306 zeichnet ein kleines Muster. Die serielle Konsole meldet `BUS OK`, nachdem das Programm die Spannungswerte des MCP3008, die Helligkeit des BH1750 und den Winkel und Magnetstatus des AS5600 geprüft hat.
 
 ## Wie es funktioniert
 

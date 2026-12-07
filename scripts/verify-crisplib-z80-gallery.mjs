@@ -29,8 +29,7 @@ try {
                 media.wiredZ80Board === window.__board && window.__bwMachineBoard?.board === window.__board &&
                 window.__benchTarget?.state() === 'halted';
         }, language);
-        const flag = page.locator('[class*="green-flag_green-flag"]:visible').first();
-        await flag.click();
+        await page.getByRole('radio', {name: 'Sim mode', exact: true}).click();
         await page.waitForFunction(() => {
             const board = window.__board;
             const display = board?.getDeviceState('oled');
@@ -38,7 +37,7 @@ try {
             return display?.displayOn && display.fb[380] === 24 && display.fb[1023] === 165 &&
                 matrix?.digits?.join(',') === '129,66,36,24,24,36,66,129';
         }, undefined, {timeout: 180000});
-        await page.locator('[class*="stop-all_stop-all"]:visible').first().click();
+        await page.getByRole('radio', {name: 'Build mode', exact: true}).click();
         await page.waitForFunction(() => window.__benchTarget?.state() === 'halted');
         console.log(`${names[language]} ran the wired Z80 gallery example and drew both displays.`);
     }

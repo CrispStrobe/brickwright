@@ -594,8 +594,8 @@ node scripts/verify-circuit-gallery-choices.mjs http://localhost:8617/
 ### Native Z80 SPI and I²C fixture
 
 In **Circuit → Examples**, search for **CrispLib Z80** and choose a language.
-The gallery loads the corresponding `.COM` image into the debugger and the
-green flag runs it on the displayed circuit. The Z80 extractor reads the
+The gallery loads the corresponding `.COM` image into the debugger. Select
+**Sim mode** (▶) to run it on the displayed circuit and **Build mode** to stop. The Z80 extractor reads the
 address decoder in the [authored schematic](../overlay/scratch-gui/native-examples/crisplib-z80-spi-sensors/circuit.json).
 It resolves two RAM regions covering `$0000–$FFFF`, the `$40` write latch,
 and the `$41` read buffer. CP/M runs at 7.3728 MHz with the debugger's
