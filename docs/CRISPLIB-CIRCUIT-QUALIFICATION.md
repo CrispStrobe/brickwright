@@ -381,3 +381,38 @@ chosen source in Code.
 [Pico fixture](../overlay/scratch-gui/static/code-examples/crisplib-pico-sensor-snapshots-bench.json) ·
 [Pico replay](../scripts/verify-crisplib-sensor-firmware.mjs) ·
 [Sensor APIs, wiring and five firmware sources](https://github.com/CrispStrobe/CrispLib/blob/main/docs/i2c-sensor-snapshots.md)
+
+### Native 65C02 W65C22 GPIO and motor
+
+The 1 MHz W65C02 boots 32 KiB ROMs and drives the solved
+[W65C22 peripheral circuit](../overlay/scratch-gui/static/code-examples/crisplib-via-gpio-motor-bench.json).
+The firmware reads an externally pulled-up PB5 button through a press and
+release with contact bounce. PB3 drives a 1 kΩ green LED at 3.08 mA.
+PB2/PB1/PB0 drive L293D EN1/IN1/IN2. The replay verifies that the shaft
+moves in both directions, the motor sees the brake inputs, and direction
+pins only change with EN1 low. The test reports results after two
+identical cold boots per ROM and one replay per fault scenario. On a
+stalled Timer 1 flag during PWM, the LED turns off and firmware reports
+the fault. On a stalled flag during forward drive, the firmware
+coasts and reports the fault. The model pins were bw-board `fda9f5d1`
+and bw-circuit-ui `c6bebfa7`. Physical-board testing is deferred.
+[CrispLib wiring, bindings, and builds](https://github.com/CrispStrobe/CrispLib/blob/main/docs/w65c22-gpio-motor.md)
+
+| Consumer | Board map | 25% PWM high time | Forward, reverse, brake at EN1 | ROM SHA-256 |
+| --- | --- | ---: | --- | --- |
+| ACK EM BASIC | G-Pascal $7FF0 | 23.095 ms | 240.289 / 247.209 / 107.419 ms | `d7be4611a325e9b83ae91245038fe50a687fc1cc4a530590909d29163c5da65a` |
+| CrispBASIC | Eater $6000 | 20.490 ms | 216.300 / 230.819 / 90.805 ms | `beca17fd3d5dabc0f988538bb62ef527aed327ee7f85959ac4c3e79eaa90c96e` |
+| CrispLogo | Eater $6000 | 20.052 ms | 267.572 / 264.949 / 124.943 ms | `e391b2492ea8908522d3425566a172c6f95a98221cb6e56cf626197a72a5f611` |
+| Cowgol | Eater $6000 | 20.973 ms | 204.540 / 223.135 / 83.161 ms | `c4fe0179ba388c6bbc29d03015a0cde89eca6df7a5ef6aee50de75cfa2eb4563` |
+| ACK Pascal | G-Pascal $7FF0 | 23.095 ms | 227.563 / 238.725 / 98.935 ms | `4619b56d0d8d4c0eab74d33d71091576f37fb62b8f316c4fd62d8b47f809d66e` |
+
+Timer 1 counts the requested 20 ms PWM high phase and the 200, 220,
+and 80 ms motor waits. The measured pin durations include each
+language runtime's calls and the provider's setup and cleanup.
+The verifier counts Timer 1 flag acknowledgments separately and
+checks the 1,000-cycle timer periods. It also checks zero and full duty.
+
+```sh
+node scripts/verify-crisplib-via-firmware.mjs eater /path/to/cowgol.rom
+node scripts/verify-crisplib-via-firmware.mjs gpascal /path/to/ack-basic.rom
+```

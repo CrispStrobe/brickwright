@@ -7,6 +7,7 @@ import {addCardiacFace, isCardiacFace} from '../overlay/scratch-gui/src/lib/cont
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as CardiacProject from '../overlay/scratch-gui/src/lib/cardiac-project.js';
+import {circuitGalleryExample, normalizeDeviceId} from '../overlay/scratch-gui/src/lib/example-bench.js';
 import {getCircuitProjectGeneration} from '../overlay/scratch-gui/src/lib/circuit-autosave-record.js';
 const {CARDIAC_WORKSPACE_KEY, createCardiacWorkspace} = CardiacProject;
 
@@ -33,7 +34,7 @@ const nightLight = {id: 'test-cardiac-night-light', files: {
 const image = {parts: [{id: 'new-cardiac', kind: 'cardiac', params: {}}], wires: []};
 const listing = 'ORG 01\nINP 80\nOUT 80\nHRS\n';
 
-function routingFixture ({deferState = false, circuitFailure = false, initialCircuit = {parts: [], wires: []}} = {}) {
+function routingFixture ({deferState = false, circuitFailure = false, initialCircuit = {parts: [], wires: []}, beforeFetch} = {}) {
     const values = new Map();
     const events = [];
     const scheduled = [];
@@ -47,20 +48,25 @@ function routingFixture ({deferState = false, circuitFailure = false, initialCir
         if (event.type === 'bw-machine-extracted') browser.__bwMachineExtracted = event.detail;
     }};
     const Event = class { constructor (type, options = {}) { this.type = type; this.detail = options.detail; } };
-    const fetch = async path => ({
-        ok: !(circuitFailure && path.endsWith('circuit.json')),
-        status: circuitFailure && path.endsWith('circuit.json') ? 404 : 200,
-        text: async () => path.endsWith('input.deck') ? '042\n' : listing,
-        json: async () => structuredClone(image)
-    });
+    const fetch = async path => {
+        await beforeFetch?.(path);
+        const failed = circuitFailure && path.endsWith('circuit.json');
+        return {
+            ok: !failed,
+            status: failed ? 404 : 200,
+            text: async () => path.endsWith('input.deck') ? '042\n' : listing,
+            json: async () => path === 'examples/current/circuit.json' ?
+                {parts: [{id: 'current-led', kind: 'led'}], wires: []} : structuredClone(image)
+        };
+    };
     const methods = ['activateCardiac', 'activateCp1Circuit', 'loadCardiacExample', 'loadExample', 'selectKim1',
         'retireCircuitDebugger'].map(method);
     const fields = ['_onCardiacCodeSelection', '_onCp1CodeSelection'].map(field);
     const host = new Function('window', 'localStorage', 'fetch', 'CustomEvent', ...Object.keys(CardiacProject),
-        'normalizeDeviceId', 'confirmAsync', 'navigator', 'isCardiacFace', 'serializeControllerPanel',
+        'circuitGalleryExample', 'normalizeDeviceId', 'confirmAsync', 'navigator', 'isCardiacFace', 'serializeControllerPanel',
         `return new class {${methods.join('\n')}\n${fields.join('\n')}};`)(
         browser, localStorage, fetch, Event, ...Object.values(CardiacProject),
-        value => value || null, async () => true, {language: 'en'}, isCardiacFace, panel => panel.toJSON());
+        circuitGalleryExample, normalizeDeviceId, async () => true, {language: 'en'}, isCardiacFace, panel => panel.toJSON());
     host.state = {circuitData: initialCircuit, debugDock: 'top'};
     host.props = {vm: {runtime: {bwDeviceCore: 'avr'}}};
     host.setState = (patch, callback) => {
@@ -123,6 +129,84 @@ test('a failed circuit fetch cannot replace the previous CARDIAC draft', async (
     assert.equal(fixture.values.get(CARDIAC_WORKSPACE_KEY), previous);
     assert.equal(fixture.events.some(event => event.type === 'bw-cardiac-source-load'), false);
     assert.equal(fixture.browser.__bwMachineExtracted, undefined);
+});
+
+const currentExample = {id: 'current', files: {circuit: 'current/circuit.json'}};
+
+for (const [file, fails] of [['program.cardiac', false], ['input.deck', true], ['circuit.json', false]]) {
+    test(`a late CARDIAC ${file} ${fails ? 'failure' : 'response'} leaves the newer gallery circuit selected`, async () => {
+        const started = Promise.withResolvers();
+        const release = Promise.withResolvers();
+        const fixture = routingFixture({beforeFetch: async path => {
+            if (path !== `examples/cardiac/${file}`) return;
+            started.resolve();
+            await release.promise;
+            if (fails) throw new Error('late fetch failure');
+        }});
+        const {host, events, values} = fixture;
+        host.publishExampleTitle = example => { host.title = example.id; };
+        const old = host.loadExample(nightLight);
+        try {
+            await Promise.race([started.promise, old.then(() => assert.fail('the old request never reached the fetch'))]);
+            assert.equal((await host.loadExample(currentExample)).ok, true);
+        } finally {
+            release.resolve();
+        }
+        assert.deepEqual(await old, {ok: false, cancelled: true});
+        assert.equal(host.title, 'current');
+        assert.equal(host.state.circuitData.parts[0].id, 'current-led');
+        assert.equal(host.state.examplesError, null);
+        assert.equal(host.state.loadingExample, null);
+        assert.equal(values.has(CARDIAC_WORKSPACE_KEY), false);
+        assert.equal(events.some(event => event.type === 'bw-cardiac-source-load'), false);
+    });
+}
+
+test('a standalone CARDIAC selection supersedes an older pending circuit load', async () => {
+    const started = Promise.withResolvers();
+    const release = Promise.withResolvers();
+    const {host, browser, values} = routingFixture({beforeFetch: async path => {
+        if (path !== 'examples/current/circuit.json') return;
+        started.resolve();
+        await release.promise;
+    }});
+    host.publishExampleTitle = example => { host.title = example.id; };
+    const old = host.loadExample(currentExample);
+    try {
+        await Promise.race([started.promise, old.then(() => assert.fail('the old request never reached the fetch'))]);
+        assert.equal((await host.loadCardiacExample({id: 'echo', files: {cardiac: 'cardiac/program.cardiac'}})).ok, true);
+    } finally {
+        release.resolve();
+    }
+    assert.deepEqual(await old, {ok: false, cancelled: true});
+    assert.equal(host.title, 'echo');
+    assert.equal(browser.__bwMachineExtracted.kind, 'cardiac');
+    assert.equal(JSON.parse(values.get(CARDIAC_WORKSPACE_KEY)).source, listing);
+});
+
+test('a confirmed CARDIAC selection cancels a pending Microtronic handoff at admission', async () => {
+    const {host} = routingFixture();
+    const standalone = {...nightLight, files: {...nightLight.files, circuit: undefined}};
+    let cancellations = 0;
+    host._cancelMicrotronicExample = () => { cancellations++; };
+
+    assert.deepEqual(await host.loadCardiacExample(standalone, {canStart: () => false}),
+        {ok: false, cancelled: true});
+    assert.equal(cancellations, 0);
+    const opened = host.loadCardiacExample(standalone);
+    assert.equal(cancellations, 1, 'release the previous board listener before fetching CARDIAC');
+    assert.deepEqual(await opened, {ok: true});
+});
+
+test('a cancelled gallery journey does not install a standalone CARDIAC workspace', async () => {
+    let current = true;
+    const {host, values, events} = routingFixture({beforeFetch: () => { current = false; }});
+    const result = await host.loadExample({id: 'echo', files: {cardiac: 'cardiac/program.cardiac'}},
+        {isCurrent: () => current});
+    assert.deepEqual(result, {ok: false, cancelled: true});
+    assert.equal(host.state.loadingExample, null);
+    assert.equal(values.has(CARDIAC_WORKSPACE_KEY), false);
+    assert.equal(events.some(event => event.type === 'bw-cardiac-source-load'), false);
 });
 
 test('choosing another device detaches CARDIAC before device-kind routing runs', () => {
