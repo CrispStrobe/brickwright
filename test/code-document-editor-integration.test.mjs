@@ -798,6 +798,51 @@ test('From blocks records canonical source, owned JavaScript provenance and reta
     assert.equal(f.editor.state.busy, false);
 });
 
+test('From blocks preserves independent drafts and refreshes the generated views', async () => {
+    const generatedJavaScript = 'console.log(42);\n';
+    const {editor} = fixture({target: null, generatedJavaScript});
+    let document = selectPascalEngine(selectCodeDocumentLanguage(editor.state.codeDocument, 'pascal'), 'pascal-p5');
+    const python = 'print("Separate Python worksheet")\n';
+    const tcl = 'puts "Separate Tcl worksheet"\n';
+    document = addCodeProjection(document, {lang: 'python', code: python, sourceRevision: document.revision,
+        options: {inAppDraft: true}});
+    document = addCodeProjection(document, {lang: 'tcl', code: tcl, sourceRevision: document.revision,
+        options: {inAppDraft: true}});
+    document = addCodeProjection(document, {lang: 'pascal', code: 'program Separate; begin end.',
+        sourceRevision: document.revision, options: {inAppDraft: true}});
+    document = addCodeProjection(document, {lang: 'javascript', code: 'stale generated JS',
+        sourceRevision: document.revision});
+    editor.setState(editor.codeDocumentState(selectCodeDocumentLanguage(document, 'pseudocode')));
+    editor.blockSource = 'WHEN flag clicked:\n  say "Read from the current project"\n';
+
+    await editor.fromBlocks();
+
+    assert.equal(editor.activeCode(), editor.blockSource);
+    assert.equal(editor.state.buffers.python, python);
+    assert.equal(editor.state.buffers.tcl, tcl);
+    assert.equal(editor.state.buffers.javascript, generatedJavaScript);
+    assert.deepEqual(editor.state.codeDocument.pascal, document.pascal);
+    assert.equal(editor.state.buffers.pascal, 'program Separate; begin end.');
+    await editor.switchTab('python');
+    assert.equal(editor.activeCode(), python);
+    await editor.switchTab('tcl');
+    assert.equal(editor.activeCode(), tcl);
+});
+
+test('Blocks conversion publication retains an empty independent view and its source revision', () => {
+    const {editor} = fixture();
+    editor.setActiveCode(defaultSource + '  say "revised"\n');
+    const current = editor.state.codeDocument;
+    const authored = addCodeProjection(current, {lang: 'python', code: '', sourceRevision: current.revision,
+        options: {inAppDraft: true}});
+    const generated = editor.codeDocumentWithBuffers(
+        {pseudocode: authored.code, python: 'generated Python', javascript: 'generated JS'},
+        'pseudocode', 'pseudocode', null, authored);
+    assert.deepEqual(generated.projections.python, authored.projections.python);
+    assert.equal(generated.projections.javascript.sourceRevision, authored.revision);
+    assert.equal(generated.projections.javascript.code, 'generated JS');
+});
+
 test('From blocks with another selected language leaves owned JavaScript lazy', async () => {
     const f = fixture({owned: true, generatedJavaScript: 'old compiler cannot make owned JavaScript'});
     await f.editor.fromBlocks();
