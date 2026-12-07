@@ -64,7 +64,7 @@ test('the runner uses throttling only for its animation-frame tail', () => {
     assert.doesNotMatch(pump, /\n\s*emit\(\);\s*$/,
         'a full immediate snapshot at the frame tail defeats the throttle');
     assert.match(source,
-        /function setStatus\(phase, message = ''\) \{\s*status = \{ phase, message \};\s*emit\(\);\s*\}/,
+        /function setStatus\(phase, message = ''\) \{\s*if \(phase !== 'idle' && circuitPreparation\?\.signal\.aborted\) return;\s*status = \{ phase, message \};\s*emit\(\);\s*\}/,
         'phase transitions and errors must stay immediate');
     const circuit = fs.readFileSync(new URL(
         '../overlay/scratch-gui/src/components/tw-pseudocode/circuit-tab.jsx', import.meta.url), 'utf8');
