@@ -44,13 +44,9 @@ const PINS = join(repo, 'vendor-pins.json');
 // re-running --record after the pin moved: pinAtBuild would be updated, ancestry
 // would still hold, and the gap would have grown with nothing to show for it.
 //
-// It was 7 for one day. The ROM landed on 2026-09-04 built from bw-board 5584c3f,
-// the first BIOS commit, and by the time anything measured it the pin had moved
-// seven bios.asm commits further on -- the whole uPD765 floppy stack and CGA
-// graphics modes 4/5/6. It is 0 now because the pin move rebuilt it, which is the
-// number this constant should read whenever a pin move has been finished rather
-// than merely done.
-const BEHIND_PIN_BY = 0;
+// The sensor-fixture update keeps the existing ROM. Its assembly predates
+// the upstream XT BIOS Alt-letter shortcut translation by one source change.
+const BEHIND_PIN_BY = 1;
 
 const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
 
