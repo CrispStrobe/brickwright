@@ -2013,7 +2013,7 @@ class PseudocodeImporter extends React.Component {
         window.addEventListener('bw-project-ribbon-changed', this.updateCompactChrome);
         this.updateCompactChrome();
         window.addEventListener('beforeunload', this._onAcademyBeforeUnload);
-        window.addEventListener('bw-stop-all', this._onStopCodeRun);
+        window.addEventListener('bw-stop-all', this._onExplicitStopCodeRun);
         this.bindCodeStopRuntime();
         this._unmounted = false;
         this.syncCodeRunRoute();
@@ -3094,7 +3094,7 @@ class PseudocodeImporter extends React.Component {
             onActivity={activityId => this.selectAcademyActivity(context.lesson.id, activityId)}
             onChoice={choiceId => this.chooseAcademyPrediction(choiceId)}
             onPrediction={() => this.checkAcademyPrediction()} onRun={() => this.run()}
-            onCheck={() => this.checkAcademyActivity()} onStop={this._onStopCodeRun}
+            onCheck={() => this.checkAcademyActivity()} onStop={this._onExplicitStopCodeRun}
             onHint={hintId => this.revealAcademyAssistance(hintId)}
             onSolution={() => this.revealAcademyAssistance(null, true)}
             onClose={() => this.closeAcademy()}
@@ -4501,7 +4501,7 @@ class PseudocodeImporter extends React.Component {
         this.disposeCodeRun();
         if (this._picoSimRequest || this._picoSimStop) this.stopPicoSim();
         if (this._picoBasicHardware) this.closePicoBasicHardware();
-        window.removeEventListener('bw-stop-all', this._onStopCodeRun);
+        window.removeEventListener('bw-stop-all', this._onExplicitStopCodeRun);
         if (this.clearInAppSql) this._codeStopRuntime?.removeListener('PROJECT_LOADED', this.clearInAppSql);
         if (this._codeStopRuntime) this._codeStopRuntime.removeListener('PROJECT_STOP_ALL', this._onStopCodeRun);
         this._codeStopRuntime = null;
@@ -5997,7 +5997,7 @@ ${pseudo}`;
             const source = typeof sourceOverride === 'function' ? await sourceOverride(editorSource) : sourceOverride ?? editorSource;
             if (!build.current()) { build.finish(); return; }
             // 'browser' = shecc.wasm (subset, no server); 'server' = hosted full C.
-            out = await requestRiscvCBuild({source, route, hostedTarget: 'riscv32-gcc'});
+            out = await requestRiscvCBuild({source, route, hostedTarget: 'riscv32-gcc', signal: build.signal});
         } catch (e) {
             if (!build.finish()) return;
             // 'transport' is the missing/unreachable service (not the user's
@@ -7643,6 +7643,18 @@ ${pseudo}`;
         if (this.clearInAppSql) this._codeStopRuntime?.on('PROJECT_LOADED', this.clearInAppSql);
         if (this._codeStopRuntime) this._codeStopRuntime.on('PROJECT_STOP_ALL', this._onStopCodeRun);
     }
+
+    _onExplicitStopCodeRun = () => {
+        // A VM stop is also emitted during Run. Only an explicit Stop cancels a pending compiler.
+        const build = this._codeBuild;
+        if (build) {
+            this._codeBuild = null;
+            build.controller.abort();
+            if (!this._unmounted) this.setState(() => this._codeBuild ? null :
+                {busy: false, status: '', ...(build.running && {running: false})});
+        }
+        this.stopCodeRun();
+    };
 
     stopCodeRun () {
         if (this._sqliteRequest) this.stopInAppSql();
@@ -12166,7 +12178,7 @@ ${document.code}` : document.code;
                                 </button>
                             ) : null}
                         {this.state.codeSessionRunning || this._libraryBuild?.stopOnCodeStop ? (
-                            <button data-code-action="stop" type="button" onClick={this._onStopCodeRun}
+                            <button data-code-action="stop" type="button" onClick={this._onExplicitStopCodeRun}
                                 data-testid={menu ? "bw-code-stop-menu" : "bw-code-stop"} style={actionBtn}>
                                 ■ {this.L.stop}
                             </button>
@@ -13595,7 +13607,7 @@ ${document.code}` : document.code;
                                 this.setState(state => state.codeInput === codeInput ? {codeInputValue: value} : null);
                             }} />
                         <button type="submit" style={actionBtn}>{this.L.codeInputSend}</button>
-                        <button type="button" onClick={this._onStopCodeRun} style={actionBtn}>{this.L.stop}</button>
+                        <button type="button" onClick={this._onExplicitStopCodeRun} style={actionBtn}>{this.L.stop}</button>
                     </form>
                 ) : null}
                 </React.Fragment>}
