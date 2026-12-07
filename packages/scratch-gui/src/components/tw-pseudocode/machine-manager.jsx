@@ -85,6 +85,7 @@ const T = {
         ldebugHelp: 'In Controller, type G 103 to break at CMP, T to step, and G to finish. Q returns to DOS.',
         uhexHelp: 'In Controller, edit the bytes in SAMPLE.BIN and press Alt+S to save. Press Esc to close uHex, then click Save image.',
         path: 'Execution path', allPaths: 'All paths', functionalPath: 'Functional (fast)', circuitPath: 'Circuits',
+        emptyPath: 'No matching entries for this path.',
         circuitExamples: 'Circuit examples', runOnCircuit: 'Run on circuit',
         runTaliRecovery: 'Run recovery worksheet',
         editTaliRecovery: 'Edit worksheet in Code',
@@ -166,6 +167,7 @@ const T = {
         ldebugHelp: 'Gib im Controller G 103 für den Haltepunkt bei CMP, T für einen Schritt und G zum Fortsetzen ein. Q kehrt zu DOS zurück.',
         uhexHelp: 'Bearbeite SAMPLE.BIN im Controller und speichere mit Alt+S. Beende uHex mit Esc und wähle Abbild speichern.',
         path: 'Ausführungspfad', allPaths: 'Alle Pfade', functionalPath: 'Funktional (schnell)', circuitPath: 'Schaltungen',
+        emptyPath: 'Keine passenden Einträge für diesen Pfad.',
         circuitExamples: 'Schaltungsbeispiele', runOnCircuit: 'Auf Schaltung starten',
         runTaliRecovery: 'Übungsblatt starten',
         editTaliRecovery: 'Übungsblatt in Code bearbeiten',
@@ -278,10 +280,12 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     const [graphics8086, setGraphics8086] = React.useState('cga-demo');
     const [machinePaths, setMachinePaths] = React.useState(() =>
         preferredMachine && wiredPresets?.length ? {[preferredMachine]: 'circuit'} : {});
-    const openByDefault = Boolean(machineFilter || query.trim());
+    const searchText = query.trim().toLowerCase();
+    const searching = Boolean(searchText);
+    const openByDefault = Boolean(machineFilter) || searching;
     const infoPrefix = /^de/i.test(locale) ? 'Informationen zu' : 'About';
     const matchesType = kind => !machineFilter || kind === machineFilter;
-    const matchesTitle = title => String(title || '').toLowerCase().includes(query.trim().toLowerCase());
+    const matchesTitle = title => String(title || '').toLowerCase().includes(searchText);
     const matchingMachines = machines.filter(machine => matchesType(machine.machine) && matchesTitle(machine.title));
     const matchingPresets = matchesType(preferredMachine)
         ? (wiredPresets || []).filter(preset => matchesTitle(preset.title)) : [];
@@ -730,6 +734,9 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     const availableGraphics = graphics8086Presets.filter(([title]) =>
         matchesTitle(title) || matchesTitle('Graphics test'));
     const graphicsPreset = availableGraphics.find(([, name]) => name === graphics8086) || availableGraphics[0];
+    const hasEntries = group => group.m68k || group.bios || group.local || group.localXt || group.graphics ||
+        group.virtual.length || group.presets.length || group.lessons.length || group.saved.length ||
+        group.media.length || group.examples.length || group.cpm65 || group.xkim;
     const groups = machineKinds.filter(matchesType).map(kind => ({
         kind,
         m68k: kind === M68K_SERIAL_MACHINE && onRunM68k &&
@@ -747,9 +754,8 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
         xkim: kind === 'kim1' && onRunKim1Tty && matchesTitle(kim('xkimTitle')),
         examples: showCircuitPrograms ? matchingCircuits.filter(example => example.machine === kind) : [],
         local: kind === 'i80386' && (
-            !query.trim() || ['local386', 'localDos', 'localPackage', 'localFreeDos'].some(key => matchesTitle(t(key))))
-    })).filter(group => group.m68k || group.bios || group.local || group.localXt || group.graphics || group.virtual.length || group.presets.length ||
-        group.lessons.length || group.saved.length || group.media.length || group.examples.length || group.cpm65 || group.xkim)
+            !searching || ['local386', 'localDos', 'localPackage', 'localFreeDos'].some(key => matchesTitle(t(key))))
+    })).filter(hasEntries)
         .map(group => {
             const isCircuitExample = example => !example.codeOnly;
             const isCircuitMedia = item => Boolean(item.kim1Tape);
@@ -761,7 +767,8 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                 group.lessons.length || group.cpm65 || group.xkim || group.examples.some(example => !isCircuitExample(example)) ||
                 group.saved.some(config => !usesWiredCircuit(config)) || group.media.some(item => !isCircuitMedia(item));
             const bothPaths = Boolean(hasCircuitPath && hasFunctionalPath);
-            const path = bothPaths ? machinePaths[group.kind] || '' : '';
+            // Search narrows entries without clearing the selected execution path.
+            const path = (bothPaths || searching) ? machinePaths[group.kind] || '' : '';
             if (!path) return {...group, bothPaths, path};
             const circuit = path === 'circuit';
             const matchesPath = isCircuit => item => isCircuit(item) === circuit;
@@ -840,7 +847,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
 
                 <div style={{overflowY: 'auto', padding: '8px 16px', flex: 1}}>
                     {groups.length === 0 && <div style={{color: '#64748b', padding: '18px 4px'}}>
-                        {query.trim() ? (/^de/i.test(locale) ? 'Keine passenden Einträge' : 'No matching entries') : t('empty')}
+                        {searching ? (/^de/i.test(locale) ? 'Keine passenden Einträge' : 'No matching entries') : t('empty')}
                     </div>}
                     {groups.map(group => {
                         const title = machineLabels[group.kind] || group.kind;
@@ -862,7 +869,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                             {title}
                                         </button>
                                     </h3>
-                                    {group.bothPaths && <select aria-label={`${t('path')} · ${title}`}
+                                    {(group.bothPaths || group.path) && <select aria-label={`${t('path')} · ${title}`}
                                         data-testid={`bw-mm-path-${group.kind}`} style={btn} value={group.path}
                                         onChange={event => {
                                             const path = event.target.value;
@@ -884,6 +891,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                     </select>}
                                 </div>
                                 <div id={groupId} hidden={!open} style={{paddingInlineStart: 16}}>
+                                    {!hasEntries(group) && <div style={{color: '#64748b', padding: '8px 0'}}>{t('emptyPath')}</div>}
                                     {group.m68k && <MachineEntry title={m68kDemoTitle} actions={<>
                                         <button type="button" style={primary} data-testid="bw-mm-m68k-run"
                                             disabled={launching !== null || lessonBusy !== null}
