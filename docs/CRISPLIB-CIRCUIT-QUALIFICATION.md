@@ -416,3 +416,32 @@ checks the 1,000-cycle timer periods. It also checks zero and full duty.
 node scripts/verify-crisplib-via-firmware.mjs eater /path/to/cowgol.rom
 node scripts/verify-crisplib-via-firmware.mjs gpascal /path/to/ack-basic.rom
 ```
+
+
+### Native 65C02 W65C22 I²C peripherals
+
+The 1 MHz W65C02 replays use the PCF8574 and HD44780 Circuit bench
+with the DS3231, MCP4725 and two AT24C02s connected to the same 5 V
+bus. The VIA's PB6 and PB7 drive low or release to external pull-ups.
+The [replay](../scripts/verify-crisplib-via-i2c.mjs) uses bw-board
+`d3143a8a` and bw-circuit-ui `c6bebfa7`.
+[CrispLib wiring, APIs, and build commands](https://github.com/CrispStrobe/CrispLib/blob/main/docs/w65c22-i2c.md)
+
+Each ROM passed two cold boots and four bus-fault scenarios. The
+decoder checked the address NACK, the final read-byte NACK, and
+four repeated STARTs. Cold boots also met the Standard-mode minimum
+SCL high and low times and waited at least 5 ms between EEPROM write
+STOP and the corresponding read. The expander lit its LED, the LCD
+displayed `CRISP` and `OK`, the RTC returned minutes 12 and −10.25 °C,
+the DAC reached 3.747 V, and the write-protected EEPROM retained 255.
+Both held-line scenarios recovered on retry after release. The board
+also passed the missing-pull-up fault and produced a 300 µs SCL
+stretch before continuing. Physical boards are outside this replay.
+
+| Consumer | VIA map | Frames per cold boot | ROM SHA-256 |
+| --- | --- | ---: | --- |
+| ACK EM BASIC | G-Pascal $7FF0 | 113 | `053c0aec70afd528eb6a574a5d7b07296402a71fe0910bad3b6f0a940b6542a9` |
+| CrispBASIC | Eater $6000 | 113 | `b13e5306076f980ea7e5d1fc6f2b8b16b34df021638961d23ee2424f2b181897` |
+| CrispLogo | Eater $6000 | 113 | `21eb15d03d1608b6e1afbdcff9e4c4f301f3d084bb296f0ac1d1318549cabedf` |
+| Cowgol | Eater $6000 | 113 | `098e5a80f01037d5d264fafc1086aa59f1282552ed1482cb3608c0df5aa145eb` |
+| ACK Pascal | G-Pascal $7FF0 | 113 | `9c3dce4fe6724a805b12b73c9544f3cd1ca1bba50e1e3a03434f5b0527769672` |

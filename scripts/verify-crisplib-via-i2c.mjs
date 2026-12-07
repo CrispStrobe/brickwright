@@ -181,6 +181,16 @@ function replay(scenario) {
         assert.ok(frames.every(frame => frame.stop !== undefined));
         return {scenario, frames: frames.length, timeoutUs, releaseMs: releasedAt === undefined ? undefined : Number(releasedAt) / 1e6, stretchUs};
     }
+    let lastClockEdge;
+    for (const edge of trace) {
+        if (lastClockEdge?.scl === edge.scl) continue;
+        if (lastClockEdge) {
+            const minimumUs = lastClockEdge.scl ? 4 : 4.7;
+            assert.ok(edge.time - lastClockEdge.time >= minimumUs,
+                `I²C clock changed too soon: ${JSON.stringify([lastClockEdge, edge])}`);
+        }
+        lastClockEdge = edge;
+    }
     const repeated = frames.filter(frame => frame.repeated);
     assert.deepEqual(repeated.map(frame => frame.values[0]), [0xd1, 0xd1, 0xa1, 0xa3]);
     for (const [index, frame] of frames.entries()) {
