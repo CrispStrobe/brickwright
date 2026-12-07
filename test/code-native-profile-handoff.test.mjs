@@ -447,9 +447,9 @@ test('the ACK EM console owns output and clears its Controller terminal on Stop 
     assert.equal(terminal, null);
 });
 
-for (const [platform, language, program, title] of [
-    ['linux68k', 'algol68', '.BEGIN .END', 'Linux 68K console'],
-    ['linux68000', 'c', 'int main(void) { return 0; }', 'Linux Motorola 68000 console']
+for (const [platform, language, program, title, expectedCpu] of [
+    ['linux68k', 'algol68', '.BEGIN .END', 'Linux 68K console', 68040],
+    ['linux68000', 'c', 'int main(void) { return 0; }', 'Linux Motorola 68000 console', 68000]
 ]) {
     test(`the ACK ${platform} profile revokes an old worker and shows its replacement in Controller`, async () => {
         const workers = [];
@@ -460,7 +460,8 @@ for (const [platform, language, program, title] of [
             ackRouteAvailable: (lang, device, target) => lang === language && !device && target === platform,
             ackArtifactFormat,
             compileAck: async () => Uint8Array.of(42),
-            runLinux68kWorker: (_bytes, {signal}) => {
+            runLinux68kWorker: (_bytes, {signal, cpu}) => {
+                assert.equal(cpu, expectedCpu);
                 const job = deferred();
                 workers.push({...job, signal});
                 return job.promise;

@@ -8634,7 +8634,7 @@ ${pseudo}`;
                 publish(stdout);
                 status = exitCode;
             } else if (ackArtifactFormat(route) === 'elf') {
-                const {stdout, stderr, exitCode} = await runLinux68kWorker(image, {signal});
+                const {stdout, stderr, exitCode} = await runLinux68kWorker(image, {signal, cpu: route.linuxCpu});
                 publish(stdout);
                 publish(stderr);
                 status = exitCode;

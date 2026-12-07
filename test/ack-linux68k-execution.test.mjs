@@ -20,7 +20,7 @@ const programs = {
 test('Musashi package verifies against the fork manifest', async () => {
     const base = new URL('../overlay/scratch-gui/static/musashi/', import.meta.url);
     const manifest = JSON.parse(await readFile(new URL('manifest.json', base)));
-    assert.equal(manifest.source, '5314281ae0992237bba50e14565e245a744f328a');
+    assert.equal(manifest.source, '3434b29b120820b7e953ba71a66b505e4055455e');
     assert.ok(manifest.files['SoftFloat-3e-LICENSE.txt']);
     for (const [file, info] of Object.entries(manifest.files)) {
         const bytes = await readFile(new URL(file, base));
@@ -102,6 +102,8 @@ test('Linux 68K checks the compiler artifact architecture and never sends source
 test('the production Linux 68K worker completes and terminates on Abort', async t => {
     const route = ackInAppRoutes('c').find(item => item.platform === 'linux68k');
     const bytes = await compileAck(programs.c, route, {loadCompiler});
+    const strictRoute = ackInAppRoutes('c').find(item => item.platform === 'linux68000');
+    const strictBytes = await compileAck(programs.c, strictRoute, {loadCompiler});
     const gui = new URL('../overlay/scratch-gui/', import.meta.url);
     const workers = [];
     class BrowserWorker {
@@ -150,4 +152,9 @@ test('the production Linux 68K worker completes and terminates on Abort', async 
     cancelWithNull.abort(null);
     await assert.rejects(canceled, reason => reason === null);
     assert.equal(workers[2].stopped, true);
+
+    const strict = await runLinux68kWorker(strictBytes, {cpu: strictRoute.linuxCpu});
+    assert.deepEqual({stdout: strict.stdout, stderr: strict.stderr, exitCode: strict.exitCode},
+        {stdout: '68000\n', stderr: '', exitCode: 0});
+    assert.equal(workers[3].stopped, true);
 });

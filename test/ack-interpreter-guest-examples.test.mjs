@@ -49,7 +49,7 @@ const run = async (route, image) => {
         return {status: exitCode, stdout};
     }
     if (route.format === 'elf') {
-        const {exitCode, stderr, stdout} = await runLinux68k(image);
+        const {exitCode, stderr, stdout} = await runLinux68k(image, {cpu: route.linuxCpu});
         assert.equal(stderr, '');
         return {status: exitCode, stdout};
     }

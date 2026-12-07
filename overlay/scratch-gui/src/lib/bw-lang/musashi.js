@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-export const runLinux68kWorker = (bytes, {signal, timeoutMs = 10000} = {}) => new Promise((resolve, reject) => {
+export const runLinux68kWorker = (bytes, {signal, cpu, timeoutMs = 10000} = {}) => new Promise((resolve, reject) => {
     signal?.throwIfAborted();
     const url = new URL('static/musashi/linux-worker.mjs', globalThis.document.baseURI);
     const worker = new Worker(url, {type: 'module'});
@@ -28,7 +28,7 @@ export const runLinux68kWorker = (bytes, {signal, timeoutMs = 10000} = {}) => ne
     worker.onmessageerror = () => fail(new Error('Linux 68K worker returned an invalid response.'));
     try {
         const program = bytes.slice();
-        worker.postMessage(program, [program.buffer]);
+        worker.postMessage({program, cpu}, [program.buffer]);
     } catch (error) {
         fail(error);
     }
