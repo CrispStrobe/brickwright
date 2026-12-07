@@ -20,7 +20,7 @@ export const CRISPBASIC_SOURCE_FILES = Object.freeze([...new Set([
     'src/simulation-host.mjs', 'src/simulation-protocol.mjs', 'src/cli-simulation.mjs',
     'src/board-targets.mjs', 'src/board-target-catalog.mjs', 'src/compiler-target-catalog.mjs',
     'src/compiled-wasm-session.mjs', 'src/compiled-wasm-worker.mjs', 'src/compiled-wasm.mjs',
-    'src/graphics-protocol.mjs', 'src/sdl-stream.mjs',
+    'src/graphics-protocol.mjs', 'src/sdl-stream.mjs', 'src/debug-protocol.mjs',
     ...compilerSources
 ])]);
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
