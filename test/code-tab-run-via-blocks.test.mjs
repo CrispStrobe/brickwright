@@ -17,7 +17,7 @@ test('fe, Tcl and Forth offer a board run through their blocks, not only DOS', (
 test('the fe tab runs fe\'s own interpreter on RISC-V through the hosted C route', () => {
     assert.match(source, /data-testid=\{menu \? "bw-fe-run-riscv-menu" : "bw-fe-run-riscv"\}/);
     assert.match(source, /return this\.runCOnRiscv\('server', feProgramToC\(this\.activeCode\(\)\)\);/);
-    assert.match(source, /async runCOnRiscv \(forceRoute, sourceOverride\)/);
+    assert.match(source, /async runCOnRiscv \(forceRoute, sourceOverride, debugOrBlocks = \{\}\)/);
 });
 
 test('the Forth tab runs zForth on RISC-V through the hosted C route', () => {
@@ -30,6 +30,6 @@ test('the Tcl tab runs Jim Tcl on RISC-V with the pinned source fetched on deman
     // Since 2626b54d3 the fetch is handed to runCOnRiscv, which calls it with the editor's code
     // when the build starts (its function sourceOverride), so it still runs only on demand.
     assert.match(source, /return this\.runCOnRiscv\('server', fetchTclProgramC\);/);
-    assert.match(source, /const readSource = sourceOverride === undefined \? \(\) => this\.state\.buffers\.c \|\| '' : \(\) => this\.activeCode\(\);/);
+    assert.match(source, /const readSource = readBlocks \|\| \(sourceOverride === undefined \? \(\) => this\.state\.buffers\.c \|\| '' : \(\) => this\.activeCode\(\)\);/);
     assert.match(source, /typeof sourceOverride === 'function' \? await sourceOverride\(editorSource\)/);
 });
