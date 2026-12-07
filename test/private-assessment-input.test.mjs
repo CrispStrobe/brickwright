@@ -19,7 +19,8 @@ const git = (repository, args) => {
     assert.equal(result.status, 0, 'Owned synthetic Git setup must succeed');
     return result.stdout.trim();
 };
-const root = fs.mkdtempSync(path.join(os.tmpdir(), 'private-assessment-input-'));
+// Real path: admission refuses symlinked segments, and macOS's tmpdir is under the /var symlink.
+const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'private-assessment-input-')));
 const repository = path.join(root, 'repository'); fs.mkdirSync(repository);
 const source = 'let value = 1\n';
 const originalOutcome = JSON.stringify({success: false, diagnostics: [{message: 'synthetic original failure retained'}]});
