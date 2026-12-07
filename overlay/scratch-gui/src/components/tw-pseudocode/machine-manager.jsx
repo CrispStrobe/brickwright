@@ -1109,7 +1109,9 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                             if (item.kim1Tape) {
                                                                 const kim1Tape = await readKim1LibraryTape(item, {signal: build.signal});
                                                                 build.signal.throwIfAborted();
-                                                                return await onOpenExample('kim1-wired-io', false, {kim1Tape});
+                                                                return await onOpenExample('kim1-wired-io', false, {
+                                                                    kim1Tape, signal: build.signal, isCurrent: () => !build.signal.aborted
+                                                                });
                                                             }
                                                             if (item.kim1Basic) return await runKim1Basic(item, build.signal);
                                                             if (item.localSpectrum || item.localRom) {

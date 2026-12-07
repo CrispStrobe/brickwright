@@ -2355,18 +2355,34 @@ class CircuitTab extends React.Component {
         };
     }
 
-    loadKim1TapeCircuit (circuitData, partId, tape, nextState) {
+    loadKim1TapeCircuit (circuitData, partId, tape, nextState, {signal, isCurrent} = {}) {
+        const ownsLaunch = () => !signal?.aborted && isCurrent?.() !== false;
+        if (!ownsLaunch()) return Promise.resolve(false);
         const runtime = this.props.vm.runtime;
         const previousPart = runtime.circuitModel?.getPart(partId);
         return new Promise((resolve, reject) => {
+            let timer;
+            const cleanup = () => {
+                clearTimeout(timer);
+                window.removeEventListener('bw-board-ready', ready);
+                signal?.removeEventListener('abort', cancel);
+            };
+            const cancel = () => {
+                cleanup();
+                resolve(false);
+            };
             const ready = () => {
+                if (!ownsLaunch()) return cancel();
                 const part = runtime.circuitModel?.getPart(partId);
                 const board = runtime.circuitBoard;
                 if (this.state.circuitData !== circuitData || part === previousPart || part?.params?.program !== tape.program ||
                     !board?.getDeviceState?.(partId)) return;
-                cleanup();
+                clearTimeout(timer);
+                window.removeEventListener('bw-board-ready', ready);
                 // Run after the Designer has attached its simulation clock to this board.
-                setTimeout(() => {
+                timer = setTimeout(() => {
+                    if (!ownsLaunch()) return cancel();
+                    cleanup();
                     if (this.state.circuitData !== circuitData || runtime.circuitBoard !== board) {
                         reject(new Error('The KIM-1 circuit was replaced before launch.'));
                         return;
@@ -2374,21 +2390,19 @@ class CircuitTab extends React.Component {
                     try {
                         startKim1ExpansionTape(board, partId, tape);
                         window.dispatchEvent(new CustomEvent('bw-kim1-control', {detail: {board, partId, run: true}}));
-                        resolve();
+                        resolve(true);
                     } catch (error) {
                         reject(error);
                     }
                 }, 0);
             };
-            const cleanup = () => {
-                clearTimeout(timeout);
-                window.removeEventListener('bw-board-ready', ready);
-            };
-            const timeout = setTimeout(() => {
+            timer = setTimeout(() => {
+                if (!ownsLaunch()) return cancel();
                 cleanup();
                 reject(new Error('The KIM-1 circuit did not become ready.'));
             }, 15000);
             window.addEventListener('bw-board-ready', ready);
+            signal?.addEventListener('abort', cancel, {once: true});
             this.setState(nextState);
         });
     }
@@ -2716,8 +2730,10 @@ class CircuitTab extends React.Component {
                     controllerError && `Could not load the Controller for "${ex.id}" (${controllerError}).`
                 ].filter(Boolean).join(' ') || null
             };
-            if (kim1Tape) await this.loadKim1TapeCircuit(circuitData, kim1Part.id, kim1Tape, nextState);
-            else if (microtronicPart) {
+            if (kim1Tape) {
+                if (!(await this.loadKim1TapeCircuit(circuitData, kim1Part.id, kim1Tape, nextState,
+                    {signal: opts?.signal, isCurrent}))) return cancelled;
+            } else if (microtronicPart) {
                 if (!await this.loadMicrotronicExampleCircuit(microtronicPart.id, nextState, isCurrent)) return cancelled;
             } else if (directMedia) await new Promise(resolve => this.setState(nextState, resolve));
             else this.setState(nextState);
