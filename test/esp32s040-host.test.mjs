@@ -979,13 +979,17 @@ test('the checked host source connects exact owner, input and live video and rel
 function mediaBootFixture () {
     const confirmation = Promise.withResolvers();
     const prompted = deferred();
+    const prompts = [];
     const board = {getParts: () => [{kind: 'i8086'}]};
     const config = {};
     const window = {__bwMachineExtracted: {kind: 'i8086', config}};
     const methods = panelMethods.replace("import('../../lib/bw-debug/i8086-media-hardware.js')", 'loadHardware()');
-    const Panel = new Function('window', 'confirmAsync', 'loadHardware', 'MICROBIT_V2_LABWIRED_BOARD', `return class { ${methods} }`)(
-        window, () => {prompted.resolve(); return confirmation.promise;},
-        async () => ({isI8086Rom: () => true, i8086CanUseBreadboard: () => true}), 'board:microbit-v2');
+    const Panel = new Function('window', 'confirmAsync', 'loadHardware', 'MICROBIT_V2_LABWIRED_BOARD',
+        `return class { ${methods} }`)(window, message => {
+        prompts.push(message);
+        prompted.resolve();
+        return confirmation.promise;
+    }, async () => ({isI8086Rom: () => true, i8086CanUseBreadboard: () => true}), 'board:microbit-v2');
     const events = [];
     const images = [];
     const starts = [];
@@ -1020,8 +1024,67 @@ function mediaBootFixture () {
             cancel: () => events.push(`cancel:${name}`)
         }
     }});
-    return {panel, board, config, confirmation, prompted: prompted.promise, events, images, starts, event, window, makePanel};
+    return {panel, board, config, confirmation, prompted: prompted.promise, events, images, starts, prompts, event, window, makePanel};
 }
+
+for (const type of ['media', 'asm']) {
+    for (const hardware of ['wired', 'virtual']) {
+        test(`a stopped 8086 ${type} ROM keeps the ${hardware} choice when reopened`, async () => {
+            const f = mediaBootFixture();
+            const event = type === 'asm' ? {detail: {target: 'i8086', rom: Uint8Array.of(0x90)}} : f.event();
+            const deliver = panel => type === 'asm' ? panel._onAsmRomReady(event) : panel._onMediaLoad(event);
+            f.window.__bwPendingMedia = {type, detail: event.detail};
+            const load = deliver(f.panel);
+            await f.prompted;
+            f.confirmation.resolve(hardware === 'wired');
+            await load;
+            f.panel.onStop();
+
+            const reopened = f.makePanel();
+            await deliver(reopened);
+            assert.equal(f.prompts.length, 1);
+            assert.deepEqual(f.starts, [{paused: false}, {paused: true}]);
+            assert.deepEqual(f.images.map(image => image.i8086Hardware), [hardware, hardware]);
+            assert.equal(f.images[1].wired8086Board, hardware === 'wired' ? f.board : undefined);
+        });
+    }
+}
+
+for (const change of ['board replacement', 'CPU removal']) {
+    test(`replaying a wired 8086 ROM refuses a ${change}`, async () => {
+        const f = mediaBootFixture();
+        const event = f.event();
+        f.window.__bwPendingMedia = {type: 'media', detail: event.detail};
+        const load = f.panel._onMediaLoad(event);
+        await f.prompted;
+        f.confirmation.resolve(true);
+        await load;
+        f.panel.onStop();
+
+        const reopened = f.makePanel();
+        if (change === 'board replacement') reopened.props.vm.runtime.circuitBoard = {...f.board};
+        else f.board.getParts = () => [];
+        await assert.rejects(reopened._onMediaLoad(event), /8086 circuit changed before boot/);
+        assert.equal(f.prompts.length, 1);
+        assert.equal(f.images.length, 1);
+    });
+}
+
+test('a fresh 8086 load asks again even when its ROM bytes are identical', async () => {
+    const f = mediaBootFixture();
+    const first = f.event();
+    f.window.__bwPendingMedia = {type: 'media', detail: first.detail};
+    const load = f.panel._onMediaLoad(first);
+    await f.prompted;
+    f.confirmation.resolve(false);
+    await load;
+
+    const next = f.event('new', 'i8086', {bytes: first.detail.bytes});
+    f.window.__bwPendingMedia = {type: 'media', detail: next.detail};
+    await f.panel._onMediaLoad(next);
+    assert.equal(f.prompts.length, 2);
+    assert.deepEqual(f.starts, [{paused: false}, {paused: false}]);
+});
 
 test('a stopped file or preset attaches paused on a new panel without completing the original launch twice', async () => {
     const f = mediaBootFixture();
