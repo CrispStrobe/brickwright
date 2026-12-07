@@ -371,13 +371,16 @@ test('timeout covers an uncooperative pending host promise', async t => {
         millis() { entered.resolve(); return new Promise(() => {}); },
         dispose() { disposed++; }
     });
+    t.mock.timers.enable({apis: ['setTimeout']});
     const session = sessionFor(t, {timeoutMs: 300, simulation: {createHost: () => host}});
     const pending = session.run(scriptedSource([request()]));
-    await entered.promise;
+    await Promise.race([entered.promise, pending.then(result => {
+        assert.fail(`Run ended with ${result.status} before requesting host input`);
+    })]);
+    t.mock.timers.tick(300);
     const result = await pending;
     assert.equal(result.status, 'timeout');
     assert.equal(disposed, 1);
-    assert.ok(result.durationMs < 2000);
 });
 
 test('AbortSignal, reset and dispose all release an outstanding request', async t => {
