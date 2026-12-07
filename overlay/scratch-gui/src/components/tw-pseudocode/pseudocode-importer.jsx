@@ -11433,6 +11433,8 @@ ${document.code}` : document.code;
             ideAttachedVm: null, ideSnapshot: session?.read() || null, ideInspection: null, ideError: ''} : null);
         this._unsubscribeCodeIde = session?.subscribe(snapshot => {
             if (!ownsView()) return;
+            // A run can switch the right pane (Debugger ↔ Controller); follow the visible slot.
+            if (typeof document !== 'undefined') this.onCodeDebugSlot();
             // Breakpoints toggled while the image was still loading reach it
             // as soon as the session can bind them.
             const previous = this.state.ideSnapshot;
@@ -11597,7 +11599,7 @@ ${document.code}` : document.code;
                 editorReady={this.state.ideEditorReady} readOnly={readOnly} />
             <button type="button" className="bw-code-ide-icon" data-testid="bw-code-ide-debugger"
                 title={label} aria-label={label} data-active={live || undefined}
-                onClick={() => showCircuitDebugger()}>
+                onClick={this.openCodeDebugger}>
                 <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" fill="none"
                     stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                     <ellipse cx="8" cy="9.5" rx="3.5" ry="4.5" />
@@ -11606,6 +11608,9 @@ ${document.code}` : document.code;
             </button>
         </>;
     }
+
+    /** The top bar's Debugger button; the ⋯ menu's entry opens the same pane. */
+    openCodeDebugger = () => showCircuitDebugger();
 
     /** The source stepper lives in the Debugger pane's Code slot. */
     renderCodeIde () {

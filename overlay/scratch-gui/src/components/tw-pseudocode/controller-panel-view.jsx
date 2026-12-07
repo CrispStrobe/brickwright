@@ -17,6 +17,7 @@ import {addAceKimFace, isAceKimFace, addChip8Face, isChip8Face, addCardiacFace, 
 import {LOGIKUS_LAMP_WIDGETS, LOGIKUS_SWITCH_WIDGETS, LOGIKUS_TEST_WIDGET} from '../../lib/logikus/controller-bridge.js';
 import SpikePortMonitor from './spike-port-monitor.jsx';
 import {CONSOLE_6502_CHANGED, isConsoleMonitor, sendConsoleLine} from '../../lib/bw-debug/console-6502.js';
+import {codeDebugSlotRef} from '../../lib/bw-debug/debug-view.js';
 
 const AceKimFace = React.lazy(() => import(/* webpackChunkName: "bw-ace-kim-face" */ 'bw-circuit-ui/components/AceKimPanel.jsx')
     .then(module => ({default: module.AceKimFace})));
@@ -1501,6 +1502,8 @@ function WidgetCard({ widget, mode, panel, onInput, onRemove, onBindPart, hideBi
 // ─── Main panel view ──────────────────────────────────────────────────────
 
 class ControllerPanelView extends React.Component {
+    announceCodeDebugSlot = codeDebugSlotRef();
+
     constructor(props) {
         super(props);
         const {machineTerminal} = props;
@@ -2135,6 +2138,9 @@ class ControllerPanelView extends React.Component {
                         </div>
                     )}
                 </div>
+                {/* Code's source stepper renders here while a Code-built machine runs. */}
+                <div data-bw-code-debug-slot ref={this.announceCodeDebugSlot}
+                    style={{flexShrink: 0, padding: '0 6px', background: '#fff', color: '#334155'}} />
 
                 {!machineFullScreen && <SpikePortMonitor vm={this.props.vm} locale={this.props.locale} />}
 
