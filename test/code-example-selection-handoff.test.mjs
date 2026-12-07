@@ -210,8 +210,8 @@ test('cancelling a Code catalog selection aborts its wired Circuit handoff', asy
     assert.deepEqual(titles, []);
 });
 
-for (const cancel of [false, true]) {
-    test(`a cold CP1 example ${cancel ? 'aborts before publishing the chosen listing' : 'keeps ownership when the trainer opens'}`, async () => {
+for (const outcome of ['cold', 'switch', 'cancel']) {
+    test(`a CP1 example preserves launch ownership for a ${outcome} request`, async () => {
         const caller = new AbortController();
         const bench = deferred();
         const sources = [];
@@ -221,6 +221,7 @@ for (const cancel of [false, true]) {
             return true;
         }};
         const {editor, titles} = fixture({window: browser});
+        if (outcome === 'switch') editor.setState({cardiacActive: true});
         const galleryRequest = {};
         const result = editor.chooseCodeExample({
             id: 'double', title: 'Double', language: 'cp1', machine: 'kosmos-cp1', source: 'LDA value'
@@ -228,8 +229,15 @@ for (const cancel of [false, true]) {
         const handoff = await Promise.race([bench.promise, result.then(() => assert.fail('trainer bench did not start'))]);
         assert.equal(handoff.exampleId, 'cp1-first-display');
         assert.equal(handoff.galleryRequest, galleryRequest);
+        const cancel = outcome === 'cancel';
         if (cancel) caller.abort();
-        else editor.setState({cp1Active: true});
+        else {
+            if (outcome === 'switch') {
+                editor.setState({cardiacActive: false});
+                assert.equal(handoff.isCurrent(), true);
+            }
+            editor.setState({cp1Active: true});
+        }
         assert.equal(handoff.signal.aborted, cancel);
         handoff.onResult({ok: true});
         assert.equal(await result, cancel ? undefined : true);
