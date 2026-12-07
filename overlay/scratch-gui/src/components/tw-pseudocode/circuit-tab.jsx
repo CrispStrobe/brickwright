@@ -1711,10 +1711,12 @@ class CircuitTab extends React.Component {
             journey.onResult?.(detail);
         };
         const cancelled = {ok: false, cancelled: true};
-        if (journey.isCurrent?.() === false) { finish(cancelled); return; }
+        const {signal} = journey;
+        const callerOwnsLaunch = () => !signal?.aborted && journey.isCurrent?.() !== false;
+        if (!callerOwnsLaunch()) { finish(cancelled); return; }
         this._cancelMicrotronicExample?.();
         const galleryRequest = this._galleryExampleRequest = {};
-        const isCurrent = () => this._galleryExampleRequest === galleryRequest && journey.isCurrent?.() !== false;
+        const isCurrent = () => this._galleryExampleRequest === galleryRequest && callerOwnsLaunch();
         if (this.state.loadingExample) this.setState({loadingExample: null});
         try {
             const list = await this.loadExamples();
@@ -1734,14 +1736,14 @@ class CircuitTab extends React.Component {
                 throw new Error(this.state.error || 'Circuit designer is unavailable');
             }
             const result = journey.mode === 'program-only' ?
-                await this.loadProgramOnlyStarter(example, {galleryRequest, isCurrent: journey.isCurrent}) :
+                await this.loadProgramOnlyStarter(example, {galleryRequest, isCurrent: callerOwnsLaunch, signal}) :
                 await this.loadExample(example, {
                     circuitOnly: journey.mode === 'circuit-only' || !!journey.kim1Tape || !!journey.circuitFirmware,
                     activateCircuit: !!journey.kim1Tape,
                     keepCircuitView: journey.keepCircuitView === true,
                     kim1Tape: journey.kim1Tape,
-                    circuitFirmware: journey.circuitFirmware, galleryRequest, isCurrent: journey.isCurrent,
-                    prepareWiredSource: journey.prepareWiredSource, signal: journey.signal
+                    circuitFirmware: journey.circuitFirmware, galleryRequest, isCurrent: callerOwnsLaunch,
+                    prepareWiredSource: journey.prepareWiredSource, signal
                 });
             if (!isCurrent()) { finish(cancelled); return; }
             finish(result && result.ok ? {ok: true} : {
@@ -1868,13 +1870,13 @@ class CircuitTab extends React.Component {
             (admitted || opts.canStart?.() !== false);
         this.setState({loadingExample: example.id, examplesError: null});
         try {
-            const sourceResponse = await fetch(`examples/${example.files.cardiac}`);
+            const sourceResponse = await fetch(`examples/${example.files.cardiac}`, {signal: opts.signal});
             if (!sourceResponse.ok) throw new Error(`CARDIAC source: HTTP ${sourceResponse.status}`);
             const source = await sourceResponse.text();
             if (!isCurrent()) return cancelled;
             let inputDeck = '';
             if (example.files.deck) {
-                const deckResponse = await fetch(`examples/${example.files.deck}`);
+                const deckResponse = await fetch(`examples/${example.files.deck}`, {signal: opts.signal});
                 if (!deckResponse.ok) throw new Error(`CARDIAC deck: HTTP ${deckResponse.status}`);
                 inputDeck = await deckResponse.text();
             }
@@ -2127,6 +2129,8 @@ class CircuitTab extends React.Component {
      * calculator "SHOULD come with widgets pre-defined").
      */
     async applyControllerLayout (example, opts = {}) {
+        const isCurrent = () => !opts.signal?.aborted && opts.isCurrent?.() !== false;
+        if (!isCurrent()) return false;
         const runtime = this.props.vm && this.props.vm.runtime;
         const panel = runtime && runtime.controllerPanel;
         const path = example && example.files && example.files.controller;
@@ -2142,13 +2146,13 @@ class CircuitTab extends React.Component {
             return false;
         }
         try {
-            const response = await fetch(`examples/${path}`);
+            const response = await fetch(`examples/${path}`, {signal: opts.signal});
             if (!response.ok) throw new Error(`controller: HTTP ${response.status}`);
             const layout = await response.json();
             if (!panel || !layout || !Array.isArray(layout.widgets)) {
                 throw new Error('controller layout is not available');
             }
-            if (opts.isCurrent?.() === false) return false;
+            if (!isCurrent()) return false;
             clearLayout();
             for (const widget of layout.widgets) {
                 const added = panel.addWidget(widget.name, widget.type,
@@ -2160,7 +2164,7 @@ class CircuitTab extends React.Component {
             if (runtime.stc) runtime.stc.controller = layout;
             return true;
         } catch (error) {
-            if (opts.isCurrent?.() === false) return false;
+            if (!isCurrent()) return false;
             // The gallery still opens the circuit when its optional faceplate fails.
             if (!opts.required) clearLayout();
             throw error;
@@ -2184,12 +2188,12 @@ class CircuitTab extends React.Component {
         if (!isCurrent()) return cancelled;
         this.setState({loadingExample: example.id, examplesError: null});
         try {
-            await this.loadExampleProgram(example, null, isCurrent);
+            await this.loadExampleProgram(example, null, isCurrent, opts.signal);
             if (!isCurrent()) return cancelled;
             this.setState({loadingExample: null, stc: this.readStc()});
             this.publishExampleTitle(example);
             if (example.files && example.files.controller) {
-                await this.applyControllerLayout(example, {required: true, isCurrent});
+                await this.applyControllerLayout(example, {required: true, isCurrent, signal: opts.signal});
                 if (!isCurrent()) return cancelled;
                 window.dispatchEvent(new CustomEvent('bw-settings-change', {
                     detail: {key: 'bw-stage-circuit', value: '1'}
@@ -2253,14 +2257,15 @@ class CircuitTab extends React.Component {
      *
      * @returns {Promise<boolean>} whether pins were loaded
      */
-    async loadExampleProgram (ex, pick, isCurrent = () => true) {
+    async loadExampleProgram (ex, pick, isCurrent = () => true, signal) {
         const path = ex && ex.files && ex.files.program;
         if (!path) return false;
         const vm = this.props.vm;
         if (!vm || !vm.loadProject) return false;
-        const res = await fetch(`examples/${path}`);
+        const res = await fetch(`examples/${path}`, {signal});
         if (!res.ok) throw new Error(`program: HTTP ${res.status}`);
         let source = await res.text();
+        if (!isCurrent()) return false;
         // Through the registering door: an example loaded here is parsed here, and a
         // game example's `SHAPE art …` needs this app's artwork already injected.
         const {default: SB3Creator} = await import(
@@ -2596,7 +2601,7 @@ class CircuitTab extends React.Component {
             let programError = null;
             if (hasProgram) {
                 try {
-                    prog = await this.loadExampleProgram(ex, pick, isCurrent);
+                    prog = await this.loadExampleProgram(ex, pick, isCurrent, opts?.signal);
                 } catch (e) {
                     programError = e.message;
                 }
@@ -2610,7 +2615,7 @@ class CircuitTab extends React.Component {
             // behind a toggle nobody knows to press.
             let controllerError = null;
             try {
-                const applied = await this.applyControllerLayout(ex, {isCurrent});
+                const applied = await this.applyControllerLayout(ex, {isCurrent, signal: opts?.signal});
                 if (!isCurrent()) return cancelled;
                 if (kim1Part) {
                     const panel = this.props.vm?.runtime?.controllerPanel;

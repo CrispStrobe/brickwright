@@ -14,7 +14,8 @@ const led = {id: 'led', files: {circuit: 'led/circuit.json'}};
 const lego = {id: 'lego', files: {program: 'lego/program.bw', controller: 'lego/controller.json'}};
 const responses = url => ({ok: true, json: async () => ({parts: [{id: url.split('/')[1], kind: 'led'}], wires: []})});
 
-const methods = ['loadStarterJourney', 'loadExample', 'loadProgramOnlyStarter'].map(name => {
+const methods = ['loadStarterJourney', 'loadExample', 'loadProgramOnlyStarter', 'loadExampleProgram',
+    'applyControllerLayout', 'loadCardiacExample'].map(name => {
     const start = source.indexOf(`    async ${name} (`);
     assert.ok(start >= 0);
     const brace = source.indexOf(') {', start) + 2;
@@ -34,8 +35,10 @@ function fixture (options = {}) {
     host.state = {};
     host.load = options.load || (async () => {});
     host.loadExamples = options.catalog || (async () => [wired, lego]);
-    host.loadExampleProgram = options.program || (async () => assert.fail('superseded program imported'));
-    host.applyControllerLayout = options.controller || (async () => false);
+    if (!options.useProgramLoader) {
+        host.loadExampleProgram = options.program || (async () => assert.fail('superseded program imported'));
+    }
+    if (!options.useControllerLoader) host.applyControllerLayout = options.controller || (async () => false);
     host.readStc = () => null;
     host.activateCp1Circuit = host.selectKim1 = host.retireCircuitDebugger = host.showControllerDock = () => {};
     host.publishExampleTitle = example => { host.title = example.id; };
@@ -151,6 +154,50 @@ test('closing Machines aborts the Circuit example download without reporting a l
     assert.equal(host.state.examplesError, null);
     assert.equal(host.title, undefined);
 });
+
+for (const [mode, file] of [
+    ['program-only', 'program'], ['program-only', 'controller'],
+    ['wired', 'program'], ['wired', 'controller'], ['wired', 'cardiac'], ['wired', 'deck']
+]) {
+    test(`aborting a ${mode} starter stops its ${file} download`, async () => {
+        const request = new AbortController();
+        const fetching = Promise.withResolvers();
+        const files = mode === 'wired' ? {circuit: 'board.json'} : {program: 'program.bw'};
+        if (file === 'cardiac' || file === 'deck') files.cardiac = 'listing.txt';
+        files[file] ||= `${file}.json`;
+        const target = `examples/${files[file]}`;
+        const example = {id: 'abort-download', files};
+        const {host, events, journey} = fixture({
+            catalog: async () => [example],
+            useProgramLoader: file === 'program',
+            useControllerLoader: file === 'controller',
+            program: async () => {},
+            fetch: (url, {signal}) => {
+                if (url !== target) {
+                    if (url === 'examples/listing.txt') return {ok: true, text: async () => '000 001'};
+                    assert.equal(url, 'examples/board.json');
+                    return responses(url);
+                }
+                assert.equal(signal, request.signal);
+                const download = new Promise((resolve, reject) => {
+                    signal.addEventListener('abort', () => reject(signal.reason), {once: true});
+                });
+                fetching.resolve();
+                return download;
+            }
+        });
+        host.props = {vm: {runtime: {}, loadProject: () => assert.fail('cancelled program imported')}};
+        const launchMode = mode === 'program-only' ? mode : undefined;
+        const opening = journey(example.id, {mode: launchMode, signal: request.signal});
+        await Promise.race([fetching.promise, opening.then(() => assert.fail('download did not receive the signal'))]);
+        request.abort();
+        assert.deepEqual(await opening, cancelled);
+        assert.equal(host.state.loadingExample, null);
+        assert.equal(host.state.examplesError, null);
+        assert.equal(host.state.circuitData, undefined);
+        assert.deepEqual(events, []);
+    });
+}
 
 test('wired firmware already sent to the debugger keeps the Machines abort signal', async () => {
     const request = new AbortController();
