@@ -5655,14 +5655,28 @@ ${pseudo}`;
         return null;
     }
 
-    async wired6502FirmwareRoute () {
+    captureWiredCodeCircuit (kind) {
         const runtime = this.props.vm?.runtime;
         const board = runtime?.circuitBoard;
         const model = runtime?.circuitModel;
-        if (!model || !board?.getParts?.().some(part => part.kind === 'w65c02')) return null;
-        const config = await this.blinkCircuitConfig('6502', model);
-        if (!config || runtime.circuitBoard !== board || runtime.circuitModel !== model) return null;
-        return {machineConfig6502: config, wired6502Board: board};
+        if (!model || !board?.getParts?.().some(part => part.kind === kind)) return null;
+        const parts = board.parts;
+        const nets = board.getNets?.();
+        return {board, model, check: () => {
+            if (runtime === this.props.vm?.runtime && runtime.circuitBoard === board &&
+                runtime.circuitModel === model && board.parts === parts && board.getNets?.() === nets) return;
+            throw new Error(pickLocale(this.props.locale) === 'de' ?
+                'Die Schaltung hat sich geändert. Starte das Programm erneut.' :
+                'The circuit changed. Run the program again.');
+        }};
+    }
+
+    async wired6502FirmwareRoute (circuit = this.captureWiredCodeCircuit('w65c02')) {
+        if (!circuit) return null;
+        circuit.check();
+        const config = await this.blinkCircuitConfig('6502', circuit.model);
+        circuit.check();
+        return config ? {machineConfig6502: config, wired6502Board: circuit.board} : null;
     }
 
     async blinkCircuitConfig (family, model) {
@@ -6158,6 +6172,7 @@ ${pseudo}`;
         this.setState({busy: true, output: null, status: german ? 'C wird kompiliert…' : 'Compiling C…'});
         let detail;
         try {
+            const circuit = route.target === 'eater6502' ? this.captureWiredCodeCircuit('w65c02') : null;
             // The generated ESP8266 scheduler intentionally falls through
             // between states. The hosted ESP compiler promotes this to an error.
             const options = route.target === 'esp8266' && source.includes('@bw device esp8266') ?
@@ -6180,7 +6195,7 @@ ${pseudo}`;
             const bytes = Uint8Array.from(atob(built.base64), character => character.charCodeAt(0));
             if (!bytes.length) throw new Error(german ? 'Der Compiler hat kein Programm geliefert.' :
                 'The compiler returned an empty program.');
-            const wired6502 = route.target === 'eater6502' ? await this.wired6502FirmwareRoute() : null;
+            const wired6502 = circuit ? await this.wired6502FirmwareRoute(circuit) : null;
             detail = route.kind === 'emulator' ?
                 this.withSourceDebugInfo(stcAssemblyFirmware({target: route.target, bytes},
                     built.f_cpu || this.currentStc()?.clock), built.listing, source) :
@@ -6222,6 +6237,7 @@ ${pseudo}`;
                     console.warn('No source map for this 6502 image:', error.message);
                 }
             }
+            circuit?.check();
         } catch (error) {
             if (build.finish()) this.setState({busy: false, status: this.L.stError(error.message), output: error.log || null});
             return;
@@ -6488,18 +6504,12 @@ ${pseudo}`;
         const device = readBlocks ? 'z80' : this.codeDevice();
         const spectrum = isSpectrumAssemblyTarget(device);
         this.setState({busy: true, status: this.L.runCZ80Building, output: null});
-        let out, wiredZ80Board, machineConfigZ80;
+        let detail;
         try {
             const runtime = this.props.vm?.runtime;
-            const board = runtime?.circuitBoard;
-            if (build.current() && runtime?.circuitModel &&
-                board?.getParts?.().some(part => part.kind === 'z80')) {
-                const config = await this.blinkCircuitConfig('z80', runtime.circuitModel);
-                if (config && runtime.circuitBoard === board) {
-                    wiredZ80Board = board;
-                    machineConfigZ80 = config;
-                }
-            }
+            const circuit = spectrum ? null : this.captureWiredCodeCircuit('z80');
+            const machineConfigZ80 = circuit ? await this.blinkCircuitConfig('z80', circuit.model) : null;
+            circuit?.check();
             if (pseudocode && !machineConfigZ80) {
                 throw new Error(pickLocale(this.props.locale) === 'de' ?
                     'Öffne zuerst ein Z80-Steckbrett-Beispiel mit einem Ausgangslatch an Port 0.' :
@@ -6515,13 +6525,9 @@ ${pseudo}`;
             // C on the bench comes with SDCC's line records when the service
             // offers them (stc-compiler `lines`); an older service ignores the key.
             const lined = !pseudocode;
-            out = await this.hostedCompileC(source, 'z80', 'bin', 'c', lined ? {lines: true} : {}, build.signal);
+            const out = await this.hostedCompileC(source, 'z80', 'bin', 'c', lined ? {lines: true} : {}, build.signal);
             if (!build.current()) { build.finish(); return; }
-            if (pseudocode && runtime?.circuitBoard !== wiredZ80Board) {
-                throw new Error(pickLocale(this.props.locale) === 'de' ?
-                    'Die Schaltung hat sich geändert. Starte das Programm erneut.' :
-                    'The circuit changed. Run the program again.');
-            }
+            circuit?.check();
             if (spectrum) {
                 const bytes = Uint8Array.from(atob(out.base64), byte => byte.charCodeAt(0));
                 const {config, fetcher, rom: spectrumRom} = spectrumAssemblyMedia(device, {bytes});
@@ -6534,6 +6540,18 @@ ${pseudo}`;
                 if (build.finish()) this.setState({busy: false, status: ''});
                 return;
             }
+            const rom = Uint8Array.from(atob(out.base64), byte => byte.charCodeAt(0));
+            const wiredZ80Board = machineConfigZ80 ? circuit.board : undefined;
+            detail = {rom, image: null, listing: null, target: 'z80', slotId: 'rom', profile: null, format: 'rom',
+                codeRoute: this._codeRunRoute, wiredZ80Board, machineConfigZ80, keepCircuitView: pseudocode || Boolean(wiredZ80Board)};
+            if (!pseudocode) {
+                const debugInfo = await this.z80SourceDebugInfo(out, rom, editorSource);
+                if (debugInfo) {
+                    detail.debugInfo = debugInfo;
+                    detail.sourceBreakpoints = [...(this.state.ideBreakpoints || [])];
+                }
+            }
+            circuit?.check();
         } catch (e) {
             if (!build.finish()) return;
             const message = e && e.message ? e.message : String(e);
@@ -6544,21 +6562,11 @@ ${pseudo}`;
             return;
         }
         if (!build.finish()) return;
-        const rom = Uint8Array.from(atob(out.base64), c => c.charCodeAt(0));
-        const detail = {rom, image: null, listing: null, target: 'z80', slotId: 'rom', profile: null, format: 'rom',
-            codeRoute: this._codeRunRoute, wiredZ80Board, machineConfigZ80, keepCircuitView: pseudocode || Boolean(wiredZ80Board)};
-        if (!pseudocode) {
-            const debugInfo = await this.z80SourceDebugInfo(out, rom, editorSource);
-            if (debugInfo) {
-                detail.debugInfo = debugInfo;
-                detail.sourceBreakpoints = [...(this.state.ideBreakpoints || [])];
-            }
-        }
         if (!detail.keepCircuitView) showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
             window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
         window.__bwPendingMedia = {type: 'asm', detail};
         window.dispatchEvent(new CustomEvent('bw-asm-rom-ready', {detail}));
-        this.setState({busy: false, status: this.L.runCZ80Built(rom.length)});
+        this.setState({busy: false, status: this.L.runCZ80Built(detail.rom.length)});
     }
 
     /**

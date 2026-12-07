@@ -52,6 +52,7 @@ const signatures = [
     'async runCOnRiscv (forceRoute, sourceOverride, debugOrBlocks = {}) {',
     'runTclOnRiscv () {',
     'async z80SourceDebugInfo (out, rom, editorSource, lang = \'c\', origin = 0) {',
+    'captureWiredCodeCircuit (kind) {',
     'async runCOnZ80 (eventOrBlocks) {',
     'async runSketchOnAvr () {'
 ];
@@ -597,6 +598,28 @@ for (const outcome of ['ROM', 'error']) test(`changing the C profile retires a l
     assert.equal(f.editor.state.output, null);
     assert.equal(f.editor.state.status, '');
 });
+
+for (const change of ['source', 'netlist']) {
+    test(`a late Z80 source map cannot deliver a ROM after the ${change} changes`, async () => {
+        const {editor, vm, window, events} = fixture({device: 'z80', code: c, dock: 'controller'});
+        let nets = [];
+        vm.runtime.circuitBoard = {getParts: () => [{kind: 'z80'}], getNets: () => nets};
+        vm.runtime.circuitModel = {};
+        editor.blinkCircuitConfig = async () => ({ports: []});
+        const entered = Promise.withResolvers(), decoded = Promise.withResolvers();
+        editor.z80SourceDebugInfo = () => { entered.resolve(); return decoded.promise; };
+        const run = editor.runCOnZ80();
+        await entered.promise;
+        if (change === 'source') editor.setState(editor.authoredCodeState('c', c.replace('0', '1'), 'z80'));
+        else nets = [{}];
+        decoded.resolve(null);
+        await run;
+        assert.equal(window.__bwPendingMedia, undefined);
+        assert.equal(events.some(event => event.type === 'bw-asm-rom-ready'), false);
+        assert.equal(editor.state.busy, false);
+        assert.equal(editor.state.status, change === 'source' ? '' : 'The circuit changed. Run the program again.');
+    });
+}
 
 test('an unchanged Arduboy route still compiles and launches the original sketch', async () => {
     const f = fixture();

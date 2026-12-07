@@ -18,7 +18,8 @@ import {sdccSourceDebugInfo, sdccDataSymbols, sdccLocalSymbols, sourceDigest} fr
 
 const editorSource = readFileSync(new URL(
     '../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
-const methods = ['directCExecutionTarget () {', 'async runDirectC () {', 'async wired6502FirmwareRoute () {',
+const methods = ['directCExecutionTarget () {', 'async runDirectC () {', 'captureWiredCodeCircuit (kind) {',
+    "async wired6502FirmwareRoute (circuit = this.captureWiredCodeCircuit('w65c02')) {",
     "beginCodeCBuild (readSource = () => this.state.buffers.c || '', options) {",
     'beginCodeBuild (readSource, {running = false, allowLanguageSwitch = false} = {}) {',
     "withSourceDebugInfo (detail, listing, source, {authoredFile = 'main.c', lang = 'c', statementStride = 0} = {}) {",
@@ -31,9 +32,10 @@ const fixture = ({source, device = null, remote = true, compile = () => assert.f
     const window = {dispatchEvent: event => events.push(event)};
     const Editor = new Function('asmTargetForDevice', 'armRunFor', 'stcRunFor', 'stcAssemblyFirmware',
         'remoteToolchainsAllowed', 'pickLocale', 'DEVICE_BY_ID', 'directCProfile', 'showDebuggerOnStage', 'window',
-        'sdccSourceDebugInfo', 'sourceDigest', 'sdccDataSymbols', 'sdccLocalSymbols', `return class {${methods}}`)(
+        'sdccSourceDebugInfo', 'sourceDigest', 'sdccDataSymbols', 'sdccLocalSymbols', 'setCircuitView', `return class {${methods}}`)(
         asmTargetForDevice, armRunFor, stcRunFor, stcAssemblyFirmware, () => remote, locale => locale, {}, directCProfile,
-        showDebuggerOnStage, window, sdccSourceDebugInfo, sourceDigest, sdccDataSymbols, sdccLocalSymbols);
+        showDebuggerOnStage, window, sdccSourceDebugInfo, sourceDigest, sdccDataSymbols, sdccLocalSymbols,
+        view => events.push(view));
     const editor = new Editor();
     let starts = 0;
     const launched = [];
@@ -178,6 +180,38 @@ test('STM32 C opens the debugger and gives it the exact image that lights the ex
     createDebugSession(target, {onChange() {}}).start();
     for (let frame = 0; frame < 8; frame++) adapter.advanceNs(5_000_000);
     assert.ok(board.ledBrightness('LED_led1') > 0.1);
+});
+
+test('a 65C02 build only launches on the wired circuit that requested it', async () => {
+    for (const replace of [false, true]) {
+        const started = Promise.withResolvers(), binary = Promise.withResolvers();
+        const f = fixture({source: 'int main(void) {}', device: 'eater6502', hostedCompileC: () => {
+            started.resolve();
+            return binary.promise;
+        }});
+        const board = () => ({getParts: () => [{kind: 'w65c02'}]});
+        const originalBoard = board();
+        const runtime = f.editor.props.vm.runtime = {circuitBoard: originalBoard, circuitModel: {}};
+        f.editor.blinkCircuitConfig = async () => ({regions: [], chips: []});
+        const run = f.editor.runDirectC();
+        await started.promise;
+        if (replace) {
+            runtime.circuitBoard = board();
+            runtime.circuitModel = {};
+        }
+        binary.resolve({base64: 'AAEC'});
+        await run;
+        assert.equal(f.editor.state.busy, false);
+        if (replace) {
+            assert.deepEqual(f.launched, []);
+            assert.deepEqual(f.events, []);
+            assert.equal(f.editor.state.status, 'The circuit changed. Run the program again.');
+        } else {
+            assert.equal(f.launched.length, 1);
+            assert.equal(f.launched[0].wired6502Board, originalBoard);
+            assert.deepEqual(f.launched[0].machineConfig6502, {regions: [], chips: []});
+        }
+    }
 });
 
 test('a late direct C build cannot deliver STM32 firmware or clear a newer build’s status', async () => {
