@@ -313,6 +313,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     const controllerRequest = React.useRef(null);
     React.useEffect(() => () => { controllerRequest.current = null; }, []);
     const [launching, setLaunching] = React.useState(null);
+    const [lessonBusy, setLessonBusy] = React.useState(null);
     const [status, setStatus] = React.useState('');
     const [text, setText] = React.useState('');
     const textRequest = React.useRef(null);
@@ -375,16 +376,20 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
             if (pending) setStatus('DOS package cancelled by another action');
         }
     };
-    const closeManager = event => {
-        invalidateDosPackage();
-        textRequest.current?.abort();
+    const resetLaunch = () => {
         cancelLaunch();
         controllerRequest.current = null;
         setLaunching(null);
         setLessonBusy(null);
+    };
+    const closeManager = event => {
+        invalidateDosPackage();
+        textRequest.current?.abort();
+        resetLaunch();
         if (onClose) onClose(event);
     };
     const run = async (cfg, opts) => {
+        resetLaunch();
         const request = new AbortController();
         mediaLaunch.current = request;
         const {signal} = request;
@@ -535,6 +540,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     const matchingCircuits = circuits?.filter(example => matchesType(example.machine) && matchesTitle(circuitTitle(example))) || [];
     const launch = async (id, action, status = /^de/i.test(locale) ? 'Wird gestartet…' : 'Starting…') => {
         invalidateDosPackage();
+        resetLaunch();
         const owner = {};
         launchOwner.current = owner;
         setLaunching(id);
@@ -553,10 +559,10 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
         }
         onClose?.();
     };
-    const [lessonBusy, setLessonBusy] = React.useState(null);
     const lessonFloppyInput = React.useRef(null);
     // `cold`: the lesson's "Boot from scratch" config (no snapshot slot).
     const runLesson = async (lesson, cold = false, file) => {
+        resetLaunch();
         const title = lesson.config.title;
         const request = new AbortController();
         mediaLaunch.current = request;
