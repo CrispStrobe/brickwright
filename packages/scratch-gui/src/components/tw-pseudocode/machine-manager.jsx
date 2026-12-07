@@ -427,10 +427,8 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
         onClose?.();
     };
     const runLocal = async () => {
-        if (localConfStatus) return;
-        invalidateDosPackage();
+        if (localConfStatus || !localDisk || !onRun) return;
         try {
-            if (!localDisk) throw new Error('select a raw hard-disk image first');
             const confText = DOSBOX_PROFILE_HEADER.test(text) ? text : '';
             const cfg = localDosboxMachine({confText,
                 fileName: localDisk.name, byteLength: localDisk.size,
@@ -1437,7 +1435,8 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                         <MachineEntry title={t('localDos')} infoPrefix={infoPrefix}
                                             rowAttributes={{hidden: !matchesLocalMedia('localDos')}}
                                             info={t('localDosInfo')}
-                                            actions={<button disabled={Boolean(localConfStatus) || launching !== null || lessonBusy !== null}
+                                            actions={<button
+                                                disabled={!localDisk || !onRun || Boolean(localConfStatus) || launching !== null || lessonBusy !== null}
                                                 onClick={runLocal} style={primary}
                                                 data-testid="bw-mm-local-run">{t(localConfStatus || 'bootDisk')}</button>}>
                                             <div style={fieldsStyle}>

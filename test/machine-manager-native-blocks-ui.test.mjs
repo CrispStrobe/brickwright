@@ -159,12 +159,15 @@ test('local DOSBox disk boot passes its native opt-in to the 386 run', async () 
             store, onRun: (cfg, opts) => { runs.push({cfg, opts}); }, onClose() {}
         }));
     });
+    const boot = renderer.root.findByProps({'data-testid': 'bw-mm-local-run'});
+    assert.equal(boot.props.disabled, true, 'boot requires a disk selection');
     const disk = {name: 'disk.img', size: 306 * 4 * 17 * 512,
         arrayBuffer: async () => new ArrayBuffer(512)};
     await act(async () => {
         renderer.root.findByProps({'data-testid': 'bw-mm-local-disk'}).props
             .onChange({target: {files: [disk]}});
     });
+    assert.equal(boot.props.disabled, false);
     const toggle = renderer.root.findByProps({'data-testid': 'bw-mm-local-native-blocks'});
     assert.equal(toggle.props.checked, false);
     await act(async () => {
