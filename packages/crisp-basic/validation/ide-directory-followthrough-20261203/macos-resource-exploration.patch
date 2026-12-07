@@ -1,0 +1,120 @@
+commit b98fa56cb9b950fba6968df670e3f93e10615c89
+Author:     CrispStrobe <154636388+CrispStrobe@users.noreply.github.com>
+AuthorDate: Thu Dec 3 16:19:10 2026 +0100
+Commit:     CrispStrobe <154636388+CrispStrobe@users.noreply.github.com>
+CommitDate: Thu Dec 3 16:19:10 2026 +0100
+
+    fix: preserve runtime-relative resources in macOS SDL apps
+
+diff --git a/.github/scripts/verify-desktop-sdl.mjs b/.github/scripts/verify-desktop-sdl.mjs
+index b2db66b..1314f50 100644
+--- a/.github/scripts/verify-desktop-sdl.mjs
++++ b/.github/scripts/verify-desktop-sdl.mjs
+@@ -4,7 +4,7 @@
+ import assert from 'node:assert/strict';
+ import {execFileSync, spawnSync} from 'node:child_process';
+ import {createHash} from 'node:crypto';
+-import {copyFile, mkdir, mkdtemp, readFile, readdir, rm, writeFile} from 'node:fs/promises';
++import {copyFile, cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile} from 'node:fs/promises';
+ import {tmpdir} from 'node:os';
+ import {join, resolve} from 'node:path';
+ import {bundle} from '../../src/bundle.mjs';
+@@ -41,7 +41,7 @@ const cases=[
+     {name:'binary-vdu',source:'VDU 65,0,255,13,10\nEND',bytes:Buffer.from([65,0,255,13,10])},
+     {name:'mouse',source:'MOUSE x%,y%,b%\nPRINT "MOUSE=";b%\nEND',expected:/MOUSE=0\r\n/},
+     {name:'on-error',source:'ON ERROR PRINT "CAUGHT=";ERR:END\nERROR 123,"expected"',expected:/CAUGHT=123\r\n/},
+-    {name:'resources-and-cwd',source:'f%=OPENIN(@dir$+"payload.bin")\nPRINT BGET#f%;BGET#f%;BGET#f%\nCLOSE#f%\nf%=OPENIN(@dir$+"COM10.bin")\nPRINT "COM10=";BGET#f%\nCLOSE#f%\nf%=OPENOUT("caller-data.bin")\nBPUT#f%,81\nCLOSE#f%\nEND',expected:/1742255\r\nCOM10=66\r\n/,resource:true},
++    {name:'resources-and-cwd',source:'f%=OPENIN(@dir$+"payload.bin")\nPRINT BGET#f%;BGET#f%;BGET#f%\nCLOSE#f%\nf%=OPENIN(@dir$+"COM10.bin")\nPRINT "COM10=";BGET#f%\nCLOSE#f%\nf%=OPENIN(@lib$+"../examples/keyword bytes.bin")\nPRINT "RUNTIME=";BGET#f%;":";BGET#f%\nCLOSE#f%\nf%=OPENOUT("caller-data.bin")\nBPUT#f%,81\nCLOSE#f%\nEND',expected:/1742255\r\nCOM10=66\r\nRUNTIME=60:255\r\n/,resource:true},
+     {name:'quit',source:'PRINT "EXIT"\nQUIT 7',expected:/EXIT\r\n/,status:7},
+     {name:'native-inline-assembly',source:inlineAssembly,expected:/42\r\n/}
+ ];
+@@ -57,14 +57,30 @@ for(const fixture of cases){
+         await copyFile(source,join(output,fixture.name+'.bas'));
+         await writeFile(resources,Buffer.from([17,42,255]));
+         await writeFile(ordinaryName,Buffer.from([66]));
+-        const built=await bundle(fixture.source,{filename:source,target:target.name,runtimePack:pack,
++        // Exercise the runtime-relative layout used by the unchanged SDLIDE.
++        // Use a separate verified pack; never modify the original build receipt.
++        let fixturePack=pack;
++        if(fixture.resource){
++            fixturePack=join(directory,'runtime pack');await cp(pack,fixturePack,{recursive:true});
++            const additions=[];
++            for(const path of ['examples/keyword bytes.bin','lib/layout-anchor.bin']){
++                const bytes=Buffer.from([60,255]);
++                await mkdir(join(fixturePack,path,'..'),{recursive:true});
++                await writeFile(join(fixturePack,path),bytes);
++                additions.push({path,bytes:bytes.length,sha256:digest(bytes),executable:false});
++            }
++            await writeFile(join(fixturePack,'runtime.json'),JSON.stringify({...receipt,
++                files:[...receipt.files,...additions]}));
++        }
++        const built=await bundle(fixture.source,{filename:source,target:target.name,runtimePack:fixturePack,
+             output:join(directory,'relocated'+target.extension),assets:fixture.resource?[
+                 {source:resources,path:'payload.bin'},{source:ordinaryName,path:'COM10.bin'}]:[]});
+         const processEnv={...env,TMPDIR:extract};
+-        const direct=run(join(pack,target.runtime),[source],{cwd:caller,env:{...processEnv,CRISP_BASIC_SOURCE:source,CRISP_BASIC_PROGRAM_PATH:source,CRISP_BASIC_CWD:caller}});
++        const direct=run(join(fixturePack,target.runtime),[source],{cwd:caller,env:{...processEnv,CRISP_BASIC_SOURCE:source,CRISP_BASIC_PROGRAM_PATH:source,CRISP_BASIC_CWD:caller}});
+         assert.equal(direct.status,fixture.status||0,direct.stderr.toString());
+         if(fixture.bytes)assert.deepEqual(direct.stdout,fixture.bytes);else assert.match(direct.stdout.toString('latin1'),fixture.expected);
+         await rm(source);await rm(resources);await rm(ordinaryName);
++        if(fixture.resource)await rm(fixturePack,{recursive:true});
+         let executable=built.path;
+         if(target.platform==='darwin'){
+             const unpacked=join(directory,'unpacked');await mkdir(unpacked);
+diff --git a/src/bundle-sdl.mjs b/src/bundle-sdl.mjs
+index 1719e6b..2869e5e 100644
+--- a/src/bundle-sdl.mjs
++++ b/src/bundle-sdl.mjs
+@@ -169,7 +169,11 @@ export async function bundleSDL(source, {
+             {path: prefix + 'Info.plist', bytes: Buffer.from(plist)},
+             {path: prefix + 'MacOS/launcher', bytes: launcher, executable: true},
+             {path: prefix + 'Resources/bundle.json', bytes: Buffer.from(JSON.stringify(metadata, null, 2) + '\n')},
+-            ...entries.map(entry => ({...entry, path: prefix + (entry.path === 'runtime/' + configuration.runtime || entry.path.startsWith('runtime/lib/') ?
++            // Keep the host's runtime-relative resource layout intact. For
++            // example @lib$ + "../examples/keywords.txt" must resolve beside
++            // lib/, just as it does in the verified runtime pack. Notices
++            // remain in Resources, alongside the application manifest.
++            ...entries.map(entry => ({...entry, path: prefix + (entry.path.startsWith('runtime/') && !entry.path.startsWith('runtime/notices/') ?
+                 'MacOS/' + entry.path.slice('runtime/'.length) : 'Resources/' + entry.path)}))
+         ];
+         if (process.platform === 'darwin') {
+diff --git a/tests/sdl-desktop.test.mjs b/tests/sdl-desktop.test.mjs
+index 4a88a75..02aa85e 100644
+--- a/tests/sdl-desktop.test.mjs
++++ b/tests/sdl-desktop.test.mjs
+@@ -119,7 +119,21 @@ test('stored app ZIP has independent CRC anchor and executable POSIX mode',()=>{
+     assert.throws(()=>createMacAppZip([{path:'../bad',bytes:Buffer.alloc(0)}]),/Invalid app archive path/);
+ });
+ for(const target of ['macos-x64','macos-arm64'])test(target+' packages a relocatable app and seals its resources on macOS',async t=>{
+-    const {directory,pack,binary}=await fixture(t,target,{realMac:true});
++    const {directory,pack,binary,receipt}=await fixture(t,target,{realMac:true});
++    // The unmodified SDLIDE reads @lib$ + "../examples/keywords.txt".
++    // Runtime-relative resources must keep their relationship to the host
++    // executable and lib/, including paths outside lib/ itself.
++    const runtimeResources=[
++        {path:'lib/example.bbc',bytes:Buffer.from([5,10,0,0xe0,13,0])},
++        {path:'examples/keywords.txt',bytes:Buffer.from('PRINT\nEND\n')},
++        {path:'examples/tools/editor data.bin',bytes:Buffer.from([0,13,10,255])}
++    ];
++    for(const entry of runtimeResources){
++        await mkdir(join(pack,entry.path,'..'),{recursive:true});
++        await writeFile(join(pack,entry.path),entry.bytes);
++        receipt.files.push({path:entry.path,bytes:entry.bytes.length,sha256:digest(entry.bytes),executable:false});
++    }
++    await writeFile(join(pack,'runtime.json'),JSON.stringify(receipt));
+     const asset=join(directory,'data.bin');await writeFile(asset,Buffer.from([0,13,10,255]));
+     const result=await bundleSDL('PRINT "ok"\nEND',{filename:join(directory,'source.bas'),target,runtimePack:pack,
+         assets:[{source:asset,path:'data.bin'}],title:'A<&>"'});
+@@ -128,6 +142,12 @@ for(const target of ['macos-x64','macos-arm64'])test(target+' packages a relocat
+         'import zipfile,json,hashlib,sys\nz=zipfile.ZipFile(sys.argv[1]);assert z.testzip() is None\nprint(json.dumps({i.filename:{"sha":hashlib.sha256(z.read(i)).hexdigest(),"mode":i.external_attr>>16} for i in z.infolist()}))',result.path],{encoding:'utf8'});
+     assert.ifError(parsed.error);assert.equal(parsed.status,0,parsed.stderr);const files=JSON.parse(parsed.stdout);
+     assert.deepEqual(files['CrispBASIC.app/Contents/MacOS/bbcsdl'],{sha:digest(binary),mode:0o100755});
++    for(const entry of runtimeResources){
++        assert.deepEqual(files['CrispBASIC.app/Contents/MacOS/'+entry.path],
++            {sha:digest(entry.bytes),mode:0o100644},'runtime-relative resource: '+entry.path);
++        assert.equal(files['CrispBASIC.app/Contents/Resources/runtime/'+entry.path],undefined);
++    }
++    assert.ok(files['CrispBASIC.app/Contents/Resources/runtime/notices/BBCSDL-LICENSE.txt']);
+     const launcher=files['CrispBASIC.app/Contents/MacOS/launcher'];assert.equal(launcher.mode,0o100755);
+     if(process.platform==='darwin'){
+         assert.equal(result.metadata.macAppSigning,'ad-hoc-resource-sealed');

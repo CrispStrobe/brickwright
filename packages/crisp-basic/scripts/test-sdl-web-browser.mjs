@@ -13,6 +13,7 @@ import {bundleSDLWeb} from '../src/bundle-sdl-web.mjs';
 import {bundleVDU} from '../src/vdu-replay.mjs';
 import {prepareSource} from '../src/source.mjs';
 import {serveBundle} from '../src/serve-bundle.mjs';
+import {observeOfflineDocument} from './sdl-offline-document.mjs';
 import {workspace, build, execute} from '../tests/compiler-regression-helpers.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -295,10 +296,10 @@ for (const [index, fixture] of fixtures.entries()) {
         try {
             await observeAudio(context);
             const page = await context.newPage();
-            const requests = [], pageErrors = [];
-            page.on('request', request => { if (/^https?:/.test(request.url())) requests.push(request.url()); });
+            const pageErrors = [];
+            const document = observeOfflineDocument(page, server, record);
             page.on('pageerror', error => pageErrors.push(error.message));
-            await page.goto(server.url);
+            await document.load();
             assert.equal(await page.evaluate(() => crossOriginIsolated), true);
             await offline(context);
             await page.locator('#capture').check();
@@ -310,7 +311,6 @@ for (const [index, fixture] of fixtures.entries()) {
             assert.equal(actual.status, 'completed', JSON.stringify(actual.errors));
             assert.equal(actual.exitCode, expected.exitCode);
             assert.deepEqual(actual.output, expected.output);
-            assert.deepEqual(requests, [server.url], 'the document must be the only HTTP request');
             assert.deepEqual(pageErrors, []);
             if (fixture.file) assert.deepEqual(await page.evaluate(path => [...crispbasicSDL.readFile(path)], fixture.file), fixture.fileBytes);
             if (fixture.audio) {
@@ -321,7 +321,9 @@ for (const [index, fixture] of fixtures.entries()) {
                 record.audioSamples = await page.evaluate(() => observedAudioSamples);
                 assert.ok(record.audioSamples > 0, 'SDL should produce nonzero PCM audio');
             }
-            record.offline = {exitCode: actual.exitCode, output: actual.output, requests, pageErrors};
+            document.verify(engineName);
+            record.offline = {exitCode: actual.exitCode, output: actual.output,
+                requests: record.network.requests.map(request => request.url), pageErrors};
         } finally { await context.close(); await server.close(); }
     });
 }
@@ -370,10 +372,10 @@ test('compiled VDU replay shares exact offline SDL pixels with source graphics',
     const server = await serveBundle(output, {port: 0});
     const context = await browser.newContext({viewport: {width: 1280, height: 1000}, deviceScaleFactor: 1});
     try {
-        const page = await context.newPage(), requests = [], pageErrors = [];
-        page.on('request', request => { if (/^https?:/.test(request.url())) requests.push(request.url()); });
+        const page = await context.newPage(), pageErrors = [];
+        const document = observeOfflineDocument(page, server, record);
         page.on('pageerror', error => pageErrors.push(error.message));
-        await page.goto(server.url);
+        await document.load();
         assert.equal(await page.evaluate(() => crossOriginIsolated), true);
         await offline(context);
         await page.locator('#capture').check();
@@ -387,7 +389,7 @@ test('compiled VDU replay shares exact offline SDL pixels with source graphics',
         const actual = await canvasSnapshot(page, anchors, anchorPixels, `canvas-replay-${engineName}.png`);
         assert.deepEqual(actual, expected, 'all SDL canvas pixels must match independent source execution');
         assert.deepEqual(actual.pixels, anchorPixels);
-        assert.deepEqual(requests, [server.url], 'VDU replay must require only its offline HTML document');
+        document.verify(engineName);
         assert.deepEqual(pageErrors, []);
         record.sourceSha256 = digest(source);
         record.compiledVduBytes = compiled.stdout.length;

@@ -6567,45 +6567,74 @@ const deferred=()=>{let resolve;const promise=new Promise(yes=>{resolve=yes;});r
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
 
 test('forward Boot waits for actual MachineManager asynchronous conf state, without blocking File selection',async()=>{
+    const {localDosboxMachine} = await import('../overlay/scratch-gui/src/lib/bw-machines/local-dosbox.js');
     const confInput = between(manager, 'data-testid="bw-mm-local-conf"', '</label>');
-    const inputHandler = between(confInput, 'const file = e.target.files?.[0];', '}} />');
+    const inputHandler = confInput.match(/\bonChange=\{([^\r\n]+)\}\s*\/>/)?.[1];
+    const profileHeader = manager.match(/^const DOSBOX_PROFILE_HEADER = .+;$/m)?.[0];
+    assert.ok(inputHandler, 'the DOSBox configuration input has a change handler');
+    assert.ok(profileHeader, 'Machines declares the DOSBox header matcher');
     const textAction = between(manager, 'const runTextAction =', '\n\n    const doImport');
     const readConf = between(manager, 'const readLocalConf =', '\n\n    const stop =');
-    let rendered='',pending='',bootText=null,changed,release;
+    const bootAction = between(manager, 'const runLocal =', '\n    const selectDosPackage');
+    const rendered = {text: '', status: null, disk: null};
+    const pending = {text: '', status: null};
+    const boots = [];
+    let change, release;
     const scope = vm.createContext({
         assert, Buffer, AbortController, textRequest: {current: null},
-        setStatus: message => assert.fail(message),
-        setText: value => {pending = value;},
-        document: {querySelector: () => ({value: rendered})}
+        localDosboxMachine, localNativeBlocks: false, onRun() {}, invalidateDosPackage() {},
+        get text() { return rendered.text; },
+        get localConfStatus() { return rendered.status; },
+        get localDisk() { return rendered.disk; },
+        t: key => key, setStatus: message => assert.equal(message, ''),
+        setText: value => { pending.text = value; },
+        setLocalConfStatus: value => { pending.status = value; },
+        run: async config => { boots.push(config); },
+        document: {querySelector: () => ({value: rendered.text})}
     });
-    vm.runInContext(`${textAction}\n${readConf}\nconst actualConfChange = async e => {${inputHandler}};\n${extract('forwardLocalMedia')}`, scope);
-    const page={
-        getByTestId:name=>({
-            setInputFiles:async input=>{
-                if(name==='bw-mm-local-conf'){
-                    release=deferred();changed=scope.actualChange({target:{files:[{text:()=>release.promise}]}});
-                    // A real input's dispatched event does not await its async listener.
-                    assert.equal(rendered,'');
-                } else assert.equal(name,'bw-mm-local-disk');
+    vm.runInContext(`${profileHeader}\n${textAction}\n${readConf}\n${bootAction}\n${extract('forwardLocalMedia')}`, scope);
+    const selectConf = vm.runInContext(`(${inputHandler})`, scope);
+    const boot = vm.runInContext('runLocal', scope);
+    scope.page = {
+        getByTestId: name => ({
+            setInputFiles: async input => {
+                if (name === 'bw-mm-local-conf') {
+                    release = deferred();
+                    change = selectConf({target: {files: [{text: () => release.promise}]}});
+                    assert.equal(rendered.text, '');
+                    assert.equal(pending.status, 'readingLocalConf');
+                    rendered.status = pending.status;
+                } else {
+                    assert.equal(name, 'bw-mm-local-disk');
+                    rendered.disk = {name: input.name, size: input.buffer.length};
+                }
             },
-            click:async()=>{assert.equal(name,'bw-mm-local-run');bootText=rendered;},
-            waitFor:async()=>{assert.equal(name,'bw-machine-manager');}
+            click: async () => { assert.equal(name, 'bw-mm-local-run'); await boot(); },
+            waitFor: async () => { assert.equal(name, 'bw-machine-manager'); }
         }),
-        waitForFunction:async(predicate,expected,options)=>{
-            assert.equal(options.timeout,10000);assert.equal(bootText,null);
-            assert.equal(vm.runInContext('('+predicate.toString()+')(expected)',Object.assign(scope,{expected})),false);
-            release.resolve(expected);await changed;
-            assert.equal(rendered,'');assert.equal(bootText,null);rendered=pending;
-            assert.equal(vm.runInContext('('+predicate.toString()+')(expected)',scope),true);
+        waitForFunction: async (predicate, expected, options) => {
+            assert.equal(options.timeout, 10000);
+            const ready = vm.runInContext(`(${predicate.toString()})`, scope);
+            assert.equal(ready(expected), false);
+            await boot();
+            assert.equal(boots.length, 0, 'boot waits for File.text()');
+            release.resolve(expected);
+            await change;
+            assert.equal(pending.text, expected);
+            assert.equal(pending.status, null);
+            assert.equal(ready(expected), false);
+            await boot();
+            assert.equal(boots.length, 0, 'boot waits for the committed state');
+            rendered.text = pending.text;
+            rendered.status = pending.status;
+            assert.equal(ready(expected), true);
         }
     };
-    scope.actualChange=vm.runInContext('actualConfChange',scope);scope.page=page;
     await vm.runInContext('forwardLocalMedia(page,Buffer.alloc(34816))',scope);
-    assert.match(bootText,/imgmount c "forward-owned.img" -t hdd -size 512,17,4,1/);
-    // The pre-fix ordering demonstrably booted while the actual handler was pending.
-    rendered='';pending='';bootText=null;
-    await page.getByTestId('bw-mm-local-conf').setInputFiles({});await page.getByTestId('bw-mm-local-run').click();
-    assert.equal(bootText,'');release.resolve('eventually-read');await changed;assert.equal(pending,'eventually-read');
+    assert.equal(boots.length, 1);
+    assert.equal(boots[0].title, 'forward-owned.img');
+    assert.equal(boots[0].provenance.configProvided, true);
+    assert.deepEqual(boots[0].slots.hdd.geometry, {cylinders: 1, heads: 4, sectors: 17});
 });
 
 test('physical memory waits for actual async jump and rendered address, not the preexisting read-only label',async()=>{
@@ -6635,7 +6664,8 @@ test('physical memory waits for actual async jump and rendered address, not the 
 });
 
 test('drawer and register readiness follow actual React toggle and full-width formatting before inspection',async()=>{
-    const toggle=between(drawer,'toggle () {','\n\n    /**');
+    const toggle=drawer.match(/^    (toggle \(\) \{[^\r\n]*\})$/m)?.[1];
+    assert.ok(toggle,'the drawer toggle method exists');
     let pendingOpen,open=false,opened=false,registersReady=false,rendered='EAX 12345677 EDI 89ABCDEF';
     const drawerCommit=deferred(),registerCommit=deferred();
     const scope=vm.createContext({assert,component:{state:{open:false},setState:update=>{pendingOpen=update({open:false}).open;}},

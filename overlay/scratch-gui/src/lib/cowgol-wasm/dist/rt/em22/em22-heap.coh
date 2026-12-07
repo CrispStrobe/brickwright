@@ -1,0 +1,2 @@
+# Default heap on EM22 destinations with a 64 KiB address space.
+const CowgolEMHeapBytes := 8192;

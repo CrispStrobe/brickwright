@@ -81,7 +81,7 @@ export const arrayExpressionCases = [
         'DIM a%%(1),b%%(1)', 'a%%()=3037000499,3037000500', 'PRINT ;MOD(a%%())',
         'a%%()=9007199254740993,9007199254740995', 'b%%()=a%%()+2',
         'PRINT ;b%%(0)-a%%(0);",";b%%(1)-a%%(1)', 'END'),
-        output: '4.2949673E9\r\n2,2\r\n', nativeOnly: true},
+        output: '4.2949673E9\r\n2,2\r\n'},
     {name: 'continued array operands and operators retain evaluation order', source: source(
         'DIM a%(2),b%(2)', 'b%()=1,2,3', 'a%()=b%()+\\', '\\2*3', show('a%'), 'END'), output: '7,8,9\r\n'}
 ];
@@ -179,7 +179,7 @@ export const matrixDestinationCases = [
         'wide%%()=9007199254740993,-9007199254740992:ones%%()=1,1',
         'small%()=wide%%().ones%%():PRINT ;small%(0,0)',
         'real#()=2.5,2.5:out%%()=real#().real#():PRINT ;out%%(0,0)', 'END'),
-        output: '0\r\n1\r\n12\r\n', nativeOnly: true}
+        output: '0\r\n1\r\n12\r\n'}
 ];
 
 arrayExpressionCases.push(
@@ -199,8 +199,7 @@ arrayExpressionCases.push(
 );
 
 export function registerArrayExpressions({name, createSession, numericProfile, binary64Arithmetic = numericProfile === 'binary64'}) {
-    for (const original of [...arrayExpressionCases, ...arrayExpressionErrors]
-        .filter(fixture => numericProfile !== 'binary64' || !fixture.nativeOnly)) {
+    for (const original of [...arrayExpressionCases, ...arrayExpressionErrors]) {
         const fixture = {...original, ...(binary64Arithmetic ? original.binary64 : {})};
         test(`compiler array expressions / ${name}: ${fixture.name}`, async t => {
             const session = createSession(); t.after(() => session.dispose());

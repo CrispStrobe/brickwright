@@ -1,0 +1,18 @@
+{
+  "base": "9d802f3497dc347d0bfa4a6e320c2103281eda3b",
+  "scope": "ZIP link metadata, target/payload/collision refusals, POSIX extraction and relocation, existing desktop packaging regression; native macOS codesign skipped on Linux",
+  "inputs": {
+    "src/sdl-app-zip.mjs": "ad2495882616d59b2dd15b34b5e9346a3116983efd6aa553e6aa0025e47d9067",
+    "tests/sdl-app-symlink.test.mjs": "10ac54c28ce6b572a1b795f5f850cf23894f7f778b6300dc9f799cd55a6f5838",
+    "tests/sdl-desktop.test.mjs": "07c7fd430d1758c124b8931f7a2e8c7d3f58c6d5092e359873678bce29f7ddda",
+    "sdl/desktop-dependencies.lock.json": "c58742d1e1fcf93ce89eaef1ea51373f3e8fbb7ebf52f5fa0861b2ceb84661b3",
+    "sdl/upstream.lock.json": "4da430ee083d3c22de53e92efc50beed1983ad5421f479e69903630034261d69"
+  },
+  "testCommand": "node --test tests/sdl-app-symlink.test.mjs tests/sdl-desktop.test.mjs",
+  "result": {
+    "passed": 17,
+    "failed": 0,
+    "skipped": 1
+  },
+  "logSha256": "77eb9ae86dd95eed0101dab24b50d9b774710aac02f0cab01fd6fa84f5279e00"
+}

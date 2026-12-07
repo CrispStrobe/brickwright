@@ -1,0 +1,35 @@
+{
+  "operation": "lossless PPM to PNG encoding; pixels unchanged",
+  "files": [
+    {
+      "capture": "opened.ppm",
+      "originalPPMSha256": "987cf02c1c5baf0991703403d61d5e02c9355e75eb108d1a96952eb8384e4c9f",
+      "png": "opened.png",
+      "pngSha256": "26859426cf4e3a5d07ec126846b6033983e98c38e92e4b48d1311a15bb4606fc",
+      "size": [
+        960,
+        600
+      ]
+    },
+    {
+      "capture": "returned.ppm",
+      "originalPPMSha256": "1dae3fe9cc51f2fdda8050fc5883d20daeb07ac90796a712cb6ed34e07d38606",
+      "png": "returned.png",
+      "pngSha256": "06e9731a2803b4d5d306e8b4335f33961a60fc982228b0f42845b470f39cc112",
+      "size": [
+        960,
+        600
+      ]
+    },
+    {
+      "capture": "saved.ppm",
+      "originalPPMSha256": "92f6657b1ff96d1f84a6860eb51ad5e35e4bc8daf642f75506e85dcb300101fb",
+      "png": "saved.png",
+      "pngSha256": "6cc8b584a2c7ab4203a99ff1e46494320dc1d46e0a523199da0a9cb278c45d24",
+      "size": [
+        960,
+        600
+      ]
+    }
+  ]
+}

@@ -126,6 +126,48 @@ test('Arduboy offers twelve sketches for its simulator and no BASIC profile', as
     assert.ok(sketches.every(example => example.runProfile === 'bw-run-arduino-sketch'));
 });
 
+test('Spectrum does not inherit host CrispBASIC or the Z80 BBC BASIC catalog', async () => {
+    const {basicProfileFor, basicProfileCompatible, codeLanguageRoutes} =
+        await import('../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js');
+    const {crispBasicSpectrumProfile} = await import('../overlay/scratch-gui/src/lib/crispbasic-compiler.js');
+    const browser = basicProfileFor(null, 'crispbasic');
+    for (const machine of ['zx48', 'zx128']) {
+        // BASIC on a Spectrum is its own compiled ROM route, never the host
+        // interpreter or the Z80 bench's BBC BASIC.
+        assert.equal(basicProfileFor(machine, browser.id).id, crispBasicSpectrumProfile(machine));
+        assert.equal(basicProfileCompatible(browser, machine), false);
+        const routes = codeLanguageRoutes('basic', machine).map(route => route.id);
+        assert.ok(routes.includes(crispBasicSpectrumProfile(machine)), machine);
+        assert.ok(!routes.some(id => id === 'crispbasic' || id === 'bbc'), machine);
+        assert.deepEqual(examplesForCode.filter(example => matchesCodeExampleScope(example, {
+            machine, language: 'basic', basicProfile: browser.id
+        })), []);
+    }
+    // The in-app interpreter is a stage profile; boards reach it under
+    // Other machines (#2220), so its lessons are scoped to the stage only.
+    for (const machine of ['stage', 'pico', 'arduino-uno']) {
+        const matches = examplesForCode.filter(example => matchesCodeExampleScope(example, {
+            machine, language: 'basic', basicProfile: browser.id
+        }));
+        const countdown = groupCodeExamples(matches, title).find(group => group.title === 'A countdown');
+        assert.equal(countdown?.variants.length, machine === 'stage' ? 1 : undefined, machine);
+    }
+    assert.equal(basicProfileFor('z80').id, 'bbc');
+});
+
+test('CrispBASIC EM22 and EM44 profiles keep separate in-app examples', () => {
+    for (const target of ['em22', 'em44']) {
+        const basicProfile = `crispbasic-${target}`;
+        const examples = machine => examplesForCode.filter(example => matchesCodeExampleScope(example, {
+            machine, language: 'basic', basicProfile
+        }));
+        const stage = examples('stage');
+        assert.ok(stage.some(example => example.id === `basic-crispbasic-${target}-array-total`));
+        assert.ok(stage.every(example => codeExampleBasicProfile(example) === basicProfile));
+        for (const machine of ['zx48', 'zx128', 'pico', 'z80']) assert.deepEqual(examples(machine), []);
+    }
+});
+
 test('the C gallery scopes Z80 and RISC-V sources to their selected compiler', () => {
     const scoped = (machine, options) => examplesForCode.filter(example => matchesCodeExampleScope(example, {
         machine, language: 'c', ...options
@@ -146,4 +188,17 @@ test('the C gallery scopes Z80 and RISC-V sources to their selected compiler', (
         assert.ok(starters.some(example => example.id === 'ino-hello'));
     }
     assert.ok(!scoped('attiny85', {}).some(example => example.id === 'ino-hello'));
+});
+
+test('both Spectrum targets have their own C lessons and exclude the stage BASIC countdown', () => {
+    const matches = (machine, language, runProfile) => examplesForCode.filter(example =>
+        matchesCodeExampleScope(example, {machine, language, runProfile}));
+    for (const machine of ['zx48', 'zx128']) {
+        const c = matches(machine, 'c', 'bw-run-c-spectrum');
+        assert.equal(c.length, 12, machine);
+        assert.ok(c.every(example => example.id.startsWith('c-spectrum-')), machine);
+        assert.ok(c.some(example => example.id === 'c-spectrum-border'), machine);
+        assert.equal(matches(machine, 'basic').some(example => title(example) === 'A countdown'), false, machine);
+    }
+    assert.ok(matches('stage', 'basic').some(example => title(example) === 'A countdown'));
 });

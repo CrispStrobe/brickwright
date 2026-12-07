@@ -1,0 +1,49 @@
+✖ locked IDE package refuses corrupted staging without replacing an existing output (2.312662ms)
+✖ macOS x64 generic runtime resources cannot shadow its entry or application namespace (33.624686ms)
+✖ macOS arm64 generic runtime resources cannot shadow its entry or application namespace (14.001071ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 0
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 201.977524
+
+✖ failing tests:
+
+test at tests/ide-bundle-integrity.test.mjs:21:1
+✖ locked IDE package refuses corrupted staging without replacing an existing output (2.312662ms)
+  AssertionError [ERR_ASSERTION]: Acquire pinned BBCSDL or set CRISP_BASIC_UPSTREAM
+      at TestContext.<anonymous> (file:///workspace/scratch/8c57e779053b/ide-bundle-integrity/tests/ide-bundle-integrity.test.mjs:23:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests/sdl-package-namespace.test.mjs:37:46
+✖ macOS x64 generic runtime resources cannot shadow its entry or application namespace (33.624686ms)
+  Error: Duplicate app archive path: CrispBASIC.app/Contents/Resources/bundle.json
+      at validateEntries (file:///workspace/scratch/8c57e779053b/ide-bundle-integrity/src/sdl-app-zip.mjs:25:36)
+      at createMacAppZip (file:///workspace/scratch/8c57e779053b/ide-bundle-integrity/src/sdl-app-zip.mjs:54:5)
+      at packageSDLApplication (file:///workspace/scratch/8c57e779053b/ide-bundle-integrity/src/bundle-sdl.mjs:204:24)
+      at async TestContext.<anonymous> (file:///workspace/scratch/8c57e779053b/ide-bundle-integrity/tests/sdl-package-namespace.test.mjs:70:20)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+test at tests/sdl-package-namespace.test.mjs:37:46
+✖ macOS arm64 generic runtime resources cannot shadow its entry or application namespace (14.001071ms)
+  Error: Duplicate app archive path: CrispBASIC.app/Contents/Resources/bundle.json
+      at validateEntries (file:///workspace/scratch/8c57e779053b/ide-bundle-integrity/src/sdl-app-zip.mjs:25:36)
+      at createMacAppZip (file:///workspace/scratch/8c57e779053b/ide-bundle-integrity/src/sdl-app-zip.mjs:54:5)
+      at packageSDLApplication (file:///workspace/scratch/8c57e779053b/ide-bundle-integrity/src/bundle-sdl.mjs:204:24)
+      at async TestContext.<anonymous> (file:///workspace/scratch/8c57e779053b/ide-bundle-integrity/tests/sdl-package-namespace.test.mjs:70:20)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)

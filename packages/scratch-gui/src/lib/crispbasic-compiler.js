@@ -5,9 +5,15 @@ import {hexImageBytes} from './bw-debug/arduino-sketch.js';
 import {remoteToolchainsAllowed} from './distribution-policy.js';
 import {ackRouteAvailable, ackRouteFor, ackUsesPackagedCompiler} from './bw-lang/ack.js';
 import {isCompactTarget} from '../../../../packages/crisp-basic/src/compiler/compact-platforms.mjs';
+import {localToolchainEnabled} from './sdcc-wasm/toolchain-source.js';
+import {withBasicLineMarkers, STATEMENT_STRIDE} from './basic-source-lines.js';
 
 const emModels = ['em44', 'em22'];
 export const crispBasicEmTargets = Object.freeze(emModels.filter(isCompactTarget));
+export const CRISPBASIC_RISCV_PROFILE = 'crispbasic-riscv32';
+export const crispBasicSpectrumProfile = device => device === 'zx48' || device === 'zx128' ?
+    `crispbasic-spectrum-rom:${device}` : null;
+export const CRISPBASIC_SPECTRUM_TARGET = 'zx-spectrum-rom';
 export const crispBasicSourceTargets = Object.freeze([
     {id: 'native', label: 'Native computer', devices: ['native']},
     {id: 'pico', label: 'Raspberry Pi Pico', devices: ['pico', 'pi_pico', 'rp2040']},
@@ -21,11 +27,14 @@ export const crispBasicSourceTargets = Object.freeze([
     {id: 'cpm8080', label: 'CP/M (8080)', devices: ['z80'], compact: true},
     ...crispBasicEmTargets.map(id => ({id, label: `ACK ${id.toUpperCase()} console`, devices: [], compact: true})),
     {id: 'cpmz80', label: 'CP/M (Z80)', devices: [], compact: true},
+    {id: CRISPBASIC_SPECTRUM_TARGET, label: 'ZX Spectrum 48K / 128K', devices: ['zx48', 'zx128'], compact: true},
     {id: 'msdos', label: 'MS-DOS', devices: ['i8086', 'i80386'], compact: true},
     {id: 'eater6502', label: 'Ben Eater 6502', devices: ['eater6502'], compact: true},
+    {id: 'kim1', label: 'Expanded KIM-1', devices: ['kim1'], compact: true},
     {id: 'stc89c52rc', label: 'STC89C52RC', devices: ['stc89c52rc'], compact: true},
+    {id: 'calliope-mini-v1', label: 'Calliope mini 1.x', devices: ['calliopemini']},
     {id: 'microbit-v2', label: 'micro:bit V2', devices: ['microbit']},
-    {id: 'stm32', label: 'STM32F103 Blue Pill', devices: []},
+    {id: 'stm32', label: 'STM32F103 Blue Pill', devices: ['stm32f103']},
     {id: 'esp32', label: 'ESP32 DevKit', devices: []},
     {id: 'esp32-c3', label: 'ESP32-C3 DevKitM-1', devices: []},
     {id: 'esp32-s3', label: 'ESP32-S3 DevKitC-1', devices: []},
@@ -70,6 +79,13 @@ export const isCrispBasicConsoleRunProfile = id => crispBasicConsoleTargets.some
 let avrEndpoint = null;
 try { avrEndpoint = process.env.BW_CRISPBASIC_AVR_ENDPOINT || null; } catch { /* Unbundled browser. */ }
 export const crispBasicAvrEndpoint = avrEndpoint;
+/**
+ * Compiled BASIC on the emulated STC89C52RC: CrispBASIC C89 built by the
+ * user's opted-in local SDCC with the large memory model. The hosted service
+ * does not offer that build, so the route exists only with the local toolchain.
+ */
+export const crispBasicStcAvailable = device => device === 'stc89c52rc' && remoteToolchainsAllowed() &&
+    localToolchainEnabled();
 export const crispBasicAvrAvailable = device => ['arduino-uno', 'atmega328p'].includes(device) &&
     Boolean(crispBasicAvrEndpoint && remoteToolchainsAllowed());
 
@@ -105,6 +121,22 @@ export async function prepareCompiledBasic ({source, device, filename = 'editor.
         evidence: {build: 'not-run', simulator: 'not-run', hardware: 'not-run'}};
 }
 
+// The hosted RV32 console compiler already supplies libc and its ECALL
+// startup/exit. Link only the CrispBASIC callbacks it does not supply.
+const riscvHostedBoard = `
+static uint32_t cb_logical_ms;
+void cb_board_init(void) { cb_logical_ms = 0; }
+void cb_board_putchar(unsigned char byte) { (void)putchar(byte); }
+int cb_board_getchar(void) { return -1; }
+uint32_t cb_board_millis(void) { return cb_logical_ms; }
+void cb_board_delay(uint32_t milliseconds) { cb_logical_ms += milliseconds; }
+`;
+
+export async function prepareCrispBasicRiscv (options) {
+    const compiled = await prepareCompiledBasic({...options, device: 'riscv32'});
+    return {...compiled, c: compiled.c + riscvHostedBoard};
+}
+
 /** Do not send Pico SDK C to the SRAM-only hosted RP2040 compiler. */
 export function assertCompiledBasicRoute (source, target, language = 'c') {
     const compiled = compiledBasicTarget(source);
@@ -113,12 +145,69 @@ export function assertCompiledBasicRoute (source, target, language = 'c') {
         throw new Error('This BASIC program requires the Pico SDK. Build with crispbasic compile --target pico, then load the resulting UF2/ELF with the existing firmware route. The hosted SRAM C compiler does not supply the Pico SDK.');
     }
     if (compiled === 'native') throw new Error('This BASIC program targets native gcc. Save the C file or use crispbasic compile to build it locally.');
+    if (compiled === 'stc89c52rc' && target === 'stc89c52rc' && language === 'c') return;
+    if (compiled === CRISPBASIC_SPECTRUM_TARGET && target === 'z80' && language === 'c') return;
     if (compiled !== 'arduino-uno') {
         throw new Error(`Build this platform-specific program with crispbasic compile --target ${compiled}.`);
     }
     if (target !== 'atmega328p' || language !== 'c') {
         throw new Error('Compiled Uno BASIC requires the atmega328p C route, not the Arduino C++ sketch route.');
     }
+}
+
+/**
+ * Build compiled STC89C52RC BASIC with the in-browser SDCC (large model,
+ * xram at 8 as the supplier's profile declares) and return the image with
+ * its relocated listing. Each C line of a BASIC statement carries a #line
+ * for its editor line, so the listing maps machine code to the BASIC text.
+ */
+export async function requestCompiledBasicStcBuild ({c, basicSource, compile}) {
+    if (compiledBasicTarget(c) !== 'stc89c52rc') throw new Error('This C is not compiled STC89C52RC BASIC.');
+    const out = await compile(withBasicLineMarkers(c), 'stc89c52rc', 'ihx', 'c',
+        {disassemble: true, model: 'large', xramLoc: 8, sources: {'/work/editor.bas': basicSource}});
+    if (!out?.base64) throw new Error('The 8051 compiler returned no image.');
+    const bytes = Uint8Array.from(atob(out.base64), character => character.charCodeAt(0));
+    return {bytes, listing: out.listing || null, fCpu: Number(out.f_cpu) || 11059200, statementStride: STATEMENT_STRIDE};
+}
+
+export async function buildCrispBasicSpectrumRom (options) {
+    return (await buildCrispBasicSpectrumImage(options)).rom;
+}
+
+/**
+ * The Spectrum ROM, and with `lines` SDCC's line records for it: `#line`
+ * markers name `filename` (stride 0, so statements sharing a BASIC line share
+ * one stop) and the hosted build returns its .cdb rows. The markers change
+ * only debug records, not the image.
+ */
+export async function buildCrispBasicSpectrumImage ({source, device, signal, compile, loadCompiler, baseURL,
+    lines = false, filename = 'editor.bas'}) {
+    if (basicCompilerTarget(device) !== CRISPBASIC_SPECTRUM_TARGET) {
+        throw new Error('Choose a ZX Spectrum model for the BASIC ROM.');
+    }
+    const built = await prepareCompiledBasic({source, device, loadCompiler, baseURL, filename});
+    signal?.throwIfAborted();
+    const basicFile = String(filename).split(/[\\/]/).pop();
+    const result = lines
+        ? await compile(withBasicLineMarkers(built.c, {basicPath: basicFile, cPath: 'main.c', stride: 0}),
+            'z80', 'bin', 'c', {lines: true}, signal)
+        : await compile(built.c, 'z80', 'bin', 'c', {}, signal);
+    signal?.throwIfAborted();
+    if (result.toolchain !== 'sdcc-z80' || result.origin !== 0 || typeof result.base64 !== 'string' ||
+        result.base64.length > 43692) {
+        throw new Error('The compiler did not return a standalone Z80 ROM.');
+    }
+    const image = Uint8Array.from(atob(result.base64), byte => byte.charCodeAt(0));
+    const reset = image[1] | (image[2] << 8);
+    if (image.length < 4 || image[0] !== 0xc3 || reset < 3 || reset >= Math.min(image.length, 0x4000) ||
+        image[reset] === 0xff || image.subarray(0x4000).some(byte => byte !== 0xff)) {
+        throw new Error('The BASIC program must fit in a 16 KiB Spectrum ROM and contain a reset jump.');
+    }
+    const rom = new Uint8Array(0x4000).fill(0xff);
+    rom.set(image.subarray(0, rom.length));
+    const records = lines && result.lines?.format === 'sdcc-cdb' && typeof result.lines.cdb === 'string'
+        ? {...result.lines, file: basicFile} : null;
+    return {rom, lines: records};
 }
 
 /** Same output object as requestSketchBuild, so the existing firmware/flash

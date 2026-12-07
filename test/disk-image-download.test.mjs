@@ -74,3 +74,38 @@ test('a retired mobile console discards the staged image when native finalizatio
     await saveDiskImage('stale.img', Uint8Array.of(0), () => active);
     assert.deepEqual(calls, ['stage_fat_image_chunk', 'finish_fat_image_export', 'discard_fat_image_export']);
 });
+
+test('closing the console before a legacy browser reads the image cancels the download', async t => {
+    let active = true;
+    let finishRead;
+    let closed = false;
+    const popup = {location: {href: ''}, close: () => { closed = true; }};
+    const globals = {
+        window: {open: () => popup},
+        document: {createElement: () => ({}), body: {appendChild() {}}},
+        navigator: {},
+        HTMLAnchorElement: class {},
+        FileReader: class {
+            readAsDataURL () {
+                finishRead = () => {
+                    this.result = 'data:application/octet-stream;base64,AA==';
+                    this.onloadend();
+                };
+            }
+        }
+    };
+    for (const [key, value] of Object.entries(globals)) {
+        const original = Object.getOwnPropertyDescriptor(globalThis, key);
+        Object.defineProperty(globalThis, key, {value, configurable: true});
+        t.after(() => {
+            if (original) Object.defineProperty(globalThis, key, original);
+            else delete globalThis[key];
+        });
+    }
+    await saveDiskImage('stale.img', Uint8Array.of(0), () => active);
+    assert.ok(finishRead, 'the browser data URL read started');
+    active = false;
+    finishRead();
+    assert.equal(popup.location.href, '');
+    assert.equal(closed, true);
+});

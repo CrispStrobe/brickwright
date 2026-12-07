@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {basicProfileFor, basicProfilesFor, codeLanguageAvailable, hiddenCodeDrafts, picoBasicProfileForDialect, standaloneBasicDrafts} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
+import {basicProfileChoices, basicProfileFor, basicProfilesFor, CIRCUIT_BASIC_DEVICES, CRISPBASIC_CIRCUIT_PROFILE, codeLanguageAvailable, hiddenCodeDrafts, picoBasicProfileForDialect, standaloneBasicDrafts} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {picoBasicCommands} from '../overlay/scratch-gui/src/lib/bw-machines/pico-basic-source.js';
 
 const languages = ['pseudocode', 'python', 'javascript', 'c', 'basic', 'asm', 'forth', 'tcl', 'fe'];
 const allowed = device => languages.filter(language => codeLanguageAvailable(language, device));
 
-test('the selected machine exposes its native languages and the separate browser BASIC interpreter', () => {
+test('the selected machine exposes its supported languages', () => {
     assert.deepEqual(allowed(null), languages);
     for (const device of ['pico', 'z80', 'eater6502', 'i8086', 'riscv32', 'stc12c5a60s2', 'i80386']) {
         const expected = {
@@ -15,7 +15,7 @@ test('the selected machine exposes its native languages and the separate browser
             eater6502: ['pseudocode', 'c', 'basic', 'asm'],
             i8086: ['pseudocode', 'c', 'basic', 'asm', 'forth', 'tcl', 'fe'],
             riscv32: ['pseudocode', 'c', 'basic', 'asm', 'forth', 'tcl', 'fe'],
-            stc12c5a60s2: ['pseudocode', 'c', 'basic', 'asm'],
+            stc12c5a60s2: ['pseudocode', 'c', 'asm'],
             i80386: ['c', 'basic']
         };
         assert.deepEqual(allowed(device), expected[device], device);
@@ -23,7 +23,7 @@ test('the selected machine exposes its native languages and the separate browser
 });
 
 test('BASIC profiles respect the selected machine and retain a compatible preference', () => {
-    assert.deepEqual(basicProfilesFor('i8086').map(profile => profile.id), ['i8086', 'i8086-dos', 'i8086-ubasic', 'gwbasic-dos', 'crispbasic']);
+    assert.deepEqual(basicProfilesFor('i8086').map(profile => profile.id), ['i8086', 'i8086-dos', 'i8086-ubasic', 'gwbasic-dos']);
     assert.equal(basicProfileFor('i8086', 'i8086-ubasic').id, 'i8086-ubasic');
     assert.equal(basicProfileFor('i8086', 'gwbasic-dos').standalone, true);
     assert.equal(basicProfileFor('eater6502', 'bbc').id, 'ms');
@@ -31,34 +31,44 @@ test('BASIC profiles respect the selected machine and retain a compatible prefer
     assert.equal(basicProfileFor('pico', 'ms').id, 'pico-bbcbasic');
     assert.equal(basicProfileFor(null, 'pico-bbcbasic').id, 'crispbasic');
     assert.equal(basicProfileFor('pico', 'ms').dialect, 'bbc');
-    assert.deepEqual(basicProfilesFor('pico').map(profile => profile.id), ['pico-bbcbasic', 'pico-piccolo', 'pico-stefan', 'pico-crispbasic', 'bbc-c99', 'crispbasic']);
+    assert.deepEqual(basicProfilesFor('pico').map(profile => profile.id), ['pico-bbcbasic', 'pico-piccolo', 'pico-stefan', 'pico-crispbasic', 'bbc-c99', 'crispbasic-circuit']);
     assert.equal(basicProfileFor('pico', 'pico-piccolo').media, 'piccolobasic-rp2040');
     assert.equal(codeLanguageAvailable('basic', 'pico', {remoteImages: false}), true, 'local C99 compilation does not fetch an interpreter image');
     assert.equal(basicProfileFor('pico', 'bbc-c99').compiled, true);
     assert.equal(basicProfileFor('pico', 'bbc-c99').media, undefined);
     assert.equal(basicProfileFor('arduino-uno', 'bbc').id, 'bbc-c99');
     assert.equal(codeLanguageAvailable('basic', 'arduino-uno'), true);
-    assert.equal(basicProfileFor('stm32f030', 'ms').id, 'crispbasic');
+    assert.equal(basicProfileFor('stm32f030', 'ms'), undefined);
     assert.equal(codeLanguageAvailable('tcl', 'riscv32', {riscvHosted: false}), false);
     assert.equal(codeLanguageAvailable('asm', 'riscv32', {riscvHosted: false}), true);
-    assert.deepEqual(allowed('spike'), ['pseudocode', 'python', 'basic']);
+    assert.deepEqual(allowed('spike'), ['pseudocode', 'python']);
 });
 
-test('browser BBC availability makes no native interpreter, compiler or downloadable-media claim', () => {
+test('CrispBASIC in app is a Scratch stage profile', () => {
+    assert.equal(basicProfileFor(null, 'crispbasic').browser, true);
     for (const device of ['arduino-uno', 'arduino-nano', 'arduino-mega', 'pico', 'microbit',
         'calliopemini', 'stc12c5a60s2', 'stm32f030', 'i80386', 'spike']) {
-        const browser = basicProfileFor(device, 'crispbasic');
-        assert.equal(browser.id, 'crispbasic', device);
-        assert.equal(browser.browser, true);
-        assert.equal(browser.dialect, 'bbc');
-        assert.equal(browser.media, undefined);
-        assert.equal(browser.compiled, undefined);
-        assert.equal(browser.device, undefined);
-        assert.equal(codeLanguageAvailable('basic', device, {remoteImages: false}), true);
+        assert.ok(!basicProfilesFor(device).some(profile => profile.id === 'crispbasic'), device);
     }
-    assert.equal(basicProfileFor('pico', 'bbc').id, 'pico-bbcbasic', 'Pico keeps its native default');
-    assert.equal(basicProfileFor('pico', 'pico-stefan').id, 'pico-stefan', 'authored native preference survives');
-    assert.equal(basicProfileFor('z80', 'bbc').id, 'bbc', 'the legacy BBC/Z80 choice is unchanged');
+});
+
+test('a board the Circuit host can drive runs CrispBASIC on its simulation, never as its default', () => {
+    for (const device of CIRCUIT_BASIC_DEVICES) {
+        const profile = basicProfileFor(device, CRISPBASIC_CIRCUIT_PROFILE);
+        assert.equal(profile.device, device);
+        assert.equal(profile.browser, true);
+        assert.equal(profile.circuitHost, true);
+        assert.equal(profile.inApp, undefined, device);
+        assert.notEqual(basicProfileFor(device).id, CRISPBASIC_CIRCUIT_PROFILE, device);
+        assert.notEqual(basicProfileFor(device, 'crispbasic').id, CRISPBASIC_CIRCUIT_PROFILE, device);
+        assert.equal(basicProfileChoices(device).find(choice => choice.id === CRISPBASIC_CIRCUIT_PROFILE), profile, device);
+        assert.equal(codeLanguageAvailable('basic', device, {remoteImages: false}), true, device);
+    }
+    assert.equal(basicProfileFor('arduino-uno', 'crispbasic').id, 'bbc-c99');
+    assert.equal(basicProfileFor('microbit', CRISPBASIC_CIRCUIT_PROFILE)?.id, basicProfileFor('microbit')?.id);
+    assert.equal(basicProfileFor('pico', 'bbc').id, 'pico-bbcbasic');
+    assert.equal(basicProfileFor('pico', 'pico-stefan').id, 'pico-stefan');
+    assert.equal(basicProfileFor('z80', 'bbc').id, 'bbc');
 });
 
 test('PicoBB receives a complete numbered listing and one RUN command', () => {

@@ -34,8 +34,13 @@
  * @module
  */
 
+import {createPybadgeGpio} from './pybadge-gpio.js';
+import {CALLIOPE_BASIC_TARGET, readCalliopeOutputs} from './calliope-basic-firmware.js';
+import {readMicrobitP0Output} from './microbit-basic-firmware.js';
+import {PYBADGE_UART_SIM} from './pybadge-compile.js';
 import {createBasicStartup, isBundledMicrosoftBasic, microsoftBasicLine} from './basic-startup.js';
 import {boardAtClockOrigin} from './board-clock-origin.js';
+import {readCpmDriveImage} from '../bw-machines/cpm-drive-image.js';
 import {loadCp1Monitor} from '../cp1-monitor.js';
 import {
     listBreakpoints, subscribeBreakpoints, toggleBreakpoint,
@@ -51,6 +56,7 @@ import {picoBasicAtPrompt, picoBasicConsoleSpec} from '../bw-machines/pico-basic
 import {mountPicoFlashStorage} from '../bw-machines/pico-basic-flash.js';
 import {createEngineeringInputRoute} from './engineering-input-route.js';
 import {cpmFileName} from './cpm-z80.js';
+import {createM6502SourceMachine, m6502RomImageText} from './m6502-source-machine.js';
 import { canRecordDebugInput } from 'bw-board/debug-replay-contract.js';
 import { createTrace, IO_SFRS, TIMER_SFRS } from './trace.js';
 import {createDebugFoundation, subscribeDebugTargetEvents} from './debug-foundation.js';
@@ -75,6 +81,19 @@ import {createBranchCursor} from './fork-history.js';
 import {createHistoryAnnotationStore} from './history-annotations.js';
 import {chipRefusalLines} from './chip-refusal-lines.js';
 import {createRunToCoordinator} from './run-to.js';
+import {createSourceDebugController} from './source-debug-controller.js';
+import {createMcs51SourceMachine} from './mcs51-source-machine.js';
+import {createCortexMSourceMachine} from './cortexm-source-machine.js';
+import {createAvrSourceMachine} from './avr-source-machine.js';
+import {createRiscvSourceMachine, riscvImageText} from './riscv-source-machine.js';
+import {createRp2040SourceMachine, rp2040SramImageText} from './rp2040-source-machine.js';
+import {createZ80SourceMachine, z80RomImageText} from './z80-source-machine.js';
+import {createAckCpmSourceMachine} from './ack-cpm-source-machine.js';
+import {createI8086SourceMachine} from './i8086-source-machine.js';
+import {dosComImageText} from '../ack-8086-line-sites.js';
+import {settleStep} from './settle-step.js';
+import {SOURCE_STEP_KINDS} from '../code-source-stepper.js';
+import {readSdccCallStack, relocateSourceDebugInfo, sourceDigest} from '../code-debug-info.js';
 import {createSelectedEventInspectionStore} from './selected-event-inspection.js';
 import {createTimingWaveform} from './timing-waveform.js';
 import {createDebuggerSessionBundle, importDebuggerSessionBundle} from './session-bundle.js';
@@ -721,6 +740,13 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
      */
     let boardBaseNs = 0n;
     let symbols = null;
+    /**
+     * Source-level debugging for an image that arrived WITH its debug map
+     * (authored C on the 8051 today). Null for every other route: a PC,
+     * generated C line or block id is never turned into an editor line here.
+     */
+    let sourceDebug = null;
+    let lastSourceHalt = null;
     /** `${task}/${state}` -> block id, joined from the two halves. */
     let blockOf = new Map();
     /** block id -> `${task}/${state}`, for setting a breakpoint by block. */
@@ -919,12 +945,18 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
     const trace = createTrace({eventStream});
     /** The user's own variables: {name, space, addr, size}. From the symbol table. */
     let variableTable = [];
+    // Authored C: each function's locals and their homes (readSdccLocals).
+    let localTable = [];
+    // The map of the loaded image, for the lines of caller frames.
+    let localInfo = null;
     /** The project's declared pins, for the physical view. */
     let pinTable = [];
     /** Conditions that failed to parse, surfaced rather than silently ignored. */
     let conditionErrors = {};
     /** Serial output buffer — bytes received from adapter.onSerial, decoded as UTF-8. */
     let serialLines = [];
+    let serialTail = '';
+    let espSerialInput = null;
     let basicStartup = null;
     /**
      * The serial face is a TERMINAL, not a log: set for a booted Linux, whose
@@ -1305,10 +1337,15 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                 : sess.intent === 'running' ? (sess.stepping ? 'stepping' : 'running')
                     : 'idle';
         }
+        if (sourceDebug?.busy && phase !== 'error') phase = 'stepping';
+        const sourceState = sourceDebug ? sourceDebug.snapshot(phase === 'paused') : null;
         return {
             phase,
             message: status.message,
             session: sess,
+            /** Source map, bindings, stop identity and location for this image. */
+            sourceDebug: sourceState,
+            location: sourceState?.location || null,
             capabilities: target
                 ? capsNow()
                 : null,
@@ -1348,7 +1385,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             glowing: [...glowing],
             yieldBlocks: [...yieldOf.keys()],
             /** Serial output lines from the AVR USART (print statements). */
-            serialOutput: serialLines.length ? [...serialLines] : undefined,
+            serialOutput: serialTail ? [...serialLines, serialTail] : serialLines.length ? [...serialLines] : undefined,
             /**
              * Named limits of the ATTACHED engine — the refusal ledger, plus any
              * caveat that only becomes true once a particular engine is running.
@@ -1701,13 +1738,21 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         // labwired refusal still shown after the user switched back to the
         // light tier would be a warning about a limit that no longer applies.
         engineNotes = [];
+        // A source map belongs to the image it was built with. Paths that
+        // bind one (8051, AVR, LabWired) install it again; every other engine
+        // starts without one.
+        sourceDebug?.dispose();
+        sourceDebug = null;
+        lastSourceHalt = null;
         serialTerminal = false;
         serialEsc = 0;
         terminalOutput = null;
         disposeTerminal?.();
         disposeTerminal = null;
         delete runner.terminal;
+        delete runner.captureSpectrumSnapshot;
         delete runner.captureFloppy;
+        delete runner.cpmDrive;
         delete runner.captureXv6Filesystem;
         terminalFrame = null;
         const device = String(built?.device || userFirmware?.device || projectStc(null)?.device || '').toLowerCase();
@@ -1901,6 +1946,14 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         publishDebugVariables();
         symbols = built.symbols;
         variableTable = (symbols?.variables || []).filter((v) => v.space);
+        localTable = Array.isArray(built.sourceLocals) ? built.sourceLocals : [];
+        localInfo = built.debugInfo && built.debugInfo.image?.digest === sourceDigest(built.hex || '') ?
+            built.debugInfo : null;
+        // An image built from authored C brings its globals from the compiler
+        // listing (name, space, address, size); there is no generated table.
+        if (!variableTable.length && Array.isArray(built.sourceVariables)) {
+            variableTable = built.sourceVariables.filter((v) => v.space && Number.isSafeInteger(v.addr));
+        }
         pinTable = stc.pins || [];
         // `instructionLength` IS INJECTED, not imported by the vendored file.
         // Upstream's emu8051-debug.js used to `import '../bw-debug/opcodes.js'` --
@@ -1910,12 +1963,40 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         // payload loses `bytes` and `length`; the trace pane is unaffected because
         // it computes lengths from its own import of the same function.
         target = createEmu8051DebugTarget(wasm, {symbols, clockHz: fosc, instructionLength});
+        // The map must describe THIS image. One carried beside a different
+        // build would put the arrow on a line that is not executing.
+        sourceDebug?.dispose();
+        sourceDebug = null;
+        lastSourceHalt = null;
+        if (built.debugInfo && built.debugInfo.image?.digest === sourceDigest(built.hex || '')) {
+            sourceDebug = createSourceDebugController({
+                info: built.debugInfo, target, machine: createMcs51SourceMachine(target), onChange: emit,
+                schedule: callback => (typeof requestAnimationFrame === 'function'
+                    ? requestAnimationFrame(callback) : setTimeout(callback, 0))
+            });
+            // Bound before the session starts, so a line executed once at
+            // reset (P1 = 0) still stops.
+            if (built.sourceBreakpoints?.length) sourceDebug.setBreakpoints(built.sourceBreakpoints);
+        }
         session = createDebugSession(target, {
             // Rapid GPIO changes can re-solve an entire breadboard circuit.
             // Give the UI time between smaller bursts of emulated instructions.
             wallBudgetMs: 8,
             maxQuantumNs: 250_000,
             onChange: (st) => {
+                // A source step retires instructions one at a time; its
+                // intermediate halts are not stops and are not traced. The
+                // controller reports the one stop that ends the step.
+                if (sourceDebug?.busy) {
+                    // Remembered so the step's own intermediate halts are not
+                    // reported as a new stop once the step has finished.
+                    lastSourceHalt = st.why;
+                    return;
+                }
+                if (st.halted && sourceDebug && st.why !== lastSourceHalt) {
+                    lastSourceHalt = st.why;
+                    sourceDebug.noteHalt(st.why);
+                }
                 if (st.halted) {
                     // A conditional pause point whose condition is false is not
                     // a stop at all: resume before anything observes it, so the
@@ -2056,11 +2137,17 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         // null table threw before the first instruction ran.
         symbols = built.symbols;
         variableTable = (symbols && symbols.variables || []).filter((v) => v.space);
+        localTable = [];
+        localInfo = null;
         pinTable = (stc && stc.pins) || [];
 
         target = avrTarget;
+        // Compiled BASIC brings avr-gcc's line map; the ATmega2560 has a 22-bit PC.
+        installSourceDebug(built, 'avr', () => createAvrSourceMachine(target,
+            {pcBytes: avrKind === 'atmega2560' ? 3 : 2}));
         session = createDebugSession(target, {
             onChange: (st) => {
+                if (sourceHaltConsumed(st)) return;
                 if (st.halted) {
                     if (shouldSkip(st)) { skipped++; skipRequested = true; return; }
                     glow(st.tasks);
@@ -2139,11 +2226,16 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         publishDebugVariables();
         symbols = built.symbols;
         variableTable = (symbols && symbols.variables || []).filter((v) => v.space);
+        localTable = [];
+        localInfo = null;
         pinTable = stc.pins || [];
 
         target = picoTarget;
+        // Code's Run C may bring a GCC line map: source breakpoints and steps.
+        installSourceDebug(built, 'thumb', () => createRp2040SourceMachine(target));
         session = createDebugSession(target, {
             onChange: (st) => {
+                if (sourceHaltConsumed(st)) return;
                 if (st.halted) {
                     if (shouldSkip(st)) { skipped++; skipRequested = true; return; }
                     glow(st.tasks);
@@ -2233,7 +2325,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         // PicoBB probes for the current position, then the right edge, and
         // restores the position it was given. Keep the parser alive offscreen
         // so queries work with the Controller hidden or after it remounts.
-        const cursor = new Terminal({cols: TERMINAL_COLS, rows: TERMINAL_ROWS, scrollback: 0});
+        const convertEol = bootMedia.picoConvertEol === true;
+        const cursor = new Terminal({cols: TERMINAL_COLS, rows: TERMINAL_ROWS, scrollback: 0, convertEol});
         cursor.onData(reply => {
             if (/^\x1b\[\d+;\d+R$/.test(reply)) input.write(new TextEncoder().encode(reply));
         });
@@ -2275,7 +2368,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         runner.sendSerial = data => send(typeof data === 'number' ? [data] :
             typeof data === 'string' ? new TextEncoder().encode(data) : data);
         runner.terminal = {id: `pico-uart-${++picoTerminalSequence}`, kind: 'pico',
-            rows: TERMINAL_ROWS, cols: TERMINAL_COLS, subscribe: output.subscribe, send};
+            rows: TERMINAL_ROWS, cols: TERMINAL_COLS, convertEol,
+            subscribe: output.subscribe, send};
         terminalFrame = () => {
             output.deliver();
             input.flush();
@@ -2285,6 +2379,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         publishDebugVariables();
         symbols = null;
         variableTable = [];
+        localTable = [];
+        localInfo = null;
         pinTable = stc.pins || [];
 
         target = createRp2040jsDebugTarget(adapter, { symbols: undefined, clockHz });
@@ -2357,11 +2453,11 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             }
             return attachEsp32S3MergedFlash(built, wasm, createDebugTarget, createDebugSession);
         }
-        if (labwiredChip === 'software:samd51-no-asf-simulation') {
+        if (labwiredChip === 'software:samd51-no-asf-simulation' || labwiredChip === PYBADGE_UART_SIM) {
             if (labwiredBoardVariant !== null) {
                 throw new Error('the SAMD software profile cannot replace a selected circuit variant');
             }
-            return attachSamdSoftwareProfile(built, wasm, createDebugTarget, createDebugSession);
+            return attachSamdSoftwareProfile(built, wasm, createDebugTarget, createDebugSession, labwiredChip === PYBADGE_UART_SIM);
         }
         if (labwiredChip) {
             if (labwiredBoardVariant !== null) {
@@ -2488,6 +2584,12 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             wasm, chip, firmware: built.image, labwiredBoard: labBoard || undefined,
         });
         board = null;
+        if (labBoard?.name === CALLIOPE_BASIC_TARGET && userFirmware?.device === 'calliopemini') {
+            runner.calliopeGpio = {snapshot: () => readCalliopeOutputs(lwAdapter.sim)};
+        }
+        if (labBoard?.name === 'microbit-v2' && userFirmware?.device === 'microbit') {
+            runner.microbitGpio = {snapshot: () => ({p0: readMicrobitP0Output(lwAdapter.sim)})};
+        }
         engineNotes = [
             labBoard && labBoard.softdevice
                 ? `Your ${labBoard.name} application on the ${chip.name}, with the Nordic ` +
@@ -2502,7 +2604,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                   'memory and the serial console.'
         ];
         emit();
-        return finishLabwiredAttach(lwTarget, lwAdapter, built.image.length, [], createDebugSession);
+        return finishLabwiredAttach(lwTarget, lwAdapter, built.image.length, [], createDebugSession, false, {}, built);
     }
 
     async function attachEsp32S3MergedFlash (built, wasm, createDebugTarget, createDebugSession) {
@@ -2605,31 +2707,103 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         return finishLabwiredAttach(lwTarget, lwAdapter, built.image.length, [], createDebugSession, true);
     }
 
-    async function attachSamdSoftwareProfile (built, wasm, createDebugTarget, createDebugSession) {
+    async function attachSamdSoftwareProfile (built, wasm, createDebugTarget, createDebugSession, pybadgeUart) {
         if (!built || !['elf', 'uf2'].includes(built.format) || !(built.image instanceof Uint8Array)) {
             throw new Error('the SAMD software profile needs addressed .elf or .uf2 firmware');
         }
-        const {loadSamdSoftwareProfile} = await import(
+        const {loadSamdSoftwareProfile, pybadgeSdkSoftwareProfile, enablePybadgeIdleSkipping} = await import(
             /* webpackChunkName: "samd-software-profile" */ './samd-software-profile.js');
         const base = (typeof document !== 'undefined' && document.baseURI) || null;
         const {profile, inputs} = await loadSamdSoftwareProfile({base});
+        const assembly = pybadgeUart ? pybadgeSdkSoftwareProfile(profile) :
+            {chipYaml: profile.chip_yaml, systemYaml: profile.system_yaml};
         const {target: lwTarget, adapter: lwAdapter} = await createDebugTarget('labwired', {
             wasm, firmware: built.image, softwareProfile: {
-                name: profile.profile, kind: profile.kind, physicalCapture: profile.physical_capture,
-                chipYaml: profile.chip_yaml, systemYaml: profile.system_yaml,
-                blobs: inputs, clockHz: 120_000_000, displays: [{id: 'controller_memory'}]
+                name: pybadgeUart ? 'pybadge-crispbasic-uart' : profile.profile, kind: profile.kind, physicalCapture: profile.physical_capture,
+                ...assembly,
+                blobs: inputs, clockHz: 120_000_000, displays: pybadgeUart ? [] : [{id: 'controller_memory'}]
             }
         });
         board = null;
-        engineNotes = ['Authored SAMD software simulation with controller-memory display; no physical panel or circuit is represented.'];
+        if (pybadgeUart) {
+            const gpio = createPybadgeGpio(() => lwAdapter.sim);
+            const releaseTarget = lwTarget.destroy.bind(lwTarget);
+            let released = false;
+            lwTarget.destroy = () => {
+                if (released) return;
+                released = true;
+                try {
+                    gpio.release();
+                } finally {
+                    try { releaseTarget(); }
+                    finally { lwAdapter.sim.free(); }
+                }
+            };
+            if (destroyed) { lwTarget.destroy(); return; }
+            enablePybadgeIdleSkipping(lwAdapter.sim);
+            runner.pybadgeGpio = gpio;
+            const reset = lwAdapter.resetToProgram.bind(lwAdapter);
+            lwAdapter.resetToProgram = () => {
+                gpio.release();
+                const previous = lwAdapter.sim;
+                try {
+                    reset();
+                    enablePybadgeIdleSkipping(lwAdapter.sim);
+                }
+                finally { if (previous !== lwAdapter.sim) previous.free(); }
+            };
+        }
+        engineNotes = [pybadgeUart ? 'PyBadge CrispBASIC simulator · SERCOM5 serial' :
+            'Authored SAMD software simulation with controller-memory display; no physical panel or circuit is represented.'];
         emit();
-        return finishLabwiredAttach(lwTarget, lwAdapter, built.image.length, [], createDebugSession, true);
+        // A SAMD51 frame can run millions of cycles. Keep individual
+        // simulation slices short enough that the editor can accept input.
+        const sessionOptions = pybadgeUart ? {wallBudgetMs: 6, maxQuantumNs: 250_000} : {};
+        return finishLabwiredAttach(lwTarget, lwAdapter, built.image.length, [], createDebugSession, !pybadgeUart,
+            sessionOptions);
     }
 
     /** What every labwired attach does once it has a target: the console (out
      *  AND in), the runner's target/session, and the ready line. Shared by the
      *  bench attach and the firmware-only one so the two cannot drift. */
-    function finishLabwiredAttach (lwTarget, lwAdapter, programBytes, pins, createDebugSession, allowPendingVideo = false) {
+    /**
+     * Bind a compiler's line map to the target just attached. A map describes
+     * one image: an earlier attach's controller (another target, another
+     * program) never survives, and a map whose image digest or architecture
+     * differs from what was loaded is not used.
+     */
+    function installSourceDebug (sourceBuilt, architecture, makeMachine) {
+        sourceDebug?.dispose();
+        sourceDebug = null;
+        lastSourceHalt = null;
+        const imageText = typeof sourceBuilt?.hex === 'string' ? sourceBuilt.hex : sourceBuilt?.debugImageText;
+        if (!sourceBuilt?.debugInfo || typeof imageText !== 'string' ||
+            sourceBuilt.debugInfo.image?.digest !== sourceDigest(imageText) ||
+            sourceBuilt.debugInfo.architecture !== architecture) return;
+        sourceDebug = createSourceDebugController({
+            info: sourceBuilt.debugInfo, target, machine: makeMachine(), onChange: emit,
+            schedule: callback => (typeof requestAnimationFrame === 'function'
+                ? requestAnimationFrame(callback) : setTimeout(callback, 0))
+        });
+        if (sourceBuilt.sourceBreakpoints?.length) sourceDebug.setBreakpoints(sourceBuilt.sourceBreakpoints);
+    }
+
+    /**
+     * As on the 8051: a source step's intermediate halts are not stops, and
+     * the controller reports the one that ends the step. True when the
+     * session change belongs to a source step and must not be shown.
+     */
+    function sourceHaltConsumed (st) {
+        if (sourceDebug?.busy) { lastSourceHalt = st?.why; return true; }
+        if (st?.halted && sourceDebug && st.why !== lastSourceHalt) {
+            lastSourceHalt = st.why;
+            sourceDebug.noteHalt(st.why);
+        }
+        return false;
+    }
+
+    function finishLabwiredAttach (lwTarget, lwAdapter, programBytes, pins, createDebugSession, allowPendingVideo = false,
+        sessionOptions = {}, sourceBuilt = null) {
         if (lwAdapter && lwAdapter.onSerial) {
             let lineBuf = '';
             serialLines = [];
@@ -2640,8 +2814,9 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                     lineBuf = '';
                     if (serialLines.length > 200) serialLines.shift();
                 } else if (ch !== '\r') {
-                    lineBuf += ch;
+                    lineBuf = (lineBuf + ch).slice(-4096);
                 }
+                if (runner.calliopeGpio) serialTail = lineBuf;
             });
         }
 
@@ -2710,14 +2885,22 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         // names this run cannot resolve — readings that look right and are not.
         symbols = null;
         variableTable = [];
+        localTable = [];
+        localInfo = null;
         pinTable = pins;
         publishDebugVariables(false);
 
+        installSourceDebug(sourceBuilt, 'thumb', () => createCortexMSourceMachine(target));
+
         session = createDebugSession(target, {
+            ...sessionOptions,
             // No symbols means no glow and no variable trace — the block/yield
             // machinery the other tiers use has nothing to work from. The panel
             // still has to follow the target, so emit on every change.
-            onChange: () => emit()
+            onChange: (st) => {
+                if (sourceHaltConsumed(st)) return;
+                emit();
+            }
         });
         // Said in the status line rather than left for the user to infer from a
         // greyed-out button.
@@ -2793,6 +2976,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         publishDebugVariables();
         symbols = built.symbols;
         variableTable = (symbols && symbols.variables || []).filter((v) => v.space);
+        localTable = [];
+        localInfo = null;
         pinTable = stc.pins || [];
 
         target = f0Target;
@@ -2837,40 +3022,36 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         if (!image) throw new Error('the ESP8266 build produced no flash image');
 
         const { target: espTarget, adapter: espAdapter } = await createDebugTarget('esp8266', { board, image });
-
-        if (espAdapter && espAdapter.onSerial) {
-            let lineBuf = '';
-            serialLines = [];
-            espAdapter.onSerial((byte) => {
-                const ch = String.fromCharCode(byte);
-                if (ch === '\n') {
-                    serialLines.push(lineBuf);
-                    lineBuf = '';
-                    if (serialLines.length > 200) serialLines.shift();
-                } else if (ch !== '\r') {
-                    lineBuf += ch;
-                }
-            });
-        }
-        // RX: the adapter takes a byte or a byte list (a typed line arrives
-        // as a string, the SerialConsole sends single keycodes as numbers).
-        if (espAdapter && espAdapter.sendSerial) {
-            runner.sendSerial = guardGuestInput((data) => {
-                if (typeof data === 'number') {
-                    espAdapter.sendSerial(data & 0xff);
-                    return;
-                }
-                espAdapter.sendSerial(Array.from(String(data), ch => ch.charCodeAt(0) & 0xff));
-            });
-        }
+        serialLines = [];
+        serialTail = '';
+        espAdapter.onSerial(byte => {
+            if (byte === 10) {
+                serialLines.push(serialTail);
+                serialTail = '';
+                if (serialLines.length > 200) serialLines.shift();
+            } else if (byte !== 13) {
+                serialTail = (serialTail + String.fromCharCode(byte)).slice(-4096);
+            }
+        });
+        // The modeled UART returns false when its receive FIFO is full.
+        // Leave those bytes queued until a later frame drains the FIFO.
+        espSerialInput = createReadyGatedInput({isReady: () => true,
+            send: byte => espAdapter.esp.uart[0].feedByte(byte), limit: 4096});
+        runner.sendSerial = guardGuestInput(data => typeof data === 'number' ? espSerialInput.push(data) :
+            espSerialInput.write(Uint8Array.from(String(data), char => char.charCodeAt(0))));
+        terminalFrame = espSerialInput.flush;
 
         publishDebugVariables();
         symbols = built.symbols || null;
         variableTable = (symbols && symbols.variables || []).filter((v) => v.space);
+        localTable = [];
+        localInfo = null;
         pinTable = stc.pins || [];
 
         target = espTarget;
         session = createDebugSession(target, {
+            wallBudgetMs: 6,
+            maxQuantumNs: 250_000,
             onChange: (st) => {
                 if (st.halted) {
                     if (shouldSkip(st)) { skipped++; skipRequested = true; return; }
@@ -2915,7 +3096,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
     /** Shared wiring for the machine benches: serial face, session,
      *  keyboard input, video face (when the machine's chips include one),
      *  and a hot loadRom for media applied to a live machine. */
-    function wireMachineBench(result, createDebugSession) {
+    function wireMachineBench(result, createDebugSession, consumeSerialByte) {
         cancelCp2Recording();
         if (unsubscribeCp1Lessons) unsubscribeCp1Lessons();
         unsubscribeCp1Lessons = null;
@@ -2950,6 +3131,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             // LINE-buffer the byte stream: one array entry per byte rendered
             // "B\nB\nC\n…" in the console. CR is display noise; LF ends a line.
             adapter.onSerial((byte) => {
+                if (consumeSerialByte?.(byte)) return;
                 runner.gPascalSerial?.receive(byte);
                 if (terminalOutput) terminalOutput.push(byte);
                 const ch = String.fromCharCode(byte & 0x7f);
@@ -2989,6 +3171,9 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             // snapshot was published, so the panel kept saying "running" until
             // some unrelated click re-rendered it. Publish on the transition.
             onChange: (st) => {
+                // A source step's own instruction halts belong to it (only the
+                // RISC-V bench installs a source map today; null elsewhere).
+                if (sourceHaltConsumed(st)) return;
                 if (st.halted && !benchHalted) {
                     benchHalted = true;
                     recordNativeHaltOccurrence(st.why);
@@ -3244,7 +3429,9 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
 
         const targetOpts = {};
         const blink = bootMedia?.asmBlink;
-        const declaredMachine = bootMedia?.machineConfig6502 || blink?.config;
+        const ackEater = bootMedia?.machinePreset === 'ack-eater65c02';
+        const declaredMachine = ackEater ? (await import('bw-board/m6502-machine.js')).GPASCAL :
+            bootMedia?.machineConfig6502 || blink?.config;
         let readyMsg;
         if (bootMedia) {
             setStatus('attaching', S('boot.media', {name: bootMedia.name || S('noun.image')}));
@@ -3327,7 +3514,27 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             const {errors} = applySdMedia(result, {'sd-image': bootMedia.sdImage}, {kind: 'eater6502'});
             if (errors.length) throw new Error(`sd-image: ${errors[0].error}`);
         }
-        wireMachineBench(result, createDebugSession);
+        let ackFinished = false;
+        wireMachineBench(result, createDebugSession, ackEater ? byte => {
+            if (byte !== 0x04) return false;
+            ackFinished = true;
+            return true;
+        } : undefined);
+        if (ackEater) {
+            runner.terminalName = 'ACK · VIA serial';
+            terminalFrame = () => {
+                if (!ackFinished) return;
+                ackFinished = false;
+                session.pause();
+            };
+        }
+        // Code's hosted cc65 build carries a source map for exactly this ROM,
+        // which the default map ends at $FFFF.
+        if (bootMedia?.romDebugInfo && targetOpts.rom) {
+            installSourceDebug({debugInfo: bootMedia.romDebugInfo,
+                debugImageText: m6502RomImageText(targetOpts.rom, targetOpts.romAt ?? 0x10000 - targetOpts.rom.length),
+                sourceBreakpoints: bootMedia.sourceBreakpoints}, '6502', () => createM6502SourceMachine(target));
+        }
         if (blink && !blink.led) {
             const via = Object.values(result.adapter.machine.chips).find(chip => Number.isInteger(chip.orb));
             if (!via) throw new Error('Blink requires a 65C22 VIA');
@@ -3381,6 +3588,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
 
         const targetOpts = {};
         let readyMsg;
+        let cpmSystemBytes, cpmDiskSize;
         // A machine whose profile is 'cpm-system' boots the REAL CP/M 2.2 (DRI's
         // CCP+BDOS on our MIT BIOS + a RAM-disk, an A> prompt) rather than the
         // per-.COM BDOS shim below. The boot lives in bw-board (createCpmSystem
@@ -3405,32 +3613,40 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                 return new Uint8Array(await r.arrayBuffer());
             };
             const vdpConsole = bootMedia.machinePreset === 'CPM64K_TMS9918';
-            const [ccpBdos, bios] = await Promise.all([
+            const [ccpBdos, bios, {SYS_LEN, CPM_DISK_SIZE}] = await Promise.all([
                 fetchRom('static/roms/cpm22-64k.bin'),
-                fetchRom(vdpConsole ? 'static/roms/cpm-bios-vdp.bin' : 'static/roms/cpm-bios.bin')
+                fetchRom(vdpConsole ? 'static/roms/cpm-bios-vdp.bin' : 'static/roms/cpm-bios.bin'),
+                import('bw-board/cpm-system.js')
             ]);
+            cpmSystemBytes = ccpBdos.subarray(0, SYS_LEN);
+            cpmDiskSize = CPM_DISK_SIZE;
             if (vdpConsole) {
                 const {CPM64K} = await import('bw-board/z80-machine.js');
                 targetOpts.config = {...CPM64K,
                     ports: [...CPM64K.ports, {kind: 'vdp', name: 'vdp1', at: 0x98}]};
             }
-            const files = {...bootMedia.cpmFiles};
-            if (bootMedia.bytes || bootMedia.url) {
-                // 8.3, uppercase, no path — CP/M's own name shape. The
-                // derivation lives in cpm-z80.js beside the FCB reader that has
-                // to match it; doing it inline here produced `CPM2.2LI.COM`
-                // from the title "CP/M 2.2 live" — two dots, rejected by the
-                // boot, and the machine never started.
-                files[cpmFileName(bootMedia.name)] = (await resolveMediaImage(bootMedia)).bytes;
+            if (bootMedia.cpmDiskImage) {
+                targetOpts.cpmSystem = {ccpBdos, bios, diskImage: bootMedia.bytes};
+                readyMsg = S('cpm-system.ready');
+            } else {
+                const files = {...bootMedia.cpmFiles};
+                if (bootMedia.bytes || bootMedia.url) {
+                    // 8.3, uppercase, no path — CP/M's own name shape. The
+                    // derivation lives in cpm-z80.js beside the FCB reader that has
+                    // to match it; doing it inline here produced `CPM2.2LI.COM`
+                    // from the title "CP/M 2.2 live" — two dots, rejected by the
+                    // boot, and the machine never started.
+                    files[cpmFileName(bootMedia.name)] = (await resolveMediaImage(bootMedia)).bytes;
+                }
+                if (!Object.hasOwn(files, 'BBCBASIC.COM')) {
+                    const bbc = await fetchRom('static/roms/bbcbasic.com').catch(() => null);
+                    if (bbc) files['BBCBASIC.COM'] = bbc;
+                }
+                targetOpts.cpmSystem = { ccpBdos, bios, files };
+                cpmAutoRun = bootMedia.cpmLaunch || null;
+                readyMsg = S('cpm-system.ready') +
+                    (files['BBCBASIC.COM'] ? S('cpm-system.ready.bbcbasic') : '');
             }
-            if (!Object.hasOwn(files, 'BBCBASIC.COM')) {
-                const bbc = await fetchRom('static/roms/bbcbasic.com').catch(() => null);
-                if (bbc) files['BBCBASIC.COM'] = bbc;
-            }
-            targetOpts.cpmSystem = { ccpBdos, bios, files };
-            cpmAutoRun = bootMedia.cpmLaunch || null;
-            readyMsg = S('cpm-system.ready') +
-                (files['BBCBASIC.COM'] ? S('cpm-system.ready.bbcbasic') : '');
         } else if (isCom) {
             setStatus('attaching', S('boot.cpmShim', {name: bootMedia.name || S('noun.com')}));
             targetOpts.cpm = { com: (await resolveMediaImage(bootMedia)).bytes };
@@ -3466,13 +3682,18 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             readyMsg = S('ready.bbcbasic');
         }
 
+        const [spectrumMedia, spectrumSnapshot] = spectrum ? await Promise.all([
+            import('bw-board/machine-media.js'),
+            import('bw-board/zx-z80file.js')
+        ]) : [];
         if (!checkMediaLaunch()) return null;
         const db = blink ? {board: blink.board, why: blink.board ? 'wired Blink circuit' : 'virtual Blink machine'} :
-            declaredMachine && !wiredBoard ? {board: null, why: 'library machine map'} : designerBoard();
+            !wiredBoard && (spectrum || declaredMachine) ?
+                {board: null, why: spectrum ? 'virtual Spectrum' : 'library machine map'} : designerBoard();
         if (wiredBoard && (db.board !== wiredBoard || !(declaredMachine || machineConfig))) {
             throw new Error('The Z80 circuit changed before boot.');
         }
-        if (declaredMachine && typeof window !== 'undefined') window.__bwMachineBoard = db;
+        if ((spectrum || declaredMachine) && typeof window !== 'undefined') window.__bwMachineBoard = db;
         if (db.board && !wiredBoard) {
             targetOpts.board = boardAtClockOrigin(db.board);
             board = db.board;
@@ -3487,9 +3708,27 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             return null;
         }
         if (spectrum) {
-            const {applyMedia} = await import('bw-board/machine-media.js');
-            const {errors} = applyMedia(result, spectrum.entries, {kind: spectrum.kind});
-            if (errors.length) throw new Error(errors.map(({slot, error}) => `${slot}: ${error}`).join(', '));
+            try {
+                const {errors} = spectrumMedia.applyMedia(result, spectrum.entries, {
+                    kind: spectrum.kind, snapshotFormat: spectrum.snapshotFormat
+                });
+                if (errors.length) throw new Error(errors.map(({slot, error}) => `${slot}: ${error}`).join(', '));
+                if (spectrum.autoLoadOpenSe) {
+                    const {loadOpenSeTapeAtStartup} = await import('../bw-machines/opense-code.js');
+                    if (!checkMediaLaunch()) {
+                        result.target?.destroy?.();
+                        return null;
+                    }
+                    await loadOpenSeTapeAtStartup(result.adapter.machine, mediaLaunchSignal);
+                    if (!checkMediaLaunch()) {
+                        result.target?.destroy?.();
+                        return null;
+                    }
+                }
+            } catch (error) {
+                result.target?.destroy?.();
+                throw error;
+            }
         }
         if (wiredBoard && !attachWiredBoard(result, wiredBoard, 'Z80')) return null;
         const latch = declaredMachine?.latchConsole && result.adapter.machine.chips[declaredMachine.latchConsole];
@@ -3506,13 +3745,48 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             result.adapter.onSerial = callback => { listener = callback; };
         }
         wireMachineBench(result, createDebugSession);
+        // Code's hosted SDCC build carries a source map for exactly this ROM.
+        // The image a source map binds to: the bench ROM, a Spectrum's boot ROM
+        // page (from the media entries, at 0), or a CP/M program at 0100h.
+        const cpmProgram = targetOpts.cpm?.com || (targetOpts.cpmSystem?.files && bootMedia?.name &&
+            targetOpts.cpmSystem.files[cpmFileName(bootMedia.name)]);
+        const sourceImage = targetOpts.rom ? {bytes: targetOpts.rom, origin: targetOpts.romAt ?? 0}
+            : spectrum ? {bytes: spectrum.entries?.[spectrum.kind === 'zx128' ? 'rom0' : 'rom'], origin: 0}
+            : cpmProgram ? {bytes: cpmProgram, origin: 0x100} : null;
+        if (bootMedia?.romDebugInfo && sourceImage?.bytes) {
+            installSourceDebug({debugInfo: bootMedia.romDebugInfo,
+                debugImageText: z80RomImageText(sourceImage.bytes, sourceImage.origin),
+                sourceBreakpoints: bootMedia.sourceBreakpoints}, 'z80', () =>
+                // ACK's 8080 runtime helpers do not return like calls; its map says so.
+                (bootMedia.romDebugInfo.producer === 'ack-hol0' ? createAckCpmSourceMachine : createZ80SourceMachine)(target));
+        }
+        if (cpmDiskSize && typeof result.adapter.captureCpmDisk === 'function') {
+            const drive = {
+                capture: () => {
+                    if (destroyed || runner.cpmDrive !== drive) throw new Error('The CP/M session changed');
+                    return result.adapter.captureCpmDisk();
+                },
+                read: file => readCpmDriveImage(file, cpmDiskSize, cpmSystemBytes)
+            };
+            runner.cpmDrive = drive;
+        }
         if (latch) delete runner.sendSerial;
         if (blink) {
             const port = targetOpts.config.ports.find(device => device.kind === 'latch' && device.at === 0);
             const latch = result.adapter.machine.chips[port.name];
             runner.asmBlinkValue = () => latch.value & 1;
         }
-        if (spectrum) runner.setSpectrumKeys = guardGuestInput(names => result.target.setKeys(names));
+        if (spectrum) {
+            runner.setSpectrumKeys = guardGuestInput(names => result.target.setKeys(names));
+            const captureSpectrumSnapshot = () => {
+                if (!checkMediaLaunch() || runBoardUnavailable() || target !== result.target ||
+                    runner.captureSpectrumSnapshot !== captureSpectrumSnapshot) {
+                    throw new Error('This Spectrum session has ended.');
+                }
+                return spectrumSnapshot.saveZ80(result.adapter.machine);
+            };
+            runner.captureSpectrumSnapshot = captureSpectrumSnapshot;
+        }
         setStatus('ready', readyMsg);
         return session;
     }
@@ -3553,6 +3827,11 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         setStatus('attaching', S('boot.riscv', {label}));
         const result = await createDebugTarget('riscv32', { image, config: { ecallTraps } });
         wireMachineBench(result, createDebugSession);
+        // Code's hosted GCC build carries a source map for exactly this image.
+        if (bootMedia?.riscvImage && bootMedia.riscvDebugInfo) {
+            installSourceDebug({debugInfo: bootMedia.riscvDebugInfo, debugImageText: riscvImageText(image),
+                sourceBreakpoints: bootMedia.sourceBreakpoints}, 'riscv', () => createRiscvSourceMachine(target));
+        }
         setStatus('ready', S('ready.riscv', {label}));
         return session;
     }
@@ -3733,6 +4012,14 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                 // a read-only view of what its chips refused. Not the machine,
                 // for the reason above.
                 chipRefusals: () => bench.machine.chipRefusals()}, createDebugSession);
+            // An ACK DOS program built with line numbers: its map is at the
+            // .COM's own offsets, bound where the bench loaded it.
+            if (bootMedia.romDebugInfo && format === 'com' && variant !== '80386') {
+                installSourceDebug({debugInfo: relocateSourceDebugInfo(bootMedia.romDebugInfo,
+                    (bench.target.regs().cs << 4) & 0xfffff),
+                debugImageText: dosComImageText(img.bytes), sourceBreakpoints: bootMedia.sourceBreakpoints},
+                'i8086', () => createI8086SourceMachine(bench.target));
+            }
             // TYPING INTO A DOS PROGRAM. wireMachineBench installs a
             // sendSerial that calls adapter.sendSerial, and this bench has no
             // adapter — so without this override the console accepts what a
@@ -4499,7 +4786,9 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             // default. A picked .hex file says nothing and keeps the default.
             // symbols when the firmware brought its own (a compiled sketch's
             // table, built WITH this image); a picked .hex has none.
-            return { hex: text, image: null, symbols: fw.symbols || null, c: null,
+            return { hex: text, image: null, symbols: fw.symbols || null, c: null, debugInfo: fw.debugInfo || null,
+                sourceBreakpoints: fw.sourceBreakpoints || null,
+                sourceVariables: fw.sourceVariables || null,
                 bytes: text.length, f_cpu: fw.fCpu || null, device: fw.device || null, format: 'ihx' };
         }
         if (kind === 'rp2040js' || kind === 'stm32f0' || kind === 'stm32g0') {
@@ -4507,8 +4796,12 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             if (!bytes.length) throw new Error(`${fw.name}: empty firmware file`);
             if (kind === 'rp2040js') {
                 const padded = bytes.length & 1 ? Uint8Array.of(...bytes, 0) : bytes;
+                // Code's Run C delivers the GCC line map WITH the SRAM image;
+                // installSourceDebug checks it against these exact bytes.
                 return { hex: null, image: new Uint16Array(padded.buffer, padded.byteOffset, padded.length / 2),
-                    symbols: null, c: null, bytes: bytes.length, f_cpu: null, format: 'bin' };
+                    symbols: null, c: null, bytes: bytes.length, f_cpu: null, format: 'bin',
+                    debugInfo: fw.debugInfo || null, sourceBreakpoints: fw.sourceBreakpoints || null,
+                    debugImageText: fw.debugInfo ? rp2040SramImageText(bytes) : null };
             }
             // stm32f0: a REAL flash image — sanity-check the boot words so
             // a wrong file fails with a sentence, not a silent HardFault.
@@ -4568,7 +4861,9 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                 const hexText = fw.text || (!isElf && !isUf2 && bytes.length && bytes[0] === 0x3a
                     ? new TextDecoder().decode(bytes) : null);
                 if (hexText && String(labwiredChip || '').startsWith('board:')) {
+                    // Compiled BASIC brings the line map built with THIS image.
                     return { hex: hexText, image: new TextEncoder().encode(hexText), symbols: null, c: null,
+                        debugInfo: fw.debugInfo || null, sourceBreakpoints: fw.sourceBreakpoints || null,
                         bytes: hexText.length, f_cpu: null, format: 'hex' };
                 }
                 if (!isElf && !isUf2) {
@@ -4576,7 +4871,11 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                         'a raw .bin or .hex does not say where its bytes load on this chip ' +
                         '(a micro:bit V1 / Calliope .hex runs on the micro:bit V1 board)');
                 }
+                // A converted image (the micro:bit's HEX made an ELF) names the
+                // text its line map was built from, so the map can be checked.
                 return { hex: null, image: bytes, symbols: null, c: null,
+                    debugInfo: fw.debugInfo || null, sourceBreakpoints: fw.sourceBreakpoints || null,
+                    debugImageText: typeof fw.debugImageText === 'string' ? fw.debugImageText : null,
                     bytes: bytes.length, f_cpu: null, format: isElf ? 'elf' : 'uf2' };
             }
             // Otherwise the project's own device on its bench.
@@ -5000,6 +5299,11 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                 runToController.cancel();
                 activeRunTo = null;
             }
+            // A source step still searching ends where execution really is.
+            if (sourceDebug?.busy) {
+                sourceDebug.cancel();
+                return;
+            }
             session.pause();
             unschedule();
             setStatus('paused');
@@ -5011,6 +5315,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             if (!forked.accepted) { setStatus('paused', forked.reason || forked.code); return forked; }
             reverseCursor = null;
             reverseContinue.reset();
+            sourceDebug?.clearStop();
             session.resume();
             setStatus('running');
             schedule();
@@ -5031,7 +5336,48 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             return undefined;
         },
 
+        /**
+         * Source statement/line steps on an image that carries its own map.
+         * The machine retires instructions in bounded batches between frames;
+         * Pause ends the search and reports where execution actually is.
+         */
+        stepSource(kind) {
+            if (!SOURCE_STEP_KINDS.includes(kind)) return { unsupported: `no source step named ${kind}` };
+            if (!sourceDebug) return { unsupported: 'this image carries no source map' };
+            if (!session || session.state().intent !== 'paused' || sourceDebug.busy) {
+                return { unsupported: 'pause the program before stepping its source' };
+            }
+            const forked = beginForwardBranch();
+            if (!forked.accepted) { setStatus('paused', forked.reason || forked.code); return forked; }
+            reverseCursor = null;
+            reverseContinue.reset();
+            const refusal = sourceDebug.step(kind);
+            emit();
+            return refusal;
+        },
+
+        /** Editor breakpoints for the loaded image; returns each line's binding. */
+        setSourceBreakpoints(lines) {
+            if (!sourceDebug) return { unsupported: 'this image carries no source map' };
+            const bindings = sourceDebug.setBreakpoints(lines);
+            emit();
+            return bindings;
+        },
+
+        /** Run to the first executable site of `line` (or an earlier stop). */
+        runToSourceLine(line) {
+            if (!sourceDebug || !session) return {accepted: false, code: 'no-source-map'};
+            if (session.state().intent !== 'paused' || sourceDebug.busy) {
+                return {accepted: false, code: 'not-paused', reason: 'pause the program first'};
+            }
+            const armed = sourceDebug.armRunTo(line);
+            if (!armed.accepted) return armed;
+            runner.resume();
+            return armed;
+        },
+
         stop() {
+            if (sourceDebug) { sourceDebug.cancel(); sourceDebug.clearStop(); }
             // Hold the preparation marker until the cancelled attempt unwinds.
             circuitPreparation?.abort();
             runner.gPascalSerial?.reset();
@@ -5041,6 +5387,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             }
             xtKeyboard?.clear();
             pcSerialInput?.clear();
+            espSerialInput?.clear();
+            serialTail = '';
             publishBasicSerial(false);
             cancelCp2Recording();
             cp1LessonBatch?.clear();
@@ -5307,7 +5655,18 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         },
 
         /** Reset registers only, or reset and clear RAM. The TUI's R) and W). */
-        resetCpu() { if (target) { runner.gPascalSerial?.reset(); target.reset(); trace.record(target, 'reset', {variables: runner.variables()}); emit(); } },
+        resetCpu() {
+            if (!target) return;
+            if (espSerialInput) {
+                espSerialInput.clear();
+                serialLines = [];
+                serialTail = '';
+            }
+            runner.gPascalSerial?.reset();
+            target.reset();
+            trace.record(target, 'reset', {variables: runner.variables()});
+            emit();
+        },
         wipe() {
             if (!target || typeof target.wipe !== 'function') return { refused: 'this engine cannot wipe memory' };
             target.wipe();
@@ -6116,11 +6475,9 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             for (let i = 0; i < count; i++) {
                 const refusal = target.step('insn', 1);
                 if (refusal) return refusal;
-                // Pump until the step lands. One instruction is a handful of
-                // cycles, so this is bounded and fast.
-                for (let n = 0; n < 4096 && target.state() === 'running'; n++) {
-                    target.runFor(1000);
-                }
+                // Pump until the step lands, with a budget longer than any
+                // instruction (12T parts lose the step otherwise).
+                settleStep(target);
             }
             emit();
             return undefined;
@@ -6164,6 +6521,18 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             setStatus('running', S('run.runningTo', {address: address.toString(16)}));
             schedule();
             return result;
+        },
+
+        /**
+         * The locals of the function the paused PC is in, for an image built
+         * from authored C: {function, variables} or null.
+         */
+        locals() {
+            if (!target || !localTable.length ||
+                (typeof target.state === 'function' && target.state() === 'running')) return null;
+            const regs = target.regs();
+            return readSdccCallStack(localTable, {pc: regs.pc, regs, info: localInfo,
+                readMem: (space, addr, size) => target.readMem(space, addr, size)});
         },
 
         /**
@@ -6332,6 +6701,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             unsubscribeRecordingEvents();
             if (!preserveRuntime) clearGlow();
             const cleanupErrors = [];
+            sourceDebug?.dispose();
+            sourceDebug = null;
             try { if (session) session.destroy(); }
             catch (error) { cleanupErrors.push(error); }
             // Machine-bench targets carry no destroy (nothing to free — the

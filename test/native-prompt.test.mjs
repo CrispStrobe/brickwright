@@ -801,12 +801,17 @@ const LITE_TREES = [
 ];
 const SOURCE_FILE = /\.(?:js|jsx|mjs|cjs)$/;
 const NOT_SHIPPED_DIR = /\/(?:test|tests|__tests__|spec|specs|docs?|examples?|demo|playground|benchmarks?|node_modules)\//;
+// A test that compiles a component beside its source (spike-arena-pane-units)
+// writes `<name>-test-<uuid>.mjs` for a moment; a concurrent census must not
+// count it, nor fail when it is gone again before it is read.
+const TRANSIENT_TEST_MODULE = /-test-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.mjs$/;
 const walk = (dir, filter = () => true) => {
     const abs = path.join(root, dir);
     if (!existsSync(abs)) return [];
     return readdirSync(abs, {recursive: true})
         .map(file => path.join(dir, String(file)).split(path.sep).join('/'))
-        .filter(file => SOURCE_FILE.test(file) && filter(file) && statSync(path.join(root, file)).isFile());
+        .filter(file => SOURCE_FILE.test(file) && !TRANSIENT_TEST_MODULE.test(file) && filter(file) &&
+            existsSync(path.join(root, file)) && statSync(path.join(root, file)).isFile());
 };
 let shippedMemo = null;
 function shippedFiles () {

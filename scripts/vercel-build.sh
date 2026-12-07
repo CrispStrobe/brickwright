@@ -3,6 +3,11 @@
 # install scratch-gui, and webpack it. Output lands in packages/scratch-gui/build, which
 # vercel.json serves. Root-hosted on *.vercel.app, so no base-path rewriting needed.
 set -euo pipefail
+# Vercel installs the root packages before this script; GitHub Actions builds
+# (macos-test-app, release, mobile) call it on a bare checkout. integrate.mjs
+# packages the locked CrispBASIC compiler, which parses its module graph with
+# the root devDependency acorn.
+[[ -d node_modules/acorn ]] || npm ci --ignore-scripts --no-audit --no-fund
 # Reuse bw-board's completed heavy CI at this exact pin; do not download and
 # rerun its vector and program corpora in every product/release build.
 npm run verify:bwboard-ci
@@ -50,6 +55,7 @@ NODE_ENV=production CI=true NODE_OPTIONS=--max-old-space-size=2560 BW_ENABLE_CAD
 cd ../..
 if [[ "${BW_RELEASE_CRISPBASIC:-0}" == 1 ]]; then
     node --input-type=module -e 'import {packageCrispBasic} from "./scripts/package-crispbasic.mjs"; await packageCrispBasic({destination: "packages/scratch-gui/build/static/crispbasic", check: true});'
+    node scripts/package-crispbasic-compiler.mjs --check --destination packages/scratch-gui/build/static/crispbasic-compiler
 fi
 BW_EXPECT_REMOTE_CODE_POLICY=allow node scripts/verify-build-policy.mjs packages/scratch-gui/build
 

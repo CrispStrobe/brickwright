@@ -253,16 +253,31 @@ or `bw-board`. [PORTABILITY.md](PORTABILITY.md) gives the exact support inventor
 
 ### 2. Source debugger
 
-The independent C99 compiler has an explicit `debug: true` native process
-protocol. Generated statement hooks report physical and BASIC source lines,
+The independent C99 compiler emits source hooks for POSIX native and WASI
+console programs with `debug: true`. The native controller can report physical and BASIC source lines,
 stop on selected physical or BASIC lines, and implement step, next and step-out
-using PROC/FN depth. The depth is restored after scoped error unwinding. Scalar
-snapshots retain BASIC byte strings and represent integer/real values as
-decimal strings, avoiding JavaScript number rounding during inspection.
+using PROC/FN depth. The depth is restored after scoped error unwinding.
+Scalar snapshots and single array-element reads preserve BASIC byte strings,
+exact integers and the active real profile's precision. The debugger resolves
+the current array binding and checks every subscript before reading its cell.
+An editor can discover dimensioned ordinary array names with `listArrays()`,
+request the current inclusive upper bounds with `inspectArray(name)`,
+and select a cell with `inspectElement(name, indices)`. The session also offers
+`inspectArrayPage(name, startIndices, limit)`. It holds the same stop across a
+shape query and a bounded sequence of single-cell reads, advancing the last
+subscript first. The page cursor contains BASIC subscripts, so traversal never
+needs to compute the total element count.
 Physical lines remain the default. The session's `lineKind` selector replaces
 one bounded breakpoint set in either coordinate system; it does not change
 statement hooks or the source map. The CLI exposes the same choice through
 `--line-kind physical|basic`.
+
+While the compiled program runs, an editor can call `session.pause()`.
+The next eligible statement hook reports its physical line, BASIC line and
+call depth. An already pending step receives that stop. A breakpoint or step
+at the same hook keeps its reason, and resuming consumes no stale request.
+Blocking calls and loops without statement hooks retain the session deadline
+and the existing termination path.
 
 The host owns its POSIX process group and uses bounded command/event pipes,
 input and output. It reaps processes on ordinary completion, protocol errors,
@@ -273,12 +288,10 @@ The public entry points are `@crispstrobe/crispbasic/compiled-native/debug` and
 `@crispstrobe/crispbasic/debug/protocol`; see the exact
 [protocol and capability boundary](docs/debug-protocol.md).
 
-This first slice is POSIX native C99. Windows descriptors, combined native
-graphics/debug transport, WASM or interpreter debugging, array/structure
-inspection, arbitrary pause, reset and variable writes require separate
-adapters and qualification. CPU-level inspection belongs to target adapters.
-The existing interpreter run/input/cancel/reset API does not acquire debugger
-capabilities from the independent compiler protocol.
+The WASI transport delivers source stops and scalar snapshots through two
+typed imports. A worker waits for each debugger reply while the UI thread
+stays available. The host can terminate the worker during a stop or a running
+loop and start a fresh instance. [WASI transport and callback API](docs/debug-protocol.md#compiled-wasi-debugger)
 
 ### 3. Portable physical-computing library
 
@@ -359,9 +372,8 @@ for incompatible profiles and missing host capabilities.
 
 EM05 packages the complete browser pipeline and validates the shipped
 worker/editor assets; EM06 qualifies native and mixed-language ABI routes.
-Neither changes the current POSIX-only compiled debugger boundary. Existing
-source maps and debugger concepts can be reused, but EM/WASM/interpreter
-stepping needs its own hooks, transports and actual execution evidence.
+EM and interpreter stepping each need their own transport and execution
+evidence. The POSIX and WASI controllers share the C99 source hooks.
 
 ## Repository and dependency boundaries
 

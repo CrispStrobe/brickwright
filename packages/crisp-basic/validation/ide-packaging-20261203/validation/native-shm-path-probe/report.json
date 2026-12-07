@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "scope": "Bounded diagnostic of three identical ordinary files via /tmp, /dev/shm, and non-/dev symlink paths; no product changes",
+  "base": "/tmp/crisp-shm-file-probe-DS5ysz",
+  "shm": "/dev/shm/crisp-shm-file-probe-eCwWtU",
+  "alias": "/tmp/crisp-shm-file-probe-DS5ysz/shared-alias",
+  "source": "1 ON ERROR PRINT \"ERR=\";ERR;\" ERL=\";ERL;\" REPORT=\";REPORT$:QUIT 10\n2 PRINT \"PAGE=\";PAGE;\" HIMEM=\";HIMEM\n3 HIMEM=PAGE+&1000000\n4 PRINT \"ALLOC_OK=\";HIMEM\n5 PRINT \"PATH=/tmp/crisp-shm-file-probe-DS5ysz/ordinary.dat\"\n6 h%=OPENIN(\"/tmp/crisp-shm-file-probe-DS5ysz/ordinary.dat\")\n7 PRINT \"OPEN=\";h%;\" PTR=\";PTR#h%;\" EXT=\";EXT#h%;\" EOF=\";EOF#h%\n8 FOR i%=1 TO 4\n9 x%=BGET#h%\n10 PRINT \"BYTE=\";x%;\" PTR=\";PTR#h%;\" EXT=\";EXT#h%;\" EOF=\";EOF#h%\n11 NEXT\n12 CLOSE#h%\n13 PRINT \"PATH=/dev/shm/crisp-shm-file-probe-eCwWtU/ordinary.dat\"\n14 h%=OPENIN(\"/dev/shm/crisp-shm-file-probe-eCwWtU/ordinary.dat\")\n15 PRINT \"OPEN=\";h%;\" PTR=\";PTR#h%;\" EXT=\";EXT#h%;\" EOF=\";EOF#h%\n16 FOR i%=1 TO 4\n17 x%=BGET#h%\n18 PRINT \"BYTE=\";x%;\" PTR=\";PTR#h%;\" EXT=\";EXT#h%;\" EOF=\";EOF#h%\n19 NEXT\n20 CLOSE#h%\n21 PRINT \"PATH=/tmp/crisp-shm-file-probe-DS5ysz/shared-alias/ordinary.dat\"\n22 h%=OPENIN(\"/tmp/crisp-shm-file-probe-DS5ysz/shared-alias/ordinary.dat\")\n23 PRINT \"OPEN=\";h%;\" PTR=\";PTR#h%;\" EXT=\";EXT#h%;\" EOF=\";EOF#h%\n24 FOR i%=1 TO 4\n25 x%=BGET#h%\n26 PRINT \"BYTE=\";x%;\" PTR=\";PTR#h%;\" EXT=\";EXT#h%;\" EOF=\";EOF#h%\n27 NEXT\n28 CLOSE#h%\n29 QUIT 0\n",
+  "runtimeSha256": "62a4aac56ea2a2d09266bb7ea25bc166d7d25885cb9226432b6e6dbd19cd342c",
+  "elapsedMs": 333,
+  "status": 0,
+  "signal": null,
+  "error": null,
+  "stdout": "PAGE=4398080 HIMEM=37952512\r\nALLOC_OK=21175296\r\nPATH=/tmp/crisp-shm-file-probe-DS5ysz/ordinary.dat\r\nOPEN=5 PTR=0 EXT=3 EOF=0\r\nBYTE=65 PTR=1 EXT=3 EOF=0\r\nBYTE=66 PTR=2 EXT=3 EOF=0\r\nBYTE=67 PTR=3 EXT=3 EOF=-1\r\nBYTE=0 PTR=3 EXT=3 EOF=-1\r\nPATH=/dev/shm/crisp-shm-file-probe-eCwWtU/ordinary.dat\r\nOPEN=1 PTR=0 EXT=3 EOF=0\r\nBYTE=65 PTR=0 EXT=3 EOF=0\r\nBYTE=65 PTR=0 EXT=3 EOF=0\r\nBYTE=65 PTR=0 EXT=3 EOF=0\r\nBYTE=65 PTR=0 EXT=3 EOF=0\r\nPATH=/tmp/crisp-shm-file-probe-DS5ysz/shared-alias/ordinary.dat\r\nOPEN=5 PTR=0 EXT=3 EOF=0\r\nBYTE=65 PTR=1 EXT=3 EOF=0\r\nBYTE=66 PTR=2 EXT=3 EOF=0\r\nBYTE=67 PTR=3 EXT=3 EOF=-1\r\nBYTE=0 PTR=3 EXT=3 EOF=-1\r\n",
+  "stderr": "",
+  "sourceAnchor": {
+    "path": ".build/sdl/native/linux-x64/src/bbcmos.c",
+    "sha256": "fca26da79e5649174b59b303f8a97f94626355f699c1686cca533abc4fa8349b",
+    "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+    "osopen": "Non-Windows osopen classifies path strings beginning /dev as channels 1..MAX_PORTS",
+    "osbget": "Device channel branch reads the underlying file descriptor directly",
+    "getptr": "SDL_RWseek(..., 0, RW_SEEK_CUR) is used for pointer lookup",
+    "geteof": "Returns -(getptr(chan) >= getext(chan))"
+  },
+  "observation": {
+    "allocation": "HIMEM=PAGE+16MiB succeeded with this identical runtime",
+    "regularPath": "/tmp path uses channel5, byte sequence65,66,67,0; EOF is true after third byte",
+    "devicePrefixPath": "/dev/shm path uses channel1, pointer stays0, EOF remains false, repeated byte65 in bounded loop",
+    "sameFileAlias": "A /tmp symlink path to the exact /dev/shm file uses channel5 and normal byte/EOF behavior",
+    "scope": "This confirms locked upstream path classification. It does not repair or qualify ordinary files accessed by /dev paths."
+  },
+  "probeFiles": [
+    {
+      "path": "/tmp/crisp-shm-file-probe-DS5ysz/ordinary.dat",
+      "sha256": "b5d4045c3f466fa91fe2cc6abe79232a1a57cdf104f7a26e716e0a1e2789df78",
+      "bytes": 3,
+      "dev": 39,
+      "ino": 1276353
+    },
+    {
+      "path": "/dev/shm/crisp-shm-file-probe-eCwWtU/ordinary.dat",
+      "sha256": "b5d4045c3f466fa91fe2cc6abe79232a1a57cdf104f7a26e716e0a1e2789df78",
+      "bytes": 3,
+      "dev": 38,
+      "ino": 1012
+    },
+    {
+      "path": "/tmp/crisp-shm-file-probe-DS5ysz/shared-alias/ordinary.dat",
+      "sha256": "b5d4045c3f466fa91fe2cc6abe79232a1a57cdf104f7a26e716e0a1e2789df78",
+      "bytes": 3,
+      "dev": 38,
+      "ino": 1012
+    }
+  ],
+  "outputArtifacts": [
+    {
+      "path": "probe.bas",
+      "bytes": 1106,
+      "sha256": "7eb158ed5f037dc1c52a6a41bd01104e5d73eb66583162df09b6a9fe53a777bd"
+    },
+    {
+      "path": "stdout.bin",
+      "bytes": 625,
+      "sha256": "48abbfb0d867fa261637f0ba62ea73769d030c08a54c677df294f66f7707dc8c"
+    },
+    {
+      "path": "stderr.bin",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "fixtureWarning": "Both native IDE tests realpath their mkdtemp root; setting TMPDIR to a symlink outside /dev still resolves to /dev/shm and does not provide normal file semantics."
+}

@@ -372,6 +372,28 @@ print(bcd_decode(0x23) * 60 + bcd_decode(0x59))  # 1439
 An integer outside 0–255 or a byte with a nibble above 9 returns `-1`.
 Both languages raise a type error for booleans, strings and fractional values.
 
+## Calculate how many blocks a payload needs
+
+`crispLib.ceilDiv(numerator, denominator)` in JavaScript and
+`crisplib.ceil_div(numerator, denominator)` in Python round an integer
+quotient up. A final partial block counts as one. An empty payload needs
+zero blocks.
+
+```js
+const blocks = crispLib.ceilDiv(32767, 128);
+console.log(blocks, crispLib.ceilDiv(blocks, 16)); // 256 blocks in 16 batches
+```
+
+```python
+from crisplib import ceil_div
+blocks = ceil_div(32767, 128)
+print(blocks, ceil_div(blocks, 16))  # 256 blocks in 16 batches
+```
+
+Supply a numerator from 0 to 32,767 and a denominator from 1 to 32,767.
+An out-of-range integer, including a zero denominator, returns −1. Booleans,
+strings and fractional values raise `TypeError` in both languages.
+
 ## Use a button, LED or DC motor in Circuit
 
 Choose **Debounce a button and drive an LED** or **Drive, coast and brake a
@@ -424,8 +446,11 @@ ADC reads voltages from wired dividers and supply rails.
 ## Updating the embedded module
 
 The portable implementation and generator are pinned to
-[CrispLib dce4d30](https://github.com/CrispStrobe/CrispLib/tree/dce4d30a3016d1b6c95682b716431edf36b9539a).
-This revision combines the existing worker SDK with the packed BCD provider.
+[CrispLib 4bb18ae3](https://github.com/CrispStrobe/CrispLib/tree/4bb18ae3247c1c65f763c850ac0f03bd1901f485).
+This revision combines the existing worker SDK with the packed BCD and ceiling-division providers.
+The reconciliation replays the pinned generator's assembly using the original
+18 compiled Wasm images; the 16 shared images are identical in both parent SDKs.
+A clean Emscripten rebuild and browser replay are still required for qualification.
 Use the LLVM installation from Emscripten SDK 4.0.23 for an identical build.
 Run the following from the Brickwright checkout with `CRISPLIB` set to
 the pinned source directory and `WASM_CC` set to that SDK's Clang executable.

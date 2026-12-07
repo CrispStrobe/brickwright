@@ -1,0 +1,322 @@
+[
+  {
+    "name": "scalar-space-dot",
+    "source": "a=2\nPRINT ;a .5\n",
+    "refs": {
+      "native": {
+        "status": "completed",
+        "text": "20.5\r\n",
+        "exitCode": 0
+      },
+      "wasm": {
+        "status": "completed",
+        "text": "20.5\r\n",
+        "exitCode": 0
+      }
+    }
+  },
+  {
+    "name": "scalar-adjacent-dot",
+    "source": "a=2\nPRINT ;a.5\n",
+    "refs": {
+      "native": {
+        "status": "error",
+        "text": "",
+        "error": {
+          "kind": "basic",
+          "code": 26,
+          "message": "No such variable",
+          "basicLine": 2,
+          "line": 2,
+          "filename": "dots.bas"
+        },
+        "exitCode": 1
+      },
+      "wasm": {
+        "status": "error",
+        "text": "",
+        "error": {
+          "code": 26,
+          "message": "No such variable",
+          "basicLine": 2,
+          "kind": "basic",
+          "line": 2,
+          "filename": "dots.bas"
+        },
+        "exitCode": 1
+      }
+    }
+  },
+  {
+    "name": "fn-bare-adjacent-dot",
+    "source": "PRINT ;FNv.5\nEND\nDEF FNv=2\n",
+    "refs": {
+      "native": {
+        "status": "error",
+        "text": "",
+        "error": {
+          "kind": "basic",
+          "code": 29,
+          "message": "No such FN/PROC",
+          "basicLine": 1,
+          "line": 1,
+          "filename": "dots.bas"
+        },
+        "exitCode": 1
+      },
+      "wasm": {
+        "status": "error",
+        "text": "",
+        "error": {
+          "code": 29,
+          "message": "No such FN/PROC",
+          "basicLine": 1,
+          "kind": "basic",
+          "line": 1,
+          "filename": "dots.bas"
+        },
+        "exitCode": 1
+      }
+    }
+  },
+  {
+    "name": "fn-call-adjacent-dot",
+    "source": "PRINT ;FNv().5\nEND\nDEF FNv()=2\n",
+    "refs": {
+      "native": {
+        "status": "error",
+        "text": "",
+        "error": {
+          "kind": "basic",
+          "code": 16,
+          "message": "Syntax error",
+          "basicLine": 1,
+          "line": 1,
+          "filename": "dots.bas"
+        },
+        "exitCode": 1
+      },
+      "wasm": {
+        "status": "error",
+        "text": "",
+        "error": {
+          "code": 16,
+          "message": "Syntax error",
+          "basicLine": 1,
+          "kind": "basic",
+          "line": 1,
+          "filename": "dots.bas"
+        },
+        "exitCode": 1
+      }
+    }
+  },
+  {
+    "name": "parenthesis-adjacent-dot",
+    "source": "a=2\nPRINT ;(a).5\n",
+    "refs": {
+      "native": {
+        "status": "completed",
+        "text": "20.5\r\n",
+        "exitCode": 0
+      },
+      "wasm": {
+        "status": "completed",
+        "text": "20.5\r\n",
+        "exitCode": 0
+      }
+    }
+  },
+  {
+    "name": "member-space-before-dot",
+    "source": "DIM a{5}\na.5=7\nPRINT ;a .5\n",
+    "refs": {
+      "native": {
+        "status": "error",
+        "text": "",
+        "error": {
+          "kind": "basic",
+          "code": 26,
+          "message": "No such variable",
+          "basicLine": 3,
+          "line": 3,
+          "filename": "dots.bas"
+        },
+        "exitCode": 1
+      },
+      "wasm": {
+        "status": "error",
+        "text": "",
+        "error": {
+          "code": 26,
+          "message": "No such variable",
+          "basicLine": 3,
+          "kind": "basic",
+          "line": 3,
+          "filename": "dots.bas"
+        },
+        "exitCode": 1
+      }
+    }
+  },
+  {
+    "name": "member-space-after-dot",
+    "source": "DIM a{5}\na.5=7\nPRINT ;a. 5\n",
+    "refs": {
+      "native": {
+        "status": "error",
+        "text": "",
+        "error": {
+          "kind": "basic",
+          "code": 26,
+          "message": "No such variable",
+          "basicLine": 3,
+          "line": 3,
+          "filename": "dots.bas"
+        },
+        "exitCode": 1
+      },
+      "wasm": {
+        "status": "error",
+        "text": "",
+        "error": {
+          "code": 26,
+          "message": "No such variable",
+          "basicLine": 3,
+          "kind": "basic",
+          "line": 3,
+          "filename": "dots.bas"
+        },
+        "exitCode": 1
+      }
+    }
+  },
+  {
+    "name": "member-zero-space-after-dot",
+    "source": "DIM a{0%}\na.0%=7\nPRINT ;a. 0%\n",
+    "refs": {
+      "native": {
+        "status": "error",
+        "text": "",
+        "error": {
+          "kind": "basic",
+          "code": 26,
+          "message": "No such variable",
+          "basicLine": 3,
+          "line": 3,
+          "filename": "dots.bas"
+        },
+        "exitCode": 1
+      },
+      "wasm": {
+        "status": "error",
+        "text": "",
+        "error": {
+          "code": 26,
+          "message": "No such variable",
+          "basicLine": 3,
+          "kind": "basic",
+          "line": 3,
+          "filename": "dots.bas"
+        },
+        "exitCode": 1
+      }
+    }
+  },
+  {
+    "name": "member-close-braces",
+    "source": "DIM a{0%}\na.0%=7\nPRINT ;a{}.0%\n",
+    "refs": {
+      "native": {
+        "status": "completed",
+        "text": "7\r\n",
+        "exitCode": 0
+      },
+      "wasm": {
+        "status": "completed",
+        "text": "7\r\n",
+        "exitCode": 0
+      }
+    }
+  },
+  {
+    "name": "member-close-braces-spaced",
+    "source": "DIM a{0%}\na.0%=7\nPRINT ;a{} .0%\n",
+    "refs": {
+      "native": {
+        "status": "error",
+        "text": "42647840",
+        "error": {
+          "kind": "basic",
+          "code": 28,
+          "message": "Bad hex or binary",
+          "basicLine": 3,
+          "line": 3,
+          "filename": "dots.bas"
+        },
+        "exitCode": 1
+      },
+      "wasm": {
+        "status": "error",
+        "text": "21971040",
+        "error": {
+          "code": 28,
+          "message": "Bad hex or binary",
+          "basicLine": 3,
+          "kind": "basic",
+          "line": 3,
+          "filename": "dots.bas"
+        },
+        "exitCode": 1
+      }
+    }
+  },
+  {
+    "name": "member-close-braces-nested",
+    "source": "DIM a{0{1%}}\na.0.1%=7\nPRINT ;a.0{}.1%\n",
+    "refs": {
+      "native": {
+        "status": "completed",
+        "text": "7\r\n",
+        "exitCode": 0
+      },
+      "wasm": {
+        "status": "completed",
+        "text": "7\r\n",
+        "exitCode": 0
+      }
+    }
+  },
+  {
+    "name": "member-scalar-mixed-print",
+    "source": "DIM a{5}\na.5=7:a=2\nPRINT ;a.5;\":\";a .5\n",
+    "refs": {
+      "native": {
+        "status": "completed",
+        "text": "7:20.5\r\n",
+        "exitCode": 0
+      },
+      "wasm": {
+        "status": "completed",
+        "text": "7:20.5\r\n",
+        "exitCode": 0
+      }
+    }
+  },
+  {
+    "name": "member-double-index",
+    "source": "DIM a{(1) 0%}\na{(1)}.0%=7\nPRINT ;a{(1)}.0%\n",
+    "refs": {
+      "native": {
+        "status": "completed",
+        "text": "7\r\n",
+        "exitCode": 0
+      },
+      "wasm": {
+        "status": "completed",
+        "text": "7\r\n",
+        "exitCode": 0
+      }
+    }
+  }
+]

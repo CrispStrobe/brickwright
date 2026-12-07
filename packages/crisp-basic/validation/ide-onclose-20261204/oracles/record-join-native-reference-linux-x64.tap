@@ -1,0 +1,214 @@
+TAP version 13
+# Subtest: continued ELSE tail / BBCSDL native: two IFs across three records, a=0 c=0
+ok 1 - continued ELSE tail / BBCSDL native: two IFs across three records, a=0 c=0
+  ---
+  duration_ms: 624.341238
+  type: 'test'
+  ...
+# Subtest: continued ELSE tail / BBCSDL native: two IFs across three records, a=0 c=1
+ok 2 - continued ELSE tail / BBCSDL native: two IFs across three records, a=0 c=1
+  ---
+  duration_ms: 472.880072
+  type: 'test'
+  ...
+# Subtest: continued ELSE tail / BBCSDL native: two IFs across three records, a=1 c=0
+ok 3 - continued ELSE tail / BBCSDL native: two IFs across three records, a=1 c=0
+  ---
+  duration_ms: 594.047751
+  type: 'test'
+  ...
+# Subtest: continued ELSE tail / BBCSDL native: two IFs across three records, a=1 c=1
+ok 4 - continued ELSE tail / BBCSDL native: two IFs across three records, a=1 c=1
+  ---
+  duration_ms: 477.505374
+  type: 'test'
+  ...
+# Subtest: continued ELSE tail / BBCSDL native: a completed THEN clause skips every continued record
+ok 5 - continued ELSE tail / BBCSDL native: a completed THEN clause skips every continued record
+  ---
+  duration_ms: 536.214346
+  type: 'test'
+  ...
+# Subtest: continued ELSE tail / BBCSDL native: the continued clause keeps colon statements and its own ELSE
+ok 6 - continued ELSE tail / BBCSDL native: the continued clause keeps colon statements and its own ELSE
+  ---
+  duration_ms: 467.462173
+  type: 'test'
+  ...
+# Subtest: continued ELSE tail / BBCSDL native: a four-record selection inside FOR
+ok 7 - continued ELSE tail / BBCSDL native: a four-record selection inside FOR
+  ---
+  duration_ms: 769.391165
+  type: 'test'
+  ...
+# Subtest: continued ELSE tail / BBCSDL native: QUIT on the continued record
+ok 8 - continued ELSE tail / BBCSDL native: QUIT on the continued record
+  ---
+  duration_ms: 652.290314
+  type: 'test'
+  ...
+# Subtest: continued ELSE tail / BBCSDL native: ENDPROC on the continued record
+ok 9 - continued ELSE tail / BBCSDL native: ENDPROC on the continued record
+  ---
+  duration_ms: 550.315908
+  type: 'test'
+  ...
+# Subtest: continued ELSE tail / BBCSDL native: a continued ON ERROR handler selects by ERR and reports ERL
+ok 10 - continued ELSE tail / BBCSDL native: a continued ON ERROR handler selects by ERR and reports ERL
+  ---
+  duration_ms: 977.366447
+  type: 'test'
+  ...
+# Subtest: continued ELSE tail / BBCSDL native: an error on the continued record reports that record
+ok 11 - continued ELSE tail / BBCSDL native: an error on the continued record reports that record
+  ---
+  duration_ms: 693.840776
+  type: 'test'
+  ...
+# Subtest: continued ELSE tail / BBCSDL native: a continued ON ERROR LOCAL handler leaves REPEAT
+ok 12 - continued ELSE tail / BBCSDL native: a continued ON ERROR LOCAL handler leaves REPEAT
+  ---
+  duration_ms: 998.201263
+  type: 'test'
+  ...
+# Subtest: continued ELSE tail / BBCSDL native: a WHEN list joined after a comma, x=1
+ok 13 - continued ELSE tail / BBCSDL native: a WHEN list joined after a comma, x=1
+  ---
+  duration_ms: 418.657084
+  type: 'test'
+  ...
+# Subtest: continued ELSE tail / BBCSDL native: a WHEN list joined after a comma, x=2
+ok 14 - continued ELSE tail / BBCSDL native: a WHEN list joined after a comma, x=2
+  ---
+  duration_ms: 466.612643
+  type: 'test'
+  ...
+# Subtest: continued ELSE tail / BBCSDL native: a WHEN list joined after a comma, x=3
+ok 15 - continued ELSE tail / BBCSDL native: a WHEN list joined after a comma, x=3
+  ---
+  duration_ms: 455.618439
+  type: 'test'
+  ...
+# Subtest: continued ELSE tail / BBCSDL native: a WHEN list joined after a comma, x=4
+ok 16 - continued ELSE tail / BBCSDL native: a WHEN list joined after a comma, x=4
+  ---
+  duration_ms: 594.880817
+  type: 'test'
+  ...
+# Subtest: continued ELSE tail / BBCSDL native: a WHEN list across three records without a colon
+ok 17 - continued ELSE tail / BBCSDL native: a WHEN list across three records without a colon
+  ---
+  duration_ms: 589.125293
+  type: 'test'
+  ...
+# Subtest: continued ELSE tail / BBCSDL native: TouchIDE 646 shape: a join inside FN arguments, then AND NOT
+ok 18 - continued ELSE tail / BBCSDL native: TouchIDE 646 shape: a join inside FN arguments, then AND NOT
+  ---
+  duration_ms: 890.141556
+  type: 'test'
+  ...
+# Subtest: continued ELSE tail / BBCSDL native: a joined string WHEN list
+ok 19 - continued ELSE tail / BBCSDL native: a joined string WHEN list
+  ---
+  duration_ms: 763.931391
+  type: 'test'
+  ...
+# Subtest: continued ELSE tail / BBCSDL native: an error in the joined WHEN record reports that record
+ok 20 - continued ELSE tail / BBCSDL native: an error in the joined WHEN record reports that record
+  ---
+  duration_ms: 1277.443937
+  type: 'test'
+  ...
+# Subtest: continued ELSE tail / BBCSDL native: after a match the joined rest of the list is still evaluated
+ok 21 - continued ELSE tail / BBCSDL native: after a match the joined rest of the list is still evaluated
+  ---
+  duration_ms: 816.591204
+  type: 'test'
+  ...
+# Subtest: continued ELSE tail / BBCSDL native: single record: the rest of a matched list is evaluated
+ok 22 - continued ELSE tail / BBCSDL native: single record: the rest of a matched list is evaluated
+  ---
+  duration_ms: 2655.799694
+  type: 'test'
+  ...
+# Subtest: continued ELSE tail / BBCSDL native: the rest of a matched string list is evaluated but never compared
+ok 23 - continued ELSE tail / BBCSDL native: the rest of a matched string list is evaluated but never compared
+  ---
+  duration_ms: 2537.445794
+  type: 'test'
+  ...
+# Subtest: continued ELSE tail / BBCSDL native: an error in the rest of a matched list is raised
+ok 24 - continued ELSE tail / BBCSDL native: an error in the rest of a matched list is raised
+  ---
+  duration_ms: 2243.82544
+  type: 'test'
+  ...
+# Subtest: continued ELSE tail / BBCSDL native: an unjoined WHEN error reports the CASE line
+ok 25 - continued ELSE tail / BBCSDL native: an unjoined WHEN error reports the CASE line
+  ---
+  duration_ms: 1280.685304
+  type: 'test'
+  ...
+# Subtest: continued ELSE tail / BBCSDL native: an unmatched list evaluates every item
+ok 26 - continued ELSE tail / BBCSDL native: an unmatched list evaluates every item
+  ---
+  duration_ms: 2258.813334
+  type: 'test'
+  ...
+# Subtest: continued ELSE tail boundary / BBCSDL native: THEN ending the final record opens a block IF
+ok 27 - continued ELSE tail boundary / BBCSDL native: THEN ending the final record opens a block IF
+  ---
+  duration_ms: 64.329204
+  type: 'test'
+  ...
+# Subtest: continued ELSE tail boundary / BBCSDL native: GOSUB in a continued clause
+ok 28 - continued ELSE tail boundary / BBCSDL native: GOSUB in a continued clause
+  ---
+  duration_ms: 46.912166
+  type: 'test'
+  ...
+# Subtest: continued ELSE tail boundary / BBCSDL native: a join after a body: the reference ELSE scan never reaches the next record
+ok 29 - continued ELSE tail boundary / BBCSDL native: a join after a body: the reference ELSE scan never reaches the next record
+  ---
+  duration_ms: 59.124133
+  type: 'test'
+  ...
+# Subtest: continued ELSE tail boundary / BBCSDL native: a WHEN body continued after its colon
+ok 30 - continued ELSE tail boundary / BBCSDL native: a WHEN body continued after its colon
+  ---
+  duration_ms: 98.906148
+  type: 'test'
+  ...
+# Subtest: continued ELSE tail boundary / BBCSDL native: a computed GOTO into a continued record joins forward in the reference
+ok 31 - continued ELSE tail boundary / BBCSDL native: a computed GOTO into a continued record joins forward in the reference
+  ---
+  duration_ms: 102.254628
+  type: 'test'
+  ...
+# Subtest: continued ELSE tail boundary / BBCSDL native: a static GOTO into a continued record joins forward in the reference
+ok 32 - continued ELSE tail boundary / BBCSDL native: a static GOTO into a continued record joins forward in the reference
+  ---
+  duration_ms: 64.622398
+  type: 'test'
+  ...
+# Subtest: joined record entry / BBCSDL native: a static GOTO into a joined WHEN record
+ok 33 - joined record entry / BBCSDL native: a static GOTO into a joined WHEN record
+  ---
+  duration_ms: 69.885453
+  type: 'test'
+  ...
+# Subtest: joined record entry / BBCSDL native: a computed GOTO into a joined WHEN record
+ok 34 - joined record entry / BBCSDL native: a computed GOTO into a joined WHEN record
+  ---
+  duration_ms: 69.984341
+  type: 'test'
+  ...
+1..34
+# tests 34
+# suites 0
+# pass 34
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 26156.996289

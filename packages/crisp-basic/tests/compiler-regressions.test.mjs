@@ -264,10 +264,8 @@ const refusals = [
         message: /PROC.*return/
     },
     ...[
-        ['EVAL', 'PRINT EVAL("1+1")'],
-        ['inline assembler', '[ OPT 0 ]'],
-        ['indirection', 'PRINT ?0'],
-        ['raw memory DIM', 'DIM memory% 16'],
+        ['USR', 'PRINT USR(1)'],
+        ['inline assembler outside the OPT/NOP subset', '[ OPT 0 : ADD R0,R0,R0 : ]'],
         ['dynamic variables', 'PRINT a%()'],
         ['OS calls', 'SYS "anything"'],
         ['OS commands', '*CAT']
@@ -276,12 +274,24 @@ const refusals = [
         source: `10 REM regression\n200 ${statement}\n`,
         line: 2,
         basicLine: 200
+    })),
+    // Raw memory is admitted only in hosted memory profile 1.
+    ...[
+        ['indirection', 'PRINT ?0'],
+        ['raw memory DIM', 'DIM memory% 16']
+    ].map(([name, statement]) => ({
+        name: `${name} outside hosted memory profile 1`,
+        source: `10 REM regression\n200 ${statement}\n`,
+        options: {target: 'wasm32-wasi'},
+        line: 2,
+        basicLine: 200,
+        message: /hosted memory profile 1/
     }))
 ];
 for (const fixture of refusals) {
     test(`compiler source refusal: ${fixture.name}`, () => {
         assert.throws(
-            () => compileSource(fixture.source, {filename: 'regression.bas'}),
+            () => compileSource(fixture.source, {filename: 'regression.bas', ...fixture.options}),
             (error) => {
                 assert.ok(error instanceof CompileError);
                 assert.equal(error.filename, 'regression.bas');
@@ -362,6 +372,6 @@ __attribute__((constructor)) static void initialize(void){atexit(report);}
 registerCompilerNumericErrors({
     name: 'native',
     createSession: () => createNativeSession(nativeOptions()),
-    saturatingIntegerConversions: target.name === 'linux-arm64',
+    saturatingIntegerConversions: target.architecture === 'arm64',
     armv7Native: target.name === 'linux-armv7'
 });

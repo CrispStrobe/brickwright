@@ -60,7 +60,7 @@ runner. A failed launch is a host error with the existing bounded lifecycle.
 Cross builds require an explicit `CC`; the builder will not guess a compiler.
 They write into `.build/targets/TARGET/` so they cannot overwrite the direct
 host's `.build/crispbasic-native`. Generated object/source workspaces are
-separate for every target. The default target follows the Linux build host;
+separate for every target. The default target follows the build host (Linux, or `macos-arm64` on Apple silicon);
 `arm` selects the ARMv7 hard-float port, not ARMv6.
 
 For AArch64 substitute the following values:

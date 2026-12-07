@@ -128,3 +128,88 @@ for (const [name, source, expected] of [
     assert.equal(result.status, 0, result.stderr.toString());
     assert.equal(result.text, expected);
 });
+
+// Authored token vectors, independent of both source preparation and the
+// detokenizer. The full SDL native loader is the binary-format reference.
+function tokenRecords(records) {
+    return Buffer.concat([...records.map(([number, body]) => Buffer.concat([
+        Buffer.from([body.length + 4, number & 255, number >> 8]), body, Buffer.from([13])
+    ])), Buffer.from([0, 255, 255])]);
+}
+const tokenBody = (...parts) => Buffer.concat(parts.map(part =>
+    typeof part === 'string' ? Buffer.from(part, 'ascii') : Buffer.from(part)));
+
+async function directTokenizedFixture(t, bytes) {
+    const f = await fixture(t);
+    const filename = join(f.child, 'source with spaces.bbc');
+    await writeFile(filename, bytes);
+    const processEnv = {...process.env,
+        ...(target.platform === 'linux' ? {SDL_VIDEODRIVER: process.env.SDL_VIDEODRIVER || 'offscreen'} : {}),
+        SDL_RENDER_DRIVER: process.env.SDL_RENDER_DRIVER || 'software',
+        SDL_AUDIODRIVER: process.env.SDL_AUDIODRIVER || 'dummy',
+        CRISP_BASIC_VDU_STDOUT: '1', LD_LIBRARY_PATH: pack,
+        CRISP_BASIC_SDL_RUNTIME_PACK: pack, CRISP_BASIC_TARGET: target.name,
+        ...(runner ? {CRISP_BASIC_SDL_RUNNER: JSON.stringify(runner)} : {}),
+        CRISP_BASIC_SOURCE: join(f.directory, 'must-not-be-loaded.bas')};
+    const run = () => {
+        const result = spawnSync(process.execPath,
+            [join(root, 'scripts/run-sdl-native.mjs'), filename, 'argument with spaces'], {
+                cwd: f.caller, timeout: 30000, maxBuffer: 1 << 20, env: processEnv
+            });
+        assert.ifError(result.error);
+        assert.equal(result.signal, null, result.stderr?.toString());
+        return result;
+    };
+    return {...f, filename, run};
+}
+
+test('direct full SDL preserves tokenized UTF-8/C1/Latin-1 bytes, original resources and caller cwd', async t => {
+    // UTF-8 é and an em dash, followed by literal Latin-1/C1 bytes. Decoding
+    // these as UTF-8, filtering C1, or Latin-1-to-UTF-8 conversion changes the
+    // independent byte oracle. The previous runner refused these quoted C1
+    // bytes before execution.
+    const literal = [0xC3, 0xA9, 0xE2, 0x80, 0x94, 0xE9, 0x80, 0x9F];
+    const bytes = tokenRecords([
+        [10, tokenBody([0xF1], ' "', literal, '"')],
+        [20, tokenBody('f%=', [0x8E], '(@dir$+"resource.bin")')],
+        [30, tokenBody([0xF1], ' ', [0x9A], '#f%')],
+        [40, tokenBody([0xD9], '#f%')],
+        [50, tokenBody('f%=', [0xAE], '("caller-data.bin")')],
+        [60, tokenBody([0xD5], '#f%,82')],
+        [70, tokenBody([0xD9], '#f%')],
+        [80, tokenBody([0x06], ' 7')]
+    ]);
+    const f = await directTokenizedFixture(t, bytes);
+    await writeFile(join(f.child, 'resource.bin'), Buffer.from([81]));
+    const expected = Buffer.concat([Buffer.from(literal), Buffer.from('\r\n        81\r\n')]);
+    const reference = execute(undefined, f.filename, f.caller);
+    assert.equal(reference.status, 7, reference.stderr.toString());
+    assert.deepEqual(reference.stdout, expected);
+    const result = f.run();
+    assert.equal(result.status, 7, result.stderr.toString());
+    assert.deepEqual(result.stdout, expected);
+    assert.equal(result.stderr.length, 0);
+    assert.deepEqual(await readFile(join(f.caller, 'caller-data.bin')), Buffer.from([82]));
+    assert.equal(existsSync(join(f.child, 'caller-data.bin')), false);
+    assert.deepEqual(await readFile(f.filename), bytes);
+});
+
+for (const errorLine of [0, 400]) {
+    test(`direct full SDL retains original tokenized error record ${errorLine} and caught-END lifetime`, async t => {
+        const bytes = tokenRecords([
+            [errorLine === 0 ? 0 : 10, tokenBody([0xEE], ' ', [0x85], ' ', [0xF1], ' ',
+                [0x9F], ';",";', [0x9E], ':', [0xE0])],
+            [errorLine, tokenBody([0x85], ' 123,"expected"')]
+        ]);
+        const f = await directTokenizedFixture(t, bytes);
+        const expected = `       123,${errorLine}\r\n`;
+        const reference = execute(undefined, f.filename, f.caller);
+        assert.equal(reference.status, 0, reference.stderr.toString());
+        assert.equal(reference.text, expected);
+        const result = f.run();
+        assert.equal(result.status, 0, result.stderr.toString());
+        assert.equal(result.stdout.toString('ascii'), expected);
+        assert.equal(result.stderr.length, 0);
+        assert.deepEqual(await readFile(f.filename), bytes);
+    });
+}

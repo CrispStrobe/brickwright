@@ -23,3 +23,13 @@ export function subscribeProjectStop (runtime, callback) {
         (runtime.removeListener || runtime.off)?.call(runtime, 'PROJECT_STOP_ALL', subscription.notifyProjectStop);
     };
 }
+
+/**
+ * A different machine or example is taking over the workspace (Code device
+ * switch, Code or Circuit example load). A session the Controller owns for the
+ * previous machine (CHIP-8, ACE KIM, a standalone terminal) ends with it.
+ */
+export const MACHINE_CHANGE_EVENT = 'bw-machine-change';
+export function announceMachineChange () {
+    if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(MACHINE_CHANGE_EVENT));
+}

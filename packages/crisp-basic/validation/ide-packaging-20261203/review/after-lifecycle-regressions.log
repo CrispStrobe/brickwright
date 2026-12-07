@@ -1,0 +1,12 @@
+✔ exited leader with descendant-held pipes times out and its group is cleaned up (404.849608ms)
+✔ cleanup kills a TERM-resistant descendant after leader and output streams close (312.164107ms)
+✔ cleanup stops a TERM-resistant separate runtime group by discovering owned ancestry before cleanup (285.876736ms)
+✔ cleanup stops a TERM-resistant separate runtime group after explicit verified registration (289.030743ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1576.709936

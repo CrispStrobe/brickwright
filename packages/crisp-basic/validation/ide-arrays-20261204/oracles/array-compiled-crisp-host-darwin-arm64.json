@@ -1,0 +1,214 @@
+{
+ "host": {
+  "platform": "darwin",
+  "arch": "arm64"
+ },
+ "cc": "cc",
+ "sanitize": "-fsanitize=undefined",
+ "defines": [
+  "-DCB_MEMORY_PAGE_OFFSET=UINT64_C(0x11300)",
+  "-DCB_MEMORY_MAXIMUM_RAM=UINT64_C(0x2011300)"
+ ],
+ "results": [
+  {
+   "id": "alias-two-names",
+   "source": "DIM a%(3) : a%() = 1, 2, 3, 4 : PROCq\nEND\nDEF PROCq : LOCAL b%() : PTR(b%()) = PTR(a%()) : PRINT b%(2), DIM(b%(), 1), PTR(b%()) = PTR(a%())\nb%(2) = 9 : PRINT a%(2) : a%(0) = 7 : PRINT b%(0), SUM(b%()) : ENDPROC\n",
+   "exitCode": 0,
+   "output": "         3         3        -1\n         9\n         7        22\n"
+  },
+  {
+   "id": "alias-strings",
+   "source": "PROCm\nEND\nDEF PROCm\nDIM a$(2) : a$() = \"x\", \"y\", \"z\" : LOCAL b$() : PTR(b$()) = PTR(a$())\nb$(1) += \"!\" : PRINT a$(1), b$(2) : a$(2) = \"long string\" : PRINT b$(2), LEN(b$(2))\np%% = PTR(b$())\nq%% = p%% + 5 : PRINT ?p%%, p%%!1, q%%!12\nENDPROC\n",
+   "exitCode": 0,
+   "output": "y!        z\nlong string                 11\n         1         3         2\n"
+  },
+  {
+   "id": "alias-real-2d",
+   "source": "PROCm\nEND\nDEF PROCm\nDIM a(2, 3) : a(1, 2) = 1.5 : a(2, 3) = -1/3 : LOCAL b() : PTR(b()) = PTR(a())\nPRINT b(1, 2), b(2, 3), DIM(b()), DIM(b(), 1), DIM(b(), 2)\np%% = PTR(b()) : PRINT ?p%%, p%%!1, p%%!5\nENDPROC\n",
+   "exitCode": 0,
+   "output": "       1.5-0.333333333                 2         2         3\n         2         3         4\n"
+  },
+  {
+   "id": "ptr-markers",
+   "source": "ON ERROR PRINT \"error \";ERR;\" \";REPORT$;\" at \";ERL : END\nPROCq\nEND\nDEF PROCq : LOCAL a%() : PRINT PTR(a%()) : PTR(a%()) = 0 : PRINT PTR(a%())\nDIM a%(2) : PRINT PTR(a%()) > 1 : ENDPROC\n",
+   "exitCode": 0,
+   "output": "         1\n         0\n        -1\n"
+  },
+  {
+   "id": "ptr-unknown-read",
+   "source": "ON ERROR PRINT \"error \";ERR;\" \";REPORT$;\" at \";ERL : END\nPRINT PTR(n%())\n",
+   "exitCode": 0,
+   "output": "error 26 No such variable at 2\n"
+  },
+  {
+   "id": "ptr-unknown-assign",
+   "source": "ON ERROR PRINT \"error \";ERR;\" \";REPORT$;\" at \";ERL : END\nPTR(n%()) = 0 : PRINT \"assigned\"\n",
+   "exitCode": 0,
+   "output": "error 26 No such variable at 2\n"
+  },
+  {
+   "id": "repoint-null-dim",
+   "source": "ON ERROR PRINT \"error \";ERR;\" \";REPORT$;\" at \";ERL : END\nDIM a%(2) : a%() = 5 : PTR(a%()) = 0 : DIM a%(4) : PRINT DIM(a%(), 1), SUM(a%())\nPTR(a%()) = 0 : PRINT a%(1)\n",
+   "exitCode": 0,
+   "output": "         4         0\nerror 14 Bad use of array at 3\n"
+  },
+  {
+   "id": "repoint-null-dim-same",
+   "source": "ON ERROR PRINT \"error \";ERR;\" \";REPORT$;\" at \";ERL : END\nDIM a%(2) : a%() = 5 : p%% = PTR(a%()) : DIM a%(2) : PRINT SUM(a%()), PTR(a%()) = p%%\nDIM a%(3)\n",
+   "exitCode": 0,
+   "output": "        15        -1\nerror 10 Bad DIM statement at 3\n"
+  },
+  {
+   "id": "dlglib-488-idiom",
+   "source": "DIM blk%% 16 : ]blk%% = 0\nPROCtabs(3, 10) : PROCshow : PROCtabs(3, 20) : PROCshow\nEND\nDEF PROCtabs(N%, w%) : LOCAL col%(), I%\nPTR(col%()) = ]blk%% : DIM col%(N%-1) : col%() = 0 : ]blk%% = PTR(col%())\nFOR I% = 0 TO N%-1 : col%(I%) = w% * (I% + 1) : NEXT : ENDPROC\nDEF PROCshow : LOCAL c%() : PTR(c%()) = ]blk%% : PRINT DIM(c%(), 1), c%(0), c%(1), c%(2) : ENDPROC\n",
+   "exitCode": 0,
+   "output": "         2        10        20        30\n         2        20        40        60\n"
+  },
+  {
+   "id": "dlglib-setlistboxarray",
+   "source": "DIM lb{array%%, num%, sel%%, cols%%}\nDIM style$(3) : style$() = \"a\", \"bb\", \"c\" + CHR$9 + \"d\", \"e\"\nPROCset(style$(), 3) : PROCshow : style$(1) = \"changed\" : PROCset(style$(), 3) : PROCshow\nPROCselect(2) : PROCselect(3) : PROCshow\nEND\nDEF PROCset(RETURN a%%, N%) : LOCAL a$(), I% : PRIVATE t$(), s&()\nPRINT a%% = PTR(style$())\nPTR(a$()) = a%% : PTR(t$()) = lb.array%%\nDIM t$(DIM(a$(), 1)) : t$() = \"\"\nFOR I% = 0 TO N% : t$(I%) = \"[\" + a$(I%) + \"]\" : NEXT : lb.array%% = PTR(t$()) : lb.num% = N%\nPTR(s&()) = lb.sel%% : DIM s&(DIM(a$(), 1)) : s&() = 0 : lb.sel%% = PTR(s&()) : ENDPROC\nDEF PROCselect(S%) : LOCAL s&() : PTR(s&()) = lb.sel%% : s&(S%) = 1 : ENDPROC\nDEF PROCshow : LOCAL a$(), s&(), I% : IF lb.array%% THEN PTR(a$()) = lb.array%%\nIF lb.sel%% THEN PTR(s&()) = lb.sel%%\nFOR I% = 0 TO lb.num% : PRINT a$(I%); s&(I%); \" \"; : NEXT : PRINT : ENDPROC\n",
+   "exitCode": 0,
+   "output": "        -1\n[a]0 [bb]0 [c\td]0 [e]0 \n        -1\n[a]0 [changed]0 [c\td]0 [e]0 \n[a]0 [changed]0 [c\td]1 [e]1 \n"
+  },
+  {
+   "id": "return-scalar-array",
+   "source": "DIM a%(2), b%(5) : a%() = 1, 2, 3 : b%() = 9\nPROCp(a%()) : PRINT DIM(a%(), 1), a%(0)\nPROCq(a%(), PTR(b%())) : PRINT DIM(a%(), 1), a%(0), PTR(a%()) = PTR(b%())\nEND\nDEF PROCp(RETURN p%%) : PRINT p%% <> 0 : ENDPROC\nDEF PROCq(RETURN p%%, q%%) : p%% = q%% : ENDPROC\n",
+   "exitCode": 0,
+   "output": "        -1\n         2         1\n         5         9        -1\n"
+  },
+  {
+   "id": "param-repoint",
+   "source": "DIM a%(2), b%(4) : a%() = 1 : b%() = 2 : p%% = PTR(b%())\nPROCplain(a%()) : PRINT DIM(a%(), 1), a%(0)\nPROCret(a%()) : PRINT DIM(a%(), 1), a%(0), PTR(a%()) = p%%\nEND\nDEF PROCplain(x%()) : PTR(x%()) = p%% : PRINT DIM(x%(), 1) : x%(0) = 8 : ENDPROC\nDEF PROCret(RETURN x%()) : PTR(x%()) = p%% : x%(1) = 6 : ENDPROC\n",
+   "exitCode": 0,
+   "output": "         4\n         2         1\n         4         8        -1\n"
+  },
+  {
+   "id": "param-alias-write",
+   "source": "DIM a$(1) : a$() = \"p\", \"q\" : PROCw(a$()) : PRINT a$(0), a$(1)\nEND\nDEF PROCw(x$()) : LOCAL y$() : PTR(y$()) = PTR(x$()) : y$(0) = \"w\" : x$(1) += y$(0) : ENDPROC\n",
+   "exitCode": 0,
+   "output": "w         qw\n"
+  },
+  {
+   "id": "raw-descriptor",
+   "source": "PROCm\nEND\nDEF PROCm\nDIM blk%% 64 : ?blk%% = 1 : blk%%!1 = 5 : blk%%!5 = 11 : blk%%!9 = 22\nLOCAL a%() : PTR(a%()) = blk%%\nPRINT DIM(a%(), 1), a%(0), a%(1), SUM(a%())\na%(4) = 44 : PRINT blk%%!21\nblk%%!13 = 33 : PRINT a%(2)\nENDPROC\n",
+   "exitCode": 0,
+   "output": "         4        11        22        33\n        44\n        33\n"
+  },
+  {
+   "id": "raw-descriptor-2d",
+   "source": "PROCm\nEND\nDEF PROCm\nDIM blk%% 64 : ?blk%% = 2 : blk%%!1 = 2 : blk%%!5 = 3 : ?(blk%%+9) = 1 : ?(blk%%+14) = 7\nLOCAL a&() : PTR(a&()) = blk%%\nPRINT DIM(a&()), DIM(a&(), 2), a&(0, 0), a&(1, 2)\na&(1, 1) = 9 : PRINT ?(blk%%+13)\nENDPROC\n",
+   "exitCode": 0,
+   "output": "         2         2         1         7\n         9\n"
+  },
+  {
+   "id": "outlives-local",
+   "source": "p%% = FNmake : PROCuse\nEND\nDEF PROCuse : LOCAL b%() : PTR(b%()) = p%% : PRINT DIM(b%(), 1), b%(1), b%(3) : ENDPROC\nDEF FNmake : LOCAL a%() : PTR(a%()) = 0 : DIM a%(3) : a%() = 4, 5, 6, 7 : = PTR(a%())\n",
+   "exitCode": 0,
+   "output": "         3         5         7\n"
+  },
+  {
+   "id": "outlives-local-strings",
+   "source": "p%% = FNmake : PROCuse\nEND\nDEF PROCuse : LOCAL b$() : PTR(b$()) = p%% : PRINT b$(0), b$(1), LEN(b$(2)) : ENDPROC\nDEF FNmake : LOCAL a$() : PTR(a$()) = 0 : DIM a$(2) : a$() = \"one\", \"two\", \"\" : = PTR(a$())\n",
+   "exitCode": 0,
+   "output": "one       two                0\n"
+  },
+  {
+   "id": "slot-address",
+   "source": "PRINT !^a$() : DIM a$(3) : PRINT !^a$() <> 0, ]^a$() = PTR(a$())\nN% = 0 : IF !^a$() N% = DIM(a$(), 1) + 1\nPRINT N%, ^a$() = ^a$()\nPROCs(a$()) : PRINT N%\nEND\nDEF PROCs(b$()) : N% = 0 : IF !^b$() N% = DIM(b$(), 1) + 10\nENDPROC\n",
+   "exitCode": 0,
+   "output": "         0\n        -1        -1\n         4        -1\n        13\n"
+  },
+  {
+   "id": "slot-follows-repoint",
+   "source": "DIM a%(1), b%(2) : s%% = ^a%() : PRINT ]s%% = PTR(a%())\nPTR(a%()) = PTR(b%()) : PRINT ]s%% = PTR(b%())\nPTR(a%()) = 0 : PRINT ]s%%\n",
+   "exitCode": 0,
+   "output": "        -1\n        -1\n         0\n"
+  },
+  {
+   "id": "self-and-swap",
+   "source": "DIM a%(2), b%(3) : a%() = 1, 2, 3 : b%() = 4 : PTR(a%()) = PTR(a%()) : PRINT SUM(a%())\nPROCm\nEND\nDEF PROCm : LOCAL c%() : PTR(c%()) = PTR(a%()) : SWAP a%(), b%() : PRINT DIM(a%(), 1), DIM(c%(), 1), c%(2)\nc%(2) = 30 : PRINT b%(2), PTR(c%()) = PTR(b%()) : ENDPROC\n",
+   "exitCode": 0,
+   "output": "         6\n         3         2         3\n        30        -1\n"
+  },
+  {
+   "id": "fn-return-scalar",
+   "source": "DIM a$(1), b$(4) : a$() = \"a\", \"b\" : b$() = \"q\"\nn% = FNlen(a$(), PTR(b$())) : PRINT n%, DIM(a$(), 1), a$(4)\nEND\nDEF FNlen(RETURN p%%, q%%) : LOCAL t$() : PTR(t$()) = p%% : p%% = q%% : = DIM(t$(), 1) + LEN(t$(1))\n",
+   "exitCode": 0,
+   "output": "         2         4q\n"
+  },
+  {
+   "id": "repoint-in-loop",
+   "source": "DIM a%(1), b%(1), c%(1) : a%() = 1 : b%() = 2 : c%() = 3 : DIM p%%(2) : p%%() = PTR(a%()), PTR(b%()), PTR(c%())\nPROCm\nEND\nDEF PROCm : LOCAL x%(), i% : FOR i% = 0 TO 2 : PTR(x%()) = p%%(i%) : x%(1) += 10 * i% : PRINT x%(0), x%(1) : NEXT\nPRINT c%(1) : ENDPROC\n",
+   "exitCode": 0,
+   "output": "         1         1\n         2        12\n         3        23\n        23\n"
+  },
+  {
+   "id": "return-scalar-local-marker",
+   "source": "ON ERROR PRINT \"error \";ERR;\" \";REPORT$;\" at \";ERL : END\nPROCm\nEND\nDEF PROCm : LOCAL a%() : PROCp(a%()) : ENDPROC\nDEF PROCp(RETURN p%%) : PRINT p%% : ENDPROC\n",
+   "exitCode": 0,
+   "output": "error 14 Bad use of array at 4\n"
+  },
+  {
+   "id": "return-scalar-int32",
+   "source": "ON ERROR PRINT \"error \";ERR;\" \";REPORT$;\" at \";ERL : END\nDIM a%(2) : PROCp(a%())\nEND\nDEF PROCp(RETURN p%) : PRINT \"in\" : ENDPROC\n",
+   "exitCode": 0,
+   "output": "error 20 Number too big at 2\n"
+  },
+  {
+   "id": "return-scalar-string",
+   "source": "ON ERROR PRINT \"error \";ERR;\" \";REPORT$;\" at \";ERL : END\nDIM a%(2) : PROCp(a%())\nEND\nDEF PROCp(RETURN p$) : PRINT \"in\" : ENDPROC\n",
+   "exitCode": 0,
+   "output": "error 6 Type mismatch at 2\n"
+  },
+  {
+   "id": "null-access",
+   "source": "ON ERROR PRINT \"error \";ERR;\" \";REPORT$;\" at \";ERL : END\nDIM a%(2) : PTR(a%()) = 0\nPRINT a%(1)\n",
+   "exitCode": 0,
+   "output": "error 14 Bad use of array at 3\n"
+  },
+  {
+   "id": "redim-bad-shape",
+   "source": "ON ERROR PRINT \"error \";ERR;\" \";REPORT$;\" at \";ERL : END\nDIM a%(2) : PROCm\nEND\nDEF PROCm : LOCAL b%() : PTR(b%()) = PTR(a%()) : DIM b%(2) : PRINT \"same\"\nDIM b%(3)\nENDPROC\n",
+   "exitCode": 0,
+   "output": "same\nerror 10 Bad DIM statement at 5\n"
+  },
+  {
+   "id": "ptr-numeric-type",
+   "source": "ON ERROR PRINT \"error \";ERR;\" \";REPORT$;\" at \";ERL : END\nPROCm\nEND\nDEF PROCm : LOCAL a%() : PTR(a%()) = \"x\" : ENDPROC\n",
+   "exitCode": 0,
+   "output": "error 6 Type mismatch at 4\n"
+  },
+  {
+   "id": "dlglib-1161-view",
+   "source": "DIM blk%% 64, a$(2), s&(2) : a$() = \"x\", \"y\", \"z\" : s&(1) = 1\nDIM lb{array%%, sel%%}\nPROC_setptr(lb{}, blk%%) : lb.array%% = PTR(a$()) : lb.sel%% = PTR(s&())\nPROClist(blk%%) : PRINT a$(2), s&(2)\nEND\nDEF PROClist(p%%) : LOCAL lb{}, a$(), s&() : DIM lb{array%%, sel%%}, a$(0), s&(0) : PROC_setptr(lb{}, p%%)\nIF lb.array%% THEN PTR(a$()) = lb.array%%\nIF lb.sel%% THEN PTR(s&()) = lb.sel%%\nPRINT a$(1), s&(1), DIM(a$(), 1) : a$(2) = \"w\" : s&(2) = 3 : ENDPROC\nDEF PROC_setptr(RETURN d{},p%%) : PTR(d{}) = p%% : ENDPROC\n",
+   "exitCode": 0,
+   "output": "y                  1         2\nw                  3\n"
+  },
+  {
+   "id": "reinterpret-type",
+   "source": "PROCm\nEND\nDEF PROCm\nDIM a%(3) : LOCAL b&() : PTR(b&()) = PTR(a%()) : PRINT b&(0)\nENDPROC\n",
+   "exitCode": 1,
+   "output": "",
+   "stderr": "BASIC line 4: unsupported-memory-access: PTR() = names another array's descriptor with a different element type (address &106011303)\n"
+  },
+  {
+   "id": "scalar-image",
+   "source": "PROCm\nEND\nDEF PROCm\nx% = 5 : y% = 7 : LOCAL a%() : PTR(a%()) = ^x% : PRINT \"ok\"\nENDPROC\n",
+   "exitCode": 1,
+   "output": "",
+   "stderr": "BASIC line 4: unsupported-memory-access: PTR() = names bytes that overlap a compiled variable's image (address &107911303)\n"
+  },
+  {
+   "id": "slot-write",
+   "source": "DIM a%(3), b%(5) : b%() = 6 : ]^a%() = PTR(b%()) : PRINT DIM(a%(), 1), a%(5), PTR(a%()) = PTR(b%())\n!^a%() = 0 : DIM a%(1) : PRINT DIM(a%(), 1), a%(0), DIM(b%(), 1)\n",
+   "exitCode": 0,
+   "output": "         5         6        -1\n         1         0         5\n"
+  },
+  {
+   "id": "stringlib-split-idiom",
+   "source": "PROCs(a$(), 3) : PRINT DIM(a$(), 1) : PROCs(a$(), 2) : PRINT DIM(a$(), 1) : PROCs(a$(), 6) : PRINT DIM(a$(), 1)\nEND\nDEF PROCs(RETURN a$(), I%) : LOCAL N% : IF !^a$() N% = DIM(a$(), 1) + 1\nIF N% < I% THEN\nIF N% a$() = \"\"\n!^a$() = 0\nDIM a$(I%-1)\nENDIF\na$(0) = STR$ I% : ENDPROC\n",
+   "exitCode": 0,
+   "output": "         2\n         2\n         5\n"
+  }
+ ]
+}

@@ -40,6 +40,10 @@ export const ACK_PLATFORMS = Object.freeze({
     cpm: {device: 'z80', cpu: 'i8080', abi: 'cpm', label: 'CP/M (8080)', format: 'com', execution: 'Native .COM'},
     msdos86: {device: 'i8086', cpu: 'i8086', abi: 'dos', label: 'DOS 8086', format: 'com', execution: 'Native .COM'},
     z80bench: {device: 'z80', cpu: 'i8080', abi: 'z80bench', label: 'Z80 bench ROM', format: 'bin', execution: 'Native ROM'},
+    eater65c02: {device: 'eater6502', label: 'Eater 65C02 VIA console', format: 'rom',
+        maxBytes: 0x8000, execution: '65C02 ROM · VIA serial', languages: ['c', 'pascal'], requiresMachine: true},
+    z80native: {device: 'z80', cpu: 'z80', label: 'Z80 bench ROM (Z80)', format: 'bin',
+        maxBytes: 0x8000, execution: 'Native Z80 ROM', languages: ['c', 'pascal', 'modula2']},
     ...Object.fromEntries(emTargets.map(platform => [platform, {
         device: null, label: `${platform.toUpperCase()} console`, format: 'out', maxBytes: ACK_EM_MAX_IMAGE_BYTES,
         execution: 'ACK EM interpreter with floating point',
@@ -48,8 +52,10 @@ export const ACK_PLATFORMS = Object.freeze({
     }])),
     emvm: {device: null, label: 'EMVM console', format: 'out', maxBytes: EMVM_MAX_IMAGE_BYTES,
         execution: 'EMVM · 16-bit integer bytecode console', languages: ['c', 'pascal', 'modula2', 'basic']},
-    linux68k: {device: null, label: 'Linux 68K console', format: 'elf', compilerSuffix: 'exe',
+    linux68k: {device: null, linuxCpu: 68040, label: 'Linux 68K console', format: 'elf', compilerSuffix: 'exe',
         maxBytes: 1024 * 1024, execution: 'Musashi · Linux ELF console'},
+    linux68000: {device: null, linuxCpu: 68000, label: 'Linux Motorola 68000 console', format: 'elf', compilerSuffix: 'exe',
+        maxBytes: 1024 * 1024, execution: 'Musashi · Linux ELF console', languages: ['c', 'pascal', 'modula2']},
     msdos386: {device: 'i80386', label: 'FreeDOS 386 (DPMI)', format: 'exe', execution: 'DPMI .EXE', guest: true},
     pc86: {device: 'i8086', label: 'PC/XT boot floppy', format: 'img', execution: 'Bootable floppy'},
     pdpv7: {device: PDP11_DEVICE, label: PDP11_LABEL, format: 'out', maxBytes: PDP11_PROGRAM_MAX_BYTES,
@@ -58,8 +64,8 @@ export const ACK_PLATFORMS = Object.freeze({
         execution: 'Standard 8052 UART console', requiresMachine: true, languages: ['c', 'pascal', 'modula2', 'basic']},
     stc12: stcPlatform('stc12c5a60s2', 'STC12C5A60S2 (limited RAM)', 60 * 1024, ['c', 'pascal']),
     stc15: stcPlatform('stc15f2k60s2', 'STC15F2K60S2 (limited RAM)', 60 * 1024),
-    stc15w: stcPlatform('stc15w408as', 'STC15W408AS (compact C)', 8185, ['c']),
-    stc89: stcPlatform('stc89c52rc', 'STC89C52RC (compact C)', 8192, ['c'])
+    stc15w: stcPlatform('stc15w408as', 'STC15W408AS (compact)', 8185, ['c', 'pascal']),
+    stc89: stcPlatform('stc89c52rc', 'STC89C52RC (compact)', 8192, ['c', 'pascal'])
 });
 
 // The Fortran DOS386 route's label qualifies what the route can do rather than
@@ -68,6 +74,24 @@ export const ACK_PLATFORMS = Object.freeze({
 const FORTRAN_DOS386_LABEL = Object.freeze({en: 'FreeDOS 386 (integer and text)', de: 'FreeDOS 386 (Ganzzahlen und Text)'});
 
 const metaFor = lang => lang === 'c' ? {language: 'c', label: 'C', suffix: 'c'} : ACK_SOURCE_LANGUAGES[lang];
+/** The file name the packaged compiler records for a one-file program (FIL of its line stops). */
+export const ackEntryFile = lang => metaFor(lang) ? `main.${metaFor(lang).suffix}` : null;
+// em_int line stops name the file from the frontend's FIL record. ACK BASIC
+// and Algol 68S record line numbers but no file, so their stops report
+// "<unknown>"; runtime libraries built without -NL emit no line events, so
+// such a stop is on the program. Fortran runs through f2c: its line numbers
+// belong to a temporary C file and cannot be shown in the editor.
+const NAMELESS_LINE_LANGUAGES = new Set(['basic', 'algol68']);
+const UNMAPPED_LINE_LANGUAGES = new Set(['em', 'fortran']);
+/** Routes whose programs can run under em_int source line stops. */
+export const ackEmSourceDebuggable = route => Boolean(route && ['em22', 'em44'].includes(route.platform) &&
+    metaFor(route.lang) && !UNMAPPED_LINE_LANGUAGES.has(metaFor(route.lang).language));
+/** Is an em_int line stop on the editor's text for an ACK source language? */
+export const ackLineStopAuthored = lang => {
+    const entry = ackEntryFile(lang);
+    const nameless = NAMELESS_LINE_LANGUAGES.has(metaFor(lang)?.language);
+    return at => at.file === entry || (nameless && at.file === '<unknown>');
+};
 const packagedLanguageAvailable = (platform, meta) => meta.model ?
     meta.targets.includes(platform) : ackWasmLanguagesByTarget[platform]?.includes(meta.language) === true;
 let endpoint = null;
@@ -84,7 +108,7 @@ export const ackArtifactFormat = route => route.exportOnly ? route.format : ACK_
 
 export const ackActionPrefix = (route, device) => {
     if (!device) return `bw-ack-in-app-${route.platform}`;
-    return ['pc86', 'z80bench'].includes(route.platform) ? `bw-ack-${route.platform}` : 'bw-ack';
+    return ['pc86', 'z80bench', 'eater65c02', 'z80native'].includes(route.platform) ? `bw-ack-${route.platform}` : 'bw-ack';
 };
 
 const ackRoutesFor = (lang, device = null) => {
@@ -242,8 +266,10 @@ async function compilePackagedAck (files, entrypoints, expected, options, mixedR
     try {
         const output = mixedRequest?.output || `program.${expected.compilerSuffix || format}`;
         const model = language === 'em' ? {model: metaFor(expected.lang).model, runtime: 'c'} : {};
-        const request = mixedRequest ? {...mixedRequest, files} : {language, ...model, files, entrypoints,
-            output, optimize, ...(ackWasmSupportsTargets && {target: platform})};
+        // lineNumbers (ack -NL) gives em_int line stops for source debugging.
+        const lines = options.lineNumbers && language !== 'em' && {lineNumbers: true};
+        const request = mixedRequest ? {...mixedRequest, files, ...lines} : {language, ...model, files, entrypoints,
+            output, optimize, ...(ackWasmSupportsTargets && {target: platform}), ...lines};
         const result = await compiler.compile(request, {signal, onProgress});
         if (mixedRequest) {
             const actual = result.pascalProvider;
@@ -286,6 +312,9 @@ async function compilePackagedAck (files, entrypoints, expected, options, mixedR
         }
         if (format === 'exe' && (artifact.length < 64 || artifact[0] !== 0x4d || artifact[1] !== 0x5a)) {
             throw new Error('ACK returned an invalid DOS executable.');
+        }
+        if (platform === 'eater65c02' && (artifact.length !== limit || artifact[0x7ffd] < 0x80)) {
+            throw new Error('ACK returned an invalid Eater 65C02 ROM or reset vector.');
         }
         if (platform === 'pdpv7') validatePdp11Program(artifact);
         if (platform === 'mcs51') validate8051Hex(new TextDecoder().decode(artifact));
@@ -385,15 +414,16 @@ export function ackDiskImage (artifact) {
 export const ackMachineConfig = route => {
     const format = ackArtifactFormat(route);
     const cpmGuest = route.platform === 'cpm' && route.bootDevice === 'z80';
-    const slot = cpmGuest ? 'cpmsys' : {bin: 'rom', com: 'com', img: 'disk'}[format];
+    const slot = cpmGuest ? 'cpmsys' : {bin: 'rom', rom: 'rom', com: 'com', img: 'disk'}[format];
     if (!slot) throw new Error('This ACK target requires the firmware runner.');
     const machine = route.bootDevice ?? route.device;
     return {
         id: `ack-${route.language}-${route.platform}`, title: `ACK · ${route.label}`,
         machine, executionMode: 'functional',
-        cpu: {variant: machine === 'z80' ? 'z80' : '8086'},
+        cpu: {variant: machine === 'eater6502' ? '6502' : machine === 'z80' ? 'z80' : '8086'},
         slots: {[slot]: {url: `local-media:ack.${format}`}}, bootOrder: [slot], widgets: [],
-        ...(slot === 'rom' && {machineConfig: {
+        ...(route.platform === 'eater65c02' && {machineConfig: 'ack-eater65c02'}),
+        ...(format === 'bin' && {machineConfig: {
             clockHz: 4_000_000,
             latchConsole: 'latch1',
             regions: [{kind: 'rom', start: 0, end: 0x7fff}, {kind: 'ram', start: 0x8000, end: 0xffff}],

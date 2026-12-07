@@ -58,7 +58,12 @@ export function createCompilerFetch (originalFetch, compileLocal = compile,
                     target: body.target,
                     symbols: body.symbols,
                     disassemble: body.disassemble,
-                    fosc: body.fosc || body.f_cpu
+                    fosc: body.fosc || body.f_cpu,
+                    // Large-model builds, and the files a lowering's #line
+                    // directives name. The hosted service ignores these.
+                    ...(body.model ? {model: body.model} : {}),
+                    ...(Number.isSafeInteger(body.xramLoc) ? {xramLoc: body.xramLoc} : {}),
+                    ...(body.sources && typeof body.sources === 'object' ? {sources: body.sources} : {})
                 };
                 // Injected like the two predicates above. Its hosted variant
                 // must be handed the ORIGINAL fetch: this patched one would

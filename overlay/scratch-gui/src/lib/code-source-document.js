@@ -249,10 +249,21 @@ const checkedJson = record => {
     return text;
 };
 
+// Mirror the DEVICE names accepted by the Pseudocode parser. Resolve them for
+// routing while accepting older saved documents that contain the alias itself.
+const deviceAliases = new Map([
+    ['uno', 'arduino-uno'], ['nano', 'arduino-nano'], ['mega', 'arduino-mega'],
+    ['8086', 'i8086'], ['8088', 'i8086'], ['i8088', 'i8086'],
+    ['riscv', 'riscv32'], ['risc-v', 'riscv32'], ['rv32', 'riscv32'],
+    ['circuitplayground', 'cpx'], ['adafruit', 'cpx'], ['circuit_playground_express', 'cpx']
+]);
+
+export const resolveCodeTarget = target => deviceAliases.get(target) ?? target;
+
 export const codeTargetFromSource = (lang, source) => {
     if (lang !== 'pseudocode' || typeof source !== 'string') return null;
     const match = /^DEVICE\s+([\w-]+)/im.exec(source);
-    return match ? match[1].toLowerCase() : null;
+    return match ? resolveCodeTarget(match[1].toLowerCase()) : null;
 };
 
 // Editing must retain the current text even when it outgrows the persistence

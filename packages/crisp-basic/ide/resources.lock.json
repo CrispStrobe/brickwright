@@ -1,0 +1,283 @@
+{
+  "schemaVersion": 1,
+  "format": "crispbasic-sdlide-resources",
+  "profile": "sdlide-development",
+  "bbcSDL": {
+    "repository": "https://github.com/rtrussell/BBCSDL.git",
+    "commit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f"
+  },
+  "entryPoint": "examples/tools/SDLIDE.bbc",
+  "scope": "Hash-verified development resource stage. Resource presence is not GUI, platform, installed-package or release qualification.",
+  "files": [
+    {
+      "sourcePath": "examples/tools/SDLIDE.bbc",
+      "path": "examples/tools/SDLIDE.bbc",
+      "bytes": 137727,
+      "sha256": "9544c4d7e03d287c3c01914ec1b1404bff39eb5bdafdfc9892cddf92ddcb56dc",
+      "group": "core-editor",
+      "license": "Zlib"
+    },
+    {
+      "sourcePath": "examples/tools/touchide.bbc",
+      "path": "examples/tools/touchide.bbc",
+      "bytes": 62738,
+      "sha256": "f9b65fb3e93d5fb468de7a7ac5d872de9a1d39ffbce1dbdfd3fba1f74c065fa3",
+      "group": "core-editor",
+      "license": "Zlib"
+    },
+    {
+      "sourcePath": "examples/tools/SDLIDE.bmp",
+      "path": "examples/tools/SDLIDE.bmp",
+      "bytes": 136806,
+      "sha256": "d684639df417681aff22a52372686df121a8f4fadd64d99a68e12a4e2df21315",
+      "group": "core-editor",
+      "license": "Zlib"
+    },
+    {
+      "sourcePath": "examples/tools/SDLIDEdark.bmp",
+      "path": "examples/tools/SDLIDEdark.bmp",
+      "bytes": 136806,
+      "sha256": "51bbd82070b3a3f95b07b2e44939a195c72e178ef3a26793ef12fdfe45d7756f",
+      "group": "core-editor",
+      "license": "Zlib"
+    },
+    {
+      "sourcePath": "examples/keywords.txt",
+      "path": "examples/keywords.txt",
+      "bytes": 26810,
+      "sha256": "e26c21f8e8847a03add5bc552de8da340287f9d6ee7562b328df4cf45eb08740",
+      "group": "core-editor",
+      "license": "Zlib"
+    },
+    {
+      "sourcePath": "lib/fnusing.bbc",
+      "path": "lib/fnusing.bbc",
+      "bytes": 1470,
+      "sha256": "d5409626453ff2eed5c4492eb3afcb90a97fcb09e21aadcd39090679d3ccb85a",
+      "group": "core-editor",
+      "license": "Zlib"
+    },
+    {
+      "sourcePath": "lib/stringlib.bbc",
+      "path": "lib/stringlib.bbc",
+      "bytes": 2921,
+      "sha256": "346bba8dea9d3c37052d93439de29c6f4c61c500d4b058b19e731750824e8300",
+      "group": "core-editor",
+      "license": "Zlib"
+    },
+    {
+      "sourcePath": "lib/sortlib.bbc",
+      "path": "lib/sortlib.bbc",
+      "bytes": 5308,
+      "sha256": "e45ca1d66650025559ad24be27d1f4191d4bdaff4bfe51ae4a67a8fccb7bb7e5",
+      "group": "core-editor",
+      "license": "Zlib"
+    },
+    {
+      "sourcePath": "lib/dlglib.bbc",
+      "path": "lib/dlglib.bbc",
+      "bytes": 54729,
+      "sha256": "75a24ca57533dd10f571501cb4f5bed5d5f19ca4d132eb294923ab1fda40d4f3",
+      "group": "core-editor",
+      "license": "Zlib"
+    },
+    {
+      "sourcePath": "lib/script.bbc",
+      "path": "lib/script.bbc",
+      "bytes": 4319,
+      "sha256": "ce2643c6a46c03421dfe4e5e0e420632dbf250ae4c159e20760a28ccc3b407c8",
+      "group": "core-editor",
+      "license": "Zlib"
+    },
+    {
+      "sourcePath": "lib/utf8lib.bbc",
+      "path": "lib/utf8lib.bbc",
+      "bytes": 3072,
+      "sha256": "a7fe99d7e704997d3453556ff5a2cb0ce1e77716b8f02aca1d8d767f1a020431",
+      "group": "core-editor",
+      "license": "Zlib"
+    },
+    {
+      "sourcePath": "lib/DejaVuSans.ttf",
+      "path": "lib/DejaVuSans.ttf",
+      "bytes": 757076,
+      "sha256": "7da195a74c55bef988d0d48f9508bd5d849425c1770dba5d7bfc6ce9ed848954",
+      "group": "core-editor",
+      "license": "Bitstream-Vera/Arev and public-domain DejaVu changes"
+    },
+    {
+      "sourcePath": "lib/DejaVuSansMono.ttf",
+      "path": "lib/DejaVuSansMono.ttf",
+      "bytes": 348176,
+      "sha256": "7710eca189ce1d5f4c87e706314d617e71c35653aaea6b89c1c15a6741268d1b",
+      "group": "core-editor",
+      "license": "Bitstream-Vera and public-domain DejaVu changes"
+    },
+    {
+      "sourcePath": "examples/tools/profiler.bbc",
+      "path": "examples/tools/profiler.bbc",
+      "bytes": 3669,
+      "sha256": "799dbeaa6fc7455b145c3a4c85b1e6cad8c1908e16a37e9fc27c810f00c13b43",
+      "group": "debug-resources",
+      "license": "Zlib"
+    },
+    {
+      "sourcePath": "examples/tools/listvars.bbc",
+      "path": "examples/tools/listvars.bbc",
+      "bytes": 3363,
+      "sha256": "5f2d0f03fd886d507ecb7c97696f7b67bc7ffcb75b090e1e953e6c0147131494",
+      "group": "debug-resources",
+      "license": "Zlib"
+    },
+    {
+      "sourcePath": "lib/sdldebug.bbc",
+      "path": "lib/sdldebug.bbc",
+      "bytes": 35520,
+      "sha256": "2f77d6ad515de67021bdbc9aa3c5875d6effbc8e327e81cde8e04c943a0d534c",
+      "group": "debug-resources",
+      "license": "Zlib"
+    },
+    {
+      "sourcePath": "lib/memusage.bbc",
+      "path": "lib/memusage.bbc",
+      "bytes": 1078,
+      "sha256": "dfb322c025c74222689733a4e4cc276989ab10d3b5eab0d9ecdaa37825932003",
+      "group": "debug-resources",
+      "license": "Zlib"
+    },
+    {
+      "sourcePath": "examples/tools/crossref.bbc",
+      "path": "examples/tools/crossref.bbc",
+      "bytes": 25943,
+      "sha256": "abd8b38db60de815213cdb966cef65abc315f7f1f2fff8a672817041411ca0a4",
+      "group": "default-addins",
+      "license": "Zlib"
+    },
+    {
+      "sourcePath": "examples/tools/searchin.bbc",
+      "path": "examples/tools/searchin.bbc",
+      "bytes": 8462,
+      "sha256": "15a58178bff969e22d441563c2828f49dd9bcce2b4ba72d2ab83d85bf604cd5b",
+      "group": "default-addins",
+      "license": "Zlib"
+    },
+    {
+      "sourcePath": "examples/tools/memmon.bbc",
+      "path": "examples/tools/memmon.bbc",
+      "bytes": 3320,
+      "sha256": "25a4231202a89bc891f2a546d8446312bf67063aa7ea52215723e000a7d7451c",
+      "group": "default-addins",
+      "license": "Zlib"
+    },
+    {
+      "sourcePath": "examples/tools/macrorec.bbc",
+      "path": "examples/tools/macrorec.bbc",
+      "bytes": 4635,
+      "sha256": "3233410f738fab7d19303ff8cc684cadc4668dec8fc2d6e1bb7ad56caf9a313b",
+      "group": "default-addins",
+      "license": "Zlib"
+    },
+    {
+      "sourcePath": "examples/tools/addconst.bbc",
+      "path": "examples/tools/addconst.bbc",
+      "bytes": 5241,
+      "sha256": "692dfa99c4cd8897d8a7e0a61412198c8120b48fb18ba3614126b4a4cda3d17d",
+      "group": "default-addins",
+      "license": "Zlib"
+    },
+    {
+      "sourcePath": "examples/tools/versinfo.bbc",
+      "path": "examples/tools/versinfo.bbc",
+      "bytes": 11181,
+      "sha256": "c29b76b63c5d6879198718f5e24ecc836daef6eeaef79b4418412ea0790c27f7",
+      "group": "default-addins",
+      "license": "Zlib"
+    },
+    {
+      "sourcePath": "lib/msgbox.bbc",
+      "path": "lib/msgbox.bbc",
+      "bytes": 3919,
+      "sha256": "afb9bc40c85fb57eb83910a85441255cb2585a0852ccbc432683ac8df6a35273",
+      "group": "default-addins",
+      "license": "Zlib"
+    },
+    {
+      "sourcePath": "lib/treeview.bbc",
+      "path": "lib/treeview.bbc",
+      "bytes": 23153,
+      "sha256": "99f1801b0aefefe956a0fcaa8a246200087dd4b005a73b91d5903b9d711a8ed0",
+      "group": "default-addins",
+      "license": "Zlib"
+    },
+    {
+      "sourcePath": "lib/filedlg.bbc",
+      "path": "lib/filedlg.bbc",
+      "bytes": 9206,
+      "sha256": "a1c1a35e251b8fb0fcf0753e23f2829fab25af0169cb76f79d8539271ac09676",
+      "group": "default-addins",
+      "license": "Zlib"
+    },
+    {
+      "sourcePath": "lib/sdlconsts.db",
+      "path": "lib/sdlconsts.db",
+      "bytes": 273199,
+      "sha256": "3e4afdc449397e9963e93ed570ae7c19f2b0bb7c1f894786bf5b29a88f86290e",
+      "group": "default-addins",
+      "license": "Zlib"
+    },
+    {
+      "sourcePath": "licence.txt",
+      "path": "notices/ide/BBCSDL-LICENSE.txt",
+      "bytes": 891,
+      "sha256": "9fc925116006848e6a28fac091b6cfd498e1cad42d36da03901af4fdb9638ce1",
+      "group": "notices",
+      "license": "Zlib"
+    }
+  ],
+  "embeddedNotices": [
+    {
+      "path": "notices/ide/DejaVuSans-LICENSE.txt",
+      "sourcePath": "lib/DejaVuSans.ttf",
+      "sourceNameId": 13,
+      "encoding": "utf-8",
+      "text": "Fonts are (c) Bitstream (see below). DejaVu changes are in public domain. Glyphs imported from Arev fonts are (c) Tavmjung Bah (see below)\n\nBitstream Vera Fonts Copyright\n------------------------------\n\nCopyright (c) 2003 by Bitstream, Inc. All Rights Reserved. Bitstream Vera is\na trademark of Bitstream, Inc.\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof the fonts accompanying this license (\"Fonts\") and associated\ndocumentation files (the \"Font Software\"), to reproduce and distribute the\nFont Software, including without limitation the rights to use, copy, merge,\npublish, distribute, and/or sell copies of the Font Software, and to permit\npersons to whom the Font Software is furnished to do so, subject to the\nfollowing conditions:\n\nThe above copyright and trademark notices and this permission notice shall\nbe included in all copies of one or more of the Font Software typefaces.\n\nThe Font Software may be modified, altered, or added to, and in particular\nthe designs of glyphs or characters in the Fonts may be modified and\nadditional glyphs or characters may be added to the Fonts, only if the fonts\nare renamed to names not containing either the words \"Bitstream\" or the word\n\"Vera\".\n\nThis License becomes null and void to the extent applicable to Fonts or Font\nSoftware that has been modified and is distributed under the \"Bitstream\nVera\" names.\n\nThe Font Software may be sold as part of a larger software package but no\ncopy of one or more of the Font Software typefaces may be sold by itself.\n\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS\nOR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF COPYRIGHT, PATENT,\nTRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL BITSTREAM OR THE GNOME\nFOUNDATION BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, INCLUDING\nANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL DAMAGES,\nWHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF\nTHE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM OTHER DEALINGS IN THE\nFONT SOFTWARE.\n\nExcept as contained in this notice, the names of Gnome, the Gnome\nFoundation, and Bitstream Inc., shall not be used in advertising or\notherwise to promote the sale, use or other dealings in this Font Software\nwithout prior written authorization from the Gnome Foundation or Bitstream\nInc., respectively. For further information, contact: fonts at gnome dot\norg. \n\nArev Fonts Copyright\n------------------------------\n\nCopyright (c) 2006 by Tavmjong Bah. All Rights Reserved.\n\nPermission is hereby granted, free of charge, to any person obtaining\na copy of the fonts accompanying this license (\"Fonts\") and\nassociated documentation files (the \"Font Software\"), to reproduce\nand distribute the modifications to the Bitstream Vera Font Software,\nincluding without limitation the rights to use, copy, merge, publish,\ndistribute, and/or sell copies of the Font Software, and to permit\npersons to whom the Font Software is furnished to do so, subject to\nthe following conditions:\n\nThe above copyright and trademark notices and this permission notice\nshall be included in all copies of one or more of the Font Software\ntypefaces.\n\nThe Font Software may be modified, altered, or added to, and in\nparticular the designs of glyphs or characters in the Fonts may be\nmodified and additional glyphs or characters may be added to the\nFonts, only if the fonts are renamed to names not containing either\nthe words \"Tavmjong Bah\" or the word \"Arev\".\n\nThis License becomes null and void to the extent applicable to Fonts\nor Font Software that has been modified and is distributed under the \n\"Tavmjong Bah Arev\" names.\n\nThe Font Software may be sold as part of a larger software package but\nno copy of one or more of the Font Software typefaces may be sold by\nitself.\n\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT\nOF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL\nTAVMJONG BAH BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nINCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL\nDAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM\nOTHER DEALINGS IN THE FONT SOFTWARE.\n\nExcept as contained in this notice, the name of Tavmjong Bah shall not\nbe used in advertising or otherwise to promote the sale, use or other\ndealings in this Font Software without prior written authorization\nfrom Tavmjong Bah. For further information, contact: tavmjong @ free\n. fr.",
+      "bytes": 4765,
+      "sha256": "f1d7e97481cf4ac81f2d3ab8b14a483fb34b0b4824a3f8d2b1c70a6fa86a3b08"
+    },
+    {
+      "path": "notices/ide/DejaVuSansMono-LICENSE.txt",
+      "sourcePath": "lib/DejaVuSansMono.ttf",
+      "sourceNameId": 13,
+      "encoding": "utf-8",
+      "text": "Fonts are (c) Bitstream (see below). DejaVu changes are in public domain.\n\nBitstream Vera Fonts Copyright\n------------------------------\n\nCopyright (c) 2003 by Bitstream, Inc. All Rights Reserved. Bitstream Vera is a trademark of Bitstream, Inc.\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of the fonts accompanying this license (\"Fonts\") and associated documentation files (the \"Font Software\"), to reproduce and distribute the Font Software, including without limitation the rights to use, copy, merge, publish, distribute, and/or sell copies of the Font Software, and to permit persons to whom the Font Software is furnished to do so, subject to the following conditions:\n\nThe above copyright and trademark notices and this permission notice shall be included in all copies of one or more of the Font Software typefaces.\n\nThe Font Software may be modified, altered, or added to, and in particular the designs of glyphs or characters in the Fonts may be modified and additional glyphs or  or characters may be added to the Fonts, only if the fonts are renamed to names not containing either the words \"Bitstream\" or the word \"Vera\".\n\nThis License becomes null and void to the extent applicable to Fonts or Font Software that has been modified and is distributed under the \"Bitstream Vera\" names.\n\nThe Font Software may be sold as part of a larger software package but no copy of one or more of the Font Software typefaces may be sold by itself.\n\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL BITSTREAM OR THE GNOME FOUNDATION BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM OTHER DEALINGS IN THE FONT SOFTWARE.\n\nExcept as contained in this notice, the names of Gnome, the Gnome Foundation, and Bitstream Inc., shall not be used in advertising or otherwise to promote the sale, use or other dealings in this Font Software without prior written authorization from the Gnome Foundation or Bitstream Inc., respectively. For further information, contact: fonts at gnome dot org. \n",
+      "bytes": 2451,
+      "sha256": "4b4be197b7c797d2becfbc927ad683143716bf00392c5e68e7edb9ca4d79fff9"
+    }
+  ],
+  "excludedFeatures": [
+    {
+      "feature": "upstream-create-application",
+      "reason": "compiler.bbc assumes upstream dynamic DLL/Framework and downloadable template layouts; not qualified with CrispBASIC runtime packs. Use the separate CrispBASIC compiler/bundler commands for their documented profiles."
+    },
+    {
+      "feature": "chooser-and-other-editors",
+      "reason": "The bbcsdl.bbc chooser and BBCEdit are not staged. TouchIDE requires the separate opt-in reference font layer on macOS."
+    },
+    {
+      "feature": "online-help",
+      "reason": "The unchanged Help menu opens upstream websites via the operating system; no offline help or network availability is qualified."
+    },
+    {
+      "feature": "printing",
+      "reason": "The unchanged print action uses operating-system printing providers; no printer or lp command is shipped or qualified."
+    },
+    {
+      "feature": "user-installed-addins-and-fonts",
+      "reason": "User-selected addins, fonts, libraries and authored-program dependencies are outside this fixed resource closure."
+    },
+    {
+      "feature": "complete-ide-distribution",
+      "reason": "Open/edit/save/reopen/run/return/quit, debug/addin interactions, multiple instances, relocation, signing and OS-specific installed execution retain their separate PLAN Priority 20 gates. Generic bundles must additionally preserve SDLIDE.bbc command-line identity and runtime-relative resource paths."
+    }
+  ]
+}

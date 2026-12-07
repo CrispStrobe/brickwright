@@ -1,6 +1,9 @@
+import {reopenCpmDrive} from '../../lib/bw-machines/cpm-drive-image.js';
+import {PYBADGE_UART_SIM} from '../../lib/bw-debug/pybadge-compile.js';
+import {MICROBIT_V2_LABWIRED_BOARD} from '../../lib/bw-debug/microbit-basic-firmware.js';
 import {pickLocale} from '../../lib/bw-i18n.js';
 import React from 'react';
-import {setCircuitView} from '../../lib/bw-debug/debug-view.js';
+import {codeDebugSlotRef, setCircuitView} from '../../lib/bw-debug/debug-view.js';
 import {s040PartIds} from '../../lib/bw-debug/s040-part-ids.js';
 import ReactDOM from 'react-dom';
 import PropTypes from 'prop-types';
@@ -19,9 +22,12 @@ import DebugCorrelatedTargets from './debug-correlated-targets.jsx';
 import {mergeTargetKinds} from '../../lib/bw-debug/target-kinds.js';
 import {reverseCycleControlStatus} from '../../lib/bw-debug/reverse-cycle-ui.js';
 import {createRunnerOwnership} from '../../lib/bw-debug/runner-ownership.js';
+import {codeIdeSessionFor} from '../../lib/code-ide-session.js';
+import {createCodeDebugAdapter} from '../../lib/code-ide-debug-adapter.js';
 import {confirmAsync, promptAsync} from '../../lib/native-dialog.js';
-import downloadBlob from '../../lib/download-blob.js';
+import {saveDiskImage} from '../../lib/bw-machines/disk-image-download.js';
 import {createRawHddDownload} from '../../lib/bw-machines/raw-hdd-download.js';
+import {captureMinixCompilerDisk} from '../../lib/bw-machines/minix-native-cc.js';
 import {runLiveSqlite} from '../../lib/bw-machines/sqlite-live.js';
 import {runTaliRecovery} from '../../lib/bw-machines/tali-recovery.js';
 import {exportSqliteWorksheet} from '../../lib/bw-machines/sqlite-dos.js';
@@ -120,6 +126,10 @@ const L10N = {
         unreachable: 'cannot be stopped at',
         unreachableWhy: 'The program only stops at a wait or a loop, so these marks have ' +
             'nowhere to land in this build. They are kept in case a later edit gives them one.',
+        sourceAt: 'Source', sourceLine: 'line', sourceInside: 'inside line', sourceUnmapped: 'no source line here (runtime or library code)',
+        sourceDiverged: 'code memory here no longer matches the compiled program',
+        sourceReasons: {breakpoint: 'breakpoint', step: 'step', 'run-to': 'reached', return: 'returned to caller',
+            pause: 'paused', 'step-limit': 'step limit reached'},
         yieldNote: 'The program can only stop at a wait or a loop — so the highlight marks ' +
             'the last one it passed, not every block in between.',
         watchHit: 'Stopped on a write to',
@@ -202,6 +212,10 @@ const L10N = {
         unreachableWhy: 'Das Programm hält nur bei einem Warten oder einer Schleife an; diese ' +
             'Markierungen haben in diesem Build keinen Platz. Sie bleiben erhalten, falls eine ' +
             'spätere Änderung einen schafft.',
+        sourceAt: 'Quelltext', sourceLine: 'Zeile', sourceInside: 'innerhalb Zeile', sourceUnmapped: 'hier keine Quelltextzeile (Laufzeit- oder Bibliothekscode)',
+        sourceDiverged: 'der Programmspeicher stimmt hier nicht mehr mit dem übersetzten Programm überein',
+        sourceReasons: {breakpoint: 'Haltepunkt', step: 'Schritt', 'run-to': 'erreicht', return: 'zurück beim Aufrufer',
+            pause: 'angehalten', 'step-limit': 'Schrittgrenze erreicht'},
         yieldNote: 'Das Programm kann nur bei einem Warten oder einer Schleife anhalten — die ' +
             'Markierung zeigt also die letzte solche Stelle, nicht jeden Block dazwischen.',
         watchHit: 'Angehalten bei einem Schreibzugriff auf',
@@ -413,6 +427,10 @@ class DebugPanel extends React.Component {
         // `bytes`. Read on their own line so the fixed field-list gate above
         // (i8086-chips-wiring) still sees the canonical destructure unchanged.
         const {riscvImage, riscvEcallTraps} = e.detail || {};
+        const {riscvDebugInfo, sourceBreakpoints} = e.detail || {};
+        // A Z80 ROM or CP/M program from Code's SDCC or ACK build, an Eater cc65 ROM
+        // or an ACK DOS .COM may carry its source map.
+        const {romDebugInfo} = e.detail || {};
         const stashed = typeof window !== 'undefined' ? window.__bwPendingMedia : null;
         const stashedDetail = stashed?.type === 'asm' ? e.asmDetail : e.detail;
         const retained = stashedDetail && stashed?.detail === stashedDetail ? stashed : null;
@@ -517,6 +535,9 @@ class DebugPanel extends React.Component {
             bytes: bytes ? (bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes)) : null,
             riscvImage: riscvImage || null,
             riscvEcallTraps: riscvEcallTraps || false,
+            riscvDebugInfo: riscvImage && riscvDebugInfo || null,
+            romDebugInfo: !riscvImage && ['z80', 'eater6502', 'i8086'].includes(kind) && bytes && romDebugInfo || null,
+            sourceBreakpoints: (riscvImage || romDebugInfo) && Array.isArray(sourceBreakpoints) ? sourceBreakpoints : null,
             linuxInitrd: linuxInitrd
                 ? (linuxInitrd instanceof Uint8Array ? linuxInitrd : new Uint8Array(linuxInitrd)) : null,
             linuxSnapshot: linuxSnapshot
@@ -526,7 +547,7 @@ class DebugPanel extends React.Component {
             wired8086Board: i8086WiredBoard ?? e.detail?.wired8086Board,
             i8086Assembly,
             asmBlink: e.detail?.asmBlink,
-            codeRoute: Boolean(e.detail?.codeRoute),
+            codeRoute: e.detail?.codeRoute || null,
             keepCircuitView: Boolean(e.detail?.keepCircuitView || e.detail?.wiredZ80Board),
             dosArgs,
             dosFiles,
@@ -536,8 +557,10 @@ class DebugPanel extends React.Component {
             dosFastStart,
             cpmLaunch,
             cpmFiles,
+            cpmDiskImage: e.detail?.cpmDiskImage === true,
             launchControl,
             picoWakeOnPrompt,
+            picoConvertEol: e.detail?.picoConvertEol === true,
             picoBasicConsole,
             picoBasicCommands,
             picoFlashStorage,
@@ -546,7 +569,8 @@ class DebugPanel extends React.Component {
             nativeBlocks: kind === 'i80386' && nativeBlocks === true,
             ackDos386: kind === 'i80386' && machinePreset === 'freedos-vga' ? e.detail?.ackDos386 : null,
             machinePreset: kind === 'i80386' || kind === 'z80' ||
-                (kind === 'i8086' && machinePreset === 'PCXT8086_FIRMWARE') ? machinePreset || null : null,
+                (kind === 'i8086' && machinePreset === 'PCXT8086_FIRMWARE') ||
+                (kind === 'eater6502' && machinePreset === 'ack-eater65c02') ? machinePreset || null : null,
             i8086Bios: kind === 'i8086' && slotId === 'floppy' ? i8086Bios || null : null,
             i80386Media: kind === 'i80386' ? i80386Media || null : null,
             i80386HddGeometry: kind === 'i80386' ? i80386HddGeometry || null : null,
@@ -620,8 +644,9 @@ class DebugPanel extends React.Component {
             (started?.accepted === false && ['cancelled', 'destroyed'].includes(started.code))) {
             return discardLaunch();
         }
-        const bootState = retained || completion || i8086Hardware ? runner.state() : null;
-        if ((completion || i8086Hardware) && bootState?.phase === 'error') {
+        const cpmBoot = !replayPaused && e.detail?.cpmDiskImage;
+        const bootState = retained || completion || cpmBoot || i8086Hardware ? runner.state() : null;
+        if ((completion || cpmBoot || i8086Hardware) && bootState?.phase === 'error') {
             throw new Error(bootState.message || 'The machine failed to attach');
         }
         // A machine that declares a screen widget (a source:'video' display in
@@ -668,6 +693,16 @@ class DebugPanel extends React.Component {
                 };
             }
         }
+        const cpmDrive = machinePreset === 'CPM64K_TMS9918' && runner.cpmDrive;
+        const diskActions = cpmDrive ? {
+            capture: cpmDrive.capture,
+            open: (file, isCurrent) => reopenCpmDrive(file, {
+                read: cpmDrive.read,
+                isCurrent: () => isCurrent() && this._runnerPromise === owner && this._lastMediaDetail === e.detail,
+                boot: detail => this._bootFromMedia({detail}),
+                detail: e.detail
+            })
+        } : null;
         if (screen && typeof runner.video === 'function' &&
             typeof window !== 'undefined' &&
             typeof window.bwMirrorMachineVideo === 'function') {
@@ -678,7 +713,11 @@ class DebugPanel extends React.Component {
                 serialInFn: machinePreset === 'CPM64K_TMS9918' || hasBbcKeyboard || io?.dosKeyboard
                     ? byte => runner.sendSerial(byte) : null,
                 mouseInFn: typeof runner.mouseIn === 'function' ? event => runner.mouseIn(event) : null,
+                captureSpectrumSnapshot: spectrum && runner.captureSpectrumSnapshot,
                 captureFloppy,
+                captureDisk: declaredScreen?.config?.minixNativeCc === true && this._supportsHddDownload(runner)
+                    ? () => captureMinixCompilerDisk(runner) : null,
+                cpmDrive: diskActions,
                 focusController: nextKind !== 'i8086' && !media.keepCircuitView});
             if (nextKind === 'i8086' && !media.keepCircuitView) this._showPcController();
         }
@@ -774,6 +813,8 @@ class DebugPanel extends React.Component {
             return this._onMediaLoad({asmDetail: e.detail, detail: {
                 kind: 'riscv32', riscvImage: image, riscvEcallTraps: false,
                 name: 'assembled RISC-V program', codeRoute: e.detail?.codeRoute,
+                // A hosted GCC build's source map (pseudocode-importer runCOnRiscv).
+                riscvDebugInfo: e.detail?.debugInfo || null, sourceBreakpoints: e.detail?.sourceBreakpoints || null,
                 keepCircuitView: e.detail?.keepCircuitView,
                 ...(startPaused && {startPaused})
             }});
@@ -807,6 +848,10 @@ class DebugPanel extends React.Component {
             kind: target === 'z80' ? 'z80'
                 : target === 'i8086' ? 'i8086' : 'eater6502',
             name: 'assembled image', asmBlink: e.detail?.asmBlink, codeRoute: e.detail?.codeRoute,
+            // A hosted SDCC or cc65 build's source map (runCOnZ80, the Eater C route).
+            ...(target !== 'i8086' && e.detail?.debugInfo ? {
+                romDebugInfo: e.detail.debugInfo, sourceBreakpoints: e.detail.sourceBreakpoints || null
+            } : {}),
             keepCircuitView: e.detail?.keepCircuitView,
             bootCompletion: startPaused ? undefined : e.detail?.bootCompletion,
             ...(startPaused && {startPaused})
@@ -1039,12 +1084,14 @@ class DebugPanel extends React.Component {
         this._teardownRunner();
         this._bootMedia = null;
         this._codeFirmware = false;
+        this._codeFirmwareRoute = null;
         this._userFirmware = null;
         this._lastMediaDetail = null;
         this._lastAsmDetail = null;
         this._lastCore = null;
         const extracted = window.__bwMachineExtracted;
         this.setState({runner: null, firmwareName: '', ui: {phase: 'idle', message: ''},
+            ...(this.state.labwiredChip === PYBADGE_UART_SIM ? {labwiredChip: ''} : {}),
             ...(deviceChanged ? {machineConfig: trainer ? extracted?.config ?? null : null} : {})},
         () => this.syncDeviceKind());
     };
@@ -1131,6 +1178,7 @@ class DebugPanel extends React.Component {
                 bytes: isText ? null : buf,
                 text: isText ? new TextDecoder().decode(buf) : null
             };
+            this._codeFirmwareRoute = null;
         } catch (error) {
             if (current()) {
                 this._firmwareRead = null;
@@ -1195,6 +1243,7 @@ class DebugPanel extends React.Component {
             this._keepFirmwareView = Boolean(retained?.attached || detail.startPaused || detail.keepCircuitView);
             this._userFirmware = firmware;
             this._codeFirmware = Boolean(detail.codeRoute);
+            this._codeFirmwareRoute = detail.codeRoute || null;
             const started = this.onStart({isCurrent: boot.isCurrent, mediaBoot: boot, paused: detail.startPaused});
             const owner = this._runnerPromise;
             const runner = await started;
@@ -1234,6 +1283,7 @@ class DebugPanel extends React.Component {
 
     onFirmwareClear () {
         this._userFirmware = null;
+        this._codeFirmwareRoute = null;
         this._teardownRunner();
         this.setState({firmwareName: null, runner: null, ui: {phase: 'idle', message: ''}});
     }
@@ -1356,6 +1406,8 @@ class DebugPanel extends React.Component {
         this._runnerPromise = null;
         this._startingRunner = null;
         this._runnerOwnership.release();
+        this._ideDebug?.release();
+        this._ideDebug = null;
         this._consolePanel?.removeListener(this._onConsoleWidgetsChanged);
         this._consolePanel = null;
         if (this._routed6502Console) this._publish6502Console();
@@ -1406,6 +1458,8 @@ class DebugPanel extends React.Component {
         const {kind, machineConfig, labwiredChip, esp32s3Console, esp32S040McuId} = this.state;
         const bootMedia = this._bootMedia;
         const userFirmware = this._userFirmware;
+        const codeRoute = bootMedia ? bootMedia.codeRoute || null : userFirmware ? this._codeFirmwareRoute || null : null;
+        let idePublication = null;
         const {createDebugRunner} = await import(
             /* webpackChunkName: "bw-debug" */ '../../lib/bw-debug/debug-runner.js');
         const runner = createDebugRunner({
@@ -1429,6 +1483,7 @@ class DebugPanel extends React.Component {
                 // render/commit passes. Batching changes only when React flushes
                 // these synchronous consumers, not which snapshot either sees.
                 ReactDOM.unstable_batchedUpdates(() => {
+                    idePublication?.publish(ui);
                     if (runner.console6502Source) {
                         this._watchConsoleWidgets(runner);
                         this._publish6502Console(runner, ui);
@@ -1437,7 +1492,9 @@ class DebugPanel extends React.Component {
                     if (this._guestTerminal?.runner === runner && this._guestTerminal.raw === runner.terminal) {
                         this._guestTerminal.update(ui);
                     }
-                    else if (runner.terminal || ui.serialOutput?.length) this._mountGuestTerminal(runner, ui, !bootMedia?.keepCircuitView);
+                    else if (runner.terminal || runner.pybadgeGpio || runner.microbitGpio || runner.calliopeGpio || ui.serialOutput?.length) {
+                        this._mountGuestTerminal(runner, ui, !bootMedia?.keepCircuitView);
+                    }
                     this.setState({ui});
                     // The board only exists after attach, and the tab has to be told:
                     // until it is, the designer is showing a board of its own that
@@ -1453,6 +1510,15 @@ class DebugPanel extends React.Component {
         // Torn down while the chunk import was pending: the teardown destroys
         // this instance, so it must not become the panel's runner either.
         if (!this._runnerOwnership.isCurrent(claim)) return runner;
+        idePublication = codeIdeSessionFor(vm).register(createCodeDebugAdapter({
+            runner, target: kind, route: codeRoute,
+            // Only an image delivered by Code WITH its debug map names the
+            // authored source; picked files and blocks builds stay unmapped.
+            source: codeRoute && (userFirmware?.debugInfo || bootMedia?.riscvDebugInfo || bootMedia?.romDebugInfo)?.source?.id || null,
+            onStop: () => this.onStop(),
+            beforeCommand: () => this._invalidateHddDownload()
+        }));
+        this._ideDebug = idePublication;
         if (this.props.onRunnerChange) this.props.onRunnerChange(runner, this.state.ui);
         // setState is async, so hand the instance back directly rather than
         // reading it out of state on the very next line.
@@ -1496,7 +1562,8 @@ class DebugPanel extends React.Component {
                     this.mirrorRunnerDisplay(runner, this.state.kind === 'i8086' ? 'xt-set1' : 'at-set1');
                 }
                 if (!ownsStart()) return false;
-                this._mountGuestTerminal(runner, runner.state(), !this._bootMedia?.keepCircuitView);
+                this._mountGuestTerminal(runner, runner.state(), !this._bootMedia?.keepCircuitView,
+                    Boolean(this._userFirmware?.focusController));
             }
             if (!ownsStart()) return false;
             const retained = typeof window !== 'undefined' ? window.__bwPendingMedia : null;
@@ -1563,7 +1630,7 @@ class DebugPanel extends React.Component {
             keyboardSet,
             keyInFn: typeof runner.keyIn === 'function' ? byte => runner.keyIn(byte) : null,
             mouseInFn: typeof runner.mouseIn === 'function' ? event => runner.mouseIn(event) : null,
-            ...(selected === 'board:microbit-v2' ? {focusController: false} : {}), widget: {
+            ...(selected === 'board:microbit-v2' || runner.calliopeGpio ? {focusController: false} : {}), widget: {
             name: keyboardSet ? (keyboardSet === 'xt-set1' ? 'PC screen' : 'AT VGA') : 'LabWired display', type: 'simplevga', source: 'video',
             config: {width: (first && first.width) || (selected.includes('esp32-4848s040') ? 480 : 128),
                 height: (first && first.height) || (selected.includes('esp32-4848s040') ? 480 :
@@ -1602,11 +1669,23 @@ class DebugPanel extends React.Component {
         const pc = ['i8086', 'i80286', 'i80386'].includes(this.state.kind);
         if (!raw && !ui.serialOutput?.length && (!writable || (pc && !runner.i8086MediaIo?.serial))) return;
         const sink = new Set();
+        const gpio = runner.pybadgeGpio || runner.microbitGpio || runner.calliopeGpio;
+        const gpioSink = new Set();
+        let release = null;
         const getText = snapshot => {
             const serial = (snapshot.serialOutput || []).join('\n');
             return serial.trim() ? serial : runner.dosScreenText?.().join('\n').trimEnd() || serial;
         };
         let text = getText(ui);
+        let phase = ui.phase;
+        let pins = gpio?.snapshot(phase === 'running');
+        const updatePins = () => {
+            if (!gpio) return;
+            const next = gpio.snapshot(phase === 'running');
+            if (Object.keys(next).every(key => next[key] === pins[key])) return;
+            pins = next;
+            for (const listener of gpioSink) listener(pins);
+        };
         const session = {
             raw,
             focusOnOpen: focusRequested,
@@ -1616,9 +1695,24 @@ class DebugPanel extends React.Component {
                 raw?.kind === 'pico' ? 'picoTerminalHint' : raw ? 'terminalHint' : 'serialHint'),
             ...(captureFilesystem && {
                 exportImageLabel: this.tx('xv6Save'),
-                exportImage: () => downloadBlob('xv6-filesystem.img',
-                    new Blob([captureFilesystem()], {type: 'application/octet-stream'}))
+                exportImage: (isCurrent = () => true) => {
+                    const ownsExport = () => Boolean(release) && isCurrent();
+                    if (ownsExport()) return saveDiskImage('xv6-filesystem.img', captureFilesystem(), ownsExport);
+                }
             }),
+            ...(gpio && {gpio: {
+                kind: runner.calliopeGpio ? 'calliope' : runner.microbitGpio ? 'microbit' : 'pybadge',
+                subscribe: listener => {
+                    gpioSink.add(listener);
+                    listener(pins);
+                    return () => gpioSink.delete(listener);
+                },
+                ...(gpio.setPressed && {setPressed: pressed => {
+                    if (pressed && phase !== 'running') return;
+                    gpio.setPressed(pressed);
+                    if (phase !== 'closed') updatePins();
+                }})
+            }}),
             inputLabel: this.tx('serialSend'),
             send: writable ? line => sendConsoleLine(runner, line) : null,
             subscribe: listener => {
@@ -1632,7 +1726,6 @@ class DebugPanel extends React.Component {
             ['eater6502', 'z80', 'riscv32'].includes(this.state.kind) ||
             pc && !runner.i8086MediaIo?.display || this.state.kind === 'rp2040js' && Boolean(this._bootMedia)));
         this._guestTerminal?.close();
-        let release = null;
         const route = enabled => {
             if (enabled && !release) release = window.bwMirrorMachineTerminal(session, focus);
             if (!enabled && release) {
@@ -1640,7 +1733,13 @@ class DebugPanel extends React.Component {
                 release = null;
             }
         };
-        this._guestTerminal = {runner, raw, route, close: () => route(false), update: snapshot => {
+        this._guestTerminal = {runner, raw, route, close: () => {
+            phase = 'closed';
+            gpio?.release?.();
+            route(false);
+        }, update: snapshot => {
+            phase = snapshot.phase;
+            updatePins();
             if (raw) return;
             const next = getText(snapshot);
             if (next === text) return;
@@ -1899,6 +1998,9 @@ class DebugPanel extends React.Component {
         this.setState({hddDownloadBusy: false, hddDownloadStatus: current ? status : null});
     }
 
+    // Code's source stepper renders into this node; tell Code when it appears or goes.
+    announceCodeDebugSlot = codeDebugSlotRef();
+
     onPause () { if (this.state.runner) this.state.runner.pause(); }
     onStop () {
         const mediaBoot = this._mediaBoot;
@@ -1914,6 +2016,16 @@ class DebugPanel extends React.Component {
             else delete window.__bwPendingMedia;
         }
         this._invalidateHddDownload();
+        const microbitBasic = this.state.labwiredChip === MICROBIT_V2_LABWIRED_BOARD && this._userFirmware?.device === 'microbit';
+        if (this._codeFirmware && (this._userFirmware?.clearOnStop || this.state.labwiredChip === PYBADGE_UART_SIM ||
+            microbitBasic)) {
+            if (window.__bwPendingMedia?.detail?.firmware === this._userFirmware) delete window.__bwPendingMedia;
+            this._teardownRunner();
+            this._userFirmware = null;
+            this._codeFirmware = false;
+            this.setState({runner: null, firmwareName: null, labwiredChip: '', ui: {phase: 'idle', message: ''}});
+            return;
+        }
         const {runner, ui} = this.state;
         if (this._startingRunner || (!runner && this._runnerPromise) ||
             ui.phase === 'building' || ui.phase === 'attaching') {
@@ -2371,6 +2483,8 @@ class DebugPanel extends React.Component {
                     <button type="button" style={{...BTN, marginLeft: 'auto'}} aria-label={this.tx('controlsHelp')}
                         title={this.tx('controlsHelp')} onClick={() => this.debugControlsHelp?.showModal()}>?</button>
                 </div>
+                {/* Code's source stepper renders here (pseudocode-importer portals into it). */}
+                <div data-bw-code-debug-slot ref={this.announceCodeDebugSlot} />
                 <div data-debug-controls style={{display: 'flex', flexWrap: 'wrap', gap: 4, alignItems: 'center'}}>
                 <div data-debug-target-controls style={{display: 'flex', gap: 4, alignItems: 'center', flex: '1 1 180px', minWidth: 0}}>
                     {this.state.kinds && this.state.kinds.length > 1 ? (
@@ -2420,6 +2534,8 @@ class DebugPanel extends React.Component {
                                     style={{...BTN, padding: '3px 6px', minWidth: 0, maxWidth: '100%'}}
                                 >
                                     <option value="">{this.tx('labwiredChipProject')}</option>
+                                    {this.state.labwiredChip === PYBADGE_UART_SIM &&
+                                        <option value={PYBADGE_UART_SIM}>CrispBASIC · PyBadge</option>}
                                     {this.state.labwiredChips.map(c => (
                                         <option key={c.value} value={c.value}>{c.labelKey ? this.tx(c.labelKey) : c.label}</option>
                                     ))}
@@ -3138,7 +3254,20 @@ class DebugPanel extends React.Component {
                                 </div>
                             </div>
                         ) : null}
-                        <div style={{fontSize: 11, marginTop: 4}}>{this.tx('yieldNote')}</div>
+                        {ui.sourceDebug ? (
+                            // The same stop Code shows: the image's own source map,
+                            // stop reason and identity. The block-yield note does
+                            // not apply to a mapped program.
+                            <div style={{fontSize: 11, marginTop: 4}} data-debug-source-stop
+                                data-stop-id={ui.sourceDebug.stop?.id ?? undefined}>
+                                {`${this.tx('sourceAt')}: `}
+                                {ui.location?.line ? `${ui.sourceDebug.source?.path || ''} ${this.tx('sourceLine')} ${ui.location.line}` +
+                                    (ui.location.exact ? '' : ` (${this.tx('sourceInside')})`) :
+                                    this.tx(ui.location?.diverged ? 'sourceDiverged' : 'sourceUnmapped')}
+                                {ui.sourceDebug.stop?.reason ? ` · ${this.tx('sourceReasons')[ui.sourceDebug.stop.reason] ||
+                                    ui.sourceDebug.stop.reason}` : ''}
+                            </div>
+                        ) : <div style={{fontSize: 11, marginTop: 4}}>{this.tx('yieldNote')}</div>}
                     </div>
                 ) : null}
             </div>

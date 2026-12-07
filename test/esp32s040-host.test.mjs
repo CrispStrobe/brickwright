@@ -311,7 +311,7 @@ function runnerLifecycle ({pauseAt, firmware = {name: 'test.bin', bytes: Uint8Ar
         const targetKind = 'labwired', bootMedia = null, labwiredBoardVariant = null;
         const esp32S040McuId = null, esp32s3Console = 'uart0';
         let board = null, target = null, session = null, symbols = null, destroyed = false;
-        let releaseEsp32S040Target = null;
+        let releaseEsp32S040Target = null, sourceDebug = null, espSerialInput = null;
         let engineNotes = [], serialLines = [], variableTable = [], pinTable = [], status = {};
         let sessionOperationOwner = {}, serialTerminal, serialEsc, terminalOutput, linuxProgressWatch;
         let imageProvenance, boardBaseNs, reverseCursor, blockOf, yieldOf;
@@ -323,7 +323,7 @@ function runnerLifecycle ({pauseAt, firmware = {name: 'test.bin', bytes: Uint8Ar
         const cancelCp2Recording = noop;
         const beginForwardBranch = () => ({accepted: true}), reverseContinue = {reset: noop};
         const resetEventBreakpointRuntime = noop, syncBreakpoints = noop, subscribeBreakpoints = () => noop;
-        const listBreakpoints = () => [];
+        const listBreakpoints = () => [], installSourceDebug = noop;
         const boardTimeBase = () => 0, schedule = () => {counts.scheduled++;}, unschedule = noop;
         const build = () => {counts.compiled++; throw new Error('unexpected compiler request');};
         const i8086ExecutionLifetime = {abort: noop}, i8086Execution = {release: noop};
@@ -634,7 +634,7 @@ const CircuitHost = new Function('applyBenchTemperature', 'advanceDebugPhase',
 }`)(() => {}, (_previous, phase) => ({next: phase, dispatch: false}), () => true, 250);
 const panelMethods = classMethods(panelClass, ['_teardownRunner', '_cancelSessionImport', '_startRunner',
     'onStart', 'onStop', 'runner', '_onMediaLoad', '_bootFromMedia', '_ownsCodeMedia', '_onAsmRomReady', '_runSketch']);
-const PanelHost = new Function(`return class { ${panelMethods} }`)();
+const PanelHost = new Function('MICROBIT_V2_LABWIRED_BOARD', `return class { ${panelMethods} }`)('board:microbit-v2');
 function panelHost (Panel = PanelHost) {
     const panel = new Panel();
     panel.state = {runner: null, ui: {phase: 'idle'}};
@@ -959,9 +959,10 @@ test('the checked host source connects exact owner, input and live video and rel
         node.expression.callee.property.name === 'releaseEsp32S040Input');
     assert.ok(releaseIndex >= 0, 'unmount unconditionally releases the S040 owner');
     assert.ok(statements.slice(0, releaseIndex).every(node => {
-        // Invalidating pending gallery loads and unsubscribing the RF failure watcher (a board change
-        // listener, circuit-rf-status.js) touch no runner either.
-        if (['this.galleryArtworkRequest = null;', 'this._galleryExampleRequest = null;', 'this._stopWatchingRf?.();']
+        // Invalidating pending gallery loads (a superseded Microtronic example too) and unsubscribing the
+        // RF failure watcher (a board change listener, circuit-rf-status.js) touch no runner either.
+        if (['this.galleryArtworkRequest = null;', 'this._galleryExampleRequest = null;', 'this._stopWatchingRf?.();',
+            'this._cancelMicrotronicExample?.();']
             .includes(generate(node, {comments: false}).code)) return true;
         const call = node.expression;
         return call?.type === 'CallExpression' && call.callee.type === 'MemberExpression' &&
@@ -983,13 +984,12 @@ function mediaBootFixture ({video = false, i8086MediaIo = null} = {}) {
     const config = {};
     const window = {__bwMachineExtracted: {kind: 'i8086', config}};
     const methods = panelMethods.replace("import('../../lib/bw-debug/i8086-media-hardware.js')", 'loadHardware()');
-    const Panel = new Function('window', 'confirmAsync', 'loadHardware', `return class { ${methods} }`)(
-        window, message => {
-            prompts.push(message);
-            prompted.resolve();
-            return confirmation.promise;
-        },
-        async () => ({isI8086Rom: () => true, i8086CanUseBreadboard: () => true}));
+    const Panel = new Function('window', 'confirmAsync', 'loadHardware', 'MICROBIT_V2_LABWIRED_BOARD',
+        `return class { ${methods} }`)(window, message => {
+        prompts.push(message);
+        prompted.resolve();
+        return confirmation.promise;
+    }, async () => ({isI8086Rom: () => true, i8086CanUseBreadboard: () => true}), 'board:microbit-v2');
     const events = [];
     const images = [];
     const starts = [];

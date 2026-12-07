@@ -9,7 +9,9 @@
 #include <setjmp.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <time.h>
+#include <unistd.h>
 #include "vdu-stream.h"
 
 #define EMSCRIPTEN_KEEPALIVE
@@ -40,6 +42,8 @@ static int flags, bBackground, published_exit;
 static void *progRAM, *userTOP;
 static const unsigned char expected_bytes[] = {5, 6, 7, 8};
 jmp_buf env;
+int sysvar[128], stavar[128], vduvar[64];
+char *szLibrary, *szLoadDir, *szUserDir, *szTempDir, *szCmdLine;
 
 enum { NORMAL, BLOCK_QUERY, BLOCK_FENCE, CONSUMED_WAKE, PUSH_FULL, EVENT_FULL,
     BACKGROUND, ESCAPE_GET, ESCAPE_INKEY, ESCAPE_WAIT, ESCAPE_IDLE,
@@ -160,6 +164,10 @@ static void sound(short, signed char, unsigned char, unsigned char), quiet(void)
 static void oswrch(unsigned char);
 void trap(void), crisp_sdl_stream_notify_exit(int);
 static void error(int code, const char *message) { (void)message; longjmp(env, code); }
+static void oscli(char *command) {
+    (void)command;
+    assert(!"cancellation fixture does not execute OS commands");
+}
 static void crisp_sdl_input_ready(void) {}
 static int crisp_sdl_stream_enabled(void) { return 1; }
 static int basic(void *ram, void *top, int mode) {

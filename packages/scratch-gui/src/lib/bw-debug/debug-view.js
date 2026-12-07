@@ -34,3 +34,25 @@ export const setCircuitView = ({fullWidth, dock, rightPaneVisible = true}, {stor
 
 export const showCircuitDebugger = options =>
     setCircuitView({fullWidth: true, dock: 'right'}, options);
+
+/**
+ * A ref callback for a node where Code may render its source stepper (the
+ * Debugger pane, the micro:bit simulator). Code keeps every announced slot and
+ * renders into the most recent visible one.
+ */
+export const codeDebugSlotRef = ({eventTarget, EventClass} = {}) => {
+    let current = null;
+    return node => {
+        const target = eventTarget === undefined ? globalThis.window : eventTarget;
+        const CustomEventClass = EventClass === undefined ? globalThis.CustomEvent : EventClass;
+        const previous = current;
+        current = node || null;
+        if (!target || !CustomEventClass) return;
+        if (previous && previous !== current) {
+            target.dispatchEvent(new CustomEventClass('bw-code-debug-slot', {detail: {node: previous, mounted: false}}));
+        }
+        if (current && current !== previous) {
+            target.dispatchEvent(new CustomEventClass('bw-code-debug-slot', {detail: {node: current, mounted: true}}));
+        }
+    };
+};

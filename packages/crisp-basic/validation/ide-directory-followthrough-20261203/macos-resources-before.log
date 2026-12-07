@@ -1,0 +1,68 @@
+✔ full SDL targets distinguish native packages from the headless interpreter catalog (3.00643ms)
+✔ Windows resources reject device aliases, streams and normalization collisions (0.811377ms)
+✔ Windows desktop tools follow LLVM-MinGW and GNU compiler paths without a shell (1.513198ms)
+✔ Windows ARM64 host patch refuses upstream drift and isolates the SYS register-bank change (1.507659ms)
+✔ macOS signing defaults to deterministic ad-hoc and requires an explicit Developer ID for notarization (0.961524ms)
+✔ macOS signing requests fail before writing on unsupported hosts or incompatible packs (21.475553ms)
+✔ stored app ZIP has independent CRC anchor and executable POSIX mode (0.615713ms)
+✖ macos-x64 packages a relocatable app and seals its resources on macOS (72.767039ms)
+✖ macos-arm64 packages a relocatable app and seals its resources on macOS (55.428271ms)
+✔ windows-x64 package preserves complete PE launcher and its exact binary resources (12.306995ms)
+✔ windows-arm64 package preserves complete PE launcher and its exact binary resources (11.53995ms)
+✔ desktop packs refuse altered launchers and incomplete static dependencies before output (10.426573ms)
+✔ desktop pack rejects case-folding resource aliases before writing a package (10.584457ms)
+✔ macOS enables Objective-C before configuring static SDL dependencies (1.705215ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 12
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 433.623003
+
+✖ failing tests:
+
+test at tests/sdl-desktop.test.mjs:121:49
+✖ macos-x64 packages a relocatable app and seals its resources on macOS (72.767039ms)
+  AssertionError [ERR_ASSERTION]: runtime-relative resource: examples/keywords.txt
+  + actual - expected
+  
+  + undefined
+  - {
+  -   mode: 33188,
+  -   sha: 'f79085a48949aae25366e34d7069fcff26dff5a7c5c6af7feb891230c528cab5'
+  - }
+  
+      at TestContext.<anonymous> (file:///tmp/crispbasic-ide-721059a4/tests/sdl-desktop.test.mjs:146:16)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: { sha: 'f79085a48949aae25366e34d7069fcff26dff5a7c5c6af7feb891230c528cab5', mode: 33188 },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests/sdl-desktop.test.mjs:121:49
+✖ macos-arm64 packages a relocatable app and seals its resources on macOS (55.428271ms)
+  AssertionError [ERR_ASSERTION]: runtime-relative resource: examples/keywords.txt
+  + actual - expected
+  
+  + undefined
+  - {
+  -   mode: 33188,
+  -   sha: 'f79085a48949aae25366e34d7069fcff26dff5a7c5c6af7feb891230c528cab5'
+  - }
+  
+      at TestContext.<anonymous> (file:///tmp/crispbasic-ide-721059a4/tests/sdl-desktop.test.mjs:146:16)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: { sha: 'f79085a48949aae25366e34d7069fcff26dff5a7c5c6af7feb891230c528cab5', mode: 33188 },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

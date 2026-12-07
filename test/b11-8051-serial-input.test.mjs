@@ -159,6 +159,6 @@ test('the debug runner wires serial both ways for the 8051 and input for the Pic
     assert.ok(at > 0, 'the 8051 block wires serial');
     const block = src.slice(at, at + 1500);
     assert.match(block, /adapter\.onSerial\(/);
-    assert.match(block, /runner\.sendSerial = \(data\) => adapter\.sendSerial\(/);
-    assert.match(src, /runner\.sendSerial = \(data\) => picoAdapter\.sendSerial\(/);
+    assert.match(block, /runner\.sendSerial = (?:guardGuestInput\()?\(data\) => adapter\.sendSerial\(/);
+    assert.match(src, /runner\.sendSerial = (?:guardGuestInput\()?\(data\) => picoAdapter\.sendSerial\(/);
 });

@@ -179,8 +179,7 @@ class Stage extends React.Component {
         } else if (!this.props.isColorPicking && prevProps.isColorPicking) {
             this.stopColorPickingLoop();
         }
-        this.updateRect();
-        this.renderer.resize(this.rect.width, this.rect.height);
+        this.sizeBufferToBox('updated');
     }
     componentWillUnmount () {
         if (this.mountSizeFrame) cancelAnimationFrame(this.mountSizeFrame);

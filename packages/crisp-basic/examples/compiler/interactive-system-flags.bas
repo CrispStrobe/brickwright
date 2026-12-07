@@ -1,0 +1,34 @@
+PROCshow
+*SYS 4
+PROCshow
+*SYS 0x104
+PROCshow
+*SYS -1
+PROCshow
+*SYS 010
+PROCshow
+*SYS 08
+PROCshow
+*SYS
+PROCshow
+*SYS 6:PRINT "swallowed"
+PROCshow
+IF 1 THEN *SYS 12 ELSE *SYS 3
+PROCshow
+*ESC OFF
+PROCshow
+*ES. ON
+PROCshow
+*ESC 1
+PROCshow
+F%=@flags%
+IF F% AND &40000000 ELSE *ESC OFF
+PROCshow
+*ESC
+F%=@flags%
+IF F% AND &40000000 ELSE *SYS 2
+PROCshow
+END
+DEF PROCshow
+PRINT ;(@flags% >> 8) AND 255;":";(@flags% >> 30) AND 1
+ENDPROC

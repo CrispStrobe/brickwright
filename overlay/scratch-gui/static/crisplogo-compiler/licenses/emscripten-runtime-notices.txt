@@ -1,0 +1,69 @@
+Emscripten runtime source notices
+
+Source: Emscripten 4.0.23 at 7a5d93b50f6a3a35e85a0d2fc9e667b8498e6aed.
+The full MIT/NCSA license is in emscripten-MIT-NCSA.txt. These notice
+excerpts preserve the copyright years in the C runtime members observed
+in the CL03 link map; build-only compiler executables are not redistributed.
+
+===== system/lib/libc/emscripten_get_heap_size.c =====
+Source SHA-256: f642e9c8e89121b3c379535996cb78d8a7fa0626ef8351d7b00c1824dcdb1dbe
+/*
+ * Copyright 2021 The Emscripten Authors.  All rights reserved.
+ * Emscripten is available under two separate licenses, the MIT license and the
+ * University of Illinois/NCSA Open Source License.  Both these licenses can be
+ * found in the LICENSE file.
+ */
+
+===== system/lib/pthread/library_pthread_stub.c =====
+Source SHA-256: 3635c65a1ae8cf81910934a71427ad3382870e53700860fc4a2df90fcf11b967
+/*
+ * Copyright 2019 The Emscripten Authors.  All rights reserved.
+ * Emscripten is available under two separate licenses, the MIT license and the
+ * University of Illinois/NCSA Open Source License.  Both these licenses can be
+ * found in the LICENSE file.
+ */
+
+===== system/lib/pthread/pthread_self_stub.c =====
+Source SHA-256: 5c8d2d2c31c89f962b766385d6743afb6e3d641ffb2d72ef1b0627363b046b12
+/*
+ * Copyright 2021 The Emscripten Authors.  All rights reserved.
+ * Emscripten is available under two separate licenses, the MIT license and the
+ * University of Illinois/NCSA Open Source License.  Both these licenses can be
+ * found in the LICENSE file.
+ */
+
+===== system/lib/libc/wasi-helpers.c =====
+Source SHA-256: 6173efcc48a1daacd3c1f7817b18173a6de48a1bb87b1ba49598fa70d22b1731
+/*
+ * Copyright 2019 The Emscripten Authors.  All rights reserved.
+ * Emscripten is available under two separate licenses, the MIT license and the
+ * University of Illinois/NCSA Open Source License.  Both these licenses can be
+ * found in the LICENSE file.
+ */
+
+===== system/lib/emmalloc.c =====
+Source SHA-256: 33e4f77ea1d7bcb85f164f0fd269bb24513789c958023f095285807f84f7ef7c
+/*
+ * Copyright 2018 The Emscripten Authors.  All rights reserved.
+ * Emscripten is available under two separate licenses, the MIT license and the
+ * University of Illinois/NCSA Open Source License.  Both these licenses can be
+ * found in the LICENSE file.
+ */
+
+===== system/lib/libc/sbrk.c =====
+Source SHA-256: 44ec20f7bbc94ce66def915be8cb5ecd6edbe2cbd84f048ffc59e0f394f72700
+/*
+ * Copyright 2019 The Emscripten Authors.  All rights reserved.
+ * Emscripten is available under two separate licenses, the MIT license and the
+ * University of Illinois/NCSA Open Source License.  Both these licenses can be
+ * found in the LICENSE file.
+ */
+
+===== system/lib/libc/emscripten_syscall_stubs.c =====
+Source SHA-256: 0978140a625d506ffe2baaac43812d88d61b7a430eaab850f59d7a37ecdc6855
+/*
+ * Copyright 2021 The Emscripten Authors.  All rights reserved.
+ * Emscripten is available under two separate licenses, the MIT license and the
+ * University of Illinois/NCSA Open Source License.  Both these licenses can be
+ * found in the LICENSE file.
+ */

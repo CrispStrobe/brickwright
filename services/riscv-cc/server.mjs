@@ -30,6 +30,9 @@ const CONTRACT = 1;
 const HERE = dirname(fileURLToPath(import.meta.url));
 const RUNTIME = join(HERE, 'runtime');
 const GCC = process.env.RISCV_CC || 'riscv64-unknown-elf-gcc';
+// objdump of the same toolchain: RISCV_OBJDUMP, else GCC's name with gcc -> objdump.
+const OBJDUMP = process.env.RISCV_OBJDUMP || GCC.replace(/gcc(?:-[\d.]+)?$/, 'objdump');
+const MAX_LINE_TABLE = 4 * 1024 * 1024; // objdump's decoded line table, returned as text
 const PORT = Number(process.env.PORT || 8080);
 const MAX_SOURCE = 256 * 1024;     // 256 KiB of C is plenty for a console program
 const TIMEOUT_MS = 15000;          // a compile that takes longer is refused
@@ -63,7 +66,18 @@ function elf32ToImage(buf) {
     return {entry: entry >>> 0, segments};
 }
 
-async function compile(source) {
+/**
+ * Compile `source`. With `lines: true` the build adds -g, which leaves the
+ * loaded bytes unchanged, and the result also carries `lines: {file,
+ * decodedLine}`: the name the source was compiled as and the ELF's DWARF line
+ * table as `objdump --dwarf=decodedline` prints it. Code reads its breakpoint
+ * and step sites from that table (dwarf-line-sites.js), for `file` or for the
+ * file the source's `#line` directives name (BASIC's editor.bas).
+ */
+async function compile(source, {lines = false} = {}) {
+    if (lines !== false && lines !== true) {
+        return {ok: false, code: 'bad-request', reason: '`lines` is true or absent.'};
+    }
     if (typeof source !== 'string' || !source.trim()) {
         return {ok: false, code: 'no-source', reason: 'There is no C to compile.'};
     }
@@ -76,7 +90,7 @@ async function compile(source) {
         const elf = join(dir, 'prog.elf');
         await writeFile(cfile, source);
         const args = [
-            '-march=rv32imac_zicsr', '-mabi=ilp32', '-Os', '-ffreestanding', '-fno-pic',
+            '-march=rv32imac_zicsr', '-mabi=ilp32', '-Os', '-ffreestanding', '-fno-pic', ...(lines ? ['-g'] : []),
             '-nostdlib', '-nostartfiles', '-Wall', '-fno-builtin-printf', '-fno-builtin-puts',
             '-I', RUNTIME, '-T', join(RUNTIME, 'riscv-cc.ld'),
             '-o', elf,
@@ -91,7 +105,13 @@ async function compile(source) {
         }
         const buf = await readFile(elf);
         const image = elf32ToImage(buf);
-        return {ok: true, image: {
+        let lineTable;
+        if (lines) {
+            const dump = await run(OBJDUMP, ['--dwarf=decodedline', elf], {maxBuffer: MAX_LINE_TABLE});
+            if (dump.err) return {ok: false, code: 'internal-error', reason: `objdump failed: ${dump.err.message}`};
+            lineTable = {file: 'prog.c', decodedLine: dump.stdout};
+        }
+        return {ok: true, ...(lineTable ? {lines: lineTable} : {}), image: {
             entry: image.entry,
             segments: image.segments.map(s => ({addr: s.addr, bytes: Buffer.from(s.bytes).toString('base64')}))
         }, log: stderr.slice(-4000)};
@@ -124,7 +144,7 @@ const server = createServer(async (req, res) => {
             let body;
             try { body = JSON.parse(raw); } catch { send(res, 400, {ok: false, code: 'bad-request', reason: 'Body is not JSON.'}); return; }
             if (body.contract !== CONTRACT) { send(res, 400, {ok: false, code: 'contract-mismatch', reason: `This service speaks contract ${CONTRACT}.`}); return; }
-            const result = await compile(body.source);
+            const result = await compile(body.source, {lines: body.lines ?? false});
             send(res, result.ok ? 200 : (result.code === 'internal-error' ? 500 : 200), result);
         });
         return;

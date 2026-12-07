@@ -8,14 +8,15 @@ All standalone shell commands below and in the linked manuals are relative to th
 
 | I want to… | Read |
 | --- | --- |
+| Run, package, compile or debug a BASIC program | [Workflow recipes](workflows.md) |
 | Run a program or embed a native/worker session | [Getting started](../README.md#try-it), [CLI](../CLI.md), [native host](../native/README.md), [restricted WASM host](../wasm/README.md) |
 | Render captured graphics or compare architecture support | [Shared SDL graphics](../GRAPHICS.md), [platform support matrix](../PLATFORM-SUPPORT.md) |
 | Write programs that compile independently of BBCSDL | [Compiler language and API](../COMPILER.md) |
-| Step through a compiled native program and inspect scalars | [Native source debug protocol](debug-protocol.md), [debugger architecture](../ARCHITECTURE.md#2-source-debugger) |
+| Step through a compiled native program and inspect scalars or array elements | [Native source debug protocol](debug-protocol.md), [debugger architecture](../ARCHITECTURE.md#2-source-debugger) |
 | Verify the source package before a release | [Package inventory and release gates](../.github/README.md#verify-the-source-package-before-a-release) |
 | Package a graphical BASIC application | [Linux/macOS/Windows SDL bundles](../SDL-BUNDLING.md), [offline HTML bundles](../SDL-WEB.md) |
-| Build the graphical runtime, run SDLIDE or investigate whole-IDE compilation | [IDE build and compilation status](ide-build-status.md) |
-| Build a native desktop executable or assess release readiness | [C99 compilation](../README.md#compile-to-c-and-native-code), [platform matrix](../PLATFORM-SUPPORT.md), [versioned delivery milestone](ack-em-roadmap.md#em44-and-desktop-delivery-milestone) |
+| Build the graphical runtime, stage/run unchanged SDLIDE or investigate whole-IDE compilation | [IDE build and compilation status](ide-build-status.md), [pinned resource inventory](../ide/resources.lock.json) |
+| Build a native desktop executable or assess release readiness | [C99 compilation](workflows.md#compile-to-c-and-native-code), [platform matrix](../PLATFORM-SUPPORT.md), [versioned delivery milestone](ack-em-roadmap.md#em44-and-desktop-delivery-milestone) |
 | Package a console application | [Headless bundles](../BUNDLING.md) |
 | Cross-build or execute on an emulated Linux CPU | [Host portability](../PORTABILITY.md), [CPU emulation](../CPU-EMULATION.md) |
 | Compile real MCU firmware | [All compiler targets and SDK routes](../COMPILATION-TARGETS.md), [selected firmware execution gates](../COMPILING-BOARDS.md) |
@@ -34,6 +35,7 @@ The compiler's supported language, numeric profiles and diagnostic behavior are 
 
 ## Testing and contributing
 
+- [Open work plan](../PLAN.md) and [development history](../HISTORY.md) track outstanding tasks and the revisions that delivered earlier work.
 - [Compatibility audit](../AUDITING.md): the complete tracked BASIC corpus and shared fixtures, the real interpreter oracles, and explicit compiler refusals.
 - [Validation records](../VALIDATION.md): historical runs, exact source identities and observed results.
 - [MCU execution evidence](../COMPILING-BOARDS.md): firmware vs reference output, cold boots, pins, timing and memory limitations.

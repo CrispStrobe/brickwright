@@ -1,0 +1,29 @@
+{"id":"skip-call-0","status":"completed","output":"outer no\r\n0\r\n"}
+{"id":"skip-call-1","status":"completed","output":"arg:1\r\narg:2\r\nyes\r\nbody\r\n2\r\n"}
+{"id":"continued-outer-0","status":"completed","output":"outer no\r\ntail\r\n"}
+{"id":"continued-outer-1","status":"completed","output":"inner no\r\nouter body\r\ntail\r\n"}
+{"id":"string-expression","status":"completed","output":"ac\r\n"}
+{"id":"fractional","status":"completed","output":"zero\r\nnonzero\r\n"}
+{"id":"loop","status":"completed","output":"16\r\n"}
+{"id":"proc-body","status":"completed","output":"a\r\nb\r\n"}
+{"id":"dim-body","status":"completed","output":"7\r\n"}
+{"id":"return-error","status":"completed","output":"26:80:No such variable:3\r\n"}
+{"id":"callee-error","status":"completed","output":"18:210:Division by zero\r\n"}
+{"id":"callee-return-caller-error","status":"completed","output":"18:70:Division by zero\r\n"}
+{"id":"early-missing-with-call","status":"completed","output":"26:20:No such variable\r\n"}
+{"id":"marker-only","status":"completed","output":"yes\r\ntail\r\n"}
+{"id":"computed-entry-first","status":"completed","output":"no\r\ntail\r\n"}
+{"id":"literal-entry-first","status":"completed","output":"yes\r\ntail\r\n"}
+{"id":"jump-body","status":"completed","output":"jumped\r\n"}
+{"id":"gosub-body","status":"completed","output":"sub\r\ntail\r\n"}
+{"id":"return-body","status":"completed","output":"sub\r\ntail\r\n"}
+{"id":"on-body","status":"completed","output":"proc\r\ntail\r\n"}
+{"id":"literal-number-then","status":"completed","output":"jumped\r\n"}
+{"id":"then-before-join-0","status":"completed","output":"tail\r\n"}
+{"id":"then-before-join-1","status":"completed","output":"yes\r\ntail\r\n"}
+{"id":"condition-end-before-join-0","status":"completed","output":"no\r\ntail\r\n"}
+{"id":"condition-end-before-join-1","status":"completed","output":"yes\r\ntail\r\n"}
+{"id":"colon-after-condition-0","status":"completed","output":"no\r\ntail\r\n"}
+{"id":"colon-after-condition-1","status":"completed","output":"yes\r\ntail\r\n"}
+{"id":"body-nested-block-0","status":"completed","output":"inner no\r\ntail\r\n"}
+{"id":"body-nested-block-1","status":"completed","output":"inner no\r\ntail\r\n"}

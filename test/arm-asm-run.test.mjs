@@ -92,7 +92,7 @@ test('the ASM ▶ hands an ARM image to the debug panel as firmware', () => {
     assert.match(fn, /format: 'firmware', kind: run\.kind/);
     assert.equal(src.split('asmBuiltArm:').length - 1, 2, 'asmBuiltArm is not in both locales');
     const panel = read('components/tw-pseudocode/debug-panel.jsx');
-    assert.match(panel, /if \(format === 'avr-sketch' \|\| format === 'firmware'\) return this\._runSketch\(e\.detail\);/);
+    assert.match(panel, /if \(format === 'avr-sketch' \|\| format === 'firmware'\) \{[\s\S]*?return this\._runSketch\(startPaused \? \{\.\.\.e\.detail, startPaused, bootCompletion: undefined\} : e\.detail\);/);
     const runner = read('lib/bw-debug/debug-runner.js');
     // By name and first parameter: attachStm32F0Target also takes the target kind (d33dc8131).
     for (const fn2 of ['attachRp2040js(built', 'attachStm32F0Target(built']) {

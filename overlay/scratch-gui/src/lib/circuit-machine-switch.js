@@ -15,10 +15,11 @@ const controllers = {
     stm32f030: {kind: 'stm32f030', volts: 3.3, pins: ['vdd', 'vss']},
     'kosmos-cp1': {kind: 'kosmos-cp1'},
     cardiac: {kind: 'cardiac'},
-    kim1: {kind: 'kim1'},
+    kim1: {kind: 'kim-1'},
     microtronic: {kind: 'busch-microtronic'}
 };
 const managedKinds = new Set(Object.values(controllers).map(entry => entry.kind));
+const trainerKinds = new Set(['kosmos-cp1', 'cardiac', 'kim-1', 'busch-microtronic']);
 const partDevice = part => {
     if (part.kind === 'mcu') return String(part.params?.device || 'stc12c5a60s2').toLowerCase();
     return Object.keys(controllers).find(key => controllers[key].kind === part.kind);
@@ -64,8 +65,12 @@ function canRewire (circuit, chip, destination, pinMap, nets) {
 export function planCircuitMachineSwitch (circuit, {from, to, pinMap = [], nets = []} = {}) {
     if (!circuit?.parts?.length) return null;
     const managed = circuit.parts.filter(part => managedKinds.has(part.kind));
+    // A trainer is a whole machine, not a chip on a bench: it cannot stay wired
+    // in while Code targets a different machine, whichever machine Code thinks
+    // it is leaving (a Cowgol or BASIC profile reports its own target, not the
+    // trainer that was loaded into Circuit and Controller).
     const stale = managed.filter(part => partDevice(part) !== to &&
-        (partDevice(part) === from || (!from && managed.length === 1) || part.kind === 'kosmos-cp1'));
+        (partDevice(part) === from || (!from && managed.length === 1) || trainerKinds.has(part.kind)));
     if (!stale.length) return null;
     const staleIds = new Set(stale.map(part => part.id));
     const removed = copy(circuit);

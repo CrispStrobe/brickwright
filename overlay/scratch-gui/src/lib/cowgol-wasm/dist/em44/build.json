@@ -1,5 +1,5 @@
 {
-  "cowgolCommit": "ed7ba7e5b5a5087ea5d204488daf9baaacfeedc2",
+  "cowgolCommit": "db9e57d7bc63f854984c665a0c4f1853e5c4b6a0",
   "compiler": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 6.0.2-git",
   "flags": [
     "-std=gnu99",
@@ -21,16 +21,16 @@
   ],
   "inputs": {
     "cowfe-for-em-with-ncgen": {
-      "size": 758190,
-      "sha256": "8154d1079a7e3870993efa2bbe67d67e234d029ac8d1e8858c37ce8db6f3dd94"
+      "size": 758690,
+      "sha256": "2c69b195b3b79e584282fcfb75bd76c1296fe44d90d8489be366428a2882fee3"
     },
     "cowbe-for-em-with-ncgen": {
-      "size": 379178,
-      "sha256": "48da93526b33d2aea5ffcb791cc96432dd0aae87c4950b892a3cdb0c0f5dbd31"
+      "size": 381481,
+      "sha256": "d365eb830dbd344e493fdd8f23e4a2d8cc4169ba80a89354ce6c29df4af1978c"
     },
     "cowlink-for-em-with-ncgen": {
-      "size": 171282,
-      "sha256": "8dae8c62e4d0d06954767f80c377c5ebf44bb556b6c493fc478d1c6a9b373c62"
+      "size": 172375,
+      "sha256": "e08d3640660eb8baae0e1b3bcb722c10c90ca5cad06a0665e1e058543bff262c"
     },
     "cowgol.coo": {
       "size": 3,

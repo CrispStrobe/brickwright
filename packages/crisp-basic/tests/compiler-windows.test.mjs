@@ -7,6 +7,7 @@ import {join} from 'node:path';
 import test from 'node:test';
 import {buildCompiledC, verifyWindowsCompiledExecutable} from '../src/compiler-targets.mjs';
 import {compilerPlatform} from '../src/compiler/platform.mjs';
+import {compactPlatform} from '../src/compiler/compact-platforms.mjs';
 import {compileSource} from '../src/compiler/index.mjs';
 import {verifyPeNativeExecutable} from '../src/compiler-native-artifacts.mjs';
 import {nativePeFixture as pe} from './fixtures/native-pe.mjs';
@@ -193,6 +194,43 @@ int main(void) {
         assert.equal(built.artifacts[0].abi.architecture, process.arch);
         assert.ok(built.commands.some(command => command.args.at(-1) === 'program.exe'));
     }
+});
+
+test('compact C89 host preserves every standard-stream byte including Ctrl-Z and CR/LF', async t => {
+    const directory = await mkdtemp(join(tmpdir(), 'crispbasic-compact-binary-streams-'));
+    t.after(() => rm(directory, {recursive: true, force: true}));
+    const adapter = compactPlatform('compact-host');
+    assert.equal(adapter, await readFile(new URL('../compiler-platforms/retro/host.c', import.meta.url), 'utf8'));
+    const sourcePath = join(directory, 'program.c'), output = join(directory, 'roundtrip.exe');
+    await writeFile(sourcePath, '#include <stdio.h>\n#include <stdlib.h>\n' +
+        'static void cb_fail(const char *message) { fputs(message, stderr); exit(1); }\n' + adapter + `
+int main(void) {
+    unsigned int expected;
+    cb_init();
+    for (expected = 0; expected < 256; expected++) {
+        int byte = cb_getchar();
+        if (byte != (int)expected) return 2;
+        cb_putchar((unsigned char)byte);
+    }
+    if (cb_getchar() != EOF) return 3;
+    fputc(10, stderr);
+    cb_exit(0);
+    return 4;
+}
+`);
+    const built = spawnSync(process.env.CRISP_BASIC_C99_CC || process.env.CC || 'gcc',
+        ['-std=c89', '-pedantic-errors', '-O2', sourcePath, '-o', output],
+        {encoding: 'utf8', timeout: 30000});
+    assert.ifError(built.error);
+    assert.equal(built.status, 0, built.stderr);
+    const input = Buffer.from(Array.from({length: 256}, (_, index) => index));
+    const result = spawnSync(output, [], {input, timeout: 5000});
+    assert.ifError(result.error);
+    assert.equal(result.status, 0, result.stderr?.toString());
+    assert.deepEqual(result.stdout, input);
+    assert.deepEqual(result.stderr, Buffer.from([10]));
+    if (process.platform === 'win32')
+        assert.equal(verifyWindowsCompiledExecutable(await readFile(output), process.arch).architecture, process.arch);
 });
 
 test('native TIME advances independently from the deterministic logical-pin clock', async t => {

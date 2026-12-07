@@ -1,0 +1,10 @@
+{
+  "path": "/tmp/crispbasic-idepack-8c57e779053b/.build/ide-package-stage-final",
+  "target": "linux-x64",
+  "entryPoint": "/tmp/crispbasic-idepack-8c57e779053b/.build/ide-package-stage-final/examples/tools/SDLIDE.bbc",
+  "manifestSha256": "3c9d408e4354468c552d04627ff588a6377183fe1d3c9565221d0d7b898f847d",
+  "receiptSha256": "9e2d64ca5e2be9dc65db360f69617b58e881fc73f24fc23275f888acd349955a",
+  "resourceFiles": 29,
+  "runtimeFiles": 48,
+  "qualification": "Resource integrity only; GUI workflows, installed packages and releases remain separate gates"
+}

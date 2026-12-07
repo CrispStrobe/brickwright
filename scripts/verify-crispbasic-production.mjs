@@ -205,13 +205,16 @@ function scenario (name, body, {prefix = '/workbench/', keepCircuitMounted = fal
     });
 }
 
+// CrispBASIC in app, or on a simulated board the Circuit host can drive.
+const BROWSER_BASIC_PROFILE = /^crispbasic(-circuit)?$/;
+
 async function codeTab (page, {basic = true} = {}) {
     await page.getByRole('tab', {name: 'Code', exact: true}).click();
     await page.getByTestId('bw-code-editor').locator('.cm-content').waitFor({state: 'visible'});
     if (basic) {
         await selectCodeLanguage(page, '📺 BAS');
         await selectBrowserBasic(page);
-        assert.equal(await page.getByTestId('bw-basic-profile').inputValue(), 'crispbasic');
+        assert.match(await page.getByTestId('bw-basic-profile').inputValue(), BROWSER_BASIC_PROFILE);
     }
 }
 
@@ -219,11 +222,15 @@ async function selectBrowserBasic (page) {
     const profile = page.getByTestId('bw-basic-profile');
     await profile.waitFor({state: 'visible'});
     // Board targets can also expose firmware compilers and native interpreters.
-    // This qualification deliberately chooses the public browser interpreter,
-    // retaining the authored source and the displayed board's target.
-    if (await profile.locator('option[value="crispbasic"]').count()) {
-        await profile.selectOption('crispbasic');
-        assert.equal(await profile.inputValue(), 'crispbasic');
+    // This qualification deliberately chooses the CrispBASIC interpreter: on a
+    // board the Circuit host can drive, its own profile that runs on the
+    // simulated board (the in-app stage profile does not keep the board);
+    // without a board, the in-app profile.
+    const id = await profile.locator('option[value="crispbasic-circuit"]').count() ? 'crispbasic-circuit'
+        : await profile.locator('option[value="crispbasic"]').count() ? 'crispbasic' : null;
+    if (id) {
+        await profile.selectOption(id);
+        assert.equal(await profile.inputValue(), id);
     } else {
         assert.equal(await profile.inputValue(), 'bbc');
     }
@@ -593,7 +600,7 @@ END
         assert.equal(await page.evaluate(() => window.__brickwrightStore.getState().scratchGui.vm.toJSON()), projectBefore);
         await selectCodeLanguage(page, '📺 BAS');
         await selectBrowserBasic(page);
-        assert.equal(await page.getByTestId('bw-basic-profile').inputValue(), 'crispbasic');
+        assert.match(await page.getByTestId('bw-basic-profile').inputValue(), BROWSER_BASIC_PROFILE);
         assert.equal(await page.getByTestId('bw-basic-portable-library').isChecked(), true);
         record.regenerated = await page.getByTestId('bw-code-editor').locator('.cm-content').innerText();
         assert.match(record.regenerated, /PROCdigitalToggle\(13\)/);
@@ -1060,7 +1067,7 @@ scenario('production missing runtime reports the build instruction without silen
         assert.ok(evidence.requests.some(url => url.includes('/missing-runtime/static/crispbasic/')));
         assert.deepEqual(evidence.otherEngines, []);
         assert.equal(evidence.workers.length, 0);
-        assert.equal(await page.getByTestId('bw-basic-profile').inputValue(), 'crispbasic');
+        assert.match(await page.getByTestId('bw-basic-profile').inputValue(), BROWSER_BASIC_PROFILE);
         await page.screenshot({path: resolve(artifacts, 'missing-runtime.png'), fullPage: true});
     }, {prefix: '/missing-runtime/'});
 

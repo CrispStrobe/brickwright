@@ -1,0 +1,104 @@
+{
+  "schemaVersion": 1,
+  "format": "brickwright-crisplogo-compiler",
+  "source": {
+    "dirty": false,
+    "repository": "https://github.com/CrispStrobe/CrispLogo",
+    "revision": "8cbc25a8b578d63c6765de0e4d55624f8d30ee95",
+    "tree": "22cf29453c8f76cda550499c6e2fbebc4301d6f6"
+  },
+  "emccVersion": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 4.0.23 (7a5d93b50f6a3a35e85a0d2fc9e667b8498e6aed)",
+  "archive": {
+    "path": "docs/receipts/crisplogo-compiler-20261206/logoc-browser-8cbc25a.tar.gz",
+    "bytes": 227961,
+    "sha256": "9a96f212e1b512d91d28a5737c80b4bc74aa92909dc807590412d405736f0b8d"
+  },
+  "qualification": {
+    "supplierPullRequest": "https://github.com/CrispStrobe/CrispLogo/pull/86",
+    "browserRun": "https://github.com/CrispStrobe/CrispLogo/actions/runs/47632342853",
+    "localBuild": "emsdk 7e1b0f258bba6269d03a505fb448f9eb91aa31ab with Emscripten 4.0.23 on macOS arm64; two clean builds in different directories produced this byte-identical archive",
+    "browserRunStatus": "success; its Linux logoc-browser.tar.gz (artifact pico-logo-browser-8cbc25a8b578d63c6765de0e4d55624f8d30ee95) is byte-identical to archive.sha256, 227961 bytes"
+  },
+  "files": {
+    "README.md": {
+      "bytes": 1501,
+      "sha256": "0e6061599666045bd3249d196afb4d5a0ffa185a4afab19538806df4d730a45d",
+      "mode": "0644"
+    },
+    "compiler/build.json": {
+      "bytes": 1030,
+      "sha256": "eb589751a362ffbe4121a27b08bfc46117edad5e0cb5a796814de9e9e69f5f23",
+      "mode": "0644"
+    },
+    "compiler/compile-logo.mjs": {
+      "bytes": 3382,
+      "sha256": "2b67a19b92ce91296ae90b9f663376addb5291e414957960faa79f357a13eaca",
+      "mode": "0644"
+    },
+    "compiler/compiler-worker.mjs": {
+      "bytes": 1269,
+      "sha256": "99b8720ebd8dcbb693090d66699f3b6ae4d91e5dfcdb3f6356bfb452c18cd848",
+      "mode": "0644"
+    },
+    "compiler/logoc.mjs": {
+      "bytes": 62172,
+      "sha256": "e21f2191b14a9e5dc4ca41407c1f74de5eeeb316b6b33098201a5f20a36e7382",
+      "mode": "0644"
+    },
+    "compiler/logoc.wasm": {
+      "bytes": 502202,
+      "sha256": "95c3611c63c63873f17f5bdf0aff9f1b7d530be764f96bda0e63d598abf25840",
+      "mode": "0644"
+    },
+    "licenses/compiler-rt-Apache-LLVM.txt": {
+      "bytes": 16708,
+      "sha256": "1a8f1058753f1ba890de984e48f0242a3a5c29a6a8f2ed9fd813f36985387e8d",
+      "mode": "0644"
+    },
+    "licenses/emscripten-AUTHORS.txt": {
+      "bytes": 29004,
+      "sha256": "8585fa1b981f576f52806833481323007ccac5c00f31a873215e31c0f42820f0",
+      "mode": "0644"
+    },
+    "licenses/emscripten-MIT-NCSA.txt": {
+      "bytes": 5093,
+      "sha256": "620a78084fc7ca97c0b5dea9abf891f3ffcadfdbf305276f099c9c4e12fc1d86",
+      "mode": "0644"
+    },
+    "licenses/emscripten-runtime-notices.txt": {
+      "bytes": 3053,
+      "sha256": "baa6e9f64c97b6c82b7acb4f0ce5c7b5ef5acc604b74f4bde315ff6e3d757d59",
+      "mode": "0644"
+    },
+    "licenses/musl-MIT.txt": {
+      "bytes": 6204,
+      "sha256": "f9bc4423732350eb0b3f7ed7e91d530298476f8fec0c6c427a1c04ade22655af",
+      "mode": "0644"
+    },
+    "licenses/musl-extra-notices.txt": {
+      "bytes": 1552,
+      "sha256": "459535eaca798b770b7173fd7b521f88e087e9ac68f906dbcb78c9a17d98cc32",
+      "mode": "0644"
+    },
+    "licenses/musl-math-notices.txt": {
+      "bytes": 89973,
+      "sha256": "9beab8831a8c3e2dd7126b254ceb59c88d21f6b0d7e8784dceab4f57c42eb99e",
+      "mode": "0644"
+    },
+    "licenses/pcg-MIT.txt": {
+      "bytes": 1093,
+      "sha256": "67cce7e631a9068dad37306bd8fbf51753c918bcbd3acaf312b8ecc4707a3dae",
+      "mode": "0644"
+    },
+    "licenses/pico-logo-MIT.txt": {
+      "bytes": 1072,
+      "sha256": "56797e8f6e7dc62df3b6478ec470142b00fe3e20ace88c51f7ecbef77845a28e",
+      "mode": "0644"
+    },
+    "manifest.json": {
+      "bytes": 3227,
+      "sha256": "097fd5a2a3b93c4f3d6d875a0927b2a8af768835c047143dbaaf1dad877f1cb3",
+      "mode": "0644"
+    }
+  }
+}

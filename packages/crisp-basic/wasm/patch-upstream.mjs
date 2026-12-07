@@ -5,7 +5,7 @@
 import {patchUpstream} from '../native/patch-upstream.mjs';
 
 export function patchWasmUpstream(path, original) {
-    let source = patchUpstream(path, original);
+    let source = patchUpstream(path, original, {nativeModuleBounds: false});
     const replace = (before, after, expected = 1) => {
         const count = source.split(before).length - 1;
         if (count !== expected) {
@@ -19,6 +19,9 @@ export function patchWasmUpstream(path, original) {
     };
 
     if (path === 'src/bbmain.c') {
+        // RUN and CLEAR discard ordinary language variables. Give optional
+        // staged providers that same lifetime, including restarts inside a run.
+        replace('void clear (void)\n{', 'void crisp_clear_library_state(void);\nvoid clear (void)\n{\n\tcrisp_clear_library_state();');
         // getdef() accepts FN(address) and PROC(address) as well as names.
         replace("if (al == '(')\n\t    {\n\t\tvoid *n = (void *) (size_t) itemi () ;",
             "if (al == '(')\n\t    {\n\t\terror (255, \"Indirect FN/PROC is not available in the CrispBASIC WASM backend\");\n\t\tvoid *n = (void *) (size_t) itemi () ;");

@@ -35,5 +35,6 @@ export function spectrumAssemblyMedia (machine, {bytes, listing} = {}) {
     });
     // Both 128K ROM pages carry the program. It can switch ROM pages without
     // depending on a copy of the original editor or BASIC ROM.
-    return {config, fetcher: ref => ref.url === romUrl ? {bytes: rom} : null};
+    // `rom` is the exact 16 KiB page the machine boots, for a source map's image check.
+    return {config, rom, fetcher: ref => ref.url === romUrl ? {bytes: rom} : null};
 }

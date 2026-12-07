@@ -126,6 +126,12 @@ export async function runMachineConfig(config, opts = {}) {
     };
     if (launchControl) detail.launchControl = launchControl;
     if (opts.codeRoute) detail.codeRoute = opts.codeRoute;
+    // A Z80 ROM built by Code's hosted SDCC, or an ACK CP/M or DOS program
+    // built with line numbers, may come with its source map.
+    if (opts.romDebugInfo && ['z80', 'i8086'].includes(detail.kind)) {
+        detail.romDebugInfo = opts.romDebugInfo;
+        detail.sourceBreakpoints = Array.isArray(opts.sourceBreakpoints) ? [...opts.sourceBreakpoints] : [];
+    }
     if (opts.onGPascalReady) {
         if (config.machine !== 'gpascal' || detail.profile !== 'gpascal' || bm.slot !== 'rom' ||
             await sha256Hex(bm.bytes) !== GPASCAL_ROM_SHA256) {
@@ -144,9 +150,14 @@ export async function runMachineConfig(config, opts = {}) {
     }
     if (bm.cpmLaunch) detail.cpmLaunch = bm.cpmLaunch;
     if (bm.cpmFiles) detail.cpmFiles = bm.cpmFiles;
-    if (bm.spectrum) detail.spectrum = bm.spectrum;
+    if (opts.autoLoadOpenSe && (bm.spectrum?.kind !== 'zx48' || !bm.spectrum.entries.tape)) {
+        throw new Error('OpenSE BASIC startup requires a Spectrum 48K tape.');
+    }
+    if (bm.spectrum) detail.spectrum = opts.autoLoadOpenSe
+        ? {...bm.spectrum, autoLoadOpenSe: true} : bm.spectrum;
     if (bm.sdImage) detail.sdImage = bm.sdImage;
     if (bm.picoWakeOnPrompt) detail.picoWakeOnPrompt = true;
+    if (bm.picoConvertEol) detail.picoConvertEol = true;
     if (bm.picoBasicConsole) detail.picoBasicConsole = bm.picoBasicConsole;
     if (bm.picoFlashStorage) detail.picoFlashStorage = bm.picoFlashStorage;
     if (opts.picoBasicSource != null) {

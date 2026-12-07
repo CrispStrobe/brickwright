@@ -1,0 +1,234 @@
+[
+  {
+    "id": "skip-call-0",
+    "source": "calls%=0\nIF 0 THEN\nIF FNarg(1)+\\\n\\FNarg(2)=3 PRINT \"yes\" ELSE PRINT \"no\"\nPRINT \"body\"\nELSE\nPRINT \"outer no\"\nENDIF\nPRINT ;calls%\nEND\nDEF FNarg(n%)\ncalls%+=1\nPRINT \"arg:\";n%\n=n%\n",
+    "result": {
+      "status": "completed",
+      "output": "outer no\r\n0\r\n"
+    }
+  },
+  {
+    "id": "skip-call-1",
+    "source": "calls%=0\nIF 1 THEN\nIF FNarg(1)+\\\n\\FNarg(2)=3 PRINT \"yes\" ELSE PRINT \"no\"\nPRINT \"body\"\nELSE\nPRINT \"outer no\"\nENDIF\nPRINT ;calls%\nEND\nDEF FNarg(n%)\ncalls%+=1\nPRINT \"arg:\";n%\n=n%\n",
+    "result": {
+      "status": "completed",
+      "output": "arg:1\r\narg:2\r\nyes\r\nbody\r\n2\r\n"
+    }
+  },
+  {
+    "id": "continued-outer-0",
+    "source": "IF 0+\\\n\\0 THEN\nIF 0+\\\n\\0 PRINT \"wrong\" ELSE PRINT \"inner no\"\nPRINT \"outer body\"\nELSE\nPRINT \"outer no\"\nENDIF\nPRINT \"tail\"\nEND\n",
+    "result": {
+      "status": "completed",
+      "output": "outer no\r\ntail\r\n"
+    }
+  },
+  {
+    "id": "continued-outer-1",
+    "source": "IF 1+\\\n\\0 THEN\nIF 0+\\\n\\0 PRINT \"wrong\" ELSE PRINT \"inner no\"\nPRINT \"outer body\"\nELSE\nPRINT \"outer no\"\nENDIF\nPRINT \"tail\"\nEND\n",
+    "result": {
+      "status": "completed",
+      "output": "inner no\r\nouter body\r\ntail\r\n"
+    }
+  },
+  {
+    "id": "string-expression",
+    "source": "s$=\"a\"\nIF (s$+\\\n\\\"b\")=\"ab\" s$+=\"c\":PRINT s$ ELSE PRINT \"wrong\"\nEND\n",
+    "result": {
+      "status": "completed",
+      "output": "ac\r\n"
+    }
+  },
+  {
+    "id": "fractional",
+    "source": "IF 0.5+\\\n\\0 PRINT \"wrong\" ELSE PRINT \"zero\"\nIF -1.5+\\\n\\0 PRINT \"nonzero\" ELSE PRINT \"wrong\"\nEND\n",
+    "result": {
+      "status": "completed",
+      "output": "zero\r\nnonzero\r\n"
+    }
+  },
+  {
+    "id": "loop",
+    "source": "total%=0\nFOR i%=0 TO 3\nIF i%+\\\n\\0 total%+=i% ELSE total%+=10\nNEXT\nPRINT ;total%\nEND\n",
+    "result": {
+      "status": "completed",
+      "output": "16\r\n"
+    }
+  },
+  {
+    "id": "proc-body",
+    "source": "IF 1+\\\n\\0 PROCbody(\"a\"):PROCbody(\"b\") ELSE PRINT \"wrong\"\nEND\nDEF PROCbody(s$)\nPRINT s$\nENDPROC\n",
+    "result": {
+      "status": "completed",
+      "output": "a\r\nb\r\n"
+    }
+  },
+  {
+    "id": "dim-body",
+    "source": "n%=2\nIF 1+\\\n\\0 THEN DIM a%(n%):a%(2)=7 ELSE PRINT \"wrong\"\nPRINT ;a%(2)\nEND\n",
+    "result": {
+      "status": "completed",
+      "output": "7\r\n"
+    }
+  },
+  {
+    "id": "return-error",
+    "source": "10 result%=1\n20 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$;\":\";result%:END\n30 IF FNchange(result%,\\\n80 \\2) PRINT ;missing%\n90 END\n200 DEF FNchange(RETURN value%,n%)\n210 value%+=n%\n220 =1\n",
+    "result": {
+      "status": "completed",
+      "output": "26:80:No such variable:3\r\n"
+    }
+  },
+  {
+    "id": "callee-error",
+    "source": "10 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n20 IF FNbad(1,\\\n70 \\2) PRINT \"wrong\"\n80 END\n200 DEF FNbad(a%,b%)\n210 =1 DIV 0\n",
+    "result": {
+      "status": "completed",
+      "output": "18:210:Division by zero\r\n"
+    }
+  },
+  {
+    "id": "callee-return-caller-error",
+    "source": "10 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n20 IF FNok(1,\\\n70 \\2) DIV 0 PRINT \"wrong\"\n80 END\n200 DEF FNok(a%,b%)=a%+b%\n",
+    "result": {
+      "status": "completed",
+      "output": "18:70:Division by zero\r\n"
+    }
+  },
+  {
+    "id": "early-missing-with-call",
+    "source": "10 ON ERROR PRINT ;ERR;\":\";ERL;\":\";REPORT$:END\n20 IF missing%+\\\n70 \\FNside PRINT \"wrong\"\n80 END\n200 DEF FNside\n210 PRINT \"wrong side\"\n220 =1\n",
+    "result": {
+      "status": "completed",
+      "output": "26:20:No such variable\r\n"
+    }
+  },
+  {
+    "id": "marker-only",
+    "source": "10 IF 1+\\\n20 \\\\\n30 \\\\\n90 \\0 PRINT \"yes\" ELSE PRINT \"no\"\n100 PRINT \"tail\"\n200 END\n",
+    "result": {
+      "status": "completed",
+      "output": "yes\r\ntail\r\n"
+    }
+  },
+  {
+    "id": "computed-entry-first",
+    "source": "10 n%=50:GOTO n%\n20 PRINT \"wrong\"\n30 END\n50 IF 0+\\\n70 \\0 PRINT \"wrong\" ELSE PRINT \"no\"\n90 PRINT \"tail\"\n100 END\n",
+    "result": {
+      "status": "completed",
+      "output": "no\r\ntail\r\n"
+    }
+  },
+  {
+    "id": "literal-entry-first",
+    "source": "10 GOTO 50\n20 PRINT \"wrong\"\n30 END\n50 IF 1+\\\n70 \\0 PRINT \"yes\" ELSE PRINT \"wrong\"\n90 PRINT \"tail\"\n100 END\n",
+    "result": {
+      "status": "completed",
+      "output": "yes\r\ntail\r\n"
+    }
+  },
+  {
+    "id": "jump-body",
+    "source": "10 IF 1+\\\n70 \\0 THEN GOTO 150 ELSE PRINT \"wrong\"\n90 PRINT \"wrong\"\n100 END\n150 PRINT \"jumped\"\n200 END\n",
+    "result": {
+      "status": "completed",
+      "output": "jumped\r\n"
+    }
+  },
+  {
+    "id": "gosub-body",
+    "source": "10 IF 1+\\\n70 \\0 GOSUB 150 ELSE PRINT \"wrong\"\n90 PRINT \"tail\"\n100 END\n150 PRINT \"sub\"\n160 RETURN\n",
+    "result": {
+      "status": "completed",
+      "output": "sub\r\ntail\r\n"
+    }
+  },
+  {
+    "id": "return-body",
+    "source": "10 GOSUB 100\n20 PRINT \"tail\"\n30 END\n100 IF 1+\\\n150 \\0 PRINT \"sub\":RETURN ELSE PRINT \"wrong\"\n200 END\n",
+    "result": {
+      "status": "completed",
+      "output": "sub\r\ntail\r\n"
+    }
+  },
+  {
+    "id": "on-body",
+    "source": "n%=1\nIF 1+\\\n\\0 ON n% PROCbody ELSE PRINT \"wrong\"\nPRINT \"tail\"\nEND\nDEF PROCbody\nPRINT \"proc\"\nENDPROC\n",
+    "result": {
+      "status": "completed",
+      "output": "proc\r\ntail\r\n"
+    }
+  },
+  {
+    "id": "literal-number-then",
+    "source": "10 IF 1+\\\n70 \\0 THEN 150 ELSE PRINT \"wrong\"\n90 PRINT \"wrong\"\n100 END\n150 PRINT \"jumped\"\n200 END\n",
+    "result": {
+      "status": "completed",
+      "output": "jumped\r\n"
+    }
+  },
+  {
+    "id": "then-before-join-0",
+    "source": "IF 0 THEN \\\n\\PRINT \"yes\" ELSE PRINT \"no\"\nPRINT \"tail\"\nEND\n",
+    "result": {
+      "status": "completed",
+      "output": "tail\r\n"
+    }
+  },
+  {
+    "id": "then-before-join-1",
+    "source": "IF 1 THEN \\\n\\PRINT \"yes\" ELSE PRINT \"no\"\nPRINT \"tail\"\nEND\n",
+    "result": {
+      "status": "completed",
+      "output": "yes\r\ntail\r\n"
+    }
+  },
+  {
+    "id": "condition-end-before-join-0",
+    "source": "IF 0\\\n\\PRINT \"yes\" ELSE PRINT \"no\"\nPRINT \"tail\"\nEND\n",
+    "result": {
+      "status": "completed",
+      "output": "no\r\ntail\r\n"
+    }
+  },
+  {
+    "id": "condition-end-before-join-1",
+    "source": "IF 1\\\n\\PRINT \"yes\" ELSE PRINT \"no\"\nPRINT \"tail\"\nEND\n",
+    "result": {
+      "status": "completed",
+      "output": "yes\r\ntail\r\n"
+    }
+  },
+  {
+    "id": "colon-after-condition-0",
+    "source": "IF 0+\\\n\\0:PRINT \"yes\" ELSE PRINT \"no\"\nPRINT \"tail\"\nEND\n",
+    "result": {
+      "status": "completed",
+      "output": "no\r\ntail\r\n"
+    }
+  },
+  {
+    "id": "colon-after-condition-1",
+    "source": "IF 1+\\\n\\0:PRINT \"yes\" ELSE PRINT \"no\"\nPRINT \"tail\"\nEND\n",
+    "result": {
+      "status": "completed",
+      "output": "yes\r\ntail\r\n"
+    }
+  },
+  {
+    "id": "body-nested-block-0",
+    "source": "IF 0+\\\n\\0 THEN IF 0 THEN\nPRINT \"wrong\"\nELSE\nPRINT \"inner no\"\nENDIF\nPRINT \"tail\"\nEND\n",
+    "result": {
+      "status": "completed",
+      "output": "inner no\r\ntail\r\n"
+    }
+  },
+  {
+    "id": "body-nested-block-1",
+    "source": "IF 1+\\\n\\0 THEN IF 0 THEN\nPRINT \"wrong\"\nELSE\nPRINT \"inner no\"\nENDIF\nPRINT \"tail\"\nEND\n",
+    "result": {
+      "status": "completed",
+      "output": "inner no\r\ntail\r\n"
+    }
+  }
+]

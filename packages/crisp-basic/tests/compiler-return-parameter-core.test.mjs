@@ -45,9 +45,9 @@ test('all 21 C99 targets emit scalar RETURN parameters through the shared compil
     }
 });
 
-test('all 15 compact targets keep the explicit PROC and FN definition boundary', () => {
+test('all 17 compact targets keep the explicit PROC and FN definition boundary', () => {
     const targets = listCompilerTargets().filter(target => target.numericProfile === 'portable-integer');
-    assert.equal(targets.length, 15);
+    assert.equal(targets.length, 17);
     for (const target of targets) {
         for (const source of [scalarSource,
             'a%=1\nPRINT ;FNchange(a%)\nEND\nDEF FNchange(RETURN x%)\nx%=3\n=x%\n']) {
@@ -87,10 +87,12 @@ test('RETURN parameters require named formals and preserve the duplicate-formal 
 });
 
 test('RETURN actuals require writable scalar variables or array elements', () => {
-    for (const actual of ['1', 'a%+1', '(a%)', 'FNvalue', 'a%()', 'TIME', '?100']) {
+    // A whole array is the reference's pointer actual; only hosted memory
+    // profile 1 has pointers (validation/ide-arrays-20261204).
+    for (const [actual, options] of [['1'], ['a%+1'], ['(a%)'], ['FNvalue'], ['a%()', {target: 'wasm32-wasi'}], ['TIME'], ['?100']]) {
         const source = `DIM a%(0)\na%=1\nPROCtake(${actual})\nEND\n` +
             'DEF PROCtake(RETURN x%)\nx%=2\nENDPROC\nDEF FNvalue\n=1\n';
-        assert.throws(() => compileSource(source, {filename: 'return-actual-boundary.bas'}), error => {
+        assert.throws(() => compileSource(source, {filename: 'return-actual-boundary.bas', ...options}), error => {
             assert.ok(error instanceof CompileError);
             assert.equal(error.filename, 'return-actual-boundary.bas');
             assert.equal(error.line, 3);
@@ -114,9 +116,11 @@ test('pointer-sensitive string formal argument side effects remain explicit comp
     }
 });
 
-test('RETURN input retains the binary64 int64 storage boundary', () => {
+test('RETURN int64 input compiles on binary64 routes and stays refused on boards', () => {
     const fixture = returnParameterCases.find(item => item.id === 'native-int64-return');
-    assert.throws(() => compileSource(fixture.source, {numericProfile: 'binary64'}), error => {
+    for (const target of ['native', 'wasm32-wasi', 'wasm32-brickwright'])
+        compileSource(fixture.source, {target, numericProfile: 'binary64'});
+    assert.throws(() => compileSource(fixture.source, {target: 'arduino-uno'}), error => {
         assert.ok(error instanceof CompileError);
         assert.equal(error.code, 'target-precision');
         return true;

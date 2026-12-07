@@ -1,0 +1,232 @@
+TAP version 13
+# Subtest: control forms / BBCSDL binary64: ELSE IF ... THEN; chains share the enclosing ENDIF
+ok 1 - control forms / BBCSDL binary64: ELSE IF ... THEN; chains share the enclosing ENDIF
+  ---
+  duration_ms: 419.199125
+  type: 'test'
+  ...
+# Subtest: control forms / BBCSDL binary64: ELSEIF, a guard chain before THEN;, statements after the shared ENDIF and an own-ENDIF THEN;
+ok 2 - control forms / BBCSDL binary64: ELSEIF, a guard chain before THEN;, statements after the shared ENDIF and an own-ENDIF THEN;
+  ---
+  duration_ms: 420.959875
+  type: 'test'
+  ...
+# Subtest: control forms / BBCSDL binary64: a THEN; block later in an ELSE branch shares the ENDIF
+ok 3 - control forms / BBCSDL binary64: a THEN; block later in an ELSE branch shares the ENDIF
+  ---
+  duration_ms: 381.606958
+  type: 'test'
+  ...
+# Subtest: control forms / BBCSDL binary64: semicolons adjacent to THEN are skipped on both paths
+ok 4 - control forms / BBCSDL binary64: semicolons adjacent to THEN are skipped on both paths
+  ---
+  duration_ms: 353.263667
+  type: 'test'
+  ...
+# Subtest: control forms / BBCSDL binary64: IF a IF b THEN: a failed first guard reaches the block ELSE
+ok 5 - control forms / BBCSDL binary64: IF a IF b THEN: a failed first guard reaches the block ELSE
+  ---
+  duration_ms: 508.35525
+  type: 'test'
+  ...
+# Subtest: control forms / BBCSDL binary64: IF a IF b THEN without ELSE; statements after ENDIF run on every path
+ok 6 - control forms / BBCSDL binary64: IF a IF b THEN without ELSE; statements after ENDIF run on every path
+  ---
+  duration_ms: 491.887583
+  type: 'test'
+  ...
+# Subtest: control forms / BBCSDL binary64: a ; statement raises Syntax error when reached; guard statements precede a block
+ok 7 - control forms / BBCSDL binary64: a ; statement raises Syntax error when reached; guard statements precede a block
+  ---
+  duration_ms: 575.979167
+  type: 'test'
+  ...
+# Subtest: control forms / BBCSDL binary64: DEF section markers are empty statements in the main program and in a PROC body
+ok 8 - control forms / BBCSDL binary64: DEF section markers are empty statements in the main program and in a PROC body
+  ---
+  duration_ms: 353.633958
+  type: 'test'
+  ...
+# Subtest: control forms / BBCSDL binary64: FNa(x) and FNa are different routines
+ok 9 - control forms / BBCSDL binary64: FNa(x) and FNa are different routines
+  ---
+  duration_ms: 480.468042
+  type: 'test'
+  ...
+# Subtest: control forms / BBCSDL binary64: PROC bodies that run into the next DEF share its later records
+ok 10 - control forms / BBCSDL binary64: PROC bodies that run into the next DEF share its later records
+  ---
+  duration_ms: 773.502125
+  type: 'test'
+  ...
+# Subtest: control forms / BBCSDL binary64: an ON ERROR LOCAL on the DEF record traps an error in the shared records
+ok 11 - control forms / BBCSDL binary64: an ON ERROR LOCAL on the DEF record traps an error in the shared records
+  ---
+  duration_ms: 727.659333
+  type: 'test'
+  ...
+# Subtest: control forms / BBCSDL binary64: an ON ERROR LOCAL handler that opens a block IF: normal flow runs the first branch
+ok 12 - control forms / BBCSDL binary64: an ON ERROR LOCAL handler that opens a block IF: normal flow runs the first branch
+  ---
+  duration_ms: 474.636958
+  type: 'test'
+  ...
+# Subtest: control forms / BBCSDL binary64: a handler prefix, both branches and ON ERROR LOCAL OFF in a PROC
+ok 13 - control forms / BBCSDL binary64: a handler prefix, both branches and ON ERROR LOCAL OFF in a PROC
+  ---
+  duration_ms: 672.729167
+  type: 'test'
+  ...
+# Subtest: control forms / BBCSDL binary64: ON ERROR LOCAL IF FALSE THEN blocks in the main program (SDLIDE font checks)
+ok 14 - control forms / BBCSDL binary64: ON ERROR LOCAL IF FALSE THEN blocks in the main program (SDLIDE font checks)
+  ---
+  duration_ms: 330.603041
+  type: 'test'
+  ...
+# Subtest: control forms / BBCSDL binary64: ON ERROR LOCAL OFF and RESTORE ERROR in the main program (TouchIDE)
+ok 15 - control forms / BBCSDL binary64: ON ERROR LOCAL OFF and RESTORE ERROR in the main program (TouchIDE)
+  ---
+  duration_ms: 279.660583
+  type: 'test'
+  ...
+# Subtest: control forms / BBCSDL binary64: ON ERROR ON ERROR OFF continues with a statement without a separator
+ok 16 - control forms / BBCSDL binary64: ON ERROR ON ERROR OFF continues with a statement without a separator
+  ---
+  duration_ms: 296.372583
+  type: 'test'
+  ...
+# Subtest: control forms / BBCSDL binary64: statements without separators after assignments (TouchIDE 170 and 1066)
+ok 17 - control forms / BBCSDL binary64: statements without separators after assignments (TouchIDE 170 and 1066)
+  ---
+  duration_ms: 450.383792
+  type: 'test'
+  ...
+# Subtest: control forms / BBCSDL binary64: RESTORE +n selects the first DATA at or after the n-th following record
+ok 18 - control forms / BBCSDL binary64: RESTORE +n selects the first DATA at or after the n-th following record
+  ---
+  duration_ms: 314.817042
+  type: 'test'
+  ...
+# Subtest: control forms / BBCSDL binary64: RESTORE + past the last DATA record leaves READ out of data
+ok 19 - control forms / BBCSDL binary64: RESTORE + past the last DATA record leaves READ out of data
+  ---
+  duration_ms: 327.807167
+  type: 'test'
+  ...
+# Subtest: control forms / BBCSDL binary64: continued UNTIL, MOVE, RECTANGLE, CIRCLE and condition-only IF records
+ok 20 - control forms / BBCSDL binary64: continued UNTIL, MOVE, RECTANGLE, CIRCLE and condition-only IF records
+  ---
+  duration_ms: 443.155916
+  type: 'test'
+  ...
+# Subtest: control forms / BBCSDL binary64: an error on a continued UNTIL record and in a function called there
+ok 21 - control forms / BBCSDL binary64: an error on a continued UNTIL record and in a function called there
+  ---
+  duration_ms: 520.046792
+  type: 'test'
+  ...
+# Subtest: control forms / BBCSDL binary64: operand lookahead joins before a comma on the next record
+ok 22 - control forms / BBCSDL binary64: operand lookahead joins before a comma on the next record
+  ---
+  duration_ms: 572.818959
+  type: 'test'
+  ...
+# Subtest: control forms / BBCSDL binary64: a continued IF without THEN or body only evaluates its condition
+ok 23 - control forms / BBCSDL binary64: a continued IF without THEN or body only evaluates its condition
+  ---
+  duration_ms: 619.330667
+  type: 'test'
+  ...
+# Subtest: control forms / BBCSDL binary64: a false continued condition without a body (formerly the bare-empty-0 boundary)
+ok 24 - control forms / BBCSDL binary64: a false continued condition without a body (formerly the bare-empty-0 boundary)
+  ---
+  duration_ms: 344.416958
+  type: 'test'
+  ...
+# Subtest: control forms / BBCSDL binary64: TRACE OFF is an empty statement while tracing is never on
+ok 25 - control forms / BBCSDL binary64: TRACE OFF is an empty statement while tracing is never on
+  ---
+  duration_ms: 267.53675
+  type: 'test'
+  ...
+# Subtest: control forms / BBCSDL binary64: = in a PROC restores LOCALs and LOCAL handlers, then raises Not in a function
+ok 26 - control forms / BBCSDL binary64: = in a PROC restores LOCALs and LOCAL handlers, then raises Not in a function
+  ---
+  duration_ms: 389.265083
+  type: 'test'
+  ...
+# Subtest: control forms / BBCSDL binary64: the main program swaps arrays that a routine localizes
+ok 27 - control forms / BBCSDL binary64: the main program swaps arrays that a routine localizes
+  ---
+  duration_ms: 397.86975
+  type: 'test'
+  ...
+# Subtest: control forms / BBCSDL binary64: a slice RHS that binds and writes only other strings (stringlib FN_upper)
+ok 28 - control forms / BBCSDL binary64: a slice RHS that binds and writes only other strings (stringlib FN_upper)
+  ---
+  duration_ms: 524.632
+  type: 'test'
+  ...
+# Subtest: control forms error / BBCSDL binary64: an untrapped ; statement
+ok 29 - control forms error / BBCSDL binary64: an untrapped ; statement
+  ---
+  duration_ms: 233.787916
+  type: 'test'
+  ...
+# Subtest: control forms error / BBCSDL binary64: ON ERROR LOCAL OFF leaves the next error untrapped
+ok 30 - control forms error / BBCSDL binary64: ON ERROR LOCAL OFF leaves the next error untrapped
+  ---
+  duration_ms: 309.466625
+  type: 'test'
+  ...
+# Subtest: control forms error / BBCSDL binary64: ON ERROR LOCAL OFF in a PROC hides the caller handler
+ok 31 - control forms error / BBCSDL binary64: ON ERROR LOCAL OFF in a PROC hides the caller handler
+  ---
+  duration_ms: 353.622
+  type: 'test'
+  ...
+# Subtest: control forms error / BBCSDL binary64: an untrapped = in a PROC
+ok 32 - control forms error / BBCSDL binary64: an untrapped = in a PROC
+  ---
+  duration_ms: 212.573833
+  type: 'test'
+  ...
+# Subtest: control forms boundary / BBCSDL binary64: a THEN; block with its own ENDIF inside another block: the outer ELSE search stops at that ENDIF
+ok 33 - control forms boundary / BBCSDL binary64: a THEN; block with its own ENDIF inside another block: the outer ELSE search stops at that ENDIF
+  ---
+  duration_ms: 52.654917
+  type: 'test'
+  ...
+# Subtest: control forms boundary / BBCSDL binary64: an empty DEF parameter list
+ok 34 - control forms boundary / BBCSDL binary64: an empty DEF parameter list
+  ---
+  duration_ms: 51.52325
+  type: 'test'
+  ...
+# Subtest: control forms boundary / BBCSDL binary64: a call with parentheses to a routine defined without them
+ok 35 - control forms boundary / BBCSDL binary64: a call with parentheses to a routine defined without them
+  ---
+  duration_ms: 53.908333
+  type: 'test'
+  ...
+# Subtest: control forms boundary / BBCSDL binary64: an FN-led array initializer before any routine call (No such FN/PROC in the reference)
+ok 36 - control forms boundary / BBCSDL binary64: an FN-led array initializer before any routine call (No such FN/PROC in the reference)
+  ---
+  duration_ms: 54.925084
+  type: 'test'
+  ...
+# Subtest: control forms boundary / BBCSDL binary64: a slice RHS that writes the target
+ok 37 - control forms boundary / BBCSDL binary64: a slice RHS that writes the target
+  ---
+  duration_ms: 53.949209
+  type: 'test'
+  ...
+1..37
+# tests 37
+# suites 0
+# pass 37
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 14267.859125

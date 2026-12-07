@@ -190,6 +190,7 @@ class DebugDrawer extends React.Component {
 
     toggle () { this.setState(s => ({open: !s.open})); }
 
+    /** Is a prompt opened for `runner` at `identity` still the current edit target? */
     promptCurrent (runner, identity) {
         return this.memoryViewMounted && identity && this.props.runner === runner &&
             runner.debugEditIdentity() === identity;

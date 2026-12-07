@@ -1,0 +1,118 @@
+{
+  "schemaVersion": 1,
+  "format": "crispbasic-ide-package-kernel-fix-local-validation",
+  "sourceCommitLocal": "3c6be4a82b62662e4233840d7f072c96d351648b",
+  "testedRemoteCommit": "23ea97e1c518075f985877f1d489856d9b88bf34",
+  "sourceTree": "a3cfb4874a160939717b21c05999504be0d7b6d7",
+  "integrationBase": "8f705a6630ce8d3eb77e12cefaecfeae9452aefa",
+  "preservedIDEHead": "9d802f3497dc347d0bfa4a6e320c2103281eda3b",
+  "previousCheckpoint": "summary.json",
+  "source": {
+    "tests": 466,
+    "pass": 465,
+    "fail": 0,
+    "skipped": 1
+  },
+  "nativeSDL": {
+    "tests": 39,
+    "pass": 39,
+    "fail": 0,
+    "skipped": 0
+  },
+  "workflow": {
+    "tests": 114,
+    "pass": 114,
+    "fail": 0,
+    "skipped": 0
+  },
+  "consumerExport": {
+    "schemaVersion": 1,
+    "sourceTree": "a3cfb4874a160939717b21c05999504be0d7b6d7",
+    "excludedPrefixes": [
+      ".github/",
+      "tools/"
+    ],
+    "verifiedFiles": 1274,
+    "command": [
+      "npm",
+      "test"
+    ],
+    "exitCode": 0
+  },
+  "consumerTests": {
+    "tests": 466,
+    "pass": 465,
+    "fail": 0,
+    "skipped": 1
+  },
+  "focusedLifecycle": {
+    "before": {
+      "pass": 6,
+      "fail": 1
+    },
+    "after": {
+      "pass": 7,
+      "fail": 0,
+      "skipped": 0
+    },
+    "actualNativeCleanup": {
+      "preservedStatus": 23,
+      "streamsClosed": true,
+      "descendantStillAlive": false
+    }
+  },
+  "packagedInteraction": {
+    "status": "passed",
+    "checks": 16,
+    "report": "../linux/gui-package-kernel-fix/report.json",
+    "package": {
+      "input": "/tmp/crispbasic-idepack-8c57e779053b/.build/CrispBASIC-IDE-linux-x64-final",
+      "relocated": "/tmp/crispbasic-idepack-8c57e779053b/.build/interaction-kfix/relocated installation/Editor application",
+      "bytes": 5406814,
+      "sha256": "d194f0239c666838c1274753643aef2f2257d0b462b7d0e43427261ba1cae8f7",
+      "extractionParent": "/tmp/crispbasic-idepack-8c57e779053b/.build/interaction-kfix/private extraction"
+    },
+    "verifier": {
+      "sha256": "586c1451d4776c6cfc9dace7800a806ff88ca01bb39c817effb2c9978efe768f",
+      "node": "v24.22.3",
+      "processLifecycleSha256": "a9d3e49cfe39c637f0a151f99dbce983713cff728d59ffa6deed389be1d360b3",
+      "platform": "linux",
+      "architecture": "x64"
+    }
+  },
+  "sourceSha256": {
+    "scripts/ide-process-lifecycle.mjs": "a9d3e49cfe39c637f0a151f99dbce983713cff728d59ffa6deed389be1d360b3",
+    "tests/ide-process-lifecycle.test.mjs": "dd27a98247eb4f56214452c9d53cdec3655875681de56c61336011be3f7a2a8f",
+    ".github/workflows/sdl-bundles.yml": "13fa1e2c890303fe1ac540e25f70fc95781fb48e79a4a875f3fd8128083ff88a",
+    "scripts/verify-ide-linux.mjs": "586c1451d4776c6cfc9dace7800a806ff88ca01bb39c817effb2c9978efe768f",
+    "tests/fixtures/ide-event-driver.c": "b8c26facf7f34d79c755f68dc3466a59784c9fcc2033bd37a669cb0e598aab6b"
+  },
+  "logSha256": {
+    "kernel-fix-native.tap": "113d74f8bb788c8fa9eb8cc16a3de58d3f78f742fc7b6b9d83f8133daad65048",
+    "kernel-fix-source.tap": "bb4dd3b4fe515a97e8b40f4b8439e717d35a3475f3b281b3310b7cd429933d97",
+    "workflow-kernel-fix-path.tap": "2cd8ec36051de253ba3ed600427aebf82131dae52a56b93cc92b58d1c2da019e",
+    "kernel-fix-consumer-export.log": "87f6850d591a7e4545f66263f0444d78e873309a8e77894fc3137cfd1f9c93ef"
+  },
+  "nativeBuildAndPackageUnchangedFromPreviousCheckpoint": true,
+  "staticCorpusAndIDEAudit": "Previous checkpoint receipts retain unchanged compiler inputs: 74 whole-IDE refusals, zero emitted C.",
+  "hostedFirstHead": {
+    "head": "7ace358348b51e581432e0f559774b2c6d7e1ad0",
+    "testMerge": "56a004b7cdb1c829a3dbfc378771a43f002ddb1c",
+    "linuxSDL": {
+      "pass": 38,
+      "fail": 1,
+      "skipped": 0
+    },
+    "evidence": "../hosted-first-head/README.md",
+    "qualifiesRepairedHead": false
+  },
+  "newHostedQualification": "Required on the repaired remote head against current live main; earlier successful jobs cannot substitute.",
+  "limitations": [
+    "Linux diagnostic SDL prefix combines pinned headers with earlier authenticated CI shared libraries; not same-source release dependency qualification.",
+    "Linux GUI uses offscreen/software rendering and command-line document opening.",
+    "Native macOS/Windows execution, full per-platform GUI and release distribution retain their hosted or dedicated gates.",
+    "The pinned runtime routes /dev-prefixed files to device channels; final execution uses /tmp.",
+    "The pinned Linux RUN command copies at most259 bytes. The local269-byte command failed; the identical package passes16 checks with241 bytes. The observed hosted checkout plus shorter selected output produces229 bytes."
+  ],
+  "originalFailuresRetained": true
+}

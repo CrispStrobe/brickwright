@@ -48,6 +48,27 @@ Controller provides all 23 keys, SST, and the six-digit display. **Code → KIM-
 
 Keyboard entry stays within the focused panel. Text editors retain normal editing keys. The Code editor keeps edits as a draft until you choose **Load program** or **Load and run**. Save exports the accepted memory image.
 
+### Compiled CrispBASIC
+
+Choose **KIM-1** and **BAS** in Code to open the expanded KIM-1 CrispBASIC
+profile. With the compiler endpoint configured, Code Run and the green flag
+execute the current listing and open the monitor terminal in Controller.
+Stop closes the terminal or cancels an active build. The download action
+offers C89. [Compiler setup](../services/kim1-crispbasic/README.md)
+
+To produce Intel HEX locally, save
+the BASIC listing as `program.bas` and use the vendored CrispBASIC CLI with
+cc65 installed.
+
+```sh
+node packages/crisp-basic/bin/crispbasic.mjs compile program.bas --target kim1 -o program.hex
+```
+
+In the KIM-1 trainer, select **Use Brickwright ROM** and **TTY**, then load
+`program.hex` using the trainer’s program importer. Intel HEX uses expanded
+RAM at `$2000`. Send `2000 G` in the monitor terminal. Program output appears
+in the TTY before control returns to the monitor prompt.
+
 ## Implementation and scope
 
 The engine belongs to **bw-board**; the panel, palette, connector and controls belong to **bw-circuit-ui**. Brickwright consumes exact supplier revisions from `vendor-pins.json`. There is no app-local duplicate of the emulator.

@@ -9,7 +9,7 @@ import * as documentApi from '../../overlay/scratch-gui/src/lib/code-source-docu
 import {balancedFrom} from './js-scope.mjs';
 import {
     basicProfileFor, basicProfilesFor, basicProfileChoices, basicProfileAvailable, ACK_BASIC_PROFILE,
-    hiddenCodeDrafts, standaloneBasicDrafts, codeRunsInApp, codeProfileMachines
+    hiddenCodeDrafts, standaloneBasicDrafts, codeRunsInApp, codeProfileMachines, isSpectrumDevice
 } from '../../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {remoteMachineImagesAllowed} from '../../overlay/scratch-gui/src/lib/distribution-policy.js';
 import {blinkFamily, blinkSource, blinkStarter} from '../../overlay/scratch-gui/src/lib/bw-asm/blink-machines.js';
@@ -20,10 +20,20 @@ import {portableBasicConsoleSource} from '../../overlay/scratch-gui/src/lib/cris
 // Machine-mode hooks the importer calls around retargeting (CP1, CARDIAC,
 // maximized chrome). Fixtures that observe them define their own; otherwise
 // they are neutral here, as they are for an editor with no machine attached.
-import {basicCompilerTarget, compiledBasicTarget, crispBasicAvrAvailable, crispBasicEmTargets, isCrispBasicConsoleRunProfile}
+import {basicCompilerTarget, compiledBasicTarget, crispBasicAvrAvailable, crispBasicStcAvailable, crispBasicEmTargets, isCrispBasicConsoleRunProfile,
+    crispBasicSpectrumProfile, CRISPBASIC_RISCV_PROFILE, CRISPBASIC_SPECTRUM_TARGET}
     from '../../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
+import {PYBADGE_BASIC_PROFILE} from '../../overlay/scratch-gui/src/lib/bw-debug/pybadge-compile.js';
+import {KIM1_BASIC_PROFILE} from '../../overlay/scratch-gui/src/lib/bw-machines/kim1-basic.js';
+import {KIM1_PASCAL_TARGET} from '../../overlay/scratch-gui/src/lib/bw-machines/kim1-pascal-worksheet.js';
+import {avrBasicRunAvailable} from '../../overlay/scratch-gui/src/lib/bw-debug/avr-basic-firmware.js';
+import {esp8266BasicRunAvailable, ESP8266_BASIC_PROFILE} from '../../overlay/scratch-gui/src/lib/bw-debug/esp8266-basic-firmware.js';
+import {CALLIOPE_BASIC_PROFILE} from '../../overlay/scratch-gui/src/lib/bw-debug/calliope-basic-firmware.js';
+import {MICROBIT_BASIC_SOURCE_PROFILE, MICROBIT_V2_LABWIRED_BOARD} from '../../overlay/scratch-gui/src/lib/bw-debug/microbit-basic-firmware.js';
 import {editBasicLineNumbers} from '../../overlay/scratch-gui/src/lib/basic-line-numbers.js';
 import {M68K_SERIAL_MACHINE} from '../../overlay/scratch-gui/src/lib/bw-machines/m68k-terminal.js';
+import {LOGO_BERKELEY_PROFILE, logoEmAvailable, logoEmProfile, logoEmTargetFor}
+    from '../../overlay/scratch-gui/src/lib/logo-compact-compiler.js';
 
 const isDosSourceLanguage = lang => lang === 'sql' || lang === 'logo';
 
@@ -54,6 +64,7 @@ const adapterSignatures = [
     'codeDocumentSnapshot (state = this.state) {',
     'codeDocumentState (document) {',
     'authoredCodeState (lang, code, target = undefined) {',
+    'codeDocumentForRetarget () {',
     'retargetCodeState (source, selectedLang = this.state.lang) {',
     'codeProjectionState (state, document, buffers, lang, code) {',
     'codeDocumentWithBuffers (buffers, sourceLang, selectedLang = this.state.lang, diagnostics = null,\n        authoredDocument = null) {',
@@ -64,6 +75,7 @@ const adapterSignatures = [
     'restoreStandaloneBasic (state, document) {',
     'restoreCodeBuffer (state, saved) {',
     'codeDevice () {',
+    'selectedLogoProfile () {',
     'codeActionPreference (key) {',
     'cancelLibraryBuild () {',
     'beginCodeExampleSelection () {',
@@ -107,10 +119,14 @@ export const codeDocumentEditorClass = (source, methods, bindings = {}) => {
         hiddenCodeDrafts, standaloneBasicDrafts, remoteMachineImagesAllowed, blinkFamily, blinkSource, blinkStarter,
         // The portable CrispBASIC source guard the conversion methods call (production module).
         validateCrispBasicPseudocode, crispBasicModeError, portableBasicConsoleSource, isDosSourceLanguage,
-        basicCompilerTarget, compiledBasicTarget, crispBasicAvrAvailable, editBasicLineNumbers, ACK_SOURCE_LANGUAGES, isAckSourceLanguage, codeRunsInApp, codeProfileMachines, usesMicrobitPythonSimulator,
-        crispBasicEmTargets, isCrispBasicConsoleRunProfile, diagnosticErrorFields, recordDiagnostic,
+        basicCompilerTarget, compiledBasicTarget, crispBasicAvrAvailable, crispBasicStcAvailable, editBasicLineNumbers, ACK_SOURCE_LANGUAGES, isAckSourceLanguage, codeRunsInApp, codeProfileMachines, usesMicrobitPythonSimulator,
+        crispBasicEmTargets, isCrispBasicConsoleRunProfile, crispBasicSpectrumProfile, CRISPBASIC_RISCV_PROFILE,
+        CRISPBASIC_SPECTRUM_TARGET,
+        KIM1_BASIC_PROFILE, KIM1_PASCAL_TARGET, PYBADGE_BASIC_PROFILE, avrBasicRunAvailable, ESP8266_BASIC_PROFILE, esp8266BasicRunAvailable, CALLIOPE_BASIC_PROFILE, MICROBIT_BASIC_SOURCE_PROFILE, MICROBIT_V2_LABWIRED_BOARD, diagnosticErrorFields, recordDiagnostic,
         // chooseEditorMachine hands the 68000 serial bench to the machine manager (8dcd0f62c).
-        M68K_SERIAL_MACHINE,
+        M68K_SERIAL_MACHINE, isSpectrumDevice,
+        // Logo's in-app EM profiles choose whether Logo runs on the DOS guest.
+        LOGO_BERKELEY_PROFILE, logoEmAvailable, logoEmProfile, logoEmTargetFor,
         TWO_WAY: twoWay ? new Function(`return ${twoWay[1]};`)() : new Set(), ...bindings};
     const adapters = adapterSignatures.map(signature => codeEditorMethod(source, signature)).join('\n');
     // A Function-compiled fixture has no importer module location. Resolve only

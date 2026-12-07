@@ -18,6 +18,7 @@ export function collectCodeToolbarActions (tree) {
             const id = testId || props['data-code-action-id'] || entry.key;
             if (id && !actions.some(action => action.id === id)) {
                 actions.push({id, testId, label, action: props.onClick, disabled: Boolean(props.disabled),
+                    selectableWhileDisabled: props['data-code-action-selectable-while-disabled'] === true,
                     explicit: props['data-code-explicit-run'] === true});
             }
         }

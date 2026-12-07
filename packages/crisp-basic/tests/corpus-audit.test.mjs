@@ -29,7 +29,7 @@ test('all repository programs and reusable fixtures generate C or the reviewed s
 
 test('the corpus gate does not turn a new unsupported construct into a passing refusal', () => {
     assert.throws(() => compileFixture({id: 'file:new.bas', filename: 'new.bas',
-        source: '100 PRINT EVAL("6*7")\n200 END\n'}, compilerProfiles[0]),
+        source: '100 PRINT USR(6*7)\n200 END\n'}, compilerProfiles[0]),
     error => error.code === 'forbidden-feature' && error.line === 1 && error.basicLine === 100);
     assert.throws(() => compileFixture({id: 'interpreter:fixed line input and byte input', filename: 'changed.bas',
         source: 'END\n'}, compilerProfiles[0]), /refusal unexpectedly became accepted/);

@@ -4,13 +4,18 @@ import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import {codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {scopeAfter} from './helpers/js-scope.mjs';
+import {LOGO_BERKELEY_PROFILE, logoEmAvailable, logoEmProfile, logoEmTargetFor}
+    from '../overlay/scratch-gui/src/lib/logo-compact-compiler.js';
 
 const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
     import.meta.url), 'utf8');
 const body = scopeAfter(source, 'runHostedLogo = async () =>');
-const lifecycle = ['codeDevice () {', 'cancelLibraryBuild () {', 'finishLibraryBuild (build, isCurrent) {',
-    'stopCodeRun () {'].map(signature => codeEditorMethod(source, signature)).join('\n');
-const Lifecycle = new Function(`return class { ${lifecycle} }`)();
+const lifecycle = ['codeDevice () {', 'selectedLogoProfile () {', 'cancelLibraryBuild () {',
+    'finishLibraryBuild (build, isCurrent) {', 'stopCodeRun () {'].map(signature => codeEditorMethod(source, signature)).join('\n');
+// The DOS guest is the default Logo profile when machine images are allowed.
+const logoProfiles = {LOGO_BERKELEY_PROFILE, logoEmAvailable, logoEmProfile, logoEmTargetFor,
+    remoteMachineImagesAllowed: () => true};
+const Lifecycle = new Function(...Object.keys(logoProfiles), `return class { ${lifecycle} }`)(...Object.values(logoProfiles));
 
 function fixture (remote = true) {
     const calls = [];

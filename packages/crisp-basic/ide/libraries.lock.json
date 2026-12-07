@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "purpose": "Hash-locked BBCSDL libraries that the compiler links statically for INSTALL @lib$ + \"<name>\" (P20-C4). The six libraries the locked IDEs INSTALL; none INSTALLs another.",
+  "bbcSDL": {
+    "repository": "https://github.com/rtrussell/BBCSDL.git",
+    "commit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+    "libraries": [
+      {
+        "install": "dlglib.bbc",
+        "path": "lib/dlglib.bbc",
+        "bytes": 54729,
+        "sha256": "75a24ca57533dd10f571501cb4f5bed5d5f19ca4d132eb294923ab1fda40d4f3"
+      },
+      {
+        "install": "fnusing.bbc",
+        "path": "lib/fnusing.bbc",
+        "bytes": 1470,
+        "sha256": "d5409626453ff2eed5c4492eb3afcb90a97fcb09e21aadcd39090679d3ccb85a"
+      },
+      {
+        "install": "script.bbc",
+        "path": "lib/script.bbc",
+        "bytes": 4319,
+        "sha256": "ce2643c6a46c03421dfe4e5e0e420632dbf250ae4c159e20760a28ccc3b407c8"
+      },
+      {
+        "install": "sortlib.bbc",
+        "path": "lib/sortlib.bbc",
+        "bytes": 5308,
+        "sha256": "e45ca1d66650025559ad24be27d1f4191d4bdaff4bfe51ae4a67a8fccb7bb7e5"
+      },
+      {
+        "install": "stringlib.bbc",
+        "path": "lib/stringlib.bbc",
+        "bytes": 2921,
+        "sha256": "346bba8dea9d3c37052d93439de29c6f4c61c500d4b058b19e731750824e8300"
+      },
+      {
+        "install": "utf8lib.bbc",
+        "path": "lib/utf8lib.bbc",
+        "bytes": 3072,
+        "sha256": "a7fe99d7e704997d3453556ff5a2cb0ce1e77716b8f02aca1d8d767f1a020431"
+      }
+    ]
+  }
+}

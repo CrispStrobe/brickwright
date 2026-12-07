@@ -16,7 +16,32 @@ export const minixCompilerDisk = {
     sha256: '9a8c754f703e87422052d5e24e82bc59fb4379d72fdb53a3a8b6aeb85c7e2e39'
 };
 const fileName = 'minix204.img';
+const minixSavedDiskName = 'minix204-session.img';
 const confText = '[autoexec]\nimgmount c minix204.img -size 512,63,16,130 -t hdd -fs none\nboot -l c\n';
+
+function launcher (bytes) {
+    const config = localDosboxMachine({confText, fileName, byteLength: bytes.length});
+    config.title = 'MINIX 2.0.4 · native C';
+    Object.assign(config.widgets[0].config, {minixNativeCc: true, diskImageFileName: minixSavedDiskName});
+    return {config, fetcher: (ref, options) => ref.url === config.slots.hdd.url ?
+        {bytes} : defaultImageFetcher(ref, options)};
+}
+
+function checkSavedDisk (bytes) {
+    if (!(bytes instanceof Uint8Array) || bytes.length !== minixCompilerDisk.size) {
+        throw new Error('Choose a saved MINIX native C disk from Controller.');
+    }
+    const disk = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const partition = 446;
+    const start = disk.getUint32(partition + 8, true);
+    const sectors = disk.getUint32(partition + 12, true);
+    if (disk.getUint16(510, true) !== 0xaa55 || disk.getUint8(partition) !== 0x80 ||
+        disk.getUint8(partition + 4) !== 0x81 || start !== 1 || (start + sectors) * 512 !== bytes.length ||
+        disk.getUint16(start * 512 + 1024 + 16, true) !== 0x2468) {
+        throw new Error('The saved disk does not have the MINIX native C partition layout.');
+    }
+}
+
 
 async function verify (bytes, {size, sha256}, label) {
     if (bytes.length !== size || await sha256Hex(bytes) !== sha256) {
@@ -47,8 +72,42 @@ export async function openMinixCompilerDisk (file, signal) {
     }
     await verify(bytes, minixCompilerDisk, 'prepared disk');
     signal?.throwIfAborted();
-    const config = localDosboxMachine({confText, fileName, byteLength: bytes.length});
-    config.title = 'MINIX 2.0.4 · native C';
-    return {config, fetcher: (ref, options) => ref.url === config.slots.hdd.url ?
-        {bytes} : defaultImageFetcher(ref, options)};
+    return launcher(bytes);
+}
+
+export async function openMinixSavedCompilerDisk (file, signal) {
+    signal?.throwIfAborted();
+    if (file?.size !== minixCompilerDisk.size) {
+        throw new Error('Choose a saved MINIX native C disk from Controller.');
+    }
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    signal?.throwIfAborted();
+    checkSavedDisk(bytes);
+    return launcher(bytes);
+}
+
+export async function captureMinixCompilerDisk (runner) {
+    const vga = runner.readMem('mem', 0xb8000, 4000);
+    let lastLine = '';
+    for (let row = 0; row < 25; row++) {
+        const offset = row * 160;
+        const line = Array.from({length: 80}, (_, column) =>
+            String.fromCharCode(vga[offset + column * 2] || 32)).join('').trim();
+        if (line) lastLine = line;
+    }
+    if (!/^(?:c0|h)?d0(?:p\d+)?\s*>$/i.test(lastLine)) {
+        throw new Error('In MINIX, run shutdown -h now and wait for the boot monitor before saving.');
+    }
+    runner.pause();
+    const snapshot = await runner.snapshotAtaMaster();
+    if (snapshot?.refused) throw new Error(snapshot.refused.reason);
+    if (snapshot?.schema !== 'bw.i80386-master-hdd-copy.v1' ||
+        snapshot.drive !== 'master' || snapshot.geometry?.cylinders !== 130 ||
+        snapshot.geometry.heads !== 16 || snapshot.geometry.sectors !== 63 ||
+        snapshot.byteLength !== minixCompilerDisk.size) {
+        throw new Error('The machine returned an invalid MINIX disk snapshot.');
+    }
+    checkSavedDisk(snapshot.bytes);
+    await verify(snapshot.bytes, {size: minixCompilerDisk.size, sha256: snapshot.sha256}, 'saved disk');
+    return snapshot.bytes;
 }

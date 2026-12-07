@@ -59,7 +59,7 @@ const literalAttributes = text => {
 };
 
 /** Brand names are the same in every language and are not translated. */
-const BRANDS = new Set(['Scratch', 'BrickWright', 'Arduboy']);
+const BRANDS = new Set(['Scratch', 'BrickWright', 'Arduboy', 'CHIP-8']);
 
 test('attribute inventory distinguishes rendered literals from selector text and translated expressions', () => {
     const source = `const s = '[aria-label="Stop program"]'; const obj = {title: 'Ignored object'};
@@ -152,16 +152,19 @@ const FIELD = /(?:hint|label|title|placeholder|summary):\s*'([A-Z][^']{8,})'/g;
 const COWGOL_TARGET_LABELS = new Set(['CP/M 8080', 'Eater 6502', 'ATmega328P / Uno',
     'Arduino Nano (classic ATmega328P)', 'ATmega168P (bare chip)']);
 const PROPER_NOUN_LABELS = {
+    'lib/bw-debug/calliope-basic-firmware.js': new Set(['Calliope mini 1.x']),
     'lib/cowgol.js': COWGOL_TARGET_LABELS,
     'lib/sb3-creator-cowgol.js': COWGOL_TARGET_LABELS,
     // ACK's source-language name and its target labels, in the forms the other
     // compiler modules already admit ('Z80 bench ROM', 'RISC-V console'). The
     // Fortran DOS386 qualifier is prose and is translated in ack.js instead.
-    'lib/bw-lang/ack.js': new Set(['ACK BASIC', 'Algol 68S', 'CP/M (8080)', 'Z80 bench ROM', 'EMVM console',
-        'Linux 68K console', 'FreeDOS 386 (DPMI)', 'PC/XT boot floppy']),
+    'lib/bw-lang/ack.js': new Set(['ACK BASIC', 'Algol 68S', 'CP/M (8080)', 'Z80 bench ROM', 'Z80 bench ROM (Z80)', 'EMVM console',
+        'Linux 68K console', 'Linux Motorola 68000 console', 'Eater 65C02 VIA console', 'FreeDOS 386 (DPMI)',
+        'PC/XT boot floppy']),
     'lib/bw-lang/cowgol-compile.js': new Set(['Z80 bench', 'RISC-V console', 'Ben Eater 6502',
         'Arduino Uno', 'ATmega328P', 'Arduino Nano', 'ATmega168P']),
-    'lib/bw-matrix/compiler-routes.js': new Set(['Pascal-P5 1.4', 'Cowgol EM22', 'CrispBASIC', 'CrispBASIC → C89', 'CrispBASIC → C99']),
+    'lib/bw-matrix/compiler-routes.js': new Set(['Pascal-P5 1.4', 'Pascual → C', 'Cowgol EM22', 'CrispBASIC', 'CrispBASIC → C89', 'CrispBASIC → C99',
+        'CrispBASIC → Intel HEX', 'CrispBASIC · micro:bit V2', 'CrispBASIC · Calliope mini 1.x']),
     'lib/crispbasic-compiler.js': new Set([
         'Native computer', 'Raspberry Pi Pico', 'Arduino Uno / ATmega328P', 'Arduino Nano',
         'Arduino Mega', 'ATmega168P', 'RISC-V console', 'NodeMCU ESP8266', 'Adafruit PyBadge',
@@ -169,7 +172,8 @@ const PROPER_NOUN_LABELS = {
         'ESP32 DevKit', 'ESP32-C3 DevKitM-1', 'ESP32-S3 DevKitC-1', 'RP2040 SRAM', 'WASI console',
         'WASI with Brickwright I/O', 'Linux x86', 'Linux ARMv7-A Thumb-2', 'Linux PowerPC', 'Linux m68k',
         'PDP-11 UNIX V7', 'BBC MOS / Tube 65C02', 'BBC MOS / Tube compact', 'BBC MOS / Tube NMOS 6502',
-        'FUZIX 6303', 'BK DX-DOS', 'Atari TOS', 'Amiga CP/M-68K', 'PC/XT boot floppy'
+        'FUZIX 6303', 'BK DX-DOS', 'Atari TOS', 'Amiga CP/M-68K', 'PC/XT boot floppy',
+        'Calliope mini 1.x', 'Expanded KIM-1', 'ZX Spectrum 48K / 128K'
     ]),
     // The Pseudocode compile profiles pair a target with its compiler, as the
     // ASM picker below pairs a device with its assembler.
@@ -186,6 +190,9 @@ const PROPER_NOUN_LABELS = {
 // actual distribution. Only these title values are admitted; instructions in
 // these modules and names used in another field remain in the prose census.
 const PROPER_NOUN_TITLES = {
+    'lib/bw-machines/kim1-basic.js': new Set(['KIM-1 · CrispBASIC']),
+    // English fallbacks; the catalog renders titleKey through the locale table.
+    'lib/bw-machines/local-spectrum.js': new Set(['Local ZX Spectrum 48K', 'Local ZX Spectrum 128K']),
     'lib/bw-asm/spectrum-assembly.js': new Set(['ZX Spectrum 48K', 'ZX Spectrum 128K']),
     'lib/bw-lang/ack-freedos.js': new Set(['ACK · FreeDOS 386 (DPMI)', 'FreeDOS CWSDPMI']),
     'lib/bw-lang/cowgol-compile.js': new Set(['Cowgol — CP/M Z80']),
@@ -391,10 +398,13 @@ test('no component reads a locale identifier it does not have', () => {
         const lines = text.split('\n');
         const moduleHasLocale = /^(?:const|let|var|function)\s+locale\b/m.test(text);
         let params = null;          // parameter text of the innermost component
+        let localLocale = false;    // the innermost component declared its own locale
         lines.forEach((line, i) => {
             const decl = /^(?:export\s+(?:default\s+)?)?(?:const|function)\s+[A-Z][A-Za-z0-9_]*\s*=?\s*(?:function\s*)?\(([^)]*)\)/.exec(line);
-            if (decl) params = decl[1];
+            if (decl) { params = decl[1]; localLocale = false; }
             if (params === null || /^\s*[*/]/.test(line)) return;
+            // A component may bind its own locale (`const locale = browserLocale();`).
+            if (/^\s+(?:const|let)\s+locale\b/.test(line)) localLocale = true;
             const hasPropsParam = /\bprops\b/.test(params);
             const hasLocaleParam = /\blocale\b/.test(params);
             // `this.props.x` is a class component reading its own props and is
@@ -403,7 +413,7 @@ test('no component reads a locale identifier it does not have', () => {
                 offenders.push(`${rel}:${i + 1} reads props.x with no props param`);
             }
             // A bare `locale` argument, where nothing defines one.
-            if (/\b(?:at|t|tr|pt)\(\s*locale\s*,/.test(line) && !hasLocaleParam && !moduleHasLocale) {
+            if (/\b(?:at|t|tr|pt)\(\s*locale\s*,/.test(line) && !hasLocaleParam && !moduleHasLocale && !localLocale) {
                 offenders.push(`${rel}:${i + 1} reads a bare locale that is not in scope`);
             }
         });

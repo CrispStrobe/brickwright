@@ -3,6 +3,7 @@ import {parseCp1Program} from './cp1-program.js';
 export const CP1_PROJECT_FORMAT = 'brickwright.cp1-project';
 export const CP1_PROJECT_VERSION = 1;
 export const CP1_WORKSPACE_FORMAT = 'brickwright.cp1-workspace';
+export const CP1_WORKSPACE_KEY = 'bw-cp1-workspace';
 export const CP1_DEFAULT_CLOCK_HZ = 6000000;
 const MAX_SOURCE = 256 * 1024;
 const MAX_JSON = 512 * 1024;
@@ -128,6 +129,24 @@ export function validateCp1Workspace (input) {
         format: CP1_WORKSPACE_FORMAT, version: CP1_PROJECT_VERSION,
         configuration: shape.project.configuration, rom: shape.project.rom, source: input.source
     }};
+}
+
+export function readCp1Workspace (storage) {
+    try {
+        return validateCp1Workspace(JSON.parse(storage.getItem(CP1_WORKSPACE_KEY))).project;
+    } catch (error) { return null; }
+}
+
+/** Source selections replace the listing and any explicitly supplied CP1 settings. */
+export function cp1WorkspaceWithSource (previous, {source, expansion, clockHz}) {
+    const configuration = {
+        expansion: expansion ?? previous?.configuration.expansion ?? false,
+        clockHz: clockHz ?? previous?.configuration.clockHz ?? CP1_DEFAULT_CLOCK_HZ
+    };
+    const result = validateCp1Workspace({format: CP1_WORKSPACE_FORMAT, version: CP1_PROJECT_VERSION,
+        source, configuration, rom: previous?.rom ?? null});
+    if (!result.ok) throw new Error(result.errors.map(item => item.message).join('\n'));
+    return result.project;
 }
 
 /** Build a detached, canonical project from editor data, discarding live UI state. */

@@ -5,9 +5,16 @@ import {cowgolCompilerAvailable, cowgolInAppAvailable, isCowgolEmTarget, cowgolE
     cowgolCompilerLabel, cowgolEm22BootRoutes, COWGOL_IN_APP_TARGETS, COWGOL_MACHINES}
     from '../bw-lang/cowgol-compile.js';
 
-import {basicProfileAvailable, basicProfileName, basicProfilesFor} from './code-languages.js';
-import {crispBasicAvrAvailable, crispBasicCpmAvailable, crispBasicSourceTargets} from '../crispbasic-compiler.js';
+import {basicProfileAvailable, basicProfileName, basicProfilesFor, codeLanguageRoutes,
+    pybadgeBasicSimulatorProfile} from './code-languages.js';
+import {crispBasicAvrAvailable, crispBasicCpmAvailable, crispBasicSourceTargets, CRISPBASIC_RISCV_PROFILE, crispBasicSpectrumProfile} from '../crispbasic-compiler.js';
+import {ESP8266_BASIC_RUN_ACTION} from '../bw-debug/esp8266-basic-firmware.js';
+import {AVR_BASIC_DEVICES, AVR_BASIC_RUN_ACTION} from '../bw-debug/avr-basic-firmware.js';
+import {CALLIOPE_BASIC_RUN_ACTION} from '../bw-debug/calliope-basic-firmware.js';
+import {MICROBIT_BASIC_FIRMWARE_ACTION, MICROBIT_BASIC_RUN_ACTION} from '../bw-debug/microbit-basic-firmware.js';
+import {OPENSE_BASIC_PROFILE} from '../bw-machines/opense-code.js';
 import {C8051_PARTS, C8051_ROUTES, routeLabel, routeRequirement, routeReadiness} from './c8051-routes.js';
+import {pascualTranslatorPath} from '../bw-lang/pascual-export.js';
 
 const cowgol = Object.entries(COWGOL_MACHINES).map(([device, {label, targets}]) => ({
     label: 'Cowgol', machine: label, device,
@@ -29,7 +36,7 @@ const ack = Object.entries(ACK_PLATFORMS).flatMap(([platform, machine]) =>
             label: lang === 'c' ? 'ACK C' : lang === 'ack-basic' ? 'ACK BASIC' : `ACK ${ACK_SOURCE_LANGUAGES[lang].label}`,
             available: ({remoteImages} = {}) => (!machine.guest || remoteImages !== false) &&
                 ackRouteAvailable(lang, machine.device, platform),
-            requirement: ackUsesPackagedCompiler({lang, language, platform}) ?
+            requirement: (!machine.abi || ackUsesPackagedCompiler({lang, language, platform})) ?
                 (machine.guest ? 'Packaged ACK WASM compiler · FreeDOS and CWSDPMI media' : 'Packaged ACK WASM compiler') :
                 `Qualified ACK endpoint · ${platform}:${language}`
         };
@@ -59,6 +66,10 @@ const ackBoot = ackInAppRoutes('ack-em22').filter(route => route.bootDevice).map
 export const compilerMatrix = Object.freeze([
     {label: 'Pascal-P5 1.4', machine: 'None / In-app', execution: 'Edited Pascal source to P-code and Controller output',
         available: () => true, requirement: 'Packaged P5 compiler, P-machine and ACK EM44 Wasm host'},
+    {label: 'Pascual → C', machine: 'None / In-app',
+        execution: 'Edited Pascal source to a desktop C project ZIP (make CC=clang, ./app)',
+        available: () => Boolean(pascualTranslatorPath()),
+        requirement: 'Packaged offline Pascual translator (Wasm worker, pinned by pascual-translator.lock.json)'},
     {label: 'Cowgol', machine: 'Scratch stage', execution: 'Checked Blocks subset', available: () => true,
         requirement: 'Built in'},
     ...COWGOL_IN_APP_TARGETS.map(target => ({
@@ -75,9 +86,10 @@ export const compilerMatrix = Object.freeze([
             available: () => cowgolInAppAvailable(target), requirement: 'Packaged Cowgol and ACK WASM compilers'
         }] : [];
     }),
-    ...cowgolEm22BootRoutes().map(({profile}) => ({
+    ...cowgolEm22BootRoutes().map(({profile, platform}) => ({
         label: 'Cowgol EM22', machine: 'None / In-app', execution: cowgolCompilerLabel(profile),
-        available: () => cowgolCompilerAvailable('em22'), requirement: 'Packaged Cowgol and ACK WASM compilers and 8086 emulator'
+        available: () => cowgolCompilerAvailable('em22'),
+        requirement: `Packaged Cowgol and ACK WASM compilers and ${platform === 'cpm' ? 'CP/M machine' : '8086 emulator'}`
     })),
     ...cowgol, ...ack, ...ackBoot, ...ackExports,
     // The 8051 C compile routes, labelled and gated by their capability records.
@@ -88,11 +100,13 @@ export const compilerMatrix = Object.freeze([
             .some(target => routeReadiness(route.id, {target}, {localSdcc}).ready),
         requirement: routeRequirement(route.id)
     })),
-    {label: 'CrispBASIC', machine: 'Browser / Scratch stage', execution: 'WASM interpreter', available: () => true,
+    {label: basicProfileName(OPENSE_BASIC_PROFILE), machine: 'ZX Spectrum 48K', device: 'zx48',
+        execution: 'Run in Controller or download TAP',
+        available: environment => basicProfileAvailable(basicProfilesFor('zx48')
+            .find(profile => profile.id === OPENSE_BASIC_PROFILE), environment),
+        requirement: 'On-demand zmakebas WebAssembly and OpenSE BASIC ROM'},
+    {label: 'CrispBASIC', machine: 'Scratch stage / In-app', execution: 'WASM interpreter', available: () => true,
         requirement: 'Built in'},
-    {label: 'CrispBASIC', machine: 'micro:bit project', device: 'microbit',
-        execution: 'Browser WASM interpreter', available: () => true,
-        requirement: 'Runs in the app. Connect Circuit can let it drive the circuit model.'},
     {label: 'CrispBASIC', machine: 'Raspberry Pi Pico', device: 'pico', execution: 'PicoBB firmware and portable BASIC library',
         available: ({remoteImages}) => remoteImages, requirement: 'PicoBB machine image'},
     ...basicProfilesFor(null).filter(profile => profile.ackTarget).map(profile => ({
@@ -105,6 +119,49 @@ export const compilerMatrix = Object.freeze([
         device: route.devices[0], execution: 'Generate C for a native build', available: () => true,
         requirement: `Built-in source compiler · crispbasic compile --target ${route.id}`
     })),
+    ...crispBasicSourceTargets.filter(route => AVR_BASIC_DEVICES.includes(route.id)).map(({id: device, label: machine}) => ({
+        id: AVR_BASIC_RUN_ACTION, label: 'CrispBASIC', machine, device,
+        execution: 'Compile HEX and run on the AVR simulator with serial in Controller',
+        available: environment => codeLanguageRoutes('basic', device, environment)
+            .some(route => route.id === AVR_BASIC_RUN_ACTION && route.available),
+        requirement: 'Configured binary64 AVR GCC compiler service and toolchain access'
+    })),
+    {id: ESP8266_BASIC_RUN_ACTION, label: 'CrispBASIC', machine: 'NodeMCU ESP8266', device: 'esp8266',
+        execution: 'Compile open-runtime firmware and run with Controller serial and circuit GPIO',
+        available: environment => codeLanguageRoutes('basic', 'esp8266', environment)
+            .some(route => route.id === ESP8266_BASIC_RUN_ACTION && route.available),
+        requirement: 'Configured open-runtime Xtensa compiler service and toolchain access'},
+    {...pybadgeBasicSimulatorProfile, machine: 'Adafruit PyBadge',
+        execution: 'Compile and run on the SAMD51 simulator with serial and GPIO in Controller',
+        available: environment => codeLanguageRoutes('basic', pybadgeBasicSimulatorProfile.device, environment)
+            .some(route => route.id === pybadgeBasicSimulatorProfile.id && route.available)},
+    {id: CALLIOPE_BASIC_RUN_ACTION, label: 'CrispBASIC · Calliope mini 1.x', machine: 'Calliope mini 1.x', device: 'calliopemini',
+        execution: 'Run nRF51 firmware in LabWired with serial and ring-pad GPIO in Controller',
+        available: environment => codeLanguageRoutes('basic', 'calliopemini', environment)
+            .some(route => route.id === CALLIOPE_BASIC_RUN_ACTION && route.available),
+        requirement: 'Configured Calliope compiler, toolchain access and bundled LabWired'},
+    {id: MICROBIT_BASIC_FIRMWARE_ACTION, label: 'CrispBASIC → Intel HEX', machine: 'micro:bit V2', device: 'microbit',
+        execution: 'Compile and download flashable firmware',
+        available: environment => codeLanguageRoutes('basic', 'microbit', environment)
+            .some(route => route.id === MICROBIT_BASIC_FIRMWARE_ACTION && route.available),
+        requirement: 'Configured PlatformIO SDK compiler and toolchain access'},
+    {id: MICROBIT_BASIC_RUN_ACTION, label: 'CrispBASIC · micro:bit V2', machine: 'micro:bit V2', device: 'microbit',
+        execution: 'Run nRF52833 firmware in LabWired with serial in Controller',
+        available: environment => codeLanguageRoutes('basic', 'microbit', environment)
+            .some(route => route.id === MICROBIT_BASIC_RUN_ACTION && route.available),
+        requirement: 'Configured PlatformIO SDK compiler, toolchain access and bundled LabWired'},
+    ...[['zx48', 'ZX Spectrum 48K'], ['zx128', 'ZX Spectrum 128K']].map(([device, machine]) => ({
+        label: basicProfileName(crispBasicSpectrumProfile(device)), machine, device,
+        execution: 'Compile, run in Controller or download a 16 KiB ROM',
+        available: environment => codeLanguageRoutes('basic', device, environment)
+            .some(route => route.id === crispBasicSpectrumProfile(device) && route.available),
+        requirement: 'Bundled CrispBASIC compiler and hosted SDCC Z80'
+    })),
+    {label: basicProfileName(CRISPBASIC_RISCV_PROFILE), machine: 'RISC-V console', device: 'riscv32',
+        execution: 'Compile and run on the RV32 emulator',
+        available: environment => codeLanguageRoutes('basic', 'riscv32', environment)
+            .some(route => route.id === CRISPBASIC_RISCV_PROFILE && route.available),
+        requirement: 'Hosted RISC-V GCC · serial output in Debugger'},
     {label: 'CrispBASIC → C89', machine: 'CP/M (8080)', device: 'z80', execution: 'Run native .COM',
         available: () => crispBasicCpmAvailable('z80'), requirement: 'Packaged ACK WASM compiler'},
     {label: 'CrispBASIC → C89', machine: 'None / In-app', execution: '8080 CP/M console',

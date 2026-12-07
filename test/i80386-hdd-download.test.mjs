@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {createHash, webcrypto} from 'node:crypto';
 import {githubIdentityMatches} from '../scripts/package-provenance.mjs';
+import {MICROBIT_V2_LABWIRED_BOARD} from '../overlay/scratch-gui/src/lib/bw-debug/microbit-basic-firmware.js';
 import {createRunnerOwnership} from '../overlay/scratch-gui/src/lib/bw-debug/runner-ownership.js';
 
 // Execute the exact browser helper as ESM without installing a browser/build tool.
@@ -298,8 +299,10 @@ const methodNames = ['_supportsHddDownload', '_invalidateHddDownload', '_updateH
 function panelFixture (f = fixture(), asyncState = false) {
     const events = []; const pendingState = [];
     const fakeWindow = {removeEventListener () {}, bwStopMachineVideo () {}, bwStopMachineKeyboard () {}, bwStopMachineAudio () {}};
-    const Panel = new Function('createRawHddDownload', 'window', `return class {\n${methodNames.map(panelMethod).join('\n')}\n};`)(
-        options => createRawHddDownload({...options, browser: f.browser}), fakeWindow);
+    // onStop also releases a LabWired micro:bit V2 board it may own.
+    const Panel = new Function('createRawHddDownload', 'window', 'MICROBIT_V2_LABWIRED_BOARD',
+        `return class {\n${methodNames.map(panelMethod).join('\n')}\n};`)(
+        options => createRawHddDownload({...options, browser: f.browser}), fakeWindow, MICROBIT_V2_LABWIRED_BOARD);
     const panel = new Panel();
     let snapshotIdentity = {};
     const runner = {ataSnapshotIdentity: () => snapshotIdentity, debugEditIdentity: () => snapshotIdentity, supports: name => name === 'snapshotAtaMaster', snapshotAtaMaster: async () => f.supplied,
@@ -327,7 +330,7 @@ function panelFixture (f = fixture(), asyncState = false) {
     const start = panelSource.indexOf(marker) + marker.length;
     const end = panelSource.indexOf('\n            })\n        });', start);
     assert.ok(end > start);
-    const onChange = new Function('runner', 'ReactDOM', `return function (ui) {${panelSource.slice(start, end)}\n};`)(
+    const onChange = new Function('runner', 'ReactDOM', 'idePublication', `return function (ui) {${panelSource.slice(start, end)}\n};`)(
         runner, {unstable_batchedUpdates: fn => fn()}).bind(panel);
     return {panel, runner, f, events, onChange, setIdentity: value => {snapshotIdentity = value;}, flush: () => {for (const state of pendingState.splice(0)) Object.assign(panel.state, state);}};
 }
@@ -457,7 +460,7 @@ test('replacement can finish its own action while old snapshot completion stays 
 
 test('panel lifecycle source mounts the guard and mirrors only the existing tracked panel', () => {
     assert.match(panelSource, /componentDidMount \(\) \{\s*this\._hddDownloadMounted = true;/);
-    assert.match(panelSource, /componentWillUnmount \(\) \{\s*this\._hddDownloadMounted = false;/);
+    assert.match(panelSource, /componentWillUnmount \(\) \{(?:\s*this\.\w+ = [^;]+;)*?\s*this\._hddDownloadMounted = false;/);
     assert.equal(fs.readFileSync(new URL('../packages/scratch-gui/src/components/tw-pseudocode/debug-panel.jsx', import.meta.url), 'utf8'), panelSource);
 });
 

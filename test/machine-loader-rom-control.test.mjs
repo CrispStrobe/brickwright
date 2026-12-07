@@ -48,7 +48,8 @@ test('the real File menu route and timerdemo dispatch seam remain connected', ()
         'Machine Loader no longer dispatches its public media event');
     assert.match(panel, /addEventListener\('bw-machine-media-load', this\._onMediaLoad\)/,
         'the debugger no longer consumes Machine Loader media');
-    assert.match(panel, /async _onMediaLoad[\s\S]*?await runner\.start\(\)/,
+    // Start goes through _startRunner (start ownership, #2450), which awaits runner.start.
+    assert.match(panel, /async _onMediaLoad[\s\S]*?await this\._startRunner\(runner, /,
         'the debugger consumer no longer creates and starts the media-backed runner');
 });
 

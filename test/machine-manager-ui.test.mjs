@@ -38,3 +38,37 @@ test('the modal uses the store + importers and runs a machine', () => {
     assert.match(src, /store\.put\(/, 'import saves to the store');
     assert.match(src, /onRun\(/, 'Run hands the config to the boot bridge');
 });
+
+test('the Machines dialog keeps the local Spectrum inputs available in restricted builds', async () => {
+    const src = O('components/tw-pseudocode/machine-manager.jsx');
+    const filter = /^    const availableMedia = (.+);$/m.exec(src)?.[1];
+    assert.ok(filter, 'the Machines media filter exists');
+    const available = new Function('libraryMedia', 'mediaAllowed', `return ${filter};`);
+    const local = {id: 'local-zx128', localSpectrum: true};
+    const openSe = {id: 'opense-basic', localRom: {}};
+    const remote = {id: 'remote-only'};
+    assert.deepEqual(available([local, openSe, remote], false), [local, openSe]);
+    assert.deepEqual(available([local, openSe, remote], true), [local, openSe, remote]);
+    assert.match(src, /optionalHostedInput = input => mediaAllowed && input\.optionalWithDownloads/);
+    assert.match(src, /input\.required && !optionalHostedInput\(input\) && !selectedFiles\[index\]/);
+
+    const launch = /if \(item\.localSpectrum \|\| item\.localRom\) \{([\s\S]*?)\n\s+\}/.exec(src)?.[1];
+    assert.ok(launch, 'the Spectrum picker launch branch exists');
+    const signal = new AbortController().signal;
+    const files = [new File(['fixture'], 'saved.sna')];
+    const start = new Function('item', 'selectedFiles', 'build', 'readLocalSpectrum', 'readOpenSeMedia', 'onRun',
+        `return (async () => {${launch}})();`);
+    for (const [item, id] of [[local, local.id], [openSe, openSe.id]]) {
+        const read = expected => (...args) => {
+            assert.deepEqual(args, [expected, files, signal]);
+            return {config: {id}, fetcher: () => files};
+        };
+        const onRun = (config, options) => {
+            assert.deepEqual(config, {id});
+            assert.equal(options.signal, signal);
+            assert.equal(options.fetcher(), files);
+            return 'booted';
+        };
+        assert.equal(await start(item, files, {signal}, read(local), read(openSe), onRun), 'booted');
+    }
+});

@@ -29,7 +29,7 @@ test('real compiler consumers retain the lazy registering door', () => {
         'keepCircuit = false, preserveWiring = false,\n        keepPythonDraft = false} = {})');
     assert.match(setDevice, /if \(hasPins\) \{[\s\S]*await this\.lib\(\)/,
         'retargeting a program with pins still needs the compiler');
-    const loadExample = methodBody('async loadExample (key, {useAuthoredTarget = false} = {})');
+    const loadExample = methodBody('async loadExample (key, {useAuthoredTarget = false, request = this.beginCodeExampleSelection()} = {})');
     assert.match(loadExample, /device && exampleDevice && device !== exampleDevice\)[\s\S]*await this\.lib\(\)/,
         'loading an example for a different device still needs the compiler');
 });
@@ -49,7 +49,7 @@ test('bundled examples stay lazy while the current example library exposes loadi
         'showing Code must not fetch its optional bundled-example picker');
 
     const menu = scopeAfter(source,
-        '    renderActionMenu (csel, renderCodeControls, renderLanguages, machine, renderDeviceSelect, profileOptions)');
+        '    renderActionMenu (csel, renderCodeControls, renderLanguages, machine, renderDeviceSelect, profileOptions, overflow)');
     assert.match(menu, /onToggle=\{\(\) => this\.setState\(state => \(\{actionsOpen: !state\.actionsOpen\}\)\)\}/,
         'the popup must retain whether Tools is open across device changes');
     assert.match(menu, /onClose=\{\(\) => this\.setState\(\{actionsOpen: false, languageModeOverride: false\}\)\}/,
@@ -94,7 +94,7 @@ test('bundled example loading is retryable, race-safe and unmount-safe', () => {
         'restored games still demand-load examples to publish their controls');
     assert.match(controls, /catch\([\s\S]*publishGameControls\(null\)/,
         'a failed restored-source lookup must not leave stale game controls active');
-    const loadExample = methodBody('async loadExample (key, {useAuthoredTarget = false} = {})');
+    const loadExample = methodBody('async loadExample (key, {useAuthoredTarget = false, request = this.beginCodeExampleSelection()} = {})');
     assert.match(loadExample, /await this\._loadBundledExamples\(\)/,
         'selecting while a fetch is pending must await that same loader');
 });

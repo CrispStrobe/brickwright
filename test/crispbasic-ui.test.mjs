@@ -4,12 +4,29 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
 import {codeDocumentEditorClass} from './helpers/code-document-editor.mjs';
 import {conversionFailure} from '../overlay/scratch-gui/src/lib/bw-conversion-error.js';
 import {EventEmitter} from 'node:events';
 import {VduDecoder} from 'bw-board/vdu-decoder.js';
 import {validateCrispBasicPseudocode, crispBasicModeError} from '../overlay/scratch-gui/src/lib/sb3-creator-crispbasic-mode.js';
 import {extractCrispBasicEditorMethods} from '../scripts/lib/crispbasic-editor-harness.mjs';
+import {crispBasicSpectrumProfile, CRISPBASIC_RISCV_PROFILE} from '../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
+import {PYBADGE_BASIC_PROFILE} from '../overlay/scratch-gui/src/lib/bw-debug/pybadge-compile.js';
+import {KIM1_BASIC_PROFILE} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-basic.js';
+import {CALLIOPE_BASIC_PROFILE} from '../overlay/scratch-gui/src/lib/bw-debug/calliope-basic-firmware.js';
+import {MICROBIT_BASIC_SOURCE_PROFILE} from '../overlay/scratch-gui/src/lib/bw-debug/microbit-basic-firmware.js';
+
+test('optional PyBadge compiler imports when the browser has no process global', () => {
+    const moduleUrl = new URL('../overlay/scratch-gui/src/lib/bw-debug/pybadge-compile.js', import.meta.url);
+    execFileSync(process.execPath, ['--input-type=module', '--eval', `
+        import assert from 'node:assert/strict';
+        const moduleUrl = process.argv[1];
+        delete globalThis.process;
+        const {pybadgeBasicRunAvailable} = await import(moduleUrl);
+        assert.equal(pybadgeBasicRunAvailable('pybadge', true), false);
+    `, moduleUrl.href]);
+});
 
 const editorSource = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
 function between(source, start, end) {
@@ -200,12 +217,11 @@ test('the selected machine resolves a stale BBC preference before Run and portab
     assert.equal(f.created, 0, 'Uno must not create the browser interpreter');
     assert.equal(routed.length, 1, 'Uno must not reuse the stale 8086 route');
 
-    f.editor.state.libraryTarget = 'arduino-mega';
-    assert.equal(f.editor.selectedBasicProfile().id, 'crispbasic', 'Mega has a browser profile, not an Uno firmware compiler');
-    const pending = f.editor.runBasic(); await f.entered.promise;
-    assert.equal(f.created, 1);
-    assert.equal(f.editor.state.libraryTarget, 'arduino-mega');
-    f.completion.resolve(done); await pending;
+    f.editor.state.libraryTarget = 'attiny85';
+    assert.equal(f.editor.selectedBasicProfile(), undefined, 'ATtiny85 has no runnable BASIC profile');
+    await f.editor.runBasic();
+    assert.equal(f.created, 0);
+    assert.equal(f.editor.state.libraryTarget, 'attiny85');
     assert.equal(routed.length, 1);
     assert.equal(compiled.length, 1, 'an unsupported machine must not reuse the Uno compiler route');
 });
@@ -316,8 +332,11 @@ test('valid numbered source still routes to the selected Z80 runner without rewr
         return {ok: true, arrayBuffer: async () => new Uint8Array([1, 2, 3]).buffer};
     };
     const LegacyEditor = new Function('Editor', 'loadZ80', 'fetch', 'requestAnimationFrame',
+        'PYBADGE_BASIC_PROFILE', 'crispBasicSpectrumProfile', 'CRISPBASIC_RISCV_PROFILE', 'MICROBIT_BASIC_SOURCE_PROFILE',
+        'CALLIOPE_BASIC_PROFILE', 'KIM1_BASIC_PROFILE',
         `return class extends Editor {${actual.replace(importExpression, 'await loadZ80()')}}`)(
-        Editor, loadZ80, fetchRom, callback => callback());
+        Editor, loadZ80, fetchRom, callback => callback(), PYBADGE_BASIC_PROFILE, crispBasicSpectrumProfile,
+        CRISPBASIC_RISCV_PROFILE, MICROBIT_BASIC_SOURCE_PROFILE, CALLIOPE_BASIC_PROFILE, KIM1_BASIC_PROFILE);
     const f = fixture(); Object.setPrototypeOf(f.editor, LegacyEditor.prototype);
     const source = '0 REM first\r\n 10PRINT "retro"\r\n\r\n20 END\r\n';
     Object.assign(f.editor.state, {libraryTarget: 'z80', basicProfile: 'bbc', basicEngine: 'z80'});

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import {CANONICAL_COMPILER_TARGETS} from './fixtures/compiler-target-cases.mjs';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 import {writeFile} from 'node:fs/promises';
@@ -27,9 +28,9 @@ async function sanitized(t, source, numericProfile) {
     return result;
 }
 
-test('all 36 targets emit array dimension queries and integer SUM through the shared parser', () => {
+test('all targets emit array dimension queries and integer SUM through the shared parser', () => {
     const targets = listCompilerTargets();
-    assert.equal(targets.length, 36);
+    assert.equal(targets.length, CANONICAL_COMPILER_TARGETS.length);
     for (const target of targets) {
         const result = compileSource(integerSource, {target: target.id});
         assert.equal(result.metadata.target, target.id);
@@ -118,9 +119,10 @@ test('compact array reductions retain their explicit integer-only boundary', () 
     }
 });
 
-test('binary64 reductions retain the existing explicit int64-array storage refusal', () => {
-    assert.throws(() => compileSource('DIM a%%(1)\na%%()=1,2\nPRINT SUM(a%%())\nEND\n',
-        {numericProfile: 'binary64'}), error => {
+test('binary64 reductions admit int64 arrays on qualified routes only', () => {
+    const source = 'DIM a%%(1)\na%%()=1,2\nPRINT SUM(a%%())\nEND\n';
+    assert.equal(compileSource(source, {numericProfile: 'binary64'}).metadata.numericProfile, 'binary64');
+    assert.throws(() => compileSource(source, {target: 'pico'}), error => {
         assert.ok(error instanceof CompileError);
         assert.equal(error.code, 'target-precision');
         return true;

@@ -29,7 +29,7 @@ void crispbasic_sdk_exit(int status) {
 int main(void) { return crispbasic_sdk_main(); }
 `;
 
-for (const [target, board] of Object.entries(SDK_BOARDS)) {
+for (const [target, board] of Object.entries({...SDK_BOARDS, 'calliope-mini-v1': {inputPins: [0, 1, 2, 3], outputPins: [0, 1, 2, 3]}})) {
     test(`${target}: SDK failures retain console messages and reject invalid hardware operations`, async t => {
         const directory = await mkdtemp(path.join(os.tmpdir(), 'crispbasic-sdk-guards-'));
         t.after(() => rm(directory, {recursive: true, force: true}));
@@ -50,6 +50,10 @@ for (const [target, board] of Object.entries(SDK_BOARDS)) {
         if (target === 'esp32') {
             cases.push(['PROCpinMode(34,"output")', 'input-only', '0,0,0,0'],
                 ['PROCpinMode(34,"input-pullup")', 'internal pull-up', '0,0,0,0']);
+        }
+        if (target === 'calliope-mini-v1') {
+            for (const rawPin of [22, 24, 25])
+                cases.push([`PROCpinMode(${rawPin},"output")`, 'unavailable or reserved', '0,0,0,0']);
         }
         if (target === 'esp8266') cases.push(['PROCpinMode(16,"input-pullup")', 'internal pull-up', '0,0,0,0']);
         const source = 'INPUT case%\n' + cases.map(([body], i) => `IF case%=${i} THEN\n${body}\nENDIF\n`).join('') + 'END\n';

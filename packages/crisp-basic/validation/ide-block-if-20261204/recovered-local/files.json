@@ -1,0 +1,86 @@
+[
+  {
+    "source": "recovery-results.json",
+    "storedAs": "recovery-results.json",
+    "bytes": 2968,
+    "sha256": "3b928abc6291509f4d500611e7d9e5d0d86fc9b4a5ab9e0cafeaea4f77819ce1"
+  },
+  {
+    "source": "full-parity-exact-d719fac-results.json",
+    "storedAs": "full-parity-exact-d719fac-results.json",
+    "bytes": 3906,
+    "sha256": "255da1558412ac4720ebb9ebcd393a95ed7f08542c88f608ff693866b76b762c"
+  },
+  {
+    "source": "baseline-runtime-identity.json",
+    "storedAs": "baseline-runtime-identity.json",
+    "bytes": 2218,
+    "sha256": "0bb524fc846c5b959bf7d9a9575ee14bc48c88aa835e64f0df6ad0d8d1a4d486"
+  },
+  {
+    "source": "native-build-receipt.json",
+    "storedAs": "native-build-receipt.json",
+    "bytes": 544,
+    "sha256": "5327d7e52015ff36b95dd9f55a8d2f77ceb1ae7d77e31ca7bd45f929be6cc487"
+  },
+  {
+    "source": "wasm-artifact-provenance.json",
+    "storedAs": "wasm-artifact-provenance.json",
+    "bytes": 8074,
+    "sha256": "7026c7a520bcc7f6c8ebed04452cfd3b38b935d763b2942ee74c57ea7de9f6d4"
+  },
+  {
+    "source": "wasm-fresh-build-reproducibility.json",
+    "storedAs": "wasm-fresh-build-reproducibility.json",
+    "bytes": 8217,
+    "sha256": "d1018bc775b986ebe5b7c9c174c0e9ad8e690a0bf0fcdc61150f0f43330fafd7"
+  },
+  {
+    "source": "native-build.log",
+    "storedAs": "native-build.log.gz",
+    "bytes": 518,
+    "sha256": "fef898f2e95c56349026d2fbacf35b9044c13a5f72278e98e363c384d970672a"
+  },
+  {
+    "source": "wasm-fresh-build.log",
+    "storedAs": "wasm-fresh-build.log.gz",
+    "bytes": 1936,
+    "sha256": "d2cb47cf23fe8acf9aa6fdf4ffff05633231d9289fe19428ea18f016b28fe3c7"
+  },
+  {
+    "source": "block-if-core-wasm-exact-d719fac.log",
+    "storedAs": "block-if-core-wasm-exact-d719fac.log.gz",
+    "bytes": 18526,
+    "sha256": "142d68be4ef3d1bc3580feecfd359b990c2491760ce3929b65b9c307502060a2"
+  },
+  {
+    "source": "block-if-native-exact-d719fac.log",
+    "storedAs": "block-if-native-exact-d719fac.log.gz",
+    "bytes": 4498,
+    "sha256": "59d6c51e0cb73ca91c59e2a299e5f9dd39dc8becf81aae9494044a1e7f261091"
+  },
+  {
+    "source": "block-if-fresh-wasm-exact-d719fac.log",
+    "storedAs": "block-if-fresh-wasm-exact-d719fac.log.gz",
+    "bytes": 4588,
+    "sha256": "a62010e9b906e3e1ff20dbd72fd237427c6c6a9289bbe491f74fdcdc300f6fd9"
+  },
+  {
+    "source": "array-errors-dim-string-native-exact-d719fac.log",
+    "storedAs": "array-errors-dim-string-native-exact-d719fac.log.gz",
+    "bytes": 190,
+    "sha256": "26e65dc3ebd3418bd05b766fce4f3e61ca44d216785a66f879fbb6c67638b1b8"
+  },
+  {
+    "source": "full-native-parity-exact-d719fac.log",
+    "storedAs": "full-native-parity-exact-d719fac.log.gz",
+    "bytes": 394468,
+    "sha256": "1321d0caf7479d2915813183e60b8dba6f5ba5c9c6904f06bf170c809f161e82"
+  },
+  {
+    "source": "full-wasm-parity-exact-d719fac.log",
+    "storedAs": "full-wasm-parity-exact-d719fac.log.gz",
+    "bytes": 369262,
+    "sha256": "0d37f8f724b555b3d67cf771e1ea227bb44310ba0acc711b79a9c0c4feb23213"
+  }
+]

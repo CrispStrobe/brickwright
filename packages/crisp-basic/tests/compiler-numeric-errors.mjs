@@ -4,8 +4,31 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {workspace, build, execute} from './compiler-regression-helpers.mjs';
+import {decimalRangeCases, largeDecimalValSource} from './compiler-decimal-range-cases.mjs';
+import {infinityConsumerFixture} from './compiler-infinity-cases.mjs';
 
 export function registerCompilerNumericErrors({name, createSession, numericProfile, saturatingIntegerConversions = false, armv7Native = false}) {
+    const binary64 = numericProfile === 'binary64' || saturatingIntegerConversions || armv7Native;
+    const nativeArm = saturatingIntegerConversions ? 'arm64' : armv7Native ? 'arm' : undefined;
+    for (const [label, fixture] of [
+        ['original 25-iteration VAL discrepancy', {source: largeDecimalValSource,
+            output: binary64 ? '20:Number too big\r\ndone\r\n' : 'done\r\n'}],
+        ['decimal scaling and caught VAL overflow boundaries', decimalRangeCases(binary64)],
+        ['infinite numeric-text consumers', infinityConsumerFixture(binary64, nativeArm)]
+    ]) {
+        test(`independent C99 / BBCSDL ${name}: ${label}`, async t => {
+            const directory = await workspace(t);
+            const session = createSession();
+            t.after(() => session.dispose());
+            const reference = await session.run(fixture.source);
+            assert.equal(reference.status, 'completed', JSON.stringify(reference));
+            assert.deepEqual(Buffer.from(reference.output), Buffer.from(fixture.output));
+            const result = await execute(await build(directory, fixture.source, [], numericProfile));
+            assert.equal(result.status, 0, result.stderr.toString());
+            assert.deepEqual(result.stdout, Buffer.from(reference.output));
+            assert.equal(result.stderr.length, 0);
+        });
+    }
     const statements = [
         'a%=2147483648',
         'a%=-2147483649',

@@ -17,21 +17,24 @@ test('Code menu commands call the real command with the live view and preserve p
         const bindings = Object.fromEntries(['openSearchPanel', 'gotoLine', 'selectAll'].map(key =>
             [key, actual => {assert.equal(actual, view); calls.push(key); return true;}]));
         const run = method(editor, '    _onMenuCommand (event)', 'event', bindings);
-        assert.equal(run.call({_view: view, props: {isVisible: true}}, {detail: {command: name}}), true);
+        const runCommand = method(editor, '    runCommand (name)', 'name', bindings);
+        assert.equal(run.call({_view: view, props: {isVisible: true}, runCommand}, {detail: {command: name}}), true);
         assert.deepEqual(calls, ['focus', fn]);
     }
 });
 
 test('hidden, disposed and unknown Code commands neither focus nor edit', () => {
     const fail = () => assert.fail('inactive or unknown command executed');
-    const run = method(editor, '    _onMenuCommand (event)', 'event',
-        {openSearchPanel: fail, gotoLine: fail, selectAll: fail});
+    const bindings = {openSearchPanel: fail, gotoLine: fail, selectAll: fail};
+    const run = method(editor, '    _onMenuCommand (event)', 'event', bindings);
+    // The menu delegates to runCommand, which the IDE toolbar shares.
+    const runCommand = method(editor, '    runCommand (name)', 'name', bindings);
     const view = {focus: fail};
     for (const host of [{_view: view, props: {isVisible: false}}, {_view: null, props: {isVisible: true}}]) {
-        assert.equal(run.call(host, {detail: {command: 'select-all'}}), false);
+        assert.equal(run.call({...host, runCommand}, {detail: {command: 'select-all'}}), false);
     }
     for (const event of [{}, {detail: {}}, {detail: {command: 'constructor'}}, {detail: {command: 'delete'}}]) {
-        assert.equal(run.call({_view: view, props: {isVisible: true}}, event), false);
+        assert.equal(run.call({_view: view, props: {isVisible: true}, runCommand}, event), false);
     }
     const mount = scopeAfter(editor, '    componentDidMount ()');
     const unmount = scopeAfter(editor, '    componentWillUnmount ()');

@@ -1,6 +1,5 @@
 # Brickwright roadmap
 
-
 ## ZX Spectrum Controller keyboard — 2026-12-06
 
 The keyboard maps supported host punctuation to Spectrum Symbol Shift
@@ -9,6 +8,27 @@ Shift, and Esc for Break are available. The [headless regression](test/machine-c
 types a BASIC expression through the Controller input path and checks the
 result on the current Board pin. TZX and snapshot intake are tracked
 separately in [the Spectrum media lane](lanes/2026-12-06-spectrum-picker-tape-snapshot.md).
+
+## Shared Code IDE — 2026-12-01
+
+The [implementation PR](https://github.com/CrispStrobe/brickwright/pull/1984)
+adds shared Code/Debugger execution controls, editor navigation and explicit
+compiler/output/execution details. See [the design and target boundaries](docs/CODE-IDE.md)
+and [qualification record](lanes/2026-12-01-code-ide.md). Source-level debugging
+remains an adapter capability, independently qualified for each runtime.
+
+| Phase | Delivery | Acceptance |
+| --- | --- | --- |
+| IDE-0 | Shared editor and execution session; implemented in PR #1984 | Actual Code/Debugger commands address one owner, supported step granularity is visible, Stop and replacement revoke ownership, no stale source highlight or inspection; rendered and browser evidence recorded in the claim. |
+| IDE-1 | Language services and source-runtime adapters | Revision-bound diagnostics/outline; CrispBASIC statement hooks and browser-safe asynchronous control, then admitted Python/JS modes; source breakpoints, frames and scopes only where tested. |
+| IDE-2 | Compiled source debugging | Compiler/lowering maps reach the existing image owner; exact source and artifact identity; step and breakpoint semantics proven per backend, with instruction/cycle fallback where maps are absent. Routes implemented: C and CrispBASIC on STC/8051; MicroPython on the micro:bit simulator; ACK, Cowgol and CrispBASIC on the in-app EM22/EM44 consoles; CrispBASIC on Calliope mini 1.x, micro:bit V2 and the AVR boards; C and CrispBASIC on the RV32 console ([source-level debugging](docs/CODE-IDE.md#source-level-debugging), [claim](lanes/2026-12-04-code-ide-source-debug.md)). Next: Pico/RP2040 C, then KIM-1/6502 (see PLAN.md). |
+| IDE-3 | Planned boards and host applications | Reuse LP2–LP4 and the workbench machine roadmap; browser, Windows/macOS/Linux, Android/iOS, offline lifecycle and physical deployment qualified separately. |
+| IDE-4 | Application and device WASM | Real module and import/ABI/memory contract; no promotion of WASM-hosted compiler or C source export to executable module; device interpretation/AOT remains LP5. |
+
+Use the existing language/machine and compiler catalogs as authorities. Target
+discovery preserves unavailable and source-export states and cannot introduce
+new executable routes. No supplier, firmware or dependency pin changes belong
+to the shared UI foundation.
 
 ## Permissive Logo runtime and compiler programme — 2026-12-03
 
@@ -2319,6 +2339,7 @@ hardware features the planning docs could not see.
 | `m6507-machine.js` | Atari 2600 / SBC6507 as a device target | a device-selector entry, an example set, and a display path — the 6502 workstation shape already exists (`test/6502-workstation.test.mjs`), so this is mostly wiring plus content | nothing technical. Unscheduled: no example corpus, and a device with no lessons is a device nobody uses |
 | `m74c922.js` | **LANDED 2026-08-30:** physical 4×4 keypad encoder IC | `tier2-parts.js` now registers the model; Lite acceptance covers all 16 codes, release, rollover, true-Z `/OE`, broken matrix wires and scheduler chunking | unblocked and removed from `KNOWN_DEAD`; the existing sidecar/art and designer palette make it placeable |
 | `blinkenrocket-modem.js` | audio-modem firmware upload to a Blinkenrocket | a UI affordance for "upload over the headphone jack", and the browser audio-output path to drive it | no owner. The firmware regression canary (`blinkenrocket-firmware`) exists on the box; the app-side feature does not |
+| OpenSE BASIC 3.2.1 | Spectrum 48K BASIC with keyboard and a tape deck | Machines downloads the verified Media Lab ROM or uses a local copy. The 48K Code profile tokenizes numbered source with pinned zmakebas, starts the generated TAP in Controller, and can export it. Machines accepts TAP, standard-speed TZX, and 48K SNA or Z80 snapshots, with the display in Controller. | The picker, tape and snapshot intake have landed. |
 | `zx-tzx.js` | loading ZX Spectrum tape images | a Z80 machine target that accepts tape input — `z80-debug.js` and `z80-extract.js` both came OFF this list already, so the machine half is live; the tape half is not | a file-in affordance and a decision about where tape images come from (bundled corpus vs user upload) |
 | `i8086-asm.js` | **LANDED 2026-09-04:** writing 8086 assembly in the ASM tab and running it | `lib/bw-asm/assemble-route.js` routes an 8086/8088 device to this module IN THE BROWSER and everything else to the hosted service; `lib/bw-debug/i8086-dos-bench.js` boots the resulting .COM/.EXE on the DOS service layer, which `debug-runner.js` used to refuse by name. Six MIT programs from the Amey-Thakur corpus ship as ASM-tab examples, attribution included, and the gate assembles AND RUNS every one | unblocked and removed from `KNOWN_DEAD`. **The decision this row asked for was taken, not dodged:** two assemble routes in one tab, argued for in that module's header — the alternative was never one route, it was no 8086 ASM tab, because neither ca65 nor sdasz80 has an 8086 back end. The cost (two error surfaces) is bounded by three asserted rules: one function decides the route, neither route can leak into the other, and every result says which one ran |
 | `i8086-emu8086.js` | nothing in lite, by design | its consumer is bw-board's corpus harness, which lite does not ship. It adapts the emu8086 dialect (flat `ORG 100h` files with no segment) so the 525-file teaching corpus can be run against the core | nothing. It is here because the sync copies bw-board's full `src/` tree, and the honest entry for that is "not ours to wire", not a pending feature |

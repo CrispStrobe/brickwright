@@ -206,7 +206,8 @@ test('a newly mounted Controller selects a terminal that requested focus', () =>
     const view = source.slice(source.indexOf('class ControllerPanelView'));
     const constructor = codeEditorMethod(view, 'constructor(props) {');
     const Panel = new Function(`return class extends Object {${constructor} _onPanelEvent () {}}`)();
-    assert.equal(new Panel({machineTerminal: {focusOnOpen: true}}).state.machineSurface, 'terminal');
+    // Serial terminals are Controller widgets, so a terminal asking for focus opens the widget surface.
+    assert.equal(new Panel({machineTerminal: {focusOnOpen: true}}).state.machineSurface, 'widgets');
     assert.equal(new Panel({machineTerminal: {}}).state.machineSurface, null);
 });
 

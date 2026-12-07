@@ -12,6 +12,7 @@
 
 import React from 'react';
 import {readLocalXtFloppy} from '../../lib/bw-machines/local-floppy.js';
+import {readLocalSpectrum} from '../../lib/bw-machines/local-spectrum.js';
 import {createM68kTerminal, M68K_ROM_MAX_BYTES, M68K_SERIAL_LABEL, M68K_SERIAL_MACHINE, m68kSerialDemo}
     from '../../lib/bw-machines/m68k-terminal.js';
 import {makeT} from '../../lib/bw-i18n.js';
@@ -23,7 +24,8 @@ import {
 import {
     newMachineConfig, usesWiredCircuit, validateMachineConfig, i8086RomPreset, virtual8086Presets, graphics8086Presets
 } from '../../lib/bw-machines/machine-config.js';
-import {openMinixCompilerDisk} from '../../lib/bw-machines/minix-native-cc.js';
+import {readOpenSeMedia} from '../../lib/bw-machines/opense-basic.js';
+import {openMinixCompilerDisk, openMinixSavedCompilerDisk} from '../../lib/bw-machines/minix-native-cc.js';
 import {localDosboxMachine} from '../../lib/bw-machines/local-dosbox.js';
 import {readDosPackageZip, DOS_PACKAGE_LIMITS} from '../../lib/bw-machines/dos-package-zip.js';
 import {localDosPackage} from '../../lib/bw-machines/local-dos-package.js';
@@ -38,12 +40,16 @@ import {CIRCUIT_LIBRARY_MACHINES, libraryCircuitPrograms} from '../../lib/bw-mac
 import {
     createLibraryKim1TinyBasic, libraryMedia, libraryLicenseUrl, loadLibraryFloppy, localizedMedia, openLibraryMedia,
     openLibraryXv6, readKim1LibraryTape, readKim1TinyBasicSample, readLibraryCode, readMediaManifest,
-    readTaliRecovery, readTaliRecoverySource
+    readTaliRecovery, readTaliRecoverySource, saveLibraryPlayer
 } from '../../lib/bw-machines/library-media.js';
+import {chip8RuntimeNotices, loadChip8PulsePanel} from '../../lib/bw-machines/chip8.js';
 import {createTaliWorksheetCode} from '../../lib/bw-machines/tali-recovery.js';
 import {aceKimLicenses, createLibraryAceKim} from '../../lib/bw-machines/ace-kim-library.js';
 import {createXkimTerminal, readXkimMedia, XKIM_SOURCE} from '../../lib/bw-machines/kim1-xkim.js';
-import {kim1CpmProfiles, loadKim1CpmMedia, createKim1CpmTerminal} from '../../lib/bw-machines/kim1-cpm65.js';
+import {
+    canRunKim1PascalSample, kim1CpmProfiles, loadKim1CpmMedia, loadKim1PascalMedia, readKim1PascalWorkspace, createKim1CpmTerminal,
+    createKim1PascalTerminal, mayBeCompactKim1Pascal, kim1PascalRecipe
+} from '../../lib/bw-machines/kim1-cpm65.js';
 import {lessonMachines, lessonT} from '../../lib/bw-machines/lessons.js';
 
 const T = {
@@ -52,6 +58,10 @@ const T = {
         ambHelp: 'The built-in manual opens in Controller. Use Tab, Enter and Esc to navigate.',
         ambBook: 'AMB book (optional)',
         localXt: 'Boot a local 8086 floppy',
+        localSpectrumInfo: 'Choose your ROM files and optionally a tape, a snapshot, or both. The files stay in this session.',
+        localSpectrumRom: 'System ROM (16 KiB)',
+        localSpectrumEditorRom: '128K editor ROM (16 KiB)',
+        localSpectrumBasicRom: '48K BASIC ROM (16 KiB)',
         localXtInfo: 'Select a raw floppy image in 360 KiB, 720 KiB, 1.2 MB or 1.44 MB format.',
         tinyasmHelp: 'Edit the sample in Code and choose Assemble & Run (TinyASM). Output appears in Controller. You can also import ASCII ASM. Use Save image to keep the source, listing and COM file.',
         tinyasmSource: 'ASM source (optional)',
@@ -75,12 +85,15 @@ const T = {
         ldebugHelp: 'In Controller, type G 103 to break at CMP, T to step, and G to finish. Q returns to DOS.',
         uhexHelp: 'In Controller, edit the bytes in SAMPLE.BIN and press Alt+S to save. Press Esc to close uHex, then click Save image.',
         path: 'Execution path', allPaths: 'All paths', functionalPath: 'Functional (fast)', circuitPath: 'Circuits',
+        emptyPath: 'No matching entries for this path.',
         circuitExamples: 'Circuit examples', runOnCircuit: 'Run on circuit',
         runTaliRecovery: 'Run recovery worksheet',
         editTaliRecovery: 'Edit worksheet in Code',
         runTaliRecoveryWired: 'Run worksheet on circuit',
         local386: 'Local 386 media',
         localDos: 'Boot a local DOSBox HDD',
+        invalidLocalConf: 'Expected a DOSBox configuration with a [dosbox], [cpu], or [autoexec] section.',
+        readingLocalConf: 'Reading configuration…', unreadableLocalConf: 'Configuration unreadable',
         localDosInfo: 'Select a raw hard-disk image. An optional DOSBox configuration supplies the 386 CPU and disk geometry. Its imgmount filename must match the image.',
         localPackage: 'Local DOS package (STORED ZIP)',
         localPackageInfo: 'Select an uncompressed ZIP up to 16 MiB containing one DOSBox configuration and its matching raw hard-disk image.',
@@ -96,8 +109,12 @@ const T = {
         autoGuest: 'Run downloads the verified boot disk and program files. Choose local files here to override those downloads.',
         guestDownloadFailed: 'Download failed. Open ⓘ to use local files. ',
         localMediaOverride: 'optional local override',
+        minixSavedDisk: 'Open saved MINIX disk',
         autoGuestBoot: 'Run downloads the FreeDOS boot floppy if you leave its field empty.',
         nativeFloppy: 'Run downloads the verified publisher ZIP. You can also use a local copy.',
+        openseRom: 'OpenSE BASIC ROM',
+        spectrumTape: 'Tape (.tap or standard-speed .tzx, optional)',
+        spectrumSnapshot: 'Snapshot (.sna or .z80, optional)',
         autoFloppy: 'Run downloads the verified image from Media Lab. You can also use a local copy.',
         berkeleyLogo53Help: 'Choose the publisher archive, then use the Logo prompt in Controller. Try PRINT SUM 40 2.',
         berkeleyLogoHelp: 'Edit the square in Code and choose Run Logo. The turtle draws in Controller.',
@@ -111,6 +128,8 @@ const T = {
         zipFile: 'ZIP file',
         floppy: 'Floppy',
         title: 'Machines', empty: 'No machines yet — import one below.',
+        runInController: 'Run in Controller', runtimeNotices: 'Runtime notices',
+        downloadPlayer: 'Download offline player', downloadingPlayer: 'Downloading player…',
         run: 'Run', dup: 'Duplicate', del: 'Delete', close: 'Close',
         importL: 'Import a manifest URL, machine JSON, or DOSBox .conf',
         importB: 'Import', exportB: 'Export all',
@@ -123,6 +142,10 @@ const T = {
         ambHelp: 'Das Handbuch öffnet sich im Controller. Navigiere mit Tab, Enter und Esc.',
         ambBook: 'AMB-Buch (optional)',
         localXt: 'Lokale 8086-Diskette starten',
+        localSpectrumInfo: 'Wähle deine ROM-Dateien und bei Bedarf eine Kassette, einen Snapshot oder beides. Die Dateien bleiben in dieser Sitzung.',
+        localSpectrumRom: 'System-ROM (16 KiB)',
+        localSpectrumEditorRom: '128K-Editor-ROM (16 KiB)',
+        localSpectrumBasicRom: '48K-BASIC-ROM (16 KiB)',
         localXtInfo: 'Wähle ein Rohabbild mit 360 KiB, 720 KiB, 1,2 MB oder 1,44 MB.',
         tinyasmHelp: 'Bearbeite das Beispiel im Code-Tab und wähle Assemblieren & starten (TinyASM). Die Ausgabe erscheint im Controller. Du kannst auch eine ASCII-ASM-Datei importieren. Mit Abbild speichern bleiben Quelltext, Listing und COM-Datei erhalten.',
         tinyasmSource: 'ASM-Quelltext (optional)',
@@ -146,12 +169,15 @@ const T = {
         ldebugHelp: 'Gib im Controller G 103 für den Haltepunkt bei CMP, T für einen Schritt und G zum Fortsetzen ein. Q kehrt zu DOS zurück.',
         uhexHelp: 'Bearbeite SAMPLE.BIN im Controller und speichere mit Alt+S. Beende uHex mit Esc und wähle Abbild speichern.',
         path: 'Ausführungspfad', allPaths: 'Alle Pfade', functionalPath: 'Funktional (schnell)', circuitPath: 'Schaltungen',
+        emptyPath: 'Keine passenden Einträge für diesen Pfad.',
         circuitExamples: 'Schaltungsbeispiele', runOnCircuit: 'Auf Schaltung starten',
         runTaliRecovery: 'Übungsblatt starten',
         editTaliRecovery: 'Übungsblatt in Code bearbeiten',
         runTaliRecoveryWired: 'Übungsblatt auf Schaltung starten',
         local386: 'Lokale 386-Medien',
         localDos: 'Lokales DOSBox-Festplattenabbild starten',
+        invalidLocalConf: 'Erwartet wird eine DOSBox-Konfiguration mit einem Abschnitt [dosbox], [cpu] oder [autoexec].',
+        readingLocalConf: 'Konfiguration wird gelesen…', unreadableLocalConf: 'Konfiguration nicht lesbar',
         localDosInfo: 'Wähle ein Rohabbild der Festplatte. Eine optionale DOSBox-Konfiguration legt die 386-CPU und die Geometrie fest. Der Dateiname im imgmount-Befehl muss zum Abbild passen.',
         localPackage: 'Lokales DOS-Paket (unkomprimiertes ZIP)',
         localPackageInfo: 'Wähle ein unkomprimiertes ZIP bis 16 MiB mit einer DOSBox-Konfiguration und dem passenden Rohabbild der Festplatte.',
@@ -167,8 +193,12 @@ const T = {
         autoGuest: 'Starten lädt die geprüfte Startdiskette und Programmdateien. Hier kannst du stattdessen lokale Dateien wählen.',
         guestDownloadFailed: 'Download fehlgeschlagen. Öffne ⓘ, um lokale Dateien zu verwenden. ',
         localMediaOverride: 'optionale lokale Datei',
+        minixSavedDisk: 'Gespeicherte MINIX-Festplatte öffnen',
         autoGuestBoot: 'Wenn das Diskettenfeld leer bleibt, lädt Starten die FreeDOS-Startdiskette herunter.',
         nativeFloppy: 'Starten lädt die geprüfte ZIP-Datei des Herausgebers. Du kannst auch eine lokale Kopie verwenden.',
+        openseRom: 'OpenSE-BASIC-ROM',
+        spectrumTape: 'Kassette (.tap oder .tzx mit Standardtempo, optional)',
+        spectrumSnapshot: 'Snapshot (.sna oder .z80, optional)',
         autoFloppy: 'Starten lädt das geprüfte Abbild aus dem Media Lab. Du kannst auch eine lokale Kopie verwenden.',
         berkeleyLogo53Help: 'Wähle das Originalarchiv und nutze die Logo-Eingabe im Controller. Probiere PRINT SUM 40 2.',
         berkeleyLogoHelp: 'Bearbeite das Quadrat im Code-Tab und wähle Logo ausführen. Die Turtle zeichnet im Controller.',
@@ -182,6 +212,8 @@ const T = {
         zipFile: 'ZIP-Datei',
         floppy: 'Diskette',
         title: 'Maschinen', empty: 'Noch keine Maschinen vorhanden.',
+        runInController: 'Im Controller starten', runtimeNotices: 'Runtime-Lizenzen',
+        downloadPlayer: 'Offline-Player herunterladen', downloadingPlayer: 'Player wird heruntergeladen…',
         run: 'Starten', dup: 'Duplizieren', del: 'Löschen', close: 'Schließen',
         importL: 'Manifest-URL, Maschinen-JSON oder DOSBox-Konfiguration importieren',
         importB: 'Importieren', exportB: 'Alle exportieren',
@@ -191,12 +223,13 @@ const T = {
     }
 };
 const tr = makeT(T);
+const DOSBOX_PROFILE_HEADER = /^[^\S\r\n]*\[(?:dosbox|cpu|autoexec)\][^\S\r\n]*(?:[;#][^\r\n]*)?$/im;
 
 const modeBadge = m => (m === 'wired' ? '🔌 wired' : m === 'auto' ? '◐ auto' : '⚙ functional');
 
 const machineLabels = {i8086: '8086', i80286: '80286', i80386: '80386',
     eater6502: '6502', kim1: 'KIM-1 (6502)', z80: 'Z80',
-    cp1: 'Kosmos CP1 (8049)', microtronic: 'Busch Microtronic (TMS1600)', cardiac: 'CARDIAC',
+    cp1: 'Kosmos CP1 (8049)', microtronic: 'Busch Microtronic (TMS1600)', cardiac: 'CARDIAC', chip8: 'CHIP-8',
     riscv32: 'RISC-V (RV32IMA)', rp2040js: 'Raspberry Pi Pico (RP2040)', [M68K_SERIAL_MACHINE]: M68K_SERIAL_LABEL};
 const machineOrder = Object.keys(machineLabels);
 const machineRank = kind => {
@@ -234,7 +267,7 @@ function MachineEntry({title, info, infoPrefix, actions, children, rowAttributes
     );
 }
 
-export default function MachineManager({store, onRun, onClose, locale, preferredMachine, wiredPresets, onOpenExample, onRunKim1Tty, onOpenKim1Code, onOpenKim1BasicCode, onRunAceKim, onRunM68k}) {
+export default function MachineManager({store, onRun, onClose, locale, preferredMachine, wiredPresets, onOpenExample, onRunKim1Tty, onOpenKim1Code, onOpenKim1BasicCode, onOpenKim1PascalCode, onRunAceKim, onRunChip8, onRunM68k}) {
     // WHERE THE SCREEN IS, not where the page is. `inset: 0` covers the LAYOUT
     // viewport, which this app floors at 1024px wide — so on a 430pt phone the
     // modal centred at x=512 and its buttons sat off the side of the screen.
@@ -252,14 +285,17 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     const [graphics8086, setGraphics8086] = React.useState('cga-demo');
     const [machinePaths, setMachinePaths] = React.useState(() =>
         preferredMachine && wiredPresets?.length ? {[preferredMachine]: 'circuit'} : {});
-    const openByDefault = Boolean(machineFilter || query.trim());
+    const searchText = query.trim().toLowerCase();
+    const searching = Boolean(searchText);
+    const openByDefault = Boolean(machineFilter) || searching;
     const infoPrefix = /^de/i.test(locale) ? 'Informationen zu' : 'About';
     const matchesType = kind => !machineFilter || kind === machineFilter;
-    const matchesTitle = title => String(title || '').toLowerCase().includes(query.trim().toLowerCase());
+    const matchesTitle = title => String(title || '').toLowerCase().includes(searchText);
     const matchingMachines = machines.filter(machine => matchesType(machine.machine) && matchesTitle(machine.title));
     const matchingPresets = matchesType(preferredMachine)
         ? (wiredPresets || []).filter(preset => matchesTitle(preset.title)) : [];
     const showLocal386 = matchesType('i80386');
+    const matchesLocalMedia = key => matchesTitle(t('local386')) || matchesTitle(t(key));
     const mediaAllowed = remoteMachineImagesAllowed();
     const [nativeGuestDownloads, setNativeGuestDownloads] = React.useState(false);
     React.useEffect(() => {
@@ -270,13 +306,15 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
         });
         return () => { active = false; };
     }, [mediaAllowed]);
-    const availableMedia = libraryMedia.filter(item => mediaAllowed || item.localFloppy || item.guestPackage?.localOnly);
+    const availableMedia = libraryMedia.filter(item => mediaAllowed || item.localFloppy || item.localSpectrum || item.localRom || item.guestPackage?.localOnly);
     const matchingMedia = availableMedia.map(item => localizedMedia(item, locale))
         .filter(item => matchesType(item.machine) && matchesTitle(item.title));
     const [circuits, setCircuits] = React.useState(null);
     const [cpmProfile, setCpmProfile] = React.useState(kim1CpmProfiles[0]);
     const cpmCanDownload = mediaAllowed && Boolean(cpmProfile.hosted);
     const [cpmFile, setCpmFile] = React.useState(null);
+    const cpmCompactPascal = mayBeCompactKim1Pascal(cpmProfile, cpmFile);
+    const canRunCpmPascal = canRunKim1PascalSample(cpmProfile, cpmFile, mediaAllowed);
     const [cpmDisk, setCpmDisk] = React.useState(null);
     const [xkimRom, setXkimRom] = React.useState(null);
     const [xkimMedia, setXkimMedia] = React.useState([]);
@@ -285,11 +323,13 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     const controllerRequest = React.useRef(null);
     React.useEffect(() => () => { controllerRequest.current = null; }, []);
     const [launching, setLaunching] = React.useState(null);
+    const [lessonBusy, setLessonBusy] = React.useState(null);
     const [status, setStatus] = React.useState('');
     const [text, setText] = React.useState('');
     const textRequest = React.useRef(null);
     React.useEffect(() => () => textRequest.current?.abort(), []);
     const [localDisk, setLocalDisk] = React.useState(null);
+    const [localConfStatus, setLocalConfStatus] = React.useState(null);
     const [xtFloppy, setXtFloppy] = React.useState(null);
     const [localNativeBlocks, setLocalNativeBlocks] = React.useState(false);
     const [dosPackageFile, setDosPackageFile] = React.useState(null);
@@ -299,6 +339,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     const [guestFiles, setGuestFiles] = React.useState({});
     const mediaLaunch = React.useRef(null);
     const launchOwner = React.useRef(null);
+    const rawDiskLaunch = React.useRef(null);
     const cancelLaunch = React.useCallback(() => {
         launchOwner.current = null;
         const request = mediaLaunch.current;
@@ -318,7 +359,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     const [freeMedia, setFreeMedia] = React.useState({});
     const [freeNativeBlocks, setFreeNativeBlocks] = React.useState(false);
     const t = k => tr(locale, k);
-    const kim = key => kim1T(locale, key);
+    const kim = (key, values) => kim1T(locale, key, values);
 
     const listRequest = React.useRef(null);
     const refresh = React.useCallback(async () => {
@@ -347,18 +388,24 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
             if (pending) setStatus('DOS package cancelled by another action');
         }
     };
-    const closeManager = event => {
-        invalidateDosPackage();
-        textRequest.current?.abort();
+    const resetLaunch = () => {
         cancelLaunch();
         controllerRequest.current = null;
         setLaunching(null);
         setLessonBusy(null);
+    };
+    const closeManager = event => {
+        invalidateDosPackage();
+        textRequest.current?.abort();
+        resetLaunch();
         if (onClose) onClose(event);
     };
-    const run = async (cfg, opts) => {
+    const run = async (cfg, opts, {rawDisk = false} = {}) => {
+        invalidateDosPackage();
+        resetLaunch();
         const request = new AbortController();
         mediaLaunch.current = request;
+        if (rawDisk) rawDiskLaunch.current = request;
         const {signal} = request;
         setLaunching(cfg.id);
         try {
@@ -374,6 +421,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
             if (!signal.aborted) setStatus(error.message);
             return;
         } finally {
+            if (rawDiskLaunch.current === request) rawDiskLaunch.current = null;
             if (mediaLaunch.current === request) {
                 mediaLaunch.current = null;
                 setLaunching(null);
@@ -381,15 +429,20 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
         }
         onClose?.();
     };
+    const selectLocalDisk = file => {
+        const request = rawDiskLaunch.current;
+        if (request && mediaLaunch.current === request) resetLaunch();
+        setLocalDisk(file);
+    };
     const runLocal = async () => {
+        if (localConfStatus || !localDisk || !onRun) return;
         try {
-            if (!localDisk) throw new Error('select a raw hard-disk image first');
-            const confText = /\[(dosbox|cpu|autoexec)\]/i.test(text) ? text : '';
+            const confText = DOSBOX_PROFILE_HEADER.test(text) ? text : '';
             const cfg = localDosboxMachine({confText,
                 fileName: localDisk.name, byteLength: localDisk.size,
                 nativeBlocks: localNativeBlocks});
             await run(cfg, {fetcher: async (ref, options) => ref.url === 'local-media:disk'
-                ? {bytes: new Uint8Array(await localDisk.arrayBuffer())} : defaultImageFetcher(ref, options)});
+                ? {bytes: new Uint8Array(await localDisk.arrayBuffer())} : defaultImageFetcher(ref, options)}, {rawDisk: true});
         } catch (e) { setStatus(e.message); }
     };
     const selectDosPackage = file => {
@@ -403,6 +456,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     const runDosPackage = async () => {
         const owner = dosPackageOwner.current, file = owner.file, epoch = owner.epoch;
         if (!owner.mounted || owner.busy || !file) return;
+        resetLaunch();
         const current = () => owner.mounted && owner.epoch === epoch && owner.file === file;
         const request = new AbortController();
         owner.request = request;
@@ -493,24 +547,29 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     const showCircuitPrograms = canOpenExample && (!machineFilter || CIRCUIT_LIBRARY_MACHINES.includes(machineFilter));
     React.useEffect(() => {
         if (!canOpenExample) return undefined;
-        let current = true;
-        fetch('examples/index.json').then(response => {
+        const controller = new AbortController();
+        const {signal} = controller;
+        fetch('examples/index.json', {signal}).then(response => {
             if (!response.ok) throw new Error(`Examples HTTP ${response.status}`);
             return response.json();
         }).then(index => {
-            if (current) setCircuits(libraryCircuitPrograms(index));
+            if (signal.aborted) return;
+            const list = Array.isArray(index) ? index : index?.examples;
+            if (!Array.isArray(list)) throw new Error('Invalid example catalog');
+            setCircuits(libraryCircuitPrograms(list));
         }).catch(error => {
-            if (current) setStatus(error.message);
+            if (!signal.aborted) setStatus(error.message);
         });
-        return () => { current = false; };
+        return () => controller.abort();
     }, [canOpenExample]);
     const matchingCircuits = circuits?.filter(example => matchesType(example.machine) && matchesTitle(circuitTitle(example))) || [];
-    const launch = async (id, action) => {
+    const launch = async (id, action, status = /^de/i.test(locale) ? 'Wird gestartet…' : 'Starting…') => {
         invalidateDosPackage();
-        const owner = {};
+        resetLaunch();
+        const owner = {id};
         launchOwner.current = owner;
         setLaunching(id);
-        setStatus(/^de/i.test(locale) ? 'Wird gestartet…' : 'Starting…');
+        setStatus(status);
         try {
             const result = await action();
             if (launchOwner.current !== owner || result === false || result?.mode === 'cancelled') return;
@@ -525,10 +584,11 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
         }
         onClose?.();
     };
-    const [lessonBusy, setLessonBusy] = React.useState(null);
     const lessonFloppyInput = React.useRef(null);
     // `cold`: the lesson's "Boot from scratch" config (no snapshot slot).
     const runLesson = async (lesson, cold = false, file) => {
+        invalidateDosPackage();
+        resetLaunch();
         const title = lesson.config.title;
         const request = new AbortController();
         mediaLaunch.current = request;
@@ -553,7 +613,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
         }
         onClose?.();
     };
-    const launchWithMedia = (id, action) => launch(id, async () => {
+    const launchWithMedia = (id, action, status) => launch(id, async () => {
         const request = new AbortController();
         mediaLaunch.current = request;
         const {signal} = request;
@@ -566,7 +626,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
         } finally {
             if (mediaLaunch.current === request) mediaLaunch.current = null;
         }
-    });
+    }, status);
     const m68kDemoTitle = /^de/i.test(locale) ? 'Serielles Echo' : 'Serial echo';
     const m68kImportTitle = /^de/i.test(locale) ? '68000-ROM laden' : 'Load 68000 ROM';
     const runM68k = file => launchWithMedia(M68K_SERIAL_MACHINE, async signal => {
@@ -625,15 +685,25 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
         } catch (e) { setStatus(e.message); }
     };
 
-    const runTextAction = async (action, errorPrefix = '') => {
+    const runTextAction = async (action, {errorPrefix = '', blocksLocalBoot = false} = {}) => {
         textRequest.current?.abort();
         const request = new AbortController();
         textRequest.current = request;
+        if (blocksLocalBoot) {
+            setLocalConfStatus('readingLocalConf');
+            setStatus('');
+        } else {
+            setLocalConfStatus(current => current === 'readingLocalConf' ? null : current);
+        }
         const {signal} = request;
         try {
             await action(signal);
+            if (blocksLocalBoot && !signal.aborted) setLocalConfStatus(null);
         } catch (error) {
-            if (!signal.aborted) setStatus(errorPrefix + error.message);
+            if (!signal.aborted) {
+                if (blocksLocalBoot) setLocalConfStatus('unreadableLocalConf');
+                setStatus(errorPrefix + error.message);
+            }
         } finally {
             if (textRequest.current === request) textRequest.current = null;
         }
@@ -653,7 +723,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                 const manifest = await readMediaManifest(url, {signal});
                 signal.throwIfAborted();
                 cfg = fromMediaManifest(manifest, {source: url.href, baseUrl: new URL('.', url).href});
-            } else if (/\[(dosbox|cpu|autoexec)\]/i.test(src)) {
+            } else if (DOSBOX_PROFILE_HEADER.test(src)) {
                 cfg = fromDosboxConf(src);
             } else {
                 const obj = JSON.parse(src);
@@ -668,7 +738,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
             signal.throwIfAborted();
             setOpenGroups(current => ({...current, [cfg.machine]: true}));
             setText(''); setStatus(t('imported')); await refresh();
-        }, t('badImport'));
+        }, {errorPrefix: t('badImport')});
     };
 
     const doExport = () => runTextAction(async signal => {
@@ -678,16 +748,29 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
         setStatus(t('exported'));
     });
 
-    const readLocalConf = file => runTextAction(async signal => {
-        const config = await file.text();
-        signal.throwIfAborted();
-        setText(config);
-    });
+    const readLocalConf = input => {
+        const file = input.files?.[0];
+        if (!file) return;
+        return runTextAction(async signal => {
+            try {
+                const config = await file.text();
+                signal.throwIfAborted();
+                if (!DOSBOX_PROFILE_HEADER.test(config)) throw new Error(t('invalidLocalConf'));
+                setText(config);
+            } catch (error) {
+                if (!signal.aborted) input.value = '';
+                throw error;
+            }
+        }, {blocksLocalBoot: true});
+    };
 
     const stop = e => e.stopPropagation();
     const availableGraphics = graphics8086Presets.filter(([title]) =>
         matchesTitle(title) || matchesTitle('Graphics test'));
     const graphicsPreset = availableGraphics.find(([, name]) => name === graphics8086) || availableGraphics[0];
+    const hasEntries = group => group.m68k || group.bios || group.local || group.localXt || group.graphics ||
+        group.virtual.length || group.presets.length || group.lessons.length || group.saved.length ||
+        group.media.length || group.examples.length || group.cpm65 || group.xkim;
     const groups = machineKinds.filter(matchesType).map(kind => ({
         kind,
         m68k: kind === M68K_SERIAL_MACHINE && onRunM68k &&
@@ -705,9 +788,8 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
         xkim: kind === 'kim1' && onRunKim1Tty && matchesTitle(kim('xkimTitle')),
         examples: showCircuitPrograms ? matchingCircuits.filter(example => example.machine === kind) : [],
         local: kind === 'i80386' && (
-            !query.trim() || ['local386', 'localDos', 'localPackage', 'localFreeDos'].some(key => matchesTitle(t(key))))
-    })).filter(group => group.m68k || group.bios || group.local || group.localXt || group.graphics || group.virtual.length || group.presets.length ||
-        group.lessons.length || group.saved.length || group.media.length || group.examples.length || group.cpm65 || group.xkim)
+            !searching || ['local386', 'localDos', 'localPackage', 'localFreeDos'].some(key => matchesTitle(t(key))))
+    })).filter(hasEntries)
         .map(group => {
             const isCircuitExample = example => !example.codeOnly;
             const isCircuitMedia = item => Boolean(item.kim1Tape);
@@ -719,7 +801,8 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                 group.lessons.length || group.cpm65 || group.xkim || group.examples.some(example => !isCircuitExample(example)) ||
                 group.saved.some(config => !usesWiredCircuit(config)) || group.media.some(item => !isCircuitMedia(item));
             const bothPaths = Boolean(hasCircuitPath && hasFunctionalPath);
-            const path = bothPaths ? machinePaths[group.kind] || '' : '';
+            // Search narrows entries without clearing the selected execution path.
+            const path = (bothPaths || searching) ? machinePaths[group.kind] || '' : '';
             if (!path) return {...group, bothPaths, path};
             const circuit = path === 'circuit';
             const matchesPath = isCircuit => item => isCircuit(item) === circuit;
@@ -736,6 +819,44 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                 cpm65: !circuit && group.cpm65, xkim: !circuit && group.xkim, local: !circuit && group.local
             };
         });
+
+    const openCpmPascalCode = () => launchWithMedia('kim1-pascal-code', async signal => {
+        const workspace = cpmDisk && await readKim1PascalWorkspace(cpmProfile.id, cpmDisk, locale, signal);
+        signal.throwIfAborted();
+        onOpenKim1PascalCode({
+            source: workspace?.source,
+            loadMedia: async runSignal => {
+                const media = await loadKim1PascalMedia(cpmProfile.id, cpmFile, locale, runSignal);
+                return workspace ? {...media, disk: workspace.disk} : media;
+            }
+        });
+        return true;
+    });
+
+    const runCpm = pascalSample => launch('kim1-cpm65', async () => {
+        const request = new AbortController();
+        controllerRequest.current = request;
+        mediaLaunch.current = request;
+        try {
+            const media = await (pascalSample ?
+                loadKim1PascalMedia(cpmProfile.id, cpmFile, locale, request.signal) :
+                loadKim1CpmMedia(cpmProfile.id, cpmFile, locale, request.signal, cpmDisk));
+            if (controllerRequest.current !== request || request.signal.aborted) return false;
+            const session = await (pascalSample ? createKim1PascalTerminal(media, locale) :
+                createKim1CpmTerminal(media, locale));
+            if (controllerRequest.current !== request || request.signal.aborted) {
+                session.dispose();
+                return false;
+            }
+            onRunKim1Tty(session);
+            return true;
+        } catch (error) {
+            if (request.signal.aborted) return false;
+            throw error;
+        } finally {
+            if (mediaLaunch.current === request) mediaLaunch.current = null;
+        }
+    });
 
     return (
         <div onClick={closeManager} data-testid="bw-machine-manager"
@@ -760,7 +881,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
 
                 <div style={{overflowY: 'auto', padding: '8px 16px', flex: 1}}>
                     {groups.length === 0 && <div style={{color: '#64748b', padding: '18px 4px'}}>
-                        {query.trim() ? (/^de/i.test(locale) ? 'Keine passenden Einträge' : 'No matching entries') : t('empty')}
+                        {searching ? (/^de/i.test(locale) ? 'Keine passenden Einträge' : 'No matching entries') : t('empty')}
                     </div>}
                     {groups.map(group => {
                         const title = machineLabels[group.kind] || group.kind;
@@ -782,7 +903,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                             {title}
                                         </button>
                                     </h3>
-                                    {group.bothPaths && <select aria-label={`${t('path')} · ${title}`}
+                                    {(group.bothPaths || group.path) && <select aria-label={`${t('path')} · ${title}`}
                                         data-testid={`bw-mm-path-${group.kind}`} style={btn} value={group.path}
                                         onChange={event => {
                                             const path = event.target.value;
@@ -804,6 +925,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                     </select>}
                                 </div>
                                 <div id={groupId} hidden={!open} style={{paddingInlineStart: 16}}>
+                                    {!hasEntries(group) && <div style={{color: '#64748b', padding: '8px 0'}}>{t('emptyPath')}</div>}
                                     {group.m68k && <MachineEntry title={m68kDemoTitle} actions={<>
                                         <button type="button" style={primary} data-testid="bw-mm-m68k-run"
                                             disabled={launching !== null || lessonBusy !== null}
@@ -856,7 +978,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                         data-testid="bw-mm-lesson-source">{lesson.sourceLabel}</a>
                                                 </div>
                                             </>} actions={<>
-                                                {group.path !== 'circuit' && <button onClick={() => {invalidateDosPackage(); return runLesson(lesson);}} style={primary}
+                                                {group.path !== 'circuit' && <button onClick={() => runLesson(lesson)} style={primary}
                                                     disabled={lessonBusy !== null || launching !== null}
                                                     data-testid="bw-mm-lesson-run">{lessonT(locale, 'lessons.run')}</button>}
                                                 {group.path !== 'functional' && canOpenExample && lesson.wiredExample &&
@@ -874,15 +996,12 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                             onChange={event => {
                                                                 const file = event.currentTarget.files?.[0];
                                                                 event.currentTarget.value = '';
-                                                                if (file) {
-                                                                    invalidateDosPackage();
-                                                                    runLesson(lesson, false, file);
-                                                                }
+                                                                if (file) runLesson(lesson, false, file);
                                                             }} />
                                                     </>
                                                 )}
                                                 {lesson.coldConfig && (
-                                                    <button onClick={() => {invalidateDosPackage(); return runLesson(lesson, true);}} style={btn}
+                                                    <button onClick={() => runLesson(lesson, true)} style={btn}
                                                         disabled={lessonBusy !== null || launching !== null}
                                                         data-testid="bw-mm-lesson-cold">{lesson.coldLabel}</button>
                                                 )}
@@ -895,7 +1014,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                 {m.cpu?.variant ? ` · ${m.cpu.variant}` : ''}
                                             </>} actions={<>
                                                 <button disabled={launching !== null || lessonBusy !== null}
-                                                    onClick={() => {invalidateDosPackage(); return run(m);}} style={primary} data-testid="bw-mm-run">{t('run')}</button>
+                                                    onClick={() => run(m)} style={primary} data-testid="bw-mm-run">{t('run')}</button>
                                                 <button onClick={() => dup(m.id)} style={btn}>{t('dup')}</button>
                                                 <button onClick={() => del(m.id)} style={{...btn, color: '#b91c1c'}}>{t('del')}</button>
                                             </>}>
@@ -909,6 +1028,32 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                     ))}
                                     {group.media.length > 0 && <div data-testid="bw-mm-downloadable-media">
                                         {group.media.map(item => {
+                                            if (item.id === 'chip8-octo') return <MachineEntry key={item.id} title={item.title}
+                                                infoPrefix={infoPrefix} rowAttributes={{'data-machine-media': item.id}}
+                                                info={<>
+                                                    <div>{item.summary}</div>
+                                                    <a href={libraryLicenseUrl(item)} target="_blank" rel="noopener noreferrer">
+                                                        {item.license}
+                                                    </a>{' · '}
+                                                    <a href={chip8RuntimeNotices} target="_blank" rel="noopener noreferrer">
+                                                        {t('runtimeNotices')}
+                                                    </a>
+                                                </>}
+                                                actions={<>
+                                                    {onRunChip8 && <button type="button" style={primary} disabled={launching !== null}
+                                                        data-testid="bw-mm-chip8-run" onClick={() => launchWithMedia(item.id, async signal => {
+                                                            const session = await loadChip8PulsePanel(signal);
+                                                            signal.throwIfAborted();
+                                                            onRunChip8(session);
+                                                        })}>{t('runInController')}</button>}
+                                                    <button type="button" style={btn} disabled={launching !== null}
+                                                        onClick={() => launchWithMedia(item.id, async signal => {
+                                                            await saveLibraryPlayer(item, signal);
+                                                            signal.throwIfAborted();
+                                                            setStatus('');
+                                                            return false;
+                                                        }, t('downloadingPlayer'))}>{t('downloadPlayer')}</button>
+                                                </>} />;
                                             const inputs = item.guestFiles || (item.guestFile ? [item.guestFile] : []);
                                             const selectedFiles = inputs.map(input => guestFiles[`${item.id}/${input.testId}`]);
                                             const nativeFloppy = mediaAllowed && nativeGuestDownloads && Boolean(item.localFloppy?.nativeArtifact);
@@ -984,7 +1129,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                 {item.supportSource && <div>
                                                     <a href={item.supportSource.url} target="_blank" rel="noopener noreferrer">{item.supportSource.title}</a>
                                                 </div>}
-                                                {item.aceKim ? aceKimLicenses.map(({label, url}) => <div key={label}>
+                                                {item.localSpectrum ? t('localSpectrumInfo') : item.aceKim ? aceKimLicenses.map(({label, url}) => <div key={label}>
                                                     <a href={url} target="_blank" rel="noopener noreferrer">{label} · MIT</a>
                                                 </div>) : item.licenseFile ? <a href={libraryLicenseUrl(item)} target="_blank" rel="noopener noreferrer">
                                                     {item.license}
@@ -1017,9 +1162,16 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                             if (item.kim1Tape) {
                                                                 const kim1Tape = await readKim1LibraryTape(item, {signal: build.signal});
                                                                 build.signal.throwIfAborted();
-                                                                return await onOpenExample('kim1-wired-io', false, {kim1Tape});
+                                                                return await onOpenExample('kim1-wired-io', false, {
+                                                                    kim1Tape, signal: build.signal, isCurrent: () => !build.signal.aborted
+                                                                });
                                                             }
                                                             if (item.kim1Basic) return await runKim1Basic(item, build.signal);
+                                                            if (item.localSpectrum || item.localRom) {
+                                                                const read = item.localSpectrum ? readLocalSpectrum : readOpenSeMedia;
+                                                                const {config, fetcher} = await read(item, selectedFiles, build.signal);
+                                                                return await onRun(config, {fetcher, signal: build.signal});
+                                                            }
                                                             if (item.localFloppy) {
                                                                 const download = nativeFloppy ? {invoke: window.__TAURI__.core.invoke, artifacts: guestArtifacts} : undefined;
                                                                 const sources = preparesFloppy && !hasFloppy && autoGuest ?
@@ -1139,6 +1291,20 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                         onClick={() => runWiredMedia(item, true)}>{t('runTaliRecoveryWired')}</button>}
                                             </>}>
                                             {!autoGuest && fileInputs}
+                                            {item.minixNativeCc && onRun && <label style={fieldsStyle}>
+                                                {t('minixSavedDisk')}{' '}
+                                                <input type="file" accept=".img" data-testid="bw-mm-minix-saved-disk"
+                                                    disabled={launching !== null}
+                                                    onChange={event => {
+                                                        const file = event.target.files?.[0];
+                                                        event.target.value = '';
+                                                        if (!file) return;
+                                                        launchWithMedia(item.id, async signal => {
+                                                            const {config, fetcher} = await openMinixSavedCompilerDisk(file, signal);
+                                                            return onRun(config, {fetcher, signal, controllerConsole: true});
+                                                        });
+                                                    }} />
+                                            </label>}
                                         </MachineEntry>;
                                         })}
                                     </div>}
@@ -1146,6 +1312,9 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                         rowAttributes={{'data-testid': 'bw-mm-kim1-cpm65'}}
                                         info={<>{cpmCanDownload && <p>{kim('cpmHostedInfo')}</p>}{kim('cpmChooseArchive')} <a href={cpmProfile.url}
                                             target="_blank" rel="noreferrer">{kim('cpmArchiveLink')}</a>. {' '}{kim('cpmArchiveInfo')}
+                                            {cpmProfile.pascalHosted && <p>{mediaAllowed &&
+                                                <>{kim('cpmPascalHostedInfo', {kb: Math.round(cpmProfile.pascalHosted.size / 1000)})} {' '}</>}{kim('cpmPascalInfo')} {' '}
+                                                <a href={kim1PascalRecipe(cpmProfile)} target="_blank" rel="noreferrer">{kim('cpmPascalRecipe')}</a></p>}
                                             <label style={fieldsStyle}>
                                                 {kim('cpmSavedDisk')}
                                                 <input key={cpmProfile.id} type="file" accept=".img" aria-label={kim('cpmSavedDisk')}
@@ -1169,7 +1338,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                     style={{maxWidth: 175}} disabled={launching !== null}
                                                     onChange={event => setCpmFile(event.target.files?.[0] || null)} />
                                             </label>
-                                            {onOpenKim1Code && (cpmFile || (cpmCanDownload &&
+                                            {onOpenKim1Code && !cpmCompactPascal && (cpmFile || (cpmCanDownload &&
                                                 cpmProfile.hosted.url.endsWith('-development.zip'))) &&
                                                 <button type="button" style={btn} disabled={launching !== null}
                                                     data-testid="bw-cpm65-open-code" title={kim('cpmOpenCodeHint')}
@@ -1179,29 +1348,16 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                         return true;
                                                     })}>{kim('cpmOpenCode')}</button>}
                                             <button type="button" style={btn} disabled={launching !== null || (!cpmFile && !cpmCanDownload)}
-                                                onClick={() => launch('kim1-cpm65', async () => {
-                                                    const request = new AbortController();
-                                                    controllerRequest.current = request;
-                                                    mediaLaunch.current = request;
-                                                    try {
-                                                        const media = await loadKim1CpmMedia(
-                                                            cpmProfile.id, cpmFile, locale, request.signal, cpmDisk
-                                                        );
-                                                        if (controllerRequest.current !== request || request.signal.aborted) return false;
-                                                        const session = await createKim1CpmTerminal(media, locale);
-                                                        if (controllerRequest.current !== request || request.signal.aborted) {
-                                                            session.dispose();
-                                                            return false;
-                                                        }
-                                                        onRunKim1Tty(session);
-                                                        return true;
-                                                    } catch (error) {
-                                                        if (request.signal.aborted) return false;
-                                                        throw error;
-                                                    } finally {
-                                                        if (mediaLaunch.current === request) mediaLaunch.current = null;
-                                                    }
-                                                })}>{t('run')}</button>
+                                                onClick={() => runCpm(false)}>{t('run')}</button>
+                                            {onOpenKim1PascalCode && canRunCpmPascal &&
+                                                <button type="button" style={btn} disabled={launching !== null}
+                                                    data-testid="bw-cpm65-open-pascal-code"
+                                                    onClick={openCpmPascalCode}>{kim(cpmDisk ? 'cpmPascalReopenCode' : 'cpmPascalOpenCode')}</button>}
+                                            {canRunCpmPascal && !cpmDisk && <button type="button" style={btn}
+                                                disabled={launching !== null} data-testid="bw-cpm65-run-pascal"
+                                                onClick={() => runCpm(true)}>
+                                                {kim(cpmFile ? 'cpmPascalSample' : 'cpmPascalDownloadRun')}
+                                            </button>}
                                         </>} />}
                                     {group.xkim && <MachineEntry title={kim('xkimTitle')} infoPrefix={infoPrefix}
                                         rowAttributes={{'data-testid': 'bw-mm-xkim'}}
@@ -1261,7 +1417,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                         {group.examples.map(example => <MachineEntry key={example.id} title={circuitTitle(example)} rowAttributes={{'data-machine-example': example.id}} actions={
                                             <button type="button" disabled={launching !== null} style={btn}
                                                 onClick={() => launchWithMedia(example.id, signal =>
-                                                    onOpenExample(example.id, example.codeOnly, {isCurrent: () => !signal.aborted}))}>
+                                                    onOpenExample(example.id, example.codeOnly, {signal, isCurrent: () => !signal.aborted}))}>
                                                 {/^de/i.test(locale) ? 'Öffnen' : 'Open'}
                                             </button>
                                         } />)}
@@ -1285,21 +1441,20 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                     </MachineEntry>}
                                     {group.local && <div data-testid="bw-mm-local-386" aria-label={t('local386')}>
                                         <MachineEntry title={t('localDos')} infoPrefix={infoPrefix}
+                                            rowAttributes={{hidden: !matchesLocalMedia('localDos')}}
                                             info={t('localDosInfo')}
-                                            actions={<button disabled={launching !== null || lessonBusy !== null}
-                                                onClick={() => {invalidateDosPackage(); return runLocal();}} style={primary}
-                                                data-testid="bw-mm-local-run">{t('bootDisk')}</button>}>
+                                            actions={<button
+                                                disabled={!localDisk || !onRun || Boolean(localConfStatus) || launching !== null || lessonBusy !== null}
+                                                onClick={runLocal} style={primary}
+                                                data-testid="bw-mm-local-run">{t(localConfStatus || 'bootDisk')}</button>}>
                                             <div style={fieldsStyle}>
                                                 <label>{t('diskImage')}{' '}
                                                     <input type="file" accept=".img,.ima,.bin" data-testid="bw-mm-local-disk"
-                                                        onChange={e => setLocalDisk(e.target.files?.[0] || null)} />
+                                                        onChange={e => selectLocalDisk(e.target.files?.[0] || null)} />
                                                 </label>
                                                 <label>DOSBox .conf{' '}
                                                     <input type="file" accept=".conf,.txt" data-testid="bw-mm-local-conf"
-                                                        onChange={e => {
-                                                            const file = e.target.files?.[0];
-                                                            if (file) return readLocalConf(file);
-                                                        }} />
+                                                        onChange={e => readLocalConf(e.target)} />
                                                 </label>
                                                 <label>
                                                     <input type="checkbox" data-testid="bw-mm-local-native-blocks"
@@ -1310,6 +1465,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                             </div>
                                         </MachineEntry>
                                         <MachineEntry title={t('localPackage')} infoPrefix={infoPrefix}
+                                            rowAttributes={{hidden: !matchesLocalMedia('localPackage')}}
                                             info={t('localPackageInfo')}
                                             actions={<button data-testid="bw-mm-dos-package-run" style={primary}
                                                 disabled={!dosPackageFile || dosPackageBusy} onClick={runDosPackage}>{t('bootPackage')}</button>}>
@@ -1321,6 +1477,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                             </div>
                                         </MachineEntry>
                                         <MachineEntry title={t('localFreeDos')} infoPrefix={infoPrefix}
+                                            rowAttributes={{hidden: !matchesLocalMedia('localFreeDos')}}
                                             info={<>{t('localFreeDosInfo')} {mediaAllowed && t('localFreeDosHosted')}</>}
                                             actions={<>
                                                 <button onClick={runFree386} style={primary}
@@ -1341,6 +1498,10 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                     <input type="file" accept={accept} data-testid={`bw-mm-free386-${slot}`}
                                                         onChange={e => {
                                                             const file = e.target.files?.[0] || null;
+                                                            if (launchOwner.current?.id === 'freedos-vga') {
+                                                                resetLaunch();
+                                                                setStatus('');
+                                                            }
                                                             setFreeMedia(current => ({...current, [slot]: file}));
                                                         }} />
                                                 </label>)}
@@ -1363,6 +1524,8 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                     <textarea aria-label={showLocal386 ? t('importL') : 'Import a manifest URL or machine JSON'}
                         rows={1} value={text} onChange={e => {
                             textRequest.current?.abort();
+                            if (localConfStatus === 'unreadableLocalConf') setStatus('');
+                            setLocalConfStatus(null);
                             setText(e.target.value);
                         }}
                         placeholder={showLocal386 ? t('importL') : 'Paste a manifest URL or machine JSON'} data-testid="bw-mm-import-text"

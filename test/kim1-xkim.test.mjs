@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import JSZip from 'jszip';
-import {createXkimArchive, createXkimMemoryMap, readXkimMedia} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-xkim.js';
+import {createXkimArchive, createXkimMemoryMap, createXkimTerminal, readXkimMedia} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-xkim.js';
 
 test('xKIM maps expansion RAM and ROM while retaining the original KIM reset vectors', () => {
     const rom = new Uint8Array(8192).fill(0xea);
@@ -76,4 +76,45 @@ test('native FAT export streams bounded chunks, then finalizes or discards the s
     await saveDiskImage('cancelled.img', bytes, () => calls.length === 0);
     assert.deepEqual(calls.map(call => call.command), ['stage_fat_image_chunk', 'discard_fat_image_export']);
     assert.equal(calls[0].id, calls[1].id);
+});
+
+test('xKIM archive export belongs to the terminal through ZIP creation and native staging', async t => {
+    const files = [{name: 'LESSON.BIN', bytes: Uint8Array.of(0, 0x42, 0xff)}];
+    const previousWindow = globalThis.window;
+    t.after(() => {
+        if (previousWindow === undefined) delete globalThis.window;
+        else globalThis.window = previousWindow;
+    });
+    for (const [phase, expected] of [
+        ['open', ['is_mobile', 'write_temp_project', 'share_file_native', 'save_project']],
+        ['already closed', []],
+        ['creating ZIP', []],
+        ['staging file', ['is_mobile', 'write_temp_project']]
+    ]) {
+        await t.test(phase, async () => {
+            const terminal = await createXkimTerminal({rom: new Uint8Array(8192), files});
+            const calls = [];
+            globalThis.window = {__TAURI__: {core: {invoke: async (method, args) => {
+                calls.push([method, args]);
+                if (method === 'write_temp_project') {
+                    if (phase === 'staging file') terminal.dispose();
+                    return '/local/staged.zip';
+                }
+                return false;
+            }}}};
+            try {
+                if (phase === 'already closed') terminal.dispose();
+                const request = terminal.exportFiles();
+                if (phase === 'creating ZIP') terminal.dispose();
+                await request;
+                assert.deepEqual(calls.map(([method]) => method), expected);
+                if (phase === 'open') {
+                    const {filename, bytes} = calls.at(-1)[1];
+                    assert.equal(filename, 'xkim-files.zip');
+                    const archive = await JSZip.loadAsync(Uint8Array.from(bytes));
+                    assert.deepEqual(await archive.file('LESSON.BIN').async('uint8array'), files[0].bytes);
+                }
+            } finally { terminal.dispose(); }
+        });
+    }
 });

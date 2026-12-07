@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 1,
+  "format": "crispbasic-ide-package-local-validation",
+  "sourceCommit": "f2ce68650992d9977bd05f03e77b39fea0dc2f3d",
+  "sourceTree": "5a892a0f80325d4a3496938cf9e7e6575f446f62",
+  "integrationBase": "8f705a6630ce8d3eb77e12cefaecfeae9452aefa",
+  "preservedIDEHead": "9d802f3497dc347d0bfa4a6e320c2103281eda3b",
+  "source": {
+    "tests": 463,
+    "pass": 462,
+    "fail": 0,
+    "skipped": 1
+  },
+  "nativeSDL": {
+    "tests": 39,
+    "pass": 39,
+    "fail": 0,
+    "skipped": 0
+  },
+  "workflow": {
+    "tests": 114,
+    "pass": 114,
+    "fail": 0,
+    "skipped": 0
+  },
+  "consumerExport": {
+    "schemaVersion": 1,
+    "sourceTree": "5a892a0f80325d4a3496938cf9e7e6575f446f62",
+    "excludedPrefixes": [
+      ".github/",
+      "tools/"
+    ],
+    "verifiedFiles": 1203,
+    "command": [
+      "npm",
+      "test"
+    ],
+    "exitCode": 0
+  },
+  "consumerTests": {
+    "tests": 463,
+    "pass": 462,
+    "fail": 0,
+    "skipped": 1
+  },
+  "packagedInteraction": {
+    "status": "passed",
+    "checks": 16,
+    "package": {
+      "input": "/tmp/crispbasic-idepack-8c57e779053b/.build/CrispBASIC-IDE-linux-x64-final",
+      "relocated": "/tmp/crispbasic-idepack-8c57e779053b/.build/interaction-package-head/relocated installation/Editor application",
+      "bytes": 5406814,
+      "sha256": "d194f0239c666838c1274753643aef2f2257d0b462b7d0e43427261ba1cae8f7",
+      "extractionParent": "/tmp/crispbasic-idepack-8c57e779053b/.build/interaction-package-head/private extraction"
+    },
+    "verifier": {
+      "sha256": "586c1451d4776c6cfc9dace7800a806ff88ca01bb39c817effb2c9978efe768f",
+      "node": "v24.22.3",
+      "processLifecycleSha256": "ae6502b30ef708d09dc7dcf6ed2055e19c9d9b9f9514a0f6f92eb40932e4c91d",
+      "platform": "linux",
+      "architecture": "x64"
+    }
+  },
+  "staticCorpus": {
+    "prepared": 97,
+    "emitted": 340,
+    "expectedRefusals": 48,
+    "interpreterExecutions": 0,
+    "unavailableNativePinReferences": 0,
+    "compiledExecutions": 0,
+    "exactComparisons": 0,
+    "failures": 0
+  },
+  "ideAudit": {
+    "programs": 2,
+    "routesPerProgram": 37,
+    "attempts": 74,
+    "emittedC": 0,
+    "refused": 74
+  },
+  "buildInputsMatchCurrentSource": true,
+  "independentCompilerDeltaFromActualMain": [],
+  "explicitSourceSkip": "Native macOS codesign and ditto require macOS.",
+  "limitations": [
+    "Linux diagnostic SDL prefix combines pinned headers with earlier authenticated CI shared libraries; not same-source release dependency qualification.",
+    "Linux GUI uses offscreen/software rendering and command-line document opening.",
+    "Native macOS/Windows execution, full per-platform GUI and release distribution retain their hosted or dedicated gates.",
+    "The pinned runtime routes /dev-prefixed files to device channels; final execution uses /tmp."
+  ],
+  "originalFailuresRetained": true
+}

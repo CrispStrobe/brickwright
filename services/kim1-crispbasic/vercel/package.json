@@ -1,0 +1,6 @@
+{
+  "name": "brickwright-kim1-compiler",
+  "private": true,
+  "type": "module",
+  "engines": {"node": "22.x"}
+}

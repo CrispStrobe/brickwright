@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
+import {writeFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
 import {selectCodeLanguage} from './lib-code-actions.mjs';
+import spectrumCExamples from '../overlay/scratch-gui/src/lib/code-example-spectrum-c.js';
 
 const url = process.argv[2];
 assert.ok(url, 'Pass the assembled Brickwright URL');
@@ -13,7 +15,7 @@ try {
         localStorage.setItem('bw-starter-v1-complete', '1');
         window.confirm = message => {
             window.__exampleProfileConfirmation = message;
-            return false;
+            return window.__approveExampleMachineSwitch === true;
         };
         window.addEventListener('bw-asm-rom-ready', event => {
             const {target, rom, image} = event.detail;
@@ -110,10 +112,10 @@ try {
     assert.equal(await page.getByTestId('bw-riscv-c-route').inputValue(), 'browser');
     await runSimulatorExample('riscv32', 'bw-run-c-riscv');
 
-    if (process.env.BW_VERIFY_CATALOG_MATRIX === '1') {
+    if (process.env.BW_VERIFY_CATALOG_MATRIX === '1' || process.env.BW_CODE_CATALOG_INVENTORY) {
         await openExamples();
         await quick.getByTestId('bw-open-full-example-library').click();
-        const summary = await gallery.evaluate(async dialog => {
+        const cells = await gallery.evaluate(async dialog => {
             const find = id => dialog.querySelector(`[data-testid="${id}"]`);
             const machines = find('bw-catalog-machine-filter');
             const languages = find('bw-catalog-language-filter');
@@ -123,7 +125,7 @@ try {
                 select.dispatchEvent(new Event('change', {bubbles: true}));
                 await new Promise(resolve => setTimeout(resolve, 0));
             };
-            let checked = 0;
+            const cells = [];
             for (const machineId of options(machines)) {
                 await set(machines, machineId);
                 for (const languageId of options(languages)) {
@@ -131,16 +133,76 @@ try {
                     const rows = [...dialog.querySelectorAll('[data-testid="bw-catalog-item"] span:first-child')];
                     const titles = rows.map(row => row.textContent.trim());
                     if (new Set(titles).size !== titles.length) throw new Error(`Duplicate example in ${machineId}/${languageId}`);
-                    checked++;
+                    cells.push({machine: machineId, language: languageId, titles});
                 }
             }
-            return checked;
+            return cells;
         });
-        assert.ok(summary > 50);
-        console.log(`Checked ${summary} live gallery machine × language filters.`);
+        assert.ok(cells.length > 50);
+        if (process.env.BW_CODE_CATALOG_INVENTORY) {
+            const response = await page.request.get(new URL('brickwright-build.json', url).href);
+            const build = response.ok() ? await response.json() : null;
+            await writeFile(process.env.BW_CODE_CATALOG_INVENTORY, JSON.stringify({build, cells}, null, 2) + '\n');
+        }
+        console.log(`Checked ${cells.length} live gallery machine × language filters.`);
     }
 
-    console.log('Grouped examples, explicit variants, C profiles, and an offline CP/M execution passed.');
+    // The Machines handoff names the execution core z80 for both Spectrum variants.
+    // The picker must use the machine in the boot config and must not inherit a BASIC host route.
+    for (const [id, label] of [['zx48', 'ZX Spectrum 48K'], ['zx128', 'ZX Spectrum 128K']]) {
+        await page.evaluate(({id, label}) => window.dispatchEvent(new CustomEvent('bw-code-machine-selected', {
+            detail: {kind: 'z80', config: {machine: id}, title: label}
+        })), {id, label});
+        await page.waitForFunction(value => document.querySelector('[data-testid="bw-device-select"]')?.value === value, id);
+        await openExamples();
+        assert.equal(await quick.getByTestId('bw-catalog-panel').getAttribute('data-device'), id);
+        assert.equal(await profile.inputValue(), 'bw-run-c-spectrum');
+        const spectrumTitles = spectrumCExamples.map(example => example.title.en).sort();
+        const quickTitles = await quick.getByTestId('bw-catalog-item').locator('span').allTextContents();
+        assert.deepEqual(quickTitles.map(title => title.trim()).sort(), spectrumTitles, `${label} C examples`);
+        await quick.getByTestId('bw-open-full-example-library').click();
+        const machineFilter = gallery.getByTestId('bw-catalog-machine-filter');
+        await machineFilter.selectOption(id);
+        await gallery.getByTestId('bw-catalog-language-filter').selectOption('basic');
+        const countdown = gallery.getByTestId('bw-catalog-item').filter({hasText: 'A countdown'});
+        assert.equal(await countdown.count(), 0, `${label} must exclude the Scratch stage BASIC lesson`);
+        await machineFilter.selectOption('stage');
+        await countdown.waitFor();
+        assert.equal(await countdown.count(), 1);
+        await gallery.getByRole('button', {name: 'Close', exact: true}).click();
+    }
+
+    if (!await gallery.isVisible()) {
+        await openExamples();
+        await quick.getByTestId('bw-open-full-example-library').click();
+    }
+    await gallery.getByTestId('bw-catalog-machine-filter').selectOption('arduino-uno');
+    await gallery.getByTestId('bw-catalog-language-filter').selectOption('asm');
+    await gallery.getByTestId('bw-catalog-search').fill('Blink 0');
+    const blink = gallery.getByTestId('bw-catalog-item').filter({hasText: 'Blink 0'});
+    const editor = page.getByTestId('bw-code-editor').locator('.cm-content');
+    const before = {machine: await machine.inputValue(), profile: await profile.inputValue(),
+        source: await editor.innerText()};
+    assert.ok(before.machine && before.machine !== 'arduino-uno', 'Blink 0 must require a machine switch');
+    await page.evaluate(() => {
+        window.__exampleProfileConfirmation = null;
+        window.__approveExampleMachineSwitch = false;
+    });
+    await blink.click();
+    await page.waitForFunction(() => /Blink 0.*switch from/i.test(window.__exampleProfileConfirmation || ''));
+    assert.deepEqual({machine: await machine.inputValue(), profile: await profile.inputValue(),
+        source: await editor.innerText()}, before, 'cancelling the example preserves the current Code session');
+
+    await page.evaluate(() => {
+        window.__exampleProfileConfirmation = null;
+        window.__approveExampleMachineSwitch = true;
+    });
+    await blink.click();
+    await page.waitForFunction(() => /Blink 0.*switch from/i.test(window.__exampleProfileConfirmation || ''));
+    await page.waitForFunction(() => document.querySelector('[data-testid="bw-device-select"]')?.value === 'arduino-uno');
+    assert.equal(await page.locator('[data-code-language-tab=asm]').getAttribute('aria-pressed'), 'true');
+    assert.match(await editor.innerText(), /PB0|PORTB|out/i);
+    console.log('Grouped examples, explicit variants, C profiles, Spectrum machine scope, offline CP/M and the cross-machine assembly example passed.');
 } finally {
     await browser.close();
 }

@@ -1,4 +1,5 @@
-import {addAceKimFace} from '../../lib/controller-machine-faces.js';
+import {addAceKimFace, addChip8Face, addCp1Face} from '../../lib/controller-machine-faces.js';
+import {createKim1PascalWorksheet} from '../../lib/bw-machines/kim1-pascal-worksheet.js';
 import {kim1T} from '../../lib/bw-machines/kim1-l10n.js';
 import {attachVmDiagnostics} from '../../lib/bw-diagnostic-log.js';
 import '../../lib/bw-color-mode.css';
@@ -57,7 +58,7 @@ const ControllerPanelView = React.lazy(() =>
 );
 import tabStyles from 'react-tabs/style/react-tabs.css';
 import VM from 'scratch-vm';
-import {subscribeProjectStop} from '../../lib/project-stop.js';
+import {MACHINE_CHANGE_EVENT, subscribeProjectStop} from '../../lib/project-stop.js';
 import Renderer from 'scratch-render';
 
 import Blocks from '../../containers/blocks.jsx';
@@ -230,19 +231,29 @@ const GUIComponent = props => {
     React.useEffect(() => {
         const open = ({detail}) => {
             currentCircuitCodeExample.current?.onResult({ok: false, cancelled: true});
+            const controller = new AbortController();
+            let accepted = false;
+            const cancel = () => request.onResult({ok: false, cancelled: true});
             const request = {
                 example: detail.example,
                 device: detail.device,
                 galleryRequest: detail.galleryRequest,
-                isCurrent: () => currentCircuitCodeExample.current === request && detail.isCurrent?.() !== false,
+                signal: controller.signal,
+                isCurrent: () => (accepted || currentCircuitCodeExample.current === request) &&
+                    !controller.signal.aborted && detail.isCurrent?.() !== false,
                 onResult: result => {
                     if (currentCircuitCodeExample.current !== request) return;
                     currentCircuitCodeExample.current = null;
+                    detail.signal?.removeEventListener('abort', cancel);
+                    accepted = result.ok === true;
+                    if (!accepted) controller.abort();
                     setCircuitCodeExample(null);
                     detail.onResult(result);
                 }
             };
             currentCircuitCodeExample.current = request;
+            if (detail.signal?.aborted) { cancel(); return; }
+            detail.signal?.addEventListener('abort', cancel, {once: true});
             setCircuitCodeExample(request);
         };
         window.addEventListener('bw-load-circuit-code-example', open);
@@ -636,6 +647,7 @@ const GUIComponent = props => {
     const [machineTerminal, setMachineTerminal] = React.useState(null);
     const [codeDisplay, setCodeDisplay] = React.useState(null);
     const [aceKimMachine, setAceKimMachine] = React.useState(null);
+    const [chip8Session, setChip8Session] = React.useState(null);
     const ownedControllerSession = React.useRef(null);
     React.useEffect(() => {
         const stop = () => {
@@ -643,7 +655,7 @@ const GUIComponent = props => {
             ownedControllerSession.current = null;
         };
         const events = ['bw-stop-all', 'bw-cp1-stop-request', 'bw-cardiac-stop-request',
-            'bw-machine-media-load', 'bw-machine-extracted', 'bw-start-journey'];
+            'bw-machine-media-load', 'bw-machine-extracted', MACHINE_CHANGE_EVENT];
         for (const event of events) window.addEventListener(event, stop);
         const unsubscribe = subscribeProjectStop(props.vm?.runtime, stop);
         return () => {
@@ -704,6 +716,13 @@ const GUIComponent = props => {
         onProjectLoad();
         return () => { if (props.vm) props.vm.removeListener('PROJECT_LOADED', onProjectLoad);window.removeEventListener('bw-project-bundle-loaded',onBundle); };
     }, [props.vm, controllerPanel]);
+    React.useEffect(() => {
+        if (!cp1Attached || !addCp1Face(controllerPanel)) return;
+        controllerPanel.setMode('play');
+        window.dispatchEvent(new CustomEvent('bw-controller-changed', {
+            detail: {data: serializeControllerPanel(controllerPanel)}
+        }));
+    }, [controllerPanel, cp1Attached]);
     // Listen for persistence events from the panel view
     React.useEffect(() => {
         const onChanged = (e) => {
@@ -872,7 +891,10 @@ const GUIComponent = props => {
                 keyIn: typeof p.keyInFn === 'function' ? p.keyInFn : null,
                 serialIn: typeof p.serialInFn === 'function' ? p.serialInFn : null,
                 mouseIn: typeof p.mouseInFn === 'function' ? p.mouseInFn : null,
-                captureFloppy: typeof p.captureFloppy === 'function' ? p.captureFloppy : null});
+                captureSpectrumSnapshot: typeof p.captureSpectrumSnapshot === 'function' ? p.captureSpectrumSnapshot : null,
+                captureFloppy: typeof p.captureFloppy === 'function' ? p.captureFloppy : null,
+                captureDisk: typeof p.captureDisk === 'function' ? p.captureDisk : null,
+                cpmDrive: p.cpmDrive || null});
             // Make the screen actually visible: dock the Widgets pane, play
             // mode, and surface the code tab where the dock renders — exactly as
             // the FPGA mirror does for its LEDs.
@@ -1117,7 +1139,7 @@ const GUIComponent = props => {
         window.addEventListener('bw-open-machine-manager', open);
         return () => window.removeEventListener('bw-open-machine-manager', open);
     }, []);
-    const startStandaloneTerminal = session => {
+    const startStandaloneTerminal = (session, {autostart = true} = {}) => {
         props.vm.stopAll();
         window.bwStopMachineVideo?.();
         const importFile = session.openBasic && (async (file, signal) => {
@@ -1130,6 +1152,7 @@ const GUIComponent = props => {
             ownedControllerSession.current = null;
             startStandaloneTerminal(replacement);
         });
+        if (!autostart) ownedControllerSession.current?.();
         const unmirror = window.bwMirrorMachineTerminal(importFile ? {...session, importFile} : session, true);
         const release = () => {
             session.dispose();
@@ -1138,7 +1161,12 @@ const GUIComponent = props => {
         ownedControllerSession.current = release;
         window.dispatchEvent(new CustomEvent('bw-settings-change',
             {detail: {key: 'bw-right-pane-hidden', value: '0'}}));
-        session.start();
+        if (autostart) session.start();
+        return () => {
+            if (ownedControllerSession.current !== release) return;
+            ownedControllerSession.current = null;
+            release();
+        };
     };
     const machineManagerModal = showMachines ? (
         <React.Suspense fallback={null}>
@@ -1212,6 +1240,15 @@ const GUIComponent = props => {
                     window.dispatchEvent(new CustomEvent('bw-library-code', {detail: program}));
                     activateCodeTab();
                 }}
+                onOpenKim1PascalCode={({loadMedia, source}) => {
+                    setStandaloneMachine(false);
+                    const program = createKim1PascalWorksheet(loadMedia, props.intl.locale,
+                        session => startStandaloneTerminal(session, {autostart: false}), source);
+                    delete vm.runtime.bwLibraryMachineSelection;
+                    vm.runtime.bwLibraryCode = program;
+                    window.dispatchEvent(new CustomEvent('bw-library-code', {detail: program}));
+                    props.onActivateTab(CODE_TAB_INDEX);
+                }}
                 onOpenKim1Code={loadMedia => {
                     setStandaloneMachine(false);
                     const program = {
@@ -1238,6 +1275,27 @@ const GUIComponent = props => {
                     vm.runtime.bwLibraryCode = program;
                     window.dispatchEvent(new CustomEvent('bw-library-code', {detail: program}));
                     activateCodeTab();
+                }}
+                onRunChip8={session => {
+                    props.vm.stopAll();
+                    window.bwStopMachineVideo?.();
+                    setMachineTerminal(null);
+                    setCodeDisplay(null);
+                    focusMachineController();
+                    setChip8Session(session);
+                    ownedControllerSession.current = () => {
+                        session.releaseKeys();
+                        setChip8Session(null);
+                    };
+                    addChip8Face(controllerPanel);
+                    controllerPanel.setMode('play');
+                    window.dispatchEvent(new CustomEvent('bw-controller-changed', {
+                        detail: {data: serializeControllerPanel(controllerPanel)}
+                    }));
+                    window.dispatchEvent(new CustomEvent('bw-settings-change',
+                        {detail: {key: 'bw-right-pane-hidden', value: '0'}}));
+                    window.dispatchEvent(new CustomEvent('bw-settings-change',
+                        {detail: {key: 'bw-debug-dock', value: 'controller'}}));
                 }}
                 onRunAceKim={machine => {
                     props.vm.stopAll();
@@ -1746,12 +1804,6 @@ const GUIComponent = props => {
                                             isFullScreen={isFullScreen} onEnterFullScreen={onEnterFullScreen} />
                                     </div>
                                 </React.Suspense>
-                            ) : dockMode === 'makecode' ? (
-                                <React.Suspense fallback={<div style={{padding: 24, color: '#64748b'}}>Loading MakeCode simulator…</div>}>
-                                    <div style={dockFullScreenStyle || {position: 'relative', flex: 1, minHeight: 0}}>
-                                        <MakeCodeSimPane vm={vm} />
-                                    </div>
-                                </React.Suspense>
                             ) : dockMode === 'arduboy' ? (
                                 <React.Suspense fallback={<div style={{padding: 24, color: '#64748b'}}>Loading Arduboy…</div>}>
                                     <div style={dockFullScreenStyle || {position: 'relative', flex: 1, minHeight: 0}}>
@@ -1764,13 +1816,7 @@ const GUIComponent = props => {
                                         <CpxDevicePane vm={vm} />
                                     </div>
                                 </React.Suspense>
-                            ) : dockMode === 'arcade' ? (
-                                <React.Suspense fallback={<div style={{padding: 24, color: '#64748b'}}>Loading game console…</div>}>
-                                    <div style={dockFullScreenStyle || {position: 'relative', flex: 1, minHeight: 0}}>
-                                        <ArcadeDevicePane vm={vm} />
-                                    </div>
-                                </React.Suspense>
-                            ) : ['controller', 'microbit'].includes(dockMode) ? (
+                            ) : ['controller', 'microbit', 'arcade', 'makecode'].includes(dockMode) ? (
                                 <React.Suspense fallback={
                                     <div style={{padding: 24, color: '#64748b'}}>Loading controller…</div>
                                 }>
@@ -1786,7 +1832,12 @@ const GUIComponent = props => {
                                             microbitWidget={dockMode === 'microbit' ? (
                                                 <React.Suspense fallback={null}><MicrobitSimPane vm={vm} /></React.Suspense>
                                             ) : null}
+                                            simulatorWidget={
+                                                dockMode === 'arcade' ? <ArcadeDevicePane vm={vm} /> :
+                                                    dockMode === 'makecode' ? <MakeCodeSimPane vm={vm} locale={intl.locale} /> : null
+                                            }
                                             aceKimMachine={aceKimMachine}
+                                            chip8Session={chip8Session}
                                             sendBasicLine={vm?.runtime?.bwBasicSerial}
                                             cp1WidgetSlot={cp1Attached ? setCp1ControllerSlot : undefined}
                                             cardiacWidgetSlot={cardiacAttached ? setCardiacControllerSlot : undefined}

@@ -195,7 +195,9 @@ for (const numericProfile of ['native-bbcsdl', 'binary64']) {
                 assert.ok(match, result.stderr);
                 counts.push(Number(match[1]));
             }
-            assert.deepEqual(counts, [1, 1], 'only the current error report remains reachable; calls must not accumulate temporaries');
+            // The current error report, plus the global s$ that LOCAL created and
+            // its return restored to a present empty string (as in BBC BASIC).
+            assert.deepEqual(counts, [2, 2], 'only the current error report and the restored s$ remain reachable; calls must not accumulate temporaries');
         }
     });
 }

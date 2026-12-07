@@ -9,11 +9,15 @@ import {CARDIAC_WORKSPACE_KEY, createCardiacWorkspace, validateCardiacWorkspace,
 import {checkCardiacPrediction} from '../../lib/cardiac-debug-view.js';
 import downloadBlob from '../../lib/download-blob.js';
 
-const initialWorkspace = () => {
+const readStoredWorkspace = () => {
     try {
-        const result = validateCardiacWorkspace(JSON.parse(localStorage.getItem(CARDIAC_WORKSPACE_KEY)));
-        if (result.ok) return result.project;
+        return validateCardiacWorkspace(JSON.parse(localStorage.getItem(CARDIAC_WORKSPACE_KEY))).project;
     } catch (error) { /* A first visit or unavailable storage keeps the in-memory draft. */ }
+    return null;
+};
+const initialWorkspace = () => {
+    const stored = readStoredWorkspace();
+    if (stored) return stored;
     const example = CARDIAC_EXAMPLES['cardiac-echo'];
     return createCardiacWorkspace(example.source, formatCardiacDeck(example.input));
 };
@@ -160,6 +164,10 @@ export default function CardiacHost ({runner, locale, configuration, onReady}) {
         window.addEventListener('bw-cardiac-source-load', sourceLoad);
         window.addEventListener('bw-project-bundle-loaded', restore);
         window.addEventListener('storage', restore);
+        const latest = readStoredWorkspace();
+        if (latest && JSON.stringify(latest) !== JSON.stringify(current.current)) {
+            restore({type: 'storage', key: CARDIAC_WORKSPACE_KEY});
+        }
         return () => {
             alive.current = false;
             generation.current++;

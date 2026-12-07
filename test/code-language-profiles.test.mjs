@@ -2,9 +2,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-    basicEditorLanguage, basicProfileChoices, basicProfileCompatible, codeLanguageAvailable, codeLanguageRoutes, codeProfileLanguages, codeProfileMachineOptions, codeProfileMachines
+    basicEditorLanguage, basicProfileChoices, basicProfileFor, basicProfileCompatible, codeLanguageAvailable, codeLanguageRoutes, codeProfileLanguages, codeProfileMachineOptions, codeProfileMachines, pybadgeBasicSimulatorProfile
 } from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
-import {CODE_DOCUMENT_LANGUAGES} from '../overlay/scratch-gui/src/lib/code-source-document.js';
+import {compilerMatrix} from '../overlay/scratch-gui/src/lib/bw-matrix/compiler-routes.js';
+import {CODE_DOCUMENT_LANGUAGES, createCodeDocument, readCodeDocument, resolveCodeTarget} from '../overlay/scratch-gui/src/lib/code-source-document.js';
+import {CRISPBASIC_RISCV_PROFILE} from '../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
+import {CALLIOPE_BASIC_PROFILE, CALLIOPE_BASIC_RUN_ACTION} from '../overlay/scratch-gui/src/lib/bw-debug/calliope-basic-firmware.js';
+import {MICROBIT_BASIC_FIRMWARE_ACTION, MICROBIT_BASIC_RUN_ACTION} from '../overlay/scratch-gui/src/lib/bw-debug/microbit-basic-firmware.js';
 import {
     collectCodeToolbarActions, runCodeActionFromFlag, selectCodeAction
 } from '../overlay/scratch-gui/src/components/tw-pseudocode/code-toolbar-options.js';
@@ -24,13 +28,88 @@ test('every editor language has a registry entry and every pair resolves unique,
     }
 });
 
-test('micro:bit BASIC has a browser runtime and an SDK source export; its Python runs in the simulator', () => {
-    assert.deepEqual(codeLanguageRoutes('basic', 'microbit').map(({id, kind}) => [id, kind]),
-        [['crispbasic', 'browser'], ['source:microbit-v2', 'export']]);
+test('DEVICE UNO exposes the canonical Uno BASIC routes for new and existing documents', () => {
+    const source = 'DEVICE UNO\nWHEN flag clicked:\n  print "Portable BASIC"';
+    const fresh = createCodeDocument({lang: 'pseudocode', code: source});
+    assert.equal(fresh.target, 'arduino-uno');
+    assert.equal(fresh.code, source);
+    const saved = readCodeDocument({...fresh, target: 'uno'});
+    assert.equal(saved.target, 'uno');
+    for (const target of [fresh.target, resolveCodeTarget(saved.target)]) {
+        assert.ok(codeLanguageAvailable('basic', target));
+        assert.deepEqual(codeLanguageRoutes('basic', target), codeLanguageRoutes('basic', 'arduino-uno'));
+    }
+});
+
+test('micro:bit BASIC offers SDK source export and Python runs in its simulator', () => {
+    const basicRoutes = codeLanguageRoutes('basic', 'microbit');
+    assert.deepEqual(basicRoutes.map(({id, kind}) => [id, kind]),
+        [['source:microbit-v2', 'export'], [MICROBIT_BASIC_RUN_ACTION, 'simulator'], [MICROBIT_BASIC_FIRMWARE_ACTION, 'build']]);
+    assert.equal(basicRoutes[1].available, false, 'the Node fixture has no bundled LabWired browser runtime');
+    const firmware = basicRoutes[2];
+    assert.equal(firmware.runnable, false);
+    assert.equal(firmware.available, Boolean(process.env.BW_CRISPBASIC_MICROBIT_ENDPOINT));
+    assert.equal(codeLanguageRoutes('basic', 'microbit', {remoteToolchains: false})[2].available, false);
     assert.deepEqual(codeLanguageRoutes('python', 'microbit').map(({id, kind}) => [id, kind]),
         [['microbit-simulator', 'simulator']]);
-    assert.ok(!codeLanguageRoutes('basic', 'calliopemini').some(route => route.id === 'source:microbit-v2'));
     assert.ok(codeLanguageRoutes('asm', 'microbit').every(route => route.kind !== 'simulator'));
+});
+
+test('Calliope BASIC offers a board-specific source export and a gated simulator run', () => {
+    const routes = codeLanguageRoutes('basic', 'calliopemini', {remoteToolchains: false});
+    assert.deepEqual(routes.map(({id, kind}) => [id, kind]),
+        [[CALLIOPE_BASIC_PROFILE, 'export'], [CALLIOPE_BASIC_RUN_ACTION, 'simulator']]);
+    assert.equal(routes[0].runnable, false);
+    assert.equal(routes[1].available, false);
+    assert.equal(codeLanguageRoutes('basic', 'microbit').some(route => route.id === CALLIOPE_BASIC_RUN_ACTION), false);
+});
+
+test('PyBadge keeps its conditional simulator distinct from the C99 export in both matrices', () => {
+    const {id, label} = pybadgeBasicSimulatorProfile;
+    const simulator = compilerMatrix.find(route => route.id === id);
+    assert.ok(simulator);
+    assert.equal(simulator.label, label);
+    for (const remoteToolchains of [true, false]) {
+        const options = {remoteToolchains};
+        const available = remoteToolchains && Boolean(process.env.BW_CRISPBASIC_PYBADGE_ENDPOINT);
+        const routes = codeLanguageRoutes('basic', 'pybadge', options);
+        assert.deepEqual(routes.find(route => route.id === id), {...pybadgeBasicSimulatorProfile, available});
+        assert.deepEqual(routes.filter(route => route.kind === 'export').map(route => [route.id, route.available]),
+            [['source:pybadge', true]]);
+        assert.ok(!routes.some(route => route.kind === 'browser'));
+        assert.equal(simulator.available(options), available);
+        assert.equal(codeProfileMachineOptions('basic', options).some(machine => machine.id === 'pybadge'), available);
+    }
+    for (const device of ['pybadge-lc', 'samd51', null]) {
+        assert.ok(!codeLanguageRoutes('basic', device).some(route => route.id === id));
+    }
+});
+
+test('all hardware profiles offer the in-app BASIC interpreter only under Other machines', () => {
+    for (const {id: device} of codeProfileMachines.filter(machine => machine.id)) {
+        assert.ok(!codeLanguageRoutes('basic', device).some(route => route.id === 'crispbasic'), device);
+        const host = basicProfileChoices(device).find(profile => profile.id === 'crispbasic');
+        assert.ok(host, device);
+        assert.equal(basicProfileCompatible(host, device), false, device);
+        assert.equal(basicProfileCompatible(host, null), true);
+    }
+    assert.ok(codeLanguageRoutes('basic', null).some(route => route.id === 'crispbasic' && route.available));
+});
+
+test('BASIC C99 source profiles retain board-specific export and offer no host run', () => {
+    for (const [device, target] of [['arduino-nano', 'arduino-nano'], ['arduino-mega', 'arduino-mega'],
+        ['atmega168p', 'atmega168p'], ['esp8266', 'esp8266'], ['calliopemini', 'calliope-mini-v1']]) {
+        const profile = basicProfileFor(device, 'crispbasic');
+        assert.equal(profile?.sourceTarget, target);
+        assert.equal(basicProfileCompatible(profile, device), true);
+        const routes = codeLanguageRoutes('basic', device);
+        assert.ok(routes.some(route => route.id === profile.id && route.kind === 'export' && route.runnable === false));
+        assert.ok(!routes.some(route => route.kind === 'browser'));
+    }
+    for (const machine of ['attiny85', 'samd51', 'arduboy']) {
+        assert.equal(basicProfileFor(machine, 'crispbasic'), undefined, machine);
+        assert.equal(codeLanguageAvailable('basic', machine), false, machine);
+    }
 });
 
 test('CrispBASIC EM44 runs in app and remains discoverable from a hardware project', () => {
@@ -45,6 +124,23 @@ test('CrispBASIC EM44 runs in app and remains discoverable from a hardware proje
     assert.ok(option);
     assert.equal(basicProfileCompatible(option, 'z80'), false);
     assert.equal(basicProfileCompatible(option, null), true);
+});
+
+test('RISC-V BASIC separates local C export from the policy-controlled simulator route', () => {
+    for (const [options, available] of [[{}, true], [{remoteToolchains: false}, false], [{riscvHosted: false}, false]]) {
+        const routes = codeLanguageRoutes('basic', 'riscv32', options);
+        assert.ok(!routes.some(route => route.kind === 'browser'));
+        const simulator = routes.find(route => route.id === CRISPBASIC_RISCV_PROFILE);
+        assert.equal(simulator.kind, 'simulator');
+        assert.equal(simulator.available, available);
+        const source = routes.find(route => route.id === 'source:riscv32');
+        assert.equal(source.kind, 'export');
+        assert.equal(source.available, true);
+        assert.equal(codeProfileMachineOptions('basic', options).some(machine => machine.id === 'riscv32'), available);
+    }
+    const inApp = basicProfileChoices('riscv32').find(profile => profile.id === 'crispbasic');
+    assert.equal(basicProfileCompatible(inApp, 'riscv32'), false);
+    assert.equal(basicProfileCompatible(inApp, null), true);
 });
 
 test('library and trainer machines also participate in the matrix', () => {
@@ -93,15 +189,19 @@ test('the Green Flag consumes the selected Run route and never implicitly deploy
         onClick: () => calls.push(id), children: id, ...props}});
     const options = collectCodeToolbarActions([
         button('first', {}), button('selected', {}), button('disabled', {disabled: true}),
+        button('empty-ack', {disabled: true, 'data-code-action-selectable-while-disabled': true}),
         button('usb', {'data-code-explicit-run': true})
     ]).run;
+    assert.equal(selectCodeAction(options, 'empty-ack').selectableWhileDisabled, true);
+    assert.equal(selectCodeAction(options, 'disabled').selectableWhileDisabled, false);
     const event = {preventDefault: () => calls.push('consumed')};
     assert.equal(runCodeActionFromFlag(selectCodeAction(options, 'selected'), event), true);
     assert.equal(runCodeActionFromFlag(selectCodeAction(options, 'disabled'), event), true);
+    assert.equal(runCodeActionFromFlag(selectCodeAction(options, 'empty-ack'), event), true);
     assert.equal(runCodeActionFromFlag(selectCodeAction(options, 'usb'), event), true);
     assert.equal(runCodeActionFromFlag(selectCodeAction(options, 'selected'), event, {busy: true}), true);
     assert.equal(runCodeActionFromFlag(undefined, event), false);
-    assert.deepEqual(calls, ['consumed', 'selected', 'consumed', 'consumed', 'consumed']);
+    assert.deepEqual(calls, ['consumed', 'selected', 'consumed', 'consumed', 'consumed', 'consumed']);
 });
 
 test('only Forth gains a Z80 CP/M route and it respects remote image policy', () => {
@@ -136,5 +236,38 @@ test('compiled BASIC appears in the registry when the local C99 build is availab
         const profile = codeLanguageRoutes('basic', device).find(route => route.id === 'bbc-c99');
         assert.ok(profile?.available, device);
         assert.equal(profile.kind, 'build', device);
+    }
+});
+
+test('AVR boards agree on the board-specific BASIC Run route in both matrices', async () => {
+    const {AVR_BASIC_RUN_ACTION} = await import('../overlay/scratch-gui/src/lib/bw-debug/avr-basic-firmware.js');
+    for (const board of ['arduino-nano', 'arduino-mega', 'atmega168p']) {
+        const compiler = compilerMatrix.find(route => route.id === AVR_BASIC_RUN_ACTION && route.device === board);
+        assert.ok(compiler);
+        for (const remoteToolchains of [true, false]) {
+            const options = {remoteToolchains};
+            const available = remoteToolchains && Boolean(process.env.BW_CRISPBASIC_AVR_BOARD_ENDPOINT);
+            const routes = codeLanguageRoutes('basic', board, options);
+            assert.equal(routes.find(route => route.id === AVR_BASIC_RUN_ACTION).available, available);
+            assert.equal(compiler.available(options), available);
+            assert.ok(routes.some(route => route.id === `source:${board}` && route.kind === 'export' && route.available));
+        }
+    }
+});
+
+test('NodeMCU BASIC exposes the configured open-runtime route and retains its own C99 export', async () => {
+    const {ESP8266_BASIC_PROFILE, ESP8266_BASIC_RUN_ACTION} = await import(
+        '../overlay/scratch-gui/src/lib/bw-debug/esp8266-basic-firmware.js');
+    assert.equal(basicProfileFor('esp8266', 'crispbasic').id, ESP8266_BASIC_PROFILE);
+    const compiler = compilerMatrix.find(route => route.id === ESP8266_BASIC_RUN_ACTION);
+    assert.ok(compiler);
+    for (const remoteToolchains of [true, false]) {
+        const options = {remoteToolchains};
+        const available = remoteToolchains && Boolean(process.env.BW_CRISPBASIC_ESP8266_ENDPOINT);
+        const routes = codeLanguageRoutes('basic', 'esp8266', options);
+        assert.equal(routes.find(route => route.id === ESP8266_BASIC_RUN_ACTION).available, available);
+        assert.equal(compiler.available(options), available);
+        assert.ok(routes.some(route => route.id === ESP8266_BASIC_PROFILE && route.kind === 'export'));
+        assert.ok(!routes.some(route => route.kind === 'browser'));
     }
 });

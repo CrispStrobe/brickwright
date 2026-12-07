@@ -106,10 +106,25 @@ export const BINARY_BY_ROLE = {
     // static/dos/, twice, overlay and packages. 338,112 of its 368,640 bytes
     // are NUL, which is what an empty FAT12 data area IS, and nothing about
     // that is a defect in anything.
-    disk: ['img', 'ima', 'iso', 'vhd', 'dsk']
+    disk: ['img', 'ima', 'iso', 'vhd', 'dsk'],
+    // `.vdu` joined 2026-12-07 with CrispBASIC's vendored IDE evidence
+    // (packages/crisp-basic/validation/): a BBC BASIC VDU stream is the byte
+    // sequence the interpreter sends to its screen driver, so `VDU 0` and
+    // zero-valued parameters are NUL bytes by format.
+    stream: ['vdu']
 };
 const BINARY_EXT = new Set(Object.values(BINARY_BY_ROLE).flat());
-export const isBinaryByRole = file => BINARY_EXT.has((file.match(/\.([^./]+)$/) || [, ''])[1].toLowerCase());
+/**
+ * CrispBASIC's vendored validation evidence (taken whole and unmodified, see
+ * scripts/sync-crispbasic.mjs) records the SDL IDE's raw output stream
+ * (`*.stdout`), the preferences file it writes (`*.ini`) and its temp files
+ * (`*.tmp`) byte for byte. Their NULs are what that native program emitted.
+ * The exemption is this directory and these names only: the same extensions
+ * anywhere else are still text and still checked.
+ */
+const CRISPBASIC_EVIDENCE = /^packages\/crisp-basic\/validation\/.+\.(stdout|ini|tmp)$/;
+export const isBinaryByRole = file => BINARY_EXT.has((file.match(/\.([^./]+)$/) || [, ''])[1].toLowerCase()) ||
+    CRISPBASIC_EVIDENCE.test(file);
 
 /** Files carrying a NUL that upstream must fix (or lego-be's one character); each expires when its NUL is gone. */
 export const KNOWN = [
@@ -347,4 +362,16 @@ test('the live tree: KNOWN today is exactly the files that still carry a NUL, an
         assert.equal(hits.length, k.nuls, `${k.file}: ${hits.length} NUL(s) today, KNOWN says ${k.nuls}`);
     }
     assert.equal(nulsIn(readFileSync(new URL(import.meta.url))).length, 0, 'this test spells the byte only as an escape');
+});
+
+test('CrispBASIC IDE evidence captures are binary only inside its vendored validation tree', () => {
+    for (const file of ['packages/crisp-basic/validation/ide-x/interaction.stdout',
+        'packages/crisp-basic/validation/ide-x/preferences.ini', 'packages/crisp-basic/validation/ide-x/tmp/a.bas.tmp',
+        'anywhere/startup.vdu']) {
+        assert.equal(isBinaryByRole(file), true, file);
+    }
+    for (const file of ['scripts/run.stdout', 'packages/crisp-basic/src/settings.ini', 'packages/crisp-basic/validation/report.json',
+        'packages/crisp-basic/validation/x/run.log']) {
+        assert.equal(isBinaryByRole(file), false, file);
+    }
 });

@@ -17,22 +17,28 @@ const cadMethod = section(source, 'async function openCadRobot (', 'async functi
 const selectBrowserBasic = new Function('assert', section(source,
     'async function selectBrowserBasic (', 'async function editSource (') + '\nreturn selectBrowserBasic;')(assert);
 
-test('production chooses the public browser profile without rewriting a firmware target', async () => {
-    for (const original of ['bbc-c99', 'pico-bbcbasic', 'crispbasic']) {
+test('production chooses CrispBASIC on the simulated board, else in app, without rewriting a firmware target', async () => {
+    // A board the Circuit host drives offers its own CrispBASIC profile; without
+    // one, the in-app profile is chosen.
+    for (const [original, options, chosen] of [
+        ['bbc-c99', ['crispbasic-circuit', 'crispbasic'], 'crispbasic-circuit'],
+        ['pico-bbcbasic', ['crispbasic-circuit', 'crispbasic'], 'crispbasic-circuit'],
+        ['crispbasic', ['crispbasic'], 'crispbasic']]) {
         let selected = original;
         const calls = [];
         const profile = {
             async waitFor(options) { assert.equal(options.state, 'visible'); },
             locator(selector) {
-                assert.equal(selector, 'option[value="crispbasic"]');
-                return {async count() { return 1; }};
+                const value = /^option\[value="(.+)"\]$/.exec(selector)?.[1];
+                assert.ok(value, selector);
+                return {async count() { return options.includes(value) ? 1 : 0; }};
             },
             async selectOption(value) { calls.push(value); selected = value; },
             async inputValue() { return selected; }
         };
         await selectBrowserBasic({getByTestId(id) { assert.equal(id, 'bw-basic-profile'); return profile; }});
-        assert.deepEqual(calls, ['crispbasic']);
-        assert.equal(selected, 'crispbasic');
+        assert.deepEqual(calls, [chosen]);
+        assert.equal(selected, chosen);
     }
     const profile = {async waitFor() {}, locator() { return {async count() { return 0; }}; },
         async inputValue() { return 'bbc'; }};

@@ -33,7 +33,7 @@ function fixture ({fetch = async () => ({ok: true, json: async () => ({
     const openRequestedCircuitExample = new Function(
         scopeAfter(code, 'openRequestedCircuitExample () {').slice(1, -1));
     return {host, props, openRequestedCircuitExample,
-        openVariant: () => host.loadExample(variant, {variant: 'basic'})};
+        openVariant: options => host.loadExample(variant, {variant: 'basic', ...options})};
 }
 
 for (const result of [{ok: true}, {ok: false, error: 'late Code error'}]) {
@@ -72,4 +72,53 @@ test('a later Code variant supersedes a pending ordinary circuit load', async ()
     response.resolve({ok: true, json: async () => ({parts: [], wires: []})});
     assert.deepEqual(await old, cancelled);
     assert.equal(host.state.circuitData, undefined);
+});
+
+test('closing Machines cancels a Code variant even while the Code editor is still mounting', async () => {
+    const {host, props, openVariant} = fixture();
+    const caller = new AbortController();
+    const pending = openVariant({signal: caller.signal});
+    const request = props.circuitCodeExample;
+    assert.equal(request.isCurrent(), true);
+    caller.abort();
+    assert.deepEqual(await pending, cancelled);
+    assert.equal(request.signal.aborted, true);
+    assert.equal(request.isCurrent(), false);
+    assert.equal(props.circuitCodeExample, null);
+    request.onResult({ok: false, error: 'late Code error'});
+    assert.equal(host.state.examplesError, undefined);
+});
+
+test('the next Code variant aborts the previous request and retains a successful handoff until another selection', async () => {
+    const {host, props, openVariant} = fixture();
+    const old = openVariant();
+    const previous = props.circuitCodeExample;
+    const current = openVariant();
+    const request = props.circuitCodeExample;
+    assert.equal(previous.signal.aborted, true);
+    assert.deepEqual(await old, cancelled);
+    request.onResult({ok: true});
+    assert.deepEqual(await current, {ok: true});
+    assert.equal(request.signal.aborted, false);
+    assert.equal(request.isCurrent(), true);
+    assert.equal((await host.loadExample(regular)).ok, true);
+    assert.equal(request.isCurrent(), false);
+});
+
+test('a Code variant retires a pending Microtronic handoff at admission', async () => {
+    const {host, props, openVariant} = fixture();
+    let cancellations = 0;
+    host._cancelMicrotronicExample = () => {
+        assert.equal(props.circuitCodeExample, undefined);
+        cancellations++;
+    };
+
+    const refused = await host.loadExample(variant, {variant: 'basic', canStart: () => false});
+    assert.deepEqual(refused, cancelled);
+    assert.equal(cancellations, 0);
+
+    const opened = openVariant();
+    assert.equal(cancellations, 1);
+    props.circuitCodeExample.onResult({ok: true});
+    assert.deepEqual(await opened, {ok: true});
 });

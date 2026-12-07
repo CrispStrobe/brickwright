@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {basicProfileChoices, basicProfileCompatible, basicProfileAvailable, codeLanguageAvailable, codeRunsInApp, ACK_BASIC_PROFILE} from
+import {basicProfileChoices, basicProfileCompatible, basicProfileAvailable, codeLanguageAvailable, codeProfileLanguages, codeRunsInApp, ACK_BASIC_PROFILE} from
     '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {ACK_8052_DEVICE} from '../overlay/scratch-gui/src/lib/bw-lang/ack-8052.js';
 import {PDP11_DEVICE} from '../overlay/scratch-gui/src/lib/bw-lang/ack-pdp11.js';
@@ -13,18 +13,18 @@ import {M68K_SERIAL_MACHINE} from '../overlay/scratch-gui/src/lib/bw-machines/m6
 
 const importer = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
     import.meta.url), 'utf8');
-const methods = ['codeModeSupported (lang, device) {', 'machinePermitsEditorMode (device) {',
+const methods = ['codeModeSupported (lang, device) {', 'fallbackEditorLanguage (device) {', 'machinePermitsEditorMode (device) {',
     'chooseEditorMachine (device) {', 'activeTrainer () {', 'activeCodeMachine () {', 'async chooseEditorLanguage (lang) {', 'async selectBasicProfile (id) {'];
 const editorType = new Function('isDosSourceLanguage', 'codeLanguageAvailable', 'remoteMachineImagesAllowed',
     'remoteToolchainsAllowed', 'RISCV_CC_ENDPOINT', 'basicProfileChoices', 'basicProfileCompatible',
     'pickLocale', 'DEVICE_GROUPS', 'recordDiagnostic', 'codeRunsInApp', 'basicProfileAvailable',
-    'ACK_BASIC_PROFILE', 'ACK_8052_DEVICE', 'PDP11_DEVICE', 'isSpectrumAssemblyTarget', 'M68K_SERIAL_MACHINE', `return class { ${methods.map(method => codeEditorMethod(importer, method)).join('\n')} }`);
+    'codeProfileLanguages', 'ACK_BASIC_PROFILE', 'ACK_8052_DEVICE', 'PDP11_DEVICE', 'isSpectrumAssemblyTarget', 'M68K_SERIAL_MACHINE', `return class { ${methods.map(method => codeEditorMethod(importer, method)).join('\n')} }`);
 
 function editorFor (lang, device) {
     const choices = [{devices: [{id: 'pico', label: 'Raspberry Pi Pico'}, {id: 'i8086', label: '8086'}]}];
     const Editor = editorType(() => false, codeLanguageAvailable, () => true, () => true,
         null, basicProfileChoices, basicProfileCompatible, () => 'en', choices, () => {}, codeRunsInApp, basicProfileAvailable,
-        ACK_BASIC_PROFILE, ACK_8052_DEVICE, PDP11_DEVICE, isSpectrumAssemblyTarget, M68K_SERIAL_MACHINE);
+        codeProfileLanguages, ACK_BASIC_PROFILE, ACK_8052_DEVICE, PDP11_DEVICE, isSpectrumAssemblyTarget, M68K_SERIAL_MACHINE);
     const editor = new Editor();
     const calls = [];
     editor.props = {locale: 'en'};

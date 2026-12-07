@@ -5,6 +5,8 @@ import {codeExampleBasicProfile, codeExampleMachines, examplesForCode, resolveCo
 // worker execution and physical-device qualifications have separate controls.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {PYBADGE_UART_SIM} from '../overlay/scratch-gui/src/lib/bw-debug/pybadge-compile.js';
+import {CALLIOPE_BASIC_PROFILE} from '../overlay/scratch-gui/src/lib/bw-debug/calliope-basic-firmware.js';
 import {readFileSync} from 'node:fs';
 import {hardwareCodeExamples} from '../overlay/scratch-gui/src/lib/code-example-hardware.js';
 import SB3Creator from '../overlay/scratch-gui/src/lib/sb3-creator.js';
@@ -26,7 +28,8 @@ const methods = [
 ].map(signature => codeEditorMethod(source, signature)).join('\n');
 const exampleMethods = [
     'async chooseCodeExample (example, selectedMachine, circuitRequest) {',
-    'revealCodeExampleCircuit (language, source, hasBench = false) {'
+    'replaceCatalogExample (example = null) {', 'async retireStaleTrainers (machine, isCurrent = () => true) {',
+    'revealCodeExampleOutput (language, source, hasBench = false, hasController = false) {'
 ].map(signature => codeEditorMethod(source, signature)).join('\n');
 const turn = () => new Promise(resolve => setImmediate(resolve));
 const deferred = () => {
@@ -61,7 +64,7 @@ function fixture ({lang = 'pseudocode', code = defaultSource, target = 'pico', o
         DOS_LANG: {cowgol: {load: async () => ({default: readCowgol})}},
         TWO_WAY: new Set(['pseudocode', 'python', 'javascript', 'cowgol']),
         DEVICE_BY_ID: {pico: {label: 'Pico', core: 'rp2040'}, i8086: {label: '8086', core: 'i8086'},
-            'arduino-uno': {label: 'Arduino Uno', core: 'avr8js'}},
+            'arduino-uno': {label: 'Arduino Uno', core: 'avr8js'}, calliopemini: {label: 'Calliope mini'}},
         classifyConversionWarnings: warnings => ({changed: warnings, unsupported: []}),
         conversionFailure: error => ({message: error.message, issues: []}),
         captureCodeArtwork: () => null,
@@ -265,10 +268,10 @@ test('a CP1 example keeps the active trainer even when the underlying document n
 test('a Code target change releases the DOS runner and selects the Pico debugger', () => {
     const debugSource = readFileSync(new URL(
         '../overlay/scratch-gui/src/components/tw-pseudocode/debug-panel.jsx', import.meta.url), 'utf8');
-    const Debugger = new Function('window', 'localStorage', `return class {
+    const Debugger = new Function('window', 'localStorage', 'PYBADGE_UART_SIM', `return class {
         ${codeEditorMethod(debugSource, '_onCodeRunRouteChange = ({detail}) => {')}
         ${codeEditorMethod(debugSource, 'syncDeviceKind () {')}
-    }`)({}, {getItem: () => null});
+    }`)({}, {getItem: () => null}, PYBADGE_UART_SIM);
     const vm = {runtime: {bwDeviceCore: 'i8086', bwDeviceId: 'i8086'}};
     const debuggerPanel = new Debugger();
     debuggerPanel.props = {vm};
@@ -658,6 +661,22 @@ test('authored Python keeps explicit target and runtime through editing, saving 
     assert.equal(reopen.libraryCalls, 0, 'Changing an authored Python target does not roundtrip through Pseudocode');
 });
 
+test('editing Pico Python keeps a hidden Tcl draft through consecutive edits', () => {
+    const {editor} = fixture({lang: 'python', code: 'print(1)\n', target: 'pico'});
+    const tcl = 'puts "DOS worksheet"\n';
+    editor.state.buffers.tcl = tcl;
+    editor.state.authoredSources = {tcl};
+
+    editor.setActiveCode('print(2)\n');
+    assert.equal(editor.state.buffers.pseudocode, '');
+    assert.equal(editor.state.authoredSources.tcl, tcl);
+
+    editor.setActiveCode('print(3)\n');
+    assert.equal(editor.currentDevice(), 'pico');
+    assert.equal(editor.activeCode(), 'print(3)\n');
+    assert.equal(editor.state.buffers.tcl, tcl);
+});
+
 test('retargeting Pseudocode while a generated tab is selected changes source and target atomically', async () => {
     const f = fixture();
     f.editor.switchTab('javascript'); await turn();
@@ -698,6 +717,45 @@ test('retargeting a BASIC draft clears source attached to the old dialect', asyn
     assert.equal(f.editor.state.basicProfile, 'bbc-c99');
     assert.equal(f.editor.activeCode(), '');
 });
+
+test('switching from in-app BASIC to Calliope keeps BAS without choosing an unsupported profile', async () => {
+    const f = fixture({lang: 'basic', code: 'PRINT "host only"', target: null});
+    f.editor.state.basicProfile = 'crispbasic';
+    f.editor.codeModeSupported = () => false;
+    await f.editor.applyDeviceSelection('calliopemini');
+    assert.equal(f.editor.state.lang, 'basic');
+    assert.equal(f.editor.codeDevice(), 'calliopemini');
+    // The Calliope mini has its own compiled CrispBASIC profile, which is
+    // supported there; the host-only in-app profile is not carried over.
+    assert.equal(f.editor.selectedBasicProfile()?.id, CALLIOPE_BASIC_PROFILE);
+    assert.equal(f.editor.activeCode(), '');
+});
+
+for (const lang of ['python', 'pseudocode']) {
+    test(`switching from Pico ${lang} restores the hidden Tcl draft`, async () => {
+        const code = lang === 'python' ? 'print(1)\n' : defaultSource;
+        const {editor, storage} = fixture({lang, code, target: 'pico'});
+        const tcl = 'puts "DOS worksheet"\n';
+        editor.state.buffers.tcl = tcl;
+        editor.state.authoredSources = {tcl};
+
+        await editor.applyDeviceSelection('');
+        assert.equal(editor.currentDevice(), null);
+        const primarySource = editor.activeCode();
+        await editor.switchTab('tcl');
+        assert.equal(editor.activeCode(), tcl);
+        assert.equal(editor.state.codeDocument.lang, lang);
+
+        const edited = 'puts "Edited worksheet"\n';
+        editor.setActiveCode(edited);
+        assert.equal(editor.writeAutosave(), true);
+        const reopened = fixture({storage, target: null}).editor;
+        reopened.setState(reopened.codeDocumentState(reopened.readAutosave()));
+        assert.equal(reopened.activeCode(), edited);
+        await reopened.switchTab(lang);
+        assert.equal(reopened.activeCode(), primarySource);
+    });
+}
 
 test('oversized live edits remain visible while autosave refuses without replacing the last good record', () => {
     const f = fixture();
@@ -747,6 +805,51 @@ test('From blocks records canonical source, owned JavaScript provenance and reta
     assert.deepEqual(f.editor.state.codeDocument.projections.javascript.diagnostics.unsupported,
         ['custom extension command']);
     assert.equal(f.editor.state.busy, false);
+});
+
+test('From blocks preserves independent drafts and refreshes the generated views', async () => {
+    const generatedJavaScript = 'console.log(42);\n';
+    const {editor} = fixture({target: null, generatedJavaScript});
+    let document = selectPascalEngine(selectCodeDocumentLanguage(editor.state.codeDocument, 'pascal'), 'pascal-p5');
+    const python = 'print("Separate Python worksheet")\n';
+    const tcl = 'puts "Separate Tcl worksheet"\n';
+    document = addCodeProjection(document, {lang: 'python', code: python, sourceRevision: document.revision,
+        options: {inAppDraft: true}});
+    document = addCodeProjection(document, {lang: 'tcl', code: tcl, sourceRevision: document.revision,
+        options: {inAppDraft: true}});
+    document = addCodeProjection(document, {lang: 'pascal', code: 'program Separate; begin end.',
+        sourceRevision: document.revision, options: {inAppDraft: true}});
+    document = addCodeProjection(document, {lang: 'javascript', code: 'stale generated JS',
+        sourceRevision: document.revision});
+    editor.setState(editor.codeDocumentState(selectCodeDocumentLanguage(document, 'pseudocode')));
+    editor.blockSource = 'WHEN flag clicked:\n  say "Read from the current project"\n';
+
+    await editor.fromBlocks();
+
+    assert.equal(editor.activeCode(), editor.blockSource);
+    assert.equal(editor.state.buffers.python, python);
+    assert.equal(editor.state.buffers.tcl, tcl);
+    assert.equal(editor.state.buffers.javascript, generatedJavaScript);
+    assert.deepEqual(editor.state.codeDocument.pascal, document.pascal);
+    assert.equal(editor.state.buffers.pascal, 'program Separate; begin end.');
+    await editor.switchTab('python');
+    assert.equal(editor.activeCode(), python);
+    await editor.switchTab('tcl');
+    assert.equal(editor.activeCode(), tcl);
+});
+
+test('Blocks conversion publication retains an empty independent view and its source revision', () => {
+    const {editor} = fixture();
+    editor.setActiveCode(defaultSource + '  say "revised"\n');
+    const current = editor.state.codeDocument;
+    const authored = addCodeProjection(current, {lang: 'python', code: '', sourceRevision: current.revision,
+        options: {inAppDraft: true}});
+    const generated = editor.codeDocumentWithBuffers(
+        {pseudocode: authored.code, python: 'generated Python', javascript: 'generated JS'},
+        'pseudocode', 'pseudocode', null, authored);
+    assert.deepEqual(generated.projections.python, authored.projections.python);
+    assert.equal(generated.projections.javascript.sourceRevision, authored.revision);
+    assert.equal(generated.projections.javascript.code, 'generated JS');
 });
 
 test('From blocks with another selected language leaves owned JavaScript lazy', async () => {
@@ -874,6 +977,26 @@ test('opening the generic 8052 gallery example selects its UART machine and ACK 
     assert.equal(editor.state.codeDocument.code, example.source);
     assert.equal(editor.state['run:c:generic-8052'], 'bw-ack-run');
     assert.deepEqual(titles, [example.title.en]);
+});
+
+test('Spectrum Assembly drafts resolve their machine without re-entering the BASIC profile lookup', () => {
+    const Editor = codeDocumentEditorClass(source, '');
+    const editor = new Editor();
+    const asm = 'ld a, #2\nout (0xfe), a\n';
+    for (const target of ['zx48', 'zx128']) {
+        const pseudocode = 'DEVICE ' + target + '\n';
+        const document = createCodeDocument({lang: 'pseudocode', code: pseudocode, target});
+        editor.state = {
+            lang: 'asm', codeDocument: document, buffers: {pseudocode, asm},
+            basicProfile: 'crispbasic', basicPortableLibrary: true
+        };
+        const snapshot = editor.codeDocumentSnapshot();
+        assert.equal(editor.currentDevice(), target);
+        assert.equal(editor.codeDevice(), target);
+        assert.equal(snapshot.code, asm);
+        assert.equal(snapshot.generationOptions.basicMode, undefined);
+        assert.equal(editor.state.codeDocument, document);
+    }
 });
 
 test('gallery replacements and machine switches retain other Pascal dialect drafts in the saved project', async () => {

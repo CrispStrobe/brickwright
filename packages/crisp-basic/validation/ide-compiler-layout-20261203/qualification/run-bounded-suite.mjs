@@ -1,0 +1,14 @@
+import {readFileSync,mkdirSync,writeFileSync} from 'node:fs';
+import {spawnSync} from 'node:child_process';
+const pkg=JSON.parse(readFileSync('package.json','utf8'));
+const suite=process.argv[2];
+let script=pkg.scripts[suite];
+if(suite==='test:compiler:parity')script=pkg.scripts['test:compiler:parity:guest']+' tests/compiler-time-string.test.mjs';
+if(!script?.startsWith('node --test '))throw new Error('Not a direct Node test suite: '+suite);
+const files=script.slice('node --test '.length).split(/\s+/);
+mkdirSync('/home/agent/crispbasic-test-tmp',{recursive:true});
+const args=['--test','--test-concurrency=2','--test-reporter=tap',...files];
+console.log(JSON.stringify({suite,command:[process.execPath,...args],scope:'Original package test inventory with two file workers'}));
+const r=spawnSync(process.execPath,args,{stdio:'inherit',env:{...process.env,TMPDIR:'/home/agent/crispbasic-test-tmp'}});
+writeFileSync('.build/'+suite.replaceAll(':','-')+'-bounded-status.json',JSON.stringify({suite,status:r.status,signal:r.signal,error:r.error?.message})+'\n');
+process.exit(r.status??1);

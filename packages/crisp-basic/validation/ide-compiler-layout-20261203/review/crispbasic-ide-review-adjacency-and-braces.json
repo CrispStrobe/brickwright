@@ -1,0 +1,310 @@
+[
+  {
+    "source": "PRINT a.0%\n",
+    "reference": {
+      "status": "error",
+      "error": {
+        "kind": "basic",
+        "code": 26,
+        "message": "No such variable",
+        "basicLine": 1,
+        "line": 1,
+        "filename": "main.bas"
+      },
+      "output": ""
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "source": "ON ERROR PRINT ;ERR;\":\";REPORT$:END\nx=5:PRINT x.5\n",
+    "reference": {
+      "status": "completed",
+      "output": "26:No such variable\r\n"
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "source": "ON ERROR PRINT ;ERR;\":\";REPORT$:END\nPRINT a.0%\n",
+    "reference": {
+      "status": "completed",
+      "output": "26:No such variable\r\n"
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "source": "DIM a{0 (1)}\n",
+    "reference": {
+      "status": "error",
+      "error": {
+        "kind": "basic",
+        "code": 16,
+        "message": "Syntax error",
+        "basicLine": 1,
+        "line": 1,
+        "filename": "main.bas"
+      },
+      "output": ""
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "source": "DIM a{0% (1)}\n",
+    "reference": {
+      "status": "error",
+      "error": {
+        "kind": "basic",
+        "code": 16,
+        "message": "Syntax error",
+        "basicLine": 1,
+        "line": 1,
+        "filename": "main.bas"
+      },
+      "output": ""
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "source": "DIM a{0$ (1)}\n",
+    "reference": {
+      "status": "error",
+      "error": {
+        "kind": "basic",
+        "code": 16,
+        "message": "Syntax error",
+        "basicLine": 1,
+        "line": 1,
+        "filename": "main.bas"
+      },
+      "output": ""
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "source": "DIM a{0 {1%}}\n",
+    "reference": {
+      "status": "error",
+      "error": {
+        "kind": "basic",
+        "code": 16,
+        "message": "Syntax error",
+        "basicLine": 1,
+        "line": 1,
+        "filename": "main.bas"
+      },
+      "output": ""
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "source": "DIM p{x%},a{0 {}=p{}}\n",
+    "reference": {
+      "status": "error",
+      "error": {
+        "kind": "basic",
+        "code": 16,
+        "message": "Syntax error",
+        "basicLine": 1,
+        "line": 1,
+        "filename": "main.bas"
+      },
+      "output": ""
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "source": "DIM a{0(1)}\nPRINT a.0 (1)\n",
+    "reference": {
+      "status": "error",
+      "error": {
+        "kind": "basic",
+        "code": 26,
+        "message": "No such variable",
+        "basicLine": 2,
+        "line": 2,
+        "filename": "main.bas"
+      },
+      "output": ""
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "source": "DIM a{0%(1)}\nPRINT a.0% (1)\n",
+    "reference": {
+      "status": "error",
+      "error": {
+        "kind": "basic",
+        "code": 26,
+        "message": "No such variable",
+        "basicLine": 2,
+        "line": 2,
+        "filename": "main.bas"
+      },
+      "output": ""
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "source": "DIM a{0$(1)}\nPRINT a.0$ (1)\n",
+    "reference": {
+      "status": "error",
+      "error": {
+        "kind": "basic",
+        "code": 26,
+        "message": "No such variable",
+        "basicLine": 2,
+        "line": 2,
+        "filename": "main.bas"
+      },
+      "output": ""
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "source": "DIM a{0{x%}}\na.0 .x%=7:PRINT a.0.x%\n",
+    "reference": {
+      "status": "error",
+      "error": {
+        "kind": "basic",
+        "code": 26,
+        "message": "No such variable",
+        "basicLine": 2,
+        "line": 2,
+        "filename": "main.bas"
+      },
+      "output": ""
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "source": "DIM a{0{x%}}\na.0. x%=7:PRINT a.0.x%\n",
+    "reference": {
+      "status": "error",
+      "error": {
+        "kind": "basic",
+        "code": 26,
+        "message": "No such variable",
+        "basicLine": 2,
+        "line": 2,
+        "filename": "main.bas"
+      },
+      "output": ""
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "source": "DIM a{0}\na.0=7:PRINT a{}.0\n",
+    "reference": {
+      "status": "completed",
+      "output": "         7\r\n"
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "source": "DIM a{0%}\na.0%=7:PRINT a{}.0%\n",
+    "reference": {
+      "status": "completed",
+      "output": "         7\r\n"
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "source": "DIM a{0{x%}}\na.0.x%=7:PRINT a.0{}.x%\n",
+    "reference": {
+      "status": "completed",
+      "output": "         7\r\n"
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "source": "DIM a{0{1%}}\na.0.1%=7:PRINT a.0{}.1%\n",
+    "reference": {
+      "status": "completed",
+      "output": "         7\r\n"
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "source": "DIM a{(1) 0%}\na{(1)}.0%=7:PRINT a{(1)}.0%\n",
+    "reference": {
+      "status": "completed",
+      "output": "         7\r\n"
+    },
+    "candidate": {
+      "status": "accepted"
+    }
+  },
+  {
+    "source": "DIM a%{0%}\na%.0%=7:PRINT a%.0%\n",
+    "reference": {
+      "status": "error",
+      "error": {
+        "kind": "basic",
+        "code": 16,
+        "message": "Syntax error",
+        "basicLine": 1,
+        "line": 1,
+        "filename": "main.bas"
+      },
+      "output": ""
+    },
+    "candidate": {
+      "status": "refused",
+      "error": "main.bas:2:5: unsupported source character \"%\"",
+      "code": "unsupported-syntax"
+    }
+  },
+  {
+    "source": "DIM a${0%}\na$.0%=7:PRINT a$.0%\n",
+    "reference": {
+      "status": "error",
+      "error": {
+        "kind": "basic",
+        "code": 10,
+        "message": "Bad DIM statement",
+        "basicLine": 1,
+        "line": 1,
+        "filename": "main.bas"
+      },
+      "output": ""
+    },
+    "candidate": {
+      "status": "refused",
+      "error": "main.bas:2:5: unsupported source character \"%\"",
+      "code": "unsupported-syntax"
+    }
+  }
+]

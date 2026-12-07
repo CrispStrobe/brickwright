@@ -60,6 +60,175 @@ KIM comparison references include schematics, ROMs, documentation, and independe
 | MACHINE-06 | Verify Logikus and CARDIAC machine-specific Controller widgets can be added, moved, removed, and used alongside ordinary widgets. Show Logikus only for projects with its machine or controls. Open circuit-less CARDIAC lessons with Code and Controller. Fit its layout to the canvas, keep status at the bottom, align the listing, preserve the example name, and verify the input deck, output tray, memory, and reset behavior. |
 | MACHINE-07 | Re-test every supported machine and simulator profile after the integration. Exercise the normal GUI handoff and verify guest output and input. Keep CLI, unit, firmware, browser, and desktop evidence labeled by scope. Track physical hardware and untested third-party media separately. |
 
+### CrispBASIC on the Spectrum models
+
+Code offers a compiled CrispBASIC profile and twelve examples on each Spectrum
+model. The bundled compiler generates C89 for hosted SDCC Z80. The standalone
+16 KiB ROM covers integer arithmetic, control flow and text output through ULA
+screen RAM. C89 source export remains available with remote toolchains disabled.
+
+`test/spectrum-asm-examples.test.mjs` verifies the ROM reset vector, image bounds
+and exact screen text for all twelve examples on both simulated machines.
+`scripts/verify-code-spectrum-basic.mjs` exercises Code Run on 48K and the green
+flag on 128K, checks the greeting in Controller and verifies the ROM download on
+both models. It verifies that global Stop halts the runner, then edits the BASIC
+source and checks the new output on rerun. The CrispBASIC production workflow
+runs this check against the hosted SDCC compiler. Keyboard input and physical hardware
+qualification remain open.
+
+### CrispBASIC on micro:bit and Calliope
+
+The host interpreter belongs to Scratch stage / In-app. An existing portable or
+explicitly connected circuit project can still use the host to drive its circuit.
+The micro:bit V2 profile exports the source produced by the pinned SDK compiler.
+Its examples are scoped to that profile. Calliope mini 1.x uses the
+board-specific C99 source target. The browser compiler and vendored interpreter
+source both use CrispBASIC `dfe01f91ad89d8c47476854c1aa685a2521ce295`.
+This revision includes the `debugLines` option for the AVR source-debug build (#130), and Calliope C99 generation, Spectrum C89 ROM generation,
+the micro:bit V2 SDK linker change for floating-point output, and numeric READ support for a bare decimal point in DATA. The GUI
+needs a configured compiler endpoint and bundled LabWired to offer Run.
+[CrispBASIC PR #86](https://github.com/CrispStrobe/crispbasic/pull/86)
+[CrispBASIC PR #90](https://github.com/CrispStrobe/crispbasic/pull/90)
+[Calliope compiler setup](../services/calliope-crispbasic/README.md)
+
+### CrispBASIC on expanded KIM-1
+
+Select **KIM-1**, **BAS**, and **CrispBASIC · Expanded KIM-1 (C89 source)**.
+The profile offers twelve examples and exports C89 from the current listing,
+including edits. It uses the compact signed-integer dialect. The KIM-1
+monitor workflow uses an Intel HEX image linked at `$2000`. [Build and import the image](KIM1-CIRCUITS.md#compiled-crispbasic)
+
+| ID | Request and acceptance |
+| --- | --- |
+| BASIC-KIM-01 | Configured Code Run and the green flag compile the active listing with cc65 and boot it through the monitor TTY in Controller. Both the service and app validate the image in `$2000–$3BFF`. The full-app acceptance workflow checks all twelve lessons in the monitor and exercises Code Run, Green Flag, Stop, cancellation and recovery in the built editor. Set `BW_CRISPBASIC_KIM1_ENDPOINT` for the intended distribution and qualify this route on native WebViews. |
+
+[Linux compiler service deployment](../services/kim1-crispbasic/README.md#linux-deployment)
+
+Run the firmware probe with the packaged compiler, LabWired assets, ARM GNU
+GCC, binutils, and newlib-nano on PATH.
+
+```sh
+node scripts/verify-calliope-basic-firmware.mjs <new-output-directory> packages/scratch-gui/static/crispbasic-compiler/src/compiler/index.mjs
+```
+
+The builder links a Cortex-M0 application at `0x18000`, verifies the reset
+vector and flash bounds, and reserves 4 KiB for stack. LabWired observed GPIO
+0, 1, 2, and 22 switch high and low in response to BASIC writes and toggles on
+printed pads P0–P3. Each 10 ms output pulse measured 11 ms at 1 ms sampling.
+BASIC read back each output and then read P0 with its input pull-up enabled
+and disabled. A control that swapped P0 and P1 failed the physical-pin
+sequence assertion. The compiler tests rejected reserved pins before they
+reached the host ABI. UART0 on GPIO 24/25 printed a count and `4.25`, read a
+complete `INPUT LINE`, and reported 54 ms across a 50 ms delay.
+
+The manufacturer uses DAL aliases P12, P0, P1, and P16 for the four ring pads.
+The generated HEX is for LabWired. All twelve examples ran against the
+configured HTTP compiler and the board model. The Chromium preview verified
+Code Run, the green flag, UART input and output, P3 high and low, Stop,
+machine-change cleanup, and rejection of a micro:bit V2 compiler response.
+[Manufacturer test](https://github.com/calliope-mini/calliope-demo/blob/6a17a469d0d52627ad8a4de4c2257539f77c6ad4/source/RunTests.cpp#L136-L147)
+[DAL aliases](https://github.com/calliope-mini/microbit-dal/blob/ae1b5379d3bf9477ce95afa9b7e2ab9b96a2f559/inc/drivers/MicroBitPin.h#L47-L70)
+[nRF51 definitions](https://github.com/calliope-mini/mbed-classic/blob/4542494d839390a46197d60e34ce656ecdfef36b/targets/hal/TARGET_NORDIC/TARGET_MCU_NRF51822/TARGET_NRF51_CALLIOPE/PinNames.h)
+
+When a compiler is configured for micro:bit V2, the download menu also builds
+flashable Intel HEX with the pinned `nordicnrf52@10.9.0` SDK. Brickwright checks record lengths,
+checksums, flash bounds and the nRF52833 reset vector before saving it. The
+browser gate builds two different listings and checks both downloads.
+With LabWired bundled, Code Run and the green flag boot that same HEX on the
+micro:bit V2 model. Serial appears in Controller. The browser test checks Stop
+and a rerun with edited source that reads back P0. A separate LabWired probe
+measured a 401 ms high pulse on P0 for a 400 ms `PROCdelay` and received `4.25`
+over emulated serial.
+
+| ID | Request and acceptance |
+| --- | --- |
+| BASIC-NRF-01 | **Code HEX download implemented.** Deploy the configured compiler to the intended distribution and qualify `PRINT` over USB serial and one GPIO lesson on a physical V2. Use the same BASIC source, HEX bytes and board revision when recording the hardware result. |
+| BASIC-NRF-02 | **Firmware execution verified on the micro:bit V2 model.** Code Run, green flag, Stop, edited rerun and Controller serial passed. The Controller P0 indicator shows input, high and low from the modeled GPIO registers and clears on Stop or machine change. |
+| BASIC-NRF-03 | **Calliope mini 1.x simulator execution verified.** Code Run and the green flag boot the nRF51 model. Controller shows serial and four ring-pad outputs. The twelve examples are scoped to this profile. Configure the compiler endpoint in distributions that offer simulator Run. Qualify other Calliope revisions separately and verify a flash image on physical mini 1.x hardware before offering a download. |
+
+### CrispBASIC project profiles
+
+The Code profile registry keeps the in-app interpreter on Scratch stage.
+Selecting it from another machine requires switching to the in-app target.
+An explicitly connected circuit may use the Circuit host profile.
+
+| Boards | Current Brickwright path | Next execution gate |
+| --- | --- | --- |
+| Pico, micro:bit V2, PyBadge M4, RISC-V, Spectrum 48K/128K, Uno and ATmega328P | Board-specific profiles with their configured simulator or firmware toolchain. PicoBB sends BASIC to its installed firmware. | Preserve those routes through editor switches and exercise their matching stop and output paths. |
+| Classic Nano and Mega 2560 | Board-specific C99 source export and a configured BASIC compiler service. GCC 14.2.0 built all 12 examples per board within application flash and SRAM budgets. In the assembled editor, Code Run and the green flag both booted edited BASIC on the matching AVR model, printed `4.25` in the Controller serial widget, and removed the session on Stop. | Deploy a compiler endpoint for release builds that offer simulator Run. See [compiler configuration and live test](../services/pybadge-crispbasic/README.md#avr-basic-simulators). |
+| ATmega168P | Board-specific C99 source export and configured simulator Run. Twelve lessons fit the 16 KiB flash and 512-byte static SRAM budgets. Code Run and the green flag both boot on the ATmega168P model. Code reports flash and SRAM refusals and can run a corrected listing. | Deploy a compiler endpoint for release builds that offer simulator Run. |
+| NodeMCU ESP8266 | Board-specific C99 source export and configured simulator Run. All twelve BASIC examples executed on the pinned open-runtime model. The simulator path offers Controller UART and circuit GPIO. The pinned PlatformIO SDK builds hardware firmware through the separate C99 path. | Configure the open-runtime endpoint in release builds that offer simulator Run. |
+| ATtiny85, ATtiny88, STM32F030, generic SAMD51, Arduboy, PyBadge LC | No qualified board-specific CrispBASIC run. | Add and verify target-specific runtime and pin contracts. The STM32F103 and PyBadge M4 toolchains cover their stated boards. |
+| Calliope mini 1.x | C99 source export and configured LabWired Run. Controller shows UART and ring-pad GPIO. | Deploy a release compiler endpoint and qualify physical flashing separately. |
+
+The shared editor, desktop release and mobile bundle workflows forward the
+`BW_CRISPBASIC_AVR_BOARD_ENDPOINT`, `BW_CRISPBASIC_CALLIOPE_ENDPOINT`,
+`BW_CRISPBASIC_ESP8266_ENDPOINT`, `BW_CRISPBASIC_KIM1_ENDPOINT`,
+`BW_CRISPBASIC_MICROBIT_ENDPOINT` and
+`BW_CRISPBASIC_PYBADGE_ENDPOINT` repository variables to webpack. Vercel reads
+the same variables from its build environment. Set the complete compile
+route for each service. Record the distribution's configured Run, output and
+Stop proof against the production endpoint before marking a release qualified.
+
+The desktop and mobile release bundles build the in-app WASM interpreter
+with the SDK from CrispBASIC's toolchain lock. Their shared web build verifies
+the emitted interpreter and compiler files before Android, iOS, or desktop
+packaging consumes them. Qualify Run and Stop in each native WebView.
+
+### BASIC-ESP-01. Release the open-runtime ESP8266 simulator profile
+
+**Evidence.** On Linux, CrispBASIC `15cb79e9ffee9859c04a9568c15fcdb85798ec92`
+and `espressif8266@4.2.1` built a NodeMCU 1.0 greeting with 266,139 bytes of
+flash and 28,276 bytes of static RAM. The build was for physical hardware and
+has no board-run receipt. SDK terms restrict use to ESP8266 hardware.
+[Espressif SDK license](https://github.com/espressif/ESP8266_NONOS_SDK/blob/master/License)
+
+The simulator proof uses Brickwright's pinned
+[esp8266js runtime](https://github.com/CrispStrobe/esp8266js/tree/a241f9555b4666baed200efd7a2b42fd598648af/firmware).
+The linker keeps startup and interrupts in instruction RAM and maps the
+C library's code into flash. It checks the permitted link inputs and
+reserves the top 8 KiB of data RAM for the stack. The host heap splits and
+coalesces free blocks. The probe verifies realloc data preservation,
+calloc zeroing and overflow, and recovery of a 64,000-byte span.
+
+The same image printed `42` and `4.25`, produced a 19.929 ms GPIO2 pulse for
+`PROCdelay(20)`, read a 61-character UART line, and ran 2,400 string
+allocation cycles. A 100,000-byte allocation produced a BASIC error.
+After reset the program booted and accepted a different input. The
+119,624-byte probe image had SHA-256
+`96aa8c4960ba8c4da9f7cab52d43d8cd2a4bae49575093b520b27aa7ce53c15d`.
+
+With dependencies integrated, run the proof using the above runtime commit
+and the Xtensa LX106 GCC 10.3.0 compiler supplied by the PlatformIO toolchain.
+
+```sh
+node scripts/probe-esp8266-crispbasic.mjs /path/to/esp8266js /path/to/xtensa-lx106-elf-gcc
+```
+
+**Integration.** Code Run and the green flag boot the source-built
+open-runtime firmware through the ESP8266 runner. Controller serial displays
+partial prompts and feeds the receiver in order as FIFO space becomes
+available. The editor test sent a line longer than 128 bytes and checked
+the exact echo. Stop, a rejected source build followed by another run, and
+switching from BAS to C were verified in Chromium. A frame budget and
+cycle-aligned idle deadlines keep the editor responsive when firmware waits
+for an interrupt.
+
+**Board adapter.** The bw-board adapter advances idle time to whole CPU cycles.
+Its regression tests cover sub-cycle budgets, timer delivery, and the timed
+GPIO2 blink. Brickwright pins `d36b771665b017472bdbb240e86e4f9ead5fdd41` and keeps
+its per-frame wall-time budget. A Chromium preview built with this pin passed
+Code Run, the green flag, a 191-byte UART echo, Stop, recovery after a rejected
+compile, and switching from BASIC to C.
+[bw-board PR #835](https://github.com/CrispStrobe/bw-board/pull/835)
+
+The twelve lessons compiled and ran through the hosted builder with checks
+for UART output and timed GPIO. The endpoint accepts BASIC source and audits
+its link inputs. The Code client checks the open-runtime boot receipt. Use
+the simulator's supported GPIO pins for the lessons. GPIO16 remains
+available through the physical NodeMCU SDK path. See
+[service configuration and test commands](../services/pybadge-crispbasic/README.md#nodemcu-esp8266-simulator).
+
 ## Workbench UI and circuit examples
 
 | ID | Request and acceptance |
@@ -96,21 +265,36 @@ The combined JSON ledger and individual raw receipts are in `artifacts/circuit-f
 - The FreeDOS 1.4 GUI check declined installation with the Controller keyboard, listed the attached C: drive, and received a PS/2 packet in the guest. The same guest accepted typed input after switching tabs. The KIM-1 browser check exercised physical switches and LEDs, source entry, single-step, paper tape, KIM-2 and SPI disk attachment, and both the bundled and a session-mounted ROM. [FreeDOS browser check](../scripts/verify-i80386-freedos-real-browser.mjs) · [KIM-1 browser check](../scripts/verify-kim1-circuits-browser.mjs)
 - The assembled 8086 programs now expose a CGA screen, DOS console, and 8255 controls in Controller. The browser entered a key on the screen, checked the program's INT 21h result, and closed PC0 to drive PA0–PA3. ELKS fullscreen showed the 37-pixel controls header and the full canvas with zero vertical scrolling. All 72 catalog project handoffs passed in one browser suite, including the wired 8086 Blink lesson. [8086 browser check](../scripts/verify-i8086-browser.mjs) · [ELKS fullscreen check](../scripts/verify-machine-video-boot.mjs) · [Project handoff check](../scripts/verify-machine-project-library.mjs)
 - The production browser reused the same Microtronic board across Code, Controller and Circuits. It added the keypad widget, ran and validated edited source, toggled external I/O, wrote a word from the keypad, and reopened the saved circuit. The native TMS1600 model exercised the wired lesson, independent clock output, and single-stepped a newly loaded `.MIC`-format program. [Microtronic browser check](../scripts/verify-microtronic-circuit.mjs) · [TMS1600 browser check](../scripts/verify-tms1600-browser.mjs)
+- Closing Machines cancels a KIM-1 paper-tape launch while its board is loading or after the launch has been scheduled. A newer selection also invalidates the scheduled run. The ownership tests verify that a current request starts once and that a missing board reports a timeout. [KIM-1 paper-tape launch checks](../test/kim1-tape-launch-ownership.test.mjs)
 - The current NMOS 6502 core reached the Klaus Dormann success trap at `$3469` after 30,646,177 instructions. The W65C02 core reached the extended-opcode success trap at `$24F1` after 21,986,986 instructions. Both used the unmodified external binaries at `7954e2dbb49c`. [Dormann test suite](https://github.com/Klaus2m5/6502_65C02_functional_tests/tree/7954e2dbb49c469ea286070bf46cdd71aeb29e4b)
 - Both RISC-V C routes compiled and executed edited programs from Code. CP/M booted imported media, returned the directory and valid 8.3 names, and the separate installed BBC BASIC lesson launched the interpreter. RISC-V Linux booted from snapshot and from scratch. Its terminal accepted commands, Ctrl-C, history, backspace, ANSI color and a 2 KiB paste. [CP/M and Linux browser check](../scripts/verify-cpm-system.mjs)
 - The BBC BASIC VDP lesson renders the CP/M directory, interpreter banner, and the result of `PRINT 2+2` on the 256×192 TMS9918A Controller canvas. The browser sends commands through the display keyboard path and matches the visible raster glyphs. [Machine library launch check](../scripts/verify-machine-library-launch.mjs)
 - The Controller browser suite ran Linux commands, tested help and fullscreen, switched panes with the same guest, and checked CP/M Sieve source and output plus the green flag’s Tcl precedence. The Code suite compiled edited RISC-V C with hosted GCC. The direct x86 debugger route ran 8086, 80286, and 80386 BIOSes and showed video in Controller. These cover the integration through `d9c4794`.
+- Starting another Machines action cancels a pending media launch and clears its busy indicator. The rendered test switches from a pending Z80 lesson to a Circuit example, verifies only the new request completes, and checks that the dialog closes once. [Machines launch ownership](../test/machine-manager-native-blocks-ui.test.mjs)
+- Local DOS packages participate in Machines launch ownership. A package cancels a pending 386 boot, and starting the 386 again cancels the package before it can take over. The rendered test admits a real STORED ZIP and verifies that the latest request completes and closes the dialog once. [Machines DOS package regression](../test/machine-manager-native-blocks-ui.test.mjs)
 - The latest library and hardware sweeps cover 25 launch paths, both Spectrum profiles with authored ROMs, the G-Pascal ROM, KIM-1, CP1, Microtronic, and the separate BBC BASIC TMS9918A lesson. They give a baseline for rerunning acceptance after the menu and PicoBB work. Firmware coverage remains limited to the specific images and interactions exercised. [Project, firmware, BASIC and recovery results for 4774bf1](receipts/2026-11-26-machine-workbench.tsv)
+- Microtronic follow-up covers first-open source handoff from the wired lesson, switching away to an ATmega Code profile, shared Examples and program actions, and a default Controller face with room for its register and wiring sections. The focused Node tests cover board ownership and run the published circuit against the pinned engine. The rendered layout still needs qualification. [Node handoff tests](../test/microtronic-workbench-handoff.test.mjs) · [Wired circuit tests](../test/microtronic-circuit-adoption.test.mjs)
+- KIM-03 now has a wired I/O regression for switching from KIM-1 to ATmega328P. It checks that the old trainer leaves the circuit, the keypad and K-1008 disappear from Controller play mode, and the saved widget layout remains editable. It also checks that detaching K-1008 hides only the display. [KIM-1 Controller binding tests](../test/kim1-controller-binding.test.mjs)
+- ACE KIM now hides its saved Controller face in play mode when the session stops. Edit mode still exposes the saved widget. The pinned ROMs booted locally and the keypad write survived reset. The browser check covers the stopped face and an ordinary widget alongside it. [ACE KIM firmware and widget tests](../test/ace-kim-library.test.mjs) · [Machines browser check](../scripts/verify-ace-kim-machines.mjs)
+- CP-04 places the Kosmos CP1 display and keypad in a saved Controller widget. The Code and Controller views still use one machine. Removing the widget leaves the program loaded, and adding it again reconnects the display. [Controller widget test](../test/cp1-controller-widget.test.mjs) · [Code and Controller browser check](../scripts/verify-code-c-cp1-routes.mjs)
+- MACHINE-06 now preserves the CARDIAC widget placement across machine changes. An inactive face is available in Controller Edit mode. Running CARDIAC respects a face the user removed. [CARDIAC routing tests](../test/cardiac-integration-routing.test.mjs) · [Machines browser check](../scripts/verify-firmware-cardiac-browser.mjs)
+- Logikus switches, lamps, and the Test button retain their signal when renamed in Controller. The saved layout keeps the link, and Add Widget recognizes renamed controls. The regression exercises legacy controls, renamed input and output, save and reopen, and release of Test on removal. [Logikus Controller regression](../test/logikus-integration.test.mjs)
+- The raw Controller terminal marks historical output separately from live output. Reopening Controller restores the display without sending duplicate terminal replies. The xterm regression test covers a query split across the replay boundary. A cold-boot Linux guest passed all five terminal checks, including interrupt, history, editing, and a 4 KB paste. [Controller terminal test](../test/linux-terminal-ui.test.mjs) · [Linux guest terminal checks](../test/linux-terminal.test.mjs)
 - New work should reference this roadmap and link passing checks or receipts before changing a status. Track each still-open acceptance item even when its broader feature has landed.
 
 ## Follow-up receipts
+
+- A replacement Controller serial session starts with an empty transcript and displays its own output when it arrives. Reopening an existing session replays its saved output. The rendered regression test also verifies that a late callback from the previous guest cannot replace current output. [Controller serial session test](../test/machine-terminal-ui.test.mjs)
 
 - The 74HC595 chaser and binary-counter lessons pass on all 22 catalog variants. The CLI reads current through the eight wired LEDs. It checks a complete chaser sweep and verifies counts 0–7 and 248–255 followed by rollover in the counter. It advances the program's counter variable between the two ranges to keep the test budget small. The [browser gate](../scripts/verify-circuit-shift-registers.mjs) selects a different target in Code and verifies that Sim drives the LEDs on the new Circuit board. The existing 6502 Wave 7 assertions about debugger integration and the Pico motor schematic comparison still require maintenance.
 
 - Build `d708267` passed all 25 firmware-library launch checks. The Controller browser gate edited CP/M Sieve to enumerate primes below 60 and confirmed that a syntax error preserves the running guest. The signed native build includes CAD and FPGA. The same edited-source check passed against the production compiler `e992c0d`. The SDCC implementation and Linux CI are recorded in the merged [compiler PR 21](https://github.com/CrispStrobe/stc-compiler/pull/21).
 
+- Machines uses the declared CPU to group native Circuit ROM lessons. All five shipped CrispLib W65C22 SPI and I²C ROMs appear under 6502. A comparison of the 825 existing gallery entries preserved all 72 Machines rows. [Native ROM catalog checks](../test/machine-library-circuit-programs.test.mjs)
+
 - The Buzzer Siren CLI check verifies the connected buzzer alternates 440 Hz and 880 Hz at 500 ms intervals on all 11 catalog variants. The 6502 CRTC lesson produced a 640×256 framebuffer with the last cell populated and lit pixels at the bottom right. Fresh CLI runs also passed all 11 Button Counter and all 10 Automatic Night Light variants, including the latter on STM32F030.
 
+- Opening a Circuit ROM lesson from Machines waits for the Circuit designer before choosing the boot route. A cold open stages the shipped CrispBASIC ROM on the wired board, leaves it paused, and drops the open when a newer selection takes over. A designer load failure reports its error before any ROM is fetched. [Starter ownership checks](../test/circuit-starter-ownership.test.mjs)
 - Closing Machines cancels a pending Circuit example open through the Circuit journey. Opening the same example again starts a fresh request and can complete normally. [Rendered Machines cancellation check](../test/machine-manager-native-blocks-ui.test.mjs)
 
 - CPU grouping and the PicoBB Controller workflow are exercised by [the Machines browser gate](../scripts/verify-machine-groups-picobb.mjs). The formatted PicoBB flash recipe and independent emulation proof are pinned at [media-lab d6f09f7](https://github.com/CrispStrobe/brickwright-media-lab/tree/d6f09f79a6c73a2fcdf7f53b75624aa01f096baf/projects/picobb-rp2040).
@@ -118,15 +302,23 @@ The combined JSON ledger and individual raw receipts are in `artifacts/circuit-f
 - Code overflow uses the Robots popup groups and full-width icon rows. ASM Blink 0 opens a machine selector when needed and exposes the resulting output in Controller. The browser gate exercises both launch controls, the two wired STC12 chips, wired and virtual 6502, virtual Z80, and cancellation. [Blink and overflow browser gate](../scripts/verify-asm-blink-machines.mjs)
 - Build `22a9fdd` passed [the editor menu browser gate](../scripts/verify-editor-overflow-style.mjs) for Blocks, Code, Circuit, Robots, embedded CAD, and FPGA. It zooms the Blocks workspace by keyboard, verifies focus restoration, and checks languages and commands in maximized Code. It uses the pane divider to move FPGA workspace navigation into More and back, preserving the Verilog draft. The separate signed macOS test bundle launched.
 - [The right-pane lifecycle tests](../test/debugger-pane-state.test.mjs) verify Controller ownership and preserved debugger identity. [The live machine browser gate](../scripts/verify-controller-machine-io.mjs) covers Linux commands and switching panes, CP/M Sieve, and current-Code precedence. [The firmware matrix](../scripts/verify-controller-machine-library.mjs) covers the library’s 25 launch paths.
+- The pane lifecycle tests verify that Scratch and device views retain the Circuit designer and debugger in their own hosts. React reconciliation keeps the same designer element and running debugger across dock changes. All 20 checks passed, and deliberately mounting the designer in the Stage host failed three checks. [Pane lifecycle tests](../test/debugger-pane-state.test.mjs)
 - The current host check measured CoreAudio at about 18 MiB resident. The earlier multi-gigabyte observation has no confirmed cause in this record. Keep REL-05 open.
 
 - Build `30589c6` passed all 26 firmware-library browser launch checks and 38 focused Node tests. Its **BBC-style video on 6502** lesson under Machines → 6502 uses board pin `7dde2ff0`. The ROM boots and draws bitmap text, packed-colour bars, and the last character cell from CPU RAM. The emulator check covers all seven layouts, exact RGB decoding, and snapshot restore. The browser gate switches modes from the Controller keyboard, checks native canvas pixels and the 4:3 display, and enters and exits full screen. The virtual lesson models active pixels and the BBC memory layout through mode 6. [Firmware and model scope](../firmware/bbc-video-6502/README.md) · [Emulator check](../test/bbc-video-6502.test.mjs) · [Controller browser gate](../scripts/verify-controller-machine-library.mjs)
 
 - Build `22a9fdd` ran the minimal `STAGE → WHEN flag clicked → say "Hello world"` script through Code → Run as MakeCode Arcade in Chromium and macOS WebKit. The check observes the compiled speech, the running simulator and its rendered pixels. The same program with show/hide variable blocks runs and reports exactly those two unsupported operations. [Code Arcade browser check](../scripts/verify-code-arcade-run.mjs)
 
+- Machines reads the same Circuit catalog formats as the Circuit Gallery and cancels its request when dismissed. The dialog tests open a wired 6502 VDP example from a wrapped catalog and verify cancellation on Close. [Machines dialog checks](../test/machine-manager-native-blocks-ui.test.mjs)
+
 - Build `7d2c007` puts Load example first in Code overflow and uses the short Scratch stage label. Kosmos CP1 is left-aligned in the Intel 8049 group and can launch by keyboard. Game titles drop appended editorial copy. Chromium and macOS WebKit both passed the menu check. [Code machine menu check](../scripts/verify-code-machine-menu.mjs)
+- Machines keeps the selected execution path while searching. The path selector remains available when the matches belong to the other route. [Machines dialog regression](../test/machine-manager-native-blocks-ui.test.mjs)
 - PicoBB now answers cursor-position queries from the same xterm parser used by Controller. The startup size probe reports the edge and restores the actual cursor, so the LittleFS line begins intact. Chromium and macOS WebKit both mounted the filesystem, saved and reloaded a program, and ran another command after leaving full screen. [PicoBB browser check](../scripts/verify-machine-groups-picobb.mjs)
+- Machines search filters the three local 386 boot routes individually. The selected ZIP stays attached while switching between local media search results. [Machines dialog regression](../test/machine-manager-native-blocks-ui.test.mjs)
 - The gallery uses the illustrated CAD model and shape posters with a distinct geometry icon for Shapes. Chromium and macOS WebKit decoded both images on each card, added both extensions, and verified CAD and FPGA defaults, toggle behavior, and persistence. [CAD gallery and Workspace check](../scripts/verify-cad-gallery-workspace.mjs)
+- The raw DOSBox HDD boot waits for its selected configuration to finish reading, then uses the new disk geometry. Editing the import field supersedes a pending file read. An unreadable configuration keeps boot blocked until a file is read successfully or the user edits the draft. Machines requires a supported DOSBox section header in configuration files and preserves section names appearing inside imported JSON titles. A raw HDD launch replaces an active DOS ZIP launch once disk and configuration validation succeed. Selecting a replacement HDD cancels the previous raw boot while its image is still reading. [Machines dialog regression](../test/machine-manager-native-blocks-ui.test.mjs)
+- Changing FreeDOS VGA media cancels a boot during local image reads and aborts any pending hosted floppy download. The profile can start the replacement immediately. [Machines dialog regression](../test/machine-manager-native-blocks-ui.test.mjs)
+- The 386 forward-boot control runs the current Machines chooser and boot handler. It checks delayed file reads, waits for committed state, and verifies the disk geometry. The historical source still projects to the same hash. [Forward-boot control](../test/i80386-hdd-gui-actual.test.mjs)
 - bw-board #778 merged as `d21d6d8b` after 15 GitHub checks passed. The merge includes #770, #776 and #777, and the patch from #765 passed 14 STC15 checks against the pinned emulator. Fixed the CARDIAC target assertion and registered the callback test in the external-input census. Closed #772 and #774 after confirming their heads were already in master. Closed #765 after confirming patch equivalence on master. [Merged supplier PR](https://github.com/CrispStrobe/bw-board/pull/778) · [Full board CI](https://github.com/CrispStrobe/bw-board/actions/runs/45947021716)
 - Code accepts `DEVICE ARDUBOY` in To blocks and preserves the device through SB3 save and readback. Run Python stays on the toolbar, and the desktop NuttX and MicroPython image commands are under Run on in the overflow menu. Chromium and macOS WebKit both verified conversion, menu interaction and inline Python output. [Browser check](../scripts/verify-code-arduboy-python.mjs) · [SB3 regression test](../test/arduboy.test.mjs)
 - Code readback now converts top-level Python and JavaScript statements and loose Forth commands to a green-flag script. Verified Pseudocode, Python, JavaScript, C firmware, BASIC, fe, Tcl and Forth through To blocks in Chromium and macOS WebKit. Also verified the explicit Python → Pseudo → Blocks path and that an unsupported statement leaves the loaded project in place. [Browser check](../scripts/verify-code-language-readback.mjs) · [Reader tests](../test/code-tab-language-readback.test.mjs)

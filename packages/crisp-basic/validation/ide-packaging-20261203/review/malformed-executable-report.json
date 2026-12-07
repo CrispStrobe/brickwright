@@ -1,0 +1,15 @@
+{
+  "mutation": {
+    "path": "runtime.json files[bbcsdl].executable",
+    "before": true,
+    "after": "yes"
+  },
+  "accepted": true,
+  "publishedRuntimeMode": "600",
+  "expectedRuntimeMode": "700",
+  "output": "/tmp/idepack-review-8c57/malformed-executable-accepted",
+  "inputHashes": {
+    "src/bundle-ide.mjs": "3a0f381a5f6a025e931f2f7647eafcef1cbbb616dc57a3ebd72c69340b282e4c",
+    "src/bundle-sdl.mjs": "c8242c586b0dd57f28b43e96482d15253c8619a584c5af870636be09ca57d96f"
+  }
+}

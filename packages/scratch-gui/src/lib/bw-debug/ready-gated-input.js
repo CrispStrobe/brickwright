@@ -41,7 +41,7 @@ export const UART_FIFO_DEPTH = 16;
  * @param {{isReady: () => boolean, send: (byte: number) => boolean|void,
  *          canAccept?: () => boolean, burst?: number, limit?: number}} opts
  * @returns {{push: (byte: number) => boolean, write: (bytes: ArrayLike<number>) => boolean,
- *            flush: () => number, pending: () => number}}
+ *            flush: () => number, pending: () => number, clear: () => void}}
  */
 export function createReadyGatedInput ({isReady, send, canAccept = null,
     burst = UART_FIFO_DEPTH, limit = READY_GATED_INPUT_LIMIT}) {
@@ -88,7 +88,8 @@ export function createReadyGatedInput ({isReady, send, canAccept = null,
         push: byte => write([byte]),
         write,
         flush,
-        pending
+        pending,
+        clear() { queue = []; head = 0; }
     };
 }
 

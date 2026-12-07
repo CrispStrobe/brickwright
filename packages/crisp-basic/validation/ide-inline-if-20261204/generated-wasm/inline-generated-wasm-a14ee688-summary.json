@@ -1,0 +1,56 @@
+{
+  "commit": "a14ee6880e332ab426ef3a2a0141031d4fd13a35",
+  "manifestSha256": "c23dc9b27df53a5860f00de679dbde9bf92357594238e63c50922a93e81bb405",
+  "compilerInputCount": 69,
+  "fixtureCount": 56,
+  "node": {
+    "status": "passed",
+    "programs": 56,
+    "executions": 224,
+    "nodeWasiReferences": 38,
+    "logicalBoardProfiles": 18
+  },
+  "browsers": [
+    {
+      "engine": "chromium",
+      "browserVersion": "151.0.7922.34",
+      "passed": true,
+      "tests": 58,
+      "executions": 224,
+      "sourceInputsUnchanged": true,
+      "manifestUnchanged": true,
+      "fixtureFilesUnchanged": true,
+      "receiptFile": "browser-results.json",
+      "receiptSha256": "8c84ca622efc3d7f9084b1fe916051cb8f31df9400f11391db1947f99c386996"
+    },
+    {
+      "engine": "firefox",
+      "browserVersion": "153.0",
+      "passed": true,
+      "tests": 58,
+      "executions": 224,
+      "sourceInputsUnchanged": true,
+      "manifestUnchanged": true,
+      "fixtureFilesUnchanged": true,
+      "receiptFile": "browser-results-firefox.json",
+      "receiptSha256": "e84f29475ed8728c2b675116c829f77f6ad60021fd435b58dee70b84fbf3e50b"
+    },
+    {
+      "engine": "webkit",
+      "browserVersion": "26.5",
+      "passed": true,
+      "tests": 58,
+      "executions": 224,
+      "sourceInputsUnchanged": true,
+      "manifestUnchanged": true,
+      "fixtureFilesUnchanged": true,
+      "receiptFile": "browser-results-webkit.json",
+      "receiptSha256": "a42cceccdb2128ecc70e87ddcba1895af7265359cdb16bf214d78c4721b50c08"
+    }
+  ],
+  "archive": {
+    "file": "inline-generated-wasm-a14ee688.tar.gz",
+    "bytes": 2569760,
+    "sha256": "1f670ad38d444a6a373a634ac33d38c6f3cd84531fe1ab6dd1a68f9f9359c2af"
+  }
+}

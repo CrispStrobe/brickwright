@@ -1,0 +1,49 @@
+{
+  "summary": {
+    "referenceExecutions": 16,
+    "sanitizedCompiledExecutions": 16,
+    "allocationComparisons": 8,
+    "allStable": true
+  },
+  "head": "a14ee6880e332ab426ef3a2a0141031d4fd13a35",
+  "compilerInputs": [
+    {
+      "path": "src/compiler/index.mjs",
+      "sha256": "0a36aae2d7331d182007de3a3a358539a7f638fca8a690df4ce3a47bb534f79e"
+    },
+    {
+      "path": "src/compiler/compact.mjs",
+      "sha256": "206fb915f67205e235fef51a84e24e83713144781e48f4fd974bdadafa1304e9"
+    },
+    {
+      "path": "src/compiler/runtime.mjs",
+      "sha256": "62e6dc0578ef64a30bae9c96e6ac092f9ee6569339bcef4a015a49d0f402400e"
+    }
+  ],
+  "files": [
+    {
+      "path": "probe.mjs",
+      "sha256": "743cad8112292db67480db1e82a5203f91003e7d7e0866214747754c6aa088fc"
+    },
+    {
+      "path": "reference-anchors.json",
+      "sha256": "e28b06cd43fb75a3747aa9ec2947ee05650f87badd6a9da5d81293f567b32e59"
+    },
+    {
+      "path": "results.json",
+      "sha256": "8afde591eaed31c81241bcb1bb0804b796dcaa90665b0e49cef5f78958533840"
+    },
+    {
+      "path": "probe.log",
+      "sha256": "32f0ab6dc74597d1c197c33921a86f564f801aff38e911e38a4141c203f04c60"
+    },
+    {
+      "path": "lsan-host-probe.c",
+      "sha256": "3c6e3a3c9f0dd1a7dcf14bceadc1d134ec392d8f1597e5a8490e1a4f55cabc61"
+    },
+    {
+      "path": "lsan-host-probe.stderr",
+      "sha256": "999611800209acf30cece6aeb91a733e6cf9edae7fbfffb0d059915d59f2c185"
+    }
+  ]
+}

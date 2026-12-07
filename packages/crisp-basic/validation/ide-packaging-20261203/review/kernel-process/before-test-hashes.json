@@ -1,0 +1,12 @@
+{
+  "note": "Before behavioral repair; only the parser test seam was exported. Final regression test bytes are already present.",
+  "inputs": {
+    "scripts/ide-process-lifecycle.mjs": "c8b708fb22080818c83f0d5b97022dece78fcbc94637a10841981980705e393e",
+    "tests/ide-process-lifecycle.test.mjs": "dd27a98247eb4f56214452c9d53cdec3655875681de56c61336011be3f7a2a8f"
+  },
+  "tests": {
+    "passed": 6,
+    "failed": 1,
+    "skipped": 0
+  }
+}

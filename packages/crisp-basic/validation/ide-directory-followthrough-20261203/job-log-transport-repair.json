@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "originalFailure": {
+    "run": 47137231666,
+    "job": 144362570723,
+    "exactCLIRefusals": 26,
+    "checkoutEvidenceFailures": 26
+  },
+  "repairCommit": "f8083be4aa1e553586c64198490aa3b71aa2be72",
+  "scope": "Capture both child streams; retry the exact newer-gh immutable job-log read refusal once with --allow-escape-sequences; preserve bytes and all qualification/parser checks",
+  "tests": {
+    "autoMergePolicyPassed": 83,
+    "completeWorkflowSuitePassed": 114,
+    "newTransportCases": 7,
+    "outerProcessOutputBytes": 0
+  },
+  "actualCLIExecuted": "2.46.0; rejects the new flag, establishing need for conditional use",
+  "limitation": "Newer CLI source and guarded-response behavior were validated; no newer gh binary was executed locally",
+  "primarySources": [
+    "https://github.com/cli/cli/blob/v2.97.0/pkg/cmd/api/api.go",
+    "https://github.com/cli/cli/blob/v2.106.0/pkg/cmd/api/api.go",
+    "https://github.com/cli/cli/blob/v2.106.0/pkg/iostreams/content.go",
+    "https://github.com/cli/cli/blob/v2.106.0/pkg/iostreams/content_test.go",
+    "https://github.com/cli/cli/blob/v2.106.0/internal/ghcmd/cmd.go"
+  ],
+  "independentReview": "No blocking issues; root independently inspected the patch and reran all 114 workflow tests."
+}

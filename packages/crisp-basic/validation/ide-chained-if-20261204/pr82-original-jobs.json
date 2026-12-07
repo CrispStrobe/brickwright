@@ -1,0 +1,251 @@
+{
+  "head": "21ad006c261c2dfd4a4d471d1f448421d87252b2",
+  "base": "7d4e5a5e2db456eb9a9e294c439541b0afc4c173",
+  "merge": "2de4b6aa99db3882efc1c3f4bd5fba768d08765e",
+  "policyBlob": "27236640b62acc76441520f783006794b71037f9",
+  "jobs": [
+    {
+      "id": 144806070340,
+      "name": "compact",
+      "conclusion": "success",
+      "checkout": "2de4b6aa99db3882efc1c3f4bd5fba768d08765e",
+      "bytes": 2758000,
+      "sha256": "d74d84105eaaab768979157a49ceae230610ea47924a26929c785c7cadb78ec2",
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/actions/jobs/144806070340"
+    },
+    {
+      "id": 144806069080,
+      "name": "linux-arm64 on cortex-a53",
+      "conclusion": "success",
+      "checkout": "2de4b6aa99db3882efc1c3f4bd5fba768d08765e",
+      "bytes": 1196265,
+      "sha256": "728a47a0e336ca2b86dfa65a753328b273b2d72c65ec8f0ceff037c8b00f9aa6",
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/actions/jobs/144806069080"
+    },
+    {
+      "id": 144806069468,
+      "name": "linux-armv7 on cortex-a7",
+      "conclusion": "success",
+      "checkout": "2de4b6aa99db3882efc1c3f4bd5fba768d08765e",
+      "bytes": 1192978,
+      "sha256": "174d6bfcec8dc04317677f674dd24073aacccac4fd777935672ca7aad721c2f4",
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/actions/jobs/144806069468"
+    },
+    {
+      "id": 144806069907,
+      "name": "Windows x64 builds and executes WebAssembly",
+      "conclusion": "success",
+      "checkout": "2de4b6aa99db3882efc1c3f4bd5fba768d08765e",
+      "bytes": 156000,
+      "sha256": "38b5597ded348d29bd137d10368a4c8165dc8b0cbf8cbc2669224f021191e72a",
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/actions/jobs/144806069907"
+    },
+    {
+      "id": 144806070308,
+      "name": "Full native SDL windows-arm64",
+      "conclusion": "success",
+      "checkout": "2de4b6aa99db3882efc1c3f4bd5fba768d08765e",
+      "bytes": 145514,
+      "sha256": "badd685bdb01084ff8005d40c671b4b99e60b447d367b2daab57214c8bdeb41f",
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/actions/jobs/144806070308"
+    },
+    {
+      "id": 144806070667,
+      "name": "Full native SDL windows-x64",
+      "conclusion": "success",
+      "checkout": "2de4b6aa99db3882efc1c3f4bd5fba768d08765e",
+      "bytes": 140412,
+      "sha256": "2b737819ea3124354927412cf1f60cdeef15f285f628267dc42bf01ee92e7906",
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/actions/jobs/144806070667"
+    },
+    {
+      "id": 144806070679,
+      "name": "Full SDL single offline HTML page",
+      "conclusion": "success",
+      "checkout": "2de4b6aa99db3882efc1c3f4bd5fba768d08765e",
+      "bytes": 245770,
+      "sha256": "fc9249942537190dd58c9c6f66935ae4435ef774d0341d52a3390de4f9073a8b",
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/actions/jobs/144806070679"
+    },
+    {
+      "id": 144806070689,
+      "name": "Full native SDL macos-arm64",
+      "conclusion": "success",
+      "checkout": "2de4b6aa99db3882efc1c3f4bd5fba768d08765e",
+      "bytes": 168741,
+      "sha256": "baed80a9d46d535ecc8070ef42d6c8268589f8641e65bda64206fb5fdfe56f51",
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/actions/jobs/144806070689"
+    },
+    {
+      "id": 144806070807,
+      "name": "Full SDL linux-arm64",
+      "conclusion": "success",
+      "checkout": "2de4b6aa99db3882efc1c3f4bd5fba768d08765e",
+      "bytes": 116041,
+      "sha256": "2bfccc4290584023d90b6539ee7c72367e6ecce2bededf3a62c7d21604488687",
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/actions/jobs/144806070807"
+    },
+    {
+      "id": 144806070888,
+      "name": "Full SDL linux-x64",
+      "conclusion": "success",
+      "checkout": "2de4b6aa99db3882efc1c3f4bd5fba768d08765e",
+      "bytes": 210240,
+      "sha256": "ddf62fd5aea0d3a5b59eb918b3b77eb187ce4f7f33260c6ad2c2a89b9e118c76",
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/actions/jobs/144806070888"
+    },
+    {
+      "id": 144806070893,
+      "name": "Full native SDL macos-x64",
+      "conclusion": "success",
+      "checkout": "2de4b6aa99db3882efc1c3f4bd5fba768d08765e",
+      "bytes": 175993,
+      "sha256": "1ad34363edf9361c131e557025061bbb692e06addf154ce7316781645b4201ae",
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/actions/jobs/144806070893"
+    },
+    {
+      "id": 144806070955,
+      "name": "Full SDL ARMv7 CPU execution",
+      "conclusion": "success",
+      "checkout": "2de4b6aa99db3882efc1c3f4bd5fba768d08765e",
+      "bytes": 178600,
+      "sha256": "c584bad7c6bff90f7bd555d340599f76600d1eb9a3b5f0c1744eae98d7a01d0f",
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/actions/jobs/144806070955"
+    },
+    {
+      "id": 144806074936,
+      "name": "wasm",
+      "conclusion": "success",
+      "checkout": "2de4b6aa99db3882efc1c3f4bd5fba768d08765e",
+      "bytes": 1035185,
+      "sha256": "8d144db28b4d5fce163542cff905e8f0b3d1a62cbeccb8ae5195afb588f15f15",
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/actions/jobs/144806074936"
+    },
+    {
+      "id": 144806075200,
+      "name": "source",
+      "conclusion": "success",
+      "checkout": "2de4b6aa99db3882efc1c3f4bd5fba768d08765e",
+      "bytes": 428196,
+      "sha256": "7cb966667e68340639b82a1672e2bf0c1e04fbcb78c56458df422169fbcba790",
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/actions/jobs/144806075200"
+    },
+    {
+      "id": 144806075228,
+      "name": "imported-history",
+      "conclusion": "success",
+      "checkout": "2de4b6aa99db3882efc1c3f4bd5fba768d08765e",
+      "bytes": 34921,
+      "sha256": "316e48b215f8bf2f4a14331888d4283c295c140d0d019d232f253113fe0353a2",
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/actions/jobs/144806075228"
+    },
+    {
+      "id": 144806075257,
+      "name": "Native x64",
+      "conclusion": "success",
+      "checkout": "2de4b6aa99db3882efc1c3f4bd5fba768d08765e",
+      "bytes": 2332729,
+      "sha256": "e13d5b17610f6658375dd41cca38df7bb9dba5a7dadc35b04699733efa842d04",
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/actions/jobs/144806075257"
+    },
+    {
+      "id": 144806075414,
+      "name": "Native arm64",
+      "conclusion": "success",
+      "checkout": "2de4b6aa99db3882efc1c3f4bd5fba768d08765e",
+      "bytes": 2336086,
+      "sha256": "a0288862b0afe0d63f959f20fc158225ab0f5db6c68ecbfa565476164314f4cc",
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/actions/jobs/144806075414"
+    },
+    {
+      "id": 144806075901,
+      "name": "board-targets",
+      "conclusion": "success",
+      "checkout": "2de4b6aa99db3882efc1c3f4bd5fba768d08765e",
+      "bytes": 13607,
+      "sha256": "204936176b2a740b1254736adcb675cfe41d4f60a1e4be6700139c36dafcc637",
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/actions/jobs/144806075901"
+    },
+    {
+      "id": 144820344011,
+      "name": "Native compiled C on macOS x64",
+      "conclusion": "success",
+      "checkout": "2de4b6aa99db3882efc1c3f4bd5fba768d08765e",
+      "bytes": 1839839,
+      "sha256": "bf8dc01cd86c2643efc40c96d430535cc64ab718e8cddb3009ea96ec1ba55ca1",
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/actions/jobs/144820344011"
+    },
+    {
+      "id": 144820344042,
+      "name": "Portable CLI windows-11-arm",
+      "conclusion": "success",
+      "checkout": "2de4b6aa99db3882efc1c3f4bd5fba768d08765e",
+      "bytes": 69813,
+      "sha256": "229f4c36a088295a8ac915c68bdb543deaf84bb95dac327f8e7207c006f90bd1",
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/actions/jobs/144820344042"
+    },
+    {
+      "id": 144820344065,
+      "name": "Portable CLI macos-15",
+      "conclusion": "success",
+      "checkout": "2de4b6aa99db3882efc1c3f4bd5fba768d08765e",
+      "bytes": 69174,
+      "sha256": "915c511265ff91565676633c19e985a92f877223a76566d18fbb86ad602cc0f2",
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/actions/jobs/144820344065"
+    },
+    {
+      "id": 144820344070,
+      "name": "Native compiled C on macOS arm64",
+      "conclusion": "success",
+      "checkout": "2de4b6aa99db3882efc1c3f4bd5fba768d08765e",
+      "bytes": 1841411,
+      "sha256": "53c91a4464d828465d2972595a7ae052a29990d7a03b837da3e9796802c3ffb7",
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/actions/jobs/144820344070"
+    },
+    {
+      "id": 144820344124,
+      "name": "Portable CLI ubuntu-24.04-arm",
+      "conclusion": "success",
+      "checkout": "2de4b6aa99db3882efc1c3f4bd5fba768d08765e",
+      "bytes": 69742,
+      "sha256": "01c469990a2cebd542d2a5abdba344a5863ca594c66a6ae397c62005b11011fb",
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/actions/jobs/144820344124"
+    },
+    {
+      "id": 144820344127,
+      "name": "Portable CLI windows-2025",
+      "conclusion": "success",
+      "checkout": "2de4b6aa99db3882efc1c3f4bd5fba768d08765e",
+      "bytes": 69789,
+      "sha256": "dc8736445724fee37d7b8b2f0e6bf827f9dc8d313239b71316f3a4c1d61784a5",
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/actions/jobs/144820344127"
+    },
+    {
+      "id": 144820344136,
+      "name": "Portable CLI macos-15-intel",
+      "conclusion": "success",
+      "checkout": "2de4b6aa99db3882efc1c3f4bd5fba768d08765e",
+      "bytes": 70210,
+      "sha256": "1a2f5c412b5c0cb37a2c5fa50eb9bfba33878d211c5f3556cab69cd0902bf0a3",
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/actions/jobs/144820344136"
+    },
+    {
+      "id": 144820344000,
+      "name": "Native compiled C on Windows ARM64",
+      "conclusion": "failure",
+      "checkout": "2de4b6aa99db3882efc1c3f4bd5fba768d08765e",
+      "bytes": 532597,
+      "sha256": "28d6c277794e11c94c183ad18a6e2501539f85b0c943480a2f994c03604282e8",
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/actions/jobs/144820344000"
+    },
+    {
+      "id": 144820344033,
+      "name": "Native compiled C on Windows x64",
+      "conclusion": "failure",
+      "checkout": "2de4b6aa99db3882efc1c3f4bd5fba768d08765e",
+      "bytes": 529417,
+      "sha256": "003ced9c795f282ad60d05c8126ad7a8a8768af7505c4a3879a6c392f521cea4",
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/actions/jobs/144820344033"
+    }
+  ]
+}

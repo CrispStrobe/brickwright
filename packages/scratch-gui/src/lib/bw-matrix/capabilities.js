@@ -211,6 +211,7 @@ export const DEVICE_GROUP_CORE = Object.freeze({
     'STM32 (ARM)': 'arm',
     'ESP8266': 'esp8266',
     '6502': 'w65c02',
+    'KIM-1': 'kim1',
     'Z80': 'z80',
     'ZX Spectrum': 'z80',
     'RISC-V': 'riscv32',
@@ -226,6 +227,9 @@ export const DEVICES = Object.freeze([
     }),
     dev(PDP11_DEVICE, PDP11_LABEL, 'PDP-11', 'pdp11-v7', {
         programmable: false, pickerEmulator: 'simh-pdp11', sim: [eng('simh-pdp11', ['out'])], silicon: []
+    }),
+    dev('kim1', 'KIM-1', 'KIM-1', 'kim1', {
+        programmable: false, pickerCompile: false, sim: [], silicon: []
     }),
     ...STC_IDS.map(id => dev(id, id.toUpperCase(), 'STC12 (8051)', '8051', {
         pickerCompile: true,
@@ -698,7 +702,9 @@ export const CELLS = Object.freeze({
             }),
             lowered: [ESP_C]
         },
-        basic: {native: no('no-port', 'no permissively licensed BASIC for the ESP8266 without the SDK found'), lowered: [ESP_C]},
+        basic: {native: shipped('bin', 'CrispBASIC + open ESP8266 runtime', 'hosted', {
+            note: 'requires the configured ESP8266 BASIC compiler endpoint'
+        }), lowered: [ESP_C]},
         asm: {
             native: open('bin', 'xtensa-lx106-elf-as', 'hosted', null, {note: 'no LX106 assembler route in the ASM tab yet'}),
             lowered: []
@@ -735,6 +741,7 @@ export const CELLS = Object.freeze({
             }
         ])),
         c: {native: shipped('bin', 'SDCC · Spectrum ROM', 'hosted'), lowered: []},
+        basic: {native: shipped('bin', 'CrispBASIC + SDCC · Spectrum ROM', 'hosted'), lowered: []},
         asm: {native: shipped('bin', 'sdasz80 · Spectrum ROM', 'hosted'), lowered: []}
     },
     w65c02: {
@@ -872,7 +879,7 @@ export const CELLS = Object.freeze({
             }),
             lowered: [TS]
         },
-        basic: {native: no('no-port', 'no permissively licensed BASIC for the SAMD51 found'), lowered: [TS]},
+        basic: {native: no('no-port', 'no on-board BASIC interpreter; compiled PyBadge support is listed under compiler routes'), lowered: [TS]},
         asm: {
             native: open('uf2', 'arm-none-eabi-as', 'hosted', null, {note: 'silicon only; no emulator'}),
             lowered: []

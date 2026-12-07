@@ -1,0 +1,185 @@
+[
+  {
+    "source": "DIM a{0&,1%}\nPRINT a.0&.5\n",
+    "reference": {
+      "status": "completed",
+      "output": "         0       0.5\r\n"
+    },
+    "candidate": {
+      "status": "refused",
+      "error": "main.bas:2:9: a nested structure member cannot have a scalar type suffix",
+      "code": "syntax"
+    }
+  },
+  {
+    "source": "DIM a{0$,1%}\nPRINT a.0$.5\n",
+    "reference": {
+      "status": "completed",
+      "output": "       0.5\r\n"
+    },
+    "candidate": {
+      "status": "refused",
+      "error": "main.bas:2:9: a nested structure member cannot have a scalar type suffix",
+      "code": "syntax"
+    }
+  },
+  {
+    "source": "DIM a{0%(1)}\nPRINT a.0%(0).5\n",
+    "reference": {
+      "status": "completed",
+      "output": "         0       0.5\r\n"
+    },
+    "candidate": {
+      "status": "accepted",
+      "main": [
+        "dim",
+        "print"
+      ]
+    }
+  },
+  {
+    "source": "DIM a{0E}\na.0E=7:PRINT a.0E+2\n",
+    "reference": {
+      "status": "completed",
+      "output": "         9\r\n"
+    },
+    "candidate": {
+      "status": "accepted",
+      "main": [
+        "dim",
+        "assign",
+        "print"
+      ]
+    }
+  },
+  {
+    "source": "DIM a{0INSTR}\na.0INSTR=7:PRINT a.0INSTR\n",
+    "reference": {
+      "status": "completed",
+      "output": "         7\r\n"
+    },
+    "candidate": {
+      "status": "accepted",
+      "main": [
+        "dim",
+        "assign",
+        "print"
+      ]
+    }
+  },
+  {
+    "source": "DIM a{0INSTR (1)}\nPRINT a.0INSTR(1)\n",
+    "reference": {
+      "status": "error",
+      "error": {
+        "kind": "basic",
+        "code": 16,
+        "message": "Syntax error",
+        "basicLine": 1,
+        "line": 1,
+        "filename": "main.bas"
+      },
+      "output": ""
+    },
+    "candidate": {
+      "status": "refused",
+      "error": "main.bas:2:9: expected a structure member name after .",
+      "code": "syntax"
+    }
+  },
+  {
+    "source": "DIM a{0%,1$}\nREAD a.0%,a.1$\nDATA 7,\"v\"\nPRINT ;a.0%;\":\";a.1$\n",
+    "reference": {
+      "status": "completed",
+      "output": "7:v\r\n"
+    },
+    "candidate": {
+      "status": "accepted",
+      "main": [
+        "dim",
+        "read",
+        "noop",
+        "print"
+      ]
+    }
+  },
+  {
+    "source": "DIM a{0(1E2)}\nPRINT a.0(99)\n",
+    "reference": {
+      "status": "completed",
+      "output": "         0\r\n"
+    },
+    "candidate": {
+      "status": "accepted",
+      "main": [
+        "dim",
+        "print"
+      ]
+    }
+  },
+  {
+    "source": "DIM a{0 (1)}\na.0 (1)=7:PRINT a.0 (1)\n",
+    "reference": {
+      "status": "error",
+      "error": {
+        "kind": "basic",
+        "code": 16,
+        "message": "Syntax error",
+        "basicLine": 1,
+        "line": 1,
+        "filename": "main.bas"
+      },
+      "output": ""
+    },
+    "candidate": {
+      "status": "accepted",
+      "main": [
+        "dim",
+        "assign",
+        "print"
+      ]
+    }
+  },
+  {
+    "source": "DIM a{0%}\na.0%=1:PRINT .5\n",
+    "reference": {
+      "status": "completed",
+      "output": "       0.5\r\n"
+    },
+    "candidate": {
+      "status": "accepted",
+      "main": [
+        "dim",
+        "assign",
+        "print"
+      ]
+    }
+  },
+  {
+    "source": "DIM a{0%}\na.0%=1:PRINT a.0% .5\n",
+    "reference": {
+      "status": "completed",
+      "output": "         1       0.5\r\n"
+    },
+    "candidate": {
+      "status": "accepted",
+      "main": [
+        "dim",
+        "assign",
+        "print"
+      ]
+    }
+  },
+  {
+    "source": "DIM a{0%}\na.0%=1:PRINT a.0% . 5\n",
+    "reference": {
+      "status": "completed",
+      "output": "         1         0         5\r\n"
+    },
+    "candidate": {
+      "status": "refused",
+      "error": "main.bas:2:16: a nested structure member cannot have a scalar type suffix",
+      "code": "syntax"
+    }
+  }
+]

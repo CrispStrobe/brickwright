@@ -1,0 +1,546 @@
+{
+ "host": {
+  "platform": "darwin",
+  "arch": "arm64"
+ },
+ "results": [
+  {
+   "id": "initial",
+   "compare": true,
+   "source": "PRINT HIMEM-PAGE\n",
+   "exitCode": 0,
+   "output": "  33554432\n"
+  },
+  {
+   "id": "sdlide-line-17",
+   "compare": true,
+   "source": "HIMEM = PAGE + &1000000\nPRINT HIMEM-PAGE\n",
+   "exitCode": 0,
+   "output": "  16777216\n"
+  },
+  {
+   "id": "sdlide-line-17-compact",
+   "compare": true,
+   "source": "HIMEM=PAGE+&1000000:PRINT HIMEM-PAGE\n",
+   "exitCode": 0,
+   "output": "  16777216\n"
+  },
+  {
+   "id": "align--5",
+   "compare": true,
+   "source": "HIMEM = PAGE + &1000000 + (-5)\nPRINT HIMEM-PAGE\n",
+   "exitCode": 0,
+   "output": "  16777208\n"
+  },
+  {
+   "id": "align--4",
+   "compare": true,
+   "source": "HIMEM = PAGE + &1000000 + (-4)\nPRINT HIMEM-PAGE\n",
+   "exitCode": 0,
+   "output": "  16777212\n"
+  },
+  {
+   "id": "align--3",
+   "compare": true,
+   "source": "HIMEM = PAGE + &1000000 + (-3)\nPRINT HIMEM-PAGE\n",
+   "exitCode": 0,
+   "output": "  16777212\n"
+  },
+  {
+   "id": "align--2",
+   "compare": true,
+   "source": "HIMEM = PAGE + &1000000 + (-2)\nPRINT HIMEM-PAGE\n",
+   "exitCode": 0,
+   "output": "  16777212\n"
+  },
+  {
+   "id": "align--1",
+   "compare": true,
+   "source": "HIMEM = PAGE + &1000000 + (-1)\nPRINT HIMEM-PAGE\n",
+   "exitCode": 0,
+   "output": "  16777212\n"
+  },
+  {
+   "id": "align-0",
+   "compare": true,
+   "source": "HIMEM = PAGE + &1000000 + (0)\nPRINT HIMEM-PAGE\n",
+   "exitCode": 0,
+   "output": "  16777216\n"
+  },
+  {
+   "id": "align-1",
+   "compare": true,
+   "source": "HIMEM = PAGE + &1000000 + (1)\nPRINT HIMEM-PAGE\n",
+   "exitCode": 0,
+   "output": "  16777216\n"
+  },
+  {
+   "id": "align-2",
+   "compare": true,
+   "source": "HIMEM = PAGE + &1000000 + (2)\nPRINT HIMEM-PAGE\n",
+   "exitCode": 0,
+   "output": "  16777216\n"
+  },
+  {
+   "id": "align-3",
+   "compare": true,
+   "source": "HIMEM = PAGE + &1000000 + (3)\nPRINT HIMEM-PAGE\n",
+   "exitCode": 0,
+   "output": "  16777216\n"
+  },
+  {
+   "id": "align-4",
+   "compare": true,
+   "source": "HIMEM = PAGE + &1000000 + (4)\nPRINT HIMEM-PAGE\n",
+   "exitCode": 0,
+   "output": "  16777220\n"
+  },
+  {
+   "id": "align-5",
+   "compare": true,
+   "source": "HIMEM = PAGE + &1000000 + (5)\nPRINT HIMEM-PAGE\n",
+   "exitCode": 0,
+   "output": "  16777220\n"
+  },
+  {
+   "id": "align-6",
+   "compare": true,
+   "source": "HIMEM = PAGE + &1000000 + (6)\nPRINT HIMEM-PAGE\n",
+   "exitCode": 0,
+   "output": "  16777220\n"
+  },
+  {
+   "id": "align-7",
+   "compare": true,
+   "source": "HIMEM = PAGE + &1000000 + (7)\nPRINT HIMEM-PAGE\n",
+   "exitCode": 0,
+   "output": "  16777220\n"
+  },
+  {
+   "id": "raise-above-default",
+   "compare": true,
+   "source": "HIMEM = PAGE + &3000000\nPRINT HIMEM-PAGE\n",
+   "exitCode": 0,
+   "output": "  50331648\n"
+  },
+  {
+   "id": "lower-raise-lower",
+   "compare": true,
+   "source": "HIMEM = PAGE + &1000000\nPRINT HIMEM-PAGE\nHIMEM = PAGE + &4000000\nPRINT HIMEM-PAGE\nHIMEM = PAGE + &800000\nPRINT HIMEM-PAGE\n",
+   "exitCode": 0,
+   "output": "  16777216\n  67108864\n   8388608\n"
+  },
+  {
+   "id": "self",
+   "compare": true,
+   "source": "HIMEM = HIMEM\nPRINT HIMEM-PAGE\nHIMEM = HIMEM - 4\nPRINT HIMEM-PAGE\nHIMEM = HIMEM + 6\nPRINT HIMEM-PAGE\n",
+   "exitCode": 0,
+   "output": "  33554432\n  33554428\n  33554432\n"
+  },
+  {
+   "id": "upper-crisp-exact",
+   "compare": true,
+   "source": "B = PAGE - &11300\nPRINT (B + &2011300) MOD 4294967296 = 0\nHIMEM = B + &2011300\nPRINT HIMEM - B\n",
+   "exitCode": 0,
+   "output": "         0\n  33624832\n"
+  },
+  {
+   "id": "upper-crisp-align-1",
+   "compare": true,
+   "source": "B = PAGE - &11300\nHIMEM = B + &2011300 + 1\nPRINT HIMEM - B\n",
+   "exitCode": 0,
+   "output": "  33624832\n"
+  },
+  {
+   "id": "upper-crisp-align-2",
+   "compare": true,
+   "source": "B = PAGE - &11300\nHIMEM = B + &2011300 + 2\nPRINT HIMEM - B\n",
+   "exitCode": 0,
+   "output": "  33624832\n"
+  },
+  {
+   "id": "upper-crisp-align-3",
+   "compare": true,
+   "source": "B = PAGE - &11300\nHIMEM = B + &2011300 + 3\nPRINT HIMEM - B\n",
+   "exitCode": 0,
+   "output": "  33624832\n"
+  },
+  {
+   "id": "upper-crisp-below",
+   "compare": true,
+   "source": "B = PAGE - &11300\nHIMEM = B + &2011300 - 4\nPRINT HIMEM - B\n",
+   "exitCode": 0,
+   "output": "  33624828\n"
+  },
+  {
+   "id": "upper-crisp-over",
+   "compare": true,
+   "source": "B = PAGE - &11300\nPRINT \"a\"\nHIMEM = B + &2011300 + 4\nPRINT \"b\"\n",
+   "exitCode": 0,
+   "output": "a\nb\n"
+  },
+  {
+   "id": "upper-console-exact",
+   "compare": true,
+   "source": "B = PAGE - &11300\nPRINT (B + 4294967296) MOD 4294967296 = 0\nHIMEM = B + 4294967296\nPRINT HIMEM - B\n",
+   "exitCode": 0,
+   "output": "        -1\n",
+   "basicError": {
+    "message": "No room",
+    "line": 3
+   }
+  },
+  {
+   "id": "upper-console-align-1",
+   "compare": true,
+   "source": "B = PAGE - &11300\nHIMEM = B + 4294967296 + 1\nPRINT HIMEM - B\n",
+   "exitCode": 0,
+   "output": "",
+   "basicError": {
+    "message": "No room",
+    "line": 2
+   }
+  },
+  {
+   "id": "upper-console-align-2",
+   "compare": true,
+   "source": "B = PAGE - &11300\nHIMEM = B + 4294967296 + 2\nPRINT HIMEM - B\n",
+   "exitCode": 0,
+   "output": "",
+   "basicError": {
+    "message": "No room",
+    "line": 2
+   }
+  },
+  {
+   "id": "upper-console-align-3",
+   "compare": true,
+   "source": "B = PAGE - &11300\nHIMEM = B + 4294967296 + 3\nPRINT HIMEM - B\n",
+   "exitCode": 0,
+   "output": "",
+   "basicError": {
+    "message": "No room",
+    "line": 2
+   }
+  },
+  {
+   "id": "upper-console-below",
+   "compare": true,
+   "source": "B = PAGE - &11300\nHIMEM = B + 4294967296 - 4\nPRINT HIMEM - B\n",
+   "exitCode": 0,
+   "output": "4.29496729E9\n"
+  },
+  {
+   "id": "upper-console-over",
+   "compare": true,
+   "source": "B = PAGE - &11300\nPRINT \"a\"\nHIMEM = B + 4294967296 + 4\nPRINT \"b\"\n",
+   "exitCode": 0,
+   "output": "a\n",
+   "basicError": {
+    "message": "No room",
+    "line": 3
+   }
+  },
+  {
+   "id": "upper-far",
+   "compare": true,
+   "source": "PRINT \"a\"\nHIMEM = 2^62\nPRINT \"b\"\n",
+   "exitCode": 0,
+   "output": "a\n",
+   "basicError": {
+    "message": "No room",
+    "line": 2
+   }
+  },
+  {
+   "id": "lower-far",
+   "compare": true,
+   "source": "PRINT \"a\"\nHIMEM = -2^62\nPRINT \"b\"\n",
+   "exitCode": 0,
+   "output": "a\n",
+   "basicError": {
+    "message": "No room",
+    "line": 2
+   }
+  },
+  {
+   "id": "hex-wraps",
+   "compare": true,
+   "source": "HIMEM = PAGE + &1000000\nPRINT \"a\"\nHIMEM = &FFFFFFFC\nPRINT \"b\"\n",
+   "exitCode": 0,
+   "output": "a\n",
+   "basicError": {
+    "message": "No room",
+    "line": 3
+   }
+  },
+  {
+   "id": "no-room-zero",
+   "compare": true,
+   "source": "B = PAGE - &11300\nPRINT \"a\"\nHIMEM = 0\nPRINT \"b\"\n",
+   "exitCode": 0,
+   "output": "a\n",
+   "basicError": {
+    "message": "No room",
+    "line": 3
+   }
+  },
+  {
+   "id": "no-room-minus-one",
+   "compare": true,
+   "source": "B = PAGE - &11300\nPRINT \"a\"\nHIMEM = -1\nPRINT \"b\"\n",
+   "exitCode": 0,
+   "output": "a\n",
+   "basicError": {
+    "message": "No room",
+    "line": 3
+   }
+  },
+  {
+   "id": "no-room-minus-four",
+   "compare": true,
+   "source": "B = PAGE - &11300\nPRINT \"a\"\nHIMEM = -4\nPRINT \"b\"\n",
+   "exitCode": 0,
+   "output": "a\n",
+   "basicError": {
+    "message": "No room",
+    "line": 3
+   }
+  },
+  {
+   "id": "no-room-true",
+   "compare": true,
+   "source": "B = PAGE - &11300\nPRINT \"a\"\nHIMEM = TRUE\nPRINT \"b\"\n",
+   "exitCode": 0,
+   "output": "a\n",
+   "basicError": {
+    "message": "No room",
+    "line": 3
+   }
+  },
+  {
+   "id": "no-room-false",
+   "compare": true,
+   "source": "B = PAGE - &11300\nPRINT \"a\"\nHIMEM = FALSE\nPRINT \"b\"\n",
+   "exitCode": 0,
+   "output": "a\n",
+   "basicError": {
+    "message": "No room",
+    "line": 3
+   }
+  },
+  {
+   "id": "no-room-page",
+   "compare": true,
+   "source": "B = PAGE - &11300\nPRINT \"a\"\nHIMEM = PAGE\nPRINT \"b\"\n",
+   "exitCode": 0,
+   "output": "a\n",
+   "basicError": {
+    "message": "No room",
+    "line": 3
+   }
+  },
+  {
+   "id": "no-room-page-508",
+   "compare": true,
+   "source": "B = PAGE - &11300\nPRINT \"a\"\nHIMEM = PAGE + 508\nPRINT \"b\"\n",
+   "exitCode": 0,
+   "output": "a\n",
+   "basicError": {
+    "message": "No room",
+    "line": 3
+   }
+  },
+  {
+   "id": "no-room-page-511",
+   "compare": true,
+   "source": "B = PAGE - &11300\nPRINT \"a\"\nHIMEM = PAGE + 511\nPRINT \"b\"\n",
+   "exitCode": 0,
+   "output": "a\n",
+   "basicError": {
+    "message": "No room",
+    "line": 3
+   }
+  },
+  {
+   "id": "no-room-below-base",
+   "compare": true,
+   "source": "B = PAGE - &11300\nPRINT \"a\"\nHIMEM = B - 4\nPRINT \"b\"\n",
+   "exitCode": 0,
+   "output": "a\n",
+   "basicError": {
+    "message": "No room",
+    "line": 3
+   }
+  },
+  {
+   "id": "no-room-base",
+   "compare": true,
+   "source": "B = PAGE - &11300\nPRINT \"a\"\nHIMEM = B\nPRINT \"b\"\n",
+   "exitCode": 0,
+   "output": "a\n",
+   "basicError": {
+    "message": "No room",
+    "line": 3
+   }
+  },
+  {
+   "id": "no-room-not-trappable",
+   "compare": true,
+   "source": "ON ERROR PRINT \"trapped\":END\nHIMEM = 0\nPRINT \"b\"\n",
+   "exitCode": 0,
+   "output": "",
+   "basicError": {
+    "message": "No room",
+    "line": 2
+   }
+  },
+  {
+   "id": "no-room-keeps-old",
+   "compare": true,
+   "source": "HIMEM = PAGE + &1000000\nON ERROR PRINT \"trapped\":END\nHIMEM = 4\nPRINT \"b\"\n",
+   "exitCode": 0,
+   "output": "",
+   "basicError": {
+    "message": "No room",
+    "line": 3
+   }
+  },
+  {
+   "id": "no-room-in-proc",
+   "compare": true,
+   "source": "PROCh(&100000)\nPRINT HIMEM-PAGE\nPROCh(0)\nEND\nDEF PROCh(n)\nLOCAL x\nHIMEM = PAGE + n\nENDPROC\n",
+   "exitCode": 0,
+   "output": "   1048576\n",
+   "basicError": {
+    "message": "No room",
+    "line": 7
+   }
+  },
+  {
+   "id": "real-truncates",
+   "compare": true,
+   "source": "HIMEM = PAGE + 16777216.75\nPRINT HIMEM-PAGE\nHIMEM = PAGE + 16777219.5\nPRINT HIMEM-PAGE\nHIMEM = PAGE + 2^24\nPRINT HIMEM-PAGE\n",
+   "exitCode": 0,
+   "output": "  16777216\n  16777216\n  16777216\n"
+  },
+  {
+   "id": "real-negative",
+   "compare": true,
+   "source": "HIMEM = PAGE + &1000000\nHIMEM = HIMEM - 0.5\nPRINT HIMEM-PAGE\n",
+   "exitCode": 0,
+   "output": "  16777212\n"
+  },
+  {
+   "id": "real-too-big",
+   "compare": true,
+   "source": "ON ERROR PRINT ERR;\" \";REPORT$;\" \";ERL:END\nHIMEM = 1E30\n",
+   "exitCode": 0,
+   "output": "",
+   "basicError": {
+    "message": "No room",
+    "line": 2
+   }
+  },
+  {
+   "id": "string-mismatch",
+   "compare": true,
+   "source": "ON ERROR PRINT ERR;\" \";REPORT$;\" \";ERL:END\nHIMEM = \"x\"\n",
+   "exitCode": 0,
+   "output": "         6 Type mismatch 2\n"
+  },
+  {
+   "id": "string-mismatch-untrapped",
+   "compare": true,
+   "source": "PRINT \"a\"\nHIMEM = \"x\"\n",
+   "exitCode": 0,
+   "output": "a\n",
+   "basicError": {
+    "message": "Type mismatch",
+    "line": 2
+   }
+  },
+  {
+   "id": "side-effect-before-check",
+   "compare": true,
+   "source": "HIMEM = FNs\nEND\nDEF FNs\nPRINT \"s\"\n=0\n",
+   "exitCode": 0,
+   "output": "s\n",
+   "basicError": {
+    "message": "No room",
+    "line": 1
+   }
+  },
+  {
+   "id": "page-stable",
+   "compare": true,
+   "source": "p%% = PAGE\nHIMEM = PAGE + &1000000\nPRINT PAGE - p%%\nHIMEM = PAGE + &3000000\nPRINT PAGE - p%%\n",
+   "exitCode": 0,
+   "output": "         0\n         0\n"
+  },
+  {
+   "id": "if-then-else",
+   "compare": true,
+   "source": "IF 1 THEN HIMEM = PAGE + &100000 ELSE HIMEM = PAGE + &200000\nPRINT HIMEM-PAGE\nIF 0 THEN HIMEM = PAGE + &100000 ELSE HIMEM = PAGE + &200000\nPRINT HIMEM-PAGE\n",
+   "exitCode": 0,
+   "output": "   1048576\n   2097152\n"
+  },
+  {
+   "id": "compare",
+   "compare": true,
+   "source": "x%% = HIMEM\nPRINT x%% > PAGE, HIMEM > PAGE, PAGE < HIMEM, x%% = HIMEM, PAGE = PAGE\n",
+   "exitCode": 0,
+   "output": "        -1        -1        -1        -1        -1\n"
+  },
+  {
+   "id": "compare-sdlide-4702",
+   "compare": true,
+   "source": "HIMEM = PAGE + &1000000\nlink%% = PAGE + 16\nIF link%% < PAGE OR link%% > HIMEM PRINT \"free\" ELSE PRINT \"keep\"\nlink%% = HIMEM + 4\nIF link%% < PAGE OR link%% > HIMEM PRINT \"free\" ELSE PRINT \"keep\"\nlink%% = PAGE - 4\nIF link%% < PAGE OR link%% > HIMEM PRINT \"free\" ELSE PRINT \"keep\"\n",
+   "exitCode": 0,
+   "output": "keep\nfree\nfree\n"
+  },
+  {
+   "id": "int32-difference",
+   "compare": true,
+   "source": "A% = HIMEM - PAGE\nPRINT A%\nPRINT ~(HIMEM-PAGE)\n",
+   "exitCode": 0,
+   "output": "  33554432\n   2000000\n"
+  },
+  {
+   "id": "lowercase-names",
+   "compare": true,
+   "source": "himem = 5\npage = 7\nPRINT himem, page\nPRINT HIMEM-PAGE\n",
+   "exitCode": 0,
+   "output": "         5         7\n  33554432\n"
+  },
+  {
+   "id": "loop",
+   "compare": true,
+   "source": "FOR i% = 1 TO 3\nHIMEM = PAGE + i% * &100000\nPRINT HIMEM-PAGE\nNEXT\n",
+   "exitCode": 0,
+   "output": "   1048576\n   2097152\n   3145728\n"
+  },
+  {
+   "id": "low-request",
+   "compare": false,
+   "source": "PRINT END - PAGE\nHIMEM = PAGE + 512\nPRINT HIMEM-PAGE\nHIMEM = PAGE + &1000\nPRINT HIMEM-PAGE\n",
+   "exitCode": 0,
+   "output": "        64\n",
+   "basicError": {
+    "message": "No room",
+    "line": 2
+   }
+  },
+  {
+   "id": "heap-below-himem",
+   "compare": false,
+   "source": "HIMEM = PAGE + &100000\nDIM big%(400000)\nPRINT \"dim ok\"\n",
+   "exitCode": 0,
+   "output": "",
+   "basicError": {
+    "message": "DIM space",
+    "line": 2
+   }
+  }
+ ]
+}

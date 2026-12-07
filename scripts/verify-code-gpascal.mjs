@@ -49,6 +49,13 @@ try {
     await selectCodeLanguage(page, 'Pascal');
     await page.getByTestId('bw-device-select').selectOption('eater6502');
     await page.getByTestId('bw-pascal-engine').selectOption('gpascal');
+    await page.getByTestId('bw-code-examples-trigger').click();
+    const picker = page.getByTestId('bw-code-examples-picker');
+    await picker.getByRole('button', {name: 'Area of a rectangle', exact: true})
+        .and(picker.getByTitle('pascal-gpascal-rectangle-area', {exact: true})).click();
+    await picker.waitFor({state: 'hidden'});
+    assert.equal(await page.getByTestId('bw-device-select').inputValue(), 'eater6502');
+    assert.equal(await page.getByTestId('bw-pascal-engine').inputValue(), 'gpascal');
     await install(page);
     await run(page, 42);
     await typeIntoEditor(page, sample(9));
@@ -99,7 +106,7 @@ try {
     await reopened.getByTestId('bw-pascal-engine').selectOption('gpascal');
     await run(reopened, 48);
     assert.deepEqual(pageErrors, []);
-    console.log('G-Pascal Code → Controller: 42, green flag 54, failed compile, Stop/reset, recovery 48, reopened SB3 48, dialect switch 48.');
+    console.log('G-Pascal Code → Controller: gallery example 42, green flag 54, failed compile, Stop/reset, recovery 48, reopened SB3 48, dialect switch 48.');
 } finally {
     await browser.close();
 }

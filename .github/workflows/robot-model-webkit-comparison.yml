@@ -1,7 +1,14 @@
 name: Robot model WebKit comparison
 on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/robot-model-webkit-comparison.yml
+      - scripts/qualify-robot-model-webkit.mjs
+      - test/robot-model-webkit-comparison.test.mjs
+      - lanes/2026-10-23-robot-model-webkit-comparison.md
   pull_request:
-    types: [opened, synchronize]
+    types: [opened, synchronize, labeled]
     paths:
       - .github/workflows/robot-model-webkit-comparison.yml
       - scripts/qualify-robot-model-webkit.mjs
@@ -11,15 +18,13 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: ${{ github.workflow }}${{ !(github.ref_type != 'tag' && (github.event_name == 'push' || github.event_name == 'pull_request')) && format('-isolated-{0}', github.run_id) || '' }}-${{ github.ref }}
+  group: ${{ github.workflow }}${{ !(github.ref_type != 'tag' && (github.event_name == 'push' || github.event_name == 'pull_request')) && format('-isolated-{0}', github.run_id) || '' }}-${{ github.ref }}-${{ (github.event.action == 'labeled' || github.event.action == 'unlabeled') && format('label-{0}', github.event.label.name) || 'code' }}
   cancel-in-progress: ${{ github.ref_type != 'tag' && (github.event_name == 'push' || github.event_name == 'pull_request') }}
 
 jobs:
   compare:
     if: >-
-      github.repository_id == '1291854269' &&
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.head.ref == 'lane/robot-model-webkit-instance-clip-20261024'
+      ${{ (github.repository_id == '1291854269' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'lane/robot-model-webkit-instance-clip-20261024') && (github.event_name != 'pull_request' || ((contains(github.event.pull_request.labels.*.name, 'ci:full') || contains(github.event.pull_request.labels.*.name, 'ci:robot-model')) && (github.event.action != 'labeled' || github.event.label.name == 'ci:full' || github.event.label.name == 'ci:robot-model'))) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     container:

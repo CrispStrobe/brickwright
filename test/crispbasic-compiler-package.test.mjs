@@ -108,3 +108,34 @@ test('mutable revisions are refused before fetching or staging', async t => {
     await writeFile(f.options.lockPath, JSON.stringify({...f.lock, commit: 'main'}));
     await assert.rejects(packageCrispBasicCompiler(f.options), /exact 40-hex commit/);
 });
+
+test('the lock must cover each compiler module import before new assets replace the package', async t => {
+    const f = await fixture(t);
+    await packageCrispBasicCompiler(f.options);
+    const entry = 'src/compiler/index.mjs';
+    const extra = 'src/compiler/lowering.mjs';
+    const source = 'import {lower} from "./lowering.mjs";\nexport function compileSource() { return {c: lower}; }\n';
+    const helper = 'export const lower = "split compiler";\n';
+    await writeFile(path.join(f.source, entry), source);
+    await writeFile(path.join(f.source, extra), helper);
+    f.git('add', '.');
+    f.git('commit', '--quiet', '-m', 'Split out a compiler module');
+    f.lock.commit = f.git('rev-parse', 'HEAD');
+    const identity = text => ({bytes: Buffer.byteLength(text), sha256: createHash('sha256').update(text).digest('hex')});
+    f.lock.files[entry] = identity(source);
+    await writeFile(f.options.lockPath, JSON.stringify(f.lock));
+
+    await assert.rejects(packageCrispBasicCompiler(f.options), /imports an unlocked module: src\/compiler\/lowering\.mjs/);
+    const output = path.join(f.options.destination, entry);
+    assert.equal(await readFile(output, 'utf8'), f.contents[entry]);
+
+    f.lock.files[extra] = identity(helper);
+    await writeFile(f.options.lockPath, JSON.stringify(f.lock));
+    await packageCrispBasicCompiler(f.options);
+    assert.equal((await import(pathToFileURL(output).href)).compileSource().c, 'split compiler');
+    await packageCrispBasicCompiler({...f.options, check: true});
+
+    f.lock.files['src/compiler/../../out.mjs'] = identity(helper);
+    await writeFile(f.options.lockPath, JSON.stringify(f.lock));
+    await assert.rejects(packageCrispBasicCompiler(f.options), /unsupported asset path/);
+});

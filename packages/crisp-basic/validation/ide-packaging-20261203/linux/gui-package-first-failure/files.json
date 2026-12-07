@@ -1,0 +1,56 @@
+{
+  "files": [
+    {
+      "path": "report.json",
+      "bytes": 2781,
+      "sha256": "70a0d52c766e34f813c8e7c7d71e36944363583a60e7f0369fa5a463766f055f"
+    },
+    {
+      "path": "original-input.bas.txt",
+      "bytes": 60,
+      "sha256": "a011a17c21c2680dd69b6a16a21a68bf39c3e3c7ebf0cf1776da7e2f3bbbf561",
+      "sourceRelativePath": "original-input.bas",
+      "role": "Interpreter GUI diagnostic source retained as text evidence; not an independent-compiler application fixture"
+    },
+    {
+      "path": "typed-input.bas.txt",
+      "bytes": 83,
+      "sha256": "dc6484bb374cce9eeb53fac4a1c0186d7267c8ce8852168ec778b560fc0bfd55",
+      "sourceRelativePath": "typed-input.bas",
+      "role": "Interpreter GUI diagnostic source retained as text evidence; not an independent-compiler application fixture"
+    },
+    {
+      "path": "expected-saved.bas.txt",
+      "bytes": 120,
+      "sha256": "06f9ceed8df5655487f99f18c40b27a21155c6b25c4beb5d89cc19d58e986f50",
+      "sourceRelativePath": "expected-saved.bas",
+      "role": "Interpreter GUI diagnostic source retained as text evidence; not an independent-compiler application fixture"
+    },
+    {
+      "path": "events.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "interaction.stdout",
+      "bytes": 2652,
+      "sha256": "0983b651d671f17cc7ba727a64c2373c359dc2e72a4719a8954841d1929e99a3"
+    },
+    {
+      "path": "interaction.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "helper-build.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "helper-build.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "screenshots": []
+}

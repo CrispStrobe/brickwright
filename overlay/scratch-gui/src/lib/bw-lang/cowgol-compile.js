@@ -2,7 +2,7 @@ import {remoteToolchainsAllowed} from '../distribution-policy.js';
 import {defaultCowgolLocalCompiler} from '../cowgol-wasm/client.js';
 import {ackWasmExternalEm22Targets, ackWasmExternalEm44Targets} from './ack-packaged-profiles.js';
 import {COWGOL_EM_HEADERS} from '../cowgol-wasm/pipeline.js';
-import {ackArtifactExportRoutes, ackDiskImage, ackRouteFor, compileAck} from './ack.js';
+import {ackArtifactExportRoutes, ackArtifactFormat, ackDiskImage, ackRouteFor, compileAck} from './ack.js';
 export {cowgolDosConfig, cowgolDosVariantForDevice, COWGOL_DOS_VARIANTS} from './cowgol-dos.js';
 export {cowgolDosDiskConfig, prepareCowgolDosDisk, COWGOL_DOS_DISK_VARIANTS} from './cowgol-dos-disk.js';
 
@@ -24,9 +24,11 @@ export const isCowgolEmTarget = target => Object.hasOwn(COWGOL_EM_HEADERS, targe
 const hostedCowgolAvailable = target => Boolean(!isCowgolEmTarget(target) && remoteToolchainsAllowed() &&
     (applicationEndpointFor(target) || COWGOL_COMPILE_ENDPOINT && hostedTargets.has(target)));
 
-export const cowgolCompilerAvailable = target => Boolean(target && (
-    defaultCowgolLocalCompiler()?.supports(target) || hostedCowgolAvailable(target)
-));
+/** Compiler host, independent of the CPU that will execute its output. */
+export const cowgolCompilerLocation = target => !target ? null :
+    defaultCowgolLocalCompiler()?.supports(target) ? 'browser-wasm' :
+        hostedCowgolAvailable(target) ? 'hosted' : null;
+export const cowgolCompilerAvailable = target => cowgolCompilerLocation(target) !== null;
 export const cowgolApplicationAvailable = target => COWGOL_APPLICATION_TARGETS.includes(target) &&
     hostedCowgolAvailable(target);
 const emLinkTargets = {em22: ackWasmExternalEm22Targets, em44: ackWasmExternalEm44Targets};
@@ -40,16 +42,23 @@ export const cowgolEmExportRoute = (target, platform = emExportPlatforms[target]
 
 export const COWGOL_PCXT_PROFILE = 'em22-pc86';
 export const COWGOL_DOS_PROFILE = 'em22-msdos86';
+// The same CP/M machine as the native Z80 and 8080 backends, reached through
+// EM22 and ACK's 8080 code generator instead: a second route to compare.
+export const COWGOL_CPM_EM22_PROFILE = 'em22-cpm';
 
 export const cowgolEm22BootRoutes = () =>
-    [[COWGOL_PCXT_PROFILE, 'pc86'], [COWGOL_DOS_PROFILE, 'msdos86']].flatMap(([profile, platform]) => {
-        const route = ackRouteFor('ack-em22', null, platform);
-        return route ? [{...route, profile}] : [];
-    });
+    [[COWGOL_PCXT_PROFILE, 'pc86'], [COWGOL_DOS_PROFILE, 'msdos86'], [COWGOL_CPM_EM22_PROFILE, 'cpm']]
+        .flatMap(([profile, platform]) => {
+            const route = ackRouteFor('ack-em22', null, platform);
+            return route ? [{...route, profile}] : [];
+        });
 
 export async function linkCowgolEm (artifact, {exportPlatform, ...options} = {}) {
     const {target, bytes} = artifact;
-    const route = exportPlatform ? cowgolEmExportRoute(target, exportPlatform) : ackRouteFor(`ack-${target}`, null, target);
+    // A boot platform without a download export (CP/M) links through its run route.
+    const route = !exportPlatform ? ackRouteFor(`ack-${target}`, null, target) :
+        cowgolEmExportRoute(target, exportPlatform) ||
+        (target === 'em22' ? cowgolEm22BootRoutes().find(boot => boot.platform === exportPlatform) : undefined);
     if (!isCowgolEmTarget(target) || !route || (exportPlatform && route.platform !== exportPlatform)) {
         throw new Error('This Cowgol EM link target is unavailable.');
     }
@@ -58,7 +67,7 @@ export async function linkCowgolEm (artifact, {exportPlatform, ...options} = {})
     return {
         route,
         bytes: route.format === 'img' ? ackDiskImage(image) : image,
-        filename: `program.${exportPlatform ? route.format : 'em'}`
+        filename: `program.${exportPlatform ? ackArtifactFormat(route) : 'em'}`
     };
 }
 
@@ -124,6 +133,7 @@ export const cowgolCompilerLabel = target => ({
     em44: 'EM44 (Controller)',
     [COWGOL_PCXT_PROFILE]: 'PC/XT boot floppy',
     [COWGOL_DOS_PROFILE]: 'DOS 8086',
+    [COWGOL_CPM_EM22_PROFILE]: 'CP/M (8080, via EM22)',
     'z80-cpm': 'CP/M (Z80)',
     'i8080-cpm': 'CP/M (8080)',
     'wasm32-wasi': 'WASI console',
@@ -314,8 +324,12 @@ export const cowgolEaterDetail = bytes => ({
  * remote-toolchain policy allows the hosted service. Targets the local
  * compiler does not serve use the hosted service as before.
  */
+/**
+ * `lines` asks for EM line information (EM targets, offline compiler only). A
+ * compiler without it throws an error with code UNSUPPORTED_OPTION.
+ */
 export async function compileCowgol (code, target, {fetcher = globalThis.fetch, signal,
-    endpoint = hostedEndpointFor(target), local = defaultCowgolLocalCompiler()} = {}) {
+    endpoint = hostedEndpointFor(target), local = defaultCowgolLocalCompiler(), lines = false} = {}) {
     signal?.throwIfAborted();
     const spec = Object.prototype.hasOwnProperty.call(COWGOL_COMPILE_TARGETS, target) ? COWGOL_COMPILE_TARGETS[target] : null;
     const useLocal = Boolean(spec && local && local.supports(target));
@@ -332,7 +346,7 @@ export async function compileCowgol (code, target, {fetcher = globalThis.fetch, 
             '$1include "cowgol.coh"; $2');
     }
     if (new TextEncoder().encode(code).byteLength > 256 * 1024) throw new Error('Cowgol source exceeds 256 KiB.');
-    const request = {language: 'cowgol', code, target, format: spec.format};
+    const request = {language: 'cowgol', code, target, format: spec.format, ...(lines ? {lines: true} : {})};
     let out;
     let route = 'hosted';
     if (useLocal) {
@@ -365,6 +379,7 @@ export async function compileCowgol (code, target, {fetcher = globalThis.fetch, 
     if (!out?.success) {
         const error = new Error(out?.error || 'Cowgol compilation failed.');
         error.log = out?.log || '';
+        if (out?.unsupported && out?.stage === 'options') error.code = 'UNSUPPORTED_OPTION';
         throw error;
     }
     const artifact = await validateCowgolReply(out, target, spec);

@@ -1,11 +1,38 @@
 # ACK EM and shared toolchain roadmap
 
 Status: implementation in progress, 2026-12-03. The compact EM44 pilot from
-#73 is preserved with the current compiler repairs in #74. Its presence does
-not complete EM03 qualification or add a rich EM runtime, an EM debugger,
-EM22, browser stages or a 64-bit machine model.
+#73 is preserved with the compiler repairs in #74. #77 has since merged as
+`8f705a6630ce8d3eb77e12cefaecfeae9452aefa`, adding its separately qualified
+compact EM22 route. The catalog at that revision had 36 targets, including 15 compact
+routes. This does not add a rich EM runtime, an EM debugger, browser stages or
+a 64-bit machine model, or complete the broader EM03/EM04 acceptance work.
 
-The latest inspected main is
+The [IDE work plan](../PLAN.md#ide-workflows-and-hosts) tracks the remaining
+host and editor work. [PR #79](https://github.com/CrispStrobe/crispbasic/pull/79) preserved the
+held [#78](https://github.com/CrispStrobe/crispbasic/pull/78) source and the
+main revision that merged #77. It retained the merged #74 and #76 histories and #78's
+byte-preserving launch/resource stage.
+That continuation added verified native IDE packages, the original entry identity,
+resource lifetime, macOS code/data layout and relocated Linux editing-lifecycle
+evidence. Each candidate retains its own current-source/current-main gate;
+complete per-platform GUI and versioned packages remain Priority 19 delivery.
+#78's 26 successful jobs qualified its historical base; after main advanced,
+the trusted policy correctly withheld integration. The composition selects
+both compiler and compact tiers for a fresh 27-job gate. EM22 retains #77's
+target/provider contract; no additional EM or 64-bit support is inferred from
+the IDE work.
+
+The next independent compiler slice is
+[PR #80](https://github.com/CrispStrobe/crispbasic/pull/80), based on the actual
+#79 merge. It implements numeric structure member values with retained native
+and WASM counterexamples and explicit unsupported boundaries. The
+[IDE compiler roadmap](ide-compiler-roadmap.md) separates the remaining layout,
+SYS/ABI, dynamic source, launch and event work. Its unchanged 74-route audit
+still emits no C: SDLIDE now first refuses a continued IF at 1866:67, while
+TouchIDE retains the continued ON refusal at 397:64. The compiler/compact gate
+must qualify the new head; this work does not extend the compact EM contract.
+
+The earlier desktop-roadmap intake recorded main
 [`929b813348cb180917da95a5babfbf533310119c`](https://github.com/CrispStrobe/crispbasic/commit/929b813348cb180917da95a5babfbf533310119c),
 the merge of [#73](https://github.com/CrispStrobe/crispbasic/pull/73), preserving
 the earlier #67 implementation baseline. This documentation follow-up starts
@@ -65,7 +92,7 @@ and C99/compact language contracts without explicit qualification.
    histories; a candidate is not completed current-base qualification.
    Agree EM01, SC01 and receipt fields first.
 2. **P1: complete EM03 and desktop delivery in parallel.** Close the remaining
-   compact EM44 corpus, provider, source-map and package gates. Deliver the
+   EM44 provider authentication and package relocation gates. Deliver the
    already implemented C99 and SDL routes on the six desktop cells below
    through SC04/SC05/SC07. Desktop C99 distribution does not wait for ACK's
    future native 64-bit backends. Run the independent SC03/SC07 anchors.
@@ -119,8 +146,9 @@ The recorded #67 desktop executions cover its exact merged tree, and the
 candidate evidence until the complete integration gate passes. At this intake
 there is no published GitHub Release, and `package.json` remains private at
 `0.1.0-dev.8`. Expiring CI artifacts are useful evidence, not durable releases.
-The [active plan](../PLAN.md#active-intake-and-next-work) owns the dated source
-snapshot; [platform support](../PLATFORM-SUPPORT.md) owns route boundaries.
+The [desktop release plan](../PLAN.md#desktop-packages-and-release) lists the
+remaining delivery gates. [Platform support](../PLATFORM-SUPPORT.md) records
+the supported routes.
 
 - [ ] **SC04/SC05/SC07 — release maintainers:** publish immutable, versioned
       packages for all six cells. Separate the BASIC frontend/SDK, selected
@@ -232,9 +260,10 @@ existing compact language contract. Priority: P1, followed by EM22 at P2.**
   runtime in `src/compiler/compact.mjs`. Add an explicit EM target/driver and
   neutral byte-console adapter rather than relabel a CP/M or DOS image.
 - First use EM44, with its declared word/pointer/long widths and selected ACK
-  C implementation. The preserved `em44` pilot now exports readable EM and
-  links/runs it with the pinned ACK tools. Broader corpus, provider, packaging
-  and complete hosted qualification remain required by the checklist below.
+  C implementation. The repository corpus runs through the pinned ACK tools.
+  The Linux x86-64 package verifies the driver, helpers, runtime and runner
+  after relocation. Qualify each additional host and the published release
+  separately. [Linux x86-64 package receipt](../validation/em44-package-20261205/em44.json)
 - Deliver separately identified stages: generated C; textual or compact EM
   object as defined by EM01; linked executable image; actual runner result.
   An emitted `.e` file does not establish a runnable package.
@@ -252,19 +281,34 @@ existing compact language contract. Priority: P1, followed by EM22 at P2.**
 
 ### Completion and negative controls
 
-- [ ] Real ACK C, assembler and linker produce authenticated EM44 artifacts;
-      the full supported ACK runner executes the unchanged compact corpus.
-- [ ] Exact stdout/stderr/exit results agree with independent anchors and the
+- [x] On Linux x86-64, verify the packaged ACK C driver, assembler, linker
+      and runtime against the installation manifest. Execute the corpus on the
+      packaged interpreter and reproduce each linked image from its exported EM.
+- [x] Exact stdout/stderr/exit results for the default repository corpus and
+      its boundary fixtures agree with independent anchors and the
       existing host-C compact implementation. Include signed minima,
       multiplication/division boundaries, shift counts, descending loops,
       repeated DIM, invalid indices, GOSUB exhaustion, NUL/high bytes and CRLF.
 - [ ] Unsupported source forms fail before publishing an output. A failed
       build, wrong provider, truncated image, unresolved symbol or incompatible
       word/pointer profile leaves the previous output intact.
-- [ ] The receipt distinguishes emission, linking and execution and binds
+- [x] The local EM44 receipt distinguishes emission, linking and execution and binds
       the actual source, toolchain, runtime libraries and runner identities.
-- [ ] EM22 repeats those gates with independent capacity, stack and
-      cross-model refusals; EM44 success alone cannot close this checkbox.
+- [x] EM22 independently replays the repository and boundary programs on the
+      installed ACK tools. The capacity, stack, cross-model and failed-rebuild
+      controls run against actual EM22 images. [EM22 receipt](../validation/em22-corpus-20261205/em22.json) · [Boundary tests](../tests/compiler-em22.test.mjs)
+- [ ] Qualify the Linux x86-64 EM22 provider with the hosted corpus and failure
+      controls. Stage with `node scripts/package-ack-em22.mjs "$ACK_EM_ROOT" /absolute/staging/em22`,
+      relocate the directory, then run `node scripts/package-ack-em22.mjs --verify /absolute/relocated/em22`.
+      Compile with `crispbasic compile program.bas --target em22 --ack-em-package /absolute/relocated/em22 --output program.em`;
+      execute the image with the package's `lib/ack/em_int`. Keep `em22-package.json`
+      with the package, and retain the exact receipt from `CRISPBASIC_EM22_REPORT`.
+      The verifier shares the EM44 host-tool inventory but requires the EM22
+      descriptor, runtime archives and manifest model. A different model, missing
+      or altered helper, or extra header must be rejected before invoking ACK.
+      [Package failure tests](../tests/compiler-em44-package.test.mjs) · [Live corpus](../tests/compiler-em22-corpus.test.mjs).
+      The manifest checks integrity, not a publisher signature; release distribution
+      and further hosts remain separate.
 - [ ] Any compact-EMVM route is separately admitted against its actual opcode,
       integer, float, monitor-call and memory support. Full `em_int`
       qualification does not qualify the compact VM.
@@ -524,12 +568,25 @@ CrispBASIC build/runtime maintainers. Priority: P0 inventory, P2 replacement.**
 **Source debugger and stepper protocol — joint suppliers; CrispBASIC owns its
 hooks, Brickwright owns the Code-tab UI. Priority: P2 onwards.**
 
+The [native C99 session](debug-protocol.md#session-api-and-state) implements
+cooperative pause at statement hooks, including during step-over and step-out.
+Brickwright can consume the returned physical line, BASIC line and call depth.
+At a stop its native controller can read an ordinary array's inclusive bounds
+by name, fetch one cell by literal subscripts or request a bounded page with
+an explicit continuation cursor. It can also read one direct scalar structure
+field by name, including members of a local binding or procedure parameter.
+The session and CLI tests
+exercise exact values and dynamic binding changes in both native numeric profiles.
+The [WASI worker](debug-protocol.md#compiled-wasi-debugger) supports statement
+stepping, scalar inspection, cancellation and restart. Editor adoption and
+the EM and interpreter transports remain open.
+
 - [ ] Build on the implemented POSIX native C99 debugger and preserve its
       physical/BASIC line selection, step/next/out, scalar inspection,
       cancellation and unchanged non-debug output.
 - [ ] Agree versioned source locations, stop reasons, call/frame identity,
-      exact values and capability discovery; add EM, WASM and interpreter
-      adapters separately. Define arrays/structures, pause/reset and combined
+      exact values and capability discovery. Extend WASI with breakpoint support
+      and qualify the EM and interpreter adapters separately. Define arrays/structures, pause/reset and combined
       graphics/debug transport explicitly rather than infer them from run/stop.
 - [ ] Exercise scoped errors, recursion, cancelled inspection, malformed
       packets, byte strings and integers above 2^53. Verify the actual editor

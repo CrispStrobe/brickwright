@@ -1,0 +1,55 @@
+{
+  "host": "linux-x64",
+  "upstream": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+  "fixture": "restSortlibSource in tests/compiler-ide-rest-cases.mjs",
+  "sourceSha256": "edc44ebc95b24d07846d87e6dce54c02016cafb56ec73c419cd077f7bb7c118c",
+  "lockedSortlibSha256": "e45ca1d66650025559ad24be27d1f4191d4bdaff4bfe51ae4a67a8fccb7bb7e5",
+  "sdlInterpreterSha256": "e45ea3e0ba8ea00c03f8b5c1bebc4dffbb9ae0c355bc3ff230c9e752c9ca2851",
+  "interpreterCommand": "SDL_VIDEODRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIODRIVER=dummy CRISP_BASIC_VDU_STDOUT=1 CRISP_BASIC_SDL_RUNTIME_PACK=<staged SDL runtime> node scripts/run-sdl-native.mjs <fixture.bas>",
+  "unmodifiedSDL": {
+    "exitCode": 0,
+    "stdoutLatin1": "one\r\n         0         0        48\r\ntwo\r\n|6\r\nÈ|5\r\nApple|2\r\napple|3\r\nb|4\r\npea|7\r\npear|1\r\n         6         5         7         4         3         2         1\r\n",
+    "stdoutSha256": "5c1253a5f7a74a6a4f53fb6378ec6097dddc3053bb1906676947a9a9a9ae28ac"
+  },
+  "headlessWithFirstRecordHeadroom": {
+    "prefix": "HIMEM=HIMEM-&10000 : ",
+    "exitCode": 0,
+    "stdoutSha256": "5c1253a5f7a74a6a4f53fb6378ec6097dddc3053bb1906676947a9a9a9ae28ac"
+  },
+  "compiledGenericCall": {
+    "exitCode": 1,
+    "stdoutLatin1": "one\r\n         0         0        48\r\ntwo\r\n",
+    "stderrPattern": "BASIC line 9: unsupported-memory-access: CALL executes the machine code at its address (address &…)"
+  },
+  "compiledExplicitTableCalls": {
+    "exitCode": 0,
+    "stdoutSha256": "5c1253a5f7a74a6a4f53fb6378ec6097dddc3053bb1906676947a9a9a9ae28ac",
+    "adaptation": "Both CALL sites reference the bounded routines while the original initializers still execute."
+  },
+  "compiledExplicitTableInitializers": {
+    "adaptation": "FN_sortinit(0,0) / FN_sortinit(1,0) replaced by @fn%(14) / @fn%(15); both CALL sites unchanged.",
+    "exitCode": 0,
+    "stdoutSha256": "48facadd2e860a2e9eceb7acc86633f9ad801dfaa584ecf128bc8dc3560687eb",
+    "onlyTranscriptDifference": "Both address comparisons now print -1."
+  },
+  "additionalNativeChecks": {
+    "armv7": {
+      "reference": "Pinned Linux BBCSDL on QEMU Cortex-A7, with 64 KiB of headroom on the first record.",
+      "upstream": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+      "referenceStdoutSha256": "0404eb740c97cc12cb6321c8a9e98c38536ce648eb25d35ba10af5deab75dd61",
+      "genericCompiledRefusal": "BASIC line 0, unsupported-memory-access: the inline assembler is compiled for AArch64 and x86-64 hosts only",
+      "compiledTableInitializersStdoutSha256": "bfe0bf2e3099eef8ae2f549a747c9edae08c22bd1c4bdf54173ada093e359666"
+    },
+    "arm64": {
+      "reference": "Pinned Linux BBCSDL on QEMU Cortex-A53, with 64 KiB of headroom on the first record.",
+      "upstream": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+      "referenceStdoutSha256": "bfe0bf2e3099eef8ae2f549a747c9edae08c22bd1c4bdf54173ada093e359666",
+      "originalCompiledStdoutSha256": "bfe0bf2e3099eef8ae2f549a747c9edae08c22bd1c4bdf54173ada093e359666"
+    }
+  },
+  "unmodifiedRepairedHeadless": {
+    "executableSha256": "dd07e9c5bdd12c4dd4bb1f441ed39aaf7db692edcb378badcb1ce85e61a034d2",
+    "exitCode": 0,
+    "stdoutSha256": "5c1253a5f7a74a6a4f53fb6378ec6097dddc3053bb1906676947a9a9a9ae28ac"
+  }
+}

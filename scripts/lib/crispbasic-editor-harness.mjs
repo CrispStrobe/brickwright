@@ -25,6 +25,7 @@ export function extractCrispBasicEditorMethods(sourceText) {
         ['    disposeCodeRun () {', '    submitCodeInput (event, expectedInput = this.state.codeInput) {'],
         ['    closePicoBasicHardware = error => {', '    async sendPicoBasicToHardware (profile) {'],
         ['    invalidateArcadeReport () {', '    beginArcadeReport () {'],
+        ['    ideEditorIdentity () {', '    captureCodeIdeEditor = '],
         ['    setHighlightedLine (n) {', '    /** Toggle maximize:']
     ].map(([start, end]) => extract(sourceText, start, end)).join('\n');
 }
@@ -60,8 +61,7 @@ export function createCrispBasicEditorHarness(sourceText) {
         '                {this.state.codeRunLabel ? (');
     const output = [terminal, diagnostic, textOutput].join('\n');
     const browserBasic = extract(sourceText, '        const basicInBrowser = ', '\n');
-    const microbitBasic = extract(sourceText, '        const basicMicrobitSource = ', '\n');
-    const basicRunBindings = extract(sourceText, '        const basicRunProfile = ', '        const basicMicrobitSource = ');
+    const basicRunBindings = extract(sourceText, '        const basicRunProfile = ', '        const picoBasicHardware = ');
     const guestBasicProfile = extract(sourceText, '        const guestBasic = ', '\n');
     const basicVduVisibility = extract(sourceText, '        const showBasicVdu = ', '        const codeInput = ');
     return `
@@ -69,15 +69,30 @@ import React from 'react';
 import {createRoot} from 'react-dom/client';
 import {createCrispBasicRunner} from '/adapter.js';
 import {prepareCompiledBasic, basicCompilerTarget, crispBasicAvrAvailable, crispBasicCpmAvailable,
-    crispBasicConsoleRoute} from '/test-gui/lib/crispbasic-compiler.js';
+    crispBasicConsoleRoute, crispBasicSpectrumProfile, CRISPBASIC_SPECTRUM_TARGET,
+    CRISPBASIC_RISCV_PROFILE, crispBasicSourceTargets} from '/test-gui/lib/crispbasic-compiler.js';
+import {pybadgeBasicRunAvailable, PYBADGE_BASIC_PROFILE} from '/test-gui/lib/bw-debug/pybadge-compile.js';
+import {CALLIOPE_BASIC_PROFILE, CALLIOPE_BASIC_RUN_ACTION, calliopeBasicRunAvailable}
+    from '/test-gui/lib/bw-debug/calliope-basic-firmware.js';
+import {KIM1_BASIC_PROFILE, KIM1_BASIC_RUN_ACTION, kim1BasicRunAvailable}
+    from '/test-gui/lib/bw-machines/kim1-basic.js';
+import {AVR_BASIC_RUN_ACTION, avrBasicRunAvailable}
+    from '/test-gui/lib/bw-debug/avr-basic-firmware.js';
+import {ESP8266_BASIC_PROFILE, ESP8266_BASIC_RUN_ACTION, esp8266BasicRunAvailable}
+    from '/test-gui/lib/bw-debug/esp8266-basic-firmware.js';
+import {microbitBasicFirmwareAvailable, microbitBasicRunAvailable, MICROBIT_BASIC_SOURCE_PROFILE,
+    MICROBIT_BASIC_FIRMWARE_ACTION, MICROBIT_BASIC_RUN_ACTION}
+    from '/test-gui/lib/bw-debug/microbit-basic-firmware.js';
+import {remoteToolchainsAllowed} from '/test-gui/lib/distribution-policy.js';
 import {ACK_SOURCE_LANGUAGES} from '/test-gui/lib/bw-lang/ack.js';
 import {recordDiagnostic} from '/test-gui/lib/bw-diagnostic-log.js';
 import {Icon} from '/test/toolbar/sim-lab-toolbar.js';
 import VduTerminal from '/terminal.js';
-import {basicProfileFor, basicProfilesFor, basicProfileChoices, basicProfileName, hiddenCodeDrafts, standaloneBasicDrafts}
+import {basicProfileFor, basicProfilesFor, basicProfileChoices, basicProfileName, hiddenCodeDrafts, standaloneBasicDrafts,
+    retroCodeTarget}
     from '/test-gui/lib/bw-matrix/code-languages.js';
 import {createCodeDocument, editCodeDocument, selectCodeDocumentLanguage, addCodeProjection,
-    restoreCodeDocumentState, codeTargetFromSource, OWNED_CONSOLE_EXECUTION}
+    restoreCodeDocumentState, codeTargetFromSource, OWNED_CONSOLE_EXECUTION, resolveCodeTarget}
     from '/test-gui/lib/code-source-document.js';
 import {validateCrispBasicPseudocode} from '/test-gui/lib/sb3-creator-crispbasic-mode.js';
 // This focused shell has no CAD pane. Its full-editor counterpart qualifies CAD.
@@ -99,14 +114,16 @@ export default class CrispBasicEditorHarness extends React.Component {
             buffers: {...Object.fromEntries(Object.keys(LANG_LABEL).map(language => [language, ''])),
                 basic: props.source || 'PRINT "CrispBASIC"\\n'},
             output: '', basicRawOutput: '', basicIsBbc: false, running: false,
-            crispBasicActive: false, basicResetting: false, highlightedLine: null
+            crispBasicActive: false, basicResetting: false, ideHighlightedLine: null, ideHighlightIdentity: null
         };
-        this._cmEditor = {setHighlightedLine: line => this.setState({highlightedLine: line})};
     }
     componentDidMount() {
         this._unmounted = false;
         window.crispBasicEditor = this;
         this.props.onReady?.(this);
+    }
+    get highlightedLine() {
+        return this.state.ideHighlightIdentity === this.ideEditorIdentity() ? this.state.ideHighlightedLine : null;
     }
     get L() { return L10N[this.props.locale === 'de' ? 'de' : 'en']; }
     basicProfileLabel(id) { return basicProfileName(id); }
@@ -119,10 +136,10 @@ ${methods}
         ${guestBasicProfile}
         const codeDevice = this.codeDevice();
 ${browserBasic}
-${microbitBasic}
 ${basicVduVisibility}
         const basicProfile = this.selectedBasicProfile();
         const compilerActionDisabled = this.state.busy || this.state.running || !this.activeCode().trim();
+        const retroTarget = retroCodeTarget(codeDevice);
 ${basicRunBindings}
         return <main>
             <h1>CrispBASIC editor integration qualification</h1>
@@ -131,7 +148,7 @@ ${basicRunBindings}
                 rows={10} cols={72} spellCheck={false} />
             <div>${controls}${circuitControls}</div>
             <output data-testid="bw-crispbasic-status">{this.state.status}</output>
-            <output data-testid="bw-crispbasic-highlight">{this.state.highlightedLine}</output>
+            <output data-testid="bw-crispbasic-highlight">{this.highlightedLine}</output>
             <p>{this.L.basicCrispScope}</p>
             ${output}
         </main>;

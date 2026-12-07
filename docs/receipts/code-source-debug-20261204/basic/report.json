@@ -1,0 +1,190 @@
+{
+  "url": "http://127.0.0.1:<ephemeral>/",
+  "browser": "151.0.7922.34",
+  "checks": [
+    {
+      "name": "compiled BBC BASIC (C89) is a selectable profile on the STC89C52RC",
+      "passed": true,
+      "detail": [
+        [
+          "crispbasic",
+          "CrispBASIC (in app)",
+          false
+        ],
+        [
+          "bbc-c89",
+          "BBC BASIC (compiled C89)",
+          false
+        ],
+        [
+          "ack-basic",
+          "ACK BASIC",
+          true
+        ],
+        [
+          "bbc",
+          "BBC BASIC (Z80)",
+          true
+        ],
+        [
+          "ms",
+          "6502 BASIC",
+          true
+        ],
+        [
+          "i8086",
+          "8086 BASIC (native)",
+          true
+        ],
+        [
+          "i8086-dos",
+          "8086 BASIC (MS-DOS 2.0)",
+          true
+        ],
+        [
+          "i8086-ubasic",
+          "uBASIC (DOS)",
+          true
+        ],
+        [
+          "gwbasic-dos",
+          "GW-BASIC (FreeDOS XT)",
+          true
+        ],
+        [
+          "pico-bbcbasic",
+          "PicoBB BBC BASIC",
+          true
+        ],
+        [
+          "pico-piccolo",
+          "PiccoloBASIC",
+          true
+        ],
+        [
+          "pico-stefan",
+          "Stefan\u2019s BASIC",
+          true
+        ],
+        [
+          "pico-crispbasic",
+          "CrispBASIC (PicoBB)",
+          true
+        ],
+        [
+          "crispbasic-sdl",
+          "CrispBASIC \u00b7 SDL (Controller)",
+          true
+        ],
+        [
+          "crispbasic-em44",
+          "CrispBASIC \u00b7 EM44 (Controller)",
+          true
+        ],
+        [
+          "crispbasic-em22",
+          "CrispBASIC \u00b7 EM22 (Controller)",
+          true
+        ],
+        [
+          "crispbasic-pc86",
+          "CrispBASIC \u00b7 PC/XT boot floppy (Controller)",
+          true
+        ],
+        [
+          "crispbasic-msdos86",
+          "CrispBASIC \u00b7 DOS 8086 (Controller)",
+          true
+        ],
+        [
+          "__all_profiles__",
+          "Allow other machines",
+          false
+        ]
+      ]
+    },
+    {
+      "name": "the compiled profile offers Build C and emulate",
+      "passed": true,
+      "detail": [
+        [
+          "bw-basic-compiled-run",
+          "Build C and emulate"
+        ]
+      ]
+    },
+    {
+      "name": "F9 places a breakpoint on the BASIC PRINT line",
+      "passed": true
+    },
+    {
+      "name": "the breakpoint stops the STC89 before PRINT T% runs",
+      "passed": true,
+      "detail": {
+        "text": " \u00b7 Ln 4 \u00b7 breakpoint",
+        "lines": [
+          "  PRINT T%"
+        ]
+      }
+    },
+    {
+      "name": "the gutter shows the BASIC breakpoint bound in the image",
+      "passed": true
+    },
+    {
+      "name": "source steps follow the FOR loop on BASIC lines",
+      "passed": true,
+      "detail": [
+        5,
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "name": "the serial terminal shows exactly the first two loop values",
+      "passed": true,
+      "detail": "1 3"
+    },
+    {
+      "name": "the BASIC journey makes no hosted compiler request",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "name": "the large-model supplement came through the opt-in download path",
+      "passed": true,
+      "detail": [
+        "cc1.js",
+        "cc1.wasm",
+        "sdcc.js",
+        "sdcc.wasm",
+        "sdas8051.js",
+        "sdas8051.wasm",
+        "sdld.js",
+        "sdld.wasm",
+        "runtime.json",
+        "runtime-large.json"
+      ]
+    },
+    {
+      "name": "the production GUI has no uncaught JavaScript error",
+      "passed": true,
+      "detail": []
+    }
+  ],
+  "pageErrors": [],
+  "hosted": [],
+  "toolchainServed": [
+    "cc1.js",
+    "cc1.wasm",
+    "sdcc.js",
+    "sdcc.wasm",
+    "sdas8051.js",
+    "sdas8051.wasm",
+    "sdld.js",
+    "sdld.wasm",
+    "runtime.json",
+    "runtime-large.json"
+  ]
+}

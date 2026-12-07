@@ -1,0 +1,23 @@
+▶ locked IDE package refuses corrupted staging without replacing an existing output
+  ✔ nonboolean executable flag "yes" (5.133156ms)
+  ✔ nonboolean executable flag 1 (4.581163ms)
+  ✔ nonboolean executable flag "false" (3.788531ms)
+  ✔ nonboolean executable flag 0 (3.650926ms)
+  ✔ nonboolean executable flag null (3.86873ms)
+  ✔ missing locked editor inventory entry (5.880855ms)
+  ✔ extra unqualified inventory entry (5.823087ms)
+  ✔ altered editor bytes (25.02797ms)
+  ✔ altered locked resource manifest (3.375736ms)
+  ✔ missing editor file (16.990133ms)
+  ✔ editor replaced by a link to identical bytes (22.082534ms)
+✔ locked IDE package refuses corrupted staging without replacing an existing output (498.829137ms)
+✔ macOS x64 generic runtime resources cannot shadow its entry or application namespace (36.529872ms)
+✔ macOS arm64 generic runtime resources cannot shadow its entry or application namespace (16.174038ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 671.954463

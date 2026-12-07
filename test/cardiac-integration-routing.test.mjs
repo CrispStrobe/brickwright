@@ -3,9 +3,11 @@
 // scheduling. These checks do not replace the real engine/browser fixture.
 import {test} from 'node:test';
 import {ControllerPanel} from 'bw-board/controller.js';
-import {addCardiacFace, isCardiacFace} from '../overlay/scratch-gui/src/lib/controller-machine-faces.js';
+import {addCardiacFace, isCardiacFace, isSerialFace, isChip8Face, isMicrotronicFace, isMicrotronicFaceBound, isKim1FaceVisible, isAceKimFaceVisible, isCp1Face, isChip8FaceVisible, addChip8Face} from
+    '../overlay/scratch-gui/src/lib/controller-machine-faces.js';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {confirmTrainerDraftReplacement} from '../overlay/scratch-gui/src/lib/trainer-draft-replacement.js';
 import * as CardiacProject from '../overlay/scratch-gui/src/lib/cardiac-project.js';
 import {circuitGalleryExample, normalizeDeviceId} from '../overlay/scratch-gui/src/lib/example-bench.js';
 import {getCircuitProjectGeneration} from '../overlay/scratch-gui/src/lib/circuit-autosave-record.js';
@@ -34,7 +36,8 @@ const nightLight = {id: 'test-cardiac-night-light', files: {
 const image = {parts: [{id: 'new-cardiac', kind: 'cardiac', params: {}}], wires: []};
 const listing = 'ORG 01\nINP 80\nOUT 80\nHRS\n';
 
-function routingFixture ({deferState = false, circuitFailure = false, initialCircuit = {parts: [], wires: []}, beforeFetch} = {}) {
+function routingFixture ({deferState = false, circuitFailure = false, initialCircuit = {parts: [], wires: []}, beforeFetch,
+    confirmAsync = async () => true} = {}) {
     const values = new Map();
     const events = [];
     const scheduled = [];
@@ -64,9 +67,11 @@ function routingFixture ({deferState = false, circuitFailure = false, initialCir
     const fields = ['_onCardiacCodeSelection', '_onCp1CodeSelection'].map(field);
     const host = new Function('window', 'localStorage', 'fetch', 'CustomEvent', ...Object.keys(CardiacProject),
         'circuitGalleryExample', 'normalizeDeviceId', 'confirmAsync', 'navigator', 'isCardiacFace', 'serializeControllerPanel',
+        'confirmTrainerDraftReplacement',
         `return new class {${methods.join('\n')}\n${fields.join('\n')}};`)(
         browser, localStorage, fetch, Event, ...Object.values(CardiacProject),
-        circuitGalleryExample, normalizeDeviceId, async () => true, {language: 'en'}, isCardiacFace, panel => panel.toJSON());
+        circuitGalleryExample, normalizeDeviceId, confirmAsync, {language: 'en'}, isCardiacFace, panel => panel.toJSON(),
+        confirmTrainerDraftReplacement);
     host.state = {circuitData: initialCircuit, debugDock: 'top'};
     host.props = {vm: {runtime: {bwDeviceCore: 'avr'}}};
     host.setState = (patch, callback) => {
@@ -141,6 +146,41 @@ test('a failed circuit fetch cannot replace the previous CARDIAC draft', async (
     assert.equal(fixture.browser.__bwMachineExtracted, undefined);
 });
 
+test('declining a different CARDIAC deck preserves the draft and Controller', async () => {
+    const prompts = [];
+    const {host, values, events} = routingFixture({confirmAsync: async prompt => {
+        prompts.push(prompt);
+        return false;
+    }});
+    host.announceMachineChange = () => assert.fail('declined example retired the previous Controller');
+    const previous = JSON.stringify(createCardiacWorkspace(listing, '009'));
+    values.set(CARDIAC_WORKSPACE_KEY, previous);
+    assert.deepEqual(await host.loadCardiacExample(nightLight), {ok: false, cancelled: true});
+    assert.equal(values.get(CARDIAC_WORKSPACE_KEY), previous);
+    assert.deepEqual(events, []);
+    assert.equal(host.state.loadingExample, null);
+    assert.equal(prompts.length, 1);
+});
+
+test('editing a CARDIAC draft after approval prevents the pending circuit replacement', async () => {
+    const fetching = Promise.withResolvers();
+    const release = Promise.withResolvers();
+    const {host, values, events} = routingFixture({beforeFetch: path => {
+        if (path !== 'examples/cardiac/circuit.json') return;
+        fetching.resolve();
+        return release.promise;
+    }});
+    values.set(CARDIAC_WORKSPACE_KEY, JSON.stringify(createCardiacWorkspace('Before approval')));
+    const pending = host.loadCardiacExample(nightLight);
+    await Promise.race([fetching.promise, pending.then(() => assert.fail('the circuit download never started'))]);
+    const edited = JSON.stringify(createCardiacWorkspace('Edited after approval', '008'));
+    values.set(CARDIAC_WORKSPACE_KEY, edited);
+    release.resolve();
+    assert.deepEqual(await pending, {ok: false, cancelled: true});
+    assert.equal(values.get(CARDIAC_WORKSPACE_KEY), edited);
+    assert.deepEqual(events, []);
+});
+
 const currentExample = {id: 'current', files: {circuit: 'current/circuit.json'}};
 
 for (const [file, fails] of [['program.cardiac', false], ['input.deck', true], ['circuit.json', false]]) {
@@ -194,6 +234,20 @@ test('a standalone CARDIAC selection supersedes an older pending circuit load', 
     assert.equal(JSON.parse(values.get(CARDIAC_WORKSPACE_KEY)).source, listing);
 });
 
+test('a confirmed CARDIAC selection cancels a pending Microtronic handoff at admission', async () => {
+    const {host} = routingFixture();
+    const standalone = {...nightLight, files: {...nightLight.files, circuit: undefined}};
+    let cancellations = 0;
+    host._cancelMicrotronicExample = () => { cancellations++; };
+
+    assert.deepEqual(await host.loadCardiacExample(standalone, {canStart: () => false}),
+        {ok: false, cancelled: true});
+    assert.equal(cancellations, 0);
+    const opened = host.loadCardiacExample(standalone);
+    assert.equal(cancellations, 1, 'release the previous board listener before fetching CARDIAC');
+    assert.deepEqual(await opened, {ok: true});
+});
+
 test('a cancelled gallery journey does not install a standalone CARDIAC workspace', async () => {
     let current = true;
     const {host, values, events} = routingFixture({beforeFetch: () => { current = false; }});
@@ -215,22 +269,50 @@ test('choosing another device detaches CARDIAC before device-kind routing runs',
     assert.equal(fixture.events.at(-1).type, 'bw-cardiac-detached');
 });
 
-test('a disconnected CARDIAC face is removed without touching the newer machine or its other widgets', () => {
+test('a disconnected CARDIAC face preserves its layout and leaves the newer machine alone', () => {
     const f = routingFixture();
     const panel = f.host.props.vm.runtime.controllerPanel = new ControllerPanel();
-    addCardiacFace(panel);
+    const face = addCardiacFace(panel);
+    panel.setWidgetLayout(face.name, {x: 118, y: 205, w: 493, h: 362});
     panel.addWidget('Other control', 'button');
+    const saved = structuredClone(panel.toJSON());
+    f.values.set(CARDIAC_WORKSPACE_KEY, JSON.stringify({...createCardiacWorkspace('HRS'), active: true}));
     f.host.props.vm.runtime.bwDeviceCore = 'arm';
     f.browser.__bwMachineExtracted = {kind: 'stm32f0'};
     f.host.state.machineBooted = true;
     f.host.state.debugDock = 'controller';
     f.host._onCardiacCodeSelection({detail: {active: false}});
-    assert.deepEqual(panel.getWidgetNames(), ['Other control']);
+    assert.deepEqual(panel.toJSON(), saved);
     assert.equal(f.host.props.vm.runtime.bwDeviceCore, 'arm');
     assert.equal(f.browser.__bwMachineExtracted.kind, 'stm32f0');
     assert.equal(f.host.state.machineBooted, true);
-    assert.ok(f.events.some(event => event.type === 'bw-controller-changed'));
-    assert.ok(!f.events.some(event => event.type === 'bw-settings-change'));
+    assert.equal(JSON.parse(f.values.get(CARDIAC_WORKSPACE_KEY)).active, false);
+    assert.ok(!f.events.some(event => ['bw-controller-changed', 'bw-settings-change'].includes(event.type)));
+});
+
+test('reactivating CARDIAC reuses the saved face and Run respects its removal', () => {
+    const f = routingFixture();
+    const panel = f.host.props.vm.runtime.controllerPanel = new ControllerPanel();
+    const face = addCardiacFace(panel);
+    const placement = {x: 99, y: 88, w: 400, h: 350};
+    panel.setWidgetLayout(face.name, placement);
+    f.host.showCardiacController = new Function('CIRCUIT_DOCKS', 'addCardiacFace',
+        `return ({${method('showCardiacController')}}).showCardiacController;`)(new Set(['top']), addCardiacFace);
+    f.host.activateCardiac();
+    f.host._onCardiacCodeSelection({detail: {active: false}});
+    f.host.activateCardiac();
+    assert.deepEqual(panel.getWidgetNames(), [face.name]);
+    for (const [key, value] of Object.entries(placement)) assert.equal(panel.getWidget(face.name).layout[key], value);
+
+    panel.removeWidget(face.name);
+    let dock = false;
+    f.host.showControllerDock = () => { dock = true; };
+    const flag = new Function('window', `return new class {${field('_onCardiacRunRequest')}}`)(f.browser);
+    Object.assign(flag, {state: f.host.state, props: f.host.props,
+        showControllerDock: f.host.showControllerDock, showCardiacController: f.host.showCardiacController});
+    flag._onCardiacRunRequest();
+    assert.equal(dock, true);
+    assert.deepEqual(panel.getWidgetNames(), []);
 });
 
 test('opening standalone CARDIAC from a CP1 session restores the real previous core on exit', async () => {
@@ -316,20 +398,46 @@ test('the Controller hides a saved CARDIAC face until its workspace is active ag
         import.meta.url), 'utf8');
     const renderSetup = view.match(/^    render\(\) \{\n(        const panel = this\._getPanel\(\);[\s\S]*?^        const cardiacWidget = widgets\.find\(isCardiacFace\);)/m)?.[1];
     assert.ok(renderSetup, 'read the production Controller render setup');
-    const visibleWidgets = new Function('isCardiacFace',
-        `return function () { ${renderSetup}\n return {widgets, cardiacWidget}; }`)(isCardiacFace);
+    const helpers = {isCardiacFace, isSerialFace, isChip8Face, isMicrotronicFace, isMicrotronicFaceBound, isKim1FaceVisible, isAceKimFaceVisible, isCp1Face, isChip8FaceVisible};
+    const visibleWidgets = new Function(...Object.keys(helpers),
+        `return function () { ${renderSetup}\n return {widgets, cardiacWidget}; }`)(...Object.values(helpers));
 
     const panel = new ControllerPanel();
     const cardiac = addCardiacFace(panel);
     const button = panel.addWidget('Other control', 'button');
     assert.ok(cardiac && button);
     const context = {_getPanel: () => panel, props: {cardiacWidgetSlot: null}};
+    panel.setMode('play');
     const hidden = visibleWidgets.call(context);
     assert.deepEqual(hidden.widgets.map(widget => widget.id), [button.id]);
     assert.equal(hidden.cardiacWidget, undefined);
+    panel.setMode('edit');
+    assert.deepEqual(visibleWidgets.call(context).widgets.map(widget => widget.id), [cardiac.id, button.id]);
+    panel.setMode('play');
 
     context.props.cardiacWidgetSlot = {partId: 'cardiac'};
     const restored = visibleWidgets.call(context);
     assert.deepEqual(restored.widgets.map(widget => widget.id), [cardiac.id, button.id]);
     assert.equal(restored.cardiacWidget.id, cardiac.id);
+});
+
+test('the Controller hides a stopped CHIP-8 face so switching machines leaves no stale panel', () => {
+    const view = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/controller-panel-view.jsx',
+        import.meta.url), 'utf8');
+    const renderSetup = view.match(/^    render\(\) \{\n(        const panel = this\._getPanel\(\);[\s\S]*?^        const cardiacWidget = widgets\.find\(isCardiacFace\);)/m)?.[1];
+    assert.ok(renderSetup, 'read the production Controller render setup');
+    const helpers = {isCardiacFace, isSerialFace, isChip8Face, isMicrotronicFace, isMicrotronicFaceBound, isKim1FaceVisible, isAceKimFaceVisible, isCp1Face, isChip8FaceVisible};
+    const visibleWidgets = new Function(...Object.keys(helpers),
+        `return function () { ${renderSetup}\n return {widgets}; }`)(...Object.values(helpers));
+    const panel = new ControllerPanel();
+    const face = addChip8Face(panel);
+    const button = panel.addWidget('Other control', 'button');
+    const context = {_getPanel: () => panel, props: {chip8Session: null}};
+    panel.setMode('play');
+    assert.deepEqual(visibleWidgets.call(context).widgets.map(widget => widget.id), [button.id]);
+    panel.setMode('edit');
+    assert.deepEqual(visibleWidgets.call(context).widgets.map(widget => widget.id), [face.id, button.id]);
+    panel.setMode('play');
+    context.props.chip8Session = {};
+    assert.deepEqual(visibleWidgets.call(context).widgets.map(widget => widget.id), [face.id, button.id]);
 });

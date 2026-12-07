@@ -143,6 +143,7 @@ const microtronic = [
     ['subroutine', 'Call a subroutine', '140 B06 F10 F00\n06: 510 F07'],
     ['loop', 'Count down through zero', '140 F10 710 E05 C01 F10 F00'],
     ['increment', 'Increment a register twice', '150 510 510 F10 F00'],
+    ['counter', 'Count in binary on the outputs', '100 FE0 510 C01', 'circuit'],
     ['compare-different', 'Display a different result when values differ', '130 940 E05 120 C06 170 F10 F00'],
     ['keypad', 'Read a keypad digit', 'FF0 F10 F00'],
     ['output', 'Set a digital output pattern', '1A0 FE0 F00', 'circuit'],

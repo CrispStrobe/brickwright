@@ -170,6 +170,7 @@ test('Tiny BASIC file operations wait for the guest and cancel when their termin
     const scheduler = new Set();
     const writes = [];
     const saves = [];
+    let exportIsCurrent;
     let returnPrompt = false;
     let startupChecked = false;
     const engine = {
@@ -210,7 +211,10 @@ test('Tiny BASIC file operations wait for the guest and cancel when their termin
         boot: '0200 G',
         bootPrompt: /Tiny BASIC[\s\S]*\r\n>\s*$/,
         textExport: {label: 'Save BASIC', command: 'LIST', ready: /\r\n>\s*$/, notReady: 'Wait for BASIC',
-            save: transcript => { saves.push(kim1TinyBasicListing(transcript)); }}
+            save: (transcript, isCurrent) => {
+                exportIsCurrent = isCurrent;
+                saves.push(kim1TinyBasicListing(transcript));
+            }}
     });
     await assert.rejects(terminal.exportFiles(), /Wait for BASIC/);
     terminal.start();
@@ -226,8 +230,10 @@ test('Tiny BASIC file operations wait for the guest and cancel when their termin
     runTimer();
     await saved;
     assert.deepEqual(saves, ['10 END\n']);
+    assert.equal(exportIsCurrent?.(), true);
     const cancelled = terminal.exportFiles();
     terminal.dispose();
+    assert.equal(exportIsCurrent(), false);
     await assert.rejects(cancelled, {name: 'AbortError'});
     assert.deepEqual(writes, ['0200 G', 'LIST\r', 'LIST\r']);
     assert.equal(scheduler.size, 0);
@@ -276,7 +282,10 @@ test('Tiny BASIC file operations wait for the guest and cancel when their termin
 
 test('the Controller adopts a verified listing only while its original terminal still owns the pane', async () => {
     const source = readFileSync(new URL('../overlay/scratch-gui/src/components/gui/gui.jsx', import.meta.url), 'utf8');
-    const body = scopeAfter(source, 'const startStandaloneTerminal = session =>');
+    // The signature's default parameter holds braces, so match the body from its arrow.
+    const signature = 'const startStandaloneTerminal = (session, {autostart = true} = {}) =>';
+    assert.ok(source.includes(signature));
+    const body = balancedFrom(source, source.indexOf(signature) + signature.length, '{', '}');
     const owned = {current: null};
     const window = new EventTarget();
     let shown;
@@ -286,7 +295,7 @@ test('the Controller adopts a verified listing only while its original terminal 
     };
     const props = {vm: {stopAll () { owned.current?.(); owned.current = null; }}};
     const start = Function('window', 'props', 'ownedControllerSession',
-        `const startStandaloneTerminal = session => ${body}; return startStandaloneTerminal;`)(window, props, owned);
+        `const startStandaloneTerminal = (session, {autostart = true} = {}) => ${body}; return startStandaloneTerminal;`)(window, props, owned);
 
     const opened = new Blob(['10 END']);
     const signal = new AbortController().signal;

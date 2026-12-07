@@ -254,7 +254,7 @@ export const RISCV_CC_ENDPOINT = process.env.BW_RISCV_CC_ENDPOINT || null;
  */
 export async function requestRiscvCBuild ({source, endpoint = RISCV_CC_ENDPOINT,
     fetchImpl = null, route = 'browser', hostedTarget = 'riscv32-gcc',
-    preferHosted = false, signal} = {}) {
+    preferHosted = false, signal, lines = false} = {}) {
     signal?.throwIfAborted();
     // The user CHOOSES the path (a subset that runs with no server, or the full
     // compiler on the service). 'browser' = in-browser shecc.wasm (a C subset,
@@ -289,14 +289,15 @@ export async function requestRiscvCBuild ({source, endpoint = RISCV_CC_ENDPOINT,
         }
     }
     const {compileRiscvC} = await import(/* webpackChunkName: "riscv-compile" */ '../bw-debug/riscv-compile.js');
-    const r = await compileRiscvC({source, endpoint, target: hostedTarget, fetchImpl, signal});
+    // `lines`: ask the service for the image's DWARF line table (source debugging).
+    const r = await compileRiscvC({source, endpoint, target: hostedTarget, fetchImpl, signal, lines});
     if (!r.ok) {
         throw new AsmRouteError(r.reason || 'the RISC-V C compiler refused this program',
             {route: 'hosted', target: hostedTarget,
                 reason: r.code === 'no-compile-service' || r.code === 'service-unreachable'
                     || r.code === 'service-error' || r.code === 'no-fetch' ? 'transport' : 'source'});
     }
-    return riscvImageResult('hosted', r.image, r.log);
+    return {...riscvImageResult('hosted', r.image, r.log), lineTable: r.lines || null};
 }
 
 // The shared riscv image shape both routes return (and assembleLocalRiscv's

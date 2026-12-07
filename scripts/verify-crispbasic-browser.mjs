@@ -58,6 +58,10 @@ before(async () => {
             'process.env.BW_REMOTE_MACHINE_IMAGES_POLICY': 'undefined'
         }
     })).code);
+    const pybadgeCompiler = await readFile(resolve(gui, 'lib/bw-debug/pybadge-compile.js'), 'utf8');
+    dynamic.set('/test-gui/lib/bw-debug/pybadge-compile.js', (await transform(pybadgeCompiler, {
+        format: 'esm', target: 'es2020', define: {'process.env.BW_CRISPBASIC_PYBADGE_ENDPOINT': 'null'}
+    })).code);
     dynamic.set('/test/circuit-fixture.js', await readFile(resolve(root, 'scripts/lib/crispbasic-circuit-fixture.mjs')));
     // Mount the production clock-owner handler against the small host shell.
     // The solver, adapter and ownership event code are real; the surrounding
@@ -119,7 +123,7 @@ after(async () => {
 async function pageFor (t, setup) {
     const page = await browser.newPage();
     const errors = [], requests = [], failedLoads = [], workers = new Set();
-    page.on('pageerror', error => errors.push(error.message));
+    page.on('pageerror', error => errors.push(error.stack || error.message));
     page.on('response', response => {
         if (response.status() >= 400 && response.request().resourceType() === 'script') {
             failedLoads.push(`${response.status()} ${new URL(response.url()).pathname}`);
@@ -200,19 +204,20 @@ test('Compile BASIC loads the locked compiler on demand and retains the authored
 
 test('Compile BASIC exposes a source refusal without replacing the authored listing', {timeout: 15000}, async t => {
     const {page, requests} = await pageFor(t);
-    const source = 'REM physical line one\nPRINT EVAL("1+1")\n';
+    // EVAL compiles since CrispBASIC 69ff5fe; a native call is still refused.
+    const source = 'REM physical line one\nPRINT USR(0)\n';
     await page.getByTestId('bw-crispbasic-source').fill(source);
     await page.getByTestId('bw-basic-compile').click();
     await page.waitForFunction(() => !crispBasicEditor.state.busy && Boolean(crispBasicEditor.state.basicDiagnostic));
     const result = await page.evaluate(() => ({lang: crispBasicEditor.state.lang,
         source: crispBasicEditor.activeCode(), diagnostic: crispBasicEditor.state.basicDiagnostic,
-        highlightedLine: crispBasicEditor.state.highlightedLine, c: crispBasicEditor.state.buffers.c}));
+        highlightedLine: crispBasicEditor.highlightedLine, c: crispBasicEditor.state.buffers.c}));
     assert.equal(result.lang, 'basic');
     assert.equal(result.source, source);
     assert.equal(result.c, '');
     assert.equal(result.diagnostic.line, 2);
     assert.equal(result.highlightedLine, 2);
-    assert.match(result.diagnostic.message, /EVAL/);
+    assert.match(result.diagnostic.message, /native calls/);
     assert.equal(requests.some(url => url.includes('/static/crispbasic/')), false);
 });
 

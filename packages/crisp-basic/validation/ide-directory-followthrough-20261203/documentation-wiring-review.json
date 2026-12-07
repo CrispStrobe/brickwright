@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "scope": "Independent documentation and CI wiring review",
+  "reviewer": "ide_resources",
+  "status": "two findings corrected",
+  "findings": [
+    {
+      "finding": "IDE target variable did not reach build command",
+      "resolution": "README and IDE guide explicitly pass CRISP_BASIC_TARGET to build:sdl:native"
+    },
+    {
+      "finding": "Linux and ARMv7 failure receipts would be skipped after failed tests",
+      "resolution": "Both upload steps now use if: always()"
+    }
+  ],
+  "verified": [
+    "Linux x64/ARM64 target propagation",
+    "ARMv7 QEMU argv propagation",
+    "Upstream acquisition path",
+    "Fixture path budgets",
+    "Desktop does not count skipped stage test as evidence",
+    "Staged original entry name and relative resource layout",
+    "Exact embedded font notices",
+    "Git partial-clone lazy fetch guidance"
+  ],
+  "limits": "Initial file load and second reopen are command-line paths; no file-picker/menu-open claim"
+}

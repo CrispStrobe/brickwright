@@ -44,7 +44,8 @@ function loadElf (memory, program) {
     return {entry, limit: Math.max(...loaded.map(seg => seg.end))};
 }
 
-export async function runLinux68k (program, {maxCycles = 20_000_000, maxOutput = 256 * 1024} = {}) {
+export async function runLinux68k (program, {cpu = 68040, maxCycles = 20_000_000, maxOutput = 256 * 1024} = {}) {
+    if (cpu !== 68000 && cpu !== 68040) throw new Error('Unsupported Linux 68K CPU.');
     if (!Number.isSafeInteger(maxCycles) || maxCycles < 1 || maxCycles > 200_000_000 ||
         !Number.isSafeInteger(maxOutput) || maxOutput < 1 || maxOutput > 1024 * 1024) {
         throw new Error('Invalid 68K runner limits.');
@@ -100,7 +101,8 @@ export async function runLinux68k (program, {maxCycles = 20_000_000, maxOutput =
         }
         return 1;
     }});
-    machine._bw68k_init(1);
+    if (cpu === 68000) machine._bw68k_init_linux_68000();
+    else machine._bw68k_init(1);
     const memory = machine.HEAPU8.subarray(machine._bw68k_ram(), machine._bw68k_ram() + RAM_BYTES);
     const {entry, limit} = loadElf(memory, program);
     heapEnd = heapStart = limit;
@@ -113,6 +115,7 @@ export async function runLinux68k (program, {maxCycles = 20_000_000, maxOutput =
             const words = (machine._bw68k_fpu_fault_words() >>> 0).toString(16).padStart(8, '0');
             throw new Error(`Unsupported 68K floating-point instruction 0x${words.slice(0, 4)} 0x${words.slice(4)} at 0x${pc}.`);
         }
+        if (used === -3) throw new Error('Illegal instruction on the 68000 CPU.');
         if (used < 0) throw new Error('68K CPU accessed unmapped memory.');
         cycles += Math.max(used, 1);
     }

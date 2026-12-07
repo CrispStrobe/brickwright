@@ -1,0 +1,8 @@
+SDLIDE native/native-bbcsdl=1 wasm32-wasi/binary64=801 (linked 328)
+TouchIDE native/native-bbcsdl=0 wasm32-wasi/binary64=327 (linked 20)
+fnusing native/native-bbcsdl=0 wasm32-wasi/binary64=8
+stringlib native/native-bbcsdl=1 wasm32-wasi/binary64=11
+sortlib native/native-bbcsdl=0 wasm32-wasi/binary64=16
+dlglib native/native-bbcsdl=0 wasm32-wasi/binary64=283
+script native/native-bbcsdl=0 wasm32-wasi/binary64=62
+utf8lib native/native-bbcsdl=0 wasm32-wasi/binary64=7

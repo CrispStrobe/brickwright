@@ -60,7 +60,23 @@ step that installs it. Use [the CLI guide](CLI.md) for terminal workflows and
 
 ## Build or run the native app
 
-Prepare the web editor first, then build the Tauri wrapper:
+Stage and verify the in-app CrispBASIC interpreter before packaging a local
+native preview. Use the Emscripten version pinned in
+`packages/crisp-basic/wasm/toolchain.lock.json`.
+
+```sh
+npm run build:crispbasic
+npm run build:gui
+node scripts/verify-crispbasic-production-assets.mjs packages/scratch-gui/build
+```
+
+If Tauri's `frontendDist` points to a different directory, verify that exact
+directory. The PyBadge simulator compiler and the in-app WASM interpreter
+are separate, so a PyBadge firmware smoke test alone cannot check the
+interpreter. Open Code, choose **CrispBASIC (in app)**, and run a `PRINT`
+example in the packaged app.
+
+For native development, prepare the web editor first, then run the Tauri wrapper:
 
 ```sh
 cd apps/tauri

@@ -1,0 +1,67 @@
+{
+  "description": "BBCSDL x64 / WASM observable behavior after a valid targeted RETURN where an older caller or subroutine may remain. No compiler execution in the 48-context inventory. Separate six-case baseline/candidate receipts compile the same programs as both rich C profiles.",
+  "lockedUpstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+  "sourceCombinations": 48,
+  "referenceRuns": 96,
+  "acceptedTargetExpressions": [
+    "literal 500",
+    "variable n%",
+    "function FNline"
+  ],
+  "context": [
+    "PROC ENDPROC",
+    "continued chained ENDPROC",
+    "FN result",
+    "main"
+  ],
+  "modifiers": [
+    "one/two pending GOSUBs",
+    "with/without a global handler"
+  ],
+  "equivalenceComparison": "status, byte output, BASIC error code and BASIC source line (host-native error metadata shape varies)",
+  "outcomes": {
+    "PROC:depth-1": {
+      "compared": 6,
+      "diverged": 6
+    },
+    "PROC:depth-2": {
+      "compared": 6,
+      "diverged": 0
+    },
+    "CHAIN:depth-1": {
+      "compared": 6,
+      "diverged": 6
+    },
+    "CHAIN:depth-2": {
+      "compared": 6,
+      "diverged": 0
+    },
+    "FN:depth-1": {
+      "compared": 6,
+      "diverged": 6
+    },
+    "FN:depth-2": {
+      "compared": 6,
+      "diverged": 0
+    },
+    "MAIN:depth-1": {
+      "compared": 6,
+      "diverged": 0
+    },
+    "MAIN:depth-2": {
+      "compared": 6,
+      "diverged": 6
+    }
+  },
+  "referenceRunsWithIdenticalObservations": 48,
+  "scope": "Only native Linux x64 and interpreter WASM were executed. Both reach the target before returning or raising an error. Both accept ordinary RETURN and retain error ordering for a failing target expression in the separate targeted-return matrix.",
+  "inputs": {
+    "semantics-probes/target-contexts.mjs": "0f227cd72b80875a2b885cdffd6937df47ef7bd4cf0c481b50386572e8b5c8b0",
+    "semantics-probes/target-contexts.json": "fc7d112451c24a728d380adb636ca6d70fb17c3acdd1c1ac09816245d82cf9a7",
+    "semantics-probes/target-profile.mjs": "f522d1ccb6f9675e87d041ba60b6acbb58c759d164e24a88f20cfd9410fc92ce",
+    "semantics-probes/target-profile.json": "5e4d6b3718cfacdf54dd5c7db20cec8c825a777d7642ba5f447811bdf926160c",
+    "crispbasic/.build/crispbasic-native": "64269ac5faf93c9c0b25e5bb35645909eefff5215c96d0d33c0e98853573b99c",
+    "crispbasic/.build/wasm/crispbasic.wasm": "0a6a56cde38da0287d677aaa2f0beddc7c6cd938a5a56b34683b88f6e7e81031",
+    "crispbasic/.build/wasm/crispbasic.mjs": "66bc29cf09a830d0b2731243d3345c4ee10a4030a6c0167ae0581b27cace5f92"
+  }
+}

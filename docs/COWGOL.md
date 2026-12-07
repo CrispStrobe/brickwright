@@ -40,6 +40,25 @@ The CP/M, EM22, and EM44 targets use the packaged compiler by default.
 For a hosted compiler route, set `--endpoint` or `BWLITE_COWGOL_ENDPOINT`.
 The CLI writes the validated artifact only after successful compilation.
 
+## Build firmware for STC89C52RC
+
+Use the [Cowgol STC89 host stages and native ACK SDK](https://github.com/CrispStrobe/cowgol/blob/54163de124a4c96fb514dfb871d4222e04186409/doc/brickwright-8051.md#build-with-the-native-ack-em22-provider).
+Set `cowgol_dir` to the built Cowgol checkout and `native_ack` to the ACK SDK's
+`bin/ack` path. The native driver supplies the STC89 memory layout, board
+runtime and checked Intel HEX output.
+
+```sh
+npm run cli -- cowgol em-build "$cowgol_dir/examples/brickwright/stc89c52rc.cow" \
+  --target stc89c52rc --cowgol-dir "$cowgol_dir" --native-ack "$native_ack" \
+  --out catalog.ihx --emit-em catalog.e
+```
+
+The catalog firmware printed `Cowgol on STC89C52RC`, `1` and `42` over UART,
+followed by exit status zero on the emulator. Its HEX digest matches the
+supplier receipt. A source error preserves the previous HEX and EM outputs.
+Load `catalog.ihx` into an STC89C52RC firmware session to run it. The Code tab
+currently requires its separately configured compiler for authored Cowgol.
+
 ## Refresh the bundled CP/M compiler
 
 The bundled compiler comes from Cowgol revision

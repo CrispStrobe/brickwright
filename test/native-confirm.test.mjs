@@ -297,10 +297,12 @@ const SITES = [
             // The methods and bindings test/code-example-selection-handoff.test.mjs runs chooseCodeExample with.
             const methods = [
                 'async chooseCodeExample (example, selectedMachine, circuitRequest) {',
-                'revealCodeExampleCircuit (language, source, hasBench = false) {',
-                'async loadCatalogExample (ex, deviceOverride, {useAuthoredTarget = false} = {}) {',
+                'revealCodeExampleOutput (language, source, hasBench = false, hasController = false) {',
+                'replaceCatalogExample (example = null) {',
+                'async retireStaleTrainers (machine, isCurrent = () => true) {',
+                'async loadCatalogExample (ex, deviceOverride, {useAuthoredTarget = false, request = this.beginCodeExampleSelection()} = {}) {',
                 'async applyCodeExampleController (example, request) {',
-                'async loadExample (key, {useAuthoredTarget = false} = {}) {',
+                'async loadExample (key, {useAuthoredTarget = false, request = this.beginCodeExampleSelection()} = {}) {',
                 'async restoreMachineSnapshot (snapshot, vm) {',
                 'syncCodeRunRoute () {',
                 'setCodeActionPreference (key, selected) {',

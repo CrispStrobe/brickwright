@@ -226,8 +226,9 @@ test('ACK firmware executes in the exact STC part models', async t => {
     for (const [part, languages] of Object.entries({
         stc12c5a60s2: ['c', 'pascal'],
         stc15f2k60s2: Object.keys(programs),
-        stc15w408as: ['c'],
-        stc89c52rc: ['c']
+        // ACK Pascal is offered on these two parts too (804a1570d).
+        stc15w408as: ['c', 'pascal'],
+        stc89c52rc: ['c', 'pascal']
     })) {
         for (const language of Object.keys(programs)) {
             const route = ackAvailableRoutes(language, part)[0];

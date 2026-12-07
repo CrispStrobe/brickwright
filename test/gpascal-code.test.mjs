@@ -6,6 +6,8 @@ import {createM6502Adapter} from 'bw-board/m6502-adapter.js';
 import {GPASCAL} from 'bw-board/m6502-machine.js';
 import {GPASCAL_ACTION, GPASCAL_ROM_SHA256, createGPascalSerial, gPascalSource, gPascalWaitingForAcknowledgement} from
     '../overlay/scratch-gui/src/lib/bw-machines/gpascal.js';
+import {examplesForCode, groupCodeExamples, matchesCodeExampleScope} from
+    '../overlay/scratch-gui/src/lib/code-example-library.js';
 import {runMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/run-machine.js';
 import {createCodeDocument, selectPascalEngine, editCodeDocument, readCodeDocument, serializeCodeDocument,
     pascalRouteRefusal, adoptLegacyPascalProfile} from '../overlay/scratch-gui/src/lib/code-source-document.js';
@@ -32,6 +34,38 @@ function board () {
     machine.reset();
     return {serial, machine, next, after: fn => { afterStep = fn; }, output: () => output, sent: () => sent};
 }
+
+test('the 6502 Breadboard G-Pascal gallery has twelve distinct, executable lessons', async t => {
+    const expected = {
+        greeting: 'Hello, Brickwright!',
+        'rectangle-area': '42',
+        'count-up': '1\n2\n3\n4\n5',
+        'count-down': '5\n4\n3\n2\n1\nGo!',
+        'choose-message': 'below limit',
+        sum: '15',
+        squares: '1\n4\n9\n16\n25',
+        coordinates: '11\n12\n13\n21\n22\n23',
+        'powers-of-two': '1\n2\n4\n8\n16\n32',
+        swap: '25\n14',
+        'minutes-and-seconds': '12\n34',
+        while: '3\n6\n9\n12'
+    };
+    const catalog = examplesForCode.filter(example => matchesCodeExampleScope(example, {
+        machine: 'eater6502', language: 'pascal', runProfile: GPASCAL_ACTION
+    }) && example.routes?.includes('gpascal'));
+    assert.equal(groupCodeExamples(catalog, example => example.title.en).length, Object.keys(expected).length);
+    assert.deepEqual(catalog.map(example => example.id.replace('pascal-gpascal-', '')).sort(), Object.keys(expected).sort());
+    for (const example of catalog) {
+        await t.test(example.title.en, async () => {
+            assert.equal(example.pascalEngine, 'gpascal');
+            const guest = board();
+            await guest.serial.run(example.source);
+            const match = /Running\n([\s\S]*?)\n\nRun finished/.exec(guest.output());
+            assert.ok(match, guest.output());
+            assert.equal(match[1], expected[example.id.replace('pascal-gpascal-', '')]);
+        });
+    }
+});
 
 test('G-Pascal uploads the current source, refuses a failed compile and returns an interactive monitor', async () => {
     const guest = board();

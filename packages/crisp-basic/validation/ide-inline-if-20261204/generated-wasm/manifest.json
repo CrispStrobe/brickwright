@@ -1,0 +1,4812 @@
+{
+  "schemaVersion": 1,
+  "createdAt": "2026-12-04T03:32:50.953Z",
+  "compilerRevision": "a14ee6880e332ab426ef3a2a0141031d4fd13a35",
+  "sourceInputs": [
+    {
+      "path": "browser.mjs",
+      "bytes": 1133,
+      "sha256": "551922191379693ab3835b2c36357ad5a11c157bff824f524347d95de8e51fef"
+    },
+    {
+      "path": "index.mjs",
+      "bytes": 33,
+      "sha256": "991e1c92dec0804eddb5a72c5e1817ac40a49a80dd331aaa402b4062cd6f149e"
+    },
+    {
+      "path": "package.json",
+      "bytes": 11971,
+      "sha256": "a22d3f146c5a0938fd94d5f7600ec01ce1db882cb714ce33ec8d620194293825"
+    },
+    {
+      "path": "scripts/verify-compiled-wasm.mjs",
+      "bytes": 15690,
+      "sha256": "2e6af6fef4ca2837b99fb76ac35944521311c77914e7268ed18087ce0c5fb488"
+    },
+    {
+      "path": "src/board-target-catalog.mjs",
+      "bytes": 34187,
+      "sha256": "6f5c35a02f0108789df9ecf9bbf6f716efea4b9e0f6fd42f948040407fe77f0c"
+    },
+    {
+      "path": "src/board-targets.mjs",
+      "bytes": 7053,
+      "sha256": "c4c1fb7fd5b1bd81296cbd5aa1fed74c0d29966a902d65817d2d3a43394dca7d"
+    },
+    {
+      "path": "src/bundle-cli.mjs",
+      "bytes": 3522,
+      "sha256": "6faf8fea19ec7c5c0f89f8dd876884887df9879f5d2ed16f9ee3ce5c673749e4"
+    },
+    {
+      "path": "src/bundle-ide.mjs",
+      "bytes": 7361,
+      "sha256": "ba3c762aac9f6f4ae3bdf21a4b9b14da3f52401a32f29fa3605c05cd746ababf"
+    },
+    {
+      "path": "src/bundle-page.mjs",
+      "bytes": 9023,
+      "sha256": "fd0a68eec8874ec8e1b018cefcb070f1c7e8d0053c0e470d41fc346757c3dd53"
+    },
+    {
+      "path": "src/bundle-paths.mjs",
+      "bytes": 725,
+      "sha256": "0cfc55b1765200d0b9d92e244ef0733ec38fab37f4999c85032a24900cb4b463"
+    },
+    {
+      "path": "src/bundle-sdl-web-page.mjs",
+      "bytes": 14162,
+      "sha256": "b4a6eef479139934b0a900bce724a031e484f521c8776fda0dffa4add4416fc4"
+    },
+    {
+      "path": "src/bundle-sdl-web.mjs",
+      "bytes": 8431,
+      "sha256": "1c789a4234707313bbae3d004aa9698bf21218cd26a0c630de7a214f23b8c8c5"
+    },
+    {
+      "path": "src/bundle-sdl.mjs",
+      "bytes": 17089,
+      "sha256": "4348bbf876e2942f5c54e45d96640100755c48ff28a2d1374ad545f12241762b"
+    },
+    {
+      "path": "src/bundle.mjs",
+      "bytes": 11314,
+      "sha256": "5003bd38b14e8015f8d548ec98a90c885868755de689c0a8188e59fd83f21a65"
+    },
+    {
+      "path": "src/capabilities.mjs",
+      "bytes": 943,
+      "sha256": "a652449a10b489cd6d020b6ac9c7cbd93053c7b709032947723c6b455c9183cc"
+    },
+    {
+      "path": "src/cli-simulation.mjs",
+      "bytes": 2810,
+      "sha256": "46c063c79c3cc9fb69cd4b1f9f9b27d198e3e91ae5fb3144e5f4490288ec0ba1"
+    },
+    {
+      "path": "src/compile-cli.mjs",
+      "bytes": 9736,
+      "sha256": "ba61312a3dc5a57bd5c343b903fec19aa08072017de907dd59ab30710e946ec8"
+    },
+    {
+      "path": "src/compiled-debug-session.mjs",
+      "bytes": 10488,
+      "sha256": "22bba0b954977a0103d83fb8fb944d947cbbfa09a90edce21541b941520a2bca"
+    },
+    {
+      "path": "src/compiled-native-graphics-host.mjs",
+      "bytes": 17092,
+      "sha256": "b7ef4581c1e36d74d42b39f18d3f7c7a3f2bfb2fa5f1150745f9de1a00134c66"
+    },
+    {
+      "path": "src/compiled-wasm-session.mjs",
+      "bytes": 21442,
+      "sha256": "f85338a2efcb5cb170eafbf42a391f4d5b33eeda7fa0a4a227d257cd0de90808"
+    },
+    {
+      "path": "src/compiled-wasm-worker.mjs",
+      "bytes": 4366,
+      "sha256": "0429db6e18bda611689e942578d4f75d7e4a36162f208b485b864c8ce58e6ab2"
+    },
+    {
+      "path": "src/compiled-wasm.mjs",
+      "bytes": 33336,
+      "sha256": "3187452b9a689d0a050579e0eb0c7032cfb82c9f968e91ee917154e4130ed10d"
+    },
+    {
+      "path": "src/compiler-compact-targets.mjs",
+      "bytes": 29100,
+      "sha256": "833ef8e568febaa0acf1729ee8c1b65f1b56c6f7816f6338b5487310aba445c7"
+    },
+    {
+      "path": "src/compiler-extended-targets.mjs",
+      "bytes": 16243,
+      "sha256": "ec14941b90db5e2827b722519bdf9f6a6f5af74e0387e88d4282c02da7a7dc16"
+    },
+    {
+      "path": "src/compiler-freestanding-targets.mjs",
+      "bytes": 14911,
+      "sha256": "8f699d81afb5360ffd6064fa2b46a9da645deb4ada41c32cfcc3970440ec19cd"
+    },
+    {
+      "path": "src/compiler-legacy-targets.mjs",
+      "bytes": 18963,
+      "sha256": "f07372ac4be32f99427777a005361446cd716ba7817672211862e96adb2e7ca5"
+    },
+    {
+      "path": "src/compiler-mz.mjs",
+      "bytes": 4826,
+      "sha256": "db0a24e5484a9ebdc7a3ecffdc5d752de0986fc31c72ff80c46974daf8175ecd"
+    },
+    {
+      "path": "src/compiler-native-artifacts.mjs",
+      "bytes": 12047,
+      "sha256": "df4624361dae9b84b17f803d19deadcbd7654b4d1ff2e8b53786c70ab12e33da"
+    },
+    {
+      "path": "src/compiler-sdk-targets.mjs",
+      "bytes": 2169,
+      "sha256": "b5dfdc3d6354603c309908d3f325306f17fc0badfb1d953977c21b0f84683b56"
+    },
+    {
+      "path": "src/compiler-target-catalog.mjs",
+      "bytes": 5978,
+      "sha256": "0fcb2554da38a1e803d1be886544e8639fc5ba22743d72670b79caebcecd554c"
+    },
+    {
+      "path": "src/compiler-targets.mjs",
+      "bytes": 19046,
+      "sha256": "bee45b12fe86f770af567f0d17cc3f3c9c77bd722549474d1dd62f3fc6b99a8f"
+    },
+    {
+      "path": "src/compiler/compact-platforms.mjs",
+      "bytes": 14065,
+      "sha256": "6a8e80ca0ed1b80601f7aa6f0596b3d2944dd7c0999b3d4b3df8136e9f13e71e"
+    },
+    {
+      "path": "src/compiler/compact.mjs",
+      "bytes": 33314,
+      "sha256": "206fb915f67205e235fef51a84e24e83713144781e48f4fd974bdadafa1304e9"
+    },
+    {
+      "path": "src/compiler/extended-platforms.mjs",
+      "bytes": 8475,
+      "sha256": "197a8a25b7596660d6c3221ce9b78d986d2ae35758ec17377cc349792b8272ba"
+    },
+    {
+      "path": "src/compiler/freestanding-platforms.mjs",
+      "bytes": 3263,
+      "sha256": "8f9708d78bce238327ce3f2d2d510739f49b76c5a750ef4c307380b925a53484"
+    },
+    {
+      "path": "src/compiler/index.mjs",
+      "bytes": 218676,
+      "sha256": "0a36aae2d7331d182007de3a3a358539a7f638fca8a690df4ce3a47bb534f79e"
+    },
+    {
+      "path": "src/compiler/platform.mjs",
+      "bytes": 17169,
+      "sha256": "a05895ca844553a8ff718f79f6684fee2151c1a2896a1c87e23167e5e2999cfd"
+    },
+    {
+      "path": "src/compiler/runtime.mjs",
+      "bytes": 123597,
+      "sha256": "62e6dc0578ef64a30bae9c96e6ac092f9ee6569339bcef4a015a49d0f402400e"
+    },
+    {
+      "path": "src/compiler/sdk-boards.json",
+      "bytes": 8125,
+      "sha256": "ed8d7f0e1059b1bf1c8daaeefe1c6e4b57f060bea3f65af1ac6ba4a5452ba40d"
+    },
+    {
+      "path": "src/compiler/sdk-platform.mjs",
+      "bytes": 4306,
+      "sha256": "7a115271d481174e6b73bd0358b3e76a1c14029751292355b7377f576420c1fe"
+    },
+    {
+      "path": "src/debug-cli.mjs",
+      "bytes": 21064,
+      "sha256": "11b69a175e3a116d1ce7dd35cbed374a1b610f1ed45105223ad36c6efbd7ccb9"
+    },
+    {
+      "path": "src/debug-protocol.mjs",
+      "bytes": 3953,
+      "sha256": "19d8b73eca841079a3796a297a97aba011618d3c6a5be259fac5f52fdbef6675"
+    },
+    {
+      "path": "src/detokenize.mjs",
+      "bytes": 7358,
+      "sha256": "e6ddb4c096df9039f361c4893da36b9784496851c792cfa1e2b56aa4c9d808de"
+    },
+    {
+      "path": "src/file-source.mjs",
+      "bytes": 2267,
+      "sha256": "57afeb292687aafb655a5b1ab520e00c5db075daffb0132d509b3ed80771d4b7"
+    },
+    {
+      "path": "src/graphics-protocol.mjs",
+      "bytes": 3080,
+      "sha256": "a732c5f81e6bccfb0e3f25056f086f711d0eb514985a23d96717b017980895e4"
+    },
+    {
+      "path": "src/ide-resources.mjs",
+      "bytes": 13147,
+      "sha256": "861420b0616a4ed2bd6ce80fb6f0648b84c9f7d4981d397b9b76410b55fe4707"
+    },
+    {
+      "path": "src/index.mjs",
+      "bytes": 1023,
+      "sha256": "1034f29bd0b9d02519c4dc825501eb0f52f9724e0e99bf08c6068ae37f586c01"
+    },
+    {
+      "path": "src/native-sdl-graphics.mjs",
+      "bytes": 19293,
+      "sha256": "1a9753360439495c9af5b57df02c906fdc673bac51d2aba0075c5669433ff34e"
+    },
+    {
+      "path": "src/native-session.mjs",
+      "bytes": 18389,
+      "sha256": "dcf62af67eb3b26a8fa5c4589efb610ab64c8899d76a01bec171df53e56d439a"
+    },
+    {
+      "path": "src/run-compiled-native-sdl.mjs",
+      "bytes": 1410,
+      "sha256": "7b0f9fea000727db381e68707d56d18bfcb5c6b77cde4cf90aea7dfb7c8d43bf"
+    },
+    {
+      "path": "src/sdl-app-zip.mjs",
+      "bytes": 10880,
+      "sha256": "ad2495882616d59b2dd15b34b5e9346a3116983efd6aa553e6aa0025e47d9067"
+    },
+    {
+      "path": "src/sdl-macos-signing.mjs",
+      "bytes": 4190,
+      "sha256": "5747a1c7ea54f0ae54d2d8388c57d5fab070b34cca36f2e9e597145c5fe28c28"
+    },
+    {
+      "path": "src/sdl-stream.mjs",
+      "bytes": 21719,
+      "sha256": "3e00e58b5f728c2b4d3c9f51db33946612c0090c194e2544c5f6b79ae8f4f59e"
+    },
+    {
+      "path": "src/serve-bundle.mjs",
+      "bytes": 4169,
+      "sha256": "31e4aeb1e9067d5c4466aad432bbcac098b467c4386e64b83d7930e9f4005041"
+    },
+    {
+      "path": "src/simulation-host.mjs",
+      "bytes": 7912,
+      "sha256": "fd797c59a0339ac2c9ed413f9c88845127d7dc0dc3617886c0c299214f374090"
+    },
+    {
+      "path": "src/simulation-protocol.mjs",
+      "bytes": 3106,
+      "sha256": "e6e2c83925be7fa05b0b612af403776bd31b38fa8ec53a58058c463fad7c3929"
+    },
+    {
+      "path": "src/source.mjs",
+      "bytes": 6903,
+      "sha256": "852790802d37e2a9a0c2d7e62deb99e0107e1e76b94f66fc20ffc4d148fc32e0"
+    },
+    {
+      "path": "src/toolchain-command.mjs",
+      "bytes": 5916,
+      "sha256": "f9ad202dde95cad8e01afeab3f162e817daaa9ca0b610ee3c949cf36d74f9b93"
+    },
+    {
+      "path": "src/vdu-replay-cli.mjs",
+      "bytes": 3685,
+      "sha256": "ddbcaec8f048284d49a67c139843573e727d04b7d67f3558bd97b2ff5f899f25"
+    },
+    {
+      "path": "src/vdu-replay.mjs",
+      "bytes": 6187,
+      "sha256": "4a37dcff8d59d0b18e730fcd582a183a775c239a0c6a750bdb6dec46b1816e8c"
+    },
+    {
+      "path": "src/wasm-capabilities.mjs",
+      "bytes": 1337,
+      "sha256": "8fba7f9f6f9fc7411d9fe0d73c792b270274e10166ab68dae39157db96c57da6"
+    },
+    {
+      "path": "src/wasm-session.mjs",
+      "bytes": 23917,
+      "sha256": "891a5f1775827ddb75aca80840c1686034ff58ee52c180553eafe3d491662c3b"
+    },
+    {
+      "path": "src/wasm-worker.mjs",
+      "bytes": 10218,
+      "sha256": "46ad82ccacec126ad17ab196f2a5aa2688031d33e29afb346ebb3dc1cd6f675c"
+    },
+    {
+      "path": "tests/compiler-block-if-continuation-cases.mjs",
+      "bytes": 15958,
+      "sha256": "877ff84f64a749442e0cd01ac96d9b7325962876684ba563a37774cec110e862"
+    },
+    {
+      "path": "tests/compiler-consuming-value-cases.mjs",
+      "bytes": 7492,
+      "sha256": "2be479e0d48c2696665ec6a8bbc57e099729c89fc712a9c912a3fbc2c240f8e0"
+    },
+    {
+      "path": "tests/compiler-inline-if-continuation-cases.mjs",
+      "bytes": 24586,
+      "sha256": "204ee7e80fef6763034f357e60ff3a0bea19dc230e9ef85d97a24bfd9d431c8d"
+    },
+    {
+      "path": "tests/compiler-struct-numeric-cases.mjs",
+      "bytes": 9920,
+      "sha256": "14b2ba99b5a015d04de87c23925dab6d140ebcd1ac78a5b2e4ea6b31df36ddec"
+    },
+    {
+      "path": "tests/fixtures/board-profile-cases.mjs",
+      "bytes": 5310,
+      "sha256": "b3a11e2065501a4572576567c619fbc2f403a5852e086b5e24731d0767dcb65b"
+    },
+    {
+      "path": "tests/fixtures/compiler-wasm-runner.mjs",
+      "bytes": 1500,
+      "sha256": "48ca8edc0e2dc4f8ec2eec0752099ae03a5f361f2fe9e973abdfbc8fd54f97df"
+    }
+  ],
+  "fixtures": [
+    {
+      "id": "wasm32-wasi-portable",
+      "target": "wasm32-wasi",
+      "input": [],
+      "expected": [
+        67,
+        114,
+        105,
+        115,
+        112,
+        66,
+        65,
+        83,
+        73,
+        67,
+        32,
+        116,
+        97,
+        114,
+        103,
+        101,
+        116,
+        32,
+        113,
+        117,
+        97,
+        108,
+        105,
+        102,
+        105,
+        99,
+        97,
+        116,
+        105,
+        111,
+        110,
+        13,
+        10,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        53,
+        53,
+        13,
+        10,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        51,
+        46,
+        55,
+        53,
+        13,
+        10
+      ],
+      "exitCode": 0,
+      "oracle": "node-wasi-preview1",
+      "file": "wasm32-wasi-portable.wasm",
+      "bytes": 41773,
+      "sha256": "6f2923a6ff89c3cc2c53c6383edd09b2064d8dd0602258130c081136e7b27eb8",
+      "sourceFile": "wasm32-wasi-portable.bas",
+      "sourceSha256": "529d1c7b712c1258c12f58d1b3070a15061bcd90e18972de99da0cef6b76b6fc",
+      "cFile": "wasm32-wasi-portable.c",
+      "cSha256": "f589454e5435348ba13e59b5ba6cc4006a930c123c589791b0c0db3755fc6095",
+      "buildFile": "wasm32-wasi-portable.build.json"
+    },
+    {
+      "id": "wasm32-brickwright-portable",
+      "target": "wasm32-brickwright",
+      "input": [],
+      "expected": [
+        67,
+        114,
+        105,
+        115,
+        112,
+        66,
+        65,
+        83,
+        73,
+        67,
+        32,
+        116,
+        97,
+        114,
+        103,
+        101,
+        116,
+        32,
+        113,
+        117,
+        97,
+        108,
+        105,
+        102,
+        105,
+        99,
+        97,
+        116,
+        105,
+        111,
+        110,
+        13,
+        10,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        53,
+        53,
+        13,
+        10,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        51,
+        46,
+        55,
+        53,
+        13,
+        10
+      ],
+      "exitCode": 0,
+      "oracle": "node-wasi-preview1",
+      "file": "wasm32-brickwright-portable.wasm",
+      "bytes": 41773,
+      "sha256": "6f2923a6ff89c3cc2c53c6383edd09b2064d8dd0602258130c081136e7b27eb8",
+      "sourceFile": "wasm32-brickwright-portable.bas",
+      "sourceSha256": "529d1c7b712c1258c12f58d1b3070a15061bcd90e18972de99da0cef6b76b6fc",
+      "cFile": "wasm32-brickwright-portable.c",
+      "cSha256": "7c2bf1ddcb872b012f3a1334ed166ce4485c42b3d0ba983e5e2753af4d33e2c1",
+      "buildFile": "wasm32-brickwright-portable.build.json"
+    },
+    {
+      "id": "wasm32-wasi-return-parameters",
+      "target": "wasm32-wasi",
+      "input": [],
+      "expected": [
+        56,
+        58,
+        103,
+        111,
+        33,
+        58,
+        49,
+        48,
+        13,
+        10,
+        56,
+        58,
+        50,
+        13,
+        10
+      ],
+      "exitCode": 0,
+      "oracle": "node-wasi-preview1",
+      "file": "wasm32-wasi-return-parameters.wasm",
+      "bytes": 42980,
+      "sha256": "3085124f892c3e43ea3ed5df8974cf5b1086b2499c85de55c1c5651ee1499761",
+      "sourceFile": "wasm32-wasi-return-parameters.bas",
+      "sourceSha256": "54373784e610b2940129ab9f8709751f77456e760226f32b6b4be40f9951e04c",
+      "cFile": "wasm32-wasi-return-parameters.c",
+      "cSha256": "896b13bdc11a0b7bfb56bffb5c83bdd76841d476f369121fa4fa4192c3128317",
+      "buildFile": "wasm32-wasi-return-parameters.build.json"
+    },
+    {
+      "id": "wasm32-brickwright-return-parameters",
+      "target": "wasm32-brickwright",
+      "input": [],
+      "expected": [
+        56,
+        58,
+        103,
+        111,
+        33,
+        58,
+        49,
+        48,
+        13,
+        10,
+        56,
+        58,
+        50,
+        13,
+        10
+      ],
+      "exitCode": 0,
+      "oracle": "node-wasi-preview1",
+      "file": "wasm32-brickwright-return-parameters.wasm",
+      "bytes": 42980,
+      "sha256": "3085124f892c3e43ea3ed5df8974cf5b1086b2499c85de55c1c5651ee1499761",
+      "sourceFile": "wasm32-brickwright-return-parameters.bas",
+      "sourceSha256": "54373784e610b2940129ab9f8709751f77456e760226f32b6b4be40f9951e04c",
+      "cFile": "wasm32-brickwright-return-parameters.c",
+      "cSha256": "1c3cb351cb82fd4d63b43dc1af9865939c1a14a26181a0e8594e94d5fbf9cd4a",
+      "buildFile": "wasm32-brickwright-return-parameters.build.json"
+    },
+    {
+      "id": "wasm32-wasi-binary-vdu",
+      "target": "wasm32-wasi",
+      "input": [],
+      "expected": [
+        0,
+        10,
+        13,
+        26,
+        128,
+        255
+      ],
+      "exitCode": 0,
+      "oracle": "node-wasi-preview1",
+      "file": "wasm32-wasi-binary-vdu.wasm",
+      "bytes": 8084,
+      "sha256": "74e9c497fc68e2bb0f456e601ced4d3c998f7d6821baf38bd5685d6a5d8c000a",
+      "sourceFile": "wasm32-wasi-binary-vdu.bas",
+      "sourceSha256": "484043b2b69a51cfea70756da21616cff16f85413906f2bb2a5958858022586d",
+      "cFile": "wasm32-wasi-binary-vdu.c",
+      "cSha256": "528213c5c8425ff29368c3959c3392e31edac9be1e4441acd6c5493e78770a53",
+      "buildFile": "wasm32-wasi-binary-vdu.build.json"
+    },
+    {
+      "id": "wasm32-brickwright-binary-vdu",
+      "target": "wasm32-brickwright",
+      "input": [],
+      "expected": [
+        0,
+        10,
+        13,
+        26,
+        128,
+        255
+      ],
+      "exitCode": 0,
+      "oracle": "node-wasi-preview1",
+      "file": "wasm32-brickwright-binary-vdu.wasm",
+      "bytes": 8084,
+      "sha256": "74e9c497fc68e2bb0f456e601ced4d3c998f7d6821baf38bd5685d6a5d8c000a",
+      "sourceFile": "wasm32-brickwright-binary-vdu.bas",
+      "sourceSha256": "484043b2b69a51cfea70756da21616cff16f85413906f2bb2a5958858022586d",
+      "cFile": "wasm32-brickwright-binary-vdu.c",
+      "cSha256": "5802505b8e75d54f443839776909b0d6ab784836500b0b29ad8fd2bfc0ee02b4",
+      "buildFile": "wasm32-brickwright-binary-vdu.build.json"
+    },
+    {
+      "id": "wasm32-wasi-binary-input",
+      "target": "wasm32-wasi",
+      "input": [
+        65,
+        255,
+        66,
+        10
+      ],
+      "expected": [
+        13,
+        10,
+        65,
+        255,
+        66,
+        13,
+        10
+      ],
+      "exitCode": 0,
+      "oracle": "node-wasi-preview1",
+      "file": "wasm32-wasi-binary-input.wasm",
+      "bytes": 25562,
+      "sha256": "b7fac5e9b760bac2ca78e394e381f836f0f8945186e7363bc1e3795035b714ec",
+      "sourceFile": "wasm32-wasi-binary-input.bas",
+      "sourceSha256": "5d2bc3199633ef89d478cb74698bb59a9dca9257f292307b05eeb9255447231e",
+      "cFile": "wasm32-wasi-binary-input.c",
+      "cSha256": "a81500d53f004fc33fd02d67ee04d05a2483476d27f1fff2efe5704a4e6eae42",
+      "buildFile": "wasm32-wasi-binary-input.build.json"
+    },
+    {
+      "id": "wasm32-brickwright-binary-input",
+      "target": "wasm32-brickwright",
+      "input": [
+        65,
+        255,
+        66,
+        10
+      ],
+      "expected": [
+        13,
+        10,
+        65,
+        255,
+        66,
+        13,
+        10
+      ],
+      "exitCode": 0,
+      "oracle": "node-wasi-preview1",
+      "file": "wasm32-brickwright-binary-input.wasm",
+      "bytes": 25562,
+      "sha256": "b7fac5e9b760bac2ca78e394e381f836f0f8945186e7363bc1e3795035b714ec",
+      "sourceFile": "wasm32-brickwright-binary-input.bas",
+      "sourceSha256": "5d2bc3199633ef89d478cb74698bb59a9dca9257f292307b05eeb9255447231e",
+      "cFile": "wasm32-brickwright-binary-input.c",
+      "cSha256": "cc8e11922b71f363eef5a9a7126ee83d15f1bd64efd4fffd281df8e39e03da74",
+      "buildFile": "wasm32-brickwright-binary-input.build.json"
+    },
+    {
+      "id": "wasm32-wasi-nonzero-exit",
+      "target": "wasm32-wasi",
+      "input": [],
+      "expected": [
+        100,
+        111,
+        110,
+        101,
+        13,
+        10
+      ],
+      "exitCode": 7,
+      "oracle": "node-wasi-preview1",
+      "file": "wasm32-wasi-nonzero-exit.wasm",
+      "bytes": 12715,
+      "sha256": "de337fdb5c479d708307a9913dd6ed35da83232f6bc66c82260c40a34f82818c",
+      "sourceFile": "wasm32-wasi-nonzero-exit.bas",
+      "sourceSha256": "967a77e98423fd615b09d0146168de2d7b60dc5a669c7d4e7127a487bd7d94f7",
+      "cFile": "wasm32-wasi-nonzero-exit.c",
+      "cSha256": "fedacdccb48b081b2cd235e9a72bc177e550ef4153c354b8313ba41f416e7bd7",
+      "buildFile": "wasm32-wasi-nonzero-exit.build.json"
+    },
+    {
+      "id": "wasm32-brickwright-nonzero-exit",
+      "target": "wasm32-brickwright",
+      "input": [],
+      "expected": [
+        100,
+        111,
+        110,
+        101,
+        13,
+        10
+      ],
+      "exitCode": 7,
+      "oracle": "node-wasi-preview1",
+      "file": "wasm32-brickwright-nonzero-exit.wasm",
+      "bytes": 12715,
+      "sha256": "de337fdb5c479d708307a9913dd6ed35da83232f6bc66c82260c40a34f82818c",
+      "sourceFile": "wasm32-brickwright-nonzero-exit.bas",
+      "sourceSha256": "967a77e98423fd615b09d0146168de2d7b60dc5a669c7d4e7127a487bd7d94f7",
+      "cFile": "wasm32-brickwright-nonzero-exit.c",
+      "cSha256": "edf807a6712767c172cfcfff9830ecb3e26a4b9ca33c8454a36aa4269a107e75",
+      "buildFile": "wasm32-brickwright-nonzero-exit.build.json"
+    },
+    {
+      "id": "wasm32-wasi-numeric-palette",
+      "target": "wasm32-wasi",
+      "input": [],
+      "expected": [
+        48,
+        58,
+        49,
+        55,
+        58,
+        48,
+        13,
+        10
+      ],
+      "exitCode": 0,
+      "oracle": "node-wasi-preview1",
+      "file": "wasm32-wasi-numeric-palette.wasm",
+      "bytes": 24183,
+      "sha256": "b97dfe19c9c0f6b1280d9327b833cd9d6e71fc843bb86caee5f422047c6b940d",
+      "sourceFile": "wasm32-wasi-numeric-palette.bas",
+      "sourceSha256": "97a62216fbcd114021b48062a23cfb3a673d0234161b002a16fca0bef0e77b2c",
+      "cFile": "wasm32-wasi-numeric-palette.c",
+      "cSha256": "a7cf6f1dbe1b8a1850e07474d66d5b67ad45e4a2f91d2682b6ffa2b3b3086bac",
+      "buildFile": "wasm32-wasi-numeric-palette.build.json"
+    },
+    {
+      "id": "wasm32-brickwright-numeric-palette",
+      "target": "wasm32-brickwright",
+      "input": [],
+      "expected": [
+        48,
+        58,
+        49,
+        55,
+        58,
+        48,
+        13,
+        10
+      ],
+      "exitCode": 0,
+      "oracle": "node-wasi-preview1",
+      "file": "wasm32-brickwright-numeric-palette.wasm",
+      "bytes": 24183,
+      "sha256": "b97dfe19c9c0f6b1280d9327b833cd9d6e71fc843bb86caee5f422047c6b940d",
+      "sourceFile": "wasm32-brickwright-numeric-palette.bas",
+      "sourceSha256": "97a62216fbcd114021b48062a23cfb3a673d0234161b002a16fca0bef0e77b2c",
+      "cFile": "wasm32-brickwright-numeric-palette.c",
+      "cSha256": "f7118d7b70c3c78074c875f7523a4281828a73f58c6d0f0812ec73b5da615e60",
+      "buildFile": "wasm32-brickwright-numeric-palette.build.json"
+    },
+    {
+      "id": "wasm32-wasi-numeric-nested-structure",
+      "target": "wasm32-wasi",
+      "input": [],
+      "expected": [
+        55,
+        58,
+        115,
+        58,
+        57,
+        13,
+        10
+      ],
+      "exitCode": 0,
+      "oracle": "node-wasi-preview1",
+      "file": "wasm32-wasi-numeric-nested-structure.wasm",
+      "bytes": 25265,
+      "sha256": "bc74a5a2a829b2a754b1ea8ab7d8687e2e31a77435703ffa8765c53ed6450985",
+      "sourceFile": "wasm32-wasi-numeric-nested-structure.bas",
+      "sourceSha256": "44767d007df67745bd1d43e5e65180a97097294dc6e30665fec886c48fa2c412",
+      "cFile": "wasm32-wasi-numeric-nested-structure.c",
+      "cSha256": "004c16e4d80daa2993f7a1c1f742cb97dd8ae81b2561714908d9aacfff60d636",
+      "buildFile": "wasm32-wasi-numeric-nested-structure.build.json"
+    },
+    {
+      "id": "wasm32-brickwright-numeric-nested-structure",
+      "target": "wasm32-brickwright",
+      "input": [],
+      "expected": [
+        55,
+        58,
+        115,
+        58,
+        57,
+        13,
+        10
+      ],
+      "exitCode": 0,
+      "oracle": "node-wasi-preview1",
+      "file": "wasm32-brickwright-numeric-nested-structure.wasm",
+      "bytes": 25265,
+      "sha256": "bc74a5a2a829b2a754b1ea8ab7d8687e2e31a77435703ffa8765c53ed6450985",
+      "sourceFile": "wasm32-brickwright-numeric-nested-structure.bas",
+      "sourceSha256": "44767d007df67745bd1d43e5e65180a97097294dc6e30665fec886c48fa2c412",
+      "cFile": "wasm32-brickwright-numeric-nested-structure.c",
+      "cSha256": "1c71a246da7bfcfacf3c88b31d5f68f2c100eff2ec0fa75f5497dab225c5dd8f",
+      "buildFile": "wasm32-brickwright-numeric-nested-structure.build.json"
+    },
+    {
+      "id": "wasm32-wasi-numeric-missing-member",
+      "target": "wasm32-wasi",
+      "input": [],
+      "expected": [
+        50,
+        54,
+        58,
+        51,
+        13,
+        10
+      ],
+      "exitCode": 0,
+      "oracle": "node-wasi-preview1",
+      "file": "wasm32-wasi-numeric-missing-member.wasm",
+      "bytes": 26114,
+      "sha256": "9ef3b2ff922c30a55977d11c82913e754edc6e77ac1a93919d6fe4460feea021",
+      "sourceFile": "wasm32-wasi-numeric-missing-member.bas",
+      "sourceSha256": "db756cd18b20c08553f81124126c1feb80233773f78415ca7dc9935440358756",
+      "cFile": "wasm32-wasi-numeric-missing-member.c",
+      "cSha256": "dd9b394664832cbeb6b6b3749eb9066fb8d3fd1786396da97947142988f4fe85",
+      "buildFile": "wasm32-wasi-numeric-missing-member.build.json"
+    },
+    {
+      "id": "wasm32-brickwright-numeric-missing-member",
+      "target": "wasm32-brickwright",
+      "input": [],
+      "expected": [
+        50,
+        54,
+        58,
+        51,
+        13,
+        10
+      ],
+      "exitCode": 0,
+      "oracle": "node-wasi-preview1",
+      "file": "wasm32-brickwright-numeric-missing-member.wasm",
+      "bytes": 26114,
+      "sha256": "9ef3b2ff922c30a55977d11c82913e754edc6e77ac1a93919d6fe4460feea021",
+      "sourceFile": "wasm32-brickwright-numeric-missing-member.bas",
+      "sourceSha256": "db756cd18b20c08553f81124126c1feb80233773f78415ca7dc9935440358756",
+      "cFile": "wasm32-brickwright-numeric-missing-member.c",
+      "cSha256": "6673f6ba2fe1cd70cadc5a93439a300be70dc079e1b6b4eb075d2cdd955de66d",
+      "buildFile": "wasm32-brickwright-numeric-missing-member.build.json"
+    },
+    {
+      "id": "wasm32-wasi-block-if-nested",
+      "target": "wasm32-wasi",
+      "input": [],
+      "expected": [
+        111,
+        117,
+        116,
+        101,
+        114,
+        13,
+        10,
+        48,
+        13,
+        10
+      ],
+      "exitCode": 0,
+      "oracle": "node-wasi-preview1",
+      "file": "wasm32-wasi-block-if-nested.wasm",
+      "bytes": 23210,
+      "sha256": "e799bc261a430d8d90d757f0fbb477fc0d24697ee6b3ddf0ae167321f929b481",
+      "sourceFile": "wasm32-wasi-block-if-nested.bas",
+      "sourceSha256": "c222acc04d1d8fc5e3c95d01a90e44dbfd3ce355952afddbf9ad574544e2ff9e",
+      "cFile": "wasm32-wasi-block-if-nested.c",
+      "cSha256": "e8f137edbc6cb079391d0fcf720d0caff97b3fa176cc4cea268c255cb29e4b8b",
+      "buildFile": "wasm32-wasi-block-if-nested.build.json"
+    },
+    {
+      "id": "wasm32-brickwright-block-if-nested",
+      "target": "wasm32-brickwright",
+      "input": [],
+      "expected": [
+        111,
+        117,
+        116,
+        101,
+        114,
+        13,
+        10,
+        48,
+        13,
+        10
+      ],
+      "exitCode": 0,
+      "oracle": "node-wasi-preview1",
+      "file": "wasm32-brickwright-block-if-nested.wasm",
+      "bytes": 23210,
+      "sha256": "e799bc261a430d8d90d757f0fbb477fc0d24697ee6b3ddf0ae167321f929b481",
+      "sourceFile": "wasm32-brickwright-block-if-nested.bas",
+      "sourceSha256": "c222acc04d1d8fc5e3c95d01a90e44dbfd3ce355952afddbf9ad574544e2ff9e",
+      "cFile": "wasm32-brickwright-block-if-nested.c",
+      "cSha256": "0134fb4031d76ac1d3fdec3ac12ad726e8175bc95068870363179b144b6f5525",
+      "buildFile": "wasm32-brickwright-block-if-nested.build.json"
+    },
+    {
+      "id": "wasm32-wasi-block-if-return-array",
+      "target": "wasm32-wasi",
+      "input": [],
+      "expected": [
+        102,
+        111,
+        117,
+        110,
+        100,
+        58,
+        49,
+        13,
+        10,
+        49,
+        58,
+        55,
+        13,
+        10
+      ],
+      "exitCode": 0,
+      "oracle": "node-wasi-preview1",
+      "file": "wasm32-wasi-block-if-return-array.wasm",
+      "bytes": 40570,
+      "sha256": "098b36cd93f262efd097f3c28f351e8e2158c27d1d3105f79cc2718f2446d8ca",
+      "sourceFile": "wasm32-wasi-block-if-return-array.bas",
+      "sourceSha256": "1827611a21bca2d570a715c843e2b9bb83b2603feb6c676a6092758c50a23b43",
+      "cFile": "wasm32-wasi-block-if-return-array.c",
+      "cSha256": "3c6282b48fa45a5a6376c121410a2f284f2e9ac63a0e3b66e8a9b1d7be538a68",
+      "buildFile": "wasm32-wasi-block-if-return-array.build.json"
+    },
+    {
+      "id": "wasm32-brickwright-block-if-return-array",
+      "target": "wasm32-brickwright",
+      "input": [],
+      "expected": [
+        102,
+        111,
+        117,
+        110,
+        100,
+        58,
+        49,
+        13,
+        10,
+        49,
+        58,
+        55,
+        13,
+        10
+      ],
+      "exitCode": 0,
+      "oracle": "node-wasi-preview1",
+      "file": "wasm32-brickwright-block-if-return-array.wasm",
+      "bytes": 40570,
+      "sha256": "098b36cd93f262efd097f3c28f351e8e2158c27d1d3105f79cc2718f2446d8ca",
+      "sourceFile": "wasm32-brickwright-block-if-return-array.bas",
+      "sourceSha256": "1827611a21bca2d570a715c843e2b9bb83b2603feb6c676a6092758c50a23b43",
+      "cFile": "wasm32-brickwright-block-if-return-array.c",
+      "cSha256": "58a6eb2389c658a14e88fbbc34e814541713c5e820d45f3101262db9fceff493",
+      "buildFile": "wasm32-brickwright-block-if-return-array.build.json"
+    },
+    {
+      "id": "wasm32-wasi-block-if-error-line",
+      "target": "wasm32-wasi",
+      "input": [],
+      "expected": [
+        102,
+        105,
+        114,
+        115,
+        116,
+        13,
+        10,
+        50,
+        54,
+        58,
+        55,
+        48,
+        58,
+        78,
+        111,
+        32,
+        115,
+        117,
+        99,
+        104,
+        32,
+        118,
+        97,
+        114,
+        105,
+        97,
+        98,
+        108,
+        101,
+        13,
+        10
+      ],
+      "exitCode": 0,
+      "oracle": "node-wasi-preview1",
+      "file": "wasm32-wasi-block-if-error-line.wasm",
+      "bytes": 26871,
+      "sha256": "2f3b08bf0478e8a7d4e139a3833fd3e736f9c2772f63ca88e3aaa7d503a1cc08",
+      "sourceFile": "wasm32-wasi-block-if-error-line.bas",
+      "sourceSha256": "ddac0786a573cf597b7fd178ba5b33627c178e15db656b49f0df24edd01eee89",
+      "cFile": "wasm32-wasi-block-if-error-line.c",
+      "cSha256": "04e4946cc036a825072cc9d0310ec094d853e6f282dc7def755c7ee99b80e366",
+      "buildFile": "wasm32-wasi-block-if-error-line.build.json"
+    },
+    {
+      "id": "wasm32-brickwright-block-if-error-line",
+      "target": "wasm32-brickwright",
+      "input": [],
+      "expected": [
+        102,
+        105,
+        114,
+        115,
+        116,
+        13,
+        10,
+        50,
+        54,
+        58,
+        55,
+        48,
+        58,
+        78,
+        111,
+        32,
+        115,
+        117,
+        99,
+        104,
+        32,
+        118,
+        97,
+        114,
+        105,
+        97,
+        98,
+        108,
+        101,
+        13,
+        10
+      ],
+      "exitCode": 0,
+      "oracle": "node-wasi-preview1",
+      "file": "wasm32-brickwright-block-if-error-line.wasm",
+      "bytes": 26871,
+      "sha256": "2f3b08bf0478e8a7d4e139a3833fd3e736f9c2772f63ca88e3aaa7d503a1cc08",
+      "sourceFile": "wasm32-brickwright-block-if-error-line.bas",
+      "sourceSha256": "ddac0786a573cf597b7fd178ba5b33627c178e15db656b49f0df24edd01eee89",
+      "cFile": "wasm32-brickwright-block-if-error-line.c",
+      "cSha256": "759d3932c9a7fee551f6fc2df9eee3510d009f5694a7c1cc0b4897a654095589",
+      "buildFile": "wasm32-brickwright-block-if-error-line.build.json"
+    },
+    {
+      "id": "wasm32-wasi-inline-if-skipped-call",
+      "target": "wasm32-wasi",
+      "input": [],
+      "expected": [
+        111,
+        117,
+        116,
+        101,
+        114,
+        32,
+        110,
+        111,
+        13,
+        10,
+        48,
+        13,
+        10
+      ],
+      "exitCode": 0,
+      "oracle": "node-wasi-preview1",
+      "file": "wasm32-wasi-inline-if-skipped-call.wasm",
+      "bytes": 35983,
+      "sha256": "49b5a6dc6264d728ebd3bf24c9e08a4bcf1d5946347a52d9453860d6bfbeeba1",
+      "sourceFile": "wasm32-wasi-inline-if-skipped-call.bas",
+      "sourceSha256": "834e3b8407d9ceca1738fd2e5b874158c55688eee8b75e2b0ed916288176b29d",
+      "cFile": "wasm32-wasi-inline-if-skipped-call.c",
+      "cSha256": "832e9ee3388c01c255c35d81bb3ffd43830b6b372604d482208dcd070d523ad7",
+      "buildFile": "wasm32-wasi-inline-if-skipped-call.build.json"
+    },
+    {
+      "id": "wasm32-brickwright-inline-if-skipped-call",
+      "target": "wasm32-brickwright",
+      "input": [],
+      "expected": [
+        111,
+        117,
+        116,
+        101,
+        114,
+        32,
+        110,
+        111,
+        13,
+        10,
+        48,
+        13,
+        10
+      ],
+      "exitCode": 0,
+      "oracle": "node-wasi-preview1",
+      "file": "wasm32-brickwright-inline-if-skipped-call.wasm",
+      "bytes": 35983,
+      "sha256": "49b5a6dc6264d728ebd3bf24c9e08a4bcf1d5946347a52d9453860d6bfbeeba1",
+      "sourceFile": "wasm32-brickwright-inline-if-skipped-call.bas",
+      "sourceSha256": "834e3b8407d9ceca1738fd2e5b874158c55688eee8b75e2b0ed916288176b29d",
+      "cFile": "wasm32-brickwright-inline-if-skipped-call.c",
+      "cSha256": "351c811bb6e7045d6a03a455c64950fed7a93dd79ab038bd748bd8955a58ee65",
+      "buildFile": "wasm32-brickwright-inline-if-skipped-call.build.json"
+    },
+    {
+      "id": "wasm32-wasi-inline-if-return-array",
+      "target": "wasm32-wasi",
+      "input": [],
+      "expected": [
+        45,
+        49,
+        58,
+        49,
+        57,
+        54,
+        54,
+        48,
+        56,
+        58,
+        55,
+        13,
+        10
+      ],
+      "exitCode": 0,
+      "oracle": "node-wasi-preview1",
+      "file": "wasm32-wasi-inline-if-return-array.wasm",
+      "bytes": 40872,
+      "sha256": "25cd23071543c9aef6e962e3197e2edeb1c4c99da8beabf35b89f61613cad083",
+      "sourceFile": "wasm32-wasi-inline-if-return-array.bas",
+      "sourceSha256": "d0bfc8491cd33f3f9fe57af54602112f4c6c0684feeb7670708c193dd183cc16",
+      "cFile": "wasm32-wasi-inline-if-return-array.c",
+      "cSha256": "34d06082783e5b6ae201ec356c4d05d53f2b5d5b13623ad5ed09873d1a91940f",
+      "buildFile": "wasm32-wasi-inline-if-return-array.build.json"
+    },
+    {
+      "id": "wasm32-brickwright-inline-if-return-array",
+      "target": "wasm32-brickwright",
+      "input": [],
+      "expected": [
+        45,
+        49,
+        58,
+        49,
+        57,
+        54,
+        54,
+        48,
+        56,
+        58,
+        55,
+        13,
+        10
+      ],
+      "exitCode": 0,
+      "oracle": "node-wasi-preview1",
+      "file": "wasm32-brickwright-inline-if-return-array.wasm",
+      "bytes": 40872,
+      "sha256": "25cd23071543c9aef6e962e3197e2edeb1c4c99da8beabf35b89f61613cad083",
+      "sourceFile": "wasm32-brickwright-inline-if-return-array.bas",
+      "sourceSha256": "d0bfc8491cd33f3f9fe57af54602112f4c6c0684feeb7670708c193dd183cc16",
+      "cFile": "wasm32-brickwright-inline-if-return-array.c",
+      "cSha256": "b553958f64ba848309d468b616e67033bd99aafc049681566a42b46d767d2135",
+      "buildFile": "wasm32-brickwright-inline-if-return-array.build.json"
+    },
+    {
+      "id": "wasm32-wasi-inline-if-error-copyback",
+      "target": "wasm32-wasi",
+      "input": [],
+      "expected": [
+        50,
+        54,
+        58,
+        56,
+        48,
+        58,
+        78,
+        111,
+        32,
+        115,
+        117,
+        99,
+        104,
+        32,
+        118,
+        97,
+        114,
+        105,
+        97,
+        98,
+        108,
+        101,
+        58,
+        51,
+        13,
+        10
+      ],
+      "exitCode": 0,
+      "oracle": "node-wasi-preview1",
+      "file": "wasm32-wasi-inline-if-error-copyback.wasm",
+      "bytes": 35933,
+      "sha256": "135e22cf0a4db24d5cda495bf22e1e69ec96cd719c8f239ff53cbe8257a9087a",
+      "sourceFile": "wasm32-wasi-inline-if-error-copyback.bas",
+      "sourceSha256": "cb9f369a6e12f105930b0b8b4f5c095f7c14403c4bc13027ff72a52bce1a904e",
+      "cFile": "wasm32-wasi-inline-if-error-copyback.c",
+      "cSha256": "94eb4ba9585ec49dd68c1c52544c3130f7b5f2fce1a1fccb1c35dcbf0fc99612",
+      "buildFile": "wasm32-wasi-inline-if-error-copyback.build.json"
+    },
+    {
+      "id": "wasm32-brickwright-inline-if-error-copyback",
+      "target": "wasm32-brickwright",
+      "input": [],
+      "expected": [
+        50,
+        54,
+        58,
+        56,
+        48,
+        58,
+        78,
+        111,
+        32,
+        115,
+        117,
+        99,
+        104,
+        32,
+        118,
+        97,
+        114,
+        105,
+        97,
+        98,
+        108,
+        101,
+        58,
+        51,
+        13,
+        10
+      ],
+      "exitCode": 0,
+      "oracle": "node-wasi-preview1",
+      "file": "wasm32-brickwright-inline-if-error-copyback.wasm",
+      "bytes": 35933,
+      "sha256": "135e22cf0a4db24d5cda495bf22e1e69ec96cd719c8f239ff53cbe8257a9087a",
+      "sourceFile": "wasm32-brickwright-inline-if-error-copyback.bas",
+      "sourceSha256": "cb9f369a6e12f105930b0b8b4f5c095f7c14403c4bc13027ff72a52bce1a904e",
+      "cFile": "wasm32-brickwright-inline-if-error-copyback.c",
+      "cSha256": "94190ad975e202f6613948f775e4ea7023ef4b55459076013142e9a53405c19a",
+      "buildFile": "wasm32-brickwright-inline-if-error-copyback.build.json"
+    },
+    {
+      "id": "wasm32-wasi-error-trapping",
+      "target": "wasm32-wasi",
+      "input": [],
+      "expected": [
+        54,
+        58,
+        49,
+        51,
+        48,
+        58,
+        84,
+        121,
+        112,
+        101,
+        32,
+        109,
+        105,
+        115,
+        109,
+        97,
+        116,
+        99,
+        104,
+        13,
+        10,
+        54,
+        58,
+        50,
+        48,
+        58,
+        84,
+        121,
+        112,
+        101,
+        32,
+        109,
+        105,
+        115,
+        109,
+        97,
+        116,
+        99,
+        104,
+        13,
+        10
+      ],
+      "exitCode": 0,
+      "oracle": "node-wasi-preview1",
+      "file": "wasm32-wasi-error-trapping.wasm",
+      "bytes": 25688,
+      "sha256": "7bafaa36bd3768c21c3cfc134fef0ca43377eed80fd27631701fd2bcfaf7e283",
+      "sourceFile": "wasm32-wasi-error-trapping.bas",
+      "sourceSha256": "406c817f43c96ad39391fc5bc01d7a11a3aa22ea0c14af57d9596a92d593e1cb",
+      "cFile": "wasm32-wasi-error-trapping.c",
+      "cSha256": "5e41a7f611fe997c9b856d602373c4e73e22acce6ebc3eccf2daaf73f51a879d",
+      "buildFile": "wasm32-wasi-error-trapping.build.json"
+    },
+    {
+      "id": "wasm32-brickwright-error-trapping",
+      "target": "wasm32-brickwright",
+      "input": [],
+      "expected": [
+        54,
+        58,
+        49,
+        51,
+        48,
+        58,
+        84,
+        121,
+        112,
+        101,
+        32,
+        109,
+        105,
+        115,
+        109,
+        97,
+        116,
+        99,
+        104,
+        13,
+        10,
+        54,
+        58,
+        50,
+        48,
+        58,
+        84,
+        121,
+        112,
+        101,
+        32,
+        109,
+        105,
+        115,
+        109,
+        97,
+        116,
+        99,
+        104,
+        13,
+        10
+      ],
+      "exitCode": 0,
+      "oracle": "node-wasi-preview1",
+      "file": "wasm32-brickwright-error-trapping.wasm",
+      "bytes": 25688,
+      "sha256": "7bafaa36bd3768c21c3cfc134fef0ca43377eed80fd27631701fd2bcfaf7e283",
+      "sourceFile": "wasm32-brickwright-error-trapping.bas",
+      "sourceSha256": "406c817f43c96ad39391fc5bc01d7a11a3aa22ea0c14af57d9596a92d593e1cb",
+      "cFile": "wasm32-brickwright-error-trapping.c",
+      "cSha256": "0ea35acd3c18c9fcc6bcaf1584e645ca630ca90a555bbe9ea26bcc679d7abc54",
+      "buildFile": "wasm32-brickwright-error-trapping.build.json"
+    },
+    {
+      "id": "wasm32-wasi-consuming-abs",
+      "target": "wasm32-wasi",
+      "input": [],
+      "expected": [
+        100,
+        111,
+        110,
+        101,
+        13,
+        10
+      ],
+      "exitCode": 0,
+      "oracle": "node-wasi-preview1",
+      "file": "wasm32-wasi-consuming-abs.wasm",
+      "bytes": 47681,
+      "sha256": "6252565492872a3899d1f355ea279a04753eebb604e18edb07a4692d5be6dfca",
+      "sourceFile": "wasm32-wasi-consuming-abs.bas",
+      "sourceSha256": "b9706ce0c33a4be43dabf8fe4a7d88f36d72743f9a4ff603619e9a5bfc838e98",
+      "cFile": "wasm32-wasi-consuming-abs.c",
+      "cSha256": "8c50b4180e224898aa3a109ea4909e596d525c050631938773c06bbc9d40eb89",
+      "buildFile": "wasm32-wasi-consuming-abs.build.json"
+    },
+    {
+      "id": "wasm32-brickwright-consuming-abs",
+      "target": "wasm32-brickwright",
+      "input": [],
+      "expected": [
+        100,
+        111,
+        110,
+        101,
+        13,
+        10
+      ],
+      "exitCode": 0,
+      "oracle": "node-wasi-preview1",
+      "file": "wasm32-brickwright-consuming-abs.wasm",
+      "bytes": 47681,
+      "sha256": "6252565492872a3899d1f355ea279a04753eebb604e18edb07a4692d5be6dfca",
+      "sourceFile": "wasm32-brickwright-consuming-abs.bas",
+      "sourceSha256": "b9706ce0c33a4be43dabf8fe4a7d88f36d72743f9a4ff603619e9a5bfc838e98",
+      "cFile": "wasm32-brickwright-consuming-abs.c",
+      "cSha256": "be24516fa9c713f35b784ba36b43870c14598d9285b77364dfe62a4bfcf43e02",
+      "buildFile": "wasm32-brickwright-consuming-abs.build.json"
+    },
+    {
+      "id": "wasm32-wasi-consuming-unary",
+      "target": "wasm32-wasi",
+      "input": [],
+      "expected": [
+        54,
+        58,
+        84,
+        121,
+        112,
+        101,
+        32,
+        109,
+        105,
+        115,
+        109,
+        97,
+        116,
+        99,
+        104,
+        13,
+        10,
+        100,
+        111,
+        110,
+        101,
+        13,
+        10
+      ],
+      "exitCode": 0,
+      "oracle": "node-wasi-preview1",
+      "file": "wasm32-wasi-consuming-unary.wasm",
+      "bytes": 69977,
+      "sha256": "425fdac2c96dfa978d7c8ad8b9e10b53ec333294a5bfb44d64f45d29192746e2",
+      "sourceFile": "wasm32-wasi-consuming-unary.bas",
+      "sourceSha256": "8ca4a30d0ced883eee6aba77a92c34ea03da6c1462fc424fd6fe92c099473441",
+      "cFile": "wasm32-wasi-consuming-unary.c",
+      "cSha256": "016c1561fd51839be9e54a4c1a15588d3a0ebcbdc7b6305ecab79e9cb011640f",
+      "buildFile": "wasm32-wasi-consuming-unary.build.json"
+    },
+    {
+      "id": "wasm32-brickwright-consuming-unary",
+      "target": "wasm32-brickwright",
+      "input": [],
+      "expected": [
+        54,
+        58,
+        84,
+        121,
+        112,
+        101,
+        32,
+        109,
+        105,
+        115,
+        109,
+        97,
+        116,
+        99,
+        104,
+        13,
+        10,
+        100,
+        111,
+        110,
+        101,
+        13,
+        10
+      ],
+      "exitCode": 0,
+      "oracle": "node-wasi-preview1",
+      "file": "wasm32-brickwright-consuming-unary.wasm",
+      "bytes": 69977,
+      "sha256": "425fdac2c96dfa978d7c8ad8b9e10b53ec333294a5bfb44d64f45d29192746e2",
+      "sourceFile": "wasm32-brickwright-consuming-unary.bas",
+      "sourceSha256": "8ca4a30d0ced883eee6aba77a92c34ea03da6c1462fc424fd6fe92c099473441",
+      "cFile": "wasm32-brickwright-consuming-unary.c",
+      "cSha256": "8bbee25f0f4057bd07377c09e54eb3d211f1003d7a46640ef04be5158f487e23",
+      "buildFile": "wasm32-brickwright-consuming-unary.build.json"
+    },
+    {
+      "id": "wasm32-wasi-consuming-assignment",
+      "target": "wasm32-wasi",
+      "input": [],
+      "expected": [
+        54,
+        58,
+        84,
+        121,
+        112,
+        101,
+        32,
+        109,
+        105,
+        115,
+        109,
+        97,
+        116,
+        99,
+        104,
+        13,
+        10,
+        100,
+        111,
+        110,
+        101,
+        13,
+        10
+      ],
+      "exitCode": 0,
+      "oracle": "node-wasi-preview1",
+      "file": "wasm32-wasi-consuming-assignment.wasm",
+      "bytes": 43717,
+      "sha256": "859f3090eedd620c07f6c5e59bf5f5b43f866a1fe1ef376e567d000593a6b474",
+      "sourceFile": "wasm32-wasi-consuming-assignment.bas",
+      "sourceSha256": "93d4dd2a118fbc10c4722d47670acc9ae6159bfcc06c913d0795a37246b70042",
+      "cFile": "wasm32-wasi-consuming-assignment.c",
+      "cSha256": "c89ec835a661b4fb1d4443e49695025b123890c4ae8e17a8379278c1d8001a53",
+      "buildFile": "wasm32-wasi-consuming-assignment.build.json"
+    },
+    {
+      "id": "wasm32-brickwright-consuming-assignment",
+      "target": "wasm32-brickwright",
+      "input": [],
+      "expected": [
+        54,
+        58,
+        84,
+        121,
+        112,
+        101,
+        32,
+        109,
+        105,
+        115,
+        109,
+        97,
+        116,
+        99,
+        104,
+        13,
+        10,
+        100,
+        111,
+        110,
+        101,
+        13,
+        10
+      ],
+      "exitCode": 0,
+      "oracle": "node-wasi-preview1",
+      "file": "wasm32-brickwright-consuming-assignment.wasm",
+      "bytes": 43717,
+      "sha256": "859f3090eedd620c07f6c5e59bf5f5b43f866a1fe1ef376e567d000593a6b474",
+      "sourceFile": "wasm32-brickwright-consuming-assignment.bas",
+      "sourceSha256": "93d4dd2a118fbc10c4722d47670acc9ae6159bfcc06c913d0795a37246b70042",
+      "cFile": "wasm32-brickwright-consuming-assignment.c",
+      "cSha256": "d04f5cd9d2c70aef78c6ce1638b2e0dbd1dbf79555a9fd730b54bbcad182f791",
+      "buildFile": "wasm32-brickwright-consuming-assignment.build.json"
+    },
+    {
+      "id": "wasm32-wasi-consuming-chr",
+      "target": "wasm32-wasi",
+      "input": [],
+      "expected": [
+        54,
+        58,
+        84,
+        121,
+        112,
+        101,
+        32,
+        109,
+        105,
+        115,
+        109,
+        97,
+        116,
+        99,
+        104,
+        13,
+        10,
+        100,
+        111,
+        110,
+        101,
+        13,
+        10
+      ],
+      "exitCode": 0,
+      "oracle": "node-wasi-preview1",
+      "file": "wasm32-wasi-consuming-chr.wasm",
+      "bytes": 63847,
+      "sha256": "1315c5268d8b7123282e50179d13fee79ddd311aef83d8e488148c9f544e7a5a",
+      "sourceFile": "wasm32-wasi-consuming-chr.bas",
+      "sourceSha256": "b97bb74aec1200ddba4168038e1bd48e98cd511b911063bb0dda5ced59728742",
+      "cFile": "wasm32-wasi-consuming-chr.c",
+      "cSha256": "2677531c0ee8cab39cae1caccf5ed5b7b72654c1ac94cef82fd7b2d8d6a3cc21",
+      "buildFile": "wasm32-wasi-consuming-chr.build.json"
+    },
+    {
+      "id": "wasm32-brickwright-consuming-chr",
+      "target": "wasm32-brickwright",
+      "input": [],
+      "expected": [
+        54,
+        58,
+        84,
+        121,
+        112,
+        101,
+        32,
+        109,
+        105,
+        115,
+        109,
+        97,
+        116,
+        99,
+        104,
+        13,
+        10,
+        100,
+        111,
+        110,
+        101,
+        13,
+        10
+      ],
+      "exitCode": 0,
+      "oracle": "node-wasi-preview1",
+      "file": "wasm32-brickwright-consuming-chr.wasm",
+      "bytes": 63847,
+      "sha256": "1315c5268d8b7123282e50179d13fee79ddd311aef83d8e488148c9f544e7a5a",
+      "sourceFile": "wasm32-brickwright-consuming-chr.bas",
+      "sourceSha256": "b97bb74aec1200ddba4168038e1bd48e98cd511b911063bb0dda5ced59728742",
+      "cFile": "wasm32-brickwright-consuming-chr.c",
+      "cSha256": "da3cec835e4a1ccee0245b091d4e2761fecc590ac64ac668370d13b5c2997f66",
+      "buildFile": "wasm32-brickwright-consuming-chr.build.json"
+    },
+    {
+      "id": "board-mcu",
+      "target": "wasm32-brickwright",
+      "input": [],
+      "expected": [
+        49,
+        58,
+        49,
+        58,
+        48,
+        13,
+        10,
+        48,
+        58,
+        48,
+        58,
+        50,
+        53,
+        13,
+        10,
+        49,
+        58,
+        49,
+        58,
+        51,
+        48,
+        13,
+        10
+      ],
+      "exitCode": 0,
+      "simulation": {
+        "target": "mcu",
+        "fixture": {
+          "schemaVersion": 1,
+          "pins": [
+            "P1.0",
+            "P1.1"
+          ],
+          "maxRequests": 32,
+          "maxTimeMs": 100,
+          "maxTraceEvents": 32,
+          "maxScheduledInputs": 4,
+          "inputs": [
+            {
+              "pin": "P1.1",
+              "value": 0,
+              "atMs": 25
+            },
+            {
+              "pin": "P1.1",
+              "value": null,
+              "atMs": 30
+            }
+          ]
+        }
+      },
+      "expectedTrace": [
+        {
+          "sequence": 1,
+          "atMs": 0,
+          "type": "pin-mode",
+          "pin": 8,
+          "mode": "output"
+        },
+        {
+          "sequence": 2,
+          "atMs": 0,
+          "type": "pin-mode",
+          "pin": 9,
+          "mode": "input-pullup"
+        },
+        {
+          "sequence": 3,
+          "atMs": 0,
+          "type": "digital-write",
+          "pin": 8,
+          "value": 1
+        },
+        {
+          "sequence": 4,
+          "atMs": 0,
+          "type": "digital-read",
+          "pin": 8,
+          "value": 1
+        },
+        {
+          "sequence": 5,
+          "atMs": 0,
+          "type": "digital-read",
+          "pin": 9,
+          "value": 1
+        },
+        {
+          "sequence": 6,
+          "atMs": 25,
+          "type": "input",
+          "pin": 9,
+          "value": 0
+        },
+        {
+          "sequence": 7,
+          "atMs": 25,
+          "type": "delay",
+          "fromMs": 0,
+          "milliseconds": 25
+        },
+        {
+          "sequence": 8,
+          "atMs": 25,
+          "type": "digital-toggle",
+          "pin": 8,
+          "value": 0
+        },
+        {
+          "sequence": 9,
+          "atMs": 25,
+          "type": "digital-read",
+          "pin": 8,
+          "value": 0
+        },
+        {
+          "sequence": 10,
+          "atMs": 25,
+          "type": "digital-read",
+          "pin": 9,
+          "value": 0
+        },
+        {
+          "sequence": 11,
+          "atMs": 30,
+          "type": "input",
+          "pin": 9,
+          "value": null
+        },
+        {
+          "sequence": 12,
+          "atMs": 30,
+          "type": "delay",
+          "fromMs": 25,
+          "milliseconds": 5
+        },
+        {
+          "sequence": 13,
+          "atMs": 30,
+          "type": "digital-toggle",
+          "pin": 8,
+          "value": 1
+        },
+        {
+          "sequence": 14,
+          "atMs": 30,
+          "type": "digital-read",
+          "pin": 8,
+          "value": 1
+        },
+        {
+          "sequence": 15,
+          "atMs": 30,
+          "type": "digital-read",
+          "pin": 9,
+          "value": 1
+        }
+      ],
+      "expectedTimeMs": 30,
+      "oracle": "independent-fixed-bytes-and-digital-trace",
+      "file": "board-mcu.wasm",
+      "bytes": 29434,
+      "sha256": "72fdb664394b9ad9a0da6cdc6070e2d1b7d39a4fcafabffa418527f52e361ef0",
+      "sourceFile": "board-mcu.bas",
+      "sourceSha256": "2e4f4caa086281b294a76a97c2a6f0f312296701e1ff74314cb447b968cb6b85",
+      "cFile": "board-mcu.c",
+      "cSha256": "42a982e8fae41f761a639bc3b1dd2b0d9ee17fa5e93471978d342b92c2482f9f",
+      "buildFile": "board-mcu.build.json"
+    },
+    {
+      "id": "board-stc15_mcu",
+      "target": "wasm32-brickwright",
+      "input": [],
+      "expected": [
+        49,
+        58,
+        49,
+        58,
+        48,
+        13,
+        10,
+        48,
+        58,
+        48,
+        58,
+        50,
+        53,
+        13,
+        10,
+        49,
+        58,
+        49,
+        58,
+        51,
+        48,
+        13,
+        10
+      ],
+      "exitCode": 0,
+      "simulation": {
+        "target": "stc15_mcu",
+        "fixture": {
+          "schemaVersion": 1,
+          "pins": [
+            "P5.4",
+            "P5.5"
+          ],
+          "maxRequests": 32,
+          "maxTimeMs": 100,
+          "maxTraceEvents": 32,
+          "maxScheduledInputs": 4,
+          "inputs": [
+            {
+              "pin": "P5.5",
+              "value": 0,
+              "atMs": 25
+            },
+            {
+              "pin": "P5.5",
+              "value": null,
+              "atMs": 30
+            }
+          ]
+        }
+      },
+      "expectedTrace": [
+        {
+          "sequence": 1,
+          "atMs": 0,
+          "type": "pin-mode",
+          "pin": 44,
+          "mode": "output"
+        },
+        {
+          "sequence": 2,
+          "atMs": 0,
+          "type": "pin-mode",
+          "pin": 45,
+          "mode": "input-pullup"
+        },
+        {
+          "sequence": 3,
+          "atMs": 0,
+          "type": "digital-write",
+          "pin": 44,
+          "value": 1
+        },
+        {
+          "sequence": 4,
+          "atMs": 0,
+          "type": "digital-read",
+          "pin": 44,
+          "value": 1
+        },
+        {
+          "sequence": 5,
+          "atMs": 0,
+          "type": "digital-read",
+          "pin": 45,
+          "value": 1
+        },
+        {
+          "sequence": 6,
+          "atMs": 25,
+          "type": "input",
+          "pin": 45,
+          "value": 0
+        },
+        {
+          "sequence": 7,
+          "atMs": 25,
+          "type": "delay",
+          "fromMs": 0,
+          "milliseconds": 25
+        },
+        {
+          "sequence": 8,
+          "atMs": 25,
+          "type": "digital-toggle",
+          "pin": 44,
+          "value": 0
+        },
+        {
+          "sequence": 9,
+          "atMs": 25,
+          "type": "digital-read",
+          "pin": 44,
+          "value": 0
+        },
+        {
+          "sequence": 10,
+          "atMs": 25,
+          "type": "digital-read",
+          "pin": 45,
+          "value": 0
+        },
+        {
+          "sequence": 11,
+          "atMs": 30,
+          "type": "input",
+          "pin": 45,
+          "value": null
+        },
+        {
+          "sequence": 12,
+          "atMs": 30,
+          "type": "delay",
+          "fromMs": 25,
+          "milliseconds": 5
+        },
+        {
+          "sequence": 13,
+          "atMs": 30,
+          "type": "digital-toggle",
+          "pin": 44,
+          "value": 1
+        },
+        {
+          "sequence": 14,
+          "atMs": 30,
+          "type": "digital-read",
+          "pin": 44,
+          "value": 1
+        },
+        {
+          "sequence": 15,
+          "atMs": 30,
+          "type": "digital-read",
+          "pin": 45,
+          "value": 1
+        }
+      ],
+      "expectedTimeMs": 30,
+      "oracle": "independent-fixed-bytes-and-digital-trace",
+      "file": "board-stc15_mcu.wasm",
+      "bytes": 29434,
+      "sha256": "742cc4209606890e19422c5300545451005a531ff13aa7cb47858658f8f0803e",
+      "sourceFile": "board-stc15_mcu.bas",
+      "sourceSha256": "bf66278db4aec543e1f7fd5ddfefe840e7d960bb42a74e15e386fc73cee0ff29",
+      "cFile": "board-stc15_mcu.c",
+      "cSha256": "169db1b4b1bfda32d92b3ff46a2abc6f56be0c53797757d028ebad399644314e",
+      "buildFile": "board-stc15_mcu.build.json"
+    },
+    {
+      "id": "board-stm32f030",
+      "target": "wasm32-brickwright",
+      "input": [],
+      "expected": [
+        49,
+        58,
+        49,
+        58,
+        48,
+        13,
+        10,
+        48,
+        58,
+        48,
+        58,
+        50,
+        53,
+        13,
+        10,
+        49,
+        58,
+        49,
+        58,
+        51,
+        48,
+        13,
+        10
+      ],
+      "exitCode": 0,
+      "simulation": {
+        "target": "stm32f030",
+        "fixture": {
+          "schemaVersion": 1,
+          "pins": [
+            "PB1",
+            "PA0"
+          ],
+          "maxRequests": 32,
+          "maxTimeMs": 100,
+          "maxTraceEvents": 32,
+          "maxScheduledInputs": 4,
+          "inputs": [
+            {
+              "pin": "PA0",
+              "value": 0,
+              "atMs": 25
+            },
+            {
+              "pin": "PA0",
+              "value": null,
+              "atMs": 30
+            }
+          ]
+        }
+      },
+      "expectedTrace": [
+        {
+          "sequence": 1,
+          "atMs": 0,
+          "type": "pin-mode",
+          "pin": 17,
+          "mode": "output"
+        },
+        {
+          "sequence": 2,
+          "atMs": 0,
+          "type": "pin-mode",
+          "pin": 0,
+          "mode": "input-pullup"
+        },
+        {
+          "sequence": 3,
+          "atMs": 0,
+          "type": "digital-write",
+          "pin": 17,
+          "value": 1
+        },
+        {
+          "sequence": 4,
+          "atMs": 0,
+          "type": "digital-read",
+          "pin": 17,
+          "value": 1
+        },
+        {
+          "sequence": 5,
+          "atMs": 0,
+          "type": "digital-read",
+          "pin": 0,
+          "value": 1
+        },
+        {
+          "sequence": 6,
+          "atMs": 25,
+          "type": "input",
+          "pin": 0,
+          "value": 0
+        },
+        {
+          "sequence": 7,
+          "atMs": 25,
+          "type": "delay",
+          "fromMs": 0,
+          "milliseconds": 25
+        },
+        {
+          "sequence": 8,
+          "atMs": 25,
+          "type": "digital-toggle",
+          "pin": 17,
+          "value": 0
+        },
+        {
+          "sequence": 9,
+          "atMs": 25,
+          "type": "digital-read",
+          "pin": 17,
+          "value": 0
+        },
+        {
+          "sequence": 10,
+          "atMs": 25,
+          "type": "digital-read",
+          "pin": 0,
+          "value": 0
+        },
+        {
+          "sequence": 11,
+          "atMs": 30,
+          "type": "input",
+          "pin": 0,
+          "value": null
+        },
+        {
+          "sequence": 12,
+          "atMs": 30,
+          "type": "delay",
+          "fromMs": 25,
+          "milliseconds": 5
+        },
+        {
+          "sequence": 13,
+          "atMs": 30,
+          "type": "digital-toggle",
+          "pin": 17,
+          "value": 1
+        },
+        {
+          "sequence": 14,
+          "atMs": 30,
+          "type": "digital-read",
+          "pin": 17,
+          "value": 1
+        },
+        {
+          "sequence": 15,
+          "atMs": 30,
+          "type": "digital-read",
+          "pin": 0,
+          "value": 1
+        }
+      ],
+      "expectedTimeMs": 30,
+      "oracle": "independent-fixed-bytes-and-digital-trace",
+      "file": "board-stm32f030.wasm",
+      "bytes": 29434,
+      "sha256": "6b6febafbe3e518e4d78ad72010707eee833faa915254603557d9f261a781ebc",
+      "sourceFile": "board-stm32f030.bas",
+      "sourceSha256": "4ae9fad45f34ecfa141b284529a895f0711c6680727376d18e5e77a3a7225b98",
+      "cFile": "board-stm32f030.c",
+      "cSha256": "91ba7a36d908c6b50af66f985de44f1cd2b7b3c0e49ab924cfdb73db35436935",
+      "buildFile": "board-stm32f030.build.json"
+    },
+    {
+      "id": "board-pi_pico",
+      "target": "wasm32-brickwright",
+      "input": [],
+      "expected": [
+        49,
+        58,
+        49,
+        58,
+        48,
+        13,
+        10,
+        48,
+        58,
+        48,
+        58,
+        50,
+        53,
+        13,
+        10,
+        49,
+        58,
+        49,
+        58,
+        51,
+        48,
+        13,
+        10
+      ],
+      "exitCode": 0,
+      "simulation": {
+        "target": "pi_pico",
+        "fixture": {
+          "schemaVersion": 1,
+          "pins": [
+            "GP25",
+            "GP2"
+          ],
+          "maxRequests": 32,
+          "maxTimeMs": 100,
+          "maxTraceEvents": 32,
+          "maxScheduledInputs": 4,
+          "inputs": [
+            {
+              "pin": "GP2",
+              "value": 0,
+              "atMs": 25
+            },
+            {
+              "pin": "GP2",
+              "value": null,
+              "atMs": 30
+            }
+          ]
+        }
+      },
+      "expectedTrace": [
+        {
+          "sequence": 1,
+          "atMs": 0,
+          "type": "pin-mode",
+          "pin": 25,
+          "mode": "output"
+        },
+        {
+          "sequence": 2,
+          "atMs": 0,
+          "type": "pin-mode",
+          "pin": 2,
+          "mode": "input-pullup"
+        },
+        {
+          "sequence": 3,
+          "atMs": 0,
+          "type": "digital-write",
+          "pin": 25,
+          "value": 1
+        },
+        {
+          "sequence": 4,
+          "atMs": 0,
+          "type": "digital-read",
+          "pin": 25,
+          "value": 1
+        },
+        {
+          "sequence": 5,
+          "atMs": 0,
+          "type": "digital-read",
+          "pin": 2,
+          "value": 1
+        },
+        {
+          "sequence": 6,
+          "atMs": 25,
+          "type": "input",
+          "pin": 2,
+          "value": 0
+        },
+        {
+          "sequence": 7,
+          "atMs": 25,
+          "type": "delay",
+          "fromMs": 0,
+          "milliseconds": 25
+        },
+        {
+          "sequence": 8,
+          "atMs": 25,
+          "type": "digital-toggle",
+          "pin": 25,
+          "value": 0
+        },
+        {
+          "sequence": 9,
+          "atMs": 25,
+          "type": "digital-read",
+          "pin": 25,
+          "value": 0
+        },
+        {
+          "sequence": 10,
+          "atMs": 25,
+          "type": "digital-read",
+          "pin": 2,
+          "value": 0
+        },
+        {
+          "sequence": 11,
+          "atMs": 30,
+          "type": "input",
+          "pin": 2,
+          "value": null
+        },
+        {
+          "sequence": 12,
+          "atMs": 30,
+          "type": "delay",
+          "fromMs": 25,
+          "milliseconds": 5
+        },
+        {
+          "sequence": 13,
+          "atMs": 30,
+          "type": "digital-toggle",
+          "pin": 25,
+          "value": 1
+        },
+        {
+          "sequence": 14,
+          "atMs": 30,
+          "type": "digital-read",
+          "pin": 25,
+          "value": 1
+        },
+        {
+          "sequence": 15,
+          "atMs": 30,
+          "type": "digital-read",
+          "pin": 2,
+          "value": 1
+        }
+      ],
+      "expectedTimeMs": 30,
+      "oracle": "independent-fixed-bytes-and-digital-trace",
+      "file": "board-pi_pico.wasm",
+      "bytes": 29434,
+      "sha256": "5e1d520fed4b998fc761729434c6be78373f2fabeed902b5d1d87b001d09eb4f",
+      "sourceFile": "board-pi_pico.bas",
+      "sourceSha256": "e048cf4fc6c98c14ea5fb5cae4830d485b77873cb4cc6aa89a1c448a19150645",
+      "cFile": "board-pi_pico.c",
+      "cSha256": "2effe6c4cc663e51265112a2d60952cdbbcd7b79b5525b264912df68d45e1b15",
+      "buildFile": "board-pi_pico.build.json"
+    },
+    {
+      "id": "board-arduino_nano",
+      "target": "wasm32-brickwright",
+      "input": [],
+      "expected": [
+        49,
+        58,
+        49,
+        58,
+        48,
+        13,
+        10,
+        48,
+        58,
+        48,
+        58,
+        50,
+        53,
+        13,
+        10,
+        49,
+        58,
+        49,
+        58,
+        51,
+        48,
+        13,
+        10
+      ],
+      "exitCode": 0,
+      "simulation": {
+        "target": "arduino_nano",
+        "fixture": {
+          "schemaVersion": 1,
+          "pins": [
+            "D13",
+            "D2"
+          ],
+          "maxRequests": 32,
+          "maxTimeMs": 100,
+          "maxTraceEvents": 32,
+          "maxScheduledInputs": 4,
+          "inputs": [
+            {
+              "pin": "D2",
+              "value": 0,
+              "atMs": 25
+            },
+            {
+              "pin": "D2",
+              "value": null,
+              "atMs": 30
+            }
+          ]
+        }
+      },
+      "expectedTrace": [
+        {
+          "sequence": 1,
+          "atMs": 0,
+          "type": "pin-mode",
+          "pin": 13,
+          "mode": "output"
+        },
+        {
+          "sequence": 2,
+          "atMs": 0,
+          "type": "pin-mode",
+          "pin": 2,
+          "mode": "input-pullup"
+        },
+        {
+          "sequence": 3,
+          "atMs": 0,
+          "type": "digital-write",
+          "pin": 13,
+          "value": 1
+        },
+        {
+          "sequence": 4,
+          "atMs": 0,
+          "type": "digital-read",
+          "pin": 13,
+          "value": 1
+        },
+        {
+          "sequence": 5,
+          "atMs": 0,
+          "type": "digital-read",
+          "pin": 2,
+          "value": 1
+        },
+        {
+          "sequence": 6,
+          "atMs": 25,
+          "type": "input",
+          "pin": 2,
+          "value": 0
+        },
+        {
+          "sequence": 7,
+          "atMs": 25,
+          "type": "delay",
+          "fromMs": 0,
+          "milliseconds": 25
+        },
+        {
+          "sequence": 8,
+          "atMs": 25,
+          "type": "digital-toggle",
+          "pin": 13,
+          "value": 0
+        },
+        {
+          "sequence": 9,
+          "atMs": 25,
+          "type": "digital-read",
+          "pin": 13,
+          "value": 0
+        },
+        {
+          "sequence": 10,
+          "atMs": 25,
+          "type": "digital-read",
+          "pin": 2,
+          "value": 0
+        },
+        {
+          "sequence": 11,
+          "atMs": 30,
+          "type": "input",
+          "pin": 2,
+          "value": null
+        },
+        {
+          "sequence": 12,
+          "atMs": 30,
+          "type": "delay",
+          "fromMs": 25,
+          "milliseconds": 5
+        },
+        {
+          "sequence": 13,
+          "atMs": 30,
+          "type": "digital-toggle",
+          "pin": 13,
+          "value": 1
+        },
+        {
+          "sequence": 14,
+          "atMs": 30,
+          "type": "digital-read",
+          "pin": 13,
+          "value": 1
+        },
+        {
+          "sequence": 15,
+          "atMs": 30,
+          "type": "digital-read",
+          "pin": 2,
+          "value": 1
+        }
+      ],
+      "expectedTimeMs": 30,
+      "oracle": "independent-fixed-bytes-and-digital-trace",
+      "file": "board-arduino_nano.wasm",
+      "bytes": 29434,
+      "sha256": "731bfe2ad8c6c72690f8e0f159255f16a612ae8e6d6fac19812bd3fdd73b9c42",
+      "sourceFile": "board-arduino_nano.bas",
+      "sourceSha256": "13e02ffdc4dbf1daf1606eb1a0e2030e041cee7160d0488842c0cda090348a74",
+      "cFile": "board-arduino_nano.c",
+      "cSha256": "ae6e207f8b7dc9e6fcffc64fa758eccb21f1771fd0be64681b63b9eb7d995d29",
+      "buildFile": "board-arduino_nano.build.json"
+    },
+    {
+      "id": "board-esp8266",
+      "target": "wasm32-brickwright",
+      "input": [],
+      "expected": [
+        49,
+        58,
+        49,
+        58,
+        48,
+        13,
+        10,
+        48,
+        58,
+        48,
+        58,
+        50,
+        53,
+        13,
+        10,
+        49,
+        58,
+        49,
+        58,
+        51,
+        48,
+        13,
+        10
+      ],
+      "exitCode": 0,
+      "simulation": {
+        "target": "esp8266",
+        "fixture": {
+          "schemaVersion": 1,
+          "pins": [
+            "GPIO12",
+            "GPIO0"
+          ],
+          "maxRequests": 32,
+          "maxTimeMs": 100,
+          "maxTraceEvents": 32,
+          "maxScheduledInputs": 4,
+          "inputs": [
+            {
+              "pin": "GPIO0",
+              "value": 0,
+              "atMs": 25
+            },
+            {
+              "pin": "GPIO0",
+              "value": null,
+              "atMs": 30
+            }
+          ]
+        }
+      },
+      "expectedTrace": [
+        {
+          "sequence": 1,
+          "atMs": 0,
+          "type": "pin-mode",
+          "pin": 12,
+          "mode": "output"
+        },
+        {
+          "sequence": 2,
+          "atMs": 0,
+          "type": "pin-mode",
+          "pin": 0,
+          "mode": "input-pullup"
+        },
+        {
+          "sequence": 3,
+          "atMs": 0,
+          "type": "digital-write",
+          "pin": 12,
+          "value": 1
+        },
+        {
+          "sequence": 4,
+          "atMs": 0,
+          "type": "digital-read",
+          "pin": 12,
+          "value": 1
+        },
+        {
+          "sequence": 5,
+          "atMs": 0,
+          "type": "digital-read",
+          "pin": 0,
+          "value": 1
+        },
+        {
+          "sequence": 6,
+          "atMs": 25,
+          "type": "input",
+          "pin": 0,
+          "value": 0
+        },
+        {
+          "sequence": 7,
+          "atMs": 25,
+          "type": "delay",
+          "fromMs": 0,
+          "milliseconds": 25
+        },
+        {
+          "sequence": 8,
+          "atMs": 25,
+          "type": "digital-toggle",
+          "pin": 12,
+          "value": 0
+        },
+        {
+          "sequence": 9,
+          "atMs": 25,
+          "type": "digital-read",
+          "pin": 12,
+          "value": 0
+        },
+        {
+          "sequence": 10,
+          "atMs": 25,
+          "type": "digital-read",
+          "pin": 0,
+          "value": 0
+        },
+        {
+          "sequence": 11,
+          "atMs": 30,
+          "type": "input",
+          "pin": 0,
+          "value": null
+        },
+        {
+          "sequence": 12,
+          "atMs": 30,
+          "type": "delay",
+          "fromMs": 25,
+          "milliseconds": 5
+        },
+        {
+          "sequence": 13,
+          "atMs": 30,
+          "type": "digital-toggle",
+          "pin": 12,
+          "value": 1
+        },
+        {
+          "sequence": 14,
+          "atMs": 30,
+          "type": "digital-read",
+          "pin": 12,
+          "value": 1
+        },
+        {
+          "sequence": 15,
+          "atMs": 30,
+          "type": "digital-read",
+          "pin": 0,
+          "value": 1
+        }
+      ],
+      "expectedTimeMs": 30,
+      "oracle": "independent-fixed-bytes-and-digital-trace",
+      "file": "board-esp8266.wasm",
+      "bytes": 29434,
+      "sha256": "d06d6fc2cb2162506e21df2425046dbb0dbe331b622bb0f3a6e0b5cb083e1d01",
+      "sourceFile": "board-esp8266.bas",
+      "sourceSha256": "351b39ed5506140131fd090792e0ab1885c5e40e79c0db7e78118fb70ae1f366",
+      "cFile": "board-esp8266.c",
+      "cSha256": "cf25fbb8e223e467fcbfa2dd143cee598e488cce00b34bc46b10b34d0eead53e",
+      "buildFile": "board-esp8266.build.json"
+    },
+    {
+      "id": "board-microbit",
+      "target": "wasm32-brickwright",
+      "input": [],
+      "expected": [
+        49,
+        58,
+        49,
+        58,
+        48,
+        13,
+        10,
+        48,
+        58,
+        48,
+        58,
+        50,
+        53,
+        13,
+        10,
+        49,
+        58,
+        49,
+        58,
+        51,
+        48,
+        13,
+        10
+      ],
+      "exitCode": 0,
+      "simulation": {
+        "target": "microbit",
+        "fixture": {
+          "schemaVersion": 1,
+          "pins": [
+            "P0",
+            "P2"
+          ],
+          "maxRequests": 32,
+          "maxTimeMs": 100,
+          "maxTraceEvents": 32,
+          "maxScheduledInputs": 4,
+          "inputs": [
+            {
+              "pin": "P2",
+              "value": 0,
+              "atMs": 25
+            },
+            {
+              "pin": "P2",
+              "value": null,
+              "atMs": 30
+            }
+          ]
+        }
+      },
+      "expectedTrace": [
+        {
+          "sequence": 1,
+          "atMs": 0,
+          "type": "pin-mode",
+          "pin": 0,
+          "mode": "output"
+        },
+        {
+          "sequence": 2,
+          "atMs": 0,
+          "type": "pin-mode",
+          "pin": 2,
+          "mode": "input-pullup"
+        },
+        {
+          "sequence": 3,
+          "atMs": 0,
+          "type": "digital-write",
+          "pin": 0,
+          "value": 1
+        },
+        {
+          "sequence": 4,
+          "atMs": 0,
+          "type": "digital-read",
+          "pin": 0,
+          "value": 1
+        },
+        {
+          "sequence": 5,
+          "atMs": 0,
+          "type": "digital-read",
+          "pin": 2,
+          "value": 1
+        },
+        {
+          "sequence": 6,
+          "atMs": 25,
+          "type": "input",
+          "pin": 2,
+          "value": 0
+        },
+        {
+          "sequence": 7,
+          "atMs": 25,
+          "type": "delay",
+          "fromMs": 0,
+          "milliseconds": 25
+        },
+        {
+          "sequence": 8,
+          "atMs": 25,
+          "type": "digital-toggle",
+          "pin": 0,
+          "value": 0
+        },
+        {
+          "sequence": 9,
+          "atMs": 25,
+          "type": "digital-read",
+          "pin": 0,
+          "value": 0
+        },
+        {
+          "sequence": 10,
+          "atMs": 25,
+          "type": "digital-read",
+          "pin": 2,
+          "value": 0
+        },
+        {
+          "sequence": 11,
+          "atMs": 30,
+          "type": "input",
+          "pin": 2,
+          "value": null
+        },
+        {
+          "sequence": 12,
+          "atMs": 30,
+          "type": "delay",
+          "fromMs": 25,
+          "milliseconds": 5
+        },
+        {
+          "sequence": 13,
+          "atMs": 30,
+          "type": "digital-toggle",
+          "pin": 0,
+          "value": 1
+        },
+        {
+          "sequence": 14,
+          "atMs": 30,
+          "type": "digital-read",
+          "pin": 0,
+          "value": 1
+        },
+        {
+          "sequence": 15,
+          "atMs": 30,
+          "type": "digital-read",
+          "pin": 2,
+          "value": 1
+        }
+      ],
+      "expectedTimeMs": 30,
+      "oracle": "independent-fixed-bytes-and-digital-trace",
+      "file": "board-microbit.wasm",
+      "bytes": 29434,
+      "sha256": "b894cc3a81838d90921d15dbf26139593911aee9625ee976a4d1bbda3f79e8b9",
+      "sourceFile": "board-microbit.bas",
+      "sourceSha256": "7a2700587e86788e3185ab25fbc7b2f1ecd80a5b2e3974a8e8464addbf5d116b",
+      "cFile": "board-microbit.c",
+      "cSha256": "c6a5ef4772fc909c2100a561052dc496b99c5acbf3fa1106b88750c5c2eb5f2a",
+      "buildFile": "board-microbit.build.json"
+    },
+    {
+      "id": "board-microbit_breakout",
+      "target": "wasm32-brickwright",
+      "input": [],
+      "expected": [
+        49,
+        58,
+        49,
+        58,
+        48,
+        13,
+        10,
+        48,
+        58,
+        48,
+        58,
+        50,
+        53,
+        13,
+        10,
+        49,
+        58,
+        49,
+        58,
+        51,
+        48,
+        13,
+        10
+      ],
+      "exitCode": 0,
+      "simulation": {
+        "target": "microbit_breakout",
+        "fixture": {
+          "schemaVersion": 1,
+          "pins": [
+            "P8",
+            "P16"
+          ],
+          "maxRequests": 32,
+          "maxTimeMs": 100,
+          "maxTraceEvents": 32,
+          "maxScheduledInputs": 4,
+          "inputs": [
+            {
+              "pin": "P16",
+              "value": 0,
+              "atMs": 25
+            },
+            {
+              "pin": "P16",
+              "value": null,
+              "atMs": 30
+            }
+          ]
+        }
+      },
+      "expectedTrace": [
+        {
+          "sequence": 1,
+          "atMs": 0,
+          "type": "pin-mode",
+          "pin": 8,
+          "mode": "output"
+        },
+        {
+          "sequence": 2,
+          "atMs": 0,
+          "type": "pin-mode",
+          "pin": 16,
+          "mode": "input-pullup"
+        },
+        {
+          "sequence": 3,
+          "atMs": 0,
+          "type": "digital-write",
+          "pin": 8,
+          "value": 1
+        },
+        {
+          "sequence": 4,
+          "atMs": 0,
+          "type": "digital-read",
+          "pin": 8,
+          "value": 1
+        },
+        {
+          "sequence": 5,
+          "atMs": 0,
+          "type": "digital-read",
+          "pin": 16,
+          "value": 1
+        },
+        {
+          "sequence": 6,
+          "atMs": 25,
+          "type": "input",
+          "pin": 16,
+          "value": 0
+        },
+        {
+          "sequence": 7,
+          "atMs": 25,
+          "type": "delay",
+          "fromMs": 0,
+          "milliseconds": 25
+        },
+        {
+          "sequence": 8,
+          "atMs": 25,
+          "type": "digital-toggle",
+          "pin": 8,
+          "value": 0
+        },
+        {
+          "sequence": 9,
+          "atMs": 25,
+          "type": "digital-read",
+          "pin": 8,
+          "value": 0
+        },
+        {
+          "sequence": 10,
+          "atMs": 25,
+          "type": "digital-read",
+          "pin": 16,
+          "value": 0
+        },
+        {
+          "sequence": 11,
+          "atMs": 30,
+          "type": "input",
+          "pin": 16,
+          "value": null
+        },
+        {
+          "sequence": 12,
+          "atMs": 30,
+          "type": "delay",
+          "fromMs": 25,
+          "milliseconds": 5
+        },
+        {
+          "sequence": 13,
+          "atMs": 30,
+          "type": "digital-toggle",
+          "pin": 8,
+          "value": 1
+        },
+        {
+          "sequence": 14,
+          "atMs": 30,
+          "type": "digital-read",
+          "pin": 8,
+          "value": 1
+        },
+        {
+          "sequence": 15,
+          "atMs": 30,
+          "type": "digital-read",
+          "pin": 16,
+          "value": 1
+        }
+      ],
+      "expectedTimeMs": 30,
+      "oracle": "independent-fixed-bytes-and-digital-trace",
+      "file": "board-microbit_breakout.wasm",
+      "bytes": 29434,
+      "sha256": "f5466273f33b4a4012961a8b06179c0bb48b9d84b4e8e5df508b6039c0f457a9",
+      "sourceFile": "board-microbit_breakout.bas",
+      "sourceSha256": "00a9bedaf384b714af82811fdd554ea80c895ce89bd024a1382247adbc1b9319",
+      "cFile": "board-microbit_breakout.c",
+      "cSha256": "02d6d23a5e2add216ef1e28d38b6da7b8647bd6eaf1f99bfd1847f1d90c38207",
+      "buildFile": "board-microbit_breakout.build.json"
+    },
+    {
+      "id": "board-arduino_uno",
+      "target": "wasm32-brickwright",
+      "input": [],
+      "expected": [
+        49,
+        58,
+        49,
+        58,
+        48,
+        13,
+        10,
+        48,
+        58,
+        48,
+        58,
+        50,
+        53,
+        13,
+        10,
+        49,
+        58,
+        49,
+        58,
+        51,
+        48,
+        13,
+        10
+      ],
+      "exitCode": 0,
+      "simulation": {
+        "target": "arduino_uno",
+        "fixture": {
+          "schemaVersion": 1,
+          "pins": [
+            "D13",
+            "D2"
+          ],
+          "maxRequests": 32,
+          "maxTimeMs": 100,
+          "maxTraceEvents": 32,
+          "maxScheduledInputs": 4,
+          "inputs": [
+            {
+              "pin": "D2",
+              "value": 0,
+              "atMs": 25
+            },
+            {
+              "pin": "D2",
+              "value": null,
+              "atMs": 30
+            }
+          ]
+        }
+      },
+      "expectedTrace": [
+        {
+          "sequence": 1,
+          "atMs": 0,
+          "type": "pin-mode",
+          "pin": 13,
+          "mode": "output"
+        },
+        {
+          "sequence": 2,
+          "atMs": 0,
+          "type": "pin-mode",
+          "pin": 2,
+          "mode": "input-pullup"
+        },
+        {
+          "sequence": 3,
+          "atMs": 0,
+          "type": "digital-write",
+          "pin": 13,
+          "value": 1
+        },
+        {
+          "sequence": 4,
+          "atMs": 0,
+          "type": "digital-read",
+          "pin": 13,
+          "value": 1
+        },
+        {
+          "sequence": 5,
+          "atMs": 0,
+          "type": "digital-read",
+          "pin": 2,
+          "value": 1
+        },
+        {
+          "sequence": 6,
+          "atMs": 25,
+          "type": "input",
+          "pin": 2,
+          "value": 0
+        },
+        {
+          "sequence": 7,
+          "atMs": 25,
+          "type": "delay",
+          "fromMs": 0,
+          "milliseconds": 25
+        },
+        {
+          "sequence": 8,
+          "atMs": 25,
+          "type": "digital-toggle",
+          "pin": 13,
+          "value": 0
+        },
+        {
+          "sequence": 9,
+          "atMs": 25,
+          "type": "digital-read",
+          "pin": 13,
+          "value": 0
+        },
+        {
+          "sequence": 10,
+          "atMs": 25,
+          "type": "digital-read",
+          "pin": 2,
+          "value": 0
+        },
+        {
+          "sequence": 11,
+          "atMs": 30,
+          "type": "input",
+          "pin": 2,
+          "value": null
+        },
+        {
+          "sequence": 12,
+          "atMs": 30,
+          "type": "delay",
+          "fromMs": 25,
+          "milliseconds": 5
+        },
+        {
+          "sequence": 13,
+          "atMs": 30,
+          "type": "digital-toggle",
+          "pin": 13,
+          "value": 1
+        },
+        {
+          "sequence": 14,
+          "atMs": 30,
+          "type": "digital-read",
+          "pin": 13,
+          "value": 1
+        },
+        {
+          "sequence": 15,
+          "atMs": 30,
+          "type": "digital-read",
+          "pin": 2,
+          "value": 1
+        }
+      ],
+      "expectedTimeMs": 30,
+      "oracle": "independent-fixed-bytes-and-digital-trace",
+      "file": "board-arduino_uno.wasm",
+      "bytes": 29434,
+      "sha256": "731bfe2ad8c6c72690f8e0f159255f16a612ae8e6d6fac19812bd3fdd73b9c42",
+      "sourceFile": "board-arduino_uno.bas",
+      "sourceSha256": "13e02ffdc4dbf1daf1606eb1a0e2030e041cee7160d0488842c0cda090348a74",
+      "cFile": "board-arduino_uno.c",
+      "cSha256": "b2b920876d0ff40298a77b23457a2401e7853096c11c59c834613a827f8acd2d",
+      "buildFile": "board-arduino_uno.build.json"
+    },
+    {
+      "id": "board-arduino_mega",
+      "target": "wasm32-brickwright",
+      "input": [],
+      "expected": [
+        49,
+        58,
+        49,
+        58,
+        48,
+        13,
+        10,
+        48,
+        58,
+        48,
+        58,
+        50,
+        53,
+        13,
+        10,
+        49,
+        58,
+        49,
+        58,
+        51,
+        48,
+        13,
+        10
+      ],
+      "exitCode": 0,
+      "simulation": {
+        "target": "arduino_mega",
+        "fixture": {
+          "schemaVersion": 1,
+          "pins": [
+            "A15",
+            "D53"
+          ],
+          "maxRequests": 32,
+          "maxTimeMs": 100,
+          "maxTraceEvents": 32,
+          "maxScheduledInputs": 4,
+          "inputs": [
+            {
+              "pin": "D53",
+              "value": 0,
+              "atMs": 25
+            },
+            {
+              "pin": "D53",
+              "value": null,
+              "atMs": 30
+            }
+          ]
+        }
+      },
+      "expectedTrace": [
+        {
+          "sequence": 1,
+          "atMs": 0,
+          "type": "pin-mode",
+          "pin": 69,
+          "mode": "output"
+        },
+        {
+          "sequence": 2,
+          "atMs": 0,
+          "type": "pin-mode",
+          "pin": 53,
+          "mode": "input-pullup"
+        },
+        {
+          "sequence": 3,
+          "atMs": 0,
+          "type": "digital-write",
+          "pin": 69,
+          "value": 1
+        },
+        {
+          "sequence": 4,
+          "atMs": 0,
+          "type": "digital-read",
+          "pin": 69,
+          "value": 1
+        },
+        {
+          "sequence": 5,
+          "atMs": 0,
+          "type": "digital-read",
+          "pin": 53,
+          "value": 1
+        },
+        {
+          "sequence": 6,
+          "atMs": 25,
+          "type": "input",
+          "pin": 53,
+          "value": 0
+        },
+        {
+          "sequence": 7,
+          "atMs": 25,
+          "type": "delay",
+          "fromMs": 0,
+          "milliseconds": 25
+        },
+        {
+          "sequence": 8,
+          "atMs": 25,
+          "type": "digital-toggle",
+          "pin": 69,
+          "value": 0
+        },
+        {
+          "sequence": 9,
+          "atMs": 25,
+          "type": "digital-read",
+          "pin": 69,
+          "value": 0
+        },
+        {
+          "sequence": 10,
+          "atMs": 25,
+          "type": "digital-read",
+          "pin": 53,
+          "value": 0
+        },
+        {
+          "sequence": 11,
+          "atMs": 30,
+          "type": "input",
+          "pin": 53,
+          "value": null
+        },
+        {
+          "sequence": 12,
+          "atMs": 30,
+          "type": "delay",
+          "fromMs": 25,
+          "milliseconds": 5
+        },
+        {
+          "sequence": 13,
+          "atMs": 30,
+          "type": "digital-toggle",
+          "pin": 69,
+          "value": 1
+        },
+        {
+          "sequence": 14,
+          "atMs": 30,
+          "type": "digital-read",
+          "pin": 69,
+          "value": 1
+        },
+        {
+          "sequence": 15,
+          "atMs": 30,
+          "type": "digital-read",
+          "pin": 53,
+          "value": 1
+        }
+      ],
+      "expectedTimeMs": 30,
+      "oracle": "independent-fixed-bytes-and-digital-trace",
+      "file": "board-arduino_mega.wasm",
+      "bytes": 29435,
+      "sha256": "a8966ebeac685606f975d1f96175a652e7cb434d828edbd5c51bb5878d6ecd2a",
+      "sourceFile": "board-arduino_mega.bas",
+      "sourceSha256": "125fee53fb2f49e100baed75f6c1403a8fdb63acc4ca161b9bfebff2883430a4",
+      "cFile": "board-arduino_mega.c",
+      "cSha256": "ee70733a9e3e516906bf89987bdef52382a23f329f56cb26764a0d6f565a5d3f",
+      "buildFile": "board-arduino_mega.build.json"
+    },
+    {
+      "id": "board-calliopemini",
+      "target": "wasm32-brickwright",
+      "input": [],
+      "expected": [
+        49,
+        58,
+        49,
+        58,
+        48,
+        13,
+        10,
+        48,
+        58,
+        48,
+        58,
+        50,
+        53,
+        13,
+        10,
+        49,
+        58,
+        49,
+        58,
+        51,
+        48,
+        13,
+        10
+      ],
+      "exitCode": 0,
+      "simulation": {
+        "target": "calliopemini",
+        "fixture": {
+          "schemaVersion": 1,
+          "pins": [
+            "P3",
+            "P0"
+          ],
+          "maxRequests": 32,
+          "maxTimeMs": 100,
+          "maxTraceEvents": 32,
+          "maxScheduledInputs": 4,
+          "inputs": [
+            {
+              "pin": "P0",
+              "value": 0,
+              "atMs": 25
+            },
+            {
+              "pin": "P0",
+              "value": null,
+              "atMs": 30
+            }
+          ]
+        }
+      },
+      "expectedTrace": [
+        {
+          "sequence": 1,
+          "atMs": 0,
+          "type": "pin-mode",
+          "pin": 3,
+          "mode": "output"
+        },
+        {
+          "sequence": 2,
+          "atMs": 0,
+          "type": "pin-mode",
+          "pin": 0,
+          "mode": "input-pullup"
+        },
+        {
+          "sequence": 3,
+          "atMs": 0,
+          "type": "digital-write",
+          "pin": 3,
+          "value": 1
+        },
+        {
+          "sequence": 4,
+          "atMs": 0,
+          "type": "digital-read",
+          "pin": 3,
+          "value": 1
+        },
+        {
+          "sequence": 5,
+          "atMs": 0,
+          "type": "digital-read",
+          "pin": 0,
+          "value": 1
+        },
+        {
+          "sequence": 6,
+          "atMs": 25,
+          "type": "input",
+          "pin": 0,
+          "value": 0
+        },
+        {
+          "sequence": 7,
+          "atMs": 25,
+          "type": "delay",
+          "fromMs": 0,
+          "milliseconds": 25
+        },
+        {
+          "sequence": 8,
+          "atMs": 25,
+          "type": "digital-toggle",
+          "pin": 3,
+          "value": 0
+        },
+        {
+          "sequence": 9,
+          "atMs": 25,
+          "type": "digital-read",
+          "pin": 3,
+          "value": 0
+        },
+        {
+          "sequence": 10,
+          "atMs": 25,
+          "type": "digital-read",
+          "pin": 0,
+          "value": 0
+        },
+        {
+          "sequence": 11,
+          "atMs": 30,
+          "type": "input",
+          "pin": 0,
+          "value": null
+        },
+        {
+          "sequence": 12,
+          "atMs": 30,
+          "type": "delay",
+          "fromMs": 25,
+          "milliseconds": 5
+        },
+        {
+          "sequence": 13,
+          "atMs": 30,
+          "type": "digital-toggle",
+          "pin": 3,
+          "value": 1
+        },
+        {
+          "sequence": 14,
+          "atMs": 30,
+          "type": "digital-read",
+          "pin": 3,
+          "value": 1
+        },
+        {
+          "sequence": 15,
+          "atMs": 30,
+          "type": "digital-read",
+          "pin": 0,
+          "value": 1
+        }
+      ],
+      "expectedTimeMs": 30,
+      "oracle": "independent-fixed-bytes-and-digital-trace",
+      "file": "board-calliopemini.wasm",
+      "bytes": 29434,
+      "sha256": "ccd76467640f29a364be8a10ff55e4a200dc6c559eaab54df4fa969e0a2e6f0f",
+      "sourceFile": "board-calliopemini.bas",
+      "sourceSha256": "05c01a21a3b0d254e17923f6fcdb08a61cc434bd400cc73c022c3b1be994fc3b",
+      "cFile": "board-calliopemini.c",
+      "cSha256": "bfbadfa71c7b481a45ab3c36d6914d72a203f4252d23f51075f30de392ff98b7",
+      "buildFile": "board-calliopemini.build.json"
+    },
+    {
+      "id": "board-circuit_playground_express",
+      "target": "wasm32-brickwright",
+      "input": [],
+      "expected": [
+        49,
+        58,
+        49,
+        58,
+        48,
+        13,
+        10,
+        48,
+        58,
+        48,
+        58,
+        50,
+        53,
+        13,
+        10,
+        49,
+        58,
+        49,
+        58,
+        51,
+        48,
+        13,
+        10
+      ],
+      "exitCode": 0,
+      "simulation": {
+        "target": "circuit_playground_express",
+        "fixture": {
+          "schemaVersion": 1,
+          "pins": [
+            "A7",
+            "A0"
+          ],
+          "maxRequests": 32,
+          "maxTimeMs": 100,
+          "maxTraceEvents": 32,
+          "maxScheduledInputs": 4,
+          "inputs": [
+            {
+              "pin": "A0",
+              "value": 0,
+              "atMs": 25
+            },
+            {
+              "pin": "A0",
+              "value": null,
+              "atMs": 30
+            }
+          ]
+        }
+      },
+      "expectedTrace": [
+        {
+          "sequence": 1,
+          "atMs": 0,
+          "type": "pin-mode",
+          "pin": 7,
+          "mode": "output"
+        },
+        {
+          "sequence": 2,
+          "atMs": 0,
+          "type": "pin-mode",
+          "pin": 0,
+          "mode": "input-pullup"
+        },
+        {
+          "sequence": 3,
+          "atMs": 0,
+          "type": "digital-write",
+          "pin": 7,
+          "value": 1
+        },
+        {
+          "sequence": 4,
+          "atMs": 0,
+          "type": "digital-read",
+          "pin": 7,
+          "value": 1
+        },
+        {
+          "sequence": 5,
+          "atMs": 0,
+          "type": "digital-read",
+          "pin": 0,
+          "value": 1
+        },
+        {
+          "sequence": 6,
+          "atMs": 25,
+          "type": "input",
+          "pin": 0,
+          "value": 0
+        },
+        {
+          "sequence": 7,
+          "atMs": 25,
+          "type": "delay",
+          "fromMs": 0,
+          "milliseconds": 25
+        },
+        {
+          "sequence": 8,
+          "atMs": 25,
+          "type": "digital-toggle",
+          "pin": 7,
+          "value": 0
+        },
+        {
+          "sequence": 9,
+          "atMs": 25,
+          "type": "digital-read",
+          "pin": 7,
+          "value": 0
+        },
+        {
+          "sequence": 10,
+          "atMs": 25,
+          "type": "digital-read",
+          "pin": 0,
+          "value": 0
+        },
+        {
+          "sequence": 11,
+          "atMs": 30,
+          "type": "input",
+          "pin": 0,
+          "value": null
+        },
+        {
+          "sequence": 12,
+          "atMs": 30,
+          "type": "delay",
+          "fromMs": 25,
+          "milliseconds": 5
+        },
+        {
+          "sequence": 13,
+          "atMs": 30,
+          "type": "digital-toggle",
+          "pin": 7,
+          "value": 1
+        },
+        {
+          "sequence": 14,
+          "atMs": 30,
+          "type": "digital-read",
+          "pin": 7,
+          "value": 1
+        },
+        {
+          "sequence": 15,
+          "atMs": 30,
+          "type": "digital-read",
+          "pin": 0,
+          "value": 1
+        }
+      ],
+      "expectedTimeMs": 30,
+      "oracle": "independent-fixed-bytes-and-digital-trace",
+      "file": "board-circuit_playground_express.wasm",
+      "bytes": 29434,
+      "sha256": "9cb7e1341370461da860f28775b78ff555d01964a5402eec6d58258a68cdef5c",
+      "sourceFile": "board-circuit_playground_express.bas",
+      "sourceSha256": "1748fc055618508afef7f4fcdd2bad4e8a8390793485ba826dbff7fadb7b8929",
+      "cFile": "board-circuit_playground_express.c",
+      "cSha256": "bbada1873f31a87d1d39afaeea07516c9d33d95da8cbf63215ee79afe593c2b2",
+      "buildFile": "board-circuit_playground_express.build.json"
+    },
+    {
+      "id": "board-pybadge",
+      "target": "wasm32-brickwright",
+      "input": [],
+      "expected": [
+        49,
+        58,
+        49,
+        58,
+        48,
+        13,
+        10,
+        48,
+        58,
+        48,
+        58,
+        50,
+        53,
+        13,
+        10,
+        49,
+        58,
+        49,
+        58,
+        51,
+        48,
+        13,
+        10
+      ],
+      "exitCode": 0,
+      "simulation": {
+        "target": "pybadge",
+        "fixture": {
+          "schemaVersion": 1,
+          "pins": [
+            "SCK",
+            "FREE"
+          ],
+          "maxRequests": 32,
+          "maxTimeMs": 100,
+          "maxTraceEvents": 32,
+          "maxScheduledInputs": 4,
+          "inputs": [
+            {
+              "pin": "FREE",
+              "value": 0,
+              "atMs": 25
+            },
+            {
+              "pin": "FREE",
+              "value": null,
+              "atMs": 30
+            }
+          ]
+        }
+      },
+      "expectedTrace": [
+        {
+          "sequence": 1,
+          "atMs": 0,
+          "type": "pin-mode",
+          "pin": 28,
+          "mode": "output"
+        },
+        {
+          "sequence": 2,
+          "atMs": 0,
+          "type": "pin-mode",
+          "pin": 7,
+          "mode": "input-pullup"
+        },
+        {
+          "sequence": 3,
+          "atMs": 0,
+          "type": "digital-write",
+          "pin": 28,
+          "value": 1
+        },
+        {
+          "sequence": 4,
+          "atMs": 0,
+          "type": "digital-read",
+          "pin": 28,
+          "value": 1
+        },
+        {
+          "sequence": 5,
+          "atMs": 0,
+          "type": "digital-read",
+          "pin": 7,
+          "value": 1
+        },
+        {
+          "sequence": 6,
+          "atMs": 25,
+          "type": "input",
+          "pin": 7,
+          "value": 0
+        },
+        {
+          "sequence": 7,
+          "atMs": 25,
+          "type": "delay",
+          "fromMs": 0,
+          "milliseconds": 25
+        },
+        {
+          "sequence": 8,
+          "atMs": 25,
+          "type": "digital-toggle",
+          "pin": 28,
+          "value": 0
+        },
+        {
+          "sequence": 9,
+          "atMs": 25,
+          "type": "digital-read",
+          "pin": 28,
+          "value": 0
+        },
+        {
+          "sequence": 10,
+          "atMs": 25,
+          "type": "digital-read",
+          "pin": 7,
+          "value": 0
+        },
+        {
+          "sequence": 11,
+          "atMs": 30,
+          "type": "input",
+          "pin": 7,
+          "value": null
+        },
+        {
+          "sequence": 12,
+          "atMs": 30,
+          "type": "delay",
+          "fromMs": 25,
+          "milliseconds": 5
+        },
+        {
+          "sequence": 13,
+          "atMs": 30,
+          "type": "digital-toggle",
+          "pin": 28,
+          "value": 1
+        },
+        {
+          "sequence": 14,
+          "atMs": 30,
+          "type": "digital-read",
+          "pin": 28,
+          "value": 1
+        },
+        {
+          "sequence": 15,
+          "atMs": 30,
+          "type": "digital-read",
+          "pin": 7,
+          "value": 1
+        }
+      ],
+      "expectedTimeMs": 30,
+      "oracle": "independent-fixed-bytes-and-digital-trace",
+      "file": "board-pybadge.wasm",
+      "bytes": 29434,
+      "sha256": "d36d99235cad0022d1a430449bd50a14f2975e96be528e952d172f5a94856ccf",
+      "sourceFile": "board-pybadge.bas",
+      "sourceSha256": "81b1edb5600546d0401e69bed20842896d46fab91f0da65fd8cd6789c6b5157d",
+      "cFile": "board-pybadge.c",
+      "cSha256": "a855bc1f5f6b581c89a65247d441882f6827032a218f2dc4e42c514debc8a741",
+      "buildFile": "board-pybadge.build.json"
+    },
+    {
+      "id": "board-esp32_4848s040",
+      "target": "wasm32-brickwright",
+      "input": [],
+      "expected": [
+        49,
+        58,
+        49,
+        58,
+        48,
+        13,
+        10,
+        48,
+        58,
+        48,
+        58,
+        50,
+        53,
+        13,
+        10,
+        49,
+        58,
+        49,
+        58,
+        51,
+        48,
+        13,
+        10
+      ],
+      "exitCode": 0,
+      "simulation": {
+        "target": "esp32_4848s040",
+        "fixture": {
+          "schemaVersion": 1,
+          "pins": [
+            "GPIO44",
+            "GPIO40"
+          ],
+          "maxRequests": 32,
+          "maxTimeMs": 100,
+          "maxTraceEvents": 32,
+          "maxScheduledInputs": 4,
+          "inputs": [
+            {
+              "pin": "GPIO40",
+              "value": 0,
+              "atMs": 25
+            },
+            {
+              "pin": "GPIO40",
+              "value": null,
+              "atMs": 30
+            }
+          ]
+        }
+      },
+      "expectedTrace": [
+        {
+          "sequence": 1,
+          "atMs": 0,
+          "type": "pin-mode",
+          "pin": 44,
+          "mode": "output"
+        },
+        {
+          "sequence": 2,
+          "atMs": 0,
+          "type": "pin-mode",
+          "pin": 40,
+          "mode": "input-pullup"
+        },
+        {
+          "sequence": 3,
+          "atMs": 0,
+          "type": "digital-write",
+          "pin": 44,
+          "value": 1
+        },
+        {
+          "sequence": 4,
+          "atMs": 0,
+          "type": "digital-read",
+          "pin": 44,
+          "value": 1
+        },
+        {
+          "sequence": 5,
+          "atMs": 0,
+          "type": "digital-read",
+          "pin": 40,
+          "value": 1
+        },
+        {
+          "sequence": 6,
+          "atMs": 25,
+          "type": "input",
+          "pin": 40,
+          "value": 0
+        },
+        {
+          "sequence": 7,
+          "atMs": 25,
+          "type": "delay",
+          "fromMs": 0,
+          "milliseconds": 25
+        },
+        {
+          "sequence": 8,
+          "atMs": 25,
+          "type": "digital-toggle",
+          "pin": 44,
+          "value": 0
+        },
+        {
+          "sequence": 9,
+          "atMs": 25,
+          "type": "digital-read",
+          "pin": 44,
+          "value": 0
+        },
+        {
+          "sequence": 10,
+          "atMs": 25,
+          "type": "digital-read",
+          "pin": 40,
+          "value": 0
+        },
+        {
+          "sequence": 11,
+          "atMs": 30,
+          "type": "input",
+          "pin": 40,
+          "value": null
+        },
+        {
+          "sequence": 12,
+          "atMs": 30,
+          "type": "delay",
+          "fromMs": 25,
+          "milliseconds": 5
+        },
+        {
+          "sequence": 13,
+          "atMs": 30,
+          "type": "digital-toggle",
+          "pin": 44,
+          "value": 1
+        },
+        {
+          "sequence": 14,
+          "atMs": 30,
+          "type": "digital-read",
+          "pin": 44,
+          "value": 1
+        },
+        {
+          "sequence": 15,
+          "atMs": 30,
+          "type": "digital-read",
+          "pin": 40,
+          "value": 1
+        }
+      ],
+      "expectedTimeMs": 30,
+      "oracle": "independent-fixed-bytes-and-digital-trace",
+      "file": "board-esp32_4848s040.wasm",
+      "bytes": 29434,
+      "sha256": "e7d57f198c1a4d467579fa6b8e8d67f436c983d7c9c97b57a95d149fba132fb4",
+      "sourceFile": "board-esp32_4848s040.bas",
+      "sourceSha256": "8dd4739edfa991cc33a17df27034a872164c7c66b77ae5a7be9e109e103548af",
+      "cFile": "board-esp32_4848s040.c",
+      "cSha256": "74277ed14bf45c446de2d92818f05ecd4b6fb44c6ec04ea7a3a99bcf2c51ba05",
+      "buildFile": "board-esp32_4848s040.build.json"
+    },
+    {
+      "id": "board-attiny85",
+      "target": "wasm32-brickwright",
+      "input": [],
+      "expected": [
+        49,
+        58,
+        49,
+        58,
+        48,
+        13,
+        10,
+        48,
+        58,
+        48,
+        58,
+        50,
+        53,
+        13,
+        10,
+        49,
+        58,
+        49,
+        58,
+        51,
+        48,
+        13,
+        10
+      ],
+      "exitCode": 0,
+      "simulation": {
+        "target": "attiny85",
+        "fixture": {
+          "schemaVersion": 1,
+          "pins": [
+            "PB5",
+            "PB0"
+          ],
+          "maxRequests": 32,
+          "maxTimeMs": 100,
+          "maxTraceEvents": 32,
+          "maxScheduledInputs": 4,
+          "inputs": [
+            {
+              "pin": "PB0",
+              "value": 0,
+              "atMs": 25
+            },
+            {
+              "pin": "PB0",
+              "value": null,
+              "atMs": 30
+            }
+          ]
+        }
+      },
+      "expectedTrace": [
+        {
+          "sequence": 1,
+          "atMs": 0,
+          "type": "pin-mode",
+          "pin": 13,
+          "mode": "output"
+        },
+        {
+          "sequence": 2,
+          "atMs": 0,
+          "type": "pin-mode",
+          "pin": 8,
+          "mode": "input-pullup"
+        },
+        {
+          "sequence": 3,
+          "atMs": 0,
+          "type": "digital-write",
+          "pin": 13,
+          "value": 1
+        },
+        {
+          "sequence": 4,
+          "atMs": 0,
+          "type": "digital-read",
+          "pin": 13,
+          "value": 1
+        },
+        {
+          "sequence": 5,
+          "atMs": 0,
+          "type": "digital-read",
+          "pin": 8,
+          "value": 1
+        },
+        {
+          "sequence": 6,
+          "atMs": 25,
+          "type": "input",
+          "pin": 8,
+          "value": 0
+        },
+        {
+          "sequence": 7,
+          "atMs": 25,
+          "type": "delay",
+          "fromMs": 0,
+          "milliseconds": 25
+        },
+        {
+          "sequence": 8,
+          "atMs": 25,
+          "type": "digital-toggle",
+          "pin": 13,
+          "value": 0
+        },
+        {
+          "sequence": 9,
+          "atMs": 25,
+          "type": "digital-read",
+          "pin": 13,
+          "value": 0
+        },
+        {
+          "sequence": 10,
+          "atMs": 25,
+          "type": "digital-read",
+          "pin": 8,
+          "value": 0
+        },
+        {
+          "sequence": 11,
+          "atMs": 30,
+          "type": "input",
+          "pin": 8,
+          "value": null
+        },
+        {
+          "sequence": 12,
+          "atMs": 30,
+          "type": "delay",
+          "fromMs": 25,
+          "milliseconds": 5
+        },
+        {
+          "sequence": 13,
+          "atMs": 30,
+          "type": "digital-toggle",
+          "pin": 13,
+          "value": 1
+        },
+        {
+          "sequence": 14,
+          "atMs": 30,
+          "type": "digital-read",
+          "pin": 13,
+          "value": 1
+        },
+        {
+          "sequence": 15,
+          "atMs": 30,
+          "type": "digital-read",
+          "pin": 8,
+          "value": 1
+        }
+      ],
+      "expectedTimeMs": 30,
+      "oracle": "independent-fixed-bytes-and-digital-trace",
+      "file": "board-attiny85.wasm",
+      "bytes": 29434,
+      "sha256": "b39336faf3303de23832d6dc30990a92ab61eff80a4f575bd40215b0f199d0c7",
+      "sourceFile": "board-attiny85.bas",
+      "sourceSha256": "cdea75cb11675cf91882371517247c77cb1857f65a6c134d6f846f9b4d322f4d",
+      "cFile": "board-attiny85.c",
+      "cSha256": "0d71d1686986d1f13ca75b31c92dfffdb736fdec2fb00e97a93460d6f01f6b25",
+      "buildFile": "board-attiny85.build.json"
+    },
+    {
+      "id": "board-attiny88",
+      "target": "wasm32-brickwright",
+      "input": [],
+      "expected": [
+        49,
+        58,
+        49,
+        58,
+        48,
+        13,
+        10,
+        48,
+        58,
+        48,
+        58,
+        50,
+        53,
+        13,
+        10,
+        49,
+        58,
+        49,
+        58,
+        51,
+        48,
+        13,
+        10
+      ],
+      "exitCode": 0,
+      "simulation": {
+        "target": "attiny88",
+        "fixture": {
+          "schemaVersion": 1,
+          "pins": [
+            "PD7",
+            "PC0"
+          ],
+          "maxRequests": 32,
+          "maxTimeMs": 100,
+          "maxTraceEvents": 32,
+          "maxScheduledInputs": 4,
+          "inputs": [
+            {
+              "pin": "PC0",
+              "value": 0,
+              "atMs": 25
+            },
+            {
+              "pin": "PC0",
+              "value": null,
+              "atMs": 30
+            }
+          ]
+        }
+      },
+      "expectedTrace": [
+        {
+          "sequence": 1,
+          "atMs": 0,
+          "type": "pin-mode",
+          "pin": 31,
+          "mode": "output"
+        },
+        {
+          "sequence": 2,
+          "atMs": 0,
+          "type": "pin-mode",
+          "pin": 16,
+          "mode": "input-pullup"
+        },
+        {
+          "sequence": 3,
+          "atMs": 0,
+          "type": "digital-write",
+          "pin": 31,
+          "value": 1
+        },
+        {
+          "sequence": 4,
+          "atMs": 0,
+          "type": "digital-read",
+          "pin": 31,
+          "value": 1
+        },
+        {
+          "sequence": 5,
+          "atMs": 0,
+          "type": "digital-read",
+          "pin": 16,
+          "value": 1
+        },
+        {
+          "sequence": 6,
+          "atMs": 25,
+          "type": "input",
+          "pin": 16,
+          "value": 0
+        },
+        {
+          "sequence": 7,
+          "atMs": 25,
+          "type": "delay",
+          "fromMs": 0,
+          "milliseconds": 25
+        },
+        {
+          "sequence": 8,
+          "atMs": 25,
+          "type": "digital-toggle",
+          "pin": 31,
+          "value": 0
+        },
+        {
+          "sequence": 9,
+          "atMs": 25,
+          "type": "digital-read",
+          "pin": 31,
+          "value": 0
+        },
+        {
+          "sequence": 10,
+          "atMs": 25,
+          "type": "digital-read",
+          "pin": 16,
+          "value": 0
+        },
+        {
+          "sequence": 11,
+          "atMs": 30,
+          "type": "input",
+          "pin": 16,
+          "value": null
+        },
+        {
+          "sequence": 12,
+          "atMs": 30,
+          "type": "delay",
+          "fromMs": 25,
+          "milliseconds": 5
+        },
+        {
+          "sequence": 13,
+          "atMs": 30,
+          "type": "digital-toggle",
+          "pin": 31,
+          "value": 1
+        },
+        {
+          "sequence": 14,
+          "atMs": 30,
+          "type": "digital-read",
+          "pin": 31,
+          "value": 1
+        },
+        {
+          "sequence": 15,
+          "atMs": 30,
+          "type": "digital-read",
+          "pin": 16,
+          "value": 1
+        }
+      ],
+      "expectedTimeMs": 30,
+      "oracle": "independent-fixed-bytes-and-digital-trace",
+      "file": "board-attiny88.wasm",
+      "bytes": 29434,
+      "sha256": "765c44ea2a655de616b5aa38b9018d3872bd37ac8072ee552a1dd46f279b7ff0",
+      "sourceFile": "board-attiny88.bas",
+      "sourceSha256": "3b315b061e4f14957c1feec520ddc9f0bede3aaeb51ef37e7c711536dbad97ca",
+      "cFile": "board-attiny88.c",
+      "cSha256": "a6a7276df75954a32e6c7d336a04155c81a4dea5ff764a2720d7511d64fd9496",
+      "buildFile": "board-attiny88.build.json"
+    },
+    {
+      "id": "board-attiny88_qfn32",
+      "target": "wasm32-brickwright",
+      "input": [],
+      "expected": [
+        49,
+        58,
+        49,
+        58,
+        48,
+        13,
+        10,
+        48,
+        58,
+        48,
+        58,
+        50,
+        53,
+        13,
+        10,
+        49,
+        58,
+        49,
+        58,
+        51,
+        48,
+        13,
+        10
+      ],
+      "exitCode": 0,
+      "simulation": {
+        "target": "attiny88_qfn32",
+        "fixture": {
+          "schemaVersion": 1,
+          "pins": [
+            "PA3",
+            "PD0"
+          ],
+          "maxRequests": 32,
+          "maxTimeMs": 100,
+          "maxTraceEvents": 32,
+          "maxScheduledInputs": 4,
+          "inputs": [
+            {
+              "pin": "PD0",
+              "value": 0,
+              "atMs": 25
+            },
+            {
+              "pin": "PD0",
+              "value": null,
+              "atMs": 30
+            }
+          ]
+        }
+      },
+      "expectedTrace": [
+        {
+          "sequence": 1,
+          "atMs": 0,
+          "type": "pin-mode",
+          "pin": 3,
+          "mode": "output"
+        },
+        {
+          "sequence": 2,
+          "atMs": 0,
+          "type": "pin-mode",
+          "pin": 24,
+          "mode": "input-pullup"
+        },
+        {
+          "sequence": 3,
+          "atMs": 0,
+          "type": "digital-write",
+          "pin": 3,
+          "value": 1
+        },
+        {
+          "sequence": 4,
+          "atMs": 0,
+          "type": "digital-read",
+          "pin": 3,
+          "value": 1
+        },
+        {
+          "sequence": 5,
+          "atMs": 0,
+          "type": "digital-read",
+          "pin": 24,
+          "value": 1
+        },
+        {
+          "sequence": 6,
+          "atMs": 25,
+          "type": "input",
+          "pin": 24,
+          "value": 0
+        },
+        {
+          "sequence": 7,
+          "atMs": 25,
+          "type": "delay",
+          "fromMs": 0,
+          "milliseconds": 25
+        },
+        {
+          "sequence": 8,
+          "atMs": 25,
+          "type": "digital-toggle",
+          "pin": 3,
+          "value": 0
+        },
+        {
+          "sequence": 9,
+          "atMs": 25,
+          "type": "digital-read",
+          "pin": 3,
+          "value": 0
+        },
+        {
+          "sequence": 10,
+          "atMs": 25,
+          "type": "digital-read",
+          "pin": 24,
+          "value": 0
+        },
+        {
+          "sequence": 11,
+          "atMs": 30,
+          "type": "input",
+          "pin": 24,
+          "value": null
+        },
+        {
+          "sequence": 12,
+          "atMs": 30,
+          "type": "delay",
+          "fromMs": 25,
+          "milliseconds": 5
+        },
+        {
+          "sequence": 13,
+          "atMs": 30,
+          "type": "digital-toggle",
+          "pin": 3,
+          "value": 1
+        },
+        {
+          "sequence": 14,
+          "atMs": 30,
+          "type": "digital-read",
+          "pin": 3,
+          "value": 1
+        },
+        {
+          "sequence": 15,
+          "atMs": 30,
+          "type": "digital-read",
+          "pin": 24,
+          "value": 1
+        }
+      ],
+      "expectedTimeMs": 30,
+      "oracle": "independent-fixed-bytes-and-digital-trace",
+      "file": "board-attiny88_qfn32.wasm",
+      "bytes": 29434,
+      "sha256": "7e43a4f3ea892e48859ae3c1fb6ea91b6dcaeadb7dec0d0e82f6ed12cce035d3",
+      "sourceFile": "board-attiny88_qfn32.bas",
+      "sourceSha256": "195da03cc6a283b82f3a410b4e1f055b235da2e937265dbc308476a6dccc0fea",
+      "cFile": "board-attiny88_qfn32.c",
+      "cSha256": "3d40707201b53b5e444f16795aafc3f81a437771b3b952434e63a2bc5cab2c62",
+      "buildFile": "board-attiny88_qfn32.build.json"
+    },
+    {
+      "id": "board-eater6502",
+      "target": "wasm32-brickwright",
+      "input": [],
+      "expected": [
+        49,
+        58,
+        49,
+        58,
+        48,
+        13,
+        10,
+        48,
+        58,
+        48,
+        58,
+        50,
+        53,
+        13,
+        10,
+        49,
+        58,
+        49,
+        58,
+        51,
+        48,
+        13,
+        10
+      ],
+      "exitCode": 0,
+      "simulation": {
+        "target": "eater6502",
+        "fixture": {
+          "schemaVersion": 1,
+          "pins": [
+            "VIA1.PB7",
+            "VIA1.PA0"
+          ],
+          "maxRequests": 32,
+          "maxTimeMs": 100,
+          "maxTraceEvents": 32,
+          "maxScheduledInputs": 4,
+          "inputs": [
+            {
+              "pin": "VIA1.PA0",
+              "value": 0,
+              "atMs": 25
+            },
+            {
+              "pin": "VIA1.PA0",
+              "value": null,
+              "atMs": 30
+            }
+          ]
+        }
+      },
+      "expectedTrace": [
+        {
+          "sequence": 1,
+          "atMs": 0,
+          "type": "pin-mode",
+          "pin": 15,
+          "mode": "output"
+        },
+        {
+          "sequence": 2,
+          "atMs": 0,
+          "type": "pin-mode",
+          "pin": 0,
+          "mode": "input-pullup"
+        },
+        {
+          "sequence": 3,
+          "atMs": 0,
+          "type": "digital-write",
+          "pin": 15,
+          "value": 1
+        },
+        {
+          "sequence": 4,
+          "atMs": 0,
+          "type": "digital-read",
+          "pin": 15,
+          "value": 1
+        },
+        {
+          "sequence": 5,
+          "atMs": 0,
+          "type": "digital-read",
+          "pin": 0,
+          "value": 1
+        },
+        {
+          "sequence": 6,
+          "atMs": 25,
+          "type": "input",
+          "pin": 0,
+          "value": 0
+        },
+        {
+          "sequence": 7,
+          "atMs": 25,
+          "type": "delay",
+          "fromMs": 0,
+          "milliseconds": 25
+        },
+        {
+          "sequence": 8,
+          "atMs": 25,
+          "type": "digital-toggle",
+          "pin": 15,
+          "value": 0
+        },
+        {
+          "sequence": 9,
+          "atMs": 25,
+          "type": "digital-read",
+          "pin": 15,
+          "value": 0
+        },
+        {
+          "sequence": 10,
+          "atMs": 25,
+          "type": "digital-read",
+          "pin": 0,
+          "value": 0
+        },
+        {
+          "sequence": 11,
+          "atMs": 30,
+          "type": "input",
+          "pin": 0,
+          "value": null
+        },
+        {
+          "sequence": 12,
+          "atMs": 30,
+          "type": "delay",
+          "fromMs": 25,
+          "milliseconds": 5
+        },
+        {
+          "sequence": 13,
+          "atMs": 30,
+          "type": "digital-toggle",
+          "pin": 15,
+          "value": 1
+        },
+        {
+          "sequence": 14,
+          "atMs": 30,
+          "type": "digital-read",
+          "pin": 15,
+          "value": 1
+        },
+        {
+          "sequence": 15,
+          "atMs": 30,
+          "type": "digital-read",
+          "pin": 0,
+          "value": 1
+        }
+      ],
+      "expectedTimeMs": 30,
+      "oracle": "independent-fixed-bytes-and-digital-trace",
+      "file": "board-eater6502.wasm",
+      "bytes": 29434,
+      "sha256": "221cd62a7be2b67457ed4b40b0b733c02b833552d5ecb734712b6aa67799409f",
+      "sourceFile": "board-eater6502.bas",
+      "sourceSha256": "abce96d714bc33b8a1971cd99bbfdf63558948f68fed739510251b00f945c183",
+      "cFile": "board-eater6502.c",
+      "cSha256": "1154b03411592f31814b6c23b6a97b1e132c24d0f4190faf8fbb1e9bff23d48a",
+      "buildFile": "board-eater6502.build.json"
+    }
+  ]
+}

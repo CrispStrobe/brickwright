@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {balancedFrom, scopeAfter} from './helpers/js-scope.mjs';
 import {createRunnerOwnership} from '../overlay/scratch-gui/src/lib/bw-debug/runner-ownership.js';
+import {createCodeDebugAdapter} from '../overlay/scratch-gui/src/lib/code-ide-debug-adapter.js';
+import {codeIdeSessionFor} from '../overlay/scratch-gui/src/lib/code-ide-session.js';
 const read = name => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');
 const gui = read('overlay/scratch-gui/src/components/gui/gui.jsx');
 const panel = read('overlay/scratch-gui/src/components/tw-pseudocode/debug-panel.jsx');
@@ -20,37 +22,46 @@ test('machine mirror preserves default focus and permits a live background widge
     const win = {dispatchEvent(event) { calls.push(['dock', event.detail.value]); }};
     class Event { constructor(type, options) { this.type = type; this.detail = options.detail; } }
     const activateCodeTab = () => calls.push('Code');
+    const captures = [];
     // setCodeDisplay is the component's React state setter (2abdae1c2: a machine mirror replaces a
     // CrispBASIC Code display); recording its argument is all a setter does in this scope.
     const factory = new Function('stop', 'createMachineVideoMirror', 'controllerPanel', 'setMachineConsole',
         'window', 'CustomEvent', 'activateCodeTab', 'setCodeDisplay',
         `let mirror; ${gui.slice(start, end)} return start;`);
     const run = factory(() => calls.push('stop'), ({videoFn}) => { assert.equal(videoFn(), 'frame'); return mirror; },
-        {setMode(mode) { calls.push(['mode', mode]); }}, state => { assert.equal(state.widget, widget); calls.push(['console', state.widget.name]); }, win, Event, activateCodeTab,
+        {setMode(mode) { calls.push(['mode', mode]); }}, state => {
+            assert.equal(state.widget, widget);
+            calls.push(['console', state.widget.name]);
+            captures.push(state.captureDisk);
+        }, win, Event, activateCodeTab,
         value => calls.push(['code-display', value]));
     const payload = {widget: {name: 'display'}, videoFn: () => 'frame'};
     run(payload);
     assert.deepEqual(calls, ['stop', ['code-display', null], 'start', ['console', 'display'], ['mode', 'play'], ['dock', 'controller'], 'Code']);
     calls.length = 0;
-    run({...payload, focusController: false});
+    const captureDisk = () => Uint8Array.of(42);
+    run({...payload, captureDisk, focusController: false});
     assert.deepEqual(calls, ['stop', ['code-display', null], 'start', ['console', 'display'], ['mode', 'play']],
         'the display still starts and remains available without changing the visible dock');
+    assert.deepEqual(captures, [null, captureDisk]);
 });
 
 test('the interactive Controller console stays on its renamed display', () => {
     const view = read('overlay/scratch-gui/src/components/tw-pseudocode/controller-panel-view.jsx');
     assert.equal(read('packages/scratch-gui/src/components/tw-pseudocode/controller-panel-view.jsx'), view);
     const start = view.indexOf('        const consoleWidget =');
-    const end = view.indexOf('        const session =', start);
+    // The screen is chosen by identity; serial terminals are Controller widgets now.
+    const end = view.indexOf('        const hasOtherWidgets =', start);
     assert.ok(start >= 0 && end > start);
-    const findScreen = new Function('mode', 'widgets', `${view.slice(start, end)} return screen;`);
+    const findScreen = new Function('mode', 'widgets', 'hasSimulator', `${view.slice(start, end)} return screen;`);
     const original = {name: 'display', type: 'simplevga'};
     const controller = {props: {machineConsole: {widget: original}}};
-    assert.equal(findScreen.call(controller, 'play', [original]), original);
+    assert.equal(findScreen.call(controller, 'play', [original], false), original);
     original.name = 'Renamed display';
     const replacement = {name: 'display', type: 'simplevga'};
-    assert.equal(findScreen.call(controller, 'play', [replacement, original]), original);
-    assert.equal(findScreen.call(controller, 'play', [replacement]), null);
+    assert.equal(findScreen.call(controller, 'play', [replacement, original], false), original);
+    assert.equal(findScreen.call(controller, 'play', [replacement], false), null);
+    assert.equal(findScreen.call(controller, 'play', [original], true), null);
 });
 
 test('microbit mirror keeps debugger visible while other LabWired defaults remain', () => {
@@ -113,7 +124,8 @@ function firmwareFocusFixture (firstStart = null) {
     const terminalBody = balancedFrom(panel, panel.indexOf(terminalSignature) + terminalSignature.length, '{', '}');
     const greenFlag = scopeAfter(panel, 'async onGreenFlag () {').replace(
         /await import\([\s\S]*?debug-runner\.js'\)/, 'await loadPolicy()');
-    const Panel = new Function('window', 'ReactDOM', 'createRunner', 'loadPolicy', `return class {
+    const Panel = new Function('window', 'ReactDOM', 'createRunner', 'loadPolicy', 'codeIdeSessionFor',
+        'createCodeDebugAdapter', `return class {
         _ownsCodeMedia(detail) ${scopeAfter(panel, '_ownsCodeMedia (detail) {')}
         _onAsmRomReady(e) ${scopeAfter(panel, '_onAsmRomReady (e) {')}
         async _runSketch(detail) ${scopeAfter(panel, '_runSketch (detail) {')}
@@ -126,7 +138,8 @@ function firmwareFocusFixture (firstStart = null) {
         async _startRunner(runner, options) ${scopeAfter(panel, '_startRunner (runner, options) {')}
         mirrorRunnerDisplay(runner, keyboardSet) ${scopeAfter(panel, 'mirrorRunnerDisplay (runner, keyboardSet) {')}
     }`)(browser, {unstable_batchedUpdates: callback => callback()}, createRunner,
-        async () => ({runnerCompilesProjectBlocks: () => false, selectDebugTargetKind: () => 'labwired'}));
+        async () => ({runnerCompilesProjectBlocks: () => false, selectDebugTargetKind: () => 'labwired'}),
+        codeIdeSessionFor, createCodeDebugAdapter);
     const open = () => {
         const host = new Panel();
         host.props = {vm: {runtime: {}}};

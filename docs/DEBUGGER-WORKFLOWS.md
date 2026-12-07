@@ -74,6 +74,39 @@ media you used alongside the recording so you can select the same target
 again. Save the editable workspace separately as an
 [`.sb3` project](PROJECT-FILES.md).
 
+## Debug your own source in Code
+
+On the routes below, you can debug the program you wrote, not just the
+machine instructions. Click the gutter beside a line, or press **F9**, to set a
+breakpoint, then select **Run**. Execution stops before that line runs. Use
+**Step** to go to the next line, **Step into** to enter a call, **Step out** to
+finish the current function, and **Run to cursor** to stop at the line you
+clicked. The status line names each stop, for example `Ln 12 · breakpoint`.
+
+| Machine | Languages |
+| --- | --- |
+| STC / 8051 | C, CrispBASIC |
+| micro:bit simulator | MicroPython |
+| In-app EM22 and EM44 consoles | ACK languages (C, Pascal, Modula-2, BASIC and others), Cowgol, CrispBASIC |
+| Calliope mini 1.x, micro:bit V2 | CrispBASIC |
+| Arduino Nano, Mega 2560, ATmega168P | CrispBASIC |
+| RV32 console | C, CrispBASIC |
+| Pico simulator | C |
+| Z80 bench | C |
+| ZX Spectrum 48K and 128K | C, CrispBASIC |
+| CP/M library program (sieve) | C |
+| ACK on CP/M (Z80 machine) | C, Pascal, Modula-2 and the other ACK languages |
+| ACK on DOS (8086 .COM) | C, Pascal, Modula-2 and the other ACK languages |
+| Eater 6502 (virtual board or wired circuit) | C |
+| Code console | Python, with **Pause** while it runs and **Inspect** for variables |
+
+Breakpoints belong to the program you built. If you edit the source, run again
+to rebuild before the breakpoints apply. Some of these routes compile on a
+configured service. If your installation has no such service, the Run action
+for that profile is unavailable. Other machines still offer instruction
+stepping in **Debugger**. The [Code IDE contract](CODE-IDE.md#source-level-debugging)
+describes each route in detail.
+
 ## Check what the target supports
 
 Stepping, watchpoints, recordings, and replay depend on the selected engine

@@ -8,6 +8,8 @@ import {syncBuiltinESMExports} from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import {fileURLToPath} from 'node:url';
+import {compileSource} from '../src/compiler/index.mjs';
 import {buildCompactC, validateCompactArtifact} from '../src/compiler-compact-targets.mjs';
 
 const emText = ' mes 2,4,4\n exp $main\n pro $main,0\n loc 0\n ret 4\n end 0\n';
@@ -80,6 +82,44 @@ async function workspace(t) {
     t.after(() => rm(dir, {recursive: true, force: true}));
     return dir;
 }
+
+test('EM44 emission keeps the numbered BASIC source map, including physical blank lines', () => {
+    const filename = 'numbered source.bas';
+    const source = '10 REM fixture\r\n\r\n270 x%=42: PRINT x%\r\n990 END\r\n';
+    const {sourceMap, metadata} = compileSource(source, {filename, target: 'em44'});
+    assert.deepEqual({...sourceMap}, {10: 1, 270: 3, 990: 4});
+    assert.equal(metadata.filename, filename);
+    assert.equal(metadata.variables, 1);
+});
+
+test('EM44 CLI reports positioned refusals before replacing the existing artifacts', async t => {
+    const dir = await workspace(t), filename = path.join(dir, 'numbered source.bas');
+    const cli = fileURLToPath(new URL('../bin/crispbasic.mjs', import.meta.url));
+    const output = path.join(dir, 'out.em'), companion = path.join(dir, 'out.e');
+    const previousImage = image();
+    await writeFile(output, previousImage);
+    await writeFile(companion, emText);
+    for (const [statement, code, column] of [
+        ['PRINT 1.25', 'target-precision', 8],
+        ['DIM a%(8192)', 'target-capacity', 9],
+        ['INPUT "enter number",x%', 'target-profile', 2],
+        ['READ x%', 'target-profile', 2],
+        ['ON ERROR END', 'target-profile', 2],
+        ['PRINT FNx(4)', 'target-profile', 8]
+    ]) {
+        await writeFile(filename, `10 REM fixture\r\n\r\n270 ${statement}\r\n990 END\r\n`);
+        const result = spawnSync(process.execPath, [cli, 'compile', filename, '--target', 'em44',
+            '--output', output, '--cc', path.join(dir, 'absent-ack'), '--json'], {encoding: 'utf8', timeout: 30000});
+        assert.ifError(result.error);
+        assert.equal(result.status, 1, statement);
+        const {error} = JSON.parse(result.stdout);
+        assert.deepEqual([error.filename, error.line, error.basicLine, error.column, error.code],
+            [filename, 3, 270, column, code], statement);
+        assert.deepEqual(await readFile(output), previousImage);
+        assert.equal(await readFile(companion, 'utf8'), emText);
+        assert.deepEqual((await readdir(dir)).sort(), ['numbered source.bas', 'out.e', 'out.em']);
+    }
+});
 
 // A portable native provider shim supplies controlled external-tool results;
 // unlike the live test it makes no ACK compilation/execution claim.
