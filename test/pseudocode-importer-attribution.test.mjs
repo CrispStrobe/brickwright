@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
 import {spawnSync} from 'node:child_process';
 import {mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 
+import {nativeBenchBlocksDevice} from '../overlay/scratch-gui/src/lib/machine-pseudocode.js';
 import {attributePseudocodeImporter, P21_EMITTED_FLOOR_BYTES} from
     '../scripts/lib/p21-pseudocode-attribution.mjs';
 import {openCodeActions, closeCodeActions, openSpikeArena, openCodeDebugger, selectCodeLanguage} from '../scripts/lib-code-actions.mjs';
@@ -21,7 +23,7 @@ test('P21 has one retryable background-safe Code importer boundary', () => {
     assert.match(gui, /import LazyPseudocodeImporter/);
     assert.match(gui, /onFocus=\{preloadPseudocodeImporter\}/);
     assert.match(gui, /onMouseEnter=\{preloadPseudocodeImporter\}/);
-    assert.match(gui, /middleContent !== 'code'/);
+    assert.match(gui, /codeFirst \? renderBlocksPane\(\) : renderCodePane\(/);
     assert.match(wrapper, /webpackChunkName: "pseudocode-importer"/);
     assert.match(wrapper, /importerRequest = null/);
     assert.match(wrapper, /data-pseudocode-importer-loading/);
@@ -41,6 +43,47 @@ test('P21 has one retryable background-safe Code importer boundary', () => {
     assert.equal(circuitPrecedence(importer), true);
     assert.equal(circuitPrecedence(importer.replace('!consumedParkedSource && ', '')), false);
     assert.match(importer, /data-testid="bw-code-editor"/);
+});
+
+test('a cold Blocks flag starts the native editor on demand and Stop cancels the queued run', () => {
+    const source = read('overlay/scratch-gui/src/containers/lazy-pseudocode-importer.jsx');
+    const requireGui = createRequire(new URL('../packages/scratch-gui/package.json', import.meta.url));
+    const {parse} = requireGui('@babel/parser');
+    const wrapper = parse(source, {sourceType: 'module', plugins: ['jsx']}).program.body
+        .find(node => node.type === 'ClassDeclaration' && node.id.name === 'LazyPseudocodeImporter');
+    const methods = wrapper.body.body.filter(node =>
+        ['clearPendingNativeFlag', 'handleNativeFlagWhileLoading', 'handleImporterReady'].includes(node.key?.name))
+        .map(node => source.slice(node.start, node.end)).join('\n');
+    const replay = [];
+    const Host = new Function('nativeBenchBlocksDevice', 'window', `return class {${methods}};`)(
+        nativeBenchBlocksDevice, {dispatchEvent: event => replay.push(event)});
+    const createHost = () => {
+        const host = new Host();
+        host.state = {};
+        host.setState = state => Object.assign(host.state, state);
+        host.props = {vm: {toJSON: () => 'original blocks', runtime: {stc: {device: 'z80'},
+            targets: [{blocks: {getScripts: () => ['start'], getBlock: () => ({opcode: 'event_whenflagclicked'})}}]}}};
+        return host;
+    };
+    const flag = () => new CustomEvent('bw-run-active-code', {cancelable: true, detail: {editor: 'blocks'}});
+    const host = createHost(), first = flag();
+    host.handleNativeFlagWhileLoading(first);
+    assert.ok(first.defaultPrevented, 'the native request must prevent a Scratch VM launch');
+    assert.equal(host.state.activated, true);
+    assert.equal(replay.length, 0);
+    host.handleImporterReady();
+    assert.equal(replay.length, 1);
+    assert.equal(replay[0].detail.editor, 'blocks');
+    const stopped = createHost();
+    stopped.handleNativeFlagWhileLoading(flag());
+    stopped.clearPendingNativeFlag();
+    stopped.handleImporterReady();
+    assert.equal(replay.length, 1);
+    const edited = createHost();
+    edited.handleNativeFlagWhileLoading(flag());
+    edited.props.vm.toJSON = () => 'edited blocks';
+    edited.handleImporterReady();
+    assert.equal(replay.length, 1, 'a newer Blocks project must not run a queued flag');
 });
 
 test('Code actions wait for the lazy importer before opening its menu', async () => {

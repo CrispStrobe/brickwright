@@ -45,6 +45,17 @@ restore the steady carrier and quiet earphone. Open **Meissner oscillator with
 comparator quench** to hear a circuit interrupt and restart its carrier.
 [Original oscillator lesson](../overlay/scratch-gui/examples/lab-meissner-squegg/intro.md)
 · [Comparator lesson](../overlay/scratch-gui/examples/lab-meissner-comparator-quench/intro.md)
+## Run a program on the wired Z80 bench
+
+Open a Z80 breadboard example with a port 0 output latch. Use the green flag
+in **Blocks** to compile and run its current green-flag script. In **Code**,
+the green flag and the blue Run button use the selected run profile. For
+Pseudocode on this bench, choose the Z80 ROM profile.
+
+The wired program leaves the selected right pane in place. Switch to
+**Controller** when you need the serial terminal. Returning to **Circuit
+Designer** brings back the board at the zoom and position you were using.
+
 
 ## Capture a waveform you can repeat
 
