@@ -4,11 +4,12 @@ import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {asmEditorProfiles, asmProfileEnabled} from '../overlay/scratch-gui/src/lib/bw-asm/editor-profiles.js';
 import {isSpectrumAssemblyTarget, spectrumAssemblyMedia} from '../overlay/scratch-gui/src/lib/bw-asm/spectrum-assembly.js';
-import {basicProfileCompatible} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
+import {basicProfileCompatible, codeLanguageRoutes} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {pythonCodeProfiles, pythonCodeProfileAlternatives} from '../overlay/scratch-gui/src/lib/python-code-profiles.js';
 import {isArduboySketch} from '../overlay/scratch-gui/src/lib/bw-debug/arduino-sketch.js';
 import {showDebuggerOnStage} from '../overlay/scratch-gui/src/lib/bw-debug/show-debugger-on-stage.js';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
+import {machinePseudocodeProfileFor} from '../overlay/scratch-gui/src/lib/machine-pseudocode.js';
 import {addCodeProjection} from '../overlay/scratch-gui/src/lib/code-source-document.js';
 
 const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
@@ -18,6 +19,8 @@ const signatures = [
     'async setDevice (deviceId, {freshLanguage = null, pythonProfile = null, basicEditor = null} = {}) {',
     'async applyDeviceSelection (deviceId, {preserveHistory = false, keepCircuit = false, preserveWiring = false,\n        keepPythonDraft = false} = {}) {',
     'syncCodeRunRoute () {',
+    'runActiveCode = event => {',
+    'publishBlocksRunError (message) {',
     'setCodeActionPreference (key, selected) {',
     'arduboySourceMismatch (source, device) {',
     "beginCodeCBuild (readSource = () => this.state.buffers.c || '', options) {",
@@ -35,9 +38,9 @@ const signatures = [
     'otherPythonProfiles () {',
     'selectPythonRunProfile (id) {',
     'applyPythonRunProfile (id) {',
-    'async runCOnRiscv (forceRoute, sourceOverride) {',
+    'async runCOnRiscv (forceRoute, sourceOverride, readBlocks) {',
     'runTclOnRiscv () {',
-    'async runCOnZ80 () {',
+    'async runCOnZ80 (eventOrBlocks) {',
     'async runSketchOnAvr () {'
 ];
 const methods = signatures.map(signature => codeEditorMethod(source, signature)).join('\n');
@@ -70,7 +73,7 @@ function fixture ({device = 'arduboy', code = sketch, dock = 'arduboy', lang = '
             microbit: {label: 'micro:bit', core: 'nrf'}, calliopemini: {label: 'Calliope', core: 'nrf'}
         },
         asmEditorProfiles, asmProfileEnabled, isSpectrumAssemblyTarget, spectrumAssemblyMedia,
-        basicProfileCompatible, pythonCodeProfiles, pythonCodeProfileAlternatives,
+        basicProfileCompatible, codeLanguageRoutes, machinePseudocodeProfileFor, pythonCodeProfiles, pythonCodeProfileAlternatives,
         planCircuitMachineSwitch: (_circuit, {to}) => to === 'microbit' ? {removed: {parts: []}} : null,
         confirmAsync: async () => true,
         remoteToolchainsAllowed: () => true, remoteMachineImagesAllowed: () => true,
@@ -130,6 +133,70 @@ function fixture ({device = 'arduboy', code = sketch, dock = 'arduboy', lang = '
     editor.syncCodeRunRoute();
     return {editor, vm, window, storage, events, builds, launches, history};
 }
+
+test('Blocks green flag compiles the live Z80 project and keeps the selected right pane', async () => {
+    const f = fixture({device: 'z80', code: 'stale text draft'});
+    const runtime = f.vm.runtime;
+    runtime.stc = {device: 'z80', pins: [{name: 'led0', where: 'OUT0', direction: 'output'}]};
+    runtime.targets = [{blocks: {getScripts: () => ['start'], getBlock: () => ({opcode: 'event_whenflagclicked'})}}];
+    runtime.circuitModel = {};
+    runtime.circuitBoard = {getParts: () => [{kind: 'z80'}]};
+    const ports = [{at: 0, kind: 'latch'}];
+    f.editor.blinkCircuitConfig = async () => ({ports});
+    f.editor.codeProfileEnvironment = () => ({remoteToolchains: true});
+    f.vm.toJSON = () => '{"targets":[{"name":"current blocks"}]}';
+    f.editor.lowerBenchBlocks = async (snapshot, stc, device, options) => {
+        assert.equal(JSON.parse(snapshot).targets[0].name, 'current blocks');
+        assert.equal(stc, runtime.stc);
+        assert.equal(device, 'z80');
+        assert.equal(options.z80Ports, ports);
+        return c;
+    };
+    f.events.length = 0;
+    const event = new CustomEvent('bw-run-active-code', {cancelable: true, detail: {editor: 'blocks'}});
+    await f.editor.runActiveCode(event);
+    assert.ok(event.defaultPrevented, 'the native build owns the flag');
+    assert.equal(f.builds[0][0], c);
+    assert.equal(f.builds[0][1], 'z80');
+    const rom = f.events.find(({type}) => type === 'bw-asm-rom-ready');
+    assert.equal(rom.detail.wiredZ80Board, runtime.circuitBoard);
+    assert.equal(rom.detail.keepCircuitView, true);
+    assert.ok(f.events.every(({type}) => type !== 'bw-settings-change'));
+    assert.equal(f.editor.activeCode(), 'stale text draft');
+});
+
+test('Blocks green flag can start the native RISC-V profile without selecting its terminal', async () => {
+    const f = fixture({device: 'riscv32'});
+    f.vm.runtime.stc = {device: 'riscv32'};
+    f.vm.runtime.targets = [{blocks: {getScripts: () => ['start'], getBlock: () => ({opcode: 'event_whenflagclicked'})}}];
+    f.vm.toJSON = () => '{"targets":[]}';
+    f.editor.codeProfileEnvironment = () => ({remoteToolchains: true, riscvHosted: true});
+    f.editor.lowerBenchBlocks = async () => c;
+    f.events.length = 0;
+    const event = new CustomEvent('bw-run-active-code', {cancelable: true, detail: {editor: 'blocks'}});
+    await f.editor.runActiveCode(event);
+    assert.ok(event.defaultPrevented);
+    const program = f.events.find(({type}) => type === 'bw-asm-rom-ready');
+    assert.equal(program.detail.target, 'riscv32');
+    assert.equal(program.detail.keepCircuitView, true);
+    assert.ok(f.events.every(({type}) => type !== 'bw-settings-change'));
+});
+
+test('Blocks green flag retains Scratch and reports unavailable native compilers', async () => {
+    const f = fixture({device: 'z80'});
+    f.vm.runtime.targets = [{blocks: {getScripts: () => ['start'], getBlock: () => ({opcode: 'event_whenflagclicked'})}}];
+    f.editor.codeProfileEnvironment = () => ({remoteToolchains: false});
+    const flag = () => new CustomEvent('bw-run-active-code', {cancelable: true, detail: {editor: 'blocks'}});
+    const scratch = flag();
+    await f.editor.runActiveCode(scratch);
+    assert.equal(scratch.defaultPrevented, false, 'a Scratch project still reaches the VM');
+    f.vm.runtime.stc = {device: 'z80'};
+    const native = flag();
+    await f.editor.runActiveCode(native);
+    assert.equal(native.defaultPrevented, true);
+    assert.equal(f.builds.length, 0);
+    assert.match(f.events.at(-1).detail.message, /compiler.*unavailable/);
+});
 
 test('retargeting Arduboy C to Z80 preserves source, clears the simulator, and prevents a wrong compiler request', async () => {
     const f = fixture();

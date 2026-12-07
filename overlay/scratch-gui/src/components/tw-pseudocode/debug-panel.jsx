@@ -69,7 +69,6 @@ const L10N = {
         exportSession: 'Export session',
         importSession: 'Import session',
         consoleController: 'Controller terminal',
-        consoleDebugger: 'Debugger console',
         run: 'Run', pause: 'Pause', step: 'Step', reverseStep: 'Reverse Step', reverseCycle: 'Reverse Cycle',
         reverseContinue: 'Reverse Continue', stop: 'Stop',
         speed: 'Speed', idle: 'not running', building: 'building…', attaching: 'starting…',
@@ -81,7 +80,6 @@ const L10N = {
         hddDownloadInitiated: 'HDD image and JSON downloads initiated; check browser downloads. This is not a guest flush.',
         stepHint: 'Run to the next block boundary',
         serialHint: 'type a line, Enter sends it',
-        basicStartupHint: 'Press Enter for the default',
         xv6TerminalHint: 'At the $ prompt, try bwlesson. Save at the prompt and reopen the .img from Machines.',
         xv6Save: 'Save filesystem',
         terminalHint: 'Click the terminal and type a command at the bwb# prompt (try uname -a). ' +
@@ -156,7 +154,6 @@ const L10N = {
         exportSession: 'Sitzung exportieren',
         importSession: 'Sitzung importieren',
         consoleController: 'Controller-Terminal',
-        consoleDebugger: 'Debugger-Konsole',
         run: 'Start', pause: 'Pause', step: 'Schritt', reverseStep: 'Zurück', reverseCycle: 'Takt zurück',
         reverseContinue: 'Zurück fortsetzen', stop: 'Stopp',
         speed: 'Tempo', idle: 'läuft nicht', building: 'wird gebaut…', attaching: 'startet…',
@@ -164,7 +161,6 @@ const L10N = {
         error: 'Fehler',
         stepHint: 'Bis zur nächsten Blockgrenze laufen',
         serialHint: 'Zeile eingeben, Enter sendet',
-        basicStartupHint: 'Enter übernimmt den Standardwert',
         xv6TerminalHint: 'Am $-Prompt bwlesson eingeben. Dort das Dateisystem speichern und das .img unter Maschinen öffnen.',
         xv6Save: 'Dateisystem speichern',
         terminalHint: 'Klicke ins Terminal und tippe am bwb#-Prompt einen Befehl ein (z. B. uname -a). ' +
@@ -248,7 +244,7 @@ class DebugPanel extends React.Component {
         // order a user works in.
         this.state = {runner: null, ui: {phase: 'idle', message: ''}, kind: 'emulator', kinds: null,
             labwiredChip: '', labwiredChips: null, esp32S040McuId: '', esp32s3Console: 'uart0', samdInputError: null,
-            machineConfig: null, serialInput: '', consoleDestination: 'controller', modemInput: '', modemStatus: null,
+            machineConfig: null, consoleDestination: 'controller', modemInput: '', modemStatus: null,
             firmwareName: null,
             recordingStatus: null, reverseStatus: null, timelineStatus: null,
             sessionTransferStatus: null, hddDownloadStatus: null, hddDownloadBusy: false};
@@ -272,9 +268,6 @@ class DebugPanel extends React.Component {
         this.onReverseContinue = this.onReverseContinue.bind(this);
         this.onStop = this.onStop.bind(this);
         this.onSpeed = this.onSpeed.bind(this);
-        this.onSerialInput = this.onSerialInput.bind(this);
-        this.onSerialKeyDown = this.onSerialKeyDown.bind(this);
-        this.onSerialSend = this.onSerialSend.bind(this);
         this.onModemInput = this.onModemInput.bind(this);
         this.onModemKeyDown = this.onModemKeyDown.bind(this);
         this.onModemSend = this.onModemSend.bind(this);
@@ -514,6 +507,7 @@ class DebugPanel extends React.Component {
             i8086Assembly,
             asmBlink: e.detail?.asmBlink,
             codeRoute: Boolean(e.detail?.codeRoute),
+            keepCircuitView: Boolean(e.detail?.keepCircuitView || e.detail?.wiredZ80Board),
             dosArgs,
             dosFiles,
             dosVariant,
@@ -741,7 +735,8 @@ class DebugPanel extends React.Component {
         if (format === 'riscv' && image) {
             return this._onMediaLoad({detail: {
                 kind: 'riscv32', riscvImage: image, riscvEcallTraps: false,
-                name: 'assembled RISC-V program', codeRoute: e.detail?.codeRoute
+                name: 'assembled RISC-V program', codeRoute: e.detail?.codeRoute,
+                keepCircuitView: e.detail?.keepCircuitView
             }});
         }
         // A compiled Arduino sketch (the C tab's ▶ Run sketch) is an Intel HEX
@@ -1363,7 +1358,7 @@ class DebugPanel extends React.Component {
                     if (this._guestTerminal?.runner === runner && this._guestTerminal.raw === runner.terminal) {
                         this._guestTerminal.update(ui);
                     }
-                    else if (runner.terminal || ui.serialOutput?.length) this._mountGuestTerminal(runner, ui);
+                    else if (runner.terminal || ui.serialOutput?.length) this._mountGuestTerminal(runner, ui, !bootMedia?.keepCircuitView);
                     this.setState({ui});
                     // The board only exists after attach, and the tab has to be told:
                     // until it is, the designer is showing a board of its own that
@@ -1421,7 +1416,7 @@ class DebugPanel extends React.Component {
                     this.mirrorRunnerDisplay(runner, this.state.kind === 'i8086' ? 'xt-set1' : 'at-set1');
                 }
                 if (!ownsStart()) return false;
-                this._mountGuestTerminal(runner, runner.state());
+                this._mountGuestTerminal(runner, runner.state(), !this._bootMedia?.keepCircuitView);
             }
             return ownsStart() ? runner : false;
         } catch (error) {
@@ -1505,31 +1500,6 @@ class DebugPanel extends React.Component {
         this._samdPressed.clear();
     }
 
-    onSerialInput (e) { this.setState({serialInput: e.target.value}); }
-
-    onSerialKeyDown (e) {
-        if (e.key !== 'Enter') return;
-        e.preventDefault();
-        this.onSerialSend();
-    }
-
-    /** Send the typed line to the machine's UART, terminated with CR.
-     *
-     *  CR (0x0d), not LF: that is what an ACIA monitor and every BASIC on
-     *  these benches read as "line ends here" — bw-circuit-ui's SerialConsole
-     *  defaults to the same byte.
-     *
-     *  NO local echo. BBC BASIC, Tali Forth and the Searle monitor all echo
-     *  what they receive, so painting the line here too would double every
-     *  character. The console shows what the MACHINE said; if nothing comes
-     *  back, that is a fact about the machine worth seeing, not one to hide
-     *  behind an echo the UI invented. */
-    onSerialSend () {
-        const runner = this.state.runner;
-        const line = this.state.serialInput;
-        if (sendConsoleLine(runner, line)) this.setState({serialInput: ''});
-    }
-
     _mountGuestTerminal (runner, ui, preferController = true, focusOnOpen = false) {
         if (runner.blinkOutputOnly || ['cp1', 'cardiac'].includes(this.state.kind)) return;
         if ((!focusOnOpen && this._guestTerminal?.runner === runner && this._guestTerminal.raw === runner.terminal) ||
@@ -1567,9 +1537,9 @@ class DebugPanel extends React.Component {
                 return () => sink.delete(listener);
             }
         };
-        const focus = preferController && (Boolean(raw) || this._userFirmware?.focusController ||
+        const focus = focusOnOpen || (preferController && (Boolean(raw) || this._userFirmware?.focusController ||
             ['eater6502', 'z80', 'riscv32'].includes(this.state.kind) ||
-            pc && !runner.i8086MediaIo?.display || this.state.kind === 'rp2040js' && Boolean(this._bootMedia));
+            pc && !runner.i8086MediaIo?.display || this.state.kind === 'rp2040js' && Boolean(this._bootMedia)));
         this._guestTerminal?.close();
         let release = null;
         const route = enabled => {
@@ -1726,7 +1696,7 @@ class DebugPanel extends React.Component {
             if (!['add', 'remove', 'rename', 'bind', 'layout'].includes(event)) return;
             const destination = this.state.consoleDestination;
             const renamed = event === 'rename' && detail.oldName === destination ? detail.newName : destination;
-            const next = ['controller', 'debugger'].includes(renamed) ||
+            const next = renamed === 'controller' ||
                 isConsoleMonitor(this._consolePanel.getWidget(renamed)) ? renamed : 'controller';
             if (next === destination) this.forceUpdate();
             else this.setState({consoleDestination: next},
@@ -2117,17 +2087,10 @@ class DebugPanel extends React.Component {
         // so the buttons reflect the phase alone.
         const caps = ui.capabilities;
         const canStep = !caps || caps.steps.includes('block');
-        // A capability, asked of the runner — the same stance as the step
-        // buttons. An 8051 that only prints has no sendSerial and gets no
-        // input line rather than a dead one.
-        const canSendSerial = !!(this.state.runner &&
-            typeof this.state.runner.sendSerial === 'function');
         const consoleMonitors = this.state.runner?.console6502Source ?
             (this.props.vm?.runtime?.controllerPanel?.getWidgets().filter(isConsoleMonitor) || []) : [];
         const consoleDestination = consoleMonitors.some(widget => widget.name === this.state.consoleDestination) ?
-            this.state.consoleDestination : (this.state.consoleDestination === 'debugger' ? 'debugger' : 'controller');
-        const basicStartupPrompt = this.state.kind === 'eater6502' &&
-            /(?:MEMORY SIZE|WIDTH)\?\s*$/i.test((ui.serialOutput || []).slice(-2).join('\n'));
+            this.state.consoleDestination : 'controller';
 
         const canSendBlinkenrocket = !!(this.state.runner &&
             typeof this.state.runner.sendBlinkenrocket === 'function');
@@ -2951,79 +2914,27 @@ class DebugPanel extends React.Component {
                     />
                 ) : null}
 
-                {/* Serial console — print output from the AVR USART / 8051 UART,
-                    and the BASIC/monitor prompt on a retro bench. The runner
-                    buffers serialLines and exposes snapshot.serialOutput; this
-                    is the UI consumer.
-
-                    It shows as soon as the machine can RECEIVE, not only once
-                    it has said something: a console that is output-only is a
-                    terminal with the keyboard unplugged — you can watch BBC
-                    BASIC print its banner and have no way to answer it. */}
-                {(consoleMonitors.length || consoleDestination === 'debugger' || !this._guestTerminal) &&
-                    ((ui.serialOutput && ui.serialOutput.length) || canSendSerial) ? (
-                    <div style={{borderTop: '1px solid #2c3e50', paddingTop: 8}}>
-                        <div style={{color: '#7f8c8d', marginBottom: 4, display: 'flex', gap: 8, alignItems: 'center'}}>
-                            <span>{this.state.runner && this.state.runner.terminal
-                                ? `Terminal ${this.state.runner.terminal.cols}×${this.state.runner.terminal.rows}`
-                                : 'Serial'}
-                                {!consoleMonitors.length && ui.serialOutput?.length && !this.state.runner?.terminal
-                                    ? ` (${ui.serialOutput.length})` : ''}
-                            </span>
-                            {consoleMonitors.length > 0 && (
-                                <select aria-label={this.tx('esp32s3Console')} title={this.tx('esp32s3Console')} value={consoleDestination}
-                                    style={{minWidth: 0}} onChange={event => {
-                                        this.setState({consoleDestination: event.target.value},
-                                            () => this._publish6502Console(this.state.runner, this.state.ui));
-                                    }}>
-                                    <option value="controller">{this.tx('consoleController')}</option>
-                                    <option value="debugger">{this.tx('consoleDebugger')}</option>
-                                    {consoleMonitors.map(widget => (
-                                        <option key={widget.name} value={widget.name}>
-                                            {widget.layout?.label || widget.name} (Controller)
-                                        </option>
-                                    ))}
-                                </select>
-                            )}
-                        </div>
-                        {(!this._guestTerminal || consoleDestination === 'debugger') &&
-                            !this.state.runner?.terminal && <React.Fragment>
-                            <pre
-                                data-testid="bw-serial-console"
-                                style={{
-                                    margin: 0, padding: 6, maxHeight: 120, overflow: 'auto',
-                                    background: '#0d1117', color: '#2ecc71', fontSize: 11,
-                                    borderRadius: 4, whiteSpace: 'pre-wrap', wordBreak: 'break-all',
-                                    fontFamily: 'monospace'
-                                }}
-                            >{(ui.serialOutput || []).join('\n')}</pre>
-                            {canSendSerial ? (
-                                <div style={{display: 'flex', gap: 6, marginTop: 4, alignItems: 'center'}}>
-                                    <span style={{color: '#2ecc71'}}>{'>'}</span>
-                                    <input
-                                        data-testid="bw-serial-input"
-                                        type="text"
-                                        value={this.state.serialInput}
-                                        onChange={this.onSerialInput}
-                                        onKeyDown={this.onSerialKeyDown}
-                                        placeholder={this.tx(basicStartupPrompt ? 'basicStartupHint' : 'serialHint')}
-                                        aria-label={this.tx('serialSend')}
-                                        style={{
-                                            flex: '1 1 auto', minWidth: 0, padding: '4px 6px',
-                                            background: '#0d1117', color: '#2ecc71',
-                                            border: '1px solid #2c3e50', borderRadius: 4,
-                                            fontFamily: 'monospace', fontSize: 11
-                                        }}
-                                    />
-                                    <button
-                                        data-testid="bw-serial-send"
-                                        style={{...BTN, padding: '3px 10px'}}
-                                        onClick={this.onSerialSend}
-                                        title={this.tx('serialSend')}
-                                    >{'⏎'}</button>
-                                </div>
-                            ) : null}
-                        </React.Fragment>}
+                {this._guestTerminal || consoleMonitors.length > 0 ? (
+                    <div style={{borderTop: '1px solid #2c3e50', paddingTop: 8, display: 'flex', gap: 8}}>
+                        {this._guestTerminal && <button type="button" style={BTN}
+                            onClick={() => this.setState({consoleDestination: 'controller'}, () => {
+                                this._mountGuestTerminal(this.state.runner, this.state.ui, true, true);
+                                this._publish6502Console(this.state.runner, this.state.ui);
+                            })}>{this.tx('consoleController')}</button>}
+                        {consoleMonitors.length > 0 && (
+                            <select aria-label={this.tx('esp32s3Console')} value={consoleDestination}
+                                onChange={event => {
+                                    this.setState({consoleDestination: event.target.value},
+                                        () => this._publish6502Console(this.state.runner, this.state.ui));
+                                }}>
+                                <option value="controller">{this.tx('consoleController')}</option>
+                                {consoleMonitors.map(widget => (
+                                    <option key={widget.name} value={widget.name}>
+                                        {widget.layout?.label || widget.name} (Controller)
+                                    </option>
+                                ))}
+                            </select>
+                        )}
                     </div>
                 ) : null}
 

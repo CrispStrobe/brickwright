@@ -23,10 +23,15 @@ export function lowerMachinePseudocode (SB3Creator, source, device, {z80Ports} =
     } catch (error) {
         throw sourceError(error.message);
     }
+    if (creator.warnings?.length) throw sourceError(creator.warnings.join('\n'));
+    return lowerMachineBlockProject(creator, project, device, {z80Ports});
+}
+
+export function lowerMachineBlockProject (creator, project, device, {z80Ports} = {}) {
+    if (!machinePseudocodeProfileFor(device)) throw sourceError('Select the Z80 or RISC-V machine.');
     if (project.stc?.device !== device) {
         throw sourceError('The DEVICE declaration must match the selected machine (' + device + ').');
     }
-    if (creator.warnings?.length) throw sourceError(creator.warnings.join('\n'));
     if (device === 'riscv32') {
         const {c, reasons} = creator.generateRiscvC(project);
         if (!c) throw sourceError(reasons.join('\n'));

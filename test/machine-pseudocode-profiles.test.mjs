@@ -8,7 +8,7 @@ import {createDebugTarget} from 'bw-board';
 import {importPackageSource} from './helpers/package-source.mjs';
 import SB3Creator from '../overlay/scratch-gui/src/lib/sb3-creator.js';
 import examples from '../overlay/scratch-gui/src/lib/code-example-machine-pseudocode.js';
-import {lowerMachinePseudocode, machinePseudocodeProfileFor} from '../overlay/scratch-gui/src/lib/machine-pseudocode.js';
+import {lowerMachineBlockProject, lowerMachinePseudocode, machinePseudocodeProfileFor} from '../overlay/scratch-gui/src/lib/machine-pseudocode.js';
 import {codeLanguageRoutes} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {requestRiscvCBuild} from '../overlay/scratch-gui/src/lib/bw-asm/assemble-route.js';
 import {examplesForCode, matchesCodeExampleScope} from '../overlay/scratch-gui/src/lib/code-example-library.js';
@@ -118,9 +118,21 @@ test('Z80 Pseudocode runs all twelve lessons and drives the wired bench latch', 
             assert.equal(ledHigh, value);
         }
     });
-    for (const example of examples.filter(item => item.machine === 'z80')) {
+    const z80Examples = examples.filter(item => item.machine === 'z80');
+    const blinkThree = z80Examples.find(example => lessonId(example) === 'blink-three');
+    const runs = [...z80Examples, {...blinkThree, fromBlocks: true, title: 'Blink three times from serialized Blocks'}];
+    for (const example of runs) {
         await t.test(example.title, async () => {
-            const rom = await z80Rom(lowerMachinePseudocode(SB3Creator, example.source, example.machine));
+            let code;
+            if (example.fromBlocks) {
+                const editor = new SB3Creator();
+                const {targets, stc} = editor.parse(example.source);
+                const project = {...JSON.parse(JSON.stringify({targets})), stc};
+                code = lowerMachineBlockProject(new SB3Creator(), project, 'z80', {z80Ports: ports});
+            } else {
+                code = lowerMachinePseudocode(SB3Creator, example.source, example.machine);
+            }
+            const rom = await z80Rom(code);
             assert.equal(rom[0], 0xc3);
             const adapter = createZ80Adapter({config: {clockHz: 7_372_800, regions, ports}, rom});
             const reads = [];
