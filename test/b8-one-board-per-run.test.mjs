@@ -29,6 +29,7 @@ import {BoardImpl} from 'bw-board';
 import {runnerCompilesProjectBlocks, boardTimeBase} from
     '../overlay/scratch-gui/src/lib/bw-debug/debug-runner.js';
 import {applyBenchTemperature} from '../overlay/scratch-gui/src/lib/bench-temperature.js';
+import {scopeAfter} from './helpers/js-scope.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const GUI = path.join(ROOT, 'overlay/scratch-gui/src');
@@ -94,6 +95,61 @@ test('the Debug pane: a green flag starts the runner only when it is the run\'s 
     assert.deepEqual(await run({kind: 'z80', device: 'z80', newerFlagDuringImport: true}),
         [], 'a newer flag supersedes one waiting on the debugger chunk');
     assert.deepEqual(await run({kind: 'emulator', device: 'STC12C5A60S2', userFirmware: {name: 'a.hex'}}), ['start'], 'loaded firmware still starts');
+});
+
+function debuggerToolbarStopFixture () {
+    const panel = read('components/tw-pseudocode/debug-panel.jsx');
+    const circuit = read('components/tw-pseudocode/circuit-tab.jsx');
+    assert.match(panel, /onClick=\{this\.onToolbarStop\}/);
+    assert.match(circuit, /onDebuggerStop=\{this\.handleDebuggerStop\}/);
+    const stop = new Function(scopeAfter(panel, 'onToolbarStop = () => {').slice(1, -1));
+    const rememberStop = new Function('runToken',
+        scopeAfter(circuit, 'handleDebuggerStop = runToken => {').slice(1, -1));
+    const start = new Function('event', method(circuit, 'handleProjectStart (event)'));
+    const sync = new Function('prevProps', 'initial', method(panel, 'syncProjectTokens (prevProps, initial)'));
+    const updates = [];
+    const calls = [];
+    const host = {
+        state: {runToken: 2, runMachineOnFlag: true, stopToken: 1},
+        setState: update => updates.push(update)
+    };
+    return {
+        host, calls,
+        stop (token = host.state.runToken) {
+            stop.call({props: {runToken: token, onDebuggerStop: stopped => rememberStop.call(host, stopped)},
+                onStop: () => calls.push('stop')});
+        },
+        flag () { start.call(host); },
+        flush () {
+            for (const update of updates.splice(0)) Object.assign(host.state, update(host.state));
+        },
+        reopen () {
+            sync.call({props: {...host.state}, onGreenFlag: () => calls.push('run')}, {}, true);
+        }
+    };
+}
+
+test('the Debugger toolbar Stop holds a media-free bench stopped when the pane reopens', () => {
+    const f = debuggerToolbarStopFixture();
+    f.stop();
+    f.flush();
+    f.reopen();
+    assert.deepEqual(f.calls, ['stop']);
+    assert.equal(f.host.state.stopToken, 1, 'Debugger Stop does not stop the VM or Circuit designer');
+    f.flag();
+    f.flush();
+    f.reopen();
+    assert.deepEqual(f.calls, ['stop', 'run']);
+});
+
+test('a late Debugger Stop notification leaves a newer flag eligible', () => {
+    const f = debuggerToolbarStopFixture();
+    f.flag();
+    f.stop(2);
+    f.flush();
+    assert.equal(f.host.state.runToken, 3);
+    f.reopen();
+    assert.deepEqual(f.calls, ['stop', 'run']);
 });
 
 test('Circuit Sim starts wired blocks and supports a second run after stop', () => {

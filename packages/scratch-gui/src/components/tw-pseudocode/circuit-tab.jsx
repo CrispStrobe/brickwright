@@ -1029,6 +1029,10 @@ class CircuitTab extends React.Component {
             runMachineOnFlag: event?.detail?.runMachine !== false}));
     }
 
+    handleDebuggerStop = runToken => {
+        this.setState(state => (state.runToken || 0) === runToken ? {runMachineOnFlag: false} : null);
+    };
+
     handleSimulationStart () {
         const {vm} = this.props;
         const {stc, circuitData, machineBooted} = this.state;
@@ -3346,6 +3350,7 @@ class CircuitTab extends React.Component {
                         runMachineOnFlag={this.state.runToken === this._retiredRunToken ? false : this.state.runMachineOnFlag}
                         projectRunInDebugger={projectRunInDebugger}
                         stopToken={this.state.stopToken}
+                        onDebuggerStop={this.handleDebuggerStop}
                         s040PartIds={this.state.s040PartIds}
                         onRunnerChange={this.handleRunnerChange}
                         onRunnerGone={this.handleRunnerGone}
