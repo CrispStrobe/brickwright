@@ -35,6 +35,7 @@ install -m 0644 "$upstream/share/doc/cc65/copyright" "$prefix/COPYRIGHT"
 git -C "$root" archive "$revision" packages/crisp-basic/src packages/crisp-basic/compiler-platforms/retro \
     packages/crisp-basic/LICENSE packages/crisp-basic/THIRD-PARTY-NOTICES.md \
     services/basic-firmware-server.mjs services/basic-firmware-compiler-worker.mjs \
+    overlay/scratch-gui/src/lib/basic-source-lines.js \
     services/kim1-crispbasic/server.mjs services/kim1-crispbasic/vercel | tar -xf - -C "$output"
 mv "$output/services/kim1-crispbasic/vercel/"{api,package.json,vercel.json} "$output/"
 rmdir "$output/services/kim1-crispbasic/vercel"
