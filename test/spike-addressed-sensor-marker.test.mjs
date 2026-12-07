@@ -79,7 +79,7 @@ test('source mutations must fail the intended refusal controls', () => {
             writeFileSync(join(owned, 'marker.mjs'), source.replace(old, replacement));
             writeFileSync(join(owned, 'test.mjs'), fixture.replace('../scripts/lib/spike-addressed-sensor-marker.mjs', './marker.mjs'));
             const env = {...process.env};delete env.NODE_TEST_CONTEXT;
-            const result = spawnSync(process.execPath, ['--test', '--test-name-pattern', '^(optional|symbol|malformed|overlapping|instruction)', join(owned, 'test.mjs')], {encoding: 'utf8', env});
+            const result = spawnSync(process.execPath, ['--test', '--test-reporter=tap', '--test-name-pattern', '^(optional|symbol|malformed|overlapping|instruction)', join(owned, 'test.mjs')], {encoding: 'utf8', env});
             assert.equal(result.status, 1, intended);
             assert.match(result.stdout, new RegExp(`not ok .*${intended}`));
             assert.match(result.stdout, /ERR_ASSERTION|AssertionError/);

@@ -11,7 +11,8 @@ import {integratedGuiLibrary} from '../scripts/lib/integrated-gui-library.mjs';
 const ROOT = path.resolve(import.meta.dirname, '..');
 const MODEL = 'src/util/bw-procedure-constraint-model.js';
 function fixture () {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cli-gui-boundary-'));
+    // Real path: macOS's tmpdir is a /var symlink to /private/var, and resolution returns real paths.
+    const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'cli-gui-boundary-')));
     const gui = path.join(root, 'packages/scratch-gui'), vm = path.join(gui, 'node_modules/scratch-vm');
     const put = (rel, bytes) => {const p = path.join(root, rel); fs.mkdirSync(path.dirname(p), {recursive: true}); fs.writeFileSync(p, bytes);};
     put('packages/scratch-gui/package.json', JSON.stringify({name: 'scratch-gui', version: '4.1.7', type: 'module', dependencies: {'scratch-vm': '4.8.115'}}));
