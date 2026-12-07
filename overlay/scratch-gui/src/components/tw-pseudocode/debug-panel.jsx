@@ -406,7 +406,8 @@ class DebugPanel extends React.Component {
         // (i8086-chips-wiring) still sees the canonical destructure unchanged.
         const {riscvImage, riscvEcallTraps} = e.detail || {};
         const stashed = typeof window !== 'undefined' ? window.__bwPendingMedia : null;
-        const retained = stashed?.type === 'media' && stashed.detail === e.detail ? stashed : null;
+        const stashedDetail = stashed?.type === 'asm' ? e.asmDetail : e.detail;
+        const retained = stashedDetail && stashed?.detail === stashedDetail ? stashed : null;
         const replayPaused = retained?.stoppedAtRunToken !== undefined;
         // A stopped replay attaches the image without reopening the original launch request.
         const launchControl = replayPaused ? null : e.detail?.launchControl;
@@ -482,8 +483,13 @@ class DebugPanel extends React.Component {
                     i8086CanUseBreadboard(board, image);
                 const wiredExample = e.detail.wiredExample === true;
                 if (wiredExample && !hasWiredRoute) throw new Error('The example ROM requires its wired 8086 breadboard.');
-                const useWired = hasWiredRoute && (wiredExample || await confirmAsync(
-                    'Run on the wired breadboard? Choose Cancel to use the virtual PC.'));
+                const hardware = retained?.i8086Hardware;
+                if (hardware?.kind === 'wired' && (!hasWiredRoute || circuitBoard !== hardware.board)) {
+                    throw new Error('The 8086 circuit changed before boot.');
+                }
+                // A retained ROM keeps its original hardware choice when the panel remounts.
+                const useWired = hardware ? hardware.kind === 'wired' : hasWiredRoute && (wiredExample ||
+                    await confirmAsync('Run on the wired breadboard? Choose Cancel to use the virtual PC.'));
                 if (!boot.isCurrent()) return cancelLaunch();
                 if (useWired && this.props.vm?.runtime?.circuitBoard !== circuitBoard) {
                     throw new Error('The 8086 circuit changed before boot.');
@@ -702,6 +708,7 @@ class DebugPanel extends React.Component {
         }
         if (retained && bootState?.phase !== 'error' && window.__bwPendingMedia === retained && boot.isCurrent()) {
             retained.claimed = true;
+            if (i8086Hardware) retained.i8086Hardware = {kind: i8086Hardware, board: i8086WiredBoard};
         }
         return true;
     }
@@ -761,7 +768,7 @@ class DebugPanel extends React.Component {
             return this._runSketch(startPaused ? {...e.detail, startPaused, bootCompletion: undefined} : e.detail);
         }
         if (!rom) return;
-        return this._onMediaLoad({detail: {
+        return this._onMediaLoad({asmDetail: e.detail, detail: {
             slotId: slotId || 'rom', bytes: rom,
             profile: profile || null,
             i8086Assembly: e.detail?.i8086Assembly === true,
