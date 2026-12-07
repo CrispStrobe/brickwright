@@ -379,7 +379,7 @@ function actualCompile (h, {prepareGate = null, parseError = null} = {}) {
     });
     const Compiler = codeDocumentEditorClass(importerSource,
         codeEditorMethod(importerSource,
-            'async compile ({strict = false, pseudocode = null, scratchExample = false, preserveHistory = false} = {}) {'),
+            'async compile ({strict = false, pseudocode = null, scratchExample = false, preserveHistory = false, sourceIsCurrent} = {}) {'),
         {DOS_LANG: {}, window: h.window, codeArtworkMatches: () => false, captureCodeArtwork: () => null,
             conversionFailure});
     Object.setPrototypeOf(component, Compiler.prototype);

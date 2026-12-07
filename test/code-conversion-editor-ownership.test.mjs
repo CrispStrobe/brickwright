@@ -15,7 +15,7 @@ const extract = (start, end) => {
     assert.ok(a >= 0 && b > a, `Actual method boundaries: ${start}`);
     return original.slice(a, b);
 };
-const methods = extract('    async compile ({strict = false, pseudocode = null, scratchExample = false, preserveHistory = false} = {}) {',
+const methods = extract('    async compile ({strict = false, pseudocode = null, scratchExample = false, preserveHistory = false, sourceIsCurrent} = {}) {',
     '    // Read the running project into all languages at once.') +
     extract('    async loadAsmExample (id) {', '    openArtefactFile (file) {') +
     extract('    publishAppliedDevice (stc) {',
@@ -420,3 +420,64 @@ for (const field of ['_animationImport', '_makeCodeRequest']) {
         assert.equal(f.editor.state.busy, false);
     });
 }
+
+const installPseudocodeHandoff = new Function(extract('        this._onLoadPseudocode = event => {',
+    "        window.addEventListener('bw-load-pseudocode'"));
+function handoff (editor, detail) {
+    installPseudocodeHandoff.call(editor);
+    const completion = deferred();
+    editor._onLoadPseudocode({detail: {code: 'SAY 42', ...detail, onComplete: completion.resolve}});
+    return completion.promise;
+}
+
+test('an example waits for its applied Blocks receipt', async () => {
+    const {editor, calls} = fixture();
+    assert.deepEqual(await handoff(editor), {ok: true});
+    assert.deepEqual(calls, ['load', 'refresh']);
+    assert.equal(editor.state.buffers.pseudocode, 'SAY 42');
+});
+
+test('a compile that applied no Blocks cancels the caller instead of reporting success', async () => {
+    const {editor} = fixture();
+    editor.compile = async () => undefined;
+    const result = await handoff(editor);
+    assert.equal(result.ok, false);
+    assert.equal(result.cancelled, true);
+});
+
+test('a Robot Lab abort during Blocks conversion prevents the VM load', async () => {
+    const {editor, calls, entered, release} = fixture();
+    const controller = new AbortController();
+    editor.onGenerateSB3 = async () => { entered.resolve(); await release.promise; };
+    const pending = handoff(editor, {signal: controller.signal});
+    await entered.promise;
+    controller.abort();
+    release.resolve();
+    assert.equal((await pending).cancelled, true);
+    assert.deepEqual(calls, []);
+    assert.equal(editor.state.busy, false);
+    assert.equal(editor.state.status, '');
+});
+
+test('an NQC handoff acknowledges the draft without compiling it to Blocks', async () => {
+    const {editor, calls} = fixture();
+    assert.deepEqual(await handoff(editor, {code: 'task main() {}', lang: 'nqc'}), {ok: true});
+    assert.deepEqual(calls, []);
+    assert.equal(editor.state.buffers.nqc, 'task main() {}');
+});
+
+test('a handoff that expires before React commits leaves the authored draft and artwork alone', async () => {
+    const {editor, calls} = fixture();
+    const original = editor.state.buffers;
+    const artwork = editor._codeArtwork = {};
+    let publish;
+    const controller = new AbortController();
+    editor.setState = (update, done) => { publish = () => { Object.assign(editor.state, update()); done(); }; };
+    const pending = handoff(editor, {signal: controller.signal});
+    controller.abort();
+    publish();
+    assert.equal((await pending).cancelled, true);
+    assert.equal(editor.state.buffers, original);
+    assert.equal(editor._codeArtwork, artwork);
+    assert.deepEqual(calls, []);
+});

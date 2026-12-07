@@ -2267,24 +2267,36 @@ class PseudocodeImporter extends React.Component {
         // the code replaces the pseudocode buffer and is built into blocks,
         // exactly as loading a gallery example does.
         this._onLoadPseudocode = event => {
-            const code = event && event.detail && event.detail.code;
-            if (typeof code !== 'string') return;
-            // An NQC example (the Robot Lab's RCX models) goes into the NQC buffer as text:
-            // the pane compiles and downloads it itself.
-            if (event.detail.lang === 'nqc') {
-                this.setState({...this.authoredCodeState('nqc', code), output: null, status: ''});
-                return;
-            }
-            this._animationImport = null;
-            this._makeCodeRequest = null;
-            this._codeArtwork = null;
-            this.setState({...this.authoredCodeState('pseudocode', code), output: null, status: ''}, () => {
-                const complete = typeof event.detail.onComplete === 'function' ? event.detail.onComplete : () => {};
-                Promise.resolve(this.compile({strict: typeof event.detail.onComplete === 'function'}))
-                    .then(() => complete({ok: true}), error => {
-                        if (!this._unmounted) this.setState({status: error.message});
-                        complete({ok: false, message: error.message});
-                    });
+            const detail = event?.detail;
+            if (typeof detail?.code !== 'string') return;
+            const {code, signal} = detail;
+            const complete = typeof detail.onComplete === 'function' ? detail.onComplete : null;
+            const cancelled = () => complete?.({ok: false, cancelled: true, message: 'The example is no longer selected.'});
+            const sourceIsCurrent = () => !signal?.aborted && detail.isCurrent?.() !== false;
+            if (!sourceIsCurrent()) { cancelled(); return; }
+            const {vm} = this.props;
+            const request = this._pseudocodeHandoff = {};
+            const isCurrent = () => !this._unmounted && this.props.vm === vm && this._pseudocodeHandoff === request &&
+                sourceIsCurrent();
+            const lang = detail.lang === 'nqc' ? 'nqc' : 'pseudocode';
+            const next = {...this.authoredCodeState(lang, code), output: null, status: ''};
+            this.setState(() => isCurrent() ? next : null, async () => {
+                if (!isCurrent() || this.state.buffers !== next.buffers || this.state.lang !== lang) { cancelled(); return; }
+                // The Robot Lab's RCX path compiles and downloads NQC itself.
+                if (lang === 'nqc') { complete?.({ok: true}); return; }
+                this._animationImport = null;
+                this._makeCodeRequest = null;
+                this._codeArtwork = null;
+                let receipt;
+                try {
+                    receipt = await this.compile({strict: Boolean(complete), sourceIsCurrent: isCurrent});
+                } catch (error) {
+                    if (isCurrent()) complete?.({ok: false, message: error.message});
+                    else cancelled();
+                    return;
+                }
+                if (isCurrent() && receipt?.isCurrent?.()) complete?.({ok: true});
+                else cancelled();
             });
         };
         window.addEventListener('bw-load-pseudocode', this._onLoadPseudocode);
@@ -11222,7 +11234,7 @@ ${document.code}` : document.code;
         await this.compile();
         if (this.state.conversionReport?.preserved) showCircuitDebugger();
     }
-    async compile ({strict = false, pseudocode = null, scratchExample = false, preserveHistory = false} = {}) {
+    async compile ({strict = false, pseudocode = null, scratchExample = false, preserveHistory = false, sourceIsCurrent} = {}) {
         if (pseudocode == null && this.state.lang === 'basic' && this.standaloneBasicProfile()) return;
         const vm = this.props.vm;
         const conversionRequest = {};
@@ -11241,7 +11253,7 @@ ${document.code}` : document.code;
             this._conversionRequest === conversionRequest;
         // Buffers are immutable editor revisions. Equality of the source text
         // alone would allow an edit/revert to revive an older conversion.
-        const ownsEditor = state => ownsConversion() &&
+        const ownsEditor = state => ownsConversion() && sourceIsCurrent?.() !== false &&
             state.buffers === buffersAtStart && state.lang === languageAtStart &&
             this._animationImport === ownedAnimation && this._makeCodeRequest === ownedMakeCodeRequest;
         const publishEditor = (patch, callback) => this.setState(state => ownsEditor(state) ?
@@ -11537,7 +11549,7 @@ ${document.code}` : document.code;
             // cancellation, and to revoke later work when its project/editor
             // has been superseded. The callback waits for the editor commit.
             return {applied: true, stc, isCurrent: () => !this._unmounted &&
-                ownsConversion() && ownsLoadedProject() &&
+                ownsConversion() && ownsLoadedProject() && sourceIsCurrent?.() !== false &&
                 this._animationImport === ownedAnimation &&
                 this._makeCodeRequest === ownedMakeCodeRequest &&
                 this.state.lang === languageAtStart &&
@@ -11553,7 +11565,10 @@ ${document.code}` : document.code;
             if (strict) throw e;
         } finally {
             // React may apply this updater after a newer conversion starts.
-            this.setState(() => ownsConversion() ? {busy: false} : null);
+            this.setState(state => ownsConversion() ? {
+                busy: false,
+                ...(sourceIsCurrent?.() === false && state.status === this.L.stCompiling ? {status: ''} : {})
+            } : null);
         }
     }
     // Read the running project into all languages at once.
