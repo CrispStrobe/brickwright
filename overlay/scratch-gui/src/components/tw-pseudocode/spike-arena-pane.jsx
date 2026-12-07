@@ -108,6 +108,7 @@ class SpikeArenaPane extends React.Component {
 
     /** Loads a unit and selects one of its challenges (the first when `wanted` is not in it). */
     async openUnit (unitId, wanted) {
+        this.cancelReferenceSolution();
         const token = this.unitToken = {};
         const stopped = this.stopProgram();
         const intent = this.programIntent;
@@ -128,8 +129,14 @@ class SpikeArenaPane extends React.Component {
         }
     }
 
+    componentDidUpdate (prevProps, prevState) {
+        if (prevProps.vm !== this.props.vm || prevState.topology !== this.state.topology ||
+            prevState.execution !== this.state.execution) this.cancelReferenceSolution();
+    }
+
     componentWillUnmount () {
         this.disposed = true;
+        this.cancelReferenceSolution();
         this.stopProgram().catch(() => {}).then(() => this.releaseDisposedFirmwareTopology());
         this.unitToken = null;
         window.removeEventListener('bw-spike-arena-select', this.onSelectEvent);
@@ -164,6 +171,7 @@ class SpikeArenaPane extends React.Component {
     get world () { return this.state.sandbox || this.state.challenges[this.state.index] || null; }
 
     async select (index) {
+        this.cancelReferenceSolution();
         const stopped = this.stopProgram();
         const intent = this.programIntent;
         const current = () => !this.disposed && this.programIntent === intent && this.bridge === intent.bridge;
@@ -183,6 +191,7 @@ class SpikeArenaPane extends React.Component {
     }
 
     async setSandbox (world) {
+        this.cancelReferenceSolution();
         this.unitToken = null;
         const stopped = this.stopProgram();
         const intent = this.programIntent;
@@ -221,6 +230,8 @@ class SpikeArenaPane extends React.Component {
     }
 
     onProjectLoaded = async () => {
+        this.cancelReferenceSolution();
+        this.executionSelection = null;
         if (this.state.sandbox) await this.openSandbox();
     };
 
@@ -807,19 +818,63 @@ class SpikeArenaPane extends React.Component {
         this.setState({status: 'paused'});
     }
 
+    cancelReferenceSolution () {
+        this.referenceSolution?.abort();
+        this.referenceSolution = null;
+    }
+
     async loadReferenceSolution () {
+        this.cancelReferenceSolution();
+        if (this.disposed || this.state.status === 'loading') return;
         if (this.state.topology !== 'default') {
             this.setState({message: this.locale === 'de' ? 'Lektionsvorlagen benötigen die Standardgeräte mit Sensoren.' : 'Lesson templates require the default devices with sensors.'});
             return;
         }
-        const world = this.world;
-        if (!world) return;
+        const {world, folder, bridge, vm} = this;
+        const {execution} = this.state;
+        if (!world?.solution || !folder || this.state.sandbox) return;
+        const request = this.referenceSolution = new AbortController();
+        this.setState({message: ''});
+        const isCurrent = () => !this.disposed && !request.signal.aborted && this.referenceSolution === request &&
+            this.vm === vm && this.world === world && this.folder === folder && this.bridge === bridge &&
+            this.state.topology === 'default' && this.state.execution === execution;
+        const complete = ({ok, cancelled, message}) => {
+            if (!isCurrent()) return;
+            this.referenceSolution = null;
+            if (!ok && !cancelled) this.setState({message: this.t('solutionFailed', {error: message})});
+        };
         try {
-            const code = await loadSolution(this.folder, world);
-            window.dispatchEvent(new CustomEvent('bw-load-pseudocode', {detail: {code, source: `spike-arena:${world.id}`}}));
+            const code = await loadSolution(folder, world, {signal: request.signal});
+            if (!isCurrent()) return;
+            window.dispatchEvent(new CustomEvent('bw-load-pseudocode', {detail: {
+                code, source: `spike-arena:${world.id}`, signal: request.signal, isCurrent, onComplete: complete
+            }}));
         } catch (error) {
-            this.setState({message: this.t('loadFailed', {error: error.message})});
+            complete({ok: false, message: error?.message || String(error)});
         }
+    }
+
+    async selectExecution (execution) {
+        this.cancelReferenceSolution();
+        const {vm} = this;
+        const selection = this.executionSelection = {};
+        const stopped = this.stopProgram();
+        const intent = this.programIntent;
+        const isCurrent = () => !this.disposed && this.vm === vm && this.executionSelection === selection &&
+            this.programIntent === intent && this.bridge === intent.bridge;
+        try {
+            await stopped;
+        } catch (error) {
+            if (isCurrent()) this.setState({status: 'failed', message: this.t('executionSwitchFailed', {error: error?.message || String(error)})});
+            return;
+        }
+        if (!isCurrent()) return;
+        this.setState(state => isCurrent() ? {
+            execution,
+            topology: execution === 'nuttx' || (execution === 'micropython' && state.topology !== 'dual-ultrasonic') ?
+                state.topology : 'default',
+            status: 'ready', message: ''
+        } : null);
     }
 
     advance (ms) {
@@ -966,10 +1021,8 @@ class SpikeArenaPane extends React.Component {
                                 disabled={!world || this.state.execution === 'micropython' || this.state.storageBusy || this.firmwareSession?.uploading || status === 'starting'} onClick={() => this.start()} data-testid="bw-spike-arena-start">{this.firmwareSession?.storageSupported && [3, 4, 5].includes(this.state.programState) ? (this.locale === 'de' ? 'Programm neu starten' : 'Restart program') : this.firmwareSession?.loaded && this.state.programState === 1 ? (this.locale === 'de' ? 'Geladenes Programm starten' : 'Run loaded program') : t('start')}</button>
                         )}
                         <select aria-label={this.locale === 'de' ? 'Ausführung' : 'Execution'} data-testid="bw-spike-arena-execution"
-                            value={this.state.execution} disabled={status === 'choosing' || status === 'starting'} onChange={async event => {
-                                const execution = event.target.value; await this.stopProgram();
-                                if (!this.disposed) this.setState({execution, topology: execution === 'nuttx' || (execution === 'micropython' && this.state.topology !== 'dual-ultrasonic') ? this.state.topology : 'default', status: 'ready', message: ''});
-                            }}>
+                            value={this.state.execution} disabled={status === 'choosing' || status === 'starting'}
+                            onChange={event => this.selectExecution(event.target.value)}>
                             <option value="native">{this.locale === 'de' ? 'Simulator' : 'Simulator'}</option>
                             <option value="renode" disabled={!this.props.renodeCapabilities && !window.__TAURI_INTERNALS__}>
                                 {this.locale === 'de' ? 'Firmware-Demo (Desktop)' : 'Firmware demo (desktop)'}
@@ -1050,7 +1103,7 @@ class SpikeArenaPane extends React.Component {
                             <button type="button" style={{...btn, fontWeight: 500}} onClick={() => this.setState({hintsOpen: !hintsOpen})}
                                 aria-expanded={hintsOpen}>{t('hints')}</button>
                             <button type="button" style={{...btn, fontWeight: 500}} title={t('loadSolutionTitle')}
-                                onClick={() => this.loadReferenceSolution()} data-testid="bw-spike-arena-load-solution">{t('loadSolution')}</button>
+                                disabled={status === 'loading' || !world.solution} onClick={() => this.loadReferenceSolution()} data-testid="bw-spike-arena-load-solution">{t('loadSolution')}</button>
                         </div>
                         {hintsOpen ? (
                             <ol style={{margin: '6px 0 0', paddingLeft: 20, color: '#475569'}}>

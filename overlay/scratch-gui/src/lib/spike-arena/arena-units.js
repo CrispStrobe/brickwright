@@ -10,8 +10,8 @@ import {assertValidWorld} from './arena-world.js';
 export const ARENA_BASE = 'static/spike-arena/';
 export const DEFAULT_UNIT = 'rover-basics';
 
-const get = async (fetchImpl, url, as) => {
-    const response = await fetchImpl(url);
+const get = async (fetchImpl, url, as, signal) => {
+    const response = await (signal ? fetchImpl(url, {signal}) : fetchImpl(url));
     if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
     return as === 'json' ? response.json() : response.text();
 };
@@ -40,5 +40,5 @@ export const loadUnit = async (unitId = DEFAULT_UNIT, {fetchImpl = globalThis.fe
 };
 
 /** The reference solution's source text. */
-export const loadSolution = (folder, world, {fetchImpl = globalThis.fetch} = {}) =>
-    get(fetchImpl, `${folder}${world.solution}`, 'text');
+export const loadSolution = (folder, world, {fetchImpl = globalThis.fetch, signal} = {}) =>
+    get(fetchImpl, `${folder}${world.solution}`, 'text', signal);
