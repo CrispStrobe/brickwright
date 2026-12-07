@@ -9,7 +9,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {scopeAfter} from './helpers/js-scope.mjs';
+import {balancedFrom, scopeAfter} from './helpers/js-scope.mjs';
 import {createDebugRunner} from '../overlay/scratch-gui/src/lib/bw-debug/debug-runner.js';
 
 const panel = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/debug-panel.jsx', import.meta.url), 'utf8');
@@ -89,7 +89,7 @@ function deliveryFixture () {
     const receive = new Function('e', 'window',
         scopeAfter(panel, '_onAsmRomReady (e) {').slice(1, -1));
     const debuggerPanel = {state: {}, _ownsCodeMedia: detail => detail?.codeRoute !== 'expired',
-        _onMediaLoad: ({detail}) => deliveries.push(detail)};
+        _onMediaLoad: ({detail}) => deliveries.push(detail), _runSketch: detail => deliveries.push(detail)};
     window.addEventListener('bw-asm-rom-ready', event => stash(event, window));
     return {window, host, debuggerPanel, deliveries, stop: type => stop(type && {type}, window, () => {}),
         deliver: detail => receive.call(debuggerPanel, {detail}, window),
@@ -168,4 +168,66 @@ test('a VM lifecycle stop leaves staged media for the explicit Stop action', () 
     assert.equal(f.window.__bwPendingMedia, pending);
     f.stop('bw-stop-all');
     assert.equal(f.window.__bwPendingMedia, undefined);
+});
+
+for (const [label, image] of [
+    ['Z80 ROM', {target: 'z80', rom: Uint8Array.of(42)}],
+    ['RISC-V image', {target: 'riscv32', format: 'riscv', image: {entry: 0}}],
+    ['firmware', {format: 'firmware', firmware: {text: ':00000001FF'}}]
+]) {
+    test(`reopening the debugger attaches a stopped ${label} paused`, () => {
+        const f = deliveryFixture();
+        const bootCompletion = {cancel: () => assert.fail('an accepted image was discarded')};
+        const detail = {...image, bootCompletion};
+        f.window.dispatchEvent(new CustomEvent('bw-asm-rom-ready', {detail}));
+        f.deliver(detail);
+        f.stop('bw-stop-all');
+        assert.equal(f.window.__bwPendingMedia.stoppedAtRunToken, 2);
+        // Model the new panel instance's empty delivery history.
+        f.debuggerPanel._lastAsmDetail = null;
+        f.deliver(detail);
+        assert.equal(f.deliveries.length, 2);
+        assert.equal(f.deliveries[0].startPaused, undefined);
+        assert.equal(f.deliveries[1].startPaused, true);
+        assert.equal(f.deliveries[1].bootCompletion, undefined);
+    });
+}
+
+test('the initial debugger replay ignores the stopped flag and honors a newer one', () => {
+    const body = scopeAfter(panel, 'const syncInitialRun = () => {');
+    const sync = new Function('pending', body.slice(1, -1));
+    const calls = [];
+    const host = {props: {runToken: 2}, syncProjectTokens: (...args) => calls.push(args)};
+    sync.call(host, {stoppedAtRunToken: 2});
+    assert.deepEqual(calls, []);
+    host.props.runToken = 3;
+    sync.call(host, {stoppedAtRunToken: 2});
+    assert.deepEqual(calls, [[{}, true]]);
+});
+
+test('Stop in the debugger remembers the current image until explicit Run resumes it', async () => {
+    const f = deliveryFixture();
+    const detail = {format: 'firmware', firmware: {text: ':00000001FF'}};
+    f.window.__bwPendingMedia = {type: 'asm', detail, claimed: true};
+    const stop = new Function('window', scopeAfter(panel, '    onStop () {').slice(1, -1));
+    const signature = panel.indexOf('    async onStart (');
+    const brace = panel.indexOf(') {', signature) + 2;
+    const run = new Function('window', `return async function ${panel.slice(signature + '    async onStart '.length, brace)}${balancedFrom(panel, brace, '{', '}')}`)(f.window);
+    const calls = [];
+    const runner = {stop: () => calls.push('stop'), resume: () => calls.push('resume'), state: () => ({})};
+    const host = {
+        _lastAsmDetail: detail, _runnerPromise: Promise.resolve(runner), props: {runToken: 4},
+        state: {runner, ui: {phase: 'running'}}, _invalidateHddDownload() {}, _cancelSessionImport() {},
+        releaseSamdButtons() {}, runner: () => host._runnerPromise,
+        _startRunner: async (_runner, options) => { calls.push(options); return {accepted: true}; },
+        _mountGuestTerminal() {}
+    };
+    stop.call(host, f.window);
+    assert.equal(f.window.__bwPendingMedia.stoppedAtRunToken, 4);
+    await run.call(host, {paused: true});
+    assert.equal(f.window.__bwPendingMedia.stoppedAtRunToken, 4);
+    host.state.ui.phase = 'paused';
+    await run.call(host);
+    assert.deepEqual(calls, ['stop', {paused: true}, 'resume']);
+    assert.equal(f.window.__bwPendingMedia.stoppedAtRunToken, undefined);
 });

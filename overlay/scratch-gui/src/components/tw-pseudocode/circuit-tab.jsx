@@ -1059,9 +1059,13 @@ class CircuitTab extends React.Component {
         if (event?.type === 'bw-stop-all' || event?.type === 'bw-power-off') {
             const pending = window.__bwPendingMedia;
             // A cold debugger has not received this program yet.
-            if (pending?.type === 'asm' && !pending.claimed) {
-                delete window.__bwPendingMedia;
-                pending.detail?.bootCompletion?.cancel?.();
+            if (pending?.type === 'asm') {
+                if (pending.claimed) {
+                    pending.stoppedAtRunToken = this.state.runToken || 0;
+                } else {
+                    delete window.__bwPendingMedia;
+                    pending.detail?.bootCompletion?.cancel?.();
+                }
             }
         }
         const runtime = this.props.vm?.runtime;
