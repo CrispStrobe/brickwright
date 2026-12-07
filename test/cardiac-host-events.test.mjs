@@ -92,7 +92,7 @@ test('CARDIAC reads a listing saved between the host render and listener registr
         setExampleId () {}, setSuppliedCards () {}, setPrediction () {}, setBusy () {},
         exportListing () {}
     };
-    const body = scopeAfter(hostSource, 'useEffect(() => {');
+    const body = scopeAfter(hostSource, 'useEffect(() => {\n        alive.current = true;');
     const cleanup = new Function(...Object.keys(bindings), body.slice(1, -1))(...Object.values(bindings));
     try { assert.equal(current.current, workspace); }
     finally { cleanup(); }

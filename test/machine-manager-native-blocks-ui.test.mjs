@@ -227,6 +227,56 @@ test('local DOSBox HDD boot waits for the selected configuration file', async ()
     } finally { renderer.unmount(); }
 });
 
+test('an unreadable DOSBox configuration blocks raw HDD boot until corrected', async () => {
+    const MachineManager = await loadManager();
+    const runs = [];
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store: createMemoryMachineStore(), locale: 'en', preferredMachine: 'i80386',
+            onRun: cfg => { runs.push(cfg); }
+        }));
+    });
+    try {
+        const get = id => renderer.root.findByProps({'data-testid': id});
+        const boot = () => get('bw-mm-local-run').props;
+        const importField = () => get('bw-mm-import-text').props;
+        const oldConfig = '[autoexec]\nimgmount c disk.img -t hdd -size 512,17,4,1';
+        const newConfig = '[autoexec]\nimgmount c disk.img -t hdd -size 512,17,2,2';
+        const disk = {name: 'disk.img', size: 4 * 17 * 512};
+        const unreadable = {text: async () => { throw new Error('test read failed'); }};
+        const select = async file => {
+            const target = {files: [file], value: 'dosbox.conf'};
+            await act(async () => {
+                await get('bw-mm-local-conf').props.onChange({target});
+            });
+            return target;
+        };
+
+        act(() => get('bw-mm-local-disk').props.onChange({target: {files: [disk]}}));
+        act(() => importField().onChange({target: {value: oldConfig}}));
+        const failedInput = await select(unreadable);
+        assert.equal(boot().disabled, true, 'the previous draft must not be used after a failed read');
+        assert.equal(failedInput.value, '', 'the same file can be selected again');
+        assert.equal(importField().value, oldConfig);
+        assert.match(get('bw-mm-status').props.children, /test read failed/);
+        await act(async () => boot().onClick());
+        assert.deepEqual(runs, []);
+
+        await select({text: async () => newConfig});
+        assert.equal(boot().disabled, false);
+        await act(async () => boot().onClick());
+        assert.deepEqual(runs[0].slots.hdd.geometry, {cylinders: 2, heads: 2, sectors: 17});
+
+        await select(unreadable);
+        assert.equal(boot().disabled, true);
+        act(() => importField().onChange({target: {value: oldConfig}}));
+        assert.equal(boot().disabled, false);
+        await act(async () => boot().onClick());
+        assert.deepEqual(runs[1].slots.hdd.geometry, {cylinders: 1, heads: 4, sectors: 17});
+    } finally { renderer.unmount(); }
+});
+
 test('closing Machines during a local XT floppy read prevents boot', async () => {
     const MachineManager = await loadManager();
     const size = 360 * 1024;

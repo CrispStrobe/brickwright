@@ -202,7 +202,7 @@ for (const mode of ['selection', 'unmount']) {
 
 // Cross-action tests evaluate the actual JSX callback expressions and actual
 // existing raw/free/library/lesson handlers, not a duplicate package guard.
-function crossChooser (phase = 'file', {localConfPending = false} = {}) {
+function crossChooser (phase = 'file', {localConfStatus = null} = {}) {
     const packageGate=deferred(), otherGate=deferred(), extractionGate=deferred(), extractionEntered=deferred(), updates=[],calls=[],closes=[];
     const owner={current:{mounted:true,epoch:{},file:null,busy:false}},controllerRequest={current:{}};
     const first=manager.indexOf('    const run = async'),last=manager.indexOf('    // A LESSON',first);
@@ -224,14 +224,14 @@ function crossChooser (phase = 'file', {localConfPending = false} = {}) {
     const launchOwnerStart=manager.indexOf('    const launchOwner = React.useRef(null);'),launchOwnerEnd=manager.indexOf('    const dosPackageOwner = React.useRef',launchOwnerStart);
     assert.ok(launchOwnerStart>=0&&launchOwnerEnd>launchOwnerStart);
     const launchOwnership=manager.slice(launchOwnerStart,launchOwnerEnd);
-    const api=new Function('deps',`const {dosPackageOwner,controllerRequest,textRequest,mediaLaunch,setLaunching,setDosPackageFile,setDosPackageBusy,setStatus,readDosPackageZip,localDosPackage,DOS_PACKAGE_LIMITS,onRun,onClose,localDosboxMachine,localDisk,localNativeBlocks,localConfPending,text,freeMedia,freeNativeBlocks,localFreedosVgaMachine,defaultImageFetcher,setLessonBusy,lessonT,locale,m,lesson,React}=deps;${launchOwnership}${prefix}${manager.slice(first,last)}${manager.slice(launchStart,launchEnd)}${manager.slice(lessonStart,lessonEnd)};return {selectDosPackage,runDosPackage,raw:${rawExpression},saved:${savedExpression},free:${freeExpression},lesson:${lessonExpression},close:${closeExpression}};`)({
+    const api=new Function('deps',`const {dosPackageOwner,controllerRequest,textRequest,mediaLaunch,setLaunching,setDosPackageFile,setDosPackageBusy,setStatus,readDosPackageZip,localDosPackage,DOS_PACKAGE_LIMITS,onRun,onClose,localDosboxMachine,localDisk,localNativeBlocks,localConfStatus,text,freeMedia,freeNativeBlocks,localFreedosVgaMachine,defaultImageFetcher,setLessonBusy,lessonT,locale,m,lesson,React}=deps;${launchOwnership}${prefix}${manager.slice(first,last)}${manager.slice(launchStart,launchEnd)}${manager.slice(lessonStart,lessonEnd)};return {selectDosPackage,runDosPackage,raw:${rawExpression},saved:${savedExpression},free:${freeExpression},lesson:${lessonExpression},close:${closeExpression}};`)({
         dosPackageOwner:owner,controllerRequest,textRequest:{current:null},mediaLaunch:{current:null},setLaunching(){},setDosPackageFile(){},setDosPackageBusy(){},setStatus:value=>updates.push(value),
         readDosPackageZip:async bytes=>{const entries=await readDosPackageZip(bytes);if(phase==='extraction'){extractionEntered.resolve();await extractionGate.promise;}return entries;},localDosPackage,DOS_PACKAGE_LIMITS:{rawBytes:16*1024*1024},
         onRun:async (cfg,options)=>{
             if(cfg.kind==='raw') await options.fetcher({url:'local-media:disk'});
             calls.push(cfg);
         },onClose:()=>closes.push(true),
-        localDosboxMachine:(...args)=>({kind:'raw',args}),localDisk:{name:'owned.img',size:34816,arrayBuffer:()=>otherGate.promise},localNativeBlocks:false,localConfPending,text:'',
+        localDosboxMachine:(...args)=>({kind:'raw',args}),localDisk:{name:'owned.img',size:34816,arrayBuffer:()=>otherGate.promise},localNativeBlocks:false,localConfStatus,text:'',
         freeMedia:{floppy:{arrayBuffer:()=>otherGate.promise}},freeNativeBlocks:false,localFreedosVgaMachine:()=>({kind:'free'}),defaultImageFetcher:()=>{throw Error('no fallback');},
         setLessonBusy(){},lessonT:()=>'',locale:'en',m:{kind:'saved'},lesson:{config:{kind:'lesson'}},
         React:{useRef:current=>({current}),useCallback:callback=>callback,useEffect(){}}
@@ -262,14 +262,16 @@ test('both Close bindings and both lesson boot variants synchronously guard the 
     assert.match(manager,/const runLesson = async \(lesson, cold = false, file\) => \{\s*invalidateDosPackage\(\);/);
 });
 
-test('a raw disk waiting for its DOSBox configuration leaves the active package launch alone', async () => {
-    const chooser = crossChooser('file', {localConfPending: true});
-    const pending = chooser.api.runDosPackage();
-    await chooser.api.raw();
-    assert.deepEqual(chooser.calls, []);
-    chooser.packageGate.resolve(await file(archive().bytes).arrayBuffer());
-    await pending;
-    assert.equal(chooser.calls.length, 1);
-    assert.equal(chooser.calls[0].machine, 'i80386');
-    assert.equal(chooser.closes.length, 1);
-});
+for (const status of ['readingLocalConf', 'unreadableLocalConf']) {
+    test(`a raw disk blocked by ${status} leaves the active package launch alone`, async () => {
+        const chooser = crossChooser('file', {localConfStatus: status});
+        const pending = chooser.api.runDosPackage();
+        await chooser.api.raw();
+        assert.deepEqual(chooser.calls, []);
+        chooser.packageGate.resolve(await file(archive().bytes).arrayBuffer());
+        await pending;
+        assert.equal(chooser.calls.length, 1);
+        assert.equal(chooser.calls[0].machine, 'i80386');
+        assert.equal(chooser.closes.length, 1);
+    });
+}
