@@ -7,16 +7,28 @@ const LinuxTerminal = React.lazy(() =>
 );
 
 export default function MachineTerminal({session, isFullScreen, onToggleFullScreen, locale}) {
-    const [text, setText] = React.useState('');
+    const [transcript, setTranscript] = React.useState(null);
+    const text = transcript?.session === session ? transcript.text : '';
     const [line, setLine] = React.useState('');
     const output = React.useRef(null);
     const fileInput = React.useRef(null);
     const {runExport, exportBusy, exportError} = useMachineExport(session);
-    React.useEffect(() => session.raw ? undefined : session.subscribe(setText), [session]);
+    React.useLayoutEffect(() => {
+        setTranscript(null);
+        if (session.raw) return;
+        let active = true;
+        const unsubscribe = session.subscribe(value => {
+            if (active) setTranscript({session, text: value});
+        });
+        return () => {
+            active = false;
+            unsubscribe();
+        };
+    }, [session]);
     React.useLayoutEffect(() => { setLine(''); }, [session]);
     React.useLayoutEffect(() => {
         if (output.current) output.current.scrollTop = output.current.scrollHeight;
-    }, [text]);
+    }, [session, text]);
     return (
         <section aria-label={session.title} data-testid="bw-machine-terminal"
             style={{height: '100%', minHeight: 0, display: 'flex', flexDirection: 'column',
