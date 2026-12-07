@@ -177,6 +177,7 @@ import {createP5CodeSession} from '../../lib/bw-lang/pascal-p5.js';
 import {PASCUAL_EXPORT_ACTION, exportPascalDesktopC, pascualExportSummary, pascualTranslatorPath}
     from '../../lib/bw-lang/pascual-export.js';
 import {JAVASCRIPT_WORKER_SOURCE, createPythonWorkerSource} from '../../lib/code-execution-workers.js';
+import {announceMachineChange} from '../../lib/project-stop.js';
 import AcademyPanel from './academy-panel.jsx';
 import {academyLocale, academyUI} from '../../lib/academy-ui-text.mjs';
 import {createAcademyAttempt, gradeAcademyOutput, gradeAcademyPrediction, academyRuntimeIdentity,
@@ -7079,7 +7080,13 @@ ${pseudo}`;
      * cannot run the new program. Remove it with its wires; replacing the circuit
      * also retires the Debugger's runner and the trainer's Controller face.
      */
+    /** Tell the GUI another machine takes over, so the previous machine's Controller session ends. */
+    announceMachineChange () {
+        announceMachineChange();
+    }
+
     async retireStaleTrainers (machine, isCurrent = () => true) {
+        if (isCurrent()) this.announceMachineChange?.();
         const circuit = this.props.vm?.runtime?.circuitModel?.toJSON?.();
         // A `from` that names no device leaves only trainers stale, never the user's own chips.
         const plan = circuit && planCircuitMachineSwitch(circuit, {from: 'code-example', to: machine || null});
@@ -7149,6 +7156,7 @@ ${pseudo}`;
             freshLanguage = this.fallbackEditorLanguage(deviceId);
             if (!freshLanguage) return;
         }
+        if (from !== (deviceId || null)) this.announceMachineChange?.();
         const document = this.codeDocumentSnapshot();
         const live = vm.runtime?.circuitModel;
         const circuit = live?.toJSON();
@@ -11009,6 +11017,7 @@ ${document.code}` : document.code;
             }
             if (!await this.compileCodeExample(request, {scratchExample: !device && !exDevice && !ex.files.controller})) return;
             if (bench && typeof window !== 'undefined') {
+                this.announceMachineChange?.();
                 window.dispatchEvent(new CustomEvent('bw-example-bench', {detail: bench}));
             } else if (!bench) {
                 await this.retireStaleTrainers(device || exDevice || null, isCurrent);

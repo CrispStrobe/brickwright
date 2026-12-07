@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import {EventEmitter} from 'node:events';
 import test from 'node:test';
-import {subscribeProjectStop} from '../overlay/scratch-gui/src/lib/project-stop.js';
+import {readFileSync} from 'node:fs';
+import {MACHINE_CHANGE_EVENT, announceMachineChange, subscribeProjectStop} from '../overlay/scratch-gui/src/lib/project-stop.js';
 
 test('workspace controllers share one Stop callback on each VM and release it after teardown', () => {
     const runtime = new EventEmitter();
@@ -30,4 +31,37 @@ test('workspace controllers share one Stop callback on each VM and release it af
     removeOther();
     assert.equal(runtime.listenerCount('PROJECT_STOP_ALL'), 0);
     assert.equal(otherRuntime.listenerCount('PROJECT_STOP_ALL'), 0);
+});
+
+test('a machine or example change ends the session the Controller owns for the previous machine', () => {
+    const received = [];
+    const previous = globalThis.window;
+    globalThis.window = new EventTarget();
+    try {
+        window.addEventListener(MACHINE_CHANGE_EVENT, event => received.push(event.type));
+        announceMachineChange();
+        assert.deepEqual(received, ['bw-machine-change']);
+    } finally {
+        if (previous === undefined) delete globalThis.window;
+        else globalThis.window = previous;
+    }
+    const read = file => readFileSync(new URL(`../overlay/scratch-gui/src/components/${file}`, import.meta.url), 'utf8');
+    // The GUI releases CHIP-8, ACE KIM and standalone terminals on it, like on Stop.
+    assert.match(read('gui/gui.jsx'),
+        /const events = \[[^\]]*MACHINE_CHANGE_EVENT\];\s*for \(const event of events\) window\.addEventListener\(event, stop\);/);
+    const importer = read('tw-pseudocode/pseudocode-importer.jsx');
+    assert.match(importer, /async setDevice \([\s\S]*?if \(from !== \(deviceId \|\| null\)\) this\.announceMachineChange\?\.\(\);\n        const document = this\.codeDocumentSnapshot\(\);/);
+    assert.match(importer, /async retireStaleTrainers \(machine, isCurrent = \(\) => true\) \{\n        if \(isCurrent\(\)\) this\.announceMachineChange\?\.\(\);/);
+    assert.match(importer, /this\.announceMachineChange\?\.\(\);\n\s*window\.dispatchEvent\(new CustomEvent\('bw-example-bench'/);
+    assert.match(read('tw-pseudocode/circuit-tab.jsx'),
+        /async loadExample \(ex, opts\) \{[\s\S]*?this\.announceMachineChange\?\.\(\);\n        if \(ex\?\.files\?\.cardiac\)/);
+    // Both components implement the method with the shared announcement.
+    for (const source of [importer, read('tw-pseudocode/circuit-tab.jsx')]) {
+        assert.match(source, /\n    announceMachineChange \(\) \{\n        announceMachineChange\(\);\n    \}\n/);
+        assert.match(source, /^import \{announceMachineChange\} from '\.\.\/\.\.\/lib\/project-stop\.js';$/m);
+    }
+    // Opening library code in Code must not end the session the library just started.
+    const openLibraryCode = importer.match(/\n    openLibraryCode = event => \{[\s\S]*?\n    \};\n/)?.[0];
+    assert.ok(openLibraryCode);
+    assert.doesNotMatch(openLibraryCode, /announceMachineChange|setDevice\(|retireStaleTrainers/);
 });
