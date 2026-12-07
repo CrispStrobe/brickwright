@@ -1688,6 +1688,74 @@ test('opening a Circuit example cancels the lesson still booting in Machines', a
     }
 });
 
+for (const [label, slot, size] of [
+    ['BIOS ROM', 'bios', 65536],
+    ['VGA ROM', 'vgaRom', 4096]
+]) {
+    test(`replacing the ${label} cancels the pending 386 BIOS-only boot`, async () => {
+        const MachineManager = await loadManager();
+        const previousRead = Promise.withResolvers();
+        const previousReadStarted = Promise.withResolvers();
+        const previousBytes = new Uint8Array(size).fill(0x11);
+        const replacementBytes = new Uint8Array(size).fill(0x22);
+        const signals = [];
+        const boots = [];
+        let closes = 0;
+        let renderer;
+        let previousLaunch;
+        await act(async () => {
+            renderer = create(React.createElement(MachineManager, {
+                store: createMemoryMachineStore(), locale: 'en', preferredMachine: 'i80386',
+                onRun: (cfg, opts) => {
+                    signals.push(opts.signal);
+                    return runMachineConfig(cfg, {...opts, dispatch: detail => { boots.push(detail); }});
+                },
+                onClose: () => { closes++; }
+            }));
+        });
+        try {
+            const get = id => renderer.root.findByProps({'data-testid': id});
+            const select = (kind, file) => act(() => get(`bw-mm-free386-${kind}`).props.onChange({target: {files: [file]}}));
+            const boot = () => get('bw-mm-at-bios-run').props;
+            if (slot === 'vgaRom') {
+                select('bios', {name: 'bios.rom', size: 65536, arrayBuffer: async () => new ArrayBuffer(65536)});
+            }
+            select(slot, {
+                name: 'previous.rom', size, arrayBuffer() {
+                    previousReadStarted.resolve();
+                    return previousRead.promise;
+                }
+            });
+            await act(async () => {
+                previousLaunch = boot().onClick();
+                await previousReadStarted.promise;
+            });
+            assert.equal(boot().disabled, true);
+            select('floppy', {name: 'boot.img', size: 360 * 1024});
+            assert.equal(signals[0].aborted, false, 'a disk is irrelevant to a BIOS-only boot');
+            assert.equal(boot().disabled, true);
+
+            select(slot, {name: 'replacement.rom', size, arrayBuffer: async () => replacementBytes.buffer});
+            assert.equal(signals[0].aborted, true);
+            assert.equal(boot().disabled, false);
+            await act(async () => boot().onClick());
+            await act(async () => {
+                previousRead.resolve(previousBytes.buffer);
+                await previousLaunch;
+            });
+            assert.equal(boots.length, 1);
+            assert.equal(boots[0].slotId, 'bios');
+            const rom = slot === 'bios' ? boots[0].bytes : boots[0].i80386Media['vga-rom'];
+            assert.equal(rom[0], 0x22);
+            assert.equal(closes, 1);
+        } finally {
+            previousRead.resolve(previousBytes.buffer);
+            await previousLaunch;
+            renderer.unmount();
+        }
+    });
+}
+
 test('the AT BIOS launch supersedes a pending DOS package read', async () => {
     const MachineManager = await loadManager();
     const archive = Promise.withResolvers();

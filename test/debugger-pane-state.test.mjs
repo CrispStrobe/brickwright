@@ -7,7 +7,7 @@ import {execFileSync} from 'node:child_process';
 import {advanceDebugPhase} from '../overlay/scratch-gui/src/lib/bw-debug/debug-phase-transition.js';
 import {shouldRefreshDesignerDebugState} from '../overlay/scratch-gui/src/lib/bw-debug/debug-ui-refresh.js';
 import {applyBenchTemperature} from '../overlay/scratch-gui/src/lib/bench-temperature.js';
-import {getCircuitProjectGeneration} from '../overlay/scratch-gui/src/lib/circuit-autosave-record.js';
+import {getCircuitProjectGeneration, setCircuitProjectGeneration} from '../overlay/scratch-gui/src/lib/circuit-autosave-record.js';
 
 const requireGui = createRequire(new URL('../packages/scratch-gui/package.json', import.meta.url));
 const babel = requireGui('@babel/core');
@@ -539,4 +539,94 @@ test('the debugger keeps transport, target and status visible while history star
     for (const marker of ['data-debug-record', 'data-debug-checkpoint', 'data-debug-timeline-controls']) {
         assert.ok(historyMarkers.includes(marker), marker);
     }
+});
+
+function designerScrollFixture () {
+    const {host} = fixture({dock: 'off'});
+    const scrollElement = (left = 0, top = 0) => ({
+        clientWidth: 450, clientHeight: 350, scrollLeft: left, scrollTop: top
+    });
+    const mount = (box = scrollElement(), main = scrollElement()) => {
+        host._boxRef.current = Object.assign(box, {querySelector: () => main});
+        return {box, main};
+    };
+    host.state.rightPaneHidden = false;
+    host.state.circuitData = {parts: [{id: 'led'}]};
+    host.state.Designer = () => null;
+    const initial = mount(scrollElement(40, 90), scrollElement(155, 230));
+    const layout = patch => {
+        const previous = {...host.state};
+        Object.assign(host.state, patch);
+        return host.getSnapshotBeforeUpdate(host.props, previous);
+    };
+    return {host, initial, layout, mount};
+}
+const offsets = element => [element.scrollLeft, element.scrollTop];
+
+test('moving the Circuit Designer restores both scroll offsets on the current elements', () => {
+    const {host, initial, layout, mount} = designerScrollFixture();
+    const snapshot = layout({debugDock: 'solo'});
+    const replacement = mount();
+    initial.box.scrollLeft = initial.main.scrollLeft = 0;
+    host.restoreDesignerScroll(snapshot);
+    assert.deepEqual(offsets(replacement.box), [40, 90]);
+    assert.deepEqual(offsets(replacement.main), [155, 230]);
+    assert.equal(initial.main.scrollLeft, 0, 'the detached scroller is never written');
+    assert.equal(host._designerScroll, null);
+});
+
+test('a hidden Designer retains scroll offsets through successive dock and panel changes', () => {
+    const {host, initial, layout, mount} = designerScrollFixture();
+    const hidden = layout({rightPaneHidden: true});
+    initial.box.clientWidth = initial.main.clientHeight = 0;
+    host.restoreDesignerScroll(hidden);
+    const anotherLayout = layout({panel: 'examples'});
+    host.restoreDesignerScroll(anotherLayout);
+    const shown = layout({rightPaneHidden: false, panel: 'designer'});
+    const replacement = mount();
+    host.restoreDesignerScroll(shown);
+    assert.deepEqual(offsets(replacement.box), [40, 90]);
+    assert.deepEqual(offsets(replacement.main), [155, 230]);
+});
+
+test('restoring the outer viewport while the canvas is hidden retains the canvas offset', () => {
+    const {host, initial, layout, mount} = designerScrollFixture();
+    const snapshot = layout({panel: 'examples'});
+    initial.main.clientHeight = 0;
+    host.restoreDesignerScroll(snapshot);
+    initial.box.scrollTop = 15;
+    const show = layout({panel: 'designer'});
+    const replacement = mount();
+    host.restoreDesignerScroll(show);
+    assert.deepEqual(offsets(replacement.box), [40, 15]);
+    assert.deepEqual(offsets(replacement.main), [155, 230]);
+});
+
+for (const [label, replace] of [
+    ['bench', host => { host.state.circuitData = {parts: [{id: 'new'}]}; }],
+    ['VM', host => { host.props = {...host.props, vm: {runtime: {}}}; }],
+    ['Designer implementation', host => { host.state.Designer = () => null; }],
+    ['project generation', () => { setCircuitProjectGeneration(getCircuitProjectGeneration() + 1); }]
+]) {
+    test(`a new ${label} discards pending Circuit scroll offsets`, () => {
+        const generation = getCircuitProjectGeneration();
+        try {
+            const {host, initial, layout, mount} = designerScrollFixture();
+            const snapshot = layout({hideStage: true});
+            initial.box.clientWidth = initial.main.clientWidth = 0;
+            host.restoreDesignerScroll(snapshot);
+            replace(host);
+            const replacement = mount();
+            host.restoreDesignerScroll(snapshot);
+            assert.deepEqual(offsets(replacement.box), [0, 0]);
+            assert.deepEqual(offsets(replacement.main), [0, 0]);
+            assert.equal(host._designerScroll, null);
+        } finally { setCircuitProjectGeneration(generation); }
+    });
+}
+
+test('ordinary feedback and bench replacement do not capture Circuit scroll offsets', () => {
+    const {layout} = designerScrollFixture();
+    assert.equal(layout({machineBooted: true}), null);
+    assert.equal(layout({circuitData: {parts: []}, debugDock: 'right'}), null);
 });

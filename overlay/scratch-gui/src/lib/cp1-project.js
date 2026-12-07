@@ -138,13 +138,13 @@ export function readCp1Workspace (storage) {
 }
 
 /** Source selections replace the listing and any explicitly supplied CP1 settings. */
-export function cp1WorkspaceWithSource (previous, {source, expansion, clockHz}) {
+export function cp1WorkspaceWithSource (previous, {source, expansion, clockHz, rom = previous?.rom ?? null}) {
     const configuration = {
         expansion: expansion ?? previous?.configuration.expansion ?? false,
         clockHz: clockHz ?? previous?.configuration.clockHz ?? CP1_DEFAULT_CLOCK_HZ
     };
     const result = validateCp1Workspace({format: CP1_WORKSPACE_FORMAT, version: CP1_PROJECT_VERSION,
-        source, configuration, rom: previous?.rom ?? null});
+        source, configuration, rom});
     if (!result.ok) throw new Error(result.errors.map(item => item.message).join('\n'));
     return result.project;
 }

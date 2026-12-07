@@ -339,7 +339,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     const [guestFiles, setGuestFiles] = React.useState({});
     const mediaLaunch = React.useRef(null);
     const launchOwner = React.useRef(null);
-    const rawDiskLaunch = React.useRef(null);
+    const localMediaLaunch = React.useRef(null);
     const cancelLaunch = React.useCallback(() => {
         launchOwner.current = null;
         const request = mediaLaunch.current;
@@ -400,12 +400,12 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
         resetLaunch();
         if (onClose) onClose(event);
     };
-    const run = async (cfg, opts, {rawDisk = false} = {}) => {
+    const run = async (cfg, opts, {localMediaKind = null} = {}) => {
         invalidateDosPackage();
         resetLaunch();
         const request = new AbortController();
         mediaLaunch.current = request;
-        if (rawDisk) rawDiskLaunch.current = request;
+        if (localMediaKind) localMediaLaunch.current = {request, kind: localMediaKind};
         const {signal} = request;
         setLaunching(cfg.id);
         try {
@@ -421,7 +421,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
             if (!signal.aborted) setStatus(error.message);
             return;
         } finally {
-            if (rawDiskLaunch.current === request) rawDiskLaunch.current = null;
+            if (localMediaLaunch.current?.request === request) localMediaLaunch.current = null;
             if (mediaLaunch.current === request) {
                 mediaLaunch.current = null;
                 setLaunching(null);
@@ -429,9 +429,12 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
         }
         onClose?.();
     };
+    const cancelLocalMediaLaunch = kind => {
+        const owner = localMediaLaunch.current;
+        if (owner?.kind === kind && mediaLaunch.current === owner.request) resetLaunch();
+    };
     const selectLocalDisk = file => {
-        const request = rawDiskLaunch.current;
-        if (request && mediaLaunch.current === request) resetLaunch();
+        cancelLocalMediaLaunch('raw-hdd');
         setLocalDisk(file);
     };
     const runLocal = async () => {
@@ -442,7 +445,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                 fileName: localDisk.name, byteLength: localDisk.size,
                 nativeBlocks: localNativeBlocks});
             await run(cfg, {fetcher: async (ref, options) => ref.url === 'local-media:disk'
-                ? {bytes: new Uint8Array(await localDisk.arrayBuffer())} : defaultImageFetcher(ref, options)}, {rawDisk: true});
+                ? {bytes: new Uint8Array(await localDisk.arrayBuffer())} : defaultImageFetcher(ref, options)}, {localMediaKind: 'raw-hdd'});
         } catch (e) { setStatus(e.message); }
     };
     const selectDosPackage = file => {
@@ -493,7 +496,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                 const file = ref.url === 'local-media:bios' ? freeMedia.bios :
                     ref.url === 'local-media:vga-rom' ? freeMedia.vgaRom : null;
                 return file ? {bytes: new Uint8Array(await file.arrayBuffer())} : defaultImageFetcher(ref, options);
-            }});
+            }}, {localMediaKind: 'at-bios'});
         } catch (error) { setStatus(error.message); }
     };
     const runVirtual8086 = (...preset) => {
@@ -1501,6 +1504,8 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                             if (launchOwner.current?.id === 'freedos-vga') {
                                                                 resetLaunch();
                                                                 setStatus('');
+                                                            } else if (slot === 'bios' || slot === 'vgaRom') {
+                                                                cancelLocalMediaLaunch('at-bios');
                                                             }
                                                             setFreeMedia(current => ({...current, [slot]: file}));
                                                         }} />

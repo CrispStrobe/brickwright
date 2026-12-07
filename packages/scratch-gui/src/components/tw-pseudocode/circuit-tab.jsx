@@ -723,13 +723,47 @@ class CircuitTab extends React.Component {
 
     _findUndoButton = () => this._findHistoryButton('↶')
 
+    designerScrollElements () {
+        const box = this._boxRef.current;
+        return {box, main: box?.querySelector('[data-designer-main]')};
+    }
+
     getSnapshotBeforeUpdate (prevProps, prevState) {
-        if (prevProps.isVisible === this.props.isVisible && prevState.debugDock === this.state.debugDock &&
-            prevState.showInStage === this.state.showInStage && prevState.rightPaneHidden === this.state.rightPaneHidden) {
-            return null;
+        const {debugDock, showInStage, hideStage, rightPaneHidden, panel, cadCircuitRequested, circuitData, Designer} = this.state;
+        if (prevProps.isVisible === this.props.isVisible && prevState.debugDock === debugDock &&
+            prevState.showInStage === showInStage && prevState.hideStage === hideStage &&
+            prevState.rightPaneHidden === rightPaneHidden && prevState.panel === panel &&
+            prevState.cadCircuitRequested === cadCircuitRequested) return null;
+        const generation = getCircuitProjectGeneration();
+        if (prevProps.vm !== this.props.vm || prevState.circuitData !== circuitData || prevState.Designer !== Designer ||
+            this._circuitProjectGeneration !== generation) return null;
+        const offsets = {};
+        for (const [name, element] of Object.entries(this.designerScrollElements())) {
+            if (element?.clientWidth && element.clientHeight) offsets[name] = {left: element.scrollLeft, top: element.scrollTop};
         }
-        const scroller = this._boxRef.current?.querySelector('[data-designer-main]');
-        return scroller?.clientWidth ? {scroller, left: scroller.scrollLeft, top: scroller.scrollTop} : null;
+        return {vm: this.props.vm, generation, circuitData, Designer, offsets};
+    }
+
+    restoreDesignerScroll (snapshot) {
+        if (!snapshot && !this._designerScroll) return;
+        const generation = getCircuitProjectGeneration();
+        const belongsToCircuit = saved => saved && saved.vm === this.props.vm && saved.generation === generation &&
+            saved.circuitData === this.state.circuitData && saved.Designer === this.state.Designer;
+        let saved = belongsToCircuit(this._designerScroll) ? this._designerScroll : null;
+        if (belongsToCircuit(snapshot)) {
+            // A second layout change can occur while one of the scrollers is still hidden.
+            saved = {...snapshot, offsets: {...saved?.offsets, ...snapshot.offsets}};
+        }
+        if (saved) {
+            for (const [name, element] of Object.entries(this.designerScrollElements())) {
+                const offset = saved.offsets[name];
+                if (!offset || !element?.clientWidth || !element.clientHeight) continue;
+                element.scrollLeft = offset.left;
+                element.scrollTop = offset.top;
+                delete saved.offsets[name];
+            }
+        }
+        this._designerScroll = saved && Object.keys(saved.offsets).length ? saved : null;
     }
 
     componentDidUpdate (prevProps, prevState, scrollSnapshot) {
@@ -822,15 +856,8 @@ class CircuitTab extends React.Component {
                 (portalNow && this._portalRendered) || rightHere ? 'block' : 'none';
 
         }
-        // Moving the portal host can clear an overflow element's scroll
-        // offset even though the canvas itself survives the dock change.
-        if (scrollSnapshot) this._designerScroll = scrollSnapshot;
-        const saved = this._designerScroll;
-        if (saved?.scroller.clientWidth) {
-            saved.scroller.scrollLeft = saved.left;
-            saved.scroller.scrollTop = saved.top;
-            this._designerScroll = null;
-        }
+        // A portal move can reset the visible scroll offsets without remounting the canvas.
+        this.restoreDesignerScroll(scrollSnapshot);
     }
 
     /** The tab panel gives height:100% nothing definite to resolve
@@ -1894,7 +1921,8 @@ class CircuitTab extends React.Component {
             const draft = createCardiacWorkspace(source, inputDeck);
             if (example.files.circuit) draft.inputMode = 'circuit';
             ownsDraft = await confirmTrainerDraftReplacement({
-                storage: localStorage, kind: 'cardiac', source, inputDeck, german: /^de/i.test(navigator.language),
+                storage: localStorage, kind: 'cardiac', source, inputDeck, inputMode: draft.inputMode,
+                german: /^de/i.test(navigator.language),
                 confirmAsync, isCurrent
             });
             if (!isCurrent()) return cancelled;
@@ -1903,13 +1931,12 @@ class CircuitTab extends React.Component {
                 await this.load({explicit: true});
                 if (!isCurrent()) return cancelled;
                 const opened = await this.loadExample({...example, files: {...example.files, cardiac: null}},
-                    {...opts, galleryRequest: request, isCurrent});
+                    {...opts, galleryRequest: request, isCurrent, requireCardiacAdapter: true});
                 if (!opened.ok) return opened;
                 admitted = true;
                 if (!isCurrent()) return cancelled;
                 const data = opened.circuitData;
                 const part = data?.parts?.find(item => item.kind === 'cardiac');
-                if (!part) throw new Error('The CARDIAC example needs a CARDIAC adapter.');
                 this._applyToLiveCircuit(data);
                 partId = part.id;
             }
@@ -2588,6 +2615,9 @@ class CircuitTab extends React.Component {
                 !(Array.isArray(data.wires) || Array.isArray(data.nets))) {
                 throw new Error('not a circuit (no parts with wires or nets)');
             }
+            if (opts?.requireCardiacAdapter && !data.parts.some(part => part.kind === 'cardiac')) {
+                throw new Error('The CARDIAC example needs a CARDIAC adapter.');
+            }
             // Wired examples take over the Code route when they publish their program.
             admitted = true;
             const circuitFirmware = opts?.circuitFirmware;
@@ -2619,7 +2649,8 @@ class CircuitTab extends React.Component {
                 cp1Draft = cp1WorkspaceWithSource(null, {source, expansion: cp1Part.params?.expansion === true,
                     clockHz: cp1Part.params?.clockHz || 6000000});
                 ownsDraft = await confirmTrainerDraftReplacement({
-                    storage: localStorage, kind: 'cp1', source, german: /^de/i.test(navigator.language),
+                    storage: localStorage, kind: 'cp1', source, configuration: cp1Draft.configuration,
+                    german: /^de/i.test(navigator.language),
                     confirmAsync, isCurrent
                 });
                 if (!isCurrent()) return cancelled;
@@ -2724,9 +2755,11 @@ class CircuitTab extends React.Component {
             this.announceMachineChange?.();
             this.retireCircuitDebugger();
             if (ex.files?.cp1) {
-                const config = this.activateCp1Circuit(data, true);
+                const config = this.activateCp1Circuit(data, !opts?.keepCp1Draft);
                 if (cp1Draft) {
-                    window.dispatchEvent(new CustomEvent('bw-cp1-source-load', {detail: {source: cp1Draft.source, ...config}}));
+                    window.dispatchEvent(new CustomEvent('bw-cp1-source-load', {
+                        detail: {source: cp1Draft.source, rom: cp1Draft.rom, ...config}
+                    }));
                 }
             } else if (!data.parts.some(item => item.kind === 'kosmos-cp1')) {
                 this.activateCp1Circuit(data);

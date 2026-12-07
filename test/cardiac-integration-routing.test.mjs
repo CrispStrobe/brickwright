@@ -36,7 +36,7 @@ const nightLight = {id: 'test-cardiac-night-light', files: {
 const image = {parts: [{id: 'new-cardiac', kind: 'cardiac', params: {}}], wires: []};
 const listing = 'ORG 01\nINP 80\nOUT 80\nHRS\n';
 
-function routingFixture ({deferState = false, circuitFailure = false, initialCircuit = {parts: [], wires: []}, beforeFetch,
+function routingFixture ({deferState = false, circuitFailure = false, initialCircuit = {parts: [], wires: []}, incomingCircuit = image, beforeFetch,
     confirmAsync = async () => true} = {}) {
     const values = new Map();
     const events = [];
@@ -59,7 +59,7 @@ function routingFixture ({deferState = false, circuitFailure = false, initialCir
             status: failed ? 404 : 200,
             text: async () => path.endsWith('input.deck') ? '042\n' : listing,
             json: async () => path === 'examples/current/circuit.json' ?
-                {parts: [{id: 'current-led', kind: 'led'}], wires: []} : structuredClone(image)
+                {parts: [{id: 'current-led', kind: 'led'}], wires: []} : structuredClone(incomingCircuit)
         };
     };
     const methods = ['activateCardiac', 'activateCp1Circuit', 'loadCardiacExample', 'loadExample', 'loadStarterJourney', 'selectKim1',
@@ -144,6 +144,19 @@ test('a failed circuit fetch cannot replace the previous CARDIAC draft', async (
     assert.equal(fixture.values.get(CARDIAC_WORKSPACE_KEY), previous);
     assert.equal(fixture.events.some(event => event.type === 'bw-cardiac-source-load'), false);
     assert.equal(fixture.browser.__bwMachineExtracted, undefined);
+});
+
+test('a CARDIAC circuit with no adapter fails before replacing the running bench', async () => {
+    const {host, values, events} = routingFixture({incomingCircuit: {parts: [], wires: []}});
+    const previousCircuit = host.state.circuitData;
+    const previous = JSON.stringify(createCardiacWorkspace('My draft'));
+    values.set(CARDIAC_WORKSPACE_KEY, previous);
+    host.announceMachineChange = () => assert.fail('invalid example replaced the previous machine');
+    const result = await host.loadCardiacExample(nightLight);
+    assert.deepEqual(result, {ok: false, error: 'The CARDIAC example needs a CARDIAC adapter.'});
+    assert.equal(host.state.circuitData, previousCircuit);
+    assert.equal(values.get(CARDIAC_WORKSPACE_KEY), previous);
+    assert.deepEqual(events, []);
 });
 
 test('declining a different CARDIAC deck preserves the draft and Controller', async () => {

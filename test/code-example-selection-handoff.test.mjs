@@ -607,3 +607,12 @@ test('loading an EM22 example keeps the separate EM44 BASIC draft', async () => 
     assert.equal(editor.state.buffers['crispbasic-em22'], em22Example);
     assert.equal(editor.state.buffers['crispbasic-em44'], em44Draft);
 });
+
+test('an invalid CARDIAC lesson leaves the active machine selected', async () => {
+    const {editor, events, storage} = fixture();
+    editor.openCardiacLanguage = () => assert.fail('invalid lesson activated CARDIAC');
+    await assert.rejects(editor.openTrainerCodeExample({language: 'cardiac', source: 'HRS', inputDeck: '1'.repeat(32769)},
+        {isCurrent: () => true}), /Input deck must be text of at most 32 KB/);
+    assert.deepEqual(events, []);
+    assert.equal(storage.has(CARDIAC_WORKSPACE_KEY), false);
+});
