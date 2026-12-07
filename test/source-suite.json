@@ -6,6 +6,7 @@
   "bw-matrix-conformance.test.mjs",
   "bw-matrix-doc.test.mjs",
   "connection-modal-attribution.test.mjs",
+  "cp1-controller-widget.test.mjs",
   "gearmotor-slug-closeout.test.mjs",
   "i8086-absent-hardware.test.mjs",
   "i8086-pseudocode-examples.test.mjs",

@@ -11,7 +11,7 @@ import MachineTerminal from './machine-terminal.jsx';
 import {kim1T} from '../../lib/bw-machines/kim1-l10n.js';
 import {browserLocale, makeT} from '../../lib/bw-i18n.js';
 import {activateUndoSurface, notifyUndoState, registerUndoSurface} from '../../lib/global-undo.js';
-import {addAceKimFace, isAceKimFace, addCardiacFace, addKim1Face, addKim1VideoFace, addMicrotronicFace, isCardiacFace, isKim1Face, isKim1VideoFace, isMicrotronicFace, MACHINE_WIDGET_HEIGHT} from '../../lib/controller-machine-faces.js';
+import {addAceKimFace, isAceKimFace, addCardiacFace, addCp1Face, addKim1Face, addKim1VideoFace, addMicrotronicFace, isCardiacFace, isCp1Face, isKim1Face, isKim1VideoFace, isMicrotronicFace, MACHINE_WIDGET_HEIGHT} from '../../lib/controller-machine-faces.js';
 import {LOGIKUS_LAMP_WIDGETS, LOGIKUS_SWITCH_WIDGETS, LOGIKUS_TEST_WIDGET} from '../../lib/logikus/controller-bridge.js';
 import SpikePortMonitor from './spike-port-monitor.jsx';
 import {CONSOLE_6502_CHANGED, isConsoleMonitor, sendConsoleLine} from '../../lib/bw-debug/console-6502.js';
@@ -1862,7 +1862,10 @@ class ControllerPanelView extends React.Component {
         const panel = this._getPanel();
         const mode = panel.mode;
         const {cp1WidgetSlot, cardiacWidgetSlot, aceKimMachine} = this.props;
-        const widgets = panel.getWidgets().filter(widget => cardiacWidgetSlot || !isCardiacFace(widget));
+        const widgets = panel.getWidgets().filter(widget =>
+            (cardiacWidgetSlot || !isCardiacFace(widget)) &&
+            (cp1WidgetSlot || mode === 'edit' || !isCp1Face(widget)));
+        const cp1Widget = cp1WidgetSlot && widgets.find(isCp1Face);
         const logikusLabel = /^de/i.test(this.props.locale || '') ? 'Logikus-Labor' : 'Logikus Lab';
         const cardiacWidget = widgets.find(isCardiacFace);
         const kimParts = (this.props.board?.parts || []).filter(part => part.kind === 'kim-1');
@@ -1889,6 +1892,10 @@ class ControllerPanelView extends React.Component {
             aceKimMachine && {
                 label: 'ACE KIM', disabled: widgets.some(isAceKimFace),
                 run: () => this._addMachineWidget(addAceKimFace)
+            },
+            cp1WidgetSlot && {
+                label: 'Kosmos CP1', disabled: !!cp1Widget,
+                run: () => this._addMachineWidget(addCp1Face)
             },
             cardiacWidgetSlot && {
                 label: german ? 'CARDIAC-Anzeige' : 'CARDIAC display', disabled: !!cardiacWidget,
@@ -2122,8 +2129,7 @@ class ControllerPanelView extends React.Component {
                     onPointerDown={e => {
                         if (e.target === e.currentTarget) this.setState({ selected: null });
                     }}>
-                    {cp1WidgetSlot && <div ref={cp1WidgetSlot} data-cp1-widget-slot hidden={machineFullScreen} />}
-                    {widgets.length === 0 && !cp1WidgetSlot && !terminal && !showCodeDisplay && !this.props.microbitWidget && (
+                    {widgets.length === 0 && !terminal && !showCodeDisplay && !this.props.microbitWidget && (
                         <div style={{
                             color: '#94a3b8', fontSize: 14, textAlign: 'center',
                             padding: '40px 20px',
@@ -2168,15 +2174,13 @@ class ControllerPanelView extends React.Component {
                         <MachineTerminal session={terminal} locale={this.props.locale} isFullScreen={this.props.isFullScreen}
                             onToggleFullScreen={toggleMachineFullScreen} />
                     </div>}
-                    <div hidden={machineFullScreen || Boolean(terminal || showCodeDisplay)} style={machineWidget || (cp1WidgetSlot && widgets.length) ? {
-                        position: 'relative', minHeight: cp1WidgetSlot ? 240 : undefined
-                    } : undefined}>
+                    <div hidden={machineFullScreen || Boolean(terminal || showCodeDisplay)} style={machineWidget ? {position: 'relative'} : undefined}>
                         {widgets.filter(widget => widget !== screen).map(w => (
                             <PositionedWidget
                                 key={w.name}
                                 widget={w}
                                 fitCanvas={widgets.length === 1 && w.layout.x === 8 && w.layout.y === 8 && !w.layout.w &&
-                                    ((isCardiacFace(w) && w.layout.h === MACHINE_WIDGET_HEIGHT) || isAceKimFace(w))}
+                                    (((isCardiacFace(w) || isCp1Face(w)) && w.layout.h === MACHINE_WIDGET_HEIGHT) || isAceKimFace(w))}
                                 mode={mode}
                                 selected={mode === 'edit' && this.state.selected === w.name}
                                 snap={v => this._snap(v)}
@@ -2204,6 +2208,9 @@ class ControllerPanelView extends React.Component {
                                                     <AceKimFace machine={aceKimMachine} disabled={mode === 'edit'} />
                                                 </React.Suspense>
                                             </div> :
+                                            w === cp1Widget ?
+                                            <div ref={mode === 'play' ? cp1WidgetSlot : null} data-cp1-widget-slot
+                                                style={{flex: 1, minHeight: 0, overflow: 'auto', scrollbarWidth: 'thin'}} /> :
                                             w === cardiacWidget && cardiacWidgetSlot ?
                                             <div ref={cardiacWidgetSlot} data-cardiac-widget-slot
                                                 style={{flex: 1, minHeight: 0, overflow: 'auto', scrollbarWidth: 'thin'}} /> :
