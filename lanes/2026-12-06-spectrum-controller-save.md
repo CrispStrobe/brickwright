@@ -38,3 +38,11 @@ loader, and type PRINT 87. Set BW_TEST_OPENSE_ROM to the downloaded ROM path to
 run it with test/spectrum-controller-snapshot.test.mjs. The ROM stays external
 and the test verifies its SHA-256. All 35 focused controls and integration tests
 passed with the current Board pin.
+
+Current main pins Board 3fd7c9a9, which includes the 48K reset-vector writer and
+the shared Spectrum snapshot loader. Controller capture now uses the writer at
+PC zero. The regression initially failed with the old guard and now restores
+the exact 48K reset snapshot through the boot media slot. The live OpenSE test
+also uses that slot on reopen. All 33 focused tests passed. The history and
+snapshot-throttle source assertions also fail on current main, as do the
+existing package mirror checks.

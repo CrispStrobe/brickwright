@@ -3519,13 +3519,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                     runner.captureSpectrumSnapshot !== captureSpectrumSnapshot) {
                     throw new Error('This Spectrum session has ended.');
                 }
-                const machine = result.adapter.machine;
-                // The pinned v1 writer cannot encode PC zero for a 48K machine.
-                // Remove this guard when bw-board #848 is adopted.
-                if (spectrum.kind !== 'zx128' && machine.cpu.pc === 0) {
-                    throw new Error('Let the Spectrum run past reset before saving a snapshot.');
-                }
-                return spectrumSnapshot.saveZ80(machine);
+                return spectrumSnapshot.saveZ80(result.adapter.machine);
             };
             runner.captureSpectrumSnapshot = captureSpectrumSnapshot;
         }

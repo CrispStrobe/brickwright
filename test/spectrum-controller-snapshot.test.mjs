@@ -26,7 +26,6 @@ test('the Spectrum runner captures guest RAM and refuses retired sessions', asyn
         await runner.start({paused: true});
         assert.equal(runner.state().phase, 'paused');
         const capture = runner.captureSpectrumSnapshot;
-        assert.throws(capture, /run past reset/);
 
         await runner.start();
         const now = performance.now();
@@ -46,6 +45,30 @@ test('the Spectrum runner captures guest RAM and refuses retired sessions', asyn
     } finally {
         runner.destroy();
         [globalThis.requestAnimationFrame, globalThis.cancelAnimationFrame] = before;
+    }
+});
+
+test('a 48K snapshot taken at reset restores through the Spectrum boot media slot', async () => {
+    const original = createDebugRunner({targetKind: 'z80', bootMedia: boot('zx48')});
+    let reopened;
+    try {
+        await original.start({paused: true});
+        assert.equal(original.state().phase, 'paused');
+        const captured = original.captureSpectrumSnapshot();
+        const snapshot = parseZ80(captured);
+        assert.equal(snapshot.version, 2);
+        assert.equal(snapshot.is128, false);
+        assert.equal(snapshot.regs.pc, 0);
+
+        const media = boot('zx48');
+        media.spectrum.entries.snapshot = captured;
+        reopened = createDebugRunner({targetKind: 'z80', bootMedia: media});
+        await reopened.start({paused: true});
+        assert.equal(reopened.state().phase, 'paused');
+        assert.deepEqual(reopened.captureSpectrumSnapshot(), captured);
+    } finally {
+        reopened?.destroy();
+        original.destroy();
     }
 });
 
@@ -81,10 +104,12 @@ test('OpenSE BASIC restores the Controller screen and accepts another command af
         [globalThis.window, globalThis.requestAnimationFrame, globalThis.cancelAnimationFrame] = previous;
     });
 
-    const bootMachine = async () => {
+    const bootMachine = async snapshot => {
+        const entries = {rom: firmware};
+        if (snapshot) entries.snapshot = snapshot;
         const runner = createDebugRunner({targetKind: 'z80', bootMedia: {
             name: 'OpenSE BASIC',
-            spectrum: {kind: 'zx48', entries: {rom: firmware}}
+            spectrum: {kind: 'zx48', entries}
         }});
         t.after(() => runner.destroy());
         await runner.start({paused: true});
@@ -119,8 +144,7 @@ test('OpenSE BASIC restores the Controller screen and accepts another command af
     const captured = original.captureSpectrumSnapshot();
     original.destroy();
 
-    const reopened = await bootMachine();
-    assert.equal(window.__benchTarget.loadSnapshot(captured), true);
+    const reopened = await bootMachine(captured);
     assert.deepEqual([reopened.video().width, reopened.video().height], [288, 224]);
     assert.equal(screen(reopened), before);
     window.__benchTarget.run();
