@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {setTimeout as delay} from 'node:timers/promises';
+import {prepareKim1WorksheetTerminal} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-pascal-worksheet.js';
 import {createKim1CpmAsmTerminal} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-cpm65-asm.js';
 import {createKim1CpmTerminal, kim1CpmProfiles, loadKim1CpmMedia} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-cpm65.js';
 
@@ -18,7 +19,13 @@ async function loadMedia (id, savedImage) {
     return loadKim1CpmMedia(id, file, 'en', AbortSignal.timeout(60_000), savedImage);
 }
 
-async function withTerminal (sessionPromise, exercise) {
+function startAsm (session) {
+    const signal = AbortSignal.timeout(180_000);
+    return prepareKim1WorksheetTerminal(session, terminal => () => terminal.dispose(),
+        {signal, isCurrent: () => !signal.aborted});
+}
+
+async function withTerminal (sessionPromise, exercise, start = terminal => terminal.start()) {
     const session = await sessionPromise;
     let shown = '';
     const unsubscribe = session.subscribe(output => { shown = output; });
@@ -40,8 +47,9 @@ async function withTerminal (sessionPromise, exercise) {
     };
 
     try {
-        session.start();
+        const started = start(session);
         assert.equal(session.send('DIR'), false, 'Manual input must wait for boot and assembly');
+        await started;
         return await exercise({session, until, command, output});
     } finally {
         unsubscribe();
@@ -114,11 +122,20 @@ const comment = '\\' + ' Long source line from Code. '.repeat(8) + '\n';
 const text = comment.repeat(20) + 'start:\n    lda #89\n    ldy #2\n    jsr start - 3\n    rts';
 for (const id of selected) {
     const media = await loadMedia(id);
-    await withTerminal(createKim1CpmAsmTerminal(media, text, 'en'), async ({until}) => {
+    const asmImage = await withTerminal(createKim1CpmAsmTerminal(media, text, 'en'), async ({session, until}) => {
         await until(/BWDEMO[\r\n]+YA>\s*$/);
-    });
+        return hosted ? exportDisk(session, id) : null;
+    }, startAsm);
     console.log(`PASS ${id} assembler: edited Code source assembled in CP/M-65 and printed Y.`);
     if (hosted) {
+        const saved = await loadMedia(id, asmImage);
+        const edited = text.replace('#89', '#90');
+        await withTerminal(createKim1CpmAsmTerminal(saved, edited, 'en'), async ({until, command}) => {
+            await until(/BWDEMO1[\r\n]+ZA>\s*$/);
+            await command('DIR BWDEMO.ASM', /BWDEMO +ASM[\s\S]*A>\s*$/);
+            await command('BWDEMO', /BWDEMO[\r\n]+YA>\s*$/);
+        }, startAsm);
+        console.log(`PASS ${id} saved ASM: the edit printed Z, and the original source and executable remained usable.`);
         await verifyPersistence(id);
         console.log(`PASS ${id} disk: the shell recovered its renamed file from the exported disk.`);
     }
@@ -131,6 +148,6 @@ if (selected.includes('sdshield')) {
             await until(/CP\/M-65 could not assemble BWDEMO\.ASM\./);
             assert.doesNotMatch(output(), /A>BWDEMO[\r\n]/);
             await command('DIR', /BWDEMO +ASM[\s\S]*A>\s*$/);
-        });
-    console.log('Invalid source stopped before execution and the terminal still accepted DIR.');
+        }, session => assert.rejects(startAsm(session), /CP\/M-65 could not assemble BWDEMO\.ASM/));
+    console.log('Code received the assembler error and the Controller terminal still accepted DIR.');
 }

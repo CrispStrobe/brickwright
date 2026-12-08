@@ -42,15 +42,22 @@ test('CP/M-65 assembles current Code text and cancels outdated or stopped runs',
     const editorSource = sourceFile('tw-pseudocode/pseudocode-importer.jsx');
     const guiSource = sourceFile('gui/gui.jsx');
     const vm = {runtime: {}};
+    const {prepareKim1WorksheetTerminal} = await import('../overlay/scratch-gui/src/lib/bw-machines/kim1-pascal-worksheet.js');
     const media = {};
     const started = [];
     const prepared = [];
     let openedCode = 0;
     let updateDuringPreparation;
+    let prepareGuest;
+    let stopCodeRun;
     const createKim1CpmAsmTerminal = async (input, text, locale) => {
         assert.equal(input, media);
         assert.equal(locale, 'en');
-        const session = {text, disposed: false, dispose () { this.disposed = true; }};
+        const session = {
+            text, disposed: false,
+            prepare: async signal => prepareGuest?.(signal),
+            dispose () { this.disposed = true; }
+        };
         prepared.push(session);
         updateDuringPreparation?.();
         return session;
@@ -61,10 +68,16 @@ test('CP/M-65 assembles current Code text and cancels outdated or stopped runs',
     const body = balancedFrom(guiSource, offset + marker.length, '{', '}')
         .replace("await import('../../lib/bw-machines/kim1-cpm65-asm.js')", '({createKim1CpmAsmTerminal: prepare})');
     const open = new Function('vm', 'props', 'window', 'activateCodeTab', 'kim1T', 'startStandaloneTerminal', 'prepare',
-        'setStandaloneMachine', `return loadMedia => ${body};`)(vm,
+        'setStandaloneMachine', 'prepareKim1WorksheetTerminal', `return loadMedia => ${body};`)(vm,
         {intl: {locale: 'en'}, onActivateTab () {}}, new EventTarget(),
-        () => { openedCode++; }, (_locale, key) => key, session => started.push(session), createKim1CpmAsmTerminal,
-        standalone => assert.equal(standalone, false));
+        () => { openedCode++; }, (_locale, key) => key, (session, options) => {
+            started.push(session);
+            if (prepareGuest) {
+                session.autostart = options?.autostart;
+                stopCodeRun();
+            }
+            return () => session.dispose();
+        }, createKim1CpmAsmTerminal, standalone => assert.equal(standalone, false), prepareKim1WorksheetTerminal);
     open(async signal => {
         assert.equal(signal.aborted, false);
         return media;
@@ -73,19 +86,26 @@ test('CP/M-65 assembles current Code text and cancels outdated or stopped runs',
     const program = vm.runtime.bwLibraryCode;
     const editor = {
         props: {vm},
-        state: {busy: false, libraryProgram: program, asm: program.text},
-        activeCode () { return this.state.asm; },
-        setState (values) { Object.assign(this.state, values); }
+        state: {busy: false, libraryProgram: program, lang: 'asm', buffers: {asm: program.text},
+            codeDocument: {lang: 'pseudocode'}},
+        activeCode () { return this.state.buffers.asm; },
+        academyOwnsDocument () { return false; },
+        invalidateArcadeReport () {},
+        setState (update, done) {
+            Object.assign(this.state, typeof update === 'function' ? update(this.state) : update);
+            done?.();
+        }
     };
     const method = (signature, prefix = '') => new Function(
         `return ${prefix}function () ${scopeAfter(editorSource, signature)};`)().bind(editor);
     const run = method('runLibraryProgram = async () =>', 'async ');
     editor.cancelLibraryProgramRun = method('cancelLibraryProgramRun ()');
+    stopCodeRun = method('stopCodeRun ()');
     await run();
-    editor.state.asm = 'start:\\n    rts';
+    editor.state.buffers.asm = 'start:\\n    rts';
     await run();
     assert.deepEqual(started.map(session => session.text), [program.text, 'start:\\n    rts']);
-    updateDuringPreparation = () => { editor.state.asm = 'new draft'; };
+    updateDuringPreparation = () => { editor.state.buffers.asm = 'new draft'; };
     await run();
     assert.equal(prepared.at(-1).disposed, true);
     assert.equal(started.length, 2);
@@ -100,13 +120,56 @@ test('CP/M-65 assembles current Code text and cancels outdated or stopped runs',
     editor.state.libraryProgram = vm.runtime.bwLibraryCode;
     const cancelledRun = run();
     const signal = await loading.promise;
-    method('stopCodeRun ()')();
+    stopCodeRun();
     assert.equal(signal.aborted, true);
     disk.resolve(media);
     await cancelledRun;
     assert.equal(prepared.length, 3);
     assert.equal(started.length, 2);
     assert.equal(editor.state.busy, false);
+
+    open(async () => media);
+    editor.state.libraryProgram = vm.runtime.bwLibraryCode;
+    updateDuringPreparation = null;
+    const assembling = Promise.withResolvers();
+    const result = Promise.withResolvers();
+    prepareGuest = signal => {
+        assembling.resolve(signal);
+        return result.promise;
+    };
+    const pending = run();
+    const assemblySignal = await Promise.race([assembling.promise, pending.then(() => null)]);
+    assert.ok(assemblySignal, 'Code waits for guest assembly');
+    assert.equal(assemblySignal.aborted, false, 'attaching Controller does not stop its own launch');
+    assert.equal(started.at(-1).autostart, false);
+    assert.equal(editor.state.busy, true);
+    result.reject(new Error('guest assembly failed'));
+    await pending;
+    assert.equal(editor.state.status, 'guest assembly failed');
+    assert.equal(editor.state.busy, false);
+    assert.equal(started.at(-1).disposed, false, 'Controller retains the assembler transcript');
+
+    const edit = new Function('isDosSourceLanguage',
+        `return function (text, onChange) ${scopeAfter(editorSource, 'setActiveCode (text, onChange)')};`
+    )(() => false).bind(editor);
+    for (const cancel of [stopCodeRun, () => edit('start: rts')]) {
+        const assemblingAgain = Promise.withResolvers();
+        const stoppedResult = Promise.withResolvers();
+        prepareGuest = signal => {
+            assemblingAgain.resolve(signal);
+            return stoppedResult.promise;
+        };
+        const stopped = run();
+        const stoppedSignal = await Promise.race([assemblingAgain.promise, stopped.then(() => null)]);
+        assert.ok(stoppedSignal);
+        cancel();
+        assert.equal(stoppedSignal.aborted, true);
+        assert.equal(started.at(-1).disposed, true);
+        stoppedResult.resolve();
+        await stopped;
+        assert.equal(editor.state.status, '');
+        assert.equal(editor.state.busy, false);
+    }
 });
 
 test('the Pascal-M worksheet runs edited text and owns the whole guest operation', async () => {

@@ -1953,7 +1953,8 @@ class PseudocodeImporter extends React.Component {
             this._codeRunRoute === codeRoute && this.state.libraryProgram === program && this.activeCode() === source;
         const options = {signal: build.signal, codeRoute, isCurrent};
         const pascalWorksheet = program.language === 'pascal-m';
-        if (pascalWorksheet || program.basicProfile?.dialect === 'tiny-basic') {
+        const kim1AsmWorksheet = program.compilerTarget === 'kim1-cpm65';
+        if (pascalWorksheet || kim1AsmWorksheet || program.basicProfile?.dialect === 'tiny-basic') {
             options.publishTerminal = attach => {
                 // startKim1Terminal stops the previous VM synchronously at handoff.
                 build.publishingTerminal = true;
@@ -1966,7 +1967,7 @@ class PseudocodeImporter extends React.Component {
         }
         this.setState({busy: true, status: smallC ? this.L.smallCRunHint : ''});
         try {
-            if (smallC || pascalWorksheet || program.rebuild || program.compilerTarget === 'kim1-cpm65') {
+            if (smallC || pascalWorksheet || kim1AsmWorksheet || program.rebuild) {
                 await program.run(source, options);
                 if (isCurrent()) this.setState({status: ''});
                 return;
@@ -4968,6 +4969,8 @@ class PseudocodeImporter extends React.Component {
             this.setState(state => ({buffers: {...state.buffers, 'pascal-m': text}}));
             return;
         }
+        if (this.state.lang === 'asm' && this.state.libraryProgram?.compilerTarget === 'kim1-cpm65' &&
+            text !== this.activeCode()) this.cancelLibraryProgramRun();
         this._codeRestoreError = null;
         this.setState(s => {
             const generationFailed = s.lang === 'basic' && this.basicGenerationPlaceholder(text);
@@ -7271,7 +7274,8 @@ ${pseudo}`;
         }
         if (this.state.libraryProgram && deviceId !== '__manage__') {
             this.cancelLibraryBuild();
-            if (this.state.libraryProgram.language === 'pascal-m') this.cancelLibraryProgramRun();
+            if (this.state.libraryProgram.language === 'pascal-m' ||
+                this.state.libraryProgram.compilerTarget === 'kim1-cpm65') this.cancelLibraryProgramRun();
             this.setState(state => ({libraryProgram: null,
                 ...((isDosSourceLanguage(state.lang) || state.lang === 'pascal-m') && {lang: 'pseudocode'})}));
         }
@@ -8139,9 +8143,8 @@ ${pseudo}`;
         this._compiledFileRequest = null;
         if (this._libraryBuild?.stopOnCodeStop) this.cancelLibraryBuild();
         const program = this.state.libraryProgram;
-        if (program?.compilerTarget === 'kim1-cpm65' ||
-            ((program?.language === 'pascal-m' || program?.basicProfile?.dialect === 'tiny-basic') &&
-                !this._libraryProgramRun?.publishingTerminal)) {
+        if ((program?.compilerTarget === 'kim1-cpm65' || program?.language === 'pascal-m' ||
+            program?.basicProfile?.dialect === 'tiny-basic') && !this._libraryProgramRun?.publishingTerminal) {
             this.cancelLibraryProgramRun();
         }
         if (this._retroBasicRun) this.disposeCodeRun();
