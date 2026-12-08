@@ -801,6 +801,30 @@ test('closing Machines cancels both stages of a wired library download', async t
     }
 });
 
+test('Machines passes the selected CP/M-65 disk to the ASM worksheet', async () => {
+    const MachineManager = await loadManager();
+    let loadMedia;
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store: createMemoryMachineStore(), locale: 'en', preferredMachine: 'kim1',
+            onRunKim1Tty() {},
+            onOpenKim1Code: loader => { loadMedia = loader; }
+        }));
+    });
+    try {
+        const row = renderer.root.findByProps({'data-testid': 'bw-mm-kim1-cpm65'});
+        act(() => row.findByProps({'data-testid': 'bw-mm-item-info'}).props.onClick());
+        const select = (label, file) => act(() =>
+            row.findByProps({'aria-label': label}).props.onChange({target: {files: [file]}}));
+        select('CP/M-65 ZIP', new Blob(['x']));
+        select('Saved CP/M-65 disk (.img)', new Blob(['wrong disk size']));
+        await act(async () => row.findByProps({'data-testid': 'bw-cpm65-open-code'}).props.onClick());
+        assert.equal(typeof loadMedia, 'function');
+        await assert.rejects(loadMedia(new AbortController().signal), /correct size for this drive/);
+    } finally { renderer.unmount(); }
+});
+
 test('closing Machines cancels both KIM-1 tape and disk image requests', async t => {
     const MachineManager = await loadManager();
     const pending = [];

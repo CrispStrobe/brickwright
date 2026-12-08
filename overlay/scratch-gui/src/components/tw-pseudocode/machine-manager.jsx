@@ -1347,7 +1347,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                     data-testid="bw-cpm65-open-code" title={kim('cpmOpenCodeHint')}
                                                     onClick={() => launch('kim1-cpm65-code', async () => {
                                                         await onOpenKim1Code(signal =>
-                                                            loadKim1CpmMedia(cpmProfile.id, cpmFile, locale, signal));
+                                                            loadKim1CpmMedia(cpmProfile.id, cpmFile, locale, signal, cpmDisk));
                                                         return true;
                                                     })}>{kim('cpmOpenCode')}</button>}
                                             <button type="button" style={btn} disabled={launching !== null || (!cpmFile && !cpmCanDownload)}
