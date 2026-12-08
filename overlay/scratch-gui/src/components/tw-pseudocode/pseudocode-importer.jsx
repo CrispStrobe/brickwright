@@ -14461,10 +14461,18 @@ ${document.code}` : document.code;
             });
             const stage = {id: 'stage', label: german ? 'Auf Scratch-Bühne ausführen' : 'Run on Scratch stage',
                 action: runStage, disabled: this.state.busy || !this.activeCode().trim()};
+            // Every device the circuit simulator models keeps its simulator run,
+            // first, whatever hardware actions (Deploy to Pico, SPIKE USB…) sit
+            // beside it. Hardware is an extra, never a replacement: offering the
+            // simulator only when nothing else was listed left a Pico program
+            // with "Deploy to Pico" as its one way to run.
+            const simulated = primary.run.some(option =>
+                option.id === nativeProfile?.id || option.id === 'microbit-pseudocode');
             if (!codeDevice) primary.run.unshift(stage);
-            else if (!primary.run.length && codeLanguageRoutes('pseudocode', codeDevice, profileEnvironment)
+            else if (!simulated && codeLanguageRoutes('pseudocode', codeDevice, profileEnvironment)
                 .some(route => route.id === 'blocks-circuit' && route.available !== false)) {
-                primary.run.push({...stage, label: this.L.run});
+                primary.run.unshift({...stage, label: primary.run.length ?
+                    (german ? 'Im Simulator ausführen' : 'Run in simulator') : this.L.run});
             }
         }
         if (machine === 'cp1' || machine === 'cardiac') {
