@@ -51,6 +51,20 @@ test('named FreeDOS VGA route carries four selected media to the board loader', 
     assert.equal(adapter.machine.chips.fdc1.drives[0].image[0], 0xeb);
     assert.equal(adapter.machine.ata.mediaBytes()[0], 0xfa);
     assert.ok(target.video());
+
+    // Bochs samples status between sectors instead of waiting for write DRQ.
+    const {ata} = adapter.machine;
+    ata.writeRegister(2, 2);
+    ata.writeRegister(3, 1);
+    ata.writeRegister(6, 0xa0);
+    ata.writeRegister(7, 0x30);
+    for (let word = 0; word < 256; word++) ata.writeData16(0x1234);
+    assert.equal(ata.readRegister(7), 0x58);
+    for (let word = 0; word < 256; word++) ata.writeData16(0x5678);
+    assert.equal(ata.readRegister(7), 0x50);
+    const written = ata.mediaBytes();
+    assert.deepEqual(written.subarray(0, 4), Uint8Array.of(0x34, 0x12, 0x34, 0x12));
+    assert.deepEqual(written.subarray(512, 516), Uint8Array.of(0x78, 0x56, 0x78, 0x56));
 });
 
 test('only the generated FreeDOS 386 launch carries the ACK execution guard', async () => {
