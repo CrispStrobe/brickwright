@@ -82,6 +82,19 @@ export function bareMachineCircuit (machine, current = null) {
     return {vcc: 5, parts: [{id: 'board', kind, x: 220, y: 170, params: {}, terminals: []}], wires: []};
 }
 
+/**
+ * What Circuit should hold after loading an example that brings no circuit:
+ * a whole board's bare board, and for any other machine (STM32, a bare chip,
+ * a CPU without pins) nothing at all — a bench left from an earlier example is
+ * not part of this one. Null when Circuit already holds exactly that.
+ */
+export function exampleCircuitWithoutBench (machine, current = null) {
+    if (boardKinds[machine]) return bareMachineCircuit(machine, current);
+    const empty = !(current?.parts || []).length && !(current?.wires || []).length &&
+        !(current?.holeWires || []).length;
+    return empty ? null : {vcc: 5, parts: [], wires: [], holeWires: []};
+}
+
 export function planCircuitMachineSwitch (circuit, {from, to, pinMap = [], nets = []} = {}) {
     if (!circuit?.parts?.length) return null;
     const managed = circuit.parts.filter(part => managedKinds.has(part.kind));
