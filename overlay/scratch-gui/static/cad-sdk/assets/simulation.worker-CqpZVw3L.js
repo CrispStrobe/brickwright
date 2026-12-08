@@ -3812,7 +3812,17 @@ Optionen: --locale en|de. Die Ausgabe ist JSON auf stdout. measure, blends, evid
   "Add a body to measure.": "Füge einen Körper zum Messen hinzu.",
   "Selected bodies: {0}": "Ausgewählte Körper: {0}",
   "All bodies (select bodies to measure only those).": "Alle Körper (wähle Körper aus, um nur diese zu messen).",
-  "Measuring on the exact kernel…": "Messung auf dem exakten Kern…"
+  "Measuring on the exact kernel…": "Messung auf dem exakten Kern…",
+  // Direct entries for the version 51/52 features (mates, linked copies, datums, tolerance frames)
+  "Mates…": "Verknüpfungen…",
+  "Linked copy": "Verknüpfte Kopie",
+  "Place a linked instance of the selected body: editing the part changes every instance": "Eine verknüpfte Instanz des ausgewählten Körpers platzieren: Änderungen am Teil ändern jede Instanz",
+  "Add datum…": "Bezug hinzufügen…",
+  "Add tolerance frame…": "Toleranzrahmen hinzufügen…",
+  "Place a datum on a face or edge of the exact assembly sheet": "Einen Bezug an eine Fläche oder Kante des exakten Baugruppenblatts setzen",
+  "Place a geometric tolerance frame on a face or edge of the exact assembly sheet": "Einen Form- und Lagetoleranzrahmen an eine Fläche oder Kante des exakten Baugruppenblatts setzen",
+  "Datums and tolerances go on an exact assembly sheet. Make one with Assembly drawing from exact edges first.": "Bezüge und Toleranzen gehören auf ein exaktes Baugruppenblatt. Erstelle zuerst eines mit „Baugruppenzeichnung aus exakten Kanten“.",
+  "This sheet has the most tolerance frames it can hold.": "Dieses Blatt hat bereits so viele Toleranzrahmen, wie es aufnehmen kann."
 }, R9 = {
   // Processes and the command
   "FDM printing": "FDM-Druck",
@@ -13992,14 +14002,14 @@ function yl(e, n, t, i, r, l = 0.25, q = 2e6) {
   return !0;
 }
 let Q6, l4;
-const q4 = () => Q6 ?? (Q6 = import("./jolt-physics.wasm-compat-C_ks13Rj.js").then((e) => e.default()));
+const q4 = () => Q6 ?? (Q6 = import("./jolt-physics.wasm-compat-CtOVgGKH.js").then((e) => e.default()));
 function B8(e) {
   if (!e)
     return q4();
   if (l4)
     return l4;
   const n = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 4, 1, 96, 0, 0, 3, 2, 1, 0, 10, 9, 1, 7, 0, 65, 0, 253, 15, 26, 11]);
-  return l4 = WebAssembly.validate(n) ? import("./jolt-physics.simd.wasm-compat-Jzn8XEpM.js").then((t) => t.default()).catch(q4) : q4();
+  return l4 = WebAssembly.validate(n) ? import("./jolt-physics.simd.wasm-compat-B5Mw-SYw.js").then((t) => t.default()).catch(q4) : q4();
 }
 const I8 = /* @__PURE__ */ new WeakMap(), R8 = /* @__PURE__ */ new WeakMap();
 function Sl(e) {
@@ -15137,7 +15147,7 @@ function Tl(e, n, t, i, r) {
   try {
     c = new Worker(new URL(
       /* @vite-ignore */
-      "" + new URL("collision-measurement.worker-DA3QSoAw.js", import.meta.url).href,
+      "" + new URL("collision-measurement.worker-CKTehAbA.js", import.meta.url).href,
       import.meta.url
     ), { type: "module" });
   } catch {
