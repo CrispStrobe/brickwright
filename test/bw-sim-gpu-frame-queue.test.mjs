@@ -16,8 +16,10 @@ const resizeStart = source.indexOf('    let needsInitialFit =');
 const resizeMethod = source.slice(resizeStart, source.indexOf('    // Follow the chassis', resizeStart));
 const frameState=source.slice(source.indexOf('    let drawnBodies'),source.indexOf("    controls.addEventListener('change'"));
 function view(gl,{now,pens=null,drawingPreview=null,dimensions={clientWidth:100,clientHeight:100}, frameAspect=1, follow=false,
-    baselineSize=[100,100]}={}) {
-    const queue=createGpuFrameQueue(gl,now),drawn=[],overlays=[],matrixUpdates=[];let pose=null,shown=true;
+    baselineSize=[100,100], sensorsShown=false}={}) {
+    const queue=createGpuFrameQueue(gl,now),drawn=[],overlays=[],matrixUpdates=[],sensorUpdates=[];
+    const rays={visible:false};
+    let pose=null,shown=true;
     const noop=()=>{};
     const sizes=[],browserWindow={devicePixelRatio:1},projections=[],fits=[];
     let [width,height]=baselineSize;
@@ -29,16 +31,16 @@ function view(gl,{now,pens=null,drawingPreview=null,dimensions={clientWidth:100,
     const camera={position: new Vector3(), aspect: frameAspect, updateMatrixWorld:noop,
         updateProjectionMatrix(){projections.push(this.aspect);},matrixWorld:{elements:new Float64Array(16)}};
     const controls={target: new Vector3(), update: noop};
-    const scope={gpuFrames:queue,container:dimensions,window:browserWindow,rays:{visible:false},renderer,
+    const scope={gpuFrames:queue,container:dimensions,window:browserWindow,rays,sensorsShown,sensorItems:sensorsShown?[{}]:[],renderer,
         Vector2,Vector3,resetCamera:()=>fits.push(camera.aspect),applySnapshot:(_b,s)=>{pose=s.pose;},
         built:{scene:{updateMatrixWorld:()=>matrixUpdates.push(pose)}},chainMotion:null,simBelts:null,pens,
         drawingPreview,simRopes:null,simHoses:null,followPartId:follow === 'part' ? 'gripper' : null,
         partCentre:() => () => new Vector3(pose, pose * 2, 0), followFrame:null,
         massCentre:()=>follow ? new Vector3(pose, pose * 2, 0) : null,modelBox:()=>({getCenter:()=>null}),
-        camera,controls,updateSensors:noop,pulse:{tick:noop,count:0},insight:{update:noop},
+        camera,controls,updateSensors:()=>{if(rays.visible) sensorUpdates.push(pose);},pulse:{tick:noop,count:0},insight:{update:noop},
         measurementRows:()=>shown?[{pose}]:[],measurementOverlay:{update:rows=>overlays.push(rows.map(r=>r.pose))}};
     const {render,resize}=new Function(...Object.keys(scope),`let dirty=true,followed=null;${resizeMethod}${frameState}${renderMethod}return {render,resize};`)(...Object.values(scope));
-    return{render:(snapshot,options)=>render({bodies:[snapshot.pose],...snapshot},options),resize,drawn,queue,overlays,matrixUpdates,dimensions,browserWindow,sizes,camera,controls,projections,fits,get presented(){return presented;},hideMeasurements:()=>{shown=false;}};
+    return{render:(snapshot,options)=>render({bodies:[snapshot.pose],...snapshot},options),resize,drawn,queue,overlays,matrixUpdates,dimensions,browserWindow,sizes,camera,controls,projections,fits,rays,sensorUpdates,get presented(){return presented;},hideMeasurements:()=>{shown=false;}};
 }
 test('a pixel-ratio-only resize redraws an otherwise unchanged on-demand scene',()=>{
     const gl=context(),v=view(gl);
@@ -190,8 +192,8 @@ test('replay rendering and forced measurement refreshes stay on the selected fra
     pane.renderScene();
     refreshMeasurements.call(pane);
     assert.deepEqual(frames, [
-        [past, {force: false, sampleInk: false}], [past, {force: true, sampleInk: false}],
-        [live, {force: false, sampleInk: true}], [live, {force: true, sampleInk: false}]
+        [past, {force: false, replaying: true, sampleInk: false}], [past, {force: true, replaying: true, sampleInk: false}],
+        [live, {force: false, replaying: false, sampleInk: true}], [live, {force: true, replaying: false, sampleInk: false}]
     ]);
 });
 
@@ -200,7 +202,7 @@ test('a stale replay index after resetting the recording never samples live geom
     const poses = [];
     renderScene.call({state: {replayAt: 5}, replay: {frames: []}, session: {viewSnapshot: () => 6},
         view: {render: (...args) => poses.push(args)}});
-    assert.deepEqual(poses, [[6, {force: false, sampleInk: false}]]);
+    assert.deepEqual(poses, [[6, {force: false, replaying: true, sampleInk: false}]]);
 });
 
 test('drawing challenges use world floor ink and exclude strokes from moving paper', () => {
@@ -311,4 +313,20 @@ test('Build uses paced rendering if a GPU fence stalls instead of freezing its c
     now = 852;
     assert.equal(v.render(), true);
     assert.equal(v.gpuFrames.pending, 0);
+});
+
+test('replay hides only live sensor rays and restores them on Now even at an identical pose', () => {
+    const gl = context();
+    gl.signaled = true;
+    const v = view(gl, {sensorsShown: true});
+    v.render({pose: 8, t: 100});
+    assert.equal(v.rays.visible, true);
+    assert.deepEqual(v.sensorUpdates, [8]);
+    v.render({pose: 8, t: 100}, {replaying: true, sampleInk: false});
+    assert.equal(v.rays.visible, false);
+    assert.deepEqual(v.sensorUpdates, [8]);
+    v.render({pose: 8, t: 100});
+    assert.equal(v.rays.visible, true);
+    assert.deepEqual(v.sensorUpdates, [8, 8]);
+    assert.deepEqual(v.drawn, [8, 8, 8]);
 });
