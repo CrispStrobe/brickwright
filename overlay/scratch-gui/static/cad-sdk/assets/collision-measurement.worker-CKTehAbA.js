@@ -1,6 +1,6 @@
 var J8 = Object.defineProperty;
 var Q8 = (e, n, t) => n in e ? J8(e, n, { enumerable: !0, configurable: !0, writable: !0, value: t }) : e[n] = t;
-var a2 = (e, n, t) => Q8(e, typeof n != "symbol" ? n + "" : n, t);
+var ae = (e, n, t) => Q8(e, typeof n != "symbol" ? n + "" : n, t);
 function v3(e) {
   let n = 2166136261, t = 3339675911;
   for (let q = 0; q < e.length; q++) {
@@ -3531,7 +3531,17 @@ Optionen: --locale en|de. Die Ausgabe ist JSON auf stdout. measure, blends, evid
   "Add a body to measure.": "Füge einen Körper zum Messen hinzu.",
   "Selected bodies: {0}": "Ausgewählte Körper: {0}",
   "All bodies (select bodies to measure only those).": "Alle Körper (wähle Körper aus, um nur diese zu messen).",
-  "Measuring on the exact kernel…": "Messung auf dem exakten Kern…"
+  "Measuring on the exact kernel…": "Messung auf dem exakten Kern…",
+  // Direct entries for the version 51/52 features (mates, linked copies, datums, tolerance frames)
+  "Mates…": "Verknüpfungen…",
+  "Linked copy": "Verknüpfte Kopie",
+  "Place a linked instance of the selected body: editing the part changes every instance": "Eine verknüpfte Instanz des ausgewählten Körpers platzieren: Änderungen am Teil ändern jede Instanz",
+  "Add datum…": "Bezug hinzufügen…",
+  "Add tolerance frame…": "Toleranzrahmen hinzufügen…",
+  "Place a datum on a face or edge of the exact assembly sheet": "Einen Bezug an eine Fläche oder Kante des exakten Baugruppenblatts setzen",
+  "Place a geometric tolerance frame on a face or edge of the exact assembly sheet": "Einen Form- und Lagetoleranzrahmen an eine Fläche oder Kante des exakten Baugruppenblatts setzen",
+  "Datums and tolerances go on an exact assembly sheet. Make one with Assembly drawing from exact edges first.": "Bezüge und Toleranzen gehören auf ein exaktes Baugruppenblatt. Erstelle zuerst eines mit „Baugruppenzeichnung aus exakten Kanten“.",
+  "This sheet has the most tolerance frames it can hold.": "Dieses Blatt hat bereits so viele Toleranzrahmen, wie es aufnehmen kann."
 }, C7 = {
   // Processes and the command
   "FDM printing": "FDM-Druck",
@@ -3989,16 +3999,16 @@ function S3(e) {
 function R7(e) {
   return `${e.faces[0]}+${e.faces[1]}${e.of ? `@${(e.index ?? 0) + 1}/${e.of}` : ""}`;
 }
-function V7(e) {
+function F7(e) {
   const n = /^([^+@\s]+)\+([^+@\s]+)(?:@(\d{1,5})\/(\d{1,5}))?$/.exec(e.trim());
   if (!n)
     throw new Error(c`Not an edge reference: ${e}. Use an edge number from the edges command or faceA+faceB.`);
   const t = { faces: [n[1], n[2]], ...n[3] ? { index: Number(n[3]) - 1, of: Number(n[4]) } : {} };
   return S3({ references: [t] }).references[0];
 }
-const F7 = new RegExp(`(^|/)(${r3})(?=[#:])`, "g");
-function K7(e, n) {
-  const t = (q) => q.replace(F7, (l, i, r) => i + (n(r) ?? r));
+const K7 = new RegExp(`(^|/)(${r3})(?=[#:])`, "g");
+function V7(e, n) {
+  const t = (q) => q.replace(K7, (l, i, r) => i + (n(r) ?? r));
   return S3({ references: e.references.map((q) => ({ ...q, faces: q.faces.map(t) })) });
 }
 const N7 = ["1:5", "1:2", "1:1", "2:1", "5:1"], s3 = 4, U5 = 24, i4 = { number: 24, revision: 12, drawnBy: 16 }, O7 = 48, j7 = 52, L7 = [
@@ -4026,7 +4036,7 @@ function Z7(e) {
   if (!n.includes("+"))
     return !1;
   try {
-    return V7(n), !0;
+    return F7(n), !0;
   } catch {
     return !1;
   }
@@ -4052,12 +4062,12 @@ function $7(e) {
       if (!l.length || l.some(([i, r]) => !Object.hasOwn(i4, i) || typeof r != "string" ? !0 : !r.trim() || r.length > i4[i] || /[\u0000-\u001f\u007f-\u009f]/.test(r)))
         throw t();
     }
-    if (K2(q.source)) {
+    if (Ve(q.source)) {
       if (e.version < 21 || q.annotations !== void 0 || q.section !== void 0 && (e.version < 23 || !Q1(q.section) || q.section.jog !== void 0 && e.version < 24))
         throw t();
     } else if (Object.hasOwn(q.source, "kind") || !W1(q.source.featureId) || !W1(q.source.sketchId) || !W1(q.source.profileId))
       throw t();
-    if (q.explode !== void 0 && (e.version < 50 || !K2(q.source) || !Q1(q.explode) || Object.keys(q.explode).some((l) => l !== "view" && l !== "factor") || !W1(q.explode.view) || !e.assembly?.views?.some((l) => l.id === q.explode.view) || typeof q.explode.factor != "number" || !(q.explode.factor > 0 && q.explode.factor <= 1)) || q.partsList !== void 0 && (e.version < 22 || !K2(q.source) || typeof q.partsList != "boolean") || (q.exactEdges !== void 0 || q.autoDimensions !== void 0) && (e.version < O7 || !K2(q.source) || q.exactEdges !== void 0 && q.exactEdges !== !0 || q.autoDimensions !== void 0 && (q.autoDimensions !== !0 || q.exactEdges !== !0)))
+    if (q.explode !== void 0 && (e.version < 50 || !Ve(q.source) || !Q1(q.explode) || Object.keys(q.explode).some((l) => l !== "view" && l !== "factor") || !W1(q.explode.view) || !e.assembly?.views?.some((l) => l.id === q.explode.view) || typeof q.explode.factor != "number" || !(q.explode.factor > 0 && q.explode.factor <= 1)) || q.partsList !== void 0 && (e.version < 22 || !Ve(q.source) || typeof q.partsList != "boolean") || (q.exactEdges !== void 0 || q.autoDimensions !== void 0) && (e.version < O7 || !Ve(q.source) || q.exactEdges !== void 0 && q.exactEdges !== !0 || q.autoDimensions !== void 0 && (q.autoDimensions !== !0 || q.exactEdges !== !0)))
       throw t();
     if ((q.datums !== void 0 || q.tolerances !== void 0) && H7(q, e.version, t), q.section !== void 0) {
       if (e.version < 10 || !Q1(q.section) || !["u", "v"].includes(String(q.section.axis)) || !o3(q.section.position))
@@ -4066,11 +4076,11 @@ function $7(e) {
       if (l !== void 0 && (e.version < 17 || !u4(l)))
         throw t();
       const i = q.section.additionalJogs;
-      if (i !== void 0 && (e.version < 26 || !K2(q.source) || !l || !Array.isArray(i) || !i.length || i.length >= s3 || !Array.from(i).every(u4)))
+      if (i !== void 0 && (e.version < 26 || !Ve(q.source) || !l || !Array.isArray(i) || !i.length || i.length >= s3 || !Array.from(i).every(u4)))
         throw t();
     }
     if (q.edgeDimensions !== void 0) {
-      if (e.version < 25 || !K2(q.source) || !Array.isArray(q.edgeDimensions) || q.edgeDimensions.length > U5)
+      if (e.version < 25 || !Ve(q.source) || !Array.isArray(q.edgeDimensions) || q.edgeDimensions.length > U5)
         throw t();
       const l = /* @__PURE__ */ new Set();
       for (const i of q.edgeDimensions) {
@@ -4083,7 +4093,7 @@ function $7(e) {
       }
     }
     if (q.curveDimensions !== void 0) {
-      if (e.version < 27 || !K2(q.source) || !Array.isArray(q.curveDimensions) || q.curveDimensions.length + (q.edgeDimensions?.length ?? 0) > U5)
+      if (e.version < 27 || !Ve(q.source) || !Array.isArray(q.curveDimensions) || q.curveDimensions.length + (q.edgeDimensions?.length ?? 0) > U5)
         throw t();
       const l = new Set(q.edgeDimensions?.map((i) => i.id));
       for (const i of q.curveDimensions) {
@@ -4118,7 +4128,7 @@ function $7(e) {
   }
 }
 function H7(e, n, t) {
-  if (n < j7 || !K2(e.source) || e.exactEdges !== !0)
+  if (n < j7 || !Ve(e.source) || e.exactEdges !== !0)
     throw t();
   const q = new Set([...e.edgeDimensions ?? [], ...e.curveDimensions ?? []].map((r) => r.id)), l = /* @__PURE__ */ new Set(), i = (r) => W1(r.id) && !q.has(r.id) && Z7(r.target) && (r.view === 0 || r.view === 1 || r.view === 2) && Array.isArray(r.at) && r.at.length === 2 && n5(r.at[0], r.at[1]);
   if (e.datums !== void 0) {
@@ -4146,7 +4156,7 @@ function H7(e, n, t) {
     }
   }
 }
-function K2(e) {
+function Ve(e) {
   return Q1(e) && e.kind === "assembly";
 }
 function m3(e) {
@@ -4206,33 +4216,33 @@ function Q7(e, n, t = !1) {
   }
   return [q, l, i];
 }
-const e9 = (e, n) => Q7(e.map((t, q) => t * n.scale[q]), n.rotation).map((t, q) => t + n.position[q]), ze = (e) => !!e && typeof e == "object" && !Array.isArray(e), F2 = (e, n) => ze(e) && Object.keys(e).length === n.split(" ").length && n.split(" ").every((t) => Object.hasOwn(e, t)), te = (e, n) => Array.isArray(e) ? Array.isArray(n) && e.length === n.length && e.every((t, q) => te(t, n[q])) : ze(e) ? ze(n) && Object.keys(e).length === Object.keys(n).length && Object.keys(e).every((t) => Object.hasOwn(n, t) && te(e[t], n[t])) : e === n, H4 = (e) => typeof e == "number" && Number.isFinite(e) && e >= 0, Ge = (e) => H4(e) && e > 0, n9 = (e) => typeof e == "string" && /^[a-f0-9]{64}$/.test(e), c4 = (e) => Array.isArray(e) && e.length === 3 && e.every((n) => typeof n == "number" && Number.isFinite(n));
+const e9 = (e, n) => Q7(e.map((t, q) => t * n.scale[q]), n.rotation).map((t, q) => t + n.position[q]), z2 = (e) => !!e && typeof e == "object" && !Array.isArray(e), Ke = (e, n) => z2(e) && Object.keys(e).length === n.split(" ").length && n.split(" ").every((t) => Object.hasOwn(e, t)), t2 = (e, n) => Array.isArray(e) ? Array.isArray(n) && e.length === n.length && e.every((t, q) => t2(t, n[q])) : z2(e) ? z2(n) && Object.keys(e).length === Object.keys(n).length && Object.keys(e).every((t) => Object.hasOwn(n, t) && t2(e[t], n[t])) : e === n, H4 = (e) => typeof e == "number" && Number.isFinite(e) && e >= 0, G2 = (e) => H4(e) && e > 0, n9 = (e) => typeof e == "string" && /^[a-f0-9]{64}$/.test(e), c4 = (e) => Array.isArray(e) && e.length === 3 && e.every((n) => typeof n == "number" && Number.isFinite(n));
 function t9(e, n) {
-  if (!F2(e, "format version selectedFile quality evidence") || e.format !== "brickwright-library-collision-report" || e.version !== 1)
+  if (!Ke(e, "format version selectedFile quality evidence") || e.format !== "brickwright-library-collision-report" || e.version !== 1)
     return !1;
   const t = e.selectedFile;
-  if (!ze(t) || t.format !== "stl" || ![n.original, ...n.derivatives].some((d) => te(d, t)))
+  if (!z2(t) || t.format !== "stl" || ![n.original, ...n.derivatives].some((d) => t2(d, t)))
     return !1;
   const q = e.quality, l = n.quality;
-  if (!l || !F2(q, "fileSha256 toolVersion checkedOn policy checks diagnostics triangles boundsMm signedVolumeMm3 quality") || q.fileSha256 !== t.sha256 || q.toolVersion !== "brickwright-stl-quality/1" || q.checkedOn !== l.checkedOn || q.toolVersion !== l.toolVersion || q.fileSha256 !== l.fileSha256 || !F2(q.checks, "parseable closedPositiveVolume withinSizeLimits withinTriangleLimits") || !Object.values(q.checks).every((d) => d === "pass"))
+  if (!l || !Ke(q, "fileSha256 toolVersion checkedOn policy checks diagnostics triangles boundsMm signedVolumeMm3 quality") || q.fileSha256 !== t.sha256 || q.toolVersion !== "brickwright-stl-quality/1" || q.checkedOn !== l.checkedOn || q.toolVersion !== l.toolVersion || q.fileSha256 !== l.fileSha256 || !Ke(q.checks, "parseable closedPositiveVolume withinSizeLimits withinTriangleLimits") || !Object.values(q.checks).every((d) => d === "pass"))
     return !1;
   const { physics: i, collisionReport: r, ...o } = l;
-  if (!te(q.quality, o) || !te(q.policy, l.screeningPolicy) || !["parseable", "closedPositiveVolume", "withinSizeLimits", "withinTriangleLimits"].every((d) => l[d] === !0) || !Array.isArray(q.diagnostics) || q.diagnostics.length > 100 || !q.diagnostics.every((d) => typeof d == "string" && d.length <= 4096 && !/[\u0000-\u001f]/.test(d)))
+  if (!t2(q.quality, o) || !t2(q.policy, l.screeningPolicy) || !["parseable", "closedPositiveVolume", "withinSizeLimits", "withinTriangleLimits"].every((d) => l[d] === !0) || !Array.isArray(q.diagnostics) || q.diagnostics.length > 100 || !q.diagnostics.every((d) => typeof d == "string" && d.length <= 4096 && !/[\u0000-\u001f]/.test(d)))
     return !1;
   const s = q.policy;
-  if (!ze(s) || s.maxAnalysisBytes !== 16777216 || s.maxAnalysisTriangles !== 83333 || t.bytes > s.maxAnalysisBytes || s.maxTriangles > s.maxAnalysisTriangles || !Number.isSafeInteger(q.triangles) || q.triangles < 1 || q.triangles > s.maxTriangles || !F2(q.boundsMm, "min max") || !c4(q.boundsMm.min) || !c4(q.boundsMm.max) || !q.boundsMm.max.every((d, x) => d >= q.boundsMm.min[x] && d - q.boundsMm.min[x] <= s.maxExtentMm) || !Ge(q.signedVolumeMm3))
+  if (!z2(s) || s.maxAnalysisBytes !== 16777216 || s.maxAnalysisTriangles !== 83333 || t.bytes > s.maxAnalysisBytes || s.maxTriangles > s.maxAnalysisTriangles || !Number.isSafeInteger(q.triangles) || q.triangles < 1 || q.triangles > s.maxTriangles || !Ke(q.boundsMm, "min max") || !c4(q.boundsMm.min) || !c4(q.boundsMm.max) || !q.boundsMm.max.every((d, x) => d >= q.boundsMm.min[x] && d - q.boundsMm.min[x] <= s.maxExtentMm) || !G2(q.signedVolumeMm3))
     return !1;
   const m = e.evidence;
-  if (!F2(m, "fileSha256 checkedOn toMillimetresZUp engine engineVersion qualifierVersion qualified scope geometrySha256 sourceVolumeMm3 hulls certificate nativeCheck") || m.fileSha256 !== t.sha256 || m.checkedOn !== q.checkedOn || !te(m.toMillimetresZUp, s.toMillimetresZUp) || m.engine !== "Jolt" || !["1.1.0-bw.9", "1.1.0-bw.10", "1.1.0-bw.11"].includes(m.engineVersion) || m.qualifierVersion !== "brickwright-library-collision/1" || m.qualified !== !0 || m.scope !== "rigid-collision-preview" || !n9(m.geometrySha256) || !Ge(m.sourceVolumeMm3))
+  if (!Ke(m, "fileSha256 checkedOn toMillimetresZUp engine engineVersion qualifierVersion qualified scope geometrySha256 sourceVolumeMm3 hulls certificate nativeCheck") || m.fileSha256 !== t.sha256 || m.checkedOn !== q.checkedOn || !t2(m.toMillimetresZUp, s.toMillimetresZUp) || m.engine !== "Jolt" || !["1.1.0-bw.9", "1.1.0-bw.10", "1.1.0-bw.11"].includes(m.engineVersion) || m.qualifierVersion !== "brickwright-library-collision/1" || m.qualified !== !0 || m.scope !== "rigid-collision-preview" || !n9(m.geometrySha256) || !G2(m.sourceVolumeMm3))
     return !1;
   const a = m.certificate;
-  if (!(F2(a, "sourceSHA256 algorithm strategy maxHulls missingVolumeMm3 extraVolumeMm3 relativeError boundsErrorMm tolerance") || F2(a, "sourceSHA256 algorithm strategy maxHulls missingVolumeMm3 extraVolumeMm3 numericalResidualVolumeMm3 relativeError boundsErrorMm tolerance")) || a.sourceSHA256 !== m.geometrySha256 || a.algorithm !== "manifold-compound/v1" || a.strategy !== "bsp" || !Number.isSafeInteger(a.maxHulls) || a.maxHulls < 1 || a.maxHulls > 2048 || !Number.isSafeInteger(m.hulls) || m.hulls < 1 || m.hulls > a.maxHulls)
+  if (!(Ke(a, "sourceSHA256 algorithm strategy maxHulls missingVolumeMm3 extraVolumeMm3 relativeError boundsErrorMm tolerance") || Ke(a, "sourceSHA256 algorithm strategy maxHulls missingVolumeMm3 extraVolumeMm3 numericalResidualVolumeMm3 relativeError boundsErrorMm tolerance")) || a.sourceSHA256 !== m.geometrySha256 || a.algorithm !== "manifold-compound/v1" || a.strategy !== "bsp" || !Number.isSafeInteger(a.maxHulls) || a.maxHulls < 1 || a.maxHulls > 2048 || !Number.isSafeInteger(m.hulls) || m.hulls < 1 || m.hulls > a.maxHulls)
     return !1;
   const f = a.tolerance;
-  if (!F2(f, "volumeFraction boundsMm") || !Ge(f.volumeFraction) || f.volumeFraction > 0.1 || !Ge(f.boundsMm) || f.boundsMm > 1 || ![a.missingVolumeMm3, a.extraVolumeMm3, a.relativeError, a.boundsErrorMm, a.numericalResidualVolumeMm3 ?? 0].every(H4) || a.relativeError > f.volumeFraction || a.boundsErrorMm > f.boundsMm)
+  if (!Ke(f, "volumeFraction boundsMm") || !G2(f.volumeFraction) || f.volumeFraction > 0.1 || !G2(f.boundsMm) || f.boundsMm > 1 || ![a.missingVolumeMm3, a.extraVolumeMm3, a.relativeError, a.boundsErrorMm, a.numericalResidualVolumeMm3 ?? 0].every(H4) || a.relativeError > f.volumeFraction || a.boundsErrorMm > f.boundsMm)
     return !1;
   const p = (a.missingVolumeMm3 + a.extraVolumeMm3 + (a.numericalResidualVolumeMm3 ?? 0)) / m.sourceVolumeMm3;
-  return !Number.isFinite(p) || Math.abs(p - a.relativeError) > Number.EPSILON * 16 * Math.max(1, p, a.relativeError) || l.physics && (l.physics.qualified !== !0 || l.physics.engine !== m.engine || l.physics.engineVersion !== m.engineVersion || l.physics.qualifierVersion !== m.qualifierVersion) ? !1 : te(m.nativeCheck, { build: "debug", ground: !1, steps: 1, stepSeconds: 5e-3 });
+  return !Number.isFinite(p) || Math.abs(p - a.relativeError) > Number.EPSILON * 16 * Math.max(1, p, a.relativeError) || l.physics && (l.physics.qualified !== !0 || l.physics.engine !== m.engine || l.physics.engineVersion !== m.engineVersion || l.physics.qualifierVersion !== m.qualifierVersion) ? !1 : t2(m.nativeCheck, { build: "debug", ground: !1, steps: 1, stepSeconds: 5e-3 });
 }
 const q9 = [
   "CC0-1.0",
@@ -4246,8 +4256,8 @@ const q9 = [
 function i9(e) {
   return l9.includes(e);
 }
-const s2 = (e) => !!e && typeof e == "object" && !Array.isArray(e), q2 = (e, n = 4096) => typeof e == "string" && e.trim().length > 0 && e.length <= n && !/[\u0000-\u001f]/.test(e), X4 = (e) => typeof e == "string" && /^[a-f0-9]{64}$/.test(e), ce = (e) => {
-  if (!q2(e, 8192))
+const se = (e) => !!e && typeof e == "object" && !Array.isArray(e), qe = (e, n = 4096) => typeof e == "string" && e.trim().length > 0 && e.length <= n && !/[\u0000-\u001f]/.test(e), X4 = (e) => typeof e == "string" && /^[a-f0-9]{64}$/.test(e), c2 = (e) => {
+  if (!qe(e, 8192))
     return !1;
   try {
     const n = new URL(e);
@@ -4260,7 +4270,7 @@ const s2 = (e) => !!e && typeof e == "object" && !Array.isArray(e), q2 = (e, n =
     return !1;
   const n = new Date(e);
   return Number.isFinite(n.getTime()) && n.toISOString().slice(0, 10) === e;
-}, h2 = (e, n) => Object.keys(e).every((t) => n.split(" ").includes(t)), r9 = (e) => typeof e == "string" && e.length <= 512 && /^(?:sources|meshes|evidence)\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+\.[A-Za-z0-9._-]+$/.test(e), Q2 = (e) => s2(e) && h2(e, "url path format sha256 bytes") && (Object.hasOwn(e, "url") && !Object.hasOwn(e, "path") && ce(e.url) || Object.hasOwn(e, "path") && !Object.hasOwn(e, "url") && r9(e.path)) && q2(e.format, 80) && /^[a-zA-Z0-9][a-zA-Z0-9.+_-]*$/.test(e.format) && X4(e.sha256) && Number.isSafeInteger(e.bytes) && e.bytes > 0, d4 = (e) => s2(e) && h2(e, "spdx scope attribution evidenceUrl capturedOn review reviewer") && q9.includes(e.spdx) && e.scope === "asset" && e.review === "accepted" && q2(e.reviewer, 240) && q2(e.attribution) && ce(e.evidenceUrl) && Y4(e.capturedOn), a9 = (e) => s2(e) && h2(e, "repositoryUrl commit") && ce(e.repositoryUrl) && typeof e.commit == "string" && /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(e.commit), p4 = (e, n = "openscad") => typeof e == "string" && e.length <= 512 && (n === "ldraw" ? /^(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+\.dat$/ : /^(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+\.scad$/).test(e);
+}, he = (e, n) => Object.keys(e).every((t) => n.split(" ").includes(t)), r9 = (e) => typeof e == "string" && e.length <= 512 && /^(?:sources|meshes|evidence)\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+\.[A-Za-z0-9._-]+$/.test(e), Qe = (e) => se(e) && he(e, "url path format sha256 bytes") && (Object.hasOwn(e, "url") && !Object.hasOwn(e, "path") && c2(e.url) || Object.hasOwn(e, "path") && !Object.hasOwn(e, "url") && r9(e.path)) && qe(e.format, 80) && /^[a-zA-Z0-9][a-zA-Z0-9.+_-]*$/.test(e.format) && X4(e.sha256) && Number.isSafeInteger(e.bytes) && e.bytes > 0, d4 = (e) => se(e) && he(e, "spdx scope attribution evidenceUrl capturedOn review reviewer") && q9.includes(e.spdx) && e.scope === "asset" && e.review === "accepted" && qe(e.reviewer, 240) && qe(e.attribution) && c2(e.evidenceUrl) && Y4(e.capturedOn), a9 = (e) => se(e) && he(e, "repositoryUrl commit") && c2(e.repositoryUrl) && typeof e.commit == "string" && /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(e.commit), p4 = (e, n = "openscad") => typeof e == "string" && e.length <= 512 && (n === "ldraw" ? /^(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+\.dat$/ : /^(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+\.scad$/).test(e);
 function s9(e) {
   if (!Array.isArray(e) || e.length !== 16 || !e.every((q) => typeof q == "number" && Number.isFinite(q)) || e[3] !== 0 || e[7] !== 0 || e[11] !== 0 || e[15] !== 1)
     return !1;
@@ -4276,29 +4286,29 @@ function o9(e) {
 }
 function m9(e) {
   const n = [];
-  if (!s2(e) || !h2(e, "format version assets") || e.format !== "brickwright-model-library" || e.version !== 1 || !Array.isArray(e.assets) || e.assets.length > 1e3)
+  if (!se(e) || !he(e, "format version assets") || e.format !== "brickwright-model-library" || e.version !== 1 || !Array.isArray(e.assets) || e.assets.length > 1e3)
     return { valid: !1, errors: ["Unsupported model library format, version or asset list (maximum 1000)."] };
   const t = /* @__PURE__ */ new Set();
   if (e.assets.forEach((q, l) => {
     const i = (s) => n.push(`assets[${l}]: ${s}`);
-    if (!s2(q)) {
+    if (!se(q)) {
       i("Expected an asset record.");
       return;
     }
-    if (h2(q, "id version title author sourceUrl sourceRevision licence original sourceBundle editableSource derivatives modificationNotes conversion quality") || i("Unknown asset fields; review the schema before extending it."), !q2(q.id, 96) || !/^[a-zA-Z0-9][a-zA-Z0-9_-]*$/.test(q.id) || ["__proto__", "prototype", "constructor"].includes(q.id) ? i("Invalid stable asset ID.") : t.has(q.id) ? i("Duplicate asset ID.") : t.add(q.id), (!q2(q.version, 96) || !q2(q.title, 240) || !q2(q.author, 1e3) || !ce(q.sourceUrl)) && i("Missing identity or HTTPS source URL."), q.sourceRevision !== void 0) {
+    if (he(q, "id version title author sourceUrl sourceRevision licence original sourceBundle editableSource derivatives modificationNotes conversion quality") || i("Unknown asset fields; review the schema before extending it."), !qe(q.id, 96) || !/^[a-zA-Z0-9][a-zA-Z0-9_-]*$/.test(q.id) || ["__proto__", "prototype", "constructor"].includes(q.id) ? i("Invalid stable asset ID.") : t.has(q.id) ? i("Duplicate asset ID.") : t.add(q.id), (!qe(q.version, 96) || !qe(q.title, 240) || !qe(q.author, 1e3) || !c2(q.sourceUrl)) && i("Missing identity or HTTPS source URL."), q.sourceRevision !== void 0) {
       const s = q.sourceRevision;
-      (!s2(s) || !h2(s, "repositoryUrl commit") || !ce(s.repositoryUrl) || typeof s.commit != "string" || !/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(s.commit)) && i("Source revision requires an HTTPS repository URL and full lowercase Git commit hash.");
+      (!se(s) || !he(s, "repositoryUrl commit") || !c2(s.repositoryUrl) || typeof s.commit != "string" || !/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(s.commit)) && i("Source revision requires an HTTPS repository URL and full lowercase Git commit hash.");
     }
     const r = q.licence;
-    if (d4(r) || i("An allowlisted exact content licence, asset grant, attribution and reviewed evidence are required."), Q2(q.original) || i("Invalid original file identity."), q.sourceBundle !== void 0) {
-      const s = q.sourceBundle, m = s2(s) && s.format === "brickwright-ldraw-bundle" ? "ldraw" : "openscad";
-      if (!s2(s) || !h2(s, "format version rootPath dependencies") || !["brickwright-openscad-bundle", "brickwright-ldraw-bundle"].includes(String(s.format)) || s.version !== 1 || !p4(s.rootPath, m) || !Array.isArray(s.dependencies) || !s.dependencies.length || s.dependencies.length > 31 || !Q2(q.original) || !q.original.path || q.original.format !== m || q.editableSource !== void 0)
+    if (d4(r) || i("An allowlisted exact content licence, asset grant, attribution and reviewed evidence are required."), Qe(q.original) || i("Invalid original file identity."), q.sourceBundle !== void 0) {
+      const s = q.sourceBundle, m = se(s) && s.format === "brickwright-ldraw-bundle" ? "ldraw" : "openscad";
+      if (!se(s) || !he(s, "format version rootPath dependencies") || !["brickwright-openscad-bundle", "brickwright-ldraw-bundle"].includes(String(s.format)) || s.version !== 1 || !p4(s.rootPath, m) || !Array.isArray(s.dependencies) || !s.dependencies.length || s.dependencies.length > 31 || !Qe(q.original) || !q.original.path || q.original.format !== m || q.editableSource !== void 0)
         i("Invalid local source bundle (maximum 32 original files).");
       else {
         const a = /* @__PURE__ */ new Set([s.rootPath]), f = /* @__PURE__ */ new Set([q.original.path]);
         let p = q.original.bytes;
         for (const d of s.dependencies) {
-          if (!s2(d) || !h2(d, "path file author sourceUrl sourceRevision licence") || !p4(d.path, m) || a.has(d.path) || !Q2(d.file) || !d.file.path || d.file.format !== m || f.has(d.file.path) || !q2(d.author, 1e3) || !ce(d.sourceUrl) || !a9(d.sourceRevision) || !d4(d.licence)) {
+          if (!se(d) || !he(d, "path file author sourceUrl sourceRevision licence") || !p4(d.path, m) || a.has(d.path) || !Qe(d.file) || !d.file.path || d.file.format !== m || f.has(d.file.path) || !qe(d.author, 1e3) || !c2(d.sourceUrl) || !a9(d.sourceRevision) || !d4(d.licence)) {
             i("Every source dependency requires a distinct local original, pinned revision and reviewed grant.");
             continue;
           }
@@ -4307,9 +4317,9 @@ function m9(e) {
         p > 32768 && i("Original source bundle exceeds 32 KiB.");
       }
     }
-    q.editableSource !== void 0 && !Q2(q.editableSource) && i("Invalid editable source identity."), (!Array.isArray(q.derivatives) || q.derivatives.length > 32 || !q.derivatives.every(Q2)) && i("Invalid derivative file identities (maximum 32)."), q2(q.modificationNotes) || i("Explicit modification notes are required, including when unchanged.");
+    q.editableSource !== void 0 && !Qe(q.editableSource) && i("Invalid editable source identity."), (!Array.isArray(q.derivatives) || q.derivatives.length > 32 || !q.derivatives.every(Qe)) && i("Invalid derivative file identities (maximum 32)."), qe(q.modificationNotes) || i("Explicit modification notes are required, including when unchanged.");
     const o = q.conversion;
-    if (!s2(o) || !h2(o, "sourceUnits unitAssumption sourceUpAxis toMillimetresZUp") || !["mm", "cm", "m", "in", "ldu"].includes(String(o.sourceUnits)) || !q2(o.unitAssumption) || !["X", "Y", "Z", "-X", "-Y", "-Z"].includes(String(o.sourceUpAxis)))
+    if (!se(o) || !he(o, "sourceUnits unitAssumption sourceUpAxis toMillimetresZUp") || !["mm", "cm", "m", "in", "ldu"].includes(String(o.sourceUnits)) || !qe(o.unitAssumption) || !["X", "Y", "Z", "-X", "-Y", "-Z"].includes(String(o.sourceUpAxis)))
       i("Explicit source units, assumption and up axis are required.");
     else {
       const s = o.toMillimetresZUp;
@@ -4322,17 +4332,17 @@ function m9(e) {
     }
     if (q.quality !== void 0) {
       const s = q.quality;
-      if (!s2(s) || !h2(s, "fileSha256 toolVersion checkedOn parseable closedPositiveVolume withinSizeLimits withinTriangleLimits screeningPolicy physics collisionReport") || !X4(s.fileSha256) || !q2(s.toolVersion, 240) || !Y4(s.checkedOn) || !["parseable", "closedPositiveVolume", "withinSizeLimits", "withinTriangleLimits"].every((m) => typeof s[m] == "boolean"))
+      if (!se(s) || !he(s, "fileSha256 toolVersion checkedOn parseable closedPositiveVolume withinSizeLimits withinTriangleLimits screeningPolicy physics collisionReport") || !X4(s.fileSha256) || !qe(s.toolVersion, 240) || !Y4(s.checkedOn) || !["parseable", "closedPositiveVolume", "withinSizeLimits", "withinTriangleLimits"].every((m) => typeof s[m] == "boolean"))
         i("Invalid quality evidence.");
       else {
         const m = [q.original, ...Array.isArray(q.derivatives) ? q.derivatives : []];
-        if (m.some((a) => Q2(a) && a.sha256 === s.fileSha256) || i("Quality evidence must name an original or derivative hash."), m.some((a) => Q2(a) && a.sha256 === s.fileSha256 && i9(a.format)) && i("Geometry quality evidence must identify rendered geometry, not program source."), !s.parseable && (s.closedPositiveVolume || s.withinSizeLimits || s.withinTriangleLimits) && i("Unparseable geometry cannot pass geometry checks."), s.screeningPolicy !== void 0) {
+        if (m.some((a) => Qe(a) && a.sha256 === s.fileSha256) || i("Quality evidence must name an original or derivative hash."), m.some((a) => Qe(a) && a.sha256 === s.fileSha256 && i9(a.format)) && i("Geometry quality evidence must identify rendered geometry, not program source."), !s.parseable && (s.closedPositiveVolume || s.withinSizeLimits || s.withinTriangleLimits) && i("Unparseable geometry cannot pass geometry checks."), s.screeningPolicy !== void 0) {
           const a = s.screeningPolicy;
-          (!s2(a) || !h2(a, "maxTriangles maxExtentMm toMillimetresZUp maxAnalysisBytes maxAnalysisTriangles") || !Number.isSafeInteger(a.maxTriangles) || a.maxTriangles < 1 || !Number.isSafeInteger(a.maxAnalysisTriangles) || a.maxAnalysisTriangles < a.maxTriangles || !Number.isSafeInteger(a.maxAnalysisBytes) || a.maxAnalysisBytes < 1 || typeof a.maxExtentMm != "number" || !Number.isFinite(a.maxExtentMm) || a.maxExtentMm <= 0 || !s9(a.toMillimetresZUp)) && i("Invalid reproducible mesh screening policy.");
+          (!se(a) || !he(a, "maxTriangles maxExtentMm toMillimetresZUp maxAnalysisBytes maxAnalysisTriangles") || !Number.isSafeInteger(a.maxTriangles) || a.maxTriangles < 1 || !Number.isSafeInteger(a.maxAnalysisTriangles) || a.maxAnalysisTriangles < a.maxTriangles || !Number.isSafeInteger(a.maxAnalysisBytes) || a.maxAnalysisBytes < 1 || typeof a.maxExtentMm != "number" || !Number.isFinite(a.maxExtentMm) || a.maxExtentMm <= 0 || !s9(a.toMillimetresZUp)) && i("Invalid reproducible mesh screening policy.");
         }
         if (s.collisionReport !== void 0 && !t9(s.collisionReport, q) && i("Invalid complete collision qualification report or bindings."), s.physics !== void 0) {
           const a = s.physics;
-          !s2(a) || !h2(a, "engine engineVersion qualifierVersion qualified") || a.engine !== "Jolt" || !q2(a.engineVersion, 240) || !q2(a.qualifierVersion, 240) || typeof a.qualified != "boolean" ? i("Invalid versioned physics evidence.") : a.qualified && !(s.parseable && s.closedPositiveVolume && s.withinSizeLimits && s.withinTriangleLimits) && i("Physics qualification requires all geometry checks to pass.");
+          !se(a) || !he(a, "engine engineVersion qualifierVersion qualified") || a.engine !== "Jolt" || !qe(a.engineVersion, 240) || !qe(a.qualifierVersion, 240) || typeof a.qualified != "boolean" ? i("Invalid versioned physics evidence.") : a.qualified && !(s.parseable && s.closedPositiveVolume && s.withinSizeLimits && s.withinTriangleLimits) && i("Physics qualification requires all geometry checks to pass.");
         }
       }
     }
@@ -4396,28 +4406,28 @@ function h3(e, n) {
   }
   return !1;
 }
-function D2(e, n) {
+function De(e, n) {
   return e < 65 ? e === 36 : e < 91 ? !0 : e < 97 ? e === 95 : e < 123 ? !0 : e <= 65535 ? e >= 170 && x9.test(String.fromCharCode(e)) : n === !1 ? !1 : h3(e, J4);
 }
-function G2(e, n) {
+function Ge(e, n) {
   return e < 48 ? e === 36 : e < 58 ? !0 : e < 65 ? !1 : e < 91 ? !0 : e < 97 ? e === 95 : e < 123 ? !0 : e <= 65535 ? e >= 170 && b9.test(String.fromCharCode(e)) : n === !1 ? !1 : h3(e, J4) || h3(e, p9);
 }
 var y1 = function(n, t) {
   t === void 0 && (t = {}), this.label = n, this.keyword = t.keyword, this.beforeExpr = !!t.beforeExpr, this.startsExpr = !!t.startsExpr, this.isLoop = !!t.isLoop, this.isAssign = !!t.isAssign, this.prefix = !!t.prefix, this.postfix = !!t.postfix, this.binop = t.binop || null, this.updateContext = null;
 };
-function m2(e, n) {
+function me(e, n) {
   return new y1(e, { beforeExpr: !0, binop: n });
 }
-var u2 = { beforeExpr: !0 }, t2 = { startsExpr: !0 }, A3 = {};
+var ue = { beforeExpr: !0 }, te = { startsExpr: !0 }, A3 = {};
 function k1(e, n) {
   return n === void 0 && (n = {}), n.keyword = e, A3[e] = new y1(e, n);
 }
 var g = {
-  num: new y1("num", t2),
-  regexp: new y1("regexp", t2),
-  string: new y1("string", t2),
-  name: new y1("name", t2),
-  privateId: new y1("privateId", t2),
+  num: new y1("num", te),
+  regexp: new y1("regexp", te),
+  string: new y1("string", te),
+  name: new y1("name", te),
+  privateId: new y1("privateId", te),
   eof: new y1("eof"),
   // Punctuation token types.
   bracketL: new y1("[", { beforeExpr: !0, startsExpr: !0 }),
@@ -4426,17 +4436,17 @@ var g = {
   braceR: new y1("}"),
   parenL: new y1("(", { beforeExpr: !0, startsExpr: !0 }),
   parenR: new y1(")"),
-  comma: new y1(",", u2),
-  semi: new y1(";", u2),
-  colon: new y1(":", u2),
+  comma: new y1(",", ue),
+  semi: new y1(";", ue),
+  colon: new y1(":", ue),
   dot: new y1("."),
-  question: new y1("?", u2),
+  question: new y1("?", ue),
   questionDot: new y1("?."),
-  arrow: new y1("=>", u2),
+  arrow: new y1("=>", ue),
   template: new y1("template"),
   invalidTemplate: new y1("invalidTemplate"),
-  ellipsis: new y1("...", u2),
-  backQuote: new y1("`", t2),
+  ellipsis: new y1("...", ue),
+  backQuote: new y1("`", te),
   dollarBraceL: new y1("${", { beforeExpr: !0, startsExpr: !0 }),
   // Operators. These carry several kinds of properties to help the
   // parser use them properly (the presence of these properties is
@@ -4455,85 +4465,85 @@ var g = {
   assign: new y1("_=", { beforeExpr: !0, isAssign: !0 }),
   incDec: new y1("++/--", { prefix: !0, postfix: !0, startsExpr: !0 }),
   prefix: new y1("!/~", { beforeExpr: !0, prefix: !0, startsExpr: !0 }),
-  logicalOR: m2("||", 1),
-  logicalAND: m2("&&", 2),
-  bitwiseOR: m2("|", 3),
-  bitwiseXOR: m2("^", 4),
-  bitwiseAND: m2("&", 5),
-  equality: m2("==/!=/===/!==", 6),
-  relational: m2("</>/<=/>=", 7),
-  bitShift: m2("<</>>/>>>", 8),
+  logicalOR: me("||", 1),
+  logicalAND: me("&&", 2),
+  bitwiseOR: me("|", 3),
+  bitwiseXOR: me("^", 4),
+  bitwiseAND: me("&", 5),
+  equality: me("==/!=/===/!==", 6),
+  relational: me("</>/<=/>=", 7),
+  bitShift: me("<</>>/>>>", 8),
   plusMin: new y1("+/-", { beforeExpr: !0, binop: 9, prefix: !0, startsExpr: !0 }),
-  modulo: m2("%", 10),
-  star: m2("*", 10),
-  slash: m2("/", 10),
+  modulo: me("%", 10),
+  star: me("*", 10),
+  slash: me("/", 10),
   starstar: new y1("**", { beforeExpr: !0 }),
-  coalesce: m2("??", 1),
+  coalesce: me("??", 1),
   // Keyword token types.
   _break: k1("break"),
-  _case: k1("case", u2),
+  _case: k1("case", ue),
   _catch: k1("catch"),
   _continue: k1("continue"),
   _debugger: k1("debugger"),
-  _default: k1("default", u2),
+  _default: k1("default", ue),
   _do: k1("do", { isLoop: !0, beforeExpr: !0 }),
-  _else: k1("else", u2),
+  _else: k1("else", ue),
   _finally: k1("finally"),
   _for: k1("for", { isLoop: !0 }),
-  _function: k1("function", t2),
+  _function: k1("function", te),
   _if: k1("if"),
-  _return: k1("return", u2),
+  _return: k1("return", ue),
   _switch: k1("switch"),
-  _throw: k1("throw", u2),
+  _throw: k1("throw", ue),
   _try: k1("try"),
   _var: k1("var"),
   _const: k1("const"),
   _while: k1("while", { isLoop: !0 }),
   _with: k1("with"),
   _new: k1("new", { beforeExpr: !0, startsExpr: !0 }),
-  _this: k1("this", t2),
-  _super: k1("super", t2),
-  _class: k1("class", t2),
-  _extends: k1("extends", u2),
+  _this: k1("this", te),
+  _super: k1("super", te),
+  _class: k1("class", te),
+  _extends: k1("extends", ue),
   _export: k1("export"),
-  _import: k1("import", t2),
-  _null: k1("null", t2),
-  _true: k1("true", t2),
-  _false: k1("false", t2),
+  _import: k1("import", te),
+  _null: k1("null", te),
+  _true: k1("true", te),
+  _false: k1("false", te),
   _in: k1("in", { beforeExpr: !0, binop: 7 }),
   _instanceof: k1("instanceof", { beforeExpr: !0, binop: 7 }),
   _typeof: k1("typeof", { beforeExpr: !0, prefix: !0, startsExpr: !0 }),
   _void: k1("void", { beforeExpr: !0, prefix: !0, startsExpr: !0 }),
   _delete: k1("delete", { beforeExpr: !0, prefix: !0, startsExpr: !0 })
-}, l2 = /\r\n?|\n|\u2028|\u2029/, _9 = new RegExp(l2.source, "g");
-function de(e) {
+}, le = /\r\n?|\n|\u2028|\u2029/, _9 = new RegExp(le.source, "g");
+function d2(e) {
   return e === 10 || e === 13 || e === 8232 || e === 8233;
 }
 function n6(e, n, t) {
   t === void 0 && (t = e.length);
   for (var q = n; q < t; q++) {
     var l = e.charCodeAt(q);
-    if (de(l))
+    if (d2(l))
       return q < t - 1 && l === 13 && e.charCodeAt(q + 1) === 10 ? q + 2 : q + 1;
   }
   return -1;
 }
-var t6 = /[\u1680\u2000-\u200a\u202f\u205f\u3000\ufeff]/, Z1 = /(?:\s|\/\/.*|\/\*[^]*?\*\/)*/g, q6 = Object.prototype, k9 = q6.hasOwnProperty, v9 = q6.toString, pe = Object.hasOwn || (function(e, n) {
+var t6 = /[\u1680\u2000-\u200a\u202f\u205f\u3000\ufeff]/, Z1 = /(?:\s|\/\/.*|\/\*[^]*?\*\/)*/g, q6 = Object.prototype, k9 = q6.hasOwnProperty, v9 = q6.toString, p2 = Object.hasOwn || (function(e, n) {
   return k9.call(e, n);
 }), f4 = Array.isArray || (function(e) {
   return v9.call(e) === "[object Array]";
 }), g4 = /* @__PURE__ */ Object.create(null);
-function j2(e) {
+function je(e) {
   return g4[e] || (g4[e] = new RegExp("^(?:" + e.replace(/ /g, "|") + ")$"));
 }
-function M2(e) {
+function Me(e) {
   return e <= 65535 ? String.fromCharCode(e) : (e -= 65536, String.fromCharCode((e >> 10) + 55296, (e & 1023) + 56320));
 }
-var w9 = /(?:[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?:[^\uD800-\uDBFF]|^)[\uDC00-\uDFFF])/, Ce = function(n, t) {
+var w9 = /(?:[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?:[^\uD800-\uDBFF]|^)[\uDC00-\uDFFF])/, C2 = function(n, t) {
   this.line = n, this.column = t;
 };
-Ce.prototype.offset = function(n) {
-  return new Ce(this.line, this.column + n);
+C2.prototype.offset = function(n) {
+  return new C2(this.line, this.column + n);
 };
 var v5 = function(n, t, q) {
   this.start = t, this.end = q, n.sourceFile !== null && (this.source = n.sourceFile);
@@ -4542,7 +4552,7 @@ function l6(e, n) {
   for (var t = 1, q = 0; ; ) {
     var l = n6(e, q, n);
     if (l < 0)
-      return new Ce(t, n - q);
+      return new C2(t, n - q);
     ++t, q = l;
   }
 }
@@ -4649,7 +4659,7 @@ var c3 = {
 function y9(e) {
   var n = {};
   for (var t in c3)
-    n[t] = e && pe(e, t) ? e[t] : c3[t];
+    n[t] = e && p2(e, t) ? e[t] : c3[t];
   if (n.ecmaVersion === "latest" ? n.ecmaVersion = 1e8 : n.ecmaVersion == null ? (!x4 && typeof console == "object" && console.warn && (x4 = !0, console.warn(`Since Acorn 8.0.0, options.ecmaVersion is required.
 Defaulting to 2020, but this will stop working in the future.`)), n.ecmaVersion = 11) : n.ecmaVersion >= 2015 && (n.ecmaVersion -= 2009), n.allowReserved == null && (n.allowReserved = n.ecmaVersion < 5), (!e || e.allowHashBang == null) && (n.allowHashBang = n.ecmaVersion >= 14), f4(n.onToken)) {
     var q = n.onToken;
@@ -4672,72 +4682,72 @@ function S9(e, n) {
     e.locations && (s.loc = new v5(this, r, o)), e.ranges && (s.range = [l, i]), n.push(s);
   };
 }
-var le = 1, se = 2, E3 = 4, i6 = 8, D3 = 16, r6 = 32, w5 = 64, a6 = 128, oe = 256, Ie = 512, s6 = 1024, y5 = le | se | oe;
+var l2 = 1, s2 = 2, E3 = 4, i6 = 8, D3 = 16, r6 = 32, w5 = 64, a6 = 128, o2 = 256, I2 = 512, s6 = 1024, y5 = l2 | s2 | o2;
 function z3(e, n) {
-  return se | (e ? E3 : 0) | (n ? i6 : 0);
+  return s2 | (e ? E3 : 0) | (n ? i6 : 0);
 }
-var u5 = 0, C3 = 1, T2 = 2, o6 = 3, m6 = 4, u6 = 5, U1 = function(n, t, q) {
-  this.options = n = y9(n), this.sourceFile = n.sourceFile, this.keywords = j2(g9[n.ecmaVersion >= 6 ? 6 : n.sourceType === "module" ? "5module" : 5]);
+var u5 = 0, C3 = 1, Te = 2, o6 = 3, m6 = 4, u6 = 5, U1 = function(n, t, q) {
+  this.options = n = y9(n), this.sourceFile = n.sourceFile, this.keywords = je(g9[n.ecmaVersion >= 6 ? 6 : n.sourceType === "module" ? "5module" : 5]);
   var l = "";
-  n.allowReserved !== !0 && (l = Z5[n.ecmaVersion >= 6 ? 6 : n.ecmaVersion === 5 ? 5 : 3], n.sourceType === "module" && (l += " await")), this.reservedWords = j2(l);
+  n.allowReserved !== !0 && (l = Z5[n.ecmaVersion >= 6 ? 6 : n.ecmaVersion === 5 ? 5 : 3], n.sourceType === "module" && (l += " await")), this.reservedWords = je(l);
   var i = (l ? l + " " : "") + Z5.strict;
-  this.reservedWordsStrict = j2(i), this.reservedWordsStrictBind = j2(i + " " + Z5.strictBind), this.input = String(t), this.containsEsc = !1, q ? (this.pos = q, this.lineStart = this.input.lastIndexOf(`
-`, q - 1) + 1, this.curLine = this.input.slice(0, this.lineStart).split(l2).length) : (this.pos = this.lineStart = 0, this.curLine = 1), this.type = g.eof, this.value = null, this.start = this.end = this.pos, this.startLoc = this.endLoc = this.curPosition(), this.lastTokEndLoc = this.lastTokStartLoc = null, this.lastTokStart = this.lastTokEnd = this.pos, this.context = this.initialContext(), this.exprAllowed = !0, this.inModule = n.sourceType === "module", this.strict = this.inModule || n.strict === !0 || this.strictDirective(this.pos), this.potentialArrowAt = -1, this.potentialArrowInForAwait = !1, this.yieldPos = this.awaitPos = this.awaitIdentPos = 0, this.labels = [], this.undefinedExports = /* @__PURE__ */ Object.create(null), this.pos === 0 && n.allowHashBang && this.input.slice(0, 2) === "#!" && this.skipLineComment(2), this.scopeStack = [], this.enterScope(
-    this.options.sourceType === "commonjs" ? se : le
+  this.reservedWordsStrict = je(i), this.reservedWordsStrictBind = je(i + " " + Z5.strictBind), this.input = String(t), this.containsEsc = !1, q ? (this.pos = q, this.lineStart = this.input.lastIndexOf(`
+`, q - 1) + 1, this.curLine = this.input.slice(0, this.lineStart).split(le).length) : (this.pos = this.lineStart = 0, this.curLine = 1), this.type = g.eof, this.value = null, this.start = this.end = this.pos, this.startLoc = this.endLoc = this.curPosition(), this.lastTokEndLoc = this.lastTokStartLoc = null, this.lastTokStart = this.lastTokEnd = this.pos, this.context = this.initialContext(), this.exprAllowed = !0, this.inModule = n.sourceType === "module", this.strict = this.inModule || n.strict === !0 || this.strictDirective(this.pos), this.potentialArrowAt = -1, this.potentialArrowInForAwait = !1, this.yieldPos = this.awaitPos = this.awaitIdentPos = 0, this.labels = [], this.undefinedExports = /* @__PURE__ */ Object.create(null), this.pos === 0 && n.allowHashBang && this.input.slice(0, 2) === "#!" && this.skipLineComment(2), this.scopeStack = [], this.enterScope(
+    this.options.sourceType === "commonjs" ? s2 : l2
   ), this.regexpState = null, this.privateNameStack = [];
-}, g2 = { inFunction: { configurable: !0 }, inGenerator: { configurable: !0 }, inAsync: { configurable: !0 }, canAwait: { configurable: !0 }, allowReturn: { configurable: !0 }, allowSuper: { configurable: !0 }, allowDirectSuper: { configurable: !0 }, treatFunctionsAsVar: { configurable: !0 }, allowNewDotTarget: { configurable: !0 }, allowUsing: { configurable: !0 }, inClassStaticBlock: { configurable: !0 } };
+}, ge = { inFunction: { configurable: !0 }, inGenerator: { configurable: !0 }, inAsync: { configurable: !0 }, canAwait: { configurable: !0 }, allowReturn: { configurable: !0 }, allowSuper: { configurable: !0 }, allowDirectSuper: { configurable: !0 }, treatFunctionsAsVar: { configurable: !0 }, allowNewDotTarget: { configurable: !0 }, allowUsing: { configurable: !0 }, inClassStaticBlock: { configurable: !0 } };
 U1.prototype.parse = function() {
   var n = this, t = this.options.program || this.startNode();
   return this.nextToken(), this.catchStackOverflow(function() {
     return n.parseTopLevel(t);
   });
 };
-g2.inFunction.get = function() {
-  return (this.currentVarScope().flags & se) > 0;
+ge.inFunction.get = function() {
+  return (this.currentVarScope().flags & s2) > 0;
 };
-g2.inGenerator.get = function() {
+ge.inGenerator.get = function() {
   return (this.currentVarScope().flags & i6) > 0;
 };
-g2.inAsync.get = function() {
+ge.inAsync.get = function() {
   return (this.currentVarScope().flags & E3) > 0;
 };
-g2.canAwait.get = function() {
+ge.canAwait.get = function() {
   for (var e = this.scopeStack.length - 1; e >= 0; e--) {
     var n = this.scopeStack[e], t = n.flags;
-    if (t & (oe | Ie))
+    if (t & (o2 | I2))
       return !1;
-    if (t & se)
+    if (t & s2)
       return (t & E3) > 0;
   }
   return this.inModule && this.options.ecmaVersion >= 13 || this.options.allowAwaitOutsideFunction;
 };
-g2.allowReturn.get = function() {
-  return !!(this.inFunction || this.options.allowReturnOutsideFunction && this.currentVarScope().flags & le);
+ge.allowReturn.get = function() {
+  return !!(this.inFunction || this.options.allowReturnOutsideFunction && this.currentVarScope().flags & l2);
 };
-g2.allowSuper.get = function() {
+ge.allowSuper.get = function() {
   var e = this.currentThisScope(), n = e.flags;
   return (n & w5) > 0 || this.options.allowSuperOutsideMethod;
 };
-g2.allowDirectSuper.get = function() {
+ge.allowDirectSuper.get = function() {
   return (this.currentThisScope().flags & a6) > 0;
 };
-g2.treatFunctionsAsVar.get = function() {
+ge.treatFunctionsAsVar.get = function() {
   return this.treatFunctionsAsVarInScope(this.currentScope());
 };
-g2.allowNewDotTarget.get = function() {
+ge.allowNewDotTarget.get = function() {
   for (var e = this.scopeStack.length - 1; e >= 0; e--) {
     var n = this.scopeStack[e], t = n.flags;
-    if (t & (oe | Ie) || t & se && !(t & D3))
+    if (t & (o2 | I2) || t & s2 && !(t & D3))
       return !0;
   }
   return !1;
 };
-g2.allowUsing.get = function() {
+ge.allowUsing.get = function() {
   var e = this.currentScope(), n = e.flags;
-  return !(n & s6 || !this.inModule && n & le);
+  return !(n & s6 || !this.inModule && n & l2);
 };
-g2.inClassStaticBlock.get = function() {
-  return (this.currentVarScope().flags & oe) > 0;
+ge.inClassStaticBlock.get = function() {
+  return (this.currentVarScope().flags & o2) > 0;
 };
 U1.extend = function() {
   for (var n = [], t = arguments.length; t--; ) n[t] = arguments[t];
@@ -4755,7 +4765,7 @@ U1.parseExpressionAt = function(n, t, q) {
 U1.tokenizer = function(n, t) {
   return new this(t, n);
 };
-Object.defineProperties(U1.prototype, g2);
+Object.defineProperties(U1.prototype, ge);
 var J1 = U1.prototype, A9 = /^(?:'((?:\\[^]|[^'\\])*?)'|"((?:\\[^]|[^"\\])*?)")/;
 J1.strictDirective = function(e) {
   if (this.options.ecmaVersion < 5)
@@ -4768,7 +4778,7 @@ J1.strictDirective = function(e) {
     if ((n[1] || n[2]) === "use strict") {
       Z1.lastIndex = e + n[0].length;
       var t = Z1.exec(this.input), q = t.index + t[0].length, l = this.input.charAt(q);
-      return l === ";" || l === "}" || l2.test(t[0]) && !(/[(`.[+\-/*%<>=,?^&]/.test(l) || l === "!" && this.input.charAt(q + 1) === "=");
+      return l === ";" || l === "}" || le.test(t[0]) && !(/[(`.[+\-/*%<>=,?^&]/.test(l) || l === "!" && this.input.charAt(q + 1) === "=");
     }
     e += n[0].length, Z1.lastIndex = e, e += Z1.exec(this.input)[0].length, this.input[e] === ";" && e++;
   }
@@ -4796,7 +4806,7 @@ J1.expectContextual = function(e) {
   this.eatContextual(e) || this.unexpected();
 };
 J1.canInsertSemicolon = function() {
-  return this.type === g.eof || this.type === g.braceR || l2.test(this.input.slice(this.lastTokEnd, this.start));
+  return this.type === g.eof || this.type === g.braceR || le.test(this.input.slice(this.lastTokEnd, this.start));
 };
 J1.insertSemicolon = function() {
   if (this.canInsertSemicolon())
@@ -4865,11 +4875,11 @@ r1.isLet = function(e) {
     return !1;
   if (q === 123)
     return !0;
-  if (D2(q)) {
+  if (De(q)) {
     var l = t;
     do
       t += q <= 65535 ? 1 : 2;
-    while (G2(q = this.fullCharCodeAt(t)));
+    while (Ge(q = this.fullCharCodeAt(t)));
     if (q === 92)
       return !0;
     var i = this.input.slice(l, t);
@@ -4883,31 +4893,31 @@ r1.isAsyncFunction = function() {
     return !1;
   Z1.lastIndex = this.pos;
   var e = Z1.exec(this.input), n = this.pos + e[0].length, t;
-  return !l2.test(this.input.slice(this.pos, n)) && this.input.slice(n, n + 8) === "function" && (n + 8 === this.input.length || !(G2(t = this.fullCharCodeAt(n + 8)) || t === 92));
+  return !le.test(this.input.slice(this.pos, n)) && this.input.slice(n, n + 8) === "function" && (n + 8 === this.input.length || !(Ge(t = this.fullCharCodeAt(n + 8)) || t === 92));
 };
 r1.isUsingKeyword = function(e, n) {
   if (this.options.ecmaVersion < 17 || !this.isContextual(e ? "await" : "using"))
     return !1;
   Z1.lastIndex = this.pos;
   var t = Z1.exec(this.input), q = this.pos + t[0].length;
-  if (l2.test(this.input.slice(this.pos, q)))
+  if (le.test(this.input.slice(this.pos, q)))
     return !1;
   if (e) {
     var l = q + 5, i;
-    if (this.input.slice(q, l) !== "using" || l === this.input.length || G2(i = this.fullCharCodeAt(l)) || i === 92)
+    if (this.input.slice(q, l) !== "using" || l === this.input.length || Ge(i = this.fullCharCodeAt(l)) || i === 92)
       return !1;
     Z1.lastIndex = l;
     var r = Z1.exec(this.input);
-    if (q = l + r[0].length, r && l2.test(this.input.slice(l, q)))
+    if (q = l + r[0].length, r && le.test(this.input.slice(l, q)))
       return !1;
   }
   var o = this.fullCharCodeAt(q);
-  if (!D2(o) && o !== 92)
+  if (!De(o) && o !== 92)
     return !1;
   var s = q;
   do
     q += o <= 65535 ? 1 : 2;
-  while (G2(o = this.fullCharCodeAt(q)));
+  while (Ge(o = this.fullCharCodeAt(q)));
   if (o === 92)
     return !0;
   var m = this.input.slice(s, q);
@@ -5027,7 +5037,7 @@ r1.parseForAfterInit = function(e, n, t) {
   return (this.type === g._in || this.options.ecmaVersion >= 6 && this.isContextual("of")) && n.declarations.length === 1 ? (this.type === g._in ? ((n.kind === "using" || n.kind === "await using") && !n.declarations[0].init && this.raise(this.start, "Using declaration is not allowed in for-in loops"), this.options.ecmaVersion >= 9 && t > -1 && this.unexpected(t)) : this.options.ecmaVersion >= 9 && (e.await = t > -1), this.parseForIn(e, n)) : (t > -1 && this.unexpected(t), this.parseFor(e, n));
 };
 r1.parseFunctionStatement = function(e, n, t) {
-  return this.next(), this.parseFunction(e, Ae | (t ? 0 : d3), !1, n);
+  return this.next(), this.parseFunction(e, A2 | (t ? 0 : d3), !1, n);
 };
 r1.parseIfStatement = function(e) {
   return this.next(), e.test = this.parseParenExpression(), e.consequent = this.parseStatement("if"), e.alternate = this.eat(g._else) ? this.parseStatement("if") : null, this.finishNode(e, "IfStatement");
@@ -5046,12 +5056,12 @@ r1.parseSwitchStatement = function(e) {
   return this.exitScope(), n && this.finishNode(n, "SwitchCase"), this.next(), this.labels.pop(), this.finishNode(e, "SwitchStatement");
 };
 r1.parseThrowStatement = function(e) {
-  return this.next(), l2.test(this.input.slice(this.lastTokEnd, this.start)) && this.raise(this.lastTokEnd, "Illegal newline after throw"), e.argument = this.parseExpression(), this.semicolon(), this.finishNode(e, "ThrowStatement");
+  return this.next(), le.test(this.input.slice(this.lastTokEnd, this.start)) && this.raise(this.lastTokEnd, "Illegal newline after throw"), e.argument = this.parseExpression(), this.semicolon(), this.finishNode(e, "ThrowStatement");
 };
 var D9 = [];
 r1.parseCatchClauseParam = function() {
   var e = this.parseBindingAtom(), n = e.type === "Identifier";
-  return this.enterScope(n ? r6 : 0), this.checkLValPattern(e, n ? m6 : T2), this.expect(g.parenR), e;
+  return this.enterScope(n ? r6 : 0), this.checkLValPattern(e, n ? m6 : Te), this.expect(g.parenR), e;
 };
 r1.parseTryStatement = function(e) {
   if (this.next(), e.block = this.parseBlock(), e.handler = null, this.type === g._catch) {
@@ -5115,13 +5125,13 @@ r1.parseVar = function(e, n, t, q) {
   return e;
 };
 r1.parseVarId = function(e, n) {
-  e.id = n === "using" || n === "await using" ? this.parseIdent() : this.parseBindingAtom(), this.checkLValPattern(e.id, n === "var" ? C3 : T2, !1);
+  e.id = n === "using" || n === "await using" ? this.parseIdent() : this.parseBindingAtom(), this.checkLValPattern(e.id, n === "var" ? C3 : Te, !1);
 };
-var Ae = 1, d3 = 2, h6 = 4;
+var A2 = 1, d3 = 2, h6 = 4;
 r1.parseFunction = function(e, n, t, q, l) {
-  this.initFunction(e), (this.options.ecmaVersion >= 9 || this.options.ecmaVersion >= 6 && !q) && (this.type === g.star && n & d3 && this.unexpected(), e.generator = this.eat(g.star)), this.options.ecmaVersion >= 8 && (e.async = !!q), n & Ae && (e.id = n & h6 && this.type !== g.name ? null : this.parseIdent(), e.id && !(n & d3) && this.checkLValSimple(e.id, this.strict || e.generator || e.async ? this.treatFunctionsAsVar ? C3 : T2 : o6));
+  this.initFunction(e), (this.options.ecmaVersion >= 9 || this.options.ecmaVersion >= 6 && !q) && (this.type === g.star && n & d3 && this.unexpected(), e.generator = this.eat(g.star)), this.options.ecmaVersion >= 8 && (e.async = !!q), n & A2 && (e.id = n & h6 && this.type !== g.name ? null : this.parseIdent(), e.id && !(n & d3) && this.checkLValSimple(e.id, this.strict || e.generator || e.async ? this.treatFunctionsAsVar ? C3 : Te : o6));
   var i = this.yieldPos, r = this.awaitPos, o = this.awaitIdentPos;
-  return this.yieldPos = 0, this.awaitPos = 0, this.awaitIdentPos = 0, this.enterScope(z3(e.async, e.generator)), n & Ae || (e.id = this.type === g.name ? this.parseIdent() : null), this.parseFunctionParams(e), this.parseFunctionBody(e, t, !1, l), this.yieldPos = i, this.awaitPos = r, this.awaitIdentPos = o, this.finishNode(e, n & Ae ? "FunctionDeclaration" : "FunctionExpression");
+  return this.yieldPos = 0, this.awaitPos = 0, this.awaitIdentPos = 0, this.enterScope(z3(e.async, e.generator)), n & A2 || (e.id = this.type === g.name ? this.parseIdent() : null), this.parseFunctionParams(e), this.parseFunctionBody(e, t, !1, l), this.yieldPos = i, this.awaitPos = r, this.awaitIdentPos = o, this.finishNode(e, n & A2 ? "FunctionDeclaration" : "FunctionExpression");
 };
 r1.parseFunctionParams = function(e) {
   this.expect(g.parenL), e.params = this.parseBindingList(g.parenR, !1, this.options.ecmaVersion >= 8), this.checkYieldAwaitInDefaultParams();
@@ -5170,19 +5180,19 @@ r1.parseClassMethod = function(e, n, t, q) {
   return e.kind === "get" && i.params.length !== 0 && this.raiseRecoverable(i.start, "getter should have no params"), e.kind === "set" && i.params.length !== 1 && this.raiseRecoverable(i.start, "setter should have exactly one param"), e.kind === "set" && i.params[0].type === "RestElement" && this.raiseRecoverable(i.params[0].start, "Setter cannot use rest params"), this.finishNode(e, "MethodDefinition");
 };
 r1.parseClassField = function(e) {
-  return h5(e, "constructor") ? this.raise(e.key.start, "Classes can't have a field named 'constructor'") : e.static && h5(e, "prototype") && this.raise(e.key.start, "Classes can't have a static field named 'prototype'"), this.eat(g.eq) ? (this.enterScope(Ie | w5), e.value = this.parseMaybeAssign(), this.exitScope()) : e.value = null, this.semicolon(), this.finishNode(e, "PropertyDefinition");
+  return h5(e, "constructor") ? this.raise(e.key.start, "Classes can't have a field named 'constructor'") : e.static && h5(e, "prototype") && this.raise(e.key.start, "Classes can't have a static field named 'prototype'"), this.eat(g.eq) ? (this.enterScope(I2 | w5), e.value = this.parseMaybeAssign(), this.exitScope()) : e.value = null, this.semicolon(), this.finishNode(e, "PropertyDefinition");
 };
 r1.parseClassStaticBlock = function(e) {
   e.body = [];
   var n = this.labels;
-  for (this.labels = [], this.enterScope(oe | w5); this.type !== g.braceR; ) {
+  for (this.labels = [], this.enterScope(o2 | w5); this.type !== g.braceR; ) {
     var t = this.parseStatement(null);
     e.body.push(t);
   }
   return this.next(), this.exitScope(), this.labels = n, this.finishNode(e, "StaticBlock");
 };
 r1.parseClassId = function(e, n) {
-  this.type === g.name ? (e.id = this.parseIdent(), n && this.checkLValSimple(e.id, T2, !1)) : (n === !0 && this.unexpected(), e.id = null);
+  this.type === g.name ? (e.id = this.parseIdent(), n && this.checkLValSimple(e.id, Te, !1)) : (n === !0 && this.unexpected(), e.id = null);
 };
 r1.parseClassSuper = function(e) {
   e.superClass = this.eat(g._extends) ? this.parseExprSubscripts(null, !1) : null;
@@ -5196,7 +5206,7 @@ r1.exitClassBody = function() {
   if (this.options.checkPrivateFields)
     for (var q = this.privateNameStack.length, l = q === 0 ? null : this.privateNameStack[q - 1], i = 0; i < t.length; ++i) {
       var r = t[i];
-      pe(n, r.name) || (l ? l.used.push(r) : this.raiseRecoverable(r.start, "Private field '#" + r.name + "' must be declared in an enclosing class"));
+      p2(n, r.name) || (l ? l.used.push(r) : this.raiseRecoverable(r.start, "Private field '#" + r.name + "' must be declared in an enclosing class"));
     }
 };
 function z9(e, n) {
@@ -5238,7 +5248,7 @@ r1.parseExportDefaultDeclaration = function() {
   var e;
   if (this.type === g._function || (e = this.isAsyncFunction())) {
     var n = this.startNode();
-    return this.next(), e && this.next(), this.parseFunction(n, Ae | h6, !1, e);
+    return this.next(), e && this.next(), this.parseFunction(n, A2 | h6, !1, e);
   } else if (this.type === g._class) {
     var t = this.startNode();
     return this.parseClass(t, "nullableID");
@@ -5248,7 +5258,7 @@ r1.parseExportDefaultDeclaration = function() {
   }
 };
 r1.checkExport = function(e, n, t) {
-  e && (typeof n != "string" && (n = n.type === "Identifier" ? n.name : n.value), pe(e, n) && this.raiseRecoverable(t, "Duplicate export '" + n + "'"), e[n] = !0);
+  e && (typeof n != "string" && (n = n.type === "Identifier" ? n.name : n.value), p2(e, n) && this.raiseRecoverable(t, "Duplicate export '" + n + "'"), e[n] = !0);
 };
 r1.checkPatternExport = function(e, n) {
   var t = n.type;
@@ -5300,15 +5310,15 @@ r1.parseImport = function(e) {
 };
 r1.parseImportSpecifier = function() {
   var e = this.startNode();
-  return e.imported = this.parseModuleExportName(), this.eatContextual("as") ? e.local = this.parseIdent() : (this.checkUnreserved(e.imported), e.local = e.imported), this.checkLValSimple(e.local, T2), this.finishNode(e, "ImportSpecifier");
+  return e.imported = this.parseModuleExportName(), this.eatContextual("as") ? e.local = this.parseIdent() : (this.checkUnreserved(e.imported), e.local = e.imported), this.checkLValSimple(e.local, Te), this.finishNode(e, "ImportSpecifier");
 };
 r1.parseImportDefaultSpecifier = function() {
   var e = this.startNode();
-  return e.local = this.parseIdent(), this.checkLValSimple(e.local, T2), this.finishNode(e, "ImportDefaultSpecifier");
+  return e.local = this.parseIdent(), this.checkLValSimple(e.local, Te), this.finishNode(e, "ImportDefaultSpecifier");
 };
 r1.parseImportNamespaceSpecifier = function() {
   var e = this.startNode();
-  return this.next(), this.expectContextual("as"), e.local = this.parseIdent(), this.checkLValSimple(e.local, T2), this.finishNode(e, "ImportNamespaceSpecifier");
+  return this.next(), this.expectContextual("as"), e.local = this.parseIdent(), this.checkLValSimple(e.local, Te), this.finishNode(e, "ImportNamespaceSpecifier");
 };
 r1.parseImportSpecifiers = function() {
   var e = [], n = !0;
@@ -5336,7 +5346,7 @@ r1.parseWithClause = function() {
     else if (this.expect(g.comma), this.afterTrailingComma(g.braceR))
       break;
     var q = this.parseImportAttribute(), l = q.key.type === "Identifier" ? q.key.name : q.key.value;
-    pe(n, l) && this.raiseRecoverable(q.key.start, "Duplicate attribute key '" + l + "'"), n[l] = !0, e.push(q);
+    p2(n, l) && this.raiseRecoverable(q.key.start, "Duplicate attribute key '" + l + "'"), n[l] = !0, e.push(q);
   }
   return e;
 };
@@ -5359,8 +5369,8 @@ r1.isDirectiveCandidate = function(e) {
   return this.options.ecmaVersion >= 5 && e.type === "ExpressionStatement" && e.expression.type === "Literal" && typeof e.expression.value == "string" && // Reject parenthesized strings.
   (this.input[e.start] === '"' || this.input[e.start] === "'");
 };
-var x2 = U1.prototype;
-x2.toAssignable = function(e, n, t) {
+var xe = U1.prototype;
+xe.toAssignable = function(e, n, t) {
   if (this.options.ecmaVersion >= 6 && e)
     switch (e.type) {
       case "Identifier":
@@ -5405,7 +5415,7 @@ x2.toAssignable = function(e, n, t) {
   else t && this.checkPatternErrors(t, !0);
   return e;
 };
-x2.toAssignableList = function(e, n) {
+xe.toAssignableList = function(e, n) {
   for (var t = e.length, q = 0; q < t; q++) {
     var l = e[q];
     l && this.toAssignable(l, n);
@@ -5416,15 +5426,15 @@ x2.toAssignableList = function(e, n) {
   }
   return e;
 };
-x2.parseSpread = function(e) {
+xe.parseSpread = function(e) {
   var n = this.startNode();
   return this.next(), n.argument = this.parseMaybeAssign(!1, e), this.finishNode(n, "SpreadElement");
 };
-x2.parseRestBinding = function() {
+xe.parseRestBinding = function() {
   var e = this.startNode();
   return this.next(), this.options.ecmaVersion === 6 && this.type !== g.name && this.unexpected(), e.argument = this.parseBindingAtom(), this.finishNode(e, "RestElement");
 };
-x2.parseBindingAtom = function() {
+xe.parseBindingAtom = function() {
   if (this.options.ecmaVersion >= 6)
     switch (this.type) {
       case g.bracketL:
@@ -5435,7 +5445,7 @@ x2.parseBindingAtom = function() {
     }
   return this.parseIdent();
 };
-x2.parseBindingList = function(e, n, t, q) {
+xe.parseBindingList = function(e, n, t, q) {
   for (var l = [], i = !0; !this.eat(e); )
     if (i ? i = !1 : this.expect(g.comma), n && this.type === g.comma)
       l.push(null);
@@ -5451,25 +5461,25 @@ x2.parseBindingList = function(e, n, t, q) {
     }
   return l;
 };
-x2.parseAssignableListItem = function(e) {
+xe.parseAssignableListItem = function(e) {
   var n = this.parseMaybeDefault(this.start, this.startLoc);
   return this.parseBindingListItem(n), n;
 };
-x2.parseBindingListItem = function(e) {
+xe.parseBindingListItem = function(e) {
   return e;
 };
-x2.parseMaybeDefault = function(e, n, t) {
+xe.parseMaybeDefault = function(e, n, t) {
   if (t = t || this.parseBindingAtom(), this.options.ecmaVersion < 6 || !this.eat(g.eq))
     return t;
   var q = this.startNodeAt(e, n);
   return q.left = t, q.right = this.parseMaybeAssign(), this.finishNode(q, "AssignmentPattern");
 };
-x2.checkLValSimple = function(e, n, t) {
+xe.checkLValSimple = function(e, n, t) {
   n === void 0 && (n = u5);
   var q = n !== u5;
   switch (e.type) {
     case "Identifier":
-      this.strict && this.reservedWordsStrictBind.test(e.name) && this.raiseRecoverable(e.start, (q ? "Binding " : "Assigning to ") + e.name + " in strict mode"), q && (n === T2 && e.name === "let" && this.raiseRecoverable(e.start, "let is disallowed as a lexically bound name"), t && (pe(t, e.name) && this.raiseRecoverable(e.start, "Argument name clash"), t[e.name] = !0), n !== u6 && this.declareName(e.name, n, e.start));
+      this.strict && this.reservedWordsStrictBind.test(e.name) && this.raiseRecoverable(e.start, (q ? "Binding " : "Assigning to ") + e.name + " in strict mode"), q && (n === Te && e.name === "let" && this.raiseRecoverable(e.start, "let is disallowed as a lexically bound name"), t && (p2(t, e.name) && this.raiseRecoverable(e.start, "Argument name clash"), t[e.name] = !0), n !== u6 && this.declareName(e.name, n, e.start));
       break;
     case "ChainExpression":
       this.raiseRecoverable(e.start, "Optional chaining cannot appear in left-hand side");
@@ -5483,7 +5493,7 @@ x2.checkLValSimple = function(e, n, t) {
       this.raise(e.start, (q ? "Binding" : "Assigning to") + " rvalue");
   }
 };
-x2.checkLValPattern = function(e, n, t) {
+xe.checkLValPattern = function(e, n, t) {
   switch (n === void 0 && (n = u5), e.type) {
     case "ObjectPattern":
       for (var q = 0, l = e.properties; q < l.length; q += 1) {
@@ -5501,7 +5511,7 @@ x2.checkLValPattern = function(e, n, t) {
       this.checkLValSimple(e, n, t);
   }
 };
-x2.checkLValInnerPattern = function(e, n, t) {
+xe.checkLValInnerPattern = function(e, n, t) {
   switch (n === void 0 && (n = u5), e.type) {
     case "Property":
       this.checkLValInnerPattern(e.value, n, t);
@@ -5516,33 +5526,33 @@ x2.checkLValInnerPattern = function(e, n, t) {
       this.checkLValPattern(e, n, t);
   }
 };
-var k2 = function(n, t, q, l, i) {
+var ke = function(n, t, q, l, i) {
   this.token = n, this.isExpr = !!t, this.preserveSpace = !!q, this.override = l, this.generator = !!i;
-}, F1 = {
-  b_stat: new k2("{", !1),
-  b_expr: new k2("{", !0),
-  b_tmpl: new k2("${", !1),
-  p_stat: new k2("(", !1),
-  p_expr: new k2("(", !0),
-  q_tmpl: new k2("`", !0, !0, function(e) {
+}, K1 = {
+  b_stat: new ke("{", !1),
+  b_expr: new ke("{", !0),
+  b_tmpl: new ke("${", !1),
+  p_stat: new ke("(", !1),
+  p_expr: new ke("(", !0),
+  q_tmpl: new ke("`", !0, !0, function(e) {
     return e.tryReadTemplateToken();
   }),
-  f_stat: new k2("function", !1),
-  f_expr: new k2("function", !0),
-  f_expr_gen: new k2("function", !0, !1, null, !0),
-  f_gen: new k2("function", !1, !1, null, !0)
-}, fe = U1.prototype;
-fe.initialContext = function() {
-  return [F1.b_stat];
+  f_stat: new ke("function", !1),
+  f_expr: new ke("function", !0),
+  f_expr_gen: new ke("function", !0, !1, null, !0),
+  f_gen: new ke("function", !1, !1, null, !0)
+}, f2 = U1.prototype;
+f2.initialContext = function() {
+  return [K1.b_stat];
 };
-fe.curContext = function() {
+f2.curContext = function() {
   return this.context[this.context.length - 1];
 };
-fe.braceIsBlock = function(e) {
+f2.braceIsBlock = function(e) {
   var n = this.curContext();
-  return n === F1.f_expr || n === F1.f_stat ? !0 : e === g.colon && (n === F1.b_stat || n === F1.b_expr) ? !n.isExpr : e === g._return || e === g.name && this.exprAllowed ? l2.test(this.input.slice(this.lastTokEnd, this.start)) : e === g._else || e === g.semi || e === g.eof || e === g.parenR || e === g.arrow ? !0 : e === g.braceL ? n === F1.b_stat : e === g._var || e === g._const || e === g.name ? !1 : !this.exprAllowed;
+  return n === K1.f_expr || n === K1.f_stat ? !0 : e === g.colon && (n === K1.b_stat || n === K1.b_expr) ? !n.isExpr : e === g._return || e === g.name && this.exprAllowed ? le.test(this.input.slice(this.lastTokEnd, this.start)) : e === g._else || e === g.semi || e === g.eof || e === g.parenR || e === g.arrow ? !0 : e === g.braceL ? n === K1.b_stat : e === g._var || e === g._const || e === g.name ? !1 : !this.exprAllowed;
 };
-fe.inGeneratorContext = function() {
+f2.inGeneratorContext = function() {
   for (var e = this.context.length - 1; e >= 1; e--) {
     var n = this.context[e];
     if (n.token === "function")
@@ -5550,11 +5560,11 @@ fe.inGeneratorContext = function() {
   }
   return !1;
 };
-fe.updateContext = function(e) {
+f2.updateContext = function(e) {
   var n, t = this.type;
   t.keyword && e === g.dot ? this.exprAllowed = !1 : (n = t.updateContext) ? n.call(this, e) : this.exprAllowed = t.beforeExpr;
 };
-fe.overrideContext = function(e) {
+f2.overrideContext = function(e) {
   this.curContext() !== e && (this.context[this.context.length - 1] = e);
 };
 g.parenR.updateContext = g.braceR.updateContext = function() {
@@ -5563,33 +5573,33 @@ g.parenR.updateContext = g.braceR.updateContext = function() {
     return;
   }
   var e = this.context.pop();
-  e === F1.b_stat && this.curContext().token === "function" && (e = this.context.pop()), this.exprAllowed = !e.isExpr;
+  e === K1.b_stat && this.curContext().token === "function" && (e = this.context.pop()), this.exprAllowed = !e.isExpr;
 };
 g.braceL.updateContext = function(e) {
-  this.context.push(this.braceIsBlock(e) ? F1.b_stat : F1.b_expr), this.exprAllowed = !0;
+  this.context.push(this.braceIsBlock(e) ? K1.b_stat : K1.b_expr), this.exprAllowed = !0;
 };
 g.dollarBraceL.updateContext = function() {
-  this.context.push(F1.b_tmpl), this.exprAllowed = !0;
+  this.context.push(K1.b_tmpl), this.exprAllowed = !0;
 };
 g.parenL.updateContext = function(e) {
   var n = e === g._if || e === g._for || e === g._with || e === g._while;
-  this.context.push(n ? F1.p_stat : F1.p_expr), this.exprAllowed = !0;
+  this.context.push(n ? K1.p_stat : K1.p_expr), this.exprAllowed = !0;
 };
 g.incDec.updateContext = function() {
 };
 g._function.updateContext = g._class.updateContext = function(e) {
-  e.beforeExpr && e !== g._else && !(e === g.semi && this.curContext() !== F1.p_stat) && !(e === g._return && l2.test(this.input.slice(this.lastTokEnd, this.start))) && !((e === g.colon || e === g.braceL) && this.curContext() === F1.b_stat) ? this.context.push(F1.f_expr) : this.context.push(F1.f_stat), this.exprAllowed = !1;
+  e.beforeExpr && e !== g._else && !(e === g.semi && this.curContext() !== K1.p_stat) && !(e === g._return && le.test(this.input.slice(this.lastTokEnd, this.start))) && !((e === g.colon || e === g.braceL) && this.curContext() === K1.b_stat) ? this.context.push(K1.f_expr) : this.context.push(K1.f_stat), this.exprAllowed = !1;
 };
 g.colon.updateContext = function() {
   this.curContext().token === "function" && this.context.pop(), this.exprAllowed = !0;
 };
 g.backQuote.updateContext = function() {
-  this.curContext() === F1.q_tmpl ? this.context.pop() : this.context.push(F1.q_tmpl), this.exprAllowed = !1;
+  this.curContext() === K1.q_tmpl ? this.context.pop() : this.context.push(K1.q_tmpl), this.exprAllowed = !1;
 };
 g.star.updateContext = function(e) {
   if (e === g._function) {
     var n = this.context.length - 1;
-    this.context[n] === F1.f_expr ? this.context[n] = F1.f_expr_gen : this.context[n] = F1.f_gen;
+    this.context[n] === K1.f_expr ? this.context[n] = K1.f_expr_gen : this.context[n] = K1.f_gen;
   }
   this.exprAllowed = !0;
 };
@@ -5783,7 +5793,7 @@ f1.parseExprAtom = function(e, n, t) {
     case g.name:
       var i = this.start, r = this.startLoc, o = this.containsEsc, s = this.parseIdent(!1);
       if (this.options.ecmaVersion >= 8 && !o && s.name === "async" && !this.canInsertSemicolon() && this.eat(g._function))
-        return this.overrideContext(F1.f_expr), this.parseFunction(this.startNodeAt(i, r), 0, !1, !0, n);
+        return this.overrideContext(K1.f_expr), this.parseFunction(this.startNodeAt(i, r), 0, !1, !0, n);
       if (l && !this.canInsertSemicolon()) {
         if (this.eat(g.arrow))
           return this.parseArrowExpression(this.startNodeAt(i, r), [s], !1, n);
@@ -5807,7 +5817,7 @@ f1.parseExprAtom = function(e, n, t) {
     case g.bracketL:
       return q = this.startNode(), this.next(), q.elements = this.parseExprList(g.bracketR, !0, !0, e), this.finishNode(q, "ArrayExpression");
     case g.braceL:
-      return this.overrideContext(F1.b_expr), this.parseObj(!1, e);
+      return this.overrideContext(K1.b_expr), this.parseObj(!1, e);
     case g._function:
       return q = this.startNode(), this.next(), this.parseFunction(q, 0);
     case g._class:
@@ -5933,7 +5943,7 @@ f1.parseTemplate = function(e) {
   return this.next(), this.finishNode(t, "TemplateLiteral");
 };
 f1.isAsyncProp = function(e) {
-  return !e.computed && e.key.type === "Identifier" && e.key.name === "async" && (this.type === g.name || this.type === g.num || this.type === g.string || this.type === g.bracketL || this.type.keyword || this.options.ecmaVersion >= 9 && this.type === g.star) && !l2.test(this.input.slice(this.lastTokEnd, this.start));
+  return !e.computed && e.key.type === "Identifier" && e.key.name === "async" && (this.type === g.name || this.type === g.num || this.type === g.string || this.type === g.bracketL || this.type.keyword || this.options.ecmaVersion >= 9 && this.type === g.star) && !le.test(this.input.slice(this.lastTokEnd, this.start));
 };
 f1.parseObj = function(e, n) {
   var t = this.startNode(), q = !0, l = {};
@@ -6063,25 +6073,25 @@ c5.raise = function(e, n) {
 c5.raiseRecoverable = c5.raise;
 c5.curPosition = function() {
   if (this.options.locations)
-    return new Ce(this.curLine, this.pos - this.lineStart);
+    return new C2(this.curLine, this.pos - this.lineStart);
 };
-var W2 = U1.prototype, M9 = function(n) {
+var We = U1.prototype, M9 = function(n) {
   this.flags = n, this.var = [], this.lexical = [], this.functions = [];
 };
-W2.enterScope = function(e) {
+We.enterScope = function(e) {
   this.scopeStack.push(new M9(e));
 };
-W2.exitScope = function() {
+We.exitScope = function() {
   this.scopeStack.pop();
 };
-W2.treatFunctionsAsVarInScope = function(e) {
-  return e.flags & se || !this.inModule && e.flags & le;
+We.treatFunctionsAsVarInScope = function(e) {
+  return e.flags & s2 || !this.inModule && e.flags & l2;
 };
-W2.declareName = function(e, n, t) {
+We.declareName = function(e, n, t) {
   var q = !1;
-  if (n === T2) {
+  if (n === Te) {
     var l = this.currentScope();
-    q = l.lexical.indexOf(e) > -1 || l.functions.indexOf(e) > -1 || l.var.indexOf(e) > -1, l.lexical.push(e), this.inModule && l.flags & le && delete this.undefinedExports[e];
+    q = l.lexical.indexOf(e) > -1 || l.functions.indexOf(e) > -1 || l.var.indexOf(e) > -1, l.lexical.push(e), this.inModule && l.flags & l2 && delete this.undefinedExports[e];
   } else if (n === m6) {
     var i = this.currentScope();
     i.lexical.push(e);
@@ -6095,50 +6105,50 @@ W2.declareName = function(e, n, t) {
         q = !0;
         break;
       }
-      if (s.var.push(e), this.inModule && s.flags & le && delete this.undefinedExports[e], s.flags & y5)
+      if (s.var.push(e), this.inModule && s.flags & l2 && delete this.undefinedExports[e], s.flags & y5)
         break;
     }
   q && this.raiseRecoverable(t, "Identifier '" + e + "' has already been declared");
 };
-W2.checkLocalExport = function(e) {
+We.checkLocalExport = function(e) {
   this.scopeStack[0].lexical.indexOf(e.name) === -1 && this.scopeStack[0].var.indexOf(e.name) === -1 && (this.undefinedExports[e.name] = e);
 };
-W2.currentScope = function() {
+We.currentScope = function() {
   return this.scopeStack[this.scopeStack.length - 1];
 };
-W2.currentVarScope = function() {
+We.currentVarScope = function() {
   for (var e = this.scopeStack.length - 1; ; e--) {
     var n = this.scopeStack[e];
-    if (n.flags & (y5 | Ie | oe))
+    if (n.flags & (y5 | I2 | o2))
       return n;
   }
 };
-W2.currentThisScope = function() {
+We.currentThisScope = function() {
   for (var e = this.scopeStack.length - 1; ; e--) {
     var n = this.scopeStack[e];
-    if (n.flags & (y5 | Ie | oe) && !(n.flags & D3))
+    if (n.flags & (y5 | I2 | o2) && !(n.flags & D3))
       return n;
   }
 };
 var A5 = function(n, t, q) {
   this.type = "", this.start = t, this.end = 0, n.options.locations && (this.loc = new v5(n, q)), n.options.directSourceFile && (this.sourceFile = n.options.directSourceFile), n.options.ranges && (this.range = [t, 0]);
-}, Re = U1.prototype;
-Re.startNode = function() {
+}, R2 = U1.prototype;
+R2.startNode = function() {
   return new A5(this, this.start, this.startLoc);
 };
-Re.startNodeAt = function(e, n) {
+R2.startNodeAt = function(e, n) {
   return new A5(this, e, n);
 };
 function d6(e, n, t, q) {
   return e.type = n, e.end = t, this.options.locations && (e.loc.end = q), this.options.ranges && (e.range[1] = t), e;
 }
-Re.finishNode = function(e, n) {
+R2.finishNode = function(e, n) {
   return d6.call(this, e, n, this.lastTokEnd, this.lastTokEndLoc);
 };
-Re.finishNodeAt = function(e, n, t, q) {
+R2.finishNodeAt = function(e, n, t, q) {
   return d6.call(this, e, n, t, q);
 };
-Re.copyNode = function(e) {
+R2.copyNode = function(e) {
   var n = new A5(this, e.start, this.startLoc);
   for (var t in e)
     n[t] = e[t];
@@ -6158,28 +6168,28 @@ var P9 = "Berf Beria_Erfe Gara Garay Gukh Gurung_Khema Hrkt Katakana_Or_Hiragana
   12: "",
   13: "",
   14: I9
-}, b4 = "Cased_Letter LC Close_Punctuation Pe Connector_Punctuation Pc Control Cc cntrl Currency_Symbol Sc Dash_Punctuation Pd Decimal_Number Nd digit Enclosing_Mark Me Final_Punctuation Pf Format Cf Initial_Punctuation Pi Letter L Letter_Number Nl Line_Separator Zl Lowercase_Letter Ll Mark M Combining_Mark Math_Symbol Sm Modifier_Letter Lm Modifier_Symbol Sk Nonspacing_Mark Mn Number N Open_Punctuation Ps Other C Other_Letter Lo Other_Number No Other_Punctuation Po Other_Symbol So Paragraph_Separator Zp Private_Use Co Punctuation P punct Separator Z Space_Separator Zs Spacing_Mark Mc Surrogate Cs Symbol S Titlecase_Letter Lt Unassigned Cn Uppercase_Letter Lu", _6 = "Adlam Adlm Ahom Anatolian_Hieroglyphs Hluw Arabic Arab Armenian Armn Avestan Avst Balinese Bali Bamum Bamu Bassa_Vah Bass Batak Batk Bengali Beng Bhaiksuki Bhks Bopomofo Bopo Brahmi Brah Braille Brai Buginese Bugi Buhid Buhd Canadian_Aboriginal Cans Carian Cari Caucasian_Albanian Aghb Chakma Cakm Cham Cham Cherokee Cher Common Zyyy Coptic Copt Qaac Cuneiform Xsux Cypriot Cprt Cyrillic Cyrl Deseret Dsrt Devanagari Deva Duployan Dupl Egyptian_Hieroglyphs Egyp Elbasan Elba Ethiopic Ethi Georgian Geor Glagolitic Glag Gothic Goth Grantha Gran Greek Grek Gujarati Gujr Gurmukhi Guru Han Hani Hangul Hang Hanunoo Hano Hatran Hatr Hebrew Hebr Hiragana Hira Imperial_Aramaic Armi Inherited Zinh Qaai Inscriptional_Pahlavi Phli Inscriptional_Parthian Prti Javanese Java Kaithi Kthi Kannada Knda Katakana Kana Kayah_Li Kali Kharoshthi Khar Khmer Khmr Khojki Khoj Khudawadi Sind Lao Laoo Latin Latn Lepcha Lepc Limbu Limb Linear_A Lina Linear_B Linb Lisu Lisu Lycian Lyci Lydian Lydi Mahajani Mahj Malayalam Mlym Mandaic Mand Manichaean Mani Marchen Marc Masaram_Gondi Gonm Meetei_Mayek Mtei Mende_Kikakui Mend Meroitic_Cursive Merc Meroitic_Hieroglyphs Mero Miao Plrd Modi Mongolian Mong Mro Mroo Multani Mult Myanmar Mymr Nabataean Nbat New_Tai_Lue Talu Newa Newa Nko Nkoo Nushu Nshu Ogham Ogam Ol_Chiki Olck Old_Hungarian Hung Old_Italic Ital Old_North_Arabian Narb Old_Permic Perm Old_Persian Xpeo Old_South_Arabian Sarb Old_Turkic Orkh Oriya Orya Osage Osge Osmanya Osma Pahawh_Hmong Hmng Palmyrene Palm Pau_Cin_Hau Pauc Phags_Pa Phag Phoenician Phnx Psalter_Pahlavi Phlp Rejang Rjng Runic Runr Samaritan Samr Saurashtra Saur Sharada Shrd Shavian Shaw Siddham Sidd SignWriting Sgnw Sinhala Sinh Sora_Sompeng Sora Soyombo Soyo Sundanese Sund Syloti_Nagri Sylo Syriac Syrc Tagalog Tglg Tagbanwa Tagb Tai_Le Tale Tai_Tham Lana Tai_Viet Tavt Takri Takr Tamil Taml Tangut Tang Telugu Telu Thaana Thaa Thai Thai Tibetan Tibt Tifinagh Tfng Tirhuta Tirh Ugaritic Ugar Vai Vaii Warang_Citi Wara Yi Yiii Zanabazar_Square Zanb", k6 = _6 + " Dogra Dogr Gunjala_Gondi Gong Hanifi_Rohingya Rohg Makasar Maka Medefaidrin Medf Old_Sogdian Sogo Sogdian Sogd", v6 = k6 + " Elymaic Elym Nandinagari Nand Nyiakeng_Puachue_Hmong Hmnp Wancho Wcho", w6 = v6 + " Chorasmian Chrs Diak Dives_Akuru Khitan_Small_Script Kits Yezi Yezidi", y6 = w6 + " Cypro_Minoan Cpmn Old_Uyghur Ougr Tangsa Tnsa Toto Vithkuqi Vith", V9 = y6 + " " + P9, F9 = {
+}, b4 = "Cased_Letter LC Close_Punctuation Pe Connector_Punctuation Pc Control Cc cntrl Currency_Symbol Sc Dash_Punctuation Pd Decimal_Number Nd digit Enclosing_Mark Me Final_Punctuation Pf Format Cf Initial_Punctuation Pi Letter L Letter_Number Nl Line_Separator Zl Lowercase_Letter Ll Mark M Combining_Mark Math_Symbol Sm Modifier_Letter Lm Modifier_Symbol Sk Nonspacing_Mark Mn Number N Open_Punctuation Ps Other C Other_Letter Lo Other_Number No Other_Punctuation Po Other_Symbol So Paragraph_Separator Zp Private_Use Co Punctuation P punct Separator Z Space_Separator Zs Spacing_Mark Mc Surrogate Cs Symbol S Titlecase_Letter Lt Unassigned Cn Uppercase_Letter Lu", _6 = "Adlam Adlm Ahom Anatolian_Hieroglyphs Hluw Arabic Arab Armenian Armn Avestan Avst Balinese Bali Bamum Bamu Bassa_Vah Bass Batak Batk Bengali Beng Bhaiksuki Bhks Bopomofo Bopo Brahmi Brah Braille Brai Buginese Bugi Buhid Buhd Canadian_Aboriginal Cans Carian Cari Caucasian_Albanian Aghb Chakma Cakm Cham Cham Cherokee Cher Common Zyyy Coptic Copt Qaac Cuneiform Xsux Cypriot Cprt Cyrillic Cyrl Deseret Dsrt Devanagari Deva Duployan Dupl Egyptian_Hieroglyphs Egyp Elbasan Elba Ethiopic Ethi Georgian Geor Glagolitic Glag Gothic Goth Grantha Gran Greek Grek Gujarati Gujr Gurmukhi Guru Han Hani Hangul Hang Hanunoo Hano Hatran Hatr Hebrew Hebr Hiragana Hira Imperial_Aramaic Armi Inherited Zinh Qaai Inscriptional_Pahlavi Phli Inscriptional_Parthian Prti Javanese Java Kaithi Kthi Kannada Knda Katakana Kana Kayah_Li Kali Kharoshthi Khar Khmer Khmr Khojki Khoj Khudawadi Sind Lao Laoo Latin Latn Lepcha Lepc Limbu Limb Linear_A Lina Linear_B Linb Lisu Lisu Lycian Lyci Lydian Lydi Mahajani Mahj Malayalam Mlym Mandaic Mand Manichaean Mani Marchen Marc Masaram_Gondi Gonm Meetei_Mayek Mtei Mende_Kikakui Mend Meroitic_Cursive Merc Meroitic_Hieroglyphs Mero Miao Plrd Modi Mongolian Mong Mro Mroo Multani Mult Myanmar Mymr Nabataean Nbat New_Tai_Lue Talu Newa Newa Nko Nkoo Nushu Nshu Ogham Ogam Ol_Chiki Olck Old_Hungarian Hung Old_Italic Ital Old_North_Arabian Narb Old_Permic Perm Old_Persian Xpeo Old_South_Arabian Sarb Old_Turkic Orkh Oriya Orya Osage Osge Osmanya Osma Pahawh_Hmong Hmng Palmyrene Palm Pau_Cin_Hau Pauc Phags_Pa Phag Phoenician Phnx Psalter_Pahlavi Phlp Rejang Rjng Runic Runr Samaritan Samr Saurashtra Saur Sharada Shrd Shavian Shaw Siddham Sidd SignWriting Sgnw Sinhala Sinh Sora_Sompeng Sora Soyombo Soyo Sundanese Sund Syloti_Nagri Sylo Syriac Syrc Tagalog Tglg Tagbanwa Tagb Tai_Le Tale Tai_Tham Lana Tai_Viet Tavt Takri Takr Tamil Taml Tangut Tang Telugu Telu Thaana Thaa Thai Thai Tibetan Tibt Tifinagh Tfng Tirhuta Tirh Ugaritic Ugar Vai Vaii Warang_Citi Wara Yi Yiii Zanabazar_Square Zanb", k6 = _6 + " Dogra Dogr Gunjala_Gondi Gong Hanifi_Rohingya Rohg Makasar Maka Medefaidrin Medf Old_Sogdian Sogo Sogdian Sogd", v6 = k6 + " Elymaic Elym Nandinagari Nand Nyiakeng_Puachue_Hmong Hmnp Wancho Wcho", w6 = v6 + " Chorasmian Chrs Diak Dives_Akuru Khitan_Small_Script Kits Yezi Yezidi", y6 = w6 + " Cypro_Minoan Cpmn Old_Uyghur Ougr Tangsa Tnsa Toto Vithkuqi Vith", F9 = y6 + " " + P9, K9 = {
   9: _6,
   10: k6,
   11: v6,
   12: w6,
   13: y6,
-  14: V9
+  14: F9
 }, S6 = {};
-function K9(e) {
+function V9(e) {
   var n = S6[e] = {
-    binary: j2(B9[e] + " " + b4),
-    binaryOfStrings: j2(R9[e]),
+    binary: je(B9[e] + " " + b4),
+    binaryOfStrings: je(R9[e]),
     nonBinary: {
-      General_Category: j2(b4),
-      Script: j2(F9[e])
+      General_Category: je(b4),
+      Script: je(K9[e])
     }
   };
   n.nonBinary.Script_Extensions = n.nonBinary.Script, n.nonBinary.gc = n.nonBinary.General_Category, n.nonBinary.sc = n.nonBinary.Script, n.nonBinary.scx = n.nonBinary.Script_Extensions;
 }
 for (var H5 = 0, _4 = [9, 10, 11, 12, 13, 14]; H5 < _4.length; H5 += 1) {
   var N9 = _4[H5];
-  K9(N9);
+  V9(N9);
 }
 var l1 = U1.prototype, d5 = function(n, t) {
   this.parent = n, this.base = t || this;
@@ -6194,17 +6204,17 @@ d5.prototype.separatedFrom = function(n) {
 d5.prototype.sibling = function() {
   return new d5(this.parent, this.base);
 };
-var z2 = function(n) {
+var ze = function(n) {
   this.parser = n, this.validFlags = "gim" + (n.options.ecmaVersion >= 6 ? "uy" : "") + (n.options.ecmaVersion >= 9 ? "s" : "") + (n.options.ecmaVersion >= 13 ? "d" : "") + (n.options.ecmaVersion >= 15 ? "v" : ""), this.unicodeProperties = S6[n.options.ecmaVersion >= 14 ? 14 : n.options.ecmaVersion], this.source = "", this.flags = "", this.start = 0, this.switchU = !1, this.switchV = !1, this.switchN = !1, this.pos = 0, this.lastIntValue = 0, this.lastStringValue = "", this.lastAssertionIsQuantifiable = !1, this.numCapturingParens = 0, this.maxBackReference = 0, this.groupNames = /* @__PURE__ */ Object.create(null), this.backReferenceNames = [], this.branchID = null;
 };
-z2.prototype.reset = function(n, t, q) {
+ze.prototype.reset = function(n, t, q) {
   var l = q.indexOf("v") !== -1, i = q.indexOf("u") !== -1;
   this.start = n | 0, this.source = t + "", this.flags = q, l && this.parser.options.ecmaVersion >= 15 ? (this.switchU = !0, this.switchV = !0, this.switchN = !0) : (this.switchU = i && this.parser.options.ecmaVersion >= 6, this.switchV = !1, this.switchN = i && this.parser.options.ecmaVersion >= 9);
 };
-z2.prototype.raise = function(n) {
+ze.prototype.raise = function(n) {
   this.parser.raiseRecoverable(this.start, "Invalid regular expression: /" + this.source + "/: " + n);
 };
-z2.prototype.at = function(n, t) {
+ze.prototype.at = function(n, t) {
   t === void 0 && (t = !1);
   var q = this.source, l = q.length;
   if (n >= l)
@@ -6215,7 +6225,7 @@ z2.prototype.at = function(n, t) {
   var r = q.charCodeAt(n + 1);
   return r >= 56320 && r <= 57343 ? (i << 10) + r - 56613888 : i;
 };
-z2.prototype.nextIndex = function(n, t) {
+ze.prototype.nextIndex = function(n, t) {
   t === void 0 && (t = !1);
   var q = this.source, l = q.length;
   if (n >= l)
@@ -6223,19 +6233,19 @@ z2.prototype.nextIndex = function(n, t) {
   var i = q.charCodeAt(n), r;
   return !(t || this.switchU) || i <= 55295 || i >= 57344 || n + 1 >= l || (r = q.charCodeAt(n + 1)) < 56320 || r > 57343 ? n + 1 : n + 2;
 };
-z2.prototype.current = function(n) {
+ze.prototype.current = function(n) {
   return n === void 0 && (n = !1), this.at(this.pos, n);
 };
-z2.prototype.lookahead = function(n) {
+ze.prototype.lookahead = function(n) {
   return n === void 0 && (n = !1), this.at(this.nextIndex(this.pos, n), n);
 };
-z2.prototype.advance = function(n) {
+ze.prototype.advance = function(n) {
   n === void 0 && (n = !1), this.pos = this.nextIndex(this.pos, n);
 };
-z2.prototype.eat = function(n, t) {
+ze.prototype.eat = function(n, t) {
   return t === void 0 && (t = !1), this.current(t) === n ? (this.advance(t), !0) : !1;
 };
-z2.prototype.eatChars = function(n, t) {
+ze.prototype.eatChars = function(n, t) {
   t === void 0 && (t = !1);
   for (var q = this.pos, l = 0, i = n; l < i.length; l += 1) {
     var r = i[l], o = this.at(q, t);
@@ -6461,7 +6471,7 @@ l1.regexp_eatCapturingGroup = function(e) {
 };
 l1.regexp_eatModifiers = function(e) {
   for (var n = "", t = 0; (t = e.current()) !== -1 && j9(t); )
-    n += M2(t), e.advance();
+    n += Me(t), e.advance();
   return n;
 };
 function j9(e) {
@@ -6526,8 +6536,8 @@ l1.regexp_eatGroupName = function(e) {
 };
 l1.regexp_eatRegExpIdentifierName = function(e) {
   if (e.lastStringValue = "", this.regexp_eatRegExpIdentifierStart(e)) {
-    for (e.lastStringValue += M2(e.lastIntValue); this.regexp_eatRegExpIdentifierPart(e); )
-      e.lastStringValue += M2(e.lastIntValue);
+    for (e.lastStringValue += Me(e.lastIntValue); this.regexp_eatRegExpIdentifierPart(e); )
+      e.lastStringValue += Me(e.lastIntValue);
     return !0;
   }
   return !1;
@@ -6537,14 +6547,14 @@ l1.regexp_eatRegExpIdentifierStart = function(e) {
   return e.advance(t), q === 92 && this.regexp_eatRegExpUnicodeEscapeSequence(e, t) && (q = e.lastIntValue), L9(q) ? (e.lastIntValue = q, !0) : (e.pos = n, !1);
 };
 function L9(e) {
-  return D2(e, !0) || e === 36 || e === 95;
+  return De(e, !0) || e === 36 || e === 95;
 }
 l1.regexp_eatRegExpIdentifierPart = function(e) {
   var n = e.pos, t = this.options.ecmaVersion >= 11, q = e.current(t);
   return e.advance(t), q === 92 && this.regexp_eatRegExpUnicodeEscapeSequence(e, t) && (q = e.lastIntValue), U9(q) ? (e.lastIntValue = q, !0) : (e.pos = n, !1);
 };
 function U9(e) {
-  return G2(e, !0) || e === 36 || e === 95 || e === 8204 || e === 8205;
+  return Ge(e, !0) || e === 36 || e === 95 || e === 8204 || e === 8205;
 }
 l1.regexp_eatAtomEscape = function(e) {
   return this.regexp_eatBackReference(e) || this.regexp_eatCharacterClassEscape(e) || this.regexp_eatCharacterEscape(e) || e.switchN && this.regexp_eatKGroupName(e) ? !0 : (e.switchU && (e.current() === 99 && e.raise("Invalid unicode escape"), e.raise("Invalid escape")), !1);
@@ -6662,11 +6672,11 @@ l1.regexp_eatDecimalEscape = function(e) {
   }
   return !1;
 };
-var D6 = 0, P2 = 1, d2 = 2;
+var D6 = 0, Pe = 1, de = 2;
 l1.regexp_eatCharacterClassEscape = function(e) {
   var n = e.current();
   if (W9(n))
-    return e.lastIntValue = -1, e.advance(), P2;
+    return e.lastIntValue = -1, e.advance(), Pe;
   var t = !1;
   if (e.switchU && this.options.ecmaVersion >= 9 && ((t = n === 80) || n === 112)) {
     e.lastIntValue = -1, e.advance();
@@ -6678,7 +6688,7 @@ l1.regexp_eatCharacterClassEscape = function(e) {
       125
       /* } */
     ))
-      return t && q === d2 && e.raise("Invalid property name"), q;
+      return t && q === de && e.raise("Invalid property name"), q;
     e.raise("Invalid property name");
   }
   return D6;
@@ -6695,7 +6705,7 @@ l1.regexp_eatUnicodePropertyValueExpression = function(e) {
     var t = e.lastStringValue;
     if (this.regexp_eatUnicodePropertyValue(e)) {
       var q = e.lastStringValue;
-      return this.regexp_validateUnicodePropertyNameAndValue(e, t, q), P2;
+      return this.regexp_validateUnicodePropertyNameAndValue(e, t, q), Pe;
     }
   }
   if (e.pos = n, this.regexp_eatLoneUnicodePropertyNameOrValue(e)) {
@@ -6705,19 +6715,19 @@ l1.regexp_eatUnicodePropertyValueExpression = function(e) {
   return D6;
 };
 l1.regexp_validateUnicodePropertyNameAndValue = function(e, n, t) {
-  pe(e.unicodeProperties.nonBinary, n) || e.raise("Invalid property name"), e.unicodeProperties.nonBinary[n].test(t) || e.raise("Invalid property value");
+  p2(e.unicodeProperties.nonBinary, n) || e.raise("Invalid property name"), e.unicodeProperties.nonBinary[n].test(t) || e.raise("Invalid property value");
 };
 l1.regexp_validateUnicodePropertyNameOrValue = function(e, n) {
   if (e.unicodeProperties.binary.test(n))
-    return P2;
+    return Pe;
   if (e.switchV && e.unicodeProperties.binaryOfStrings.test(n))
-    return d2;
+    return de;
   e.raise("Invalid property name");
 };
 l1.regexp_eatUnicodePropertyName = function(e) {
   var n = 0;
   for (e.lastStringValue = ""; z6(n = e.current()); )
-    e.lastStringValue += M2(n), e.advance();
+    e.lastStringValue += Me(n), e.advance();
   return e.lastStringValue !== "";
 };
 function z6(e) {
@@ -6726,7 +6736,7 @@ function z6(e) {
 l1.regexp_eatUnicodePropertyValue = function(e) {
   var n = 0;
   for (e.lastStringValue = ""; Z9(n = e.current()); )
-    e.lastStringValue += M2(n), e.advance();
+    e.lastStringValue += Me(n), e.advance();
   return e.lastStringValue !== "";
 };
 function Z9(e) {
@@ -6747,12 +6757,12 @@ l1.regexp_eatCharacterClass = function(e) {
     return e.eat(
       93
       /* ] */
-    ) || e.raise("Unterminated character class"), n && t === d2 && e.raise("Negated character class may contain strings"), !0;
+    ) || e.raise("Unterminated character class"), n && t === de && e.raise("Negated character class may contain strings"), !0;
   }
   return !1;
 };
 l1.regexp_classContents = function(e) {
-  return e.current() === 93 ? P2 : e.switchV ? this.regexp_classSetExpression(e) : (this.regexp_nonEmptyClassRanges(e), P2);
+  return e.current() === 93 ? Pe : e.switchV ? this.regexp_classSetExpression(e) : (this.regexp_nonEmptyClassRanges(e), Pe);
 };
 l1.regexp_nonEmptyClassRanges = function(e) {
   for (; this.regexp_eatClassAtom(e); ) {
@@ -6806,15 +6816,15 @@ l1.regexp_eatClassEscape = function(e) {
   return this.regexp_eatCharacterClassEscape(e) || this.regexp_eatCharacterEscape(e);
 };
 l1.regexp_classSetExpression = function(e) {
-  var n = P2, t;
+  var n = Pe, t;
   if (!this.regexp_eatClassSetRange(e)) if (t = this.regexp_eatClassSetOperand(e)) {
-    t === d2 && (n = d2);
+    t === de && (n = de);
     for (var q = e.pos; e.eatChars(
       [38, 38]
       /* && */
     ); ) {
       if (e.current() !== 38 && (t = this.regexp_eatClassSetOperand(e))) {
-        t !== d2 && (n = P2);
+        t !== de && (n = Pe);
         continue;
       }
       e.raise("Invalid character in character class");
@@ -6834,7 +6844,7 @@ l1.regexp_classSetExpression = function(e) {
     if (!this.regexp_eatClassSetRange(e)) {
       if (t = this.regexp_eatClassSetOperand(e), !t)
         return n;
-      t === d2 && (n = d2);
+      t === de && (n = de);
     }
 };
 l1.regexp_eatClassSetRange = function(e) {
@@ -6853,7 +6863,7 @@ l1.regexp_eatClassSetRange = function(e) {
   return !1;
 };
 l1.regexp_eatClassSetOperand = function(e) {
-  return this.regexp_eatClassSetCharacter(e) ? P2 : this.regexp_eatClassStringDisjunction(e) || this.regexp_eatNestedClass(e);
+  return this.regexp_eatClassSetCharacter(e) ? Pe : this.regexp_eatClassStringDisjunction(e) || this.regexp_eatNestedClass(e);
 };
 l1.regexp_eatNestedClass = function(e) {
   var n = e.pos;
@@ -6869,7 +6879,7 @@ l1.regexp_eatNestedClass = function(e) {
       93
       /* ] */
     ))
-      return t && q === d2 && e.raise("Negated character class may contain strings"), q;
+      return t && q === de && e.raise("Negated character class may contain strings"), q;
     e.pos = n;
   }
   if (e.eat(
@@ -6910,13 +6920,13 @@ l1.regexp_classStringDisjunctionContents = function(e) {
     124
     /* | */
   ); )
-    this.regexp_classString(e) === d2 && (n = d2);
+    this.regexp_classString(e) === de && (n = de);
   return n;
 };
 l1.regexp_classString = function(e) {
   for (var n = 0; this.regexp_eatClassSetCharacter(e); )
     n++;
-  return n === 1 ? P2 : d2;
+  return n === 1 ? Pe : de;
 };
 l1.regexp_eatClassSetCharacter = function(e) {
   var n = e.pos;
@@ -7041,7 +7051,7 @@ x1.nextToken = function() {
   this.readToken(this.fullCharCodeAtPos());
 };
 x1.readToken = function(e) {
-  return D2(e, this.options.ecmaVersion >= 6) || e === 92 ? this.readWord() : this.getTokenFromCode(e);
+  return De(e, this.options.ecmaVersion >= 6) || e === 92 ? this.readWord() : this.getTokenFromCode(e);
 };
 x1.fullCharCodeAt = function(e) {
   var n = this.input.charCodeAt(e);
@@ -7068,7 +7078,7 @@ x1.skipBlockComment = function() {
   );
 };
 x1.skipLineComment = function(e) {
-  for (var n = this.pos, t = this.options.onComment && this.curPosition(), q = this.input.charCodeAt(this.pos += e); this.pos < this.input.length && !de(q); )
+  for (var n = this.pos, t = this.options.onComment && this.curPosition(), q = this.input.charCodeAt(this.pos += e); this.pos < this.input.length && !d2(q); )
     q = this.input.charCodeAt(++this.pos);
   this.options.onComment && this.options.onComment(
     !1,
@@ -7152,7 +7162,7 @@ x1.readToken_caret = function() {
 };
 x1.readToken_plus_min = function(e) {
   var n = this.input.charCodeAt(this.pos + 1);
-  return n === e ? n === 45 && !this.inModule && this.input.charCodeAt(this.pos + 2) === 62 && (this.lastTokEnd === 0 || l2.test(this.input.slice(this.lastTokEnd, this.pos))) ? (this.skipLineComment(3), this.skipSpace(), this.nextToken()) : this.finishOp(g.incDec, 2) : n === 61 ? this.finishOp(g.assign, 2) : this.finishOp(g.plusMin, 1);
+  return n === e ? n === 45 && !this.inModule && this.input.charCodeAt(this.pos + 2) === 62 && (this.lastTokEnd === 0 || le.test(this.input.slice(this.lastTokEnd, this.pos))) ? (this.skipLineComment(3), this.skipSpace(), this.nextToken()) : this.finishOp(g.incDec, 2) : n === 61 ? this.finishOp(g.assign, 2) : this.finishOp(g.plusMin, 1);
 };
 x1.readToken_lt_gt = function(e) {
   var n = this.input.charCodeAt(this.pos + 1), t = 1;
@@ -7184,9 +7194,9 @@ x1.readToken_question = function() {
 };
 x1.readToken_numberSign = function() {
   var e = this.options.ecmaVersion, n = 35;
-  if (e >= 13 && (++this.pos, n = this.fullCharCodeAtPos(), D2(n, !0) || n === 92))
+  if (e >= 13 && (++this.pos, n = this.fullCharCodeAtPos(), De(n, !0) || n === 92))
     return this.finishToken(g.privateId, this.readWord1());
-  this.raise(this.pos, "Unexpected character '" + M2(n) + "'");
+  this.raise(this.pos, "Unexpected character '" + Me(n) + "'");
 };
 x1.getTokenFromCode = function(e) {
   switch (e) {
@@ -7273,7 +7283,7 @@ x1.getTokenFromCode = function(e) {
     case 35:
       return this.readToken_numberSign();
   }
-  this.raise(this.pos, "Unexpected character '" + M2(e) + "'");
+  this.raise(this.pos, "Unexpected character '" + Me(e) + "'");
 };
 x1.finishOp = function(e, n) {
   var t = this.input.slice(this.pos, this.pos + n);
@@ -7283,7 +7293,7 @@ x1.readRegexp = function() {
   for (var e, n, t = this.pos; ; ) {
     this.pos >= this.input.length && this.raise(t, "Unterminated regular expression");
     var q = this.input.charAt(this.pos);
-    if (l2.test(q) && this.raise(t, "Unterminated regular expression"), e)
+    if (le.test(q) && this.raise(t, "Unterminated regular expression"), e)
       e = !1;
     else {
       if (q === "[")
@@ -7300,7 +7310,7 @@ x1.readRegexp = function() {
   ++this.pos;
   var i = this.pos, r = this.readWord1();
   this.containsEsc && this.unexpected(i);
-  var o = this.regexpState || (this.regexpState = new z2(this));
+  var o = this.regexpState || (this.regexpState = new ze(this));
   o.reset(t, l, r), this.validateRegExpFlags(o), this.validateRegExpPattern(o);
   var s = null;
   try {
@@ -7332,7 +7342,7 @@ x1.readRadixNumber = function(e) {
   var n = this.pos;
   this.pos += 2;
   var t = this.readInt(e);
-  return t == null && this.raise(this.start + 2, "Expected number in radix " + e), this.options.ecmaVersion >= 11 && this.input.charCodeAt(this.pos) === 110 ? (t = T6(this.input.slice(n, this.pos)), ++this.pos) : D2(this.fullCharCodeAtPos()) && this.raise(this.pos, "Identifier directly after number"), this.finishToken(g.num, t);
+  return t == null && this.raise(this.start + 2, "Expected number in radix " + e), this.options.ecmaVersion >= 11 && this.input.charCodeAt(this.pos) === 110 ? (t = T6(this.input.slice(n, this.pos)), ++this.pos) : De(this.fullCharCodeAtPos()) && this.raise(this.pos, "Identifier directly after number"), this.finishToken(g.num, t);
 };
 x1.readNumber = function(e) {
   var n = this.pos;
@@ -7342,9 +7352,9 @@ x1.readNumber = function(e) {
   var q = this.input.charCodeAt(this.pos);
   if (!t && !e && this.options.ecmaVersion >= 11 && q === 110) {
     var l = T6(this.input.slice(n, this.pos));
-    return ++this.pos, D2(this.fullCharCodeAtPos()) && this.raise(this.pos, "Identifier directly after number"), this.finishToken(g.num, l);
+    return ++this.pos, De(this.fullCharCodeAtPos()) && this.raise(this.pos, "Identifier directly after number"), this.finishToken(g.num, l);
   }
-  t && /[89]/.test(this.input.slice(n, this.pos)) && (t = !1), q === 46 && !t && (++this.pos, this.readInt(10), q = this.input.charCodeAt(this.pos)), (q === 69 || q === 101) && !t && (q = this.input.charCodeAt(++this.pos), (q === 43 || q === 45) && ++this.pos, this.readInt(10) === null && this.raise(n, "Invalid number")), D2(this.fullCharCodeAtPos()) && this.raise(this.pos, "Identifier directly after number");
+  t && /[89]/.test(this.input.slice(n, this.pos)) && (t = !1), q === 46 && !t && (++this.pos, this.readInt(10), q = this.input.charCodeAt(this.pos)), (q === 69 || q === 101) && !t && (q = this.input.charCodeAt(++this.pos), (q === 43 || q === 45) && ++this.pos, this.readInt(10) === null && this.raise(n, "Invalid number")), De(this.fullCharCodeAtPos()) && this.raise(this.pos, "Identifier directly after number");
   var i = Y9(this.input.slice(n, this.pos), t);
   return this.finishToken(g.num, i);
 };
@@ -7364,7 +7374,7 @@ x1.readString = function(e) {
     var q = this.input.charCodeAt(this.pos);
     if (q === e)
       break;
-    q === 92 ? (n += this.input.slice(t, this.pos), n += this.readEscapedChar(!1), t = this.pos) : q === 8232 || q === 8233 ? (this.options.ecmaVersion < 10 && this.raise(this.start, "Unterminated string constant"), ++this.pos, this.options.locations && (this.curLine++, this.lineStart = this.pos)) : (de(q) && this.raise(this.start, "Unterminated string constant"), ++this.pos);
+    q === 92 ? (n += this.input.slice(t, this.pos), n += this.readEscapedChar(!1), t = this.pos) : q === 8232 || q === 8233 ? (this.options.ecmaVersion < 10 && this.raise(this.start, "Unterminated string constant"), ++this.pos, this.options.locations && (this.curLine++, this.lineStart = this.pos)) : (d2(q) && this.raise(this.start, "Unterminated string constant"), ++this.pos);
   }
   return n += this.input.slice(t, this.pos++), this.finishToken(g.string, n);
 };
@@ -7394,7 +7404,7 @@ x1.readTmplToken = function() {
       return this.pos === this.start && (this.type === g.template || this.type === g.invalidTemplate) ? t === 36 ? (this.pos += 2, this.finishToken(g.dollarBraceL)) : (++this.pos, this.finishToken(g.backQuote)) : (e += this.input.slice(n, this.pos), this.finishToken(g.template, e));
     if (t === 92)
       e += this.input.slice(n, this.pos), e += this.readEscapedChar(!0), n = this.pos;
-    else if (de(t)) {
+    else if (d2(t)) {
       switch (e += this.input.slice(n, this.pos), ++this.pos, t) {
         case 13:
           this.input.charCodeAt(this.pos) === 10 && ++this.pos;
@@ -7450,7 +7460,7 @@ x1.readEscapedChar = function(e) {
       return String.fromCharCode(this.readHexChar(2));
     // 'x'
     case 117:
-      return M2(this.readCodePoint());
+      return Me(this.readCodePoint());
     // 'u'
     case 116:
       return "	";
@@ -7489,7 +7499,7 @@ x1.readEscapedChar = function(e) {
           e ? "Octal literal in template string" : "Octal literal in strict mode"
         ), String.fromCharCode(l);
       }
-      return de(n) ? (this.options.locations && (this.lineStart = this.pos, ++this.curLine), "") : String.fromCharCode(n);
+      return d2(n) ? (this.options.locations && (this.lineStart = this.pos, ++this.curLine), "") : String.fromCharCode(n);
   }
 };
 x1.readHexChar = function(e) {
@@ -7500,14 +7510,14 @@ x1.readWord1 = function() {
   this.containsEsc = !1;
   for (var e = "", n = !0, t = this.pos, q = this.options.ecmaVersion >= 6; this.pos < this.input.length; ) {
     var l = this.fullCharCodeAtPos();
-    if (G2(l, q))
+    if (Ge(l, q))
       this.pos += l <= 65535 ? 1 : 2;
     else if (l === 92) {
       this.containsEsc = !0, e += this.input.slice(t, this.pos);
       var i = this.pos;
       this.input.charCodeAt(++this.pos) !== 117 && this.invalidStringToken(this.pos, "Expecting Unicode escape sequence \\uXXXX"), ++this.pos;
       var r = this.readCodePoint();
-      (n ? D2 : G2)(r, q) || this.invalidStringToken(i, "Invalid Unicode escape"), e += M2(r), t = this.pos;
+      (n ? De : Ge)(r, q) || this.invalidStringToken(i, "Invalid Unicode escape"), e += Me(r), t = this.pos;
     } else
       break;
     n = !1;
@@ -7523,20 +7533,20 @@ U1.acorn = {
   Parser: U1,
   version: J9,
   defaultOptions: c3,
-  Position: Ce,
+  Position: C2,
   SourceLocation: v5,
   getLineInfo: l6,
   Node: A5,
   TokenType: y1,
   tokTypes: g,
   keywordTypes: A3,
-  TokContext: k2,
-  tokContexts: F1,
-  isIdentifierChar: G2,
-  isIdentifierStart: D2,
+  TokContext: ke,
+  tokContexts: K1,
+  isIdentifierChar: Ge,
+  isIdentifierStart: De,
   Token: P3,
-  isNewLine: de,
-  lineBreak: l2,
+  isNewLine: d2,
+  lineBreak: le,
   lineBreakG: _9,
   nonASCIIwhitespace: t6
 };
@@ -7547,18 +7557,18 @@ const T3 = 256, k4 = 1024;
 function $1(e) {
   return Array.isArray(e) && e.length === 2 && e.every((n) => typeof n == "number" && Number.isFinite(n) && Math.abs(n) <= 1e5);
 }
-const he = (e, n, t) => (n[0] - e[0]) * (t[1] - e[1]) - (n[1] - e[1]) * (t[0] - e[0]), We = (e, n, t) => e[0] >= Math.min(n[0], t[0]) && e[0] <= Math.max(n[0], t[0]) && e[1] >= Math.min(n[1], t[1]) && e[1] <= Math.max(n[1], t[1]), I6 = (e, n, t, q) => {
-  const l = he(e, n, t), i = he(e, n, q), r = he(t, q, e), o = he(t, q, n);
-  return l * i < 0 && r * o < 0 || l === 0 && We(t, e, n) || i === 0 && We(q, e, n) || r === 0 && We(e, t, q) || o === 0 && We(n, t, q);
+const h2 = (e, n, t) => (n[0] - e[0]) * (t[1] - e[1]) - (n[1] - e[1]) * (t[0] - e[0]), W2 = (e, n, t) => e[0] >= Math.min(n[0], t[0]) && e[0] <= Math.max(n[0], t[0]) && e[1] >= Math.min(n[1], t[1]) && e[1] <= Math.max(n[1], t[1]), I6 = (e, n, t, q) => {
+  const l = h2(e, n, t), i = h2(e, n, q), r = h2(t, q, e), o = h2(t, q, n);
+  return l * i < 0 && r * o < 0 || l === 0 && W2(t, e, n) || i === 0 && W2(q, e, n) || r === 0 && W2(e, t, q) || o === 0 && W2(n, t, q);
 };
 function v4(e) {
   const n = () => new Error(c("Outline edges must form one closed loop without crossings or overlaps."));
   let t = 0;
   for (let q = 0; q < e.length; q++) {
     const l = e[q], i = e[(q + 1) % e.length], r = e[(q + 2) % e.length];
-    if (Math.hypot(i[0] - l[0], i[1] - l[1]) < 1e-5 || he(l, i, r) === 0 && (l[0] - i[0]) * (r[0] - i[0]) + (l[1] - i[1]) * (r[1] - i[1]) > 0)
+    if (Math.hypot(i[0] - l[0], i[1] - l[1]) < 1e-5 || h2(l, i, r) === 0 && (l[0] - i[0]) * (r[0] - i[0]) + (l[1] - i[1]) * (r[1] - i[1]) > 0)
       throw n();
-    t += he(e[0], l, i);
+    t += h2(e[0], l, i);
     for (let o = q + 2; o < e.length; o++)
       if (!(q === 0 && o === e.length - 1) && I6(l, i, e[o], e[(o + 1) % e.length]))
         throw n();
@@ -7620,8 +7630,8 @@ function R6(e, n, t) {
     const { center: [x, y], radius: S, start: v, sweep: z, segments: I } = d;
     if (q.length + I - 1 > k4)
       throw i();
-    for (let V = 1; V < I; V++) {
-      const N = v + z * V / I, k = [x + S * Math.cos(N), y + S * Math.sin(N)];
+    for (let F = 1; F < I; F++) {
+      const N = v + z * F / I, k = [x + S * Math.cos(N), y + S * Math.sin(N)];
       if (!$1(k))
         throw i();
       q.push(k);
@@ -7631,7 +7641,7 @@ function R6(e, n, t) {
     throw i();
   return q;
 }
-const qn = ["ccw-minor", "cw-minor", "ccw-major", "cw-major"], V6 = 32, F6 = 48;
+const qn = ["ccw-minor", "cw-minor", "ccw-major", "cw-major"], F6 = 32, K6 = 48;
 function ln(e, n, t) {
   return (e + 1) % t === n || (n + 1) % t === e;
 }
@@ -7643,7 +7653,7 @@ function an(e, n) {
   if (l === void 0)
     return [];
   const i = () => new Error(c("Invalid outline constraint definitions."));
-  if (!Array.isArray(t) || t.length < 3 || t.length > V6 || !t.every($1) || !Array.isArray(q) || q.length !== t.length || !Array.isArray(l) || !l.length || l.length > F6)
+  if (!Array.isArray(t) || t.length < 3 || t.length > F6 || !t.every($1) || !Array.isArray(q) || q.length !== t.length || !Array.isArray(l) || !l.length || l.length > K6)
     throw i();
   const r = new Map(q.map((f, p) => [f, p])), o = /* @__PURE__ */ new Set(), s = /* @__PURE__ */ new Set(), m = (f) => {
     if (typeof f != "number" && (typeof f != "string" || !f.trim() || f.length > 160))
@@ -7699,12 +7709,12 @@ function an(e, n) {
     }
   });
 }
-function K6(e) {
+function V6(e) {
   return typeof e == "string" && e.length > 0 && e.length <= 255 && e === e.trim() && !/[\u0000-\u001f\u007f<>/\\":;?*|=]/.test(e);
 }
-const N6 = (e) => e !== null && typeof e == "object" && !Array.isArray(e), X5 = (e, n, t) => typeof e == "number" && Number.isInteger(e) && e >= n && e <= t, sn = /* @__PURE__ */ new Set([-3, -2, -1, 0, 5, 9, 13, 15, 18, 20, 25, 30, 35, 40, 50, 53, 60, 70, 80, 90, 100, 106, 120, 140, 158, 200, 211]), on = (e) => typeof e == "number" && sn.has(e), mn = (e) => N6(e) && K6(e.name) && !["BYLAYER", "BYBLOCK", "CONTINUOUS"].includes(e.name.toUpperCase()) && Array.isArray(e.pattern) && e.pattern.length > 0 && e.pattern.length <= 256 && Array.from(e.pattern).every((n) => typeof n == "number" && Number.isFinite(n) && Math.abs(n) <= 1e6) && e.pattern.some((n) => n !== 0);
+const N6 = (e) => e !== null && typeof e == "object" && !Array.isArray(e), X5 = (e, n, t) => typeof e == "number" && Number.isInteger(e) && e >= n && e <= t, sn = /* @__PURE__ */ new Set([-3, -2, -1, 0, 5, 9, 13, 15, 18, 20, 25, 30, 35, 40, 50, 53, 60, 70, 80, 90, 100, 106, 120, 140, 158, 200, 211]), on = (e) => typeof e == "number" && sn.has(e), mn = (e) => N6(e) && V6(e.name) && !["BYLAYER", "BYBLOCK", "CONTINUOUS"].includes(e.name.toUpperCase()) && Array.isArray(e.pattern) && e.pattern.length > 0 && e.pattern.length <= 256 && Array.from(e.pattern).every((n) => typeof n == "number" && Number.isFinite(n) && Math.abs(n) <= 1e6) && e.pattern.some((n) => n !== 0);
 function O6({ dxfLayer: e, dxfLayerStyle: n }) {
-  if (e !== void 0 && !K6(e))
+  if (e !== void 0 && !V6(e))
     throw new Error(c("Invalid DXF layer name."));
   if (n !== void 0 && (!N6(n) || n.color !== void 0 && (!X5(n.color, -255, 255) || n.color === 0) || n.trueColor !== void 0 && !X5(n.trueColor, 0, 16777215) || n.flags !== void 0 && !X5(n.flags, 0, 7) || n.plot !== void 0 && typeof n.plot != "boolean" || n.lineweight !== void 0 && !on(n.lineweight) || n.linetype !== void 0 && !mn(n.linetype)))
     throw new Error(c("Invalid DXF layer style."));
@@ -7779,7 +7789,7 @@ function pn(e, n) {
     const [S, v] = [x - d[0], y - d[1]];
     if (Math.abs(S) <= 1e-9 && Math.abs(v) <= 1e-9)
       return i.delete(s), r.set(s, a), a;
-    const z = a.points.map(([V, N]) => [V + S, N + v]);
+    const z = a.points.map(([F, N]) => [F + S, N + v]);
     if (!z.every($1))
       throw new Error(c("The positioned loop is outside the sketch coordinate range."));
     const I = { ...a, points: z };
@@ -7789,10 +7799,10 @@ function pn(e, n) {
     o(s);
   return [...r].every(([s, m]) => m === q.get(s)) ? e : { ...e, loops: e.loops.map((s) => r.get(s.id) ?? s) };
 }
-const fn = 1024, S2 = () => new Error(c("A region needs one outside boundary and separate holes that do not touch or cross.")), Ee = (e) => e.map((n, t) => [n, e[(t + 1) % e.length]]);
+const fn = 1024, Se = () => new Error(c("A region needs one outside boundary and separate holes that do not touch or cross.")), E2 = (e) => e.map((n, t) => [n, e[(t + 1) % e.length]]);
 function gn([e, n], t) {
   let q = !1;
-  for (const [[l, i], [r, o]] of Ee(t))
+  for (const [[l, i], [r, o]] of E2(t))
     i > n != o > n && e < l + (n - i) * (r - l) / (o - i) && (q = !q);
   return q;
 }
@@ -7808,36 +7818,36 @@ function Y5(e, n) {
   if (e.loop.kind === "circle" || n.loop.kind === "circle") {
     const [l, i] = e.loop.kind === "circle" ? [e.loop, n.points] : [n.loop, e.points];
     if (l.kind !== "circle")
-      throw S2();
+      throw Se();
     const r = l.radius ** 2;
-    return Ee(i).some(([o, s]) => {
+    return E2(i).some(([o, s]) => {
       const m = ([a, f]) => (a - l.center[0]) ** 2 + (f - l.center[1]) ** 2;
       return Math.max(m(o), m(s)) >= r && xn(l.center, o, s) <= r;
     });
   }
-  const t = Ee(e.points), q = Ee(n.points);
+  const t = E2(e.points), q = E2(n.points);
   return t.some(([l, i]) => q.some(([r, o]) => I6(l, i, r, o)));
 }
-function Ze(e, n) {
+function Z2(e, n) {
   const [t, q] = n.points[0];
   return e.loop.kind === "circle" ? Math.hypot(t - e.loop.center[0], q - e.loop.center[1]) < e.loop.radius : gn(n.points[0], e.points);
 }
 function bn(e, n = (t) => typeof t == "number" ? t : NaN) {
   if (!Array.isArray(e) || e.length < 2 || e.length > R3)
-    throw S2();
+    throw Se();
   const t = /* @__PURE__ */ new Set();
   let q = 0;
   const l = e.map((o) => {
     if (!o || typeof o.id != "string" || !/^[a-zA-Z0-9_-]{1,96}$/.test(o.id) || t.has(o.id))
-      throw S2();
+      throw Se();
     O6(o), t.add(o.id);
     let s, m, a;
     if (o.kind === "circle") {
       if (!Array.isArray(o.center) || o.center.length !== 2 || ![...o.center, o.radius].every((y) => typeof y == "number" || typeof y == "string" && y.trim()) || !Number.isInteger(o.segments) || o.segments < 12 || o.segments > 256)
-        throw S2();
+        throw Se();
       const f = [n(o.center[0]), n(o.center[1])], p = n(o.radius);
       if (!$1(f) || !Number.isFinite(p) || p < 0.01 || p > 1e5)
-        throw S2();
+        throw Se();
       a = { ...o, center: f, radius: p };
       const [d, x] = f;
       s = Array.from({ length: o.segments }, (y, S) => {
@@ -7847,28 +7857,28 @@ function bn(e, n = (t) => typeof t == "number" ? t : NaN) {
     } else if (o.kind === "outline") {
       j6(o, !0), s = I3(o.points, o.bulges), a = o;
       const [f, p] = s[0];
-      m = Ee(s).reduce((d, [[x, y], [S, v]]) => d + (x - f) * (v - p) - (y - p) * (S - f), 0) / 2;
+      m = E2(s).reduce((d, [[x, y], [S, v]]) => d + (x - f) * (v - p) - (y - p) * (S - f), 0) / 2;
     } else
-      throw S2();
+      throw Se();
     if (q += s.length, q > fn)
-      throw S2();
+      throw Se();
     return { loop: a, points: s, area: m };
   }), [i, ...r] = l.sort((o, s) => s.area - o.area);
   for (let o = 0; o < r.length; o++) {
     const s = r[o];
-    if (Y5(i, s) || !Ze(i, s))
-      throw S2();
+    if (Y5(i, s) || !Z2(i, s))
+      throw Se();
     for (const m of r.slice(0, o))
-      if (Y5(m, s) || Ze(m, s) || Ze(s, m))
-        throw S2();
+      if (Y5(m, s) || Z2(m, s) || Z2(s, m))
+        throw Se();
   }
   if (i.loop.kind === "circle") {
     const o = (m) => ({
       ...m,
       loop: { kind: "outline", id: m.loop.id, points: m.points }
     }), s = o(i);
-    if (r.map(o).some((m) => Y5(s, m) || !Ze(s, m)))
-      throw S2();
+    if (r.map(o).some((m) => Y5(s, m) || !Z2(s, m)))
+      throw Se();
   }
   return {
     contour: i.points,
@@ -7896,7 +7906,7 @@ function _n(e) {
   if (q === void 0)
     return { loops: n, matches: t, order: [] };
   const l = () => new Error(c("Invalid region edge length match."));
-  if (!Array.isArray(q) || !q.length || q.length > F6)
+  if (!Array.isArray(q) || !q.length || q.length > K6)
     throw l();
   for (const m of q) {
     if (!m || typeof m.reference != "string" || typeof m.target != "string" || m.reference === m.target)
@@ -7905,7 +7915,7 @@ function _n(e) {
     if (!a || !f)
       throw l();
     const p = S4(a, m.referenceEdge), d = S4(f, m.targetEdge);
-    if (f.points.length < 3 || f.points.length > V6 || !f.points.every($1))
+    if (f.points.length < 3 || f.points.length > F6 || !f.points.every($1))
       throw new Error(c("Region length matches can move outlines with 3–32 points."));
     const x = t.get(f.id) ?? [];
     if (x.some((y) => y.targetIndex === d))
@@ -7961,8 +7971,8 @@ function p5(e) {
     const N = z.slice(1).replace(/0+$/, "");
     return n + z[0] + (N ? "." + N : "") + "e" + (f >= 0 ? "+" : "") + f;
   }
-  const I = f + 1, V = I <= 0 ? "0." + "0".repeat(-I) + z : z.slice(0, I) + (I < z.length ? "." + z.slice(I) : "");
-  return n + (V.includes(".") ? V.replace(/0+$/, "").replace(/\.$/, "") : V);
+  const I = f + 1, F = I <= 0 ? "0." + "0".repeat(-I) + z : z.slice(0, I) + (I < z.length ? "." + z.slice(I) : "");
+  return n + (F.includes(".") ? F.replace(/0+$/, "").replace(/\.$/, "") : F);
 }
 const t5 = {
   mm: { value: 1, length: 1, angle: 0 },
@@ -7972,20 +7982,20 @@ const t5 = {
   deg: { value: 1, length: 0, angle: 1 },
   rad: { value: 180 / Math.PI, length: 0, angle: 1 }
 }, vn = (e) => e === "mm" ? [1, 0] : e === "deg" ? [0, 1] : [0, 0], q5 = (e) => !!e && typeof e == "object" && !Array.isArray(e), wn = (e) => /^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(e) && !Object.hasOwn(t5, e) && !["constructor", "prototype", "__proto__"].includes(e);
-class V3 extends Error {
+class F3 extends Error {
   constructor(t) {
     super(t);
-    a2(this, "code", "resource-limit");
+    ae(this, "code", "resource-limit");
     this.name = "ParameterResourceLimitError";
   }
 }
-function qe(e) {
-  throw new V3(c`Parameters: ${e}`);
+function q2(e) {
+  throw new F3(c`Parameters: ${e}`);
 }
 function m1(e) {
   throw new Error(c`Parameters: ${e}`);
 }
-function O2(e) {
+function Oe(e) {
   return (!Number.isInteger(e.length) || !Number.isInteger(e.angle) || !Number.isFinite(e.value) || Math.abs(e.value) > 1e9 || Math.abs(e.length) > 8 || Math.abs(e.angle) > 8) && m1(c("result is outside the supported range")), e;
 }
 function L6(e, n) {
@@ -8008,7 +8018,7 @@ function E4(e, n) {
   n.some((a) => a.boolean) && m1(c("function requires numeric arguments"));
   const l = n[0], i = n[1], r = (a) => ((a.length || a.angle) && m1(c("function requires a dimensionless argument")), a.value), o = () => {
     n.some((a) => a.length !== l.length || a.angle !== l.angle) && m1(c("function arguments must have matching units"));
-  }, s = (a, f = 0, p = 0) => O2({ value: a, length: f, angle: p });
+  }, s = (a, f = 0, p = 0) => Oe({ value: a, length: f, angle: p });
   if (["sin", "cos", "tan"].includes(e)) {
     (l.length || l.angle !== 0 && l.angle !== 1) && m1(c("trigonometry requires degrees or a scalar angle"));
     const a = l.value * Math.PI / 180;
@@ -8052,7 +8062,7 @@ function E4(e, n) {
   const m = r(l);
   return s(e === "exp" ? Math.exp(m) : e === "ln" ? Math.log(m) : Math.log10(m));
 }
-const ke = /* @__PURE__ */ new Map();
+const k2 = /* @__PURE__ */ new Map();
 function yn(e) {
   const n = [];
   let t = 0;
@@ -8062,14 +8072,14 @@ function yn(e) {
       continue;
     }
     const f = /^"(?:\\.|[^"\\])*"|^(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|^[A-Za-z][A-Za-z0-9_]*|^(?:==|!=|<=|>=|&&|\|\|)|^[(),+*/%!?<>:-]/.exec(e.slice(t))?.[0];
-    f || m1(c`unsupported expression near “${e.slice(t, t + 12)}”`), n.push(f), t += f.length, n.length > 512 && qe(c("expression has too many tokens"));
+    f || m1(c`unsupported expression near “${e.slice(t, t + 12)}”`), n.push(f), t += f.length, n.length > 512 && q2(c("expression has too many tokens"));
   }
   let q = 0;
   const l = (f) => ({ value: f, length: 0, angle: 0 }), i = (f) => {
     n[q++] !== f && m1(c("expected a number, parameter or parenthesis"));
   };
   function r(f) {
-    f > 32 && qe(c("expression is too deeply nested"));
+    f > 32 && q2(c("expression is too deeply nested"));
     const p = n[q++];
     if (p?.startsWith('"'))
       try {
@@ -8089,7 +8099,7 @@ function yn(e) {
         const x = t5[n[q++]];
         d = { ...x, value: d.value * x.value };
       }
-      return { kind: "literal", value: O2(d) };
+      return { kind: "literal", value: Oe(d) };
     }
     if (p && /^[A-Za-z]/.test(p)) {
       if (n[q] === "(") {
@@ -8097,7 +8107,7 @@ function yn(e) {
         const d = [];
         if (n[q] !== ")")
           do {
-            if (d.push(m(f + 1)), d.length > (p === "pick" ? 257 : ["formatSCAD", "formatText"].includes(p) ? 256 : 32) && qe(c("too many function arguments")), n[q] !== ",")
+            if (d.push(m(f + 1)), d.length > (p === "pick" ? 257 : ["formatSCAD", "formatText"].includes(p) ? 256 : 32) && q2(c("too many function arguments")), n[q] !== ",")
               break;
             q++;
           } while (!0);
@@ -8119,7 +8129,7 @@ function yn(e) {
     return d;
   }
   function m(f) {
-    f > 32 && qe(c("expression is too deeply nested"));
+    f > 32 && q2(c("expression is too deeply nested"));
     const p = s(0, f);
     if (n[q] !== "?")
       return p;
@@ -8130,10 +8140,10 @@ function yn(e) {
   const a = m(0);
   return q !== n.length && m1(c`unexpected token “${n[q]}”`), a;
 }
-function L2(e, n, t = {}) {
-  (typeof e != "string" || !e.trim()) && m1(c("expression must contain 1–1024 characters")), e.length > 1024 && qe(c("expression must contain 1–1024 characters"));
-  let q = ke.get(e);
-  if (q || (q = yn(e), ke.size >= 256 && ke.delete(ke.keys().next().value), ke.set(e, q)), t.references) {
+function Le(e, n, t = {}) {
+  (typeof e != "string" || !e.trim()) && m1(c("expression must contain 1–1024 characters")), e.length > 1024 && q2(c("expression must contain 1–1024 characters"));
+  let q = k2.get(e);
+  if (q || (q = yn(e), k2.size >= 256 && k2.delete(k2.keys().next().value), k2.set(e, q)), t.references) {
     const d = [{ node: q, bound: /* @__PURE__ */ new Set() }];
     for (; d.length; ) {
       const { node: x, bound: y } = d.pop();
@@ -8174,10 +8184,10 @@ function L2(e, n, t = {}) {
     m1(c("Expected a text literal"));
   }
   function p(d) {
-    if (d.kind === "text" && m1(c("Expected a numeric modeling argument")), ++a > 65536 && qe(c("expression evaluation budget exceeded")), d.kind === "literal")
+    if (d.kind === "text" && m1(c("Expected a numeric modeling argument")), ++a > 65536 && q2(c("expression evaluation budget exceeded")), d.kind === "literal")
       return d.value;
     if (d.kind === "name")
-      return O2(m.get(d.name) ?? n(d.name, m));
+      return Oe(m.get(d.name) ?? n(d.name, m));
     if (d.kind === "call") {
       if (d.name === "assertValue") {
         if ((d.args.length < 2 || d.args.length > 3) && m1(c("Assertion requires condition and value")), !i(p(d.args[0]))) {
@@ -8188,16 +8198,16 @@ function L2(e, n, t = {}) {
       }
       if (d.name === "minRange" || d.name === "maxRange") {
         (![5, 6].includes(d.args.length) || d.args[0].kind !== "name") && m1(c("Invalid range reduction"));
-        const v = d.args[0].name, [z, I, V] = d.args.slice(1, 4).map((E) => {
+        const v = d.args[0].name, [z, I, F] = d.args.slice(1, 4).map((E) => {
           const j = p(E);
           return (j.boolean || j.length || j.angle) && m1(c("function requires a dimensionless argument")), j.value;
-        }), N = (I - z) / V, k = V === 0 ? 0 : Math.max(0, Math.floor(N + 4 * Number.EPSILON * Math.max(1, Math.abs(N))) + 1);
-        (!V || !Number.isSafeInteger(k)) && m1(c("Invalid range reduction")), k > 256 && qe(c("Range reduction exceeds 256 values"));
+        }), N = (I - z) / F, k = F === 0 ? 0 : Math.max(0, Math.floor(N + 4 * Number.EPSILON * Math.max(1, Math.abs(N))) + 1);
+        (!F || !Number.isSafeInteger(k)) && m1(c("Invalid range reduction")), k > 256 && q2(c("Range reduction exceeds 256 values"));
         const B = m.get(v);
         let M;
         try {
           for (let E = 0; E < k; E++) {
-            if (m.set(v, l(z + E * V)), d.args.length === 6 && !i(p(d.args[4])))
+            if (m.set(v, l(z + E * F)), d.args.length === 6 && !i(p(d.args[4])))
               continue;
             const j = p(d.args.at(-1));
             M = E4(d.name === "minRange" ? "min" : "max", M ? [M, j] : [j]);
@@ -8210,10 +8220,10 @@ function L2(e, n, t = {}) {
       if (d.name === "sumRange" || d.name === "filterAt") {
         const v = d.name === "sumRange" ? 5 : 6;
         (d.args.length !== v || d.args[0].kind !== "name") && m1(c("Invalid range reduction"));
-        const z = d.args[0].name, [I, V, N] = d.args.slice(1, 4).map((e1) => {
+        const z = d.args[0].name, [I, F, N] = d.args.slice(1, 4).map((e1) => {
           const X = p(e1);
           return (X.boolean || X.length || X.angle) && m1(c("function requires a dimensionless argument")), X.value;
-        }), k = (V - I) / N, B = N === 0 ? 0 : Math.max(0, Math.floor(k + 4 * Number.EPSILON * Math.max(1, Math.abs(k))) + 1);
+        }), k = (F - I) / N, B = N === 0 ? 0 : Math.max(0, Math.floor(k + 4 * Number.EPSILON * Math.max(1, Math.abs(k))) + 1);
         (!N || !Number.isSafeInteger(B) || B > 256) && m1(c("Range reduction exceeds 256 values"));
         const M = d.name === "filterAt" ? p(d.args[5]) : void 0;
         M && (M.boolean || M.length || M.angle || !Number.isInteger(M.value) || M.value < 0) && m1(c("List index is outside the available values"));
@@ -8229,7 +8239,7 @@ function L2(e, n, t = {}) {
             else if (i(u1) && W++ === M.value)
               return l(X);
           }
-          return M && m1(c("List index is outside the available values")), O2(l(j));
+          return M && m1(c("List index is outside the available values")), Oe(l(j));
         } finally {
           E ? m.set(z, E) : m.delete(z);
         }
@@ -8245,7 +8255,7 @@ function L2(e, n, t = {}) {
       return p(i(p(d.test)) ? d.yes : d.no);
     if (d.kind === "unary") {
       const v = p(d.value);
-      return d.op === "!" ? r(!i(v)) : (o(v), O2({ ...v, value: d.op === "-" ? -v.value : v.value }));
+      return d.op === "!" ? r(!i(v)) : (o(v), Oe({ ...v, value: d.op === "-" ? -v.value : v.value }));
     }
     const x = p(d.a), y = d.op;
     if (y === "&&")
@@ -8253,7 +8263,7 @@ function L2(e, n, t = {}) {
     if (y === "||")
       return r(i(x) || i(p(d.b)));
     const S = p(d.b);
-    return ["==", "!=", "<", "<=", ">", ">="].includes(y) ? (s(x, S), (y === "==" || y === "!=") && !!x.boolean != !!S.boolean ? r(y === "!=") : r(y === "==" ? x.value === S.value : y === "!=" ? x.value !== S.value : y === "<" ? x.value < S.value : y === "<=" ? x.value <= S.value : y === ">" ? x.value > S.value : x.value >= S.value)) : (o(x), o(S), y === "+" || y === "-" ? ((x.length !== S.length || x.angle !== S.angle) && m1(c("addition/subtraction requires matching units (for example width + 5 mm)")), O2({ ...x, value: x.value + (y === "+" ? S.value : -S.value) })) : ((y === "/" || y === "%") && S.value === 0 && m1(c("division by zero")), y === "%" ? (s(x, S), O2({ ...x, value: x.value % S.value })) : O2({ value: y === "*" ? x.value * S.value : x.value / S.value, length: x.length + (y === "*" ? S.length : -S.length), angle: x.angle + (y === "*" ? S.angle : -S.angle) })));
+    return ["==", "!=", "<", "<=", ">", ">="].includes(y) ? (s(x, S), (y === "==" || y === "!=") && !!x.boolean != !!S.boolean ? r(y === "!=") : r(y === "==" ? x.value === S.value : y === "!=" ? x.value !== S.value : y === "<" ? x.value < S.value : y === "<=" ? x.value <= S.value : y === ">" ? x.value > S.value : x.value >= S.value)) : (o(x), o(S), y === "+" || y === "-" ? ((x.length !== S.length || x.angle !== S.angle) && m1(c("addition/subtraction requires matching units (for example width + 5 mm)")), Oe({ ...x, value: x.value + (y === "+" ? S.value : -S.value) })) : ((y === "/" || y === "%") && S.value === 0 && m1(c("division by zero")), y === "%" ? (s(x, S), Oe({ ...x, value: x.value % S.value })) : Oe({ value: y === "*" ? x.value * S.value : x.value / S.value, length: x.length + (y === "*" ? S.length : -S.length), angle: x.angle + (y === "*" ? S.angle : -S.angle) })));
   }
   return p(q);
 }
@@ -8269,11 +8279,11 @@ function z5(e, n = {}) {
       return l[o];
     Object.hasOwn(e.parameters, o) || m1(c`unknown parameter “${o}”`), i.has(o) && m1(c`dependency cycle at “${o}”`), i.add(o);
     const s = e.parameters[o];
-    return l[o] = L6(L2(s.expression, r), s.unit), i.delete(o), l[o];
+    return l[o] = L6(Le(s.expression, r), s.unit), i.delete(o), l[o];
   }
   return t.forEach(([o]) => r(o)), l;
 }
-const Me = {
+const M2 = {
   positionX: ["position", 0],
   positionY: ["position", 1],
   positionZ: ["position", 2],
@@ -8285,19 +8295,19 @@ const Me = {
   scaleZ: ["scale", 2]
 };
 function Sn(e) {
-  return [...e.kind === "box" ? _5(e) ? ["width"] : ["width", "depth", "height"] : e.kind === "cylinder" ? ["radius", "height"] : e.kind === "sphere" ? ["radius"] : [], ...Object.keys(Me).filter((t) => !_5(e) || !["scaleY", "scaleZ"].includes(t))];
+  return [...e.kind === "box" ? _5(e) ? ["width"] : ["width", "depth", "height"] : e.kind === "cylinder" ? ["radius", "height"] : e.kind === "sphere" ? ["radius"] : [], ...Object.keys(M2).filter((t) => !_5(e) || !["scaleY", "scaleZ"].includes(t))];
 }
 const An = (e) => e.startsWith("rotation") ? "deg" : e.startsWith("scale") ? "scalar" : "mm";
 function U6(e, n) {
-  if (Sn(e).includes(n) || m1(c`“${n}” is not available on ${e.name}`), Object.hasOwn(Me, n)) {
-    const [t, q] = Me[n];
+  if (Sn(e).includes(n) || m1(c`“${n}” is not available on ${e.name}`), Object.hasOwn(M2, n)) {
+    const [t, q] = M2[n];
     return e.transform[t][q];
   }
   return e.kind === "box" ? e.size[["width", "depth", "height"].indexOf(n)] : e.kind === "cylinder" ? n === "radius" ? e.radius : e.height : e.kind === "sphere" ? e.radius : m1(c("unsupported driven property"));
 }
 function En(e, n, t) {
-  if (Object.hasOwn(Me, n)) {
-    const [q, l] = Me[n];
+  if (Object.hasOwn(M2, n)) {
+    const [q, l] = M2[n];
     _5(e) && q === "scale" ? e.transform.scale = [t, t, t] : e.transform[q][l] = t;
   } else e.kind === "box" ? _5(e) ? (e.size = [t, t, t], e.generator = { ...e.generator, values: { edge: t } }) : e.size[["width", "depth", "height"].indexOf(n)] = t : e.kind === "cylinder" && n === "height" ? e.height = t : (e.kind === "cylinder" || e.kind === "sphere") && (e.radius = t);
 }
@@ -8312,7 +8322,7 @@ function G6(e) {
       return;
     l.add(r);
     const o = e.nodes[r];
-    re(o).forEach(i);
+    r2(o).forEach(i);
   }
   return e.joints?.forEach((r) => {
     i(r.bodyA), i(r.bodyB);
@@ -8322,7 +8332,7 @@ function G6(e) {
     U6(o, r.property), l.has(o.id) && m1(c("detach joints before driving this body or its operands"));
     const s = o.id + ":" + r.property;
     q.has(s) && m1(c("a property may have only one driving expression")), q.add(s);
-    const m = L6(L2(r.expression, (a) => (Object.hasOwn(t, a) || m1(c`unknown parameter “${a}”`), t[a])), An(r.property));
+    const m = L6(Le(r.expression, (a) => (Object.hasOwn(t, a) || m1(c`unknown parameter “${a}”`), t[a])), An(r.property));
     return { binding: r, value: m.value };
   });
 }
@@ -8336,33 +8346,33 @@ function zn(e) {
     Math.abs(q - t) > 1e-9 * Math.max(1, Math.abs(t)) && m1(c("stored geometry is stale relative to its driving expressions"));
   }
 }
-const Cn = 45, Mn = 8 * 1024 * 1024, $e = (e) => !!e && typeof e == "object" && !Array.isArray(e), l5 = (e, n = 1e9) => typeof e == "number" && Number.isFinite(e) && Math.abs(e) <= n, D4 = (e) => Array.isArray(e) && e.length === 3 && e.every((n) => l5(n, 1e7)), He = (e, n) => Object.keys(e).every((t) => n.includes(t)), Pn = "ISO-10303-21;";
+const Cn = 45, Mn = 8 * 1024 * 1024, $2 = (e) => !!e && typeof e == "object" && !Array.isArray(e), l5 = (e, n = 1e9) => typeof e == "number" && Number.isFinite(e) && Math.abs(e) <= n, D4 = (e) => Array.isArray(e) && e.length === 3 && e.every((n) => l5(n, 1e7)), H2 = (e, n) => Object.keys(e).every((t) => n.includes(t)), Pn = "ISO-10303-21;";
 function Tn(e, n) {
   if (n < Cn || e.bodyVersion !== 1)
     return !1;
   const { brep: t, measures: q, display: l, origin: i } = e;
-  if (!$e(t) || !He(t, ["format", "text"]) || t.format !== "step" || typeof t.text != "string" || t.text.length > Mn || !t.text.startsWith(Pn) || !$e(q) || !He(q, ["volume", "area", "min", "max"]) || !l5(q.volume) || !(q.volume > 0) || !l5(q.area, 1e12) || !(q.area > 0) || !D4(q.min) || !D4(q.max) || q.min.some((m, a) => m > q.max[a]) || !$e(l) || !He(l, ["positions", "indices"]))
+  if (!$2(t) || !H2(t, ["format", "text"]) || t.format !== "step" || typeof t.text != "string" || t.text.length > Mn || !t.text.startsWith(Pn) || !$2(q) || !H2(q, ["volume", "area", "min", "max"]) || !l5(q.volume) || !(q.volume > 0) || !l5(q.area, 1e12) || !(q.area > 0) || !D4(q.min) || !D4(q.max) || q.min.some((m, a) => m > q.max[a]) || !$2(l) || !H2(l, ["positions", "indices"]))
     return !1;
   const { positions: r, indices: o } = l;
   if (!Array.isArray(r) || r.length < 9 || r.length > W6 || r.length % 3 || !r.every((m) => l5(m, 1e6)))
     return !1;
   const s = r.length / 3;
-  return !(!Array.isArray(o) || o.length < 12 || o.length > Z6 || o.length % 3 || !o.every((m) => Number.isInteger(m) && m >= 0 && m < s) || i !== void 0 && (!$e(i) || !He(i, ["file", "sha256", "bytes", "body", "bodies"]) || typeof i.file != "string" || !i.file.length || i.file.length > 255 || /[\\/\u0000-\u001f]/.test(i.file) || typeof i.sha256 != "string" || !/^[0-9a-f]{64}$/.test(i.sha256) || !Number.isSafeInteger(i.bytes) || i.bytes < 1 || !Number.isInteger(i.bodies) || i.bodies < 1 || !Number.isInteger(i.body) || i.body < 1 || i.body > i.bodies));
+  return !(!Array.isArray(o) || o.length < 12 || o.length > Z6 || o.length % 3 || !o.every((m) => Number.isInteger(m) && m >= 0 && m < s) || i !== void 0 && (!$2(i) || !H2(i, ["file", "sha256", "bytes", "body", "bodies"]) || typeof i.file != "string" || !i.file.length || i.file.length > 255 || /[\\/\u0000-\u001f]/.test(i.file) || typeof i.sha256 != "string" || !/^[0-9a-f]{64}$/.test(i.sha256) || !Number.isSafeInteger(i.bytes) || i.bytes < 1 || !Number.isInteger(i.bodies) || i.bodies < 1 || !Number.isInteger(i.body) || i.body < 1 || i.body > i.bodies));
 }
-const Bn = (e) => `step:${v3(e.brep.text)}`, In = 41, Rn = ["fillet", "chamfer", "shell"], W6 = 75e4, Z6 = 15e5, z4 = 6, Vn = "stale-exact", C5 = (e) => !!e && typeof e == "object" && !Array.isArray(e), $6 = (e, n = 1e6) => typeof e == "number" && Number.isFinite(e) && Math.abs(e) <= n, Fn = /^\d{1,8}:\d{1,10}:\d{1,10}$/;
+const Bn = (e) => `step:${v3(e.brep.text)}`, In = 41, Rn = ["fillet", "chamfer", "shell"], W6 = 75e4, Z6 = 15e5, z4 = 6, Fn = "stale-exact", C5 = (e) => !!e && typeof e == "object" && !Array.isArray(e), $6 = (e, n = 1e6) => typeof e == "number" && Number.isFinite(e) && Math.abs(e) <= n, Kn = /^\d{1,8}:\d{1,10}:\d{1,10}$/;
 function C4(e) {
   if (!C5(e) || Object.keys(e).some((q) => q !== "faceNormal" && q !== "outermost") || !Array.isArray(e.faceNormal) || e.faceNormal.length !== 3 || !e.faceNormal.every((q) => $6(q)) || Math.hypot(...e.faceNormal) < 1e-9 || e.outermost !== void 0 && e.outermost !== !0)
     throw new Error(c("Choose a face by a non-zero outward normal X,Y,Z."));
   const n = e.faceNormal, t = Math.hypot(...n);
   return { faceNormal: n.map((q) => q / t), ...e.outermost ? { outermost: !0 } : {} };
 }
-function Kn(e, n, t) {
+function Vn(e, n, t) {
   if (n < In || e.featureVersion !== 1 || !t(e.source) || e.source === e.id || y3(e.edges) && n < B7)
     return !1;
   if (e.display === void 0)
     return !0;
   const q = e.display;
-  if (!C5(q) || Object.keys(q).some((o) => !["sourceKey", "positions", "indices"].includes(o)) || typeof q.sourceKey != "string" || !Fn.test(q.sourceKey))
+  if (!C5(q) || Object.keys(q).some((o) => !["sourceKey", "positions", "indices"].includes(o)) || typeof q.sourceKey != "string" || !Kn.test(q.sourceKey))
     return !1;
   const { positions: l, indices: i } = q;
   if (!Array.isArray(l) || l.length < 9 || l.length > W6 || l.length % 3 || !l.every((o) => $6(o)))
@@ -8395,7 +8405,7 @@ function H6(e, n) {
       throw new Error(c("Choose all edges or the edges of one face"));
     return { operation: e.operation, size: t, edges: e.edges === "all" ? "all" : y3(e.edges) ? S3(e.edges) : C4(e.edges) };
   } catch (t) {
-    throw new f2({ source: "feature", id: e.id, message: t instanceof Error ? t.message : String(t) });
+    throw new fe({ source: "feature", id: e.id, message: t instanceof Error ? t.message : String(t) });
   }
 }
 function f5(e) {
@@ -8412,9 +8422,9 @@ function On(e, n) {
     const p = l.get(f);
     if (p !== void 0)
       return p;
-    const d = e.nodes[f], { id: x, name: y, color: S, physics: v, provenance: z, generator: I, ...V } = d, N = i.length;
+    const d = e.nodes[f], { id: x, name: y, color: S, physics: v, provenance: z, generator: I, ...F } = d, N = i.length;
     l.set(f, N), i.push(null);
-    const k = { ...V };
+    const k = { ...F };
     if (d.kind === "exact-feature" && delete k.display, d.kind === "exact-body" && (delete k.display, delete k.measures, delete k.origin, k.brep = Bn(d)), d.kind === "boolean" && (k.inputs = d.inputs.map(m)), (d.kind === "mirror" || d.kind === "split" || d.kind === "pattern" || d.kind === "exact-feature") && (k.source = m(d.source)), d.kind === "extrusion" || d.kind === "revolution") {
       const B = e.sketches?.[d.sketchId];
       if (B && !r.has(d.sketchId)) {
@@ -8425,7 +8435,7 @@ function On(e, n) {
     }
     return s(k), i[N] = k, N;
   };
-  m(t.source), q.edges && y3(q.edges) && (q.edges = K7(q.edges, (f) => {
+  m(t.source), q.edges && y3(q.edges) && (q.edges = V7(q.edges, (f) => {
     const p = l.get(f);
     return p === void 0 ? void 0 : `n${p}`;
   })), typeof t.size == "string" && o.push(t.size);
@@ -8443,10 +8453,10 @@ function On(e, n) {
 }
 function jn(e) {
   const n = e.operation === "fillet" ? c("fillet") : e.operation === "chamfer" ? c("chamfer") : c("shell");
-  return new f2({
+  return new fe({
     source: "feature",
     id: e.id,
-    code: Vn,
+    code: Fn,
     message: e.display ? c`${e.name}: the exact ${n} is out of date after an upstream change. Recompute it with the exact kernel (Recompute exact, or the terminal command recompute exact).` : c`${e.name}: the exact ${n} has not been computed yet. Recompute it with the exact kernel (Recompute exact, or the terminal command recompute exact).`
   });
 }
@@ -8458,7 +8468,7 @@ function Un(e, n) {
 function X6(e, n) {
   try {
     const t = e.pattern;
-    if (!ie(t) || !["linear", "circular"].includes(t.mode) || !["X", "Y", "Z"].includes(t.axis))
+    if (!i2(t) || !["linear", "circular"].includes(t.mode) || !["X", "Y", "Z"].includes(t.axis))
       throw new Error(c("Choose a pattern type and an X, Y or Z axis"));
     const q = ["X", "Y", "Z"].indexOf(t.axis), l = Y1(t.count, n, "scalar");
     if (!Number.isInteger(l) || l < 2 || l > 64)
@@ -8481,7 +8491,7 @@ function X6(e, n) {
       throw new Error(c("Sweep magnitude must be between 0.1° and 360°"));
     return { mode: t.mode, axis: q, count: l, center: i, sweep: o };
   } catch (t) {
-    throw new f2({ source: "feature", id: e.id, message: t instanceof Error ? t.message : String(t) });
+    throw new fe({ source: "feature", id: e.id, message: t instanceof Error ? t.message : String(t) });
   }
 }
 function Y6(e, n) {
@@ -8494,25 +8504,25 @@ function Y6(e, n) {
       throw new Error(c("Mirror offset must be between -100000 and 100000 mm"));
     return { axis: t, offset: q };
   } catch (t) {
-    throw new f2({ source: "feature", id: e.id, message: t instanceof Error ? t.message : String(t) });
+    throw new fe({ source: "feature", id: e.id, message: t instanceof Error ? t.message : String(t) });
   }
 }
-class f2 extends Error {
+class fe extends Error {
   constructor(t) {
     super(c`${t.source === "sketch" ? c("sketch") : c("feature")} ${t.id}: ${t.message}`);
-    a2(this, "diagnostic");
-    a2(this, "code");
+    ae(this, "diagnostic");
+    ae(this, "code");
     this.diagnostic = t, this.name = "FeatureEvaluationError", this.code = t.code;
   }
 }
-const g5 = (e) => typeof e == "string" && /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}$/.test(e) && !["constructor", "prototype", "__proto__"].includes(e), ie = (e) => !!e && typeof e == "object" && !Array.isArray(e);
+const g5 = (e) => typeof e == "string" && /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}$/.test(e) && !["constructor", "prototype", "__proto__"].includes(e), i2 = (e) => !!e && typeof e == "object" && !Array.isArray(e);
 function Y1(e, n, t = "mm") {
   if (typeof e == "number") {
     if (!Number.isFinite(e) || Math.abs(e) > 1e6)
       throw new Error(c("Literal exceeds the finite design range"));
     return e;
   }
-  const q = n.parametric ? z5(n.parametric) : /* @__PURE__ */ Object.create(null), l = L2(e, (o) => {
+  const q = n.parametric ? z5(n.parametric) : /* @__PURE__ */ Object.create(null), l = Le(e, (o) => {
     if (!Object.hasOwn(q, o))
       throw new Error(c`Unknown parameter “${o}”`);
     return q[o];
@@ -8538,13 +8548,13 @@ function Gn(e, n) {
     throw r();
   const s = new Map(q.map((d, x) => [d, x])), m = t.slice(), a = /* @__PURE__ */ new Set(), f = (d) => typeof d == "number" || typeof d == "string";
   for (const d of l ?? []) {
-    if (!ie(d) || !s.has(d.vertexId) || a.has(d.vertexId) || ![d.x, d.y].every(f))
+    if (!i2(d) || !s.has(d.vertexId) || a.has(d.vertexId) || ![d.x, d.y].every(f))
       throw r();
     a.add(d.vertexId), m[s.get(d.vertexId)] = [Y1(d.x, n), Y1(d.y, n)];
   }
   const p = /* @__PURE__ */ new Map();
   for (const d of i ?? []) {
-    if (!ie(d) || ![d.distance, d.direction].every(f))
+    if (!i2(d) || ![d.distance, d.direction].every(f))
       throw o();
     const x = s.get(d.from), y = s.get(d.to);
     if (x === void 0 || y !== x + 1)
@@ -8557,28 +8567,28 @@ function Gn(e, n) {
     const x = p.get(d);
     if (!x)
       continue;
-    const y = De(x.distance, n), S = Y1(x.direction, n, "deg") % 360, v = (S % 360 + 360) % 360 / 90, z = S * Math.PI / 180, [I, V] = Number.isInteger(v) ? [[1, 0], [0, 1], [-1, 0], [0, -1]][v] : [Math.cos(z), Math.sin(z)], [N, k] = m[d - 1], B = [N + I * y, k + V * y];
+    const y = D2(x.distance, n), S = Y1(x.direction, n, "deg") % 360, v = (S % 360 + 360) % 360 / 90, z = S * Math.PI / 180, [I, F] = Number.isInteger(v) ? [[1, 0], [0, 1], [-1, 0], [0, -1]][v] : [Math.cos(z), Math.sin(z)], [N, k] = m[d - 1], B = [N + I * y, k + F * y];
     if (!$1(B))
       throw new Error(c("The driven point lies outside the sketch coordinate range."));
     m[d] = B;
   }
   return m;
 }
-function De(e, n) {
+function D2(e, n) {
   const t = Y1(e, n);
   if (t < 0.01 || t > 1e5)
     throw new Error(c("Dimension must be between 0.01 and 100000 mm"));
   return t;
 }
-function Pe(e, n) {
+function P2(e, n) {
   try {
-    if (!ie(e) || e.version !== 1 || !g5(e.id) || typeof e.name != "string" || !e.name.trim() || e.name.length > 160 || /[\u0000-\u001f]/.test(e.name) || !["XY", "XZ", "YZ"].includes(e.plane) || !ie(e.profile) || !g5(e.profile.id))
+    if (!i2(e) || e.version !== 1 || !g5(e.id) || typeof e.name != "string" || !e.name.trim() || e.name.length > 160 || /[\u0000-\u001f]/.test(e.name) || !["XY", "XZ", "YZ"].includes(e.plane) || !i2(e.profile) || !g5(e.profile.id))
       throw new Error(c("Invalid sketch schema"));
     const t = e.profile;
     if ((t.kind === "outline" || t.kind === "circle" || t.kind === "path") && O6(t), t.kind === "region")
       return bn(t.loops, (q) => Y1(q, n));
     if (t.kind === "rectangle") {
-      const q = De(t.width, n) / 2, l = De(t.depth, n) / 2;
+      const q = D2(t.width, n) / 2, l = D2(t.depth, n) / 2;
       return { contour: [[-q, -l], [q, -l], [q, l], [-q, l]], edgeIds: ["bottom", "right", "top", "left"].map((i) => `${t.id}:${i}`) };
     }
     if ((t.kind === "outline" || t.kind === "path") && j6(t, t.kind === "outline"), t.kind === "path")
@@ -8589,14 +8599,14 @@ function Pe(e, n) {
       const q = t.center ?? [0, 0];
       if (!$1(q))
         throw new Error(c("Circle center must be within 100000 mm of the sketch origin."));
-      const l = De(t.radius, n);
+      const l = D2(t.radius, n);
       if (!Number.isInteger(t.segments) || t.segments < 12 || t.segments > 256)
         throw new Error(c("Circle segments must be an integer between 12 and 256"));
       return { contour: Array.from({ length: t.segments }, (i, r) => [q[0] + l * Math.cos(r * 2 * Math.PI / t.segments), q[1] + l * Math.sin(r * 2 * Math.PI / t.segments)]), edgeIds: [`${t.id}:circumference`] };
     }
     throw new Error(c("Unsupported sketch profile version or kind"));
   } catch (t) {
-    throw new f2({ source: "sketch", id: e?.id ?? "unknown", message: t instanceof Error ? t.message : String(t) });
+    throw new fe({ source: "sketch", id: e?.id ?? "unknown", message: t instanceof Error ? t.message : String(t) });
   }
 }
 function J6(e, n) {
@@ -8608,10 +8618,10 @@ function J6(e, n) {
     const t = n.sketches[e.sketchId];
     if (t.profile.kind === "path")
       throw new Error(c("Close the sketch path before creating a solid."));
-    const q = Pe(t, n), l = De(e.distance, n);
+    const q = P2(t, n), l = D2(e.distance, n);
     return { ...q, plane: t.plane, distance: l, start: e.symmetric ? -l / 2 : 0 };
   } catch (t) {
-    throw t instanceof f2 ? t : new f2({ source: "feature", id: e.id, message: t instanceof Error ? t.message : String(t) });
+    throw t instanceof fe ? t : new fe({ source: "feature", id: e.id, message: t instanceof Error ? t.message : String(t) });
   }
 }
 function Q6(e, n) {
@@ -8621,7 +8631,7 @@ function Q6(e, n) {
     const t = n.sketches[e.sketchId];
     if (t.profile.kind === "path")
       throw new Error(c("Close the sketch path before creating a solid."));
-    const q = Pe(t, n), l = Y1(e.angle, n, "deg");
+    const q = P2(t, n), l = Y1(e.angle, n, "deg");
     if (Math.abs(l) < 0.1 || Math.abs(l) > 360)
       throw new Error(c("Sweep magnitude must be between 0.1° and 360°"));
     const i = q.contour.map((m) => m[0]), r = Math.min(...i), o = Math.max(...i), s = e.axisOffset === void 0 ? r : Y1(e.axisOffset, n);
@@ -8631,11 +8641,11 @@ function Q6(e, n) {
       throw new Error(c("Revolved profiles must stay on one side of the radial axis"));
     return { ...q, plane: t.plane, angle: l, axisOffset: s };
   } catch (t) {
-    throw t instanceof f2 ? t : new f2({ source: "feature", id: e.id, message: t instanceof Error ? t.message : String(t) });
+    throw t instanceof fe ? t : new fe({ source: "feature", id: e.id, message: t instanceof Error ? t.message : String(t) });
   }
 }
 function Wn(e) {
-  if (e.sketches !== void 0 && (e.version < 3 || !ie(e.sketches) || Object.keys(e.sketches).length > 256))
+  if (e.sketches !== void 0 && (e.version < 3 || !i2(e.sketches) || Object.keys(e.sketches).length > 256))
     throw new Error(c("Sketches require document version 3 and at most 256 sketches"));
 }
 function Zn(e) {
@@ -8646,7 +8656,7 @@ function Zn(e) {
       if (t.artworkSourceId !== void 0 && (e.version < 39 || typeof t.artworkSourceId != "string" || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(t.artworkSourceId)))
         throw new Error(c("Invalid sketch artwork link"));
       const q = t.artworkProfile, l = (i) => i === void 0 || typeof i == "number" && i >= 0.01 && i <= 10;
-      if (q !== void 0 && (e.version < 40 || !t.artworkSourceId || !ie(q) || !["fill", "stroke", "centerline"].includes(q.mode) || q.mode === "centerline" != (t.profile?.kind === "path") || typeof q.signature != "string" || !/^\d{1,8}:\d{1,10}:\d{1,10}$/.test(q.signature) || q.sourceKey !== void 0 && (typeof q.sourceKey != "string" || !Ln.test(q.sourceKey)) || !l(q.toleranceMm) || !l(q.maxGapMm) || q.mode !== "fill" && q.maxGapMm !== void 0))
+      if (q !== void 0 && (e.version < 40 || !t.artworkSourceId || !i2(q) || !["fill", "stroke", "centerline"].includes(q.mode) || q.mode === "centerline" != (t.profile?.kind === "path") || typeof q.signature != "string" || !/^\d{1,8}:\d{1,10}:\d{1,10}$/.test(q.signature) || q.sourceKey !== void 0 && (typeof q.sourceKey != "string" || !Ln.test(q.sourceKey)) || !l(q.toleranceMm) || !l(q.maxGapMm) || q.mode !== "fill" && q.maxGapMm !== void 0))
         throw new Error(c("Invalid sketch artwork link"));
       if (t.profile?.kind === "path") {
         if (e.version < 15)
@@ -8656,7 +8666,7 @@ function Zn(e) {
         if (e.version < 16 && (t.profile.anchors !== void 0 || t.profile.vertexIds !== void 0))
           throw new Error(c("Path point locks require document version 16"));
       }
-      if (Pe(t, e), X7(t.profile, e.version), t.profile.kind === "region" && t.profile.edgeMatches !== void 0) {
+      if (P2(t, e), X7(t.profile, e.version), t.profile.kind === "region" && t.profile.edgeMatches !== void 0) {
         if (e.version < 38)
           throw new Error(c("Region edge length matches require document version 38"));
         if (!kn(t.profile))
@@ -8765,9 +8775,9 @@ function Jn(e) {
     }
     let S = f + (p - f) * Math.max(0, x - 1) / d, v = f + (p - f) * Math.min(d, x + 1) / d;
     const z = (Math.sqrt(5) - 1) / 2;
-    let I = v - z * (v - S), V = S + z * (v - S), N = m(a, I), k = m(a, V);
+    let I = v - z * (v - S), F = S + z * (v - S), N = m(a, I), k = m(a, F);
     for (let B = 0; B < 40; B += 1)
-      N < k ? (v = V, V = I, k = N, I = v - z * (v - S), N = m(a, I)) : (S = I, I = V, N = k, V = S + z * (v - S), k = m(a, V));
+      N < k ? (v = F, F = I, k = N, I = v - z * (v - S), N = m(a, I)) : (S = I, I = F, N = k, F = S + z * (v - S), k = m(a, F));
     return Math.min(y, N, k, m(a, f), m(a, p));
   };
 }
@@ -8786,7 +8796,7 @@ function J5(e) {
 class l0 extends Error {
   constructor(t, q) {
     super(t);
-    a2(this, "hint");
+    ae(this, "hint");
     this.name = "SpurGearProfileError", this.hint = q;
   }
 }
@@ -8864,7 +8874,7 @@ function i0(e) {
   }
   return { start: o(t.root, -a), segments: m, radii: t };
 }
-function Xe(e, n) {
+function X2(e, n) {
   const t = Math.hypot(e[0], e[1]);
   if (t < 1e-12)
     return [0, 0];
@@ -8872,13 +8882,13 @@ function Xe(e, n) {
   return [e[0] * q, e[1] * q];
 }
 function nt(e) {
-  const n = i0(e), t = n.radii.pitch, q = (l) => l.kind === "spline" ? { kind: "spline", points: l.points.map((i) => Xe(i, t)) } : {
+  const n = i0(e), t = n.radii.pitch, q = (l) => l.kind === "spline" ? { kind: "spline", points: l.points.map((i) => X2(i, t)) } : {
     kind: "arc",
-    mid: Xe(l.mid, t),
-    to: Xe(l.to, t)
+    mid: X2(l.mid, t),
+    to: X2(l.to, t)
   };
   return {
-    start: Xe(n.start, t),
+    start: X2(n.start, t),
     segments: n.segments.map(q),
     radii: {
       pitch: t,
@@ -8918,7 +8928,7 @@ function lt(e) {
 function it(e) {
   return r0(nt(e));
 }
-function Se(e, n = 0) {
+function S2(e, n = 0) {
   n > 32 && e.limited(c("Profile nesting exceeds 32"));
   const t = e.take(), q = { name: t.text, at: t.at, scalars: [], parts: [] };
   if (e.expect("("), q.name === "point")
@@ -8932,17 +8942,17 @@ function Se(e, n = 0) {
         e.expect(",");
       e.expect("]"), e.expect(",");
     }
-    q.parts.push(Se(e, n + 1));
+    q.parts.push(S2(e, n + 1));
   } else if (q.name === "pointChoose")
-    q.scalars.push(e.scalar([","])), e.expect(","), q.parts.push(Se(e, n + 1)), e.expect(","), q.parts.push(Se(e, n + 1));
+    q.scalars.push(e.scalar([","])), e.expect(","), q.parts.push(S2(e, n + 1)), e.expect(","), q.parts.push(S2(e, n + 1));
   else if (q.name === "pointConcat")
-    for (; e.peek() !== ")" && (q.parts.push(Se(e, n + 1)), q.parts.length > 256 && e.limited(c("Profile point budget exceeded"), q.at), e.peek() === ","); )
+    for (; e.peek() !== ")" && (q.parts.push(S2(e, n + 1)), q.parts.length > 256 && e.limited(c("Profile point budget exceeded"), q.at), e.peek() === ","); )
       e.expect(",");
   else
     e.fail(c("Invalid generated polygon sequence"), q.at);
   return e.expect(")"), q;
 }
-function A2(e, n = 0) {
+function Ae(e, n = 0) {
   n > 32 && e.limited(c("Profile nesting exceeds 32"));
   const t = e.take(), q = { name: t.text, at: t.at, scalars: [], profiles: [] };
   e.expect("(");
@@ -8999,9 +9009,9 @@ function A2(e, n = 0) {
     for (; e.peek() === ","; )
       e.expect(","), q.scalars.push(e.scalar([",", ")"])), q.scalars.length > 3 && e.fail(c("Unexpected profile arguments"), q.at);
   } else if (q.name === "assert2d")
-    q.scalars.push(e.scalar([","])), e.expect(","), (e.peek()?.startsWith('"') || e.peek() === "formatText" || e.peek() === "formatSCAD") && (q.message = e0(e), e.expect(",")), q.profiles.push(A2(e, n + 1));
+    q.scalars.push(e.scalar([","])), e.expect(","), (e.peek()?.startsWith('"') || e.peek() === "formatText" || e.peek() === "formatSCAD") && (q.message = e0(e), e.expect(",")), q.profiles.push(Ae(e, n + 1));
   else if (q.name === "choose2d")
-    q.scalars.push(e.scalar([","])), e.expect(","), q.profiles.push(A2(e, n + 1)), e.expect(","), q.profiles.push(A2(e, n + 1));
+    q.scalars.push(e.scalar([","])), e.expect(","), q.profiles.push(Ae(e, n + 1)), e.expect(","), q.profiles.push(Ae(e, n + 1));
   else if (q.name === "forRange2d" || q.name === "forValues2d") {
     if (q.variable = e.take().text, /^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(q.variable) || e.fail(c("Expected a name"), q.at), e.expect(","), q.name === "forRange2d")
       for (let i = 0; i < 3; i++)
@@ -9011,21 +9021,21 @@ function A2(e, n = 0) {
         e.expect(",");
       e.expect("]"), e.expect(",");
     }
-    q.profiles.push(A2(e, n + 1));
+    q.profiles.push(Ae(e, n + 1));
   } else if (q.name === "affine2d") {
     for (let i = 0; i < 6; i++)
       q.scalars.push(e.scalar([","])), e.expect(",");
-    q.profiles.push(A2(e, n + 1));
+    q.profiles.push(Ae(e, n + 1));
   } else if (q.name === "resize2d") {
     for (let i = 0; i < 4; i++)
       q.scalars.push(e.scalar([","])), e.expect(",");
-    q.profiles.push(A2(e, n + 1));
+    q.profiles.push(Ae(e, n + 1));
   } else if (q.name === "offset2d") {
     for (let i = 0; i < 3; i++)
       q.scalars.push(e.scalar([","])), e.expect(",");
-    q.profiles.push(A2(e, n + 1));
+    q.profiles.push(Ae(e, n + 1));
   } else if (q.name === "polygonGenerated2d")
-    q.sequence = Se(e), e.peek() === "," && (e.expect(","), q.paths = l());
+    q.sequence = S2(e), e.peek() === "," && (e.expect(","), q.paths = l());
   else if (q.name === "polygon2d")
     q.points = l(), e.peek() === "," && (e.expect(","), q.paths = l());
   else if (q.name === "spurGear2d" || q.name === "internalSpurGear2d")
@@ -9035,18 +9045,18 @@ function A2(e, n = 0) {
     for (; e.peek() !== ")" && (q.scalars.push(e.scalar([",", ")"])), q.scalars.length > 3 && e.fail(c("Unexpected profile arguments"), q.at), e.peek() === ","); )
       e.expect(",");
   else if (["union2d", "subtract2d", "intersect2d", "hull2d", "minkowski2d"].includes(q.name))
-    for (; e.peek() !== ")" && (q.profiles.push(A2(e, n + 1)), q.profiles.length > 64 && e.limited(c("At most 64 profile operands"), q.at), e.peek() === ","); )
+    for (; e.peek() !== ")" && (q.profiles.push(Ae(e, n + 1)), q.profiles.length > 64 && e.limited(c("At most 64 profile operands"), q.at), e.peek() === ","); )
       e.expect(",");
   else if (["move2d", "scale2d", "rotate2d"].includes(q.name)) {
     const i = q.name === "rotate2d" ? 1 : 2;
     for (let r = 0; r < i; r++)
       q.scalars.push(e.scalar([","])), e.expect(",");
-    q.profiles.push(A2(e, n + 1));
+    q.profiles.push(Ae(e, n + 1));
   } else
     e.fail(c`Unknown profile function “${q.name}”`, q.at);
   return e.expect(")"), q;
 }
-function ue(e, n, t, q, l, i) {
+function u2(e, n, t, q, l, i) {
   q();
   const r = (a, f, p = -1e5, d = 1e5, x = !1, y = !1) => n(e.scalars[a], f, p, d, x, y), o = (a, f = a) => {
     (e.scalars.length < a || e.scalars.length > f) && t(c("Unexpected profile arguments"), e.at);
@@ -9062,10 +9072,10 @@ function ue(e, n, t, q, l, i) {
       const a = e.message ? n0(e.message, i ?? ((f) => String(n(f, "scalar", -1e9, 1e9, !1, !0)))) : void 0;
       t(a ? c`Source assertion failed: ${a}` : c("Source assertion failed"), e.at);
     }
-    return ue(e.profiles[0], n, t, q, l, i);
+    return u2(e.profiles[0], n, t, q, l, i);
   }
   if (e.name === "choose2d")
-    return ue(e.profiles[n(e.scalars[0], "scalar", -1e9, 1e9, !1, !0) ? 0 : 1], n, t, q, l, i);
+    return u2(e.profiles[n(e.scalars[0], "scalar", -1e9, 1e9, !1, !0) ? 0 : 1], n, t, q, l, i);
   if (e.name === "forRange2d" || e.name === "forValues2d") {
     let a = [];
     if (e.name === "forValues2d")
@@ -9076,7 +9086,7 @@ function ue(e, n, t, q, l, i) {
       const y = Math.max(0, Math.floor((d - p) / x + 1e-9) + 1);
       y > 256 && t(c("Loop exceeds 256 values"), e.at), a = Array.from({ length: y }, (S, v) => p + v * x);
     }
-    const f = a.map((p) => l(e.variable, p, () => ue(e.profiles[0], n, t, q, l, i)));
+    const f = a.map((p) => l(e.variable, p, () => u2(e.profiles[0], n, t, q, l, i)));
     return f.length ? { kind: "union", profiles: f } : { kind: "empty" };
   }
   if (e.name === "spurGear2d" || e.name === "internalSpurGear2d") {
@@ -9118,16 +9128,16 @@ function ue(e, n, t, q, l, i) {
       if (d.name === "pointValues")
         x = d.scalars.map((y) => n(y, "scalar", -1e6, 1e6));
       else {
-        const [y, S, v] = d.scalars.map((V) => n(V, "scalar", -1e6, 1e6));
+        const [y, S, v] = d.scalars.map((F) => n(F, "scalar", -1e6, 1e6));
         v || t(c("Range step must be nonzero"), d.at);
         const z = (S - y) / v, I = z < 0 ? 0 : Math.floor(z + 4 * Number.EPSILON * Math.max(1, Math.abs(z))) + 1;
-        (!Number.isSafeInteger(I) || I > 256) && t(c("Profile point budget exceeded"), d.at), x = Array.from({ length: I }, (V, N) => y + N * v);
+        (!Number.isSafeInteger(I) || I > 256) && t(c("Profile point budget exceeded"), d.at), x = Array.from({ length: I }, (F, N) => y + N * v);
       }
       for (const y of x)
         l(d.variable, y, () => p(d.parts[0]));
     }, a = 0;
     const f = [];
-    return p(e.sequence), f.length < 3 ? { kind: "empty" } : ue({ ...e, name: "polygon2d", points: f }, n, t, q, l, i);
+    return p(e.sequence), f.length < 3 ? { kind: "empty" } : u2({ ...e, name: "polygon2d", points: f }, n, t, q, l, i);
   }
   if (e.name === "polygon2d") {
     const a = e.points.map((p) => (p.length !== 2 && t(c("Profile points need two coordinates"), e.at), p.map((d) => n(d, "mm", -1e5, 1e5)))), f = e.paths ? e.paths.map((p) => p.map((d) => a[n(d, "scalar", 0, a.length - 1, !0)])) : [a];
@@ -9141,15 +9151,15 @@ function ue(e, n, t, q, l, i) {
         for (let z = y + 2; z < p.length; z++) {
           if (y === 0 && z === p.length - 1)
             continue;
-          const I = p[z], V = p[(z + 1) % p.length];
-          [0, 1].every((k) => Math.max(Math.min(S[k], v[k]), Math.min(I[k], V[k])) <= Math.min(Math.max(S[k], v[k]), Math.max(I[k], V[k])) + 1e-9) && d(S, v, I) * d(S, v, V) <= 1e-10 && d(I, V, S) * d(I, V, v) <= 1e-10 && t(c("Extrusion profile intersects itself"), e.at);
+          const I = p[z], F = p[(z + 1) % p.length];
+          [0, 1].every((k) => Math.max(Math.min(S[k], v[k]), Math.min(I[k], F[k])) <= Math.min(Math.max(S[k], v[k]), Math.max(I[k], F[k])) + 1e-9) && d(S, v, I) * d(S, v, F) <= 1e-10 && d(I, F, S) * d(I, F, v) <= 1e-10 && t(c("Extrusion profile intersects itself"), e.at);
         }
       }
       Math.abs(x) < 1e-8 && t(c("Extrusion profile has zero area"), e.at);
     }
     return f.reduce((p, d) => p + d.length, 0) > 4096 && t(c("Profile point budget exceeded"), e.at), { kind: "polygon", contours: f };
   }
-  const s = e.profiles.map((a) => ue(a, n, t, q, l, i));
+  const s = e.profiles.map((a) => u2(a, n, t, q, l, i));
   if (e.name.endsWith("2d") && ["union2d", "subtract2d", "intersect2d", "hull2d", "minkowski2d"].includes(e.name))
     return s.length ? s.length === 1 && e.name !== "hull2d" ? s[0] : { kind: e.name.slice(0, -2), profiles: s } : { kind: "empty" };
   if (e.name === "affine2d")
@@ -9204,9 +9214,9 @@ function at(e, n = !1, t = "authored") {
   const { paired: q, kernel: l } = o0(e), i = b5(x5(q).sections, n);
   return i.ruled ? { ...i, closest: l } : i;
 }
-const i5 = (e, n) => [e[0] - n[0], e[1] - n[1], e[2] - n[2]], r5 = (e, n) => [e[0] + n[0], e[1] + n[1], e[2] + n[2]], a5 = (e, n) => [e[0] * n, e[1] * n, e[2] * n], F3 = (e, n) => e[0] * n[0] + e[1] * n[1] + e[2] * n[2], a0 = (e, n) => {
+const i5 = (e, n) => [e[0] - n[0], e[1] - n[1], e[2] - n[2]], r5 = (e, n) => [e[0] + n[0], e[1] + n[1], e[2] + n[2]], a5 = (e, n) => [e[0] * n, e[1] * n, e[2] * n], K3 = (e, n) => e[0] * n[0] + e[1] * n[1] + e[2] * n[2], a0 = (e, n) => {
   const t = i5(e, n);
-  return Math.sqrt(F3(t, t));
+  return Math.sqrt(K3(t, t));
 };
 function st(e) {
   let n = 0, t = [0, 0, 0], q = [0, 0, 0];
@@ -9214,7 +9224,7 @@ function st(e) {
     const i = e[l], r = e[(l + 1) % e.length], o = a0(i, r);
     n += o, t = r5(t, a5(r5(i, r), o / 2)), q = r5(q, [(i[1] - r[1]) * (i[2] + r[2]), (i[2] - r[2]) * (i[0] + r[0]), (i[0] - r[0]) * (i[1] + r[1])]);
   }
-  return { pos: a5(t, 1 / n), axis: a5(q, 1 / Math.sqrt(F3(q, q))) };
+  return { pos: a5(t, 1 / n), axis: a5(q, 1 / Math.sqrt(K3(q, q))) };
 }
 function s0(e, { start: n, forward: t }) {
   const q = e.length;
@@ -9227,7 +9237,7 @@ function ot(e) {
     const o = e[r], s = o.length;
     let m = n[r].pos;
     const a = i5(m, i);
-    m = i5(m, a5(t.axis, F3(a, t.axis)));
+    m = i5(m, a5(t.axis, K3(a, t.axis)));
     const f = i5(i, m);
     let p = 1 / 0, d = 0, x = !0;
     const y = (v) => {
@@ -9237,9 +9247,9 @@ function ot(e) {
       return z;
     };
     for (let v = 0; v < s; v++) {
-      const z = y((V) => (v + V) % s);
+      const z = y((F) => (v + F) % s);
       z < p && (p = z, d = v, x = !0);
-      const I = y((V) => ((v - V) % s + s) % s);
+      const I = y((F) => ((v - F) % s + s) % s);
       I < p && (p = I, d = v, x = !1);
     }
     const S = { start: d, forward: x };
@@ -9281,8 +9291,8 @@ function x5(e, n = 131072) {
           continue;
         if (++o > n)
           throw new Error(c("Loft exceeds the section or vertex budget"));
-        const I = m[z], V = m[(z + 1) % l];
-        [0, 1].every((k) => Math.max(Math.min(S[k], v[k]), Math.min(I[k], V[k])) <= Math.min(Math.max(S[k], v[k]), Math.max(I[k], V[k])) + a * 1e-10) && x(S, v, I) * x(S, v, V) <= f * f && x(I, V, S) * x(I, V, v) <= f * f && q();
+        const I = m[z], F = m[(z + 1) % l];
+        [0, 1].every((k) => Math.max(Math.min(S[k], v[k]), Math.min(I[k], F[k])) <= Math.min(Math.max(S[k], v[k]), Math.max(I[k], F[k])) + a * 1e-10) && x(S, v, I) * x(S, v, F) <= f * f && x(I, F, S) * x(I, F, v) <= f * f && q();
       }
     }
   }
@@ -9304,7 +9314,7 @@ function b5(e, n) {
   return l.push(Array.from({ length: t }, (o, s) => i - t + s)), r ? { points: q, faces: l, ruled: e } : { points: q, faces: l };
 }
 const mt = 1e-4, ut = 256;
-function Te(e, n, t, q) {
+function T2(e, n, t, q) {
   if (q >= e[t])
     return t - 1;
   let l = n, i = t;
@@ -9327,7 +9337,7 @@ function m0(e, n, t, q) {
   }
   return l;
 }
-function b3(e, n, t, q, l = Te(n, t, e.length, q)) {
+function b3(e, n, t, q, l = T2(n, t, e.length, q)) {
   const i = m0(n, t, l, q), r = e[0].map(() => 0);
   for (let o = 0; o <= t; o++)
     for (let s = 0; s < r.length; s++)
@@ -9389,13 +9399,13 @@ function ct(e) {
   }
   i.push(...new Array(q + 1).fill(1));
   const r = l.map((a) => {
-    const f = new Array(n).fill(0), p = Te(i, q, n, a);
+    const f = new Array(n).fill(0), p = T2(i, q, n, a);
     return m0(i, q, p, a).forEach((d, x) => f[p - q + x] = d), f;
   }), o = e.map((a) => a.flatMap((f) => [f[0], f[1], f[2]])), s = ht(r, o), m = Array.from({ length: t }, (a, f) => s.map((p) => [p[3 * f], p[3 * f + 1], p[3 * f + 2]]));
   return { degree: q, knots: i, params: l, control: m };
 }
 function dt(e, n) {
-  const t = Te(e.knots, e.degree, e.control[0].length, n);
+  const t = T2(e.knots, e.degree, e.control[0].length, n);
   return e.control.map((q) => b3(q, e.knots, e.degree, n, t));
 }
 function pt(e) {
@@ -9415,7 +9425,7 @@ function M4(e) {
     throw new Error(c("Smooth loft folds back along Z; space its sections further apart or reduce their offsets"));
   }, r = q.control[0].map((N) => [N[2]]), o = Math.sign(t[1][0][2] - t[0][0][2]), s = Q5(r, q.knots, q.degree), m = pt(q), a = Math.abs(t.at(-1)[0][2] - t[0][0][2]);
   for (let N = 0; N + 1 < m.length; N++) {
-    const k = m[N], B = m[N + 1], M = Te(s.knots, s.degree, s.control.length, (k + B) / 2), E = (J) => o * b3(s.control, s.knots, s.degree, J, M)[0], j = E(k), W = E((k + B) / 2), e1 = E(B), X = 2 * (j - 2 * W + e1), u1 = W * 4 - 3 * j - e1, z1 = [j, e1];
+    const k = m[N], B = m[N + 1], M = T2(s.knots, s.degree, s.control.length, (k + B) / 2), E = (J) => o * b3(s.control, s.knots, s.degree, J, M)[0], j = E(k), W = E((k + B) / 2), e1 = E(B), X = 2 * (j - 2 * W + e1), u1 = W * 4 - 3 * j - e1, z1 = [j, e1];
     if (X > 0) {
       const J = -u1 / (2 * X);
       J > 0 && J < 1 && z1.push(E(k + (B - k) * J));
@@ -9432,7 +9442,7 @@ function M4(e) {
     for (const j of d) {
       if (!j)
         continue;
-      const W = Te(j.knots, j.degree, j.control.length, (k + B) / 2);
+      const W = T2(j.knots, j.degree, j.control.length, (k + B) / 2);
       for (const e1 of [k, B])
         M = Math.max(M, Math.hypot(...b3(j.control, j.knots, j.degree, e1, W)));
     }
@@ -9449,8 +9459,8 @@ function M4(e) {
   } catch {
     throw new Error(c("Smooth loft surface crosses itself between its sections"));
   }
-  const { points: I, faces: V } = b5(z, !0);
-  return { points: I, faces: V, smooth: t };
+  const { points: I, faces: F } = b5(z, !0);
+  return { points: I, faces: F, smooth: t };
 }
 function gt(e, n) {
   const t = 2 * Math.ceil(n / 4), q = [[0, 0, -e[2]]], l = [];
@@ -9493,27 +9503,27 @@ function bt(e, n, t, q, l = 0, i = 360, r) {
     const I = Array.from({ length: p }, (N, k) => {
       const B = s && l === 0 ? k * 2 * Math.PI / m : o.start + k * o.span / m, M = a.length;
       return a.push([v[0] * Math.cos(B), v[1] * Math.sin(B), z]), M;
-    }), V = a.length;
-    return a.push([0, 0, z]), { ids: I, center: V, tip: !1 };
+    }), F = a.length;
+    return a.push([0, 0, z]), { ids: I, center: F, tip: !1 };
   }, x = d(e, -t / 2), y = d(n, t / 2), S = (v, z, I) => {
     v !== z && z !== I && v !== I && f.push([v, z, I]);
   };
   for (let v = 0; v < m; v++) {
-    const z = s ? (v + 1) % m : v + 1, I = x.ids[v], V = x.ids[z], N = y.ids[v], k = y.ids[z];
-    x.tip || (S(x.center, V, I), S(I, V, N)), y.tip || (S(y.center, N, k), S(N, V, k));
+    const z = s ? (v + 1) % m : v + 1, I = x.ids[v], F = x.ids[z], N = y.ids[v], k = y.ids[z];
+    x.tip || (S(x.center, F, I), S(I, F, N)), y.tip || (S(y.center, N, k), S(N, F, k));
   }
   return s || (S(x.center, x.ids[0], y.center), S(x.ids[0], y.ids[0], y.center), S(x.center, y.center, x.ids[m]), S(x.ids[m], y.center, y.ids[m])), { points: a, faces: f };
 }
-class c2 extends Error {
+class ce extends Error {
   constructor(t, q, l, i = "invalid-source") {
     const o = l.slice(0, q).split(`
 `);
     super(c`Line ${o.length}, column ${o.at(-1).length + 1}: ${t}`);
-    a2(this, "offset");
-    a2(this, "code");
-    a2(this, "line");
-    a2(this, "column");
-    a2(this, "detail");
+    ae(this, "offset");
+    ae(this, "code");
+    ae(this, "line");
+    ae(this, "column");
+    ae(this, "detail");
     this.offset = q, this.code = i, this.detail = t, this.name = "CadCodeError", this.line = o.length, this.column = o.at(-1).length + 1;
   }
 }
@@ -9522,14 +9532,14 @@ function u0(e) {
   try {
     return _t(e);
   } catch (n) {
-    throw n instanceof V3 ? new c2(n.message, 0, e?.source ?? "", "resource-limit") : n;
+    throw n instanceof F3 ? new ce(n.message, 0, e?.source ?? "", "resource-limit") : n;
   }
 }
 function _t(e) {
   const n = e?.source, t = (_, $ = 0) => {
-    throw new c2(_, $, typeof n == "string" ? n : "");
+    throw new ce(_, $, typeof n == "string" ? n : "");
   }, q = (_, $ = 0) => {
-    throw new c2(_, $, typeof n == "string" ? n : "", "resource-limit");
+    throw new ce(_, $, typeof n == "string" ? n : "", "resource-limit");
   };
   (!T4(e) || e.version !== 1 && e.version !== 2 || e.language !== "brickwright-cad-script" || typeof n != "string" || !T4(e.parameters) || Object.keys(e).some((_) => !["version", "language", "source", "parameters"].includes(_))) && t(c("Unsupported code program schema")), new TextEncoder().encode(n).length > L1.sourceBytes && q(c("Source exceeds 32 KiB"));
   const l = [];
@@ -9547,12 +9557,12 @@ function _t(e) {
     }
     if (n[i] === '"') {
       const $ = i++;
-      let F = !1;
+      let K = !1;
       for (; i < n.length; ) {
         const h1 = n[i++];
-        if (h1 === '"' && !F)
+        if (h1 === '"' && !K)
           break;
-        h1 === "\\" && !F ? F = !0 : F = !1;
+        h1 === "\\" && !K ? K = !0 : K = !1;
       }
       const H = n.slice($, i);
       try {
@@ -9575,7 +9585,7 @@ function _t(e) {
     return P4(_.text) || t(c("Expected a name"), _.at), _.text;
   };
   function y(_) {
-    const $ = f(), F = [];
+    const $ = f(), K = [];
     let H = 0;
     for (; r < l.length; ) {
       const h1 = a();
@@ -9586,9 +9596,9 @@ function _t(e) {
           break;
         H--;
       }
-      F.push(p().text), H > 32 && q(c("Expression nesting exceeds 32"), $);
+      K.push(p().text), H > 32 && q(c("Expression nesting exceeds 32"), $);
     }
-    return (!F.length || H !== 0) && t(c("Expected a complete dimensional expression"), $), { text: n.slice($, l[r]?.at ?? n.length).trim(), at: $ };
+    return (!K.length || H !== 0) && t(c("Expected a complete dimensional expression"), $), { text: n.slice($, l[r]?.at ?? n.length).trim(), at: $ };
   }
   function S() {
     d("[");
@@ -9601,35 +9611,35 @@ function _t(e) {
     if (P4($.text) || t(c("Expected a shape function or named shape"), $.at), a() !== "(")
       return { kind: "reference", name: $.text, at: $.at };
     d("(");
-    const F = { kind: "call", name: $.text, at: $.at, scalars: [], shapes: [] };
-    if (F.name !== "empty") if (F.name === "assertShape")
-      F.scalars.push(y([","])), d(","), F.shapes.push(v(_ + 1));
-    else if (F.name === "assertCode")
-      F.scalars.push(y([","])), d(","), (a()?.startsWith('"') || a() === "formatText" || a() === "formatSCAD") && (F.message = e0({ peek: a, take: p, expect: d, scalar: y, fail: t, limited: q }), d(",")), F.shapes.push(v(_ + 1));
-    else if (F.name === "choose")
-      F.scalars.push(y([","])), d(","), F.shapes.push(v(_ + 1)), d(","), F.shapes.push(v(_ + 1));
-    else if (F.name === "forRange" || F.name === "forValues") {
-      if (F.variable = x(), d(","), F.name === "forRange")
+    const K = { kind: "call", name: $.text, at: $.at, scalars: [], shapes: [] };
+    if (K.name !== "empty") if (K.name === "assertShape")
+      K.scalars.push(y([","])), d(","), K.shapes.push(v(_ + 1));
+    else if (K.name === "assertCode")
+      K.scalars.push(y([","])), d(","), (a()?.startsWith('"') || a() === "formatText" || a() === "formatSCAD") && (K.message = e0({ peek: a, take: p, expect: d, scalar: y, fail: t, limited: q }), d(",")), K.shapes.push(v(_ + 1));
+    else if (K.name === "choose")
+      K.scalars.push(y([","])), d(","), K.shapes.push(v(_ + 1)), d(","), K.shapes.push(v(_ + 1));
+    else if (K.name === "forRange" || K.name === "forValues") {
+      if (K.variable = x(), d(","), K.name === "forRange")
         for (let H = 0; H < 3; H++)
-          F.scalars.push(y([","])), d(",");
+          K.scalars.push(y([","])), d(",");
       else {
-        for (d("["); a() !== "]" && (F.scalars.push(y([",", "]"])), F.scalars.length > 256 && q(c("Loop exceeds 256 values"), F.at), a() === ","); )
+        for (d("["); a() !== "]" && (K.scalars.push(y([",", "]"])), K.scalars.length > 256 && q(c("Loop exceeds 256 values"), K.at), a() === ","); )
           d(",");
         d("]"), d(",");
       }
-      F.shapes.push(v(_ + 1));
-    } else if (F.name === "extrudeProfile" || F.name === "revolve")
-      for (F.name === "extrudeProfile" && (F.scalars.push(y([","])), d(",")), F.profile = A2({ peek: a, take: p, expect: d, scalar: y, fail: t, limited: q }); a() === ","; )
-        d(","), F.scalars.push(y([",", ")"])), F.scalars.length > 5 && t(c("Unexpected profile arguments"), F.at);
-    else if (F.name === "loft" || F.name === "smoothLoft") {
-      F.name === "loft" ? o = !0 : s = !0, d("["), F.sections = [];
+      K.shapes.push(v(_ + 1));
+    } else if (K.name === "extrudeProfile" || K.name === "revolve")
+      for (K.name === "extrudeProfile" && (K.scalars.push(y([","])), d(",")), K.profile = Ae({ peek: a, take: p, expect: d, scalar: y, fail: t, limited: q }); a() === ","; )
+        d(","), K.scalars.push(y([",", ")"])), K.scalars.length > 5 && t(c("Unexpected profile arguments"), K.at);
+    else if (K.name === "loft" || K.name === "smoothLoft") {
+      K.name === "loft" ? o = !0 : s = !0, d("["), K.sections = [];
       let H = 0;
       for (; a() !== "]"; ) {
         d("[");
         const h1 = [];
-        for (; a() !== "]" && (h1.push(S()), H++, (h1.length > 256 || H > 4096) && q(c("Loft exceeds the section or vertex budget"), F.at), a() === ","); )
+        for (; a() !== "]" && (h1.push(S()), H++, (h1.length > 256 || H > 4096) && q(c("Loft exceeds the section or vertex budget"), K.at), a() === ","); )
           d(",");
-        if (d("]"), F.sections.push(h1), F.sections.length > 128 && q(c("Loft exceeds the section or vertex budget"), F.at), a() !== ",")
+        if (d("]"), K.sections.push(h1), K.sections.length > 128 && q(c("Loft exceeds the section or vertex budget"), K.at), a() !== ",")
           break;
         d(",");
       }
@@ -9638,50 +9648,50 @@ function _t(e) {
         const h1 = p();
         h1.text !== "pairing" && t(c("Loft options take only pairing"), h1.at), d(":");
         const T1 = p(), c1 = T1.text.startsWith('"') ? JSON.parse(T1.text) : void 0;
-        c1 !== "authored" && c1 !== "closest" && t(c('Loft pairing must be "authored" or "closest"'), T1.at), F.pairing = c1, a() === "," && d(","), a() !== "}" && t(c("Loft options take only pairing"), f()), d("}");
+        c1 !== "authored" && c1 !== "closest" && t(c('Loft pairing must be "authored" or "closest"'), T1.at), K.pairing = c1, a() === "," && d(","), a() !== "}" && t(c("Loft options take only pairing"), f()), d("}");
       }
-    } else if (F.name === "polyhedron") {
+    } else if (K.name === "polyhedron") {
       const H = (h1) => {
         d("[");
         const T1 = [];
         for (; a() !== "]"; ) {
           d("[");
           const c1 = [];
-          for (; a() !== "]" && (c1.push(y([",", "]"])), c1.length > 64 && q(c("Polyhedron face budget exceeded"), F.at), a() === ","); )
+          for (; a() !== "]" && (c1.push(y([",", "]"])), c1.length > 64 && q(c("Polyhedron face budget exceeded"), K.at), a() === ","); )
             d(",");
-          if (d("]"), h1 && c1.length !== h1 && t(c("Polyhedron points need three coordinates"), F.at), T1.push(c1), T1.length > 512 && q(c("Polyhedron point or face budget exceeded"), F.at), a() !== ",")
+          if (d("]"), h1 && c1.length !== h1 && t(c("Polyhedron points need three coordinates"), K.at), T1.push(c1), T1.length > 512 && q(c("Polyhedron point or face budget exceeded"), K.at), a() !== ",")
             break;
           d(",");
         }
         return d("]"), T1;
       };
-      F.points = H(3), d(","), F.faces = H(void 0);
-    } else if (F.name === "extrude") {
-      for (F.scalars.push(y([","])), d(","), d("["), F.points = []; a() !== "]" && (d("["), F.points.push([y([","]), ...(d(","), [y(["]"])])]), d("]"), F.points.length > 256 && q(c("Extrusion profile exceeds 256 points"), F.at), a() === ","); )
+      K.points = H(3), d(","), K.faces = H(void 0);
+    } else if (K.name === "extrude") {
+      for (K.scalars.push(y([","])), d(","), d("["), K.points = []; a() !== "]" && (d("["), K.points.push([y([","]), ...(d(","), [y(["]"])])]), d("]"), K.points.length > 256 && q(c("Extrusion profile exceeds 256 points"), K.at), a() === ","); )
         d(",");
       d("]");
-    } else if (["box", "cylinder", "sphere", "frustum", "ellipticFrustum", "torus", "ellipsoid", "roundedCylinder"].includes(F.name))
-      for (; a() !== ")" && (F.scalars.push(y([",", ")"])), a() === ","); )
+    } else if (["box", "cylinder", "sphere", "frustum", "ellipticFrustum", "torus", "ellipsoid", "roundedCylinder"].includes(K.name))
+      for (; a() !== ")" && (K.scalars.push(y([",", ")"])), a() === ","); )
         d(",");
-    else if (F.name === "affine") {
+    else if (K.name === "affine") {
       d("[");
       for (let H = 0; H < 12; H++)
-        F.scalars.push(y([",", "]"])), H < 11 && d(",");
-      d("]"), d(","), F.shapes.push(v(_ + 1));
-    } else if (F.name === "axisRotate")
-      F.vector = S(), d(","), F.scalars.push(y([","])), d(","), F.shapes.push(v(_ + 1));
-    else if (["move", "rotate", "scale", "mirror", "resize"].includes(F.name))
-      F.vector = S(), d(","), F.name === "resize" && a() === "[" && (F.scalars.push(...S()), d(",")), F.shapes.push(v(_ + 1));
-    else if (F.name === "repeat")
-      F.scalars.push(y([","])), d(","), F.vector = S(), d(","), F.shapes.push(v(_ + 1));
-    else if (["union", "subtract", "intersect", "hull", "minkowski"].includes(F.name))
-      for (; a() !== ")" && (F.shapes.push(v(_ + 1)), F.shapes.length > 64 && q(c("At most 64 boolean operands"), F.at), a() === ","); )
+        K.scalars.push(y([",", "]"])), H < 11 && d(",");
+      d("]"), d(","), K.shapes.push(v(_ + 1));
+    } else if (K.name === "axisRotate")
+      K.vector = S(), d(","), K.scalars.push(y([","])), d(","), K.shapes.push(v(_ + 1));
+    else if (["move", "rotate", "scale", "mirror", "resize"].includes(K.name))
+      K.vector = S(), d(","), K.name === "resize" && a() === "[" && (K.scalars.push(...S()), d(",")), K.shapes.push(v(_ + 1));
+    else if (K.name === "repeat")
+      K.scalars.push(y([","])), d(","), K.vector = S(), d(","), K.shapes.push(v(_ + 1));
+    else if (["union", "subtract", "intersect", "hull", "minkowski"].includes(K.name))
+      for (; a() !== ")" && (K.shapes.push(v(_ + 1)), K.shapes.length > 64 && q(c("At most 64 boolean operands"), K.at), a() === ","); )
         d(",");
     else
-      t(c`Unknown modeling function “${F.name}”`, F.at);
-    return d(")"), F;
+      t(c`Unknown modeling function “${K.name}”`, K.at);
+    return d(")"), K;
   }
-  const z = /* @__PURE__ */ Object.create(null), I = /* @__PURE__ */ Object.create(null), V = /* @__PURE__ */ new Map(), N = /* @__PURE__ */ new Map();
+  const z = /* @__PURE__ */ Object.create(null), I = /* @__PURE__ */ Object.create(null), F = /* @__PURE__ */ new Map(), N = /* @__PURE__ */ new Map();
   let k, B = 0;
   for (; r < l.length; ) {
     ++B > L1.statements && q(c("Too many statements"), f());
@@ -9689,15 +9699,15 @@ function _t(e) {
     if (k && t(c("Return must be the final statement"), _.at), _.text === "param" || _.text === "const") {
       const $ = x();
       (Object.hasOwn(z, $) || Object.hasOwn(I, $) || N.has($)) && t(c`Duplicate name “${$}”`, _.at);
-      let F;
+      let K;
       if (_.text === "param" || a() === ":") {
         d(":");
         const h1 = p();
-        ["mm", "deg", "scalar"].includes(h1.text) || t(c("Parameter unit must be mm, deg or scalar"), h1.at), F = h1.text;
+        ["mm", "deg", "scalar"].includes(h1.text) || t(c("Parameter unit must be mm, deg or scalar"), h1.at), K = h1.text;
       }
       d("=");
       const H = y([";"]);
-      _.text === "param" ? z[$] = { unit: F, expression: H.text } : I[$] = { unit: F, expression: H.text }, Object.keys(z).length > 64 && q(c("at most 64 named parameters are supported"), _.at), V.set($, H.at);
+      _.text === "param" ? z[$] = { unit: K, expression: H.text } : I[$] = { unit: K, expression: H.text }, Object.keys(z).length > 64 && q(c("at most 64 named parameters are supported"), _.at), F.set($, H.at);
     } else if (_.text === "let") {
       const $ = x();
       (N.has($) || Object.hasOwn(z, $) || Object.hasOwn(I, $)) && t(c`Duplicate name “${$}”`, _.at), d("="), N.set($, v());
@@ -9718,10 +9728,10 @@ function _t(e) {
       return E.get(_);
     if (Object.hasOwn(W, _))
       return W[_];
-    const F = M[_];
-    if (!F)
+    const K = M[_];
+    if (!K)
       throw new Error(c`Unknown parameter “${_}”`);
-    ++u1 > 65536 && q(c("Code evaluation budget exceeded"), V.get(_)), X.has(_) && t(c`dependency cycle at “${_}”`, V.get(_)), X.size >= 32 && q(c("Dependency depth exceeds 32"), V.get(_));
+    ++u1 > 65536 && q(c("Code evaluation budget exceeded"), F.get(_)), X.has(_) && t(c`dependency cycle at “${_}”`, F.get(_)), X.size >= 32 && q(c("Dependency depth exceeds 32"), F.get(_));
     let H = e1.get(E);
     H || (H = /* @__PURE__ */ new Map(), e1.set(E, H));
     const h1 = _ + "|" + ($?.size ? JSON.stringify([...$]) : ""), T1 = H.get(h1);
@@ -9729,15 +9739,15 @@ function _t(e) {
       return T1;
     X.add(_);
     try {
-      const c1 = L2(F.expression, z1, { bindings: $ }), C1 = F.unit;
-      let K1 = c1;
+      const c1 = Le(K.expression, z1, { bindings: $ }), C1 = K.unit;
+      let V1 = c1;
       if (C1 !== void 0) {
         const U = C1 === "mm" ? 1 : 0, Q = C1 === "deg" ? 1 : 0;
         if (c1.boolean && C1 !== "scalar" || (c1.length || c1.angle) && (c1.length !== U || c1.angle !== Q))
           throw new Error(c`Expected ${C1}`);
-        K1 = { ...c1, length: U, angle: Q };
+        V1 = { ...c1, length: U, angle: Q };
       }
-      return H.size < 4096 && H.set(h1, K1), Object.hasOwn(z, _) && (W[_] = K1), K1;
+      return H.size < 4096 && H.set(h1, V1), Object.hasOwn(z, _) && (W[_] = V1), V1;
     } finally {
       X.delete(_);
     }
@@ -9746,31 +9756,31 @@ function _t(e) {
     for (const _ of Object.keys(z))
       z1(_);
   } catch (_) {
-    if (_ instanceof c2)
+    if (_ instanceof ce)
       throw _;
     t(_ instanceof Error ? _.message : String(_));
   }
-  function J(_, $, F, H, h1 = !1, T1 = !1) {
+  function J(_, $, K, H, h1 = !1, T1 = !1) {
     try {
-      const c1 = L2(_.text, z1);
+      const c1 = Le(_.text, z1);
       if (c1.boolean && !T1)
         throw new Error(c("Expected a numeric modeling argument"));
-      const C1 = $ === "mm" ? 1 : 0, K1 = $ === "deg" ? 1 : 0;
-      if ((c1.length || c1.angle) && (c1.length !== C1 || c1.angle !== K1))
+      const C1 = $ === "mm" ? 1 : 0, V1 = $ === "deg" ? 1 : 0;
+      if ((c1.length || c1.angle) && (c1.length !== C1 || c1.angle !== V1))
         throw new Error(c`Expected ${$}`);
-      if (c1.value < F || c1.value > H || h1 && !Number.isInteger(c1.value))
-        throw new Error(c`Expected ${c(h1 ? "an integer" : "a value")} between ${F} and ${H}`);
+      if (c1.value < K || c1.value > H || h1 && !Number.isInteger(c1.value))
+        throw new Error(c`Expected ${c(h1 ? "an integer" : "a value")} between ${K} and ${H}`);
       return c1.value;
     } catch (c1) {
-      if (c1 instanceof c2)
+      if (c1 instanceof ce)
         throw c1;
-      return c1 instanceof V3 && q(c1.message, _.at), t(c1 instanceof Error ? c1.message : String(c1), _.at);
+      return c1 instanceof F3 && q(c1.message, _.at), t(c1 instanceof Error ? c1.message : String(c1), _.at);
     }
   }
   const M1 = /* @__PURE__ */ new WeakMap(), P1 = /* @__PURE__ */ new Set();
   function R1(_, $ = 0) {
     if (++j > 16384)
-      throw new c2(c("Code evaluation budget exceeded"), _.at, n, "resource-limit");
+      throw new ce(c("Code evaluation budget exceeded"), _.at, n, "resource-limit");
     if ($ > 32 && q(c("Dependency depth exceeds 32"), _.at), _.kind === "reference") {
       let U = M1.get(E);
       if (U || (U = /* @__PURE__ */ new Map(), M1.set(E, U)), U.has(_.name))
@@ -9781,8 +9791,8 @@ function _t(e) {
       const a1 = R1(Q, $ + 1);
       return P1.delete(_.name), U.set(_.name, a1), a1;
     }
-    const F = _.scalars.length, H = (U, Q = U) => {
-      (F < U || F > Q) && t(c`${_.name} requires ${U}${Q === U ? "" : `–${Q}`} numeric arguments`, _.at);
+    const K = _.scalars.length, H = (U, Q = U) => {
+      (K < U || K > Q) && t(c`${_.name} requires ${U}${Q === U ? "" : `–${Q}`} numeric arguments`, _.at);
     }, h1 = (U) => J(_.scalars[U], "mm", 0.01, 1e5), T1 = (U, Q = 4, a1 = 4096) => _.scalars[U] ? J(_.scalars[U], "scalar", Q, a1, !0) : 48;
     if (_.name === "empty")
       return H(0), { kind: "empty" };
@@ -9791,7 +9801,7 @@ function _t(e) {
     if (_.name === "assertCode") {
       if (!J(_.scalars[0], "scalar", -1e9, 1e9, !1, !0)) {
         const U = _.message ? n0(_.message, (Q, a1) => {
-          const s1 = L2(Q.text, z1);
+          const s1 = Le(Q.text, z1);
           return s1.boolean ? String(s1.value !== 0) : a1 ? p5(s1.value) : String(s1.value);
         }) : void 0;
         t(U ? c`Source assertion failed: ${U}` : c("Source assertion failed"), _.at);
@@ -9808,8 +9818,8 @@ function _t(e) {
         S1 === 0 && t(c("Loop step must be nonzero"), _.at);
         const B1 = (b1 - s1) / S1, A1 = B1 < 0 ? 0 : Math.floor(B1 + 4 * Number.EPSILON * Math.max(1, Math.abs(B1))) + 1;
         if (!Number.isSafeInteger(A1) || A1 > 256)
-          throw new c2(c("Loop exceeds 256 values"), _.at, n, "resource-limit");
-        U = Array.from({ length: A1 }, (H1, Ve) => s1 + Ve * S1);
+          throw new ce(c("Loop exceeds 256 values"), _.at, n, "resource-limit");
+        U = Array.from({ length: A1 }, (H1, F2) => s1 + F2 * S1);
       } else
         U = _.scalars.map((s1) => J(s1, "scalar", -1e6, 1e6));
       const Q = [], a1 = E;
@@ -9822,7 +9832,7 @@ function _t(e) {
       return Q.length === 0 ? { kind: "empty" } : Q.length === 1 ? Q[0] : { kind: "union", shapes: Q };
     }
     if (_.name === "extrudeProfile" || _.name === "revolve") {
-      const U = ue(_.profile, J, t, () => {
+      const U = u2(_.profile, J, t, () => {
         ++j > 16384 && q(c("Code evaluation budget exceeded"), _.at);
       }, (Q, a1, s1) => {
         const b1 = E;
@@ -9833,7 +9843,7 @@ function _t(e) {
           E = b1;
         }
       }, (Q, a1) => {
-        const s1 = L2(Q.text, z1);
+        const s1 = Le(Q.text, z1);
         return s1.boolean ? String(s1.value !== 0) : a1 ? p5(s1.value) : String(s1.value);
       });
       return _.name === "revolve" ? (H(0, 2), { kind: "revolve", profile: U, angle: _.scalars[0] ? J(_.scalars[0], "deg", -360, 360) : 360, segments: T1(1, 3) }) : (H(1, 5), { kind: "profile-extrude", height: h1(0), profile: U, twist: _.scalars[1] ? J(_.scalars[1], "deg", -36e4, 36e4) : 0, steps: _.scalars[2] ? J(_.scalars[2], "scalar", 1, 4096, !0) : 1, scaleTop: [_.scalars[3] ? J(_.scalars[3], "scalar", 0, 1e4) : 1, _.scalars[4] ? J(_.scalars[4], "scalar", 0, 1e4) : _.scalars[3] ? J(_.scalars[3], "scalar", 0, 1e4) : 1] });
@@ -9845,7 +9855,7 @@ function _t(e) {
         const U = _.sections.map((Q) => Q.map((a1) => a1.map((s1) => J(s1, "mm", -1e5, 1e5))));
         return { kind: "polyhedron", ..._.name === "loft" ? at(U, e.version === 2, _.pairing) : ft(U, _.pairing) };
       } catch (U) {
-        if (U instanceof c2)
+        if (U instanceof ce)
           throw U;
         const Q = U instanceof Error ? U.message : String(U);
         return (Q === c("Loft exceeds the section or vertex budget") || Q === c("Estimated mesh budget exceeds 200000 faces")) && q(Q, _.at), t(Q, _.at);
@@ -9868,7 +9878,7 @@ function _t(e) {
           if (s1 === 0 && B1 === U.length - 1)
             continue;
           const A1 = U[B1], H1 = U[(B1 + 1) % U.length];
-          [0, 1].every((r2) => Math.max(Math.min(b1[r2], S1[r2]), Math.min(A1[r2], H1[r2])) <= Math.min(Math.max(b1[r2], S1[r2]), Math.max(A1[r2], H1[r2])) + 1e-9) && a1(b1, S1, A1) * a1(b1, S1, H1) <= 1e-10 && a1(A1, H1, b1) * a1(A1, H1, S1) <= 1e-10 && t(c("Extrusion profile intersects itself"), _.at);
+          [0, 1].every((re) => Math.max(Math.min(b1[re], S1[re]), Math.min(A1[re], H1[re])) <= Math.min(Math.max(b1[re], S1[re]), Math.max(A1[re], H1[re])) + 1e-9) && a1(b1, S1, A1) * a1(b1, S1, H1) <= 1e-10 && a1(A1, H1, b1) * a1(A1, H1, S1) <= 1e-10 && t(c("Extrusion profile intersects itself"), _.at);
         }
       }
       return Q < 0 && U.reverse(), { kind: "extrude", height: h1(0), points: U };
@@ -9942,34 +9952,34 @@ function _t(e) {
       }
       return _.name === "axisRotate" ? { kind: "axisRotate", vector: U, angle: J(_.scalars[0], "deg", -36e4, 36e4), shape: Q } : { kind: _.name, vector: U, shape: Q };
     }
-    const c1 = _.name === "scale" ? "scalar" : _.name === "rotate" ? "deg" : "mm", C1 = _.vector.map((U) => J(U, c1, _.name === "scale" ? -1e3 : _.name === "rotate" ? -36e4 : -1e6, _.name === "scale" ? 1e3 : _.name === "rotate" ? 36e4 : 1e6)), K1 = R1(_.shapes[0], $ + 1);
-    return _.name === "scale" && C1.includes(0) ? { kind: "empty" } : _.name === "repeat" ? { kind: "repeat", count: J(_.scalars[0], "scalar", 1, L1.repeat, !0), step: C1, shape: K1 } : { kind: _.name, vector: C1, shape: K1 };
+    const c1 = _.name === "scale" ? "scalar" : _.name === "rotate" ? "deg" : "mm", C1 = _.vector.map((U) => J(U, c1, _.name === "scale" ? -1e3 : _.name === "rotate" ? -36e4 : -1e6, _.name === "scale" ? 1e3 : _.name === "rotate" ? 36e4 : 1e6)), V1 = R1(_.shapes[0], $ + 1);
+    return _.name === "scale" && C1.includes(0) ? { kind: "empty" } : _.name === "repeat" ? { kind: "repeat", count: J(_.scalars[0], "scalar", 1, L1.repeat, !0), step: C1, shape: V1 } : { kind: _.name, vector: C1, shape: V1 };
   }
-  const b2 = /* @__PURE__ */ new Set(), Z2 = /* @__PURE__ */ new Set();
-  function B2(_, $ = 0) {
+  const be = /* @__PURE__ */ new Set(), Ze = /* @__PURE__ */ new Set();
+  function Be(_, $ = 0) {
     if ($ > 32 && q(c("Dependency depth exceeds 32"), _.at), _.kind === "reference") {
-      if (b2.has(_.name))
+      if (be.has(_.name))
         return;
-      Z2.has(_.name) && t(c`Shape dependency cycle at “${_.name}”`, _.at);
-      const F = N.get(_.name);
-      F || t(c`Unknown shape “${_.name}”`, _.at), Z2.add(_.name), B2(F, $ + 1), Z2.delete(_.name), b2.add(_.name);
+      Ze.has(_.name) && t(c`Shape dependency cycle at “${_.name}”`, _.at);
+      const K = N.get(_.name);
+      K || t(c`Unknown shape “${_.name}”`, _.at), Ze.add(_.name), Be(K, $ + 1), Ze.delete(_.name), be.add(_.name);
     } else if (_.name === "choose") {
-      let F;
+      let K;
       try {
-        F = J(_.scalars[0], "scalar", -1e9, 1e9, !1, !0);
+        K = J(_.scalars[0], "scalar", -1e9, 1e9, !1, !0);
       } catch (H) {
-        if (H instanceof c2 && H.code === "resource-limit")
+        if (H instanceof ce && H.code === "resource-limit")
           throw H;
         return;
       }
-      B2(_.shapes[F !== 0 ? 0 : 1], $);
-    } else _.name !== "forRange" && _.name !== "forValues" && _.shapes.forEach((F) => B2(F, $));
+      Be(_.shapes[K !== 0 ? 0 : 1], $);
+    } else _.name !== "forRange" && _.name !== "forValues" && _.shapes.forEach((K) => Be(K, $));
   }
   for (const [_, $] of N)
-    B2({ kind: "reference", name: _, at: $.at });
-  let w2 = R1(k), o2 = 0, G1 = 0;
-  function i2(_, $ = 1, F = 0) {
-    if (F > 32 && q(c("Expanded dependency depth exceeds 32")), o2 += $, o2 > L1.expandedNodes && q(c`Expanded shape budget exceeds ${L1.expandedNodes} nodes`), _.kind !== "empty") {
+    Be({ kind: "reference", name: _, at: $.at });
+  let we = R1(k), oe = 0, G1 = 0;
+  function ie(_, $ = 1, K = 0) {
+    if (K > 32 && q(c("Expanded dependency depth exceeds 32")), oe += $, oe > L1.expandedNodes && q(c`Expanded shape budget exceeds ${L1.expandedNodes} nodes`), _.kind !== "empty") {
       if (_.kind === "box")
         G1 += 12 * $;
       else if (_.kind === "cylinder" || _.kind === "frustum")
@@ -9982,32 +9992,32 @@ function _t(e) {
         G1 += 4 * _.points.length * $;
       else if (_.kind === "profile-extrude" || _.kind === "revolve") {
         const H = g3(_.profile);
-        o2 += H.nodes * $, o2 > L1.expandedNodes && q(c`Expanded shape budget exceeds ${L1.expandedNodes} nodes`), G1 += 2 * H.vertices * (_.kind === "revolve" ? _.segments + 1 : _.steps + 1) * $;
-      } else "shapes" in _ ? _.shapes.forEach((H) => i2(H, $, F + 1)) : i2(_.shape, $ * (_.kind === "repeat" ? _.count : 1), F + 1);
+        oe += H.nodes * $, oe > L1.expandedNodes && q(c`Expanded shape budget exceeds ${L1.expandedNodes} nodes`), G1 += 2 * H.vertices * (_.kind === "revolve" ? _.segments + 1 : _.steps + 1) * $;
+      } else "shapes" in _ ? _.shapes.forEach((H) => ie(H, $, K + 1)) : ie(_.shape, $ * (_.kind === "repeat" ? _.count : 1), K + 1);
       G1 > L1.estimatedFaces && q(c("Estimated mesh budget exceeds 200000 faces"));
     }
   }
   try {
-    i2(w2);
+    ie(we);
   } catch (_) {
-    if (!(_ instanceof c2) || _.code !== "resource-limit" || !_.detail.includes(String(L1.expandedNodes)))
+    if (!(_ instanceof ce) || _.code !== "resource-limit" || !_.detail.includes(String(L1.expandedNodes)))
       throw _;
-    const $ = (F) => {
-      if ("shapes" in F) {
-        let H = F.shapes.map($);
-        return F.kind === "intersect" && H.some((h1) => h1.kind === "empty") || F.kind === "subtract" && H[0]?.kind === "empty" || F.kind === "minkowski" && H.some((h1) => h1.kind === "empty") ? { kind: "empty" } : (H = H.filter((h1) => h1.kind !== "empty"), F.kind === "union" && (H = H.flatMap((h1) => h1.kind === "union" ? h1.shapes : [h1])), H.length ? H.length === 1 && F.kind !== "hull" ? H[0] : { ...F, shapes: H } : { kind: "empty" });
+    const $ = (K) => {
+      if ("shapes" in K) {
+        let H = K.shapes.map($);
+        return K.kind === "intersect" && H.some((h1) => h1.kind === "empty") || K.kind === "subtract" && H[0]?.kind === "empty" || K.kind === "minkowski" && H.some((h1) => h1.kind === "empty") ? { kind: "empty" } : (H = H.filter((h1) => h1.kind !== "empty"), K.kind === "union" && (H = H.flatMap((h1) => h1.kind === "union" ? h1.shapes : [h1])), H.length ? H.length === 1 && K.kind !== "hull" ? H[0] : { ...K, shapes: H } : { kind: "empty" });
       }
-      if ("profile" in F)
-        return { ...F, profile: x3(F.profile) };
-      if ("shape" in F) {
-        const H = $(F.shape);
-        return H.kind === "empty" || (F.kind === "move" || F.kind === "rotate" || F.kind === "scale") && F.vector.every((h1) => h1 === (F.kind === "scale" ? 1 : 0)) ? H : { ...F, shape: H };
+      if ("profile" in K)
+        return { ...K, profile: x3(K.profile) };
+      if ("shape" in K) {
+        const H = $(K.shape);
+        return H.kind === "empty" || (K.kind === "move" || K.kind === "rotate" || K.kind === "scale") && K.vector.every((h1) => h1 === (K.kind === "scale" ? 1 : 0)) ? H : { ...K, shape: H };
       }
-      return F;
+      return K;
     };
-    w2 = $(w2), o2 = G1 = 0, i2(w2);
+    we = $(we), oe = G1 = 0, ie(we);
   }
-  return { shape: w2, parameters: z, values: Object.fromEntries(Object.keys(z).map((_) => [_, W[_]])), expandedNodes: o2, estimatedFaces: G1, usesLoft: o, usesSmoothLoft: s, usesLoftPairing: m };
+  return { shape: we, parameters: z, values: Object.fromEntries(Object.keys(z).map((_) => [_, W[_]])), expandedNodes: oe, estimatedFaces: G1, usesLoft: o, usesSmoothLoft: s, usesLoftPairing: m };
 }
 const e3 = ["rounded-box", "capsule", "tube", "washer", "cone", "frustum", "polygon", "ellipse", "wedge", "pyramid", "round-roof", "torus"], n3 = ["counterbore", "countersink", "port", "boss", "rib"], t3 = ["curved-cone", "hemisphere", "paraboloid", "vase", "teardrop", "finishing-washer"], q3 = ["bent-tube", "loft", "dovetail"], kt = [["flat", "Flat end"], ["chamfer", "Chamfered end"], ["cone", "Cone point"], ["dog", "Dog point"], ["cup", "Cup point"], ["oval", "Rounded point"], ["gimlet", "Threaded gimlet point"]];
 function B4(e) {
@@ -10094,16 +10104,16 @@ function h0(e) {
     throw new Error(c("Reduce the heart thickness or bend angle to avoid a folded solid"));
   return n;
 }
-const Ye = Object.freeze({ bytes: 8 * 1024 * 1024, astNodes: 5e5, depth: 64, records: 1e4 });
+const Y2 = Object.freeze({ bytes: 8 * 1024 * 1024, astNodes: 5e5, depth: 64, records: 1e4 });
 class N1 {
   constructor(n) {
-    a2(this, "expression");
+    ae(this, "expression");
     this.expression = n;
   }
 }
-class p2 {
+class pe {
   constructor(n) {
-    a2(this, "id");
+    ae(this, "id");
     this.id = n;
   }
 }
@@ -10112,8 +10122,8 @@ const c0 = { width: ["size", "0"], depth: ["size", "1"], height: ["height"], rad
     return !0;
   if (e instanceof N1 || n instanceof N1)
     return e instanceof N1 && n instanceof N1 && e.expression === n.expression;
-  if (e instanceof p2 || n instanceof p2)
-    return e instanceof p2 && n instanceof p2 && e.id === n.id;
+  if (e instanceof pe || n instanceof pe)
+    return e instanceof pe && n instanceof pe && e.id === n.id;
   if (!e || !n || typeof e != "object" || typeof n != "object" || Array.isArray(e) !== Array.isArray(n))
     return !1;
   const t = Object.keys(e).filter((l) => e[l] !== void 0), q = Object.keys(n).filter((l) => n[l] !== void 0);
@@ -10144,9 +10154,9 @@ function St(e) {
         return;
       q.add(i);
       const r = e.nodes[i];
-      re(r).forEach(l);
+      r2(r).forEach(l);
     };
-    l(t.id), q.delete(t.id), !([...q].some((i) => e.roots.includes(i)) || e.parametric?.bindings.some((i) => q.has(i.nodeId) || i.nodeId === t.id && !/^(?:position|rotation|scale)/.test(i.property))) && (Object.values(e.nodes).some((i) => i.id !== t.id && !q.has(i.id) && re(i).some((r) => q.has(r))) || n.set(t.id, q));
+    l(t.id), q.delete(t.id), !([...q].some((i) => e.roots.includes(i)) || e.parametric?.bindings.some((i) => q.has(i.nodeId) || i.nodeId === t.id && !/^(?:position|rotation|scale)/.test(i.property))) && (Object.values(e.nodes).some((i) => i.id !== t.id && !q.has(i.id) && r2(i).some((r) => q.has(r))) || n.set(t.id, q));
   }
   return n;
 }
@@ -10186,15 +10196,15 @@ function At(e) {
       continue;
     }
     let m = [r, s];
-    o.kind === "code" && (delete s.program, m = [r, s, o.program.source, o.program.parameters], o.program.version !== 1 && m.push(o.program.version)), o.kind === "mesh" && (delete s.positions, delete s.indices, m = [r, s, new p2(r)]), o.kind === "exact-feature" && (delete s.display, o.display && (m = [r, s, new p2(r)])), o.kind === "exact-body" && (m = [r, s, new p2(r)]), i.push({ key: `node:${r}`, kind: yt(o), args: m });
+    o.kind === "code" && (delete s.program, m = [r, s, o.program.source, o.program.parameters], o.program.version !== 1 && m.push(o.program.version)), o.kind === "mesh" && (delete s.positions, delete s.indices, m = [r, s, new pe(r)]), o.kind === "exact-feature" && (delete s.display, o.display && (m = [r, s, new pe(r)])), o.kind === "exact-body" && (m = [r, s, new pe(r)]), i.push({ key: `node:${r}`, kind: yt(o), args: m });
   }
   return i.push({ key: "roots", kind: "roots", args: [n.roots] }), n.joints !== void 0 && i.push({ key: "joints", kind: "joints", args: [n.joints] }), n.provenance !== void 0 && i.push({ key: "sources", kind: "sources", args: [] }), i;
 }
 function Et(e) {
   const n = (a, f = 0, p = "invalid-source") => {
-    throw new c2(a, f, e, p);
+    throw new ce(a, f, e, p);
   };
-  (typeof e != "string" || new TextEncoder().encode(e).length > Ye.bytes) && n(c("Model source exceeds 8 MiB"), 0, "resource-limit");
+  (typeof e != "string" || new TextEncoder().encode(e).length > Y2.bytes) && n(c("Model source exceeds 8 MiB"), 0, "resource-limit");
   let t;
   try {
     t = Q9(e, { ecmaVersion: 2022, sourceType: "script" });
@@ -10205,7 +10215,7 @@ function Et(e) {
   let l = 0;
   for (; q.length; ) {
     const a = q.pop();
-    (++l > Ye.astNodes || a.depth > Ye.depth) && n(c("Model source syntax budget exceeded"), a.node.start, "resource-limit");
+    (++l > Y2.astNodes || a.depth > Y2.depth) && n(c("Model source syntax budget exceeded"), a.node.start, "resource-limit");
     for (const f of Object.values(a.node))
       for (const p of Array.isArray(f) ? f : [f])
         p && typeof p == "object" && typeof p.type == "string" && q.push({ node: p, depth: a.depth + 1 });
@@ -10235,7 +10245,7 @@ function Et(e) {
       if (typeof f == "string")
         return f;
     }
-    return a.type === "CallExpression" && a.callee.type === "Identifier" && ["expr", "asset"].includes(a.callee.name) && a.arguments.length === 1 && a.arguments[0].type === "Literal" && typeof a.arguments[0].value == "string" ? a.callee.name === "expr" ? new N1(a.arguments[0].value) : new p2(a.arguments[0].value) : ["Identifier", "BinaryExpression", "LogicalExpression", "ConditionalExpression", "UnaryExpression"].includes(a.type) || a.type === "CallExpression" && a.callee.type === "Identifier" ? new N1(e.slice(a.start, a.end)) : n(c("Unsupported design source expression"), a.start, "unsupported-feature");
+    return a.type === "CallExpression" && a.callee.type === "Identifier" && ["expr", "asset"].includes(a.callee.name) && a.arguments.length === 1 && a.arguments[0].type === "Literal" && typeof a.arguments[0].value == "string" ? a.callee.name === "expr" ? new N1(a.arguments[0].value) : new pe(a.arguments[0].value) : ["Identifier", "BinaryExpression", "LogicalExpression", "ConditionalExpression", "UnaryExpression"].includes(a.type) || a.type === "CallExpression" && a.callee.type === "Identifier" ? new N1(e.slice(a.start, a.end)) : n(c("Unsupported design source expression"), a.start, "unsupported-feature");
   }
   const o = /* @__PURE__ */ new Set(["project", "parameter", "sketch", "box", "cylinder", "sphere", "combine", "mesh", "code", "extrusion", "revolution", "mirror", "pattern", "exactFeature", "exactBody", "hole", "split", "instance", "generated", "roots", "joints", "sources"]), s = [], m = /* @__PURE__ */ new Set();
   for (const a of t.body) {
@@ -10246,13 +10256,13 @@ function Et(e) {
     const p = f.callee.name, d = f.arguments.map(r), x = ["box", "cylinder", "sphere", "combine", "mesh", "code", "extrusion", "revolution", "mirror", "pattern", "exactFeature", "exactBody", "hole", "split", "instance", "generated"].includes(p), y = x || p === "parameter" || p === "sketch";
     y && (typeof d[0] != "string" || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$/.test(d[0]) || ["constructor", "prototype", "__proto__"].includes(d[0])) && n(c("Design records require a stable identifier"), f.start);
     const S = y ? `${x ? "node" : p}:${d[0]}` : p;
-    m.has(S) && n(c("Duplicate design source record"), f.start), m.add(S), s.push({ key: S, kind: p, args: d, node: a, call: f }), s.length > Ye.records && n(c("Too many design source records"), f.start, "resource-limit");
+    m.has(S) && n(c("Duplicate design source record"), f.start), m.add(S), s.push({ key: S, kind: p, args: d, node: a, call: f }), s.length > Y2.records && n(c("Too many design source records"), f.start, "resource-limit");
   }
   return (!m.has("project") || !m.has("roots")) && n(c("Design source requires project and roots calls")), s;
 }
 function Dt(e, n, t = {}) {
   const q = Et(e), l = (p, d) => {
-    throw new c2(p, d?.node.start ?? 0, e);
+    throw new ce(p, d?.node.start ?? 0, e);
   }, i = q.find((p) => p.key === "project");
   (i.args.length !== 1 || !i.args[0] || typeof i.args[0] != "object" || Array.isArray(i.args[0])) && l(c("Invalid project declaration"), i), [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51].includes(i.args[0].version) || l(c("Model source uses project version 6 through 41"), i);
   const r = { ...i.args[0], nodes: /* @__PURE__ */ Object.create(null), roots: [], modelSource: { version: 1, language: "brickwright-design", source: e } };
@@ -10290,16 +10300,16 @@ function Dt(e, n, t = {}) {
       const v = x[2] === null ? void 0 : h0(x[2]);
       let z = Object.hasOwn(n.nodes, x[0]) ? n.nodes[x[0]] : void 0, I = n;
       z || ((!v || !t.regenerate) && l(c("Generator source edits need the shape reconstruction callback"), p), I = _0(t.regenerate(v, y.name ?? v.preset)), (I.roots.length !== 1 || I.joints?.length || I.parametric || I.sketches || I.provenance) && l(c("Expected one generated body"), p), z = I.nodes[I.roots[0]]);
-      const V = z.id, N = /* @__PURE__ */ new Set(), k = (B) => {
+      const F = z.id, N = /* @__PURE__ */ new Set(), k = (B) => {
         if (N.has(B))
           return;
         N.add(B);
         const M = I.nodes[B];
-        re(M).forEach(k);
+        r2(M).forEach(k);
       };
-      k(V);
+      k(F);
       for (const B of N)
-        if (B !== V) {
+        if (B !== F) {
           if (o.has(B)) {
             v && l(c("Edit generated construction through its recipe, or detach the generator"), p);
             continue;
@@ -10312,18 +10322,18 @@ function Dt(e, n, t = {}) {
     if (d === "code")
       (x.length !== 4 && !(x.length === 5 && x[4] === 2) || typeof x[2] != "string" || Object.hasOwn(y, "program")) && l(c("Code calls need source and input overrides"), p), S.program = { version: x.length === 5 ? 2 : 1, language: "brickwright-cad-script", source: x[2], parameters: x[3] };
     else if (d === "mesh") {
-      (x.length !== 3 || !(x[2] instanceof p2) || "positions" in y || "indices" in y) && l(c("Mesh calls require a project asset reference"), p);
+      (x.length !== 3 || !(x[2] instanceof pe) || "positions" in y || "indices" in y) && l(c("Mesh calls require a project asset reference"), p);
       const v = Object.hasOwn(n.nodes, x[2].id) ? n.nodes[x[2].id] : void 0;
       if (v?.kind !== "mesh")
         return l(c("Referenced mesh asset is unavailable"), p);
       S.positions = v.positions, S.indices = v.indices, n.version >= 5 && v.provenance?.length && (S.provenance = [.../* @__PURE__ */ new Set([...S.provenance ?? [], ...v.provenance])]);
     } else if (d === "exactFeature") {
-      (x.length > 3 || "display" in y || x.length === 3 && !(x[2] instanceof p2)) && l(c("Exact feature calls may only reference their display mesh as a project asset"), p);
+      (x.length > 3 || "display" in y || x.length === 3 && !(x[2] instanceof pe)) && l(c("Exact feature calls may only reference their display mesh as a project asset"), p);
       const v = x.length === 3 && Object.hasOwn(n.nodes, x[2].id) ? n.nodes[x[2].id] : void 0;
       v?.kind === "exact-feature" && v.display && (S.display = v.display);
     } else if (d === "exactBody") {
       const v = ["brep", "display", "measures", "origin", "bodyVersion"];
-      (x.length !== 3 || !(x[2] instanceof p2) || v.some((I) => I in y)) && l(c("Exact body calls require their imported B-rep as a project asset reference"), p);
+      (x.length !== 3 || !(x[2] instanceof pe) || v.some((I) => I in y)) && l(c("Exact body calls require their imported B-rep as a project asset reference"), p);
       const z = Object.hasOwn(n.nodes, x[2].id) ? n.nodes[x[2].id] : void 0;
       if (z?.kind !== "exact-body")
         return l(c("Referenced exact body asset is unavailable"), p);
@@ -10331,8 +10341,8 @@ function Dt(e, n, t = {}) {
     } else d !== "generated" && x.length !== 2 && l(c("Unexpected design call arguments"), p);
     (d === "cylinder" || d === "sphere") && (S.segments ?? (S.segments = 48));
     for (const [v, z] of Object.entries(c0)) {
-      const I = d0(S, v), V = wt(S, I);
-      V instanceof N1 && (s.push({ nodeId: S.id, property: v, expression: V.expression }), f0(S, I, (v.startsWith("scale"), 1)), a = !0);
+      const I = d0(S, v), F = wt(S, I);
+      F instanceof N1 && (s.push({ nodeId: S.id, property: v, expression: F.expression }), f0(S, I, (v.startsWith("scale"), 1)), a = !0);
     }
     if (S.kind === "extrusion" && S.distance instanceof N1 && (S.distance = S.distance.expression), S.kind === "pattern" && S.pattern && typeof S.pattern == "object") {
       const v = (I) => I instanceof N1 ? I.expression : I, z = S.pattern;
@@ -10345,7 +10355,7 @@ function Dt(e, n, t = {}) {
   }
   a ? r.parametric = { version: 1, parameters: m, bindings: s } : delete r.parametric;
   const f = (p) => {
-    if ((p instanceof N1 || p instanceof p2) && l(c("Expression is not supported in this design field")), p && typeof p == "object")
+    if ((p instanceof N1 || p instanceof pe) && l(c("Expression is not supported in this design field")), p && typeof p == "object")
       for (const d of Object.values(p))
         f(d);
   };
@@ -10365,15 +10375,15 @@ function zt(e) {
   if (!p0(q(t), q(e)))
     throw new Error(c("Model source is stale relative to the design"));
 }
-const Ct = ["M2", "M2.5", "M3", "M4", "M5", "M6", "M8", "M10", "M12", "M16", "M20"], Mt = ["close", "normal", "loose"], Pt = 47, R4 = 0.2, Tt = ["clearance", "tapped", "counterbore", "countersink", "heat-set"], ee = (e, n, t) => typeof e == "number" && Number.isFinite(e) && e >= n && e <= t, Bt = (e) => typeof e == "string" && Ct.includes(e), x0 = (e) => e.countersink ? (e.countersink.diameter - e.diameter) / 2 / Math.tan(e.countersink.angle * Math.PI / 360) : 0;
+const Ct = ["M2", "M2.5", "M3", "M4", "M5", "M6", "M8", "M10", "M12", "M16", "M20"], Mt = ["close", "normal", "loose"], Pt = 47, R4 = 0.2, Tt = ["clearance", "tapped", "counterbore", "countersink", "heat-set"], e2 = (e, n, t) => typeof e == "number" && Number.isFinite(e) && e >= n && e <= t, Bt = (e) => typeof e == "string" && Ct.includes(e), x0 = (e) => e.countersink ? (e.countersink.diameter - e.diameter) / 2 / Math.tan(e.countersink.angle * Math.PI / 360) : 0;
 function It(e, n) {
   if (n < Pt || e.holeVersion !== 1 || e.role !== "hole")
     return !1;
   const t = e.standard;
-  if (!t || typeof t != "object" || !Tt.includes(String(t.type)) || !Bt(t.thread) || t.fit !== void 0 && !Mt.includes(String(t.fit)) || Object.keys(t).some((i) => !["type", "thread", "fit"].includes(i)) || !ee(e.diameter, 0.1, 200) || !ee(e.depth, 0.1, 2e3) || e.through !== void 0 && e.through !== !0 || !Number.isInteger(e.segments) || !ee(e.segments, 12, 256))
+  if (!t || typeof t != "object" || !Tt.includes(String(t.type)) || !Bt(t.thread) || t.fit !== void 0 && !Mt.includes(String(t.fit)) || Object.keys(t).some((i) => !["type", "thread", "fit"].includes(i)) || !e2(e.diameter, 0.1, 200) || !e2(e.depth, 0.1, 2e3) || e.through !== void 0 && e.through !== !0 || !Number.isInteger(e.segments) || !e2(e.segments, 12, 256))
     return !1;
   const q = e.counterbore, l = e.countersink;
-  return !(q !== void 0 && l !== void 0 || q !== void 0 && (!q || !ee(q.diameter, e.diameter + 0.01, 400) || !ee(q.depth, 0.01, e.depth - 0.01) || Object.keys(q).length !== 2) || l !== void 0 && (!l || !ee(l.diameter, e.diameter + 0.01, 400) || !ee(l.angle, 60, 120) || Object.keys(l).length !== 2) || l && x0(e) >= e.depth - 0.01);
+  return !(q !== void 0 && l !== void 0 || q !== void 0 && (!q || !e2(q.diameter, e.diameter + 0.01, 400) || !e2(q.depth, 0.01, e.depth - 0.01) || Object.keys(q).length !== 2) || l !== void 0 && (!l || !e2(l.diameter, e.diameter + 0.01, 400) || !e2(l.angle, 60, 120) || Object.keys(l).length !== 2) || l && x0(e) >= e.depth - 0.01);
 }
 function Rt(e) {
   const n = e.diameter / 2, t = -(e.depth + (e.through ? R4 : 0)), q = R4;
@@ -10387,12 +10397,12 @@ function Rt(e) {
   }
   return [[0, t], [n, t], [n, q], [0, q]];
 }
-const Vt = 49, Ft = Object.freeze(["positive", "negative"]), V4 = (e, n) => typeof e == "number" && Number.isFinite(e) && Math.abs(e) <= n;
-function Kt(e, n, t) {
-  if (n < Vt || e.splitVersion !== 1 || !t(e.source) || e.source === e.id || !Ft.includes(e.side))
+const Ft = 49, Kt = Object.freeze(["positive", "negative"]), F4 = (e, n) => typeof e == "number" && Number.isFinite(e) && Math.abs(e) <= n;
+function Vt(e, n, t) {
+  if (n < Ft || e.splitVersion !== 1 || !t(e.source) || e.source === e.id || !Kt.includes(e.side))
     return !1;
   const q = e.normal;
-  return !(!Array.isArray(q) || q.length !== 3 || !q.every((l) => V4(l, 1e6)) || !(Math.hypot(...q) > 1e-9) || (typeof e.offset == "number" ? !V4(e.offset, 1e6) : typeof e.offset != "string" || !e.offset.trim() || e.offset.length > 500));
+  return !(!Array.isArray(q) || q.length !== 3 || !q.every((l) => F4(l, 1e6)) || !(Math.hypot(...q) > 1e-9) || (typeof e.offset == "number" ? !F4(e.offset, 1e6) : typeof e.offset != "string" || !e.offset.trim() || e.offset.length > 500));
 }
 function b0(e, n) {
   try {
@@ -10404,7 +10414,7 @@ function b0(e, n) {
       throw new Error(c("Split offset must be between -100000 and 100000 mm"));
     return { normal: e.normal.map((l) => l / t), offset: q };
   } catch (t) {
-    throw new f2({ source: "feature", id: e.id, message: t instanceof Error ? t.message : String(t) });
+    throw new fe({ source: "feature", id: e.id, message: t instanceof Error ? t.message : String(t) });
   }
 }
 const Nt = 51, Ot = 1e3;
@@ -10436,7 +10446,7 @@ function Gt(e) {
     throw new Error(c`Invalid CAD physics: ${r}`);
   };
   for (const r of Object.values(e.nodes)) {
-    !r.reference && re(r).some((s) => e.nodes[s].reference) && q(c("reference helpers cannot become printable operands")), r.reference !== void 0 && typeof r.reference != "boolean" && q(c("bad reference flag"));
+    !r.reference && r2(r).some((s) => e.nodes[s].reference) && q(c("reference helpers cannot become printable operands")), r.reference !== void 0 && typeof r.reference != "boolean" && q(c("bad reference flag"));
     const o = r.physics;
     if (o !== void 0) {
       (!o || o.version !== 1 || !["dynamic", "static"].includes(o.motion) || !n(o.densityKgM3, 1, 3e4) || !n(o.friction, 0, 2) || !n(o.restitution, 0, 1) || !["rigid", "hinge", "spring", "snap-fit", "thread", "gear", "belt", "face-coupling", "sliding-fit"].includes(o.intent)) && q(c`bad body properties on ${r.id}`), o.material !== void 0 && !["plastic", "wood", "steel", "rubber", "ice", "foam", "custom"].includes(o.material) && q(c("Unknown material preset")), e.version < 8 && (o.initialVelocityMmS !== void 0 || o.initialAngularVelocityDps !== void 0) && q(c("Initial velocity requires project version 8"));
@@ -10465,22 +10475,22 @@ function Gt(e) {
     (e.version < 8 || r.kind !== "hinge" || !o || typeof o != "object" || Object.keys(o).some((m) => m !== "joint" && m !== "ratio") || s?.kind !== "hinge" || s.id === r.id || !n(Math.abs(o.ratio), 1e-3, 1e3)) && q(c("Invalid gear mesh"));
   }
 }
-const Wt = 51, Zt = Object.freeze(["coincident", "concentric", "distance"]), $t = { mates: 500 }, Ht = (e) => typeof e == "string" && /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}$/.test(e) && !["constructor", "prototype", "__proto__"].includes(e), F4 = (e) => !!e && typeof e == "object" && !Array.isArray(e);
+const Wt = 51, Zt = Object.freeze(["coincident", "concentric", "distance"]), $t = { mates: 500 }, Ht = (e) => typeof e == "string" && /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}$/.test(e) && !["constructor", "prototype", "__proto__"].includes(e), K4 = (e) => !!e && typeof e == "object" && !Array.isArray(e);
 function Xt(e, n, t) {
   e.version < Wt && t(c("mates require document version 51")), (!Array.isArray(n) || n.length > $t.mates) && t(c("too many mates"));
   const q = new Set(e.roots), l = /* @__PURE__ */ new Set();
   for (const i of n) {
-    (!F4(i) || !Ht(i.id) || l.has(i.id) || !Zt.includes(i.kind)) && t(c("bad mate"));
+    (!K4(i) || !Ht(i.id) || l.has(i.id) || !Zt.includes(i.kind)) && t(c("bad mate"));
     const r = i;
     l.add(r.id);
     for (const o of Object.keys(i))
       ["id", "kind", "a", "b", "distance", "aligned"].includes(o) || t(c`unknown mate field ${o}`);
     for (const o of [i.a, i.b])
-      (!F4(o) || Object.keys(o).some((s) => s !== "body" && s !== "face") || typeof o.body != "string" || !q.has(o.body) || !w3(o.face)) && t(c("a mate names a face of a top-level body as <node>:f<k>"));
+      (!K4(o) || Object.keys(o).some((s) => s !== "body" && s !== "face") || typeof o.body != "string" || !q.has(o.body) || !w3(o.face)) && t(c("a mate names a face of a top-level body as <node>:f<k>"));
     r.a.body === r.b.body && t(c("a mate joins two different bodies")), (r.kind === "distance" != (r.distance !== void 0) || r.distance !== void 0 && !(typeof r.distance == "number" && Number.isFinite(r.distance) && Math.abs(r.distance) <= 1e5)) && t(c("only a distance mate has a distance (at most 100000 mm)")), r.aligned !== void 0 && (r.aligned !== !0 || r.kind === "concentric") && t(c("only planar mates can be aligned"));
   }
 }
-const Yt = 50, ve = { groups: 500, views: 32, steps: 500, configurations: 64, parameters: 256 }, Je = (e) => typeof e == "string" && /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}$/.test(e) && !["constructor", "prototype", "__proto__"].includes(e), me = (e, n = 160) => typeof e == "string" && e.trim().length > 0 && e.length <= n && !/[\u0000-\u001f]/.test(e), ne = (e) => !!e && typeof e == "object" && !Array.isArray(e), K4 = (e, n = 1e6) => typeof e == "number" && Number.isFinite(e) && Math.abs(e) <= n;
+const Yt = 50, v2 = { groups: 500, views: 32, steps: 500, configurations: 64, parameters: 256 }, J2 = (e) => typeof e == "string" && /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}$/.test(e) && !["constructor", "prototype", "__proto__"].includes(e), m2 = (e, n = 160) => typeof e == "string" && e.trim().length > 0 && e.length <= n && !/[\u0000-\u001f]/.test(e), n2 = (e) => !!e && typeof e == "object" && !Array.isArray(e), V4 = (e, n = 1e6) => typeof e == "number" && Number.isFinite(e) && Math.abs(e) <= n;
 function Jt(e) {
   const n = e.assembly;
   if (n === void 0)
@@ -10488,21 +10498,21 @@ function Jt(e) {
   const t = (s) => {
     throw new Error(c`Invalid assembly: ${s}`);
   };
-  e.version < Yt && t(c("assemblies require document version 50")), (!ne(n) || n.version !== 1) && t(c("unknown assembly format"));
+  e.version < Yt && t(c("assemblies require document version 50")), (!n2(n) || n.version !== 1) && t(c("unknown assembly format"));
   const q = new Set(Object.keys(n));
   for (const s of q)
     ["version", "groups", "views", "configurations", "active", "suppressed", "mates"].includes(s) || t(c`unknown field ${s}`);
   const l = new Set(e.roots), i = (s, m) => ((!Array.isArray(s) || s.length > 2e3 || new Set(s).size !== s.length || !s.every((a) => typeof a == "string" && l.has(a))) && t(c`${m} must list existing top-level bodies once each`), s), r = /* @__PURE__ */ new Map();
   if (n.groups !== void 0) {
-    (!Array.isArray(n.groups) || n.groups.length > ve.groups) && t(c("too many groups"));
+    (!Array.isArray(n.groups) || n.groups.length > v2.groups) && t(c("too many groups"));
     const s = /* @__PURE__ */ new Map();
     for (const m of n.groups) {
-      (!ne(m) || !Je(m.id) || r.has(m.id) || !me(m.name)) && t(c("bad group"));
+      (!n2(m) || !J2(m.id) || r.has(m.id) || !m2(m.name)) && t(c("bad group"));
       for (const a of Object.keys(m))
         ["id", "name", "members", "parent", "source"].includes(a) || t(c`unknown group field ${a}`);
       for (const a of i(m.members, c("group members")))
         s.has(a) && t(c`a body is in two groups: ${a}`), s.set(a, m.id);
-      m.source !== void 0 && (!ne(m.source) || m.source.kind !== "step" || Object.keys(m.source).some((a) => !["kind", "product", "instance"].includes(a)) || m.source.product !== void 0 && !me(m.source.product, 1e3) || m.source.instance !== void 0 && !me(m.source.instance, 1e3)) && t(c("bad group source")), r.set(m.id, m);
+      m.source !== void 0 && (!n2(m.source) || m.source.kind !== "step" || Object.keys(m.source).some((a) => !["kind", "product", "instance"].includes(a)) || m.source.product !== void 0 && !m2(m.source.product, 1e3) || m.source.instance !== void 0 && !m2(m.source.instance, 1e3)) && t(c("bad group source")), r.set(m.id, m);
     }
     for (const m of r.values()) {
       if (m.parent === void 0)
@@ -10515,13 +10525,13 @@ function Jt(e) {
     }
   }
   if (n.views !== void 0) {
-    (!Array.isArray(n.views) || n.views.length > ve.views) && t(c("too many exploded views"));
+    (!Array.isArray(n.views) || n.views.length > v2.views) && t(c("too many exploded views"));
     const s = /* @__PURE__ */ new Set();
     for (const m of n.views) {
-      (!ne(m) || !Je(m.id) || s.has(m.id) || !me(m.name) || !Array.isArray(m.steps) || m.steps.length > ve.steps) && t(c("bad exploded view")), s.add(m.id);
+      (!n2(m) || !J2(m.id) || s.has(m.id) || !m2(m.name) || !Array.isArray(m.steps) || m.steps.length > v2.steps) && t(c("bad exploded view")), s.add(m.id);
       const a = /* @__PURE__ */ new Set();
       for (const f of m.steps) {
-        (!ne(f) || !Je(f.id) || a.has(f.id) || !Array.isArray(f.direction) || f.direction.length !== 3 || !f.direction.every((p) => K4(p, 1)) || Math.abs(Math.hypot(...f.direction) - 1) > 1e-6 || !K4(f.distance, 1e5)) && t(c("bad explode step")), a.add(f.id), f.group === void 0 == (f.bodies === void 0) && t(c("an explode step moves one group or a list of bodies")), f.group !== void 0 && !r.has(f.group) && t(c("an explode step names a missing group")), f.bodies !== void 0 && i(f.bodies, c("explode step bodies"));
+        (!n2(f) || !J2(f.id) || a.has(f.id) || !Array.isArray(f.direction) || f.direction.length !== 3 || !f.direction.every((p) => V4(p, 1)) || Math.abs(Math.hypot(...f.direction) - 1) > 1e-6 || !V4(f.distance, 1e5)) && t(c("bad explode step")), a.add(f.id), f.group === void 0 == (f.bodies === void 0) && t(c("an explode step moves one group or a list of bodies")), f.group !== void 0 && !r.has(f.group) && t(c("an explode step names a missing group")), f.bodies !== void 0 && i(f.bodies, c("explode step bodies"));
         for (const p of Object.keys(f))
           ["id", "group", "bodies", "direction", "distance"].includes(p) || t(c`unknown explode step field ${p}`);
       }
@@ -10529,12 +10539,12 @@ function Jt(e) {
   }
   const o = e.parametric?.parameters ?? {};
   if (n.configurations !== void 0) {
-    (!Array.isArray(n.configurations) || n.configurations.length > ve.configurations) && t(c("too many configurations"));
+    (!Array.isArray(n.configurations) || n.configurations.length > v2.configurations) && t(c("too many configurations"));
     const s = /* @__PURE__ */ new Set(), m = /* @__PURE__ */ new Set();
     for (const a of n.configurations) {
-      (!ne(a) || !Je(a.id) || s.has(a.id) || !me(a.name) || m.has(a.name) || !ne(a.parameters) || Object.keys(a.parameters).length > ve.parameters) && t(c("bad configuration")), s.add(a.id), m.add(a.name);
+      (!n2(a) || !J2(a.id) || s.has(a.id) || !m2(a.name) || m.has(a.name) || !n2(a.parameters) || Object.keys(a.parameters).length > v2.parameters) && t(c("bad configuration")), s.add(a.id), m.add(a.name);
       for (const [f, p] of Object.entries(a.parameters))
-        (!Object.hasOwn(o, f) || !me(p, 512)) && t(c`configuration ${a.name} sets an unknown parameter ${f}`);
+        (!Object.hasOwn(o, f) || !m2(p, 512)) && t(c`configuration ${a.name} sets an unknown parameter ${f}`);
       i(a.suppressed, c("suppressed bodies"));
       for (const f of Object.keys(a))
         ["id", "name", "parameters", "suppressed"].includes(f) || t(c`unknown configuration field ${f}`);
@@ -10548,7 +10558,7 @@ function eq(e) {
   return n.size ? e.roots.filter((t) => !n.has(t)) : e.roots;
 }
 const nq = [];
-function re(e) {
+function r2(e) {
   return e?.kind === "boolean" ? e.inputs : e?.kind === "mirror" || e?.kind === "pattern" || e?.kind === "split" || e?.kind === "exact-feature" ? [e.source] : nq;
 }
 const _5 = (e) => e.kind === "box" && e.generator?.preset === "cube", tq = () => ({ position: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1] });
@@ -10577,27 +10587,27 @@ function lq(e) {
 function w1(e) {
   throw new Error(c`Invalid CAD project: ${e}`);
 }
-const Qe = (e) => !!e && typeof e == "object" && !Array.isArray(e), N2 = (e, n = -1e6, t = 1e6) => typeof e == "number" && Number.isFinite(e) && e >= n && e <= t, N4 = (e, n = 160) => typeof e == "string" && e.trim().length > 0 && e.length <= n && !/[\u0000-\u001f]/.test(e), C2 = (e) => typeof e == "string" && /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}$/.test(e) && !["constructor", "prototype", "__proto__"].includes(e), we = (e, n = -1e6, t = 1e6) => Array.isArray(e) && e.length === 3 && e.every((q) => N2(q, n, t));
+const Q2 = (e) => !!e && typeof e == "object" && !Array.isArray(e), Ne = (e, n = -1e6, t = 1e6) => typeof e == "number" && Number.isFinite(e) && e >= n && e <= t, N4 = (e, n = 160) => typeof e == "string" && e.trim().length > 0 && e.length <= n && !/[\u0000-\u001f]/.test(e), Ce = (e) => typeof e == "string" && /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}$/.test(e) && !["constructor", "prototype", "__proto__"].includes(e), w2 = (e, n = -1e6, t = 1e6) => Array.isArray(e) && e.length === 3 && e.every((q) => Ne(q, n, t));
 function iq(e) {
-  (!Qe(e) || e.format !== "brickwright-cad" || ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52].includes(e.version) || e.units !== "mm") && w1(c("unsupported format, version or units")), (!C2(e.id) || !N4(e.title) || !Qe(e.nodes) || !Array.isArray(e.roots)) && w1(c("missing document identity, nodes or roots"));
+  (!Q2(e) || e.format !== "brickwright-cad" || ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52].includes(e.version) || e.units !== "mm") && w1(c("unsupported format, version or units")), (!Ce(e.id) || !N4(e.title) || !Q2(e.nodes) || !Array.isArray(e.roots)) && w1(c("missing document identity, nodes or roots"));
   const n = e.nodes, t = Object.entries(n);
   (t.length > 2e3 || e.roots.length > 2e3) && w1(c("too many objects (maximum 2000)"));
   for (const [m, a] of t) {
-    (!C2(m) || !Qe(a) || a.id !== m || !N4(a.name) || typeof a.color != "string" || !/^#[0-9a-fA-F]{6}$/.test(a.color)) && w1(c`bad node ${m}`), a.surface !== void 0 && (e.version < 30 || a.kind !== "mesh" || a.surface !== !0 || a.reference !== !0) && w1(c("Surface meshes require a reference body and document version 30")), a.role !== void 0 && (e.version < 7 || !["solid", "hole"].includes(String(a.role)) || a.reference === !0) && w1(c("Invalid solid/hole role")), a.useHoleRoles !== void 0 && (e.version < 7 || a.kind !== "boolean" || a.operation !== "union" || a.useHoleRoles !== !0) && w1(c("Invalid solid/hole combination"));
+    (!Ce(m) || !Q2(a) || a.id !== m || !N4(a.name) || typeof a.color != "string" || !/^#[0-9a-fA-F]{6}$/.test(a.color)) && w1(c`bad node ${m}`), a.surface !== void 0 && (e.version < 30 || a.kind !== "mesh" || a.surface !== !0 || a.reference !== !0) && w1(c("Surface meshes require a reference body and document version 30")), a.role !== void 0 && (e.version < 7 || !["solid", "hole"].includes(String(a.role)) || a.reference === !0) && w1(c("Invalid solid/hole role")), a.useHoleRoles !== void 0 && (e.version < 7 || a.kind !== "boolean" || a.operation !== "union" || a.useHoleRoles !== !0) && w1(c("Invalid solid/hole combination"));
     const f = a.transform;
-    if (a.generator !== void 0 && (e.version === 1 && w1(c("shape recipes require version 2 or later")), h0(a.generator)), (!Qe(f) || !we(f.position) || !we(f.rotation, -36e4, 36e4) || !we(f.scale, 1e-3, 1e3)) && w1(c`bad transform on ${m}`), a.generator?.preset === "cube") {
+    if (a.generator !== void 0 && (e.version === 1 && w1(c("shape recipes require version 2 or later")), h0(a.generator)), (!Q2(f) || !w2(f.position) || !w2(f.rotation, -36e4, 36e4) || !w2(f.scale, 1e-3, 1e3)) && w1(c`bad transform on ${m}`), a.generator?.preset === "cube") {
       const p = a.size, d = a.generator.values.edge;
-      (a.kind !== "box" || !we(p, 0.01, 1e5) || p.some((x) => x !== d) || f.scale.some((x) => x !== f.scale[0])) && w1(c("Cube edges are linked; use a Box for independent dimensions"));
+      (a.kind !== "box" || !w2(p, 0.01, 1e5) || p.some((x) => x !== d) || f.scale.some((x) => x !== f.scale[0])) && w1(c("Cube edges are linked; use a Box for independent dimensions"));
     }
     switch (a.kind) {
       case "box":
-        we(a.size, 0.01, 1e5) || w1(c`bad box dimensions on ${m}`);
+        w2(a.size, 0.01, 1e5) || w1(c`bad box dimensions on ${m}`);
         break;
       case "cylinder":
-        (!N2(a.radius, 0.01, 5e4) || !N2(a.height, 0.01, 1e5) || !Number.isInteger(a.segments) || !N2(a.segments, 12, 256)) && w1(c`bad cylinder on ${m}`);
+        (!Ne(a.radius, 0.01, 5e4) || !Ne(a.height, 0.01, 1e5) || !Number.isInteger(a.segments) || !Ne(a.segments, 12, 256)) && w1(c`bad cylinder on ${m}`);
         break;
       case "sphere":
-        (!N2(a.radius, 0.01, 5e4) || !Number.isInteger(a.segments) || !N2(a.segments, 12, 256)) && w1(c`bad sphere on ${m}`);
+        (!Ne(a.radius, 0.01, 5e4) || !Number.isInteger(a.segments) || !Ne(a.segments, 12, 256)) && w1(c`bad sphere on ${m}`);
         break;
       case "code":
         e.version < 4 && w1(c("code objects require version 4")), a.program?.version === 2 && e.version < 42 && w1(c("CAD Script revision 2 (ruled lofts) requires document version 42"));
@@ -10611,42 +10621,42 @@ function iq(e) {
         break;
       // Full versioned feature validation follows graph validation.
       case "pattern":
-        (e.version < 14 || !C2(a.source) || !Object.hasOwn(n, a.source)) && w1(c`bad pattern source on ${m}`);
+        (e.version < 14 || !Ce(a.source) || !Object.hasOwn(n, a.source)) && w1(c`bad pattern source on ${m}`);
         break;
       case "exact-feature":
-        Kn(a, e.version, (p) => C2(p) && Object.hasOwn(n, p)) || w1(c`bad exact feature on ${m} (requires document version 41, an existing source and a bounded display mesh)`);
+        Vn(a, e.version, (p) => Ce(p) && Object.hasOwn(n, p)) || w1(c`bad exact feature on ${m} (requires document version 41, an existing source and a bounded display mesh)`);
         break;
       case "hole":
         It(a, e.version) || w1(c`bad standard hole on ${m} (requires document version 47, the hole role and consistent bore, seat and depth)`);
         break;
       case "split":
-        Kt(a, e.version, (p) => C2(p) && Object.hasOwn(n, p)) || w1(c`bad split on ${m} (requires document version 49, an existing source body, a non-zero plane normal and a side)`);
+        Vt(a, e.version, (p) => Ce(p) && Object.hasOwn(n, p)) || w1(c`bad split on ${m} (requires document version 49, an existing source body, a non-zero plane normal and a side)`);
         break;
       case "exact-body":
         Tn(a, e.version) || w1(c`bad exact body on ${m} (requires document version 45, the B-rep as STEP text of at most 8 MiB, its measures and a bounded display mesh)`);
         break;
       case "instance":
-        jt(a, e.version, (p) => C2(p) && Object.hasOwn(n, p)) || w1(c`bad linked instance on ${m} (requires document version 51 and an existing source body)`);
+        jt(a, e.version, (p) => Ce(p) && Object.hasOwn(n, p)) || w1(c`bad linked instance on ${m} (requires document version 51 and an existing source body)`);
         break;
       case "mirror":
-        (e.version < 13 || !C2(a.source) || !Object.hasOwn(n, a.source)) && w1(c`bad mirror source on ${m}`);
+        (e.version < 13 || !Ce(a.source) || !Object.hasOwn(n, a.source)) && w1(c`bad mirror source on ${m}`);
         break;
       case "boolean":
-        (!["union", "subtract", "intersect"].includes(String(a.operation)) || !Array.isArray(a.inputs) || a.inputs.length < 2 || a.inputs.length > 100 || new Set(a.inputs).size !== a.inputs.length || !a.inputs.every((p) => C2(p) && Object.hasOwn(n, p))) && w1(c`bad boolean inputs on ${m}`);
+        (!["union", "subtract", "intersect"].includes(String(a.operation)) || !Array.isArray(a.inputs) || a.inputs.length < 2 || a.inputs.length > 100 || new Set(a.inputs).size !== a.inputs.length || !a.inputs.every((p) => Ce(p) && Object.hasOwn(n, p))) && w1(c`bad boolean inputs on ${m}`);
         break;
       case "mesh":
-        (!Array.isArray(a.positions) || a.positions.length < 9 || a.positions.length > 75e4 || a.positions.length % 3 || !a.positions.every((p) => N2(p)) || !Array.isArray(a.indices) || a.indices.length < (a.surface === !0 ? 3 : 12) || a.indices.length > 15e5 || a.indices.length % 3 || !a.indices.every((p) => Number.isInteger(p) && N2(p, 0, a.positions.length / 3 - 1))) && w1(c`bad mesh on ${m}`);
+        (!Array.isArray(a.positions) || a.positions.length < 9 || a.positions.length > 75e4 || a.positions.length % 3 || !a.positions.every((p) => Ne(p)) || !Array.isArray(a.indices) || a.indices.length < (a.surface === !0 ? 3 : 12) || a.indices.length > 15e5 || a.indices.length % 3 || !a.indices.every((p) => Number.isInteger(p) && Ne(p, 0, a.positions.length / 3 - 1))) && w1(c`bad mesh on ${m}`);
         break;
       default:
         w1(c`unsupported shape on ${m}`);
     }
   }
-  (new Set(e.roots).size !== e.roots.length || !e.roots.every((m) => C2(m) && Object.hasOwn(n, m))) && w1(c("bad root list"));
+  (new Set(e.roots).size !== e.roots.length || !e.roots.every((m) => Ce(m) && Object.hasOwn(n, m))) && w1(c("bad root list"));
   const q = /* @__PURE__ */ new Set(), l = /* @__PURE__ */ new Set(), i = /* @__PURE__ */ new Map(), r = (m, a) => {
     if (a > 100 && w1(c("operation tree is too deep")), l.has(m) && w1(c("cyclic operation tree")), q.has(m))
       return a + i.get(m) > 100 && w1(c("operation tree is too deep")), i.get(m);
     l.add(m);
-    const f = n[m], p = Math.max(0, ...re(f).map((d) => 1 + r(d, a + 1)));
+    const f = n[m], p = Math.max(0, ...r2(f).map((d) => 1 + r(d, a + 1)));
     return p > 100 && w1(c("operation tree is too deep")), l.delete(m), q.add(m), i.set(m, p), p;
   };
   t.forEach(([m]) => r(m, 0));
@@ -10655,7 +10665,7 @@ function iq(e) {
       return;
     o.add(m);
     const a = n[m];
-    re(a).forEach(s);
+    r2(a).forEach(s);
   };
   e.roots.forEach(s), o.size !== t.length && w1(c("orphaned nodes")), Ut(e), c9(e), Gt(e), J7(e), zn(e), Zn(e);
   for (const m of Object.values(n))
@@ -10666,7 +10676,7 @@ function _0(e) {
   return structuredClone(iq(e));
 }
 function rq(e, n, t) {
-  const q = z5(n), l = L2(e, (i) => q[i]);
+  const q = z5(n), l = Le(e, (i) => q[i]);
   return `(${e})${l.length === 0 && l.angle === 0 ? " * 1 mm" : ""} + ${t} mm`;
 }
 const v1 = (e, n, t, q, l) => ({ id: e, title: { en: n, de: t }, group: q, source: l.replace(/;\s*/g, `;
@@ -10736,7 +10746,7 @@ jscad primitives booleans transforms extrusions hulls geometries geom2 geom3 cub
   const n = e.map((o) => o[0]), t = e.map((o) => o[1]), q = Math.max(...n) - Math.min(...n), l = Math.max(...t) - Math.min(...t), i = (Math.max(...t) + Math.min(...t)) / 2, r = Math.max(q, l);
   return e.map(([o, s]) => [o / r, (s - i) / r]).reverse();
 })();
-const t1 = (e, n, t = {}) => ({ name: e, kind: n, ...t }), ye = (e) => t1(e, "point", { optional: !0, plane: "XY" }), O4 = [
+const t1 = (e, n, t = {}) => ({ name: e, kind: n, ...t }), y2 = (e) => t1(e, "point", { optional: !0, plane: "XY" }), O4 = [
   { name: "help", aliases: ["?"], description: "Command help", usage: "help [command]", category: "terminal", editsModel: !1, arguments: [t1("command", "command", { optional: !0 })], headless: !0 },
   { name: "list", aliases: ["ls"], description: "List objects and sketches", usage: "list", category: "terminal", editsModel: !1, arguments: [], headless: !0 },
   { name: "clear", aliases: ["cls"], description: "Clear the terminal transcript", usage: "clear", category: "terminal", editsModel: !1, arguments: [] },
@@ -10746,9 +10756,9 @@ const t1 = (e, n, t = {}) => ({ name: e, kind: n, ...t }), ye = (e) => t1(e, "po
   { name: "box", aliases: ["b"], description: "Create a box", usage: "box [width,depth,height] [center]", category: "create", editsModel: !0, arguments: [t1("size", "vector", { min: 0.01, max: 1e5 }), t1("center", "point", { optional: !0 })], headless: !0 },
   { name: "sphere", aliases: ["sp"], description: "Create a sphere", usage: "sphere [radius] [center]", category: "create", editsModel: !0, arguments: [t1("radius", "number", { min: 0.01, max: 5e4 }), t1("center", "point", { optional: !0 })], headless: !0 },
   { name: "cylinder", aliases: ["cyl"], description: "Create a cylinder", usage: "cylinder [radius] [height] [center]", category: "create", editsModel: !0, arguments: [t1("radius", "number", { min: 0.01, max: 5e4 }), t1("height", "number", { min: 0.01, max: 1e5 }), t1("center", "point", { optional: !0 })], headless: !0 },
-  { name: "line", aliases: ["l"], description: "Draw an XY sketch line", usage: "line [start] [end]", category: "sketch", editsModel: !0, arguments: [{ ...ye("start"), optional: !1 }, { ...ye("end"), optional: !1 }], headless: !0 },
-  { name: "rectangle", aliases: ["rect"], description: "Draw an XY sketch rectangle", usage: "rectangle [corner] [opposite]", category: "sketch", editsModel: !0, arguments: [{ ...ye("corner"), optional: !1 }, { ...ye("opposite"), optional: !1 }], headless: !0 },
-  { name: "circle", aliases: ["c"], description: "Draw an XY sketch circle", usage: "circle [center] [radius]", category: "sketch", editsModel: !0, arguments: [{ ...ye("center"), optional: !1 }, t1("radius", "number", { min: 0.01, max: 1e5 })], headless: !0 },
+  { name: "line", aliases: ["l"], description: "Draw an XY sketch line", usage: "line [start] [end]", category: "sketch", editsModel: !0, arguments: [{ ...y2("start"), optional: !1 }, { ...y2("end"), optional: !1 }], headless: !0 },
+  { name: "rectangle", aliases: ["rect"], description: "Draw an XY sketch rectangle", usage: "rectangle [corner] [opposite]", category: "sketch", editsModel: !0, arguments: [{ ...y2("corner"), optional: !1 }, { ...y2("opposite"), optional: !1 }], headless: !0 },
+  { name: "circle", aliases: ["c"], description: "Draw an XY sketch circle", usage: "circle [center] [radius]", category: "sketch", editsModel: !0, arguments: [{ ...y2("center"), optional: !1 }, t1("radius", "number", { min: 0.01, max: 1e5 })], headless: !0 },
   { name: "extrude", aliases: ["ex"], description: "Extrude a closed sketch", usage: 'extrude [sketch ID or "name"] [height]', category: "feature", editsModel: !0, arguments: [t1("sketch", "sketch"), t1("height", "number", { min: 0.01, max: 1e5 })], headless: !0 },
   { name: "move", aliases: ["m"], description: "Move selected bodies between points", usage: "move [base] [destination]", category: "transform", editsModel: !0, arguments: [t1("base", "point", { optional: !0 }), t1("destination", "point")], headless: !0 },
   { name: "rotate", aliases: ["ro"], description: "Rotate selected bodies by XYZ degrees", usage: "rotate [x,y,z]", category: "transform", editsModel: !0, arguments: [t1("degrees", "vector")], headless: !0 },
@@ -10872,10 +10882,10 @@ k0([
     return { name: e, aliases: aq[e] ?? [], description: n, usage: e, category: sq[e] ?? "panel", editsModel: mq.has(e), arguments: [], headless: oq.has(e), terminal: !uq.has(e), editorBridge: !0, palette: t };
   })
 ]);
-class v2 extends Error {
+class ve extends Error {
   constructor(t) {
     super(t);
-    a2(this, "code", "resource-limit");
+    ae(this, "code", "resource-limit");
     this.name = "GeometryResourceLimitError";
   }
 }
@@ -10893,27 +10903,27 @@ function hq(e, n) {
     if (i < 1e-12)
       throw new Error(c("Polyhedron face has zero area"));
     const r = l.map((v) => v / i), o = e[q[0]], s = Math.max(1, ...q.flatMap((v) => e[v].map((z, I) => Math.abs(z - o[I]))));
-    if (q.some((v) => Math.abs(e[v].reduce((z, I, V) => z + (I - o[V]) * r[V], 0)) > s * 1e-7))
+    if (q.some((v) => Math.abs(e[v].reduce((z, I, F) => z + (I - o[F]) * r[F], 0)) > s * 1e-7))
       throw new Error(c("Polyhedron faces must be planar"));
     const m = l.map(Math.abs).indexOf(Math.max(...l.map(Math.abs))), a = [0, 1, 2].filter((v) => v !== m), f = q.map((v) => a.map((z) => e[v][z])), p = (v, z, I) => (z[0] - v[0]) * (I[1] - v[1]) - (z[1] - v[1]) * (I[0] - v[0]), d = f.reduce((v, z, I) => {
-      const V = f[(I + 1) % f.length];
-      return v + z[0] * V[1] - z[1] * V[0];
+      const F = f[(I + 1) % f.length];
+      return v + z[0] * F[1] - z[1] * F[0];
     }, 0), x = Math.sign(d), y = s * s * 1e-12;
     for (let v = 0; v < f.length; v++)
       for (let z = v + 2; z < f.length; z++) {
         if (v === 0 && z === f.length - 1)
           continue;
-        const I = f[v], V = f[(v + 1) % f.length], N = f[z], k = f[(z + 1) % f.length];
-        if ([0, 1].every((M) => Math.max(Math.min(I[M], V[M]), Math.min(N[M], k[M])) <= Math.min(Math.max(I[M], V[M]), Math.max(N[M], k[M])) + s * 1e-10) && p(I, V, N) * p(I, V, k) <= y * y && p(N, k, I) * p(N, k, V) <= y * y)
+        const I = f[v], F = f[(v + 1) % f.length], N = f[z], k = f[(z + 1) % f.length];
+        if ([0, 1].every((M) => Math.max(Math.min(I[M], F[M]), Math.min(N[M], k[M])) <= Math.min(Math.max(I[M], F[M]), Math.max(N[M], k[M])) + s * 1e-10) && p(I, F, N) * p(I, F, k) <= y * y && p(N, k, I) * p(N, k, F) <= y * y)
           throw new Error(c("Polyhedron face intersects itself"));
       }
     const S = q.map((v, z) => z);
     for (; S.length > 3; ) {
       let v = !1;
       for (let z = 0; z < S.length; z++) {
-        const I = S[(z + S.length - 1) % S.length], V = S[z], N = S[(z + 1) % S.length];
-        if (!(x * p(f[I], f[V], f[N]) <= y || S.some((B) => B !== I && B !== V && B !== N && x * p(f[I], f[V], f[B]) >= -y && x * p(f[V], f[N], f[B]) >= -y && x * p(f[N], f[I], f[B]) >= -y))) {
-          t.push(q[I], q[V], q[N]), S.splice(z, 1), v = !0;
+        const I = S[(z + S.length - 1) % S.length], F = S[z], N = S[(z + 1) % S.length];
+        if (!(x * p(f[I], f[F], f[N]) <= y || S.some((B) => B !== I && B !== F && B !== N && x * p(f[I], f[F], f[B]) >= -y && x * p(f[F], f[N], f[B]) >= -y && x * p(f[N], f[I], f[B]) >= -y))) {
+          t.push(q[I], q[F], q[N]), S.splice(z, 1), v = !0;
           break;
         }
       }
@@ -10951,8 +10961,8 @@ If you have any questions, please review the license agreement you received with
 
 Contact Information:
 Ascender Corporation
-Web http://www.ascendercorp.com/`, manufacturer_name: "Ascender Corporation", font_sub_family_name: "Regular" }, Bq = -328, Iq = "Droid Serif", Rq = 1617, Vq = 102;
-var Fq = {
+Web http://www.ascendercorp.com/`, manufacturer_name: "Ascender Corporation", font_sub_family_name: "Regular" }, Bq = -328, Iq = "Droid Serif", Rq = 1617, Fq = 102;
+var Kq = {
   glyphs: Aq,
   cssFontWeight: Eq,
   ascender: Dq,
@@ -10964,9 +10974,9 @@ var Fq = {
   descender: Bq,
   familyName: Iq,
   lineHeight: Rq,
-  underlineThickness: Vq
+  underlineThickness: Fq
 };
-const Kq = /* @__PURE__ */ JSON.parse('{"0":{"x_min":100,"x_max":734,"ha":834,"o":"m 415 -14 q 180 117 260 -14 q 100 496 100 248 q 415 1007 100 1007 q 653 875 573 1007 q 734 496 734 744 q 415 -14 734 -14 m 415 91 q 561 186 514 91 q 608 497 608 281 q 561 806 608 711 q 415 901 514 901 q 271 807 317 901 q 225 497 225 712 q 271 186 225 281 q 415 91 317 91 "},"1":{"x_min":153,"x_max":514.375,"ha":834,"o":"m 514 0 l 395 0 l 395 619 q 400 864 395 702 q 318 788 373 835 l 218 706 l 153 789 l 412 992 l 514 992 l 514 0 "},"2":{"x_min":107,"x_max":726,"ha":834,"o":"m 726 0 l 107 0 l 107 105 l 344 364 q 519 579 477 508 q 561 736 561 650 q 518 856 561 812 q 401 900 475 900 q 185 808 293 900 l 116 889 q 403 1006 246 1006 q 610 934 534 1006 q 687 740 687 862 q 646 575 687 660 q 449 320 606 490 l 258 118 l 258 112 l 726 112 l 726 0 "},"3":{"x_min":89,"x_max":716,"ha":834,"o":"m 471 521 l 471 517 q 716 281 716 485 q 622 64 716 143 q 351 -14 528 -14 q 89 39 187 -14 l 89 154 q 349 91 214 91 q 590 285 590 91 q 331 458 590 458 l 241 458 l 241 564 l 331 564 q 499 615 440 564 q 559 751 559 666 q 513 860 559 820 q 389 900 467 900 q 155 819 268 900 l 93 904 q 388 1006 219 1006 q 606 938 528 1006 q 685 759 685 871 q 629 602 685 665 q 471 521 574 539 "},"4":{"x_min":41,"x_max":764.453125,"ha":834,"o":"m 764 222 l 620 222 l 620 0 l 500 0 l 500 222 l 41 222 l 41 330 l 492 997 l 620 997 l 620 335 l 764 335 l 764 222 m 500 335 l 500 576 q 509 869 500 695 l 503 869 q 442 747 478 800 l 162 335 l 500 335 "},"5":{"x_min":117,"x_max":716,"ha":834,"o":"m 117 39 l 117 156 q 361 91 214 91 q 590 303 590 91 q 356 502 590 502 q 199 485 295 502 l 138 524 l 175 992 l 643 992 l 643 879 l 282 879 l 256 594 q 397 608 328 608 q 628 530 540 608 q 716 317 716 452 q 622 72 716 158 q 358 -14 528 -14 q 117 39 206 -14 "},"6":{"x_min":104,"x_max":730,"ha":834,"o":"m 655 993 l 655 888 q 542 900 606 900 q 315 806 391 900 q 232 505 238 711 l 240 505 q 448 621 304 621 q 655 540 580 621 q 730 319 730 459 q 648 75 730 164 q 428 -14 566 -14 q 192 100 280 -14 q 104 423 104 214 q 538 1006 104 1006 q 655 993 608 1006 m 610 320 q 564 471 610 418 q 431 524 517 524 q 287 469 345 524 q 229 343 229 414 q 284 165 229 240 q 427 91 339 91 q 562 150 513 91 q 610 320 610 210 "},"7":{"x_min":97,"x_max":735,"ha":834,"o":"m 227 0 l 608 879 l 97 879 l 97 992 l 735 992 l 735 893 l 358 0 l 227 0 "},"8":{"x_min":106,"x_max":728,"ha":834,"o":"m 517 526 q 728 258 728 417 q 642 60 728 135 q 416 -14 557 -14 q 188 56 270 -14 q 106 253 106 126 q 297 520 106 428 q 138 770 138 619 q 216 943 138 879 q 416 1007 295 1007 q 618 942 541 1007 q 696 768 696 878 q 517 526 696 613 m 417 576 q 576 762 576 645 q 533 866 576 830 q 415 901 490 901 q 300 866 342 901 q 257 762 257 830 q 291 660 257 702 q 417 576 324 618 m 399 473 q 225 253 225 391 q 413 91 225 91 q 557 135 506 91 q 608 258 608 179 q 565 366 608 319 q 420 463 522 413 l 399 473 "},"9":{"x_min":104,"x_max":730,"ha":834,"o":"m 179 -1 l 179 104 q 291 82 224 82 q 518 178 442 82 q 601 483 595 274 l 593 483 q 385 368 528 368 q 178 448 253 368 q 104 670 104 528 q 185 916 104 826 q 405 1006 267 1006 q 642 889 555 1006 q 730 568 730 773 q 295 -14 730 -14 q 179 -1 224 -14 m 223 670 q 269 518 223 571 q 402 464 316 464 q 546 520 488 464 q 604 646 604 576 q 550 825 604 749 q 406 900 496 900 q 271 841 319 900 q 223 670 223 782 "},"ǻ":{"x_min":92,"x_max":696,"ha":834,"o":"m 606 0 l 580 99 l 575 99 q 468 10 523 35 q 327 -14 413 -14 q 154 44 217 -14 q 92 207 92 102 q 436 442 92 431 l 573 447 l 573 494 q 409 655 573 655 q 187 599 309 655 l 144 692 q 404 758 277 758 q 627 699 558 758 q 696 509 696 640 l 696 0 l 606 0 m 572 362 l 462 357 q 274 315 330 352 q 219 204 219 279 q 354 82 219 82 q 513 138 454 82 q 572 294 572 194 l 572 362 m 414 842 q 304 881 345 842 q 263 988 263 920 q 304 1094 263 1055 q 414 1134 345 1134 q 526 1093 482 1134 q 570 989 570 1053 q 526 882 570 922 q 414 842 483 842 m 416 1064 q 359 1044 381 1064 q 337 988 337 1024 q 416 911 337 911 q 473 931 451 911 q 495 988 495 951 q 473 1044 495 1024 q 416 1064 451 1064 m 347 1185 q 465 1389 411 1275 l 614 1389 l 614 1374 q 429 1167 537 1257 l 347 1167 l 347 1185 "},"Á":{"x_min":22,"x_max":812,"ha":834,"o":"m 681 0 l 583 307 l 250 307 l 150 0 l 22 0 l 350 996 l 482 996 l 812 0 l 681 0 m 547 419 l 457 706 q 415 860 431 791 q 384 736 401 793 l 286 419 l 547 419 m 353 1089 q 471 1293 417 1179 l 620 1293 l 620 1278 q 435 1071 543 1161 l 353 1071 l 353 1089 "},"ĥ":{"x_min":109,"x_max":725,"ha":834,"o":"m 601 0 l 601 479 q 440 655 601 655 q 232 385 232 655 l 232 0 l 109 0 l 109 1055 l 232 1055 l 232 741 l 227 644 l 233 644 q 461 758 303 758 q 725 486 725 758 l 725 0 l 601 0 m 652 1109 l 569 1109 q 426 1234 512 1146 q 283 1109 336 1142 l 202 1109 l 202 1127 q 242 1172 218 1146 q 361 1331 336 1277 l 492 1331 q 611 1172 517 1277 l 652 1127 l 652 1109 "},"Κ":{"x_min":143,"x_max":813.25,"ha":834,"o":"m 813 0 l 669 0 l 364 473 l 269 396 l 269 0 l 143 0 l 143 992 l 269 992 l 269 496 l 351 609 l 659 992 l 801 992 l 447 559 l 813 0 "},"»":{"x_min":134,"x_max":699,"ha":834,"o":"m 699 356 l 489 78 l 410 130 l 571 366 l 410 602 l 489 655 l 699 374 l 699 356 m 423 356 l 212 78 l 134 130 l 295 366 l 134 602 l 212 655 l 423 374 l 423 356 "},"∆":{"x_min":50,"x_max":784,"ha":834,"o":"m 50 76 l 353 992 l 479 992 l 784 75 l 784 0 l 50 0 l 50 76 m 478 625 q 415 856 438 749 q 355 629 384 720 l 185 111 l 646 111 l 478 625 "},"ў":{"x_min":56,"x_max":777,"ha":834,"o":"m 56 745 l 183 745 l 361 301 q 421 104 416 162 l 425 104 q 486 302 441 180 l 648 745 l 777 745 l 454 -97 q 348 -274 409 -215 q 181 -334 288 -334 q 68 -322 123 -334 l 68 -224 q 160 -231 110 -231 q 261 -203 225 -231 q 326 -108 298 -176 l 365 -7 l 56 745 m 684 1058 q 419 842 670 842 q 229 892 287 842 q 164 1058 170 942 l 280 1058 q 314 959 286 988 q 424 930 343 930 q 567 1058 555 930 l 684 1058 "},"ţ":{"x_min":95,"x_max":696,"ha":834,"o":"m 692 101 l 692 7 q 521 -14 603 -14 q 276 218 276 -14 l 276 648 l 95 648 l 95 715 l 276 749 l 328 943 l 399 943 l 399 745 l 696 745 l 696 648 l 399 648 l 399 219 q 529 88 399 88 q 692 101 592 88 m 332 -288 q 389 -85 374 -193 l 510 -85 l 510 -98 q 477 -182 510 -113 q 399 -307 444 -251 l 332 -307 l 332 -288 "},"«":{"x_min":134,"x_max":699,"ha":834,"o":"m 134 374 l 343 655 l 423 602 l 261 366 l 423 130 l 343 78 l 134 356 l 134 374 m 410 374 l 619 655 l 699 602 l 537 366 l 699 130 l 619 78 l 410 356 l 410 374 "},"í":{"x_min":133.6875,"x_max":729.171875,"ha":834,"o":"m 367 648 l 184 662 l 184 745 l 490 745 l 490 96 l 729 83 l 729 0 l 133 0 l 133 83 l 367 96 l 367 648 m 360 860 q 478 1064 424 950 l 627 1064 l 627 1049 q 442 842 550 932 l 360 842 l 360 860 "},"ņ":{"x_min":109,"x_max":725,"ha":834,"o":"m 601 0 l 601 479 q 440 655 601 655 q 232 385 232 655 l 232 0 l 109 0 l 109 745 l 208 745 l 227 644 l 233 644 q 461 758 303 758 q 725 486 725 758 l 725 0 l 601 0 m 309 -288 q 366 -85 351 -193 l 487 -85 l 487 -98 q 454 -182 487 -113 q 376 -307 421 -251 l 309 -307 l 309 -288 "},"µ":{"x_min":122,"x_max":712,"ha":834,"o":"m 245 264 q 393 88 245 88 q 541 150 494 88 q 588 357 588 211 l 588 745 l 712 745 l 712 0 l 612 0 l 593 99 l 587 99 q 386 -14 521 -14 q 241 45 291 -14 q 245 -117 245 -58 l 245 -334 l 122 -334 l 122 745 l 245 745 l 245 264 "},"ỳ":{"x_min":56,"x_max":777,"ha":834,"o":"m 56 745 l 183 745 l 361 301 q 421 104 416 162 l 425 104 q 486 302 441 180 l 648 745 l 777 745 l 454 -97 q 348 -274 409 -215 q 181 -334 288 -334 q 68 -322 123 -334 l 68 -224 q 160 -231 110 -231 q 261 -203 225 -231 q 326 -108 298 -176 l 365 -7 l 56 745 m 480 842 l 397 842 q 213 1049 285 938 l 213 1064 l 361 1064 q 480 860 420 943 l 480 842 "},"Ι":{"x_min":152.921875,"x_max":678.5625,"ha":834,"o":"m 678 0 l 152 0 l 152 83 l 353 96 l 353 895 l 152 908 l 152 992 l 678 992 l 678 908 l 479 895 l 479 96 l 678 83 l 678 0 "},"Ύ":{"x_min":-160,"x_max":809,"ha":834,"o":"m 415 490 l 672 992 l 809 992 l 479 386 l 479 0 l 353 0 l 353 379 l 23 992 l 160 992 l 415 490 m -160 789 l -137 861 q -108 993 -115 938 l 22 993 l 22 978 q -11 897 22 967 q -86 771 -44 827 l -160 771 l -160 789 "},"ѕ":{"x_min":138,"x_max":696,"ha":834,"o":"m 138 32 l 138 145 q 388 88 268 88 q 575 196 575 88 q 542 264 575 235 q 388 336 508 292 q 190 444 231 395 q 149 560 149 493 q 224 705 149 652 q 433 758 300 758 q 684 707 568 758 l 643 606 q 428 655 520 655 q 269 565 269 655 q 303 499 269 523 q 460 430 337 474 q 649 327 602 378 q 696 203 696 277 q 616 44 696 102 q 392 -14 537 -14 q 138 32 224 -14 "},"Ш":{"x_min":82,"x_max":753,"ha":834,"o":"m 753 0 l 82 0 l 82 992 l 208 992 l 208 111 l 354 111 l 354 992 l 480 992 l 480 111 l 626 111 l 626 992 l 753 992 l 753 0 "},"M":{"x_min":77,"x_max":757,"ha":834,"o":"m 361 0 l 173 868 l 167 868 q 180 592 180 687 l 180 0 l 77 0 l 77 992 l 244 992 l 412 183 l 416 183 l 586 992 l 757 992 l 757 0 l 653 0 l 653 601 q 663 866 653 670 l 657 866 l 466 0 l 361 0 "},"Ψ":{"x_min":39,"x_max":797,"ha":834,"o":"m 797 667 q 720 387 797 472 q 494 303 644 303 l 483 303 l 483 0 l 357 0 l 357 303 l 346 303 q 115 388 192 303 q 39 664 39 473 l 39 992 l 165 992 l 165 667 q 208 460 165 511 q 346 410 252 410 l 357 410 l 357 992 l 483 992 l 483 410 l 493 410 q 628 459 585 410 q 670 664 670 508 l 670 992 l 797 992 l 797 667 "},"ũ":{"x_min":109,"x_max":725,"ha":834,"o":"m 625 0 l 607 99 l 600 99 q 373 -14 529 -14 q 109 258 109 -14 l 109 745 l 232 745 l 232 264 q 392 88 232 88 q 551 151 501 88 q 601 357 601 214 l 601 745 l 725 745 l 725 0 l 625 0 m 245 841 l 174 841 q 317 1021 190 1021 q 426 982 356 1021 q 518 944 495 944 q 590 1022 573 944 l 662 1022 q 519 843 643 843 q 412 881 480 843 q 317 919 344 919 q 245 841 262 919 "},"ŭ":{"x_min":109,"x_max":725,"ha":834,"o":"m 625 0 l 607 99 l 600 99 q 373 -14 529 -14 q 109 258 109 -14 l 109 745 l 232 745 l 232 264 q 392 88 232 88 q 551 151 501 88 q 601 357 601 214 l 601 745 l 725 745 l 725 0 l 625 0 m 621 1030 q 560 892 614 943 q 414 842 506 842 q 213 1030 224 842 l 287 1030 q 319 960 292 977 q 416 943 346 943 q 546 1030 539 943 l 621 1030 "},"―":{"x_min":-4,"x_max":838,"ha":834,"o":"m -4 315 l -4 429 l 838 429 l 838 315 l -4 315 "},"{":{"x_min":153,"x_max":679,"ha":834,"o":"m 505 -10 q 543 -91 505 -65 q 679 -118 581 -116 l 679 -220 q 382 -19 382 -215 l 382 208 q 153 337 382 337 l 153 439 q 382 567 382 439 l 382 793 q 679 992 382 987 l 679 890 q 543 863 581 888 q 505 783 505 838 l 505 559 q 347 391 505 419 l 347 383 q 505 214 505 355 l 505 -10 "},"¼":{"x_min":15,"x_max":823.71875,"ha":834,"o":"m 163 990 l 257 990 l 257 456 l 156 456 l 156 771 q 162 906 156 817 q 111 862 134 876 l 64 828 l 15 887 l 163 990 m 717 992 l 222 0 l 115 0 l 609 992 l 717 992 m 823 117 l 766 117 l 766 0 l 665 0 l 665 117 l 411 117 l 411 184 l 666 539 l 766 539 l 766 195 l 823 195 l 823 117 m 665 195 l 665 314 q 669 430 665 369 q 614 341 641 381 l 509 195 l 665 195 "},"Ḿ":{"x_min":77,"x_max":757,"ha":834,"o":"m 361 0 l 173 868 l 167 868 q 180 592 180 687 l 180 0 l 77 0 l 77 992 l 244 992 l 412 183 l 416 183 l 586 992 l 757 992 l 757 0 l 653 0 l 653 601 q 663 866 653 670 l 657 866 l 466 0 l 361 0 m 352 1091 q 470 1295 416 1181 l 619 1295 l 619 1280 q 434 1073 542 1163 l 352 1073 l 352 1091 "},"ι":{"x_min":290,"x_max":690,"ha":834,"o":"m 413 745 l 413 220 q 544 88 413 88 q 690 101 621 88 l 690 7 q 536 -14 626 -14 q 290 219 290 -14 l 290 745 l 413 745 "},"Ĳ":{"x_min":106,"x_max":719,"ha":834,"o":"m 106 0 l 106 992 l 232 992 l 232 0 l 106 0 m 334 15 l 334 125 q 460 93 397 93 q 592 286 592 93 l 592 992 l 719 992 l 719 295 q 471 -14 719 -14 q 334 15 380 -14 "},"Ê":{"x_min":147,"x_max":719,"ha":834,"o":"m 719 0 l 147 0 l 147 992 l 719 992 l 719 880 l 273 880 l 273 574 l 693 574 l 693 462 l 273 462 l 273 111 l 719 111 l 719 0 m 666 1071 l 583 1071 q 440 1196 526 1108 q 297 1071 350 1104 l 216 1071 l 216 1089 q 256 1134 232 1108 q 375 1293 350 1239 l 506 1293 q 625 1134 531 1239 l 666 1089 l 666 1071 "},"Ά":{"x_min":22,"x_max":812,"ha":834,"o":"m 681 0 l 583 307 l 250 307 l 150 0 l 22 0 l 350 996 l 482 996 l 812 0 l 681 0 m 547 419 l 457 706 q 415 860 431 791 q 384 736 401 793 l 286 419 l 547 419 m 25 789 l 47 861 q 76 993 69 938 l 207 993 l 207 978 q 173 897 207 967 q 98 771 140 827 l 25 771 l 25 789 "},")":{"x_min":201,"x_max":634,"ha":834,"o":"m 331 -220 l 202 -220 q 506 386 506 31 q 201 992 506 737 l 331 992 q 634 384 634 747 q 331 -220 634 18 "},"ε":{"x_min":136,"x_max":700.703125,"ha":834,"o":"m 570 439 l 570 336 l 462 336 q 259 210 259 336 q 450 88 259 88 q 698 145 583 88 l 698 36 q 441 -14 606 -14 q 217 43 298 -14 q 136 203 136 100 q 297 385 136 334 l 297 392 q 160 561 160 437 q 236 705 160 652 q 440 758 312 758 q 700 706 587 758 l 658 606 q 446 655 550 655 q 283 551 283 655 q 467 439 283 439 l 570 439 "},"э":{"x_min":124.9375,"x_max":720,"ha":834,"o":"m 129 27 l 129 135 q 343 93 239 93 q 592 326 580 93 l 228 326 l 228 434 l 591 434 q 344 650 572 650 q 166 610 271 650 l 124 717 q 350 758 228 758 q 625 658 531 758 q 720 367 720 559 q 622 85 720 184 q 346 -14 525 -14 q 129 27 219 -14 "},"ш":{"x_min":85,"x_max":751,"ha":834,"o":"m 470 102 l 645 102 l 645 745 l 751 745 l 751 0 l 85 0 l 85 745 l 190 745 l 190 102 l 365 102 l 365 745 l 470 745 l 470 102 "},"Я":{"x_min":38.75,"x_max":707,"ha":834,"o":"m 414 409 l 187 0 l 38 0 l 297 443 q 113 720 113 510 q 454 992 113 992 l 707 992 l 707 0 l 580 0 l 580 409 l 414 409 m 580 884 l 454 884 q 246 710 246 884 q 301 567 246 617 q 460 517 356 517 l 580 517 l 580 884 "},"a":{"x_min":92,"x_max":696,"ha":834,"o":"m 606 0 l 580 99 l 575 99 q 468 10 523 35 q 327 -14 413 -14 q 154 44 217 -14 q 92 207 92 102 q 436 442 92 431 l 573 447 l 573 494 q 409 655 573 655 q 187 599 309 655 l 144 692 q 404 758 277 758 q 627 699 558 758 q 696 509 696 640 l 696 0 l 606 0 m 572 362 l 462 357 q 274 315 330 352 q 219 204 219 279 q 354 82 219 82 q 513 138 454 82 q 572 294 572 194 l 572 362 "},"Ę":{"x_min":147,"x_max":719,"ha":834,"o":"m 719 0 l 147 0 l 147 992 l 719 992 l 719 880 l 273 880 l 273 574 l 693 574 l 693 462 l 273 462 l 273 111 l 719 111 l 719 0 m 692 -217 l 692 -293 q 586 -309 642 -309 q 462 -271 505 -309 q 420 -171 420 -234 q 544 0 420 -73 l 636 0 q 517 -162 517 -85 q 606 -227 517 -227 q 692 -217 652 -227 "},"Z":{"x_min":69,"x_max":763,"ha":834,"o":"m 763 0 l 69 0 l 69 97 l 607 880 l 83 880 l 83 992 l 749 992 l 749 895 l 210 111 l 763 111 l 763 0 "}," ":{"x_min":0,"x_max":0,"ha":834},"k":{"x_min":146,"x_max":789,"ha":834,"o":"m 261 375 l 352 478 l 619 745 l 770 745 l 435 422 l 789 0 l 644 0 l 356 341 l 269 286 l 269 0 l 146 0 l 146 1055 l 269 1055 l 269 571 l 258 375 l 261 375 "},"Ù":{"x_min":85,"x_max":749,"ha":834,"o":"m 749 993 l 749 349 q 663 79 749 173 q 412 -14 578 -14 q 85 352 85 -14 l 85 991 l 211 991 l 211 359 q 419 97 211 97 q 622 361 619 97 l 622 993 l 749 993 m 504 1071 l 421 1071 q 237 1278 309 1167 l 237 1293 l 385 1293 q 504 1089 444 1172 l 504 1071 "},"Ů":{"x_min":85,"x_max":749,"ha":834,"o":"m 749 993 l 749 349 q 663 79 749 173 q 412 -14 578 -14 q 85 352 85 -14 l 85 991 l 211 991 l 211 359 q 419 97 211 97 q 622 361 619 97 l 622 993 l 749 993 m 415 1071 q 305 1110 346 1071 q 264 1217 264 1149 q 305 1323 264 1284 q 415 1363 346 1363 q 527 1322 483 1363 q 571 1218 571 1282 q 527 1111 571 1151 q 415 1071 484 1071 m 417 1293 q 360 1273 382 1293 q 338 1217 338 1253 q 417 1140 338 1140 q 474 1160 452 1140 q 496 1217 496 1180 q 474 1273 496 1253 q 417 1293 452 1293 "},"¢":{"x_min":117,"x_max":719.890625,"ha":834,"o":"m 531 894 q 719 854 627 892 l 677 747 q 496 786 576 786 q 244 505 244 786 q 489 229 244 229 q 707 271 593 229 l 707 163 q 531 122 635 124 l 531 -14 l 411 -14 l 411 126 q 117 503 117 172 q 411 889 117 838 l 411 1006 l 531 1006 l 531 894 "},"В":{"x_min":92,"x_max":772,"ha":834,"o":"m 92 992 l 390 992 q 660 932 576 992 q 744 740 744 873 q 690 596 744 653 q 546 526 637 538 l 546 519 q 772 287 772 482 q 685 76 772 153 q 449 0 598 0 l 92 0 l 92 992 m 218 572 l 409 572 q 562 609 514 572 q 610 732 610 646 q 558 848 610 813 q 395 884 507 884 l 218 884 l 218 572 m 218 464 l 218 107 l 426 107 q 638 292 638 107 q 418 464 638 464 l 218 464 "},"І":{"x_min":152.921875,"x_max":678.5625,"ha":834,"o":"m 678 0 l 152 0 l 152 83 l 353 96 l 353 895 l 152 908 l 152 992 l 678 992 l 678 908 l 479 895 l 479 96 l 678 83 l 678 0 "},"ē":{"x_min":90,"x_max":744,"ha":834,"o":"m 744 346 l 217 346 q 451 93 222 93 q 703 145 584 93 l 703 36 q 456 -14 590 -14 q 189 87 289 -14 q 90 366 90 188 q 182 652 90 547 q 428 758 274 758 q 658 666 572 758 q 744 423 744 575 l 744 346 m 220 449 l 616 449 q 428 655 616 655 q 220 449 238 655 m 235 943 l 626 943 l 626 842 l 235 842 l 235 943 "},"β":{"x_min":107,"x_max":749,"ha":834,"o":"m 490 562 l 490 558 q 749 280 749 525 q 665 63 749 141 q 436 -14 582 -14 q 230 28 309 -14 l 230 -334 l 107 -334 l 107 743 q 187 979 107 896 q 409 1063 268 1063 q 623 991 543 1063 q 704 796 704 920 q 649 642 704 704 q 490 562 594 580 m 230 141 q 426 88 322 88 q 625 290 625 88 q 561 445 625 389 q 388 501 496 501 l 325 501 l 325 604 l 372 604 q 522 654 467 604 q 576 791 576 705 q 531 915 576 871 q 408 960 485 960 q 230 736 230 960 l 230 141 "},"≠":{"x_min":103,"x_max":730,"ha":834,"o":"m 271 300 l 103 300 l 103 401 l 318 401 l 401 577 l 103 577 l 103 679 l 448 679 l 539 870 l 632 830 l 560 679 l 730 679 l 730 577 l 513 577 l 430 401 l 730 401 l 730 300 l 382 300 l 294 111 l 202 150 l 271 300 "},"‼":{"x_min":173,"x_max":659.265625,"ha":834,"o":"m 615 280 l 533 280 l 498 992 l 649 992 l 615 280 m 573 168 q 659 74 659 168 q 573 -20 659 -20 q 487 74 487 -20 q 573 168 487 168 m 301 280 l 219 280 l 184 992 l 335 992 l 301 280 m 259 168 q 345 74 345 168 q 259 -20 345 -20 q 173 74 173 -20 q 259 168 173 168 "},"¥":{"x_min":54,"x_max":779,"ha":834,"o":"m 415 490 l 649 992 l 779 992 l 517 471 l 681 471 l 681 378 l 475 378 l 475 270 l 681 270 l 681 178 l 475 178 l 475 0 l 356 0 l 356 178 l 152 178 l 152 270 l 356 270 l 356 378 l 152 378 l 152 471 l 310 471 l 54 992 l 184 992 l 415 490 "},"Ĥ":{"x_min":92,"x_max":742,"ha":834,"o":"m 742 0 l 615 0 l 615 462 l 218 462 l 218 0 l 92 0 l 92 992 l 218 992 l 218 574 l 615 574 l 615 992 l 742 992 l 742 0 m 642 1071 l 559 1071 q 416 1196 502 1108 q 273 1071 326 1104 l 192 1071 l 192 1089 q 232 1134 208 1108 q 351 1293 326 1239 l 482 1293 q 601 1134 507 1239 l 642 1089 l 642 1071 "},"U":{"x_min":85,"x_max":749,"ha":834,"o":"m 749 993 l 749 349 q 663 79 749 173 q 412 -14 578 -14 q 85 352 85 -14 l 85 991 l 211 991 l 211 359 q 419 97 211 97 q 622 361 619 97 l 622 993 l 749 993 "},"Ñ":{"x_min":92,"x_max":741,"ha":834,"o":"m 741 0 l 596 0 l 201 821 l 196 821 q 208 538 208 633 l 208 0 l 92 0 l 92 992 l 236 992 l 629 174 l 633 174 q 624 449 624 380 l 624 992 l 741 992 l 741 0 m 246 1070 l 175 1070 q 318 1250 191 1250 q 427 1211 357 1250 q 519 1173 496 1173 q 591 1251 574 1173 l 663 1251 q 520 1072 644 1072 q 413 1110 481 1072 q 318 1148 345 1148 q 246 1070 263 1148 "},"F":{"x_min":165,"x_max":736,"ha":834,"o":"m 291 0 l 165 0 l 165 992 l 736 992 l 736 880 l 291 880 l 291 531 l 710 531 l 710 419 l 291 419 l 291 0 "},"ϑ":{"x_min":7.125,"x_max":815.203125,"ha":834,"o":"m 594 662 q 565 794 585 736 q 520 892 546 852 q 463 953 494 932 q 399 974 432 974 q 318 943 348 974 q 289 864 289 913 q 305 789 289 825 q 356 725 320 753 q 451 680 392 697 q 594 662 509 662 m 722 573 q 724 538 723 558 q 725 497 725 518 q 703 295 725 388 q 637 133 681 201 q 527 25 594 64 q 372 -14 461 -14 q 247 4 297 -14 q 169 55 198 23 q 128 130 140 87 q 117 219 117 172 q 120 278 117 247 q 127 340 123 310 q 134 396 131 370 q 137 438 137 421 q 127 479 137 468 q 95 491 117 491 q 61 485 79 491 q 32 474 43 480 l 7 559 q 66 579 32 570 q 136 588 100 588 q 193 578 169 588 q 231 551 216 568 q 252 511 245 534 q 258 461 258 488 q 255 408 258 437 q 248 347 251 379 q 241 283 244 316 q 237 219 237 250 q 244 165 237 191 q 268 122 252 140 q 311 93 284 104 q 377 82 338 82 q 545 187 489 82 q 601 501 601 292 q 600 538 601 516 q 598 573 600 559 q 398 599 480 574 q 265 665 316 625 q 191 757 214 705 q 169 864 169 809 q 182 947 169 909 q 222 1012 195 984 q 293 1055 250 1040 q 396 1071 336 1071 q 521 1042 466 1071 q 615 960 576 1013 q 680 832 655 907 q 718 662 706 756 l 815 662 l 815 573 l 722 573 "},"Ќ":{"x_min":143,"x_max":813.25,"ha":834,"o":"m 813 0 l 664 0 l 269 502 l 269 0 l 143 0 l 143 992 l 269 992 l 269 511 l 654 992 l 794 992 l 409 515 l 813 0 m 390 1089 q 508 1293 454 1179 l 657 1293 l 657 1278 q 472 1071 580 1161 l 390 1071 l 390 1089 "},"å":{"x_min":92,"x_max":696,"ha":834,"o":"m 606 0 l 580 99 l 575 99 q 468 10 523 35 q 327 -14 413 -14 q 154 44 217 -14 q 92 207 92 102 q 436 442 92 431 l 573 447 l 573 494 q 409 655 573 655 q 187 599 309 655 l 144 692 q 404 758 277 758 q 627 699 558 758 q 696 509 696 640 l 696 0 l 606 0 m 572 362 l 462 357 q 274 315 330 352 q 219 204 219 279 q 354 82 219 82 q 513 138 454 82 q 572 294 572 194 l 572 362 m 413 842 q 303 881 344 842 q 262 988 262 920 q 303 1094 262 1055 q 413 1134 344 1134 q 525 1093 481 1134 q 569 989 569 1053 q 525 882 569 922 q 413 842 482 842 m 415 1064 q 358 1044 380 1064 q 336 988 336 1024 q 415 911 336 911 q 472 931 450 911 q 494 988 494 951 q 472 1044 494 1024 q 415 1064 450 1064 "},"Ϋ":{"x_min":23,"x_max":809,"ha":834,"o":"m 415 490 l 672 992 l 809 992 l 479 386 l 479 0 l 353 0 l 353 379 l 23 992 l 160 992 l 415 490 m 290 1244 q 355 1174 355 1244 q 290 1105 355 1105 q 225 1174 225 1105 q 290 1244 225 1244 m 544 1244 q 610 1174 610 1244 q 544 1105 610 1105 q 479 1174 479 1105 q 544 1244 479 1244 "},"ō":{"x_min":78,"x_max":755,"ha":834,"o":"m 414 -14 q 172 91 267 -14 q 78 373 78 196 q 170 654 78 551 q 418 758 262 758 q 660 652 566 758 q 755 373 755 547 q 661 89 755 193 q 414 -14 568 -14 m 416 88 q 627 373 627 88 q 415 655 627 655 q 205 373 205 655 q 416 88 205 88 m 221 943 l 612 943 l 612 842 l 221 842 l 221 943 "},"”":{"x_min":158,"x_max":674,"ha":834,"o":"m 375 992 l 385 977 q 265 652 347 832 l 158 652 q 224 992 200 832 l 375 992 m 664 992 l 674 977 q 554 652 636 832 l 447 652 q 513 992 489 832 l 664 992 "},"ö":{"x_min":78,"x_max":755,"ha":834,"o":"m 414 -14 q 172 91 267 -14 q 78 373 78 196 q 170 654 78 551 q 418 758 262 758 q 660 652 566 758 q 755 373 755 547 q 661 89 755 193 q 414 -14 568 -14 m 416 88 q 627 373 627 88 q 415 655 627 655 q 205 373 205 655 q 416 88 205 88 m 285 1015 q 350 945 350 1015 q 285 876 350 876 q 220 945 220 876 q 285 1015 220 1015 m 539 1015 q 605 945 605 1015 q 539 876 605 876 q 474 945 474 876 q 539 1015 474 1015 "},"ć":{"x_min":117,"x_max":720,"ha":834,"o":"m 720 717 l 677 610 q 496 650 576 650 q 244 369 244 650 q 489 93 244 93 q 707 135 595 93 l 707 27 q 483 -14 616 -14 q 213 84 309 -14 q 117 367 117 183 q 215 658 117 558 q 492 758 313 758 q 720 717 612 758 m 392 860 q 510 1064 456 950 l 659 1064 l 659 1049 q 474 842 582 932 l 392 842 l 392 860 "},"þ":{"x_min":107,"x_max":741,"ha":834,"o":"m 230 644 q 449 758 305 758 q 663 656 585 758 q 741 373 741 555 q 662 88 741 190 q 449 -14 584 -14 q 230 93 308 -14 l 222 93 q 230 -16 230 6 l 230 -334 l 107 -334 l 107 1055 l 230 1055 l 230 744 l 225 644 l 230 644 m 230 401 l 230 373 q 277 153 230 219 q 428 88 325 88 q 613 374 613 88 q 427 655 613 655 q 278 595 323 655 q 230 401 233 536 "},"]":{"x_min":196,"x_max":555,"ha":834,"o":"m 196 -118 l 431 -118 l 431 890 l 196 890 l 196 992 l 555 992 l 555 -220 l 196 -220 l 196 -118 "},"А":{"x_min":22,"x_max":812,"ha":834,"o":"m 681 0 l 583 307 l 250 307 l 150 0 l 22 0 l 350 996 l 482 996 l 812 0 l 681 0 m 547 419 l 457 706 q 415 860 431 791 q 384 736 401 793 l 286 419 l 547 419 "},"′":{"x_min":336,"x_max":496.734375,"ha":834,"o":"m 496 992 l 468 634 l 363 634 l 336 992 l 496 992 "},"Ы":{"x_min":65,"x_max":769,"ha":834,"o":"m 65 0 l 65 992 l 191 992 l 191 574 l 221 574 q 573 290 573 574 q 484 74 573 149 q 226 0 395 0 l 65 0 m 191 107 l 240 107 q 456 290 456 107 q 401 421 456 380 q 221 462 347 462 l 191 462 l 191 107 m 652 0 l 652 992 l 769 992 l 769 0 l 652 0 "},"ẁ":{"x_min":-3,"x_max":836,"ha":834,"o":"m 551 0 l 462 404 l 416 628 l 411 628 l 367 401 l 276 0 l 148 0 l -3 745 l 106 745 l 173 376 q 212 109 196 250 l 216 109 q 262 352 237 235 l 352 745 l 483 745 l 569 352 q 614 109 598 220 l 619 109 q 659 376 640 274 l 728 745 l 836 745 l 683 0 l 551 0 m 473 842 l 390 842 q 206 1049 278 938 l 206 1064 l 354 1064 q 473 860 413 943 l 473 842 "},"ĭ":{"x_min":133.6875,"x_max":729.171875,"ha":834,"o":"m 367 648 l 184 662 l 184 745 l 490 745 l 490 96 l 729 83 l 729 0 l 133 0 l 133 83 l 367 96 l 367 648 m 639 1030 q 578 892 632 943 q 432 842 524 842 q 231 1030 242 842 l 305 1030 q 337 960 310 977 q 434 943 364 943 q 564 1030 557 943 l 639 1030 "},"R":{"x_min":126,"x_max":794.25,"ha":834,"o":"m 252 409 l 252 0 l 126 0 l 126 992 l 368 992 q 721 710 721 992 q 524 443 721 515 l 794 0 l 645 0 l 407 409 l 252 409 m 252 517 l 362 517 q 532 561 478 517 q 587 704 587 606 q 533 842 587 800 q 359 884 479 884 l 252 884 l 252 517 "},"Ż":{"x_min":69,"x_max":763,"ha":834,"o":"m 763 0 l 69 0 l 69 97 l 607 880 l 83 880 l 83 992 l 749 992 l 749 895 l 210 111 l 763 111 l 763 0 m 434 1252 q 499 1174 499 1252 q 434 1097 499 1097 q 369 1174 369 1097 q 434 1252 369 1252 "},"ħ":{"x_min":3.203125,"x_max":725,"ha":834,"o":"m 601 0 l 601 451 q 441 627 601 627 q 282 564 332 627 q 232 357 232 500 l 232 0 l 109 0 l 109 843 l 3 843 l 3 932 l 109 932 l 109 1055 l 233 1055 l 233 932 l 516 932 l 516 843 l 232 843 l 232 715 l 225 616 l 232 616 q 466 730 305 730 q 660 665 596 730 q 725 458 725 600 l 725 0 l 601 0 "},"õ":{"x_min":78,"x_max":755,"ha":834,"o":"m 414 -14 q 172 91 267 -14 q 78 373 78 196 q 170 654 78 551 q 418 758 262 758 q 660 652 566 758 q 755 373 755 547 q 661 89 755 193 q 414 -14 568 -14 m 416 88 q 627 373 627 88 q 415 655 627 655 q 205 373 205 655 q 416 88 205 88 m 244 841 l 173 841 q 316 1021 189 1021 q 425 982 355 1021 q 517 944 494 944 q 589 1022 572 944 l 661 1022 q 518 843 642 843 q 411 881 479 843 q 316 919 343 919 q 244 841 261 919 "},"˙":{"x_min":359.25,"x_max":489.46875,"ha":834,"o":"m 424 1023 q 489 945 489 1023 q 424 868 489 868 q 359 945 359 868 q 424 1023 359 1023 "},"ê":{"x_min":90,"x_max":744,"ha":834,"o":"m 744 346 l 217 346 q 451 93 222 93 q 703 145 584 93 l 703 36 q 456 -14 590 -14 q 189 87 289 -14 q 90 366 90 188 q 182 652 90 547 q 428 758 274 758 q 658 666 572 758 q 744 423 744 575 l 744 346 m 220 449 l 616 449 q 428 655 616 655 q 220 449 238 655 m 653 842 l 570 842 q 427 967 513 879 q 284 842 337 875 l 203 842 l 203 860 q 243 905 219 879 q 362 1064 337 1010 l 493 1064 q 612 905 518 1010 l 653 860 l 653 842 "},"″":{"x_min":193,"x_max":640.734375,"ha":834,"o":"m 353 992 l 325 634 l 220 634 l 193 992 l 353 992 m 640 992 l 612 634 l 507 634 l 480 992 l 640 992 "},"„":{"x_min":166,"x_max":667,"ha":834,"o":"m 367 161 l 378 145 q 258 -179 340 1 l 166 -179 q 217 161 202 18 l 367 161 m 656 161 l 667 145 q 547 -179 632 12 l 455 -179 q 506 161 491 18 l 656 161 "},"ч":{"x_min":103,"x_max":720,"ha":834,"o":"m 226 745 l 226 466 q 365 348 226 348 q 596 426 481 348 l 596 745 l 720 745 l 720 0 l 596 0 l 596 331 q 337 246 473 246 q 166 305 229 246 q 103 458 103 364 l 103 745 l 226 745 "},"δ":{"x_min":92,"x_max":742,"ha":834,"o":"m 378 636 q 206 872 206 734 q 267 1012 206 962 q 437 1063 329 1063 q 704 989 572 1063 l 654 890 q 434 960 541 960 q 355 936 384 960 q 326 868 326 911 q 354 791 326 825 q 499 689 383 756 q 742 337 742 549 q 654 78 742 170 q 413 -14 566 -14 q 180 69 269 -14 q 92 296 92 153 q 378 636 92 549 m 464 579 q 219 294 219 511 q 271 145 219 202 q 412 88 323 88 q 614 325 614 88 q 464 579 614 491 "},"Â":{"x_min":22,"x_max":812,"ha":834,"o":"m 681 0 l 583 307 l 250 307 l 150 0 l 22 0 l 350 996 l 482 996 l 812 0 l 681 0 m 547 419 l 457 706 q 415 860 431 791 q 384 736 401 793 l 286 419 l 547 419 m 642 1071 l 559 1071 q 416 1196 502 1108 q 273 1071 326 1104 l 192 1071 l 192 1089 q 232 1134 208 1108 q 351 1293 326 1239 l 482 1293 q 601 1134 507 1239 l 642 1089 l 642 1071 "},"Į":{"x_min":152.921875,"x_max":678.5625,"ha":834,"o":"m 678 0 l 152 0 l 152 83 l 353 96 l 353 895 l 152 908 l 152 992 l 678 992 l 678 908 l 479 895 l 479 96 l 678 83 l 678 0 m 558 -217 l 558 -293 q 452 -309 508 -309 q 328 -271 371 -309 q 286 -171 286 -234 q 410 0 286 -73 l 502 0 q 383 -162 383 -85 q 472 -227 383 -227 q 558 -217 518 -227 "},"ω":{"x_min":61,"x_max":774,"ha":834,"o":"m 132 745 l 244 745 q 166 360 166 567 q 266 88 166 88 q 341 136 314 88 q 368 270 368 184 l 368 478 l 473 478 l 473 270 q 501 135 473 182 q 572 88 528 88 q 668 360 668 88 q 590 745 668 568 l 702 745 q 774 360 774 569 q 579 -14 774 -14 q 424 106 458 -14 l 417 106 q 258 -14 382 -14 q 61 360 61 -14 q 132 745 61 565 "},"Ţ":{"x_min":69,"x_max":762,"ha":834,"o":"m 479 0 l 353 0 l 353 880 l 69 880 l 69 992 l 762 992 l 762 880 l 479 880 l 479 0 m 304 -288 q 361 -85 346 -193 l 482 -85 l 482 -98 q 449 -182 482 -113 q 371 -307 416 -251 l 304 -307 l 304 -288 "},"´":{"x_min":284,"x_max":551,"ha":834,"o":"m 284 860 q 402 1064 348 950 l 551 1064 l 551 1049 q 366 842 474 932 l 284 842 l 284 860 "},"Ĉ":{"x_min":87,"x_max":801,"ha":834,"o":"m 763 136 l 763 26 q 519 -14 663 -14 q 198 119 309 -14 q 87 497 87 252 q 208 868 87 731 q 540 1006 330 1006 q 801 947 690 1006 l 747 841 q 540 894 643 894 q 307 787 394 894 q 220 496 220 679 q 302 199 220 301 q 540 97 383 97 q 763 136 629 97 m 751 1071 l 668 1071 q 525 1196 611 1108 q 382 1071 435 1104 l 301 1071 l 301 1089 q 341 1134 317 1108 q 460 1293 435 1239 l 591 1293 q 710 1134 616 1239 l 751 1089 l 751 1071 "},"И":{"x_min":93,"x_max":742,"ha":834,"o":"m 93 992 l 209 992 l 209 449 q 204 276 209 352 l 200 174 l 204 174 l 597 992 l 742 992 l 742 0 l 625 0 l 625 538 q 637 821 625 633 l 632 821 l 237 0 l 93 0 l 93 992 "},"Љ":{"x_min":0,"x_max":820,"ha":834,"o":"m 256 880 l 242 508 q 185 52 228 119 q 65 -14 142 -14 q 0 -1 27 -14 l 0 96 q 46 82 21 82 q 88 106 70 82 q 114 193 106 130 q 137 551 123 256 q 153 992 150 846 l 504 992 l 504 574 l 529 574 q 820 290 820 574 q 742 74 820 149 q 518 0 665 0 l 378 0 l 378 880 l 256 880 m 504 107 l 532 107 q 703 290 703 107 q 659 421 703 381 q 516 462 615 462 l 504 462 l 504 107 "},"р":{"x_min":107,"x_max":741,"ha":834,"o":"m 230 93 l 222 93 q 230 -16 230 6 l 230 -334 l 107 -334 l 107 745 l 206 745 l 225 644 l 230 644 q 449 758 305 758 q 663 656 585 758 q 741 373 741 555 q 662 88 741 190 q 449 -14 584 -14 q 230 93 308 -14 m 230 401 l 230 373 q 277 153 230 219 q 428 88 325 88 q 613 374 613 88 q 427 655 613 655 q 278 595 323 655 q 230 401 233 536 "},"Ω":{"x_min":49.859375,"x_max":786.140625,"ha":834,"o":"m 367 99 l 367 0 l 49 0 l 49 111 l 230 111 q 58 559 58 270 q 153 889 58 771 q 417 1007 248 1007 q 682 889 587 1007 q 778 559 778 771 q 604 111 778 268 l 786 111 l 786 0 l 468 0 l 468 99 q 644 556 644 256 q 417 895 644 895 q 191 556 191 895 q 367 99 191 256 "},"т":{"x_min":82,"x_max":749,"ha":834,"o":"m 749 642 l 477 642 l 477 0 l 354 0 l 354 642 l 82 642 l 82 745 l 749 745 l 749 642 "},"П":{"x_min":92,"x_max":742,"ha":834,"o":"m 742 0 l 615 0 l 615 880 l 218 880 l 218 0 l 92 0 l 92 992 l 742 992 l 742 0 "},"Ö":{"x_min":57,"x_max":778,"ha":834,"o":"m 417 -14 q 57 498 57 -14 q 419 1007 57 1007 q 685 874 592 1007 q 778 496 778 741 q 684 118 778 251 q 417 -14 590 -14 m 417 97 q 589 195 535 97 q 644 497 644 293 q 589 799 644 702 q 419 895 533 895 q 190 497 190 895 q 417 97 190 97 m 290 1244 q 355 1174 355 1244 q 290 1105 355 1105 q 225 1174 225 1105 q 290 1244 225 1244 m 544 1244 q 610 1174 610 1244 q 544 1105 610 1105 q 479 1174 479 1105 q 544 1244 479 1244 "},"z":{"x_min":123,"x_max":709,"ha":834,"o":"m 709 0 l 123 0 l 123 88 l 572 648 l 145 648 l 145 745 l 697 745 l 697 641 l 256 96 l 709 96 l 709 0 "},"™":{"x_min":-0.375,"x_max":801,"ha":834,"o":"m 205 503 l 119 503 l 119 918 l 0 918 l 0 992 l 326 992 l 326 918 l 205 918 l 205 503 m 542 503 l 444 875 l 436 875 l 443 753 l 443 503 l 357 503 l 357 992 l 486 992 l 579 629 l 679 992 l 801 992 l 801 503 l 714 503 l 714 734 q 721 875 714 793 l 713 875 l 609 503 l 542 503 "},"Θ":{"x_min":57,"x_max":778,"ha":834,"o":"m 417 -14 q 57 498 57 -14 q 419 1007 57 1007 q 685 874 592 1007 q 778 496 778 741 q 684 118 778 251 q 417 -14 590 -14 m 417 97 q 589 195 535 97 q 644 497 644 293 q 589 799 644 702 q 419 895 533 895 q 190 497 190 895 q 417 97 190 97 m 278 560 l 557 560 l 557 452 l 278 452 l 278 560 "},"Ř":{"x_min":126,"x_max":794.25,"ha":834,"o":"m 252 409 l 252 0 l 126 0 l 126 992 l 368 992 q 721 710 721 992 q 524 443 721 515 l 794 0 l 645 0 l 407 409 l 252 409 m 252 517 l 362 517 q 532 561 478 517 q 587 704 587 606 q 533 842 587 800 q 359 884 479 884 l 252 884 l 252 517 m 622 1274 q 581 1229 605 1255 q 462 1071 486 1122 l 331 1071 q 212 1229 307 1122 l 172 1274 l 172 1293 l 253 1293 q 396 1166 309 1256 q 539 1293 479 1253 l 622 1293 l 622 1274 "},"Ň":{"x_min":92,"x_max":741,"ha":834,"o":"m 741 0 l 596 0 l 201 821 l 196 821 q 208 538 208 633 l 208 0 l 92 0 l 92 992 l 236 992 l 629 174 l 633 174 q 624 449 624 380 l 624 992 l 741 992 l 741 0 m 640 1274 q 599 1229 623 1255 q 480 1071 504 1122 l 349 1071 q 230 1229 325 1122 l 190 1274 l 190 1293 l 271 1293 q 414 1166 327 1256 q 557 1293 497 1253 l 640 1293 l 640 1274 "},"É":{"x_min":147,"x_max":719,"ha":834,"o":"m 719 0 l 147 0 l 147 992 l 719 992 l 719 880 l 273 880 l 273 574 l 693 574 l 693 462 l 273 462 l 273 111 l 719 111 l 719 0 m 326 1089 q 444 1293 390 1179 l 593 1293 l 593 1278 q 408 1071 516 1161 l 326 1071 l 326 1089 "},"и":{"x_min":109,"x_max":725,"ha":834,"o":"m 229 745 l 229 291 l 220 120 l 562 745 l 725 745 l 725 0 l 604 0 l 604 439 l 611 622 l 271 0 l 109 0 l 109 745 l 229 745 "},"³":{"x_min":232,"x_max":574,"ha":834,"o":"m 454 738 q 574 611 574 711 q 523 487 574 531 q 377 444 472 444 q 232 477 289 444 l 232 562 q 370 522 307 522 q 472 614 472 522 q 371 699 472 699 l 322 699 l 322 768 l 369 768 q 454 851 454 768 q 388 924 454 924 q 278 880 339 924 l 233 938 q 394 1002 308 1002 q 512 965 468 1002 q 556 865 556 928 q 454 738 556 771 "},"[":{"x_min":279,"x_max":638,"ha":834,"o":"m 638 -220 l 279 -220 l 279 992 l 638 992 l 638 890 l 402 890 l 402 -118 l 638 -118 l 638 -220 "},"ζ":{"x_min":110,"x_max":724,"ha":834,"o":"m 151 1055 l 720 1055 l 720 960 q 344 631 451 765 q 237 323 237 497 q 293 175 237 219 q 505 105 350 132 q 672 51 621 85 q 724 -58 724 16 q 641 -272 724 -159 l 526 -272 q 603 -95 603 -162 q 568 -35 603 -57 q 403 6 534 -12 q 180 106 250 30 q 110 318 110 181 q 219 642 110 492 q 583 960 328 793 q 344 952 437 952 l 151 952 l 151 1055 "},"∏":{"x_min":106,"x_max":755,"ha":834,"o":"m 628 -334 l 628 880 l 232 880 l 232 -334 l 106 -334 l 106 992 l 755 992 l 755 -334 l 628 -334 "},"Έ":{"x_min":-76,"x_max":719,"ha":834,"o":"m 719 0 l 147 0 l 147 992 l 719 992 l 719 880 l 273 880 l 273 574 l 693 574 l 693 462 l 273 462 l 273 111 l 719 111 l 719 0 m -76 789 l -53 861 q -24 993 -31 938 l 106 993 l 106 978 q 72 897 106 967 q -2 771 39 827 l -76 771 l -76 789 "},"Ρ":{"x_min":119,"x_max":742,"ha":834,"o":"m 245 385 l 245 0 l 119 0 l 119 992 l 393 992 q 742 701 742 992 q 647 468 742 552 q 374 385 553 385 l 245 385 m 245 493 l 359 493 q 550 541 493 493 q 608 694 608 590 q 380 884 608 884 l 245 884 l 245 493 "},"ğ":{"x_min":70,"x_max":763.84375,"ha":834,"o":"m 763 745 l 763 668 l 630 650 q 675 506 675 592 q 602 333 675 397 q 401 269 530 269 q 343 273 364 269 q 275 182 275 234 q 384 125 275 125 l 511 125 q 691 72 629 125 q 754 -77 754 20 q 371 -334 754 -334 q 146 -278 223 -334 q 70 -123 70 -223 q 232 61 70 22 q 167 165 167 93 q 257 293 167 240 q 162 376 197 318 q 128 502 128 434 q 200 691 128 625 q 405 758 272 758 q 507 745 464 758 l 763 745 m 402 353 q 554 508 554 353 q 401 669 554 669 q 248 506 248 669 q 402 353 248 353 m 469 17 l 342 17 q 186 -118 186 17 q 370 -237 186 -237 q 637 -84 637 -237 q 603 -3 637 -24 q 469 17 569 17 m 612 1030 q 551 892 605 943 q 405 842 497 842 q 204 1030 215 842 l 278 1030 q 310 960 283 977 q 407 943 337 943 q 537 1030 530 943 l 612 1030 "},"ª":{"x_min":187,"x_max":616,"ha":834,"o":"m 539 541 l 516 622 q 336 532 446 532 q 187 671 187 532 q 244 784 187 749 q 430 823 301 819 l 514 827 l 514 833 q 412 925 514 925 q 247 889 336 925 l 219 963 q 418 1003 313 1003 q 616 841 616 1003 l 616 541 l 539 541 m 446 757 q 329 738 369 755 q 288 670 288 720 q 358 610 288 610 q 472 646 429 610 q 514 745 514 683 l 514 758 l 446 757 "},"ї":{"x_min":133.6875,"x_max":729.171875,"ha":834,"o":"m 367 648 l 184 662 l 184 745 l 490 745 l 490 96 l 729 83 l 729 0 l 133 0 l 133 83 l 367 96 l 367 648 m 289 1015 q 354 945 354 1015 q 289 876 354 876 q 224 945 224 876 q 289 1015 224 1015 m 543 1015 q 609 945 609 1015 q 543 876 609 876 q 478 945 478 876 q 543 1015 478 1015 "},"T":{"x_min":69,"x_max":762,"ha":834,"o":"m 479 0 l 353 0 l 353 880 l 69 880 l 69 992 l 762 992 l 762 880 l 479 880 l 479 0 "},"š":{"x_min":138,"x_max":696,"ha":834,"o":"m 138 32 l 138 145 q 388 88 268 88 q 575 196 575 88 q 542 264 575 235 q 388 336 508 292 q 190 444 231 395 q 149 560 149 493 q 224 705 149 652 q 433 758 300 758 q 684 707 568 758 l 643 606 q 428 655 520 655 q 269 565 269 655 q 303 499 269 523 q 460 430 337 474 q 649 327 602 378 q 696 203 696 277 q 616 44 696 102 q 392 -14 537 -14 q 138 32 224 -14 m 649 1045 q 608 1000 632 1026 q 489 842 513 893 l 358 842 q 239 1000 334 893 l 199 1045 l 199 1064 l 280 1064 q 423 937 336 1027 q 566 1064 506 1024 l 649 1064 l 649 1045 "},"є":{"x_min":117,"x_max":719.890625,"ha":834,"o":"m 719 717 l 677 610 q 500 650 576 650 q 245 434 266 650 l 609 434 l 609 326 l 244 326 q 494 93 258 93 q 707 135 597 93 l 707 27 q 490 -14 616 -14 q 213 85 310 -14 q 117 367 117 184 q 215 658 117 559 q 496 758 314 758 q 719 717 616 758 "},"Þ":{"x_min":119,"x_max":742,"ha":834,"o":"m 245 215 l 245 0 l 119 0 l 119 992 l 245 992 l 245 821 l 393 821 q 742 530 742 821 q 647 298 742 381 q 374 215 553 215 l 245 215 m 245 322 l 359 322 q 550 371 493 322 q 608 524 608 420 q 380 713 608 713 l 245 713 l 245 322 "},"j":{"x_min":92,"x_max":580,"ha":834,"o":"m 504 1051 q 577 973 577 1051 q 504 896 577 896 q 432 973 432 896 q 504 1051 432 1051 m 92 -310 l 92 -205 q 288 -231 182 -231 q 412 -192 367 -231 q 456 -85 456 -154 l 456 648 l 171 662 l 171 745 l 580 745 l 580 -79 q 503 -267 580 -201 q 286 -334 426 -334 q 92 -310 175 -334 "},"Σ":{"x_min":89,"x_max":744,"ha":834,"o":"m 89 0 l 89 103 l 370 519 l 97 892 l 97 992 l 703 992 l 703 880 l 241 880 l 505 520 l 228 111 l 744 111 l 744 0 l 89 0 "},"ϒ":{"x_min":21,"x_max":818.3125,"ha":834,"o":"m 414 496 q 456 603 431 546 q 508 715 482 660 q 559 815 535 769 q 600 892 584 862 q 631 940 615 919 q 665 974 646 960 q 705 994 683 987 q 754 1000 726 1000 q 792 997 777 1000 q 818 989 806 994 l 818 890 q 798 894 810 892 q 779 896 787 896 q 739 880 760 896 q 694 823 718 864 q 670 781 686 809 q 635 715 654 753 q 593 634 615 678 q 549 544 570 591 q 509 453 528 498 q 477 367 490 407 l 477 0 l 351 0 l 351 379 l 21 992 l 158 992 l 414 496 "},"ℓ":{"x_min":154,"x_max":678,"ha":834,"o":"m 584 225 l 678 225 q 483 -14 665 -14 q 337 49 389 -14 q 285 232 285 112 l 285 393 q 154 354 226 372 l 154 429 q 285 469 202 442 l 285 803 q 331 952 285 898 q 468 1006 377 1006 q 585 950 542 1006 q 628 804 628 895 q 404 443 628 567 l 404 235 q 491 82 404 82 q 584 225 578 82 m 404 524 q 534 798 534 605 q 469 925 534 925 q 420 897 436 925 q 404 798 404 870 l 404 524 "},"ĉ":{"x_min":117,"x_max":720,"ha":834,"o":"m 720 717 l 677 610 q 496 650 576 650 q 244 369 244 650 q 489 93 244 93 q 707 135 595 93 l 707 27 q 483 -14 616 -14 q 213 84 309 -14 q 117 367 117 183 q 215 658 117 558 q 492 758 313 758 q 720 717 612 758 m 699 842 l 616 842 q 473 967 559 879 q 330 842 383 875 l 249 842 l 249 860 q 289 905 265 879 q 408 1064 383 1010 l 539 1064 q 658 905 564 1010 l 699 860 l 699 842 "},"ī":{"x_min":133.6875,"x_max":729.171875,"ha":834,"o":"m 367 648 l 184 662 l 184 745 l 490 745 l 490 96 l 729 83 l 729 0 l 133 0 l 133 83 l 367 96 l 367 648 m 221 943 l 612 943 l 612 842 l 221 842 l 221 943 "},"О":{"x_min":57,"x_max":778,"ha":834,"o":"m 417 -14 q 57 498 57 -14 q 419 1007 57 1007 q 685 874 592 1007 q 778 496 778 741 q 684 118 778 251 q 417 -14 590 -14 m 417 97 q 589 195 535 97 q 644 497 644 293 q 589 799 644 702 q 419 895 533 895 q 190 497 190 895 q 417 97 190 97 "},"ξ":{"x_min":117,"x_max":724,"ha":834,"o":"m 668 601 l 668 512 l 531 512 q 318 456 391 512 q 244 298 244 400 q 270 200 244 236 q 343 145 296 164 q 511 104 390 126 q 672 50 621 84 q 724 -58 724 16 q 638 -272 724 -159 l 521 -272 q 603 -94 603 -162 q 570 -36 603 -58 q 410 5 536 -14 q 117 286 117 51 q 168 449 117 377 q 308 550 219 521 l 308 558 q 163 747 163 598 q 213 875 163 824 q 390 960 264 926 q 200 952 270 952 l 158 952 l 158 1055 l 677 1055 l 677 952 l 630 952 q 383 898 483 952 q 283 748 283 843 q 345 636 283 671 q 539 601 407 601 l 668 601 "},"Ď":{"x_min":92,"x_max":778,"ha":834,"o":"m 92 0 l 92 992 l 323 992 q 658 863 538 992 q 778 505 778 735 q 653 130 778 260 q 296 0 529 0 l 92 0 m 218 884 l 218 107 l 283 107 q 644 501 644 107 q 309 884 644 884 l 218 884 m 637 1274 q 596 1229 620 1255 q 477 1071 501 1122 l 346 1071 q 227 1229 322 1122 l 187 1274 l 187 1293 l 268 1293 q 411 1166 324 1256 q 554 1293 494 1253 l 637 1293 l 637 1274 "},"&":{"x_min":41,"x_max":833,"ha":834,"o":"m 410 525 l 600 290 q 671 470 648 371 l 795 470 q 674 197 759 311 l 833 0 l 685 0 l 596 112 q 316 -14 478 -14 q 114 58 188 -14 q 41 258 41 131 q 84 413 41 347 q 243 548 127 479 q 133 790 133 678 q 197 948 133 890 q 384 1007 262 1007 q 562 948 499 1007 q 625 789 625 890 q 410 525 625 652 m 346 607 q 468 701 435 661 q 501 792 501 741 q 468 873 501 842 q 381 904 435 904 q 289 874 322 904 q 256 789 256 844 q 346 607 256 709 m 528 194 l 308 466 q 168 261 168 382 q 214 141 168 189 q 323 93 260 93 q 528 194 433 93 "},"G":{"x_min":79,"x_max":742,"ha":834,"o":"m 455 524 l 742 524 l 742 36 q 456 -14 609 -14 q 179 121 279 -14 q 79 497 79 256 q 188 870 79 735 q 491 1006 298 1006 q 726 947 621 1006 l 677 837 q 487 894 578 894 q 285 789 357 894 q 212 496 212 683 q 479 97 212 97 q 615 116 544 97 l 615 412 l 455 412 l 455 524 "},"ΰ":{"x_min":109,"x_max":735,"ha":834,"o":"m 109 745 l 232 745 l 232 345 q 418 88 232 88 q 565 167 520 88 q 611 412 611 245 q 568 745 611 573 l 691 745 q 735 406 735 578 q 657 88 735 191 q 414 -14 579 -14 q 109 337 109 -14 l 109 745 m 359 959 q 412 1164 388 1054 l 561 1164 l 561 1150 q 414 942 497 1039 l 359 942 l 359 959 m 265 1015 q 331 945 331 1015 q 312 894 331 912 q 265 876 293 876 q 201 945 201 876 q 265 1015 201 1015 m 562 1015 q 628 945 628 1015 q 562 876 628 876 q 497 945 497 876 q 562 1015 497 1015 "},"`":{"x_min":284,"x_max":551,"ha":834,"o":"m 551 842 l 468 842 q 284 1049 356 938 l 284 1064 l 432 1064 q 551 860 491 943 l 551 842 "},"ŏ":{"x_min":78,"x_max":755,"ha":834,"o":"m 414 -14 q 172 91 267 -14 q 78 373 78 196 q 170 654 78 551 q 418 758 262 758 q 660 652 566 758 q 755 373 755 547 q 661 89 755 193 q 414 -14 568 -14 m 416 88 q 627 373 627 88 q 415 655 627 655 q 205 373 205 655 q 416 88 205 88 m 621 1030 q 560 892 614 943 q 414 842 506 842 q 213 1030 224 842 l 287 1030 q 319 960 292 977 q 416 943 346 943 q 546 1030 539 943 l 621 1030 "},"ý":{"x_min":56,"x_max":777,"ha":834,"o":"m 56 745 l 183 745 l 361 301 q 421 104 416 162 l 425 104 q 486 302 441 180 l 648 745 l 777 745 l 454 -97 q 348 -274 409 -215 q 181 -334 288 -334 q 68 -322 123 -334 l 68 -224 q 160 -231 110 -231 q 261 -203 225 -231 q 326 -108 298 -176 l 365 -7 l 56 745 m 335 860 q 453 1064 399 950 l 602 1064 l 602 1049 q 417 842 525 932 l 335 842 l 335 860 "},"º":{"x_min":191,"x_max":643,"ha":834,"o":"m 415 532 q 254 595 317 532 q 191 768 191 658 q 251 940 191 878 q 418 1003 312 1003 q 579 940 516 1003 q 643 768 643 877 q 580 594 643 656 q 415 532 518 532 m 417 613 q 541 769 541 613 q 417 921 541 921 q 292 769 292 921 q 417 613 292 613 "},"∞":{"x_min":47,"x_max":785,"ha":834,"o":"m 411 421 q 228 277 332 277 q 97 335 147 277 q 47 490 47 394 q 97 642 47 581 q 228 704 147 704 q 413 555 340 704 q 604 699 492 699 q 735 641 685 699 q 785 486 785 583 q 733 334 785 397 q 604 272 681 272 q 411 421 488 272 m 365 490 q 238 611 310 611 q 168 576 195 611 q 141 489 141 540 q 168 403 141 436 q 239 369 195 369 q 365 490 308 369 m 461 486 q 592 365 519 365 q 663 400 636 365 q 690 487 690 436 q 661 573 690 539 q 590 607 633 607 q 461 486 520 607 "},"ź":{"x_min":123,"x_max":709,"ha":834,"o":"m 709 0 l 123 0 l 123 88 l 572 648 l 145 648 l 145 745 l 697 745 l 697 641 l 256 96 l 709 96 l 709 0 m 336 860 q 454 1064 400 950 l 603 1064 l 603 1049 q 418 842 526 932 l 336 842 l 336 860 "},"я":{"x_min":77.75,"x_max":702,"ha":834,"o":"m 212 0 l 77 0 l 275 315 q 117 527 117 360 q 186 686 117 628 q 372 745 255 745 l 702 745 l 702 0 l 578 0 l 578 295 l 385 295 l 212 0 m 578 398 l 578 642 l 381 642 q 240 525 240 642 q 399 398 240 398 l 578 398 "},"Ё":{"x_min":147,"x_max":719,"ha":834,"o":"m 719 0 l 147 0 l 147 992 l 719 992 l 719 880 l 273 880 l 273 574 l 693 574 l 693 462 l 273 462 l 273 111 l 719 111 l 719 0 m 306 1244 q 371 1174 371 1244 q 306 1105 371 1105 q 241 1174 241 1105 q 306 1244 241 1244 m 560 1244 q 626 1174 626 1244 q 560 1105 626 1105 q 495 1174 495 1105 q 560 1244 495 1244 "},"ń":{"x_min":109,"x_max":725,"ha":834,"o":"m 601 0 l 601 479 q 440 655 601 655 q 232 385 232 655 l 232 0 l 109 0 l 109 745 l 208 745 l 227 644 l 233 644 q 461 758 303 758 q 725 486 725 758 l 725 0 l 601 0 m 359 860 q 477 1064 423 950 l 626 1064 l 626 1049 q 441 842 549 932 l 359 842 l 359 860 "}," ":{"x_min":0,"x_max":0,"ha":834},"Г":{"x_min":158,"x_max":719,"ha":834,"o":"m 719 992 l 719 880 l 284 880 l 284 0 l 158 0 l 158 992 l 719 992 "},"Ь":{"x_min":119,"x_max":742,"ha":834,"o":"m 119 0 l 119 992 l 245 992 l 245 574 l 374 574 q 742 290 742 574 q 652 74 742 149 q 393 0 563 0 l 119 0 m 245 107 l 380 107 q 608 290 608 107 q 550 421 608 380 q 359 462 493 462 l 245 462 l 245 107 "},"¤":{"x_min":118.59375,"x_max":716.0625,"ha":834,"o":"m 206 634 l 118 721 l 185 788 l 271 700 q 416 747 339 747 q 561 700 494 747 l 648 788 l 716 723 l 628 635 q 674 489 674 567 q 628 343 674 408 l 714 257 l 648 192 l 561 278 q 416 234 494 234 q 271 280 336 234 l 185 193 l 119 259 l 206 345 q 162 489 162 409 q 206 634 162 567 m 416 326 q 531 374 483 326 q 579 489 579 421 q 531 605 579 557 q 416 654 483 654 q 303 606 350 654 q 256 489 256 558 q 303 374 256 421 q 416 326 350 326 "},"Ĝ":{"x_min":79,"x_max":742,"ha":834,"o":"m 455 524 l 742 524 l 742 36 q 456 -14 609 -14 q 179 121 279 -14 q 79 497 79 256 q 188 870 79 735 q 491 1006 298 1006 q 726 947 621 1006 l 677 837 q 487 894 578 894 q 285 789 357 894 q 212 496 212 683 q 479 97 212 97 q 615 116 544 97 l 615 412 l 455 412 l 455 524 m 696 1071 l 613 1071 q 470 1196 556 1108 q 327 1071 380 1104 l 246 1071 l 246 1089 q 286 1134 262 1108 q 405 1293 380 1239 l 536 1293 q 655 1134 561 1239 l 696 1089 l 696 1071 "},"p":{"x_min":107,"x_max":741,"ha":834,"o":"m 230 93 l 222 93 q 230 -16 230 6 l 230 -334 l 107 -334 l 107 745 l 206 745 l 225 644 l 230 644 q 449 758 305 758 q 663 656 585 758 q 741 373 741 555 q 662 88 741 190 q 449 -14 584 -14 q 230 93 308 -14 m 230 401 l 230 373 q 277 153 230 219 q 428 88 325 88 q 613 374 613 88 q 427 655 613 655 q 278 595 323 655 q 230 401 233 536 "},"Ю":{"x_min":66,"x_max":787,"ha":834,"o":"m 273 462 l 192 462 l 192 0 l 66 0 l 66 992 l 192 992 l 192 574 l 276 574 q 348 908 288 810 q 532 1007 407 1007 q 724 887 662 1007 q 787 496 787 767 q 724 106 787 227 q 530 -14 661 -14 q 340 92 401 -14 q 273 462 279 199 m 530 97 q 637 176 604 97 q 670 497 670 255 q 636 818 670 741 q 530 895 603 895 q 422 815 455 895 q 389 497 389 735 q 422 179 389 261 q 530 97 454 97 "},"ο":{"x_min":78,"x_max":755,"ha":834,"o":"m 414 -14 q 172 91 267 -14 q 78 373 78 196 q 170 654 78 551 q 418 758 262 758 q 660 652 566 758 q 755 373 755 547 q 661 89 755 193 q 414 -14 568 -14 m 416 88 q 627 373 627 88 q 415 655 627 655 q 205 373 205 655 q 416 88 205 88 "},"S":{"x_min":96,"x_max":738,"ha":834,"o":"m 96 32 l 96 152 q 375 93 238 93 q 611 258 611 93 q 564 366 611 328 q 371 456 516 404 q 170 575 231 506 q 109 754 109 644 q 196 939 109 872 q 435 1006 283 1006 q 718 953 591 1006 l 674 841 q 432 894 544 894 q 235 752 235 894 q 279 641 235 683 q 461 551 323 599 q 682 428 626 491 q 738 264 738 364 q 644 60 738 134 q 376 -14 550 -14 q 96 32 197 -14 "},"/":{"x_min":143,"x_max":690,"ha":834,"o":"m 690 992 l 263 0 l 143 0 l 569 992 l 690 992 "},"Ŧ":{"x_min":69,"x_max":762,"ha":834,"o":"m 353 556 l 353 880 l 69 880 l 69 992 l 762 992 l 762 880 l 479 880 l 479 556 l 679 556 l 679 448 l 479 448 l 479 0 l 353 0 l 353 448 l 151 448 l 151 556 l 353 556 "},"ђ":{"x_min":3.203125,"x_max":725,"ha":834,"o":"m 438 -317 l 438 -216 q 515 -231 474 -231 q 601 -115 601 -231 l 601 451 q 441 627 601 627 q 282 564 332 627 q 232 357 232 500 l 232 0 l 109 0 l 109 843 l 3 843 l 3 932 l 109 932 l 109 1055 l 232 1055 l 232 932 l 489 932 l 489 843 l 232 843 l 232 715 l 227 616 l 233 616 q 460 730 305 730 q 725 458 725 730 l 725 -107 q 528 -334 725 -334 q 438 -317 473 -334 "},"y":{"x_min":56,"x_max":777,"ha":834,"o":"m 56 745 l 183 745 l 361 301 q 421 104 416 162 l 425 104 q 486 302 441 180 l 648 745 l 777 745 l 454 -97 q 348 -274 409 -215 q 181 -334 288 -334 q 68 -322 123 -334 l 68 -224 q 160 -231 110 -231 q 261 -203 225 -231 q 326 -108 298 -176 l 365 -7 l 56 745 "},"Π":{"x_min":92,"x_max":742,"ha":834,"o":"m 742 0 l 615 0 l 615 880 l 218 880 l 218 0 l 92 0 l 92 992 l 742 992 l 742 0 "},"‗":{"x_min":-14,"x_max":848,"ha":834,"o":"m 848 -125 l -14 -125 l -14 -31 l 848 -31 l 848 -125 m 848 -314 l -14 -314 l -14 -219 l 848 -219 l 848 -314 "},"–":{"x_min":125,"x_max":709,"ha":834,"o":"m 125 315 l 125 429 l 709 429 l 709 315 l 125 315 "},"ë":{"x_min":90,"x_max":744,"ha":834,"o":"m 744 346 l 217 346 q 451 93 222 93 q 703 145 584 93 l 703 36 q 456 -14 590 -14 q 189 87 289 -14 q 90 366 90 188 q 182 652 90 547 q 428 758 274 758 q 658 666 572 758 q 744 423 744 575 l 744 346 m 220 449 l 616 449 q 428 655 616 655 q 220 449 238 655 m 301 1015 q 366 945 366 1015 q 301 876 366 876 q 236 945 236 876 q 301 1015 236 1015 m 555 1015 q 621 945 621 1015 q 555 876 621 876 q 490 945 490 876 q 555 1015 490 1015 "},"б":{"x_min":97,"x_max":735,"ha":834,"o":"m 705 1065 l 728 956 q 388 889 458 911 q 275 793 318 867 q 227 578 232 720 l 235 578 q 463 693 314 693 q 662 603 590 693 q 735 359 735 514 q 650 84 735 182 q 415 -14 565 -14 q 181 108 266 -14 q 97 446 97 230 q 118 687 97 590 q 174 845 139 785 q 256 940 209 904 q 371 996 303 976 q 705 1065 440 1015 m 224 444 q 425 88 224 88 q 607 343 607 88 q 443 590 607 590 q 317 547 377 590 q 224 444 256 504 "},"ƒ":{"x_min":146,"x_max":689,"ha":834,"o":"m 454 564 l 454 -85 q 402 -274 454 -214 q 228 -334 350 -334 q 146 -323 193 -334 l 146 -220 q 223 -228 185 -228 q 307 -194 286 -228 q 329 -84 329 -160 l 329 564 l 197 564 l 197 617 l 329 665 l 329 757 q 381 946 329 886 q 554 1006 433 1006 q 689 980 620 1006 l 657 885 q 559 900 603 900 q 475 866 497 900 q 454 757 454 832 l 454 661 l 620 661 l 620 564 l 454 564 "},"у":{"x_min":56,"x_max":777,"ha":834,"o":"m 56 745 l 183 745 l 361 301 q 421 104 416 162 l 425 104 q 486 302 441 180 l 648 745 l 777 745 l 454 -97 q 348 -274 409 -215 q 181 -334 288 -334 q 68 -322 123 -334 l 68 -224 q 160 -231 110 -231 q 261 -203 225 -231 q 326 -108 298 -176 l 365 -7 l 56 745 "},"J":{"x_min":93,"x_max":664,"ha":834,"o":"m 93 26 l 93 138 q 302 97 202 97 q 474 151 411 97 q 537 304 537 205 l 537 992 l 664 992 l 664 305 q 568 72 664 159 q 312 -14 473 -14 q 93 26 165 -14 "},"ŷ":{"x_min":56,"x_max":777,"ha":834,"o":"m 56 745 l 183 745 l 361 301 q 421 104 416 162 l 425 104 q 486 302 441 180 l 648 745 l 777 745 l 454 -97 q 348 -274 409 -215 q 181 -334 288 -334 q 68 -322 123 -334 l 68 -224 q 160 -231 110 -231 q 261 -203 225 -231 q 326 -108 298 -176 l 365 -7 l 56 745 m 644 842 l 561 842 q 418 967 504 879 q 275 842 328 875 l 194 842 l 194 860 q 234 905 210 879 q 353 1064 328 1010 l 484 1064 q 603 905 509 1010 l 644 860 l 644 842 "},"ŕ":{"x_min":179,"x_max":719,"ha":834,"o":"m 719 727 l 685 614 q 533 650 602 650 q 362 586 422 650 q 302 404 302 523 l 302 0 l 179 0 l 179 745 l 279 745 l 294 608 l 299 608 q 410 723 351 688 q 555 758 469 758 q 719 727 636 758 m 346 860 q 464 1064 410 950 l 613 1064 l 613 1049 q 428 842 536 932 l 346 842 l 346 860 "},"ώ":{"x_min":61,"x_max":774,"ha":834,"o":"m 132 745 l 244 745 q 166 360 166 567 q 266 88 166 88 q 341 136 314 88 q 368 270 368 184 l 368 478 l 473 478 l 473 270 q 501 135 473 182 q 572 88 528 88 q 668 360 668 88 q 590 745 668 568 l 702 745 q 774 360 774 569 q 579 -14 774 -14 q 424 106 458 -14 l 417 106 q 258 -14 382 -14 q 61 360 61 -14 q 132 745 61 565 m 360 860 l 382 932 q 411 1064 404 1009 l 542 1064 l 542 1049 q 508 968 542 1038 q 433 842 475 898 l 360 842 l 360 860 "},"˘":{"x_min":213,"x_max":621,"ha":834,"o":"m 621 1030 q 560 892 614 943 q 414 842 506 842 q 213 1030 224 842 l 287 1030 q 319 960 292 977 q 416 943 346 943 q 546 1030 539 943 l 621 1030 "},"D":{"x_min":92,"x_max":778,"ha":834,"o":"m 92 0 l 92 992 l 323 992 q 658 863 538 992 q 778 505 778 735 q 653 130 778 260 q 296 0 529 0 l 92 0 m 218 884 l 218 107 l 283 107 q 644 501 644 107 q 309 884 644 884 l 218 884 "},"ł":{"x_min":127.6875,"x_max":723.171875,"ha":834,"o":"m 361 401 l 265 339 l 212 421 l 361 518 l 361 958 l 179 972 l 179 1055 l 484 1055 l 484 599 l 595 672 l 648 589 l 484 482 l 484 96 l 723 83 l 723 0 l 127 0 l 127 83 l 361 96 l 361 401 "},"ĺ":{"x_min":127.6875,"x_max":723.171875,"ha":834,"o":"m 361 958 l 179 972 l 179 1055 l 484 1055 l 484 96 l 723 83 l 723 0 l 127 0 l 127 83 l 361 96 l 361 958 m 336 1128 q 454 1332 400 1218 l 603 1332 l 603 1317 q 418 1110 526 1200 l 336 1110 l 336 1128 "},"ц":{"x_min":103,"x_max":801,"ha":834,"o":"m 801 -258 l 677 -258 l 677 0 l 103 0 l 103 745 l 226 745 l 226 102 l 568 102 l 568 745 l 692 745 l 692 102 l 801 102 l 801 -258 "},"Л":{"x_min":3,"x_max":742,"ha":834,"o":"m 742 0 l 615 0 l 615 880 l 435 880 q 288 100 351 217 q 100 -16 225 -16 q 3 0 50 -16 l 3 102 q 79 91 41 91 q 186 213 148 91 q 309 992 223 335 l 742 992 l 742 0 "},"$":{"x_min":123,"x_max":709,"ha":834,"o":"m 464 75 l 464 -81 l 371 -81 l 371 69 q 123 116 216 69 l 123 233 q 371 174 256 174 l 371 465 q 187 563 240 508 q 135 712 135 619 q 197 860 135 801 q 371 932 259 918 l 371 1054 l 464 1054 l 464 934 q 692 881 591 928 l 647 783 q 464 829 552 823 l 464 545 q 654 445 599 499 q 709 302 709 390 q 464 75 709 112 m 371 579 l 371 826 q 254 711 254 807 q 281 629 254 658 q 371 579 309 600 m 464 430 l 464 180 q 589 302 589 199 q 464 430 589 388 "},"w":{"x_min":-3,"x_max":836,"ha":834,"o":"m 551 0 l 462 404 l 416 628 l 411 628 l 367 401 l 276 0 l 148 0 l -3 745 l 106 745 l 173 376 q 212 109 196 250 l 216 109 q 262 352 237 235 l 352 745 l 483 745 l 569 352 q 614 109 598 220 l 619 109 q 659 376 640 274 l 728 745 l 836 745 l 683 0 l 551 0 "},"о":{"x_min":78,"x_max":755,"ha":834,"o":"m 414 -14 q 172 91 267 -14 q 78 373 78 196 q 170 654 78 551 q 418 758 262 758 q 660 652 566 758 q 755 373 755 547 q 661 89 755 193 q 414 -14 568 -14 m 416 88 q 627 373 627 88 q 415 655 627 655 q 205 373 205 655 q 416 88 205 88 "},"Д":{"x_min":4,"x_max":828,"ha":834,"o":"m 828 -261 l 711 -261 l 711 0 l 120 0 l 120 -261 l 4 -261 l 4 111 l 81 111 q 227 514 168 271 q 294 992 285 758 l 696 992 l 696 111 l 828 111 l 828 -261 m 569 111 l 569 880 l 420 880 q 349 474 407 699 q 214 111 291 249 l 569 111 "},"Ç":{"x_min":87,"x_max":801,"ha":834,"o":"m 763 136 l 763 26 q 519 -14 663 -14 q 198 119 309 -14 q 87 497 87 252 q 208 868 87 731 q 540 1006 330 1006 q 801 947 690 1006 l 747 841 q 540 894 643 894 q 307 787 394 894 q 220 496 220 679 q 302 199 220 301 q 540 97 383 97 q 763 136 629 97 m 345 -327 l 345 -254 q 398 -258 367 -258 q 500 -196 500 -258 q 384 -119 500 -146 l 446 0 l 526 0 l 488 -78 q 598 -194 598 -103 q 400 -334 598 -334 q 345 -327 377 -334 "},"Ŝ":{"x_min":96,"x_max":738,"ha":834,"o":"m 96 32 l 96 152 q 375 93 238 93 q 611 258 611 93 q 564 366 611 328 q 371 456 516 404 q 170 575 231 506 q 109 754 109 644 q 196 939 109 872 q 435 1006 283 1006 q 718 953 591 1006 l 674 841 q 432 894 544 894 q 235 752 235 894 q 279 641 235 683 q 461 551 323 599 q 682 428 626 491 q 738 264 738 364 q 644 60 738 134 q 376 -14 550 -14 q 96 32 197 -14 m 656 1071 l 573 1071 q 430 1196 516 1108 q 287 1071 340 1104 l 206 1071 l 206 1089 q 246 1134 222 1108 q 365 1293 340 1239 l 496 1293 q 615 1134 521 1239 l 656 1089 l 656 1071 "},"C":{"x_min":87,"x_max":801,"ha":834,"o":"m 763 136 l 763 26 q 519 -14 663 -14 q 198 119 309 -14 q 87 497 87 252 q 208 868 87 731 q 540 1006 330 1006 q 801 947 690 1006 l 747 841 q 540 894 643 894 q 307 787 394 894 q 220 496 220 679 q 302 199 220 301 q 540 97 383 97 q 763 136 629 97 "},"Ḁ":{"x_min":22,"x_max":812,"ha":834,"o":"m 681 0 l 583 307 l 250 307 l 150 0 l 22 0 l 350 996 l 482 996 l 812 0 l 681 0 m 547 419 l 457 706 q 415 860 431 791 q 384 736 401 793 l 286 419 l 547 419 m 571 -229 q 559 -291 571 -264 q 526 -338 547 -319 q 476 -367 505 -357 q 415 -377 448 -377 q 353 -367 381 -377 q 305 -338 325 -357 q 274 -292 285 -319 q 264 -231 264 -265 q 274 -169 264 -196 q 305 -123 285 -142 q 353 -94 325 -104 q 415 -85 381 -85 q 476 -94 447 -85 q 525 -123 504 -104 q 558 -168 546 -142 q 571 -229 571 -195 m 496 -231 q 474 -174 496 -194 q 417 -154 452 -154 q 360 -174 382 -154 q 338 -231 338 -194 q 358 -287 338 -267 q 417 -307 378 -307 q 474 -287 452 -307 q 496 -231 496 -267 "},"Ĵ":{"x_min":93,"x_max":825,"ha":834,"o":"m 93 26 l 93 138 q 302 97 202 97 q 474 151 411 97 q 537 304 537 205 l 537 992 l 664 992 l 664 305 q 568 72 664 159 q 312 -14 473 -14 q 93 26 165 -14 m 825 1071 l 742 1071 q 599 1196 685 1108 q 456 1071 509 1104 l 375 1071 l 375 1089 q 415 1134 391 1108 q 534 1293 509 1239 l 665 1293 q 784 1134 690 1239 l 825 1089 l 825 1071 "},"È":{"x_min":147,"x_max":719,"ha":834,"o":"m 719 0 l 147 0 l 147 992 l 719 992 l 719 880 l 273 880 l 273 574 l 693 574 l 693 462 l 273 462 l 273 111 l 719 111 l 719 0 m 502 1071 l 419 1071 q 235 1278 307 1167 l 235 1293 l 383 1293 q 502 1089 442 1172 l 502 1071 "},"ﬁ":{"x_min":33,"x_max":723.84375,"ha":834,"o":"m 456 656 l 288 656 l 288 0 l 165 0 l 165 656 l 33 656 l 33 704 l 165 749 l 165 814 q 216 1002 165 942 q 389 1063 268 1063 q 523 1037 455 1063 l 491 942 q 394 960 438 960 q 310 926 331 960 q 288 815 288 892 l 288 745 l 456 745 l 456 656 m 652 1024 q 723 946 723 1024 q 702 888 723 907 q 652 869 681 869 q 580 946 580 869 q 652 1024 580 1024 m 713 0 l 589 0 l 589 745 l 713 745 l 713 0 "},"X":{"x_min":36,"x_max":797,"ha":834,"o":"m 797 0 l 653 0 l 412 430 l 164 0 l 36 0 l 343 518 l 57 992 l 191 992 l 416 612 l 643 992 l 773 992 l 486 522 l 797 0 "},"ô":{"x_min":78,"x_max":755,"ha":834,"o":"m 414 -14 q 172 91 267 -14 q 78 373 78 196 q 170 654 78 551 q 418 758 262 758 q 660 652 566 758 q 755 373 755 547 q 661 89 755 193 q 414 -14 568 -14 m 416 88 q 627 373 627 88 q 415 655 627 655 q 205 373 205 655 q 416 88 205 88 m 639 842 l 556 842 q 413 967 499 879 q 270 842 323 875 l 189 842 l 189 860 q 229 905 205 879 q 348 1064 323 1010 l 479 1064 q 598 905 504 1010 l 639 860 l 639 842 "},"Ė":{"x_min":147,"x_max":719,"ha":834,"o":"m 719 0 l 147 0 l 147 992 l 719 992 l 719 880 l 273 880 l 273 574 l 693 574 l 693 462 l 273 462 l 273 111 l 719 111 l 719 0 m 447 1233 q 512 1155 512 1233 q 447 1078 512 1078 q 382 1155 382 1078 q 447 1233 382 1233 "},"г":{"x_min":197,"x_max":704,"ha":834,"o":"m 704 642 l 320 642 l 320 0 l 197 0 l 197 745 l 704 745 l 704 642 "},"Ŀ":{"x_min":158,"x_max":716,"ha":834,"o":"m 158 0 l 158 992 l 284 992 l 284 111 l 716 111 l 716 0 l 158 0 m 587 603 q 652 525 652 603 q 587 448 652 448 q 522 525 522 448 q 587 603 522 603 "},"х":{"x_min":65,"x_max":767,"ha":834,"o":"m 346 382 l 79 745 l 219 745 l 416 466 l 614 745 l 754 745 l 486 382 l 767 0 l 627 0 l 416 295 l 205 0 l 65 0 l 346 382 "},"ŋ":{"x_min":109,"x_max":725,"ha":834,"o":"m 232 0 l 109 0 l 109 745 l 208 745 l 227 644 l 233 644 q 461 758 303 758 q 725 486 725 758 l 725 -107 q 528 -334 725 -334 q 438 -317 473 -334 l 438 -216 q 515 -231 474 -231 q 601 -116 601 -231 l 601 479 q 440 655 601 655 q 232 385 232 655 l 232 0 "},"Ч":{"x_min":92,"x_max":742,"ha":834,"o":"m 742 0 l 615 0 l 615 406 q 349 345 461 345 q 92 596 92 345 l 92 992 l 218 992 l 218 612 q 253 490 218 524 q 362 456 288 456 q 615 510 466 456 l 615 992 l 742 992 l 742 0 "},"ü":{"x_min":109,"x_max":725,"ha":834,"o":"m 625 0 l 607 99 l 600 99 q 373 -14 529 -14 q 109 258 109 -14 l 109 745 l 232 745 l 232 264 q 392 88 232 88 q 551 151 501 88 q 601 357 601 214 l 601 745 l 725 745 l 725 0 l 625 0 m 290 1015 q 355 945 355 1015 q 290 876 355 876 q 225 945 225 876 q 290 1015 225 1015 m 544 1015 q 610 945 610 1015 q 544 876 610 876 q 479 945 479 876 q 544 1015 479 1015 "},"ь":{"x_min":147,"x_max":741,"ha":834,"o":"m 270 439 l 458 439 q 741 227 741 439 q 455 0 741 0 l 147 0 l 147 745 l 270 745 l 270 439 m 270 336 l 270 102 l 447 102 q 620 219 620 102 q 580 308 620 280 q 444 336 539 336 l 270 336 "},"Ÿ":{"x_min":23,"x_max":809,"ha":834,"o":"m 415 490 l 672 992 l 809 992 l 479 386 l 479 0 l 353 0 l 353 379 l 23 992 l 160 992 l 415 490 m 290 1244 q 355 1174 355 1244 q 290 1105 355 1105 q 225 1174 225 1105 q 290 1244 225 1244 m 544 1244 q 610 1174 610 1244 q 544 1105 610 1105 q 479 1174 479 1105 q 544 1244 479 1244 "},"€":{"x_min":65,"x_max":766.875,"ha":834,"o":"m 302 634 l 593 634 l 593 541 l 292 541 q 291 521 292 530 l 291 504 l 291 462 q 292 433 291 448 l 552 433 l 552 341 l 304 341 q 553 97 354 97 q 735 136 645 97 l 735 26 q 543 -14 652 -14 q 175 341 239 -14 l 65 341 l 65 433 l 165 433 l 163 459 l 165 541 l 65 541 l 65 634 l 173 634 q 295 908 199 811 q 539 1006 390 1006 q 766 943 669 1006 l 713 844 q 549 894 631 894 q 392 827 458 894 q 302 634 327 759 "},"в":{"x_min":119,"x_max":752,"ha":834,"o":"m 572 395 l 572 390 q 752 215 752 366 q 680 57 752 114 q 466 0 608 0 l 119 0 l 119 745 l 465 745 q 728 557 728 745 q 572 395 728 423 m 242 642 l 242 439 l 440 439 q 568 463 530 439 q 607 545 607 488 q 460 642 607 642 l 242 642 m 242 336 l 242 102 l 458 102 q 631 224 631 102 q 587 312 631 287 q 455 336 542 336 l 242 336 "},"Η":{"x_min":92,"x_max":742,"ha":834,"o":"m 742 0 l 615 0 l 615 462 l 218 462 l 218 0 l 92 0 l 92 992 l 218 992 l 218 574 l 615 574 l 615 992 l 742 992 l 742 0 "},"С":{"x_min":87,"x_max":801,"ha":834,"o":"m 763 136 l 763 26 q 519 -14 663 -14 q 198 119 309 -14 q 87 497 87 252 q 208 868 87 731 q 540 1006 330 1006 q 801 947 690 1006 l 747 841 q 540 894 643 894 q 307 787 394 894 q 220 496 220 679 q 302 199 220 301 q 540 97 383 97 q 763 136 629 97 "},"ß":{"x_min":111,"x_max":781,"ha":834,"o":"m 325 32 l 325 145 q 513 88 422 88 q 657 205 657 88 q 626 294 657 260 q 528 370 595 329 q 410 465 444 423 q 376 565 376 506 q 465 716 376 644 q 554 849 554 788 q 399 960 554 960 q 234 814 234 960 l 234 0 l 111 0 l 111 814 q 398 1063 111 1063 q 604 1009 530 1063 q 678 854 678 955 q 587 685 678 765 q 513 614 530 635 q 497 570 497 593 q 516 524 497 544 q 619 448 536 503 q 749 331 717 384 q 781 211 781 278 q 713 44 781 102 q 521 -14 645 -14 q 325 32 397 -14 "},"њ":{"x_min":72,"x_max":812,"ha":834,"o":"m 177 745 l 177 437 l 386 437 l 386 745 l 491 745 l 491 439 l 526 439 q 812 228 812 439 q 527 0 812 0 l 386 0 l 386 334 l 177 334 l 177 0 l 72 0 l 72 745 l 177 745 m 491 337 l 491 102 l 529 102 q 706 220 706 102 q 665 309 706 281 q 527 337 624 337 l 491 337 "},"Ű":{"x_min":85,"x_max":749,"ha":834,"o":"m 749 993 l 749 349 q 663 79 749 173 q 412 -14 578 -14 q 85 352 85 -14 l 85 991 l 211 991 l 211 359 q 419 97 211 97 q 622 361 619 97 l 622 993 l 749 993 m 219 1089 q 322 1293 274 1179 l 471 1293 l 471 1278 q 286 1071 395 1161 l 219 1071 l 219 1089 m 464 1089 q 568 1293 516 1169 l 717 1293 l 717 1278 q 532 1071 641 1161 l 464 1071 l 464 1089 "},"c":{"x_min":117,"x_max":720,"ha":834,"o":"m 720 717 l 677 610 q 496 650 576 650 q 244 369 244 650 q 489 93 244 93 q 707 135 595 93 l 707 27 q 483 -14 616 -14 q 213 84 309 -14 q 117 367 117 183 q 215 658 117 558 q 492 758 313 758 q 720 717 612 758 "},"¶":{"x_min":45,"x_max":732,"ha":834,"o":"m 732 -176 l 649 -176 l 649 947 l 510 947 l 510 -176 l 428 -176 l 428 379 q 329 367 386 367 q 45 706 45 367 q 118 968 45 882 q 350 1055 192 1055 l 732 1055 l 732 -176 "},"Ή":{"x_min":-104,"x_max":742,"ha":834,"o":"m 742 0 l 615 0 l 615 462 l 218 462 l 218 0 l 92 0 l 92 992 l 218 992 l 218 574 l 615 574 l 615 992 l 742 992 l 742 0 m -104 789 l -81 861 q -52 993 -59 938 l 78 993 l 78 978 q 44 897 78 967 q -30 771 11 827 l -104 771 l -104 789 "},"Ὅ":{"x_min":-211,"x_max":876,"ha":834,"o":"m 515 -14 q 155 498 155 -14 q 517 1007 155 1007 q 783 874 690 1007 q 876 496 876 741 q 782 118 876 251 q 515 -14 688 -14 m 515 97 q 687 195 633 97 q 742 497 742 293 q 687 799 742 702 q 517 895 631 895 q 288 497 288 895 q 515 97 288 97 m -211 851 q -170 942 -211 904 q -47 1003 -129 981 l -47 951 q -107 920 -87 936 q -126 889 -126 905 q -115 870 -126 876 q -93 858 -105 864 q -70 844 -80 853 q -60 816 -60 835 q -76 778 -60 791 q -125 765 -93 765 q -187 788 -164 765 q -211 851 -211 812 m -2 787 q 13 833 5 807 q 30 885 22 858 q 46 939 38 911 q 58 991 53 966 l 199 991 l 199 977 q 170 929 186 955 q 135 876 154 903 q 95 822 116 849 q 53 770 74 795 l -2 770 l -2 787 "},"γ":{"x_min":56,"x_max":777,"ha":834,"o":"m 501 42 q 424 -334 424 -147 l 297 -334 q 365 8 297 -193 l 56 745 l 186 745 l 350 343 q 422 126 398 225 l 426 126 q 493 326 444 196 l 648 745 l 777 745 l 501 42 "},"­":{"x_min":193,"x_max":641,"ha":834,"o":"m 193 315 l 193 429 l 641 429 l 641 315 l 193 315 "},":":{"x_min":330,"x_max":502,"ha":834,"o":"m 416 764 q 502 669 502 764 q 416 575 502 575 q 330 669 330 575 q 416 764 330 764 m 416 169 q 502 74 502 169 q 416 -20 502 -20 q 330 74 330 -20 q 416 169 330 169 "},"ś":{"x_min":138,"x_max":696,"ha":834,"o":"m 138 32 l 138 145 q 388 88 268 88 q 575 196 575 88 q 542 264 575 235 q 388 336 508 292 q 190 444 231 395 q 149 560 149 493 q 224 705 149 652 q 433 758 300 758 q 684 707 568 758 l 643 606 q 428 655 520 655 q 269 565 269 655 q 303 499 269 523 q 460 430 337 474 q 649 327 602 378 q 696 203 696 277 q 616 44 696 102 q 392 -14 537 -14 q 138 32 224 -14 m 347 860 q 465 1064 411 950 l 614 1064 l 614 1049 q 429 842 537 932 l 347 842 l 347 860 "}," ":{"x_min":0,"x_max":0,"ha":834},"У":{"x_min":18,"x_max":814,"ha":834,"o":"m 814 992 l 523 289 q 431 109 471 166 q 329 18 390 51 q 183 -14 269 -14 q 63 6 113 -14 l 63 131 q 184 97 120 97 q 299 132 258 97 q 377 250 341 167 l 18 992 l 156 992 l 416 440 q 429 408 424 423 q 441 377 435 391 l 442 377 l 469 451 l 681 992 l 814 992 "},"¾":{"x_min":14,"x_max":838.71875,"ha":834,"o":"m 236 738 q 356 611 356 711 q 305 487 356 531 q 159 444 254 444 q 14 477 71 444 l 14 562 q 152 522 89 522 q 254 614 254 522 q 153 699 254 699 l 104 699 l 104 768 l 151 768 q 236 851 236 768 q 170 924 236 924 q 60 880 121 924 l 15 938 q 176 1002 90 1002 q 294 965 250 1002 q 338 865 338 928 q 236 738 338 771 m 753 992 l 258 0 l 151 0 l 645 992 l 753 992 m 838 117 l 781 117 l 781 0 l 680 0 l 680 117 l 426 117 l 426 184 l 681 539 l 781 539 l 781 195 l 838 195 l 838 117 m 680 195 l 680 314 q 684 430 680 369 q 629 341 656 381 l 524 195 l 680 195 "},"Ί":{"x_min":-62,"x_max":678.5625,"ha":834,"o":"m 678 0 l 152 0 l 152 83 l 353 96 l 353 895 l 152 908 l 152 992 l 678 992 l 678 908 l 479 895 l 479 96 l 678 83 l 678 0 m -62 789 l -39 861 q -10 993 -17 938 l 120 993 l 120 978 q 86 897 120 967 q 11 771 53 827 l -62 771 l -62 789 "},"ŉ":{"x_min":-11,"x_max":767,"ha":834,"o":"m 191 992 l 201 977 q 81 652 167 843 l -11 652 q 56 992 29 816 l 191 992 m 643 0 l 643 479 q 494 655 643 655 q 301 385 301 655 l 301 0 l 178 0 l 178 745 l 278 745 l 296 644 l 302 644 q 390 727 331 696 q 518 758 448 758 q 767 486 767 758 l 767 0 l 643 0 "},"Ģ":{"x_min":79,"x_max":742,"ha":834,"o":"m 455 524 l 742 524 l 742 36 q 456 -14 609 -14 q 179 121 279 -14 q 79 497 79 256 q 188 870 79 735 q 491 1006 298 1006 q 726 947 621 1006 l 677 837 q 487 894 578 894 q 285 789 357 894 q 212 496 212 683 q 479 97 212 97 q 615 116 544 97 l 615 412 l 455 412 l 455 524 m 366 -288 q 423 -85 408 -193 l 544 -85 l 544 -98 q 511 -182 544 -113 q 433 -307 478 -251 l 366 -307 l 366 -288 "},"m":{"x_min":62,"x_max":773,"ha":834,"o":"m 649 0 l 649 479 q 633 616 649 578 q 579 655 617 655 q 503 599 527 655 q 479 410 479 543 l 479 0 l 356 0 l 356 479 q 280 655 356 655 q 207 601 229 655 q 185 385 185 547 l 185 0 l 62 0 l 62 745 l 159 745 l 180 644 l 186 644 q 320 758 231 758 q 461 634 428 758 l 465 634 q 611 758 516 758 q 734 695 696 758 q 773 486 773 632 l 773 0 l 649 0 "},"Е":{"x_min":147,"x_max":719,"ha":834,"o":"m 719 0 l 147 0 l 147 992 l 719 992 l 719 880 l 273 880 l 273 574 l 693 574 l 693 462 l 273 462 l 273 111 l 719 111 l 719 0 "},"ž":{"x_min":123,"x_max":709,"ha":834,"o":"m 709 0 l 123 0 l 123 88 l 572 648 l 145 648 l 145 745 l 697 745 l 697 641 l 256 96 l 709 96 l 709 0 m 650 1045 q 609 1000 633 1026 q 490 842 514 893 l 359 842 q 240 1000 335 893 l 200 1045 l 200 1064 l 281 1064 q 424 937 337 1027 q 567 1064 507 1024 l 650 1064 l 650 1045 "},"á":{"x_min":92,"x_max":696,"ha":834,"o":"m 606 0 l 580 99 l 575 99 q 468 10 523 35 q 327 -14 413 -14 q 154 44 217 -14 q 92 207 92 102 q 436 442 92 431 l 573 447 l 573 494 q 409 655 573 655 q 187 599 309 655 l 144 692 q 404 758 277 758 q 627 699 558 758 q 696 509 696 640 l 696 0 l 606 0 m 572 362 l 462 357 q 274 315 330 352 q 219 204 219 279 q 354 82 219 82 q 513 138 454 82 q 572 294 572 194 l 572 362 m 341 860 q 459 1064 405 950 l 608 1064 l 608 1049 q 423 842 531 932 l 341 842 l 341 860 "},"×":{"x_min":129.28125,"x_max":704.421875,"ha":834,"o":"m 344 490 l 129 706 l 200 778 l 415 562 l 633 778 l 704 708 l 486 490 l 703 273 l 633 204 l 415 419 l 200 205 l 131 275 l 344 490 "},"п":{"x_min":109,"x_max":725,"ha":834,"o":"m 232 0 l 109 0 l 109 745 l 725 745 l 725 0 l 601 0 l 601 642 l 232 642 l 232 0 "},"Ǻ":{"x_min":22,"x_max":812,"ha":834,"o":"m 681 0 l 583 307 l 250 307 l 150 0 l 22 0 l 350 996 l 482 996 l 812 0 l 681 0 m 547 419 l 457 706 q 415 860 431 791 q 384 736 401 793 l 286 419 l 547 419 m 414 927 q 304 966 345 927 q 263 1073 263 1005 q 304 1179 263 1140 q 414 1219 345 1219 q 526 1178 482 1219 q 570 1074 570 1138 q 526 967 570 1007 q 414 927 483 927 m 416 1149 q 359 1129 381 1149 q 337 1073 337 1109 q 416 996 337 996 q 473 1016 451 996 q 495 1073 495 1036 q 473 1129 495 1109 q 416 1149 451 1149 m 332 1263 q 450 1467 396 1353 l 599 1467 l 599 1452 q 414 1245 522 1335 l 332 1245 l 332 1263 "},"K":{"x_min":143,"x_max":813.25,"ha":834,"o":"m 813 0 l 669 0 l 364 473 l 269 396 l 269 0 l 143 0 l 143 992 l 269 992 l 269 496 l 351 609 l 659 992 l 801 992 l 447 559 l 813 0 "},"¨":{"x_min":224,"x_max":609,"ha":834,"o":"m 289 1015 q 354 945 354 1015 q 289 876 354 876 q 224 945 224 876 q 289 1015 224 1015 m 543 1015 q 609 945 609 1015 q 543 876 609 876 q 478 945 478 876 q 543 1015 478 1015 "},"Y":{"x_min":23,"x_max":809,"ha":834,"o":"m 415 490 l 672 992 l 809 992 l 479 386 l 479 0 l 353 0 l 353 379 l 23 992 l 160 992 l 415 490 "},"E":{"x_min":147,"x_max":719,"ha":834,"o":"m 719 0 l 147 0 l 147 992 l 719 992 l 719 880 l 273 880 l 273 574 l 693 574 l 693 462 l 273 462 l 273 111 l 719 111 l 719 0 "},"Ô":{"x_min":57,"x_max":778,"ha":834,"o":"m 417 -14 q 57 498 57 -14 q 419 1007 57 1007 q 685 874 592 1007 q 778 496 778 741 q 684 118 778 251 q 417 -14 590 -14 m 417 97 q 589 195 535 97 q 644 497 644 293 q 589 799 644 702 q 419 895 533 895 q 190 497 190 895 q 417 97 190 97 m 642 1071 l 559 1071 q 416 1196 502 1108 q 273 1071 326 1104 l 192 1071 l 192 1089 q 232 1134 208 1108 q 351 1293 326 1239 l 482 1293 q 601 1134 507 1239 l 642 1089 l 642 1071 "},"Є":{"x_min":87,"x_max":801,"ha":834,"o":"m 224 574 l 652 574 l 652 462 l 220 462 q 540 97 236 97 q 763 135 629 97 l 763 26 q 519 -14 663 -14 q 198 119 309 -14 q 87 497 87 252 q 208 868 87 731 q 540 1006 330 1006 q 801 947 690 1006 l 747 841 q 540 894 643 894 q 327 810 412 894 q 224 574 243 725 "},"Ï":{"x_min":152.921875,"x_max":678.5625,"ha":834,"o":"m 678 0 l 152 0 l 152 83 l 353 96 l 353 895 l 152 908 l 152 992 l 678 992 l 678 908 l 479 895 l 479 96 l 678 83 l 678 0 m 290 1244 q 355 1174 355 1244 q 290 1105 355 1105 q 225 1174 225 1105 q 290 1244 225 1244 m 544 1244 q 610 1174 610 1244 q 544 1105 610 1105 q 479 1174 479 1105 q 544 1244 479 1244 "},"ġ":{"x_min":70,"x_max":763.84375,"ha":834,"o":"m 763 745 l 763 668 l 630 650 q 675 506 675 592 q 602 333 675 397 q 401 269 530 269 q 343 273 364 269 q 275 182 275 234 q 384 125 275 125 l 511 125 q 691 72 629 125 q 754 -77 754 20 q 371 -334 754 -334 q 146 -278 223 -334 q 70 -123 70 -223 q 232 61 70 22 q 167 165 167 93 q 257 293 167 240 q 162 376 197 318 q 128 502 128 434 q 200 691 128 625 q 405 758 272 758 q 507 745 464 758 l 763 745 m 402 353 q 554 508 554 353 q 401 669 554 669 q 248 506 248 669 q 402 353 248 353 m 469 17 l 342 17 q 186 -118 186 17 q 370 -237 186 -237 q 637 -84 637 -237 q 603 -3 637 -24 q 469 17 569 17 m 422 1023 q 487 945 487 1023 q 422 868 487 868 q 357 945 357 868 q 422 1023 357 1023 "},"έ":{"x_min":136,"x_max":700.703125,"ha":834,"o":"m 570 439 l 570 336 l 462 336 q 259 210 259 336 q 450 88 259 88 q 698 145 583 88 l 698 36 q 441 -14 606 -14 q 217 43 298 -14 q 136 203 136 100 q 297 385 136 334 l 297 392 q 160 561 160 437 q 236 705 160 652 q 440 758 312 758 q 700 706 587 758 l 658 606 q 446 655 550 655 q 283 551 283 655 q 467 439 283 439 l 570 439 m 391 860 l 413 932 q 442 1064 435 1009 l 573 1064 l 573 1049 q 539 968 573 1038 q 464 842 506 898 l 391 842 l 391 860 "}," ":{"x_min":0,"x_max":0,"ha":834},"ϋ":{"x_min":109,"x_max":735,"ha":834,"o":"m 109 745 l 232 745 l 232 345 q 418 88 232 88 q 565 167 520 88 q 611 412 611 245 q 568 745 611 573 l 691 745 q 735 406 735 578 q 657 88 735 191 q 414 -14 579 -14 q 109 337 109 -14 l 109 745 m 289 1015 q 354 945 354 1015 q 289 876 354 876 q 224 945 224 876 q 289 1015 224 1015 m 543 1015 q 609 945 609 1015 q 543 876 609 876 q 478 945 478 876 q 543 1015 478 1015 "},"й":{"x_min":109,"x_max":725,"ha":834,"o":"m 229 745 l 229 291 l 220 120 l 562 745 l 725 745 l 725 0 l 604 0 l 604 439 l 611 622 l 271 0 l 109 0 l 109 745 l 229 745 m 702 1058 q 437 842 688 842 q 247 892 305 842 q 182 1058 188 942 l 298 1058 q 332 959 304 988 q 442 930 361 930 q 585 1058 573 930 l 702 1058 "},"b":{"x_min":107,"x_max":741,"ha":834,"o":"m 230 93 l 222 93 l 197 0 l 107 0 l 107 1055 l 230 1055 l 230 800 q 225 646 230 745 l 230 646 q 449 758 303 758 q 663 656 585 758 q 741 373 741 555 q 662 88 741 190 q 449 -14 584 -14 q 230 93 308 -14 m 230 373 q 277 153 230 219 q 428 88 325 88 q 613 374 613 88 q 427 655 613 655 q 276 591 321 655 q 230 373 230 528 "},"ύ":{"x_min":109,"x_max":735,"ha":834,"o":"m 109 745 l 232 745 l 232 345 q 418 88 232 88 q 565 167 520 88 q 611 412 611 245 q 568 745 611 573 l 691 745 q 735 406 735 578 q 657 88 735 191 q 414 -14 579 -14 q 109 337 109 -14 l 109 745 m 352 860 l 374 932 q 403 1064 396 1009 l 534 1064 l 534 1049 q 500 968 534 1038 q 425 842 467 898 l 352 842 l 352 860 "},"ﬂ":{"x_min":33,"x_max":713,"ha":834,"o":"m 456 656 l 288 656 l 288 0 l 165 0 l 165 656 l 33 656 l 33 704 l 165 749 l 165 814 q 216 1002 165 942 q 389 1063 268 1063 q 523 1037 455 1063 l 491 942 q 394 960 438 960 q 310 926 331 960 q 288 815 288 892 l 288 745 l 456 745 l 456 656 m 713 0 l 589 0 l 589 1055 l 713 1055 l 713 0 "},"ф":{"x_min":50,"x_max":782,"ha":834,"o":"m 473 756 q 782 373 782 722 q 473 -11 782 17 l 473 -334 l 368 -334 l 368 -11 q 50 373 50 19 q 368 756 50 728 l 368 1055 l 473 1055 l 473 756 m 368 91 l 368 653 q 155 373 155 633 q 368 91 155 111 m 473 652 l 473 91 q 676 373 676 113 q 473 652 676 629 "},"Ŋ":{"x_min":92,"x_max":741,"ha":834,"o":"m 201 821 l 196 821 q 208 538 208 633 l 208 0 l 92 0 l 92 992 l 236 992 l 629 226 l 636 226 q 624 500 624 412 l 624 992 l 741 992 l 741 13 q 673 -192 741 -120 q 478 -264 605 -264 q 373 -247 415 -264 l 373 -139 q 480 -152 425 -152 q 624 0 624 -152 l 201 821 "},"Ũ":{"x_min":85,"x_max":749,"ha":834,"o":"m 749 993 l 749 349 q 663 79 749 173 q 412 -14 578 -14 q 85 352 85 -14 l 85 991 l 211 991 l 211 359 q 419 97 211 97 q 622 361 619 97 l 622 993 l 749 993 m 248 1070 l 177 1070 q 320 1250 193 1250 q 429 1211 359 1250 q 521 1173 498 1173 q 593 1251 576 1173 l 665 1251 q 522 1072 646 1072 q 415 1110 483 1072 q 320 1148 347 1148 q 248 1070 265 1148 "},"Щ":{"x_min":41,"x_max":834,"ha":834,"o":"m 713 111 l 834 111 l 834 -261 l 717 -261 l 717 0 l 41 0 l 41 992 l 167 992 l 167 111 l 321 111 l 321 992 l 447 992 l 447 111 l 586 111 l 586 992 l 713 992 l 713 111 "},"L":{"x_min":158,"x_max":716,"ha":834,"o":"m 158 0 l 158 992 l 284 992 l 284 111 l 716 111 l 716 0 l 158 0 "},"ď":{"x_min":54,"x_max":892,"ha":834,"o":"m 569 99 l 564 99 q 345 -14 487 -14 q 131 87 209 -14 q 54 370 54 188 q 132 655 54 553 q 345 758 210 758 q 564 649 485 758 l 572 649 q 564 759 564 736 l 564 1055 l 688 1055 l 688 0 l 588 0 l 569 99 m 564 342 l 564 370 q 517 590 564 524 q 366 655 469 655 q 181 369 181 655 q 367 88 181 88 q 516 148 471 88 q 564 342 561 208 m 729 850 l 746 923 q 770 1055 764 1002 l 892 1055 l 892 1041 q 863 964 892 1031 q 793 833 835 897 l 729 833 l 729 850 "},"Ο":{"x_min":57,"x_max":778,"ha":834,"o":"m 417 -14 q 57 498 57 -14 q 419 1007 57 1007 q 685 874 592 1007 q 778 496 778 741 q 684 118 778 251 q 417 -14 590 -14 m 417 97 q 589 195 535 97 q 644 497 644 293 q 589 799 644 702 q 419 895 533 895 q 190 497 190 895 q 417 97 190 97 "},"Ĭ":{"x_min":152.921875,"x_max":678.5625,"ha":834,"o":"m 678 0 l 152 0 l 152 83 l 353 96 l 353 895 l 152 908 l 152 992 l 678 992 l 678 908 l 479 895 l 479 96 l 678 83 l 678 0 m 621 1259 q 560 1121 614 1172 q 414 1071 506 1071 q 213 1259 224 1071 l 287 1259 q 319 1189 292 1206 q 416 1172 346 1172 q 546 1259 539 1172 l 621 1259 "},"ŧ":{"x_min":95,"x_max":696,"ha":834,"o":"m 692 101 l 692 7 q 521 -14 603 -14 q 276 217 276 -14 l 276 387 l 166 387 l 166 484 l 276 484 l 276 648 l 95 648 l 95 715 l 276 749 l 328 943 l 399 943 l 399 745 l 696 745 l 696 648 l 399 648 l 399 484 l 607 484 l 607 387 l 399 387 l 399 218 q 529 88 399 88 q 692 101 592 88 "},"À":{"x_min":22,"x_max":812,"ha":834,"o":"m 681 0 l 583 307 l 250 307 l 150 0 l 22 0 l 350 996 l 482 996 l 812 0 l 681 0 m 547 419 l 457 706 q 415 860 431 791 q 384 736 401 793 l 286 419 l 547 419 m 499 1071 l 416 1071 q 232 1278 304 1167 l 232 1293 l 380 1293 q 499 1089 439 1172 l 499 1071 "},"Ϊ":{"x_min":152.921875,"x_max":678.5625,"ha":834,"o":"m 678 0 l 152 0 l 152 83 l 353 96 l 353 895 l 152 908 l 152 992 l 678 992 l 678 908 l 479 895 l 479 96 l 678 83 l 678 0 m 290 1244 q 355 1174 355 1244 q 290 1105 355 1105 q 225 1174 225 1105 q 290 1244 225 1244 m 544 1244 q 610 1174 610 1244 q 544 1105 610 1105 q 479 1174 479 1105 q 544 1244 479 1244 "},"ḁ":{"x_min":92,"x_max":696,"ha":834,"o":"m 606 0 l 580 99 l 575 99 q 468 10 523 35 q 327 -14 413 -14 q 154 44 217 -14 q 92 207 92 102 q 436 442 92 431 l 573 447 l 573 494 q 409 655 573 655 q 187 599 309 655 l 144 692 q 404 758 277 758 q 627 699 558 758 q 696 509 696 640 l 696 0 l 606 0 m 572 362 l 462 357 q 274 315 330 352 q 219 204 219 279 q 354 82 219 82 q 513 138 454 82 q 572 294 572 194 l 572 362 m 567 -229 q 555 -291 567 -264 q 522 -338 543 -319 q 472 -367 501 -357 q 411 -377 444 -377 q 349 -367 377 -377 q 301 -338 321 -357 q 270 -292 281 -319 q 260 -231 260 -265 q 270 -169 260 -196 q 301 -123 281 -142 q 349 -94 321 -104 q 411 -85 377 -85 q 472 -94 443 -85 q 521 -123 500 -104 q 554 -168 542 -142 q 567 -229 567 -195 m 492 -231 q 470 -174 492 -194 q 413 -154 448 -154 q 356 -174 378 -154 q 334 -231 334 -194 q 354 -287 334 -267 q 413 -307 374 -307 q 470 -287 448 -307 q 492 -231 492 -267 "},"½":{"x_min":2,"x_max":831,"ha":834,"o":"m 150 990 l 244 990 l 244 456 l 143 456 l 143 771 q 149 906 143 817 q 98 862 121 876 l 51 828 l 2 887 l 150 990 m 673 992 l 178 0 l 71 0 l 565 992 l 673 992 m 831 1 l 471 1 l 471 70 l 595 205 q 689 319 668 285 q 709 392 709 353 q 635 469 709 469 q 526 418 581 469 l 475 477 q 643 547 554 547 q 766 506 722 547 q 811 395 811 465 q 787 304 811 350 q 676 171 763 258 l 584 79 l 831 79 l 831 1 "},"\'":{"x_min":336,"x_max":496.734375,"ha":834,"o":"m 496 992 l 468 634 l 363 634 l 336 992 l 496 992 "},"ĳ":{"x_min":127.828125,"x_max":704,"ha":834,"o":"m 200 1051 q 272 973 272 1051 q 250 915 272 934 q 200 896 229 896 q 127 973 127 896 q 200 1051 127 1051 m 629 1051 q 701 973 701 1051 q 679 915 701 934 q 629 896 658 896 q 556 973 556 896 q 629 1051 556 1051 m 138 745 l 261 745 l 261 0 l 138 0 l 138 745 m 341 -310 l 341 -205 q 469 -231 400 -231 q 580 -85 580 -231 l 580 648 l 435 662 l 435 745 l 704 745 l 704 -79 q 646 -268 704 -203 q 486 -334 588 -334 q 341 -310 403 -334 "},"Р":{"x_min":119,"x_max":742,"ha":834,"o":"m 245 385 l 245 0 l 119 0 l 119 992 l 393 992 q 742 701 742 992 q 647 468 742 552 q 374 385 553 385 l 245 385 m 245 493 l 359 493 q 550 541 493 493 q 608 694 608 590 q 380 884 608 884 l 245 884 l 245 493 "},"˛":{"x_min":281,"x_max":553,"ha":834,"o":"m 553 -217 l 553 -293 q 447 -309 503 -309 q 323 -271 366 -309 q 281 -171 281 -234 q 405 0 281 -73 l 497 0 q 378 -162 378 -85 q 467 -227 378 -227 q 553 -217 513 -227 "},"Ć":{"x_min":87,"x_max":801,"ha":834,"o":"m 763 136 l 763 26 q 519 -14 663 -14 q 198 119 309 -14 q 87 497 87 252 q 208 868 87 731 q 540 1006 330 1006 q 801 947 690 1006 l 747 841 q 540 894 643 894 q 307 787 394 894 q 220 496 220 679 q 302 199 220 301 q 540 97 383 97 q 763 136 629 97 m 448 1089 q 566 1293 512 1179 l 715 1293 l 715 1278 q 530 1071 638 1161 l 448 1071 l 448 1089 "},"Т":{"x_min":69,"x_max":762,"ha":834,"o":"m 479 0 l 353 0 l 353 880 l 69 880 l 69 992 l 762 992 l 762 880 l 479 880 l 479 0 "},"£":{"x_min":81,"x_max":753,"ha":834,"o":"m 721 949 l 676 852 q 492 898 581 898 q 342 732 342 898 l 342 534 l 596 534 l 596 437 l 342 437 l 342 295 q 247 112 342 164 l 753 112 l 753 0 l 81 0 l 81 104 q 217 294 217 137 l 217 437 l 82 437 l 82 534 l 217 534 l 217 753 q 290 935 217 867 q 486 1004 364 1004 q 721 949 616 1004 "},"ů":{"x_min":109,"x_max":725,"ha":834,"o":"m 625 0 l 607 99 l 600 99 q 373 -14 529 -14 q 109 258 109 -14 l 109 745 l 232 745 l 232 264 q 392 88 232 88 q 551 151 501 88 q 601 357 601 214 l 601 745 l 725 745 l 725 0 l 625 0 m 412 842 q 302 881 343 842 q 261 988 261 920 q 302 1094 261 1055 q 412 1134 343 1134 q 524 1093 480 1134 q 568 989 568 1053 q 524 882 568 922 q 412 842 481 842 m 414 1064 q 357 1044 379 1064 q 335 988 335 1024 q 414 911 335 911 q 471 931 449 911 q 493 988 493 951 q 471 1044 493 1024 q 414 1064 449 1064 "},"Ō":{"x_min":57,"x_max":778,"ha":834,"o":"m 417 -14 q 57 498 57 -14 q 419 1007 57 1007 q 685 874 592 1007 q 778 496 778 741 q 684 118 778 251 q 417 -14 590 -14 m 417 97 q 589 195 535 97 q 644 497 644 293 q 589 799 644 702 q 419 895 533 895 q 190 497 190 895 q 417 97 190 97 m 224 1172 l 615 1172 l 615 1071 l 224 1071 l 224 1172 "},"а":{"x_min":92,"x_max":696,"ha":834,"o":"m 606 0 l 580 99 l 575 99 q 468 10 523 35 q 327 -14 413 -14 q 154 44 217 -14 q 92 207 92 102 q 436 442 92 431 l 573 447 l 573 494 q 409 655 573 655 q 187 599 309 655 l 144 692 q 404 758 277 758 q 627 699 558 758 q 696 509 696 640 l 696 0 l 606 0 m 572 362 l 462 357 q 274 315 330 352 q 219 204 219 279 q 354 82 219 82 q 513 138 454 82 q 572 294 572 194 l 572 362 "},"Ğ":{"x_min":79,"x_max":742,"ha":834,"o":"m 455 524 l 742 524 l 742 36 q 456 -14 609 -14 q 179 121 279 -14 q 79 497 79 256 q 188 870 79 735 q 491 1006 298 1006 q 726 947 621 1006 l 677 837 q 487 894 578 894 q 285 789 357 894 q 212 496 212 683 q 479 97 212 97 q 615 116 544 97 l 615 412 l 455 412 l 455 524 m 687 1259 q 626 1121 680 1172 q 480 1071 572 1071 q 279 1259 290 1071 l 353 1259 q 385 1189 358 1206 q 482 1172 412 1172 q 612 1259 605 1172 l 687 1259 "},"v":{"x_min":56,"x_max":777,"ha":834,"o":"m 338 0 l 56 745 l 183 745 l 346 302 q 414 82 403 145 l 418 82 q 486 302 422 111 l 648 745 l 777 745 l 494 0 l 338 0 "},"Ї":{"x_min":152.921875,"x_max":678.5625,"ha":834,"o":"m 678 0 l 152 0 l 152 83 l 353 96 l 353 895 l 152 908 l 152 992 l 678 992 l 678 908 l 479 895 l 479 96 l 678 83 l 678 0 m 290 1244 q 355 1174 355 1244 q 290 1105 355 1105 q 225 1174 225 1105 q 290 1244 225 1244 m 544 1244 q 610 1174 610 1244 q 544 1105 610 1105 q 479 1174 479 1105 q 544 1244 479 1244 "},"û":{"x_min":109,"x_max":725,"ha":834,"o":"m 625 0 l 607 99 l 600 99 q 373 -14 529 -14 q 109 258 109 -14 l 109 745 l 232 745 l 232 264 q 392 88 232 88 q 551 151 501 88 q 601 357 601 214 l 601 745 l 725 745 l 725 0 l 625 0 m 648 842 l 565 842 q 422 967 508 879 q 279 842 332 875 l 198 842 l 198 860 q 238 905 214 879 q 357 1064 332 1010 l 488 1064 q 607 905 513 1010 l 648 860 l 648 842 "},"Ź":{"x_min":69,"x_max":763,"ha":834,"o":"m 763 0 l 69 0 l 69 97 l 607 880 l 83 880 l 83 992 l 749 992 l 749 895 l 210 111 l 763 111 l 763 0 m 322 1089 q 440 1293 386 1179 l 589 1293 l 589 1278 q 404 1071 512 1161 l 322 1071 l 322 1089 "},"ˉ":{"x_min":221,"x_max":612,"ha":834,"o":"m 221 943 l 612 943 l 612 842 l 221 842 l 221 943 "},"Ĺ":{"x_min":158,"x_max":716,"ha":834,"o":"m 158 0 l 158 992 l 284 992 l 284 111 l 716 111 l 716 0 l 158 0 m 179 1089 q 297 1293 243 1179 l 446 1293 l 446 1278 q 261 1071 369 1161 l 179 1071 l 179 1089 "},"₤":{"x_min":81,"x_max":753,"ha":834,"o":"m 721 949 l 676 852 q 492 898 581 898 q 342 733 342 898 l 342 604 l 596 604 l 596 507 l 342 507 l 342 407 l 596 407 l 596 311 l 342 311 l 342 298 q 245 112 342 165 l 753 112 l 753 0 l 81 0 l 81 104 q 217 296 217 137 l 217 311 l 82 311 l 82 407 l 217 407 l 217 507 l 82 507 l 82 604 l 217 604 l 217 753 q 290 935 217 867 q 486 1004 364 1004 q 721 949 616 1004 "},"Č":{"x_min":87,"x_max":801,"ha":834,"o":"m 763 136 l 763 26 q 519 -14 663 -14 q 198 119 309 -14 q 87 497 87 252 q 208 868 87 731 q 540 1006 330 1006 q 801 947 690 1006 l 747 841 q 540 894 643 894 q 307 787 394 894 q 220 496 220 679 q 302 199 220 301 q 540 97 383 97 q 763 136 629 97 m 747 1274 q 706 1229 730 1255 q 587 1071 611 1122 l 456 1071 q 337 1229 432 1122 l 297 1274 l 297 1293 l 378 1293 q 521 1166 434 1256 q 664 1293 604 1253 l 747 1293 l 747 1274 "},"x":{"x_min":65,"x_max":767,"ha":834,"o":"m 346 382 l 79 745 l 219 745 l 416 466 l 614 745 l 754 745 l 486 382 l 767 0 l 627 0 l 416 295 l 205 0 l 65 0 l 346 382 "},"è":{"x_min":90,"x_max":744,"ha":834,"o":"m 744 346 l 217 346 q 451 93 222 93 q 703 145 584 93 l 703 36 q 456 -14 590 -14 q 189 87 289 -14 q 90 366 90 188 q 182 652 90 547 q 428 758 274 758 q 658 666 572 758 q 744 423 744 575 l 744 346 m 220 449 l 616 449 q 428 655 616 655 q 220 449 238 655 m 521 842 l 438 842 q 254 1049 326 938 l 254 1064 l 402 1064 q 521 860 461 943 l 521 842 "},"Ń":{"x_min":92,"x_max":741,"ha":834,"o":"m 741 0 l 596 0 l 201 821 l 196 821 q 208 538 208 633 l 208 0 l 92 0 l 92 992 l 236 992 l 629 174 l 633 174 q 624 449 624 380 l 624 992 l 741 992 l 741 0 m 350 1089 q 468 1293 414 1179 l 617 1293 l 617 1278 q 432 1071 540 1161 l 350 1071 l 350 1089 "},"ḿ":{"x_min":62,"x_max":773,"ha":834,"o":"m 649 0 l 649 479 q 633 616 649 578 q 579 655 617 655 q 503 599 527 655 q 479 410 479 543 l 479 0 l 356 0 l 356 479 q 280 655 356 655 q 207 601 229 655 q 185 385 185 547 l 185 0 l 62 0 l 62 745 l 159 745 l 180 644 l 186 644 q 320 758 231 758 q 461 634 428 758 l 465 634 q 611 758 516 758 q 734 695 696 758 q 773 486 773 632 l 773 0 l 649 0 m 370 860 q 488 1064 434 950 l 637 1064 l 637 1049 q 452 842 560 932 l 370 842 l 370 860 "},"μ":{"x_min":109,"x_max":725,"ha":834,"o":"m 232 264 q 393 88 232 88 q 551 151 502 88 q 601 357 601 214 l 601 745 l 725 745 l 725 0 l 625 0 l 607 99 l 600 99 q 396 -14 534 -14 q 228 45 279 -14 q 232 -117 232 -58 l 232 -334 l 109 -334 l 109 745 l 232 745 l 232 264 "},".":{"x_min":314,"x_max":520,"ha":834,"o":"m 416 204 q 520 91 520 204 q 416 -21 520 -21 q 314 91 314 -21 q 416 204 314 204 "},"‘":{"x_min":303,"x_max":530,"ha":834,"o":"m 313 652 l 303 666 q 423 992 339 806 l 530 992 q 463 652 488 818 l 313 652 "},"π":{"x_min":9.4375,"x_max":823.421875,"ha":834,"o":"m 803 101 l 803 3 q 710 -14 767 -14 q 557 164 557 -14 l 557 642 l 283 642 l 283 0 l 160 0 l 160 642 l 9 642 l 9 691 l 103 745 l 823 745 l 823 642 l 681 642 l 681 173 q 742 88 681 88 q 803 101 773 88 "},"l":{"x_min":127.6875,"x_max":723.171875,"ha":834,"o":"m 361 958 l 179 972 l 179 1055 l 484 1055 l 484 96 l 723 83 l 723 0 l 127 0 l 127 83 l 361 96 l 361 958 "},"Ъ":{"x_min":18,"x_max":774,"ha":834,"o":"m 220 0 l 220 880 l 18 880 l 18 992 l 346 992 l 346 574 l 392 574 q 675 500 576 574 q 774 290 774 426 q 679 76 774 153 q 410 0 585 0 l 220 0 m 346 107 l 412 107 q 640 290 640 107 q 582 421 640 379 q 392 462 524 462 l 346 462 l 346 107 "}," ":{"x_min":0,"x_max":0,"ha":834},"Ś":{"x_min":96,"x_max":738,"ha":834,"o":"m 96 32 l 96 152 q 375 93 238 93 q 611 258 611 93 q 564 366 611 328 q 371 456 516 404 q 170 575 231 506 q 109 754 109 644 q 196 939 109 872 q 435 1006 283 1006 q 718 953 591 1006 l 674 841 q 432 894 544 894 q 235 752 235 894 q 279 641 235 683 q 461 551 323 599 q 682 428 626 491 q 738 264 738 364 q 644 60 738 134 q 376 -14 550 -14 q 96 32 197 -14 m 349 1089 q 467 1293 413 1179 l 616 1293 l 616 1278 q 431 1071 539 1161 l 349 1071 l 349 1089 "},"Ü":{"x_min":85,"x_max":749,"ha":834,"o":"m 749 993 l 749 349 q 663 79 749 173 q 412 -14 578 -14 q 85 352 85 -14 l 85 991 l 211 991 l 211 359 q 419 97 211 97 q 622 361 619 97 l 622 993 l 749 993 m 290 1244 q 355 1174 355 1244 q 290 1105 355 1105 q 225 1174 225 1105 q 290 1244 225 1244 m 544 1244 q 610 1174 610 1244 q 544 1105 610 1105 q 479 1174 479 1105 q 544 1244 479 1244 "},"à":{"x_min":92,"x_max":696,"ha":834,"o":"m 606 0 l 580 99 l 575 99 q 468 10 523 35 q 327 -14 413 -14 q 154 44 217 -14 q 92 207 92 102 q 436 442 92 431 l 573 447 l 573 494 q 409 655 573 655 q 187 599 309 655 l 144 692 q 404 758 277 758 q 627 699 558 758 q 696 509 696 640 l 696 0 l 606 0 m 572 362 l 462 357 q 274 315 330 352 q 219 204 219 279 q 354 82 219 82 q 513 138 454 82 q 572 294 572 194 l 572 362 m 493 842 l 410 842 q 226 1049 298 938 l 226 1064 l 374 1064 q 493 860 433 943 l 493 842 "},"η":{"x_min":109,"x_max":725,"ha":834,"o":"m 601 -334 l 601 479 q 440 655 601 655 q 232 385 232 655 l 232 0 l 109 0 l 109 745 l 208 745 l 227 644 l 233 644 q 461 758 302 758 q 725 486 725 758 l 725 -334 l 601 -334 "},"ó":{"x_min":78,"x_max":755,"ha":834,"o":"m 414 -14 q 172 91 267 -14 q 78 373 78 196 q 170 654 78 551 q 418 758 262 758 q 660 652 566 758 q 755 373 755 547 q 661 89 755 193 q 414 -14 568 -14 m 416 88 q 627 373 627 88 q 415 655 627 655 q 205 373 205 655 q 416 88 205 88 m 338 860 q 456 1064 402 950 l 605 1064 l 605 1049 q 420 842 528 932 l 338 842 l 338 860 "},"¦":{"x_min":366,"x_max":467.734375,"ha":834,"o":"m 366 1055 l 467 1055 l 467 526 l 366 526 l 366 1055 m 366 196 l 467 196 l 467 -334 l 366 -334 l 366 196 "},"Ő":{"x_min":57,"x_max":778,"ha":834,"o":"m 417 -14 q 57 498 57 -14 q 419 1007 57 1007 q 685 874 592 1007 q 778 496 778 741 q 684 118 778 251 q 417 -14 590 -14 m 417 97 q 589 195 535 97 q 644 497 644 293 q 589 799 644 702 q 419 895 533 895 q 190 497 190 895 q 417 97 190 97 m 222 1089 q 325 1293 277 1179 l 474 1293 l 474 1278 q 289 1071 398 1161 l 222 1071 l 222 1089 m 467 1089 q 571 1293 519 1169 l 720 1293 l 720 1278 q 535 1071 644 1161 l 467 1071 l 467 1089 "},"Ž":{"x_min":69,"x_max":763,"ha":834,"o":"m 763 0 l 69 0 l 69 97 l 607 880 l 83 880 l 83 992 l 749 992 l 749 895 l 210 111 l 763 111 l 763 0 m 641 1274 q 600 1229 624 1255 q 481 1071 505 1122 l 350 1071 q 231 1229 326 1122 l 191 1274 l 191 1293 l 272 1293 q 415 1166 328 1256 q 558 1293 498 1253 l 641 1293 l 641 1274 "},"е":{"x_min":90,"x_max":744,"ha":834,"o":"m 744 346 l 217 346 q 451 93 222 93 q 703 145 584 93 l 703 36 q 456 -14 590 -14 q 189 87 289 -14 q 90 366 90 188 q 182 652 90 547 q 428 758 274 758 q 658 666 572 758 q 744 423 744 575 l 744 346 m 220 449 l 616 449 q 428 655 616 655 q 220 449 238 655 "},"Î":{"x_min":152.921875,"x_max":678.5625,"ha":834,"o":"m 678 0 l 152 0 l 152 83 l 353 96 l 353 895 l 152 908 l 152 992 l 678 992 l 678 908 l 479 895 l 479 96 l 678 83 l 678 0 m 642 1071 l 559 1071 q 416 1196 502 1108 q 273 1071 326 1104 l 192 1071 l 192 1089 q 232 1134 208 1108 q 351 1293 326 1239 l 482 1293 q 601 1134 507 1239 l 642 1089 l 642 1071 "},"e":{"x_min":90,"x_max":744,"ha":834,"o":"m 744 346 l 217 346 q 451 93 222 93 q 703 145 584 93 l 703 36 q 456 -14 590 -14 q 189 87 289 -14 q 90 366 90 188 q 182 652 90 547 q 428 758 274 758 q 658 666 572 758 q 744 423 744 575 l 744 346 m 220 449 l 616 449 q 428 655 616 655 q 220 449 238 655 "},"ό":{"x_min":78,"x_max":755,"ha":834,"o":"m 414 -14 q 172 91 267 -14 q 78 373 78 196 q 170 654 78 551 q 418 758 262 758 q 660 652 566 758 q 755 373 755 547 q 661 89 755 193 q 414 -14 568 -14 m 416 88 q 627 373 627 88 q 415 655 627 655 q 205 373 205 655 q 416 88 205 88 m 375 860 l 397 932 q 426 1064 419 1009 l 557 1064 l 557 1049 q 523 968 557 1038 q 448 842 490 898 l 375 842 l 375 860 "},"Ĕ":{"x_min":147,"x_max":719,"ha":834,"o":"m 719 0 l 147 0 l 147 992 l 719 992 l 719 880 l 273 880 l 273 574 l 693 574 l 693 462 l 273 462 l 273 111 l 719 111 l 719 0 m 641 1259 q 580 1121 634 1172 q 434 1071 526 1071 q 233 1259 244 1071 l 307 1259 q 339 1189 312 1206 q 436 1172 366 1172 q 566 1259 559 1172 l 641 1259 "},"ļ":{"x_min":127.6875,"x_max":723.171875,"ha":834,"o":"m 361 958 l 179 972 l 179 1055 l 484 1055 l 484 96 l 723 83 l 723 0 l 127 0 l 127 83 l 361 96 l 361 958 m 313 -288 q 370 -85 355 -193 l 491 -85 l 491 -98 q 458 -182 491 -113 q 380 -307 425 -251 l 313 -307 l 313 -288 "}," ":{"x_min":0,"x_max":0,"ha":834},"Ѓ":{"x_min":158,"x_max":719,"ha":834,"o":"m 719 992 l 719 880 l 284 880 l 284 0 l 158 0 l 158 992 l 719 992 m 345 1089 q 463 1293 409 1179 l 612 1293 l 612 1278 q 427 1071 535 1161 l 345 1071 l 345 1089 "},"ò":{"x_min":78,"x_max":755,"ha":834,"o":"m 414 -14 q 172 91 267 -14 q 78 373 78 196 q 170 654 78 551 q 418 758 262 758 q 660 652 566 758 q 755 373 755 547 q 661 89 755 193 q 414 -14 568 -14 m 416 88 q 627 373 627 88 q 415 655 627 655 q 205 373 205 655 q 416 88 205 88 m 524 842 l 441 842 q 257 1049 329 938 l 257 1064 l 405 1064 q 524 860 464 943 l 524 842 "},"ﬄ":{"x_min":45.1875,"x_max":723.234375,"ha":834,"o":"m 570 660 l 474 660 l 474 0 l 364 0 l 364 660 l 224 660 l 224 0 l 113 0 l 113 660 l 45 660 l 45 703 l 113 745 l 113 800 q 126 920 113 872 q 166 996 140 968 q 230 1036 192 1025 q 317 1048 268 1048 q 380 1041 350 1048 q 433 1025 410 1033 q 493 1053 458 1044 q 570 1063 528 1063 q 634 1055 603 1063 l 723 1055 l 723 0 l 612 0 l 612 961 q 592 965 602 963 q 573 966 582 966 q 529 958 547 966 q 498 933 510 951 q 480 887 486 916 q 474 814 474 857 l 474 745 l 570 745 l 570 660 m 224 745 l 364 745 l 364 813 q 380 943 364 890 q 351 949 366 947 q 320 952 335 952 q 278 945 296 952 q 248 920 260 937 q 230 873 236 902 q 224 801 224 844 l 224 745 "},"^":{"x_min":75,"x_max":759,"ha":834,"o":"m 75 372 l 363 999 l 432 999 l 759 372 l 649 372 l 399 870 l 182 372 l 75 372 "},"ⁿ":{"x_min":215,"x_max":618,"ha":834,"o":"m 516 541 l 516 820 q 431 921 516 921 q 340 885 364 921 q 316 769 316 849 l 316 541 l 215 541 l 215 992 l 300 992 l 312 920 l 318 920 q 457 1003 364 1003 q 575 958 532 1003 q 618 833 618 914 l 618 541 l 516 541 "},"к":{"x_min":146,"x_max":797,"ha":834,"o":"m 620 745 l 771 745 l 413 387 l 797 0 l 639 0 l 269 377 l 269 0 l 146 0 l 146 745 l 269 745 l 269 383 l 620 745 "},"￼":{"x_min":37,"x_max":796,"ha":834,"o":"m 456 734 q 447 668 456 697 q 421 616 439 638 q 377 582 403 594 q 314 571 350 571 q 250 582 277 571 q 206 616 223 594 q 180 668 188 638 q 172 734 172 697 q 180 802 172 772 q 206 853 188 832 q 250 887 223 875 q 314 899 277 899 q 377 887 350 899 q 421 853 403 875 q 447 802 439 832 q 456 734 456 772 m 363 539 l 456 539 q 545 521 515 539 q 575 458 575 503 q 562 413 575 431 q 526 390 550 395 l 526 387 q 549 380 538 385 q 567 367 559 375 q 580 346 575 359 q 585 314 585 333 q 555 245 585 269 q 475 221 525 221 l 363 221 l 363 539 m 514 185 l 694 185 l 694 132 l 645 132 l 645 -31 q 615 -111 645 -85 q 539 -137 586 -137 q 503 -135 518 -137 q 481 -131 489 -133 l 481 -75 q 502 -78 489 -77 q 531 -80 515 -80 q 564 -70 551 -80 q 578 -32 578 -60 l 578 132 l 514 132 l 514 185 m 239 734 q 257 656 239 684 q 314 627 275 627 q 370 656 352 627 q 387 734 387 684 q 370 813 387 785 q 314 842 352 842 q 257 813 275 842 q 239 734 239 785 m 37 823 l 37 1030 l 242 1030 l 242 954 l 112 954 l 112 823 l 37 823 m 37 -260 l 37 -54 l 112 -54 l 112 -186 l 242 -186 l 242 -260 l 37 -260 m 589 954 l 589 1030 l 796 1030 l 796 823 l 722 823 l 722 954 l 589 954 m 589 -260 l 589 -186 l 722 -186 l 722 -54 l 796 -54 l 796 -260 l 589 -260 m 112 291 l 37 291 l 37 476 l 112 476 l 112 291 m 324 954 l 324 1030 l 508 1030 l 508 954 l 324 954 m 112 26 l 37 26 l 37 210 l 112 210 l 112 26 m 112 558 l 37 558 l 37 742 l 112 742 l 112 558 m 796 291 l 722 291 l 722 476 l 796 476 l 796 291 m 796 26 l 722 26 l 722 210 l 796 210 l 796 26 m 796 558 l 722 558 l 722 742 l 796 742 l 796 558 m 324 -260 l 324 -186 l 508 -186 l 508 -260 l 324 -260 m 429 359 l 429 276 l 469 276 q 505 288 495 276 q 515 320 515 299 q 505 348 515 337 q 466 359 495 359 l 429 359 m 429 414 l 464 414 q 499 423 489 414 q 509 449 509 432 q 497 475 509 467 q 461 483 486 483 l 429 483 l 429 414 "},"ū":{"x_min":109,"x_max":725,"ha":834,"o":"m 625 0 l 607 99 l 600 99 q 373 -14 529 -14 q 109 258 109 -14 l 109 745 l 232 745 l 232 264 q 392 88 232 88 q 551 151 501 88 q 601 357 601 214 l 601 745 l 725 745 l 725 0 l 625 0 m 222 943 l 613 943 l 613 842 l 222 842 l 222 943 "},"ˆ":{"x_min":192,"x_max":642,"ha":834,"o":"m 642 842 l 559 842 q 416 967 502 879 q 273 842 326 875 l 192 842 l 192 860 q 232 905 208 879 q 351 1064 326 1010 l 482 1064 q 601 905 507 1010 l 642 860 l 642 842 "},"Ẅ":{"x_min":1,"x_max":833,"ha":834,"o":"m 358 684 l 478 684 l 577 330 q 626 122 618 181 q 670 542 627 158 l 717 992 l 833 992 l 706 0 l 577 0 l 462 393 q 418 584 435 487 q 373 392 396 467 l 267 0 l 139 0 l 1 992 l 116 992 l 176 542 q 203 285 191 422 q 215 122 215 148 q 262 333 231 224 l 358 684 m 292 1244 q 357 1174 357 1244 q 292 1105 357 1105 q 227 1174 227 1105 q 292 1244 227 1244 m 546 1244 q 612 1174 612 1244 q 546 1105 612 1105 q 481 1174 481 1105 q 546 1244 481 1244 "},"č":{"x_min":117,"x_max":720,"ha":834,"o":"m 720 717 l 677 610 q 496 650 576 650 q 244 369 244 650 q 489 93 244 93 q 707 135 595 93 l 707 27 q 483 -14 616 -14 q 213 84 309 -14 q 117 367 117 183 q 215 658 117 558 q 492 758 313 758 q 720 717 612 758 m 705 1045 q 664 1000 688 1026 q 545 842 569 893 l 414 842 q 295 1000 390 893 l 255 1045 l 255 1064 l 336 1064 q 479 937 392 1027 q 622 1064 562 1024 l 705 1064 l 705 1045 "},"’":{"x_min":303,"x_max":530,"ha":834,"o":"m 520 992 l 530 977 q 410 652 492 832 l 303 652 q 369 992 345 832 l 520 992 "},"Ν":{"x_min":92,"x_max":741,"ha":834,"o":"m 741 0 l 596 0 l 201 821 l 196 821 q 208 538 208 633 l 208 0 l 92 0 l 92 992 l 236 992 l 629 174 l 633 174 q 624 449 624 380 l 624 992 l 741 992 l 741 0 "},"-":{"x_min":193,"x_max":641,"ha":834,"o":"m 193 315 l 193 429 l 641 429 l 641 315 l 193 315 "},"Q":{"x_min":57,"x_max":778,"ha":834,"o":"m 584 26 q 774 -184 642 -95 l 691 -281 q 469 -9 531 -165 q 417 -14 444 -14 q 57 498 57 -14 q 419 1007 57 1007 q 685 874 592 1007 q 778 496 778 741 q 584 26 778 139 m 417 97 q 589 195 535 97 q 644 497 644 293 q 589 799 644 702 q 419 895 533 895 q 190 497 190 895 q 417 97 190 97 "},"ј":{"x_min":92,"x_max":580,"ha":834,"o":"m 504 1051 q 577 973 577 1051 q 504 896 577 896 q 432 973 432 896 q 504 1051 432 1051 m 92 -310 l 92 -205 q 288 -231 182 -231 q 412 -192 367 -231 q 456 -85 456 -154 l 456 648 l 171 662 l 171 745 l 580 745 l 580 -79 q 503 -267 580 -201 q 286 -334 426 -334 q 92 -310 175 -334 "},"ě":{"x_min":90,"x_max":744,"ha":834,"o":"m 744 346 l 217 346 q 451 93 222 93 q 703 145 584 93 l 703 36 q 456 -14 590 -14 q 189 87 289 -14 q 90 366 90 188 q 182 652 90 547 q 428 758 274 758 q 658 666 572 758 q 744 423 744 575 l 744 346 m 220 449 l 616 449 q 428 655 616 655 q 220 449 238 655 m 659 1045 q 618 1000 642 1026 q 499 842 523 893 l 368 842 q 249 1000 344 893 l 209 1045 l 209 1064 l 290 1064 q 433 937 346 1027 q 576 1064 516 1024 l 659 1064 l 659 1045 "},"œ":{"x_min":39,"x_max":797,"ha":834,"o":"m 445 135 q 263 -14 385 -14 q 101 90 163 -14 q 39 373 39 194 q 99 656 39 555 q 264 758 159 758 q 442 610 381 758 q 605 758 499 758 q 745 667 693 758 q 797 423 797 576 l 797 346 l 506 346 q 631 93 508 93 q 765 145 702 93 l 765 35 q 620 -14 702 -14 q 513 26 561 -14 q 445 135 465 66 m 273 88 q 383 366 383 88 q 272 655 383 655 q 187 585 213 655 q 162 373 162 515 q 188 159 162 230 q 273 88 213 88 m 676 449 q 596 655 676 655 q 507 449 515 655 l 676 449 "},"#":{"x_min":31,"x_max":803,"ha":834,"o":"m 635 606 l 592 383 l 754 383 l 754 290 l 574 290 l 519 0 l 418 0 l 475 290 l 276 290 l 219 0 l 125 0 l 177 290 l 31 290 l 31 383 l 195 383 l 239 606 l 83 606 l 83 699 l 256 699 l 311 992 l 413 992 l 357 699 l 557 699 l 615 992 l 710 992 l 653 699 l 803 699 l 803 606 l 635 606 m 294 383 l 494 383 l 538 606 l 339 606 l 294 383 "},"Џ":{"x_min":92,"x_max":742,"ha":834,"o":"m 742 0 l 482 0 l 482 -261 l 356 -261 l 356 0 l 92 0 l 92 992 l 218 992 l 218 111 l 615 111 l 615 992 l 742 992 l 742 0 "},"Å":{"x_min":22,"x_max":812,"ha":834,"o":"m 681 0 l 583 307 l 250 307 l 150 0 l 22 0 l 350 996 l 482 996 l 812 0 l 681 0 m 547 419 l 457 706 q 415 860 431 791 q 384 736 401 793 l 286 419 l 547 419 m 414 927 q 304 966 345 927 q 263 1073 263 1005 q 304 1179 263 1140 q 414 1219 345 1219 q 526 1178 482 1219 q 570 1074 570 1138 q 526 967 570 1007 q 414 927 483 927 m 416 1149 q 359 1129 381 1149 q 337 1073 337 1109 q 416 996 337 996 q 473 1016 451 996 q 495 1073 495 1036 q 473 1129 495 1109 q 416 1149 451 1149 "},"ș":{"x_min":138,"x_max":696,"ha":834,"o":"m 138 32 l 138 145 q 388 88 268 88 q 575 196 575 88 q 542 264 575 235 q 388 336 508 292 q 190 444 231 395 q 149 560 149 493 q 224 705 149 652 q 433 758 300 758 q 684 707 568 758 l 643 606 q 428 655 520 655 q 269 565 269 655 q 303 499 269 523 q 460 430 337 474 q 649 327 602 378 q 696 203 696 277 q 616 44 696 102 q 392 -14 537 -14 q 138 32 224 -14 m 309 -288 q 366 -85 351 -193 l 487 -85 l 487 -98 q 454 -182 487 -113 q 376 -307 421 -251 l 309 -307 l 309 -288 "},"¸":{"x_min":291,"x_max":544,"ha":834,"o":"m 291 -327 l 291 -254 q 344 -258 313 -258 q 446 -196 446 -258 q 330 -119 446 -146 l 392 0 l 472 0 l 434 -78 q 544 -194 544 -103 q 346 -334 544 -334 q 291 -327 323 -334 "},"=":{"x_min":103,"x_max":730,"ha":834,"o":"m 103 577 l 103 679 l 730 679 l 730 577 l 103 577 m 103 300 l 103 401 l 730 401 l 730 300 l 103 300 "},"ρ":{"x_min":107,"x_max":735,"ha":834,"o":"m 230 47 l 226 47 q 230 -136 230 -70 l 230 -334 l 107 -334 l 107 373 q 192 654 107 551 q 426 758 278 758 q 650 653 566 758 q 735 373 735 549 q 651 88 735 190 q 421 -14 567 -14 q 230 47 307 -14 m 230 156 q 422 88 306 88 q 564 159 520 88 q 607 373 607 231 q 563 585 607 515 q 421 655 519 655 q 230 386 230 655 l 230 156 "},"Ћ":{"x_min":16,"x_max":791,"ha":834,"o":"m 345 609 l 524 609 q 721 543 651 609 q 791 357 791 477 l 791 0 l 664 0 l 664 340 q 510 497 664 497 l 345 497 l 345 0 l 219 0 l 219 880 l 16 880 l 16 992 l 587 992 l 587 880 l 345 880 l 345 609 "},"ú":{"x_min":109,"x_max":725,"ha":834,"o":"m 625 0 l 607 99 l 600 99 q 373 -14 529 -14 q 109 258 109 -14 l 109 745 l 232 745 l 232 264 q 392 88 232 88 q 551 151 501 88 q 601 357 601 214 l 601 745 l 725 745 l 725 0 l 625 0 m 339 860 q 457 1064 403 950 l 606 1064 l 606 1049 q 421 842 529 932 l 339 842 l 339 860 "},"˚":{"x_min":263,"x_max":570,"ha":834,"o":"m 414 842 q 304 881 345 842 q 263 988 263 920 q 304 1094 263 1055 q 414 1134 345 1134 q 526 1093 482 1134 q 570 989 570 1053 q 526 882 570 922 q 414 842 483 842 m 416 1064 q 359 1044 381 1064 q 337 988 337 1024 q 416 911 337 911 q 473 931 451 911 q 495 988 495 951 q 473 1044 495 1024 q 416 1064 451 1064 "},"д":{"x_min":22,"x_max":765,"ha":834,"o":"m 765 -258 l 644 -258 l 644 0 l 145 0 l 145 -258 l 22 -258 l 22 102 l 80 102 q 261 745 258 367 l 663 745 l 663 102 l 765 102 l 765 -258 m 539 102 l 539 648 l 369 648 q 210 102 345 321 l 539 102 "},"¯":{"x_min":-14,"x_max":847,"ha":834,"o":"m 847 1055 l -14 1055 l -14 1149 l 847 1149 l 847 1055 "},"u":{"x_min":109,"x_max":725,"ha":834,"o":"m 625 0 l 607 99 l 600 99 q 373 -14 529 -14 q 109 258 109 -14 l 109 745 l 232 745 l 232 264 q 392 88 232 88 q 551 151 501 88 q 601 357 601 214 l 601 745 l 725 745 l 725 0 l 625 0 "},"З":{"x_min":94,"x_max":727,"ha":834,"o":"m 476 521 l 476 517 q 662 440 597 501 q 727 281 727 378 q 630 64 727 143 q 356 -14 534 -14 q 94 39 192 -14 l 94 154 q 353 93 218 93 q 593 281 593 93 q 326 457 593 457 l 198 457 l 198 565 l 317 565 q 507 614 439 565 q 575 747 575 664 q 528 857 575 816 q 400 898 480 898 q 161 819 274 898 l 98 904 q 407 1006 229 1006 q 629 938 549 1006 q 709 759 709 871 q 648 602 709 666 q 476 521 587 539 "},"Α":{"x_min":22,"x_max":812,"ha":834,"o":"m 681 0 l 583 307 l 250 307 l 150 0 l 22 0 l 350 996 l 482 996 l 812 0 l 681 0 m 547 419 l 457 706 q 415 860 431 791 q 384 736 401 793 l 286 419 l 547 419 "},"⅝":{"x_min":16,"x_max":832,"ha":834,"o":"m 16 478 l 16 566 q 149 524 81 524 q 253 624 253 524 q 146 723 253 723 q 66 708 113 723 l 27 735 l 48 992 l 317 992 l 317 914 l 121 914 l 110 787 q 175 792 134 792 q 305 747 255 792 q 355 629 355 703 q 304 494 355 542 q 154 446 253 446 q 16 478 70 446 m 705 992 l 210 0 l 103 0 l 597 992 l 705 992 m 720 287 q 832 147 832 230 q 780 35 832 77 q 644 -7 728 -7 q 502 33 552 -7 q 453 143 453 73 q 546 281 453 231 q 470 412 470 335 q 518 511 470 474 q 643 549 567 549 q 766 512 718 549 q 814 412 814 475 q 720 287 814 334 m 645 321 q 712 413 712 355 q 641 480 712 480 q 571 413 571 480 q 645 321 571 357 m 630 247 q 554 142 554 203 q 641 61 554 61 q 730 142 730 61 q 639 243 730 203 l 630 247 "},"é":{"x_min":90,"x_max":744,"ha":834,"o":"m 744 346 l 217 346 q 451 93 222 93 q 703 145 584 93 l 703 36 q 456 -14 590 -14 q 189 87 289 -14 q 90 366 90 188 q 182 652 90 547 q 428 758 274 758 q 658 666 572 758 q 744 423 744 575 l 744 346 m 220 449 l 616 449 q 428 655 616 655 q 220 449 238 655 m 339 860 q 457 1064 403 950 l 606 1064 l 606 1049 q 421 842 529 932 l 339 842 l 339 860 "},"Ş":{"x_min":96,"x_max":738,"ha":834,"o":"m 96 32 l 96 152 q 375 93 238 93 q 611 258 611 93 q 564 366 611 328 q 371 456 516 404 q 170 575 231 506 q 109 754 109 644 q 196 939 109 872 q 435 1006 283 1006 q 718 953 591 1006 l 674 841 q 432 894 544 894 q 235 752 235 894 q 279 641 235 683 q 461 551 323 599 q 682 428 626 491 q 738 264 738 364 q 644 60 738 134 q 376 -14 550 -14 q 96 32 197 -14 m 277 -327 l 277 -254 q 330 -258 299 -258 q 432 -196 432 -258 q 316 -119 432 -146 l 378 0 l 458 0 l 420 -78 q 530 -194 530 -103 q 332 -334 530 -334 q 277 -327 309 -334 "},"B":{"x_min":92,"x_max":772,"ha":834,"o":"m 92 992 l 390 992 q 660 932 576 992 q 744 740 744 873 q 690 596 744 653 q 546 526 637 538 l 546 519 q 772 287 772 482 q 685 76 772 153 q 449 0 598 0 l 92 0 l 92 992 m 218 572 l 409 572 q 562 609 514 572 q 610 732 610 646 q 558 848 610 813 q 395 884 507 884 l 218 884 l 218 572 m 218 464 l 218 107 l 426 107 q 638 292 638 107 q 418 464 638 464 l 218 464 "},"…":{"x_min":53,"x_max":780.265625,"ha":834,"o":"m 139 168 q 225 74 225 168 q 139 -20 225 -20 q 53 74 53 -20 q 139 168 53 168 m 416 168 q 502 74 502 168 q 416 -20 502 -20 q 330 74 330 -20 q 416 168 330 168 m 694 168 q 780 74 780 168 q 694 -20 780 -20 q 608 74 608 -20 q 694 168 608 168 "},"H":{"x_min":92,"x_max":742,"ha":834,"o":"m 742 0 l 615 0 l 615 462 l 218 462 l 218 0 l 92 0 l 92 992 l 218 992 l 218 574 l 615 574 l 615 992 l 742 992 l 742 0 "},"î":{"x_min":133.6875,"x_max":729.171875,"ha":834,"o":"m 367 648 l 184 662 l 184 745 l 490 745 l 490 96 l 729 83 l 729 0 l 133 0 l 133 83 l 367 96 l 367 648 m 642 842 l 559 842 q 416 967 502 879 q 273 842 326 875 l 192 842 l 192 860 q 232 905 208 879 q 351 1064 326 1010 l 482 1064 q 601 905 507 1010 l 642 860 l 642 842 "},"ν":{"x_min":40.75,"x_max":745,"ha":834,"o":"m 40 745 l 168 745 l 320 347 q 402 104 395 151 l 406 104 q 567 354 513 215 q 621 745 621 493 l 745 745 q 676 331 745 497 q 455 0 608 164 l 328 0 l 40 745 "},"Ό":{"x_min":-89,"x_max":778,"ha":834,"o":"m 417 -14 q 57 498 57 -14 q 419 1007 57 1007 q 685 874 592 1007 q 778 496 778 741 q 684 118 778 251 q 417 -14 590 -14 m 417 97 q 589 195 535 97 q 644 497 644 293 q 589 799 644 702 q 419 895 533 895 q 190 497 190 895 q 417 97 190 97 m -89 789 l -66 861 q -37 993 -44 938 l 93 993 l 93 978 q 59 897 93 967 q -15 771 26 827 l -89 771 l -89 789 "},"−":{"x_min":103,"x_max":730,"ha":834,"o":"m 103 439 l 103 541 l 730 541 l 730 439 l 103 439 "},"⅜":{"x_min":8,"x_max":832,"ha":834,"o":"m 230 738 q 350 611 350 711 q 299 487 350 531 q 153 444 248 444 q 8 477 65 444 l 8 562 q 146 522 83 522 q 248 614 248 522 q 147 699 248 699 l 98 699 l 98 768 l 145 768 q 230 851 230 768 q 164 924 230 924 q 54 880 115 924 l 9 938 q 170 1002 84 1002 q 288 965 244 1002 q 332 865 332 928 q 230 738 332 771 m 705 992 l 210 0 l 103 0 l 597 992 l 705 992 m 720 287 q 832 147 832 230 q 780 35 832 77 q 644 -7 728 -7 q 502 33 552 -7 q 453 143 453 73 q 546 281 453 231 q 470 412 470 335 q 518 511 470 474 q 643 549 567 549 q 766 512 718 549 q 814 412 814 475 q 720 287 814 334 m 645 321 q 712 413 712 355 q 641 480 712 480 q 571 413 571 480 q 645 321 571 357 m 630 247 q 554 142 554 203 q 641 61 554 61 q 730 142 730 61 q 639 243 730 203 l 630 247 "},"ǰ":{"x_min":92,"x_max":637,"ha":834,"o":"m 92 -310 l 92 -205 q 288 -231 182 -231 q 412 -192 367 -231 q 456 -85 456 -154 l 456 648 l 171 662 l 171 745 l 580 745 l 580 -79 q 503 -267 580 -201 q 286 -334 426 -334 q 92 -310 175 -334 m 637 1045 q 596 1000 620 1026 q 477 842 501 893 l 346 842 q 227 1000 322 893 l 187 1045 l 187 1064 l 268 1064 q 411 937 324 1027 q 554 1064 494 1024 l 637 1064 l 637 1045 "},"ā":{"x_min":92,"x_max":696,"ha":834,"o":"m 606 0 l 580 99 l 575 99 q 468 10 523 35 q 327 -14 413 -14 q 154 44 217 -14 q 92 207 92 102 q 436 442 92 431 l 573 447 l 573 494 q 409 655 573 655 q 187 599 309 655 l 144 692 q 404 758 277 758 q 627 699 558 758 q 696 509 696 640 l 696 0 l 606 0 m 572 362 l 462 357 q 274 315 330 352 q 219 204 219 279 q 354 82 219 82 q 513 138 454 82 q 572 294 572 194 l 572 362 m 215 943 l 606 943 l 606 842 l 215 842 l 215 943 "},"ĵ":{"x_min":92,"x_max":656,"ha":834,"o":"m 656 842 l 573 842 q 430 967 516 879 q 287 842 340 875 l 206 842 l 206 860 q 246 905 222 879 q 365 1064 340 1010 l 496 1064 q 615 905 521 1010 l 656 860 l 656 842 m 92 -310 l 92 -205 q 288 -231 182 -231 q 412 -192 367 -231 q 456 -85 456 -154 l 456 648 l 171 662 l 171 745 l 580 745 l 580 -79 q 503 -267 580 -201 q 286 -334 426 -334 q 92 -310 175 -334 "},"Ĩ":{"x_min":152.921875,"x_max":678.5625,"ha":834,"o":"m 678 0 l 152 0 l 152 83 l 353 96 l 353 895 l 152 908 l 152 992 l 678 992 l 678 908 l 479 895 l 479 96 l 678 83 l 678 0 m 243 1070 l 172 1070 q 315 1250 188 1250 q 424 1211 354 1250 q 516 1173 493 1173 q 588 1251 571 1173 l 660 1251 q 517 1072 641 1072 q 410 1110 478 1072 q 315 1148 342 1148 q 243 1070 260 1148 "},"*":{"x_min":90.34375,"x_max":743.46875,"ha":834,"o":"m 485 1055 l 455 788 l 725 863 l 743 733 l 486 714 l 653 493 l 531 428 l 412 670 l 306 428 l 180 493 l 344 714 l 90 733 l 110 863 l 375 788 l 346 1055 l 485 1055 "},"ă":{"x_min":92,"x_max":696,"ha":834,"o":"m 606 0 l 580 99 l 575 99 q 468 10 523 35 q 327 -14 413 -14 q 154 44 217 -14 q 92 207 92 102 q 436 442 92 431 l 573 447 l 573 494 q 409 655 573 655 q 187 599 309 655 l 144 692 q 404 758 277 758 q 627 699 558 758 q 696 509 696 640 l 696 0 l 606 0 m 572 362 l 462 357 q 274 315 330 352 q 219 204 219 279 q 354 82 219 82 q 513 138 454 82 q 572 294 572 194 l 572 362 m 613 1030 q 552 892 606 943 q 406 842 498 842 q 205 1030 216 842 l 279 1030 q 311 960 284 977 q 408 943 338 943 q 538 1030 531 943 l 613 1030 "},"Χ":{"x_min":36,"x_max":797,"ha":834,"o":"m 797 0 l 653 0 l 412 430 l 164 0 l 36 0 l 343 518 l 57 992 l 191 992 l 416 612 l 643 992 l 773 992 l 486 522 l 797 0 "},"†":{"x_min":163.375,"x_max":671.359375,"ha":834,"o":"m 671 670 l 446 691 l 484 0 l 337 0 l 374 691 l 163 670 l 163 793 l 374 772 l 337 1055 l 484 1055 l 446 772 l 671 793 l 671 670 "},"°":{"x_min":203,"x_max":631,"ha":834,"o":"m 416 1006 q 567 942 504 1006 q 631 791 631 879 q 567 641 631 703 q 416 579 504 579 q 265 641 327 579 q 203 791 203 704 q 265 942 203 879 q 416 1006 328 1006 m 416 661 q 500 699 465 661 q 536 790 536 737 q 500 884 536 845 q 416 923 464 923 q 332 884 367 923 q 297 790 297 845 q 332 699 297 737 q 416 661 367 661 "},"Ξ":{"x_min":75,"x_max":757,"ha":834,"o":"m 103 992 l 729 992 l 729 880 l 103 880 l 103 992 m 158 574 l 674 574 l 674 462 l 158 462 l 158 574 m 757 111 l 757 0 l 75 0 l 75 111 l 757 111 "},"Ķ":{"x_min":143,"x_max":813.25,"ha":834,"o":"m 813 0 l 669 0 l 364 473 l 269 396 l 269 0 l 143 0 l 143 992 l 269 992 l 269 496 l 351 609 l 659 992 l 801 992 l 447 559 l 813 0 m 347 -288 q 404 -85 389 -193 l 525 -85 l 525 -98 q 492 -182 525 -113 q 414 -307 459 -251 l 347 -307 l 347 -288 "},"ŵ":{"x_min":-3,"x_max":836,"ha":834,"o":"m 551 0 l 462 404 l 416 628 l 411 628 l 367 401 l 276 0 l 148 0 l -3 745 l 106 745 l 173 376 q 212 109 196 250 l 216 109 q 262 352 237 235 l 352 745 l 483 745 l 569 352 q 614 109 598 220 l 619 109 q 659 376 640 274 l 728 745 l 836 745 l 683 0 l 551 0 m 640 842 l 557 842 q 414 967 500 879 q 271 842 324 875 l 190 842 l 190 860 q 230 905 206 879 q 349 1064 324 1010 l 480 1064 q 599 905 505 1010 l 640 860 l 640 842 "},"΄":{"x_min":326,"x_max":508,"ha":834,"o":"m 326 860 l 348 932 q 377 1064 370 1009 l 508 1064 l 508 1049 q 474 968 508 1038 q 399 842 441 898 l 326 842 l 326 860 "},"ǽ":{"x_min":31,"x_max":805,"ha":834,"o":"m 354 450 l 354 496 q 260 655 354 655 q 117 599 187 655 l 78 692 q 268 758 168 758 q 437 637 398 758 q 598 758 490 758 q 747 665 690 758 q 805 424 805 573 l 805 347 l 476 347 q 520 157 478 219 q 632 96 563 96 q 786 145 705 96 l 786 35 q 624 -14 714 -14 q 412 144 475 -14 q 206 -14 340 -14 q 79 44 127 -14 q 31 208 31 103 q 253 445 31 434 l 354 450 m 479 450 l 684 450 q 657 600 684 545 q 585 655 631 655 q 512 603 541 655 q 479 450 483 550 m 353 363 l 295 358 q 154 207 154 347 q 175 120 154 152 q 231 88 196 88 q 319 143 285 88 q 353 296 353 198 l 353 363 m 361 860 q 479 1064 425 950 l 628 1064 l 628 1049 q 443 842 551 932 l 361 842 l 361 860 "},"Β":{"x_min":92,"x_max":772,"ha":834,"o":"m 92 992 l 390 992 q 660 932 576 992 q 744 740 744 873 q 690 596 744 653 q 546 526 637 538 l 546 519 q 772 287 772 482 q 685 76 772 153 q 449 0 598 0 l 92 0 l 92 992 m 218 572 l 409 572 q 562 609 514 572 q 610 732 610 646 q 558 848 610 813 q 395 884 507 884 l 218 884 l 218 572 m 218 464 l 218 107 l 426 107 q 638 292 638 107 q 418 464 638 464 l 218 464 "},"Ļ":{"x_min":158,"x_max":716,"ha":834,"o":"m 158 0 l 158 992 l 284 992 l 284 111 l 716 111 l 716 0 l 158 0 m 333 -288 q 390 -85 375 -193 l 511 -85 l 511 -98 q 478 -182 511 -113 q 400 -307 445 -251 l 333 -307 l 333 -288 "},"Õ":{"x_min":57,"x_max":778,"ha":834,"o":"m 417 -14 q 57 498 57 -14 q 419 1007 57 1007 q 685 874 592 1007 q 778 496 778 741 q 684 118 778 251 q 417 -14 590 -14 m 417 97 q 589 195 535 97 q 644 497 644 293 q 589 799 644 702 q 419 895 533 895 q 190 497 190 895 q 417 97 190 97 m 249 1070 l 178 1070 q 321 1250 194 1250 q 430 1211 360 1250 q 522 1173 499 1173 q 594 1251 577 1173 l 666 1251 q 523 1072 647 1072 q 416 1110 484 1072 q 321 1148 348 1148 q 249 1070 266 1148 "},"№":{"x_min":17,"x_max":820,"ha":834,"o":"m 441 0 l 322 0 l 101 793 l 94 793 q 107 510 107 621 l 107 0 l 17 0 l 17 992 l 135 992 l 355 202 l 359 202 q 350 476 350 408 l 350 992 l 441 992 l 441 0 m 647 183 q 524 246 570 183 q 479 420 479 310 q 650 656 479 656 q 773 593 727 656 q 820 420 820 531 q 775 244 820 306 q 647 183 730 183 m 649 264 q 711 303 694 264 q 729 421 729 343 q 711 537 729 499 q 649 574 694 574 q 587 536 604 574 q 569 421 569 498 q 587 304 569 344 q 649 264 604 264 m 506 0 l 506 96 l 787 96 l 787 0 l 506 0 "},"χ":{"x_min":29,"x_max":791,"ha":834,"o":"m 432 342 l 644 745 l 765 745 l 480 218 l 607 -94 q 665 -201 638 -171 q 736 -231 693 -231 q 791 -226 766 -231 l 791 -321 q 710 -334 746 -334 q 595 -303 641 -334 q 501 -153 549 -273 l 402 102 l 161 -334 l 29 -334 l 351 229 l 229 530 q 125 644 183 644 q 83 638 106 644 l 83 735 q 170 747 119 747 q 263 710 225 747 q 337 578 300 673 l 432 342 "},"ί":{"x_min":290,"x_max":690,"ha":834,"o":"m 413 745 l 413 220 q 544 88 413 88 q 690 101 621 88 l 690 7 q 536 -14 626 -14 q 290 219 290 -14 l 290 745 l 413 745 m 319 860 l 341 932 q 370 1064 363 1009 l 501 1064 l 501 1049 q 467 968 501 1038 q 392 842 434 898 l 319 842 l 319 860 "},"Ζ":{"x_min":69,"x_max":763,"ha":834,"o":"m 763 0 l 69 0 l 69 97 l 607 880 l 83 880 l 83 992 l 749 992 l 749 895 l 210 111 l 763 111 l 763 0 "},"Ľ":{"x_min":158,"x_max":716,"ha":834,"o":"m 158 0 l 158 992 l 284 992 l 284 111 l 716 111 l 716 0 l 158 0 m 509 787 l 526 860 q 550 992 544 939 l 672 992 l 672 978 q 643 901 672 968 q 573 770 615 834 l 509 770 l 509 787 "},"ť":{"x_min":95,"x_max":706,"ha":834,"o":"m 692 101 l 692 7 q 521 -14 603 -14 q 276 218 276 -14 l 276 648 l 95 648 l 95 715 l 276 749 l 328 943 l 399 943 l 399 745 l 696 745 l 696 648 l 399 648 l 399 219 q 529 88 399 88 q 692 101 592 88 m 543 850 l 560 923 q 584 1055 578 1002 l 706 1055 l 706 1041 q 677 964 706 1031 q 607 833 649 897 l 543 833 l 543 850 "},"o":{"x_min":78,"x_max":755,"ha":834,"o":"m 414 -14 q 172 91 267 -14 q 78 373 78 196 q 170 654 78 551 q 418 758 262 758 q 660 652 566 758 q 755 373 755 547 q 661 89 755 193 q 414 -14 568 -14 m 416 88 q 627 373 627 88 q 415 655 627 655 q 205 373 205 655 q 416 88 205 88 "},"Ѕ":{"x_min":96,"x_max":738,"ha":834,"o":"m 96 32 l 96 152 q 375 93 238 93 q 611 258 611 93 q 564 366 611 328 q 371 456 516 404 q 170 575 231 506 q 109 754 109 644 q 196 939 109 872 q 435 1006 283 1006 q 718 953 591 1006 l 674 841 q 432 894 544 894 q 235 752 235 894 q 279 641 235 683 q 461 551 323 599 q 682 428 626 491 q 738 264 738 364 q 644 60 738 134 q 376 -14 550 -14 q 96 32 197 -14 "},"�":{"x_min":2.796875,"x_max":832.25,"ha":834,"o":"m 416 1055 l 832 419 l 416 -216 l 2 419 l 416 1055 m 453 261 l 453 290 q 455 317 453 305 q 464 340 458 328 q 483 362 471 351 q 514 389 495 374 q 556 431 538 412 q 585 472 574 451 q 603 517 597 493 q 610 572 610 541 q 558 702 610 656 q 415 749 506 749 q 367 744 391 749 q 318 731 342 739 q 273 711 295 722 q 232 687 251 700 l 276 579 q 348 614 314 600 q 413 628 383 628 q 466 610 449 628 q 483 563 483 592 q 480 532 483 546 q 468 506 476 518 q 447 481 460 494 q 415 453 434 469 q 379 416 394 434 q 355 381 365 399 q 342 342 346 362 q 338 298 338 322 l 338 261 l 453 261 m 324 94 q 346 30 324 50 q 402 11 368 11 q 430 15 416 11 q 455 30 444 20 q 472 56 466 40 q 479 94 479 72 q 472 133 479 117 q 455 159 466 149 q 430 173 444 169 q 402 177 416 177 q 346 158 368 177 q 324 94 324 139 "},"d":{"x_min":93,"x_max":727,"ha":834,"o":"m 608 99 l 603 99 q 384 -14 526 -14 q 170 87 248 -14 q 93 370 93 188 q 171 655 93 553 q 384 758 249 758 q 603 649 524 758 l 611 649 q 603 759 603 736 l 603 1055 l 727 1055 l 727 0 l 627 0 l 608 99 m 603 342 l 603 370 q 556 590 603 524 q 405 655 508 655 q 220 369 220 655 q 406 88 220 88 q 555 148 510 88 q 603 342 600 208 "},",":{"x_min":299,"x_max":534,"ha":834,"o":"m 523 178 l 534 161 q 402 -196 495 9 l 299 -196 q 373 178 349 23 l 523 178 "},"\\"":{"x_min":193,"x_max":640.734375,"ha":834,"o":"m 353 992 l 325 634 l 220 634 l 193 992 l 353 992 m 640 992 l 612 634 l 507 634 l 480 992 l 640 992 "},"ľ":{"x_min":127.6875,"x_max":750,"ha":834,"o":"m 361 958 l 179 972 l 179 1055 l 484 1055 l 484 96 l 723 83 l 723 0 l 127 0 l 127 83 l 361 96 l 361 958 m 587 850 l 604 923 q 628 1055 622 1002 l 750 1055 l 750 1041 q 721 964 750 1031 q 651 833 693 897 l 587 833 l 587 850 "},"ė":{"x_min":90,"x_max":744,"ha":834,"o":"m 744 346 l 217 346 q 451 93 222 93 q 703 145 584 93 l 703 36 q 456 -14 590 -14 q 189 87 289 -14 q 90 366 90 188 q 182 652 90 547 q 428 758 274 758 q 658 666 572 758 q 744 423 744 575 l 744 346 m 220 449 l 616 449 q 428 655 616 655 q 220 449 238 655 m 439 1023 q 504 945 504 1023 q 439 868 504 868 q 374 945 374 868 q 439 1023 374 1023 "},"Í":{"x_min":152.921875,"x_max":678.5625,"ha":834,"o":"m 678 0 l 152 0 l 152 83 l 353 96 l 353 895 l 152 908 l 152 992 l 678 992 l 678 908 l 479 895 l 479 96 l 678 83 l 678 0 m 364 1089 q 482 1293 428 1179 l 631 1293 l 631 1278 q 446 1071 554 1161 l 364 1071 l 364 1089 "},"Ú":{"x_min":85,"x_max":749,"ha":834,"o":"m 749 993 l 749 349 q 663 79 749 173 q 412 -14 578 -14 q 85 352 85 -14 l 85 991 l 211 991 l 211 359 q 419 97 211 97 q 622 361 619 97 l 622 993 l 749 993 m 335 1089 q 453 1293 399 1179 l 602 1293 l 602 1278 q 417 1071 525 1161 l 335 1071 l 335 1089 "}," ":{"x_min":0,"x_max":0,"ha":834},"Ŷ":{"x_min":23,"x_max":809,"ha":834,"o":"m 415 490 l 672 992 l 809 992 l 479 386 l 479 0 l 353 0 l 353 379 l 23 992 l 160 992 l 415 490 m 641 1071 l 558 1071 q 415 1196 501 1108 q 272 1071 325 1104 l 191 1071 l 191 1089 q 231 1134 207 1108 q 350 1293 325 1239 l 481 1293 q 600 1134 506 1239 l 641 1089 l 641 1071 "},"Ý":{"x_min":23,"x_max":809,"ha":834,"o":"m 415 490 l 672 992 l 809 992 l 479 386 l 479 0 l 353 0 l 353 379 l 23 992 l 160 992 l 415 490 m 335 1089 q 453 1293 399 1179 l 602 1293 l 602 1278 q 417 1071 525 1161 l 335 1071 l 335 1089 "},"ŝ":{"x_min":138,"x_max":696,"ha":834,"o":"m 138 32 l 138 145 q 388 88 268 88 q 575 196 575 88 q 542 264 575 235 q 388 336 508 292 q 190 444 231 395 q 149 560 149 493 q 224 705 149 652 q 433 758 300 758 q 684 707 568 758 l 643 606 q 428 655 520 655 q 269 565 269 655 q 303 499 269 523 q 460 430 337 474 q 649 327 602 378 q 696 203 696 277 q 616 44 696 102 q 392 -14 537 -14 q 138 32 224 -14 m 658 842 l 575 842 q 432 967 518 879 q 289 842 342 875 l 208 842 l 208 860 q 248 905 224 879 q 367 1064 342 1010 l 498 1064 q 617 905 523 1010 l 658 860 l 658 842 "}," ":{"x_min":0,"x_max":0,"ha":834},"ą":{"x_min":92,"x_max":751,"ha":834,"o":"m 606 0 l 580 99 l 575 99 q 468 10 523 35 q 327 -14 413 -14 q 154 44 217 -14 q 92 207 92 102 q 436 442 92 431 l 573 447 l 573 494 q 409 655 573 655 q 187 599 309 655 l 144 692 q 404 758 277 758 q 627 699 558 758 q 696 509 696 640 l 696 0 l 606 0 m 572 362 l 462 357 q 274 315 330 352 q 219 204 219 279 q 354 82 219 82 q 513 138 454 82 q 572 294 572 194 l 572 362 m 751 -217 l 751 -293 q 645 -309 701 -309 q 521 -271 564 -309 q 479 -171 479 -234 q 603 0 479 -73 l 695 0 q 576 -162 576 -85 q 665 -227 576 -227 q 751 -217 711 -227 "},"​":{"x_min":0,"x_max":0,"ha":834},"ã":{"x_min":92,"x_max":696,"ha":834,"o":"m 606 0 l 580 99 l 575 99 q 468 10 523 35 q 327 -14 413 -14 q 154 44 217 -14 q 92 207 92 102 q 436 442 92 431 l 573 447 l 573 494 q 409 655 573 655 q 187 599 309 655 l 144 692 q 404 758 277 758 q 627 699 558 758 q 696 509 696 640 l 696 0 l 606 0 m 572 362 l 462 357 q 274 315 330 352 q 219 204 219 279 q 354 82 219 82 q 513 138 454 82 q 572 294 572 194 l 572 362 m 250 841 l 179 841 q 322 1021 195 1021 q 431 982 361 1021 q 523 944 500 944 q 595 1022 578 944 l 667 1022 q 524 843 648 843 q 417 881 485 843 q 322 919 349 919 q 250 841 267 919 "},"æ":{"x_min":31,"x_max":805,"ha":834,"o":"m 354 450 l 354 496 q 260 655 354 655 q 117 599 187 655 l 78 692 q 268 758 168 758 q 437 637 398 758 q 598 758 490 758 q 747 665 690 758 q 805 424 805 573 l 805 347 l 476 347 q 520 157 478 219 q 632 96 563 96 q 786 145 705 96 l 786 35 q 624 -14 714 -14 q 412 144 475 -14 q 206 -14 340 -14 q 79 44 127 -14 q 31 208 31 103 q 253 445 31 434 l 354 450 m 479 450 l 684 450 q 657 600 684 545 q 585 655 631 655 q 512 603 541 655 q 479 450 483 550 m 353 363 l 295 358 q 154 207 154 347 q 175 120 154 152 q 231 88 196 88 q 319 143 285 88 q 353 296 353 198 l 353 363 "},"ĩ":{"x_min":133.6875,"x_max":729.171875,"ha":834,"o":"m 367 648 l 184 662 l 184 745 l 490 745 l 490 96 l 729 83 l 729 0 l 133 0 l 133 83 l 367 96 l 367 648 m 242 841 l 171 841 q 314 1021 187 1021 q 423 982 353 1021 q 515 944 492 944 q 587 1022 570 944 l 659 1022 q 516 843 640 843 q 409 881 477 843 q 314 919 341 919 q 242 841 259 919 "},"~":{"x_min":103,"x_max":730,"ha":834,"o":"m 103 397 l 103 507 q 270 581 170 581 q 439 538 338 581 q 575 500 527 500 q 730 582 649 500 l 730 472 q 561 399 662 399 q 393 441 493 399 q 257 479 304 479 q 103 397 183 479 "},"ŀ":{"x_min":127.6875,"x_max":731.46875,"ha":834,"o":"m 361 958 l 179 972 l 179 1055 l 484 1055 l 484 96 l 723 83 l 723 0 l 127 0 l 127 83 l 361 96 l 361 958 m 666 540 q 731 462 731 540 q 666 385 731 385 q 601 462 601 385 q 666 540 601 540 "},"Ċ":{"x_min":87,"x_max":801,"ha":834,"o":"m 763 136 l 763 26 q 519 -14 663 -14 q 198 119 309 -14 q 87 497 87 252 q 208 868 87 731 q 540 1006 330 1006 q 801 947 690 1006 l 747 841 q 540 894 643 894 q 307 787 394 894 q 220 496 220 679 q 302 199 220 301 q 540 97 383 97 q 763 136 629 97 m 534 1252 q 599 1174 599 1252 q 534 1097 599 1097 q 469 1174 469 1097 q 534 1252 469 1252 "},"¡":{"x_min":330,"x_max":502.265625,"ha":834,"o":"m 416 569 q 330 663 330 569 q 416 758 330 758 q 502 663 502 758 q 416 569 502 569 m 374 458 l 456 458 l 491 -253 l 340 -253 l 374 458 "},"ẅ":{"x_min":-3,"x_max":836,"ha":834,"o":"m 551 0 l 462 404 l 416 628 l 411 628 l 367 401 l 276 0 l 148 0 l -3 745 l 106 745 l 173 376 q 212 109 196 250 l 216 109 q 262 352 237 235 l 352 745 l 483 745 l 569 352 q 614 109 598 220 l 619 109 q 659 376 640 274 l 728 745 l 836 745 l 683 0 l 551 0 m 288 1015 q 353 945 353 1015 q 288 876 353 876 q 223 945 223 876 q 288 1015 223 1015 m 542 1015 q 608 945 608 1015 q 542 876 608 876 q 477 945 477 876 q 542 1015 477 1015 "},"К":{"x_min":143,"x_max":813.25,"ha":834,"o":"m 813 0 l 664 0 l 269 502 l 269 0 l 143 0 l 143 992 l 269 992 l 269 511 l 654 992 l 794 992 l 409 515 l 813 0 "},"Γ":{"x_min":158,"x_max":719,"ha":834,"o":"m 719 992 l 719 880 l 284 880 l 284 0 l 158 0 l 158 992 l 719 992 "},"P":{"x_min":119,"x_max":742,"ha":834,"o":"m 245 385 l 245 0 l 119 0 l 119 992 l 393 992 q 742 701 742 992 q 647 468 742 552 q 374 385 553 385 l 245 385 m 245 493 l 359 493 q 550 541 493 493 q 608 694 608 590 q 380 884 608 884 l 245 884 l 245 493 "},"%":{"x_min":0,"x_max":834,"ha":834,"o":"m 197 532 q 54 596 108 532 q 0 768 0 660 q 53 941 0 879 q 199 1003 107 1003 q 342 939 287 1003 q 397 768 397 876 q 343 595 397 658 q 197 532 290 532 m 199 613 q 293 769 293 613 q 199 921 293 921 q 103 769 103 921 q 199 613 103 613 m 717 992 l 222 0 l 115 0 l 609 992 l 717 992 m 634 -12 q 491 52 546 -12 q 437 224 437 116 q 490 397 437 335 q 636 459 544 459 q 779 395 724 459 q 834 224 834 332 q 780 51 834 114 q 634 -12 727 -12 m 636 69 q 730 225 730 69 q 636 377 730 377 q 540 225 540 377 q 636 69 540 69 "},"ϖ":{"x_min":12.15625,"x_max":816.71875,"ha":834,"o":"m 258 -14 q 167 9 204 -14 q 105 75 129 32 q 71 181 82 119 q 61 320 61 242 q 64 405 61 366 q 75 482 67 445 q 94 558 82 520 q 123 642 106 597 l 12 642 l 12 691 l 103 745 l 816 745 l 816 642 l 711 642 q 739 558 727 597 q 759 482 751 520 q 770 405 767 445 q 774 320 774 366 q 763 181 774 242 q 729 75 753 119 q 669 9 706 32 q 579 -14 632 -14 q 479 15 516 -14 q 424 106 442 45 l 417 106 q 361 15 399 45 q 258 -14 323 -14 m 668 320 q 664 401 668 362 q 653 478 661 440 q 632 556 645 516 q 604 642 620 596 l 230 642 q 201 556 213 596 q 181 478 189 516 q 170 401 173 440 q 166 320 166 362 q 172 214 166 258 q 190 142 178 170 q 221 101 203 114 q 266 88 240 88 q 311 102 292 88 q 343 140 330 116 q 361 198 355 165 q 368 270 368 231 l 368 408 l 473 408 l 473 270 q 501 135 473 182 q 572 88 528 88 q 614 101 596 88 q 645 142 632 114 q 662 214 657 170 q 668 320 668 258 "},"_":{"x_min":-11,"x_max":844,"ha":834,"o":"m 844 -219 l -11 -219 l -11 -125 l 844 -125 l 844 -219 "},"ñ":{"x_min":109,"x_max":725,"ha":834,"o":"m 601 0 l 601 479 q 440 655 601 655 q 232 385 232 655 l 232 0 l 109 0 l 109 745 l 208 745 l 227 644 l 233 644 q 461 758 303 758 q 725 486 725 758 l 725 0 l 601 0 m 248 841 l 177 841 q 320 1021 193 1021 q 429 982 359 1021 q 521 944 498 944 q 593 1022 576 944 l 665 1022 q 522 843 646 843 q 415 881 483 843 q 320 919 347 919 q 248 841 265 919 "},"Ŕ":{"x_min":126,"x_max":794.25,"ha":834,"o":"m 252 409 l 252 0 l 126 0 l 126 992 l 368 992 q 721 710 721 992 q 524 443 721 515 l 794 0 l 645 0 l 407 409 l 252 409 m 252 517 l 362 517 q 532 561 478 517 q 587 704 587 606 q 533 842 587 800 q 359 884 479 884 l 252 884 l 252 517 m 303 1089 q 421 1293 367 1179 l 570 1293 l 570 1278 q 385 1071 493 1161 l 303 1071 l 303 1089 "},"‚":{"x_min":310,"x_max":522,"ha":834,"o":"m 511 161 l 522 145 q 402 -179 484 1 l 310 -179 q 361 161 346 18 l 511 161 "},"⅞":{"x_min":19,"x_max":832,"ha":834,"o":"m 76 456 l 285 910 l 19 910 l 19 992 l 391 992 l 391 924 l 181 456 l 76 456 m 662 992 l 167 0 l 60 0 l 554 992 l 662 992 m 720 287 q 832 147 832 230 q 780 35 832 77 q 644 -7 728 -7 q 502 33 552 -7 q 453 143 453 73 q 546 281 453 231 q 470 412 470 335 q 518 511 470 474 q 643 549 567 549 q 766 512 718 549 q 814 412 814 475 q 720 287 814 334 m 645 321 q 712 413 712 355 q 641 480 712 480 q 571 413 571 480 q 645 321 571 357 m 630 247 q 554 142 554 203 q 641 61 554 61 q 730 142 730 61 q 639 243 730 203 l 630 247 "},"Æ":{"x_min":0,"x_max":821,"ha":834,"o":"m 821 0 l 378 0 l 378 307 l 181 307 l 116 0 l 0 0 l 229 992 l 821 992 l 821 880 l 504 880 l 504 574 l 795 574 l 795 462 l 504 462 l 504 111 l 821 111 l 821 0 m 206 419 l 378 419 l 378 880 l 305 880 l 206 419 "},"₣":{"x_min":88,"x_max":717,"ha":834,"o":"m 326 274 l 526 274 l 526 178 l 326 178 l 326 0 l 207 0 l 207 178 l 88 178 l 88 274 l 207 274 l 207 992 l 717 992 l 717 879 l 326 879 l 326 531 l 691 531 l 691 418 l 326 418 l 326 274 "},"Ū":{"x_min":85,"x_max":749,"ha":834,"o":"m 749 993 l 749 349 q 663 79 749 173 q 412 -14 578 -14 q 85 352 85 -14 l 85 991 l 211 991 l 211 359 q 419 97 211 97 q 622 361 619 97 l 622 993 l 749 993 m 221 1172 l 612 1172 l 612 1071 l 221 1071 l 221 1172 "},"ы":{"x_min":77,"x_max":756,"ha":834,"o":"m 182 439 l 275 439 q 562 227 562 439 q 275 0 562 0 l 77 0 l 77 745 l 182 745 l 182 439 m 182 336 l 182 102 l 279 102 q 456 219 456 102 q 415 308 456 280 q 276 336 373 336 l 182 336 m 756 0 l 650 0 l 650 745 l 756 745 l 756 0 "},"ѓ":{"x_min":197,"x_max":704,"ha":834,"o":"m 704 642 l 320 642 l 320 0 l 197 0 l 197 745 l 704 745 l 704 642 m 354 860 q 472 1064 418 950 l 621 1064 l 621 1049 q 436 842 544 932 l 354 842 l 354 860 "},"Œ":{"x_min":14,"x_max":833,"ha":834,"o":"m 833 0 l 443 0 l 410 -7 q 345 -14 376 -14 q 14 498 14 -14 q 361 1007 14 1007 q 465 992 417 1007 l 833 992 l 833 880 l 568 880 l 568 574 l 807 574 l 807 462 l 568 462 l 568 111 l 833 111 l 833 0 m 442 119 l 442 873 q 352 895 402 895 q 140 497 140 895 q 351 97 140 97 q 442 119 398 97 "},"΅":{"x_min":202,"x_max":629,"ha":834,"o":"m 360 959 q 413 1164 389 1054 l 562 1164 l 562 1150 q 415 942 498 1039 l 360 942 l 360 959 m 266 1015 q 332 945 332 1015 q 313 894 332 912 q 266 876 294 876 q 202 945 202 876 q 266 1015 202 1015 m 563 1015 q 629 945 629 1015 q 563 876 629 876 q 498 945 498 876 q 563 1015 498 1015 "},"Ą":{"x_min":22,"x_max":825,"ha":834,"o":"m 681 0 l 583 307 l 250 307 l 150 0 l 22 0 l 350 996 l 482 996 l 812 0 l 681 0 m 547 419 l 457 706 q 415 860 431 791 q 384 736 401 793 l 286 419 l 547 419 m 825 -217 l 825 -293 q 719 -309 775 -309 q 595 -271 638 -309 q 553 -171 553 -234 q 677 0 553 -73 l 769 0 q 650 -162 650 -85 q 739 -227 650 -227 q 825 -217 785 -227 "},"Њ":{"x_min":45,"x_max":814,"ha":834,"o":"m 373 0 l 373 462 l 171 462 l 171 0 l 45 0 l 45 992 l 171 992 l 171 574 l 373 574 l 373 992 l 499 992 l 499 574 l 524 574 q 740 501 666 574 q 814 290 814 428 q 736 74 814 149 q 513 0 659 0 l 373 0 m 499 107 l 527 107 q 697 290 697 107 q 653 421 697 381 q 511 462 609 462 l 499 462 l 499 107 "},"›":{"x_min":272,"x_max":561,"ha":834,"o":"m 561 356 l 351 78 l 272 130 l 433 366 l 272 602 l 351 655 l 561 374 l 561 356 "},"ћ":{"x_min":3.203125,"x_max":725,"ha":834,"o":"m 601 0 l 601 451 q 441 627 601 627 q 282 564 332 627 q 232 357 232 500 l 232 0 l 109 0 l 109 843 l 3 843 l 3 932 l 109 932 l 109 1055 l 233 1055 l 233 932 l 516 932 l 516 843 l 232 843 l 232 715 l 225 616 l 232 616 q 466 730 305 730 q 660 665 596 730 q 725 458 725 600 l 725 0 l 601 0 "},"<":{"x_min":103,"x_max":730,"ha":834,"o":"m 730 150 l 103 455 l 103 525 l 730 831 l 730 722 l 244 490 l 730 258 l 730 150 "},"¬":{"x_min":103,"x_max":730,"ha":834,"o":"m 730 541 l 730 178 l 628 178 l 628 439 l 103 439 l 103 541 l 730 541 "},"t":{"x_min":95,"x_max":696,"ha":834,"o":"m 692 101 l 692 7 q 521 -14 603 -14 q 276 218 276 -14 l 276 648 l 95 648 l 95 715 l 276 749 l 328 943 l 399 943 l 399 745 l 696 745 l 696 648 l 399 648 l 399 219 q 529 88 399 88 q 692 101 592 88 "},"Ц":{"x_min":92,"x_max":821,"ha":834,"o":"m 702 111 l 821 111 l 821 -261 l 704 -261 l 704 0 l 92 0 l 92 992 l 218 992 l 218 111 l 575 111 l 575 992 l 702 992 l 702 111 "},"ù":{"x_min":109,"x_max":725,"ha":834,"o":"m 625 0 l 607 99 l 600 99 q 373 -14 529 -14 q 109 258 109 -14 l 109 745 l 232 745 l 232 264 q 392 88 232 88 q 551 151 501 88 q 601 357 601 214 l 601 745 l 725 745 l 725 0 l 625 0 m 499 842 l 416 842 q 232 1049 304 938 l 232 1064 l 380 1064 q 499 860 439 943 l 499 842 "},"ï":{"x_min":133.6875,"x_max":729.171875,"ha":834,"o":"m 367 648 l 184 662 l 184 745 l 490 745 l 490 96 l 729 83 l 729 0 l 133 0 l 133 83 l 367 96 l 367 648 m 289 1015 q 354 945 354 1015 q 289 876 354 876 q 224 945 224 876 q 289 1015 224 1015 m 543 1015 q 609 945 609 1015 q 543 876 609 876 q 478 945 478 876 q 543 1015 478 1015 "},"Ф":{"x_min":18,"x_max":817,"ha":834,"o":"m 361 1006 l 487 1006 l 487 884 l 517 884 q 736 779 656 884 q 817 514 817 674 q 734 246 817 354 q 503 139 652 139 l 487 139 l 487 -14 l 361 -14 l 361 139 l 344 139 q 103 246 188 139 q 18 514 18 354 q 101 778 18 673 q 329 884 184 884 l 361 884 l 361 1006 m 487 246 l 491 246 q 638 319 585 246 q 690 517 690 391 q 642 705 690 634 q 507 776 594 776 l 487 776 l 487 246 m 361 776 l 340 776 q 195 705 247 776 q 144 517 144 634 q 200 319 144 391 q 357 246 256 246 l 361 246 l 361 776 "},"Ò":{"x_min":57,"x_max":778,"ha":834,"o":"m 417 -14 q 57 498 57 -14 q 419 1007 57 1007 q 685 874 592 1007 q 778 496 778 741 q 684 118 778 251 q 417 -14 590 -14 m 417 97 q 589 195 535 97 q 644 497 644 293 q 589 799 644 702 q 419 895 533 895 q 190 497 190 895 q 417 97 190 97 m 496 1071 l 413 1071 q 229 1278 301 1167 l 229 1293 l 377 1293 q 496 1089 436 1172 l 496 1071 "},"I":{"x_min":152.921875,"x_max":678.5625,"ha":834,"o":"m 678 0 l 152 0 l 152 83 l 353 96 l 353 895 l 152 908 l 152 992 l 678 992 l 678 908 l 479 895 l 479 96 l 678 83 l 678 0 "},"˝":{"x_min":168,"x_max":666,"ha":834,"o":"m 168 860 q 271 1064 223 950 l 420 1064 l 420 1049 q 235 842 344 932 l 168 842 l 168 860 m 413 860 q 517 1064 465 940 l 666 1064 l 666 1049 q 481 842 590 932 l 413 842 l 413 860 "},"·":{"x_min":330,"x_max":502,"ha":834,"o":"m 416 585 q 502 490 502 585 q 416 396 502 396 q 330 490 330 396 q 416 585 330 585 "},"¿":{"x_min":114,"x_max":716,"ha":834,"o":"m 461 569 q 375 663 375 569 q 461 758 375 758 q 547 663 547 758 q 461 569 547 569 m 520 458 l 520 432 q 490 301 520 352 q 381 194 460 251 q 265 89 294 128 q 237 -18 237 49 q 287 -120 237 -82 q 426 -159 337 -159 q 674 -97 547 -159 l 716 -195 q 429 -267 567 -267 q 198 -200 282 -267 q 114 -24 114 -134 q 150 122 114 66 q 285 252 187 179 q 389 347 367 311 q 412 445 412 384 l 412 458 l 520 458 "},"ſ":{"x_min":242,"x_max":691,"ha":834,"o":"m 691 1039 l 663 942 q 508 960 591 960 q 396 928 427 960 q 365 814 365 895 l 365 0 l 242 0 l 242 814 q 303 1002 242 942 q 505 1063 364 1063 q 691 1039 590 1063 "},"Ђ":{"x_min":16,"x_max":791,"ha":834,"o":"m 451 2 l 451 110 q 542 97 497 97 q 664 250 664 97 l 664 340 q 510 497 664 497 l 345 497 l 345 0 l 219 0 l 219 880 l 16 880 l 16 992 l 587 992 l 587 880 l 345 880 l 345 609 l 524 609 q 721 543 651 609 q 791 356 791 477 l 791 263 q 726 58 791 130 q 546 -14 662 -14 q 451 2 486 -14 "},"ű":{"x_min":109,"x_max":725,"ha":834,"o":"m 625 0 l 607 99 l 600 99 q 373 -14 529 -14 q 109 258 109 -14 l 109 745 l 232 745 l 232 264 q 392 88 232 88 q 551 151 501 88 q 601 357 601 214 l 601 745 l 725 745 l 725 0 l 625 0 m 222 860 q 325 1064 277 950 l 474 1064 l 474 1049 q 289 842 398 932 l 222 842 l 222 860 m 467 860 q 571 1064 519 940 l 720 1064 l 720 1049 q 535 842 644 932 l 467 842 l 467 860 "},"Ǽ":{"x_min":0,"x_max":821,"ha":834,"o":"m 821 0 l 378 0 l 378 307 l 181 307 l 116 0 l 0 0 l 229 992 l 821 992 l 821 880 l 504 880 l 504 574 l 795 574 l 795 462 l 504 462 l 504 111 l 821 111 l 821 0 m 206 419 l 378 419 l 378 880 l 305 880 l 206 419 m 428 1089 q 546 1293 492 1179 l 695 1293 l 695 1278 q 510 1071 618 1161 l 428 1071 l 428 1089 "},"φ":{"x_min":50,"x_max":784,"ha":834,"o":"m 352 -334 l 352 -12 q 50 371 50 4 q 188 750 50 583 l 268 688 q 179 531 202 601 q 155 371 155 462 q 352 90 155 112 l 352 500 q 544 758 352 758 q 720 658 656 758 q 784 387 784 558 q 697 102 784 208 q 457 -12 611 -2 l 457 -334 l 352 -334 m 457 90 q 663 386 663 110 q 544 655 663 655 q 457 501 457 655 l 457 90 "},";":{"x_min":278,"x_max":507,"ha":834,"o":"m 421 764 q 507 669 507 764 q 421 575 507 575 q 335 669 335 575 q 421 764 335 764 m 479 161 l 490 145 q 370 -179 455 12 l 278 -179 q 329 161 309 -6 l 479 161 "},"Ș":{"x_min":96,"x_max":738,"ha":834,"o":"m 96 32 l 96 152 q 375 93 238 93 q 611 258 611 93 q 564 366 611 328 q 371 456 516 404 q 170 575 231 506 q 109 754 109 644 q 196 939 109 872 q 435 1006 283 1006 q 718 953 591 1006 l 674 841 q 432 894 544 894 q 235 752 235 894 q 279 641 235 683 q 461 551 323 599 q 682 428 626 491 q 738 264 738 364 q 644 60 738 134 q 376 -14 550 -14 q 96 32 197 -14 m 328 -288 q 385 -85 370 -193 l 506 -85 l 506 -98 q 473 -182 506 -113 q 395 -307 440 -251 l 328 -307 l 328 -288 "},"Ġ":{"x_min":79,"x_max":742,"ha":834,"o":"m 455 524 l 742 524 l 742 36 q 456 -14 609 -14 q 179 121 279 -14 q 79 497 79 256 q 188 870 79 735 q 491 1006 298 1006 q 726 947 621 1006 l 677 837 q 487 894 578 894 q 285 789 357 894 q 212 496 212 683 q 479 97 212 97 q 615 116 544 97 l 615 412 l 455 412 l 455 524 m 497 1252 q 562 1174 562 1252 q 497 1097 562 1097 q 432 1174 432 1097 q 497 1252 432 1252 "},"n":{"x_min":109,"x_max":725,"ha":834,"o":"m 601 0 l 601 479 q 440 655 601 655 q 232 385 232 655 l 232 0 l 109 0 l 109 745 l 208 745 l 227 644 l 233 644 q 461 758 303 758 q 725 486 725 758 l 725 0 l 601 0 "},"ά":{"x_min":82,"x_max":799.671875,"ha":834,"o":"m 585 644 l 593 644 q 639 745 613 714 l 736 745 q 702 446 702 632 l 702 162 q 758 87 702 87 q 799 93 778 87 l 799 3 q 721 -14 764 -14 q 586 99 613 -14 l 578 99 q 365 -14 505 -14 q 157 86 233 -14 q 82 370 82 187 q 160 656 82 555 q 378 758 238 758 q 585 644 520 758 m 578 360 l 578 370 q 533 590 578 524 q 387 655 487 655 q 209 369 209 655 q 388 88 209 88 q 532 150 489 88 q 578 360 575 213 m 336 860 l 358 932 q 387 1064 380 1009 l 518 1064 l 518 1049 q 484 968 518 1038 q 409 842 451 898 l 336 842 l 336 860 "},"ϊ":{"x_min":175,"x_max":690,"ha":834,"o":"m 413 745 l 413 220 q 544 88 413 88 q 690 101 621 88 l 690 7 q 536 -14 626 -14 q 290 219 290 -14 l 290 745 l 413 745 m 240 1015 q 305 945 305 1015 q 240 876 305 876 q 175 945 175 876 q 240 1015 175 1015 m 494 1015 q 560 945 560 1015 q 494 876 560 876 q 429 945 429 876 q 494 1015 429 1015 "},"\uFEFF":{"x_min":0,"x_max":0,"ha":834},"ģ":{"x_min":70,"x_max":763.84375,"ha":834,"o":"m 763 745 l 763 668 l 630 650 q 675 506 675 592 q 602 333 675 397 q 401 269 530 269 q 343 273 364 269 q 275 182 275 234 q 384 125 275 125 l 511 125 q 691 72 629 125 q 754 -77 754 20 q 371 -334 754 -334 q 146 -278 223 -334 q 70 -123 70 -223 q 232 61 70 22 q 167 165 167 93 q 257 293 167 240 q 162 376 197 318 q 128 502 128 434 q 200 691 128 625 q 405 758 272 758 q 507 745 464 758 l 763 745 m 402 353 q 554 508 554 353 q 401 669 554 669 q 248 506 248 669 q 402 353 248 353 m 469 17 l 342 17 q 186 -118 186 17 q 370 -237 186 -237 q 637 -84 637 -237 q 603 -3 637 -24 q 469 17 569 17 m 537 1045 q 480 842 494 942 l 359 842 l 359 856 q 389 935 359 867 q 470 1064 420 1003 l 537 1064 l 537 1045 "},"∂":{"x_min":82,"x_max":751,"ha":834,"o":"m 628 582 l 630 609 q 591 816 636 733 q 441 899 545 899 q 266 841 352 899 l 266 959 q 457 1002 356 1002 q 751 633 751 1002 q 636 177 751 369 q 327 -14 522 -14 q 82 254 82 -14 q 175 554 82 423 q 436 685 269 685 q 628 582 561 685 m 606 459 q 548 552 591 516 q 453 588 504 588 q 276 479 343 588 q 209 248 209 371 q 337 88 209 88 q 505 192 431 88 q 606 459 580 295 "},"κ":{"x_min":146,"x_max":789,"ha":834,"o":"m 258 344 l 351 457 l 625 745 l 770 745 l 434 398 l 789 0 l 644 0 l 354 318 l 266 262 l 266 0 l 146 0 l 146 745 l 266 745 l 266 547 l 255 344 l 258 344 "},"‡":{"x_min":155.125,"x_max":677.359375,"ha":834,"o":"m 452 336 l 677 357 l 677 235 l 452 256 l 490 0 l 343 0 l 380 256 l 155 235 l 155 357 l 380 336 l 348 532 l 380 718 l 155 697 l 155 820 l 380 799 l 343 1055 l 490 1055 l 452 799 l 677 820 l 677 697 l 452 718 l 484 532 l 452 336 "},"ň":{"x_min":109,"x_max":725,"ha":834,"o":"m 601 0 l 601 479 q 440 655 601 655 q 232 385 232 655 l 232 0 l 109 0 l 109 745 l 208 745 l 227 644 l 233 644 q 461 758 303 758 q 725 486 725 758 l 725 0 l 601 0 m 650 1045 q 609 1000 633 1026 q 490 842 514 893 l 359 842 q 240 1000 335 893 l 200 1045 l 200 1064 l 281 1064 q 424 937 337 1027 q 567 1064 507 1024 l 650 1064 l 650 1045 "},"√":{"x_min":16,"x_max":818,"ha":834,"o":"m 415 -10 l 325 -10 l 138 522 l 16 522 l 16 615 l 216 615 l 372 165 l 719 1150 l 818 1150 l 415 -10 "},"ę":{"x_min":90,"x_max":744,"ha":834,"o":"m 744 346 l 217 346 q 451 93 222 93 q 703 145 584 93 l 703 36 q 456 -14 590 -14 q 189 87 289 -14 q 90 366 90 188 q 182 652 90 547 q 428 758 274 758 q 658 666 572 758 q 744 423 744 575 l 744 346 m 220 449 l 616 449 q 428 655 616 655 q 220 449 238 655 m 707 -196 l 707 -272 q 601 -288 657 -288 q 477 -250 520 -288 q 435 -150 435 -213 q 559 21 435 -52 l 651 21 q 532 -141 532 -64 q 621 -206 532 -206 q 707 -196 667 -206 "},"į":{"x_min":133.6875,"x_max":729.171875,"ha":834,"o":"m 429 1051 q 501 973 501 1051 q 479 915 501 934 q 429 896 458 896 q 356 973 356 896 q 429 1051 356 1051 m 367 648 l 184 662 l 184 745 l 490 745 l 490 96 l 729 83 l 729 0 l 133 0 l 133 83 l 367 96 l 367 648 m 570 -217 l 570 -293 q 464 -309 520 -309 q 340 -271 383 -309 q 298 -171 298 -234 q 422 0 298 -73 l 514 0 q 395 -162 395 -85 q 484 -227 395 -227 q 570 -217 530 -227 "},"Τ":{"x_min":69,"x_max":762,"ha":834,"o":"m 479 0 l 353 0 l 353 880 l 69 880 l 69 992 l 762 992 l 762 880 l 479 880 l 479 0 "},"≈":{"x_min":103,"x_max":730,"ha":834,"o":"m 103 533 l 103 643 q 270 718 169 718 q 439 674 337 718 q 575 637 525 637 q 730 719 649 637 l 730 609 q 561 536 664 536 q 393 578 493 536 q 257 616 306 616 q 103 533 181 616 m 103 256 l 103 366 q 270 440 170 440 q 439 397 338 440 q 575 359 527 359 q 730 441 649 359 l 730 331 q 561 258 662 258 q 393 300 493 258 q 257 338 304 338 q 103 256 183 338 "},"ΐ":{"x_min":164,"x_max":690,"ha":834,"o":"m 413 745 l 413 220 q 544 88 413 88 q 690 101 621 88 l 690 7 q 536 -14 626 -14 q 290 219 290 -14 l 290 745 l 413 745 m 322 959 q 375 1164 351 1054 l 524 1164 l 524 1150 q 377 942 460 1039 l 322 942 l 322 959 m 228 1015 q 294 945 294 1015 q 275 894 294 912 q 228 876 256 876 q 164 945 164 876 q 228 1015 164 1015 m 525 1015 q 591 945 591 1015 q 525 876 591 876 q 460 945 460 876 q 525 1015 460 1015 "},"ĸ":{"x_min":146,"x_max":789,"ha":834,"o":"m 258 344 l 351 457 l 625 745 l 770 745 l 434 398 l 789 0 l 644 0 l 354 318 l 266 262 l 266 0 l 146 0 l 146 745 l 266 745 l 266 547 l 255 344 l 258 344 "},"g":{"x_min":70,"x_max":763.84375,"ha":834,"o":"m 763 745 l 763 668 l 630 650 q 675 506 675 592 q 602 333 675 397 q 401 269 530 269 q 343 273 364 269 q 275 182 275 234 q 384 125 275 125 l 511 125 q 691 72 629 125 q 754 -77 754 20 q 371 -334 754 -334 q 146 -278 223 -334 q 70 -123 70 -223 q 232 61 70 22 q 167 165 167 93 q 257 293 167 240 q 162 376 197 318 q 128 502 128 434 q 200 691 128 625 q 405 758 272 758 q 507 745 464 758 l 763 745 m 402 353 q 554 508 554 353 q 401 669 554 669 q 248 506 248 669 q 402 353 248 353 m 469 17 l 342 17 q 186 -118 186 17 q 370 -237 186 -237 q 637 -84 637 -237 q 603 -3 637 -24 q 469 17 569 17 "},"ǿ":{"x_min":78,"x_max":755,"ha":834,"o":"m 255 21 l 204 -58 l 115 -1 l 172 87 q 78 373 78 194 q 168 655 78 553 q 418 758 258 758 q 578 719 505 758 l 630 800 l 719 743 l 661 654 q 755 373 755 548 q 663 87 755 189 q 414 -14 572 -14 q 255 21 326 -14 m 241 186 l 517 631 q 411 655 472 655 q 253 585 302 655 q 205 373 205 515 q 241 186 205 251 m 592 553 l 316 110 q 421 88 358 88 q 579 159 531 88 q 627 373 627 231 q 592 553 627 484 m 338 860 q 456 1064 402 950 l 605 1064 l 605 1049 q 420 842 528 932 l 338 842 l 338 860 "},"²":{"x_min":236,"x_max":596,"ha":834,"o":"m 596 456 l 236 456 l 236 525 l 360 660 q 454 774 433 740 q 474 847 474 808 q 400 924 474 924 q 291 873 346 924 l 240 932 q 408 1002 319 1002 q 531 961 487 1002 q 576 850 576 920 q 552 759 576 805 q 441 626 528 713 l 349 534 l 596 534 l 596 456 "},"Ã":{"x_min":22,"x_max":812,"ha":834,"o":"m 681 0 l 583 307 l 250 307 l 150 0 l 22 0 l 350 996 l 482 996 l 812 0 l 681 0 m 547 419 l 457 706 q 415 860 431 791 q 384 736 401 793 l 286 419 l 547 419 m 243 1070 l 172 1070 q 315 1250 188 1250 q 424 1211 354 1250 q 516 1173 493 1173 q 588 1251 571 1173 l 660 1251 q 517 1072 641 1072 q 410 1110 478 1072 q 315 1148 342 1148 q 243 1070 260 1148 "},"Ј":{"x_min":93,"x_max":664,"ha":834,"o":"m 93 26 l 93 138 q 302 97 202 97 q 474 151 411 97 q 537 304 537 205 l 537 992 l 664 992 l 664 305 q 568 72 664 159 q 312 -14 473 -14 q 93 26 165 -14 "},"©":{"x_min":4,"x_max":830,"ha":834,"o":"m 416 1006 q 720 867 610 1006 q 830 495 830 729 q 720 123 830 261 q 416 -14 610 -14 q 113 124 222 -14 q 4 495 4 262 q 112 867 4 728 q 416 1006 221 1006 m 416 59 q 667 175 579 59 q 756 496 756 291 q 667 816 756 700 q 416 932 579 932 q 165 816 253 932 q 77 496 77 700 q 165 175 77 291 q 416 59 253 59 m 593 307 l 593 218 q 442 185 520 185 q 239 268 310 185 q 168 497 168 352 q 242 722 168 639 q 447 806 317 806 q 619 763 533 806 l 578 677 q 446 713 503 713 q 320 655 364 713 q 276 495 276 598 q 446 277 276 277 q 593 307 510 277 "},"≥":{"x_min":103,"x_max":730,"ha":834,"o":"m 103 258 l 588 490 l 103 722 l 103 831 l 730 525 l 730 455 l 103 150 l 103 258 m 103 0 l 103 101 l 730 101 l 730 0 l 103 0 "},"Ă":{"x_min":22,"x_max":812,"ha":834,"o":"m 681 0 l 583 307 l 250 307 l 150 0 l 22 0 l 350 996 l 482 996 l 812 0 l 681 0 m 547 419 l 457 706 q 415 860 431 791 q 384 736 401 793 l 286 419 l 547 419 m 619 1259 q 558 1121 612 1172 q 412 1071 504 1071 q 211 1259 222 1071 l 285 1259 q 317 1189 290 1206 q 414 1172 344 1172 q 544 1259 537 1172 l 619 1259 "},"ґ":{"x_min":197,"x_max":691,"ha":834,"o":"m 691 656 l 320 656 l 320 0 l 197 0 l 197 745 l 567 745 l 567 961 l 691 961 l 691 656 "},"ÿ":{"x_min":56,"x_max":777,"ha":834,"o":"m 56 745 l 183 745 l 361 301 q 421 104 416 162 l 425 104 q 486 302 441 180 l 648 745 l 777 745 l 454 -97 q 348 -274 409 -215 q 181 -334 288 -334 q 68 -322 123 -334 l 68 -224 q 160 -231 110 -231 q 261 -203 225 -231 q 326 -108 298 -176 l 365 -7 l 56 745 m 295 1015 q 360 945 360 1015 q 295 876 360 876 q 230 945 230 876 q 295 1015 230 1015 m 549 1015 q 615 945 615 1015 q 549 876 615 876 q 484 945 484 876 q 549 1015 484 1015 "},"Ł":{"x_min":49,"x_max":741,"ha":834,"o":"m 183 0 l 183 334 l 98 281 l 49 365 l 183 450 l 183 992 l 309 992 l 309 530 l 512 659 l 566 574 l 309 413 l 309 111 l 741 111 l 741 0 l 183 0 "}," ":{"x_min":0,"x_max":0,"ha":834},"∫":{"x_min":160.25,"x_max":656.703125,"ha":834,"o":"m 656 1042 l 656 943 q 579 962 618 962 q 462 803 462 962 l 462 -92 q 405 -272 462 -211 q 245 -334 348 -334 q 160 -321 195 -334 l 160 -221 q 238 -241 200 -241 q 361 -82 361 -241 l 361 814 q 572 1055 361 1055 q 656 1042 629 1055 "},"\\\\":{"x_min":143,"x_max":690,"ha":834,"o":"m 263 992 l 690 0 l 569 0 l 143 992 l 263 992 "},"Ì":{"x_min":152.921875,"x_max":678.5625,"ha":834,"o":"m 678 0 l 152 0 l 152 83 l 353 96 l 353 895 l 152 908 l 152 992 l 678 992 l 678 908 l 479 895 l 479 96 l 678 83 l 678 0 m 478 1071 l 395 1071 q 211 1278 283 1167 l 211 1293 l 359 1293 q 478 1089 418 1172 l 478 1071 "},"ъ":{"x_min":29,"x_max":784,"ha":834,"o":"m 402 439 l 505 439 q 784 227 784 439 q 501 0 784 0 l 279 0 l 279 642 l 29 642 l 29 745 l 402 745 l 402 439 m 402 336 l 402 102 l 499 102 q 678 219 678 102 q 636 308 678 280 q 496 336 594 336 l 402 336 "},"ς":{"x_min":117,"x_max":723,"ha":834,"o":"m 638 -272 l 525 -272 q 602 -94 602 -161 q 557 -33 602 -53 q 404 5 513 -13 q 117 349 117 53 q 501 758 117 758 q 720 717 613 758 l 678 610 q 493 650 570 650 q 244 351 244 650 q 297 179 244 224 q 480 109 349 133 q 723 -61 723 65 q 638 -272 723 -156 "},"Ē":{"x_min":147,"x_max":719,"ha":834,"o":"m 719 0 l 147 0 l 147 992 l 719 992 l 719 880 l 273 880 l 273 574 l 693 574 l 693 462 l 273 462 l 273 111 l 719 111 l 719 0 m 228 1172 l 619 1172 l 619 1071 l 228 1071 l 228 1172 "},"!":{"x_min":330,"x_max":502.265625,"ha":834,"o":"m 458 280 l 376 280 l 341 992 l 492 992 l 458 280 m 416 168 q 502 74 502 168 q 416 -20 502 -20 q 330 74 330 -20 q 416 168 330 168 "},"ç":{"x_min":117,"x_max":720,"ha":834,"o":"m 720 717 l 677 610 q 496 650 576 650 q 244 369 244 650 q 489 93 244 93 q 707 135 595 93 l 707 27 q 483 -14 616 -14 q 213 84 309 -14 q 117 367 117 183 q 215 658 117 558 q 492 758 313 758 q 720 717 612 758 m 324 -327 l 324 -254 q 377 -258 346 -258 q 479 -196 479 -258 q 363 -119 479 -146 l 425 0 l 505 0 l 467 -78 q 577 -194 577 -103 q 379 -334 577 -334 q 324 -327 356 -334 "},"Й":{"x_min":93,"x_max":742,"ha":834,"o":"m 93 992 l 209 992 l 209 449 q 204 276 209 352 l 200 174 l 204 174 l 597 992 l 742 992 l 742 0 l 625 0 l 625 538 q 637 821 625 633 l 632 821 l 237 0 l 93 0 l 93 992 m 677 1287 q 412 1071 663 1071 q 222 1121 280 1071 q 157 1287 163 1171 l 273 1287 q 307 1188 279 1217 q 417 1159 336 1159 q 560 1287 548 1159 l 677 1287 "},"Б":{"x_min":92,"x_max":770,"ha":834,"o":"m 92 0 l 92 992 l 710 992 l 710 880 l 218 880 l 218 574 l 402 574 q 770 290 770 574 q 680 74 770 149 q 421 0 591 0 l 92 0 m 218 107 l 408 107 q 636 290 636 107 q 578 421 636 380 q 387 462 521 462 l 218 462 l 218 107 "},"đ":{"x_min":93,"x_max":832.796875,"ha":834,"o":"m 608 99 l 603 99 q 384 -14 526 -14 q 170 83 248 -14 q 93 356 93 181 q 171 631 93 532 q 384 730 249 730 q 603 622 526 730 l 611 622 q 603 733 603 709 l 603 843 l 346 843 l 346 932 l 603 932 l 603 1055 l 727 1055 l 727 932 l 832 932 l 832 843 l 727 843 l 727 0 l 627 0 l 608 99 m 603 329 l 603 356 q 556 565 603 502 q 405 627 508 627 q 220 354 220 627 q 406 88 220 88 q 555 144 509 88 q 603 329 600 200 "},"ċ":{"x_min":117,"x_max":720,"ha":834,"o":"m 720 717 l 677 610 q 496 650 576 650 q 244 369 244 650 q 489 93 244 93 q 707 135 595 93 l 707 27 q 483 -14 616 -14 q 213 84 309 -14 q 117 367 117 183 q 215 658 117 558 q 492 758 313 758 q 720 717 612 758 m 480 1023 q 545 945 545 1023 q 480 868 545 868 q 415 945 415 868 q 480 1023 415 1023 "},"Ā":{"x_min":22,"x_max":812,"ha":834,"o":"m 681 0 l 583 307 l 250 307 l 150 0 l 22 0 l 350 996 l 482 996 l 812 0 l 681 0 m 547 419 l 457 706 q 415 860 431 791 q 384 736 401 793 l 286 419 l 547 419 m 221 1172 l 612 1172 l 612 1071 l 221 1071 l 221 1172 "},"Ẃ":{"x_min":1,"x_max":833,"ha":834,"o":"m 358 684 l 478 684 l 577 330 q 626 122 618 181 q 670 542 627 158 l 717 992 l 833 992 l 706 0 l 577 0 l 462 393 q 418 584 435 487 q 373 392 396 467 l 267 0 l 139 0 l 1 992 l 116 992 l 176 542 q 203 285 191 422 q 215 122 215 148 q 262 333 231 224 l 358 684 m 339 1089 q 457 1293 403 1179 l 606 1293 l 606 1278 q 421 1071 529 1161 l 339 1071 l 339 1089 "},"ø":{"x_min":78,"x_max":755,"ha":834,"o":"m 255 21 l 204 -58 l 115 -1 l 172 87 q 78 373 78 194 q 168 655 78 553 q 418 758 258 758 q 578 719 505 758 l 630 800 l 719 743 l 661 654 q 755 373 755 548 q 663 87 755 189 q 414 -14 572 -14 q 255 21 326 -14 m 241 186 l 517 631 q 411 655 472 655 q 253 585 302 655 q 205 373 205 515 q 241 186 205 251 m 592 553 l 316 110 q 421 88 358 88 q 579 159 531 88 q 627 373 627 231 q 592 553 627 484 "},"â":{"x_min":92,"x_max":696,"ha":834,"o":"m 606 0 l 580 99 l 575 99 q 468 10 523 35 q 327 -14 413 -14 q 154 44 217 -14 q 92 207 92 102 q 436 442 92 431 l 573 447 l 573 494 q 409 655 573 655 q 187 599 309 655 l 144 692 q 404 758 277 758 q 627 699 558 758 q 696 509 696 640 l 696 0 l 606 0 m 572 362 l 462 357 q 274 315 330 352 q 219 204 219 279 q 354 82 219 82 q 513 138 454 82 q 572 294 572 194 l 572 362 m 648 842 l 565 842 q 422 967 508 879 q 279 842 332 875 l 198 842 l 198 860 q 238 905 214 879 q 357 1064 332 1010 l 488 1064 q 607 905 513 1010 l 648 860 l 648 842 "},"}":{"x_min":154,"x_max":681,"ha":834,"o":"m 328 214 q 486 383 328 355 l 486 391 q 328 559 328 419 l 328 783 q 290 863 328 838 q 154 890 251 889 l 154 992 q 452 793 452 987 l 452 567 q 681 439 452 439 l 681 337 q 452 208 452 337 l 452 -19 q 154 -220 452 -215 l 154 -118 q 290 -91 251 -117 q 328 -10 328 -65 l 328 214 "},"Δ":{"x_min":46,"x_max":786,"ha":834,"o":"m 786 83 l 786 0 l 46 0 l 46 89 l 351 992 l 477 992 l 786 83 m 413 852 q 353 626 378 701 l 181 111 l 646 111 l 475 622 q 413 852 440 727 "},"‰":{"x_min":3,"x_max":820,"ha":834,"o":"m 176 583 q 56 638 99 583 q 14 793 14 693 q 179 1004 14 1004 q 298 949 255 1004 q 342 793 342 894 q 176 583 342 583 m 178 664 q 226 696 214 664 q 238 794 238 728 q 224 895 238 868 q 178 922 211 922 q 131 894 144 922 q 117 794 117 865 q 130 696 117 728 q 178 664 142 664 m 505 572 l 30 378 l 3 444 l 477 640 l 505 572 m 294 0 q 174 55 216 0 q 132 210 132 110 q 297 421 132 421 q 416 366 373 421 q 460 210 460 311 q 294 0 460 0 m 296 81 q 344 113 332 81 q 356 211 356 145 q 342 312 356 285 q 296 339 329 339 q 249 311 262 339 q 235 211 235 283 q 248 113 235 145 q 296 81 260 81 m 654 0 q 534 55 576 0 q 492 210 492 110 q 657 421 492 421 q 776 366 733 421 q 820 210 820 311 q 654 0 820 0 m 656 81 q 704 113 692 81 q 716 211 716 145 q 703 311 716 284 q 656 339 691 339 q 609 311 622 339 q 595 211 595 283 q 608 113 595 145 q 656 81 620 81 "},"Ä":{"x_min":22,"x_max":812,"ha":834,"o":"m 681 0 l 583 307 l 250 307 l 150 0 l 22 0 l 350 996 l 482 996 l 812 0 l 681 0 m 547 419 l 457 706 q 415 860 431 791 q 384 736 401 793 l 286 419 l 547 419 m 289 1244 q 354 1174 354 1244 q 289 1105 354 1105 q 224 1174 224 1105 q 289 1244 224 1244 m 543 1244 q 609 1174 609 1244 q 543 1105 609 1105 q 478 1174 478 1105 q 543 1244 478 1244 "},"ř":{"x_min":179,"x_max":719,"ha":834,"o":"m 719 727 l 685 614 q 533 650 602 650 q 362 586 422 650 q 302 404 302 523 l 302 0 l 179 0 l 179 745 l 279 745 l 294 608 l 299 608 q 410 723 351 688 q 555 758 469 758 q 719 727 636 758 m 651 1045 q 610 1000 634 1026 q 491 842 515 893 l 360 842 q 241 1000 336 893 l 201 1045 l 201 1064 l 282 1064 q 425 937 338 1027 q 568 1064 508 1024 l 651 1064 l 651 1045 "},"—":{"x_min":-4,"x_max":838,"ha":834,"o":"m -4 315 l -4 429 l 838 429 l 838 315 l -4 315 "},"N":{"x_min":92,"x_max":741,"ha":834,"o":"m 741 0 l 596 0 l 201 821 l 196 821 q 208 538 208 633 l 208 0 l 92 0 l 92 992 l 236 992 l 629 174 l 633 174 q 624 449 624 380 l 624 992 l 741 992 l 741 0 "},"⁄":{"x_min":115,"x_max":717,"ha":834,"o":"m 717 992 l 222 0 l 115 0 l 609 992 l 717 992 "},"М":{"x_min":77,"x_max":757,"ha":834,"o":"m 361 0 l 173 868 l 167 868 q 180 592 180 687 l 180 0 l 77 0 l 77 992 l 244 992 l 412 183 l 416 183 l 586 992 l 757 992 l 757 0 l 653 0 l 653 601 q 663 866 653 670 l 657 866 l 466 0 l 361 0 "},"Ó":{"x_min":57,"x_max":778,"ha":834,"o":"m 417 -14 q 57 498 57 -14 q 419 1007 57 1007 q 685 874 592 1007 q 778 496 778 741 q 684 118 778 251 q 417 -14 590 -14 m 417 97 q 589 195 535 97 q 644 497 644 293 q 589 799 644 702 q 419 895 533 895 q 190 497 190 895 q 417 97 190 97 m 345 1089 q 463 1293 409 1179 l 612 1293 l 612 1278 q 427 1071 535 1161 l 345 1071 l 345 1089 "},"˜":{"x_min":172,"x_max":660,"ha":834,"o":"m 243 841 l 172 841 q 315 1021 188 1021 q 424 982 354 1021 q 516 944 493 944 q 588 1022 571 944 l 660 1022 q 517 843 641 843 q 410 881 478 843 q 315 919 342 919 q 243 841 260 919 "}," ":{"x_min":0,"x_max":0,"ha":834},"ˇ":{"x_min":192,"x_max":642,"ha":834,"o":"m 642 1045 q 601 1000 625 1026 q 482 842 506 893 l 351 842 q 232 1000 327 893 l 192 1045 l 192 1064 l 273 1064 q 416 937 329 1027 q 559 1064 499 1024 l 642 1064 l 642 1045 "},"ų":{"x_min":109,"x_max":764,"ha":834,"o":"m 625 0 l 607 99 l 600 99 q 373 -14 529 -14 q 109 258 109 -14 l 109 745 l 232 745 l 232 264 q 392 88 232 88 q 551 151 501 88 q 601 357 601 214 l 601 745 l 725 745 l 725 0 l 625 0 m 764 -217 l 764 -293 q 658 -309 714 -309 q 534 -271 577 -309 q 492 -171 492 -234 q 616 0 492 -73 l 708 0 q 589 -162 589 -85 q 678 -227 589 -227 q 764 -217 724 -227 "},"Ў":{"x_min":18,"x_max":814,"ha":834,"o":"m 814 992 l 523 289 q 431 109 471 166 q 329 18 390 51 q 183 -14 269 -14 q 63 6 113 -14 l 63 131 q 184 97 120 97 q 299 132 258 97 q 377 250 341 167 l 18 992 l 156 992 l 416 440 q 429 408 424 423 q 441 377 435 391 l 442 377 l 469 451 l 681 992 l 814 992 m 680 1287 q 415 1071 666 1071 q 225 1121 283 1071 q 160 1287 166 1171 l 276 1287 q 310 1188 282 1217 q 420 1159 339 1159 q 563 1287 551 1159 l 680 1287 "},"Ŭ":{"x_min":85,"x_max":749,"ha":834,"o":"m 749 993 l 749 349 q 663 79 749 173 q 412 -14 578 -14 q 85 352 85 -14 l 85 991 l 211 991 l 211 359 q 419 97 211 97 q 622 361 619 97 l 622 993 l 749 993 m 621 1259 q 560 1121 614 1172 q 414 1071 506 1071 q 213 1259 224 1071 l 287 1259 q 319 1189 292 1206 q 416 1172 346 1172 q 546 1259 539 1172 l 621 1259 "},"ĝ":{"x_min":70,"x_max":763.84375,"ha":834,"o":"m 763 745 l 763 668 l 630 650 q 675 506 675 592 q 602 333 675 397 q 401 269 530 269 q 343 273 364 269 q 275 182 275 234 q 384 125 275 125 l 511 125 q 691 72 629 125 q 754 -77 754 20 q 371 -334 754 -334 q 146 -278 223 -334 q 70 -123 70 -223 q 232 61 70 22 q 167 165 167 93 q 257 293 167 240 q 162 376 197 318 q 128 502 128 434 q 200 691 128 625 q 405 758 272 758 q 507 745 464 758 l 763 745 m 402 353 q 554 508 554 353 q 401 669 554 669 q 248 506 248 669 q 402 353 248 353 m 469 17 l 342 17 q 186 -118 186 17 q 370 -237 186 -237 q 637 -84 637 -237 q 603 -3 637 -24 q 469 17 569 17 m 637 842 l 554 842 q 411 967 497 879 q 268 842 321 875 l 187 842 l 187 860 q 227 905 203 879 q 346 1064 321 1010 l 477 1064 q 596 905 502 1010 l 637 860 l 637 842 "},"Ω":{"x_min":49.859375,"x_max":786.140625,"ha":834,"o":"m 367 99 l 367 0 l 49 0 l 49 111 l 230 111 q 58 559 58 270 q 153 889 58 771 q 417 1007 248 1007 q 682 889 587 1007 q 778 559 778 771 q 604 111 778 268 l 786 111 l 786 0 l 468 0 l 468 99 q 644 556 644 256 q 417 895 644 895 q 191 556 191 895 q 367 99 191 256 "},"s":{"x_min":138,"x_max":696,"ha":834,"o":"m 138 32 l 138 145 q 388 88 268 88 q 575 196 575 88 q 542 264 575 235 q 388 336 508 292 q 190 444 231 395 q 149 560 149 493 q 224 705 149 652 q 433 758 300 758 q 684 707 568 758 l 643 606 q 428 655 520 655 q 269 565 269 655 q 303 499 269 523 q 460 430 337 474 q 649 327 602 378 q 696 203 696 277 q 616 44 696 102 q 392 -14 537 -14 q 138 32 224 -14 "},"?":{"x_min":114,"x_max":719,"ha":834,"o":"m 313 280 l 313 305 q 344 437 313 386 q 452 544 375 488 q 567 649 539 610 q 595 756 595 688 q 545 858 595 819 q 406 898 495 898 q 157 836 289 898 l 114 940 q 403 1006 255 1006 q 633 939 548 1006 q 719 762 719 873 q 682 615 719 671 q 547 485 645 559 q 444 390 467 426 q 421 292 421 353 l 421 280 l 313 280 m 373 168 q 459 74 459 168 q 373 -20 459 -20 q 287 74 287 -20 q 373 168 287 168 "},"Ņ":{"x_min":92,"x_max":741,"ha":834,"o":"m 741 0 l 596 0 l 201 821 l 196 821 q 208 538 208 633 l 208 0 l 92 0 l 92 992 l 236 992 l 629 174 l 633 174 q 624 449 624 380 l 624 992 l 741 992 l 741 0 m 295 -288 q 352 -85 337 -193 l 473 -85 l 473 -98 q 440 -182 473 -113 q 362 -307 407 -251 l 295 -307 l 295 -288 "},"Ī":{"x_min":152.921875,"x_max":678.5625,"ha":834,"o":"m 678 0 l 152 0 l 152 83 l 353 96 l 353 895 l 152 908 l 152 992 l 678 992 l 678 908 l 479 895 l 479 96 l 678 83 l 678 0 m 222 1172 l 613 1172 l 613 1071 l 222 1071 l 222 1172 "},"Μ":{"x_min":77,"x_max":757,"ha":834,"o":"m 361 0 l 173 868 l 167 868 q 180 592 180 687 l 180 0 l 77 0 l 77 992 l 244 992 l 412 183 l 416 183 l 586 992 l 757 992 l 757 0 l 653 0 l 653 601 q 663 866 653 670 l 657 866 l 466 0 l 361 0 "},"•":{"x_min":258,"x_max":577,"ha":834,"o":"m 417 685 q 577 507 577 685 q 533 374 577 420 q 417 329 490 329 q 299 374 341 329 q 258 507 258 419 q 417 685 258 685 "},"н":{"x_min":109,"x_max":725,"ha":834,"o":"m 232 745 l 232 436 l 601 436 l 601 745 l 725 745 l 725 0 l 601 0 l 601 333 l 232 333 l 232 0 l 109 0 l 109 745 l 232 745 "},"(":{"x_min":200,"x_max":633,"ha":834,"o":"m 502 992 l 633 992 q 327 386 327 736 q 631 -220 327 32 l 502 -220 q 200 384 200 19 q 502 992 200 745 "},"◊":{"x_min":85,"x_max":749,"ha":834,"o":"m 749 499 l 441 0 l 390 0 l 85 498 l 390 1000 l 441 1000 l 749 499 m 624 499 l 416 846 l 209 499 l 416 151 l 624 499 "},"α":{"x_min":82,"x_max":799.671875,"ha":834,"o":"m 585 644 l 593 644 q 639 745 613 714 l 736 745 q 702 446 702 632 l 702 162 q 758 87 702 87 q 799 93 778 87 l 799 3 q 721 -14 764 -14 q 586 99 613 -14 l 578 99 q 365 -14 505 -14 q 157 86 233 -14 q 82 370 82 187 q 160 656 82 555 q 378 758 238 758 q 585 644 520 758 m 578 360 l 578 370 q 533 590 578 524 q 387 655 487 655 q 209 369 209 655 q 388 88 209 88 q 532 150 489 88 q 578 360 575 213 "},"Ħ":{"x_min":0.4375,"x_max":833.5625,"ha":834,"o":"m 92 827 l 92 992 l 218 992 l 218 827 l 615 827 l 615 992 l 742 992 l 742 827 l 833 827 l 833 719 l 742 719 l 742 0 l 615 0 l 615 462 l 218 462 l 218 0 l 92 0 l 92 719 l 0 719 l 0 827 l 92 827 m 615 574 l 615 719 l 218 719 l 218 574 l 615 574 "},"м":{"x_min":78,"x_max":756,"ha":834,"o":"m 756 0 l 650 0 l 650 608 q 628 522 644 590 q 604 439 613 464 l 462 0 l 371 0 l 229 439 q 183 608 223 456 l 183 0 l 78 0 l 78 745 l 224 745 l 367 299 q 416 118 384 247 q 451 247 419 126 q 465 297 458 274 l 612 745 l 756 745 l 756 0 "},"з":{"x_min":136.296875,"x_max":700,"ha":834,"o":"m 342 439 q 506 465 457 439 q 555 551 555 492 q 386 655 555 655 q 178 606 296 655 l 136 706 q 387 758 244 758 q 601 707 526 758 q 676 562 676 657 q 545 398 676 436 l 545 390 q 700 205 700 346 q 618 44 700 102 q 384 -14 536 -14 q 139 32 225 -14 l 139 145 q 387 88 261 88 q 579 210 579 88 q 367 336 579 336 l 266 336 l 266 439 l 342 439 "},"Ґ":{"x_min":158,"x_max":711,"ha":834,"o":"m 594 992 l 594 1196 l 711 1196 l 711 880 l 284 880 l 284 0 l 158 0 l 158 992 l 594 992 "},"Û":{"x_min":85,"x_max":749,"ha":834,"o":"m 749 993 l 749 349 q 663 79 749 173 q 412 -14 578 -14 q 85 352 85 -14 l 85 991 l 211 991 l 211 359 q 419 97 211 97 q 622 361 619 97 l 622 993 l 749 993 m 642 1071 l 559 1071 q 416 1196 502 1108 q 273 1071 326 1104 l 192 1071 l 192 1089 q 232 1134 208 1108 q 351 1293 326 1239 l 482 1293 q 601 1134 507 1239 l 642 1089 l 642 1071 "},"і":{"x_min":133.6875,"x_max":729.171875,"ha":834,"o":"m 429 1051 q 501 973 501 1051 q 479 915 501 934 q 429 896 458 896 q 356 973 356 896 q 429 1051 356 1051 m 367 648 l 184 662 l 184 745 l 490 745 l 490 96 l 729 83 l 729 0 l 133 0 l 133 83 l 367 96 l 367 648 "},"V":{"x_min":22,"x_max":812,"ha":834,"o":"m 677 992 l 812 992 l 479 0 l 353 0 l 22 992 l 154 992 l 355 363 q 415 136 383 276 q 478 367 436 234 l 677 992 "},"Ŗ":{"x_min":126,"x_max":794.25,"ha":834,"o":"m 252 409 l 252 0 l 126 0 l 126 992 l 368 992 q 721 710 721 992 q 524 443 721 515 l 794 0 l 645 0 l 407 409 l 252 409 m 252 517 l 362 517 q 532 561 478 517 q 587 704 587 606 q 533 842 587 800 q 359 884 479 884 l 252 884 l 252 517 m 326 -288 q 383 -85 368 -193 l 504 -85 l 504 -98 q 471 -182 504 -113 q 393 -307 438 -251 l 326 -307 l 326 -288 "},"@":{"x_min":21,"x_max":813,"ha":834,"o":"m 537 272 l 535 272 q 380 150 485 150 q 253 220 300 150 q 206 411 206 291 q 271 637 206 551 q 444 723 337 723 q 618 691 537 723 l 603 409 q 602 362 602 383 l 602 357 q 650 238 602 238 q 718 497 718 238 q 642 792 718 685 q 440 899 567 899 q 201 769 287 899 q 115 412 115 639 q 203 85 115 200 q 453 -30 291 -30 q 687 22 575 -30 l 687 -67 q 449 -123 580 -123 q 134 17 247 -123 q 21 408 21 157 q 134 834 21 677 q 443 992 247 992 q 712 859 611 992 q 813 496 813 726 q 768 244 813 339 q 646 150 724 150 q 537 272 557 150 m 503 620 q 435 634 468 634 q 345 571 377 634 q 314 408 314 508 q 398 238 314 238 q 493 449 484 238 l 503 620 "},"ʼ":{"x_min":303,"x_max":530,"ha":834,"o":"m 520 992 l 530 977 q 410 652 492 832 l 303 652 q 369 992 345 832 l 520 992 "},"℅":{"x_min":5,"x_max":830,"ha":834,"o":"m 360 973 l 339 901 q 240 917 285 917 q 108 764 108 917 q 237 615 108 615 q 354 631 305 615 l 354 559 q 230 534 303 534 q 64 593 124 534 q 5 763 5 652 q 66 939 5 879 q 237 999 127 999 q 360 973 304 999 m 707 992 l 212 0 l 106 0 l 600 992 l 707 992 m 622 -5 q 475 57 533 -5 q 418 227 418 120 q 474 397 418 336 q 625 459 530 459 q 772 395 714 459 q 830 227 830 332 q 774 57 830 119 q 622 -5 718 -5 m 624 76 q 726 227 726 76 q 624 377 726 377 q 521 227 521 377 q 624 76 521 76 "},"i":{"x_min":133.6875,"x_max":729.171875,"ha":834,"o":"m 429 1051 q 501 973 501 1051 q 479 915 501 934 q 429 896 458 896 q 356 973 356 896 q 429 1051 356 1051 m 367 648 l 184 662 l 184 745 l 490 745 l 490 96 l 729 83 l 729 0 l 133 0 l 133 83 l 367 96 l 367 648 "},"ќ":{"x_min":146,"x_max":789,"ha":834,"o":"m 258 344 l 351 457 l 625 745 l 770 745 l 434 398 l 789 0 l 644 0 l 354 318 l 266 262 l 266 0 l 146 0 l 146 745 l 266 745 l 266 547 l 255 344 l 258 344 m 344 860 q 462 1064 408 950 l 611 1064 l 611 1049 q 426 842 534 932 l 344 842 l 344 860 "},"≤":{"x_min":103,"x_max":730,"ha":834,"o":"m 730 150 l 103 455 l 103 525 l 730 831 l 730 722 l 244 490 l 730 258 l 730 150 m 103 0 l 103 101 l 730 101 l 730 0 l 103 0 "},"ё":{"x_min":90,"x_max":744,"ha":834,"o":"m 744 346 l 217 346 q 451 93 222 93 q 703 145 584 93 l 703 36 q 456 -14 590 -14 q 189 87 289 -14 q 90 366 90 188 q 182 652 90 547 q 428 758 274 758 q 658 666 572 758 q 744 423 744 575 l 744 346 m 220 449 l 616 449 q 428 655 616 655 q 220 449 238 655 m 301 1015 q 366 945 366 1015 q 301 876 366 876 q 236 945 236 876 q 301 1015 236 1015 m 555 1015 q 621 945 621 1015 q 555 876 621 876 q 490 945 490 876 q 555 1015 490 1015 "},"υ":{"x_min":109,"x_max":735,"ha":834,"o":"m 109 745 l 232 745 l 232 345 q 418 88 232 88 q 565 167 520 88 q 611 412 611 245 q 568 745 611 573 l 691 745 q 735 406 735 578 q 657 88 735 191 q 414 -14 579 -14 q 109 337 109 -14 l 109 745 "},"ĕ":{"x_min":90,"x_max":744,"ha":834,"o":"m 744 346 l 217 346 q 451 93 222 93 q 703 145 584 93 l 703 36 q 456 -14 590 -14 q 189 87 289 -14 q 90 366 90 188 q 182 652 90 547 q 428 758 274 758 q 658 666 572 758 q 744 423 744 575 l 744 346 m 220 449 l 616 449 q 428 655 616 655 q 220 449 238 655 m 631 1030 q 570 892 624 943 q 424 842 516 842 q 223 1030 234 842 l 297 1030 q 329 960 302 977 q 426 943 356 943 q 556 1030 549 943 l 631 1030 "},"ﬃ":{"x_min":45.1875,"x_max":723.234375,"ha":834,"o":"m 723 0 l 612 0 l 612 660 l 474 660 l 474 0 l 364 0 l 364 660 l 224 660 l 224 0 l 113 0 l 113 660 l 45 660 l 45 703 l 113 745 l 113 800 q 126 920 113 872 q 166 996 140 968 q 230 1036 192 1025 q 317 1048 268 1048 q 380 1041 350 1048 q 433 1025 410 1033 q 493 1053 458 1044 q 570 1063 528 1063 q 636 1055 605 1063 q 692 1037 667 1047 l 664 947 q 621 960 645 954 q 573 966 598 966 q 529 958 547 966 q 498 933 510 951 q 480 887 486 916 q 474 814 474 857 l 474 745 l 723 745 l 723 0 m 224 745 l 364 745 l 364 813 q 380 943 364 890 q 351 949 366 947 q 320 952 336 952 q 278 945 296 952 q 248 920 260 937 q 230 873 236 902 q 224 801 224 844 l 224 745 "},"ż":{"x_min":123,"x_max":709,"ha":834,"o":"m 709 0 l 123 0 l 123 88 l 572 648 l 145 648 l 145 745 l 697 745 l 697 641 l 256 96 l 709 96 l 709 0 m 434 1023 q 499 945 499 1023 q 434 868 499 868 q 369 945 369 868 q 434 1023 369 1023 "},"Э":{"x_min":46.15625,"x_max":747,"ha":834,"o":"m 98 841 l 46 947 q 306 1006 155 1006 q 629 874 512 1006 q 747 513 747 742 q 630 123 747 260 q 300 -14 514 -14 q 57 26 156 -14 l 57 135 q 280 97 191 97 q 613 462 602 97 l 185 462 l 185 574 l 610 574 q 517 809 597 724 q 306 894 436 894 q 98 841 203 894 "},"ő":{"x_min":78,"x_max":755,"ha":834,"o":"m 414 -14 q 172 91 267 -14 q 78 373 78 196 q 170 654 78 551 q 418 758 262 758 q 660 652 566 758 q 755 373 755 547 q 661 89 755 193 q 414 -14 568 -14 m 416 88 q 627 373 627 88 q 415 655 627 655 q 205 373 205 655 q 416 88 205 88 m 223 860 q 326 1064 278 950 l 475 1064 l 475 1049 q 290 842 399 932 l 223 842 l 223 860 m 468 860 q 572 1064 520 940 l 721 1064 l 721 1049 q 536 842 645 932 l 468 842 l 468 860 "},"Ŏ":{"x_min":57,"x_max":778,"ha":834,"o":"m 417 -14 q 57 498 57 -14 q 419 1007 57 1007 q 685 874 592 1007 q 778 496 778 741 q 684 118 778 251 q 417 -14 590 -14 m 417 97 q 589 195 535 97 q 644 497 644 293 q 589 799 644 702 q 419 895 533 895 q 190 497 190 895 q 417 97 190 97 m 620 1259 q 559 1121 613 1172 q 413 1071 505 1071 q 212 1259 223 1071 l 286 1259 q 318 1189 291 1206 q 415 1172 345 1172 q 545 1259 538 1172 l 620 1259 "},"ю":{"x_min":83,"x_max":791,"ha":834,"o":"m 294 333 l 188 333 l 188 0 l 83 0 l 83 745 l 188 745 l 188 436 l 296 436 q 545 758 319 758 q 726 657 661 758 q 791 373 791 557 q 541 -14 791 -14 q 294 333 313 -14 m 544 88 q 651 154 618 88 q 685 373 685 220 q 652 588 685 521 q 543 655 619 655 q 435 590 468 655 q 401 373 401 525 q 435 155 401 223 q 544 88 468 88 "},"İ":{"x_min":152.921875,"x_max":678.5625,"ha":834,"o":"m 678 0 l 152 0 l 152 83 l 353 96 l 353 895 l 152 908 l 152 992 l 678 992 l 678 908 l 479 895 l 479 96 l 678 83 l 678 0 m 423 1252 q 488 1174 488 1252 q 423 1097 488 1097 q 358 1174 358 1097 q 423 1252 358 1252 "},"Ě":{"x_min":147,"x_max":719,"ha":834,"o":"m 719 0 l 147 0 l 147 992 l 719 992 l 719 880 l 273 880 l 273 574 l 693 574 l 693 462 l 273 462 l 273 111 l 719 111 l 719 0 m 666 1274 q 625 1229 649 1255 q 506 1071 530 1122 l 375 1071 q 256 1229 351 1122 l 216 1274 l 216 1293 l 297 1293 q 440 1166 353 1256 q 583 1293 523 1253 l 666 1293 l 666 1274 "},"‹":{"x_min":272,"x_max":561,"ha":834,"o":"m 272 374 l 482 655 l 561 602 l 399 366 l 561 130 l 482 78 l 272 356 l 272 374 "},"ķ":{"x_min":146,"x_max":789,"ha":834,"o":"m 261 375 l 352 478 l 619 745 l 770 745 l 435 422 l 789 0 l 644 0 l 356 341 l 269 286 l 269 0 l 146 0 l 146 1055 l 269 1055 l 269 571 l 258 375 l 261 375 m 329 -288 q 386 -85 371 -193 l 507 -85 l 507 -98 q 474 -182 507 -113 q 396 -307 441 -251 l 329 -307 l 329 -288 "},"ì":{"x_min":133.6875,"x_max":729.171875,"ha":834,"o":"m 367 648 l 184 662 l 184 745 l 490 745 l 490 96 l 729 83 l 729 0 l 133 0 l 133 83 l 367 96 l 367 648 m 493 842 l 410 842 q 226 1049 298 938 l 226 1064 l 374 1064 q 493 860 433 943 l 493 842 "},"±":{"x_min":103.53125,"x_max":730.203125,"ha":834,"o":"m 366 439 l 103 439 l 103 541 l 366 541 l 366 804 l 467 804 l 467 541 l 730 541 l 730 439 l 467 439 l 467 178 l 366 178 l 366 439 m 103 0 l 103 101 l 730 101 l 730 0 l 103 0 "},"|":{"x_min":366,"x_max":467.734375,"ha":834,"o":"m 366 1055 l 467 1055 l 467 -334 l 366 -334 l 366 1055 "},"§":{"x_min":165.140625,"x_max":669,"ha":834,"o":"m 285 724 q 176 884 176 778 q 246 1014 176 965 q 435 1063 317 1063 q 656 1014 545 1063 l 618 919 q 432 966 513 966 q 296 886 296 966 q 330 823 296 850 q 462 756 363 797 q 619 661 569 714 q 669 532 669 609 q 570 349 669 409 q 669 196 669 295 q 593 47 669 102 q 384 -7 518 -7 q 165 37 246 -7 l 165 144 q 384 89 281 89 q 548 185 548 89 q 519 251 548 224 q 386 320 489 278 q 214 428 252 377 q 176 549 176 478 q 285 724 176 670 m 484 389 q 563 514 563 440 q 513 612 563 575 q 371 682 462 650 q 281 564 281 650 q 320 478 281 514 q 460 399 358 442 l 484 389 "},"џ":{"x_min":109,"x_max":725,"ha":834,"o":"m 232 102 l 601 102 l 601 745 l 725 745 l 725 0 l 484 0 l 484 -258 l 361 -258 l 361 0 l 109 0 l 109 745 l 232 745 l 232 102 "},"љ":{"x_min":0,"x_max":801,"ha":834,"o":"m 498 437 l 531 437 q 801 226 801 437 q 516 0 801 0 l 375 0 l 375 642 l 248 642 q 207 191 225 319 q 159 26 190 62 q 62 -10 127 -10 q 0 -1 20 -10 l 0 86 q 33 78 14 78 q 77 107 61 78 q 109 266 94 136 q 149 745 125 397 l 498 745 l 498 437 m 498 334 l 498 102 l 533 102 q 695 218 695 102 q 657 306 695 279 q 530 334 620 334 l 498 334 "},"q":{"x_min":93,"x_max":727,"ha":834,"o":"m 603 644 l 608 644 l 627 745 l 727 745 l 727 -334 l 603 -334 l 603 -16 q 611 99 603 11 l 603 99 q 384 -14 526 -14 q 170 87 248 -14 q 93 370 93 188 q 171 655 93 553 q 384 758 249 758 q 603 644 525 758 m 603 342 l 603 370 q 556 590 603 524 q 405 655 508 655 q 220 369 220 655 q 406 88 220 88 q 555 148 510 88 q 603 342 600 208 "},"˳":{"x_min":262,"x_max":569,"ha":834,"o":"m 569 -229 q 557 -291 569 -264 q 524 -338 545 -319 q 474 -367 503 -357 q 413 -377 446 -377 q 351 -367 379 -377 q 303 -338 323 -357 q 272 -292 283 -319 q 262 -231 262 -265 q 272 -169 262 -196 q 303 -123 283 -142 q 351 -94 323 -104 q 413 -85 379 -85 q 474 -94 445 -85 q 523 -123 502 -104 q 556 -168 544 -142 q 569 -229 569 -195 m 494 -231 q 472 -174 494 -194 q 415 -154 450 -154 q 358 -174 380 -154 q 336 -231 336 -194 q 356 -287 336 -267 q 415 -307 376 -307 q 472 -287 450 -307 q 494 -231 494 -267 "},"ή":{"x_min":109,"x_max":725,"ha":834,"o":"m 601 -334 l 601 479 q 440 655 601 655 q 232 385 232 655 l 232 0 l 109 0 l 109 745 l 208 745 l 227 644 l 233 644 q 461 758 302 758 q 725 486 725 758 l 725 -334 l 601 -334 m 380 860 l 402 932 q 431 1064 424 1009 l 562 1064 l 562 1049 q 528 968 562 1038 q 453 842 495 898 l 380 842 l 380 860 "},"Ж":{"x_min":-0.25,"x_max":834.25,"ha":834,"o":"m 253 511 l 7 992 l 128 992 l 366 511 l 366 992 l 492 992 l 492 511 l 703 992 l 824 992 l 603 511 l 834 0 l 708 0 l 492 502 l 492 0 l 366 0 l 366 502 l 123 0 l 0 0 l 253 511 "},"®":{"x_min":4,"x_max":830,"ha":834,"o":"m 416 1006 q 720 867 610 1006 q 830 495 830 729 q 720 123 830 261 q 416 -14 610 -14 q 113 124 222 -14 q 4 495 4 262 q 112 867 4 728 q 416 1006 221 1006 m 416 59 q 667 175 579 59 q 756 496 756 291 q 667 816 756 700 q 416 932 579 932 q 165 816 253 932 q 77 496 77 700 q 165 175 77 291 q 416 59 253 59 m 508 461 l 668 194 l 548 194 l 407 432 l 344 432 l 344 194 l 236 194 l 236 799 l 395 799 q 616 619 616 799 q 508 461 616 508 m 344 524 l 393 524 q 507 618 507 524 q 479 687 507 667 q 390 706 450 706 l 344 706 l 344 524 "},"Н":{"x_min":92,"x_max":742,"ha":834,"o":"m 742 0 l 615 0 l 615 462 l 218 462 l 218 0 l 92 0 l 92 992 l 218 992 l 218 574 l 615 574 l 615 992 l 742 992 l 742 0 "},"Ε":{"x_min":147,"x_max":719,"ha":834,"o":"m 719 0 l 147 0 l 147 992 l 719 992 l 719 880 l 273 880 l 273 574 l 693 574 l 693 462 l 273 462 l 273 111 l 719 111 l 719 0 "},"₧":{"x_min":56,"x_max":808,"ha":834,"o":"m 182 388 l 182 0 l 56 0 l 56 992 l 199 992 q 515 702 515 992 q 438 470 515 553 q 209 388 361 388 l 182 388 m 182 485 l 207 485 q 389 690 389 485 q 222 884 389 884 l 182 884 l 182 485 m 808 92 l 808 7 q 699 -14 766 -14 q 554 172 554 -14 l 554 407 l 476 407 l 476 466 l 554 501 l 594 647 l 648 647 l 648 504 l 790 504 l 790 407 l 648 407 l 648 181 q 724 82 648 82 q 808 92 766 82 "},"л":{"x_min":21,"x_max":706,"ha":834,"o":"m 706 0 l 582 0 l 582 642 l 351 642 q 266 148 326 306 q 83 -10 205 -10 q 21 -1 41 -10 l 21 86 q 54 78 35 78 q 175 241 129 78 q 246 745 221 403 l 706 745 l 706 0 "},"σ":{"x_min":87,"x_max":796.359375,"ha":834,"o":"m 796 745 l 796 642 l 615 642 q 736 342 736 509 q 648 84 736 182 q 409 -14 561 -14 q 173 83 259 -14 q 87 355 87 180 q 463 745 87 745 l 796 745 m 503 642 l 463 642 q 271 576 328 642 q 214 356 214 509 q 266 159 214 230 q 414 88 318 88 q 558 153 509 88 q 608 337 608 218 q 503 642 608 520 "},"θ":{"x_min":100,"x_max":734,"ha":834,"o":"m 415 -14 q 180 115 260 -14 q 100 494 100 245 q 177 875 100 751 q 415 1000 254 1000 q 653 870 572 1000 q 734 494 734 741 q 415 -14 734 -14 m 223 547 l 606 547 q 556 810 601 723 q 413 897 511 897 q 274 812 319 897 q 223 547 228 727 m 606 458 l 223 458 q 272 177 227 267 q 413 88 317 88 q 556 176 510 88 q 606 458 602 264 "}," ":{"x_min":0,"x_max":0,"ha":834},"∑":{"x_min":50,"x_max":793,"ha":834,"o":"m 50 -334 l 50 -256 l 446 364 l 60 914 l 60 992 l 748 992 l 748 880 l 237 880 l 596 365 l 219 -222 l 793 -222 l 793 -334 l 50 -334 "},"Ώ":{"x_min":-91,"x_max":786.140625,"ha":834,"o":"m 367 99 l 367 0 l 49 0 l 49 111 l 230 111 q 58 559 58 270 q 153 889 58 771 q 417 1007 248 1007 q 682 889 587 1007 q 778 559 778 771 q 604 111 778 268 l 786 111 l 786 0 l 468 0 l 468 99 q 644 556 644 256 q 417 895 644 895 q 191 556 191 895 q 367 99 191 256 m -91 789 l -68 861 q -39 993 -46 938 l 91 993 l 91 978 q 57 897 91 967 q -17 771 24 827 l -91 771 l -91 789 "},"ẃ":{"x_min":-3,"x_max":836,"ha":834,"o":"m 551 0 l 462 404 l 416 628 l 411 628 l 367 401 l 276 0 l 148 0 l -3 745 l 106 745 l 173 376 q 212 109 196 250 l 216 109 q 262 352 237 235 l 352 745 l 483 745 l 569 352 q 614 109 598 220 l 619 109 q 659 376 640 274 l 728 745 l 836 745 l 683 0 l 551 0 m 354 860 q 472 1064 418 950 l 621 1064 l 621 1049 q 436 842 544 932 l 354 842 l 354 860 "},"+":{"x_min":103.53125,"x_max":730.203125,"ha":834,"o":"m 366 439 l 103 439 l 103 541 l 366 541 l 366 804 l 467 804 l 467 541 l 730 541 l 730 439 l 467 439 l 467 178 l 366 178 l 366 439 "},"Ë":{"x_min":147,"x_max":719,"ha":834,"o":"m 719 0 l 147 0 l 147 992 l 719 992 l 719 880 l 273 880 l 273 574 l 693 574 l 693 462 l 273 462 l 273 111 l 719 111 l 719 0 m 306 1244 q 371 1174 371 1244 q 306 1105 371 1105 q 241 1174 241 1105 q 306 1244 241 1244 m 560 1244 q 626 1174 626 1244 q 560 1105 626 1105 q 495 1174 495 1105 q 560 1244 495 1244 "},"Š":{"x_min":96,"x_max":738,"ha":834,"o":"m 96 32 l 96 152 q 375 93 238 93 q 611 258 611 93 q 564 366 611 328 q 371 456 516 404 q 170 575 231 506 q 109 754 109 644 q 196 939 109 872 q 435 1006 283 1006 q 718 953 591 1006 l 674 841 q 432 894 544 894 q 235 752 235 894 q 279 641 235 683 q 461 551 323 599 q 682 428 626 491 q 738 264 738 364 q 644 60 738 134 q 376 -14 550 -14 q 96 32 197 -14 m 663 1274 q 622 1229 646 1255 q 503 1071 527 1122 l 372 1071 q 253 1229 348 1122 l 213 1274 l 213 1293 l 294 1293 q 437 1166 350 1256 q 580 1293 520 1253 l 663 1293 l 663 1274 "}," ":{"x_min":0,"x_max":0,"ha":834},"ð":{"x_min":92,"x_max":742,"ha":834,"o":"m 603 575 l 609 578 q 443 845 569 733 l 270 742 l 221 819 l 368 907 q 251 981 297 955 l 298 1065 q 465 964 395 1017 l 618 1058 l 669 981 l 537 902 q 742 388 742 705 q 654 93 742 200 q 415 -14 567 -14 q 181 76 270 -14 q 92 323 92 167 q 173 569 92 481 q 400 658 255 658 q 603 575 543 658 m 415 555 q 219 317 219 555 q 416 88 219 88 q 568 155 522 88 q 614 355 614 222 q 561 498 614 442 q 415 555 508 555 "},"щ":{"x_min":74,"x_max":820,"ha":834,"o":"m 459 102 l 634 102 l 634 745 l 740 745 l 740 102 l 820 102 l 820 -258 l 714 -258 l 714 0 l 74 0 l 74 745 l 179 745 l 179 102 l 354 102 l 354 745 l 459 745 l 459 102 "},"℮":{"x_min":56,"x_max":776,"ha":834,"o":"m 776 359 l 214 359 l 214 117 q 415 33 297 33 q 684 193 588 33 l 732 165 q 592 17 666 59 q 415 -24 518 -24 q 154 85 252 -24 q 56 359 56 195 q 160 639 56 536 q 415 743 264 743 q 674 637 572 743 q 776 362 776 532 l 776 359 m 618 417 l 618 604 q 414 685 536 685 q 214 606 298 685 l 214 417 l 618 417 "},"Φ":{"x_min":18,"x_max":817,"ha":834,"o":"m 361 1006 l 487 1006 l 487 884 l 517 884 q 736 779 656 884 q 817 514 817 674 q 734 246 817 354 q 503 139 652 139 l 487 139 l 487 -14 l 361 -14 l 361 139 l 344 139 q 103 246 188 139 q 18 514 18 354 q 101 778 18 673 q 329 884 184 884 l 361 884 l 361 1006 m 487 246 l 491 246 q 638 319 585 246 q 690 517 690 391 q 642 705 690 634 q 507 776 594 776 l 487 776 l 487 246 m 361 776 l 340 776 q 195 705 247 776 q 144 517 144 634 q 200 319 144 391 q 357 246 256 246 l 361 246 l 361 776 "},"ş":{"x_min":138,"x_max":696,"ha":834,"o":"m 138 32 l 138 145 q 388 88 268 88 q 575 196 575 88 q 542 264 575 235 q 388 336 508 292 q 190 444 231 395 q 149 560 149 493 q 224 705 149 652 q 433 758 300 758 q 684 707 568 758 l 643 606 q 428 655 520 655 q 269 565 269 655 q 303 499 269 523 q 460 430 337 474 q 649 327 602 378 q 696 203 696 277 q 616 44 696 102 q 392 -14 537 -14 q 138 32 224 -14 m 285 -327 l 285 -254 q 338 -258 307 -258 q 440 -196 440 -258 q 324 -119 440 -146 l 386 0 l 466 0 l 428 -78 q 538 -194 538 -103 q 340 -334 538 -334 q 285 -327 317 -334 "}," ":{"x_min":0,"x_max":0,"ha":834},"ı":{"x_min":133.6875,"x_max":729.171875,"ha":834,"o":"m 367 648 l 184 662 l 184 745 l 490 745 l 490 96 l 729 83 l 729 0 l 133 0 l 133 83 l 367 96 l 367 648 "},"ä":{"x_min":92,"x_max":696,"ha":834,"o":"m 606 0 l 580 99 l 575 99 q 468 10 523 35 q 327 -14 413 -14 q 154 44 217 -14 q 92 207 92 102 q 436 442 92 431 l 573 447 l 573 494 q 409 655 573 655 q 187 599 309 655 l 144 692 q 404 758 277 758 q 627 699 558 758 q 696 509 696 640 l 696 0 l 606 0 m 572 362 l 462 357 q 274 315 330 352 q 219 204 219 279 q 354 82 219 82 q 513 138 454 82 q 572 294 572 194 l 572 362 m 297 1015 q 362 945 362 1015 q 297 876 362 876 q 232 945 232 876 q 297 1015 232 1015 m 551 1015 q 617 945 617 1015 q 551 876 617 876 q 486 945 486 876 q 551 1015 486 1015 "},"¹":{"x_min":249,"x_max":491.734375,"ha":834,"o":"m 397 990 l 491 990 l 491 456 l 390 456 l 390 771 q 396 906 390 817 q 345 862 368 876 l 298 828 l 249 887 l 397 990 "},"W":{"x_min":1,"x_max":833,"ha":834,"o":"m 358 684 l 478 684 l 577 330 q 626 122 618 181 q 670 542 627 158 l 717 992 l 833 992 l 706 0 l 577 0 l 462 393 q 418 584 435 487 q 373 392 396 467 l 267 0 l 139 0 l 1 992 l 116 992 l 176 542 q 203 285 191 422 q 215 122 215 148 q 262 333 231 224 l 358 684 "},"λ":{"x_min":41,"x_max":803.484375,"ha":834,"o":"m 41 0 l 383 734 l 347 842 q 294 937 324 912 q 216 961 265 961 q 145 953 178 961 l 145 1052 q 231 1064 189 1064 q 376 1018 328 1064 q 472 829 424 972 l 693 163 q 762 88 718 88 q 803 93 782 88 l 803 3 q 725 -14 769 -14 q 640 13 669 -14 q 591 99 610 40 l 500 383 q 436 611 453 528 l 432 611 q 351 393 407 517 l 169 0 l 41 0 "},">":{"x_min":103,"x_max":730,"ha":834,"o":"m 103 258 l 588 490 l 103 722 l 103 831 l 730 525 l 730 455 l 103 150 l 103 258 "},"τ":{"x_min":72.328125,"x_max":733.859375,"ha":834,"o":"m 733 745 l 733 642 l 411 642 l 411 230 q 553 84 411 84 q 683 97 625 84 l 683 5 q 533 -18 625 -18 q 288 216 288 -18 l 288 642 l 72 642 l 72 691 l 163 745 l 733 745 "},"Ų":{"x_min":85,"x_max":749,"ha":834,"o":"m 749 993 l 749 349 q 663 79 749 173 q 412 -14 578 -14 q 85 352 85 -14 l 85 991 l 211 991 l 211 359 q 419 97 211 97 q 622 361 619 97 l 622 993 l 749 993 m 572 -217 l 572 -293 q 466 -309 522 -309 q 342 -271 385 -309 q 300 -171 300 -234 q 424 0 300 -73 l 516 0 q 397 -162 397 -85 q 486 -227 397 -227 q 572 -217 532 -227 "},"Ŵ":{"x_min":1,"x_max":833,"ha":834,"o":"m 358 684 l 478 684 l 577 330 q 626 122 618 181 q 670 542 627 158 l 717 992 l 833 992 l 706 0 l 577 0 l 462 393 q 418 584 435 487 q 373 392 396 467 l 267 0 l 139 0 l 1 992 l 116 992 l 176 542 q 203 285 191 422 q 215 122 215 148 q 262 333 231 224 l 358 684 m 644 1071 l 561 1071 q 418 1196 504 1108 q 275 1071 328 1104 l 194 1071 l 194 1089 q 234 1134 210 1108 q 353 1293 328 1239 l 484 1293 q 603 1134 509 1239 l 644 1089 l 644 1071 "},"‛":{"x_min":303,"x_max":530,"ha":834,"o":"m 463 992 q 530 652 490 816 l 423 652 q 303 977 339 837 l 313 992 l 463 992 "},"Ð":{"x_min":0,"x_max":778,"ha":834,"o":"m 92 0 l 92 445 l 0 445 l 0 557 l 92 557 l 92 992 l 323 992 q 658 863 538 992 q 778 505 778 735 q 653 130 778 260 q 296 0 529 0 l 92 0 m 218 884 l 218 557 l 476 557 l 476 445 l 218 445 l 218 107 l 283 107 q 644 501 644 107 q 309 884 644 884 l 218 884 "},"Λ":{"x_min":22,"x_max":811,"ha":834,"o":"m 811 0 l 676 0 l 478 625 q 415 856 435 760 q 355 629 384 720 l 154 0 l 22 0 l 352 992 l 479 992 l 811 0 "},"·":{"x_min":330,"x_max":502,"ha":834,"o":"m 416 585 q 502 490 502 585 q 416 396 502 396 q 330 490 330 396 q 416 585 330 585 "},"Х":{"x_min":36,"x_max":797,"ha":834,"o":"m 797 0 l 653 0 l 412 430 l 164 0 l 36 0 l 343 518 l 57 992 l 191 992 l 416 612 l 643 992 l 773 992 l 486 522 l 797 0 "},"Υ":{"x_min":23,"x_max":809,"ha":834,"o":"m 415 490 l 672 992 l 809 992 l 479 386 l 479 0 l 353 0 l 353 379 l 23 992 l 160 992 l 415 490 "},"r":{"x_min":179,"x_max":719,"ha":834,"o":"m 719 727 l 685 614 q 533 650 602 650 q 362 586 422 650 q 302 404 302 523 l 302 0 l 179 0 l 179 745 l 279 745 l 294 608 l 299 608 q 410 723 351 688 q 555 758 469 758 q 719 727 636 758 "},"ж":{"x_min":-1.25,"x_max":835.25,"ha":834,"o":"m 363 383 l 363 745 l 486 745 l 486 383 l 709 745 l 835 745 l 600 383 l 833 0 l 701 0 l 486 377 l 486 0 l 363 0 l 363 377 l 133 0 l 0 0 l 250 383 l -1 745 l 123 745 l 363 383 "},"Ø":{"x_min":54.296875,"x_max":784.78125,"ha":834,"o":"m 209 49 l 147 -51 l 54 0 l 136 134 q 57 498 57 259 q 419 1007 57 1007 q 629 935 545 1007 l 691 1038 l 784 985 l 700 849 q 778 496 778 722 q 684 118 778 251 q 417 -14 590 -14 q 209 49 289 -14 m 216 265 l 565 832 q 419 895 511 895 q 190 497 190 895 q 216 265 190 353 m 620 719 l 273 155 q 417 97 327 97 q 589 195 535 97 q 644 497 644 293 q 620 719 644 638 "},"Ỳ":{"x_min":23,"x_max":809,"ha":834,"o":"m 415 490 l 672 992 l 809 992 l 479 386 l 479 0 l 353 0 l 353 379 l 23 992 l 160 992 l 415 490 m 473 1071 l 390 1071 q 206 1278 278 1167 l 206 1293 l 354 1293 q 473 1089 413 1172 l 473 1071 "},"÷":{"x_min":103,"x_max":729,"ha":834,"o":"m 415 812 q 493 727 493 812 q 415 642 493 642 q 338 727 338 642 q 415 812 338 812 m 103 439 l 103 541 l 729 541 l 729 439 l 103 439 m 415 338 q 493 253 493 338 q 415 169 493 169 q 338 253 338 169 q 415 338 338 338 "},"с":{"x_min":117,"x_max":720,"ha":834,"o":"m 720 717 l 677 610 q 496 650 576 650 q 244 369 244 650 q 489 93 244 93 q 707 135 595 93 l 707 27 q 483 -14 616 -14 q 213 84 309 -14 q 117 367 117 183 q 215 658 117 558 q 492 758 313 758 q 720 717 612 758 "},"h":{"x_min":109,"x_max":725,"ha":834,"o":"m 601 0 l 601 479 q 440 655 601 655 q 232 385 232 655 l 232 0 l 109 0 l 109 1055 l 232 1055 l 232 741 l 227 644 l 233 644 q 461 758 303 758 q 725 486 725 758 l 725 0 l 601 0 "},"f":{"x_min":106,"x_max":756,"ha":834,"o":"m 708 648 l 444 648 l 444 0 l 321 0 l 321 648 l 106 648 l 106 726 l 321 749 l 321 814 q 382 1004 321 945 q 584 1063 443 1063 q 756 1039 672 1063 l 728 942 q 587 960 657 960 q 474 926 504 960 q 444 815 444 893 l 444 745 l 708 745 l 708 648 "},"“":{"x_min":158,"x_max":674,"ha":834,"o":"m 457 652 l 447 666 q 567 992 483 806 l 674 992 q 607 652 632 818 l 457 652 m 168 652 l 158 666 q 278 992 194 806 l 385 992 q 318 652 343 818 l 168 652 "},"A":{"x_min":22,"x_max":812,"ha":834,"o":"m 681 0 l 583 307 l 250 307 l 150 0 l 22 0 l 350 996 l 482 996 l 812 0 l 681 0 m 547 419 l 457 706 q 415 860 431 791 q 384 736 401 793 l 286 419 l 547 419 "},"O":{"x_min":57,"x_max":778,"ha":834,"o":"m 417 -14 q 57 498 57 -14 q 419 1007 57 1007 q 685 874 592 1007 q 778 496 778 741 q 684 118 778 251 q 417 -14 590 -14 m 417 97 q 589 195 535 97 q 644 497 644 293 q 589 799 644 702 q 419 895 533 895 q 190 497 190 895 q 417 97 190 97 "},"Đ":{"x_min":0,"x_max":778,"ha":834,"o":"m 92 0 l 92 445 l 0 445 l 0 557 l 92 557 l 92 992 l 323 992 q 658 863 538 992 q 778 505 778 735 q 653 130 778 260 q 296 0 529 0 l 92 0 m 218 884 l 218 557 l 476 557 l 476 445 l 218 445 l 218 107 l 283 107 q 644 501 644 107 q 309 884 644 884 l 218 884 "},"Ǿ":{"x_min":54.296875,"x_max":784.78125,"ha":834,"o":"m 209 49 l 147 -51 l 54 0 l 136 134 q 57 498 57 259 q 419 1007 57 1007 q 629 935 545 1007 l 691 1038 l 784 985 l 700 849 q 778 496 778 722 q 684 118 778 251 q 417 -14 590 -14 q 209 49 289 -14 m 216 265 l 565 832 q 419 895 511 895 q 190 497 190 895 q 216 265 190 353 m 620 719 l 273 155 q 417 97 327 97 q 589 195 535 97 q 644 497 644 293 q 620 719 644 638 m 322 1089 q 440 1293 386 1179 l 589 1293 l 589 1278 q 404 1071 512 1161 l 322 1071 l 322 1089 "},"⅛":{"x_min":12,"x_max":818,"ha":834,"o":"m 160 990 l 254 990 l 254 456 l 153 456 l 153 771 q 159 906 153 817 q 108 862 131 876 l 61 828 l 12 887 l 160 990 m 679 992 l 184 0 l 77 0 l 571 992 l 679 992 m 706 287 q 818 147 818 230 q 766 35 818 77 q 630 -7 714 -7 q 488 33 538 -7 q 439 143 439 73 q 532 281 439 231 q 456 412 456 335 q 504 511 456 474 q 629 549 553 549 q 752 512 704 549 q 800 412 800 475 q 706 287 800 334 m 631 321 q 698 413 698 355 q 627 480 698 480 q 557 413 557 480 q 631 321 557 357 m 616 247 q 540 142 540 203 q 627 61 540 61 q 716 142 716 61 q 625 243 716 203 l 616 247 "},"Ẁ":{"x_min":1,"x_max":833,"ha":834,"o":"m 358 684 l 478 684 l 577 330 q 626 122 618 181 q 670 542 627 158 l 717 992 l 833 992 l 706 0 l 577 0 l 462 393 q 418 584 435 487 q 373 392 396 467 l 267 0 l 139 0 l 1 992 l 116 992 l 176 542 q 203 285 191 422 q 215 122 215 148 q 262 333 231 224 l 358 684 m 496 1071 l 413 1071 q 229 1278 301 1167 l 229 1293 l 377 1293 q 496 1089 436 1172 l 496 1071 "},"Ť":{"x_min":69,"x_max":762,"ha":834,"o":"m 479 0 l 353 0 l 353 880 l 69 880 l 69 992 l 762 992 l 762 880 l 479 880 l 479 0 m 641 1274 q 600 1229 624 1255 q 481 1071 505 1122 l 350 1071 q 231 1229 326 1122 l 191 1274 l 191 1293 l 272 1293 q 415 1166 328 1256 q 558 1293 498 1253 l 641 1293 l 641 1274 "},"ψ":{"x_min":54,"x_max":784,"ha":834,"o":"m 459 1054 l 459 91 q 663 386 663 110 q 624 745 663 556 l 741 745 q 784 390 784 557 q 459 -12 784 5 l 459 -334 l 354 -334 l 354 -12 q 125 85 196 -6 q 54 376 54 176 l 54 745 l 174 745 l 174 386 q 354 90 174 101 l 354 1054 l 459 1054 "},"ŗ":{"x_min":128,"x_max":719,"ha":834,"o":"m 719 727 l 685 614 q 533 650 602 650 q 362 586 422 650 q 302 404 302 523 l 302 0 l 179 0 l 179 745 l 279 745 l 294 608 l 299 608 q 410 723 351 688 q 555 758 469 758 q 719 727 636 758 m 128 -288 q 185 -85 170 -193 l 306 -85 l 306 -98 q 273 -182 306 -113 q 195 -307 240 -251 l 128 -307 l 128 -288 "}}'), Nq = "normal", Oq = 1290, jq = -154, Lq = "normal", Uq = { yMin: -377, xMin: -211, yMax: 1467, xMax: 892 }, Gq = 1e3, Wq = { postscript_name: "DroidSansMono", version_string: "Version 1.00 build 107", vendor_url: "http://www.ascendercorp.com/", full_font_name: "Droid Sans Mono", font_family_name: "Droid Sans Mono", copyright: "Digitized data copyright © 2006, Google Corporation.", description: "Droid Sans is a humanist sans serif typeface designed for user interfaces and electronic communication.", trademark: "Droid is a trademark of Google and may be registered in certain jurisdictions.", designer: "", designer_url: "http://www.ascendercorp.com/typedesigners.html", unique_font_identifier: "Ascender - Droid Sans Mono", license_url: "http://ascendercorp.com/eula10.html", license_description: `This font software is the valuable property of Ascender Corporation and/or its suppliers and its use by you is covered under the terms of a license agreement. This font software is licensed to you by Ascender Corporation for your personal or business use on up to five personal computers. You may not use this font software on more than five personal computers unless you have obtained a license from Ascender to do so. Except as specifically permitted by the license, you may not copy this font software.
+const Vq = /* @__PURE__ */ JSON.parse('{"0":{"x_min":100,"x_max":734,"ha":834,"o":"m 415 -14 q 180 117 260 -14 q 100 496 100 248 q 415 1007 100 1007 q 653 875 573 1007 q 734 496 734 744 q 415 -14 734 -14 m 415 91 q 561 186 514 91 q 608 497 608 281 q 561 806 608 711 q 415 901 514 901 q 271 807 317 901 q 225 497 225 712 q 271 186 225 281 q 415 91 317 91 "},"1":{"x_min":153,"x_max":514.375,"ha":834,"o":"m 514 0 l 395 0 l 395 619 q 400 864 395 702 q 318 788 373 835 l 218 706 l 153 789 l 412 992 l 514 992 l 514 0 "},"2":{"x_min":107,"x_max":726,"ha":834,"o":"m 726 0 l 107 0 l 107 105 l 344 364 q 519 579 477 508 q 561 736 561 650 q 518 856 561 812 q 401 900 475 900 q 185 808 293 900 l 116 889 q 403 1006 246 1006 q 610 934 534 1006 q 687 740 687 862 q 646 575 687 660 q 449 320 606 490 l 258 118 l 258 112 l 726 112 l 726 0 "},"3":{"x_min":89,"x_max":716,"ha":834,"o":"m 471 521 l 471 517 q 716 281 716 485 q 622 64 716 143 q 351 -14 528 -14 q 89 39 187 -14 l 89 154 q 349 91 214 91 q 590 285 590 91 q 331 458 590 458 l 241 458 l 241 564 l 331 564 q 499 615 440 564 q 559 751 559 666 q 513 860 559 820 q 389 900 467 900 q 155 819 268 900 l 93 904 q 388 1006 219 1006 q 606 938 528 1006 q 685 759 685 871 q 629 602 685 665 q 471 521 574 539 "},"4":{"x_min":41,"x_max":764.453125,"ha":834,"o":"m 764 222 l 620 222 l 620 0 l 500 0 l 500 222 l 41 222 l 41 330 l 492 997 l 620 997 l 620 335 l 764 335 l 764 222 m 500 335 l 500 576 q 509 869 500 695 l 503 869 q 442 747 478 800 l 162 335 l 500 335 "},"5":{"x_min":117,"x_max":716,"ha":834,"o":"m 117 39 l 117 156 q 361 91 214 91 q 590 303 590 91 q 356 502 590 502 q 199 485 295 502 l 138 524 l 175 992 l 643 992 l 643 879 l 282 879 l 256 594 q 397 608 328 608 q 628 530 540 608 q 716 317 716 452 q 622 72 716 158 q 358 -14 528 -14 q 117 39 206 -14 "},"6":{"x_min":104,"x_max":730,"ha":834,"o":"m 655 993 l 655 888 q 542 900 606 900 q 315 806 391 900 q 232 505 238 711 l 240 505 q 448 621 304 621 q 655 540 580 621 q 730 319 730 459 q 648 75 730 164 q 428 -14 566 -14 q 192 100 280 -14 q 104 423 104 214 q 538 1006 104 1006 q 655 993 608 1006 m 610 320 q 564 471 610 418 q 431 524 517 524 q 287 469 345 524 q 229 343 229 414 q 284 165 229 240 q 427 91 339 91 q 562 150 513 91 q 610 320 610 210 "},"7":{"x_min":97,"x_max":735,"ha":834,"o":"m 227 0 l 608 879 l 97 879 l 97 992 l 735 992 l 735 893 l 358 0 l 227 0 "},"8":{"x_min":106,"x_max":728,"ha":834,"o":"m 517 526 q 728 258 728 417 q 642 60 728 135 q 416 -14 557 -14 q 188 56 270 -14 q 106 253 106 126 q 297 520 106 428 q 138 770 138 619 q 216 943 138 879 q 416 1007 295 1007 q 618 942 541 1007 q 696 768 696 878 q 517 526 696 613 m 417 576 q 576 762 576 645 q 533 866 576 830 q 415 901 490 901 q 300 866 342 901 q 257 762 257 830 q 291 660 257 702 q 417 576 324 618 m 399 473 q 225 253 225 391 q 413 91 225 91 q 557 135 506 91 q 608 258 608 179 q 565 366 608 319 q 420 463 522 413 l 399 473 "},"9":{"x_min":104,"x_max":730,"ha":834,"o":"m 179 -1 l 179 104 q 291 82 224 82 q 518 178 442 82 q 601 483 595 274 l 593 483 q 385 368 528 368 q 178 448 253 368 q 104 670 104 528 q 185 916 104 826 q 405 1006 267 1006 q 642 889 555 1006 q 730 568 730 773 q 295 -14 730 -14 q 179 -1 224 -14 m 223 670 q 269 518 223 571 q 402 464 316 464 q 546 520 488 464 q 604 646 604 576 q 550 825 604 749 q 406 900 496 900 q 271 841 319 900 q 223 670 223 782 "},"ǻ":{"x_min":92,"x_max":696,"ha":834,"o":"m 606 0 l 580 99 l 575 99 q 468 10 523 35 q 327 -14 413 -14 q 154 44 217 -14 q 92 207 92 102 q 436 442 92 431 l 573 447 l 573 494 q 409 655 573 655 q 187 599 309 655 l 144 692 q 404 758 277 758 q 627 699 558 758 q 696 509 696 640 l 696 0 l 606 0 m 572 362 l 462 357 q 274 315 330 352 q 219 204 219 279 q 354 82 219 82 q 513 138 454 82 q 572 294 572 194 l 572 362 m 414 842 q 304 881 345 842 q 263 988 263 920 q 304 1094 263 1055 q 414 1134 345 1134 q 526 1093 482 1134 q 570 989 570 1053 q 526 882 570 922 q 414 842 483 842 m 416 1064 q 359 1044 381 1064 q 337 988 337 1024 q 416 911 337 911 q 473 931 451 911 q 495 988 495 951 q 473 1044 495 1024 q 416 1064 451 1064 m 347 1185 q 465 1389 411 1275 l 614 1389 l 614 1374 q 429 1167 537 1257 l 347 1167 l 347 1185 "},"Á":{"x_min":22,"x_max":812,"ha":834,"o":"m 681 0 l 583 307 l 250 307 l 150 0 l 22 0 l 350 996 l 482 996 l 812 0 l 681 0 m 547 419 l 457 706 q 415 860 431 791 q 384 736 401 793 l 286 419 l 547 419 m 353 1089 q 471 1293 417 1179 l 620 1293 l 620 1278 q 435 1071 543 1161 l 353 1071 l 353 1089 "},"ĥ":{"x_min":109,"x_max":725,"ha":834,"o":"m 601 0 l 601 479 q 440 655 601 655 q 232 385 232 655 l 232 0 l 109 0 l 109 1055 l 232 1055 l 232 741 l 227 644 l 233 644 q 461 758 303 758 q 725 486 725 758 l 725 0 l 601 0 m 652 1109 l 569 1109 q 426 1234 512 1146 q 283 1109 336 1142 l 202 1109 l 202 1127 q 242 1172 218 1146 q 361 1331 336 1277 l 492 1331 q 611 1172 517 1277 l 652 1127 l 652 1109 "},"Κ":{"x_min":143,"x_max":813.25,"ha":834,"o":"m 813 0 l 669 0 l 364 473 l 269 396 l 269 0 l 143 0 l 143 992 l 269 992 l 269 496 l 351 609 l 659 992 l 801 992 l 447 559 l 813 0 "},"»":{"x_min":134,"x_max":699,"ha":834,"o":"m 699 356 l 489 78 l 410 130 l 571 366 l 410 602 l 489 655 l 699 374 l 699 356 m 423 356 l 212 78 l 134 130 l 295 366 l 134 602 l 212 655 l 423 374 l 423 356 "},"∆":{"x_min":50,"x_max":784,"ha":834,"o":"m 50 76 l 353 992 l 479 992 l 784 75 l 784 0 l 50 0 l 50 76 m 478 625 q 415 856 438 749 q 355 629 384 720 l 185 111 l 646 111 l 478 625 "},"ў":{"x_min":56,"x_max":777,"ha":834,"o":"m 56 745 l 183 745 l 361 301 q 421 104 416 162 l 425 104 q 486 302 441 180 l 648 745 l 777 745 l 454 -97 q 348 -274 409 -215 q 181 -334 288 -334 q 68 -322 123 -334 l 68 -224 q 160 -231 110 -231 q 261 -203 225 -231 q 326 -108 298 -176 l 365 -7 l 56 745 m 684 1058 q 419 842 670 842 q 229 892 287 842 q 164 1058 170 942 l 280 1058 q 314 959 286 988 q 424 930 343 930 q 567 1058 555 930 l 684 1058 "},"ţ":{"x_min":95,"x_max":696,"ha":834,"o":"m 692 101 l 692 7 q 521 -14 603 -14 q 276 218 276 -14 l 276 648 l 95 648 l 95 715 l 276 749 l 328 943 l 399 943 l 399 745 l 696 745 l 696 648 l 399 648 l 399 219 q 529 88 399 88 q 692 101 592 88 m 332 -288 q 389 -85 374 -193 l 510 -85 l 510 -98 q 477 -182 510 -113 q 399 -307 444 -251 l 332 -307 l 332 -288 "},"«":{"x_min":134,"x_max":699,"ha":834,"o":"m 134 374 l 343 655 l 423 602 l 261 366 l 423 130 l 343 78 l 134 356 l 134 374 m 410 374 l 619 655 l 699 602 l 537 366 l 699 130 l 619 78 l 410 356 l 410 374 "},"í":{"x_min":133.6875,"x_max":729.171875,"ha":834,"o":"m 367 648 l 184 662 l 184 745 l 490 745 l 490 96 l 729 83 l 729 0 l 133 0 l 133 83 l 367 96 l 367 648 m 360 860 q 478 1064 424 950 l 627 1064 l 627 1049 q 442 842 550 932 l 360 842 l 360 860 "},"ņ":{"x_min":109,"x_max":725,"ha":834,"o":"m 601 0 l 601 479 q 440 655 601 655 q 232 385 232 655 l 232 0 l 109 0 l 109 745 l 208 745 l 227 644 l 233 644 q 461 758 303 758 q 725 486 725 758 l 725 0 l 601 0 m 309 -288 q 366 -85 351 -193 l 487 -85 l 487 -98 q 454 -182 487 -113 q 376 -307 421 -251 l 309 -307 l 309 -288 "},"µ":{"x_min":122,"x_max":712,"ha":834,"o":"m 245 264 q 393 88 245 88 q 541 150 494 88 q 588 357 588 211 l 588 745 l 712 745 l 712 0 l 612 0 l 593 99 l 587 99 q 386 -14 521 -14 q 241 45 291 -14 q 245 -117 245 -58 l 245 -334 l 122 -334 l 122 745 l 245 745 l 245 264 "},"ỳ":{"x_min":56,"x_max":777,"ha":834,"o":"m 56 745 l 183 745 l 361 301 q 421 104 416 162 l 425 104 q 486 302 441 180 l 648 745 l 777 745 l 454 -97 q 348 -274 409 -215 q 181 -334 288 -334 q 68 -322 123 -334 l 68 -224 q 160 -231 110 -231 q 261 -203 225 -231 q 326 -108 298 -176 l 365 -7 l 56 745 m 480 842 l 397 842 q 213 1049 285 938 l 213 1064 l 361 1064 q 480 860 420 943 l 480 842 "},"Ι":{"x_min":152.921875,"x_max":678.5625,"ha":834,"o":"m 678 0 l 152 0 l 152 83 l 353 96 l 353 895 l 152 908 l 152 992 l 678 992 l 678 908 l 479 895 l 479 96 l 678 83 l 678 0 "},"Ύ":{"x_min":-160,"x_max":809,"ha":834,"o":"m 415 490 l 672 992 l 809 992 l 479 386 l 479 0 l 353 0 l 353 379 l 23 992 l 160 992 l 415 490 m -160 789 l -137 861 q -108 993 -115 938 l 22 993 l 22 978 q -11 897 22 967 q -86 771 -44 827 l -160 771 l -160 789 "},"ѕ":{"x_min":138,"x_max":696,"ha":834,"o":"m 138 32 l 138 145 q 388 88 268 88 q 575 196 575 88 q 542 264 575 235 q 388 336 508 292 q 190 444 231 395 q 149 560 149 493 q 224 705 149 652 q 433 758 300 758 q 684 707 568 758 l 643 606 q 428 655 520 655 q 269 565 269 655 q 303 499 269 523 q 460 430 337 474 q 649 327 602 378 q 696 203 696 277 q 616 44 696 102 q 392 -14 537 -14 q 138 32 224 -14 "},"Ш":{"x_min":82,"x_max":753,"ha":834,"o":"m 753 0 l 82 0 l 82 992 l 208 992 l 208 111 l 354 111 l 354 992 l 480 992 l 480 111 l 626 111 l 626 992 l 753 992 l 753 0 "},"M":{"x_min":77,"x_max":757,"ha":834,"o":"m 361 0 l 173 868 l 167 868 q 180 592 180 687 l 180 0 l 77 0 l 77 992 l 244 992 l 412 183 l 416 183 l 586 992 l 757 992 l 757 0 l 653 0 l 653 601 q 663 866 653 670 l 657 866 l 466 0 l 361 0 "},"Ψ":{"x_min":39,"x_max":797,"ha":834,"o":"m 797 667 q 720 387 797 472 q 494 303 644 303 l 483 303 l 483 0 l 357 0 l 357 303 l 346 303 q 115 388 192 303 q 39 664 39 473 l 39 992 l 165 992 l 165 667 q 208 460 165 511 q 346 410 252 410 l 357 410 l 357 992 l 483 992 l 483 410 l 493 410 q 628 459 585 410 q 670 664 670 508 l 670 992 l 797 992 l 797 667 "},"ũ":{"x_min":109,"x_max":725,"ha":834,"o":"m 625 0 l 607 99 l 600 99 q 373 -14 529 -14 q 109 258 109 -14 l 109 745 l 232 745 l 232 264 q 392 88 232 88 q 551 151 501 88 q 601 357 601 214 l 601 745 l 725 745 l 725 0 l 625 0 m 245 841 l 174 841 q 317 1021 190 1021 q 426 982 356 1021 q 518 944 495 944 q 590 1022 573 944 l 662 1022 q 519 843 643 843 q 412 881 480 843 q 317 919 344 919 q 245 841 262 919 "},"ŭ":{"x_min":109,"x_max":725,"ha":834,"o":"m 625 0 l 607 99 l 600 99 q 373 -14 529 -14 q 109 258 109 -14 l 109 745 l 232 745 l 232 264 q 392 88 232 88 q 551 151 501 88 q 601 357 601 214 l 601 745 l 725 745 l 725 0 l 625 0 m 621 1030 q 560 892 614 943 q 414 842 506 842 q 213 1030 224 842 l 287 1030 q 319 960 292 977 q 416 943 346 943 q 546 1030 539 943 l 621 1030 "},"―":{"x_min":-4,"x_max":838,"ha":834,"o":"m -4 315 l -4 429 l 838 429 l 838 315 l -4 315 "},"{":{"x_min":153,"x_max":679,"ha":834,"o":"m 505 -10 q 543 -91 505 -65 q 679 -118 581 -116 l 679 -220 q 382 -19 382 -215 l 382 208 q 153 337 382 337 l 153 439 q 382 567 382 439 l 382 793 q 679 992 382 987 l 679 890 q 543 863 581 888 q 505 783 505 838 l 505 559 q 347 391 505 419 l 347 383 q 505 214 505 355 l 505 -10 "},"¼":{"x_min":15,"x_max":823.71875,"ha":834,"o":"m 163 990 l 257 990 l 257 456 l 156 456 l 156 771 q 162 906 156 817 q 111 862 134 876 l 64 828 l 15 887 l 163 990 m 717 992 l 222 0 l 115 0 l 609 992 l 717 992 m 823 117 l 766 117 l 766 0 l 665 0 l 665 117 l 411 117 l 411 184 l 666 539 l 766 539 l 766 195 l 823 195 l 823 117 m 665 195 l 665 314 q 669 430 665 369 q 614 341 641 381 l 509 195 l 665 195 "},"Ḿ":{"x_min":77,"x_max":757,"ha":834,"o":"m 361 0 l 173 868 l 167 868 q 180 592 180 687 l 180 0 l 77 0 l 77 992 l 244 992 l 412 183 l 416 183 l 586 992 l 757 992 l 757 0 l 653 0 l 653 601 q 663 866 653 670 l 657 866 l 466 0 l 361 0 m 352 1091 q 470 1295 416 1181 l 619 1295 l 619 1280 q 434 1073 542 1163 l 352 1073 l 352 1091 "},"ι":{"x_min":290,"x_max":690,"ha":834,"o":"m 413 745 l 413 220 q 544 88 413 88 q 690 101 621 88 l 690 7 q 536 -14 626 -14 q 290 219 290 -14 l 290 745 l 413 745 "},"Ĳ":{"x_min":106,"x_max":719,"ha":834,"o":"m 106 0 l 106 992 l 232 992 l 232 0 l 106 0 m 334 15 l 334 125 q 460 93 397 93 q 592 286 592 93 l 592 992 l 719 992 l 719 295 q 471 -14 719 -14 q 334 15 380 -14 "},"Ê":{"x_min":147,"x_max":719,"ha":834,"o":"m 719 0 l 147 0 l 147 992 l 719 992 l 719 880 l 273 880 l 273 574 l 693 574 l 693 462 l 273 462 l 273 111 l 719 111 l 719 0 m 666 1071 l 583 1071 q 440 1196 526 1108 q 297 1071 350 1104 l 216 1071 l 216 1089 q 256 1134 232 1108 q 375 1293 350 1239 l 506 1293 q 625 1134 531 1239 l 666 1089 l 666 1071 "},"Ά":{"x_min":22,"x_max":812,"ha":834,"o":"m 681 0 l 583 307 l 250 307 l 150 0 l 22 0 l 350 996 l 482 996 l 812 0 l 681 0 m 547 419 l 457 706 q 415 860 431 791 q 384 736 401 793 l 286 419 l 547 419 m 25 789 l 47 861 q 76 993 69 938 l 207 993 l 207 978 q 173 897 207 967 q 98 771 140 827 l 25 771 l 25 789 "},")":{"x_min":201,"x_max":634,"ha":834,"o":"m 331 -220 l 202 -220 q 506 386 506 31 q 201 992 506 737 l 331 992 q 634 384 634 747 q 331 -220 634 18 "},"ε":{"x_min":136,"x_max":700.703125,"ha":834,"o":"m 570 439 l 570 336 l 462 336 q 259 210 259 336 q 450 88 259 88 q 698 145 583 88 l 698 36 q 441 -14 606 -14 q 217 43 298 -14 q 136 203 136 100 q 297 385 136 334 l 297 392 q 160 561 160 437 q 236 705 160 652 q 440 758 312 758 q 700 706 587 758 l 658 606 q 446 655 550 655 q 283 551 283 655 q 467 439 283 439 l 570 439 "},"э":{"x_min":124.9375,"x_max":720,"ha":834,"o":"m 129 27 l 129 135 q 343 93 239 93 q 592 326 580 93 l 228 326 l 228 434 l 591 434 q 344 650 572 650 q 166 610 271 650 l 124 717 q 350 758 228 758 q 625 658 531 758 q 720 367 720 559 q 622 85 720 184 q 346 -14 525 -14 q 129 27 219 -14 "},"ш":{"x_min":85,"x_max":751,"ha":834,"o":"m 470 102 l 645 102 l 645 745 l 751 745 l 751 0 l 85 0 l 85 745 l 190 745 l 190 102 l 365 102 l 365 745 l 470 745 l 470 102 "},"Я":{"x_min":38.75,"x_max":707,"ha":834,"o":"m 414 409 l 187 0 l 38 0 l 297 443 q 113 720 113 510 q 454 992 113 992 l 707 992 l 707 0 l 580 0 l 580 409 l 414 409 m 580 884 l 454 884 q 246 710 246 884 q 301 567 246 617 q 460 517 356 517 l 580 517 l 580 884 "},"a":{"x_min":92,"x_max":696,"ha":834,"o":"m 606 0 l 580 99 l 575 99 q 468 10 523 35 q 327 -14 413 -14 q 154 44 217 -14 q 92 207 92 102 q 436 442 92 431 l 573 447 l 573 494 q 409 655 573 655 q 187 599 309 655 l 144 692 q 404 758 277 758 q 627 699 558 758 q 696 509 696 640 l 696 0 l 606 0 m 572 362 l 462 357 q 274 315 330 352 q 219 204 219 279 q 354 82 219 82 q 513 138 454 82 q 572 294 572 194 l 572 362 "},"Ę":{"x_min":147,"x_max":719,"ha":834,"o":"m 719 0 l 147 0 l 147 992 l 719 992 l 719 880 l 273 880 l 273 574 l 693 574 l 693 462 l 273 462 l 273 111 l 719 111 l 719 0 m 692 -217 l 692 -293 q 586 -309 642 -309 q 462 -271 505 -309 q 420 -171 420 -234 q 544 0 420 -73 l 636 0 q 517 -162 517 -85 q 606 -227 517 -227 q 692 -217 652 -227 "},"Z":{"x_min":69,"x_max":763,"ha":834,"o":"m 763 0 l 69 0 l 69 97 l 607 880 l 83 880 l 83 992 l 749 992 l 749 895 l 210 111 l 763 111 l 763 0 "}," ":{"x_min":0,"x_max":0,"ha":834},"k":{"x_min":146,"x_max":789,"ha":834,"o":"m 261 375 l 352 478 l 619 745 l 770 745 l 435 422 l 789 0 l 644 0 l 356 341 l 269 286 l 269 0 l 146 0 l 146 1055 l 269 1055 l 269 571 l 258 375 l 261 375 "},"Ù":{"x_min":85,"x_max":749,"ha":834,"o":"m 749 993 l 749 349 q 663 79 749 173 q 412 -14 578 -14 q 85 352 85 -14 l 85 991 l 211 991 l 211 359 q 419 97 211 97 q 622 361 619 97 l 622 993 l 749 993 m 504 1071 l 421 1071 q 237 1278 309 1167 l 237 1293 l 385 1293 q 504 1089 444 1172 l 504 1071 "},"Ů":{"x_min":85,"x_max":749,"ha":834,"o":"m 749 993 l 749 349 q 663 79 749 173 q 412 -14 578 -14 q 85 352 85 -14 l 85 991 l 211 991 l 211 359 q 419 97 211 97 q 622 361 619 97 l 622 993 l 749 993 m 415 1071 q 305 1110 346 1071 q 264 1217 264 1149 q 305 1323 264 1284 q 415 1363 346 1363 q 527 1322 483 1363 q 571 1218 571 1282 q 527 1111 571 1151 q 415 1071 484 1071 m 417 1293 q 360 1273 382 1293 q 338 1217 338 1253 q 417 1140 338 1140 q 474 1160 452 1140 q 496 1217 496 1180 q 474 1273 496 1253 q 417 1293 452 1293 "},"¢":{"x_min":117,"x_max":719.890625,"ha":834,"o":"m 531 894 q 719 854 627 892 l 677 747 q 496 786 576 786 q 244 505 244 786 q 489 229 244 229 q 707 271 593 229 l 707 163 q 531 122 635 124 l 531 -14 l 411 -14 l 411 126 q 117 503 117 172 q 411 889 117 838 l 411 1006 l 531 1006 l 531 894 "},"В":{"x_min":92,"x_max":772,"ha":834,"o":"m 92 992 l 390 992 q 660 932 576 992 q 744 740 744 873 q 690 596 744 653 q 546 526 637 538 l 546 519 q 772 287 772 482 q 685 76 772 153 q 449 0 598 0 l 92 0 l 92 992 m 218 572 l 409 572 q 562 609 514 572 q 610 732 610 646 q 558 848 610 813 q 395 884 507 884 l 218 884 l 218 572 m 218 464 l 218 107 l 426 107 q 638 292 638 107 q 418 464 638 464 l 218 464 "},"І":{"x_min":152.921875,"x_max":678.5625,"ha":834,"o":"m 678 0 l 152 0 l 152 83 l 353 96 l 353 895 l 152 908 l 152 992 l 678 992 l 678 908 l 479 895 l 479 96 l 678 83 l 678 0 "},"ē":{"x_min":90,"x_max":744,"ha":834,"o":"m 744 346 l 217 346 q 451 93 222 93 q 703 145 584 93 l 703 36 q 456 -14 590 -14 q 189 87 289 -14 q 90 366 90 188 q 182 652 90 547 q 428 758 274 758 q 658 666 572 758 q 744 423 744 575 l 744 346 m 220 449 l 616 449 q 428 655 616 655 q 220 449 238 655 m 235 943 l 626 943 l 626 842 l 235 842 l 235 943 "},"β":{"x_min":107,"x_max":749,"ha":834,"o":"m 490 562 l 490 558 q 749 280 749 525 q 665 63 749 141 q 436 -14 582 -14 q 230 28 309 -14 l 230 -334 l 107 -334 l 107 743 q 187 979 107 896 q 409 1063 268 1063 q 623 991 543 1063 q 704 796 704 920 q 649 642 704 704 q 490 562 594 580 m 230 141 q 426 88 322 88 q 625 290 625 88 q 561 445 625 389 q 388 501 496 501 l 325 501 l 325 604 l 372 604 q 522 654 467 604 q 576 791 576 705 q 531 915 576 871 q 408 960 485 960 q 230 736 230 960 l 230 141 "},"≠":{"x_min":103,"x_max":730,"ha":834,"o":"m 271 300 l 103 300 l 103 401 l 318 401 l 401 577 l 103 577 l 103 679 l 448 679 l 539 870 l 632 830 l 560 679 l 730 679 l 730 577 l 513 577 l 430 401 l 730 401 l 730 300 l 382 300 l 294 111 l 202 150 l 271 300 "},"‼":{"x_min":173,"x_max":659.265625,"ha":834,"o":"m 615 280 l 533 280 l 498 992 l 649 992 l 615 280 m 573 168 q 659 74 659 168 q 573 -20 659 -20 q 487 74 487 -20 q 573 168 487 168 m 301 280 l 219 280 l 184 992 l 335 992 l 301 280 m 259 168 q 345 74 345 168 q 259 -20 345 -20 q 173 74 173 -20 q 259 168 173 168 "},"¥":{"x_min":54,"x_max":779,"ha":834,"o":"m 415 490 l 649 992 l 779 992 l 517 471 l 681 471 l 681 378 l 475 378 l 475 270 l 681 270 l 681 178 l 475 178 l 475 0 l 356 0 l 356 178 l 152 178 l 152 270 l 356 270 l 356 378 l 152 378 l 152 471 l 310 471 l 54 992 l 184 992 l 415 490 "},"Ĥ":{"x_min":92,"x_max":742,"ha":834,"o":"m 742 0 l 615 0 l 615 462 l 218 462 l 218 0 l 92 0 l 92 992 l 218 992 l 218 574 l 615 574 l 615 992 l 742 992 l 742 0 m 642 1071 l 559 1071 q 416 1196 502 1108 q 273 1071 326 1104 l 192 1071 l 192 1089 q 232 1134 208 1108 q 351 1293 326 1239 l 482 1293 q 601 1134 507 1239 l 642 1089 l 642 1071 "},"U":{"x_min":85,"x_max":749,"ha":834,"o":"m 749 993 l 749 349 q 663 79 749 173 q 412 -14 578 -14 q 85 352 85 -14 l 85 991 l 211 991 l 211 359 q 419 97 211 97 q 622 361 619 97 l 622 993 l 749 993 "},"Ñ":{"x_min":92,"x_max":741,"ha":834,"o":"m 741 0 l 596 0 l 201 821 l 196 821 q 208 538 208 633 l 208 0 l 92 0 l 92 992 l 236 992 l 629 174 l 633 174 q 624 449 624 380 l 624 992 l 741 992 l 741 0 m 246 1070 l 175 1070 q 318 1250 191 1250 q 427 1211 357 1250 q 519 1173 496 1173 q 591 1251 574 1173 l 663 1251 q 520 1072 644 1072 q 413 1110 481 1072 q 318 1148 345 1148 q 246 1070 263 1148 "},"F":{"x_min":165,"x_max":736,"ha":834,"o":"m 291 0 l 165 0 l 165 992 l 736 992 l 736 880 l 291 880 l 291 531 l 710 531 l 710 419 l 291 419 l 291 0 "},"ϑ":{"x_min":7.125,"x_max":815.203125,"ha":834,"o":"m 594 662 q 565 794 585 736 q 520 892 546 852 q 463 953 494 932 q 399 974 432 974 q 318 943 348 974 q 289 864 289 913 q 305 789 289 825 q 356 725 320 753 q 451 680 392 697 q 594 662 509 662 m 722 573 q 724 538 723 558 q 725 497 725 518 q 703 295 725 388 q 637 133 681 201 q 527 25 594 64 q 372 -14 461 -14 q 247 4 297 -14 q 169 55 198 23 q 128 130 140 87 q 117 219 117 172 q 120 278 117 247 q 127 340 123 310 q 134 396 131 370 q 137 438 137 421 q 127 479 137 468 q 95 491 117 491 q 61 485 79 491 q 32 474 43 480 l 7 559 q 66 579 32 570 q 136 588 100 588 q 193 578 169 588 q 231 551 216 568 q 252 511 245 534 q 258 461 258 488 q 255 408 258 437 q 248 347 251 379 q 241 283 244 316 q 237 219 237 250 q 244 165 237 191 q 268 122 252 140 q 311 93 284 104 q 377 82 338 82 q 545 187 489 82 q 601 501 601 292 q 600 538 601 516 q 598 573 600 559 q 398 599 480 574 q 265 665 316 625 q 191 757 214 705 q 169 864 169 809 q 182 947 169 909 q 222 1012 195 984 q 293 1055 250 1040 q 396 1071 336 1071 q 521 1042 466 1071 q 615 960 576 1013 q 680 832 655 907 q 718 662 706 756 l 815 662 l 815 573 l 722 573 "},"Ќ":{"x_min":143,"x_max":813.25,"ha":834,"o":"m 813 0 l 664 0 l 269 502 l 269 0 l 143 0 l 143 992 l 269 992 l 269 511 l 654 992 l 794 992 l 409 515 l 813 0 m 390 1089 q 508 1293 454 1179 l 657 1293 l 657 1278 q 472 1071 580 1161 l 390 1071 l 390 1089 "},"å":{"x_min":92,"x_max":696,"ha":834,"o":"m 606 0 l 580 99 l 575 99 q 468 10 523 35 q 327 -14 413 -14 q 154 44 217 -14 q 92 207 92 102 q 436 442 92 431 l 573 447 l 573 494 q 409 655 573 655 q 187 599 309 655 l 144 692 q 404 758 277 758 q 627 699 558 758 q 696 509 696 640 l 696 0 l 606 0 m 572 362 l 462 357 q 274 315 330 352 q 219 204 219 279 q 354 82 219 82 q 513 138 454 82 q 572 294 572 194 l 572 362 m 413 842 q 303 881 344 842 q 262 988 262 920 q 303 1094 262 1055 q 413 1134 344 1134 q 525 1093 481 1134 q 569 989 569 1053 q 525 882 569 922 q 413 842 482 842 m 415 1064 q 358 1044 380 1064 q 336 988 336 1024 q 415 911 336 911 q 472 931 450 911 q 494 988 494 951 q 472 1044 494 1024 q 415 1064 450 1064 "},"Ϋ":{"x_min":23,"x_max":809,"ha":834,"o":"m 415 490 l 672 992 l 809 992 l 479 386 l 479 0 l 353 0 l 353 379 l 23 992 l 160 992 l 415 490 m 290 1244 q 355 1174 355 1244 q 290 1105 355 1105 q 225 1174 225 1105 q 290 1244 225 1244 m 544 1244 q 610 1174 610 1244 q 544 1105 610 1105 q 479 1174 479 1105 q 544 1244 479 1244 "},"ō":{"x_min":78,"x_max":755,"ha":834,"o":"m 414 -14 q 172 91 267 -14 q 78 373 78 196 q 170 654 78 551 q 418 758 262 758 q 660 652 566 758 q 755 373 755 547 q 661 89 755 193 q 414 -14 568 -14 m 416 88 q 627 373 627 88 q 415 655 627 655 q 205 373 205 655 q 416 88 205 88 m 221 943 l 612 943 l 612 842 l 221 842 l 221 943 "},"”":{"x_min":158,"x_max":674,"ha":834,"o":"m 375 992 l 385 977 q 265 652 347 832 l 158 652 q 224 992 200 832 l 375 992 m 664 992 l 674 977 q 554 652 636 832 l 447 652 q 513 992 489 832 l 664 992 "},"ö":{"x_min":78,"x_max":755,"ha":834,"o":"m 414 -14 q 172 91 267 -14 q 78 373 78 196 q 170 654 78 551 q 418 758 262 758 q 660 652 566 758 q 755 373 755 547 q 661 89 755 193 q 414 -14 568 -14 m 416 88 q 627 373 627 88 q 415 655 627 655 q 205 373 205 655 q 416 88 205 88 m 285 1015 q 350 945 350 1015 q 285 876 350 876 q 220 945 220 876 q 285 1015 220 1015 m 539 1015 q 605 945 605 1015 q 539 876 605 876 q 474 945 474 876 q 539 1015 474 1015 "},"ć":{"x_min":117,"x_max":720,"ha":834,"o":"m 720 717 l 677 610 q 496 650 576 650 q 244 369 244 650 q 489 93 244 93 q 707 135 595 93 l 707 27 q 483 -14 616 -14 q 213 84 309 -14 q 117 367 117 183 q 215 658 117 558 q 492 758 313 758 q 720 717 612 758 m 392 860 q 510 1064 456 950 l 659 1064 l 659 1049 q 474 842 582 932 l 392 842 l 392 860 "},"þ":{"x_min":107,"x_max":741,"ha":834,"o":"m 230 644 q 449 758 305 758 q 663 656 585 758 q 741 373 741 555 q 662 88 741 190 q 449 -14 584 -14 q 230 93 308 -14 l 222 93 q 230 -16 230 6 l 230 -334 l 107 -334 l 107 1055 l 230 1055 l 230 744 l 225 644 l 230 644 m 230 401 l 230 373 q 277 153 230 219 q 428 88 325 88 q 613 374 613 88 q 427 655 613 655 q 278 595 323 655 q 230 401 233 536 "},"]":{"x_min":196,"x_max":555,"ha":834,"o":"m 196 -118 l 431 -118 l 431 890 l 196 890 l 196 992 l 555 992 l 555 -220 l 196 -220 l 196 -118 "},"А":{"x_min":22,"x_max":812,"ha":834,"o":"m 681 0 l 583 307 l 250 307 l 150 0 l 22 0 l 350 996 l 482 996 l 812 0 l 681 0 m 547 419 l 457 706 q 415 860 431 791 q 384 736 401 793 l 286 419 l 547 419 "},"′":{"x_min":336,"x_max":496.734375,"ha":834,"o":"m 496 992 l 468 634 l 363 634 l 336 992 l 496 992 "},"Ы":{"x_min":65,"x_max":769,"ha":834,"o":"m 65 0 l 65 992 l 191 992 l 191 574 l 221 574 q 573 290 573 574 q 484 74 573 149 q 226 0 395 0 l 65 0 m 191 107 l 240 107 q 456 290 456 107 q 401 421 456 380 q 221 462 347 462 l 191 462 l 191 107 m 652 0 l 652 992 l 769 992 l 769 0 l 652 0 "},"ẁ":{"x_min":-3,"x_max":836,"ha":834,"o":"m 551 0 l 462 404 l 416 628 l 411 628 l 367 401 l 276 0 l 148 0 l -3 745 l 106 745 l 173 376 q 212 109 196 250 l 216 109 q 262 352 237 235 l 352 745 l 483 745 l 569 352 q 614 109 598 220 l 619 109 q 659 376 640 274 l 728 745 l 836 745 l 683 0 l 551 0 m 473 842 l 390 842 q 206 1049 278 938 l 206 1064 l 354 1064 q 473 860 413 943 l 473 842 "},"ĭ":{"x_min":133.6875,"x_max":729.171875,"ha":834,"o":"m 367 648 l 184 662 l 184 745 l 490 745 l 490 96 l 729 83 l 729 0 l 133 0 l 133 83 l 367 96 l 367 648 m 639 1030 q 578 892 632 943 q 432 842 524 842 q 231 1030 242 842 l 305 1030 q 337 960 310 977 q 434 943 364 943 q 564 1030 557 943 l 639 1030 "},"R":{"x_min":126,"x_max":794.25,"ha":834,"o":"m 252 409 l 252 0 l 126 0 l 126 992 l 368 992 q 721 710 721 992 q 524 443 721 515 l 794 0 l 645 0 l 407 409 l 252 409 m 252 517 l 362 517 q 532 561 478 517 q 587 704 587 606 q 533 842 587 800 q 359 884 479 884 l 252 884 l 252 517 "},"Ż":{"x_min":69,"x_max":763,"ha":834,"o":"m 763 0 l 69 0 l 69 97 l 607 880 l 83 880 l 83 992 l 749 992 l 749 895 l 210 111 l 763 111 l 763 0 m 434 1252 q 499 1174 499 1252 q 434 1097 499 1097 q 369 1174 369 1097 q 434 1252 369 1252 "},"ħ":{"x_min":3.203125,"x_max":725,"ha":834,"o":"m 601 0 l 601 451 q 441 627 601 627 q 282 564 332 627 q 232 357 232 500 l 232 0 l 109 0 l 109 843 l 3 843 l 3 932 l 109 932 l 109 1055 l 233 1055 l 233 932 l 516 932 l 516 843 l 232 843 l 232 715 l 225 616 l 232 616 q 466 730 305 730 q 660 665 596 730 q 725 458 725 600 l 725 0 l 601 0 "},"õ":{"x_min":78,"x_max":755,"ha":834,"o":"m 414 -14 q 172 91 267 -14 q 78 373 78 196 q 170 654 78 551 q 418 758 262 758 q 660 652 566 758 q 755 373 755 547 q 661 89 755 193 q 414 -14 568 -14 m 416 88 q 627 373 627 88 q 415 655 627 655 q 205 373 205 655 q 416 88 205 88 m 244 841 l 173 841 q 316 1021 189 1021 q 425 982 355 1021 q 517 944 494 944 q 589 1022 572 944 l 661 1022 q 518 843 642 843 q 411 881 479 843 q 316 919 343 919 q 244 841 261 919 "},"˙":{"x_min":359.25,"x_max":489.46875,"ha":834,"o":"m 424 1023 q 489 945 489 1023 q 424 868 489 868 q 359 945 359 868 q 424 1023 359 1023 "},"ê":{"x_min":90,"x_max":744,"ha":834,"o":"m 744 346 l 217 346 q 451 93 222 93 q 703 145 584 93 l 703 36 q 456 -14 590 -14 q 189 87 289 -14 q 90 366 90 188 q 182 652 90 547 q 428 758 274 758 q 658 666 572 758 q 744 423 744 575 l 744 346 m 220 449 l 616 449 q 428 655 616 655 q 220 449 238 655 m 653 842 l 570 842 q 427 967 513 879 q 284 842 337 875 l 203 842 l 203 860 q 243 905 219 879 q 362 1064 337 1010 l 493 1064 q 612 905 518 1010 l 653 860 l 653 842 "},"″":{"x_min":193,"x_max":640.734375,"ha":834,"o":"m 353 992 l 325 634 l 220 634 l 193 992 l 353 992 m 640 992 l 612 634 l 507 634 l 480 992 l 640 992 "},"„":{"x_min":166,"x_max":667,"ha":834,"o":"m 367 161 l 378 145 q 258 -179 340 1 l 166 -179 q 217 161 202 18 l 367 161 m 656 161 l 667 145 q 547 -179 632 12 l 455 -179 q 506 161 491 18 l 656 161 "},"ч":{"x_min":103,"x_max":720,"ha":834,"o":"m 226 745 l 226 466 q 365 348 226 348 q 596 426 481 348 l 596 745 l 720 745 l 720 0 l 596 0 l 596 331 q 337 246 473 246 q 166 305 229 246 q 103 458 103 364 l 103 745 l 226 745 "},"δ":{"x_min":92,"x_max":742,"ha":834,"o":"m 378 636 q 206 872 206 734 q 267 1012 206 962 q 437 1063 329 1063 q 704 989 572 1063 l 654 890 q 434 960 541 960 q 355 936 384 960 q 326 868 326 911 q 354 791 326 825 q 499 689 383 756 q 742 337 742 549 q 654 78 742 170 q 413 -14 566 -14 q 180 69 269 -14 q 92 296 92 153 q 378 636 92 549 m 464 579 q 219 294 219 511 q 271 145 219 202 q 412 88 323 88 q 614 325 614 88 q 464 579 614 491 "},"Â":{"x_min":22,"x_max":812,"ha":834,"o":"m 681 0 l 583 307 l 250 307 l 150 0 l 22 0 l 350 996 l 482 996 l 812 0 l 681 0 m 547 419 l 457 706 q 415 860 431 791 q 384 736 401 793 l 286 419 l 547 419 m 642 1071 l 559 1071 q 416 1196 502 1108 q 273 1071 326 1104 l 192 1071 l 192 1089 q 232 1134 208 1108 q 351 1293 326 1239 l 482 1293 q 601 1134 507 1239 l 642 1089 l 642 1071 "},"Į":{"x_min":152.921875,"x_max":678.5625,"ha":834,"o":"m 678 0 l 152 0 l 152 83 l 353 96 l 353 895 l 152 908 l 152 992 l 678 992 l 678 908 l 479 895 l 479 96 l 678 83 l 678 0 m 558 -217 l 558 -293 q 452 -309 508 -309 q 328 -271 371 -309 q 286 -171 286 -234 q 410 0 286 -73 l 502 0 q 383 -162 383 -85 q 472 -227 383 -227 q 558 -217 518 -227 "},"ω":{"x_min":61,"x_max":774,"ha":834,"o":"m 132 745 l 244 745 q 166 360 166 567 q 266 88 166 88 q 341 136 314 88 q 368 270 368 184 l 368 478 l 473 478 l 473 270 q 501 135 473 182 q 572 88 528 88 q 668 360 668 88 q 590 745 668 568 l 702 745 q 774 360 774 569 q 579 -14 774 -14 q 424 106 458 -14 l 417 106 q 258 -14 382 -14 q 61 360 61 -14 q 132 745 61 565 "},"Ţ":{"x_min":69,"x_max":762,"ha":834,"o":"m 479 0 l 353 0 l 353 880 l 69 880 l 69 992 l 762 992 l 762 880 l 479 880 l 479 0 m 304 -288 q 361 -85 346 -193 l 482 -85 l 482 -98 q 449 -182 482 -113 q 371 -307 416 -251 l 304 -307 l 304 -288 "},"´":{"x_min":284,"x_max":551,"ha":834,"o":"m 284 860 q 402 1064 348 950 l 551 1064 l 551 1049 q 366 842 474 932 l 284 842 l 284 860 "},"Ĉ":{"x_min":87,"x_max":801,"ha":834,"o":"m 763 136 l 763 26 q 519 -14 663 -14 q 198 119 309 -14 q 87 497 87 252 q 208 868 87 731 q 540 1006 330 1006 q 801 947 690 1006 l 747 841 q 540 894 643 894 q 307 787 394 894 q 220 496 220 679 q 302 199 220 301 q 540 97 383 97 q 763 136 629 97 m 751 1071 l 668 1071 q 525 1196 611 1108 q 382 1071 435 1104 l 301 1071 l 301 1089 q 341 1134 317 1108 q 460 1293 435 1239 l 591 1293 q 710 1134 616 1239 l 751 1089 l 751 1071 "},"И":{"x_min":93,"x_max":742,"ha":834,"o":"m 93 992 l 209 992 l 209 449 q 204 276 209 352 l 200 174 l 204 174 l 597 992 l 742 992 l 742 0 l 625 0 l 625 538 q 637 821 625 633 l 632 821 l 237 0 l 93 0 l 93 992 "},"Љ":{"x_min":0,"x_max":820,"ha":834,"o":"m 256 880 l 242 508 q 185 52 228 119 q 65 -14 142 -14 q 0 -1 27 -14 l 0 96 q 46 82 21 82 q 88 106 70 82 q 114 193 106 130 q 137 551 123 256 q 153 992 150 846 l 504 992 l 504 574 l 529 574 q 820 290 820 574 q 742 74 820 149 q 518 0 665 0 l 378 0 l 378 880 l 256 880 m 504 107 l 532 107 q 703 290 703 107 q 659 421 703 381 q 516 462 615 462 l 504 462 l 504 107 "},"р":{"x_min":107,"x_max":741,"ha":834,"o":"m 230 93 l 222 93 q 230 -16 230 6 l 230 -334 l 107 -334 l 107 745 l 206 745 l 225 644 l 230 644 q 449 758 305 758 q 663 656 585 758 q 741 373 741 555 q 662 88 741 190 q 449 -14 584 -14 q 230 93 308 -14 m 230 401 l 230 373 q 277 153 230 219 q 428 88 325 88 q 613 374 613 88 q 427 655 613 655 q 278 595 323 655 q 230 401 233 536 "},"Ω":{"x_min":49.859375,"x_max":786.140625,"ha":834,"o":"m 367 99 l 367 0 l 49 0 l 49 111 l 230 111 q 58 559 58 270 q 153 889 58 771 q 417 1007 248 1007 q 682 889 587 1007 q 778 559 778 771 q 604 111 778 268 l 786 111 l 786 0 l 468 0 l 468 99 q 644 556 644 256 q 417 895 644 895 q 191 556 191 895 q 367 99 191 256 "},"т":{"x_min":82,"x_max":749,"ha":834,"o":"m 749 642 l 477 642 l 477 0 l 354 0 l 354 642 l 82 642 l 82 745 l 749 745 l 749 642 "},"П":{"x_min":92,"x_max":742,"ha":834,"o":"m 742 0 l 615 0 l 615 880 l 218 880 l 218 0 l 92 0 l 92 992 l 742 992 l 742 0 "},"Ö":{"x_min":57,"x_max":778,"ha":834,"o":"m 417 -14 q 57 498 57 -14 q 419 1007 57 1007 q 685 874 592 1007 q 778 496 778 741 q 684 118 778 251 q 417 -14 590 -14 m 417 97 q 589 195 535 97 q 644 497 644 293 q 589 799 644 702 q 419 895 533 895 q 190 497 190 895 q 417 97 190 97 m 290 1244 q 355 1174 355 1244 q 290 1105 355 1105 q 225 1174 225 1105 q 290 1244 225 1244 m 544 1244 q 610 1174 610 1244 q 544 1105 610 1105 q 479 1174 479 1105 q 544 1244 479 1244 "},"z":{"x_min":123,"x_max":709,"ha":834,"o":"m 709 0 l 123 0 l 123 88 l 572 648 l 145 648 l 145 745 l 697 745 l 697 641 l 256 96 l 709 96 l 709 0 "},"™":{"x_min":-0.375,"x_max":801,"ha":834,"o":"m 205 503 l 119 503 l 119 918 l 0 918 l 0 992 l 326 992 l 326 918 l 205 918 l 205 503 m 542 503 l 444 875 l 436 875 l 443 753 l 443 503 l 357 503 l 357 992 l 486 992 l 579 629 l 679 992 l 801 992 l 801 503 l 714 503 l 714 734 q 721 875 714 793 l 713 875 l 609 503 l 542 503 "},"Θ":{"x_min":57,"x_max":778,"ha":834,"o":"m 417 -14 q 57 498 57 -14 q 419 1007 57 1007 q 685 874 592 1007 q 778 496 778 741 q 684 118 778 251 q 417 -14 590 -14 m 417 97 q 589 195 535 97 q 644 497 644 293 q 589 799 644 702 q 419 895 533 895 q 190 497 190 895 q 417 97 190 97 m 278 560 l 557 560 l 557 452 l 278 452 l 278 560 "},"Ř":{"x_min":126,"x_max":794.25,"ha":834,"o":"m 252 409 l 252 0 l 126 0 l 126 992 l 368 992 q 721 710 721 992 q 524 443 721 515 l 794 0 l 645 0 l 407 409 l 252 409 m 252 517 l 362 517 q 532 561 478 517 q 587 704 587 606 q 533 842 587 800 q 359 884 479 884 l 252 884 l 252 517 m 622 1274 q 581 1229 605 1255 q 462 1071 486 1122 l 331 1071 q 212 1229 307 1122 l 172 1274 l 172 1293 l 253 1293 q 396 1166 309 1256 q 539 1293 479 1253 l 622 1293 l 622 1274 "},"Ň":{"x_min":92,"x_max":741,"ha":834,"o":"m 741 0 l 596 0 l 201 821 l 196 821 q 208 538 208 633 l 208 0 l 92 0 l 92 992 l 236 992 l 629 174 l 633 174 q 624 449 624 380 l 624 992 l 741 992 l 741 0 m 640 1274 q 599 1229 623 1255 q 480 1071 504 1122 l 349 1071 q 230 1229 325 1122 l 190 1274 l 190 1293 l 271 1293 q 414 1166 327 1256 q 557 1293 497 1253 l 640 1293 l 640 1274 "},"É":{"x_min":147,"x_max":719,"ha":834,"o":"m 719 0 l 147 0 l 147 992 l 719 992 l 719 880 l 273 880 l 273 574 l 693 574 l 693 462 l 273 462 l 273 111 l 719 111 l 719 0 m 326 1089 q 444 1293 390 1179 l 593 1293 l 593 1278 q 408 1071 516 1161 l 326 1071 l 326 1089 "},"и":{"x_min":109,"x_max":725,"ha":834,"o":"m 229 745 l 229 291 l 220 120 l 562 745 l 725 745 l 725 0 l 604 0 l 604 439 l 611 622 l 271 0 l 109 0 l 109 745 l 229 745 "},"³":{"x_min":232,"x_max":574,"ha":834,"o":"m 454 738 q 574 611 574 711 q 523 487 574 531 q 377 444 472 444 q 232 477 289 444 l 232 562 q 370 522 307 522 q 472 614 472 522 q 371 699 472 699 l 322 699 l 322 768 l 369 768 q 454 851 454 768 q 388 924 454 924 q 278 880 339 924 l 233 938 q 394 1002 308 1002 q 512 965 468 1002 q 556 865 556 928 q 454 738 556 771 "},"[":{"x_min":279,"x_max":638,"ha":834,"o":"m 638 -220 l 279 -220 l 279 992 l 638 992 l 638 890 l 402 890 l 402 -118 l 638 -118 l 638 -220 "},"ζ":{"x_min":110,"x_max":724,"ha":834,"o":"m 151 1055 l 720 1055 l 720 960 q 344 631 451 765 q 237 323 237 497 q 293 175 237 219 q 505 105 350 132 q 672 51 621 85 q 724 -58 724 16 q 641 -272 724 -159 l 526 -272 q 603 -95 603 -162 q 568 -35 603 -57 q 403 6 534 -12 q 180 106 250 30 q 110 318 110 181 q 219 642 110 492 q 583 960 328 793 q 344 952 437 952 l 151 952 l 151 1055 "},"∏":{"x_min":106,"x_max":755,"ha":834,"o":"m 628 -334 l 628 880 l 232 880 l 232 -334 l 106 -334 l 106 992 l 755 992 l 755 -334 l 628 -334 "},"Έ":{"x_min":-76,"x_max":719,"ha":834,"o":"m 719 0 l 147 0 l 147 992 l 719 992 l 719 880 l 273 880 l 273 574 l 693 574 l 693 462 l 273 462 l 273 111 l 719 111 l 719 0 m -76 789 l -53 861 q -24 993 -31 938 l 106 993 l 106 978 q 72 897 106 967 q -2 771 39 827 l -76 771 l -76 789 "},"Ρ":{"x_min":119,"x_max":742,"ha":834,"o":"m 245 385 l 245 0 l 119 0 l 119 992 l 393 992 q 742 701 742 992 q 647 468 742 552 q 374 385 553 385 l 245 385 m 245 493 l 359 493 q 550 541 493 493 q 608 694 608 590 q 380 884 608 884 l 245 884 l 245 493 "},"ğ":{"x_min":70,"x_max":763.84375,"ha":834,"o":"m 763 745 l 763 668 l 630 650 q 675 506 675 592 q 602 333 675 397 q 401 269 530 269 q 343 273 364 269 q 275 182 275 234 q 384 125 275 125 l 511 125 q 691 72 629 125 q 754 -77 754 20 q 371 -334 754 -334 q 146 -278 223 -334 q 70 -123 70 -223 q 232 61 70 22 q 167 165 167 93 q 257 293 167 240 q 162 376 197 318 q 128 502 128 434 q 200 691 128 625 q 405 758 272 758 q 507 745 464 758 l 763 745 m 402 353 q 554 508 554 353 q 401 669 554 669 q 248 506 248 669 q 402 353 248 353 m 469 17 l 342 17 q 186 -118 186 17 q 370 -237 186 -237 q 637 -84 637 -237 q 603 -3 637 -24 q 469 17 569 17 m 612 1030 q 551 892 605 943 q 405 842 497 842 q 204 1030 215 842 l 278 1030 q 310 960 283 977 q 407 943 337 943 q 537 1030 530 943 l 612 1030 "},"ª":{"x_min":187,"x_max":616,"ha":834,"o":"m 539 541 l 516 622 q 336 532 446 532 q 187 671 187 532 q 244 784 187 749 q 430 823 301 819 l 514 827 l 514 833 q 412 925 514 925 q 247 889 336 925 l 219 963 q 418 1003 313 1003 q 616 841 616 1003 l 616 541 l 539 541 m 446 757 q 329 738 369 755 q 288 670 288 720 q 358 610 288 610 q 472 646 429 610 q 514 745 514 683 l 514 758 l 446 757 "},"ї":{"x_min":133.6875,"x_max":729.171875,"ha":834,"o":"m 367 648 l 184 662 l 184 745 l 490 745 l 490 96 l 729 83 l 729 0 l 133 0 l 133 83 l 367 96 l 367 648 m 289 1015 q 354 945 354 1015 q 289 876 354 876 q 224 945 224 876 q 289 1015 224 1015 m 543 1015 q 609 945 609 1015 q 543 876 609 876 q 478 945 478 876 q 543 1015 478 1015 "},"T":{"x_min":69,"x_max":762,"ha":834,"o":"m 479 0 l 353 0 l 353 880 l 69 880 l 69 992 l 762 992 l 762 880 l 479 880 l 479 0 "},"š":{"x_min":138,"x_max":696,"ha":834,"o":"m 138 32 l 138 145 q 388 88 268 88 q 575 196 575 88 q 542 264 575 235 q 388 336 508 292 q 190 444 231 395 q 149 560 149 493 q 224 705 149 652 q 433 758 300 758 q 684 707 568 758 l 643 606 q 428 655 520 655 q 269 565 269 655 q 303 499 269 523 q 460 430 337 474 q 649 327 602 378 q 696 203 696 277 q 616 44 696 102 q 392 -14 537 -14 q 138 32 224 -14 m 649 1045 q 608 1000 632 1026 q 489 842 513 893 l 358 842 q 239 1000 334 893 l 199 1045 l 199 1064 l 280 1064 q 423 937 336 1027 q 566 1064 506 1024 l 649 1064 l 649 1045 "},"є":{"x_min":117,"x_max":719.890625,"ha":834,"o":"m 719 717 l 677 610 q 500 650 576 650 q 245 434 266 650 l 609 434 l 609 326 l 244 326 q 494 93 258 93 q 707 135 597 93 l 707 27 q 490 -14 616 -14 q 213 85 310 -14 q 117 367 117 184 q 215 658 117 559 q 496 758 314 758 q 719 717 616 758 "},"Þ":{"x_min":119,"x_max":742,"ha":834,"o":"m 245 215 l 245 0 l 119 0 l 119 992 l 245 992 l 245 821 l 393 821 q 742 530 742 821 q 647 298 742 381 q 374 215 553 215 l 245 215 m 245 322 l 359 322 q 550 371 493 322 q 608 524 608 420 q 380 713 608 713 l 245 713 l 245 322 "},"j":{"x_min":92,"x_max":580,"ha":834,"o":"m 504 1051 q 577 973 577 1051 q 504 896 577 896 q 432 973 432 896 q 504 1051 432 1051 m 92 -310 l 92 -205 q 288 -231 182 -231 q 412 -192 367 -231 q 456 -85 456 -154 l 456 648 l 171 662 l 171 745 l 580 745 l 580 -79 q 503 -267 580 -201 q 286 -334 426 -334 q 92 -310 175 -334 "},"Σ":{"x_min":89,"x_max":744,"ha":834,"o":"m 89 0 l 89 103 l 370 519 l 97 892 l 97 992 l 703 992 l 703 880 l 241 880 l 505 520 l 228 111 l 744 111 l 744 0 l 89 0 "},"ϒ":{"x_min":21,"x_max":818.3125,"ha":834,"o":"m 414 496 q 456 603 431 546 q 508 715 482 660 q 559 815 535 769 q 600 892 584 862 q 631 940 615 919 q 665 974 646 960 q 705 994 683 987 q 754 1000 726 1000 q 792 997 777 1000 q 818 989 806 994 l 818 890 q 798 894 810 892 q 779 896 787 896 q 739 880 760 896 q 694 823 718 864 q 670 781 686 809 q 635 715 654 753 q 593 634 615 678 q 549 544 570 591 q 509 453 528 498 q 477 367 490 407 l 477 0 l 351 0 l 351 379 l 21 992 l 158 992 l 414 496 "},"ℓ":{"x_min":154,"x_max":678,"ha":834,"o":"m 584 225 l 678 225 q 483 -14 665 -14 q 337 49 389 -14 q 285 232 285 112 l 285 393 q 154 354 226 372 l 154 429 q 285 469 202 442 l 285 803 q 331 952 285 898 q 468 1006 377 1006 q 585 950 542 1006 q 628 804 628 895 q 404 443 628 567 l 404 235 q 491 82 404 82 q 584 225 578 82 m 404 524 q 534 798 534 605 q 469 925 534 925 q 420 897 436 925 q 404 798 404 870 l 404 524 "},"ĉ":{"x_min":117,"x_max":720,"ha":834,"o":"m 720 717 l 677 610 q 496 650 576 650 q 244 369 244 650 q 489 93 244 93 q 707 135 595 93 l 707 27 q 483 -14 616 -14 q 213 84 309 -14 q 117 367 117 183 q 215 658 117 558 q 492 758 313 758 q 720 717 612 758 m 699 842 l 616 842 q 473 967 559 879 q 330 842 383 875 l 249 842 l 249 860 q 289 905 265 879 q 408 1064 383 1010 l 539 1064 q 658 905 564 1010 l 699 860 l 699 842 "},"ī":{"x_min":133.6875,"x_max":729.171875,"ha":834,"o":"m 367 648 l 184 662 l 184 745 l 490 745 l 490 96 l 729 83 l 729 0 l 133 0 l 133 83 l 367 96 l 367 648 m 221 943 l 612 943 l 612 842 l 221 842 l 221 943 "},"О":{"x_min":57,"x_max":778,"ha":834,"o":"m 417 -14 q 57 498 57 -14 q 419 1007 57 1007 q 685 874 592 1007 q 778 496 778 741 q 684 118 778 251 q 417 -14 590 -14 m 417 97 q 589 195 535 97 q 644 497 644 293 q 589 799 644 702 q 419 895 533 895 q 190 497 190 895 q 417 97 190 97 "},"ξ":{"x_min":117,"x_max":724,"ha":834,"o":"m 668 601 l 668 512 l 531 512 q 318 456 391 512 q 244 298 244 400 q 270 200 244 236 q 343 145 296 164 q 511 104 390 126 q 672 50 621 84 q 724 -58 724 16 q 638 -272 724 -159 l 521 -272 q 603 -94 603 -162 q 570 -36 603 -58 q 410 5 536 -14 q 117 286 117 51 q 168 449 117 377 q 308 550 219 521 l 308 558 q 163 747 163 598 q 213 875 163 824 q 390 960 264 926 q 200 952 270 952 l 158 952 l 158 1055 l 677 1055 l 677 952 l 630 952 q 383 898 483 952 q 283 748 283 843 q 345 636 283 671 q 539 601 407 601 l 668 601 "},"Ď":{"x_min":92,"x_max":778,"ha":834,"o":"m 92 0 l 92 992 l 323 992 q 658 863 538 992 q 778 505 778 735 q 653 130 778 260 q 296 0 529 0 l 92 0 m 218 884 l 218 107 l 283 107 q 644 501 644 107 q 309 884 644 884 l 218 884 m 637 1274 q 596 1229 620 1255 q 477 1071 501 1122 l 346 1071 q 227 1229 322 1122 l 187 1274 l 187 1293 l 268 1293 q 411 1166 324 1256 q 554 1293 494 1253 l 637 1293 l 637 1274 "},"&":{"x_min":41,"x_max":833,"ha":834,"o":"m 410 525 l 600 290 q 671 470 648 371 l 795 470 q 674 197 759 311 l 833 0 l 685 0 l 596 112 q 316 -14 478 -14 q 114 58 188 -14 q 41 258 41 131 q 84 413 41 347 q 243 548 127 479 q 133 790 133 678 q 197 948 133 890 q 384 1007 262 1007 q 562 948 499 1007 q 625 789 625 890 q 410 525 625 652 m 346 607 q 468 701 435 661 q 501 792 501 741 q 468 873 501 842 q 381 904 435 904 q 289 874 322 904 q 256 789 256 844 q 346 607 256 709 m 528 194 l 308 466 q 168 261 168 382 q 214 141 168 189 q 323 93 260 93 q 528 194 433 93 "},"G":{"x_min":79,"x_max":742,"ha":834,"o":"m 455 524 l 742 524 l 742 36 q 456 -14 609 -14 q 179 121 279 -14 q 79 497 79 256 q 188 870 79 735 q 491 1006 298 1006 q 726 947 621 1006 l 677 837 q 487 894 578 894 q 285 789 357 894 q 212 496 212 683 q 479 97 212 97 q 615 116 544 97 l 615 412 l 455 412 l 455 524 "},"ΰ":{"x_min":109,"x_max":735,"ha":834,"o":"m 109 745 l 232 745 l 232 345 q 418 88 232 88 q 565 167 520 88 q 611 412 611 245 q 568 745 611 573 l 691 745 q 735 406 735 578 q 657 88 735 191 q 414 -14 579 -14 q 109 337 109 -14 l 109 745 m 359 959 q 412 1164 388 1054 l 561 1164 l 561 1150 q 414 942 497 1039 l 359 942 l 359 959 m 265 1015 q 331 945 331 1015 q 312 894 331 912 q 265 876 293 876 q 201 945 201 876 q 265 1015 201 1015 m 562 1015 q 628 945 628 1015 q 562 876 628 876 q 497 945 497 876 q 562 1015 497 1015 "},"`":{"x_min":284,"x_max":551,"ha":834,"o":"m 551 842 l 468 842 q 284 1049 356 938 l 284 1064 l 432 1064 q 551 860 491 943 l 551 842 "},"ŏ":{"x_min":78,"x_max":755,"ha":834,"o":"m 414 -14 q 172 91 267 -14 q 78 373 78 196 q 170 654 78 551 q 418 758 262 758 q 660 652 566 758 q 755 373 755 547 q 661 89 755 193 q 414 -14 568 -14 m 416 88 q 627 373 627 88 q 415 655 627 655 q 205 373 205 655 q 416 88 205 88 m 621 1030 q 560 892 614 943 q 414 842 506 842 q 213 1030 224 842 l 287 1030 q 319 960 292 977 q 416 943 346 943 q 546 1030 539 943 l 621 1030 "},"ý":{"x_min":56,"x_max":777,"ha":834,"o":"m 56 745 l 183 745 l 361 301 q 421 104 416 162 l 425 104 q 486 302 441 180 l 648 745 l 777 745 l 454 -97 q 348 -274 409 -215 q 181 -334 288 -334 q 68 -322 123 -334 l 68 -224 q 160 -231 110 -231 q 261 -203 225 -231 q 326 -108 298 -176 l 365 -7 l 56 745 m 335 860 q 453 1064 399 950 l 602 1064 l 602 1049 q 417 842 525 932 l 335 842 l 335 860 "},"º":{"x_min":191,"x_max":643,"ha":834,"o":"m 415 532 q 254 595 317 532 q 191 768 191 658 q 251 940 191 878 q 418 1003 312 1003 q 579 940 516 1003 q 643 768 643 877 q 580 594 643 656 q 415 532 518 532 m 417 613 q 541 769 541 613 q 417 921 541 921 q 292 769 292 921 q 417 613 292 613 "},"∞":{"x_min":47,"x_max":785,"ha":834,"o":"m 411 421 q 228 277 332 277 q 97 335 147 277 q 47 490 47 394 q 97 642 47 581 q 228 704 147 704 q 413 555 340 704 q 604 699 492 699 q 735 641 685 699 q 785 486 785 583 q 733 334 785 397 q 604 272 681 272 q 411 421 488 272 m 365 490 q 238 611 310 611 q 168 576 195 611 q 141 489 141 540 q 168 403 141 436 q 239 369 195 369 q 365 490 308 369 m 461 486 q 592 365 519 365 q 663 400 636 365 q 690 487 690 436 q 661 573 690 539 q 590 607 633 607 q 461 486 520 607 "},"ź":{"x_min":123,"x_max":709,"ha":834,"o":"m 709 0 l 123 0 l 123 88 l 572 648 l 145 648 l 145 745 l 697 745 l 697 641 l 256 96 l 709 96 l 709 0 m 336 860 q 454 1064 400 950 l 603 1064 l 603 1049 q 418 842 526 932 l 336 842 l 336 860 "},"я":{"x_min":77.75,"x_max":702,"ha":834,"o":"m 212 0 l 77 0 l 275 315 q 117 527 117 360 q 186 686 117 628 q 372 745 255 745 l 702 745 l 702 0 l 578 0 l 578 295 l 385 295 l 212 0 m 578 398 l 578 642 l 381 642 q 240 525 240 642 q 399 398 240 398 l 578 398 "},"Ё":{"x_min":147,"x_max":719,"ha":834,"o":"m 719 0 l 147 0 l 147 992 l 719 992 l 719 880 l 273 880 l 273 574 l 693 574 l 693 462 l 273 462 l 273 111 l 719 111 l 719 0 m 306 1244 q 371 1174 371 1244 q 306 1105 371 1105 q 241 1174 241 1105 q 306 1244 241 1244 m 560 1244 q 626 1174 626 1244 q 560 1105 626 1105 q 495 1174 495 1105 q 560 1244 495 1244 "},"ń":{"x_min":109,"x_max":725,"ha":834,"o":"m 601 0 l 601 479 q 440 655 601 655 q 232 385 232 655 l 232 0 l 109 0 l 109 745 l 208 745 l 227 644 l 233 644 q 461 758 303 758 q 725 486 725 758 l 725 0 l 601 0 m 359 860 q 477 1064 423 950 l 626 1064 l 626 1049 q 441 842 549 932 l 359 842 l 359 860 "}," ":{"x_min":0,"x_max":0,"ha":834},"Г":{"x_min":158,"x_max":719,"ha":834,"o":"m 719 992 l 719 880 l 284 880 l 284 0 l 158 0 l 158 992 l 719 992 "},"Ь":{"x_min":119,"x_max":742,"ha":834,"o":"m 119 0 l 119 992 l 245 992 l 245 574 l 374 574 q 742 290 742 574 q 652 74 742 149 q 393 0 563 0 l 119 0 m 245 107 l 380 107 q 608 290 608 107 q 550 421 608 380 q 359 462 493 462 l 245 462 l 245 107 "},"¤":{"x_min":118.59375,"x_max":716.0625,"ha":834,"o":"m 206 634 l 118 721 l 185 788 l 271 700 q 416 747 339 747 q 561 700 494 747 l 648 788 l 716 723 l 628 635 q 674 489 674 567 q 628 343 674 408 l 714 257 l 648 192 l 561 278 q 416 234 494 234 q 271 280 336 234 l 185 193 l 119 259 l 206 345 q 162 489 162 409 q 206 634 162 567 m 416 326 q 531 374 483 326 q 579 489 579 421 q 531 605 579 557 q 416 654 483 654 q 303 606 350 654 q 256 489 256 558 q 303 374 256 421 q 416 326 350 326 "},"Ĝ":{"x_min":79,"x_max":742,"ha":834,"o":"m 455 524 l 742 524 l 742 36 q 456 -14 609 -14 q 179 121 279 -14 q 79 497 79 256 q 188 870 79 735 q 491 1006 298 1006 q 726 947 621 1006 l 677 837 q 487 894 578 894 q 285 789 357 894 q 212 496 212 683 q 479 97 212 97 q 615 116 544 97 l 615 412 l 455 412 l 455 524 m 696 1071 l 613 1071 q 470 1196 556 1108 q 327 1071 380 1104 l 246 1071 l 246 1089 q 286 1134 262 1108 q 405 1293 380 1239 l 536 1293 q 655 1134 561 1239 l 696 1089 l 696 1071 "},"p":{"x_min":107,"x_max":741,"ha":834,"o":"m 230 93 l 222 93 q 230 -16 230 6 l 230 -334 l 107 -334 l 107 745 l 206 745 l 225 644 l 230 644 q 449 758 305 758 q 663 656 585 758 q 741 373 741 555 q 662 88 741 190 q 449 -14 584 -14 q 230 93 308 -14 m 230 401 l 230 373 q 277 153 230 219 q 428 88 325 88 q 613 374 613 88 q 427 655 613 655 q 278 595 323 655 q 230 401 233 536 "},"Ю":{"x_min":66,"x_max":787,"ha":834,"o":"m 273 462 l 192 462 l 192 0 l 66 0 l 66 992 l 192 992 l 192 574 l 276 574 q 348 908 288 810 q 532 1007 407 1007 q 724 887 662 1007 q 787 496 787 767 q 724 106 787 227 q 530 -14 661 -14 q 340 92 401 -14 q 273 462 279 199 m 530 97 q 637 176 604 97 q 670 497 670 255 q 636 818 670 741 q 530 895 603 895 q 422 815 455 895 q 389 497 389 735 q 422 179 389 261 q 530 97 454 97 "},"ο":{"x_min":78,"x_max":755,"ha":834,"o":"m 414 -14 q 172 91 267 -14 q 78 373 78 196 q 170 654 78 551 q 418 758 262 758 q 660 652 566 758 q 755 373 755 547 q 661 89 755 193 q 414 -14 568 -14 m 416 88 q 627 373 627 88 q 415 655 627 655 q 205 373 205 655 q 416 88 205 88 "},"S":{"x_min":96,"x_max":738,"ha":834,"o":"m 96 32 l 96 152 q 375 93 238 93 q 611 258 611 93 q 564 366 611 328 q 371 456 516 404 q 170 575 231 506 q 109 754 109 644 q 196 939 109 872 q 435 1006 283 1006 q 718 953 591 1006 l 674 841 q 432 894 544 894 q 235 752 235 894 q 279 641 235 683 q 461 551 323 599 q 682 428 626 491 q 738 264 738 364 q 644 60 738 134 q 376 -14 550 -14 q 96 32 197 -14 "},"/":{"x_min":143,"x_max":690,"ha":834,"o":"m 690 992 l 263 0 l 143 0 l 569 992 l 690 992 "},"Ŧ":{"x_min":69,"x_max":762,"ha":834,"o":"m 353 556 l 353 880 l 69 880 l 69 992 l 762 992 l 762 880 l 479 880 l 479 556 l 679 556 l 679 448 l 479 448 l 479 0 l 353 0 l 353 448 l 151 448 l 151 556 l 353 556 "},"ђ":{"x_min":3.203125,"x_max":725,"ha":834,"o":"m 438 -317 l 438 -216 q 515 -231 474 -231 q 601 -115 601 -231 l 601 451 q 441 627 601 627 q 282 564 332 627 q 232 357 232 500 l 232 0 l 109 0 l 109 843 l 3 843 l 3 932 l 109 932 l 109 1055 l 232 1055 l 232 932 l 489 932 l 489 843 l 232 843 l 232 715 l 227 616 l 233 616 q 460 730 305 730 q 725 458 725 730 l 725 -107 q 528 -334 725 -334 q 438 -317 473 -334 "},"y":{"x_min":56,"x_max":777,"ha":834,"o":"m 56 745 l 183 745 l 361 301 q 421 104 416 162 l 425 104 q 486 302 441 180 l 648 745 l 777 745 l 454 -97 q 348 -274 409 -215 q 181 -334 288 -334 q 68 -322 123 -334 l 68 -224 q 160 -231 110 -231 q 261 -203 225 -231 q 326 -108 298 -176 l 365 -7 l 56 745 "},"Π":{"x_min":92,"x_max":742,"ha":834,"o":"m 742 0 l 615 0 l 615 880 l 218 880 l 218 0 l 92 0 l 92 992 l 742 992 l 742 0 "},"‗":{"x_min":-14,"x_max":848,"ha":834,"o":"m 848 -125 l -14 -125 l -14 -31 l 848 -31 l 848 -125 m 848 -314 l -14 -314 l -14 -219 l 848 -219 l 848 -314 "},"–":{"x_min":125,"x_max":709,"ha":834,"o":"m 125 315 l 125 429 l 709 429 l 709 315 l 125 315 "},"ë":{"x_min":90,"x_max":744,"ha":834,"o":"m 744 346 l 217 346 q 451 93 222 93 q 703 145 584 93 l 703 36 q 456 -14 590 -14 q 189 87 289 -14 q 90 366 90 188 q 182 652 90 547 q 428 758 274 758 q 658 666 572 758 q 744 423 744 575 l 744 346 m 220 449 l 616 449 q 428 655 616 655 q 220 449 238 655 m 301 1015 q 366 945 366 1015 q 301 876 366 876 q 236 945 236 876 q 301 1015 236 1015 m 555 1015 q 621 945 621 1015 q 555 876 621 876 q 490 945 490 876 q 555 1015 490 1015 "},"б":{"x_min":97,"x_max":735,"ha":834,"o":"m 705 1065 l 728 956 q 388 889 458 911 q 275 793 318 867 q 227 578 232 720 l 235 578 q 463 693 314 693 q 662 603 590 693 q 735 359 735 514 q 650 84 735 182 q 415 -14 565 -14 q 181 108 266 -14 q 97 446 97 230 q 118 687 97 590 q 174 845 139 785 q 256 940 209 904 q 371 996 303 976 q 705 1065 440 1015 m 224 444 q 425 88 224 88 q 607 343 607 88 q 443 590 607 590 q 317 547 377 590 q 224 444 256 504 "},"ƒ":{"x_min":146,"x_max":689,"ha":834,"o":"m 454 564 l 454 -85 q 402 -274 454 -214 q 228 -334 350 -334 q 146 -323 193 -334 l 146 -220 q 223 -228 185 -228 q 307 -194 286 -228 q 329 -84 329 -160 l 329 564 l 197 564 l 197 617 l 329 665 l 329 757 q 381 946 329 886 q 554 1006 433 1006 q 689 980 620 1006 l 657 885 q 559 900 603 900 q 475 866 497 900 q 454 757 454 832 l 454 661 l 620 661 l 620 564 l 454 564 "},"у":{"x_min":56,"x_max":777,"ha":834,"o":"m 56 745 l 183 745 l 361 301 q 421 104 416 162 l 425 104 q 486 302 441 180 l 648 745 l 777 745 l 454 -97 q 348 -274 409 -215 q 181 -334 288 -334 q 68 -322 123 -334 l 68 -224 q 160 -231 110 -231 q 261 -203 225 -231 q 326 -108 298 -176 l 365 -7 l 56 745 "},"J":{"x_min":93,"x_max":664,"ha":834,"o":"m 93 26 l 93 138 q 302 97 202 97 q 474 151 411 97 q 537 304 537 205 l 537 992 l 664 992 l 664 305 q 568 72 664 159 q 312 -14 473 -14 q 93 26 165 -14 "},"ŷ":{"x_min":56,"x_max":777,"ha":834,"o":"m 56 745 l 183 745 l 361 301 q 421 104 416 162 l 425 104 q 486 302 441 180 l 648 745 l 777 745 l 454 -97 q 348 -274 409 -215 q 181 -334 288 -334 q 68 -322 123 -334 l 68 -224 q 160 -231 110 -231 q 261 -203 225 -231 q 326 -108 298 -176 l 365 -7 l 56 745 m 644 842 l 561 842 q 418 967 504 879 q 275 842 328 875 l 194 842 l 194 860 q 234 905 210 879 q 353 1064 328 1010 l 484 1064 q 603 905 509 1010 l 644 860 l 644 842 "},"ŕ":{"x_min":179,"x_max":719,"ha":834,"o":"m 719 727 l 685 614 q 533 650 602 650 q 362 586 422 650 q 302 404 302 523 l 302 0 l 179 0 l 179 745 l 279 745 l 294 608 l 299 608 q 410 723 351 688 q 555 758 469 758 q 719 727 636 758 m 346 860 q 464 1064 410 950 l 613 1064 l 613 1049 q 428 842 536 932 l 346 842 l 346 860 "},"ώ":{"x_min":61,"x_max":774,"ha":834,"o":"m 132 745 l 244 745 q 166 360 166 567 q 266 88 166 88 q 341 136 314 88 q 368 270 368 184 l 368 478 l 473 478 l 473 270 q 501 135 473 182 q 572 88 528 88 q 668 360 668 88 q 590 745 668 568 l 702 745 q 774 360 774 569 q 579 -14 774 -14 q 424 106 458 -14 l 417 106 q 258 -14 382 -14 q 61 360 61 -14 q 132 745 61 565 m 360 860 l 382 932 q 411 1064 404 1009 l 542 1064 l 542 1049 q 508 968 542 1038 q 433 842 475 898 l 360 842 l 360 860 "},"˘":{"x_min":213,"x_max":621,"ha":834,"o":"m 621 1030 q 560 892 614 943 q 414 842 506 842 q 213 1030 224 842 l 287 1030 q 319 960 292 977 q 416 943 346 943 q 546 1030 539 943 l 621 1030 "},"D":{"x_min":92,"x_max":778,"ha":834,"o":"m 92 0 l 92 992 l 323 992 q 658 863 538 992 q 778 505 778 735 q 653 130 778 260 q 296 0 529 0 l 92 0 m 218 884 l 218 107 l 283 107 q 644 501 644 107 q 309 884 644 884 l 218 884 "},"ł":{"x_min":127.6875,"x_max":723.171875,"ha":834,"o":"m 361 401 l 265 339 l 212 421 l 361 518 l 361 958 l 179 972 l 179 1055 l 484 1055 l 484 599 l 595 672 l 648 589 l 484 482 l 484 96 l 723 83 l 723 0 l 127 0 l 127 83 l 361 96 l 361 401 "},"ĺ":{"x_min":127.6875,"x_max":723.171875,"ha":834,"o":"m 361 958 l 179 972 l 179 1055 l 484 1055 l 484 96 l 723 83 l 723 0 l 127 0 l 127 83 l 361 96 l 361 958 m 336 1128 q 454 1332 400 1218 l 603 1332 l 603 1317 q 418 1110 526 1200 l 336 1110 l 336 1128 "},"ц":{"x_min":103,"x_max":801,"ha":834,"o":"m 801 -258 l 677 -258 l 677 0 l 103 0 l 103 745 l 226 745 l 226 102 l 568 102 l 568 745 l 692 745 l 692 102 l 801 102 l 801 -258 "},"Л":{"x_min":3,"x_max":742,"ha":834,"o":"m 742 0 l 615 0 l 615 880 l 435 880 q 288 100 351 217 q 100 -16 225 -16 q 3 0 50 -16 l 3 102 q 79 91 41 91 q 186 213 148 91 q 309 992 223 335 l 742 992 l 742 0 "},"$":{"x_min":123,"x_max":709,"ha":834,"o":"m 464 75 l 464 -81 l 371 -81 l 371 69 q 123 116 216 69 l 123 233 q 371 174 256 174 l 371 465 q 187 563 240 508 q 135 712 135 619 q 197 860 135 801 q 371 932 259 918 l 371 1054 l 464 1054 l 464 934 q 692 881 591 928 l 647 783 q 464 829 552 823 l 464 545 q 654 445 599 499 q 709 302 709 390 q 464 75 709 112 m 371 579 l 371 826 q 254 711 254 807 q 281 629 254 658 q 371 579 309 600 m 464 430 l 464 180 q 589 302 589 199 q 464 430 589 388 "},"w":{"x_min":-3,"x_max":836,"ha":834,"o":"m 551 0 l 462 404 l 416 628 l 411 628 l 367 401 l 276 0 l 148 0 l -3 745 l 106 745 l 173 376 q 212 109 196 250 l 216 109 q 262 352 237 235 l 352 745 l 483 745 l 569 352 q 614 109 598 220 l 619 109 q 659 376 640 274 l 728 745 l 836 745 l 683 0 l 551 0 "},"о":{"x_min":78,"x_max":755,"ha":834,"o":"m 414 -14 q 172 91 267 -14 q 78 373 78 196 q 170 654 78 551 q 418 758 262 758 q 660 652 566 758 q 755 373 755 547 q 661 89 755 193 q 414 -14 568 -14 m 416 88 q 627 373 627 88 q 415 655 627 655 q 205 373 205 655 q 416 88 205 88 "},"Д":{"x_min":4,"x_max":828,"ha":834,"o":"m 828 -261 l 711 -261 l 711 0 l 120 0 l 120 -261 l 4 -261 l 4 111 l 81 111 q 227 514 168 271 q 294 992 285 758 l 696 992 l 696 111 l 828 111 l 828 -261 m 569 111 l 569 880 l 420 880 q 349 474 407 699 q 214 111 291 249 l 569 111 "},"Ç":{"x_min":87,"x_max":801,"ha":834,"o":"m 763 136 l 763 26 q 519 -14 663 -14 q 198 119 309 -14 q 87 497 87 252 q 208 868 87 731 q 540 1006 330 1006 q 801 947 690 1006 l 747 841 q 540 894 643 894 q 307 787 394 894 q 220 496 220 679 q 302 199 220 301 q 540 97 383 97 q 763 136 629 97 m 345 -327 l 345 -254 q 398 -258 367 -258 q 500 -196 500 -258 q 384 -119 500 -146 l 446 0 l 526 0 l 488 -78 q 598 -194 598 -103 q 400 -334 598 -334 q 345 -327 377 -334 "},"Ŝ":{"x_min":96,"x_max":738,"ha":834,"o":"m 96 32 l 96 152 q 375 93 238 93 q 611 258 611 93 q 564 366 611 328 q 371 456 516 404 q 170 575 231 506 q 109 754 109 644 q 196 939 109 872 q 435 1006 283 1006 q 718 953 591 1006 l 674 841 q 432 894 544 894 q 235 752 235 894 q 279 641 235 683 q 461 551 323 599 q 682 428 626 491 q 738 264 738 364 q 644 60 738 134 q 376 -14 550 -14 q 96 32 197 -14 m 656 1071 l 573 1071 q 430 1196 516 1108 q 287 1071 340 1104 l 206 1071 l 206 1089 q 246 1134 222 1108 q 365 1293 340 1239 l 496 1293 q 615 1134 521 1239 l 656 1089 l 656 1071 "},"C":{"x_min":87,"x_max":801,"ha":834,"o":"m 763 136 l 763 26 q 519 -14 663 -14 q 198 119 309 -14 q 87 497 87 252 q 208 868 87 731 q 540 1006 330 1006 q 801 947 690 1006 l 747 841 q 540 894 643 894 q 307 787 394 894 q 220 496 220 679 q 302 199 220 301 q 540 97 383 97 q 763 136 629 97 "},"Ḁ":{"x_min":22,"x_max":812,"ha":834,"o":"m 681 0 l 583 307 l 250 307 l 150 0 l 22 0 l 350 996 l 482 996 l 812 0 l 681 0 m 547 419 l 457 706 q 415 860 431 791 q 384 736 401 793 l 286 419 l 547 419 m 571 -229 q 559 -291 571 -264 q 526 -338 547 -319 q 476 -367 505 -357 q 415 -377 448 -377 q 353 -367 381 -377 q 305 -338 325 -357 q 274 -292 285 -319 q 264 -231 264 -265 q 274 -169 264 -196 q 305 -123 285 -142 q 353 -94 325 -104 q 415 -85 381 -85 q 476 -94 447 -85 q 525 -123 504 -104 q 558 -168 546 -142 q 571 -229 571 -195 m 496 -231 q 474 -174 496 -194 q 417 -154 452 -154 q 360 -174 382 -154 q 338 -231 338 -194 q 358 -287 338 -267 q 417 -307 378 -307 q 474 -287 452 -307 q 496 -231 496 -267 "},"Ĵ":{"x_min":93,"x_max":825,"ha":834,"o":"m 93 26 l 93 138 q 302 97 202 97 q 474 151 411 97 q 537 304 537 205 l 537 992 l 664 992 l 664 305 q 568 72 664 159 q 312 -14 473 -14 q 93 26 165 -14 m 825 1071 l 742 1071 q 599 1196 685 1108 q 456 1071 509 1104 l 375 1071 l 375 1089 q 415 1134 391 1108 q 534 1293 509 1239 l 665 1293 q 784 1134 690 1239 l 825 1089 l 825 1071 "},"È":{"x_min":147,"x_max":719,"ha":834,"o":"m 719 0 l 147 0 l 147 992 l 719 992 l 719 880 l 273 880 l 273 574 l 693 574 l 693 462 l 273 462 l 273 111 l 719 111 l 719 0 m 502 1071 l 419 1071 q 235 1278 307 1167 l 235 1293 l 383 1293 q 502 1089 442 1172 l 502 1071 "},"ﬁ":{"x_min":33,"x_max":723.84375,"ha":834,"o":"m 456 656 l 288 656 l 288 0 l 165 0 l 165 656 l 33 656 l 33 704 l 165 749 l 165 814 q 216 1002 165 942 q 389 1063 268 1063 q 523 1037 455 1063 l 491 942 q 394 960 438 960 q 310 926 331 960 q 288 815 288 892 l 288 745 l 456 745 l 456 656 m 652 1024 q 723 946 723 1024 q 702 888 723 907 q 652 869 681 869 q 580 946 580 869 q 652 1024 580 1024 m 713 0 l 589 0 l 589 745 l 713 745 l 713 0 "},"X":{"x_min":36,"x_max":797,"ha":834,"o":"m 797 0 l 653 0 l 412 430 l 164 0 l 36 0 l 343 518 l 57 992 l 191 992 l 416 612 l 643 992 l 773 992 l 486 522 l 797 0 "},"ô":{"x_min":78,"x_max":755,"ha":834,"o":"m 414 -14 q 172 91 267 -14 q 78 373 78 196 q 170 654 78 551 q 418 758 262 758 q 660 652 566 758 q 755 373 755 547 q 661 89 755 193 q 414 -14 568 -14 m 416 88 q 627 373 627 88 q 415 655 627 655 q 205 373 205 655 q 416 88 205 88 m 639 842 l 556 842 q 413 967 499 879 q 270 842 323 875 l 189 842 l 189 860 q 229 905 205 879 q 348 1064 323 1010 l 479 1064 q 598 905 504 1010 l 639 860 l 639 842 "},"Ė":{"x_min":147,"x_max":719,"ha":834,"o":"m 719 0 l 147 0 l 147 992 l 719 992 l 719 880 l 273 880 l 273 574 l 693 574 l 693 462 l 273 462 l 273 111 l 719 111 l 719 0 m 447 1233 q 512 1155 512 1233 q 447 1078 512 1078 q 382 1155 382 1078 q 447 1233 382 1233 "},"г":{"x_min":197,"x_max":704,"ha":834,"o":"m 704 642 l 320 642 l 320 0 l 197 0 l 197 745 l 704 745 l 704 642 "},"Ŀ":{"x_min":158,"x_max":716,"ha":834,"o":"m 158 0 l 158 992 l 284 992 l 284 111 l 716 111 l 716 0 l 158 0 m 587 603 q 652 525 652 603 q 587 448 652 448 q 522 525 522 448 q 587 603 522 603 "},"х":{"x_min":65,"x_max":767,"ha":834,"o":"m 346 382 l 79 745 l 219 745 l 416 466 l 614 745 l 754 745 l 486 382 l 767 0 l 627 0 l 416 295 l 205 0 l 65 0 l 346 382 "},"ŋ":{"x_min":109,"x_max":725,"ha":834,"o":"m 232 0 l 109 0 l 109 745 l 208 745 l 227 644 l 233 644 q 461 758 303 758 q 725 486 725 758 l 725 -107 q 528 -334 725 -334 q 438 -317 473 -334 l 438 -216 q 515 -231 474 -231 q 601 -116 601 -231 l 601 479 q 440 655 601 655 q 232 385 232 655 l 232 0 "},"Ч":{"x_min":92,"x_max":742,"ha":834,"o":"m 742 0 l 615 0 l 615 406 q 349 345 461 345 q 92 596 92 345 l 92 992 l 218 992 l 218 612 q 253 490 218 524 q 362 456 288 456 q 615 510 466 456 l 615 992 l 742 992 l 742 0 "},"ü":{"x_min":109,"x_max":725,"ha":834,"o":"m 625 0 l 607 99 l 600 99 q 373 -14 529 -14 q 109 258 109 -14 l 109 745 l 232 745 l 232 264 q 392 88 232 88 q 551 151 501 88 q 601 357 601 214 l 601 745 l 725 745 l 725 0 l 625 0 m 290 1015 q 355 945 355 1015 q 290 876 355 876 q 225 945 225 876 q 290 1015 225 1015 m 544 1015 q 610 945 610 1015 q 544 876 610 876 q 479 945 479 876 q 544 1015 479 1015 "},"ь":{"x_min":147,"x_max":741,"ha":834,"o":"m 270 439 l 458 439 q 741 227 741 439 q 455 0 741 0 l 147 0 l 147 745 l 270 745 l 270 439 m 270 336 l 270 102 l 447 102 q 620 219 620 102 q 580 308 620 280 q 444 336 539 336 l 270 336 "},"Ÿ":{"x_min":23,"x_max":809,"ha":834,"o":"m 415 490 l 672 992 l 809 992 l 479 386 l 479 0 l 353 0 l 353 379 l 23 992 l 160 992 l 415 490 m 290 1244 q 355 1174 355 1244 q 290 1105 355 1105 q 225 1174 225 1105 q 290 1244 225 1244 m 544 1244 q 610 1174 610 1244 q 544 1105 610 1105 q 479 1174 479 1105 q 544 1244 479 1244 "},"€":{"x_min":65,"x_max":766.875,"ha":834,"o":"m 302 634 l 593 634 l 593 541 l 292 541 q 291 521 292 530 l 291 504 l 291 462 q 292 433 291 448 l 552 433 l 552 341 l 304 341 q 553 97 354 97 q 735 136 645 97 l 735 26 q 543 -14 652 -14 q 175 341 239 -14 l 65 341 l 65 433 l 165 433 l 163 459 l 165 541 l 65 541 l 65 634 l 173 634 q 295 908 199 811 q 539 1006 390 1006 q 766 943 669 1006 l 713 844 q 549 894 631 894 q 392 827 458 894 q 302 634 327 759 "},"в":{"x_min":119,"x_max":752,"ha":834,"o":"m 572 395 l 572 390 q 752 215 752 366 q 680 57 752 114 q 466 0 608 0 l 119 0 l 119 745 l 465 745 q 728 557 728 745 q 572 395 728 423 m 242 642 l 242 439 l 440 439 q 568 463 530 439 q 607 545 607 488 q 460 642 607 642 l 242 642 m 242 336 l 242 102 l 458 102 q 631 224 631 102 q 587 312 631 287 q 455 336 542 336 l 242 336 "},"Η":{"x_min":92,"x_max":742,"ha":834,"o":"m 742 0 l 615 0 l 615 462 l 218 462 l 218 0 l 92 0 l 92 992 l 218 992 l 218 574 l 615 574 l 615 992 l 742 992 l 742 0 "},"С":{"x_min":87,"x_max":801,"ha":834,"o":"m 763 136 l 763 26 q 519 -14 663 -14 q 198 119 309 -14 q 87 497 87 252 q 208 868 87 731 q 540 1006 330 1006 q 801 947 690 1006 l 747 841 q 540 894 643 894 q 307 787 394 894 q 220 496 220 679 q 302 199 220 301 q 540 97 383 97 q 763 136 629 97 "},"ß":{"x_min":111,"x_max":781,"ha":834,"o":"m 325 32 l 325 145 q 513 88 422 88 q 657 205 657 88 q 626 294 657 260 q 528 370 595 329 q 410 465 444 423 q 376 565 376 506 q 465 716 376 644 q 554 849 554 788 q 399 960 554 960 q 234 814 234 960 l 234 0 l 111 0 l 111 814 q 398 1063 111 1063 q 604 1009 530 1063 q 678 854 678 955 q 587 685 678 765 q 513 614 530 635 q 497 570 497 593 q 516 524 497 544 q 619 448 536 503 q 749 331 717 384 q 781 211 781 278 q 713 44 781 102 q 521 -14 645 -14 q 325 32 397 -14 "},"њ":{"x_min":72,"x_max":812,"ha":834,"o":"m 177 745 l 177 437 l 386 437 l 386 745 l 491 745 l 491 439 l 526 439 q 812 228 812 439 q 527 0 812 0 l 386 0 l 386 334 l 177 334 l 177 0 l 72 0 l 72 745 l 177 745 m 491 337 l 491 102 l 529 102 q 706 220 706 102 q 665 309 706 281 q 527 337 624 337 l 491 337 "},"Ű":{"x_min":85,"x_max":749,"ha":834,"o":"m 749 993 l 749 349 q 663 79 749 173 q 412 -14 578 -14 q 85 352 85 -14 l 85 991 l 211 991 l 211 359 q 419 97 211 97 q 622 361 619 97 l 622 993 l 749 993 m 219 1089 q 322 1293 274 1179 l 471 1293 l 471 1278 q 286 1071 395 1161 l 219 1071 l 219 1089 m 464 1089 q 568 1293 516 1169 l 717 1293 l 717 1278 q 532 1071 641 1161 l 464 1071 l 464 1089 "},"c":{"x_min":117,"x_max":720,"ha":834,"o":"m 720 717 l 677 610 q 496 650 576 650 q 244 369 244 650 q 489 93 244 93 q 707 135 595 93 l 707 27 q 483 -14 616 -14 q 213 84 309 -14 q 117 367 117 183 q 215 658 117 558 q 492 758 313 758 q 720 717 612 758 "},"¶":{"x_min":45,"x_max":732,"ha":834,"o":"m 732 -176 l 649 -176 l 649 947 l 510 947 l 510 -176 l 428 -176 l 428 379 q 329 367 386 367 q 45 706 45 367 q 118 968 45 882 q 350 1055 192 1055 l 732 1055 l 732 -176 "},"Ή":{"x_min":-104,"x_max":742,"ha":834,"o":"m 742 0 l 615 0 l 615 462 l 218 462 l 218 0 l 92 0 l 92 992 l 218 992 l 218 574 l 615 574 l 615 992 l 742 992 l 742 0 m -104 789 l -81 861 q -52 993 -59 938 l 78 993 l 78 978 q 44 897 78 967 q -30 771 11 827 l -104 771 l -104 789 "},"Ὅ":{"x_min":-211,"x_max":876,"ha":834,"o":"m 515 -14 q 155 498 155 -14 q 517 1007 155 1007 q 783 874 690 1007 q 876 496 876 741 q 782 118 876 251 q 515 -14 688 -14 m 515 97 q 687 195 633 97 q 742 497 742 293 q 687 799 742 702 q 517 895 631 895 q 288 497 288 895 q 515 97 288 97 m -211 851 q -170 942 -211 904 q -47 1003 -129 981 l -47 951 q -107 920 -87 936 q -126 889 -126 905 q -115 870 -126 876 q -93 858 -105 864 q -70 844 -80 853 q -60 816 -60 835 q -76 778 -60 791 q -125 765 -93 765 q -187 788 -164 765 q -211 851 -211 812 m -2 787 q 13 833 5 807 q 30 885 22 858 q 46 939 38 911 q 58 991 53 966 l 199 991 l 199 977 q 170 929 186 955 q 135 876 154 903 q 95 822 116 849 q 53 770 74 795 l -2 770 l -2 787 "},"γ":{"x_min":56,"x_max":777,"ha":834,"o":"m 501 42 q 424 -334 424 -147 l 297 -334 q 365 8 297 -193 l 56 745 l 186 745 l 350 343 q 422 126 398 225 l 426 126 q 493 326 444 196 l 648 745 l 777 745 l 501 42 "},"­":{"x_min":193,"x_max":641,"ha":834,"o":"m 193 315 l 193 429 l 641 429 l 641 315 l 193 315 "},":":{"x_min":330,"x_max":502,"ha":834,"o":"m 416 764 q 502 669 502 764 q 416 575 502 575 q 330 669 330 575 q 416 764 330 764 m 416 169 q 502 74 502 169 q 416 -20 502 -20 q 330 74 330 -20 q 416 169 330 169 "},"ś":{"x_min":138,"x_max":696,"ha":834,"o":"m 138 32 l 138 145 q 388 88 268 88 q 575 196 575 88 q 542 264 575 235 q 388 336 508 292 q 190 444 231 395 q 149 560 149 493 q 224 705 149 652 q 433 758 300 758 q 684 707 568 758 l 643 606 q 428 655 520 655 q 269 565 269 655 q 303 499 269 523 q 460 430 337 474 q 649 327 602 378 q 696 203 696 277 q 616 44 696 102 q 392 -14 537 -14 q 138 32 224 -14 m 347 860 q 465 1064 411 950 l 614 1064 l 614 1049 q 429 842 537 932 l 347 842 l 347 860 "}," ":{"x_min":0,"x_max":0,"ha":834},"У":{"x_min":18,"x_max":814,"ha":834,"o":"m 814 992 l 523 289 q 431 109 471 166 q 329 18 390 51 q 183 -14 269 -14 q 63 6 113 -14 l 63 131 q 184 97 120 97 q 299 132 258 97 q 377 250 341 167 l 18 992 l 156 992 l 416 440 q 429 408 424 423 q 441 377 435 391 l 442 377 l 469 451 l 681 992 l 814 992 "},"¾":{"x_min":14,"x_max":838.71875,"ha":834,"o":"m 236 738 q 356 611 356 711 q 305 487 356 531 q 159 444 254 444 q 14 477 71 444 l 14 562 q 152 522 89 522 q 254 614 254 522 q 153 699 254 699 l 104 699 l 104 768 l 151 768 q 236 851 236 768 q 170 924 236 924 q 60 880 121 924 l 15 938 q 176 1002 90 1002 q 294 965 250 1002 q 338 865 338 928 q 236 738 338 771 m 753 992 l 258 0 l 151 0 l 645 992 l 753 992 m 838 117 l 781 117 l 781 0 l 680 0 l 680 117 l 426 117 l 426 184 l 681 539 l 781 539 l 781 195 l 838 195 l 838 117 m 680 195 l 680 314 q 684 430 680 369 q 629 341 656 381 l 524 195 l 680 195 "},"Ί":{"x_min":-62,"x_max":678.5625,"ha":834,"o":"m 678 0 l 152 0 l 152 83 l 353 96 l 353 895 l 152 908 l 152 992 l 678 992 l 678 908 l 479 895 l 479 96 l 678 83 l 678 0 m -62 789 l -39 861 q -10 993 -17 938 l 120 993 l 120 978 q 86 897 120 967 q 11 771 53 827 l -62 771 l -62 789 "},"ŉ":{"x_min":-11,"x_max":767,"ha":834,"o":"m 191 992 l 201 977 q 81 652 167 843 l -11 652 q 56 992 29 816 l 191 992 m 643 0 l 643 479 q 494 655 643 655 q 301 385 301 655 l 301 0 l 178 0 l 178 745 l 278 745 l 296 644 l 302 644 q 390 727 331 696 q 518 758 448 758 q 767 486 767 758 l 767 0 l 643 0 "},"Ģ":{"x_min":79,"x_max":742,"ha":834,"o":"m 455 524 l 742 524 l 742 36 q 456 -14 609 -14 q 179 121 279 -14 q 79 497 79 256 q 188 870 79 735 q 491 1006 298 1006 q 726 947 621 1006 l 677 837 q 487 894 578 894 q 285 789 357 894 q 212 496 212 683 q 479 97 212 97 q 615 116 544 97 l 615 412 l 455 412 l 455 524 m 366 -288 q 423 -85 408 -193 l 544 -85 l 544 -98 q 511 -182 544 -113 q 433 -307 478 -251 l 366 -307 l 366 -288 "},"m":{"x_min":62,"x_max":773,"ha":834,"o":"m 649 0 l 649 479 q 633 616 649 578 q 579 655 617 655 q 503 599 527 655 q 479 410 479 543 l 479 0 l 356 0 l 356 479 q 280 655 356 655 q 207 601 229 655 q 185 385 185 547 l 185 0 l 62 0 l 62 745 l 159 745 l 180 644 l 186 644 q 320 758 231 758 q 461 634 428 758 l 465 634 q 611 758 516 758 q 734 695 696 758 q 773 486 773 632 l 773 0 l 649 0 "},"Е":{"x_min":147,"x_max":719,"ha":834,"o":"m 719 0 l 147 0 l 147 992 l 719 992 l 719 880 l 273 880 l 273 574 l 693 574 l 693 462 l 273 462 l 273 111 l 719 111 l 719 0 "},"ž":{"x_min":123,"x_max":709,"ha":834,"o":"m 709 0 l 123 0 l 123 88 l 572 648 l 145 648 l 145 745 l 697 745 l 697 641 l 256 96 l 709 96 l 709 0 m 650 1045 q 609 1000 633 1026 q 490 842 514 893 l 359 842 q 240 1000 335 893 l 200 1045 l 200 1064 l 281 1064 q 424 937 337 1027 q 567 1064 507 1024 l 650 1064 l 650 1045 "},"á":{"x_min":92,"x_max":696,"ha":834,"o":"m 606 0 l 580 99 l 575 99 q 468 10 523 35 q 327 -14 413 -14 q 154 44 217 -14 q 92 207 92 102 q 436 442 92 431 l 573 447 l 573 494 q 409 655 573 655 q 187 599 309 655 l 144 692 q 404 758 277 758 q 627 699 558 758 q 696 509 696 640 l 696 0 l 606 0 m 572 362 l 462 357 q 274 315 330 352 q 219 204 219 279 q 354 82 219 82 q 513 138 454 82 q 572 294 572 194 l 572 362 m 341 860 q 459 1064 405 950 l 608 1064 l 608 1049 q 423 842 531 932 l 341 842 l 341 860 "},"×":{"x_min":129.28125,"x_max":704.421875,"ha":834,"o":"m 344 490 l 129 706 l 200 778 l 415 562 l 633 778 l 704 708 l 486 490 l 703 273 l 633 204 l 415 419 l 200 205 l 131 275 l 344 490 "},"п":{"x_min":109,"x_max":725,"ha":834,"o":"m 232 0 l 109 0 l 109 745 l 725 745 l 725 0 l 601 0 l 601 642 l 232 642 l 232 0 "},"Ǻ":{"x_min":22,"x_max":812,"ha":834,"o":"m 681 0 l 583 307 l 250 307 l 150 0 l 22 0 l 350 996 l 482 996 l 812 0 l 681 0 m 547 419 l 457 706 q 415 860 431 791 q 384 736 401 793 l 286 419 l 547 419 m 414 927 q 304 966 345 927 q 263 1073 263 1005 q 304 1179 263 1140 q 414 1219 345 1219 q 526 1178 482 1219 q 570 1074 570 1138 q 526 967 570 1007 q 414 927 483 927 m 416 1149 q 359 1129 381 1149 q 337 1073 337 1109 q 416 996 337 996 q 473 1016 451 996 q 495 1073 495 1036 q 473 1129 495 1109 q 416 1149 451 1149 m 332 1263 q 450 1467 396 1353 l 599 1467 l 599 1452 q 414 1245 522 1335 l 332 1245 l 332 1263 "},"K":{"x_min":143,"x_max":813.25,"ha":834,"o":"m 813 0 l 669 0 l 364 473 l 269 396 l 269 0 l 143 0 l 143 992 l 269 992 l 269 496 l 351 609 l 659 992 l 801 992 l 447 559 l 813 0 "},"¨":{"x_min":224,"x_max":609,"ha":834,"o":"m 289 1015 q 354 945 354 1015 q 289 876 354 876 q 224 945 224 876 q 289 1015 224 1015 m 543 1015 q 609 945 609 1015 q 543 876 609 876 q 478 945 478 876 q 543 1015 478 1015 "},"Y":{"x_min":23,"x_max":809,"ha":834,"o":"m 415 490 l 672 992 l 809 992 l 479 386 l 479 0 l 353 0 l 353 379 l 23 992 l 160 992 l 415 490 "},"E":{"x_min":147,"x_max":719,"ha":834,"o":"m 719 0 l 147 0 l 147 992 l 719 992 l 719 880 l 273 880 l 273 574 l 693 574 l 693 462 l 273 462 l 273 111 l 719 111 l 719 0 "},"Ô":{"x_min":57,"x_max":778,"ha":834,"o":"m 417 -14 q 57 498 57 -14 q 419 1007 57 1007 q 685 874 592 1007 q 778 496 778 741 q 684 118 778 251 q 417 -14 590 -14 m 417 97 q 589 195 535 97 q 644 497 644 293 q 589 799 644 702 q 419 895 533 895 q 190 497 190 895 q 417 97 190 97 m 642 1071 l 559 1071 q 416 1196 502 1108 q 273 1071 326 1104 l 192 1071 l 192 1089 q 232 1134 208 1108 q 351 1293 326 1239 l 482 1293 q 601 1134 507 1239 l 642 1089 l 642 1071 "},"Є":{"x_min":87,"x_max":801,"ha":834,"o":"m 224 574 l 652 574 l 652 462 l 220 462 q 540 97 236 97 q 763 135 629 97 l 763 26 q 519 -14 663 -14 q 198 119 309 -14 q 87 497 87 252 q 208 868 87 731 q 540 1006 330 1006 q 801 947 690 1006 l 747 841 q 540 894 643 894 q 327 810 412 894 q 224 574 243 725 "},"Ï":{"x_min":152.921875,"x_max":678.5625,"ha":834,"o":"m 678 0 l 152 0 l 152 83 l 353 96 l 353 895 l 152 908 l 152 992 l 678 992 l 678 908 l 479 895 l 479 96 l 678 83 l 678 0 m 290 1244 q 355 1174 355 1244 q 290 1105 355 1105 q 225 1174 225 1105 q 290 1244 225 1244 m 544 1244 q 610 1174 610 1244 q 544 1105 610 1105 q 479 1174 479 1105 q 544 1244 479 1244 "},"ġ":{"x_min":70,"x_max":763.84375,"ha":834,"o":"m 763 745 l 763 668 l 630 650 q 675 506 675 592 q 602 333 675 397 q 401 269 530 269 q 343 273 364 269 q 275 182 275 234 q 384 125 275 125 l 511 125 q 691 72 629 125 q 754 -77 754 20 q 371 -334 754 -334 q 146 -278 223 -334 q 70 -123 70 -223 q 232 61 70 22 q 167 165 167 93 q 257 293 167 240 q 162 376 197 318 q 128 502 128 434 q 200 691 128 625 q 405 758 272 758 q 507 745 464 758 l 763 745 m 402 353 q 554 508 554 353 q 401 669 554 669 q 248 506 248 669 q 402 353 248 353 m 469 17 l 342 17 q 186 -118 186 17 q 370 -237 186 -237 q 637 -84 637 -237 q 603 -3 637 -24 q 469 17 569 17 m 422 1023 q 487 945 487 1023 q 422 868 487 868 q 357 945 357 868 q 422 1023 357 1023 "},"έ":{"x_min":136,"x_max":700.703125,"ha":834,"o":"m 570 439 l 570 336 l 462 336 q 259 210 259 336 q 450 88 259 88 q 698 145 583 88 l 698 36 q 441 -14 606 -14 q 217 43 298 -14 q 136 203 136 100 q 297 385 136 334 l 297 392 q 160 561 160 437 q 236 705 160 652 q 440 758 312 758 q 700 706 587 758 l 658 606 q 446 655 550 655 q 283 551 283 655 q 467 439 283 439 l 570 439 m 391 860 l 413 932 q 442 1064 435 1009 l 573 1064 l 573 1049 q 539 968 573 1038 q 464 842 506 898 l 391 842 l 391 860 "}," ":{"x_min":0,"x_max":0,"ha":834},"ϋ":{"x_min":109,"x_max":735,"ha":834,"o":"m 109 745 l 232 745 l 232 345 q 418 88 232 88 q 565 167 520 88 q 611 412 611 245 q 568 745 611 573 l 691 745 q 735 406 735 578 q 657 88 735 191 q 414 -14 579 -14 q 109 337 109 -14 l 109 745 m 289 1015 q 354 945 354 1015 q 289 876 354 876 q 224 945 224 876 q 289 1015 224 1015 m 543 1015 q 609 945 609 1015 q 543 876 609 876 q 478 945 478 876 q 543 1015 478 1015 "},"й":{"x_min":109,"x_max":725,"ha":834,"o":"m 229 745 l 229 291 l 220 120 l 562 745 l 725 745 l 725 0 l 604 0 l 604 439 l 611 622 l 271 0 l 109 0 l 109 745 l 229 745 m 702 1058 q 437 842 688 842 q 247 892 305 842 q 182 1058 188 942 l 298 1058 q 332 959 304 988 q 442 930 361 930 q 585 1058 573 930 l 702 1058 "},"b":{"x_min":107,"x_max":741,"ha":834,"o":"m 230 93 l 222 93 l 197 0 l 107 0 l 107 1055 l 230 1055 l 230 800 q 225 646 230 745 l 230 646 q 449 758 303 758 q 663 656 585 758 q 741 373 741 555 q 662 88 741 190 q 449 -14 584 -14 q 230 93 308 -14 m 230 373 q 277 153 230 219 q 428 88 325 88 q 613 374 613 88 q 427 655 613 655 q 276 591 321 655 q 230 373 230 528 "},"ύ":{"x_min":109,"x_max":735,"ha":834,"o":"m 109 745 l 232 745 l 232 345 q 418 88 232 88 q 565 167 520 88 q 611 412 611 245 q 568 745 611 573 l 691 745 q 735 406 735 578 q 657 88 735 191 q 414 -14 579 -14 q 109 337 109 -14 l 109 745 m 352 860 l 374 932 q 403 1064 396 1009 l 534 1064 l 534 1049 q 500 968 534 1038 q 425 842 467 898 l 352 842 l 352 860 "},"ﬂ":{"x_min":33,"x_max":713,"ha":834,"o":"m 456 656 l 288 656 l 288 0 l 165 0 l 165 656 l 33 656 l 33 704 l 165 749 l 165 814 q 216 1002 165 942 q 389 1063 268 1063 q 523 1037 455 1063 l 491 942 q 394 960 438 960 q 310 926 331 960 q 288 815 288 892 l 288 745 l 456 745 l 456 656 m 713 0 l 589 0 l 589 1055 l 713 1055 l 713 0 "},"ф":{"x_min":50,"x_max":782,"ha":834,"o":"m 473 756 q 782 373 782 722 q 473 -11 782 17 l 473 -334 l 368 -334 l 368 -11 q 50 373 50 19 q 368 756 50 728 l 368 1055 l 473 1055 l 473 756 m 368 91 l 368 653 q 155 373 155 633 q 368 91 155 111 m 473 652 l 473 91 q 676 373 676 113 q 473 652 676 629 "},"Ŋ":{"x_min":92,"x_max":741,"ha":834,"o":"m 201 821 l 196 821 q 208 538 208 633 l 208 0 l 92 0 l 92 992 l 236 992 l 629 226 l 636 226 q 624 500 624 412 l 624 992 l 741 992 l 741 13 q 673 -192 741 -120 q 478 -264 605 -264 q 373 -247 415 -264 l 373 -139 q 480 -152 425 -152 q 624 0 624 -152 l 201 821 "},"Ũ":{"x_min":85,"x_max":749,"ha":834,"o":"m 749 993 l 749 349 q 663 79 749 173 q 412 -14 578 -14 q 85 352 85 -14 l 85 991 l 211 991 l 211 359 q 419 97 211 97 q 622 361 619 97 l 622 993 l 749 993 m 248 1070 l 177 1070 q 320 1250 193 1250 q 429 1211 359 1250 q 521 1173 498 1173 q 593 1251 576 1173 l 665 1251 q 522 1072 646 1072 q 415 1110 483 1072 q 320 1148 347 1148 q 248 1070 265 1148 "},"Щ":{"x_min":41,"x_max":834,"ha":834,"o":"m 713 111 l 834 111 l 834 -261 l 717 -261 l 717 0 l 41 0 l 41 992 l 167 992 l 167 111 l 321 111 l 321 992 l 447 992 l 447 111 l 586 111 l 586 992 l 713 992 l 713 111 "},"L":{"x_min":158,"x_max":716,"ha":834,"o":"m 158 0 l 158 992 l 284 992 l 284 111 l 716 111 l 716 0 l 158 0 "},"ď":{"x_min":54,"x_max":892,"ha":834,"o":"m 569 99 l 564 99 q 345 -14 487 -14 q 131 87 209 -14 q 54 370 54 188 q 132 655 54 553 q 345 758 210 758 q 564 649 485 758 l 572 649 q 564 759 564 736 l 564 1055 l 688 1055 l 688 0 l 588 0 l 569 99 m 564 342 l 564 370 q 517 590 564 524 q 366 655 469 655 q 181 369 181 655 q 367 88 181 88 q 516 148 471 88 q 564 342 561 208 m 729 850 l 746 923 q 770 1055 764 1002 l 892 1055 l 892 1041 q 863 964 892 1031 q 793 833 835 897 l 729 833 l 729 850 "},"Ο":{"x_min":57,"x_max":778,"ha":834,"o":"m 417 -14 q 57 498 57 -14 q 419 1007 57 1007 q 685 874 592 1007 q 778 496 778 741 q 684 118 778 251 q 417 -14 590 -14 m 417 97 q 589 195 535 97 q 644 497 644 293 q 589 799 644 702 q 419 895 533 895 q 190 497 190 895 q 417 97 190 97 "},"Ĭ":{"x_min":152.921875,"x_max":678.5625,"ha":834,"o":"m 678 0 l 152 0 l 152 83 l 353 96 l 353 895 l 152 908 l 152 992 l 678 992 l 678 908 l 479 895 l 479 96 l 678 83 l 678 0 m 621 1259 q 560 1121 614 1172 q 414 1071 506 1071 q 213 1259 224 1071 l 287 1259 q 319 1189 292 1206 q 416 1172 346 1172 q 546 1259 539 1172 l 621 1259 "},"ŧ":{"x_min":95,"x_max":696,"ha":834,"o":"m 692 101 l 692 7 q 521 -14 603 -14 q 276 217 276 -14 l 276 387 l 166 387 l 166 484 l 276 484 l 276 648 l 95 648 l 95 715 l 276 749 l 328 943 l 399 943 l 399 745 l 696 745 l 696 648 l 399 648 l 399 484 l 607 484 l 607 387 l 399 387 l 399 218 q 529 88 399 88 q 692 101 592 88 "},"À":{"x_min":22,"x_max":812,"ha":834,"o":"m 681 0 l 583 307 l 250 307 l 150 0 l 22 0 l 350 996 l 482 996 l 812 0 l 681 0 m 547 419 l 457 706 q 415 860 431 791 q 384 736 401 793 l 286 419 l 547 419 m 499 1071 l 416 1071 q 232 1278 304 1167 l 232 1293 l 380 1293 q 499 1089 439 1172 l 499 1071 "},"Ϊ":{"x_min":152.921875,"x_max":678.5625,"ha":834,"o":"m 678 0 l 152 0 l 152 83 l 353 96 l 353 895 l 152 908 l 152 992 l 678 992 l 678 908 l 479 895 l 479 96 l 678 83 l 678 0 m 290 1244 q 355 1174 355 1244 q 290 1105 355 1105 q 225 1174 225 1105 q 290 1244 225 1244 m 544 1244 q 610 1174 610 1244 q 544 1105 610 1105 q 479 1174 479 1105 q 544 1244 479 1244 "},"ḁ":{"x_min":92,"x_max":696,"ha":834,"o":"m 606 0 l 580 99 l 575 99 q 468 10 523 35 q 327 -14 413 -14 q 154 44 217 -14 q 92 207 92 102 q 436 442 92 431 l 573 447 l 573 494 q 409 655 573 655 q 187 599 309 655 l 144 692 q 404 758 277 758 q 627 699 558 758 q 696 509 696 640 l 696 0 l 606 0 m 572 362 l 462 357 q 274 315 330 352 q 219 204 219 279 q 354 82 219 82 q 513 138 454 82 q 572 294 572 194 l 572 362 m 567 -229 q 555 -291 567 -264 q 522 -338 543 -319 q 472 -367 501 -357 q 411 -377 444 -377 q 349 -367 377 -377 q 301 -338 321 -357 q 270 -292 281 -319 q 260 -231 260 -265 q 270 -169 260 -196 q 301 -123 281 -142 q 349 -94 321 -104 q 411 -85 377 -85 q 472 -94 443 -85 q 521 -123 500 -104 q 554 -168 542 -142 q 567 -229 567 -195 m 492 -231 q 470 -174 492 -194 q 413 -154 448 -154 q 356 -174 378 -154 q 334 -231 334 -194 q 354 -287 334 -267 q 413 -307 374 -307 q 470 -287 448 -307 q 492 -231 492 -267 "},"½":{"x_min":2,"x_max":831,"ha":834,"o":"m 150 990 l 244 990 l 244 456 l 143 456 l 143 771 q 149 906 143 817 q 98 862 121 876 l 51 828 l 2 887 l 150 990 m 673 992 l 178 0 l 71 0 l 565 992 l 673 992 m 831 1 l 471 1 l 471 70 l 595 205 q 689 319 668 285 q 709 392 709 353 q 635 469 709 469 q 526 418 581 469 l 475 477 q 643 547 554 547 q 766 506 722 547 q 811 395 811 465 q 787 304 811 350 q 676 171 763 258 l 584 79 l 831 79 l 831 1 "},"\'":{"x_min":336,"x_max":496.734375,"ha":834,"o":"m 496 992 l 468 634 l 363 634 l 336 992 l 496 992 "},"ĳ":{"x_min":127.828125,"x_max":704,"ha":834,"o":"m 200 1051 q 272 973 272 1051 q 250 915 272 934 q 200 896 229 896 q 127 973 127 896 q 200 1051 127 1051 m 629 1051 q 701 973 701 1051 q 679 915 701 934 q 629 896 658 896 q 556 973 556 896 q 629 1051 556 1051 m 138 745 l 261 745 l 261 0 l 138 0 l 138 745 m 341 -310 l 341 -205 q 469 -231 400 -231 q 580 -85 580 -231 l 580 648 l 435 662 l 435 745 l 704 745 l 704 -79 q 646 -268 704 -203 q 486 -334 588 -334 q 341 -310 403 -334 "},"Р":{"x_min":119,"x_max":742,"ha":834,"o":"m 245 385 l 245 0 l 119 0 l 119 992 l 393 992 q 742 701 742 992 q 647 468 742 552 q 374 385 553 385 l 245 385 m 245 493 l 359 493 q 550 541 493 493 q 608 694 608 590 q 380 884 608 884 l 245 884 l 245 493 "},"˛":{"x_min":281,"x_max":553,"ha":834,"o":"m 553 -217 l 553 -293 q 447 -309 503 -309 q 323 -271 366 -309 q 281 -171 281 -234 q 405 0 281 -73 l 497 0 q 378 -162 378 -85 q 467 -227 378 -227 q 553 -217 513 -227 "},"Ć":{"x_min":87,"x_max":801,"ha":834,"o":"m 763 136 l 763 26 q 519 -14 663 -14 q 198 119 309 -14 q 87 497 87 252 q 208 868 87 731 q 540 1006 330 1006 q 801 947 690 1006 l 747 841 q 540 894 643 894 q 307 787 394 894 q 220 496 220 679 q 302 199 220 301 q 540 97 383 97 q 763 136 629 97 m 448 1089 q 566 1293 512 1179 l 715 1293 l 715 1278 q 530 1071 638 1161 l 448 1071 l 448 1089 "},"Т":{"x_min":69,"x_max":762,"ha":834,"o":"m 479 0 l 353 0 l 353 880 l 69 880 l 69 992 l 762 992 l 762 880 l 479 880 l 479 0 "},"£":{"x_min":81,"x_max":753,"ha":834,"o":"m 721 949 l 676 852 q 492 898 581 898 q 342 732 342 898 l 342 534 l 596 534 l 596 437 l 342 437 l 342 295 q 247 112 342 164 l 753 112 l 753 0 l 81 0 l 81 104 q 217 294 217 137 l 217 437 l 82 437 l 82 534 l 217 534 l 217 753 q 290 935 217 867 q 486 1004 364 1004 q 721 949 616 1004 "},"ů":{"x_min":109,"x_max":725,"ha":834,"o":"m 625 0 l 607 99 l 600 99 q 373 -14 529 -14 q 109 258 109 -14 l 109 745 l 232 745 l 232 264 q 392 88 232 88 q 551 151 501 88 q 601 357 601 214 l 601 745 l 725 745 l 725 0 l 625 0 m 412 842 q 302 881 343 842 q 261 988 261 920 q 302 1094 261 1055 q 412 1134 343 1134 q 524 1093 480 1134 q 568 989 568 1053 q 524 882 568 922 q 412 842 481 842 m 414 1064 q 357 1044 379 1064 q 335 988 335 1024 q 414 911 335 911 q 471 931 449 911 q 493 988 493 951 q 471 1044 493 1024 q 414 1064 449 1064 "},"Ō":{"x_min":57,"x_max":778,"ha":834,"o":"m 417 -14 q 57 498 57 -14 q 419 1007 57 1007 q 685 874 592 1007 q 778 496 778 741 q 684 118 778 251 q 417 -14 590 -14 m 417 97 q 589 195 535 97 q 644 497 644 293 q 589 799 644 702 q 419 895 533 895 q 190 497 190 895 q 417 97 190 97 m 224 1172 l 615 1172 l 615 1071 l 224 1071 l 224 1172 "},"а":{"x_min":92,"x_max":696,"ha":834,"o":"m 606 0 l 580 99 l 575 99 q 468 10 523 35 q 327 -14 413 -14 q 154 44 217 -14 q 92 207 92 102 q 436 442 92 431 l 573 447 l 573 494 q 409 655 573 655 q 187 599 309 655 l 144 692 q 404 758 277 758 q 627 699 558 758 q 696 509 696 640 l 696 0 l 606 0 m 572 362 l 462 357 q 274 315 330 352 q 219 204 219 279 q 354 82 219 82 q 513 138 454 82 q 572 294 572 194 l 572 362 "},"Ğ":{"x_min":79,"x_max":742,"ha":834,"o":"m 455 524 l 742 524 l 742 36 q 456 -14 609 -14 q 179 121 279 -14 q 79 497 79 256 q 188 870 79 735 q 491 1006 298 1006 q 726 947 621 1006 l 677 837 q 487 894 578 894 q 285 789 357 894 q 212 496 212 683 q 479 97 212 97 q 615 116 544 97 l 615 412 l 455 412 l 455 524 m 687 1259 q 626 1121 680 1172 q 480 1071 572 1071 q 279 1259 290 1071 l 353 1259 q 385 1189 358 1206 q 482 1172 412 1172 q 612 1259 605 1172 l 687 1259 "},"v":{"x_min":56,"x_max":777,"ha":834,"o":"m 338 0 l 56 745 l 183 745 l 346 302 q 414 82 403 145 l 418 82 q 486 302 422 111 l 648 745 l 777 745 l 494 0 l 338 0 "},"Ї":{"x_min":152.921875,"x_max":678.5625,"ha":834,"o":"m 678 0 l 152 0 l 152 83 l 353 96 l 353 895 l 152 908 l 152 992 l 678 992 l 678 908 l 479 895 l 479 96 l 678 83 l 678 0 m 290 1244 q 355 1174 355 1244 q 290 1105 355 1105 q 225 1174 225 1105 q 290 1244 225 1244 m 544 1244 q 610 1174 610 1244 q 544 1105 610 1105 q 479 1174 479 1105 q 544 1244 479 1244 "},"û":{"x_min":109,"x_max":725,"ha":834,"o":"m 625 0 l 607 99 l 600 99 q 373 -14 529 -14 q 109 258 109 -14 l 109 745 l 232 745 l 232 264 q 392 88 232 88 q 551 151 501 88 q 601 357 601 214 l 601 745 l 725 745 l 725 0 l 625 0 m 648 842 l 565 842 q 422 967 508 879 q 279 842 332 875 l 198 842 l 198 860 q 238 905 214 879 q 357 1064 332 1010 l 488 1064 q 607 905 513 1010 l 648 860 l 648 842 "},"Ź":{"x_min":69,"x_max":763,"ha":834,"o":"m 763 0 l 69 0 l 69 97 l 607 880 l 83 880 l 83 992 l 749 992 l 749 895 l 210 111 l 763 111 l 763 0 m 322 1089 q 440 1293 386 1179 l 589 1293 l 589 1278 q 404 1071 512 1161 l 322 1071 l 322 1089 "},"ˉ":{"x_min":221,"x_max":612,"ha":834,"o":"m 221 943 l 612 943 l 612 842 l 221 842 l 221 943 "},"Ĺ":{"x_min":158,"x_max":716,"ha":834,"o":"m 158 0 l 158 992 l 284 992 l 284 111 l 716 111 l 716 0 l 158 0 m 179 1089 q 297 1293 243 1179 l 446 1293 l 446 1278 q 261 1071 369 1161 l 179 1071 l 179 1089 "},"₤":{"x_min":81,"x_max":753,"ha":834,"o":"m 721 949 l 676 852 q 492 898 581 898 q 342 733 342 898 l 342 604 l 596 604 l 596 507 l 342 507 l 342 407 l 596 407 l 596 311 l 342 311 l 342 298 q 245 112 342 165 l 753 112 l 753 0 l 81 0 l 81 104 q 217 296 217 137 l 217 311 l 82 311 l 82 407 l 217 407 l 217 507 l 82 507 l 82 604 l 217 604 l 217 753 q 290 935 217 867 q 486 1004 364 1004 q 721 949 616 1004 "},"Č":{"x_min":87,"x_max":801,"ha":834,"o":"m 763 136 l 763 26 q 519 -14 663 -14 q 198 119 309 -14 q 87 497 87 252 q 208 868 87 731 q 540 1006 330 1006 q 801 947 690 1006 l 747 841 q 540 894 643 894 q 307 787 394 894 q 220 496 220 679 q 302 199 220 301 q 540 97 383 97 q 763 136 629 97 m 747 1274 q 706 1229 730 1255 q 587 1071 611 1122 l 456 1071 q 337 1229 432 1122 l 297 1274 l 297 1293 l 378 1293 q 521 1166 434 1256 q 664 1293 604 1253 l 747 1293 l 747 1274 "},"x":{"x_min":65,"x_max":767,"ha":834,"o":"m 346 382 l 79 745 l 219 745 l 416 466 l 614 745 l 754 745 l 486 382 l 767 0 l 627 0 l 416 295 l 205 0 l 65 0 l 346 382 "},"è":{"x_min":90,"x_max":744,"ha":834,"o":"m 744 346 l 217 346 q 451 93 222 93 q 703 145 584 93 l 703 36 q 456 -14 590 -14 q 189 87 289 -14 q 90 366 90 188 q 182 652 90 547 q 428 758 274 758 q 658 666 572 758 q 744 423 744 575 l 744 346 m 220 449 l 616 449 q 428 655 616 655 q 220 449 238 655 m 521 842 l 438 842 q 254 1049 326 938 l 254 1064 l 402 1064 q 521 860 461 943 l 521 842 "},"Ń":{"x_min":92,"x_max":741,"ha":834,"o":"m 741 0 l 596 0 l 201 821 l 196 821 q 208 538 208 633 l 208 0 l 92 0 l 92 992 l 236 992 l 629 174 l 633 174 q 624 449 624 380 l 624 992 l 741 992 l 741 0 m 350 1089 q 468 1293 414 1179 l 617 1293 l 617 1278 q 432 1071 540 1161 l 350 1071 l 350 1089 "},"ḿ":{"x_min":62,"x_max":773,"ha":834,"o":"m 649 0 l 649 479 q 633 616 649 578 q 579 655 617 655 q 503 599 527 655 q 479 410 479 543 l 479 0 l 356 0 l 356 479 q 280 655 356 655 q 207 601 229 655 q 185 385 185 547 l 185 0 l 62 0 l 62 745 l 159 745 l 180 644 l 186 644 q 320 758 231 758 q 461 634 428 758 l 465 634 q 611 758 516 758 q 734 695 696 758 q 773 486 773 632 l 773 0 l 649 0 m 370 860 q 488 1064 434 950 l 637 1064 l 637 1049 q 452 842 560 932 l 370 842 l 370 860 "},"μ":{"x_min":109,"x_max":725,"ha":834,"o":"m 232 264 q 393 88 232 88 q 551 151 502 88 q 601 357 601 214 l 601 745 l 725 745 l 725 0 l 625 0 l 607 99 l 600 99 q 396 -14 534 -14 q 228 45 279 -14 q 232 -117 232 -58 l 232 -334 l 109 -334 l 109 745 l 232 745 l 232 264 "},".":{"x_min":314,"x_max":520,"ha":834,"o":"m 416 204 q 520 91 520 204 q 416 -21 520 -21 q 314 91 314 -21 q 416 204 314 204 "},"‘":{"x_min":303,"x_max":530,"ha":834,"o":"m 313 652 l 303 666 q 423 992 339 806 l 530 992 q 463 652 488 818 l 313 652 "},"π":{"x_min":9.4375,"x_max":823.421875,"ha":834,"o":"m 803 101 l 803 3 q 710 -14 767 -14 q 557 164 557 -14 l 557 642 l 283 642 l 283 0 l 160 0 l 160 642 l 9 642 l 9 691 l 103 745 l 823 745 l 823 642 l 681 642 l 681 173 q 742 88 681 88 q 803 101 773 88 "},"l":{"x_min":127.6875,"x_max":723.171875,"ha":834,"o":"m 361 958 l 179 972 l 179 1055 l 484 1055 l 484 96 l 723 83 l 723 0 l 127 0 l 127 83 l 361 96 l 361 958 "},"Ъ":{"x_min":18,"x_max":774,"ha":834,"o":"m 220 0 l 220 880 l 18 880 l 18 992 l 346 992 l 346 574 l 392 574 q 675 500 576 574 q 774 290 774 426 q 679 76 774 153 q 410 0 585 0 l 220 0 m 346 107 l 412 107 q 640 290 640 107 q 582 421 640 379 q 392 462 524 462 l 346 462 l 346 107 "}," ":{"x_min":0,"x_max":0,"ha":834},"Ś":{"x_min":96,"x_max":738,"ha":834,"o":"m 96 32 l 96 152 q 375 93 238 93 q 611 258 611 93 q 564 366 611 328 q 371 456 516 404 q 170 575 231 506 q 109 754 109 644 q 196 939 109 872 q 435 1006 283 1006 q 718 953 591 1006 l 674 841 q 432 894 544 894 q 235 752 235 894 q 279 641 235 683 q 461 551 323 599 q 682 428 626 491 q 738 264 738 364 q 644 60 738 134 q 376 -14 550 -14 q 96 32 197 -14 m 349 1089 q 467 1293 413 1179 l 616 1293 l 616 1278 q 431 1071 539 1161 l 349 1071 l 349 1089 "},"Ü":{"x_min":85,"x_max":749,"ha":834,"o":"m 749 993 l 749 349 q 663 79 749 173 q 412 -14 578 -14 q 85 352 85 -14 l 85 991 l 211 991 l 211 359 q 419 97 211 97 q 622 361 619 97 l 622 993 l 749 993 m 290 1244 q 355 1174 355 1244 q 290 1105 355 1105 q 225 1174 225 1105 q 290 1244 225 1244 m 544 1244 q 610 1174 610 1244 q 544 1105 610 1105 q 479 1174 479 1105 q 544 1244 479 1244 "},"à":{"x_min":92,"x_max":696,"ha":834,"o":"m 606 0 l 580 99 l 575 99 q 468 10 523 35 q 327 -14 413 -14 q 154 44 217 -14 q 92 207 92 102 q 436 442 92 431 l 573 447 l 573 494 q 409 655 573 655 q 187 599 309 655 l 144 692 q 404 758 277 758 q 627 699 558 758 q 696 509 696 640 l 696 0 l 606 0 m 572 362 l 462 357 q 274 315 330 352 q 219 204 219 279 q 354 82 219 82 q 513 138 454 82 q 572 294 572 194 l 572 362 m 493 842 l 410 842 q 226 1049 298 938 l 226 1064 l 374 1064 q 493 860 433 943 l 493 842 "},"η":{"x_min":109,"x_max":725,"ha":834,"o":"m 601 -334 l 601 479 q 440 655 601 655 q 232 385 232 655 l 232 0 l 109 0 l 109 745 l 208 745 l 227 644 l 233 644 q 461 758 302 758 q 725 486 725 758 l 725 -334 l 601 -334 "},"ó":{"x_min":78,"x_max":755,"ha":834,"o":"m 414 -14 q 172 91 267 -14 q 78 373 78 196 q 170 654 78 551 q 418 758 262 758 q 660 652 566 758 q 755 373 755 547 q 661 89 755 193 q 414 -14 568 -14 m 416 88 q 627 373 627 88 q 415 655 627 655 q 205 373 205 655 q 416 88 205 88 m 338 860 q 456 1064 402 950 l 605 1064 l 605 1049 q 420 842 528 932 l 338 842 l 338 860 "},"¦":{"x_min":366,"x_max":467.734375,"ha":834,"o":"m 366 1055 l 467 1055 l 467 526 l 366 526 l 366 1055 m 366 196 l 467 196 l 467 -334 l 366 -334 l 366 196 "},"Ő":{"x_min":57,"x_max":778,"ha":834,"o":"m 417 -14 q 57 498 57 -14 q 419 1007 57 1007 q 685 874 592 1007 q 778 496 778 741 q 684 118 778 251 q 417 -14 590 -14 m 417 97 q 589 195 535 97 q 644 497 644 293 q 589 799 644 702 q 419 895 533 895 q 190 497 190 895 q 417 97 190 97 m 222 1089 q 325 1293 277 1179 l 474 1293 l 474 1278 q 289 1071 398 1161 l 222 1071 l 222 1089 m 467 1089 q 571 1293 519 1169 l 720 1293 l 720 1278 q 535 1071 644 1161 l 467 1071 l 467 1089 "},"Ž":{"x_min":69,"x_max":763,"ha":834,"o":"m 763 0 l 69 0 l 69 97 l 607 880 l 83 880 l 83 992 l 749 992 l 749 895 l 210 111 l 763 111 l 763 0 m 641 1274 q 600 1229 624 1255 q 481 1071 505 1122 l 350 1071 q 231 1229 326 1122 l 191 1274 l 191 1293 l 272 1293 q 415 1166 328 1256 q 558 1293 498 1253 l 641 1293 l 641 1274 "},"е":{"x_min":90,"x_max":744,"ha":834,"o":"m 744 346 l 217 346 q 451 93 222 93 q 703 145 584 93 l 703 36 q 456 -14 590 -14 q 189 87 289 -14 q 90 366 90 188 q 182 652 90 547 q 428 758 274 758 q 658 666 572 758 q 744 423 744 575 l 744 346 m 220 449 l 616 449 q 428 655 616 655 q 220 449 238 655 "},"Î":{"x_min":152.921875,"x_max":678.5625,"ha":834,"o":"m 678 0 l 152 0 l 152 83 l 353 96 l 353 895 l 152 908 l 152 992 l 678 992 l 678 908 l 479 895 l 479 96 l 678 83 l 678 0 m 642 1071 l 559 1071 q 416 1196 502 1108 q 273 1071 326 1104 l 192 1071 l 192 1089 q 232 1134 208 1108 q 351 1293 326 1239 l 482 1293 q 601 1134 507 1239 l 642 1089 l 642 1071 "},"e":{"x_min":90,"x_max":744,"ha":834,"o":"m 744 346 l 217 346 q 451 93 222 93 q 703 145 584 93 l 703 36 q 456 -14 590 -14 q 189 87 289 -14 q 90 366 90 188 q 182 652 90 547 q 428 758 274 758 q 658 666 572 758 q 744 423 744 575 l 744 346 m 220 449 l 616 449 q 428 655 616 655 q 220 449 238 655 "},"ό":{"x_min":78,"x_max":755,"ha":834,"o":"m 414 -14 q 172 91 267 -14 q 78 373 78 196 q 170 654 78 551 q 418 758 262 758 q 660 652 566 758 q 755 373 755 547 q 661 89 755 193 q 414 -14 568 -14 m 416 88 q 627 373 627 88 q 415 655 627 655 q 205 373 205 655 q 416 88 205 88 m 375 860 l 397 932 q 426 1064 419 1009 l 557 1064 l 557 1049 q 523 968 557 1038 q 448 842 490 898 l 375 842 l 375 860 "},"Ĕ":{"x_min":147,"x_max":719,"ha":834,"o":"m 719 0 l 147 0 l 147 992 l 719 992 l 719 880 l 273 880 l 273 574 l 693 574 l 693 462 l 273 462 l 273 111 l 719 111 l 719 0 m 641 1259 q 580 1121 634 1172 q 434 1071 526 1071 q 233 1259 244 1071 l 307 1259 q 339 1189 312 1206 q 436 1172 366 1172 q 566 1259 559 1172 l 641 1259 "},"ļ":{"x_min":127.6875,"x_max":723.171875,"ha":834,"o":"m 361 958 l 179 972 l 179 1055 l 484 1055 l 484 96 l 723 83 l 723 0 l 127 0 l 127 83 l 361 96 l 361 958 m 313 -288 q 370 -85 355 -193 l 491 -85 l 491 -98 q 458 -182 491 -113 q 380 -307 425 -251 l 313 -307 l 313 -288 "}," ":{"x_min":0,"x_max":0,"ha":834},"Ѓ":{"x_min":158,"x_max":719,"ha":834,"o":"m 719 992 l 719 880 l 284 880 l 284 0 l 158 0 l 158 992 l 719 992 m 345 1089 q 463 1293 409 1179 l 612 1293 l 612 1278 q 427 1071 535 1161 l 345 1071 l 345 1089 "},"ò":{"x_min":78,"x_max":755,"ha":834,"o":"m 414 -14 q 172 91 267 -14 q 78 373 78 196 q 170 654 78 551 q 418 758 262 758 q 660 652 566 758 q 755 373 755 547 q 661 89 755 193 q 414 -14 568 -14 m 416 88 q 627 373 627 88 q 415 655 627 655 q 205 373 205 655 q 416 88 205 88 m 524 842 l 441 842 q 257 1049 329 938 l 257 1064 l 405 1064 q 524 860 464 943 l 524 842 "},"ﬄ":{"x_min":45.1875,"x_max":723.234375,"ha":834,"o":"m 570 660 l 474 660 l 474 0 l 364 0 l 364 660 l 224 660 l 224 0 l 113 0 l 113 660 l 45 660 l 45 703 l 113 745 l 113 800 q 126 920 113 872 q 166 996 140 968 q 230 1036 192 1025 q 317 1048 268 1048 q 380 1041 350 1048 q 433 1025 410 1033 q 493 1053 458 1044 q 570 1063 528 1063 q 634 1055 603 1063 l 723 1055 l 723 0 l 612 0 l 612 961 q 592 965 602 963 q 573 966 582 966 q 529 958 547 966 q 498 933 510 951 q 480 887 486 916 q 474 814 474 857 l 474 745 l 570 745 l 570 660 m 224 745 l 364 745 l 364 813 q 380 943 364 890 q 351 949 366 947 q 320 952 335 952 q 278 945 296 952 q 248 920 260 937 q 230 873 236 902 q 224 801 224 844 l 224 745 "},"^":{"x_min":75,"x_max":759,"ha":834,"o":"m 75 372 l 363 999 l 432 999 l 759 372 l 649 372 l 399 870 l 182 372 l 75 372 "},"ⁿ":{"x_min":215,"x_max":618,"ha":834,"o":"m 516 541 l 516 820 q 431 921 516 921 q 340 885 364 921 q 316 769 316 849 l 316 541 l 215 541 l 215 992 l 300 992 l 312 920 l 318 920 q 457 1003 364 1003 q 575 958 532 1003 q 618 833 618 914 l 618 541 l 516 541 "},"к":{"x_min":146,"x_max":797,"ha":834,"o":"m 620 745 l 771 745 l 413 387 l 797 0 l 639 0 l 269 377 l 269 0 l 146 0 l 146 745 l 269 745 l 269 383 l 620 745 "},"￼":{"x_min":37,"x_max":796,"ha":834,"o":"m 456 734 q 447 668 456 697 q 421 616 439 638 q 377 582 403 594 q 314 571 350 571 q 250 582 277 571 q 206 616 223 594 q 180 668 188 638 q 172 734 172 697 q 180 802 172 772 q 206 853 188 832 q 250 887 223 875 q 314 899 277 899 q 377 887 350 899 q 421 853 403 875 q 447 802 439 832 q 456 734 456 772 m 363 539 l 456 539 q 545 521 515 539 q 575 458 575 503 q 562 413 575 431 q 526 390 550 395 l 526 387 q 549 380 538 385 q 567 367 559 375 q 580 346 575 359 q 585 314 585 333 q 555 245 585 269 q 475 221 525 221 l 363 221 l 363 539 m 514 185 l 694 185 l 694 132 l 645 132 l 645 -31 q 615 -111 645 -85 q 539 -137 586 -137 q 503 -135 518 -137 q 481 -131 489 -133 l 481 -75 q 502 -78 489 -77 q 531 -80 515 -80 q 564 -70 551 -80 q 578 -32 578 -60 l 578 132 l 514 132 l 514 185 m 239 734 q 257 656 239 684 q 314 627 275 627 q 370 656 352 627 q 387 734 387 684 q 370 813 387 785 q 314 842 352 842 q 257 813 275 842 q 239 734 239 785 m 37 823 l 37 1030 l 242 1030 l 242 954 l 112 954 l 112 823 l 37 823 m 37 -260 l 37 -54 l 112 -54 l 112 -186 l 242 -186 l 242 -260 l 37 -260 m 589 954 l 589 1030 l 796 1030 l 796 823 l 722 823 l 722 954 l 589 954 m 589 -260 l 589 -186 l 722 -186 l 722 -54 l 796 -54 l 796 -260 l 589 -260 m 112 291 l 37 291 l 37 476 l 112 476 l 112 291 m 324 954 l 324 1030 l 508 1030 l 508 954 l 324 954 m 112 26 l 37 26 l 37 210 l 112 210 l 112 26 m 112 558 l 37 558 l 37 742 l 112 742 l 112 558 m 796 291 l 722 291 l 722 476 l 796 476 l 796 291 m 796 26 l 722 26 l 722 210 l 796 210 l 796 26 m 796 558 l 722 558 l 722 742 l 796 742 l 796 558 m 324 -260 l 324 -186 l 508 -186 l 508 -260 l 324 -260 m 429 359 l 429 276 l 469 276 q 505 288 495 276 q 515 320 515 299 q 505 348 515 337 q 466 359 495 359 l 429 359 m 429 414 l 464 414 q 499 423 489 414 q 509 449 509 432 q 497 475 509 467 q 461 483 486 483 l 429 483 l 429 414 "},"ū":{"x_min":109,"x_max":725,"ha":834,"o":"m 625 0 l 607 99 l 600 99 q 373 -14 529 -14 q 109 258 109 -14 l 109 745 l 232 745 l 232 264 q 392 88 232 88 q 551 151 501 88 q 601 357 601 214 l 601 745 l 725 745 l 725 0 l 625 0 m 222 943 l 613 943 l 613 842 l 222 842 l 222 943 "},"ˆ":{"x_min":192,"x_max":642,"ha":834,"o":"m 642 842 l 559 842 q 416 967 502 879 q 273 842 326 875 l 192 842 l 192 860 q 232 905 208 879 q 351 1064 326 1010 l 482 1064 q 601 905 507 1010 l 642 860 l 642 842 "},"Ẅ":{"x_min":1,"x_max":833,"ha":834,"o":"m 358 684 l 478 684 l 577 330 q 626 122 618 181 q 670 542 627 158 l 717 992 l 833 992 l 706 0 l 577 0 l 462 393 q 418 584 435 487 q 373 392 396 467 l 267 0 l 139 0 l 1 992 l 116 992 l 176 542 q 203 285 191 422 q 215 122 215 148 q 262 333 231 224 l 358 684 m 292 1244 q 357 1174 357 1244 q 292 1105 357 1105 q 227 1174 227 1105 q 292 1244 227 1244 m 546 1244 q 612 1174 612 1244 q 546 1105 612 1105 q 481 1174 481 1105 q 546 1244 481 1244 "},"č":{"x_min":117,"x_max":720,"ha":834,"o":"m 720 717 l 677 610 q 496 650 576 650 q 244 369 244 650 q 489 93 244 93 q 707 135 595 93 l 707 27 q 483 -14 616 -14 q 213 84 309 -14 q 117 367 117 183 q 215 658 117 558 q 492 758 313 758 q 720 717 612 758 m 705 1045 q 664 1000 688 1026 q 545 842 569 893 l 414 842 q 295 1000 390 893 l 255 1045 l 255 1064 l 336 1064 q 479 937 392 1027 q 622 1064 562 1024 l 705 1064 l 705 1045 "},"’":{"x_min":303,"x_max":530,"ha":834,"o":"m 520 992 l 530 977 q 410 652 492 832 l 303 652 q 369 992 345 832 l 520 992 "},"Ν":{"x_min":92,"x_max":741,"ha":834,"o":"m 741 0 l 596 0 l 201 821 l 196 821 q 208 538 208 633 l 208 0 l 92 0 l 92 992 l 236 992 l 629 174 l 633 174 q 624 449 624 380 l 624 992 l 741 992 l 741 0 "},"-":{"x_min":193,"x_max":641,"ha":834,"o":"m 193 315 l 193 429 l 641 429 l 641 315 l 193 315 "},"Q":{"x_min":57,"x_max":778,"ha":834,"o":"m 584 26 q 774 -184 642 -95 l 691 -281 q 469 -9 531 -165 q 417 -14 444 -14 q 57 498 57 -14 q 419 1007 57 1007 q 685 874 592 1007 q 778 496 778 741 q 584 26 778 139 m 417 97 q 589 195 535 97 q 644 497 644 293 q 589 799 644 702 q 419 895 533 895 q 190 497 190 895 q 417 97 190 97 "},"ј":{"x_min":92,"x_max":580,"ha":834,"o":"m 504 1051 q 577 973 577 1051 q 504 896 577 896 q 432 973 432 896 q 504 1051 432 1051 m 92 -310 l 92 -205 q 288 -231 182 -231 q 412 -192 367 -231 q 456 -85 456 -154 l 456 648 l 171 662 l 171 745 l 580 745 l 580 -79 q 503 -267 580 -201 q 286 -334 426 -334 q 92 -310 175 -334 "},"ě":{"x_min":90,"x_max":744,"ha":834,"o":"m 744 346 l 217 346 q 451 93 222 93 q 703 145 584 93 l 703 36 q 456 -14 590 -14 q 189 87 289 -14 q 90 366 90 188 q 182 652 90 547 q 428 758 274 758 q 658 666 572 758 q 744 423 744 575 l 744 346 m 220 449 l 616 449 q 428 655 616 655 q 220 449 238 655 m 659 1045 q 618 1000 642 1026 q 499 842 523 893 l 368 842 q 249 1000 344 893 l 209 1045 l 209 1064 l 290 1064 q 433 937 346 1027 q 576 1064 516 1024 l 659 1064 l 659 1045 "},"œ":{"x_min":39,"x_max":797,"ha":834,"o":"m 445 135 q 263 -14 385 -14 q 101 90 163 -14 q 39 373 39 194 q 99 656 39 555 q 264 758 159 758 q 442 610 381 758 q 605 758 499 758 q 745 667 693 758 q 797 423 797 576 l 797 346 l 506 346 q 631 93 508 93 q 765 145 702 93 l 765 35 q 620 -14 702 -14 q 513 26 561 -14 q 445 135 465 66 m 273 88 q 383 366 383 88 q 272 655 383 655 q 187 585 213 655 q 162 373 162 515 q 188 159 162 230 q 273 88 213 88 m 676 449 q 596 655 676 655 q 507 449 515 655 l 676 449 "},"#":{"x_min":31,"x_max":803,"ha":834,"o":"m 635 606 l 592 383 l 754 383 l 754 290 l 574 290 l 519 0 l 418 0 l 475 290 l 276 290 l 219 0 l 125 0 l 177 290 l 31 290 l 31 383 l 195 383 l 239 606 l 83 606 l 83 699 l 256 699 l 311 992 l 413 992 l 357 699 l 557 699 l 615 992 l 710 992 l 653 699 l 803 699 l 803 606 l 635 606 m 294 383 l 494 383 l 538 606 l 339 606 l 294 383 "},"Џ":{"x_min":92,"x_max":742,"ha":834,"o":"m 742 0 l 482 0 l 482 -261 l 356 -261 l 356 0 l 92 0 l 92 992 l 218 992 l 218 111 l 615 111 l 615 992 l 742 992 l 742 0 "},"Å":{"x_min":22,"x_max":812,"ha":834,"o":"m 681 0 l 583 307 l 250 307 l 150 0 l 22 0 l 350 996 l 482 996 l 812 0 l 681 0 m 547 419 l 457 706 q 415 860 431 791 q 384 736 401 793 l 286 419 l 547 419 m 414 927 q 304 966 345 927 q 263 1073 263 1005 q 304 1179 263 1140 q 414 1219 345 1219 q 526 1178 482 1219 q 570 1074 570 1138 q 526 967 570 1007 q 414 927 483 927 m 416 1149 q 359 1129 381 1149 q 337 1073 337 1109 q 416 996 337 996 q 473 1016 451 996 q 495 1073 495 1036 q 473 1129 495 1109 q 416 1149 451 1149 "},"ș":{"x_min":138,"x_max":696,"ha":834,"o":"m 138 32 l 138 145 q 388 88 268 88 q 575 196 575 88 q 542 264 575 235 q 388 336 508 292 q 190 444 231 395 q 149 560 149 493 q 224 705 149 652 q 433 758 300 758 q 684 707 568 758 l 643 606 q 428 655 520 655 q 269 565 269 655 q 303 499 269 523 q 460 430 337 474 q 649 327 602 378 q 696 203 696 277 q 616 44 696 102 q 392 -14 537 -14 q 138 32 224 -14 m 309 -288 q 366 -85 351 -193 l 487 -85 l 487 -98 q 454 -182 487 -113 q 376 -307 421 -251 l 309 -307 l 309 -288 "},"¸":{"x_min":291,"x_max":544,"ha":834,"o":"m 291 -327 l 291 -254 q 344 -258 313 -258 q 446 -196 446 -258 q 330 -119 446 -146 l 392 0 l 472 0 l 434 -78 q 544 -194 544 -103 q 346 -334 544 -334 q 291 -327 323 -334 "},"=":{"x_min":103,"x_max":730,"ha":834,"o":"m 103 577 l 103 679 l 730 679 l 730 577 l 103 577 m 103 300 l 103 401 l 730 401 l 730 300 l 103 300 "},"ρ":{"x_min":107,"x_max":735,"ha":834,"o":"m 230 47 l 226 47 q 230 -136 230 -70 l 230 -334 l 107 -334 l 107 373 q 192 654 107 551 q 426 758 278 758 q 650 653 566 758 q 735 373 735 549 q 651 88 735 190 q 421 -14 567 -14 q 230 47 307 -14 m 230 156 q 422 88 306 88 q 564 159 520 88 q 607 373 607 231 q 563 585 607 515 q 421 655 519 655 q 230 386 230 655 l 230 156 "},"Ћ":{"x_min":16,"x_max":791,"ha":834,"o":"m 345 609 l 524 609 q 721 543 651 609 q 791 357 791 477 l 791 0 l 664 0 l 664 340 q 510 497 664 497 l 345 497 l 345 0 l 219 0 l 219 880 l 16 880 l 16 992 l 587 992 l 587 880 l 345 880 l 345 609 "},"ú":{"x_min":109,"x_max":725,"ha":834,"o":"m 625 0 l 607 99 l 600 99 q 373 -14 529 -14 q 109 258 109 -14 l 109 745 l 232 745 l 232 264 q 392 88 232 88 q 551 151 501 88 q 601 357 601 214 l 601 745 l 725 745 l 725 0 l 625 0 m 339 860 q 457 1064 403 950 l 606 1064 l 606 1049 q 421 842 529 932 l 339 842 l 339 860 "},"˚":{"x_min":263,"x_max":570,"ha":834,"o":"m 414 842 q 304 881 345 842 q 263 988 263 920 q 304 1094 263 1055 q 414 1134 345 1134 q 526 1093 482 1134 q 570 989 570 1053 q 526 882 570 922 q 414 842 483 842 m 416 1064 q 359 1044 381 1064 q 337 988 337 1024 q 416 911 337 911 q 473 931 451 911 q 495 988 495 951 q 473 1044 495 1024 q 416 1064 451 1064 "},"д":{"x_min":22,"x_max":765,"ha":834,"o":"m 765 -258 l 644 -258 l 644 0 l 145 0 l 145 -258 l 22 -258 l 22 102 l 80 102 q 261 745 258 367 l 663 745 l 663 102 l 765 102 l 765 -258 m 539 102 l 539 648 l 369 648 q 210 102 345 321 l 539 102 "},"¯":{"x_min":-14,"x_max":847,"ha":834,"o":"m 847 1055 l -14 1055 l -14 1149 l 847 1149 l 847 1055 "},"u":{"x_min":109,"x_max":725,"ha":834,"o":"m 625 0 l 607 99 l 600 99 q 373 -14 529 -14 q 109 258 109 -14 l 109 745 l 232 745 l 232 264 q 392 88 232 88 q 551 151 501 88 q 601 357 601 214 l 601 745 l 725 745 l 725 0 l 625 0 "},"З":{"x_min":94,"x_max":727,"ha":834,"o":"m 476 521 l 476 517 q 662 440 597 501 q 727 281 727 378 q 630 64 727 143 q 356 -14 534 -14 q 94 39 192 -14 l 94 154 q 353 93 218 93 q 593 281 593 93 q 326 457 593 457 l 198 457 l 198 565 l 317 565 q 507 614 439 565 q 575 747 575 664 q 528 857 575 816 q 400 898 480 898 q 161 819 274 898 l 98 904 q 407 1006 229 1006 q 629 938 549 1006 q 709 759 709 871 q 648 602 709 666 q 476 521 587 539 "},"Α":{"x_min":22,"x_max":812,"ha":834,"o":"m 681 0 l 583 307 l 250 307 l 150 0 l 22 0 l 350 996 l 482 996 l 812 0 l 681 0 m 547 419 l 457 706 q 415 860 431 791 q 384 736 401 793 l 286 419 l 547 419 "},"⅝":{"x_min":16,"x_max":832,"ha":834,"o":"m 16 478 l 16 566 q 149 524 81 524 q 253 624 253 524 q 146 723 253 723 q 66 708 113 723 l 27 735 l 48 992 l 317 992 l 317 914 l 121 914 l 110 787 q 175 792 134 792 q 305 747 255 792 q 355 629 355 703 q 304 494 355 542 q 154 446 253 446 q 16 478 70 446 m 705 992 l 210 0 l 103 0 l 597 992 l 705 992 m 720 287 q 832 147 832 230 q 780 35 832 77 q 644 -7 728 -7 q 502 33 552 -7 q 453 143 453 73 q 546 281 453 231 q 470 412 470 335 q 518 511 470 474 q 643 549 567 549 q 766 512 718 549 q 814 412 814 475 q 720 287 814 334 m 645 321 q 712 413 712 355 q 641 480 712 480 q 571 413 571 480 q 645 321 571 357 m 630 247 q 554 142 554 203 q 641 61 554 61 q 730 142 730 61 q 639 243 730 203 l 630 247 "},"é":{"x_min":90,"x_max":744,"ha":834,"o":"m 744 346 l 217 346 q 451 93 222 93 q 703 145 584 93 l 703 36 q 456 -14 590 -14 q 189 87 289 -14 q 90 366 90 188 q 182 652 90 547 q 428 758 274 758 q 658 666 572 758 q 744 423 744 575 l 744 346 m 220 449 l 616 449 q 428 655 616 655 q 220 449 238 655 m 339 860 q 457 1064 403 950 l 606 1064 l 606 1049 q 421 842 529 932 l 339 842 l 339 860 "},"Ş":{"x_min":96,"x_max":738,"ha":834,"o":"m 96 32 l 96 152 q 375 93 238 93 q 611 258 611 93 q 564 366 611 328 q 371 456 516 404 q 170 575 231 506 q 109 754 109 644 q 196 939 109 872 q 435 1006 283 1006 q 718 953 591 1006 l 674 841 q 432 894 544 894 q 235 752 235 894 q 279 641 235 683 q 461 551 323 599 q 682 428 626 491 q 738 264 738 364 q 644 60 738 134 q 376 -14 550 -14 q 96 32 197 -14 m 277 -327 l 277 -254 q 330 -258 299 -258 q 432 -196 432 -258 q 316 -119 432 -146 l 378 0 l 458 0 l 420 -78 q 530 -194 530 -103 q 332 -334 530 -334 q 277 -327 309 -334 "},"B":{"x_min":92,"x_max":772,"ha":834,"o":"m 92 992 l 390 992 q 660 932 576 992 q 744 740 744 873 q 690 596 744 653 q 546 526 637 538 l 546 519 q 772 287 772 482 q 685 76 772 153 q 449 0 598 0 l 92 0 l 92 992 m 218 572 l 409 572 q 562 609 514 572 q 610 732 610 646 q 558 848 610 813 q 395 884 507 884 l 218 884 l 218 572 m 218 464 l 218 107 l 426 107 q 638 292 638 107 q 418 464 638 464 l 218 464 "},"…":{"x_min":53,"x_max":780.265625,"ha":834,"o":"m 139 168 q 225 74 225 168 q 139 -20 225 -20 q 53 74 53 -20 q 139 168 53 168 m 416 168 q 502 74 502 168 q 416 -20 502 -20 q 330 74 330 -20 q 416 168 330 168 m 694 168 q 780 74 780 168 q 694 -20 780 -20 q 608 74 608 -20 q 694 168 608 168 "},"H":{"x_min":92,"x_max":742,"ha":834,"o":"m 742 0 l 615 0 l 615 462 l 218 462 l 218 0 l 92 0 l 92 992 l 218 992 l 218 574 l 615 574 l 615 992 l 742 992 l 742 0 "},"î":{"x_min":133.6875,"x_max":729.171875,"ha":834,"o":"m 367 648 l 184 662 l 184 745 l 490 745 l 490 96 l 729 83 l 729 0 l 133 0 l 133 83 l 367 96 l 367 648 m 642 842 l 559 842 q 416 967 502 879 q 273 842 326 875 l 192 842 l 192 860 q 232 905 208 879 q 351 1064 326 1010 l 482 1064 q 601 905 507 1010 l 642 860 l 642 842 "},"ν":{"x_min":40.75,"x_max":745,"ha":834,"o":"m 40 745 l 168 745 l 320 347 q 402 104 395 151 l 406 104 q 567 354 513 215 q 621 745 621 493 l 745 745 q 676 331 745 497 q 455 0 608 164 l 328 0 l 40 745 "},"Ό":{"x_min":-89,"x_max":778,"ha":834,"o":"m 417 -14 q 57 498 57 -14 q 419 1007 57 1007 q 685 874 592 1007 q 778 496 778 741 q 684 118 778 251 q 417 -14 590 -14 m 417 97 q 589 195 535 97 q 644 497 644 293 q 589 799 644 702 q 419 895 533 895 q 190 497 190 895 q 417 97 190 97 m -89 789 l -66 861 q -37 993 -44 938 l 93 993 l 93 978 q 59 897 93 967 q -15 771 26 827 l -89 771 l -89 789 "},"−":{"x_min":103,"x_max":730,"ha":834,"o":"m 103 439 l 103 541 l 730 541 l 730 439 l 103 439 "},"⅜":{"x_min":8,"x_max":832,"ha":834,"o":"m 230 738 q 350 611 350 711 q 299 487 350 531 q 153 444 248 444 q 8 477 65 444 l 8 562 q 146 522 83 522 q 248 614 248 522 q 147 699 248 699 l 98 699 l 98 768 l 145 768 q 230 851 230 768 q 164 924 230 924 q 54 880 115 924 l 9 938 q 170 1002 84 1002 q 288 965 244 1002 q 332 865 332 928 q 230 738 332 771 m 705 992 l 210 0 l 103 0 l 597 992 l 705 992 m 720 287 q 832 147 832 230 q 780 35 832 77 q 644 -7 728 -7 q 502 33 552 -7 q 453 143 453 73 q 546 281 453 231 q 470 412 470 335 q 518 511 470 474 q 643 549 567 549 q 766 512 718 549 q 814 412 814 475 q 720 287 814 334 m 645 321 q 712 413 712 355 q 641 480 712 480 q 571 413 571 480 q 645 321 571 357 m 630 247 q 554 142 554 203 q 641 61 554 61 q 730 142 730 61 q 639 243 730 203 l 630 247 "},"ǰ":{"x_min":92,"x_max":637,"ha":834,"o":"m 92 -310 l 92 -205 q 288 -231 182 -231 q 412 -192 367 -231 q 456 -85 456 -154 l 456 648 l 171 662 l 171 745 l 580 745 l 580 -79 q 503 -267 580 -201 q 286 -334 426 -334 q 92 -310 175 -334 m 637 1045 q 596 1000 620 1026 q 477 842 501 893 l 346 842 q 227 1000 322 893 l 187 1045 l 187 1064 l 268 1064 q 411 937 324 1027 q 554 1064 494 1024 l 637 1064 l 637 1045 "},"ā":{"x_min":92,"x_max":696,"ha":834,"o":"m 606 0 l 580 99 l 575 99 q 468 10 523 35 q 327 -14 413 -14 q 154 44 217 -14 q 92 207 92 102 q 436 442 92 431 l 573 447 l 573 494 q 409 655 573 655 q 187 599 309 655 l 144 692 q 404 758 277 758 q 627 699 558 758 q 696 509 696 640 l 696 0 l 606 0 m 572 362 l 462 357 q 274 315 330 352 q 219 204 219 279 q 354 82 219 82 q 513 138 454 82 q 572 294 572 194 l 572 362 m 215 943 l 606 943 l 606 842 l 215 842 l 215 943 "},"ĵ":{"x_min":92,"x_max":656,"ha":834,"o":"m 656 842 l 573 842 q 430 967 516 879 q 287 842 340 875 l 206 842 l 206 860 q 246 905 222 879 q 365 1064 340 1010 l 496 1064 q 615 905 521 1010 l 656 860 l 656 842 m 92 -310 l 92 -205 q 288 -231 182 -231 q 412 -192 367 -231 q 456 -85 456 -154 l 456 648 l 171 662 l 171 745 l 580 745 l 580 -79 q 503 -267 580 -201 q 286 -334 426 -334 q 92 -310 175 -334 "},"Ĩ":{"x_min":152.921875,"x_max":678.5625,"ha":834,"o":"m 678 0 l 152 0 l 152 83 l 353 96 l 353 895 l 152 908 l 152 992 l 678 992 l 678 908 l 479 895 l 479 96 l 678 83 l 678 0 m 243 1070 l 172 1070 q 315 1250 188 1250 q 424 1211 354 1250 q 516 1173 493 1173 q 588 1251 571 1173 l 660 1251 q 517 1072 641 1072 q 410 1110 478 1072 q 315 1148 342 1148 q 243 1070 260 1148 "},"*":{"x_min":90.34375,"x_max":743.46875,"ha":834,"o":"m 485 1055 l 455 788 l 725 863 l 743 733 l 486 714 l 653 493 l 531 428 l 412 670 l 306 428 l 180 493 l 344 714 l 90 733 l 110 863 l 375 788 l 346 1055 l 485 1055 "},"ă":{"x_min":92,"x_max":696,"ha":834,"o":"m 606 0 l 580 99 l 575 99 q 468 10 523 35 q 327 -14 413 -14 q 154 44 217 -14 q 92 207 92 102 q 436 442 92 431 l 573 447 l 573 494 q 409 655 573 655 q 187 599 309 655 l 144 692 q 404 758 277 758 q 627 699 558 758 q 696 509 696 640 l 696 0 l 606 0 m 572 362 l 462 357 q 274 315 330 352 q 219 204 219 279 q 354 82 219 82 q 513 138 454 82 q 572 294 572 194 l 572 362 m 613 1030 q 552 892 606 943 q 406 842 498 842 q 205 1030 216 842 l 279 1030 q 311 960 284 977 q 408 943 338 943 q 538 1030 531 943 l 613 1030 "},"Χ":{"x_min":36,"x_max":797,"ha":834,"o":"m 797 0 l 653 0 l 412 430 l 164 0 l 36 0 l 343 518 l 57 992 l 191 992 l 416 612 l 643 992 l 773 992 l 486 522 l 797 0 "},"†":{"x_min":163.375,"x_max":671.359375,"ha":834,"o":"m 671 670 l 446 691 l 484 0 l 337 0 l 374 691 l 163 670 l 163 793 l 374 772 l 337 1055 l 484 1055 l 446 772 l 671 793 l 671 670 "},"°":{"x_min":203,"x_max":631,"ha":834,"o":"m 416 1006 q 567 942 504 1006 q 631 791 631 879 q 567 641 631 703 q 416 579 504 579 q 265 641 327 579 q 203 791 203 704 q 265 942 203 879 q 416 1006 328 1006 m 416 661 q 500 699 465 661 q 536 790 536 737 q 500 884 536 845 q 416 923 464 923 q 332 884 367 923 q 297 790 297 845 q 332 699 297 737 q 416 661 367 661 "},"Ξ":{"x_min":75,"x_max":757,"ha":834,"o":"m 103 992 l 729 992 l 729 880 l 103 880 l 103 992 m 158 574 l 674 574 l 674 462 l 158 462 l 158 574 m 757 111 l 757 0 l 75 0 l 75 111 l 757 111 "},"Ķ":{"x_min":143,"x_max":813.25,"ha":834,"o":"m 813 0 l 669 0 l 364 473 l 269 396 l 269 0 l 143 0 l 143 992 l 269 992 l 269 496 l 351 609 l 659 992 l 801 992 l 447 559 l 813 0 m 347 -288 q 404 -85 389 -193 l 525 -85 l 525 -98 q 492 -182 525 -113 q 414 -307 459 -251 l 347 -307 l 347 -288 "},"ŵ":{"x_min":-3,"x_max":836,"ha":834,"o":"m 551 0 l 462 404 l 416 628 l 411 628 l 367 401 l 276 0 l 148 0 l -3 745 l 106 745 l 173 376 q 212 109 196 250 l 216 109 q 262 352 237 235 l 352 745 l 483 745 l 569 352 q 614 109 598 220 l 619 109 q 659 376 640 274 l 728 745 l 836 745 l 683 0 l 551 0 m 640 842 l 557 842 q 414 967 500 879 q 271 842 324 875 l 190 842 l 190 860 q 230 905 206 879 q 349 1064 324 1010 l 480 1064 q 599 905 505 1010 l 640 860 l 640 842 "},"΄":{"x_min":326,"x_max":508,"ha":834,"o":"m 326 860 l 348 932 q 377 1064 370 1009 l 508 1064 l 508 1049 q 474 968 508 1038 q 399 842 441 898 l 326 842 l 326 860 "},"ǽ":{"x_min":31,"x_max":805,"ha":834,"o":"m 354 450 l 354 496 q 260 655 354 655 q 117 599 187 655 l 78 692 q 268 758 168 758 q 437 637 398 758 q 598 758 490 758 q 747 665 690 758 q 805 424 805 573 l 805 347 l 476 347 q 520 157 478 219 q 632 96 563 96 q 786 145 705 96 l 786 35 q 624 -14 714 -14 q 412 144 475 -14 q 206 -14 340 -14 q 79 44 127 -14 q 31 208 31 103 q 253 445 31 434 l 354 450 m 479 450 l 684 450 q 657 600 684 545 q 585 655 631 655 q 512 603 541 655 q 479 450 483 550 m 353 363 l 295 358 q 154 207 154 347 q 175 120 154 152 q 231 88 196 88 q 319 143 285 88 q 353 296 353 198 l 353 363 m 361 860 q 479 1064 425 950 l 628 1064 l 628 1049 q 443 842 551 932 l 361 842 l 361 860 "},"Β":{"x_min":92,"x_max":772,"ha":834,"o":"m 92 992 l 390 992 q 660 932 576 992 q 744 740 744 873 q 690 596 744 653 q 546 526 637 538 l 546 519 q 772 287 772 482 q 685 76 772 153 q 449 0 598 0 l 92 0 l 92 992 m 218 572 l 409 572 q 562 609 514 572 q 610 732 610 646 q 558 848 610 813 q 395 884 507 884 l 218 884 l 218 572 m 218 464 l 218 107 l 426 107 q 638 292 638 107 q 418 464 638 464 l 218 464 "},"Ļ":{"x_min":158,"x_max":716,"ha":834,"o":"m 158 0 l 158 992 l 284 992 l 284 111 l 716 111 l 716 0 l 158 0 m 333 -288 q 390 -85 375 -193 l 511 -85 l 511 -98 q 478 -182 511 -113 q 400 -307 445 -251 l 333 -307 l 333 -288 "},"Õ":{"x_min":57,"x_max":778,"ha":834,"o":"m 417 -14 q 57 498 57 -14 q 419 1007 57 1007 q 685 874 592 1007 q 778 496 778 741 q 684 118 778 251 q 417 -14 590 -14 m 417 97 q 589 195 535 97 q 644 497 644 293 q 589 799 644 702 q 419 895 533 895 q 190 497 190 895 q 417 97 190 97 m 249 1070 l 178 1070 q 321 1250 194 1250 q 430 1211 360 1250 q 522 1173 499 1173 q 594 1251 577 1173 l 666 1251 q 523 1072 647 1072 q 416 1110 484 1072 q 321 1148 348 1148 q 249 1070 266 1148 "},"№":{"x_min":17,"x_max":820,"ha":834,"o":"m 441 0 l 322 0 l 101 793 l 94 793 q 107 510 107 621 l 107 0 l 17 0 l 17 992 l 135 992 l 355 202 l 359 202 q 350 476 350 408 l 350 992 l 441 992 l 441 0 m 647 183 q 524 246 570 183 q 479 420 479 310 q 650 656 479 656 q 773 593 727 656 q 820 420 820 531 q 775 244 820 306 q 647 183 730 183 m 649 264 q 711 303 694 264 q 729 421 729 343 q 711 537 729 499 q 649 574 694 574 q 587 536 604 574 q 569 421 569 498 q 587 304 569 344 q 649 264 604 264 m 506 0 l 506 96 l 787 96 l 787 0 l 506 0 "},"χ":{"x_min":29,"x_max":791,"ha":834,"o":"m 432 342 l 644 745 l 765 745 l 480 218 l 607 -94 q 665 -201 638 -171 q 736 -231 693 -231 q 791 -226 766 -231 l 791 -321 q 710 -334 746 -334 q 595 -303 641 -334 q 501 -153 549 -273 l 402 102 l 161 -334 l 29 -334 l 351 229 l 229 530 q 125 644 183 644 q 83 638 106 644 l 83 735 q 170 747 119 747 q 263 710 225 747 q 337 578 300 673 l 432 342 "},"ί":{"x_min":290,"x_max":690,"ha":834,"o":"m 413 745 l 413 220 q 544 88 413 88 q 690 101 621 88 l 690 7 q 536 -14 626 -14 q 290 219 290 -14 l 290 745 l 413 745 m 319 860 l 341 932 q 370 1064 363 1009 l 501 1064 l 501 1049 q 467 968 501 1038 q 392 842 434 898 l 319 842 l 319 860 "},"Ζ":{"x_min":69,"x_max":763,"ha":834,"o":"m 763 0 l 69 0 l 69 97 l 607 880 l 83 880 l 83 992 l 749 992 l 749 895 l 210 111 l 763 111 l 763 0 "},"Ľ":{"x_min":158,"x_max":716,"ha":834,"o":"m 158 0 l 158 992 l 284 992 l 284 111 l 716 111 l 716 0 l 158 0 m 509 787 l 526 860 q 550 992 544 939 l 672 992 l 672 978 q 643 901 672 968 q 573 770 615 834 l 509 770 l 509 787 "},"ť":{"x_min":95,"x_max":706,"ha":834,"o":"m 692 101 l 692 7 q 521 -14 603 -14 q 276 218 276 -14 l 276 648 l 95 648 l 95 715 l 276 749 l 328 943 l 399 943 l 399 745 l 696 745 l 696 648 l 399 648 l 399 219 q 529 88 399 88 q 692 101 592 88 m 543 850 l 560 923 q 584 1055 578 1002 l 706 1055 l 706 1041 q 677 964 706 1031 q 607 833 649 897 l 543 833 l 543 850 "},"o":{"x_min":78,"x_max":755,"ha":834,"o":"m 414 -14 q 172 91 267 -14 q 78 373 78 196 q 170 654 78 551 q 418 758 262 758 q 660 652 566 758 q 755 373 755 547 q 661 89 755 193 q 414 -14 568 -14 m 416 88 q 627 373 627 88 q 415 655 627 655 q 205 373 205 655 q 416 88 205 88 "},"Ѕ":{"x_min":96,"x_max":738,"ha":834,"o":"m 96 32 l 96 152 q 375 93 238 93 q 611 258 611 93 q 564 366 611 328 q 371 456 516 404 q 170 575 231 506 q 109 754 109 644 q 196 939 109 872 q 435 1006 283 1006 q 718 953 591 1006 l 674 841 q 432 894 544 894 q 235 752 235 894 q 279 641 235 683 q 461 551 323 599 q 682 428 626 491 q 738 264 738 364 q 644 60 738 134 q 376 -14 550 -14 q 96 32 197 -14 "},"�":{"x_min":2.796875,"x_max":832.25,"ha":834,"o":"m 416 1055 l 832 419 l 416 -216 l 2 419 l 416 1055 m 453 261 l 453 290 q 455 317 453 305 q 464 340 458 328 q 483 362 471 351 q 514 389 495 374 q 556 431 538 412 q 585 472 574 451 q 603 517 597 493 q 610 572 610 541 q 558 702 610 656 q 415 749 506 749 q 367 744 391 749 q 318 731 342 739 q 273 711 295 722 q 232 687 251 700 l 276 579 q 348 614 314 600 q 413 628 383 628 q 466 610 449 628 q 483 563 483 592 q 480 532 483 546 q 468 506 476 518 q 447 481 460 494 q 415 453 434 469 q 379 416 394 434 q 355 381 365 399 q 342 342 346 362 q 338 298 338 322 l 338 261 l 453 261 m 324 94 q 346 30 324 50 q 402 11 368 11 q 430 15 416 11 q 455 30 444 20 q 472 56 466 40 q 479 94 479 72 q 472 133 479 117 q 455 159 466 149 q 430 173 444 169 q 402 177 416 177 q 346 158 368 177 q 324 94 324 139 "},"d":{"x_min":93,"x_max":727,"ha":834,"o":"m 608 99 l 603 99 q 384 -14 526 -14 q 170 87 248 -14 q 93 370 93 188 q 171 655 93 553 q 384 758 249 758 q 603 649 524 758 l 611 649 q 603 759 603 736 l 603 1055 l 727 1055 l 727 0 l 627 0 l 608 99 m 603 342 l 603 370 q 556 590 603 524 q 405 655 508 655 q 220 369 220 655 q 406 88 220 88 q 555 148 510 88 q 603 342 600 208 "},",":{"x_min":299,"x_max":534,"ha":834,"o":"m 523 178 l 534 161 q 402 -196 495 9 l 299 -196 q 373 178 349 23 l 523 178 "},"\\"":{"x_min":193,"x_max":640.734375,"ha":834,"o":"m 353 992 l 325 634 l 220 634 l 193 992 l 353 992 m 640 992 l 612 634 l 507 634 l 480 992 l 640 992 "},"ľ":{"x_min":127.6875,"x_max":750,"ha":834,"o":"m 361 958 l 179 972 l 179 1055 l 484 1055 l 484 96 l 723 83 l 723 0 l 127 0 l 127 83 l 361 96 l 361 958 m 587 850 l 604 923 q 628 1055 622 1002 l 750 1055 l 750 1041 q 721 964 750 1031 q 651 833 693 897 l 587 833 l 587 850 "},"ė":{"x_min":90,"x_max":744,"ha":834,"o":"m 744 346 l 217 346 q 451 93 222 93 q 703 145 584 93 l 703 36 q 456 -14 590 -14 q 189 87 289 -14 q 90 366 90 188 q 182 652 90 547 q 428 758 274 758 q 658 666 572 758 q 744 423 744 575 l 744 346 m 220 449 l 616 449 q 428 655 616 655 q 220 449 238 655 m 439 1023 q 504 945 504 1023 q 439 868 504 868 q 374 945 374 868 q 439 1023 374 1023 "},"Í":{"x_min":152.921875,"x_max":678.5625,"ha":834,"o":"m 678 0 l 152 0 l 152 83 l 353 96 l 353 895 l 152 908 l 152 992 l 678 992 l 678 908 l 479 895 l 479 96 l 678 83 l 678 0 m 364 1089 q 482 1293 428 1179 l 631 1293 l 631 1278 q 446 1071 554 1161 l 364 1071 l 364 1089 "},"Ú":{"x_min":85,"x_max":749,"ha":834,"o":"m 749 993 l 749 349 q 663 79 749 173 q 412 -14 578 -14 q 85 352 85 -14 l 85 991 l 211 991 l 211 359 q 419 97 211 97 q 622 361 619 97 l 622 993 l 749 993 m 335 1089 q 453 1293 399 1179 l 602 1293 l 602 1278 q 417 1071 525 1161 l 335 1071 l 335 1089 "}," ":{"x_min":0,"x_max":0,"ha":834},"Ŷ":{"x_min":23,"x_max":809,"ha":834,"o":"m 415 490 l 672 992 l 809 992 l 479 386 l 479 0 l 353 0 l 353 379 l 23 992 l 160 992 l 415 490 m 641 1071 l 558 1071 q 415 1196 501 1108 q 272 1071 325 1104 l 191 1071 l 191 1089 q 231 1134 207 1108 q 350 1293 325 1239 l 481 1293 q 600 1134 506 1239 l 641 1089 l 641 1071 "},"Ý":{"x_min":23,"x_max":809,"ha":834,"o":"m 415 490 l 672 992 l 809 992 l 479 386 l 479 0 l 353 0 l 353 379 l 23 992 l 160 992 l 415 490 m 335 1089 q 453 1293 399 1179 l 602 1293 l 602 1278 q 417 1071 525 1161 l 335 1071 l 335 1089 "},"ŝ":{"x_min":138,"x_max":696,"ha":834,"o":"m 138 32 l 138 145 q 388 88 268 88 q 575 196 575 88 q 542 264 575 235 q 388 336 508 292 q 190 444 231 395 q 149 560 149 493 q 224 705 149 652 q 433 758 300 758 q 684 707 568 758 l 643 606 q 428 655 520 655 q 269 565 269 655 q 303 499 269 523 q 460 430 337 474 q 649 327 602 378 q 696 203 696 277 q 616 44 696 102 q 392 -14 537 -14 q 138 32 224 -14 m 658 842 l 575 842 q 432 967 518 879 q 289 842 342 875 l 208 842 l 208 860 q 248 905 224 879 q 367 1064 342 1010 l 498 1064 q 617 905 523 1010 l 658 860 l 658 842 "}," ":{"x_min":0,"x_max":0,"ha":834},"ą":{"x_min":92,"x_max":751,"ha":834,"o":"m 606 0 l 580 99 l 575 99 q 468 10 523 35 q 327 -14 413 -14 q 154 44 217 -14 q 92 207 92 102 q 436 442 92 431 l 573 447 l 573 494 q 409 655 573 655 q 187 599 309 655 l 144 692 q 404 758 277 758 q 627 699 558 758 q 696 509 696 640 l 696 0 l 606 0 m 572 362 l 462 357 q 274 315 330 352 q 219 204 219 279 q 354 82 219 82 q 513 138 454 82 q 572 294 572 194 l 572 362 m 751 -217 l 751 -293 q 645 -309 701 -309 q 521 -271 564 -309 q 479 -171 479 -234 q 603 0 479 -73 l 695 0 q 576 -162 576 -85 q 665 -227 576 -227 q 751 -217 711 -227 "},"​":{"x_min":0,"x_max":0,"ha":834},"ã":{"x_min":92,"x_max":696,"ha":834,"o":"m 606 0 l 580 99 l 575 99 q 468 10 523 35 q 327 -14 413 -14 q 154 44 217 -14 q 92 207 92 102 q 436 442 92 431 l 573 447 l 573 494 q 409 655 573 655 q 187 599 309 655 l 144 692 q 404 758 277 758 q 627 699 558 758 q 696 509 696 640 l 696 0 l 606 0 m 572 362 l 462 357 q 274 315 330 352 q 219 204 219 279 q 354 82 219 82 q 513 138 454 82 q 572 294 572 194 l 572 362 m 250 841 l 179 841 q 322 1021 195 1021 q 431 982 361 1021 q 523 944 500 944 q 595 1022 578 944 l 667 1022 q 524 843 648 843 q 417 881 485 843 q 322 919 349 919 q 250 841 267 919 "},"æ":{"x_min":31,"x_max":805,"ha":834,"o":"m 354 450 l 354 496 q 260 655 354 655 q 117 599 187 655 l 78 692 q 268 758 168 758 q 437 637 398 758 q 598 758 490 758 q 747 665 690 758 q 805 424 805 573 l 805 347 l 476 347 q 520 157 478 219 q 632 96 563 96 q 786 145 705 96 l 786 35 q 624 -14 714 -14 q 412 144 475 -14 q 206 -14 340 -14 q 79 44 127 -14 q 31 208 31 103 q 253 445 31 434 l 354 450 m 479 450 l 684 450 q 657 600 684 545 q 585 655 631 655 q 512 603 541 655 q 479 450 483 550 m 353 363 l 295 358 q 154 207 154 347 q 175 120 154 152 q 231 88 196 88 q 319 143 285 88 q 353 296 353 198 l 353 363 "},"ĩ":{"x_min":133.6875,"x_max":729.171875,"ha":834,"o":"m 367 648 l 184 662 l 184 745 l 490 745 l 490 96 l 729 83 l 729 0 l 133 0 l 133 83 l 367 96 l 367 648 m 242 841 l 171 841 q 314 1021 187 1021 q 423 982 353 1021 q 515 944 492 944 q 587 1022 570 944 l 659 1022 q 516 843 640 843 q 409 881 477 843 q 314 919 341 919 q 242 841 259 919 "},"~":{"x_min":103,"x_max":730,"ha":834,"o":"m 103 397 l 103 507 q 270 581 170 581 q 439 538 338 581 q 575 500 527 500 q 730 582 649 500 l 730 472 q 561 399 662 399 q 393 441 493 399 q 257 479 304 479 q 103 397 183 479 "},"ŀ":{"x_min":127.6875,"x_max":731.46875,"ha":834,"o":"m 361 958 l 179 972 l 179 1055 l 484 1055 l 484 96 l 723 83 l 723 0 l 127 0 l 127 83 l 361 96 l 361 958 m 666 540 q 731 462 731 540 q 666 385 731 385 q 601 462 601 385 q 666 540 601 540 "},"Ċ":{"x_min":87,"x_max":801,"ha":834,"o":"m 763 136 l 763 26 q 519 -14 663 -14 q 198 119 309 -14 q 87 497 87 252 q 208 868 87 731 q 540 1006 330 1006 q 801 947 690 1006 l 747 841 q 540 894 643 894 q 307 787 394 894 q 220 496 220 679 q 302 199 220 301 q 540 97 383 97 q 763 136 629 97 m 534 1252 q 599 1174 599 1252 q 534 1097 599 1097 q 469 1174 469 1097 q 534 1252 469 1252 "},"¡":{"x_min":330,"x_max":502.265625,"ha":834,"o":"m 416 569 q 330 663 330 569 q 416 758 330 758 q 502 663 502 758 q 416 569 502 569 m 374 458 l 456 458 l 491 -253 l 340 -253 l 374 458 "},"ẅ":{"x_min":-3,"x_max":836,"ha":834,"o":"m 551 0 l 462 404 l 416 628 l 411 628 l 367 401 l 276 0 l 148 0 l -3 745 l 106 745 l 173 376 q 212 109 196 250 l 216 109 q 262 352 237 235 l 352 745 l 483 745 l 569 352 q 614 109 598 220 l 619 109 q 659 376 640 274 l 728 745 l 836 745 l 683 0 l 551 0 m 288 1015 q 353 945 353 1015 q 288 876 353 876 q 223 945 223 876 q 288 1015 223 1015 m 542 1015 q 608 945 608 1015 q 542 876 608 876 q 477 945 477 876 q 542 1015 477 1015 "},"К":{"x_min":143,"x_max":813.25,"ha":834,"o":"m 813 0 l 664 0 l 269 502 l 269 0 l 143 0 l 143 992 l 269 992 l 269 511 l 654 992 l 794 992 l 409 515 l 813 0 "},"Γ":{"x_min":158,"x_max":719,"ha":834,"o":"m 719 992 l 719 880 l 284 880 l 284 0 l 158 0 l 158 992 l 719 992 "},"P":{"x_min":119,"x_max":742,"ha":834,"o":"m 245 385 l 245 0 l 119 0 l 119 992 l 393 992 q 742 701 742 992 q 647 468 742 552 q 374 385 553 385 l 245 385 m 245 493 l 359 493 q 550 541 493 493 q 608 694 608 590 q 380 884 608 884 l 245 884 l 245 493 "},"%":{"x_min":0,"x_max":834,"ha":834,"o":"m 197 532 q 54 596 108 532 q 0 768 0 660 q 53 941 0 879 q 199 1003 107 1003 q 342 939 287 1003 q 397 768 397 876 q 343 595 397 658 q 197 532 290 532 m 199 613 q 293 769 293 613 q 199 921 293 921 q 103 769 103 921 q 199 613 103 613 m 717 992 l 222 0 l 115 0 l 609 992 l 717 992 m 634 -12 q 491 52 546 -12 q 437 224 437 116 q 490 397 437 335 q 636 459 544 459 q 779 395 724 459 q 834 224 834 332 q 780 51 834 114 q 634 -12 727 -12 m 636 69 q 730 225 730 69 q 636 377 730 377 q 540 225 540 377 q 636 69 540 69 "},"ϖ":{"x_min":12.15625,"x_max":816.71875,"ha":834,"o":"m 258 -14 q 167 9 204 -14 q 105 75 129 32 q 71 181 82 119 q 61 320 61 242 q 64 405 61 366 q 75 482 67 445 q 94 558 82 520 q 123 642 106 597 l 12 642 l 12 691 l 103 745 l 816 745 l 816 642 l 711 642 q 739 558 727 597 q 759 482 751 520 q 770 405 767 445 q 774 320 774 366 q 763 181 774 242 q 729 75 753 119 q 669 9 706 32 q 579 -14 632 -14 q 479 15 516 -14 q 424 106 442 45 l 417 106 q 361 15 399 45 q 258 -14 323 -14 m 668 320 q 664 401 668 362 q 653 478 661 440 q 632 556 645 516 q 604 642 620 596 l 230 642 q 201 556 213 596 q 181 478 189 516 q 170 401 173 440 q 166 320 166 362 q 172 214 166 258 q 190 142 178 170 q 221 101 203 114 q 266 88 240 88 q 311 102 292 88 q 343 140 330 116 q 361 198 355 165 q 368 270 368 231 l 368 408 l 473 408 l 473 270 q 501 135 473 182 q 572 88 528 88 q 614 101 596 88 q 645 142 632 114 q 662 214 657 170 q 668 320 668 258 "},"_":{"x_min":-11,"x_max":844,"ha":834,"o":"m 844 -219 l -11 -219 l -11 -125 l 844 -125 l 844 -219 "},"ñ":{"x_min":109,"x_max":725,"ha":834,"o":"m 601 0 l 601 479 q 440 655 601 655 q 232 385 232 655 l 232 0 l 109 0 l 109 745 l 208 745 l 227 644 l 233 644 q 461 758 303 758 q 725 486 725 758 l 725 0 l 601 0 m 248 841 l 177 841 q 320 1021 193 1021 q 429 982 359 1021 q 521 944 498 944 q 593 1022 576 944 l 665 1022 q 522 843 646 843 q 415 881 483 843 q 320 919 347 919 q 248 841 265 919 "},"Ŕ":{"x_min":126,"x_max":794.25,"ha":834,"o":"m 252 409 l 252 0 l 126 0 l 126 992 l 368 992 q 721 710 721 992 q 524 443 721 515 l 794 0 l 645 0 l 407 409 l 252 409 m 252 517 l 362 517 q 532 561 478 517 q 587 704 587 606 q 533 842 587 800 q 359 884 479 884 l 252 884 l 252 517 m 303 1089 q 421 1293 367 1179 l 570 1293 l 570 1278 q 385 1071 493 1161 l 303 1071 l 303 1089 "},"‚":{"x_min":310,"x_max":522,"ha":834,"o":"m 511 161 l 522 145 q 402 -179 484 1 l 310 -179 q 361 161 346 18 l 511 161 "},"⅞":{"x_min":19,"x_max":832,"ha":834,"o":"m 76 456 l 285 910 l 19 910 l 19 992 l 391 992 l 391 924 l 181 456 l 76 456 m 662 992 l 167 0 l 60 0 l 554 992 l 662 992 m 720 287 q 832 147 832 230 q 780 35 832 77 q 644 -7 728 -7 q 502 33 552 -7 q 453 143 453 73 q 546 281 453 231 q 470 412 470 335 q 518 511 470 474 q 643 549 567 549 q 766 512 718 549 q 814 412 814 475 q 720 287 814 334 m 645 321 q 712 413 712 355 q 641 480 712 480 q 571 413 571 480 q 645 321 571 357 m 630 247 q 554 142 554 203 q 641 61 554 61 q 730 142 730 61 q 639 243 730 203 l 630 247 "},"Æ":{"x_min":0,"x_max":821,"ha":834,"o":"m 821 0 l 378 0 l 378 307 l 181 307 l 116 0 l 0 0 l 229 992 l 821 992 l 821 880 l 504 880 l 504 574 l 795 574 l 795 462 l 504 462 l 504 111 l 821 111 l 821 0 m 206 419 l 378 419 l 378 880 l 305 880 l 206 419 "},"₣":{"x_min":88,"x_max":717,"ha":834,"o":"m 326 274 l 526 274 l 526 178 l 326 178 l 326 0 l 207 0 l 207 178 l 88 178 l 88 274 l 207 274 l 207 992 l 717 992 l 717 879 l 326 879 l 326 531 l 691 531 l 691 418 l 326 418 l 326 274 "},"Ū":{"x_min":85,"x_max":749,"ha":834,"o":"m 749 993 l 749 349 q 663 79 749 173 q 412 -14 578 -14 q 85 352 85 -14 l 85 991 l 211 991 l 211 359 q 419 97 211 97 q 622 361 619 97 l 622 993 l 749 993 m 221 1172 l 612 1172 l 612 1071 l 221 1071 l 221 1172 "},"ы":{"x_min":77,"x_max":756,"ha":834,"o":"m 182 439 l 275 439 q 562 227 562 439 q 275 0 562 0 l 77 0 l 77 745 l 182 745 l 182 439 m 182 336 l 182 102 l 279 102 q 456 219 456 102 q 415 308 456 280 q 276 336 373 336 l 182 336 m 756 0 l 650 0 l 650 745 l 756 745 l 756 0 "},"ѓ":{"x_min":197,"x_max":704,"ha":834,"o":"m 704 642 l 320 642 l 320 0 l 197 0 l 197 745 l 704 745 l 704 642 m 354 860 q 472 1064 418 950 l 621 1064 l 621 1049 q 436 842 544 932 l 354 842 l 354 860 "},"Œ":{"x_min":14,"x_max":833,"ha":834,"o":"m 833 0 l 443 0 l 410 -7 q 345 -14 376 -14 q 14 498 14 -14 q 361 1007 14 1007 q 465 992 417 1007 l 833 992 l 833 880 l 568 880 l 568 574 l 807 574 l 807 462 l 568 462 l 568 111 l 833 111 l 833 0 m 442 119 l 442 873 q 352 895 402 895 q 140 497 140 895 q 351 97 140 97 q 442 119 398 97 "},"΅":{"x_min":202,"x_max":629,"ha":834,"o":"m 360 959 q 413 1164 389 1054 l 562 1164 l 562 1150 q 415 942 498 1039 l 360 942 l 360 959 m 266 1015 q 332 945 332 1015 q 313 894 332 912 q 266 876 294 876 q 202 945 202 876 q 266 1015 202 1015 m 563 1015 q 629 945 629 1015 q 563 876 629 876 q 498 945 498 876 q 563 1015 498 1015 "},"Ą":{"x_min":22,"x_max":825,"ha":834,"o":"m 681 0 l 583 307 l 250 307 l 150 0 l 22 0 l 350 996 l 482 996 l 812 0 l 681 0 m 547 419 l 457 706 q 415 860 431 791 q 384 736 401 793 l 286 419 l 547 419 m 825 -217 l 825 -293 q 719 -309 775 -309 q 595 -271 638 -309 q 553 -171 553 -234 q 677 0 553 -73 l 769 0 q 650 -162 650 -85 q 739 -227 650 -227 q 825 -217 785 -227 "},"Њ":{"x_min":45,"x_max":814,"ha":834,"o":"m 373 0 l 373 462 l 171 462 l 171 0 l 45 0 l 45 992 l 171 992 l 171 574 l 373 574 l 373 992 l 499 992 l 499 574 l 524 574 q 740 501 666 574 q 814 290 814 428 q 736 74 814 149 q 513 0 659 0 l 373 0 m 499 107 l 527 107 q 697 290 697 107 q 653 421 697 381 q 511 462 609 462 l 499 462 l 499 107 "},"›":{"x_min":272,"x_max":561,"ha":834,"o":"m 561 356 l 351 78 l 272 130 l 433 366 l 272 602 l 351 655 l 561 374 l 561 356 "},"ћ":{"x_min":3.203125,"x_max":725,"ha":834,"o":"m 601 0 l 601 451 q 441 627 601 627 q 282 564 332 627 q 232 357 232 500 l 232 0 l 109 0 l 109 843 l 3 843 l 3 932 l 109 932 l 109 1055 l 233 1055 l 233 932 l 516 932 l 516 843 l 232 843 l 232 715 l 225 616 l 232 616 q 466 730 305 730 q 660 665 596 730 q 725 458 725 600 l 725 0 l 601 0 "},"<":{"x_min":103,"x_max":730,"ha":834,"o":"m 730 150 l 103 455 l 103 525 l 730 831 l 730 722 l 244 490 l 730 258 l 730 150 "},"¬":{"x_min":103,"x_max":730,"ha":834,"o":"m 730 541 l 730 178 l 628 178 l 628 439 l 103 439 l 103 541 l 730 541 "},"t":{"x_min":95,"x_max":696,"ha":834,"o":"m 692 101 l 692 7 q 521 -14 603 -14 q 276 218 276 -14 l 276 648 l 95 648 l 95 715 l 276 749 l 328 943 l 399 943 l 399 745 l 696 745 l 696 648 l 399 648 l 399 219 q 529 88 399 88 q 692 101 592 88 "},"Ц":{"x_min":92,"x_max":821,"ha":834,"o":"m 702 111 l 821 111 l 821 -261 l 704 -261 l 704 0 l 92 0 l 92 992 l 218 992 l 218 111 l 575 111 l 575 992 l 702 992 l 702 111 "},"ù":{"x_min":109,"x_max":725,"ha":834,"o":"m 625 0 l 607 99 l 600 99 q 373 -14 529 -14 q 109 258 109 -14 l 109 745 l 232 745 l 232 264 q 392 88 232 88 q 551 151 501 88 q 601 357 601 214 l 601 745 l 725 745 l 725 0 l 625 0 m 499 842 l 416 842 q 232 1049 304 938 l 232 1064 l 380 1064 q 499 860 439 943 l 499 842 "},"ï":{"x_min":133.6875,"x_max":729.171875,"ha":834,"o":"m 367 648 l 184 662 l 184 745 l 490 745 l 490 96 l 729 83 l 729 0 l 133 0 l 133 83 l 367 96 l 367 648 m 289 1015 q 354 945 354 1015 q 289 876 354 876 q 224 945 224 876 q 289 1015 224 1015 m 543 1015 q 609 945 609 1015 q 543 876 609 876 q 478 945 478 876 q 543 1015 478 1015 "},"Ф":{"x_min":18,"x_max":817,"ha":834,"o":"m 361 1006 l 487 1006 l 487 884 l 517 884 q 736 779 656 884 q 817 514 817 674 q 734 246 817 354 q 503 139 652 139 l 487 139 l 487 -14 l 361 -14 l 361 139 l 344 139 q 103 246 188 139 q 18 514 18 354 q 101 778 18 673 q 329 884 184 884 l 361 884 l 361 1006 m 487 246 l 491 246 q 638 319 585 246 q 690 517 690 391 q 642 705 690 634 q 507 776 594 776 l 487 776 l 487 246 m 361 776 l 340 776 q 195 705 247 776 q 144 517 144 634 q 200 319 144 391 q 357 246 256 246 l 361 246 l 361 776 "},"Ò":{"x_min":57,"x_max":778,"ha":834,"o":"m 417 -14 q 57 498 57 -14 q 419 1007 57 1007 q 685 874 592 1007 q 778 496 778 741 q 684 118 778 251 q 417 -14 590 -14 m 417 97 q 589 195 535 97 q 644 497 644 293 q 589 799 644 702 q 419 895 533 895 q 190 497 190 895 q 417 97 190 97 m 496 1071 l 413 1071 q 229 1278 301 1167 l 229 1293 l 377 1293 q 496 1089 436 1172 l 496 1071 "},"I":{"x_min":152.921875,"x_max":678.5625,"ha":834,"o":"m 678 0 l 152 0 l 152 83 l 353 96 l 353 895 l 152 908 l 152 992 l 678 992 l 678 908 l 479 895 l 479 96 l 678 83 l 678 0 "},"˝":{"x_min":168,"x_max":666,"ha":834,"o":"m 168 860 q 271 1064 223 950 l 420 1064 l 420 1049 q 235 842 344 932 l 168 842 l 168 860 m 413 860 q 517 1064 465 940 l 666 1064 l 666 1049 q 481 842 590 932 l 413 842 l 413 860 "},"·":{"x_min":330,"x_max":502,"ha":834,"o":"m 416 585 q 502 490 502 585 q 416 396 502 396 q 330 490 330 396 q 416 585 330 585 "},"¿":{"x_min":114,"x_max":716,"ha":834,"o":"m 461 569 q 375 663 375 569 q 461 758 375 758 q 547 663 547 758 q 461 569 547 569 m 520 458 l 520 432 q 490 301 520 352 q 381 194 460 251 q 265 89 294 128 q 237 -18 237 49 q 287 -120 237 -82 q 426 -159 337 -159 q 674 -97 547 -159 l 716 -195 q 429 -267 567 -267 q 198 -200 282 -267 q 114 -24 114 -134 q 150 122 114 66 q 285 252 187 179 q 389 347 367 311 q 412 445 412 384 l 412 458 l 520 458 "},"ſ":{"x_min":242,"x_max":691,"ha":834,"o":"m 691 1039 l 663 942 q 508 960 591 960 q 396 928 427 960 q 365 814 365 895 l 365 0 l 242 0 l 242 814 q 303 1002 242 942 q 505 1063 364 1063 q 691 1039 590 1063 "},"Ђ":{"x_min":16,"x_max":791,"ha":834,"o":"m 451 2 l 451 110 q 542 97 497 97 q 664 250 664 97 l 664 340 q 510 497 664 497 l 345 497 l 345 0 l 219 0 l 219 880 l 16 880 l 16 992 l 587 992 l 587 880 l 345 880 l 345 609 l 524 609 q 721 543 651 609 q 791 356 791 477 l 791 263 q 726 58 791 130 q 546 -14 662 -14 q 451 2 486 -14 "},"ű":{"x_min":109,"x_max":725,"ha":834,"o":"m 625 0 l 607 99 l 600 99 q 373 -14 529 -14 q 109 258 109 -14 l 109 745 l 232 745 l 232 264 q 392 88 232 88 q 551 151 501 88 q 601 357 601 214 l 601 745 l 725 745 l 725 0 l 625 0 m 222 860 q 325 1064 277 950 l 474 1064 l 474 1049 q 289 842 398 932 l 222 842 l 222 860 m 467 860 q 571 1064 519 940 l 720 1064 l 720 1049 q 535 842 644 932 l 467 842 l 467 860 "},"Ǽ":{"x_min":0,"x_max":821,"ha":834,"o":"m 821 0 l 378 0 l 378 307 l 181 307 l 116 0 l 0 0 l 229 992 l 821 992 l 821 880 l 504 880 l 504 574 l 795 574 l 795 462 l 504 462 l 504 111 l 821 111 l 821 0 m 206 419 l 378 419 l 378 880 l 305 880 l 206 419 m 428 1089 q 546 1293 492 1179 l 695 1293 l 695 1278 q 510 1071 618 1161 l 428 1071 l 428 1089 "},"φ":{"x_min":50,"x_max":784,"ha":834,"o":"m 352 -334 l 352 -12 q 50 371 50 4 q 188 750 50 583 l 268 688 q 179 531 202 601 q 155 371 155 462 q 352 90 155 112 l 352 500 q 544 758 352 758 q 720 658 656 758 q 784 387 784 558 q 697 102 784 208 q 457 -12 611 -2 l 457 -334 l 352 -334 m 457 90 q 663 386 663 110 q 544 655 663 655 q 457 501 457 655 l 457 90 "},";":{"x_min":278,"x_max":507,"ha":834,"o":"m 421 764 q 507 669 507 764 q 421 575 507 575 q 335 669 335 575 q 421 764 335 764 m 479 161 l 490 145 q 370 -179 455 12 l 278 -179 q 329 161 309 -6 l 479 161 "},"Ș":{"x_min":96,"x_max":738,"ha":834,"o":"m 96 32 l 96 152 q 375 93 238 93 q 611 258 611 93 q 564 366 611 328 q 371 456 516 404 q 170 575 231 506 q 109 754 109 644 q 196 939 109 872 q 435 1006 283 1006 q 718 953 591 1006 l 674 841 q 432 894 544 894 q 235 752 235 894 q 279 641 235 683 q 461 551 323 599 q 682 428 626 491 q 738 264 738 364 q 644 60 738 134 q 376 -14 550 -14 q 96 32 197 -14 m 328 -288 q 385 -85 370 -193 l 506 -85 l 506 -98 q 473 -182 506 -113 q 395 -307 440 -251 l 328 -307 l 328 -288 "},"Ġ":{"x_min":79,"x_max":742,"ha":834,"o":"m 455 524 l 742 524 l 742 36 q 456 -14 609 -14 q 179 121 279 -14 q 79 497 79 256 q 188 870 79 735 q 491 1006 298 1006 q 726 947 621 1006 l 677 837 q 487 894 578 894 q 285 789 357 894 q 212 496 212 683 q 479 97 212 97 q 615 116 544 97 l 615 412 l 455 412 l 455 524 m 497 1252 q 562 1174 562 1252 q 497 1097 562 1097 q 432 1174 432 1097 q 497 1252 432 1252 "},"n":{"x_min":109,"x_max":725,"ha":834,"o":"m 601 0 l 601 479 q 440 655 601 655 q 232 385 232 655 l 232 0 l 109 0 l 109 745 l 208 745 l 227 644 l 233 644 q 461 758 303 758 q 725 486 725 758 l 725 0 l 601 0 "},"ά":{"x_min":82,"x_max":799.671875,"ha":834,"o":"m 585 644 l 593 644 q 639 745 613 714 l 736 745 q 702 446 702 632 l 702 162 q 758 87 702 87 q 799 93 778 87 l 799 3 q 721 -14 764 -14 q 586 99 613 -14 l 578 99 q 365 -14 505 -14 q 157 86 233 -14 q 82 370 82 187 q 160 656 82 555 q 378 758 238 758 q 585 644 520 758 m 578 360 l 578 370 q 533 590 578 524 q 387 655 487 655 q 209 369 209 655 q 388 88 209 88 q 532 150 489 88 q 578 360 575 213 m 336 860 l 358 932 q 387 1064 380 1009 l 518 1064 l 518 1049 q 484 968 518 1038 q 409 842 451 898 l 336 842 l 336 860 "},"ϊ":{"x_min":175,"x_max":690,"ha":834,"o":"m 413 745 l 413 220 q 544 88 413 88 q 690 101 621 88 l 690 7 q 536 -14 626 -14 q 290 219 290 -14 l 290 745 l 413 745 m 240 1015 q 305 945 305 1015 q 240 876 305 876 q 175 945 175 876 q 240 1015 175 1015 m 494 1015 q 560 945 560 1015 q 494 876 560 876 q 429 945 429 876 q 494 1015 429 1015 "},"\uFEFF":{"x_min":0,"x_max":0,"ha":834},"ģ":{"x_min":70,"x_max":763.84375,"ha":834,"o":"m 763 745 l 763 668 l 630 650 q 675 506 675 592 q 602 333 675 397 q 401 269 530 269 q 343 273 364 269 q 275 182 275 234 q 384 125 275 125 l 511 125 q 691 72 629 125 q 754 -77 754 20 q 371 -334 754 -334 q 146 -278 223 -334 q 70 -123 70 -223 q 232 61 70 22 q 167 165 167 93 q 257 293 167 240 q 162 376 197 318 q 128 502 128 434 q 200 691 128 625 q 405 758 272 758 q 507 745 464 758 l 763 745 m 402 353 q 554 508 554 353 q 401 669 554 669 q 248 506 248 669 q 402 353 248 353 m 469 17 l 342 17 q 186 -118 186 17 q 370 -237 186 -237 q 637 -84 637 -237 q 603 -3 637 -24 q 469 17 569 17 m 537 1045 q 480 842 494 942 l 359 842 l 359 856 q 389 935 359 867 q 470 1064 420 1003 l 537 1064 l 537 1045 "},"∂":{"x_min":82,"x_max":751,"ha":834,"o":"m 628 582 l 630 609 q 591 816 636 733 q 441 899 545 899 q 266 841 352 899 l 266 959 q 457 1002 356 1002 q 751 633 751 1002 q 636 177 751 369 q 327 -14 522 -14 q 82 254 82 -14 q 175 554 82 423 q 436 685 269 685 q 628 582 561 685 m 606 459 q 548 552 591 516 q 453 588 504 588 q 276 479 343 588 q 209 248 209 371 q 337 88 209 88 q 505 192 431 88 q 606 459 580 295 "},"κ":{"x_min":146,"x_max":789,"ha":834,"o":"m 258 344 l 351 457 l 625 745 l 770 745 l 434 398 l 789 0 l 644 0 l 354 318 l 266 262 l 266 0 l 146 0 l 146 745 l 266 745 l 266 547 l 255 344 l 258 344 "},"‡":{"x_min":155.125,"x_max":677.359375,"ha":834,"o":"m 452 336 l 677 357 l 677 235 l 452 256 l 490 0 l 343 0 l 380 256 l 155 235 l 155 357 l 380 336 l 348 532 l 380 718 l 155 697 l 155 820 l 380 799 l 343 1055 l 490 1055 l 452 799 l 677 820 l 677 697 l 452 718 l 484 532 l 452 336 "},"ň":{"x_min":109,"x_max":725,"ha":834,"o":"m 601 0 l 601 479 q 440 655 601 655 q 232 385 232 655 l 232 0 l 109 0 l 109 745 l 208 745 l 227 644 l 233 644 q 461 758 303 758 q 725 486 725 758 l 725 0 l 601 0 m 650 1045 q 609 1000 633 1026 q 490 842 514 893 l 359 842 q 240 1000 335 893 l 200 1045 l 200 1064 l 281 1064 q 424 937 337 1027 q 567 1064 507 1024 l 650 1064 l 650 1045 "},"√":{"x_min":16,"x_max":818,"ha":834,"o":"m 415 -10 l 325 -10 l 138 522 l 16 522 l 16 615 l 216 615 l 372 165 l 719 1150 l 818 1150 l 415 -10 "},"ę":{"x_min":90,"x_max":744,"ha":834,"o":"m 744 346 l 217 346 q 451 93 222 93 q 703 145 584 93 l 703 36 q 456 -14 590 -14 q 189 87 289 -14 q 90 366 90 188 q 182 652 90 547 q 428 758 274 758 q 658 666 572 758 q 744 423 744 575 l 744 346 m 220 449 l 616 449 q 428 655 616 655 q 220 449 238 655 m 707 -196 l 707 -272 q 601 -288 657 -288 q 477 -250 520 -288 q 435 -150 435 -213 q 559 21 435 -52 l 651 21 q 532 -141 532 -64 q 621 -206 532 -206 q 707 -196 667 -206 "},"į":{"x_min":133.6875,"x_max":729.171875,"ha":834,"o":"m 429 1051 q 501 973 501 1051 q 479 915 501 934 q 429 896 458 896 q 356 973 356 896 q 429 1051 356 1051 m 367 648 l 184 662 l 184 745 l 490 745 l 490 96 l 729 83 l 729 0 l 133 0 l 133 83 l 367 96 l 367 648 m 570 -217 l 570 -293 q 464 -309 520 -309 q 340 -271 383 -309 q 298 -171 298 -234 q 422 0 298 -73 l 514 0 q 395 -162 395 -85 q 484 -227 395 -227 q 570 -217 530 -227 "},"Τ":{"x_min":69,"x_max":762,"ha":834,"o":"m 479 0 l 353 0 l 353 880 l 69 880 l 69 992 l 762 992 l 762 880 l 479 880 l 479 0 "},"≈":{"x_min":103,"x_max":730,"ha":834,"o":"m 103 533 l 103 643 q 270 718 169 718 q 439 674 337 718 q 575 637 525 637 q 730 719 649 637 l 730 609 q 561 536 664 536 q 393 578 493 536 q 257 616 306 616 q 103 533 181 616 m 103 256 l 103 366 q 270 440 170 440 q 439 397 338 440 q 575 359 527 359 q 730 441 649 359 l 730 331 q 561 258 662 258 q 393 300 493 258 q 257 338 304 338 q 103 256 183 338 "},"ΐ":{"x_min":164,"x_max":690,"ha":834,"o":"m 413 745 l 413 220 q 544 88 413 88 q 690 101 621 88 l 690 7 q 536 -14 626 -14 q 290 219 290 -14 l 290 745 l 413 745 m 322 959 q 375 1164 351 1054 l 524 1164 l 524 1150 q 377 942 460 1039 l 322 942 l 322 959 m 228 1015 q 294 945 294 1015 q 275 894 294 912 q 228 876 256 876 q 164 945 164 876 q 228 1015 164 1015 m 525 1015 q 591 945 591 1015 q 525 876 591 876 q 460 945 460 876 q 525 1015 460 1015 "},"ĸ":{"x_min":146,"x_max":789,"ha":834,"o":"m 258 344 l 351 457 l 625 745 l 770 745 l 434 398 l 789 0 l 644 0 l 354 318 l 266 262 l 266 0 l 146 0 l 146 745 l 266 745 l 266 547 l 255 344 l 258 344 "},"g":{"x_min":70,"x_max":763.84375,"ha":834,"o":"m 763 745 l 763 668 l 630 650 q 675 506 675 592 q 602 333 675 397 q 401 269 530 269 q 343 273 364 269 q 275 182 275 234 q 384 125 275 125 l 511 125 q 691 72 629 125 q 754 -77 754 20 q 371 -334 754 -334 q 146 -278 223 -334 q 70 -123 70 -223 q 232 61 70 22 q 167 165 167 93 q 257 293 167 240 q 162 376 197 318 q 128 502 128 434 q 200 691 128 625 q 405 758 272 758 q 507 745 464 758 l 763 745 m 402 353 q 554 508 554 353 q 401 669 554 669 q 248 506 248 669 q 402 353 248 353 m 469 17 l 342 17 q 186 -118 186 17 q 370 -237 186 -237 q 637 -84 637 -237 q 603 -3 637 -24 q 469 17 569 17 "},"ǿ":{"x_min":78,"x_max":755,"ha":834,"o":"m 255 21 l 204 -58 l 115 -1 l 172 87 q 78 373 78 194 q 168 655 78 553 q 418 758 258 758 q 578 719 505 758 l 630 800 l 719 743 l 661 654 q 755 373 755 548 q 663 87 755 189 q 414 -14 572 -14 q 255 21 326 -14 m 241 186 l 517 631 q 411 655 472 655 q 253 585 302 655 q 205 373 205 515 q 241 186 205 251 m 592 553 l 316 110 q 421 88 358 88 q 579 159 531 88 q 627 373 627 231 q 592 553 627 484 m 338 860 q 456 1064 402 950 l 605 1064 l 605 1049 q 420 842 528 932 l 338 842 l 338 860 "},"²":{"x_min":236,"x_max":596,"ha":834,"o":"m 596 456 l 236 456 l 236 525 l 360 660 q 454 774 433 740 q 474 847 474 808 q 400 924 474 924 q 291 873 346 924 l 240 932 q 408 1002 319 1002 q 531 961 487 1002 q 576 850 576 920 q 552 759 576 805 q 441 626 528 713 l 349 534 l 596 534 l 596 456 "},"Ã":{"x_min":22,"x_max":812,"ha":834,"o":"m 681 0 l 583 307 l 250 307 l 150 0 l 22 0 l 350 996 l 482 996 l 812 0 l 681 0 m 547 419 l 457 706 q 415 860 431 791 q 384 736 401 793 l 286 419 l 547 419 m 243 1070 l 172 1070 q 315 1250 188 1250 q 424 1211 354 1250 q 516 1173 493 1173 q 588 1251 571 1173 l 660 1251 q 517 1072 641 1072 q 410 1110 478 1072 q 315 1148 342 1148 q 243 1070 260 1148 "},"Ј":{"x_min":93,"x_max":664,"ha":834,"o":"m 93 26 l 93 138 q 302 97 202 97 q 474 151 411 97 q 537 304 537 205 l 537 992 l 664 992 l 664 305 q 568 72 664 159 q 312 -14 473 -14 q 93 26 165 -14 "},"©":{"x_min":4,"x_max":830,"ha":834,"o":"m 416 1006 q 720 867 610 1006 q 830 495 830 729 q 720 123 830 261 q 416 -14 610 -14 q 113 124 222 -14 q 4 495 4 262 q 112 867 4 728 q 416 1006 221 1006 m 416 59 q 667 175 579 59 q 756 496 756 291 q 667 816 756 700 q 416 932 579 932 q 165 816 253 932 q 77 496 77 700 q 165 175 77 291 q 416 59 253 59 m 593 307 l 593 218 q 442 185 520 185 q 239 268 310 185 q 168 497 168 352 q 242 722 168 639 q 447 806 317 806 q 619 763 533 806 l 578 677 q 446 713 503 713 q 320 655 364 713 q 276 495 276 598 q 446 277 276 277 q 593 307 510 277 "},"≥":{"x_min":103,"x_max":730,"ha":834,"o":"m 103 258 l 588 490 l 103 722 l 103 831 l 730 525 l 730 455 l 103 150 l 103 258 m 103 0 l 103 101 l 730 101 l 730 0 l 103 0 "},"Ă":{"x_min":22,"x_max":812,"ha":834,"o":"m 681 0 l 583 307 l 250 307 l 150 0 l 22 0 l 350 996 l 482 996 l 812 0 l 681 0 m 547 419 l 457 706 q 415 860 431 791 q 384 736 401 793 l 286 419 l 547 419 m 619 1259 q 558 1121 612 1172 q 412 1071 504 1071 q 211 1259 222 1071 l 285 1259 q 317 1189 290 1206 q 414 1172 344 1172 q 544 1259 537 1172 l 619 1259 "},"ґ":{"x_min":197,"x_max":691,"ha":834,"o":"m 691 656 l 320 656 l 320 0 l 197 0 l 197 745 l 567 745 l 567 961 l 691 961 l 691 656 "},"ÿ":{"x_min":56,"x_max":777,"ha":834,"o":"m 56 745 l 183 745 l 361 301 q 421 104 416 162 l 425 104 q 486 302 441 180 l 648 745 l 777 745 l 454 -97 q 348 -274 409 -215 q 181 -334 288 -334 q 68 -322 123 -334 l 68 -224 q 160 -231 110 -231 q 261 -203 225 -231 q 326 -108 298 -176 l 365 -7 l 56 745 m 295 1015 q 360 945 360 1015 q 295 876 360 876 q 230 945 230 876 q 295 1015 230 1015 m 549 1015 q 615 945 615 1015 q 549 876 615 876 q 484 945 484 876 q 549 1015 484 1015 "},"Ł":{"x_min":49,"x_max":741,"ha":834,"o":"m 183 0 l 183 334 l 98 281 l 49 365 l 183 450 l 183 992 l 309 992 l 309 530 l 512 659 l 566 574 l 309 413 l 309 111 l 741 111 l 741 0 l 183 0 "}," ":{"x_min":0,"x_max":0,"ha":834},"∫":{"x_min":160.25,"x_max":656.703125,"ha":834,"o":"m 656 1042 l 656 943 q 579 962 618 962 q 462 803 462 962 l 462 -92 q 405 -272 462 -211 q 245 -334 348 -334 q 160 -321 195 -334 l 160 -221 q 238 -241 200 -241 q 361 -82 361 -241 l 361 814 q 572 1055 361 1055 q 656 1042 629 1055 "},"\\\\":{"x_min":143,"x_max":690,"ha":834,"o":"m 263 992 l 690 0 l 569 0 l 143 992 l 263 992 "},"Ì":{"x_min":152.921875,"x_max":678.5625,"ha":834,"o":"m 678 0 l 152 0 l 152 83 l 353 96 l 353 895 l 152 908 l 152 992 l 678 992 l 678 908 l 479 895 l 479 96 l 678 83 l 678 0 m 478 1071 l 395 1071 q 211 1278 283 1167 l 211 1293 l 359 1293 q 478 1089 418 1172 l 478 1071 "},"ъ":{"x_min":29,"x_max":784,"ha":834,"o":"m 402 439 l 505 439 q 784 227 784 439 q 501 0 784 0 l 279 0 l 279 642 l 29 642 l 29 745 l 402 745 l 402 439 m 402 336 l 402 102 l 499 102 q 678 219 678 102 q 636 308 678 280 q 496 336 594 336 l 402 336 "},"ς":{"x_min":117,"x_max":723,"ha":834,"o":"m 638 -272 l 525 -272 q 602 -94 602 -161 q 557 -33 602 -53 q 404 5 513 -13 q 117 349 117 53 q 501 758 117 758 q 720 717 613 758 l 678 610 q 493 650 570 650 q 244 351 244 650 q 297 179 244 224 q 480 109 349 133 q 723 -61 723 65 q 638 -272 723 -156 "},"Ē":{"x_min":147,"x_max":719,"ha":834,"o":"m 719 0 l 147 0 l 147 992 l 719 992 l 719 880 l 273 880 l 273 574 l 693 574 l 693 462 l 273 462 l 273 111 l 719 111 l 719 0 m 228 1172 l 619 1172 l 619 1071 l 228 1071 l 228 1172 "},"!":{"x_min":330,"x_max":502.265625,"ha":834,"o":"m 458 280 l 376 280 l 341 992 l 492 992 l 458 280 m 416 168 q 502 74 502 168 q 416 -20 502 -20 q 330 74 330 -20 q 416 168 330 168 "},"ç":{"x_min":117,"x_max":720,"ha":834,"o":"m 720 717 l 677 610 q 496 650 576 650 q 244 369 244 650 q 489 93 244 93 q 707 135 595 93 l 707 27 q 483 -14 616 -14 q 213 84 309 -14 q 117 367 117 183 q 215 658 117 558 q 492 758 313 758 q 720 717 612 758 m 324 -327 l 324 -254 q 377 -258 346 -258 q 479 -196 479 -258 q 363 -119 479 -146 l 425 0 l 505 0 l 467 -78 q 577 -194 577 -103 q 379 -334 577 -334 q 324 -327 356 -334 "},"Й":{"x_min":93,"x_max":742,"ha":834,"o":"m 93 992 l 209 992 l 209 449 q 204 276 209 352 l 200 174 l 204 174 l 597 992 l 742 992 l 742 0 l 625 0 l 625 538 q 637 821 625 633 l 632 821 l 237 0 l 93 0 l 93 992 m 677 1287 q 412 1071 663 1071 q 222 1121 280 1071 q 157 1287 163 1171 l 273 1287 q 307 1188 279 1217 q 417 1159 336 1159 q 560 1287 548 1159 l 677 1287 "},"Б":{"x_min":92,"x_max":770,"ha":834,"o":"m 92 0 l 92 992 l 710 992 l 710 880 l 218 880 l 218 574 l 402 574 q 770 290 770 574 q 680 74 770 149 q 421 0 591 0 l 92 0 m 218 107 l 408 107 q 636 290 636 107 q 578 421 636 380 q 387 462 521 462 l 218 462 l 218 107 "},"đ":{"x_min":93,"x_max":832.796875,"ha":834,"o":"m 608 99 l 603 99 q 384 -14 526 -14 q 170 83 248 -14 q 93 356 93 181 q 171 631 93 532 q 384 730 249 730 q 603 622 526 730 l 611 622 q 603 733 603 709 l 603 843 l 346 843 l 346 932 l 603 932 l 603 1055 l 727 1055 l 727 932 l 832 932 l 832 843 l 727 843 l 727 0 l 627 0 l 608 99 m 603 329 l 603 356 q 556 565 603 502 q 405 627 508 627 q 220 354 220 627 q 406 88 220 88 q 555 144 509 88 q 603 329 600 200 "},"ċ":{"x_min":117,"x_max":720,"ha":834,"o":"m 720 717 l 677 610 q 496 650 576 650 q 244 369 244 650 q 489 93 244 93 q 707 135 595 93 l 707 27 q 483 -14 616 -14 q 213 84 309 -14 q 117 367 117 183 q 215 658 117 558 q 492 758 313 758 q 720 717 612 758 m 480 1023 q 545 945 545 1023 q 480 868 545 868 q 415 945 415 868 q 480 1023 415 1023 "},"Ā":{"x_min":22,"x_max":812,"ha":834,"o":"m 681 0 l 583 307 l 250 307 l 150 0 l 22 0 l 350 996 l 482 996 l 812 0 l 681 0 m 547 419 l 457 706 q 415 860 431 791 q 384 736 401 793 l 286 419 l 547 419 m 221 1172 l 612 1172 l 612 1071 l 221 1071 l 221 1172 "},"Ẃ":{"x_min":1,"x_max":833,"ha":834,"o":"m 358 684 l 478 684 l 577 330 q 626 122 618 181 q 670 542 627 158 l 717 992 l 833 992 l 706 0 l 577 0 l 462 393 q 418 584 435 487 q 373 392 396 467 l 267 0 l 139 0 l 1 992 l 116 992 l 176 542 q 203 285 191 422 q 215 122 215 148 q 262 333 231 224 l 358 684 m 339 1089 q 457 1293 403 1179 l 606 1293 l 606 1278 q 421 1071 529 1161 l 339 1071 l 339 1089 "},"ø":{"x_min":78,"x_max":755,"ha":834,"o":"m 255 21 l 204 -58 l 115 -1 l 172 87 q 78 373 78 194 q 168 655 78 553 q 418 758 258 758 q 578 719 505 758 l 630 800 l 719 743 l 661 654 q 755 373 755 548 q 663 87 755 189 q 414 -14 572 -14 q 255 21 326 -14 m 241 186 l 517 631 q 411 655 472 655 q 253 585 302 655 q 205 373 205 515 q 241 186 205 251 m 592 553 l 316 110 q 421 88 358 88 q 579 159 531 88 q 627 373 627 231 q 592 553 627 484 "},"â":{"x_min":92,"x_max":696,"ha":834,"o":"m 606 0 l 580 99 l 575 99 q 468 10 523 35 q 327 -14 413 -14 q 154 44 217 -14 q 92 207 92 102 q 436 442 92 431 l 573 447 l 573 494 q 409 655 573 655 q 187 599 309 655 l 144 692 q 404 758 277 758 q 627 699 558 758 q 696 509 696 640 l 696 0 l 606 0 m 572 362 l 462 357 q 274 315 330 352 q 219 204 219 279 q 354 82 219 82 q 513 138 454 82 q 572 294 572 194 l 572 362 m 648 842 l 565 842 q 422 967 508 879 q 279 842 332 875 l 198 842 l 198 860 q 238 905 214 879 q 357 1064 332 1010 l 488 1064 q 607 905 513 1010 l 648 860 l 648 842 "},"}":{"x_min":154,"x_max":681,"ha":834,"o":"m 328 214 q 486 383 328 355 l 486 391 q 328 559 328 419 l 328 783 q 290 863 328 838 q 154 890 251 889 l 154 992 q 452 793 452 987 l 452 567 q 681 439 452 439 l 681 337 q 452 208 452 337 l 452 -19 q 154 -220 452 -215 l 154 -118 q 290 -91 251 -117 q 328 -10 328 -65 l 328 214 "},"Δ":{"x_min":46,"x_max":786,"ha":834,"o":"m 786 83 l 786 0 l 46 0 l 46 89 l 351 992 l 477 992 l 786 83 m 413 852 q 353 626 378 701 l 181 111 l 646 111 l 475 622 q 413 852 440 727 "},"‰":{"x_min":3,"x_max":820,"ha":834,"o":"m 176 583 q 56 638 99 583 q 14 793 14 693 q 179 1004 14 1004 q 298 949 255 1004 q 342 793 342 894 q 176 583 342 583 m 178 664 q 226 696 214 664 q 238 794 238 728 q 224 895 238 868 q 178 922 211 922 q 131 894 144 922 q 117 794 117 865 q 130 696 117 728 q 178 664 142 664 m 505 572 l 30 378 l 3 444 l 477 640 l 505 572 m 294 0 q 174 55 216 0 q 132 210 132 110 q 297 421 132 421 q 416 366 373 421 q 460 210 460 311 q 294 0 460 0 m 296 81 q 344 113 332 81 q 356 211 356 145 q 342 312 356 285 q 296 339 329 339 q 249 311 262 339 q 235 211 235 283 q 248 113 235 145 q 296 81 260 81 m 654 0 q 534 55 576 0 q 492 210 492 110 q 657 421 492 421 q 776 366 733 421 q 820 210 820 311 q 654 0 820 0 m 656 81 q 704 113 692 81 q 716 211 716 145 q 703 311 716 284 q 656 339 691 339 q 609 311 622 339 q 595 211 595 283 q 608 113 595 145 q 656 81 620 81 "},"Ä":{"x_min":22,"x_max":812,"ha":834,"o":"m 681 0 l 583 307 l 250 307 l 150 0 l 22 0 l 350 996 l 482 996 l 812 0 l 681 0 m 547 419 l 457 706 q 415 860 431 791 q 384 736 401 793 l 286 419 l 547 419 m 289 1244 q 354 1174 354 1244 q 289 1105 354 1105 q 224 1174 224 1105 q 289 1244 224 1244 m 543 1244 q 609 1174 609 1244 q 543 1105 609 1105 q 478 1174 478 1105 q 543 1244 478 1244 "},"ř":{"x_min":179,"x_max":719,"ha":834,"o":"m 719 727 l 685 614 q 533 650 602 650 q 362 586 422 650 q 302 404 302 523 l 302 0 l 179 0 l 179 745 l 279 745 l 294 608 l 299 608 q 410 723 351 688 q 555 758 469 758 q 719 727 636 758 m 651 1045 q 610 1000 634 1026 q 491 842 515 893 l 360 842 q 241 1000 336 893 l 201 1045 l 201 1064 l 282 1064 q 425 937 338 1027 q 568 1064 508 1024 l 651 1064 l 651 1045 "},"—":{"x_min":-4,"x_max":838,"ha":834,"o":"m -4 315 l -4 429 l 838 429 l 838 315 l -4 315 "},"N":{"x_min":92,"x_max":741,"ha":834,"o":"m 741 0 l 596 0 l 201 821 l 196 821 q 208 538 208 633 l 208 0 l 92 0 l 92 992 l 236 992 l 629 174 l 633 174 q 624 449 624 380 l 624 992 l 741 992 l 741 0 "},"⁄":{"x_min":115,"x_max":717,"ha":834,"o":"m 717 992 l 222 0 l 115 0 l 609 992 l 717 992 "},"М":{"x_min":77,"x_max":757,"ha":834,"o":"m 361 0 l 173 868 l 167 868 q 180 592 180 687 l 180 0 l 77 0 l 77 992 l 244 992 l 412 183 l 416 183 l 586 992 l 757 992 l 757 0 l 653 0 l 653 601 q 663 866 653 670 l 657 866 l 466 0 l 361 0 "},"Ó":{"x_min":57,"x_max":778,"ha":834,"o":"m 417 -14 q 57 498 57 -14 q 419 1007 57 1007 q 685 874 592 1007 q 778 496 778 741 q 684 118 778 251 q 417 -14 590 -14 m 417 97 q 589 195 535 97 q 644 497 644 293 q 589 799 644 702 q 419 895 533 895 q 190 497 190 895 q 417 97 190 97 m 345 1089 q 463 1293 409 1179 l 612 1293 l 612 1278 q 427 1071 535 1161 l 345 1071 l 345 1089 "},"˜":{"x_min":172,"x_max":660,"ha":834,"o":"m 243 841 l 172 841 q 315 1021 188 1021 q 424 982 354 1021 q 516 944 493 944 q 588 1022 571 944 l 660 1022 q 517 843 641 843 q 410 881 478 843 q 315 919 342 919 q 243 841 260 919 "}," ":{"x_min":0,"x_max":0,"ha":834},"ˇ":{"x_min":192,"x_max":642,"ha":834,"o":"m 642 1045 q 601 1000 625 1026 q 482 842 506 893 l 351 842 q 232 1000 327 893 l 192 1045 l 192 1064 l 273 1064 q 416 937 329 1027 q 559 1064 499 1024 l 642 1064 l 642 1045 "},"ų":{"x_min":109,"x_max":764,"ha":834,"o":"m 625 0 l 607 99 l 600 99 q 373 -14 529 -14 q 109 258 109 -14 l 109 745 l 232 745 l 232 264 q 392 88 232 88 q 551 151 501 88 q 601 357 601 214 l 601 745 l 725 745 l 725 0 l 625 0 m 764 -217 l 764 -293 q 658 -309 714 -309 q 534 -271 577 -309 q 492 -171 492 -234 q 616 0 492 -73 l 708 0 q 589 -162 589 -85 q 678 -227 589 -227 q 764 -217 724 -227 "},"Ў":{"x_min":18,"x_max":814,"ha":834,"o":"m 814 992 l 523 289 q 431 109 471 166 q 329 18 390 51 q 183 -14 269 -14 q 63 6 113 -14 l 63 131 q 184 97 120 97 q 299 132 258 97 q 377 250 341 167 l 18 992 l 156 992 l 416 440 q 429 408 424 423 q 441 377 435 391 l 442 377 l 469 451 l 681 992 l 814 992 m 680 1287 q 415 1071 666 1071 q 225 1121 283 1071 q 160 1287 166 1171 l 276 1287 q 310 1188 282 1217 q 420 1159 339 1159 q 563 1287 551 1159 l 680 1287 "},"Ŭ":{"x_min":85,"x_max":749,"ha":834,"o":"m 749 993 l 749 349 q 663 79 749 173 q 412 -14 578 -14 q 85 352 85 -14 l 85 991 l 211 991 l 211 359 q 419 97 211 97 q 622 361 619 97 l 622 993 l 749 993 m 621 1259 q 560 1121 614 1172 q 414 1071 506 1071 q 213 1259 224 1071 l 287 1259 q 319 1189 292 1206 q 416 1172 346 1172 q 546 1259 539 1172 l 621 1259 "},"ĝ":{"x_min":70,"x_max":763.84375,"ha":834,"o":"m 763 745 l 763 668 l 630 650 q 675 506 675 592 q 602 333 675 397 q 401 269 530 269 q 343 273 364 269 q 275 182 275 234 q 384 125 275 125 l 511 125 q 691 72 629 125 q 754 -77 754 20 q 371 -334 754 -334 q 146 -278 223 -334 q 70 -123 70 -223 q 232 61 70 22 q 167 165 167 93 q 257 293 167 240 q 162 376 197 318 q 128 502 128 434 q 200 691 128 625 q 405 758 272 758 q 507 745 464 758 l 763 745 m 402 353 q 554 508 554 353 q 401 669 554 669 q 248 506 248 669 q 402 353 248 353 m 469 17 l 342 17 q 186 -118 186 17 q 370 -237 186 -237 q 637 -84 637 -237 q 603 -3 637 -24 q 469 17 569 17 m 637 842 l 554 842 q 411 967 497 879 q 268 842 321 875 l 187 842 l 187 860 q 227 905 203 879 q 346 1064 321 1010 l 477 1064 q 596 905 502 1010 l 637 860 l 637 842 "},"Ω":{"x_min":49.859375,"x_max":786.140625,"ha":834,"o":"m 367 99 l 367 0 l 49 0 l 49 111 l 230 111 q 58 559 58 270 q 153 889 58 771 q 417 1007 248 1007 q 682 889 587 1007 q 778 559 778 771 q 604 111 778 268 l 786 111 l 786 0 l 468 0 l 468 99 q 644 556 644 256 q 417 895 644 895 q 191 556 191 895 q 367 99 191 256 "},"s":{"x_min":138,"x_max":696,"ha":834,"o":"m 138 32 l 138 145 q 388 88 268 88 q 575 196 575 88 q 542 264 575 235 q 388 336 508 292 q 190 444 231 395 q 149 560 149 493 q 224 705 149 652 q 433 758 300 758 q 684 707 568 758 l 643 606 q 428 655 520 655 q 269 565 269 655 q 303 499 269 523 q 460 430 337 474 q 649 327 602 378 q 696 203 696 277 q 616 44 696 102 q 392 -14 537 -14 q 138 32 224 -14 "},"?":{"x_min":114,"x_max":719,"ha":834,"o":"m 313 280 l 313 305 q 344 437 313 386 q 452 544 375 488 q 567 649 539 610 q 595 756 595 688 q 545 858 595 819 q 406 898 495 898 q 157 836 289 898 l 114 940 q 403 1006 255 1006 q 633 939 548 1006 q 719 762 719 873 q 682 615 719 671 q 547 485 645 559 q 444 390 467 426 q 421 292 421 353 l 421 280 l 313 280 m 373 168 q 459 74 459 168 q 373 -20 459 -20 q 287 74 287 -20 q 373 168 287 168 "},"Ņ":{"x_min":92,"x_max":741,"ha":834,"o":"m 741 0 l 596 0 l 201 821 l 196 821 q 208 538 208 633 l 208 0 l 92 0 l 92 992 l 236 992 l 629 174 l 633 174 q 624 449 624 380 l 624 992 l 741 992 l 741 0 m 295 -288 q 352 -85 337 -193 l 473 -85 l 473 -98 q 440 -182 473 -113 q 362 -307 407 -251 l 295 -307 l 295 -288 "},"Ī":{"x_min":152.921875,"x_max":678.5625,"ha":834,"o":"m 678 0 l 152 0 l 152 83 l 353 96 l 353 895 l 152 908 l 152 992 l 678 992 l 678 908 l 479 895 l 479 96 l 678 83 l 678 0 m 222 1172 l 613 1172 l 613 1071 l 222 1071 l 222 1172 "},"Μ":{"x_min":77,"x_max":757,"ha":834,"o":"m 361 0 l 173 868 l 167 868 q 180 592 180 687 l 180 0 l 77 0 l 77 992 l 244 992 l 412 183 l 416 183 l 586 992 l 757 992 l 757 0 l 653 0 l 653 601 q 663 866 653 670 l 657 866 l 466 0 l 361 0 "},"•":{"x_min":258,"x_max":577,"ha":834,"o":"m 417 685 q 577 507 577 685 q 533 374 577 420 q 417 329 490 329 q 299 374 341 329 q 258 507 258 419 q 417 685 258 685 "},"н":{"x_min":109,"x_max":725,"ha":834,"o":"m 232 745 l 232 436 l 601 436 l 601 745 l 725 745 l 725 0 l 601 0 l 601 333 l 232 333 l 232 0 l 109 0 l 109 745 l 232 745 "},"(":{"x_min":200,"x_max":633,"ha":834,"o":"m 502 992 l 633 992 q 327 386 327 736 q 631 -220 327 32 l 502 -220 q 200 384 200 19 q 502 992 200 745 "},"◊":{"x_min":85,"x_max":749,"ha":834,"o":"m 749 499 l 441 0 l 390 0 l 85 498 l 390 1000 l 441 1000 l 749 499 m 624 499 l 416 846 l 209 499 l 416 151 l 624 499 "},"α":{"x_min":82,"x_max":799.671875,"ha":834,"o":"m 585 644 l 593 644 q 639 745 613 714 l 736 745 q 702 446 702 632 l 702 162 q 758 87 702 87 q 799 93 778 87 l 799 3 q 721 -14 764 -14 q 586 99 613 -14 l 578 99 q 365 -14 505 -14 q 157 86 233 -14 q 82 370 82 187 q 160 656 82 555 q 378 758 238 758 q 585 644 520 758 m 578 360 l 578 370 q 533 590 578 524 q 387 655 487 655 q 209 369 209 655 q 388 88 209 88 q 532 150 489 88 q 578 360 575 213 "},"Ħ":{"x_min":0.4375,"x_max":833.5625,"ha":834,"o":"m 92 827 l 92 992 l 218 992 l 218 827 l 615 827 l 615 992 l 742 992 l 742 827 l 833 827 l 833 719 l 742 719 l 742 0 l 615 0 l 615 462 l 218 462 l 218 0 l 92 0 l 92 719 l 0 719 l 0 827 l 92 827 m 615 574 l 615 719 l 218 719 l 218 574 l 615 574 "},"м":{"x_min":78,"x_max":756,"ha":834,"o":"m 756 0 l 650 0 l 650 608 q 628 522 644 590 q 604 439 613 464 l 462 0 l 371 0 l 229 439 q 183 608 223 456 l 183 0 l 78 0 l 78 745 l 224 745 l 367 299 q 416 118 384 247 q 451 247 419 126 q 465 297 458 274 l 612 745 l 756 745 l 756 0 "},"з":{"x_min":136.296875,"x_max":700,"ha":834,"o":"m 342 439 q 506 465 457 439 q 555 551 555 492 q 386 655 555 655 q 178 606 296 655 l 136 706 q 387 758 244 758 q 601 707 526 758 q 676 562 676 657 q 545 398 676 436 l 545 390 q 700 205 700 346 q 618 44 700 102 q 384 -14 536 -14 q 139 32 225 -14 l 139 145 q 387 88 261 88 q 579 210 579 88 q 367 336 579 336 l 266 336 l 266 439 l 342 439 "},"Ґ":{"x_min":158,"x_max":711,"ha":834,"o":"m 594 992 l 594 1196 l 711 1196 l 711 880 l 284 880 l 284 0 l 158 0 l 158 992 l 594 992 "},"Û":{"x_min":85,"x_max":749,"ha":834,"o":"m 749 993 l 749 349 q 663 79 749 173 q 412 -14 578 -14 q 85 352 85 -14 l 85 991 l 211 991 l 211 359 q 419 97 211 97 q 622 361 619 97 l 622 993 l 749 993 m 642 1071 l 559 1071 q 416 1196 502 1108 q 273 1071 326 1104 l 192 1071 l 192 1089 q 232 1134 208 1108 q 351 1293 326 1239 l 482 1293 q 601 1134 507 1239 l 642 1089 l 642 1071 "},"і":{"x_min":133.6875,"x_max":729.171875,"ha":834,"o":"m 429 1051 q 501 973 501 1051 q 479 915 501 934 q 429 896 458 896 q 356 973 356 896 q 429 1051 356 1051 m 367 648 l 184 662 l 184 745 l 490 745 l 490 96 l 729 83 l 729 0 l 133 0 l 133 83 l 367 96 l 367 648 "},"V":{"x_min":22,"x_max":812,"ha":834,"o":"m 677 992 l 812 992 l 479 0 l 353 0 l 22 992 l 154 992 l 355 363 q 415 136 383 276 q 478 367 436 234 l 677 992 "},"Ŗ":{"x_min":126,"x_max":794.25,"ha":834,"o":"m 252 409 l 252 0 l 126 0 l 126 992 l 368 992 q 721 710 721 992 q 524 443 721 515 l 794 0 l 645 0 l 407 409 l 252 409 m 252 517 l 362 517 q 532 561 478 517 q 587 704 587 606 q 533 842 587 800 q 359 884 479 884 l 252 884 l 252 517 m 326 -288 q 383 -85 368 -193 l 504 -85 l 504 -98 q 471 -182 504 -113 q 393 -307 438 -251 l 326 -307 l 326 -288 "},"@":{"x_min":21,"x_max":813,"ha":834,"o":"m 537 272 l 535 272 q 380 150 485 150 q 253 220 300 150 q 206 411 206 291 q 271 637 206 551 q 444 723 337 723 q 618 691 537 723 l 603 409 q 602 362 602 383 l 602 357 q 650 238 602 238 q 718 497 718 238 q 642 792 718 685 q 440 899 567 899 q 201 769 287 899 q 115 412 115 639 q 203 85 115 200 q 453 -30 291 -30 q 687 22 575 -30 l 687 -67 q 449 -123 580 -123 q 134 17 247 -123 q 21 408 21 157 q 134 834 21 677 q 443 992 247 992 q 712 859 611 992 q 813 496 813 726 q 768 244 813 339 q 646 150 724 150 q 537 272 557 150 m 503 620 q 435 634 468 634 q 345 571 377 634 q 314 408 314 508 q 398 238 314 238 q 493 449 484 238 l 503 620 "},"ʼ":{"x_min":303,"x_max":530,"ha":834,"o":"m 520 992 l 530 977 q 410 652 492 832 l 303 652 q 369 992 345 832 l 520 992 "},"℅":{"x_min":5,"x_max":830,"ha":834,"o":"m 360 973 l 339 901 q 240 917 285 917 q 108 764 108 917 q 237 615 108 615 q 354 631 305 615 l 354 559 q 230 534 303 534 q 64 593 124 534 q 5 763 5 652 q 66 939 5 879 q 237 999 127 999 q 360 973 304 999 m 707 992 l 212 0 l 106 0 l 600 992 l 707 992 m 622 -5 q 475 57 533 -5 q 418 227 418 120 q 474 397 418 336 q 625 459 530 459 q 772 395 714 459 q 830 227 830 332 q 774 57 830 119 q 622 -5 718 -5 m 624 76 q 726 227 726 76 q 624 377 726 377 q 521 227 521 377 q 624 76 521 76 "},"i":{"x_min":133.6875,"x_max":729.171875,"ha":834,"o":"m 429 1051 q 501 973 501 1051 q 479 915 501 934 q 429 896 458 896 q 356 973 356 896 q 429 1051 356 1051 m 367 648 l 184 662 l 184 745 l 490 745 l 490 96 l 729 83 l 729 0 l 133 0 l 133 83 l 367 96 l 367 648 "},"ќ":{"x_min":146,"x_max":789,"ha":834,"o":"m 258 344 l 351 457 l 625 745 l 770 745 l 434 398 l 789 0 l 644 0 l 354 318 l 266 262 l 266 0 l 146 0 l 146 745 l 266 745 l 266 547 l 255 344 l 258 344 m 344 860 q 462 1064 408 950 l 611 1064 l 611 1049 q 426 842 534 932 l 344 842 l 344 860 "},"≤":{"x_min":103,"x_max":730,"ha":834,"o":"m 730 150 l 103 455 l 103 525 l 730 831 l 730 722 l 244 490 l 730 258 l 730 150 m 103 0 l 103 101 l 730 101 l 730 0 l 103 0 "},"ё":{"x_min":90,"x_max":744,"ha":834,"o":"m 744 346 l 217 346 q 451 93 222 93 q 703 145 584 93 l 703 36 q 456 -14 590 -14 q 189 87 289 -14 q 90 366 90 188 q 182 652 90 547 q 428 758 274 758 q 658 666 572 758 q 744 423 744 575 l 744 346 m 220 449 l 616 449 q 428 655 616 655 q 220 449 238 655 m 301 1015 q 366 945 366 1015 q 301 876 366 876 q 236 945 236 876 q 301 1015 236 1015 m 555 1015 q 621 945 621 1015 q 555 876 621 876 q 490 945 490 876 q 555 1015 490 1015 "},"υ":{"x_min":109,"x_max":735,"ha":834,"o":"m 109 745 l 232 745 l 232 345 q 418 88 232 88 q 565 167 520 88 q 611 412 611 245 q 568 745 611 573 l 691 745 q 735 406 735 578 q 657 88 735 191 q 414 -14 579 -14 q 109 337 109 -14 l 109 745 "},"ĕ":{"x_min":90,"x_max":744,"ha":834,"o":"m 744 346 l 217 346 q 451 93 222 93 q 703 145 584 93 l 703 36 q 456 -14 590 -14 q 189 87 289 -14 q 90 366 90 188 q 182 652 90 547 q 428 758 274 758 q 658 666 572 758 q 744 423 744 575 l 744 346 m 220 449 l 616 449 q 428 655 616 655 q 220 449 238 655 m 631 1030 q 570 892 624 943 q 424 842 516 842 q 223 1030 234 842 l 297 1030 q 329 960 302 977 q 426 943 356 943 q 556 1030 549 943 l 631 1030 "},"ﬃ":{"x_min":45.1875,"x_max":723.234375,"ha":834,"o":"m 723 0 l 612 0 l 612 660 l 474 660 l 474 0 l 364 0 l 364 660 l 224 660 l 224 0 l 113 0 l 113 660 l 45 660 l 45 703 l 113 745 l 113 800 q 126 920 113 872 q 166 996 140 968 q 230 1036 192 1025 q 317 1048 268 1048 q 380 1041 350 1048 q 433 1025 410 1033 q 493 1053 458 1044 q 570 1063 528 1063 q 636 1055 605 1063 q 692 1037 667 1047 l 664 947 q 621 960 645 954 q 573 966 598 966 q 529 958 547 966 q 498 933 510 951 q 480 887 486 916 q 474 814 474 857 l 474 745 l 723 745 l 723 0 m 224 745 l 364 745 l 364 813 q 380 943 364 890 q 351 949 366 947 q 320 952 336 952 q 278 945 296 952 q 248 920 260 937 q 230 873 236 902 q 224 801 224 844 l 224 745 "},"ż":{"x_min":123,"x_max":709,"ha":834,"o":"m 709 0 l 123 0 l 123 88 l 572 648 l 145 648 l 145 745 l 697 745 l 697 641 l 256 96 l 709 96 l 709 0 m 434 1023 q 499 945 499 1023 q 434 868 499 868 q 369 945 369 868 q 434 1023 369 1023 "},"Э":{"x_min":46.15625,"x_max":747,"ha":834,"o":"m 98 841 l 46 947 q 306 1006 155 1006 q 629 874 512 1006 q 747 513 747 742 q 630 123 747 260 q 300 -14 514 -14 q 57 26 156 -14 l 57 135 q 280 97 191 97 q 613 462 602 97 l 185 462 l 185 574 l 610 574 q 517 809 597 724 q 306 894 436 894 q 98 841 203 894 "},"ő":{"x_min":78,"x_max":755,"ha":834,"o":"m 414 -14 q 172 91 267 -14 q 78 373 78 196 q 170 654 78 551 q 418 758 262 758 q 660 652 566 758 q 755 373 755 547 q 661 89 755 193 q 414 -14 568 -14 m 416 88 q 627 373 627 88 q 415 655 627 655 q 205 373 205 655 q 416 88 205 88 m 223 860 q 326 1064 278 950 l 475 1064 l 475 1049 q 290 842 399 932 l 223 842 l 223 860 m 468 860 q 572 1064 520 940 l 721 1064 l 721 1049 q 536 842 645 932 l 468 842 l 468 860 "},"Ŏ":{"x_min":57,"x_max":778,"ha":834,"o":"m 417 -14 q 57 498 57 -14 q 419 1007 57 1007 q 685 874 592 1007 q 778 496 778 741 q 684 118 778 251 q 417 -14 590 -14 m 417 97 q 589 195 535 97 q 644 497 644 293 q 589 799 644 702 q 419 895 533 895 q 190 497 190 895 q 417 97 190 97 m 620 1259 q 559 1121 613 1172 q 413 1071 505 1071 q 212 1259 223 1071 l 286 1259 q 318 1189 291 1206 q 415 1172 345 1172 q 545 1259 538 1172 l 620 1259 "},"ю":{"x_min":83,"x_max":791,"ha":834,"o":"m 294 333 l 188 333 l 188 0 l 83 0 l 83 745 l 188 745 l 188 436 l 296 436 q 545 758 319 758 q 726 657 661 758 q 791 373 791 557 q 541 -14 791 -14 q 294 333 313 -14 m 544 88 q 651 154 618 88 q 685 373 685 220 q 652 588 685 521 q 543 655 619 655 q 435 590 468 655 q 401 373 401 525 q 435 155 401 223 q 544 88 468 88 "},"İ":{"x_min":152.921875,"x_max":678.5625,"ha":834,"o":"m 678 0 l 152 0 l 152 83 l 353 96 l 353 895 l 152 908 l 152 992 l 678 992 l 678 908 l 479 895 l 479 96 l 678 83 l 678 0 m 423 1252 q 488 1174 488 1252 q 423 1097 488 1097 q 358 1174 358 1097 q 423 1252 358 1252 "},"Ě":{"x_min":147,"x_max":719,"ha":834,"o":"m 719 0 l 147 0 l 147 992 l 719 992 l 719 880 l 273 880 l 273 574 l 693 574 l 693 462 l 273 462 l 273 111 l 719 111 l 719 0 m 666 1274 q 625 1229 649 1255 q 506 1071 530 1122 l 375 1071 q 256 1229 351 1122 l 216 1274 l 216 1293 l 297 1293 q 440 1166 353 1256 q 583 1293 523 1253 l 666 1293 l 666 1274 "},"‹":{"x_min":272,"x_max":561,"ha":834,"o":"m 272 374 l 482 655 l 561 602 l 399 366 l 561 130 l 482 78 l 272 356 l 272 374 "},"ķ":{"x_min":146,"x_max":789,"ha":834,"o":"m 261 375 l 352 478 l 619 745 l 770 745 l 435 422 l 789 0 l 644 0 l 356 341 l 269 286 l 269 0 l 146 0 l 146 1055 l 269 1055 l 269 571 l 258 375 l 261 375 m 329 -288 q 386 -85 371 -193 l 507 -85 l 507 -98 q 474 -182 507 -113 q 396 -307 441 -251 l 329 -307 l 329 -288 "},"ì":{"x_min":133.6875,"x_max":729.171875,"ha":834,"o":"m 367 648 l 184 662 l 184 745 l 490 745 l 490 96 l 729 83 l 729 0 l 133 0 l 133 83 l 367 96 l 367 648 m 493 842 l 410 842 q 226 1049 298 938 l 226 1064 l 374 1064 q 493 860 433 943 l 493 842 "},"±":{"x_min":103.53125,"x_max":730.203125,"ha":834,"o":"m 366 439 l 103 439 l 103 541 l 366 541 l 366 804 l 467 804 l 467 541 l 730 541 l 730 439 l 467 439 l 467 178 l 366 178 l 366 439 m 103 0 l 103 101 l 730 101 l 730 0 l 103 0 "},"|":{"x_min":366,"x_max":467.734375,"ha":834,"o":"m 366 1055 l 467 1055 l 467 -334 l 366 -334 l 366 1055 "},"§":{"x_min":165.140625,"x_max":669,"ha":834,"o":"m 285 724 q 176 884 176 778 q 246 1014 176 965 q 435 1063 317 1063 q 656 1014 545 1063 l 618 919 q 432 966 513 966 q 296 886 296 966 q 330 823 296 850 q 462 756 363 797 q 619 661 569 714 q 669 532 669 609 q 570 349 669 409 q 669 196 669 295 q 593 47 669 102 q 384 -7 518 -7 q 165 37 246 -7 l 165 144 q 384 89 281 89 q 548 185 548 89 q 519 251 548 224 q 386 320 489 278 q 214 428 252 377 q 176 549 176 478 q 285 724 176 670 m 484 389 q 563 514 563 440 q 513 612 563 575 q 371 682 462 650 q 281 564 281 650 q 320 478 281 514 q 460 399 358 442 l 484 389 "},"џ":{"x_min":109,"x_max":725,"ha":834,"o":"m 232 102 l 601 102 l 601 745 l 725 745 l 725 0 l 484 0 l 484 -258 l 361 -258 l 361 0 l 109 0 l 109 745 l 232 745 l 232 102 "},"љ":{"x_min":0,"x_max":801,"ha":834,"o":"m 498 437 l 531 437 q 801 226 801 437 q 516 0 801 0 l 375 0 l 375 642 l 248 642 q 207 191 225 319 q 159 26 190 62 q 62 -10 127 -10 q 0 -1 20 -10 l 0 86 q 33 78 14 78 q 77 107 61 78 q 109 266 94 136 q 149 745 125 397 l 498 745 l 498 437 m 498 334 l 498 102 l 533 102 q 695 218 695 102 q 657 306 695 279 q 530 334 620 334 l 498 334 "},"q":{"x_min":93,"x_max":727,"ha":834,"o":"m 603 644 l 608 644 l 627 745 l 727 745 l 727 -334 l 603 -334 l 603 -16 q 611 99 603 11 l 603 99 q 384 -14 526 -14 q 170 87 248 -14 q 93 370 93 188 q 171 655 93 553 q 384 758 249 758 q 603 644 525 758 m 603 342 l 603 370 q 556 590 603 524 q 405 655 508 655 q 220 369 220 655 q 406 88 220 88 q 555 148 510 88 q 603 342 600 208 "},"˳":{"x_min":262,"x_max":569,"ha":834,"o":"m 569 -229 q 557 -291 569 -264 q 524 -338 545 -319 q 474 -367 503 -357 q 413 -377 446 -377 q 351 -367 379 -377 q 303 -338 323 -357 q 272 -292 283 -319 q 262 -231 262 -265 q 272 -169 262 -196 q 303 -123 283 -142 q 351 -94 323 -104 q 413 -85 379 -85 q 474 -94 445 -85 q 523 -123 502 -104 q 556 -168 544 -142 q 569 -229 569 -195 m 494 -231 q 472 -174 494 -194 q 415 -154 450 -154 q 358 -174 380 -154 q 336 -231 336 -194 q 356 -287 336 -267 q 415 -307 376 -307 q 472 -287 450 -307 q 494 -231 494 -267 "},"ή":{"x_min":109,"x_max":725,"ha":834,"o":"m 601 -334 l 601 479 q 440 655 601 655 q 232 385 232 655 l 232 0 l 109 0 l 109 745 l 208 745 l 227 644 l 233 644 q 461 758 302 758 q 725 486 725 758 l 725 -334 l 601 -334 m 380 860 l 402 932 q 431 1064 424 1009 l 562 1064 l 562 1049 q 528 968 562 1038 q 453 842 495 898 l 380 842 l 380 860 "},"Ж":{"x_min":-0.25,"x_max":834.25,"ha":834,"o":"m 253 511 l 7 992 l 128 992 l 366 511 l 366 992 l 492 992 l 492 511 l 703 992 l 824 992 l 603 511 l 834 0 l 708 0 l 492 502 l 492 0 l 366 0 l 366 502 l 123 0 l 0 0 l 253 511 "},"®":{"x_min":4,"x_max":830,"ha":834,"o":"m 416 1006 q 720 867 610 1006 q 830 495 830 729 q 720 123 830 261 q 416 -14 610 -14 q 113 124 222 -14 q 4 495 4 262 q 112 867 4 728 q 416 1006 221 1006 m 416 59 q 667 175 579 59 q 756 496 756 291 q 667 816 756 700 q 416 932 579 932 q 165 816 253 932 q 77 496 77 700 q 165 175 77 291 q 416 59 253 59 m 508 461 l 668 194 l 548 194 l 407 432 l 344 432 l 344 194 l 236 194 l 236 799 l 395 799 q 616 619 616 799 q 508 461 616 508 m 344 524 l 393 524 q 507 618 507 524 q 479 687 507 667 q 390 706 450 706 l 344 706 l 344 524 "},"Н":{"x_min":92,"x_max":742,"ha":834,"o":"m 742 0 l 615 0 l 615 462 l 218 462 l 218 0 l 92 0 l 92 992 l 218 992 l 218 574 l 615 574 l 615 992 l 742 992 l 742 0 "},"Ε":{"x_min":147,"x_max":719,"ha":834,"o":"m 719 0 l 147 0 l 147 992 l 719 992 l 719 880 l 273 880 l 273 574 l 693 574 l 693 462 l 273 462 l 273 111 l 719 111 l 719 0 "},"₧":{"x_min":56,"x_max":808,"ha":834,"o":"m 182 388 l 182 0 l 56 0 l 56 992 l 199 992 q 515 702 515 992 q 438 470 515 553 q 209 388 361 388 l 182 388 m 182 485 l 207 485 q 389 690 389 485 q 222 884 389 884 l 182 884 l 182 485 m 808 92 l 808 7 q 699 -14 766 -14 q 554 172 554 -14 l 554 407 l 476 407 l 476 466 l 554 501 l 594 647 l 648 647 l 648 504 l 790 504 l 790 407 l 648 407 l 648 181 q 724 82 648 82 q 808 92 766 82 "},"л":{"x_min":21,"x_max":706,"ha":834,"o":"m 706 0 l 582 0 l 582 642 l 351 642 q 266 148 326 306 q 83 -10 205 -10 q 21 -1 41 -10 l 21 86 q 54 78 35 78 q 175 241 129 78 q 246 745 221 403 l 706 745 l 706 0 "},"σ":{"x_min":87,"x_max":796.359375,"ha":834,"o":"m 796 745 l 796 642 l 615 642 q 736 342 736 509 q 648 84 736 182 q 409 -14 561 -14 q 173 83 259 -14 q 87 355 87 180 q 463 745 87 745 l 796 745 m 503 642 l 463 642 q 271 576 328 642 q 214 356 214 509 q 266 159 214 230 q 414 88 318 88 q 558 153 509 88 q 608 337 608 218 q 503 642 608 520 "},"θ":{"x_min":100,"x_max":734,"ha":834,"o":"m 415 -14 q 180 115 260 -14 q 100 494 100 245 q 177 875 100 751 q 415 1000 254 1000 q 653 870 572 1000 q 734 494 734 741 q 415 -14 734 -14 m 223 547 l 606 547 q 556 810 601 723 q 413 897 511 897 q 274 812 319 897 q 223 547 228 727 m 606 458 l 223 458 q 272 177 227 267 q 413 88 317 88 q 556 176 510 88 q 606 458 602 264 "}," ":{"x_min":0,"x_max":0,"ha":834},"∑":{"x_min":50,"x_max":793,"ha":834,"o":"m 50 -334 l 50 -256 l 446 364 l 60 914 l 60 992 l 748 992 l 748 880 l 237 880 l 596 365 l 219 -222 l 793 -222 l 793 -334 l 50 -334 "},"Ώ":{"x_min":-91,"x_max":786.140625,"ha":834,"o":"m 367 99 l 367 0 l 49 0 l 49 111 l 230 111 q 58 559 58 270 q 153 889 58 771 q 417 1007 248 1007 q 682 889 587 1007 q 778 559 778 771 q 604 111 778 268 l 786 111 l 786 0 l 468 0 l 468 99 q 644 556 644 256 q 417 895 644 895 q 191 556 191 895 q 367 99 191 256 m -91 789 l -68 861 q -39 993 -46 938 l 91 993 l 91 978 q 57 897 91 967 q -17 771 24 827 l -91 771 l -91 789 "},"ẃ":{"x_min":-3,"x_max":836,"ha":834,"o":"m 551 0 l 462 404 l 416 628 l 411 628 l 367 401 l 276 0 l 148 0 l -3 745 l 106 745 l 173 376 q 212 109 196 250 l 216 109 q 262 352 237 235 l 352 745 l 483 745 l 569 352 q 614 109 598 220 l 619 109 q 659 376 640 274 l 728 745 l 836 745 l 683 0 l 551 0 m 354 860 q 472 1064 418 950 l 621 1064 l 621 1049 q 436 842 544 932 l 354 842 l 354 860 "},"+":{"x_min":103.53125,"x_max":730.203125,"ha":834,"o":"m 366 439 l 103 439 l 103 541 l 366 541 l 366 804 l 467 804 l 467 541 l 730 541 l 730 439 l 467 439 l 467 178 l 366 178 l 366 439 "},"Ë":{"x_min":147,"x_max":719,"ha":834,"o":"m 719 0 l 147 0 l 147 992 l 719 992 l 719 880 l 273 880 l 273 574 l 693 574 l 693 462 l 273 462 l 273 111 l 719 111 l 719 0 m 306 1244 q 371 1174 371 1244 q 306 1105 371 1105 q 241 1174 241 1105 q 306 1244 241 1244 m 560 1244 q 626 1174 626 1244 q 560 1105 626 1105 q 495 1174 495 1105 q 560 1244 495 1244 "},"Š":{"x_min":96,"x_max":738,"ha":834,"o":"m 96 32 l 96 152 q 375 93 238 93 q 611 258 611 93 q 564 366 611 328 q 371 456 516 404 q 170 575 231 506 q 109 754 109 644 q 196 939 109 872 q 435 1006 283 1006 q 718 953 591 1006 l 674 841 q 432 894 544 894 q 235 752 235 894 q 279 641 235 683 q 461 551 323 599 q 682 428 626 491 q 738 264 738 364 q 644 60 738 134 q 376 -14 550 -14 q 96 32 197 -14 m 663 1274 q 622 1229 646 1255 q 503 1071 527 1122 l 372 1071 q 253 1229 348 1122 l 213 1274 l 213 1293 l 294 1293 q 437 1166 350 1256 q 580 1293 520 1253 l 663 1293 l 663 1274 "}," ":{"x_min":0,"x_max":0,"ha":834},"ð":{"x_min":92,"x_max":742,"ha":834,"o":"m 603 575 l 609 578 q 443 845 569 733 l 270 742 l 221 819 l 368 907 q 251 981 297 955 l 298 1065 q 465 964 395 1017 l 618 1058 l 669 981 l 537 902 q 742 388 742 705 q 654 93 742 200 q 415 -14 567 -14 q 181 76 270 -14 q 92 323 92 167 q 173 569 92 481 q 400 658 255 658 q 603 575 543 658 m 415 555 q 219 317 219 555 q 416 88 219 88 q 568 155 522 88 q 614 355 614 222 q 561 498 614 442 q 415 555 508 555 "},"щ":{"x_min":74,"x_max":820,"ha":834,"o":"m 459 102 l 634 102 l 634 745 l 740 745 l 740 102 l 820 102 l 820 -258 l 714 -258 l 714 0 l 74 0 l 74 745 l 179 745 l 179 102 l 354 102 l 354 745 l 459 745 l 459 102 "},"℮":{"x_min":56,"x_max":776,"ha":834,"o":"m 776 359 l 214 359 l 214 117 q 415 33 297 33 q 684 193 588 33 l 732 165 q 592 17 666 59 q 415 -24 518 -24 q 154 85 252 -24 q 56 359 56 195 q 160 639 56 536 q 415 743 264 743 q 674 637 572 743 q 776 362 776 532 l 776 359 m 618 417 l 618 604 q 414 685 536 685 q 214 606 298 685 l 214 417 l 618 417 "},"Φ":{"x_min":18,"x_max":817,"ha":834,"o":"m 361 1006 l 487 1006 l 487 884 l 517 884 q 736 779 656 884 q 817 514 817 674 q 734 246 817 354 q 503 139 652 139 l 487 139 l 487 -14 l 361 -14 l 361 139 l 344 139 q 103 246 188 139 q 18 514 18 354 q 101 778 18 673 q 329 884 184 884 l 361 884 l 361 1006 m 487 246 l 491 246 q 638 319 585 246 q 690 517 690 391 q 642 705 690 634 q 507 776 594 776 l 487 776 l 487 246 m 361 776 l 340 776 q 195 705 247 776 q 144 517 144 634 q 200 319 144 391 q 357 246 256 246 l 361 246 l 361 776 "},"ş":{"x_min":138,"x_max":696,"ha":834,"o":"m 138 32 l 138 145 q 388 88 268 88 q 575 196 575 88 q 542 264 575 235 q 388 336 508 292 q 190 444 231 395 q 149 560 149 493 q 224 705 149 652 q 433 758 300 758 q 684 707 568 758 l 643 606 q 428 655 520 655 q 269 565 269 655 q 303 499 269 523 q 460 430 337 474 q 649 327 602 378 q 696 203 696 277 q 616 44 696 102 q 392 -14 537 -14 q 138 32 224 -14 m 285 -327 l 285 -254 q 338 -258 307 -258 q 440 -196 440 -258 q 324 -119 440 -146 l 386 0 l 466 0 l 428 -78 q 538 -194 538 -103 q 340 -334 538 -334 q 285 -327 317 -334 "}," ":{"x_min":0,"x_max":0,"ha":834},"ı":{"x_min":133.6875,"x_max":729.171875,"ha":834,"o":"m 367 648 l 184 662 l 184 745 l 490 745 l 490 96 l 729 83 l 729 0 l 133 0 l 133 83 l 367 96 l 367 648 "},"ä":{"x_min":92,"x_max":696,"ha":834,"o":"m 606 0 l 580 99 l 575 99 q 468 10 523 35 q 327 -14 413 -14 q 154 44 217 -14 q 92 207 92 102 q 436 442 92 431 l 573 447 l 573 494 q 409 655 573 655 q 187 599 309 655 l 144 692 q 404 758 277 758 q 627 699 558 758 q 696 509 696 640 l 696 0 l 606 0 m 572 362 l 462 357 q 274 315 330 352 q 219 204 219 279 q 354 82 219 82 q 513 138 454 82 q 572 294 572 194 l 572 362 m 297 1015 q 362 945 362 1015 q 297 876 362 876 q 232 945 232 876 q 297 1015 232 1015 m 551 1015 q 617 945 617 1015 q 551 876 617 876 q 486 945 486 876 q 551 1015 486 1015 "},"¹":{"x_min":249,"x_max":491.734375,"ha":834,"o":"m 397 990 l 491 990 l 491 456 l 390 456 l 390 771 q 396 906 390 817 q 345 862 368 876 l 298 828 l 249 887 l 397 990 "},"W":{"x_min":1,"x_max":833,"ha":834,"o":"m 358 684 l 478 684 l 577 330 q 626 122 618 181 q 670 542 627 158 l 717 992 l 833 992 l 706 0 l 577 0 l 462 393 q 418 584 435 487 q 373 392 396 467 l 267 0 l 139 0 l 1 992 l 116 992 l 176 542 q 203 285 191 422 q 215 122 215 148 q 262 333 231 224 l 358 684 "},"λ":{"x_min":41,"x_max":803.484375,"ha":834,"o":"m 41 0 l 383 734 l 347 842 q 294 937 324 912 q 216 961 265 961 q 145 953 178 961 l 145 1052 q 231 1064 189 1064 q 376 1018 328 1064 q 472 829 424 972 l 693 163 q 762 88 718 88 q 803 93 782 88 l 803 3 q 725 -14 769 -14 q 640 13 669 -14 q 591 99 610 40 l 500 383 q 436 611 453 528 l 432 611 q 351 393 407 517 l 169 0 l 41 0 "},">":{"x_min":103,"x_max":730,"ha":834,"o":"m 103 258 l 588 490 l 103 722 l 103 831 l 730 525 l 730 455 l 103 150 l 103 258 "},"τ":{"x_min":72.328125,"x_max":733.859375,"ha":834,"o":"m 733 745 l 733 642 l 411 642 l 411 230 q 553 84 411 84 q 683 97 625 84 l 683 5 q 533 -18 625 -18 q 288 216 288 -18 l 288 642 l 72 642 l 72 691 l 163 745 l 733 745 "},"Ų":{"x_min":85,"x_max":749,"ha":834,"o":"m 749 993 l 749 349 q 663 79 749 173 q 412 -14 578 -14 q 85 352 85 -14 l 85 991 l 211 991 l 211 359 q 419 97 211 97 q 622 361 619 97 l 622 993 l 749 993 m 572 -217 l 572 -293 q 466 -309 522 -309 q 342 -271 385 -309 q 300 -171 300 -234 q 424 0 300 -73 l 516 0 q 397 -162 397 -85 q 486 -227 397 -227 q 572 -217 532 -227 "},"Ŵ":{"x_min":1,"x_max":833,"ha":834,"o":"m 358 684 l 478 684 l 577 330 q 626 122 618 181 q 670 542 627 158 l 717 992 l 833 992 l 706 0 l 577 0 l 462 393 q 418 584 435 487 q 373 392 396 467 l 267 0 l 139 0 l 1 992 l 116 992 l 176 542 q 203 285 191 422 q 215 122 215 148 q 262 333 231 224 l 358 684 m 644 1071 l 561 1071 q 418 1196 504 1108 q 275 1071 328 1104 l 194 1071 l 194 1089 q 234 1134 210 1108 q 353 1293 328 1239 l 484 1293 q 603 1134 509 1239 l 644 1089 l 644 1071 "},"‛":{"x_min":303,"x_max":530,"ha":834,"o":"m 463 992 q 530 652 490 816 l 423 652 q 303 977 339 837 l 313 992 l 463 992 "},"Ð":{"x_min":0,"x_max":778,"ha":834,"o":"m 92 0 l 92 445 l 0 445 l 0 557 l 92 557 l 92 992 l 323 992 q 658 863 538 992 q 778 505 778 735 q 653 130 778 260 q 296 0 529 0 l 92 0 m 218 884 l 218 557 l 476 557 l 476 445 l 218 445 l 218 107 l 283 107 q 644 501 644 107 q 309 884 644 884 l 218 884 "},"Λ":{"x_min":22,"x_max":811,"ha":834,"o":"m 811 0 l 676 0 l 478 625 q 415 856 435 760 q 355 629 384 720 l 154 0 l 22 0 l 352 992 l 479 992 l 811 0 "},"·":{"x_min":330,"x_max":502,"ha":834,"o":"m 416 585 q 502 490 502 585 q 416 396 502 396 q 330 490 330 396 q 416 585 330 585 "},"Х":{"x_min":36,"x_max":797,"ha":834,"o":"m 797 0 l 653 0 l 412 430 l 164 0 l 36 0 l 343 518 l 57 992 l 191 992 l 416 612 l 643 992 l 773 992 l 486 522 l 797 0 "},"Υ":{"x_min":23,"x_max":809,"ha":834,"o":"m 415 490 l 672 992 l 809 992 l 479 386 l 479 0 l 353 0 l 353 379 l 23 992 l 160 992 l 415 490 "},"r":{"x_min":179,"x_max":719,"ha":834,"o":"m 719 727 l 685 614 q 533 650 602 650 q 362 586 422 650 q 302 404 302 523 l 302 0 l 179 0 l 179 745 l 279 745 l 294 608 l 299 608 q 410 723 351 688 q 555 758 469 758 q 719 727 636 758 "},"ж":{"x_min":-1.25,"x_max":835.25,"ha":834,"o":"m 363 383 l 363 745 l 486 745 l 486 383 l 709 745 l 835 745 l 600 383 l 833 0 l 701 0 l 486 377 l 486 0 l 363 0 l 363 377 l 133 0 l 0 0 l 250 383 l -1 745 l 123 745 l 363 383 "},"Ø":{"x_min":54.296875,"x_max":784.78125,"ha":834,"o":"m 209 49 l 147 -51 l 54 0 l 136 134 q 57 498 57 259 q 419 1007 57 1007 q 629 935 545 1007 l 691 1038 l 784 985 l 700 849 q 778 496 778 722 q 684 118 778 251 q 417 -14 590 -14 q 209 49 289 -14 m 216 265 l 565 832 q 419 895 511 895 q 190 497 190 895 q 216 265 190 353 m 620 719 l 273 155 q 417 97 327 97 q 589 195 535 97 q 644 497 644 293 q 620 719 644 638 "},"Ỳ":{"x_min":23,"x_max":809,"ha":834,"o":"m 415 490 l 672 992 l 809 992 l 479 386 l 479 0 l 353 0 l 353 379 l 23 992 l 160 992 l 415 490 m 473 1071 l 390 1071 q 206 1278 278 1167 l 206 1293 l 354 1293 q 473 1089 413 1172 l 473 1071 "},"÷":{"x_min":103,"x_max":729,"ha":834,"o":"m 415 812 q 493 727 493 812 q 415 642 493 642 q 338 727 338 642 q 415 812 338 812 m 103 439 l 103 541 l 729 541 l 729 439 l 103 439 m 415 338 q 493 253 493 338 q 415 169 493 169 q 338 253 338 169 q 415 338 338 338 "},"с":{"x_min":117,"x_max":720,"ha":834,"o":"m 720 717 l 677 610 q 496 650 576 650 q 244 369 244 650 q 489 93 244 93 q 707 135 595 93 l 707 27 q 483 -14 616 -14 q 213 84 309 -14 q 117 367 117 183 q 215 658 117 558 q 492 758 313 758 q 720 717 612 758 "},"h":{"x_min":109,"x_max":725,"ha":834,"o":"m 601 0 l 601 479 q 440 655 601 655 q 232 385 232 655 l 232 0 l 109 0 l 109 1055 l 232 1055 l 232 741 l 227 644 l 233 644 q 461 758 303 758 q 725 486 725 758 l 725 0 l 601 0 "},"f":{"x_min":106,"x_max":756,"ha":834,"o":"m 708 648 l 444 648 l 444 0 l 321 0 l 321 648 l 106 648 l 106 726 l 321 749 l 321 814 q 382 1004 321 945 q 584 1063 443 1063 q 756 1039 672 1063 l 728 942 q 587 960 657 960 q 474 926 504 960 q 444 815 444 893 l 444 745 l 708 745 l 708 648 "},"“":{"x_min":158,"x_max":674,"ha":834,"o":"m 457 652 l 447 666 q 567 992 483 806 l 674 992 q 607 652 632 818 l 457 652 m 168 652 l 158 666 q 278 992 194 806 l 385 992 q 318 652 343 818 l 168 652 "},"A":{"x_min":22,"x_max":812,"ha":834,"o":"m 681 0 l 583 307 l 250 307 l 150 0 l 22 0 l 350 996 l 482 996 l 812 0 l 681 0 m 547 419 l 457 706 q 415 860 431 791 q 384 736 401 793 l 286 419 l 547 419 "},"O":{"x_min":57,"x_max":778,"ha":834,"o":"m 417 -14 q 57 498 57 -14 q 419 1007 57 1007 q 685 874 592 1007 q 778 496 778 741 q 684 118 778 251 q 417 -14 590 -14 m 417 97 q 589 195 535 97 q 644 497 644 293 q 589 799 644 702 q 419 895 533 895 q 190 497 190 895 q 417 97 190 97 "},"Đ":{"x_min":0,"x_max":778,"ha":834,"o":"m 92 0 l 92 445 l 0 445 l 0 557 l 92 557 l 92 992 l 323 992 q 658 863 538 992 q 778 505 778 735 q 653 130 778 260 q 296 0 529 0 l 92 0 m 218 884 l 218 557 l 476 557 l 476 445 l 218 445 l 218 107 l 283 107 q 644 501 644 107 q 309 884 644 884 l 218 884 "},"Ǿ":{"x_min":54.296875,"x_max":784.78125,"ha":834,"o":"m 209 49 l 147 -51 l 54 0 l 136 134 q 57 498 57 259 q 419 1007 57 1007 q 629 935 545 1007 l 691 1038 l 784 985 l 700 849 q 778 496 778 722 q 684 118 778 251 q 417 -14 590 -14 q 209 49 289 -14 m 216 265 l 565 832 q 419 895 511 895 q 190 497 190 895 q 216 265 190 353 m 620 719 l 273 155 q 417 97 327 97 q 589 195 535 97 q 644 497 644 293 q 620 719 644 638 m 322 1089 q 440 1293 386 1179 l 589 1293 l 589 1278 q 404 1071 512 1161 l 322 1071 l 322 1089 "},"⅛":{"x_min":12,"x_max":818,"ha":834,"o":"m 160 990 l 254 990 l 254 456 l 153 456 l 153 771 q 159 906 153 817 q 108 862 131 876 l 61 828 l 12 887 l 160 990 m 679 992 l 184 0 l 77 0 l 571 992 l 679 992 m 706 287 q 818 147 818 230 q 766 35 818 77 q 630 -7 714 -7 q 488 33 538 -7 q 439 143 439 73 q 532 281 439 231 q 456 412 456 335 q 504 511 456 474 q 629 549 553 549 q 752 512 704 549 q 800 412 800 475 q 706 287 800 334 m 631 321 q 698 413 698 355 q 627 480 698 480 q 557 413 557 480 q 631 321 557 357 m 616 247 q 540 142 540 203 q 627 61 540 61 q 716 142 716 61 q 625 243 716 203 l 616 247 "},"Ẁ":{"x_min":1,"x_max":833,"ha":834,"o":"m 358 684 l 478 684 l 577 330 q 626 122 618 181 q 670 542 627 158 l 717 992 l 833 992 l 706 0 l 577 0 l 462 393 q 418 584 435 487 q 373 392 396 467 l 267 0 l 139 0 l 1 992 l 116 992 l 176 542 q 203 285 191 422 q 215 122 215 148 q 262 333 231 224 l 358 684 m 496 1071 l 413 1071 q 229 1278 301 1167 l 229 1293 l 377 1293 q 496 1089 436 1172 l 496 1071 "},"Ť":{"x_min":69,"x_max":762,"ha":834,"o":"m 479 0 l 353 0 l 353 880 l 69 880 l 69 992 l 762 992 l 762 880 l 479 880 l 479 0 m 641 1274 q 600 1229 624 1255 q 481 1071 505 1122 l 350 1071 q 231 1229 326 1122 l 191 1274 l 191 1293 l 272 1293 q 415 1166 328 1256 q 558 1293 498 1253 l 641 1293 l 641 1274 "},"ψ":{"x_min":54,"x_max":784,"ha":834,"o":"m 459 1054 l 459 91 q 663 386 663 110 q 624 745 663 556 l 741 745 q 784 390 784 557 q 459 -12 784 5 l 459 -334 l 354 -334 l 354 -12 q 125 85 196 -6 q 54 376 54 176 l 54 745 l 174 745 l 174 386 q 354 90 174 101 l 354 1054 l 459 1054 "},"ŗ":{"x_min":128,"x_max":719,"ha":834,"o":"m 719 727 l 685 614 q 533 650 602 650 q 362 586 422 650 q 302 404 302 523 l 302 0 l 179 0 l 179 745 l 279 745 l 294 608 l 299 608 q 410 723 351 688 q 555 758 469 758 q 719 727 636 758 m 128 -288 q 185 -85 170 -193 l 306 -85 l 306 -98 q 273 -182 306 -113 q 195 -307 240 -251 l 128 -307 l 128 -288 "}}'), Nq = "normal", Oq = 1290, jq = -154, Lq = "normal", Uq = { yMin: -377, xMin: -211, yMax: 1467, xMax: 892 }, Gq = 1e3, Wq = { postscript_name: "DroidSansMono", version_string: "Version 1.00 build 107", vendor_url: "http://www.ascendercorp.com/", full_font_name: "Droid Sans Mono", font_family_name: "Droid Sans Mono", copyright: "Digitized data copyright © 2006, Google Corporation.", description: "Droid Sans is a humanist sans serif typeface designed for user interfaces and electronic communication.", trademark: "Droid is a trademark of Google and may be registered in certain jurisdictions.", designer: "", designer_url: "http://www.ascendercorp.com/typedesigners.html", unique_font_identifier: "Ascender - Droid Sans Mono", license_url: "http://ascendercorp.com/eula10.html", license_description: `This font software is the valuable property of Ascender Corporation and/or its suppliers and its use by you is covered under the terms of a license agreement. This font software is licensed to you by Ascender Corporation for your personal or business use on up to five personal computers. You may not use this font software on more than five personal computers unless you have obtained a license from Ascender to do so. Except as specifically permitted by the license, you may not copy this font software.
 
 If you have any questions, please review the license agreement you received with this font software, and/or contact Ascender Corporation. 
 
@@ -10974,7 +10984,7 @@ Contact Information:
 Ascender Corporation
 Web http://www.ascendercorp.com/`, manufacturer_name: "Ascender Corporation", font_sub_family_name: "Regular" }, Zq = -328, $q = "Droid Sans Mono", Hq = 1617, Xq = 102;
 var Yq = {
-  glyphs: Kq,
+  glyphs: Vq,
   cssFontWeight: Nq,
   ascender: Oq,
   underlinePosition: jq,
@@ -10987,7 +10997,7 @@ var Yq = {
   lineHeight: Hq,
   underlineThickness: Xq
 };
-const Jq = { sans: Sq, serif: Fq, mono: Yq };
+const Jq = { sans: Sq, serif: Kq, mono: Yq };
 function Qq(e) {
   const n = Jq[e.font], t = e.size / n.resolution, q = [], l = [];
   let i = 0;
@@ -10999,27 +11009,27 @@ function Qq(e) {
     let d = [], x = [0, 0];
     const y = f.o?.trim().split(/\s+/) ?? [];
     let S = 0;
-    const v = () => [Number(y[S++]) * t + i, Number(y[S++]) * t], z = (V) => {
-      d.push(V), x = V;
+    const v = () => [Number(y[S++]) * t + i, Number(y[S++]) * t], z = (F) => {
+      d.push(F), x = F;
     }, I = () => {
       if (d.length > 1 && Math.hypot(d[0][0] - d.at(-1)[0], d[0][1] - d.at(-1)[1]) < 1e-9 && d.pop(), d.length >= 3) {
         if (l.length + d.length > 16384)
-          throw new v2(c("Evaluated profile exceeds 16384 vertices"));
+          throw new ve(c("Evaluated profile exceeds 16384 vertices"));
         p.push(d), l.push(...d);
       }
       d = [];
     };
     for (; S < y.length; ) {
-      const V = y[S++];
-      if (V === "m")
+      const F = y[S++];
+      if (F === "m")
         I(), z(v());
-      else if (V === "l")
+      else if (F === "l")
         z(v());
-      else if (V === "q" || V === "b") {
-        const N = v(), k = v(), B = V === "b" ? v() : void 0, M = x;
+      else if (F === "q" || F === "b") {
+        const N = v(), k = v(), B = F === "b" ? v() : void 0, M = x;
         for (let E = 1; E <= e.curveSteps; E++) {
           const j = E / e.curveSteps, W = 1 - j;
-          z(V === "q" ? [W * W * M[0] + 2 * W * j * k[0] + j * j * N[0], W * W * M[1] + 2 * W * j * k[1] + j * j * N[1]] : [W ** 3 * M[0] + 3 * W * W * j * k[0] + 3 * W * j * j * B[0] + j ** 3 * N[0], W ** 3 * M[1] + 3 * W * W * j * k[1] + 3 * W * j * j * B[1] + j ** 3 * N[1]]);
+          z(F === "q" ? [W * W * M[0] + 2 * W * j * k[0] + j * j * N[0], W * W * M[1] + 2 * W * j * k[1] + j * j * N[1]] : [W ** 3 * M[0] + 3 * W * W * j * k[0] + 3 * W * j * j * B[0] + j ** 3 * N[0], W ** 3 * M[1] + 3 * W * W * j * k[1] + 3 * W * j * j * B[1] + j ** 3 * N[1]]);
         }
       } else
         throw new Error(c("Unsupported bundled font outline"));
@@ -11043,29 +11053,29 @@ async function el(e = {}) {
   t.setup = function() {
     if (o) return;
     o = !0, t.initTBB();
-    function u(A, C, K = ((L) => L)) {
+    function u(A, C, V = ((L) => L)) {
       if (C)
         for (let L of C)
-          A.push_back(K(L));
+          A.push_back(V(L));
       return A;
     }
-    function h(A, C = ((K) => K)) {
-      const K = [], L = A.size();
-      for (let q1 = 0; q1 < L; q1++) K.push(C(A.get(q1)));
-      return K;
+    function h(A, C = ((V) => V)) {
+      const V = [], L = A.size();
+      for (let q1 = 0; q1 < L; q1++) V.push(C(A.get(q1)));
+      return V;
     }
-    function b(A, C = ((K) => K)) {
-      const K = [], L = A.size();
+    function b(A, C = ((V) => V)) {
+      const V = [], L = A.size();
       for (let q1 = 0; q1 < L; q1++) {
         const p1 = A.get(q1), _1 = p1.size(), I1 = [];
         for (let D1 = 0; D1 < _1; D1++)
           I1.push(C(p1.get(D1)));
-        K.push(I1);
+        V.push(I1);
       }
-      return K;
+      return V;
     }
     function w(A) {
-      return A[0].length < 3 && (A = [A]), u(new t.Vector2_vec2(), A, (C) => u(new t.Vector_vec2(), C, (K) => K instanceof Array ? { x: K[0], y: K[1] } : K));
+      return A[0].length < 3 && (A = [A]), u(new t.Vector2_vec2(), A, (C) => u(new t.Vector_vec2(), C, (V) => V instanceof Array ? { x: V[0], y: V[1] } : V));
     }
     function D(A) {
       for (let C = 0; C < A.size(); C++) A.get(C).delete();
@@ -11088,8 +11098,8 @@ async function el(e = {}) {
       if (A instanceof G)
         return A;
       {
-        const K = w(A), L = new G(K, R(C));
-        return D(K), L;
+        const V = w(A), L = new G(V, R(C));
+        return D(V), L;
       }
     }
     t.CrossSection.prototype.translate = function(...A) {
@@ -11099,24 +11109,24 @@ async function el(e = {}) {
     }, t.CrossSection.prototype.mirror = function(A) {
       return this._Mirror(P([A]));
     }, t.CrossSection.prototype.warp = function(A) {
-      const C = X2(function(L) {
+      const C = Xe(function(L) {
         const q1 = c1(L, "double"), p1 = c1(L + 8, "double"), _1 = [q1, p1];
         A(_1), C1(L, _1[0], "double"), C1(L + 8, _1[1], "double");
-      }, "vi"), K = this._Warp(C);
-      return Y2(C), K;
+      }, "vi"), V = this._Warp(C);
+      return Ye(C), V;
     }, t.CrossSection.prototype.decompose = function() {
       const A = this._Decompose(), C = h(A);
       return A.delete(), C;
     }, t.CrossSection.prototype.bounds = function() {
       const A = this._Bounds();
       return { min: ["x", "y"].map((C) => A.min[C]), max: ["x", "y"].map((C) => A.max[C]) };
-    }, t.CrossSection.prototype.offset = function(A, C = "Round", K = 2, L = 0) {
-      return this._Offset(A, O(C), K, L);
+    }, t.CrossSection.prototype.offset = function(A, C = "Round", V = 2, L = 0) {
+      return this._Offset(A, O(C), V, L);
     }, t.CrossSection.prototype.simplify = function(A = 1e-6) {
       return this._Simplify(A);
-    }, t.CrossSection.prototype.extrude = function(A, C = 0, K = 0, L = [1, 1], q1 = !1) {
+    }, t.CrossSection.prototype.extrude = function(A, C = 0, V = 0, L = [1, 1], q1 = !1) {
       L = P([L]);
-      const p1 = t._Extrude(this._ToPolygons(), A, C, K, L);
+      const p1 = t._Extrude(this._ToPolygons(), A, C, V, L);
       return q1 ? p1.translate([0, 0, -A / 2]) : p1;
     }, t.CrossSection.prototype.revolve = function(A = 0, C = 360) {
       return t._Revolve(this._ToPolygons(), A, C);
@@ -11127,57 +11137,57 @@ async function el(e = {}) {
     }, t.CrossSection.prototype.intersect = function(A) {
       return this._intersect(Z(A));
     }, t.CrossSection.prototype.toPolygons = function() {
-      const A = this._ToPolygons(), C = b(A, (K) => [K.x, K.y]);
+      const A = this._ToPolygons(), C = b(A, (V) => [V.x, V.y]);
       return A.delete(), C;
     }, t.Manifold.prototype.smoothOut = function(A = 52.5, C = 0) {
       return this._SmoothOut(A, C);
     }, t.Manifold.prototype.warp = function(A) {
-      const C = X2(function(q1) {
+      const C = Xe(function(q1) {
         const p1 = c1(q1, "double"), _1 = c1(q1 + 8, "double"), I1 = c1(q1 + 16, "double"), D1 = [p1, _1, I1];
         A(D1), C1(q1, D1[0], "double"), C1(q1 + 8, D1[1], "double"), C1(q1 + 16, D1[2], "double");
-      }, "vi"), K = this._Warp(C);
-      Y2(C);
-      const L = K.status();
+      }, "vi"), V = this._Warp(C);
+      Ye(C);
+      const L = V.status();
       if (L !== "NoError")
         throw new t.ManifoldError(L);
-      return K;
+      return V;
     }, t.Manifold.prototype.warpBatch = function(A) {
-      const C = X2(function(q1, p1) {
+      const C = Xe(function(q1, p1) {
         const _1 = t.HEAPF64 ?? W;
         if (!_1)
           throw new Error("WASM heap is not initialized (HEAPF64 unavailable)");
         const I1 = new Float64Array(_1.buffer, q1, p1 * 3);
         A(I1, p1);
-      }, "vii"), K = this._WarpBatch(C);
-      Y2(C);
-      const L = K.status();
+      }, "vii"), V = this._WarpBatch(C);
+      Ye(C);
+      const L = V.status();
       if (L !== "NoError")
         throw new t.ManifoldError(L);
-      return K;
+      return V;
     }, t.Manifold.prototype.calculateNormals = function(A = 0, C = 52.5) {
       return this._CalculateNormals(A, C);
     }, t.Manifold.prototype.smoothByNormals = function(A = 0) {
       return this._SmoothByNormals(A);
     }, t.Manifold.prototype.setProperties = function(A, C) {
-      const K = this.numProp(), L = X2(function(p1, _1, I1) {
+      const V = this.numProp(), L = Xe(function(p1, _1, I1) {
         const D1 = [];
-        for (let V1 = 0; V1 < A; ++V1)
-          D1[V1] = c1(p1 + 8 * V1, "double");
-        const y2 = [];
-        for (let V1 = 0; V1 < 3; ++V1)
-          y2[V1] = c1(_1 + 8 * V1, "double");
-        const V2 = [];
-        for (let V1 = 0; V1 < K; ++V1)
-          V2[V1] = c1(I1 + 8 * V1, "double");
-        C(D1, y2, V2);
-        for (let V1 = 0; V1 < A; ++V1)
-          C1(p1 + 8 * V1, D1[V1], "double");
+        for (let F1 = 0; F1 < A; ++F1)
+          D1[F1] = c1(p1 + 8 * F1, "double");
+        const ye = [];
+        for (let F1 = 0; F1 < 3; ++F1)
+          ye[F1] = c1(_1 + 8 * F1, "double");
+        const Fe = [];
+        for (let F1 = 0; F1 < V; ++F1)
+          Fe[F1] = c1(I1 + 8 * F1, "double");
+        C(D1, ye, Fe);
+        for (let F1 = 0; F1 < A; ++F1)
+          C1(p1 + 8 * F1, D1[F1], "double");
       }, "viii"), q1 = this._SetProperties(A, L);
-      return Y2(L), q1;
+      return Ye(L), q1;
     }, t.Manifold.prototype.translate = function(...A) {
       return this._Translate(T(A));
-    }, t.Manifold.prototype.rotate = function(A, C, K) {
-      return Array.isArray(A) ? this._Rotate(...A) : this._Rotate(A, C || 0, K || 0);
+    }, t.Manifold.prototype.rotate = function(A, C, V) {
+      return Array.isArray(A) ? this._Rotate(...A) : this._Rotate(A, C || 0, V || 0);
     }, t.Manifold.prototype.scale = function(A) {
       return typeof A == "number" ? this._Scale({ x: A, y: A, z: A }) : this._Scale(T([A]));
     }, t.Manifold.prototype.mirror = function(A) {
@@ -11185,20 +11195,20 @@ async function el(e = {}) {
     }, t.Manifold.prototype.trimByPlane = function(A, C = 0) {
       return this._TrimByPlane(T([A]), C);
     }, t.Manifold.prototype.slice = function(A = 0) {
-      const C = this._Slice(A), K = new G(C, R("Positive"));
-      return D(C), K;
+      const C = this._Slice(A), V = new G(C, R("Positive"));
+      return D(C), V;
     }, t.Manifold.prototype.project = function() {
       const A = this._Project(), C = new G(A, R("Positive"));
       return D(A), C;
     }, t.Manifold.prototype.rayCast = function(A, C) {
-      const K = this._RayCast(T([A]), T([C])), L = h(K, (q1) => ({ faceID: q1.faceID, distance: q1.distance, position: ["x", "y", "z"].map((p1) => q1.position[p1]), normal: ["x", "y", "z"].map((p1) => q1.normal[p1]) }));
-      return K.delete(), L;
+      const V = this._RayCast(T([A]), T([C])), L = h(V, (q1) => ({ faceID: q1.faceID, distance: q1.distance, position: ["x", "y", "z"].map((p1) => q1.position[p1]), normal: ["x", "y", "z"].map((p1) => q1.normal[p1]) }));
+      return V.delete(), L;
     }, t.Manifold.prototype.split = function(A) {
-      const C = this._Split(A), K = h(C);
-      return C.delete(), K;
+      const C = this._Split(A), V = h(C);
+      return C.delete(), V;
     }, t.Manifold.prototype.splitByPlane = function(A, C = 0) {
-      const K = this._SplitByPlane(T([A]), C), L = h(K);
-      return K.delete(), L;
+      const V = this._SplitByPlane(T([A]), C), L = h(V);
+      return V.delete(), L;
     }, t.Manifold.prototype.decompose = function() {
       const A = this._Decompose(), C = h(A);
       return A.delete(), C;
@@ -11209,8 +11219,8 @@ async function el(e = {}) {
       return this._Simplify(A);
     };
     class Y {
-      constructor({ numProp: C = 3, triVerts: K = new Uint32Array(), vertProperties: L = new Float32Array(), mergeFromVert: q1, mergeToVert: p1, runIndex: _1, runOriginalID: I1, faceID: D1, halfedgeTangent: y2, runTransform: V2, runFlags: V1, tolerance: L5 = 0 } = {}) {
-        this.numProp = C, this.triVerts = K, this.vertProperties = L, this.mergeFromVert = q1, this.mergeToVert = p1, this.runIndex = _1, this.runOriginalID = I1, this.faceID = D1, this.halfedgeTangent = y2, this.runTransform = V2, this.runFlags = V1, this.tolerance = L5;
+      constructor({ numProp: C = 3, triVerts: V = new Uint32Array(), vertProperties: L = new Float32Array(), mergeFromVert: q1, mergeToVert: p1, runIndex: _1, runOriginalID: I1, faceID: D1, halfedgeTangent: ye, runTransform: Fe, runFlags: F1, tolerance: L5 = 0 } = {}) {
+        this.numProp = C, this.triVerts = V, this.vertProperties = L, this.mergeFromVert = q1, this.mergeToVert = p1, this.runIndex = _1, this.runOriginalID = I1, this.faceID = D1, this.halfedgeTangent = ye, this.runTransform = Fe, this.runFlags = F1, this.tolerance = L5;
       }
       get numTri() {
         return this.triVerts.length / 3;
@@ -11222,8 +11232,8 @@ async function el(e = {}) {
         return this.runOriginalID.length;
       }
       merge() {
-        const { changed: C, mesh: K } = t._Merge(this);
-        return Object.assign(this, { ...K }), C;
+        const { changed: C, mesh: V } = t._Merge(this);
+        return Object.assign(this, { ...V }), C;
       }
       verts(C) {
         return this.triVerts.subarray(3 * C, 3 * (C + 1));
@@ -11238,11 +11248,11 @@ async function el(e = {}) {
         return this.halfedgeTangent.subarray(4 * C, 4 * (C + 1));
       }
       transform(C) {
-        const K = new Array(16);
+        const V = new Array(16);
         for (const L of [0, 1, 2, 3])
           for (const q1 of [0, 1, 2])
-            K[4 * L + q1] = this.runTransform[12 * C + 3 * L + q1];
-        return K[15] = 1, K;
+            V[4 * L + q1] = this.runTransform[12 * C + 3 * L + q1];
+        return V[15] = 1, V;
       }
       backside(C) {
         return this.runFlags != null && C < this.runFlags.length && (this.runFlags[C] & 1) !== 0;
@@ -11253,7 +11263,7 @@ async function el(e = {}) {
     }
     t.Mesh = Y, t.Manifold.prototype.getMesh = function(A = -1) {
       return new Y(this._GetMeshJS(A));
-    }, t.ManifoldError = function(C, ...K) {
+    }, t.ManifoldError = function(C, ...V) {
       let L = "Unknown error";
       switch (C) {
         case "NonFiniteVertex":
@@ -11296,33 +11306,33 @@ async function el(e = {}) {
           L = "Invalid halfedge tangents";
           break;
       }
-      const q1 = Error.apply(this, [L, ...K]);
+      const q1 = Error.apply(this, [L, ...V]);
       q1.name = this.name = "ManifoldError", this.message = q1.message, this.stack = q1.stack, this.code = C;
     }, t.ManifoldError.prototype = Object.create(Error.prototype, { constructor: { value: t.ManifoldError, writable: !0, configurable: !0 } }), t.CrossSection = function(A, C = "Positive") {
-      const K = w(A), L = new G(K, R(C));
-      return D(K), L;
+      const V = w(A), L = new G(V, R(C));
+      return D(V), L;
     }, t.CrossSection.ofPolygons = function(A, C = "Positive") {
       return new t.CrossSection(A, C);
     }, t.CrossSection.square = function(...A) {
       let C;
       A.length == 0 ? C = { x: 1, y: 1 } : typeof A[0] == "number" ? C = { x: A[0], y: A[0] } : C = P(A);
-      const K = A[1] || !1;
-      return t._Square(C, K);
+      const V = A[1] || !1;
+      return t._Square(C, V);
     }, t.CrossSection.circle = function(A, C = 0) {
       return t._Circle(A, C);
     };
     function n1(A) {
       return function(...C) {
         C.length == 1 && (C = C[0]);
-        const K = new t.Vector_crossSection();
-        for (const q1 of C) K.push_back(Z(q1));
-        const L = t["_crossSection" + A](K);
-        return K.delete(), L;
+        const V = new t.Vector_crossSection();
+        for (const q1 of C) V.push_back(Z(q1));
+        const L = t["_crossSection" + A](V);
+        return V.delete(), L;
       };
     }
     t.CrossSection.compose = n1("Compose"), t.CrossSection.union = n1("UnionN"), t.CrossSection.difference = n1("DifferenceN"), t.CrossSection.intersection = n1("IntersectionN");
     function i1(A, C) {
-      u(A, C, (K) => K instanceof Array ? { x: K[0], y: K[1] } : K);
+      u(A, C, (V) => V instanceof Array ? { x: V[0], y: V[1] } : V);
     }
     t.CrossSection.hull = function(...A) {
       A.length == 1 && (A = A[0]);
@@ -11338,14 +11348,14 @@ async function el(e = {}) {
           const p1 = L[0].length == 2 && typeof L[0][0] == "number" || L[0].x ? [L] : L;
           for (const _1 of p1) i1(C, _1);
         }
-      const K = t._crossSectionHullPoints(C);
-      return C.delete(), K;
+      const V = t._crossSectionHullPoints(C);
+      return C.delete(), V;
     }, t.CrossSection.prototype = Object.create(G.prototype), Object.defineProperty(t.CrossSection, Symbol.hasInstance, { get: () => (A) => A instanceof G });
     const o1 = t.Manifold;
     t.Manifold = function(A) {
-      const C = new o1(A), K = C.status();
-      if (K !== "NoError")
-        throw new t.ManifoldError(K);
+      const C = new o1(A), V = C.status();
+      if (V !== "NoError")
+        throw new t.ManifoldError(V);
       return C;
     }, t.Manifold.ofMesh = function(A) {
       return new t.Manifold(A);
@@ -11354,65 +11364,65 @@ async function el(e = {}) {
     }, t.Manifold.cube = function(...A) {
       let C;
       A.length == 0 ? C = { x: 1, y: 1, z: 1 } : typeof A[0] == "number" ? C = { x: A[0], y: A[0], z: A[0] } : C = T(A);
-      const K = A[1] || !1;
-      return t._Cube(C, K);
-    }, t.Manifold.cylinder = function(A, C, K = -1, L = 0, q1 = !1) {
-      return t._Cylinder(A, C, K, L, q1);
+      const V = A[1] || !1;
+      return t._Cube(C, V);
+    }, t.Manifold.cylinder = function(A, C, V = -1, L = 0, q1 = !1) {
+      return t._Cylinder(A, C, V, L, q1);
     }, t.Manifold.sphere = function(A, C = 0) {
       return t._Sphere(A, C);
     }, t.Manifold.smooth = function(A, C = []) {
-      const K = new t.Vector_smoothness();
-      u(K, C);
-      const L = t._Smooth(A, K);
-      return K.delete(), L;
-    }, t.Manifold.extrude = function(A, C, K = 0, L = 0, q1 = [1, 1], p1 = !1) {
-      return (A instanceof G ? A : t.CrossSection(A, "Positive")).extrude(C, K, L, q1, p1);
-    }, t.Manifold.revolve = function(A, C = 0, K = 360) {
-      return (A instanceof G ? A : t.CrossSection(A, "Positive")).revolve(C, K);
+      const V = new t.Vector_smoothness();
+      u(V, C);
+      const L = t._Smooth(A, V);
+      return V.delete(), L;
+    }, t.Manifold.extrude = function(A, C, V = 0, L = 0, q1 = [1, 1], p1 = !1) {
+      return (A instanceof G ? A : t.CrossSection(A, "Positive")).extrude(C, V, L, q1, p1);
+    }, t.Manifold.revolve = function(A, C = 0, V = 360) {
+      return (A instanceof G ? A : t.CrossSection(A, "Positive")).revolve(C, V);
     }, t.Manifold.reserveIDs = function(A) {
       return t._ReserveIDs(A);
     };
     function d1(A) {
       return function(...C) {
         C.length == 1 && (C = C[0]);
-        const K = new t.Vector_manifold();
-        for (const q1 of C) K.push_back(q1);
-        const L = t["_manifold" + A + "N"](K);
-        return K.delete(), L;
+        const V = new t.Vector_manifold();
+        for (const q1 of C) V.push_back(q1);
+        const L = t["_manifold" + A + "N"](V);
+        return V.delete(), L;
       };
     }
-    t.Manifold.union = d1("Union"), t.Manifold.compose = t.Manifold.union, t.Manifold.difference = d1("Difference"), t.Manifold.intersection = d1("Intersection"), t.Manifold.levelSet = function(A, C, K, L = 0, q1 = -1) {
-      const p1 = { min: { x: C.min[0], y: C.min[1], z: C.min[2] }, max: { x: C.max[0], y: C.max[1], z: C.max[2] } }, _1 = X2(function(D1) {
-        const y2 = c1(D1, "double"), V2 = c1(D1 + 8, "double"), V1 = c1(D1 + 16, "double");
-        return A([y2, V2, V1]);
-      }, "di"), I1 = t._LevelSet(_1, p1, K, L, q1);
-      return Y2(_1), I1;
+    t.Manifold.union = d1("Union"), t.Manifold.compose = t.Manifold.union, t.Manifold.difference = d1("Difference"), t.Manifold.intersection = d1("Intersection"), t.Manifold.levelSet = function(A, C, V, L = 0, q1 = -1) {
+      const p1 = { min: { x: C.min[0], y: C.min[1], z: C.min[2] }, max: { x: C.max[0], y: C.max[1], z: C.max[2] } }, _1 = Xe(function(D1) {
+        const ye = c1(D1, "double"), Fe = c1(D1 + 8, "double"), F1 = c1(D1 + 16, "double");
+        return A([ye, Fe, F1]);
+      }, "di"), I1 = t._LevelSet(_1, p1, V, L, q1);
+      return Ye(_1), I1;
     }, t.ExecutionContext.prototype.fromMesh = function(A) {
       return this._FromMesh(A);
     }, t.ExecutionContext.prototype.smooth = function(A, C = []) {
-      const K = new t.Vector_smoothness();
-      u(K, C);
-      const L = this._Smooth(A, K);
-      return K.delete(), L;
-    }, t.ExecutionContext.prototype.levelSet = function(A, C, K, L = 0, q1 = -1) {
-      const p1 = { min: { x: C.min[0], y: C.min[1], z: C.min[2] }, max: { x: C.max[0], y: C.max[1], z: C.max[2] } }, _1 = X2(function(D1) {
-        const y2 = c1(D1, "double"), V2 = c1(D1 + 8, "double"), V1 = c1(D1 + 16, "double");
-        return A([y2, V2, V1]);
-      }, "di"), I1 = this._LevelSet(_1, p1, K, L, q1);
-      return Y2(_1), I1;
+      const V = new t.Vector_smoothness();
+      u(V, C);
+      const L = this._Smooth(A, V);
+      return V.delete(), L;
+    }, t.ExecutionContext.prototype.levelSet = function(A, C, V, L = 0, q1 = -1) {
+      const p1 = { min: { x: C.min[0], y: C.min[1], z: C.min[2] }, max: { x: C.max[0], y: C.max[1], z: C.max[2] } }, _1 = Xe(function(D1) {
+        const ye = c1(D1, "double"), Fe = c1(D1 + 8, "double"), F1 = c1(D1 + 16, "double");
+        return A([ye, Fe, F1]);
+      }, "di"), I1 = this._LevelSet(_1, p1, V, L, q1);
+      return Ye(_1), I1;
     };
     function g1(A, C) {
-      u(A, C, (K) => K instanceof Array ? { x: K[0], y: K[1], z: K[2] } : K);
+      u(A, C, (V) => V instanceof Array ? { x: V[0], y: V[1], z: V[2] } : V);
     }
     t.Manifold.hull = function(...A) {
       A.length == 1 && (A = A[0]);
       let C = new t.Vector_vec3();
       for (const L of A)
         L instanceof o1 ? t._manifoldCollectVertices(C, L) : L instanceof Array && L.length == 3 && typeof L[0] == "number" ? C.push_back({ x: L[0], y: L[1], z: L[2] }) : L.x ? C.push_back(L) : g1(C, L);
-      const K = t._manifoldHullPoints(C);
-      return C.delete(), K;
-    }, t.Manifold.prototype = Object.create(o1.prototype), Object.defineProperty(t.Manifold, Symbol.hasInstance, { get: () => (A) => A instanceof o1 }), t.triangulate = function(A, C = -1, K = !0) {
-      const L = w(A), q1 = h(t._Triangulate(L, C, K), (p1) => [p1[0], p1[1], p1[2]]);
+      const V = t._manifoldHullPoints(C);
+      return C.delete(), V;
+    }, t.Manifold.prototype = Object.create(o1.prototype), Object.defineProperty(t.Manifold, Symbol.hasInstance, { get: () => (A) => A instanceof o1 }), t.triangulate = function(A, C = -1, V = !0) {
+      const L = w(A), q1 = h(t._Triangulate(L, C, V), (p1) => [p1[0], p1[1], p1[2]]);
       return D(L), q1;
     };
   };
@@ -11459,10 +11469,10 @@ async function el(e = {}) {
     };
   }
   console.log.bind(console);
-  var x = console.error.bind(console), y, S = !1, v = (u) => u.startsWith("file://"), z, I, V, N, k, B, M, E, j, W, e1, X, u1 = !1;
+  var x = console.error.bind(console), y, S = !1, v = (u) => u.startsWith("file://"), z, I, F, N, k, B, M, E, j, W, e1, X, u1 = !1;
   function z1() {
-    var u = Ue.buffer;
-    V = new Int8Array(u), k = new Int16Array(u), N = new Uint8Array(u), B = new Uint16Array(u), M = new Int32Array(u), E = new Uint32Array(u), j = new Float32Array(u), W = new Float64Array(u), e1 = new BigInt64Array(u), X = new BigUint64Array(u);
+    var u = U2.buffer;
+    F = new Int8Array(u), k = new Int16Array(u), N = new Uint8Array(u), B = new Uint16Array(u), M = new Int32Array(u), E = new Uint32Array(u), j = new Float32Array(u), W = new Float64Array(u), e1 = new BigInt64Array(u), X = new BigUint64Array(u);
   }
   function J() {
     if (t.preRun)
@@ -11471,42 +11481,42 @@ async function el(e = {}) {
     $(h1);
   }
   function M1() {
-    u1 = !0, J2.J();
+    u1 = !0, Je.J();
   }
   function P1() {
     if (t.postRun)
       for (typeof t.postRun == "function" && (t.postRun = [t.postRun]); t.postRun.length; )
         H(t.postRun.shift());
-    $(F);
+    $(K);
   }
   function R1(u) {
     t.onAbort?.(u), u = "Aborted(" + u + ")", x(u), S = !0, u += ". Build with -sASSERTIONS for more info.";
     var h = new WebAssembly.RuntimeError(u);
     throw I?.(h), h;
   }
-  var b2;
-  function Z2() {
+  var be;
+  function Ze() {
     return t.locateFile ? a("manifold.wasm") : new URL("" + new URL("manifold-BE4c7gO-.wasm", import.meta.url).href, import.meta.url).href;
   }
-  function B2(u) {
-    if (u == b2 && y)
+  function Be(u) {
+    if (u == be && y)
       return new Uint8Array(y);
     if (p)
       return p(u);
     throw "both async and sync fetching of the wasm failed";
   }
-  async function w2(u) {
+  async function we(u) {
     if (!y)
       try {
         var h = await f(u);
         return new Uint8Array(h);
       } catch {
       }
-    return B2(u);
+    return Be(u);
   }
-  async function o2(u, h) {
+  async function oe(u, h) {
     try {
-      var b = await w2(u), w = await WebAssembly.instantiate(b, h);
+      var b = await we(u), w = await WebAssembly.instantiate(b, h);
       return w;
     } catch (D) {
       x(`failed to asynchronously prepare wasm: ${D}`), R1(D);
@@ -11520,40 +11530,40 @@ async function el(e = {}) {
       } catch (P) {
         x(`wasm streaming compile failed: ${P}`), x("falling back to ArrayBuffer instantiation");
       }
-    return o2(h, b);
+    return oe(h, b);
   }
-  function i2() {
+  function ie() {
     var u = { a: H8 };
     return u;
   }
   async function _() {
     function u(P, T) {
-      return J2 = P.exports, J2 = X8(J2), $8(J2), z1(), J2;
+      return Je = P.exports, Je = X8(Je), $8(Je), z1(), Je;
     }
     function h(P) {
       return u(P.instance);
     }
-    var b = i2();
+    var b = ie();
     if (t.instantiateWasm)
       return new Promise((P, T) => {
         t.instantiateWasm(b, (R, O) => {
           P(u(R));
         });
       });
-    b2 ?? (b2 = Z2());
-    var w = await G1(y, b2, b), D = h(w);
+    be ?? (be = Ze());
+    var w = await G1(y, be, b), D = h(w);
     return D;
   }
   var $ = (u) => {
     for (; u.length > 0; )
       u.shift()(t);
-  }, F = [], H = (u) => F.push(u), h1 = [], T1 = (u) => h1.push(u);
+  }, K = [], H = (u) => K.push(u), h1 = [], T1 = (u) => h1.push(u);
   function c1(u, h = "i8") {
     switch (h.endsWith("*") && (h = "*"), h) {
       case "i1":
-        return V[u >>> 0];
+        return F[u >>> 0];
       case "i8":
-        return V[u >>> 0];
+        return F[u >>> 0];
       case "i16":
         return k[u >>> 1 >>> 0];
       case "i32":
@@ -11573,10 +11583,10 @@ async function el(e = {}) {
   function C1(u, h, b = "i8") {
     switch (b.endsWith("*") && (b = "*"), b) {
       case "i1":
-        V[u >>> 0] = h;
+        F[u >>> 0] = h;
         break;
       case "i8":
-        V[u >>> 0] = h;
+        F[u >>> 0] = h;
         break;
       case "i16":
         k[u >>> 1 >>> 0] = h;
@@ -11600,7 +11610,7 @@ async function el(e = {}) {
         R1(`invalid type for setValue: ${b}`);
     }
   }
-  class K1 {
+  class V1 {
     constructor(h) {
       this.excPtr = h, this.ptr = h - 24;
     }
@@ -11617,16 +11627,16 @@ async function el(e = {}) {
       return E[this.ptr + 8 >>> 2 >>> 0];
     }
     set_caught(h) {
-      h = h ? 1 : 0, V[this.ptr + 12 >>> 0] = h;
+      h = h ? 1 : 0, F[this.ptr + 12 >>> 0] = h;
     }
     get_caught() {
-      return V[this.ptr + 12 >>> 0] != 0;
+      return F[this.ptr + 12 >>> 0] != 0;
     }
     set_rethrown(h) {
-      h = h ? 1 : 0, V[this.ptr + 13 >>> 0] = h;
+      h = h ? 1 : 0, F[this.ptr + 13 >>> 0] = h;
     }
     get_rethrown() {
-      return V[this.ptr + 13 >>> 0] != 0;
+      return F[this.ptr + 13 >>> 0] != 0;
     }
     init(h, b) {
       this.set_adjusted_ptr(0), this.set_type(h), this.set_destructor(b);
@@ -11641,7 +11651,7 @@ async function el(e = {}) {
   var U = 0;
   function Q(u, h, b) {
     u >>>= 0, h >>>= 0, b >>>= 0;
-    var w = new K1(u);
+    var w = new V1(u);
     throw w.init(h, b), U = u, U;
   }
   var a1 = () => R1(""), s1 = {}, b1 = (u) => {
@@ -11653,19 +11663,19 @@ async function el(e = {}) {
   function S1(u) {
     return this.fromWireType(E[u >>> 2 >>> 0]);
   }
-  var B1 = {}, A1 = {}, H1 = {}, Ve = class extends Error {
+  var B1 = {}, A1 = {}, H1 = {}, F2 = class extends Error {
     constructor(h) {
       super(h), this.name = "InternalError";
     }
-  }, r2 = (u) => {
-    throw new Ve(u);
-  }, I2 = (u, h, b) => {
+  }, re = (u) => {
+    throw new F2(u);
+  }, Ie = (u, h, b) => {
     u.forEach((R) => H1[R] = h);
     function w(R) {
       var O = b(R);
-      O.length !== u.length && r2("Mismatched type converter count");
+      O.length !== u.length && re("Mismatched type converter count");
       for (var G = 0; G < u.length; ++G)
-        n2(u[G], O[G]);
+        ne(u[G], O[G]);
     }
     var D = new Array(h.length), P = [], T = 0;
     for (let [R, O] of h.entries())
@@ -11678,7 +11688,7 @@ async function el(e = {}) {
     var h = s1[u];
     delete s1[u];
     var b = h.rawConstructor, w = h.rawDestructor, D = h.fields, P = D.map((T) => T.getterReturnType).concat(D.map((T) => T.setterArgumentType));
-    I2([u], P, (T) => {
+    Ie([u], P, (T) => {
       var R = {};
       for (var [O, G] of D.entries()) {
         const Z = T[O], Y = G.getter, n1 = G.getterContext, i1 = T[O + D.length], o1 = G.setter, d1 = G.setterContext;
@@ -11709,12 +11719,12 @@ async function el(e = {}) {
       if (!b) return h;
       h += String.fromCharCode(b);
     }
-  }, ge = class extends Error {
+  }, g2 = class extends Error {
     constructor(h) {
       super(h), this.name = "BindingError";
     }
   }, E1 = (u) => {
-    throw new ge(u);
+    throw new g2(u);
   };
   function w0(u, h, b = {}) {
     var w = h.name;
@@ -11728,13 +11738,13 @@ async function el(e = {}) {
       delete B1[u], D.forEach((P) => P());
     }
   }
-  function n2(u, h, b = {}) {
+  function ne(u, h, b = {}) {
     return w0(u, h, b);
   }
-  var K3 = (u, h, b) => {
+  var V3 = (u, h, b) => {
     switch (h) {
       case 1:
-        return b ? (w) => V[w >>> 0] : (w) => N[w >>> 0];
+        return b ? (w) => F[w >>> 0] : (w) => N[w >>> 0];
       case 2:
         return b ? (w) => k[w >>> 1 >>> 0] : (w) => B[w >>> 1 >>> 0];
       case 4:
@@ -11752,10 +11762,10 @@ async function el(e = {}) {
       const R = b * 8;
       T = (O) => BigInt.asUintN(R, O), D = T(D);
     }
-    n2(u, { name: h, fromWireType: T, toWireType: (R, O) => (typeof O == "number" && (O = BigInt(O)), O), readValueFromPointer: K3(h, b, !P), destructorFunction: null });
+    ne(u, { name: h, fromWireType: T, toWireType: (R, O) => (typeof O == "number" && (O = BigInt(O)), O), readValueFromPointer: V3(h, b, !P), destructorFunction: null });
   };
   function S0(u, h, b, w) {
-    u >>>= 0, h >>>= 0, h = O1(h), n2(u, { name: h, fromWireType: function(D) {
+    u >>>= 0, h >>>= 0, h = O1(h), ne(u, { name: h, fromWireType: function(D) {
       return !!D;
     }, toWireType: function(D, P) {
       return P ? b : w;
@@ -11775,19 +11785,19 @@ async function el(e = {}) {
     u.count.value -= 1;
     var h = u.count.value === 0;
     h && E0(u);
-  }, xe = (u) => globalThis.FinalizationRegistry ? (P5 = new FinalizationRegistry((h) => {
+  }, x2 = (u) => globalThis.FinalizationRegistry ? (P5 = new FinalizationRegistry((h) => {
     O3(h.$$);
-  }), xe = (h) => {
+  }), x2 = (h) => {
     var b = h.$$, w = !!b.smartPtr;
     if (w) {
       var D = { $$: b };
       P5.register(h, D, h);
     }
     return h;
-  }, N3 = (h) => P5.unregister(h), xe(u)) : (xe = (h) => h, u), D0 = () => {
-    let u = Fe.prototype;
+  }, N3 = (h) => P5.unregister(h), x2(u)) : (x2 = (h) => h, u), D0 = () => {
+    let u = K2.prototype;
     Object.assign(u, { isAliasOf(b) {
-      if (!(this instanceof Fe) || !(b instanceof Fe))
+      if (!(this instanceof K2) || !(b instanceof K2))
         return !1;
       var w = this.$$.ptrType.registeredClass, D = this.$$.ptr;
       b.$$ = b.$$;
@@ -11799,7 +11809,7 @@ async function el(e = {}) {
     }, clone() {
       if (this.$$.ptr || M5(this), this.$$.preservePointerOnDelete)
         return this.$$.count.value += 1, this;
-      var b = xe(Object.create(Object.getPrototypeOf(this), { $$: { value: A0(this.$$) } }));
+      var b = x2(Object.create(Object.getPrototypeOf(this), { $$: { value: A0(this.$$) } }));
       return b.$$.count.value += 1, b.$$.deleteScheduled = !1, b;
     }, delete() {
       this.$$.ptr || M5(this), this.$$.deleteScheduled && !this.$$.preservePointerOnDelete && E1("Object already scheduled for deletion"), N3(this), O3(this.$$), this.$$.preservePointerOnDelete || (this.$$.smartPtr = void 0, this.$$.ptr = void 0);
@@ -11811,16 +11821,16 @@ async function el(e = {}) {
     const h = Symbol.dispose;
     h && (u[h] = u.delete);
   };
-  function Fe() {
+  function K2() {
   }
-  var Ke = (u, h) => Object.defineProperty(h, "name", { value: u }), j3 = {}, L3 = (u, h, b) => {
+  var V2 = (u, h) => Object.defineProperty(h, "name", { value: u }), j3 = {}, L3 = (u, h, b) => {
     if (u[h].overloadTable === void 0) {
       var w = u[h];
       u[h] = function(...D) {
         return u[h].overloadTable.hasOwnProperty(D.length) || E1(`Function '${b}' called with an invalid number of arguments (${D.length}) - expects one of (${u[h].overloadTable})!`), u[h].overloadTable[D.length].apply(this, D);
       }, u[h].overloadTable = [], u[h].overloadTable[w.argCount] = w;
     }
-  }, be = (u, h, b) => {
+  }, b2 = (u, h, b) => {
     t.hasOwnProperty(u) ? ((b === void 0 || t[u].overloadTable !== void 0 && t[u].overloadTable[b] !== void 0) && E1(`Cannot register public name '${u}' twice`), L3(t, u, u), t[u].overloadTable.hasOwnProperty(b) && E1(`Cannot register multiple overloads of a function with the same number of arguments (${b})!`), t[u].overloadTable[b] = h) : (t[u] = h, t[u].argCount = b);
   }, z0 = 48, C0 = 57, M0 = (u) => {
     u = u.replace(/[^a-zA-Z0-9_]/g, "$");
@@ -11888,20 +11898,20 @@ async function el(e = {}) {
       return null;
     var w = U3(u, h, b.baseClass);
     return w === null ? null : b.downcast(w);
-  }, R0 = {}, V0 = (u, h) => {
+  }, R0 = {}, F0 = (u, h) => {
     for (h === void 0 && E1("ptr should not be undefined"); u.baseClass; )
       h = u.upcast(h), u = u.baseClass;
     return h;
-  }, F0 = (u, h) => (h = V0(u, h), R0[h]), Ne = (u, h) => {
-    (!h.ptrType || !h.ptr) && r2("makeClassHandle requires ptr and ptrType");
+  }, K0 = (u, h) => (h = F0(u, h), R0[h]), N2 = (u, h) => {
+    (!h.ptrType || !h.ptr) && re("makeClassHandle requires ptr and ptrType");
     var b = !!h.smartPtrType, w = !!h.smartPtr;
-    return b !== w && r2("Both smartPtrType and smartPtr must be specified"), h.count = { value: 1 }, xe(Object.create(u, { $$: { value: h, writable: !0 } }));
+    return b !== w && re("Both smartPtrType and smartPtr must be specified"), h.count = { value: 1 }, x2(Object.create(u, { $$: { value: h, writable: !0 } }));
   };
-  function K0(u) {
+  function V0(u) {
     var h = this.getPointee(u);
     if (!h)
       return this.destructor(u), null;
-    var b = F0(this.registeredClass, h);
+    var b = K0(this.registeredClass, h);
     if (b !== void 0) {
       if (b.$$.count.value === 0)
         return b.$$.ptr = h, b.$$.smartPtr = u, b.clone();
@@ -11909,7 +11919,7 @@ async function el(e = {}) {
       return this.destructor(u), w;
     }
     function D() {
-      return this.isSmartPointer ? Ne(this.registeredClass.instancePrototype, { ptrType: this.pointeeType, ptr: h, smartPtrType: this, smartPtr: u }) : Ne(this.registeredClass.instancePrototype, { ptrType: this, ptr: u });
+      return this.isSmartPointer ? N2(this.registeredClass.instancePrototype, { ptrType: this.pointeeType, ptr: h, smartPtrType: this, smartPtr: u }) : N2(this.registeredClass.instancePrototype, { ptrType: this, ptr: u });
     }
     var P = this.registeredClass.getActualType(h), T = j3[P];
     if (!T)
@@ -11917,32 +11927,32 @@ async function el(e = {}) {
     var R;
     this.isConst ? R = T.constPointerType : R = T.pointerType;
     var O = U3(h, this.registeredClass, R.registeredClass);
-    return O === null ? D.call(this) : this.isSmartPointer ? Ne(R.registeredClass.instancePrototype, { ptrType: R, ptr: O, smartPtrType: this, smartPtr: u }) : Ne(R.registeredClass.instancePrototype, { ptrType: R, ptr: O });
+    return O === null ? D.call(this) : this.isSmartPointer ? N2(R.registeredClass.instancePrototype, { ptrType: R, ptr: O, smartPtrType: this, smartPtr: u }) : N2(R.registeredClass.instancePrototype, { ptrType: R, ptr: O });
   }
   var N0 = () => {
-    Object.assign(Oe.prototype, { getPointee(u) {
+    Object.assign(O2.prototype, { getPointee(u) {
       return this.rawGetPointee && (u = this.rawGetPointee(u)), u;
     }, destructor(u) {
       this.rawDestructor?.(u);
-    }, readValueFromPointer: S1, fromWireType: K0 });
+    }, readValueFromPointer: S1, fromWireType: V0 });
   };
-  function Oe(u, h, b, w, D, P, T, R, O, G, Z) {
+  function O2(u, h, b, w, D, P, T, R, O, G, Z) {
     this.name = u, this.registeredClass = h, this.isReference = b, this.isConst = w, this.isSmartPointer = D, this.pointeeType = P, this.sharingPolicy = T, this.rawGetPointee = R, this.rawConstructor = O, this.rawShare = G, this.rawDestructor = Z, !D && h.baseClass === void 0 ? w ? (this.toWireType = T0, this.destructorFunction = null) : (this.toWireType = I0, this.destructorFunction = null) : this.toWireType = B0;
   }
   var G3 = (u, h, b) => {
-    t.hasOwnProperty(u) || r2("Replacing nonexistent public symbol"), t[u].overloadTable !== void 0 && b !== void 0 ? t[u].overloadTable[b] = h : (t[u] = h, t[u].argCount = b);
-  }, je = (u) => _e.get(u), O0 = (u, h, b = [], w = !1) => {
-    var D = je(h), P = D(...b);
+    t.hasOwnProperty(u) || re("Replacing nonexistent public symbol"), t[u].overloadTable !== void 0 && b !== void 0 ? t[u].overloadTable[b] = h : (t[u] = h, t[u].argCount = b);
+  }, j2 = (u) => _2.get(u), O0 = (u, h, b = [], w = !1) => {
+    var D = j2(h), P = D(...b);
     function T(R) {
       return u[0] == "p" ? R >>> 0 : R;
     }
     return T(P);
-  }, j0 = (u, h, b = !1) => (...w) => O0(u, h, w, b), _2 = (u, h, b = !1) => {
+  }, j0 = (u, h, b = !1) => (...w) => O0(u, h, w, b), _e = (u, h, b = !1) => {
     u = O1(u);
     function w() {
       if (u.includes("p"))
         return j0(u, h, b);
-      var P = je(h);
+      var P = j2(h);
       return P;
     }
     var D = w();
@@ -11952,8 +11962,8 @@ async function el(e = {}) {
   }
   var W3 = (u) => {
     var h = q4(u), b = O1(h);
-    return R2(h), b;
-  }, Le = (u, h) => {
+    return Re(h), b;
+  }, L2 = (u, h) => {
     var b = [], w = {};
     function D(P) {
       if (!w[P] && !A1[P]) {
@@ -11967,29 +11977,29 @@ async function el(e = {}) {
     throw h.forEach(D), new L0(`${u}: ` + b.map(W3).join([", "]));
   };
   function U0(u, h, b, w, D, P, T, R, O, G, Z, Y, n1) {
-    u >>>= 0, h >>>= 0, b >>>= 0, w >>>= 0, D >>>= 0, P >>>= 0, T >>>= 0, R >>>= 0, O >>>= 0, G >>>= 0, Z >>>= 0, Y >>>= 0, n1 >>>= 0, Z = O1(Z), P = _2(D, P), R && (R = _2(T, R)), G && (G = _2(O, G)), n1 = _2(Y, n1);
+    u >>>= 0, h >>>= 0, b >>>= 0, w >>>= 0, D >>>= 0, P >>>= 0, T >>>= 0, R >>>= 0, O >>>= 0, G >>>= 0, Z >>>= 0, Y >>>= 0, n1 >>>= 0, Z = O1(Z), P = _e(D, P), R && (R = _e(T, R)), G && (G = _e(O, G)), n1 = _e(Y, n1);
     var i1 = M0(Z);
-    be(i1, function() {
-      Le(`Cannot construct ${Z} due to unbound types`, [w]);
-    }), I2([u, h, b], w ? [w] : [], (o1) => {
+    b2(i1, function() {
+      L2(`Cannot construct ${Z} due to unbound types`, [w]);
+    }), Ie([u, h, b], w ? [w] : [], (o1) => {
       var _1;
       o1 = o1[0];
       var d1, g1;
-      w ? (d1 = o1.registeredClass, g1 = d1.instancePrototype) : g1 = Fe.prototype;
-      var A = Ke(Z, function(...I1) {
+      w ? (d1 = o1.registeredClass, g1 = d1.instancePrototype) : g1 = K2.prototype;
+      var A = V2(Z, function(...I1) {
         if (Object.getPrototypeOf(this) !== C)
-          throw new ge(`Use 'new' to construct ${Z}`);
-        if (K.constructor_body === void 0)
-          throw new ge(`${Z} has no accessible constructor`);
-        var D1 = K.constructor_body[I1.length];
+          throw new g2(`Use 'new' to construct ${Z}`);
+        if (V.constructor_body === void 0)
+          throw new g2(`${Z} has no accessible constructor`);
+        var D1 = V.constructor_body[I1.length];
         if (D1 === void 0)
-          throw new ge(`Tried to invoke ctor of ${Z} with invalid number of parameters (${I1.length}) - expected (${Object.keys(K.constructor_body).toString()}) parameters instead!`);
+          throw new g2(`Tried to invoke ctor of ${Z} with invalid number of parameters (${I1.length}) - expected (${Object.keys(V.constructor_body).toString()}) parameters instead!`);
         return D1.apply(this, I1);
       }), C = Object.create(g1, { constructor: { value: A } });
       A.prototype = C;
-      var K = new P0(Z, A, C, n1, d1, P, R, G);
-      K.baseClass && ((_1 = K.baseClass).__derivedClasses ?? (_1.__derivedClasses = []), K.baseClass.__derivedClasses.push(K));
-      var L = new Oe(Z, K, !0, !1, !1), q1 = new Oe(Z + "*", K, !1, !1, !1), p1 = new Oe(Z + " const*", K, !1, !0, !1);
+      var V = new P0(Z, A, C, n1, d1, P, R, G);
+      V.baseClass && ((_1 = V.baseClass).__derivedClasses ?? (_1.__derivedClasses = []), V.baseClass.__derivedClasses.push(V));
+      var L = new O2(Z, V, !0, !1, !1), q1 = new O2(Z + "*", V, !1, !1, !1), p1 = new O2(Z + " const*", V, !1, !0, !1);
       return j3[u] = { pointerType: q1, constPointerType: p1 }, G3(i1, A), [L, q1, p1];
     });
   }
@@ -12031,10 +12041,10 @@ async function el(e = {}) {
     };
   }, ttfnntnnn: function(h, b, w, D, P, T, R, O, G, Z, Y, n1, i1) {
     return function(o1, d1, g1, A, C) {
-      var K = R(null, this), L = O(null, o1), q1 = G(null, d1), p1 = Z(null, g1), _1 = Y(null, A), I1 = n1(null, C), D1 = w(D, K, L, q1, p1, _1, I1);
+      var V = R(null, this), L = O(null, o1), q1 = G(null, d1), p1 = Z(null, g1), _1 = Y(null, A), I1 = n1(null, C), D1 = w(D, V, L, q1, p1, _1, I1);
       i1(q1);
-      var y2 = T(D1);
-      return y2;
+      var ye = T(D1);
+      return ye;
     };
   }, tffnt: function(h, b, w, D, P, T, R, O, G) {
     return function(Z) {
@@ -12077,7 +12087,7 @@ async function el(e = {}) {
     };
   }, ttfnnnnn: function(h, b, w, D, P, T, R, O, G, Z, Y) {
     return function(n1, i1, o1, d1) {
-      var g1 = R(null, this), A = O(null, n1), C = G(null, i1), K = Z(null, o1), L = Y(null, d1), q1 = w(D, g1, A, C, K, L), p1 = T(q1);
+      var g1 = R(null, this), A = O(null, n1), C = G(null, i1), V = Z(null, o1), L = Y(null, d1), q1 = w(D, g1, A, C, V, L), p1 = T(q1);
       return p1;
     };
   }, ftftn: function(h, b, w, D, P, T, R, O, G, Z) {
@@ -12106,8 +12116,8 @@ async function el(e = {}) {
     };
   }, ttfnnnn: function(h, b, w, D, P, T, R, O, G, Z) {
     return function(Y, n1, i1) {
-      var o1 = R(null, this), d1 = O(null, Y), g1 = G(null, n1), A = Z(null, i1), C = w(D, o1, d1, g1, A), K = T(C);
-      return K;
+      var o1 = R(null, this), d1 = O(null, Y), g1 = G(null, n1), A = Z(null, i1), C = w(D, o1, d1, g1, A), V = T(C);
+      return V;
     };
   }, ttfntt: function(h, b, w, D, P, T, R, O, G, Z, Y) {
     return function(n1, i1) {
@@ -12118,12 +12128,12 @@ async function el(e = {}) {
     };
   }, ftfnnnnn: function(h, b, w, D, P, T, R, O, G, Z, Y, n1) {
     return function(i1, o1, d1, g1, A) {
-      var C = O(null, i1), K = G(null, o1), L = Z(null, d1), q1 = Y(null, g1), p1 = n1(null, A), _1 = w(D, C, K, L, q1, p1), I1 = T(_1);
+      var C = O(null, i1), V = G(null, o1), L = Z(null, d1), q1 = Y(null, g1), p1 = n1(null, A), _1 = w(D, C, V, L, q1, p1), I1 = T(_1);
       return I1;
     };
   }, ftfnnnnt: function(h, b, w, D, P, T, R, O, G, Z, Y, n1, i1) {
     return function(o1, d1, g1, A, C) {
-      var K = O(null, o1), L = G(null, d1), q1 = Z(null, g1), p1 = Y(null, A), _1 = n1(null, C), I1 = w(D, K, L, q1, p1, _1);
+      var V = O(null, o1), L = G(null, d1), q1 = Z(null, g1), p1 = Y(null, A), _1 = n1(null, C), I1 = w(D, V, L, q1, p1, _1);
       i1(_1);
       var D1 = T(I1);
       return D1;
@@ -12135,7 +12145,7 @@ async function el(e = {}) {
     };
   }, ftfntnnn: function(h, b, w, D, P, T, R, O, G, Z, Y, n1, i1) {
     return function(o1, d1, g1, A, C) {
-      var K = O(null, o1), L = G(null, d1), q1 = Z(null, g1), p1 = Y(null, A), _1 = n1(null, C), I1 = w(D, K, L, q1, p1, _1);
+      var V = O(null, o1), L = G(null, d1), q1 = Z(null, g1), p1 = Y(null, A), _1 = n1(null, C), I1 = w(D, V, L, q1, p1, _1);
       i1(L);
       var D1 = T(I1);
       return D1;
@@ -12170,19 +12180,19 @@ async function el(e = {}) {
       for (var i1 = R ? 1 : 2; i1 < h.length; ++i1)
         h[i1].destructorFunction !== null && n1.push(h[i1].destructorFunction);
     var d1 = Z0(h, R, G, P), g1 = W0[d1](...n1);
-    return Ke(u, g1);
+    return V2(u, g1);
   }
   var $0 = function(u, h, b, w, D, P) {
     u >>>= 0, b >>>= 0, w >>>= 0, D >>>= 0, P >>>= 0;
     var T = I5(h, b);
-    D = _2(w, D), I2([], [u], (R) => {
+    D = _e(w, D), Ie([], [u], (R) => {
       R = R[0];
       var O = `constructor ${R.name}`;
       if (R.registeredClass.constructor_body === void 0 && (R.registeredClass.constructor_body = []), R.registeredClass.constructor_body[h - 1] !== void 0)
-        throw new ge(`Cannot register multiple constructors with identical number of parameters (${h - 1}) for class '${R.name}'! Overload resolution is currently only performed using the parameter count, not actual type info!`);
+        throw new g2(`Cannot register multiple constructors with identical number of parameters (${h - 1}) for class '${R.name}'! Overload resolution is currently only performed using the parameter count, not actual type info!`);
       return R.registeredClass.constructor_body[h - 1] = () => {
-        Le(`Cannot construct ${R.name} due to unbound types`, T);
-      }, I2([], T, (G) => (G.splice(1, 0, null), R.registeredClass.constructor_body[h - 1] = R5(O, G, null, D, P), [])), [];
+        L2(`Cannot construct ${R.name} due to unbound types`, T);
+      }, Ie([], T, (G) => (G.splice(1, 0, null), R.registeredClass.constructor_body[h - 1] = R5(O, G, null, D, P), [])), [];
     });
   }, Z3 = (u) => {
     u = u.trim();
@@ -12191,24 +12201,24 @@ async function el(e = {}) {
   }, H0 = function(u, h, b, w, D, P, T, R, O, G) {
     u >>>= 0, h >>>= 0, w >>>= 0, D >>>= 0, P >>>= 0, T >>>= 0;
     var Z = I5(b, w);
-    h = O1(h), h = Z3(h), P = _2(D, P, O), I2([], [u], (Y) => {
+    h = O1(h), h = Z3(h), P = _e(D, P, O), Ie([], [u], (Y) => {
       Y = Y[0];
       var n1 = `${Y.name}.${h}`;
       h.startsWith("@@") && (h = Symbol[h.substring(2)]), R && Y.registeredClass.pureVirtualFunctions.push(h);
       function i1() {
-        Le(`Cannot call ${n1} due to unbound types`, Z);
+        L2(`Cannot call ${n1} due to unbound types`, Z);
       }
       var o1 = Y.registeredClass.instancePrototype, d1 = o1[h];
-      return d1 === void 0 || d1.overloadTable === void 0 && d1.className !== Y.name && d1.argCount === b - 2 ? (i1.argCount = b - 2, i1.className = Y.name, o1[h] = i1) : (L3(o1, h, n1), o1[h].overloadTable[b - 2] = i1), I2([], Z, (g1) => {
+      return d1 === void 0 || d1.overloadTable === void 0 && d1.className !== Y.name && d1.argCount === b - 2 ? (i1.argCount = b - 2, i1.className = Y.name, o1[h] = i1) : (L3(o1, h, n1), o1[h].overloadTable[b - 2] = i1), Ie([], Z, (g1) => {
         var A = R5(n1, g1, Y, P, T, O);
         return o1[h].overloadTable === void 0 ? (A.argCount = b - 2, o1[h] = A) : o1[h].overloadTable[b - 2] = A, [];
       }), [];
     });
-  }, $3 = [], $2 = [0, 1, , 1, null, 1, !0, 1, !1, 1];
-  function V5(u) {
-    u >>>= 0, u > 9 && --$2[u + 1] === 0 && ($2[u] = void 0, $3.push(u));
+  }, $3 = [], $e = [0, 1, , 1, null, 1, !0, 1, !1, 1];
+  function F5(u) {
+    u >>>= 0, u > 9 && --$e[u + 1] === 0 && ($e[u] = void 0, $3.push(u));
   }
-  var j1 = { toValue: (u) => (u || E1(`Cannot use deleted val. handle = ${u}`), $2[u]), toHandle: (u) => {
+  var j1 = { toValue: (u) => (u || E1(`Cannot use deleted val. handle = ${u}`), $e[u]), toHandle: (u) => {
     switch (u) {
       case void 0:
         return 2;
@@ -12219,22 +12229,22 @@ async function el(e = {}) {
       case !1:
         return 8;
       default: {
-        const h = $3.pop() || $2.length;
-        return $2[h] = u, $2[h + 1] = 1, h;
+        const h = $3.pop() || $e.length;
+        return $e[h] = u, $e[h + 1] = 1, h;
       }
     }
   } }, H3 = { name: "emscripten::val", fromWireType: (u) => {
     var h = j1.toValue(u);
-    return V5(u), h;
+    return F5(u), h;
   }, toWireType: (u, h) => j1.toHandle(h), readValueFromPointer: S1, destructorFunction: null };
   function X0(u) {
-    return u >>>= 0, n2(u, H3);
+    return u >>>= 0, ne(u, H3);
   }
-  var F5 = (u, h, b) => {
+  var K5 = (u, h, b) => {
     switch (h) {
       case 1:
         return b ? function(w) {
-          return this.fromWireType(V[w >>> 0]);
+          return this.fromWireType(F[w >>> 0]);
         } : function(w) {
           return this.fromWireType(N[w >>> 0]);
         };
@@ -12264,23 +12274,23 @@ async function el(e = {}) {
       case "object": {
         let G = function() {
         };
-        G.values = {}, n2(u, { name: h, constructor: G, valueType: P, fromWireType: function(Z) {
+        G.values = {}, ne(u, { name: h, constructor: G, valueType: P, fromWireType: function(Z) {
           return this.constructor.values[Z];
-        }, toWireType: (Z, Y) => Y.value, readValueFromPointer: F5(h, b, w), destructorFunction: null }), be(h, G);
+        }, toWireType: (Z, Y) => Y.value, readValueFromPointer: K5(h, b, w), destructorFunction: null }), b2(h, G);
         break;
       }
       case "number": {
         var T = {};
-        n2(u, { name: h, keysMap: T, valueType: P, fromWireType: (G) => G, toWireType: (G, Z) => Z, readValueFromPointer: F5(h, b, w), destructorFunction: null }), be(h, T), delete t[h].argCount;
+        ne(u, { name: h, keysMap: T, valueType: P, fromWireType: (G) => G, toWireType: (G, Z) => Z, readValueFromPointer: K5(h, b, w), destructorFunction: null }), b2(h, T), delete t[h].argCount;
         break;
       }
       case "string": {
         var R = {}, O = {}, T = {};
-        n2(u, { name: h, valuesMap: R, reverseMap: O, keysMap: T, valueType: P, fromWireType: function(Z) {
+        ne(u, { name: h, valuesMap: R, reverseMap: O, keysMap: T, valueType: P, fromWireType: function(Z) {
           return this.reverseMap[Z];
         }, toWireType: function(Z, Y) {
           return this.valuesMap[Y];
-        }, readValueFromPointer: F5(h, b, w), destructorFunction: null }), be(h, T), delete t[h].argCount;
+        }, readValueFromPointer: K5(h, b, w), destructorFunction: null }), b2(h, T), delete t[h].argCount;
         break;
       }
     }
@@ -12294,7 +12304,7 @@ async function el(e = {}) {
     var w = X3(u, "enum");
     switch (h = O1(h), w.valueType) {
       case "object": {
-        var D = w.constructor, P = Object.create(w.constructor.prototype, { value: { value: b }, constructor: { value: Ke(`${w.name}_${h}`, function() {
+        var D = w.constructor, P = Object.create(w.constructor.prototype, { value: { value: b }, constructor: { value: V2(`${w.name}_${h}`, function() {
         }) } });
         D.values[b] = P, D[h] = P;
         break;
@@ -12323,14 +12333,14 @@ async function el(e = {}) {
         throw new TypeError(`invalid float width (${h}): ${u}`);
     }
   }, n8 = function(u, h, b) {
-    u >>>= 0, h >>>= 0, b >>>= 0, h = O1(h), n2(u, { name: h, fromWireType: (w) => w, toWireType: (w, D) => D, readValueFromPointer: e8(h, b), destructorFunction: null });
+    u >>>= 0, h >>>= 0, b >>>= 0, h = O1(h), ne(u, { name: h, fromWireType: (w) => w, toWireType: (w, D) => D, readValueFromPointer: e8(h, b), destructorFunction: null });
   };
   function t8(u, h, b, w, D, P, T, R) {
     u >>>= 0, b >>>= 0, w >>>= 0, D >>>= 0, P >>>= 0;
     var O = I5(h, b);
-    u = O1(u), u = Z3(u), D = _2(w, D, T), be(u, function() {
-      Le(`Cannot call ${u} due to unbound types`, O);
-    }, h - 1), I2([], O, (G) => {
+    u = O1(u), u = Z3(u), D = _e(w, D, T), b2(u, function() {
+      L2(`Cannot call ${u} due to unbound types`, O);
+    }, h - 1), Ie([], O, (G) => {
       var Z = [G[0], null].concat(G.slice(1));
       return G3(u, R5(u, Z, null, D, P, T), h - 1), [];
     });
@@ -12343,7 +12353,7 @@ async function el(e = {}) {
       var R = 32 - 8 * b;
       T = (O) => O << R >>> R, D = T(D);
     }
-    n2(u, { name: h, fromWireType: T, toWireType: (O, G) => G, readValueFromPointer: K3(h, b, w !== 0), destructorFunction: null });
+    ne(u, { name: h, fromWireType: T, toWireType: (O, G) => G, readValueFromPointer: V3(h, b, w !== 0), destructorFunction: null });
   }, l8 = (u, h, b) => {
     const w = (D, P) => {
       let T = 0;
@@ -12361,7 +12371,7 @@ async function el(e = {}) {
       return w(D, (P) => this[b](P));
     });
   }, i8 = function(u, h, b, w) {
-    u >>>= 0, h >>>= 0, b >>>= 0, w >>>= 0, b = O1(b), w = O1(w), I2([], [u, h], (D) => {
+    u >>>= 0, h >>>= 0, b >>>= 0, w >>>= 0, b = O1(b), w = O1(w), Ie([], [u, h], (D) => {
       const P = D[0];
       return l8(P.registeredClass.instancePrototype, b, w), [];
     });
@@ -12371,13 +12381,13 @@ async function el(e = {}) {
     var w = [Int8Array, Uint8Array, Int16Array, Uint16Array, Int32Array, Uint32Array, Float32Array, Float64Array, BigInt64Array, BigUint64Array], D = w[h];
     function P(T) {
       var R = E[T >>> 2 >>> 0], O = E[T + 4 >>> 2 >>> 0];
-      return new D(V.buffer, O, R);
+      return new D(F.buffer, O, R);
     }
-    b = O1(b), n2(u, { name: b, fromWireType: P, readValueFromPointer: P }, { ignoreDuplicateRegistrations: !0 });
+    b = O1(b), ne(u, { name: b, fromWireType: P, readValueFromPointer: P }, { ignoreDuplicateRegistrations: !0 });
   }
   var a8 = Object.assign({ optional: !0 }, H3);
   function s8(u, h) {
-    u >>>= 0, n2(u, a8);
+    u >>>= 0, ne(u, a8);
   }
   var o8 = (u, h, b, w) => {
     if (b >>>= 0, !(w > 0)) return 0;
@@ -12436,17 +12446,17 @@ async function el(e = {}) {
     return P;
   }, c8 = (u, h, b) => (u >>>= 0, u ? h8(N, u, h, b) : "");
   function d8(u, h) {
-    u >>>= 0, h >>>= 0, h = O1(h), n2(u, { name: h, fromWireType(b) {
+    u >>>= 0, h >>>= 0, h = O1(h), ne(u, { name: h, fromWireType(b) {
       var w = E[b >>> 2 >>> 0], D = b + 4, P;
-      return P = c8(D, w, !0), R2(b), P;
+      return P = c8(D, w, !0), Re(b), P;
     }, toWireType(b, w) {
       w instanceof ArrayBuffer && (w = new Uint8Array(w));
       var D, P = typeof w == "string";
       P || ArrayBuffer.isView(w) && w.BYTES_PER_ELEMENT == 1 || E1("Cannot pass non-string to std::string"), P ? D = u8(w) : D = w.length;
       var T = j5(4 + D + 1), R = T + 4;
-      return E[T >>> 2 >>> 0] = D, P ? m8(w, R, D + 1) : N.set(w, R >>> 0), b !== null && b.push(R2, T), T;
+      return E[T >>> 2 >>> 0] = D, P ? m8(w, R, D + 1) : N.set(w, R >>> 0), b !== null && b.push(Re, T), T;
     }, readValueFromPointer: S1, destructorFunction(b) {
-      R2(b);
+      Re(b);
     } });
   }
   var Q3 = globalThis.TextDecoder ? new TextDecoder("utf-16le") : void 0, p8 = (u, h, b) => {
@@ -12489,34 +12499,34 @@ async function el(e = {}) {
   function k8(u, h, b) {
     u >>>= 0, h >>>= 0, b >>>= 0, b = O1(b);
     var w, D, P;
-    h === 2 ? (w = p8, D = f8, P = g8) : (w = x8, D = b8, P = _8), n2(u, { name: b, fromWireType: (T) => {
+    h === 2 ? (w = p8, D = f8, P = g8) : (w = x8, D = b8, P = _8), ne(u, { name: b, fromWireType: (T) => {
       var R = E[T >>> 2 >>> 0], O = w(T + 4, R * h, !0);
-      return R2(T), O;
+      return Re(T), O;
     }, toWireType: (T, R) => {
       typeof R != "string" && E1(`Cannot pass non-string to C++ string type ${b}`);
       var O = P(R), G = j5(4 + O + h);
-      return E[G >>> 2 >>> 0] = O / h, D(R, G + 4, O + h), T !== null && T.push(R2, G), G;
+      return E[G >>> 2 >>> 0] = O / h, D(R, G + 4, O + h), T !== null && T.push(Re, G), G;
     }, readValueFromPointer: S1, destructorFunction(T) {
-      R2(T);
+      Re(T);
     } });
   }
   function v8(u, h, b, w, D, P) {
-    u >>>= 0, h >>>= 0, b >>>= 0, w >>>= 0, D >>>= 0, P >>>= 0, s1[u] = { name: O1(h), rawConstructor: _2(b, w), rawDestructor: _2(D, P), fields: [] };
+    u >>>= 0, h >>>= 0, b >>>= 0, w >>>= 0, D >>>= 0, P >>>= 0, s1[u] = { name: O1(h), rawConstructor: _e(b, w), rawDestructor: _e(D, P), fields: [] };
   }
   function w8(u, h, b, w, D, P, T, R, O, G) {
-    u >>>= 0, h >>>= 0, b >>>= 0, w >>>= 0, D >>>= 0, P >>>= 0, T >>>= 0, R >>>= 0, O >>>= 0, G >>>= 0, s1[u].fields.push({ fieldName: O1(h), getterReturnType: b, getter: _2(w, D), getterContext: P, setterArgumentType: T, setter: _2(R, O), setterContext: G });
+    u >>>= 0, h >>>= 0, b >>>= 0, w >>>= 0, D >>>= 0, P >>>= 0, T >>>= 0, R >>>= 0, O >>>= 0, G >>>= 0, s1[u].fields.push({ fieldName: O1(h), getterReturnType: b, getter: _e(w, D), getterContext: P, setterArgumentType: T, setter: _e(R, O), setterContext: G });
   }
   var y8 = function(u, h) {
-    u >>>= 0, h >>>= 0, h = O1(h), n2(u, { isVoid: !0, name: h, fromWireType: () => {
+    u >>>= 0, h >>>= 0, h = O1(h), ne(u, { isVoid: !0, name: h, fromWireType: () => {
     }, toWireType: (b, w) => {
     } });
   };
   function S8(u, h) {
     u >>>= 0, h >>>= 0, u = j1.toValue(u), h = j1.toValue(h), u.set(h);
   }
-  var K5 = [], A8 = (u) => {
-    var h = K5.length;
-    return K5.push(u), h;
+  var V5 = [], A8 = (u) => {
+    var h = V5.length;
+    return V5.push(u), h;
   }, E8 = (u, h) => {
     for (var b = new Array(u), w = 0; w < u; ++w)
       b[w] = X3(E[h + w * 4 >>> 2 >>> 0], `parameter ${w}`);
@@ -12551,7 +12561,7 @@ async function el(e = {}) {
       }
       return D8(T, i1, A);
     }, Z = `methodCaller<(${P.map((Y) => Y.name)}) => ${D.name}>`;
-    return A8(Ke(Z, G));
+    return A8(V2(Z, G));
   };
   function M8(u, h) {
     return u >>>= 0, h >>>= 0, u = j1.toValue(u), h = j1.toValue(h), u == h;
@@ -12560,10 +12570,10 @@ async function el(e = {}) {
     return u >>>= 0, h >>>= 0, u = j1.toValue(u), h = j1.toValue(h), j1.toHandle(u[h]);
   }
   function T8(u) {
-    u >>>= 0, u > 9 && ($2[u + 1] += 1);
+    u >>>= 0, u > 9 && ($e[u + 1] += 1);
   }
   function B8(u, h, b, w, D) {
-    return u >>>= 0, h >>>= 0, b >>>= 0, w >>>= 0, D >>>= 0, K5[u](h, b, w, D);
+    return u >>>= 0, h >>>= 0, b >>>= 0, w >>>= 0, D >>>= 0, V5[u](h, b, w, D);
   }
   function I8(u) {
     return u >>>= 0, j1.toHandle(e4(u));
@@ -12571,24 +12581,24 @@ async function el(e = {}) {
   function R8() {
     return j1.toHandle({});
   }
-  function V8(u) {
+  function F8(u) {
     u >>>= 0;
     var h = j1.toValue(u);
-    b1(h), V5(u);
+    b1(h), F5(u);
   }
-  function F8(u, h, b) {
+  function K8(u, h, b) {
     u >>>= 0, h >>>= 0, b >>>= 0, u = j1.toValue(u), h = j1.toValue(h), b = j1.toValue(b), u[h] = b;
   }
-  var K8 = () => 4294901760, N8 = (u, h) => Math.ceil(u / h) * h, O8 = (u) => {
-    var h = Ue.buffer.byteLength, b = (u - h + 65535) / 65536 | 0;
+  var V8 = () => 4294901760, N8 = (u, h) => Math.ceil(u / h) * h, O8 = (u) => {
+    var h = U2.buffer.byteLength, b = (u - h + 65535) / 65536 | 0;
     try {
-      return Ue.grow(b), z1(), 1;
+      return U2.grow(b), z1(), 1;
     } catch {
     }
   };
   function j8(u) {
     u >>>= 0;
-    var h = N.length, b = K8();
+    var h = N.length, b = V8();
     if (u > b)
       return !1;
     for (var w = 1; w <= 4; w *= 2) {
@@ -12601,12 +12611,12 @@ async function el(e = {}) {
     return !1;
   }
   var L8 = (u, h) => {
-    if (H2)
+    if (He)
       for (var b = u; b < u + h; b++) {
-        var w = je(b);
-        w && H2.set(w, b);
+        var w = j2(b);
+        w && He.set(w, b);
       }
-  }, H2, U8 = (u) => (H2 || (H2 = /* @__PURE__ */ new WeakMap(), L8(0, _e.length)), H2.get(u) || 0), N5 = [], G8 = () => N5.length ? N5.pop() : _e.grow(1), O5 = (u, h) => _e.set(u, h), n4 = (u) => {
+  }, He, U8 = (u) => (He || (He = /* @__PURE__ */ new WeakMap(), L8(0, _2.length)), He.get(u) || 0), N5 = [], G8 = () => N5.length ? N5.pop() : _2.grow(1), O5 = (u, h) => _2.set(u, h), n4 = (u) => {
     const h = u.length;
     return [h % 128 | 128, h >> 7, ...u];
   }, W8 = { i: 127, p: 127, j: 126, f: 125, d: 124, e: 111 }, t4 = (u) => n4(Array.from(u, (h) => {
@@ -12615,7 +12625,7 @@ async function el(e = {}) {
   })), Z8 = (u, h) => {
     var b = Uint8Array.of(0, 97, 115, 109, 1, 0, 0, 0, 1, ...n4([1, 96, ...t4(h.slice(1)), ...t4(h[0] === "v" ? "" : h[0])]), 2, 7, 1, 1, 101, 1, 102, 0, 0, 7, 5, 1, 1, 102, 0, 0), w = new WebAssembly.Module(b), D = new WebAssembly.Instance(w, { e: { f: u } }), P = D.exports.f;
     return P;
-  }, X2 = (u, h) => {
+  }, Xe = (u, h) => {
     var b = U8(u);
     if (b)
       return b;
@@ -12628,19 +12638,19 @@ async function el(e = {}) {
       var D = Z8(u, h);
       O5(w, D);
     }
-    return H2.set(u, w), w;
-  }, Y2 = (u) => {
-    H2.delete(je(u)), O5(u, null), N5.push(u);
+    return He.set(u, w), w;
+  }, Ye = (u) => {
+    He.delete(j2(u)), O5(u, null), N5.push(u);
   };
   if (D0(), N0(), t.noExitRuntime && t.noExitRuntime, t.print && t.print, t.printErr && (x = t.printErr), t.wasmBinary && (y = t.wasmBinary), t.arguments && t.arguments, t.thisProgram && t.thisProgram, t.preInit)
     for (typeof t.preInit == "function" && (t.preInit = [t.preInit]); t.preInit.length > 0; )
       t.preInit.shift()();
-  t.addFunction = X2, t.removeFunction = Y2;
-  var q4, j5, R2, Ue, _e;
+  t.addFunction = Xe, t.removeFunction = Ye;
+  var q4, j5, Re, U2, _2;
   function $8(u) {
-    q4 = u.K, j5 = u.M, R2 = u.N, Ue = u.I, _e = u.L;
+    q4 = u.K, j5 = u.M, Re = u.N, U2 = u.I, _2 = u.L;
   }
-  var H8 = { l: Q, C: a1, q: v0, z: y0, G: S0, j: U0, i: $0, a: H0, E: X0, x: J0, d: Q0, y: n8, c: t8, p: q8, m: i8, h: r8, n: s8, F: d8, w: k8, r: v8, k: w8, H: y8, u: S8, g: C8, b: V5, o: M8, B: P8, t: T8, f: B8, s: I8, A: R8, e: V8, v: F8, D: j8 };
+  var H8 = { l: Q, C: a1, q: v0, z: y0, G: S0, j: U0, i: $0, a: H0, E: X0, x: J0, d: Q0, y: n8, c: t8, p: q8, m: i8, h: r8, n: s8, F: d8, w: k8, r: v8, k: w8, H: y8, u: S8, g: C8, b: F5, o: M8, B: P8, t: T8, f: B8, s: I8, A: R8, e: F8, v: K8, D: j8 };
   function X8(u) {
     u = Object.assign({}, u);
     var h = (w) => (D) => w(D) >>> 0, b = (w) => () => w() >>> 0;
@@ -12655,8 +12665,8 @@ async function el(e = {}) {
       setTimeout(() => t.setStatus(""), 1), u();
     }, 1)) : u();
   }
-  var J2;
-  return J2 = await _(), Y8(), u1 ? n = t : n = new Promise((u, h) => {
+  var Je;
+  return Je = await _(), Y8(), u1 ? n = t : n = new Promise((u, h) => {
     z = u, I = h;
   }), n;
 }
@@ -12694,24 +12704,24 @@ function k3(e, n, t, q = 2048, l = 64) {
             continue;
           const M1 = z1.map((P1) => P1 / J);
           for (let P1 = 0; P1 < 3; P1++) {
-            const R1 = E[P1], b2 = E[(P1 + 1) % 3], Z2 = E[(P1 + 2) % 3], B2 = [B(R1), B(b2)].sort(), w2 = B2.join("|"), o2 = k.get(w2);
-            if (!o2) {
-              k.set(w2, { a: R1, b: b2, normal: M1, third: Z2 });
+            const R1 = E[P1], be = E[(P1 + 1) % 3], Ze = E[(P1 + 2) % 3], Be = [B(R1), B(be)].sort(), we = Be.join("|"), oe = k.get(we);
+            if (!oe) {
+              k.set(we, { a: R1, b: be, normal: M1, third: Ze });
               continue;
             }
-            if (M1.reduce((C1, K1, U) => C1 + K1 * (o2.third[U] - R1[U]), 0) <= 1e-5)
+            if (M1.reduce((C1, V1, U) => C1 + V1 * (oe.third[U] - R1[U]), 0) <= 1e-5)
               continue;
-            const G1 = b2.map((C1, K1) => C1 - R1[K1]), i2 = M1.map((C1, K1) => C1 + o2.normal[K1]), _ = [G1[1] * i2[2] - G1[2] * i2[1], G1[2] * i2[0] - G1[0] * i2[2], G1[0] * i2[1] - G1[1] * i2[0]], $ = Math.hypot(..._);
+            const G1 = be.map((C1, V1) => C1 - R1[V1]), ie = M1.map((C1, V1) => C1 + oe.normal[V1]), _ = [G1[1] * ie[2] - G1[2] * ie[1], G1[2] * ie[0] - G1[0] * ie[2], G1[0] * ie[1] - G1[1] * ie[0]], $ = Math.hypot(..._);
             if ($ < 1e-10)
               continue;
-            const F = _.map((C1) => C1 / $), H = F.reduce((C1, K1, U) => C1 + K1 * R1[U], 0);
+            const K = _.map((C1) => C1 / $), H = K.reduce((C1, V1, U) => C1 + V1 * R1[U], 0);
             let h1 = 0, T1 = 0;
             for (const C1 of v) {
-              const K1 = C1.reduce((U, Q, a1) => U + Q * F[a1], -H);
-              K1 > 1e-5 && h1++, K1 < -1e-5 && T1++;
+              const V1 = C1.reduce((U, Q, a1) => U + Q * K[a1], -H);
+              V1 > 1e-5 && h1++, V1 < -1e-5 && T1++;
             }
             const c1 = Math.min(h1, T1) / (v.length || 1);
-            h1 && T1 && c1 > I && (I = c1, z = { normal: F, offset: H });
+            h1 && T1 && c1 > I && (I = c1, z = { normal: K, offset: H });
           }
         }
       }
@@ -12719,14 +12729,14 @@ function k3(e, n, t, q = 2048, l = 64) {
         const k = p.boundingBox(), B = k.max.map((j, W) => j - k.min[W]), M = B.indexOf(Math.max(...B)), E = [0, 0, 0];
         E[M] = 1, z = { normal: E, offset: (k.max[M] + k.min[M]) / 2 };
       }
-      let [V, N] = p.splitByPlane(z.normal, z.offset).map(r);
-      if (V.isEmpty() || N.isEmpty() || Math.max(V.volume(), N.volume()) > d * (1 - 1e-9)) {
+      let [F, N] = p.splitByPlane(z.normal, z.offset).map(r);
+      if (F.isEmpty() || N.isEmpty() || Math.max(F.volume(), N.volume()) > d * (1 - 1e-9)) {
         const k = p.boundingBox(), B = k.max.map((j, W) => j - k.min[W]), M = B.indexOf(Math.max(...B)), E = [0, 0, 0];
-        E[M] = 1, [V, N] = p.splitByPlane(E, (k.max[M] + k.min[M]) / 2).map(r);
+        E[M] = 1, [F, N] = p.splitByPlane(E, (k.max[M] + k.min[M]) / 2).map(r);
       }
-      if (V.isEmpty() || N.isEmpty() || Math.max(V.volume(), N.volume()) > d * (1 - 1e-9))
+      if (F.isEmpty() || N.isEmpty() || Math.max(F.volume(), N.volume()) > d * (1 - 1e-9))
         throw new Error(c("Exact convex collision could not partition this feature robustly"));
-      m.push(...V.decompose().map(r), ...N.decompose().map(r));
+      m.push(...F.decompose().map(r), ...N.decompose().map(r));
     }
     return a;
   } finally {
@@ -12866,10 +12876,10 @@ function nl(e, n = (t) => t) {
         const x = p.boundingBox();
         for (const y of s) {
           if ([0, 1, 2].some((I) => {
-            let V = 1 / 0, N = -1 / 0;
+            let F = 1 / 0, N = -1 / 0;
             for (let k = I; k < y.positions.length; k += 3)
-              V = Math.min(V, y.positions[k]), N = Math.max(N, y.positions[k]);
-            return N <= x.min[I] || V >= x.max[I];
+              F = Math.min(F, y.positions[k]), N = Math.max(N, y.positions[k]);
+            return N <= x.min[I] || F >= x.max[I];
           })) {
             d.push(y);
             continue;
@@ -12920,11 +12930,11 @@ function ql(e, n, t) {
     try {
       if (x.status() !== "NoError")
         throw new Error(c`Cannot section the evaluated body “${a.name}”.`);
-      const v = (V) => f(V) ? S(x.slice(q === 0 ? V : -V)) : void 0;
+      const v = (F) => f(F) ? S(x.slice(q === 0 ? F : -F)) : void 0;
       let z;
-      for (const [V, N] of r.entries()) {
-        const k = ll(v(N), i[V - 1]?.at ?? -1 / 0, i[V]?.at ?? 1 / 0, S);
-        k && (o[V] = !0, z = z ? S(z.add(k)) : k);
+      for (const [F, N] of r.entries()) {
+        const k = ll(v(N), i[F - 1]?.at ?? -1 / 0, i[F]?.at ?? 1 / 0, S);
+        k && (o[F] = !0, z = z ? S(z.add(k)) : k);
       }
       const I = z?.toPolygons();
       I?.length && s.push({ id: a.id, loops: I });
@@ -12950,49 +12960,49 @@ function ll(e, n, t, q) {
   const p = q(e.intersect([[a, o], [f, o], [f, m], [a, m]]));
   return p.isEmpty() ? void 0 : p;
 }
-const U2 = 1e-7, l3 = 2 * Math.PI, X1 = (e, n) => [e[0] - n[0], e[1] - n[1]], E2 = (e, n) => [e[0] + n[0], e[1] + n[1]], e2 = ([e, n], t) => [e * t, n * t], k5 = (e, n) => e[0] * n[0] + e[1] * n[1], ae = (e, n) => e[0] * n[1] - e[1] * n[0], o5 = ([e, n]) => [-n, e], Be = (e) => Math.hypot(...e), m5 = () => new Error(c("This curved offset collapses an edge or changes the outline topology. Try a smaller distance."));
+const Ue = 1e-7, l3 = 2 * Math.PI, X1 = (e, n) => [e[0] - n[0], e[1] - n[1]], Ee = (e, n) => [e[0] + n[0], e[1] + n[1]], ee = ([e, n], t) => [e * t, n * t], k5 = (e, n) => e[0] * n[0] + e[1] * n[1], a2 = (e, n) => e[0] * n[1] - e[1] * n[0], o5 = ([e, n]) => [-n, e], B2 = (e) => Math.hypot(...e), m5 = () => new Error(c("This curved offset collapses an edge or changes the outline topology. Try a smaller distance."));
 function L4(e, n) {
   const t = e[0];
   return e.reduce((q, l, i) => {
     const r = e[(i + 1) % e.length], o = B3(l, r, n[i]);
     if (!o)
-      return q + ae(X1(l, t), X1(r, t));
+      return q + a2(X1(l, t), X1(r, t));
     const s = o.sweep, m = Math.abs(s) < 1e-4 ? s ** 3 / 6 : s - Math.sin(s);
-    return q + ae(X1(l, t), X1(r, t)) + o.radius ** 2 * m;
+    return q + a2(X1(l, t), X1(r, t)) + o.radius ** 2 * m;
   }, 0) / 2;
 }
 function il(e, n, t, q) {
   const l = B3(e, n, t);
   if (!l) {
-    const p = X1(n, e), d = Be(p), x = e2(p, 1 / d), y = e2(o5(x), -q);
-    return { a: E2(e, y), b: E2(n, y), tangentA: x, tangentB: x, length: d };
+    const p = X1(n, e), d = B2(p), x = ee(p, 1 / d), y = ee(o5(x), -q);
+    return { a: Ee(e, y), b: Ee(n, y), tangentA: x, tangentB: x, length: d };
   }
   const { center: i, radius: r, sweep: o } = l, s = Math.sign(o), m = r + s * q;
   if (m < 1e-5)
     throw m5();
-  const a = e2(X1(e, i), 1 / r), f = e2(X1(n, i), 1 / r);
+  const a = ee(X1(e, i), 1 / r), f = ee(X1(n, i), 1 / r);
   return {
-    a: E2(e, e2(a, s * q)),
-    b: E2(n, e2(f, s * q)),
-    tangentA: e2(o5(a), s),
-    tangentB: e2(o5(f), s),
+    a: Ee(e, ee(a, s * q)),
+    b: Ee(n, ee(f, s * q)),
+    tangentA: ee(o5(a), s),
+    tangentB: ee(o5(f), s),
     length: m * Math.abs(o),
     arc: { center: i, radius: m, sweep: o }
   };
 }
 function U4(e, n) {
-  const t = X1(n.center, e.a), q = k5(t, e.tangentA), l = ae(e.tangentA, t), i = Math.abs(l);
-  if (i > n.radius + U2)
+  const t = X1(n.center, e.a), q = k5(t, e.tangentA), l = a2(e.tangentA, t), i = Math.abs(l);
+  if (i > n.radius + Ue)
     return [];
-  const r = E2(e.a, e2(e.tangentA, q)), o = Math.sqrt(Math.max(0, (n.radius - i) * (n.radius + i)));
-  return [-o, o].map((s) => E2(r, e2(e.tangentA, s)));
+  const r = Ee(e.a, ee(e.tangentA, q)), o = Math.sqrt(Math.max(0, (n.radius - i) * (n.radius + i)));
+  return [-o, o].map((s) => Ee(r, ee(e.tangentA, s)));
 }
 function rl(e, n) {
-  const t = X1(n.center, e.center), q = Be(t);
-  if (q < U2 || q > e.radius + n.radius + U2 || q < Math.abs(e.radius - n.radius) - U2)
+  const t = X1(n.center, e.center), q = B2(t);
+  if (q < Ue || q > e.radius + n.radius + Ue || q < Math.abs(e.radius - n.radius) - Ue)
     return [];
-  const l = e2(t, 1 / q), i = ((e.radius - n.radius) * (e.radius + n.radius) + q ** 2) / (2 * q), r = E2(e.center, e2(l, i)), o = Math.sqrt(Math.max(0, (e.radius - i) * (e.radius + i)));
-  return [-o, o].map((s) => E2(r, e2(o5(l), s)));
+  const l = ee(t, 1 / q), i = ((e.radius - n.radius) * (e.radius + n.radius) + q ** 2) / (2 * q), r = Ee(e.center, ee(l, i)), o = Math.sqrt(Math.max(0, (e.radius - i) * (e.radius + i)));
+  return [-o, o].map((s) => Ee(r, ee(o5(l), s)));
 }
 function al(e, n) {
   if (e.arc && n.arc)
@@ -13001,31 +13011,31 @@ function al(e, n) {
     return U4(n, e.arc);
   if (n.arc)
     return U4(e, n.arc);
-  const t = ae(e.tangentA, n.tangentA);
-  return Math.abs(t) < U2 ? [] : [E2(e.a, e2(e.tangentA, ae(X1(n.a, e.a), n.tangentA) / t))];
+  const t = a2(e.tangentA, n.tangentA);
+  return Math.abs(t) < Ue ? [] : [Ee(e.a, ee(e.tangentA, a2(X1(n.a, e.a), n.tangentA) / t))];
 }
 function G4(e, n) {
-  if (Be(X1(n, e.a)) <= U2)
+  if (B2(X1(n, e.a)) <= Ue)
     return 0;
-  if (Be(X1(n, e.b)) <= U2)
+  if (B2(X1(n, e.b)) <= Ue)
     return 1;
   if (!e.arc)
     return k5(X1(n, e.a), e.tangentA) / e.length;
   const { center: t, sweep: q } = e.arc, l = X1(e.a, t), i = X1(n, t);
-  return (Math.atan2(ae(l, i), k5(l, i)) * Math.sign(q) % l3 + l3) % l3 / Math.abs(q);
+  return (Math.atan2(a2(l, i), k5(l, i)) * Math.sign(q) % l3 + l3) % l3 / Math.abs(q);
 }
 function sl(e, n, t) {
   const q = L4(e, n), l = Math.sign(q), i = t * l, r = e.map((p, d) => il(p, e[(d + 1) % e.length], n[d], i)), o = r.map((p) => ({ point: p.a, parameter: 0 })), s = r.map((p) => ({ point: p.b, parameter: 1 })), m = r.map((p, d) => {
     const x = (d + 1) % r.length, y = r[x];
-    if (Be(X1(p.b, y.a)) <= U2)
-      return o[x].point = s[d].point = e2(E2(p.b, y.a), 0.5), 0;
-    const S = Math.atan2(ae(p.tangentB, y.tangentA), k5(p.tangentB, y.tangentA));
+    if (B2(X1(p.b, y.a)) <= Ue)
+      return o[x].point = s[d].point = ee(Ee(p.b, y.a), 0.5), 0;
+    const S = Math.atan2(a2(p.tangentB, y.tangentA), k5(p.tangentB, y.tangentA));
     if (S * i > 0)
       return Math.tan(S / 4);
     const z = al(p, y).map((I) => {
-      const V = G4(p, I), N = G4(y, I);
-      return { point: I, u: V, v: N, removed: (1 - V) * p.length + N * y.length };
-    }).filter(({ u: I, v: V }) => I >= 0 && I <= 1 && V >= 0 && V <= 1).sort((I, V) => I.removed - V.removed)[0];
+      const F = G4(p, I), N = G4(y, I);
+      return { point: I, u: F, v: N, removed: (1 - F) * p.length + N * y.length };
+    }).filter(({ u: I, v: F }) => I >= 0 && I <= 1 && F >= 0 && F <= 1).sort((I, F) => I.removed - F.removed)[0];
     if (!z)
       throw m5();
     return s[d] = { point: z.point, parameter: z.u }, o[x] = { point: z.point, parameter: z.v }, 0;
@@ -13046,7 +13056,7 @@ function ol(e, n, t, q) {
     throw new Error(c("Clear outline constraints before trimming or offsetting."));
   if (!Number.isFinite(q) || Math.abs(q) < 1e-5 || Math.abs(q) > 1e5)
     throw new Error(c("Offset magnitude must be between 0.00001 and 100000 mm."));
-  const l = Pe(n, t), i = t.parametric ?? { version: 1, parameters: {}, bindings: [] }, r = (p, d) => typeof p == "number" ? p + d : rq(p, i, d), o = (p, d) => {
+  const l = P2(n, t), i = t.parametric ?? { version: 1, parameters: {}, bindings: [] }, r = (p, d) => typeof p == "number" ? p + d : rq(p, i, d), o = (p, d) => {
     if (p.bulges?.some(Boolean))
       return { ...p, ...sl(p.points, p.bulges, d) };
     const x = new e.CrossSection([I3(p.points)], "EvenOdd");
@@ -13094,7 +13104,7 @@ function ol(e, n, t, q) {
     }
   }
   Y7(m, a, qq);
-  const f = Pe({ ...n, profile: a }, t);
+  const f = P2({ ...n, profile: a }, t);
   if (l.loopIds?.[0] !== f.loopIds?.[0])
     throw new Error(c("This offset changes which loop is the outside boundary. Try a smaller distance."));
   return a;
@@ -13124,7 +13134,7 @@ async function ml(e = {}) {
     interference(i, r = {}) {
       const o = i.filter((x) => !x.reference && !x.hole && x.indices.length);
       if (o.length > 64)
-        throw new v2(c("Interference check is limited to 64 bodies"));
+        throw new ve(c("Interference check is limited to 64 bodies"));
       const s = r.minVolumeMm3 ?? 1e-3, m = r.clearanceMm ?? 0, a = /* @__PURE__ */ new Map(), f = [], p = [], d = (x) => {
         let y = a.get(x.id);
         if (!y) {
@@ -13144,11 +13154,11 @@ async function ml(e = {}) {
             try {
               const I = z.volume();
               if (I > s) {
-                const V = z.boundingBox();
-                f.push({ a: S.id, b: v.id, volumeMm3: I, boundsMm: { min: [...V.min], max: [...V.max] } });
+                const F = z.boundingBox();
+                f.push({ a: S.id, b: v.id, volumeMm3: I, boundsMm: { min: [...F.min], max: [...F.max] } });
               } else if (m > 0) {
-                const V = d(S).minGap(d(v), m);
-                V < m && p.push({ a: S.id, b: v.id, gapMm: V });
+                const F = d(S).minGap(d(v), m);
+                F < m && p.push({ a: S.id, b: v.id, gapMm: F });
               }
             } finally {
               z.delete();
@@ -13215,7 +13225,7 @@ function W4(e, n, t = !1, q) {
       return Math.abs(J.area() - X.area()) <= Math.max(1e-9, Math.abs(X.area()) * 1e-10) ? [J.toPolygons().flat()] : e.triangulate(u1).map((M1) => M1.map((P1) => z1[P1]));
     }, E = M(k), j = M(B), W = E.reduce((X, u1) => X + u1.length, 0) * j.reduce((X, u1) => X + u1.length, 0);
     if (E.length * j.length > 1e4 || W > 25e4)
-      throw new v2(c("Planar Minkowski operation exceeds the pair budget"));
+      throw new ve(c("Planar Minkowski operation exceeds the pair budget"));
     const e1 = [];
     for (const X of E)
       for (const u1 of j) {
@@ -13258,7 +13268,7 @@ function W4(e, n, t = !1, q) {
           for (let W = 0; W < j.length; W++) {
             const e1 = j[W], X = j[(W + j.length - 1) % j.length], u1 = j[(W + 1) % j.length], z1 = Math.hypot(X[0] - e1[0], X[1] - e1[1]) * Math.hypot(u1[0] - e1[0], u1[1] - e1[1]);
             if (z1 && Math.sqrt(Math.max(0, (1 - ((X[0] - e1[0]) * (u1[0] - e1[0]) + (X[1] - e1[1]) * (u1[1] - e1[1])) / z1) / 2)) < 1e-6)
-              throw new v2(c("Offset corner exceeds the miter budget"));
+              throw new ve(c("Offset corner exceeds the miter budget"));
           }
       M = f(E.offset(k.distance, k.round ? "Round" : "Miter", 1e6, k.segments));
     } else if (k.kind === "affine") {
@@ -13272,12 +13282,12 @@ function W4(e, n, t = !1, q) {
       M = f(k.kind === "minkowski" ? E.reduce(p) : k.kind === "hull" ? e.CrossSection.hull(E) : k.kind === "union" ? e.CrossSection.union(E) : k.kind === "subtract" ? e.CrossSection.difference(E) : e.CrossSection.intersection(E));
     }
     if (M.numVert() > 16384)
-      throw new v2(c("Evaluated profile exceeds 16384 vertices"));
+      throw new ve(c("Evaluated profile exceeds 16384 vertices"));
     return a.set(k, M), M;
   }, y = (k, B, M) => {
     const E = k.numVert();
     if (2 * E * (M + 1) > 2e5)
-      throw new v2(c("Evaluated revolution exceeds 200000 faces"));
+      throw new ve(c("Evaluated revolution exceeds 200000 faces"));
     const j = k.bounds(), W = E > 0 && j.max[0] <= 0;
     if (E && j.min[0] < -1e-8 && !W)
       throw new Error(c("Revolved profiles must stay on one side of the radial axis"));
@@ -13303,7 +13313,7 @@ function W4(e, n, t = !1, q) {
     else if (k.kind === "profile-extrude") {
       const E = x(k.profile);
       if (2 * E.numVert() * (k.steps + 1) > 2e5)
-        throw new v2(c("Evaluated extrusion exceeds 200000 faces"));
+        throw new ve(c("Evaluated extrusion exceeds 200000 faces"));
       M = s(E.extrude(k.height, k.steps - 1, k.twist, k.scaleTop));
     } else if (k.kind === "revolve")
       M = y(x(k.profile), k.angle, k.segments);
@@ -13327,9 +13337,9 @@ function W4(e, n, t = !1, q) {
       M = E[0];
       for (const j of E.slice(1)) {
         if (M.numTri() * j.numTri() > 25e5)
-          throw new v2(c("Minkowski operation exceeds the pair budget"));
+          throw new ve(c("Minkowski operation exceeds the pair budget"));
         if (M = s(M.minkowskiSum(j)), M.numTri() > 2e5)
-          throw new v2(c("Evaluated solid exceeds 200000 faces"));
+          throw new ve(c("Evaluated solid exceeds 200000 faces"));
       }
     } else if ("shapes" in k) {
       const E = k.shapes.map(v);
@@ -13360,9 +13370,9 @@ function W4(e, n, t = !1, q) {
     const M = i.nodes[k];
     if (M.kind === "instance")
       throw new Error(c("A linked instance cannot be the source of another instance"));
-    const E = V(k, M);
+    const E = F(k, M);
     return z.set(k, E), E;
-  }, V = (k, B) => {
+  }, F = (k, B) => {
     let M;
     switch (B.kind) {
       // A linked instance (document version 51): its source's construction at the source's scale.
@@ -13388,7 +13398,7 @@ function W4(e, n, t = !1, q) {
         if (M = v(u0(B.program).shape), M.isEmpty() || M.volume() <= 1e-8)
           throw new Error(c("Code produces no printable solid"));
         if (M.numTri() > 2e5)
-          throw new v2(c("Evaluated solid exceeds 200000 faces"));
+          throw new ve(c("Evaluated solid exceeds 200000 faces"));
         break;
       case "extrusion": {
         const E = J6(B, i);
@@ -13422,7 +13432,7 @@ function W4(e, n, t = !1, q) {
       case "pattern": {
         const E = X6(B, i), j = N(B.source);
         if (j.numTri() * E.count > 5e5)
-          throw new v2(c("Pattern exceeds the 500000 input face limit"));
+          throw new ve(c("Pattern exceeds the 500000 input face limit"));
         const W = [j];
         if (E.mode === "linear")
           for (let e1 = 1; e1 < E.count; e1++) {
@@ -13476,14 +13486,14 @@ function W4(e, n, t = !1, q) {
       return B;
     const M = i.nodes[k];
     try {
-      const E = M.kind === "instance" ? V(k, M) : I(k), j = s(E.scale(M.transform.scale)), W = s(j.rotate(M.transform.rotation)), e1 = s(W.translate(M.transform.position)), X = e1.status();
+      const E = M.kind === "instance" ? F(k, M) : I(k), j = s(E.scale(M.transform.scale)), W = s(j.rotate(M.transform.rotation)), e1 = s(W.translate(M.transform.position)), X = e1.status();
       if (X !== "NoError")
         throw new Error(c`${M.name}: ${X}. Import a closed, consistently oriented solid mesh.`);
       if (e1.volume() < -1e-8)
         throw new Error(c`${M.name}: reversed solid winding produces negative volume. Reorient the mesh faces before importing.`);
       return r.set(k, e1), e1;
     } catch (E) {
-      throw E instanceof f2 ? E : new f2({ source: "feature", id: k, ...E && typeof E == "object" && "code" in E && typeof E.code == "string" ? { code: E.code } : {}, message: `${M.name}: ${E instanceof Error ? E.message : String(E)}` });
+      throw E instanceof fe ? E : new fe({ source: "feature", id: k, ...E && typeof E == "object" && "code" in E && typeof E.code == "string" ? { code: E.code } : {}, message: `${M.name}: ${E instanceof Error ? E.message : String(E)}` });
     }
   };
   try {
