@@ -158,9 +158,9 @@ runtime pin after this signing step and rebuild with that pin. The receipt's
 runtime-pin check covers the package before Apple's TestFlight re-signing;
 launching the installed TestFlight simulator was not tested in this delivery.
 
-## Direct menu entries for mates, linked copies, datums and tolerance frames (8 December 2026)
+## Direct menu entries for mates, linked copies, datums and tolerance frames; shared touch gestures (8 December 2026)
 
-Lite pins CrispCAD SDK `64c47b493ab762080c313b22c596765a6f8488ab` (previously
+Lite pins CrispCAD SDK `12dc7606fdd91a1e7cbb0dd8d313cab513034e9b` (previously
 `1c21666`, pinned on 28 November by `34172ba55` without a note here: the simulation
 controller returns the worker's owned telemetry reply without a second copy).
 Over `1c21666` it brings:
@@ -173,11 +173,15 @@ Over `1c21666` it brings:
   that sheet with the datums panel open and picking a face or edge once its
   exact layout is ready. The CAD tab's File menu is built from
   `editor.menuItems()`, so no host code changed.
-- **Shared source** (CrispCAD `64c47b4`): CrispCAD re-vendors
+- **Shared sources** (CrispCAD `64c47b4`, `12dc760`): CrispCAD re-vendors
   `bw-sim/editor/transform-math.js` from `672515dbc` (Robot Lab copies keep pen,
-  load, slides and rotor angle), so `verify:brickwright-sync` passes against this
-  main again. `placeCopies` is unused in CAD; every SDK file except the manifest
-  is byte-identical to the `3e6887f` build.
+  load, slides and rotor angle; `placeCopies` is unused in CAD) and
+  `bw-sim/editor/touch-gestures.js` from `2ec42874e` (non-finite input ignored, a
+  cancelled pinch stays cancelled until every finger lifts, a press whose finger
+  moved past the slop before lifting is a drag). The CAD viewport now passes the
+  lift position to `up()`. `verify:brickwright-sync` passes against this main
+  again; CrispCAD's touch specs on `ipad` (touch-viewport, camera, exact edge
+  picking, the new menu entries) pass with the new tracker.
 - No new document version; the exact kernel stays at 0.1.11 (`NOTICE.txt`
   unchanged). The 22 robot projects regenerated from this pin are
   byte-identical, so `static/cad-robots` is unchanged.
@@ -189,7 +193,8 @@ building: the build reads `packages/scratch-gui/static`, which still held the
 previous SDK until the overlay was applied again, and `verify-built-cad-sdk`
 then names the old commit.
 
-Checks on a fresh `BW_ENABLE_CAD=1` production GUI build of this pin, in the
+Checks on a fresh `BW_ENABLE_CAD=1` production GUI build of this pin (rebased on
+`987c7488d`), in the
 shared Chromium: CrispCAD `verify:brickwright` (versions 41 to 52) and
 `verify:brickwright-sync`; `sync-cad-sdk.mjs --check`; `gen:cad-robots:check`;
 the CAD SDK fetch-pin tests (9 pass) and `prove:pins` (19/19 mutations caught);
