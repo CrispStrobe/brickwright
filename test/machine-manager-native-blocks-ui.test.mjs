@@ -459,7 +459,7 @@ test('local DOSBox HDD boot waits for the selected configuration file', async ()
         assert.deepEqual(runs, []);
 
         await act(async () => {
-            config.resolve('[autoexec]\nimgmount c disk.img -t hdd -size 512,17,2,2');
+            config.resolve('[autoexec]\r@imgmount c disk.img -t hdd -size 512,17,2,2');
             await reading;
         });
         assert.equal(boot().disabled, false);

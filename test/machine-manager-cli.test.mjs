@@ -115,3 +115,28 @@ test('cli import-dosbox reports unsupported sector sizes without emitting a conf
     assert.equal(io.out, '');
     assert.match(io.err, /DOSBox imgmount -size supports only 512-byte sectors/);
 });
+
+test('cli import-repo retains good entries when neighboring files cannot be read or parsed', async () => {
+    const io = harness({
+        'ok.json': elksManifest,
+        'syntax.json': '{"machine":',
+        'schema.json': '{"machine":"unknown","slots":{"rom":"rom.bin"}}'
+    });
+    assert.equal(await run(['import-repo', 'ok.json', 'missing.json', 'syntax.json', 'schema.json'], io), 1);
+    const result = parseOut(io);
+    assert.equal(result.imported, 1);
+    assert.equal(result.library.machines[0].title, 'ELKS 0.9.2');
+    assert.deepEqual(result.errors.map(problem => problem.path), ['missing.json', 'syntax.json', 'schema.json']);
+});
+
+test('cli single imports refuse to emit configurations without bootable media', async () => {
+    for (const [command, contents] of [
+        ['import-dosbox', '[cpu]\ncputype=8088'],
+        ['import-manifest', '{"machine":"z80","slots":{}}']
+    ]) {
+        const io = harness({'bad': contents});
+        assert.equal(await run([command, 'bad'], io), 1);
+        assert.equal(io.out, '');
+        assert.match(io.err, /requires at least one slot with a url/);
+    }
+});

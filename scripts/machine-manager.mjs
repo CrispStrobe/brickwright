@@ -49,6 +49,12 @@ const USAGE = `usage: machine-manager <command> [args]
 
 const readJson = (io, path) => JSON.parse(io.readFile(path, 'utf8'));
 
+function checkedImport(config) {
+    const validation = validateMachineConfig(config);
+    if (!validation.ok) throw new Error(validation.errors.join('; '));
+    return config;
+}
+
 /**
  * Run the CLI. Injectable I/O so a test drives it without spawning a process
  * or touching the real filesystem.
@@ -87,19 +93,25 @@ export async function run(argv, io = {}) {
         }
         case 'import-dosbox': {
             if (!rest[0]) { err(USAGE); return 2; }
-            print(fromDosboxConf(readFile(rest[0], 'utf8'),
-                {title: `DOSBox: ${basename(rest[0])}`}));
+            print(checkedImport(fromDosboxConf(readFile(rest[0], 'utf8'),
+                {title: `DOSBox: ${basename(rest[0])}`})));
             return 0;
         }
         case 'import-manifest': {
             if (!rest[0]) { err(USAGE); return 2; }
-            print(fromMediaManifest(readJson({readFile}, rest[0]), {source: rest[0]}));
+            print(checkedImport(fromMediaManifest(readJson({readFile}, rest[0]), {source: rest[0]})));
             return 0;
         }
         case 'import-repo': {
             if (!rest.length) { err(USAGE); return 2; }
-            const entries = rest.map(p => ({path: p, manifest: readJson({readFile}, p)}));
-            const {configs, errors} = fromManifestRepo(entries);
+            const entries = [];
+            const errors = [];
+            for (const path of rest) {
+                try { entries.push({path, manifest: readJson({readFile}, path)}); }
+                catch (error) { errors.push({path, error: error.message}); }
+            }
+            const {configs, errors: invalid} = fromManifestRepo(entries);
+            errors.push(...invalid);
             // Load the library into an in-memory store so the round-trip the GUI
             // does (import -> store -> export) is exercised on the CLI too.
             const store = createMemoryMachineStore();
