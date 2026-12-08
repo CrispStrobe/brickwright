@@ -265,6 +265,7 @@ export const createSimView3D = ({container, renderer, model, mechanism, read, ca
     // first. A distance sensor's line is as long as what it measures; the others are short.
     let sensorItems = [];
     let lastRays = [];
+    let sensorsShown = false;
     const rayMaterial = new LineBasicMaterial({color: 0xdc2626, depthTest: false, transparent: true, opacity: 0.9});
     const rays = new LineSegments(new BufferGeometry(), rayMaterial);
     rays.renderOrder = 10;
@@ -315,7 +316,7 @@ export const createSimView3D = ({container, renderer, model, mechanism, read, ca
             rayPositions = new Float32BufferAttribute(new Float32Array(sensorItems.length * 6), 3).setUsage(DynamicDrawUsage);
             rays.geometry.setAttribute('position', rayPositions);
         }
-        rays.visible = Boolean(shown) && sensorItems.length > 0;
+        sensorsShown = Boolean(shown);
         dirty = true;
     };
 
@@ -388,15 +389,17 @@ export const createSimView3D = ({container, renderer, model, mechanism, read, ca
     /**
      * Draw the scene at this snapshot.
      * @param {object} [snapshot] the physics snapshot
-     * @param {{force?: boolean, sampleInk?: boolean}} [options] force a draw or disable ink sampling for display-only poses
+     * @param {{force?: boolean, sampleInk?: boolean, replaying?: boolean}} [options] display-only poses can omit live overlays and ink
      */
     const gpuFrames = createGpuFrameQueue(renderer.getContext());
-    const render = (snapshot, {force = false, sampleInk = true} = {}) => {
+    const render = (snapshot, {force = false, sampleInk = true, replaying = false} = {}) => {
         if (resize({defer: !force}) === null) {
             drawingPreview?.update();
             return;
         }
         const size = renderer.getSize(renderSize);
+        const showLiveSensors = !replaying && sensorsShown && sensorItems.length > 0;
+        if (rays.visible !== showLiveSensors) dirty = true;
         if (!force && !dirty && !changed(snapshot)) {
             measurementOverlay.update(measurementRows ? measurementRows() : [], camera, size.x, size.y);
             return;
@@ -422,6 +425,7 @@ export const createSimView3D = ({container, renderer, model, mechanism, read, ca
             controls.update();
         }
         followed = centre;
+        rays.visible = showLiveSensors;
         updateSensors();
         pulse.tick(performance.now());
         // Overlay anchors update their own parent chain. Three updates the full
