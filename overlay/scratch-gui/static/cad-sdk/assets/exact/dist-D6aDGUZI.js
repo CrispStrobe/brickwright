@@ -1,7 +1,7 @@
 var Nn = Object.defineProperty;
 var _n = (e, t, n) => t in e ? Nn(e, t, { enumerable: !0, configurable: !0, writable: !0, value: n }) : e[t] = n;
 var J = (e, t, n) => _n(e, typeof t != "symbol" ? t + "" : t, n);
-import { e as rn, C as $n, g as On, h as Rn, t as N, E as Cn, i as Dn, k as Fn, l as zn, n as Qe, o as sn, q as vt, S as Ln, r as Bn, u as Un, v as Hn, w as Xn, f as xe, x as an, y as Wn, z as jn, A as kn, B as Gn, D as Vn, F as Kn, G as Yn, H as Zn, I as Qn, J as Mt, K as Jn, L as cn, N as qn, O as eo, P as ln, Q as ke, R as bt, T as to, U as no, a as oo, V as ro } from "../geometry.worker-AKCvmSkf.js";
+import { e as rn, C as $n, g as On, h as Rn, t as N, E as Cn, i as Dn, k as Fn, l as zn, n as Qe, o as sn, q as vt, S as Ln, r as Bn, u as Un, v as Hn, w as Xn, f as xe, x as an, y as Wn, z as jn, A as kn, B as Gn, D as Vn, F as Kn, G as Yn, H as Zn, I as Qn, J as Mt, K as Jn, L as cn, N as qn, O as eo, P as ln, Q as ke, R as bt, T as to, U as no, a as oo, V as ro } from "../geometry.worker-DiPeoB_N.js";
 const so = 1, st = 1e-6, Ge = (e) => [...e.matchAll(/'((?:[^']|'')*)'/g)].map((t) => t[1].replace(/''/g, "'"));
 function ao(e) {
   const t = /HEADER\s*;([\s\S]*?)ENDSEC\s*;/i.exec(e.slice(0, 65536))?.[1] ?? "", n = (c) => new RegExp(`${c}\\s*\\(([\\s\\S]*?)\\)\\s*;`, "i").exec(t)?.[1], o = n("FILE_DESCRIPTION"), r = n("FILE_NAME"), a = n("FILE_SCHEMA"), s = r ? Ge(r) : [], i = o ? Ge(o) : [], f = (c, d) => d && d.trim() ? { [c]: d.trim().slice(0, 200) } : {}, l = r ? [...r.matchAll(/\(([^()]*)\)/g)].map((c) => c[0]) : [], u = r ? Ge(r.replace(/\([^()]*\)/g, "")) : [];
@@ -1087,9 +1087,9 @@ async function nr(e) {
   if (e.wasmBinary) return e.wasmBinary;
   const t = tr(), n = e.locateFile ? e.locateFile("smlibwasm.wasm", new URL(".", t).href) : t.href, o = !!globalThis.process?.versions?.node;
   if (n.startsWith("file:") || o && !/^[a-z]+:/i.test(n)) {
-    const { readFile: a } = await import("../geometry.worker-AKCvmSkf.js").then(function(i) {
+    const { readFile: a } = await import("../geometry.worker-DiPeoB_N.js").then(function(i) {
       return i._;
-    }), { fileURLToPath: s } = await import("../geometry.worker-AKCvmSkf.js").then(function(i) {
+    }), { fileURLToPath: s } = await import("../geometry.worker-DiPeoB_N.js").then(function(i) {
       return i._;
     });
     return a(n.startsWith("file:") ? s(n) : n);

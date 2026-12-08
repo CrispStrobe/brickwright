@@ -3775,7 +3775,6 @@ Optionen: --locale en|de. Die Ausgabe ist JSON auf stdout. measure, blends, evid
   "With the ring fixed, the carrier turns (motor A) and the sun runs at {0} × the carrier: the carrier turns at {1} × the sun.": "Bei festem Hohlrad dreht sich der Steg (Motor A), und das Sonnenrad läuft mit {0} × dem Steg: Der Steg dreht sich mit {1} × dem Sonnenrad.",
   "With the sun fixed, the carrier turns (motor A) and the ring runs at {0} × the carrier.": "Bei festem Sonnenrad dreht sich der Steg (Motor A), und das Hohlrad läuft mit {0} × dem Steg.",
   "Inserted a planetary gear set: sun {0}, {1} planets of {2}, ring {3} teeth, module {4} mm.": "Planetengetriebe eingefügt: Sonnenrad {0}, {1} Planeten mit {2}, Hohlrad {3} Zähne, Modul {4} mm.",
-  "Gear meshes on a turning carrier cannot be simulated yet; check the mechanism in Assembly › Mechanism instead.": "Zahneingriffe auf einem drehenden Steg lassen sich noch nicht simulieren; stattdessen den Mechanismus unter Baugruppe › Mechanismus prüfen.",
   // Command registry
   "Insert a planetary gear set: sun, planets and ring gear on hinges with gear meshes; the carrier is held, or turns with the ring or the sun fixed": "Ein Planetengetriebe einfügen: Sonne, Planeten und Hohlrad auf Scharnieren mit Zahneingriffen; der Steg steht fest oder dreht sich bei festem Hohlrad oder festem Sonnenrad",
   "Place linked instances of a body: copies that share its definition, so editing the part changes every instance": "Verknüpfte Instanzen eines Körpers platzieren: Kopien mit gemeinsamer Definition, sodass Änderungen am Teil jede Instanz ändern",
@@ -3835,7 +3834,9 @@ Optionen: --locale en|de. Die Ausgabe ist JSON auf stdout. measure, blends, evid
   "{0} stays in place when mates are solved.": "{0} bleibt beim Lösen der Verknüpfungen an seinem Platz.",
   "The first body of the first mate stays in place when mates are solved.": "Der erste Körper der ersten Verknüpfung bleibt beim Lösen der Verknüpfungen an seinem Platz.",
   "A mate places the second body against the first: coincident, a distance or an angle between two flat faces, concentric between two round ones, tangent between a flat and a round face, edge-coincident between two straight or two round edges, symmetric about a third flat face. Distances and angles can be a limit instead. The body chosen under Stays in place (or else the first body of the first mate) does not move; mates that cannot all hold are refused, and nothing moves.": "Eine Verknüpfung legt den zweiten Körper an den ersten: deckungsgleich, mit Abstand oder Winkel zwischen zwei ebenen Flächen, konzentrisch zwischen zwei runden, tangential zwischen einer ebenen und einer runden Fläche, kantendeckungsgleich zwischen zwei geraden oder zwei runden Kanten, symmetrisch zu einer dritten ebenen Fläche. Abstände und Winkel können stattdessen eine Grenze sein. Der unter „Bleibt an seinem Platz“ gewählte Körper (sonst der erste Körper der ersten Verknüpfung) bewegt sich nicht; Verknüpfungen, die nicht alle gelten können, werden abgelehnt, und nichts bewegt sich.",
-  "Ground bodies": "Körper feststellen"
+  "Ground bodies": "Körper feststellen",
+  "A gear mesh on a turning carrier can be simulated only when the carrier turns on a fixed body": "Ein Zahneingriff auf einem drehenden Steg lässt sich nur simulieren, wenn sich der Steg auf einem festen Körper dreht",
+  "A gear mesh on a turning carrier needs hinge axes parallel to the carrier's": "Ein Zahneingriff auf einem drehenden Steg braucht Scharnierachsen parallel zu der des Stegs"
 }, LA = {
   // Menu sections
   "Exact modeling (B-rep)": "Exakt modellieren (B-Rep)",
@@ -46531,7 +46532,7 @@ return subtract(` + (h.length ? "union(" + [m, ...h].join(",") + ")" : m) + ",un
 function O$() {
   const t = new Worker(new URL(
     /* @vite-ignore */
-    "" + new URL("assets/simulation.worker-DzU0h3JR.js", import.meta.url).href,
+    "" + new URL("assets/simulation.worker-BJGrdLIf.js", import.meta.url).href,
     import.meta.url
   ), { type: "module" });
   let e = 0, i = !1;
@@ -49385,7 +49386,7 @@ function gj(t, e, i = {}) {
         throw new Error(p("Geometry worker failed"));
       const A = e ? e() : new Worker(new URL(
         /* @vite-ignore */
-        "" + new URL("assets/geometry.worker-AKCvmSkf.js", import.meta.url).href,
+        "" + new URL("assets/geometry.worker-DiPeoB_N.js", import.meta.url).href,
         import.meta.url
       ), { type: "module" });
       return v = A, A.onmessage = (C) => {
@@ -65410,7 +65411,7 @@ function PZ(t, e) {
 }
 const DZ = () => new Worker(new URL(
   /* @vite-ignore */
-  "" + new URL("assets/assembly-projection.worker-IxL_Mksu.js", import.meta.url).href,
+  "" + new URL("assets/assembly-projection.worker-DrFR_J_b.js", import.meta.url).href,
   import.meta.url
 ), { type: "module" });
 function RZ(t = DZ) {
@@ -69921,7 +69922,7 @@ function sJ(t, e) {
   async function t1(l1) {
     if (!_) {
       if (!U) {
-        const { mountModelLibraryPanel: B1 } = await import("./model-library-panel-CX5jYzOw.js");
+        const { mountModelLibraryPanel: B1 } = await import("./model-library-panel-EKwI-TF-.js");
         if (_)
           return;
         U ?? (U = B1(r, i, (O1) => O.evaluate(O1), e.modelLibrary, async () => {
@@ -71576,7 +71577,7 @@ function sJ(t, e) {
 }
 let mp, Fy;
 async function zE() {
-  const [{ createBundledModelLibraryOptions: t }, { createModelLibraryBrowserCache: e }] = await Promise.all([import("./model-library-local-DMBzoERO.js"), import("./model-library-cache-DiMFGzp9.js")]);
+  const [{ createBundledModelLibraryOptions: t }, { createModelLibraryBrowserCache: e }] = await Promise.all([import("./model-library-local-CECyLrKy.js"), import("./model-library-cache-DiMFGzp9.js")]);
   return mp ?? (mp = t()), { ...mp, cache: e() };
 }
 async function qJ() {
