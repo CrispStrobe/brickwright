@@ -8,18 +8,9 @@ import {tmpdir as osTmpdir} from 'node:os';
 // fixtures must start from the resolved path or every case refuses for the
 // wrong reason.
 const tmpdir = () => realpathSync(osTmpdir());
-// The embedded controls need Python 3.11+ (unittest enterContext). Use the
-// PATH python (miniconda locally, the runner's setup-python in CI); macOS
-// /usr/bin/python3 is 3.9. BW_TEST_PYTHON overrides.
-const PYTHON = process.env.BW_TEST_PYTHON || (() => {
-    for (const candidate of ['python', 'python3', '/usr/bin/python3']) {
-        const probe = spawnSync(candidate, ['-c', 'import sys;print(sys.version_info >= (3, 11))'], {encoding: 'utf8'});
-        if (probe.status === 0 && probe.stdout.trim() === 'True') return candidate;
-    }
-    return '/usr/bin/python3';
-})();
 import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
+import {PYTHON} from './helpers/python.mjs';
 const workflow = readFileSync(new URL('../.github/workflows/mobile.yml', import.meta.url), 'utf8');
 const repositoryId = '1291854269';
 test('ad-hoc diagnostics print only device count and preserve the actual assertion', () => {

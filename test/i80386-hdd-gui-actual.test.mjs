@@ -1,3 +1,4 @@
+import {PYTHON} from './helpers/python.mjs';
 import {compilerWorkflowBeforeReusableGroup} from './helpers/reviewed-reusable-compiler.mjs';
 import {ackWorkflowBeforeServiceProfiles} from './helpers/reviewed-ack-service-workflows.mjs';
 import test from 'node:test';
@@ -6408,7 +6409,7 @@ test('mixed inventory fixture lstat preserves real ancestors and refuses mock le
     const end=controls.indexOf('\n',start);
     assert.ok(start>=0&&end>start);
     const selected=controls.slice(0,start)+"suite=unittest.TestSuite([FixturePaths('test_real_ancestors_children_and_mocked_siblings')])"+controls.slice(end);
-    const result=spawnSync('/usr/bin/python3',['-B','-',root],{input:selected,cwd:root,encoding:'utf8',timeout:60000,maxBuffer:4*1024*1024});
+    const result=spawnSync(PYTHON,['-B','-',root],{input:selected,cwd:root,encoding:'utf8',timeout:60000,maxBuffer:4*1024*1024});
     assert.equal(result.status,0,`\n${result.stdout}\n${result.stderr}`);
     assert.deepEqual(readOriginalControlSummary(result.stdout),{controls:1,failures:0,errors:0});
 });
@@ -6450,7 +6451,7 @@ test('standalone original reader: complete manufactured packet and coherent nega
 test('actual v6 parts: exact bounded transport and independent reader parity', () => {
     const selected = controls.replace("if not name.startswith(('test_finite_v4','test_finite_v6','test_finite_v7','test_finite_v8','test_finite_v9','test_actual_v6_parts_','test_actual_v8_'))", "if name.startswith('test_actual_v6_parts_')");
     assert.notEqual(selected,controls);
-    const result=spawnSync('/usr/bin/python3',['-B','-',root],{input:selected,cwd:root,encoding:'utf8',timeout:60000,maxBuffer:4*1024*1024});
+    const result=spawnSync(PYTHON,['-B','-',root],{input:selected,cwd:root,encoding:'utf8',timeout:60000,maxBuffer:4*1024*1024});
     assert.equal(result.status,0,`${result.error?.stack || ''}\nsignal=${result.signal}\n${result.stdout}\n${result.stderr}`);
     const summary=readOriginalControlSummary(result.stdout);
     assert.ok(summary.controls>=1);assert.equal(summary.failures,0);assert.equal(summary.errors,0);
@@ -6459,7 +6460,7 @@ test('actual v6 parts: exact bounded transport and independent reader parity', (
 test('actual v7 parts: distinct packet, exact bounded transport and reader refusals', () => {
     const selected = controls.replace("if not name.startswith(('test_finite_v4','test_finite_v6','test_finite_v7','test_finite_v8','test_finite_v9','test_actual_v6_parts_','test_actual_v8_'))", "if name.startswith('test_actual_v7_')");
     assert.notEqual(selected,controls);
-    const result=spawnSync('/usr/bin/python3',['-B','-',root],{input:selected,cwd:root,encoding:'utf8',timeout:60000,maxBuffer:4*1024*1024});
+    const result=spawnSync(PYTHON,['-B','-',root],{input:selected,cwd:root,encoding:'utf8',timeout:60000,maxBuffer:4*1024*1024});
     assert.equal(result.status,0,`${result.error?.stack || ''}\nsignal=${result.signal}\n${result.stdout}\n${result.stderr}`);
     const summary=readOriginalControlSummary(result.stdout);
     assert.ok(summary.controls>=1);assert.equal(summary.failures,0);assert.equal(summary.errors,0);
@@ -6468,7 +6469,7 @@ test('actual v7 parts: distinct packet, exact bounded transport and reader refus
 test('actual v8 dispatch request, platform and separate PR/tag source admission', () => {
     const selected = controls.replace("if not name.startswith(('test_finite_v4','test_finite_v6','test_finite_v7','test_finite_v8','test_finite_v9','test_actual_v6_parts_','test_actual_v8_'))", "if name.startswith('test_actual_v8_')");
     assert.notEqual(selected,controls);
-    const result=spawnSync('/usr/bin/python3',['-B','-',root],{input:selected,cwd:root,encoding:'utf8',timeout:60000,maxBuffer:4*1024*1024});
+    const result=spawnSync(PYTHON,['-B','-',root],{input:selected,cwd:root,encoding:'utf8',timeout:60000,maxBuffer:4*1024*1024});
     assert.equal(result.status,0,`${result.error?.stack || ''}\nsignal=${result.signal}\n${result.stdout}\n${result.stderr}`);
     const summary=readOriginalControlSummary(result.stdout);
     assert.equal(summary.controls,8);assert.equal(summary.failures,0);assert.equal(summary.errors,0);
@@ -6477,7 +6478,7 @@ test('actual v8 dispatch request, platform and separate PR/tag source admission'
 test('finite inventory v4: body-first guard, source-only producer and independent original controls', () => {
     const selected = controls.replace("if not name.startswith(('test_finite_v4','test_finite_v6','test_finite_v7','test_finite_v8','test_finite_v9','test_actual_v6_parts_','test_actual_v8_'))", "if name.startswith('test_finite_v4')");
     assert.notEqual(selected, controls);
-    const result = spawnSync('/usr/bin/python3',['-B','-',root],{input:selected,cwd:root,encoding:'utf8',timeout:60000,maxBuffer:4*1024*1024});
+    const result = spawnSync(PYTHON,['-B','-',root],{input:selected,cwd:root,encoding:'utf8',timeout:60000,maxBuffer:4*1024*1024});
     assert.equal(result.status,0,`${result.error?.stack || ""}\nsignal=${result.signal}\n${result.stdout}\n${result.stderr}`);
     const summary=readOriginalControlSummary(result.stdout);
     assert.ok(summary.controls>=8);assert.equal(summary.failures,0);assert.equal(summary.errors,0);
@@ -6486,7 +6487,7 @@ test('finite inventory v4: body-first guard, source-only producer and independen
 test('finite inventory v6: distinct installed entry, transport and independent original controls', () => {
     const selected = controls.replace("if not name.startswith(('test_finite_v4','test_finite_v6','test_finite_v7','test_finite_v8','test_finite_v9','test_actual_v6_parts_','test_actual_v8_'))", "if name.startswith('test_finite_v6')");
     assert.notEqual(selected, controls);
-    const result = spawnSync('/usr/bin/python3',['-B','-',root],{input:selected,cwd:root,encoding:'utf8',timeout:60000,maxBuffer:4*1024*1024});
+    const result = spawnSync(PYTHON,['-B','-',root],{input:selected,cwd:root,encoding:'utf8',timeout:60000,maxBuffer:4*1024*1024});
     assert.equal(result.status,0,`${result.error?.stack || ""}\nsignal=${result.signal}\n${result.stdout}\n${result.stderr}`);
     const summary=readOriginalControlSummary(result.stdout);
     assert.ok(summary.controls>=3);assert.equal(summary.failures,0);assert.equal(summary.errors,0);
@@ -6495,7 +6496,7 @@ test('finite inventory v6: distinct installed entry, transport and independent o
 test('finite inventory v7: current synthetic supplier pins and independent original controls', () => {
     const selected = controls.replace("if not name.startswith(('test_finite_v4','test_finite_v6','test_finite_v7','test_finite_v8','test_finite_v9','test_actual_v6_parts_','test_actual_v8_'))", "if name.startswith('test_finite_v7')");
     assert.notEqual(selected, controls);
-    const result = spawnSync('/usr/bin/python3',['-B','-',root],{input:selected,cwd:root,encoding:'utf8',timeout:60000,maxBuffer:4*1024*1024});
+    const result = spawnSync(PYTHON,['-B','-',root],{input:selected,cwd:root,encoding:'utf8',timeout:60000,maxBuffer:4*1024*1024});
     assert.equal(result.status,0,`${result.error?.stack || ""}\nsignal=${result.signal}\n${result.stdout}\n${result.stderr}`);
     const summary=readOriginalControlSummary(result.stdout);
     assert.ok(summary.controls>=6);assert.equal(summary.failures,0);assert.equal(summary.errors,0);
@@ -6504,7 +6505,7 @@ test('finite inventory v7: current synthetic supplier pins and independent origi
 test('finite inventory v8: current synthetic supplier pins and independent original controls', () => {
     const selected = controls.replace("if not name.startswith(('test_finite_v4','test_finite_v6','test_finite_v7','test_finite_v8','test_finite_v9','test_actual_v6_parts_','test_actual_v8_'))", "if name.startswith('test_finite_v8')");
     assert.notEqual(selected, controls);
-    const result = spawnSync('/usr/bin/python3',['-B','-',root],{input:selected,cwd:root,encoding:'utf8',timeout:60000,maxBuffer:4*1024*1024});
+    const result = spawnSync(PYTHON,['-B','-',root],{input:selected,cwd:root,encoding:'utf8',timeout:60000,maxBuffer:4*1024*1024});
     assert.equal(result.status,0,`${result.error?.stack || ""}\nsignal=${result.signal}\n${result.stdout}\n${result.stderr}`);
     const summary=readOriginalControlSummary(result.stdout);
     assert.ok(summary.controls>=6);assert.equal(summary.failures,0);assert.equal(summary.errors,0);
@@ -6512,7 +6513,7 @@ test('finite inventory v8: current synthetic supplier pins and independent origi
 test('finite inventory v9: current synthetic supplier pins and independent original controls', () => {
     const selected = controls.replace("if not name.startswith(('test_finite_v4','test_finite_v6','test_finite_v7','test_finite_v8','test_finite_v9','test_actual_v6_parts_','test_actual_v8_'))", "if name.startswith('test_finite_v9')");
     assert.notEqual(selected, controls);
-    const result = spawnSync('/usr/bin/python3',['-B','-',root],{input:selected,cwd:root,encoding:'utf8',timeout:60000,maxBuffer:4*1024*1024});
+    const result = spawnSync(PYTHON,['-B','-',root],{input:selected,cwd:root,encoding:'utf8',timeout:60000,maxBuffer:4*1024*1024});
     assert.equal(result.status,0,`${result.error?.stack || ""}\nsignal=${result.signal}\n${result.stdout}\n${result.stderr}`);
     const summary=readOriginalControlSummary(result.stdout);
     assert.ok(summary.controls>=6);assert.equal(summary.failures,0);assert.equal(summary.errors,0);
@@ -6522,7 +6523,7 @@ test('native v2 GUI join: complete packet, source-bound identity and coherent re
     const old="suite=unittest.TestSuite(Originals(name) for name in unittest.defaultTestLoader.getTestCaseNames(Originals) if not name.startswith(('test_finite_v4','test_finite_v6','test_finite_v7','test_finite_v8','test_finite_v9','test_actual_v6_parts_','test_actual_v8_')))";
     const selected=controls.replace(old,'suite=unittest.defaultTestLoader.loadTestsFromTestCase(NativeV2Originals)');
     assert.notEqual(selected,controls);
-    const result=spawnSync('/usr/bin/python3',['-B','-',root],{input:selected,cwd:root,encoding:'utf8',timeout:60000,maxBuffer:4*1024*1024});
+    const result=spawnSync(PYTHON,['-B','-',root],{input:selected,cwd:root,encoding:'utf8',timeout:60000,maxBuffer:4*1024*1024});
     assert.equal(result.status,0,`${result.error?.stack || ""}\nsignal=${result.signal}\n${result.stdout}\n${result.stderr}`);
     assert.deepEqual(readOriginalControlSummary(result.stdout),{controls:6,failures:0,errors:0});
 });
@@ -7081,7 +7082,7 @@ test('finite10 producer: typed resolver, exact same-job dispatch, ACK and deadli
     const suite="suite=unittest.TestSuite(Originals(name) for name in unittest.defaultTestLoader.getTestCaseNames(Originals) if not name.startswith(('test_finite_v4','test_finite_v6','test_finite_v7','test_finite_v8','test_finite_v9','test_actual_v6_parts_','test_actual_v8_')))";
     const selected=controls.replace(suite,producerV10Controls+'\nsuite=unittest.defaultTestLoader.loadTestsFromTestCase(ProducerV10)');
     assert.notEqual(selected,controls);
-    const result=spawnSync('/usr/bin/python3',['-B','-',root],{input:selected,cwd:root,encoding:'utf8',timeout:60000,maxBuffer:4*1024*1024});
+    const result=spawnSync(PYTHON,['-B','-',root],{input:selected,cwd:root,encoding:'utf8',timeout:60000,maxBuffer:4*1024*1024});
     assert.equal(result.status,0,`${result.error?.stack || ''}\n${result.stdout}\n${result.stderr}`);
     const summary=readOriginalControlSummary(result.stdout);
     assert.ok(summary.controls>=6);assert.equal(summary.failures,0);assert.equal(summary.errors,0);
@@ -7091,7 +7092,7 @@ test('same-job actual9 producer: connected inventory, ACK, request and exact sta
     const original="suite=unittest.TestSuite(Originals(name) for name in unittest.defaultTestLoader.getTestCaseNames(Originals) if not name.startswith(('test_finite_v4','test_finite_v6','test_finite_v7','test_finite_v8','test_finite_v9','test_actual_v6_parts_','test_actual_v8_')))";
     const selected=controls.replace(original,"suite=unittest.TestSuite(Originals(name) for name in unittest.defaultTestLoader.getTestCaseNames(Originals) if name.startswith(('test_producer_finite_v10','test_producer_actual_v9')))");
     assert.notEqual(selected,controls);
-    const result=spawnSync('/usr/bin/python3',['-B','-',root],{input:selected,cwd:root,encoding:'utf8',timeout:60000,maxBuffer:4*1024*1024});
+    const result=spawnSync(PYTHON,['-B','-',root],{input:selected,cwd:root,encoding:'utf8',timeout:60000,maxBuffer:4*1024*1024});
     assert.equal(result.status,0,`${result.error?.stack || ''}\n${result.stdout}\n${result.stderr}`);
     const summary=readOriginalControlSummary(result.stdout);
     assert.ok(summary.controls>=6);assert.equal(summary.failures,0);assert.equal(summary.errors,0);
@@ -7101,7 +7102,7 @@ test('same-job actual9 producer: connected inventory, ACK, request and exact sta
 test('actual v9 parts: bounded raw transport, same-job final parity and coherent refusals', () => {
     const selected=controls.replace("if not name.startswith(('test_finite_v4','test_finite_v6','test_finite_v7','test_finite_v8','test_finite_v9','test_actual_v6_parts_','test_actual_v8_'))", "if name.startswith('test_actual_v9_parts_')");
     assert.notEqual(selected,controls);
-    const result=spawnSync('/usr/bin/python3',['-B','-',root],{input:selected,cwd:root,encoding:'utf8',timeout:60000,maxBuffer:4*1024*1024});
+    const result=spawnSync(PYTHON,['-B','-',root],{input:selected,cwd:root,encoding:'utf8',timeout:60000,maxBuffer:4*1024*1024});
     assert.equal(result.status,0,`${result.error?.stack || ""}\nsignal=${result.signal}\n${result.stdout}\n${result.stderr}`);
     assert.deepEqual(readOriginalControlSummary(result.stdout),{controls:4,failures:0,errors:0});
 });
