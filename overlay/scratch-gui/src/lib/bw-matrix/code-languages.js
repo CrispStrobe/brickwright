@@ -3,7 +3,7 @@ import {makeT} from '../bw-i18n.js';
 import {OPENSE_BASIC_PROFILE} from '../bw-machines/opense-code.js';
 import {PDP11_DEVICE} from '../bw-lang/ack-pdp11.js';
 import {ACK_8052_DEVICE} from '../bw-lang/ack-8052.js';
-import {ackAvailableRoutes, ackInAppRoutes, ackProfileLabel, ACK_SOURCE_LANGUAGES} from '../bw-lang/ack.js';
+import {ackAvailableRoutes, ackInAppRoutes, ackProfileLabel, ACK_SOURCE_LANGUAGES, isAckEm} from '../bw-lang/ack.js';
 import {cowgolApplicationAvailable, COWGOL_APPLICATION_TARGETS, cowgolCompilerLabel, cowgolCompilerAvailable,
     cowgolInAppAvailable, cowgolEm22BootRoutes, COWGOL_IN_APP_TARGETS, COWGOL_MACHINES}
     from '../bw-lang/cowgol-compile.js';
@@ -267,7 +267,8 @@ const profileRowsForBasic = ({device, remoteImages, remoteToolchains, riscvHoste
 
 const ackRows = ({language, device, remoteImages}) => (device ? ackAvailableRoutes(language, device) : ackInAppRoutes(language))
     .filter(route => !route.guest || remoteImages)
-    .map(route => run(`ack:${route.platform}`, ackProfileLabel(route)));
+    .map(route => run(`ack:${route.platform}`, ackProfileLabel(route),
+        route.guest || route.platform === 'pdpv7' ? 'guest' : isAckEm(route.platform) ? 'browser' : 'simulator'));
 
 const pascalRows = context => {
     const routes = ackRows(context);

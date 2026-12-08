@@ -97,6 +97,9 @@ try {
     await panel.waitFor({state: 'visible', timeout: 15000});
     const machineFilter = panel.getByTestId('bw-matrix-machine-filter');
     const languageFilter = panel.getByTestId('bw-matrix-language-filter');
+    const statusFilter = panel.getByTestId('bw-matrix-status-filter');
+    const search = panel.getByTestId('bw-matrix-search');
+    check('matrix focuses search on open', await search.evaluate(node => node === document.activeElement));
     const machines = codeProfileMatrixMachines();
     const languages = codeProfileLanguages.filter(language => language.id !== ACK_BASIC_PROFILE);
     check('matrix opens on the project machine', await machineFilter.inputValue() === 'pico');
@@ -126,6 +129,7 @@ try {
 
     await machineFilter.selectOption('');
     await languageFilter.selectOption('');
+    await statusFilter.selectOption('all');
     const expected = machines.flatMap(machine => languages.map(language =>
         `bw-matrix-cell-${language.id}-${machine.id || 'stage'}`));
     const rendered = await panel.locator('[data-testid^="bw-matrix-cell-"]').evaluateAll(rows => rows.map(row => row.dataset.testid));
@@ -147,6 +151,49 @@ try {
         const build = response.ok() ? await response.json() : null;
         await writeFile(process.env.BW_CODE_PROFILE_INVENTORY, JSON.stringify({build, profiles}, null, 2) + '\n');
     }
+    await machineFilter.selectOption('microbit');
+    await languageFilter.selectOption('basic');
+    await statusFilter.selectOption('output');
+    await search.fill('microbit hex');
+    check('search and output filter isolate the HEX firmware build',
+        (await basic.locator('[data-profile-id]').count()) === 1 &&
+        (await basic.locator(`[data-profile-id="${MICROBIT_BASIC_FIRMWARE_ACTION}"]`).getAttribute('data-profile-runnable')) === 'false');
+    const downloading = page.waitForEvent('download');
+    await panel.getByTestId('bw-matrix-export').click();
+    const download = await downloading;
+    const exported = JSON.parse(await readFile(await download.path(), 'utf8'));
+    check('download contains the displayed profile and selected filters', exported.schema === 1 &&
+        exported.filters.machine === 'microbit' && exported.pairs.length === 1 &&
+        exported.pairs[0].profiles.length === 1 && exported.pairs[0].profiles[0].id === MICROBIT_BASIC_FIRMWARE_ACTION);
+    await search.fill('definitely no matrix match');
+    check('zero results show a useful message and disable download', (await panel.getByTestId('bw-matrix-count').textContent())
+        .includes('No matching profiles') && await panel.getByTestId('bw-matrix-export').isDisabled());
+    await search.fill('');
+    await statusFilter.selectOption('run');
+    check('run filter removes firmware build and source exports',
+        (await basic.locator('[data-profile-id]').count()) === 1 &&
+        (await basic.locator(`[data-profile-id="${MICROBIT_BASIC_RUN_ACTION}"]`).count()) === 1);
+    await basic.getByTestId('bw-matrix-examples').click();
+    const library = page.getByRole('dialog', {name: 'Examples library'});
+    await library.waitFor();
+    check('matrix opens Examples scoped to the selected pair',
+        await library.getByTestId('bw-catalog-machine-filter').inputValue() === 'microbit' &&
+        await library.getByTestId('bw-catalog-language-filter').inputValue() === 'basic');
+    await library.getByRole('button', {name: 'Close', exact: true}).click();
+    await library.waitFor({state: 'hidden'});
+    check('opening Examples leaves the editor machine alone', await device.inputValue() === 'pico');
+    await panel.getByTestId('bw-matrix-current').click();
+    check('follow-current immediately restores the project machine filter', await machineFilter.inputValue() === 'pico');
+
+    await page.getByTestId('bw-editor-maximize').click();
+    check('matrix remains visible when the editor is maximized', await panel.isVisible());
+    await search.focus();
+    await page.keyboard.press('Escape');
+    await panel.waitFor({state: 'detached'});
+    await toggleMatrix();
+    await panel.waitFor();
+    check('the matrix can reopen in the maximized editor', await panel.isVisible());
+    await page.getByTestId('bw-editor-maximize').click();
     await toggleMatrix();
     let gone = true;
     await panel.waitFor({state: 'detached', timeout: 5000}).catch(() => { gone = false; });

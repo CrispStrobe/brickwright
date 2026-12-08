@@ -77,7 +77,7 @@ import {
 } from '../../lib/bw-matrix/capabilities.js';
 import {basicProfileFor, basicProfilesFor, basicProfileChoices, basicProfileCompatible, codeLanguageAvailable, hiddenCodeDrafts,
     picoBasicProfileForDialect, standaloneBasicDrafts, codeRunsInApp, gwBasicProfile, basicProfileName, basicProfileAvailable,
-    codeProfileLanguages, codeProfileMachines, codeProfileMatrixMachines, codeProfileMachineOptions, codeLanguageRoutes, compiledWasmDisplayFor,
+    codeProfileLanguages, codeProfileMachines, codeProfileMachineOptions, codeLanguageRoutes, compiledWasmDisplayFor,
     directCProfile, asmBenchLabel, javascriptProfiles, retroCodeTarget, ACK_BASIC_PROFILE, ackBasicAvailable, basicEditorLanguage,
     isSpectrumDevice} from '../../lib/bw-matrix/code-languages.js';
 import {lowerMachineBlockProject, lowerMachinePseudocode, machinePseudocodeProfileFor, nativeBenchBlocksDevice} from '../../lib/machine-pseudocode.js';
@@ -117,6 +117,7 @@ import {feProgramToC} from '../../lib/bw-lang/fe-target-c.js';
 import {forthProgramToC} from '../../lib/bw-lang/forth-target-c.js';
 import {fetchTclProgramC} from '../../lib/bw-lang/tcl-target-c.js';
 import {setCircuitView, showCircuitDebugger} from '../../lib/bw-debug/debug-view.js';
+import CodeLanguageMatrix from './code-language-matrix.jsx';
 import downloadBlob from '../../lib/download-blob.js';
 import animationResourceMenuItems from 'scratch-vm/src/util/bw-animation-resource-menu.js';
 import {conversionFailure} from '../../lib/bw-conversion-error.js';
@@ -12614,7 +12615,7 @@ ${document.code}` : document.code;
     toggleMaximize () {
         const next = !this.state.maximized;
         this.setMaximizedChrome(next);
-        this.setState({maximized: next, actionsOpen: false, showArt: false, showInfo: false, showMatrix: false});
+        this.setState({maximized: next, actionsOpen: false, showArt: false, showInfo: false});
         try { localStorage.setItem('bw-editor-max', next ? '1' : '0'); } catch { /* noop */ }
         // Toggle the right pane via the existing mechanic
         window.dispatchEvent(new CustomEvent('bw-settings-change', {
@@ -13159,9 +13160,10 @@ ${document.code}` : document.code;
             ...library.existing,
             ...(catalog || []).filter(example => example.files?.program || example.files?.circuit)
         ].filter(example => example.riscvCompiler !== 'server' || Boolean(RISCV_CC_ENDPOINT) && remoteToolchainsAllowed()) : [];
-        const machines = library ? [...new Set(available.flatMap(getMachines))]
-            .sort((a, b) => machineLabel(a).localeCompare(machineLabel(b))) : [];
-        const languages = [...new Set(available.flatMap(getLanguages))]
+        const machines = [...new Set([
+            ...available.flatMap(getMachines), ...(full && machine && machine !== 'stage' ? [machine] : [])
+        ])].sort((a, b) => machineLabel(a).localeCompare(machineLabel(b)));
+        const languages = [...new Set([...available.flatMap(getLanguages), ...(full && language ? [language] : [])])]
             .sort((a, b) => languageLabel(a).localeCompare(languageLabel(b)));
         const inScope = example => library.matchesCodeExampleScope(example, {
             machine, language, tags, basicProfile: quickProfile, runProfile: quickRunProfile,
@@ -13397,10 +13399,10 @@ ${document.code}` : document.code;
         );
     }
 
-    openFullCatalog () {
+    openFullCatalog ({machine = '', language = ''} = {}) {
         if (!this.state.quickExamplesOpen) this.catalogOpener = document.activeElement;
         this.loadCodeExampleLibrary();
-        this.setState({showCatalogFull: true, catalogMachineFilter: '', catalogLanguageFilter: '',
+        this.setState({showCatalogFull: true, catalogMachineFilter: machine, catalogLanguageFilter: language,
             catalogSurfaceFilters: [], catalogLimit: CATALOG_BATCH_SIZE, exampleFilter: '', catalogVariantKey: null,
             catalogPickError: '', actionsOpen: false, quickExamplesOpen: false});
     }
@@ -14098,74 +14100,27 @@ ${document.code}` : document.code;
             usbAvailable: Boolean(navigator.serial || window.__TAURI__?.core)};
     }
 
+    closeCodeMatrix = () => {
+        this.setState({showMatrix: false, actionsOpen: false}, () => {
+            if (this.props.isVisible === false) return;
+            const trigger = this.matrixOpener;
+            const fallback = document.querySelector('[data-testid="bw-code-actions-trigger"]');
+            (trigger?.isConnected && trigger.getClientRects().length ? trigger : fallback)?.focus({preventScroll: true});
+        });
+    };
+
     renderMatrixPanel () {
-        const german = pickLocale(this.props.locale) === 'de';
-        const current = this.activeCodeMachine();
-        const machineFilter = this.state.matrixMachineFilter ?? (current || 'stage');
-        const languageFilter = this.state.matrixLanguageFilter === ACK_BASIC_PROFILE ?
-            'basic' : this.state.matrixLanguageFilter || '';
-        const options = this.codeProfileEnvironment();
-        const machines = codeProfileMatrixMachines(options);
-        const visibleMachines = machines.filter(machine => !machineFilter || (machine.id || 'stage') === machineFilter);
-        const matrixLanguages = codeProfileLanguages.filter(language => language.id !== ACK_BASIC_PROFILE);
-        const languages = matrixLanguages.filter(language => !languageFilter || language.id === languageFilter);
-        const cellStyle = {padding: '5px 8px', border: '1px solid #bfdbfe', textAlign: 'left'};
-        const kinds = german ?
-            {browser: 'In der App', simulator: 'Simulator', hardware: 'Gerät', export: 'Export',
-                conversion: 'Konvertierung', build: 'Build', guest: 'Maschinenbibliothek', artifact: 'Programmdatei'} :
-            {browser: 'In app', simulator: 'Simulator', hardware: 'Physical device', export: 'Export',
-                conversion: 'Conversion', build: 'Build only', guest: 'Machine library', artifact: 'Application file'};
-        return (
-            <section data-testid="bw-matrix-panel" aria-label={this.L.matrixHeading}
-                style={{padding: 8, background: '#eff6ff', border: '1px solid #bfdbfe', overflow: 'auto',
-                    maxHeight: '45vh', flexShrink: 0}}>
-                <div style={{display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', marginBottom: 6}}>
-                    <strong>{this.L.matrixHeading}</strong>
-                    <label>{german ? 'Maschine' : 'Machine'}{' '}
-                        <select data-testid="bw-matrix-machine-filter" value={machineFilter}
-                            onChange={event => this.setState({matrixMachineFilter: event.target.value})}>
-                            <option value="">{german ? 'Alle Maschinen' : 'All machines'}</option>
-                            {machines.map(machine => <option key={machine.id || 'stage'} value={machine.id || 'stage'}>
-                                {machine.id ? machine.label : this.L.noChips}
-                            </option>)}
-                        </select>
-                    </label>
-                    <label>{german ? 'Sprache' : 'Language'}{' '}
-                        <select data-testid="bw-matrix-language-filter" value={languageFilter}
-                            onChange={event => this.setState({matrixLanguageFilter: event.target.value})}>
-                            <option value="">{german ? 'Alle Sprachen' : 'All languages'}</option>
-                            {matrixLanguages.map(language =>
-                                <option key={language.id} value={language.id}>{language.label}</option>)}
-                        </select>
-                    </label>
-                </div>
-                <table style={{borderCollapse: 'collapse', width: '100%'}}>
-                    <thead><tr>
-                        {(german ? ['Maschine', 'Sprache', 'Profile'] : ['Machine', 'Language', 'Profiles'])
-                            .map(label => <th key={label} scope="col" style={cellStyle}>{label}</th>)}
-                    </tr></thead>
-                    <tbody>
-                        {visibleMachines.flatMap(machine => languages.map(language => {
-                            const routes = codeLanguageRoutes(language.id, machine.id, options);
-                            const id = `${language.id}-${machine.id || 'stage'}`;
-                            return <tr key={id} data-testid={`bw-matrix-cell-${id}`}>
-                                <td style={cellStyle}>{machine.id ? machine.label : this.L.noChips}</td>
-                                <th scope="row" style={cellStyle}>{language.label}</th>
-                                <td style={cellStyle}>
-                                    {routes.length ? routes.map(route =>
-                                        <div key={route.id} data-profile-id={route.id} data-profile-kind={route.kind}
-                                            data-profile-available={route.available !== false} data-profile-runnable={route.runnable !== false}>
-                                            {route.label} · {kinds[route.kind]}
-                                            {route.available === false && (german ? ' · Nicht verfügbar' : ' · Unavailable')}
-                                            {route.available === false && route.requirement && ` · ${route.requirement}`}
-                                        </div>) : '–'}
-                                </td>
-                            </tr>;
-                        }))}
-                    </tbody>
-                </table>
-            </section>
-        );
+        return <CodeLanguageMatrix
+            current={this.activeCodeMachine()}
+            environment={this.codeProfileEnvironment()}
+            german={pickLocale(this.props.locale) === 'de'}
+            heading={this.L.matrixHeading}
+            stageLabel={this.L.noChips}
+            initialFilters={this.matrixFilters}
+            onFilters={filters => { this.matrixFilters = filters; }}
+            onClose={this.closeCodeMatrix}
+            onExamples={(machine, language) => this.openFullCatalog({machine, language})}
+        />;
     }
 
     render () {
@@ -15031,7 +14986,13 @@ ${document.code}` : document.code;
                     {!menu && <span style={{flex: 1, minWidth: 4}} />}
                     {/* Compact controls */}
                     <React.Fragment>
-                        <button type="button" onClick={() => this.setState(s => ({showMatrix: !s.showMatrix}))}
+                        <button type="button" onClick={event => {
+                            if (this.state.showMatrix) this.closeCodeMatrix();
+                            else {
+                                this.matrixOpener = event.currentTarget;
+                                this.setState({showMatrix: true, actionsOpen: false});
+                            }
+                        }} aria-controls="bw-language-matrix" aria-expanded={this.state.showMatrix}
                             aria-label={this.L.matrixAria} title={this.L.matrixTitle}
                             data-testid={menu ? "bw-matrix-toggle-menu" : "bw-matrix-toggle"}
                             style={{display: 'inline-flex', alignItems: 'center', justifyContent: 'center', height: 20,
@@ -15803,7 +15764,7 @@ ${document.code}` : document.code;
                         {this.L.jsConsoleHint}
                     </div>
                 ) : null}
-                {this.state.showMatrix && !max && this.renderMatrixPanel()}
+                {this.props.isVisible !== false && this.state.showMatrix && this.renderMatrixPanel()}
 
                 {codeDevice === PDP11_DEVICE && <div style={{display: 'flex', alignItems: 'center', gap: 8}}>
                     <button type="button" data-testid="bw-pdp11-load-disk"
