@@ -62,13 +62,13 @@ test('CP/M-65 assembles current Code text and cancels outdated or stopped runs',
         updateDuringPreparation?.();
         return session;
     };
-    const marker = 'onOpenKim1Code={loadMedia =>';
+    const marker = 'onOpenKim1Code={(loadMedia, savedSource) =>';
     const offset = guiSource.indexOf(marker);
     assert.ok(offset >= 0);
     const body = balancedFrom(guiSource, offset + marker.length, '{', '}')
         .replace("await import('../../lib/bw-machines/kim1-cpm65-asm.js')", '({createKim1CpmAsmTerminal: prepare})');
     const open = new Function('vm', 'props', 'window', 'activateCodeTab', 'kim1T', 'startStandaloneTerminal', 'prepare',
-        'setStandaloneMachine', 'prepareKim1WorksheetTerminal', `return loadMedia => ${body};`)(vm,
+        'setStandaloneMachine', 'prepareKim1WorksheetTerminal', `return (loadMedia, savedSource) => ${body};`)(vm,
         {intl: {locale: 'en'}, onActivateTab () {}}, new EventTarget(),
         () => { openedCode++; }, (_locale, key) => key, (session, options) => {
             started.push(session);
@@ -78,12 +78,14 @@ test('CP/M-65 assembles current Code text and cancels outdated or stopped runs',
             }
             return () => session.dispose();
         }, createKim1CpmAsmTerminal, standalone => assert.equal(standalone, false), prepareKim1WorksheetTerminal);
+    const recovered = 'start: lda #90';
     open(async signal => {
         assert.equal(signal.aborted, false);
         return media;
-    });
+    }, recovered);
     assert.equal(openedCode, 1);
     const program = vm.runtime.bwLibraryCode;
+    assert.equal(program.text, recovered);
     const editor = {
         props: {vm},
         state: {busy: false, libraryProgram: program, lang: 'asm', buffers: {asm: program.text},
@@ -243,6 +245,27 @@ test('the Pascal-M worksheet runs edited text and owns the whole guest operation
     await run();
     assert.equal(editor.state.status, 'guest compilation failed');
     assert.equal(editor.state.busy, false);
+});
+
+test('ASM worksheet recovery selects the highest saved build and leaves the disk intact', async () => {
+    const {readAsmWorkspaceDisk} = await import('../overlay/scratch-gui/src/lib/bw-machines/kim1-pascal-disk.js');
+    for (const {kind, bootBytes, rawBytes} of drives) {
+        const blank = new Uint8Array(rawBytes).fill(0xe5);
+        assert.equal(readAsmWorkspaceDisk(blank, kind, 'en'), undefined);
+        const first = stageSourceDisk(blank, kind, 'start: lda #88');
+        const latest = stageSourceDisk(first, kind, 'start: lda #90\r\n    rts', 'BWDEMOA.ASM');
+        const disk = stageSourceDisk(latest, kind, 'start: lda #89', 'BWDEMO2.ASM');
+        const before = createHash('sha256').update(disk).digest('hex');
+        assert.equal(readAsmWorkspaceDisk(disk, kind, 'en'), 'start: lda #90\n    rts');
+        assert.equal(createHash('sha256').update(disk).digest('hex'), before);
+
+        const prior = disk[bootBytes + 32];
+        disk[bootBytes + 32] = 1;
+        assert.equal(readAsmWorkspaceDisk(disk, kind, 'en'), 'start: lda #89');
+        disk[bootBytes + 32] = prior;
+        disk[bootBytes + 32 + 15] = 0;
+        assert.throws(() => readAsmWorkspaceDisk(disk, kind, 'en'), /invalid directory entry or source text/);
+    }
 });
 
 test('a saved Pascal worksheet recovers source and frees only the old user-zero work entries', async () => {

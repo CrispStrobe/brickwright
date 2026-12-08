@@ -5,7 +5,7 @@ import {join} from 'node:path';
 import {setTimeout as delay} from 'node:timers/promises';
 import {prepareKim1WorksheetTerminal} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-pascal-worksheet.js';
 import {createKim1CpmAsmTerminal} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-cpm65-asm.js';
-import {createKim1CpmTerminal, kim1CpmProfiles, loadKim1CpmMedia} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-cpm65.js';
+import {createKim1CpmTerminal, kim1CpmProfiles, loadKim1CpmMedia, readKim1AsmWorkspace} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-cpm65.js';
 
 const [archiveDirectory, ...requested] = process.argv.slice(2);
 const driveIds = kim1CpmProfiles.map(profile => profile.id);
@@ -128,13 +128,17 @@ for (const id of selected) {
     }, startAsm);
     console.log(`PASS ${id} assembler: edited Code source assembled in CP/M-65 and printed Y.`);
     if (hosted) {
+        const recovered = await readKim1AsmWorkspace(id, asmImage, 'en');
+        assert.equal(recovered, text);
         const saved = await loadMedia(id, asmImage);
-        const edited = text.replace('#89', '#90');
-        await withTerminal(createKim1CpmAsmTerminal(saved, edited, 'en'), async ({until, command}) => {
+        const edited = recovered.replace('#89', '#90');
+        const rebuiltImage = await withTerminal(createKim1CpmAsmTerminal(saved, edited, 'en'), async ({session, until, command}) => {
             await until(/BWDEMO1[\r\n]+ZA>\s*$/);
             await command('DIR BWDEMO.ASM', /BWDEMO +ASM[\s\S]*A>\s*$/);
             await command('BWDEMO', /BWDEMO[\r\n]+YA>\s*$/);
+            return exportDisk(session, id);
         }, startAsm);
+        assert.equal(await readKim1AsmWorkspace(id, rebuiltImage, 'en'), edited);
         console.log(`PASS ${id} saved ASM: the edit printed Z, and the original source and executable remained usable.`);
         await verifyPersistence(id);
         console.log(`PASS ${id} disk: the shell recovered its renamed file from the exported disk.`);

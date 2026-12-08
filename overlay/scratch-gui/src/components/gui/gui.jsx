@@ -1249,11 +1249,11 @@ const GUIComponent = props => {
                     window.dispatchEvent(new CustomEvent('bw-library-code', {detail: program}));
                     props.onActivateTab(CODE_TAB_INDEX);
                 }}
-                onOpenKim1Code={loadMedia => {
+                onOpenKim1Code={(loadMedia, savedSource) => {
                     setStandaloneMachine(false);
                     const program = {
                         language: 'asm', machine: 'kim1', compilerTarget: 'kim1-cpm65',
-                        text: 'start:\n    lda #88\n    ldy #2\n    jsr start - 3\n    rts\n',
+                        text: savedSource ?? 'start:\n    lda #88\n    ldy #2\n    jsr start - 3\n    rts\n',
                         title: kim1T(props.intl.locale, 'cpmTitle'),
                         run: async (source, {signal, isCurrent = () => true, publishTerminal} = {}) => {
                             const {createKim1CpmAsmTerminal} = await import('../../lib/bw-machines/kim1-cpm65-asm.js');
