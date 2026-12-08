@@ -17,22 +17,63 @@ const bootMedia = {
 
 export const freedosGuestFormat = (machine, floppyFormat) => floppyFormat || (machine === 'i8086' ? '720k' : '120m');
 
-export const downloadFreedosFloppy = (format, signal) => downloadGuestWebArtifact(bootMedia[format].hosted, signal);
+function floppyFormatSpec(format) {
+    if (!Object.hasOwn(bootMedia, format)) throw new Error(`Unsupported FreeDOS floppy format: ${format}.`);
+    return bootMedia[format];
+}
+
+export async function downloadFreedosFloppy (format, signal) {
+    signal?.throwIfAborted();
+    return downloadGuestWebArtifact(floppyFormatSpec(format).hosted, signal);
+}
 
 export const dosText = lines => new TextEncoder().encode([...lines, ''].join('\r\n'));
 
-async function readFreedosFloppy (file, {size, member, sha256, hosted, legacyHosted}) {
+async function readMedia(file, label, signal) {
+    signal?.throwIfAborted();
+    const length = file.size;
+    let bytes;
+    try {
+        bytes = new Uint8Array(await file.arrayBuffer());
+    } catch (error) {
+        signal?.throwIfAborted();
+        throw new Error(`Could not read ${label}.`, {cause: error});
+    }
+    signal?.throwIfAborted();
+    if (bytes.length !== length) throw new Error(`The selected ${label} size changed while reading it.`);
+    return bytes;
+}
+
+async function hashMedia(bytes, signal) {
+    const hash = await sha256Hex(bytes);
+    signal?.throwIfAborted();
+    return hash;
+}
+
+async function openZip(bytes, signal) {
+    const {default: JSZip} = await import('jszip');
+    signal?.throwIfAborted();
+    const archive = await JSZip.loadAsync(bytes);
+    signal?.throwIfAborted();
+    return archive;
+}
+
+async function readFreedosFloppy (file, {size, member, sha256, hosted, legacyHosted}, signal) {
+    signal?.throwIfAborted();
     if (file?.size !== size && file?.size !== archiveBytes) {
         throw new Error(`Choose ${member} or the official FreeDOS 1.4 Floppy Edition ZIP.`);
     }
-    let source = new Uint8Array(await file.arrayBuffer());
+    let source = await readMedia(file, 'FreeDOS media', signal);
+    let checksum = await hashMedia(source, signal);
     if (source.length === archiveBytes) {
-        if (await sha256Hex(source) !== archiveHash) throw new Error('The FreeDOS 1.4 ZIP checksum differs.');
-        const {default: JSZip} = await import('jszip');
-        const archive = await JSZip.loadAsync(source);
-        source = await archive.file(member).async('uint8array');
+        if (checksum !== archiveHash) throw new Error('The FreeDOS 1.4 ZIP checksum differs.');
+        const archive = await openZip(source, signal);
+        const image = archive.file(member);
+        if (!image) throw new Error(`The FreeDOS 1.4 ZIP is missing ${member}.`);
+        source = await image.async('uint8array');
+        signal?.throwIfAborted();
+        checksum = await hashMedia(source, signal);
     }
-    const checksum = await sha256Hex(source);
     const mediaLabDisk = checksum === hosted.sha256 || checksum === legacyHosted;
     if (source.length !== size || (checksum !== sha256 && !mediaLabDisk)) {
         throw new Error(`The FreeDOS floppy checksum differs. Choose ${member} from the official FreeDOS 1.4 archive.`);
@@ -40,30 +81,38 @@ async function readFreedosFloppy (file, {size, member, sha256, hosted, legacyHos
     return source;
 }
 
-export async function readFreedosGuestPackage (file, {title, name, size, sha256, directory, files, variants = []}) {
+export async function readFreedosGuestPackage (file, {title, name, size, sha256, directory, files, variants = []}, signal) {
+    signal?.throwIfAborted();
     const possible = [{size, sha256}, ...variants].filter(item => item.size === file?.size);
     if (!possible.length) throw new Error(`Choose the official ${title} ZIP.`);
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    const checksum = await sha256Hex(bytes);
+    const bytes = await readMedia(file, `${name} ZIP`, signal);
+    const checksum = await hashMedia(bytes, signal);
     if (!possible.some(item => item.size === bytes.length && item.sha256 === checksum)) {
         throw new Error(`The ${name} ZIP checksum differs. Choose the official release archive.`);
     }
-    const {default: JSZip} = await import('jszip');
-    const archive = await JSZip.loadAsync(bytes);
-    return Promise.all(files.map(async fileName => {
+    const archive = await openZip(bytes, signal);
+    const names = new Set();
+    const entries = files.map(fileName => {
         const entry = archive.file(directory ? `${directory}/${fileName}` : fileName);
         if (!entry) throw new Error(`The ${name} ZIP is missing ${fileName}.`);
-        return {name: fileName.split('/').pop().toUpperCase(), bytes: await entry.async('uint8array')};
-    }));
+        const dosName = fileName.split('/').pop().toUpperCase();
+        if (names.has(dosName)) throw new Error(`The ${name} ZIP would overwrite ${dosName} on the guest disk.`);
+        names.add(dosName);
+        return {name: dosName, entry};
+    });
+    const output = await Promise.all(entries.map(async ({name: dosName, entry}) =>
+        ({name: dosName, bytes: await entry.async('uint8array')})));
+    signal?.throwIfAborted();
+    return output;
 }
 
 export async function createFreedosGuest (floppy, {title, machine = 'i80386',
     floppyFormat, readFiles, readHardDiskFiles, hardDiskLabel, startup}, signal) {
     signal?.throwIfAborted();
-    const format = bootMedia[freedosGuestFormat(machine, floppyFormat)];
-    const source = await readFreedosFloppy(floppy, format);
+    const format = floppyFormatSpec(freedosGuestFormat(machine, floppyFormat));
+    const source = await readFreedosFloppy(floppy, format, signal);
     signal?.throwIfAborted();
-    const files = await readFiles();
+    const files = await readFiles(signal);
     signal?.throwIfAborted();
     const bytes = writeDosFloppyFiles(source, [...files,
         {name: 'FDCONFIG.SYS', bytes: dosText([
@@ -80,7 +129,7 @@ export async function createFreedosGuest (floppy, {title, machine = 'i80386',
 
     const geometry = {cylinders: 306, heads: 4, sectors: 17};
     const [{buildFat16}, hardDiskFiles] = await Promise.all([
-        import('bw-board/experimental/i80386-fat16.js'), readHardDiskFiles()
+        import('bw-board/experimental/i80386-fat16.js'), readHardDiskFiles(signal)
     ]);
     signal?.throwIfAborted();
     const files83 = hardDiskFiles.map(({name, bytes: fileBytes}) => {
@@ -92,5 +141,8 @@ export async function createFreedosGuest (floppy, {title, machine = 'i80386',
     const {image} = buildFat16({geometry, volLabel: hardDiskLabel, files: files83});
     const config = localFreedosVgaMachine({floppy: floppyMedia, hdd: {size: image.length}});
     const media = localFloppyMedia(config, bytes);
-    return {...media, fetcher: ref => ref.url === 'local-media:hdd' ? {bytes: image} : media.fetcher(ref)};
+    return {...media, fetcher: (ref, options) => {
+        options?.signal?.throwIfAborted();
+        return ref.url === 'local-media:hdd' ? {bytes: image} : media.fetcher(ref, options);
+    }};
 }

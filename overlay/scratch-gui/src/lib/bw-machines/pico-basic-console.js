@@ -2,13 +2,35 @@ import {createTerminalOutput} from '../bw-debug/terminal-output.js';
 import {picoBasicConsoleSpec, picoBasicAtPrompt} from './pico-basic-source.js';
 
 let nextSession = 0;
+const UART_CHUNK_BYTES = 16;
+const MAX_INTERACTIVE_BYTES = 64 * 1024;
+const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+const utf8Decoder = () => new TextDecoder('utf-8', {fatal: true, ignoreBOM: true});
+
+// Keep UTF-8 characters intact when splitting a paste for the Pico FIFO.
+function* uartChunks (text) {
+    let chunk = '';
+    let size = 0;
+    for (const char of text) {
+        const code = char.codePointAt(0);
+        const length = code < 0x80 ? 1 : code < 0x800 ? 2 : code < 0x10000 ? 3 : 4;
+        if (size + length > UART_CHUNK_BYTES) {
+            yield chunk;
+            chunk = '';
+            size = 0;
+        }
+        chunk += char;
+        size += length;
+    }
+    if (chunk) yield chunk;
+}
 
 /** One serial reader owns startup, prompt pacing and interactive output. */
 export function createPicoBasicConsole ({transport, cursor, dialect, openingMessage, onError, bootTimeout = 45000, promptTimeout = 5000}) {
     const spec = picoBasicConsoleSpec(dialect);
     const output = createTerminalOutput();
     const encoder = new TextEncoder();
-    const decoder = new TextDecoder();
+    let decoder = utf8Decoder();
     if (openingMessage) {
         const bytes = encoder.encode(openingMessage + '\r\n');
         for (const byte of bytes) output.push(byte);
@@ -22,11 +44,18 @@ export function createPicoBasicConsole ({transport, cursor, dialect, openingMess
     let lines = 0;
     let parsedLines = 0;
     let uploading = false;
+    let writeTail = Promise.resolve();
+    let interactiveBytes = 0;
+    let partialBytes = 0;
+    const lifetime = new AbortController();
+    const closedError = () => failure || new Error('Pico serial connection closed.');
 
     function close () {
         if (!closed) {
-            waiting?.finish(failure || new Error('Pico serial connection closed.'));
+            const error = closedError();
             closed = Promise.resolve().then(() => transport.close()).finally(() => cursor.dispose());
+            lifetime.abort(error);
+            waiting?.finish(error);
         }
         return closed;
     }
@@ -38,14 +67,47 @@ export function createPicoBasicConsole ({transport, cursor, dialect, openingMess
         onError?.(error);
     }
 
-    const write = text => transport.write(text);
+    async function writeChunk (chunk) {
+        const {signal} = lifetime;
+        signal.throwIfAborted();
+        let onClose;
+        try {
+            const interrupted = new Promise((resolve, reject) => {
+                onClose = () => reject(signal.reason);
+                signal.addEventListener('abort', onClose, {once: true});
+            });
+            await Promise.race([Promise.resolve().then(() => {
+                signal.throwIfAborted();
+                return transport.write(chunk);
+            }), interrupted]);
+            signal.throwIfAborted();
+        } finally {
+            signal.removeEventListener('abort', onClose);
+        }
+    }
+
+    const write = (text, paced = false) => {
+        const result = writeTail.then(async () => {
+            let first = true;
+            for (const chunk of paced ? uartChunks(text) : [text]) {
+                if (!first) await delay(4);
+                first = false;
+                await writeChunk(chunk);
+            }
+        });
+        // Web Serial and native IPC share this writer. Closing never starts a
+        // queued write, and a transport error retires the session before the
+        // following write can run.
+        writeTail = result.catch(fail);
+        return result;
+    };
     cursor.onData(reply => {
-        if (!closed && /^\x1b\[\d+;\d+R$/.test(reply)) write(reply).catch(fail);
+        if (!closed && /^\x1b\[\d+;\d+R$/.test(reply)) write(reply);
     });
 
     const atPrompt = () => sawBanner && picoBasicAtPrompt(cursor.buffer.active, spec);
     function waitFor (condition, duration, message) {
-        if (closed) return Promise.reject(failure || new Error('Pico serial connection closed.'));
+        if (closed) return Promise.reject(closedError());
         if (condition()) return Promise.resolve();
         return new Promise((resolve, reject) => {
             const finish = error => {
@@ -60,10 +122,18 @@ export function createPicoBasicConsole ({transport, cursor, dialect, openingMess
     }
 
     async function readLoop () {
+        let emptyReads = 0;
         while (!closed) {
             const chunk = await transport.read();
             if (closed) return;
-            if (!chunk) continue;
+            if (chunk == null) throw new Error('The Pico serial adapter disconnected.');
+            if (typeof chunk !== 'string') throw new TypeError('The Pico serial adapter returned invalid text.');
+            if (!chunk) {
+                // Some transports return immediately on an empty poll.
+                if (++emptyReads % 32 === 0) await delay(0);
+                continue;
+            }
+            emptyReads = 0;
             for (const ch of chunk) {
                 if (ch === '\n') {
                     lines++;
@@ -78,7 +148,9 @@ export function createPicoBasicConsole ({transport, cursor, dialect, openingMess
             const bytes = encoder.encode(chunk);
             for (const byte of bytes) output.push(byte);
             output.deliver();
+            if (closed) return;
             await new Promise(resolve => cursor.write(bytes, resolve));
+            if (closed) return;
             parsedLines = lines;
             if (waiting?.condition()) waiting.finish();
         }
@@ -89,27 +161,47 @@ export function createPicoBasicConsole ({transport, cursor, dialect, openingMess
         terminal: {id: `pico-serial-${++nextSession}`, kind: 'pico', rows: 24, cols: 80,
             subscribe: output.subscribe,
             send: bytes => {
-                if (closed || uploading) return false;
-                write(decoder.decode(Uint8Array.from(bytes))).catch(fail);
+                if (closed || uploading || (!Array.isArray(bytes) && !(bytes instanceof Uint8Array)) ||
+                    bytes.length > MAX_INTERACTIVE_BYTES - interactiveBytes - partialBytes) return false;
+                const chunk = Array.from(bytes);
+                if (chunk.some(byte => !Number.isInteger(byte) || byte < 0 || byte > 255)) return false;
+                let text;
+                try {
+                    text = decoder.decode(Uint8Array.from(chunk), {stream: true});
+                } catch {
+                    decoder = utf8Decoder();
+                    partialBytes = 0;
+                    return false;
+                }
+                const size = encoder.encode(text).length;
+                partialBytes += chunk.length - size;
+                if (!text) return true;
+                interactiveBytes += size;
+                const release = () => { interactiveBytes -= size; };
+                write(text, true).then(release, release);
                 return true;
             }},
         async run (commands) {
             if (uploading) throw new Error('A BASIC listing is already being sent.');
+            if (closed) throw closedError();
+            const listing = Array.isArray(commands) ? Array.from(commands) : [];
+            if (listing.length < 2 || listing.at(-1) !== 'RUN' || listing.slice(0, -1).some(line =>
+                typeof line !== 'string' || !line.trim() || /[^\x20-\x7e]/.test(line) ||
+                /^(NEW|RUN|LIST)$/i.test(line.trim()))) {
+                throw new Error('A prepared Pico BASIC listing must contain program lines followed by RUN.');
+            }
             uploading = true;
+            decoder = utf8Decoder();
+            partialBytes = 0;
             try {
+                await writeTail;
                 await waitFor(atPrompt, bootTimeout, 'No matching Pico BASIC prompt. Check the firmware, baud rate and UART wiring, then reset the Pico.');
-                for (const command of ['NEW', ...commands.slice(0, -1)]) {
+                for (const command of ['NEW', ...listing.slice(0, -1)]) {
                     const before = parsedLines;
-                    const commandText = command + '\r';
-                    // Keep the Pico UART FIFO draining during long lines.
-                    for (let i = 0; i < commandText.length; i += 16) {
-                        if (closed) throw failure || new Error('Pico serial connection closed.');
-                        await write(commandText.slice(i, i + 16));
-                        if (i + 16 < commandText.length) await new Promise(resolve => setTimeout(resolve, 4));
-                    }
+                    await write(command + '\r', true);
                     await waitFor(() => parsedLines > before && atPrompt(), promptTimeout, 'The Pico did not acknowledge a BASIC line.');
                 }
-                await write(commands.at(-1) + '\r');
+                await write('RUN\r');
             } finally {
                 uploading = false;
             }

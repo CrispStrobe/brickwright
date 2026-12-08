@@ -8,7 +8,7 @@ import {pcSet1Bytes} from '../overlay/scratch-gui/src/lib/bw-machines/pc-scancod
 test('386 adapter preserves enhanced make/break bytes through the AT keyboard FIFO', () => {
     const adapter = createI80386Adapter({profile: 'freedos-vga'});
     for (const code of ['ArrowLeft', 'Numpad4', 'ControlRight', 'ControlLeft',
-        'NumpadEnter', 'NumpadDivide', 'AltRight', 'F11', 'F12']) {
+        'NumpadEnter', 'NumpadDivide', 'AltRight', 'F11', 'F12', 'IntlBackslash', 'PrintScreen', 'Pause']) {
         const expected = [...pcSet1Bytes(code), ...pcSet1Bytes(code, false)];
         for (const byte of expected) assert.equal(adapter.keyIn(byte), true, `${code}: admitted`);
         const actual = [];

@@ -2,10 +2,19 @@
   "vcc": 5,
   "parts": [
     {
+      "id": "bb1",
+      "kind": "breadboard",
+      "params": {},
+      "terminals": [],
+      "x": 470,
+      "y": 330,
+      "rotation": 0
+    },
+    {
       "id": "VCC",
       "kind": "vcc",
-      "x": 100,
-      "y": 20,
+      "x": 58,
+      "y": 115,
       "terminals": [
         "vcc"
       ],
@@ -14,8 +23,8 @@
     {
       "id": "GND",
       "kind": "gnd",
-      "x": 200,
-      "y": 20,
+      "x": 134,
+      "y": 115,
       "terminals": [
         "gnd"
       ],
@@ -24,8 +33,8 @@
     {
       "id": "uno",
       "kind": "arduino_uno",
-      "x": 220,
-      "y": 170,
+      "x": 392,
+      "y": -12,
       "terminals": [
         "d2",
         "d4",
@@ -42,8 +51,8 @@
     {
       "id": "button",
       "kind": "button",
-      "x": 130,
-      "y": 370,
+      "x": 148,
+      "y": 311,
       "terminals": [
         "a",
         "b"
@@ -52,26 +61,40 @@
         "bounceMs": 4,
         "bounces": 4,
         "bounceSeed": 123
+      },
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "a": "e9",
+          "b": "f9"
+        }
       }
     },
     {
       "id": "ledR",
       "kind": "resistor",
-      "x": 270,
-      "y": 350,
+      "x": 64,
+      "y": 255,
       "terminals": [
         "a",
         "b"
       ],
       "params": {
         "ohms": 1000
+      },
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "a": "a3",
+          "b": "a7"
+        }
       }
     },
     {
       "id": "led",
       "kind": "led",
-      "x": 400,
-      "y": 350,
+      "x": 232,
+      "y": 255,
       "terminals": [
         "anode",
         "cathode"
@@ -79,6 +102,13 @@
       "params": {
         "color": "green",
         "vf": 2.1
+      },
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "anode": "a15",
+          "cathode": "a16"
+        }
       }
     }
   ],
@@ -166,6 +196,41 @@
         "terminal": "anode"
       },
       "color": "yellow"
+    },
+    {
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "board": "bb1",
+        "hole": "b-2"
+      },
+      "color": "black",
+      "genPower": true
+    }
+  ],
+  "holeWires": [
+    {
+      "ref": "bbw:bb1:gen_0",
+      "boardId": "bb1",
+      "a": "g9",
+      "b": "b-9",
+      "color": "black"
+    },
+    {
+      "ref": "bbw:bb1:gen_1",
+      "boardId": "bb1",
+      "a": "b16",
+      "b": "b-16",
+      "color": "black"
+    },
+    {
+      "ref": "bbw:bb1:gen_2",
+      "boardId": "bb1",
+      "a": "b7",
+      "b": "b15",
+      "color": "green"
     }
   ]
 }

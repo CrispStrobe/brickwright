@@ -5,6 +5,10 @@ Moved verbatim from LANES.md on 2026-10-20. Read by scripts/lib/skip-pointers.mj
 
 ## Skips that execute elsewhere
 
+- test/ace-kim-library.test.mjs :: requires the pinned Media Lab ROM downloads :: box qualification host macOS with BW_ACE_KIM_LIVE=1 on fix/local-sweep-6 4d6a6465f 2026-12-08 claude — 5/5, 0 skipped.
+- test/opense-basic-code.test.mjs :: set BW_TEST_OPENSE_TOKENIZER=1 for the published tokenizer and ROM :: box qualification host macOS with BW_TEST_OPENSE_TOKENIZER=1 on fix/local-sweep-6 4d6a6465f 2026-12-08 claude — 6/6, 0 skipped.
+- test/pascual-code-export.test.mjs :: set BW_PASCUAL_NATIVE_BUILD=1 for the native Pascal and C toolchains :: box qualification host macOS with BW_PASCUAL_NATIVE_BUILD=1 on fix/local-sweep-6 4d6a6465f 2026-12-08 claude — 7/7, 0 skipped.
+- test/spectrum-asm-examples.test.mjs :: SDCC unavailable :: box qualification host macOS with Homebrew SDCC 4.5.0 on PATH on fix/local-sweep-6 4d6a6465f 2026-12-08 claude — the Spectrum BASIC lesson test 1/1, 0 skipped.
 - test/scratchlink-vendor-integrity.test.mjs :: needs swiftc (macOS) :: workflow .github/workflows/mobile.yml step 'Test the Swift Scratch Link session' (job ios, macos-latest) 2026-12-06 claude
 - test/pico-basic-hardware.test.mjs :: set PICO_BASIC_MEDIA_DIR for a local firmware run; CI acquires the reviewed Pico BASIC media :: workflow .github/workflows/build.yml step 'Run unit tests' requires all three reviewed UF2 UART protocols through the production media loader whenever CI is set; local qualification 2026-11-28 crispbasic-platforms used exact bw-board cda715c16d4b733ceb73f7720a236b5ea9e3f21d with all three firmware cases passing and zero skips.
 - test/pico-basic-hardware.test.mjs :: set BW_TEST_LIVE_PICO_DOWNLOAD for local acquisition proof; CI verifies the reviewed Pico BASIC downloads :: workflow .github/workflows/build.yml step 'Run unit tests' requires the production manifest, SHA256 and dialect checks whenever CI is set; local qualification 2026-11-28 crispbasic-platforms passed all three actual reviewed downloads with zero skips.
