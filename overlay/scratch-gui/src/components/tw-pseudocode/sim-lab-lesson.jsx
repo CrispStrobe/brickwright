@@ -20,15 +20,24 @@ const SimLabLesson = ({entry, models, locale, overlay, onLoad, onRelated, onClos
     const key = entry.id || entry.file;
     const [lesson, setLesson] = useState(null), [error, setError] = useState(null), [retry, setRetry] = useState(0);
     const [revealed, setRevealed] = useState(false), [opening, setOpening] = useState(false);
-    const [openError, setOpenError] = useState('');
+    const [openError, setOpenError] = useState(null);
     const close = useRef(null), content = useRef(null), openButton = useRef(null);
     const mounted = useRef(true), openRequest = useRef(null);
     useLayoutEffect(() => { content.current.scrollTop = 0; }, [key, lang]);
-    useEffect(() => { mounted.current = true; close.current?.focus(); return () => { mounted.current = false; openRequest.current = null; }; }, []);
+    useLayoutEffect(() => {
+        mounted.current = true;
+        setOpening(false);
+        setOpenError(null);
+        close.current?.focus();
+        return () => {
+            mounted.current = false;
+            openRequest.current?.abort();
+            openRequest.current = null;
+        };
+    }, [key]);
     useEffect(() => {
         const controller = new AbortController(); let live = true;
-        openRequest.current = null;
-        setLesson(null); setError(null); setOpenError(''); setOpening(false); setRevealed(false);
+        setLesson(null); setError(null); setRevealed(false);
         loadModelLesson(entry, lang, {signal: controller.signal}).then(data => { if (live) setLesson(data); })
             .catch(e => { if (live && !controller.signal.aborted) setError(errorDetail(e)); });
         return () => { live = false; controller.abort(); };
@@ -36,13 +45,17 @@ const SimLabLesson = ({entry, models, locale, overlay, onLoad, onRelated, onClos
     const open = async event => {
         if (openRequest.current || entry.blocked) return;
         if (event.currentTarget !== openButton.current && document.activeElement === event.currentTarget) openButton.current?.focus();
-        const request = openRequest.current = {};
-        setOpening(true); setOpenError('');
-        try { await onLoad(key, Boolean(entry.example)); }
-        catch (e) { if (mounted.current && openRequest.current === request) {
-            setOpenError(errorDetail(e) || T.openErrorFallback);
+        const request = openRequest.current = new AbortController();
+        setOpening(true); setOpenError(null);
+        try { await onLoad(key, Boolean(entry.example), request); }
+        catch (e) { if (mounted.current && openRequest.current === request && !request.signal.aborted) {
+            setOpenError(errorDetail(e));
         } }
         finally { if (mounted.current && openRequest.current === request) { openRequest.current = null; setOpening(false); } }
+    };
+    const closeLesson = () => {
+        openRequest.current?.abort();
+        onClose();
     };
     const retryLesson = event => {
         if (document.activeElement === event.currentTarget) content.current?.focus();
@@ -53,13 +66,13 @@ const SimLabLesson = ({entry, models, locale, overlay, onLoad, onRelated, onClos
     const heading = label => <h3 style={{fontSize: 14, margin: '20px 0 6px'}}>{label}</h3>;
     return (
         <aside aria-label={T.title} data-testid="bw-sim-lesson" data-overlay={overlay ? 'true' : 'false'} data-lesson={lesson?.id || ''}
-            onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } }}
+            onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); closeLesson(); } }}
             style={{...(overlay ? {position: 'absolute', right: 0, top: 0, bottom: 0, zIndex: 12, width: 'min(360px, 100%)', boxShadow: '-3px 0 12px #64748b55'} :
                 {width: 330, maxWidth: '40%', flex: '0 0 330px'}), display: 'flex', flexDirection: 'column', minWidth: 0, minHeight: 0,
                 border: '1px solid #cbd5e1', borderRadius: 8, background: '#fff', color: '#0f172a', boxSizing: 'border-box'}}>
             <div style={{display: 'flex', alignItems: 'start', gap: 8, padding: 10, borderBottom: '1px solid #e2e8f0'}}>
                 <h2 style={{fontSize: 15, margin: 0, flex: 1}}>{entry.title[lang] || entry.title.en}</h2>
-                <button ref={close} type="button" style={button} aria-label={T.close} onClick={onClose}>×</button>
+                <button ref={close} type="button" style={button} aria-label={T.close} onClick={closeLesson}>×</button>
             </div>
             <div ref={content} role="region" aria-label={T.content} tabIndex={0} style={{overflowY: 'auto', overscrollBehavior: 'contain', padding: '0 14px 16px', fontSize: 13, lineHeight: 1.55}}>
                 {!lesson && error === null && <p role="status">{T.loading}</p>}
@@ -68,7 +81,7 @@ const SimLabLesson = ({entry, models, locale, overlay, onLoad, onRelated, onClos
                 {lesson && <>
                     {heading(T.what)}<p>{lesson.what}</p>
                     <button ref={openButton} type="button" data-testid="bw-sim-lesson-open" style={{...button, background: '#ede9fe'}} disabled={entry.blocked} aria-disabled={opening || undefined} onClick={open}>{opening ? T.opening : (entry.example ? T.open : T.only)}</button>
-                    {openError && <div role="alert" data-testid="bw-sim-lesson-open-error"><p>{T.openFailed} {openError}</p>
+                    {openError !== null && <div role="alert" data-testid="bw-sim-lesson-open-error"><p>{T.openFailed} {openError || T.openErrorFallback}</p>
                         <button type="button" data-testid="bw-sim-lesson-retry-open" style={button} disabled={opening || entry.blocked} onClick={open}>{T.retryOpen}</button></div>}
                     {heading(T.try)}<ol data-testid="bw-sim-lesson-steps" style={{paddingLeft: 20}}>{lesson.try.map(s => <li key={s} style={{marginBottom: 8}}>{s}</li>)}</ol>
                     {heading(T.why)}<p>{lesson.why}</p>

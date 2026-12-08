@@ -585,7 +585,7 @@ class SimLabPane extends React.Component {
         const request = new AbortController();
         const ownsEditor = () => !this.disposed && !request.signal.aborted && this.props.vm === vm;
         const ownsRequest = () => ownsEditor() && this.shippedRequest === request;
-        this.openGalleryExample(example.example, !example.source, request).then(async opened => {
+        this.openGalleryExample(example.example, !example.source, request, {closeGallery: false}).then(async opened => {
             if (!opened || !ownsRequest() || !example.source) return;
             const hub = this.rcxHub();
             if (!hub) return;
@@ -1436,17 +1436,19 @@ class SimLabPane extends React.Component {
     async openShipped (key, {includeProgram = false, updateTitle = false, preserveProgram = false, preserveRcxProgram = false,
         mat, openInSimulate = false, challengeRequest,
         request = new AbortController()} = {}) {
-        if (this.disposed) return;
+        if (this.disposed || request.signal.aborted) return;
+        const entry = this.lib.MODELS.find(m => modelKey(m) === key);
+        if (!entry) return false;
+        if (entry.blocked) {
+            this.setState({message: entry.intro?.[this.locale] || entry.intro?.en || this.text.failed});
+            return false;
+        }
         const vm = this.props?.vm;
         if (this.shippedRequest !== request) this.shippedRequest?.abort();
         this.shippedRequest = request;
         this.programRequest?.abort();
         this.programRequest = null;
         this.setState({programLoading: false});
-        if (includeProgram && this.session) this.pause();
-        const entry = this.lib.MODELS.find(m => modelKey(m) === key);
-        if (!entry) return;
-        if (entry.blocked) { this.setState({message: entry.intro[this.locale] || entry.intro.en}); return; }
         const file = entry.file;
         const {signal} = request;
         const ownsScene = () => !this.disposed && !signal.aborted && this.shippedRequest === request;
@@ -1464,6 +1466,8 @@ class SimLabPane extends React.Component {
             return false;
         }
         if (!current()) return;
+        if (this.state.status === 'running' || (includeProgram && this.session)) this.pause();
+        if (!current()) return;
         // A dropdown selection loads its program automatically, just like the
         // gallery. Prepare its mat first, so importing Blocks cannot trigger a
         // second model build and replace the worker after it appeared ready.
@@ -1474,13 +1478,33 @@ class SimLabPane extends React.Component {
                 ...(challengeRequest && {challengeRequest}),
                 ...(modelMat === undefined ? {} : {mat: modelMat}), ...(openInSimulate ? {openInSimulate} : {})});
         if (admitted === false) return false;
-        if (!ownsScene() || this.state.status === 'failed') return;
+        if (!ownsScene()) {
+            if (!this.disposed && signal.aborted && this.shippedRequest === request && this.props?.vm === vm &&
+                !this.programRequest && includeProgram && entry.example) this.setState({programLoading: false});
+            return;
+        }
+        if (this.state.status === 'failed') return;
         if (this.props?.vm !== vm) {
             if (includeProgram && entry.example) this.setState({programLoading: false});
             return false;
         }
         if (includeProgram && entry.example) {
-            if (!(await this.loadExample())) return false;
+            const loading = this.loadExample();
+            const program = this.programRequest;
+            const cancelProgram = () => {
+                if (!program || this.programRequest !== program) return;
+                program.abort();
+                if (!this.disposed && this.shippedRequest === request && this.props?.vm === vm) {
+                    this.setState({programLoading: false});
+                }
+            };
+            signal.addEventListener('abort', cancelProgram, {once: true});
+            if (signal.aborted) cancelProgram();
+            try {
+                if (!(await loading)) return false;
+            } finally {
+                signal.removeEventListener('abort', cancelProgram);
+            }
         }
         if (!current()) return;
         if (updateTitle) this.props.onSetProjectTitle?.(entry.title[this.locale] || entry.title.en);
@@ -1490,18 +1514,17 @@ class SimLabPane extends React.Component {
     }
 
     /** The gallery uses the same model/program loaders as the dropdown and example button. */
-    async openGalleryExample (key, includeProgram, request = new AbortController()) {
+    async openGalleryExample (key, includeProgram, request = new AbortController(), {closeGallery = true} = {}) {
         if (this.disposed || request.signal.aborted) return false;
         const vm = this.props?.vm;
         const entry = this.lib.MODELS.find(m => modelKey(m) === key);
         if (!entry) throw new Error(this.text.failed);
-        if (entry.blocked) throw new Error(entry.intro[this.locale] || entry.intro.en);
+        if (entry.blocked) throw new Error(entry.intro?.[this.locale] || entry.intro?.en || this.text.failed);
         this.shippedRequest?.abort();
         this.programRequest?.abort();
         this.shippedRequest = request;
         const current = () => !this.disposed && !request.signal.aborted && this.shippedRequest === request && this.props?.vm === vm;
         try {
-            if (this.state.status === 'running') this.pause();
             await new Promise(resolve => this.setState({message: ''}, resolve));
             if (!current()) return false;
             const opened = await this.openShipped(key, {includeProgram, updateTitle: true, mat: entry.mat || null, openInSimulate: true, request});
@@ -1511,7 +1534,7 @@ class SimLabPane extends React.Component {
             if (!this.session || this.state.status === 'failed' || this.state.message || opened === false) {
                 throw new Error(this.state.message || this.text.failed);
             }
-            this.closeExamples();
+            if (closeGallery) this.closeExamples();
             return true;
         } catch (error) {
             if (!current()) return false;
@@ -3988,7 +4011,7 @@ class SimLabPane extends React.Component {
                     {this.state.lessonKey && this.lib && (() => {
                         const entry = this.lib.MODELS.find(m => modelKey(m) === this.state.lessonKey);
                         return entry && <SimLabLesson key={this.state.lessonKey} entry={entry} models={this.lib.MODELS} locale={this.locale}
-                            overlay={this.state.paneWidth < 900} onLoad={(key, program) => this.openGalleryExample(key, program)}
+                            overlay={this.state.paneWidth < 900} onLoad={(key, program, request) => this.openGalleryExample(key, program, request)}
                             onRelated={key => this.setState({lessonKey: key})}
                             onClose={() => this.closeLesson()} />;
                     })()}

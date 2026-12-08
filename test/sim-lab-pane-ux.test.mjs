@@ -506,3 +506,58 @@ test('the challenges pane exposes progress and announces a result in the existin
         box.remove();
     }
 });
+
+test('returning to the gallery without a lesson trigger focuses search', async () => {
+    const gallery = await galleryFixture({models: [{id: 'first', title: {en: 'First'}}]});
+    const outside = document.body.appendChild(document.createElement('button'));
+    try {
+        await gallery.render(true);
+        outside.focus();
+        assert.equal(document.activeElement, outside);
+        await gallery.render();
+        assert.equal(document.activeElement, gallery.box.querySelector('input[type="search"]'));
+    } finally { gallery.close(); outside.remove(); }
+});
+
+test('Tab restores gallery focus when focus moved outside the visible modal', async () => {
+    const gallery = await galleryFixture({models: [{id: 'first', title: {en: 'First'}}]});
+    const outside = document.body.appendChild(document.createElement('button'));
+    try {
+        outside.focus();
+        outside.dispatchEvent(new window.KeyboardEvent('keydown', {key: 'Tab', bubbles: true, cancelable: true}));
+        assert.equal(document.activeElement, gallery.box.querySelector('input[type="search"]'));
+        await gallery.render(true);
+        outside.focus();
+        outside.dispatchEvent(new window.KeyboardEvent('keydown', {key: 'Tab', bubbles: true, cancelable: true}));
+        assert.equal(document.activeElement, outside);
+    } finally { gallery.close(); outside.remove(); }
+});
+
+test('activating a gallery model moves focus to the loading button without a pointer focus event', async () => {
+    const pending = Promise.withResolvers();
+    const gallery = await galleryFixture({models: [{id: 'first', title: {en: 'First'}}], onChoose: () => pending.promise});
+    try {
+        const button = gallery.box.querySelector('article button:last-child');
+        const close = gallery.box.querySelector('header button');
+        close.focus();
+        assert.equal(document.activeElement, close);
+        act(() => { Simulate.click(button); });
+        assert.equal(close.disabled, true);
+        assert.equal(document.activeElement, button);
+        await act(async () => { pending.resolve(false); });
+    } finally { gallery.close(); }
+});
+
+test('filtering clears a previous model error from the new search results', async () => {
+    const gallery = await galleryFixture({models: [{id: 'first', title: {en: 'First'}}, {id: 'second', title: {en: 'Second'}}],
+        onChoose: async () => { throw Error('First model failed'); }});
+    try {
+        await act(async () => { Simulate.click(gallery.box.querySelector('[data-model="first"] button:last-child')); });
+        assert.match(gallery.box.querySelector('[role="alert"]').textContent, /First model failed/);
+        const search = gallery.box.querySelector('input[type="search"]');
+        act(() => { Simulate.change(search, {target: {value: 'second'}}); });
+        assert.equal(gallery.box.querySelector('[role="alert"]'), null);
+        assert.equal(gallery.box.querySelectorAll('article').length, 1);
+        assert.equal(gallery.box.querySelector('article').getAttribute('data-model'), 'second');
+    } finally { gallery.close(); }
+});

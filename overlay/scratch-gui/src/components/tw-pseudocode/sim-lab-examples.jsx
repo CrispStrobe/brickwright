@@ -48,12 +48,12 @@ const SimLabExamples = ({models, locale, selected, hidden, onChoose, onLesson, o
     const lessonReturn = useRef(null);
     useEffect(() => {
         mounted.current = true;
-        search.current?.focus();
         loadGalleryArtwork('robots').then(index => { if (mounted.current) setArtwork(index); });
         return () => { mounted.current = false; };
     }, []);
-    const choose = async (key, program) => {
+    const choose = async (key, program, trigger) => {
         if (opening.current) return;
+        trigger.focus({preventScroll: true});
         opening.current = true;
         setPending(key);
         setError('');
@@ -110,11 +110,24 @@ const SimLabExamples = ({models, locale, selected, hidden, onChoose, onLesson, o
         keyboardNextCard.current = null;
     }, [limit]);
     useLayoutEffect(() => {
-        if (hidden || !lessonReturn.current) return;
-        const {button, scrollTop} = lessonReturn.current;
+        if (hidden) return;
+        const previous = lessonReturn.current;
         lessonReturn.current = null;
-        scrollArea.current.scrollTop = scrollTop;
-        (scrollArea.current.contains(button) ? button : search.current)?.focus({preventScroll: true});
+        const region = scrollArea.current;
+        if (previous && region?.contains(previous.button)) {
+            region.scrollTop = previous.scrollTop;
+            previous.button.focus({preventScroll: true});
+        } else {
+            search.current?.focus({preventScroll: true});
+        }
+        const restoreKeyboardFocus = event => {
+            if (event.key !== 'Tab' || event.altKey || event.ctrlKey || event.metaKey ||
+                !dialog.current || dialog.current.contains(event.target)) return;
+            event.preventDefault();
+            search.current?.focus({preventScroll: true});
+        };
+        document.addEventListener('keydown', restoreKeyboardFocus, true);
+        return () => document.removeEventListener('keydown', restoreKeyboardFocus, true);
     }, [hidden]);
     useLayoutEffect(() => {
         const root = scrollArea.current;
@@ -156,6 +169,7 @@ const SimLabExamples = ({models, locale, selected, hidden, onChoose, onLesson, o
 
     const changeFilter = (setter, value) => {
         keyboardNextCard.current = null;
+        setError('');
         setLimit(EXAMPLES_BATCH_SIZE);
         if (scrollArea.current) scrollArea.current.scrollTop = 0;
         setter(value);
@@ -232,7 +246,7 @@ const SimLabExamples = ({models, locale, selected, hidden, onChoose, onLesson, o
                                         }} aria-label={`${T.lesson}: ${title}`}>{T.lesson}</button>
                                         <button type="button" style={program ? {...button, background: '#ede9fe'} : button}
                                             aria-disabled={openingThis || undefined} disabled={unavailable}
-                                            onClick={() => choose(key, program)} aria-label={`${program ? T.program : T.open}: ${title}`}>
+                                            onClick={event => choose(key, program, event.currentTarget)} aria-label={`${program ? T.program : T.open}: ${title}`}>
                                             {openingThis ? T.loading : openLabel}
                                         </button>
                                     </div>

@@ -199,7 +199,7 @@ for (const failure of ['network', 'HTTP', 'response body']) {
         assert.equal(p.state.status, 'ready');
         assert.equal(p.session, previousSession);
         assert.deepEqual(builds, []);
-        assert.deepEqual(events, ['pause']);
+        assert.deepEqual(events, [], 'refused downloads leave the running scene alone');
     });
 }
 
@@ -1187,4 +1187,130 @@ test('stopping a Robot Lab example releases it without waiting for the Code edit
     assert.equal(await loading, false);
     assert.equal(request.signal.aborted, true);
     assert.equal(request.isCurrent(), false);
+});
+
+test('closing a lesson during download leaves the reopened gallery alone', async () => {
+    const downloading = gate();
+    const delivered = gate();
+    const request = new AbortController();
+    const {p, events} = make();
+    Object.assign(p, new Function('fetch', 'modelKey', `return ({${method}, ${galleryMethod}});`)(
+        () => { delivered.resolve(); return downloading.promise; }, entry => entry.file), {
+        openText: () => assert.fail('closed lesson installed a model'),
+        closeExamples: () => assert.fail('closed lesson dismissed the gallery')
+    });
+    const opening = p.openGalleryExample('example.ldr', false, request);
+    await delivered.promise;
+    request.abort();
+    p.state.examplesOpen = true;
+    downloading.resolve({ok: true, text: async () => 'model text'});
+    assert.equal(await opening, false);
+    assert.deepEqual(events, []);
+    assert.equal(p.state.examplesOpen, true);
+});
+
+for (const superseded of [false, true]) {
+    test(`closing a lesson ${superseded ? 'preserves a newer' : 'aborts its own'} program load`, async () => {
+        const {p, events} = make();
+        const request = new AbortController();
+        const program = new AbortController();
+        const started = gate();
+        const loading = gate();
+        const newer = new AbortController();
+        p.loadExample = () => {
+            p.programRequest = program;
+            p.state.programLoading = true;
+            started.resolve();
+            return loading.promise;
+        };
+        const opening = openShipped.call(p, 'example.ldr', {includeProgram: true, updateTitle: true, request});
+        await started.promise;
+        if (superseded) p.programRequest = newer;
+        request.abort();
+        assert.equal(program.signal.aborted, !superseded);
+        assert.equal(newer.signal.aborted, false);
+        assert.equal(p.state.programLoading, superseded);
+        loading.resolve(false);
+        assert.equal(await opening, false);
+        assert.deepEqual(events, ['pause']);
+    });
+}
+
+test('closing a lesson during scene preparation prevents its program from starting', async () => {
+    const {p, events} = make();
+    const request = new AbortController();
+    const started = gate();
+    const building = gate();
+    p.openText = async (_text, _name, _key, options) => {
+        p.state.programLoading = options.programLoading;
+        started.resolve();
+        await building.promise;
+    };
+    p.loadExample = () => assert.fail('closed lesson installed a program');
+    const opening = openShipped.call(p, 'example.ldr', {includeProgram: true, updateTitle: true, request});
+    await started.promise;
+    request.abort();
+    building.resolve();
+    await opening;
+    assert.equal(p.state.programLoading, false);
+    assert.deepEqual(events, ['pause']);
+});
+
+for (const selection of ['missing', 'blocked', 'aborted']) {
+    test(`a refused (${selection}) model selection leaves the active scene and program alone`, async () => {
+        const {p, events} = make();
+        const scene = p.shippedRequest = new AbortController();
+        const program = p.programRequest = new AbortController();
+        const request = new AbortController();
+        p.state.status = 'running';
+        p.state.programLoading = true;
+        if (selection === 'blocked') p.lib.MODELS[0].blocked = true;
+        if (selection === 'aborted') request.abort();
+        await openShipped.call(p, selection === 'missing' ? 'unknown.ldr' : 'example.ldr',
+            {includeProgram: true, request});
+        assert.equal(scene.signal.aborted, false);
+        assert.equal(program.signal.aborted, false);
+        assert.equal(p.state.programLoading, true);
+        assert.equal(p.state.status, 'running');
+        assert.deepEqual(events, []);
+    });
+}
+
+test('Robot Lab leaves a running model alone until the replacement file is ready', async () => {
+    const download = gate();
+    const {p, events} = make();
+    p.state.status = 'running';
+    const methods = new Function('fetch', 'modelKey', `return ({${method}, ${galleryMethod}});`)(
+        () => download.promise, entry => entry.file);
+    Object.assign(p, methods, {closeExamples () { events.push('close'); }});
+    const opening = p.openGalleryExample('example.ldr', true);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(events, []);
+    download.resolve({ok: true, text: async () => 'model contents'});
+    assert.equal(await opening, true);
+    assert.deepEqual(events, ['pause', 'program', 'Example', 'close']);
+});
+
+test('opening a Code example leaves a gallery opened during its download visible', async () => {
+    const {p: base, events} = make();
+    const download = gate();
+    const opening = gate();
+    const requestStart = source.indexOf('    openRequestedCodeExample =');
+    const requestBody = source.slice(requestStart, source.indexOf('\n    /**', requestStart));
+    const RequestHost = new Function(`return class {${requestBody}};`)();
+    const p = Object.assign(new RequestHost(), base, {api: {}, props: {...base.props, vm: {runtime: {}}}});
+    const methods = new Function('fetch', 'modelKey', `return ({${method}, ${galleryMethod}});`)(
+        () => download.promise, entry => entry.file);
+    p.openShipped = methods.openShipped;
+    p.openGalleryExample = async (...args) => {
+        try { return await methods.openGalleryExample.apply(p, args); }
+        finally { opening.resolve(); }
+    };
+    p.closeExamples = () => assert.fail('Code handoff closed the gallery');
+    p.openRequestedCodeExample({detail: {example: 'example.ldr'}});
+    p.state.examplesOpen = true;
+    download.resolve({ok: true, text: async () => 'model contents'});
+    await opening.promise;
+    assert.equal(p.state.examplesOpen, true);
+    assert.deepEqual(events, ['pause', 'program', 'Example']);
 });
