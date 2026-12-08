@@ -235,3 +235,18 @@ test('applied append uploads become live attachments without replaying SVGs or d
     retainCodeArtwork(s.zip, replaced, s.vm, context);
     assert.equal(replaced.targets[1].costumes.length, 2, 'fresh target does not inherit imported attachments');
 });
+
+test('a late source file read preserves the newer imported project and visible draft', () => {
+    const s = openSetup();
+    s.open('old.bw');
+    const obsolete = s.reader();
+    const project = {name: 'newer MakeCode project'};
+    s.component._makeCodeProject = project;
+    s.component.setState({buffers: {pseudocode: 'newer draft'}});
+    obsolete.result = 'stale file';
+    obsolete.onload();
+    obsolete.onerror();
+    assert.equal(s.component._makeCodeProject, project);
+    assert.equal(s.component.state.buffers.pseudocode, 'newer draft');
+    assert.equal(s.component.state.status, undefined);
+});

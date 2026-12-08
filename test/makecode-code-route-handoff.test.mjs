@@ -4,6 +4,8 @@ import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {compileMakeCode, compileMakeCodeForEmulator} from '../overlay/scratch-gui/src/lib/bw-makecode/pxt-runtime.js';
+import JSZip from 'jszip';
+import {makeCodeProjectFile} from '../overlay/scratch-gui/src/lib/bw-makecode/project-file.js';
 import {driveMakeCodeOutput} from '../overlay/scratch-gui/src/lib/bw-makecode/pin-drive.js';
 
 const read = file => readFileSync(new URL(`../overlay/scratch-gui/src/components/tw-pseudocode/${file}.jsx`,
@@ -22,6 +24,13 @@ const methods = [
     'async downloadMakeCodeFirmware () {',
     'async downloadBoardsFirmware (source) {',
     'async runAsArcade () {',
+    'async exportArcade () {',
+    'async exportPlayableGame (target) {',
+    'async exportMakeCodeSource () {',
+    'async exportBoardsMakeCode (source) {',
+    'async makeCodeSubject () {',
+    'async loadArcadeBoards () {',
+    'makeCodeRunOffered (target) {',
     'hasBoards (source) {',
     'beginArcadeReport () {'
 ].map(signature => codeEditorMethod(importer, signature)).join('\n').replace(
@@ -36,11 +45,11 @@ function deferred () {
 }
 
 const boardCode = 'DEVICE MICROBIT AS A:\nDEVICE CALLIOPEMINI AS B:\n';
-const files = {'pxt.json': '{}', 'main.ts': 'basic.showNumber(42)'};
+const files = {'pxt.json': '{"name":"Code"}', 'main.ts': 'basic.showNumber(42)'};
 const subject = {name: 'Code', target: 'microbit', files};
 const successful = {success: true, outfiles: {'binary.hex': 'hex', 'binary.js': 'sim program'}};
 
-function editorFixture ({code = 'DEVICE MICROBIT', state = {}, target = 'microbit', subjectLoader, compile} = {}) {
+function editorFixture ({code = 'DEVICE MICROBIT', state = {}, target = 'microbit', subjectLoader, compile, save, modules = {}, fetch} = {}) {
     const window = {};
     const events = [], built = [], downloads = [], reports = [];
     const storage = new Map();
@@ -53,8 +62,12 @@ function editorFixture ({code = 'DEVICE MICROBIT', state = {}, target = 'microbi
     const Editor = codeDocumentEditorClass(importer, methods, {
         window, CustomEvent: class { constructor(type, {detail}) { Object.assign(this, {type, detail}); } },
         localStorage: {getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value)},
+        fetch,
         loadModule: async name => ({
             'bw-makecode/pxt-runtime.js': pxt,
+            'bw-makecode/index.js': {makeCodeProjectFile, exportToMakeCode: project => ({files: project.files})},
+            jszip: {default: JSZip},
+            ...modules,
             'bw-board/hex-app-region.js': {hexToSegments: () => [{addr: 0, data: Uint8Array.of(1)}]},
             'bw-board/bin-to-elf.js': {binToElf: () => Uint8Array.of(0x7f, 0x45, 0x4c, 0x46)}
         }[name]),
@@ -64,7 +77,7 @@ function editorFixture ({code = 'DEVICE MICROBIT', state = {}, target = 'microbi
         MAKECODE_FIRMWARE: {microbit: 'hex', calliopemini: 'hex'},
         MAKECODE_EDITOR: {},
         arcadeBoardKey: item => item.variant,
-        downloadBlob: async (name, blob) => downloads.push({name, blob})
+        downloadBlob: save || (async (name, blob, options) => downloads.push({name, blob, options}))
     });
     window.dispatchEvent = event => events.push(event);
     const editor = new Editor();
@@ -74,13 +87,17 @@ function editorFixture ({code = 'DEVICE MICROBIT', state = {}, target = 'microbi
         mcEmulateBuilding: String, mcFirmwareBuilding: String, mcEmulateStarted: String, mcFirmwareDone: String,
         mcBoardFirmwareDone: String, mcBoardCompileErrors: String, mcBoardsCompiling: String,
         mcBoardsFirmwareBuilding: String, mcBoardsFirmwareDone: String, mcBoardsStarted: String,
-        mcRunStarted: name => `Running ${name}`, arcStarted: () => 'Arcade running'};
+        mcRunStarted: name => `Running ${name}`, arcStarted: () => 'Arcade running',
+        arcDone: String, mcFailed: (action, message) => `${action}: ${message}`, mcBoardsExportDone: String,
+        gameDone: String, gameRefused: String};
     editor.makeCodeSubject = subjectLoader || (async () => subject);
     editor.boardSubjects = async () => ({name: 'Pair', subjects: [
         {...subject, name: 'A'}, {...subject, name: 'B', target: 'calliopemini'}
     ]});
     editor.arcadeFromStage = async () => ({files, unsupported: []});
     editor.publishArcadeReport = (...args) => reports.push(args);
+    editor.makeCodeOriginalStatus = () => ({status: 'none'});
+    editor.lib = async () => ({default: class { parse (text) { return {files: {...files, 'main.ts': text}}; } }});
     editor.fetchedNote = () => '';
     editor.boardsFailure = editor.makeCodeFailure = error => error.message;
     editor.setState = update => {
@@ -284,4 +301,173 @@ test('obsolete multi-board frames cannot start another board or relay a radio pa
     pane.run(0);
     pane.onMessage({source: sourceFrame, data: {type: 'bw-makecode-host-ready'}});
     pane.onMessage({source: sourceFrame, data: {type: 'radiopacket'}});
+});
+
+for (const [action, multi, expected] of [
+    ['downloadMakeCodeFirmware', false, 'microbit-code.hex'],
+    ['downloadMakeCodeFirmware', true, 'microbit-pair-a.hex'],
+    ['exportBoardsMakeCode', true, 'pair-a.mkcd'],
+    ['exportArcade', false, 'arcade-code.mkcd'],
+    ['exportMakeCodeSource', false, 'Code.zip']
+]) {
+    test(`${action} ${multi ? '(multiple boards)' : ''} withdraws its deferred save after a machine switch`, async () => {
+        const saveStarted = deferred();
+        const release = deferred();
+        const attempts = [];
+        const {editor, reports} = editorFixture({code: multi ? boardCode : undefined, save: async (name, blob, options) => {
+            attempts.push(name);
+            saveStarted.resolve({name, blob, options});
+            await release.promise;
+        }});
+        editor._makeCodeProject = subject;
+        const old = editor[action](boardCode);
+        const saving = await saveStarted.promise;
+        try {
+            assert.equal(saving.name, expected);
+            assert.equal(saving.options.isCurrent(), true);
+            editor.setState({libraryTarget: 'z80'});
+            editor.setState({status: 'New Z80 session'});
+            assert.equal(saving.options.isCurrent(), false);
+            if (action === 'exportArcade') assert.equal(saving.options.allowBrowserShare, false);
+        } finally {
+            release.resolve();
+            await old;
+        }
+        assert.deepEqual(attempts, [expected]);
+        assert.deepEqual(reports, []);
+        assert.equal(editor.state.status, 'New Z80 session');
+        assert.equal(editor.state.busy, false);
+    });
+}
+
+for (const target of ['web', 'pygame']) {
+    test(`standalone ${target} export stops when the snapshot changes during ZIP generation`, async () => {
+        const entered = deferred();
+        const pending = deferred();
+        const {editor, downloads} = editorFixture({modules: {
+            'sb3-creator-game-export.js': {
+                loadSb3: async bytes => bytes,
+                exportGame: async (_snapshot, options) => {
+                    assert.equal(options.target, target);
+                    return {ok: true, name: 'game', files, report: {approximate: {}}};
+                },
+                zipExport: () => { entered.resolve(); return pending.promise; }
+            },
+            'sb3-creator-game-raster.js': {rasterizeInPage: () => {}}
+        }});
+        editor.props.vm.saveProjectSb3 = async () => new Blob(['snapshot']);
+        const exportJob = editor.exportPlayableGame(target);
+        await entered.promise;
+        editor._arcadeReportRevision = 1;
+        pending.resolve(Uint8Array.of(42));
+        await exportJob;
+        assert.deepEqual(downloads, []);
+        assert.equal(editor.state.busy, false);
+    });
+}
+
+test('recovered source ZIP labels a changed listing even before it has been built into Blocks', async () => {
+    const {editor, downloads} = editorFixture({code: 'DEVICE MICROBIT\n# edited'});
+    editor._makeCodeProject = subject;
+    editor._makeCodeImportedCode = 'DEVICE MICROBIT\n# imported';
+    await editor.exportMakeCodeSource();
+    assert.equal(downloads.length, 1);
+    const zip = await JSZip.loadAsync(await downloads[0].blob.arrayBuffer());
+    assert.match(await zip.file('BRICKWRIGHT-IMPORT.txt').async('string'), /changed since it was imported/);
+    assert.equal(await zip.file('main.ts').async('string'), files['main.ts']);
+});
+
+test('Run compiles an edited import even when the translation has never been sent to Blocks', async () => {
+    const code = 'DEVICE MICROBIT\n# edited source';
+    const {editor, built} = editorFixture({code});
+    delete editor.makeCodeSubject;
+    editor._makeCodeProject = subject;
+    editor._makeCodeImportedCode = 'DEVICE MICROBIT\n# earlier version';
+    await editor.runInMakeCode();
+    assert.equal(built.length, 1);
+    assert.equal(built[0].files['main.ts'], code);
+});
+
+for (const [action, code] of [
+    ['runInMakeCode', 'DEVICE MICROBIT'],
+    ['runInMakeCode', boardCode],
+    ['runAsArcade', 'DEVICE ARCADE']
+]) {
+    test(`${action} refuses a missing simulator program for ${code.includes(' AS ') ? 'multiple boards' : code}`, async () => {
+        const {editor, events} = editorFixture({code, compile: async () => ({success: true, outfiles: {'binary.js': ' '}})});
+        await editor[action]();
+        assert.match(editor.state.status, /returned no .*simulator program/);
+        assert.equal(editor.state.busy, false);
+        assert.deepEqual(events, []);
+    });
+}
+
+test('the Arcade board list shares one load and can retry a failure', async () => {
+    const entered = deferred();
+    const failing = deferred();
+    let calls = 0;
+    const {editor} = editorFixture({modules: {'bw-makecode/pxt-runtime.js': {arcadeBoards: () => {
+        if (++calls === 1) { entered.resolve(); return failing.promise; }
+        return [{variant: 'pybadge'}];
+    }}}});
+    const first = editor.loadArcadeBoards();
+    const second = editor.loadArcadeBoards();
+    await entered.promise;
+    assert.equal(calls, 1);
+    failing.reject(new Error('temporary error'));
+    await Promise.all([first, second]);
+    assert.deepEqual(editor.state.arcadeBoards, []);
+    await editor.loadArcadeBoards();
+    assert.deepEqual(editor.state.arcadeBoards, [{variant: 'pybadge'}]);
+    assert.equal(calls, 2);
+});
+
+test('a successful HTML fallback is not a MakeCode runtime', async () => {
+    const hit = deferred();
+    const {editor} = editorFixture({fetch: async (url, init) => {
+        hit.resolve();
+        assert.equal(url, 'static/makecode/microbit/target.json');
+        assert.equal(init.method, 'HEAD');
+        return {ok: true, headers: new Headers({'Content-Type': 'text/html; charset=utf-8'})};
+    }});
+    assert.equal(editor.makeCodeRunOffered('microbit'), true);
+    await hit.promise;
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(editor.makeCodeRunOffered('microbit'), false);
+});
+
+test('switching to Calliope cannot execute the original micro:bit project on the old target', async () => {
+    const code = 'DEVICE CALLIOPEMINI\n# retargeted';
+    const {editor, built} = editorFixture({code, target: 'calliopemini'});
+    delete editor.makeCodeSubject;
+    editor._makeCodeProject = subject;
+    editor._makeCodeImportedCode = code;
+    editor.makeCodeOriginalStatus = () => ({...subject, status: 'current'});
+    await editor.runInMakeCode();
+    assert.equal(built.length, 1);
+    assert.equal(built[0].target, 'calliopemini');
+    assert.equal(built[0].files['main.ts'], code);
+});
+
+test('MakeCode reports source preparation failure rather than treating the program as empty', async () => {
+    const {editor, built, events} = editorFixture({
+        subjectLoader: async () => { throw new Error('Named parse failure'); }
+    });
+    await editor.runInMakeCode();
+    assert.equal(editor.state.status, 'Named parse failure');
+    assert.equal(editor.state.busy, false);
+    assert.deepEqual(built, []);
+    assert.deepEqual(events, []);
+});
+
+test('fresh Arcade imports export the contained files before building any Scratch blocks', async () => {
+    const code = 'DEVICE ARCADE\n# freshly imported';
+    const {editor, downloads, reports} = editorFixture({code, target: 'arcade'});
+    editor._makeCodeProject = {name: 'Code', target: 'arcade', files};
+    editor._makeCodeImportedCode = code;
+    editor.arcadeFromStage = () => assert.fail('an untouched import does not need to be regenerated from Blocks');
+    await editor.exportArcade();
+    assert.equal(downloads[0].name, 'arcade-code.mkcd');
+    assert.deepEqual(JSON.parse(JSON.parse(await downloads[0].blob.text()).source), files);
+    assert.match(reports[0].at(-1), /Recovered original/);
 });

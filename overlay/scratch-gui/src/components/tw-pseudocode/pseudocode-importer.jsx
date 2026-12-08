@@ -18,6 +18,7 @@ import {editBasicLineNumbers} from '../../lib/basic-line-numbers.js';
 import {Icon, Popup, toolStyles} from './sim-lab-toolbar.jsx';
 import ScrollRow from './toolbar-scroll-row.jsx';
 import {codeExportMenuScopes, toolbarActionApplies} from '../../lib/code-toolbar-actions.js';
+import {makeCodeTargetOf} from '../../lib/bw-boards/model.js';
 import {notifyEditorMenuActions, registerEditorMenuActions} from '../../lib/editor-menu-actions.js';
 import {hasCardiacFace} from '../../lib/controller-machine-faces.js';
 import {CARDIAC_WORKSPACE_KEY, createCardiacWorkspace, serializeCardiacWorkspace}
@@ -3329,9 +3330,8 @@ class PseudocodeImporter extends React.Component {
         const file = (e.target.files || [])[0];
         e.target.value = '';           // so re-opening the same file fires again
         if (!file || this.state.busy) return;
-        this.publishGameControls(null);
-        this._makeCodeProject = null;
-        this._makeCodeImportedCode = null;
+        // A cancelled or rejected import should preserve the current project.
+        this._makeCodeRequest = null;
         // A compiled artefact from ANOTHER editor — a MakeCode .hex/.uf2/.png
         // cartridge, or a MicroPython .hex — is not source we can read as
         // text, but it is not opaque either: both formats carry the project
@@ -3346,8 +3346,15 @@ class PseudocodeImporter extends React.Component {
             return;
         }
         if (CODE_FILES[lang].ext === 'e') return this.openAckEmSource(file);
+        const request = this._makeCodeRequest = {vm: this.props?.vm, route: this._codeRunRoute,
+            stage: this.props?.vm?.runtime?.getTargetForStage?.(), buffers: this.state.buffers};
+        const current = () => this.currentMakeCodeRequest(request);
         const reader = new FileReader();
         reader.onload = () => {
+            if (!current()) return;
+            this.publishGameControls(null);
+            this._makeCodeProject = null;
+            this._makeCodeImportedCode = null;
             this._codeRestoreError = null;
             this._codeArtwork = null;
             this._animationImport = null;
@@ -3370,7 +3377,9 @@ class PseudocodeImporter extends React.Component {
             status: this.L.openDone(file.name, LANG_LABEL[lang] || lang)
             }));
         };
-        reader.onerror = () => this.setState({status: this.L.stError(`Could not read ${file.name}`)});
+        reader.onerror = () => {
+            if (current()) this.setState({status: this.L.stError(`Could not read ${file.name}`)});
+        };
         reader.readAsText(file);
     }
 
@@ -3382,6 +3391,9 @@ class PseudocodeImporter extends React.Component {
             if (!this.ownsCodeExampleSelection(request)) return;
             const lang = ackExternalEmSourceLanguage(code);
             if (!lang) throw new Error('Open a readable EM22 or EM44 module starting with mes 2,2,2 or mes 2,4,4.');
+            this.publishGameControls(null);
+            this._makeCodeProject = null;
+            this._makeCodeImportedCode = null;
             this._codeArtwork = null;
             this._animationImport = null;
             this._makeCodeRequest = null;
@@ -3786,12 +3798,14 @@ class PseudocodeImporter extends React.Component {
 
     currentMakeCodeRequest (request) {
         return !!request && !this._unmounted && this._makeCodeRequest === request &&
-            this.props.vm.runtime.getTargetForStage() === request.stage;
+            this.props?.vm === request.vm && this._codeRunRoute === request.route && this.state?.buffers === request.buffers &&
+            this.props?.vm?.runtime?.getTargetForStage?.() === request.stage;
     }
 
     openArtefactFile (file) {
         if (this._unmounted) return;
-        const request = this._makeCodeRequest = {stage:this.props.vm.runtime.getTargetForStage()};
+        const request = this._makeCodeRequest = {vm: this.props.vm, route: this._codeRunRoute,
+            stage: this.props.vm.runtime.getTargetForStage(), buffers: this.state.buffers};
         this.setState({status:this.L.mcReading(file.name)});
         const reader = new FileReader();
         reader.onload = async () => {
@@ -3841,6 +3855,9 @@ class PseudocodeImporter extends React.Component {
         // goes straight to the console pane rather than through any of the
         // machinery below.
         if (res.kind === 'avr-hex') {
+            this._makeCodeRequest = null;
+            this._makeCodeProject = null;
+            this._makeCodeImportedCode = null;
             this.runArduboyProgram(res.hex, label);
             return;
         }
@@ -3887,6 +3904,7 @@ class PseudocodeImporter extends React.Component {
         this.setState({
             ...this.authoredCodeState(res.lang, res.code, res.project.target),
             importedPython: res.kind === 'micropython',
+            arcadeBoard: '',
             // Same exclusivity openCodeFile keeps: one authored buffer, so
             // no stale translation of a previous source can masquerade.
             // The game's artwork rides the same route as an SVG the user
@@ -3914,9 +3932,9 @@ class PseudocodeImporter extends React.Component {
         if (this._unmounted) return;
         // The prompt is asynchronous too: reserve this intent against the
         // current stage before another file/share action can supersede it.
-        const request = this._makeCodeRequest = {stage: this.props.vm.runtime.getTargetForStage()};
-        const current = () => !this._unmounted && this._makeCodeRequest === request &&
-            this.props.vm.runtime.getTargetForStage() === request.stage;
+        const request = this._makeCodeRequest = {vm: this.props.vm, route: this._codeRunRoute,
+            stage: this.props.vm.runtime.getTargetForStage(), buffers: this.state?.buffers};
+        const current = () => this.currentMakeCodeRequest(request);
         let shown = '';
         try {
             const url = await promptAsync(this.L.mcSharePrompt, '');
@@ -3945,30 +3963,47 @@ class PseudocodeImporter extends React.Component {
         const source = this.state.buffers.pseudocode || '';
         if (!source.trim()) { this.setState({status: this.L.mcExportEmpty}); return; }
         if (this.hasBoards(source)) { await this.exportBoardsMakeCode(source); return; }
-        const target = this.currentDevice();
-        this.setState({busy: true});
+        const target = this.codeDevice();
+        const build = this.beginMakeCodeBuild();
+        if (!build) return;
+        this.setState({busy: true, status: ''});
+        let status;
         try {
-            const SB3Creator = (await this.lib()).default;
-            const creator = new SB3Creator();
-            const project = creator.parse(source);
             const {exportToMakeCode, exportToMakeCodeCalliope, exportToMakeCodeEv3, makeCodeProjectFile} = await import(
                 /* webpackChunkName: "bw-makecode" */ '../../lib/bw-makecode/index.js');
+            if (!build.current()) return;
             const exporter = {microbit: exportToMakeCode, calliopemini: exportToMakeCodeCalliope,
                 ev3: exportToMakeCodeEv3}[target];
             if (!exporter) throw new Error(`MakeCode export is not available for ${target || 'this device'}.`);
             const name = (source.match(/^#\s*(.+)$/m) || [])[1] || 'brickwright';
             const original = this.makeCodeOriginalStatus();
-            // F10: unchanged imported projects retain their own target's files.
-            const keepOriginal = original.status === 'current' && original.target === target;
-            const exportName = String(keepOriginal && original.name || name).trim().slice(0, 40);
-            const out = keepOriginal ? {files: original.files, unsupported: []} : exporter(project, {name: exportName});
-            const basename = keepOriginal ? exportName : String(exportName).replace(/[^A-Za-z0-9_-]+/g, '-').toLowerCase() || 'project';
+            const imported = this._makeCodeProject;
+            const editedImport = imported && typeof this._makeCodeImportedCode === 'string' &&
+                this._makeCodeImportedCode !== source;
+            const staleOriginal = original.status === 'stale' && original.target === imported?.target &&
+                original.name === imported?.name;
+            let preserved = null;
+            if (imported?.target === target && source === this._makeCodeImportedCode && !staleOriginal) preserved = imported;
+            else if (!editedImport && original.status === 'current' && original.target === target) preserved = original;
+            const exportName = String(preserved?.name || name).trim().slice(0, 40);
+            let out;
+            if (preserved) {
+                out = {files: preserved.files, unsupported: []};
+            } else {
+                const SB3Creator = (await this.lib()).default;
+                if (!build.current()) return;
+                const project = new SB3Creator().parse(source);
+                out = exporter(project, {name: exportName});
+            }
+            const basename = preserved ? exportName : String(exportName).replace(/[^A-Za-z0-9_-]+/g, '-').toLowerCase() || 'project';
             const filename = `${basename}.mkcd`;
             await downloadBlob(filename, new Blob([makeCodeProjectFile(out.files, {name: exportName, target})],
-                {type: 'application/octet-stream'}));
-            this.setState({busy: false, status: this.L.mcExportDone(filename, out.unsupported.length, MAKECODE_EDITOR[target])});
+                {type: 'application/octet-stream'}), {isCurrent: build.current});
+            status = this.L.mcExportDone(filename, out.unsupported.length, MAKECODE_EDITOR[target]);
         } catch (err) {
-            this.setState({busy: false, status: this.L.mcFailed('MakeCode export', (err && err.message) || String(err))});
+            status = this.L.mcFailed('MakeCode export', (err && err.message) || String(err));
+        } finally {
+            if (build.finish()) this.setState({busy: false, status});
         }
     }
 
@@ -4072,11 +4107,17 @@ class PseudocodeImporter extends React.Component {
         const imported = this._makeCodeProject;
         // A fresh import in this tab is the subject, unless it is the very import
         // the loaded project was built from and the program has changed since.
-        const builtFromImport = imported && original.target === imported.target && original.name === imported.name;
-        if (imported && imported.files && !(builtFromImport && original.status === 'stale')) return imported;
-        if (original.status === 'current') return {files: original.files, name: original.name, target: original.target};
         const source = this.state.buffers.pseudocode || '';
-        const device = this.currentDevice();
+        const device = this.codeDevice();
+        const matchesDevice = target => !device || target === device ||
+            (target === 'arcade' && hasArcadeConsole(device)) || (target === 'adafruit' && device === 'cpx');
+        const builtFromImport = imported && original.target === imported.target && original.name === imported.name;
+        const editedImport = imported && typeof this._makeCodeImportedCode === 'string' &&
+            this._makeCodeImportedCode !== source;
+        if (imported?.files && matchesDevice(imported.target) && !editedImport && !(builtFromImport && original.status === 'stale')) return imported;
+        if (original.status === 'current' && !editedImport && matchesDevice(original.target)) {
+            return {files: original.files, name: original.name, target: original.target};
+        }
         if (!['microbit', 'calliopemini'].includes(device) || !source.trim()) return null;
         const SB3Creator = (await this.lib()).default;
         const project = new SB3Creator().parse(source);
@@ -4111,7 +4152,7 @@ class PseudocodeImporter extends React.Component {
                 // rather than through pxt-runtime.js so that showing a button
                 // never loads the compiler's chunk.
                 fetch(`static/makecode/${target}/target.json`, {method: 'HEAD'})
-                    .then(r => r.ok, () => false)
+                    .then(r => r.ok && !/^text\/html\b/i.test(r.headers?.get('content-type') || ''), () => false)
                     .then(ok => { if (!this._unmounted) this.setState(st => ({mcRuntime: {...st.mcRuntime, [target]: ok}})); });
             }
             return true;
@@ -4199,8 +4240,9 @@ class PseudocodeImporter extends React.Component {
                 const out = await compileMakeCode({target: subject.target, files: subject.files, native: true, signal: build.signal, hwVariant: '',
                     embedSource: {files: subject.files, name: title, editorUrl: MAKECODE_EDITOR[subject.target]}});
                 if (!build.current()) return;
-                const fw = out.success ? firmwareFile({[`binary.${ext}`]: out.outfiles[`binary.${ext}`]}) : null;
-                if (!fw) {
+                const fw = out.success ? firmwareFile({[`binary.${ext}`]: out.outfiles?.[`binary.${ext}`]}) : null;
+                if (out.success && !fw?.bytes.length) throw new Error(`MakeCode returned no firmware for ${subject.name}.`);
+                if (!out.success) {
                     const d = out.diagnostics[0];
                     status = this.L.mcBoardCompileErrors(subject.name, out.diagnostics.length,
                         (d && `${d.file}:${d.line + 1} ${d.message}`) || '');
@@ -4210,7 +4252,8 @@ class PseudocodeImporter extends React.Component {
             }
             for (const file of built) {
                 if (!build.current()) return;
-                await downloadBlob(file.filename, new Blob([file.bytes], {type: 'application/octet-stream'}));
+                await downloadBlob(file.filename, new Blob([file.bytes], {type: 'application/octet-stream'}),
+                    {isCurrent: build.current});
             }
             status = this.L.mcBoardsFirmwareDone(built.map(f => f.filename));
         } catch (err) {
@@ -4222,22 +4265,32 @@ class PseudocodeImporter extends React.Component {
 
     /** Several boards, several MakeCode projects: one .mkcd per board, for its own editor. */
     async exportBoardsMakeCode (source) {
-        this.setState({busy: true});
+        const build = this.beginMakeCodeBuild();
+        if (!build) return;
+        this.setState({busy: true, status: ''});
+        let status;
         try {
             const {name, subjects} = await this.boardSubjects(source);
+            if (!build.current()) return;
             const {makeCodeProjectFile} = await import(
                 /* webpackChunkName: "bw-makecode" */ '../../lib/bw-makecode/index.js');
             const slug = t => String(t).replace(/[^a-z0-9_-]+/gi, '-').replace(/^-+|-+$/g, '').toLowerCase();
-            const saved = [];
-            for (const subject of subjects) {
-                const filename = `${[slug(name) || 'program', slug(subject.name) || 'board'].join('-')}.mkcd`;
-                await downloadBlob(filename, new Blob([makeCodeProjectFile(subject.files,
-                    {name: `${name} — ${subject.name}`.slice(0, 40), target: subject.target})], {type: 'application/octet-stream'}));
-                saved.push(filename);
+            if (!build.current()) return;
+            const projects = subjects.map(subject => ({
+                filename: `${[slug(name) || 'program', slug(subject.name) || 'board'].join('-')}.mkcd`,
+                bytes: makeCodeProjectFile(subject.files, {name: `${name} — ${subject.name}`.slice(0, 40),
+                    target: subject.target})
+            }));
+            for (const project of projects) {
+                if (!build.current()) return;
+                await downloadBlob(project.filename, new Blob([project.bytes], {type: 'application/octet-stream'}),
+                    {isCurrent: build.current});
             }
-            this.setState({busy: false, status: this.L.mcBoardsExportDone(saved)});
+            status = this.L.mcBoardsExportDone(projects.map(project => project.filename));
         } catch (err) {
-            this.setState({busy: false, status: this.boardsFailure(err)});
+            status = this.boardsFailure(err);
+        } finally {
+            if (build.finish()) this.setState({busy: false, status});
         }
     }
 
@@ -4298,7 +4351,9 @@ class PseudocodeImporter extends React.Component {
                         (d && `${d.file}:${d.line + 1} ${d.message}`) || '');
                     return;
                 }
-                boards.push({name: subject.name, target: subject.target, js: out.outfiles['binary.js']});
+                const js = out.outfiles?.['binary.js'];
+                if (!js?.trim()) throw new Error(`MakeCode returned no simulator program for ${subject.name}.`);
+                boards.push({name: subject.name, target: subject.target, js});
             }
             this.publishMakeCodeProgram({boards, name});
             status = this.L.mcBoardsStarted(boards.map(b => b.name));
@@ -4317,7 +4372,7 @@ class PseudocodeImporter extends React.Component {
         this.setState({busy: true, status: ''});
         let target, status;
         try {
-            const subject = await this.makeCodeSubject().catch(() => null);
+            const subject = await this.makeCodeSubject();
             if (!build.current()) return;
             if (!subject) { status = this.L.mcNothingToRun; return; }
             target = subject.target;
@@ -4332,7 +4387,9 @@ class PseudocodeImporter extends React.Component {
                 status = this.L.mcCompileErrors(out.diagnostics.length, first);
                 return;
             }
-            this.publishMakeCodeProgram({target, js: out.outfiles['binary.js'], name: subject.name});
+            const js = out.outfiles?.['binary.js'];
+            if (!js?.trim()) throw new Error(`MakeCode returned no simulator program for ${subject.name}.`);
+            this.publishMakeCodeProgram({target, js, name: subject.name});
             status = this.L.mcRunStarted(subject.name, target) + this.fetchedNote(out);
         } catch (err) {
             status = err && err.code === 'UNSUPPORTED_TARGET' ?
@@ -4356,7 +4413,7 @@ class PseudocodeImporter extends React.Component {
         this.setState({busy: true, status: ''});
         let status;
         try {
-            const subject = await this.makeCodeSubject().catch(() => null);
+            const subject = await this.makeCodeSubject();
             if (!build.current()) return;
             if (!subject || subject.target !== 'microbit') { status = this.L.mcNothingToRun; return; }
             this.setState({status: this.L.mcEmulateBuilding(subject.name)});
@@ -4400,10 +4457,15 @@ class PseudocodeImporter extends React.Component {
      */
     async loadArcadeBoards () {
         if (this.state.arcadeBoards && this.state.arcadeBoards.length) return;
-        const {arcadeBoards} = await import(
-            /* webpackChunkName: "bw-makecode-pxt" */ '../../lib/bw-makecode/pxt-runtime.js');
-        const boards = await arcadeBoards().catch(() => []);
-        this.setState({arcadeBoards: boards});
+        if (!this._arcadeBoardsRequest) {
+            this._arcadeBoardsRequest = import(
+                /* webpackChunkName: "bw-makecode-pxt" */ '../../lib/bw-makecode/pxt-runtime.js')
+                .then(({arcadeBoards}) => arcadeBoards())
+                .then(boards => { if (!this._unmounted) this.setState({arcadeBoards: boards}); })
+                .catch(() => { if (!this._unmounted) this.setState({arcadeBoards: []}); })
+                .finally(() => { this._arcadeBoardsRequest = null; });
+        }
+        await this._arcadeBoardsRequest;
     }
 
     /**
@@ -4423,7 +4485,7 @@ class PseudocodeImporter extends React.Component {
         this.setState({busy: true, status: ''});
         let target, status;
         try {
-            const subject = await this.makeCodeSubject().catch(() => null);
+            const subject = await this.makeCodeSubject();
             if (!build.current()) return;
             target = subject?.target;
             const board = target === 'arcade' ?
@@ -4442,15 +4504,17 @@ class PseudocodeImporter extends React.Component {
             // pxt returns a .uf2 as BASE64 (measured: 'VUYyCl…' = "UF2\n"), a .hex as
             // text; firmwareFile gives the bytes either way. Decoding a .uf2 as a
             // binary string would write a corrupt file.
-            const fw = out.success ? firmwareFile({[`binary.${ext}`]: out.outfiles[`binary.${ext}`]}) : null;
-            if (!fw) {
+            const fw = out.success ? firmwareFile({[`binary.${ext}`]: out.outfiles?.[`binary.${ext}`]}) : null;
+            if (out.success && !fw?.bytes.length) throw new Error(`MakeCode returned no firmware for ${subject.name}.`);
+            if (!out.success) {
                 const first = (out.diagnostics[0] && `${out.diagnostics[0].file}:${out.diagnostics[0].line + 1} ${out.diagnostics[0].message}`) || '';
                 status = this.L.mcCompileErrors(out.diagnostics.length, first);
                 return;
             }
             const slug = t => String(t).replace(/[^a-z0-9_-]+/gi, '-').replace(/^-+|-+$/g, '').toLowerCase();
             const filename = `${[subject.target, slug(subject.name) || 'program', board && slug(board.name)].filter(Boolean).join('-')}.${ext}`;
-            await downloadBlob(filename, new Blob([fw.bytes], {type: 'application/octet-stream'}));
+            await downloadBlob(filename, new Blob([fw.bytes], {type: 'application/octet-stream'}),
+                {isCurrent: build.current});
             status = (board ? this.L.mcBoardFirmwareDone(filename, board.name) : this.L.mcFirmwareDone(filename)) + this.fetchedNote(out);
         } catch (err) {
             status = this.makeCodeFailure(err, target);
@@ -4470,20 +4534,24 @@ class PseudocodeImporter extends React.Component {
         const {assetLibraryRecords, withoutAssetLibraries} = await import('../../lib/bw-asset-library.js');
         const savedProject = JSON.parse(vm.toJSON());
         const project = withoutAssetLibraries(savedProject, assetLibraryRecords(vm, savedProject));
-        const draw = asset => new Promise(resolve => {
+        const draw = costume => new Promise((resolve, reject) => {
             const img = new Image();
             img.onload = () => {
-                const width = Math.max(1, img.naturalWidth);
-                const height = Math.max(1, img.naturalHeight);
-                const canvas = document.createElement('canvas');
-                canvas.width = width;
-                canvas.height = height;
-                const ctx = canvas.getContext('2d');
-                ctx.drawImage(img, 0, 0, width, height);
-                resolve({rgba: ctx.getImageData(0, 0, width, height).data, width, height});
+                try {
+                    const width = Math.max(1, img.naturalWidth);
+                    const height = Math.max(1, img.naturalHeight);
+                    const canvas = document.createElement('canvas');
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+                    resolve({rgba: ctx.getImageData(0, 0, width, height).data, width, height});
+                } catch (error) {
+                    reject(new Error(`Could not render costume "${costume.name}": ${error.message}`));
+                }
             };
-            img.onerror = () => resolve(null);
-            img.src = asset.encodeDataURI();
+            img.onerror = () => reject(new Error(`Could not decode costume "${costume.name}".`));
+            img.src = costume.asset.encodeDataURI();
         });
         const svgs = new Map();
         const rasters = new Map();
@@ -4496,7 +4564,7 @@ class PseudocodeImporter extends React.Component {
             for (const sound of target.sprite.sounds || []) if (sound.asset) sounds.set(sound.assetId, sound.asset.data);
             for (const costume of target.sprite.costumes) {
                 if (costume.asset.dataFormat === 'svg') svgs.set(costume.assetId, costume.asset.decodeText());
-                rasters.set(costume.assetId, await draw(costume.asset));
+                rasters.set(costume.assetId, await draw(costume));
                 const artwork = getCostumeDocument(costume);
                 if (artwork?.palette) palettes.set(costume.assetId, artwork.palette);
                 if (artwork?.animation?.resource) animationDocuments.push(artwork);
@@ -4589,7 +4657,9 @@ class PseudocodeImporter extends React.Component {
                 status = this.L.mcCompileErrors(built.diagnostics.length, `${d.file}:${(d.line || 0) + 1} ${d.message || ''}`);
                 return;
             }
-            this.publishMakeCodeProgram({target: 'arcade', js: built.outfiles['binary.js'], name: 'Arcade'});
+            const js = built.outfiles?.['binary.js'];
+            if (!js?.trim()) throw new Error('MakeCode returned no Arcade simulator program.');
+            this.publishMakeCodeProgram({target: 'arcade', js, name: 'Arcade'});
             this.publishArcadeReport(request, out, 'run', 'Arcade source compiled and sent to the player; behavior is not verified.');
             status = this.L.arcStarted(out.unsupported.length);
         } catch (err) {
@@ -4602,27 +4672,42 @@ class PseudocodeImporter extends React.Component {
     }
 
     async exportArcade () {
+        const build = this.beginMakeCodeBuild(() => this._arcadeReportRevision || 0);
+        if (!build) return;
         const request = this.beginArcadeReport();
-        this.setState({busy: true, conversionReport: null});
+        this.setState({busy: true, status: '', conversionReport: null});
+        let status;
         try {
             const original = this.makeCodeOriginalStatus();
-            const out = original.status === 'current' && original.target === 'arcade' ?
-                {files: original.files, unsupported: [], warnings: [], refusalEvidence: {ownedJsonObservation: {
+            const imported = this._makeCodeProject;
+            const source = this.state.buffers?.pseudocode;
+            const matchesImport = typeof source === 'string' && source === this._makeCodeImportedCode;
+            const staleOriginal = original.status === 'stale' && original.target === imported?.target &&
+                original.name === imported?.name;
+            const retained = imported?.target === 'arcade' && matchesImport && !staleOriginal ? imported :
+                original.status === 'current' && original.target === 'arcade' ? original : null;
+            const out = retained ?
+                {files: retained.files, unsupported: [], warnings: [], refusalEvidence: {ownedJsonObservation: {
                     schema: 'arcade-clean-export-observation-v1', origin: 'original-source-passthrough',
                     captureStatus: 'UNAVAILABLE_ORIGINAL_SOURCE_BRANCH'}}} : await this.arcadeFromStage();
+            if (!build.current()) return;
             const {makeCodeProjectFile} = await import(
                 /* webpackChunkName: "bw-makecode" */ '../../lib/bw-makecode/index.js');
+            if (!build.current()) return;
             const name = JSON.parse(out.files['pxt.json']).name;
             const filename = `arcade-${String(name).replace(/[^a-z0-9_-]+/gi, '-').toLowerCase()}.mkcd`;
             const projectFile = makeCodeProjectFile(out.files, {name, target: 'arcade'});
             await downloadBlob(filename, new Blob([projectFile], {type: 'application/octet-stream'}),
-                {allowBrowserShare: false});
-            this.publishArcadeReport(request, out, 'export', original.status === 'current' && original.target === 'arcade' ?
+                {allowBrowserShare: false, isCurrent: build.current});
+            if (!build.current()) return;
+            this.publishArcadeReport(request, out, 'export', retained ?
                 'Recovered original Arcade source saved; later behavior is not verified.' :
                 'Arcade source saved, including all reported unsupported operations; it has not been compiled or run.');
-            this.setState({busy: false, status: this.L.arcDone(filename, out.unsupported.length)});
+            status = this.L.arcDone(filename, out.unsupported.length);
         } catch (err) {
-            this.setState({busy: false, status: this.L.mcFailed('MakeCode Arcade', (err && err.message) || String(err))});
+            status = this.L.mcFailed('MakeCode Arcade', (err && err.message) || String(err));
+        } finally {
+            if (build.finish()) this.setState({busy: false, status});
         }
     }
 
@@ -4631,26 +4716,38 @@ class PseudocodeImporter extends React.Component {
     // (sb3-creator src/game, vendored) reads the saved .sb3 — the same bytes
     // File > Save writes — and refuses blocks its runtime cannot reproduce.
     async exportPlayableGame (target) {
-        this.setState({busy: true, conversionReport: null});
+        if (this.state.busy) return;
+        const build = this.beginCodeBuild(() => this._arcadeReportRevision || 0);
+        if (!build) return;
+        const title = this.props.projectTitle || 'brickwright-game';
+        this.setState({busy: true, status: '', conversionReport: null});
+        let status;
         try {
             const blob = await this.props.vm.saveProjectSb3();
+            if (!build.current()) return;
             const [{exportGame, loadSb3, zipExport}, {rasterizeInPage}] = await Promise.all([
                 import(/* webpackChunkName: "bw-game-export" */ '../../lib/sb3-creator-game-export.js'),
                 import(/* webpackChunkName: "bw-game-export" */ '../../lib/sb3-creator-game-raster.js')]);
-            const title = (this.props && this.props.projectTitle) || 'brickwright-game';
+            if (!build.current()) return;
             // Costumes are rasterized with this page's own canvas: pixel collisions and
             // touching colour in the exported game, with no extra dependency.
-            const out = await exportGame(await loadSb3(await blob.arrayBuffer()), {target, title, rasterize: rasterizeInPage});
+            const project = await loadSb3(await blob.arrayBuffer());
+            if (!build.current()) return;
+            const out = await exportGame(project, {target, title, rasterize: rasterizeInPage});
+            if (!build.current()) return;
             if (!out.ok) {
-                this.setState({busy: false, status: this.L.gameRefused(out.reasons.join('; '))});
+                status = this.L.gameRefused(out.reasons.join('; '));
                 return;
             }
             const filename = `${out.name}-${target === 'pygame' ? 'pygame' : 'web'}.zip`;
             const zip = await zipExport(out.files, out.name);
-            await downloadBlob(filename, new Blob([zip], {type: 'application/zip'}));
-            this.setState({busy: false, status: this.L.gameDone(filename, Object.keys(out.report.approximate).length)});
+            if (!build.current()) return;
+            await downloadBlob(filename, new Blob([zip], {type: 'application/zip'}), {isCurrent: build.current});
+            status = this.L.gameDone(filename, Object.keys(out.report.approximate).length);
         } catch (err) {
-            this.setState({busy: false, status: this.L.mcFailed('game export', (err && err.message) || String(err))});
+            status = this.L.mcFailed('game export', (err && err.message) || String(err));
+        } finally {
+            if (build.finish()) this.setState({busy: false, status});
         }
     }
 
@@ -4660,18 +4757,33 @@ class PseudocodeImporter extends React.Component {
     async exportMakeCodeSource () {
         const project = this._makeCodeProject;
         if (!project || !project.files) return;
-        const imported = await import(/* webpackChunkName: "jszip" */ 'jszip');
-        const JSZip = imported.default || imported;
-        const zip = new JSZip();
-        Object.entries(project.files).forEach(([name, source]) => zip.file(name, source));
-        zip.file('BRICKWRIGHT-IMPORT.txt',
-            `Recovered ${project.target} source from an imported MakeCode artefact.\n` +
-            'These are the original files, not a reverse translation of later BrickWright edits.\n' +
-            (this.makeCodeOriginalStatus().status === 'stale' ?
-                'The program has been changed since it was imported, so these files no longer describe it.\n' : '') +
-            'Open the folder with the MakeCode Asset Explorer/PXT toolchain and compile for your exact board.\n');
-        const blob = await zip.generateAsync({type: 'blob'});
-        await downloadBlob(`${String(project.name || 'makecode-project').replace(/[^a-z0-9_-]+/gi, '-')}.zip`, blob);
+        const build = this.beginMakeCodeBuild();
+        if (!build) return;
+        const edited = this.makeCodeOriginalStatus().status === 'stale' ||
+            (typeof this._makeCodeImportedCode === 'string' && this._makeCodeImportedCode !== this.state.buffers.pseudocode);
+        this.setState({busy: true, status: ''});
+        let status = '';
+        try {
+            const imported = await import(/* webpackChunkName: "jszip" */ 'jszip');
+            if (!build.current()) return;
+            const JSZip = imported.default || imported;
+            const zip = new JSZip();
+            Object.entries(project.files).forEach(([name, source]) => zip.file(name, source));
+            zip.file('BRICKWRIGHT-IMPORT.txt',
+                `Recovered ${project.target} source from an imported MakeCode artefact.\n` +
+                'These are the original files, not a reverse translation of later BrickWright edits.\n' +
+                (edited ?
+                    'The program has been changed since it was imported, so these files no longer describe it.\n' : '') +
+                'Open the folder with the MakeCode Asset Explorer/PXT toolchain and compile for your exact board.\n');
+            const blob = await zip.generateAsync({type: 'blob'});
+            if (!build.current()) return;
+            await downloadBlob(`${String(project.name || 'makecode-project').replace(/[^a-z0-9_-]+/gi, '-')}.zip`, blob,
+                {isCurrent: build.current});
+        } catch (error) {
+            status = this.L.mcFailed('MakeCode source', error.message);
+        } finally {
+            if (build.finish()) this.setState({busy: false, status});
+        }
     }
 
     componentWillUnmount () {
@@ -13412,6 +13524,9 @@ ${document.code}` : document.code;
             (lang !== 'basic' || !this.standaloneBasicProfile());
         const {stage, arcade, makeCode} = codeExportMenuScopes({device: this.activeCodeMachine(), lang, scratchSource});
         const microPython = lang === 'micropython';
+        const boardTargets = lang === 'pseudocode' ? [...(this.state.buffers.pseudocode || '')
+            .matchAll(/^DEVICE[ \t]+([\w-]+)[ \t]+AS[ \t]+\S/gim)].map(match => makeCodeTargetOf(match[1])) : [];
+        const makeCodeBoards = boardTargets.length > 1 && boardTargets.every(Boolean);
         return (
             <Popup id="code-actions" overflowMenu anchorTestId="bw-code-actions" testId="bw-code-actions-menu"
                 open={this.props.isVisible !== false && this.state.actionsOpen} align="right" width={270} keepMounted
@@ -13513,7 +13628,7 @@ ${document.code}` : document.code;
                         <Icon name="save" />{this.L.saveFile}
                     </button>
                     </div>
-                    {(microPython || makeCode) && <div data-code-menu-group role="group" aria-label={this.L.actionPrograms}>
+                    {(microPython || makeCode || makeCodeBoards) && <div data-code-menu-group role="group" aria-label={this.L.actionPrograms}>
                     {microPython ? (
                         <button type="button" onClick={() => this.downloadMicrobitHex()} data-overflow-action style={item}
                             disabled={this.state.busy || !this.state.buffers.micropython.trim() || /^# ===/.test(this.state.buffers.micropython)}
@@ -13521,12 +13636,12 @@ ${document.code}` : document.code;
                             {this.L.downloadHex}
                         </button>
                     ) : null}
-                    {makeCode && <>
+                    {(makeCode || makeCodeBoards) && <>
                     <button type="button" onClick={this.openMakeCodeShare} data-overflow-action style={item}
                         title={this.L.mcShareTitle} data-testid="bw-makecode-share">
                         <Icon name="link" />{this.L.mcShare.replace(/^🔗\s*/, '')}
                     </button>
-                    {['microbit', 'calliopemini', 'ev3', 'cpx'].includes(this.currentDevice()) ? (
+                    {makeCodeBoards || ['microbit', 'calliopemini', 'ev3'].includes(this.currentDevice()) ? (
                         <button type="button" onClick={this.exportMakeCode} data-overflow-action style={item}
                             title={this.L.mcExportTitle} disabled={this.state.busy}
                             data-testid="bw-makecode-export">{this.L.mcExport}</button>
@@ -13537,10 +13652,10 @@ ${document.code}` : document.code;
                             {this.L.exportMakeCode}
                         </button>
                     ) : null}
-                    {((this._makeCodeProject && MAKECODE_RUNNABLE.includes(this._makeCodeProject.target)) ||
+                    {(makeCodeBoards && boardTargets.every(target => this.makeCodeRunOffered(target))) || (((this._makeCodeProject && MAKECODE_RUNNABLE.includes(this._makeCodeProject.target)) ||
                         ['microbit', 'calliopemini'].includes(this.currentDevice())) &&
                         this.makeCodeRunOffered(this._makeCodeProject ? this._makeCodeProject.target :
-                            (this.currentDevice() === 'calliopemini' ? 'calliopemini' : 'microbit')) ? (
+                            (this.currentDevice() === 'calliopemini' ? 'calliopemini' : 'microbit'))) ? (
                             <button type="button" onClick={() => this.runInMakeCode()} data-overflow-action style={item}
                                 title={this.L.mcRunTitle} disabled={this.state.busy}
                                 data-testid="bw-makecode-run">{this.L.mcRun}</button>
@@ -13567,7 +13682,7 @@ ${document.code}` : document.code;
                             </optgroup>
                         </select>
                     ) : null}
-                    {(this._makeCodeProject && MAKECODE_FIRMWARE[this._makeCodeProject.target]) ||
+                    {makeCodeBoards || (this._makeCodeProject && MAKECODE_FIRMWARE[this._makeCodeProject.target]) ||
                         (!this._makeCodeProject && ['microbit', 'calliopemini'].includes(this.currentDevice())) ? (
                             <button type="button" onClick={() => this.downloadMakeCodeFirmware()} data-overflow-action style={item}
                                 title={this.L.mcFirmwareTitle} disabled={this.state.busy}

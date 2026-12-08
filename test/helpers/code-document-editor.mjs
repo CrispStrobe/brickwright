@@ -60,6 +60,7 @@ const importerUrl = new URL('../../overlay/scratch-gui/src/components/tw-pseudoc
 const adapterSignatures = [
     'codeRuntimeFor (lang, target) {',
     'currentDevice () {',
+    'currentMakeCodeRequest (request) {',
     'codeGenerationOptions (state = this.state) {',
     'codeDocumentSnapshot (state = this.state) {',
     'codeDocumentState (document) {',

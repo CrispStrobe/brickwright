@@ -110,3 +110,20 @@ test('current share prompt rejection remains visible without starting preparatio
  const pending=open.call(f.receiver);prompt.reject(Error('current prompt failure'));await pending;
  assert.equal(f.receiver.state.status,'failed share?: current prompt failure');assert.equal(f.receiver.state.buffers.pseudocode,'before');assert.equal(f.requests.length,0);
 });
+
+for (const change of ['route', 'edit', 'VM']) {
+    test(`a stale MakeCode file cannot overwrite a ${change} change on the same stage`, async () => {
+        const f = fixture();
+        f.waits.set('a', later());
+        f.receiver.openArtefactFile({name: 'a'});
+        const pending = f.readers[0].onload();
+        await Promise.resolve();
+        if (change === 'route') f.receiver._codeRunRoute = {};
+        if (change === 'edit') f.receiver.setState({buffers: {pseudocode: 'kept edit'}});
+        if (change === 'VM') f.receiver.props.vm = {...f.receiver.props.vm};
+        const before = structuredClone(f.receiver.state);
+        f.waits.get('a').resolve(f.result('a'));
+        await pending;
+        assert.deepEqual(f.receiver.state, before);
+    });
+}

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {scopeAfter} from './helpers/js-scope.mjs';
 import {exportToMakeCode} from '../overlay/scratch-gui/src/lib/bw-makecode/export.js';
 import {exportToMakeCodeCalliope} from '../overlay/scratch-gui/src/lib/bw-makecode/export-calliope.js';
@@ -17,6 +18,11 @@ const lazyImport = `await import(
 assert.equal(methodSource.split(lazyImport).length, 2, 'replace exactly the shipped lazy compiler import');
 const method = new AsyncFunction('downloadBlob', 'loadMakeCode', 'MAKECODE_EDITOR',
     methodSource.replace(lazyImport, 'await loadMakeCode()'));
+const ownerMethods = [
+    'beginCodeBuild (readSource, {running = false, allowLanguageSwitch = false} = {}) {',
+    'beginMakeCodeBuild (readSource = () => this.state.buffers.pseudocode || \'\') {'
+].map(signature => codeEditorMethod(source, signature)).join('\n');
+const Owner = codeDocumentEditorClass(source, ownerMethods);
 const editors = {microbit: 'https://makecode.microbit.org/', calliopemini: 'https://makecode.calliope.cc/',
     ev3: 'https://makecode.mindstorms.com/'};
 const done = [...source.matchAll(/mcExportDone: ([\s\S]*?),\n\s*mcExportEmpty:/g)]
@@ -35,21 +41,23 @@ const motorProject = () => ({targets: [{isStage: true, blocks: {
 }}]});
 
 async function run (target, {original = {status: 'none'}, locale = 0, project = waitProject(), text,
-    hasBoards = false, parseError, nextTargetOnLoad} = {}) {
+    hasBoards = false, parseError, nextTargetOnLoad, imported, changedRoute} = {}) {
     const downloads = [], calls = {parse: 0, load: 0, boards: 0};
     let device = target;
-    const host = {
+    const host = Object.assign(new Owner(), {
         state: {buffers: {pseudocode: text ?? `# target test\nDEVICE ${target.toUpperCase()}\n`}},
         currentDevice: () => device, hasBoards: () => hasBoards,
+        _makeCodeProject: imported, _makeCodeImportedCode: imported?.code,
         async exportBoardsMakeCode () { calls.boards++; },
         setState (next) { Object.assign(this.state, next); },
         lib: async () => {
             if (nextTargetOnLoad) device = nextTargetOnLoad;
+            if (changedRoute) host._codeRunRoute = {};
             return {default: class {parse () { calls.parse++; if (parseError) throw parseError; return project; }}};
         },
         makeCodeOriginalStatus: () => original,
         L: {mcExportEmpty: 'Nothing to export', mcExportDone: done[locale], mcFailed: (label, error) => `${label}: ${error}`}
-    };
+    });
     await method.call(host, async (name, blob) => downloads.push({name, envelope: JSON.parse(await blob.text())}),
         async () => { calls.load++; return {exportToMakeCode, exportToMakeCodeCalliope, exportToMakeCodeEv3, makeCodeProjectFile}; }, editors);
     return {downloads, calls, state: host.state};
@@ -125,10 +133,9 @@ test('unsupported devices and parse errors fail without a download and release b
     }
 });
 
-test('the export button offers supported targets and the named CPX refusal', () => {
-    const menu = source.match(/\{(\[[^\]]+\])\.includes\(this\.currentDevice\(\)\) \? \(\s*<button type="button" onClick=\{this\.exportMakeCode\}/);
-    assert.ok(menu, 'find the actual export button device guard');
-    assert.deepEqual(JSON.parse(menu[1].replace(/'/g, '"')), ['microbit', 'calliopemini', 'ev3', 'cpx']);
+test('the project export button offers the three emitters and multi-board projects', () => {
+    assert.match(source, /makeCodeBoards \|\| \['microbit', 'calliopemini', 'ev3'\]\.includes\(this\.currentDevice\(\)\)/);
+    assert.match(source, /boardTargets\.length > 1 && boardTargets\.every\(Boolean\)/);
 });
 
 // A lazy import must not mix the captured source with a later editor header.
@@ -136,4 +143,21 @@ test('the export target belongs to the source captured before loading the compil
     const file = downloaded(await run('calliopemini', {nextTargetOnLoad: 'microbit'}));
     assert.equal(file.envelope.meta.cloudId, 'pxt/calliopemini');
     assert.match(file.files['main.ts'], /basic\.pause\(20\)/);
+});
+
+test('switching Code while the parser loads withdraws the single-board project export', async () => {
+    const result = await run('calliopemini', {nextTargetOnLoad: 'microbit', changedRoute: true});
+    assert.equal(result.downloads.length, 0);
+    assert.equal(result.calls.parse, 0);
+    assert.equal(result.state.busy, false);
+});
+
+test('a fresh import saves its exact original project before any conversion to Blocks', async () => {
+    const text = 'DEVICE MICROBIT\n';
+    const originalFiles = {'pxt.json': '{"name":"preserved"}', 'main.ts': '// preserved original'};
+    const result = await run('microbit', {text, imported: {
+        name: 'preserved', code: text, target: 'microbit', files: originalFiles
+    }, parseError: new Error('projections may not be parsed for an original export')});
+    assert.deepEqual(downloaded(result).files, originalFiles);
+    assert.equal(result.calls.parse, 0);
 });
