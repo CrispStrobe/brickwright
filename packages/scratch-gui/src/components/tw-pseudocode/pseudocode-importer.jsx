@@ -237,6 +237,8 @@ const L10N = {
         exportMakeCode: '📦 MakeCode source',
         exportMakeCodeTitle: 'Download the original recovered MakeCode project files for the official editor or PXT CLI',
         openBad: e => `Don't know that file type (${e}).`,
+        openUnreadable: f => `Could not read ${f}.`,
+        openNotText: f => `${f} is not a plain-text source file.`,
         openDone: (f, t) => `Loaded ${f} into the ${t} tab`,
         mcReading: f => `Reading ${f}…`,
         downloadHex: 'Export firmware (.hex)…',
@@ -532,7 +534,7 @@ const L10N = {
         basicInfoTitle: 'BASIC info', asmInfoTitle: 'ASM info',
         // micro:bit bar
         micropythonReadonly: 'Read-only — generated from your blocks for the micro:bit.',
-        micropythonImported: 'Imported from a .hex — the simulator runs this as it is.',
+        micropythonImported: 'Editable MicroPython source. Run it on the selected machine.',
         runOnSimulator: '▶ Run',
         toolbarLabel: 'Code editor toolbar (scrolls sideways)',
         openSpikeArena: '🪐 SPIKE arena',
@@ -668,6 +670,8 @@ const L10N = {
         exportMakeCode: '📦 MakeCode-Quellcode',
         exportMakeCodeTitle: 'Die unveränderten, wiederhergestellten MakeCode-Projektdateien für den offiziellen Editor oder die PXT-CLI laden',
         openBad: e => `Unbekannter Dateityp (${e}).`,
+        openUnreadable: f => `${f} konnte nicht gelesen werden.`,
+        openNotText: f => `${f} ist keine Klartext-Quelldatei.`,
         openDone: (f, t) => `${f} in den ${t}-Tab geladen`,
         mcReading: f => `${f} wird gelesen…`,
         downloadHex: 'Firmware exportieren (.hex)…',
@@ -952,7 +956,7 @@ const L10N = {
         basicInfoTitle: 'BASIC-Info', asmInfoTitle: 'ASM-Info',
         // micro:bit bar
         micropythonReadonly: 'Nur-Lesen — aus deinen Blöcken für den micro:bit generiert.',
-        micropythonImported: 'Aus einer .hex importiert — der Simulator führt das direkt aus.',
+        micropythonImported: 'Editierbarer MicroPython-Quelltext. Auf dem gewählten Gerät ausführbar.',
         runOnSimulator: '▶ Ausführen',
         toolbarLabel: 'Code-Editor-Werkzeugleiste (seitlich scrollbar)',
         openSpikeArena: '🪐 SPIKE-Arena',
@@ -1212,8 +1216,6 @@ const SYNTAX = [
 
 // What each tab is, as a FILE. Every tab can now be opened from and saved to
 // disk, so each needs an extension, a MIME type and a default basename.
-// `.py` is claimed by two tabs; openBwFile resolves that in favour of the tab
-// you are already on, else the first match here (python).
 /**
  * The MakeCode boards this build runs (their runtime is served under
  * static/makecode/<pxt target id>/ by sync-makecode-runtime), and the firmware a
@@ -1380,11 +1382,11 @@ const dosLangBuffersFor = async (proj, openLang) => {
  * "can this round-trip" but "is this mine to edit", which is what it should
  * have been asking all along.
  */
-const EDITABLE_ONE_WAY = (lang, asmMode) =>
+const EDITABLE_ONE_WAY = (lang, asmMode, authoredLanguage) =>
     lang === 'nqc' || lang === 'pascal-m' || isDosSourceLanguage(lang) || isAckSourceLanguage(lang) ||
-    (lang === 'asm' && asmMode === 'source');
+    (lang === 'asm' && asmMode === 'source') || (lang === 'micropython' && authoredLanguage === lang);
 
-const representationNotice = (lang, asmMode, locale) => {
+const representationNotice = (lang, asmMode, locale, authoredLanguage) => {
     const de = /^de/i.test(locale || '');
     if (lang === 'nqc') return de ?
         'Editierbarer NQC-Quelltext • lokal kompilieren und an den RCX senden • kein Rückweg zu Blöcken' :
@@ -1392,9 +1394,10 @@ const representationNotice = (lang, asmMode, locale) => {
     if (ACK_SOURCE_LANGUAGES[lang]?.model) return de ?
         `Editierbares ${LANG_LABEL[lang]}-Modul • ACK-C-Laufzeit` :
         `Editable ${LANG_LABEL[lang]} module • ACK C runtime`;
-    if (lang === 'micropython') return de ?
-        'Generierte schreibgeschützte Vorschau • Blöcke → micro:bit Python • kein Rückweg' :
-        'Generated read-only preview • Blocks → micro:bit Python • no reverse conversion';
+    if (lang === 'micropython') return authoredLanguage === lang ?
+        (de ? 'Editierbarer MicroPython-Quelltext' : 'Editable MicroPython source') :
+        (de ? 'Generierte schreibgeschützte Vorschau • Blöcke → micro:bit Python • kein Rückweg' :
+            'Generated read-only preview • Blocks → micro:bit Python • no reverse conversion');
     if (lang === 'asm') {
         if (asmMode === 'listing') return de ?
             'Generiertes schreibgeschütztes Listing • Compiler → ASM • kein Rückweg zu Blöcken' :
@@ -2494,6 +2497,7 @@ class PseudocodeImporter extends React.Component {
         recordDiagnostic('code', 'route selected', {machine: machine || 'scratch-stage', language: trainer || lang, profile});
         if (vm?.runtime) vm.runtime.bwCodeRunRoute = this._codeRunRoute;
         if (!before) return;
+        this._makeCodeRequest = null;
         const exampleSelection = this._codeExampleSelection;
         if (exampleSelection && !this.ownsCodeExampleSelection(exampleSelection)) this.cancelCodeExampleSelection();
         else if (exampleSelection?.trainerMachine) {
@@ -3328,32 +3332,59 @@ class PseudocodeImporter extends React.Component {
         }
     }
 
-    /** Which tab owns a filename, preferring the one already open (.py is shared). */
+    /** Resolve shared extensions using the current editor and machine. */
     langForFile (name) {
-        const ext = (String(name).match(/\.([^.]+)$/) || [])[1];
+        const ext = (String(name).match(/\.([^.]+)$/) || [])[1]?.toLowerCase();
         if (!ext) return null;
-        const e = ext.toLowerCase();
-        if (e === 's') return 'asm';           // gas-style suffix
-        if (e === 'lst') return 'asm';
-        if (e === 'lg') return 'logo';
-        if (CODE_FILES[this.state.lang] && CODE_FILES[this.state.lang].ext === e) return this.state.lang;
-        return Object.keys(CODE_FILES).find(k => CODE_FILES[k].ext === e) || null;
+        if (ext === 's' || ext === 'lst') return 'asm';
+        if (ext === 'lg') return 'logo';
+        const {lang} = this.state;
+        if (CODE_FILES[lang]?.ext === ext) return lang;
+        if (ext === 'py') {
+            const device = this.codeDevice();
+            if (device && this.codeModeSupported('micropython', device)) return 'micropython';
+        }
+        return Object.keys(CODE_FILES).find(key => CODE_FILES[key].ext === ext) || null;
     }
 
-    // Open a source file from disk into the tab that owns its extension. A
-    // plain file input rather than showOpenFilePicker: that API is
-    // Chromium-only and this has to work in Safari too, which is the same
-    // reason deployToPico falls back to downloading main.py.
+    beginCodeFileRead () {
+        if (this._codeExampleSelection) this.cancelCodeExampleSelection();
+        const vm = this.props?.vm;
+        return this._makeCodeRequest = {vm, route: this._codeRunRoute,
+            stage: vm?.runtime?.getTargetForStage?.(), buffers: this.state.buffers};
+    }
+
+    readCodeFile (file, method, onLoad, onFailure) {
+        const request = this.beginCodeFileRead();
+        const current = () => this.currentMakeCodeRequest(request);
+        const fail = error => {
+            if (!current()) return;
+            this._makeCodeRequest = null;
+            onFailure(error);
+        };
+        try {
+            const reader = new FileReader();
+            reader.onload = () => {
+                if (!current()) return;
+                try {
+                    const result = onLoad(reader.result, current);
+                    return result?.catch(fail);
+                } catch (error) {
+                    fail(error);
+                }
+            };
+            reader.onerror = reader.onabort = () => fail(reader.error);
+            reader[method](file);
+        } catch (error) {
+            fail(error);
+        }
+    }
+
+    // Use the same portable file input in browsers and desktop WebViews.
     openCodeFile (e) {
         const file = (e.target.files || [])[0];
-        e.target.value = '';           // so re-opening the same file fires again
-        if (!file || this.state.busy) return;
-        // A cancelled or rejected import should preserve the current project.
-        this._makeCodeRequest = null;
-        // A compiled artefact from ANOTHER editor — a MakeCode .hex/.uf2/.png
-        // cartridge, or a MicroPython .hex — is not source we can read as
-        // text, but it is not opaque either: both formats carry the project
-        // inside them. That import is its own path.
+        e.target.value = '';
+        if (!file || this.state.busy || this._unmounted) return;
         if (isImportableArtefact(file.name)) {
             this.openArtefactFile(file);
             return;
@@ -3364,68 +3395,92 @@ class PseudocodeImporter extends React.Component {
             return;
         }
         if (CODE_FILES[lang].ext === 'e') return this.openAckEmSource(file);
-        const request = this._makeCodeRequest = {vm: this.props?.vm, route: this._codeRunRoute,
-            stage: this.props?.vm?.runtime?.getTargetForStage?.(), buffers: this.state.buffers};
-        const current = () => this.currentMakeCodeRequest(request);
-        const reader = new FileReader();
-        reader.onload = () => {
-            if (!current()) return;
-            this.publishGameControls(null);
-            this._makeCodeProject = null;
-            this._makeCodeImportedCode = null;
-            this._codeRestoreError = null;
-            this._codeArtwork = null;
-            this._animationImport = null;
-            this._makeCodeRequest = null;
-            const profile = lang === 'basic' && this.standaloneBasicProfile(lang);
-            if (profile || isDosSourceLanguage(lang) || lang === 'pascal-m') {
-                this.setState(st => ({lang, output: null, buffers: {...st.buffers, [profile?.id || lang]: String(reader.result)},
-                    status: this.L.openDone(file.name, LANG_LABEL[lang])}));
-                return;
-            }
-            this.setState(st => ({
-            ...this.codeDocumentState(createCodeDocument({lang, code: String(reader.result)})), uploads: [],
-            basicFilename: lang === 'basic' ? file.name : 'editor.bas',
-            basicWarnings: [], basicGenerationFailed: false,
-            // Same exclusivity the editor's own onChange uses: one authored
-            // buffer at a time, so a stale translation of the PREVIOUS source
-            // cannot sit in another tab pretending to match.
-            asmMode: lang === 'asm' ? 'source' : st.asmMode,
-            output: null,
-            status: this.L.openDone(file.name, LANG_LABEL[lang] || lang)
-            }));
+        this.readCodeFile(file, 'readAsText', text => {
+            this.adoptSourceFile(file.name, lang, this.checkedSourceFileText(file.name, text));
+        }, error => this.setState({status: this.L.stError(error?.message || this.L.openUnreadable(file.name))}));
+    }
+
+    checkedSourceFileText (name, text) {
+        if (typeof text !== 'string' || text.includes('\u0000')) throw new Error(this.L.openNotText(name));
+        return text.replace(/^\uFEFF/, '');
+    }
+
+    adoptSourceFile (name, lang, code) {
+        const machine = this.codeDevice();
+        const standalone = lang === 'basic' && this.standaloneBasicProfile(lang);
+        const program = this.state.libraryProgram;
+        const guest = this.state.lang === lang && program?.language === lang &&
+            (isDosSourceLanguage(lang) || lang === 'pascal-m' || standalone);
+        const retainMachine = standalone || guest ||
+            (machine && CODE_FILES[lang].ext !== 'e' && this.codeModeSupported(lang, machine));
+        const target = lang === 'pseudocode' ? codeTargetFromSource(lang, code) : retainMachine ? machine : null;
+        const preserveBasic = lang === 'basic' && this.state.lang === 'basic' && target === machine;
+        const generationOptions = preserveBasic ? this.codeGenerationOptions() : undefined;
+        const document = createCodeDocument({lang, code, target, generationOptions, runtime: this.codeRuntimeFor(lang, target)});
+        const next = this.codeDocumentState(document);
+        if (standalone) next.buffers[standalone.id] = code;
+
+        const preserveGuestProfile = this.state.lang === lang && target === machine;
+        this.setState({
+            ...this.clearImportedCodeContext(),
+            ...next,
+            libraryTarget: target,
+            libraryProgram: guest ? program : null,
+            picoBasicMachine: preserveBasic ? this.state.picoBasicMachine : null,
+            basicProfileDevice: preserveBasic ? this.state.basicProfileDevice : null,
+            basicProfileOverride: preserveBasic && this.state.basicProfileOverride,
+            sqlProfile: lang === 'sql' && preserveGuestProfile ? this.state.sqlProfile : null,
+            logoProfile: lang === 'logo' && preserveGuestProfile ? this.state.logoProfile : null,
+            authoredSources: {[lang]: code}, uploads: [], importedPython: lang === 'micropython',
+            basicFilename: lang === 'basic' ? name : 'editor.bas',
+            status: this.L.openDone(name, LANG_LABEL[lang] || lang)
+        });
+    }
+
+    clearImportedCodeContext () {
+        this.cancelLibraryProgramRun();
+        this.disposeCodeRun();
+        if (this._picoSimRequest || this._picoSimStop) this.stopPicoSim();
+        if (this._activeMakeCodeProgram) this.clearCodeMakeCodeProgram();
+        if (this._activeMicrobitFlash) this.clearCodeMicrobitFlash();
+        if (this._crispBasicRun || this._crispBasicReset) this.disposeCrispBasic().catch(() => {});
+        this.leaveCp1();
+        this.leaveCardiac();
+        this.replaceCatalogExample();
+        this.publishGameControls(null);
+        this._makeCodeRequest = null;
+        this._makeCodeProject = null;
+        this._makeCodeImportedCode = null;
+        this._codeRestoreError = null;
+        this._codeArtwork = null;
+        this._animationImport = null;
+        this._asmCache = {hash: null, asm: '', lineMap: null};
+        return {
+            libraryProgram: null, libraryTarget: null, picoBasicMachine: null, basicProfileDevice: null,
+            basicProfileOverride: false, sqlProfile: null, logoProfile: null,
+            asmMode: 'source', asmListing: '', asmLineMap: null, asmRunDevice: null, activeStcFirmware: null,
+            cp1Active: false, cardiacActive: false, kim1Active: false, microtronicActive: false,
+            importedPython: false, codeExampleTitle: null, emptyTabOffer: null, conversionReport: null, output: null,
+            basicFilename: 'editor.bas', basicWarnings: [], basicGenerationFailed: false, basicDiagnostic: null,
+            basicRawOutput: '', basicIsBbc: false
         };
-        reader.onerror = () => {
-            if (current()) this.setState({status: this.L.stError(`Could not read ${file.name}`)});
-        };
-        reader.readAsText(file);
     }
 
     async openAckEmSource (file) {
-        const request = this.beginCodeExampleSelection();
+        const request = this.beginCodeFileRead();
         try {
             if (file.size > 512 * 1024) throw new Error('ACK source exceeds 512 KiB.');
-            const code = await file.text();
-            if (!this.ownsCodeExampleSelection(request)) return;
+            const text = await file.text();
+            if (!this.currentMakeCodeRequest(request)) return;
+            const code = this.checkedSourceFileText(file.name, text);
             const lang = ackExternalEmSourceLanguage(code);
             if (!lang) throw new Error('Open a readable EM22 or EM44 module starting with mes 2,2,2 or mes 2,4,4.');
-            this.publishGameControls(null);
-            this._makeCodeProject = null;
-            this._makeCodeImportedCode = null;
-            this._codeArtwork = null;
-            this._animationImport = null;
-            this._makeCodeRequest = null;
-            this.leaveCp1();
-            this.leaveCardiac();
-            await this.applyCodeExamplePatch(request, {
-                ...this.authoredCodeState(lang, code, null),
-                authoredSources: {[lang]: code}, uploads: [], output: null, codeExampleTitle: null,
-                libraryTarget: null, libraryProgram: null, picoBasicMachine: null, basicProfileDevice: null,
-                asmRunDevice: null, cp1Active: false, cardiacActive: false, kim1Active: false, microtronicActive: false,
-                status: this.L.openDone(file.name, LANG_LABEL[lang])
-            });
+            this.adoptSourceFile(file.name, lang, code);
         } catch (error) {
-            if (this.ownsCodeExampleSelection(request)) this.setState({status: this.L.stError(error.message)});
+            if (this.currentMakeCodeRequest(request)) {
+                this._makeCodeRequest = null;
+                this.setState({status: this.L.stError(error.message)});
+            }
         }
     }
 
@@ -3822,38 +3877,22 @@ class PseudocodeImporter extends React.Component {
 
     openArtefactFile (file) {
         if (this._unmounted) return;
-        const request = this._makeCodeRequest = {vm: this.props.vm, route: this._codeRunRoute,
-            stage: this.props.vm.runtime.getTargetForStage(), buffers: this.state.buffers};
-        this.setState({status:this.L.mcReading(file.name)});
-        const reader = new FileReader();
-        reader.onload = async () => {
-            if (!this.currentMakeCodeRequest(request)) return;
-            let res;
-            try {
-                const module = await this.makeCodeImportModule();
-                if (!this.currentMakeCodeRequest(request)) return;
-                res = await module.importArtefact(new Uint8Array(reader.result),
-                    {name:file.name,animationResources:true,prepareDependencies:true});
-            } catch (err) {
-                if (!this.currentMakeCodeRequest(request)) return;
-                this.setState({status:err && err.code === 'NO_EMBEDDED_SOURCE' ?
-                    this.L.mcNoSource(file.name,err.format) :
-                    this.L.mcFailed(file.name,(err && err.message) || String(err))});
-                return;
+        this.setState({status: this.L.mcReading(file.name)});
+        this.readCodeFile(file, 'readAsArrayBuffer', async (buffer, current) => {
+            const module = await this.makeCodeImportModule();
+            if (!current()) return;
+            const bytes = new Uint8Array(buffer);
+            const result = await module.importArtefact(bytes,
+                {name: file.name, animationResources: true, prepareDependencies: true});
+            if (!current()) return;
+            if (result.kind === 'micropython') {
+                this._microbitFirmwareHex = new TextDecoder().decode(bytes);
+                this._microbitFirmwareDevice = result.project?.target || 'microbit';
             }
-            if (!this.currentMakeCodeRequest(request)) return;
-            if (res && res.kind === 'micropython') {
-                try {
-                    this._microbitFirmwareHex = new TextDecoder().decode(new Uint8Array(reader.result));
-                    this._microbitFirmwareDevice = res.project?.target || 'microbit';
-                } catch (error) { /* The flash button can ask for non-text firmware. */ }
-            }
-            this.applyMakeCodeImport(res,file.name);
-        };
-        reader.onerror = () => {
-            if (this.currentMakeCodeRequest(request)) this.setState({status:this.L.mcFailed(file.name,'read error')});
-        };
-        reader.readAsArrayBuffer(file);
+            this.applyMakeCodeImport(result, file.name);
+        }, error => this.setState({status: error?.code === 'NO_EMBEDDED_SOURCE' ?
+            this.L.mcNoSource(file.name, error.format) :
+            this.L.mcFailed(file.name, error?.message || this.L.openUnreadable(file.name))}));
     }
 
     /**
@@ -3865,23 +3904,19 @@ class PseudocodeImporter extends React.Component {
      * the part worth having in one place.
      */
     applyMakeCodeImport (res, label) {
-        // Whatever arrived, the previous project's touch controls are gone.
-        this.publishGameControls(null);
-
         // An AVR hex is not a project to translate — it is a program to
         // RUN. Nothing in it can become blocks (it is compiled C++), so it
         // goes straight to the console pane rather than through any of the
         // machinery below.
         if (res.kind === 'avr-hex') {
+            this.publishGameControls(null);
             this._makeCodeRequest = null;
             this._makeCodeProject = null;
             this._makeCodeImportedCode = null;
             this.runArduboyProgram(res.hex, label);
             return;
         }
-        this._codeArtwork = null;
-        this._animationImport = null;
-        this._makeCodeRequest = null;
+        const cleared = this.clearImportedCodeContext();
 
         // What the "MakeCode source" download hands back: the recovered
         // files themselves, untouched by any translation.
@@ -3920,7 +3955,9 @@ class PseudocodeImporter extends React.Component {
         if (res.warnings?.length) status += ` · ${res.warnings.join(' · ')}`;
         if (res.dependencyMessages?.length) status += ` · ${res.dependencyMessages.join(' · ')}`;
         this.setState({
+            ...cleared,
             ...this.authoredCodeState(res.lang, res.code, res.project.target),
+            authoredSources: {[res.lang]: res.code},
             importedPython: res.kind === 'micropython',
             arcadeBoard: '',
             // Same exclusivity openCodeFile keeps: one authored buffer, so
@@ -3950,8 +3987,7 @@ class PseudocodeImporter extends React.Component {
         if (this._unmounted) return;
         // The prompt is asynchronous too: reserve this intent against the
         // current stage before another file/share action can supersede it.
-        const request = this._makeCodeRequest = {vm: this.props.vm, route: this._codeRunRoute,
-            stage: this.props.vm.runtime.getTargetForStage(), buffers: this.state?.buffers};
+        const request = this.beginCodeFileRead();
         const current = () => this.currentMakeCodeRequest(request);
         let shown = '';
         try {
@@ -3972,7 +4008,10 @@ class PseudocodeImporter extends React.Component {
             if (!current()) return;
             this.applyMakeCodeImport(res, res.project.name || shown);
         } catch (err) {
-            if (current()) this.setState({status: this.L.mcFailed(shown || this.L.mcSharePrompt, (err && err.message) || String(err))});
+            if (current()) {
+                this._makeCodeRequest = null;
+                this.setState({status: this.L.mcFailed(shown || this.L.mcSharePrompt, (err && err.message) || String(err))});
+            }
         }
     }
 
@@ -4029,6 +4068,8 @@ class PseudocodeImporter extends React.Component {
     saveFileName () {
         const lang = this.state.lang;
         if (lang === 'asm' && this.state.asmMode === 'listing') return 'program.lst';
+        const {basicFilename} = this.state;
+        if (lang === 'basic' && basicFilename !== 'editor.bas' && /\.bas$/i.test(basicFilename || '')) return basicFilename;
         const f = CODE_FILES[lang] || CODE_FILES.pseudocode;
         // The pseudocode names itself after its target, which is the one piece
         // of identity a .bw always carries.
@@ -11417,6 +11458,7 @@ ${document.code}` : document.code;
     }
 
     beginCodeExampleSelection () {
+        this._makeCodeRequest = null;
         if (this._codeExampleSelection) this.cancelCodeExampleSelection();
         const request = {vm: this.props.vm, buffers: this.state.buffers, route: this._codeRunRoute,
             controller: new AbortController()};
@@ -13460,7 +13502,7 @@ ${document.code}` : document.code;
                     {summary && <div data-testid="bw-code-device-capabilities"><strong>{summary}</strong>
                         <div>{matrixExplain(lang, device, locale)}</div>
                     </div>}
-                    <div data-testid="bw-representation-status">{representationNotice(lang, asmMode, this.props.locale)}</div>
+                    <div data-testid="bw-representation-status">{representationNotice(lang, asmMode, this.props.locale, this.state.codeDocument?.lang)}</div>
                     <details data-testid="bw-language-profile-help">
                         <summary>{local('What is a language profile?', 'Was ist ein Sprachprofil?')}</summary>
                         <p>{local(
@@ -15442,7 +15484,7 @@ ${document.code}` : document.code;
             label: german ? `${profileName}-Optionen` : `${profileName} options`,
             content: profileOptions
         } : null;
-        const editorReadOnly = !TWO_WAY.has(this.state.lang) && !EDITABLE_ONE_WAY(this.state.lang, this.state.asmMode) || academyReadOnly;
+        const editorReadOnly = !TWO_WAY.has(this.state.lang) && !EDITABLE_ONE_WAY(this.state.lang, this.state.asmMode, this.state.codeDocument?.lang) || academyReadOnly;
         const codeTools = <>
             {this.renderCodeIdeEditTools(editorReadOnly, this.state.codeBarTier === 0)}
             {this.renderCodeInfo(machine)}
@@ -15611,7 +15653,7 @@ ${document.code}` : document.code;
                     <div style={{display: 'flex', gap: 16, padding: '6px 12px', background: '#f0fdf4', border: '1px solid #bbf7d0', borderTop: 'none', fontSize: 13, alignItems: 'center'}}
                         data-testid="bw-micropython-bar">
                         <span style={{color: '#166534'}}>
-                            {this.state.importedPython ? this.L.micropythonImported : this.L.micropythonReadonly}
+                            {this.state.codeDocument?.lang === 'micropython' ? this.L.micropythonImported : this.L.micropythonReadonly}
                         </span>
                         <span style={{flex: 1}} />
                         {/* Debug granularity: block-level (marker, stock firmware) or
@@ -15718,14 +15760,14 @@ ${document.code}` : document.code;
                         <FallbackEditor
                         value={editorText}
                         onChange={onEditorChange}
-                        readOnly={!TWO_WAY.has(this.state.lang) && !EDITABLE_ONE_WAY(this.state.lang, this.state.asmMode) || academyReadOnly}
+                        readOnly={!TWO_WAY.has(this.state.lang) && !EDITABLE_ONE_WAY(this.state.lang, this.state.asmMode, this.state.codeDocument?.lang) || academyReadOnly}
                     />
                     }>
                         <CMEditor
                             ref={this.captureCodeIdeEditor}
                             value={editorText}
                             onChange={onEditorChange}
-                            readOnly={!TWO_WAY.has(this.state.lang) && !EDITABLE_ONE_WAY(this.state.lang, this.state.asmMode) || academyReadOnly}
+                            readOnly={!TWO_WAY.has(this.state.lang) && !EDITABLE_ONE_WAY(this.state.lang, this.state.asmMode, this.state.codeDocument?.lang) || academyReadOnly}
                             lang={this.state.lang}
                             isVisible={this.props.isVisible}
                             sourceIdentity={this.ideEditorIdentity()}
@@ -15744,7 +15786,7 @@ ${document.code}` : document.code;
                     <FallbackEditor
                         value={editorText}
                         onChange={onEditorChange}
-                        readOnly={!TWO_WAY.has(this.state.lang) && !EDITABLE_ONE_WAY(this.state.lang, this.state.asmMode) || academyReadOnly}
+                        readOnly={!TWO_WAY.has(this.state.lang) && !EDITABLE_ONE_WAY(this.state.lang, this.state.asmMode, this.state.codeDocument?.lang) || academyReadOnly}
                     />
                 )}
 

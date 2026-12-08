@@ -11,7 +11,7 @@ import * as documentApi from '../../overlay/scratch-gui/src/lib/code-source-docu
 import {balancedFrom} from './js-scope.mjs';
 import {
     basicProfileFor, basicProfilesFor, basicProfileChoices, basicProfileAvailable, ACK_BASIC_PROFILE,
-    hiddenCodeDrafts, standaloneBasicDrafts, codeRunsInApp, codeProfileMachines, isSpectrumDevice
+    hiddenCodeDrafts, standaloneBasicDrafts, codeRunsInApp, codeProfileMachines, codeLanguageAvailable, isSpectrumDevice
 } from '../../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {remoteMachineImagesAllowed} from '../../overlay/scratch-gui/src/lib/distribution-policy.js';
 import {blinkFamily, blinkSource, blinkStarter} from '../../overlay/scratch-gui/src/lib/bw-asm/blink-machines.js';
@@ -53,6 +53,7 @@ const machineHookDefaults = {
     'closePicoBasicHardware': 'closePicoBasicHardware () {}',
     // No owned Code console attached.
     'disposeCodeRun': 'disposeCodeRun () {}',
+    'replaceCatalogExample': 'replaceCatalogExample () {}',
     // No CrispBASIC session attached.
     'disposeCrispBasic': 'async disposeCrispBasic () {}'
 };
@@ -63,6 +64,12 @@ const adapterSignatures = [
     'codeRuntimeFor (lang, target) {',
     'currentDevice () {',
     'currentMakeCodeRequest (request) {',
+    'codeModeSupported (lang, device) {',
+    'beginCodeFileRead () {',
+    'readCodeFile (file, method, onLoad, onFailure) {',
+    'checkedSourceFileText (name, text) {',
+    'adoptSourceFile (name, lang, code) {',
+    'clearImportedCodeContext () {',
     'codeGenerationOptions (state = this.state) {',
     'codeDocumentSnapshot (state = this.state) {',
     'codeDocumentState (document) {',
@@ -120,7 +127,8 @@ export const codeDocumentEditorClass = (source, methods, bindings = {}) => {
     const environment = {...documentApi, isDrawingOnlyExample, exampleControllerNames, installControllerLayout, retireExampleController, LANG_LABEL: codeDocumentLabels, basicProfileFor, basicProfilesFor,
         basicProfileChoices, basicProfileAvailable, ACK_BASIC_PROFILE,
         ...(classifyConversionWarnings ? {classifyConversionWarnings} : {}),
-        hiddenCodeDrafts, standaloneBasicDrafts, remoteMachineImagesAllowed, blinkFamily, blinkSource, blinkStarter,
+        hiddenCodeDrafts, standaloneBasicDrafts, remoteMachineImagesAllowed, codeLanguageAvailable,
+        remoteToolchainsAllowed: () => false, RISCV_CC_ENDPOINT: null, blinkFamily, blinkSource, blinkStarter,
         // The portable CrispBASIC source guard the conversion methods call (production module).
         validateCrispBasicPseudocode, crispBasicModeError, portableBasicConsoleSource, isDosSourceLanguage,
         basicCompilerTarget, compiledBasicTarget, crispBasicAvrAvailable, crispBasicStcAvailable, editBasicLineNumbers, ACK_SOURCE_LANGUAGES, isAckSourceLanguage, codeRunsInApp, codeProfileMachines, usesMicrobitPythonSimulator,

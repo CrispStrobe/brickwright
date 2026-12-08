@@ -116,7 +116,7 @@ const openSetup = () => {
     const component = Object.assign(new Editor(), {_codeArtwork: retained, state: {lang: 'pseudocode', uploads: [{svg: 'pending'}],
         buffers: {pseudocode: 'old program'}}, publishGameControls () {}, openArtefactFile () {},
         langForFile: name => name.endsWith('.bw') ? 'pseudocode' : null,
-        L: {openBad: name => `Bad ${name}`, openDone: name => `Opened ${name}`, stError: message => message},
+        L: {openBad: name => `Bad ${name}`, openDone: name => `Opened ${name}`, stError: message => message, openUnreadable: name => `Could not read ${name}`},
         setState (patch) {Object.assign(this.state, typeof patch === 'function' ? patch(this.state) : patch);}});
     const open = name => component.openCodeFile({target: {files: [{name}], value: name}});
     return {component, retained, open, reader: () => reader};
@@ -135,6 +135,9 @@ test('a failed source read retains artwork; a completed source read clears it at
     s.reader().onerror();
     assert.equal(s.component._codeArtwork, s.retained);
     assert.deepEqual(s.component.state.uploads, [{svg: 'pending'}]);
+    s.reader().result = 'late result'; s.reader().onload();
+    assert.equal(s.component.state.buffers.pseudocode, 'old program');
+    s.open('new.bw');
     s.reader().result = 'new program'; s.reader().onload();
     assert.equal(s.component._codeArtwork, null);
     assert.deepEqual(s.component.state.uploads, []);
