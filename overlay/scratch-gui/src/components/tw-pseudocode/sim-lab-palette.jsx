@@ -33,6 +33,7 @@ class SimLabPalette extends React.Component {
             // Pictures of catalogue results, drawn when a row comes into view.
             catThumbs: new Map()};
         this.pendingPreviews = new Set();
+        this.previewMisses = new Set();
         this.scroller = React.createRef();
         this.observeRow = this.observeRow.bind(this);
         this.catIo = null;
@@ -45,14 +46,16 @@ class SimLabPalette extends React.Component {
         if (typeof IntersectionObserver === 'function') {
             // A tile asks for its picture once it is (nearly) on screen; a closed category's
             // tiles are not laid out, so they ask when it is opened.
-            this.io = new IntersectionObserver(entries => {
+            const observer = new IntersectionObserver(entries => {
+                if (this.io !== observer) return;
                 for (const e of entries) {
-                    if (!e.isIntersecting) continue;
-                    this.io.unobserve(e.target);
+                    if (!e.isIntersecting || e.target.isConnected === false || e.target.closest?.('details')?.open === false) continue;
+                    observer.unobserve(e.target);
                     this.props.requestThumb(e.target.dataset.part);
                 }
             }, {root: this.scroller.current, rootMargin: '120px 0px'});
-            for (const el of this.pending || []) this.io.observe(el);
+            this.io = observer;
+            for (const el of this.pending || []) observer.observe(el);
         }
         this.pending = null;
         // The observer alone missed tiles that were on screen from the start in a palette laid out
@@ -110,17 +113,23 @@ class SimLabPalette extends React.Component {
         if (!el || !this.props.thumbs || this.props.thumbs.has(el.dataset.part)) return;
         if (this.io) this.io.observe(el);
         else if (typeof IntersectionObserver === 'function') (this.pending = this.pending || []).push(el);
-        else this.props.requestThumb(el.dataset.part);
     }
 
     openCatalogue () {
-        this.catalogueVisit = {};
+        if (!this.catalogueVisit) {
+            this.catalogueVisit = {};
+            this.pendingPreviews = new Set();
+            this.previewMisses = new Set();
+        }
         this.setState({catalogue: true, note: null});
         if (this.state.list || this.loadingList) return;
         this.setState({listError: ''});
-        this.loadingList = this.props.onOpenCatalogue()
+        let request;
+        try { request = this.props.onOpenCatalogue(); }
+        catch (error) { request = Promise.reject(error); }
+        this.loadingList = Promise.resolve(request)
             .then(list => { if (!this.unmounted) this.setState({list, listError: ''}); },
-                error => { if (!this.unmounted) this.setState({listError: error.message}); })
+                error => { if (!this.unmounted) this.setState({listError: error?.message || String(error)}); })
             .finally(() => { this.loadingList = null; });
     }
 
@@ -129,6 +138,17 @@ class SimLabPalette extends React.Component {
         this.catIo?.disconnect();
         this.catIo = null;
         this.setState({catalogue: false});
+    }
+
+    setCatalogueQuery (catQuery) {
+        this.catIo?.disconnect();
+        this.catIo = null;
+        this.pendingPreviews = new Set();
+        this.previewMisses = new Set();
+        this.setState({catQuery}, () => {
+            if (!this.catalogueVisit) return;
+            for (const row of this.scroller.current?.querySelectorAll('[data-part]') || []) this.observeRow(row);
+        });
     }
 
     async addFromCatalogue (part) {
@@ -164,7 +184,7 @@ class SimLabPalette extends React.Component {
             const observer = new IntersectionObserver(entries => {
                 if (this.catIo !== observer) return;
                 for (const e of entries) {
-                    if (!e.isIntersecting) continue;
+                    if (!e.isIntersecting || e.target.isConnected === false) continue;
                     observer.unobserve(e.target);
                     this.preview(e.target.dataset.part);
                 }
@@ -175,14 +195,26 @@ class SimLabPalette extends React.Component {
     }
 
     async preview (part) {
-        if (this.state.catThumbs.has(part) || this.pendingPreviews.has(part)) return;
-        this.pendingPreviews.add(part);
+        const visit = this.catalogueVisit;
+        const pending = this.pendingPreviews;
+        const misses = this.previewMisses;
+        if (!visit || this.unmounted || this.state.catThumbs.has(part) || pending.has(part) || misses.has(part)) return;
+        pending.add(part);
+        const current = () => !this.unmounted && this.catalogueVisit === visit && this.pendingPreviews === pending;
         let url = null;
-        try { url = await this.props.onCataloguePreview(part); } catch { /* The row can still show its name. */ }
-        if (!this.unmounted) {
-            this.setState(s => ({catThumbs: new Map(s.catThumbs).set(part, url)}),
-                () => this.pendingPreviews.delete(part));
-        } else this.pendingPreviews.delete(part);
+        try { url = await this.props.onCataloguePreview(part); } catch { /* A missing preview leaves its row usable. */ }
+        if (!current()) { pending.delete(part); return; }
+        if (!url) {
+            misses.add(part);
+            pending.delete(part);
+            return;
+        }
+        this.setState(state => {
+            if (!current()) return null;
+            const catThumbs = new Map(state.catThumbs).set(part, url);
+            if (catThumbs.size > 256) catThumbs.delete(catThumbs.keys().next().value);
+            return {catThumbs};
+        }, () => pending.delete(part));
     }
 
     removeMine (part) {
@@ -206,12 +238,15 @@ class SimLabPalette extends React.Component {
                     <div style={{fontWeight: 600}}>{T.catalogueTitle}</div>
                 </div>
                 <input type="search" data-testid="bw-sim-lab-catalogue-search" value={catQuery} placeholder={T.catalogueHint} aria-label={T.catalogueTitle}
-                    autoFocus onChange={e => this.setState({catQuery: e.target.value})}
+                    autoFocus onChange={e => this.setCatalogueQuery(e.target.value)}
                     onKeyDown={e => { if (e.key === 'Escape') this.closeCatalogue(); }}
                     style={{width: '100%', boxSizing: 'border-box', padding: '6px 8px', fontSize: 13, borderRadius: 6, border: '1px solid #94a3b8', marginBottom: 4}} />
                 {note && note.kind === 'error' && <div data-testid="bw-sim-lab-catalogue-note" role="status" style={{color: '#b91c1c', margin: '4px 2px'}}>{note.text}</div>}
                 {!list && !listError && <div role="status" style={{color: '#64748b', padding: '6px 2px'}}>{T.catalogueLoading}</div>}
-                {listError && <div role="status" style={{color: '#b91c1c', padding: '6px 2px'}}>{fill(T.catalogueUnavailable, {error: listError})}</div>}
+                {listError && <div style={{padding: '6px 2px'}}>
+                    <span role="status" style={{color: '#b91c1c'}}>{fill(T.catalogueUnavailable, {error: listError})}</span>{' '}
+                    <button type="button" data-testid="bw-sim-lab-catalogue-retry" onClick={() => this.openCatalogue()}>{T.catalogueRetry}</button>
+                </div>}
                 {found && (catQuery.trim() ? (
                     <React.Fragment>
                         <div style={{color: '#64748b', fontSize: 11, margin: '2px 2px 4px'}}>

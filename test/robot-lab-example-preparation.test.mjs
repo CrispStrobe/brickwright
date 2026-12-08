@@ -1543,3 +1543,51 @@ test('an unexpected challenge setup failure is displayed without replacing the a
     assert.equal(pane.state.message, 'Physics unavailable');
     assert.equal(pane.state.challenge, 'original');
 });
+
+test('a catalogue preview for the same part shares one slot and marks the image transient', async () => {
+    const preview = paneMethod('cataloguePreview (part)', '\n    /**');
+    const running = gate();
+    const calls = [];
+    const pane = {catalogFiles: {files: new Map()}, thumbs: {
+        restore(part, color, options) { calls.push([part, color, options]); return running.promise; }
+    }};
+    const one = preview.call(pane, 'beam.dat');
+    const two = preview.call(pane, 'BEAM.DAT');
+    assert.equal(one, two);
+    assert.deepEqual(calls, [['beam.dat', undefined, {transient: true}]]);
+    running.resolve('cached');
+    assert.equal(await two, 'cached');
+});
+
+test('cancelled Build previews settle queued rows and the replacement starts before old downloads finish', async () => {
+    const preview = paneMethod('cataloguePreview (part)', '\n    /**');
+    const cancel = paneMethod('cancelCataloguePreviews ()', '\n    /**');
+    const gateThumb = gate();
+    const pane = {catalogFiles: {files: new Map()}, thumbs: {restore: () => gateThumb.promise}};
+    const old = Array.from({length: 5}, (_, i) => preview.call(pane, `old-${i}.dat`));
+    cancel.call(pane);
+    pane.thumbs = {restore: async () => 'new'};
+    assert.equal(await old[4], null);
+    assert.equal(await preview.call(pane, 'new.dat'), 'new');
+    gateThumb.resolve('old');
+    assert.deepEqual(await Promise.all(old), [null, null, null, null, null]);
+});
+
+test('a rejected thumbnail cache restore falls back to the draw queue without forcing a failed-paint update', async () => {
+    const request = paneMethod('requestThumb (part)', '\n    /**');
+    const draw = paneMethod('drawThumbs ()', '\n    /**');
+    let updates = 0;
+    const pane = {thumbQueue: new Set(), thumbRestores: new Set(), state: {thumbTick: 0},
+        thumbs: {has: () => false, restore: () => Promise.reject(new Error('cache disabled')), render: () => null},
+        setState() { updates++; }};
+    request.call(pane, 'beam.dat');
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual([...pane.thumbQueue], ['beam.dat']);
+    assert.equal(pane.thumbRestores.size, 0);
+    draw.call(pane);
+    assert.equal(updates, 0);
+    pane.thumbs.render = () => 'drawn';
+    pane.thumbQueue.add('beam.dat');
+    draw.call(pane);
+    assert.equal(updates, 1);
+});

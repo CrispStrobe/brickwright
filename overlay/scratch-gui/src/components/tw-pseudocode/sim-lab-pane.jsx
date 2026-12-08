@@ -158,6 +158,7 @@ const TEXT = {
         catalogueOpen: 'Add a part from the LDraw catalogue', catalogueTitle: 'LDraw catalogue', catalogueBack: 'Back to the parts',
         catalogueHint: 'Number or name, e.g. 3001, slope 45', catalogueLoading: 'Loading the catalogue…',
         catalogueUnavailable: 'The LDraw catalogue could not be loaded ({error}). It needs a network connection.',
+        catalogueRetry: 'Retry catalogue',
         catalogueAbout: 'Search all {total} LDraw parts. Added parts stay on this device.',
         catalogueCount: '{shown} of {total} parts', catalogueAdd: 'Add', catalogueAdding: 'Adding…', catalogueHave: 'Added',
         catalogueAdded: '{name} added. Click in the view to place it.',
@@ -284,6 +285,7 @@ const TEXT = {
         catalogueOpen: 'Ein Teil aus dem LDraw-Katalog hinzufügen', catalogueTitle: 'LDraw-Katalog', catalogueBack: 'Zurück zu den Teilen',
         catalogueHint: 'Nummer oder Name, z. B. 3001, slope 45', catalogueLoading: 'Katalog wird geladen…',
         catalogueUnavailable: 'Der LDraw-Katalog konnte nicht geladen werden ({error}). Er braucht eine Netzwerkverbindung.',
+        catalogueRetry: 'Katalog erneut laden',
         catalogueAbout: 'Durchsuche alle {total} LDraw-Teile. Hinzugefügte Teile bleiben auf diesem Gerät.',
         catalogueCount: '{shown} von {total} Teilen', catalogueAdd: 'Hinzufügen', catalogueAdding: 'Wird hinzugefügt…', catalogueHave: 'Vorhanden',
         catalogueAdded: '{name} hinzugefügt. Klicke in die Ansicht, um es zu platzieren.',
@@ -1035,6 +1037,7 @@ class SimLabPane extends React.Component {
         // The pictures stay drawn (part-thumbnails.js keeps them); only the renderer goes.
         if (this.thumbs) { try { this.thumbs.dispose(); } catch { /* a lost context may already be gone */ } }
         this.thumbs = null;
+        this.cancelCataloguePreviews();
         this.thumbQueue.clear();
         this.thumbRestores = new Set();
     }
@@ -1109,9 +1112,13 @@ class SimLabPane extends React.Component {
             this.palette = {...palette, byCode: new Map([...palette.common, ...palette.more].map(c => [c.code, c]))};
             this.editView.setPlaceColor(this.state.placeColor ?? DEFAULT_COLOR);
             this.editView.setHidden(this.storedHidden());
-            // Palette pictures: null without WebGL (the palette then shows names only).
+            // Only stock parts can reuse pictures across library versions. Read the stored IDs
+            // once, outside the per-tile visibility and image lookups.
+            this.catalogueThumbParts = new Set((this.lib.catalogueParts?.() || []).map(entry => entry.part));
+            const stockColors = read('ldconfig.ldr') === this.catalogFiles.read('ldconfig.ldr');
             this.thumbs = createPartThumbnails({
-                read: this.catalogFiles.read, colors, color: DEFAULT_COLOR, persistent: true
+                read: this.catalogFiles.read, colors, color: DEFAULT_COLOR,
+                persistent: part => stockColors && !this.catalogueThumbParts.has(part)
             });
             this.editView.setOverlay({ports: this.state.showPorts, motion: this.state.showMotion});
             this.unsubscribeInsight = this.editor.subscribe(() => {
@@ -3168,10 +3175,11 @@ class SimLabPane extends React.Component {
      * the editor's (the view and the palette pictures read from that one map), and armed for placing.
      */
     async addCatalogPart (part) {
-        const {editor, editView} = this;
+        const {editor, editView, catalogFiles} = this;
         const request = this.catalogPartRequest = {};
-        // the files join the editor's map before the part joins the catalogue (sim-lab.js addCatalogPart)
-        const added = await this.lib.addCatalogPart(part, {into: this.catalogFiles ? this.catalogFiles.files : null});
+        // The files join the editor's map before the part joins the catalogue.
+        const added = await this.lib.addCatalogPart(part, {into: catalogFiles?.files || null});
+        if (!this.disposed && this.catalogFiles === catalogFiles) this.catalogueThumbParts?.add(part);
         if (this.disposed || this.editor !== editor || this.editView !== editView ||
             this.state.mode !== 'build' || this.catalogPartRequest !== request) return added;
         this.requestThumb(part); // its picture, now that its files are here (a draw before them kept none)
@@ -3187,33 +3195,49 @@ class SimLabPane extends React.Component {
      */
     cataloguePreview (part) {
         const {thumbs, catalogFiles} = this;
-        if (!thumbs || !catalogFiles) return Promise.resolve(null);
-        const current = () => !this.disposed && this.thumbs === thumbs && this.catalogFiles === catalogFiles;
+        if (this.disposed || !thumbs || !catalogFiles) return Promise.resolve(null);
+        const queue = this.previewQueue || (this.previewQueue = {active: 0, waiting: [], requests: new Map()});
+        const key = part.toLowerCase();
+        if (queue.requests.has(key)) return queue.requests.get(key);
+        const current = () => !this.disposed && this.previewQueue === queue && this.thumbs === thumbs && this.catalogFiles === catalogFiles;
+        const options = {transient: true};
         const run = async () => {
             if (!current()) return null;
-            const cached = await thumbs.restore(part);
+            const cached = await thumbs.restore(part, undefined, options);
             if (!current()) return null;
             if (cached) return cached;
             await this.lib.ldrawCatalogue();
             if (!current()) return null;
             const closure = await this.lib.fetchLDrawClosure([part]);
-            if (!current() || !closure.files.has(`parts/${part.toLowerCase()}`)) return null;
+            if (!current() || !closure.files.has(`parts/${key}`)) return null;
             for (const [path, text] of closure.files) catalogFiles.files.set(path, text);
-            return thumbs.render(part) || null;
+            return thumbs.render(part, undefined, options);
         };
-        const queue = this.previewQueue || (this.previewQueue = {active: 0, waiting: []});
-        return new Promise((resolve, reject) => {
-            const start = () => {
-                queue.active++;
-                run().then(resolve, reject).finally(() => {
-                    queue.active--;
-                    const next = queue.waiting.shift();
-                    if (next) next();
-                });
+        const result = new Promise((resolve, reject) => {
+            const job = {
+                cancel: () => resolve(null),
+                start: () => {
+                    queue.active++;
+                    run().then(resolve, reject).finally(() => {
+                        queue.active--;
+                        queue.waiting.shift()?.start();
+                    });
+                }
             };
-            if (queue.active < 4) start();
-            else queue.waiting.push(start);
+            if (queue.active < 4) job.start();
+            else queue.waiting.push(job);
         });
+        queue.requests.set(key, result);
+        const done = () => queue.requests.delete(key);
+        result.then(done, done);
+        return result;
+    }
+
+    /** Settle queued work immediately so a new Build palette has its own available slots. */
+    cancelCataloguePreviews () {
+        const queue = this.previewQueue;
+        this.previewQueue = null;
+        for (const job of queue?.waiting.splice(0) || []) job.cancel();
     }
 
     /** Removes a part added from the catalogue, unless the model in Build uses it. */
@@ -3232,7 +3256,7 @@ class SimLabPane extends React.Component {
         const pending = this.thumbRestores;
         if (!thumbs || thumbs.has(part) || pending.has(part) || this.thumbQueue.has(part)) return;
         pending.add(part);
-        void thumbs.restore(part).then(image => {
+        void Promise.resolve().then(() => thumbs.restore(part)).catch(() => null).then(image => {
             if (this.disposed || this.thumbs !== thumbs) return;
             if (image) this.setState(s => ({thumbTick: s.thumbTick + 1}));
             else this.thumbQueue.add(part);
@@ -3243,12 +3267,13 @@ class SimLabPane extends React.Component {
     drawThumbs () {
         if (!this.thumbs || !this.thumbQueue.size) return;
         const start = performance.now();
+        let painted = false;
         for (const part of this.thumbQueue) {
             this.thumbQueue.delete(part);
-            this.thumbs.render(part);
+            if (this.thumbs.render(part)) painted = true;
             if (performance.now() - start > 6) break;
         }
-        this.setState(s => ({thumbTick: s.thumbTick + 1}));
+        if (painted) this.setState(s => ({thumbTick: s.thumbTick + 1}));
     }
 
     /** A click on a palette tile arms (or disarms) the placing tool, unless the press was dragged out. */
