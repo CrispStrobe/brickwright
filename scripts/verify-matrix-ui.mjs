@@ -7,7 +7,7 @@ import {extname, join, normalize, resolve, dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
 import {openCodeActions} from './lib-code-actions.mjs';
-import {ACK_BASIC_PROFILE, codeProfileMatrixMachines, codeProfileLanguages}
+import {ACK_BASIC_PROFILE, CRISPBASIC_CIRCUIT_PROFILE, codeProfileMatrixMachines, codeProfileLanguages}
     from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {MICROBIT_BASIC_SOURCE_PROFILE, MICROBIT_BASIC_RUN_ACTION, MICROBIT_BASIC_FIRMWARE_ACTION}
     from '../overlay/scratch-gui/src/lib/bw-debug/microbit-basic-firmware.js';
@@ -116,11 +116,12 @@ try {
     await machineFilter.selectOption('microbit');
     await languageFilter.selectOption('basic');
     const basic = panel.getByTestId('bw-matrix-cell-basic-microbit');
-    check('micro:bit BASIC renders source export, simulator Run, and HEX build',
-        JSON.stringify(await basic.locator('[data-profile-id]').evaluateAll(profiles => profiles.map(profile =>
-            [profile.dataset.profileId, profile.dataset.profileKind]))) ===
-            JSON.stringify([[MICROBIT_BASIC_SOURCE_PROFILE, 'export'], [MICROBIT_BASIC_RUN_ACTION, 'simulator'],
-                [MICROBIT_BASIC_FIRMWARE_ACTION, 'build']]));
+    const boardBasic = await basic.locator('[data-profile-id]').evaluateAll(profiles => profiles.map(profile =>
+        [profile.dataset.profileId, profile.dataset.profileKind]));
+    check('micro:bit BASIC renders source export, circuit simulation, firmware Run, and HEX build',
+        JSON.stringify(boardBasic) === JSON.stringify([[MICROBIT_BASIC_SOURCE_PROFILE, 'export'],
+            [CRISPBASIC_CIRCUIT_PROFILE, 'simulator'], [MICROBIT_BASIC_RUN_ACTION, 'simulator'],
+            [MICROBIT_BASIC_FIRMWARE_ACTION, 'build']]), JSON.stringify(boardBasic));
     await languageFilter.selectOption('python');
     const python = panel.getByTestId('bw-matrix-cell-python-microbit');
     check('micro:bit Python is a simulator route',
