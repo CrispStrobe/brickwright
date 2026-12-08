@@ -725,9 +725,18 @@ class CircuitTab extends React.Component {
         });
     }
 
-    _findHistoryButton = symbol => this._boxRef.current && Array.from(
-        this._boxRef.current.querySelectorAll('button')
-    ).find(button => button.textContent.trim() === symbol)
+    // The Designer's undo/redo pair is the [data-circuit-history] group, undo
+    // first. Since bw-circuit-ui#170 the buttons are icons, so matching their
+    // text found nothing: the menu bar's Undo and the History list looked
+    // enabled (the model has steps) and did nothing. The ↶/↷ text match stays
+    // for designers older than the group.
+    _findHistoryButton = symbol => {
+        const box = this._boxRef.current;
+        if (!box) return null;
+        const pair = box.querySelectorAll('[data-circuit-history] button');
+        if (pair.length === 2) return pair[symbol === '↶' ? 0 : 1];
+        return Array.from(box.querySelectorAll('button')).find(button => button.textContent.trim() === symbol) || null;
+    }
 
     _findUndoButton = () => this._findHistoryButton('↶')
 
