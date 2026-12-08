@@ -2162,8 +2162,14 @@ class SimLabPane extends React.Component {
             }
         }
         if (this.challengeRun && this.state.status === 'running') this.judgeChallenge();
-        const replayed = this.state.replayAt !== null && this.replay ? this.replay.frames[this.state.replayAt] : null;
-        if (this.view) this.view.render(replayed ? replayed.snapshot : this.session.viewSnapshot());
+        this.renderScene();
+    }
+
+    renderScene ({force = false, sampleInk = true} = {}) {
+        if (!this.view || !this.session) return;
+        const replaying = this.state.replayAt !== null;
+        const frame = replaying ? this.replay?.frames[this.state.replayAt] : null;
+        this.view.render(frame?.snapshot ?? this.session.viewSnapshot(), {force, sampleInk: sampleInk && !replaying});
     }
 
     // ---- Simulate: slow motion, replay, readings, sensor rays --------------------------------
@@ -2271,7 +2277,7 @@ class SimLabPane extends React.Component {
         }
         this.measurementSampleTime = null;
         this.setState(s => ({measurementTick: s.measurementTick + 1}));
-        if (this.view && this.session) this.view.render(this.session.snapshot(), {force: true});
+        this.renderScene({force: true, sampleInk: false});
     }
 
     /** The Readings panel's rows. */
@@ -2318,9 +2324,9 @@ class SimLabPane extends React.Component {
     /** Paused with a recorded run: a slider back through its last seconds (the run goes on from now). */
     renderReplay () {
         const n = this.state.replayFrames;
-        if (this.state.mode !== 'simulate' || this.state.status === 'running' || !this.replay || n < 2) return null;
-        const frames = this.replay.frames;
-        const at = this.state.replayAt === null ? frames.length - 1 : this.state.replayAt;
+        const frames = this.replay?.frames;
+        if (this.state.mode !== 'simulate' || this.state.status === 'running' || n < 2 || !frames || frames.length < 2) return null;
+        const at = frames[this.state.replayAt] ? this.state.replayAt : frames.length - 1;
         const back = (frames[frames.length - 1].t - frames[at].t) / 1000;
         const T = this.text;
         return (
@@ -2788,7 +2794,7 @@ class SimLabPane extends React.Component {
             touching[o.id] = parts.some(p => api.touching(p.id, o.id));
         }
         // What the pens have drawn (view/pen-layer.js), for "Draw a square".
-        const drawing = this.view && this.view.penStrokes ? this.view.penStrokes() : [];
+        const drawing = this.view?.floorPenStrokes() ?? [];
         return {tS, points, touching, drawing};
     }
 

@@ -109,8 +109,8 @@ export const createSimView3D = ({container, renderer, model, mechanism, read, ca
     const simBelts = createSimBelts({model, mechanism, catalog, built});
     // Pens draw on the floor (model parts marked `pen`; view/pen-layer.js).
     const pens = createPenLayer({model, mechanism, built, colors: ldColors});
-    const drawingPreview = pens && model.parts.some(p => p.pen) ?
-        createDrawingPreview({container, pens, label: drawingLabel}) : null;
+    const drawingPreview = pens?.floor ?
+        createDrawingPreview({container, pens: pens.floor, label: drawingLabel}) : null;
     // Ropes from their bodies' points (view/rope-layer.js).
     const simRopes = createSimRopes({mechanism, built});
     // Pneumatic hoses between their parts' nozzles, following the bodies (view/hose-layer.js).
@@ -384,21 +384,27 @@ export const createSimView3D = ({container, renderer, model, mechanism, read, ca
     /**
      * Draw the scene at this snapshot.
      * @param {object} [snapshot] the physics snapshot
-     * @param {{force?: boolean}} [options] force: draw even when nothing changed (frame timing)
+     * @param {{force?: boolean, sampleInk?: boolean}} [options] force a draw or disable ink sampling for display-only poses
      */
     const gpuFrames = createGpuFrameQueue(renderer.getContext());
-    const render = (snapshot, {force = false} = {}) => {
-        if (resize({defer: !force}) === null) return;
+    const render = (snapshot, {force = false, sampleInk = true} = {}) => {
+        if (resize({defer: !force}) === null) {
+            drawingPreview?.update();
+            return;
+        }
         const size = renderer.getSize(renderSize);
         if (!force && !dirty && !changed(snapshot)) {
             measurementOverlay.update(measurementRows ? measurementRows() : [], camera, size.x, size.y);
             return;
         }
-        if (!force && gpuFrames.busy()) return;
+        if (!force && gpuFrames.busy()) {
+            drawingPreview?.update();
+            return;
+        }
         if (snapshot) applySnapshot(built, snapshot);
         if (snapshot && chainMotion) chainMotion.update();
         if (snapshot && simBelts) simBelts.update();
-        if (snapshot && pens) pens.update();
+        if (snapshot && pens) pens.update({sampleInk});
         if (drawingPreview) drawingPreview.update();
         if (snapshot && simRopes) simRopes.update();
         if (snapshot && simHoses) simHoses.update();
@@ -466,11 +472,12 @@ export const createSimView3D = ({container, renderer, model, mechanism, read, ca
     };
     /** The mouse preset (camera-nav.js MOUSE_PRESETS): which button orbits, which pans. */
     const setMousePreset = preset => { configureOrbitControls(controls, MOUSE, preset); };
-    /** What the pens have drawn: strokes of [x, z] floor points (world metres). */
+    /** Strokes in the drawing surface's coordinate frame, in metres. */
     const penStrokes = () => (pens ? pens.strokes() : []);
-    /** The pens' tips' heights above the floor (m), [] without a pen. */
+    const floorPenStrokes = () => pens?.floor?.strokes() ?? [];
+    /** The pens' tips' heights above their drawing surface (m), [] without a pen. */
     const penHeights = () => (pens ? pens.heights() : []);
-    return {canvas, render, sampleDrawing, resize, resetCamera: recentre, dispose, setPorts, setMotion, setOverlay, setSensors, highlight, setMousePreset, penStrokes, penHeights,
+    return {canvas, render, sampleDrawing, resize, resetCamera: recentre, dispose, setPorts, setMotion, setOverlay, setSensors, highlight, setMousePreset, penStrokes, floorPenStrokes, penHeights,
         /** How many pneumatic hoses are drawn (view/hose-layer.js), for the browser gate. */
         hoseCount: () => (simHoses ? simHoses.count : 0),
         /** The sensor rays as last drawn, {from, to} in world space (metres), for the browser gate. */

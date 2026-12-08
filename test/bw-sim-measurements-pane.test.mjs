@@ -8,9 +8,10 @@ const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-ps
 const start = source.indexOf('    frame (now) {');
 const end = source.indexOf('    // ---- Simulate:', start);
 assert.ok(start >= 0 && end > start);
-const frame = new Function('MAX_FRAME_MS', 'requestAnimationFrame', `return (${source.slice(start, end).trim().replace(/^frame\s*/, 'function ')});`)(100, () => 1);
+const FramePane = new Function('MAX_FRAME_MS', 'requestAnimationFrame', `return class {${source.slice(start, end)}};`)(100, () => 1);
+const {frame, renderScene} = FramePane.prototype;
 const paneAt = (status, time) => {
-    const pane = {last: null, clock: null, editView: null, view: null, challengeRun: null,
+    const pane = {last: null, clock: null, editView: null, view: null, challengeRun: null, renderScene,
         session: {time, failed: null, tick () {throw new Error('observation advanced physics');}},
         measurementSampleTime: 0, measurementRowsTime: 0, measurements: [], measurementRows: [{value: 'old'}], reads: 0,
         state: {status, simMs: 0, readings: false, measurementsOpen: true, replayAt: null, measurementTick: 0},
