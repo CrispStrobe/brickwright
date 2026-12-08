@@ -3,19 +3,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {balancedFrom} from './helpers/js-scope.mjs';
 
 // Authored teardown and load promises exercise the shipped methods, not a guest.
 const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/spike-arena-pane.jsx', import.meta.url), 'utf8');
-const extract = name => {
-    const begin = source.indexOf(`    async ${name} (`);
-    assert.ok(begin >= 0);
-    let end = source.indexOf('\n    async ', begin + 1);
-    // openUnit is followed by a synchronous lifecycle method.
-    if (name === 'openUnit') end = source.indexOf('\n    componentWillUnmount ', begin + 1);
-    assert.ok(end > begin);
-    return source.slice(begin, end).trim();
-};
-const methods = ['stopProgram', 'openUnit', 'select', 'setSandbox', 'manualDrive'].map(extract).join(',\n');
+const signatures = [
+    'async stopProgram ({restart = false, clearMessage = false} = {})',
+    'async openUnit (unitId, wanted)', 'async select (index)', 'async setSandbox (world)',
+    'async manualDrive (direction)', 'cancelReferenceSolution ()', 'cancelUnitLoad ()',
+    'installChallenge (world, intent, selection)', 'onSelectEvent (event)'
+];
+const methods = signatures.map(signature => {
+    const declaration = `    ${signature}`;
+    const start = source.indexOf(declaration);
+    assert.ok(start >= 0, signature);
+    return `${signature} ${balancedFrom(source, start + declaration.length, '{', '}', signature)}`;
+}).join(',\n');
 const fixture = loader => {
     let release;
     const teardown = new Promise(resolve => { release = resolve; });
@@ -36,6 +39,8 @@ const fixture = loader => {
         props: {onReady () { events.push('ready'); }}, draw () { events.push('draw'); },
         t: (key, values) => `${key}:${values?.error}`, queueCallbacks: false,
         setState (patch, done) {
+            patch = typeof patch === 'function' ? patch(this.state) : patch;
+            if (!patch) return;
             Object.assign(this.state, patch); events.push(['state', patch]);
             if (done) { if (this.queueCallbacks) callbacks.push(done); else done(); }
         }
@@ -81,7 +86,7 @@ for (const action of ['select', 'setSandbox', 'openUnit', 'manualDrive']) {
     }
 }
 
-for (const action of ['select', 'setSandbox']) {
+for (const action of ['select', 'setSandbox', 'openUnit']) {
     test(`${action} deferred render callback cannot report readiness after replacement`, async () => {
         const f = fixture(); f.pane.firmwareSession = null; f.pane.queueCallbacks = true;
         await invoke(f.pane, action);
@@ -135,5 +140,55 @@ for (const boundary of ['simulation', 'first-motor']) {
         await f.pane.manualDrive('forward'); assert.ok(stopped); await stopped;
         assert.equal(f.events.filter(event => Array.isArray(event) && event[0] === 'drive').length, boundary === 'simulation' ? 0 : 1);
         assert.notEqual(f.pane.state.status, 'running');
+    });
+}
+
+
+test('a unit publishes ready with its requested challenge already installed and stops only once', async () => {
+    const f = fixture(async id => ({unit: {id}, folder: id, challenges: [{id: 'first'}, {id: 'requested'}]}));
+    f.pane.firmwareSession = null;
+    const stop = f.pane.stopProgram;
+    let stops = 0;
+    f.pane.stopProgram = function () { stops++; return stop.call(this); };
+    const setState = f.pane.setState;
+    f.pane.setState = function (patch, done) {
+        setState.call(this, patch, done);
+        if (this.state.status === 'ready') assert.equal(this.bridge.world.id, 'requested');
+    };
+    await f.pane.openUnit('unit-a', 'requested');
+    assert.equal(stops, 1);
+    assert.equal(f.pane.state.index, 1);
+    assert.equal(f.pane.state.sandbox, null);
+});
+
+test('a challenge event during the initial download selects its lesson once the unit arrives', async () => {
+    const fetch = Promise.withResolvers();
+    const f = fixture(() => fetch.promise);
+    f.pane.firmwareSession = null;
+    const pending = f.pane.openUnit('unit-a');
+    f.pane.onSelectEvent({detail: {id: 'late-choice'}});
+    fetch.resolve({unit: {id: 'unit-a'}, folder: 'unit-a', challenges: [{id: 'first'}, {id: 'late-choice'}]});
+    await pending;
+    assert.equal(f.pane.bridge.world.id, 'late-choice');
+});
+
+for (const action of ['openUnit', 'select', 'setSandbox']) {
+    test(`${action} aborts a previous unit download`, async () => {
+        const first = Promise.withResolvers();
+        let signal;
+        const f = fixture((id, options) => {
+            if (id !== 'unit-a') return {unit: {id}, folder: id, challenges: [{id: 'newer'}]};
+            ({signal} = options);
+            return first.promise;
+        });
+        f.pane.firmwareSession = null;
+        const pending = f.pane.openUnit('unit-a');
+        await Promise.resolve();
+        assert.equal(signal.aborted, false);
+        await invoke(f.pane, action, true);
+        assert.equal(signal.aborted, true);
+        first.reject(new Error('old fetch error'));
+        await pending;
+        assert.equal(f.pane.state.status, 'ready');
     });
 }

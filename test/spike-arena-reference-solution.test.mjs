@@ -2,12 +2,13 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
-import {loadSolution} from '../overlay/scratch-gui/src/lib/spike-arena/arena-units.js';
+import {loadSolution, loadUnit} from '../overlay/scratch-gui/src/lib/spike-arena/arena-units.js';
 import {scopeAfter} from './helpers/js-scope.mjs';
 
 const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/spike-arena-pane.jsx', import.meta.url), 'utf8');
 const methods = ['cancelReferenceSolution ()', 'async loadReferenceSolution ()', 'async selectExecution (execution)',
-    'componentDidUpdate (prevProps, prevState)', 'async select (index)', 'onProjectLoaded = async () =>']
+    'componentDidUpdate (prevProps, prevState)', 'async select (index)', 'onProjectLoaded = async () =>',
+    'cancelUnitLoad ()', 'installChallenge (world, intent, selection)']
     .map(signature => `${signature} ${scopeAfter(source, `    ${signature}`)}`).join('\n');
 
 function fixture () {
@@ -146,4 +147,26 @@ test('a failed execution teardown reports its error and keeps the selected backe
     await pending;
     assert.equal(pane.state.execution, 'native');
     assert.equal(pane.state.message, 'executionSwitchFailed: Firmware shutdown failed');
+});
+
+
+test('an aborted unit manifest does not fan out into challenge downloads', async () => {
+    const controller = new AbortController();
+    const urls = [];
+    const result = loadUnit('test-unit', {signal: controller.signal, fetchImpl: async (url, options) => {
+        urls.push(url);
+        assert.equal(options.signal, controller.signal);
+        return {ok: true, json: async () => {
+            controller.abort();
+            return {id: 'test-unit', challenges: ['one', 'two']};
+        }};
+    }});
+    await assert.rejects(result, {name: 'AbortError'});
+    assert.deepEqual(urls, ['static/spike-arena/test-unit/unit.json']);
+});
+
+test('a unit with no challenges is refused before it reaches the pane', async () => {
+    await assert.rejects(loadUnit('empty', {fetchImpl: async () => ({
+        ok: true, json: async () => ({id: 'empty', challenges: []})
+    })}), /empty challenge list/);
 });
