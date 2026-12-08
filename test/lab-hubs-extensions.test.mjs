@@ -251,7 +251,7 @@ if (!existsSync(missing)) {
         const r = await runLabHubProgram('WHEN flag clicked:\n  pup set motor A power to 10 %\n', {
             modelText: modelText('technic-hub-bench.ldr'), timeLimitMs: 800});
         try {
-            const name = String(await r.extension.getHubType());
+            const name = r.hubType;
             // The Technic Hub's System Type 0x80 (community id; LEGO's document lists 0x00–0x42) is the "Control+ Hub".
             assert.equal(name, 'Control+ Hub');
         } finally {
