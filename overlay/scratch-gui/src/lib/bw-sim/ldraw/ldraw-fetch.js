@@ -11,8 +11,8 @@
 // A part beyond the vendored subset (one added from the LDraw catalogue,
 // part-meta/catalog-parts.js) resolves through the fallback (setLDrawFallback):
 // the whole library, read file by file from the ldraw-stl mirror (ldraw-catalog.js).
-// The vendored file list (ldraw-lock.json) then says which files are here, so a
-// files are resolved directly, including primitives, without speculative 404s.
+// The vendored file list (ldraw-lock.json) tells us which files are here,
+// including primitives, without speculative 404s.
 
 import {visualAssembly} from './visual-assemblies.js';
 import {OWNED_PART_FILES} from './owned-parts.js';
@@ -32,22 +32,18 @@ export const setLDrawFallback = fallback => {
 
 /** The vendored files (ldraw-lock.json's list), lower case, for a fallback's `local`. */
 export const vendoredFiles = async ({fetchImpl = globalThis.fetch, base = LDRAW_BASE} = {}) => {
-    const response = await fetchImpl(`${base}ldraw-lock.json`);
-    if (!response.ok) return null;
-    return new Set(Object.keys(JSON.parse(await response.text()).files).map(f => f.toLowerCase()));
+    const text = await fetchText(fetchImpl, `${base}ldraw-lock.json`);
+    if (text === null) return null;
+    try {
+        const {files} = JSON.parse(text);
+        if (!files || typeof files !== 'object' || Array.isArray(files)) throw new Error('Invalid LDraw lock file');
+        return new Set(Object.keys(files).map(refKey));
+    } catch (error) {
+        fetched.get(fetchImpl).delete(`${base}ldraw-lock.json`);
+        throw error;
+    }
 };
 
-/**
- * @param {string[]} parts part file names, e.g. ['45601.dat', '54696p01.dat']
- * @param {object} [options]
- * @param {typeof fetch} [options.fetchImpl]
- * @param {string} [options.base]
- * @param {boolean} [options.withConfig] also load LDConfig.ldr (the colour table), readable as 'LDConfig.ldr'
- * @param {object|null} [options.fallback] the LDraw catalogue for files not vendored (setLDrawFallback's)
- * @returns {Promise<{read: (path: string) => string|undefined, files: Map<string, string>, missing: string[], fromCatalogue: string[]}>}
- *          read() takes library-relative paths ('parts/3001.dat', 'p/4-4cyli.dat');
- *          missing lists references found in no search directory; fromCatalogue the paths the fallback supplied
- */
 /**
  * A vendored file's text (null when it is not there), fetched once per fetch function: a big model's parts share their
  * primitives (the stud, the pin hole's rings), and each part's closure asked for them again (the 4x4 Off-Roader:
@@ -58,100 +54,127 @@ const fetchText = (fetchImpl, url) => {
     if (!fetched.has(fetchImpl)) fetched.set(fetchImpl, new Map());
     const cache = fetched.get(fetchImpl);
     if (!cache.has(url)) {
-        const p = Promise.resolve(fetchImpl(url)).then(r => (r.ok ? r.text() : null));
-        p.catch(() => cache.delete(url));
-        cache.set(url, p);
+        const request = Promise.resolve().then(() => fetchImpl(url)).then(response => {
+            if (response.ok) return response.text();
+            if (response.status !== undefined && response.status !== 404 && response.status !== 410) {
+                throw new Error(`LDraw ${url}: HTTP ${response.status}`);
+            }
+            return null;
+        });
+        cache.set(url, request);
+        request.then(text => { if (text === null) cache.delete(url); }, () => cache.delete(url));
     }
     return cache.get(url);
 };
 
-export const fetchLDrawClosure = async (parts, {fetchImpl = globalThis.fetch, base = LDRAW_BASE, withConfig = false,
-    fallback = defaultFallback} = {}) => {
+const searchPaths = key => /^(?:parts|p)\//.test(key) ? [key] : SEARCH_DIRS.filter(Boolean).map(dir => dir + key);
+
+const loadClosure = async (parts, {fetchImpl = globalThis.fetch, base = LDRAW_BASE, withConfig = false,
+    fallback = defaultFallback, local = fallback?.local} = {}, own = new Map()) => {
     const files = new Map();
     const missing = [];
     const tried = new Set();
-    const fromCatalogue = [];
-    const local = await (fallback?.local || vendoredFiles({fetchImpl, base})).catch(() => null);
+    const fromCatalogue = new Set();
+    const knownLocal = await Promise.resolve(local ?? vendoredFiles({fetchImpl, base})).catch(() => null);
+    const ownOf = path => own.get(path) ?? own.get(path.replace(/^(?:parts\/|p\/)/, ''));
+    const read = path => {
+        const key = refKey(path);
+        return ownOf(key) ?? files.get(key);
+    };
     let library;
     const catalogue = () => {
-        if (library === undefined) library = fallback ? fallback.library.catch(() => null) : Promise.resolve(null);
+        if (library === undefined) library = Promise.resolve().then(() => fallback?.library).catch(() => null);
         return library;
     };
-    // One reference resolves to the first search directory that has it.
-    const resolveOne = async ref => {
-        const key = refKey(ref);
-        if (base === LDRAW_BASE && OWNED_PART_FILES.includes(key)) {
-            const path = 'parts/' + key;
-            if (!files.has(path)) {
-                const response = await fetchImpl('static/sim-lab/parts/' + key);
-                if (!response.ok) {missing.push(ref);return null;}
-                files.set(path, await response.text());
-            }
+    // Embedded MPD files take precedence, including when reached through a library part.
+    const resolveOne = async key => {
+        const candidates = searchPaths(key);
+        const embedded = candidates.find(path => ownOf(path) !== undefined);
+        if (embedded) return embedded;
+
+        const localName = key.replace(/^parts\//, '');
+        if (base === LDRAW_BASE && OWNED_PART_FILES.includes(localName)) {
+            const path = 'parts/' + localName;
+            if (files.has(path)) return path;
+            const text = await fetchText(fetchImpl, 'static/sim-lab/parts/' + localName);
+            if (text === null) return null;
+            files.set(path, text);
             return path;
         }
-        for (const dir of SEARCH_DIRS) {
-            const path = dir + key;
+        let localError;
+        for (const path of candidates) {
             if (files.has(path)) return path;
-            if (!dir) continue;
-            if (local && !local.has(path)) continue; // not vendored: no request that can only 404
-            const text = await fetchText(fetchImpl, `${base}${path}`);
-            if (text !== null) {
-                files.set(path, text);
-                return path;
+            if (knownLocal && !knownLocal.has(path)) continue;
+            try {
+                const text = await fetchText(fetchImpl, `${base}${path}`);
+                if (text !== null) {
+                    files.set(path, text);
+                    return path;
+                }
+            } catch (error) {
+                localError ??= error;
             }
         }
         const lib = fallback ? await catalogue() : null;
-        for (const dir of lib ? SEARCH_DIRS : []) {
-            const path = dir + key;
-            if (!dir || !lib.has(path)) continue;
+        for (const path of lib ? candidates : []) {
+            if (!lib.has(path)) continue;
             files.set(path, await lib.read(path));
-            fromCatalogue.push(path);
+            fromCatalogue.add(path);
             return path;
         }
-        missing.push(ref);
+        if (localError) throw localError;
         return null;
     };
-    let wave = [...new Set(parts.flatMap(name => [refKey(name), refKey(visualAssembly(name))]))];
+    let wave = [...new Set(parts.flatMap(name => {
+        const key = refKey(name);
+        if (searchPaths(key).some(path => ownOf(path) !== undefined)) return [key];
+        const prefix = key.startsWith('parts/') ? 'parts/' : '';
+        return [key, prefix + visualAssembly(key.slice(prefix.length))];
+    }))];
     while (wave.length) {
-        const found = await Promise.all(wave.filter(k => !tried.has(k)).map(k => {
-            tried.add(k);
-            return resolveOne(k);
-        }));
+        wave.forEach(key => tried.add(key));
+        const found = await Promise.all(wave.map(resolveOne));
         const next = new Set();
-        for (const path of found) {
-            if (!path) continue;
-            for (const r of parseLDraw(files.get(path)).refs) {
-                const k = refKey(r.file);
-                if (!tried.has(k)) next.add(k);
+        for (const [index, path] of found.entries()) {
+            if (!path) {
+                missing.push(wave[index]);
+                continue;
+            }
+            for (const ref of parseLDraw(read(path)).refs) {
+                const key = refKey(ref.file);
+                if (!tried.has(key)) next.add(key);
             }
         }
         wave = [...next];
     }
     if (withConfig) {
-        const response = await fetchImpl(`${base}LDConfig.ldr`);
-        if (response.ok) files.set('ldconfig.ldr', await response.text());
-        else missing.push('LDConfig.ldr');
+        const text = await fetchText(fetchImpl, `${base}LDConfig.ldr`);
+        if (text === null) missing.push('LDConfig.ldr');
+        else files.set('ldconfig.ldr', text);
     }
-    return {read: p => files.get(p.toLowerCase()), files, missing, fromCatalogue};
+    return {read, files, missing, fromCatalogue: [...fromCatalogue]};
 };
 
 /**
- * Everything a model's pictures need: its parts', its decoration's (model.decor: a cable's segments,
- * a part not in the catalogue) and the library files its own parts use (model.files: an MPD's
- * embedded parts) — and a read() that serves those own parts first, by name, under any search dir.
- * @param {{parts: {part: string}[], decor?: {part: string}[], files?: object}} model
- * @param {object} [options] as fetchLDrawClosure's
+ * @param {string[]} parts part file names, e.g. ['45601.dat', '54696p01.dat']
+ * @param {object} [options]
+ * @param {typeof fetch} [options.fetchImpl]
+ * @param {string} [options.base]
+ * @param {boolean} [options.withConfig] also load LDConfig.ldr (the colour table), readable as 'LDConfig.ldr'
+ * @param {object|null} [options.fallback] the LDraw catalogue for files not vendored (setLDrawFallback's)
+ * @param {Promise<Set<string>|null>} [options.local] an index read from the same source as fetchImpl
+ * @returns {Promise<{read: (path: string) => string|undefined, files: Map<string, string>, missing: string[], fromCatalogue: string[]}>}
+ *          read() takes library-relative paths ('parts/3001.dat', 'p/4-4cyli.dat');
+ *          missing lists references found in no search directory; fromCatalogue the paths the fallback supplied
  */
-export const fetchModelDrawing = async (model, options = {}) => {
+export const fetchLDrawClosure = (parts, options) => loadClosure(parts, options);
+
+/**
+ * Fetch a model's visual parts and decoration, following references through its
+ * embedded MPD parts and the library. Unused MPD sections need no downloads.
+ */
+export const fetchModelDrawing = (model, options) => {
     const own = new Map(Object.entries(model.files || {}).map(([name, text]) => [refKey(name), text]));
-    const names = new Set([...model.parts.map(p => p.part), ...(model.decor || []).map(d => d.part)]);
-    for (const text of own.values()) {
-        for (const line of text.split(/\r?\n/)) {
-            const m = /^\s*1\s+(?:\S+\s+){13}(.+?)\s*$/.exec(line);
-            if (m) names.add(m[1]);
-        }
-    }
-    const closure = await fetchLDrawClosure([...names].filter(n => !own.has(refKey(n))), options);
-    const ownOf = path => own.get(refKey(path).replace(/^(?:parts\/|p\/)/, ''));
-    return {...closure, read: path => ownOf(path) ?? closure.read(path)};
+    const names = [...model.parts.map(p => p.part), ...(model.decor || []).map(d => d.part)];
+    return loadClosure(names, options, own);
 };
