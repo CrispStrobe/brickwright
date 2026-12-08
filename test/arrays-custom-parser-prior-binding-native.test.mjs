@@ -26,7 +26,12 @@ async function fixture(mode,factory='create1D'){
   for(const key of jsonKeys)Object.defineProperty(nativeJSON,key,jsonDescriptors[key]);
   delete Object.prototype.arrayParserControl;
   assert.deepEqual(Reflect.ownKeys(nativeJSON),jsonKeys,'fixture restores exact native JSON key order');
-  assert.deepEqual(Object.getOwnPropertyDescriptors(nativeJSON),jsonDescriptors,'fixture restores exact native JSON descriptors');
+  // Field by field and by reference: Node 26's deepStrictEqual rejects even two
+  // fresh descriptor maps of the untouched native JSON object.
+  const restoredDescriptors=Object.getOwnPropertyDescriptors(nativeJSON);
+  assert.deepEqual(Reflect.ownKeys(restoredDescriptors),jsonKeys,'fixture restores exact native JSON descriptor keys');
+  for(const key of jsonKeys)for(const field of ['value','get','set','writable','enumerable','configurable'])
+   assert.equal(restoredDescriptors[key][field],jsonDescriptors[key][field],'fixture restores exact native JSON descriptors: '+String(key)+'.'+field);
   assert.equal(Object.getPrototypeOf(nativeJSON),jsonPrototype);
   assert.deepEqual(Object.getOwnPropertyDescriptor(globalThis,'JSON'),globalDescriptor);
   restored=true;
