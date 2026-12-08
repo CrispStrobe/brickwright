@@ -14,6 +14,7 @@ import downloadBlob from '../../lib/download-blob';
 
 const t = makeT({en: {
     history: 'Project history', autosave: 'Autosave', autosaveLink: 'Autosave…', close: 'Close',
+    cancel: 'Cancel', confirmDelete: 'Delete this saved version?', interrupted: 'History stopped after {moved} of {total} steps.',
     now: 'Now', noSteps: 'No changes yet.', older: 'Steps from before the last reload are kept as autosave versions:', showVersions: 'Show versions', undone: 'Undone: click to redo up to here', more: '… {n} more',
     enabled: 'Save versions automatically', every: 'Every', keep: 'Keep', versions: '{n} versions',
     where: 'Where', browser: 'In this browser (always)', folder: 'Also in folder: {name}',
@@ -22,11 +23,12 @@ const t = makeT({en: {
     androidStorage: 'Autosaves stay inside this app. Download a saved version below to keep a file.',
     saveNow: 'Save version now', saving: 'Saving…', last: 'Last saved {time}', never: 'Not saved yet',
     list: 'Saved versions', empty: 'No versions yet.', restore: 'Restore', confirm: 'Replace current project?',
-    download: 'Download', remove: 'Delete', restored: 'Version restored. The project before it was saved as a version.',
+    download: 'Download', remove: 'Delete', missingVersion: 'That saved version is no longer available.', restored: 'Version restored. The project before it was saved as a version.',
     reasons_auto: 'auto', reasons_manual: 'manual', reasons_hidden: 'on leave', 'reasons_before-restore': 'before restore',
     sec: '{n} s', min: '{n} min'
 }, de: {
     history: 'Projektverlauf', autosave: 'Autospeichern', autosaveLink: 'Autospeichern…', close: 'Schließen',
+    cancel: 'Abbrechen', confirmDelete: 'Diese gespeicherte Version löschen?', interrupted: 'Der Verlauf stoppte nach {moved} von {total} Schritten.',
     now: 'Jetzt', noSteps: 'Noch keine Änderungen.', older: 'Schritte von vor dem letzten Neuladen sind als Autospeicherungen erhalten:', showVersions: 'Versionen zeigen', undone: 'Rückgängig gemacht: klicken, um bis hier wiederherzustellen',
     more: '… {n} weitere',
     enabled: 'Versionen automatisch speichern', every: 'Alle', keep: 'Behalten', versions: '{n} Versionen',
@@ -36,7 +38,7 @@ const t = makeT({en: {
     androidStorage: 'Autospeicherungen bleiben in dieser App. Lade unten eine gespeicherte Version herunter, um eine Datei zu behalten.',
     saveNow: 'Version jetzt speichern', saving: 'Speichert…', last: 'Zuletzt gespeichert {time}', never: 'Noch nicht gespeichert',
     list: 'Gespeicherte Versionen', empty: 'Noch keine Versionen.', restore: 'Wiederherstellen', confirm: 'Aktuelles Projekt ersetzen?',
-    download: 'Herunterladen', remove: 'Löschen', restored: 'Version wiederhergestellt. Der vorherige Stand wurde als Version gesichert.',
+    download: 'Herunterladen', remove: 'Löschen', missingVersion: 'Diese gespeicherte Version ist nicht mehr verfügbar.', restored: 'Version wiederhergestellt. Der vorherige Stand wurde als Version gesichert.',
     reasons_auto: 'automatisch', reasons_manual: 'manuell', reasons_hidden: 'beim Verlassen', 'reasons_before-restore': 'vor Wiederherstellen',
     sec: '{n} s', min: '{n} min'
 }});
@@ -55,12 +57,15 @@ const stepRow = (current, undone) => ({display: 'block', width: '100%', textAlig
     fontWeight: current ? 600 : 400, fontStyle: undone ? 'italic' : 'normal'});
 const linkButton = {border: 0, background: 'none', color: '#0369a1', fontSize: 12, cursor: 'pointer', padding: '2px 4px'};
 // A dropdown under the menu-bar History button (top right when it is not there).
+const historyButton = () => document.querySelector('[data-testid="bw-global-history"]');
 const anchor = () => {
-    const width = Math.min(340, window.innerWidth - 16);
-    const button = document.querySelector('[data-testid="bw-global-history"]');
-    const rect = button && button.getBoundingClientRect();
-    if (!rect || !rect.width) return {top: 56, right: 8, width};
-    return {top: rect.bottom + 4, left: Math.max(8, Math.min(rect.left, window.innerWidth - width - 8)), width};
+    const width = Math.min(340, Math.max(0, window.innerWidth - 16));
+    const rect = historyButton()?.getBoundingClientRect();
+    const below = rect?.width ? rect.bottom + 4 : 56;
+    const top = window.innerHeight - below < 160 ? 8 : below;
+    const horizontal = rect?.width ?
+        {left: Math.max(8, Math.min(rect.left, window.innerWidth - width - 8))} : {right: 8};
+    return {top, ...horizontal, width, maxHeight: Math.max(0, window.innerHeight - top - 8)};
 };
 
 const localeOf = () => {
@@ -75,17 +80,25 @@ class HistoryPanel extends React.Component {
     constructor (props) {
         super(props);
         this.state = {view: props.view, undo: null, timeline: null, autosave: null, versions: [], confirm: null,
-            message: '', busy: false};
+            message: '', busy: false, position: anchor()};
         this.root = React.createRef();
+        this.opener = document.activeElement;
+        this.running = false;
+        this.versionRequest = 0;
+        this.handleResize = () => this.setState({position: anchor()});
         // A dropdown: a press anywhere else closes it (the History button toggles it).
         this.handleOutside = event => {
             const target = event.target;
             if (this.root.current && !this.root.current.contains(target) &&
-                !(target.closest && target.closest('[data-testid="bw-global-history"]'))) this.props.onClose();
+                !(target.closest && target.closest('[data-testid="bw-global-history"]'))) this.close(false);
         };
         this.list = React.createRef();
         this.handleKey = event => {
-            if (event.key === 'Escape') this.props.onClose();
+            if (event.key !== 'Escape' || event.defaultPrevented) return;
+            event.preventDefault();
+            if (this.state.confirm && !this.running) this.cancelConfirmation();
+            else this.close();
+
         };
         // Arrow keys walk the steps, Home/End jump to the newest/oldest; Enter
         // and Space press the focused step like any button.
@@ -103,12 +116,14 @@ class HistoryPanel extends React.Component {
         this.unsubscribeUndo = subscribeUndoState(undo => this.setState({undo, timeline: timeline('workspace')}));
         document.addEventListener('pointerdown', this.handleOutside, true);
         this.unsubscribeAutosave = subscribeAutosave(autosave => {
-            const saved = this.state.autosave && this.state.autosave.lastSavedAt;
+            const savedId = this.lastSavedId;
+            this.lastSavedId = autosave.lastSavedId ?? null;
             this.setState({autosave});
-            if (autosave.lastSavedAt !== saved) this.refreshVersions();
+            if (this.lastSavedId !== savedId) this.refreshVersions();
         });
         document.addEventListener('keydown', this.handleKey);
-        this.refreshVersions();
+        window.addEventListener('resize', this.handleResize);
+        this.focusPanel();
     }
     componentDidUpdate (prevProps, prevState) {
         // Keep "Now" in view when the list first appears (long redo tails push it down).
@@ -118,24 +133,76 @@ class HistoryPanel extends React.Component {
             if (now && now.scrollIntoView) now.scrollIntoView({block: 'nearest'});
         }
         if (prevProps.view !== this.props.view || prevProps.opened !== this.props.opened) {
-            this.setState({view: this.props.view}); // eslint-disable-line react/no-did-update-set-state
+            this.setState({view: this.props.view, confirm: null, message: ''}, () => this.focusPanel());
+        } else if (prevState.view !== this.state.view) {
+            this.focusPanel();
         }
     }
     componentWillUnmount () {
+        this.versionRequest++;
         this.unsubscribeUndo();
         this.unsubscribeAutosave();
         document.removeEventListener('keydown', this.handleKey);
         document.removeEventListener('pointerdown', this.handleOutside, true);
+        window.removeEventListener('resize', this.handleResize);
     }
-    refreshVersions () {
-        listVersions().then(versions => this.setState({versions}), error => this.setState({message: error.message}));
+    close (returnFocus = true) {
+        this.props.onClose();
+        if (returnFocus) {
+            const opener = this.opener?.isConnected && this.opener.getClientRects().length &&
+                this.opener !== document.body ? this.opener : historyButton();
+            opener?.focus({preventScroll: true});
+        }
     }
-    run (work) {
+
+    focusPanel () {
+        this.root.current?.querySelector('[data-testid="bw-history-close"]')?.focus({preventScroll: true});
+    }
+
+    changeView (view) {
+        this.setState({view, confirm: null, message: ''});
+    }
+
+    confirmVersion (id, action, trigger) {
+        this.confirmTrigger = trigger;
+        this.setState({confirm: {id, action}}, () =>
+            this.root.current?.querySelector('[data-testid="bw-autosave-cancel-confirm"]')?.focus());
+    }
+
+    cancelConfirmation () {
+        const {id, action} = this.state.confirm;
+        this.setState({confirm: null}, () => {
+            const trigger = this.confirmTrigger?.isConnected ? this.confirmTrigger :
+                this.root.current?.querySelector(`[data-version-id="${id}"] [data-autosave-action="${action}"]`);
+            trigger?.focus();
+        });
+    }
+
+    async refreshVersions () {
+        const request = ++this.versionRequest;
+        try {
+            const versions = await listVersions();
+            if (request === this.versionRequest) this.setState({versions});
+        } catch (error) {
+            if (request === this.versionRequest) this.setState({message: error.message});
+        }
+    }
+
+    async run (work) {
+        if (this.running) return;
+        this.running = true;
         this.setState({busy: true, message: ''});
-        return Promise.resolve().then(work)
-            .then(message => this.setState({busy: false, message: typeof message === 'string' ? message : ''}),
-                error => this.setState({busy: false, message: String(error && error.message || error)}));
+        try {
+            const message = await work();
+            if (this.root.current) this.setState({message: typeof message === 'string' ? message : ''});
+        } catch (error) {
+            if (this.root.current) this.setState({message: String(error?.message || error)});
+        } finally {
+            this.running = false;
+            if (this.root.current) this.setState({busy: false});
+        }
     }
+
     renderHistory (L) {
         const {timeline, busy} = this.state;
         if (!timeline) return null;
@@ -144,11 +211,15 @@ class HistoryPanel extends React.Component {
         if (!past.length && !future.length) {
             return <p style={{fontSize: 12, margin: '4px 8px'}}>{t(L, 'noSteps')}
                 {this.state.versions.length ? <> {t(L, 'older')} <button type="button" style={linkButton}
-                    data-testid="bw-history-show-versions" onClick={() => this.setState({view: 'autosave', message: ''})}>
+                    data-testid="bw-history-show-versions" onClick={() => this.changeView('autosave')}>
                     {t(L, 'showVersions')}</button></> : null}</p>;
         }
         const shownFuture = future.slice(0, SHOW_STEPS);
-        const jump = steps => this.run(() => moveHistory(steps, 'workspace').then(() => ''));
+        const jump = steps => this.run(async () => {
+            const moved = await moveHistory(steps, 'workspace');
+            const total = Math.abs(steps);
+            return moved === total ? '' : t(L, 'interrupted', {moved, total});
+        });
         return <div role="listbox" aria-label={t(L, 'history')} data-testid="bw-history-list" ref={this.list}
             onKeyDown={this.handleListKey}
             style={{maxHeight: 340, overflow: 'auto', display: 'flex', flexDirection: 'column'}}>
@@ -210,31 +281,49 @@ class HistoryPanel extends React.Component {
             {autosave.lastError ? <span role="alert" style={{color: '#b91c1c'}}>{autosave.lastError}</span> : null}
             <strong>{t(L, 'list')}</strong>
             {versions.length ? <div style={{display: 'grid', gap: 4, maxHeight: 260, overflow: 'auto'}} data-testid="bw-autosave-versions">
-                {versions.map(version => <div key={version.id} style={{...row, justifyContent: 'space-between',
+                {versions.map(version => <div key={version.id} data-version-id={version.id} style={{...row, justifyContent: 'space-between',
                     borderBottom: '1px solid #e2e8f0', paddingBottom: 4}}>
                     <span>{new Date(version.at).toLocaleString()} · {version.title} · {Math.max(1, Math.round(version.size / 1024))} KB
                         {version.reason ? ` · ${t(L, `reasons_${version.reason}`)}` : ''}</span>
                     <span style={row}>
-                        {confirm === version.id ? <>
-                            <span>{t(L, 'confirm')}</span>
-                            <button type="button" style={{...button, borderColor: '#f59e0b'}} disabled={busy}
-                                data-testid="bw-autosave-confirm-restore"
-                                onClick={() => this.run(() => restoreVersion(version.id).then(() => {
-                                    this.setState({confirm: null});
-                                    this.refreshVersions();
+                        {confirm?.id === version.id ? <>
+                            <span>{t(L, confirm.action === 'restore' ? 'confirm' : 'confirmDelete')}</span>
+                            <button type="button" style={button} disabled={busy}
+                                data-testid="bw-autosave-cancel-confirm" onClick={() => this.cancelConfirmation()}>
+                                {t(L, 'cancel')}</button>
+                            {confirm.action === 'restore' ? <button type="button" style={{...button, borderColor: '#f59e0b'}}
+                                disabled={busy} data-testid="bw-autosave-confirm-restore"
+                                onClick={() => this.run(async () => {
+                                    await restoreVersion(version.id);
+                                    if (this.root.current) {
+                                        this.setState({confirm: null}, () => this.focusPanel());
+                                        await this.refreshVersions();
+                                    }
                                     return t(L, 'restored');
-                                }))}>{t(L, 'restore')}</button>
-                        </> : <button type="button" style={button} disabled={busy} data-testid="bw-autosave-restore"
-                            onClick={() => this.setState({confirm: version.id})}>{t(L, 'restore')}</button>}
-                        <button type="button" style={button} disabled={busy} onClick={() => this.run(() =>
-                            readVersion(version.id).then(record => record && downloadBlob(
-                                `${record.title} ${new Date(record.at).toISOString().slice(0, 16).replace(':', '-')}.sb3`,
-                                record.blob)).then(() => ''))}>{t(L, 'download')}</button>
-                        <button type="button" style={button} disabled={busy} aria-label={t(L, 'remove')} onClick={() => this.run(() =>
-                            deleteVersion(version.id).then(() => {
-                                this.refreshVersions();
-                                return '';
-                            }))}>✕</button>
+                                })}>{t(L, 'restore')}</button> :
+                                <button type="button" style={{...button, borderColor: '#f59e0b'}} disabled={busy}
+                                    data-testid="bw-autosave-confirm-delete"
+                                    onClick={() => this.run(async () => {
+                                        await deleteVersion(version.id);
+                                        if (this.root.current) {
+                                            this.setState({confirm: null}, () => this.focusPanel());
+                                            await this.refreshVersions();
+                                        }
+                                    })}>{t(L, 'remove')}</button>}
+                        </> : <>
+                            <button type="button" style={button} disabled={busy} data-testid="bw-autosave-restore"
+                                data-autosave-action="restore"
+                                onClick={event => this.confirmVersion(version.id, 'restore', event.currentTarget)}>
+                                {t(L, 'restore')}</button>
+                            <button type="button" style={button} disabled={busy} onClick={() => this.run(async () => {
+                                const record = await readVersion(version.id);
+                                if (!record) throw new Error(t(L, 'missingVersion'));
+                                downloadBlob(`${record.title} ${new Date(record.at).toISOString().slice(0, 16).replace(':', '-')}.sb3`, record.blob);
+                            })}>{t(L, 'download')}</button>
+                            <button type="button" style={button} disabled={busy} aria-label={t(L, 'remove')}
+                                data-autosave-action="delete"
+                                onClick={event => this.confirmVersion(version.id, 'delete', event.currentTarget)}>✕</button>
+                        </>}
                     </span>
                 </div>)}
             </div> : <span>{t(L, 'empty')}</span>}
@@ -245,19 +334,19 @@ class HistoryPanel extends React.Component {
         const {view, message, undo} = this.state;
         const autosave = view === 'autosave';
         return <div ref={this.root} data-testid="bw-history-panel" role="dialog"
-            aria-label={t(L, autosave ? 'autosave' : 'history')} style={{...anchor(), position: 'fixed',
-                zIndex: 2147482000, maxHeight: 'calc(100vh - 72px)', overflow: 'auto', background: '#fff',
+            aria-label={t(L, autosave ? 'autosave' : 'history')} aria-busy={this.state.busy} style={{...this.state.position, position: 'fixed',
+                zIndex: 2147482000, overflow: 'auto', background: '#fff',
                 color: '#0f172a', border: '1px solid #cbd5e1', borderRadius: 8, boxShadow: '0 8px 24px rgba(0,0,0,.18)',
                 padding: 6, font: '13px system-ui, sans-serif', boxSizing: 'border-box'}}>
             <div style={{...row, justifyContent: 'space-between', padding: '2px 4px 6px', borderBottom: '1px solid #e2e8f0',
                 marginBottom: 4}}>
                 <strong>{t(L, autosave ? 'autosave' : 'history')}</strong>
                 <span style={row}>
-                    <button type="button" style={linkButton} data-testid={`bw-history-tab-${autosave ? 'history' : 'autosave'}`}
-                        onClick={() => this.setState({view: autosave ? 'history' : 'autosave', message: ''})}>
+                    <button type="button" style={linkButton} disabled={this.state.busy} data-testid={`bw-history-tab-${autosave ? 'history' : 'autosave'}`}
+                        onClick={() => this.changeView(autosave ? 'history' : 'autosave')}>
                         {t(L, autosave ? 'history' : 'autosaveLink')}</button>
                     <button type="button" style={linkButton} aria-label={t(L, 'close')} data-testid="bw-history-close"
-                        onClick={this.props.onClose}>✕</button>
+                        onClick={() => this.close()}>✕</button>
                 </span>
             </div>
             {autosave ? <div style={{padding: '0 4px'}}>{this.renderAutosave(L)}</div> : this.renderHistory(L)}
