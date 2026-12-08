@@ -34,6 +34,7 @@ import {announceMachineChange} from '../../lib/project-stop.js';
 import {applyBenchTemperature, clampBenchTemperature, loadBenchTemperature, saveBenchTemperature} from
     '../../lib/bench-temperature.js';
 
+
 /**
  * The panel's own learner-facing strings. Not scratch-gui's, so not
  * react-intl: this is the local-table pattern the tw-pseudocode panes use,
@@ -2615,7 +2616,7 @@ class CircuitTab extends React.Component {
             }
             const res = await fetch(`examples/${circuitPath}`, {signal: opts?.signal});
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            const data = await res.json();
+            let data = await res.json();
             // The VM cannot cancel an import already in progress. Let it finish
             // before installing the circuit or controls for the newer example.
             if (this._exampleProjectLoad) await this._exampleProjectLoad.catch(() => {});
@@ -2626,6 +2627,18 @@ class CircuitTab extends React.Component {
             }
             if (opts?.requireCardiacAdapter && !data.parts.some(part => part.kind === 'cardiac')) {
                 throw new Error('The CARDIAC example needs a CARDIAC adapter.');
+            }
+            // Settings → Workspace → Auto-seat: an example that defines no
+            // breadboard is laid out on one (or more) instead of floating. An
+            // example with its own board or seats is never touched.
+            let autoSeat = false;
+            try { autoSeat = globalThis.localStorage?.getItem('bw-auto-seat') === '1'; } catch { /* no storage */ }
+            if (autoSeat && Array.isArray(data.wires) &&
+                !data.parts.some(part => part.kind === 'breadboard' || part.seat)) {
+                const {autoSeatCircuit} = await import('bw-circuit-ui/model/auto-seat.js');
+                if (!isCurrent()) return cancelled;
+                const seated = autoSeatCircuit(data, {id: ex.id});
+                if (seated.circuit) data = seated.circuit;
             }
             // Wired examples take over the Code route when they publish their program.
             admitted = true;
