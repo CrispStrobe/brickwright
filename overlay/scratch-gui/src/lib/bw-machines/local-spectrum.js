@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {newMachineConfig} from './machine-config.js';
-import {spectrumMediaSuffix} from './spectrum-file-input.js';
-
-const romSize = 0x4000;
+import {readSpectrumFile, spectrumFileFetcher, spectrumFileSize, spectrumMediaSuffix} from './spectrum-file-input.js';
 const romInput = (machine, slot, label) => ({
     slot, label, testId: `bw-mm-${machine}-${slot}`, accept: '.rom,.bin', required: true
 });
@@ -28,24 +26,19 @@ export const localSpectrumMedia = [
 ];
 
 /** Prepare a local-only, one-shot launch whose file references stay in memory. */
-export async function readLocalSpectrum(item, selectedFiles, signal) {
-    const slots = {};
-    const images = new Map();
+export async function readLocalSpectrum(item, selectedFiles = [], signal) {
+    signal?.throwIfAborted();
+    const selection = [];
     for (const [index, input] of item.guestFiles.entries()) {
-        signal?.throwIfAborted();
         const file = selectedFiles[index];
         if (!file && !input.required) continue;
-        if (input.required && file?.size !== romSize) {
-            throw new Error(`${input.slot.toUpperCase()} needs a 16 KiB Spectrum ROM file.`);
-        }
-        const bytes = new Uint8Array(await file.arrayBuffer());
-        signal?.throwIfAborted();
-        if (input.required && bytes.length !== romSize) {
-            throw new Error(`${input.slot.toUpperCase()} needs a 16 KiB Spectrum ROM file.`);
-        }
-        if (!input.required && (!bytes.length || bytes.length !== file.size)) {
-            throw new Error(`Choose a non-empty Spectrum ${input.slot} file.`);
-        }
+        selection.push({input, file, size: spectrumFileSize(file, input.slot)});
+    }
+
+    const slots = {};
+    const images = new Map();
+    for (const {input, file, size} of selection) {
+        const bytes = await readSpectrumFile(file, input.slot, signal, size);
         const suffix = input.required ? '' : spectrumMediaSuffix(input.slot, file.name);
         const url = `local-media:spectrum.${input.slot}${suffix}`;
         slots[input.slot] = {url};
@@ -55,5 +48,5 @@ export async function readLocalSpectrum(item, selectedFiles, signal) {
         title: item.title, machine: item.machine, executionMode: 'functional', slots,
         bootOrder: [item.guestFiles[0].slot]
     });
-    return {config, fetcher: ref => ({bytes: images.get(ref.url)})};
+    return {config, fetcher: spectrumFileFetcher(images)};
 }

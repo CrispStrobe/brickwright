@@ -2,10 +2,19 @@
   "vcc": 5,
   "parts": [
     {
+      "id": "bb1",
+      "kind": "breadboard",
+      "params": {},
+      "terminals": [],
+      "x": 470,
+      "y": 330,
+      "rotation": 0
+    },
+    {
       "id": "VCC",
       "kind": "vcc",
-      "x": 100,
-      "y": 20,
+      "x": 58,
+      "y": 115,
       "terminals": [
         "vcc"
       ],
@@ -14,8 +23,8 @@
     {
       "id": "GND",
       "kind": "gnd",
-      "x": 200,
-      "y": 20,
+      "x": 134,
+      "y": 115,
       "terminals": [
         "gnd"
       ],
@@ -24,8 +33,8 @@
     {
       "id": "uno",
       "kind": "arduino_uno",
-      "x": 240,
-      "y": 215,
+      "x": 392,
+      "y": -12,
       "terminals": [
         "d10",
         "d11",
@@ -41,8 +50,8 @@
     {
       "id": "matrix",
       "kind": "max7219",
-      "x": 580,
-      "y": 270,
+      "x": 64,
+      "y": 255,
       "terminals": [
         "vcc",
         "gnd",
@@ -51,19 +60,37 @@
         "cs",
         "dout"
       ],
-      "params": {}
+      "params": {},
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "vcc": "a3",
+          "gnd": "a4",
+          "din": "a5",
+          "clk": "a6",
+          "cs": "a7",
+          "dout": "a8"
+        }
+      }
     },
     {
       "id": "pullCs",
       "kind": "resistor",
-      "x": 414,
-      "y": 105,
+      "x": 162,
+      "y": 255,
       "terminals": [
         "a",
         "b"
       ],
       "params": {
         "ohms": 10000
+      },
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "a": "a10",
+          "b": "a14"
+        }
       }
     }
   ],
@@ -175,6 +202,53 @@
         "terminal": "clk"
       },
       "color": "blue"
+    },
+    {
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "board": "bb1",
+        "hole": "t+2"
+      },
+      "color": "red",
+      "genPower": true
+    },
+    {
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "board": "bb1",
+        "hole": "b-2"
+      },
+      "color": "black",
+      "genPower": true
+    }
+  ],
+  "holeWires": [
+    {
+      "ref": "bbw:bb1:gen_0",
+      "boardId": "bb1",
+      "a": "b10",
+      "b": "t+10",
+      "color": "red"
+    },
+    {
+      "ref": "bbw:bb1:gen_1",
+      "boardId": "bb1",
+      "a": "b3",
+      "b": "t+3",
+      "color": "red"
+    },
+    {
+      "ref": "bbw:bb1:gen_2",
+      "boardId": "bb1",
+      "a": "b4",
+      "b": "b-4",
+      "color": "black"
     }
   ]
 }

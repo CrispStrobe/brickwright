@@ -199,7 +199,7 @@ test('the compiler matrix lists the export behind the packaged translator', () =
 
 // Opt-in: rebuild two exported projects with the host C compiler. The
 // qualified target is Linux/Clang; macOS Clang is exercised when available.
-test('exported projects build and print 10673, 14736, Pascal 42 and Pascal 48', {skip: process.env.BW_PASCUAL_NATIVE_BUILD !== '1'}, async t => {
+test('exported projects build and print 10673, 14736, Pascal 42 and Pascal 48', {skip: process.env.BW_PASCUAL_NATIVE_BUILD !== '1' && 'set BW_PASCUAL_NATIVE_BUILD=1 for the native Pascal and C toolchains'}, async t => {
     const work = await fs.mkdtemp(path.join(os.tmpdir(), 'pascual-native-'));
     t.after(() => fs.rm(work, {recursive: true, force: true}));
     for (const [name, source, expected] of CASES.filter(([name]) => name.includes('checksum') || name.includes('product'))) {

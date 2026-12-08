@@ -29,6 +29,12 @@ test('wrong profile and same-size corrupted archive fail before boot', async () 
 });
 
 
+test('a saved disk that reads fewer bytes than advertised is rejected before boot-track validation', async () => {
+    const profile = kim1CpmProfiles.find(entry => entry.id === 'sdshield');
+    const changed = {size: profile.diskSize, arrayBuffer: async () => new ArrayBuffer(profile.rawBootSize)};
+    await assert.rejects(loadKim1CpmMedia(profile.id, null, 'en', undefined, changed), /correct size for this drive/);
+});
+
 test('each drive has pinned hosted media and a selected local file takes precedence', async t => {
     const fetch = t.mock.method(globalThis, 'fetch', () => {
         throw new Error('unexpected download');

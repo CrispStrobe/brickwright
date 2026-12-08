@@ -16,7 +16,7 @@ This is the durable backlog for the retro machines, circuit examples, and workbe
 | --- | --- |
 | REL-01 | Locate Brickwright, bw-board, bw-parts, bw-circuit-ui, sb3-creator, media-lab, firmware-private, and the clean-room records. Work from current remotes in isolated worktrees. Leave other sessions' worktrees alone. |
 | REL-02 | Preserve the Brickwright and Brickwright Legacy rename, repository links, and references in Markdown and workflows. Verify the Vercel assignments for brickwright.vercel.app and brickwright-legacy.vercel.app and track GitHub Pages separately. Compare the deployed commit with the verified source. |
-| REL-03 | Bring relevant remote commits, PRs, and branches into one tested integration build. In particular check the Logikus, Microtronic, CARDIAC, and CAD changes. Record the tested revisions of each supplier before merging and verify the remote main or master result. The current integration is in [draft PR 1853](https://github.com/CrispStrobe/brickwright/pull/1853). |
+| REL-03 | Before each batch, fetch the latest GitHub default branches and current PR heads for the affected repositories. Bring relevant commits, PRs, and branches into the isolated integration checkout before editing so work already underway is visible. In particular check the Logikus, Microtronic, CARDIAC, and CAD changes. Record the tested revisions of each supplier before merging and verify the remote main or master result. The current integration is in [draft PR 1853](https://github.com/CrispStrobe/brickwright/pull/1853). |
 | REL-04 | Build, sign, launch, and test the macOS app locally. Include CAD and FPGA in the build, keep their visibility configurable under Workspace, and verify the exact build shown in About. Give the native Editors menu a plain Circuit label. Route the native About command to the usual About and Licenses dialog. |
 | REL-05 | Recheck desktop hangs, reloads, and high memory use, including the earlier CoreAudio report and the Controller and VDP test apps. Keep machine teardown, audio teardown, and the circuit/device reseat paths under test. Record whether a source audit, a runtime test, or both catch each failure. |
 
@@ -59,6 +59,53 @@ KIM comparison references include schematics, ROMs, documentation, and independe
 | MACHINE-05 | Define the green flag around the active editor and program, including Tcl, Forth, C/ASM, and teaching dialects. Verify with an older debugger image still attached. Keep Code examples compatible with the selected machine and make fullscreen catalog browsing available. |
 | MACHINE-06 | Verify Logikus and CARDIAC machine-specific Controller widgets can be added, moved, removed, and used alongside ordinary widgets. Show Logikus only for projects with its machine or controls. Open circuit-less CARDIAC lessons with Code and Controller. Fit its layout to the canvas, keep status at the bottom, align the listing, preserve the example name, and verify the input deck, output tray, memory, and reset behavior. |
 | MACHINE-07 | Re-test every supported machine and simulator profile after the integration. Exercise the normal GUI handoff and verify guest output and input. Keep CLI, unit, firmware, browser, and desktop evidence labeled by scope. Track physical hardware and untested third-party media separately. |
+
+### Pico BASIC listings and saved flash
+
+Code validates Pico BASIC listings before UART transfer, including duplicate
+line numbers, standalone editor commands, and generated line prefixes that
+would exceed the firmware limit. Closing an emulator detaches its LittleFS
+bytes before notifying the project. Restoring a saved project owns a copy of
+the decoded filesystem. The PicoBB firmware test saves a program with LittleFS,
+boots a fresh emulator with the restored partition, and runs the loaded program.
+
+### Controller serial input and Linux lifetime
+
+The shared serial queue validates complete writes before delivery and keeps
+paced refills tied to the current queue when a guest resets. Linux holds
+input while its UART is temporarily absent and drops pending input on console
+replacement. Terminal keys preserve valid UTF-8 across browser engines and
+leave nonprinting control values with the host.
+
+### Controller PC keyboard and pointer input
+
+The PC console leaves host shortcuts and input-method composition with the
+host. The enhanced keyboard encodes the ISO extra key, Print Screen, and
+Pause in set 1. The PS/2 pointer tracks the source of a drag so a second
+pointer cannot move or release it. The bounded UART queue accepts valid
+byte sequences and encodes text as UTF-8 before checking available space.
+
+### Controller disk imports and exports
+
+Saved Z80 CP/M drive images are checked before restarting the guest. The
+replacement preserves the machine and display preset, clears the previous
+program launch and debugger metadata, and starts at the prompt. A pending
+selection cannot load into a different machine. The shared Controller exporter
+rejects invalid captures before opening a file dialog and stops staging when
+its console is retired. A headless regression saves a program with CP/M,
+reopens that drive, and verifies the program's output in VDP memory.
+
+### Spectrum 48K and 128K media intake
+
+The Machines dialog validates local ROM, tape, and snapshot selections before
+starting the guest. The Spectrum runner boots from ROM 0 and attaches the
+selected tape, second ROM, or snapshot. OpenSE BASIC validates its published ROM
+checksum before starting, and pending imports preserve cancellation.
+
+Headless tests cover local TAP/TZX and SNA/Z80 media, prepared manifests, and
+Controller output. With the published OpenSE ROM, they also boot the guest,
+restore a snapshot, and run edited BASIC through the Code worker. Nineteen
+regression cases fail against the previous implementation.
 
 ### CrispBASIC on the Spectrum models
 
@@ -266,6 +313,9 @@ The combined JSON ledger and individual raw receipts are in `artifacts/circuit-f
 - The assembled 8086 programs now expose a CGA screen, DOS console, and 8255 controls in Controller. The browser entered a key on the screen, checked the program's INT 21h result, and closed PC0 to drive PA0–PA3. ELKS fullscreen showed the 37-pixel controls header and the full canvas with zero vertical scrolling. All 72 catalog project handoffs passed in one browser suite, including the wired 8086 Blink lesson. [8086 browser check](../scripts/verify-i8086-browser.mjs) · [ELKS fullscreen check](../scripts/verify-machine-video-boot.mjs) · [Project handoff check](../scripts/verify-machine-project-library.mjs)
 - The production browser reused the same Microtronic board across Code, Controller and Circuits. It added the keypad widget, ran and validated edited source, toggled external I/O, wrote a word from the keypad, and reopened the saved circuit. The native TMS1600 model exercised the wired lesson, independent clock output, and single-stepped a newly loaded `.MIC`-format program. [Microtronic browser check](../scripts/verify-microtronic-circuit.mjs) · [TMS1600 browser check](../scripts/verify-tms1600-browser.mjs)
 - Closing Machines cancels a KIM-1 paper-tape launch while its board is loading or after the launch has been scheduled. A newer selection also invalidates the scheduled run. The ownership tests verify that a current request starts once and that a missing board reports a timeout. [KIM-1 paper-tape launch checks](../test/kim1-tape-launch-ownership.test.mjs)
+- The KIM-1 CP/M-65 ASM worksheet uses the saved disk selected in Machines. On a disk with an existing build, edited source and its executable receive an unused name, and the previous build remains available. [Machines handoff regression](../test/machine-manager-native-blocks-ui.test.mjs) · [Guest check](../scripts/verify-kim1-cpm65-code.mjs)
+- CP/M-65 ASM Run stays active through guest startup and assembly. Stop, a source edit, or a machine switch cancels the pending assembler. A compilation failure reaches Code and leaves the Controller transcript open. [Code handoff checks](../test/kim1-cpm65-code.test.mjs) · [Guest check](../scripts/verify-kim1-cpm65-code.mjs)
+- Opening a saved CP/M-65 ASM disk in Code recovers the highest-numbered valid worksheet name in user area zero. Disks without an ASM worksheet open the starter example. Changed-length reads are rejected before boot-track verification. [Worksheet and media checks](../test/kim1-cpm65-code.test.mjs) · [Guest check](../scripts/verify-kim1-cpm65-code.mjs)
 - The current NMOS 6502 core reached the Klaus Dormann success trap at `$3469` after 30,646,177 instructions. The W65C02 core reached the extended-opcode success trap at `$24F1` after 21,986,986 instructions. Both used the unmodified external binaries at `7954e2dbb49c`. [Dormann test suite](https://github.com/Klaus2m5/6502_65C02_functional_tests/tree/7954e2dbb49c469ea286070bf46cdd71aeb29e4b)
 - Both RISC-V C routes compiled and executed edited programs from Code. CP/M booted imported media, returned the directory and valid 8.3 names, and the separate installed BBC BASIC lesson launched the interpreter. RISC-V Linux booted from snapshot and from scratch. Its terminal accepted commands, Ctrl-C, history, backspace, ANSI color and a 2 KiB paste. [CP/M and Linux browser check](../scripts/verify-cpm-system.mjs)
 - The BBC BASIC VDP lesson renders the CP/M directory, interpreter banner, and the result of `PRINT 2+2` on the 256×192 TMS9918A Controller canvas. The browser sends commands through the display keyboard path and matches the visible raster glyphs. [Machine library launch check](../scripts/verify-machine-library-launch.mjs)
@@ -315,8 +365,21 @@ The combined JSON ledger and individual raw receipts are in `artifacts/circuit-f
 - Machines keeps the selected execution path while searching. The path selector remains available when the matches belong to the other route. [Machines dialog regression](../test/machine-manager-native-blocks-ui.test.mjs)
 - PicoBB now answers cursor-position queries from the same xterm parser used by Controller. The startup size probe reports the edge and restores the actual cursor, so the LittleFS line begins intact. Chromium and macOS WebKit both mounted the filesystem, saved and reloaded a program, and ran another command after leaving full screen. [PicoBB browser check](../scripts/verify-machine-groups-picobb.mjs)
 - Machines search filters the three local 386 boot routes individually. The selected ZIP stays attached while switching between local media search results. [Machines dialog regression](../test/machine-manager-native-blocks-ui.test.mjs)
+- Machines imports its own Export all JSON backup as a single transaction. Successful import and export clear a rejected raw DOSBox configuration when they replace the footer contents.
+- Machines search matches CPU names and identifiers alongside firmware titles and recognizes the localized 8086 graphics action. Escape dismisses the dialog and cancels its pending launch.
+- A saved profile stays protected from deletion during its boot. Changing a local XT floppy or an xKIM launch input cancels the previous read. xKIM requires an image before Run is available in FAT mode. [Machines dialog checks](../test/machine-manager-native-blocks-ui.test.mjs)
 - The gallery uses the illustrated CAD model and shape posters with a distinct geometry icon for Shapes. Chromium and macOS WebKit decoded both images on each card, added both extensions, and verified CAD and FPGA defaults, toggle behavior, and persistence. [CAD gallery and Workspace check](../scripts/verify-cad-gallery-workspace.mjs)
 - The raw DOSBox HDD boot waits for its selected configuration to finish reading, then uses the new disk geometry. Editing the import field supersedes a pending file read. An unreadable configuration keeps boot blocked until a file is read successfully or the user edits the draft. Machines requires a supported DOSBox section header in configuration files and preserves section names appearing inside imported JSON titles. A raw HDD launch replaces an active DOS ZIP launch once disk and configuration validation succeed. Selecting a replacement HDD cancels the previous raw boot while its image is still reading. [Machines dialog regression](../test/machine-manager-native-blocks-ui.test.mjs)
+- DOSBox import handles CR-only line endings, quiet autoexec commands and quoted executable paths. It follows drive switches, retains explicit CPU variants, rejects false executable suffixes, and keeps host mount paths as provenance. [DOSBox import tests](../test/dosbox-quoted-paths.test.mjs)
+- Media Lab imports preserve boot order, CPU settings and quirks, resolve companion files relative to the manifest, and report invalid entries by path. The CLI retains good entries when neighboring files are unreadable or malformed. Imported DOS guests on the 8088, 80186 and 80286 routes opened and read a mounted companion file. [Media Lab activation tests](../test/machine-manifest-media.test.mjs) · [CLI checks](../test/machine-manager-cli.test.mjs)
+- Machine activation rejects empty boot images and companion ROMs and identifies the failing slot in download errors. DOS and CP/M accept direct companion URL references and validate mount names before fetching. DOS refuses conflicting names that differ only by case. Generated Spectrum and 65C02 screens avoid existing Controller widget names. The CLI lists boot references and companion names with sizes unread. [Activation tests](../test/bw-machines.test.mjs) · [CLI checks](../test/machine-manager-cli.test.mjs)
+- Controller keyboard steering sends XT control-key sequences and reads past zero bytes. It completes accepted scans when a widget is removed, rejects callbacks from obsolete runs, and keeps overlapping keypad presses in order. The XT keyboard ROM echoed Controller input through the emulated PIC and PPI to CGA memory with steps between scans. Verify unpaced input from the rendered Controller on XT boards with a single hardware latch as part of the keyboard route audit. [Controller and XT regressions](../test/bw-machines.test.mjs)
+- Code launches the current compiled file on the selected CP/M route. The real system keeps its VDP BIOS and companion files, and the shim can replace a previously selected ROM. Current Forth and DOS worksheets replace guest files using the guest’s case-insensitive names. Revoked requests discard late fetch failures, checksum results and attachment acknowledgements. [Launch regressions](../test/bw-machines.test.mjs) · [Real CP/M and VDP check](../test/cpm-lesson.test.mjs)
+- Controller preserves widget identity when display names collide. A temporary VGA fallback uses a distinct name and is removed when its run ends. Invalid frames leave the last usable canvas intact, loss of signal clears pixels, and source changes update the screen even between frame counters. Removing a monitor stops polling. Restarting ignores callbacks from the previous run. [Controller video regressions](../test/machine-video-mirror.test.mjs)
+- Saved Machines validates and detaches configurations before writing. Invalid copies and imports leave the library intact. Copies always get a new ID. IndexedDB serializes deletion and copying, rolls back a failed batch, retries failed opens, and closes its connection during a schema upgrade. The storage tests exercise writes through a headless IndexedDB implementation. [Saved library checks](../test/machine-store-import-atomic.test.mjs)
+- Local floppy loading checks the selected file extent before hashing, identifies missing ZIP members, and keeps raw images usable when the publisher ZIP has the same size. Cancellation reaches companion downloads and stops obsolete verification. The pinned XT BIOS booted the selected image and ran its boot sector in the emulator. [Floppy and XT checks](../test/local-floppy-media.test.mjs)
+- The Machines browser path can combine a local-only DOS package with its pinned FreeDOS boot image or runtime downloads. Required inputs still gate Run in restricted builds. A retired native launch stops waiting for its pending media reply, and verified desktop bytes are copied before hashing and use. [Download tests](../test/machine-guest-downloads.test.mjs) · [Machines row checks](../test/machine-manager-native-blocks-ui.test.mjs)
+- DOS guest preparation detects changed file lengths, unsupported FreeDOS formats and ZIP entries that would collide on a DOS disk. Cancellation supersedes late read and checksum errors. Headless checks booted uHex on both XT and AT using a selected ZIP plus downloaded boot media, and exercised Sopwith, WDe, Relay Room and SQLite with the pinned emulator. [DOS guest qualification](../scripts/verify-dos-guests.mjs)
 - Changing FreeDOS VGA media cancels a boot during local image reads and aborts any pending hosted floppy download. The profile can start the replacement immediately. BIOS-only boot likewise cancels when a selected BIOS or VGA ROM is replaced. [Machines dialog regression](../test/machine-manager-native-blocks-ui.test.mjs)
 - The 386 forward-boot control runs the current Machines chooser and boot handler. It checks delayed file reads, waits for committed state, and verifies the disk geometry. The historical source still projects to the same hash. [Forward-boot control](../test/i80386-hdd-gui-actual.test.mjs)
 - bw-board #778 merged as `d21d6d8b` after 15 GitHub checks passed. The merge includes #770, #776 and #777, and the patch from #765 passed 14 STC15 checks against the pinned emulator. Fixed the CARDIAC target assertion and registered the callback test in the external-input census. Closed #772 and #774 after confirming their heads were already in master. Closed #765 after confirming patch equivalence on master. [Merged supplier PR](https://github.com/CrispStrobe/bw-board/pull/778) · [Full board CI](https://github.com/CrispStrobe/bw-board/actions/runs/45947021716)

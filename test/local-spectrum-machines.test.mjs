@@ -159,3 +159,78 @@ test('local Spectrum tape intake reports which TAP block has a bad checksum', as
         await assert.rejects(launchInvalidLocalMedia(item, [...roms, secondBad]), /TAP block 2.*bad checksum/);
     }
 });
+
+test('Spectrum intake: missing 128K ROM bank is reported before opening the other bank', async () => {
+    let reads = 0;
+    const first = {size: editor.size, arrayBuffer() { reads++; return editor.arrayBuffer(); }};
+    await assert.rejects(readLocalSpectrum(spectrum128, [first]), /ROM1 needs a 16 KiB/);
+    assert.equal(reads, 0);
+});
+
+test('Spectrum intake: opening with no selected files reports the required ROM', async () => {
+    await assert.rejects(readLocalSpectrum(spectrum48), /ROM needs a 16 KiB/);
+});
+
+test('Spectrum intake: empty or unreadable companions fail before the ROM read', async () => {
+    let reads = 0;
+    const first = {size: rom.size, arrayBuffer() { reads++; return rom.arrayBuffer(); }};
+    await assert.rejects(readLocalSpectrum(spectrum48, [first, new Blob()]), /non-empty Spectrum tape/);
+    await assert.rejects(readLocalSpectrum(spectrum48, [first, {size: 5}]), /readable Spectrum tape/);
+    assert.equal(reads, 0);
+});
+
+test('Spectrum intake: optional file sizes are validated before file I/O', async () => {
+    let reads = 0;
+    for (const size of [-1, NaN, 0.5, '5']) {
+        const bad = {size, arrayBuffer() { reads++; return tapeFile.arrayBuffer(); }};
+        await assert.rejects(readLocalSpectrum(spectrum48, [rom, bad]), /non-empty Spectrum tape/);
+    }
+    assert.equal(reads, 0);
+});
+
+test('Spectrum intake: replacement file metadata cannot silently change the selected size', async () => {
+    const changed = {size: tape.length - 1, name: 'changed.tap', arrayBuffer() {
+        this.size = tape.length;
+        return tapeFile.arrayBuffer();
+    }};
+    await assert.rejects(readLocalSpectrum(spectrum48, [rom, changed]), /tape file size changed/);
+});
+
+test('Spectrum intake: a file reader cannot substitute an array length for a ROM buffer', async () => {
+    await assert.rejects(readLocalSpectrum(spectrum48, [{size: rom.size, arrayBuffer: () => rom.size}]),
+        /rom file returned no binary data/);
+});
+
+test('Spectrum intake: an unreadable volume reports the failing Spectrum file and preserves its cause', async () => {
+    const error = new Error('device disappeared');
+    const chosen = {size: tape.length, arrayBuffer() { throw error; }};
+    await assert.rejects(readLocalSpectrum(spectrum48, [rom, chosen]), failure =>
+        /Could not read the selected Spectrum tape file/.test(failure.message) && failure.cause === error);
+});
+
+test('Spectrum intake: a late read error after cancellation cannot replace the abort reason', async () => {
+    const controller = new AbortController();
+    const reason = new Error('selection closed');
+    const obsolete = {size: rom.size, arrayBuffer() {
+        controller.abort(reason);
+        throw new Error('obsolete file handle');
+    }};
+    await assert.rejects(readLocalSpectrum(spectrum48, [obsolete], controller.signal), error => error === reason);
+});
+
+test('Spectrum intake: a prepared selection rejects cancelled or stale references', async () => {
+    const {config, fetcher} = await readLocalSpectrum(spectrum48, [rom]);
+    const reason = new Error('launch retired');
+    assert.throws(() => fetcher(config.slots.rom, {signal: AbortSignal.abort(reason)}), error => error === reason);
+    assert.throws(() => fetcher({url: 'local-media:spectrum.tape.tzx'}), /media is no longer selected.*tape\.tzx/);
+});
+
+test('Spectrum intake: mutating one launch does not change the prepared files for the next launch', async () => {
+    const {config, fetcher} = await readLocalSpectrum(spectrum48, [rom, tapeFile]);
+    const first = await runMachineConfig(config, {fetcher, dispatch () {}});
+    first.detail.spectrum.entries.rom[0] = 0;
+    first.detail.spectrum.entries.tape.fill(0);
+    const second = await runMachineConfig(config, {fetcher, dispatch () {}});
+    assert.deepEqual(second.detail.spectrum.entries.rom, romBytes);
+    assert.deepEqual(second.detail.spectrum.entries.tape, tape);
+});
