@@ -44,7 +44,9 @@ test('Compile BASIC passes the exact editor text to C99 and retains the authored
     const editor = fixture(async options => { request = options; return {c, target: 'arduino-uno'}; });
     const before = editor.state.codeDocument;
     await editor.compileCrispBasic();
-    assert.deepEqual(request, {source: before.code, device: 'arduino-uno', filename: 'lesson.bas'});
+    const {signal, ...compilerInput} = request;
+    assert.ok(signal instanceof AbortSignal);
+    assert.deepEqual(compilerInput, {source: before.code, device: 'arduino-uno', filename: 'lesson.bas'});
     assert.equal(editor.state.lang, 'c', editor.state.status);
     assert.equal(editor.state.codeDocument.lang, 'basic');
     assert.equal(editor.state.codeDocument.code, before.code);
@@ -79,7 +81,9 @@ test('micro:bit BASIC downloads SDK C source and keeps the BASIC editor and mach
     let download;
     editor.saveBlob = (...args) => { download = args; };
     await editor.compileCrispBasic();
-    assert.deepEqual(request, {source: document.code, device: 'microbit', filename: 'lesson.bas'});
+    const {signal, ...compilerInput} = request;
+    assert.ok(signal instanceof AbortSignal);
+    assert.deepEqual(compilerInput, {source: document.code, device: 'microbit', filename: 'lesson.bas'});
     assert.deepEqual(download.slice(0, 3), [sdkSource, 'microbit-v2-basic.c', 'text/x-c']);
     assert.equal(download[3].allowBrowserShare, false);
     assert.equal(download[3].isCurrent(), false);
@@ -92,7 +96,9 @@ test('expanded KIM-1 exports C89 and leaves the authored listing and profile sel
     const source = 'PRINT "KIM-1"\nEND\n';
     const exported = '/* CrispBASIC C89 target: kim1 */\n';
     const editor = fixture(async request => {
-        assert.deepEqual(request, {source, device: 'kim1', filename: 'lesson.bas'});
+        const {signal, ...compilerInput} = request;
+        assert.ok(signal instanceof AbortSignal);
+        assert.deepEqual(compilerInput, {source, device: 'kim1', filename: 'lesson.bas'});
         return {c: exported, target: 'kim1', standard: 'C89'};
     });
     const document = createCodeDocument({lang: 'basic', code: source, target: 'kim1',
@@ -263,4 +269,14 @@ test('compiled STC89 BASIC is a later choice and never the machine default', asy
     assert.deepEqual(basicProfilesFor('stc89c52rc').map(profile => profile.id), ['source:stc89c52rc', 'bbc-c89', 'crispbasic-circuit']);
     assert.equal(basicProfileFor('stc89c52rc').id, 'source:stc89c52rc');
     assert.equal(basicProfileFor('stc89c52rc', 'bbc-c89').compiled, true);
+});
+
+test('a cancelled BASIC request skips code generation after the compiler module finishes loading', async () => {
+    const controller = new AbortController();
+    const ready = Promise.withResolvers();
+    const pending = prepareCompiledBasic({source: 'PRINT 42\n', device: 'native',
+        baseURL: 'https://test.invalid/', signal: controller.signal, loadCompiler: () => ready.promise});
+    controller.abort();
+    ready.resolve({compileSource: () => assert.fail('obsolete BASIC program reached code generation')});
+    await assert.rejects(pending, {name: 'AbortError'});
 });

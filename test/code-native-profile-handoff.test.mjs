@@ -8,6 +8,7 @@ import {BbcZ80Runner} from 'bw-board/bbc-z80-runner.js';
 import {BasicMachineRunner} from 'bw-board/basic-machine-runner.js';
 import {ackArtifactExportRoutes, ackArtifactFormat, ackAvailableRoutes, ackMachineConfig, ackRouteAvailable, ackRouteFor, ackUsesPackagedCompiler, isAckEm} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
 import {PDP11_DEVICE} from '../overlay/scratch-gui/src/lib/bw-lang/ack-pdp11.js';
+import * as actualCowgolCompiler from '../overlay/scratch-gui/src/lib/bw-lang/cowgol-compile.js';
 import {cowgolTargetForDevice} from '../overlay/scratch-gui/src/lib/bw-lang/cowgol-compile.js';
 import {CRISPBASIC_CPM_PROFILE, crispBasicCpmAvailable} from '../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
 import {basicProfileCompatible, basicProfileFor} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
@@ -18,6 +19,16 @@ const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-ps
     import.meta.url), 'utf8');
 const methods = [
     'syncCodeRunRoute () {',
+    'async switchTab (to) {',
+    'async exportPascualDesktopC () {',
+    'selectedSqlProfile () {',
+    'stopInAppSql = () => {',
+    'executeInAppSql = async (operation, file) => {',
+    'saveInAppSql = async () => {',
+    'saveBlob (bytes, name, mime, options) {',
+    'async runAckEmDebug (route, image, {source, lang, file = ackEntryFile(lang),\n' +
+        '        isAuthored = ackLineStopAuthored(lang), emText = null,\n' +
+        '        selection, signal, current}) {',
     '_onExplicitStopCodeRun = () => {',
     'beginCodeBuild (readSource, {running = false, allowLanguageSwitch = false} = {}) {',
     'cancelBasicCompilation () {',
@@ -41,7 +52,10 @@ const methods = [
     'async compileCrispBasic ({runOnBoard = false, chooseTarget = false} = {}) {'
 ].map(signature => codeEditorMethod(source, signature)).join('\n')
     .replace(/import\(\/\* webpackChunkName: "bw-board" \*\/ 'bw-board\/(bbc-z80|basic-machine)-runner\.js'\)/g,
-        (_match, runner) => `loadRetroBasicModule('${runner}')`);
+        (_match, runner) => `loadRetroBasicModule('${runner}')`)
+    .replace("import('../../lib/bw-lang/cowgol-compile.js')", 'loadCowgolCompiler()')
+    .replace("import('../../lib/bw-lang/em-ide-adapter.js')", 'loadEmIdeAdapter()')
+    .replace("import('../../lib/bw-lang/sqlite-in-app.js')", 'loadSqlite()');
 
 function deferred () {
     let resolve, reject;
@@ -61,6 +75,9 @@ function editorFor (device, lang, text, bindings, state = {}) {
         loadLabwired: async () => true,
         setCircuitView: () => {},
         ackAvailableRoutes, ackRouteAvailable, ackRouteFor, ackUsesPackagedCompiler, isAckEm, PDP11_DEVICE,
+        loadCowgolCompiler: async () => actualCowgolCompiler,
+        ackEntryFile: () => 'main.pas', ackLineStopAuthored: () => () => true,
+        PASCUAL_EXPORT_ACTION: 'bw-pascual-export',
         ...bindings
     });
     const editor = new Editor();
@@ -1038,4 +1055,229 @@ test('a local UNIX V7 disk can supersede an in-flight Media Lab download without
     assert.equal(editor._pdp11Disk, bytes);
     assert.equal(editor.state.pdp11DiskLoaded, true);
     assert.equal(editor.state.pdp11DiskDownloading, false);
+});
+
+test('switching language cancels a pending ACK translation and its late fallback', async () => {
+    const entered = deferred();
+    const pending = deferred();
+    let calls = 0;
+    const editor = editorFor(null, 'pascal', 'program Demo; begin end.', {
+        compileAck: (_text, _route, {signal}) => {
+            calls++;
+            entered.resolve(signal);
+            return pending.promise;
+        },
+        window: {bwMirrorMachineTerminal: () => assert.fail('obsolete ACK request reached Controller')}
+    });
+    editor.props.isVisible = false;
+    editor.ackEmDebugRequested = () => true;
+    const run = editor.runAck(false, null, 'em44');
+    const signal = await entered.promise;
+    await editor.switchTab('pascal-m');
+    assert.equal(editor.state.lang, 'pascal-m');
+    assert.equal(signal.aborted, true);
+    pending.reject(Object.assign(new Error('line numbers unavailable'), {code: 'UNSUPPORTED_OPTION'}));
+    await run;
+    assert.equal(calls, 1, 'a retired build never falls back to a second compile');
+    assert.equal(editor.state.busy, false);
+});
+
+test('a replaced UNIX V7 disk invalidates the ACK run that began with the previous disk', async () => {
+    const entered = deferred();
+    const pending = deferred();
+    const editor = editorFor(PDP11_DEVICE, 'c', 'int main(void) { return 0; }', {
+        ackAvailableRoutes: (lang, device) => [ackRouteFor(lang, device, 'pdpv7')],
+        ackRouteAvailable: () => true,
+        compileAck: (_source, route, {signal}) => {
+            assert.equal(route.platform, 'pdpv7');
+            entered.resolve(signal);
+            return pending.promise;
+        },
+        runAckPdp11: () => assert.fail('old run attached the replacement disk')
+    });
+    editor._pdp11Disk = Uint8Array.of(1);
+    const run = editor.runAck(false, PDP11_DEVICE, 'pdpv7');
+    const signal = await entered.promise;
+    editor._pdp11Disk = Uint8Array.of(2);
+    editor.setState({pdp11DiskLoaded: true});
+    assert.equal(signal.aborted, true);
+    pending.resolve(Uint8Array.of(42));
+    await run;
+    assert.equal(editor.state.busy, false);
+});
+
+for (const [kind, name, action] of [
+    ['ack', 'ack-emvm.out', editor => editor.runAck(true, null, 'emvm')],
+    ['pascual', 'demo-pascual-c.zip', editor => editor.exportPascualDesktopC()],
+    ['cowgol-em', 'cowgol.out', editor => editor.runNativeCowgol({download: true, compilerTarget: 'em44'})],
+    ['cowgol-wasm', 'cowgol.wasm', editor => editor.runNativeCowgol({download: true, compilerTarget: 'wasm32'})]
+]) {
+    test(`explicit Stop withdraws a deferred ${kind} download without stale status`, async () => {
+        const entered = deferred();
+        const dismissed = deferred();
+        const compiled = Uint8Array.of(42);
+        const cowgol = kind.startsWith('cowgol');
+        const editor = editorFor(null, cowgol ? 'cowgol' : 'pascal', cowgol ? 'print(42);' : 'program Demo; begin end.', {
+            ackArtifactFormat, compileAck: async () => compiled,
+            exportPascalDesktopC: async () => ({filename: name, bytes: compiled, receipt: {}}),
+            pascualExportSummary: () => assert.fail('obsolete Pascual export was reported'),
+            cowgolApplicationAvailable: target => target === 'wasm32',
+            cowgolInAppAvailable: target => target === 'em44',
+            cowgolCompilerAvailable: Boolean,
+            isCowgolEmTarget: target => target === 'em44',
+            loadCowgolCompiler: async () => ({
+                compileCowgol: async () => ({filename: name, bytes: compiled}),
+                linkCowgolEm: async () => ({filename: name, bytes: compiled})
+            }),
+            downloadBlob: async (filename, blob, {isCurrent}) => {
+                entered.resolve({filename, blob, isCurrent});
+                await dismissed.promise;
+                throw new Error('obsolete dialog result');
+            }
+        });
+        const pending = action(editor);
+        const {filename, blob, isCurrent} = await entered.promise;
+        try {
+            assert.equal(filename, name);
+            assert.deepEqual(new Uint8Array(await blob.arrayBuffer()), compiled);
+            assert.equal(isCurrent(), true);
+            editor._onExplicitStopCodeRun();
+            editor.setState({status: 'Current operation'});
+            assert.equal(isCurrent(), false);
+        } finally {
+            dismissed.resolve();
+            await pending;
+        }
+        assert.equal(editor.state.status, 'Current operation');
+        assert.equal(editor.state.busy, false);
+    });
+}
+
+for (const stage of ['adapter', 'session']) {
+    test(`an obsolete EM debug ${stage} cannot mount or register on a replacement route`, async () => {
+        const entered = deferred();
+        const ready = deferred();
+        const controller = new AbortController();
+        const original = {};
+        let releaseCount = 0;
+        const editor = editorFor(null, 'pascal', 'program Demo; begin end.', {
+            window: {bwMirrorMachineTerminal: () => assert.fail('obsolete debug console mounted')},
+            codeIdeSessionFor: () => assert.fail('obsolete EM session registered'),
+            loadEmIdeAdapter: async () => {
+                if (stage === 'adapter') { entered.resolve(); return ready.promise; }
+                return {};
+            },
+            createAckEmDebugSession: async () => {
+                if (stage === 'adapter') assert.fail('obsolete adapter started a worker');
+                entered.resolve();
+                await ready.promise;
+                return {session: {}, release: () => { releaseCount++; }};
+            }
+        });
+        editor.codeSourceDebugIdentity = () => ({id: 'main.pas'});
+        editor._codeRunRoute = original;
+        const run = editor.runAckEmDebug({label: 'EM44'}, Uint8Array.of(42), {
+            source: editor.activeCode(), lang: 'pascal', selection: original,
+            signal: controller.signal, current: () => editor._codeRunRoute === original
+        });
+        await entered.promise;
+        editor._codeRunRoute = {};
+        controller.abort();
+        ready.resolve({});
+        await run;
+        assert.equal(releaseCount, stage === 'session' ? 1 : 0);
+    });
+}
+
+test('replacing a console releases its previous mirror, and an aborted request mounts nothing', async () => {
+    let attached = 0;
+    let detached = 0;
+    const editor = editorFor(null, 'pascal', 'program Demo; begin end.', {
+        ackArtifactFormat,
+        runAckEmWorker: async () => 0,
+        window: {bwMirrorMachineTerminal: () => {
+            attached++;
+            return () => { detached++; };
+        }}
+    });
+    const origin = new AbortController();
+    const label = {platform: 'em44', label: 'EM44'};
+    await editor.runAckConsole(label, Uint8Array.of(1), origin.signal, () => true);
+    await editor.runAckConsole(label, Uint8Array.of(2), origin.signal, () => true);
+    assert.deepEqual([attached, detached], [2, 1]);
+    origin.abort();
+    await editor.runAckConsole(label, Uint8Array.of(3), origin.signal, () => false);
+    assert.deepEqual([attached, detached], [2, 1]);
+    editor._ackConsoleUnmirror();
+    assert.equal(detached, 2);
+});
+
+test('a later SQLite database cannot be replaced by a pending native Save or its error', async () => {
+    const entered = deferred();
+    const dismissed = deferred();
+    const editor = editorFor(null, 'sql', 'SELECT 42;', {
+        downloadBlob: async (name, blob, {isCurrent}) => {
+            entered.resolve({name, blob, isCurrent});
+            await dismissed.promise;
+            throw new Error('obsolete save error');
+        }
+    });
+    editor._sqliteDatabase = Uint8Array.of(42);
+    const old = editor.saveInAppSql();
+    const {name, blob, isCurrent} = await entered.promise;
+    assert.equal(name, 'LAB.DB');
+    assert.equal(blob.type, 'application/vnd.sqlite3');
+    assert.equal(isCurrent(), true);
+    editor._sqliteDatabase = Uint8Array.of(3);
+    editor.setState({status: 'New database ready'});
+    assert.equal(isCurrent(), false);
+    dismissed.resolve();
+    await old;
+    assert.equal(editor.state.status, 'New database ready');
+});
+
+test('switching from in-app SQL cancels the real Code worker request', async () => {
+    const entered = deferred();
+    const pending = deferred();
+    const editor = editorFor(null, 'sql', 'SELECT 42;', {
+        loadSqlite: async () => ({SQLITE_DB_BYTES: 512 * 1024, requestSqlite: (_request, {signal}) => {
+            entered.resolve(signal);
+            return pending.promise;
+        }})
+    });
+    const query = editor.executeInAppSql('run');
+    const signal = await entered.promise;
+    await editor.switchTab('pascal-m');
+    assert.equal(signal.aborted, true);
+    assert.equal(editor.state.lang, 'pascal-m');
+    pending.resolve({database: Uint8Array.of(42)});
+    await query;
+    assert.equal(editor._sqliteDatabase, undefined);
+    assert.equal(editor.state.busy, false);
+});
+
+test('Stop releases a running EM debug worker before waiting for its startup result', async () => {
+    const entered = deferred();
+    const workerResult = deferred();
+    const controller = new AbortController();
+    const hooks = [];
+    const editor = editorFor(null, 'pascal', 'program Demo; begin end.', {
+        loadEmIdeAdapter: async () => ({createEmIdeAdapter: () => ({})}),
+        createAckEmDebugSession: async () => ({
+            session: {setBreakpoints () {}, start () { entered.resolve(); return workerResult.promise; }},
+            release: () => { hooks.push('worker stopped'); workerResult.resolve(); }
+        }),
+        codeIdeSessionFor: () => ({register: () => ({release: () => hooks.push('debugger released')})}),
+        window: {bwMirrorMachineTerminal: () => () => hooks.push('console detached')}
+    }, {ideBreakpoints: [1]});
+    editor.codeSourceDebugIdentity = () => ({id: 'main.pas'});
+    const running = editor.runAckEmDebug({label: 'EM44'}, Uint8Array.of(42), {
+        source: editor.activeCode(), lang: 'pascal', selection: editor._codeRunRoute,
+        signal: controller.signal, current: () => !controller.signal.aborted
+    });
+    await entered.promise;
+    controller.abort();
+    assert.deepEqual(hooks, ['console detached', 'worker stopped']);
+    await running;
+    assert.deepEqual(hooks, ['console detached', 'worker stopped', 'debugger released']);
 });

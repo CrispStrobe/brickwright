@@ -1812,8 +1812,22 @@ class PseudocodeImporter extends React.Component {
         }
     };
 
-    saveInAppSql = () => {
-        if (this._sqliteDatabase) this.saveBlob(this._sqliteDatabase, 'LAB.DB', 'application/vnd.sqlite3');
+    saveInAppSql = async () => {
+        const database = this._sqliteDatabase;
+        if (!database || this.state.lang !== 'sql' || this.selectedSqlProfile() !== 'sqlite-in-app') return;
+        const route = this._codeRunRoute;
+        const vm = this.props.vm;
+        const request = this._sqliteSaveRequest = {};
+        const isCurrent = () => !this._unmounted && this._sqliteSaveRequest === request && this.props.vm === vm &&
+            this._codeRunRoute === route && this.state.lang === 'sql' &&
+            this.selectedSqlProfile() === 'sqlite-in-app' && this._sqliteDatabase === database;
+        try {
+            await this.saveBlob(database, 'LAB.DB', 'application/vnd.sqlite3', {isCurrent});
+        } catch (error) {
+            if (isCurrent()) this.setState({status: this.L.stError(error.message)});
+        } finally {
+            if (this._sqliteSaveRequest === request) this._sqliteSaveRequest = null;
+        }
     };
 
     canRunSqlWorksheet () {
@@ -1882,7 +1896,7 @@ class PseudocodeImporter extends React.Component {
         const controller = new AbortController();
         const matchesSource = (state = this.state) => state.lang === lang && state.buffers === buffers &&
             state.logoProfile === logoProfile && this.props.vm === vm;
-        const build = {signal: controller.signal, abort: () => controller.abort(), matchesSource, stopOnCodeStop: !download};
+        const build = {signal: controller.signal, abort: () => controller.abort(), matchesSource, allowLanguageSwitch: true, stopOnCodeStop: !download};
         this._libraryBuild = build;
         const current = (state = this.state) => !this._unmounted && !build.signal.aborted &&
             this._libraryBuild === build && this._codeRunRoute === codeRoute && !this.codeDevice() && matchesSource(state);
@@ -1894,7 +1908,8 @@ class PseudocodeImporter extends React.Component {
             const image = await compileAck(c, route, {signal: build.signal});
             if (!current()) return;
             if (download) {
-                await downloadBlob(`logo-${target}.em`, new Blob([image], {type: 'application/octet-stream'}));
+                await downloadBlob(`logo-${target}.em`, new Blob([image], {type: 'application/octet-stream'}),
+                    {isCurrent: current});
             } else {
                 this._ackConsoleUnmirror?.();
                 await this.runAckConsole({...route, label, fullEm: true}, image, build.signal, current);
@@ -5429,7 +5444,9 @@ ${pseudo}`;
 
     async switchTab (to) {
         if (to === this.state.lang) return;
-        if (this.state.busy && this._libraryBuild?.allowLanguageSwitch) {
+        if (this.state.busy && this._sqliteRequest) {
+            this.stopInAppSql();
+        } else if (this.state.busy && this._libraryBuild?.allowLanguageSwitch) {
             this.cancelLibraryBuild();
         } else if (this.state.busy && this._basicCompileRequest) {
             this.cancelBasicCompilation();
@@ -8457,6 +8474,7 @@ ${pseudo}`;
                 {busy: false, status: '', ...(build.running && {running: false})});
         }
         this._asmBlinkBoot?.bootCompletion.cancel();
+        if (this._libraryBuild) this.cancelLibraryBuild();
         if (this._basicCompileRequest) this.cancelBasicCompilation();
         this._cancelCodeTarget?.();
         if (this.state.blinkChoice) this.setState({blinkChoice: null});
@@ -9413,21 +9431,24 @@ ${pseudo}`;
         if (busy || running || lang !== 'pascal') return;
         const source = this.activeCode();
         const vm = this.props.vm;
+        const route = this._codeRunRoute;
         const controller = new AbortController();
         const matchesSource = () => this.state.lang === 'pascal' && this.activeCode() === source;
-        const build = {signal: controller.signal, stopOnCodeStop: true, matchesSource, abort: () => controller.abort()};
+        const build = {signal: controller.signal, stopOnCodeStop: true, allowLanguageSwitch: true, matchesSource, abort: () => controller.abort()};
         this._libraryBuild = build;
         const isCurrent = () => !this._unmounted && !controller.signal.aborted && this._libraryBuild === build &&
-            this.props.vm === vm && matchesSource();
+            this.props.vm === vm && this._codeRunRoute === route && matchesSource();
         recordDiagnostic('code', 'pascual export started', {action: PASCUAL_EXPORT_ACTION, bytes: source.length});
         this.setState({busy: true, output: null, status: 'Pascual → desktop C · translating offline'});
         try {
             const exported = await exportPascalDesktopC({source, projectTitle: this.props.exportProjectTitle,
                 signal: controller.signal});
             if (!isCurrent()) return;
-            await downloadBlob(exported.filename, new Blob([exported.bytes], {type: 'application/zip'}));
+            await downloadBlob(exported.filename, new Blob([exported.bytes], {type: 'application/zip'}),
+                {isCurrent});
+            if (!isCurrent()) return;
             recordDiagnostic('code', 'pascual export finished', {action: PASCUAL_EXPORT_ACTION, ...exported.receipt});
-            if (isCurrent()) this.setState({output: pascualExportSummary(exported), status: 'Pascual → desktop C · exported'});
+            this.setState({output: pascualExportSummary(exported), status: 'Pascual → desktop C · exported'});
         } catch (error) {
             recordDiagnostic('code', 'pascual export failed', {action: PASCUAL_EXPORT_ACTION, code: error.code,
                 line: error.diagnostic?.line ?? null, column: error.diagnostic?.column ?? null});
@@ -9526,17 +9547,20 @@ ${pseudo}`;
         }
         const pascalProvider = lang === 'pascal' ? this.state.codeDocument?.pascal?.provider : null;
         const keepConsole = pascalProvider === 'crisplib.crc16.c89';
+        const disk = !download && route.platform === 'pdpv7' ? this._pdp11Disk : null;
         if (!download && !keepConsole) this._ackConsoleUnmirror?.();
         const selection = this._codeRunRoute;
         const vm = this.props.vm;
         const buffers = this.state.buffers;
         const controller = new AbortController();
         const matchesSource = (state = this.state) => this.props.vm === vm && state.buffers === buffers &&
-            state.lang === lang;
-        const build = {stopOnCodeStop: !download, signal: controller.signal, abort: () => controller.abort(), matchesSource};
+            state.lang === lang && (!disk || this._pdp11Disk === disk);
+        const build = {stopOnCodeStop: !download, allowLanguageSwitch: true, signal: controller.signal,
+            abort: () => controller.abort(), matchesSource};
         this._libraryBuild = build;
         const current = (state = this.state) => !this._unmounted && !build.signal.aborted &&
-            this._codeRunRoute === selection && this.codeDevice() === device && matchesSource(state);
+            this._codeRunRoute === selection && this.codeDevice() === device &&
+            matchesSource(state);
         const status = `ACK · ${route.label}`;
         const starting = ackUsesPackagedCompiler(route) ? this.L.ackLoading : this.L.stCompiling;
         const ackDos386 = route.guest && !download ? {
@@ -9575,13 +9599,15 @@ ${pseudo}`;
                     if (error?.code !== 'UNSUPPORTED_OPTION') throw error;
                 }
             }
+            if (!current()) return;
             if (!bytes) bytes = await compile(false);
             if (!current()) return;
             if (!download && keepConsole) this._ackConsoleUnmirror?.();
             const format = ackArtifactFormat(route);
             const image = format === 'img' ? ackDiskImage(bytes) : bytes;
             if (download) {
-                await downloadBlob(`ack-${route.platform}.${format}`, new Blob([image], {type: 'application/octet-stream'}));
+                await downloadBlob(`ack-${route.platform}.${format}`, new Blob([image], {type: 'application/octet-stream'}),
+                    {isCurrent: () => this._libraryBuild === build && current()});
             } else if (lined) {
                 await this.runAckEmDebug(route, image, {source, lang, selection, signal: build.signal, current});
             } else if (format === 'elf' || ['mcs51', 'pdpv7'].includes(route.platform) || isAckEm(route.platform)) {
@@ -9680,49 +9706,66 @@ ${pseudo}`;
     async runAckEmDebug (route, image, {source, lang, file = ackEntryFile(lang),
         isAuthored = ackLineStopAuthored(lang), emText = null,
         selection, signal, current}) {
+        if (signal.aborted || !current()) return;
+        const {createEmIdeAdapter, emModuleCodeLines} = await import('../../lib/bw-lang/em-ide-adapter.js');
+        if (signal.aborted || !current()) return;
+        const codeLines = emText === null ? null : emModuleCodeLines(emText);
+        const identity = this.codeSourceDebugIdentity(source, lang);
         const decoder = new TextDecoder();
         const listeners = new Set();
         let output = '';
-        const unmirror = window.bwMirrorMachineTerminal?.({
-            title: route.label,
-            focusOnOpen: true,
-            subscribe: listener => {
-                listeners.add(listener);
-                listener(output);
-                return () => listeners.delete(listener);
-            }
-        }, true);
-        const clear = () => {
-            if (this._ackConsoleUnmirror !== clear) return;
-            this._ackConsoleUnmirror = null;
-            unmirror?.();
-            listeners.clear();
-        };
-        this._ackConsoleUnmirror = clear;
-        const {createEmIdeAdapter, emModuleCodeLines} = await import('../../lib/bw-lang/em-ide-adapter.js');
-        // A readable EM module (Cowgol) names its lines with code; an ACK image does not.
-        const codeLines = emText === null ? null : emModuleCodeLines(emText);
-        const identity = this.codeSourceDebugIdentity(source, lang);
-        let handle = null;
-        let adapter = null;
+        let handle;
+        let adapter;
+        let session;
+        let unmirror;
         let finish;
         const ended = new Promise(resolve => { finish = resolve; });
-        const {session, release} = await createAckEmDebugSession(image, {file, source: identity, isAuthored,
+        const acquired = await createAckEmDebugSession(image, {file, source: identity, isAuthored,
             onChange: () => {
-                if (handle && adapter) handle.publish(adapter.read());
+                if (!session || !current()) return;
+                if (handle) handle.publish(adapter.read());
                 const next = decoder.decode(session.output.stdout) + decoder.decode(session.output.stderr);
-                if (next !== output && current()) {
+                if (next !== output) {
                     output = next;
                     for (const listener of listeners) listener(output);
                 }
             }});
-        adapter = createEmIdeAdapter({session, source: identity.id, route: selection, onStopped: finish, codeLines});
-        handle = codeIdeSessionFor(this.props.vm).register(adapter);
-        const abort = () => finish(null);
-        signal.addEventListener('abort', abort, {once: true});
-        session.setBreakpoints(this.state.ideBreakpoints);
-        this.setState({status: `${route.label} · debugging`});
+        session = acquired.session;
+        let released = false;
+        const releaseSession = () => {
+            if (released) return;
+            released = true;
+            acquired.release();
+        };
+        const clear = () => {
+            if (this._ackConsoleUnmirror === clear) this._ackConsoleUnmirror = null;
+            unmirror?.();
+            unmirror = null;
+            listeners.clear();
+        };
+        const abort = () => {
+            clear();
+            finish(null);
+            releaseSession();
+        };
         try {
+            if (signal.aborted || !current()) return;
+            this._ackConsoleUnmirror?.();
+            unmirror = window.bwMirrorMachineTerminal?.({title: route.label, focusOnOpen: true,
+                subscribe: listener => {
+                    listeners.add(listener);
+                    listener(output);
+                    return () => listeners.delete(listener);
+                }}, true);
+            this._ackConsoleUnmirror = clear;
+            if (signal.aborted || !current()) { clear(); return; }
+            signal.addEventListener('abort', abort, {once: true});
+            adapter = createEmIdeAdapter({session, source: identity.id, route: selection,
+                onStopped: finish, codeLines});
+            handle = codeIdeSessionFor(this.props.vm).register(adapter);
+            if (signal.aborted || !current()) { clear(); return; }
+            session.setBreakpoints(this.state.ideBreakpoints);
+            this.setState({status: `${route.label} · debugging`});
             await session.start();
             if (!session.stop) finish(session.finished);
             const end = await ended;
@@ -9733,12 +9776,14 @@ ${pseudo}`;
             return end.exitCode;
         } finally {
             signal.removeEventListener('abort', abort);
-            release();
-            handle.release();
+            handle?.release();
+            releaseSession();
         }
     }
 
     async runAckConsole (route, image, signal, current) {
+        if (signal.aborted || !current()) return;
+        this._ackConsoleUnmirror?.();
         const decoder = new TextDecoder();
         const fullEm = route.fullEm || (route.platform === 'em44' && route.language === 'em') ||
             (route.platform === 'em22' && route.lang === 'ack-em22');
@@ -9760,6 +9805,7 @@ ${pseudo}`;
             listeners.clear();
         };
         this._ackConsoleUnmirror = clear;
+        if (signal.aborted || !current()) { clear(); return; }
         signal.addEventListener('abort', clear, {once: true});
         const publish = text => {
             if (!text || !current()) return;
@@ -9823,13 +9869,14 @@ ${pseudo}`;
             !cowgolCompilerAvailable(target)) return;
         if ((application && !download) || bootRoute) this.disposeCodeRun();
         const route = this._codeRunRoute;
+        const vm = this.props.vm;
         const build = new AbortController();
         build.stopOnCodeStop = !download;
         build.allowLanguageSwitch = true;
-        build.matchesSource = () => this.activeCode() === source;
+        build.matchesSource = () => this.props.vm === vm && this.state.lang === 'cowgol' && this.activeCode() === source;
         this._libraryBuild = build;
         const current = () => !this._unmounted && !build.signal.aborted && this._codeRunRoute === route &&
-            this.state.lang === 'cowgol' && this.codeDevice() === device && this.activeCode() === source;
+            this.codeDevice() === device && build.matchesSource();
         this.setState({busy: true, status: 'Compiling Cowgol…', output: null});
         try {
             const compiler = await import('../../lib/bw-lang/cowgol-compile.js');
@@ -9843,6 +9890,7 @@ ${pseudo}`;
                 artifact = await compiler.compileCowgol(source, target, {signal: build.signal, lines: lined});
             } catch (error) {
                 if (!lined || error?.code !== 'UNSUPPORTED_OPTION') throw error;
+                if (!current()) return;
                 lined = false;
                 artifact = await compiler.compileCowgol(source, target, {signal: build.signal});
             }
@@ -9854,7 +9902,8 @@ ${pseudo}`;
                 });
                 if (!current()) return;
                 if (download) {
-                    await downloadBlob(linked.filename, new Blob([linked.bytes], {type: 'application/octet-stream'}));
+                    await downloadBlob(linked.filename, new Blob([linked.bytes], {type: 'application/octet-stream'}),
+                        {isCurrent: () => this._libraryBuild === build && current()});
                 } else if (bootRoute) {
                     this._ackConsoleUnmirror?.();
                     const config = {...ackMachineConfig(bootRoute), id: `cowgol-${bootRoute.platform}`,
@@ -9873,7 +9922,9 @@ ${pseudo}`;
                         linked.bytes, build.signal, current);
                 }
             } else if (download) {
-                await downloadBlob(artifact.filename, new Blob([artifact.bytes], {type: application ? 'application/wasm' : 'application/octet-stream'}));
+                await downloadBlob(artifact.filename,
+                    new Blob([artifact.bytes], {type: application ? 'application/wasm' : 'application/octet-stream'}),
+                    {isCurrent: () => this._libraryBuild === build && current()});
             } else if (application) {
                 this.mountCompiledWasmApplication(artifact.bytes, {mode: 'console', name: artifact.filename, source});
                 return;
@@ -10070,14 +10121,14 @@ ${document.code}` : document.code;
         const controller = new AbortController();
         const matchesSource = (state = this.state) => state.lang === lang && state.buffers === buffers &&
             state.basicProfile === basicProfile && this.props.vm === vm;
-        const build = {signal: controller.signal, abort: () => controller.abort(), matchesSource, stopOnCodeStop: !download};
+        const build = {signal: controller.signal, abort: () => controller.abort(), matchesSource, allowLanguageSwitch: true, stopOnCodeStop: !download};
         this._libraryBuild = build;
         const current = (state = this.state) => !this._unmounted && !build.signal.aborted &&
             this._libraryBuild === build && this._codeRunRoute === codeRoute && !this.codeDevice() && matchesSource(state);
         const filename = basicFilename || 'editor.bas';
         this.setState({busy: true, status: this.L.basicEmCompiling(label), basicDiagnostic: null});
         try {
-            const built = await prepareCompiledBasic({source, device: route.sourceTarget ?? target, filename});
+            const built = await prepareCompiledBasic({source, device: route.sourceTarget ?? target, filename, signal: build.signal});
             if (!current()) return;
             // With breakpoints set, the EM console targets run under em_int line
             // stops: every C line of a statement carries its BASIC line (#line).
@@ -10179,7 +10230,7 @@ ${document.code}` : document.code;
         this.setState({busy: true, status: this.L.basicC99Compiling, basicDiagnostic: null});
         try {
             const prepare = basicCompilerTarget(device) === 'riscv32' ? prepareCrispBasicRiscv : prepareCompiledBasic;
-            const built = await prepare({source, device, filename: this.state.basicFilename || 'editor.bas'});
+            const built = await prepare({source, device, filename: compileState.basicFilename || 'editor.bas', signal});
             if (!current()) return;
             if (runOnBoard && built.target === 'cpm8080') {
                 const route = ackRouteFor('c', 'z80', 'cpm');
@@ -14701,7 +14752,7 @@ ${document.code}` : document.code;
         const activeTab = ackBasicActive ? 'basic' : this.state.lang;
         const libraryBuildCanCancel = this._libraryBuild?.allowLanguageSwitch;
         const lockLanguageTabs = this.state.busy && !this._codeBuild?.allowLanguageSwitch &&
-            !libraryBuildCanCancel && !this._basicCompileRequest;
+            !libraryBuildCanCancel && !this._basicCompileRequest && !this._sqliteRequest;
         const openLanguageTab = lang => {
             if (lang !== 'basic') return this.switchTab(lang);
             const document = this.state.codeDocument;

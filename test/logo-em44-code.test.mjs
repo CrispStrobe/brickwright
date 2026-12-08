@@ -251,3 +251,27 @@ test('Stop cancels the build and a superseded image never opens Controller', asy
     assert.deepEqual(transcript, []);
     assert.equal(pane.state.busy, false);
 });
+
+test('the Logo .em download loses ownership when Code switches the selected EM model', async () => {
+    const started = Promise.withResolvers();
+    const finish = Promise.withResolvers();
+    const {pane} = editor(fixture('compact-console.lgo'), 'em44', {
+        downloadBlob: async (name, blob, {isCurrent}) => {
+            started.resolve({name, blob, isCurrent});
+            await finish.promise;
+        }
+    });
+    const save = pane.runCompactLogo('em44', true);
+    const {name, blob, isCurrent} = await started.promise;
+    try {
+        assert.equal(name, 'logo-em44.em');
+        assert.equal(readAckEmImagePlatform(new Uint8Array(await blob.arrayBuffer())), 'em44');
+        assert.equal(isCurrent(), true);
+        pane.setState({logoProfile: logoEmProfile('em22')});
+        assert.equal(isCurrent(), false);
+    } finally {
+        finish.resolve();
+        await save;
+    }
+    assert.equal(pane.state.busy, false);
+});

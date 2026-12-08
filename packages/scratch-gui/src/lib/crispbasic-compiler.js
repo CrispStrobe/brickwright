@@ -106,15 +106,18 @@ export function basicCompilerTarget (device) {
 }
 
 export async function prepareCompiledBasic ({source, device, filename = 'editor.bas',
-    loadCompiler = importCompiler, baseURL} = {}) {
+    loadCompiler = importCompiler, baseURL, signal} = {}) {
+    signal?.throwIfAborted();
     const target = basicCompilerTarget(device);
     const url = new URL('src/compiler/index.mjs', baseURL ||
         new URL('static/crispbasic-compiler/', globalThis.document?.baseURI || globalThis.location?.href)).href;
     let compiler;
     try { compiler = await loadCompiler(url); }
     catch (error) {
+        signal?.throwIfAborted();
         throw new Error(`The C99 BASIC compiler is unavailable. Rebuild the app or restore its locked assets with npm run package:crispbasic:compiler. ${error.message}`);
     }
+    signal?.throwIfAborted();
     if (typeof compiler.compileSource !== 'function') throw new Error('The staged BASIC compiler has no compileSource entrypoint.');
     const result = compiler.compileSource(source, {filename, target});
     const standard = crispBasicSourceTargets.find(route => route.id === target)?.compact ? 'C89' : 'C99';
