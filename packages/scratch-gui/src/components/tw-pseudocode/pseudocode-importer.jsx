@@ -95,7 +95,7 @@ import {LOGO_BERKELEY_PROFILE, logoDiagnostic, logoEmAvailable, logoEmLabel, log
 import {readSqliteCode, sqliteSandboxWorksheet, sqliteWorksheet} from '../../lib/bw-machines/sqlite-dos.js';
 import {recordProjectEdit} from '../../lib/bw-undo-coordinator.js';
 import {loadProjectPreservingHistory} from '../../lib/bw-project-history.js';
-import {planCircuitMachineSwitch} from '../../lib/circuit-machine-switch.js';
+import {bareMachineCircuit, planCircuitMachineSwitch} from '../../lib/circuit-machine-switch.js';
 import {ACK_PASCAL_C89_PROVIDER, ackPascalC89Available, ACK_SOURCE_LANGUAGES, ackRouteAvailable, ackRouteFor, ackInAppRoutes, ackAvailableRoutes, ackArtifactExportRoutes, ackArtifactFormat, ackProfileLabel, compileAck, ackMachineConfig,
     ackDiskImage, ackFirmware, ackActionPrefix, ackExternalEmSourceLanguage,
     ackUsesPackagedCompiler, isAckEm, isAckSourceLanguage, ackEntryFile, ackEmSourceDebuggable,
@@ -1953,7 +1953,8 @@ class PseudocodeImporter extends React.Component {
             this._codeRunRoute === codeRoute && this.state.libraryProgram === program && this.activeCode() === source;
         const options = {signal: build.signal, codeRoute, isCurrent};
         const pascalWorksheet = program.language === 'pascal-m';
-        if (pascalWorksheet || program.basicProfile?.dialect === 'tiny-basic') {
+        const kim1AsmWorksheet = program.compilerTarget === 'kim1-cpm65';
+        if (pascalWorksheet || kim1AsmWorksheet || program.basicProfile?.dialect === 'tiny-basic') {
             options.publishTerminal = attach => {
                 // startKim1Terminal stops the previous VM synchronously at handoff.
                 build.publishingTerminal = true;
@@ -1966,7 +1967,7 @@ class PseudocodeImporter extends React.Component {
         }
         this.setState({busy: true, status: smallC ? this.L.smallCRunHint : ''});
         try {
-            if (smallC || pascalWorksheet || program.rebuild || program.compilerTarget === 'kim1-cpm65') {
+            if (smallC || pascalWorksheet || kim1AsmWorksheet || program.rebuild) {
                 await program.run(source, options);
                 if (isCurrent()) this.setState({status: ''});
                 return;
@@ -2525,6 +2526,9 @@ class PseudocodeImporter extends React.Component {
     }
 
     componentDidUpdate (prevProps, prevState) {
+        if (this._codeBarNode && typeof requestAnimationFrame === 'function' && !this._codeBarFrame) {
+            this._codeBarFrame = requestAnimationFrame(() => { this._codeBarFrame = 0; this.fitCodeBar(); });
+        }
         if (this.props.circuitCodeExample !== prevProps.circuitCodeExample) this.openRequestedCircuitExample();
         if (this.state.lang === 'pascal' && this.state.codeDocument?.pascal?.engine === 'ack' &&
             this.state.codeDocument.pascal.provider && (prevState.lang !== 'pascal' ||
@@ -4968,6 +4972,8 @@ class PseudocodeImporter extends React.Component {
             this.setState(state => ({buffers: {...state.buffers, 'pascal-m': text}}));
             return;
         }
+        if (this.state.lang === 'asm' && this.state.libraryProgram?.compilerTarget === 'kim1-cpm65' &&
+            text !== this.activeCode()) this.cancelLibraryProgramRun();
         this._codeRestoreError = null;
         this.setState(s => {
             const generationFailed = s.lang === 'basic' && this.basicGenerationPlaceholder(text);
@@ -7271,7 +7277,8 @@ ${pseudo}`;
         }
         if (this.state.libraryProgram && deviceId !== '__manage__') {
             this.cancelLibraryBuild();
-            if (this.state.libraryProgram.language === 'pascal-m') this.cancelLibraryProgramRun();
+            if (this.state.libraryProgram.language === 'pascal-m' ||
+                this.state.libraryProgram.compilerTarget === 'kim1-cpm65') this.cancelLibraryProgramRun();
             this.setState(state => ({libraryProgram: null,
                 ...((isDosSourceLanguage(state.lang) || state.lang === 'pascal-m') && {lang: 'pseudocode'})}));
         }
@@ -8139,9 +8146,8 @@ ${pseudo}`;
         this._compiledFileRequest = null;
         if (this._libraryBuild?.stopOnCodeStop) this.cancelLibraryBuild();
         const program = this.state.libraryProgram;
-        if (program?.compilerTarget === 'kim1-cpm65' ||
-            ((program?.language === 'pascal-m' || program?.basicProfile?.dialect === 'tiny-basic') &&
-                !this._libraryProgramRun?.publishingTerminal)) {
+        if ((program?.compilerTarget === 'kim1-cpm65' || program?.language === 'pascal-m' ||
+            program?.basicProfile?.dialect === 'tiny-basic') && !this._libraryProgramRun?.publishingTerminal) {
             this.cancelLibraryProgramRun();
         }
         if (this._retroBasicRun) this.disposeCodeRun();
@@ -11839,14 +11845,31 @@ ${document.code}` : document.code;
         this._codeBarObserver?.disconnect();
         this._codeBarNode = node;
         if (!node || typeof ResizeObserver !== 'function') return;
-        this._codeBarObserver = new ResizeObserver(([entry]) => {
-            const width = entry?.contentRect?.width || 0;
-            if (!width || this._unmounted) return;
-            const tier = width >= 1000 ? 0 : width >= 860 ? 1 : 2;
-            if (tier !== this.state.codeBarTier) this.setState({codeBarTier: tier});
-        });
+        this._codeBarNeeds = [];
+        this._codeBarObserver = new ResizeObserver(() => this.fitCodeBar());
         this._codeBarObserver.observe(node);
     };
+
+    /**
+     * Step the tier by what actually overflows, not by fixed widths: the bar's
+     * contents differ per language and machine. Stepping up records the width the
+     * tier below needed; the bar steps back down once it is that wide again.
+     */
+    fitCodeBar () {
+        const node = this._codeBarNode;
+        if (!node || this._unmounted) return;
+        const row = node.querySelector('[data-testid="bw-lang-row"] [data-bw-scroll-row]');
+        const width = node.getBoundingClientRect().width;
+        if (!row || !width) return;
+        const tier = this.state.codeBarTier;
+        const overflow = row.scrollWidth - row.clientWidth;
+        if (overflow > 1 && tier < 2) {
+            this._codeBarNeeds[tier] = width + overflow;
+            this.setState({codeBarTier: tier + 1});
+        } else if (tier > 0 && width >= (this._codeBarNeeds[tier - 1] || 0)) {
+            this.setState({codeBarTier: tier - 1});
+        }
+    }
 
     /** The source stepper lives in the Debugger pane's Code slot. */
     renderCodeIde () {
@@ -12294,6 +12317,16 @@ ${document.code}` : document.code;
             if (!example.circuitPath && !example.circuitId) {
                 await this.retireStaleTrainers(machine, isCurrent);
                 if (!isCurrent()) return;
+                // An example without a circuit of its own runs on its machine's board.
+                // Whatever an earlier project left in Circuit (another bench, a restored
+                // project's wiring) is not part of it: exchange it for the bare board,
+                // unless the example deliberately connects to the circuit already there.
+                const live = this.props.vm?.runtime?.circuitModel?.toJSON?.();
+                const bare = !example.connectCircuit && live?.parts?.length && bareMachineCircuit(machine, live);
+                if (bare && typeof window !== 'undefined') {
+                    this.announceMachineChange?.();
+                    window.dispatchEvent(new CustomEvent('bw-load-circuit-data', {detail: {data: bare}}));
+                }
             } else if (example.circuitPath && !example.circuitId) this.announceMachineChange?.();
             this.revealCodeExampleOutput(language, source, Boolean(example.circuitPath || example.circuitId));
             this.props.dispatch(setProjectTitle(title));

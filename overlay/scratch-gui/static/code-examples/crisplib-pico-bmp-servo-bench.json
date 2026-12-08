@@ -1,31 +1,534 @@
 {
   "vcc": 3.3,
   "parts": [
-    {"id": "VCC", "kind": "vcc", "x": 100, "y": 20, "terminals": ["vcc"], "params": {}},
-    {"id": "GND", "kind": "gnd", "x": 200, "y": 20, "terminals": ["gnd"], "params": {}},
-    {"id": "pico", "kind": "pi_pico", "x": 240, "y": 215, "terminals": ["3v3", "gnd_1", "gp4", "gp5", "gp9"], "params": {}},
-    {"id": "pullScl", "kind": "resistor", "x": 480, "y": 78, "terminals": ["a", "b"], "params": {"ohms": 4700}},
-    {"id": "pullSda", "kind": "resistor", "x": 635, "y": 78, "terminals": ["a", "b"], "params": {"ohms": 4700}},
-    {"id": "bmp", "kind": "bmp280", "x": 800, "y": 520, "terminals": ["vcc", "gnd", "sda", "scl", "csb", "sdo"], "params": {"temperature": -12.5, "pressure": 98760}},
-    {"id": "servo", "kind": "servo", "x": 650, "y": 355, "terminals": ["signal", "vcc", "gnd"], "params": {"minPulseUs": 1000, "maxPulseUs": 2000}},
-    {"id": "servoSupply", "kind": "battery", "x": 390, "y": 420, "terminals": ["pos", "neg"], "params": {"volts": 5, "rInternal": 0.1}}
+    {
+      "id": "bb1",
+      "kind": "breadboard",
+      "params": {},
+      "terminals": [],
+      "x": 470,
+      "y": 330,
+      "rotation": 0
+    },
+    {
+      "id": "VCC",
+      "kind": "vcc",
+      "x": 58,
+      "y": 115,
+      "terminals": [
+        "vcc"
+      ],
+      "params": {}
+    },
+    {
+      "id": "GND",
+      "kind": "gnd",
+      "x": 134,
+      "y": 115,
+      "terminals": [
+        "gnd"
+      ],
+      "params": {}
+    },
+    {
+      "id": "pico",
+      "kind": "pi_pico",
+      "x": 64,
+      "y": 255,
+      "terminals": [
+        "3v3",
+        "gnd_1",
+        "gp4",
+        "gp5",
+        "gp9"
+      ],
+      "params": {},
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "gp0": "a3",
+          "gp1": "a4",
+          "gnd_1": "a5",
+          "gp2": "a6",
+          "gp3": "a7",
+          "gp4": "a8",
+          "gp5": "a9",
+          "gnd_2": "a10",
+          "gp6": "a11",
+          "gp7": "a12",
+          "gp8": "a13",
+          "gp9": "a14",
+          "gnd_3": "a15",
+          "gp10": "a16",
+          "gp11": "a17",
+          "gp12": "a18",
+          "gp13": "a19",
+          "gnd_4": "a20",
+          "gp14": "a21",
+          "gp15": "a22",
+          "vbus": "f3",
+          "vsys": "f4",
+          "gnd_5": "f5",
+          "3v3_en": "f6",
+          "3v3": "f7",
+          "adc_vref": "f8",
+          "gp28": "f9",
+          "agnd": "f10",
+          "gp27": "f11",
+          "gp26": "f12",
+          "run": "f13",
+          "gp22": "f14",
+          "gnd_6": "f15",
+          "gp21": "f16",
+          "gp20": "f17",
+          "gp19": "f18",
+          "gp18": "f19",
+          "gnd_7": "f20",
+          "gp17": "f21",
+          "gp16": "f22"
+        }
+      }
+    },
+    {
+      "id": "pullScl",
+      "kind": "resistor",
+      "x": 498,
+      "y": 255,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 4700
+      },
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "a": "a34",
+          "b": "a38"
+        }
+      }
+    },
+    {
+      "id": "pullSda",
+      "kind": "resistor",
+      "x": 582,
+      "y": 255,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 4700
+      },
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "a": "a40",
+          "b": "a44"
+        }
+      }
+    },
+    {
+      "id": "bmp",
+      "kind": "bmp280",
+      "x": 400,
+      "y": 255,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "sda",
+        "scl",
+        "csb",
+        "sdo"
+      ],
+      "params": {
+        "temperature": -12.5,
+        "pressure": 98760
+      },
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "vcc": "a27",
+          "gnd": "a28",
+          "sda": "a29",
+          "scl": "a30",
+          "csb": "a31",
+          "sdo": "a32"
+        }
+      }
+    },
+    {
+      "id": "servo",
+      "kind": "servo",
+      "x": 666,
+      "y": 255,
+      "terminals": [
+        "signal",
+        "vcc",
+        "gnd"
+      ],
+      "params": {
+        "minPulseUs": 1000,
+        "maxPulseUs": 2000
+      },
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "signal": "a46",
+          "vcc": "a47",
+          "gnd": "a48"
+        }
+      }
+    },
+    {
+      "id": "servoSupply",
+      "kind": "battery",
+      "x": 750,
+      "y": 255,
+      "terminals": [
+        "pos",
+        "neg"
+      ],
+      "params": {
+        "volts": 5,
+        "rInternal": 0.1
+      },
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "pos": "a52",
+          "neg": "a53"
+        }
+      }
+    }
   ],
   "wires": [
-    {"id": "w1", "from": {"part": "VCC", "terminal": "vcc"}, "to": {"part": "pico", "terminal": "3v3"}, "color": "red"},
-    {"id": "w2", "from": {"part": "GND", "terminal": "gnd"}, "to": {"part": "pico", "terminal": "gnd_1"}, "color": "black"},
-    {"id": "w3", "from": {"part": "VCC", "terminal": "vcc"}, "to": {"part": "pullScl", "terminal": "a"}, "color": "red"},
-    {"id": "w4", "from": {"part": "VCC", "terminal": "vcc"}, "to": {"part": "pullSda", "terminal": "a"}, "color": "red"},
-    {"id": "w23", "from": {"part": "pico", "terminal": "gp5"}, "to": {"part": "pullScl", "terminal": "b"}, "color": "blue"},
-    {"id": "w28", "from": {"part": "pico", "terminal": "gp4"}, "to": {"part": "pullSda", "terminal": "b"}, "color": "green"},
-    {"id": "new18", "from": {"part": "VCC", "terminal": "vcc"}, "to": {"part": "bmp", "terminal": "vcc"}, "color": "red"},
-    {"id": "new19", "from": {"part": "GND", "terminal": "gnd"}, "to": {"part": "bmp", "terminal": "gnd"}, "color": "black"},
-    {"id": "new20", "from": {"part": "pico", "terminal": "gp5"}, "to": {"part": "bmp", "terminal": "scl"}, "color": "blue"},
-    {"id": "new21", "from": {"part": "pico", "terminal": "gp4"}, "to": {"part": "bmp", "terminal": "sda"}, "color": "green"},
-    {"id": "new22", "from": {"part": "VCC", "terminal": "vcc"}, "to": {"part": "bmp", "terminal": "csb"}, "color": "red"},
-    {"id": "new23", "from": {"part": "VCC", "terminal": "vcc"}, "to": {"part": "bmp", "terminal": "sdo"}, "color": "red"},
-    {"id": "pico-gp9-servo-signal", "from": {"part": "pico", "terminal": "gp9"}, "to": {"part": "servo", "terminal": "signal"}},
-    {"id": "servoSupply-pos-servo-vcc", "from": {"part": "servoSupply", "terminal": "pos"}, "to": {"part": "servo", "terminal": "vcc"}},
-    {"id": "servoSupply-neg-GND-gnd", "from": {"part": "servoSupply", "terminal": "neg"}, "to": {"part": "GND", "terminal": "gnd"}},
-    {"id": "GND-gnd-servo-gnd", "from": {"part": "GND", "terminal": "gnd"}, "to": {"part": "servo", "terminal": "gnd"}}
+    {
+      "id": "w1",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "pico",
+        "terminal": "3v3"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w2",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "pico",
+        "terminal": "gnd_1"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w3",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "pullScl",
+        "terminal": "a"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w4",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "pullSda",
+        "terminal": "a"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w23",
+      "from": {
+        "part": "pico",
+        "terminal": "gp5"
+      },
+      "to": {
+        "part": "pullScl",
+        "terminal": "b"
+      },
+      "color": "blue"
+    },
+    {
+      "id": "w28",
+      "from": {
+        "part": "pico",
+        "terminal": "gp4"
+      },
+      "to": {
+        "part": "pullSda",
+        "terminal": "b"
+      },
+      "color": "green"
+    },
+    {
+      "id": "new18",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "bmp",
+        "terminal": "vcc"
+      },
+      "color": "red"
+    },
+    {
+      "id": "new19",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "bmp",
+        "terminal": "gnd"
+      },
+      "color": "black"
+    },
+    {
+      "id": "new20",
+      "from": {
+        "part": "pico",
+        "terminal": "gp5"
+      },
+      "to": {
+        "part": "bmp",
+        "terminal": "scl"
+      },
+      "color": "blue"
+    },
+    {
+      "id": "new21",
+      "from": {
+        "part": "pico",
+        "terminal": "gp4"
+      },
+      "to": {
+        "part": "bmp",
+        "terminal": "sda"
+      },
+      "color": "green"
+    },
+    {
+      "id": "new22",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "bmp",
+        "terminal": "csb"
+      },
+      "color": "red"
+    },
+    {
+      "id": "new23",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "bmp",
+        "terminal": "sdo"
+      },
+      "color": "red"
+    },
+    {
+      "id": "pico-gp9-servo-signal",
+      "from": {
+        "part": "pico",
+        "terminal": "gp9"
+      },
+      "to": {
+        "part": "servo",
+        "terminal": "signal"
+      }
+    },
+    {
+      "id": "servoSupply-pos-servo-vcc",
+      "from": {
+        "part": "servoSupply",
+        "terminal": "pos"
+      },
+      "to": {
+        "part": "servo",
+        "terminal": "vcc"
+      }
+    },
+    {
+      "id": "servoSupply-neg-GND-gnd",
+      "from": {
+        "part": "servoSupply",
+        "terminal": "neg"
+      },
+      "to": {
+        "part": "GND",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "GND-gnd-servo-gnd",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "servo",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "board": "bb1",
+        "hole": "t+2"
+      },
+      "color": "red",
+      "genPower": true
+    },
+    {
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "board": "bb1",
+        "hole": "b-2"
+      },
+      "color": "black",
+      "genPower": true
+    }
+  ],
+  "holeWires": [
+    {
+      "ref": "bbw:bb1:gen_0",
+      "boardId": "bb1",
+      "a": "g7",
+      "b": "t+7",
+      "color": "red"
+    },
+    {
+      "ref": "bbw:bb1:gen_1",
+      "boardId": "bb1",
+      "a": "b5",
+      "b": "b-5",
+      "color": "black"
+    },
+    {
+      "ref": "bbw:bb1:gen_2",
+      "boardId": "bb1",
+      "a": "b34",
+      "b": "t+34",
+      "color": "red"
+    },
+    {
+      "ref": "bbw:bb1:gen_3",
+      "boardId": "bb1",
+      "a": "b40",
+      "b": "t+40",
+      "color": "red"
+    },
+    {
+      "ref": "bbw:bb1:gen_4",
+      "boardId": "bb1",
+      "a": "b9",
+      "b": "b38",
+      "color": "green"
+    },
+    {
+      "ref": "bbw:bb1:gen_5",
+      "boardId": "bb1",
+      "a": "b8",
+      "b": "b44",
+      "color": "blue"
+    },
+    {
+      "ref": "bbw:bb1:gen_6",
+      "boardId": "bb1",
+      "a": "b27",
+      "b": "t+27",
+      "color": "red"
+    },
+    {
+      "ref": "bbw:bb1:gen_7",
+      "boardId": "bb1",
+      "a": "b28",
+      "b": "b-28",
+      "color": "black"
+    },
+    {
+      "ref": "bbw:bb1:gen_8",
+      "boardId": "bb1",
+      "a": "c9",
+      "b": "b30",
+      "color": "yellow"
+    },
+    {
+      "ref": "bbw:bb1:gen_9",
+      "boardId": "bb1",
+      "a": "c8",
+      "b": "b29",
+      "color": "orange"
+    },
+    {
+      "ref": "bbw:bb1:gen_10",
+      "boardId": "bb1",
+      "a": "b31",
+      "b": "t+31",
+      "color": "red"
+    },
+    {
+      "ref": "bbw:bb1:gen_11",
+      "boardId": "bb1",
+      "a": "b32",
+      "b": "t+32",
+      "color": "red"
+    },
+    {
+      "ref": "bbw:bb1:gen_12",
+      "boardId": "bb1",
+      "a": "b14",
+      "b": "b46",
+      "color": "purple"
+    },
+    {
+      "ref": "bbw:bb1:gen_13",
+      "boardId": "bb1",
+      "a": "b52",
+      "b": "b47",
+      "color": "green"
+    },
+    {
+      "ref": "bbw:bb1:gen_14",
+      "boardId": "bb1",
+      "a": "b53",
+      "b": "b-53",
+      "color": "black"
+    },
+    {
+      "ref": "bbw:bb1:gen_15",
+      "boardId": "bb1",
+      "a": "b48",
+      "b": "b-48",
+      "color": "black"
+    }
   ]
 }

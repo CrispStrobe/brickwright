@@ -2,10 +2,19 @@
   "vcc": 5,
   "parts": [
     {
+      "id": "bb1",
+      "kind": "breadboard",
+      "params": {},
+      "terminals": [],
+      "x": 470,
+      "y": 330,
+      "rotation": 0
+    },
+    {
       "id": "VCC",
       "kind": "vcc",
-      "x": 100,
-      "y": 20,
+      "x": 58,
+      "y": 115,
       "terminals": [
         "vcc"
       ],
@@ -14,8 +23,8 @@
     {
       "id": "GND",
       "kind": "gnd",
-      "x": 200,
-      "y": 20,
+      "x": 134,
+      "y": 115,
       "terminals": [
         "gnd"
       ],
@@ -24,8 +33,8 @@
     {
       "id": "uno",
       "kind": "arduino_uno",
-      "x": 240,
-      "y": 215,
+      "x": 392,
+      "y": -12,
       "terminals": [
         "d10",
         "d11",
@@ -41,8 +50,8 @@
     {
       "id": "adc",
       "kind": "mcp3008",
-      "x": 580,
-      "y": 270,
+      "x": 64,
+      "y": 349,
       "terminals": [
         "vcc",
         "gnd",
@@ -60,71 +69,126 @@
         "ch6",
         "ch7"
       ],
-      "params": {}
+      "params": {},
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "vcc": "f3",
+          "gnd": "f4",
+          "vref": "f5",
+          "csb": "f6",
+          "clk": "f7",
+          "din": "f8",
+          "dout": "f9",
+          "ch0": "e3",
+          "ch1": "e4",
+          "ch2": "e5",
+          "ch3": "e6",
+          "ch4": "e7",
+          "ch5": "e8",
+          "ch6": "e9",
+          "ch7": "e10"
+        }
+      }
     },
     {
       "id": "pullCs",
       "kind": "resistor",
-      "x": 414,
-      "y": 105,
+      "x": 232,
+      "y": 255,
       "terminals": [
         "a",
         "b"
       ],
       "params": {
         "ohms": 10000
+      },
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "a": "a15",
+          "b": "a19"
+        }
       }
     },
     {
       "id": "input0Hi",
       "kind": "resistor",
-      "x": 730,
-      "y": 445,
+      "x": 316,
+      "y": 255,
       "terminals": [
         "a",
         "b"
       ],
       "params": {
         "ohms": 1000
+      },
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "a": "a21",
+          "b": "a25"
+        }
       }
     },
     {
       "id": "input0Lo",
       "kind": "resistor",
-      "x": 785,
-      "y": 530,
+      "x": 400,
+      "y": 255,
       "terminals": [
         "a",
         "b"
       ],
       "params": {
         "ohms": 1000
+      },
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "a": "a27",
+          "b": "a31"
+        }
       }
     },
     {
       "id": "input3Hi",
       "kind": "resistor",
-      "x": 945,
-      "y": 445,
+      "x": 484,
+      "y": 255,
       "terminals": [
         "a",
         "b"
       ],
       "params": {
         "ohms": 1000
+      },
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "a": "a33",
+          "b": "a37"
+        }
       }
     },
     {
       "id": "input3Lo",
       "kind": "resistor",
-      "x": 1000,
-      "y": 530,
+      "x": 568,
+      "y": 255,
       "terminals": [
         "a",
         "b"
       ],
       "params": {
         "ohms": 3000
+      },
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "a": "a39",
+          "b": "a43"
+        }
       }
     }
   ],
@@ -428,6 +492,158 @@
         "terminal": "ch3"
       },
       "color": "green"
+    },
+    {
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "board": "bb1",
+        "hole": "t+2"
+      },
+      "color": "red",
+      "genPower": true
+    },
+    {
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "board": "bb1",
+        "hole": "b-2"
+      },
+      "color": "black",
+      "genPower": true
+    }
+  ],
+  "holeWires": [
+    {
+      "ref": "bbw:bb1:gen_0",
+      "boardId": "bb1",
+      "a": "b15",
+      "b": "t+15",
+      "color": "red"
+    },
+    {
+      "ref": "bbw:bb1:gen_1",
+      "boardId": "bb1",
+      "a": "g3",
+      "b": "t+3",
+      "color": "red"
+    },
+    {
+      "ref": "bbw:bb1:gen_2",
+      "boardId": "bb1",
+      "a": "g4",
+      "b": "b-4",
+      "color": "black"
+    },
+    {
+      "ref": "bbw:bb1:gen_3",
+      "boardId": "bb1",
+      "a": "g5",
+      "b": "t+5",
+      "color": "red"
+    },
+    {
+      "ref": "bbw:bb1:gen_4",
+      "boardId": "bb1",
+      "a": "a5",
+      "b": "t+5",
+      "color": "red"
+    },
+    {
+      "ref": "bbw:bb1:gen_5",
+      "boardId": "bb1",
+      "a": "a10",
+      "b": "t+10",
+      "color": "red"
+    },
+    {
+      "ref": "bbw:bb1:gen_6",
+      "boardId": "bb1",
+      "a": "a4",
+      "b": "b-4",
+      "color": "black"
+    },
+    {
+      "ref": "bbw:bb1:gen_7",
+      "boardId": "bb1",
+      "a": "a7",
+      "b": "b-7",
+      "color": "black"
+    },
+    {
+      "ref": "bbw:bb1:gen_8",
+      "boardId": "bb1",
+      "a": "a8",
+      "b": "b-8",
+      "color": "black"
+    },
+    {
+      "ref": "bbw:bb1:gen_9",
+      "boardId": "bb1",
+      "a": "a9",
+      "b": "b-9",
+      "color": "black"
+    },
+    {
+      "ref": "bbw:bb1:gen_10",
+      "boardId": "bb1",
+      "a": "b21",
+      "b": "t+21",
+      "color": "red"
+    },
+    {
+      "ref": "bbw:bb1:gen_11",
+      "boardId": "bb1",
+      "a": "b31",
+      "b": "b-31",
+      "color": "black"
+    },
+    {
+      "ref": "bbw:bb1:gen_12",
+      "boardId": "bb1",
+      "a": "b25",
+      "b": "b27",
+      "color": "green"
+    },
+    {
+      "ref": "bbw:bb1:gen_13",
+      "boardId": "bb1",
+      "a": "c25",
+      "b": "a3",
+      "color": "blue"
+    },
+    {
+      "ref": "bbw:bb1:gen_14",
+      "boardId": "bb1",
+      "a": "b33",
+      "b": "t+33",
+      "color": "red"
+    },
+    {
+      "ref": "bbw:bb1:gen_15",
+      "boardId": "bb1",
+      "a": "b43",
+      "b": "b-43",
+      "color": "black"
+    },
+    {
+      "ref": "bbw:bb1:gen_16",
+      "boardId": "bb1",
+      "a": "b37",
+      "b": "b39",
+      "color": "yellow"
+    },
+    {
+      "ref": "bbw:bb1:gen_17",
+      "boardId": "bb1",
+      "a": "c37",
+      "b": "a6",
+      "color": "orange"
     }
   ]
 }

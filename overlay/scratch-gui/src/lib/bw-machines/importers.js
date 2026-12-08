@@ -11,7 +11,7 @@
 // Framework-free: pure functions over text/JSON, no DOM, no fs (callers read
 // the bytes; these map shapes).
 
-import {newMachineConfig} from './machine-config.js';
+import {newMachineConfig, validateMachineConfig} from './machine-config.js';
 
 // ── DOSBox .conf ────────────────────────────────────────────────────────────
 //
@@ -23,6 +23,16 @@ import {newMachineConfig} from './machine-config.js';
 /** A CGA/Hercules/PCjr/Tandy board is the XT-class tier; svga/vga/ega stay on
  *  the AT-class default (same rule as run-dos.mjs). */
 const XT_MACHINE_RE = /^(cga|hercules|herc|pcjr|tandy)/;
+const XT_DOS_MACHINES = new Set(['i8086', 'i8088', 'i80186', 'i80286']);
+const XT_VARIANTS = new Map([
+    ['8086', '8086'], ['8088', '8088'], ['186', '80186'], ['80186', '80186'],
+    ['286', '80286'], ['80286', '80286']
+]);
+
+function firstDosArgument(command) {
+    const match = /^(?:"([^"]+)"|'([^']+)'|((?!["'])\S+))(?=\s|$)/.exec(command);
+    return match && (match[1] || match[2] || match[3]);
+}
 
 // Filenames in autoexec commands may contain comment markers inside quotes.
 // DOS paths use backslashes literally, so they do not escape a closing quote.
@@ -55,8 +65,9 @@ export function fromDosboxConf(text, opts = {}) {
     const autoexec = [];
     let machineKey = null, cycles = null, cputype = null, core = null;
 
-    for (const raw of text.split(/\r?\n/)) {
-        const line = withoutComment(raw).trim();
+    for (const raw of text.split(/\r\n?|\n/)) {
+        const input = section === 'autoexec' ? raw.replace(/^\s*@\s*/, '') : raw;
+        const line = withoutComment(input).trim();
         if (!line) continue;
         const sec = line.match(/^\[(\w+)\]$/);
         if (sec) { section = sec[1].toLowerCase(); continue; }
@@ -74,7 +85,7 @@ export function fromDosboxConf(text, opts = {}) {
     // Resolve `mount c <dir>` and the first program the autoexec launches. Host
     // directory mounts are recorded as provenance only — no host command runs
     // (design §6; run-dos likewise refuses host-directory mounts).
-    let program = null, programDrive = null;
+    let program = null, programDrive = null, activeDrive = 'c';
     let diskImage = null, diskGeometry = null;
     for (const cmd of autoexec) {
         const img = cmd.match(/^imgmount\s+(?:c|2)\s+(?:"([^"]+)"|'([^']+)'|(\S+))(.*)$/i);
@@ -99,18 +110,31 @@ export function fromDosboxConf(text, opts = {}) {
             }
             continue;
         }
-        const mount = cmd.match(/^mount\s+([a-z])\s+(.+)$/i);
-        if (mount) { mounts.set(mount[1].toLowerCase(), mount[2].replace(/["']/g, '').trim()); continue; }
-        const prog = cmd.match(/^(?:([a-z]):[\\/]?)?([\w.\\/-]+\.(?:com|exe))\b/i);
-        if (prog && !program) {
-            programDrive = (prog[1] || 'c').toLowerCase();
-            program = prog[2].replace(/\\/g, '/');
+        const mount = /^mount\s+([a-z])\s+/i.exec(cmd);
+        if (mount) {
+            const directory = firstDosArgument(cmd.slice(mount[0].length));
+            if (directory) mounts.set(mount[1].toLowerCase(), directory);
+            continue;
+        }
+        const drive = /^([a-z]):$/i.exec(cmd);
+        if (drive) {
+            activeDrive = drive[1].toLowerCase();
+            continue;
+        }
+        if (!program) {
+            const argument = firstDosArgument(cmd.replace(/^call\s+/i, ''));
+            const executable = argument && /^(?:([a-z]):[\\/]?)?([^:<>"|?*]+\.(?:com|exe))$/i.exec(argument);
+            if (executable) {
+                programDrive = executable[1]?.toLowerCase() || activeDrive;
+                program = executable[2].replace(/\\/g, '/');
+            }
         }
     }
 
-    // CPU tier: a 386/486/pentium cputype (or a program that names one) is the
-    // 386 machine; everything else on this tier is the 8086.
-    const is386 = /^(386|486|pentium)/.test(cputype || '') || /386|486|pentium/.test(core || '');
+    // XT-class CPU variants share the 8086 boot path. Later CPUs use the AT.
+    const variant = XT_VARIANTS.get(cputype?.split(/[_-]/, 1)[0]);
+    const is386 = /^(?:(?:80)?[34]86|pentium)/.test(cputype || '') ||
+        (!variant && /386|486|pentium/.test(core || ''));
     const machine = is386 ? 'i80386' : 'i8086';
     const preset = machineKey && XT_MACHINE_RE.test(machineKey) ? 'xt' : 'at';
 
@@ -132,7 +156,7 @@ export function fromDosboxConf(text, opts = {}) {
             widgets: [{name: 'AT VGA', type: 'simplevga', source: 'video',
                 config: {width: 640, height: 480}}],
         } : {}),
-        cpu: {variant: is386 ? '80386' : '8086'},
+        cpu: {variant: is386 ? '80386' : variant || '8086'},
         slots,
         provenance: {
             source: 'dosbox-conf',
@@ -166,49 +190,45 @@ export function fromDosboxConf(text, opts = {}) {
  * @returns {object} a normalized functional machine config with a minted id
  */
 export function fromMediaManifest(manifest, opts = {}) {
-    if (manifest == null || typeof manifest !== 'object') {
+    if (manifest == null || typeof manifest !== 'object' || Array.isArray(manifest)) {
         throw new Error('fromMediaManifest expects a parsed manifest object');
     }
     const base = opts.baseUrl ? String(opts.baseUrl).replace(/\/$/, '') + '/' : '';
-    // Prefix only relative references; absolute URLs and root-relative paths
-    // already select their own location. Apply the same rule to both shapes.
-    const resolveUrl = url => typeof url === 'string' && url.length &&
-        !/^(?:[a-z][a-z0-9+.-]*:|\/)/i.test(url) ? base + url : url;
-
-    const slots = {};
-    for (const [slotId, filename] of Object.entries(manifest.slots || {})) {
-        // A slot may already be an object (a config-shaped manifest) or a bare
-        // filename (the media-lab shape). normalizeMachineConfig coerces either,
-        // but resolve the url here so baseUrl and per-slot geometry are applied.
-        if (filename && typeof filename === 'object') {
-            const url = typeof filename.url === 'string' && filename.url.length
-                ? filename.url : filename.href;
-            slots[slotId] = {...filename, url: resolveUrl(url)};
-        } else {
-            slots[slotId] = {url: resolveUrl(String(filename)), sha256: null, geometry: null};
-        }
-    }
+    // Root-relative and absolute references already select their own location.
+    const resolveUrl = url => {
+        if (typeof url !== 'string' || !url.trim()) return null;
+        if (!base || /^(?:[a-z][a-z0-9+.-]*:|\/)/i.test(url)) return url;
+        return /^https?:\/\//i.test(base) ? new URL(url, base).href : base + url;
+    };
+    const resolveReference = ref => {
+        if (!ref || typeof ref !== 'object' || Array.isArray(ref)) return {url: resolveUrl(ref)};
+        const url = typeof ref.url === 'string' && ref.url.trim() ? ref.url : ref.href;
+        return {...ref, url: resolveUrl(url)};
+    };
+    const slots = Object.fromEntries(Object.entries(manifest.slots || {}).map(([slot, ref]) =>
+        [slot, resolveReference(ref)]));
     // Fold the sibling floppy block onto the floppy slot + config quirks.
     const floppyBlock = manifest.floppy;
     if (floppyBlock && typeof floppyBlock === 'object' && slots.floppy) {
         if (floppyBlock.geometry) slots.floppy.geometry = {...floppyBlock.geometry};
     }
-    const quirks = (floppyBlock && Array.isArray(floppyBlock.quirks))
-        ? [...floppyBlock.quirks] : [];
+    const quirks = [...new Set([
+        ...(Array.isArray(manifest.quirks) ? manifest.quirks : []),
+        ...(Array.isArray(floppyBlock?.quirks) ? floppyBlock.quirks : [])
+    ])];
 
     // License/provenance from the components list or a bare license field.
     const components = Array.isArray(manifest.components) ? manifest.components : [];
     const license = manifest.license ||
         (components.length ? components.map(c => c.license).filter(Boolean).join(' + ') : null);
 
-    const dosProgram = manifest.program?.kind === 'dos' && manifest.machine === 'i8086';
+    const dosProgram = manifest.program?.kind === 'dos' && XT_DOS_MACHINES.has(manifest.machine);
     const mounts = Object.entries(manifest.mount || {});
     const cpmSystem = manifest.machine === 'z80' && Boolean(slots.cpmsys);
     const cpmProgram = !cpmSystem && manifest.program?.kind === 'cpm' && manifest.machine === 'z80' &&
-        slots.com && mounts.length > 0;
-    const mount = (dosProgram || cpmSystem || cpmProgram) ? Object.fromEntries(mounts.map(([name, value]) => [
-        name, typeof value === 'string' ? {url: resolveUrl(value)} : {...value, url: resolveUrl(value.url)}
-    ])) : null;
+        slots.com?.url && mounts.length > 0;
+    const mount = (dosProgram || cpmSystem || cpmProgram) ?
+        Object.fromEntries(mounts.map(([name, ref]) => [name, resolveReference(ref)])) : null;
     let cpmLaunch;
     if (cpmProgram) {
         const name = manifest.program.name;
@@ -218,19 +238,22 @@ export function fromMediaManifest(manifest, opts = {}) {
         delete slots.com;
     }
 
+    const bootOrder = Array.isArray(manifest.bootOrder) && manifest.bootOrder.length
+        ? manifest.bootOrder.map(slot => cpmProgram && slot === 'com' ? 'cpmsys' : slot)
+        : ((cpmSystem || cpmProgram) ? ['cpmsys'] : undefined);
+    const programVariant = dosProgram && XT_VARIANTS.get(manifest.program.variant);
     return newMachineConfig({
         title: manifest.title || manifest.machine || 'imported machine',
         executionMode: 'functional',
         machine: manifest.machine || null,
-        ...(dosProgram && ['8086', '8088', '80186', '80286'].includes(manifest.program.variant)
-            ? {cpu: {variant: manifest.program.variant}} : {}),
+        cpu: programVariant ? {...manifest.cpu, variant: programVariant} : manifest.cpu,
         nativeBlocks: manifest.nativeBlocks === undefined ? false : manifest.nativeBlocks,
         // Carry the manifest's own machine preset verbatim — a string preset
         // name ('PCXT8086') or an inline {regions,chips} (the Eater case). The
         // activate/boot path resolves it; the manager does not rewrite it.
         machineConfig: manifest.machineConfig != null ? manifest.machineConfig : null,
         slots,
-        ...(cpmSystem ? {bootOrder: ['cpmsys']} : {}),
+        bootOrder,
         quirks,
         // Hardware the manifest states: a BIOS source (an i80386 config requires
         // one — the free-386 boots the LGPL Bochs BIOS, `{kind:'bochs-lgpl'}`),
@@ -284,7 +307,7 @@ export function fromManifestRepo(entries, opts = {}) {
             if (e && typeof e === 'object' && 'manifest' in e) {
                 list.push({path: e.path || null, manifest: e.manifest});
             } else {
-                list.push({path: (e && e.title) || null, manifest: e});
+                list.push({label: e?.title, manifest: e});
             }
         }
     } else if (entries && typeof entries === 'object') {
@@ -295,16 +318,19 @@ export function fromManifestRepo(entries, opts = {}) {
 
     const configs = [];
     const errors = [];
-    for (const {path, manifest} of list) {
+    for (const {path, label, manifest} of list) {
         try {
             const perBase = opts.baseUrl && path
                 // derive a per-project base so relative filenames resolve under
                 // the project's own directory when a repo baseUrl is given.
                 ? `${String(opts.baseUrl).replace(/\/$/, '')}/${dirOf(path)}`
                 : opts.baseUrl;
-            configs.push(fromMediaManifest(manifest, {source: path || 'media-lab', baseUrl: perBase}));
+            const config = fromMediaManifest(manifest, {source: path || label || 'media-lab', baseUrl: perBase});
+            const validation = validateMachineConfig(config);
+            if (!validation.ok) throw new Error(validation.errors.join('; '));
+            configs.push(config);
         } catch (e) {
-            errors.push({path: path || '(unknown)', error: e.message});
+            errors.push({path: path || label || '(unknown)', error: e.message});
         }
     }
     return {configs, errors};

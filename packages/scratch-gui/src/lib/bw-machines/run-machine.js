@@ -12,25 +12,44 @@
 // Framework-free: the event dispatch and the image fetcher are both injectable,
 // so a Node test drives this without a DOM or the network.
 
+import {cpmFileName} from '../bw-debug/cpm-z80.js';
 import {GPASCAL_ROM_SHA256} from './gpascal.js';
 import {activateConfig, defaultImageFetcher, sha256Hex} from './activate.js';
 import {createMachineLaunchControl} from './machine-launch-control.js';
 import {picoBasicProfileCommands} from './pico-basic-source.js';
 import {ubasicSource} from './ubasic-source.js';
+const isCurrentLaunch = ({signal, isCurrent}) =>
+    !signal?.aborted && (typeof isCurrent !== 'function' || isCurrent());
+
 export function runCpmCom(config, bytes, opts = {}) {
+    if (config?.machine !== 'z80') throw new Error('CP/M executables require a Z80 machine.');
     const url = 'local-media:compiled.com';
-    const compiled = {...config, slots: {...config.slots, com: {url}}};
+    const slots = config.slots || {};
+    const primary = config.bootOrder?.find(id => slots[id]);
+    const slot = slots.cpmsys && primary !== 'com' ? 'cpmsys' : 'com';
+    const compiled = {...config, slots: {...slots, [slot]: {url}}, bootOrder: [slot]};
+    if (slot === 'cpmsys') {
+        const {cpmLaunch: declaredName, cpmMount} = config.provenance || {};
+        const cpmLaunch = typeof declaredName === 'string' && declaredName ? declaredName : 'PROG.COM';
+        const primaryNames = new Set([cpmLaunch.toUpperCase(), cpmFileName(cpmLaunch)]);
+        const companions = cpmMount && typeof cpmMount === 'object' && !Array.isArray(cpmMount)
+            ? Object.fromEntries(Object.entries(cpmMount).filter(([name]) => !primaryNames.has(name.toUpperCase())))
+            : cpmMount;
+        compiled.provenance = {...config.provenance, cpmLaunch, cpmMount: companions};
+    }
     return runMachineConfig(compiled, {
         ...opts,
-        fetcher: (ref, options) => ref.url === url ? {bytes} : defaultImageFetcher(ref, options)
+        fetcher: (ref, options) => ref.url === url ? {bytes} : (opts.fetcher || defaultImageFetcher)(ref, options)
     });
 }
 
 /** Boot the reviewed interpreter with the editor worksheet as a CP/M disk file. */
 export function runCpmForth(config, source, opts = {}) {
     const provenance = config.provenance;
-    if (config.machine !== 'z80' || provenance?.cpmLaunch !== 'FORTH.COM' ||
-        !provenance.cpmMount?.['PROG.FTH']) {
+    const mount = Object.entries(provenance?.cpmMount || {});
+    if (config.machine !== 'z80' || typeof provenance?.cpmLaunch !== 'string' ||
+        provenance.cpmLaunch.toUpperCase() !== 'FORTH.COM' ||
+        !mount.some(([name, ref]) => name.toUpperCase() === 'PROG.FTH' && ref)) {
         throw new Error('This machine does not declare a CP/M Forth worksheet.');
     }
     // CP/M zForth discards CR and reserves byte 0x1A for record padding.
@@ -40,8 +59,8 @@ export function runCpmForth(config, source, opts = {}) {
     const longLine = normalized.split('\n').findIndex(line => line.length > 127);
     if (longLine !== -1) throw new Error(`CP/M Forth line ${longLine + 1} exceeds 127 bytes.`);
     const url = 'local-media:PROG.FTH';
-    const worksheet = {...config, provenance: {...provenance,
-        cpmMount: {...provenance.cpmMount, 'PROG.FTH': {url}}}};
+    const cpmMount = Object.fromEntries(mount.filter(([name]) => name.toUpperCase() !== 'PROG.FTH'));
+    const worksheet = {...config, provenance: {...provenance, cpmMount: {...cpmMount, 'PROG.FTH': {url}}}};
     const bytes = new TextEncoder().encode(normalized);
     return runMachineConfig(worksheet, {
         ...opts,
@@ -67,7 +86,7 @@ export function runCpmForth(config, source, opts = {}) {
  */
 export async function runMachineConfig(config, opts = {}) {
     const launchSignal = opts.signal;
-    launchSignal?.throwIfAborted();
+    if (!isCurrentLaunch(opts)) return {mode: 'cancelled'};
     const dispatch = typeof opts.dispatch === 'function'
         ? opts.dispatch
         : detail => {
@@ -82,16 +101,13 @@ export async function runMachineConfig(config, opts = {}) {
     try {
         activated = await activateConfig(config, {fetcher: opts.fetcher, signal: launchSignal});
     } catch (error) {
-        if (launchSignal?.aborted) return {mode: 'cancelled'};
+        if (!isCurrentLaunch(opts)) return {mode: 'cancelled'};
         throw error;
     }
     // The same owner must survive media resolution, the panel's lazy imports,
     // OS ROM loading, and any queued program launch at the guest's prompt.
     const launchControl = createMachineLaunchControl({isCurrent: opts.isCurrent, signal: launchSignal});
-    if (launchControl && (launchControl.signal?.aborted ||
-        (launchControl.isCurrent && !launchControl.isCurrent()))) {
-        return {mode: 'cancelled', activated};
-    }
+    if (!isCurrentLaunch(opts)) return {mode: 'cancelled', activated};
 
     // A wired machine is realized on the breadboard/circuit designer, not booted
     // from an image here (design §3). Hand the descriptor back for the caller to
@@ -105,11 +121,17 @@ export async function runMachineConfig(config, opts = {}) {
         if (activated.targetKind !== 'i8086' || bm.slot !== 'exe' || !bm.dosFiles) {
             throw new Error('Small-C needs an 8086 DOS toolchain.');
         }
-        const {buildSmallC} = await import('../bw-debug/small-c-dos.js');
-        const bytes = await buildSmallC(bm.bytes, bm.dosFiles, opts.smallCSource, opts.signal);
-        bm = {...bm, bytes, name: 'PROG.EXE', dosArgs: undefined, dosFiles: undefined};
+        try {
+            const {buildSmallC} = await import('../bw-debug/small-c-dos.js');
+            if (!isCurrentLaunch(opts)) return {mode: 'cancelled', activated};
+            const bytes = await buildSmallC(bm.bytes, bm.dosFiles, opts.smallCSource, launchSignal);
+            bm = {...bm, bytes, name: 'PROG.EXE', dosArgs: undefined, dosFiles: undefined};
+        } catch (error) {
+            if (!isCurrentLaunch(opts)) return {mode: 'cancelled', activated};
+            throw error;
+        }
     }
-    opts.signal?.throwIfAborted();
+    if (!isCurrentLaunch(opts)) return {mode: 'cancelled', activated};
     const detail = {
         slotId: bm.slot,
         bytes: bm.bytes,
@@ -133,12 +155,13 @@ export async function runMachineConfig(config, opts = {}) {
         detail.sourceBreakpoints = Array.isArray(opts.sourceBreakpoints) ? [...opts.sourceBreakpoints] : [];
     }
     if (opts.onGPascalReady) {
-        if (config.machine !== 'gpascal' || detail.profile !== 'gpascal' || bm.slot !== 'rom' ||
-            await sha256Hex(bm.bytes) !== GPASCAL_ROM_SHA256) {
+        const valid = config.machine === 'gpascal' && detail.profile === 'gpascal' && bm.slot === 'rom' &&
+            await sha256Hex(bm.bytes) === GPASCAL_ROM_SHA256;
+        if (!isCurrentLaunch(opts)) return {mode: 'cancelled', activated};
+        if (!valid) {
             throw new Error('The G-Pascal Code lesson requires the original 32 KiB v4.07 ROM (SHA-256 ' +
                 GPASCAL_ROM_SHA256 + ').');
         }
-        launchSignal?.throwIfAborted();
         detail.onGPascalReady = opts.onGPascalReady;
     }
     if (opts.ackDos386 && detail.kind === 'i80386' && detail.machinePreset === 'freedos-vga') {
@@ -173,23 +196,20 @@ export async function runMachineConfig(config, opts = {}) {
     if (bm.dosArgs) detail.dosArgs = bm.dosArgs;
     if (bm.dosFiles) detail.dosFiles = bm.dosFiles;
     if (opts.dosSource) {
-        const {name, text} = opts.dosSource;
-        if (activated.targetKind !== 'i8086' || bm.slot !== 'exe' || !bm.dosFiles?.has(name)) {
+        const {text} = opts.dosSource;
+        const name = typeof opts.dosSource.name === 'string' ? opts.dosSource.name.toUpperCase() : null;
+        if (activated.targetKind !== 'i8086' || !['com', 'exe'].includes(bm.slot) || !bm.dosFiles?.has(name)) {
             throw new Error('The DOS image does not declare this program file.');
         }
         detail.dosFiles = new Map(bm.dosFiles).set(name, new TextEncoder().encode(ubasicSource(text)));
     }
     if (typeof bm.romAt === 'number') detail.romAt = bm.romAt;
     if (bm.geometry) detail.geometry = {...bm.geometry};
-    // A Linux kernel boots WITH its initramfs: both were fetched and
-    // sha256-checked by activateConfig; the kernel is `bytes`, this is the rest.
-    if (activated.media && activated.media.initrd && activated.media.initrd.bytes) {
-        detail.linuxInitrd = activated.media.initrd.bytes;
-    }
-    // ...and, with a `snapshot` slot, opens at the shell prompt (bw-board
-    // restores the snapshot on top of exactly these kernel + initramfs bytes).
-    if (activated.media && activated.media.snapshot && activated.media.snapshot.bytes) {
-        detail.linuxSnapshot = activated.media.snapshot.bytes;
+    // Linux ships the initramfs and optional prompt snapshot alongside its kernel.
+    if (detail.kind === 'riscv32' && bm.slot === 'kernel') {
+        const {initrd, snapshot} = activated.media;
+        if (initrd) detail.linuxInitrd = initrd.bytes;
+        if (snapshot) detail.linuxSnapshot = snapshot.bytes;
     }
     if (activated.targetKind === 'i8086' && activated.machinePreset === 'PCXT8086_FIRMWARE') {
         detail.i8086Bios = activated.media.bios.bytes;
@@ -239,6 +259,10 @@ export async function runMachineConfig(config, opts = {}) {
                 settled = true;
                 clearTimeout(timer);
                 launchSignal?.removeEventListener('abort', cancelCompletion);
+                if (!isCurrentLaunch(opts)) {
+                    error = null;
+                    accepted = false;
+                }
                 launchControl?.release(Boolean(error) || !accepted, error);
                 delete detail.bootCompletion;
                 if (error) reject(error);
@@ -260,6 +284,9 @@ export async function runMachineConfig(config, opts = {}) {
     } catch (error) {
         cancelCompletion?.();
         launchControl?.release(true);
+        // Dispatch can acknowledge a failure synchronously before throwing its
+        // own exception. Observe both paths without leaving a rejected promise.
+        await completion?.catch(() => {});
         throw error;
     }
     if (completion && !(await completion)) return {mode: 'cancelled', activated};
