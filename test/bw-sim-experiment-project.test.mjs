@@ -9,11 +9,12 @@ import {createControlPair, restoreControlPair} from '../overlay/scratch-gui/src/
 import {experimentsFromRuns} from '../overlay/scratch-gui/src/lib/bw-sim/measurements/experiments.js';
 import {createMeasurementRecorder} from '../overlay/scratch-gui/src/lib/bw-sim/measurements/recording.js';
 import {refuseSimLabSave, clearSimLabSaveFailure, simLabSaveFailure} from '../overlay/scratch-gui/src/lib/bw-sim/model/sim-lab-save-state.js';
+import {measurementDefinitions} from '../overlay/scratch-gui/src/lib/bw-sim/measurements/schema.js';
 import {measurementModelContext} from '../overlay/scratch-gui/src/lib/bw-sim/measurements/model-context.js';
 import {simLabRecordFromText, readSimLabStorage, isStorableName, SIM_LAB_STORAGE_KEY} from '../overlay/scratch-gui/src/lib/bw-sim/model/sim-lab-persist.js';
 
 const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/sim-lab-pane.jsx', import.meta.url), 'utf8');
-const signatures = ['rememberMeasurementHistory ()', 'currentRecord ()', 'onBundleCollect (event)', 'async onBundleLoaded (event)', 'async openStored ()', 'endChallenge ({preserveRequest = false} = {})'];
+const signatures = ['rememberMeasurementHistory ()', 'currentRecord ()', 'onBundleCollect (event)', 'async onBundleLoaded (event)', 'async openStored ()', 'changeMeasurements (definitions)', 'endChallenge ({preserveRequest = false} = {})'];
 // The body starts at the brace that ends the signature: a parameter default such as
 // endChallenge's `{preserveRequest = false} = {}` has braces of its own.
 const bodyOf = signature => {
@@ -23,8 +24,8 @@ const bodyOf = signature => {
 };
 const methods = signatures.map(signature => `${signature} ${bodyOf(signature)}`).join(',\n');
 const api = Function('createMeasurementRecorder', 'measurementModelContext', 'simLabRecordFromText', 'readSimLabStorage', 'isStorableName',
-    'SIM_LAB_STORAGE_KEY', 'MODEL_TITLE', 'modelKey', 'refuseSimLabSave', 'clearSimLabSaveFailure', 'simLabSaveFailure', 'restoreControlPair', `return {${methods}}`)(createMeasurementRecorder, measurementModelContext,
-    simLabRecordFromText, readSimLabStorage, isStorableName, SIM_LAB_STORAGE_KEY, 'Sim Lab model', m => m.file, refuseSimLabSave, clearSimLabSaveFailure, simLabSaveFailure, restoreControlPair);
+    'SIM_LAB_STORAGE_KEY', 'MODEL_TITLE', 'modelKey', 'refuseSimLabSave', 'clearSimLabSaveFailure', 'simLabSaveFailure', 'restoreControlPair', 'measurementDefinitions', `return {${methods}}`)(createMeasurementRecorder, measurementModelContext,
+    simLabRecordFromText, readSimLabStorage, isStorableName, SIM_LAB_STORAGE_KEY, 'Sim Lab model', m => m.file, refuseSimLabSave, clearSimLabSaveFailure, simLabSaveFailure, restoreControlPair, measurementDefinitions);
 const raw = '0 Original title\n0 Name: original.ldr\n0 !BW ID brick\n1 16 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat\n';
 const definition = {id: 'mass', kind: 'mass', label: 'Assembly mass', targets: ['brick'], visible: true};
 const pane = () => {
@@ -400,3 +401,21 @@ test('project saves in Build keep the source model filename', () => {
     assert.equal(record.name, 'renamed.ldr');
     assert.match(record.ldraw, /^0 Name: renamed\.ldr$/m);
 });
+
+test('removing a plotted measurement drops its saved plot hint before collecting the project', async () => browser(async values => {
+    const p = pane();
+    p.measurementSelection = ['mass', 'height'];
+    p.configureMeasurementObservations = () => {};
+    p.refreshMeasurements = () => {};
+    p.measurementRecording.start({session: p.session, modelKey: raw, definitions: [definition], selected: ['mass'],
+        canonicalModelSha256: p.measurementContext.modelSha256, sampleTime: 0});
+    p.measurementRecording.update({session: p.session, modelKey: raw, definitions: [definition], selected: ['mass'],
+        sampleTime: 0, rows: [{id: 'mass', value: 3, unit: 'g', source: 'configured-mass', available: true}]});
+    p.changeMeasurements([definition]);
+    assert.deepEqual(p.measurementSelection, ['mass']);
+    const {record, refusals} = readSimLabStorage(values.get(SIM_LAB_STORAGE_KEY));
+    assert.deepEqual(refusals, []);
+    assert.deepEqual(record.experiments.selection, ['mass']);
+    assert.equal(record.experiments.runs.length, 1);
+    assert.equal(simLabSaveFailure(), null);
+}));

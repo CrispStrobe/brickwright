@@ -2224,6 +2224,10 @@ class SimLabPane extends React.Component {
 
     changeMeasurements (definitions) {
         this.measurements = measurementDefinitions(definitions);
+        if (this.measurementSelection) {
+            const ids = new Set(this.measurements.map(definition => definition.id));
+            this.measurementSelection = this.measurementSelection.filter(id => ids.has(id));
+        }
         this.configureMeasurementObservations();
         this.refreshMeasurements();
         this.onBundleCollect();
