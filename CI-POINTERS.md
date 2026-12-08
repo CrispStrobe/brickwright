@@ -5,6 +5,7 @@ Moved verbatim from LANES.md on 2026-10-20. Read by scripts/lib/skip-pointers.mj
 
 ## Skips that execute elsewhere
 
+- test/microbit-basic-source-debug.test.mjs :: requires BW_TEST_MICROBIT_BASIC=1, PlatformIO and BW_TEST_LABWIRED_ENGINE_DIR :: box qualification host macOS with PlatformIO 6.1.18 (nordicnrf52@10.9.0), arm-none-eabi-objdump and the LabWired engine, measured end to end as recorded in commit 105b910db (breakpoints on PRINT stop before 1, 2 and 3; statement steps visit 3, 4) 2026-12-06 claude
 - test/ace-kim-library.test.mjs :: requires the pinned Media Lab ROM downloads :: box qualification host macOS with BW_ACE_KIM_LIVE=1 on fix/local-sweep-6 4d6a6465f 2026-12-08 claude — 5/5, 0 skipped.
 - test/opense-basic-code.test.mjs :: set BW_TEST_OPENSE_TOKENIZER=1 for the published tokenizer and ROM :: box qualification host macOS with BW_TEST_OPENSE_TOKENIZER=1 on fix/local-sweep-6 4d6a6465f 2026-12-08 claude — 6/6, 0 skipped.
 - test/pascual-code-export.test.mjs :: set BW_PASCUAL_NATIVE_BUILD=1 for the native Pascal and C toolchains :: box qualification host macOS with BW_PASCUAL_NATIVE_BUILD=1 on fix/local-sweep-6 4d6a6465f 2026-12-08 claude — 7/7, 0 skipped.
