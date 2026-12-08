@@ -59,11 +59,22 @@ export const codeExampleMachines = example => {
             !resolveExampleBench(example, target, authored).error));
 };
 
+const declaresStage = example => declaredTargets(example).includes('stage');
+
+export const codeExampleSupportsStage = example => {
+    if (declaresStage(example)) return true;
+    if (codeExampleMachines(example).length) return false;
+    const surfaces = codeExampleSurfaces(example);
+    return surfaces.includes('stage') || Boolean(example.source && !surfaces.length) ||
+        Boolean(example.deviceOnly && example.files?.program && example.files?.controller && !example.files.circuit);
+};
+
 /** Prefer the requested machine, then keep the editor machine if the example supports it. */
 export const resolveCodeExampleTarget = (example, requested, current) => {
     const requestedTarget = galleryTarget(requested);
     const targets = codeExampleMachines(example);
     if (requestedTarget) return targets.includes(requestedTarget) ? requestedTarget : null;
+    if ((!galleryTarget(current) || galleryTarget(current) === 'stage') && declaresStage(example)) return null;
     return [current, example.authored, example.machine, ...targets]
         .map(galleryTarget).find(id => targets.includes(id)) || null;
 };
@@ -106,15 +117,11 @@ export function matchesCodeExampleScope (example, {machine, language, tags = [],
     if (language && !codeExampleLanguagesForMachine(example, machine).includes(language)) return false;
 
     const target = galleryTarget(machine);
-    if (target) {
-        const targets = codeExampleMachines(example);
-        if (target === 'stage' ? targets.length > 0 : !targets.includes(target)) return false;
-    }
-    const surfaces = target === 'stage' || tags.length ? codeExampleSurfaces(example) : [];
-    if (!tags.every(tag => surfaces.includes(tag))) return false;
-    if (target !== 'stage') return true;
-    return surfaces.includes('stage') || Boolean(example.source && !surfaces.length) ||
-        Boolean(example.deviceOnly && example.files?.program && example.files?.controller && !example.files.circuit);
+    if (target === 'stage' && !codeExampleSupportsStage(example)) return false;
+    if (target && target !== 'stage' && !codeExampleMachines(example).includes(target)) return false;
+    if (!tags.length) return true;
+    const surfaces = codeExampleSurfaces(example);
+    return tags.some(tag => surfaces.includes(tag));
 }
 
 const searchable = text => String(text ?? '').normalize('NFKD').replace(/\p{M}/gu, '')
@@ -129,20 +136,28 @@ export function matchesCodeExampleSearch (query, fields) {
 export function codeExampleVariantKey (example) {
     return JSON.stringify([example.key || example.id, example.language, codeExampleMachines(example).sort(),
         codeExampleBasicProfile(example), example.runProfile, example.compilerTarget, example.riscvCompiler,
-        stringList(example.routes).sort(), codeExampleSurfaces(example).sort(), example.files?.program, example.files?.circuit]);
+        example.origin, example.authored, example.device, example.connectCircuit, declaresStage(example),
+        stringList(example.routes).sort(), codeExampleSurfaces(example).sort(), example.files?.program, example.files?.circuit, example.files?.controller]);
 }
 
 export function groupCodeExamples (examples, getTitle) {
     const groups = new Map();
+    const seen = new Map();
     for (const example of examples) {
         const title = getTitle(example);
         const key = title.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
-        if (!groups.has(key)) groups.set(key, {key, title, variants: []});
-        const {variants} = groups.get(key);
-        const identity = example.key || example.id;
-        const duplicate = variants.some(variant => variant === example || (identity &&
-            identity === (variant.key || variant.id) && codeExampleVariantKey(variant) === codeExampleVariantKey(example)));
-        if (!duplicate) variants.push(example);
+        if (!groups.has(key)) {
+            groups.set(key, {key, title, variants: []});
+            seen.set(key, new Map());
+        }
+        const identity = example.key || example.id ? codeExampleVariantKey(example) : example;
+        const variants = seen.get(key);
+        if (!variants.has(identity)) variants.set(identity, new Set());
+        const sources = variants.get(identity);
+        if (!sources.has(example.source)) {
+            sources.add(example.source);
+            groups.get(key).variants.push(example);
+        }
     }
     return [...groups.values()];
 }

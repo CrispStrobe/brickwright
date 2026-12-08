@@ -281,3 +281,31 @@ test('a metadata-only Python item does not promise a source conversion to a diff
     assert.equal(matchesCodeExampleScope(example, {machine: 'microbit', language: 'python'}), true);
     assert.equal(matchesCodeExampleScope(example, {machine: 'microbit', language: 'micropython'}), false);
 });
+
+test('declared Scratch and physical variants share a lesson without switching an in-app editor to hardware', () => {
+    const example = {id: 'portable', machines: ['scratch-stage', 'pico'], language: 'python', source: 'print(42)'};
+    assert.deepEqual(codeExampleMachines(example), ['pico']);
+    assert.ok(matchesCodeExampleScope(example, {machine: 'stage', language: 'python'}));
+    assert.ok(matchesCodeExampleScope(example, {machine: 'pico', language: 'python'}));
+    assert.equal(resolveCodeExampleTarget(example, null, null), null);
+    assert.equal(resolveCodeExampleTarget(example, null, 'pico'), 'pico');
+    assert.equal(resolveCodeExampleTarget(example, 'stage', 'pico'), null);
+});
+
+test('Targets includes lessons for either selected surface while keeping the machine scope', () => {
+    const stage = {language: 'pseudocode', machine: 'stage', source: 'WHEN flag clicked:'};
+    const circuit = {language: 'pseudocode', machine: 'pico', files: {program: 'demo.bw', circuit: 'bench.json'}};
+    assert.ok(matchesCodeExampleScope(stage, {tags: ['stage', 'circuit']}));
+    assert.ok(matchesCodeExampleScope(circuit, {tags: ['stage', 'circuit']}));
+    assert.ok(!matchesCodeExampleScope(circuit, {tags: ['stage', 'robots']}));
+    assert.ok(!matchesCodeExampleScope(circuit, {machine: 'stage', tags: ['stage', 'circuit']}));
+});
+
+test('alternate source buffers and Controller layouts stay distinct even if the catalogue reuses an ID', () => {
+    const first = {id: 'demo', title: 'Print', language: 'python', machine: 'pico', source: 'print(1)'};
+    const second = {...first, source: 'print(2)'};
+    const third = {...first, files: {controller: 'first.json'}};
+    const fourth = {...first, files: {controller: 'second.json'}};
+    const [group] = groupCodeExamples([first, second, third, fourth, {...second}, {...third}], title);
+    assert.deepEqual(group.variants, [first, second, third, fourth]);
+});

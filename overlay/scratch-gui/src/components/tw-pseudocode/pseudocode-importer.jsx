@@ -3825,14 +3825,14 @@ class PseudocodeImporter extends React.Component {
             this._codeRunRoute === route && this.codeDevice() === device;
         if (family === 'any') {
             this.chooseBlinkMachine(family, original, example);
-            return;
+            return true;
         }
         let blinkMachine = null;
         if (id === 'blink0' && family) {
             blinkMachine = blinkChoices(family).find(machine => machine.device === device);
             if (!blinkMachine) {
                 this.chooseBlinkMachine(family, original, example);
-                return;
+                return true;
             }
             if (blinkMachine.circuit && this.props.vm?.runtime?.circuitBoard?.getParts?.().length) {
                 try {
@@ -3840,7 +3840,7 @@ class PseudocodeImporter extends React.Component {
                     if (!current()) return;
                     if (active?.machine.device !== device) {
                         this.chooseBlinkMachine(family, original, example);
-                        return;
+                        return true;
                     }
                     // Run should reuse the existing compatible circuit.
                     blinkMachine = null;
@@ -3854,6 +3854,7 @@ class PseudocodeImporter extends React.Component {
         if (!current()) return;
         this._asmStarterRequest = null;
         this.applyAsmExample(example, family ? blinkSource(family) : example.source, blinkMachine);
+        return true;
     }
 
     applyAsmExample (example, source, blinkMachine = null) {
@@ -12718,9 +12719,10 @@ ${document.code}` : document.code;
         try { localStorage.setItem(`bw-${key}`, selected); } catch { /* session choice remains active */ }
     }
 
-    async chooseCodeExample (example, selectedMachine, circuitRequest) {
+    async chooseCodeExample (example, selectedMachine, circuitRequest, fromPicker = false) {
         const locale = pickLocale(this.props.locale);
         const request = this.beginCodeExampleSelection();
+        request.fromPicker = fromPicker;
         request.isGalleryCurrent = circuitRequest?.isCurrent;
         const {signal} = request.controller;
         const galleryRequest = circuitRequest?.galleryRequest;
@@ -12744,7 +12746,10 @@ ${document.code}` : document.code;
             library = this.state.codeExampleLibrary ||
                 await import(/* webpackChunkName: "code-example-library" */ '../../lib/code-example-library.js');
         } catch (error) {
-            if (isCurrent()) this.setState({status: this.L.stError(error.message)});
+            if (isCurrent()) {
+                this.setState({status: this.L.stError(error.message)});
+                if (fromPicker) throw error;
+            }
             return false;
         }
         if (!isCurrent()) return;
@@ -12761,10 +12766,11 @@ ${document.code}` : document.code;
         const exampleMachine = standaloneExample ? currentMachine :
             library.resolveCodeExampleTarget(example, selectedMachine, currentMachine);
         const targets = library.codeExampleMachines(example);
-        if (selectedMachine && targets.length && !exampleMachine) {
+        if (selectedMachine && targets.length && !exampleMachine &&
+            !(selectedMachine === 'stage' && library.codeExampleSupportsStage(example))) {
             const message = locale === 'de' ? 'Dieses Beispiel ist für die ausgewählte Maschine nicht verfügbar.' :
                 'This example is unavailable for the selected machine.';
-            if (circuitRequest) throw new Error(message);
+            if (circuitRequest || fromPicker) throw new Error(message);
             this.setState({status: this.L.stError(message)});
             return false;
         }
@@ -12815,7 +12821,7 @@ ${document.code}` : document.code;
         }
         recordDiagnostic('examples', 'loading variant', {operation, origin: example.origin || 'source',
             example: example.id, machine: exampleMachine || 'scratch-stage'});
-        this.setState({actionsOpen: false, showCatalogFull: false, quickExamplesOpen: false});
+        if (!fromPicker) this.setState({actionsOpen: false, showCatalogFull: false, quickExamplesOpen: false});
         try {
             if (catalogCircuit || (example.files?.circuit && !example.files?.program)) {
                 if (!await openCircuit(example.id, {device: exampleMachine}) || !isCurrent()) return false;
@@ -12827,16 +12833,16 @@ ${document.code}` : document.code;
                     return await this.loadExample(example.id, {useAuthoredTarget: true, request});
                 }
                 const loaded = await this.loadCatalogExample(example, exampleMachine, {useAuthoredTarget: !exampleMachine, request});
-                if (circuitRequest && request.error && isCurrent()) throw request.error;
+                if ((circuitRequest || fromPicker) && request.error && isCurrent()) throw request.error;
                 return loaded;
             }
             if (example.origin === 'cad') {
                 window.dispatchEvent(new CustomEvent('bw-open-cad-code-example', {detail: {id: example.id}}));
-                return;
+                return true;
             }
             if (example.origin === 'robots') {
                 window.dispatchEvent(new CustomEvent('bw-open-robot-lab', {cancelable: true, detail: {example: example.id}}));
-                return;
+                return true;
             }
             if (['cp1', 'cardiac', 'kim1', 'microtronic'].includes(example.language)) {
                 const trainerMachine = example.language === 'cp1' ? 'kosmos-cp1' : example.language;
@@ -12952,7 +12958,74 @@ ${document.code}` : document.code;
         } catch (error) {
             recordDiagnostic('examples', 'load failed', {operation, example: example.id, ...diagnosticErrorFields(error)}, 'error');
             if (isCurrent()) this.setState({status: this.L.stError(error.message)});
-            if (circuitRequest && isCurrent()) throw error;
+            if ((circuitRequest || fromPicker) && isCurrent()) throw error;
+        }
+    }
+
+    cancelCatalogPick () {
+        if (this._codeExampleSelection?.fromPicker && this._catalogPicking) this.cancelCodeExampleSelection();
+        if (this._catalogPicking) this._asmStarterRequest = null;
+    }
+
+    closeCodeCatalog = () => {
+        this.cancelCatalogPick();
+        this.setState({showCatalogFull: false, quickExamplesOpen: false, catalogVariantKey: null,
+            catalogPickError: ''}, () => {
+            if (this.props.isVisible !== false) this.focusCodeCatalogTrigger();
+        });
+    };
+
+    focusCodeCatalogTrigger () {
+        const trigger = this.catalogOpener?.isConnected && this.catalogOpener.getClientRects().length ?
+            this.catalogOpener : this.codeExamplesTrigger;
+        trigger?.focus({preventScroll: true});
+    }
+
+    setCodeCatalogDialog = node => {
+        if (node && !node.open) node.showModal();
+    };
+
+    handleCatalogSearchKeys = event => {
+        if (event.key !== 'ArrowDown' || !this.catalogScrollArea) return;
+        const first = this.catalogScrollArea.querySelector('[data-testid="bw-catalog-item"]:not([disabled])');
+        if (!first) return;
+        event.preventDefault();
+        event.stopPropagation();
+        first.focus();
+    };
+
+    handleCatalogResultKeys = event => {
+        if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+        const buttons = Array.from(event.currentTarget.querySelectorAll(
+            ':is([data-testid="bw-catalog-item"], [data-testid="bw-catalog-variant"]):not([disabled])'));
+        const current = buttons.indexOf(event.target);
+        if (current < 0 && event.target !== event.currentTarget) return;
+        if (!buttons.length) return;
+        const next = {ArrowDown: current + 1, ArrowUp: current - 1, Home: 0, End: buttons.length - 1}[event.key];
+        event.preventDefault();
+        event.stopPropagation();
+        if (next < 0) this.catalogSearch?.focus({preventScroll: true});
+        else buttons[Math.min(next, buttons.length - 1)].focus();
+    };
+
+    async selectCatalogVariant (work) {
+        if (this._catalogPicking) return;
+        this._catalogPicking = true;
+        this.setState({catalogPicking: true, catalogPickError: ''});
+        try {
+            if (await work()) {
+                if (!this._unmounted) this.setState({showCatalogFull: false, quickExamplesOpen: false, actionsOpen: false});
+            }
+        } catch (error) {
+            if (!this._unmounted) this.setState({catalogPickError: this.L.stError(error.message)});
+        } finally {
+            this._catalogPicking = false;
+            if (!this._unmounted) this.setState({catalogPicking: false}, () => {
+                if (document.activeElement === document.body) {
+                    if (this.state.showCatalogFull || this.state.quickExamplesOpen) this.catalogSearch?.focus({preventScroll: true});
+                    else if (this.props.isVisible !== false) this.focusCodeCatalogTrigger();
+                }
+            });
         }
     }
 
@@ -12960,13 +13033,21 @@ ${document.code}` : document.code;
         const de = pickLocale(this.props.locale) === 'de';
         const label = de ? 'Beispiele' : 'Examples';
         const open = this.props.isVisible !== false && this.state.quickExamplesOpen;
-        return <Popup id="code-examples" overflowMenu open={open} width={310}
-            label={label} testId="bw-code-examples-picker" onClose={() => this.setState({quickExamplesOpen: false})}
-            onToggle={() => {
-                this.loadCodeExampleLibrary();
-                this.setState(state => ({quickExamplesOpen: !state.quickExamplesOpen, actionsOpen: false, exampleFilter: '', catalogVariantKey: null}));
+        return <Popup id="code-examples" overflowMenu open={open} width={310} closeOnPick={false}
+            label={label} testId="bw-code-examples-picker" onClose={() => {
+                this.cancelCatalogPick();
+                this.setState({quickExamplesOpen: false});
             }}
-            button={<button type="button" style={toolStyles(false).button} disabled={this.state.busy}
+            onToggle={() => {
+                if (this.state.quickExamplesOpen) this.cancelCatalogPick();
+                this.loadCodeExampleLibrary();
+                this.catalogOpener = this.codeExamplesTrigger;
+                this.setState(state => ({quickExamplesOpen: !state.quickExamplesOpen, actionsOpen: false,
+                    exampleFilter: '', catalogVariantKey: null, catalogLimit: CATALOG_BATCH_SIZE, catalogPickError: ''}),
+                () => { if (this.state.quickExamplesOpen) this.catalogSearch?.focus({preventScroll: true}); });
+            }}
+            button={<button type="button" style={toolStyles(false).button} disabled={this.state.busy && !open}
+                ref={node => { this.codeExamplesTrigger = node; }}
                 data-testid="bw-code-examples-trigger" aria-label={label} title={this.state.codeExampleTitle || label}>
                 <Icon name="example" />{!compact && <span data-code-examples-label style={{display: 'inline-flex', alignItems: 'center', gap: 4}}>{label}<Icon name="caret" size={12} /></span>}
             </button>}>
@@ -12976,7 +13057,8 @@ ${document.code}` : document.code;
 
     renderCatalogControl (full, activeMachine, activeLanguage, runProfile) {
         const {catalog, codeExampleLibrary: library, codeExampleLibraryError, catalogError, exampleFilter,
-            catalogMachineFilter, catalogLanguageFilter, catalogSurfaceFilters, catalogLimit, bundledExamplesStatus} = this.state;
+            catalogMachineFilter, catalogLanguageFilter, catalogSurfaceFilters, catalogLimit, bundledExamplesStatus,
+            catalogPicking, catalogPickError} = this.state;
         const locale = pickLocale(this.props.locale);
         const de = locale === 'de';
         const label = de ? 'Beispielbibliothek' : 'Examples library';
@@ -13054,13 +13136,12 @@ ${document.code}` : document.code;
                 ]));
         });
         const rows = library ? library.groupCodeExamples(candidates, title) : [];
-        const visibleRows = full ? rows.slice(0, catalogLimit || CATALOG_BATCH_SIZE) : rows;
-        const close = () => this.setState({showCatalogFull: false});
+        const visibleRows = rows.slice(0, catalogLimit || CATALOG_BATCH_SIZE);
         const filterCatalog = filters => {
-            if (full && this.catalogScrollArea) this.catalogScrollArea.scrollTop = 0;
-            this.setState({...filters, catalogLimit: CATALOG_BATCH_SIZE, catalogVariantKey: null});
+            if (this.catalogScrollArea) this.catalogScrollArea.scrollTop = 0;
+            this.setState({...filters, catalogLimit: CATALOG_BATCH_SIZE, catalogVariantKey: null, catalogPickError: ''});
         };
-        const appendRows = () => this.setState(state => state.showCatalogFull &&
+        const appendRows = () => this.setState(state => (full ? state.showCatalogFull : state.quickExamplesOpen) &&
             state.catalogLimit === catalogLimit && state.exampleFilter === exampleFilter &&
             state.catalogMachineFilter === catalogMachineFilter && state.catalogLanguageFilter === catalogLanguageFilter &&
             state.catalogSurfaceFilters === catalogSurfaceFilters ?
@@ -13079,6 +13160,8 @@ ${document.code}` : document.code;
                 {local('Examples for', 'Beispiele für')} {this.basicProfileLabel(quickProfile)}
             </small>}
             <input type="search" autoFocus={full} value={exampleFilter || ''}
+                ref={node => { this.catalogSearch = node; }}
+                onKeyDown={this.handleCatalogSearchKeys}
                 onChange={event => filterCatalog({exampleFilter: event.target.value})}
                 placeholder={this.L.searchExamples} aria-label={this.L.searchExamples}
                 style={field} data-testid="bw-catalog-search" />
@@ -13127,10 +13210,10 @@ ${document.code}` : document.code;
                     </div>
                 </details>
             </div>}
-            <div ref={full ? node => { this.catalogScrollArea = node; } : undefined}
-                role={full ? 'region' : undefined}
-                tabIndex={full ? 0 : undefined} aria-label={full ? local('Example results', 'Beispielergebnisse') : undefined}
-                data-testid={full ? 'bw-catalog-results' : undefined}
+            <div ref={node => { this.catalogScrollArea = node; }}
+                role="region" aria-busy={catalogPicking || false} onKeyDown={this.handleCatalogResultKeys}
+                tabIndex={full ? 0 : undefined} aria-label={local('Example results', 'Beispielergebnisse')}
+                data-testid="bw-catalog-results"
                 style={{overflowY: 'auto', minHeight: 0, scrollbarWidth: 'thin', display: 'grid',
                 maxHeight: full ? undefined : 370,
                 gridTemplateColumns: full ? 'repeat(auto-fill, minmax(min(100%, 230px), 1fr))' : '1fr',
@@ -13144,21 +13227,17 @@ ${document.code}` : document.code;
                         const multiple = variants.length > 1;
                         const expanded = this.state.catalogVariantKey === key;
                         const selectedMachine = machine || null;
-                        const load = variant => {
-                            if (variant.asmStarter) {
-                                if (this.state.lang !== 'asm' || activeMachine !== variant.machine) {
-                                    return this.chooseCodeExample(variant, selectedMachine);
-                                }
-                                this.setState({quickExamplesOpen: false, showCatalogFull: false});
+                        const load = variant => this.selectCatalogVariant(async () => {
+                            if (variant.asmStarter && this.state.lang === 'asm' && activeMachine === variant.machine) {
                                 return this.loadAsmExample(variant.id);
                             }
                             const target = library.resolveCodeExampleTarget(variant, selectedMachine, this.activeCodeMachine());
                             const preferred = language || this.state.lang;
                             const compatible = library.codeExampleLanguagesForMachine(variant, target);
                             return this.chooseCodeExample(compatible.includes(preferred) && preferred !== variant.language &&
-                                variant.source != null ? {...variant, language: preferred} : variant,
-                            full && !getMachines(variant).length ? 'stage' : selectedMachine);
-                        };
+                                typeof variant.source === 'string' ? {...variant, language: preferred} : variant,
+                            full && !getMachines(variant).length ? 'stage' : selectedMachine, undefined, true);
+                        });
                         const describe = variant => {
                             const targets = getMachines(variant);
                             const surfaces = library.codeExampleSurfaces(variant);
@@ -13166,27 +13245,31 @@ ${document.code}` : document.code;
                             const target = machine ? machineLabel(machine) : targets.length > 1 ?
                                 local(`${targets.length} machines`, `${targets.length} Maschinen`) :
                                 device ? machineLabel(device) : surfaces.includes('stage') ? this.L.noChips : null;
-                            const ackPlatform = full && variant.routes?.find(route => route.startsWith('ack:'))?.slice(4);
+                            const ackPlatform = variant.routes?.find(route => route.startsWith('ack:'))?.slice(4);
                             const ackRoute = ackPlatform && (device ? ackRouteFor(variant.language, device, ackPlatform) :
                                 ackInAppRoutes(variant.language).find(route => route.platform === ackPlatform));
                             return [
                                 ...(full ? getLanguages(variant).map(languageLabel) : []),
                                 ackRoute && ackProfileLabel(ackRoute, locale),
-                                full && getProfile(variant) && this.basicProfileLabel(getProfile(variant)),
-                                full && variant.language === 'cowgol' && variant.compilerTarget && cowgolCompilerLabel(
+                                getProfile(variant) && this.basicProfileLabel(getProfile(variant)),
+                                variant.language === 'cowgol' && variant.compilerTarget && cowgolCompilerLabel(
                                     cowgolEm22BootRoutes().find(route => variant.routes?.includes(route.profile))?.profile ||
                                         variant.compilerTarget),
-                                full && (!ackRoute || !device) && target,
+                                (full || multiple) && (!ackRoute || !device) && target,
+                                variant.riscvCompiler && (variant.riscvCompiler === 'server' ? 'GCC' : 'shecc'),
                                 ...surfaces.filter(id => id !== 'stage').map(id => surfaceNames[id])
                             ].filter(Boolean).join(' · ');
                         };
                         const subtitle = multiple ? (full ? [...new Set(variants.flatMap(getLanguages))]
                             .map(languageLabel).join(' · ') : '') :
                             (full ? describe(example) : '');
+                        const descriptions = variants.map(variant => describe(variant));
+                        const counts = descriptions.reduce((map, description) =>
+                            map.set(description, (map.get(description) || 0) + 1), new Map());
                         return <div key={key} data-testid="bw-catalog-card"
                             style={full ? {minWidth: 0, alignSelf: 'start', border: '1px solid #cbd5e1', borderRadius: 6} :
                                 {minWidth: 0}}>
-                            <button type="button" data-keep-open={multiple || undefined}
+                            <button type="button" disabled={catalogPicking && !multiple} data-keep-open={multiple || undefined}
                                 aria-expanded={multiple ? expanded : undefined}
                                 onClick={() => multiple ? this.setState({catalogVariantKey: expanded ? null : key}) : load(example)}
                                 style={{...button, width: '100%', flexDirection: subtitle ? 'column' : 'row',
@@ -13204,19 +13287,20 @@ ${document.code}` : document.code;
                             {multiple && expanded && <div style={{display: 'grid', gap: 4,
                                 ...(full ? {padding: 6, borderTop: '1px solid #cbd5e1'} :
                                     {paddingInlineStart: 12, marginBlock: 4})}}>
-                                {variants.map(variant => <button type="button" key={library.codeExampleVariantKey(variant)}
+                                {variants.map((variant, index) => <button type="button"
+                                    key={`${index}:${library.codeExampleVariantKey(variant)}`} disabled={catalogPicking}
                                     style={{...button, height: 'auto', whiteSpace: 'normal', textAlign: 'left'}}
                                     title={variant.id} data-testid="bw-catalog-variant" data-overflow-action={!full || undefined}
                                     onClick={() => load(variant)}>
-                                    {describe(variant) || variant.id}
-                                    {describe(variant) && variants.some(other => other !== variant && describe(other) === describe(variant)) &&
-                                        <small>{variant.id}</small>}
+                                    {descriptions[index] || variant.id}
+                                    {descriptions[index] && counts.get(descriptions[index]) > 1 && <small>{variant.id}</small>}
                                 </button>)}
                             </div>}
                         </div>;
                     }) : (query ? this.L.catalogNoMatch : this.L.catalogNoExamples)}
-                {full && rows.length > visibleRows.length && <CatalogScrollEnd onReach={appendRows} />}
+                {rows.length > visibleRows.length && <CatalogScrollEnd onReach={appendRows} />}
             </div>
+            {catalogPickError && <small role="alert">{catalogPickError}</small>}
             {library && !library.bundledReady && bundledExamplesStatus === 'loading' &&
                 <small role="status">{this.L.examplesLoading}</small>}
             {library && !library.bundledReady && bundledExamplesStatus === 'error' && <button type="button" style={button}
@@ -13229,7 +13313,7 @@ ${document.code}` : document.code;
             </div>}
         </div>;
         if (!full) return list;
-        return createPortal(<dialog ref={node => { if (node && !node.open) node.showModal(); }} onClose={close} aria-label={label}
+        return createPortal(<dialog ref={this.setCodeCatalogDialog} onClose={this.closeCodeCatalog} aria-label={label}
             onCancel={event => {
                 if (!this.catalogTargets?.open) return;
                 event.preventDefault();
@@ -13244,7 +13328,7 @@ ${document.code}` : document.code;
             <div style={{height: '100%', display: 'flex', flexDirection: 'column', gap: 8}}>
                 <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
                     <strong>{label}</strong>
-                    <button type="button" onClick={close} style={toolStyles(false).button}
+                    <button type="button" onClick={this.closeCodeCatalog} style={toolStyles(false).button}
                         aria-label={local('Close', 'Schließen')}>×</button>
                 </div>
                 {list}
@@ -13266,10 +13350,11 @@ ${document.code}` : document.code;
     }
 
     openFullCatalog () {
+        if (!this.state.quickExamplesOpen) this.catalogOpener = document.activeElement;
         this.loadCodeExampleLibrary();
         this.setState({showCatalogFull: true, catalogMachineFilter: '', catalogLanguageFilter: '',
             catalogSurfaceFilters: [], catalogLimit: CATALOG_BATCH_SIZE, exampleFilter: '', catalogVariantKey: null,
-            actionsOpen: false, quickExamplesOpen: false});
+            catalogPickError: '', actionsOpen: false, quickExamplesOpen: false});
     }
 
     renderMacDevicePicker (current, picoBasicMachine) {
