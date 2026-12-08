@@ -6,6 +6,7 @@ import {readFileSync} from 'node:fs';
 import * as recording from '../overlay/scratch-gui/src/lib/bw-sim/measurements/recording.js';
 import * as experiments from '../overlay/scratch-gui/src/lib/bw-sim/measurements/experiments.js';
 import * as inspection from '../overlay/scratch-gui/src/lib/bw-sim/measurements/inspection.js';
+import * as history from '../overlay/scratch-gui/src/lib/bw-sim/measurements/history.js';
 import {sha256Text} from '../overlay/scratch-gui/src/lib/bw-sim/measurements/binding-digest.js';
 const requireGui = createRequire(new URL('../packages/scratch-gui/package.json', import.meta.url));
 const React = requireGui('react'), {renderToStaticMarkup} = requireGui('react-dom/server'), babel = requireGui('@babel/core');
@@ -15,7 +16,7 @@ const load = name => {
         presets: [requireGui.resolve('@babel/preset-react')], plugins: [requireGui.resolve('@babel/plugin-transform-modules-commonjs')]}).code;
     const module = {exports: {}};
     Function('require', 'module', 'exports', code)(id => id.endsWith('/measurements/recording.js') ? recording :
-        id.endsWith('/measurements/experiments.js') ? experiments : id.endsWith('/measurements/inspection.js') ? inspection : requireGui(id), module, module.exports);
+        id.endsWith('/measurements/experiments.js') ? experiments : id.endsWith('/measurements/history.js') ? history : id.endsWith('/measurements/inspection.js') ? inspection : requireGui(id), module, module.exports);
     return module.exports.default;
 };
 const Recorder = load('sim-lab-measurement-recorder.jsx'), Inspector = load('sim-lab-physics-inspector.jsx');
@@ -93,4 +94,104 @@ test('actual inspector renders separate configured/solver masses, local tensor a
     session.core.bodyDynamics = () => ({...d, motion: 'static', solverMassKg: null, inertiaKgM2: null, massAdjusted: false, inertiaAdjusted: false});
     const fixed = renderToStaticMarkup(React.createElement(Inspector, {locale: 'en', session}));
     assert.match(fixed, /Static \/ clamped/); assert.doesNotMatch(fixed, /NaN|Infinity/);
+});
+
+test('recording and window arming wait for a live scene and valid simulation time', () => {
+    for (const props of [{session: null}, {sampleTime: undefined}, {modelKey: ''}, {replaying: true}]) {
+        const c = make();
+        c.props = {...c.props, ...props};
+        assert.equal(find(c.render(), 'bw-sim-measurement-record-start').props.disabled, true);
+        assert.equal(find(c.render(), 'bw-sim-window-arm').props.disabled, true);
+        c.start();
+        c.startWindow();
+        assert.equal(c.recorder.snapshot().active, false);
+        assert.equal(c.state.importStatus, '');
+    }
+});
+
+test('a replay-blocked import reports the reason without reading the file', async () => {
+    const c = make();
+    c.props = {...c.props, replaying: true};
+    const input = event(csv());
+    input.target.files[0].text = () => assert.fail('blocked CSV was read');
+    await c.importCsv(input);
+    assert.match(c.state.importStatus, /Unavailable during pose replay/);
+});
+
+test('active and full recorders refuse CSV imports before reading file contents', async () => {
+    const c = make();
+    const input = () => {
+        const e = event(csv());
+        e.target.files[0].text = () => assert.fail('blocked CSV was read');
+        return e;
+    };
+    c.start();
+    await c.importCsv(input());
+    assert.match(c.state.importStatus, /Stop the recording/);
+    c.stop();
+    c.start();
+    c.stop();
+    assert.equal(c.recorder.snapshot().runs.length, 2);
+    await c.importCsv(input());
+    assert.match(c.state.importStatus, /Clear recordings/);
+});
+
+test('comparison reports shared times with gaps and keeps the available observation visible', () => {
+    const c = make();
+    c.props = {...c.props, rows: [{...c.props.rows[0], value: 73.55}]};
+    c.start();
+    c.stop();
+    c.props = {...c.props, rows: [{...c.props.rows[0], available: false, value: null, reason: 'missing-target'}]};
+    c.start();
+    c.stop();
+    const markup = renderToStaticMarkup(find(c.render(), 'bw-sim-measurement-record-comparison'));
+    assert.match(markup, /share simulation times, but none/);
+    assert.doesNotMatch(markup, /No exact shared simulation times/);
+    assert.match(markup, /<td>73\.55<\/td><td>Unavailable<\/td><td>—<\/td>/);
+});
+
+test('recorder names a completed window and a missed window accurately', () => {
+    for (const missed of [false, true]) {
+        const c = make();
+        const props = c.props;
+        c.state.windowStart = '1';
+        c.state.windowDuration = '1';
+        c.startWindow();
+        if (!missed) {
+            c.props = {...props, sampleTime: 1000, rows: [...props.rows]};
+            c.componentDidUpdate(props);
+        }
+        const previous = c.props;
+        c.props = {...previous, sampleTime: 2000, rows: [...props.rows]};
+        c.componentDidUpdate(previous);
+        const status = find(c.render(), 'bw-sim-measurement-recorder-status');
+        assert.equal(status.props.children, missed ? 'The recording window contained no samples.' : 'Recording window completed.');
+    }
+});
+
+test('extreme finite readings stay finite in rendered charts and recording summaries', () => {
+    const Plot = load('sim-lab-measurement-plot.jsx');
+    const plot = renderToStaticMarkup(React.createElement(Plot, {points: [{time: 100, value: Number.MAX_VALUE}], name: 'Mass', unit: 'g', locale: 'en'}));
+    assert.match(plot, /1\.7976931348623157e\+308/);
+    assert.doesNotMatch(plot, /NaN|Infinity/);
+    const c = make();
+    for (const value of [-Number.MAX_VALUE, Number.MAX_VALUE]) {
+        c.props = {...c.props, rows: [{...c.props.rows[0], value}]};
+        c.start();
+        c.stop();
+    }
+    const markup = renderToStaticMarkup(find(c.render(), 'bw-sim-measurement-record-comparison'));
+    assert.doesNotMatch(markup, /NaN|Infinity/);
+});
+
+test('recording start reports an identity failure and a corrected retry clears it', () => {
+    const c = make();
+    c.props = {...c.props, modelContext: {...context, rawModelSha256: 'b'.repeat(64)}};
+    c.start();
+    assert.equal(c.recorder.snapshot().active, false);
+    assert.match(c.state.importStatus, /does not match current model text/);
+    c.props = {...c.props, modelContext: context};
+    c.start();
+    assert.equal(c.recorder.snapshot().active, true);
+    assert.equal(c.state.importStatus, '');
 });

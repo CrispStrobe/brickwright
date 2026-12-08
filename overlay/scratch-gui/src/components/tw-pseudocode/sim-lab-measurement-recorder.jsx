@@ -4,6 +4,7 @@ import React from 'react';
 import PropTypes from 'prop-types';
 import {compareMeasurementRuns, createMeasurementRecorder, measurementRunsToCsv, RECORDING_LIMIT} from '../../lib/bw-sim/measurements/recording.js';
 import {CSV_BYTE_LIMIT} from '../../lib/bw-sim/measurements/experiments.js';
+import {formatMeasurementNumber} from '../../lib/bw-sim/measurements/history.js';
 
 const words = locale => locale === 'de' ? {
     title: 'Messreihen', start: 'Aufzeichnung starten', stop: 'Aufzeichnung beenden', clear: 'Alle Messreihen löschen',
@@ -14,6 +15,9 @@ const words = locale => locale === 'de' ? {
     changed: 'Aufzeichnung wegen Modell-, Messungs-, Sitzungs- oder Wiedergabewechsel beendet.',
     mismatch: 'Die zweite Messreihe braucht dasselbe Modell und dieselben Messungen mit denselben Bindungen.',
     shared: 'Gemeinsame Simulationszeiten', none: 'Keine exakt gemeinsamen Simulationszeiten; es wird nichts interpoliert.',
+    sharedGaps: 'Gemeinsame Simulationszeiten vorhanden, aber keine paarweise verfügbaren Werte.',
+    windowComplete: 'Aufzeichnung im Zeitfenster abgeschlossen.', windowMissed: 'Im Zeitfenster wurden keine Messwerte erfasst.',
+    importActive: 'Beende die Aufzeichnung vor dem Import.', importFull: 'Lösche Messreihen, bevor du weitere importierst.',
     time: 'Zeit (ms)', first: 'Messreihe 1', second: 'Messreihe 2', delta: 'Änderung (2 − 1)',
     min: 'Minimum', max: 'Maximum', unavailable: 'Nicht verfügbar', export: 'CSV herunterladen', import: 'CSV importieren', importHelp: 'Import fügt passende Messreihen hinzu. Vor dem Ersetzen vorhandene Messreihen löschen.', importFailed: 'CSV-Import abgelehnt', imported: 'CSV-Messreihen importiert', csvOrigin: 'Importierte CSV-Daten', simulationOrigin: 'Hier aufgezeichnet'
 } : {
@@ -25,11 +29,14 @@ const words = locale => locale === 'de' ? {
     changed: 'Recording stopped after a model, measurement, session or replay change.',
     mismatch: 'The second run must use the same model and measurements with the same bindings.',
     shared: 'Shared simulation times', none: 'No exact shared simulation times; no interpolation is used.',
+    sharedGaps: 'The runs share simulation times, but none have two available values.',
+    windowComplete: 'Recording window completed.', windowMissed: 'The recording window contained no samples.',
+    importActive: 'Stop the recording before importing.', importFull: 'Clear recordings before importing more.',
     time: 'Time (ms)', first: 'Run 1', second: 'Run 2', delta: 'Change (2 − 1)',
     min: 'Minimum', max: 'Maximum', unavailable: 'Unavailable', export: 'Download CSV', import: 'Import CSV', importHelp: 'Import adds compatible runs. Clear existing recordings before replacing them.', importFailed: 'CSV import refused', imported: 'CSV runs imported', csvOrigin: 'Imported CSV data', simulationOrigin: 'Recorded here'
 };
 
-const number = value => Number.isFinite(value) ? Number(value.toPrecision(6)).toString() : '—';
+const number = value => formatMeasurementNumber(value, 6);
 const download = csv => {
     const blob = new Blob([csv], {type: 'text/csv;charset=utf-8'});
     const url = URL.createObjectURL(blob);
@@ -79,14 +86,26 @@ export default class SimLabMeasurementRecorder extends React.Component {
     recordingProps () {
         return {...this.props, canonicalModelSha256: this.props.modelContext?.modelSha256, rawModelSha256: this.props.modelContext?.rawModelSha256};
     }
+    canStart () {
+        const {session, modelKey, pairActive, recordingAllowed, replaying, selected, definitions, sampleTime} = this.props;
+        const {active, runs} = this.state.snapshot;
+        return Boolean(session && modelKey && !pairActive && recordingAllowed !== false && !replaying && !active &&
+            Number.isFinite(sampleTime) && sampleTime >= 0 && runs.length < RECORDING_LIMIT &&
+            definitions.some(d => d.visible !== false && selected.includes(d.id)));
+    }
     start () {
-        if (this.props.pairActive) return;
+        if (!this.canStart()) return;
         this.importRevision++;
-        this.recorder.start(this.recordingProps());
-        this.setState({snapshot: this.recorder.update(this.recordingProps())});
+        try {
+            const props = this.recordingProps();
+            this.recorder.start(props);
+            this.setState({snapshot: this.recorder.update(props), importStatus: ''});
+        } catch (error) {
+            this.setState({importStatus: error?.message || String(error)});
+        }
     }
     startWindow () {
-        if (this.props.pairActive) return;
+        if (!this.canStart()) return;
         try {
             const startTimeMs = Number(this.state.windowStart) * 1000, durationMs = Number(this.state.windowDuration) * 1000;
             if (this.state.windowStart.trim() === '' || this.state.windowDuration.trim() === '') throw new Error('Choose a start time and duration');
@@ -110,31 +129,43 @@ export default class SimLabMeasurementRecorder extends React.Component {
         event.target.value = '';
         if (!file) return;
         const revision = ++this.importRevision, session = this.props.session, modelKey = this.props.modelKey;
-        const context = this.props.modelContext, definitions = JSON.stringify(this.props.definitions);
+        const {modelContext: context, replaying, pairActive, recordingAllowed} = this.props;
+        const definitions = JSON.stringify(this.props.definitions);
         const current = () => revision === this.importRevision && session === this.props.session && modelKey === this.props.modelKey &&
-            context === this.props.modelContext && definitions === JSON.stringify(this.props.definitions) && !this.props.replaying;
+            context === this.props.modelContext && definitions === JSON.stringify(this.props.definitions) &&
+            replaying === this.props.replaying && pairActive === this.props.pairActive && recordingAllowed === this.props.recordingAllowed;
         try {
             if (this.props.replaying) throw new Error(words(this.props.locale).replay);
             if (this.props.pairActive) throw new Error('Clear the explicit control pair before importing ordinary runs');
             if (this.props.recordingAllowed === false) throw new Error('Four model histories are retained; export or clear a recording first');
-            if (!context || !Number.isFinite(file.size) || file.size > CSV_BYTE_LIMIT) throw new Error('CSV file is too large or no model is ready');
+            const snapshotBeforeRead = this.recorder.snapshot();
+            if (snapshotBeforeRead.active) throw new Error(words(this.props.locale).importActive);
+            if (snapshotBeforeRead.runs.length >= RECORDING_LIMIT) throw new Error(words(this.props.locale).importFull);
+            if (!session || !modelKey || !context || !Number.isFinite(file.size) || file.size < 0 || file.size > CSV_BYTE_LIMIT) {
+                throw new Error('CSV file is too large or no model is ready');
+            }
             const text = await file.text();
-            if (!current() || this.props.pairActive || this.props.recordingAllowed === false) return;
+            if (!current() || this.props.replaying || this.props.pairActive || this.props.recordingAllowed === false) return;
             const snapshot = this.recorder.importCsv(text, {...context, definitions: this.props.definitions});
             this.props.onRestoredSelection?.(snapshot.runs[0]?.definitions.map(d => d.id) || []);
             this.setState({snapshot, importStatus: words(this.props.locale).imported}, () => this.props.onHistoryChanged?.());
         } catch (error) {
-            if (current()) this.setState({importStatus: `${words(this.props.locale).importFailed}: ${error.message}`});
+            if (current()) {
+                this.setState({importStatus: `${words(this.props.locale).importFailed}: ${error?.message || String(error)}`});
+            }
         }
     }
     render () {
         const T = words(this.props.locale), snapshot = this.state.snapshot, runs = snapshot.runs;
         const comparison = snapshot.compatible ? compareMeasurementRuns(runs) : [];
-        const hasExactSharedTimes = comparison.some(measurement => measurement.pairs.some(pair => pair.available));
-        const selectedDefinitions = this.props.definitions.filter(d => this.props.selected.includes(d.id) && d.visible !== false).slice(0, 4);
+        const hasExactSharedTimes = comparison.some(measurement => measurement.pairs.length);
+        const hasComparableValues = comparison.some(measurement => measurement.pairs.some(pair => pair.available));
+        const canStart = this.canStart();
         const status = this.props.replaying ? T.replay : snapshot.armed ? (this.props.locale === 'de' ? 'Wartet auf Simulationszeitfenster' : 'Armed for simulated-time window') : snapshot.active ? `${T.active} · ${snapshot.sampleCount}/${snapshot.sampleLimit}` :
             snapshot.stoppedReason === 'different-model-or-measurements' ? T.mismatch :
                 ['sample-limit', 'time-limit'].includes(snapshot.stoppedReason) ? T.limitReached :
+                snapshot.stoppedReason === 'window-complete' ? T.windowComplete :
+                snapshot.stoppedReason === 'window-missed' ? T.windowMissed :
                 snapshot.stoppedReason && snapshot.stoppedReason !== 'stopped' ? T.changed : '';
         return <section aria-label={T.title} data-testid="bw-sim-measurement-recorder" style={{borderTop: '1px solid #cbd5e1', marginTop: 8, paddingTop: 6}}>
             <strong>{T.title}</strong>
@@ -147,17 +178,17 @@ export default class SimLabMeasurementRecorder extends React.Component {
             {status && <p role="status" data-testid="bw-sim-measurement-recorder-status">{status}</p>}
             <div style={{display: 'flex', flexWrap: 'wrap', gap: 5}}>
                 {snapshot.active ? <button type="button" data-testid="bw-sim-measurement-record-stop" onClick={() => this.stop()}>{T.stop}</button> :
-                    <button type="button" data-testid="bw-sim-measurement-record-start" disabled={this.props.pairActive || this.props.recordingAllowed === false || this.props.replaying || !this.props.modelKey || !selectedDefinitions.length || runs.length >= RECORDING_LIMIT}
+                    <button type="button" data-testid="bw-sim-measurement-record-start" disabled={!canStart}
                         onClick={() => this.start()}>{T.start}</button>}
-                <button type="button" data-testid="bw-sim-measurement-record-import" disabled={this.props.pairActive || this.props.recordingAllowed === false || snapshot.active || this.props.replaying || !this.props.modelContext || runs.length >= RECORDING_LIMIT} onClick={() => this.importFile.current?.click()}>{T.import}</button>
+                <button type="button" data-testid="bw-sim-measurement-record-import" disabled={this.props.pairActive || this.props.recordingAllowed === false || snapshot.active || this.props.replaying || !this.props.session || !this.props.modelKey || !this.props.modelContext || runs.length >= RECORDING_LIMIT} onClick={() => this.importFile.current?.click()}>{T.import}</button>
                 {runs.length > 0 && <button type="button" data-testid="bw-sim-measurement-record-export" onClick={() => this.exportCsv()}>{T.export}</button>}
                 {runs.length > 0 && <button type="button" data-testid="bw-sim-measurement-record-clear" onClick={() => this.clear()}>{T.clear}</button>}
             </div>
-            <fieldset disabled={this.props.pairActive || snapshot.active || this.props.replaying || this.props.recordingAllowed === false || runs.length >= RECORDING_LIMIT}>
+            <fieldset disabled={!canStart}>
                 <legend>{this.props.locale === 'de' ? 'Zeitfenster für lange Läufe' : 'Window for long runs'}</legend>
                 <label>{this.props.locale === 'de' ? 'Absolute Startzeit (s)' : 'Absolute start time (s)'} <input data-testid="bw-sim-window-start" type="number" min="0" step="0.1" value={this.state.windowStart} onChange={e => this.setState({windowStart: e.target.value})} /></label>
                 <label>{this.props.locale === 'de' ? 'Dauer (s, höchstens 60)' : 'Duration (s, at most 60)'} <input data-testid="bw-sim-window-duration" type="number" min="0.1" max="60" step="0.1" value={this.state.windowDuration} onChange={e => this.setState({windowDuration: e.target.value})} /></label>
-                <button type="button" data-testid="bw-sim-window-arm" disabled={!selectedDefinitions.length} onClick={() => this.startWindow()}>{this.props.locale === 'de' ? 'Zeitfenster vormerken' : 'Arm window'}</button>
+                <button type="button" data-testid="bw-sim-window-arm" disabled={!canStart} onClick={() => this.startWindow()}>{this.props.locale === 'de' ? 'Zeitfenster vormerken' : 'Arm window'}</button>
                 <p>{this.props.locale === 'de' ? 'Keine Daten vor Start. Verpasste Fenster werden nicht verschoben; Speichern oder Modellwechsel bricht ab.' : 'No pre-start buffer. Missed windows are not shifted; saving or changing models cancels arming.'}</p>
             </fieldset>
             <ul data-testid="bw-sim-measurement-record-runs" style={{paddingLeft: 18}}>
@@ -166,14 +197,15 @@ export default class SimLabMeasurementRecorder extends React.Component {
             {snapshot.compatible && <div data-testid="bw-sim-measurement-record-comparison">
                 <h4>{T.shared}</h4>
                 {!hasExactSharedTimes && <p role="status">{T.none}</p>}
+                {hasExactSharedTimes && !hasComparableValues && <p role="status">{T.sharedGaps}</p>}
                 {comparison.map(measurement => <section key={measurement.id} aria-label={measurement.label}>
                     <strong>{measurement.label} · {measurement.unit}</strong>
                     <p>{T.first}: {T.min} {number(measurement.range[0].min)} · {T.max} {number(measurement.range[0].max)}; {T.second}: {T.min} {number(measurement.range[1].min)} · {T.max} {number(measurement.range[1].max)}</p>
                     <table><caption>{measurement.label} {T.shared.toLowerCase()}</caption>
                         <thead><tr><th scope="col">{T.time}</th><th scope="col">{T.first}</th><th scope="col">{T.second}</th><th scope="col">{T.delta}</th></tr></thead>
                         <tbody>{measurement.pairs.map(pair => <tr key={pair.elapsedMs}>
-                            <th scope="row">{pair.elapsedMs}</th><td>{pair.available ? number(pair.a) : T.unavailable}</td>
-                            <td>{pair.available ? number(pair.b) : T.unavailable}</td><td>{pair.available ? number(pair.delta) : '—'}</td>
+                            <th scope="row">{pair.elapsedMs}</th><td>{Number.isFinite(pair.a) ? number(pair.a) : T.unavailable}</td>
+                            <td>{Number.isFinite(pair.b) ? number(pair.b) : T.unavailable}</td><td>{pair.available ? number(pair.delta) : '—'}</td>
                         </tr>)}</tbody>
                     </table>
                 </section>)}

@@ -184,6 +184,8 @@ const numberCell = cell => {
 /** Strict RFC4180 parser with bounds checked before decoded cells accumulate. */
 const parseCsv = input => {
     if (typeof input !== 'string' || size(input) > CSV_BYTE_LIMIT) fail('CSV exceeds its byte limit');
+    // Spreadsheets often prefix UTF-8 CSV files with a byte-order mark.
+    if (input.startsWith('\uFEFF')) input = input.slice(1);
     const rows = []; let row = [], cell = '', quoted = false, closed = false, started = false;
     const field = () => {
         row.push(cell); cell = ''; closed = false; started = false;

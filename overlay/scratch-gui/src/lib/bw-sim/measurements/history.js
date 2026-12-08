@@ -26,8 +26,11 @@ export const createMeasurementHistory = () => {
                 if (traces.get(d.id)?.key !== key) traces.set(d.id, {key, points: []});
             }
             // Rendering, toggling controls or returning from replay cannot retimestamp old rows.
-            if (replaying || returning || rows === previousRows || !Number.isFinite(time) || time < 0) {
+            if (replaying || returning) {
                 previousRows = rows;
+                return snapshot();
+            }
+            if (rows === previousRows || !Array.isArray(rows) || !Number.isFinite(time) || time < 0) {
                 return snapshot();
             }
             previousRows = rows;
@@ -50,10 +53,12 @@ export const createMeasurementHistory = () => {
 
 /** Independent segments keep unavailable samples visible as gaps, including the endpoints. */
 export const measurementPlotGeometry = points => {
-    const finite = points.filter(p => Number.isFinite(p.time) && Number.isFinite(p.value));
+    const timed = points.filter(p => Number.isFinite(p?.time) && p.time >= 0);
+    const finite = timed.filter(p => Number.isFinite(p.value));
     if (!finite.length) return {segments: [], min: null, max: null, start: null, end: null};
     const min = Math.min(...finite.map(p => p.value)), max = Math.max(...finite.map(p => p.value));
-    const start = points[0].time, end = points[points.length - 1].time;
+    const start = Math.min(...timed.map(p => p.time)), end = Math.max(...timed.map(p => p.time));
+    const duration = end - start || 1;
     // Normalize first so even extreme finite observations cannot overflow the SVG range.
     const scale = Math.max(Math.abs(min), Math.abs(max), 0.001), pad = min === max ? 0.05 : 0;
     const lo = min / scale - pad, hi = max / scale + pad, segments = [];
@@ -61,12 +66,19 @@ export const measurementPlotGeometry = points => {
     const high = Number.isFinite(hi * scale) ? hi * scale : max;
     let segment = [];
     for (const p of points) {
-        if (!Number.isFinite(p.value) || !Number.isFinite(p.time)) {
+        if (!Number.isFinite(p?.value) || !Number.isFinite(p?.time) || p.time < 0) {
             if (segment.length) segments.push(segment);
             segment = [];
-        } else segment.push([32 + (p.time - start) / Math.max(100, end - start) * 246,
+        } else segment.push([32 + (p.time - start) / duration * 246,
             76 - (p.value / scale - lo) / (hi - lo) * 64]);
     }
     if (segment.length) segments.push(segment);
     return {segments, min, max, start, end, low, high};
+};
+
+/** Keep extreme finite readings finite when rounding their display text. */
+export const formatMeasurementNumber = (value, precision) => {
+    if (!Number.isFinite(value)) return '—';
+    const rounded = Number(value.toPrecision(precision));
+    return String(Number.isFinite(rounded) ? rounded : value);
 };
