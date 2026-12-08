@@ -33,7 +33,11 @@ test('the menu-bar (i) panel uses the catalogue\'s width and wraps, rather than 
     const button = readFileSync(BUTTON, 'utf8');
     assert.match(button, /width: 'min\(880px, 94vw\)'/,
         'the panel is not using the catalogue\'s width');
-    assert.match(button, /maxHeight: '90vh'/, 'the panel is not using the catalogue\'s height');
+    // Fixed below the menu bar, so it stops 16 px short of the window's foot.
+    assert.match(button, /maxHeight: 'calc\(100vh - 72px\)'/, 'the panel fits below the menu bar');
+    // The menu bar's nowrap is inherited; the panel must wrap its paragraphs.
+    assert.match(button, /whiteSpace: 'normal'/, 'the panel wraps its text');
+    assert.match(button, /position: 'fixed'[^\n]*translateX\(-50%\)/, 'the panel stays inside the window');
     assert.match(button, /overflowWrap: 'anywhere'/,
         'without a wrapping rule a long token (a URL, a call signature) runs off the panel');
     assert.doesNotMatch(button, /width: 420/, 'the fixed 420px width is back');

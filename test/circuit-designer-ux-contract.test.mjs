@@ -127,8 +127,12 @@ test('Circuit Designer keeps simulation and debugger controls in the instruments
     }
     assert.match(source, /onDebugDockChange\('top'\)/);
     assert.match(source, /onDebugDockChange\('right'\)/);
-    assert.match(source, /useState\(!!debuggerOn \|\| !!benchOpen\)/,
-        'fresh workspaces preserve bench space; debugger and lesson demand open instruments');
+    // Owner, 2026-12-08: a loaded example HIDES the instruments; only the
+    // debugger docked into that column opens them (a booted bench no longer does).
+    assert.match(source, /useState\(!!debuggerOn\)/,
+        'fresh workspaces preserve bench space; only a docked debugger opens instruments');
+    assert.match(source, /if \(!loaded\) return;[\s\S]{0,200}setRightOpen\(false\)/,
+        'loading an example hides the instruments');
     // SAME BLOCK, not the same LINE. The old assertion pinned the exact
     // one-line spelling, so inserting any statement into the block -- which the
     // React update-source work does routinely -- split the line and turned this
@@ -138,8 +142,8 @@ test('Circuit Designer keeps simulation and debugger controls in the instruments
     // unbraced forms and allows inserted statements, while forbidding a closing
     // brace between condition and effect -- so the effect must still be INSIDE
     // the condition, which is the actual claim.
-    assert.match(source, /if \(debuggerOn \|\| benchOpen\)\s*\{?[^}]*?setRightOpen\(true\)/,
-        'debugger and lesson demand must reveal instruments automatically');
+    assert.match(source, /if \(debuggerOn\)\s*\{?[^}]*?setRightOpen\(true\)/,
+        'a docked debugger must reveal instruments automatically');
 });
 
 test('oscilloscope exposes real scale, edge trigger, and time-cursor controls', () => {
