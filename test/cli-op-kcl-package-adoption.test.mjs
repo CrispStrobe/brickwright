@@ -6,7 +6,7 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 
 const root = path.resolve(import.meta.dirname, '..');
-const cuiPin = '9ce4b57e102820b027c7f85ba6f84270efcea96a';
+const cuiPin = 'b84b848a12c332a4913ad82c2e2ceac81e1653e0';
 const boardPin = 'd3143a8a27cbf2606a4c65054c5c3a529ac72321';
 const cli = path.join(root, 'node_modules/bw-circuit-ui/bin/bwc.mjs');
 const env = {...process.env}; delete env.BW_BOARD;
