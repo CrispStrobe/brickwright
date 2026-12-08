@@ -8,7 +8,11 @@ const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-ps
 const extract = name => {
     const begin = source.indexOf(`    async ${name} (`);
     assert.ok(begin >= 0);
-    const end = source.indexOf('\n    async ', begin + 1);
+    // Stop at the next class member of any kind, not only the next async
+    // one: a plain method after the target would otherwise be swallowed.
+    const next = /\n    (?:async |static |get |set )?[A-Za-z_$][\w$]* \(/g;
+    next.lastIndex = begin + 1;
+    const end = next.exec(source)?.index ?? -1;
     assert.ok(end > begin);
     return source.slice(begin, end).trim();
 };
@@ -27,6 +31,8 @@ const fixture = () => {
         firmwareSession: {stop: () => teardown}, bridge: new Bridge(), world: {},
         hubState: {backend: {cancel () {}}, setPort () {}}, clock: {uninstall () {}},
         advance (ms) { events.push(['advance', ms]); }, draw () { events.push('draw'); },
+        // stopProgram drops any pending reference-solution load first; no hub effect.
+        cancelReferenceSolution () {},
         setState (patch, done) { Object.assign(this.state, patch); events.push(['state', patch]); done?.(); }
     });
     events.length = 0;
@@ -92,7 +98,7 @@ const disposalFixture = ({topology, owner = null}) => {
     const pane = new Function('ArenaHubBridge', 'window', 'cancelAnimationFrame', `return ({${body}});`)(Bridge, window, () => {});
     Object.assign(pane, {
         disposed: false, state: {}, arenaFirmwareTopology: topology, firmwareSession: {stop: () => teardown},
-        bridge: new Bridge(), world: {}, clock: {uninstall () {}}, disposeView3D () {},
+        bridge: new Bridge(), world: {}, clock: {uninstall () {}}, disposeView3D () {}, cancelReferenceSolution () {}, cancelUnitLoad () {},
         hubState: {configurationOwner: owner, backend: {cancel () {}}, setPort (port, kind) { ports.push([port, kind]); }},
         setState () {}
     });
