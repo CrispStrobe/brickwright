@@ -185,3 +185,58 @@ test('pinch zoom and two-finger pan', () => {
     const [r2] = panAmounts(100, 0, d, fov, h);
     assert.ok(r2 < 0, 'fingers moving right: the camera moves left, the scene follows the fingers');
 });
+
+test('a late first move outside slop starts a drag even if the long-press timer has not run', () => {
+    const tracker = createTouchTracker();
+    tracker.down(down(10, 10, 0));
+    const action = tracker.move(move(45, 10, LONG_PRESS_MS + 5));
+    assert.deepEqual(action, {type: 'dragStart', x: 45, y: 10, dx: 35, dy: 0});
+    assert.equal(tracker.tick(LONG_PRESS_MS + 10), null);
+});
+
+test('lifting outside touch slop cannot place or select a part when the intermediate move was missed', () => {
+    for (const t of [50, LONG_PRESS_MS + 20]) {
+        assert.equal(classifyTouches([down(0, 0, 0), up(40, 0, t)]), 'drag');
+    }
+});
+
+test('replacing a pinch finger after dropping to one continues the gesture from a fresh baseline', () => {
+    const tracker = createTouchTracker();
+    tracker.down(down(0, 0, 0));
+    assert.equal(tracker.down(down(100, 0, 1, 2)).type, 'pinchStart');
+    tracker.up(up(100, 0, 2, 2));
+    assert.equal(tracker.down(down(200, 0, 3, 3)), null);
+    assert.deepEqual(tracker.move(move(220, 0, 4, 3)), {type: 'pinch', scale: 1.1, pan: [10, 0], mid: [110, 0]});
+});
+
+test('a cancelled pinch stays cancelled until all fingers lift and cannot move with a spare finger', () => {
+    const tracker = createTouchTracker();
+    tracker.down(down(0, 0, 0));
+    tracker.down(down(200, 0, 1, 2));
+    tracker.down(down(300, 0, 2, 3));
+    assert.equal(tracker.up(up(0, 0, 3), {cancelled: true}), null);
+    assert.equal(tracker.move(move(320, 0, 4, 3)), null);
+    assert.equal(tracker.up(up(200, 0, 5, 2)), null);
+    assert.deepEqual(tracker.up(up(320, 0, 6, 3)), {type: 'end', was: 'pinch', cancelled: true});
+    assert.deepEqual(tracker.down(down(5, 6, 7)), {type: 'press', x: 5, y: 6});
+});
+
+test('nearly coincident touches rebase scale without jumping between zoom limits', () => {
+    const tracker = createTouchTracker();
+    tracker.down(down(0, 0, 0));
+    tracker.down(down(0.1, 0, 1, 2));
+    assert.equal(tracker.move(move(20, 0, 2, 2)).scale, 1);
+    assert.equal(tracker.move(move(40, 0, 3, 2)).scale, 2);
+    assert.equal(tracker.move(move(0.5, 0, 4, 2)).scale, 1);
+    assert.equal(tracker.move(move(40, 0, 5, 2)).scale, 1);
+});
+
+test('an invalid touch does not enter the tracker or corrupt a valid pinch baseline', () => {
+    const tracker = createTouchTracker();
+    assert.equal(tracker.down(down(NaN, 0, 0)), null);
+    assert.equal(tracker.count, 0);
+    tracker.down(down(0, 0, 0));
+    tracker.down(down(20, 0, 1, 2));
+    assert.equal(tracker.move(move(Infinity, 0, 2, 2)), null);
+    assert.deepEqual(tracker.move(move(40, 0, 3, 2)), {type: 'pinch', scale: 2, pan: [10, 0], mid: [20, 0]});
+});

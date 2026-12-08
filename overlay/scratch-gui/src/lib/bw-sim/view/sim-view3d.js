@@ -60,11 +60,9 @@ export const webglAvailable = () => {
 /** Camera framing: look at the model's centre from the front-right, above, at a distance that fits it. */
 export const frameModel = (box, aspect, fovDeg = 40) => {
     const centre = box.getCenter(new Vector3());
-    const size = box.getSize(new Vector3());
-    const radius = Math.max(0.05, size.length() / 2);
-    const distance = radius / Math.sin((fovDeg * Math.PI / 180) / 2) * (aspect < 1 ? 1.4 : 1.1);
-    const direction = new Vector3(1, 0.8, 1.2).normalize();
-    return {position: centre.clone().add(direction.multiplyScalar(distance)), target: centre};
+    const radius = Math.max(0.05, box.getSize(new Vector3()).length() / 2);
+    const {position} = framePosition({centre: centre.toArray(), radius, direction: VIEW_DIRECTIONS.home, fovDeg, aspect});
+    return {position: new Vector3(...position), target: centre};
 };
 
 /** Creates the renderer owned by a Simulate pane. */
@@ -141,51 +139,55 @@ export const createSimView3D = ({container, renderer, model, mechanism, read, ca
     controls.maxDistance = 5;
     // The view takes the keyboard when clicked: arrows orbit, Shift+arrows pan, + and - zoom.
     canvas.tabIndex = 0;
-    canvas.style.outline = 'none';
     const onKey = event => {
-        if (applyCameraAction(camera, controls, cameraKeyAction(event), canvas.clientHeight)) {
+        if (applyCameraAction(camera, controls, cameraKeyAction(event))) {
             event.preventDefault();
             event.stopPropagation();
         }
     };
     canvas.addEventListener('keydown', onKey);
-    const focusCanvas = () => canvas.focus({preventScroll: true});
+    const focusCanvas = event => { if (event.button === 0) canvas.focus({preventScroll: true}); };
     canvas.addEventListener('pointerdown', focusCanvas);
 
     const modelBox = () => modelMeshBounds(built);
-    const resetCamera = () => {
-        const size = renderer.getSize(new Vector2());
-        const {position, target} = frameModel(modelBox(), size.x / Math.max(1, size.y));
+    const applyFrame = (position, target, radius) => {
+        // Narrow panes and large assemblies can require a pose beyond the normal zoom range.
+        const distance = position.distanceTo(target);
+        controls.maxDistance = Math.max(controls.maxDistance, distance);
+        const far = Math.max(camera.far, distance + 2 * radius);
+        if (far !== camera.far) {
+            camera.far = far;
+            camera.updateProjectionMatrix();
+        }
         camera.position.copy(position);
         controls.target.copy(target);
         controls.update();
+        followed = null;
+    };
+    const resetCamera = () => {
+        const box = modelBox();
+        const {position, target} = frameModel(box, camera.aspect, camera.fov);
+        applyFrame(position, target, Math.max(0.05, box.getBoundingSphere(new Sphere()).radius));
     };
 
     /** Home, Top, Front or Side: the whole model, seen from that side. */
     const viewFrom = name => {
         const box = modelBox();
         const sphere = box.isEmpty() ? new Sphere(new Vector3(), 0.1) : box.getBoundingSphere(new Sphere());
-        const size = renderer.getSize(new Vector2());
+        const direction = Object.hasOwn(VIEW_DIRECTIONS, name) ? VIEW_DIRECTIONS[name] : VIEW_DIRECTIONS.home;
         const {position} = framePosition({centre: sphere.center.toArray(), radius: sphere.radius,
-            direction: VIEW_DIRECTIONS[name] || VIEW_DIRECTIONS.home, fovDeg: camera.fov, aspect: size.x / Math.max(1, size.y)});
-        camera.position.set(...position);
-        controls.target.copy(sphere.center);
-        controls.update();
-        followed = null;
+            direction, fovDeg: camera.fov, aspect: camera.aspect});
+        applyFrame(new Vector3(...position), sphere.center, sphere.radius);
     };
     /** Fit: the whole model in view, from where the camera looks now. */
     const fit = () => {
-        const dir = camera.position.clone().sub(controls.target).toArray();
         const box = modelBox();
         if (box.isEmpty()) return;
         const sphere = box.getBoundingSphere(new Sphere());
-        const size = renderer.getSize(new Vector2());
-        const {position} = framePosition({centre: sphere.center.toArray(), radius: sphere.radius, direction: dir,
-            fovDeg: camera.fov, aspect: size.x / Math.max(1, size.y)});
-        camera.position.set(...position);
-        controls.target.copy(sphere.center);
-        controls.update();
-        followed = null;
+        const direction = camera.position.clone().sub(controls.target).toArray();
+        const {position} = framePosition({centre: sphere.center.toArray(), radius: sphere.radius,
+            direction, fovDeg: camera.fov, aspect: camera.aspect});
+        applyFrame(new Vector3(...position), sphere.center, sphere.radius);
     };
 
     const onLost = event => {
@@ -194,27 +196,28 @@ export const createSimView3D = ({container, renderer, model, mechanism, read, ca
     };
     canvas.addEventListener('webglcontextlost', onLost);
 
+    let needsInitialFit = !(container.clientWidth > 0 && container.clientHeight > 0);
     const resize = ({defer = true} = {}) => {
         const width = Math.max(1, container.clientWidth || 0);
         const height = Math.max(1, container.clientHeight || Math.round(width * 0.6));
-        // Only when it changes: setPixelRatio re-sizes the canvas, and assigning a canvas its size, even
-        // the same size, throws its drawing buffer away and waits for the GPU — every frame, a stall
-        // that scales with the model (most of a big model's frame time on a software renderer).
         const ratio = Math.min(2, window.devicePixelRatio || 1);
         const size = renderer.getSize(new Vector2());
-        const resized = renderer.getPixelRatio() !== ratio || size.x !== width || size.y !== height;
-        if (!resized) return false;
-        // A backing-buffer change needs a redraw even when logical size and pose stay
-        // unchanged (pixel ratio only), including calls through the public resize API.
+        const bufferChange = renderer.getPixelRatio() !== ratio || size.x !== width || size.y !== height;
+        const initialFit = needsInitialFit && container.clientWidth > 0 && container.clientHeight > 0;
+        const aspect = needsInitialFit && !initialFit ? 1 : width / height;
+        if (!bufferChange && camera.aspect === aspect && !initialFit) return false;
         dirty = true;
-        // Keep the displayed frame while its GPU work finishes. Resizing first clears
-        // the canvas, then the busy-frame guard would leave it blank without a redraw.
-        if (defer && gpuFrames.busy()) return null;
+        // A backing-buffer change clears the visible frame. Wait for the next drawable frame.
+        if (bufferChange && defer && gpuFrames.busy()) return null;
         if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
-        if (size.x !== width || size.y !== height) {
-            renderer.setSize(width, height, false);
-            camera.aspect = width / height;
+        if (size.x !== width || size.y !== height) renderer.setSize(width, height, false);
+        if (camera.aspect !== aspect) {
+            camera.aspect = aspect;
             camera.updateProjectionMatrix();
+        }
+        if (initialFit) {
+            needsInitialFit = false;
+            resetCamera();
         }
         return true;
     };
@@ -243,6 +246,7 @@ export const createSimView3D = ({container, renderer, model, mechanism, read, ca
         const mesh = built.partMeshes.get(id);
         if (!mesh) return () => null;
         if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+        if (mesh.geometry.boundingBox.isEmpty()) return () => null;
         const local = mesh.geometry.boundingBox.getCenter(new Vector3());
         return () => mesh.localToWorld(local.clone());
     };
@@ -261,6 +265,7 @@ export const createSimView3D = ({container, renderer, model, mechanism, read, ca
     // first. A distance sensor's line is as long as what it measures; the others are short.
     let sensorItems = [];
     let lastRays = [];
+    let sensorsShown = false;
     const rayMaterial = new LineBasicMaterial({color: 0xdc2626, depthTest: false, transparent: true, opacity: 0.9});
     const rays = new LineSegments(new BufferGeometry(), rayMaterial);
     rays.renderOrder = 10;
@@ -311,7 +316,7 @@ export const createSimView3D = ({container, renderer, model, mechanism, read, ca
             rayPositions = new Float32BufferAttribute(new Float32Array(sensorItems.length * 6), 3).setUsage(DynamicDrawUsage);
             rays.geometry.setAttribute('position', rayPositions);
         }
-        rays.visible = Boolean(shown) && sensorItems.length > 0;
+        sensorsShown = Boolean(shown);
         dirty = true;
     };
 
@@ -384,15 +389,17 @@ export const createSimView3D = ({container, renderer, model, mechanism, read, ca
     /**
      * Draw the scene at this snapshot.
      * @param {object} [snapshot] the physics snapshot
-     * @param {{force?: boolean, sampleInk?: boolean}} [options] force a draw or disable ink sampling for display-only poses
+     * @param {{force?: boolean, sampleInk?: boolean, replaying?: boolean}} [options] display-only poses can omit live overlays and ink
      */
     const gpuFrames = createGpuFrameQueue(renderer.getContext());
-    const render = (snapshot, {force = false, sampleInk = true} = {}) => {
+    const render = (snapshot, {force = false, sampleInk = true, replaying = false} = {}) => {
         if (resize({defer: !force}) === null) {
             drawingPreview?.update();
             return;
         }
         const size = renderer.getSize(renderSize);
+        const showLiveSensors = !replaying && sensorsShown && sensorItems.length > 0;
+        if (rays.visible !== showLiveSensors) dirty = true;
         if (!force && !dirty && !changed(snapshot)) {
             measurementOverlay.update(measurementRows ? measurementRows() : [], camera, size.x, size.y);
             return;
@@ -408,14 +415,17 @@ export const createSimView3D = ({container, renderer, model, mechanism, read, ca
         if (drawingPreview) drawingPreview.update();
         if (snapshot && simRopes) simRopes.update();
         if (snapshot && simHoses) simHoses.update();
-        const centre = (followPartId && partCentre(followPartId)()) || followFrame?.position.clone() || massCentre() || modelBox().getCenter(new Vector3());
-        if (followed && centre && (followed.x !== centre.x || followed.z !== centre.z)) {
-            const delta = new Vector3(centre.x - followed.x, 0, centre.z - followed.z);
+        const trackedPart = followPartId && partCentre(followPartId)();
+        const centre = trackedPart || followFrame?.position.clone() || massCentre() || modelBox().getCenter(new Vector3());
+        if (followed && centre && (followed.x !== centre.x || followed.z !== centre.z ||
+            (trackedPart && followed.y !== centre.y))) {
+            const delta = new Vector3(centre.x - followed.x, trackedPart ? centre.y - followed.y : 0, centre.z - followed.z);
             camera.position.add(delta);
             controls.target.add(delta);
             controls.update();
         }
         followed = centre;
+        rays.visible = showLiveSensors;
         updateSensors();
         pulse.tick(performance.now());
         // Overlay anchors update their own parent chain. Three updates the full
@@ -487,9 +497,14 @@ export const createSimView3D = ({container, renderer, model, mechanism, read, ca
         partScreenPoint: id => {
             const mesh = built.partMeshes.get(id);
             if (!mesh) return null;
-            built.scene.updateMatrixWorld(true); camera.updateMatrixWorld();
-            const point = new Box3().setFromObject(mesh).getCenter(new Vector3()).project(camera);
             const rect = canvas.getBoundingClientRect();
+            if (!(rect.width > 0 && rect.height > 0)) return null;
+            built.scene.updateMatrixWorld(true);
+            camera.updateMatrixWorld();
+            const bounds = new Box3().setFromObject(mesh);
+            if (bounds.isEmpty()) return null;
+            const point = bounds.getCenter(new Vector3()).project(camera);
+            if (![point.x, point.y, point.z].every(Number.isFinite) || point.z < -1 || point.z > 1) return null;
             return {x: rect.left + (point.x + 1) * rect.width / 2, y: rect.top + (1 - point.y) * rect.height / 2, z: point.z};
         },
         sensorRays: () => (rays.visible ? lastRays.filter(Boolean).map(r => ({...r})) : []),
@@ -504,7 +519,7 @@ export const createSimView3D = ({container, renderer, model, mechanism, read, ca
             return followPartId;
         },
         /** A camera key (camera-nav.js), as if pressed on the focused view; true when the camera moved. */
-        nudge: event => { const moved = applyCameraAction(camera, controls, cameraKeyAction(event), canvas.clientHeight); dirty = dirty || moved; return moved; },
+        nudge: event => { const moved = applyCameraAction(camera, controls, cameraKeyAction(event)); dirty = dirty || moved; return moved; },
         /** The camera now (for the browser gate to read what a gesture did): position, target, distance (metres). */
         get camera () {
             return {position: camera.position.toArray(), target: controls.target.toArray(), distance: camera.position.distanceTo(controls.target)};
