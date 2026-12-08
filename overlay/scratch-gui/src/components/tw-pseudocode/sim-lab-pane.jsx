@@ -116,6 +116,8 @@ const TEXT = {
         parts: 'Parts', saveHelp: 'Save the model as a file', port: 'Port', none: 'none',
         saveFormats: {ldr: 'LDraw (.ldr)', mpd: 'LDraw multi-part (.mpd)', io: 'BrickLink Studio (.io)'},
         fileFailed: 'Could not open {name}: {error}',
+        storedModelUnavailable: 'Could not read the project’s Robot Lab model storage: {error}',
+        storedMatUnavailable: 'The saved mat “{mat}” is unavailable. The plain mat was used.',
         fileErrors: {
             'io-encrypted': 'this BrickLink Studio file is password-protected (an older Studio made it). Open it in a current Studio and save it again, or export it there as LDraw (File › Export As).',
             'io-no-model': 'this BrickLink Studio file holds no LDraw model (model.ldr).',
@@ -240,6 +242,8 @@ const TEXT = {
         parts: 'Teile', saveHelp: 'Das Modell als Datei speichern', port: 'Port', none: 'keiner',
         saveFormats: {ldr: 'LDraw (.ldr)', mpd: 'LDraw mehrteilig (.mpd)', io: 'BrickLink Studio (.io)'},
         fileFailed: '{name} konnte nicht geöffnet werden: {error}',
+        storedModelUnavailable: 'Der Modellspeicher des Roboter-Labors konnte nicht gelesen werden: {error}',
+        storedMatUnavailable: 'Die gespeicherte Matte „{mat}“ ist nicht verfügbar. Die leere Matte wurde verwendet.',
         fileErrors: {
             'io-encrypted': 'Diese BrickLink-Studio-Datei ist mit einem Passwort geschützt (von einer älteren Studio-Version). Öffne sie in einem aktuellen Studio und speichere sie neu, oder exportiere sie dort als LDraw (Datei › Exportieren als).',
             'io-no-model': 'Diese BrickLink-Studio-Datei enthält kein LDraw-Modell (model.ldr).',
@@ -1265,7 +1269,7 @@ class SimLabPane extends React.Component {
         if (!model) return undefined;
         // The name is written into the text's `0 Name:` line; one the record could not
         // keep would make the reopened text differ, so such a name is not used at all.
-        const name = !this.editor && isStorableName(this.state.modelFile) ? this.state.modelFile : 'my-model.ldr';
+        const name = isStorableName(this.state.modelFile) ? this.state.modelFile : 'my-model.ldr';
         this.rememberMeasurementHistory();
         const context = measurementModelContext(model, this.opened?.text || '', this.lib.serializeModel);
         return simLabRecordFromText(this.lib.serializeModel(model, {name, title: MODEL_TITLE, precision: 12}),
@@ -1276,9 +1280,10 @@ class SimLabPane extends React.Component {
     onBundleCollect (event) {
         try {
             const record = this.currentRecord();
+            if (record === undefined) return;
             if (record) localStorage.setItem(SIM_LAB_STORAGE_KEY, JSON.stringify(record));
-            else if (record === null) localStorage.removeItem(SIM_LAB_STORAGE_KEY);
-            if (record !== undefined && !clearSimLabSaveFailure()) throw new Error('Recording storage could not confirm the save');
+            else localStorage.removeItem(SIM_LAB_STORAGE_KEY);
+            if (!clearSimLabSaveFailure()) throw new Error('Recording storage could not confirm the save');
             if (this.measurementSaveError && this.state.message === this.measurementSaveError) this.setState({message: ''});
             this.measurementSaveError = null;
         } catch (error) {
@@ -1297,50 +1302,89 @@ class SimLabPane extends React.Component {
         if (outcome !== 'loaded' && outcome !== 'legacy') return;
         // Mount reads storage itself once the chunk is in.
         if (!this.lib || this.disposed) return;
+        this.shippedRequest?.abort();
+        this.programRequest?.abort();
+        this.shippedRequest = null;
+        this.programRequest = null;
+        this.loadToken = {};
+        this.routeRequest = null;
+        this.toolbarStarting = null;
         this.endChallenge();
-        this.setState({instructions: null, examplesOpen: false, examplesLesson: false, lessonKey: null, challengesOpen: false});
         if (this.state.status === 'running') this.pause();
-        if (this.editor || this.state.mode === 'build') {
-            this.teardownEditor();
-            this.setState({mode: 'simulate', placing: null, selection: []});
-        }
+        this.firmwareControl = null;
+        if (this.editor || this.state.mode === 'build') this.teardownEditor();
+        // The bundle has already committed the new project's storage. Stop showing or collecting the old scene.
+        this.teardown({keepRenderer: true});
+        this.firmware = null;
+        this.opened = null;
+        this.lastText = null;
+        this.clearReplay();
+        this.measurementSaveError = null;
+        this.setState({status: 'loading', mode: 'simulate', modelFile: null, shipped: null, mat: null, route: 'scratch',
+            placing: null, selection: [], instructions: null, examplesOpen: false, examplesLesson: false,
+            lessonKey: null, challengesOpen: false, message: '', info: '', issues: [], blockers: [],
+            programLoading: false, runNeedsProgram: false, manualOverride: false, portPicker: null,
+            simMs: 0, rtf: null, view3d: 'loading'});
         this.measurementModels.clear();
         this.measurementExperiments.clear();
         this.measurementControlPair = null;
         this.measurementRecording = createMeasurementRecorder();
         this.measurementContext = null;
         this.measurementSelection = null;
-        this.measurementReader = null; this.measurements = [];
+        this.measurementReader = null;
+        this.measurementPreviewReader = null;
+        this.measurementPreview = null;
+        this.measurementRows = [];
+        this.measurementRowsTime = null;
+        this.measurementSampleTime = null;
+        this.measurements = [];
         await this.openStored();
     }
 
     /** Open the project's model, or the default model when the project has none. */
     async openStored () {
+        if (this.disposed || !this.lib) return;
+        const restore = this.storedRestore = {};
+        const vm = this.props?.vm;
         const pendingSave = simLabSaveFailure();
         let stored;
         try {
             stored = readSimLabStorage(localStorage.getItem(SIM_LAB_STORAGE_KEY));
-        } catch {
-            stored = {record: null, refusals: []}; // storage disabled: nothing was restored
+        } catch (error) {
+            stored = {record: null, refusals: [{severity: 'warning', code: 'project-model-unreadable',
+                message: this.t('storedModelUnavailable', {error: error?.message || String(error)})}]};
         }
         const {record, refusals} = stored;
-        const mat = record?.mat || null;
-        if (record) {
-            const opening = this.openText(record.ldraw, record.name || 'my-model.ldr', null,
-                {mat, measurements: record.measurements, experiments: record.experiments});
-            const token = this.loadToken;
-            const request = this.shippedRequest;
-            const admitted = await opening;
-            if (admitted === false || token !== this.loadToken || request !== this.shippedRequest || this.disposed) return;
-            this.lastText = record.ldraw;
-        } else {
-            const opening = this.openShipped(modelKey(this.lib.MODELS[0]), {mat});
-            const request = this.shippedRequest;
-            const admitted = await opening;
-            if (admitted === false || request !== this.shippedRequest || this.disposed) return;
+        let mat = record?.mat || null;
+        if (mat && this.lib.MATS?.some(entry => entry.id === mat) === false) {
+            refusals.push({severity: 'warning', code: 'project-mat-unavailable', message: this.t('storedMatUnavailable', {mat})});
+            mat = null;
         }
-        if (pendingSave && !this.disposed) { this.measurementSaveError = pendingSave; this.setState({message: pendingSave}); }
-        if (refusals.length && !this.disposed) this.setState(s => ({issues: [...refusals, ...s.issues]}));
+        const opening = record ?
+            this.openText(record.ldraw, record.name || 'my-model.ldr', null,
+                {mat, route: 'scratch', measurements: record.measurements, experiments: record.experiments}) :
+            this.openShipped(modelKey(this.lib.MODELS[0]), {mat, route: 'scratch'});
+        // A shipped load gets its scene token later, after fetching; its request owns both stages.
+        const {loadToken, shippedRequest} = this;
+        const current = () => !this.disposed && this.storedRestore === restore && this.props?.vm === vm &&
+            this.shippedRequest === shippedRequest && !shippedRequest?.signal?.aborted && (!record || this.loadToken === loadToken);
+        let admitted;
+        try {
+            admitted = await opening;
+        } catch (error) {
+            if (!current()) return;
+            admitted = false;
+            this.setState({status: 'failed', message: this.t('failed', {error: error?.message || String(error)})});
+        }
+        if (!current()) return;
+        if (record && admitted !== false) this.lastText = record.ldraw;
+        if (refusals.length && (!record || admitted !== false)) {
+            this.setState(s => current() ? {issues: [...refusals, ...s.issues]} : null);
+        }
+        if (admitted !== false && pendingSave && simLabSaveFailure() === pendingSave) {
+            this.measurementSaveError = pendingSave;
+            this.setState(() => current() && simLabSaveFailure() === pendingSave ? {message: pendingSave} : null);
+        }
     }
 
     /** Back to simulation: compile what was built. */
@@ -1349,8 +1393,14 @@ class SimLabPane extends React.Component {
         const {shipped} = this.state;
         const options = {measurements: this.measurements, openInSimulate: true};
         if (editor) {
-            const name = 'my-model.ldr';
-            const text = this.lib.serializeModel(editor.model, {name, title: MODEL_TITLE, precision: 12});
+            const name = isStorableName(this.state.modelFile) ? this.state.modelFile : 'my-model.ldr';
+            let text;
+            try {
+                text = this.lib.serializeModel(editor.model, {name, title: MODEL_TITLE, precision: 12});
+            } catch (error) {
+                this.setState({message: this.t('failed', {error: error?.message || String(error)})});
+                return;
+            }
             const opening = this.openText(text, name, null, options);
             const {loadToken, shippedRequest} = this;
             const admitted = await opening;
@@ -1372,9 +1422,10 @@ class SimLabPane extends React.Component {
         const request = this.modelSaveRequest = {};
         const {editor, session, loadToken} = this;
         const vm = this.props?.vm;
-        const name = !this.editor && isStorableName(this.state.modelFile) ? this.state.modelFile : 'my-model.ldr';
+        const name = isStorableName(this.state.modelFile) ? this.state.modelFile : 'my-model.ldr';
         // The model's own author line (an imported model's stays: Brickwright would make it one of ours).
-        const author = /^0 Author: (.*?)\r?$/m.exec(this.opened?.text || '')?.[1];
+        const author = model.attribution?.author ||
+            /^[ \t]*0[ \t]+Author:[ \t]*([^\r\n]+)$/im.exec(this.opened?.text || '')?.[1]?.trim();
         try {
             const {data, filename, mime} = await this.lib.saveModelFile(model, format, {name, title: MODEL_TITLE, ...(author ? {author} : {})});
             if (this.disposed) return;
@@ -1442,7 +1493,7 @@ class SimLabPane extends React.Component {
 
     /** Opens a MODELS entry by its key (`id`, else its file): one model file may be listed twice, with different examples. */
     async openShipped (key, {includeProgram = false, updateTitle = false, preserveProgram = false, preserveRcxProgram = false,
-        mat, openInSimulate = false, challengeRequest,
+        mat, route, openInSimulate = false, challengeRequest,
         request = new AbortController()} = {}) {
         if (this.disposed || request.signal.aborted) return;
         const entry = this.lib.MODELS.find(m => modelKey(m) === key);
@@ -1484,6 +1535,7 @@ class SimLabPane extends React.Component {
             {programLoading: Boolean(includeProgram && entry.example), preserveProgram, shippedRequest: request,
                 ...(preserveRcxProgram ? {preserveRcxProgram} : {}),
                 ...(challengeRequest && {challengeRequest}),
+                ...(route === undefined ? {} : {route}),
                 ...(modelMat === undefined ? {} : {mat: modelMat}), ...(openInSimulate ? {openInSimulate} : {})});
         if (admitted === false) return false;
         if (!ownsScene()) {
