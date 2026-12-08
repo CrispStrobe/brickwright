@@ -44,7 +44,8 @@ test('model/program errors keep lesson content and retry the opening in both lan
    assert.doesNotMatch(error.textContent,/lesson could not be loaded|Lektion konnte nicht geladen/);
    assert.match(v.container.textContent,/Visible lesson first-model/);assert.equal(v.calls.length,1);
    await v.click(v.byId('bw-sim-lesson-retry-open'));
-   assert.deepEqual(opens,[['first-model.ldr',true],['first-model.ldr',true]]);
+   assert.deepEqual(opens.map(args => args.slice(0, 2)),[['first-model.ldr',true],['first-model.ldr',true]]);
+   assert.notEqual(opens[0][2], opens[1][2], 'retry owns a fresh request');
    assert.equal(v.calls.length,1,'opening retry must not fetch the lesson again');
    assert.equal(v.byId('bw-sim-lesson-open-error'),null);assert.equal(v.primary().disabled,false);
   }finally{await v.close();}
@@ -60,13 +61,14 @@ test('lesson fetch failure still retries only the lesson in both languages',asyn
   }finally{await v.close();}
  }
 });
-test('old open settlement cannot change a new entry or locale request',async()=>{
- for(const context of ['entry','locale'])for(const outcome of ['resolve','reject']) {
-  const old=deferred(),current=deferred();let opens=0;const v=await mount({onLoad:()=>++opens===1?old.promise:current.promise});
+test('changing lesson entries aborts an old open and preserves its successor',async()=>{
+ for(const outcome of ['resolve','reject']) {
+  const old=deferred(),current=deferred(),requests=[];const v=await mount({onLoad:(_key,_program,request)=>{requests.push(request);return requests.length===1?old.promise:current.promise;}});
   try {
    await v.click(v.primary());assert.equal(v.primary().getAttribute('aria-disabled'),'true');
-   await v.render(context==='entry'?{entry:{...entry,file:'second-model.ldr'}}:{locale:'de'});
-   await v.click(v.primary());assert.equal(opens,2);assert.equal(v.primary().getAttribute('aria-disabled'),'true');
+   await v.render({entry:{...entry,file:'second-model.ldr'}});
+   assert.equal(requests[0].signal.aborted,true);
+   await v.click(v.primary());assert.equal(requests.length,2);assert.equal(v.primary().getAttribute('aria-disabled'),'true');
    await flush(()=>outcome==='reject'?old.reject(Error('OLD OPEN FAILURE')):old.resolve());
    assert.equal(v.byId('bw-sim-lesson-open-error'),null);assert.equal(v.primary().getAttribute('aria-disabled'),'true','old finally cannot clear new busy state');
    await flush(()=>current.reject(Error('CURRENT OPEN FAILURE')));
@@ -80,8 +82,9 @@ test('unmount aborts lesson fetch and ignores late fetch/open settlement',async(
  try {
   const pending=deferred(),v=await mount({},()=>pending.promise),signal=v.calls[0].options.signal;
   await v.close();assert.equal(signal.aborted,true);await flush(()=>pending.resolve(response(v.calls[0].url)));
-  const opening=deferred(),w=await mount({onLoad:()=>opening.promise});await w.click(w.primary());
-  await w.close();await flush(()=>opening.reject(Error('late open')));assert.equal(w.container.textContent,'');
+  const opening=deferred();let openSignal;
+  const w=await mount({onLoad:(_key,_program,request)=>{openSignal=request.signal;return opening.promise;}});await w.click(w.primary());
+  await w.close();assert.equal(openSignal.aborted,true);await flush(()=>opening.reject(Error('late open')));assert.equal(w.container.textContent,'');
   assert.deepEqual(errors,[],'no unmounted state-update warning');
  }finally{console.error=original;}
 });
@@ -97,7 +100,7 @@ test('non-Error opening rejection remains informative and retryable',async()=>{
 });
 test('successful model-only opening and blocked buttons keep their existing behavior',async()=>{
  const opened=[],v=await mount({entry:{...entry,example:undefined},onLoad:async(...args)=>opened.push(args)});
- try{await v.click(v.primary());assert.deepEqual(opened,[['first-model.ldr',false]]);assert.equal(v.calls.length,1);}finally{await v.close();}
+ try{await v.click(v.primary());assert.deepEqual(opened.map(args => args.slice(0, 2)),[['first-model.ldr',false]]);assert.equal(v.calls.length,1);}finally{await v.close();}
  const w=await mount({entry:{...entry,blocked:true}});try{assert.equal(w.primary().disabled,true);}finally{await w.close();}
 });
 
@@ -194,3 +197,43 @@ test('the lesson loader rejects malformed formulas and related-model lists befor
     }
     await assert.rejects(loadModelLesson(entry, 'en', {fetcher: async () => ({ok: true, json: async () => null})}), /Incomplete model lesson/);
 });
+
+
+test('changing locale keeps one model open and localizes its eventual error', async () => {
+    const pending = deferred();
+    const requests = [];
+    const v = await mount({onLoad: (_key, _program, request) => {
+        requests.push(request);
+        return pending.promise;
+    }});
+    try {
+        await v.click(v.primary());
+        await v.render({locale: 'de'});
+        await v.click(v.primary());
+        assert.equal(requests.length, 1);
+        assert.equal(requests[0].signal.aborted, false);
+        assert.equal(v.primary().getAttribute('aria-disabled'), 'true');
+        await flush(() => pending.reject(null));
+        assert.match(v.byId('bw-sim-lesson-open-error').textContent, /Beispiel konnte nicht geöffnet/);
+    } finally { await v.close(); }
+});
+
+for (const action of ['button', 'Escape']) {
+    test(`closing a lesson with ${action} aborts the open before navigating away`, async () => {
+        const pending = deferred();
+        let signal;
+        let closed = false;
+        const v = await mount({onLoad: (_key, _program, request) => {
+            signal = request.signal;
+            return pending.promise;
+        }, onClose: () => { closed = signal.aborted; }});
+        try {
+            await v.click(v.primary());
+            if (action === 'button') await v.click(v.container.querySelector('aside button'));
+            else await flush(() => Simulate.keyDown(v.primary(), {key: 'Escape'}));
+            assert.equal(closed, true);
+            await flush(() => pending.reject(Error('cancelled')));
+            assert.equal(v.byId('bw-sim-lesson-open-error'), null);
+        } finally { await v.close(); }
+    });
+}
