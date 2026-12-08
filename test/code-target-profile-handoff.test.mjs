@@ -39,6 +39,9 @@ const signatures = [
     'async runCOn8086 () {',
     'selectAsmRunProfile (id) {',
     'async assembleAndRun (chosenMachine) {',
+    'chooseBlinkMachine (family, source, example = null) {',
+    'submitBlinkMachine (request) {',
+    'captureBlinkCircuitDrawing () {',
     'deliverAssembly (detail, blink, status) {',
     'runLibraryProgram = async () => {',
     'async selectBasicProfile (id) {',
@@ -57,7 +60,10 @@ const signatures = [
     'async runCOnZ80 (eventOrBlocks) {',
     'async runSketchOnAvr () {'
 ];
-const methods = signatures.map(signature => codeEditorMethod(source, signature)).join('\n');
+const methods = signatures.map(signature => codeEditorMethod(source, signature)).join('\n')
+    .replace("import('../../lib/dwarf-line-sites.js')", 'loadRiscvLineSites()')
+    .replace("import('../../lib/bw-debug/riscv-source-machine.js')", 'loadRiscvDebugMachine()')
+    .replace("import(/* webpackChunkName: \"bw-debug-i8086\" */ 'bw-board/dos-fat-inject.js')", 'loadDosInjector()');
 const sketch = '#include <Arduboy2.h>\nArduboy2 console;\nvoid setup() {}\nvoid loop() {}\n';
 const c = 'int main(void) { return 0; }\n';
 
@@ -70,7 +76,9 @@ const finished = {
 const launchers = {arduboy: 'runSketchOnAvr', z80: 'runCOnZ80', i8086: 'runCOn8086', riscv32: 'runCOnRiscv'};
 
 function fixture ({device = 'arduboy', code = sketch, dock = 'arduboy', lang = 'c', compile, translate = async () => c, asmFamily = null,
-    launchSpectrum, realMachineHistory = false, confirmAsync = async () => true, confirmMachineSwitch = confirmAsync} = {}) {
+    launchSpectrum, loadRiscvLineSites = async () => ({lineSitesFromDecodedLines: () => []}),
+    loadDosInjector = async () => { throw new Error('No DOS injector configured for this test'); },
+    fetch, realMachineHistory = false, confirmAsync = async () => true, confirmMachineSwitch = confirmAsync} = {}) {
     const events = [], builds = [], launches = [], history = [];
     const storage = new Map([['bw-debug-dock', dock]]);
     const localStorage = {getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value),
@@ -98,12 +106,15 @@ function fixture ({device = 'arduboy', code = sketch, dock = 'arduboy', lang = '
         confirmAsync: confirmMachineSwitch,
         remoteToolchainsAllowed: () => true, remoteMachineImagesAllowed: () => true,
         asmTargetForDevice: device => device, asmRouteFor: () => 'local',
-        blinkFamily: () => asmFamily, blinkProgramSource: source => source,
+        blinkFamily: () => asmFamily, blinkProgramSource: source => source, blinkChoices: () => [blinkMachine],
         asmBenchLabel: () => 'Bench', blinkMachineLabel: machine => machine.label,
         requestAssembly: options => compile?.('asm', options),
         setCircuitView: detail => events.push({type: 'circuit-view', detail}),
         runMachineConfig: launchSpectrum,
         requestBasicBuild: options => compile?.('basic', options),
+        loadDosInjector, fetch,
+        loadRiscvLineSites, loadRiscvDebugMachine: async () => ({riscvImageText: () => ''}),
+        firmwareLineDebugInfo: () => ({}),
         runDosToolchain: (_tool, source) => compile?.('dos', {source}),
         cRouteFor: () => 'local', RISCV_CC_ENDPOINT: 'example',
         fetchTclProgramC: translate,
@@ -112,10 +123,11 @@ function fixture ({device = 'arduboy', code = sketch, dock = 'arduboy', lang = '
         pickLocale: () => 'en', window,
         localStorage, showDebuggerOnStage: options => showDebuggerOnStage({...options, storage: localStorage}),
         CustomEvent: class { constructor(type, {detail}) { Object.assign(this, {type, detail}); } },
-        requestSketchBuild: async ({source, compile}) => {
-            await compile(source, 'arduboy', 'hex', 'arduino', {});
-            return {kind: 'arduboy', hex: 'built', bytes: 42, libraries: []};
-        }
+        requestSketchBuild: async ({source, device, compile}) => {
+            await compile(source, device, 'hex', 'arduino', {});
+            return {kind: device === 'arduboy' ? 'arduboy' : 'avr', target: device,
+                hex: 'built', bytes: 42, libraries: [], prototypes: []};
+        }, sketchFirmware: () => ({text: 'built'}), recordDiagnostic: () => {}
     });
     const editor = new Editor();
     editor.props = {vm, locale: 'en'};
@@ -130,6 +142,9 @@ function fixture ({device = 'arduboy', code = sketch, dock = 'arduboy', lang = '
         runCRiscvBuilding: 'Building RISC-V', runCRiscvBuilt: () => 'Built RISC-V', runCRiscvRefused: String, runCRiscvUnavailable: String};
     editor.state = {lang, buffers: {[lang]: ''}, riscvCRoute: 'browser', asmDialect: 'auto'};
     Object.assign(editor.state, editor.authoredCodeState(lang, code, device));
+    editor.state.ideBreakpoints = new Set();
+    editor.codeSourceDebugIdentity = () => ({});
+    editor.L.runSketchBuilt = () => 'Built sketch';
     editor.setState = (patch, done) => {
         Object.assign(editor.state, typeof patch === 'function' ? patch(editor.state) : patch);
         editor.syncCodeRunRoute();
@@ -1181,3 +1196,123 @@ for (const [label, invalidate] of [
         assert.deepEqual(history, []);
     });
 }
+
+test('Stop retires a delivered Blink boot and prevents its retained image from replaying', () => {
+    const f = fixture({device: 'i8086', code: 'hlt', lang: 'asm', dock: 'right'});
+    f.editor.setState({busy: true, status: 'Boot pending'});
+    const detail = {target: 'i8086'};
+    f.editor.deliverAssembly(detail, {id: 'blink'}, 'Old Blink');
+    assert.equal(detail.bootCompletion.isCurrent(), true);
+    f.editor._onExplicitStopCodeRun();
+    assert.equal(detail.bootCompletion.isCurrent(), false);
+    assert.equal(f.window.__bwPendingMedia, undefined);
+    assert.equal(f.editor.state.busy, false);
+    f.editor.setState({status: 'New work'});
+    detail.bootCompletion.resolve();
+    assert.equal(f.editor.state.status, 'New work');
+});
+
+test('a machine change dismisses the Blink chooser and rejects its old submit callback', async () => {
+    const f = fixture({device: 'i8086', code: 'hlt', lang: 'asm', dock: 'right'});
+    f.editor.chooseBlinkMachine('8086', 'hlt');
+    const old = f.editor.state.blinkChoice;
+    await f.editor.chooseEditorMachine('z80');
+    assert.equal(f.editor.state.blinkChoice, null);
+    f.editor.assembleAndRun = () => assert.fail('superseded choice ran');
+    f.editor.submitBlinkMachine(old);
+    assert.equal(f.window.__bwPendingMedia, undefined);
+});
+
+test('a Blink chooser only runs against the original live circuit', () => {
+    const f = fixture({device: 'i8086', code: 'hlt', lang: 'asm', dock: 'right'});
+    f.vm.runtime.circuitModel = {};
+    f.vm.runtime.circuitBoard = {};
+    f.editor.chooseBlinkMachine('8086', 'hlt');
+    f.vm.runtime.circuitBoard = {};
+    f.editor.assembleAndRun = () => assert.fail('stale choice ran');
+    f.editor.submitBlinkMachine(f.editor.state.blinkChoice);
+    assert.match(f.editor.state.status, /circuit changed/i);
+    assert.equal(f.editor.state.blinkChoice, null);
+});
+
+test('Stop during RISC-V line-map loading cannot switch panes or publish stale firmware', async () => {
+    const entered = Promise.withResolvers(), lines = Promise.withResolvers();
+    const f = fixture({device: 'riscv32', code: c, dock: 'controller',
+        compile: () => ({...finished.riscv32, lineTable: {file: 'main.c', decodedLine: []}}),
+        loadRiscvLineSites: () => { entered.resolve(); return lines.promise; }});
+    const old = f.editor.runCOnRiscv();
+    await entered.promise;
+    f.editor._onExplicitStopCodeRun();
+    assert.equal(f.editor.state.busy, false);
+    const count = f.events.length;
+    lines.resolve({lineSitesFromDecodedLines: () => []});
+    await old;
+    assert.equal(f.events.length, count);
+    assert.equal(f.window.__bwPendingMedia, undefined);
+});
+
+test('a wired AVR sketch cannot boot after the circuit changes during compilation', async () => {
+    const output = Promise.withResolvers();
+    const f = fixture({device: 'attiny85', code: c, dock: 'right', compile: () => output.promise});
+    const parts = [{kind: 'attiny85'}];
+    f.vm.runtime.circuitModel = {toJSON: () => ({parts, wires: [{}]})};
+    f.vm.runtime.circuitBoard = {parts, getParts: () => parts};
+    const run = f.editor.runSketchOnAvr();
+    f.vm.runtime.circuitBoard.parts = [...parts];
+    output.resolve();
+    await run;
+    assert.match(f.editor.state.status, /circuit changed/i);
+    assert.equal(f.editor.state.busy, false);
+    assert.equal(f.window.__bwPendingMedia, undefined);
+});
+
+test('DOS BASIC stops fetching the disk and skips injection when the disk body arrives late', async () => {
+    const entered = Promise.withResolvers(), body = Promise.withResolvers();
+    let signal, injected = false;
+    const f = fixture({device: 'i8086', lang: 'basic', code: 'PRINT 42', dock: 'right',
+        compile: () => finished.i8086, loadDosInjector: async () => ({injectFile: () => { injected = true; }}),
+        fetch: async (_url, options) => {
+            signal = options?.signal;
+            return {ok: true, arrayBuffer: () => { entered.resolve(); return body.promise; }};
+        }});
+    const old = f.editor.runBasicOnRealDos();
+    await entered.promise;
+    f.editor._onExplicitStopCodeRun();
+    body.resolve(new Uint8Array(32).buffer);
+    await old;
+    assert.equal(signal.aborted, true);
+    assert.equal(injected, false);
+    assert.equal(f.editor.state.busy, false);
+    assert.equal(f.window.__bwPendingMedia, undefined);
+});
+
+for (const stage of ['move a part', 'draw a new circuit']) {
+    test(`Assembly Blink leaves the drawing alone when the user can ${stage} during compilation`, async () => {
+        const built = Promise.withResolvers();
+        const f = fixture({device: 'i8086', code: 'hlt', lang: 'asm', dock: 'right', asmFamily: '8086',
+            compile: () => built.promise});
+        const data = {parts: [{x: 10, y: 20}]};
+        if (stage === 'move a part') f.vm.runtime.circuitModel = {toJSON: () => data};
+        f.editor.prepareBlinkCircuit = () => assert.fail('would replace the edited drawing');
+        const run = f.editor.assembleAndRun(blinkMachine);
+        if (stage === 'move a part') data.parts[0].x++;
+        else f.vm.runtime.circuitModel = {toJSON: () => data};
+        built.resolve(finished.i8086);
+        await run;
+        assert.match(f.editor.state.status, /circuit changed/i);
+        assert.equal(f.window.__bwPendingMedia, undefined);
+        assert.equal(f.editor.state.busy, false);
+    });
+}
+
+test('a late Blink callback cannot discard an already accepted image', () => {
+    const f = fixture({device: 'i8086', code: 'hlt', lang: 'asm', dock: 'right'});
+    const detail = {target: 'i8086'};
+    f.editor.deliverAssembly(detail, {id: 'blink'}, 'Blink running');
+    detail.bootCompletion.resolve();
+    detail.bootCompletion.cancel();
+    detail.bootCompletion.reject(new Error('late error'));
+    assert.equal(detail.bootCompletion.isCurrent(), true);
+    assert.equal(f.window.__bwPendingMedia.detail, detail);
+    assert.equal(f.editor.state.status, 'Blink running');
+});

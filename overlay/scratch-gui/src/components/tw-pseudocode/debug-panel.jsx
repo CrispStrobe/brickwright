@@ -445,7 +445,8 @@ class DebugPanel extends React.Component {
         const worksheetOwner = worksheet ? e.detail.taliRecoveryIsCurrent || launchControl?.isCurrent : null;
         const stopGeneration = this._stopGeneration;
         const runToken = this.props?.runToken || 0;
-        const ownsLaunch = () => stopGeneration === this._stopGeneration && !worksheetSignal?.aborted && (!worksheetOwner || worksheetOwner()) &&
+        const ownsLaunch = () => stopGeneration === this._stopGeneration && completion?.isCurrent?.() !== false &&
+            !worksheetSignal?.aborted && (!worksheetOwner || worksheetOwner()) &&
             (!launchControl || (!launchControl.cancelled && !launchControl.signal?.aborted &&
                 (!launchControl.isCurrent || launchControl.isCurrent())));
         let cancelled = false;
@@ -793,7 +794,7 @@ class DebugPanel extends React.Component {
      * build behaves as it always did.
      */
     _onAsmRomReady (e) {
-        if (!this._ownsCodeMedia(e.detail)) return false;
+        if (!this._ownsCodeMedia(e.detail) || e.detail?.bootCompletion?.isCurrent?.() === false) return false;
         // THE SAME PROGRAM, DELIVERED TWICE — the media-load guard in
         // _bootFromMedia, for the ASM hand-off. circuit-tab re-dispatches the
         // stashed detail a frame later (machineBooted / re-entering Circuit),
@@ -1226,7 +1227,7 @@ class DebugPanel extends React.Component {
         let accepted = false;
         const boot = {
             isCurrent: () => this._mediaBoot === boot && !cancelled && this.props?.vm === vm &&
-                this._stopGeneration === stopGeneration && this._ownsCodeMedia(detail),
+                this._stopGeneration === stopGeneration && bootCompletion?.isCurrent?.() !== false && this._ownsCodeMedia(detail),
             cancel: () => {
                 if (!cancelled) {
                     cancelled = true;

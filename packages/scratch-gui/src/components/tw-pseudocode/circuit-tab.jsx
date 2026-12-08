@@ -347,12 +347,14 @@ class CircuitTab extends React.Component {
             if (!data || !Array.isArray(data.parts)) return;
             if (asmBlinkReady) {
                 event.preventDefault();
-                this.setState({panel: 'designer'});
                 // The live board must be available even when the designer is
                 // hidden behind the debugger or controller while editing Code.
                 await this.loadFirmwareCircuit({
-                    data, isCurrent: asmBlinkReady.isCurrent,
-                    onLoaded: () => asmBlinkReady.resolve(this.props.vm.runtime.circuitBoard),
+                    data, isCurrent: asmBlinkReady.isCurrent, beforeInstall: asmBlinkReady.beforeInstall,
+                    onLoaded: (_ownsData, board) => {
+                        this.setState({panel: 'designer'});
+                        asmBlinkReady.resolve(board);
+                    },
                     onError: asmBlinkReady.reject
                 });
                 return;
@@ -630,6 +632,7 @@ class CircuitTab extends React.Component {
         window.addEventListener('bw-code-run-route-change', this._codeRouteChanged);
         this._asmStashHandler = e => {
             const detail = e?.detail;
+            if (detail?.bootCompletion?.isCurrent?.() === false) return;
             const pending = window.__bwPendingMedia;
             if (pending?.type !== 'asm' || pending.detail !== detail) {
                 window.__bwPendingMedia = {type: 'asm', detail};
@@ -1417,7 +1420,7 @@ class CircuitTab extends React.Component {
 
     /** Install a firmware's real bench before its image reaches the debugger. */
     async loadFirmwareCircuit (detail) {
-        const {data, onLoaded, onError, machineSwitch, isCurrent, galleryRequest, syncTrainer = true} = detail || {};
+        const {data, onLoaded, onError, machineSwitch, isCurrent, beforeInstall, galleryRequest, syncTrainer = true} = detail || {};
         const request = this._firmwareCircuitRequest = {};
         const current = () => this._firmwareCircuitRequest === request && isCurrent?.() !== false;
         const checkCurrent = () => {
@@ -1434,6 +1437,7 @@ class CircuitTab extends React.Component {
             // errors, so absence of an exception alone does not prove success.
             const parsed = this._Circuit.fromJSON(data);
             if (parsed.netlistError) throw new Error(parsed.netlistError);
+            beforeInstall?.();
             this._cancelPendingExamples(galleryRequest);
             this._codeExampleBench = null;
             this.retireCircuitDebugger();
@@ -1454,10 +1458,18 @@ class CircuitTab extends React.Component {
                 window.dispatchEvent(new CustomEvent('bw-board-ready'));
             }
             checkCurrent();
+            const model = runtime.circuitModel;
+            const board = runtime.circuitBoard;
+            const drawing = beforeInstall && JSON.stringify(model.toJSON());
             const installedCircuit = {...data, fileOnly: true};
             await new Promise(resolve => this.setState({circuitData: installedCircuit,
                 loadingExample: null, examplesError: null, machineBooted: true}, resolve));
             checkCurrent();
+            if (beforeInstall && (runtime !== this.props.vm.runtime || runtime.circuitModel !== model ||
+                runtime.circuitBoard !== board || this.state.circuitData !== installedCircuit ||
+                JSON.stringify(model.toJSON()) !== drawing)) {
+                throw new Error('The circuit changed while it was opening. Run the program again.');
+            }
             if (machineSwitch) {
                 this._circuitProjectGeneration = getCircuitProjectGeneration();
                 try {
@@ -1473,7 +1485,7 @@ class CircuitTab extends React.Component {
                     if (this.activateCp1Circuit(data)) this.showControllerDock();
                 }
             }
-            if (typeof onLoaded === 'function') onLoaded(() => this.state.circuitData === installedCircuit);
+            if (typeof onLoaded === 'function') onLoaded(() => this.state.circuitData === installedCircuit, board);
         } catch (error) {
             if (current()) this.setState({examplesError: error.message});
             if (typeof onError === 'function') onError(error);

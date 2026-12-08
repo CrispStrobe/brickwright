@@ -113,6 +113,122 @@ for (const outcome of ['success', 'failure']) {
     });
 }
 
+function wireBlinkLoader (h, fetch, timers = {setTimeout, clearTimeout}) {
+    h.host.captureBlinkCircuitDrawing = new Function('pickLocale',
+        `return function () ${scopeAfter(importerSource, 'captureBlinkCircuitDrawing () {')}`)(() => 'en');
+    const handler = new Function(`return async function (event) ${
+        scopeAfter(tabSource, 'this._loadCircuitData = async event => {')}`)();
+    h.window.listeners.set('bw-load-circuit-data', event => {
+        event.preventDefault = () => {};
+        return handler.call(h.host, event);
+    });
+    return new Function('fetch', 'document', 'window', 'CustomEvent', 'pickLocale', 'setTimeout', 'clearTimeout',
+        `return async function (machine, isCurrent, checkCircuit, signal) ${scopeAfter(importerSource, 'async prepareBlinkCircuit (')}`)(
+        fetch, {baseURI: 'https://brickwright.invalid/'}, h.window, CustomEvent, () => 'en',
+        timers.setTimeout, timers.clearTimeout).bind(h.host);
+}
+
+for (const stage of ['download', 'Designer load', 'cold opening']) {
+    test(`Assembly Blink preserves circuit edits made during ${stage}`, async () => {
+        const download = deferred(), designer = deferred();
+        const previous = stage === 'cold opening' ? null : oldCircuit();
+        const runtime = previous ? {circuitModel: previous, circuitBoard: previous.board} : {};
+        const h = circuitHost({runtime, loadGate: designer});
+        h.host.state.panel = 'gallery';
+        const prepare = wireBlinkLoader(h, () => download.promise);
+        const pending = prepare({family: 'z80', circuit: 'bench.json'}, () => true);
+        const rejected = assert.rejects(pending, /circuit changed/i);
+        if (stage !== 'download') {
+            download.resolve({ok: true, json: async () => bench()});
+            await turn();
+            assert.deepEqual(h.calls, [{explicit: true}]);
+        }
+        const edited = previous || oldCircuit();
+        edited.movePart('PREVIOUS', 20, 40);
+        runtime.circuitModel = edited;
+        runtime.circuitBoard = edited.board;
+        const drawing = edited.toJSON();
+        if (stage === 'download') download.resolve({ok: true, json: async () => bench()});
+        designer.resolve();
+        await rejected;
+        assert.equal(runtime.circuitModel, edited);
+        assert.deepEqual(edited.toJSON(), drawing);
+        assert.equal(h.host.state.panel, 'gallery');
+    });
+}
+
+test('a successful cold Blink install opens the Designer after commit with the installed board', async () => {
+    const h = circuitHost({deferCommit: true});
+    h.host.state.panel = 'gallery';
+    const prepare = wireBlinkLoader(h, async () => ({ok: true, json: async () => bench()}));
+    const pending = prepare({family: 'z80', circuit: 'bench.json'}, () => true);
+    await turn();
+    assert.equal(h.host.state.panel, 'gallery');
+    h.commit();
+    assert.equal(await pending, h.runtime.circuitBoard);
+    assert.equal(h.host.state.panel, 'designer');
+});
+
+test('a Blink install cannot boot the circuit that took its place during render commit', async () => {
+    const h = circuitHost({deferCommit: true});
+    h.host.state.panel = 'gallery';
+    const prepare = wireBlinkLoader(h, async () => ({ok: true, json: async () => bench()}));
+    const pending = prepare({family: 'z80', circuit: 'bench.json'}, () => true);
+    const rejected = assert.rejects(pending, /circuit changed/i);
+    await turn();
+    const model = h.runtime.circuitModel;
+    model.movePart('R', 20, 40);
+    h.commit();
+    await rejected;
+    assert.equal(h.runtime.circuitModel, model);
+    assert.equal(h.host.state.panel, 'gallery');
+});
+
+test('explicit Stop aborts the Blink bench download', async () => {
+    const h = circuitHost();
+    const entered = deferred();
+    const controller = new AbortController();
+    const prepare = wireBlinkLoader(h, async (_url, {signal}) => {
+        assert.equal(signal, controller.signal);
+        entered.resolve();
+        return new Promise((_resolve, reject) => signal.addEventListener('abort', () => reject(signal.reason)));
+    });
+    const pending = prepare({family: 'z80', circuit: 'bench.json'}, () => true, undefined, controller.signal);
+    const checked = assert.rejects(pending, {name: 'AbortError'});
+    await entered.promise;
+    controller.abort();
+    await checked;
+    assert.equal(h.runtime.circuitModel, undefined);
+});
+
+for (const stop of ['abort', 'timeout']) {
+    test(`Blink ${stop} releases a pending Designer load and blocks a late install`, async () => {
+        const designer = deferred();
+        const controller = new AbortController();
+        const h = circuitHost({loadGate: designer});
+        let fire, cleared = false;
+        const prepare = wireBlinkLoader(h, async () => ({ok: true, json: async () => bench()}), {
+            setTimeout: callback => { fire = callback; return 42; },
+            clearTimeout: handle => { assert.equal(handle, 42); cleared = true; }
+        });
+        const pending = prepare({family: 'z80', circuit: 'bench.json'}, () => true, undefined, controller.signal);
+        await turn();
+        assert.deepEqual(h.calls, [{explicit: true}]);
+        if (stop === 'abort') {
+            controller.abort();
+            assert.equal(await pending, null);
+        } else {
+            const rejected = assert.rejects(pending, /did not finish loading/);
+            fire();
+            await rejected;
+        }
+        assert.equal(cleared, true);
+        designer.resolve();
+        await turn();
+        assert.equal(h.runtime.circuitModel, undefined);
+    });
+}
+
 test('a Code gallery variant keeps ownership as its own firmware bench is installed', async () => {
     const h = circuitHost();
     const galleryRequest = h.host._galleryExampleRequest = {};

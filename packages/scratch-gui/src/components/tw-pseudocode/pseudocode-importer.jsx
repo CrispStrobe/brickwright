@@ -2484,8 +2484,7 @@ class PseudocodeImporter extends React.Component {
         this.cancelLibraryBuild();
         this.cancelLibraryProgramRun();
         const blinkBoot = this._asmBlinkBoot;
-        this._asmBlinkBoot = null;
-        blinkBoot?.bootCompletion.reject(new Error('Code route changed'));
+        blinkBoot?.bootCompletion.cancel();
         const build = this._codeBuild;
         this._codeBuild = null;
         build?.controller?.abort();
@@ -2502,6 +2501,7 @@ class PseudocodeImporter extends React.Component {
             if (build || blinkBoot) patch.busy = false;
             if (build?.running) patch.running = false;
             if (state.riscvCanRetryServer) patch.riscvCanRetryServer = false;
+            if (state.blinkChoice) patch.blinkChoice = null;
             return Object.keys(patch).length ? patch : null;
         });
         if (this._crispBasicRun) this.disposeCrispBasic().catch(error => console.warn(error));
@@ -5582,14 +5582,32 @@ ${pseudo}`;
     chooseBlinkMachine (family, source, example = null) {
         const choices = blinkChoices(family);
         const selected = choices.find(choice => choice.device === this.codeDevice());
-        this.setState({actionsOpen: false, blinkChoice: {choices, source, example, id: selected?.id || ''}});
+        this.setState({actionsOpen: false, blinkChoice: {choices, source, example, id: selected?.id || '',
+            vm: this.props.vm, route: this._codeRunRoute, checkDrawing: this.captureBlinkCircuitDrawing()}});
+    }
+
+    submitBlinkMachine (request) {
+        const machine = request.choices.find(option => option.id === request.id);
+        if (!machine || this.state.blinkChoice !== request) return;
+        this.setState({blinkChoice: null}, () => {
+            if (this._unmounted || this.state.blinkChoice || this.props.vm !== request.vm || this._codeRunRoute !== request.route ||
+                (this.state.buffers.asm || '') !== request.source || this.state.lang !== 'asm') return;
+            try {
+                request.checkDrawing();
+            } catch (error) {
+                this.setState({status: this.L.stError(error.message)});
+                return;
+            }
+            if (request.example) this.applyAsmExample(request.example, blinkSource(machine.family), machine);
+            else this.assembleAndRun(machine);
+        });
     }
 
     renderBlinkMachinePicker () {
         const request = this.state.blinkChoice;
         if (!request) return null;
         const de = pickLocale(this.props.locale) === 'de';
-        const close = () => this.setState({blinkChoice: null});
+        const close = () => this.setState(state => state.blinkChoice === request ? {blinkChoice: null} : null);
         return createPortal(
             <dialog data-testid="bw-blink-machine-dialog"
                 ref={node => { if (node && !node.open) node.showModal(); }}
@@ -5599,17 +5617,14 @@ ${pseudo}`;
                     border: '1px solid #94a3b8', borderRadius: 8, color: '#1e293b'}}>
                 <form onSubmit={event => {
                     event.preventDefault();
-                    const machine = request.choices.find(option => option.id === request.id);
-                    if (!machine) return;
-                    this.setState({blinkChoice: null}, () => {
-                        if ((this.state.buffers.asm || '') !== request.source || this.state.lang !== 'asm') return;
-                        if (request.example) this.applyAsmExample(request.example, blinkSource(machine.family), machine);
-                        else this.assembleAndRun(machine);
-                    });
+                    this.submitBlinkMachine(request);
                 }} style={{display: 'grid', gap: 10}}>
                     <label htmlFor="bw-blink-machine">{de ? 'Zielsystem für LED 0' : 'Machine for Blink 0'}</label>
                     <select id="bw-blink-machine" autoFocus value={request.id}
-                        onChange={event => this.setState({blinkChoice: {...request, id: event.target.value}})}>
+                        onChange={event => {
+                            const id = event.target.value;
+                            this.setState(state => state.blinkChoice === request ? {blinkChoice: {...request, id}} : null);
+                        }}>
                         <option value="" disabled>{de ? 'Maschine wählen…' : 'Choose a machine…'}</option>
                         {request.choices.map(machine => <option key={machine.id} value={machine.id}>
                             {blinkMachineLabel(machine, this.props.locale)}
@@ -5732,11 +5747,16 @@ ${pseudo}`;
         if (!build) return;
         const vm = this.props?.vm;
         const clickedCircuit = family ? this.captureWiredCodeCircuit() : null;
+        const checkDrawing = family ? this.captureBlinkCircuitDrawing() : null;
+        const checkClickedCircuit = () => {
+            clickedCircuit?.check();
+            checkDrawing?.();
+        };
         if (family && !chosenMachine) {
             this.setState({busy: true});
             try {
                 active = await this.activeBlinkMachine(family);
-                clickedCircuit?.check();
+                checkClickedCircuit();
             } catch (error) {
                 if (build.finish()) this.setState({busy: false, status: this.L.stError(error.message)});
                 return;
@@ -5778,7 +5798,7 @@ ${pseudo}`;
         this.setState({busy: true, status: this.L.asmAssembling(routeName)});
         let out;
         try {
-            out = await requestAssembly({source, device, dialect: !machine && target === 'i8086' ? this.state.asmDialect : 'auto'});
+            out = await requestAssembly({source, device, dialect: !machine && target === 'i8086' ? this.state.asmDialect : 'auto', signal: build.signal});
         } catch (e) {
             if (!build.finish()) return;
             // 'source' is the user's program and the message names the line;
@@ -5818,8 +5838,9 @@ ${pseudo}`;
         let blinkCircuit;
         if (machine) {
             try {
-                clickedCircuit?.check();
-                const board = active?.board || (machine.circuit ? await this.prepareBlinkCircuit(machine, build.current) : null);
+                checkClickedCircuit();
+                const board = active?.board || (machine.circuit
+                    ? await this.prepareBlinkCircuit(machine, build.current, checkClickedCircuit, build.signal) : null);
                 if (!build.current()) { build.finish(); return; }
                 blinkCircuit = active?.board ? clickedCircuit : board && this.captureWiredCodeCircuit();
                 blinkCircuit?.check(board);
@@ -5937,18 +5958,55 @@ ${pseudo}`;
         }
     }
 
-    async prepareBlinkCircuit (machine, isCurrent) {
-        const response = await fetch(new URL(`examples/${machine.circuit}`, document.baseURI));
+    captureBlinkCircuitDrawing () {
+        const drawing = () => {
+            const runtime = this.props.vm?.runtime;
+            return {board: runtime?.circuitBoard, data: JSON.stringify(runtime?.circuitModel?.toJSON?.())};
+        };
+        const original = drawing();
+        return () => {
+            const current = drawing();
+            if (original.board !== current.board || original.data !== current.data) {
+                throw new Error(pickLocale(this.props.locale) === 'de' ?
+                    'Die Schaltung hat sich geändert. Starte das Programm erneut.' :
+                    'The circuit changed. Run the program again.');
+            }
+        };
+    }
+
+    async prepareBlinkCircuit (machine, isCurrent, checkCircuit, signal) {
+        const beforeInstall = checkCircuit || this.captureBlinkCircuitDrawing();
+        const response = await fetch(new URL(`examples/${machine.circuit}`, document.baseURI), {signal});
         if (!response.ok) throw new Error(`Circuit HTTP ${response.status}`);
         const data = await response.json();
+        if (!isCurrent()) return null;
+        beforeInstall();
         if (machine.family === '8051') {
             data.parts = data.parts.map(part => part.kind === 'mcu' ?
                 {...part, params: {...part.params, chip: machine.device}} : part);
         }
+        // Keep the request live through the Designer's asynchronous install.
+        // On Stop, revoke authority before a delayed acknowledgement arrives.
         return new Promise((resolve, reject) => {
-            const detail = {data: {...data, fileOnly: true}, asmBlinkReady: {resolve, reject, isCurrent}};
-            if (!isCurrent() || window.dispatchEvent(new CustomEvent('bw-load-circuit-data', {detail, cancelable: true}))) {
-                reject(new Error('The Circuit editor is unavailable'));
+            let settled = false;
+            const owns = () => !settled && !signal?.aborted && isCurrent();
+            const finish = (error, board) => {
+                if (settled) return;
+                settled = true;
+                clearTimeout(timer);
+                signal?.removeEventListener('abort', abort);
+                if (error) reject(error);
+                else resolve(board);
+            };
+            const abort = () => finish(null, null);
+            const timer = setTimeout(() => finish(new Error('The Circuit editor did not finish loading the Blink circuit.')), 15000);
+            signal?.addEventListener('abort', abort, {once: true});
+            if (!owns()) { abort(); return; }
+            const detail = {data: {...data, fileOnly: true}, asmBlinkReady: {
+                resolve: board => finish(null, board), reject: error => finish(error), isCurrent: owns, beforeInstall
+            }};
+            if (window.dispatchEvent(new CustomEvent('bw-load-circuit-data', {detail, cancelable: true}))) {
+                finish(new Error('The Circuit editor is unavailable'));
             }
         });
     }
@@ -5969,6 +6027,7 @@ ${pseudo}`;
         }));
         if (blink) {
             detail.asmBlink = blink;
+            let cancelled = false;
             const timeout = setTimeout(() => detail.bootCompletion.reject(new Error('The machine did not start')), 30000);
             const finish = patch => {
                 clearTimeout(timeout);
@@ -5976,10 +6035,17 @@ ${pseudo}`;
                 this._asmBlinkBoot = null;
                 if (!this._unmounted && this._codeRunRoute === detail.codeRoute) this.setState({busy: false, ...patch});
             };
+            const cancel = patch => {
+                if (this._asmBlinkBoot !== detail) return;
+                cancelled = true;
+                if (window.__bwPendingMedia?.detail === detail) delete window.__bwPendingMedia;
+                finish(patch);
+            };
             detail.bootCompletion = {
+                isCurrent: () => !cancelled,
                 resolve: () => finish(window.__bwPendingMedia?.detail === detail ? {status} : {}),
-                reject: error => finish({status: this.L.stError(error.message)}),
-                cancel: () => finish({})
+                reject: error => cancel({status: this.L.stError(error.message)}),
+                cancel: () => cancel({})
             };
             this._asmBlinkBoot = detail;
         }
@@ -6428,7 +6494,7 @@ ${pseudo}`;
                 status});
             return;
         }
-        if (!build.finish()) return;
+        if (!build.current()) { build.finish(); return; }
         const detail = {rom: null, image: out.image, listing: null, target: 'riscv32',
             slotId: 'riscv', profile: 'riscv', format: 'riscv', codeRoute: this._codeRunRoute};
         if (debugLanguage && out.lineTable) {
@@ -6446,6 +6512,7 @@ ${pseudo}`;
                 console.warn('No source map for this RISC-V image:', error.message);
             }
         }
+        if (!build.finish()) return;
         if (readBlocks) detail.keepCircuitView = true;
         else showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
             window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
@@ -6624,6 +6691,10 @@ ${pseudo}`;
         const source = this.state.buffers.c || '';
         if (!source.trim()) { this.setState({status: this.L.runSketchEmpty}); return; }
         const device = this.currentDevice();
+        const drawing = this.props.vm.runtime?.circuitModel?.toJSON();
+        const wired = drawing?.parts?.some(part => part.kind === device) &&
+            Boolean(drawing.wires?.length || drawing.holeWires?.length);
+        const circuit = wired ? this.captureWiredCodeCircuit(device) : null;
         const build = this.beginCodeCBuild(undefined, {allowLanguageSwitch: true});
         if (!build) return;
         this.setState({busy: true, status: this.L.runSketchBuilding, output: null});
@@ -6634,6 +6705,7 @@ ${pseudo}`;
                 compile: async (code, target, format, language, extra) =>
                     await this.hostedCompileC(code, target, format, language, extra, build.signal)
             });
+            if (build.current()) circuit?.check();
         } catch (e) {
             if (!build.finish()) return;
             // A refusal is the sketch's, and the compiler's own words name
@@ -6657,9 +6729,6 @@ ${pseudo}`;
         }
         const detail = {format: 'avr-sketch', target: built.target, kind: built.kind,
             firmware: sketchFirmware(built), rom: null, image: null, listing: null, codeRoute: this._codeRunRoute};
-        const circuit = this.props.vm.runtime?.circuitModel?.toJSON();
-        const wired = circuit?.parts?.some(part => part.kind === device) &&
-            Boolean(circuit.wires?.length || circuit.holeWires?.length);
         if (wired) setCircuitView({fullWidth: true, dock: 'off'});
         else showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
             window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
@@ -6745,11 +6814,12 @@ ${pseudo}`;
         try {
             const [inj, res] = await Promise.all([
                 import(/* webpackChunkName: "bw-debug-i8086" */ 'bw-board/dos-fat-inject.js'),
-                fetch('static/dos/msdos200-base.img'),
+                fetch('static/dos/msdos200-base.img', {signal: build.signal}),
             ]);
             if (!build.current()) { build.finish(); return; }
             if (!res.ok) throw new Error(`base image HTTP ${res.status}`);
             const base = new Uint8Array(await res.arrayBuffer());
+            if (!build.current()) { build.finish(); return; }
             disk = inj.injectFile(base, 'PROG.COM', out.bytes);
             disk = inj.injectFile(disk, 'AUTOEXEC.BAT', new TextEncoder().encode('PROG\r\n'));
         } catch (e) {
@@ -8206,6 +8276,8 @@ ${pseudo}`;
             if (!this._unmounted) this.setState(() => this._codeBuild ? null :
                 {busy: false, status: '', ...(build.running && {running: false})});
         }
+        this._asmBlinkBoot?.bootCompletion.cancel();
+        if (this.state.blinkChoice) this.setState({blinkChoice: null});
         this.stopCodeRun();
     };
 
