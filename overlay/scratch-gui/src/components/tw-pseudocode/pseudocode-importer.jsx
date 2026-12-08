@@ -42,7 +42,7 @@ import {M68K_SERIAL_LABEL, M68K_SERIAL_MACHINE} from '../../lib/bw-machines/m68k
 import {buildKim1BasicHex, createKim1BasicTerminal, kim1BasicRunAvailable,
     KIM1_BASIC_PROFILE, KIM1_BASIC_RUN_ACTION} from '../../lib/bw-machines/kim1-basic.js';
 import {blinkChoices, blinkMachineLabel, blinkFamily, blinkMachines, blinkProgramSource, blinkSource, blinkStarter} from '../../lib/bw-asm/blink-machines.js';
-import {isArduboySketch, requestSketchBuild, sketchBoardFor, sketchFirmware} from '../../lib/bw-debug/arduino-sketch.js';
+import {hasArduinoEntryPoint, isArduboySketch, requestSketchBuild, sketchBoardFor, sketchFirmware} from '../../lib/bw-debug/arduino-sketch.js';
 import {prepareCompiledBasic, compiledBasicTarget, basicCompilerTarget, assertCompiledBasicRoute,
     requestCompiledBasicBuild, crispBasicAvrAvailable, crispBasicAvrEndpoint, crispBasicSourceTargets,
     crispBasicStcAvailable, requestCompiledBasicStcBuild,
@@ -3475,7 +3475,7 @@ class PseudocodeImporter extends React.Component {
             const hex = await this.prepareMicrobitHex(script, device, build);
             if (!hex || !build.current()) return;
             const name = `${device.toLowerCase()}-program.hex`;
-            await this._download(name, hex, 'application/octet-stream');
+            await this._download(name, hex, 'application/octet-stream', {isCurrent: build.current});
             status = this.L.microbitHexReady(name);
         } catch (error) {
             status = this.L.mcFailed('hex', error.message);
@@ -3572,8 +3572,8 @@ class PseudocodeImporter extends React.Component {
     }
 
     /** Hand the browser a file. */
-    _download (name, text, type) {
-        return downloadBlob(name, new Blob([text], {type: type || 'text/plain'}));
+    _download (name, text, type, options) {
+        return downloadBlob(name, new Blob([text], {type: type || 'text/plain'}), options);
     }
 
     /**
@@ -4027,13 +4027,24 @@ class PseudocodeImporter extends React.Component {
     // Save the code ITSELF, comments and all. The .sb3 round-trip preserves a
     // program but not a single comment — blocks carry no file-level text — so
     // a documented source can only survive as its own file.
-    saveCodeFile () {
+    async saveCodeFile () {
         if (this.state.academy && this.academyOwnsDocument()) return this.exportAcademyCode();
         const code = this.activeCode() || '';
         if (!code.trim()) { this.setState({status: this.L.saveEmpty}); return; }
         const name = this.saveFileName();
         const mime = (CODE_FILES[this.state.lang] || CODE_FILES.pseudocode).mime;
-        return downloadBlob(name, new Blob([code], {type: mime}));
+        const vm = this.props.vm;
+        const route = this._codeRunRoute;
+        const request = this._codeSaveRequest = {};
+        const isCurrent = () => !this._unmounted && this._codeSaveRequest === request &&
+            this.props.vm === vm && this._codeRunRoute === route && this.activeCode() === code;
+        try {
+            await downloadBlob(name, new Blob([code], {type: mime}), {isCurrent});
+        } catch (error) {
+            if (isCurrent()) this.setState({status: this.L.stError(error.message)});
+        } finally {
+            if (this._codeSaveRequest === request) this._codeSaveRequest = null;
+        }
     }
 
     /**
@@ -6173,7 +6184,8 @@ ${pseudo}`;
             const name = this._programName();
             const image = kind === 'img';
             const bytes = image ? buildFloppyImage(out.bytes) : out.bytes;
-            this._download(image ? imgFilename(name) : comFilename(name), bytes, 'application/octet-stream');
+            await this._download(image ? imgFilename(name) : comFilename(name), bytes, 'application/octet-stream',
+                {isCurrent: build.current});
             if (build.finish()) this.setState({busy: false, status: image ?
                 this.L.export8086ImgDone(bytes.length) : this.L.export8086ComDone(bytes.length)});
         } catch (e) {
@@ -7705,7 +7717,6 @@ ${pseudo}`;
         if (!build) return;
         this.setState({busy: true, status: ''});
         let status = '';
-        let transport;
         try {
             const closing = this.closePicoBasicHardware();
             if (closing) await closing;
@@ -7738,29 +7749,29 @@ ${pseudo}`;
                 const {createPicoRepl} = await import(
                     /* webpackChunkName: "pico-repl" */ '../../lib/pico-repl.js');
                 if (!build.current()) return;
-                transport = await tauri.openTransport(path, undefined, {signal: build.signal});
-                if (!build.current()) return;
-                // Let an accepted main.py write finish so a profile switch does
-                // not leave a partially written program on the board.
-                await createPicoRepl(transport).deployMainPy(py);
-                status = this.L.deployPicoDone;
+                await this.writeFirmwareWhenAvailable(build, async () => {
+                    const transport = await tauri.openTransport(path, undefined, {signal: build.signal});
+                    if (await this.writePicoProgram(build, transport, createPicoRepl, py)) status = this.L.deployPicoDone;
+                });
             } else if (typeof navigator !== 'undefined' && navigator.serial) {
                 const port = await navigator.serial.requestPort({filters: [{usbVendorId: 0x2e8a}]});
                 if (!build.current()) return;
                 const {webSerialTransport, createPicoRepl} = await import(
                     /* webpackChunkName: "pico-repl" */ '../../lib/pico-repl.js');
                 if (!build.current()) return;
-                await port.open({baudRate: 115200});
-                try {
-                    if (!build.current()) return;
-                    transport = webSerialTransport(port);
-                } finally {
-                    if (!transport) await port.close().catch(() => {});
-                }
-                await createPicoRepl(transport).deployMainPy(py);
-                status = this.L.deployPicoDone;
+                await this.writeFirmwareWhenAvailable(build, async () => {
+                    await port.open({baudRate: 115200});
+                    let transport;
+                    try {
+                        if (!build.current()) return;
+                        transport = webSerialTransport(port);
+                    } finally {
+                        if (!transport) await port.close().catch(() => {});
+                    }
+                    if (await this.writePicoProgram(build, transport, createPicoRepl, py)) status = this.L.deployPicoDone;
+                });
             } else {
-                await downloadBlob('main.py', new Blob([py], {type: 'text/x-python'}));
+                await downloadBlob('main.py', new Blob([py], {type: 'text/x-python'}), {isCurrent: build.current});
                 status = this.L.deployPicoSaved;
             }
         } catch (error) {
@@ -7768,15 +7779,35 @@ ${pseudo}`;
                 status = this.L.deployPicoFail(error.message);
             }
         } finally {
-            if (transport) await transport.close().catch(() => {});
             if (build.finish()) this.setState({busy: false, status});
         }
+    }
+
+    async writePicoProgram (build, transport, createPicoRepl, source) {
+        try {
+            if (!build.current()) return false;
+            // Keep the connection until an accepted write and its cleanup finish.
+            await createPicoRepl(transport).deployMainPy(source);
+            return true;
+        } finally {
+            await transport.close().catch(() => {});
+        }
+    }
+
+    async firmwareCSource (source, authoredC, isCurrent) {
+        if (authoredC) return source;
+        const SB3Creator = (await this.lib()).default;
+        if (!isCurrent()) return null;
+        const creator = new SB3Creator();
+        creator.parse(source);
+        return creator.generateC(creator.project, {debug: false});
     }
 
     /** STM32 over SWD via a CMSIS-DAP probe (WebUSB) — the bootloader-free
      *  alternative to the AN3155 UART path. No BOOT0, no reset button. */
     async flashStm32ViaSwd () {
-        const readSource = () => this.state.buffers.pseudocode || '';
+        const authoredC = this.state.lang === 'c';
+        const readSource = () => (authoredC ? this.state.buffers.c : this.state.buffers.pseudocode) || '';
         const src = readSource();
         if (this.state.busy || !src.trim()) return;
         if (typeof navigator === 'undefined' || !navigator.usb) {
@@ -7788,14 +7819,12 @@ ${pseudo}`;
         this.setState({busy: true, status: this.L.flashCompiling});
         let status;
         try {
-            const SB3Creator = (await this.lib()).default;
+            const cSrc = await this.firmwareCSource(src, authoredC, build.current);
             if (!build.current()) return;
-            const creator = new SB3Creator();
-            creator.parse(src);
-            const cSrc = creator.generateC(creator.project, {debug: false});
             const out = await this.hostedCompileC(cSrc, 'stm32f030', 'bin', 'c', {}, build.signal);
             if (!build.current()) return;
             const raw = Uint8Array.from(atob(out.base64), c => c.charCodeAt(0));
+            if (!raw.length) throw new Error('The compiler returned an empty image.');
             const flasher = await import(/* webpackChunkName: "bw-flasher" */ '../../lib/flasher.js');
             if (!build.current()) return;
             const lines = [];
@@ -7918,7 +7947,9 @@ ${pseudo}`;
             if (!build.current()) return;
             if (!result.success) throw new Error(result.error || 'UF2 conversion failed');
             const uf2 = Uint8Array.from(atob(result.base64), char => char.charCodeAt(0));
-            await downloadBlob(result.filename || 'firmware.uf2', new Blob([uf2], {type: 'application/octet-stream'}));
+            if (!uf2.length) throw new Error('UF2 conversion returned an empty image.');
+            await downloadBlob(result.filename || 'firmware.uf2', new Blob([uf2], {type: 'application/octet-stream'}),
+                {isCurrent: build.current});
             status = this.L.deployPicoUf2Done;
         } catch (error) {
             status = this.L.deployPicoUf2Fail(error.message);
@@ -7933,7 +7964,8 @@ ${pseudo}`;
      *  with a message naming the programmer they need. */
     async flashToBoard () {
         if (this.state.busy) return;
-        const device = this.currentDevice();
+        const authoredC = this.state.lang === 'c';
+        const device = authoredC ? this.codeDevice() : this.currentDevice();
         const family = this.flashFamily(device);
         if (family === 'micropython') {
             const basic = this.state.lang === 'basic' && this.selectedBasicProfile();
@@ -7948,30 +7980,25 @@ ${pseudo}`;
             return this.deployToPico(['python', 'micropython'].includes(this.state.lang) ? this.activeCode() : null);
         }
 
-        const compiledC = this.state.lang === 'c' && compiledBasicTarget(this.state.buffers.c) === 'arduino-uno'
-            ? this.state.buffers.c : null;
-        const readSource = () => compiledC ? this.state.buffers.c : (this.state.buffers.pseudocode || '');
+        const readSource = () => (authoredC ? this.state.buffers.c : this.state.buffers.pseudocode) || '';
         const src = readSource();
         if (!src.trim()) return;
 
         const noSerial = typeof navigator === 'undefined' || !navigator.serial;
-        const downloadImage = (bytes, name) =>
-            downloadBlob(name, new Blob([bytes], {type: 'application/octet-stream'}));
-
         const build = this.beginCodeBuild(readSource);
         if (!build) return;
+        const downloadImage = (bytes, name) =>
+            downloadBlob(name, new Blob([bytes], {type: 'application/octet-stream'}), {isCurrent: build.current});
         let status;
         this.setState({busy: true, status: this.L.flashCompiling});
         try {
             // Compile through the same hosted service and format the Run
             // path uses: hex for STC/AVR, a raw bin for STM32.
-            let cSrc = compiledC;
-            if (!cSrc) {
-                const SB3Creator = (await this.lib()).default;
+            const cSrc = await this.firmwareCSource(src, authoredC, build.current);
+            if (!build.current()) return;
+            if (family === 'stc') {
+                await this.installLocalCompilerRouting();
                 if (!build.current()) return;
-                const creator = new SB3Creator();
-                creator.parse(src);
-                cSrc = creator.generateC(creator.project, {debug: false});
             }
             const COMPILE_TARGET = {
                 'arduino-nano': 'atmega328p', 'arduino-uno': 'atmega328p',
@@ -7982,17 +8009,32 @@ ${pseudo}`;
             };
             const target = COMPILE_TARGET[String(device).toLowerCase()] || String(device).toLowerCase();
             const format = (family === 'stm32' || family === 'eeprom') ? 'bin' : 'ihx';
-            const out = await this.hostedCompileC(cSrc, target, format, 'c', {}, build.signal);
-            if (!build.current()) return;
-            const raw = Uint8Array.from(atob(out.base64), c => c.charCodeAt(0));
+            const sketch = authoredC && !compiledBasicTarget(src) && ['avr', 'avr-mega', 'isp'].includes(family) &&
+                hasArduinoEntryPoint(src);
+            let name, raw;
+            if (sketch) {
+                const built = await requestSketchBuild({source: cSrc, device, symbols: false,
+                    compile: (code, board, type, language, options) =>
+                        this.hostedCompileC(code, board, type, language, options, build.signal)});
+                if (!build.current()) return;
+                if (!built.bytes) throw new Error('The compiler returned an empty image.');
+                name = 'sketch.hex';
+                raw = new TextEncoder().encode(built.hex);
+            } else {
+                const out = await this.hostedCompileC(cSrc, target, format, 'c', {}, build.signal);
+                if (!build.current()) return;
+                name = out.filename;
+                raw = Uint8Array.from(atob(out.base64), c => c.charCodeAt(0));
+            }
+            if (!raw.length) throw new Error('The compiler returned an empty image.');
 
             if (family === null) {
-                await downloadImage(raw, out.filename || `firmware.${format === 'bin' ? 'bin' : 'hex'}`);
+                await downloadImage(raw, name || `firmware.${format === 'bin' ? 'bin' : 'hex'}`);
                 status = this.L.flashNeedsProgrammer(device);
                 return;
             }
             if (noSerial && family !== 'isp') {
-                await downloadImage(raw, out.filename || `firmware.${format === 'bin' ? 'bin' : 'hex'}`);
+                await downloadImage(raw, name || `firmware.${format === 'bin' ? 'bin' : 'hex'}`);
                 status = this.L.flashNoSerial;
                 return;
             }
@@ -8009,7 +8051,7 @@ ${pseudo}`;
             if (family === 'isp') {
                 // WebUSB, not Web Serial: a USBasp is a raw USB device.
                 if (typeof navigator === 'undefined' || !navigator.usb) {
-                    await downloadImage(raw, out.filename || 'firmware.hex');
+                    await downloadImage(raw, name || 'firmware.hex');
                     status = this.L.flashNoWebUsb;
                     return;
                 }
@@ -8062,15 +8104,31 @@ ${pseudo}`;
     async writeFirmwareWhenAvailable (build, write) {
         // A started erase/write has to finish. A replacement route may prepare
         // another image meanwhile, but cannot take over an active connection.
+        if (!build.current()) return null;
         const previous = this._firmwareWrite;
         let release;
-        const slot = this._firmwareWrite = new Promise(resolve => { release = resolve; });
+        const finished = new Promise(resolve => { release = resolve; });
+        const slot = this._firmwareWrite = previous ? previous.then(() => finished) : finished;
+        const {signal} = build;
+        let cancel;
         try {
-            if (previous) await previous;
+            if (previous) {
+                const cancelled = new Promise(resolve => {
+                    cancel = resolve;
+                    signal.addEventListener('abort', cancel, {once: true});
+                    if (signal.aborted) resolve();
+                });
+                await Promise.race([previous, cancelled]);
+            }
             return build.current() ? await write() : null;
         } finally {
+            if (cancel) signal.removeEventListener('abort', cancel);
             release();
-            if (this._firmwareWrite === slot) this._firmwareWrite = null;
+            // The slot still includes the predecessor after an early cancel.
+            // Releasing this caller must not let a third upload bypass it.
+            slot.then(() => {
+                if (this._firmwareWrite === slot) this._firmwareWrite = null;
+            });
         }
     }
 
@@ -9010,35 +9068,52 @@ ${pseudo}`;
     }
 
     async compileNqcToFile () {
+        if (this.state.busy) return;
+        const build = this.beginCodeBuild(() => this.state.buffers.nqc || '', {allowLanguageSwitch: true});
+        if (!build) return;
         this.setState({busy: true, status: ''});
-        const out = await this._compileNqc();
-        if (!out.ok) {
-            this.setState({busy: false, status: out.log});
-            return;
+        let status;
+        try {
+            const out = await this._compileNqc();
+            if (!build.current()) return;
+            status = out.log;
+            if (!out.ok) return;
+            await this.saveBlob(out.bytes, 'program.rcx', 'application/octet-stream', {isCurrent: build.current});
+            status = `${out.bytes.length} bytes`;
+        } catch (error) {
+            status = this.L.stError(error.message);
+        } finally {
+            if (build.finish()) this.setState({busy: false, status});
         }
-        this.saveBlob(out.bytes, 'program.rcx', 'application/octet-stream');
-        this.setState({busy: false, status: `${out.bytes.length} bytes`});
     }
 
     async sendNqcToBrick () {
+        if (this.state.busy) return;
+        const build = this.beginCodeBuild(() => this.state.buffers.nqc || '', {allowLanguageSwitch: true});
+        if (!build) return;
+        const runtime = this.props.vm?.runtime;
         this.setState({busy: true, status: ''});
-        const out = await this._compileNqc();
-        if (!out.ok) {
-            this.setState({busy: false, status: out.log});
-            return;
+        let status;
+        try {
+            const out = await this._compileNqc();
+            if (!build.current()) return;
+            status = out.log;
+            if (!out.ok) return;
+            const send = runtime?.rcxDownload;
+            if (typeof send !== 'function') {
+                await this.saveBlob(out.bytes, 'program.rcx', 'application/octet-stream', {isCurrent: build.current});
+                status = this.L.nqcNoTower;
+                return;
+            }
+            await this.writeFirmwareWhenAvailable(build, async () => {
+                const result = await send.call(runtime, out.bytes, {programSlot: 0});
+                status = result?.ok ? this.L.nqcSent : String(result?.log || 'download failed');
+            });
+        } catch (error) {
+            status = this.L.stError(error.message);
+        } finally {
+            if (build.finish()) this.setState({busy: false, status});
         }
-        const runtime = this.props.vm && this.props.vm.runtime;
-        const send = runtime && runtime.rcxDownload;
-        if (typeof send !== 'function') {
-            // Compiled fine, nowhere to send it: hand over the file rather
-            // than throwing the work away. Same choice the extension makes.
-            this.saveBlob(out.bytes, 'program.rcx', 'application/octet-stream');
-            this.setState({busy: false, status: this.L.nqcNoTower});
-            return;
-        }
-        const result = await send.call(runtime, out.bytes, {programSlot: 0});
-        this.setState({busy: false,
-            status: result && result.ok ? this.L.nqcSent : String((result && result.log) || 'download failed')});
     }
 
     // Keep engine loading behind an overridable method so lifecycle tests can
@@ -13762,6 +13837,11 @@ ${document.code}` : document.code;
         const profileEnvironment = this.codeProfileEnvironment();
         const compiledBasicC = this.state.lang === 'c' && compiledBasicTarget(this.activeCode());
         const basicEmTarget = crispBasicEmTargets.includes(compiledBasicC) ? compiledBasicC : null;
+        const flashDevice = this.state.lang === 'c' ? codeDevice : this.currentDevice();
+        const canFlashC = this.state.lang === 'c' && (compiledBasicC ?
+            (compiledBasicC === 'arduino-uno' && crispBasicAvrAvailable(flashDevice)) ||
+                (compiledBasicC === flashDevice && directC?.kind === 'emulator') :
+            remoteToolchainsAllowed() || directC?.kind === 'emulator');
         const cProfiles = this.state.lang === 'c' && !this.state.libraryProgram?.rebuild
             ? codeLanguageRoutes('c', codeDevice, profileEnvironment)
                 .filter(profile => !basicEmTarget || profile.id === `ack:${basicEmTarget}`) : [];
@@ -13885,11 +13965,8 @@ ${document.code}` : document.code;
                             bootloader (STC ISP, AVR STK500v1, STM32 AN3155); the
                             method downloads the image + names the programmer for
                             the rest. Pico keeps its own MicroPython button above. */}
-                        {this.currentDevice() !== 'pico'
-                         && (this.state.lang === 'pseudocode' ||
-                             (this.state.lang === 'c' && compiledBasicTarget(this.state.buffers.c) === 'arduino-uno' &&
-                                 crispBasicAvrAvailable(codeDevice)))
-                         && this.flashFamily(this.currentDevice()) !== null ? (
+                        {flashDevice !== 'pico' && (this.state.lang === 'pseudocode' || canFlashC) &&
+                            this.flashFamily(flashDevice) !== null ? (
                             <button onClick={this.flashToBoard} disabled={this.state.busy}
                                 data-testid={menu ? "bw-flash-board-menu" : "bw-flash-board"}
                                 title={this.L.flashBoardTitle}
@@ -13982,7 +14059,7 @@ ${document.code}` : document.code;
                                     {hasCProfile(SPECTRUM_C_PROFILE) ? this.L.runCSpectrum : this.L.runCZ80}
                                 </button>
                             ) : null}
-                        {this.currentDevice() === 'stm32f030' && this.state.lang === 'pseudocode' ? (
+                        {flashDevice === 'stm32f030' && (this.state.lang === 'pseudocode' || canFlashC) ? (
                             <button onClick={this.flashStm32ViaSwd} disabled={this.state.busy}
                                 data-testid={menu ? "bw-flash-swd-menu" : "bw-flash-swd"}
                                 title={this.L.flashSwdTitle}

@@ -46,14 +46,19 @@ export const ARDUINO_SKETCH_BOARDS = Object.freeze({
     attiny88: {target: 'attiny88', kind: 'attiny88', clockHz: 8000000}
 });
 
-/** The route's entry for a device, or null when the device is not an AVR the
- *  route serves. Case-insensitive, like every other device lookup here. */
 /** An Arduboy library include makes the C buffer a console sketch. */
 export function isArduboySketch (source) {
     const code = source.replace(/\/\*[\s\S]*?\*\//g, comment => comment.replace(/[^\n]/g, ' '));
     return /^[ \t]*#[ \t]*include[ \t]*[<"]Arduboy2\w*\.h[>"]/m.test(code);
 }
 
+export function hasArduinoEntryPoint (source) {
+    const code = source.replace(/\/\*[\s\S]*?\*\/|\/\/[^\r\n]*|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/g,
+        token => token.replace(/[^\n]/g, ' '));
+    return /\bvoid\s+(?:setup|loop)\s*\(\s*(?:void\s*)?\)\s*\{/.test(code);
+}
+
+/** Look up the Arduino build route for a device. */
 export function sketchBoardFor (device) {
     const d = String(device || '').toLowerCase();
     return Object.prototype.hasOwnProperty.call(ARDUINO_SKETCH_BOARDS, d)
@@ -79,13 +84,13 @@ export class SketchBuildError extends Error {
  * only one. It resolves to the service's response and rejects with the
  * service's message when `success` is false.
  *
- * @param {{source: string, device: string, compile: Function}} req
+ * @param {{source: string, device: string, compile: Function, symbols?: boolean}} req
  * @returns {Promise<{hex: string, bytes: number, clockHz: number,
  *   builtForHz: number|null, kind: string,
  *   target: string, prototypes: string[], libraries: string[], log: string,
  *   memory: string, symbols: object|null}>}
  */
-export async function requestSketchBuild ({source, device, compile}) {
+export async function requestSketchBuild ({source, device, compile, symbols = true}) {
     const board = sketchBoardFor(device);
     if (!board) {
         throw new SketchBuildError(`no Arduino sketch route for '${device}'`, 'transport');
@@ -100,7 +105,7 @@ export async function requestSketchBuild ({source, device, compile}) {
         // variables view, and a symbols build (the sketch without LTO) is
         // larger -- on a part with 28 KB for the sketch that is a real cost.
         out = await compile(source, board.target, 'hex', 'arduino',
-            board.kind === 'arduboy' ? {} : {symbols: true});
+            symbols && board.kind !== 'arduboy' ? {symbols: true} : {});
     } catch (e) {
         const message = e && e.message ? e.message : String(e);
         // hostedCompileC throws the SERVICE's message when it refused the

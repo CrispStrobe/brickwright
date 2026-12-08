@@ -1,7 +1,4 @@
 const browserDownload = (filename, blob, isCurrent) => {
-    const downloadLink = document.createElement('a');
-    document.body.appendChild(downloadLink);
-
     // Use special ms version if available to get it working on Edge.
     if (navigator.msSaveOrOpenBlob) {
         navigator.msSaveOrOpenBlob(blob, filename);
@@ -9,6 +6,8 @@ const browserDownload = (filename, blob, isCurrent) => {
     }
 
     if ('download' in HTMLAnchorElement.prototype) {
+        const downloadLink = document.createElement('a');
+        document.body.appendChild(downloadLink);
         const url = window.URL.createObjectURL(blob);
         downloadLink.href = url;
         downloadLink.download = filename;
@@ -21,14 +20,29 @@ const browserDownload = (filename, blob, isCurrent) => {
         }, 1000);
     } else {
         // iOS 12 Safari, open a new page and set href to data-uri
-        let popup = window.open('', '_blank');
-        const reader = new FileReader();
-        reader.onloadend = function () {
-            if (isCurrent() && popup) popup.location.href = reader.result;
-            else popup?.close();
-            popup = null;
-        };
-        reader.readAsDataURL(blob);
+        const popup = window.open('', '_blank');
+        if (!popup) return Promise.reject(new Error('The browser blocked the download window.'));
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onloadend = () => {
+                if (!isCurrent()) {
+                    popup.close();
+                    resolve();
+                } else if (reader.result) {
+                    popup.location.href = reader.result;
+                    resolve();
+                } else {
+                    popup.close();
+                    reject(reader.error || new Error('The download could not be read.'));
+                }
+            };
+            try {
+                reader.readAsDataURL(blob);
+            } catch (error) {
+                popup.close();
+                reject(error);
+            }
+        });
     }
 };
 
