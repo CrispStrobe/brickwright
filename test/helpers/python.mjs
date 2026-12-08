@@ -1,5 +1,5 @@
 // The Python that embedded test controls run on. They need 3.11+
-// (unittest enterContext, sys.orig_argv); macOS /usr/bin/python3 is 3.9.
+// (unittest enterContext); macOS /usr/bin/python3 is 3.9.
 // Prefer the PATH python (miniconda locally, setup-python in CI);
 // BW_TEST_PYTHON overrides.
 import {spawnSync} from 'node:child_process';
