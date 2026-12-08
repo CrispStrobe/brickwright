@@ -99,6 +99,7 @@ class SpikeArenaPane extends React.Component {
         // default unit, as it did before there was more than one.
         loadUnitIndex().then(units => { if (!this.disposed) this.setState({units}); }, () => {});
         const pending = window.__bwSpikeArenaPending;
+        delete window.__bwSpikeArenaPending;
         const wantedUnit = (pending && typeof pending === 'object' && pending.unit) || DEFAULT_UNIT;
         const wanted = pending && typeof pending === 'object' ? pending.id : pending;
         // Free play must animate even if challenge downloads never finish.
@@ -106,26 +107,34 @@ class SpikeArenaPane extends React.Component {
         await this.openUnit(wantedUnit, wanted);
     }
 
-    /** Loads a unit and selects one of its challenges (the first when `wanted` is not in it). */
+    cancelUnitLoad () {
+        this.unitToken?.controller.abort();
+        this.unitToken = null;
+    }
+
+    /** Loads a unit and selects its requested challenge, falling back to the first. */
     async openUnit (unitId, wanted) {
         this.cancelReferenceSolution();
-        const token = this.unitToken = {};
+        this.cancelUnitLoad();
+        const token = this.unitToken = {controller: new AbortController(), wanted};
         const stopped = this.stopProgram();
         const intent = this.programIntent;
         const current = () => !this.disposed && this.unitToken === token &&
             this.programIntent === intent && this.bridge === intent.bridge;
-        await stopped;
-        if (!current()) return;
-        this.setState({status: 'loading', sandbox: null, topology: 'default', message: ''});
         try {
-            const {unit, challenges, folder} = await loadUnit(unitId);
+            await stopped;
             if (!current()) return;
+            this.setState({status: 'loading', message: ''});
+            const {unit, challenges, folder} = await loadUnit(unitId, {signal: token.controller.signal});
+            if (!current()) return;
+            const index = Math.max(0, challenges.findIndex(challenge => challenge.id === token.wanted));
             this.folder = folder;
-            const index = Math.max(0, wanted ? challenges.findIndex(c => c.id === wanted) : 0);
-            this.bridge = null;
-            this.setState({unit, challenges, index, readout: null, status: 'ready'}, () => this.select(index));
+            this.installChallenge(challenges[index], intent, {unit, challenges, index});
         } catch (error) {
-            if (current()) this.setState({status: 'failed', message: this.t('loadFailed', {error: error.message})});
+            token.controller.abort();
+            if (current()) this.setState({status: 'failed', message: this.t('loadFailed', {error: error?.message || String(error)})});
+        } finally {
+            if (this.unitToken === token) this.unitToken = null;
         }
     }
 
@@ -138,7 +147,7 @@ class SpikeArenaPane extends React.Component {
         this.disposed = true;
         this.cancelReferenceSolution();
         this.stopProgram().catch(() => {}).then(() => this.releaseDisposedFirmwareTopology());
-        this.unitToken = null;
+        this.cancelUnitLoad();
         window.removeEventListener('bw-spike-arena-select', this.onSelectEvent);
         window.removeEventListener('bw-project-bundle-loaded', this.onProjectLoaded);
         cancelAnimationFrame(this.raf);
@@ -157,33 +166,37 @@ class SpikeArenaPane extends React.Component {
     }
 
     onSelectEvent (event) {
-        const id = event.detail && event.detail.id;
-        const unit = event.detail && event.detail.unit;
-        if (unit && (!this.state.unit || this.state.unit.id !== unit)) {
+        const {id, unit} = event.detail || {};
+        if (unit && (this.state.unit?.id !== unit || this.unitToken)) {
             this.openUnit(unit, id);
             return;
         }
         const index = this.state.challenges.findIndex(c => c.id === id);
         if (index >= 0) this.select(index);
-        else window.__bwSpikeArenaPending = unit ? {unit, id} : id;
+        else if (id && this.unitToken) this.unitToken.wanted = id;
     }
 
     get world () { return this.state.sandbox || this.state.challenges[this.state.index] || null; }
 
     async select (index) {
-        this.cancelReferenceSolution();
-        const stopped = this.stopProgram();
-        const intent = this.programIntent;
-        const current = () => !this.disposed && this.programIntent === intent && this.bridge === intent.bridge;
-        await stopped;
-        if (!current()) return;
         const world = this.state.challenges[index];
         if (!world) return;
-        this.bridge = new ArenaHubBridge({hubState: this.hubState, world});
-        intent.bridge = this.bridge;
-        this.setState({index, sandbox: null, topology: 'default', readout: null, verdict: null, status: 'ready', message: '', hintsOpen: false}, () => {
+        this.cancelReferenceSolution();
+        this.cancelUnitLoad();
+        const stopped = this.stopProgram();
+        const intent = this.programIntent;
+        await stopped;
+        if (this.disposed || this.programIntent !== intent || this.bridge !== intent.bridge) return;
+        this.installChallenge(world, intent, {index});
+    }
+
+    installChallenge (world, intent, selection) {
+        const bridge = this.bridge = new ArenaHubBridge({hubState: this.hubState, world});
+        intent.bridge = bridge;
+        const current = () => !this.disposed && this.programIntent === intent && this.bridge === bridge;
+        this.setState(() => current() ? {...selection, sandbox: null, topology: 'default', readout: null,
+            verdict: null, status: 'ready', message: '', hintsOpen: false} : null, () => {
             if (!current()) return;
-            // A new world needs a new scene; the renderer is not reused across worlds.
             if (this.view3d) this.mountView3D();
             this.draw();
             this.props.onReady?.();
@@ -192,13 +205,12 @@ class SpikeArenaPane extends React.Component {
 
     async setSandbox (world) {
         this.cancelReferenceSolution();
-        this.unitToken = null;
+        this.cancelUnitLoad();
         const stopped = this.stopProgram();
         const intent = this.programIntent;
         const current = () => !this.disposed && this.programIntent === intent && this.bridge === intent.bridge;
         await stopped;
         if (!current()) return;
-        this.unitToken = null;
         this.bridge = new ArenaHubBridge({hubState: this.hubState, world});
         intent.bridge = this.bridge;
         this.lastFrame = null;
