@@ -1,24 +1,332 @@
 {
   "vcc": 5,
   "parts": [
-    {"id": "VCC", "kind": "vcc", "x": 100, "y": 20, "terminals": ["vcc"], "params": {}},
-    {"id": "GND", "kind": "gnd", "x": 200, "y": 20, "terminals": ["gnd"], "params": {}},
-    {"id": "uno", "kind": "arduino_uno", "x": 220, "y": 170, "terminals": ["d2", "d4", "d5", "d9", "d13", "a4", "a5", "5v", "gnd2"], "params": {}},
-    {"id": "bridge", "kind": "h_bridge", "x": 640, "y": 175, "terminals": ["vcc", "gnd", "en1", "in1", "in2", "out1", "out2", "en2", "in3", "in4", "out3", "out4"], "params": {}},
-    {"id": "motor", "kind": "dc_motor", "x": 840, "y": 180, "terminals": ["a", "b"], "params": {"J": 1e-05, "friction": 0.0002}}
+    {
+      "id": "bb1",
+      "kind": "breadboard",
+      "params": {},
+      "terminals": [],
+      "x": 470,
+      "y": 330,
+      "rotation": 0
+    },
+    {
+      "id": "VCC",
+      "kind": "vcc",
+      "x": 58,
+      "y": 115,
+      "terminals": [
+        "vcc"
+      ],
+      "params": {}
+    },
+    {
+      "id": "GND",
+      "kind": "gnd",
+      "x": 134,
+      "y": 115,
+      "terminals": [
+        "gnd"
+      ],
+      "params": {}
+    },
+    {
+      "id": "uno",
+      "kind": "arduino_uno",
+      "x": 392,
+      "y": -12,
+      "terminals": [
+        "d2",
+        "d4",
+        "d5",
+        "d9",
+        "d13",
+        "a4",
+        "a5",
+        "5v",
+        "gnd2"
+      ],
+      "params": {}
+    },
+    {
+      "id": "bridge",
+      "kind": "h_bridge",
+      "x": 64,
+      "y": 349,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "en1",
+        "in1",
+        "in2",
+        "out1",
+        "out2",
+        "en2",
+        "in3",
+        "in4",
+        "out3",
+        "out4"
+      ],
+      "params": {},
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "vcc": "f3",
+          "gnd": "f4",
+          "en1": "f5",
+          "in1": "f6",
+          "in2": "f7",
+          "out1": "f8",
+          "out2": "e3",
+          "en2": "e4",
+          "in3": "e5",
+          "in4": "e6",
+          "out3": "e7",
+          "out4": "e8"
+        }
+      }
+    },
+    {
+      "id": "motor",
+      "kind": "dc_motor",
+      "x": 204,
+      "y": 255,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "J": 1e-05,
+        "friction": 0.0002
+      },
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "a": "a13",
+          "b": "a15"
+        }
+      }
+    }
   ],
   "wires": [
-    {"id": "w1", "from": {"part": "VCC", "terminal": "vcc"}, "to": {"part": "uno", "terminal": "5v"}, "color": "red"},
-    {"id": "w2", "from": {"part": "VCC", "terminal": "vcc"}, "to": {"part": "bridge", "terminal": "vcc"}, "color": "red"},
-    {"id": "w13", "from": {"part": "GND", "terminal": "gnd"}, "to": {"part": "uno", "terminal": "gnd2"}, "color": "black"},
-    {"id": "w16", "from": {"part": "GND", "terminal": "gnd"}, "to": {"part": "bridge", "terminal": "gnd"}, "color": "black"},
-    {"id": "w17", "from": {"part": "GND", "terminal": "gnd"}, "to": {"part": "bridge", "terminal": "en2"}, "color": "black"},
-    {"id": "w18", "from": {"part": "GND", "terminal": "gnd"}, "to": {"part": "bridge", "terminal": "in3"}, "color": "black"},
-    {"id": "w19", "from": {"part": "GND", "terminal": "gnd"}, "to": {"part": "bridge", "terminal": "in4"}, "color": "black"},
-    {"id": "w36", "from": {"part": "uno", "terminal": "d9"}, "to": {"part": "bridge", "terminal": "en1"}, "color": "blue"},
-    {"id": "w37", "from": {"part": "uno", "terminal": "d4"}, "to": {"part": "bridge", "terminal": "in1"}, "color": "purple"},
-    {"id": "w38", "from": {"part": "uno", "terminal": "d5"}, "to": {"part": "bridge", "terminal": "in2"}, "color": "red"},
-    {"id": "w39", "from": {"part": "bridge", "terminal": "out1"}, "to": {"part": "motor", "terminal": "a"}, "color": "black"},
-    {"id": "w40", "from": {"part": "bridge", "terminal": "out2"}, "to": {"part": "motor", "terminal": "b"}, "color": "green"}
+    {
+      "id": "w1",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "uno",
+        "terminal": "5v"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w2",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "bridge",
+        "terminal": "vcc"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w13",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "uno",
+        "terminal": "gnd2"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w16",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "bridge",
+        "terminal": "gnd"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w17",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "bridge",
+        "terminal": "en2"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w18",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "bridge",
+        "terminal": "in3"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w19",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "bridge",
+        "terminal": "in4"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w36",
+      "from": {
+        "part": "uno",
+        "terminal": "d9"
+      },
+      "to": {
+        "part": "bridge",
+        "terminal": "en1"
+      },
+      "color": "blue"
+    },
+    {
+      "id": "w37",
+      "from": {
+        "part": "uno",
+        "terminal": "d4"
+      },
+      "to": {
+        "part": "bridge",
+        "terminal": "in1"
+      },
+      "color": "purple"
+    },
+    {
+      "id": "w38",
+      "from": {
+        "part": "uno",
+        "terminal": "d5"
+      },
+      "to": {
+        "part": "bridge",
+        "terminal": "in2"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w39",
+      "from": {
+        "part": "bridge",
+        "terminal": "out1"
+      },
+      "to": {
+        "part": "motor",
+        "terminal": "a"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w40",
+      "from": {
+        "part": "bridge",
+        "terminal": "out2"
+      },
+      "to": {
+        "part": "motor",
+        "terminal": "b"
+      },
+      "color": "green"
+    },
+    {
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "board": "bb1",
+        "hole": "t+2"
+      },
+      "color": "red",
+      "genPower": true
+    },
+    {
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "board": "bb1",
+        "hole": "b-2"
+      },
+      "color": "black",
+      "genPower": true
+    }
+  ],
+  "holeWires": [
+    {
+      "ref": "bbw:bb1:gen_0",
+      "boardId": "bb1",
+      "a": "g3",
+      "b": "t+3",
+      "color": "red"
+    },
+    {
+      "ref": "bbw:bb1:gen_1",
+      "boardId": "bb1",
+      "a": "g4",
+      "b": "b-4",
+      "color": "black"
+    },
+    {
+      "ref": "bbw:bb1:gen_2",
+      "boardId": "bb1",
+      "a": "a4",
+      "b": "b-4",
+      "color": "black"
+    },
+    {
+      "ref": "bbw:bb1:gen_3",
+      "boardId": "bb1",
+      "a": "a5",
+      "b": "b-5",
+      "color": "black"
+    },
+    {
+      "ref": "bbw:bb1:gen_4",
+      "boardId": "bb1",
+      "a": "a6",
+      "b": "b-6",
+      "color": "black"
+    },
+    {
+      "ref": "bbw:bb1:gen_5",
+      "boardId": "bb1",
+      "a": "g8",
+      "b": "b13",
+      "color": "green"
+    },
+    {
+      "ref": "bbw:bb1:gen_6",
+      "boardId": "bb1",
+      "a": "a3",
+      "b": "b15",
+      "color": "blue"
+    }
   ]
 }

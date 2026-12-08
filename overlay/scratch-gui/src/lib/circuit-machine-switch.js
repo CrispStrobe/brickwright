@@ -78,6 +78,26 @@ function canRewire (circuit, chip, destination, pinMap, nets) {
     return {aliases, pins: usedPins, connected: visited};
 }
 
+// Whole development boards: a program for one runs on the board itself, so an
+// example for it needs nothing else in Circuit. Bare chips (STC, ATmega) need a
+// supply and a seat and are left to their example benches.
+const boardKinds = {'arduino-uno': 'arduino_uno', 'arduino-nano': 'arduino_nano',
+    'arduino-mega': 'arduino_mega', pico: 'pi_pico'};
+
+/**
+ * The circuit an example without its own circuit should leave in Circuit: just
+ * its machine's board. Null when the machine is not a whole board, or the
+ * current circuit is already exactly that bare board.
+ */
+export function bareMachineCircuit (machine, current = null) {
+    const kind = boardKinds[machine];
+    if (!kind) return null;
+    const parts = current?.parts || [];
+    if (parts.length === 1 && parts[0].kind === kind && !(current.wires || []).length &&
+        !(current.holeWires || []).length) return null;
+    return {vcc: 5, parts: [{id: 'board', kind, x: 220, y: 170, params: {}, terminals: []}], wires: []};
+}
+
 export function planCircuitMachineSwitch (circuit, {from, to, pinMap = [], nets = []} = {}) {
     if (!circuit?.parts?.length) return null;
     const managed = circuit.parts.filter(part => controllerDevice.has(part.kind));

@@ -145,3 +145,24 @@ test('rewiring cannot move a 3.3 V peripheral supply onto the destination 5 V ra
     assert.equal(plan.rewired, undefined);
     assert.deepEqual(plan.removed.parts.map(part => part.id), ['sensor']);
 });
+
+test('an example without its own circuit exchanges an old circuit for its bare board', async () => {
+    const {bareMachineCircuit} = await import('../overlay/scratch-gui/src/lib/circuit-machine-switch.js');
+    // A restored project's Uno with wiring and extra parts is replaced by a bare Uno.
+    const old = {vcc: 5, parts: [{id: 'uno', kind: 'arduino_uno', x: 0, y: 0, terminals: ['d13', 'gnd']},
+        {id: 'led', kind: 'led'}], wires: [{from: {part: 'uno', terminal: 'd13'}, to: {part: 'led', terminal: 'anode'}}]};
+    const bare = bareMachineCircuit('arduino-uno', old);
+    assert.deepEqual(bare.parts.map(part => part.kind), ['arduino_uno']);
+    assert.deepEqual(bare.wires, []);
+    assert.equal(Circuit.fromJSON(bare).netlistError, null);
+    // Already bare: nothing to exchange.
+    assert.equal(bareMachineCircuit('arduino-uno', bare), null);
+    // Each whole board gets its own kind; a different board is exchanged too.
+    for (const [machine, kind] of [['arduino-nano', 'arduino_nano'], ['arduino-mega', 'arduino_mega'], ['pico', 'pi_pico']]) {
+        assert.deepEqual(bareMachineCircuit(machine, old).parts.map(part => part.kind), [kind]);
+        assert.equal(Circuit.fromJSON(bareMachineCircuit(machine)).netlistError, null);
+    }
+    // Bare chips need a supply and a seat; their benches own that circuit.
+    for (const machine of ['stc12c5a60s2', 'atmega328p', 'kim1', null]) assert.equal(bareMachineCircuit(machine, old), null);
+    assert.equal(old.parts.length, 2, 'the current circuit is not mutated');
+});

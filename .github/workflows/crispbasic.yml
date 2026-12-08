@@ -226,6 +226,9 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
+      # The packager parses the compiler's module graph with acorn (e1e356495).
+      - name: Install the locked root dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Stage and verify the exact standalone compiler revision
         run: |
           npm run package:crispbasic:compiler

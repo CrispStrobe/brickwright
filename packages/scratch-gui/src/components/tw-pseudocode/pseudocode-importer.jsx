@@ -96,7 +96,7 @@ import {LOGO_BERKELEY_PROFILE, logoDiagnostic, logoEmAvailable, logoEmLabel, log
 import {readSqliteCode, sqliteSandboxWorksheet, sqliteWorksheet} from '../../lib/bw-machines/sqlite-dos.js';
 import {recordProjectEdit} from '../../lib/bw-undo-coordinator.js';
 import {loadProjectPreservingHistory} from '../../lib/bw-project-history.js';
-import {planCircuitMachineSwitch} from '../../lib/circuit-machine-switch.js';
+import {bareMachineCircuit, planCircuitMachineSwitch} from '../../lib/circuit-machine-switch.js';
 import {ACK_PASCAL_C89_PROVIDER, ackPascalC89Available, ACK_SOURCE_LANGUAGES, ackRouteAvailable, ackRouteFor, ackInAppRoutes, ackAvailableRoutes, ackArtifactExportRoutes, ackArtifactFormat, ackProfileLabel, compileAck, ackMachineConfig,
     ackDiskImage, ackFirmware, ackActionPrefix, ackExternalEmSourceLanguage,
     ackUsesPackagedCompiler, isAckEm, isAckSourceLanguage, ackEntryFile, ackEmSourceDebuggable,
@@ -2554,6 +2554,9 @@ class PseudocodeImporter extends React.Component {
     }
 
     componentDidUpdate (prevProps, prevState) {
+        // Before paint, like the ResizeObserver: a tier flip one frame later
+        // re-rendered the bar under a click and closed the menu it had opened.
+        if (this._codeBarNode && this.props.isVisible !== false) this.fitCodeBar();
         if (this.props.circuitCodeExample !== prevProps.circuitCodeExample) this.openRequestedCircuitExample();
         if (this.state.lang === 'pascal' && this.state.codeDocument?.pascal?.engine === 'ack' &&
             this.state.codeDocument.pascal.provider && (prevState.lang !== 'pascal' ||
@@ -4096,12 +4099,13 @@ class PseudocodeImporter extends React.Component {
     }
 
     supportsBlockConversion (direction) {
-        const {lang, codeDocument, basicConnectCircuit, basicConnectCad, basicPortableLibrary} = this.state;
+        const {lang, codeDocument} = this.state;
         const source = this.activeCode();
         if (codeDocument?.runtime === 'crisplib-circuit' ||
             codeDocumentConversionRefusal(codeDocument, lang, source)) return false;
-        if (lang === 'basic' && (this.standaloneBasicProfile() || basicConnectCircuit || basicConnectCad ||
-            basicPortableLibrary)) return false;
+        // BASIC's portable and connected modes keep both actions: To blocks refuses
+        // there with its reason (the source and project stay), From blocks
+        // regenerates. A standalone profile offers them disabled.
         if (lang === 'pseudocode' && isCrispBasicPseudocode(source)) return false;
         if (direction === 'to') return TWO_WAY.has(lang) || this.canLiftAsm();
         return (TWO_WAY.has(lang) || lang === 'micropython') &&
@@ -4125,7 +4129,8 @@ class PseudocodeImporter extends React.Component {
                 'to-blocks': {label:'Convert code to blocks',location:'edit',enabled: this.canCompileToBlocks(), run: this.compile}
             }),
             ...(this.supportsBlockConversion('from') && {
-                'from-blocks': {label:'Generate code from blocks',location:'edit',enabled: !this.state.busy, run: this.fromBlocks}
+                'from-blocks': {label:'Generate code from blocks',location:'edit',
+                    enabled: !this.state.busy && !(this.state.lang === 'basic' && this.standaloneBasicProfile()), run: this.fromBlocks}
             })
         };
     }
@@ -12445,18 +12450,51 @@ ${document.code}` : document.code;
      * move to the ⋯ menu and Examples shows as its icon, 2 Save moves there too.
      */
     observeCodeBar = node => {
+        // The editor's inline ref is called with null and then the same node on
+        // every render. Detaching at once dropped the observer and the widths the
+        // tiers were measured at, so the bar stepped down, overflowed and stepped
+        // up again on every render. A detach waits for the commit to finish.
+        if (!node) {
+            this._codeBarDetach = true;
+            queueMicrotask(() => {
+                if (!this._codeBarDetach) return;
+                this._codeBarDetach = false;
+                this._codeBarObserver?.disconnect();
+                this._codeBarObserver = null;
+                this._codeBarNode = null;
+            });
+            return;
+        }
+        this._codeBarDetach = false;
         if (node === this._codeBarNode) return;
         this._codeBarObserver?.disconnect();
         this._codeBarNode = node;
-        if (!node || typeof ResizeObserver !== 'function') return;
-        this._codeBarObserver = new ResizeObserver(([entry]) => {
-            const width = entry?.contentRect?.width || 0;
-            if (!width || this._unmounted) return;
-            const tier = width >= 1000 ? 0 : width >= 860 ? 1 : 2;
-            if (tier !== this.state.codeBarTier) this.setState({codeBarTier: tier});
-        });
+        this._codeBarNeeds = [];
+        if (typeof ResizeObserver !== 'function') return;
+        this._codeBarObserver = new ResizeObserver(() => this.fitCodeBar());
         this._codeBarObserver.observe(node);
     };
+
+    /**
+     * Step the tier by what actually overflows, not by fixed widths: the bar's
+     * contents differ per language and machine. Stepping up records the width the
+     * tier below needed; the bar steps back down once it is that wide again.
+     */
+    fitCodeBar () {
+        const node = this._codeBarNode;
+        if (!node || this._unmounted) return;
+        const row = node.querySelector('[data-testid="bw-lang-row"] [data-bw-scroll-row]');
+        const width = node.getBoundingClientRect().width;
+        if (!row || !width) return;
+        const tier = this.state.codeBarTier;
+        const overflow = row.scrollWidth - row.clientWidth;
+        if (overflow > 1 && tier < 2) {
+            this._codeBarNeeds[tier] = width + overflow;
+            this.setState({codeBarTier: tier + 1});
+        } else if (tier > 0 && width >= (this._codeBarNeeds[tier - 1] || 0)) {
+            this.setState({codeBarTier: tier - 1});
+        }
+    }
 
     /** The source stepper lives in the Debugger pane's Code slot. */
     renderCodeIde () {
@@ -12949,6 +12987,16 @@ ${document.code}` : document.code;
             if (!example.circuitPath && !example.circuitId) {
                 await this.retireStaleTrainers(machine, isCurrent);
                 if (!isCurrent()) return;
+                // An example without a circuit of its own runs on its machine's board.
+                // Whatever an earlier project left in Circuit (another bench, a restored
+                // project's wiring) is not part of it: exchange it for the bare board,
+                // unless the example deliberately connects to the circuit already there.
+                const live = this.props.vm?.runtime?.circuitModel?.toJSON?.();
+                const bare = !example.connectCircuit && live?.parts?.length && bareMachineCircuit(machine, live);
+                if (bare && typeof window !== 'undefined') {
+                    this.announceMachineChange?.();
+                    window.dispatchEvent(new CustomEvent('bw-load-circuit-data', {detail: {data: bare}}));
+                }
             } else if (example.circuitPath && !example.circuitId) this.announceMachineChange?.();
             this.revealCodeExampleOutput(language, source, Boolean(example.circuitPath || example.circuitId));
             this.props.dispatch(setProjectTitle(title));
@@ -14339,7 +14387,7 @@ ${document.code}` : document.code;
                             style={actionBtn}>
                             {menu ? <><Icon name="to-blocks" />{this.L.toBlocks.replace('⇦ ', '')}</> : <span aria-hidden="true">⇦ ▣</span>}
                         </button>}
-                        {fromBlocks && <button onClick={this.fromBlocks} disabled={this.state.busy}
+                        {fromBlocks && <button onClick={this.fromBlocks} disabled={this.state.busy || (this.state.lang === 'basic' && Boolean(this.standaloneBasicProfile()))}
                             aria-label={this.L.fromBlocks}
                             title={this.L.fromBlocksTitle}
                             style={{...actionBtn, background: 'linear-gradient(135deg,#a55b80,#8e4a6c)'}}>
@@ -15136,7 +15184,7 @@ ${document.code}` : document.code;
                 <Icon name="to-blocks" />
             </button>}
             {fromBlocks && <button type="button" onClick={this.fromBlocks}
-                disabled={this.state.busy}
+                disabled={this.state.busy || (this.state.lang === 'basic' && Boolean(this.standaloneBasicProfile()))}
                 aria-label={this.L.fromBlocks} title={this.L.fromBlocksTitle} style={actionBtn}>
                 <Icon name="from-blocks" />
             </button>}

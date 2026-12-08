@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {existsSync, readFileSync} from 'node:fs';
 import test from 'node:test';
-import {pathToFileURL} from 'node:url';
+import {fileURLToPath, pathToFileURL} from 'node:url';
 import {createEmSourceSession, EM_SOURCE_STEP_KINDS} from '../overlay/scratch-gui/src/lib/bw-lang/em-source-session.js';
 
 // The line events of ACK's em_int for
@@ -157,16 +157,43 @@ test('a second command while one runs is refused, and a disposed session ignores
     assert.equal(debug.stop, null);
 });
 
-// With a staged ACK package that has line stops (ACK_EM_PACKAGE) and the
-// matching image (ACK_EM_LINES_IMAGE), check the session on the real runner.
-const packageDir = process.env.ACK_EM_PACKAGE;
-const imagePath = process.env.ACK_EM_LINES_IMAGE;
-test('the real EM runner reproduces the measured trace', {skip: !(packageDir && imagePath &&
-    existsSync(packageDir) && existsSync(imagePath)) && 'set ACK_EM_PACKAGE and ACK_EM_LINES_IMAGE'}, async () => {
+// The program TRACE was measured on, compiled with line stops (ack -mem44 -NL)
+// by the ACK package Brickwright ships, and run on that package's EM runner.
+// ACK_EM_PACKAGE / ACK_EM_LINES_IMAGE still select another package or image.
+const TRACED_PROGRAM = `#include <stdio.h>
+
+int square(int n)
+{
+\tint r = n * n;
+\treturn r;
+}
+
+int main(void)
+{
+\tint i, total = 0;
+\tfor (i = 1; i <= 3; i++) {
+\t\ttotal += square(i);
+\t}
+\tprintf("%d\\n", total);
+\treturn 0;
+}
+`;
+test('the real EM runner reproduces the measured trace', async () => {
+    const {ackWasmBundle, loadAckCompiler} = await import('./helpers/ack-wasm-package.mjs');
+    const packageDir = process.env.ACK_EM_PACKAGE || fileURLToPath(ackWasmBundle).replace(/\/$/, '');
+    let image = process.env.ACK_EM_LINES_IMAGE ? new Uint8Array(readFileSync(process.env.ACK_EM_LINES_IMAGE)) : null;
+    if (!image) {
+        const {createCompiler} = await loadAckCompiler();
+        const built = await createCompiler().compile({language: 'c', target: 'em44', lineNumbers: true,
+            files: {'prog.c': TRACED_PROGRAM}});
+        assert.equal(built.exitCode, 0, typeof built.stderr === 'string' ? built.stderr
+            : new TextDecoder().decode(built.stderr ?? new Uint8Array()));
+        image = built.artifact;
+    }
     const {createEmRunner} = await import(pathToFileURL(`${packageDir}/em.mjs`));
     const runner = createEmRunner({baseURL: pathToFileURL(`${packageDir}/`), timeoutMs: 60000});
     const debug = createEmSourceSession({run: request => runner.run(request),
-        artifact: new Uint8Array(readFileSync(imagePath)), file: 'prog.c'});
+        artifact: image, file: 'prog.c'});
     const lines = [];
     // Statement steps report every line event; line steps merge a line's own events.
     for (let stop = await debug.step('statement'); stop?.location; stop = await debug.step('statement')) {

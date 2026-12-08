@@ -26,9 +26,17 @@ function fixture(scenario) {
     const data = JSON.parse(display);
     const extra = JSON.parse(mixed);
     const shared = new Set(['VCC', 'GND', 'uno', 'pullScl', 'pullSda']);
-    data.parts.push(...extra.parts.filter(part => !shared.has(part.id)));
+    // Both benches sit on their own breadboard: the second keeps its board,
+    // seats and rail jumpers under a separate id.
+    const board = id => 'extra-' + id;
+    data.parts.push(...extra.parts.filter(part => !shared.has(part.id)).map(part => part.kind === 'breadboard' ?
+        {...part, id: board(part.id)} : part.seat ? {...part, seat: {...part.seat, boardId: board(part.seat.boardId)}} : part));
+    const end = pin => pin.board ? {...pin, board: board(pin.board)} : pin;
     data.wires.push(...extra.wires.filter(wire =>
-        !shared.has(wire.from.part) || !shared.has(wire.to.part)).map(wire => ({...wire, id: 'extra-' + wire.id})));
+        !shared.has(wire.from.part) || !shared.has(wire.to.part))
+        .map(wire => ({...wire, id: 'extra-' + wire.id, from: end(wire.from), to: end(wire.to)})));
+    data.holeWires = [...data.holeWires || [], ...(extra.holeWires || [])
+        .map(jumper => ({...jumper, ref: 'extra-' + jumper.ref, boardId: board(jumper.boardId)}))];
     const controller = data.parts.find(part => part.id === 'uno');
     const pins = {a4: 'gp4', a5: 'gp5', '5v': '3v3', gnd2: 'gnd_1'};
     controller.kind = 'pi_pico';
@@ -43,8 +51,9 @@ function fixture(scenario) {
         // Fault cases only run the expander preflight and its address probe.
         const required = new Set(['VCC', 'GND', 'uno', 'sclR', 'sdaR', 'expander', 'expButton',
             'expLed', 'expLedR', 'probeR1', 'probeR3', 'probeR4', 'probeR5', 'probeR6', 'probeR7']);
-        data.parts = data.parts.filter(part => required.has(part.id));
-        data.wires = data.wires.filter(wire => required.has(wire.from.part) && required.has(wire.to.part));
+        data.parts = data.parts.filter(part => required.has(part.id) || part.kind === 'breadboard');
+        // Breadboard holes stay: seated parts and rail jumpers carry the bench's power and bus.
+        data.wires = data.wires.filter(wire => [wire.from, wire.to].every(end => end.board || required.has(end.part)));
     }
     if (scenario === 'no-pullups') {
         const pullups = new Set(['sclR', 'sdaR']);

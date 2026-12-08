@@ -2932,16 +2932,9 @@ class CircuitTab extends React.Component {
             // created by the SB3 converter. Keep the normal title reducer as
             // the single source used by the menu bar, save dialog and window.
             this.publishExampleTitle(kim1Tape ? {...ex, title: kim1Tape.title} : ex);
-            // Machine-class devices (the 6502/Z80 benches) have no pin
-            // concept — their debugger comes from the bus extract, not
-            // from PIN lines. PART bindings drive pins without PIN lines.
-            // Scolding either case was wrong (owner report, twice).
-            const machineClass = prog && /^(eater6502|z80|zx48|zx128|6502|w65c02|i8086|8086|i8088|8088)$/.test(prog.device);
-            if (hasProgram && !pins && !nextState.examplesError && prog && !prog.hasPart && !machineClass) {
-                this.setState({examplesError:
-                    `"${ex.id}" loaded, but its program declares no pins, so the ` +
-                    'debugger stays hidden.'});
-            }
+            // A program without pins has nothing for the debugger to show, so
+            // the debugger simply stays hidden. No notice: loading an example
+            // is not an error (owner report, a third time, 2026-12-08).
             return programError || mediaError ? {ok: false, error: programError || mediaError} :
                 {ok: true, circuitData: hasProgram ? data : {...data, fileOnly: true}};
         } catch (e) {
