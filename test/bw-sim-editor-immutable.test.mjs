@@ -13,6 +13,8 @@ import {readFileSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createEditor, partsByIdOf} from '../overlay/scratch-gui/src/lib/bw-sim/editor/editor-state.js';
+import {parseModel, serializeModel} from '../overlay/scratch-gui/src/lib/bw-sim/model/ldraw-model.js';
+import {validatePlacedModel} from '../overlay/scratch-gui/src/lib/bw-sim/contracts.js';
 import {IDENTITY, worldAxisRotation} from '../overlay/scratch-gui/src/lib/bw-sim/editor/transform-math.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -177,4 +179,110 @@ test('undo/redo: a long random edit session walks back and forth through exactly
         assert.deepEqual(snapshot(ed.model), states[i], `redo to state ${i}`);
     }
     assert.equal(ed.canRedo, false);
+});
+
+test('Build edits retain imported authorship and license through LDraw export', () => {
+    const model = row(3);
+    model.attribution = {author: 'Original Builder', license: 'CC BY 4.0'};
+    const editor = createEditor({model, catalog: CATALOG});
+    model.attribution.author = 'Changed outside editor';
+    const result = editor.apply({type: 'recolor', id: 'p3', color: 4});
+    assert.ok(Object.isFrozen(result.attribution));
+    const exported = parseModel(serializeModel(result));
+    assert.deepEqual(exported.model.attribution, {author: 'Original Builder', license: 'CC BY 4.0'});
+    assert.equal(editor.undo().attribution, result.attribution);
+});
+
+test('drawing bindings survive Build edits with immutable local geometry', () => {
+    const model = row(3);
+    model.drawings = [{surface: 'p1', pen: 'p3', tip: [1, 2, 3], center: [4, 5, 6], radiusLdu: 30}];
+    const editor = createEditor({model, catalog: CATALOG});
+    const {drawings} = editor.model;
+    model.drawings[0].tip[0] = 900;
+    const updated = editor.apply({type: 'move', id: 'p3', position: [10, 0, 80], rotation: I});
+    assert.equal(updated.drawings, drawings);
+    assert.deepEqual(updated.drawings[0].tip, [1, 2, 3]);
+    assert.ok(Object.isFrozen(updated.drawings[0].tip));
+    assert.deepEqual(parseModel(serializeModel(updated)).model.drawings, drawings);
+});
+
+test('deleting a drawing surface or pen removes its binding and Undo restores it', () => {
+    for (const id of ['p1', 'p3']) {
+        const model = row(3);
+        model.drawings = [{surface: 'p1', pen: 'p3', tip: [1, 2, 3], center: [4, 5, 6], radiusLdu: 30}];
+        const editor = createEditor({model, catalog: CATALOG});
+        editor.apply({type: 'deleteMany', ids: [id]});
+        assert.equal(editor.model.drawings, undefined);
+        assert.deepEqual(editor.undo().drawings, model.drawings);
+    }
+});
+
+test('reusing a deleted part id does not bring it back into an old instruction step', () => {
+    const model = row(3);
+    model.steps = [['p1', 'p3'], ['p2']];
+    const editor = createEditor({model, catalog: CATALOG});
+    assert.deepEqual(editor.apply({type: 'delete', id: 'p3'}).steps, [['p1'], ['p2']]);
+    editor.apply({type: 'place', part: BEAM7, position: [100, 0, 0], rotation: I});
+    assert.equal(editor.model.parts.at(-1).id, 'p3');
+    assert.deepEqual(parseModel(serializeModel(editor.model)).model.steps, [['p1'], ['p2'], ['p3']]);
+    editor.undo();
+    assert.deepEqual(editor.undo().steps, model.steps);
+});
+
+test('a shear with determinant one cannot enter Build through place or either move path', () => {
+    const editor = createEditor({model: row(3), catalog: CATALOG});
+    const rotation = [1, 0.25, 0, 0, 1, 0, 0, 0, 1];
+    const base = {id: 'p1', position: [0, 0, 0], rotation};
+    const commands = [
+        {type: 'place', part: BEAM7, ...base},
+        {type: 'move', ...base},
+        {type: 'moveMany', moves: [base]},
+        {type: 'moveMany', ids: ['p1'], poses: [base]}
+    ];
+    const before = editor.model;
+    for (const command of commands) assert.throws(() => editor.apply(command), /proper rotation/);
+    assert.equal(editor.model, before);
+    assert.equal(editor.undoDepth, 0);
+});
+
+test('invalid rotation and pen fields are reported independently by model validation', () => {
+    const model = row(3);
+    delete model.parts[0].rotation;
+    model.parts[1].rotation = [-1, 0, 0, 0, 1, 0, 0, 0, 1];
+    model.parts[1].pen = false;
+    const errors = validatePlacedModel(model, CATALOG);
+    assert.ok(errors.some(issue => /p1.*rotation.*9 numbers/.test(issue)));
+    assert.ok(errors.some(issue => /p2.*proper rotation/.test(issue)));
+    assert.ok(errors.some(issue => /p2.*pen/.test(issue)));
+});
+
+test('group commands reject repeated-only selections and names that cannot round-trip in LDraw', () => {
+    const editor = createEditor({model: row(3), catalog: CATALOG});
+    const before = editor.model;
+    assert.throws(() => editor.apply({type: 'group', ids: ['p1', 'p1']}), /at least 2 parts/);
+    assert.throws(() => editor.apply({type: 'group', ids: ['p2', 'p3'], name: 'two\nlines'}), /bad name/);
+    assert.throws(() => editor.apply({type: 'renameGroup', id: 'g1', name: '   '}), /bad name/);
+    assert.equal(editor.model, before);
+    assert.equal(editor.undoDepth, 0);
+    const valid = editor.apply({type: 'renameGroup', id: 'g1', name: '  An assembly  '});
+    assert.equal(parseModel(serializeModel(valid)).model.groups[0].name, 'An assembly');
+});
+
+test('absolute batch moves reject repeated poses with no partial edit', () => {
+    const editor = createEditor({model: row(3), catalog: CATALOG});
+    const before = editor.model;
+    const pose = {id: 'p1', position: [10, 0, 0], rotation: I};
+    assert.throws(() => editor.apply({type: 'moveMany', ids: ['p1'], poses: [pose, {...pose, position: [20, 0, 0]}]}), /twice/);
+    assert.equal(editor.model, before);
+    assert.equal(editor.canUndo, false);
+});
+
+test('painting selected parts leaves an already matching part unchanged', () => {
+    const editor = createEditor({model: row(3), catalog: CATALOG});
+    editor.apply({type: 'recolor', id: 'p1', color: 14});
+    const before = editor.model;
+    const after = editor.apply({type: 'paint', ids: ['p1', 'p2'], color: 14});
+    assert.equal(after.parts[0], before.parts[0]);
+    assert.equal(after.parts[1].color, 14);
+    assert.equal(after.parts[2], before.parts[2]);
 });
