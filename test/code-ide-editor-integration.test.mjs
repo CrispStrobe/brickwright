@@ -483,7 +483,7 @@ test('the stepper follows the visible pane when Controller and Debugger switch w
     }
 });
 
-test('the Code top bar picks its overflow tier from its measured width', async () => {
+test('the Code top bar steps its overflow tier by what actually overflows', async () => {
     const {codeEditorMethod} = await import('./helpers/code-document-editor.mjs');
     const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
         import.meta.url), 'utf8');
@@ -493,25 +493,40 @@ test('the Code top bar picks its overflow tier from its measured width', async (
         observe (node) { this.nodes.push(node); }
         disconnect () { this.disconnected = true; }
     }
-    const Host = new Function('ResizeObserver', `return class { ${codeEditorMethod(source, 'observeCodeBar = node => {')} }`)(
-        FakeResizeObserver);
+    const Host = new Function('ResizeObserver', `return class {
+        ${codeEditorMethod(source, 'observeCodeBar = node => {')}
+        ${codeEditorMethod(source, 'fitCodeBar () {')} }`)(FakeResizeObserver);
+    // The scrolling part of the bar needs 900 px at tier 0, 780 at tier 1, 640 at tier 2;
+    // the bar is 40 px wider than its scroller (the fixed trailing actions sit outside it).
+    const needs = [900, 780, 640];
+    let width = 1400;
     const host = Object.assign(new Host(), {state: {codeBarTier: 0}, renders: 0,
         setState (patch) { this.renders++; Object.assign(this.state, patch); }});
-    const bar = {};
+    const row = {get scrollWidth () { return Math.max(needs[host.state.codeBarTier], width - 40); },
+        get clientWidth () { return width - 40; }};
+    const bar = {getBoundingClientRect: () => ({width}), querySelector: () => row};
     host.observeCodeBar(bar);
+    // React calls an inline ref with null and then the same node on every render.
+    host.observeCodeBar(null);
     host.observeCodeBar(bar);
+    await Promise.resolve();
     assert.equal(observers.length, 1, 'the same root is observed once across re-renders');
-    const resize = width => observers[0].callback([{contentRect: {width}}]);
-    // Wide: everything fits. Below 1000 px the editor commands and the Examples
-    // label move out; below 860 px Save follows them into the ⋯ menu.
-    for (const [width, tier] of [[1440, 0], [1000, 0], [999, 1], [860, 1], [859, 2], [400, 2], [1200, 0]]) {
-        resize(width);
-        assert.equal(host.state.codeBarTier, tier, `${width}px`);
+    assert.equal(observers[0].disconnected, undefined, 'a re-render does not drop the observer');
+    // Each render re-measures (componentDidUpdate does it in the next frame).
+    const settle = next => {
+        width = next;
+        for (let i = 0; i < 4; i++) observers[0].callback([]);
+    };
+    for (const [next, tier] of [[1400, 0], [940, 0], [938, 1], [820, 1], [818, 2], [400, 2], [820, 1], [940, 0]]) {
+        settle(next);
+        assert.equal(host.state.codeBarTier, tier, `${next}px`);
     }
     const renders = host.renders;
-    resize(1300);
-    resize(0);
-    assert.equal(host.renders, renders, 'an unchanged tier or a hidden (0 px) bar does not re-render');
+    settle(1300);
+    width = 0;
+    observers[0].callback([]);
+    assert.equal(host.renders, renders, 'a bar that fits, or a hidden (0 px) bar, does not re-render');
     host.observeCodeBar(null);
+    await Promise.resolve();
     assert.equal(observers[0].disconnected, true, 'unmounting the bar stops observing it');
 });
