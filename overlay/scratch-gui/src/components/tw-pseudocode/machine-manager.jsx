@@ -13,6 +13,8 @@
 import React from 'react';
 import {readLocalXtFloppy} from '../../lib/bw-machines/local-floppy.js';
 import {readLocalSpectrum} from '../../lib/bw-machines/local-spectrum.js';
+import {PDP11_DEVICE, PDP11_LABEL, PDP11_LICENSE, downloadPdp11Disk, readPdp11Disk} from '../../lib/bw-lang/ack-pdp11.js';
+import {createPdp11Terminal} from '../../lib/bw-machines/pdp11-terminal.js';
 import {createM68kTerminal, M68K_ROM_MAX_BYTES, M68K_SERIAL_LABEL, M68K_SERIAL_MACHINE, m68kSerialDemo}
     from '../../lib/bw-machines/m68k-terminal.js';
 import {makeT} from '../../lib/bw-i18n.js';
@@ -228,10 +230,23 @@ const DOSBOX_PROFILE_HEADER = /^[^\S\r\n]*\[(?:dosbox|cpu|autoexec)\][^\S\r\n]*(
 
 const modeBadge = m => (m === 'wired' ? '🔌 wired' : m === 'auto' ? '◐ auto' : '⚙ functional');
 
+const pdp11T = makeT({
+    en: {
+        title: 'UNIX V7 command console', local: 'Open RL02 disk…', license: 'Read the Ancient UNIX license',
+        accept: 'Accept and run', credit: 'This product includes software developed or owned by Caldera International, Inc.',
+        info: 'Run commands in Controller. Save image keeps files written inside UNIX V7.'
+    },
+    de: {
+        title: 'UNIX-V7-Konsole', local: 'RL02-Abbild öffnen…', license: 'Ancient UNIX-Lizenz lesen',
+        accept: 'Akzeptieren und starten', credit: 'Dieses Produkt enthält Software, die von Caldera International, Inc. entwickelt wurde oder dem Unternehmen gehört.',
+        info: 'Führe Befehle im Controller aus. Mit Abbild speichern bleiben in UNIX V7 geschriebene Dateien erhalten.'
+    }
+});
+
 const machineLabels = {i8086: '8086', i80286: '80286', i80386: '80386',
     eater6502: '6502', kim1: 'KIM-1 (6502)', z80: 'Z80',
     cp1: 'Kosmos CP1 (8049)', microtronic: 'Busch Microtronic (TMS1600)', cardiac: 'CARDIAC', chip8: 'CHIP-8',
-    riscv32: 'RISC-V (RV32IMA)', rp2040js: 'Raspberry Pi Pico (RP2040)', [M68K_SERIAL_MACHINE]: M68K_SERIAL_LABEL};
+    [PDP11_DEVICE]: 'PDP-11', riscv32: 'RISC-V (RV32IMA)', rp2040js: 'Raspberry Pi Pico (RP2040)', [M68K_SERIAL_MACHINE]: M68K_SERIAL_LABEL};
 const machineOrder = Object.keys(machineLabels);
 const machineRank = kind => {
     const rank = machineOrder.indexOf(kind);
@@ -268,7 +283,7 @@ function MachineEntry({title, info, infoPrefix, actions, children, rowAttributes
     );
 }
 
-export default function MachineManager({store, onRun, onClose, locale, preferredMachine, wiredPresets, onOpenExample, onRunKim1Tty, onOpenKim1Code, onOpenKim1BasicCode, onOpenKim1PascalCode, onRunAceKim, onRunChip8, onRunM68k}) {
+export default function MachineManager({store, onRun, onClose, locale, preferredMachine, wiredPresets, onOpenExample, onRunKim1Tty, onOpenKim1Code, onOpenKim1BasicCode, onOpenKim1PascalCode, onRunAceKim, onRunChip8, onRunM68k, onRunPdp11}) {
     // WHERE THE SCREEN IS, not where the page is. `inset: 0` covers the LAYOUT
     // viewport, which this app floors at 1024px wide — so on a 430pt phone the
     // modal centred at x=512 and its buttons sat off the side of the screen.
@@ -299,6 +314,8 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     const showLocal386 = matchesType('i80386');
     const matchesLocalMedia = key => matchesTitle(t('local386'), 'i80386') || matchesTitle(t(key));
     const mediaAllowed = remoteMachineImagesAllowed();
+    const [showPdp11License, setShowPdp11License] = React.useState(false);
+    const pdp11 = key => pdp11T(locale, key);
     const [nativeGuestDownloads, setNativeGuestDownloads] = React.useState(false);
     React.useEffect(() => {
         if (!mediaAllowed) return;
@@ -549,7 +566,8 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     // an unhandled rejection behind a closed modal.
     const allLessons = React.useMemo(() => lessonMachines(locale), [locale]);
     const lessons = allLessons.filter(lesson => matchesType(lesson.config.machine) && matchesTitle(lesson.config.title, lesson.config.machine));
-    const machineKinds = [...new Set([preferredMachine, 'i8086', 'i80386', ...(onRunM68k ? [M68K_SERIAL_MACHINE] : []), ...CIRCUIT_LIBRARY_MACHINES,
+    const machineKinds = [...new Set([preferredMachine, 'i8086', 'i80386', ...(onRunM68k ? [M68K_SERIAL_MACHINE] : []),
+        ...(onRunPdp11 ? [PDP11_DEVICE] : []), ...CIRCUIT_LIBRARY_MACHINES,
         ...allLessons.map(lesson => lesson.config.machine), ...availableMedia.map(item => item.machine),
         ...machines.map(machine => machine.machine)].filter(Boolean))].sort(sortMachines);
     const circuitTitle = example => example.title?.[/^de/i.test(locale) ? 'de' : 'en'] || example.title?.en || example.id;
@@ -651,6 +669,14 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
             return false;
         }
         onRunM68k(session);
+        return true;
+    });
+
+    const runPdp11 = file => launchWithMedia(PDP11_DEVICE, async signal => {
+        if (!file && (!mediaAllowed || !showPdp11License)) return false;
+        const disk = file ? await readPdp11Disk(file, signal, {allowSaved: true}) : await downloadPdp11Disk(signal);
+        signal.throwIfAborted();
+        onRunPdp11(createPdp11Terminal(disk, {locale}));
         return true;
     });
 
@@ -788,13 +814,14 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     const availableGraphics = graphics8086Presets.filter(([title]) =>
         matchesTitle(title, 'i8086') || matchesTitle(graphicsTitle) || matchesTitle('Graphics test'));
     const graphicsPreset = availableGraphics.find(([, name]) => name === graphics8086) || availableGraphics[0];
-    const hasEntries = group => group.m68k || group.bios || group.local || group.localXt || group.graphics ||
+    const hasEntries = group => group.m68k || group.pdp11 || group.bios || group.local || group.localXt || group.graphics ||
         group.virtual.length || group.presets.length || group.lessons.length || group.saved.length ||
         group.media.length || group.examples.length || group.cpm65 || group.xkim;
     const groups = machineKinds.filter(matchesType).map(kind => ({
         kind,
         m68k: kind === M68K_SERIAL_MACHINE && onRunM68k &&
             (matchesTitle(m68kDemoTitle, kind) || matchesTitle(m68kImportTitle)),
+        pdp11: kind === PDP11_DEVICE && onRunPdp11 && (matchesTitle(pdp11('title'), kind) || matchesTitle(PDP11_LABEL, kind)),
         bios: kind === 'i80386' && matchesTitle('386 AT BIOS', kind),
         localXt: kind === 'i8086' && matchesTitle(t('localXt'), kind),
         graphics: kind === 'i8086' ? graphicsPreset : null,
@@ -817,7 +844,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                 (canOpenExample && group.lessons.some(lesson => lesson.wiredExample)) ||
                 group.saved.some(usesWiredCircuit) ||
                 group.media.some(item => isCircuitMedia(item) || (canOpenExample && item.wiredExample));
-            const hasFunctionalPath = group.bios || group.local || group.localXt || group.graphics || group.virtual.length ||
+            const hasFunctionalPath = group.pdp11 || group.bios || group.local || group.localXt || group.graphics || group.virtual.length ||
                 group.lessons.length || group.cpm65 || group.xkim || group.examples.some(example => !isCircuitExample(example)) ||
                 group.saved.some(config => !usesWiredCircuit(config)) || group.media.some(item => !isCircuitMedia(item));
             const bothPaths = Boolean(hasCircuitPath && hasFunctionalPath);
@@ -828,6 +855,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
             const matchesPath = isCircuit => item => isCircuit(item) === circuit;
             return {
                 ...group, bothPaths, path,
+                pdp11: !circuit && group.pdp11,
                 bios: !circuit && group.bios, localXt: !circuit && group.localXt, graphics: !circuit && group.graphics,
                 virtual: circuit ? [] : group.virtual,
                 lessons: circuit ? group.lessons.filter(lesson => canOpenExample && lesson.wiredExample) : group.lessons,
@@ -974,6 +1002,36 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                 }} />
                                         </label>
                                     </>} />}
+                                    {group.pdp11 && <MachineEntry title={pdp11('title')} infoPrefix={infoPrefix}
+                                        info={<>{pdp11('info')} {pdp11('credit')}</>} actions={<>
+                                            {mediaAllowed && <button type="button" style={primary} data-testid="bw-mm-pdp11-run"
+                                                disabled={launching !== null || lessonBusy !== null}
+                                                aria-expanded={showPdp11License}
+                                                onClick={() => setShowPdp11License(visible => !visible)}>{t('run')}</button>}
+                                            <label style={btn}>
+                                                {pdp11('local')}
+                                                <input type="file" accept=".dsk,.img,application/octet-stream"
+                                                    data-testid="bw-mm-pdp11-disk" aria-label={pdp11('local')}
+                                                    disabled={launching !== null || lessonBusy !== null}
+                                                    onChange={event => {
+                                                        const [file] = event.target.files;
+                                                        event.target.value = '';
+                                                        if (file) runPdp11(file);
+                                                    }} />
+                                            </label>
+                                        </>}>
+                                        {mediaAllowed && showPdp11License && <div style={{margin: '6px 0'}}>
+                                            <details>
+                                                <summary>{pdp11('license')}</summary>
+                                                <pre style={{whiteSpace: 'pre-wrap', maxHeight: '30vh', overflow: 'auto'}}>
+                                                    {PDP11_LICENSE}
+                                                </pre>
+                                            </details>
+                                            <button type="button" style={primary} data-testid="bw-mm-pdp11-accept"
+                                                disabled={launching !== null || lessonBusy !== null}
+                                                onClick={() => runPdp11()}>{pdp11('accept')}</button>
+                                        </div>}
+                                    </MachineEntry>}
                                     {group.bios && <MachineEntry title="386 AT BIOS" infoPrefix={infoPrefix}
                                         info="Start the virtual 386 with the bundled BIOS and no boot disk."
                                         actions={<button type="button" style={primary} data-testid="bw-mm-at-bios-run"

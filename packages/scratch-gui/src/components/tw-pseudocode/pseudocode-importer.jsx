@@ -8986,8 +8986,9 @@ ${pseudo}`;
             this.codeDevice() === PDP11_DEVICE;
         try {
             if ((!file && !hosted) || !current()) return;
-            if (hosted) this.setState({pdp11DiskDownloading: true});
-            const disk = hosted ? await downloadPdp11Disk(request.controller.signal) : await readPdp11Disk(file);
+            this.setState({pdp11DiskDownloading: hosted});
+            const {signal} = request.controller;
+            const disk = hosted ? await downloadPdp11Disk(signal) : await readPdp11Disk(file, signal);
             if (!current()) return;
             this._pdp11Disk = disk;
             this.setState({pdp11DiskLoaded: true, status: ''});
@@ -8996,7 +8997,7 @@ ${pseudo}`;
         } finally {
             if (this._pdp11DiskRequest === request) {
                 this._pdp11DiskRequest = null;
-                if (hosted && !this._unmounted) this.setState({pdp11DiskDownloading: false});
+                if (!this._unmounted) this.setState({pdp11DiskDownloading: false});
             }
         }
     }

@@ -2108,3 +2108,65 @@ test('DOS media regression: restricted Machines requires each local Sudoku input
         assert.equal(run().disabled, false);
     });
 });
+
+test('PDP-11 Machines only fetches the hosted kit after accepting the license', async t => {
+    const {PDP11_DEVICE, PDP11_IMAGE_BYTES, PDP11_IMAGE_SHA256, PDP11_KIT_SHA256, PDP11_KIT_URL}
+        = await import('../overlay/scratch-gui/src/lib/bw-lang/ack-pdp11.js');
+    const {default: JSZip} = await import('jszip');
+    const kit = await new JSZip().file('unix_v7_rl.dsk', new Uint8Array(PDP11_IMAGE_BYTES))
+        .generateAsync({type: 'uint8array', compression: 'DEFLATE'});
+    t.mock.method(crypto.subtle, 'digest', async (_algorithm, buffer) =>
+        Uint8Array.from(Buffer.from(buffer.byteLength === kit.byteLength ? PDP11_KIT_SHA256 : PDP11_IMAGE_SHA256, 'hex')).buffer);
+    const fetch = t.mock.method(globalThis, 'fetch', async url => {
+        assert.equal(url, PDP11_KIT_URL);
+        return new Response(kit);
+    });
+    let launched;
+    await withManager({preferredMachine: PDP11_DEVICE, onRunPdp11: session => {launched = session;}}, async (root, props) => {
+        act(() => root.findByProps({type: 'search'}).props.onChange({target: {value: 'PDP-11'}}));
+        assert.ok(root.findByProps({'data-machine-kind': PDP11_DEVICE}));
+        assert.equal(root.findAllByProps({'data-testid': 'bw-mm-pdp11-accept'}).length, 0);
+        act(() => props('bw-mm-pdp11-run').onClick());
+        assert.equal(fetch.mock.callCount(), 0);
+        await act(async () => props('bw-mm-pdp11-accept').onClick());
+        assert.equal(fetch.mock.callCount(), 1);
+        assert.equal(launched.title, 'PDP-11 UNIX V7');
+        assert.equal(launched.focusOnOpen, true);
+        launched.dispose();
+    });
+});
+
+test('restricted Machines keeps the PDP-11 disk picker and lets users retry a bad disk', async t => {
+    const key = 'BW_REMOTE_MACHINE_IMAGES_POLICY';
+    const previous = process.env[key];
+    process.env[key] = 'deny';
+    t.after(() => {
+        if (previous === undefined) delete process.env[key];
+        else process.env[key] = previous;
+    });
+    const {PDP11_DEVICE, PDP11_IMAGE_BYTES} = await import('../overlay/scratch-gui/src/lib/bw-lang/ack-pdp11.js');
+    t.mock.method(crypto.subtle, 'digest', async () => Uint8Array.from(Buffer.from(
+        'e4eae2d0ac57c98d7181e253418ff18a082dafbdc9d240232f095b222fbb1d75', 'hex')).buffer);
+    t.mock.method(globalThis, 'fetch', () => assert.fail('Local disk picker fetched a hosted kit'));
+    const sessions = [];
+    await withManager({preferredMachine: PDP11_DEVICE, onRunPdp11: session => sessions.push(session)}, async (root, props) => {
+        assert.equal(root.findAllByProps({'data-testid': 'bw-mm-pdp11-run'}).length, 0);
+        const choose = size => props('bw-mm-pdp11-disk').onChange({
+            target: {files: [new File([new Uint8Array(size)], 'unix-v7-rl02.dsk')]}
+        });
+        await act(async () => {
+            choose(16);
+            await new Promise(resolve => setImmediate(resolve));
+        });
+        assert.match(props('bw-mm-status').children, /10 MiB UNIX V7 RL02/);
+        assert.equal(sessions.length, 0);
+        await act(async () => {
+            choose(PDP11_IMAGE_BYTES);
+            for (let attempt = 0; !sessions.length && attempt < 30; attempt++) {
+                await new Promise(resolve => setImmediate(resolve));
+            }
+        });
+        assert.equal(sessions.length, 1);
+        sessions[0].dispose();
+    });
+});

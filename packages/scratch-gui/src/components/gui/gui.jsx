@@ -1216,6 +1216,10 @@ const GUIComponent = props => {
                     startStandaloneTerminal(session);
                     focusMachineController();
                 }}
+                onRunPdp11={session => {
+                    startStandaloneTerminal(session);
+                    focusMachineController();
+                }}
                 onRunKim1Tty={session => {
                     startStandaloneTerminal(session);
                     focusMachineController();
