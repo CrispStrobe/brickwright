@@ -201,3 +201,21 @@ locally built ROM to exercise the KIM monitor and Corsham disk through the
 Controller terminal code. The check lists and reads the mounted image, saves
 Intel HEX inside the guest, verifies both exports, and loads the saved program
 from the updated image in a fresh guest.
+
+## CP/M-65 local media
+
+SPI SD, Corsham DSK and K-1013 accept the matching Media Lab Pascal-M ZIP
+offline. Local compact repacks are checked against the pinned tape and disk
+contents. Saved raw disks must match the selected drive's geometry and boot
+track. Cancellation during file read, checksum verification or ZIP expansion
+stops the load before the guest starts.
+
+Run the guest check with the pinned Media Lab Pascal ZIP for the chosen drive.
+
+```sh
+node scripts/verify-kim1-pascal-source.mjs /path/to/corsham-pascal.zip --drive sdshield
+```
+
+The check compares hosted, local and repacked archives, runs the Machines
+sample, compiles edited Code, checks failures and reopens the exported disk
+in a fresh guest.

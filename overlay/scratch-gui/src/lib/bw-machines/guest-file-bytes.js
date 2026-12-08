@@ -20,6 +20,6 @@ export async function readGuestFileBytes (file, size, label, signal) {
     } catch {
         throw new Error(`The ${label} file did not return an ArrayBuffer.`);
     }
-    if (length !== size) throw new Error(`The ${label} file size changed while reading it.`);
+    if (length !== size) throw new RangeError(`The ${label} file size changed while reading it.`);
     return new Uint8Array(buffer).slice();
 }
