@@ -38,6 +38,7 @@ function replay(resetDuringForward = false) {
         adapter.onSerial(byte => {
             output += String.fromCharCode(byte);
             if (byte !== 10) return;
+            // gate-shapes-allow: the last serial line, not a path segment.
             const line = output.trimEnd().split(/\r?\n/).at(-1);
             const now = epoch + adapter.timeNs();
             if (line === 'PRESS') {

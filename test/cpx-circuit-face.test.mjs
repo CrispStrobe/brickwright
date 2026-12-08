@@ -184,7 +184,7 @@ test('the mounted designer receives the bridge, lifetime wiring and exact packag
     assert.match(source, /cpxState=\{this\.state\.cpxState\}/);
     assert.match(source, /onCpxInput=\{this\.state\.handleCpxInput\}/);
     assert.match(scopeAfter(source, 'componentDidMount ()'), /this\.subscribeCpxRuntime\(this\.props\.vm\?\.runtime\)/);
-    assert.match(scopeAfter(source, 'componentDidUpdate (prevProps, prevState)'), /this\.subscribeCpxRuntime/);
+    assert.match(scopeAfter(source, 'componentDidUpdate (prevProps, prevState, scrollSnapshot)'), /this\.subscribeCpxRuntime/);
     assert.match(scopeAfter(source, 'componentWillUnmount ()'), /removeListener\('CPX_STATE', this\.handleCpxState\)/);
     assert.match(scopeAfter(source, 'componentWillUnmount ()'), /this\._cpxInputs\?\.release\(\)/);
     assert.equal(readFileSync(new URL(`../packages/${path}`, import.meta.url), 'utf8'), source);

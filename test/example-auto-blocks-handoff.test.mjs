@@ -68,3 +68,60 @@ test('superseded and closed handoffs release their loading callers', () => {
     host.componentWillUnmount();
     assert.deepEqual(completed, [['old', false], ['new', false]]);
 });
+
+test('aborting a cold example completes it once and prevents replay', () => {
+    const {host, events, send} = fixture();
+    const abort = new AbortController();
+    const completed = [];
+    send({code: 'cancelled source', signal: abort.signal, onComplete: result => completed.push(result)});
+    abort.abort();
+    assert.equal(host.pendingPseudocodeDetail, null);
+    events.addEventListener('bw-load-pseudocode', () => assert.fail('aborted source was replayed'));
+    host.handleImporterReady();
+    host.componentWillUnmount();
+    assert.equal(completed.length, 1);
+    assert.equal(completed[0].cancelled, true);
+});
+
+for (const invalidate of ['the owner stopped', 'the VM changed']) {
+    test(`a queued example is discarded when ${invalidate}`, () => {
+        const {host, events, send} = fixture();
+        let current = true;
+        let result;
+        send({code: 'old source', isCurrent: () => current, onComplete: value => { result = value; }});
+        if (invalidate === 'the VM changed') {
+            const previous = host.props;
+            host.props = {...previous, vm: {runtime: {}}};
+            host.componentDidUpdate(previous);
+        } else current = false;
+        events.addEventListener('bw-load-pseudocode', () => assert.fail('old source was replayed'));
+        host.handleImporterReady();
+        assert.equal(result?.cancelled, true);
+        host.componentWillUnmount();
+    });
+}
+
+test('an editor load failure settles its caller and does not replay the failed request after retry', () => {
+    const {host, events, send} = fixture();
+    const completed = [];
+    send({code: 'pending', onComplete: result => completed.push(result)});
+    const error = new Error('Code failed to load');
+    const logError = console.error;
+    try {
+        console.error = () => {};
+        host.componentDidCatch(error, {});
+    } finally { console.error = logError; }
+    host.handleRetry();
+    events.addEventListener('bw-load-pseudocode', () => assert.fail('failed request was replayed'));
+    host.handleImporterReady();
+    host.componentWillUnmount();
+    assert.deepEqual(completed, [{ok: false, message: error.message}]);
+});
+
+test('a ready host leaves completion of an expired request to the mounted editor', () => {
+    const {host, send} = fixture();
+    host.handleImporterReady();
+    send({code: 'expired', isCurrent: () => false, onComplete: () => assert.fail('lazy host also acknowledged the request')});
+    assert.equal(host.pendingPseudocodeDetail, null);
+    host.componentWillUnmount();
+});

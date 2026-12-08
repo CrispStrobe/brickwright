@@ -5,6 +5,7 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { balancedAfter, scopeAfter } from './helpers/js-scope.mjs';
+import { isSpectrumAssemblyTarget } from '../overlay/scratch-gui/src/lib/bw-asm/spectrum-assembly.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const overlay = resolve(here, '../overlay/scratch-gui/src');
@@ -130,12 +131,15 @@ function referenceFixture (src) {
         })
     };
     const bindings = {
-        React, SUPPORTED: supported, SYNTAX: syntax, Popup: 'Popup', Icon: 'Icon',
+        React, SUPPORTED: supported, SYNTAX: syntax, Popup: 'Popup', Icon: 'Icon', CodeIdeTargets: 'CodeIdeTargets',
         pickLocale: locale => locale, toolStyles: () => ({button: {}}),
         representationNotice: () => '', TWO_WAY: new Set(), PDP11_DEVICE: 'PDP11-V7', isAckSourceLanguage: () => false,
         // CrispBASIC's EM and console profile notes in the help panel (f3a1b1198,
         // 2632eb02f): no device is selected here, so no compiled BASIC route exists.
-        crispBasicEmTargets: [], crispBasicEmAvailable: () => false, crispBasicConsoleRoute: () => null
+        crispBasicEmTargets: [], crispBasicEmAvailable: () => false, crispBasicConsoleRoute: () => null,
+        // The machine notes reached for a selected device or a Spectrum BASIC target (none here).
+        isSpectrumAssemblyTarget, crispBasicSpectrumProfile: () => null, ackRouteAvailable: () => false,
+        matrixSummary: () => '', matrixExplain: () => ''
     };
     const ReferenceView = new Function(...Object.keys(bindings),
         code + '; return ReferenceView;')(...Object.values(bindings));
@@ -148,6 +152,8 @@ function referenceFixture (src) {
         const view = new ReferenceView();
         view.state = {lang, asmMode: 'source', codeNotices: [], showInfo: true, emptyTabOffer: null};
         view.props = {locale: 'en', isVisible: true};
+        // The help panel's target summary (CodeIdeTargets) is its own component; any value renders here.
+        view.codeIdeSummary = () => null;
         view.L = {infoAria: 'Code help', reference: 'Reference', h: {}};
         view.currentDevice = () => null;
         view.codeDevice = () => null;

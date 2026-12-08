@@ -1,12 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync, mkdirSync, writeFileSync, rmSync} from 'node:fs';
+import {mkdtempSync, mkdirSync, realpathSync, writeFileSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {createPackageSourceResolver} from './helpers/package-source.mjs';
 
 function fixture (t) {
-    const root = mkdtempSync(path.join(tmpdir(), 'bw-package-authority-'));
+    // Real path: macOS's tmpdir is a /var symlink to /private/var, and resolution returns real paths.
+    const root = realpathSync(mkdtempSync(path.join(tmpdir(), 'bw-package-authority-')));
     t.after(() => rmSync(root, {recursive: true, force: true}));
     const add = (registry, value) => {
         const dir = path.join(root, registry, 'node_modules/bw-board');

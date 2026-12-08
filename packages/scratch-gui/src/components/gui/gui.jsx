@@ -381,7 +381,7 @@ const GUIComponent = props => {
     React.useEffect(() => {
         const onOpen = event => {
             const {example, source} = event.detail || {};
-            if (example && props.vm?.runtime) props.vm.runtime.bwRobotLabCodeExample = {example, source};
+            if (example && !event.defaultPrevented && props.vm?.runtime) props.vm.runtime.bwRobotLabCodeExample = {example, source};
             setRobotLabWanted(true);
             if (props.onActivateTab) props.onActivateTab(robotLabIndex);
         };

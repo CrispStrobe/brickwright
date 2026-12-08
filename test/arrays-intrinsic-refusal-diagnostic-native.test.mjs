@@ -65,7 +65,13 @@ test('explicit intrinsic refusal records Function toString identity without call
   Object.defineProperty(globalThis,'JSON',globalDescriptor);Object.setPrototypeOf(json,prototype);
   for(const key of Reflect.ownKeys(json))assert.equal(Reflect.deleteProperty(json,key),true);
   for(const key of keys)Object.defineProperty(json,key,descriptors[key]);
-  assert.deepEqual(Reflect.ownKeys(json),keys);assert.deepEqual(Object.getOwnPropertyDescriptors(json),descriptors);
+  assert.deepEqual(Reflect.ownKeys(json),keys);{
+   // Field by field and by reference: Node 26's deepStrictEqual rejects even two
+   // fresh descriptor maps of the untouched native JSON object.
+   const restored=Object.getOwnPropertyDescriptors(json);
+   for(const key of keys)for(const field of ['value','get','set','writable','enumerable','configurable'])
+    assert.equal(restored[key][field],descriptors[key][field],String(key)+'.'+field);
+  }
   assert.equal(Object.getPrototypeOf(json),prototype);assert.deepEqual(Object.getOwnPropertyDescriptor(globalThis,'JSON'),globalDescriptor);
   assert.deepEqual(Object.getOwnPropertyDescriptor(Function.prototype,'toString'),descriptor);
  };

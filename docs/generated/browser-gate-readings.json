@@ -8360,6 +8360,12 @@
    "p95": null,
    "max": null,
    "readings": []
+  },
+  "Browser gate \u2014 Controller example routing and Arcade output": {
+   "n": 0,
+   "p95": null,
+   "max": null,
+   "readings": []
   }
  }
 }

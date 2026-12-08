@@ -5,7 +5,7 @@ import {test} from 'node:test';
 import {ACK_EM_MAX_IMAGE_BYTES, ACK_EM_MODELS, executeAckEm, readAckEmImagePlatform}
     from '../overlay/scratch-gui/static/ack-em22/runtime.mjs';
 import createLegacyEmModule from '../overlay/scratch-gui/static/ack-em22/stage-em-int.mjs';
-import {ackDiskImage, ackRouteFor, compileAck} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
+import {ackArtifactFormat, ackDiskImage, ackRouteFor, compileAck} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
 import {readLocalCodeProgram} from '../overlay/scratch-gui/src/lib/bw-machines/local-code-program.js';
 import {runMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/run-machine.js';
 import {createI8086DosBench} from '../overlay/scratch-gui/src/lib/bw-debug/i8086-dos-bench.js';
@@ -37,7 +37,7 @@ const editor = bindings => {
         }
     };
     const Editor = codeDocumentEditorClass(importer, methods, {
-        ACK_EM_MAX_IMAGE_BYTES, readAckEmImagePlatform, readLocalCodeProgram, window, ...bindings
+        ACK_EM_MAX_IMAGE_BYTES, readAckEmImagePlatform, readLocalCodeProgram, window, ackArtifactFormat, ...bindings
     });
     const pane = new Editor();
     const code = 'DEVICE Z80\nWHEN flag clicked:\n  say "keep this"\n';

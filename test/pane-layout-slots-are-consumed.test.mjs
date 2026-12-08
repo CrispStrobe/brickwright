@@ -36,10 +36,14 @@ test('the code preset differs from blocks in the slot gui.jsx actually reads', (
 });
 
 test('the default gui.jsx falls back to is a content id a preset really uses', () => {
-    const fallback = /paneLayout\?\.middle\?\.upper \|\| '([^']+)'/.exec(gui);
-    assert.ok(fallback, 'the middle content read must carry an explicit fallback');
+    // Since #2513 the read is `=== 'code'`: Code first, anything else (and no layout)
+    // Blocks first. Both outcomes must be content ids a preset really declares.
+    assert.match(gui, /const codeFirst = props\.paneLayout\?\.middle\?\.upper === 'code';/,
+        'the middle content read decides Code-first explicitly');
     const declared = new Set(Object.values(PRESETS).map(p => p.middle.upper));
-    assert.ok(declared.has(fallback[1]),
-        `gui.jsx falls back to '${fallback[1]}', which no preset declares — a default ` +
-        `nothing can produce is a branch that never runs (presets use: ${[...declared].join(', ')})`);
+    for (const content of ['code', 'blocks-canvas']) {
+        assert.ok(declared.has(content),
+            `gui.jsx branches on '${content}', which no preset declares — a branch that never runs ` +
+            `(presets use: ${[...declared].join(', ')})`);
+    }
 });

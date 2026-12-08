@@ -573,23 +573,30 @@ class SimLabPane extends React.Component {
     }
 
     openRequestedCodeExample = event => {
-        if (!this.lib || !this.api || this.disposed) return;
+        if (!this.lib || !this.api || this.disposed || event?.defaultPrevented) return;
         const {vm} = this.props;
         const runtime = vm?.runtime;
-        const request = runtime?.bwRobotLabCodeExample || event?.detail;
-        if (!request?.example) return;
+        const example = event ? event.detail : runtime?.bwRobotLabCodeExample;
+        if (!example?.example) return;
+        // If the GUI listener runs later, it can skip queuing this request for a cold pane.
+        event?.preventDefault?.();
         if (runtime) delete runtime.bwRobotLabCodeExample;
-        const ownsEditor = () => !this.disposed && this.props.vm === vm;
-        this.openGalleryExample(request.example, !request.source).then(async opened => {
-            if (!opened || !ownsEditor() || !request.source) return;
+        const previous = this.shippedRequest;
+        const request = new AbortController();
+        const ownsEditor = () => !this.disposed && !request.signal.aborted && this.props.vm === vm;
+        const ownsRequest = () => ownsEditor() && this.shippedRequest === request;
+        this.openGalleryExample(example.example, !example.source, request).then(async opened => {
+            if (!opened || !ownsRequest() || !example.source) return;
             const hub = this.rcxHub();
             if (!hub) return;
-            const {session, shippedRequest} = this;
-            const current = () => ownsEditor() && this.session === session &&
-                this.shippedRequest === shippedRequest && this.rcxHub() === hub;
-            if (await this.loadRcxExample(request.source, current) && current() && hub.status === 'idle') this.runRcx();
+            const {session} = this;
+            const current = () => ownsRequest() && this.session === session && this.rcxHub() === hub;
+            if (await this.loadRcxExample(example.source, current) && current() && hub.status === 'idle') this.runRcx();
         }).catch(error => {
-            if (ownsEditor()) this.setState({message: error?.message || this.text.exampleFailedUnknown});
+            // A missing model can be rejected without taking over the existing scene.
+            if (ownsRequest() || (ownsEditor() && this.shippedRequest === previous)) {
+                this.setState({message: error?.message || this.text.exampleFailedUnknown});
+            }
         });
     };
 
@@ -903,6 +910,7 @@ class SimLabPane extends React.Component {
     componentDidUpdate (prevProps, prevState) {
         if (prevProps.vm !== this.props.vm) {
             this.releaseRadioConnection();
+            this.shippedRequest?.abort();
             this.programRequest?.abort();
             this.programRequest = null;
             this.toolbarStarting = null;
@@ -1441,7 +1449,8 @@ class SimLabPane extends React.Component {
         if (entry.blocked) { this.setState({message: entry.intro[this.locale] || entry.intro.en}); return; }
         const file = entry.file;
         const {signal} = request;
-        const current = () => !this.disposed && !signal.aborted && this.shippedRequest === request;
+        const ownsScene = () => !this.disposed && !signal.aborted && this.shippedRequest === request;
+        const current = () => ownsScene() && this.props?.vm === vm;
         let text;
         try {
             const response = await fetch(`${this.lib.MODELS_BASE}${file}`, {signal});
@@ -1465,30 +1474,32 @@ class SimLabPane extends React.Component {
                 ...(challengeRequest && {challengeRequest}),
                 ...(modelMat === undefined ? {} : {mat: modelMat}), ...(openInSimulate ? {openInSimulate} : {})});
         if (admitted === false) return false;
-        if (this.disposed || this.shippedRequest !== request || this.state.status === 'failed') return;
+        if (!ownsScene() || this.state.status === 'failed') return;
+        if (this.props?.vm !== vm) {
+            if (includeProgram && entry.example) this.setState({programLoading: false});
+            return false;
+        }
         if (includeProgram && entry.example) {
-            if (this.props?.vm !== vm) {
-                this.setState({programLoading: false});
-                return false;
-            }
             if (!(await this.loadExample())) return false;
         }
-        if (this.disposed || this.shippedRequest !== request) return;
+        if (!current()) return;
         if (updateTitle) this.props.onSetProjectTitle?.(entry.title[this.locale] || entry.title.en);
         // A model that comes with an example offers it while the Code tab has no SPIKE program.
-        if (!this.disposed && this.shippedRequest === request) this.setState({...(this.state.lessonKey ? {lessonKey: key} : {}),
+        if (current()) this.setState({...(this.state.lessonKey ? {lessonKey: key} : {}),
             ...(!includeProgram ? {info: this.shippedModel()?.example && !this.spikeLoaded() ? this.withIntro(this.text.exampleOffer) : ''} : {})});
     }
 
     /** The gallery uses the same model/program loaders as the dropdown and example button. */
-    async openGalleryExample (key, includeProgram) {
+    async openGalleryExample (key, includeProgram, request = new AbortController()) {
+        if (this.disposed || request.signal.aborted) return false;
+        const vm = this.props?.vm;
         const entry = this.lib.MODELS.find(m => modelKey(m) === key);
         if (!entry) throw new Error(this.text.failed);
         if (entry.blocked) throw new Error(entry.intro[this.locale] || entry.intro.en);
         this.shippedRequest?.abort();
         this.programRequest?.abort();
-        const request = this.shippedRequest = new AbortController();
-        const current = () => !this.disposed && this.shippedRequest === request;
+        this.shippedRequest = request;
+        const current = () => !this.disposed && !request.signal.aborted && this.shippedRequest === request && this.props?.vm === vm;
         try {
             if (this.state.status === 'running') this.pause();
             await new Promise(resolve => this.setState({message: ''}, resolve));
@@ -1612,12 +1623,26 @@ class SimLabPane extends React.Component {
                 return false;
             }
         } else {
+            let cancel;
             try {
-                await new Promise((resolve, reject) => window.dispatchEvent(new CustomEvent('bw-load-pseudocode', {
-                    detail: {code, source: `sim-lab:${entry.file}`, onComplete: result => result.ok ? resolve() : reject(new Error(result.message))}
-                })));
+                const applied = await new Promise((resolve, reject) => {
+                    cancel = () => resolve(false);
+                    signal.addEventListener('abort', cancel, {once: true});
+                    window.dispatchEvent(new CustomEvent('bw-load-pseudocode', {
+                        detail: {code, source: `sim-lab:${entry.file}`, signal, isCurrent: current, onComplete: result => {
+                            if (result.ok || result.cancelled) resolve(result.ok);
+                            else reject(new Error(result.message));
+                        }}
+                    }));
+                });
+                if (!applied) {
+                    if (current()) this.setState({programLoading: false});
+                    return false;
+                }
             } catch (error) {
                 return fail(error);
+            } finally {
+                signal.removeEventListener('abort', cancel);
             }
         }
         if (!current()) return false;

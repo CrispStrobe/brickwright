@@ -4,7 +4,11 @@ import {readFileSync} from 'node:fs';
 import path from 'node:path';
 import {INTEGRATED} from './helpers/bw-integrated.mjs';
 import {patchArcadeExceptions} from '../scripts/lib/arcade-exception-hooks.mjs';
-const engine=()=>readFileSync(path.join(INTEGRATED,'node_modules/scratch-vm/src/engine/execute.js'),'utf8');
+import {createRequire} from 'node:module';
+const {stripExecuteActivations}=createRequire(import.meta.url)('../scripts/lib/engine-activation-hooks.cjs');
+// apply-vm-overlay installs these hooks, then the engine activations on top (which add their
+// own consume-first guard to the rejection handler): validate the file as this layer left it.
+const engine=()=>stripExecuteActivations(readFileSync(path.join(INTEGRATED,'node_modules/scratch-vm/src/engine/execute.js'),'utf8'));
 
 test('exception installer validates executable settlement hooks and is idempotent',()=>{
     const source=engine(),patched=patchArcadeExceptions(source);

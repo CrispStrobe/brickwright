@@ -22,11 +22,13 @@ import {readFileSync, existsSync} from 'node:fs';
 import {REPO, INTEGRATED} from './helpers/bw-integrated.mjs';
 
 const GUI = path.join(REPO, 'overlay', 'scratch-gui');
-const {MODELS, MODELS_BASE, PROGRAMS_BASE} = await import(path.join(GUI, 'src/lib/bw-sim/sim-session.js'));
+const {MODELS, MODELS_BASE} = await import(path.join(GUI, 'src/lib/bw-sim/sim-session.js'));
 const {WALL} = await import(path.join(GUI, 'src/lib/bw-sim/world/mats.js'));
 const entry = MODELS.find(m => m.file === 'nxt-bumper-bot.ldr');
 const modelText = readFileSync(path.join(GUI, MODELS_BASE, entry.file), 'utf8');
-const blocks = JSON.parse(readFileSync(path.join(GUI, PROGRAMS_BASE, entry.example), 'utf8'));
+// The shipped example is now a .bw source (#2475); its original block program is kept as a fixture.
+assert.equal(entry.example, 'nxt-bumper-bot.bw');
+const blocks = JSON.parse(readFileSync(path.join(REPO, 'test/fixtures/nxt-bumper-bot.blocks.json'), 'utf8'));
 const missing = path.join(INTEGRATED, 'node_modules', 'scratch-vm', 'src', 'index.js');
 
 if (!existsSync(missing)) {

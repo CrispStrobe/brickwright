@@ -288,11 +288,14 @@ test('update step ignores retired progress and terminal delivery while retaining
     calls[2].progress(1); calls[2].done.resolve('disposed'); await third; assert.equal(states.length, before);
 });
 
+// [key, descriptor] pairs rather than a descriptor map: Node 26's deepStrictEqual
+// rejects any equal pair of objects whose Symbol.toStringTag key holds an object.
+const descriptorEntries = value => Reflect.ownKeys(value).map(key => [key, Object.getOwnPropertyDescriptor(value, key)]);
 test('genuine production ES package APIs parse HEX and retain selected builtin prototype surfaces', async () => {
     const roots = [Function.prototype, Object.prototype, Array.prototype, Number.prototype,
         String.prototype, Boolean.prototype, Promise.prototype];
     const before = roots.map(value => ({parent: Object.getPrototypeOf(value), keys: Reflect.ownKeys(value),
-        descriptors: Object.getOwnPropertyDescriptors(value)}));
+        descriptors: descriptorEntries(value)}));
     // The distinct main/UMD embeds global core-js and its failed control is
     // preserved. Use the genuine unchanged production ES entries in this host
     // process, with only their exact extensionless relative edges admitted.
@@ -312,5 +315,5 @@ test('genuine production ES package APIs parse HEX and retain selected builtin p
     await implementation({...fixture, isUniversalHex: hex.isUniversalHex, separateUniversalHex: hex.separateUniversalHex})({serialNumber: '99040005'});
     assert.deepEqual(fixture.events.find(row => row[0] === 'flash')[2], new TextEncoder().encode(universal));
     assert.deepEqual(roots.map(value => ({parent: Object.getPrototypeOf(value), keys: Reflect.ownKeys(value),
-        descriptors: Object.getOwnPropertyDescriptors(value)})), before);
+        descriptors: descriptorEntries(value)})), before);
 });
