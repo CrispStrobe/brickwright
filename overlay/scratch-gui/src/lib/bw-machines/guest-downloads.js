@@ -69,43 +69,98 @@ export const guestWebMedia = {
         sha256: '1d7f04687bafe20d9313db56d15c9df870c055dc63548aa91488e13dd741d50e'}
 };
 
-export async function downloadGuestWebArtifact ({url, file, size, sha256}, signal) {
-    const {bytes} = await defaultImageFetcher({url: url || mediaBase + file, sha256}, {signal});
+function requirePin(spec, label) {
+    if (!Number.isSafeInteger(spec?.size) || spec.size < 1 ||
+        typeof spec.sha256 !== 'string' || !/^[a-f0-9]{64}$/i.test(spec.sha256)) {
+        throw new Error(`Missing or invalid media pin for ${label}.`);
+    }
+}
+
+export async function downloadGuestWebArtifact (spec, signal) {
     signal?.throwIfAborted();
-    if (bytes.length !== size) throw new Error(`Download size differs for ${file || url}.`);
+    const label = spec?.file || spec?.url || 'guest image';
+    requirePin(spec, label);
+    const {url, file, size, sha256} = spec;
+    const downloadUrl = typeof url === 'string' && url.trim() ||
+        (typeof file === 'string' && file.trim() ? mediaBase + file.trim() : null);
+    if (!downloadUrl) throw new Error('Guest image has no download URL.');
+    const {bytes} = await defaultImageFetcher({url: downloadUrl, sha256}, {signal});
+    signal?.throwIfAborted();
+    if (bytes.length !== size) throw new Error(`Download size differs for ${label}.`);
     return new Blob([bytes]);
+}
+
+async function invokeDownload(invoke, artifactId, signal) {
+    if (!signal) return invoke('download_machine_media', {artifactId});
+    let abort;
+    try {
+        return await new Promise((resolve, reject) => {
+            abort = () => reject(signal.reason);
+            signal.addEventListener('abort', abort, {once: true});
+            Promise.resolve().then(() => {
+                signal.throwIfAborted();
+                return invoke('download_machine_media', {artifactId});
+            }).then(resolve, reject);
+        });
+    } finally {
+        signal.removeEventListener('abort', abort);
+    }
 }
 
 export async function downloadGuestNativeArtifact (artifactId, {invoke, artifacts, signal}) {
     signal?.throwIfAborted();
     if (!artifacts || !Object.hasOwn(artifacts, artifactId)) throw new Error(`Unknown machine media: ${artifactId}`);
-    const {size, sha256} = artifacts[artifactId];
-    const bytes = new Uint8Array(await invoke('download_machine_media', {artifactId}));
+    const spec = artifacts[artifactId];
+    requirePin(spec, artifactId);
+    const {size, sha256} = spec;
+    if (typeof invoke !== 'function') throw new Error('Native guest media downloads are unavailable.');
+    const payload = await invokeDownload(invoke, artifactId, signal);
     signal?.throwIfAborted();
-    if (bytes.length !== size || await sha256Hex(bytes) !== sha256) {
-        throw new Error(`Download checksum differs for ${artifactId}.`);
+    const view = payload instanceof ArrayBuffer ? new Uint8Array(payload) : payload;
+    if (Array.isArray(view) && view.length === size) {
+        for (const value of view) {
+            if (!Number.isInteger(value) || value < 0 || value > 255) {
+                throw new Error(`Native download returned invalid bytes for ${artifactId}.`);
+            }
+        }
+    } else if (!(view instanceof Uint8Array)) {
+        throw new Error(`Native download returned invalid bytes for ${artifactId}.`);
     }
+    if (view.length !== size) throw new Error(`Download checksum differs for ${artifactId} (size differs).`);
+    // Own the same bytes from verification through publication.
+    const bytes = new Uint8Array(view);
+    const hash = await sha256Hex(bytes);
     signal?.throwIfAborted();
+    if (hash !== sha256.toLowerCase()) throw new Error(`Download checksum differs for ${artifactId}.`);
     return new Blob([bytes]);
 }
 
-export const canDownloadGuest = id => Object.hasOwn(guestDownloads, id);
-export const canDownloadGuestOnWeb = id => canDownloadGuest(id) &&
-    guestDownloads[id].every(artifact => Object.hasOwn(guestWebMedia, artifact));
+const webArtifact = id => {
+    const key = id === 'freedos1200' ? 'freedos14' : id;
+    return Object.hasOwn(guestWebMedia, key) ? guestWebMedia[key] : undefined;
+};
 
-export async function resolveGuestDownloads (id, localFiles, {invoke, signal, artifacts, web = false} = {}) {
-    if (web ? !canDownloadGuestOnWeb(id) : !canDownloadGuest(id) || !invoke) return localFiles;
+export const canDownloadGuest = id => Object.hasOwn(guestDownloads, id);
+
+export const canDownloadGuestInput = (id, index, web) => {
+    const artifact = canDownloadGuest(id) && guestDownloads[id][index];
+    return Boolean(artifact && (!web || webArtifact(artifact)));
+};
+
+export const canDownloadGuestOnWeb = (id, localFiles = []) => canDownloadGuest(id) &&
+    guestDownloads[id].every((artifact, index) => localFiles[index] || webArtifact(artifact));
+
+export async function resolveGuestDownloads (id, localFiles = [], {invoke, signal, artifacts, web = false} = {}) {
+    signal?.throwIfAborted();
+    if (web ? !canDownloadGuestOnWeb(id, localFiles) : !canDownloadGuest(id) || typeof invoke !== 'function') return localFiles;
     const files = [...localFiles];
-    // Sequential downloads bound the amount of binary data in transit and
-    // let closing Machines prevent further requests and guest activation.
+    // Keep at most one guest download in transit.
     for (const [index, artifactId] of guestDownloads[id].entries()) {
         signal?.throwIfAborted();
         if (files[index]) continue;
-        if (web) {
-            files[index] = await downloadGuestWebArtifact(guestWebMedia[artifactId], signal);
-            continue;
-        }
-        files[index] = await downloadGuestNativeArtifact(artifactId, {invoke, artifacts, signal});
+        files[index] = web ? await downloadGuestWebArtifact(webArtifact(artifactId), signal)
+            : await downloadGuestNativeArtifact(artifactId, {invoke, artifacts, signal});
     }
+    signal?.throwIfAborted();
     return files;
 }
