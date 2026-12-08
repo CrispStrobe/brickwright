@@ -114,11 +114,20 @@ const comment = '\\' + ' Long source line from Code. '.repeat(8) + '\n';
 const text = comment.repeat(20) + 'start:\n    lda #89\n    ldy #2\n    jsr start - 3\n    rts';
 for (const id of selected) {
     const media = await loadMedia(id);
-    await withTerminal(createKim1CpmAsmTerminal(media, text, 'en'), async ({until}) => {
+    const asmImage = await withTerminal(createKim1CpmAsmTerminal(media, text, 'en'), async ({session, until}) => {
         await until(/BWDEMO[\r\n]+YA>\s*$/);
+        return hosted ? exportDisk(session, id) : null;
     });
     console.log(`PASS ${id} assembler: edited Code source assembled in CP/M-65 and printed Y.`);
     if (hosted) {
+        const saved = await loadMedia(id, asmImage);
+        const edited = text.replace('#89', '#90');
+        await withTerminal(createKim1CpmAsmTerminal(saved, edited, 'en'), async ({until, command}) => {
+            await until(/BWDEMO1[\r\n]+ZA>\s*$/);
+            await command('DIR BWDEMO.ASM', /BWDEMO +ASM[\s\S]*A>\s*$/);
+            await command('BWDEMO', /BWDEMO[\r\n]+YA>\s*$/);
+        });
+        console.log(`PASS ${id} saved ASM: the edit printed Z, and the original source and executable remained usable.`);
         await verifyPersistence(id);
         console.log(`PASS ${id} disk: the shell recovered its renamed file from the exported disk.`);
     }
