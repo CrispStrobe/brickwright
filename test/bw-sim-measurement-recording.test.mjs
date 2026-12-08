@@ -6,6 +6,7 @@ import {readFileSync} from 'node:fs';
 import {compareMeasurementRuns, createMeasurementRecorder, measurementRunsToCsv, measurementRunsToReport, RECORDING_INTERVAL_MS,
     RECORDING_DURATION_MS, RECORDING_LIMIT, RECORDING_SAMPLE_LIMIT} from '../overlay/scratch-gui/src/lib/bw-sim/measurements/recording.js';
 import {CSV_BYTE_LIMIT} from '../overlay/scratch-gui/src/lib/bw-sim/measurements/experiments.js';
+import * as history from '../overlay/scratch-gui/src/lib/bw-sim/measurements/history.js';
 import {sha256Text} from '../overlay/scratch-gui/src/lib/bw-sim/measurements/binding-digest.js';
 
 const definition = overrides => ({id: 'hinge', kind: 'jointAngle', label: 'Input hinge', joint: 'j1', binding: 'sha256:binding-1', visible: true, ...overrides});
@@ -163,7 +164,7 @@ const loadRecorder = () => {
         presets: [requireGui.resolve('@babel/preset-react')], plugins: [requireGui.resolve('@babel/plugin-transform-modules-commonjs')]}).code;
     const module = {exports: {}};
     new Function('require', 'module', 'exports', code)(name => name.endsWith('/measurements/recording.js') ?
-        {compareMeasurementRuns, createMeasurementRecorder, measurementRunsToCsv, measurementRunsToReport, RECORDING_LIMIT} : name.endsWith('/measurements/experiments.js') ? {CSV_BYTE_LIMIT} : requireGui(name), module, module.exports);
+        {compareMeasurementRuns, createMeasurementRecorder, measurementRunsToCsv, measurementRunsToReport, RECORDING_LIMIT} : name.endsWith('/measurements/experiments.js') ? {CSV_BYTE_LIMIT} : name.endsWith('/measurements/history.js') ? history : requireGui(name), module, module.exports);
     return module.exports.default;
 };
 const Recorder = loadRecorder();
@@ -330,4 +331,33 @@ test('future recording windows keep arming, completion and missed-window behavio
         assert.equal(ended.runs.length, observe ? 1 : 0);
         if (observe) assert.deepEqual(ended.runs[0].samples.map(s => [s.elapsedMs, s.timeMs, s.readings[0].value]), [[0, 120000, 5]]);
     }
+});
+
+test('selected quantities missing from a row buffer become exportable gaps with their real units', () => {
+    const recorder = createMeasurementRecorder(), session = {};
+    start(recorder, {session});
+    sample(recorder, session, 0, 1, {}, {rows: []});
+    recorder.stop();
+    const [run] = recorder.snapshot().runs;
+    assert.deepEqual(run.samples[0].readings[0], {id: 'hinge', kind: 'jointAngle', label: 'Input hinge',
+        unit: '°', source: '', available: false, value: null, reason: 'unavailable'});
+    const packet = recorder.exportExperiments({modelSha256: sha256Text(modelKey)});
+    assert.equal(packet.runs[0].samples[0][2][0][0], null);
+});
+
+test('an overflowed comparison delta stays unavailable while both observations survive', () => {
+    const recorder = createMeasurementRecorder();
+    for (const value of [-Number.MAX_VALUE, Number.MAX_VALUE]) {
+        const session = {};
+        start(recorder, {session});
+        sample(recorder, session, 0, value);
+        recorder.stop();
+    }
+    const runs = recorder.snapshot().runs;
+    assert.deepEqual(compareMeasurementRuns(runs)[0].pairs[0], {elapsedMs: 0,
+        a: -Number.MAX_VALUE, b: Number.MAX_VALUE, available: false, delta: null, reason: 'delta-out-of-range'});
+    const report = JSON.parse(measurementRunsToReport(runs)).comparison[0];
+    assert.equal(report.sharedSampleTimes, 1);
+    assert.equal(report.availableSharedSampleTimes, 0);
+    assert.equal(report.maximumDelta, null);
 });

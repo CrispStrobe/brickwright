@@ -2,8 +2,8 @@
 // Copyright (c) 2026 Brickwright contributors
 import React from 'react';
 import PropTypes from 'prop-types';
-import {measurementPlotGeometry} from '../../lib/bw-sim/measurements/history.js';
-const number = value => Number(value.toPrecision(4)).toString();
+import {formatMeasurementNumber, measurementPlotGeometry} from '../../lib/bw-sim/measurements/history.js';
+const number = value => formatMeasurementNumber(value, 4);
 
 const SimLabMeasurementPlot = ({points, name, unit, locale}) => {
     const g = measurementPlotGeometry(points), de = locale === 'de';

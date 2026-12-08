@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Copyright (c) 2026 Brickwright contributors
 import {sha256Text} from './binding-digest.js';
+import {MEASUREMENT_KINDS} from './schema.js';
 
 import {experimentsFromRuns, experimentsToRuns, measurementRunsFromCsv, recordingModelIdentity,
     recordingWindow, RECORDING_LIMIT, RECORDING_SAMPLE_LIMIT, RECORDING_INTERVAL_MS, RECORDING_DURATION_MS, RECORDING_TRACE_LIMIT} from './experiments.js';
@@ -147,7 +148,7 @@ const readingsFor = (defs, rows) => defs.map(definition => {
     const row = rows.find(r => r.id === definition.id);
     const value = sampleValue(row);
     return {id: definition.id, label: definition.label, kind: definition.kind,
-        unit: text(row?.unit), source: text(row?.source), available: value !== null,
+        unit: text(row?.unit) || MEASUREMENT_KINDS[definition.kind]?.unit || '', source: text(row?.source), available: value !== null,
         value, reason: reason(row)};
 });
 
@@ -161,9 +162,13 @@ export const compareMeasurementRuns = runs => {
         const pairs = commonTimes.map(time => {
             const get = (index) => byTime[index].get(time)?.readings.find(row => row.id === definition.id);
             const a = get(0), b = get(1);
-            return {elapsedMs: time, a: a?.available ? a.value : null, b: b?.available ? b.value : null,
-                delta: a?.available && b?.available ? b.value - a.value : null,
-                available: Boolean(a?.available && b?.available), reason: !a?.available ? a?.reason || 'unavailable' : !b?.available ? b?.reason || 'unavailable' : ''};
+            const first = a?.available ? a.value : null;
+            const second = b?.available ? b.value : null;
+            const delta = first !== null && second !== null ? second - first : null;
+            const available = Number.isFinite(delta);
+            return {elapsedMs: time, a: first, b: second, delta: available ? delta : null, available,
+                reason: first === null ? a?.reason || 'unavailable' : second === null ? b?.reason || 'unavailable' :
+                    available ? '' : 'delta-out-of-range'};
         });
         const values = runIndex => runs[runIndex].samples.flatMap(sample => {
             const row = sample.readings.find(r => r.id === definition.id);

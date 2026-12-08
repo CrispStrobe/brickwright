@@ -78,3 +78,32 @@ test('extreme finite values cannot overflow plot coordinates', () => {
         assert.ok(Number.isFinite(g.low)&&Number.isFinite(g.high));
     }
 });
+
+test('the first valid timestamp can admit rows previously offered without a timestamp', () => {
+    const {history, session, definitions} = fixture();
+    const rows = [{id: 'a', available: true, value: 4}];
+    const request = {session, definitions, rows, selected: ['a']};
+    assert.deepEqual(history.update({...request, time: undefined}).get('a'), []);
+    assert.deepEqual(history.update({...request, time: 100}).get('a'), [{time: 100, value: 4}]);
+    assert.deepEqual(history.update({...request, time: 200}).get('a'), [{time: 100, value: 4}]);
+});
+
+test('missing row buffers do not invent plot samples or throw', () => {
+    const {history, session, definitions, add} = fixture();
+    add(0, 2);
+    assert.deepEqual(history.update({session, definitions, selected: ['a'], rows: null, time: 100}).get('a'), [{time: 0, value: 2}]);
+});
+
+test('invalid endpoint timestamps cannot break the plot’s coordinates', () => {
+    const points = [{time: NaN, value: null}, {time: 100, value: 3}, {time: 200, value: null}, {time: Infinity, value: null}];
+    const geometry = measurementPlotGeometry(points);
+    assert.equal(geometry.start, 100);
+    assert.equal(geometry.end, 200);
+    assert.ok(geometry.segments.flat(2).every(Number.isFinite));
+});
+
+test('short paused traces use the actual labeled time span across the plot', () => {
+    const g = measurementPlotGeometry([{time: 100, value: 2}, {time: 150, value: 3}]);
+    assert.equal(g.end - g.start, 50);
+    assert.deepEqual(g.segments[0].map(point => point[0]), [32, 278]);
+});

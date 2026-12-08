@@ -285,3 +285,7 @@ test('plot hints validate against current definitions when supplied and can stru
     assert.throws(()=>recorder.restore(historical,{...context,definitions:[definition]}),/unknown current measurement/);
     assert.deepEqual(recorder.snapshot(),before,'invalid selection cannot replace retained runs');
 });
+
+test('spreadsheet UTF-8 byte order marks leave imported experiment data unchanged', () => {
+    assert.deepEqual(measurementRunsFromCsv(`\uFEFF${csv()}`, context), measurementRunsFromCsv(csv(), context));
+});
