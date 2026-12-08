@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {createHash} from 'node:crypto';
+import JSZip from 'jszip';
 import artifacts from '../overlay/scratch-gui/src/lib/bw-machines/guest-downloads.json' with {type: 'json'};
-import {canDownloadGuest, canDownloadGuestOnWeb, guestWebMedia, resolveGuestDownloads} from '../overlay/scratch-gui/src/lib/bw-machines/guest-downloads.js';
+import {canDownloadGuest, canDownloadGuestInput, canDownloadGuestOnWeb, downloadGuestNativeArtifact,
+    downloadGuestWebArtifact, guestWebMedia, resolveGuestDownloads} from '../overlay/scratch-gui/src/lib/bw-machines/guest-downloads.js';
 
-import {downloadFreedosFloppy, freedosGuestFormat} from '../overlay/scratch-gui/src/lib/bw-machines/freedos-guest.js';
+import {createFreedosGuest, downloadFreedosFloppy, freedosGuestFormat, readFreedosGuestPackage} from '../overlay/scratch-gui/src/lib/bw-machines/freedos-guest.js';
 
 const fixtures = [
     ['sqlite-dos', 'sqlite', 'cwsdpmi'],
@@ -92,7 +95,8 @@ test('AMB Reader and TinyASM download the exact XT disk and publisher ZIP on des
     }
 });
 
-test('offline MicroWeb and Zmiy use the correct floppy and pinned archives on desktop', async () => {
+test('offline MicroWeb and Zmiy use the correct floppy and pinned archives on desktop', async t => {
+    const fetch = t.mock.method(globalThis, 'fetch', async () => new Response(null, {status: 404}));
     const {microWebDownload} = await import('../overlay/scratch-gui/src/lib/bw-machines/microweb-dos.js');
     assert.equal(artifacts.microweb.url, microWebDownload);
     assert.match(new URL(artifacts.zmiy.url).pathname, /repositories\/1\.4\/games\/zmiy\.zip$/);
@@ -104,8 +108,9 @@ test('offline MicroWeb and Zmiy use the correct floppy and pinned archives on de
         assert.equal(canDownloadGuest(profile), true);
         assert.equal(canDownloadGuestOnWeb(profile), false);
         const browserFiles = [null, local, ...extras];
-        assert.deepEqual(await resolveGuestDownloads(profile, browserFiles, {web: true, invoke: assert.fail}),
-            browserFiles);
+        await assert.rejects(resolveGuestDownloads(profile, browserFiles, {web: true, invoke: assert.fail}), /HTTP 404/);
+        const webDisk = boot === 'freedos1200' ? guestWebMedia.freedos14 : guestWebMedia.freedos720;
+        assert.equal(fetch.mock.calls.at(-1).arguments[0], webDisk.url);
         for (const [expected, overrides] of [[boot, browserFiles], [program, [local, null, ...extras]]]) {
             await assert.rejects(resolveGuestDownloads(profile, overrides, {artifacts, invoke (command, args) {
                 assert.equal(command, 'download_machine_media');
@@ -118,7 +123,8 @@ test('offline MicroWeb and Zmiy use the correct floppy and pinned archives on de
     }
 });
 
-test('Sudoku86 downloads the pinned FreeDOS repack and honors all three local inputs', async () => {
+test('Sudoku86 downloads the pinned FreeDOS repack and honors all three local inputs', async t => {
+    const fetch = t.mock.method(globalThis, 'fetch', async () => new Response(null, {status: 404}));
     const profile = 'sudoku86';
     assert.equal(canDownloadGuest(profile), true);
     assert.equal(canDownloadGuestOnWeb(profile), false);
@@ -126,8 +132,8 @@ test('Sudoku86 downloads the pinned FreeDOS repack and honors all three local in
     const [boot, game, mouse] = ['boot', 'game', 'mouse'].map(name => new Blob([name]));
     const allLocal = [boot, game, mouse];
     assert.deepEqual(await resolveGuestDownloads(profile, allLocal, {artifacts, invoke: assert.fail}), allLocal);
-    assert.deepEqual(await resolveGuestDownloads(profile, [null, game, mouse], {web: true, invoke: assert.fail}),
-        [null, game, mouse]);
+    await assert.rejects(resolveGuestDownloads(profile, [null, game, mouse], {web: true, invoke: assert.fail}), /HTTP 404/);
+    assert.deepEqual(fetch.mock.calls.map(call => call.arguments[0]), [guestWebMedia.freedos14.url]);
     for (const [expected, overrides] of [
         ['freedos1200', [null, game, mouse]], ['sudoku86', [boot, null, mouse]], ['cutemouse', [boot, game]]
     ]) {
@@ -262,4 +268,177 @@ test('DeSmet C resolves only the two pinned original ELKS publisher images on de
     }
     assert.deepEqual(await resolveGuestDownloads('elks-desmet-c', [chosen, chosen], {invoke: assert.fail}),
         [chosen, chosen]);
+});
+
+const mediaHash = bytes => createHash('sha256').update(bytes).digest('hex');
+const digestPin = bytes => ({size: bytes.length, sha256: mediaHash(bytes)});
+
+test('DOS media regression: supplying a local-only ZIP enables the rest of the web plan', async t => {
+    const local = new Blob(['uHex ZIP']);
+    const controller = new AbortController();
+    const [profile, files] = ['uhex-dos', [null, local, 'extra']];
+    const bytes = Uint8Array.of(42);
+    t.mock.property(guestWebMedia, 'freedos14', {
+        ...guestWebMedia.freedos14, ...digestPin(bytes)
+    });
+    const fetch = t.mock.method(globalThis, 'fetch', async (url, options) => {
+        assert.equal(url, guestWebMedia.freedos14.url);
+        assert.equal(options.signal, controller.signal);
+        return new Response(bytes);
+    });
+    assert.equal(canDownloadGuestOnWeb(profile), false);
+    assert.equal(canDownloadGuestOnWeb(profile, files), true);
+    assert.equal(canDownloadGuestInput(profile, 0, true), true);
+    assert.equal(canDownloadGuestInput(profile, 1, true), false);
+    assert.equal(canDownloadGuestInput(profile, 1, false), true);
+    assert.equal(canDownloadGuestInput(profile, 2, false), false);
+    const output = await resolveGuestDownloads(profile, files, {web: true, signal: controller.signal, invoke: assert.fail});
+    assert.deepEqual(new Uint8Array(await output[0].arrayBuffer()), bytes);
+    assert.equal(output[1], local);
+    assert.equal(output[2], 'extra');
+    assert.equal(files[0], null);
+    assert.equal(fetch.mock.callCount(), 1);
+});
+
+test('DOS media regression: even a local-only plan honors cancellation before resolving', async () => {
+    const reason = new Error('dialog closed');
+    await assert.rejects(resolveGuestDownloads('manual-only', [new Blob()], {signal: AbortSignal.abort(reason)}),
+        error => error === reason);
+});
+
+test('DOS media regression: missing selection defaults to an empty input list', async () => {
+    assert.deepEqual(await resolveGuestDownloads('manual-only'), []);
+    const reached = new Error('reached the first native request');
+    await assert.rejects(resolveGuestDownloads('uhex-dos-xt', undefined, {artifacts, invoke (command, args) {
+        assert.equal(command, 'download_machine_media');
+        assert.equal(args.artifactId, 'freedos720');
+        throw reached;
+    }}), error => error === reached);
+});
+
+test('DOS media regression: browser and desktop reject incomplete pins before starting I/O', async t => {
+    t.mock.method(globalThis, 'fetch', assert.fail);
+    await assert.rejects(downloadGuestWebArtifact({url: '/boot.img', size: 2}), /invalid media pin/i);
+    await assert.rejects(downloadGuestWebArtifact({size: 2, sha256: 'a'.repeat(64)}), /has no download URL/);
+    await assert.rejects(downloadGuestNativeArtifact('boot', {artifacts: {boot: {size: 0, sha256: '0'.repeat(64)}},
+        invoke: assert.fail}), /invalid media pin/i);
+});
+
+test('DOS media regression: native result must contain bytes without coercion or integer wrapping', async () => {
+    const boot = digestPin(Uint8Array.of(0));
+    for (const payload of [[256], ['0'], new Array(1), new Int16Array(1), {length: 1, 0: 0}]) {
+        await assert.rejects(downloadGuestNativeArtifact('boot', {artifacts: {boot}, invoke: () => payload}),
+            /invalid bytes for boot/);
+    }
+});
+
+test('DOS media regression: desktop drops a pending response when its dialog closes', async () => {
+    const controller = new AbortController();
+    const reason = new Error('launch retired');
+    const transport = Promise.withResolvers();
+    const started = Promise.withResolvers();
+    const downloading = downloadGuestNativeArtifact('boot', {
+        artifacts: {boot: digestPin(Uint8Array.of(8))}, signal: controller.signal, invoke () {
+            started.resolve();
+            return transport.promise;
+        }
+    });
+    const outcome = downloading.then(() => null, error => error);
+    await started.promise;
+    controller.abort(reason);
+    try {
+        const first = await Promise.race([outcome, new Promise(resolve => setImmediate(resolve))]);
+        assert.equal(first, reason);
+    } finally { transport.reject(new Error('late native rejection')); }
+});
+
+test('DOS media regression: desktop returns the cancellation reason instead of a late transport error', async () => {
+    const controller = new AbortController();
+    const reason = new Error('new selection');
+    await assert.rejects(downloadGuestNativeArtifact('boot', {
+        artifacts: {boot: digestPin(Uint8Array.of(8))}, signal: controller.signal, invoke () {
+            controller.abort(reason);
+            throw new Error('closed port');
+        }
+    }), error => error === reason);
+});
+
+test('DOS media regression: desktop returns the exact detached bytes verified by its hash', async t => {
+    const native = Uint8Array.of(13, 37);
+    const boot = digestPin(native);
+    const digest = globalThis.crypto.subtle.digest.bind(globalThis.crypto.subtle);
+    t.mock.method(globalThis.crypto.subtle, 'digest', (algorithm, bytes) => {
+        native[0] = 99;
+        return digest(algorithm, bytes);
+    });
+    const result = await downloadGuestNativeArtifact('boot', {artifacts: {boot}, invoke: () => native.buffer});
+    assert.deepEqual(new Uint8Array(await result.arrayBuffer()), Uint8Array.of(13, 37));
+});
+
+test('DOS media regression: desktop recognizes a hexadecimal pin independent of case', async () => {
+    const bytes = Uint8Array.of(42);
+    const pin = {...digestPin(bytes), sha256: mediaHash(bytes).toUpperCase()};
+    const result = await downloadGuestNativeArtifact('boot', {artifacts: {boot: pin}, invoke: () => [42]});
+    assert.deepEqual(new Uint8Array(await result.arrayBuffer()), bytes);
+});
+
+test('DOS media regression: desktop uses the admitted pin throughout the download', async () => {
+    const bytes = Uint8Array.of(42);
+    const boot = digestPin(bytes);
+    const result = await downloadGuestNativeArtifact('boot', {artifacts: {boot}, invoke () {
+        boot.size = 10;
+        boot.sha256 = 'f'.repeat(64);
+        return bytes;
+    }});
+    assert.deepEqual(new Uint8Array(await result.arrayBuffer()), bytes);
+});
+
+test('DOS media regression: unsupported FreeDOS geometry names get a useful error', async () => {
+    await assert.rejects(downloadFreedosFloppy('__proto__'), /Unsupported FreeDOS floppy format/);
+    await assert.rejects(createFreedosGuest(null, {floppyFormat: 'bad-floppy', readFiles: assert.fail}),
+        /Unsupported FreeDOS floppy format: bad-floppy/);
+});
+
+test('DOS media regression: a local ZIP that changes size is rejected before hashing', async t => {
+    const bytes = Uint8Array.of(1, 2);
+    const digest = t.mock.method(globalThis.crypto.subtle, 'digest', assert.fail);
+    const file = {size: 2, arrayBuffer: async () => new ArrayBuffer(1)};
+    await assert.rejects(readFreedosGuestPackage(file, {name: 'Fixture', ...digestPin(bytes)}), /ZIP size changed/);
+    assert.equal(digest.mock.callCount(), 0);
+});
+
+test('DOS media regression: a changed floppy size is reported before checksum work', async t => {
+    t.mock.method(globalThis.crypto.subtle, 'digest', assert.fail);
+    const file = {size: 720 * 1024, arrayBuffer: async () => new ArrayBuffer(512)};
+    await assert.rejects(createFreedosGuest(file, {machine: 'i8086', readFiles: assert.fail}), /media size changed/);
+});
+
+test('DOS media regression: a late local ZIP read failure preserves cancellation', async () => {
+    const controller = new AbortController();
+    const reason = new Error('ZIP replaced');
+    const file = {size: 1, arrayBuffer: async () => {
+        controller.abort(reason);
+        throw new Error('old handle disappeared');
+    }};
+    await assert.rejects(readFreedosGuestPackage(file, {name: 'Fixture', ...digestPin(Uint8Array.of(0))}, controller.signal),
+        error => error === reason);
+});
+
+test('DOS media regression: cancellation during checksum takes priority over a release mismatch', async t => {
+    const controller = new AbortController();
+    const reason = new Error('dialog closed during hashing');
+    t.mock.method(globalThis.crypto.subtle, 'digest', () => {
+        controller.abort(reason);
+        return new ArrayBuffer(32);
+    });
+    const bytes = Uint8Array.of(1);
+    await assert.rejects(readFreedosGuestPackage(new Blob([bytes]), {name: 'Fixture', ...digestPin(bytes)}, controller.signal),
+        error => error === reason);
+});
+
+test('DOS media regression: distinct ZIP members cannot overwrite the same DOS destination', async () => {
+    const archive = await new JSZip().file('a/TEST.COM', 'first').file('b/test.com', 'other').generateAsync({type: 'uint8array'});
+    await assert.rejects(readFreedosGuestPackage(new Blob([archive]), {
+        name: 'Fixture', ...digestPin(archive), files: ['a/TEST.COM', 'b/test.com']
+    }), /would overwrite TEST\.COM/);
 });

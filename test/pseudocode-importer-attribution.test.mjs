@@ -50,7 +50,9 @@ test('a cold Blocks flag starts the native editor on demand and Stop cancels the
     const methods = [
         'clearPendingNativeFlag = () => ',
         'handleNativeFlagWhileLoading = event => ',
-        'handleImporterReady = () => '
+        'handleImporterReady = () => ',
+        // handleImporterReady hands queued Code work over through this method (0c1d8e03e).
+        'takePendingPseudocode () '
     ].map(signature => signature + scopeAfter(source, signature) + ';').join('\n');
     const replay = [];
     const Host = new Function('nativeBenchBlocksDevice', 'window', `return class {${methods}};`)(

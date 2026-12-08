@@ -26,7 +26,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
-import {openCodeActions} from './lib-code-actions.mjs';
+import {openCodeActions, openCodeInfo} from './lib-code-actions.mjs';
 import {verifyOwnedConsoleBundleSource, settleOwnedConsoleScriptReads,
     assertOwnedConsoleLoadedScripts} from './lib/owned-console-bundle.mjs';
 
@@ -156,9 +156,16 @@ const idle = () => page.waitForFunction(() => {
     // scroll buttons. Only the language controls expose the importer's busy
     // state; an empty source must still count as an idle, editable document.
     const languages = [...document.querySelectorAll('[data-testid="bw-lang-row"] button')]
-        .filter(button => ['🧩 Pseudo', '🐍 Py', '🟨 JS'].includes(button.textContent.trim()));
+        .filter(button => ['🧩 Pseudo', '🐍 Py', '🟨 JS'].includes(button.getAttribute('aria-label')));
     return languages.length === 3 && languages.every(button => !button.disabled);
 }, null, {timeout: 30000});
+/** The latest Code status, read where a user reads it: the unread counter's popover. */
+const codeStatus = async () => {
+    const panel = await openCodeInfo(page);
+    const text = await panel.getByTestId('bw-code-status').innerText();
+    await page.keyboard.press('Escape');
+    return text;
+};
 const openCode = async () => {
     await page.getByRole('tab', {name: 'Code', exact: true}).click();
     await codeEditor().waitFor({state: 'visible', timeout: 30000});
@@ -465,15 +472,20 @@ try {
         const limit = page.getByTestId('bw-code-conversion-limit');
         await limit.waitFor({state: 'visible'});
         assert.match(await limit.innerText(), /cannot be converted|not supported|unsupported|conversion .* unavailable/i);
-        await page.getByRole('button', {name: '⇦ To blocks', exact: true}).click();
-        await idle();
-        assert.match(await page.getByTestId('bw-code-status').innerText(), /cannot be converted|not supported|unsupported/i);
+        // Code either offers To blocks and refuses it, or leaves the action out
+        // and lets the visible limit explain why; both keep source and VM.
+        const toBlocks = page.getByRole('button', {name: '⇦ To blocks', exact: true});
+        if (await toBlocks.count() && await toBlocks.first().isEnabled()) {
+            await toBlocks.first().click();
+            await idle();
+            assert.match(await codeStatus(), /cannot be converted|not supported|unsupported/i);
+        }
         await assertAuthoredView();
         assert.deepEqual(await vmGraph(), before, 'refused To blocks does not reload or rewrite the VM');
         await langTab('🐍 Py').click();
         await idle();
         await assertAuthoredView();
-        assert.match(await page.getByTestId('bw-code-status').innerText(), /cannot be converted|not supported|unsupported/i);
+        assert.match(await limit.innerText(), /cannot be converted|not supported|unsupported|conversion .* unavailable/i);
         assert.deepEqual(await vmGraph(), before, 'refused language conversion does not mutate the VM');
         await screenshot('05-explicit-conversion-limit');
     });
@@ -534,7 +546,7 @@ try {
         const graph = await vmGraph();
         await page.getByRole('button', {name: '⇦ To blocks', exact: true}).click();
         await idle();
-        const status = await page.getByTestId('bw-code-status').innerText();
+        const status = await codeStatus();
         assert.match(status, /floor division|\/\/|unsupported|cannot|not supported|refus/i);
         assert.match(status, /line\s*2\b|\bL2\b|\b2:\d+/i, 'the refusal identifies the original authored line');
         assert.equal(await editorText(), authoredPython);

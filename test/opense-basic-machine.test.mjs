@@ -430,3 +430,36 @@ test('selecting a .Z80 file of SNA length reaches the correct decoder in the rea
         else globalThis.window = oldWindow;
     }
 });
+
+test('Spectrum intake: OpenSE BASIC rejects an absent ROM pin before requesting any URL', async t => {
+    const fetch = t.mock.method(globalThis, 'fetch', async () => new Response(rom));
+    const unpinned = {...item, localRom: {url: item.localRom.url}};
+    await assert.rejects(readOpenSeMedia(unpinned), /requires a checksum-pinned ROM/);
+    assert.equal(fetch.mock.callCount(), 0);
+});
+
+test('Spectrum intake: a verified local OpenSE ROM recognizes uppercase SHA-256 pins', async () => {
+    const sha256 = await sha256Hex(rom);
+    const candidate = {...item, localRom: {sha256: sha256.toUpperCase()}};
+    const {config, fetcher} = await readOpenSeMedia(candidate, [asFile(rom, 'local.rom')]);
+    assert.equal(config.slots.rom.sha256, sha256);
+    assert.deepEqual(fetcher(config.slots.rom).bytes, rom);
+});
+
+test('Spectrum intake: invalid OpenSE companions fail before downloading a ROM', async t => {
+    const candidate = {...item, localRom: {...item.localRom, sha256: await sha256Hex(rom)}};
+    const fetch = t.mock.method(globalThis, 'fetch', async () => new Response(rom));
+    await assert.rejects(readOpenSeMedia(candidate, [undefined, asFile([], 'empty.tap')]), /non-empty Spectrum tape/);
+    assert.equal(fetch.mock.callCount(), 0);
+});
+
+test('Spectrum intake: OpenSE checksum completion cannot overwrite a cancellation with a mismatch', async t => {
+    const controller = new AbortController();
+    const reason = new Error('user selected a different ROM');
+    t.mock.method(globalThis.crypto.subtle, 'digest', async () => {
+        controller.abort(reason);
+        return new ArrayBuffer(32);
+    });
+    await assert.rejects(readOpenSeMedia(item, [asFile(rom, 'valid-size.rom')], controller.signal),
+        error => error === reason);
+});
