@@ -47,7 +47,7 @@ const mount = (props = {}) => {
         locale: 'en', recent: [], thumbs: new Map(), requestThumb () {},
         text: {parts: 'Parts', helpParts: 'Help', paletteHelp: 'Choose parts', search: 'Search',
             catalogueOpen: 'Open catalogue', catalogueTitle: 'Catalogue', catalogueBack: 'Back',
-            catalogueLoading: 'Loading catalogue', catalogueUnavailable: 'Catalogue unavailable: {error}',
+            catalogueLoading: 'Loading catalogue', catalogueRetry: 'Retry catalogue', catalogueUnavailable: 'Catalogue unavailable: {error}',
             catalogueAbout: '{total} catalogue parts', catalogueAdded: 'Added {name}'},
         lib: {CATALOG: new Map(), CATALOGUE_PARTS: true, paletteFrom: () => [],
             searchCatalogue: () => ({results: [], total: 0})},
@@ -155,6 +155,8 @@ test('a catalogue row requests just one preview when observers fire in the same 
     let requests = 0;
     const view = mount({onCataloguePreview() { requests++; return gate.promise; }});
     try {
+        view.click('bw-sim-lab-catalogue-open');
+        await view.finish(0);
         act(() => {
             view.instance.preview('beam.dat');
             view.instance.preview('beam.dat');
@@ -195,4 +197,130 @@ test('a late catalogue list response does not write state after unmount', async 
     view.instance.setState = update => writes.push(update);
     await view.finish(0);
     assert.deepEqual(writes, []);
+});
+
+test('a synchronous catalogue error shows status and the retry button requests a fresh list', async () => {
+    let attempts = 0;
+    const view = mount({onOpenCatalogue() {
+        if (++attempts === 1) throw new Error('Connection unavailable');
+        return [];
+    }});
+    try {
+        await act(async () => view.click('bw-sim-lab-catalogue-open'));
+        assert.deepEqual(view.status(), ['Catalogue unavailable: Connection unavailable']);
+        await act(async () => view.click('bw-sim-lab-catalogue-retry'));
+        assert.equal(attempts, 2);
+        assert.deepEqual(view.status(), []);
+        assert.match(view.container.textContent, /0 catalogue parts/);
+    } finally { view.close(); }
+});
+
+test('a failed picture can be retried on reopening, while repeated visibility notifications do not spin', async () => {
+    let requests = 0;
+    const view = mount({onCataloguePreview: async () => ++requests === 1 ? null : 'repaired'});
+    try {
+        view.click('bw-sim-lab-catalogue-open');
+        await view.finish(0);
+        await act(async () => { await view.instance.preview('beam.dat'); });
+        await act(async () => { await view.instance.preview('beam.dat'); });
+        assert.equal(requests, 1);
+        assert.equal(view.instance.state.catThumbs.has('beam.dat'), false);
+        view.click('bw-sim-lab-catalogue-back');
+        view.click('bw-sim-lab-catalogue-open');
+        await act(async () => { await view.instance.preview('beam.dat'); });
+        assert.equal(view.instance.state.catThumbs.get('beam.dat'), 'repaired');
+        assert.equal(requests, 2);
+    } finally { view.close(); }
+});
+
+test('a delayed thumbnail from a closed catalogue visit cannot overwrite the reopened visit', async () => {
+    const reads = [deferred(), deferred()];
+    let requests = 0;
+    const view = mount({onCataloguePreview: () => reads[requests++].promise});
+    try {
+        view.click('bw-sim-lab-catalogue-open');
+        await view.finish(0);
+        let old, latest;
+        act(() => { old = view.instance.preview('beam.dat'); });
+        view.click('bw-sim-lab-catalogue-back');
+        view.click('bw-sim-lab-catalogue-open');
+        act(() => { latest = view.instance.preview('beam.dat'); });
+        await act(async () => { reads[1].resolve('new'); await latest; });
+        await act(async () => { reads[0].resolve('old'); await old; });
+        assert.equal(view.instance.state.catThumbs.get('beam.dat'), 'new');
+    } finally { view.close(); }
+});
+
+test('without an intersection observer palette refs wait for a viewport sweep', () => {
+    const previous = globalThis.IntersectionObserver;
+    globalThis.IntersectionObserver = undefined;
+    const requested = [];
+    try {
+        const palette = new Palette({thumbs: new Map(), requestThumb: part => requested.push(part)});
+        const tile = (part, top) => ({dataset: {part}, closest: () => null,
+            getBoundingClientRect: () => ({height: 20, top, bottom: top + 20})});
+        const visible = tile('beam.dat', 50), below = tile('panel.dat', 700);
+        palette.observe(visible);
+        palette.observe(below);
+        assert.deepEqual(requested, []);
+        palette.scroller.current = {querySelectorAll: () => [visible, below],
+            getBoundingClientRect: () => ({top: 0, bottom: 100})};
+        palette.sweep();
+        assert.deepEqual(requested, ['beam.dat']);
+    } finally { globalThis.IntersectionObserver = previous; }
+});
+
+test('changing the catalogue query retires detached-row observers and reobserves rows reused by React', () => {
+    const previous = globalThis.IntersectionObserver;
+    const observers = [];
+    globalThis.IntersectionObserver = class {
+        constructor(callback) {
+            this.callback = callback;
+            this.observed = [];
+            this.disconnected = false;
+            observers.push(this);
+        }
+        observe(row) { this.observed.push(row); }
+        unobserve() {}
+        disconnect() { this.disconnected = true; }
+    };
+    try {
+        const past = [], row = {dataset: {part: 'beam.dat'}};
+        const palette = new Palette({onCataloguePreview() {}});
+        palette.catalogueVisit = {};
+        palette.scroller.current = {querySelectorAll: () => [row]};
+        palette.setState = (patch, next) => { Object.assign(palette.state, patch); next(); };
+        palette.preview = part => past.push(part);
+        palette.observeRow(row);
+        palette.previewMisses.add('beam.dat');
+        palette.setCatalogueQuery('beam');
+        assert.equal(observers.length, 2);
+        assert.equal(observers[0].disconnected, true);
+        assert.deepEqual(observers[1].observed, [row]);
+        assert.equal(palette.previewMisses.has('beam.dat'), false);
+        observers[0].callback([{isIntersecting: true, target: row}]);
+        observers[1].callback([{isIntersecting: true, target: row}]);
+        assert.deepEqual(past, ['beam.dat']);
+    } finally { globalThis.IntersectionObserver = previous; }
+});
+
+test('late stock palette intersections are ignored after its observer is disconnected', () => {
+    const previous = globalThis.IntersectionObserver;
+    let notify, disconnected = false;
+    globalThis.IntersectionObserver = class {
+        constructor(callback) { notify = callback; }
+        disconnect() { disconnected = true; }
+        unobserve() {}
+    };
+    try {
+        const requested = [];
+        const palette = new Palette({thumbs: new Map(), requestThumb: part => requested.push(part)});
+        palette.componentDidMount();
+        const entry = {isIntersecting: true, target: {dataset: {part: 'beam.dat'}}};
+        notify([entry]);
+        palette.componentWillUnmount();
+        notify([entry]);
+        assert.equal(disconnected, true);
+        assert.deepEqual(requested, ['beam.dat']);
+    } finally { globalThis.IntersectionObserver = previous; }
 });
