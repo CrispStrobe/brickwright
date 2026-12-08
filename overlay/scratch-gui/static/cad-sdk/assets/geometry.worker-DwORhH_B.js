@@ -3803,7 +3803,17 @@ Optionen: --locale en|de. Die Ausgabe ist JSON auf stdout. measure, blends, evid
   "Add a body to measure.": "Füge einen Körper zum Messen hinzu.",
   "Selected bodies: {0}": "Ausgewählte Körper: {0}",
   "All bodies (select bodies to measure only those).": "Alle Körper (wähle Körper aus, um nur diese zu messen).",
-  "Measuring on the exact kernel…": "Messung auf dem exakten Kern…"
+  "Measuring on the exact kernel…": "Messung auf dem exakten Kern…",
+  // Direct entries for the version 51/52 features (mates, linked copies, datums, tolerance frames)
+  "Mates…": "Verknüpfungen…",
+  "Linked copy": "Verknüpfte Kopie",
+  "Place a linked instance of the selected body: editing the part changes every instance": "Eine verknüpfte Instanz des ausgewählten Körpers platzieren: Änderungen am Teil ändern jede Instanz",
+  "Add datum…": "Bezug hinzufügen…",
+  "Add tolerance frame…": "Toleranzrahmen hinzufügen…",
+  "Place a datum on a face or edge of the exact assembly sheet": "Einen Bezug an eine Fläche oder Kante des exakten Baugruppenblatts setzen",
+  "Place a geometric tolerance frame on a face or edge of the exact assembly sheet": "Einen Form- und Lagetoleranzrahmen an eine Fläche oder Kante des exakten Baugruppenblatts setzen",
+  "Datums and tolerances go on an exact assembly sheet. Make one with Assembly drawing from exact edges first.": "Bezüge und Toleranzen gehören auf ein exaktes Baugruppenblatt. Erstelle zuerst eines mit „Baugruppenzeichnung aus exakten Kanten“.",
+  "This sheet has the most tolerance frames it can hold.": "Dieses Blatt hat bereits so viele Toleranzrahmen, wie es aufnehmen kann."
 }, p9 = {
   // Processes and the command
   "FDM printing": "FDM-Druck",
@@ -14001,7 +14011,7 @@ self.onmessage = async (e) => {
   try {
     if (b9(e.data.locale ?? "en"), "exact" in e.data) {
       const i = performance.now(), r = e.data.exactLimits;
-      q5 ?? (q5 = import("./exact/dist-5PB5r7Gu.js").then(async (m) => ({ module: m, backend: await m.createExactBackend(r ? m.exactKernelOptions(r) : {}) })).catch((m) => {
+      q5 ?? (q5 = import("./exact/dist-Dn8zV9uO.js").then(async (m) => ({ module: m, backend: await m.createExactBackend(r ? m.exactKernelOptions(r) : {}) })).catch((m) => {
         throw q5 = null, m;
       }));
       const { module: o, backend: a } = await q5;
@@ -14029,7 +14039,7 @@ self.onmessage = async (e) => {
       return;
     }
     if ("blends" in e.data) {
-      const { inspectSurfaceBlends: i } = await import("./blends-Dv8ZkG9I.js"), { document: r, exact: o, bodies: a, kernel: m, marks: s } = e.data.blends;
+      const { inspectSurfaceBlends: i } = await import("./blends-CPpL-pV9.js"), { document: r, exact: o, bodies: a, kernel: m, marks: s } = e.data.blends;
       self.postMessage({ request: n, result: i({ document: r, exact: o, bodies: a, ...m ? { kernel: m } : {}, marks: !!s }) });
       return;
     }
@@ -14040,17 +14050,17 @@ self.onmessage = async (e) => {
       return;
     }
     if (e.data.mechanism) {
-      const { checkMechanism: i } = await import("./mechanism-lpKnlqnG.js");
+      const { checkMechanism: i } = await import("./mechanism-DraGBA8a.js");
       self.postMessage({ request: n, result: i((r, o) => q.interference(r, o), e.data.document, l, e.data.mechanism) });
       return;
     }
     if (e.data.manufacturing) {
-      const { checkManufacturing: i } = await import("./manufacturing-B4mipg2c.js"), { settings: r, bodies: o, exact: a, exactUnavailable: m, kernel: s } = e.data.manufacturing;
+      const { checkManufacturing: i } = await import("./manufacturing-ntDF9-UU.js"), { settings: r, bodies: o, exact: a, exactUnavailable: m, kernel: s } = e.data.manufacturing;
       self.postMessage({ request: n, result: i({ meshes: l.bodies, bodies: o, ...a ? { exact: a } : {}, ...m ? { exactUnavailable: m } : {}, ...s ? { kernel: s } : {} }, r) });
       return;
     }
     if (e.data.printability) {
-      const { checkPrintability: i } = await import("./printability-CZ7dAjWG.js").then(function(r) {
+      const { checkPrintability: i } = await import("./printability-D1CTNaSA.js").then(function(r) {
         return r.p;
       });
       self.postMessage({ request: n, result: i(l.bodies, e.data.printability) });
