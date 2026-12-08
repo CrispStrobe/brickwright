@@ -351,7 +351,7 @@ const readBest = () => {
         const saved = JSON.parse(localStorage.getItem(CHALLENGE_BEST_KEY) || '{}');
         if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return {};
         return Object.fromEntries(Object.entries(saved).filter(([, result]) =>
-            Number.isInteger(result?.stars) && result.stars >= 0 && result.stars <= 3 &&
+            Number.isInteger(result?.stars) && result.stars >= 1 && result.stars <= 3 &&
             Number.isFinite(result.value) && result.value >= 0));
     } catch { return {}; }
 };
@@ -1809,10 +1809,6 @@ class SimLabPane extends React.Component {
             this.setState({message: error.message});
             return false;
         }
-        if (mat !== this.state.mat && this.state.challenge) {
-            const challenge = this.lib.CHALLENGES.find(c => c.id === this.state.challenge);
-            if (challenge && challenge.mat !== (mat || 'plain')) this.endChallenge({preserveRequest: Boolean(challengeRequest)});
-        }
         if (this.opened && this.measurementReader) this.measurementModels.set(this.opened.text, this.measurements);
         const savedMeasurements = measurements === undefined ? this.measurementModels.get(text) : measurements;
         this.measurementContext = null;
@@ -1874,6 +1870,12 @@ class SimLabPane extends React.Component {
         const manualPolicy = await this.resolveManualControlPolicy(model, text);
         if (!current()) { session.dispose(); return; }
         const insight = this.lib.insightOf(runModel, session.mechanism, CATALOG, issues);
+        if (this.state.challenge) {
+            const changedModel = !preserveRcxProgram && this.opened && this.opened.text !== text;
+            const changedMat = mat !== this.state.mat &&
+                this.lib.CHALLENGES.find(c => c.id === this.state.challenge)?.mat !== (mat || 'plain');
+            if (changedModel || changedMat) this.endChallenge({preserveRequest: Boolean(challengeRequest)});
+        }
         if (openInSimulate && this.editor) this.teardownEditor();
         this.opened = {text, name};
         this.session = session;
@@ -2706,20 +2708,35 @@ class SimLabPane extends React.Component {
         if (!challenge || !this.session) return;
         const request = this.challengeStart = {};
         const options = {challengeRequest: request};
-        const admitted = (this.state.mat || 'plain') === challenge.mat ?
-            await this.reset(options) : await this.setMat(challenge.mat, options);
-        if (!admitted || this.disposed || this.challengeStart !== request || !this.session) return;
+        const ownsRequest = () => !this.disposed && this.challengeStart === request;
+        let admitted;
+        try {
+            admitted = (this.state.mat || 'plain') === challenge.mat ?
+                await this.reset(options) : await this.setMat(challenge.mat, options);
+        } catch (error) {
+            if (ownsRequest()) this.setState({message: this.t('failed', {error: error?.message || String(error)})});
+            return;
+        }
+        if (!admitted || !ownsRequest() || !this.session) return;
         const {session, shippedRequest, loadToken} = this;
-        this.challengeRun = null;
-        await new Promise(resolve => this.setState({challenge: id, challengeResult: null, challengesOpen: true}, resolve));
-        if (!this.disposed && this.challengeStart === request && this.state.challenge === id &&
-            this.session === session && this.shippedRequest === shippedRequest && this.loadToken === loadToken) this.armChallenge();
+        const current = () => ownsRequest() && this.session === session &&
+            this.shippedRequest === shippedRequest && this.loadToken === loadToken;
+        await new Promise(resolve => this.setState(() => current() ?
+            {challenge: id, challengeResult: null, challengesOpen: true} : null, resolve));
+        if (current() && this.state.challenge === id) this.armChallenge();
+    }
+
+    /** Hide the panel and retire a pending setup without ending an active run. */
+    closeChallenges () {
+        this.challengeStart = null;
+        this.setState({challengesOpen: false});
     }
 
     /** A fresh judge for the challenge under way (after a start or a Reset: the robot is at the start). */
     armChallenge () {
         if (!this.state.challenge) return;
         this.challengeRun = this.lib.createChallengeRun(this.state.challenge);
+        this.challengeSession = this.session;
         this.challengeFrom = null;
         this.challengeLast = null;
         this.setState({challengeResult: null});
@@ -2728,6 +2745,7 @@ class SimLabPane extends React.Component {
     endChallenge ({preserveRequest = false} = {}) {
         if (!preserveRequest) this.challengeStart = null;
         this.challengeRun = null;
+        this.challengeSession = null;
         this.setState({challenge: null, challengeResult: null});
     }
 
@@ -2746,10 +2764,13 @@ class SimLabPane extends React.Component {
     }
 
     judgeChallenge () {
-        const t = this.session.time;
+        const t = this.session?.time;
+        if (!this.challengeRun || !Number.isFinite(t) || t < 0 || this.state?.replayAt != null) return;
         const sampled = Number.isFinite(this.challengeLast);
-        const restarted = sampled && t < this.challengeLast;
+        const replacedSession = this.challengeSession && this.challengeSession !== this.session;
+        const restarted = replacedSession || (sampled && t < this.challengeLast);
         if (restarted) this.challengeRun = this.lib.createChallengeRun(this.challengeRun.challenge.id);
+        this.challengeSession = this.session;
         const run = this.challengeRun;
         if (!Number.isFinite(this.challengeFrom) || restarted) this.challengeFrom = t;
         if (sampled && !restarted && t - this.challengeLast < CHALLENGE_STEP_MS) return;
@@ -2801,7 +2822,7 @@ class SimLabPane extends React.Component {
         const active = challenge ? {id: challenge.id, result: r, measureText: r && r.status === 'done' ? this.measureText(challenge, r.value) : ''} : null;
         return (
             <SimLabChallenges text={{...T, close: T.readingsClose}} challenges={list} active={active}
-                onStart={id => this.startChallenge(id)} onClose={() => this.setState({challengesOpen: false})} />
+                onStart={id => this.startChallenge(id)} onClose={() => this.closeChallenges()} />
         );
     }
 
@@ -3557,7 +3578,7 @@ class SimLabPane extends React.Component {
             'show-stats': {id: 'show-stats', label: A['show-stats'], kind: 'switch', pressed: this.state.showStats,
                 run: () => this.setState(s => ({showStats: !s.showStats})), pri: 3},
             challenges: {id: 'challenges', label: A.challenges, kind: 'switch', pressed: this.state.challengesOpen,
-                run: () => this.setState(s => ({challengesOpen: !s.challengesOpen})), pri: 2},
+                run: () => this.state.challengesOpen ? this.closeChallenges() : this.setState({challengesOpen: true}), pri: 2},
             file: {id: 'file-menu', label: A['file-menu'], pri: 2, width: 46, render: inMenu => this.renderFile(inMenu)}
         };
     }
