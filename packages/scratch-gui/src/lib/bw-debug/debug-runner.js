@@ -3333,7 +3333,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
 
     function wiredCircuitError(wiredBoard, cpu) {
         if (!wiredBoard) return null;
-        const changed = vm?.runtime?.circuitBoard !== wiredBoard ||
+        const changed = vm?.runtime?.circuitBoard !== wiredBoard || bootMedia?.wiredCircuitCurrent?.() === false ||
             (cpu === '8086' && bootMedia?.wired8086CircuitCurrent?.() === false);
         return changed ? new Error(`The ${cpu} circuit changed before boot.`) : null;
     }
@@ -3475,6 +3475,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         const wiredBoard = bootMedia?.wired6502Board;
         const db = blink ? {board: blink.board, why: blink.board ? 'wired Blink circuit' : 'virtual Blink machine'} :
             declaredMachine && !wiredBoard ? {board: null, why: 'library machine map'} : designerBoard();
+        const wiringError = wiredCircuitError(wiredBoard, '65C02');
+        if (wiringError) throw wiringError;
         if (wiredBoard && db.board !== wiredBoard) throw new Error('The 65C02 circuit changed before boot.');
         if (db.board && !wiredBoard) {
             // The adapter timestamps each VIA edge. Keep those edges in the
@@ -3692,6 +3694,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         const db = blink ? {board: blink.board, why: blink.board ? 'wired Blink circuit' : 'virtual Blink machine'} :
             !wiredBoard && (spectrum || declaredMachine) ?
                 {board: null, why: spectrum ? 'virtual Spectrum' : 'library machine map'} : designerBoard();
+        const wiringError = wiredCircuitError(wiredBoard, 'Z80');
+        if (wiringError) throw wiringError;
         if (wiredBoard && (db.board !== wiredBoard || !(declaredMachine || machineConfig))) {
             throw new Error('The Z80 circuit changed before boot.');
         }

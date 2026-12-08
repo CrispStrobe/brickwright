@@ -5673,9 +5673,10 @@ ${pseudo}`;
         if (!model || !board || (kind && !board.getParts?.().some(part => part.kind === kind))) return null;
         const parts = board.parts;
         const nets = board.getNets?.();
-        return {board, model, check: (expectedBoard = board) => {
-            if (board === expectedBoard && runtime === this.props.vm?.runtime && runtime.circuitBoard === board &&
-                runtime.circuitModel === model && board.parts === parts && board.getNets?.() === nets) return;
+        const isCurrent = () => runtime === this.props.vm?.runtime && runtime.circuitBoard === board &&
+            runtime.circuitModel === model && board.parts === parts && board.getNets?.() === nets;
+        return {board, model, isCurrent, check: (expectedBoard = board) => {
+            if (board === expectedBoard && isCurrent()) return;
             throw new Error(pickLocale(this.props.locale) === 'de' ?
                 'Die Schaltung hat sich geändert. Starte das Programm erneut.' :
                 'The circuit changed. Run the program again.');
@@ -5687,7 +5688,7 @@ ${pseudo}`;
         circuit.check();
         const config = await this.blinkCircuitConfig('6502', circuit.model);
         circuit.check();
-        return config ? {machineConfig6502: config, wired6502Board: circuit.board} : null;
+        return config ? {machineConfig6502: config, wired6502Board: circuit.board, wiredCircuitCurrent: circuit.isCurrent} : null;
     }
 
     async blinkCircuitConfig (family, model) {
@@ -6568,7 +6569,9 @@ ${pseudo}`;
             const rom = Uint8Array.from(atob(out.base64), byte => byte.charCodeAt(0));
             const wiredZ80Board = machineConfigZ80 ? circuit.board : undefined;
             detail = {rom, image: null, listing: null, target: 'z80', slotId: 'rom', profile: null, format: 'rom',
-                codeRoute: this._codeRunRoute, wiredZ80Board, machineConfigZ80, keepCircuitView: pseudocode || Boolean(wiredZ80Board)};
+                codeRoute: this._codeRunRoute, wiredZ80Board, machineConfigZ80,
+                ...(wiredZ80Board && {wiredCircuitCurrent: circuit.isCurrent}),
+                keepCircuitView: pseudocode || Boolean(wiredZ80Board)};
             if (!pseudocode) {
                 const debugInfo = await this.z80SourceDebugInfo(out, rom, editorSource);
                 if (debugInfo) {

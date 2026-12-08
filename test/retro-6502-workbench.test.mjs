@@ -646,27 +646,6 @@ function wiredRomFixture (t, targetKind, exampleId, boardKey, extract, bootOptio
     return {original: original.board, replacement: replacement.board, runner, runtime, clock};
 }
 
-test('a late 8086 netlist edit prevents the runner from resetting the original board', async t => {
-    let current = true;
-    const {original, runner, runtime, clock} = wiredRomFixture(t, 'i8086', 'i8086-blink',
-        'wired8086Board', extract8086Machine, {wired8086CircuitCurrent: () => {
-            if (current) queueMicrotask(() => { current = false; });
-            return current;
-        }});
-    const pins = [];
-    const setPin = original.setPin.bind(original);
-    original.setPin = (...args) => { pins.push(args); return setPin(...args); };
-
-    await runner.start();
-
-    assert.equal(runtime.circuitBoard, original);
-    assert.equal(runner.state().phase, 'error');
-    assert.match(runner.state().message, /8086 circuit changed before boot/);
-    assert.deepEqual(pins, []);
-    assert.equal(runtime.bwRunBoard, undefined);
-    assert.equal(clock.pending(), 0);
-});
-
 for (const [label, targetKind, exampleId, boardKey, extract] of [
     ['65C02', 'eater6502', 'eater6502-vdp-hello', 'wired6502Board', extract6502Machine],
     ['Z80', 'z80', null, 'wiredZ80Board', extractZ80Machine],
@@ -674,6 +653,27 @@ for (const [label, targetKind, exampleId, boardKey, extract] of [
 ]) {
     const fixture = t => wiredRomFixture(t, targetKind, exampleId, boardKey, extract);
     const boardChanged = new RegExp(`${label} circuit changed before boot`);
+
+    test(`a late ${label} netlist edit prevents the runner from resetting the original board`, async t => {
+        let current = true;
+        const {original, runner, runtime, clock} = wiredRomFixture(t, targetKind, exampleId, boardKey, extract,
+            {[targetKind === 'i8086' ? 'wired8086CircuitCurrent' : 'wiredCircuitCurrent']: () => {
+                if (current) queueMicrotask(() => { current = false; });
+                return current;
+            }});
+        const pins = [];
+        const setPin = original.setPin.bind(original);
+        original.setPin = (...args) => { pins.push(args); return setPin(...args); };
+
+        await runner.start();
+
+        assert.equal(runtime.circuitBoard, original);
+        assert.equal(runner.state().phase, 'error');
+        assert.match(runner.state().message, boardChanged);
+        assert.deepEqual(pins, []);
+        assert.equal(runtime.bwRunBoard, undefined);
+        assert.equal(clock.pending(), 0);
+    });
 
     test(`a queued ${label} ROM refuses an equivalent replacement board before CPU execution`, async t => {
         const {replacement, runner, runtime, clock} = fixture(t);

@@ -447,6 +447,7 @@ test('Blocks green flag compiles the live Z80 project and keeps the selected rig
     assert.equal(f.builds[0][1], 'z80');
     const rom = f.events.find(({type}) => type === 'bw-asm-rom-ready');
     assert.equal(rom.detail.wiredZ80Board, runtime.circuitBoard);
+    assert.equal(rom.detail.wiredCircuitCurrent(), true);
     assert.equal(rom.detail.keepCircuitView, true);
     assert.ok(f.events.every(({type}) => type !== 'bw-settings-change'));
     assert.equal(f.editor.activeCode(), 'stale text draft');

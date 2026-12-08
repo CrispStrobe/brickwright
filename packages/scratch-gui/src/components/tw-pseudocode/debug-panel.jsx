@@ -585,6 +585,7 @@ class DebugPanel extends React.Component {
             i80386HddGeometry: kind === 'i80386' ? i80386HddGeometry || null : null,
             machineConfig6502: kind === 'eater6502' ? machineConfig6502 || null : null,
             sdImage: kind === 'eater6502' ? e.detail?.sdImage : undefined,
+            wiredCircuitCurrent: e.detail?.wiredCircuitCurrent,
             wired6502Board: kind === 'eater6502' ? e.detail?.wired6502Board : null,
             machineConfigZ80: kind === 'z80' ? e.detail?.machineConfigZ80 : null,
             wiredZ80Board: kind === 'z80' ? e.detail?.wiredZ80Board : null,
@@ -850,6 +851,7 @@ class DebugPanel extends React.Component {
             // it through the ASM event so an older extracted circuit cannot
             // move the image or its console to different addresses.
             ...(e.detail?.machineConfig6502 ? {machineConfig6502: e.detail.machineConfig6502} : {}),
+            wiredCircuitCurrent: e.detail?.wiredCircuitCurrent,
             ...(e.detail?.wired6502Board ? {wired6502Board: e.detail.wired6502Board} : {}),
             ...(e.detail?.wiredZ80Board ? {
                 wiredZ80Board: e.detail.wiredZ80Board, machineConfigZ80: e.detail.machineConfigZ80

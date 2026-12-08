@@ -209,6 +209,9 @@ test('a 65C02 build only launches on the wired circuit that requested it', async
         } else {
             assert.equal(f.launched.length, 1);
             assert.equal(f.launched[0].wired6502Board, originalBoard);
+            assert.equal(f.launched[0].wiredCircuitCurrent(), true);
+            runtime.circuitModel = {};
+            assert.equal(f.launched[0].wiredCircuitCurrent(), false);
             assert.deepEqual(f.launched[0].machineConfig6502, {regions: [], chips: []});
         }
     }
