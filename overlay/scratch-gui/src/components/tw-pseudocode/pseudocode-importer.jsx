@@ -5881,6 +5881,13 @@ ${pseudo}`;
                 ...wired6502,
                 ...(out.target === 'i8086' ? {i8086Assembly: true} : {}),
                 ...(chips.length ? {chips} : {})};
+            if (blinkCircuit && ['eater6502', 'z80'].includes(out.target)) {
+                const {board, config} = asmBlink;
+                Object.assign(detail, out.target === 'z80' ?
+                    {wiredZ80Board: board, machineConfigZ80: config} :
+                    {wired6502Board: board, machineConfig6502: config});
+                detail.wiredCircuitCurrent = blinkCircuit.isCurrent;
+            }
             const builtLen = out.bytes ? out.bytes.length
                 : (out.image ? out.image.segments.reduce((n, s) => n + s.bytes.length, 0) : 0);
             this.deliverAssembly(detail, asmBlink, machine ? this.L.asmBlinkRunning(blinkMachineLabel(machine, this.props.locale), routeName) + warn :

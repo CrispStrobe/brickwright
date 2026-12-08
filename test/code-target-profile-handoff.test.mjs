@@ -1001,6 +1001,35 @@ for (const [mode, device, family, kind] of [
     });
 }
 
+for (const [family, device, kind, boardKey, configKey] of [
+    ['6502', 'eater6502', 'w65c02', 'wired6502Board', 'machineConfig6502'],
+    ['z80', 'z80', 'z80', 'wiredZ80Board', 'machineConfigZ80']
+]) {
+    test(`wired ${family} Blink hands the Debugger the original board, map and wiring check`, async () => {
+        const {editor, vm, window} = fixture({device, code: 'nop', lang: 'asm', asmFamily: family,
+            compile: () => ({...finished.i8086, target: device})});
+        const machine = {id: 'blink', device, family, label: 'Bench · Blink'};
+        let nets = [];
+        const board = {getParts: () => [{kind}], getNets: () => nets};
+        const config = {regions: [], chips: [], ports: []};
+        vm.runtime.circuitBoard = board;
+        vm.runtime.circuitModel = {};
+        editor.activeBlinkMachine = async () => ({machine, board, config});
+
+        await editor.assembleAndRun();
+        const detail = window.__bwPendingMedia.detail;
+        try {
+            assert.equal(detail[boardKey], board);
+            assert.equal(detail[configKey], config);
+            assert.equal(detail.wiredCircuitCurrent(), true);
+            nets = [{}];
+            assert.equal(detail.wiredCircuitCurrent(), false);
+        } finally {
+            detail.bootCompletion.cancel();
+        }
+    });
+}
+
 test('cancelling the current ASM Blink boot releases the Code editor without a late error', () => {
     const f = fixture({device: 'i8086', code: 'hlt', lang: 'asm', dock: 'right'});
     f.editor.setState({busy: true, status: 'Boot pending'});
