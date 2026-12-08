@@ -239,3 +239,30 @@ test('duplicate import notes coalesce without hiding an unrelated unknown part',
     const unknown = {code: 'unknown-part', line: 4, partId: 'unknown.dat', message: 'Unknown part'};
     assert.deepEqual(mergeImportIssues([derived, {...derived}], [unknown, {...unknown}]), [derived, unknown]);
 });
+
+const lddBrick = (bone, material = '21') => `<LXFML versionMajor="5"><Bricks><Brick designID="3001">
+    <Part designID="3001"${material === null ? '' : ` materials="${material}"`}><Bone transformation="${bone}"/></Part>
+</Brick></Bricks></LXFML>`;
+const lddIdentity = '1,0,0,0,1,0,0,0,1,0,0,0';
+
+test('LDD bone numbers cannot be omitted from an otherwise valid pose', () => {
+    const {model, refusals} = parseLxfml(lddBrick('1,0,0,0,1,0,0,0,1, ,0,0'), {catalog: CATALOG, colours: new Map([[21, 4]])});
+    assert.deepEqual(model.parts, []);
+    assert.deepEqual(refusals.map(r => r.code), ['lxf-bad-transform']);
+});
+
+test('LDD sheared bones are refused even when their determinant is one', () => {
+    const {model, refusals} = parseLxfml(lddBrick('1,0.5,0,0,1,0,0,0,1,0,0,0'), {catalog: CATALOG, colours: new Map([[21, 4]])});
+    assert.deepEqual(model.parts, []);
+    assert.deepEqual(refusals.map(r => r.code), ['lxf-bad-transform']);
+});
+
+test('LDD missing materials take the documented fallback even when colour code zero exists', () => {
+    const config = {catalog: CATALOG, colours: new Map([[0, 0]])};
+    const missing = parseLxfml(lddBrick(lddIdentity, null), config);
+    const explicit = parseLxfml(lddBrick(lddIdentity, '0'), config);
+    assert.equal(missing.model.parts[0].color, 71);
+    assert.equal(explicit.model.parts[0].color, 0);
+    assert.ok(missing.refusals.some(note => note.code === 'lxf-unknown-material'));
+    assert.ok(!explicit.refusals.some(note => note.code === 'lxf-unknown-material'));
+});

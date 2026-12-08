@@ -25,7 +25,7 @@ import {LDD_UNIT_LDU} from './ldd-parts.js';
 import {lddFrameOf, rowOfFrame, importFrame} from './ldd-frame.js';
 import {Anchors, placedConnectors, snapFrames} from './ldd-snap.js';
 import {BUILTIN_KINDS} from '../kinds/index.js';
-import {MAX_COORDINATE} from './ldraw-model.js';
+import {isProperRotation, MAX_COORDINATE} from './ldraw-model.js';
 
 /** The colour an unmapped material gets: LDraw 71, light bluish grey (the Technic default). */
 export const LXF_FALLBACK_COLOUR = 71;
@@ -213,14 +213,16 @@ export const parseLxfml = (xml, {colours, catalog}) => {
             refusals.push({code: 'lxf-unknown-design', design, message: `LDD design ${design || '?'} has no LDraw part in the Robot Lab`});
             return;
         }
-        const bone = rec.bone ? rec.bone.split(',').map(Number) : null;
-        if (!bone || bone.length !== 12 || bone.some(v => !Number.isFinite(v)) ||
-            Math.abs(det3([bone[0], bone[3], bone[6], bone[1], bone[4], bone[7], bone[2], bone[5], bone[8]]) - 1) > 1e-3) {
+        const fields = rec.bone?.split(',') || [];
+        const bone = fields.map(Number);
+        const rotation = bone.slice(0, 9);
+        if (fields.length !== 12 || fields.some(v => !v.trim()) || !bone.every(Number.isFinite) ||
+            !isProperRotation(rotation, 1e-3) || Math.abs(det3(rotation) - 1) > 1e-3) {
             refusals.push({code: 'lxf-bad-transform', design, message: `LDD design ${design}: its transformation is missing, mirrored or stretched`});
             return;
         }
-        const material = Number(String(rec.materials || '').split(',')[0]);
-        let color = colours.get(material);
+        const material = String(rec.materials || '').split(',')[0].trim();
+        let color = /^\d+$/.test(material) ? colours.get(Number(material)) : undefined;
         if (color === undefined) {
             color = LXF_FALLBACK_COLOUR;
             refusals.push({severity: 'warning', code: 'lxf-unknown-material', design,

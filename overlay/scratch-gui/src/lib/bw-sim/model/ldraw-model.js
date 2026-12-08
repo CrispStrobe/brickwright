@@ -40,6 +40,7 @@ const NUMBER = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i;
 
 /** Normalize LDraw filename: lower case, forward slashes. */
 const normalizeFile = s => s.trim().replace(/\\/g, '/').toLowerCase();
+const LINE_ENDING = /\r\n|[\r\n]/;
 
 /** Format a number for LDraw: integers without decimal, others at the selected precision, never -0. */
 const formatNumber = (n, precision = 6) => {
@@ -74,9 +75,13 @@ const orthoError = m => {
  * ROTATION_TOLERANCE. Files written with three decimals (MLCad: 0.674 -0.738 …) are off by
  * about 1e-3; a mirror (det −1), a scale or a shear (which can have determinant 1) is not.
  */
-const isProperRotation = m => m.every(Number.isFinite) && det3(m) > 0 && orthoError(m) <= ROTATION_TOLERANCE;
+export const isProperRotation = (m, tolerance = ROTATION_TOLERANCE) =>
+    m.every(Number.isFinite) && det3(m) > 0 && orthoError(m) <= tolerance;
 /** A placement drawn but not simulated: finite, not flat (a stretched segment, a mirrored part). */
-const isDecorMatrix = m => m.every(Number.isFinite) && Math.abs(det3(m)) > 1e-6;
+const isDecorMatrix = m => {
+    const determinant = det3(m);
+    return m.every(Number.isFinite) && Number.isFinite(determinant) && Math.abs(determinant) > 1e-6;
+};
 
 /**
  * The rotation a file meant: as written when it is one to ROTATION_EXACT (so our own files read
@@ -130,11 +135,11 @@ const matVec = (m, v) => [
  */
 const parseType1 = line => {
     const trimmed = line.trim();
-    if (!trimmed.startsWith('1')) return null;
-    const tokens = trimmed.split(/\s+/);
-    if (tokens[0] !== '1') return null;
-    if (tokens.length < 15) return {error: 'too few tokens'};
-    const colorStr = tokens[1].trim();
+    if (!/^1(?:\s|$)/.test(trimmed)) return null;
+    const placement = /^1\s+((?:\S+\s+){13})(.+)$/.exec(trimmed);
+    if (!placement) return {error: 'too few tokens'};
+    const [colorStr, ...coordinates] = placement[1].trim().split(/\s+/);
+    const fileRaw = placement[2];
     let color;
     if (/^0x[0-9a-f]{1,8}$/i.test(colorStr)) {
         color = Number.parseInt(colorStr, 16);
@@ -143,11 +148,9 @@ const parseType1 = line => {
     } else {
         return {error: 'bad color'};
     }
-    if (!tokens.slice(2, 14).every(s => NUMBER.test(s))) return {error: 'bad numbers'};
-    const nums = tokens.slice(2, 14).map(Number);
+    if (!coordinates.every(s => NUMBER.test(s))) return {error: 'bad numbers'};
+    const nums = coordinates.map(Number);
     if (nums.some(n => !Number.isFinite(n))) return {error: 'bad numbers'};
-    const fileRaw = tokens.slice(14).join(' ').trim();
-    if (!fileRaw) return {error: 'missing file'};
     return {
         color,
         position: nums.slice(0, 3),
@@ -167,7 +170,7 @@ const parseType1 = line => {
  */
 export const referencedFiles = text => {
     const out = new Set();
-    for (const line of text.split(/\r?\n/)) {
+    for (const line of text.split(LINE_ENDING)) {
         const parsed = parseType1(line);
         if (parsed && !parsed.error) out.add(parsed.file);
     }
@@ -194,9 +197,7 @@ export const parseModel = (text, {catalog} = {}) => {
     const parts = [];
     const decor = []; // flexible elements' segments and mirrored parts (isDecorMatrix): drawn, not simulated
 
-    // Split lines preserving line numbers, handle CRLF/LF
-    const rawLines = text.split(/\r?\n/);
-    // We need to handle that text may end with CRLF, split will produce trailing empty string — keep it but ignore empty lines later
+    const rawLines = text.split(LINE_ENDING);
     // Detect MPD: any line matching /^0\s+FILE\s+/i
     const hasMpd = rawLines.some(l => /^\s*0\s+FILE\s+/i.test(l));
 
@@ -316,6 +317,12 @@ export const parseModel = (text, {catalog} = {}) => {
     let work = 0;
     let overflow = false;
     const WORK_LIMIT = 4 * MAX_PARTS;
+    const badMatrix = (line, matrix) => ({
+        line, code: 'bad-matrix', message: `Bad matrix at line ${line} det=${det3(matrix).toFixed(4)}`
+    });
+    const outOfRange = line => ({
+        line, code: 'out-of-range', message: `Line ${line} places something more than ${MAX_COORDINATE} LDU away`
+    });
 
     /** The placement of a type-1 line inside a parent placed at (parentPos, parentRot). */
     const compose = (parentPos, parentRot, parsed) => {
@@ -366,7 +373,7 @@ export const parseModel = (text, {catalog} = {}) => {
             }
             if (/^0\s+!BW\s+LOAD\s*$/i.test(trimmed)) { localPendingLoad = true; continue; }
             if (/^0\s+!BW\s+PEN\s*$/i.test(trimmed)) { localPendingPen = true; continue; }
-            if (/^0\s+!BW\s+PORT\s+/i.test(trimmed)) {
+            if (/^0\s+!BW\s+PORT(?:\s|$)/i.test(trimmed)) {
                 const m = trimmed.match(/^0\s+!BW\s+PORT\s+(.+?)\s*$/i);
                 const val = m ? m[1].trim() : '';
                 if (!HUB_PORTS.has(val)) {
@@ -377,7 +384,7 @@ export const parseModel = (text, {catalog} = {}) => {
                 }
                 continue;
             }
-            if (/^0\s+!BW\s+ID\s+/i.test(trimmed)) {
+            if (/^0\s+!BW\s+ID(?:\s|$)/i.test(trimmed)) {
                 const m = trimmed.match(/^0\s+!BW\s+ID\s+(.+?)\s*$/i);
                 const val = m ? m[1].trim() : '';
                 if (!val) {
@@ -402,31 +409,19 @@ export const parseModel = (text, {catalog} = {}) => {
                 const pendingIdHere = localPendingId;
                 localPendingPort = null;
                 localPendingId = null;
-                if (!isProperRotation(parsed.rotation)) {
-                    if (isDecorMatrix(parsed.rotation)) {
-                        const placedDecor = compose(parentPos, parentRot, parsed);
-                        const colorDecor = parsed.color === MAIN_COLOUR ? parentColor : parsed.color;
-                        if (isSubModel(parsed.file)) {
-                            // A stretched sub-model (LDCad's cable segment): its parts, stretched with it, are decoration.
-                            if (!visited.has(parsed.file) && depth + 1 <= MAX_DEPTH) {
-                                path.push(i + 1);
-                                visited.add(parsed.file);
-                                flattenSubModel(parsed.file, placedDecor.position, placedDecor.rotation, colorDecor, path, visited, depth + 1, result);
-                                visited.delete(parsed.file);
-                                path.pop();
-                            }
-                        } else if (inRange(placedDecor.position)) {
-                            decor.push({part: parsed.file, color: colorDecor, position: placedDecor.position, matrix: placedDecor.rotation});
-                        }
-                        continue;
-                    }
-                    refusals.push({line: lineNo, code: 'bad-matrix', message: `Bad matrix at line ${lineNo} det=${det3(parsed.rotation).toFixed(4)}`});
+                if (isProperRotation(parsed.rotation)) {
+                    parsed.rotation = asRotation(parsed.rotation);
+                } else if (!isDecorMatrix(parsed.rotation)) {
+                    refusals.push(badMatrix(lineNo, parsed.rotation));
                     continue;
                 }
-                parsed.rotation = asRotation(parsed.rotation);
                 const placed = compose(parentPos, parentRot, parsed);
                 if (!inRange(parsed.position) || !inRange(placed.position)) {
-                    refusals.push({line: lineNo, code: 'out-of-range', message: `Line ${lineNo} places something more than ${MAX_COORDINATE} LDU away`});
+                    refusals.push(outOfRange(lineNo));
+                    continue;
+                }
+                if (!isDecorMatrix(placed.rotation)) {
+                    refusals.push(badMatrix(lineNo, placed.rotation));
                     continue;
                 }
                 const color = parsed.color === MAIN_COLOUR ? parentColor : parsed.color;
@@ -448,6 +443,11 @@ export const parseModel = (text, {catalog} = {}) => {
                     path.pop();
                     continue;
                 }
+                if (!isProperRotation(placed.rotation)) {
+                    decor.push({part: parsed.file, color, position: placed.position, matrix: placed.rotation});
+                    continue;
+                }
+                placed.rotation = asRotation(placed.rotation);
                 if (catalogMap && !catalogMap.has(parsed.file) && knownAs(parsed.file)) parsed.file = knownAs(parsed.file);
                 if (catalogMap && !catalogMap.has(parsed.file)) {
                     // Drawn where it is, not simulated: the note says so (a part LDraw has that we do not know yet).
@@ -457,12 +457,13 @@ export const parseModel = (text, {catalog} = {}) => {
                 }
                 // Id: an explicit !BW ID (once), else one from the path of instances.
                 let id = `${norm}#${path.join('_')}_${i + 1}`;
-                if (pendingIdHere && !seenIds.has(pendingIdHere)) {
+                if (pendingIdHere && !seenIds.has(pendingIdHere) && !reservedIds.has(pendingIdHere)) {
                     id = pendingIdHere;
-                } else if (pendingIdHere) {
-                    refusals.push({line: lineNo, code: 'duplicate-id', message: `Duplicate id '${pendingIdHere}' at line ${lineNo}`, parts: [id]});
+                } else {
+                    while (seenIds.has(id) || reservedIds.has(id)) id = `${id}'`;
+                    if (pendingIdHere) refusals.push({line: lineNo, code: 'duplicate-id',
+                        message: `Duplicate id '${pendingIdHere}' at line ${lineNo}`, parts: [id]});
                 }
-                while (seenIds.has(id) || reservedIds.has(id)) id = `${id}'`;
                 seenIds.add(id);
                 const part = {id, part: parsed.file, color, position: placed.position, rotation: placed.rotation};
                 if (pendingPortHere) part.port = pendingPortHere;
@@ -475,16 +476,20 @@ export const parseModel = (text, {catalog} = {}) => {
                     overflow = true;
                     return result;
                 }
-            } else if (/^[2-5]\s/.test(trimmed)) {
-                // Loose geometry inside a sub-model: drawn by the sub-model, not a part (ignored).
-                continue;
             } else if (trimmed.startsWith('0')) {
                 // Other meta or comment (0 FILE/NOFILE do not reach here).
                 continue;
             } else {
-                refusals.push({line: lineNo, code: 'unparsable', message: `Unparsable line ${lineNo}: ${trimmed}`});
+                // Loose geometry in a sub-model is ignored, but consumes pending part metadata.
+                if (!/^[2-5]\s/.test(trimmed)) {
+                    refusals.push({line: lineNo, code: 'unparsable', message: `Unparsable line ${lineNo}: ${trimmed}`});
+                }
                 localPendingPort = null;
                 localPendingId = null;
+                localPendingRotor = null;
+                localPendingSlides = [];
+                localPendingLoad = false;
+                localPendingPen = false;
             }
         }
         return result;
@@ -531,7 +536,7 @@ export const parseModel = (text, {catalog} = {}) => {
             continue;
         }
         // Check for !BW PORT
-        if (/^0\s+!BW\s+PORT\s+/i.test(trimmed)) {
+        if (/^0\s+!BW\s+PORT(?:\s|$)/i.test(trimmed)) {
             const m = trimmed.match(/^0\s+!BW\s+PORT\s+(.+?)\s*$/i);
             const val = m ? m[1].trim() : '';
             if (!HUB_PORTS.has(val)) {
@@ -542,7 +547,7 @@ export const parseModel = (text, {catalog} = {}) => {
             }
             continue;
         }
-        if (/^0\s+!BW\s+ID\s+/i.test(trimmed)) {
+        if (/^0\s+!BW\s+ID(?:\s|$)/i.test(trimmed)) {
             const m = trimmed.match(/^0\s+!BW\s+ID\s+(.+?)\s*$/i);
             const val = m ? m[1].trim() : '';
             if (!val) {
@@ -573,7 +578,7 @@ export const parseModel = (text, {catalog} = {}) => {
         if (/^0\s+!BW\s+ROPE(\s|$)/i.test(trimmed)) {
             const words = trimmed.split(/\s+/).slice(3);
             const len = Number(words[1]);
-            if (words.length < 4 || !(len > 0)) refusals.push({line: lineNo, code: 'bad-rope', message: `Bad ROPE at line ${lineNo}`});
+            if (words.length < 4 || !NUMBER.test(words[1]) || !Number.isFinite(len) || len <= 0) refusals.push({line: lineNo, code: 'bad-rope', message: `Bad ROPE at line ${lineNo}`});
             else ropes.push({line: lineNo, id: words[0], lengthLdu: len, around: words.slice(2)});
             continue;
         }
@@ -620,21 +625,16 @@ export const parseModel = (text, {catalog} = {}) => {
         }
         const parsed = parseType1(line);
         if (parsed && !parsed.error) {
-            if (!isProperRotation(parsed.rotation)) {
-                if (isDecorMatrix(parsed.rotation) && isSubModel(parsed.file)) {
-                    // A stretched sub-model (LDCad's cable segment): its parts, stretched with it, are decoration.
-                    flattenSubModel(parsed.file, parsed.position, parsed.rotation, parsed.color, [idx + 1], new Set([mainName, parsed.file]), 1, []);
-                } else if (isDecorMatrix(parsed.rotation) && inRange(parsed.position)) {
-                    decor.push({part: parsed.file, color: parsed.color, position: parsed.position, matrix: parsed.rotation});
-                } else {
-                    refusals.push({line: lineNo, code: 'bad-matrix', message: `Bad matrix at line ${lineNo} det=${det3(parsed.rotation).toFixed(4)}`});
-                }
+            if (!inRange(parsed.position)) {
+                refusals.push(outOfRange(lineNo));
                 dropPending();
                 continue;
             }
-            parsed.rotation = asRotation(parsed.rotation);
-            if (!inRange(parsed.position)) {
-                refusals.push({line: lineNo, code: 'out-of-range', message: `Line ${lineNo} places something more than ${MAX_COORDINATE} LDU away`});
+            const rigid = isProperRotation(parsed.rotation);
+            if (rigid) {
+                parsed.rotation = asRotation(parsed.rotation);
+            } else if (!isDecorMatrix(parsed.rotation)) {
+                refusals.push(badMatrix(lineNo, parsed.rotation));
                 dropPending();
                 continue;
             }
@@ -652,6 +652,11 @@ export const parseModel = (text, {catalog} = {}) => {
                     parts.push(p);
                     stepParts.push(p.id);
                 }
+                continue;
+            }
+            if (!rigid) {
+                decor.push({part: parsed.file, color: parsed.color, position: parsed.position, matrix: parsed.rotation});
+                dropPending();
                 continue;
             }
             if (catalogMap && !catalogMap.has(parsed.file) && knownAs(parsed.file)) parsed.file = knownAs(parsed.file);
@@ -927,7 +932,7 @@ export const serializeModel = (model, {name = 'model.ldr', title = 'Brickwright 
     if (files.length) {
         lines.push('0 NOFILE');
         for (const [file, text] of files) {
-            lines.push(`0 FILE ${file}`, ...text.split(/\r?\n/).filter(l => !/^\s*0\s+(?:NO)?FILE\b/i.test(l)), '0 NOFILE');
+            lines.push(`0 FILE ${file}`, ...text.split(LINE_ENDING).filter(l => !/^\s*0\s+(?:NO)?FILE\b/i.test(l)), '0 NOFILE');
         }
     }
     return lines.join('\r\n') + '\r\n';

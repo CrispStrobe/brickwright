@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {parseModel, serializeModel} from '../overlay/scratch-gui/src/lib/bw-sim/model/ldraw-model.js';
+import {MAX_COORDINATE, MAX_DEPTH, parseModel, referencedFiles, serializeModel} from '../overlay/scratch-gui/src/lib/bw-sim/model/ldraw-model.js';
 import {compile} from '../overlay/scratch-gui/src/lib/bw-sim/mech/compile.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -107,4 +107,103 @@ test('saving writes flat single-file model', () => {
     assert.ok(!serialized.includes('0 FILE'), 'serialized should be flat, no FILE');
     assert.ok(!serialized.includes('0 NOFILE'), 'serialized should be flat, no NOFILE');
     assert.ok(serialized.includes('0 !LDRAW_ORG'), 'should contain header');
+});
+
+const place = (file, {color = 16, x = 0, matrix = '1 0 0 0 1 0 0 0 1'} = {}) =>
+    `1 ${color} ${x} 0 0 ${matrix} ${file}`;
+const section = (file, ...lines) => [`0 FILE ${file}`, ...lines, '0 NOFILE'].join('\n');
+const stretched = '2 0 0 0 1 0 0 0 1';
+
+test('a stretched nested MPD supplies decorated pieces at their composed poses', () => {
+    const text = [
+        section('main.ldr', place('rig.ldr', {color: 14, x: 10}), place('32524.dat')),
+        section('rig.ldr', place('cable.ldr', {x: 4, matrix: stretched})),
+        section('cable.ldr', place('32524.dat', {x: 3}))
+    ].join('\n');
+    const {model, refusals} = parseModel(text, {catalog: CATALOG});
+    assert.deepEqual(refusals, []);
+    assert.deepEqual(model.parts.map(p => p.position), [[0, 0, 0]]);
+    assert.deepEqual(model.decor, [{part: '32524.dat', color: 14, position: [20, 0, 0], matrix: [2, 0, 0, 0, 1, 0, 0, 0, 1]}]);
+    assert.deepEqual(parseModel(serializeModel(model)).model.decor, model.decor);
+});
+
+test('cycles in decorative MPD instances have the same diagnostic as rigid instances', () => {
+    const stretchedSelf = place('main.ldr', {matrix: stretched});
+    const text = section('main.ldr', stretchedSelf, place('child.ldr')) + '\n' +
+        section('child.ldr', place('child.ldr', {matrix: stretched}));
+    const {model, refusals} = parseModel(text);
+    assert.deepEqual(model.parts, []);
+    assert.deepEqual(refusals.map(r => [r.line, r.code]), [[2, 'cycle'], [6, 'cycle']]);
+});
+
+test('excessive MPD depth is reported even across a stretched instance', () => {
+    const sections = Array.from({length: MAX_DEPTH + 2}, (_, i) =>
+        section(`level-${i}.ldr`, i <= MAX_DEPTH ?
+            place(`level-${i + 1}.ldr`, {matrix: i === MAX_DEPTH ? stretched : undefined}) : place('32524.dat')));
+    const {model, refusals} = parseModel(sections.join('\n'));
+    assert.equal(model.parts.length, 0);
+    assert.deepEqual(refusals.map(r => r.code), ['too-deep']);
+});
+
+test('out-of-range decorative placements are reported before flattening', () => {
+    const text = [
+        section('main.ldr', place('sub.ldr', {x: MAX_COORDINATE + 1, matrix: stretched}), place('sub.ldr', {x: MAX_COORDINATE})),
+        section('sub.ldr', place('32524.dat', {x: 1, matrix: stretched}))
+    ].join('\n');
+    const {model, refusals} = parseModel(text);
+    assert.equal(model.parts.length, 0);
+    assert.equal(model.decor, undefined);
+    assert.deepEqual(refusals.map(r => r.code), ['out-of-range', 'out-of-range']);
+});
+
+test('a malformed submodel placement consumes all pending part annotations', () => {
+    const text = [
+        section('main.ldr', place('child.ldr')),
+        section('child.ldr', '0 !BW PORT A', '0 !BW ID cargo', '0 !BW ROTOR 20', '0 !BW SLIDE bore',
+            '0 !BW LOAD', '0 !BW PEN', '1 invalid', place('32524.dat'))
+    ].join('\n');
+    const {model, refusals} = parseModel(text);
+    assert.deepEqual(refusals.map(r => r.code), ['unparsable']);
+    assert.deepEqual(Object.keys(model.parts[0]).sort(), ['color', 'id', 'part', 'position', 'rotation']);
+});
+
+test('empty part ID and port annotations clear pending values in main and submodels', () => {
+    const annotations = ['0 !BW ID previous', '0 !BW PORT B', '0 !BW ID', '0 !BW PORT', place('32524.dat')];
+    const {model, refusals} = parseModel([
+        section('main.ldr', ...annotations, place('child.ldr')),
+        section('child.ldr', ...annotations)
+    ].join('\n'));
+    assert.deepEqual(refusals.map(r => r.code), ['unparsable', 'bad-port', 'unparsable', 'bad-port']);
+    assert.ok(model.parts.every(p => p.port === undefined && p.id !== 'previous'));
+});
+
+test('an instance cannot claim an explicit ID reserved by the main model', () => {
+    const {model, refusals} = parseModel([
+        section('main.ldr', place('child.ldr'), '0 !BW ID shared', place('32524.dat', {x: 5})),
+        section('child.ldr', '0 !BW ID shared', place('32524.dat'))
+    ].join('\n'));
+    assert.equal(model.parts[1].id, 'shared');
+    assert.equal(model.parts[1].position[0], 5);
+    assert.equal(refusals.length, 1);
+    assert.equal(refusals[0].code, 'duplicate-id');
+    assert.deepEqual(refusals[0].parts, [model.parts[0].id]);
+});
+
+test('MPD file references preserve spaces within names and work with CR line endings', () => {
+    const mpd = [section('main.ldr', place('My  Child.ldr')), section('My  Child.ldr', place('32524.dat'))].join('\n');
+    assert.deepEqual([...referencedFiles(mpd)], ['my  child.ldr', '32524.dat']);
+    assert.equal(parseModel(mpd).model.parts[0].part, '32524.dat');
+    const classic = mpd.replaceAll('\n', '\r');
+    assert.deepEqual(referencedFiles(classic), referencedFiles(mpd));
+    assert.deepEqual(parseModel(classic), parseModel(mpd));
+});
+
+test('nonfinite rope lengths cannot enter the model or be saved as LDraw', () => {
+    const {model, refusals} = parseModel([
+        '0 !BW ROPE broken 1e500 a b', '0 !BW ROPE ok 35 a b',
+        '0 !BW ID a', place('32524.dat'), '0 !BW ID b', place('32524.dat')
+    ].join('\n'));
+    assert.deepEqual(refusals.map(r => r.code), ['bad-rope']);
+    assert.deepEqual(model.ropes, [{id: 'ok', lengthLdu: 35, around: ['a', 'b']}]);
+    assert.deepEqual(parseModel(serializeModel(model)).model.ropes, model.ropes);
 });
