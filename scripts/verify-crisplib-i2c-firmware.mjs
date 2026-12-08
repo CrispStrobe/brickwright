@@ -43,8 +43,9 @@ function fixture(scenario) {
         // Fault cases only run the expander preflight and its address probe.
         const required = new Set(['VCC', 'GND', 'uno', 'sclR', 'sdaR', 'expander', 'expButton',
             'expLed', 'expLedR', 'probeR1', 'probeR3', 'probeR4', 'probeR5', 'probeR6', 'probeR7']);
-        data.parts = data.parts.filter(part => required.has(part.id));
-        data.wires = data.wires.filter(wire => required.has(wire.from.part) && required.has(wire.to.part));
+        data.parts = data.parts.filter(part => required.has(part.id) || part.kind === 'breadboard');
+        // Breadboard holes stay: seated parts and rail jumpers carry the bench's power and bus.
+        data.wires = data.wires.filter(wire => [wire.from, wire.to].every(end => end.board || required.has(end.part)));
     }
     if (scenario === 'no-pullups') {
         const pullups = new Set(['sclR', 'sdaR']);
