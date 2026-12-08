@@ -642,7 +642,9 @@ test('a same-mat Robot Lab challenge arms once after its selection is committed'
     const pane = {
         state: {mat: 'line-oval', shipped: 'example'}, session: {}, hub: {},
         lib: {CHALLENGES: [{id: 'line', mat: 'line-oval'}]},
-        setState(patch, callback) { commit.resolve(() => { applyState.call(this, patch); callback(); }); },
+        setState(patch, callback) {
+            commit.resolve(() => { applyState.call(this, typeof patch === 'function' ? patch(this.state) : patch); callback(); });
+        },
         async openShipped() { assert.equal(this.state.challenge, undefined); },
         armChallenge() { armed++; }, reset
     };
@@ -1489,4 +1491,55 @@ test('exporting from Build uses the original filename and the edited model’s a
     };
     await save.call(pane, 'ldr');
     assert.equal(pane.state.message, undefined);
+});
+
+test('closing Challenges while a scene loads does not reopen the panel or arm the judge', async () => {
+    const pending = gate();
+    const start = paneMethod('async startChallenge (id)', '\n    /**');
+    const close = paneMethod('closeChallenges ()', '\n    /**');
+    const pane = {
+        state: {mat: 'plain', challengesOpen: true}, session: {},
+        lib: {CHALLENGES: [{id: 'line', mat: 'line-oval'}]}, setMat: () => pending.promise,
+        armChallenge () { assert.fail('closed panel armed a challenge'); },
+        setState (update, done) { Object.assign(this.state, typeof update === 'function' ? update(this.state) : update); done?.(); }
+    };
+    const opening = start.call(pane, 'line');
+    close.call(pane);
+    pending.resolve(true);
+    await opening;
+    assert.equal(pane.state.challengesOpen, false);
+    assert.equal(pane.state.challenge, undefined);
+});
+
+test('closing Challenges also cancels a queued React update that would have reopened it', async () => {
+    const queued = gate();
+    const start = paneMethod('async startChallenge (id)', '\n    /**');
+    const close = paneMethod('closeChallenges ()', '\n    /**');
+    const pane = {
+        state: {mat: 'plain', challengesOpen: true}, session: {},
+        lib: {CHALLENGES: [{id: 'line', mat: 'line-oval'}]}, setMat: async () => true,
+        armChallenge () { assert.fail('closed panel armed a challenge'); },
+        setState (update, done) {
+            if (typeof update === 'function') queued.resolve(() => { Object.assign(this.state, update(this.state)); done(); });
+            else Object.assign(this.state, update);
+        }
+    };
+    const opening = start.call(pane, 'line');
+    const apply = await queued.promise;
+    close.call(pane);
+    apply();
+    await opening;
+    assert.equal(pane.state.challengesOpen, false);
+    assert.equal(pane.state.challenge, undefined);
+});
+
+test('an unexpected challenge setup failure is displayed without replacing the active challenge', async () => {
+    const pane = {
+        state: {mat: 'plain', challenge: 'original'}, session: {},
+        lib: {CHALLENGES: [{id: 'line', mat: 'line-oval'}]}, setMat: async () => { throw new Error('Physics unavailable'); },
+        t: (_key, {error}) => error, setState: applyState
+    };
+    await paneMethod('async startChallenge (id)', '\n    /**').call(pane, 'line');
+    assert.equal(pane.state.message, 'Physics unavailable');
+    assert.equal(pane.state.challenge, 'original');
 });
