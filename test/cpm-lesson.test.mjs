@@ -8,7 +8,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {createCpmSystem} from 'bw-board/cpm-system.js';
+import {CPM_DISK_SIZE, createCpmSystem, SYS_LEN} from 'bw-board/cpm-system.js';
 import {ControllerPanel} from 'bw-board/controller.js';
 import {CPM64K, Z80Machine} from 'bw-board/z80-machine.js';
 
@@ -20,6 +20,7 @@ import {activateConfig} from '../overlay/scratch-gui/src/lib/bw-machines/activat
 import {runCpmCom, runCpmForth, runMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/run-machine.js';
 import {fromMediaManifest} from '../overlay/scratch-gui/src/lib/bw-machines/importers.js';
 import {cpmFileName} from '../overlay/scratch-gui/src/lib/bw-debug/cpm-z80.js';
+import {readCpmDriveImage, reopenCpmDrive} from '../overlay/scratch-gui/src/lib/bw-machines/cpm-drive-image.js';
 
 const cpmRow = (loc = 'en') => lessonMachines(loc).find(r => r.config.id === 'lesson-cpm-z80');
 
@@ -308,4 +309,38 @@ test('Code Forth replaces the declared CP/M worksheet and routes its console to 
     assert.throws(() => runCpmForth(config, '21\u001a .'), /ASCII source/);
     assert.throws(() => runCpmForth(config, '\n' + 'x'.repeat(128)), /line 2 exceeds 127 bytes/);
     assert.throws(() => runCpmForth(cpmRow().config, '21 .'), /does not declare/);
+});
+
+test('a VDP CP/M drive saved by the guest reopens and runs a file from its restored directory', async () => {
+    const ccpBdos = shippedRom('cpm22-64k.bin');
+    const bios = shippedRom('cpm-bios-vdp.bin');
+    const machineConfig = {...CPM64K, ports: [...CPM64K.ports, {kind: 'vdp', name: 'vdp1', at: 0x98}]};
+    const hardware = {ccpBdos, bios, Z80Machine, CPM64K: machineConfig};
+    const conin = bios[10] | bios[11] << 8;
+    const waitForPrompt = system => stepUntil(system,
+        () => system.cpu.pc === conin && system.consoleIdle(), 'CP/M command prompt');
+    const first = createCpmSystem(hardware);
+    waitForPrompt(first);
+    const com = Uint8Array.of(0x0e, 9, 0x11, 9, 1, 0xcd, 5, 0, 0xc9, ...Buffer.from('RESTORED DISK$'));
+    first.machine.mem.set(com, 0x100);
+    first.sendText('SAVE 1 PROBE.COM\r');
+    waitForPrompt(first);
+
+    const saved = new File([first.disk], 'cpm-drive-a.img');
+    const second = await reopenCpmDrive(saved, {
+        read: file => readCpmDriveImage(file, CPM_DISK_SIZE, ccpBdos.subarray(0, SYS_LEN)),
+        isCurrent: () => true,
+        detail: {kind: 'z80', profile: 'cpm-system', machinePreset: 'CPM64K_TMS9918', cpmLaunch: 'OLD'},
+        boot: detail => {
+            assert.equal(detail.cpmDiskImage, true);
+            assert.equal(detail.cpmLaunch, null);
+            return createCpmSystem({...hardware, diskImage: detail.bytes});
+        }
+    });
+    waitForPrompt(second);
+    second.sendText('PROBE\r');
+    stepUntil(second, () => second.cpu.pc === 0x100, 'CP/M runs the saved file');
+    waitForPrompt(second);
+    const vdp = second.machine.chips.vdp1;
+    assert.match(Buffer.from(vdp.vram.subarray(vdp.nameBase, vdp.nameBase + 960)).toString('ascii'), /RESTORED DISK/);
 });

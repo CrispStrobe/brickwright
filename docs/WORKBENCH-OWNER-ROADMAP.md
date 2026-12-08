@@ -60,6 +60,16 @@ KIM comparison references include schematics, ROMs, documentation, and independe
 | MACHINE-06 | Verify Logikus and CARDIAC machine-specific Controller widgets can be added, moved, removed, and used alongside ordinary widgets. Show Logikus only for projects with its machine or controls. Open circuit-less CARDIAC lessons with Code and Controller. Fit its layout to the canvas, keep status at the bottom, align the listing, preserve the example name, and verify the input deck, output tray, memory, and reset behavior. |
 | MACHINE-07 | Re-test every supported machine and simulator profile after the integration. Exercise the normal GUI handoff and verify guest output and input. Keep CLI, unit, firmware, browser, and desktop evidence labeled by scope. Track physical hardware and untested third-party media separately. |
 
+### Controller disk imports and exports
+
+Saved Z80 CP/M drive images are checked before restarting the guest. The
+replacement preserves the machine and display preset, clears the previous
+program launch and debugger metadata, and starts at the prompt. A pending
+selection cannot load into a different machine. The shared Controller exporter
+rejects invalid captures before opening a file dialog and stops staging when
+its console is retired. A headless regression saves a program with CP/M,
+reopens that drive, and verifies the program's output in VDP memory.
+
 ### Spectrum 48K and 128K media intake
 
 The Machines dialog validates local ROM, tape, and snapshot selections before
