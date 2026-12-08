@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {BoxGeometry, Group, Mesh, MeshBasicMaterial, Scene} from 'three';
+import {BoxGeometry, Group, Mesh, MeshBasicMaterial, Quaternion, Scene, Vector3} from 'three';
 import {parseModel, serializeModel} from '../overlay/scratch-gui/src/lib/bw-sim/model/ldraw-model.js';
 import {createEditor} from '../overlay/scratch-gui/src/lib/bw-sim/editor/editor-state.js';
 import {validatePlacedModel} from '../overlay/scratch-gui/src/lib/bw-sim/contracts.js';
@@ -69,7 +69,7 @@ test('the pen draws while its tip is on the floor, and a lifted pen starts a new
 });
 
 test('a ball that rolls keeps drawing: its tip is under its centre whichever way it has turned', async () => {
-    const {SphereGeometry, Quaternion, Vector3} = await import('three');
+    const {SphereGeometry} = await import('three');
     const scene = new Scene();
     const ground = new Mesh(new BoxGeometry(2, 0.01, 2), new MeshBasicMaterial());
     ground.position.y = -0.005;
@@ -92,4 +92,150 @@ test('a ball that rolls keeps drawing: its tip is under its centre whichever way
     const strokes = layer.strokes();
     assert.equal(strokes.length, 1, 'one unbroken stroke');
     assert.ok(Math.abs(strokes[0].at(-1)[0] - 0.02 * Math.PI) < 1e-9, `to ${strokes[0].at(-1)[0]}`);
+});
+
+const floorSetup = ({ground = new Mesh(new BoxGeometry(0.2, 0.02, 0.2)), collider = {}, y = 0.005} = {}) => {
+    const scene = new Scene();
+    const parent = new Group();
+    const body = new Group();
+    scene.add(parent);
+    parent.add(body);
+    if (ground) {
+        ground.position.y = -0.01;
+        scene.add(ground);
+    }
+    const model = {parts: [{id: 'pen', pen: true}]};
+    const mechanism = {bodies: [{id: 'b0', parts: ['pen'], position: [0, 0, 0],
+        colliders: [{shape: 'box', halfExtents: [0.005, 0.005, 0.005], position: [0, y, 0], part: 'pen', ...collider}]}]};
+    const built = {scene, ground, bodyGroups: new Map([['b0', body]])};
+    const layer = createPenLayer({model, mechanism, built});
+    const group = scene.getObjectByName('pen-drawing');
+    const move = (x, height = 0, z = 0) => {
+        body.position.set(x, height, z);
+        layer.update();
+    };
+    return {scene, parent, body, model, mechanism, built, layer, group, move};
+};
+
+test('a pen leaving the edge of a finite floor cannot draw across the gap', () => {
+    const {layer, move} = floorSetup();
+    try {
+        move(0);
+        move(0.02);
+        move(0.3);
+        move(0.08);
+        move(0.06);
+        assert.deepEqual(layer.strokes(), [[[0, 0], [0.02, 0]], [[0.08, 0], [0.06, 0]]]);
+    } finally { layer.dispose(); }
+});
+
+test('motion underneath the floor is not pen contact and breaks the stroke', () => {
+    const {layer, move} = floorSetup();
+    try {
+        move(0);
+        move(0.01);
+        move(0.02, -0.02);
+        move(0.03);
+        move(0.04);
+        assert.deepEqual(layer.strokes(), [[[0, 0], [0.01, 0]], [[0.03, 0], [0.04, 0]]]);
+    } finally { layer.dispose(); }
+});
+
+test('floor stroke coordinates follow changed ancestor poses without waiting for a WebGL draw', () => {
+    const {layer, parent, move} = floorSetup();
+    try {
+        move(0);
+        parent.position.z = 0.05;
+        move(0.02);
+        assert.deepEqual(layer.strokes(), [[[0, 0], [0.02, 0.05]]]);
+    } finally { layer.dispose(); }
+});
+
+test('an empty ground object uses the simulation floor plane instead of an infinite drawing height', () => {
+    const {layer, group, move} = floorSetup({ground: new Group()});
+    try {
+        move(0);
+        move(0.02);
+        assert.equal(layer.heights()[0], 0);
+        assert.ok(Math.abs(group.children[0].geometry.getAttribute('position').getY(1) - 0.0003) < 1e-8);
+    } finally { layer.dispose(); }
+});
+
+test('a tilted cylinder samples its circular rim height rather than an enclosing box corner', () => {
+    const radius = 0.012, halfHeight = 0.003;
+    const axis = new Vector3(1, 1, 1).normalize();
+    const rotation = new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), axis).toArray();
+    const y = halfHeight * axis.y + radius * Math.hypot(axis.x, axis.z);
+    const {layer, move} = floorSetup({y, collider: {shape: 'cylinder', rotation, radius, halfHeight}});
+    try {
+        assert.ok(Math.abs(layer.heights()[0]) < 1e-8);
+        move(0);
+        move(0.02);
+        assert.deepEqual(layer.strokes(), [[[0, 0], [0.02, 0]]]);
+    } finally { layer.dispose(); }
+});
+
+test('non-finite samples never enter line buffers and valid coordinates recover as a new stroke', () => {
+    const {layer, move} = floorSetup({ground: null});
+    try {
+        move(0);
+        move(0.01);
+        move(NaN);
+        move(0.03);
+        move(0.04);
+        assert.deepEqual(layer.strokes(), [[[0, 0], [0.01, 0]], [[0.03, 0], [0.04, 0]]]);
+    } finally { layer.dispose(); }
+});
+
+test('stationary touches allocate no line geometry and leave no discarded line after lifting', () => {
+    const {layer, group, move} = floorSetup();
+    try {
+        move(0);
+        move(0);
+        assert.equal(layer.pointCount, 1);
+        assert.equal(group.children.length, 0);
+        move(0, 0.02);
+        move(0.01);
+        assert.equal(group.children.length, 0);
+        move(0.02);
+        assert.equal(group.children.length, 1);
+        assert.deepEqual(layer.strokes(), [[[0.01, 0], [0.02, 0]]]);
+    } finally { layer.dispose(); }
+});
+
+test('growing the visible floor stroke frees its old GPU geometry without losing samples', () => {
+    const {layer, group, move} = floorSetup({ground: null});
+    try {
+        move(0);
+        move(0.001);
+        const line = group.children[0];
+        const initial = line.geometry;
+        let disposed = 0;
+        initial.addEventListener('dispose', () => disposed++);
+        const capacity = initial.getAttribute('position').count;
+        for (let i = 2; i < capacity + 2; i++) move(i * 0.001);
+        assert.equal(disposed, 1);
+        assert.notEqual(line.geometry, initial);
+        assert.equal(line.geometry.drawRange.count, capacity + 2);
+        assert.deepEqual(layer.strokes()[0], Array.from({length: capacity + 2}, (_, i) => [i * 0.001, 0]));
+    } finally { layer.dispose(); }
+});
+
+test('retiring a floor layer disposes each material and buffer once and forgets its recorded drawing', () => {
+    const {layer, group, move} = floorSetup();
+    move(0);
+    move(0.01);
+    const line = group.children[0];
+    const disposed = [];
+    line.material.addEventListener('dispose', () => disposed.push('material'));
+    line.geometry.addEventListener('dispose', () => disposed.push('geometry'));
+    layer.dispose();
+    layer.dispose();
+    move(0.02);
+    assert.deepEqual(disposed, ['geometry', 'material']);
+    assert.equal(layer.count, 0);
+    assert.equal(layer.pointCount, 0);
+    assert.deepEqual(layer.strokes(), []);
+    assert.deepEqual(layer.heights(), []);
+    assert.equal(group.children.length, 0);
 });

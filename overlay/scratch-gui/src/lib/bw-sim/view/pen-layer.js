@@ -8,7 +8,8 @@
 // ends the stroke. Drawing only, as the architecture has it: no physics beyond the bodies' poses.
 // The strokes are read as vectors (the Robot Lab API's drawing(), the browser gate).
 
-import {Box3, BufferGeometry, Float32BufferAttribute, Group, Line, LineBasicMaterial, Matrix4, Quaternion, Vector3} from 'three';
+import {Box3, Group, LineBasicMaterial, Matrix4, Quaternion, Vector3} from 'three';
+import {createInkTrace} from './ink-trace.js';
 import {createSurfaceDrawing} from './surface-drawing.js';
 
 /** The pen draws while its tip is this close to the floor (m): a pen pressed on paper, a little play. */
@@ -35,8 +36,16 @@ const lowestPoint = (body, partId) => {
             if (!best || at.y - c.radius < best.bottom) best = {bottom: at.y - c.radius, point: at.clone(), sphere: c.radius};
             continue;
         }
-        const h = c.shape === 'box' ? c.halfExtents : [c.radius, c.halfHeight, c.radius];
         q.set(...(c.rotation || [0, 0, 0, 1]));
+        if (c.shape === 'cylinder') {
+            const axis = v.set(0, 1, 0).applyQuaternion(q);
+            const reach = c.halfHeight * Math.abs(axis.y) + c.radius * Math.hypot(axis.x, axis.z);
+            const bottom = at.y - reach;
+            if (!best || bottom < best.bottom) best = {bottom, point: new Vector3(at.x, bottom, at.z), sphere: 0};
+            continue;
+        }
+        if (c.shape !== 'box') continue;
+        const h = c.halfExtents;
         for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) {
             v.set(sx * h[0], sy * h[1], sz * h[2]).applyQuaternion(q).add(at);
             // a box's lowest corner, but under the collider's middle (a pen's tip, not its corner)
@@ -53,7 +62,9 @@ const lowestPoint = (body, partId) => {
 const createFloorPenLayer = ({model, mechanism, built, colors = null}) => {
     const pens = model.parts.filter(p => p.pen);
     if (!pens.length) return null;
-    const floorY = built.ground ? new Box3().setFromObject(built.ground).max.y : 0;
+    const bounds = built.ground && new Box3().setFromObject(built.ground);
+    const floor = bounds && !bounds.isEmpty() ? bounds : null;
+    const floorY = floor?.max.y ?? 0;
     const group = new Group();
     group.name = 'pen-drawing';
     built.scene.add(group);
@@ -64,78 +75,59 @@ const createFloorPenLayer = ({model, mechanism, built, colors = null}) => {
         const lowest = body && lowestPoint(body, pl.id);
         if (!g || !lowest) continue;
         // The tip in the body's own frame (its group as it is at t = 0).
-        g.updateMatrixWorld(true);
+        g.updateWorldMatrix(true, false);
         // a ball's centre (its tip is found below it each frame), else the tip itself
         const local = lowest.point.clone().applyMatrix4(new Matrix4().copy(g.matrixWorld).invert());
         local.sphere = lowest.sphere;
         const colour = colors && colors.get(pl.color ?? 16);
         const material = new LineBasicMaterial({color: colour ? colour.value : '#1e293b'});
-        tips.push({id: pl.id, g, local, material, strokes: [], current: null, line: null});
+        const ink = createInkTrace({parent: group, material, height: floorY + 0.0003, step: STEP_M});
+        tips.push({g, local, ink});
     }
     if (!tips.length) { group.removeFromParent(); return null; }
     let total = 0;
     const p = new Vector3();
-    const startStroke = tip => {
-        const geometry = new BufferGeometry();
-        geometry.setAttribute('position', new Float32BufferAttribute(new Float32Array(3 * 1024), 3));
-        geometry.setDrawRange(0, 0);
-        const line = new Line(geometry, tip.material);
-        line.frustumCulled = false;
-        line.renderOrder = 5;
-        group.add(line);
-        tip.current = [];
-        tip.line = line;
-        tip.strokes.push(tip.current);
-    };
-    const append = (tip, x, z) => {
-        const pts = tip.current;
-        pts.push([x, z]);
-        total++;
-        let attr = tip.line.geometry.getAttribute('position');
-        if (pts.length > attr.count) {
-            const bigger = new Float32Array(attr.array.length * 2);
-            bigger.set(attr.array);
-            tip.line.geometry.setAttribute('position', new Float32BufferAttribute(bigger, 3));
-            attr = tip.line.geometry.getAttribute('position');
-        }
-        // just above the floor, so the floor does not hide it
-        attr.setXYZ(pts.length - 1, x, floorY + 0.0003, z);
-        attr.needsUpdate = true;
-        tip.line.geometry.setDrawRange(0, pts.length);
+    const readTip = tip => {
+        tip.g.updateWorldMatrix(true, false);
+        p.copy(tip.local).applyMatrix4(tip.g.matrixWorld);
+        p.y -= tip.local.sphere;
+        return p;
     };
     return {
-        update () {
+        update ({sampleInk = true} = {}) {
+            if (!sampleInk) return;
             for (const tip of tips) {
-                tip.g.updateMatrixWorld(true);
-                p.copy(tip.local).applyMatrix4(tip.g.matrixWorld);
-                p.y -= tip.local.sphere;
-                const down = p.y - floorY <= PEN_DOWN_M;
-                if (!down) { tip.current = null; continue; }
-                if (total >= MAX_POINTS) continue;
-                if (!tip.current) startStroke(tip);
-                const last = tip.current[tip.current.length - 1];
-                if (!last || Math.hypot(p.x - last[0], p.z - last[1]) >= STEP_M) append(tip, p.x, p.z);
+                const {x, y, z} = readTip(tip);
+                const onFloor = !floor || (x >= floor.min.x && x <= floor.max.x && z >= floor.min.z && z <= floor.max.z);
+                if (!onFloor || ![x, y, z].every(Number.isFinite) || Math.abs(y - floorY) > PEN_DOWN_M) {
+                    tip.ink.lift();
+                    continue;
+                }
+                if (total < MAX_POINTS && tip.ink.append(x, z)) total++;
             }
         },
         /** Every stroke drawn so far: [[x, z], ...] on the floor (world metres), per pen in model order. */
-        strokes: () => tips.flatMap(t => t.strokes.filter(s => s.length > 1).map(s => s.map(q => q.slice()))),
+        strokes: () => tips.flatMap(t => t.ink.strokes()),
         get count () { return tips.length; },
         get pointCount () { return total; },
-        /** Each pen tip's height above the floor now (m): for the browser gate's messages. */
-        heights: () => tips.map(t => { t.g.updateMatrixWorld(true); return p.copy(t.local).applyMatrix4(t.g.matrixWorld).y - t.local.sphere - floorY; }),
+        /** Each pen tip's height above the floor now (m). */
+        heights: () => tips.map(t => readTip(t).y - floorY),
         dispose () {
-            for (const c of [...group.children]) { group.remove(c); c.geometry.dispose(); }
-            for (const t of tips) t.material.dispose();
+            for (const t of tips) t.ink.dispose();
+            tips.length = 0;
+            total = 0;
             group.removeFromParent();
         }
     };
 };
 
 export const createPenLayer = args => {
-    const layers = [createFloorPenLayer(args), createSurfaceDrawing(args)].filter(Boolean);
+    const floor = createFloorPenLayer(args);
+    const layers = [floor, createSurfaceDrawing(args)].filter(Boolean);
     if (!layers.length) return null;
     return {
-        update: () => layers.forEach(l => l.update()),
+        floor,
+        update: options => layers.forEach(l => l.update(options)),
         strokes: () => layers.flatMap(l => l.strokes()),
         heights: () => layers.flatMap(l => l.heights()),
         get count () { return layers.reduce((n, l) => n + l.count, 0); },

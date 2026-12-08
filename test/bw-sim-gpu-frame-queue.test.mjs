@@ -13,7 +13,7 @@ const source=readFileSync(new URL('../overlay/scratch-gui/src/lib/bw-sim/view/si
 const renderMethod=source.slice(source.indexOf('    const render = (snapshot'),source.indexOf('    const dispose = () =>',source.indexOf('    const render = (snapshot')));
 const resizeMethod=source.slice(source.indexOf('    const resize = ('),source.indexOf('    // Follow the chassis',source.indexOf('    const resize = (')));
 const frameState=source.slice(source.indexOf('    let drawnBodies'),source.indexOf("    controls.addEventListener('change'"));
-function view(gl,{now}={}) {
+function view(gl,{now,pens=null,drawingPreview=null}={}) {
     const queue=createGpuFrameQueue(gl,now),drawn=[],overlays=[],matrixUpdates=[];let pose=null,shown=true;
     const noop=()=>{};
     const dimensions={clientWidth:100,clientHeight:100},sizes=[],browserWindow={devicePixelRatio:1};
@@ -25,8 +25,8 @@ function view(gl,{now}={}) {
     const camera={updateMatrixWorld:noop,updateProjectionMatrix:noop,matrixWorld:{elements:new Float64Array(16)}};
     const scope={gpuFrames:queue,container:dimensions,window:browserWindow,rays:{visible:false},renderer,
         Vector2:class{},Vector3:class{},applySnapshot:(_b,s)=>{pose=s.pose;},
-        built:{scene:{updateMatrixWorld:()=>matrixUpdates.push(pose)}},chainMotion:null,simBelts:null,pens:null,
-        drawingPreview:null,simRopes:null,simHoses:null,followPartId:null,partCentre:noop,
+        built:{scene:{updateMatrixWorld:()=>matrixUpdates.push(pose)}},chainMotion:null,simBelts:null,pens,
+        drawingPreview,simRopes:null,simHoses:null,followPartId:null,partCentre:noop,
         followFrame:null,massCentre:()=>null,modelBox:()=>({getCenter:()=>null}),
         camera,controls:{},updateSensors:noop,pulse:{tick:noop,count:0},insight:{update:noop},
         measurementRows:()=>shown?[{pose}]:[],measurementOverlay:{update:rows=>overlays.push(rows.map(r=>r.pose))}};
@@ -137,4 +137,76 @@ test('a driver that refuses a fence still presents future poses', () => {
     time=140;v.render({pose:3});
     assert.deepEqual(v.drawn,[1,3]);
     assert.deepEqual(gl.deleted,[]);
+});
+
+test('the Simulate renderer applies replay poses while making the drawing update display-only', () => {
+    const ink = [];
+    const gl = context();
+    const v = view(gl, {pens: {update: options => ink.push(options?.sampleInk)}});
+    v.render({pose: 8}, {sampleInk: false});
+    gl.signaled = true;
+    v.render({pose: 9});
+    assert.deepEqual(v.drawn, [8, 9]);
+    assert.deepEqual(ink, [false, true]);
+});
+
+test('the SVG drawing preview keeps updating while GPU work and resize are deferred', () => {
+    const gl = context();
+    let updates = 0;
+    const v = view(gl, {drawingPreview: {update: () => updates++}});
+    v.render({pose: 0});
+    v.render({pose: 1});
+    v.dimensions.clientHeight = 120;
+    v.render({pose: 2});
+    assert.deepEqual(v.drawn, [0]);
+    assert.equal(updates, 3);
+});
+
+const paneSource = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/sim-lab-pane.jsx', import.meta.url), 'utf8');
+const paneMethod = (name, end) => {
+    const start = paneSource.indexOf(`    ${name} (`);
+    const stop = paneSource.indexOf(end, start);
+    assert.ok(start >= 0 && stop > start);
+    return new Function(`return ({${paneSource.slice(start, stop)}}).${name};`)();
+};
+
+test('replay rendering and forced measurement refreshes stay on the selected frame without drawing new ink', () => {
+    const renderScene = paneMethod('renderScene', '    // ---- Simulate:');
+    const refreshMeasurements = paneMethod('refreshMeasurements', '    /** The Readings');
+    const live = {id: 'live'}, past = {id: 'past'};
+    const frames = [];
+    const pane = {state: {replayAt: 0}, replay: {frames: [{snapshot: past}]}, renderScene, setState () {},
+        session: {viewSnapshot: () => live}, view: {render: (...args) => frames.push(args)}};
+    pane.renderScene();
+    refreshMeasurements.call(pane);
+    pane.state.replayAt = null;
+    pane.renderScene();
+    refreshMeasurements.call(pane);
+    assert.deepEqual(frames, [
+        [past, {force: false, sampleInk: false}], [past, {force: true, sampleInk: false}],
+        [live, {force: false, sampleInk: true}], [live, {force: true, sampleInk: false}]
+    ]);
+});
+
+test('a stale replay index after resetting the recording never samples live geometry into ink', () => {
+    const renderScene = paneMethod('renderScene', '    // ---- Simulate:');
+    const poses = [];
+    renderScene.call({state: {replayAt: 5}, replay: {frames: []}, session: {viewSnapshot: () => 6},
+        view: {render: (...args) => poses.push(args)}});
+    assert.deepEqual(poses, [[6, {force: false, sampleInk: false}]]);
+});
+
+test('drawing challenges use world floor ink and exclude strokes from moving paper', () => {
+    const challengeObservation = paneMethod('challengeObservation', '    judgeChallenge');
+    const drawing = [[[0, 0], [1, 0]]];
+    const pane = {
+        state: {mat: 'plain'},
+        lib: {createMat: () => ({obstacles: []})},
+        api: {parts: () => []},
+        view: {
+            floorPenStrokes: () => drawing,
+            penStrokes: () => assert.fail('mixed drawing frames must not be used by a floor challenge')
+        }
+    };
+    assert.deepEqual(challengeObservation.call(pane, 1).drawing, drawing);
 });
