@@ -95,7 +95,10 @@ export const kim1T = makeT({
         tinyBasicSaveWait: 'Wait for the Tiny BASIC prompt before saving.',
         tinyBasicListingError: 'The guest did not return a BASIC listing.',
         ttyRejected: 'KIM-1 rejected {verb}.',
-        ttyBudget: 'The guest did not reach a prompt within the execution budget.'
+        ttyBudget: 'The guest did not reach a prompt within the execution budget.',
+        ttyStalled: 'The KIM-1 stopped before it could return a prompt.',
+        ttyClosed: 'The terminal closed',
+        ttyExportBusy: 'Wait for the current export to finish.'
     },
     de: {
         aceTitle: 'ACE KIM · 65C02',
@@ -189,6 +192,9 @@ export const kim1T = makeT({
         tinyBasicSaveWait: 'Warte vor dem Speichern auf die Tiny-BASIC-Eingabeaufforderung.',
         tinyBasicListingError: 'Das Gastsystem hat kein BASIC-Listing ausgegeben.',
         ttyRejected: 'KIM-1 hat {verb} abgelehnt.',
-        ttyBudget: 'Das Gastsystem hat innerhalb des Ausführungsbudgets keine Eingabeaufforderung erreicht.'
+        ttyBudget: 'Das Gastsystem hat innerhalb des Ausführungsbudgets keine Eingabeaufforderung erreicht.',
+        ttyStalled: 'Der KIM-1 ist stehen geblieben, bevor er eine Eingabeaufforderung anzeigen konnte.',
+        ttyClosed: 'Das Terminal wurde geschlossen',
+        ttyExportBusy: 'Warte, bis der aktuelle Export abgeschlossen ist.'
     }
 });

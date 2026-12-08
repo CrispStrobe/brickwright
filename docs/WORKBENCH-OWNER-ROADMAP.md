@@ -60,6 +60,19 @@ KIM comparison references include schematics, ROMs, documentation, and independe
 | MACHINE-06 | Verify Logikus and CARDIAC machine-specific Controller widgets can be added, moved, removed, and used alongside ordinary widgets. Show Logikus only for projects with its machine or controls. Open circuit-less CARDIAC lessons with Code and Controller. Fit its layout to the canvas, keep status at the bottom, align the listing, preserve the example name, and verify the input deck, output tray, memory, and reset behavior. |
 | MACHINE-07 | Re-test every supported machine and simulator profile after the integration. Exercise the normal GUI handoff and verify guest output and input. Keep CLI, unit, firmware, browser, and desktop evidence labeled by scope. Track physical hardware and untested third-party media separately. |
 
+### Standalone KIM-1 terminal commands
+
+Boot waits for a fresh guest prompt and drained input. Commands with a
+prompt matcher also wait for the guest to finish reading the input. A stalled
+guest stops stepping and shows its last output with the error.
+Startup scripts own input until they return to a confirmed prompt. If a
+scripted check fails at that prompt, Code receives the diagnostic and
+Controller can still accept commands. Closed terminals ignore old scheduled
+steps and subscriptions. File and disk exports run one at a time per terminal.
+
+[Prompt and lifetime regressions](../test/kim1-tty-lifetime.test.mjs) ·
+[CP/M-65 test with published media](../scripts/verify-kim1-cpm65-code.mjs)
+
 ### G-Pascal resident serial transfer
 
 Before uploading source, Code Run drains previously submitted Controller input
