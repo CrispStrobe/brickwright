@@ -53,15 +53,8 @@ const BOOT_PRIORITY = Object.freeze(['floppy', 'hdd', 'com', 'exe', 'disk', 'rom
 const isObj = v => v != null && typeof v === 'object' && !Array.isArray(v);
 const isStr = v => typeof v === 'string' && v.length > 0;
 
-/** Widget types the panel can render a machine's *output* into — the display
- *  faces of bw-board's ControllerPanel (controller.js WIDGET_TYPES). A widget
- *  whose `source` is `'video'` is fed each frame from the machine's `video()`
- *  via `panel.setVgaFrame(...)`; this is how a machine's screen reaches the user
- *  in the Widgets pane (design §4.2). Kept as data so a new display face is one
- *  entry, and validated leniently — bw-board's `addWidget` is the final arbiter. */
-export const DISPLAY_WIDGET_TYPES = Object.freeze([
-    'simplevga', 'mono_lcd', 'lcd', 'oled', 'terminal', 'matrix', 'sevenseg', 'bargraph'
-]);
+/** Controller widget types that can receive an RGBA framebuffer via setVgaFrame. */
+export const DISPLAY_WIDGET_TYPES = Object.freeze(['simplevga']);
 
 /** Widget types that can STEER a machine (feed its keyboard). A widget whose
  *  `source` is `'keyIn'` is drained and its keys sent to `runner.keyIn`
@@ -295,7 +288,7 @@ export function validateMachineConfig(cfg) {
                 seen.add(w.name);
                 if (w.source === 'video' && !DISPLAY_WIDGET_TYPES.includes(w.type)) {
                     errors.push(`widget ${JSON.stringify(w.name)} has source:'video'` +
-                        ` but type ${JSON.stringify(w.type)} is not a display face`);
+                        ` but type ${JSON.stringify(w.type)} is not a display face that accepts RGBA video`);
                 }
                 if (w.source === 'keyIn' && !INPUT_WIDGET_TYPES.includes(w.type)) {
                     errors.push(`widget ${JSON.stringify(w.name)} has source:'keyIn'` +
