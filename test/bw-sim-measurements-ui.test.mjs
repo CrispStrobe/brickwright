@@ -594,3 +594,122 @@ test('CSV-restored plot selections publish only unique IDs belonging to the curr
     assert.deepEqual(f.panel.state.plots, ['span']);
     assert.deepEqual(ids, [['span']]);
 });
+
+const ControlPair = loadJSX('sim-lab-control-pair.jsx').default;
+const comparisonContext = hash => ({modelSha256: hash.repeat(64)});
+const baselineContext = comparisonContext('a');
+const controlContext = comparisonContext('b');
+const historyFor = (context, definitions, values) => ({
+    ...context,
+    packet: experiments.experimentsFromRuns([{
+        id: 'run-1', modelSha256: context.modelSha256, origin: 'simulation', definitions,
+        samples: [{elapsedMs: 0, timeMs: 0, readings: definitions.map((d, index) => ({
+            ...d, value: values[index], available: values[index] !== null,
+            reason: values[index] === null ? 'missing-target' : '',
+            unit: schema.MEASUREMENT_KINDS[d.kind].unit, source: d.kind === 'mass' ? 'configured-mass' : 'configured-weight'
+        }))}]
+    }], context)
+});
+const channel = (id, kind = 'mass') => ({id, kind, label: id, targets: ['a']});
+const comparisonPanel = (overrides = {}) => {
+    const applied = [];
+    const panel = new ControlPair({locale: 'en', context: baselineContext,
+        histories: [historyFor(baselineContext, [channel('a1'), channel('a2')], [1, 3]),
+            historyFor(controlContext, [channel('b1'), channel('b2', 'weight')], [3, 5])],
+        onPair: packet => applied.push(packet), onClear () {}, ...overrides});
+    panel.setState = update => Object.assign(panel.state, typeof update === 'function' ? update(panel.state) : update);
+    const choose = (role, context) => panel.chooseRun(role, `${context.modelSha256}:run-1`);
+    const map = (i, a, b) => { panel.mapMeasurement(i, 'baseline', a); panel.mapMeasurement(i, 'control', b); };
+    const control = id => findElement(panel.render(), element => element.props?.['data-testid'] === `bw-sim-control-pair-${id}`);
+    const markup = () => renderToStaticMarkup(panel.render());
+    return {panel, applied, choose, map, control, markup};
+};
+
+test('a changed history prompts reselection and offers the changed run again', () => {
+    const f = comparisonPanel();
+    f.choose('baseline', baselineContext);
+    f.choose('control', controlContext);
+    f.map(0, 'a1', 'b1');
+    assert.equal(f.control('apply').props.disabled, false);
+    f.panel.props.histories[0].packet.runs[0].samples[0][2][0][0] = 2;
+    assert.equal(f.control('baseline').props.value, '');
+    assert.equal(f.control('baseline-measurement-0').props.disabled, true);
+    assert.equal(f.control('apply').props.disabled, true);
+    assert.match(f.markup(), /selected history changed/i);
+    f.choose('baseline', baselineContext);
+    f.map(0, 'a1', 'b1');
+    f.panel.apply();
+    assert.equal(f.applied.length, 1);
+});
+
+test('choosing the same unchanged run keeps explicit channel mappings intact', () => {
+    const f = comparisonPanel();
+    f.choose('baseline', baselineContext); f.choose('control', controlContext);
+    f.map(0, 'a1', 'b1');
+    f.choose('control', controlContext);
+    assert.deepEqual(f.panel.state.mappings, [{baselineId: 'a1', controlId: 'b1'}]);
+    assert.equal(f.control('apply').props.disabled, false);
+});
+
+test('compare refuses duplicate endpoints and mismatched measurement kinds before applying', () => {
+    const f = comparisonPanel();
+    f.choose('baseline', baselineContext); f.choose('control', controlContext);
+    f.map(0, 'a1', 'b2');
+    assert.equal(f.control('apply').props.disabled, true);
+    assert.match(f.markup(), /same kind/);
+    f.panel.apply();
+    assert.equal(f.applied.length, 0);
+    f.map(0, 'a1', 'b1');
+    f.panel.addMapping();
+    f.map(1, 'a2', 'b1');
+    assert.equal(f.control('apply').props.disabled, true);
+    assert.match(f.markup(), /mapped once/);
+    f.panel.apply();
+    assert.equal(f.applied.length, 0);
+});
+
+test('an invalid saved measurement cannot break the run chooser', () => {
+    const incorrect = historyFor(baselineContext, [channel('a1')], [1]);
+    incorrect.packet.runs[0].definitions[0] = null;
+    const f = comparisonPanel({histories: [incorrect]});
+    f.choose('baseline', baselineContext);
+    assert.equal(f.control('baseline').props.value, '');
+    assert.match(f.markup(), /saved histories are unavailable/i);
+});
+
+test('switching models leaves the idle comparison quiet and clears a real draft visibly', () => {
+    const f = comparisonPanel();
+    const previous = f.panel.props;
+    f.panel.props = {...previous, context: controlContext};
+    f.panel.componentDidUpdate(previous);
+    assert.equal(f.panel.state.error, '');
+    f.choose('control', controlContext);
+    f.panel.props = previous;
+    f.panel.componentDidUpdate({...previous, context: controlContext});
+    assert.match(f.panel.state.error, /current model changed/i);
+    assert.equal(f.control('control').props.value, '');
+});
+
+test('an unsuccessful Clear keeps the control pair and exposes the error', () => {
+    const f = comparisonPanel();
+    f.choose('baseline', baselineContext); f.choose('control', controlContext); f.map(0, 'a1', 'b1');
+    f.panel.apply();
+    const pair = f.applied[0];
+    f.panel.props = {...f.panel.props, pair, onClear () { throw new Error('Storage unavailable'); }};
+    assert.doesNotThrow(() => f.panel.clear());
+    assert.match(f.markup(), /Could not clear the control pair: Storage unavailable/);
+    assert.equal(f.panel.props.pair, pair);
+});
+
+test('control comparison shows unavailable differences while rendering huge finite readings faithfully', () => {
+    const a = historyFor(baselineContext, [channel('a1')], [-Number.MAX_VALUE]);
+    const b = historyFor(controlContext, [channel('b1')], [Number.MAX_VALUE]);
+    const f = comparisonPanel({histories: [a, b]});
+    f.choose('baseline', baselineContext); f.choose('control', controlContext); f.map(0, 'a1', 'b1');
+    f.panel.apply();
+    f.panel.props = {...f.panel.props, pair: f.applied[0]};
+    const markup = f.markup();
+    assert.match(markup, /share simulation times, but no differences/);
+    assert.match(markup, /1\.797693e\+308/);
+    assert.doesNotMatch(markup, /NaN|Infinity/);
+});
