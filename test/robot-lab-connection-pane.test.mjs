@@ -43,7 +43,7 @@ const fixture = () => {
         ['installConnections', '    observeConnection ('], ['observeConnection', '    releaseRadioConnection ('],
         ['releaseRadioConnection', '    connectLegacy ('], ['releaseView', '    teardown ('], ['connectLegacy', '    connectConnection ('], ['connectConnection', '    selectConnection ('],
         ['selectConnection', '    disconnectConnection ('], ['disconnectConnection', '    /** loadModel'],
-        ['apiStop', '    /** A motor was told']
+        ['apiStop', '    /** A motor was told'], ['stopDrive', '    /** Hold-to-drive']
     ]) pane[name] = method(name, end, host, navigatorHost);
     pane.installConnections();
     return {pane, events, scene, vm, hub};
@@ -408,15 +408,13 @@ test('actual pane teardown forwards caller preservation and still disposes old w
     pane.api = {sessionChanged: () => events.push('api-changed')};
     pane.manualJogs.set('A', 20);
     pane.manualPolicy = {session: pane.session, available: true};
-    pane.driving = 'forward';
-    pane.drivePointer = 3;
+    pane.driveHold = {owner: {id: 3}, ports: ['A', 'B'], hub: {motors: {stop: port => events.push(['release', port])}}};
     pane.teardown({preserveProgram: true});
     assert.equal(pane.manualJogs.size, 0);
-    assert.equal(pane.driving, null);
-    assert.equal(pane.drivePointer, null);
+    assert.equal(pane.driveHold, null);
     assert.equal(pane.manualPolicy, null);
     assert.equal(pane.runConnection, null);
-    assert.deepEqual(events, [[null, {preserveProgram: true}], 'unregister', 'clock-stop',
+    assert.deepEqual(events, [['release', 'A'], ['release', 'B'], [null, {preserveProgram: true}], 'unregister', 'clock-stop',
         'view-dispose', 'scene-dispose', 'api-changed']);
     assert.equal(pane.session, null);
     events.length = 0;
