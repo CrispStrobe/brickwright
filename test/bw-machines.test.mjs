@@ -9,6 +9,7 @@
 
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 
 import {
     validateMachineConfig, normalizeMachineConfig, newMachineConfig,
@@ -21,13 +22,13 @@ import {
     fromDosboxConf, fromMediaManifest, fromManifestRepo
 } from '../overlay/scratch-gui/src/lib/bw-machines/importers.js';
 import {
-    activateConfig
+    activateConfig, defaultImageFetcher
 } from '../overlay/scratch-gui/src/lib/bw-machines/activate.js';
 import {
     ensureVideoWidget, createMachineVideoMirror
 } from '../overlay/scratch-gui/src/lib/bw-machines/video-mirror.js';
 import {
-    runCpmCom, runMachineConfig
+    runCpmCom, runCpmForth, runMachineConfig
 } from '../overlay/scratch-gui/src/lib/bw-machines/run-machine.js';
 import {
     asciiToScancodes, createKeyboardSteer
@@ -489,6 +490,97 @@ test('activate: sha256 mismatch from a verifying fetcher is fatal', async () => 
     await assert.rejects(() => activateConfig(cfg, {fetcher}), /sha256 mismatch/);
 });
 
+const activationBytes = async () => ({bytes: Uint8Array.of(0x90)});
+const dosActivation = dosMount => ({
+    machine: 'i8086', slots: {com: 'program.com'}, provenance: {dosMount}
+});
+
+test('activation batch: rejects an empty primary image before launch', async () => {
+    await assert.rejects(runMachineConfig(elksConfig(), {
+        fetcher: async () => ({bytes: new Uint8Array()}), dispatch: assert.fail
+    }), /floppy: image is empty/);
+});
+
+test('activation batch: refuses a blank companion ROM before launch', async () => {
+    const fetcher = ref => ref.url.includes('seavgabios') ? {bytes: new Uint8Array()} : activationBytes();
+    await assert.rejects(activateConfig(freedos386Config(), {fetcher}), /vga-rom: image is empty/);
+});
+
+test('activation batch: names undecoded images by slot', async () => {
+    await assert.rejects(activateConfig(elksConfig(), {fetcher: () => ({bytes: 'unreadable'})}),
+        /floppy: fetcher .* returned no bytes/);
+});
+
+test('activation batch: names slot failures even when the source error is frozen', async () => {
+    const failure = Object.freeze(new Error('image server offline'));
+    await assert.rejects(activateConfig(elksConfig(), {fetcher () { throw failure; }}), error =>
+        error.message === 'floppy: image server offline' && error.cause === failure);
+    assert.equal(failure.message, 'image server offline');
+});
+
+test('activation batch: preserves the diagnostic when a transport rejects with a string', async () => {
+    await assert.rejects(activateConfig(elksConfig(), {fetcher: () => Promise.reject('body was interrupted')}),
+        /floppy: body was interrupted/);
+});
+
+test('activation batch: a failed HTTP body has a readable download diagnostic', async t => {
+    const failure = new Error('partial HTTP body');
+    t.mock.method(globalThis, 'fetch', async () => ({
+        ok: true, arrayBuffer () { throw failure; }
+    }));
+    await assert.rejects(defaultImageFetcher({url: 'static/boot.img'}), error =>
+        /Could not read the downloaded image static\/boot\.img/.test(error.message) && error.cause === failure);
+});
+
+test('activation batch: direct DOS and CP/M mounts accept string URLs and href references', async () => {
+    const seen = [];
+    const fetcher = ref => {
+        assert.equal(typeof ref.url, 'string');
+        seen.push(ref.url);
+        return {bytes: ref.url.endsWith('.txt') ? new Uint8Array() : Uint8Array.of(1)};
+    };
+    const dos = await activateConfig(dosActivation({'INPUT.DAT': 'input.dat', 'EMPTY.TXT': {href: 'empty.txt'}}), {fetcher});
+    assert.deepEqual([...dos.bootMedia.dosFiles], [['INPUT.DAT', Uint8Array.of(1)], ['EMPTY.TXT', new Uint8Array()]]);
+    const cpm = await activateConfig({machine: 'z80', slots: {cpmsys: 'program.com'},
+        provenance: {cpmLaunch: 'READ.COM', cpmMount: {'INPUT.DAT': {href: 'input.dat'}, 'EMPTY.TXT': 'empty.txt'}}}, {fetcher});
+    assert.deepEqual(cpm.bootMedia.cpmFiles, {'INPUT.DAT': Uint8Array.of(1), 'EMPTY.TXT': new Uint8Array()});
+    assert.deepEqual(seen, ['program.com', 'input.dat', 'empty.txt', 'program.com', 'input.dat', 'empty.txt']);
+});
+
+test('activation batch: rejects malformed mounts before requesting the boot image', async () => {
+    for (const [mounts, diagnostic] of [
+        [[], /DOS mounts must be a filename-to-image map/],
+        [{'DATA.TXT': {url: ' '}}, /DATA.TXT: image reference has no url/],
+        [{'INPUT.DAT': 'input.dat', 'not/a/path': 'other.dat'}, /Invalid DOS mount filename/]
+    ]) {
+        await assert.rejects(activateConfig(dosActivation(mounts), {fetcher: assert.fail}), diagnostic);
+    }
+});
+
+test('activation batch: validates CP/M autorun filenames before requesting any image', async () => {
+    await assert.rejects(activateConfig({machine: 'z80', slots: {cpmsys: 'program.com'},
+        provenance: {cpmLaunch: 'read.bat'}}, {fetcher: assert.fail}), /Invalid CP\/M program filename/);
+});
+
+test('activation batch: refuses DOS companions which would overwrite each other in the guest', async () => {
+    const value = {'Input.Dat': 'first.dat', 'INPUT.DAT': 'second.dat'};
+    await assert.rejects(activateConfig(dosActivation(value), {
+        fetcher: ref => ({bytes: Uint8Array.of(ref.url === 'first.dat' ? 1 : 2)})
+    }), /Conflicting DOS disk files named INPUT.DAT/);
+    const result = await activateConfig(dosActivation(value), {fetcher: activationBytes});
+    assert.deepEqual([...result.bootMedia.dosFiles], [['INPUT.DAT', Uint8Array.of(0x90)]]);
+});
+
+test('activation batch: a generated Spectrum screen has a distinct name from existing widgets', async () => {
+    const result = await activateConfig({machine: 'zx48', slots: {rom: 'spectrum.rom'},
+        widgets: [{name: 'ZX Spectrum 48K', type: 'keyboard'}, {name: 'ZX Spectrum 48K (2)', type: 'keypad'}]},
+    {fetcher: () => ({bytes: new Uint8Array(16384)})});
+    assert.equal(result.videoWidget, 'ZX Spectrum 48K (3)');
+    const panel = new ControllerPanel();
+    for (const widget of result.widgets) panel.addWidget(widget.name, widget.type, widget.config);
+    assert.equal(panel.getWidget(result.videoWidget).type, 'simplevga');
+});
+
 // ── 5. widgets: a manifest declares its screen (design §4.2) ──────────────────
 
 /** An i8086 OS whose manifest declares a VGA screen widget bound to video. */
@@ -695,6 +787,139 @@ test('a compiled CP/M program forwards its launch owner to the machine media', a
     assert.equal(dispatches.length, 1);
 });
 
+test('launch handoff: a request already cancelled leaves the machine unchanged', async () => {
+    const result = await runMachineConfig(elksConfig(), {
+        signal: AbortSignal.abort(), fetcher: assert.fail, dispatch: assert.fail
+    });
+    assert.equal(result.mode, 'cancelled');
+});
+
+test('launch handoff: an obsolete source request starts no download', async () => {
+    const result = await runMachineConfig(elksConfig(), {
+        isCurrent: () => false, fetcher: () => assert.fail('obsolete launch started a download'), dispatch: assert.fail
+    });
+    assert.equal(result.mode, 'cancelled');
+});
+
+test('launch handoff: a late fetch error from a superseded request is discarded', async () => {
+    let owned = true;
+    const result = await runMachineConfig(elksConfig(), {
+        isCurrent: () => owned, fetcher () {
+            owned = false;
+            throw new Error('old network failure');
+        }, dispatch: assert.fail
+    });
+    assert.equal(result.mode, 'cancelled');
+});
+
+test('launch handoff: a cancelled owner cannot be revived by a late boot acknowledgement', async () => {
+    let owned = true;
+    let detail;
+    const result = await runMachineConfig(elksConfig(), {
+        isCurrent: () => owned, fetcher: activationBytes, awaitBoot: true, dispatch (event) {
+            detail = event;
+            owned = false;
+            event.bootCompletion.resolve();
+        }
+    });
+    assert.equal(result.mode, 'cancelled');
+    assert.equal(detail.launchControl.cancelled, true);
+    assert.equal(detail.bootCompletion, undefined);
+});
+
+test('launch handoff: a late attach failure from a superseded request is discarded', async () => {
+    let owned = true;
+    const result = await runMachineConfig(elksConfig(), {
+        isCurrent: () => owned, fetcher: activationBytes, awaitBoot: true, dispatch (event) {
+            owned = false;
+            event.bootCompletion.reject(new Error('old attachment failure'));
+        }
+    });
+    assert.equal(result.mode, 'cancelled');
+});
+
+test('launch handoff: a rejected attach followed by a dispatch exception reports just the dispatch error', async () => {
+    const failure = new Error('dispatch transport failed');
+    await assert.rejects(runMachineConfig(elksConfig(), {
+        fetcher: activationBytes, awaitBoot: true, dispatch (event) {
+            event.bootCompletion.reject(new Error('attach failed'));
+            throw failure;
+        }
+    }), error => error === failure);
+});
+
+test('launch handoff: a G-Pascal checksum completing after ownership changes cannot launch', async t => {
+    let owned = true;
+    const digest = t.mock.method(globalThis.crypto.subtle, 'digest', async () => {
+        owned = false;
+        return new ArrayBuffer(32);
+    });
+    const result = await runMachineConfig({machine: 'gpascal', slots: {rom: 'gpascal.rom'}}, {
+        fetcher: activationBytes, isCurrent: () => owned, onGPascalReady () {}, dispatch: assert.fail
+    });
+    assert.equal(digest.mock.callCount(), 1);
+    assert.equal(result.mode, 'cancelled');
+});
+
+test('launch handoff: CP/M compiled Code replaces just its executable on the real system profile', async () => {
+    const compiled = Uint8Array.of(0x0e, 2, 0x1e, 88, 0xcd, 5, 0, 0xc9);
+    const config = {machine: 'z80', machineConfig: 'CPM64K_TMS9918', slots: {cpmsys: 'shipping.com'},
+        bootOrder: ['cpmsys'], provenance: {cpmLaunch: 'HELL~O.COM',
+            cpmMount: {'hello.com': 'shipping.com', 'HELL~O.COM': 'shipping.com', 'DATA.TXT': 'data.txt'}}};
+    const requested = [];
+    const result = await runCpmCom(config, compiled, {
+        dispatch () {},
+        fetcher: ref => { requested.push(ref.url); return {bytes: Uint8Array.of(42)}; }
+    });
+    assert.deepEqual(requested, ['data.txt']);
+    assert.equal(result.detail.profile, 'cpm-system');
+    assert.equal(result.detail.machinePreset, 'CPM64K_TMS9918');
+    assert.equal(result.detail.cpmLaunch, 'HELLO');
+    assert.deepEqual(result.detail.bytes, compiled);
+    assert.deepEqual(result.detail.cpmFiles, {'DATA.TXT': Uint8Array.of(42)});
+    assert.equal(config.provenance.cpmMount['hello.com'], 'shipping.com');
+});
+
+test('launch handoff: a compiled shim program supersedes a previously preferred Z80 ROM', async () => {
+    const result = await runCpmCom({machine: 'z80', slots: {rom: 'old.rom'}, bootOrder: ['rom']},
+        Uint8Array.of(0xc9), {dispatch () {}, fetcher: assert.fail});
+    assert.equal(result.detail.slotId, 'com');
+    assert.deepEqual(result.detail.bytes, Uint8Array.of(0xc9));
+});
+
+test('launch handoff: a CP/M Forth worksheet replaces a case-insensitive mount', async () => {
+    const result = await runCpmForth({machine: 'z80', slots: {cpmsys: 'forth.com'},
+        provenance: {cpmLaunch: 'forth.com', cpmMount: {'prog.fth': 'old.fth'}}}, '42 .\r\n', {
+        dispatch () {},
+        fetcher: ref => {
+            assert.equal(ref.url, 'forth.com');
+            return {bytes: Uint8Array.of(0xc9)};
+        }
+    });
+    assert.equal(result.detail.cpmLaunch, 'FORTH');
+    assert.deepEqual(Object.keys(result.detail.cpmFiles), ['PROG.FTH']);
+    assert.equal(decode(result.detail.cpmFiles['PROG.FTH']), '42 .\n');
+});
+
+test('launch handoff: a DOS COM interpreter gets the current worksheet file', async () => {
+    const result = await runMachineConfig({
+        machine: 'i8086', slots: {com: 'basic.com'}, provenance: {dosMount: {'PROG.BAS': 'default.bas'}}
+    }, {dosSource: {name: 'prog.bas', text: '10 PRINT 42'}, fetcher: activationBytes, dispatch () {}});
+    assert.equal(result.detail.slotId, 'com');
+    assert.equal(decode(result.detail.dosFiles.get('PROG.BAS')), '10 print 42\n');
+    assert.deepEqual(result.activated.bootMedia.dosFiles.get('PROG.BAS'), Uint8Array.of(0x90));
+});
+
+test('display handoff: a text widget cannot claim to receive RGBA video', () => {
+    const cfg = normalizeMachineConfig({
+        machine: 'i8086', slots: {floppy: 'boot.img'},
+        widgets: [{name: 'serial', type: 'terminal', source: 'video'}]
+    });
+    assert.match(validateMachineConfig(cfg).errors.join(' '), /accepts RGBA video/);
+    cfg.widgets[0].source = null;
+    assert.equal(validateMachineConfig(cfg).ok, true);
+});
+
 test('cancelling media activation preserves the abort reason while loading a mounted file', async () => {
     const config = fromMediaManifest({
         machine: 'z80', slots: {cpmsys: 'basic.com'}, mount: {'NOTES.TXT': 'notes.txt'}
@@ -847,6 +1072,128 @@ test('the steerer drains a real keyboard widget FIFO into keyIn', () => {
     assert.deepEqual(sent, [...expected, 0x1e, 0x9e]);
     steer.stop();
     assert.equal(steer.running, false);
+});
+
+test('activation batch: Controller sends a Ctrl+C interrupt with balanced modifier scans', () => {
+    const panel = new ControllerPanel();
+    panel.addWidget('keys', 'keyboard');
+    panel.pushKeyboardKey('keys', 3);
+    const sent = [];
+    const steer = createKeyboardSteer({panel, widgetName: 'keys', keyIn: code => sent.push(code)});
+    assert.equal(steer.tick(), 4);
+    assert.deepEqual(sent, [0x1d, 0x2e, 0xae, 0x9d]);
+});
+
+test('activation batch: zero bytes in the Controller FIFO do not delay real input', () => {
+    const panel = new ControllerPanel();
+    panel.addWidget('keys', 'keyboard');
+    for (const key of [0, 0, 97]) panel.pushKeyboardKey('keys', key);
+    const sent = [];
+    const steer = createKeyboardSteer({panel, widgetName: 'keys', keyIn: code => sent.push(code)});
+    assert.equal(steer.tick(), 2);
+    assert.deepEqual(sent, [0x1e, 0x9e]);
+    assert.equal(panel.hasKeyboardInput('keys'), false);
+});
+
+test('activation batch: removal completes a shifted key and ends keyboard polling', () => {
+    const panel = new ControllerPanel();
+    panel.addWidget('keys', 'keyboard');
+    panel.pushKeyboardKey('keys', 65);
+    const sent = [];
+    const callbacks = [];
+    let ready = false;
+    const steer = createKeyboardSteer({panel, widgetName: 'keys',
+        keyIn (code) {
+            if (sent.length && !ready) return false;
+            sent.push(code);
+            return true;
+        },
+        schedule: cb => callbacks.push(cb), cancel () {}
+    });
+    try {
+        steer.start();
+        callbacks.shift()();
+        assert.deepEqual(sent, [0x2a]);
+        panel.removeWidget('keys');
+        panel.addWidget('keys', 'keyboard');
+        panel.pushKeyboardKey('keys', 98);
+        ready = true;
+        callbacks.shift()();
+        assert.deepEqual(sent, [0x2a, 0x1e, 0x9e, 0xaa]);
+        assert.equal(callbacks.length, 0);
+        assert.equal(panel.readKeyboardKey('keys'), 98);
+    } finally { steer.stop(); }
+});
+
+test('activation batch: a stale scheduled callback cannot drain a restarted keyboard', () => {
+    const panel = new ControllerPanel();
+    panel.addWidget('keys', 'keyboard');
+    const sent = [];
+    const callbacks = [];
+    const steer = createKeyboardSteer({panel, widgetName: 'keys', keyIn: code => sent.push(code),
+        schedule: cb => callbacks.push(cb), cancel () {}});
+    try {
+        steer.start();
+        steer.stop();
+        steer.start();
+        panel.pushKeyboardKey('keys', 98);
+        callbacks.shift()();
+        assert.deepEqual(sent, []);
+        assert.equal(callbacks.length, 1);
+        callbacks.shift()();
+        assert.deepEqual(sent, [0x30, 0xb0]);
+        assert.equal(callbacks.length, 1);
+    } finally { steer.stop(); }
+});
+
+test('activation batch: a keypad press during scan delivery cannot duplicate or reorder scans', () => {
+    const panel = new ControllerPanel();
+    panel.addWidget('pad', 'keypad', {rows: 1, cols: 2, labels: ['a', 'b']});
+    const sent = [];
+    const steer = createKeyboardSteer({panel, widgetName: 'pad', keyIn (code) {
+        sent.push(code);
+        if (sent.length === 1) panel.setKeypadInput('pad', 1);
+        return true;
+    }});
+    try {
+        steer.start();
+        panel.setKeypadInput('pad', 0);
+        assert.deepEqual(sent, [0x1e, 0x9e, 0x30, 0xb0]);
+    } finally { steer.stop(); }
+});
+
+test('activation batch: keypad positions without a label send their index while blank keys stay blank', () => {
+    const panel = new ControllerPanel();
+    panel.addWidget('pad', 'keypad', {rows: 1, cols: 3, labels: ['a', '']});
+    const sent = [];
+    const steer = createKeyboardSteer({panel, widgetName: 'pad', keyIn: code => sent.push(code)});
+    try {
+        steer.start();
+        panel.setKeypadInput('pad', 1);
+        panel.setKeypadInput('pad', 2);
+        assert.deepEqual(sent, [0x03, 0x83]);
+    } finally { steer.stop(); }
+});
+
+test('activation batch: the XT ROM echoes Controller keys to actual CGA memory', async () => {
+    const {I8086Machine, KBDDEMO8086} = await import('bw-board/i8086-machine.js');
+    const rom = await readFile(new URL('../overlay/scratch-gui/static/roms/i8086-keyboard-demo.bin', import.meta.url));
+    const machine = new I8086Machine(KBDDEMO8086);
+    machine.loadRom(rom);
+    machine.reset();
+    for (let i = 0; i < 3000; i++) machine.step();
+
+    const panel = new ControllerPanel();
+    panel.addWidget('keys', 'keyboard');
+    for (const key of [0, 104, 0, 105]) panel.pushKeyboardKey('keys', key);
+    const steer = createKeyboardSteer({panel, widgetName: 'keys', keyIn (scan) {
+        const accepted = machine.keyIn(scan);
+        // Give the guest IRQ handler time to acknowledge the hardware latch.
+        for (let i = 0; i < 400; i++) machine.step();
+        return accepted;
+    }});
+    assert.equal(steer.tick(), 4);
+    assert.equal(String.fromCharCode(machine._read(0xb8000), machine._read(0xb8002)), 'hi');
 });
 
 test('a busy guest keyboard retains the rest of a shifted key and the following input', () => {

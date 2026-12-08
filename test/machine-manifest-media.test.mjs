@@ -69,6 +69,133 @@ test('sibling floppy geometry does not mutate or require a writable source slot'
 });
 
 
+test('manifest boot order survives activation and selects the declared image', async () => {
+    const cfg = fromMediaManifest({...manifest({floppy: 'boot.img', hdd: {url: 'disk.img', geometry}}),
+        bootOrder: ['hdd', 'floppy']});
+    const result = await runMachineConfig(cfg, {fetcher: () => ({bytes: new Uint8Array(34816)}), dispatch() {}});
+    assert.equal(result.detail.slotId, 'hdd');
+});
+
+test('CP/M program promotion keeps the executable position in explicit boot order', () => {
+    const cfg = fromMediaManifest({
+        machine: 'z80', program: {kind: 'cpm', name: 'DEMO.COM'},
+        slots: {com: 'demo.com', disk: 'disk.img'}, bootOrder: ['com', 'disk'],
+        mount: {'NOTES.TXT': 'notes.txt'}
+    });
+    assert.deepEqual(cfg.bootOrder, ['cpmsys', 'disk']);
+    assert.equal(cfg.provenance.cpmLaunch, 'DEMO.COM');
+});
+
+test('a bundled Media Lab CPU variant reaches the XT boot payload', async () => {
+    const cfg = fromMediaManifest({machine: 'i8086', cpu: {variant: '8088'}, slots: {com: 'demo.com'}});
+    const result = await runMachineConfig(cfg, {fetcher: () => ({bytes: Uint8Array.of(0xc3)}), dispatch() {}});
+    assert.equal(result.detail.dosVariant, '8088');
+});
+
+test('manifest-level quirks and floppy quirks reach the same configuration', () => {
+    const cfg = fromMediaManifest({machine: 'i8086', quirks: ['one', 'shared'],
+        floppy: {quirks: ['shared', 'two']}, slots: {floppy: 'disk.img'}});
+    assert.deepEqual(cfg.quirks, ['one', 'shared', 'two']);
+});
+
+test('manifest mounts resolve href aliases through the boot payload', async () => {
+    const cfg = fromMediaManifest({machine: 'i8086', slots: {com: 'demo.com'}, program: {kind: 'dos'},
+        mount: {'NOTES.TXT': {href: 'notes.txt'}}}, {baseUrl: 'https://example.test/work'});
+    const references = [];
+    const result = await runMachineConfig(cfg, {
+        fetcher: ref => { references.push(ref.url); return {bytes: Uint8Array.of(65)}; },
+        dispatch() {}
+    });
+    assert.ok(references.includes('https://example.test/work/notes.txt'));
+    assert.equal(result.detail.dosFiles.get('NOTES.TXT')[0], 65);
+});
+
+test('DOS guests on 8088, 80186 and 80286 can read a mounted manifest companion file', async () => {
+    const {assembleRaw} = await import('bw-board/i8086-asm.js');
+    const {createDebugRunner} = await import('../overlay/scratch-gui/src/lib/bw-debug/debug-runner.js');
+    const com = assembleRaw(`
+        mov dx, offset filename
+        mov ax, 3d00h
+        int 21h
+        jc failed
+        mov bx, ax
+        mov dx, offset buffer
+        mov cx, 1
+        mov ah, 3fh
+        int 21h
+        jc failed
+        cmp ax, 1
+        jne failed
+        mov dl, [buffer]
+        mov ah, 2
+        int 21h
+        mov ax, 4c00h
+        int 21h
+    failed:
+        mov ax, 4c01h
+        int 21h
+    filename db 'NOTES.TXT', 0
+    buffer db 0
+    `, 0x100);
+    const notes = Uint8Array.of(90);
+    for (const machine of ['i8088', 'i80186', 'i80286']) {
+        const cfg = fromMediaManifest({
+            machine, slots: {com: 'demo.com'}, program: {kind: 'dos'}, mount: {'NOTES.TXT': 'notes.txt'}
+        });
+        const {activated, detail} = await runMachineConfig(cfg, {
+            fetcher: ref => ({bytes: ref.url === 'demo.com' ? com : notes}), dispatch() {}
+        });
+        assert.equal(detail.dosVariant, machine.slice(1));
+        const previousWindow = globalThis.window;
+        globalThis.window = new EventTarget();
+        const runner = createDebugRunner({targetKind: detail.kind, bootMedia: activated.bootMedia});
+        try {
+            await runner.start({paused: true});
+            assert.equal(runner.state().phase, 'paused', runner.state().message);
+            window.__benchTarget.run();
+            window.__benchTarget.runFor(200_000);
+            const state = runner.state();
+            assert.match(state.message, /program exited with code 0/, machine);
+            assert.deepEqual(state.serialOutput, ['Z'], machine);
+        } finally {
+            runner.destroy();
+            if (previousWindow === undefined) delete globalThis.window;
+            else globalThis.window = previousWindow;
+        }
+    }
+});
+
+test('relative media paths are resolved and encoded against the manifest directory', () => {
+    const cfg = fromMediaManifest(manifest({hdd: '../disk images/boot.img'}),
+        {baseUrl: 'https://example.test/lab/project/'});
+    assert.equal(cfg.slots.hdd.url, 'https://example.test/lab/disk%20images/boot.img');
+});
+
+test('empty or non-string manifest slots are not converted into phantom URLs', () => {
+    for (const slot of [null, 123, false, '   ']) {
+        const cfg = fromMediaManifest(manifest({hdd: slot}));
+        assert.equal(cfg.slots.hdd.url, null);
+    }
+});
+
+test('repo import validates configurations and reports invalid manifest paths', () => {
+    const {configs, errors} = fromManifestRepo({
+        'ok.json': {machine: 'i8086', slots: {com: 'hello.com'}},
+        'unknown-cpu.json': {machine: 'unknown', slots: {com: 'hello.com'}},
+        'missing-slot.json': {machine: 'i8086', slots: {com: null}}
+    });
+    assert.equal(configs.length, 1);
+    assert.deepEqual(errors.map(problem => problem.path), ['unknown-cpu.json', 'missing-slot.json']);
+    assert.match(errors[1].error, /has no url/);
+});
+
+test('bulk import never treats a slash in a display title as a manifest directory', () => {
+    const {configs, errors} = fromManifestRepo([{title: 'CP/M Demo', machine: 'z80', slots: {rom: 'monitor.rom'}}],
+        {baseUrl: 'https://example.test/lab'});
+    assert.deepEqual(errors, []);
+    assert.equal(configs[0].slots.rom.url, 'https://example.test/lab/monitor.rom');
+});
+
 test('imported Spectrum snapshots are checked before dispatching a boot', async () => {
     const rom = new Uint8Array(0x4000);
     const source = new Z80Machine({ula: true});

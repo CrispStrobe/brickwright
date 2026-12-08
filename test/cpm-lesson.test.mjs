@@ -9,6 +9,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createCpmSystem} from 'bw-board/cpm-system.js';
+import {ControllerPanel} from 'bw-board/controller.js';
 import {CPM64K, Z80Machine} from 'bw-board/z80-machine.js';
 
 import {
@@ -16,7 +17,7 @@ import {
 } from '../overlay/scratch-gui/src/lib/bw-machines/lessons.js';
 import {validateMachineConfig, MACHINE_KINDS} from '../overlay/scratch-gui/src/lib/bw-machines/machine-config.js';
 import {activateConfig} from '../overlay/scratch-gui/src/lib/bw-machines/activate.js';
-import {runCpmForth, runMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/run-machine.js';
+import {runCpmCom, runCpmForth, runMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/run-machine.js';
 import {fromMediaManifest} from '../overlay/scratch-gui/src/lib/bw-machines/importers.js';
 import {cpmFileName} from '../overlay/scratch-gui/src/lib/bw-debug/cpm-z80.js';
 
@@ -248,6 +249,40 @@ for (const [url, declaredName] of [
         stepUntil(system, idle, 'the program must return to the command prompt');
     });
 }
+
+test('Code COM runs the edited program through real CP/M and paints the Controller VDP', async () => {
+    const config = lessonMachines('en').find(entry => entry.config.id === 'lesson-cpm-z80-vdp').config;
+    // BDOS function 9 prints the dollar-terminated text through the VDP BIOS.
+    const compiled = Uint8Array.of(0x0e, 9, 0x11, 9, 1, 0xcd, 5, 0, 0xc9, ...Buffer.from('EDITED CPM$'));
+    const {detail} = await runCpmCom(config, compiled, {dispatch () {}, fetcher: assert.fail});
+    assert.equal(detail.profile, 'cpm-system');
+    assert.equal(detail.machineView, 'controller');
+    const bios = shippedRom('cpm-bios-vdp.bin');
+    const machineConfig = {...CPM64K, ports: [...CPM64K.ports, {kind: 'vdp', name: 'vdp1', at: 0x98}]};
+    const system = createCpmSystem({ccpBdos: shippedRom('cpm22-64k.bin'), bios,
+        files: {[cpmFileName(detail.name)]: detail.bytes}, Z80Machine, CPM64K: machineConfig});
+    const conin = bios[10] | bios[11] << 8;
+    const idle = () => system.cpu.pc === conin && system.consoleIdle();
+    stepUntil(system, idle, 'the CP/M command prompt must be ready');
+
+    const vdp = system.machine.chips.vdp1;
+    const panel = new ControllerPanel();
+    const {createMachineVideoMirror} = await import('../overlay/scratch-gui/src/lib/bw-machines/video-mirror.js');
+    const mirror = createMachineVideoMirror({panel, widget: detail.widgets[0], videoFn: () => vdp.videoFrame(),
+        schedule: () => 1, cancel () {}});
+    mirror.start();
+    try {
+        assert.equal(mirror.tick(), true);
+        const initial = mirror.widget.state.rgba;
+        system.sendText(detail.cpmLaunch + '\r');
+        stepUntil(system, () => system.cpu.pc === 0x0100, 'CP/M must load the edited file');
+        stepUntil(system, idle, 'the edited program must return to the command prompt');
+        assert.match(Buffer.from(vdp.vram.subarray(vdp.nameBase, vdp.nameBase + 960)).toString('ascii'), /EDITED CPM/);
+        stepUntil(system, () => mirror.tick(), 'Controller must receive the new VDP pixels');
+        assert.equal(mirror.widget.state.rgba.length, 256 * 192 * 4);
+        assert.notDeepEqual(mirror.widget.state.rgba, initial);
+    } finally { mirror.stop(); }
+});
 
 test('Code Forth replaces the declared CP/M worksheet and routes its console to Controller', async () => {
     const config = fromMediaManifest({
