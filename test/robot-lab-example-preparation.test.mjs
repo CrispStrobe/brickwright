@@ -281,7 +281,7 @@ test('a refused mat rebuild keeps the existing scene, mat, and challenge', async
     assert.equal(pane.state.message, 'Export a history first');
 });
 
-for (const outcome of ['newer selection', 'current import']) {
+for (const outcome of ['newer selection', 'aborted request', 'replacement VM', 'current import']) {
     test(`a Robot Lab file read handles a ${outcome}`, async () => {
         const start = source.indexOf('    async openImported (');
         const importer = source.slice(start, source.indexOf('    async openText (', start));
@@ -296,14 +296,17 @@ for (const outcome of ['newer selection', 'current import']) {
         };
         const importing = openImported.call(pane, {target: {files: [file]}});
         if (outcome === 'newer selection') pane.shippedRequest = new AbortController();
+        if (outcome === 'aborted request') pane.shippedRequest.abort();
+        if (outcome === 'replacement VM') pane.props = {vm: {}};
         finishRead(new ArrayBuffer(0));
         await importing;
-        if (outcome === 'newer selection') {
+        if (outcome !== 'current import') {
             assert.deepEqual(opened, []);
             assert.equal(pane.lastText, undefined);
         } else {
             assert.equal(opened.length, 1);
-            assert.deepEqual(opened[0].slice(0, 3), ['local model', file.name, null]);
+            assert.deepEqual(opened[0], ['local model', file.name, null,
+                {shippedRequest: pane.shippedRequest, openInSimulate: true}]);
         }
     });
 }
@@ -1313,4 +1316,141 @@ test('opening a Code example leaves a gallery opened during its download visible
     await opening.promise;
     assert.equal(p.state.examplesOpen, true);
     assert.deepEqual(events, ['pause', 'program', 'Example']);
+});
+
+const importFile = (name = 'robot.ldr') => ({target: {files: [{name, arrayBuffer: async () => new ArrayBuffer(0)}]}});
+const importMethod = (fixtures = {}) => paneMethod('async openImported (event)', '    async openText (', {MODEL_TITLE: 'Robot Lab', ...fixtures});
+
+test('superseded LDD imports do not prepare the extended catalog', async () => {
+    const entered = gate();
+    const decoded = gate();
+    const load = importMethod();
+    let catalogLoads = 0;
+    const pane = {
+        props: {vm: {}},
+        lib: {
+            fetchLDrawClosure: async () => ({read: () => ''}),
+            openModelFile (_name, _bytes, {prepareCatalog}) {
+                entered.resolve(prepareCatalog);
+                return decoded.promise;
+            },
+            catalogFor () { catalogLoads++; }
+        },
+        openText: () => assert.fail('superseded model reached the scene')
+    };
+    const pending = load.call(pane, importFile('robot.lxf'));
+    const prepareCatalog = await entered.promise;
+    pane.props = {vm: {}};
+    await prepareCatalog(['32523.dat']);
+    decoded.resolve({text: 'new', name: 'robot.ldr', refusals: []});
+    await pending;
+    assert.equal(catalogLoads, 0);
+});
+
+test('a scene loader exception is reported as a file error', async () => {
+    const pane = {
+        state: {}, lastText: 'original', text: {fileErrors: {}}, setState: applyState,
+        t: (_key, {name, error}) => `${name}: ${error}`,
+        lib: {openModelFile: async () => ({text: 'new', name: 'robot.ldr', refusals: []})},
+        openText: async () => { throw new Error('Physics failed'); }
+    };
+    await importMethod().call(pane, importFile());
+    assert.equal(pane.state.message, 'robot.ldr: Physics failed');
+    assert.equal(pane.lastText, 'original');
+});
+
+test('queued import notes are only applied to the scene that was imported', async () => {
+    const warnings = [{code: 'unknown-part'}];
+    const pane = {
+        state: {issues: []}, lib: {
+            openModelFile: async () => ({text: 'new', name: 'robot.ldr', refusals: warnings}),
+            mergeImportIssues: (imported, issues) => [...imported, ...issues]
+        },
+        async openText () { this.loadToken = {}; },
+        setState (update) { this.queued = update; }
+    };
+    await importMethod().call(pane, importFile());
+    assert.deepEqual(pane.queued(pane.state), {issues: warnings});
+    pane.loadToken = {};
+    assert.equal(pane.queued(pane.state), null);
+});
+
+test('a physics-refused model keeps the previous scene identity and unsaved Build edits', async () => {
+    const original = {text: 'original', name: 'original.ldr'};
+    const editor = {model: 'work in progress'};
+    const pane = {
+        state: {mode: 'build', modelFile: original.name, selection: ['brick'], mat: 'sumo'},
+        opened: original, editor, measurementModels: new Map(),
+        lib: {
+            catalogFor: async () => {},
+            SimSession: {fromText: async () => ({session: null, model: {}, issues: [{message: 'Invalid model'}]})},
+            runBlockers: () => []
+        },
+        rememberMeasurementHistory () {}, clearReplay () {}, teardown () {}, physicsClient () {},
+        teardownEditor () { this.editor = null; },
+        setState: applyState, t: (_key, {error}) => error
+    };
+    const open = paneMethod('async openText (', '\n    /**');
+    assert.equal(await open.call(pane, 'replacement', 'new.ldr', null, {mat: 'wall', openInSimulate: true}), false);
+    assert.equal(pane.state.status, 'failed');
+    assert.equal(pane.state.message, 'Invalid model');
+    assert.equal(pane.opened, original);
+    assert.equal(pane.state.modelFile, original.name);
+    assert.equal(pane.state.mat, 'sumo');
+    assert.equal(pane.editor, editor);
+    assert.equal(pane.state.mode, 'build');
+    assert.deepEqual(pane.state.selection, ['brick']);
+});
+
+test('the gallery accepts a working Robot Lab scene with a renderer warning', async () => {
+    const methods = new Function('fetch', 'modelKey', `return ({${method}, ${galleryMethod}});`)(
+        async () => ({ok: true, text: async () => 'model text'}), entry => entry.file);
+    const {p, events} = make();
+    const open = p.openText.bind(p);
+    Object.assign(p, methods, {
+        async openText (...args) {
+            await open(...args);
+            this.state.message = 'WebGL unavailable. Showing the 2D view.';
+        },
+        closeExamples: () => events.push('close')
+    });
+    assert.equal(await p.openGalleryExample('example.ldr', false), true);
+    assert.deepEqual(events, ['Example', 'close']);
+    assert.match(p.state.message, /Showing the 2D view/);
+});
+
+test('only the current Robot Lab export can report its error', async () => {
+    const old = gate();
+    const current = gate();
+    const requests = [old, current];
+    const save = paneMethod('async saveAs (format)', '\n    /**', {isStorableName: () => true, MODEL_TITLE: 'Robot Lab'});
+    const pane = {
+        state: {modelFile: 'robot.ldr'}, session: {model: {}}, setState: applyState,
+        lib: {saveModelFile: () => requests.shift().promise}, t: (_key, {error}) => error
+    };
+    const previousExport = save.call(pane, 'ldr');
+    const latestExport = save.call(pane, 'io');
+    current.reject('Could not write archive');
+    await latestExport;
+    old.reject(new Error('Old failure'));
+    await previousExport;
+    assert.equal(pane.state.message, 'Could not write archive');
+});
+
+test('firmware stays stopped after the replacement scene refuses to load', async () => {
+    let starts = 0;
+    const instructions = ['start'];
+    const pane = {
+        state: {route: 'firmware', status: 'ready'},
+        opened: {text: 'original', name: 'original.ldr'}, text: {}, setState: applyState,
+        compileFirmware: () => ({program: {instructions}}),
+        async openText () {
+            this.firmware = {program: {key: JSON.stringify(instructions), start: async () => { starts++; }}};
+            this.state.status = 'failed';
+            return false;
+        }
+    };
+    await paneMethod('async runFirmware ()', '\n    /**').call(pane);
+    assert.equal(starts, 0);
+    assert.equal(pane.state.status, 'failed');
 });
