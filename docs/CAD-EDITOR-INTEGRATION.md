@@ -158,6 +158,30 @@ runtime pin after this signing step and rebuild with that pin. The receipt's
 runtime-pin check covers the package before Apple's TestFlight re-signing;
 launching the installed TestFlight simulator was not tested in this delivery.
 
+## More mate kinds, limits and grounded bodies: document version 53 (8 December 2026)
+
+Lite pins CrispCAD SDK `a55ccb87e717c67be63288971c7fcaddb0d96958` (previously
+`55e957f`). Over `55e957f` it brings CrispCAD's task 4: angle, tangent (plane and
+cylinder), edge-coincident (two named lines or circles) and symmetric mates,
+distance and angle limits (least and greatest value), and a body chosen under
+**Stays in place** that the mates never move, in the Assembly dialog's Mates tab
+(**File > Assemblies > Mates…**) and the `mate` commands. They are saved as CAD
+document version 53; documents without them keep their version. No host code
+changed; the exact kernel stays at 0.1.11; the four shared interaction files are
+unchanged since `55e957f`.
+
+Checks on a fresh `BW_ENABLE_CAD=1` production GUI build of this pin, in the
+shared Chromium: CrispCAD `verify:brickwright` (versions 41 to 53; the new case
+saves an edge-coincident, a tangent, an angle, a symmetric and a limited distance
+mate and a grounded body through the real SB3 writer and loader, and the mates
+still hold) and `verify:brickwright-sync`; `sync-cad-sdk.mjs --check`;
+`gen:cad-robots:check` (22 byte-identical); the CAD SDK fetch-pin tests (9 pass)
+and `prove:pins` (19/19); `verify-built-cad-sdk` (846 files) and
+`verify-built-cad-robot-projects` (22); the seven `verify-cad-editor.mjs`
+variants; the menu walkthrough and the two-tap face-picking mate of the previous
+sections on desktop and iPad. The `BW_ENABLE_CAD=0` build passes
+`--expect-absent`.
+
 ## Mate faces picked by tapping them in the 3D view (8 December 2026)
 
 Lite pins CrispCAD SDK `55e957fa4354935cbe2f5bdb8af4c859cd75f436` (previously
