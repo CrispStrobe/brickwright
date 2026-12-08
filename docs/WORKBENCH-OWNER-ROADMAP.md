@@ -60,6 +60,20 @@ KIM comparison references include schematics, ROMs, documentation, and independe
 | MACHINE-06 | Verify Logikus and CARDIAC machine-specific Controller widgets can be added, moved, removed, and used alongside ordinary widgets. Show Logikus only for projects with its machine or controls. Open circuit-less CARDIAC lessons with Code and Controller. Fit its layout to the canvas, keep status at the bottom, align the listing, preserve the example name, and verify the input deck, output tray, memory, and reset behavior. |
 | MACHINE-07 | Re-test every supported machine and simulator profile after the integration. Exercise the normal GUI handoff and verify guest output and input. Keep CLI, unit, firmware, browser, and desktop evidence labeled by scope. Track physical hardware and untested third-party media separately. |
 
+### G-Pascal resident serial transfer
+
+Before uploading source, Code Run drains previously submitted Controller input
+and waits for the monitor to issue its next prompt. Both routes retry a refused
+serial byte after the guest's pacing interval. Stop and reset cancel a paused
+transfer, and queued program input stays out of the monitor's completion
+acknowledgement. A run can still recognize the resident start banner after
+subsequent output fills the transcript window.
+
+The real ROM tests execute all 12 G-Pascal examples. A monitor regression
+starts a Controller `LIST ALL`, runs new Code after the first character was
+sent, and verifies that the listing and the new program both complete.
+[Test routes](../test/gpascal-code.test.mjs) · [Serial protocol tests](../test/gpascal-serial.test.mjs)
+
 ### Local guest program and release image reads
 
 Code imports keep the selected program name and boot bytes together across
