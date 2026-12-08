@@ -15,7 +15,7 @@ export function createUhexMachine (floppy, signal, packageFile, machine = 'i8038
     return createFreedosGuest(floppy, {
         title: release.title, machine,
         readFiles: async () => [
-            ...await readFreedosGuestPackage(packageFile, release),
+            ...await readFreedosGuestPackage(packageFile, release, signal),
             {name: 'SAMPLE.BIN', bytes: dosText(['BRICKWRIGHT HEX LAB'])}
         ],
         startup: ['UHEX SAMPLE.BIN']

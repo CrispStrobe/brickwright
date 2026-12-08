@@ -30,7 +30,8 @@ import {localDosboxMachine} from '../../lib/bw-machines/local-dosbox.js';
 import {readDosPackageZip, DOS_PACKAGE_LIMITS} from '../../lib/bw-machines/dos-package-zip.js';
 import {localDosPackage} from '../../lib/bw-machines/local-dos-package.js';
 import guestArtifacts from '../../lib/bw-machines/guest-downloads.json';
-import {canDownloadGuest, canDownloadGuestOnWeb, dojsMediaProject, guestMediaProject, resolveGuestDownloads} from '../../lib/bw-machines/guest-downloads.js';
+import {canDownloadGuest, canDownloadGuestInput, canDownloadGuestOnWeb, dojsMediaProject, guestMediaProject,
+    resolveGuestDownloads} from '../../lib/bw-machines/guest-downloads.js';
 import {nativeDocumentsAvailable} from '../../lib/tauri-bridge.js';
 import {downloadFreedosFloppy, freedosFloppyZipUrl, freedosGuestFormat} from '../../lib/bw-machines/freedos-guest.js';
 import {localAtBiosMachine, localFreedosVgaMachine} from '../../lib/bw-machines/local-freedos-vga.js';
@@ -1087,17 +1088,29 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                 </>} />;
                                             const inputs = item.guestFiles || (item.guestFile ? [item.guestFile] : []);
                                             const selectedFiles = inputs.map(input => guestFiles[`${item.id}/${input.testId}`]);
+                                            const floppy = guestMedia[item.id];
+                                            const guestPackage = guestPackages[item.id];
+                                            const localGuestFiles = item.freedosGuest ? [floppy, guestPackage, ...selectedFiles] : selectedFiles;
                                             const nativeFloppy = mediaAllowed && nativeGuestDownloads && Boolean(item.localFloppy?.nativeArtifact);
                                             const autoFloppy = nativeFloppy || Boolean(mediaAllowed && item.localFloppy?.file);
                                             const webGuest = mediaAllowed && canDownloadGuestOnWeb(item.id);
                                             const autoGuest = webGuest || (mediaAllowed && nativeGuestDownloads && canDownloadGuest(item.id));
-                                            const autoGuestBoot = Boolean(mediaAllowed && item.freedosGuest && !autoGuest);
+                                            const useWebGuest = webGuest || (!autoGuest && mediaAllowed && canDownloadGuestOnWeb(item.id, localGuestFiles));
+                                            const downloadGuestFiles = autoGuest || useWebGuest;
+                                            const hasGuestDownload = index => downloadGuestFiles &&
+                                                canDownloadGuestInput(item.id, index, useWebGuest);
+                                            const autoGuestBoot = Boolean(mediaAllowed && item.freedosGuest && !downloadGuestFiles);
                                             const preparesFloppy = Boolean(item.localFloppy?.prepare);
-                                            const hasFloppy = Boolean(guestMedia[item.id]);
-                                            const originalFilesReady = preparesFloppy && selectedFiles.every(Boolean);
-                                            const needsFloppy = !autoGuest && !autoGuestBoot && !originalFilesReady &&
-                                                (item.freedosGuest || (item.localFloppy && !autoFloppy));
+                                            const hasFloppy = Boolean(floppy);
                                             const optionalHostedInput = input => mediaAllowed && input.optionalWithDownloads;
+                                            const missingGuestInput = (!preparesFloppy || !hasFloppy) &&
+                                                inputs.some((input, index) => input.required && !optionalHostedInput(input) &&
+                                                    !selectedFiles[index] && !hasGuestDownload(index + (item.freedosGuest ? 2 : 0)));
+                                            const missingGuestPackage = item.guestPackage && !guestPackage &&
+                                                !hasGuestDownload(item.freedosGuest ? 1 : 0);
+                                            const needsFloppy = !hasFloppy && !autoGuestBoot && !hasGuestDownload(0) &&
+                                                (item.freedosGuest || (item.localFloppy && !autoFloppy &&
+                                                    (!preparesFloppy || missingGuestInput)));
                                             const renderInput = input => <label style={fieldsStyle} key={input.testId}>
                                                 {t(input.label)}{optionalHostedInput(input) ? ` (${t('localMediaOverride')})` : ''}{' '}
                                                 <input type="file" accept={input.accept} data-testid={input.testId}
@@ -1109,7 +1122,8 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                             </label>;
                                             const fileInputs = <>
                                                 {(item.freedosGuest || item.localFloppy) && <label style={fieldsStyle}>
-                                                    {autoFloppy || autoGuestBoot ? t('localFloppyOverride') : item.localFloppy?.name || t('freedosMedia')}{' '}
+                                                    {autoFloppy || autoGuestBoot || hasGuestDownload(0)
+                                                        ? t('localFloppyOverride') : item.localFloppy?.name || t('freedosMedia')}{' '}
                                                     <input type="file" accept={item.localFloppy ? (item.localFloppy.archive ? '.zip,.flp,.img,.ima' : '.img,.ima') : '.zip,.img,.ima'}
                                                         data-testid={item.localFloppy ? 'bw-mm-local-floppy' : 'bw-mm-freedos-guest-media'}
                                                         disabled={launching !== null}
@@ -1171,10 +1185,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                 {(group.path !== 'circuit' || !item.wiredExample) &&
                                                 <button type="button" disabled={launching !== null || (item.aceKim ? !onRunAceKim :
                                                         item.kim1Tape ? !onOpenExample : item.kim1Basic ? !onRunKim1Tty : !item.benchmark && !onRun) ||
-                                                        (needsFloppy && !hasFloppy) || (!autoGuest && (
-                                                            (item.guestPackage && !guestPackages[item.id]) ||
-                                                            ((!preparesFloppy || !hasFloppy) && inputs.some((input, index) =>
-                                                                input.required && !optionalHostedInput(input) && !selectedFiles[index]))))} style={btn}
+                                                        needsFloppy || missingGuestPackage || missingGuestInput} style={btn}
                                                     onClick={() => launch(item.id, async () => {
                                                         if (item.benchmark) {
                                                             window.dispatchEvent(new CustomEvent('bw-open-native-benchmarks',
@@ -1205,24 +1216,25 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                             }
                                                             if (item.localFloppy) {
                                                                 const download = nativeFloppy ? {invoke: window.__TAURI__.core.invoke, artifacts: guestArtifacts} : undefined;
-                                                                const sources = preparesFloppy && !hasFloppy && autoGuest ?
+                                                                const sources = preparesFloppy && !hasFloppy && downloadGuestFiles ?
                                                                     await resolveGuestDownloads(item.id, selectedFiles, {
                                                                         invoke: window.__TAURI__?.core?.invoke, signal: build.signal,
-                                                                        artifacts: guestArtifacts, web: webGuest
+                                                                        artifacts: guestArtifacts, web: useWebGuest
                                                                     }) : selectedFiles;
-                                                                let media = await loadLibraryFloppy(item, guestMedia[item.id], build.signal, download, sources);
+                                                                let media = await loadLibraryFloppy(item, floppy, build.signal, download, sources);
+                                                                build.signal.throwIfAborted();
                                                                 const code = item.codeFromFloppy?.(media);
                                                                 if (code) media = await code.rebuild(code.text, build.signal);
+                                                                build.signal.throwIfAborted();
                                                                 return await onRun(media.config, {code, fetcher: media.fetcher, signal: build.signal});
                                                             }
                                                             if (item.freedosGuest) {
-                                                                const local = [guestMedia[item.id], guestPackages[item.id], ...selectedFiles];
-                                                                let files = local;
-                                                                if (autoGuest) {
+                                                                let files = localGuestFiles;
+                                                                if (downloadGuestFiles) {
                                                                     try {
-                                                                        files = await resolveGuestDownloads(item.id, local, {
+                                                                        files = await resolveGuestDownloads(item.id, localGuestFiles, {
                                                                             invoke: window.__TAURI__?.core?.invoke, signal: build.signal,
-                                                                            artifacts: guestArtifacts, web: webGuest
+                                                                            artifacts: guestArtifacts, web: useWebGuest
                                                                         });
                                                                     } catch (error) {
                                                                         throw new Error(t('guestDownloadFailed') + (error?.message || error));
@@ -1238,9 +1250,11 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                                 }
                                                                 const [floppy, archive, ...extras] = files;
                                                                 const code = item.readGuestCode && await item.readGuestCode(floppy, archive, ...extras);
+                                                                build.signal.throwIfAborted();
                                                                 const {config, fetcher} = code
                                                                     ? await code.rebuild(code.text, build.signal)
                                                                     : await item.freedosGuest(floppy, build.signal, archive, ...extras);
+                                                                build.signal.throwIfAborted();
                                                                 return await onRun(config, {code, fetcher, signal: build.signal});
                                                             }
                                                             const {signal} = build;

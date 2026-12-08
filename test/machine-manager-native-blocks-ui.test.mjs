@@ -2055,3 +2055,56 @@ test('a DOS package and Start 386 cancel each other when taking over Machines', 
         calls.forEach(request => request.gate.resolve());
     }
 });
+
+test('DOS media regression: Machines fetches the hosted mouse driver for a local Sudoku game and floppy', async t => {
+    const previousWindow = globalThis.window;
+    globalThis.window = new EventTarget();
+    t.after(() => {
+        if (previousWindow === undefined) delete globalThis.window;
+        else globalThis.window = previousWindow;
+    });
+    const requested = [];
+    t.mock.method(globalThis, 'fetch', async (url, options) => {
+        requested.push({url, hasSignal: Boolean(options?.signal)});
+        return new Response(null, {status: 404});
+    });
+    await withManager({preferredMachine: 'i80386', onRun: assert.fail}, async (root, props) => {
+        const row = () => root.findByProps({'data-machine-media': 'sudoku86'});
+        const run = () => row().findAllByType('button').find(button => button.props.children === 'Run').props;
+        const choose = (id, value) => act(() => row().findByProps({'data-testid': id})
+            .props.onChange({target: {files: [value]}}));
+
+        assert.equal(run().disabled, true, 'the game archive must be supplied');
+        choose('bw-mm-freedos-guest-media', new Blob([new Uint8Array(1200 * 1024)]));
+        assert.equal(run().disabled, true);
+        choose('bw-mm-freedos-guest-package', new Blob(['selected game']));
+        assert.equal(run().disabled, false);
+        assert.ok(row().findByProps({'data-testid': 'bw-mm-freedos-guest-package'}));
+        await act(async () => run().onClick());
+        assert.equal(requested.length, 1);
+        assert.match(requested[0].url, /\/cutemouse\.zip$/);
+        assert.equal(requested[0].hasSignal, true);
+        assert.match(props('bw-mm-status').children, /HTTP 404/);
+    });
+});
+
+test('DOS media regression: restricted Machines requires each local Sudoku input', async t => {
+    const previousPolicy = process.env.BW_REMOTE_MACHINE_IMAGES_POLICY;
+    process.env.BW_REMOTE_MACHINE_IMAGES_POLICY = 'deny';
+    t.after(() => {
+        if (previousPolicy === undefined) delete process.env.BW_REMOTE_MACHINE_IMAGES_POLICY;
+        else process.env.BW_REMOTE_MACHINE_IMAGES_POLICY = previousPolicy;
+    });
+    t.mock.method(globalThis, 'fetch', assert.fail);
+    await withManager({preferredMachine: 'i80386', onRun: assert.fail}, async root => {
+        const row = () => root.findByProps({'data-machine-media': 'sudoku86'});
+        const run = () => row().findAllByType('button').find(button => button.props.children === 'Run').props;
+        const choose = (id, value) => act(() => row().findByProps({'data-testid': id})
+            .props.onChange({target: {files: [new Blob([value])]}}));
+        choose('bw-mm-freedos-guest-media', 'floppy');
+        choose('bw-mm-freedos-guest-package', 'game');
+        assert.equal(run().disabled, true);
+        choose('bw-mm-cutemouse-package', 'mouse driver');
+        assert.equal(run().disabled, false);
+    });
+});
