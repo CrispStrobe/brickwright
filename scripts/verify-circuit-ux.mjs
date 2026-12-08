@@ -396,7 +396,9 @@ try {
         .evaluateAll(buttons => buttons.filter(button => !button.closest('[data-circuit-history]')).map(button => ({
             width: Math.round(button.getBoundingClientRect().width), height: Math.round(button.getBoundingClientRect().height)
         })));
-    check('toolbar buttons share one control size', toolbarButtonMetrics.length >= 5 &&
+    // Build/Sim plus the panel and view controls (dropdowns once the row is
+    // narrow); the power switch is gone (the mode is the power, 2026-12-08).
+    check('toolbar buttons share one control size', toolbarButtonMetrics.length >= 3 &&
         toolbarButtonMetrics.every(metric => metric.width === 34 && metric.height === 34), JSON.stringify(toolbarButtonMetrics));
     const warningsChip = designer.locator('[data-circuit-toolbar] [data-warnings-chip]:visible');
     if (await warningsChip.count()) {
@@ -406,16 +408,15 @@ try {
     const toolbarGroupMetrics = await designer.locator('[data-circuit-toolbar] [data-circuit-control-group]:visible')
         .evaluateAll(groups => groups.map(group => Math.round(group.getBoundingClientRect().height)));
     check('toolbar control groups stay touch-sized',
-        toolbarGroupMetrics.length >= 2 && toolbarGroupMetrics.every(height => height >= 34 && height <= 36),
+        toolbarGroupMetrics.length >= 1 && toolbarGroupMetrics.every(height => height >= 34 && height <= 36),
         JSON.stringify(toolbarGroupMetrics));
     const modePaint = await modeToggle.getByRole('radio').evaluateAll(buttons => buttons.map(button => ({checked: button.getAttribute('aria-checked'), background: getComputedStyle(button).backgroundColor, color: getComputedStyle(button).color})));
     check('selected Build/Sim state is visibly painted', modePaint[0]?.checked === 'true' && modePaint[0].background !== modePaint[1].background && modePaint[0].background !== 'rgb(255, 255, 255)', JSON.stringify(modePaint));
-    const powerToggle = designer.locator('[data-power-toggle]');
-    check('power is a visible two-state toggle', await powerToggle.getByRole('radio').count() === 2 && await powerToggle.getByRole('radio', {name: 'Power on'}).getAttribute('aria-checked') === 'true');
-    const powerPaint = await powerToggle.getByRole('radio').evaluateAll(buttons => buttons.map(button => ({checked: button.getAttribute('aria-checked'), background: getComputedStyle(button).backgroundColor})));
-    check('selected power state is visibly painted', powerPaint[0]?.checked === 'true' && powerPaint[0].background !== powerPaint[1].background && powerPaint[0].background !== 'rgb(255, 255, 255)', JSON.stringify(powerPaint));
+    // The mode is the power switch (owner, 2026-12-08): no separate toggle.
+    check('there is no separate power switch', await designer.locator('[data-power-toggle]').count() === 0);
     check('view buttons share the Build/Sim toolbar', navigation === designer ?
-        await designer.locator('[data-circuit-view-switcher]').first().evaluate(el => !!el.closest('[data-circuit-toolbar]')?.querySelector('[data-build-sim-toggle]')) :
+        await designer.locator('[data-circuit-toolbar]').first().evaluate(bar => !!bar.querySelector('[data-build-sim-toggle]') &&
+            !!(bar.querySelector('[data-circuit-view-switcher]') || bar.querySelector('[data-toolbar-compact-group]'))) :
         await moreTrigger.evaluate(el => !!el.closest('[data-circuit-toolbar]')?.querySelector('[data-build-sim-toggle]')) &&
             await moreTrigger.getAttribute('aria-controls') === await overflowMenu.first().getAttribute('id'));
     const panelNavigation = navigation.locator('[data-panel-navigation]');
@@ -602,9 +603,10 @@ try {
         toolbar.style.flex = '';
         return result;
     });
-    check('narrow toolbar stays one row and scrolls instead of wrapping',
-        narrowLayout.toolbarHeight >= 40 && narrowLayout.toolbarHeight <= 52 &&
-        narrowLayout.scrollerScrollWidth > narrowLayout.scrollerClientWidth && narrowLayout.moreInside, JSON.stringify(narrowLayout));
+    // One row either way: the groups shrink to dropdowns, and whatever still
+    // does not fit scrolls rather than wrapping.
+    check('narrow toolbar stays one row instead of wrapping',
+        narrowLayout.toolbarHeight >= 40 && narrowLayout.toolbarHeight <= 52 && narrowLayout.moreInside, JSON.stringify(narrowLayout));
     check('toolbar row is not vertically cropped', await embedded.evaluate(root => {
         const toolbar = root.querySelector('[data-circuit-toolbar]');
         const canvas = root.querySelector('[data-canvas]');
