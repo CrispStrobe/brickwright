@@ -18,21 +18,26 @@ export function createKim1PascalWorksheet (loadMedia, locale, attachTerminal, so
             const media = await loadMedia(signal);
             if (!isCurrent()) return;
             const session = await createKim1PascalSourceTerminal(media, source, locale);
-            if (!isCurrent()) {
-                session.dispose();
-                return;
-            }
-            let release;
-            const stop = () => release?.();
-            signal.addEventListener('abort', stop, {once: true});
-            try {
-                publishTerminal(() => { release = attachTerminal(session); });
-                if (isCurrent()) await session.prepare(signal);
-            } finally {
-                signal.removeEventListener('abort', stop);
-                if (!isCurrent()) stop();
-                if (!release) session.dispose();
-            }
+            await prepareKim1WorksheetTerminal(session, attachTerminal, {signal, isCurrent, publishTerminal});
         }
     };
+}
+
+export async function prepareKim1WorksheetTerminal (session, attachTerminal,
+    {signal, isCurrent, publishTerminal = attach => attach()}) {
+    if (signal?.aborted || !isCurrent()) {
+        session.dispose();
+        return;
+    }
+    let release;
+    const stop = () => release?.();
+    signal?.addEventListener('abort', stop, {once: true});
+    try {
+        publishTerminal(() => { release = attachTerminal(session); });
+        if (isCurrent()) await session.prepare(signal);
+    } finally {
+        signal?.removeEventListener('abort', stop);
+        if (!isCurrent()) stop();
+        if (!release) session.dispose();
+    }
 }
