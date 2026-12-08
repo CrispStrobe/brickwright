@@ -70,8 +70,18 @@ test('unsupported directions are absent from Code menus', () => {
         standaloneBasicProfile: () => false, activeCode: () => 'PRINT 42',
         canLiftAsm: () => false, canCompileToBlocks: () => true};
     host.supportsBlockConversion = direction => supports.call(host, direction);
-    assert.deepEqual(Object.keys(provider.call(host)), ['open', 'save']);
+    // Decided 2026-12-08: BASIC's connected and portable modes keep both actions.
+    // To blocks refuses there with its reason and keeps the source and project;
+    // From blocks regenerates the BASIC (crispbasic production qualification).
+    assert.deepEqual(Object.keys(provider.call(host)), ['open', 'save', 'to-blocks', 'from-blocks']);
     host.state.basicConnectCircuit = false;
+    host.state.basicPortableLibrary = true;
+    assert.ok(provider.call(host)['to-blocks']);
+    assert.ok(provider.call(host)['from-blocks']);
+    host.state.basicPortableLibrary = false;
+    host.standaloneBasicProfile = () => ({id: 'standalone'});
+    assert.equal(provider.call(host)['from-blocks'].enabled, false, 'a standalone profile offers From blocks disabled');
+    host.standaloneBasicProfile = () => false;
     assert.ok(provider.call(host)['to-blocks']);
     assert.ok(provider.call(host)['from-blocks']);
     host.state.lang = 'micropython';
