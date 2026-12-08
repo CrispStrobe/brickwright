@@ -90,8 +90,8 @@
     {
       "id": "light",
       "kind": "bh1750",
-      "x": 662,
-      "y": 105,
+      "x": 582,
+      "y": 255,
       "terminals": [
         "vcc",
         "gnd",
@@ -101,6 +101,16 @@
       ],
       "params": {
         "lux": 40000
+      },
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "vcc": "a40",
+          "gnd": "a41",
+          "scl": "a42",
+          "sda": "a43",
+          "addr": "a44"
+        }
       }
     },
     {
@@ -540,61 +550,82 @@
     {
       "ref": "bbw:bb1:gen_2",
       "boardId": "bb1",
+      "a": "b40",
+      "b": "t+40",
+      "color": "red"
+    },
+    {
+      "ref": "bbw:bb1:gen_3",
+      "boardId": "bb1",
+      "a": "b41",
+      "b": "b-41",
+      "color": "black"
+    },
+    {
+      "ref": "bbw:bb1:gen_4",
+      "boardId": "bb1",
       "a": "b14",
       "b": "t+14",
       "color": "red"
     },
     {
-      "ref": "bbw:bb1:gen_3",
+      "ref": "bbw:bb1:gen_5",
       "boardId": "bb1",
       "a": "b15",
       "b": "b-15",
       "color": "black"
     },
     {
-      "ref": "bbw:bb1:gen_4",
+      "ref": "bbw:bb1:gen_6",
       "boardId": "bb1",
       "a": "b3",
       "b": "t+3",
       "color": "red"
     },
     {
-      "ref": "bbw:bb1:gen_5",
+      "ref": "bbw:bb1:gen_7",
       "boardId": "bb1",
       "a": "b4",
       "b": "b-4",
       "color": "black"
     },
     {
-      "ref": "bbw:bb1:gen_6",
+      "ref": "bbw:bb1:gen_8",
       "boardId": "bb1",
       "a": "b21",
       "b": "t+21",
       "color": "red"
     },
     {
-      "ref": "bbw:bb1:gen_7",
+      "ref": "bbw:bb1:gen_9",
       "boardId": "bb1",
       "a": "b22",
       "b": "b-22",
       "color": "black"
     },
     {
-      "ref": "bbw:bb1:gen_8",
+      "ref": "bbw:bb1:gen_10",
       "boardId": "bb1",
       "a": "b25",
       "b": "t+25",
       "color": "red"
     },
     {
-      "ref": "bbw:bb1:gen_9",
+      "ref": "bbw:bb1:gen_11",
       "boardId": "bb1",
       "a": "b26",
       "b": "t+26",
       "color": "red"
     },
     {
-      "ref": "bbw:bb1:gen_10",
+      "ref": "bbw:bb1:gen_12",
+      "boardId": "bb1",
+      "a": "b44",
+      "b": "t+44",
+      "color": "red"
+    },
+    {
+      "ref": "bbw:bb1:gen_13",
       "boardId": "bb1",
       "a": "b19",
       "b": "b-19",
