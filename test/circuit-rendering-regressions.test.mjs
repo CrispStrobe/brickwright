@@ -66,18 +66,15 @@ test('wire hit paths match their visible curves and supply shorts warn', () => {
     assert.ok(runDrc(circuit, {powered: true}).some(warning => warning.rule === 'supply-short'));
 });
 
-test('Instruments are collapsed until debugging or simulation needs them', () => {
-    assert.match(designer, /useState\(!!debuggerOn \|\| !!benchOpen\)/);
-    // SAME BLOCK, not the same LINE. The old assertion pinned the exact
-    // one-line spelling, so inserting any statement into the block -- which the
-    // React update-source work does routinely -- split the line and turned this
-    // red while the behaviour was untouched. Species 1 running BACKWARDS: a
-    // source-text match tracking spelling rather than behaviour, producing a
-    // false failure instead of a false pass. `\{?[^}]*?` accepts the braced and
-    // unbraced forms and allows inserted statements, while forbidding a closing
-    // brace between condition and effect -- so the effect must still be INSIDE
-    // the condition, which is the actual claim.
-    assert.match(designer, /if \(debuggerOn \|\| benchOpen\)\s*\{?[^}]*?setRightOpen\(true\)/);
+test('Instruments are collapsed until the debugger needs them', () => {
+    // Owner rule 2026-12-08: running code, SIM and a booted machine do NOT pull
+    // the instruments panel open; only an active debugger does, and loading an
+    // example hides it again unless the debugger is on.
+    assert.match(designer, /useState\(!!debuggerOn\)/);
+    assert.doesNotMatch(designer, /useState\(!!debuggerOn \|\| !!benchOpen\)/);
+    // Same block, not the same line: the effect must sit inside the condition.
+    assert.match(designer, /if \(debuggerOn\)\s*\{?[^}]*?setRightOpen\(true\)/);
+    assert.match(designer, /if \(!debuggerOnRef\.current\) setRightOpen\(false\)/);
 });
 
 test('simulated potentiometers own their pointer gesture and stay within their footprint', () => {

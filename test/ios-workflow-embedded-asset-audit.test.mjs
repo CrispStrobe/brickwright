@@ -1,10 +1,16 @@
 import test from 'node:test';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
-import {readFileSync, writeFileSync, mkdtempSync, rmSync, mkdirSync, symlinkSync} from 'node:fs';
-import {tmpdir} from 'node:os';
+import {readFileSync, writeFileSync, mkdtempSync, rmSync, mkdirSync, symlinkSync, realpathSync} from 'node:fs';
+import {tmpdir as osTmpdir} from 'node:os';
+// The producers refuse any path with a symlinked component. On macOS the
+// system temp dir lives under /var, itself a link to /private/var, so the
+// fixtures must start from the resolved path or every case refuses for the
+// wrong reason.
+const tmpdir = () => realpathSync(osTmpdir());
 import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
+import {PYTHON} from './helpers/python.mjs';
 const workflow = readFileSync(new URL('../.github/workflows/mobile.yml', import.meta.url), 'utf8');
 const repositoryId = '1291854269';
 test('ad-hoc diagnostics print only device count and preserve the actual assertion', () => {
@@ -121,7 +127,7 @@ else: sys.exit(39)
         GITHUB_REF: 'refs/heads/lane/ios-active-asset-source-20261018', GITHUB_SHA: 'a'.repeat(40),
         GITHUB_RUN_ID: '100', GITHUB_RUN_ATTEMPT: '2', GITHUB_JOB: 'ios', BW_RETAIN_IOS_INPUTS: 'true',
         BW_SIGN_IOS: 'false', BW_DEVICE_IPA: 'false', AUTHORED_COMMAND_LOG: commandLog};
-    const run = (phase, overrides = {}) => spawnSync('/usr/bin/python3', [script, phase], {
+    const run = (phase, overrides = {}) => spawnSync(PYTHON, [script, phase], {
         env: {...env, ...overrides}, encoding: 'utf8', timeout: 15000
     });
     return {dir, root, temp, app, codegen, put, run, commandLog, script,
@@ -740,7 +746,7 @@ test('unwired owned simulator transaction core preserves identity, failures and 
     try {
         const controller = join(dir, 'controls.py');
         writeFileSync(controller, `${prefix}\nSOURCE_PREFIX = ${JSON.stringify(prefix)}\n${lifecycleControls}`);
-        const result = spawnSync('/usr/bin/python3', [controller], {
+        const result = spawnSync(PYTHON, [controller], {
             env: {...process.env, GITHUB_WORKSPACE: dir, RUNNER_TEMP: dir}, encoding: 'utf8', timeout: 15000
         });
         assert.equal(result.status, 0, result.stdout + result.stderr);
@@ -1063,7 +1069,7 @@ test('unwired bounded simctl adapter controls execute real owned subprocesses', 
     try {
         const controller = join(dir, 'controls.py');
         writeFileSync(controller, `${prefix}\nimport selectors\nSOURCE_PREFIX = ${JSON.stringify(prefix)}\n${adapterControls}`);
-        const result = spawnSync('/usr/bin/python3', [controller], {
+        const result = spawnSync(PYTHON, [controller], {
             env: {...process.env, GITHUB_WORKSPACE: dir, RUNNER_TEMP: dir, TMPDIR: dir}, encoding: 'utf8', timeout: 20000
         });
         assert.equal(result.status, 0, result.stdout + result.stderr);
@@ -1297,7 +1303,7 @@ test('unwired installed observation receiver binds real file descriptors and sup
     try {
         const controller = join(dir, 'controls.py');
         writeFileSync(controller, `${prefix}\nSOURCE_PREFIX = ${JSON.stringify(prefix)}\n${receiverControls}`);
-        const result = spawnSync('/usr/bin/python3', [controller], {
+        const result = spawnSync(PYTHON, [controller], {
             env: {...process.env, GITHUB_WORKSPACE: dir, RUNNER_TEMP: dir, TMPDIR: dir}, encoding: 'utf8', timeout: 15000
         });
         assert.equal(result.status, 0, result.stdout + result.stderr);
@@ -1360,7 +1366,7 @@ test('unwired pre-launch hook joins the real receipt receiver before authored la
     try {
         const controller = join(dir, 'controls.py');
         writeFileSync(controller, `${prefix}\nSOURCE_PREFIX = ${JSON.stringify(prefix)}\n${controls}`);
-        const result = spawnSync('/usr/bin/python3', [controller], {
+        const result = spawnSync(PYTHON, [controller], {
             env: {...process.env, GITHUB_WORKSPACE: dir, RUNNER_TEMP: dir, TMPDIR: dir}, encoding: 'utf8', timeout: 15000
         });
         assert.equal(result.status, 0, result.stdout + result.stderr);
@@ -1571,7 +1577,7 @@ test('unwired container preparation binds selected directories and installed rec
     try {
         const controller = join(dir, 'controls.py');
         writeFileSync(controller, `${prefix}\nSOURCE_PREFIX = ${JSON.stringify(prefix)}\n${controls}`);
-        const result = spawnSync('/usr/bin/python3', [controller], {
+        const result = spawnSync(PYTHON, [controller], {
             env: {...process.env, GITHUB_WORKSPACE: dir, RUNNER_TEMP: dir, TMPDIR: dir}, encoding: 'utf8', timeout: 15000
         });
         assert.equal(result.status, 0, result.stdout + result.stderr);
@@ -1728,7 +1734,7 @@ test('unwired launch environment binds one prepared receiver to one explicit lau
     try {
         const controller = join(dir, 'controls.py');
         writeFileSync(controller, `${prefix}\nSOURCE_PREFIX = ${JSON.stringify(prefix)}\n${controls}`);
-        const result = spawnSync('/usr/bin/python3', [controller], {
+        const result = spawnSync(PYTHON, [controller], {
             env: {...process.env, GITHUB_WORKSPACE: dir, RUNNER_TEMP: dir, TMPDIR: dir}, encoding: 'utf8', timeout: 20000
         });
         assert.equal(result.status, 0, result.stdout + result.stderr);
@@ -1861,7 +1867,7 @@ test('unwired Darwin sampler brackets kernel identity and enforces converted CPU
     const run = (source, name) => {
         const file = join(dir, `${name}.py`);
         writeFileSync(file, `${source}\n${darwinSamplerControls}`);
-        return spawnSync('/usr/bin/python3', [file], {env: {...process.env,
+        return spawnSync(PYTHON, [file], {env: {...process.env,
             GITHUB_WORKSPACE: dir, RUNNER_TEMP: dir, TMPDIR: dir}, encoding: 'utf8', timeout: 15000});
     };
     try {
@@ -2070,7 +2076,7 @@ test('Darwin SDK report controls reject layout, identity, CPU-unit and resource 
     const run = (source, name) => {
         const file = join(dir, `${name}.py`);
         writeFileSync(file, `${source}\n${sdkReportControls}`);
-        return spawnSync('/usr/bin/python3', [file], {encoding:'utf8', timeout:15000});
+        return spawnSync(PYTHON, [file], {encoding:'utf8', timeout:15000});
     };
     try {
         const baseline = run(definitions, 'baseline');
@@ -2213,7 +2219,7 @@ test('unwired audit identity uses kernel tokens and read-only code hashes with o
     const dir = mkdtempSync(join(tmpdir(), 'bw-ios-audit-identity-'));
     const run = (source, name) => {
         const file = join(dir, `${name}.py`);writeFileSync(file,`${source}\n${auditIdentityControls}`);
-        return spawnSync('/usr/bin/python3',[file],{env:{...process.env,GITHUB_WORKSPACE:dir,RUNNER_TEMP:dir},encoding:'utf8',timeout:15000});
+        return spawnSync(PYTHON,[file],{env:{...process.env,GITHUB_WORKSPACE:dir,RUNNER_TEMP:dir},encoding:'utf8',timeout:15000});
     };
     try {
         const baseline=run(prefix,'baseline');assert.equal(baseline.status,0,baseline.stdout+baseline.stderr);
@@ -2338,7 +2344,7 @@ test('Darwin command cleanup retains kernel originals and refuses uncertain grou
     const run = (source, name) => {
         const file = join(dir, `${name}.py`);
         writeFileSync(file, `${source}\n${darwinCommandGroupControls}`);
-        return spawnSync('/usr/bin/python3', [file], {env: {...process.env, GITHUB_WORKSPACE: dir, RUNNER_TEMP: dir, TMPDIR: dir}, encoding: 'utf8', timeout: 15000});
+        return spawnSync(PYTHON, [file], {env: {...process.env, GITHUB_WORKSPACE: dir, RUNNER_TEMP: dir, TMPDIR: dir}, encoding: 'utf8', timeout: 15000});
     };
     try {
         const baseline = run(prefix, 'baseline');
@@ -2545,7 +2551,7 @@ test('interface inventory is disjoint, read-only and bounded to installed tool h
     const prefix = interfaceSource.slice(0, interfaceSource.indexOf("\nif __name__=='__main__':"));
     const run = (source, name) => {
         const file = join(dir, `${name}.py`);writeFileSync(file, `${source}\nWORKFLOW_TEXT = ${JSON.stringify(workflow)}\n${interfaceControls}`);
-        return spawnSync('/usr/bin/python3', [file], {env: {...process.env, TMPDIR: dir}, encoding: 'utf8', timeout: 15000});
+        return spawnSync(PYTHON, [file], {env: {...process.env, TMPDIR: dir}, encoding: 'utf8', timeout: 15000});
     };
     try {
         const result=run(prefix,'baseline');assert.equal(result.status,0,result.stdout+result.stderr);
@@ -2692,7 +2698,7 @@ test('exclusive device-set directory retains identity across command boundaries'
     try {
         const controller = join(dir, 'controls.py');
         writeFileSync(controller, `${prefix}\nSOURCE_PREFIX = ${JSON.stringify(prefix)}\n${deviceSetDirectoryControls}`);
-        const result = spawnSync('/usr/bin/python3', [controller], {
+        const result = spawnSync(PYTHON, [controller], {
             env: {...process.env, GITHUB_WORKSPACE: dir, RUNNER_TEMP: dir, TMPDIR: dir}, encoding: 'utf8', timeout: 15000
         });
         assert.equal(result.status, 0, result.stdout + result.stderr);
@@ -2759,7 +2765,7 @@ test('filesystem-only platform profile is closed and preserves actual directory 
     try {
         const controller = join(dir, 'controls.py');
         writeFileSync(controller, `${prefix}\nWORKFLOW_TEXT = ${JSON.stringify(workflow)}\n${directoryProfileControls}`);
-        const result = spawnSync('/usr/bin/python3', [controller], {
+        const result = spawnSync(PYTHON, [controller], {
             env: {...process.env, TMPDIR: dir}, encoding: 'utf8', timeout: 15000
         });
         assert.equal(result.status, 0, result.stdout + result.stderr);
