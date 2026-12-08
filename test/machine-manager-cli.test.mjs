@@ -97,8 +97,21 @@ test('cli activate: prints a boot plan and the refs a real boot would fetch', as
     assert.equal(plan.targetKind, 'i8086');
     assert.equal(plan.bootMedia.slot, 'floppy');
     assert.equal(plan.bootMedia.profile, 'floppy-os');
-    assert.match(plan.bootMedia.bytes, /bytes>$/);       // summarized, not the image
+    assert.equal(plan.bootMedia.bytes, '<unread bytes>');
+    assert.deepEqual(plan.debugRunnerOptions.bootMedia, plan.bootMedia);
     assert.deepEqual(plan.wouldFetch, ['fd1440-fat.img']);
+});
+
+test('cli activate lists DOS companion media without pretending to know file sizes', async () => {
+    const io = harness({'c.json': JSON.stringify({
+        machine: 'i8086', slots: {com: 'program.com'},
+        provenance: {dosMount: {'DATA.TXT': 'data.txt'}}
+    })});
+    assert.equal(await run(['activate', 'c.json'], io), 0, io.err);
+    const plan = parseOut(io);
+    assert.deepEqual(plan.wouldFetch, ['program.com', 'data.txt']);
+    assert.deepEqual(plan.bootMedia.dosFiles, ['DATA.TXT']);
+    assert.deepEqual(plan.debugRunnerOptions.bootMedia, plan.bootMedia);
 });
 
 test('cli: an unknown command prints usage and exits 2', async () => {

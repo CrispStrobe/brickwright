@@ -121,22 +121,31 @@ export async function run(argv, io = {}) {
         }
         case 'activate': {
             if (!rest[0]) { err(USAGE); return 2; }
-            // A boot PLAN: a fetcher that resolves nothing (zero-length bytes)
-            // and records which refs a real boot would fetch, so this shows the
-            // mapping onto the debug runner's inputs without needing the images.
+            // The plan records references without opening images. A placeholder
+            // lets activation validate the shape of the ordinary boot path.
             const fetched = [];
             const planFetcher = async ref => {
                 fetched.push(ref.url);
-                return {bytes: new Uint8Array()};
+                return {bytes: Uint8Array.of(0)};
             };
             const result = await activateConfig(
                 readJson({readFile}, rest[0]), {fetcher: planFetcher});
-            // Summarize bootMedia bytes (a plan does not carry the image).
             const plan = {...result};
-            if (plan.bootMedia) plan.bootMedia = {...plan.bootMedia, bytes: `<${plan.bootMedia.bytes.length} bytes>`};
+            if (plan.bootMedia) {
+                const {dosFiles, cpmFiles, sdImage, spectrum, ...bootMedia} = plan.bootMedia;
+                plan.bootMedia = {
+                    ...bootMedia,
+                    bytes: '<unread bytes>',
+                    ...(dosFiles && {dosFiles: [...dosFiles.keys()]}),
+                    ...(cpmFiles && {cpmFiles: Object.keys(cpmFiles)}),
+                    ...(sdImage && {sdImage: '<unread bytes>'}),
+                    ...(spectrum && {spectrum: {...spectrum, entries: Object.keys(spectrum.entries)}})
+                };
+                plan.debugRunnerOptions = {...plan.debugRunnerOptions, bootMedia: plan.bootMedia};
+            }
             if (plan.media) {
                 plan.media = Object.fromEntries(Object.entries(plan.media).map(
-                    ([k, v]) => [k, {...v, bytes: `<${v.bytes.length} bytes>`}]));
+                    ([k, v]) => [k, {...v, bytes: '<unread bytes>'}]));
             }
             print({...plan, wouldFetch: fetched});
             return 0;
