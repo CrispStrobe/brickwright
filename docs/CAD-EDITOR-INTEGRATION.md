@@ -158,6 +158,53 @@ runtime pin after this signing step and rebuild with that pin. The receipt's
 runtime-pin check covers the package before Apple's TestFlight re-signing;
 launching the installed TestFlight simulator was not tested in this delivery.
 
+## Direct menu entries for mates, linked copies, datums and tolerance frames (8 December 2026)
+
+Lite pins CrispCAD SDK `64c47b493ab762080c313b22c596765a6f8488ab` (previously
+`1c21666`, pinned on 28 November by `34172ba55` without a note here: the simulation
+controller returns the worker's owned telemetry reply without a second copy).
+Over `1c21666` it brings:
+
+- **Menu entries** (CrispCAD `3e6887f`): `editor-menu.ts` gains Assemblies >
+  **Mates…** (the Assembly dialog on its Mates tab) and **Linked copy** (one
+  linked instance of the one selected body, placed beside it), and Drawings and
+  checks > **Add datum…** and **Add tolerance frame…**, enabled by the new menu
+  requirement `hasExactSheet` (the design has an exact assembly sheet). They open
+  that sheet with the datums panel open and picking a face or edge once its
+  exact layout is ready. The CAD tab's File menu is built from
+  `editor.menuItems()`, so no host code changed.
+- **Shared source** (CrispCAD `64c47b4`): CrispCAD re-vendors
+  `bw-sim/editor/transform-math.js` from `672515dbc` (Robot Lab copies keep pen,
+  load, slides and rotor angle), so `verify:brickwright-sync` passes against this
+  main again. `placeCopies` is unused in CAD; every SDK file except the manifest
+  is byte-identical to the `3e6887f` build.
+- No new document version; the exact kernel stays at 0.1.11 (`NOTICE.txt`
+  unchanged). The 22 robot projects regenerated from this pin are
+  byte-identical, so `static/cad-robots` is unchanged.
+
+The sync script does not touch `scripts/lib/cad-sdk-fetch-pins.mjs`; the approved
+manifest, commit and carrier hashes there were updated by hand, as before. After
+`sync-cad-sdk.mjs`, run `npm run integrate` (or `worktree-deps.mjs link`) before
+building: the build reads `packages/scratch-gui/static`, which still held the
+previous SDK until the overlay was applied again, and `verify-built-cad-sdk`
+then names the old commit.
+
+Checks on a fresh `BW_ENABLE_CAD=1` production GUI build of this pin, in the
+shared Chromium: CrispCAD `verify:brickwright` (versions 41 to 52) and
+`verify:brickwright-sync`; `sync-cad-sdk.mjs --check`; `gen:cad-robots:check`;
+the CAD SDK fetch-pin tests (9 pass) and `prove:pins` (19/19 mutations caught);
+`verify-built-cad-sdk` (846 files) and `verify-built-cad-robot-projects` (22);
+`verify-cad-editor.mjs` default, `--sdk-only`, `--ipad`, `--shapes-ui`,
+`--sdk-only --shapes-ui`, `--robots` and `--robots --ipad`. In the CAD tab,
+driven through the File menu on a desktop window (mouse) and an iPad-sized touch
+viewport with the compact chrome: Assemblies > Linked copy places a linked
+instance of the selected plate; Assemblies > Mates… opens the Assembly dialog on
+the Mates tab; Drawings and checks > Add datum… and Add tolerance frame… are
+disabled until an exact assembly sheet is saved, then open it with the datums
+panel open, picking, with Datum feature or Tolerance frame chosen. The File menu
+on the iPad is taller than its room (718 px in 613 px) and scrolls. The
+`BW_ENABLE_CAD=0` build passes `--expect-absent`.
+
 ## External mechanical clock for CrispBASIC (28 November 2026)
 
 Lite pins CrispCAD SDK `0b577f63d60424ead19e1aaa9cf602f81fee60ff` (previously
