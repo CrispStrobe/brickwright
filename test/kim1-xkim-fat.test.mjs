@@ -124,7 +124,7 @@ test('xKIM media validates image limits before reading and loads the extracted f
     assert.deepEqual(media.files[0].bytes, payload);
     await assert.rejects(readXkimMedia(rom, [new File([], 'HELLO.TXT')], new Blob([bytes])), /either a single FAT image/);
     await assert.rejects(readXkimMedia(rom, [], {size: XKIM_FAT_IMAGE_LIMIT + 1}), /128 MiB/);
-    await assert.rejects(readXkimMedia(rom, [], new Blob()), /valid FAT12/);
+    await assert.rejects(readXkimMedia(rom, [], new Blob([new Uint8Array(512)])), /valid FAT12/);
 });
 
 test('xKIM requires an unambiguous primary FAT partition and enforces the file-count quota', () => {
@@ -411,4 +411,89 @@ test('MikeOS BASIC reopens saved source and keeps the other floppy files', () =>
     assert.throws(() => reopened.rebuild(reopened.text, abort.signal), {name: 'AbortError'});
     const badSource = writeDosFloppyFiles(bytes, [{name: 'AUTORUN.BAS', bytes: encoder.encode('\uFEFFEND')}]);
     assert.throws(() => open(badSource), /plain ASCII/);
+});
+
+test('xKIM restores the inspected FAT image name and image bytes across the ROM read', async () => {
+    const {bytes} = makeFat(12);
+    const image = {name: 'original.img', size: bytes.length, arrayBuffer: () => bytes.buffer};
+    const rom = {size: 8192, arrayBuffer () {
+        image.name = 'changed.img';
+        return new ArrayBuffer(8192);
+    }};
+    const mounted = await readXkimMedia(rom, [], image);
+    assert.equal(mounted.diskImage.name, 'original.img');
+    bytes.fill(0);
+    assert.equal(readXkimFatImage(mounted.diskImage.source)[0].name, 'PROGRAM.BIN');
+});
+
+test('xKIM rejects a valid FAT volume returned at a different extent than the selected file', async () => {
+    const {bytes} = makeFat(12);
+    const image = {name: 'source.img', size: 512, arrayBuffer: () => bytes.buffer};
+    await assert.rejects(readXkimMedia(new Blob([new Uint8Array(8192)]), [], image), error =>
+        /size changed/.test(error.cause?.message));
+});
+
+test('DOS FAT subdirectory lookup uses the guest’s case-insensitive names', () => {
+    const {bytes, clusterOffset} = makeFat(16);
+    const offset = clusterOffset(8);
+    bytes.set(encoder.encode('README  TXT'), offset);
+    bytes[offset + 11] = 0x20;
+    assert.deepEqual(readDosFloppyFiles(bytes, ['subDir']), [{name: 'README.TXT', bytes: new Uint8Array()}]);
+});
+
+test('DOS FAT subdirectory lookup rejects a malformed path before reporting a missing file', () => {
+    const {bytes} = makeFat(16);
+    assert.throws(() => readDosFloppyFiles(bytes, ['SUBDIR/OTHER']), /invalid directory name/);
+});
+
+test('xKIM FAT read rejects two file entries sharing the same allocated clusters', () => {
+    const {bytes, entry} = makeFat(12);
+    entry(6, 'SHARED  BIN', 0x20, 3, 600);
+    assert.throws(() => readXkimFatImage(bytes), /allocated clusters are shared by SHARED.BIN/);
+});
+
+test('DOS FAT reads refuse a file entry that points into its own directory chain', () => {
+    const {bytes, fat, eoc, clusterOffset} = makeFat(16);
+    const offset = clusterOffset(8);
+    bytes.set(encoder.encode('SHARED  BIN'), offset);
+    bytes[offset + 11] = 0x20;
+    const disk = new DataView(bytes.buffer);
+    disk.setUint16(offset + 26, 8, true);
+    disk.setUint32(offset + 28, 1, true);
+    fat(8, eoc);
+    assert.throws(() => readDosFloppyFiles(bytes, ['SUBDIR']), /allocated clusters are shared by SHARED.BIN/);
+});
+
+test('xKIM refuses a file that overlaps an allocated FAT32 root cluster after the directory terminator', () => {
+    const {bytes, fat, eoc, clusterOffset} = makeFat(32);
+    // Keep an unused directory cluster after the first end-of-directory marker.
+    fat(6, 12);
+    fat(12, eoc);
+    bytes[clusterOffset(12)] = 0;
+    const offset = clusterOffset(6) + 32 * 6;
+    bytes.set(encoder.encode('OVERLAP BIN'), offset);
+    bytes[offset + 11] = 0x20;
+    const disk = new DataView(bytes.buffer);
+    disk.setUint16(offset + 26, 12, true);
+    disk.setUint32(offset + 28, 1, true);
+    assert.throws(() => readXkimFatImage(bytes), /allocated clusters are shared by OVERLAP.BIN/);
+});
+
+test('xKIM refuses a directory and file with the same short name', () => {
+    const {bytes, entry} = makeFat(12);
+    entry(6, 'SUBDIR     ', 0x20, 0, 0);
+    assert.throws(() => readXkimFatImage(bytes), /duplicate filename SUBDIR/);
+});
+
+test('xKIM FAT export diagnoses an invalid payload before writing any file', () => {
+    const {bytes} = makeFat(12);
+    const before = bytes.slice();
+    assert.throws(() => writeXkimFatImage(bytes, [{name: 'RESULT.BIN', bytes: [42]}]), /missing binary file data/);
+    assert.deepEqual(bytes, before);
+});
+
+test('xKIM FAT export validates existing empty files before accepting a no-op', () => {
+    const {bytes, entry} = makeFat(12);
+    entry(5, 'EMPTY      ', 0x20, 0xff7, 0);
+    assert.throws(() => writeXkimFatImage(bytes, [{name: 'EMPTY', bytes: new Uint8Array()}]), /invalid cluster chain/);
 });

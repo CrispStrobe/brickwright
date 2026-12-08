@@ -102,9 +102,13 @@ function openFat (bytes, fileLimit = XKIM_FILE_LIMIT, path = []) {
         if (directory === 0 && bits !== 32) {
             for (let index = 0; index < rootEntries; index++) yield rootOffset + index * 32;
         } else {
-            for (const cluster of chain(directory || rootCluster, 'a directory')) {
-                if (visitedClusters?.has(cluster)) fail('directories share allocated clusters.');
-                visitedClusters?.add(cluster);
+            const linked = chain(directory || rootCluster, 'a directory');
+            const allocated = visitedClusters ? Array.from(linked, cluster => {
+                if (visitedClusters.has(cluster)) fail('directories share allocated clusters.');
+                visitedClusters.add(cluster);
+                return cluster;
+            }) : linked;
+            for (const cluster of allocated) {
                 const start = clusterOffset(cluster);
                 for (let offset = start; offset < start + clusterSize; offset += 32) yield offset;
             }
@@ -128,21 +132,29 @@ function openFat (bytes, fileLimit = XKIM_FILE_LIMIT, path = []) {
     };
     const files = new Map();
     const directories = new Set();
+    const directoryClusters = new Set();
     function* entries (directory) {
-        for (const offset of slots(directory)) {
+        const names = new Set();
+        for (const offset of slots(directory, directoryClusters)) {
             if (bytes[offset] === 0) break;
             const attr = bytes[offset + 11];
             if (bytes[offset] === 0xe5 || (attr & 8)) continue;
             const stem = readShortName(bytes, offset, 8);
             const extension = readShortName(bytes, offset + 8, 3);
             const shortName = extension ? `${stem}.${extension}` : stem;
-            if (XKIM_SHORT_NAME.test(shortName)) yield {name: shortName.toUpperCase(), attr, offset};
+            if (!XKIM_SHORT_NAME.test(shortName)) continue;
+            const name = shortName.toUpperCase();
+            if (names.has(name)) fail(`duplicate filename ${name}.`);
+            names.add(name);
+            yield {name, attr, offset};
         }
     }
 
     let directory = 0;
     for (const component of path) {
-        const entry = Array.from(entries(directory)).find(({name, attr}) => name === component && (attr & 16));
+        if (typeof component !== 'string' || !XKIM_SHORT_NAME.test(component)) fail('invalid directory name.');
+        const wanted = component.toUpperCase();
+        const entry = Array.from(entries(directory)).find(({name, attr}) => name === wanted && (attr & 16));
         if (!entry || !(directory = firstCluster(entry.offset))) fail(`missing directory ${component}.`);
     }
     let totalBytes = 0;
@@ -151,7 +163,6 @@ function openFat (bytes, fileLimit = XKIM_FILE_LIMIT, path = []) {
             directories.add(name);
             continue;
         }
-        if (files.has(name)) fail(`duplicate filename ${name}.`);
         const size = disk.getUint32(offset + 28, true);
         if (size > fileLimit) fail(`${name} exceeds the ${fileLimit / 1024} KiB file limit.`);
         totalBytes += size;
@@ -160,7 +171,7 @@ function openFat (bytes, fileLimit = XKIM_FILE_LIMIT, path = []) {
         }
         files.set(name, {offset, size, cluster: firstCluster(offset)});
     }
-    return {volume, disk, files, directories, nextCluster, chain, slots, firstCluster, fileChain, clusterOffset,
+    return {volume, disk, files, directories, directoryClusters, nextCluster, chain, slots, firstCluster, fileChain, clusterOffset,
         endOfChain, lastCluster};
 }
 
@@ -175,11 +186,13 @@ export function readDosFloppyFiles (bytes, path = []) {
 function readFatFiles (bytes, fileLimit, path) {
     const fat = openFat(bytes, fileLimit, path);
     const {clusterSize} = fat.volume;
+    const occupied = fat.directoryClusters;
     return Array.from(fat.files, ([name, entry]) => {
         const data = new Uint8Array(entry.size);
-        if (!entry.size) return {name, bytes: data};
         let position = 0;
         for (const cluster of fat.fileChain(entry, name)) {
+            if (occupied.has(cluster)) fail(`allocated clusters are shared by ${name} and another file or directory.`);
+            occupied.add(cluster);
             const source = fat.clusterOffset(cluster);
             const take = Math.min(clusterSize, entry.size - position);
             data.set(bytes.subarray(source, source + take), position);
@@ -297,22 +310,24 @@ function writeFatRootFiles (source, files, fileLimit) {
     let totalBytes = Array.from(fat.files.values()).reduce((total, entry) => total + entry.size, 0);
     let fileCount = fat.files.size;
     for (const file of files) {
-        const name = file.name.toUpperCase();
-        if (!XKIM_SHORT_NAME.test(file.name) || names.has(name)) fail('session files need unique 8.3 names.');
+        const {name: original, bytes} = file || {};
+        if (typeof original !== 'string' || !XKIM_SHORT_NAME.test(original)) fail('session files need unique 8.3 names.');
+        const name = original.toUpperCase();
+        if (names.has(name)) fail('session files need unique 8.3 names.');
+        if (!(bytes instanceof Uint8Array)) fail(`${name} is missing binary file data.`);
         names.add(name);
-        if (file.bytes.length > fileLimit) fail(`${name} exceeds the ${fileLimit / 1024} KiB file limit.`);
+        if (bytes.length > fileLimit) fail(`${name} exceeds the ${fileLimit / 1024} KiB file limit.`);
         if (fat.directories.has(name)) fail(`${name} is already a directory.`);
         const entry = fat.files.get(name);
-        totalBytes += file.bytes.length - (entry?.size ?? 0);
+        totalBytes += bytes.length - (entry?.size ?? 0);
         if (!entry) fileCount++;
-        if (entry?.size === 0 && !file.bytes.length) continue;
         const chain = entry ? fat.fileChain(entry, name) : [];
-        if (entry?.size === file.bytes.length && chain.every((cluster, index) => {
+        if (entry?.size === bytes.length && chain.every((cluster, index) => {
             const offset = fat.clusterOffset(cluster);
-            return file.bytes.subarray(index * clusterSize, (index + 1) * clusterSize)
+            return bytes.subarray(index * clusterSize, (index + 1) * clusterSize)
                 .every((byte, indexInCluster) => source[offset + indexInCluster] === byte);
         })) continue;
-        changes.push({name, bytes: file.bytes, entry, chain});
+        changes.push({name, bytes, entry, chain});
     }
     if (fileCount > XKIM_FILE_COUNT || totalBytes > XKIM_TOTAL_LIMIT) {
         fail('the resulting root files exceed 64 files or 2 MiB in total.');

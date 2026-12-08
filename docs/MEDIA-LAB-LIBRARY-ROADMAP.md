@@ -186,3 +186,18 @@ With the CP/M disk adapter pinned, run
 `BW_VERIFY_CPM_DRIVE=1 node scripts/verify-machine-library-launch.mjs <app-url>`
 to check the download, rejection of a mismatched disk while BASIC remains
 responsive, and reopening the download through the Controller file picker.
+
+## xKIM removable media
+
+xKIM checks the file size and contents of the selected ROM, FAT image and
+loose files before attaching them to the session. A cancelled read cannot
+replace the active machine. ZIP export captures the current guest filenames
+and bytes together, and checks the same 8.3 names and file limits as import.
+FAT reads reject overlapping file and directory allocations and ambiguous
+short names. DOS guest tools can read FAT subdirectories using either case.
+
+Run `node scripts/verify-kim1-xkim-media.mjs /path/to/xKIM.bin` with the
+locally built ROM to exercise the KIM monitor and Corsham disk through the
+Controller terminal code. The check lists and reads the mounted image, saves
+Intel HEX inside the guest, verifies both exports, and loads the saved program
+from the updated image in a fresh guest.
