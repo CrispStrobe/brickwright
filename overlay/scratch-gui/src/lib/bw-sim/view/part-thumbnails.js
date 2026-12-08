@@ -13,13 +13,13 @@
 // in the colour the part has in the model (`render(part, color)`).
 
 import {Box3, Group, Matrix4, Mesh, MeshStandardMaterial, PerspectiveCamera, Scene, TorusGeometry, WebGLRenderer} from 'three';
-import {partGeometry, partVisual} from './part-geometry.js';
+import {partVisual} from './part-geometry.js';
 import {PART_SURFACE, addEdgeLines, addPartLights, edgeMaterials} from './part-style.js';
 import {webglAvailable} from './sim-view3d.js';
 import {thumbnailCamera} from '../editor/palette.js';
 import {BANDS, BAND_RADIUS_LDU} from '../editor/belt-path.js';
 import {LDU_M} from '../contracts.js';
-import {readPartThumbnail, writePartThumbnail} from './part-thumbnail-cache.js';
+import {isPartThumbnail, readPartThumbnail, writePartThumbnail} from './part-thumbnail-cache.js';
 import {unitOf, unitPoses} from '../editor/units.js';
 
 /** A placed pose (LDraw, LDU) as the world matrix the part's geometry (metres, y up) is drawn with. */
@@ -34,11 +34,11 @@ export const THUMBNAIL_TESTID = 'bw-sim-part-thumbnails';
 /** Pixels per side of a thumbnail (shown at about half that, so it stays sharp on a 2x screen). */
 export const THUMBNAIL_PX = 128;
 
-/** Pictures already drawn, by part and colour: survive the renderer (a Build session) for the page's life. */
-const drawn = new Map();
-const remember = (key, image) => {
-    drawn.set(key, image);
-    if (drawn.size > 512) drawn.delete(drawn.keys().next().value);
+/** Stock palette pictures are reusable across Build visits, even when disk caching is disabled. */
+const libraryPictures = new Map();
+const remember = (cache, key, image) => {
+    cache.set(key, image);
+    if (cache.size > 512) cache.delete(cache.keys().next().value);
 };
 
 /** Unstretched band thumbnail, drawn from the native diameter and section rather than external part geometry. */
@@ -58,9 +58,8 @@ export const bandThumbnailGeometry = part => {
  * @param {Map} options.colors LDraw colours (parseLDConfig)
  * @param {number} options.color LDraw colour code the parts are drawn in unless a call names another
  * @param {number} [options.size] pixels per side
- * @param {boolean} [options.persistent] store standard library thumbnails across reloads
- * @returns {{get: (part: string, color?: number) => string|null, has: (part: string, color?: number) => boolean,
- *            render: (part: string, color?: number) => string|null, restore: (part: string, color?: number) => Promise<string|null>, dispose: () => void}|null}
+ * @param {boolean|((part: string) => boolean)} [options.persistent] share stock library pictures across views and reloads
+ * @returns {object|null} render and restore accept {transient: true} for catalogue results that depend on the current source
  *          null when this browser has no WebGL 2
  */
 export const createPartThumbnails = ({read, colors, color, size = THUMBNAIL_PX, persistent = false}) => {
@@ -68,13 +67,15 @@ export const createPartThumbnails = ({read, colors, color, size = THUMBNAIL_PX, 
     let renderer;
     try {
         renderer = new WebGLRenderer({antialias: true, alpha: true, preserveDrawingBuffer: true});
+        renderer.setPixelRatio(1);
+        renderer.setSize(size, size, false);
+        renderer.setClearColor(0x000000, 0);
+        renderer.domElement.dataset.testid = THUMBNAIL_TESTID;
     } catch {
+        try { renderer?.dispose(); } catch { /* Context setup may have stopped midway. */ }
+        try { renderer?.forceContextLoss(); } catch { /* The context may already be gone. */ }
         return null;
     }
-    renderer.setPixelRatio(1);
-    renderer.setSize(size, size, false);
-    renderer.setClearColor(0x000000, 0); // transparent: the tile's own background shows
-    renderer.domElement.dataset.testid = THUMBNAIL_TESTID;
     const scene = new Scene();
     addPartLights(scene);
     const camera = new PerspectiveCamera(30, 1, 0.001, 10);
@@ -88,14 +89,32 @@ export const createPartThumbnails = ({read, colors, color, size = THUMBNAIL_PX, 
         if (!lineSets.has(code)) lineSets.set(code, edgeMaterials(code, colors));
         return lineSets.get(code);
     };
-    const key = (part, code) => `${persistent ? 'library' : 'page'}:${size}:${part}@${code}`;
-    const storedKey = id => `${process.env.BW_VERSION}:${id}`;
-    const restore = async (part, code = color) => {
+    const localPictures = new Map();
+    const pending = new Map();
+    let disposed = false;
+    const key = (part, code) => `${process.env.BW_VERSION || 'local'}:${size}:${part.trim().toLowerCase()}@${code}`;
+    const share = (part, transient) => !transient && (typeof persistent === 'function' ? persistent(part) : persistent);
+    const get = (part, code = color, {transient = false} = {}) => {
+        if (disposed) return null;
         const id = key(part, code);
-        if (drawn.has(id)) return drawn.get(id);
-        const image = persistent ? await readPartThumbnail(storedKey(id)) : null;
-        if (image) remember(id, image);
-        return image;
+        return localPictures.get(id) ?? (share(part, transient) ? libraryPictures.get(id) : null) ?? null;
+    };
+    const restore = async (part, code = color, options = {}) => {
+        const image = get(part, code, options);
+        if (image || disposed || !share(part, options.transient)) return image;
+        const id = key(part, code);
+        if (!pending.has(id)) {
+            const request = readPartThumbnail(id).then(saved => {
+                if (disposed) return null;
+                // A draw completed during the disk read takes precedence.
+                const fresh = get(part, code, options);
+                if (fresh) return fresh;
+                if (saved) remember(libraryPictures, id, saved);
+                return saved;
+            }).finally(() => pending.delete(id));
+            pending.set(id, request);
+        }
+        return pending.get(id);
     };
 
     /**
@@ -106,21 +125,23 @@ export const createPartThumbnails = ({read, colors, color, size = THUMBNAIL_PX, 
         const group = new Group();
         const box = new Box3();
         for (const p of unitPoses(part, [0, 0, 0], [1, 0, 0, 0, 1, 0, 0, 0, 1])) {
-            const g = partGeometry(p.part, read, colors);
-            if (!g.attributes.position) return null;
+            const visual = partVisual(p.part, read, colors);
+            const g = visual.faces;
+            if (!visual.complete || !g.attributes.position?.count) return null;
             if (!g.boundingBox) g.computeBoundingBox();
             const m = new Mesh(g, faces);
             m.matrixAutoUpdate = false;
             m.matrix.copy(poseMatrix(p.position, p.rotation));
-            addEdgeLines(m, partVisual(p.part, read, colors), lines);
+            addEdgeLines(m, visual, lines);
             group.add(m);
             box.union(g.boundingBox.clone().applyMatrix4(m.matrix));
         }
         return {group, box};
     };
 
-    const render = (part, code = color) => {
-        if (drawn.has(key(part, code))) return drawn.get(key(part, code));
+    const render = (part, code = color, options = {}) => {
+        const previous = get(part, code, options);
+        if (disposed || previous) return previous;
         let url = null;
         let ring;
         let mesh;
@@ -137,17 +158,21 @@ export const createPartThumbnails = ({read, colors, color, size = THUMBNAIL_PX, 
                 box = unit.box;
             } else {
                 ring = bandThumbnailGeometry(part);
-                const geometry = ring || partGeometry(part, read, colors);
+                const visual = ring ? null : partVisual(part, read, colors);
+                const geometry = ring || visual.faces;
                 // No faces yet (a part from the LDraw catalogue whose files are still coming): no
                 // picture, and nothing remembered, so it is drawn when asked again.
-                if (!geometry.attributes.position) return null;
+                if (visual?.complete === false || !geometry.attributes.position?.count) return null;
                 if (!geometry.boundingBox) geometry.computeBoundingBox();
                 box = geometry.boundingBox;
                 mesh = new Mesh(geometry, faces);
-                if (!ring) addEdgeLines(mesh, partVisual(part, read, colors), lines);
+                if (visual) addEdgeLines(mesh, visual, lines);
             }
+            const min = box.min.toArray();
+            const max = box.max.toArray();
+            if (![...min, ...max].every(Number.isFinite) || min.some((value, i) => value > max[i])) return null;
             scene.add(mesh);
-            const view = thumbnailCamera({min: box.min.toArray(), max: box.max.toArray()}, {fov: camera.fov, aspect: 1});
+            const view = thumbnailCamera({min, max}, {fov: camera.fov, aspect: 1});
             camera.position.fromArray(view.position);
             camera.up.fromArray(view.up);
             camera.lookAt(...view.target);
@@ -157,30 +182,34 @@ export const createPartThumbnails = ({read, colors, color, size = THUMBNAIL_PX, 
             renderer.render(scene, camera);
             url = renderer.domElement.toDataURL('image/png');
         } catch {
-            remember(key(part, code), null);
-            url = null; // a part whose files are missing keeps its name only
+            url = null; // An interrupted or unavailable draw remains eligible for retry.
         } finally {
             if (mesh) scene.remove(mesh);
             ring?.dispose(); // Other geometry is shared by the part cache.
         }
-        if (url) {
-            const id = key(part, code);
-            remember(id, url);
-            if (persistent) writePartThumbnail(storedKey(id), url);
+        if (!isPartThumbnail(url)) return null;
+        const id = key(part, code);
+        remember(localPictures, id, url);
+        if (share(part, options.transient)) {
+            remember(libraryPictures, id, url);
+            writePartThumbnail(id, url);
         }
         return url;
     };
 
     return {
-        get: (part, code = color) => drawn.get(key(part, code)) ?? null,
-        has: (part, code = color) => drawn.has(key(part, code)),
+        get,
+        has: (part, code = color) => get(part, code) !== null,
         render,
         restore,
         dispose () {
+            if (disposed) return;
+            disposed = true;
+            localPictures.clear();
+            pending.clear();
             for (const m of faces) m.dispose();
             for (const lines of lineSets.values()) for (const m of [...lines.edges, ...lines.conditional]) m.dispose();
-            renderer.dispose();
-            renderer.forceContextLoss();
+            try { renderer.dispose(); } finally { renderer.forceContextLoss(); }
         }
     };
 };
