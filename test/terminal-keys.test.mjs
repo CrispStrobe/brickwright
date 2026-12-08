@@ -319,3 +319,62 @@ test('input enqueued by a serial callback follows the byte being sent', () => {
     assert.deepEqual(sent, [0x41, 0x42]);
     assert.equal(input.pending(), 0);
 });
+
+test('direct PC UART text input delivers accented and astral characters as UTF-8', () => {
+    const received = [];
+    const queue = createPcInputQueue(byte => received.push(byte), () => false);
+    assert.equal(queue.enqueue('é🌱'), true);
+    while (queue.pending) queue.pump();
+    assert.deepEqual(received, [0xc3, 0xa9, 0xf0, 0x9f, 0x8c, 0xb1]);
+});
+
+test('the PC UART limits the encoded byte length so a paste cannot overflow or split UTF-8', () => {
+    const queue = createPcInputQueue(assert.fail, () => false);
+    assert.equal(queue.enqueue('é'.repeat(129)), false);
+    assert.equal(queue.pending, 0);
+    assert.equal(queue.enqueue('é'.repeat(128)), true);
+    assert.equal(queue.pending, 256);
+});
+
+test('malformed key bytes do not enter the PC cable or commit an earlier byte from the same write', () => {
+    const received = [];
+    const queue = createPcInputQueue(byte => received.push(byte), () => false);
+    queue.enqueue(0x41);
+    for (const invalid of [-1, 256, NaN, 0.5, '2', undefined, 0x11n]) {
+        assert.equal(queue.enqueue([0x42, invalid]), false, String(invalid));
+    }
+    assert.equal(queue.enqueue(Array(2)), false, 'sparse arrays have missing bytes');
+    assert.equal(queue.pending, 1);
+    queue.pump();
+    assert.deepEqual(received, [0x41]);
+});
+
+test('a nested PC device tick cannot deliver the byte the outer tick is still handling', () => {
+    const received = [];
+    const queue = createPcInputQueue(byte => {
+        received.push(byte);
+        if (received.length === 1) queue.pump();
+    }, () => false);
+    queue.enqueue([0x41, 0x42]);
+    queue.pump();
+    assert.deepEqual(received, [0x41]);
+    assert.equal(queue.pending, 1);
+    queue.pump();
+    assert.deepEqual(received, [0x41, 0x42]);
+});
+
+test('reset during delivery keeps the first queued byte for the restarted PC cable', () => {
+    const received = [];
+    const queue = createPcInputQueue(byte => {
+        received.push(byte);
+        if (byte === 0x41) {
+            queue.clear();
+            queue.enqueue(0x43);
+        }
+    }, () => false);
+    queue.enqueue([0x41, 0x42]);
+    queue.pump();
+    assert.equal(queue.pending, 1);
+    queue.pump();
+    assert.deepEqual(received, [0x41, 0x43]);
+});

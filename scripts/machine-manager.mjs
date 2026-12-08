@@ -49,6 +49,12 @@ const USAGE = `usage: machine-manager <command> [args]
 
 const readJson = (io, path) => JSON.parse(io.readFile(path, 'utf8'));
 
+function checkedImport(config) {
+    const validation = validateMachineConfig(config);
+    if (!validation.ok) throw new Error(validation.errors.join('; '));
+    return config;
+}
+
 /**
  * Run the CLI. Injectable I/O so a test drives it without spawning a process
  * or touching the real filesystem.
@@ -87,19 +93,25 @@ export async function run(argv, io = {}) {
         }
         case 'import-dosbox': {
             if (!rest[0]) { err(USAGE); return 2; }
-            print(fromDosboxConf(readFile(rest[0], 'utf8'),
-                {title: `DOSBox: ${basename(rest[0])}`}));
+            print(checkedImport(fromDosboxConf(readFile(rest[0], 'utf8'),
+                {title: `DOSBox: ${basename(rest[0])}`})));
             return 0;
         }
         case 'import-manifest': {
             if (!rest[0]) { err(USAGE); return 2; }
-            print(fromMediaManifest(readJson({readFile}, rest[0]), {source: rest[0]}));
+            print(checkedImport(fromMediaManifest(readJson({readFile}, rest[0]), {source: rest[0]})));
             return 0;
         }
         case 'import-repo': {
             if (!rest.length) { err(USAGE); return 2; }
-            const entries = rest.map(p => ({path: p, manifest: readJson({readFile}, p)}));
-            const {configs, errors} = fromManifestRepo(entries);
+            const entries = [];
+            const errors = [];
+            for (const path of rest) {
+                try { entries.push({path, manifest: readJson({readFile}, path)}); }
+                catch (error) { errors.push({path, error: error.message}); }
+            }
+            const {configs, errors: invalid} = fromManifestRepo(entries);
+            errors.push(...invalid);
             // Load the library into an in-memory store so the round-trip the GUI
             // does (import -> store -> export) is exercised on the CLI too.
             const store = createMemoryMachineStore();
@@ -109,22 +121,31 @@ export async function run(argv, io = {}) {
         }
         case 'activate': {
             if (!rest[0]) { err(USAGE); return 2; }
-            // A boot PLAN: a fetcher that resolves nothing (zero-length bytes)
-            // and records which refs a real boot would fetch, so this shows the
-            // mapping onto the debug runner's inputs without needing the images.
+            // The plan records references without opening images. A placeholder
+            // lets activation validate the shape of the ordinary boot path.
             const fetched = [];
             const planFetcher = async ref => {
                 fetched.push(ref.url);
-                return {bytes: new Uint8Array()};
+                return {bytes: Uint8Array.of(0)};
             };
             const result = await activateConfig(
                 readJson({readFile}, rest[0]), {fetcher: planFetcher});
-            // Summarize bootMedia bytes (a plan does not carry the image).
             const plan = {...result};
-            if (plan.bootMedia) plan.bootMedia = {...plan.bootMedia, bytes: `<${plan.bootMedia.bytes.length} bytes>`};
+            if (plan.bootMedia) {
+                const {dosFiles, cpmFiles, sdImage, spectrum, ...bootMedia} = plan.bootMedia;
+                plan.bootMedia = {
+                    ...bootMedia,
+                    bytes: '<unread bytes>',
+                    ...(dosFiles && {dosFiles: [...dosFiles.keys()]}),
+                    ...(cpmFiles && {cpmFiles: Object.keys(cpmFiles)}),
+                    ...(sdImage && {sdImage: '<unread bytes>'}),
+                    ...(spectrum && {spectrum: {...spectrum, entries: Object.keys(spectrum.entries)}})
+                };
+                plan.debugRunnerOptions = {...plan.debugRunnerOptions, bootMedia: plan.bootMedia};
+            }
             if (plan.media) {
                 plan.media = Object.fromEntries(Object.entries(plan.media).map(
-                    ([k, v]) => [k, {...v, bytes: `<${v.bytes.length} bytes>`}]));
+                    ([k, v]) => [k, {...v, bytes: '<unread bytes>'}]));
             }
             print({...plan, wouldFetch: fetched});
             return 0;

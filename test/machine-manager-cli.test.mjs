@@ -97,8 +97,21 @@ test('cli activate: prints a boot plan and the refs a real boot would fetch', as
     assert.equal(plan.targetKind, 'i8086');
     assert.equal(plan.bootMedia.slot, 'floppy');
     assert.equal(plan.bootMedia.profile, 'floppy-os');
-    assert.match(plan.bootMedia.bytes, /bytes>$/);       // summarized, not the image
+    assert.equal(plan.bootMedia.bytes, '<unread bytes>');
+    assert.deepEqual(plan.debugRunnerOptions.bootMedia, plan.bootMedia);
     assert.deepEqual(plan.wouldFetch, ['fd1440-fat.img']);
+});
+
+test('cli activate lists DOS companion media without pretending to know file sizes', async () => {
+    const io = harness({'c.json': JSON.stringify({
+        machine: 'i8086', slots: {com: 'program.com'},
+        provenance: {dosMount: {'DATA.TXT': 'data.txt'}}
+    })});
+    assert.equal(await run(['activate', 'c.json'], io), 0, io.err);
+    const plan = parseOut(io);
+    assert.deepEqual(plan.wouldFetch, ['program.com', 'data.txt']);
+    assert.deepEqual(plan.bootMedia.dosFiles, ['DATA.TXT']);
+    assert.deepEqual(plan.debugRunnerOptions.bootMedia, plan.bootMedia);
 });
 
 test('cli: an unknown command prints usage and exits 2', async () => {
@@ -114,4 +127,29 @@ test('cli import-dosbox reports unsupported sector sizes without emitting a conf
     assert.equal(await run(['import-dosbox', 'disk.conf'], io), 1);
     assert.equal(io.out, '');
     assert.match(io.err, /DOSBox imgmount -size supports only 512-byte sectors/);
+});
+
+test('cli import-repo retains good entries when neighboring files cannot be read or parsed', async () => {
+    const io = harness({
+        'ok.json': elksManifest,
+        'syntax.json': '{"machine":',
+        'schema.json': '{"machine":"unknown","slots":{"rom":"rom.bin"}}'
+    });
+    assert.equal(await run(['import-repo', 'ok.json', 'missing.json', 'syntax.json', 'schema.json'], io), 1);
+    const result = parseOut(io);
+    assert.equal(result.imported, 1);
+    assert.equal(result.library.machines[0].title, 'ELKS 0.9.2');
+    assert.deepEqual(result.errors.map(problem => problem.path), ['missing.json', 'syntax.json', 'schema.json']);
+});
+
+test('cli single imports refuse to emit configurations without bootable media', async () => {
+    for (const [command, contents] of [
+        ['import-dosbox', '[cpu]\ncputype=8088'],
+        ['import-manifest', '{"machine":"z80","slots":{}}']
+    ]) {
+        const io = harness({'bad': contents});
+        assert.equal(await run([command, 'bad'], io), 1);
+        assert.equal(io.out, '');
+        assert.match(io.err, /requires at least one slot with a url/);
+    }
 });
