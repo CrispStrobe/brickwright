@@ -1781,28 +1781,28 @@ class PseudocodeImporter extends React.Component {
     };
 
     executeInAppSql = async (operation, file) => {
-        if (this.state.busy || this.state.lang !== 'sql' || this.selectedSqlProfile() !== 'sqlite-in-app') return;
-        const source = this.activeCode();
+        if (this._sqliteRequest || this.state.busy || this.state.lang !== 'sql' ||
+            this.selectedSqlProfile() !== 'sqlite-in-app') return;
+        const source = operation === 'run' ? this.activeCode() : undefined;
+        const sourceDocument = this.state.codeDocument;
         const vm = this.props.vm;
         const request = this._sqliteRequest = new AbortController();
         const {signal} = request;
         const owns = () => this._sqliteRequest === request && !signal.aborted && !this._unmounted &&
-            this.props.vm === vm && this.state.lang === 'sql' && this.selectedSqlProfile() === 'sqlite-in-app';
+            this.props.vm === vm && this.state.lang === 'sql' && this.selectedSqlProfile() === 'sqlite-in-app' &&
+            (operation !== 'run' || (this.state.codeDocument === sourceDocument && this.activeCode() === source));
         this.setState({busy: true, output: null, status: ''});
         try {
-            const {requestSqlite, SQLITE_DB_BYTES} = await import('../../lib/bw-lang/sqlite-in-app.js');
+            const {requestSqlite, readSqliteDatabaseFile} = await import('../../lib/bw-lang/sqlite-in-app.js');
             if (!owns()) return;
-            if (file && (file.size < 512 || file.size > SQLITE_DB_BYTES)) {
-                throw new Error('Choose a SQLite database up to 512 KiB.');
-            }
-            const database = file ? new Uint8Array(await file.arrayBuffer()) : this._sqliteDatabase;
+            const database = operation === 'import' ? await readSqliteDatabaseFile(file, signal) : this._sqliteDatabase;
             if (!owns()) return;
             const result = await requestSqlite({operation, source, database}, {signal});
-            if (!owns() || (operation === 'run' && this.activeCode() !== source)) return;
+            if (!owns()) return;
             this._sqliteDatabase = result.database;
             this.setState({sqliteResult: operation === 'run' ? result : null, sqliteHasDatabase: true});
         } catch (error) {
-            if (owns()) this.setState({status: error.message});
+            if (owns()) this.setState({status: error?.message || String(error)});
         } finally {
             if (this._sqliteRequest === request) {
                 this._sqliteRequest = null;

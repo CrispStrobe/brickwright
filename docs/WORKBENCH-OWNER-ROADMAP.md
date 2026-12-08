@@ -60,6 +60,14 @@ KIM comparison references include schematics, ROMs, documentation, and independe
 | MACHINE-06 | Verify Logikus and CARDIAC machine-specific Controller widgets can be added, moved, removed, and used alongside ordinary widgets. Show Logikus only for projects with its machine or controls. Open circuit-less CARDIAC lessons with Code and Controller. Fit its layout to the canvas, keep status at the bottom, align the listing, preserve the example name, and verify the input deck, output tray, memory, and reset behavior. |
 | MACHINE-07 | Re-test every supported machine and simulator profile after the integration. Exercise the normal GUI handoff and verify guest output and input. Keep CLI, unit, firmware, browser, and desktop evidence labeled by scope. Track physical hardware and untested third-party media separately. |
 
+### In-app SQLite worker and Code ownership
+
+The in-app profile validates SQL and database input before starting the Wasm
+worker. Transferring work leaves the editor's database buffer available. A
+completed worker response must fit the result display limits, and long text
+is shortened without splitting a Unicode character. Code applies a result
+only to the document that started it.
+
 ### DOS SQLite worksheet and database intake
 
 Code Run reuses the active FreeDOS SQLite session. It retries only the
