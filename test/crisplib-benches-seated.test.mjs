@@ -6,7 +6,7 @@ import {loadCircuitModel} from '../scripts/lib/polarity-oracle.mjs';
 import {crispLibCircuitAvailability, reseatCrispLibCircuit} from '../overlay/scratch-gui/src/lib/code-example-crisplib-board.js';
 
 // The CrispLib benches are seated with bw-circuit-ui's scripts/seat-examples.mjs
-// (with bw-circuit-ui#200 for the 3V3-fed Pico benches): parts sit on breadboards
+// (with the 3V3-fed Pico fix, the 74HCT sidecar fallback and the BH1750 module): parts sit on breadboards
 // and take power from the rails. The authored versions drew every supply
 // connection from one VCC and one GND symbol, a fan of up to 36 wires.
 const {Circuit} = await loadCircuitModel(fileURLToPath(new URL('..', import.meta.url)));
@@ -23,6 +23,10 @@ test('every CrispLib bench is a seated breadboard build', () => {
         assert.equal(circuit.netlistError, null, name);
         assert.ok(data.parts.some(part => part.kind === 'breadboard'), `${name} has a breadboard`);
         assert.ok(data.parts.some(part => part.seat), `${name} seats its parts`);
+        // Only the supply symbols and a whole development board stay off the board.
+        const offBoard = ['vcc', 'gnd', 'breadboard', 'arduino_uno', 'arduino_nano', 'arduino_mega', 'pi_pico'];
+        const floating = data.parts.filter(part => !part.seat && !offBoard.includes(part.kind)).map(part => `${part.id} (${part.kind})`);
+        assert.deepEqual(floating, [], `${name} leaves parts off the breadboard`);
         assert.ok((data.holeWires || []).some(jumper => /^[tb][+-]\d+$/.test(jumper.b) || /^[tb][+-]\d+$/.test(jumper.a)),
             `${name} feeds parts from the rails`);
         // Brickwright's own bench transforms read wire.from.part / wire.to.part.
