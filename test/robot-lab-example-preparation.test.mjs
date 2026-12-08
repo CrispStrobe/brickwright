@@ -656,7 +656,7 @@ test('a same-mat Robot Lab challenge arms once after its selection is committed'
 });
 
 test('Simulate restores the previous model after Robot Lab Build fails before creating an editor', async () => {
-    const exitBuild = paneMethod('async exitBuild ()', '\n    /**', {MODEL_TITLE: 'Robot Lab'});
+    const exitBuild = paneMethod('async exitBuild ()', '\n    /**', {MODEL_TITLE: 'Robot Lab', isStorableName: name => Boolean(name)});
     const opened = [];
     const pane = {
         state: {mode: 'build', shipped: 'example'}, opened: {text: 'retained model', name: 'retained.ldr'},
@@ -863,7 +863,7 @@ test('entering Robot Lab Build clears loading for the program request it cancels
 });
 
 test('a refused switch to Simulate retains unsaved Robot Lab edits and their previous Reset source', async () => {
-    const exitBuild = paneMethod('async exitBuild ()', '\n    /**', {MODEL_TITLE: 'Robot Lab'});
+    const exitBuild = paneMethod('async exitBuild ()', '\n    /**', {MODEL_TITLE: 'Robot Lab', isStorableName: name => Boolean(name)});
     const openText = paneMethod('async openText (', '\n    /**');
     const editor = {model: 'unsaved build'};
     const pane = {
@@ -891,7 +891,7 @@ test('a refused stored Robot Lab model preserves the active mat, Reset source an
         localStorage: {getItem: () => null}
     });
     const pane = {
-        state: {status: 'ready', mat: 'sumo', issues: [{message: 'Active note'}]}, lastText: 'original',
+        state: {status: 'ready', mat: 'sumo', issues: [{message: 'Active note'}]}, lastText: 'original', lib: {},
         setState (update) { Object.assign(this.state, typeof update === 'function' ? update(this.state) : update); },
         openText: paneMethod('async openText (', '\n    /**'),
         rememberMeasurementHistory () { throw new Error('Export a history first'); }
@@ -1453,4 +1453,40 @@ test('firmware stays stopped after the replacement scene refuses to load', async
     await paneMethod('async runFirmware ()', '\n    /**').call(pane);
     assert.equal(starts, 0);
     assert.equal(pane.state.status, 'failed');
+});
+
+test('leaving Build keeps the model filename and reports a serialization failure without dropping edits', async () => {
+    const exitBuild = paneMethod('async exitBuild ()', '\n    /**', {MODEL_TITLE: 'Robot Lab', isStorableName: Boolean});
+    const editor = {model: 'edited'};
+    const pane = {
+        state: {mode: 'build', modelFile: 'my-robot.ldr'}, editor, setState: applyState, t: (_key, {error}) => error,
+        lib: {serializeModel: () => { throw new Error('Invalid placement'); }},
+        openText: () => assert.fail('invalid model reached Simulate')
+    };
+    await exitBuild.call(pane);
+    assert.equal(pane.editor, editor);
+    assert.equal(pane.state.message, 'Invalid placement');
+    pane.lib.serializeModel = (_model, {name}) => { assert.equal(name, 'my-robot.ldr'); return 'edited'; };
+    pane.openText = async (_text, name) => assert.equal(name, 'my-robot.ldr');
+    await exitBuild.call(pane);
+    assert.equal(pane.lastText, 'edited');
+});
+
+test('exporting from Build uses the original filename and the edited model’s author', async () => {
+    const save = paneMethod('async saveAs (format)', '\n    /**', {
+        isStorableName: Boolean, MODEL_TITLE: 'Robot Lab',
+        URL: {createObjectURL: () => 'blob:test', revokeObjectURL () {}},
+        document: {createElement: () => ({click () {}})}, setTimeout: callback => callback()
+    });
+    const pane = {
+        state: {modelFile: 'my-robot.ldr'}, editor: {model: {attribution: {author: 'Model Author'}}},
+        opened: {text: '0 Author: Previous Author\n'}, setState: applyState,
+        lib: {async saveModelFile (_model, _format, {name, author}) {
+            assert.equal(name, 'my-robot.ldr');
+            assert.equal(author, 'Model Author');
+            return {data: '', filename: name, mime: 'text/plain'};
+        }}
+    };
+    await save.call(pane, 'ldr');
+    assert.equal(pane.state.message, undefined);
 });
