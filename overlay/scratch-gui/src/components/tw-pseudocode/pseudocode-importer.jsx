@@ -5748,9 +5748,9 @@ ${pseudo}`;
         const vm = this.props?.vm;
         const clickedCircuit = family ? this.captureWiredCodeCircuit() : null;
         const checkDrawing = family ? this.captureBlinkCircuitDrawing() : null;
-        const checkClickedCircuit = () => {
+        const checkClickedCircuit = starter => {
             clickedCircuit?.check();
-            checkDrawing?.();
+            checkDrawing?.(starter);
         };
         if (family && !chosenMachine) {
             this.setState({busy: true});
@@ -5961,11 +5961,13 @@ ${pseudo}`;
     captureBlinkCircuitDrawing () {
         const drawing = () => {
             const runtime = this.props.vm?.runtime;
-            return {board: runtime?.circuitBoard, data: JSON.stringify(runtime?.circuitModel?.toJSON?.())};
+            const model = runtime?.circuitModel;
+            return {model, board: runtime?.circuitBoard, data: JSON.stringify(model?.toJSON?.())};
         };
         const original = drawing();
-        return () => {
+        return starter => {
             const current = drawing();
+            if (!original.model && starter && starter === current.model) return;
             if (original.board !== current.board || original.data !== current.data) {
                 throw new Error(pickLocale(this.props.locale) === 'de' ?
                     'Die Schaltung hat sich geändert. Starte das Programm erneut.' :

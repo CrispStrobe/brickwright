@@ -157,6 +157,35 @@ for (const stage of ['download', 'Designer load', 'cold opening']) {
     });
 }
 
+for (const state of ['untouched starter', 'edited starter', 'saved circuit']) {
+    test(`a cold Blink run respects circuit ownership with ${state}`, async () => {
+        const h = circuitHost({loadGate: deferred()});
+        const starter = oldCircuit();
+        h.window.localStorage = {getItem: key =>
+            key === 'bw-circuit-autosave' && state === 'saved circuit' ? '{}' : null};
+        h.host.rememberFirmwareStarterCircuit = new Function('model',
+            scopeAfter(tabSource, 'rememberFirmwareStarterCircuit (model) {').slice(1, -1)).bind(h.host);
+        h.host.load = async () => {
+            h.host._Circuit = Circuit;
+            h.runtime.circuitModel = starter;
+            // The first board effect can publish the pre-inference board.
+            h.runtime.circuitBoard = {};
+            h.host.rememberFirmwareStarterCircuit(starter);
+            if (state === 'edited starter') starter.movePart('PREVIOUS', 20, 40);
+        };
+        const prepare = wireBlinkLoader(h, async () => ({ok: true, json: async () => bench()}));
+        const pending = prepare({family: 'z80', circuit: 'bench.json'}, () => true);
+        if (state === 'untouched starter') {
+            assert.equal(await pending, h.runtime.circuitBoard);
+            assert.ok(h.runtime.circuitModel.parts.some(part => part.id === 'MCU'));
+        } else {
+            await assert.rejects(pending, /circuit changed/i);
+            assert.equal(h.runtime.circuitModel, starter);
+            assert.ok(starter.parts.some(part => part.id === 'PREVIOUS'));
+        }
+    });
+}
+
 test('a successful cold Blink install opens the Designer after commit with the installed board', async () => {
     const h = circuitHost({deferCommit: true});
     h.host.state.panel = 'gallery';
@@ -167,6 +196,28 @@ test('a successful cold Blink install opens the Designer after commit with the i
     h.commit();
     assert.equal(await pending, h.runtime.circuitBoard);
     assert.equal(h.host.state.panel, 'designer');
+});
+
+test('a Blink install acknowledges the board rebuilt by the Designer for the same drawing', async () => {
+    const h = circuitHost({deferCommit: true});
+    const frames = [];
+    h.window.requestAnimationFrame = callback => frames.push(callback);
+    h.window.cancelAnimationFrame = () => {};
+    const prepare = wireBlinkLoader(h, async () => ({ok: true, json: async () => bench()}));
+    const pending = prepare({family: 'z80', circuit: 'bench.json'}, () => true);
+    await turn();
+    const previous = h.runtime.circuitBoard;
+    const model = h.runtime.circuitModel;
+    h.host.state.circuit = model;
+    h.commit();
+    await turn();
+    assert.equal(frames.length, 1);
+    frames.shift()();
+    model._syncNetlist();
+    assert.notEqual(model.board, previous);
+    frames.shift()();
+    assert.equal(await pending, model.board);
+    assert.equal(h.runtime.circuitBoard, model.board);
 });
 
 test('a Blink install cannot boot the circuit that took its place during render commit', async () => {

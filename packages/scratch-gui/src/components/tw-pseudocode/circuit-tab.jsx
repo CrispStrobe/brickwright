@@ -1422,6 +1422,17 @@ class CircuitTab extends React.Component {
     async loadFirmwareCircuit (detail) {
         const {data, onLoaded, onError, machineSwitch, isCurrent, beforeInstall, galleryRequest, syncTrainer = true} = detail || {};
         const request = this._firmwareCircuitRequest = {};
+        const initialRuntime = this.props.vm.runtime;
+        request.allowStarter = Boolean(beforeInstall && !this.state.Designer &&
+            !this.state.circuitData && !initialRuntime.circuitModel);
+        if (request.allowStarter) {
+            // The first Designer mount can infer a starter while its chunks
+            // load. A saved drawing carries user ownership even before mount.
+            try {
+                request.allowStarter = !window.localStorage?.getItem('bw-circuit-autosave') &&
+                    window.localStorage?.getItem('bw-circuit-file-loaded') !== '1';
+            } catch { request.allowStarter = false; }
+        }
         const current = () => this._firmwareCircuitRequest === request && isCurrent?.() !== false;
         const checkCurrent = () => {
             if (!current()) throw new Error('The circuit load was superseded');
@@ -1437,12 +1448,15 @@ class CircuitTab extends React.Component {
             // errors, so absence of an exception alone does not prove success.
             const parsed = this._Circuit.fromJSON(data);
             if (parsed.netlistError) throw new Error(parsed.netlistError);
-            beforeInstall?.();
+            const runtime = this.props.vm.runtime;
+            const starter = request.starter;
+            const untouchedStarter = starter && runtime === initialRuntime && !this.state.circuitData &&
+                runtime.circuitModel === starter.model && JSON.stringify(starter.model.toJSON()) === starter.drawing;
+            beforeInstall?.(untouchedStarter ? starter.model : null);
             this._cancelPendingExamples(galleryRequest);
             this._codeExampleBench = null;
             this.retireCircuitDebugger();
             checkCurrent();
-            const runtime = this.props.vm.runtime;
             if (runtime.circuitModel) {
                 // The mounted Designer keeps this object in a ref. Preserve
                 // its identity so the displayed circuit and runner agree.
@@ -1459,16 +1473,40 @@ class CircuitTab extends React.Component {
             }
             checkCurrent();
             const model = runtime.circuitModel;
-            const board = runtime.circuitBoard;
+            const installedBoard = runtime.circuitBoard;
             const drawing = beforeInstall && JSON.stringify(model.toJSON());
             const installedCircuit = {...data, fileOnly: true};
             await new Promise(resolve => this.setState({circuitData: installedCircuit,
                 loadingExample: null, examplesError: null, machineBooted: true}, resolve));
+            if (beforeInstall && this.state.circuit === model && window.requestAnimationFrame) {
+                // The mounted Designer applies circuitData in a passive effect
+                // and rebuilds the board. Read the resulting board after that
+                // render, with a fallback for windows that are not painting.
+                await new Promise(resolve => {
+                    let frame;
+                    const finish = () => {
+                        clearTimeout(timer);
+                        window.cancelAnimationFrame(frame);
+                        resolve();
+                    };
+                    const timer = setTimeout(finish, 200);
+                    frame = window.requestAnimationFrame(() => { frame = window.requestAnimationFrame(finish); });
+                });
+            }
             checkCurrent();
-            if (beforeInstall && (runtime !== this.props.vm.runtime || runtime.circuitModel !== model ||
-                runtime.circuitBoard !== board || this.state.circuitData !== installedCircuit ||
-                JSON.stringify(model.toJSON()) !== drawing)) {
-                throw new Error('The circuit changed while it was opening. Run the program again.');
+            const board = beforeInstall ? model.board : runtime.circuitBoard;
+            if (beforeInstall) {
+                if (runtime !== this.props.vm.runtime || runtime.circuitModel !== model ||
+                    (runtime.circuitBoard !== installedBoard && runtime.circuitBoard !== board) ||
+                    this.state.circuitData !== installedCircuit || JSON.stringify(model.toJSON()) !== drawing) {
+                    throw new Error('The circuit changed while it was opening. Run the program again.');
+                }
+                if (runtime.circuitBoard !== board) {
+                    runtime.circuitBoard = board;
+                    window.__board = board;
+                    window.dispatchEvent(new CustomEvent('bw-board-ready'));
+                    checkCurrent();
+                }
             }
             if (machineSwitch) {
                 this._circuitProjectGeneration = getCircuitProjectGeneration();
@@ -1513,7 +1551,15 @@ class CircuitTab extends React.Component {
      * this campaign, and the one that cost the least, because nothing silently
      * half-worked: the panels kept saying they had no circuit.)
      */
+    rememberFirmwareStarterCircuit (model) {
+        const request = this._firmwareCircuitRequest;
+        if (request?.allowStarter && !request.starter && model?.toJSON) {
+            request.starter = {model, drawing: JSON.stringify(model.toJSON())};
+        }
+    }
+
     handleCircuitReady (circuit) {
+        this.rememberFirmwareStarterCircuit(circuit);
         const selectedMachine = window.__bwMachineExtracted;
         const selectedCardiac = selectedMachine?.kind === 'cardiac' ? selectedMachine : null;
         const virtualCardiac = selectedCardiac && !selectedCardiac.config?.partId;
