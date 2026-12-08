@@ -67,7 +67,7 @@ export const configureOrbitControls = (controls, MOUSE, preset = 'brickwright') 
 export const cameraKeyAction = ({key, shiftKey = false, ctrlKey = false, metaKey = false, altKey = false}) => {
     if (ctrlKey || metaKey || altKey) return null;
     const arrows = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1]};
-    const arrow = arrows[key];
+    const arrow = Object.hasOwn(arrows, key) ? arrows[key] : null;
     if (arrow) {
         // Shift slides the view the way the arrow points; plain arrows turn the model that way.
         if (shiftKey) return {pan: [arrow[0] * PAN_STEP_SHARE, arrow[1] * PAN_STEP_SHARE]};
@@ -84,22 +84,22 @@ export const cameraKeyAction = ({key, shiftKey = false, ctrlKey = false, metaKey
  * @param {object} camera a three PerspectiveCamera
  * @param {object} controls three OrbitControls (its target, min/max distance and polar angle)
  * @param {object} action
- * @param {number} heightPx the view's height in CSS pixels
  * @returns {boolean} whether the camera moved
  */
-export const applyCameraAction = (camera, controls, action, heightPx) => {
+export const applyCameraAction = (camera, controls, action) => {
     if (!action) return false;
     const target = controls.target;
     const offset = [camera.position.x - target.x, camera.position.y - target.y, camera.position.z - target.z];
     const distance = Math.hypot(...offset);
+    if (!Number.isFinite(distance) || distance === 0) return false;
     if (action.orbit) {
         const maxPolar = Number.isFinite(controls.maxPolarAngle) ? controls.maxPolarAngle : Math.PI / 2;
         const minPolar = Number.isFinite(controls.minPolarAngle) && controls.minPolarAngle > 0 ? controls.minPolarAngle : 1e-3;
         const next = orbitOffset(offset, action.orbit[0], -action.orbit[1], {minPolar, maxPolar});
         camera.position.set(target.x + next[0], target.y + next[1], target.z + next[2]);
     } else if (action.pan) {
-        const px = Math.max(1, heightPx);
-        const [right, up] = panAmounts(-action.pan[0] * px, action.pan[1] * px, distance, camera.fov, px);
+        // The key moves by a share of the view, so CSS pixel height cancels out.
+        const [right, up] = panAmounts(-action.pan[0], action.pan[1], distance, camera.fov, 1);
         camera.updateMatrix();
         const m = camera.matrix.elements; // columns 0 and 1: the camera's right and up, in world space
         const shift = [m[0] * right + m[4] * up, m[1] * right + m[5] * up, m[2] * right + m[6] * up];
@@ -109,7 +109,7 @@ export const applyCameraAction = (camera, controls, action, heightPx) => {
         const min = Number.isFinite(controls.minDistance) ? controls.minDistance : 0;
         const max = Number.isFinite(controls.maxDistance) ? controls.maxDistance : Infinity;
         const wanted = Math.min(max, Math.max(min, distance * action.zoom));
-        const k = distance ? wanted / distance : 1;
+        const k = wanted / distance;
         camera.position.set(target.x + offset[0] * k, target.y + offset[1] * k, target.z + offset[2] * k);
     } else {
         return false;
@@ -124,11 +124,15 @@ export const applyCameraAction = (camera, controls, action, heightPx) => {
  * @returns {{position: number[], distance: number}}
  */
 export const framePosition = ({centre, radius, direction, fovDeg, aspect, margin = 1.15}) => {
-    const vHalf = fovDeg * Math.PI / 360;
-    const hHalf = Math.atan(Math.tan(vHalf) * Math.max(1e-3, aspect));
+    const fov = Number.isFinite(fovDeg) && fovDeg > 0 && fovDeg < 180 ? fovDeg : 40;
+    const ratio = Number.isFinite(aspect) && aspect > 0 ? Math.max(1e-3, aspect) : 1;
+    const vHalf = fov * Math.PI / 360;
+    const hHalf = Math.atan(Math.tan(vHalf) * ratio);
     const distance = Math.max(0.02, radius) / Math.sin(Math.min(vHalf, hHalf)) * margin;
-    const n = Math.hypot(...direction) || 1;
-    return {position: centre.map((c, i) => c + direction[i] / n * distance), distance};
+    const length = Math.hypot(...direction);
+    const axis = Number.isFinite(length) && length > 0 ? direction : VIEW_DIRECTIONS.home;
+    const n = Math.hypot(...axis);
+    return {position: centre.map((c, i) => c + axis[i] / n * distance), distance};
 };
 
 // ---- Build's camera (docs/ROBOT-LAB-UX.md §3.7) ----------------------------------------------
@@ -176,9 +180,9 @@ export const orbitAboutPivot = ({position, target, pivot, theta, phi, minPolar =
     t = turn3(t, [0, 1, 0], theta);
     const off = sub3(p, t);
     const h = Math.hypot(off[0], off[2]);
-    if (h > 1e-12 && Math.abs(clamped) > 0) {
-        // The camera's right, horizontal: turning about it tips the view up or down.
-        const right = [off[2] / h, 0, -off[0] / h];
+    if (Math.abs(clamped) > 0) {
+        // At the exact pole, keep an azimuth for the first tilt out of the top view.
+        const right = h > 1e-12 ? [off[2] / h, 0, -off[0] / h] : [Math.cos(theta), 0, -Math.sin(theta)];
         p = turn3(p, right, clamped);
         t = turn3(t, right, clamped);
     }

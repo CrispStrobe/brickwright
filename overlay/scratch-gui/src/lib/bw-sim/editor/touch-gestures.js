@@ -55,10 +55,14 @@ export const createTouchTracker = ({slop = TOUCH_SLOP_PX, longPressMs = LONG_PRE
     let primary = null; // the first finger: {id, x0, y0, t0, x, y}
     let kind = 'idle'; // 'press' | 'drag' | 'held' | 'heldDrag' | 'pinch' | 'idle'
     let last = null; // the two fingers at the last pinch event: {distance, mid}
+    let pinchCancelled = false;
     const pair = () => {
-        const [a, b] = [...points.values()];
+        const fingers = points.values();
+        const a = fingers.next().value;
+        const b = fingers.next().value;
         return {distance: Math.hypot(b.x - a.x, b.y - a.y), mid: [(a.x + b.x) / 2, (a.y + b.y) / 2]};
     };
+    const awayFromPress = (x, y) => Math.hypot(x - primary.x0, y - primary.y0) > slop;
     const due = t => kind === 'press' && t - primary.t0 >= longPressMs;
     const holdNow = () => {
         kind = 'held';
@@ -69,8 +73,9 @@ export const createTouchTracker = ({slop = TOUCH_SLOP_PX, longPressMs = LONG_PRE
         get kind () { return kind; },
         /** How many fingers are down. */
         get count () { return points.size; },
+        has: id => points.has(id),
         down ({id, x, y, t}) {
-            if (points.has(id)) return null;
+            if (![x, y, t].every(Number.isFinite) || points.has(id)) return null;
             points.set(id, {x, y});
             if (points.size === 1) {
                 primary = {id, x0: x, y0: y, t0: t, x, y};
@@ -81,19 +86,20 @@ export const createTouchTracker = ({slop = TOUCH_SLOP_PX, longPressMs = LONG_PRE
                 const was = kind;
                 kind = 'pinch';
                 last = pair();
-                return {type: 'pinchStart', was};
+                return was === 'pinch' ? null : {type: 'pinchStart', was};
             }
             return null; // a third finger changes nothing
         },
         move ({id, x, y, t}) {
             const p = points.get(id);
-            if (!p) return null;
+            if (!p || ![x, y].every(Number.isFinite)) return null;
             p.x = x;
             p.y = y;
             if (kind === 'pinch') {
-                if (points.size < 2) return null;
+                if (pinchCancelled || points.size < 2) return null;
                 const now = pair();
-                const step = {type: 'pinch', scale: last.distance > 0 ? now.distance / last.distance : 1,
+                const scale = last.distance >= 1 && now.distance >= 1 ? now.distance / last.distance : 1;
+                const step = {type: 'pinch', scale,
                     pan: [now.mid[0] - last.mid[0], now.mid[1] - last.mid[1]], mid: now.mid};
                 last = now;
                 return step;
@@ -102,10 +108,9 @@ export const createTouchTracker = ({slop = TOUCH_SLOP_PX, longPressMs = LONG_PRE
             const dx = x - primary.x, dy = y - primary.y;
             primary.x = x;
             primary.y = y;
-            if (due(t)) return holdNow();
-            const away = Math.hypot(x - primary.x0, y - primary.y0) > slop;
+            const away = awayFromPress(x, y);
             if (kind === 'press') {
-                if (!away) return null;
+                if (!away) return due(t) ? holdNow() : null;
                 kind = 'drag';
                 return {type: 'dragStart', x, y, dx: x - primary.x0, dy: y - primary.y0};
             }
@@ -118,20 +123,28 @@ export const createTouchTracker = ({slop = TOUCH_SLOP_PX, longPressMs = LONG_PRE
             return due(t) ? holdNow() : null;
         },
         /** A finger lifted (`cancelled`: the browser took it away, a pointercancel). */
-        up ({id, t}, {cancelled = false} = {}) {
-            const changesPair = kind === 'pinch' && [...points.keys()].slice(0, 2).includes(id);
+        up ({id, t, x, y}, {cancelled = false} = {}) {
+            const fingers = points.keys();
+            const changesPair = kind === 'pinch' && (fingers.next().value === id || fingers.next().value === id);
             if (!points.delete(id)) return null;
             if (kind === 'pinch') {
+                pinchCancelled ||= cancelled;
                 // A spare finger replaces a lifted pinch finger without moving the camera.
                 if (changesPair && points.size >= 2) last = pair();
                 if (points.size) return null; // wait for the last finger
                 kind = 'idle';
                 primary = null;
-                return {type: 'end', was: 'pinch', cancelled};
+                const end = {type: 'end', was: 'pinch', cancelled: pinchCancelled};
+                pinchCancelled = false;
+                last = null;
+                return end;
             }
             if (!primary || id !== primary.id) return null;
             let was = kind;
-            if (kind === 'press') was = due(t) ? 'longPress' : 'tap';
+            if (kind === 'press') {
+                const movedOnLift = Number.isFinite(x) && Number.isFinite(y) && awayFromPress(x, y);
+                was = movedOnLift ? 'drag' : due(t) ? 'longPress' : 'tap';
+            }
             kind = 'idle';
             primary = null;
             points.clear();
@@ -143,6 +156,7 @@ export const createTouchTracker = ({slop = TOUCH_SLOP_PX, longPressMs = LONG_PRE
             primary = null;
             kind = 'idle';
             last = null;
+            pinchCancelled = false;
         }
     };
 };
@@ -170,7 +184,7 @@ export const classifyTouches = (events, options) => {
     if (seen.has('pinchStart')) return 'pinch';
     if (seen.has('heldDrag')) return 'longPressDrag';
     if (seen.has('longPress') || (end && end.was === 'longPress')) return 'longPress';
-    if (seen.has('dragStart')) return 'drag';
+    if (seen.has('dragStart') || end?.was === 'drag') return 'drag';
     return 'tap';
 };
 
