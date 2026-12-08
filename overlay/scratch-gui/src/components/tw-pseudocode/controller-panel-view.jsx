@@ -644,6 +644,10 @@ function TerminalWidget({ widget, text = widget.state.text }) {
 // snapped by the host), a corner resize handle and a rotate handle (15deg
 // steps). layout is PLACEMENT — a joystick's state.{x,y} INPUT is unrelated.
 
+const isWidgetControl = target => target.closest(
+    'button, input, select, textarea, summary, a, [contenteditable], [role="button"]'
+);
+
 function PositionedWidget({ widget, mode, selected, snap, grid, onSelect, onLayout, children, fitCanvas, fullScreen, immersive }) {
     const L = widget.layout || {};
     const machine = widget.type === 'machine';
@@ -668,7 +672,7 @@ function PositionedWidget({ widget, mode, selected, snap, grid, onSelect, onLayo
     const begin = (e, kind) => {
         if (kind !== 'move') e.stopPropagation();
         if (mode !== 'edit' || e.button !== 0 || e.isPrimary === false || gesture.current) return;
-        if (kind === 'move' && e.target.closest('button, input, select, textarea, summary, a, [contenteditable], [role="button"]')) return;
+        if (kind === 'move' && isWidgetControl(e.target)) return;
         const el = ref.current;
         el.focus({preventScroll: true});
         onSelect();
@@ -736,6 +740,11 @@ function PositionedWidget({ widget, mode, selected, snap, grid, onSelect, onLayo
             aria-label={mode === 'edit' ? widget.name : undefined}
             onFocus={e => { if (mode === 'edit' && e.target === e.currentTarget) onSelect(); }}
             onKeyDown={e => keyboard(e, 'move')}
+            onMouseDown={e => {
+                if (mode === 'edit' && e.button !== 0 && !isWidgetControl(e.target)) {
+                    e.preventDefault();
+                }
+            }}
             onPointerDown={e => begin(e, 'move')}
             onPointerMove={move}
             onPointerUp={e => end(e)}
@@ -913,8 +922,7 @@ function WidgetInspector({ widget, onRename, onLayout, onConfig, onBind, onOpenL
                     <label key={key} style={{ display: 'flex', alignItems: 'center', gap: 6,
                         fontSize: 12, cursor: 'pointer', padding: '1px 0' }}>
                         <input type="checkbox" checked={!!L[key]}
-                            aria-label={key}
-            data-testid={'bw-ctl-insp-' + key}
+                            data-testid={'bw-ctl-insp-' + key}
                             onChange={e => onLayout({ [key]: e.target.checked || undefined })} />
                         {label}
                     </label>

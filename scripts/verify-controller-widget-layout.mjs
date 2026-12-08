@@ -21,8 +21,8 @@ try {
         window.__widgetPanel.getWidget(widgetName).layout, name);
     const saves = () => page.evaluate(() => window.__widgetSaves);
     await byId('bw-ctl-mode-edit').click();
-    await page.getByText('+ Add Widget', {exact: true}).click();
-    await page.getByText('text', {exact: true}).click();
+    await page.getByRole('button', {name: '+ Add Widget', exact: true}).click();
+    await page.getByRole('button', {name: 'text', exact: true}).click();
     await card.waitFor();
     await page.evaluate(() => {
         window.__widgetPanel = window.__brickwrightStore.getState().scratchGui.vm.runtime.controllerPanel;
