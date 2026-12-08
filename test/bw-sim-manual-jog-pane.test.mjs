@@ -19,8 +19,9 @@ const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'
 const source = read('overlay/scratch-gui/src/components/tw-pseudocode/sim-lab-pane.jsx');
 const ast = babel.parseSync(source, {babelrc: false, configFile: false, parserOpts: {plugins: ['jsx']}});
 const paneClass = ast.program.body.find(node => node.type === 'ClassDeclaration' && node.id.name === 'SimLabPane');
-const names = ['apiEnsureRunning', 'drive', 'renderMixer', 'renderConnections', 'manualControlPolicy', 'resolveManualControlPolicy',
-    'setManualOverride'];
+const names = ['apiEnsureRunning', 'drive', 'stopDrive', 'onDriveKey', 'setDriveSpeed', 'onDriveBlur', 'onDriveVisibility', 'onDrivePointerEnd',
+    'renderDrive', 'renderMixer', 'renderConnections', 'manualControlPolicy', 'resolveManualControlPolicy',
+    'setManualOverride', 'manualControlsActive', 'closeManualControls', 'componentDidUpdate'];
 const methods = names.map(name => {
     const method = paneClass.body.body.find(node => node.key?.name === name);
     assert.ok(method, `production ${name} method`);
@@ -30,19 +31,21 @@ const code = babel.transformSync(`class PaneMethods {${methods.join('\n')}}\nmod
     babelrc: false, configFile: false, presets: [[guiRequire.resolve('@babel/preset-react'), {runtime: 'classic'}]]
 }).code;
 const loaded = {exports: {}};
-new Function('React', 'SimLabMotorMixer', 'manualDriveAllowed', 'setMixerMotorJog', 'setMixerMotorPower', 'createManualPolicyResolver', 'MIXER_OPEN_KEY', 'module', code)(
-    React, () => null, manualDriveAllowed, setMixerMotorJog, setMixerMotorPower, createManualPolicyResolver, 'mixer-test', loaded);
+const testDocument = {hidden: false};
+new Function('React', 'SimLabMotorMixer', 'manualDriveAllowed', 'setMixerMotorJog', 'setMixerMotorPower', 'createManualPolicyResolver', 'MIXER_OPEN_KEY', 'notifyEditorMenuActions', 'document', 'module', code)(
+    React, () => null, manualDriveAllowed, setMixerMotorJog, setMixerMotorPower, createManualPolicyResolver, 'mixer-test', () => {}, testDocument, loaded);
 const PaneMethods = loaded.exports;
 const limits = MODELS.find(model => model.file === 'resonance-lab.ldr').manualJog;
 
 const pane = ({manualJog = limits, pair = ['A', 'B'], status = 'ready'} = {}) => {
     const calls = [];
-    const context = Object.create(PaneMethods.prototype);
-    context.session = {bridge: true, lockstep: false};
-    context.state = {status, manualOverride: false, driveSpeed: 50, mixerOpen: true,
+    const context = new PaneMethods();
+    context.session = {bridge: true, lockstep: false, mechanism: {joints: []}};
+    context.state = {status, mode: 'simulate', controlsOpen: true, manualOverride: false, driveSpeed: 50, mixerOpen: true,
         mixer: {session: context.session, power: {}}};
     context.manualPolicy = {session: context.session, available: true, manualJog};
     context.hub = {movementPair: pair,
+        data: {motors: [], sensors: []},
         setSimulationEnabled: enabled => calls.push(['simulation', enabled]),
         motors: {
             percentToDps: (port, pct) => pct * 10,
@@ -54,8 +57,8 @@ const pane = ({manualJog = limits, pair = ['A', 'B'], status = 'ready'} = {}) =>
     context.startClock = () => calls.push(['clock']);
     context.setState = update => {
         const value = typeof update === 'function' ? update(context.state) : update;
-        Object.assign(context.state, value);
-        if (value.status) calls.push(['status', value.status]);
+        if (value) Object.assign(context.state, value);
+        if (value?.status) calls.push(['status', value.status]);
     };
     context.pause = () => calls.push(['pause']);
     context.props = {vm: {stopAll: () => calls.push(['vm-stop'])}};
@@ -66,6 +69,8 @@ const pane = ({manualJog = limits, pair = ['A', 'B'], status = 'ready'} = {}) =>
     };
     context.manualJogs = new Map();
     context.locale = 'en';
+    context.compact = () => false;
+    context.text = {};
     context.renderDrive = () => { calls.push(['drive-pad']); return 'drive-pad'; };
     return {context, calls};
 };
@@ -79,9 +84,9 @@ test('production drive handler refuses every continuous direction before overrid
         assert.equal(context.state.manualOverride, false);
     }
     const {context, calls} = pane();
-    context.drive('stop');
-    assert.deepEqual(calls.filter(call => call[0] === 'stop'), [['stop', 'A'], ['stop', 'B']]);
-    assert.equal(context.driving, null);
+    context.stopDrive();
+    assert.deepEqual(calls, [], 'releasing without a manual hold does not stop program motors');
+    assert.equal(context.driveHold, null);
 });
 
 test('production pane resolves unchanged saved/imported assembly policy without restoring gallery, program or title identity', async () => {
@@ -184,4 +189,278 @@ test('finite jog and slider commands use the real API callback to start the pane
             assert.deepEqual(calls, [['command', 'A', {stop: 'hold'}]], 'Stop does not restart the clock');
         } finally { api.dispose(); }
     }
+});
+
+const drivePad = context => PaneMethods.prototype.renderDrive.call(context, {});
+const control = (pad, id) => React.Children.toArray(pad.props.children)
+    .find(child => child.props['data-testid'] === `bw-sim-lab-drive-${id}`);
+const keyEvent = (key, {repeat = false, editable = false, direction} = {}) => ({
+    key, repeat, prevented: false,
+    target: {closest: () => editable, dataset: {driveDirection: direction}},
+    preventDefault () { this.prevented = true; }
+});
+const pointerEvent = (pointerId, button = 0, target = {}) => ({pointerId, button, currentTarget: target});
+const driveCalls = calls => calls.filter(([kind]) => kind === 'speed' || kind === 'stop');
+
+test('arrow shortcuts leave the speed slider and other editable controls to the browser', () => {
+    const {context, calls} = pane({manualJog: {}});
+    const event = keyEvent('ArrowRight', {editable: true});
+    drivePad(context).props.onKeyDown(event);
+    assert.equal(event.prevented, false);
+    assert.deepEqual(calls, []);
+});
+
+test('Space and Enter hold a focused arrow until release, even if focus moves within the pad', () => {
+    for (const key of [' ', 'Enter']) {
+        const {context, calls} = pane({manualJog: {}});
+        const pad = drivePad(context);
+        const down = keyEvent(key, {direction: control(pad, 'back').props['data-drive-direction']});
+        const up = keyEvent(key, {editable: true});
+        pad.props.onKeyDown(down);
+        pad.props.onKeyUp(up);
+        assert.equal(down.prevented && up.prevented, true);
+        assert.equal(context.driveHold, null);
+        assert.deepEqual(driveCalls(calls), [['speed', 'A', 500], ['speed', 'B', -500], ['stop', 'A'], ['stop', 'B']]);
+    }
+});
+
+test('repeating a previous arrow and releasing it do not steal or end the newer hold', () => {
+    const {context, calls} = pane({manualJog: {}});
+    const pad = drivePad(context);
+    pad.props.onKeyDown(keyEvent('ArrowUp'));
+    pad.props.onKeyDown(keyEvent('ArrowRight'));
+    calls.length = 0;
+    pad.props.onKeyDown(keyEvent('ArrowUp', {repeat: true}));
+    pad.props.onKeyUp(keyEvent('ArrowUp'));
+    assert.equal(context.driveHold.direction, 'right');
+    assert.deepEqual(calls, []);
+});
+
+test('key releases do not cancel a pointer hold on the same direction', () => {
+    const {context, calls} = pane({manualJog: {}});
+    const pad = drivePad(context);
+    const down = pointerEvent(1);
+    pad.props.onKeyDown(keyEvent('ArrowUp'));
+    control(pad, 'forward').props.onPointerDown(down);
+    calls.length = 0;
+    pad.props.onKeyUp(keyEvent('ArrowUp'));
+    assert.equal(context.driveHold.owner.id, 1);
+    assert.deepEqual(calls, []);
+    control(pad, 'forward').props.onPointerUp(down);
+    assert.deepEqual(driveCalls(calls), [['stop', 'A'], ['stop', 'B']]);
+});
+
+test('right clicks and pointers whose capture has ended never start the drive pad', () => {
+    const {context, calls} = pane({manualJog: {}});
+    const {onPointerDown} = control(drivePad(context), 'forward').props;
+    onPointerDown(pointerEvent(1, 2));
+    onPointerDown(pointerEvent(2, 0, {setPointerCapture () { throw new Error('pointer ended'); }}));
+    assert.deepEqual(calls, []);
+});
+
+test('a replaced pointer cannot stop an active pointer, while cancellation and capture loss release it once', () => {
+    for (const end of ['onPointerCancel', 'onLostPointerCapture']) {
+        const {context, calls} = pane({manualJog: {}});
+        const forward = control(drivePad(context), 'forward').props;
+        const back = control(drivePad(context), 'back').props;
+        const previous = pointerEvent(1);
+        const active = pointerEvent(2);
+        forward.onPointerDown(previous);
+        back.onPointerDown(active);
+        calls.length = 0;
+        forward.onLostPointerCapture(previous);
+        assert.deepEqual(calls, []);
+        back[end](active);
+        back.onPointerUp(active);
+        assert.deepEqual(driveCalls(calls), [['stop', 'A'], ['stop', 'B']]);
+    }
+});
+
+test('focus leaving the pad, window blur and page hiding release held drive input', () => {
+    for (const loss of ['focus', 'window', 'page']) {
+        const {context, calls} = pane({manualJog: {}});
+        const pad = drivePad(context);
+        pad.props.onKeyDown(keyEvent('ArrowUp'));
+        pad.props.onBlur({currentTarget: {contains: () => true}});
+        assert.equal(context.driveHold.direction, 'forward');
+        calls.length = 0;
+        if (loss === 'focus') pad.props.onBlur({currentTarget: {contains: () => false}});
+        if (loss === 'window') context.onDriveBlur();
+        if (loss === 'page') {
+            testDocument.hidden = true;
+            try { context.onDriveVisibility(); } finally { testDocument.hidden = false; }
+        }
+        assert.equal(context.driveHold, null);
+        assert.deepEqual(driveCalls(calls), [['stop', 'A'], ['stop', 'B']]);
+    }
+});
+
+test('closing or hiding manual controls revokes the override and stops held input', () => {
+    for (const action of ['close', 'hide', 'build', 'loading']) {
+        const {context} = pane({manualJog: {}});
+        drivePad(context).props.onKeyDown(keyEvent('ArrowUp'));
+        const previousProps = {...context.props};
+        const previousState = {...context.state};
+        if (action === 'close') context.closeManualControls();
+        else {
+            if (action === 'hide') context.props.isVisible = false;
+            if (action === 'build') context.state.mode = 'build';
+            if (action === 'loading') context.state.programLoading = true;
+            context.componentDidUpdate(previousProps, previousState);
+        }
+        assert.equal(context.driveHold, null, action);
+        assert.equal(context.state.manualOverride, false, action);
+    }
+});
+
+test('the release stops the originally driven ports after a movement-pair change', () => {
+    const {context, calls} = pane({manualJog: {}});
+    const pad = drivePad(context);
+    pad.props.onKeyDown(keyEvent('ArrowUp'));
+    context.hub.movementPair = ['C', 'D'];
+    calls.length = 0;
+    pad.props.onKeyUp(keyEvent('ArrowUp'));
+    assert.deepEqual(driveCalls(calls), [['stop', 'A'], ['stop', 'B']]);
+});
+
+test('changing drive speed updates the held command immediately', () => {
+    const {context, calls} = pane({manualJog: {}});
+    const pad = drivePad(context);
+    pad.props.onKeyDown(keyEvent('ArrowUp'));
+    calls.length = 0;
+    const label = React.Children.toArray(pad.props.children).find(child => child.type === 'label');
+    const slider = React.Children.toArray(label.props.children).find(child => child.type === 'input');
+    slider.props.onChange({target: {value: '20'}});
+    assert.equal(context.state.driveSpeed, 20);
+    assert.deepEqual(driveCalls(calls), [['speed', 'A', -200], ['speed', 'B', 200]]);
+});
+
+test('a malformed or duplicate movement pair cannot admit continuous motor commands', () => {
+    for (const pair of [[], ['A'], ['A', 'A'], ['A', 'OUT9'], ['A', 'B', 'C'], 'AB']) {
+        const {context, calls} = pane({manualJog: {}, pair});
+        context.drive('forward');
+        assert.equal(context.renderMixer({}).props.drive, null);
+        assert.deepEqual(calls, []);
+    }
+});
+
+test('pending old-scene pad and mixer handlers cannot run or stop the replacement scene', () => {
+    const {context, calls} = pane({manualJog: {}});
+    const pad = drivePad(context);
+    const mixer = context.renderMixer({}).props;
+    context.session = {...context.session};
+    context.manualPolicy = {...context.manualPolicy, session: context.session};
+    context.setManualOverride(true);
+    calls.length = 0;
+    const active = pointerEvent(1);
+    control(drivePad(context), 'forward').props.onPointerDown(active);
+    calls.length = 0;
+    pad.props.onKeyDown(keyEvent('ArrowLeft'));
+    control(pad, 'back').props.onPointerDown(pointerEvent(2));
+    mixer.onPower('a0', 100);
+    mixer.onStopAll();
+    mixer.onOverride(false);
+    mixer.onClose();
+    assert.equal(context.driveHold.owner.id, 1);
+    assert.deepEqual(calls, []);
+});
+
+test('a motor mixer command takes ownership of a driven port without a later release undoing it', () => {
+    const {context, calls} = pane({manualJog: {}});
+    context.session.hubs = [{id: 'hub', hub: {hubState: context.hub}}];
+    context.api.setMotor = (id, command) => { calls.push(['slider', id, command]); return {ok: true}; };
+    const pad = drivePad(context);
+    pad.props.onKeyDown(keyEvent('ArrowUp'));
+    calls.length = 0;
+    context.renderMixer({}).props.onPower('a0', 30);
+    pad.props.onKeyUp(keyEvent('ArrowUp'));
+    assert.deepEqual(calls, [['drive-pad'], ['stop', 'A'], ['stop', 'B'], ['slider', 'a0', {power: 30}]]);
+});
+
+test('a throwing jog releases the busy token so the same motor can jog again', async () => {
+    const {context} = pane();
+    context.setManualOverride(true);
+    context.api.setMotor = () => { throw new Error('motor rejected'); };
+    const {onJog} = context.renderMixer({}).props;
+    onJog('a0', 1);
+    assert.equal(context.state.message, 'motor rejected');
+    assert.equal(context.manualJogs.size, 0);
+    let resolve;
+    context.api.setMotor = () => ({ok: true, done: new Promise(done => { resolve = done; })});
+    onJog('a0', 1);
+    assert.equal(context.manualJogs.size, 1);
+    resolve();
+    await Promise.resolve();
+    assert.equal(context.manualJogs.size, 0);
+});
+
+test('Stop all still retires motor commands when the VM is in the middle of changing projects', () => {
+    const {context, calls} = pane({manualJog: {}});
+    context.props.vm.stopAll = () => { throw new Error('VM reloading'); };
+    drivePad(context).props.onKeyDown(keyEvent('ArrowUp'));
+    context.manualJogs.set('a0', {session: context.session});
+    calls.length = 0;
+    context.renderMixer({}).props.onStopAll();
+    assert.equal(context.driveHold, null);
+    assert.equal(context.manualJogs.size, 0);
+    assert.equal(context.state.message, 'VM reloading');
+    assert.deepEqual(calls, [['drive-pad'], ['stop', 'A'], ['stop', 'B'], ['motor-stop', 'a0', 'hold']]);
+});
+
+test('the drive readout survives an unbound or non-SPIKE motor port in the model', () => {
+    const {context} = pane({manualJog: {}});
+    context.session.mechanism.joints = [{motor: {port: 'OUT1'}}, {motor: {port: 'A'}}];
+    context.hub.data.motors[0] = {position: 25.3};
+    const readout = React.Children.toArray(drivePad(context).props.children).find(child => child.props['data-testid'] === 'bw-sim-lab-readout');
+    assert.ok(readout.props.children.includes('A 25° · OUT1 –'));
+});
+
+test('changing speed after a remap releases the old ports without driving the new ones', () => {
+    const {context, calls} = pane({manualJog: {}});
+    drivePad(context).props.onKeyDown(keyEvent('ArrowUp'));
+    context.hub.movementPair = ['C', 'D'];
+    calls.length = 0;
+    context.setDriveSpeed(10);
+    assert.deepEqual(driveCalls(calls), [['stop', 'A'], ['stop', 'B']]);
+    assert.equal(context.driveHold, null);
+});
+
+test('changing VMs retires manual motion and moves the program-start listener to the new VM', () => {
+    const {context, calls} = pane({manualJog: {}});
+    drivePad(context).props.onKeyDown(keyEvent('ArrowUp'));
+    const listener = () => {};
+    context.onProgramStart = listener;
+    context.releaseRadioConnection = () => {};
+    const previousState = {...context.state};
+    const previousProps = {vm: {runtime: {removeListener: (...args) => calls.push(['remove', ...args])}}};
+    context.props = {vm: {runtime: {on: (...args) => calls.push(['add', ...args])}}};
+    calls.length = 0;
+    context.componentDidUpdate(previousProps, previousState);
+    assert.deepEqual(calls, [
+        ['remove', 'PROJECT_RUN_START', listener], ['add', 'PROJECT_RUN_START', listener],
+        ['stop', 'A'], ['stop', 'B'], ['motor-stop', 'a0', 'hold']
+    ]);
+    assert.equal(context.state.manualOverride, false);
+});
+
+test('manual sliders discard non-finite power, values outside their range and missing motors', () => {
+    const {context, calls} = pane({manualJog: {}});
+    context.setManualOverride(true);
+    context.api.setMotor = (id, command) => { calls.push(['slider', id, command]); return {ok: true}; };
+    const {onPower} = context.renderMixer({}).props;
+    calls.length = 0;
+    for (const power of [NaN, Infinity, -105, 105, '10']) onPower('a0', power);
+    onPower('missing', 10);
+    assert.deepEqual(calls, []);
+    assert.deepEqual(context.state.mixer.power, {});
+});
+
+test('a pointer released outside the pad still stops motion without pointer capture', () => {
+    const {context, calls} = pane({manualJog: {}});
+    control(drivePad(context), 'forward').props.onPointerDown(pointerEvent(3));
+    calls.length = 0;
+    context.onDrivePointerEnd(pointerEvent(4));
+    assert.deepEqual(calls, []);
+    context.onDrivePointerEnd(pointerEvent(3));
+    assert.deepEqual(driveCalls(calls), [['stop', 'A'], ['stop', 'B']]);
 });
