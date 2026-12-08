@@ -3,15 +3,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {sandboxWorld} from '../overlay/scratch-gui/src/lib/spike-arena/arena-sandbox.js';
 import {balancedFrom} from './helpers/js-scope.mjs';
 
 // Authored teardown and load promises exercise the shipped methods, not a guest.
 const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/spike-arena-pane.jsx', import.meta.url), 'utf8');
 const signatures = [
     'async stopProgram ({restart = false, clearMessage = false} = {})',
-    'async openUnit (unitId, wanted)', 'async select (index)', 'async setSandbox (world)',
+    'async openUnit (unitId, wanted)', 'async select (index)', 'async setSandbox (world, isCurrent = () => true)',
     'async manualDrive (direction)', 'cancelReferenceSolution ()', 'cancelUnitLoad ()',
-    'installChallenge (world, intent, selection)', 'onSelectEvent (event)'
+    'installChallenge (world, intent, selection)', 'onSelectEvent (event)', 'async importSandbox (event)',
+    'componentDidUpdate (prevProps, prevState)'
 ];
 const methods = signatures.map(signature => {
     const declaration = `    ${signature}`;
@@ -28,7 +30,7 @@ const fixture = loader => {
     }
     const loadUnit = loader || (async id => ({unit: {id}, challenges: [{id: `${id}-challenge`}], folder: id}));
     const storage = {setItem (key, value) { events.push(['persist', key, value]); }};
-    const pane = new Function('ArenaHubBridge', 'loadUnit', 'localStorage', 'SANDBOX_STORAGE_KEY', `return ({${methods}});`)(Bridge, loadUnit, storage, 'sandbox');
+    const pane = new Function('ArenaHubBridge', 'loadUnit', 'localStorage', 'SANDBOX_STORAGE_KEY', 'sandboxWorld', `return ({${methods}});`)(Bridge, loadUnit, storage, 'sandbox', sandboxWorld);
     Object.assign(pane, {
         disposed: false, state: {sandbox: {id: 'original'}, challenges: [{id: 'lesson-a'}, {id: 'lesson-b'}], index: 0, driveSpeed: 25},
         firmwareSession: {stop: () => teardown}, bridge: new Bridge({world: {id: 'original'}}),
@@ -45,6 +47,7 @@ const fixture = loader => {
             if (done) { if (this.queueCallbacks) callbacks.push(done); else done(); }
         }
     });
+    Object.defineProperty(pane, 'vm', {get () { return this.props.vm; }});
     Object.defineProperty(pane, 'world', {get () { return this.state.sandbox || this.state.challenges[this.state.index]; }});
     events.length = 0;
     return {pane, events, callbacks, release, Bridge};
@@ -192,3 +195,87 @@ for (const action of ['openUnit', 'select', 'setSandbox']) {
         assert.equal(f.pane.state.status, 'ready');
     });
 }
+
+
+const matText = x => JSON.stringify({...sandboxWorld(), start: {x, y: 40, heading: 0}});
+const matInput = (text, size = 100) => ({target: {files: [{size, text}], value: 'mat.json'}});
+
+for (const outcome of ['success', 'failure']) {
+    test(`an older sandbox file ${outcome} leaves the newer import in place`, async () => {
+        const {pane, events} = fixture();
+        pane.firmwareSession = null;
+        const read = Promise.withResolvers();
+        const previous = pane.importSandbox(matInput(() => read.promise));
+        const latest = matInput(async () => matText(55));
+        await pane.importSandbox(latest);
+        assert.equal(latest.target.value, '');
+        const mark = events.length;
+        if (outcome === 'success') read.resolve(matText(20));
+        else read.reject(new Error('old file read failed'));
+        await previous;
+        assert.equal(pane.state.sandbox.start.x, 55);
+        assert.deepEqual(events.slice(mark), []);
+    });
+}
+
+for (const [label, replace] of [
+    ['challenge', pane => pane.select(1)],
+    ['sandbox edit', pane => pane.setSandbox(sandboxWorld(JSON.parse(matText(63))))],
+    ['VM replacement', pane => {
+        const previous = pane.props;
+        pane.props = {...previous, vm: {}};
+        pane.componentDidUpdate(previous, pane.state);
+    }],
+    ['disposal', pane => { pane.disposed = true; }]
+]) {
+    test(`a delayed sandbox read stops after a ${label}`, async () => {
+        const {pane, events} = fixture();
+        pane.firmwareSession = null;
+        const read = Promise.withResolvers();
+        const importing = pane.importSandbox(matInput(() => read.promise));
+        await replace(pane);
+        const mark = events.length;
+        read.resolve(matText(25));
+        await importing;
+        assert.deepEqual(events.slice(mark), []);
+    });
+}
+
+test('an older import cannot install a mat while the newer one is still reading', async () => {
+    const {pane, release, events} = fixture();
+    const previous = pane.importSandbox(matInput(async () => matText(22)));
+    await Promise.resolve();
+    assert.equal(pane.firmwareSession, null, 'the first import reached firmware teardown');
+    const read = Promise.withResolvers();
+    const latest = pane.importSandbox(matInput(() => read.promise));
+    const mark = events.length;
+    release();
+    await previous;
+    assert.deepEqual(events.slice(mark), []);
+    read.resolve(matText(61));
+    await latest;
+    assert.equal(pane.state.sandbox.start.x, 61);
+});
+
+for (const text of ['null', 'false', '[]']) {
+    test(`invalid sandbox JSON value ${text} does not replace the current mat`, async () => {
+        const {pane, events} = fixture();
+        const original = pane.state.sandbox;
+        await pane.importSandbox(matInput(async () => text));
+        assert.equal(pane.state.sandbox, original);
+        assert.match(pane.state.message, /sandboxInvalidFile/);
+        assert.equal(events.some(event => event[0] === 'persist'), false);
+    });
+}
+
+test('a completed import still draws its mat when React defers the render callback', async () => {
+    const {pane, callbacks, events} = fixture();
+    pane.firmwareSession = null;
+    pane.queueCallbacks = true;
+    await pane.importSandbox(matInput(async () => matText(44)));
+    assert.equal(pane.sandboxImport, null);
+    assert.equal(callbacks.length, 1);
+    callbacks[0]();
+    assert.equal(pane.state.sandbox.start.x, 44);
+    assert.ok(events.includes('draw'));
+});

@@ -58,7 +58,8 @@ const fakeSdcc = {
         fakeStage({'/work/main.rel': 'XL3\n'}),
         fakeStage({'/work/main.ihx': HEX, '/work/main.rst': RST, '/work/main.cdb': 'M:main\n'})
     ],
-    runtime: new Map(),
+    // The compiler refuses a package without the selected model's runtime library (9ba35118d).
+    runtime: new Map([['/lib/small/mcs51.lib', new Uint8Array()]]),
     resolve: name => name
 };
 const sdcc = options => compileWithToolchain('void main(void) {}\n', options, fakeSdcc);

@@ -140,7 +140,10 @@ class SpikeArenaPane extends React.Component {
 
     componentDidUpdate (prevProps, prevState) {
         if (prevProps.vm !== this.props.vm || prevState.topology !== this.state.topology ||
-            prevState.execution !== this.state.execution) this.cancelReferenceSolution();
+            prevState.execution !== this.state.execution) {
+            this.cancelReferenceSolution();
+            this.sandboxImport = null;
+        }
     }
 
     componentWillUnmount () {
@@ -203,14 +206,14 @@ class SpikeArenaPane extends React.Component {
         });
     }
 
-    async setSandbox (world) {
+    async setSandbox (world, isCurrent = () => true) {
         this.cancelReferenceSolution();
         this.cancelUnitLoad();
         const stopped = this.stopProgram();
         const intent = this.programIntent;
         const current = () => !this.disposed && this.programIntent === intent && this.bridge === intent.bridge;
         await stopped;
-        if (!current()) return;
+        if (!current() || !isCurrent()) return;
         this.bridge = new ArenaHubBridge({hubState: this.hubState, world});
         intent.bridge = this.bridge;
         this.lastFrame = null;
@@ -243,6 +246,7 @@ class SpikeArenaPane extends React.Component {
 
     onProjectLoaded = async () => {
         this.cancelReferenceSolution();
+        this.sandboxImport = null;
         this.executionSelection = null;
         if (this.state.sandbox) await this.openSandbox();
     };
@@ -299,14 +303,32 @@ class SpikeArenaPane extends React.Component {
     }
 
     async importSandbox (event) {
-        const file = event.target.files && event.target.files[0];
+        const file = event.target.files?.[0];
         event.target.value = '';
-        if (!file) return;
+        if (!file || this.disposed) return;
+        const request = this.sandboxImport = {};
+        const {vm, bridge} = this;
+        let intent = this.programIntent;
+        let installing = false;
+        const selected = () => !this.disposed && this.sandboxImport === request && this.vm === vm;
+        const current = () => selected() && this.programIntent === intent &&
+            this.bridge === (installing ? intent.bridge : bridge);
         try {
             if (file.size > 1024 * 1024) throw new RangeError(this.t('sandboxFileTooLarge'));
-            const world = sandboxWorld(JSON.parse(await file.text()));
-            await this.setSandbox(world);
-        } catch (error) { this.setState({message: this.t('sandboxImportFailed', {error: error.message})}); }
+            const text = await file.text();
+            if (!current()) return;
+            const data = JSON.parse(text);
+            if (!data || typeof data !== 'object' || Array.isArray(data)) throw new TypeError(this.t('sandboxInvalidFile'));
+            const world = sandboxWorld(data);
+            const installation = this.setSandbox(world, selected);
+            intent = this.programIntent;
+            installing = true;
+            await installation;
+        } catch (error) {
+            if (current()) this.setState({message: this.t('sandboxImportFailed', {error: error?.message || String(error)})});
+        } finally {
+            if (this.sandboxImport === request) this.sandboxImport = null;
+        }
     }
 
     async exportSandbox () {

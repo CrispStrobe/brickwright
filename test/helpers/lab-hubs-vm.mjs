@@ -242,7 +242,10 @@ export async function runLabHubProgram (source, {modelText: text, mat = null, tr
         const written = hub.log.filter(e => e.dir === 'down').map(e => e.bytes);
         const received = hub.log.filter(e => e.dir === 'up').map(e => e.bytes);
         const log = hub.log.slice();
-        return {session, hub, extension, extensionId, frames, connectMs, written, received, vm, log, bridged};
+        // What the extension reports about its hub, read while the link is still up:
+        // the finally below stops the VM and unregisters the virtual peripherals.
+        const hubType = typeof extension.getHubType === 'function' ? String(await extension.getHubType()) : undefined;
+        return {session, hub, extension, extensionId, frames, connectMs, written, received, vm, log, bridged, hubType};
     } catch (error) {
         primaryError = error;
         throw error;

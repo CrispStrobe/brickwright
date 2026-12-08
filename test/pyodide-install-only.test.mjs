@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,copyFileSync,rmSync,existsSync} from 'node:fs';
+import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,copyFileSync,rmSync,existsSync,realpathSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,dirname,delimiter} from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -10,7 +10,9 @@ import {parseJobs} from '../scripts/lib/workflow-gates.mjs';
 
 const quoted=s=>"'"+s.replaceAll("'","'\\''")+"'";
 function fixture(mode='ok'){
- const root=mkdtempSync(join(tmpdir(),'pyodide-setup-'));mkdirSync(join(root,'scripts'));mkdirSync(join(root,'bin'));
+ // Real path: the copied script's main guard compares import.meta.url (resolved) with argv[1],
+ // and macOS's tmpdir is under the /var symlink, so an unresolved root never runs the script.
+ const root=realpathSync(mkdtempSync(join(tmpdir(),'pyodide-setup-')));mkdirSync(join(root,'scripts'));mkdirSync(join(root,'bin'));
  const script=join(root,'scripts','probe-pyodide-packer.mjs');copyFileSync(new URL('../scripts/probe-pyodide-packer.mjs',import.meta.url),script);
  mkdirSync(join(root,'scripts','lib'));copyFileSync(new URL('../scripts/lib/apycula-wheel.mjs',import.meta.url),join(root,'scripts','lib','apycula-wheel.mjs'));
  const log=join(root,'npm-args.json'),fake=join(root,'fake-npm.mjs');
