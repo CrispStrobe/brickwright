@@ -2635,7 +2635,7 @@ class CircuitTab extends React.Component {
             try { autoSeat = globalThis.localStorage?.getItem('bw-auto-seat') === '1'; } catch { /* no storage */ }
             if (autoSeat && Array.isArray(data.wires) &&
                 !data.parts.some(part => part.kind === 'breadboard' || part.seat)) {
-                const {autoSeatCircuit} = await import('bw-circuit-ui/model/auto-seat.js');
+                const {autoSeatCircuit} = await import('bw-circuit-ui/model/seat-circuit.js');
                 if (!isCurrent()) return cancelled;
                 const seated = autoSeatCircuit(data, {id: ex.id});
                 if (seated.circuit) data = seated.circuit;
