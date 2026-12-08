@@ -522,24 +522,31 @@ test('an admitted mat closes an incompatible challenge before building the new s
     assert.equal(pane.state.mat, 'wall');
 });
 
-test('an admitted gallery model leaves Build before installing the new simulation', async () => {
+test('an admitted gallery model leaves Build when the simulation is ready to install', async () => {
     const {pane, openText, calls} = modelLoaderFixture();
     pane.state.mode = 'build';
     pane.state.placing = 'brick.dat';
     pane.state.selection = ['selected part'];
-    pane.editor = {model: 'unsaved build'};
+    const editor = pane.editor = {model: 'unsaved build'};
     pane.teardownEditor = () => { calls.push('editor'); pane.editor = null; };
+    const built = deferred();
     const build = pane.lib.SimSession.fromText;
-    pane.lib.SimSession.fromText = (...args) => {
-        assert.equal(pane.state.mode, 'simulate');
-        assert.equal(pane.state.placing, null);
-        assert.deepEqual(pane.state.selection, []);
-        assert.equal(pane.editor, null);
+    pane.lib.SimSession.fromText = async (...args) => {
+        await built.promise;
         return build(...args);
     };
-    await openText.call(pane, '0 model', 'model.ldr', null, {openInSimulate: true});
+    const opening = openText.call(pane, '0 model', 'model.ldr', null, {openInSimulate: true});
+    assert.equal(pane.state.mode, 'build');
+    assert.equal(pane.editor, editor);
+    assert.deepEqual(pane.state.selection, ['selected part']);
+    built.resolve();
+    await opening;
     assert.equal(pane.state.status, 'ready');
-    assert.equal(calls[0], 'editor');
+    assert.equal(pane.state.mode, 'simulate');
+    assert.equal(pane.state.placing, null);
+    assert.deepEqual(pane.state.selection, []);
+    assert.equal(pane.editor, null);
+    assert.equal(calls.filter(call => call === 'editor').length, 1);
 });
 
 test('model replacement dismisses instructions before the new model finishes loading', async () => {
