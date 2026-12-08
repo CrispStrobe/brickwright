@@ -1474,8 +1474,11 @@ class CircuitTab extends React.Component {
             checkCurrent();
             const model = runtime.circuitModel;
             const installedBoard = runtime.circuitBoard;
-            const drawing = beforeInstall && JSON.stringify(model.toJSON());
-            const installedCircuit = {...data, fileOnly: true};
+            // The live model has already assigned IDs to legacy wires.
+            // Give the Designer those same IDs when its file effect reloads.
+            const committedDrawing = beforeInstall && model.toJSON();
+            const drawing = committedDrawing && JSON.stringify(committedDrawing);
+            const installedCircuit = {...(committedDrawing || data), fileOnly: true};
             await new Promise(resolve => this.setState({circuitData: installedCircuit,
                 loadingExample: null, examplesError: null, machineBooted: true}, resolve));
             if (beforeInstall && this.state.circuit === model && window.requestAnimationFrame) {

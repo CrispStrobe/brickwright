@@ -203,7 +203,9 @@ test('a Blink install acknowledges the board rebuilt by the Designer for the sam
     const frames = [];
     h.window.requestAnimationFrame = callback => frames.push(callback);
     h.window.cancelAnimationFrame = () => {};
-    const prepare = wireBlinkLoader(h, async () => ({ok: true, json: async () => bench()}));
+    const data = bench();
+    delete data.wires[0].id;
+    const prepare = wireBlinkLoader(h, async () => ({ok: true, json: async () => data}));
     const pending = prepare({family: 'z80', circuit: 'bench.json'}, () => true);
     await turn();
     const previous = h.runtime.circuitBoard;
@@ -213,7 +215,8 @@ test('a Blink install acknowledges the board rebuilt by the Designer for the sam
     await turn();
     assert.equal(frames.length, 1);
     frames.shift()();
-    model._syncNetlist();
+    assert.equal(h.host.state.circuitData.wires[0].id, model.wires[0].id);
+    assert.ok(h.host._applyToLiveCircuit(h.host.state.circuitData));
     assert.notEqual(model.board, previous);
     frames.shift()();
     assert.equal(await pending, model.board);
