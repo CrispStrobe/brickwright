@@ -252,6 +252,7 @@ const SITES = [
             assert.ok(method.includes('await this.makeCodeImportModule()'), 'the real lazy import gateway');
             const self = {
                 props: {vm: {runtime: {getTargetForStage: () => 'owned-stage'}}},
+                state: {buffers: {}},
                 L: {mcSharePrompt: 'Paste a MakeCode share link', mcShareLoading: 'loading',
                     mcFailed: url => { fetched = url; return 'failed'; }},
                 setState () {},
