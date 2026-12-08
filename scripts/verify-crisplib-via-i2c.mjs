@@ -29,9 +29,17 @@ function fixture(scenario) {
     const data = JSON.parse(display);
     const extra = JSON.parse(mixed);
     const shared = new Set(['VCC', 'GND', 'uno', 'pullScl', 'pullSda']);
-    data.parts.push(...extra.parts.filter(part => !shared.has(part.id)));
+    // Both benches sit on their own breadboard: the second keeps its board,
+    // seats and rail jumpers under a separate id.
+    const board = id => 'extra-' + id;
+    data.parts.push(...extra.parts.filter(part => !shared.has(part.id)).map(part => part.kind === 'breadboard' ?
+        {...part, id: board(part.id)} : part.seat ? {...part, seat: {...part.seat, boardId: board(part.seat.boardId)}} : part));
+    const end = pin => pin.board ? {...pin, board: board(pin.board)} : pin;
     data.wires.push(...extra.wires.filter(wire =>
-        !shared.has(wire.from.part) || !shared.has(wire.to.part)).map(wire => ({...wire, id: 'extra-' + wire.id})));
+        !shared.has(wire.from.part) || !shared.has(wire.to.part))
+        .map(wire => ({...wire, id: 'extra-' + wire.id, from: end(wire.from), to: end(wire.to)})));
+    data.holeWires = [...data.holeWires || [], ...(extra.holeWires || [])
+        .map(jumper => ({...jumper, ref: 'extra-' + jumper.ref, boardId: board(jumper.boardId)}))];
     const controller = data.parts.find(part => part.id === 'uno');
     const pins = {a4: 'pb7', a5: 'pb6', '5v': 'vdd', gnd2: 'vss'};
     controller.kind = 'w65c22';

@@ -2,10 +2,19 @@
   "vcc": 5,
   "parts": [
     {
+      "id": "bb1",
+      "kind": "breadboard",
+      "params": {},
+      "terminals": [],
+      "x": 470,
+      "y": 330,
+      "rotation": 0
+    },
+    {
       "id": "VCC",
       "kind": "vcc",
-      "x": 100,
-      "y": 20,
+      "x": 58,
+      "y": 115,
       "terminals": [
         "vcc"
       ],
@@ -14,8 +23,8 @@
     {
       "id": "GND",
       "kind": "gnd",
-      "x": 200,
-      "y": 20,
+      "x": 134,
+      "y": 115,
       "terminals": [
         "gnd"
       ],
@@ -24,8 +33,8 @@
     {
       "id": "uno",
       "kind": "arduino_uno",
-      "x": 240,
-      "y": 215,
+      "x": 392,
+      "y": -12,
       "terminals": [
         "d10",
         "d11",
@@ -41,34 +50,48 @@
     {
       "id": "pullScl",
       "kind": "resistor",
-      "x": 480,
-      "y": 78,
+      "x": 162,
+      "y": 255,
       "terminals": [
         "a",
         "b"
       ],
       "params": {
         "ohms": 4700
+      },
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "a": "a10",
+          "b": "a14"
+        }
       }
     },
     {
       "id": "pullSda",
       "kind": "resistor",
-      "x": 635,
-      "y": 78,
+      "x": 246,
+      "y": 255,
       "terminals": [
         "a",
         "b"
       ],
       "params": {
         "ohms": 4700
+      },
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "a": "a16",
+          "b": "a20"
+        }
       }
     },
     {
       "id": "rtc",
       "kind": "ds3231",
-      "x": 480,
-      "y": 310,
+      "x": 638,
+      "y": 255,
       "terminals": [
         "vcc",
         "gnd",
@@ -77,13 +100,22 @@
       ],
       "params": {
         "temperature": -10.25
+      },
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "vcc": "a44",
+          "gnd": "a45",
+          "sda": "a46",
+          "scl": "a47"
+        }
       }
     },
     {
       "id": "dac",
       "kind": "mcp4725",
-      "x": 765,
-      "y": 310,
+      "x": 64,
+      "y": 255,
       "terminals": [
         "vcc",
         "gnd",
@@ -92,26 +124,44 @@
         "a0",
         "out"
       ],
-      "params": {}
+      "params": {},
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "out": "a3",
+          "gnd": "a4",
+          "vcc": "a5",
+          "sda": "a6",
+          "scl": "a7",
+          "a0": "a8"
+        }
+      }
     },
     {
       "id": "dacLoad",
       "kind": "resistor",
-      "x": 990,
-      "y": 375,
+      "x": 330,
+      "y": 255,
       "terminals": [
         "a",
         "b"
       ],
       "params": {
         "ohms": 100000
+      },
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "a": "a22",
+          "b": "a26"
+        }
       }
     },
     {
       "id": "eeprom",
       "kind": "at24c02",
-      "x": 515,
-      "y": 595,
+      "x": 414,
+      "y": 349,
       "terminals": [
         "vcc",
         "gnd",
@@ -122,13 +172,26 @@
         "a2",
         "wp"
       ],
-      "params": {}
+      "params": {},
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "a0": "f28",
+          "a1": "f29",
+          "a2": "f30",
+          "gnd": "f31",
+          "sda": "e31",
+          "scl": "e30",
+          "wp": "e29",
+          "vcc": "e28"
+        }
+      }
     },
     {
       "id": "protected",
       "kind": "at24c02",
-      "x": 820,
-      "y": 595,
+      "x": 526,
+      "y": 349,
       "terminals": [
         "vcc",
         "gnd",
@@ -139,7 +202,20 @@
         "a2",
         "wp"
       ],
-      "params": {}
+      "params": {},
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "a0": "f36",
+          "a1": "f37",
+          "a2": "f38",
+          "gnd": "f39",
+          "sda": "e39",
+          "scl": "e38",
+          "wp": "e37",
+          "vcc": "e36"
+        }
+      }
     }
   ],
   "wires": [
@@ -538,6 +614,179 @@
         "terminal": "a"
       },
       "color": "yellow"
+    },
+    {
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "board": "bb1",
+        "hole": "t+2"
+      },
+      "color": "red",
+      "genPower": true
+    },
+    {
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "board": "bb1",
+        "hole": "b-2"
+      },
+      "color": "black",
+      "genPower": true
+    }
+  ],
+  "holeWires": [
+    {
+      "ref": "bbw:bb1:gen_0",
+      "boardId": "bb1",
+      "a": "b10",
+      "b": "t+10",
+      "color": "red"
+    },
+    {
+      "ref": "bbw:bb1:gen_1",
+      "boardId": "bb1",
+      "a": "b16",
+      "b": "t+16",
+      "color": "red"
+    },
+    {
+      "ref": "bbw:bb1:gen_2",
+      "boardId": "bb1",
+      "a": "b44",
+      "b": "t+44",
+      "color": "red"
+    },
+    {
+      "ref": "bbw:bb1:gen_3",
+      "boardId": "bb1",
+      "a": "b5",
+      "b": "t+5",
+      "color": "red"
+    },
+    {
+      "ref": "bbw:bb1:gen_4",
+      "boardId": "bb1",
+      "a": "b8",
+      "b": "t+8",
+      "color": "red"
+    },
+    {
+      "ref": "bbw:bb1:gen_5",
+      "boardId": "bb1",
+      "a": "a28",
+      "b": "t+28",
+      "color": "red"
+    },
+    {
+      "ref": "bbw:bb1:gen_6",
+      "boardId": "bb1",
+      "a": "a36",
+      "b": "t+36",
+      "color": "red"
+    },
+    {
+      "ref": "bbw:bb1:gen_7",
+      "boardId": "bb1",
+      "a": "g36",
+      "b": "t+36",
+      "color": "red"
+    },
+    {
+      "ref": "bbw:bb1:gen_8",
+      "boardId": "bb1",
+      "a": "a37",
+      "b": "t+37",
+      "color": "red"
+    },
+    {
+      "ref": "bbw:bb1:gen_9",
+      "boardId": "bb1",
+      "a": "b45",
+      "b": "b-45",
+      "color": "black"
+    },
+    {
+      "ref": "bbw:bb1:gen_10",
+      "boardId": "bb1",
+      "a": "b4",
+      "b": "b-4",
+      "color": "black"
+    },
+    {
+      "ref": "bbw:bb1:gen_11",
+      "boardId": "bb1",
+      "a": "b26",
+      "b": "b-26",
+      "color": "black"
+    },
+    {
+      "ref": "bbw:bb1:gen_12",
+      "boardId": "bb1",
+      "a": "g31",
+      "b": "b-31",
+      "color": "black"
+    },
+    {
+      "ref": "bbw:bb1:gen_13",
+      "boardId": "bb1",
+      "a": "g28",
+      "b": "b-28",
+      "color": "black"
+    },
+    {
+      "ref": "bbw:bb1:gen_14",
+      "boardId": "bb1",
+      "a": "g29",
+      "b": "b-29",
+      "color": "black"
+    },
+    {
+      "ref": "bbw:bb1:gen_15",
+      "boardId": "bb1",
+      "a": "g30",
+      "b": "b-30",
+      "color": "black"
+    },
+    {
+      "ref": "bbw:bb1:gen_16",
+      "boardId": "bb1",
+      "a": "a29",
+      "b": "b-29",
+      "color": "black"
+    },
+    {
+      "ref": "bbw:bb1:gen_17",
+      "boardId": "bb1",
+      "a": "g39",
+      "b": "b-39",
+      "color": "black"
+    },
+    {
+      "ref": "bbw:bb1:gen_18",
+      "boardId": "bb1",
+      "a": "g37",
+      "b": "b-37",
+      "color": "black"
+    },
+    {
+      "ref": "bbw:bb1:gen_19",
+      "boardId": "bb1",
+      "a": "g38",
+      "b": "b-38",
+      "color": "black"
+    },
+    {
+      "ref": "bbw:bb1:gen_20",
+      "boardId": "bb1",
+      "a": "b3",
+      "b": "b22",
+      "color": "green"
     }
   ]
 }
