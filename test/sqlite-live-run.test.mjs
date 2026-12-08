@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {scopeAfter} from './helpers/js-scope.mjs';
 import {runLiveSqlite} from '../overlay/scratch-gui/src/lib/bw-machines/sqlite-live.js';
+import {createSqliteMachine} from '../overlay/scratch-gui/src/lib/bw-machines/sqlite-dos.js';
 import {asciiToScancodes} from '../overlay/scratch-gui/src/lib/bw-machines/keyboard-steer.js';
 
 const editorSource = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
@@ -172,4 +173,172 @@ test('SQL Run works on the selected 386 and respects media policy and active ses
     assert.equal(editor.canRunSqlWorksheet(), true);
     editor.state.running = true;
     assert.equal(editor.canRunSqlWorksheet(), false);
+});
+
+function worksheetGuest (prompts = ['sqlite> ']) {
+    const fixture = guest();
+    const enter = asciiToScancodes(13);
+    let sentLines = 0;
+    let processed = 0;
+    return {...fixture, get sentLines () { return sentLines; }, options: {
+        isCurrent: () => true,
+        timeoutMs: 0,
+        delay: async () => {
+            if (fixture.input.length === processed) return;
+            const batch = fixture.input.slice(processed);
+            processed = fixture.input.length;
+            if (batch.length === enter.length && batch.every((byte, i) => byte === enter[i])) {
+                fixture.setPrompt(prompts[sentLines++] ?? 'sqlite> ');
+            } else {
+                fixture.setPrompt('sqlite> sample input');
+            }
+        }
+    }};
+}
+
+const typed = text => [...text].flatMap(char => asciiToScancodes(char.charCodeAt(0)));
+
+test('live SQLite gives a source diagnostic before contacting the guest for a non-text worksheet', async () => {
+    await assert.rejects(runLiveSqlite({readMem: assert.fail}, null, {isCurrent: assert.fail}), /worksheet as text/);
+});
+
+test('a leading text-file BOM does not block a DOS SQLite worksheet', async () => {
+    const fixture = worksheetGuest();
+    await runLiveSqlite(fixture.runner, '\uFEFFSELECT 42;', fixture.options);
+    assert.deepEqual(fixture.input, typed('SELECT 42;\r'));
+});
+
+test('trailing whitespace-only worksheet rows do not send extra Enter keys to SQLite', async () => {
+    const fixture = worksheetGuest();
+    await runLiveSqlite(fixture.runner, 'SELECT 42;\r\n\r\n  \r\n', fixture.options);
+    assert.equal(fixture.sentLines, 1);
+    assert.deepEqual(fixture.input, typed('SELECT 42;\r'));
+});
+
+test('a decimal expression on a continuation line is SQL and reaches the SQLite guest', async () => {
+    const fixture = worksheetGuest(['   ...> ', 'sqlite> ']);
+    await runLiveSqlite(fixture.runner, 'SELECT\n.5;', fixture.options);
+    assert.deepEqual(fixture.input, typed('SELECT\r.5;\r'));
+});
+
+test('an interior empty SQLite line lets the guest consume Enter before the following character', async () => {
+    const fixture = worksheetGuest(['   ...> ', '   ...> ', 'sqlite> ']);
+    await runLiveSqlite(fixture.runner, 'SELECT\n\n42;', fixture.options);
+    assert.equal(fixture.sentLines, 3);
+    assert.deepEqual(fixture.input, typed('SELECT\r\r42;\r'));
+});
+
+test('starting at a SQLite continuation prompt calls for finishing or clearing the old statement', async () => {
+    const fixture = worksheetGuest();
+    fixture.setPrompt('   ...> ');
+    await assert.rejects(runLiveSqlite(fixture.runner, 'SELECT 42;', fixture.options), /Finish or clear it in Controller/);
+    assert.deepEqual(fixture.input, []);
+});
+
+test('an unfinished final SQLite statement gets a continuation diagnostic rather than a boot timeout', async () => {
+    const fixture = worksheetGuest(['   ...> ']);
+    await assert.rejects(runLiveSqlite(fixture.runner, 'SELECT 42', fixture.options), /needs more input.*final statement/);
+    assert.deepEqual(fixture.input, typed('SELECT 42\r'));
+});
+
+test('a partial VGA screen read cannot masquerade as the ready SQLite prompt', async () => {
+    const fixture = worksheetGuest();
+    const read = fixture.runner.readMem;
+    fixture.runner.readMem = (...args) => {
+        const bytes = read(...args);
+        return args[1] === 0x449 ? bytes : bytes.slice(0, -1);
+    };
+    await assert.rejects(runLiveSqlite(fixture.runner, 'SELECT 42;', fixture.options), /ready prompt/);
+    assert.deepEqual(fixture.input, []);
+});
+
+test('the live SQLite keyboard retries only the refused byte of a shifted key', async () => {
+    const fixture = worksheetGuest();
+    const [shift, key, keyUp] = typed('S');
+    const attempted = [];
+    const deliver = fixture.runner.keyIn;
+    let busy = true;
+    fixture.runner.keyIn = scan => {
+        attempted.push(scan);
+        if (scan === keyUp && busy) { busy = false; return false; }
+        deliver(scan);
+        return true;
+    };
+    await runLiveSqlite(fixture.runner, 'SELECT 42;', {...fixture.options, timeoutMs: 32});
+    assert.deepEqual(attempted.slice(0, 4), [shift, key, keyUp, keyUp]);
+    assert.deepEqual(fixture.input, typed('SELECT 42;\r'));
+});
+
+test('a saturated SQLite keyboard reports the failure and never sends Enter', async () => {
+    const fixture = worksheetGuest();
+    const attempted = [];
+    fixture.runner.keyIn = scan => { attempted.push(scan); return false; };
+    await assert.rejects(runLiveSqlite(fixture.runner, 'SELECT 42;', fixture.options), /keyboard is busy/);
+    assert.deepEqual(attempted, [typed('S')[0]]);
+});
+
+test('switching machines during a keyboard chord stops delivery inside that chord', async () => {
+    const fixture = worksheetGuest();
+    let current = true;
+    const deliver = fixture.runner.keyIn;
+    fixture.runner.keyIn = scan => { deliver(scan); current = false; };
+    await assert.rejects(runLiveSqlite(fixture.runner, 'SELECT 42;', {...fixture.options, isCurrent: () => current}),
+        /no longer running/);
+    assert.deepEqual(fixture.input, [typed('S')[0]]);
+});
+
+test('SQLite prompt timeouts account for a slow or suspended host timer', async () => {
+    const fixture = worksheetGuest();
+    fixture.setPrompt('A:\\>');
+    let now = 0;
+    let sleeps = 0;
+    await assert.rejects(runLiveSqlite(fixture.runner, 'SELECT 42;', {...fixture.options, timeoutMs: 64,
+        now: () => now, delay: async () => { now += 1_000; sleeps++; }}), /ready prompt/);
+    assert.equal(sleeps, 1);
+});
+
+const openDatabase = (database, signal) => createSqliteMachine({get size () { assert.fail('floppy read before database validation'); }},
+    signal, null, null, null, database);
+
+function rollbackDatabase (size = 512) {
+    const bytes = new Uint8Array(size);
+    bytes.set(new TextEncoder().encode('SQLite format 3\0'));
+    const header = new DataView(bytes.buffer);
+    header.setUint16(16, 512);
+    bytes[18] = bytes[19] = 1;
+    return bytes;
+}
+
+test('a saved SQLite database is checked before preparing floppy and archive media', async () => {
+    const bytes = rollbackDatabase();
+    bytes[19] = 2;
+    await assert.rejects(openDatabase(new Blob([bytes])), /rollback journal format/);
+});
+
+test('a truncated saved SQLite read gives a database diagnostic before looking at header bytes', async () => {
+    const file = {size: 512, arrayBuffer: async () => new ArrayBuffer(16)};
+    await assert.rejects(openDatabase(file), /completed SQLite database up to 512 KiB/);
+});
+
+test('a saved SQLite read that grew after selection cannot bypass the 512 KiB limit', async () => {
+    const file = {size: 512, arrayBuffer: async () => rollbackDatabase(513 * 1024).buffer};
+    await assert.rejects(openDatabase(file), /completed SQLite database up to 512 KiB/);
+});
+
+test('a saved SQLite database must return a binary file read', async () => {
+    const file = {size: 512, arrayBuffer: async () => [...rollbackDatabase()]};
+    await assert.rejects(openDatabase(file), /completed SQLite database up to 512 KiB/);
+});
+
+test('SQLite database read failures identify the selected database and retain the I/O error', async () => {
+    const cause = new Error('device ejected');
+    const file = {size: 512, arrayBuffer: async () => { throw cause; }};
+    await assert.rejects(openDatabase(file), {message: 'Could not read the selected SQLite database.', cause});
+});
+
+test('cancelling while reading the saved SQLite database preserves the cancellation reason', async () => {
+    const owner = new AbortController();
+    const reason = new Error('worksheet switched');
+    const file = {size: 512, arrayBuffer: async () => { owner.abort(reason); throw new Error('read aborted'); }};
+    await assert.rejects(openDatabase(file, owner.signal), error => error === reason);
 });

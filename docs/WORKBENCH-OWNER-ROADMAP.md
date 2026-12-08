@@ -60,6 +60,15 @@ KIM comparison references include schematics, ROMs, documentation, and independe
 | MACHINE-06 | Verify Logikus and CARDIAC machine-specific Controller widgets can be added, moved, removed, and used alongside ordinary widgets. Show Logikus only for projects with its machine or controls. Open circuit-less CARDIAC lessons with Code and Controller. Fit its layout to the canvas, keep status at the bottom, align the listing, preserve the example name, and verify the input deck, output tray, memory, and reset behavior. |
 | MACHINE-07 | Re-test every supported machine and simulator profile after the integration. Exercise the normal GUI handoff and verify guest output and input. Keep CLI, unit, firmware, browser, and desktop evidence labeled by scope. Track physical hardware and untested third-party media separately. |
 
+### DOS SQLite worksheet and database intake
+
+Code Run reuses the active FreeDOS SQLite session. It retries only the
+keyboard byte the guest refuses, stops sending when the machine changes, and
+reports an unfinished SQL statement at the continuation prompt. The database
+import validates the file contents and size before preparing the guest media.
+The downloaded-guest checks cover multiline SQL and the database round trip
+between the in-app and DOS engines.
+
 ### Pico BASIC hardware serial sessions
 
 The hardware console captures a prepared listing before waiting for its boot
