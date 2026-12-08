@@ -84,7 +84,8 @@ const L10N = {
         hddDownloadHint: 'Download a detached paused master-disk copy and its geometry/hash metadata',
         hddDownloadPreparing: 'Preparing HDD image and metadata…',
         hddDownloadInitiated: 'HDD image and JSON downloads initiated; check browser downloads. This is not a guest flush.',
-        stepHint: 'Run to the next block boundary',
+        stepHint: 'Run to the next block boundary', stepInstructionHint: 'Execute one instruction',
+        stepUnavailable: 'This target has no forward step',
         serialHint: 'type a line, Enter sends it',
         xv6TerminalHint: 'At the $ prompt, try bwlesson. Save at the prompt and reopen the .img from Machines.',
         xv6Save: 'Save filesystem',
@@ -151,6 +152,7 @@ const L10N = {
         sessionHelp: 'History contains recording and reverse controls. Session files preserve recordings. Mark a good and a bad history point to look for the first divergence.',
         valuesHelp: 'Run a program with inspectable variables to show their values.',
         history: 'History', target: 'Target', firmwareFile: 'Load firmware file',
+        emptyFirmware: 'The firmware file is empty.', invalidHexFirmware: 'Expected Intel HEX records in this firmware file.',
         timelineGoSelectedHint: 'Restore and replay to the selected event boundary',
         actionActivity: 'Breakpoint actions', actionFailures: 'Failures',
         actionLog: 'Log', actionCounters: 'Counters', actionEvent: 'event'
@@ -169,7 +171,8 @@ const L10N = {
         speed: 'Tempo', idle: 'läuft nicht', building: 'wird gebaut…', attaching: 'startet…',
         ready: 'bereit', running: 'läuft', paused: 'angehalten', stepping: 'Schritt…',
         error: 'Fehler',
-        stepHint: 'Bis zur nächsten Blockgrenze laufen',
+        stepHint: 'Bis zur nächsten Blockgrenze laufen', stepInstructionHint: 'Einen Befehl ausführen',
+        stepUnavailable: 'Dieses Ziel unterstützt keinen Vorwärtsschritt',
         serialHint: 'Zeile eingeben, Enter sendet',
         xv6TerminalHint: 'Am $-Prompt bwlesson eingeben. Dort das Dateisystem speichern und das .img unter Maschinen öffnen.',
         xv6Save: 'Dateisystem speichern',
@@ -237,6 +240,7 @@ const L10N = {
         sessionHelp: 'Der Verlauf enthält Aufnahme und Rückwärtssteuerung. Sitzungsdateien speichern Aufnahmen. Markiere zwei Verlaufspunkte, um die erste Abweichung zu suchen.',
         valuesHelp: 'Starte ein Programm mit inspizierbaren Variablen, um ihre Werte anzuzeigen.',
         history: 'Verlauf', target: 'Zielsystem', firmwareFile: 'Firmwaredatei laden',
+        emptyFirmware: 'Die Firmwaredatei ist leer.', invalidHexFirmware: 'Diese Firmwaredatei muss Intel-HEX-Datensätze enthalten.',
         timelineGoSelectedHint: 'Bis zur ausgewählten Ereignisgrenze wiederherstellen und abspielen',
         actionActivity: 'Haltepunkt-Aktionen', actionFailures: 'Fehler',
         actionLog: 'Protokoll', actionCounters: 'Zähler', actionEvent: 'Ereignis'
@@ -256,7 +260,7 @@ class DebugPanel extends React.Component {
         // The target is chosen BEFORE a runner exists, so it lives here rather
         // than in the runner: picking "Live board" and then pressing Run is the
         // order a user works in.
-        this.state = {runner: null, ui: {phase: 'idle', message: ''}, kind: 'emulator', kinds: null,
+        this.state = {runner: null, ui: {phase: 'idle', message: ''}, kind: 'emulator', kinds: null, speed: 1,
             labwiredChip: '', labwiredChips: null, esp32S040McuId: '', esp32s3Console: 'uart0', samdInputError: null,
             machineConfig: null, consoleDestination: 'controller', modemInput: '', modemStatus: null,
             firmwareName: null,
@@ -1158,16 +1162,20 @@ class DebugPanel extends React.Component {
 
     _beginFirmwareRead () {
         const {vm} = this.props;
-        const {kind, machineConfig, ui} = this.state;
+        const {kind, machineConfig, labwiredChip, esp32S040McuId, esp32s3Console, ui} = this.state;
         const runnerPromise = this._runnerPromise;
         const current = () => this._firmwareRead === current && this.props.vm === vm &&
             this.state.kind === kind && this.state.machineConfig === machineConfig &&
-            this.state.ui.phase === ui.phase && this._runnerPromise === runnerPromise && !this._startingRunner;
+            this.state.labwiredChip === labwiredChip && this.state.esp32S040McuId === esp32S040McuId &&
+            this.state.esp32s3Console === esp32s3Console && this.state.ui.phase === ui.phase &&
+            !['running', 'paused', 'stepping', 'building', 'attaching'].includes(ui.phase) &&
+            this._runnerPromise === runnerPromise && !this._startingRunner;
         this._firmwareRead = current;
         return current;
     }
 
     _openFirmwarePicker () {
+        if (!this.firmwareInput || this.firmwareInput.disabled) return;
         this._firmwarePick = this._beginFirmwareRead();
         this.firmwareInput.click();
     }
@@ -1177,20 +1185,32 @@ class DebugPanel extends React.Component {
         e.target.value = ''; // same file again should re-trigger
         const picked = this._firmwarePick;
         this._firmwarePick = null;
-        if (!file) return;
+        if (!file) {
+            if (picked && this._firmwareRead === picked) this._firmwareRead = null;
+            return;
+        }
         const current = picked || this._beginFirmwareRead();
         if (!current()) return;
         try {
             const buf = new Uint8Array(await file.arrayBuffer());
             if (!current()) return;
-            const isText = /\.(hex|ihx)$/i.test(file.name) || (buf.length && buf[0] === 0x3a);
+            if (!buf.length) throw new Error(this.tx('emptyFirmware'));
+            const ext = (file.name.split('.').pop() || '').toLowerCase();
+            const isText = ['hex', 'ihx'].includes(ext) ||
+                (!['bin', 'elf', 'uf2'].includes(ext) && buf[0] === 0x3a);
+            const text = isText ? new TextDecoder().decode(buf).trim() : null;
+            if (isText && !text.startsWith(':')) throw new Error(this.tx('invalidHexFirmware'));
             this._keepFirmwareView = false;
-            this._userFirmware = {
-                name: file.name,
-                bytes: isText ? null : buf,
-                text: isText ? new TextDecoder().decode(buf) : null
-            };
+            this._userFirmware = {name: file.name, bytes: isText ? null : buf, text};
+            this._bootMedia = null;
+            this._codeFirmware = false;
             this._codeFirmwareRoute = null;
+            const pending = globalThis.window?.__bwPendingMedia;
+            if (pending?.detail && [this._lastMediaDetail, this._lastAsmDetail].includes(pending.detail)) {
+                delete window.__bwPendingMedia;
+            }
+            this._lastAsmDetail = null;
+            this._lastMediaDetail = null;
         } catch (error) {
             if (current()) {
                 this._firmwareRead = null;
@@ -1411,6 +1431,7 @@ class DebugPanel extends React.Component {
             previousMediaBoot?.cancel();
         }
         this._firmwareRead = null;
+        this._stepRequest = null;
         const sql = this._sqliteSession;
         if (sql && sql.runtime.bwSqliteSession === sql) delete sql.runtime.bwSqliteSession;
         this._sqliteSession = null;
@@ -1530,6 +1551,7 @@ class DebugPanel extends React.Component {
             onStop: () => this.onStop(),
             beforeCommand: () => this._invalidateHddDownload()
         }));
+        runner.setSpeed?.(this.state.speed ?? 1);
         this._ideDebug = idePublication;
         if (this.props.onRunnerChange) this.props.onRunnerChange(runner, this.state.ui);
         // setState is async, so hand the instance back directly rather than
@@ -2063,8 +2085,38 @@ class DebugPanel extends React.Component {
     };
 
     async onStep () {
+        const {phase} = this.state.ui;
+        if (this._stepRequest || ['running', 'stepping', 'building', 'attaching'].includes(phase)) return;
+        const vm = this.props.vm;
+        const generation = this._stopGeneration;
+        const request = this._stepRequest = {};
+        const current = () => this._stepRequest === request && this.props.vm === vm &&
+            this._stopGeneration === generation;
         this._invalidateHddDownload();
-        (await this.runner()).step('block');
+        try {
+            if (phase !== 'paused' && !await this.onStart({paused: true, isCurrent: current})) return;
+            if (!current()) return;
+            const pending = this.runner();
+            const owner = this._runnerPromise;
+            const runner = await pending;
+            if (!current() || this._runnerPromise !== owner) return;
+            const snapshot = runner.state();
+            if (snapshot.phase !== 'paused') return;
+            const kind = this.stepKind(snapshot.capabilities);
+            if (kind) runner.step(kind);
+        } catch (error) {
+            if (current()) this.setState({ui: {phase: 'error', message: error.message}});
+        } finally {
+            if (this._stepRequest === request) this._stepRequest = null;
+        }
+    }
+
+    stepKind (capabilities) {
+        const steps = capabilities?.steps;
+        const machineCode = Boolean(this._userFirmware || this._bootMedia);
+        if (!steps) return machineCode ? 'insn' : 'block';
+        if (steps.includes('insn') && (machineCode || !steps.includes('block'))) return 'insn';
+        return steps.includes('block') ? 'block' : null;
     }
     onReverseStep () {
         this._invalidateHddDownload();
@@ -2089,7 +2141,12 @@ class DebugPanel extends React.Component {
         const result = runner.reverseContinueDebug();
         this.setState({reverseStatus: result.accepted ? null : result});
     }
-    onSpeed (e) { if (this.state.runner) this.state.runner.setSpeed(Number(e.target.value)); }
+    onSpeed (e) {
+        const speed = Number(e.target.value);
+        if (![0.1, 0.5, 1, 4].includes(speed)) return;
+        this.setState({speed});
+        this.state.runner?.setSpeed(speed);
+    }
 
     onRecord () {
         const runner = this.state.runner;
@@ -2315,7 +2372,8 @@ class DebugPanel extends React.Component {
         // target is attached. Before one is attached there is nothing to ask,
         // so the buttons reflect the phase alone.
         const caps = ui.capabilities;
-        const canStep = !caps || caps.steps.includes('block');
+        const stepKind = this.stepKind(caps);
+        const canStep = Boolean(stepKind) && !running && !busy;
         const consoleMonitors = this.state.runner?.console6502Source ?
             (this.props.vm?.runtime?.controllerPanel?.getWidgets().filter(isConsoleMonitor) || []) : [];
         const consoleDestination = consoleMonitors.some(widget => widget.name === this.state.consoleDestination) ?
@@ -2460,11 +2518,10 @@ class DebugPanel extends React.Component {
                     >{'⏸'}</button>
 
                     <button
-                        style={canStep && !busy ? BTN : OFF}
-                        disabled={!canStep || busy}
+                        style={canStep ? BTN : OFF}
+                        disabled={!canStep}
                         onClick={this.onStep}
-                        title={canStep ? this.tx('stepHint')
-                            : 'This target cannot step one block'}
+                        title={this.tx(stepKind === 'insn' ? 'stepInstructionHint' : stepKind ? 'stepHint' : 'stepUnavailable')}
                         aria-label={this.tx('step')}
                     >{'⏭'}</button>
 
@@ -2596,7 +2653,7 @@ class DebugPanel extends React.Component {
                             id="bw-debug-speed"
                             aria-label={this.tx('speed')}
                             title={this.tx('speed')}
-                            defaultValue="1"
+                            value={this.state.speed}
                             onChange={this.onSpeed}
                             style={{...BTN, padding: '3px 6px'}}
                         >

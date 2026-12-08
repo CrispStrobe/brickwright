@@ -662,6 +662,7 @@ const runBoardOwners = new WeakMap();
 
 export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.vercel.app', targetKind = 'emulator', machineConfig = null, bootMedia = null, labwiredChip = null, labwiredBoardVariant = null, esp32S040McuId = null, esp32s3Console = 'uart0', ownsRunner = () => true, onChange = () => {} }) {
     let session = null;
+    let speed = 1;
     // Invalidate stop/start even when target and session references are reused.
     let sessionOperationOwner = {};
     let target = null;
@@ -5255,6 +5256,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                 }
                 session.start();
                 if (runBoardUnavailable()) return circuitMutationRefusal();
+                if (speed !== 1) session.setSpeed(speed);
                 if (!checkMediaLaunch()) return {accepted: false, code: destroyed ? 'destroyed' : 'cancelled'};
                 if (cardiacInitialSnapshot) {
                     const saved = cardiacInitialSnapshot.cardiac || cardiacInitialSnapshot;
@@ -5417,7 +5419,11 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             setStatus('idle');
         },
 
-        setSpeed(x) { if (session) session.setSpeed(x); },
+        setSpeed(value) {
+            if (!Number.isFinite(value) || value < 0 || speed === value) return;
+            speed = value;
+            if (session) session.setSpeed(speed);
+        },
 
         /**
          * Is this block a place the program can be stopped at?
