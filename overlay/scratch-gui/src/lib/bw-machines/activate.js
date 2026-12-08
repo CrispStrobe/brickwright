@@ -58,6 +58,7 @@ const SPECTRUM_ROM_SLOTS = {zx48: ['rom'], zx128: ['rom0', 'rom1']};
 
 const isObj = v => v != null && typeof v === 'object' && !Array.isArray(v);
 const isStr = v => typeof v === 'string' && v.length > 0;
+const hasUrl = url => isStr(url) && url.trim().length > 0;
 
 /** Hex-encode a SHA-256 of the bytes using Web Crypto. */
 export async function sha256Hex(bytes) {
@@ -77,7 +78,7 @@ export async function sha256Hex(bytes) {
  */
 export async function defaultImageFetcher(ref, {signal} = {}) {
     signal?.throwIfAborted();
-    if (!isStr(ref.url)) throw new Error('image reference has no url');
+    if (!hasUrl(ref?.url)) throw new Error('image reference has no url');
     if (!remoteMachineImagesAllowed() && /^https?:/i.test(ref.url)) {
         throw new Error('this restricted build does not download executable machine images; import a local image instead');
     }
@@ -90,7 +91,13 @@ export async function defaultImageFetcher(ref, {signal} = {}) {
             {cause: error});
     }
     if (!res.ok) throw new Error(`failed to fetch ${ref.url}: HTTP ${res.status}`);
-    const bytes = new Uint8Array(await res.arrayBuffer());
+    let bytes;
+    try {
+        bytes = new Uint8Array(await res.arrayBuffer());
+    } catch (error) {
+        signal?.throwIfAborted();
+        throw new Error(`Could not read the downloaded image ${ref.url}. Try downloading it again.`, {cause: error});
+    }
     signal?.throwIfAborted();
     const hash = await sha256Hex(bytes);
     signal?.throwIfAborted();
@@ -103,30 +110,55 @@ export async function defaultImageFetcher(ref, {signal} = {}) {
 /** Resolve one slot ref through the fetcher and (if a sha was fetched AND the
  *  ref declares one) verify it — a stub fetcher that returns no sha is trusted,
  *  which is what tests want. */
-async function resolveSlot(ref, fetcher, slotId, signal) {
+async function resolveSlot(ref, fetcher, slotId, signal, allowEmpty = false) {
     signal?.throwIfAborted();
+    if (!hasUrl(ref?.url)) throw new Error(`${slotId}: image reference has no url`);
     let resolved;
     try {
         resolved = await fetcher(ref, {signal});
-    } catch (e) {
+    } catch (error) {
         signal?.throwIfAborted();
-        // NAME THE SLOT. A sha256 refusal that says only a URL leaves the
-        // learner to work out which of a machine's images was wrong; the slot
-        // id ('kernel', 'initrd', 'bios') is the word the manifest uses.
-        if (slotId && e && typeof e.message === 'string' && !e.message.startsWith(`${slotId}: `)) {
-            e.message = `${slotId}: ${e.message}`;
-        }
-        throw e;
+        const message = typeof error?.message === 'string' ? error.message : String(error);
+        throw new Error(message.startsWith(`${slotId}: `) ? message : `${slotId}: ${message}`, {cause: error});
     }
     signal?.throwIfAborted();
-    if (!resolved || !(resolved.bytes instanceof Uint8Array)) {
-        throw new Error(`fetcher for ${ref.url} returned no bytes`);
+    if (!(resolved?.bytes instanceof Uint8Array)) {
+        throw new Error(`${slotId}: fetcher for ${ref.url} returned no bytes`);
     }
+    if (!allowEmpty && !resolved.bytes.length) throw new Error(`${slotId}: image is empty`);
     if (isStr(ref.sha256) && isStr(resolved.sha256) &&
         ref.sha256.toLowerCase() !== resolved.sha256.toLowerCase()) {
-        throw new Error(`${slotId ? `${slotId}: ` : ''}sha256 mismatch for ${ref.url}`);
+        throw new Error(`${slotId}: sha256 mismatch for ${ref.url}`);
     }
     return resolved;
+}
+
+function mountEntries(mounts, system) {
+    if (mounts == null) return [];
+    if (!isObj(mounts)) throw new Error(`${system} mounts must be a filename-to-image map`);
+    return Object.entries(mounts).map(([name, value]) => {
+        if (!/^[a-z0-9_~-]{1,8}(?:\.[a-z0-9_~-]{1,3})?$/i.test(name)) {
+            throw new Error(`Invalid ${system} mount filename: ${name}`);
+        }
+        const ref = typeof value === 'string' ? {url: value} : value;
+        const url = hasUrl(ref?.url) ? ref.url : ref?.href;
+        if (!hasUrl(url)) throw new Error(`${name}: image reference has no url`);
+        return [name.toUpperCase(), {...ref, url}];
+    });
+}
+
+async function resolveMounts(entries, system, fetcher, signal, primaryName, primaryBytes) {
+    const loaded = await Promise.all(entries.map(async ([name, ref]) =>
+        [name, (await resolveSlot(ref, fetcher, name, signal, true)).bytes]));
+    const files = new Map();
+    for (const [name, bytes] of loaded) {
+        const previous = name === primaryName ? primaryBytes : files.get(name);
+        if (previous && (previous.length !== bytes.length || bytes.some((byte, i) => byte !== previous[i]))) {
+            throw new Error(`Conflicting ${system} disk files named ${name}`);
+        }
+        files.set(name, bytes);
+    }
+    return files;
 }
 
 /**
@@ -215,12 +247,22 @@ export async function activateConfig(config, opts = {}) {
         ...(xv6 ? ['filesystem'] : []),
         ...(cfg.machine === 'i80386' && bootSlotId === 'floppy' ? ['hdd'] : []),
         ...(spectrumRoms ? [...spectrumRoms, 'tape', 'snapshot'] : [])])].filter(id => id !== bootSlotId && cfg.slots[id]);
+    const dos386 = cfg.machine === 'i80386' && ['dos-service', 'dos-boot'].includes(machinePreset);
+    const dosBoot = (TARGET_KIND[cfg.machine] === 'i8086' || dos386) && ['com', 'exe', 'disk'].includes(bootSlotId);
+    const {cpmLaunch, cpmMount, dosMount} = cfg.provenance || {};
+    const cpmEntries = bootSlotId === 'cpmsys' ? mountEntries(cpmMount, 'CP/M') : [];
+    const dosEntries = dosBoot ? mountEntries(dosMount, 'DOS') : [];
+    if (bootSlotId === 'cpmsys' && isStr(cpmLaunch) && !/^[A-Z0-9_~-]{1,8}\.COM$/i.test(cpmLaunch)) {
+        throw new Error('Invalid CP/M program filename');
+    }
+
     // ALL AT ONCE. The boot image and every companion are fetched in parallel:
     // one after the other, the Linux lesson's three files (9.5 MB) cost the sum
     // of three round trips before the first instruction. They are started in
     // declaration order and judged in that order, so the first failing slot is
     // the one reported (by name), and no rejection is left unhandled.
-    const fetches = [bootSlotId, ...extraSlots].map(id => resolveSlot(cfg.slots[id], fetcher, id, signal));
+    const fetches = [bootSlotId, ...extraSlots].map(id =>
+        resolveSlot(cfg.slots[id], fetcher, id, signal, Boolean(spectrumRoms && id === 'tape')));
     const settled = await Promise.allSettled(fetches);
     const failed = settled.find(r => r.status === 'rejected');
     if (failed) throw failed.reason;
@@ -239,7 +281,6 @@ export async function activateConfig(config, opts = {}) {
     };
     if (sdRef) {
         const {bytes} = media['sd-image'];
-        if (!bytes.length) throw new Error('sd-image: image is empty');
         bootMedia.sdImage = bytes;
     }
     if (spectrumRoms) {
@@ -275,42 +316,23 @@ export async function activateConfig(config, opts = {}) {
     // reset vector reads from real bytes (debug-runner's romAt path).
     if (typeof bootRef.romAt === 'number') bootMedia.romAt = bootRef.romAt;
 
-    const loadMounts = (mounts, system) => Promise.all(Object.entries(mounts).map(async ([name, ref]) => {
-        if (!/^[a-z0-9_~-]{1,8}(?:\.[a-z0-9_~-]{1,3})?$/i.test(name)) {
-            throw new Error(`Invalid ${system} mount filename: ${name}`);
-        }
-        const file = await resolveSlot(ref, fetcher, name, signal);
-        return [name.toUpperCase(), file.bytes];
-    }));
-    const {cpmLaunch, cpmMount} = cfg.provenance || {};
     if (bootSlotId === 'cpmsys' && (isStr(cpmLaunch) || cpmMount)) {
         if (isStr(cpmLaunch)) {
-            const program = cpmLaunch.toUpperCase();
-            if (!/^[A-Z0-9_~-]{1,8}\.COM$/.test(program)) throw new Error('Invalid CP/M program filename');
-            bootMedia.name = cpmFileName(program);
+            bootMedia.name = cpmFileName(cpmLaunch.toUpperCase());
             bootMedia.cpmLaunch = bootMedia.name.slice(0, -4);
         }
         // Check against the same primary filename the debugger mounts.
-        const primaryName = cpmFileName(bootMedia.name);
-        const files = new Map();
-        for (const [name, bytes] of await loadMounts(cpmMount || {}, 'CP/M')) {
-            const previous = name === primaryName ? bootMedia.bytes : files.get(name);
-            if (previous && (previous.length !== bytes.length || bytes.some((byte, i) => byte !== previous[i]))) {
-                throw new Error(`Conflicting CP/M disk files named ${name}`);
-            }
-            files.set(name, bytes);
-        }
+        const files = await resolveMounts(cpmEntries, 'CP/M', fetcher, signal, cpmFileName(bootMedia.name), bootMedia.bytes);
         bootMedia.cpmFiles = Object.fromEntries(files);
     }
-    const dos386 = cfg.machine === 'i80386' && ['dos-service', 'dos-boot'].includes(machinePreset);
     if (dos386) bootMedia.machinePreset = machinePreset;
     if (TARGET_KIND[cfg.machine] === 'i8086' || dos386) bootMedia.x86Variant = cfg.cpu.variant;
-    if ((TARGET_KIND[cfg.machine] === 'i8086' || dos386) && ['com', 'exe', 'disk'].includes(bootSlotId)) {
+    if (dosBoot) {
         bootMedia.dosVariant = cfg.cpu.variant;
         if (cfg.provenance?.program?.max >= 100_000_000) bootMedia.dosFastStart = true;
         if (typeof cfg.provenance?.program?.args === 'string') bootMedia.dosArgs = cfg.provenance.program.args;
-        const files = await loadMounts(cfg.provenance?.dosMount || {}, 'DOS');
-        if (files.length) bootMedia.dosFiles = new Map(files);
+        const files = await resolveMounts(dosEntries, 'DOS', fetcher, signal);
+        if (files.size) bootMedia.dosFiles = files;
     }
 
     if (cfg.machine === 'rp2040js' && bootSlotId === 'flash') {
@@ -340,10 +362,14 @@ export async function activateConfig(config, opts = {}) {
     // config that declares none has no screen widget (videoWidget: null), which
     // is correct for a serial-only or headless machine.
     const widgets = Array.isArray(cfg.widgets) ? [...cfg.widgets] : [];
-    if (spectrumRoms && !widgets.some(widget => widget?.source === 'video')) {
-        widgets.push({name: cfg.machine === 'zx128' ? 'ZX Spectrum 128K' : 'ZX Spectrum 48K',
-            type: 'simplevga', source: 'video', config: {width: 288, height: 224}});
-    }
+    const addDefaultDisplay = (label, width, height) => {
+        if (widgets.some(widget => widget.source === 'video')) return;
+        const usedNames = new Set(widgets.map(widget => widget.name));
+        let name = label;
+        for (let suffix = 2; usedNames.has(name); suffix++) name = `${label} (${suffix})`;
+        widgets.push({name, type: 'simplevga', source: 'video', config: {width, height}});
+    };
+    if (spectrumRoms) addDefaultDisplay(cfg.machine === 'zx128' ? 'ZX Spectrum 128K' : 'ZX Spectrum 48K', 288, 224);
     const program = cfg.provenance?.program;
     if (cfg.machine === 'eater6502' && bootSlotId === 'rom' && program?.framebuffer) {
         const grayFramebuffer = grayFramebufferSpec(machineConfig?.chips, program.framebuffer);
@@ -354,10 +380,8 @@ export async function activateConfig(config, opts = {}) {
         }
         const pacedConsole = machineConfig.chips.find(chip => chip.kind === 'acia' && chip.name === program.console)?.name;
         machineConfig = {...machineConfig, grayFramebuffer, pacedConsole};
-        if (!widgets.some(widget => widget?.source === 'video')) {
-            const {width, height} = grayFramebuffer;
-            widgets.push({name: `${width} × ${height}`, type: 'simplevga', source: 'video', config: {width, height}});
-        }
+        const {width, height} = grayFramebuffer;
+        addDefaultDisplay(`${width} × ${height}`, width, height);
     }
     const videoWidgetDecl = widgets.find(w => w && w.source === 'video') || null;
 
