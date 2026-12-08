@@ -36,32 +36,41 @@ import {isDrawingOnlyExample, normalizeDeviceId, resolveExampleBench} from './ex
 import {pythonCodeProfiles} from './python-code-profiles.js';
 import {isCrispBasicConsoleRunProfile} from './crispbasic-compiler.js';
 
+const stringList = value => Array.isArray(value) ? value.filter(item => typeof item === 'string') : [];
+
+const galleryTarget = id => {
+    const target = normalizeDeviceId(typeof id === 'string' ? id : '');
+    return ['scratch-stage', 'in-app'].includes(target) ? 'stage' : target;
+};
+
+const declaredTargets = example => [
+    ...stringList(example.machines), ...stringList(example.devices), example.machine, example.device, example.authored
+].map(galleryTarget).filter(Boolean);
+
 export const codeExampleBasicProfile = example => example.language === 'basic' ?
     (example.profile === 'bbc' && example.engine === 'crispbasic' ? 'crispbasic' : example.profile) : undefined;
 
 export const codeExampleMachines = example => {
-    const targets = [...new Set([
-        ...(example.machines || []), ...(example.devices || []), example.machine, example.device, example.authored
-    ].map(normalizeDeviceId).filter(Boolean))];
-    const authored = normalizeDeviceId(example.authored || example.device);
-    const refused = Object.keys(example.transformRefused || {}).map(normalizeDeviceId);
+    const targets = [...new Set(declaredTargets(example))].filter(target => target !== 'stage');
+    const authored = galleryTarget(example.authored || example.device);
+    const refused = Object.keys(example.transformRefused || {}).map(galleryTarget);
     return targets.filter(target => !refused.includes(target) &&
-        (!authored || !example.files?.circuit || target === authored ||
+        (!authored || authored === 'stage' || !example.files?.circuit || target === authored ||
             !resolveExampleBench(example, target, authored).error));
 };
 
 /** Prefer the requested machine, then keep the editor machine if the example supports it. */
 export const resolveCodeExampleTarget = (example, requested, current) => {
-    const requestedTarget = normalizeDeviceId(requested);
+    const requestedTarget = galleryTarget(requested);
     const targets = codeExampleMachines(example);
     if (requestedTarget) return targets.includes(requestedTarget) ? requestedTarget : null;
     return [current, example.authored, example.machine, ...targets]
-        .map(normalizeDeviceId).find(id => targets.includes(id)) || null;
+        .map(galleryTarget).find(id => targets.includes(id)) || null;
 };
 
 export const codeExampleSurfaces = example => [...new Set([
-    ...(example.surfaces || []),
-    ...(example.kind === 'stage' ? ['stage'] : []),
+    ...stringList(example.surfaces),
+    ...(example.kind === 'stage' || declaredTargets(example).includes('stage') ? ['stage'] : []),
     ...(example.kind === 'simulator' || (example.files?.controller && !example.files.circuit) ? ['simulator'] : []),
     ...(example.kind === 'circuit' || example.files?.circuit ? ['circuit'] : []),
     ...(example.language === 'nqc' ? ['robots'] : [])
@@ -77,7 +86,9 @@ export function codeExampleLanguagesForMachine (example, machine) {
 
     // A board can expose the same interpreter through both editor tabs.
     // Scope the alias to a supported example machine to keep board APIs out of Skulpt.
-    const machines = codeExampleMachines(example).filter(target => !machine || normalizeDeviceId(machine) === target);
+    const requestedTarget = galleryTarget(machine);
+    const machines = typeof example.source === 'string' ?
+        codeExampleMachines(example).filter(target => !requestedTarget || requestedTarget === target) : [];
     const sharesRuntime = machines.some(target => {
         const authored = pythonCodeProfiles(language, target, false)[0];
         return authored && authored.id === pythonCodeProfiles(alternate, target, false)[0]?.id;
@@ -94,14 +105,16 @@ export function matchesCodeExampleScope (example, {machine, language, tags = [],
             (example.runProfile || isCrispBasicConsoleRunProfile(runProfile)))) return false;
     if (language && !codeExampleLanguagesForMachine(example, machine).includes(language)) return false;
 
-    const target = normalizeDeviceId(machine);
+    const target = galleryTarget(machine);
+    if (target) {
+        const targets = codeExampleMachines(example);
+        if (target === 'stage' ? targets.length > 0 : !targets.includes(target)) return false;
+    }
     const surfaces = target === 'stage' || tags.length ? codeExampleSurfaces(example) : [];
     if (!tags.every(tag => surfaces.includes(tag))) return false;
-    if (!target) return true;
-    const targets = codeExampleMachines(example);
-    if (target !== 'stage') return targets.includes(target);
-    return !targets.length && Boolean(surfaces.includes('stage') || (example.source && !surfaces.length) ||
-        (example.deviceOnly && example.files?.program && example.files?.controller && !example.files.circuit));
+    if (target !== 'stage') return true;
+    return surfaces.includes('stage') || Boolean(example.source && !surfaces.length) ||
+        Boolean(example.deviceOnly && example.files?.program && example.files?.controller && !example.files.circuit);
 }
 
 const searchable = text => String(text ?? '').normalize('NFKD').replace(/\p{M}/gu, '')
@@ -113,6 +126,12 @@ export function matchesCodeExampleSearch (query, fields) {
     return terms.every(term => haystack.includes(term));
 }
 
+export function codeExampleVariantKey (example) {
+    return JSON.stringify([example.key || example.id, example.language, codeExampleMachines(example).sort(),
+        codeExampleBasicProfile(example), example.runProfile, example.compilerTarget, example.riscvCompiler,
+        stringList(example.routes).sort(), codeExampleSurfaces(example).sort(), example.files?.program, example.files?.circuit]);
+}
+
 export function groupCodeExamples (examples, getTitle) {
     const groups = new Map();
     for (const example of examples) {
@@ -121,9 +140,9 @@ export function groupCodeExamples (examples, getTitle) {
         if (!groups.has(key)) groups.set(key, {key, title, variants: []});
         const {variants} = groups.get(key);
         const identity = example.key || example.id;
-        if (!variants.some(variant => variant === example || (identity && identity === (variant.key || variant.id)))) {
-            variants.push(example);
-        }
+        const duplicate = variants.some(variant => variant === example || (identity &&
+            identity === (variant.key || variant.id) && codeExampleVariantKey(variant) === codeExampleVariantKey(example)));
+        if (!duplicate) variants.push(example);
     }
     return [...groups.values()];
 }

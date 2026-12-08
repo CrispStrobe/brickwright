@@ -251,3 +251,33 @@ test('catalog search accepts words across translated titles, machine ids, and to
     assert.equal(matchesCodeExampleSearch('rechtecks esp8266', fields), false);
     assert.equal(matchesCodeExampleSearch('false', [false, null]), false);
 });
+
+test('stage aliases belong to in-app examples and never appear as physical destinations', () => {
+    const example = {id: 'stage-run', language: 'python', machines: ['scratch-stage'], source: 'print(42)'};
+    assert.deepEqual(codeExampleMachines(example), []);
+    assert.equal(matchesCodeExampleScope(example, {machine: 'in-app', language: 'python', tags: ['stage']}), true);
+    assert.equal(matchesCodeExampleScope(example, {machine: 'arduino-uno', language: 'python'}), false);
+    assert.equal(resolveCodeExampleTarget(example, 'scratch-stage', 'arduino-uno'), null);
+    assert.equal(matchesCodeExampleScope({...example, kind: 'stage', machines: ['arduino-uno']},
+        {machine: 'stage', language: 'python'}), false);
+});
+
+test('one example with malformed optional metadata cannot take down filtering for valid routes', () => {
+    const example = {id: 'older', language: 'c', machines: {}, devices: ['pico', null, 23], surfaces: false};
+    assert.deepEqual(codeExampleMachines(example), ['pico']);
+    assert.equal(matchesCodeExampleScope(example, {machine: 'pico', language: 'c'}), true);
+});
+
+test('distinct run profiles and physical destinations survive a reused catalogue ID', () => {
+    const a = {id: 'same', title: 'Print', language: 'c', machine: 'z80', runProfile: 'cpm', routes: ['ack:cpm', 'wasm']};
+    const b = {...a, runProfile: 'rom'};
+    const c = {...a, machine: 'pico'};
+    const d = {...a, routes: ['wasm', 'ack:cpm']};
+    assert.deepEqual(groupCodeExamples([a, b, c, d], title)[0].variants, [a, b, c]);
+});
+
+test('a metadata-only Python item does not promise a source conversion to a different editor', () => {
+    const example = {id: 'file-ref', language: 'python', machine: 'microbit', files: {program: 'file.py'}};
+    assert.equal(matchesCodeExampleScope(example, {machine: 'microbit', language: 'python'}), true);
+    assert.equal(matchesCodeExampleScope(example, {machine: 'microbit', language: 'micropython'}), false);
+});

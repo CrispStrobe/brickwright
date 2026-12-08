@@ -3348,6 +3348,7 @@ class PseudocodeImporter extends React.Component {
     }
 
     beginCodeFileRead () {
+        this._asmStarterRequest = null;
         if (this._codeExampleSelection) this.cancelCodeExampleSelection();
         const vm = this.props?.vm;
         return this._makeCodeRequest = {vm, route: this._codeRunRoute,
@@ -3810,9 +3811,18 @@ class PseudocodeImporter extends React.Component {
         if (!id) return;
         const example = this._asmExamples().find(e => e.id === id);
         if (!example) return;
-        const original = this.state.buffers.asm || '';
+        if (this._codeExampleSelection) this.cancelCodeExampleSelection();
+        this._makeCodeRequest = null;
+        const request = this._asmStarterRequest = {};
+        const buffers = this.state.buffers;
+        const original = buffers.asm || '';
         const family = blinkFamily(example.source || '');
         const device = this.codeDevice();
+        const vm = this.props?.vm;
+        const route = this._codeRunRoute;
+        const current = () => !this._unmounted && this._asmStarterRequest === request &&
+            this.props?.vm === vm && this.state.buffers === buffers && this.state.lang === 'asm' &&
+            this._codeRunRoute === route && this.codeDevice() === device;
         if (family === 'any') {
             this.chooseBlinkMachine(family, original, example);
             return;
@@ -3827,7 +3837,7 @@ class PseudocodeImporter extends React.Component {
             if (blinkMachine.circuit && this.props.vm?.runtime?.circuitBoard?.getParts?.().length) {
                 try {
                     const active = await this.activeBlinkMachine(family);
-                    if ((this.state.buffers.asm || '') !== original || this.state.lang !== 'asm' || this.codeDevice() !== device) return;
+                    if (!current()) return;
                     if (active?.machine.device !== device) {
                         this.chooseBlinkMachine(family, original, example);
                         return;
@@ -3835,13 +3845,14 @@ class PseudocodeImporter extends React.Component {
                     // Run should reuse the existing compatible circuit.
                     blinkMachine = null;
                 } catch (error) {
-                    this.setState({status: this.L.stError(error.message)});
+                    if (current()) this.setState({status: this.L.stError(error.message)});
                     return;
                 }
             }
         }
         if (original.trim() && !(await confirmAsync(this.L.asmExampleReplace))) return;
-        if ((this.state.buffers.asm || '') !== original || this.state.lang !== 'asm') return;
+        if (!current()) return;
+        this._asmStarterRequest = null;
         this.applyAsmExample(example, family ? blinkSource(family) : example.source, blinkMachine);
     }
 
@@ -11438,7 +11449,15 @@ ${document.code}` : document.code;
                 const data = await response.json();
                 const entries = Array.isArray(data) ? data : data?.examples;
                 if (!Array.isArray(entries)) throw new Error('Invalid example catalog');
-                const catalog = entries.filter(ex => ex?.id && (ex.files?.program || ex.files?.circuit));
+                const catalog = [];
+                for (const entry of entries) {
+                    if (typeof entry?.id !== 'string' || !entry.id.trim()) continue;
+                    const files = {...entry.files};
+                    for (const key of ['program', 'circuit']) {
+                        if (typeof files[key] !== 'string' || !files[key].trim()) delete files[key];
+                    }
+                    if (files.program || files.circuit) catalog.push({...entry, files});
+                }
                 if (!this._unmounted) this.setState({catalog, catalogError: null});
                 return catalog;
             }).catch(error => {
@@ -11458,6 +11477,7 @@ ${document.code}` : document.code;
     }
 
     beginCodeExampleSelection () {
+        this._asmStarterRequest = null;
         this._makeCodeRequest = null;
         if (this._codeExampleSelection) this.cancelCodeExampleSelection();
         const request = {vm: this.props.vm, buffers: this.state.buffers, route: this._codeRunRoute,
@@ -11608,7 +11628,8 @@ ${document.code}` : document.code;
                 galleryRequest: request.galleryRequest, data: await fetchExampleBench(resolvedBench.path, {signal, fetcher: fetch})
             };
             if (!isCurrent()) return false;
-            const title = ex.title?.[pickLocale(this.props.locale)] || ex.title?.en || ex.id;
+            const title = typeof ex.title === 'string' ? ex.title :
+                ex.title?.[pickLocale(this.props.locale)] || ex.title?.en || ex.id;
             if (!await this.applyCodeExamplePatch(request, {...this.authoredCodeState('pseudocode', src),
                 libraryProgram: null, libraryTarget: null, picoBasicMachine: null, basicProfileDevice: null,
                 kim1Active: false, microtronicActive: false, output: null, uploads: [], codeExampleTitle: title,
@@ -12563,27 +12584,29 @@ ${document.code}` : document.code;
     }
 
     async loadCodeExampleLibrary () {
-        if (this.state.codeExampleLibrary) return this.loadCatalog();
-        if (this._exampleLibraryLoading) return;
-        this._exampleLibraryLoading = true;
+        if (this._unmounted) return;
+        this.loadCatalog();
+        if (this._exampleLibraryLoading) return this._exampleLibraryLoading;
+        if (this.state.codeExampleLibrary?.bundledReady) return;
+        const cached = this.state.codeExampleLibrary;
         this.setState({codeExampleLibraryError: ''});
-        try {
-            const [library, bundled] = await Promise.all([
-                import(/* webpackChunkName: "code-example-library" */ '../../lib/code-example-library.js'),
-                this._loadBundledExamples(),
-                this.loadCatalog()
-            ]);
-            if (this._unmounted) return;
-            if (!bundled) throw new Error(this.L.examplesRetry);
-            const existing = GROUPS.flatMap(group => group.items).filter(([id]) => bundled?.[id]).map(([id, title]) => ({
-                id, key: `bundled:${id}`, title, language: 'pseudocode', origin: 'bundled',
-                ...(codeTargetFromSource('pseudocode', bundled[id]) ?
-                    {machine: codeTargetFromSource('pseudocode', bundled[id])} : {surfaces: ['stage']})
-            }));
-            this.setState({codeExampleLibrary: {...library, existing}});
-        } catch (error) {
+        const core = cached ? Promise.resolve(cached) :
+            import(/* webpackChunkName: "code-example-library" */ '../../lib/code-example-library.js').then(library => {
+                if (!this._unmounted) this.setState({codeExampleLibrary: {...library, existing: []}});
+                return library;
+            });
+        this._exampleLibraryLoading = Promise.all([core, this._loadBundledExamples()]).then(([library, bundled]) => {
+            if (this._unmounted || !bundled) return;
+            const existing = GROUPS.flatMap(group => group.items).filter(([id]) => bundled[id]).map(([id, title]) => {
+                const machine = codeTargetFromSource('pseudocode', bundled[id]);
+                return {id, key: `bundled:${id}`, title, language: 'pseudocode', origin: 'bundled',
+                    ...(machine ? {machine} : {surfaces: ['stage']})};
+            });
+            this.setState({codeExampleLibrary: {...library, existing, bundledReady: true}});
+        }).catch(error => {
             if (!this._unmounted) this.setState({codeExampleLibraryError: error.message});
-        } finally { this._exampleLibraryLoading = false; }
+        }).finally(() => { this._exampleLibraryLoading = null; });
+        return this._exampleLibraryLoading;
     }
 
     async openTrainerCodeExample (example, {isCurrent, signal, galleryRequest}) {
@@ -12953,7 +12976,7 @@ ${document.code}` : document.code;
 
     renderCatalogControl (full, activeMachine, activeLanguage, runProfile) {
         const {catalog, codeExampleLibrary: library, codeExampleLibraryError, catalogError, exampleFilter,
-            catalogMachineFilter, catalogLanguageFilter, catalogSurfaceFilters, catalogLimit} = this.state;
+            catalogMachineFilter, catalogLanguageFilter, catalogSurfaceFilters, catalogLimit, bundledExamplesStatus} = this.state;
         const locale = pickLocale(this.props.locale);
         const de = locale === 'de';
         const label = de ? 'Beispielbibliothek' : 'Examples library';
@@ -12980,9 +13003,9 @@ ${document.code}` : document.code;
         const getProfile = example => library.codeExampleBasicProfile(example);
         const getLanguages = example => library.codeExampleLanguages(example);
         const asmStarters = [];
-        if (language === 'asm' || !language) {
+        if (full || language === 'asm' || !language) {
             const environment = this.codeProfileEnvironment();
-            const asmMachines = full ? codeProfileMachines.filter(target => target.id && (!machine || target.id === machine) &&
+            const asmMachines = full ? codeProfileMachines.filter(target => target.id &&
                 codeLanguageRoutes('asm', target.id, environment).some(route => route.available !== false))
                 .map(target => target.id) : [activeMachine];
             for (const target of asmMachines) {
@@ -13005,7 +13028,7 @@ ${document.code}` : document.code;
                 (example.language !== 'cowgol' || !example.compilerTarget || cowgolCompilerAvailable(example.compilerTarget))),
             ...library.existing,
             ...(catalog || []).filter(example => example.files?.program || example.files?.circuit)
-        ] : [];
+        ].filter(example => example.riscvCompiler !== 'server' || Boolean(RISCV_CC_ENDPOINT) && remoteToolchainsAllowed()) : [];
         const machines = library ? [...new Set(available.flatMap(getMachines))]
             .sort((a, b) => machineLabel(a).localeCompare(machineLabel(b))) : [];
         const languages = [...new Set(available.flatMap(getLanguages))]
@@ -13020,13 +13043,13 @@ ${document.code}` : document.code;
                 localAsmKeys.has(asmKey(example, targets[0]))) return false;
             if (!full && language === 'basic' && !quickBasic) return false;
             return inScope(example) &&
-                (example.riscvCompiler !== 'server' || Boolean(RISCV_CC_ENDPOINT) && remoteToolchainsAllowed()) &&
                 (!query || library.matchesCodeExampleSearch(query, [
-                    title(example), typeof example.title === 'object' && example.title?.en, example.id,
+                    title(example), example.title?.en, example.title?.de, example.id,
                     getProfile(example) && this.basicProfileLabel(getProfile(example)), example.runProfile,
-                    ...(example.routes || []),
-                    ...(machine ? [machineLabel(machine)] : targets.flatMap(id => [id, machineLabel(id)])),
-                    ...(language ? [languageLabel(language)] : getLanguages(example).map(languageLabel)),
+                    ...(Array.isArray(example.routes) ? example.routes : []),
+                    ...(machine ? [machine, machineLabel(machine)] : targets.flatMap(id => [id, machineLabel(id)])),
+                    ...(language ? [language, languageLabel(language)] :
+                        getLanguages(example).flatMap(id => [id, languageLabel(id)])),
                     ...library.codeExampleSurfaces(example).map(surface => surfaceNames[surface])
                 ]));
         });
@@ -13046,6 +13069,7 @@ ${document.code}` : document.code;
         const field = {minWidth: 0, padding: '6px 8px', border: '1px solid #cbd5e1', borderRadius: 6, font: 'inherit'};
         const list = <div data-testid="bw-catalog-panel" data-device={activeMachine || ''}
             data-catalog={codeExampleLibraryError ? 'error' : library ? 'ready' : 'loading'}
+            data-bundled-examples={library?.bundledReady ? 'ready' : bundledExamplesStatus}
             style={{display: 'flex', flexDirection: 'column', minHeight: 0, flex: 1, gap: 8}}>
             {!full && <button type="button" onClick={() => this.openFullCatalog()} style={button}
                 data-testid="bw-open-full-example-library" data-overflow-action>
@@ -13180,7 +13204,7 @@ ${document.code}` : document.code;
                             {multiple && expanded && <div style={{display: 'grid', gap: 4,
                                 ...(full ? {padding: 6, borderTop: '1px solid #cbd5e1'} :
                                     {paddingInlineStart: 12, marginBlock: 4})}}>
-                                {variants.map(variant => <button type="button" key={variant.key || `${variant.language || 'catalog'}:${variant.id}`}
+                                {variants.map(variant => <button type="button" key={library.codeExampleVariantKey(variant)}
                                     style={{...button, height: 'auto', whiteSpace: 'normal', textAlign: 'left'}}
                                     title={variant.id} data-testid="bw-catalog-variant" data-overflow-action={!full || undefined}
                                     onClick={() => load(variant)}>
@@ -13193,6 +13217,11 @@ ${document.code}` : document.code;
                     }) : (query ? this.L.catalogNoMatch : this.L.catalogNoExamples)}
                 {full && rows.length > visibleRows.length && <CatalogScrollEnd onReach={appendRows} />}
             </div>
+            {library && !library.bundledReady && bundledExamplesStatus === 'loading' &&
+                <small role="status">{this.L.examplesLoading}</small>}
+            {library && !library.bundledReady && bundledExamplesStatus === 'error' && <button type="button" style={button}
+                onClick={() => this.loadCodeExampleLibrary()} data-testid="bw-code-example-bundled-retry"
+                data-keep-open>{this.L.examplesRetry}</button>}
             {catalogError && <div role="status">
                 <span>{this.L.catalogUnavailable(catalogError)}</span>
                 <button type="button" onClick={() => this.loadCatalog()} style={button}
@@ -13201,6 +13230,12 @@ ${document.code}` : document.code;
         </div>;
         if (!full) return list;
         return createPortal(<dialog ref={node => { if (node && !node.open) node.showModal(); }} onClose={close} aria-label={label}
+            onCancel={event => {
+                if (!this.catalogTargets?.open) return;
+                event.preventDefault();
+                this.catalogTargets.open = false;
+                this.catalogTargets.firstElementChild.focus();
+            }}
             onPointerDownCapture={event => {
                 if (this.catalogTargets?.open && !this.catalogTargets.contains(event.target)) this.catalogTargets.open = false;
             }}

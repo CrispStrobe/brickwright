@@ -105,7 +105,7 @@ const catalogRows = (source, {full = false, machine = 'arduino-uno', language = 
     const end = body.indexOf('        const close =');
     assert.ok(end > 0, 'the actual renderer must select its visible rows before creating controls');
     const librarySource = read('lib/code-example-library.js');
-    const start = librarySource.indexOf('export const codeExampleBasicProfile =');
+    const start = librarySource.indexOf('const stringList =');
     const stop = librarySource.indexOf('const asCStarter =');
     assert.ok(start >= 0 && stop > start, 'the actual library target and surface helpers exist');
     const helpers = new Function('normalizeDeviceId', 'pythonCodeProfiles', 'resolveExampleBench', 'isDrawingOnlyExample', librarySource.slice(start, stop)

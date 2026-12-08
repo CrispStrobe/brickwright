@@ -30,6 +30,7 @@ try {
     const openExamples = async () => {
         await trigger.click();
         await picker.locator('[data-catalog=ready]').waitFor();
+        await picker.locator('[data-bundled-examples=ready]').waitFor();
     };
     const selectDevice = async id => {
         await device.selectOption(id);

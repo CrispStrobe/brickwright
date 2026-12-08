@@ -99,28 +99,74 @@ test('bundled example loading is retryable, race-safe and unmount-safe', () => {
         'selecting while a fetch is pending must await that same loader');
 });
 
-test('the actual unified library loader refuses a failed bundled fetch and retries without caching a partial catalog', async () => {
+const libraryLoader = () => {
     const body = scopeAfter(source, 'async loadCodeExampleLibrary ()');
     const edge = 'import(/* webpackChunkName: "code-example-library" */ \'../../lib/code-example-library.js\')';
     assert.equal(body.split(edge).length, 2, 'only the real module-loading boundary is controlled');
-    let imports = 0, bundled = null;
+    let imports = 0;
+    const context = {state: {}, loadModule: async () => ({examplesForCode: [{id: 'board-example'}]}),
+        bundle: async () => null, catalog: async () => null,
+        setState(patch) { Object.assign(this.state, patch); },
+        _loadBundledExamples() { return this.bundle(); }, loadCatalog() { return this.catalog(); }};
     const load = new Function('GROUPS', 'codeTargetFromSource', 'loadLibrary',
         'return async function () ' + body.replace(edge, 'loadLibrary()'))(
         [{items: [['stage', 'Stage example']]}], () => null,
-        async () => { imports++; return {examplesForCode: []}; });
-    const context = {state: {}, L: {examplesRetry: 'Built-in examples unavailable — retry'},
-        setState(patch) { Object.assign(this.state, patch); },
-        async _loadBundledExamples() { return bundled; }, async loadCatalog() {}};
-    await load.call(context);
-    assert.equal(context.state.codeExampleLibrary, undefined, 'a failed bundle must not cache an incomplete library');
-    assert.match(context.state.codeExampleLibraryError, /unavailable/);
-    assert.equal(context._exampleLibraryLoading, false);
-    bundled = {stage: 'PRINT 1'};
-    await load.call(context);
-    assert.deepEqual(context.state.codeExampleLibrary.existing.map(example => example.id), ['stage']);
+        () => { imports++; return context.loadModule(); });
+    return {context, open: () => load.call(context), imports: () => imports};
+};
+
+test('a bundled-chunk outage leaves local language examples usable and retry fetches only the missing bundle', async () => {
+    const {context, open, imports} = libraryLoader();
+    await open();
+    assert.deepEqual(context.state.codeExampleLibrary.examplesForCode.map(example => example.id), ['board-example']);
+    assert.equal(context.state.codeExampleLibrary.bundledReady, undefined);
     assert.equal(context.state.codeExampleLibraryError, '');
-    await load.call(context);
-    assert.equal(imports, 2, 'the successful retry is reused without another request');
+    context.bundle = async () => ({stage: 'PRINT 1'});
+    await open();
+    assert.deepEqual(context.state.codeExampleLibrary.existing.map(example => example.id), ['stage']);
+    assert.equal(context.state.codeExampleLibrary.bundledReady, true);
+    assert.equal(imports(), 1);
+});
+
+test('a slowly responding Circuit index never delays either local language examples or Scratch games', async () => {
+    const {context, open, imports} = libraryLoader();
+    const catalog = Promise.withResolvers();
+    const bundled = Promise.withResolvers();
+    context.catalog = () => catalog.promise;
+    context.bundle = () => bundled.promise;
+    const first = open();
+    const second = open();
+    await Promise.resolve();
+    assert.equal(context.state.codeExampleLibrary.examplesForCode.length, 1);
+    bundled.resolve({stage: 'WHEN flag clicked:'});
+    await Promise.all([first, second]);
+    assert.deepEqual(context.state.codeExampleLibrary.existing.map(example => example.id), ['stage']);
+    assert.equal(imports(), 1);
+    catalog.resolve(null);
+});
+
+test('a failed Code library chunk reports the failure and can recover on retry', async () => {
+    const {context, open, imports} = libraryLoader();
+    context.loadModule = async () => { throw new Error('module unavailable'); };
+    await open();
+    assert.equal(context.state.codeExampleLibrary, undefined);
+    assert.equal(context.state.codeExampleLibraryError, 'module unavailable');
+    context.loadModule = async () => ({examplesForCode: []});
+    await open();
+    assert.equal(context.state.codeExampleLibraryError, '');
+    assert.equal(imports(), 2);
+});
+
+test('late catalog chunk completion cannot update an unmounted Code pane', async () => {
+    const {context, open} = libraryLoader();
+    const module = Promise.withResolvers();
+    context.loadModule = () => module.promise;
+    context.bundle = async () => ({stage: 'WHEN flag clicked:'});
+    const pending = open();
+    context._unmounted = true;
+    module.resolve({examplesForCode: []});
+    await pending;
+    assert.equal(context.state.codeExampleLibrary, undefined);
 });
 
 test('hosted pre-Circuit receipts reject speculative bundled examples', () => {
