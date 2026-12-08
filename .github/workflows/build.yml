@@ -5251,7 +5251,7 @@ jobs:
           # CUI 659431ce46a7b6d4ae472182b069ec301aee0df3, package blob fd8a29b3849bded6d63f5fa146451b0d7f20bfe6.
           printf '%s  %s\n' \
             '814d2a96184f7b490905f25317197ec0dcea8128e234efcf3fe3f173f799300a' packages/scratch-gui/node_modules/bw-board/src/i8086.js \
-            'cf8642baeaaf1c38bbeeb9b112f42f601d316010bf2fef1aeb12a3604db405ca' packages/scratch-gui/node_modules/bw-circuit-ui/package.json | sha256sum --check
+            '27916bc564b8ba5596f92faa54124cc16e88cecc13f8ba6e91f6df6b1dfd08f5' packages/scratch-gui/node_modules/bw-circuit-ui/package.json | sha256sum --check
       - name: Apply the scratch-vm overlay
         run: node scripts/apply-vm-overlay.mjs
       - name: Actual production IDE numeric/settings/source-loop authoring

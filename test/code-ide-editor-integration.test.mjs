@@ -506,8 +506,12 @@ test('the Code top bar steps its overflow tier by what actually overflows', asyn
         get clientWidth () { return width - 40; }};
     const bar = {getBoundingClientRect: () => ({width}), querySelector: () => row};
     host.observeCodeBar(bar);
+    // React calls an inline ref with null and then the same node on every render.
+    host.observeCodeBar(null);
     host.observeCodeBar(bar);
+    await Promise.resolve();
     assert.equal(observers.length, 1, 'the same root is observed once across re-renders');
+    assert.equal(observers[0].disconnected, undefined, 'a re-render does not drop the observer');
     // Each render re-measures (componentDidUpdate does it in the next frame).
     const settle = next => {
         width = next;
@@ -523,5 +527,6 @@ test('the Code top bar steps its overflow tier by what actually overflows', asyn
     observers[0].callback([]);
     assert.equal(host.renders, renders, 'a bar that fits, or a hidden (0 px) bar, does not re-render');
     host.observeCodeBar(null);
+    await Promise.resolve();
     assert.equal(observers[0].disconnected, true, 'unmounting the bar stops observing it');
 });
