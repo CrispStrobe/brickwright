@@ -207,10 +207,17 @@ test('xKIM leaves the original untouched if the directory is full or the replace
     assert.throws(() => writeXkimFatImage(bytes, [{...changed, bytes: new Uint8Array(1100)}]), /not enough free space/);
 });
 
+function mountXtFixture (title, fatBytes) {
+    // Match the declared drive capacity while keeping the small FAT volume.
+    const bytes = new Uint8Array(1440 * 1024);
+    bytes.set(fatBytes);
+    return pcXtFloppy({title, bytes, cylinders: 80, sectors: 18});
+}
+
 test('GW-BASIC opens its original listing, then replaces only PROG.BAS in a fresh FAT12 disk', () => {
     const {bytes} = makeFat(12);
     const floppy = writeDosFloppyFiles(bytes, [{name: 'PROG.BAS', bytes: encoder.encode('10 PRINT 91\r\n')}]);
-    const media = pcXtFloppy({title: 'GW-BASIC', bytes: floppy, cylinders: 80});
+    const media = mountXtFixture('GW-BASIC', floppy);
     const program = gwBasicCode(media);
     assert.equal(program.text, '10 PRINT 91\n');
     assert.equal(program.basicProfile.id, 'gwbasic-dos');
@@ -223,7 +230,7 @@ test('GW-BASIC opens its original listing, then replaces only PROG.BAS in a fres
     assert.equal(readSource(originalFiles), '10 PRINT 91\r\n');
     assert.equal(readSource(editedFiles), '10 PRINT 140\r\n20 END\r\n');
     assert.deepEqual(editedFiles.filter(file => file.name !== 'PROG.BAS'), originalFiles.filter(file => file.name !== 'PROG.BAS'));
-    assert.throws(() => gwBasicCode(pcXtFloppy({title: 'Missing sample', bytes, cylinders: 80})), /missing PROG[.]BAS/);
+    assert.throws(() => gwBasicCode(mountXtFixture('Missing sample', bytes)), /missing PROG[.]BAS/);
     assert.throws(() => program.rebuild(' '), /nonempty/);
     assert.throws(() => program.rebuild('END '.repeat(4097)), /16 KiB/);
     assert.throws(() => program.rebuild('10 PRINT "Grüße"'), /plain ASCII/);
@@ -273,7 +280,7 @@ test('DeSmet C stages current Code source on a new XT floppy and preserves guest
         {name: 'BWBUILD', bytes: encoder.encode('c88 demo.c PW\n')}
     ];
     const disk = writeDosFloppyFiles(bytes, files);
-    const media = pcXtFloppy({title: 'DeSmet C on ELKS', bytes: disk, cylinders: 80, sectors: 18});
+    const media = mountXtFixture('DeSmet C on ELKS', disk);
     const code = elksDesmetCode(media);
     assert.equal(code.language, 'c');
     assert.equal(code.machine, 'i8086');
@@ -292,8 +299,29 @@ test('DeSmet C stages current Code source on a new XT floppy and preserves guest
     const cancelled = new AbortController();
     cancelled.abort();
     assert.throws(() => code.rebuild('int never;', cancelled.signal), {name: 'AbortError'});
-    const missing = pcXtFloppy({title: 'DeSmet C on ELKS', bytes, cylinders: 80, sectors: 18});
+    const missing = mountXtFixture('DeSmet C on ELKS', bytes);
     assert.throws(() => elksDesmetCode(missing), /missing DEMO.C/);
+});
+
+test('DeSmet retains the mounted work floppy across later changes to its source buffer', () => {
+    const disk = writeDosFloppyFiles(makeFat(12).bytes, [
+        {name: 'DEMO.C', bytes: encoder.encode('int demo;\n')},
+        {name: 'C88', bytes: Uint8Array.of(42)}
+    ]);
+    const mounted = mountXtFixture('DeSmet C on ELKS', disk);
+    const code = elksDesmetCode(mounted);
+    mounted.fetcher(mounted.config.slots.floppy).bytes.fill(0);
+    const rebuilt = code.rebuild('int edited;');
+    const files = new Map(readDosFloppyFiles(rebuilt.fetcher(rebuilt.config.slots.floppy).bytes)
+        .map(file => [file.name, file.bytes]));
+    assert.deepEqual(files.get('DEMO.C'), encoder.encode('int edited;\n'));
+    assert.deepEqual(files.get('C88'), Uint8Array.of(42));
+});
+
+test('DeSmet gives a source diagnostic for an invalid editor value', () => {
+    const disk = writeDosFloppyFiles(makeFat(12).bytes, [{name: 'DEMO.C', bytes: encoder.encode('int demo;\n')}]);
+    const mounted = mountXtFixture('DeSmet C on ELKS', disk);
+    assert.throws(() => elksDesmetCode(mounted).rebuild(null), /Use nonempty plain ASCII C source/);
 });
 
 test('saved-media validation only applies to an opted-in raw floppy and uses the caller signal', async () => {

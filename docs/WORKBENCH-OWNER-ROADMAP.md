@@ -60,6 +60,20 @@ KIM comparison references include schematics, ROMs, documentation, and independe
 | MACHINE-06 | Verify Logikus and CARDIAC machine-specific Controller widgets can be added, moved, removed, and used alongside ordinary widgets. Show Logikus only for projects with its machine or controls. Open circuit-less CARDIAC lessons with Code and Controller. Fit its layout to the canvas, keep status at the bottom, align the listing, preserve the example name, and verify the input deck, output tray, memory, and reset behavior. |
 | MACHINE-07 | Re-test every supported machine and simulator profile after the integration. Exercise the normal GUI handoff and verify guest output and input. Keep CLI, unit, firmware, browser, and desktop evidence labeled by scope. Track physical hardware and untested third-party media separately. |
 
+### Local guest program and release image reads
+
+Code imports keep the selected program name and boot bytes together across
+asynchronous reads and machine changes. Retrying a boot gets fresh bytes.
+CP/M admits raw Z80 programs that start with bytes also used by DOS
+executables. The DeSmet C lesson checks that both ELKS release files are selected
+before reading them and retains the mounted work disk for subsequent edits.
+The Berkeley Logo DOS routes stop preparing guest media when their launch is
+cancelled. Read failures name the affected file or operation.
+
+- [File intake and cancellation checks](../test/local-guest-program-reads.test.mjs)
+- [Saved DeSmet floppy checks](../test/kim1-xkim-fat.test.mjs)
+- [DeSmet and Logo guest checks](../scripts/verify-dos-guests.mjs)
+
 ### In-app SQLite worker and Code ownership
 
 The in-app profile validates SQL and database input before starting the Wasm

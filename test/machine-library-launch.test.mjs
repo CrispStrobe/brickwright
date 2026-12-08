@@ -771,7 +771,9 @@ test('DeSmet C rejects unrelated stock media and unrelated saved floppies', asyn
     t.mock.method(globalThis, 'fetch', () => assert.fail('DeSmet work floppies are supplied locally'));
     await assert.rejects(loadLibraryFloppy(item, null), /original ELKS 0.9.2 fd1440-fat.img/);
     const badFloppy = new Blob([new Uint8Array(1440 * 1024)]);
-    await assert.rejects(loadLibraryFloppy(item, null, undefined, undefined, [badFloppy]), /fd1440-fat.img checksum/);
+    await assert.rejects(loadLibraryFloppy(item, null, undefined, undefined, [badFloppy]), /hd32-fat.img/);
+    const compiler = {size: 32514048, arrayBuffer: () => assert.fail('invalid boot floppy must stop preparation')};
+    await assert.rejects(loadLibraryFloppy(item, null, undefined, undefined, [badFloppy, compiler]), /fd1440-fat.img checksum/);
     await assert.rejects(loadLibraryFloppy(item, badFloppy, undefined, undefined, [badFloppy]), /boot sector differs/,
         'a selected work disk overrides the original release images');
 });
