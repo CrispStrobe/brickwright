@@ -29,7 +29,7 @@ const methods = [
 const exampleMethods = [
     'async chooseCodeExample (example, selectedMachine, circuitRequest) {',
     'replaceCatalogExample (example = null) {', 'async retireStaleTrainers (machine, isCurrent = () => true) {',
-    'revealCodeExampleOutput (language, source, hasBench = false, hasController = false) {'
+    'revealCodeExampleOutput (language, source, hasBench = false, hasController = false, idle = null) {'
 ].map(signature => codeEditorMethod(source, signature)).join('\n');
 const turn = () => new Promise(resolve => setImmediate(resolve));
 const deferred = () => {
@@ -131,7 +131,7 @@ test('loading a Code example replaces the old project title with the localized e
     const Editor = codeDocumentEditorClass(source, exampleMethods, {
         pickLocale: locale => locale,
         setProjectTitle: title => ({type: 'projectTitle/SET_PROJECT_TITLE', title}),
-        confirmAsync: async () => true, DEVICE_BY_ID: {}, window: {}
+        confirmAsync: async () => true, DEVICE_BY_ID: {}, window: {}, setCircuitView: () => {}
     });
     const editor = new Editor();
     let title = 'micro:bit Pin I/O';
@@ -960,7 +960,7 @@ test('opening the generic 8052 gallery example selects its UART machine and ACK 
         setProjectTitle: title => ({title}),
         confirmAsync: async () => true,
         DEVICE_BY_ID: {},
-        window: {}
+        window: {}, setCircuitView: () => {}
     });
     const editor = new Editor();
     const titles = [];

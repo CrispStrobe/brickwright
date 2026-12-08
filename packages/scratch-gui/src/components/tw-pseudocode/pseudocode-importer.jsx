@@ -95,7 +95,7 @@ import {LOGO_BERKELEY_PROFILE, logoDiagnostic, logoEmAvailable, logoEmLabel, log
 import {readSqliteCode, sqliteSandboxWorksheet, sqliteWorksheet} from '../../lib/bw-machines/sqlite-dos.js';
 import {recordProjectEdit} from '../../lib/bw-undo-coordinator.js';
 import {loadProjectPreservingHistory} from '../../lib/bw-project-history.js';
-import {bareMachineCircuit, planCircuitMachineSwitch} from '../../lib/circuit-machine-switch.js';
+import {exampleCircuitWithoutBench, planCircuitMachineSwitch} from '../../lib/circuit-machine-switch.js';
 import {ACK_PASCAL_C89_PROVIDER, ackPascalC89Available, ACK_SOURCE_LANGUAGES, ackRouteAvailable, ackRouteFor, ackInAppRoutes, ackAvailableRoutes, ackArtifactExportRoutes, ackArtifactFormat, ackProfileLabel, compileAck, ackMachineConfig,
     ackDiskImage, ackFirmware, ackActionPrefix, ackExternalEmSourceLanguage,
     ackUsesPackagedCompiler, isAckEm, isAckSourceLanguage, ackEntryFile, ackEmSourceDebuggable,
@@ -10990,13 +10990,22 @@ ${document.code}` : document.code;
         this._lastCatalogExample = example;
     }
 
-    revealCodeExampleOutput (language, source, hasBench = false, hasController = false) {
+    /**
+     * Show what a freshly loaded example has to show. `idle` ({machine}) is
+     * passed when the example brings no circuit of its own: then neither the
+     * circuit view nor its instruments (scope, meter, analysis) stay open, and a
+     * program for a machine (no Scratch stage to watch) closes the right pane
+     * altogether. The Debugger stays one click away.
+     */
+    revealCodeExampleOutput (language, source, hasBench = false, hasController = false, idle = null) {
         if (language === 'pseudocode' && hasArcadeConsole(codeTargetFromSource(language, source))) {
             setCircuitView({fullWidth: true, dock: 'arcade'});
         } else if (hasController) {
             setCircuitView({fullWidth: false, dock: 'controller'});
         } else if (hasBench || (language === 'pseudocode' && /^[ \t]*(?:PIN|PART)\s+/im.test(source))) {
             setCircuitView({fullWidth: true, dock: 'off'});
+        } else if (idle) {
+            setCircuitView({fullWidth: false, dock: 'off', rightPaneVisible: !idle.machine});
         }
     }
 
@@ -11067,9 +11076,19 @@ ${document.code}` : document.code;
             if (bench && typeof window !== 'undefined') {
                 this.announceMachineChange?.();
                 window.dispatchEvent(new CustomEvent('bw-example-bench', {detail: bench}));
-            } else if (!bench) {
+            }
+            // PIN/PART lines build the example's own bench when it compiles.
+            const ownBench = /^[ \t]*(?:PIN|PART)\s+/im.test(src);
+            if (!bench) {
                 await this.retireStaleTrainers(device || exDevice || null, isCurrent);
                 if (!isCurrent()) return;
+                // No circuit of its own: what an earlier example left in Circuit goes.
+                const live = this.props.vm?.runtime?.circuitModel?.toJSON?.();
+                const next = !ownBench && live && exampleCircuitWithoutBench(device || exDevice || null, live);
+                if (next && typeof window !== 'undefined') {
+                    this.announceMachineChange?.();
+                    window.dispatchEvent(new CustomEvent('bw-load-circuit-data', {detail: {data: next}}));
+                }
             }
             let hasController = false;
             if (ex.files.controller) {
@@ -11077,7 +11096,7 @@ ${document.code}` : document.code;
                 hasController = await this.applyCodeExampleController(ex, request);
             }
             if (!isCurrent()) return false;
-            this.revealCodeExampleOutput('pseudocode', src, Boolean(bench), hasController);
+            this.revealCodeExampleOutput('pseudocode', src, Boolean(bench), hasController, {machine: device || exDevice});
             return true;
         } catch (error) {
             if (isCurrent()) this.setState({status: this.L.stError(error.message)});
@@ -12333,18 +12352,22 @@ ${document.code}` : document.code;
             if (!example.circuitPath && !example.circuitId) {
                 await this.retireStaleTrainers(machine, isCurrent);
                 if (!isCurrent()) return;
-                // An example without a circuit of its own runs on its machine's board.
-                // Whatever an earlier project left in Circuit (another bench, a restored
-                // project's wiring) is not part of it: exchange it for the bare board,
-                // unless the example deliberately connects to the circuit already there.
+                // An example without a circuit of its own runs on its machine's board,
+                // or on no circuit at all. Whatever an earlier project left in Circuit
+                // (another bench, a restored project's wiring) is not part of it: exchange
+                // it for the bare board, or clear it, unless the example deliberately
+                // connects to the circuit already there or declared its own pins and
+                // parts (pseudocode PIN/PART builds its bench above).
+                const ownBench = language === 'pseudocode' && /^[ \t]*(?:PIN|PART)\s+/im.test(source);
                 const live = this.props.vm?.runtime?.circuitModel?.toJSON?.();
-                const bare = !example.connectCircuit && live?.parts?.length && bareMachineCircuit(machine, live);
-                if (bare && typeof window !== 'undefined') {
+                const next = !example.connectCircuit && !ownBench && live && exampleCircuitWithoutBench(machine, live);
+                if (next && typeof window !== 'undefined') {
                     this.announceMachineChange?.();
-                    window.dispatchEvent(new CustomEvent('bw-load-circuit-data', {detail: {data: bare}}));
+                    window.dispatchEvent(new CustomEvent('bw-load-circuit-data', {detail: {data: next}}));
                 }
             } else if (example.circuitPath && !example.circuitId) this.announceMachineChange?.();
-            this.revealCodeExampleOutput(language, source, Boolean(example.circuitPath || example.circuitId));
+            this.revealCodeExampleOutput(language, source, Boolean(example.circuitPath || example.circuitId), false,
+                !example.connectCircuit && {machine});
             this.props.dispatch(setProjectTitle(title));
             recordDiagnostic('examples', 'source loaded', {operation, example: example.id, language,
                 machine: machine || 'scratch-stage'});
@@ -14438,10 +14461,18 @@ ${document.code}` : document.code;
             });
             const stage = {id: 'stage', label: german ? 'Auf Scratch-Bühne ausführen' : 'Run on Scratch stage',
                 action: runStage, disabled: this.state.busy || !this.activeCode().trim()};
+            // Every device the circuit simulator models keeps its simulator run,
+            // first, whatever hardware actions (Deploy to Pico, SPIKE USB…) sit
+            // beside it. Hardware is an extra, never a replacement: offering the
+            // simulator only when nothing else was listed left a Pico program
+            // with "Deploy to Pico" as its one way to run.
+            const simulated = primary.run.some(option =>
+                option.id === nativeProfile?.id || option.id === 'microbit-pseudocode');
             if (!codeDevice) primary.run.unshift(stage);
-            else if (!primary.run.length && codeLanguageRoutes('pseudocode', codeDevice, profileEnvironment)
+            else if (!simulated && codeLanguageRoutes('pseudocode', codeDevice, profileEnvironment)
                 .some(route => route.id === 'blocks-circuit' && route.available !== false)) {
-                primary.run.push({...stage, label: this.L.run});
+                primary.run.unshift({...stage, label: primary.run.length ?
+                    (german ? 'Im Simulator ausführen' : 'Run in simulator') : this.L.run});
             }
         }
         if (machine === 'cp1' || machine === 'cardiac') {
@@ -14508,7 +14539,11 @@ ${document.code}` : document.code;
         const profileKind = !machine && language === 'sql' ? 'sql' :
             !machine && language === 'logo' && this.state.libraryProgram?.language !== 'logo' ? 'logo' : hasBasicOptions ? 'basic' : !machine && pythonProfile ? 'python' : hasAsmOptions ? 'asm' :
             !machine && (['c', 'javascript', 'cowgol'].includes(language) ||
-                isAckSourceLanguage(language) || (language !== 'basic' && primary.run.length > 0)) ?
+                isAckSourceLanguage(language) ||
+                // Any other language gets the bar only when there is something
+                // to choose: a lone "Run" is no profile. Pseudocode has none.
+                (language !== 'basic' && language !== 'pseudocode' && primary.run.length > 0 &&
+                    genericProfiles.length + machineProfiles.length > 1)) ?
                 language : null;
         const profileName = {basic: 'BASIC', asm: 'ASM', python: 'Python', c: 'C', javascript: 'JavaScript'}[profileKind] ||
             LANG_LABEL[profileKind];

@@ -21,7 +21,7 @@ const methods = [
     'async openTrainerCodeExample (example, {isCurrent, signal, galleryRequest}) {',
     'allowsCodeLanguage (lang) {',
     'replaceCatalogExample (example = null) {', 'async retireStaleTrainers (machine, isCurrent = () => true) {',
-    'revealCodeExampleOutput (language, source, hasBench = false, hasController = false) {',
+    'revealCodeExampleOutput (language, source, hasBench = false, hasController = false, idle = null) {',
     'async loadCatalogExample (ex, deviceOverride, {useAuthoredTarget = false, request = this.beginCodeExampleSelection()} = {}) {',
     'async applyCodeExampleController (example, request) {',
     'restoreCodeExampleController (runtime, layout) {',
@@ -462,11 +462,20 @@ test('a source pin example prepares its circuit declarations before revealing th
     assert.deepEqual(titles, ['Night light']);
 });
 
-test('a stage-only source example keeps its current right pane', async () => {
+test('a machine example with no circuit, controller or stage closes the right pane', async () => {
     const {editor, events} = fixture();
     await editor.chooseCodeExample({id: 'hello', title: 'Hello', language: 'pseudocode', machine: 'z80',
         source: 'DEVICE Z80\nprint "hello"'}, 'z80');
-    assert.equal(events.some(event => event.type === 'circuit-view'), false);
+    assert.deepEqual(events.filter(event => event.type === 'circuit-view').map(event => event.detail),
+        [{fullWidth: false, dock: 'off', rightPaneVisible: false}]);
+});
+
+test('a stage example with no circuit keeps the right pane, without circuit or instruments', async () => {
+    const {editor, events} = fixture();
+    await editor.chooseCodeExample({id: 'cat', title: 'Cat', language: 'pseudocode', machine: null,
+        source: 'WHEN flag clicked:\n  say "hi"'}, null);
+    assert.deepEqual(events.filter(event => event.type === 'circuit-view').map(event => event.detail),
+        [{fullWidth: false, dock: 'off', rightPaneVisible: true}]);
 });
 
 test('a delayed bundled example does not replace a newer catalog selection', async () => {

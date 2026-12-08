@@ -86,3 +86,18 @@ test('an example without its own circuit exchanges an old circuit for its bare b
     for (const machine of ['stc12c5a60s2', 'atmega328p', 'kim1', null]) assert.equal(bareMachineCircuit(machine, old), null);
     assert.equal(old.parts.length, 2, 'the current circuit is not mutated');
 });
+
+test('an example without its own circuit clears what another machine left in Circuit', async () => {
+    const {exampleCircuitWithoutBench} = await import('../overlay/scratch-gui/src/lib/circuit-machine-switch.js');
+    const old = {vcc: 5, parts: [{id: 'u1', kind: 'stm32f030'}, {id: 'led', kind: 'led'}],
+        wires: [{from: {part: 'u1', terminal: 'pa0'}, to: {part: 'led', terminal: 'anode'}}]};
+    // A machine that is not a whole board runs on no circuit at all.
+    for (const machine of ['stm32f030', 'z80', null]) {
+        const next = exampleCircuitWithoutBench(machine, old);
+        assert.deepEqual([next.parts, next.wires, next.holeWires], [[], [], []], String(machine));
+        assert.equal(Circuit.fromJSON(next).netlistError, null);
+        assert.equal(exampleCircuitWithoutBench(machine, next), null, 'already empty: nothing to load');
+    }
+    // A whole board keeps its bare board.
+    assert.deepEqual(exampleCircuitWithoutBench('arduino-uno', old).parts.map(part => part.kind), ['arduino_uno']);
+});
