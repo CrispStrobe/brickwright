@@ -18,6 +18,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createDebugTarget, createDebugSession} from 'bw-board';
 import {assembleRiscv} from 'bw-board/riscv-asm.js';
+import {createLinuxConsole} from '../overlay/scratch-gui/src/lib/bw-debug/linux-console.js';
 import {createReadyGatedInput, READY_GATED_INPUT_LIMIT}
     from '../overlay/scratch-gui/src/lib/bw-debug/ready-gated-input.js';
 
@@ -124,4 +125,59 @@ test('the queue is bounded and says so rather than dropping silently', () => {
     for (let i = 0; i < READY_GATED_INPUT_LIMIT; i++) assert.equal(g.push(0x20), true);
     assert.equal(g.push(0x20), false, 'the byte over the bound is refused, visibly');
     assert.throws(() => createReadyGatedInput({send () {}}), /isReady/);
+});
+
+function standaloneConsole (adapter, ready = () => true) {
+    const received = [];
+    const console = createLinuxConsole({adapter, target: {
+        linuxProgress: () => ({ready: ready()}),
+        sendSerial: byte => { received.push(byte); return true; }
+    }});
+    return {console, received};
+}
+
+test('the Linux terminal rejects malformed host data instead of coercing it into UART bytes', () => {
+    const {console, received} = standaloneConsole();
+    for (const data of [0x100, -1, 1.5, [0x03, '77'], {unrecognised: 'value'}]) {
+        assert.equal(console.send(data), false);
+    }
+    assert.deepEqual(received, []);
+    assert.equal(console.send('é'), true);
+    assert.deepEqual(received, [0xc3, 0xa9]);
+});
+
+test('standalone Linux terminal targets without adapter metadata use their own serial backpressure', () => {
+    const {console, received} = standaloneConsole();
+    const bytes = [...Uint8Array.from({length: 64}, (_, i) => i)];
+    assert.equal(console.send(bytes), true);
+    assert.deepEqual(received, bytes);
+});
+
+test('the Linux terminal waits for the replacement UART during a machine swap', () => {
+    const adapter = {machine: {}};
+    const {console, received} = standaloneConsole(adapter);
+    console.send('ok\r');
+    assert.deepEqual(received, []);
+    adapter.machine = {uart: {load8: () => 1}};
+    console.frame();
+    assert.deepEqual(received, []);
+    adapter.machine = {uart: {load8: offset => { assert.equal(offset, 5); return 0; }}};
+    console.frame();
+    assert.deepEqual(received, [0x6f, 0x6b, 0x0d]);
+});
+
+test('disposing a booting Linux console drops pending keys and fences late input and frame callbacks', () => {
+    let ready = false;
+    const {console, received} = standaloneConsole(undefined, () => ready);
+    const output = [];
+    console.output.subscribe(bytes => output.push(...bytes));
+    console.send('old command\r');
+    console.output.push(0x41);
+    console.dispose();
+    ready = true;
+    assert.equal(console.send('late command\r'), false);
+    console.frame();
+    assert.deepEqual(received, []);
+    assert.deepEqual(output, []);
+    assert.equal(console.input.pending(), 0);
 });

@@ -2,10 +2,19 @@
   "vcc": 5,
   "parts": [
     {
+      "id": "bb1",
+      "kind": "breadboard",
+      "params": {},
+      "terminals": [],
+      "x": 470,
+      "y": 330,
+      "rotation": 0
+    },
+    {
       "id": "VCC",
       "kind": "vcc",
-      "x": 160,
-      "y": 35,
+      "x": 58,
+      "y": 115,
       "terminals": [
         "vcc"
       ],
@@ -14,8 +23,8 @@
     {
       "id": "GND",
       "kind": "gnd",
-      "x": 260,
-      "y": 35,
+      "x": 134,
+      "y": 115,
       "terminals": [
         "gnd"
       ],
@@ -24,8 +33,8 @@
     {
       "id": "uno",
       "kind": "arduino_uno",
-      "x": 260,
-      "y": 200,
+      "x": 392,
+      "y": -12,
       "terminals": [
         "d9",
         "5v",
@@ -36,8 +45,8 @@
     {
       "id": "servo",
       "kind": "servo",
-      "x": 590,
-      "y": 200,
+      "x": 64,
+      "y": 255,
       "terminals": [
         "signal",
         "vcc",
@@ -46,6 +55,14 @@
       "params": {
         "minPulseUs": 1000,
         "maxPulseUs": 2000
+      },
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "signal": "a3",
+          "vcc": "a4",
+          "gnd": "a5"
+        }
       }
     }
   ],
@@ -109,6 +126,46 @@
         "terminal": "signal"
       },
       "color": "green"
+    },
+    {
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "board": "bb1",
+        "hole": "t+2"
+      },
+      "color": "red",
+      "genPower": true
+    },
+    {
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "board": "bb1",
+        "hole": "b-2"
+      },
+      "color": "black",
+      "genPower": true
+    }
+  ],
+  "holeWires": [
+    {
+      "ref": "bbw:bb1:gen_0",
+      "boardId": "bb1",
+      "a": "b4",
+      "b": "t+4",
+      "color": "red"
+    },
+    {
+      "ref": "bbw:bb1:gen_1",
+      "boardId": "bb1",
+      "a": "b5",
+      "b": "b-5",
+      "color": "black"
     }
   ]
 }

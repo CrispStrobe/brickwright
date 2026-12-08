@@ -27,7 +27,7 @@
  *
  * @module
  */
-import {createReadyGatedInput} from './ready-gated-input.js';
+import {createReadyGatedInput, READY_GATED_INPUT_LIMIT} from './ready-gated-input.js';
 import {createTerminalOutput} from './terminal-output.js';
 import {textToBytes} from './terminal-keys.js';
 
@@ -56,21 +56,18 @@ export function createLinuxConsole ({target, adapter}) {
     if (!target || typeof target.sendSerial !== 'function') {
         throw new TypeError('createLinuxConsole needs a target with sendSerial');
     }
+    let disposed = false;
     const output = createTerminalOutput();
     const input = createReadyGatedInput({
-        isReady: () => !!((target.linuxProgress && target.linuxProgress()) || {}).ready,
+        isReady: () => !disposed && Boolean(target.linuxProgress?.()?.ready),
         send: byte => target.sendSerial(byte),
-        // No UART to ask (not this machine): pass straight through.
-        canAccept: () => {
+        // Standalone targets without an adapter can use sendSerial backpressure.
+        // A supplied adapter may temporarily have no UART during a machine swap.
+        canAccept: adapter ? () => {
             const lsr = uartLineStatus(adapter);
-            return lsr === null || !(lsr & LSR_DR);
-        }
+            return lsr !== null && !(lsr & LSR_DR);
+        } : null
     });
-    const toBytes = data => {
-        if (typeof data === 'number') return [data & 0xff];
-        if (typeof data === 'string') return textToBytes(data);
-        return Array.from(data || [], b => b & 0xff);
-    };
     return {
         /** Distinct per console, so a view keyed on it remounts for a new boot. */
         id: `linux-console-${nextConsoleId++}`,
@@ -79,10 +76,23 @@ export function createLinuxConsole ({target, adapter}) {
         cols: TERMINAL_COLS,
         rows: TERMINAL_ROWS,
         /** Queue bytes for the guest; false (nothing queued) when over the bound. */
-        send: data => input.write(toBytes(data)),
+        send(data) {
+            if (disposed) return false;
+            if (typeof data === 'number') return input.push(data);
+            if (typeof data === 'string') {
+                if (data.length > READY_GATED_INPUT_LIMIT - input.pending()) return false;
+                return input.write(textToBytes(data));
+            }
+            return input.write(data);
+        },
         frame () {
+            if (disposed) return;
             input.flush();
-            output.deliver();
+            if (!disposed) output.deliver();
+        },
+        dispose() {
+            disposed = true;
+            input.clear();
         }
     };
 }

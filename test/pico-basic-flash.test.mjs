@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import JSZip from 'jszip';
 import {attachBrickwrightState, BUNDLE_PATH, inspectBrickwrightState, parseBundleDocument} from '../overlay/scratch-gui/src/lib/bw-project-bundle.js';
-import {capturePicoFlashProject, mountPicoFlashStorage, PICOBB_FLASH, picoFlashStorageFor, restorePicoFlashProject} from '../overlay/scratch-gui/src/lib/bw-machines/pico-basic-flash.js';
+import {capturePicoFlashProject, decodePicoFlashProject, mountPicoFlashStorage, PICOBB_FLASH, picoFlashStorageFor, restorePicoFlashProject} from '../overlay/scratch-gui/src/lib/bw-machines/pico-basic-flash.js';
 
 const hash = 'a'.repeat(64);
 const layout = picoFlashStorageFor({offset: 0x1df000, length: 0x20000}, hash);
@@ -131,4 +131,99 @@ test('only the reviewed PicoBB seed may overlap its own flash image', () => {
     assert.throws(() => mountPicoFlashStorage({}, flash, imageLength, {...PICOBB_FLASH, sha256: hash}), /overlaps/);
     assert.throws(() => mountPicoFlashStorage({}, flash, imageLength, {...PICOBB_FLASH, offset: offset - 4096}), /overlaps/);
     assert.throws(() => mountPicoFlashStorage({}, flash, imageLength + 1, PICOBB_FLASH), /overlaps/);
+});
+
+test('a Pico partition pin must be a hash string rather than an object coerced to one', () => {
+    assert.throws(() => picoFlashStorageFor(layout, [hash]), /Invalid Pico flash storage partition/);
+    assert.deepEqual(picoFlashStorageFor(layout, hash.toUpperCase()), layout);
+});
+
+test('invalid Pico firmware image bounds cannot bypass filesystem overlap protection', () => {
+    const project = {};
+    for (const imageLength of [NaN, -1, 0.5, '327680']) {
+        assert.throws(() => mountPicoFlashStorage(project, emptyFlash(), imageLength, layout), /Invalid Pico flash image/);
+    }
+    assert.throws(() => mountPicoFlashStorage(project, [], 0, layout), /Invalid Pico flash image/);
+    assert.equal(capturePicoFlashProject(project), undefined);
+});
+
+test('a buffer-backed Pico image owns its baseline and snapshots rather than aliasing flash', () => {
+    const stage = {};
+    const flash = Buffer.from(emptyFlash());
+    const mounted = mountPicoFlashStorage(stage, flash, 0x80000, layout);
+    flash[layout.offset] = 15;
+    assert.equal(capturePicoFlashProject(stage).partitions.length, 1);
+    mounted.dispose();
+    flash[layout.offset] = 99;
+    const replacement = emptyFlash();
+    mountPicoFlashStorage(stage, replacement, 0x80000, layout);
+    assert.equal(replacement[layout.offset], 15);
+});
+
+test('ticks and repeated disposal from a retired Pico cannot publish changes or advance the saved image', () => {
+    const stage = {};
+    const flash = emptyFlash();
+    let changes = 0;
+    const mounted = mountPicoFlashStorage(stage, flash, 0x80000, layout, () => { changes++; });
+    flash[layout.offset] = 12;
+    mounted.dispose();
+    flash[layout.offset] = 42;
+    mounted.tick(1000);
+    mounted.dispose();
+    const next = emptyFlash();
+    mountPicoFlashStorage(stage, next, 0x80000, layout);
+    assert.equal(changes, 1);
+    assert.equal(next[layout.offset], 12);
+});
+
+test('Pico flash is detached before a failing change hook can leave the stopped emulator as owner', () => {
+    const stage = {};
+    const flash = emptyFlash();
+    const mounted = mountPicoFlashStorage(stage, flash, 0x80000, layout, () => { throw new Error('notify failed'); });
+    flash[layout.offset] = 12;
+    assert.throws(() => mounted.dispose(), /notify failed/);
+    flash[layout.offset] = 99;
+    const next = emptyFlash();
+    mountPicoFlashStorage(stage, next, 0x80000, layout);
+    assert.equal(next[layout.offset], 12);
+});
+
+test('a nonfinite Pico clock sample cannot prevent the next valid tick from reporting a write', () => {
+    const stage = {};
+    const flash = emptyFlash();
+    let changes = 0;
+    const mounted = mountPicoFlashStorage(stage, flash, 0x80000, layout, () => { changes++; });
+    mounted.tick(Infinity);
+    flash[layout.offset] = 4;
+    mounted.tick(0);
+    assert.equal(changes, 1);
+});
+
+test('restoring Pico flash copies the decoded bundle so a later mutation cannot change the saved project', () => {
+    const original = {};
+    const flash = emptyFlash();
+    mountPicoFlashStorage(original, flash, 0x80000, layout);
+    flash[layout.offset] = 42;
+    const decoded = decodePicoFlashProject(capturePicoFlashProject(original));
+    const reopened = {};
+    restorePicoFlashProject(reopened, decoded);
+    const [entry] = decoded.values();
+    entry.bytes[0] = 99;
+    entry.layout.offset = 0x1000;
+    const saved = capturePicoFlashProject(reopened).partitions[0];
+    assert.equal(saved.offset, layout.offset);
+    const next = emptyFlash();
+    mountPicoFlashStorage(reopened, next, 0x80000, layout);
+    assert.equal(next[layout.offset], 42);
+});
+
+test('invalid base64 in a Pico project archive gets the flash-data diagnostic', () => {
+    const original = {};
+    const flash = emptyFlash();
+    mountPicoFlashStorage(original, flash, 0x80000, layout);
+    flash[layout.offset] = 42;
+    const record = capturePicoFlashProject(original);
+    const [partition] = record.partitions;
+    partition.data = '!' + partition.data.slice(1);
+    assert.throws(() => decodePicoFlashProject(record), /Invalid Pico flash storage data/);
 });

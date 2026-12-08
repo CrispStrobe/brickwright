@@ -2,7 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {createMemoryMachineStore} from '../overlay/scratch-gui/src/lib/bw-machines/machine-store.js';
+import {createIndexedDbMachineStore, createMemoryMachineStore} from '../overlay/scratch-gui/src/lib/bw-machines/machine-store.js';
+import {getMachineStore, _resetMachineStore} from '../overlay/scratch-gui/src/lib/bw-machines/machine-store-instance.js';
 
 const machine = (id, title = id) => ({id, title, machine: 'i80386',
     executionMode: 'functional', bios: {kind: 'bochs-lgpl'},
@@ -58,4 +59,220 @@ test('machine store source and package mirror agree', () => {
     const path = 'scratch-gui/src/lib/bw-machines/machine-store.js';
     assert.equal(readFileSync(new URL(`../overlay/${path}`, import.meta.url), 'utf8'),
         readFileSync(new URL(`../packages/${path}`, import.meta.url), 'utf8'));
+});
+
+test('saved library: a seed never lends nested machine settings to the store', async () => {
+    const source = {...machine('saved'), machineConfig: {regions: [{start: 0}]}, provenance: {program: {name: 'OLD.EXE'}}};
+    const store = createMemoryMachineStore([source]);
+    source.machineConfig.regions[0].start = 42;
+    source.provenance.program.name = 'NEW.EXE';
+    assert.equal((await store.get('saved')).machineConfig.regions[0].start, 0);
+    assert.equal((await store.get('saved')).provenance.program.name, 'OLD.EXE');
+});
+
+test('saved library: imports own nested settings from their source envelope', async () => {
+    const stored = createMemoryMachineStore();
+    const source = {version: 1, machines: [{...machine('new'), provenance: {program: {name: 'ORIGINAL'}}}]};
+    await stored.import(source);
+    source.machines[0].provenance.program.name = 'EDITED';
+    assert.equal((await stored.get('new')).provenance.program.name, 'ORIGINAL');
+});
+
+test('saved library: a failed replacement cannot poison a valid memory entry', async () => {
+    const store = createMemoryMachineStore([machine('saved', 'Original')]);
+    await assert.rejects(store.put({...machine('saved', 'Replacement'), provenance: {notJson: 1n}}), /BigInt/);
+    assert.equal((await store.get('saved')).title, 'Original');
+    assert.equal((await store.export()).machines.length, 1);
+});
+
+test('saved library: duplicate always gets a new identity even with colliding overrides', async () => {
+    const store = createMemoryMachineStore([machine('saved', 'Original'), machine('other')]);
+    const copy = await store.duplicate('saved', {id: 'other', title: 'Edited copy'});
+    assert.notEqual(copy.id, 'other');
+    assert.notEqual(copy.id, 'saved');
+    assert.equal((await store.get('other')).title, 'other');
+    assert.equal((await store.get(copy.id)).title, 'Edited copy');
+});
+
+test('saved library: a generated duplicate ID collision leaves the original intact', async t => {
+    const store = createMemoryMachineStore([machine('saved', 'Original')]);
+    t.mock.method(globalThis.crypto, 'randomUUID', () => 'saved');
+    await assert.rejects(store.duplicate('saved'), /unique machine ID/);
+    assert.equal((await store.get('saved')).title, 'Original');
+});
+
+test('saved library: duplicate validates its edits before writing a new profile', async () => {
+    const store = createMemoryMachineStore([machine('saved')]);
+    await assert.rejects(store.duplicate('saved', {machine: 'unknown-cpu'}), /unknown machine kind/);
+    assert.deepEqual((await store.list()).map(row => row.id), ['saved']);
+});
+
+test('saved library: future backup versions fail before replacing data and versionless backups still open', async () => {
+    const store = createMemoryMachineStore([machine('saved', 'Original')]);
+    await assert.rejects(store.import({version: 2, machines: [machine('saved', 'Replacement')]}),
+        /Unsupported machine library version: 2/);
+    assert.equal((await store.get('saved')).title, 'Original');
+    assert.equal((await store.import({machines: [machine('new')]}))[0].id, 'new');
+});
+
+test('saved library: IndexedDB rejects a non-JSON row before opening a write transaction', async () => {
+    const store = createIndexedDbMachineStore({indexedDB: {open: () => assert.fail('invalid config began I/O')}});
+    await assert.rejects(store.put({...machine('new'), provenance: {notJson: 1n}}), /BigInt/);
+});
+
+test('saved library: a denied IndexedDB property can fall back to the shared in-memory store', async t => {
+    const original = Object.getOwnPropertyDescriptor(globalThis, 'indexedDB');
+    _resetMachineStore();
+    t.after(() => {
+        _resetMachineStore();
+        if (original) Object.defineProperty(globalThis, 'indexedDB', original);
+        else delete globalThis.indexedDB;
+    });
+    Object.defineProperty(globalThis, 'indexedDB', {configurable: true, get () {
+        throw new DOMException('storage denied', 'SecurityError');
+    }});
+    t.mock.method(console, 'warn', () => {});
+    const store = getMachineStore();
+    assert.equal(store.kind, 'memory');
+    await store.put(machine('new'));
+    assert.equal((await getMachineStore().get('new')).id, 'new');
+});
+
+function openFixture () {
+    const requests = [];
+    const marker = new Error('test reached transaction');
+    const store = createIndexedDbMachineStore({indexedDB: {open (...args) {
+        const request = {};
+        requests.push({request, args});
+        return request;
+    }}});
+    const database = {
+        closed: 0, close () { this.closed++; },
+        objectStoreNames: {contains: name => name === 'machines'},
+        transaction () { throw marker; }
+    };
+    return {store, requests, database, marker};
+}
+
+test('saved library: a failed IndexedDB open can be retried', async () => {
+    const {store, requests, database, marker} = openFixture();
+    const first = store.list();
+    const failure = new DOMException('storage is temporarily unavailable', 'UnknownError');
+    requests[0].request.error = failure;
+    requests[0].request.onerror();
+    await assert.rejects(first, error => error === failure);
+    const second = store.list();
+    assert.equal(requests.length, 2);
+    requests[1].request.result = database;
+    requests[1].request.onsuccess();
+    await assert.rejects(second, error => error === marker);
+});
+
+test('saved library: a blocked IndexedDB open reports a retryable error and closes a late connection', async () => {
+    const {store, requests, database} = openFixture();
+    const pending = store.list();
+    const failed = assert.rejects(pending, /blocked.*retry/i);
+    assert.equal(typeof requests[0].request.onblocked, 'function');
+    requests[0].request.onblocked();
+    await failed;
+    requests[0].request.result = database;
+    requests[0].request.onsuccess();
+    assert.equal(database.closed, 1);
+    const next = store.list();
+    assert.equal(requests.length, 2);
+    const error = new Error('end of check');
+    requests[1].request.error = error;
+    requests[1].request.onerror();
+    await assert.rejects(next, error);
+});
+
+test('saved library: a schema change closes the cached connection and opens the upgraded version', async () => {
+    const {store, requests, database, marker} = openFixture();
+    const first = store.list();
+    assert.deepEqual(requests[0].args, ['brickwright-machines']);
+    requests[0].request.result = database;
+    requests[0].request.onsuccess();
+    await assert.rejects(first, error => error === marker);
+    database.onversionchange();
+    assert.equal(database.closed, 1);
+    const next = store.list();
+    assert.equal(requests.length, 2);
+    requests[1].request.result = database;
+    requests[1].request.onsuccess();
+    await assert.rejects(next, error => error === marker);
+});
+
+test('saved library: an unrelated existing database reports its missing store before any transaction', async () => {
+    const {store, requests, database} = openFixture();
+    const first = store.list();
+    database.objectStoreNames.contains = () => false;
+    requests[0].request.result = database;
+    requests[0].request.onsuccess();
+    await assert.rejects(first, /missing its machines store/);
+    assert.equal(database.closed, 1);
+});
+
+// Use a spec-level IndexedDB implementation when supplied by the headless
+// qualification environment. The open lifecycle controls above need no extras.
+const idbModule = process.env.BW_TEST_INDEXEDDB_MODULE;
+const idbTest = (label, run) => test(label, {skip: !idbModule && 'Set BW_TEST_INDEXEDDB_MODULE'}, async t => {
+    const {IDBFactory, IDBObjectStore} = await import(idbModule);
+    const indexedDB = new IDBFactory();
+    const store = createIndexedDbMachineStore({indexedDB});
+    await store.put(machine('saved', 'Original'));
+    await run({store, indexedDB, IDBObjectStore}, t);
+});
+
+idbTest('saved library: parallel IndexedDB removals can delete a row only once', async ({store}) => {
+    assert.deepEqual(await Promise.all([store.remove('saved'), store.remove('saved')]), [true, false]);
+    assert.deepEqual(await store.list(), []);
+});
+
+idbTest('saved library: an IndexedDB duplicate queued after deletion cannot revive the old profile', async ({store}) => {
+    const deleting = store.remove('saved');
+    const copying = assert.rejects(store.duplicate('saved'), /no machine "saved"/);
+    assert.equal(await deleting, true);
+    await copying;
+    assert.deepEqual(await store.list(), []);
+});
+
+idbTest('saved library: a synchronous IndexedDB write failure aborts all earlier queued writes', async ({store, IDBObjectStore}, t) => {
+    const put = IDBObjectStore.prototype.put;
+    const failure = new DOMException('injected rejection after first write', 'DataError');
+    t.mock.method(IDBObjectStore.prototype, 'put', function (value) {
+        if (value.id === 'invalid') throw failure;
+        return put.call(this, value);
+    });
+    await assert.rejects(store.import([machine('saved', 'Overwrite'), machine('invalid')]),
+        error => error === failure);
+    assert.deepEqual((await store.list()).map(row => row.title), ['Original']);
+});
+
+idbTest('saved library: sparse IndexedDB import fails before committing an earlier row', async ({store}) => {
+    const incoming = [machine('saved', 'Overwrite')];
+    incoming.length = 2;
+    await assert.rejects(store.import(incoming), /invalid machine config/);
+    assert.equal((await store.get('saved')).title, 'Original');
+});
+
+idbTest('saved library: existing profiles remain readable after a second connection upgrades the schema', async ({store, indexedDB}) => {
+    const upgraded = await new Promise((resolve, reject) => {
+        const request = indexedDB.open('brickwright-machines', 2);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+        request.onblocked = () => reject(new Error('old library connection blocked the upgrade'));
+    });
+    try {
+        assert.equal(upgraded.version, 2);
+        assert.equal((await store.get('saved')).title, 'Original');
+    } finally { upgraded.close(); }
+});
+
+idbTest('saved library: a queued IndexedDB duplicate captures its proposed edits before waiting for I/O', async ({store}) => {
+    const overrides = {provenance: {program: {name: 'SAVED.EXE'}}};
+    const copying = store.duplicate('saved', overrides);
+    overrides.provenance.program.name = 'LATER.EXE';
+    const copy = await copying;
+    assert.equal(copy.provenance.program.name, 'SAVED.EXE');
+    assert.equal((await store.get(copy.id)).provenance.program.name, 'SAVED.EXE');
 });
