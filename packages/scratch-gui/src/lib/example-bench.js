@@ -1,3 +1,5 @@
+import {recordDiagnostic} from './bw-diagnostic-log.js';
+
 export const normalizeDeviceId = id => String(id || '').trim().toLowerCase().replace(/_/g, '-');
 
 // These targets deliberately have no Circuit-tab bench. Their board face and
@@ -70,12 +72,23 @@ export async function fetchExampleBench(path, {signal, fetcher = fetch} = {}) {
 export function requestExampleHandoff(host, type, detail, callback = 'onResult') {
     return new Promise(resolve => {
         const {signal} = detail;
-        const finish = result => {
+        const operation = recordDiagnostic('examples', 'handoff requested', {
+            type, example: detail.exampleId || detail.example?.id, device: detail.device
+        });
+        let settled = false;
+        const finish = reply => {
+            if (settled) return;
+            settled = true;
+            const result = reply && typeof reply.ok === 'boolean' ? reply :
+                {ok: false, error: 'The example loader returned an invalid response.'};
             signal?.removeEventListener('abort', cancel);
+            recordDiagnostic('examples', 'handoff settled', {
+                operation, type, outcome: result.ok ? 'accepted' : result.cancelled ? 'cancelled' : 'failed'
+            }, result.error ? 'warn' : 'info');
             resolve(result);
         };
         const cancel = () => finish({ok: false, cancelled: true});
-        if (signal?.aborted) { cancel(); return; }
+        if (signal?.aborted || detail.isCurrent?.() === false) { cancel(); return; }
         signal?.addEventListener('abort', cancel, {once: true});
         const event = new CustomEvent(type, {cancelable: true, detail: {...detail, [callback]: finish}});
         try {

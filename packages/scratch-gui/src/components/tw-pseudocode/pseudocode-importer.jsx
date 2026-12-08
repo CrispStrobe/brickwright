@@ -7495,51 +7495,62 @@ ${pseudo}`;
         const owns = () => !this._unmounted && this.props.vm === vm && this._machineSwitchRequest === request;
         const current = () => owns() && this.state.buffers === editorAtStart && this._codeRunRoute === routeAtStart &&
             vm.runtime?.circuitModel === live && JSON.stringify(live?.toJSON()) === circuitAtStart;
+        const operation = recordDiagnostic('code', 'machine switch started', {
+            from: from || 'scratch-stage', to: deviceId || 'scratch-stage', language: document.lang,
+            profile: pythonProfile?.id || pythonProfile || basicProfile
+        });
         const german = pickLocale(this.props.locale) === 'de';
         const name = DEVICE_BY_ID[deviceId]?.label || (deviceId ? deviceId : this.L.noChips);
-        let replacement;
-        let plan;
-        if (circuit?.parts?.length && deviceId !== 'kosmos-cp1') {
-            let pinMap = [];
-            if (deviceId && document.lang === 'pseudocode' && /^\s*(PIN|PART)\s/im.test(document.code)) {
-                const SB3 = (await this.lib()).default;
-                if (!current()) return;
-                const result = SB3.retargetPseudocode(document.code, deviceId);
-                if (result.ok) pinMap = result.pinMap || [];
-            }
-            plan = planCircuitMachineSwitch(circuit, {from, to: deviceId, pinMap, nets: live.board?.getNets?.() || []});
-            if (plan) {
-                const remove = {id: 'remove', label: german ? 'Alten Controller entfernen, übrige Schaltung behalten' :
-                    'Remove the old controller and keep the rest of the circuit'};
-                if (plan.rewired) {
-                    const choice = await this.chooseCodeTarget(
-                        german ? `Schaltung für ${name} ändern?` : `Update the circuit for ${name}?`, [
-                            {id: 'rewire', label: german ? 'Controller ersetzen und bekannte Anschlüsse neu verdrahten' :
-                                'Replace the controller and rewire the mapped pins'},
-                            remove
-                        ]);
-                    if (!choice || !current()) return;
-                    replacement = choice === 'rewire' ? plan.rewired : plan.removed;
-                } else {
-                    const text = german ? `Zu ${name} wechseln? Der alte Controller wird aus der Schaltung entfernt.` :
-                        `Switch to ${name}? This removes the old controller and its connected wires. The rest of the circuit stays.`;
-                    if (!await confirmAsync(text) || !current()) return;
-                    replacement = plan.removed;
+        let before;
+        let changing = false;
+        let outcome = 'cancelled';
+        try {
+            let replacement;
+            let plan;
+            if (circuit?.parts?.length && deviceId !== 'kosmos-cp1') {
+                let pinMap = [];
+                if (deviceId && document.lang === 'pseudocode' && /^\s*(PIN|PART)\s/im.test(document.code)) {
+                    const SB3 = (await this.lib()).default;
+                    if (!current()) return;
+                    const result = SB3.retargetPseudocode(document.code, deviceId);
+                    if (result.ok) pinMap = result.pinMap || [];
+                }
+                plan = planCircuitMachineSwitch(circuit, {from, to: deviceId, pinMap, nets: live.board?.getNets?.() || []});
+                if (plan) {
+                    recordDiagnostic('code', 'machine switch circuit consent requested', {
+                        operation, canRewire: Boolean(plan.rewired)
+                    });
+                    const remove = {id: 'remove', label: german ? 'Alten Controller entfernen, übrige Schaltung behalten' :
+                        'Remove the old controller and keep the rest of the circuit'};
+                    if (plan.rewired) {
+                        const choice = await this.chooseCodeTarget(
+                            german ? `Schaltung für ${name} ändern?` : `Update the circuit for ${name}?`, [
+                                {id: 'rewire', label: german ? 'Controller ersetzen und bekannte Anschlüsse neu verdrahten' :
+                                    'Replace the controller and rewire the mapped pins'},
+                                remove
+                            ]);
+                        if (!choice || !current()) return;
+                        recordDiagnostic('code', 'machine switch circuit choice accepted', {operation, choice});
+                        replacement = choice === 'rewire' ? plan.rewired : plan.removed;
+                    } else {
+                        const text = german ? `Zu ${name} wechseln? Der alte Controller wird aus der Schaltung entfernt.` :
+                            `Switch to ${name}? This removes the old controller and its connected wires. The rest of the circuit stays.`;
+                        if (!await confirmAsync(text) || !current()) return;
+                        recordDiagnostic('code', 'machine switch circuit choice accepted', {operation, choice: 'remove'});
+                        replacement = plan.removed;
+                    }
                 }
             }
-        }
-        const withCp1 = from === 'kosmos-cp1' || deviceId === 'kosmos-cp1';
-        const withCardiac = from === 'cardiac' || deviceId === 'cardiac';
-        // Trainer activation owns its faceplate. Other machine changes retire
-        // layouts supplied with the previous example.
-        const withController = from !== (deviceId || null) && deviceId !== 'kosmos-cp1' && deviceId !== 'cardiac' &&
-            Boolean(this._lastCatalogExample?.files?.controller);
-        const historyOptions = {withCircuit: Boolean(circuit) || withCp1, withCp1, withController, withCardiac};
-        const before = this.machineHistorySnapshot(historyOptions);
-        const saveProject = Boolean(!freshLanguage && vm.bwProjectHistory && document.lang === 'pseudocode' &&
-            deviceId && deviceId !== 'kosmos-cp1' && deviceId !== 'cardiac' && deviceId !== 'riscv32' && vm.saveProjectSb3);
-        let changing = false;
-        try {
+            const withCp1 = from === 'kosmos-cp1' || deviceId === 'kosmos-cp1';
+            const withCardiac = from === 'cardiac' || deviceId === 'cardiac';
+            // Trainer activation owns its faceplate. Other machine changes retire
+            // layouts supplied with the previous example.
+            const withController = from !== (deviceId || null) && deviceId !== 'kosmos-cp1' && deviceId !== 'cardiac' &&
+                Boolean(this._lastCatalogExample?.files?.controller);
+            const historyOptions = {withCircuit: Boolean(circuit) || withCp1, withCp1, withController, withCardiac};
+            before = this.machineHistorySnapshot(historyOptions);
+            const saveProject = Boolean(!freshLanguage && vm.bwProjectHistory && document.lang === 'pseudocode' &&
+                deviceId && deviceId !== 'kosmos-cp1' && deviceId !== 'cardiac' && deviceId !== 'riscv32' && vm.saveProjectSb3);
             if (saveProject) before.project = await vm.saveProjectSb3();
             if (!current()) return;
             changing = true;
@@ -7573,11 +7584,26 @@ ${pseudo}`;
             const label = freshLanguage ? `Code: ${LANG_LABEL[freshLanguage]} · ${name}` :
                 (german ? `Code: Zielsystem → ${name}` : `Code: Switch machine to ${name}`);
             this.recordMachineHistory(label, before, after);
+            outcome = 'applied';
         } catch (error) {
+            outcome = owns() ? 'failed' : 'superseded';
             if (changing && owns()) {
-                try { await this.restoreMachineSnapshot(before, vm); } catch { /* report the original switch error */ }
+                try {
+                    await this.restoreMachineSnapshot(before, vm);
+                    recordDiagnostic('code', 'machine switch rolled back', {operation});
+                } catch (rollbackError) {
+                    recordDiagnostic('code', 'machine switch rollback failed',
+                        {operation, ...diagnosticErrorFields(rollbackError)}, 'error');
+                }
             }
-            if (owns()) this.setState({status: this.L.stError(error.message)});
+            if (owns()) {
+                recordDiagnostic('code', 'machine switch failed', {operation, ...diagnosticErrorFields(error)}, 'error');
+                this.setState({status: this.L.stError(error.message)});
+            }
+        } finally {
+            recordDiagnostic('code', 'machine switch settled', {
+                operation, outcome: outcome === 'cancelled' && !owns() ? 'superseded' : outcome
+            });
         }
     }
 

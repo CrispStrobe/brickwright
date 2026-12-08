@@ -78,7 +78,8 @@ const launchers = {arduboy: 'runSketchOnAvr', z80: 'runCOnZ80', i8086: 'runCOn80
 function fixture ({device = 'arduboy', code = sketch, dock = 'arduboy', lang = 'c', compile, translate = async () => c, asmFamily = null,
     launchSpectrum, loadRiscvLineSites = async () => ({lineSitesFromDecodedLines: () => []}),
     loadDosInjector = async () => { throw new Error('No DOS injector configured for this test'); },
-    fetch, realMachineHistory = false, confirmAsync = async () => true, confirmMachineSwitch = confirmAsync} = {}) {
+    fetch, realMachineHistory = false, confirmAsync = async () => true, confirmMachineSwitch = confirmAsync,
+    record = () => {}} = {}) {
     const events = [], builds = [], launches = [], history = [];
     const storage = new Map([['bw-debug-dock', dock]]);
     const localStorage = {getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value),
@@ -127,7 +128,7 @@ function fixture ({device = 'arduboy', code = sketch, dock = 'arduboy', lang = '
             await compile(source, device, 'hex', 'arduino', {});
             return {kind: device === 'arduboy' ? 'arduboy' : 'avr', target: device,
                 hex: 'built', bytes: 42, libraries: [], prototypes: []};
-        }, sketchFirmware: () => ({text: 'built'}), recordDiagnostic: () => {}
+        }, sketchFirmware: () => ({text: 'built'}), recordDiagnostic: record
     });
     const editor = new Editor();
     editor.props = {vm, locale: 'en'};
@@ -1316,4 +1317,41 @@ test('a late Blink callback cannot discard an already accepted image', () => {
     assert.equal(detail.bootCompletion.isCurrent(), true);
     assert.equal(f.window.__bwPendingMedia.detail, detail);
     assert.equal(f.editor.state.status, 'Blink running');
+});
+
+test('a failed retarget preflight preserves the current editor and records a correlated diagnostic', async () => {
+    const trace = [];
+    const {editor, vm, history} = fixture({
+        device: 'pico', lang: 'pseudocode', code: 'DEVICE PICO\nPIN lamp = GP0 OUTPUT',
+        record: (area, event, fields) => trace.push({area, event, fields})
+    });
+    const drawing = {parts: [{id: 'pico', kind: 'pi_pico'}], wires: []};
+    const board = vm.runtime.circuitModel = {toJSON: () => drawing};
+    editor.lib = async () => { throw new Error('Retarget module unavailable'); };
+    const source = editor.activeCode();
+    await editor.setDevice('z80');
+    assert.equal(editor.activeCodeMachine(), 'pico');
+    assert.equal(editor.activeCode(), source);
+    assert.equal(vm.runtime.circuitModel, board);
+    assert.equal(history.length, 0);
+    assert.match(editor.state.status, /Retarget module unavailable/);
+    const started = trace.findIndex(entry => entry.event === 'machine switch started') + 1;
+    assert.ok(started > 0);
+    assert.deepEqual(trace.at(-1), {area: 'code', event: 'machine switch settled', fields: {operation: started, outcome: 'failed'}});
+    assert.doesNotMatch(JSON.stringify(trace), /Retarget module unavailable|PIN lamp/);
+});
+
+test('declining circuit changes records cancellation and keeps the selected machine', async () => {
+    const events = [];
+    const {editor, vm} = fixture({device: 'pico', lang: 'c', code: c,
+        confirmMachineSwitch: async () => false,
+        record: (_area, event, fields) => events.push({event, fields})});
+    vm.runtime.circuitModel = {toJSON: () => ({parts: [{kind: 'pi_pico'}], wires: []})};
+    await editor.setDevice('microbit');
+    const operation = events.findIndex(entry => entry.event === 'machine switch started') + 1;
+    assert.ok(operation > 0);
+    assert.equal(editor.activeCodeMachine(), 'pico');
+    assert.ok(events.some(entry => entry.event === 'machine switch circuit consent requested' &&
+        entry.fields.operation === operation));
+    assert.deepEqual(events.at(-1), {event: 'machine switch settled', fields: {operation, outcome: 'cancelled'}});
 });

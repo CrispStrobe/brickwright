@@ -1,7 +1,7 @@
 import {addAceKimFace, addChip8Face, addCp1Face} from '../../lib/controller-machine-faces.js';
 import {createKim1PascalWorksheet} from '../../lib/bw-machines/kim1-pascal-worksheet.js';
 import {kim1T} from '../../lib/bw-machines/kim1-l10n.js';
-import {attachVmDiagnostics} from '../../lib/bw-diagnostic-log.js';
+import {attachVmDiagnostics, attachWindowDiagnostics} from '../../lib/bw-diagnostic-log.js';
 import '../../lib/bw-color-mode.css';
 import classNames from 'classnames';
 import omit from 'lodash.omit';
@@ -201,7 +201,8 @@ const SLOT_STYLE = {display: 'flex', flexDirection: 'column', flex: '1 1 auto', 
 const GUIComponent = props => {
     const codeFirst = props.paneLayout?.middle?.upper === 'code';
     const codeTabIndex = codeFirst ? 0 : CODE_TAB_INDEX;
-    React.useEffect(() => props.vm?.runtime && attachVmDiagnostics(props.vm.runtime), [props.vm]);
+    React.useEffect(() => attachVmDiagnostics(props.vm?.runtime), [props.vm]);
+    React.useEffect(() => attachWindowDiagnostics(), []);
     React.useEffect(() => { document.documentElement.dataset.bwColorMode = props.theme === 'dark' ? 'dark' : 'light'; }, [props.theme]);
     const [starterOpen, setStarterOpen] = React.useState(false);
     // RUNTIME: has the user switched the FPGA tab on (Settings ▸ FPGA lab)? It
