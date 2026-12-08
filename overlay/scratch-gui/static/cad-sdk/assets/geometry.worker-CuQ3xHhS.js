@@ -3775,7 +3775,18 @@ Optionen: --locale en|de. Die Ausgabe ist JSON auf stdout. measure, blends, evid
   "Insert a planetary gear set: sun, planets and ring gear on hinges with gear meshes; the carrier is held, or turns with the ring or the sun fixed": "Ein Planetengetriebe einfügen: Sonne, Planeten und Hohlrad auf Scharnieren mit Zahneingriffen; der Steg steht fest oder dreht sich bei festem Hohlrad oder festem Sonnenrad",
   "Place linked instances of a body: copies that share its definition, so editing the part changes every instance": "Verknüpfte Instanzen eines Körpers platzieren: Kopien mit gemeinsamer Definition, sodass Änderungen am Teil jede Instanz ändern",
   "Make linked instances independent copies of their part": "Verknüpfte Instanzen zu unabhängigen Kopien ihres Teils machen",
-  "Mates between faces of two bodies (coincident, concentric, distance), solved into the bodies' placements; list faces, solve, delete": "Verknüpfungen zwischen Flächen zweier Körper (deckungsgleich, konzentrisch, Abstand), in die Platzierungen der Körper aufgelöst; Flächen auflisten, lösen, löschen"
+  "Mates between faces of two bodies (coincident, concentric, distance), solved into the bodies' placements; list faces, solve, delete": "Verknüpfungen zwischen Flächen zweier Körper (deckungsgleich, konzentrisch, Abstand), in die Platzierungen der Körper aufgelöst; Flächen auflisten, lösen, löschen",
+  // Picking mate faces in the 3D view
+  "Pick faces in the view": "Flächen in der Ansicht wählen",
+  "Face picking": "Flächen wählen",
+  "Start over": "Neu beginnen",
+  "Tap a face of the first body.": "Tippe auf eine Fläche des ersten Körpers.",
+  "First: {0}. Now tap a face of another body.": "Erste: {0}. Tippe jetzt auf eine Fläche eines anderen Körpers.",
+  "Picked {0} and {1}. Choose the kind of mate and add it.": "{0} und {1} gewählt. Wähle die Art der Verknüpfung und füge sie hinzu.",
+  "{0}, face {1} ({2})": "{0}, Fläche {1} ({2})",
+  "That face has no stable name (a rounded edge, say), so a mate cannot use it. Tap another face.": "Diese Fläche hat keinen stabilen Namen (etwa eine verrundete Kante), daher kann eine Verknüpfung sie nicht nutzen. Tippe auf eine andere Fläche.",
+  "These bodies could not be meshed for picking; choose their faces from the lists.": "Diese Körper konnten für die Auswahl nicht vernetzt werden; wähle ihre Flächen aus den Listen.",
+  "Reset simulation before picking faces.": "Setze die Simulation zurück, bevor du Flächen wählst."
 }, f9 = {
   // Menu sections
   "Exact modeling (B-rep)": "Exakt modellieren (B-Rep)",
@@ -14011,7 +14022,7 @@ self.onmessage = async (e) => {
   try {
     if (b9(e.data.locale ?? "en"), "exact" in e.data) {
       const i = performance.now(), r = e.data.exactLimits;
-      q5 ?? (q5 = import("./exact/dist-Dn8zV9uO.js").then(async (m) => ({ module: m, backend: await m.createExactBackend(r ? m.exactKernelOptions(r) : {}) })).catch((m) => {
+      q5 ?? (q5 = import("./exact/dist-D9ZMBiq6.js").then(async (m) => ({ module: m, backend: await m.createExactBackend(r ? m.exactKernelOptions(r) : {}) })).catch((m) => {
         throw q5 = null, m;
       }));
       const { module: o, backend: a } = await q5;
@@ -14039,7 +14050,7 @@ self.onmessage = async (e) => {
       return;
     }
     if ("blends" in e.data) {
-      const { inspectSurfaceBlends: i } = await import("./blends-CPpL-pV9.js"), { document: r, exact: o, bodies: a, kernel: m, marks: s } = e.data.blends;
+      const { inspectSurfaceBlends: i } = await import("./blends-rVEl6Gnh.js"), { document: r, exact: o, bodies: a, kernel: m, marks: s } = e.data.blends;
       self.postMessage({ request: n, result: i({ document: r, exact: o, bodies: a, ...m ? { kernel: m } : {}, marks: !!s }) });
       return;
     }
@@ -14050,17 +14061,17 @@ self.onmessage = async (e) => {
       return;
     }
     if (e.data.mechanism) {
-      const { checkMechanism: i } = await import("./mechanism-DraGBA8a.js");
+      const { checkMechanism: i } = await import("./mechanism-BMdlHHDe.js");
       self.postMessage({ request: n, result: i((r, o) => q.interference(r, o), e.data.document, l, e.data.mechanism) });
       return;
     }
     if (e.data.manufacturing) {
-      const { checkManufacturing: i } = await import("./manufacturing-ntDF9-UU.js"), { settings: r, bodies: o, exact: a, exactUnavailable: m, kernel: s } = e.data.manufacturing;
+      const { checkManufacturing: i } = await import("./manufacturing-BVeOPgHJ.js"), { settings: r, bodies: o, exact: a, exactUnavailable: m, kernel: s } = e.data.manufacturing;
       self.postMessage({ request: n, result: i({ meshes: l.bodies, bodies: o, ...a ? { exact: a } : {}, ...m ? { exactUnavailable: m } : {}, ...s ? { kernel: s } : {} }, r) });
       return;
     }
     if (e.data.printability) {
-      const { checkPrintability: i } = await import("./printability-D1CTNaSA.js").then(function(r) {
+      const { checkPrintability: i } = await import("./printability-TAljR3Re.js").then(function(r) {
         return r.p;
       });
       self.postMessage({ request: n, result: i(l.bodies, e.data.printability) });

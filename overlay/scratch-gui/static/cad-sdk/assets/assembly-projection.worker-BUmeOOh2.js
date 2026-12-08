@@ -3492,7 +3492,18 @@ Optionen: --locale en|de. Die Ausgabe ist JSON auf stdout. measure, blends, evid
   "Insert a planetary gear set: sun, planets and ring gear on hinges with gear meshes; the carrier is held, or turns with the ring or the sun fixed": "Ein Planetengetriebe einfügen: Sonne, Planeten und Hohlrad auf Scharnieren mit Zahneingriffen; der Steg steht fest oder dreht sich bei festem Hohlrad oder festem Sonnenrad",
   "Place linked instances of a body: copies that share its definition, so editing the part changes every instance": "Verknüpfte Instanzen eines Körpers platzieren: Kopien mit gemeinsamer Definition, sodass Änderungen am Teil jede Instanz ändern",
   "Make linked instances independent copies of their part": "Verknüpfte Instanzen zu unabhängigen Kopien ihres Teils machen",
-  "Mates between faces of two bodies (coincident, concentric, distance), solved into the bodies' placements; list faces, solve, delete": "Verknüpfungen zwischen Flächen zweier Körper (deckungsgleich, konzentrisch, Abstand), in die Platzierungen der Körper aufgelöst; Flächen auflisten, lösen, löschen"
+  "Mates between faces of two bodies (coincident, concentric, distance), solved into the bodies' placements; list faces, solve, delete": "Verknüpfungen zwischen Flächen zweier Körper (deckungsgleich, konzentrisch, Abstand), in die Platzierungen der Körper aufgelöst; Flächen auflisten, lösen, löschen",
+  // Picking mate faces in the 3D view
+  "Pick faces in the view": "Flächen in der Ansicht wählen",
+  "Face picking": "Flächen wählen",
+  "Start over": "Neu beginnen",
+  "Tap a face of the first body.": "Tippe auf eine Fläche des ersten Körpers.",
+  "First: {0}. Now tap a face of another body.": "Erste: {0}. Tippe jetzt auf eine Fläche eines anderen Körpers.",
+  "Picked {0} and {1}. Choose the kind of mate and add it.": "{0} und {1} gewählt. Wähle die Art der Verknüpfung und füge sie hinzu.",
+  "{0}, face {1} ({2})": "{0}, Fläche {1} ({2})",
+  "That face has no stable name (a rounded edge, say), so a mate cannot use it. Tap another face.": "Diese Fläche hat keinen stabilen Namen (etwa eine verrundete Kante), daher kann eine Verknüpfung sie nicht nutzen. Tippe auf eine andere Fläche.",
+  "These bodies could not be meshed for picking; choose their faces from the lists.": "Diese Körper konnten für die Auswahl nicht vernetzt werden; wähle ihre Flächen aus den Listen.",
+  "Reset simulation before picking faces.": "Setze die Simulation zurück, bevor du Flächen wählst."
 }, Jt = {
   // Menu sections
   "Exact modeling (B-rep)": "Exakt modellieren (B-Rep)",

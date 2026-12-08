@@ -158,6 +158,33 @@ runtime pin after this signing step and rebuild with that pin. The receipt's
 runtime-pin check covers the package before Apple's TestFlight re-signing;
 launching the installed TestFlight simulator was not tested in this delivery.
 
+## Mate faces picked by tapping them in the 3D view (8 December 2026)
+
+Lite pins CrispCAD SDK `55e957fa4354935cbe2f5bdb8af4c859cd75f436` (previously
+`12dc760`). Over `12dc760` it brings CrispCAD's task 3: the Assembly dialog's Mates
+tab (**File > Assemblies > Mates…**) gains **Pick faces in the view**. The dialog
+steps aside; a tap on a face of one body and a tap on a face of another fill the
+mate's two faces (a second tap on the first body changes its face), and the dialog
+comes back for **Add mate**. The exact kernel's `faces` operation returns each
+body's faces as triangles for this (`faceMesh`), and the nearest face under the tap
+wins, so a face hidden by another body never takes it. Escape or **Cancel** ends
+picking; the face lists stay as the fallback. No new document version; the exact
+kernel stays at 0.1.11; no host code changed. The four shared interaction files
+are unchanged since `12dc760`.
+
+Checks on a fresh `BW_ENABLE_CAD=1` production GUI build of this pin, in the
+shared Chromium: CrispCAD `verify:brickwright` (versions 41 to 52) and
+`verify:brickwright-sync`; `sync-cad-sdk.mjs --check`; `gen:cad-robots:check`
+(22 byte-identical); the CAD SDK fetch-pin tests (9 pass) and `prove:pins` (19/19);
+`verify-built-cad-sdk` (846 files) and `verify-built-cad-robot-projects` (22); the
+seven `verify-cad-editor.mjs` variants; the previous section's menu walkthrough
+again; and, in the CAD tab on a desktop window (mouse) and an iPad-sized touch
+viewport with the compact chrome, a base and an upside-down lid mated from
+**File > Assemblies > Mates… > Pick faces in the view**: a tap on the base's top
+and one on the lid's underside (facing up), then **Add mate**, turns the lid over
+onto the base (its centre at z 12). The `BW_ENABLE_CAD=0` build passes
+`--expect-absent`.
+
 ## Direct menu entries for mates, linked copies, datums and tolerance frames; shared touch gestures (8 December 2026)
 
 Lite pins CrispCAD SDK `12dc7606fdd91a1e7cbb0dd8d313cab513034e9b` (previously
