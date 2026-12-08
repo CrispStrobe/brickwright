@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-06T07:54:14.005Z",
+  "generatedAt": "2026-12-08T04:55:26.848Z",
   "repo": "CrispStrobe/brickwright",
   "headSha": "a87a7b447",
   "newestMainRun": 36409366028,
@@ -2673,6 +2673,84 @@
       "workflow": "pascual-export.yml",
       "branch": "work/pascual-browser-c-compiler",
       "sha": "939578af4"
+    },
+    {
+      "run": 47815538828,
+      "workflow": "macos-test-app.yml",
+      "branch": "integration/ack-official-linux68000-dec7",
+      "sha": "49023937b"
+    },
+    {
+      "run": 47807485469,
+      "workflow": "macos-test-app.yml",
+      "branch": "main",
+      "sha": "1ba5379f1"
+    },
+    {
+      "run": 47803460788,
+      "workflow": "macos-test-app.yml",
+      "branch": "integration/ack-official-linux68000-dec7",
+      "sha": "e30ee3494"
+    },
+    {
+      "run": 47790223428,
+      "workflow": "macos-test-app.yml",
+      "branch": "integration/batch-dec4",
+      "sha": "f6312ef70"
+    },
+    {
+      "run": 47789344929,
+      "workflow": "macos-test-app.yml",
+      "branch": "main",
+      "sha": "01d9f44c7"
+    },
+    {
+      "run": 47789241176,
+      "workflow": "macos-test-app.yml",
+      "branch": "integration/ack-official-linux68000-dec7",
+      "sha": "d13c4e534"
+    },
+    {
+      "run": 47778536283,
+      "workflow": "macos-test-app.yml",
+      "branch": "main",
+      "sha": "001a229bc"
+    },
+    {
+      "run": 47772824542,
+      "workflow": "macos-test-app.yml",
+      "branch": "integration/batch-dec4",
+      "sha": "fc15bbb81"
+    },
+    {
+      "run": 47763122971,
+      "workflow": "macos-test-app.yml",
+      "branch": "integration/batch-dec4",
+      "sha": "12e9bc8c1"
+    },
+    {
+      "run": 47758270223,
+      "workflow": "macos-test-app.yml",
+      "branch": "main",
+      "sha": "7b46cda2e"
+    },
+    {
+      "run": 47757878748,
+      "workflow": "macos-test-app.yml",
+      "branch": "integration/ack-official-linux68000-dec7",
+      "sha": "6d90be206"
+    },
+    {
+      "run": 47756948890,
+      "workflow": "macos-test-app.yml",
+      "branch": "main",
+      "sha": "76aa71b9c"
+    },
+    {
+      "run": 47705905870,
+      "workflow": "macos-test-app.yml",
+      "branch": "main",
+      "sha": "120464a4d"
     }
   ],
   "workflowsInTree": [
@@ -2700,6 +2778,7 @@
     "kim1-app.yml",
     "kim1-prepare.yml",
     "machine-route-qualification.yml",
+    "macos-test-app.yml",
     "makecode-arcade-bases.yml",
     "mobile.yml",
     "model-measurements.yml",
@@ -10883,12 +10962,119 @@
         }
       },
       "sourceSha": "bc279e20a"
+    },
+    "macos-test-app.yml": {
+      "runs": 13,
+      "stepsInFile": [
+        "Build the production frontend",
+        "Check the frontend commit",
+        "Build a separate test bundle",
+        "Verify and archive the test app"
+      ],
+      "inFileInNoRun": [],
+      "steps": {
+        "Build the production frontend": {
+          "existed": 13,
+          "ran": 13,
+          "existedMain": 6,
+          "ranMain": 6,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "frontend"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Run dtolnay/rust-toolchain@4360b52568e2003a75bf9bc1d59f33a8e3fc893cc": {
+          "existed": 7,
+          "ran": 7,
+          "existedMain": 4,
+          "ranMain": 4,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "package"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Check the frontend commit": {
+          "existed": 9,
+          "ran": 9,
+          "existedMain": 4,
+          "ranMain": 4,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "package"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Build a separate test bundle": {
+          "existed": 9,
+          "ran": 9,
+          "existedMain": 4,
+          "ranMain": 4,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "package"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Verify and archive the test app": {
+          "existed": 9,
+          "ran": 9,
+          "existedMain": 4,
+          "ranMain": 4,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "package"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Run dtolnay/rust-toolchain@4360b52568e2003a75bf9bc1d59f33a8e3fc893c": {
+          "existed": 2,
+          "ran": 2,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "package"
+          ],
+          "clause": null,
+          "class": "always"
+        }
+      },
+      "jobs": {
+        "frontend": {
+          "existed": 13,
+          "ran": 13,
+          "existedMain": 6,
+          "ranMain": 6,
+          "class": "always"
+        },
+        "package": {
+          "existed": 13,
+          "ran": 9,
+          "existedMain": 6,
+          "ranMain": 4,
+          "class": "sometimes"
+        }
+      },
+      "sourceSha": "1ba5379f1"
     }
   },
   "lastRefresh": {
-    "workflow": "pascual-export.yml",
-    "at": "2026-12-06T07:54:14.005Z",
-    "sourceSha": "bc279e20a"
+    "workflow": "macos-test-app.yml",
+    "at": "2026-12-08T04:55:26.848Z",
+    "sourceSha": "1ba5379f1"
   },
   "retiredWorkflows": {
     "crispbasic-cpu-emulation.yml": {
