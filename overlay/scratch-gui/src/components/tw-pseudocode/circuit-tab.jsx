@@ -277,9 +277,17 @@ class CircuitTab extends React.Component {
             }
             if (!board && this._coupledOwner &&
                 (owner ? this._coupledOwner !== owner : this._coupledOwner !== this._coupledBoard)) return;
+            const coupling = !!board && !this._coupledBoard;
+            const releasing = !board && !!this._coupledBoard;
             this._coupledOwner = board ? identity : null;
             this._coupledBoard = board || null;
-            this.setState({board: board || null, cadCircuitRequested: false}, () => setTimeout(() => {
+            // A Code run that takes the circuit clock (CrispBASIC with Connect
+            // Circuit, a CAD run) runs the circuit: the designer shows SIM for
+            // its duration and Build again once the run releases the clock.
+            // The tokens only switch the mode; they do not open the instruments.
+            this.setState(state => ({board: board || null, cadCircuitRequested: false,
+                ...(coupling && {designerRunToken: (state.designerRunToken || 0) + 1}),
+                ...(releasing && {stopToken: (state.stopToken || 0) + 1})}), () => setTimeout(() => {
                 // A cancelled acquisition cannot acknowledge a newer owner.
                 if (board && (this._coupledOwner !== identity || signal?.aborted)) return;
                 ready?.();
@@ -1083,7 +1091,8 @@ class CircuitTab extends React.Component {
     }
 
     handleSimulationStop () {
-        if (this._coupledBoard) return;
+        // Leaving SIM stops whatever runs the circuit, a coupled Code run too:
+        // its session ends on bw-stop-all and releases the clock.
         this.props.vm?.stopAll();
         window.dispatchEvent(new CustomEvent('bw-stop-all'));
     }

@@ -5,10 +5,6 @@
     "defaultMessage": "Add Extension"
   },
   {
-    "id": "gui.gui.blocksTab",
-    "defaultMessage": "Blocks"
-  },
-  {
     "id": "gui.gui.backdropsTab",
     "description": "Button to get to the backdrops panel",
     "defaultMessage": "Backdrops"
@@ -24,11 +20,6 @@
     "defaultMessage": "Sounds"
   },
   {
-    "id": "gui.gui.codeTab",
-    "description": "Brickwright code editor tab",
-    "defaultMessage": "Code"
-  },
-  {
     "id": "gui.gui.circuitTab",
     "description": "Brickwright circuit designer tab",
     "defaultMessage": "Circuit"
@@ -42,9 +33,5 @@
     "id": "gui.gui.robotLabTab",
     "description": "Brickwright Robot Lab (3D LEGO model and physics) tab",
     "defaultMessage": "Robots"
-  },
-  {
-    "id": "gui.gui.cadTab",
-    "defaultMessage": "CAD"
   }
 ]

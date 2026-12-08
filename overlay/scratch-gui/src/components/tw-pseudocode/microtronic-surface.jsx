@@ -43,5 +43,5 @@ export default function MicrotronicSurface({vm, partId, variant, locale, Editor,
         <MicrotronicPanel board={board} part={part} lang={locale}
         variant={variant} Editor={Editor} onProgramChange={(id, program) => control({program})}
         onExecutionModeChange={(id, executionMode) => control({executionMode})}
-        onRunClock={() => control({run: true})} /></div>;
+        onRunClock={() => control({run: true})} onHaltClock={() => control({halt: true})} /></div>;
 }
