@@ -158,6 +158,26 @@ runtime pin after this signing step and rebuild with that pin. The receipt's
 runtime-pin check covers the package before Apple's TestFlight re-signing;
 launching the installed TestFlight simulator was not tested in this delivery.
 
+## A planetary set with a turning carrier in the simulation (8 December 2026)
+
+Lite pins CrispCAD SDK `fd498bdead5dc6262cf20812c86a87f4eeb5eb03` (previously
+`a55ccb8`). Over `a55ccb8` it brings CrispCAD's task 5: the planetary preset with
+the ring or the sun fixed (`planetary … fixed ring|sun`), whose carrier turns, now
+runs in the CAD simulation at the mechanism check's ratios (the sun at 4 × the
+carrier with the ring fixed, the ring at 4/3 × with the sun fixed) instead of
+being refused. The gear mesh that holds the fixed member now includes the
+carrier's own speed. A carrier turning on a moving body is still refused, with
+its own reason. No document change, no host code change; the exact kernel stays
+at 0.1.11.
+
+Checks on a fresh `BW_ENABLE_CAD=1` production GUI build of this pin, in the
+shared Chromium: CrispCAD `verify:brickwright` (versions 41 to 53) and
+`verify:brickwright-sync`; `sync-cad-sdk.mjs --check`; `gen:cad-robots:check`
+(22 byte-identical); the CAD SDK fetch-pin tests (9 pass) and `prove:pins`
+(19/19); `verify-built-cad-robot-projects` (22); the seven `verify-cad-editor.mjs`
+variants; the menu walkthrough and the two-tap face-picking mate on desktop and
+iPad. The `BW_ENABLE_CAD=0` build passes `--expect-absent`.
+
 ## More mate kinds, limits and grounded bodies: document version 53 (8 December 2026)
 
 Lite pins CrispCAD SDK `a55ccb87e717c67be63288971c7fcaddb0d96958` (previously

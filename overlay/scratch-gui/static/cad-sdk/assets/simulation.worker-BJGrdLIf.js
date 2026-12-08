@@ -6,20 +6,20 @@ function Z7(e, n, t, i) {
   const r = U7(t), l = W7(t);
   e.setUint32(n, i ? l : r, i), e.setUint32(n + 4, i ? r : l, i);
 }
-function a6(e) {
+function s6(e) {
   return e instanceof Uint8Array || ArrayBuffer.isView(e) && e.constructor.name === "Uint8Array" && "BYTES_PER_ELEMENT" in e && e.BYTES_PER_ELEMENT === 1;
 }
 const $7 = (e) => e ? `"${e}" ` : "";
-function T4(e, n, t = "") {
-  if (a6(e) && n === void 0)
+function B4(e, n, t = "") {
+  if (s6(e) && n === void 0)
     return e;
-  const i = a6(e), r = "", l = i ? `length=${e.length}` : `type=${typeof e}`, q = $7(t) + "expected Uint8Array" + r + ", got " + l;
+  const i = s6(e), r = "", l = i ? `length=${e.length}` : `type=${typeof e}`, q = $7(t) + "expected Uint8Array" + r + ", got " + l;
   throw i ? new RangeError(q) : new TypeError(q);
 }
 const H7 = (e, n) => {
   if (e === null || typeof e != "object" || Array.isArray(e))
     throw new TypeError((n === "object" ? "" : `"${n}" `) + "expected object, got type=" + typeof e);
-}, s6 = (e, n) => {
+}, o6 = (e, n) => {
   H7(e, n);
   const t = Object.getPrototypeOf(e);
   if (t !== Object.prototype && t !== null)
@@ -27,31 +27,31 @@ const H7 = (e, n) => {
   if (Object.hasOwn(e, "__proto__"))
     throw new TypeError(`"${n}.__proto__" is not allowed`);
 };
-function o6(e, n = !0) {
+function m6(e, n = !0) {
   if (e.destroyed)
     throw new Error("hash was destroyed");
   if (n && e.finished)
     throw new Error("digest() was already called");
 }
 function X7(e, n) {
-  T4(e, void 0, "output");
+  B4(e, void 0, "output");
   const t = n.outputLen;
   if (!(e.length >= t))
     throw new RangeError('"output" expected length >= ' + t);
 }
-function m6(...e) {
+function c6(...e) {
   for (let n = 0; n < e.length; n++)
     e[n].fill(0);
 }
-function L3(e) {
+function G3(e) {
   return new DataView(e.buffer, e.byteOffset, e.byteLength);
 }
-function n2(e, n) {
+function l2(e, n) {
   return e << 32 - n | e >>> n;
 }
 const Y7 = /* @ts-ignore */ typeof Uint8Array.from([]).toHex == "function" && typeof Uint8Array.fromHex == "function", J7 = /* @__PURE__ */ Array.from({ length: 256 }, (e, n) => n.toString(16).padStart(2, "0"));
 function Q7(e) {
-  if (T4(e), Y7)
+  if (B4(e), Y7)
     return e.toHex();
   let n = "";
   for (let t = 0; t < e.length; t++)
@@ -59,7 +59,7 @@ function Q7(e) {
   return n;
 }
 function e9(e, n, t = "opts") {
-  return s6(e, "defaults"), n !== void 0 && s6(n, t), Object.assign(/* @__PURE__ */ Object.create(null), e, n);
+  return o6(e, "defaults"), n !== void 0 && o6(n, t), Object.assign(/* @__PURE__ */ Object.create(null), e, n);
 }
 function n9(e, n = {}) {
   if (typeof e != "function")
@@ -93,35 +93,35 @@ class l9 {
     re(this, "length", 0);
     re(this, "pos", 0);
     re(this, "destroyed", !1);
-    this.blockLen = n, this.outputLen = t, this.padOffset = i, this.isLE = r, this.buffer = new Uint8Array(n), this.view = L3(this.buffer);
+    this.blockLen = n, this.outputLen = t, this.padOffset = i, this.isLE = r, this.buffer = new Uint8Array(n), this.view = G3(this.buffer);
   }
   update(n) {
-    o6(this), T4(n);
+    m6(this), B4(n);
     const { view: t, buffer: i, blockLen: r } = this, l = n.length;
     let q = !1;
-    for (let o = 0; o < l; ) {
-      const a = Math.min(r - this.pos, l - o);
+    for (let m = 0; m < l; ) {
+      const a = Math.min(r - this.pos, l - m);
       if (a === r) {
-        const c = L3(n);
-        for (; r <= l - o; o += r)
-          this.process(c, o);
+        const c = G3(n);
+        for (; r <= l - m; m += r)
+          this.process(c, m);
         q = !0;
         continue;
       }
-      i.set(o === 0 && a === l ? n : n.subarray(o, o + a), this.pos), this.pos += a, o += a, this.pos === r && (this.process(t, 0), this.pos = 0, q = !0);
+      i.set(m === 0 && a === l ? n : n.subarray(m, m + a), this.pos), this.pos += a, m += a, this.pos === r && (this.process(t, 0), this.pos = 0, q = !0);
     }
     return this.length += n.length, q && this.roundClean(), this;
   }
   digestInto(n) {
-    o6(this), X7(n, this), this.finished = !0;
+    m6(this), X7(n, this), this.finished = !0;
     const { buffer: t, view: i, blockLen: r, isLE: l } = this;
     let { pos: q } = this;
     t[q++] = 128, t.fill(0, q), this.padOffset > r - q && (this.process(i, 0), t.fill(0)), Z7(i, r - 8, this.length * 8, l), this.process(i, 0), this.roundClean();
-    const o = n === t ? i : L3(n), a = this.outputLen, c = a / 4, s = this.get();
+    const m = n === t ? i : G3(n), a = this.outputLen, c = a / 4, s = this.get();
     if (a % 4 || c > s.length)
       throw new Error("invalid outputLen");
     for (let h = 0; h < c; h++)
-      o.setUint32(4 * h, s[h], l);
+      m.setUint32(4 * h, s[h], l);
   }
   digest() {
     const { buffer: n, outputLen: t } = this;
@@ -211,7 +211,7 @@ const q9 = /* @__PURE__ */ Uint32Array.from([
   2756734187,
   3204031479,
   3329325298
-]), k2 = /* @__PURE__ */ new Uint32Array(64);
+]), S2 = /* @__PURE__ */ new Uint32Array(64);
 class s9 extends l9 {
   constructor(t, i) {
     super(64, t, 8, !1);
@@ -230,35 +230,35 @@ class s9 extends l9 {
     this.A = i[0] | 0, this.B = i[1] | 0, this.C = i[2] | 0, this.D = i[3] | 0, this.E = i[4] | 0, this.F = i[5] | 0, this.G = i[6] | 0, this.H = i[7] | 0;
   }
   get() {
-    const { A: t, B: i, C: r, D: l, E: q, F: o, G: a, H: c } = this;
-    return [t, i, r, l, q, o, a, c];
+    const { A: t, B: i, C: r, D: l, E: q, F: m, G: a, H: c } = this;
+    return [t, i, r, l, q, m, a, c];
   }
   // prettier-ignore
-  set(t, i, r, l, q, o, a, c) {
-    this.A = t | 0, this.B = i | 0, this.C = r | 0, this.D = l | 0, this.E = q | 0, this.F = o | 0, this.G = a | 0, this.H = c | 0;
+  set(t, i, r, l, q, m, a, c) {
+    this.A = t | 0, this.B = i | 0, this.C = r | 0, this.D = l | 0, this.E = q | 0, this.F = m | 0, this.G = a | 0, this.H = c | 0;
   }
   _cloneInto(t) {
     return (t || (t = new this.constructor())).set(...this.get()), this._cloneIntoMeta(t);
   }
   process(t, i) {
-    for (let m = 0; m < 16; m++, i += 4)
-      k2[m] = t.getUint32(i, !1);
-    for (let m = 16; m < 64; m++) {
-      const u = k2[m - 15], g = k2[m - 2], v = n2(u, 7) ^ n2(u, 18) ^ u >>> 3, y = n2(g, 17) ^ n2(g, 19) ^ g >>> 10;
-      k2[m] = y + k2[m - 7] + v + k2[m - 16] | 0;
+    for (let u = 0; u < 16; u++, i += 4)
+      S2[u] = t.getUint32(i, !1);
+    for (let u = 16; u < 64; u++) {
+      const o = S2[u - 15], g = S2[u - 2], v = l2(o, 7) ^ l2(o, 18) ^ o >>> 3, y = l2(g, 17) ^ l2(g, 19) ^ g >>> 10;
+      S2[u] = y + S2[u - 7] + v + S2[u - 16] | 0;
     }
-    let { A: r, B: l, C: q, D: o, E: a, F: c, G: s, H: h } = this;
-    for (let m = 0; m < 64; m++) {
-      const u = n2(a, 6) ^ n2(a, 11) ^ n2(a, 25), g = h + u + i9(a, c, s) + a9[m] + k2[m] | 0, y = (n2(r, 2) ^ n2(r, 13) ^ n2(r, 22)) + r9(r, l, q) | 0;
-      h = s, s = c, c = a, a = o + g | 0, o = q, q = l, l = r, r = g + y | 0;
+    let { A: r, B: l, C: q, D: m, E: a, F: c, G: s, H: h } = this;
+    for (let u = 0; u < 64; u++) {
+      const o = l2(a, 6) ^ l2(a, 11) ^ l2(a, 25), g = h + o + i9(a, c, s) + a9[u] + S2[u] | 0, y = (l2(r, 2) ^ l2(r, 13) ^ l2(r, 22)) + r9(r, l, q) | 0;
+      h = s, s = c, c = a, a = m + g | 0, m = q, q = l, l = r, r = g + y | 0;
     }
-    r = r + this.A | 0, l = l + this.B | 0, q = q + this.C | 0, o = o + this.D | 0, a = a + this.E | 0, c = c + this.F | 0, s = s + this.G | 0, h = h + this.H | 0, this.set(r, l, q, o, a, c, s, h);
+    r = r + this.A | 0, l = l + this.B | 0, q = q + this.C | 0, m = m + this.D | 0, a = a + this.E | 0, c = c + this.F | 0, s = s + this.G | 0, h = h + this.H | 0, this.set(r, l, q, m, a, c, s, h);
   }
   roundClean() {
-    m6(k2);
+    c6(S2);
   }
   destroy() {
-    this.destroyed = !0, this.set(0, 0, 0, 0, 0, 0, 0, 0), m6(this.buffer);
+    this.destroyed = !0, this.set(0, 0, 0, 0, 0, 0, 0, 0), c6(this.buffer);
   }
 }
 class o9 extends s9 {
@@ -266,23 +266,23 @@ class o9 extends s9 {
     super(32, q9);
   }
 }
-const c6 = /* @__PURE__ */ n9(
+const d6 = /* @__PURE__ */ n9(
   () => new o9(),
   /* @__PURE__ */ t9(1)
 );
-async function l0(e) {
+async function q0(e) {
   let n;
   if (globalThis.crypto?.subtle)
     try {
       n = new Uint8Array(await crypto.subtle.digest("SHA-256", e));
     } catch {
-      n = c6(e);
+      n = d6(e);
     }
   else
-    n = c6(e);
+    n = d6(e);
   return Q7(n);
 }
-function B4(e) {
+function I4(e) {
   let n = 2166136261, t = 3339675911;
   for (let i = 0; i < e.length; i++) {
     const r = e.charCodeAt(i);
@@ -3775,7 +3775,6 @@ Optionen: --locale en|de. Die Ausgabe ist JSON auf stdout. measure, blends, evid
   "With the ring fixed, the carrier turns (motor A) and the sun runs at {0} × the carrier: the carrier turns at {1} × the sun.": "Bei festem Hohlrad dreht sich der Steg (Motor A), und das Sonnenrad läuft mit {0} × dem Steg: Der Steg dreht sich mit {1} × dem Sonnenrad.",
   "With the sun fixed, the carrier turns (motor A) and the ring runs at {0} × the carrier.": "Bei festem Sonnenrad dreht sich der Steg (Motor A), und das Hohlrad läuft mit {0} × dem Steg.",
   "Inserted a planetary gear set: sun {0}, {1} planets of {2}, ring {3} teeth, module {4} mm.": "Planetengetriebe eingefügt: Sonnenrad {0}, {1} Planeten mit {2}, Hohlrad {3} Zähne, Modul {4} mm.",
-  "Gear meshes on a turning carrier cannot be simulated yet; check the mechanism in Assembly › Mechanism instead.": "Zahneingriffe auf einem drehenden Steg lassen sich noch nicht simulieren; stattdessen den Mechanismus unter Baugruppe › Mechanismus prüfen.",
   // Command registry
   "Insert a planetary gear set: sun, planets and ring gear on hinges with gear meshes; the carrier is held, or turns with the ring or the sun fixed": "Ein Planetengetriebe einfügen: Sonne, Planeten und Hohlrad auf Scharnieren mit Zahneingriffen; der Steg steht fest oder dreht sich bei festem Hohlrad oder festem Sonnenrad",
   "Place linked instances of a body: copies that share its definition, so editing the part changes every instance": "Verknüpfte Instanzen eines Körpers platzieren: Kopien mit gemeinsamer Definition, sodass Änderungen am Teil jede Instanz ändern",
@@ -3835,7 +3834,9 @@ Optionen: --locale en|de. Die Ausgabe ist JSON auf stdout. measure, blends, evid
   "{0} stays in place when mates are solved.": "{0} bleibt beim Lösen der Verknüpfungen an seinem Platz.",
   "The first body of the first mate stays in place when mates are solved.": "Der erste Körper der ersten Verknüpfung bleibt beim Lösen der Verknüpfungen an seinem Platz.",
   "A mate places the second body against the first: coincident, a distance or an angle between two flat faces, concentric between two round ones, tangent between a flat and a round face, edge-coincident between two straight or two round edges, symmetric about a third flat face. Distances and angles can be a limit instead. The body chosen under Stays in place (or else the first body of the first mate) does not move; mates that cannot all hold are refused, and nothing moves.": "Eine Verknüpfung legt den zweiten Körper an den ersten: deckungsgleich, mit Abstand oder Winkel zwischen zwei ebenen Flächen, konzentrisch zwischen zwei runden, tangential zwischen einer ebenen und einer runden Fläche, kantendeckungsgleich zwischen zwei geraden oder zwei runden Kanten, symmetrisch zu einer dritten ebenen Fläche. Abstände und Winkel können stattdessen eine Grenze sein. Der unter „Bleibt an seinem Platz“ gewählte Körper (sonst der erste Körper der ersten Verknüpfung) bewegt sich nicht; Verknüpfungen, die nicht alle gelten können, werden abgelehnt, und nichts bewegt sich.",
-  "Ground bodies": "Körper feststellen"
+  "Ground bodies": "Körper feststellen",
+  "A gear mesh on a turning carrier can be simulated only when the carrier turns on a fixed body": "Ein Zahneingriff auf einem drehenden Steg lässt sich nur simulieren, wenn sich der Steg auf einem festen Körper dreht",
+  "A gear mesh on a turning carrier needs hinge axes parallel to the carrier's": "Ein Zahneingriff auf einem drehenden Steg braucht Scharnierachsen parallel zu der des Stegs"
 }, N9 = {
   // Menu sections
   "Exact modeling (B-rep)": "Exakt modellieren (B-Rep)",
@@ -4298,52 +4299,52 @@ Optionen: --locale en|de. Die Ausgabe ist JSON auf stdout. measure, blends, evid
   "{0}: reference lost ({1})": "{0}: Bezug verloren ({1})",
   "Datums and tolerances attach to exact faces and edges. Turn on Exact edges (B-rep), or remove them.": "Bezüge und Toleranzen hängen an exakten Flächen und Kanten. Schalte „Exakte Kanten (B-Rep)“ ein oder entferne sie."
 };
-let d4 = "en";
+let u4 = "en";
 function G9(e) {
-  return d4 = e.toLowerCase().split(/[-_]/)[0] === "de" ? "de" : "en", d4;
+  return u4 = e.toLowerCase().split(/[-_]/)[0] === "de" ? "de" : "en", u4;
 }
 function d(e, ...n) {
-  const t = typeof e == "string" ? e : e.reduce((r, l, q) => r + (q ? `{${q - 1}}` : "") + l, ""), i = d4 === "de" ? A9[t] ?? E9[t] ?? D9[t] ?? M9[t] ?? m9[t] ?? y9[t] ?? S9[t] ?? c9[t] ?? d9[t] ?? h9[t] ?? u9[t] ?? f9[t] ?? x9[t] ?? b9[t] ?? v9[t] ?? w9[t] ?? k9[t] ?? C9[t] ?? _9[t] ?? g9[t] ?? p9[t] ?? z9[t] ?? P9[t] ?? T9[t] ?? B9[t] ?? I9[t] ?? N9[t] ?? R9[t] ?? O9[t] ?? j9[t] ?? F9[t] ?? V9[t] ?? K9[t] ?? L9[t] ?? t : t;
+  const t = typeof e == "string" ? e : e.reduce((r, l, q) => r + (q ? `{${q - 1}}` : "") + l, ""), i = u4 === "de" ? A9[t] ?? E9[t] ?? D9[t] ?? M9[t] ?? m9[t] ?? y9[t] ?? S9[t] ?? c9[t] ?? d9[t] ?? h9[t] ?? u9[t] ?? f9[t] ?? x9[t] ?? b9[t] ?? v9[t] ?? w9[t] ?? k9[t] ?? C9[t] ?? _9[t] ?? g9[t] ?? p9[t] ?? z9[t] ?? P9[t] ?? T9[t] ?? B9[t] ?? I9[t] ?? N9[t] ?? R9[t] ?? O9[t] ?? j9[t] ?? F9[t] ?? V9[t] ?? K9[t] ?? L9[t] ?? t : t;
   return typeof e == "string" ? i : i.replace(/\{(\d+)\}/g, (r, l) => String(n[Number(l)]));
 }
-const U9 = 44, d6 = 256, u4 = "[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}", W9 = new RegExp(`^(?:${u4}#\\d{1,5}/){0,8}${u4}:f\\d{1,6}$`), u3 = (e) => typeof e == "string" && e.length <= 1e3 && W9.test(e), h4 = (e) => !!e && typeof e == "object" && !Array.isArray(e), I4 = (e) => h4(e) && Object.hasOwn(e, "references");
-function R4(e) {
+const U9 = 44, u6 = 256, h4 = "[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}", W9 = new RegExp(`^(?:${h4}#\\d{1,5}/){0,8}${h4}:f\\d{1,6}$`), h3 = (e) => typeof e == "string" && e.length <= 1e3 && W9.test(e), f4 = (e) => !!e && typeof e == "object" && !Array.isArray(e), R4 = (e) => f4(e) && Object.hasOwn(e, "references");
+function F4(e) {
   const n = () => {
     throw new Error(d("Choose edges by references to the two faces each one bounds."));
   };
-  (!h4(e) || Object.keys(e).some((l) => l !== "references") || !Array.isArray(e.references) || !e.references.length) && n();
+  (!f4(e) || Object.keys(e).some((l) => l !== "references") || !Array.isArray(e.references) || !e.references.length) && n();
   const t = e.references;
-  if (t.length > d6)
-    throw new Error(d`Select at most ${d6} edges for one exact feature.`);
+  if (t.length > u6)
+    throw new Error(d`Select at most ${u6} edges for one exact feature.`);
   const i = t.map((l) => {
-    if (!h4(l) || Object.keys(l).some((c) => !["faces", "index", "of"].includes(c)) || !Array.isArray(l.faces) || l.faces.length !== 2 || !l.faces.every(u3) || l.faces[0] === l.faces[1])
+    if (!f4(l) || Object.keys(l).some((c) => !["faces", "index", "of"].includes(c)) || !Array.isArray(l.faces) || l.faces.length !== 2 || !l.faces.every(h3) || l.faces[0] === l.faces[1])
       return n();
     const q = [...l.faces].sort();
     if (l.index === void 0 && l.of === void 0)
       return { faces: q };
-    const { index: o, of: a } = l;
-    return !Number.isInteger(a) || !Number.isInteger(o) || a < 2 || a > 1e4 || o < 0 || o >= a ? n() : { faces: q, index: o, of: a };
-  }), r = i.map(q0);
+    const { index: m, of: a } = l;
+    return !Number.isInteger(a) || !Number.isInteger(m) || a < 2 || a > 1e4 || m < 0 || m >= a ? n() : { faces: q, index: m, of: a };
+  }), r = i.map(a0);
   if (new Set(r).size !== r.length)
     throw new Error(d("Each edge may be selected once."));
   return { references: i };
 }
-function q0(e) {
+function a0(e) {
   return `${e.faces[0]}+${e.faces[1]}${e.of ? `@${(e.index ?? 0) + 1}/${e.of}` : ""}`;
 }
-function a0(e) {
+function s0(e) {
   const n = /^([^+@\s]+)\+([^+@\s]+)(?:@(\d{1,5})\/(\d{1,5}))?$/.exec(e.trim());
   if (!n)
     throw new Error(d`Not an edge reference: ${e}. Use an edge number from the edges command or faceA+faceB.`);
   const t = { faces: [n[1], n[2]], ...n[3] ? { index: Number(n[3]) - 1, of: Number(n[4]) } : {} };
-  return R4({ references: [t] }).references[0];
+  return F4({ references: [t] }).references[0];
 }
-const Z9 = new RegExp(`(^|/)(${u4})(?=[#:])`, "g");
+const Z9 = new RegExp(`(^|/)(${h4})(?=[#:])`, "g");
 function $9(e, n) {
   const t = (i) => i.replace(Z9, (r, l, q) => l + (n(q) ?? q));
-  return R4({ references: e.references.map((i) => ({ ...i, faces: i.faces.map(t) })) });
+  return F4({ references: e.references.map((i) => ({ ...i, faces: i.faces.map(t) })) });
 }
-const H9 = ["1:5", "1:2", "1:1", "2:1", "5:1"], f4 = 4, G3 = 24, u6 = { number: 24, revision: 12, drawnBy: 16 }, X9 = 48, Y9 = 52, J9 = [
+const H9 = ["1:5", "1:2", "1:1", "2:1", "5:1"], p4 = 4, U3 = 24, h6 = { number: 24, revision: 12, drawnBy: 16 }, X9 = 48, Y9 = 52, J9 = [
   "straightness",
   "flatness",
   "circularity",
@@ -4358,26 +4359,26 @@ const H9 = ["1:5", "1:2", "1:1", "2:1", "5:1"], f4 = 4, G3 = 24, u6 = { number: 
   "symmetry",
   "circular-runout",
   "total-runout"
-], Q9 = ["straightness", "flatness", "circularity", "cylindricity"], en = ["parallelism", "perpendicularity", "angularity", "concentricity", "symmetry", "circular-runout", "total-runout"], h6 = ["straightness", "parallelism", "perpendicularity", "angularity", "position", "concentricity"], f6 = "ABCDEFGHJKLMNPRSTUVWXYZ".split(""), nn = 24;
+], Q9 = ["straightness", "flatness", "circularity", "cylindricity"], en = ["parallelism", "perpendicularity", "angularity", "concentricity", "symmetry", "circular-runout", "total-runout"], f6 = ["straightness", "parallelism", "perpendicularity", "angularity", "position", "concentricity"], p6 = "ABCDEFGHJKLMNPRSTUVWXYZ".split(""), nn = 24;
 function tn(e) {
   if (typeof e != "string" || e.length > 2100)
     return !1;
   const n = e;
-  if (u3(n))
+  if (h3(n))
     return !0;
   if (!n.includes("+"))
     return !1;
   try {
-    return a0(n), !0;
+    return s0(n), !0;
   } catch {
     return !1;
   }
 }
-const Pe = (e) => !!e && typeof e == "object" && !Array.isArray(e), ye = (e) => typeof e == "string" && /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}$/.test(e) && !["constructor", "prototype", "__proto__"].includes(e), s0 = (e) => typeof e == "string" && /^vertex:[a-zA-Z0-9_-]{1,96}:[a-zA-Z0-9_-]{1,96}$/.test(e) && e.split(":").slice(1).every(ye), p6 = (e) => typeof e == "string" && /^arc:[a-zA-Z0-9_-]{1,96}:[a-zA-Z0-9_-]{1,96}:[a-zA-Z0-9_-]{1,96}$/.test(e) && e.split(":").slice(1).every(ye), t3 = (e) => e.startsWith("circle:") && ye(e.slice(7)), g6 = (e) => typeof e == "string" && (/^bounds:(sw|se|nw|ne)$/.test(e) || t3(e) || s0(e));
-function i3(e, n) {
+const Te = (e) => !!e && typeof e == "object" && !Array.isArray(e), Se = (e) => typeof e == "string" && /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}$/.test(e) && !["constructor", "prototype", "__proto__"].includes(e), o0 = (e) => typeof e == "string" && /^vertex:[a-zA-Z0-9_-]{1,96}:[a-zA-Z0-9_-]{1,96}$/.test(e) && e.split(":").slice(1).every(Se), g6 = (e) => typeof e == "string" && /^arc:[a-zA-Z0-9_-]{1,96}:[a-zA-Z0-9_-]{1,96}:[a-zA-Z0-9_-]{1,96}$/.test(e) && e.split(":").slice(1).every(Se), i3 = (e) => e.startsWith("circle:") && Se(e.slice(7)), x6 = (e) => typeof e == "string" && (/^bounds:(sw|se|nw|ne)$/.test(e) || i3(e) || o0(e));
+function r3(e, n) {
   return Number.isFinite(e) && Number.isFinite(n) && e >= 10 && e <= 265 && n >= 28 && n <= 176;
 }
-const x6 = (e) => Array.isArray(e) && e.length === 3 && Array.from(e).every((n) => typeof n == "number" && Number.isFinite(n) && Math.abs(n) <= 1e6), p4 = (e) => typeof e == "number" ? Number.isFinite(e) && Math.abs(e) <= 1e5 : typeof e == "string" && !!e.trim() && e.length <= 160 && !/[\u0000-\u001f]/.test(e), b6 = (e) => Pe(e) && p4(e.at) && p4(e.position);
+const b6 = (e) => Array.isArray(e) && e.length === 3 && Array.from(e).every((n) => typeof n == "number" && Number.isFinite(n) && Math.abs(n) <= 1e6), g4 = (e) => typeof e == "number" ? Number.isFinite(e) && Math.abs(e) <= 1e5 : typeof e == "string" && !!e.trim() && e.length <= 160 && !/[\u0000-\u001f]/.test(e), w6 = (e) => Te(e) && g4(e.at) && g4(e.position);
 function rn(e) {
   if (e.drawings === void 0)
     return;
@@ -4385,73 +4386,73 @@ function rn(e) {
   if (e.version < 9 || !Array.isArray(e.drawings) || e.drawings.length > 64)
     throw t();
   for (const i of e.drawings) {
-    if (!Pe(i) || !ye(i.id) || n.has(i.id) || typeof i.title != "string" || !i.title.trim() || i.title.length > 80 || /[\u0000-\u001f]/.test(i.title) || !H9.includes(i.scale) || typeof i.hiddenLines != "boolean" || !Pe(i.source))
+    if (!Te(i) || !Se(i.id) || n.has(i.id) || typeof i.title != "string" || !i.title.trim() || i.title.length > 80 || /[\u0000-\u001f]/.test(i.title) || !H9.includes(i.scale) || typeof i.hiddenLines != "boolean" || !Te(i.source))
       throw t();
     if (i.titleBlock !== void 0) {
-      if (e.version < 29 || !Pe(i.titleBlock))
+      if (e.version < 29 || !Te(i.titleBlock))
         throw t();
       const r = Object.entries(i.titleBlock);
-      if (!r.length || r.some(([l, q]) => !Object.hasOwn(u6, l) || typeof q != "string" ? !0 : !q.trim() || q.length > u6[l] || /[\u0000-\u001f\u007f-\u009f]/.test(q)))
+      if (!r.length || r.some(([l, q]) => !Object.hasOwn(h6, l) || typeof q != "string" ? !0 : !q.trim() || q.length > h6[l] || /[\u0000-\u001f\u007f-\u009f]/.test(q)))
         throw t();
     }
-    if (v2(i.source)) {
-      if (e.version < 21 || i.annotations !== void 0 || i.section !== void 0 && (e.version < 23 || !Pe(i.section) || i.section.jog !== void 0 && e.version < 24))
+    if (E2(i.source)) {
+      if (e.version < 21 || i.annotations !== void 0 || i.section !== void 0 && (e.version < 23 || !Te(i.section) || i.section.jog !== void 0 && e.version < 24))
         throw t();
-    } else if (Object.hasOwn(i.source, "kind") || !ye(i.source.featureId) || !ye(i.source.sketchId) || !ye(i.source.profileId))
+    } else if (Object.hasOwn(i.source, "kind") || !Se(i.source.featureId) || !Se(i.source.sketchId) || !Se(i.source.profileId))
       throw t();
-    if (i.explode !== void 0 && (e.version < 50 || !v2(i.source) || !Pe(i.explode) || Object.keys(i.explode).some((r) => r !== "view" && r !== "factor") || !ye(i.explode.view) || !e.assembly?.views?.some((r) => r.id === i.explode.view) || typeof i.explode.factor != "number" || !(i.explode.factor > 0 && i.explode.factor <= 1)) || i.partsList !== void 0 && (e.version < 22 || !v2(i.source) || typeof i.partsList != "boolean") || (i.exactEdges !== void 0 || i.autoDimensions !== void 0) && (e.version < X9 || !v2(i.source) || i.exactEdges !== void 0 && i.exactEdges !== !0 || i.autoDimensions !== void 0 && (i.autoDimensions !== !0 || i.exactEdges !== !0)))
+    if (i.explode !== void 0 && (e.version < 50 || !E2(i.source) || !Te(i.explode) || Object.keys(i.explode).some((r) => r !== "view" && r !== "factor") || !Se(i.explode.view) || !e.assembly?.views?.some((r) => r.id === i.explode.view) || typeof i.explode.factor != "number" || !(i.explode.factor > 0 && i.explode.factor <= 1)) || i.partsList !== void 0 && (e.version < 22 || !E2(i.source) || typeof i.partsList != "boolean") || (i.exactEdges !== void 0 || i.autoDimensions !== void 0) && (e.version < X9 || !E2(i.source) || i.exactEdges !== void 0 && i.exactEdges !== !0 || i.autoDimensions !== void 0 && (i.autoDimensions !== !0 || i.exactEdges !== !0)))
       throw t();
     if ((i.datums !== void 0 || i.tolerances !== void 0) && ln(i, e.version, t), i.section !== void 0) {
-      if (e.version < 10 || !Pe(i.section) || !["u", "v"].includes(String(i.section.axis)) || !p4(i.section.position))
+      if (e.version < 10 || !Te(i.section) || !["u", "v"].includes(String(i.section.axis)) || !g4(i.section.position))
         throw t();
       const r = i.section.jog;
-      if (r !== void 0 && (e.version < 17 || !b6(r)))
+      if (r !== void 0 && (e.version < 17 || !w6(r)))
         throw t();
       const l = i.section.additionalJogs;
-      if (l !== void 0 && (e.version < 26 || !v2(i.source) || !r || !Array.isArray(l) || !l.length || l.length >= f4 || !Array.from(l).every(b6)))
+      if (l !== void 0 && (e.version < 26 || !E2(i.source) || !r || !Array.isArray(l) || !l.length || l.length >= p4 || !Array.from(l).every(w6)))
         throw t();
     }
     if (i.edgeDimensions !== void 0) {
-      if (e.version < 25 || !v2(i.source) || !Array.isArray(i.edgeDimensions) || i.edgeDimensions.length > G3)
+      if (e.version < 25 || !E2(i.source) || !Array.isArray(i.edgeDimensions) || i.edgeDimensions.length > U3)
         throw t();
       const r = /* @__PURE__ */ new Set();
       for (const l of i.edgeDimensions) {
-        if (!Pe(l) || !ye(l.id) || r.has(l.id) || !ye(l.bodyId) || l.view !== 0 && l.view !== 1 && l.view !== 2 || !Array.isArray(l.endpoints) || l.endpoints.length !== 2 || !Array.isArray(l.at) || l.at.length !== 2 || !i3(l.at[0], l.at[1]))
+        if (!Te(l) || !Se(l.id) || r.has(l.id) || !Se(l.bodyId) || l.view !== 0 && l.view !== 1 && l.view !== 2 || !Array.isArray(l.endpoints) || l.endpoints.length !== 2 || !Array.isArray(l.at) || l.at.length !== 2 || !r3(l.at[0], l.at[1]))
           throw t();
-        const [q, o] = l.endpoints;
-        if (!x6(q) || !x6(o) || q.every((a, c) => a === o[c]))
+        const [q, m] = l.endpoints;
+        if (!b6(q) || !b6(m) || q.every((a, c) => a === m[c]))
           throw t();
         r.add(l.id);
       }
     }
     if (i.curveDimensions !== void 0) {
-      if (e.version < 27 || !v2(i.source) || !Array.isArray(i.curveDimensions) || i.curveDimensions.length + (i.edgeDimensions?.length ?? 0) > G3)
+      if (e.version < 27 || !E2(i.source) || !Array.isArray(i.curveDimensions) || i.curveDimensions.length + (i.edgeDimensions?.length ?? 0) > U3)
         throw t();
       const r = new Set(i.edgeDimensions?.map((l) => l.id));
       for (const l of i.curveDimensions) {
-        if (!Pe(l) || !ye(l.id) || r.has(l.id) || !ye(l.bodyId) || l.view !== 0 && l.view !== 1 && l.view !== 2 || !Array.isArray(l.at) || l.at.length !== 2 || !i3(l.at[0], l.at[1]))
+        if (!Te(l) || !Se(l.id) || r.has(l.id) || !Se(l.bodyId) || l.view !== 0 && l.view !== 1 && l.view !== 2 || !Array.isArray(l.at) || l.at.length !== 2 || !r3(l.at[0], l.at[1]))
           throw t();
-        const q = l.source, o = Pe(q) && p6(q.anchor);
-        if (q !== "cylinder" && (!Pe(q) || !ye(q.sketchId) || !ye(q.profileId) || typeof q.anchor != "string" || !o && !t3(q.anchor)) || l.kind !== "radius" && (o ? l.kind !== "arc-length" : l.kind !== "diameter"))
+        const q = l.source, m = Te(q) && g6(q.anchor);
+        if (q !== "cylinder" && (!Te(q) || !Se(q.sketchId) || !Se(q.profileId) || typeof q.anchor != "string" || !m && !i3(q.anchor)) || l.kind !== "radius" && (m ? l.kind !== "arc-length" : l.kind !== "diameter"))
           throw t();
         r.add(l.id);
       }
     }
     if (i.annotations !== void 0) {
-      if (e.version < 11 || !Array.isArray(i.annotations) || i.annotations.length > G3)
+      if (e.version < 11 || !Array.isArray(i.annotations) || i.annotations.length > U3)
         throw t();
       const r = /* @__PURE__ */ new Set();
       for (const l of i.annotations) {
-        if (!Pe(l) || !ye(l.id) || r.has(l.id) || !ye(l.sketchId) || typeof l.from != "string" || !Array.isArray(l.at) || l.at.length !== 2 || !i3(l.at[0], l.at[1]) || l.kind === "aligned" && e.version < 19 || e.version < 18 && [l.from, l.to].some(s0))
+        if (!Te(l) || !Se(l.id) || r.has(l.id) || !Se(l.sketchId) || typeof l.from != "string" || !Array.isArray(l.at) || l.at.length !== 2 || !r3(l.at[0], l.at[1]) || l.kind === "aligned" && e.version < 19 || e.version < 18 && [l.from, l.to].some(o0))
           throw t();
         if (l.kind === "radius" || l.kind === "arc-length") {
-          const q = p6(l.from) || l.kind === "radius" && t3(l.from);
+          const q = g6(l.from) || l.kind === "radius" && i3(l.from);
           if (e.version < 20 || !q || l.to !== void 0)
             throw t();
         } else if (l.kind === "diameter") {
-          if (!t3(l.from) || l.to !== void 0)
+          if (!i3(l.from) || l.to !== void 0)
             throw t();
-        } else if (!["linear-x", "linear-y", "aligned"].includes(String(l.kind)) || !g6(l.from) || !g6(l.to) || l.to === l.from)
+        } else if (!["linear-x", "linear-y", "aligned"].includes(String(l.kind)) || !x6(l.from) || !x6(l.to) || l.to === l.from)
           throw t();
         r.add(l.id);
       }
@@ -4460,14 +4461,14 @@ function rn(e) {
   }
 }
 function ln(e, n, t) {
-  if (n < Y9 || !v2(e.source) || e.exactEdges !== !0)
+  if (n < Y9 || !E2(e.source) || e.exactEdges !== !0)
     throw t();
-  const i = new Set([...e.edgeDimensions ?? [], ...e.curveDimensions ?? []].map((q) => q.id)), r = /* @__PURE__ */ new Set(), l = (q) => ye(q.id) && !i.has(q.id) && tn(q.target) && (q.view === 0 || q.view === 1 || q.view === 2) && Array.isArray(q.at) && q.at.length === 2 && i3(q.at[0], q.at[1]);
+  const i = new Set([...e.edgeDimensions ?? [], ...e.curveDimensions ?? []].map((q) => q.id)), r = /* @__PURE__ */ new Set(), l = (q) => Se(q.id) && !i.has(q.id) && tn(q.target) && (q.view === 0 || q.view === 1 || q.view === 2) && Array.isArray(q.at) && q.at.length === 2 && r3(q.at[0], q.at[1]);
   if (e.datums !== void 0) {
-    if (!Array.isArray(e.datums) || !e.datums.length || e.datums.length > f6.length)
+    if (!Array.isArray(e.datums) || !e.datums.length || e.datums.length > p6.length)
       throw t();
     for (const q of e.datums) {
-      if (!Pe(q) || Object.keys(q).some((o) => !["id", "letter", "target", "view", "at"].includes(o)) || !l(q) || !f6.includes(q.letter) || r.has(q.letter))
+      if (!Te(q) || Object.keys(q).some((m) => !["id", "letter", "target", "view", "at"].includes(m)) || !l(q) || !p6.includes(q.letter) || r.has(q.letter))
         throw t();
       i.add(q.id), r.add(q.letter);
     }
@@ -4476,32 +4477,32 @@ function ln(e, n, t) {
     if (!Array.isArray(e.tolerances) || !e.tolerances.length || e.tolerances.length > nn)
       throw t();
     for (const q of e.tolerances) {
-      if (!Pe(q) || Object.keys(q).some((c) => !["id", "characteristic", "tolerance", "diameter", "modifier", "datums", "target", "view", "at"].includes(c)) || !l(q))
+      if (!Te(q) || Object.keys(q).some((c) => !["id", "characteristic", "tolerance", "diameter", "modifier", "datums", "target", "view", "at"].includes(c)) || !l(q))
         throw t();
-      const o = q.characteristic;
-      if (!J9.includes(o) || typeof q.tolerance != "number" || !(q.tolerance > 0 && q.tolerance <= 100) || q.diameter !== void 0 && (q.diameter !== !0 || !h6.includes(o)) || q.modifier !== void 0 && (!["M", "L"].includes(q.modifier) || !h6.includes(o)))
+      const m = q.characteristic;
+      if (!J9.includes(m) || typeof q.tolerance != "number" || !(q.tolerance > 0 && q.tolerance <= 100) || q.diameter !== void 0 && (q.diameter !== !0 || !f6.includes(m)) || q.modifier !== void 0 && (!["M", "L"].includes(q.modifier) || !f6.includes(m)))
         throw t();
       const a = q.datums;
-      if (a !== void 0 && (!Array.isArray(a) || !a.length || a.length > 3 || new Set(a).size !== a.length || !a.every((c) => r.has(c))) || Q9.includes(o) && a !== void 0 || en.includes(o) && a === void 0)
+      if (a !== void 0 && (!Array.isArray(a) || !a.length || a.length > 3 || new Set(a).size !== a.length || !a.every((c) => r.has(c))) || Q9.includes(m) && a !== void 0 || en.includes(m) && a === void 0)
         throw t();
       i.add(q.id);
     }
   }
 }
-function v2(e) {
-  return Pe(e) && e.kind === "assembly";
+function E2(e) {
+  return Te(e) && e.kind === "assembly";
 }
-function g4(e) {
+function x4(e) {
   return e.kind === "outline" ? [e] : e.kind === "region" && Array.isArray(e.loops) ? e.loops.filter((n) => n?.kind === "outline") : [];
 }
 function qn(e, n) {
-  for (const { points: t, vertexIds: i } of g4(e))
-    if (i !== void 0 && (n < 18 || !Array.isArray(i) || i.length !== t.length || !Array.from(i).every(ye) || new Set(i).size !== i.length))
+  for (const { points: t, vertexIds: i } of x4(e))
+    if (i !== void 0 && (n < 18 || !Array.isArray(i) || i.length !== t.length || !Array.from(i).every(Se) || new Set(i).size !== i.length))
       throw new Error(d("Invalid outline vertex identities."));
 }
 function an(e, n, t) {
-  const i = g4(e);
-  for (const r of g4(n)) {
+  const i = x4(e);
+  for (const r of x4(n)) {
     if (r.relations !== void 0 || n.kind === "region" && Array.isArray(n.edgeMatches) && n.edgeMatches.some((s) => s?.target === r.id || s?.reference === r.id) || n.kind === "region" && Array.isArray(n.placements) && n.placements.some((s) => s?.target === r.id && s.targetEdge || s?.reference === r.id && s.referenceEdge))
       continue;
     const l = i.find((s) => s.id === r.id && s.vertexIds);
@@ -4511,8 +4512,8 @@ function an(e, n, t) {
       r.vertexIds = l.vertexIds.slice();
       continue;
     }
-    const q = (s) => JSON.stringify(s), o = new Map(l.points.map((s, h) => [q(s), h])), a = r.points.map((s) => {
-      const h = o.get(q(s));
+    const q = (s) => JSON.stringify(s), m = new Map(l.points.map((s, h) => [q(s), h])), a = r.points.map((s) => {
+      const h = m.get(q(s));
       return h === void 0 ? void 0 : l.vertexIds[h];
     }), c = a.flatMap((s, h) => s === void 0 ? [h] : []);
     if (c.length === 1 && a.length === l.points.length) {
@@ -4526,7 +4527,7 @@ const sn = () => ({ gravity: [0, 0, -9.81], ground: !0, groundFriction: 0.4, gro
 function on(e) {
   return e.version >= 8 && e.simulation ? e.simulation : sn();
 }
-const x4 = (e, n, t) => typeof e == "number" && Number.isFinite(e) && e >= n && e <= t, w6 = (e, n = 1e6) => Array.isArray(e) && e.length === 3 && e.every((t) => x4(t, -n, n));
+const b4 = (e, n, t) => typeof e == "number" && Number.isFinite(e) && e >= n && e <= t, k6 = (e, n = 1e6) => Array.isArray(e) && e.length === 3 && e.every((t) => b4(t, -n, n));
 function mn(e) {
   if (e.version < 8)
     return;
@@ -4535,50 +4536,50 @@ function mn(e) {
   };
   if (e.simulation !== void 0) {
     const t = e.simulation;
-    (!t || !w6(t.gravity, 1e3) || typeof t.ground != "boolean" || !x4(t.groundFriction, 0, 2) || !x4(t.groundRestitution, 0, 1) || t.fixBase !== void 0 && typeof t.fixBase != "boolean" || t.selfCollisions !== void 0 && typeof t.selfCollisions != "boolean") && n();
+    (!t || !k6(t.gravity, 1e3) || typeof t.ground != "boolean" || !b4(t.groundFriction, 0, 2) || !b4(t.groundRestitution, 0, 1) || t.fixBase !== void 0 && typeof t.fixBase != "boolean" || t.selfCollisions !== void 0 && typeof t.selfCollisions != "boolean") && n();
   }
   if (e.tracers !== void 0) {
     (!Array.isArray(e.tracers) || e.tracers.length > 32) && n();
     const t = /* @__PURE__ */ new Set();
     for (const i of e.tracers)
-      (!i || typeof i.id != "string" || !/^[a-zA-Z0-9_-]{1,96}$/.test(i.id) || t.has(i.id) || !e.roots.includes(i.bodyId) || e.nodes[i.bodyId].reference || e.nodes[i.bodyId].role === "hole" || !w6(i.point) || !/^#[a-f0-9]{6}$/i.test(i.color)) && n(), t.add(i.id);
+      (!i || typeof i.id != "string" || !/^[a-zA-Z0-9_-]{1,96}$/.test(i.id) || t.has(i.id) || !e.roots.includes(i.bodyId) || e.nodes[i.bodyId].reference || e.nodes[i.bodyId].role === "hole" || !k6(i.point) || !/^#[a-f0-9]{6}$/i.test(i.color)) && n(), t.add(i.id);
   }
 }
 function cn(e, n, t = !1) {
   let [i, r, l] = e;
   for (const q of t ? [2, 1, 0] : [0, 1, 2]) {
-    const o = n[q] * Math.PI / 180 * (t ? -1 : 1), a = Math.cos(o), c = Math.sin(o);
+    const m = n[q] * Math.PI / 180 * (t ? -1 : 1), a = Math.cos(m), c = Math.sin(m);
     q === 0 && ([r, l] = [a * r - c * l, c * r + a * l]), q === 1 && ([i, l] = [a * i + c * l, -c * i + a * l]), q === 2 && ([i, r] = [a * i - c * r, c * i + a * r]);
   }
   return [i, r, l];
 }
-const dn = (e, n) => cn(e.map((t, i) => t * n.scale[i]), n.rotation).map((t, i) => t + n.position[i]), M5 = (e) => !!e && typeof e == "object" && !Array.isArray(e), _2 = (e, n) => M5(e) && Object.keys(e).length === n.split(" ").length && n.split(" ").every((t) => Object.hasOwn(e, t)), L2 = (e, n) => Array.isArray(e) ? Array.isArray(n) && e.length === n.length && e.every((t, i) => L2(t, n[i])) : M5(e) ? M5(n) && Object.keys(e).length === Object.keys(n).length && Object.keys(e).every((t) => Object.hasOwn(n, t) && L2(e[t], n[t])) : e === n, o0 = (e) => typeof e == "number" && Number.isFinite(e) && e >= 0, W5 = (e) => o0(e) && e > 0, un = (e) => typeof e == "string" && /^[a-f0-9]{64}$/.test(e), k6 = (e) => Array.isArray(e) && e.length === 3 && e.every((n) => typeof n == "number" && Number.isFinite(n));
+const dn = (e, n) => cn(e.map((t, i) => t * n.scale[i]), n.rotation).map((t, i) => t + n.position[i]), C5 = (e) => !!e && typeof e == "object" && !Array.isArray(e), A2 = (e, n) => C5(e) && Object.keys(e).length === n.split(" ").length && n.split(" ").every((t) => Object.hasOwn(e, t)), $2 = (e, n) => Array.isArray(e) ? Array.isArray(n) && e.length === n.length && e.every((t, i) => $2(t, n[i])) : C5(e) ? C5(n) && Object.keys(e).length === Object.keys(n).length && Object.keys(e).every((t) => Object.hasOwn(n, t) && $2(e[t], n[t])) : e === n, m0 = (e) => typeof e == "number" && Number.isFinite(e) && e >= 0, Z5 = (e) => m0(e) && e > 0, un = (e) => typeof e == "string" && /^[a-f0-9]{64}$/.test(e), _6 = (e) => Array.isArray(e) && e.length === 3 && e.every((n) => typeof n == "number" && Number.isFinite(n));
 function hn(e, n) {
-  if (!_2(e, "format version selectedFile quality evidence") || e.format !== "brickwright-library-collision-report" || e.version !== 1)
+  if (!A2(e, "format version selectedFile quality evidence") || e.format !== "brickwright-library-collision-report" || e.version !== 1)
     return !1;
   const t = e.selectedFile;
-  if (!M5(t) || t.format !== "stl" || ![n.original, ...n.derivatives].some((u) => L2(u, t)))
+  if (!C5(t) || t.format !== "stl" || ![n.original, ...n.derivatives].some((o) => $2(o, t)))
     return !1;
   const i = e.quality, r = n.quality;
-  if (!r || !_2(i, "fileSha256 toolVersion checkedOn policy checks diagnostics triangles boundsMm signedVolumeMm3 quality") || i.fileSha256 !== t.sha256 || i.toolVersion !== "brickwright-stl-quality/1" || i.checkedOn !== r.checkedOn || i.toolVersion !== r.toolVersion || i.fileSha256 !== r.fileSha256 || !_2(i.checks, "parseable closedPositiveVolume withinSizeLimits withinTriangleLimits") || !Object.values(i.checks).every((u) => u === "pass"))
+  if (!r || !A2(i, "fileSha256 toolVersion checkedOn policy checks diagnostics triangles boundsMm signedVolumeMm3 quality") || i.fileSha256 !== t.sha256 || i.toolVersion !== "brickwright-stl-quality/1" || i.checkedOn !== r.checkedOn || i.toolVersion !== r.toolVersion || i.fileSha256 !== r.fileSha256 || !A2(i.checks, "parseable closedPositiveVolume withinSizeLimits withinTriangleLimits") || !Object.values(i.checks).every((o) => o === "pass"))
     return !1;
-  const { physics: l, collisionReport: q, ...o } = r;
-  if (!L2(i.quality, o) || !L2(i.policy, r.screeningPolicy) || !["parseable", "closedPositiveVolume", "withinSizeLimits", "withinTriangleLimits"].every((u) => r[u] === !0) || !Array.isArray(i.diagnostics) || i.diagnostics.length > 100 || !i.diagnostics.every((u) => typeof u == "string" && u.length <= 4096 && !/[\u0000-\u001f]/.test(u)))
+  const { physics: l, collisionReport: q, ...m } = r;
+  if (!$2(i.quality, m) || !$2(i.policy, r.screeningPolicy) || !["parseable", "closedPositiveVolume", "withinSizeLimits", "withinTriangleLimits"].every((o) => r[o] === !0) || !Array.isArray(i.diagnostics) || i.diagnostics.length > 100 || !i.diagnostics.every((o) => typeof o == "string" && o.length <= 4096 && !/[\u0000-\u001f]/.test(o)))
     return !1;
   const a = i.policy;
-  if (!M5(a) || a.maxAnalysisBytes !== 16777216 || a.maxAnalysisTriangles !== 83333 || t.bytes > a.maxAnalysisBytes || a.maxTriangles > a.maxAnalysisTriangles || !Number.isSafeInteger(i.triangles) || i.triangles < 1 || i.triangles > a.maxTriangles || !_2(i.boundsMm, "min max") || !k6(i.boundsMm.min) || !k6(i.boundsMm.max) || !i.boundsMm.max.every((u, g) => u >= i.boundsMm.min[g] && u - i.boundsMm.min[g] <= a.maxExtentMm) || !W5(i.signedVolumeMm3))
+  if (!C5(a) || a.maxAnalysisBytes !== 16777216 || a.maxAnalysisTriangles !== 83333 || t.bytes > a.maxAnalysisBytes || a.maxTriangles > a.maxAnalysisTriangles || !Number.isSafeInteger(i.triangles) || i.triangles < 1 || i.triangles > a.maxTriangles || !A2(i.boundsMm, "min max") || !_6(i.boundsMm.min) || !_6(i.boundsMm.max) || !i.boundsMm.max.every((o, g) => o >= i.boundsMm.min[g] && o - i.boundsMm.min[g] <= a.maxExtentMm) || !Z5(i.signedVolumeMm3))
     return !1;
   const c = e.evidence;
-  if (!_2(c, "fileSha256 checkedOn toMillimetresZUp engine engineVersion qualifierVersion qualified scope geometrySha256 sourceVolumeMm3 hulls certificate nativeCheck") || c.fileSha256 !== t.sha256 || c.checkedOn !== i.checkedOn || !L2(c.toMillimetresZUp, a.toMillimetresZUp) || c.engine !== "Jolt" || !["1.1.0-bw.9", "1.1.0-bw.10", "1.1.0-bw.11"].includes(c.engineVersion) || c.qualifierVersion !== "brickwright-library-collision/1" || c.qualified !== !0 || c.scope !== "rigid-collision-preview" || !un(c.geometrySha256) || !W5(c.sourceVolumeMm3))
+  if (!A2(c, "fileSha256 checkedOn toMillimetresZUp engine engineVersion qualifierVersion qualified scope geometrySha256 sourceVolumeMm3 hulls certificate nativeCheck") || c.fileSha256 !== t.sha256 || c.checkedOn !== i.checkedOn || !$2(c.toMillimetresZUp, a.toMillimetresZUp) || c.engine !== "Jolt" || !["1.1.0-bw.9", "1.1.0-bw.10", "1.1.0-bw.11"].includes(c.engineVersion) || c.qualifierVersion !== "brickwright-library-collision/1" || c.qualified !== !0 || c.scope !== "rigid-collision-preview" || !un(c.geometrySha256) || !Z5(c.sourceVolumeMm3))
     return !1;
   const s = c.certificate;
-  if (!(_2(s, "sourceSHA256 algorithm strategy maxHulls missingVolumeMm3 extraVolumeMm3 relativeError boundsErrorMm tolerance") || _2(s, "sourceSHA256 algorithm strategy maxHulls missingVolumeMm3 extraVolumeMm3 numericalResidualVolumeMm3 relativeError boundsErrorMm tolerance")) || s.sourceSHA256 !== c.geometrySha256 || s.algorithm !== "manifold-compound/v1" || s.strategy !== "bsp" || !Number.isSafeInteger(s.maxHulls) || s.maxHulls < 1 || s.maxHulls > 2048 || !Number.isSafeInteger(c.hulls) || c.hulls < 1 || c.hulls > s.maxHulls)
+  if (!(A2(s, "sourceSHA256 algorithm strategy maxHulls missingVolumeMm3 extraVolumeMm3 relativeError boundsErrorMm tolerance") || A2(s, "sourceSHA256 algorithm strategy maxHulls missingVolumeMm3 extraVolumeMm3 numericalResidualVolumeMm3 relativeError boundsErrorMm tolerance")) || s.sourceSHA256 !== c.geometrySha256 || s.algorithm !== "manifold-compound/v1" || s.strategy !== "bsp" || !Number.isSafeInteger(s.maxHulls) || s.maxHulls < 1 || s.maxHulls > 2048 || !Number.isSafeInteger(c.hulls) || c.hulls < 1 || c.hulls > s.maxHulls)
     return !1;
   const h = s.tolerance;
-  if (!_2(h, "volumeFraction boundsMm") || !W5(h.volumeFraction) || h.volumeFraction > 0.1 || !W5(h.boundsMm) || h.boundsMm > 1 || ![s.missingVolumeMm3, s.extraVolumeMm3, s.relativeError, s.boundsErrorMm, s.numericalResidualVolumeMm3 ?? 0].every(o0) || s.relativeError > h.volumeFraction || s.boundsErrorMm > h.boundsMm)
+  if (!A2(h, "volumeFraction boundsMm") || !Z5(h.volumeFraction) || h.volumeFraction > 0.1 || !Z5(h.boundsMm) || h.boundsMm > 1 || ![s.missingVolumeMm3, s.extraVolumeMm3, s.relativeError, s.boundsErrorMm, s.numericalResidualVolumeMm3 ?? 0].every(m0) || s.relativeError > h.volumeFraction || s.boundsErrorMm > h.boundsMm)
     return !1;
-  const m = (s.missingVolumeMm3 + s.extraVolumeMm3 + (s.numericalResidualVolumeMm3 ?? 0)) / c.sourceVolumeMm3;
-  return !Number.isFinite(m) || Math.abs(m - s.relativeError) > Number.EPSILON * 16 * Math.max(1, m, s.relativeError) || r.physics && (r.physics.qualified !== !0 || r.physics.engine !== c.engine || r.physics.engineVersion !== c.engineVersion || r.physics.qualifierVersion !== c.qualifierVersion) ? !1 : L2(c.nativeCheck, { build: "debug", ground: !1, steps: 1, stepSeconds: 5e-3 });
+  const u = (s.missingVolumeMm3 + s.extraVolumeMm3 + (s.numericalResidualVolumeMm3 ?? 0)) / c.sourceVolumeMm3;
+  return !Number.isFinite(u) || Math.abs(u - s.relativeError) > Number.EPSILON * 16 * Math.max(1, u, s.relativeError) || r.physics && (r.physics.qualified !== !0 || r.physics.engine !== c.engine || r.physics.engineVersion !== c.engineVersion || r.physics.qualifierVersion !== c.qualifierVersion) ? !1 : $2(c.nativeCheck, { build: "debug", ground: !1, steps: 1, stepSeconds: 5e-3 });
 }
 const fn = [
   "CC0-1.0",
@@ -4592,8 +4593,8 @@ const fn = [
 function gn(e) {
   return pn.includes(e);
 }
-const Ke = (e) => !!e && typeof e == "object" && !Array.isArray(e), Ie = (e, n = 4096) => typeof e == "string" && e.trim().length > 0 && e.length <= n && !/[\u0000-\u001f]/.test(e), m0 = (e) => typeof e == "string" && /^[a-f0-9]{64}$/.test(e), a5 = (e) => {
-  if (!Ie(e, 8192))
+const Ne = (e) => !!e && typeof e == "object" && !Array.isArray(e), Fe = (e, n = 4096) => typeof e == "string" && e.trim().length > 0 && e.length <= n && !/[\u0000-\u001f]/.test(e), c0 = (e) => typeof e == "string" && /^[a-f0-9]{64}$/.test(e), c5 = (e) => {
+  if (!Fe(e, 8192))
     return !1;
   try {
     const n = new URL(e);
@@ -4601,12 +4602,12 @@ const Ke = (e) => !!e && typeof e == "object" && !Array.isArray(e), Ie = (e, n =
   } catch {
     return !1;
   }
-}, c0 = (e) => {
+}, d0 = (e) => {
   if (typeof e != "string" || !/^\d{4}-\d{2}-\d{2}$/.test(e))
     return !1;
   const n = new Date(e);
   return Number.isFinite(n.getTime()) && n.toISOString().slice(0, 10) === e;
-}, Le = (e, n) => Object.keys(e).every((t) => n.split(" ").includes(t)), xn = (e) => typeof e == "string" && e.length <= 512 && /^(?:sources|meshes|evidence)\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+\.[A-Za-z0-9._-]+$/.test(e), N2 = (e) => Ke(e) && Le(e, "url path format sha256 bytes") && (Object.hasOwn(e, "url") && !Object.hasOwn(e, "path") && a5(e.url) || Object.hasOwn(e, "path") && !Object.hasOwn(e, "url") && xn(e.path)) && Ie(e.format, 80) && /^[a-zA-Z0-9][a-zA-Z0-9.+_-]*$/.test(e.format) && m0(e.sha256) && Number.isSafeInteger(e.bytes) && e.bytes > 0, _6 = (e) => Ke(e) && Le(e, "spdx scope attribution evidenceUrl capturedOn review reviewer") && fn.includes(e.spdx) && e.scope === "asset" && e.review === "accepted" && Ie(e.reviewer, 240) && Ie(e.attribution) && a5(e.evidenceUrl) && c0(e.capturedOn), bn = (e) => Ke(e) && Le(e, "repositoryUrl commit") && a5(e.repositoryUrl) && typeof e.commit == "string" && /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(e.commit), v6 = (e, n = "openscad") => typeof e == "string" && e.length <= 512 && (n === "ldraw" ? /^(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+\.dat$/ : /^(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+\.scad$/).test(e);
+}, Le = (e, n) => Object.keys(e).every((t) => n.split(" ").includes(t)), xn = (e) => typeof e == "string" && e.length <= 512 && /^(?:sources|meshes|evidence)\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+\.[A-Za-z0-9._-]+$/.test(e), U2 = (e) => Ne(e) && Le(e, "url path format sha256 bytes") && (Object.hasOwn(e, "url") && !Object.hasOwn(e, "path") && c5(e.url) || Object.hasOwn(e, "path") && !Object.hasOwn(e, "url") && xn(e.path)) && Fe(e.format, 80) && /^[a-zA-Z0-9][a-zA-Z0-9.+_-]*$/.test(e.format) && c0(e.sha256) && Number.isSafeInteger(e.bytes) && e.bytes > 0, v6 = (e) => Ne(e) && Le(e, "spdx scope attribution evidenceUrl capturedOn review reviewer") && fn.includes(e.spdx) && e.scope === "asset" && e.review === "accepted" && Fe(e.reviewer, 240) && Fe(e.attribution) && c5(e.evidenceUrl) && d0(e.capturedOn), bn = (e) => Ne(e) && Le(e, "repositoryUrl commit") && c5(e.repositoryUrl) && typeof e.commit == "string" && /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(e.commit), y6 = (e, n = "openscad") => typeof e == "string" && e.length <= 512 && (n === "ldraw" ? /^(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+\.dat$/ : /^(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+\.scad$/).test(e);
 function wn(e) {
   if (!Array.isArray(e) || e.length !== 16 || !e.every((i) => typeof i == "number" && Number.isFinite(i)) || e[3] !== 0 || e[7] !== 0 || e[11] !== 0 || e[15] !== 1)
     return !1;
@@ -4622,43 +4623,43 @@ function kn(e) {
 }
 function _n(e) {
   const n = [];
-  if (!Ke(e) || !Le(e, "format version assets") || e.format !== "brickwright-model-library" || e.version !== 1 || !Array.isArray(e.assets) || e.assets.length > 1e3)
+  if (!Ne(e) || !Le(e, "format version assets") || e.format !== "brickwright-model-library" || e.version !== 1 || !Array.isArray(e.assets) || e.assets.length > 1e3)
     return { valid: !1, errors: ["Unsupported model library format, version or asset list (maximum 1000)."] };
   const t = /* @__PURE__ */ new Set();
   if (e.assets.forEach((i, r) => {
     const l = (a) => n.push(`assets[${r}]: ${a}`);
-    if (!Ke(i)) {
+    if (!Ne(i)) {
       l("Expected an asset record.");
       return;
     }
-    if (Le(i, "id version title author sourceUrl sourceRevision licence original sourceBundle editableSource derivatives modificationNotes conversion quality") || l("Unknown asset fields; review the schema before extending it."), !Ie(i.id, 96) || !/^[a-zA-Z0-9][a-zA-Z0-9_-]*$/.test(i.id) || ["__proto__", "prototype", "constructor"].includes(i.id) ? l("Invalid stable asset ID.") : t.has(i.id) ? l("Duplicate asset ID.") : t.add(i.id), (!Ie(i.version, 96) || !Ie(i.title, 240) || !Ie(i.author, 1e3) || !a5(i.sourceUrl)) && l("Missing identity or HTTPS source URL."), i.sourceRevision !== void 0) {
+    if (Le(i, "id version title author sourceUrl sourceRevision licence original sourceBundle editableSource derivatives modificationNotes conversion quality") || l("Unknown asset fields; review the schema before extending it."), !Fe(i.id, 96) || !/^[a-zA-Z0-9][a-zA-Z0-9_-]*$/.test(i.id) || ["__proto__", "prototype", "constructor"].includes(i.id) ? l("Invalid stable asset ID.") : t.has(i.id) ? l("Duplicate asset ID.") : t.add(i.id), (!Fe(i.version, 96) || !Fe(i.title, 240) || !Fe(i.author, 1e3) || !c5(i.sourceUrl)) && l("Missing identity or HTTPS source URL."), i.sourceRevision !== void 0) {
       const a = i.sourceRevision;
-      (!Ke(a) || !Le(a, "repositoryUrl commit") || !a5(a.repositoryUrl) || typeof a.commit != "string" || !/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(a.commit)) && l("Source revision requires an HTTPS repository URL and full lowercase Git commit hash.");
+      (!Ne(a) || !Le(a, "repositoryUrl commit") || !c5(a.repositoryUrl) || typeof a.commit != "string" || !/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(a.commit)) && l("Source revision requires an HTTPS repository URL and full lowercase Git commit hash.");
     }
     const q = i.licence;
-    if (_6(q) || l("An allowlisted exact content licence, asset grant, attribution and reviewed evidence are required."), N2(i.original) || l("Invalid original file identity."), i.sourceBundle !== void 0) {
-      const a = i.sourceBundle, c = Ke(a) && a.format === "brickwright-ldraw-bundle" ? "ldraw" : "openscad";
-      if (!Ke(a) || !Le(a, "format version rootPath dependencies") || !["brickwright-openscad-bundle", "brickwright-ldraw-bundle"].includes(String(a.format)) || a.version !== 1 || !v6(a.rootPath, c) || !Array.isArray(a.dependencies) || !a.dependencies.length || a.dependencies.length > 31 || !N2(i.original) || !i.original.path || i.original.format !== c || i.editableSource !== void 0)
+    if (v6(q) || l("An allowlisted exact content licence, asset grant, attribution and reviewed evidence are required."), U2(i.original) || l("Invalid original file identity."), i.sourceBundle !== void 0) {
+      const a = i.sourceBundle, c = Ne(a) && a.format === "brickwright-ldraw-bundle" ? "ldraw" : "openscad";
+      if (!Ne(a) || !Le(a, "format version rootPath dependencies") || !["brickwright-openscad-bundle", "brickwright-ldraw-bundle"].includes(String(a.format)) || a.version !== 1 || !y6(a.rootPath, c) || !Array.isArray(a.dependencies) || !a.dependencies.length || a.dependencies.length > 31 || !U2(i.original) || !i.original.path || i.original.format !== c || i.editableSource !== void 0)
         l("Invalid local source bundle (maximum 32 original files).");
       else {
         const s = /* @__PURE__ */ new Set([a.rootPath]), h = /* @__PURE__ */ new Set([i.original.path]);
-        let m = i.original.bytes;
-        for (const u of a.dependencies) {
-          if (!Ke(u) || !Le(u, "path file author sourceUrl sourceRevision licence") || !v6(u.path, c) || s.has(u.path) || !N2(u.file) || !u.file.path || u.file.format !== c || h.has(u.file.path) || !Ie(u.author, 1e3) || !a5(u.sourceUrl) || !bn(u.sourceRevision) || !_6(u.licence)) {
+        let u = i.original.bytes;
+        for (const o of a.dependencies) {
+          if (!Ne(o) || !Le(o, "path file author sourceUrl sourceRevision licence") || !y6(o.path, c) || s.has(o.path) || !U2(o.file) || !o.file.path || o.file.format !== c || h.has(o.file.path) || !Fe(o.author, 1e3) || !c5(o.sourceUrl) || !bn(o.sourceRevision) || !v6(o.licence)) {
             l("Every source dependency requires a distinct local original, pinned revision and reviewed grant.");
             continue;
           }
-          s.add(u.path), h.add(u.file.path), m += u.file.bytes;
+          s.add(o.path), h.add(o.file.path), u += o.file.bytes;
         }
-        m > 32768 && l("Original source bundle exceeds 32 KiB.");
+        u > 32768 && l("Original source bundle exceeds 32 KiB.");
       }
     }
-    i.editableSource !== void 0 && !N2(i.editableSource) && l("Invalid editable source identity."), (!Array.isArray(i.derivatives) || i.derivatives.length > 32 || !i.derivatives.every(N2)) && l("Invalid derivative file identities (maximum 32)."), Ie(i.modificationNotes) || l("Explicit modification notes are required, including when unchanged.");
-    const o = i.conversion;
-    if (!Ke(o) || !Le(o, "sourceUnits unitAssumption sourceUpAxis toMillimetresZUp") || !["mm", "cm", "m", "in", "ldu"].includes(String(o.sourceUnits)) || !Ie(o.unitAssumption) || !["X", "Y", "Z", "-X", "-Y", "-Z"].includes(String(o.sourceUpAxis)))
+    i.editableSource !== void 0 && !U2(i.editableSource) && l("Invalid editable source identity."), (!Array.isArray(i.derivatives) || i.derivatives.length > 32 || !i.derivatives.every(U2)) && l("Invalid derivative file identities (maximum 32)."), Fe(i.modificationNotes) || l("Explicit modification notes are required, including when unchanged.");
+    const m = i.conversion;
+    if (!Ne(m) || !Le(m, "sourceUnits unitAssumption sourceUpAxis toMillimetresZUp") || !["mm", "cm", "m", "in", "ldu"].includes(String(m.sourceUnits)) || !Fe(m.unitAssumption) || !["X", "Y", "Z", "-X", "-Y", "-Z"].includes(String(m.sourceUpAxis)))
       l("Explicit source units, assumption and up axis are required.");
     else {
-      const a = o.toMillimetresZUp;
+      const a = m.toMillimetresZUp;
       if (!Array.isArray(a) || a.length !== 16 || !a.every((c) => typeof c == "number" && Number.isFinite(c)) || a[3] !== 0 || a[7] !== 0 || a[11] !== 0 || a[15] !== 1)
         l("Conversion must be a finite column-major affine 4×4 matrix.");
       else {
@@ -4668,17 +4669,17 @@ function _n(e) {
     }
     if (i.quality !== void 0) {
       const a = i.quality;
-      if (!Ke(a) || !Le(a, "fileSha256 toolVersion checkedOn parseable closedPositiveVolume withinSizeLimits withinTriangleLimits screeningPolicy physics collisionReport") || !m0(a.fileSha256) || !Ie(a.toolVersion, 240) || !c0(a.checkedOn) || !["parseable", "closedPositiveVolume", "withinSizeLimits", "withinTriangleLimits"].every((c) => typeof a[c] == "boolean"))
+      if (!Ne(a) || !Le(a, "fileSha256 toolVersion checkedOn parseable closedPositiveVolume withinSizeLimits withinTriangleLimits screeningPolicy physics collisionReport") || !c0(a.fileSha256) || !Fe(a.toolVersion, 240) || !d0(a.checkedOn) || !["parseable", "closedPositiveVolume", "withinSizeLimits", "withinTriangleLimits"].every((c) => typeof a[c] == "boolean"))
         l("Invalid quality evidence.");
       else {
         const c = [i.original, ...Array.isArray(i.derivatives) ? i.derivatives : []];
-        if (c.some((s) => N2(s) && s.sha256 === a.fileSha256) || l("Quality evidence must name an original or derivative hash."), c.some((s) => N2(s) && s.sha256 === a.fileSha256 && gn(s.format)) && l("Geometry quality evidence must identify rendered geometry, not program source."), !a.parseable && (a.closedPositiveVolume || a.withinSizeLimits || a.withinTriangleLimits) && l("Unparseable geometry cannot pass geometry checks."), a.screeningPolicy !== void 0) {
+        if (c.some((s) => U2(s) && s.sha256 === a.fileSha256) || l("Quality evidence must name an original or derivative hash."), c.some((s) => U2(s) && s.sha256 === a.fileSha256 && gn(s.format)) && l("Geometry quality evidence must identify rendered geometry, not program source."), !a.parseable && (a.closedPositiveVolume || a.withinSizeLimits || a.withinTriangleLimits) && l("Unparseable geometry cannot pass geometry checks."), a.screeningPolicy !== void 0) {
           const s = a.screeningPolicy;
-          (!Ke(s) || !Le(s, "maxTriangles maxExtentMm toMillimetresZUp maxAnalysisBytes maxAnalysisTriangles") || !Number.isSafeInteger(s.maxTriangles) || s.maxTriangles < 1 || !Number.isSafeInteger(s.maxAnalysisTriangles) || s.maxAnalysisTriangles < s.maxTriangles || !Number.isSafeInteger(s.maxAnalysisBytes) || s.maxAnalysisBytes < 1 || typeof s.maxExtentMm != "number" || !Number.isFinite(s.maxExtentMm) || s.maxExtentMm <= 0 || !wn(s.toMillimetresZUp)) && l("Invalid reproducible mesh screening policy.");
+          (!Ne(s) || !Le(s, "maxTriangles maxExtentMm toMillimetresZUp maxAnalysisBytes maxAnalysisTriangles") || !Number.isSafeInteger(s.maxTriangles) || s.maxTriangles < 1 || !Number.isSafeInteger(s.maxAnalysisTriangles) || s.maxAnalysisTriangles < s.maxTriangles || !Number.isSafeInteger(s.maxAnalysisBytes) || s.maxAnalysisBytes < 1 || typeof s.maxExtentMm != "number" || !Number.isFinite(s.maxExtentMm) || s.maxExtentMm <= 0 || !wn(s.toMillimetresZUp)) && l("Invalid reproducible mesh screening policy.");
         }
         if (a.collisionReport !== void 0 && !hn(a.collisionReport, i) && l("Invalid complete collision qualification report or bindings."), a.physics !== void 0) {
           const s = a.physics;
-          !Ke(s) || !Le(s, "engine engineVersion qualifierVersion qualified") || s.engine !== "Jolt" || !Ie(s.engineVersion, 240) || !Ie(s.qualifierVersion, 240) || typeof s.qualified != "boolean" ? l("Invalid versioned physics evidence.") : s.qualified && !(a.parseable && a.closedPositiveVolume && a.withinSizeLimits && a.withinTriangleLimits) && l("Physics qualification requires all geometry checks to pass.");
+          !Ne(s) || !Le(s, "engine engineVersion qualifierVersion qualified") || s.engine !== "Jolt" || !Fe(s.engineVersion, 240) || !Fe(s.qualifierVersion, 240) || typeof s.qualified != "boolean" ? l("Invalid versioned physics evidence.") : s.qualified && !(a.parseable && a.closedPositiveVolume && a.withinSizeLimits && a.withinTriangleLimits) && l("Physics qualification requires all geometry checks to pass.");
         }
       }
     }
@@ -4690,50 +4691,50 @@ function _n(e) {
     return { valid: !1, errors: ["Catalogue must contain serializable metadata."] };
   }
 }
-const U3 = (e) => !!e && typeof e == "object" && !Array.isArray(e), W3 = (e, n) => Object.keys(e).every((t) => n.split(" ").includes(t)), vn = (e) => typeof e == "string" && /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}$/.test(e) && !["constructor", "prototype", "__proto__"].includes(e), yn = (e, n) => e.url === n.url && e.path === n.path && e.format === n.format && e.sha256 === n.sha256 && e.bytes === n.bytes;
+const W3 = (e) => !!e && typeof e == "object" && !Array.isArray(e), Z3 = (e, n) => Object.keys(e).every((t) => n.split(" ").includes(t)), vn = (e) => typeof e == "string" && /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}$/.test(e) && !["constructor", "prototype", "__proto__"].includes(e), yn = (e, n) => e.url === n.url && e.path === n.path && e.format === n.format && e.sha256 === n.sha256 && e.bytes === n.bytes;
 function Sn(e) {
-  function n(o) {
-    throw new Error(`Invalid CAD project provenance: ${o}`);
+  function n(m) {
+    throw new Error(`Invalid CAD project provenance: ${m}`);
   }
   if (e.version < 5)
     return;
   const t = e.provenance, i = Object.values(e.nodes);
   if (t === void 0) {
-    i.some((o) => o.provenance !== void 0) && n("missing source records");
+    i.some((m) => m.provenance !== void 0) && n("missing source records");
     return;
   }
-  (!U3(t) || !W3(t, "version records") || t.version !== 1 || !Array.isArray(t.records) || t.records.length > 1e3) && n("unsupported metadata version or records");
+  (!W3(t) || !Z3(t, "version records") || t.version !== 1 || !Array.isArray(t.records) || t.records.length > 1e3) && n("unsupported metadata version or records");
   const r = t.records, l = /* @__PURE__ */ new Set();
-  for (const o of r) {
-    (!U3(o) || !W3(o, "id asset selectedFile modificationNotes") || !vn(o.id) || l.has(o.id)) && n("invalid or duplicate record identity"), l.add(o.id), (typeof o.modificationNotes != "string" || !o.modificationNotes.trim() || o.modificationNotes.length > 4096 || /[\u0000-\u001f]/.test(o.modificationNotes)) && n("explicit modification notes required");
-    const a = kn({ format: "brickwright-model-library", version: 1, assets: [o.asset] });
+  for (const m of r) {
+    (!W3(m) || !Z3(m, "id asset selectedFile modificationNotes") || !vn(m.id) || l.has(m.id)) && n("invalid or duplicate record identity"), l.add(m.id), (typeof m.modificationNotes != "string" || !m.modificationNotes.trim() || m.modificationNotes.length > 4096 || /[\u0000-\u001f]/.test(m.modificationNotes)) && n("explicit modification notes required");
+    const a = kn({ format: "brickwright-model-library", version: 1, assets: [m.asset] });
     a.valid || n(a.errors.join(" "));
     const c = a.catalogue.assets[0];
-    (!U3(o.selectedFile) || !W3(o.selectedFile, "url path format sha256 bytes") || ![c.original, c.editableSource, ...c.derivatives].some((s) => s && yn(s, o.selectedFile))) && n("selected file must exactly identify a retained asset file");
+    (!W3(m.selectedFile) || !Z3(m.selectedFile, "url path format sha256 bytes") || ![c.original, c.editableSource, ...c.derivatives].some((s) => s && yn(s, m.selectedFile))) && n("selected file must exactly identify a retained asset file");
   }
   const q = /* @__PURE__ */ new Set();
-  for (const o of i)
-    o.provenance !== void 0 && ((!Array.isArray(o.provenance) || !o.provenance.length || o.provenance.length > 1e3 || new Set(o.provenance).size !== o.provenance.length || !o.provenance.every((a) => typeof a == "string" && l.has(a))) && n("invalid node source references"), o.provenance.forEach((a) => q.add(a)));
+  for (const m of i)
+    m.provenance !== void 0 && ((!Array.isArray(m.provenance) || !m.provenance.length || m.provenance.length > 1e3 || new Set(m.provenance).size !== m.provenance.length || !m.provenance.every((a) => typeof a == "string" && l.has(a))) && n("invalid node source references"), m.provenance.forEach((a) => q.add(a)));
   q.size !== l.size && n("unreferenced source record");
 }
-function d0(e) {
+function u0(e) {
   if (e.version < 5 || !e.provenance)
     return;
   const n = new Set(Object.values(e.nodes).flatMap((t) => t.provenance ?? []));
   e.provenance = { version: 1, records: e.provenance.records.filter((t) => n.has(t.id)) };
 }
-var An = [509, 0, 227, 0, 150, 4, 294, 9, 1368, 2, 2, 1, 6, 3, 41, 2, 5, 0, 166, 1, 574, 3, 9, 9, 7, 9, 32, 4, 318, 1, 78, 5, 71, 10, 50, 3, 123, 2, 54, 14, 32, 10, 3, 1, 11, 3, 46, 10, 8, 0, 46, 9, 7, 2, 37, 13, 2, 9, 6, 1, 45, 0, 13, 2, 49, 13, 9, 3, 2, 11, 83, 11, 7, 0, 3, 0, 158, 11, 6, 9, 7, 3, 56, 1, 2, 6, 3, 1, 3, 2, 10, 0, 11, 1, 3, 6, 4, 4, 68, 8, 2, 0, 3, 0, 2, 3, 2, 4, 2, 0, 15, 1, 83, 17, 10, 9, 5, 0, 82, 19, 13, 9, 214, 6, 3, 8, 28, 1, 83, 16, 16, 9, 82, 12, 9, 9, 7, 19, 58, 14, 5, 9, 243, 14, 166, 9, 71, 5, 2, 1, 3, 3, 2, 0, 2, 1, 13, 9, 120, 6, 3, 6, 4, 0, 29, 9, 41, 6, 2, 3, 9, 0, 10, 10, 47, 15, 199, 7, 137, 9, 54, 7, 2, 7, 17, 9, 57, 21, 2, 13, 123, 5, 4, 0, 2, 1, 2, 6, 2, 0, 9, 9, 49, 4, 2, 1, 2, 4, 9, 9, 55, 9, 266, 3, 10, 1, 2, 0, 49, 6, 4, 4, 14, 10, 5350, 0, 7, 14, 11465, 27, 2343, 9, 87, 9, 39, 4, 60, 6, 26, 9, 535, 9, 470, 0, 2, 54, 8, 3, 82, 0, 12, 1, 19628, 1, 4178, 9, 519, 45, 3, 22, 543, 4, 4, 5, 9, 7, 3, 6, 31, 3, 149, 2, 1418, 49, 513, 54, 5, 49, 9, 0, 15, 0, 23, 4, 2, 14, 1361, 6, 2, 16, 3, 6, 2, 1, 2, 4, 101, 0, 161, 6, 10, 9, 357, 0, 62, 13, 499, 13, 245, 1, 2, 9, 233, 0, 3, 0, 8, 1, 6, 0, 475, 6, 110, 6, 6, 9, 4759, 9, 787719, 239], u0 = [0, 11, 2, 25, 2, 18, 2, 1, 2, 14, 3, 13, 35, 122, 70, 52, 268, 28, 4, 48, 48, 31, 14, 29, 6, 37, 11, 29, 3, 35, 5, 7, 2, 4, 43, 157, 19, 35, 5, 35, 5, 39, 9, 51, 13, 10, 2, 14, 2, 6, 2, 1, 2, 10, 2, 14, 2, 6, 2, 1, 4, 51, 13, 310, 10, 21, 11, 7, 25, 5, 2, 41, 2, 8, 70, 5, 3, 0, 2, 43, 2, 1, 4, 0, 3, 22, 11, 22, 10, 30, 66, 18, 2, 1, 11, 21, 11, 25, 7, 25, 39, 55, 7, 1, 65, 0, 16, 3, 2, 2, 2, 28, 43, 28, 4, 28, 36, 7, 2, 27, 28, 53, 11, 21, 11, 18, 14, 17, 111, 72, 56, 50, 14, 50, 14, 35, 39, 27, 10, 22, 251, 41, 7, 1, 17, 5, 57, 28, 11, 0, 9, 21, 43, 17, 47, 20, 28, 22, 13, 52, 58, 1, 3, 0, 14, 44, 33, 24, 27, 35, 30, 0, 3, 0, 9, 34, 4, 0, 13, 47, 15, 3, 22, 0, 2, 0, 36, 17, 2, 24, 20, 1, 64, 6, 2, 0, 2, 3, 2, 14, 2, 9, 8, 46, 39, 7, 3, 1, 3, 21, 2, 6, 2, 1, 2, 4, 4, 0, 19, 0, 13, 4, 31, 9, 2, 0, 3, 0, 2, 37, 2, 0, 26, 0, 2, 0, 45, 52, 19, 3, 21, 2, 31, 47, 21, 1, 2, 0, 185, 46, 42, 3, 37, 47, 21, 0, 60, 42, 14, 0, 72, 26, 38, 6, 186, 43, 117, 63, 32, 7, 3, 0, 3, 7, 2, 1, 2, 23, 16, 0, 2, 0, 95, 7, 3, 38, 17, 0, 2, 0, 29, 0, 11, 39, 8, 0, 22, 0, 12, 45, 20, 0, 19, 72, 200, 32, 32, 8, 2, 36, 18, 0, 50, 29, 113, 6, 2, 1, 2, 37, 22, 0, 26, 5, 2, 1, 2, 31, 15, 0, 24, 43, 261, 18, 16, 0, 2, 12, 2, 33, 125, 0, 80, 921, 103, 110, 18, 195, 2637, 96, 16, 1071, 18, 5, 26, 3994, 6, 582, 6842, 29, 1763, 568, 8, 30, 18, 78, 18, 29, 19, 47, 17, 3, 32, 20, 6, 18, 433, 44, 212, 63, 33, 24, 3, 24, 45, 74, 6, 0, 67, 12, 65, 1, 2, 0, 15, 4, 10, 7381, 42, 31, 98, 114, 8702, 3, 2, 6, 2, 1, 2, 290, 16, 0, 30, 2, 3, 0, 15, 3, 9, 395, 2309, 106, 6, 12, 4, 8, 8, 9, 5991, 84, 2, 70, 2, 1, 3, 0, 3, 1, 3, 3, 2, 11, 2, 0, 2, 6, 2, 64, 2, 3, 3, 7, 2, 6, 2, 27, 2, 3, 2, 4, 2, 0, 4, 6, 2, 339, 3, 24, 2, 24, 2, 30, 2, 24, 2, 30, 2, 24, 2, 30, 2, 24, 2, 30, 2, 24, 2, 7, 1845, 30, 7, 5, 262, 61, 147, 44, 11, 6, 17, 0, 322, 29, 19, 43, 485, 27, 229, 29, 3, 0, 208, 30, 2, 2, 2, 1, 2, 6, 3, 4, 10, 1, 225, 6, 2, 3, 2, 1, 2, 14, 2, 196, 60, 67, 8, 0, 1205, 3, 2, 26, 2, 1, 2, 0, 3, 0, 2, 9, 2, 3, 2, 0, 2, 0, 7, 0, 5, 0, 2, 0, 2, 0, 2, 2, 2, 1, 2, 0, 3, 0, 2, 0, 2, 0, 2, 0, 2, 0, 2, 1, 2, 0, 3, 3, 2, 6, 2, 3, 2, 3, 2, 0, 2, 9, 2, 16, 6, 2, 2, 4, 2, 16, 4421, 42719, 33, 4381, 3, 5773, 3, 7472, 16, 621, 2467, 541, 1507, 4938, 6, 8489], En = "‌‍·̀-ͯ·҃-֑҇-ׇֽֿׁׂׅׄؐ-ًؚ-٩ٰۖ-ۜ۟-۪ۤۧۨ-ۭ۰-۹ܑܰ-݊ަ-ް߀-߉߫-߽߳ࠖ-࠙ࠛ-ࠣࠥ-ࠧࠩ-࡙࠭-࡛ࢗ-࢟࣊-ࣣ࣡-ःऺ-़ा-ॏ॑-ॗॢॣ०-९ঁ-ঃ়া-ৄেৈো-্ৗৢৣ০-৯৾ਁ-ਃ਼ਾ-ੂੇੈੋ-੍ੑ੦-ੱੵઁ-ઃ઼ા-ૅે-ૉો-્ૢૣ૦-૯ૺ-૿ଁ-ଃ଼ା-ୄେୈୋ-୍୕-ୗୢୣ୦-୯ஂா-ூெ-ைொ-்ௗ௦-௯ఀ-ఄ఼ా-ౄె-ైొ-్ౕౖౢౣ౦-౯ಁ-ಃ಼ಾ-ೄೆ-ೈೊ-್ೕೖೢೣ೦-೯ೳഀ-ഃ഻഼ാ-ൄെ-ൈൊ-്ൗൢൣ൦-൯ඁ-ඃ්ා-ුූෘ-ෟ෦-෯ෲෳัิ-ฺ็-๎๐-๙ັິ-ຼ່-໎໐-໙༘༙༠-༩༹༵༷༾༿ཱ-྄྆྇ྍ-ྗྙ-ྼ࿆ါ-ှ၀-၉ၖ-ၙၞ-ၠၢ-ၤၧ-ၭၱ-ၴႂ-ႍႏ-ႝ፝-፟፩-፱ᜒ-᜕ᜲ-᜴ᝒᝓᝲᝳ឴-៓៝០-៩᠋-᠍᠏-᠙ᢩᤠ-ᤫᤰ-᤻᥆-᥏᧐-᧚ᨗ-ᨛᩕ-ᩞ᩠-᩿᩼-᪉᪐-᪙᪰-᪽ᪿ-᫝᫠-᫫ᬀ-ᬄ᬴-᭄᭐-᭙᭫-᭳ᮀ-ᮂᮡ-ᮭ᮰-᮹᯦-᯳ᰤ-᰷᱀-᱉᱐-᱙᳐-᳔᳒-᳨᳭᳴᳷-᳹᷀-᷿‌‍‿⁀⁔⃐-⃥⃜⃡-⃰⳯-⵿⳱ⷠ-〪ⷿ-゙゚〯・꘠-꘩꙯ꙴ-꙽ꚞꚟ꛰꛱ꠂ꠆ꠋꠣ-ꠧ꠬ꢀꢁꢴ-ꣅ꣐-꣙꣠-꣱ꣿ-꤉ꤦ-꤭ꥇ-꥓ꦀ-ꦃ꦳-꧀꧐-꧙ꧥ꧰-꧹ꨩ-ꨶꩃꩌꩍ꩐-꩙ꩻ-ꩽꪰꪲ-ꪴꪷꪸꪾ꪿꫁ꫫ-ꫯꫵ꫶ꯣ-ꯪ꯬꯭꯰-꯹ﬞ︀-️︠-︯︳︴﹍-﹏０-９＿･", h0 = "ªµºÀ-ÖØ-öø-ˁˆ-ˑˠ-ˤˬˮͰ-ʹͶͷͺ-ͽͿΆΈ-ΊΌΎ-ΡΣ-ϵϷ-ҁҊ-ԯԱ-Ֆՙՠ-ֈא-תׯ-ײؠ-يٮٯٱ-ۓەۥۦۮۯۺ-ۼۿܐܒ-ܯݍ-ޥޱߊ-ߪߴߵߺࠀ-ࠕࠚࠤࠨࡀ-ࡘࡠ-ࡪࡰ-ࢇࢉ-࢏ࢠ-ࣉऄ-हऽॐक़-ॡॱ-ঀঅ-ঌএঐও-নপ-রলশ-হঽৎড়ঢ়য়-ৡৰৱৼਅ-ਊਏਐਓ-ਨਪ-ਰਲਲ਼ਵਸ਼ਸਹਖ਼-ੜਫ਼ੲ-ੴઅ-ઍએ-ઑઓ-નપ-રલળવ-હઽૐૠૡૹଅ-ଌଏଐଓ-ନପ-ରଲଳଵ-ହଽଡ଼ଢ଼ୟ-ୡୱஃஅ-ஊஎ-ஐஒ-கஙசஜஞடணதந-பம-ஹௐఅ-ఌఎ-ఐఒ-నప-హఽౘ-ౚ౜ౝౠౡಀಅ-ಌಎ-ಐಒ-ನಪ-ಳವ-ಹಽ೜-ೞೠೡೱೲഄ-ഌഎ-ഐഒ-ഺഽൎൔ-ൖൟ-ൡൺ-ൿඅ-ඖක-නඳ-රලව-ෆก-ะาำเ-ๆກຂຄຆ-ຊຌ-ຣລວ-ະາຳຽເ-ໄໆໜ-ໟༀཀ-ཇཉ-ཬྈ-ྌက-ဪဿၐ-ၕၚ-ၝၡၥၦၮ-ၰၵ-ႁႎႠ-ჅჇჍა-ჺჼ-ቈቊ-ቍቐ-ቖቘቚ-ቝበ-ኈኊ-ኍነ-ኰኲ-ኵኸ-ኾዀዂ-ዅወ-ዖዘ-ጐጒ-ጕጘ-ፚᎀ-ᎏᎠ-Ᏽᏸ-ᏽᐁ-ᙬᙯ-ᙿᚁ-ᚚᚠ-ᛪᛮ-ᛸᜀ-ᜑᜟ-ᜱᝀ-ᝑᝠ-ᝬᝮ-ᝰក-ឳៗៜᠠ-ᡸᢀ-ᢨᢪᢰ-ᣵᤀ-ᤞᥐ-ᥭᥰ-ᥴᦀ-ᦫᦰ-ᧉᨀ-ᨖᨠ-ᩔᪧᬅ-ᬳᭅ-ᭌᮃ-ᮠᮮᮯᮺ-ᯥᰀ-ᰣᱍ-ᱏᱚ-ᱽᲀ-ᲊᲐ-ᲺᲽ-Ჿᳩ-ᳬᳮ-ᳳᳵᳶᳺᴀ-ᶿḀ-ἕἘ-Ἕἠ-ὅὈ-Ὅὐ-ὗὙὛὝὟ-ώᾀ-ᾴᾶ-ᾼιῂ-ῄῆ-ῌῐ-ΐῖ-Ίῠ-Ῥῲ-ῴῶ-ῼⁱⁿₐ-ₜℂℇℊ-ℓℕ℘-ℝℤΩℨK-ℹℼ-ℿⅅ-ⅉⅎⅠ-ↈⰀ-ⳤⳫ-ⳮⳲⳳⴀ-ⴥⴧⴭⴰ-ⵧⵯⶀ-ⶖⶠ-ⶦⶨ-ⶮⶰ-ⶶⶸ-ⶾⷀ-ⷆⷈ-ⷎⷐ-ⷖⷘ-ⷞ々-〇〡-〩〱-〵〸-〼ぁ-ゖ゛-ゟァ-ヺー-ヿㄅ-ㄯㄱ-ㆎㆠ-ㆿㇰ-ㇿ㐀-䶿一-ꒌꓐ-ꓽꔀ-ꘌꘐ-ꘟꘪꘫꙀ-ꙮꙿ-ꚝꚠ-ꛯꜗ-ꜟꜢ-ꞈꞋ-Ƛ꟱-ꠁꠃ-ꠅꠇ-ꠊꠌ-ꠢꡀ-ꡳꢂ-ꢳꣲ-ꣷꣻꣽꣾꤊ-ꤥꤰ-ꥆꥠ-ꥼꦄ-ꦲꧏꧠ-ꧤꧦ-ꧯꧺ-ꧾꨀ-ꨨꩀ-ꩂꩄ-ꩋꩠ-ꩶꩺꩾ-ꪯꪱꪵꪶꪹ-ꪽꫀꫂꫛ-ꫝꫠ-ꫪꫲ-ꫴꬁ-ꬆꬉ-ꬎꬑ-ꬖꬠ-ꬦꬨ-ꬮꬰ-ꭚꭜ-ꭩꭰ-ꯢ가-힣ힰ-ퟆퟋ-ퟻ豈-舘並-龎ﬀ-ﬆﬓ-ﬗיִײַ-ﬨשׁ-זּטּ-לּמּנּסּףּפּצּ-ﮱﯓ-ﴽﵐ-ﶏﶒ-ﷇﷰ-ﷻﹰ-ﹴﹶ-ﻼＡ-Ｚａ-ｚｦ-ﾾￂ-ￇￊ-ￏￒ-ￗￚ-ￜ", Z3 = {
+var An = [509, 0, 227, 0, 150, 4, 294, 9, 1368, 2, 2, 1, 6, 3, 41, 2, 5, 0, 166, 1, 574, 3, 9, 9, 7, 9, 32, 4, 318, 1, 78, 5, 71, 10, 50, 3, 123, 2, 54, 14, 32, 10, 3, 1, 11, 3, 46, 10, 8, 0, 46, 9, 7, 2, 37, 13, 2, 9, 6, 1, 45, 0, 13, 2, 49, 13, 9, 3, 2, 11, 83, 11, 7, 0, 3, 0, 158, 11, 6, 9, 7, 3, 56, 1, 2, 6, 3, 1, 3, 2, 10, 0, 11, 1, 3, 6, 4, 4, 68, 8, 2, 0, 3, 0, 2, 3, 2, 4, 2, 0, 15, 1, 83, 17, 10, 9, 5, 0, 82, 19, 13, 9, 214, 6, 3, 8, 28, 1, 83, 16, 16, 9, 82, 12, 9, 9, 7, 19, 58, 14, 5, 9, 243, 14, 166, 9, 71, 5, 2, 1, 3, 3, 2, 0, 2, 1, 13, 9, 120, 6, 3, 6, 4, 0, 29, 9, 41, 6, 2, 3, 9, 0, 10, 10, 47, 15, 199, 7, 137, 9, 54, 7, 2, 7, 17, 9, 57, 21, 2, 13, 123, 5, 4, 0, 2, 1, 2, 6, 2, 0, 9, 9, 49, 4, 2, 1, 2, 4, 9, 9, 55, 9, 266, 3, 10, 1, 2, 0, 49, 6, 4, 4, 14, 10, 5350, 0, 7, 14, 11465, 27, 2343, 9, 87, 9, 39, 4, 60, 6, 26, 9, 535, 9, 470, 0, 2, 54, 8, 3, 82, 0, 12, 1, 19628, 1, 4178, 9, 519, 45, 3, 22, 543, 4, 4, 5, 9, 7, 3, 6, 31, 3, 149, 2, 1418, 49, 513, 54, 5, 49, 9, 0, 15, 0, 23, 4, 2, 14, 1361, 6, 2, 16, 3, 6, 2, 1, 2, 4, 101, 0, 161, 6, 10, 9, 357, 0, 62, 13, 499, 13, 245, 1, 2, 9, 233, 0, 3, 0, 8, 1, 6, 0, 475, 6, 110, 6, 6, 9, 4759, 9, 787719, 239], h0 = [0, 11, 2, 25, 2, 18, 2, 1, 2, 14, 3, 13, 35, 122, 70, 52, 268, 28, 4, 48, 48, 31, 14, 29, 6, 37, 11, 29, 3, 35, 5, 7, 2, 4, 43, 157, 19, 35, 5, 35, 5, 39, 9, 51, 13, 10, 2, 14, 2, 6, 2, 1, 2, 10, 2, 14, 2, 6, 2, 1, 4, 51, 13, 310, 10, 21, 11, 7, 25, 5, 2, 41, 2, 8, 70, 5, 3, 0, 2, 43, 2, 1, 4, 0, 3, 22, 11, 22, 10, 30, 66, 18, 2, 1, 11, 21, 11, 25, 7, 25, 39, 55, 7, 1, 65, 0, 16, 3, 2, 2, 2, 28, 43, 28, 4, 28, 36, 7, 2, 27, 28, 53, 11, 21, 11, 18, 14, 17, 111, 72, 56, 50, 14, 50, 14, 35, 39, 27, 10, 22, 251, 41, 7, 1, 17, 5, 57, 28, 11, 0, 9, 21, 43, 17, 47, 20, 28, 22, 13, 52, 58, 1, 3, 0, 14, 44, 33, 24, 27, 35, 30, 0, 3, 0, 9, 34, 4, 0, 13, 47, 15, 3, 22, 0, 2, 0, 36, 17, 2, 24, 20, 1, 64, 6, 2, 0, 2, 3, 2, 14, 2, 9, 8, 46, 39, 7, 3, 1, 3, 21, 2, 6, 2, 1, 2, 4, 4, 0, 19, 0, 13, 4, 31, 9, 2, 0, 3, 0, 2, 37, 2, 0, 26, 0, 2, 0, 45, 52, 19, 3, 21, 2, 31, 47, 21, 1, 2, 0, 185, 46, 42, 3, 37, 47, 21, 0, 60, 42, 14, 0, 72, 26, 38, 6, 186, 43, 117, 63, 32, 7, 3, 0, 3, 7, 2, 1, 2, 23, 16, 0, 2, 0, 95, 7, 3, 38, 17, 0, 2, 0, 29, 0, 11, 39, 8, 0, 22, 0, 12, 45, 20, 0, 19, 72, 200, 32, 32, 8, 2, 36, 18, 0, 50, 29, 113, 6, 2, 1, 2, 37, 22, 0, 26, 5, 2, 1, 2, 31, 15, 0, 24, 43, 261, 18, 16, 0, 2, 12, 2, 33, 125, 0, 80, 921, 103, 110, 18, 195, 2637, 96, 16, 1071, 18, 5, 26, 3994, 6, 582, 6842, 29, 1763, 568, 8, 30, 18, 78, 18, 29, 19, 47, 17, 3, 32, 20, 6, 18, 433, 44, 212, 63, 33, 24, 3, 24, 45, 74, 6, 0, 67, 12, 65, 1, 2, 0, 15, 4, 10, 7381, 42, 31, 98, 114, 8702, 3, 2, 6, 2, 1, 2, 290, 16, 0, 30, 2, 3, 0, 15, 3, 9, 395, 2309, 106, 6, 12, 4, 8, 8, 9, 5991, 84, 2, 70, 2, 1, 3, 0, 3, 1, 3, 3, 2, 11, 2, 0, 2, 6, 2, 64, 2, 3, 3, 7, 2, 6, 2, 27, 2, 3, 2, 4, 2, 0, 4, 6, 2, 339, 3, 24, 2, 24, 2, 30, 2, 24, 2, 30, 2, 24, 2, 30, 2, 24, 2, 30, 2, 24, 2, 7, 1845, 30, 7, 5, 262, 61, 147, 44, 11, 6, 17, 0, 322, 29, 19, 43, 485, 27, 229, 29, 3, 0, 208, 30, 2, 2, 2, 1, 2, 6, 3, 4, 10, 1, 225, 6, 2, 3, 2, 1, 2, 14, 2, 196, 60, 67, 8, 0, 1205, 3, 2, 26, 2, 1, 2, 0, 3, 0, 2, 9, 2, 3, 2, 0, 2, 0, 7, 0, 5, 0, 2, 0, 2, 0, 2, 2, 2, 1, 2, 0, 3, 0, 2, 0, 2, 0, 2, 0, 2, 0, 2, 1, 2, 0, 3, 3, 2, 6, 2, 3, 2, 3, 2, 0, 2, 9, 2, 16, 6, 2, 2, 4, 2, 16, 4421, 42719, 33, 4381, 3, 5773, 3, 7472, 16, 621, 2467, 541, 1507, 4938, 6, 8489], En = "‌‍·̀-ͯ·҃-֑҇-ׇֽֿׁׂׅׄؐ-ًؚ-٩ٰۖ-ۜ۟-۪ۤۧۨ-ۭ۰-۹ܑܰ-݊ަ-ް߀-߉߫-߽߳ࠖ-࠙ࠛ-ࠣࠥ-ࠧࠩ-࡙࠭-࡛ࢗ-࢟࣊-ࣣ࣡-ःऺ-़ा-ॏ॑-ॗॢॣ०-९ঁ-ঃ়া-ৄেৈো-্ৗৢৣ০-৯৾ਁ-ਃ਼ਾ-ੂੇੈੋ-੍ੑ੦-ੱੵઁ-ઃ઼ા-ૅે-ૉો-્ૢૣ૦-૯ૺ-૿ଁ-ଃ଼ା-ୄେୈୋ-୍୕-ୗୢୣ୦-୯ஂா-ூெ-ைொ-்ௗ௦-௯ఀ-ఄ఼ా-ౄె-ైొ-్ౕౖౢౣ౦-౯ಁ-ಃ಼ಾ-ೄೆ-ೈೊ-್ೕೖೢೣ೦-೯ೳഀ-ഃ഻഼ാ-ൄെ-ൈൊ-്ൗൢൣ൦-൯ඁ-ඃ්ා-ුූෘ-ෟ෦-෯ෲෳัิ-ฺ็-๎๐-๙ັິ-ຼ່-໎໐-໙༘༙༠-༩༹༵༷༾༿ཱ-྄྆྇ྍ-ྗྙ-ྼ࿆ါ-ှ၀-၉ၖ-ၙၞ-ၠၢ-ၤၧ-ၭၱ-ၴႂ-ႍႏ-ႝ፝-፟፩-፱ᜒ-᜕ᜲ-᜴ᝒᝓᝲᝳ឴-៓៝០-៩᠋-᠍᠏-᠙ᢩᤠ-ᤫᤰ-᤻᥆-᥏᧐-᧚ᨗ-ᨛᩕ-ᩞ᩠-᩿᩼-᪉᪐-᪙᪰-᪽ᪿ-᫝᫠-᫫ᬀ-ᬄ᬴-᭄᭐-᭙᭫-᭳ᮀ-ᮂᮡ-ᮭ᮰-᮹᯦-᯳ᰤ-᰷᱀-᱉᱐-᱙᳐-᳔᳒-᳨᳭᳴᳷-᳹᷀-᷿‌‍‿⁀⁔⃐-⃥⃜⃡-⃰⳯-⵿⳱ⷠ-〪ⷿ-゙゚〯・꘠-꘩꙯ꙴ-꙽ꚞꚟ꛰꛱ꠂ꠆ꠋꠣ-ꠧ꠬ꢀꢁꢴ-ꣅ꣐-꣙꣠-꣱ꣿ-꤉ꤦ-꤭ꥇ-꥓ꦀ-ꦃ꦳-꧀꧐-꧙ꧥ꧰-꧹ꨩ-ꨶꩃꩌꩍ꩐-꩙ꩻ-ꩽꪰꪲ-ꪴꪷꪸꪾ꪿꫁ꫫ-ꫯꫵ꫶ꯣ-ꯪ꯬꯭꯰-꯹ﬞ︀-️︠-︯︳︴﹍-﹏０-９＿･", f0 = "ªµºÀ-ÖØ-öø-ˁˆ-ˑˠ-ˤˬˮͰ-ʹͶͷͺ-ͽͿΆΈ-ΊΌΎ-ΡΣ-ϵϷ-ҁҊ-ԯԱ-Ֆՙՠ-ֈא-תׯ-ײؠ-يٮٯٱ-ۓەۥۦۮۯۺ-ۼۿܐܒ-ܯݍ-ޥޱߊ-ߪߴߵߺࠀ-ࠕࠚࠤࠨࡀ-ࡘࡠ-ࡪࡰ-ࢇࢉ-࢏ࢠ-ࣉऄ-हऽॐक़-ॡॱ-ঀঅ-ঌএঐও-নপ-রলশ-হঽৎড়ঢ়য়-ৡৰৱৼਅ-ਊਏਐਓ-ਨਪ-ਰਲਲ਼ਵਸ਼ਸਹਖ਼-ੜਫ਼ੲ-ੴઅ-ઍએ-ઑઓ-નપ-રલળવ-હઽૐૠૡૹଅ-ଌଏଐଓ-ନପ-ରଲଳଵ-ହଽଡ଼ଢ଼ୟ-ୡୱஃஅ-ஊஎ-ஐஒ-கஙசஜஞடணதந-பம-ஹௐఅ-ఌఎ-ఐఒ-నప-హఽౘ-ౚ౜ౝౠౡಀಅ-ಌಎ-ಐಒ-ನಪ-ಳವ-ಹಽ೜-ೞೠೡೱೲഄ-ഌഎ-ഐഒ-ഺഽൎൔ-ൖൟ-ൡൺ-ൿඅ-ඖක-නඳ-රලව-ෆก-ะาำเ-ๆກຂຄຆ-ຊຌ-ຣລວ-ະາຳຽເ-ໄໆໜ-ໟༀཀ-ཇཉ-ཬྈ-ྌက-ဪဿၐ-ၕၚ-ၝၡၥၦၮ-ၰၵ-ႁႎႠ-ჅჇჍა-ჺჼ-ቈቊ-ቍቐ-ቖቘቚ-ቝበ-ኈኊ-ኍነ-ኰኲ-ኵኸ-ኾዀዂ-ዅወ-ዖዘ-ጐጒ-ጕጘ-ፚᎀ-ᎏᎠ-Ᏽᏸ-ᏽᐁ-ᙬᙯ-ᙿᚁ-ᚚᚠ-ᛪᛮ-ᛸᜀ-ᜑᜟ-ᜱᝀ-ᝑᝠ-ᝬᝮ-ᝰក-ឳៗៜᠠ-ᡸᢀ-ᢨᢪᢰ-ᣵᤀ-ᤞᥐ-ᥭᥰ-ᥴᦀ-ᦫᦰ-ᧉᨀ-ᨖᨠ-ᩔᪧᬅ-ᬳᭅ-ᭌᮃ-ᮠᮮᮯᮺ-ᯥᰀ-ᰣᱍ-ᱏᱚ-ᱽᲀ-ᲊᲐ-ᲺᲽ-Ჿᳩ-ᳬᳮ-ᳳᳵᳶᳺᴀ-ᶿḀ-ἕἘ-Ἕἠ-ὅὈ-Ὅὐ-ὗὙὛὝὟ-ώᾀ-ᾴᾶ-ᾼιῂ-ῄῆ-ῌῐ-ΐῖ-Ίῠ-Ῥῲ-ῴῶ-ῼⁱⁿₐ-ₜℂℇℊ-ℓℕ℘-ℝℤΩℨK-ℹℼ-ℿⅅ-ⅉⅎⅠ-ↈⰀ-ⳤⳫ-ⳮⳲⳳⴀ-ⴥⴧⴭⴰ-ⵧⵯⶀ-ⶖⶠ-ⶦⶨ-ⶮⶰ-ⶶⶸ-ⶾⷀ-ⷆⷈ-ⷎⷐ-ⷖⷘ-ⷞ々-〇〡-〩〱-〵〸-〼ぁ-ゖ゛-ゟァ-ヺー-ヿㄅ-ㄯㄱ-ㆎㆠ-ㆿㇰ-ㇿ㐀-䶿一-ꒌꓐ-ꓽꔀ-ꘌꘐ-ꘟꘪꘫꙀ-ꙮꙿ-ꚝꚠ-ꛯꜗ-ꜟꜢ-ꞈꞋ-Ƛ꟱-ꠁꠃ-ꠅꠇ-ꠊꠌ-ꠢꡀ-ꡳꢂ-ꢳꣲ-ꣷꣻꣽꣾꤊ-ꤥꤰ-ꥆꥠ-ꥼꦄ-ꦲꧏꧠ-ꧤꧦ-ꧯꧺ-ꧾꨀ-ꨨꩀ-ꩂꩄ-ꩋꩠ-ꩶꩺꩾ-ꪯꪱꪵꪶꪹ-ꪽꫀꫂꫛ-ꫝꫠ-ꫪꫲ-ꫴꬁ-ꬆꬉ-ꬎꬑ-ꬖꬠ-ꬦꬨ-ꬮꬰ-ꭚꭜ-ꭩꭰ-ꯢ가-힣ힰ-ퟆퟋ-ퟻ豈-舘並-龎ﬀ-ﬆﬓ-ﬗיִײַ-ﬨשׁ-זּטּ-לּמּנּסּףּפּצּ-ﮱﯓ-ﴽﵐ-ﶏﶒ-ﷇﷰ-ﷻﹰ-ﹴﹶ-ﻼＡ-Ｚａ-ｚｦ-ﾾￂ-ￇￊ-ￏￒ-ￗￚ-ￜ", $3 = {
   3: "abstract boolean byte char class double enum export extends final float goto implements import int interface long native package private protected public short static super synchronized throws transient volatile",
   5: "class enum extends super const export import",
   6: "enum",
   strict: "implements interface let package private protected public static yield",
   strictBind: "eval arguments"
-}, $3 = "break case catch continue debugger default do else finally for function if return switch throw try var while with null true false instanceof typeof void delete new in this", Dn = {
-  5: $3,
-  "5module": $3 + " export import",
-  6: $3 + " const class extends export import super"
-}, f0 = /^in(stanceof)?$/, Mn = new RegExp("[" + h0 + "]"), Cn = new RegExp("[" + h0 + En + "]");
-function b4(e, n) {
+}, H3 = "break case catch continue debugger default do else finally for function if return switch throw try var while with null true false instanceof typeof void delete new in this", Dn = {
+  5: H3,
+  "5module": H3 + " export import",
+  6: H3 + " const class extends export import super"
+}, p0 = /^in(stanceof)?$/, Mn = new RegExp("[" + f0 + "]"), Cn = new RegExp("[" + f0 + En + "]");
+function w4(e, n) {
   for (var t = 65536, i = 0; i < n.length; i += 2) {
     if (t += n[i], t > e)
       return !1;
@@ -4742,48 +4743,48 @@ function b4(e, n) {
   }
   return !1;
 }
-function l2(e, n) {
-  return e < 65 ? e === 36 : e < 91 ? !0 : e < 97 ? e === 95 : e < 123 ? !0 : e <= 65535 ? e >= 170 && Mn.test(String.fromCharCode(e)) : n === !1 ? !1 : b4(e, u0);
+function o2(e, n) {
+  return e < 65 ? e === 36 : e < 91 ? !0 : e < 97 ? e === 95 : e < 123 ? !0 : e <= 65535 ? e >= 170 && Mn.test(String.fromCharCode(e)) : n === !1 ? !1 : w4(e, h0);
 }
-function M2(e, n) {
-  return e < 48 ? e === 36 : e < 58 ? !0 : e < 65 ? !1 : e < 91 ? !0 : e < 97 ? e === 95 : e < 123 ? !0 : e <= 65535 ? e >= 170 && Cn.test(String.fromCharCode(e)) : n === !1 ? !1 : b4(e, u0) || b4(e, An);
+function T2(e, n) {
+  return e < 48 ? e === 36 : e < 58 ? !0 : e < 65 ? !1 : e < 91 ? !0 : e < 97 ? e === 95 : e < 123 ? !0 : e <= 65535 ? e >= 170 && Cn.test(String.fromCharCode(e)) : n === !1 ? !1 : w4(e, h0) || w4(e, An);
 }
-var te = function(n, t) {
+var Q1 = function(n, t) {
   t === void 0 && (t = {}), this.label = n, this.keyword = t.keyword, this.beforeExpr = !!t.beforeExpr, this.startsExpr = !!t.startsExpr, this.isLoop = !!t.isLoop, this.isAssign = !!t.isAssign, this.prefix = !!t.prefix, this.postfix = !!t.postfix, this.binop = t.binop || null, this.updateContext = null;
 };
-function Ne(e, n) {
-  return new te(e, { beforeExpr: !0, binop: n });
+function Oe(e, n) {
+  return new Q1(e, { beforeExpr: !0, binop: n });
 }
-var Oe = { beforeExpr: !0 }, Be = { startsExpr: !0 }, F4 = {};
-function Y1(e, n) {
-  return n === void 0 && (n = {}), n.keyword = e, F4[e] = new te(e, n);
+var je = { beforeExpr: !0 }, Re = { startsExpr: !0 }, V4 = {};
+function Z1(e, n) {
+  return n === void 0 && (n = {}), n.keyword = e, V4[e] = new Q1(e, n);
 }
 var w = {
-  num: new te("num", Be),
-  regexp: new te("regexp", Be),
-  string: new te("string", Be),
-  name: new te("name", Be),
-  privateId: new te("privateId", Be),
-  eof: new te("eof"),
+  num: new Q1("num", Re),
+  regexp: new Q1("regexp", Re),
+  string: new Q1("string", Re),
+  name: new Q1("name", Re),
+  privateId: new Q1("privateId", Re),
+  eof: new Q1("eof"),
   // Punctuation token types.
-  bracketL: new te("[", { beforeExpr: !0, startsExpr: !0 }),
-  bracketR: new te("]"),
-  braceL: new te("{", { beforeExpr: !0, startsExpr: !0 }),
-  braceR: new te("}"),
-  parenL: new te("(", { beforeExpr: !0, startsExpr: !0 }),
-  parenR: new te(")"),
-  comma: new te(",", Oe),
-  semi: new te(";", Oe),
-  colon: new te(":", Oe),
-  dot: new te("."),
-  question: new te("?", Oe),
-  questionDot: new te("?."),
-  arrow: new te("=>", Oe),
-  template: new te("template"),
-  invalidTemplate: new te("invalidTemplate"),
-  ellipsis: new te("...", Oe),
-  backQuote: new te("`", Be),
-  dollarBraceL: new te("${", { beforeExpr: !0, startsExpr: !0 }),
+  bracketL: new Q1("[", { beforeExpr: !0, startsExpr: !0 }),
+  bracketR: new Q1("]"),
+  braceL: new Q1("{", { beforeExpr: !0, startsExpr: !0 }),
+  braceR: new Q1("}"),
+  parenL: new Q1("(", { beforeExpr: !0, startsExpr: !0 }),
+  parenR: new Q1(")"),
+  comma: new Q1(",", je),
+  semi: new Q1(";", je),
+  colon: new Q1(":", je),
+  dot: new Q1("."),
+  question: new Q1("?", je),
+  questionDot: new Q1("?."),
+  arrow: new Q1("=>", je),
+  template: new Q1("template"),
+  invalidTemplate: new Q1("invalidTemplate"),
+  ellipsis: new Q1("...", je),
+  backQuote: new Q1("`", Re),
+  dollarBraceL: new Q1("${", { beforeExpr: !0, startsExpr: !0 }),
   // Operators. These carry several kinds of properties to help the
   // parser use them properly (the presence of these properties is
   // what categorizes them as operators).
@@ -4797,102 +4798,102 @@ var w = {
   // `isAssign` marks all of `=`, `+=`, `-=` etcetera, which act as
   // binary operators with a very low precedence, that should result
   // in AssignmentExpression nodes.
-  eq: new te("=", { beforeExpr: !0, isAssign: !0 }),
-  assign: new te("_=", { beforeExpr: !0, isAssign: !0 }),
-  incDec: new te("++/--", { prefix: !0, postfix: !0, startsExpr: !0 }),
-  prefix: new te("!/~", { beforeExpr: !0, prefix: !0, startsExpr: !0 }),
-  logicalOR: Ne("||", 1),
-  logicalAND: Ne("&&", 2),
-  bitwiseOR: Ne("|", 3),
-  bitwiseXOR: Ne("^", 4),
-  bitwiseAND: Ne("&", 5),
-  equality: Ne("==/!=/===/!==", 6),
-  relational: Ne("</>/<=/>=", 7),
-  bitShift: Ne("<</>>/>>>", 8),
-  plusMin: new te("+/-", { beforeExpr: !0, binop: 9, prefix: !0, startsExpr: !0 }),
-  modulo: Ne("%", 10),
-  star: Ne("*", 10),
-  slash: Ne("/", 10),
-  starstar: new te("**", { beforeExpr: !0 }),
-  coalesce: Ne("??", 1),
+  eq: new Q1("=", { beforeExpr: !0, isAssign: !0 }),
+  assign: new Q1("_=", { beforeExpr: !0, isAssign: !0 }),
+  incDec: new Q1("++/--", { prefix: !0, postfix: !0, startsExpr: !0 }),
+  prefix: new Q1("!/~", { beforeExpr: !0, prefix: !0, startsExpr: !0 }),
+  logicalOR: Oe("||", 1),
+  logicalAND: Oe("&&", 2),
+  bitwiseOR: Oe("|", 3),
+  bitwiseXOR: Oe("^", 4),
+  bitwiseAND: Oe("&", 5),
+  equality: Oe("==/!=/===/!==", 6),
+  relational: Oe("</>/<=/>=", 7),
+  bitShift: Oe("<</>>/>>>", 8),
+  plusMin: new Q1("+/-", { beforeExpr: !0, binop: 9, prefix: !0, startsExpr: !0 }),
+  modulo: Oe("%", 10),
+  star: Oe("*", 10),
+  slash: Oe("/", 10),
+  starstar: new Q1("**", { beforeExpr: !0 }),
+  coalesce: Oe("??", 1),
   // Keyword token types.
-  _break: Y1("break"),
-  _case: Y1("case", Oe),
-  _catch: Y1("catch"),
-  _continue: Y1("continue"),
-  _debugger: Y1("debugger"),
-  _default: Y1("default", Oe),
-  _do: Y1("do", { isLoop: !0, beforeExpr: !0 }),
-  _else: Y1("else", Oe),
-  _finally: Y1("finally"),
-  _for: Y1("for", { isLoop: !0 }),
-  _function: Y1("function", Be),
-  _if: Y1("if"),
-  _return: Y1("return", Oe),
-  _switch: Y1("switch"),
-  _throw: Y1("throw", Oe),
-  _try: Y1("try"),
-  _var: Y1("var"),
-  _const: Y1("const"),
-  _while: Y1("while", { isLoop: !0 }),
-  _with: Y1("with"),
-  _new: Y1("new", { beforeExpr: !0, startsExpr: !0 }),
-  _this: Y1("this", Be),
-  _super: Y1("super", Be),
-  _class: Y1("class", Be),
-  _extends: Y1("extends", Oe),
-  _export: Y1("export"),
-  _import: Y1("import", Be),
-  _null: Y1("null", Be),
-  _true: Y1("true", Be),
-  _false: Y1("false", Be),
-  _in: Y1("in", { beforeExpr: !0, binop: 7 }),
-  _instanceof: Y1("instanceof", { beforeExpr: !0, binop: 7 }),
-  _typeof: Y1("typeof", { beforeExpr: !0, prefix: !0, startsExpr: !0 }),
-  _void: Y1("void", { beforeExpr: !0, prefix: !0, startsExpr: !0 }),
-  _delete: Y1("delete", { beforeExpr: !0, prefix: !0, startsExpr: !0 })
-}, Re = /\r\n?|\n|\u2028|\u2029/, zn = new RegExp(Re.source, "g");
-function s5(e) {
+  _break: Z1("break"),
+  _case: Z1("case", je),
+  _catch: Z1("catch"),
+  _continue: Z1("continue"),
+  _debugger: Z1("debugger"),
+  _default: Z1("default", je),
+  _do: Z1("do", { isLoop: !0, beforeExpr: !0 }),
+  _else: Z1("else", je),
+  _finally: Z1("finally"),
+  _for: Z1("for", { isLoop: !0 }),
+  _function: Z1("function", Re),
+  _if: Z1("if"),
+  _return: Z1("return", je),
+  _switch: Z1("switch"),
+  _throw: Z1("throw", je),
+  _try: Z1("try"),
+  _var: Z1("var"),
+  _const: Z1("const"),
+  _while: Z1("while", { isLoop: !0 }),
+  _with: Z1("with"),
+  _new: Z1("new", { beforeExpr: !0, startsExpr: !0 }),
+  _this: Z1("this", Re),
+  _super: Z1("super", Re),
+  _class: Z1("class", Re),
+  _extends: Z1("extends", je),
+  _export: Z1("export"),
+  _import: Z1("import", Re),
+  _null: Z1("null", Re),
+  _true: Z1("true", Re),
+  _false: Z1("false", Re),
+  _in: Z1("in", { beforeExpr: !0, binop: 7 }),
+  _instanceof: Z1("instanceof", { beforeExpr: !0, binop: 7 }),
+  _typeof: Z1("typeof", { beforeExpr: !0, prefix: !0, startsExpr: !0 }),
+  _void: Z1("void", { beforeExpr: !0, prefix: !0, startsExpr: !0 }),
+  _delete: Z1("delete", { beforeExpr: !0, prefix: !0, startsExpr: !0 })
+}, Ve = /\r\n?|\n|\u2028|\u2029/, zn = new RegExp(Ve.source, "g");
+function d5(e) {
   return e === 10 || e === 13 || e === 8232 || e === 8233;
 }
-function p0(e, n, t) {
+function g0(e, n, t) {
   t === void 0 && (t = e.length);
   for (var i = n; i < t; i++) {
     var r = e.charCodeAt(i);
-    if (s5(r))
+    if (d5(r))
       return i < t - 1 && r === 13 && e.charCodeAt(i + 1) === 10 ? i + 2 : i + 1;
   }
   return -1;
 }
-var g0 = /[\u1680\u2000-\u200a\u202f\u205f\u3000\ufeff]/, Se = /(?:\s|\/\/.*|\/\*[^]*?\*\/)*/g, x0 = Object.prototype, Pn = x0.hasOwnProperty, Tn = x0.toString, o5 = Object.hasOwn || (function(e, n) {
+var x0 = /[\u1680\u2000-\u200a\u202f\u205f\u3000\ufeff]/, Ae = /(?:\s|\/\/.*|\/\*[^]*?\*\/)*/g, b0 = Object.prototype, Pn = b0.hasOwnProperty, Tn = b0.toString, u5 = Object.hasOwn || (function(e, n) {
   return Pn.call(e, n);
-}), y6 = Array.isArray || (function(e) {
+}), S6 = Array.isArray || (function(e) {
   return Tn.call(e) === "[object Array]";
-}), S6 = /* @__PURE__ */ Object.create(null);
-function A2(e) {
-  return S6[e] || (S6[e] = new RegExp("^(?:" + e.replace(/ /g, "|") + ")$"));
+}), A6 = /* @__PURE__ */ Object.create(null);
+function C2(e) {
+  return A6[e] || (A6[e] = new RegExp("^(?:" + e.replace(/ /g, "|") + ")$"));
 }
-function m2(e) {
+function p2(e) {
   return e <= 65535 ? String.fromCharCode(e) : (e -= 65536, String.fromCharCode((e >> 10) + 55296, (e & 1023) + 56320));
 }
-var Bn = /(?:[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?:[^\uD800-\uDBFF]|^)[\uDC00-\uDFFF])/, C5 = function(n, t) {
+var Bn = /(?:[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?:[^\uD800-\uDBFF]|^)[\uDC00-\uDFFF])/, z5 = function(n, t) {
   this.line = n, this.column = t;
 };
-C5.prototype.offset = function(n) {
-  return new C5(this.line, this.column + n);
+z5.prototype.offset = function(n) {
+  return new z5(this.line, this.column + n);
 };
-var A3 = function(n, t, i) {
+var E3 = function(n, t, i) {
   this.start = t, this.end = i, n.sourceFile !== null && (this.source = n.sourceFile);
 };
-function b0(e, n) {
+function w0(e, n) {
   for (var t = 1, i = 0; ; ) {
-    var r = p0(e, i, n);
+    var r = g0(e, i, n);
     if (r < 0)
-      return new C5(t, n - i);
+      return new z5(t, n - i);
     ++t, i = r;
   }
 }
-var w4 = {
+var k4 = {
   // `ecmaVersion` indicates the ECMAScript version to parse. Must be
   // either 3, 5, 6 (or 2015), 7 (2016), 8 (2017), 9 (2018), 10
   // (2019), 11 (2020), 12 (2021), 13 (2022), 14 (2023), or `"latest"`
@@ -4991,45 +4992,45 @@ var w4 = {
   // When enabled, parenthesized expressions are represented by
   // (non-standard) ParenthesizedExpression nodes
   preserveParens: !1
-}, A6 = !1;
+}, E6 = !1;
 function In(e) {
   var n = {};
-  for (var t in w4)
-    n[t] = e && o5(e, t) ? e[t] : w4[t];
-  if (n.ecmaVersion === "latest" ? n.ecmaVersion = 1e8 : n.ecmaVersion == null ? (!A6 && typeof console == "object" && console.warn && (A6 = !0, console.warn(`Since Acorn 8.0.0, options.ecmaVersion is required.
-Defaulting to 2020, but this will stop working in the future.`)), n.ecmaVersion = 11) : n.ecmaVersion >= 2015 && (n.ecmaVersion -= 2009), n.allowReserved == null && (n.allowReserved = n.ecmaVersion < 5), (!e || e.allowHashBang == null) && (n.allowHashBang = n.ecmaVersion >= 14), y6(n.onToken)) {
+  for (var t in k4)
+    n[t] = e && u5(e, t) ? e[t] : k4[t];
+  if (n.ecmaVersion === "latest" ? n.ecmaVersion = 1e8 : n.ecmaVersion == null ? (!E6 && typeof console == "object" && console.warn && (E6 = !0, console.warn(`Since Acorn 8.0.0, options.ecmaVersion is required.
+Defaulting to 2020, but this will stop working in the future.`)), n.ecmaVersion = 11) : n.ecmaVersion >= 2015 && (n.ecmaVersion -= 2009), n.allowReserved == null && (n.allowReserved = n.ecmaVersion < 5), (!e || e.allowHashBang == null) && (n.allowHashBang = n.ecmaVersion >= 14), S6(n.onToken)) {
     var i = n.onToken;
     n.onToken = function(r) {
       return i.push(r);
     };
   }
-  if (y6(n.onComment) && (n.onComment = Rn(n, n.onComment)), n.sourceType === "commonjs" && n.allowAwaitOutsideFunction)
+  if (S6(n.onComment) && (n.onComment = Rn(n, n.onComment)), n.sourceType === "commonjs" && n.allowAwaitOutsideFunction)
     throw new Error("Cannot use allowAwaitOutsideFunction with sourceType: commonjs");
   return n;
 }
 function Rn(e, n) {
-  return function(t, i, r, l, q, o) {
+  return function(t, i, r, l, q, m) {
     var a = {
       type: t ? "Block" : "Line",
       value: i,
       start: r,
       end: l
     };
-    e.locations && (a.loc = new A3(this, q, o)), e.ranges && (a.range = [r, l]), n.push(a);
+    e.locations && (a.loc = new E3(this, q, m)), e.ranges && (a.range = [r, l]), n.push(a);
   };
 }
-var W2 = 1, X2 = 2, V4 = 4, w0 = 8, K4 = 16, k0 = 32, E3 = 64, _0 = 128, Y2 = 256, I5 = 512, v0 = 1024, D3 = W2 | X2 | Y2;
-function N4(e, n) {
-  return X2 | (e ? V4 : 0) | (n ? w0 : 0);
+var Y2 = 1, n5 = 2, K4 = 4, k0 = 8, N4 = 16, _0 = 32, D3 = 64, v0 = 128, t5 = 256, R5 = 512, y0 = 1024, M3 = Y2 | n5 | t5;
+function O4(e, n) {
+  return n5 | (e ? K4 : 0) | (n ? k0 : 0);
 }
-var h3 = 0, O4 = 1, d2 = 2, y0 = 3, S0 = 4, A0 = 5, ve = function(n, t, i) {
-  this.options = n = In(n), this.sourceFile = n.sourceFile, this.keywords = A2(Dn[n.ecmaVersion >= 6 ? 6 : n.sourceType === "module" ? "5module" : 5]);
+var f3 = 0, j4 = 1, x2 = 2, S0 = 3, A0 = 4, E0 = 5, ve = function(n, t, i) {
+  this.options = n = In(n), this.sourceFile = n.sourceFile, this.keywords = C2(Dn[n.ecmaVersion >= 6 ? 6 : n.sourceType === "module" ? "5module" : 5]);
   var r = "";
-  n.allowReserved !== !0 && (r = Z3[n.ecmaVersion >= 6 ? 6 : n.ecmaVersion === 5 ? 5 : 3], n.sourceType === "module" && (r += " await")), this.reservedWords = A2(r);
-  var l = (r ? r + " " : "") + Z3.strict;
-  this.reservedWordsStrict = A2(l), this.reservedWordsStrictBind = A2(l + " " + Z3.strictBind), this.input = String(t), this.containsEsc = !1, i ? (this.pos = i, this.lineStart = this.input.lastIndexOf(`
-`, i - 1) + 1, this.curLine = this.input.slice(0, this.lineStart).split(Re).length) : (this.pos = this.lineStart = 0, this.curLine = 1), this.type = w.eof, this.value = null, this.start = this.end = this.pos, this.startLoc = this.endLoc = this.curPosition(), this.lastTokEndLoc = this.lastTokStartLoc = null, this.lastTokStart = this.lastTokEnd = this.pos, this.context = this.initialContext(), this.exprAllowed = !0, this.inModule = n.sourceType === "module", this.strict = this.inModule || n.strict === !0 || this.strictDirective(this.pos), this.potentialArrowAt = -1, this.potentialArrowInForAwait = !1, this.yieldPos = this.awaitPos = this.awaitIdentPos = 0, this.labels = [], this.undefinedExports = /* @__PURE__ */ Object.create(null), this.pos === 0 && n.allowHashBang && this.input.slice(0, 2) === "#!" && this.skipLineComment(2), this.scopeStack = [], this.enterScope(
-    this.options.sourceType === "commonjs" ? X2 : W2
+  n.allowReserved !== !0 && (r = $3[n.ecmaVersion >= 6 ? 6 : n.ecmaVersion === 5 ? 5 : 3], n.sourceType === "module" && (r += " await")), this.reservedWords = C2(r);
+  var l = (r ? r + " " : "") + $3.strict;
+  this.reservedWordsStrict = C2(l), this.reservedWordsStrictBind = C2(l + " " + $3.strictBind), this.input = String(t), this.containsEsc = !1, i ? (this.pos = i, this.lineStart = this.input.lastIndexOf(`
+`, i - 1) + 1, this.curLine = this.input.slice(0, this.lineStart).split(Ve).length) : (this.pos = this.lineStart = 0, this.curLine = 1), this.type = w.eof, this.value = null, this.start = this.end = this.pos, this.startLoc = this.endLoc = this.curPosition(), this.lastTokEndLoc = this.lastTokStartLoc = null, this.lastTokStart = this.lastTokEnd = this.pos, this.context = this.initialContext(), this.exprAllowed = !0, this.inModule = n.sourceType === "module", this.strict = this.inModule || n.strict === !0 || this.strictDirective(this.pos), this.potentialArrowAt = -1, this.potentialArrowInForAwait = !1, this.yieldPos = this.awaitPos = this.awaitIdentPos = 0, this.labels = [], this.undefinedExports = /* @__PURE__ */ Object.create(null), this.pos === 0 && n.allowHashBang && this.input.slice(0, 2) === "#!" && this.skipLineComment(2), this.scopeStack = [], this.enterScope(
+    this.options.sourceType === "commonjs" ? n5 : Y2
   ), this.regexpState = null, this.privateNameStack = [];
 }, $e = { inFunction: { configurable: !0 }, inGenerator: { configurable: !0 }, inAsync: { configurable: !0 }, canAwait: { configurable: !0 }, allowReturn: { configurable: !0 }, allowSuper: { configurable: !0 }, allowDirectSuper: { configurable: !0 }, treatFunctionsAsVar: { configurable: !0 }, allowNewDotTarget: { configurable: !0 }, allowUsing: { configurable: !0 }, inClassStaticBlock: { configurable: !0 } };
 ve.prototype.parse = function() {
@@ -5039,33 +5040,33 @@ ve.prototype.parse = function() {
   });
 };
 $e.inFunction.get = function() {
-  return (this.currentVarScope().flags & X2) > 0;
+  return (this.currentVarScope().flags & n5) > 0;
 };
 $e.inGenerator.get = function() {
-  return (this.currentVarScope().flags & w0) > 0;
+  return (this.currentVarScope().flags & k0) > 0;
 };
 $e.inAsync.get = function() {
-  return (this.currentVarScope().flags & V4) > 0;
+  return (this.currentVarScope().flags & K4) > 0;
 };
 $e.canAwait.get = function() {
   for (var e = this.scopeStack.length - 1; e >= 0; e--) {
     var n = this.scopeStack[e], t = n.flags;
-    if (t & (Y2 | I5))
+    if (t & (t5 | R5))
       return !1;
-    if (t & X2)
-      return (t & V4) > 0;
+    if (t & n5)
+      return (t & K4) > 0;
   }
   return this.inModule && this.options.ecmaVersion >= 13 || this.options.allowAwaitOutsideFunction;
 };
 $e.allowReturn.get = function() {
-  return !!(this.inFunction || this.options.allowReturnOutsideFunction && this.currentVarScope().flags & W2);
+  return !!(this.inFunction || this.options.allowReturnOutsideFunction && this.currentVarScope().flags & Y2);
 };
 $e.allowSuper.get = function() {
   var e = this.currentThisScope(), n = e.flags;
-  return (n & E3) > 0 || this.options.allowSuperOutsideMethod;
+  return (n & D3) > 0 || this.options.allowSuperOutsideMethod;
 };
 $e.allowDirectSuper.get = function() {
-  return (this.currentThisScope().flags & _0) > 0;
+  return (this.currentThisScope().flags & v0) > 0;
 };
 $e.treatFunctionsAsVar.get = function() {
   return this.treatFunctionsAsVarInScope(this.currentScope());
@@ -5073,17 +5074,17 @@ $e.treatFunctionsAsVar.get = function() {
 $e.allowNewDotTarget.get = function() {
   for (var e = this.scopeStack.length - 1; e >= 0; e--) {
     var n = this.scopeStack[e], t = n.flags;
-    if (t & (Y2 | I5) || t & X2 && !(t & K4))
+    if (t & (t5 | R5) || t & n5 && !(t & N4))
       return !0;
   }
   return !1;
 };
 $e.allowUsing.get = function() {
   var e = this.currentScope(), n = e.flags;
-  return !(n & v0 || !this.inModule && n & W2);
+  return !(n & y0 || !this.inModule && n & Y2);
 };
 $e.inClassStaticBlock.get = function() {
-  return (this.currentVarScope().flags & Y2) > 0;
+  return (this.currentVarScope().flags & t5) > 0;
 };
 ve.extend = function() {
   for (var n = [], t = arguments.length; t--; ) n[t] = arguments[t];
@@ -5102,33 +5103,33 @@ ve.tokenizer = function(n, t) {
   return new this(t, n);
 };
 Object.defineProperties(ve.prototype, $e);
-var Ce = ve.prototype, Fn = /^(?:'((?:\\[^]|[^'\\])*?)'|"((?:\\[^]|[^"\\])*?)")/;
-Ce.strictDirective = function(e) {
+var Pe = ve.prototype, Fn = /^(?:'((?:\\[^]|[^'\\])*?)'|"((?:\\[^]|[^"\\])*?)")/;
+Pe.strictDirective = function(e) {
   if (this.options.ecmaVersion < 5)
     return !1;
   for (; ; ) {
-    Se.lastIndex = e, e += Se.exec(this.input)[0].length;
+    Ae.lastIndex = e, e += Ae.exec(this.input)[0].length;
     var n = Fn.exec(this.input.slice(e));
     if (!n)
       return !1;
     if ((n[1] || n[2]) === "use strict") {
-      Se.lastIndex = e + n[0].length;
-      var t = Se.exec(this.input), i = t.index + t[0].length, r = this.input.charAt(i);
-      return r === ";" || r === "}" || Re.test(t[0]) && !(/[(`.[+\-/*%<>=,?^&]/.test(r) || r === "!" && this.input.charAt(i + 1) === "=");
+      Ae.lastIndex = e + n[0].length;
+      var t = Ae.exec(this.input), i = t.index + t[0].length, r = this.input.charAt(i);
+      return r === ";" || r === "}" || Ve.test(t[0]) && !(/[(`.[+\-/*%<>=,?^&]/.test(r) || r === "!" && this.input.charAt(i + 1) === "=");
     }
-    e += n[0].length, Se.lastIndex = e, e += Se.exec(this.input)[0].length, this.input[e] === ";" && e++;
+    e += n[0].length, Ae.lastIndex = e, e += Ae.exec(this.input)[0].length, this.input[e] === ";" && e++;
   }
 };
-Ce.eat = function(e) {
+Pe.eat = function(e) {
   return this.type === e ? (this.next(), !0) : !1;
 };
-Ce.isContextual = function(e) {
+Pe.isContextual = function(e) {
   return this.type === w.name && this.value === e && !this.containsEsc;
 };
-Ce.eatContextual = function(e) {
+Pe.eatContextual = function(e) {
   return this.isContextual(e) ? (this.next(), !0) : !1;
 };
-Ce.catchStackOverflow = function(e) {
+Pe.catchStackOverflow = function(e) {
   try {
     return e();
   } catch (n) {
@@ -5138,40 +5139,40 @@ Ce.catchStackOverflow = function(e) {
       throw n;
   }
 };
-Ce.expectContextual = function(e) {
+Pe.expectContextual = function(e) {
   this.eatContextual(e) || this.unexpected();
 };
-Ce.canInsertSemicolon = function() {
-  return this.type === w.eof || this.type === w.braceR || Re.test(this.input.slice(this.lastTokEnd, this.start));
+Pe.canInsertSemicolon = function() {
+  return this.type === w.eof || this.type === w.braceR || Ve.test(this.input.slice(this.lastTokEnd, this.start));
 };
-Ce.insertSemicolon = function() {
+Pe.insertSemicolon = function() {
   if (this.canInsertSemicolon())
     return this.options.onInsertedSemicolon && this.options.onInsertedSemicolon(this.lastTokEnd, this.lastTokEndLoc), !0;
 };
-Ce.semicolon = function() {
+Pe.semicolon = function() {
   !this.eat(w.semi) && !this.insertSemicolon() && this.unexpected();
 };
-Ce.afterTrailingComma = function(e, n) {
+Pe.afterTrailingComma = function(e, n) {
   if (this.type === e)
     return this.options.onTrailingComma && this.options.onTrailingComma(this.lastTokStart, this.lastTokStartLoc), n || this.next(), !0;
 };
-Ce.expect = function(e) {
+Pe.expect = function(e) {
   this.eat(e) || this.unexpected();
 };
-Ce.unexpected = function(e) {
+Pe.unexpected = function(e) {
   this.raise(e ?? this.start, "Unexpected token");
 };
-var M3 = function() {
+var C3 = function() {
   this.shorthandAssign = this.trailingComma = this.parenthesizedAssign = this.parenthesizedBind = this.doubleProto = -1;
 };
-Ce.checkPatternErrors = function(e, n) {
+Pe.checkPatternErrors = function(e, n) {
   if (e) {
     e.trailingComma > -1 && this.raiseRecoverable(e.trailingComma, "Comma is not permitted after the rest element");
     var t = n ? e.parenthesizedAssign : e.parenthesizedBind;
     t > -1 && this.raiseRecoverable(t, n ? "Assigning to rvalue" : "Parenthesized pattern");
   }
 };
-Ce.checkExpressionErrors = function(e, n) {
+Pe.checkExpressionErrors = function(e, n) {
   if (!e)
     return !1;
   var t = e.shorthandAssign, i = e.doubleProto;
@@ -5179,10 +5180,10 @@ Ce.checkExpressionErrors = function(e, n) {
     return t >= 0 || i >= 0;
   t >= 0 && this.raise(t, "Shorthand property assignments are valid only in destructuring patterns"), i >= 0 && this.raiseRecoverable(i, "Redefinition of __proto__ property");
 };
-Ce.checkYieldAwaitInDefaultParams = function() {
+Pe.checkYieldAwaitInDefaultParams = function() {
   this.yieldPos && (!this.awaitPos || this.yieldPos < this.awaitPos) && this.raise(this.yieldPos, "Yield expression cannot be a default value"), this.awaitPos && this.raise(this.awaitPos, "Await expression cannot be a default value");
 };
-Ce.isSimpleAssignTarget = function(e) {
+Pe.isSimpleAssignTarget = function(e) {
   return e.type === "ParenthesizedExpression" ? this.isSimpleAssignTarget(e.expression) : e.type === "Identifier" || e.type === "MemberExpression";
 };
 var S1 = ve.prototype;
@@ -5199,27 +5200,27 @@ S1.parseTopLevel = function(e) {
     }
   return this.adaptDirectivePrologue(e.body), this.next(), e.sourceType = this.options.sourceType === "commonjs" ? "script" : this.options.sourceType, this.finishNode(e, "Program");
 };
-var j4 = { kind: "loop" }, Vn = { kind: "switch" };
+var L4 = { kind: "loop" }, Vn = { kind: "switch" };
 S1.isLet = function(e) {
   if (this.options.ecmaVersion < 6 || !this.isContextual("let"))
     return !1;
-  Se.lastIndex = this.pos;
-  var n = Se.exec(this.input), t = this.pos + n[0].length, i = this.fullCharCodeAt(t);
+  Ae.lastIndex = this.pos;
+  var n = Ae.exec(this.input), t = this.pos + n[0].length, i = this.fullCharCodeAt(t);
   if (i === 91 || i === 92)
     return !0;
   if (e)
     return !1;
   if (i === 123)
     return !0;
-  if (l2(i)) {
+  if (o2(i)) {
     var r = t;
     do
       t += i <= 65535 ? 1 : 2;
-    while (M2(i = this.fullCharCodeAt(t)));
+    while (T2(i = this.fullCharCodeAt(t)));
     if (i === 92)
       return !0;
     var l = this.input.slice(r, t);
-    if (!f0.test(l))
+    if (!p0.test(l))
       return !0;
   }
   return !1;
@@ -5227,43 +5228,43 @@ S1.isLet = function(e) {
 S1.isAsyncFunction = function() {
   if (this.options.ecmaVersion < 8 || !this.isContextual("async"))
     return !1;
-  Se.lastIndex = this.pos;
-  var e = Se.exec(this.input), n = this.pos + e[0].length, t;
-  return !Re.test(this.input.slice(this.pos, n)) && this.input.slice(n, n + 8) === "function" && (n + 8 === this.input.length || !(M2(t = this.fullCharCodeAt(n + 8)) || t === 92));
+  Ae.lastIndex = this.pos;
+  var e = Ae.exec(this.input), n = this.pos + e[0].length, t;
+  return !Ve.test(this.input.slice(this.pos, n)) && this.input.slice(n, n + 8) === "function" && (n + 8 === this.input.length || !(T2(t = this.fullCharCodeAt(n + 8)) || t === 92));
 };
 S1.isUsingKeyword = function(e, n) {
   if (this.options.ecmaVersion < 17 || !this.isContextual(e ? "await" : "using"))
     return !1;
-  Se.lastIndex = this.pos;
-  var t = Se.exec(this.input), i = this.pos + t[0].length;
-  if (Re.test(this.input.slice(this.pos, i)))
+  Ae.lastIndex = this.pos;
+  var t = Ae.exec(this.input), i = this.pos + t[0].length;
+  if (Ve.test(this.input.slice(this.pos, i)))
     return !1;
   if (e) {
     var r = i + 5, l;
-    if (this.input.slice(i, r) !== "using" || r === this.input.length || M2(l = this.fullCharCodeAt(r)) || l === 92)
+    if (this.input.slice(i, r) !== "using" || r === this.input.length || T2(l = this.fullCharCodeAt(r)) || l === 92)
       return !1;
-    Se.lastIndex = r;
-    var q = Se.exec(this.input);
-    if (i = r + q[0].length, q && Re.test(this.input.slice(r, i)))
+    Ae.lastIndex = r;
+    var q = Ae.exec(this.input);
+    if (i = r + q[0].length, q && Ve.test(this.input.slice(r, i)))
       return !1;
   }
-  var o = this.fullCharCodeAt(i);
-  if (!l2(o) && o !== 92)
+  var m = this.fullCharCodeAt(i);
+  if (!o2(m) && m !== 92)
     return !1;
   var a = i;
   do
-    i += o <= 65535 ? 1 : 2;
-  while (M2(o = this.fullCharCodeAt(i)));
-  if (o === 92)
+    i += m <= 65535 ? 1 : 2;
+  while (T2(m = this.fullCharCodeAt(i)));
+  if (m === 92)
     return !0;
   var c = this.input.slice(a, i);
-  if (f0.test(c))
+  if (p0.test(c))
     return !1;
   if (n && !e && c === "of") {
-    Se.lastIndex = i;
-    var s = Se.exec(this.input);
+    Ae.lastIndex = i;
+    var s = Ae.exec(this.input);
     if (i = i + s[0].length, this.input.charCodeAt(i) !== 61 || // Check for ==, === and => operators
-    (o = this.input.charCodeAt(i + 1)) === 61 || o === 62)
+    (m = this.input.charCodeAt(i + 1)) === 61 || m === 62)
       return !1;
   }
   return !0;
@@ -5314,8 +5315,8 @@ S1.parseStatement = function(e, n, t) {
     case w._export:
     case w._import:
       if (this.options.ecmaVersion > 10 && i === w._import) {
-        Se.lastIndex = this.pos;
-        var q = Se.exec(this.input), o = this.pos + q[0].length, a = this.input.charCodeAt(o);
+        Ae.lastIndex = this.pos;
+        var q = Ae.exec(this.input), m = this.pos + q[0].length, a = this.input.charCodeAt(m);
         if (a === 40 || a === 46)
           return this.parseExpressionStatement(r, this.parseExpression());
       }
@@ -5349,31 +5350,31 @@ S1.parseDebuggerStatement = function(e) {
   return this.next(), this.semicolon(), this.finishNode(e, "DebuggerStatement");
 };
 S1.parseDoStatement = function(e) {
-  return this.next(), this.labels.push(j4), e.body = this.parseStatement("do"), this.labels.pop(), this.expect(w._while), e.test = this.parseParenExpression(), this.options.ecmaVersion >= 6 ? this.eat(w.semi) : this.semicolon(), this.finishNode(e, "DoWhileStatement");
+  return this.next(), this.labels.push(L4), e.body = this.parseStatement("do"), this.labels.pop(), this.expect(w._while), e.test = this.parseParenExpression(), this.options.ecmaVersion >= 6 ? this.eat(w.semi) : this.semicolon(), this.finishNode(e, "DoWhileStatement");
 };
 S1.parseForStatement = function(e) {
   this.next();
   var n = this.options.ecmaVersion >= 9 && this.canAwait && this.eatContextual("await") ? this.lastTokStart : -1;
-  if (this.labels.push(j4), this.enterScope(0), this.expect(w.parenL), this.type === w.semi)
+  if (this.labels.push(L4), this.enterScope(0), this.expect(w.parenL), this.type === w.semi)
     return n > -1 && this.unexpected(n), this.parseFor(e, null);
   var t = this.isLet();
   if (this.type === w._var || this.type === w._const || t) {
     var i = this.startNode(), r = t ? "let" : this.value;
     return this.next(), this.parseVar(i, !0, r), this.finishNode(i, "VariableDeclaration"), this.parseForAfterInit(e, i, n);
   }
-  var l = this.isContextual("let"), q = !1, o = this.isUsing(!0) ? "using" : this.isAwaitUsing(!0) ? "await using" : null;
-  if (o) {
+  var l = this.isContextual("let"), q = !1, m = this.isUsing(!0) ? "using" : this.isAwaitUsing(!0) ? "await using" : null;
+  if (m) {
     var a = this.startNode();
-    return this.next(), o === "await using" && (this.canAwait || this.raise(this.start, "Await using cannot appear outside of async function"), this.next()), this.parseVar(a, !0, o), this.finishNode(a, "VariableDeclaration"), this.parseForAfterInit(e, a, n);
+    return this.next(), m === "await using" && (this.canAwait || this.raise(this.start, "Await using cannot appear outside of async function"), this.next()), this.parseVar(a, !0, m), this.finishNode(a, "VariableDeclaration"), this.parseForAfterInit(e, a, n);
   }
-  var c = this.containsEsc, s = new M3(), h = this.start, m = n > -1 ? this.parseExprSubscripts(s, "await") : this.parseExpression(!0, s);
-  return this.type === w._in || (q = this.options.ecmaVersion >= 6 && this.isContextual("of")) ? (n > -1 ? (this.type === w._in && this.unexpected(n), e.await = !0) : q && this.options.ecmaVersion >= 8 && (m.start === h && !c && m.type === "Identifier" && m.name === "async" ? this.unexpected() : this.options.ecmaVersion >= 9 && (e.await = !1)), l && q && this.raise(m.start, "The left-hand side of a for-of loop may not start with 'let'."), this.toAssignable(m, !1, s), this.checkLValPattern(m), this.parseForIn(e, m)) : (this.checkExpressionErrors(s, !0), n > -1 && this.unexpected(n), this.parseFor(e, m));
+  var c = this.containsEsc, s = new C3(), h = this.start, u = n > -1 ? this.parseExprSubscripts(s, "await") : this.parseExpression(!0, s);
+  return this.type === w._in || (q = this.options.ecmaVersion >= 6 && this.isContextual("of")) ? (n > -1 ? (this.type === w._in && this.unexpected(n), e.await = !0) : q && this.options.ecmaVersion >= 8 && (u.start === h && !c && u.type === "Identifier" && u.name === "async" ? this.unexpected() : this.options.ecmaVersion >= 9 && (e.await = !1)), l && q && this.raise(u.start, "The left-hand side of a for-of loop may not start with 'let'."), this.toAssignable(u, !1, s), this.checkLValPattern(u), this.parseForIn(e, u)) : (this.checkExpressionErrors(s, !0), n > -1 && this.unexpected(n), this.parseFor(e, u));
 };
 S1.parseForAfterInit = function(e, n, t) {
   return (this.type === w._in || this.options.ecmaVersion >= 6 && this.isContextual("of")) && n.declarations.length === 1 ? (this.type === w._in ? ((n.kind === "using" || n.kind === "await using") && !n.declarations[0].init && this.raise(this.start, "Using declaration is not allowed in for-in loops"), this.options.ecmaVersion >= 9 && t > -1 && this.unexpected(t)) : this.options.ecmaVersion >= 9 && (e.await = t > -1), this.parseForIn(e, n)) : (t > -1 && this.unexpected(t), this.parseFor(e, n));
 };
 S1.parseFunctionStatement = function(e, n, t) {
-  return this.next(), this.parseFunction(e, S5 | (t ? 0 : k4), !1, n);
+  return this.next(), this.parseFunction(e, A5 | (t ? 0 : _4), !1, n);
 };
 S1.parseIfStatement = function(e) {
   return this.next(), e.test = this.parseParenExpression(), e.consequent = this.parseStatement("if"), e.alternate = this.eat(w._else) ? this.parseStatement("if") : null, this.finishNode(e, "IfStatement");
@@ -5382,7 +5383,7 @@ S1.parseReturnStatement = function(e) {
   return this.allowReturn || this.raise(this.start, "'return' outside of function"), this.next(), this.eat(w.semi) || this.insertSemicolon() ? e.argument = null : (e.argument = this.parseExpression(), this.semicolon()), this.finishNode(e, "ReturnStatement");
 };
 S1.parseSwitchStatement = function(e) {
-  this.next(), e.discriminant = this.parseParenExpression(), e.cases = [], this.expect(w.braceL), this.labels.push(Vn), this.enterScope(v0);
+  this.next(), e.discriminant = this.parseParenExpression(), e.cases = [], this.expect(w.braceL), this.labels.push(Vn), this.enterScope(y0);
   for (var n, t = !1; this.type !== w.braceR; )
     if (this.type === w._case || this.type === w._default) {
       var i = this.type === w._case;
@@ -5392,12 +5393,12 @@ S1.parseSwitchStatement = function(e) {
   return this.exitScope(), n && this.finishNode(n, "SwitchCase"), this.next(), this.labels.pop(), this.finishNode(e, "SwitchStatement");
 };
 S1.parseThrowStatement = function(e) {
-  return this.next(), Re.test(this.input.slice(this.lastTokEnd, this.start)) && this.raise(this.lastTokEnd, "Illegal newline after throw"), e.argument = this.parseExpression(), this.semicolon(), this.finishNode(e, "ThrowStatement");
+  return this.next(), Ve.test(this.input.slice(this.lastTokEnd, this.start)) && this.raise(this.lastTokEnd, "Illegal newline after throw"), e.argument = this.parseExpression(), this.semicolon(), this.finishNode(e, "ThrowStatement");
 };
 var Kn = [];
 S1.parseCatchClauseParam = function() {
   var e = this.parseBindingAtom(), n = e.type === "Identifier";
-  return this.enterScope(n ? k0 : 0), this.checkLValPattern(e, n ? S0 : d2), this.expect(w.parenR), e;
+  return this.enterScope(n ? _0 : 0), this.checkLValPattern(e, n ? A0 : x2), this.expect(w.parenR), e;
 };
 S1.parseTryStatement = function(e) {
   if (this.next(), e.block = this.parseBlock(), e.handler = null, this.type === w._catch) {
@@ -5410,7 +5411,7 @@ S1.parseVarStatement = function(e, n, t) {
   return this.next(), this.parseVar(e, !1, n, t), this.semicolon(), this.finishNode(e, "VariableDeclaration");
 };
 S1.parseWhileStatement = function(e) {
-  return this.next(), e.test = this.parseParenExpression(), this.labels.push(j4), e.body = this.parseStatement("while"), this.labels.pop(), this.finishNode(e, "WhileStatement");
+  return this.next(), e.test = this.parseParenExpression(), this.labels.push(L4), e.body = this.parseStatement("while"), this.labels.pop(), this.finishNode(e, "WhileStatement");
 };
 S1.parseWithStatement = function(e) {
   return this.strict && this.raise(this.start, "'with' in strict mode"), this.next(), e.object = this.parseParenExpression(), e.body = this.parseStatement("with"), this.finishNode(e, "WithStatement");
@@ -5423,14 +5424,14 @@ S1.parseLabeledStatement = function(e, n, t, i) {
     var q = l[r];
     q.name === n && this.raise(t.start, "Label '" + n + "' is already declared");
   }
-  for (var o = this.type.isLoop ? "loop" : this.type === w._switch ? "switch" : null, a = this.labels.length - 1; a >= 0; a--) {
+  for (var m = this.type.isLoop ? "loop" : this.type === w._switch ? "switch" : null, a = this.labels.length - 1; a >= 0; a--) {
     var c = this.labels[a];
     if (c.statementStart === e.start)
-      c.statementStart = this.start, c.kind = o;
+      c.statementStart = this.start, c.kind = m;
     else
       break;
   }
-  return this.labels.push({ name: n, kind: o, statementStart: this.start }), e.body = this.parseStatement(i ? i.indexOf("label") === -1 ? i + "label" : i : "label"), this.labels.pop(), e.label = t, this.finishNode(e, "LabeledStatement");
+  return this.labels.push({ name: n, kind: m, statementStart: this.start }), e.body = this.parseStatement(i ? i.indexOf("label") === -1 ? i + "label" : i : "label"), this.labels.pop(), e.label = t, this.finishNode(e, "LabeledStatement");
 };
 S1.parseExpressionStatement = function(e, n) {
   return e.expression = n, this.semicolon(), this.finishNode(e, "ExpressionStatement");
@@ -5461,13 +5462,13 @@ S1.parseVar = function(e, n, t, i) {
   return e;
 };
 S1.parseVarId = function(e, n) {
-  e.id = n === "using" || n === "await using" ? this.parseIdent() : this.parseBindingAtom(), this.checkLValPattern(e.id, n === "var" ? O4 : d2, !1);
+  e.id = n === "using" || n === "await using" ? this.parseIdent() : this.parseBindingAtom(), this.checkLValPattern(e.id, n === "var" ? j4 : x2, !1);
 };
-var S5 = 1, k4 = 2, E0 = 4;
+var A5 = 1, _4 = 2, D0 = 4;
 S1.parseFunction = function(e, n, t, i, r) {
-  this.initFunction(e), (this.options.ecmaVersion >= 9 || this.options.ecmaVersion >= 6 && !i) && (this.type === w.star && n & k4 && this.unexpected(), e.generator = this.eat(w.star)), this.options.ecmaVersion >= 8 && (e.async = !!i), n & S5 && (e.id = n & E0 && this.type !== w.name ? null : this.parseIdent(), e.id && !(n & k4) && this.checkLValSimple(e.id, this.strict || e.generator || e.async ? this.treatFunctionsAsVar ? O4 : d2 : y0));
-  var l = this.yieldPos, q = this.awaitPos, o = this.awaitIdentPos;
-  return this.yieldPos = 0, this.awaitPos = 0, this.awaitIdentPos = 0, this.enterScope(N4(e.async, e.generator)), n & S5 || (e.id = this.type === w.name ? this.parseIdent() : null), this.parseFunctionParams(e), this.parseFunctionBody(e, t, !1, r), this.yieldPos = l, this.awaitPos = q, this.awaitIdentPos = o, this.finishNode(e, n & S5 ? "FunctionDeclaration" : "FunctionExpression");
+  this.initFunction(e), (this.options.ecmaVersion >= 9 || this.options.ecmaVersion >= 6 && !i) && (this.type === w.star && n & _4 && this.unexpected(), e.generator = this.eat(w.star)), this.options.ecmaVersion >= 8 && (e.async = !!i), n & A5 && (e.id = n & D0 && this.type !== w.name ? null : this.parseIdent(), e.id && !(n & _4) && this.checkLValSimple(e.id, this.strict || e.generator || e.async ? this.treatFunctionsAsVar ? j4 : x2 : S0));
+  var l = this.yieldPos, q = this.awaitPos, m = this.awaitIdentPos;
+  return this.yieldPos = 0, this.awaitPos = 0, this.awaitIdentPos = 0, this.enterScope(O4(e.async, e.generator)), n & A5 || (e.id = this.type === w.name ? this.parseIdent() : null), this.parseFunctionParams(e), this.parseFunctionBody(e, t, !1, r), this.yieldPos = l, this.awaitPos = q, this.awaitIdentPos = m, this.finishNode(e, n & A5 ? "FunctionDeclaration" : "FunctionExpression");
 };
 S1.parseFunctionParams = function(e) {
   this.expect(w.parenL), e.params = this.parseBindingList(w.parenR, !1, this.options.ecmaVersion >= 8), this.checkYieldAwaitInDefaultParams();
@@ -5486,18 +5487,18 @@ S1.parseClass = function(e, n) {
 S1.parseClassElement = function(e) {
   if (this.eat(w.semi))
     return null;
-  var n = this.options.ecmaVersion, t = this.startNode(), i = "", r = !1, l = !1, q = "method", o = !1;
+  var n = this.options.ecmaVersion, t = this.startNode(), i = "", r = !1, l = !1, q = "method", m = !1;
   if (this.eatContextual("static")) {
     if (n >= 13 && this.eat(w.braceL))
       return this.parseClassStaticBlock(t), t;
-    this.isClassElementNameStart() || this.type === w.star ? o = !0 : i = "static";
+    this.isClassElementNameStart() || this.type === w.star ? m = !0 : i = "static";
   }
-  if (t.static = o, !i && n >= 8 && this.eatContextual("async") && ((this.isClassElementNameStart() || this.type === w.star) && !this.canInsertSemicolon() ? l = !0 : i = "async"), !i && (n >= 9 || !l) && this.eat(w.star) && (r = !0), !i && !l && !r) {
+  if (t.static = m, !i && n >= 8 && this.eatContextual("async") && ((this.isClassElementNameStart() || this.type === w.star) && !this.canInsertSemicolon() ? l = !0 : i = "async"), !i && (n >= 9 || !l) && this.eat(w.star) && (r = !0), !i && !l && !r) {
     var a = this.value;
     (this.eatContextual("get") || this.eatContextual("set")) && (this.isClassElementNameStart() ? q = a : i = a);
   }
   if (i ? (t.computed = !1, t.key = this.startNodeAt(this.lastTokStart, this.lastTokStartLoc), t.key.name = i, this.finishNode(t.key, "Identifier")) : this.parseClassElementName(t), n < 13 || this.type === w.parenL || q !== "method" || r || l) {
-    var c = !t.static && f3(t, "constructor"), s = c && e;
+    var c = !t.static && p3(t, "constructor"), s = c && e;
     c && q !== "method" && this.raise(t.key.start, "Constructor can't have get/set modifier"), t.kind = c ? "constructor" : q, this.parseClassMethod(t, r, l, s);
   } else
     this.parseClassField(t);
@@ -5511,24 +5512,24 @@ S1.parseClassElementName = function(e) {
 };
 S1.parseClassMethod = function(e, n, t, i) {
   var r = e.key;
-  e.kind === "constructor" ? (n && this.raise(r.start, "Constructor can't be a generator"), t && this.raise(r.start, "Constructor can't be an async method")) : e.static && f3(e, "prototype") && this.raise(r.start, "Classes may not have a static property named prototype");
+  e.kind === "constructor" ? (n && this.raise(r.start, "Constructor can't be a generator"), t && this.raise(r.start, "Constructor can't be an async method")) : e.static && p3(e, "prototype") && this.raise(r.start, "Classes may not have a static property named prototype");
   var l = e.value = this.parseMethod(n, t, i);
   return e.kind === "get" && l.params.length !== 0 && this.raiseRecoverable(l.start, "getter should have no params"), e.kind === "set" && l.params.length !== 1 && this.raiseRecoverable(l.start, "setter should have exactly one param"), e.kind === "set" && l.params[0].type === "RestElement" && this.raiseRecoverable(l.params[0].start, "Setter cannot use rest params"), this.finishNode(e, "MethodDefinition");
 };
 S1.parseClassField = function(e) {
-  return f3(e, "constructor") ? this.raise(e.key.start, "Classes can't have a field named 'constructor'") : e.static && f3(e, "prototype") && this.raise(e.key.start, "Classes can't have a static field named 'prototype'"), this.eat(w.eq) ? (this.enterScope(I5 | E3), e.value = this.parseMaybeAssign(), this.exitScope()) : e.value = null, this.semicolon(), this.finishNode(e, "PropertyDefinition");
+  return p3(e, "constructor") ? this.raise(e.key.start, "Classes can't have a field named 'constructor'") : e.static && p3(e, "prototype") && this.raise(e.key.start, "Classes can't have a static field named 'prototype'"), this.eat(w.eq) ? (this.enterScope(R5 | D3), e.value = this.parseMaybeAssign(), this.exitScope()) : e.value = null, this.semicolon(), this.finishNode(e, "PropertyDefinition");
 };
 S1.parseClassStaticBlock = function(e) {
   e.body = [];
   var n = this.labels;
-  for (this.labels = [], this.enterScope(Y2 | E3); this.type !== w.braceR; ) {
+  for (this.labels = [], this.enterScope(t5 | D3); this.type !== w.braceR; ) {
     var t = this.parseStatement(null);
     e.body.push(t);
   }
   return this.next(), this.exitScope(), this.labels = n, this.finishNode(e, "StaticBlock");
 };
 S1.parseClassId = function(e, n) {
-  this.type === w.name ? (e.id = this.parseIdent(), n && this.checkLValSimple(e.id, d2, !1)) : (n === !0 && this.unexpected(), e.id = null);
+  this.type === w.name ? (e.id = this.parseIdent(), n && this.checkLValSimple(e.id, x2, !1)) : (n === !0 && this.unexpected(), e.id = null);
 };
 S1.parseClassSuper = function(e) {
   e.superClass = this.eat(w._extends) ? this.parseExprSubscripts(null, !1) : null;
@@ -5542,14 +5543,14 @@ S1.exitClassBody = function() {
   if (this.options.checkPrivateFields)
     for (var i = this.privateNameStack.length, r = i === 0 ? null : this.privateNameStack[i - 1], l = 0; l < t.length; ++l) {
       var q = t[l];
-      o5(n, q.name) || (r ? r.used.push(q) : this.raiseRecoverable(q.start, "Private field '#" + q.name + "' must be declared in an enclosing class"));
+      u5(n, q.name) || (r ? r.used.push(q) : this.raiseRecoverable(q.start, "Private field '#" + q.name + "' must be declared in an enclosing class"));
     }
 };
 function Nn(e, n) {
   var t = n.key.name, i = e[t], r = "true";
   return n.type === "MethodDefinition" && (n.kind === "get" || n.kind === "set") && (r = (n.static ? "s" : "i") + n.kind), i === "iget" && r === "iset" || i === "iset" && r === "iget" || i === "sget" && r === "sset" || i === "sset" && r === "sget" ? (e[t] = "true", !1) : i ? !0 : (e[t] = r, !1);
 }
-function f3(e, n) {
+function p3(e, n) {
   var t = e.computed, i = e.key;
   return !t && (i.type === "Identifier" && i.name === n || i.type === "Literal" && i.value === n);
 }
@@ -5584,7 +5585,7 @@ S1.parseExportDefaultDeclaration = function() {
   var e;
   if (this.type === w._function || (e = this.isAsyncFunction())) {
     var n = this.startNode();
-    return this.next(), e && this.next(), this.parseFunction(n, S5 | E0, !1, e);
+    return this.next(), e && this.next(), this.parseFunction(n, A5 | D0, !1, e);
   } else if (this.type === w._class) {
     var t = this.startNode();
     return this.parseClass(t, "nullableID");
@@ -5594,7 +5595,7 @@ S1.parseExportDefaultDeclaration = function() {
   }
 };
 S1.checkExport = function(e, n, t) {
-  e && (typeof n != "string" && (n = n.type === "Identifier" ? n.name : n.value), o5(e, n) && this.raiseRecoverable(t, "Duplicate export '" + n + "'"), e[n] = !0);
+  e && (typeof n != "string" && (n = n.type === "Identifier" ? n.name : n.value), u5(e, n) && this.raiseRecoverable(t, "Duplicate export '" + n + "'"), e[n] = !0);
 };
 S1.checkPatternExport = function(e, n) {
   var t = n.type;
@@ -5606,8 +5607,8 @@ S1.checkPatternExport = function(e, n) {
       this.checkPatternExport(e, l);
     }
   else if (t === "ArrayPattern")
-    for (var q = 0, o = n.elements; q < o.length; q += 1) {
-      var a = o[q];
+    for (var q = 0, m = n.elements; q < m.length; q += 1) {
+      var a = m[q];
       a && this.checkPatternExport(e, a);
     }
   else t === "Property" ? this.checkPatternExport(e, n.value) : t === "AssignmentPattern" ? this.checkPatternExport(e, n.left) : t === "RestElement" && this.checkPatternExport(e, n.argument);
@@ -5646,15 +5647,15 @@ S1.parseImport = function(e) {
 };
 S1.parseImportSpecifier = function() {
   var e = this.startNode();
-  return e.imported = this.parseModuleExportName(), this.eatContextual("as") ? e.local = this.parseIdent() : (this.checkUnreserved(e.imported), e.local = e.imported), this.checkLValSimple(e.local, d2), this.finishNode(e, "ImportSpecifier");
+  return e.imported = this.parseModuleExportName(), this.eatContextual("as") ? e.local = this.parseIdent() : (this.checkUnreserved(e.imported), e.local = e.imported), this.checkLValSimple(e.local, x2), this.finishNode(e, "ImportSpecifier");
 };
 S1.parseImportDefaultSpecifier = function() {
   var e = this.startNode();
-  return e.local = this.parseIdent(), this.checkLValSimple(e.local, d2), this.finishNode(e, "ImportDefaultSpecifier");
+  return e.local = this.parseIdent(), this.checkLValSimple(e.local, x2), this.finishNode(e, "ImportDefaultSpecifier");
 };
 S1.parseImportNamespaceSpecifier = function() {
   var e = this.startNode();
-  return this.next(), this.expectContextual("as"), e.local = this.parseIdent(), this.checkLValSimple(e.local, d2), this.finishNode(e, "ImportNamespaceSpecifier");
+  return this.next(), this.expectContextual("as"), e.local = this.parseIdent(), this.checkLValSimple(e.local, x2), this.finishNode(e, "ImportNamespaceSpecifier");
 };
 S1.parseImportSpecifiers = function() {
   var e = [], n = !0;
@@ -5682,7 +5683,7 @@ S1.parseWithClause = function() {
     else if (this.expect(w.comma), this.afterTrailingComma(w.braceR))
       break;
     var i = this.parseImportAttribute(), r = i.key.type === "Identifier" ? i.key.name : i.key.value;
-    o5(n, r) && this.raiseRecoverable(i.key.start, "Duplicate attribute key '" + r + "'"), n[r] = !0, e.push(i);
+    u5(n, r) && this.raiseRecoverable(i.key.start, "Duplicate attribute key '" + r + "'"), n[r] = !0, e.push(i);
   }
   return e;
 };
@@ -5811,11 +5812,11 @@ He.parseMaybeDefault = function(e, n, t) {
   return i.left = t, i.right = this.parseMaybeAssign(), this.finishNode(i, "AssignmentPattern");
 };
 He.checkLValSimple = function(e, n, t) {
-  n === void 0 && (n = h3);
-  var i = n !== h3;
+  n === void 0 && (n = f3);
+  var i = n !== f3;
   switch (e.type) {
     case "Identifier":
-      this.strict && this.reservedWordsStrictBind.test(e.name) && this.raiseRecoverable(e.start, (i ? "Binding " : "Assigning to ") + e.name + " in strict mode"), i && (n === d2 && e.name === "let" && this.raiseRecoverable(e.start, "let is disallowed as a lexically bound name"), t && (o5(t, e.name) && this.raiseRecoverable(e.start, "Argument name clash"), t[e.name] = !0), n !== A0 && this.declareName(e.name, n, e.start));
+      this.strict && this.reservedWordsStrictBind.test(e.name) && this.raiseRecoverable(e.start, (i ? "Binding " : "Assigning to ") + e.name + " in strict mode"), i && (n === x2 && e.name === "let" && this.raiseRecoverable(e.start, "let is disallowed as a lexically bound name"), t && (u5(t, e.name) && this.raiseRecoverable(e.start, "Argument name clash"), t[e.name] = !0), n !== E0 && this.declareName(e.name, n, e.start));
       break;
     case "ChainExpression":
       this.raiseRecoverable(e.start, "Optional chaining cannot appear in left-hand side");
@@ -5830,7 +5831,7 @@ He.checkLValSimple = function(e, n, t) {
   }
 };
 He.checkLValPattern = function(e, n, t) {
-  switch (n === void 0 && (n = h3), e.type) {
+  switch (n === void 0 && (n = f3), e.type) {
     case "ObjectPattern":
       for (var i = 0, r = e.properties; i < r.length; i += 1) {
         var l = r[i];
@@ -5838,8 +5839,8 @@ He.checkLValPattern = function(e, n, t) {
       }
       break;
     case "ArrayPattern":
-      for (var q = 0, o = e.elements; q < o.length; q += 1) {
-        var a = o[q];
+      for (var q = 0, m = e.elements; q < m.length; q += 1) {
+        var a = m[q];
         a && this.checkLValInnerPattern(a, n, t);
       }
       break;
@@ -5848,7 +5849,7 @@ He.checkLValPattern = function(e, n, t) {
   }
 };
 He.checkLValInnerPattern = function(e, n, t) {
-  switch (n === void 0 && (n = h3), e.type) {
+  switch (n === void 0 && (n = f3), e.type) {
     case "Property":
       this.checkLValInnerPattern(e.value, n, t);
       break;
@@ -5862,33 +5863,33 @@ He.checkLValInnerPattern = function(e, n, t) {
       this.checkLValPattern(e, n, t);
   }
 };
-var Ye = function(n, t, i, r, l) {
+var e2 = function(n, t, i, r, l) {
   this.token = n, this.isExpr = !!t, this.preserveSpace = !!i, this.override = r, this.generator = !!l;
-}, ue = {
-  b_stat: new Ye("{", !1),
-  b_expr: new Ye("{", !0),
-  b_tmpl: new Ye("${", !1),
-  p_stat: new Ye("(", !1),
-  p_expr: new Ye("(", !0),
-  q_tmpl: new Ye("`", !0, !0, function(e) {
+}, ge = {
+  b_stat: new e2("{", !1),
+  b_expr: new e2("{", !0),
+  b_tmpl: new e2("${", !1),
+  p_stat: new e2("(", !1),
+  p_expr: new e2("(", !0),
+  q_tmpl: new e2("`", !0, !0, function(e) {
     return e.tryReadTemplateToken();
   }),
-  f_stat: new Ye("function", !1),
-  f_expr: new Ye("function", !0),
-  f_expr_gen: new Ye("function", !0, !1, null, !0),
-  f_gen: new Ye("function", !1, !1, null, !0)
-}, m5 = ve.prototype;
-m5.initialContext = function() {
-  return [ue.b_stat];
+  f_stat: new e2("function", !1),
+  f_expr: new e2("function", !0),
+  f_expr_gen: new e2("function", !0, !1, null, !0),
+  f_gen: new e2("function", !1, !1, null, !0)
+}, h5 = ve.prototype;
+h5.initialContext = function() {
+  return [ge.b_stat];
 };
-m5.curContext = function() {
+h5.curContext = function() {
   return this.context[this.context.length - 1];
 };
-m5.braceIsBlock = function(e) {
+h5.braceIsBlock = function(e) {
   var n = this.curContext();
-  return n === ue.f_expr || n === ue.f_stat ? !0 : e === w.colon && (n === ue.b_stat || n === ue.b_expr) ? !n.isExpr : e === w._return || e === w.name && this.exprAllowed ? Re.test(this.input.slice(this.lastTokEnd, this.start)) : e === w._else || e === w.semi || e === w.eof || e === w.parenR || e === w.arrow ? !0 : e === w.braceL ? n === ue.b_stat : e === w._var || e === w._const || e === w.name ? !1 : !this.exprAllowed;
+  return n === ge.f_expr || n === ge.f_stat ? !0 : e === w.colon && (n === ge.b_stat || n === ge.b_expr) ? !n.isExpr : e === w._return || e === w.name && this.exprAllowed ? Ve.test(this.input.slice(this.lastTokEnd, this.start)) : e === w._else || e === w.semi || e === w.eof || e === w.parenR || e === w.arrow ? !0 : e === w.braceL ? n === ge.b_stat : e === w._var || e === w._const || e === w.name ? !1 : !this.exprAllowed;
 };
-m5.inGeneratorContext = function() {
+h5.inGeneratorContext = function() {
   for (var e = this.context.length - 1; e >= 1; e--) {
     var n = this.context[e];
     if (n.token === "function")
@@ -5896,11 +5897,11 @@ m5.inGeneratorContext = function() {
   }
   return !1;
 };
-m5.updateContext = function(e) {
+h5.updateContext = function(e) {
   var n, t = this.type;
   t.keyword && e === w.dot ? this.exprAllowed = !1 : (n = t.updateContext) ? n.call(this, e) : this.exprAllowed = t.beforeExpr;
 };
-m5.overrideContext = function(e) {
+h5.overrideContext = function(e) {
   this.curContext() !== e && (this.context[this.context.length - 1] = e);
 };
 w.parenR.updateContext = w.braceR.updateContext = function() {
@@ -5909,33 +5910,33 @@ w.parenR.updateContext = w.braceR.updateContext = function() {
     return;
   }
   var e = this.context.pop();
-  e === ue.b_stat && this.curContext().token === "function" && (e = this.context.pop()), this.exprAllowed = !e.isExpr;
+  e === ge.b_stat && this.curContext().token === "function" && (e = this.context.pop()), this.exprAllowed = !e.isExpr;
 };
 w.braceL.updateContext = function(e) {
-  this.context.push(this.braceIsBlock(e) ? ue.b_stat : ue.b_expr), this.exprAllowed = !0;
+  this.context.push(this.braceIsBlock(e) ? ge.b_stat : ge.b_expr), this.exprAllowed = !0;
 };
 w.dollarBraceL.updateContext = function() {
-  this.context.push(ue.b_tmpl), this.exprAllowed = !0;
+  this.context.push(ge.b_tmpl), this.exprAllowed = !0;
 };
 w.parenL.updateContext = function(e) {
   var n = e === w._if || e === w._for || e === w._with || e === w._while;
-  this.context.push(n ? ue.p_stat : ue.p_expr), this.exprAllowed = !0;
+  this.context.push(n ? ge.p_stat : ge.p_expr), this.exprAllowed = !0;
 };
 w.incDec.updateContext = function() {
 };
 w._function.updateContext = w._class.updateContext = function(e) {
-  e.beforeExpr && e !== w._else && !(e === w.semi && this.curContext() !== ue.p_stat) && !(e === w._return && Re.test(this.input.slice(this.lastTokEnd, this.start))) && !((e === w.colon || e === w.braceL) && this.curContext() === ue.b_stat) ? this.context.push(ue.f_expr) : this.context.push(ue.f_stat), this.exprAllowed = !1;
+  e.beforeExpr && e !== w._else && !(e === w.semi && this.curContext() !== ge.p_stat) && !(e === w._return && Ve.test(this.input.slice(this.lastTokEnd, this.start))) && !((e === w.colon || e === w.braceL) && this.curContext() === ge.b_stat) ? this.context.push(ge.f_expr) : this.context.push(ge.f_stat), this.exprAllowed = !1;
 };
 w.colon.updateContext = function() {
   this.curContext().token === "function" && this.context.pop(), this.exprAllowed = !0;
 };
 w.backQuote.updateContext = function() {
-  this.curContext() === ue.q_tmpl ? this.context.pop() : this.context.push(ue.q_tmpl), this.exprAllowed = !1;
+  this.curContext() === ge.q_tmpl ? this.context.pop() : this.context.push(ge.q_tmpl), this.exprAllowed = !1;
 };
 w.star.updateContext = function(e) {
   if (e === w._function) {
     var n = this.context.length - 1;
-    this.context[n] === ue.f_expr ? this.context[n] = ue.f_expr_gen : this.context[n] = ue.f_gen;
+    this.context[n] === ge.f_expr ? this.context[n] = ge.f_expr_gen : this.context[n] = ge.f_gen;
   }
   this.exprAllowed = !0;
 };
@@ -5965,8 +5966,8 @@ R1.checkPropClash = function(e, n, t) {
     r = "$" + r;
     var q = n[r];
     if (q) {
-      var o;
-      l === "init" ? o = this.strict && q.init || q.get || q.set : o = q.init || q[l], o && this.raiseRecoverable(i.start, "Redefinition of property");
+      var m;
+      l === "init" ? m = this.strict && q.init || q.get || q.set : m = q.init || q[l], m && this.raiseRecoverable(i.start, "Redefinition of property");
     } else
       q = n[r] = {
         init: !1,
@@ -5996,12 +5997,12 @@ R1.parseMaybeAssign = function(e, n, t) {
     this.exprAllowed = !1;
   }
   var i = !1, r = -1, l = -1, q = -1;
-  n ? (r = n.parenthesizedAssign, l = n.trailingComma, q = n.doubleProto, n.parenthesizedAssign = n.trailingComma = -1) : (n = new M3(), i = !0);
-  var o = this.start, a = this.startLoc;
+  n ? (r = n.parenthesizedAssign, l = n.trailingComma, q = n.doubleProto, n.parenthesizedAssign = n.trailingComma = -1) : (n = new C3(), i = !0);
+  var m = this.start, a = this.startLoc;
   (this.type === w.parenL || this.type === w.name) && (this.potentialArrowAt = this.start, this.potentialArrowInForAwait = e === "await");
   var c = this.parseMaybeConditional(e, n);
-  if (t && (c = t.call(this, c, o, a)), this.type.isAssign) {
-    var s = this.startNodeAt(o, a);
+  if (t && (c = t.call(this, c, m, a)), this.type.isAssign) {
+    var s = this.startNodeAt(m, a);
     return s.operator = this.value, this.type === w.eq && (c = this.toAssignable(c, !1, n)), i || (n.parenthesizedAssign = n.trailingComma = n.doubleProto = -1), n.shorthandAssign >= c.start && (n.shorthandAssign = -1), this.type === w.eq ? this.checkLValPattern(c) : this.checkLValSimple(c), s.left = c, this.next(), s.right = this.parseMaybeAssign(e), q > -1 && (n.doubleProto = q), this.finishNode(s, "AssignmentExpression");
   } else
     i && this.checkExpressionErrors(n, !0);
@@ -6024,12 +6025,12 @@ R1.parseExprOps = function(e, n) {
 R1.parseExprOp = function(e, n, t, i, r) {
   var l = this.type.binop;
   if (l != null && (!r || this.type !== w._in) && l > i) {
-    var q = this.type === w.logicalOR || this.type === w.logicalAND, o = this.type === w.coalesce;
-    o && (l = w.logicalAND.binop);
+    var q = this.type === w.logicalOR || this.type === w.logicalAND, m = this.type === w.coalesce;
+    m && (l = w.logicalAND.binop);
     var a = this.value;
     this.next();
-    var c = this.start, s = this.startLoc, h = this.parseExprOp(this.parseMaybeUnary(null, !1, !1, r), c, s, l, r), m = this.buildBinary(n, t, e, h, a, q || o);
-    return (q && this.type === w.coalesce || o && (this.type === w.logicalOR || this.type === w.logicalAND)) && this.raiseRecoverable(this.start, "Logical expressions and coalesce expressions cannot be mixed. Wrap either by parentheses"), this.parseExprOp(m, n, t, i, r);
+    var c = this.start, s = this.startLoc, h = this.parseExprOp(this.parseMaybeUnary(null, !1, !1, r), c, s, l, r), u = this.buildBinary(n, t, e, h, a, q || m);
+    return (q && this.type === w.coalesce || m && (this.type === w.logicalOR || this.type === w.logicalAND)) && this.raiseRecoverable(this.start, "Logical expressions and coalesce expressions cannot be mixed. Wrap either by parentheses"), this.parseExprOp(u, n, t, i, r);
   }
   return e;
 };
@@ -6043,8 +6044,8 @@ R1.parseMaybeUnary = function(e, n, t, i) {
   if (this.isContextual("await") && this.canAwait)
     q = this.parseAwait(i), n = !0;
   else if (this.type.prefix) {
-    var o = this.startNode(), a = this.type === w.incDec;
-    o.operator = this.value, o.prefix = !0, this.next(), o.argument = this.parseMaybeUnary(null, !0, a, i), this.checkExpressionErrors(e, !0), a ? this.checkLValSimple(o.argument) : this.strict && o.operator === "delete" && D0(o.argument) ? this.raiseRecoverable(o.start, "Deleting local variable in strict mode") : o.operator === "delete" && _4(o.argument) ? this.raiseRecoverable(o.start, "Private fields can not be deleted") : n = !0, q = this.finishNode(o, a ? "UpdateExpression" : "UnaryExpression");
+    var m = this.startNode(), a = this.type === w.incDec;
+    m.operator = this.value, m.prefix = !0, this.next(), m.argument = this.parseMaybeUnary(null, !0, a, i), this.checkExpressionErrors(e, !0), a ? this.checkLValSimple(m.argument) : this.strict && m.operator === "delete" && M0(m.argument) ? this.raiseRecoverable(m.start, "Deleting local variable in strict mode") : m.operator === "delete" && v4(m.argument) ? this.raiseRecoverable(m.start, "Private fields can not be deleted") : n = !0, q = this.finishNode(m, a ? "UpdateExpression" : "UnaryExpression");
   } else if (!n && this.type === w.privateId)
     (i || this.privateNameStack.length === 0) && this.options.checkPrivateFields && this.unexpected(), q = this.parsePrivateIdent(), this.type !== w._in && this.unexpected();
   else {
@@ -6063,11 +6064,11 @@ R1.parseMaybeUnary = function(e, n, t, i) {
   else
     return q;
 };
-function D0(e) {
-  return e.type === "Identifier" || e.type === "ParenthesizedExpression" && D0(e.expression);
+function M0(e) {
+  return e.type === "Identifier" || e.type === "ParenthesizedExpression" && M0(e.expression);
 }
-function _4(e) {
-  return e.type === "MemberExpression" && e.property.type === "PrivateIdentifier" || e.type === "ChainExpression" && _4(e.expression) || e.type === "ParenthesizedExpression" && _4(e.expression);
+function v4(e) {
+  return e.type === "MemberExpression" && e.property.type === "PrivateIdentifier" || e.type === "ChainExpression" && v4(e.expression) || e.type === "ParenthesizedExpression" && v4(e.expression);
 }
 R1.parseExprSubscripts = function(e, n) {
   var t = this.start, i = this.startLoc, r = this.parseExprAtom(e, n);
@@ -6078,15 +6079,15 @@ R1.parseExprSubscripts = function(e, n) {
 };
 R1.parseSubscripts = function(e, n, t, i, r) {
   for (var l = this.options.ecmaVersion >= 8 && e.type === "Identifier" && e.name === "async" && this.lastTokEnd === e.end && !this.canInsertSemicolon() && e.end - e.start === 5 && this.potentialArrowAt === e.start, q = !1; ; ) {
-    var o = this.parseSubscript(e, n, t, i, l, q, r);
-    if (o.optional && (q = !0), o === e || o.type === "ArrowFunctionExpression") {
+    var m = this.parseSubscript(e, n, t, i, l, q, r);
+    if (m.optional && (q = !0), m === e || m.type === "ArrowFunctionExpression") {
       if (q) {
         var a = this.startNodeAt(n, t);
-        a.expression = o, o = this.finishNode(a, "ChainExpression");
+        a.expression = m, m = this.finishNode(a, "ChainExpression");
       }
-      return o;
+      return m;
     }
-    e = o;
+    e = m;
   }
 };
 R1.shouldParseAsyncArrow = function() {
@@ -6096,25 +6097,25 @@ R1.parseSubscriptAsyncArrow = function(e, n, t, i) {
   return this.parseArrowExpression(this.startNodeAt(e, n), t, !0, i);
 };
 R1.parseSubscript = function(e, n, t, i, r, l, q) {
-  var o = this.options.ecmaVersion >= 11, a = o && this.eat(w.questionDot);
+  var m = this.options.ecmaVersion >= 11, a = m && this.eat(w.questionDot);
   i && a && this.raise(this.lastTokStart, "Optional chaining cannot appear in the callee of new expressions");
   var c = this.eat(w.bracketL);
   if (c || a && this.type !== w.parenL && this.type !== w.backQuote || this.eat(w.dot)) {
     var s = this.startNodeAt(n, t);
-    s.object = e, c ? (s.property = this.parseExpression(), this.expect(w.bracketR)) : this.type === w.privateId && e.type !== "Super" ? s.property = this.parsePrivateIdent() : s.property = this.parseIdent(this.options.allowReserved !== "never"), s.computed = !!c, o && (s.optional = a), e = this.finishNode(s, "MemberExpression");
+    s.object = e, c ? (s.property = this.parseExpression(), this.expect(w.bracketR)) : this.type === w.privateId && e.type !== "Super" ? s.property = this.parsePrivateIdent() : s.property = this.parseIdent(this.options.allowReserved !== "never"), s.computed = !!c, m && (s.optional = a), e = this.finishNode(s, "MemberExpression");
   } else if (!i && this.eat(w.parenL)) {
-    var h = new M3(), m = this.yieldPos, u = this.awaitPos, g = this.awaitIdentPos;
+    var h = new C3(), u = this.yieldPos, o = this.awaitPos, g = this.awaitIdentPos;
     this.yieldPos = 0, this.awaitPos = 0, this.awaitIdentPos = 0;
     var v = this.parseExprList(w.parenR, this.options.ecmaVersion >= 8, !1, h);
     if (r && !a && this.shouldParseAsyncArrow())
-      return this.checkPatternErrors(h, !1), this.checkYieldAwaitInDefaultParams(), this.awaitIdentPos > 0 && this.raise(this.awaitIdentPos, "Cannot use 'await' as identifier inside an async function"), this.yieldPos = m, this.awaitPos = u, this.awaitIdentPos = g, this.parseSubscriptAsyncArrow(n, t, v, q);
-    this.checkExpressionErrors(h, !0), this.yieldPos = m || this.yieldPos, this.awaitPos = u || this.awaitPos, this.awaitIdentPos = g || this.awaitIdentPos;
+      return this.checkPatternErrors(h, !1), this.checkYieldAwaitInDefaultParams(), this.awaitIdentPos > 0 && this.raise(this.awaitIdentPos, "Cannot use 'await' as identifier inside an async function"), this.yieldPos = u, this.awaitPos = o, this.awaitIdentPos = g, this.parseSubscriptAsyncArrow(n, t, v, q);
+    this.checkExpressionErrors(h, !0), this.yieldPos = u || this.yieldPos, this.awaitPos = o || this.awaitPos, this.awaitIdentPos = g || this.awaitIdentPos;
     var y = this.startNodeAt(n, t);
-    y.callee = e, y.arguments = v, o && (y.optional = a), e = this.finishNode(y, "CallExpression");
+    y.callee = e, y.arguments = v, m && (y.optional = a), e = this.finishNode(y, "CallExpression");
   } else if (this.type === w.backQuote) {
     (a || l) && this.raise(this.start, "Optional chaining cannot appear in the tag of tagged template expressions");
-    var b = this.startNodeAt(n, t);
-    b.tag = e, b.quasi = this.parseTemplate({ isTagged: !0 }), e = this.finishNode(b, "TaggedTemplateExpression");
+    var x = this.startNodeAt(n, t);
+    x.tag = e, x.quasi = this.parseTemplate({ isTagged: !0 }), e = this.finishNode(x, "TaggedTemplateExpression");
   }
   return e;
 };
@@ -6127,13 +6128,13 @@ R1.parseExprAtom = function(e, n, t) {
     case w._this:
       return i = this.startNode(), this.next(), this.finishNode(i, "ThisExpression");
     case w.name:
-      var l = this.start, q = this.startLoc, o = this.containsEsc, a = this.parseIdent(!1);
-      if (this.options.ecmaVersion >= 8 && !o && a.name === "async" && !this.canInsertSemicolon() && this.eat(w._function))
-        return this.overrideContext(ue.f_expr), this.parseFunction(this.startNodeAt(l, q), 0, !1, !0, n);
+      var l = this.start, q = this.startLoc, m = this.containsEsc, a = this.parseIdent(!1);
+      if (this.options.ecmaVersion >= 8 && !m && a.name === "async" && !this.canInsertSemicolon() && this.eat(w._function))
+        return this.overrideContext(ge.f_expr), this.parseFunction(this.startNodeAt(l, q), 0, !1, !0, n);
       if (r && !this.canInsertSemicolon()) {
         if (this.eat(w.arrow))
           return this.parseArrowExpression(this.startNodeAt(l, q), [a], !1, n);
-        if (this.options.ecmaVersion >= 8 && a.name === "async" && this.type === w.name && !o && (!this.potentialArrowInForAwait || this.value !== "of" || this.containsEsc))
+        if (this.options.ecmaVersion >= 8 && a.name === "async" && this.type === w.name && !m && (!this.potentialArrowInForAwait || this.value !== "of" || this.containsEsc))
           return a = this.parseIdent(!1), (this.canInsertSemicolon() || !this.eat(w.arrow)) && this.unexpected(), this.parseArrowExpression(this.startNodeAt(l, q), [a], !0, n);
       }
       return a;
@@ -6153,7 +6154,7 @@ R1.parseExprAtom = function(e, n, t) {
     case w.bracketL:
       return i = this.startNode(), this.next(), i.elements = this.parseExprList(w.bracketR, !0, !0, e), this.finishNode(i, "ArrayExpression");
     case w.braceL:
-      return this.overrideContext(ue.b_expr), this.parseObj(!1, e);
+      return this.overrideContext(ge.b_expr), this.parseObj(!1, e);
     case w._function:
       return i = this.startNode(), this.next(), this.parseFunction(i, 0);
     case w._class:
@@ -6211,7 +6212,7 @@ R1.parseParenAndDistinguishExpression = function(e, n) {
   var t = this.start, i = this.startLoc, r, l = this.options.ecmaVersion >= 8;
   if (this.options.ecmaVersion >= 6) {
     this.next();
-    var q = this.start, o = this.startLoc, a = [], c = !0, s = !1, h = new M3(), m = this.yieldPos, u = this.awaitPos, g;
+    var q = this.start, m = this.startLoc, a = [], c = !0, s = !1, h = new C3(), u = this.yieldPos, o = this.awaitPos, g;
     for (this.yieldPos = 0, this.awaitPos = 0; this.type !== w.parenR; )
       if (c ? c = !1 : this.expect(w.comma), l && this.afterTrailingComma(w.parenR, !0)) {
         s = !0;
@@ -6226,13 +6227,13 @@ R1.parseParenAndDistinguishExpression = function(e, n) {
         a.push(this.parseMaybeAssign(!1, h, this.parseParenItem));
     var v = this.lastTokEnd, y = this.lastTokEndLoc;
     if (this.expect(w.parenR), e && this.shouldParseArrow(a) && this.eat(w.arrow))
-      return this.checkPatternErrors(h, !1), this.checkYieldAwaitInDefaultParams(), this.yieldPos = m, this.awaitPos = u, this.parseParenArrowList(t, i, a, n);
-    (!a.length || s) && this.unexpected(this.lastTokStart), g && this.unexpected(g), this.checkExpressionErrors(h, !0), this.yieldPos = m || this.yieldPos, this.awaitPos = u || this.awaitPos, a.length > 1 ? (r = this.startNodeAt(q, o), r.expressions = a, this.finishNodeAt(r, "SequenceExpression", v, y)) : r = a[0];
+      return this.checkPatternErrors(h, !1), this.checkYieldAwaitInDefaultParams(), this.yieldPos = u, this.awaitPos = o, this.parseParenArrowList(t, i, a, n);
+    (!a.length || s) && this.unexpected(this.lastTokStart), g && this.unexpected(g), this.checkExpressionErrors(h, !0), this.yieldPos = u || this.yieldPos, this.awaitPos = o || this.awaitPos, a.length > 1 ? (r = this.startNodeAt(q, m), r.expressions = a, this.finishNodeAt(r, "SequenceExpression", v, y)) : r = a[0];
   } else
     r = this.parseParenExpression();
   if (this.options.preserveParens) {
-    var b = this.startNodeAt(t, i);
-    return b.expression = r, this.finishNode(b, "ParenthesizedExpression");
+    var x = this.startNodeAt(t, i);
+    return x.expression = r, this.finishNode(x, "ParenthesizedExpression");
   } else
     return r;
 };
@@ -6279,7 +6280,7 @@ R1.parseTemplate = function(e) {
   return this.next(), this.finishNode(t, "TemplateLiteral");
 };
 R1.isAsyncProp = function(e) {
-  return !e.computed && e.key.type === "Identifier" && e.key.name === "async" && (this.type === w.name || this.type === w.num || this.type === w.string || this.type === w.bracketL || this.type.keyword || this.options.ecmaVersion >= 9 && this.type === w.star) && !Re.test(this.input.slice(this.lastTokEnd, this.start));
+  return !e.computed && e.key.type === "Identifier" && e.key.name === "async" && (this.type === w.name || this.type === w.num || this.type === w.string || this.type === w.bracketL || this.type.keyword || this.options.ecmaVersion >= 9 && this.type === w.star) && !Ve.test(this.input.slice(this.lastTokEnd, this.start));
 };
 R1.parseObj = function(e, n) {
   var t = this.startNode(), i = !0, r = {};
@@ -6298,8 +6299,8 @@ R1.parseProperty = function(e, n) {
   if (this.options.ecmaVersion >= 9 && this.eat(w.ellipsis))
     return e ? (t.argument = this.parseIdent(!1), this.type === w.comma && this.raiseRecoverable(this.start, "Comma is not permitted after the rest element"), this.finishNode(t, "RestElement")) : (t.argument = this.parseMaybeAssign(!1, n), this.type === w.comma && n && n.trailingComma < 0 && (n.trailingComma = this.start), this.finishNode(t, "SpreadElement"));
   this.options.ecmaVersion >= 6 && (t.method = !1, t.shorthand = !1, (e || n) && (l = this.start, q = this.startLoc), e || (i = this.eat(w.star)));
-  var o = this.containsEsc;
-  return this.parsePropertyName(t), !e && !o && this.options.ecmaVersion >= 8 && !i && this.isAsyncProp(t) ? (r = !0, i = this.options.ecmaVersion >= 9 && this.eat(w.star), this.parsePropertyName(t)) : r = !1, this.parsePropertyValue(t, e, i, r, l, q, n, o), this.finishNode(t, "Property");
+  var m = this.containsEsc;
+  return this.parsePropertyName(t), !e && !m && this.options.ecmaVersion >= 8 && !i && this.isAsyncProp(t) ? (r = !0, i = this.options.ecmaVersion >= 9 && this.eat(w.star), this.parsePropertyName(t)) : r = !1, this.parsePropertyValue(t, e, i, r, l, q, n, m), this.finishNode(t, "Property");
 };
 R1.parseGetterSetter = function(e) {
   var n = e.key.name;
@@ -6311,8 +6312,8 @@ R1.parseGetterSetter = function(e) {
   } else
     e.kind === "set" && e.value.params[0].type === "RestElement" && this.raiseRecoverable(e.value.params[0].start, "Setter cannot use rest params");
 };
-R1.parsePropertyValue = function(e, n, t, i, r, l, q, o) {
-  (t || i) && this.type === w.colon && this.unexpected(), this.eat(w.colon) ? (e.value = n ? this.parseMaybeDefault(this.start, this.startLoc) : this.parseMaybeAssign(!1, q), e.kind = "init") : this.options.ecmaVersion >= 6 && this.type === w.parenL ? (n && this.unexpected(), e.method = !0, e.value = this.parseMethod(t, i), e.kind = "init") : !n && !o && this.options.ecmaVersion >= 5 && !e.computed && e.key.type === "Identifier" && (e.key.name === "get" || e.key.name === "set") && this.type !== w.comma && this.type !== w.braceR && this.type !== w.eq ? ((t || i) && this.unexpected(), this.parseGetterSetter(e)) : this.options.ecmaVersion >= 6 && !e.computed && e.key.type === "Identifier" ? ((t || i) && this.unexpected(), this.checkUnreserved(e.key), e.key.name === "await" && !this.awaitIdentPos && (this.awaitIdentPos = r), n ? e.value = this.parseMaybeDefault(r, l, this.copyNode(e.key)) : this.type === w.eq && q ? (q.shorthandAssign < 0 && (q.shorthandAssign = this.start), e.value = this.parseMaybeDefault(r, l, this.copyNode(e.key))) : e.value = this.copyNode(e.key), e.kind = "init", e.shorthand = !0) : this.unexpected();
+R1.parsePropertyValue = function(e, n, t, i, r, l, q, m) {
+  (t || i) && this.type === w.colon && this.unexpected(), this.eat(w.colon) ? (e.value = n ? this.parseMaybeDefault(this.start, this.startLoc) : this.parseMaybeAssign(!1, q), e.kind = "init") : this.options.ecmaVersion >= 6 && this.type === w.parenL ? (n && this.unexpected(), e.method = !0, e.value = this.parseMethod(t, i), e.kind = "init") : !n && !m && this.options.ecmaVersion >= 5 && !e.computed && e.key.type === "Identifier" && (e.key.name === "get" || e.key.name === "set") && this.type !== w.comma && this.type !== w.braceR && this.type !== w.eq ? ((t || i) && this.unexpected(), this.parseGetterSetter(e)) : this.options.ecmaVersion >= 6 && !e.computed && e.key.type === "Identifier" ? ((t || i) && this.unexpected(), this.checkUnreserved(e.key), e.key.name === "await" && !this.awaitIdentPos && (this.awaitIdentPos = r), n ? e.value = this.parseMaybeDefault(r, l, this.copyNode(e.key)) : this.type === w.eq && q ? (q.shorthandAssign < 0 && (q.shorthandAssign = this.start), e.value = this.parseMaybeDefault(r, l, this.copyNode(e.key))) : e.value = this.copyNode(e.key), e.kind = "init", e.shorthand = !0) : this.unexpected();
 };
 R1.parsePropertyName = function(e) {
   if (this.options.ecmaVersion >= 6) {
@@ -6327,21 +6328,21 @@ R1.initFunction = function(e) {
 };
 R1.parseMethod = function(e, n, t) {
   var i = this.startNode(), r = this.yieldPos, l = this.awaitPos, q = this.awaitIdentPos;
-  return this.initFunction(i), this.options.ecmaVersion >= 6 && (i.generator = e), this.options.ecmaVersion >= 8 && (i.async = !!n), this.yieldPos = 0, this.awaitPos = 0, this.awaitIdentPos = 0, this.enterScope(N4(n, i.generator) | E3 | (t ? _0 : 0)), this.expect(w.parenL), i.params = this.parseBindingList(w.parenR, !1, this.options.ecmaVersion >= 8), this.checkYieldAwaitInDefaultParams(), this.parseFunctionBody(i, !1, !0, !1), this.yieldPos = r, this.awaitPos = l, this.awaitIdentPos = q, this.finishNode(i, "FunctionExpression");
+  return this.initFunction(i), this.options.ecmaVersion >= 6 && (i.generator = e), this.options.ecmaVersion >= 8 && (i.async = !!n), this.yieldPos = 0, this.awaitPos = 0, this.awaitIdentPos = 0, this.enterScope(O4(n, i.generator) | D3 | (t ? v0 : 0)), this.expect(w.parenL), i.params = this.parseBindingList(w.parenR, !1, this.options.ecmaVersion >= 8), this.checkYieldAwaitInDefaultParams(), this.parseFunctionBody(i, !1, !0, !1), this.yieldPos = r, this.awaitPos = l, this.awaitIdentPos = q, this.finishNode(i, "FunctionExpression");
 };
 R1.parseArrowExpression = function(e, n, t, i) {
   var r = this.yieldPos, l = this.awaitPos, q = this.awaitIdentPos;
-  return this.enterScope(N4(t, !1) | K4), this.initFunction(e), this.options.ecmaVersion >= 8 && (e.async = !!t), this.yieldPos = 0, this.awaitPos = 0, this.awaitIdentPos = 0, e.params = this.toAssignableList(n, !0), this.parseFunctionBody(e, !0, !1, i), this.yieldPos = r, this.awaitPos = l, this.awaitIdentPos = q, this.finishNode(e, "ArrowFunctionExpression");
+  return this.enterScope(O4(t, !1) | N4), this.initFunction(e), this.options.ecmaVersion >= 8 && (e.async = !!t), this.yieldPos = 0, this.awaitPos = 0, this.awaitIdentPos = 0, e.params = this.toAssignableList(n, !0), this.parseFunctionBody(e, !0, !1, i), this.yieldPos = r, this.awaitPos = l, this.awaitIdentPos = q, this.finishNode(e, "ArrowFunctionExpression");
 };
 R1.parseFunctionBody = function(e, n, t, i) {
   var r = n && this.type !== w.braceL, l = this.strict, q = !1;
   if (r)
     e.body = this.parseMaybeAssign(i), e.expression = !0, this.checkParams(e, !1);
   else {
-    var o = this.options.ecmaVersion >= 7 && !this.isSimpleParamList(e.params);
-    (!l || o) && (q = this.strictDirective(this.end), q && o && this.raiseRecoverable(e.start, "Illegal 'use strict' directive in function with non-simple parameter list"));
+    var m = this.options.ecmaVersion >= 7 && !this.isSimpleParamList(e.params);
+    (!l || m) && (q = this.strictDirective(this.end), q && m && this.raiseRecoverable(e.start, "Illegal 'use strict' directive in function with non-simple parameter list"));
     var a = this.labels;
-    this.labels = [], q && (this.strict = !0), this.checkParams(e, !l && !q && !n && !t && this.isSimpleParamList(e.params)), this.strict && e.id && this.checkLValSimple(e.id, A0), e.body = this.parseBlock(!1, void 0, q && !l), e.expression = !1, this.adaptDirectivePrologue(e.body.body), this.labels = a;
+    this.labels = [], q && (this.strict = !0), this.checkParams(e, !l && !q && !n && !t && this.isSimpleParamList(e.params)), this.strict && e.id && this.checkLValSimple(e.id, E0), e.body = this.parseBlock(!1, void 0, q && !l), e.expression = !1, this.adaptDirectivePrologue(e.body.body), this.labels = a;
   }
   this.exitScope();
 };
@@ -6356,7 +6357,7 @@ R1.isSimpleParamList = function(e) {
 R1.checkParams = function(e, n) {
   for (var t = /* @__PURE__ */ Object.create(null), i = 0, r = e.params; i < r.length; i += 1) {
     var l = r[i];
-    this.checkLValInnerPattern(l, O4, n ? null : t);
+    this.checkLValInnerPattern(l, j4, n ? null : t);
   }
 };
 R1.parseExprList = function(e, n, t, i) {
@@ -6372,7 +6373,7 @@ R1.parseExprList = function(e, n, t, i) {
 };
 R1.checkUnreserved = function(e) {
   var n = e.start, t = e.end, i = e.name;
-  if (this.inGenerator && i === "yield" && this.raiseRecoverable(n, "Cannot use 'yield' as identifier inside a generator"), this.inAsync && i === "await" && this.raiseRecoverable(n, "Cannot use 'await' as identifier inside an async function"), !(this.currentThisScope().flags & D3) && i === "arguments" && this.raiseRecoverable(n, "Cannot use 'arguments' in class field initializer"), this.inClassStaticBlock && (i === "arguments" || i === "await") && this.raise(n, "Cannot use " + i + " in class static initialization block"), this.keywords.test(i) && this.raise(n, "Unexpected keyword '" + i + "'"), !(this.options.ecmaVersion < 6 && this.input.slice(n, t).indexOf("\\") !== -1)) {
+  if (this.inGenerator && i === "yield" && this.raiseRecoverable(n, "Cannot use 'yield' as identifier inside a generator"), this.inAsync && i === "await" && this.raiseRecoverable(n, "Cannot use 'await' as identifier inside an async function"), !(this.currentThisScope().flags & M3) && i === "arguments" && this.raiseRecoverable(n, "Cannot use 'arguments' in class field initializer"), this.inClassStaticBlock && (i === "arguments" || i === "await") && this.raise(n, "Cannot use " + i + " in class static initialization block"), this.keywords.test(i) && this.raise(n, "Unexpected keyword '" + i + "'"), !(this.options.ecmaVersion < 6 && this.input.slice(n, t).indexOf("\\") !== -1)) {
     var r = this.strict ? this.reservedWordsStrict : this.reservedWords;
     r.test(i) && (!this.inAsync && i === "await" && this.raiseRecoverable(n, "Cannot use keyword 'await' outside an async function"), this.raiseRecoverable(n, "The keyword '" + i + "' is reserved"));
   }
@@ -6399,103 +6400,103 @@ R1.parseAwait = function(e) {
   var n = this.startNode();
   return this.next(), n.argument = this.parseMaybeUnary(null, !0, !1, e), this.finishNode(n, "AwaitExpression");
 };
-var p3 = ve.prototype;
-p3.raise = function(e, n) {
-  var t = b0(this.input, e);
+var g3 = ve.prototype;
+g3.raise = function(e, n) {
+  var t = w0(this.input, e);
   n += " (" + t.line + ":" + t.column + ")", this.sourceFile && (n += " in " + this.sourceFile);
   var i = new SyntaxError(n);
   throw i.pos = e, i.loc = t, i.raisedAt = this.pos, i;
 };
-p3.raiseRecoverable = p3.raise;
-p3.curPosition = function() {
+g3.raiseRecoverable = g3.raise;
+g3.curPosition = function() {
   if (this.options.locations)
-    return new C5(this.curLine, this.pos - this.lineStart);
+    return new z5(this.curLine, this.pos - this.lineStart);
 };
-var C2 = ve.prototype, jn = function(n) {
+var B2 = ve.prototype, jn = function(n) {
   this.flags = n, this.var = [], this.lexical = [], this.functions = [];
 };
-C2.enterScope = function(e) {
+B2.enterScope = function(e) {
   this.scopeStack.push(new jn(e));
 };
-C2.exitScope = function() {
+B2.exitScope = function() {
   this.scopeStack.pop();
 };
-C2.treatFunctionsAsVarInScope = function(e) {
-  return e.flags & X2 || !this.inModule && e.flags & W2;
+B2.treatFunctionsAsVarInScope = function(e) {
+  return e.flags & n5 || !this.inModule && e.flags & Y2;
 };
-C2.declareName = function(e, n, t) {
+B2.declareName = function(e, n, t) {
   var i = !1;
-  if (n === d2) {
+  if (n === x2) {
     var r = this.currentScope();
-    i = r.lexical.indexOf(e) > -1 || r.functions.indexOf(e) > -1 || r.var.indexOf(e) > -1, r.lexical.push(e), this.inModule && r.flags & W2 && delete this.undefinedExports[e];
-  } else if (n === S0) {
+    i = r.lexical.indexOf(e) > -1 || r.functions.indexOf(e) > -1 || r.var.indexOf(e) > -1, r.lexical.push(e), this.inModule && r.flags & Y2 && delete this.undefinedExports[e];
+  } else if (n === A0) {
     var l = this.currentScope();
     l.lexical.push(e);
-  } else if (n === y0) {
+  } else if (n === S0) {
     var q = this.currentScope();
     this.treatFunctionsAsVar ? i = q.lexical.indexOf(e) > -1 : i = q.lexical.indexOf(e) > -1 || q.var.indexOf(e) > -1, q.functions.push(e);
   } else
-    for (var o = this.scopeStack.length - 1; o >= 0; --o) {
-      var a = this.scopeStack[o];
-      if (a.lexical.indexOf(e) > -1 && !(a.flags & k0 && a.lexical[0] === e) || !this.treatFunctionsAsVarInScope(a) && a.functions.indexOf(e) > -1) {
+    for (var m = this.scopeStack.length - 1; m >= 0; --m) {
+      var a = this.scopeStack[m];
+      if (a.lexical.indexOf(e) > -1 && !(a.flags & _0 && a.lexical[0] === e) || !this.treatFunctionsAsVarInScope(a) && a.functions.indexOf(e) > -1) {
         i = !0;
         break;
       }
-      if (a.var.push(e), this.inModule && a.flags & W2 && delete this.undefinedExports[e], a.flags & D3)
+      if (a.var.push(e), this.inModule && a.flags & Y2 && delete this.undefinedExports[e], a.flags & M3)
         break;
     }
   i && this.raiseRecoverable(t, "Identifier '" + e + "' has already been declared");
 };
-C2.checkLocalExport = function(e) {
+B2.checkLocalExport = function(e) {
   this.scopeStack[0].lexical.indexOf(e.name) === -1 && this.scopeStack[0].var.indexOf(e.name) === -1 && (this.undefinedExports[e.name] = e);
 };
-C2.currentScope = function() {
+B2.currentScope = function() {
   return this.scopeStack[this.scopeStack.length - 1];
 };
-C2.currentVarScope = function() {
+B2.currentVarScope = function() {
   for (var e = this.scopeStack.length - 1; ; e--) {
     var n = this.scopeStack[e];
-    if (n.flags & (D3 | I5 | Y2))
+    if (n.flags & (M3 | R5 | t5))
       return n;
   }
 };
-C2.currentThisScope = function() {
+B2.currentThisScope = function() {
   for (var e = this.scopeStack.length - 1; ; e--) {
     var n = this.scopeStack[e];
-    if (n.flags & (D3 | I5 | Y2) && !(n.flags & K4))
+    if (n.flags & (M3 | R5 | t5) && !(n.flags & N4))
       return n;
   }
 };
-var C3 = function(n, t, i) {
-  this.type = "", this.start = t, this.end = 0, n.options.locations && (this.loc = new A3(n, i)), n.options.directSourceFile && (this.sourceFile = n.options.directSourceFile), n.options.ranges && (this.range = [t, 0]);
-}, R5 = ve.prototype;
-R5.startNode = function() {
-  return new C3(this, this.start, this.startLoc);
+var z3 = function(n, t, i) {
+  this.type = "", this.start = t, this.end = 0, n.options.locations && (this.loc = new E3(n, i)), n.options.directSourceFile && (this.sourceFile = n.options.directSourceFile), n.options.ranges && (this.range = [t, 0]);
+}, F5 = ve.prototype;
+F5.startNode = function() {
+  return new z3(this, this.start, this.startLoc);
 };
-R5.startNodeAt = function(e, n) {
-  return new C3(this, e, n);
+F5.startNodeAt = function(e, n) {
+  return new z3(this, e, n);
 };
-function M0(e, n, t, i) {
+function C0(e, n, t, i) {
   return e.type = n, e.end = t, this.options.locations && (e.loc.end = i), this.options.ranges && (e.range[1] = t), e;
 }
-R5.finishNode = function(e, n) {
-  return M0.call(this, e, n, this.lastTokEnd, this.lastTokEndLoc);
+F5.finishNode = function(e, n) {
+  return C0.call(this, e, n, this.lastTokEnd, this.lastTokEndLoc);
 };
-R5.finishNodeAt = function(e, n, t, i) {
-  return M0.call(this, e, n, t, i);
+F5.finishNodeAt = function(e, n, t, i) {
+  return C0.call(this, e, n, t, i);
 };
-R5.copyNode = function(e) {
-  var n = new C3(this, e.start, this.startLoc);
+F5.copyNode = function(e) {
+  var n = new z3(this, e.start, this.startLoc);
   for (var t in e)
     n[t] = e[t];
   return n;
 };
-var Ln = "Berf Beria_Erfe Gara Garay Gukh Gurung_Khema Hrkt Katakana_Or_Hiragana Kawi Kirat_Rai Krai Nag_Mundari Nagm Ol_Onal Onao Sidetic Sidt Sunu Sunuwar Tai_Yo Tayo Todhri Todr Tolong_Siki Tols Tulu_Tigalari Tutg Unknown Zzzz", C0 = "ASCII ASCII_Hex_Digit AHex Alphabetic Alpha Any Assigned Bidi_Control Bidi_C Bidi_Mirrored Bidi_M Case_Ignorable CI Cased Changes_When_Casefolded CWCF Changes_When_Casemapped CWCM Changes_When_Lowercased CWL Changes_When_NFKC_Casefolded CWKCF Changes_When_Titlecased CWT Changes_When_Uppercased CWU Dash Default_Ignorable_Code_Point DI Deprecated Dep Diacritic Dia Emoji Emoji_Component Emoji_Modifier Emoji_Modifier_Base Emoji_Presentation Extender Ext Grapheme_Base Gr_Base Grapheme_Extend Gr_Ext Hex_Digit Hex IDS_Binary_Operator IDSB IDS_Trinary_Operator IDST ID_Continue IDC ID_Start IDS Ideographic Ideo Join_Control Join_C Logical_Order_Exception LOE Lowercase Lower Math Noncharacter_Code_Point NChar Pattern_Syntax Pat_Syn Pattern_White_Space Pat_WS Quotation_Mark QMark Radical Regional_Indicator RI Sentence_Terminal STerm Soft_Dotted SD Terminal_Punctuation Term Unified_Ideograph UIdeo Uppercase Upper Variation_Selector VS White_Space space XID_Continue XIDC XID_Start XIDS", z0 = C0 + " Extended_Pictographic", P0 = z0, T0 = P0 + " EBase EComp EMod EPres ExtPict", B0 = T0, Gn = B0, Un = {
-  9: C0,
-  10: z0,
-  11: P0,
-  12: T0,
-  13: B0,
+var Ln = "Berf Beria_Erfe Gara Garay Gukh Gurung_Khema Hrkt Katakana_Or_Hiragana Kawi Kirat_Rai Krai Nag_Mundari Nagm Ol_Onal Onao Sidetic Sidt Sunu Sunuwar Tai_Yo Tayo Todhri Todr Tolong_Siki Tols Tulu_Tigalari Tutg Unknown Zzzz", z0 = "ASCII ASCII_Hex_Digit AHex Alphabetic Alpha Any Assigned Bidi_Control Bidi_C Bidi_Mirrored Bidi_M Case_Ignorable CI Cased Changes_When_Casefolded CWCF Changes_When_Casemapped CWCM Changes_When_Lowercased CWL Changes_When_NFKC_Casefolded CWKCF Changes_When_Titlecased CWT Changes_When_Uppercased CWU Dash Default_Ignorable_Code_Point DI Deprecated Dep Diacritic Dia Emoji Emoji_Component Emoji_Modifier Emoji_Modifier_Base Emoji_Presentation Extender Ext Grapheme_Base Gr_Base Grapheme_Extend Gr_Ext Hex_Digit Hex IDS_Binary_Operator IDSB IDS_Trinary_Operator IDST ID_Continue IDC ID_Start IDS Ideographic Ideo Join_Control Join_C Logical_Order_Exception LOE Lowercase Lower Math Noncharacter_Code_Point NChar Pattern_Syntax Pat_Syn Pattern_White_Space Pat_WS Quotation_Mark QMark Radical Regional_Indicator RI Sentence_Terminal STerm Soft_Dotted SD Terminal_Punctuation Term Unified_Ideograph UIdeo Uppercase Upper Variation_Selector VS White_Space space XID_Continue XIDC XID_Start XIDS", P0 = z0 + " Extended_Pictographic", T0 = P0, B0 = T0 + " EBase EComp EMod EPres ExtPict", I0 = B0, Gn = I0, Un = {
+  9: z0,
+  10: P0,
+  11: T0,
+  12: B0,
+  13: I0,
   14: Gn
 }, Wn = "Basic_Emoji Emoji_Keycap_Sequence RGI_Emoji_Modifier_Sequence RGI_Emoji_Flag_Sequence RGI_Emoji_Tag_Sequence RGI_Emoji_ZWJ_Sequence RGI_Emoji", Zn = {
   9: "",
@@ -6504,53 +6505,53 @@ var Ln = "Berf Beria_Erfe Gara Garay Gukh Gurung_Khema Hrkt Katakana_Or_Hiragana
   12: "",
   13: "",
   14: Wn
-}, E6 = "Cased_Letter LC Close_Punctuation Pe Connector_Punctuation Pc Control Cc cntrl Currency_Symbol Sc Dash_Punctuation Pd Decimal_Number Nd digit Enclosing_Mark Me Final_Punctuation Pf Format Cf Initial_Punctuation Pi Letter L Letter_Number Nl Line_Separator Zl Lowercase_Letter Ll Mark M Combining_Mark Math_Symbol Sm Modifier_Letter Lm Modifier_Symbol Sk Nonspacing_Mark Mn Number N Open_Punctuation Ps Other C Other_Letter Lo Other_Number No Other_Punctuation Po Other_Symbol So Paragraph_Separator Zp Private_Use Co Punctuation P punct Separator Z Space_Separator Zs Spacing_Mark Mc Surrogate Cs Symbol S Titlecase_Letter Lt Unassigned Cn Uppercase_Letter Lu", I0 = "Adlam Adlm Ahom Anatolian_Hieroglyphs Hluw Arabic Arab Armenian Armn Avestan Avst Balinese Bali Bamum Bamu Bassa_Vah Bass Batak Batk Bengali Beng Bhaiksuki Bhks Bopomofo Bopo Brahmi Brah Braille Brai Buginese Bugi Buhid Buhd Canadian_Aboriginal Cans Carian Cari Caucasian_Albanian Aghb Chakma Cakm Cham Cham Cherokee Cher Common Zyyy Coptic Copt Qaac Cuneiform Xsux Cypriot Cprt Cyrillic Cyrl Deseret Dsrt Devanagari Deva Duployan Dupl Egyptian_Hieroglyphs Egyp Elbasan Elba Ethiopic Ethi Georgian Geor Glagolitic Glag Gothic Goth Grantha Gran Greek Grek Gujarati Gujr Gurmukhi Guru Han Hani Hangul Hang Hanunoo Hano Hatran Hatr Hebrew Hebr Hiragana Hira Imperial_Aramaic Armi Inherited Zinh Qaai Inscriptional_Pahlavi Phli Inscriptional_Parthian Prti Javanese Java Kaithi Kthi Kannada Knda Katakana Kana Kayah_Li Kali Kharoshthi Khar Khmer Khmr Khojki Khoj Khudawadi Sind Lao Laoo Latin Latn Lepcha Lepc Limbu Limb Linear_A Lina Linear_B Linb Lisu Lisu Lycian Lyci Lydian Lydi Mahajani Mahj Malayalam Mlym Mandaic Mand Manichaean Mani Marchen Marc Masaram_Gondi Gonm Meetei_Mayek Mtei Mende_Kikakui Mend Meroitic_Cursive Merc Meroitic_Hieroglyphs Mero Miao Plrd Modi Mongolian Mong Mro Mroo Multani Mult Myanmar Mymr Nabataean Nbat New_Tai_Lue Talu Newa Newa Nko Nkoo Nushu Nshu Ogham Ogam Ol_Chiki Olck Old_Hungarian Hung Old_Italic Ital Old_North_Arabian Narb Old_Permic Perm Old_Persian Xpeo Old_South_Arabian Sarb Old_Turkic Orkh Oriya Orya Osage Osge Osmanya Osma Pahawh_Hmong Hmng Palmyrene Palm Pau_Cin_Hau Pauc Phags_Pa Phag Phoenician Phnx Psalter_Pahlavi Phlp Rejang Rjng Runic Runr Samaritan Samr Saurashtra Saur Sharada Shrd Shavian Shaw Siddham Sidd SignWriting Sgnw Sinhala Sinh Sora_Sompeng Sora Soyombo Soyo Sundanese Sund Syloti_Nagri Sylo Syriac Syrc Tagalog Tglg Tagbanwa Tagb Tai_Le Tale Tai_Tham Lana Tai_Viet Tavt Takri Takr Tamil Taml Tangut Tang Telugu Telu Thaana Thaa Thai Thai Tibetan Tibt Tifinagh Tfng Tirhuta Tirh Ugaritic Ugar Vai Vaii Warang_Citi Wara Yi Yiii Zanabazar_Square Zanb", R0 = I0 + " Dogra Dogr Gunjala_Gondi Gong Hanifi_Rohingya Rohg Makasar Maka Medefaidrin Medf Old_Sogdian Sogo Sogdian Sogd", F0 = R0 + " Elymaic Elym Nandinagari Nand Nyiakeng_Puachue_Hmong Hmnp Wancho Wcho", V0 = F0 + " Chorasmian Chrs Diak Dives_Akuru Khitan_Small_Script Kits Yezi Yezidi", K0 = V0 + " Cypro_Minoan Cpmn Old_Uyghur Ougr Tangsa Tnsa Toto Vithkuqi Vith", $n = K0 + " " + Ln, Hn = {
-  9: I0,
-  10: R0,
-  11: F0,
-  12: V0,
-  13: K0,
+}, D6 = "Cased_Letter LC Close_Punctuation Pe Connector_Punctuation Pc Control Cc cntrl Currency_Symbol Sc Dash_Punctuation Pd Decimal_Number Nd digit Enclosing_Mark Me Final_Punctuation Pf Format Cf Initial_Punctuation Pi Letter L Letter_Number Nl Line_Separator Zl Lowercase_Letter Ll Mark M Combining_Mark Math_Symbol Sm Modifier_Letter Lm Modifier_Symbol Sk Nonspacing_Mark Mn Number N Open_Punctuation Ps Other C Other_Letter Lo Other_Number No Other_Punctuation Po Other_Symbol So Paragraph_Separator Zp Private_Use Co Punctuation P punct Separator Z Space_Separator Zs Spacing_Mark Mc Surrogate Cs Symbol S Titlecase_Letter Lt Unassigned Cn Uppercase_Letter Lu", R0 = "Adlam Adlm Ahom Anatolian_Hieroglyphs Hluw Arabic Arab Armenian Armn Avestan Avst Balinese Bali Bamum Bamu Bassa_Vah Bass Batak Batk Bengali Beng Bhaiksuki Bhks Bopomofo Bopo Brahmi Brah Braille Brai Buginese Bugi Buhid Buhd Canadian_Aboriginal Cans Carian Cari Caucasian_Albanian Aghb Chakma Cakm Cham Cham Cherokee Cher Common Zyyy Coptic Copt Qaac Cuneiform Xsux Cypriot Cprt Cyrillic Cyrl Deseret Dsrt Devanagari Deva Duployan Dupl Egyptian_Hieroglyphs Egyp Elbasan Elba Ethiopic Ethi Georgian Geor Glagolitic Glag Gothic Goth Grantha Gran Greek Grek Gujarati Gujr Gurmukhi Guru Han Hani Hangul Hang Hanunoo Hano Hatran Hatr Hebrew Hebr Hiragana Hira Imperial_Aramaic Armi Inherited Zinh Qaai Inscriptional_Pahlavi Phli Inscriptional_Parthian Prti Javanese Java Kaithi Kthi Kannada Knda Katakana Kana Kayah_Li Kali Kharoshthi Khar Khmer Khmr Khojki Khoj Khudawadi Sind Lao Laoo Latin Latn Lepcha Lepc Limbu Limb Linear_A Lina Linear_B Linb Lisu Lisu Lycian Lyci Lydian Lydi Mahajani Mahj Malayalam Mlym Mandaic Mand Manichaean Mani Marchen Marc Masaram_Gondi Gonm Meetei_Mayek Mtei Mende_Kikakui Mend Meroitic_Cursive Merc Meroitic_Hieroglyphs Mero Miao Plrd Modi Mongolian Mong Mro Mroo Multani Mult Myanmar Mymr Nabataean Nbat New_Tai_Lue Talu Newa Newa Nko Nkoo Nushu Nshu Ogham Ogam Ol_Chiki Olck Old_Hungarian Hung Old_Italic Ital Old_North_Arabian Narb Old_Permic Perm Old_Persian Xpeo Old_South_Arabian Sarb Old_Turkic Orkh Oriya Orya Osage Osge Osmanya Osma Pahawh_Hmong Hmng Palmyrene Palm Pau_Cin_Hau Pauc Phags_Pa Phag Phoenician Phnx Psalter_Pahlavi Phlp Rejang Rjng Runic Runr Samaritan Samr Saurashtra Saur Sharada Shrd Shavian Shaw Siddham Sidd SignWriting Sgnw Sinhala Sinh Sora_Sompeng Sora Soyombo Soyo Sundanese Sund Syloti_Nagri Sylo Syriac Syrc Tagalog Tglg Tagbanwa Tagb Tai_Le Tale Tai_Tham Lana Tai_Viet Tavt Takri Takr Tamil Taml Tangut Tang Telugu Telu Thaana Thaa Thai Thai Tibetan Tibt Tifinagh Tfng Tirhuta Tirh Ugaritic Ugar Vai Vaii Warang_Citi Wara Yi Yiii Zanabazar_Square Zanb", F0 = R0 + " Dogra Dogr Gunjala_Gondi Gong Hanifi_Rohingya Rohg Makasar Maka Medefaidrin Medf Old_Sogdian Sogo Sogdian Sogd", V0 = F0 + " Elymaic Elym Nandinagari Nand Nyiakeng_Puachue_Hmong Hmnp Wancho Wcho", K0 = V0 + " Chorasmian Chrs Diak Dives_Akuru Khitan_Small_Script Kits Yezi Yezidi", N0 = K0 + " Cypro_Minoan Cpmn Old_Uyghur Ougr Tangsa Tnsa Toto Vithkuqi Vith", $n = N0 + " " + Ln, Hn = {
+  9: R0,
+  10: F0,
+  11: V0,
+  12: K0,
+  13: N0,
   14: $n
-}, N0 = {};
+}, O0 = {};
 function Xn(e) {
-  var n = N0[e] = {
-    binary: A2(Un[e] + " " + E6),
-    binaryOfStrings: A2(Zn[e]),
+  var n = O0[e] = {
+    binary: C2(Un[e] + " " + D6),
+    binaryOfStrings: C2(Zn[e]),
     nonBinary: {
-      General_Category: A2(E6),
-      Script: A2(Hn[e])
+      General_Category: C2(D6),
+      Script: C2(Hn[e])
     }
   };
   n.nonBinary.Script_Extensions = n.nonBinary.Script, n.nonBinary.gc = n.nonBinary.General_Category, n.nonBinary.sc = n.nonBinary.Script, n.nonBinary.scx = n.nonBinary.Script_Extensions;
 }
-for (var H3 = 0, D6 = [9, 10, 11, 12, 13, 14]; H3 < D6.length; H3 += 1) {
-  var Yn = D6[H3];
+for (var X3 = 0, M6 = [9, 10, 11, 12, 13, 14]; X3 < M6.length; X3 += 1) {
+  var Yn = M6[X3];
   Xn(Yn);
 }
-var v1 = ve.prototype, g3 = function(n, t) {
+var v1 = ve.prototype, x3 = function(n, t) {
   this.parent = n, this.base = t || this;
 };
-g3.prototype.separatedFrom = function(n) {
+x3.prototype.separatedFrom = function(n) {
   for (var t = this; t; t = t.parent)
     for (var i = n; i; i = i.parent)
       if (t.base === i.base && t !== i)
         return !0;
   return !1;
 };
-g3.prototype.sibling = function() {
-  return new g3(this.parent, this.base);
+x3.prototype.sibling = function() {
+  return new x3(this.parent, this.base);
 };
-var q2 = function(n) {
-  this.parser = n, this.validFlags = "gim" + (n.options.ecmaVersion >= 6 ? "uy" : "") + (n.options.ecmaVersion >= 9 ? "s" : "") + (n.options.ecmaVersion >= 13 ? "d" : "") + (n.options.ecmaVersion >= 15 ? "v" : ""), this.unicodeProperties = N0[n.options.ecmaVersion >= 14 ? 14 : n.options.ecmaVersion], this.source = "", this.flags = "", this.start = 0, this.switchU = !1, this.switchV = !1, this.switchN = !1, this.pos = 0, this.lastIntValue = 0, this.lastStringValue = "", this.lastAssertionIsQuantifiable = !1, this.numCapturingParens = 0, this.maxBackReference = 0, this.groupNames = /* @__PURE__ */ Object.create(null), this.backReferenceNames = [], this.branchID = null;
+var m2 = function(n) {
+  this.parser = n, this.validFlags = "gim" + (n.options.ecmaVersion >= 6 ? "uy" : "") + (n.options.ecmaVersion >= 9 ? "s" : "") + (n.options.ecmaVersion >= 13 ? "d" : "") + (n.options.ecmaVersion >= 15 ? "v" : ""), this.unicodeProperties = O0[n.options.ecmaVersion >= 14 ? 14 : n.options.ecmaVersion], this.source = "", this.flags = "", this.start = 0, this.switchU = !1, this.switchV = !1, this.switchN = !1, this.pos = 0, this.lastIntValue = 0, this.lastStringValue = "", this.lastAssertionIsQuantifiable = !1, this.numCapturingParens = 0, this.maxBackReference = 0, this.groupNames = /* @__PURE__ */ Object.create(null), this.backReferenceNames = [], this.branchID = null;
 };
-q2.prototype.reset = function(n, t, i) {
+m2.prototype.reset = function(n, t, i) {
   var r = i.indexOf("v") !== -1, l = i.indexOf("u") !== -1;
   this.start = n | 0, this.source = t + "", this.flags = i, r && this.parser.options.ecmaVersion >= 15 ? (this.switchU = !0, this.switchV = !0, this.switchN = !0) : (this.switchU = l && this.parser.options.ecmaVersion >= 6, this.switchV = !1, this.switchN = l && this.parser.options.ecmaVersion >= 9);
 };
-q2.prototype.raise = function(n) {
+m2.prototype.raise = function(n) {
   this.parser.raiseRecoverable(this.start, "Invalid regular expression: /" + this.source + "/: " + n);
 };
-q2.prototype.at = function(n, t) {
+m2.prototype.at = function(n, t) {
   t === void 0 && (t = !1);
   var i = this.source, r = i.length;
   if (n >= r)
@@ -6561,7 +6562,7 @@ q2.prototype.at = function(n, t) {
   var q = i.charCodeAt(n + 1);
   return q >= 56320 && q <= 57343 ? (l << 10) + q - 56613888 : l;
 };
-q2.prototype.nextIndex = function(n, t) {
+m2.prototype.nextIndex = function(n, t) {
   t === void 0 && (t = !1);
   var i = this.source, r = i.length;
   if (n >= r)
@@ -6569,23 +6570,23 @@ q2.prototype.nextIndex = function(n, t) {
   var l = i.charCodeAt(n), q;
   return !(t || this.switchU) || l <= 55295 || l >= 57344 || n + 1 >= r || (q = i.charCodeAt(n + 1)) < 56320 || q > 57343 ? n + 1 : n + 2;
 };
-q2.prototype.current = function(n) {
+m2.prototype.current = function(n) {
   return n === void 0 && (n = !1), this.at(this.pos, n);
 };
-q2.prototype.lookahead = function(n) {
+m2.prototype.lookahead = function(n) {
   return n === void 0 && (n = !1), this.at(this.nextIndex(this.pos, n), n);
 };
-q2.prototype.advance = function(n) {
+m2.prototype.advance = function(n) {
   n === void 0 && (n = !1), this.pos = this.nextIndex(this.pos, n);
 };
-q2.prototype.eat = function(n, t) {
+m2.prototype.eat = function(n, t) {
   return t === void 0 && (t = !1), this.current(t) === n ? (this.advance(t), !0) : !1;
 };
-q2.prototype.eatChars = function(n, t) {
+m2.prototype.eatChars = function(n, t) {
   t === void 0 && (t = !1);
   for (var i = this.pos, r = 0, l = n; r < l.length; r += 1) {
-    var q = l[r], o = this.at(i, t);
-    if (o === -1 || o !== q)
+    var q = l[r], m = this.at(i, t);
+    if (m === -1 || m !== q)
       return !1;
     i = this.nextIndex(i, t);
   }
@@ -6624,7 +6625,7 @@ v1.regexp_pattern = function(e) {
 };
 v1.regexp_disjunction = function(e) {
   var n = this.options.ecmaVersion >= 16;
-  for (n && (e.branchID = new g3(e.branchID, null)), this.regexp_alternative(e); e.eat(
+  for (n && (e.branchID = new x3(e.branchID, null)), this.regexp_alternative(e); e.eat(
     124
     /* | */
   ); )
@@ -6768,9 +6769,9 @@ v1.regexp_eatUncapturingGroup = function(e) {
           if (i) {
             var q = this.regexp_eatModifiers(e);
             !t && !q && e.current() === 58 && e.raise("Invalid regular expression modifiers");
-            for (var o = 0; o < q.length; o++) {
-              var a = q.charAt(o);
-              (q.indexOf(a, o + 1) > -1 || t.indexOf(a) > -1) && e.raise("Duplicate regular expression modifiers");
+            for (var m = 0; m < q.length; m++) {
+              var a = q.charAt(m);
+              (q.indexOf(a, m + 1) > -1 || t.indexOf(a) > -1) && e.raise("Duplicate regular expression modifiers");
             }
           }
         }
@@ -6807,7 +6808,7 @@ v1.regexp_eatCapturingGroup = function(e) {
 };
 v1.regexp_eatModifiers = function(e) {
   for (var n = "", t = 0; (t = e.current()) !== -1 && Qn(t); )
-    n += m2(t), e.advance();
+    n += p2(t), e.advance();
   return n;
 };
 function Qn(e) {
@@ -6824,13 +6825,13 @@ v1.regexp_eatInvalidBracedQuantifier = function(e) {
 };
 v1.regexp_eatSyntaxCharacter = function(e) {
   var n = e.current();
-  return O0(n) ? (e.lastIntValue = n, e.advance(), !0) : !1;
+  return j0(n) ? (e.lastIntValue = n, e.advance(), !0) : !1;
 };
-function O0(e) {
+function j0(e) {
   return e === 36 || e >= 40 && e <= 43 || e === 46 || e === 63 || e >= 91 && e <= 94 || e >= 123 && e <= 125;
 }
 v1.regexp_eatPatternCharacters = function(e) {
-  for (var n = e.pos, t = 0; (t = e.current()) !== -1 && !O0(t); )
+  for (var n = e.pos, t = 0; (t = e.current()) !== -1 && !j0(t); )
     e.advance();
   return e.pos !== n;
 };
@@ -6872,8 +6873,8 @@ v1.regexp_eatGroupName = function(e) {
 };
 v1.regexp_eatRegExpIdentifierName = function(e) {
   if (e.lastStringValue = "", this.regexp_eatRegExpIdentifierStart(e)) {
-    for (e.lastStringValue += m2(e.lastIntValue); this.regexp_eatRegExpIdentifierPart(e); )
-      e.lastStringValue += m2(e.lastIntValue);
+    for (e.lastStringValue += p2(e.lastIntValue); this.regexp_eatRegExpIdentifierPart(e); )
+      e.lastStringValue += p2(e.lastIntValue);
     return !0;
   }
   return !1;
@@ -6883,14 +6884,14 @@ v1.regexp_eatRegExpIdentifierStart = function(e) {
   return e.advance(t), i === 92 && this.regexp_eatRegExpUnicodeEscapeSequence(e, t) && (i = e.lastIntValue), et(i) ? (e.lastIntValue = i, !0) : (e.pos = n, !1);
 };
 function et(e) {
-  return l2(e, !0) || e === 36 || e === 95;
+  return o2(e, !0) || e === 36 || e === 95;
 }
 v1.regexp_eatRegExpIdentifierPart = function(e) {
   var n = e.pos, t = this.options.ecmaVersion >= 11, i = e.current(t);
   return e.advance(t), i === 92 && this.regexp_eatRegExpUnicodeEscapeSequence(e, t) && (i = e.lastIntValue), nt(i) ? (e.lastIntValue = i, !0) : (e.pos = n, !1);
 };
 function nt(e) {
-  return M2(e, !0) || e === 36 || e === 95 || e === 8204 || e === 8205;
+  return T2(e, !0) || e === 36 || e === 95 || e === 8204 || e === 8205;
 }
 v1.regexp_eatAtomEscape = function(e) {
   return this.regexp_eatBackReference(e) || this.regexp_eatCharacterClassEscape(e) || this.regexp_eatCharacterEscape(e) || e.switchN && this.regexp_eatKGroupName(e) ? !0 : (e.switchU && (e.current() === 99 && e.raise("Invalid unicode escape"), e.raise("Invalid escape")), !1);
@@ -6934,7 +6935,7 @@ v1.regexp_eatCControlLetter = function(e) {
   return !1;
 };
 v1.regexp_eatZero = function(e) {
-  return e.current() === 48 && !z3(e.lookahead()) ? (e.lastIntValue = 0, e.advance(), !0) : !1;
+  return e.current() === 48 && !P3(e.lookahead()) ? (e.lastIntValue = 0, e.advance(), !0) : !1;
 };
 v1.regexp_eatControlEscape = function(e) {
   var n = e.current();
@@ -6942,9 +6943,9 @@ v1.regexp_eatControlEscape = function(e) {
 };
 v1.regexp_eatControlLetter = function(e) {
   var n = e.current();
-  return j0(n) ? (e.lastIntValue = n % 32, e.advance(), !0) : !1;
+  return L0(n) ? (e.lastIntValue = n % 32, e.advance(), !0) : !1;
 };
-function j0(e) {
+function L0(e) {
   return e >= 65 && e <= 90 || e >= 97 && e <= 122;
 }
 v1.regexp_eatRegExpUnicodeEscapeSequence = function(e, n) {
@@ -7008,11 +7009,11 @@ v1.regexp_eatDecimalEscape = function(e) {
   }
   return !1;
 };
-var L0 = 0, c2 = 1, Ue = 2;
+var G0 = 0, g2 = 1, Ue = 2;
 v1.regexp_eatCharacterClassEscape = function(e) {
   var n = e.current();
   if (it(n))
-    return e.lastIntValue = -1, e.advance(), c2;
+    return e.lastIntValue = -1, e.advance(), g2;
   var t = !1;
   if (e.switchU && this.options.ecmaVersion >= 9 && ((t = n === 80) || n === 112)) {
     e.lastIntValue = -1, e.advance();
@@ -7027,7 +7028,7 @@ v1.regexp_eatCharacterClassEscape = function(e) {
       return t && i === Ue && e.raise("Invalid property name"), i;
     e.raise("Invalid property name");
   }
-  return L0;
+  return G0;
 };
 function it(e) {
   return e === 100 || e === 68 || e === 115 || e === 83 || e === 119 || e === 87;
@@ -7041,42 +7042,42 @@ v1.regexp_eatUnicodePropertyValueExpression = function(e) {
     var t = e.lastStringValue;
     if (this.regexp_eatUnicodePropertyValue(e)) {
       var i = e.lastStringValue;
-      return this.regexp_validateUnicodePropertyNameAndValue(e, t, i), c2;
+      return this.regexp_validateUnicodePropertyNameAndValue(e, t, i), g2;
     }
   }
   if (e.pos = n, this.regexp_eatLoneUnicodePropertyNameOrValue(e)) {
     var r = e.lastStringValue;
     return this.regexp_validateUnicodePropertyNameOrValue(e, r);
   }
-  return L0;
+  return G0;
 };
 v1.regexp_validateUnicodePropertyNameAndValue = function(e, n, t) {
-  o5(e.unicodeProperties.nonBinary, n) || e.raise("Invalid property name"), e.unicodeProperties.nonBinary[n].test(t) || e.raise("Invalid property value");
+  u5(e.unicodeProperties.nonBinary, n) || e.raise("Invalid property name"), e.unicodeProperties.nonBinary[n].test(t) || e.raise("Invalid property value");
 };
 v1.regexp_validateUnicodePropertyNameOrValue = function(e, n) {
   if (e.unicodeProperties.binary.test(n))
-    return c2;
+    return g2;
   if (e.switchV && e.unicodeProperties.binaryOfStrings.test(n))
     return Ue;
   e.raise("Invalid property name");
 };
 v1.regexp_eatUnicodePropertyName = function(e) {
   var n = 0;
-  for (e.lastStringValue = ""; G0(n = e.current()); )
-    e.lastStringValue += m2(n), e.advance();
+  for (e.lastStringValue = ""; U0(n = e.current()); )
+    e.lastStringValue += p2(n), e.advance();
   return e.lastStringValue !== "";
 };
-function G0(e) {
-  return j0(e) || e === 95;
+function U0(e) {
+  return L0(e) || e === 95;
 }
 v1.regexp_eatUnicodePropertyValue = function(e) {
   var n = 0;
   for (e.lastStringValue = ""; rt(n = e.current()); )
-    e.lastStringValue += m2(n), e.advance();
+    e.lastStringValue += p2(n), e.advance();
   return e.lastStringValue !== "";
 };
 function rt(e) {
-  return G0(e) || z3(e);
+  return U0(e) || P3(e);
 }
 v1.regexp_eatLoneUnicodePropertyNameOrValue = function(e) {
   return this.regexp_eatUnicodePropertyValue(e);
@@ -7098,7 +7099,7 @@ v1.regexp_eatCharacterClass = function(e) {
   return !1;
 };
 v1.regexp_classContents = function(e) {
-  return e.current() === 93 ? c2 : e.switchV ? this.regexp_classSetExpression(e) : (this.regexp_nonEmptyClassRanges(e), c2);
+  return e.current() === 93 ? g2 : e.switchV ? this.regexp_classSetExpression(e) : (this.regexp_nonEmptyClassRanges(e), g2);
 };
 v1.regexp_nonEmptyClassRanges = function(e) {
   for (; this.regexp_eatClassAtom(e); ) {
@@ -7122,7 +7123,7 @@ v1.regexp_eatClassAtom = function(e) {
       return !0;
     if (e.switchU) {
       var t = e.current();
-      (t === 99 || Z0(t)) && e.raise("Invalid class escape"), e.raise("Invalid escape");
+      (t === 99 || $0(t)) && e.raise("Invalid class escape"), e.raise("Invalid escape");
     }
     e.pos = n;
   }
@@ -7152,7 +7153,7 @@ v1.regexp_eatClassEscape = function(e) {
   return this.regexp_eatCharacterClassEscape(e) || this.regexp_eatCharacterEscape(e);
 };
 v1.regexp_classSetExpression = function(e) {
-  var n = c2, t;
+  var n = g2, t;
   if (!this.regexp_eatClassSetRange(e)) if (t = this.regexp_eatClassSetOperand(e)) {
     t === Ue && (n = Ue);
     for (var i = e.pos; e.eatChars(
@@ -7160,7 +7161,7 @@ v1.regexp_classSetExpression = function(e) {
       /* && */
     ); ) {
       if (e.current() !== 38 && (t = this.regexp_eatClassSetOperand(e))) {
-        t !== Ue && (n = c2);
+        t !== Ue && (n = g2);
         continue;
       }
       e.raise("Invalid character in character class");
@@ -7199,7 +7200,7 @@ v1.regexp_eatClassSetRange = function(e) {
   return !1;
 };
 v1.regexp_eatClassSetOperand = function(e) {
-  return this.regexp_eatClassSetCharacter(e) ? c2 : this.regexp_eatClassStringDisjunction(e) || this.regexp_eatNestedClass(e);
+  return this.regexp_eatClassSetCharacter(e) ? g2 : this.regexp_eatClassStringDisjunction(e) || this.regexp_eatNestedClass(e);
 };
 v1.regexp_eatNestedClass = function(e) {
   var n = e.pos;
@@ -7262,7 +7263,7 @@ v1.regexp_classStringDisjunctionContents = function(e) {
 v1.regexp_classString = function(e) {
   for (var n = 0; this.regexp_eatClassSetCharacter(e); )
     n++;
-  return n === 1 ? c2 : Ue;
+  return n === 1 ? g2 : Ue;
 };
 v1.regexp_eatClassSetCharacter = function(e) {
   var n = e.pos;
@@ -7292,7 +7293,7 @@ function at(e) {
 }
 v1.regexp_eatClassControlLetter = function(e) {
   var n = e.current();
-  return z3(n) || n === 95 ? (e.lastIntValue = n % 32, e.advance(), !0) : !1;
+  return P3(n) || n === 95 ? (e.lastIntValue = n % 32, e.advance(), !0) : !1;
 };
 v1.regexp_eatHexEscapeSequence = function(e) {
   var n = e.pos;
@@ -7308,23 +7309,23 @@ v1.regexp_eatHexEscapeSequence = function(e) {
 };
 v1.regexp_eatDecimalDigits = function(e) {
   var n = e.pos, t = 0;
-  for (e.lastIntValue = 0; z3(t = e.current()); )
+  for (e.lastIntValue = 0; P3(t = e.current()); )
     e.lastIntValue = 10 * e.lastIntValue + (t - 48), e.advance();
   return e.pos !== n;
 };
-function z3(e) {
+function P3(e) {
   return e >= 48 && e <= 57;
 }
 v1.regexp_eatHexDigits = function(e) {
   var n = e.pos, t = 0;
-  for (e.lastIntValue = 0; U0(t = e.current()); )
-    e.lastIntValue = 16 * e.lastIntValue + W0(t), e.advance();
+  for (e.lastIntValue = 0; W0(t = e.current()); )
+    e.lastIntValue = 16 * e.lastIntValue + Z0(t), e.advance();
   return e.pos !== n;
 };
-function U0(e) {
+function W0(e) {
   return e >= 48 && e <= 57 || e >= 65 && e <= 70 || e >= 97 && e <= 102;
 }
-function W0(e) {
+function Z0(e) {
   return e >= 65 && e <= 70 ? 10 + (e - 65) : e >= 97 && e <= 102 ? 10 + (e - 97) : e - 48;
 }
 v1.regexp_eatLegacyOctalEscapeSequence = function(e) {
@@ -7341,9 +7342,9 @@ v1.regexp_eatLegacyOctalEscapeSequence = function(e) {
 };
 v1.regexp_eatOctalDigit = function(e) {
   var n = e.current();
-  return Z0(n) ? (e.lastIntValue = n - 48, e.advance(), !0) : (e.lastIntValue = 0, !1);
+  return $0(n) ? (e.lastIntValue = n - 48, e.advance(), !0) : (e.lastIntValue = 0, !1);
 };
-function Z0(e) {
+function $0(e) {
   return e >= 48 && e <= 55;
 }
 v1.regexp_eatFixedHexDigits = function(e, n) {
@@ -7351,20 +7352,20 @@ v1.regexp_eatFixedHexDigits = function(e, n) {
   e.lastIntValue = 0;
   for (var i = 0; i < n; ++i) {
     var r = e.current();
-    if (!U0(r))
+    if (!W0(r))
       return e.pos = t, !1;
-    e.lastIntValue = 16 * e.lastIntValue + W0(r), e.advance();
+    e.lastIntValue = 16 * e.lastIntValue + Z0(r), e.advance();
   }
   return !0;
 };
-var L4 = function(n) {
-  this.type = n.type, this.value = n.value, this.start = n.start, this.end = n.end, n.options.locations && (this.loc = new A3(n, n.startLoc, n.endLoc)), n.options.ranges && (this.range = [n.start, n.end]);
+var G4 = function(n) {
+  this.type = n.type, this.value = n.value, this.start = n.start, this.end = n.end, n.options.locations && (this.loc = new E3(n, n.startLoc, n.endLoc)), n.options.ranges && (this.range = [n.start, n.end]);
 }, G1 = ve.prototype;
 G1.next = function(e) {
-  !e && this.type.keyword && this.containsEsc && this.raiseRecoverable(this.start, "Escape sequence in keyword " + this.type.keyword), this.options.onToken && this.options.onToken(new L4(this)), this.lastTokEnd = this.end, this.lastTokStart = this.start, this.lastTokEndLoc = this.endLoc, this.lastTokStartLoc = this.startLoc, this.nextToken();
+  !e && this.type.keyword && this.containsEsc && this.raiseRecoverable(this.start, "Escape sequence in keyword " + this.type.keyword), this.options.onToken && this.options.onToken(new G4(this)), this.lastTokEnd = this.end, this.lastTokStart = this.start, this.lastTokEndLoc = this.endLoc, this.lastTokStartLoc = this.startLoc, this.nextToken();
 };
 G1.getToken = function() {
-  return this.next(), new L4(this);
+  return this.next(), new G4(this);
 };
 typeof Symbol < "u" && (G1[Symbol.iterator] = function() {
   var e = this;
@@ -7387,7 +7388,7 @@ G1.nextToken = function() {
   this.readToken(this.fullCharCodeAtPos());
 };
 G1.readToken = function(e) {
-  return l2(e, this.options.ecmaVersion >= 6) || e === 92 ? this.readWord() : this.getTokenFromCode(e);
+  return o2(e, this.options.ecmaVersion >= 6) || e === 92 ? this.readWord() : this.getTokenFromCode(e);
 };
 G1.fullCharCodeAt = function(e) {
   var n = this.input.charCodeAt(e);
@@ -7402,7 +7403,7 @@ G1.fullCharCodeAtPos = function() {
 G1.skipBlockComment = function() {
   var e = this.options.onComment && this.curPosition(), n = this.pos, t = this.input.indexOf("*/", this.pos += 2);
   if (t === -1 && this.raise(this.pos - 2, "Unterminated comment"), this.pos = t + 2, this.options.locations)
-    for (var i = void 0, r = n; (i = p0(this.input, r, this.pos)) > -1; )
+    for (var i = void 0, r = n; (i = g0(this.input, r, this.pos)) > -1; )
       ++this.curLine, r = this.lineStart = i;
   this.options.onComment && this.options.onComment(
     !0,
@@ -7414,7 +7415,7 @@ G1.skipBlockComment = function() {
   );
 };
 G1.skipLineComment = function(e) {
-  for (var n = this.pos, t = this.options.onComment && this.curPosition(), i = this.input.charCodeAt(this.pos += e); this.pos < this.input.length && !s5(i); )
+  for (var n = this.pos, t = this.options.onComment && this.curPosition(), i = this.input.charCodeAt(this.pos += e); this.pos < this.input.length && !d5(i); )
     i = this.input.charCodeAt(++this.pos);
   this.options.onComment && this.options.onComment(
     !1,
@@ -7453,7 +7454,7 @@ G1.skipSpace = function() {
         }
         break;
       default:
-        if (e > 8 && e < 14 || e >= 5760 && g0.test(String.fromCharCode(e)))
+        if (e > 8 && e < 14 || e >= 5760 && x0.test(String.fromCharCode(e)))
           ++this.pos;
         else
           break e;
@@ -7498,7 +7499,7 @@ G1.readToken_caret = function() {
 };
 G1.readToken_plus_min = function(e) {
   var n = this.input.charCodeAt(this.pos + 1);
-  return n === e ? n === 45 && !this.inModule && this.input.charCodeAt(this.pos + 2) === 62 && (this.lastTokEnd === 0 || Re.test(this.input.slice(this.lastTokEnd, this.pos))) ? (this.skipLineComment(3), this.skipSpace(), this.nextToken()) : this.finishOp(w.incDec, 2) : n === 61 ? this.finishOp(w.assign, 2) : this.finishOp(w.plusMin, 1);
+  return n === e ? n === 45 && !this.inModule && this.input.charCodeAt(this.pos + 2) === 62 && (this.lastTokEnd === 0 || Ve.test(this.input.slice(this.lastTokEnd, this.pos))) ? (this.skipLineComment(3), this.skipSpace(), this.nextToken()) : this.finishOp(w.incDec, 2) : n === 61 ? this.finishOp(w.assign, 2) : this.finishOp(w.plusMin, 1);
 };
 G1.readToken_lt_gt = function(e) {
   var n = this.input.charCodeAt(this.pos + 1), t = 1;
@@ -7530,9 +7531,9 @@ G1.readToken_question = function() {
 };
 G1.readToken_numberSign = function() {
   var e = this.options.ecmaVersion, n = 35;
-  if (e >= 13 && (++this.pos, n = this.fullCharCodeAtPos(), l2(n, !0) || n === 92))
+  if (e >= 13 && (++this.pos, n = this.fullCharCodeAtPos(), o2(n, !0) || n === 92))
     return this.finishToken(w.privateId, this.readWord1());
-  this.raise(this.pos, "Unexpected character '" + m2(n) + "'");
+  this.raise(this.pos, "Unexpected character '" + p2(n) + "'");
 };
 G1.getTokenFromCode = function(e) {
   switch (e) {
@@ -7619,7 +7620,7 @@ G1.getTokenFromCode = function(e) {
     case 35:
       return this.readToken_numberSign();
   }
-  this.raise(this.pos, "Unexpected character '" + m2(e) + "'");
+  this.raise(this.pos, "Unexpected character '" + p2(e) + "'");
 };
 G1.finishOp = function(e, n) {
   var t = this.input.slice(this.pos, this.pos + n);
@@ -7629,7 +7630,7 @@ G1.readRegexp = function() {
   for (var e, n, t = this.pos; ; ) {
     this.pos >= this.input.length && this.raise(t, "Unterminated regular expression");
     var i = this.input.charAt(this.pos);
-    if (Re.test(i) && this.raise(t, "Unterminated regular expression"), e)
+    if (Ve.test(i) && this.raise(t, "Unterminated regular expression"), e)
       e = !1;
     else {
       if (i === "[")
@@ -7646,8 +7647,8 @@ G1.readRegexp = function() {
   ++this.pos;
   var l = this.pos, q = this.readWord1();
   this.containsEsc && this.unexpected(l);
-  var o = this.regexpState || (this.regexpState = new q2(this));
-  o.reset(t, r, q), this.validateRegExpFlags(o), this.validateRegExpPattern(o);
+  var m = this.regexpState || (this.regexpState = new m2(this));
+  m.reset(t, r, q), this.validateRegExpFlags(m), this.validateRegExpPattern(m);
   var a = null;
   try {
     a = new RegExp(r, q);
@@ -7656,29 +7657,29 @@ G1.readRegexp = function() {
   return this.finishToken(w.regexp, { pattern: r, flags: q, value: a });
 };
 G1.readInt = function(e, n, t) {
-  for (var i = this.options.ecmaVersion >= 12 && n === void 0, r = t && this.input.charCodeAt(this.pos) === 48, l = this.pos, q = 0, o = 0, a = 0, c = n ?? 1 / 0; a < c; ++a, ++this.pos) {
+  for (var i = this.options.ecmaVersion >= 12 && n === void 0, r = t && this.input.charCodeAt(this.pos) === 48, l = this.pos, q = 0, m = 0, a = 0, c = n ?? 1 / 0; a < c; ++a, ++this.pos) {
     var s = this.input.charCodeAt(this.pos), h = void 0;
     if (i && s === 95) {
-      r && this.raiseRecoverable(this.pos, "Numeric separator is not allowed in legacy octal numeric literals"), o === 95 && this.raiseRecoverable(this.pos, "Numeric separator must be exactly one underscore"), a === 0 && this.raiseRecoverable(this.pos, "Numeric separator is not allowed at the first of digits"), o = s;
+      r && this.raiseRecoverable(this.pos, "Numeric separator is not allowed in legacy octal numeric literals"), m === 95 && this.raiseRecoverable(this.pos, "Numeric separator must be exactly one underscore"), a === 0 && this.raiseRecoverable(this.pos, "Numeric separator is not allowed at the first of digits"), m = s;
       continue;
     }
     if (s >= 97 ? h = s - 97 + 10 : s >= 65 ? h = s - 65 + 10 : s >= 48 && s <= 57 ? h = s - 48 : h = 1 / 0, h >= e)
       break;
-    o = s, q = q * e + h;
+    m = s, q = q * e + h;
   }
-  return i && o === 95 && this.raiseRecoverable(this.pos - 1, "Numeric separator is not allowed at the last of digits"), this.pos === l || n != null && this.pos - l !== n ? null : q;
+  return i && m === 95 && this.raiseRecoverable(this.pos - 1, "Numeric separator is not allowed at the last of digits"), this.pos === l || n != null && this.pos - l !== n ? null : q;
 };
 function st(e, n) {
   return n ? parseInt(e, 8) : parseFloat(e.replace(/_/g, ""));
 }
-function $0(e) {
+function H0(e) {
   return typeof BigInt != "function" ? null : BigInt(e.replace(/_/g, ""));
 }
 G1.readRadixNumber = function(e) {
   var n = this.pos;
   this.pos += 2;
   var t = this.readInt(e);
-  return t == null && this.raise(this.start + 2, "Expected number in radix " + e), this.options.ecmaVersion >= 11 && this.input.charCodeAt(this.pos) === 110 ? (t = $0(this.input.slice(n, this.pos)), ++this.pos) : l2(this.fullCharCodeAtPos()) && this.raise(this.pos, "Identifier directly after number"), this.finishToken(w.num, t);
+  return t == null && this.raise(this.start + 2, "Expected number in radix " + e), this.options.ecmaVersion >= 11 && this.input.charCodeAt(this.pos) === 110 ? (t = H0(this.input.slice(n, this.pos)), ++this.pos) : o2(this.fullCharCodeAtPos()) && this.raise(this.pos, "Identifier directly after number"), this.finishToken(w.num, t);
 };
 G1.readNumber = function(e) {
   var n = this.pos;
@@ -7687,10 +7688,10 @@ G1.readNumber = function(e) {
   t && this.strict && this.raise(n, "Invalid number");
   var i = this.input.charCodeAt(this.pos);
   if (!t && !e && this.options.ecmaVersion >= 11 && i === 110) {
-    var r = $0(this.input.slice(n, this.pos));
-    return ++this.pos, l2(this.fullCharCodeAtPos()) && this.raise(this.pos, "Identifier directly after number"), this.finishToken(w.num, r);
+    var r = H0(this.input.slice(n, this.pos));
+    return ++this.pos, o2(this.fullCharCodeAtPos()) && this.raise(this.pos, "Identifier directly after number"), this.finishToken(w.num, r);
   }
-  t && /[89]/.test(this.input.slice(n, this.pos)) && (t = !1), i === 46 && !t && (++this.pos, this.readInt(10), i = this.input.charCodeAt(this.pos)), (i === 69 || i === 101) && !t && (i = this.input.charCodeAt(++this.pos), (i === 43 || i === 45) && ++this.pos, this.readInt(10) === null && this.raise(n, "Invalid number")), l2(this.fullCharCodeAtPos()) && this.raise(this.pos, "Identifier directly after number");
+  t && /[89]/.test(this.input.slice(n, this.pos)) && (t = !1), i === 46 && !t && (++this.pos, this.readInt(10), i = this.input.charCodeAt(this.pos)), (i === 69 || i === 101) && !t && (i = this.input.charCodeAt(++this.pos), (i === 43 || i === 45) && ++this.pos, this.readInt(10) === null && this.raise(n, "Invalid number")), o2(this.fullCharCodeAtPos()) && this.raise(this.pos, "Identifier directly after number");
   var l = st(this.input.slice(n, this.pos), t);
   return this.finishToken(w.num, l);
 };
@@ -7710,17 +7711,17 @@ G1.readString = function(e) {
     var i = this.input.charCodeAt(this.pos);
     if (i === e)
       break;
-    i === 92 ? (n += this.input.slice(t, this.pos), n += this.readEscapedChar(!1), t = this.pos) : i === 8232 || i === 8233 ? (this.options.ecmaVersion < 10 && this.raise(this.start, "Unterminated string constant"), ++this.pos, this.options.locations && (this.curLine++, this.lineStart = this.pos)) : (s5(i) && this.raise(this.start, "Unterminated string constant"), ++this.pos);
+    i === 92 ? (n += this.input.slice(t, this.pos), n += this.readEscapedChar(!1), t = this.pos) : i === 8232 || i === 8233 ? (this.options.ecmaVersion < 10 && this.raise(this.start, "Unterminated string constant"), ++this.pos, this.options.locations && (this.curLine++, this.lineStart = this.pos)) : (d5(i) && this.raise(this.start, "Unterminated string constant"), ++this.pos);
   }
   return n += this.input.slice(t, this.pos++), this.finishToken(w.string, n);
 };
-var H0 = {};
+var X0 = {};
 G1.tryReadTemplateToken = function() {
   this.inTemplateElement = !0;
   try {
     this.readTmplToken();
   } catch (e) {
-    if (e === H0)
+    if (e === X0)
       this.readInvalidTemplateToken();
     else
       throw e;
@@ -7729,7 +7730,7 @@ G1.tryReadTemplateToken = function() {
 };
 G1.invalidStringToken = function(e, n) {
   if (this.inTemplateElement && this.options.ecmaVersion >= 9)
-    throw H0;
+    throw X0;
   this.raise(e, n);
 };
 G1.readTmplToken = function() {
@@ -7740,7 +7741,7 @@ G1.readTmplToken = function() {
       return this.pos === this.start && (this.type === w.template || this.type === w.invalidTemplate) ? t === 36 ? (this.pos += 2, this.finishToken(w.dollarBraceL)) : (++this.pos, this.finishToken(w.backQuote)) : (e += this.input.slice(n, this.pos), this.finishToken(w.template, e));
     if (t === 92)
       e += this.input.slice(n, this.pos), e += this.readEscapedChar(!0), n = this.pos;
-    else if (s5(t)) {
+    else if (d5(t)) {
       switch (e += this.input.slice(n, this.pos), ++this.pos, t) {
         case 13:
           this.input.charCodeAt(this.pos) === 10 && ++this.pos;
@@ -7796,7 +7797,7 @@ G1.readEscapedChar = function(e) {
       return String.fromCharCode(this.readHexChar(2));
     // 'x'
     case 117:
-      return m2(this.readCodePoint());
+      return p2(this.readCodePoint());
     // 'u'
     case 116:
       return "	";
@@ -7835,7 +7836,7 @@ G1.readEscapedChar = function(e) {
           e ? "Octal literal in template string" : "Octal literal in strict mode"
         ), String.fromCharCode(r);
       }
-      return s5(n) ? (this.options.locations && (this.lineStart = this.pos, ++this.curLine), "") : String.fromCharCode(n);
+      return d5(n) ? (this.options.locations && (this.lineStart = this.pos, ++this.curLine), "") : String.fromCharCode(n);
   }
 };
 G1.readHexChar = function(e) {
@@ -7846,14 +7847,14 @@ G1.readWord1 = function() {
   this.containsEsc = !1;
   for (var e = "", n = !0, t = this.pos, i = this.options.ecmaVersion >= 6; this.pos < this.input.length; ) {
     var r = this.fullCharCodeAtPos();
-    if (M2(r, i))
+    if (T2(r, i))
       this.pos += r <= 65535 ? 1 : 2;
     else if (r === 92) {
       this.containsEsc = !0, e += this.input.slice(t, this.pos);
       var l = this.pos;
       this.input.charCodeAt(++this.pos) !== 117 && this.invalidStringToken(this.pos, "Expecting Unicode escape sequence \\uXXXX"), ++this.pos;
       var q = this.readCodePoint();
-      (n ? l2 : M2)(q, i) || this.invalidStringToken(l, "Invalid Unicode escape"), e += m2(q), t = this.pos;
+      (n ? o2 : T2)(q, i) || this.invalidStringToken(l, "Invalid Unicode escape"), e += p2(q), t = this.pos;
     } else
       break;
     n = !1;
@@ -7862,122 +7863,122 @@ G1.readWord1 = function() {
 };
 G1.readWord = function() {
   var e = this.readWord1(), n = w.name;
-  return this.keywords.test(e) && (n = F4[e]), this.finishToken(n, e);
+  return this.keywords.test(e) && (n = V4[e]), this.finishToken(n, e);
 };
 var ot = "8.17.0";
 ve.acorn = {
   Parser: ve,
   version: ot,
-  defaultOptions: w4,
-  Position: C5,
-  SourceLocation: A3,
-  getLineInfo: b0,
-  Node: C3,
-  TokenType: te,
+  defaultOptions: k4,
+  Position: z5,
+  SourceLocation: E3,
+  getLineInfo: w0,
+  Node: z3,
+  TokenType: Q1,
   tokTypes: w,
-  keywordTypes: F4,
-  TokContext: Ye,
-  tokContexts: ue,
-  isIdentifierChar: M2,
-  isIdentifierStart: l2,
-  Token: L4,
-  isNewLine: s5,
-  lineBreak: Re,
+  keywordTypes: V4,
+  TokContext: e2,
+  tokContexts: ge,
+  isIdentifierChar: T2,
+  isIdentifierStart: o2,
+  Token: G4,
+  isNewLine: d5,
+  lineBreak: Ve,
   lineBreakG: zn,
-  nonASCIIwhitespace: g0
+  nonASCIIwhitespace: x0
 };
 function mt(e, n) {
   return ve.parse(e, n);
 }
-const G4 = 256, M6 = 1024;
-function Ae(e) {
+const U4 = 256, C6 = 1024;
+function De(e) {
   return Array.isArray(e) && e.length === 2 && e.every((n) => typeof n == "number" && Number.isFinite(n) && Math.abs(n) <= 1e5);
 }
-const q5 = (e, n, t) => (n[0] - e[0]) * (t[1] - e[1]) - (n[1] - e[1]) * (t[0] - e[0]), Z5 = (e, n, t) => e[0] >= Math.min(n[0], t[0]) && e[0] <= Math.max(n[0], t[0]) && e[1] >= Math.min(n[1], t[1]) && e[1] <= Math.max(n[1], t[1]), X0 = (e, n, t, i) => {
-  const r = q5(e, n, t), l = q5(e, n, i), q = q5(t, i, e), o = q5(t, i, n);
-  return r * l < 0 && q * o < 0 || r === 0 && Z5(t, e, n) || l === 0 && Z5(i, e, n) || q === 0 && Z5(e, t, i) || o === 0 && Z5(n, t, i);
+const m5 = (e, n, t) => (n[0] - e[0]) * (t[1] - e[1]) - (n[1] - e[1]) * (t[0] - e[0]), $5 = (e, n, t) => e[0] >= Math.min(n[0], t[0]) && e[0] <= Math.max(n[0], t[0]) && e[1] >= Math.min(n[1], t[1]) && e[1] <= Math.max(n[1], t[1]), Y0 = (e, n, t, i) => {
+  const r = m5(e, n, t), l = m5(e, n, i), q = m5(t, i, e), m = m5(t, i, n);
+  return r * l < 0 && q * m < 0 || r === 0 && $5(t, e, n) || l === 0 && $5(i, e, n) || q === 0 && $5(e, t, i) || m === 0 && $5(n, t, i);
 };
-function C6(e) {
+function z6(e) {
   const n = () => new Error(d("Outline edges must form one closed loop without crossings or overlaps."));
   let t = 0;
   for (let i = 0; i < e.length; i++) {
     const r = e[i], l = e[(i + 1) % e.length], q = e[(i + 2) % e.length];
-    if (Math.hypot(l[0] - r[0], l[1] - r[1]) < 1e-5 || q5(r, l, q) === 0 && (r[0] - l[0]) * (q[0] - l[0]) + (r[1] - l[1]) * (q[1] - l[1]) > 0)
+    if (Math.hypot(l[0] - r[0], l[1] - r[1]) < 1e-5 || m5(r, l, q) === 0 && (r[0] - l[0]) * (q[0] - l[0]) + (r[1] - l[1]) * (q[1] - l[1]) > 0)
       throw n();
-    t += q5(e[0], r, l);
-    for (let o = i + 2; o < e.length; o++)
-      if (!(i === 0 && o === e.length - 1) && X0(r, l, e[o], e[(o + 1) % e.length]))
+    t += m5(e[0], r, l);
+    for (let m = i + 2; m < e.length; m++)
+      if (!(i === 0 && m === e.length - 1) && Y0(r, l, e[m], e[(m + 1) % e.length]))
         throw n();
   }
   if (Math.abs(t) < 2e-4)
     throw n();
   return t < 0 ? [...e].reverse() : e;
 }
-function U4(e, n, t) {
+function W4(e, n, t) {
   if (!t)
     return;
-  const i = n[0] - e[0], r = n[1] - e[1], l = (1 / t - t) / 4, q = [(e[0] + n[0]) / 2 - r * l, (e[1] + n[1]) / 2 + i * l], o = Math.hypot(i, r) * (Math.abs(t) + 1 / Math.abs(t)) / 4;
-  if (!(!Number.isFinite(o) || !q.every(Number.isFinite)))
-    return { center: q, radius: o, start: Math.atan2(e[1] - q[1], e[0] - q[0]), sweep: 4 * Math.atan(t) };
+  const i = n[0] - e[0], r = n[1] - e[1], l = (1 / t - t) / 4, q = [(e[0] + n[0]) / 2 - r * l, (e[1] + n[1]) / 2 + i * l], m = Math.hypot(i, r) * (Math.abs(t) + 1 / Math.abs(t)) / 4;
+  if (!(!Number.isFinite(m) || !q.every(Number.isFinite)))
+    return { center: q, radius: m, start: Math.atan2(e[1] - q[1], e[0] - q[0]), sweep: 4 * Math.atan(t) };
 }
 function ct(e, n, t, i) {
   const l = Math.hypot(n[0] - e[0], n[1] - e[1]);
   if (!t || l * Math.abs(t) < 0.025 * 2 && Math.abs(4 * Math.atan(t)) < Math.PI / 32 && i > 2)
     return;
-  const q = U4(e, n, t);
+  const q = W4(e, n, t);
   if (!q)
     throw new Error(d("Rounded outline exceeds the curve size or detail limit."));
-  const o = Math.min(Math.PI / 32, 4 * Math.asin(Math.sqrt(Math.min(1, 0.025 / (2 * q.radius)))));
-  return { ...q, segments: Math.max(2, Math.ceil(Math.abs(q.sweep) / o)) };
+  const m = Math.min(Math.PI / 32, 4 * Math.asin(Math.sqrt(Math.min(1, 0.025 / (2 * q.radius)))));
+  return { ...q, segments: Math.max(2, Math.ceil(Math.abs(q.sweep) / m)) };
 }
 function dt([e, n], [t, i], r) {
   return [(e + t + (i - n) * r) / 2, (n + i - (t - e) * r) / 2];
 }
-function W4(e, n) {
+function Z4(e, n) {
   const t = n !== void 0;
-  if (!Array.isArray(e) || e.length < (t ? 2 : 3) || e.length > G4 || !e.every(Ae))
+  if (!Array.isArray(e) || e.length < (t ? 2 : 3) || e.length > U4 || !e.every(De))
     throw new Error(d("An outline needs 3–256 finite points within 100000 mm of the sketch origin."));
   if (!t)
-    return C6(e);
+    return z6(e);
   if (!Array.isArray(n) || n.length !== e.length || !n.every((i) => typeof i == "number" && Number.isFinite(i) && Math.abs(i) <= 1e4))
     throw new Error(d("Enter one finite bulge per outline point."));
-  return C6(Y0(e, n, !0));
+  return z6(J0(e, n, !0));
 }
 function ut(e, n) {
-  if (!Array.isArray(e) || e.length < 2 || e.length > G4 || !e.every(Ae))
+  if (!Array.isArray(e) || e.length < 2 || e.length > U4 || !e.every(De))
     throw new Error(d("An open path needs 2–256 finite points within 100000 mm of the sketch origin."));
   const t = e[0], i = e.at(-1);
   if (Math.hypot(i[0] - t[0], i[1] - t[1]) < 1e-5)
     throw new Error(d("An open path needs distinct start and end points."));
   if (n !== void 0 && (!Array.isArray(n) || n.length !== e.length || n.at(-1) !== 0 || !n.every((r) => typeof r == "number" && Number.isFinite(r) && Math.abs(r) <= 1e4)))
     throw new Error(d("Enter one finite bulge per path edge. The last point has no outgoing edge."));
-  return Y0(e, n ?? e.map(() => 0), !1);
+  return J0(e, n ?? e.map(() => 0), !1);
 }
-function Y0(e, n, t) {
+function J0(e, n, t) {
   const i = [], r = t ? e.length : e.length - 1, l = () => new Error(d("Rounded outline exceeds the curve size or detail limit."));
   for (let q = 0; q < r; q++) {
-    const o = e[q], a = e[(q + 1) % e.length], c = n[q], s = a[0] - o[0], h = a[1] - o[1];
+    const m = e[q], a = e[(q + 1) % e.length], c = n[q], s = a[0] - m[0], h = a[1] - m[1];
     if (Math.hypot(s, h) < 1e-5)
       throw new Error(d(t ? "Outline edges must form one closed loop without crossings or overlaps." : "Consecutive path points must be distinct."));
-    i.push(o);
-    const u = ct(o, a, c, e.length);
-    if (!u)
+    i.push(m);
+    const o = ct(m, a, c, e.length);
+    if (!o)
       continue;
-    const { center: [g, v], radius: y, start: b, sweep: C, segments: P } = u;
-    if (i.length + P - 1 > M6)
+    const { center: [g, v], radius: y, start: x, sweep: C, segments: T } = o;
+    if (i.length + T - 1 > C6)
       throw l();
-    for (let M = 1; M < P; M++) {
-      const B = b + C * M / P, x = [g + y * Math.cos(B), v + y * Math.sin(B)];
-      if (!Ae(x))
+    for (let M = 1; M < T; M++) {
+      const z = x + C * M / T, b = [g + y * Math.cos(z), v + y * Math.sin(z)];
+      if (!De(b))
         throw l();
-      i.push(x);
+      i.push(b);
     }
   }
-  if (t || i.push(e.at(-1)), i.length < (t ? 3 : 2) || i.length > M6)
+  if (t || i.push(e.at(-1)), i.length < (t ? 3 : 2) || i.length > C6)
     throw l();
   return i;
 }
-const ht = ["ccw-minor", "cw-minor", "ccw-major", "cw-major"], J0 = 32, Q0 = 48;
+const ht = ["ccw-minor", "cw-minor", "ccw-major", "cw-major"], Q0 = 32, e8 = 48;
 function ft(e, n, t) {
   return (e + 1) % t === n || (n + 1) % t === e;
 }
@@ -7989,74 +7990,74 @@ function gt(e, n) {
   if (r === void 0)
     return [];
   const l = () => new Error(d("Invalid outline constraint definitions."));
-  if (!Array.isArray(t) || t.length < 3 || t.length > J0 || !t.every(Ae) || !Array.isArray(i) || i.length !== t.length || !Array.isArray(r) || !r.length || r.length > Q0)
+  if (!Array.isArray(t) || t.length < 3 || t.length > Q0 || !t.every(De) || !Array.isArray(i) || i.length !== t.length || !Array.isArray(r) || !r.length || r.length > e8)
     throw l();
-  const q = new Map(i.map((h, m) => [h, m])), o = /* @__PURE__ */ new Set(), a = /* @__PURE__ */ new Set(), c = (h) => {
+  const q = new Map(i.map((h, u) => [h, u])), m = /* @__PURE__ */ new Set(), a = /* @__PURE__ */ new Set(), c = (h) => {
     if (typeof h != "number" && (typeof h != "string" || !h.trim() || h.length > 160))
       throw l();
-    const m = n(h);
-    if (!Number.isFinite(m) || m < 0.01 || m > 1e5)
+    const u = n(h);
+    if (!Number.isFinite(u) || u < 0.01 || u > 1e5)
       throw new Error(d("Dimension must be between 0.01 and 100000 mm"));
-    return m;
+    return u;
   }, s = (h) => {
-    if (!Array.isArray(h) || h.length !== 2 || h.some((u) => typeof u != "string"))
+    if (!Array.isArray(h) || h.length !== 2 || h.some((o) => typeof o != "string"))
       throw l();
-    const m = q.get(h[0]);
-    if (m === void 0 || h[1] !== i[(m + 1) % t.length])
+    const u = q.get(h[0]);
+    if (u === void 0 || h[1] !== i[(u + 1) % t.length])
       throw l();
-    return m;
+    return u;
   };
   return Array.from(r, (h) => {
     if (!h || typeof h != "object" || Array.isArray(h))
       throw l();
-    const m = s(h.edge);
+    const u = s(h.edge);
     switch (h.kind) {
       case "horizontal":
       case "vertical":
-        return { kind: h.kind, edge: m };
+        return { kind: h.kind, edge: u };
       case "length":
-        return { kind: h.kind, edge: m, length: c(h.length) };
+        return { kind: h.kind, edge: u, length: c(h.length) };
       case "radius": {
         if (!ht.includes(h.sweep))
           throw l();
-        if (o.has(m))
+        if (m.has(u))
           throw new Error(d("An arc can have only one driving radius."));
-        return o.add(m), { kind: h.kind, edge: m, radius: c(h.radius), sweep: h.sweep };
+        return m.add(u), { kind: h.kind, edge: u, radius: c(h.radius), sweep: h.sweep };
       }
       case "tangent":
       case "arc-tangent": {
-        const u = s(h.other), g = `${m}:${u}`;
-        if (!ft(m, u, t.length))
+        const o = s(h.other), g = `${u}:${o}`;
+        if (!ft(u, o, t.length))
           throw new Error(d(h.kind === "tangent" ? "Choose an adjoining straight segment for tangency." : "Choose an adjoining arc as the tangent reference."));
         if (a.has(g))
           throw new Error(d("This tangent is already defined."));
-        return a.add(g), { kind: h.kind, edge: m, other: u };
+        return a.add(g), { kind: h.kind, edge: u, other: o };
       }
       case "parallel":
       case "perpendicular":
       case "equal": {
-        const u = s(h.other);
-        if (m === u)
+        const o = s(h.other);
+        if (u === o)
           throw l();
-        return { kind: h.kind, edge: m, other: u };
+        return { kind: h.kind, edge: u, other: o };
       }
       default:
         throw l();
     }
   });
 }
-function e8(e) {
+function n8(e) {
   return typeof e == "string" && e.length > 0 && e.length <= 255 && e === e.trim() && !/[\u0000-\u001f\u007f<>/\\":;?*|=]/.test(e);
 }
-const n8 = (e) => e !== null && typeof e == "object" && !Array.isArray(e), X3 = (e, n, t) => typeof e == "number" && Number.isInteger(e) && e >= n && e <= t, xt = /* @__PURE__ */ new Set([-3, -2, -1, 0, 5, 9, 13, 15, 18, 20, 25, 30, 35, 40, 50, 53, 60, 70, 80, 90, 100, 106, 120, 140, 158, 200, 211]), bt = (e) => typeof e == "number" && xt.has(e), wt = (e) => n8(e) && e8(e.name) && !["BYLAYER", "BYBLOCK", "CONTINUOUS"].includes(e.name.toUpperCase()) && Array.isArray(e.pattern) && e.pattern.length > 0 && e.pattern.length <= 256 && Array.from(e.pattern).every((n) => typeof n == "number" && Number.isFinite(n) && Math.abs(n) <= 1e6) && e.pattern.some((n) => n !== 0);
-function t8({ dxfLayer: e, dxfLayerStyle: n }) {
-  if (e !== void 0 && !e8(e))
+const t8 = (e) => e !== null && typeof e == "object" && !Array.isArray(e), Y3 = (e, n, t) => typeof e == "number" && Number.isInteger(e) && e >= n && e <= t, xt = /* @__PURE__ */ new Set([-3, -2, -1, 0, 5, 9, 13, 15, 18, 20, 25, 30, 35, 40, 50, 53, 60, 70, 80, 90, 100, 106, 120, 140, 158, 200, 211]), bt = (e) => typeof e == "number" && xt.has(e), wt = (e) => t8(e) && n8(e.name) && !["BYLAYER", "BYBLOCK", "CONTINUOUS"].includes(e.name.toUpperCase()) && Array.isArray(e.pattern) && e.pattern.length > 0 && e.pattern.length <= 256 && Array.from(e.pattern).every((n) => typeof n == "number" && Number.isFinite(n) && Math.abs(n) <= 1e6) && e.pattern.some((n) => n !== 0);
+function i8({ dxfLayer: e, dxfLayerStyle: n }) {
+  if (e !== void 0 && !n8(e))
     throw new Error(d("Invalid DXF layer name."));
-  if (n !== void 0 && (!n8(n) || n.color !== void 0 && (!X3(n.color, -255, 255) || n.color === 0) || n.trueColor !== void 0 && !X3(n.trueColor, 0, 16777215) || n.flags !== void 0 && !X3(n.flags, 0, 7) || n.plot !== void 0 && typeof n.plot != "boolean" || n.lineweight !== void 0 && !bt(n.lineweight) || n.linetype !== void 0 && !wt(n.linetype)))
+  if (n !== void 0 && (!t8(n) || n.color !== void 0 && (!Y3(n.color, -255, 255) || n.color === 0) || n.trueColor !== void 0 && !Y3(n.trueColor, 0, 16777215) || n.flags !== void 0 && !Y3(n.flags, 0, 7) || n.plot !== void 0 && typeof n.plot != "boolean" || n.lineweight !== void 0 && !bt(n.lineweight) || n.linetype !== void 0 && !wt(n.linetype)))
     throw new Error(d("Invalid DXF layer style."));
 }
-const z6 = (e) => typeof e == "number" && Number.isFinite(e) && e >= 0 && e <= 1e5, kt = (e) => Array.isArray(e) && e.length === 2 && z6(e[0]) && z6(e[1]);
-function i8(e, n) {
+const P6 = (e) => typeof e == "number" && Number.isFinite(e) && e >= 0 && e <= 1e5, kt = (e) => Array.isArray(e) && e.length === 2 && P6(e[0]) && P6(e[1]);
+function r8(e, n) {
   const { dxfWidths: t, points: i } = e;
   if (t !== void 0 && (!Array.isArray(i) || !Array.isArray(t) || t.length !== i.length || !Array.from(t).every(kt) || !n && t.at(-1)?.some(Boolean)))
     throw new Error(d("DXF widths must be between 0 and 100000 mm. The final point of an open path has no width."));
@@ -8065,27 +8066,27 @@ function _t(e, n) {
   const t = e[0]?.[0];
   return t && e.every(([r, l]) => r === t && l === t) ? t : void 0;
 }
-const Z4 = 16;
-function P3(e) {
-  return e?.kind === "outline" ? [e] : e?.kind !== "region" || !Array.isArray(e.loops) || e.loops.length > Z4 ? [] : e.loops.filter((n) => n?.kind === "outline");
+const $4 = 16;
+function T3(e) {
+  return e?.kind === "outline" ? [e] : e?.kind !== "region" || !Array.isArray(e.loops) || e.loops.length > $4 ? [] : e.loops.filter((n) => n?.kind === "outline");
 }
 function vt(e) {
-  return P3(e).some((n) => n.relations !== void 0);
+  return T3(e).some((n) => n.relations !== void 0);
 }
 function yt(e) {
   return vt(e) || e.kind === "region" && (e.placements !== void 0 || e.edgeMatches !== void 0);
 }
-function v4(e, n) {
+function y4(e, n) {
   if (!Array.isArray(n) || n.length !== 2 || !n.every((r) => typeof r == "string") || !Array.isArray(e.vertexIds) || !Array.isArray(e.points) || e.points.length !== e.vertexIds.length)
     return -1;
   const t = e.vertexIds.indexOf(n[0]), i = (t + 1) % e.points.length;
-  return t >= 0 && e.vertexIds[i] === n[1] && Ae(e.points[t]) && Ae(e.points[i]) ? t : -1;
+  return t >= 0 && e.vertexIds[i] === n[1] && De(e.points[t]) && De(e.points[i]) ? t : -1;
 }
-function P6(e, n) {
-  if (n === void 0 && Ae(e.points?.[0]))
+function T6(e, n) {
+  if (n === void 0 && De(e.points?.[0]))
     return e.points[0];
   if (n !== void 0) {
-    const t = v4(e, n);
+    const t = y4(e, n);
     if (t >= 0)
       return dt(e.points[t], e.points[(t + 1) % e.points.length], e.bulges?.[t] ?? 0);
   }
@@ -8094,8 +8095,8 @@ function P6(e, n) {
 function St(e, n) {
   if (e.placements === void 0)
     return e;
-  const t = () => new Error(d("Invalid region loop position. Choose two distinct outline loops.")), i = new Map(P3(e).map((a) => [a.id, a]));
-  if (!Array.isArray(e.placements) || !e.placements.length || e.placements.length >= Z4 || i.size < 2)
+  const t = () => new Error(d("Invalid region loop position. Choose two distinct outline loops.")), i = new Map(T3(e).map((a) => [a.id, a]));
+  if (!Array.isArray(e.placements) || !e.placements.length || e.placements.length >= $4 || i.size < 2)
     throw t();
   const r = /* @__PURE__ */ new Map();
   for (const a of e.placements) {
@@ -8106,7 +8107,7 @@ function St(e, n) {
     r.set(a.target, a);
   }
   const l = /* @__PURE__ */ new Set(), q = /* @__PURE__ */ new Map();
-  function o(a) {
+  function m(a) {
     const c = q.get(a);
     if (c)
       return c;
@@ -8116,37 +8117,37 @@ function St(e, n) {
     if (l.has(a))
       throw new Error(d("Region loop positions cannot contain a cycle."));
     l.add(a);
-    const m = P6(o(h.reference), h.referenceEdge), u = P6(s, h.targetEdge);
-    if (!Ae(m) || !Ae(u) || s.points.length > G4 || !s.points.every(Ae))
+    const u = T6(m(h.reference), h.referenceEdge), o = T6(s, h.targetEdge);
+    if (!De(u) || !De(o) || s.points.length > U4 || !s.points.every(De))
       throw t();
-    const g = m[0] + n(h.offset[0]), v = m[1] + n(h.offset[1]);
-    if (!Ae([g, v]))
+    const g = u[0] + n(h.offset[0]), v = u[1] + n(h.offset[1]);
+    if (!De([g, v]))
       throw new Error(d("The positioned loop is outside the sketch coordinate range."));
-    const [y, b] = [g - u[0], v - u[1]];
-    if (Math.abs(y) <= 1e-9 && Math.abs(b) <= 1e-9)
+    const [y, x] = [g - o[0], v - o[1]];
+    if (Math.abs(y) <= 1e-9 && Math.abs(x) <= 1e-9)
       return l.delete(a), q.set(a, s), s;
-    const C = s.points.map(([M, B]) => [M + y, B + b]);
-    if (!C.every(Ae))
+    const C = s.points.map(([M, z]) => [M + y, z + x]);
+    if (!C.every(De))
       throw new Error(d("The positioned loop is outside the sketch coordinate range."));
-    const P = { ...s, points: C };
-    return q.set(a, P), l.delete(a), P;
+    const T = { ...s, points: C };
+    return q.set(a, T), l.delete(a), T;
   }
   for (const a of r.keys())
-    o(a);
+    m(a);
   return [...q].every(([a, c]) => c === i.get(a)) ? e : { ...e, loops: e.loops.map((a) => q.get(a.id) ?? a) };
 }
-const At = 1024, t2 = () => new Error(d("A region needs one outside boundary and separate holes that do not touch or cross.")), A5 = (e) => e.map((n, t) => [n, e[(t + 1) % e.length]]);
+const At = 1024, q2 = () => new Error(d("A region needs one outside boundary and separate holes that do not touch or cross.")), E5 = (e) => e.map((n, t) => [n, e[(t + 1) % e.length]]);
 function Et([e, n], t) {
   let i = !1;
-  for (const [[r, l], [q, o]] of A5(t))
-    l > n != o > n && e < r + (n - l) * (q - r) / (o - l) && (i = !i);
+  for (const [[r, l], [q, m]] of E5(t))
+    l > n != m > n && e < r + (n - l) * (q - r) / (m - l) && (i = !i);
   return i;
 }
 function Dt([e, n], [t, i], [r, l]) {
-  const q = r - t, o = l - i, a = Math.max(0, Math.min(1, ((e - t) * q + (n - i) * o) / (q * q + o * o)));
-  return (e - t - a * q) ** 2 + (n - i - a * o) ** 2;
+  const q = r - t, m = l - i, a = Math.max(0, Math.min(1, ((e - t) * q + (n - i) * m) / (q * q + m * m)));
+  return (e - t - a * q) ** 2 + (n - i - a * m) ** 2;
 }
-function Y3(e, n) {
+function J3(e, n) {
   if (e.loop.kind === "circle" && n.loop.kind === "circle") {
     const r = Math.hypot(e.loop.center[0] - n.loop.center[0], e.loop.center[1] - n.loop.center[1]);
     return r <= e.loop.radius + n.loop.radius && r >= Math.abs(e.loop.radius - n.loop.radius);
@@ -8154,95 +8155,95 @@ function Y3(e, n) {
   if (e.loop.kind === "circle" || n.loop.kind === "circle") {
     const [r, l] = e.loop.kind === "circle" ? [e.loop, n.points] : [n.loop, e.points];
     if (r.kind !== "circle")
-      throw t2();
+      throw q2();
     const q = r.radius ** 2;
-    return A5(l).some(([o, a]) => {
+    return E5(l).some(([m, a]) => {
       const c = ([s, h]) => (s - r.center[0]) ** 2 + (h - r.center[1]) ** 2;
-      return Math.max(c(o), c(a)) >= q && Dt(r.center, o, a) <= q;
+      return Math.max(c(m), c(a)) >= q && Dt(r.center, m, a) <= q;
     });
   }
-  const t = A5(e.points), i = A5(n.points);
-  return t.some(([r, l]) => i.some(([q, o]) => X0(r, l, q, o)));
+  const t = E5(e.points), i = E5(n.points);
+  return t.some(([r, l]) => i.some(([q, m]) => Y0(r, l, q, m)));
 }
-function $5(e, n) {
+function H5(e, n) {
   const [t, i] = n.points[0];
   return e.loop.kind === "circle" ? Math.hypot(t - e.loop.center[0], i - e.loop.center[1]) < e.loop.radius : Et(n.points[0], e.points);
 }
 function Mt(e, n = (t) => typeof t == "number" ? t : NaN) {
-  if (!Array.isArray(e) || e.length < 2 || e.length > Z4)
-    throw t2();
+  if (!Array.isArray(e) || e.length < 2 || e.length > $4)
+    throw q2();
   const t = /* @__PURE__ */ new Set();
   let i = 0;
-  const r = e.map((o) => {
-    if (!o || typeof o.id != "string" || !/^[a-zA-Z0-9_-]{1,96}$/.test(o.id) || t.has(o.id))
-      throw t2();
-    t8(o), t.add(o.id);
+  const r = e.map((m) => {
+    if (!m || typeof m.id != "string" || !/^[a-zA-Z0-9_-]{1,96}$/.test(m.id) || t.has(m.id))
+      throw q2();
+    i8(m), t.add(m.id);
     let a, c, s;
-    if (o.kind === "circle") {
-      if (!Array.isArray(o.center) || o.center.length !== 2 || ![...o.center, o.radius].every((v) => typeof v == "number" || typeof v == "string" && v.trim()) || !Number.isInteger(o.segments) || o.segments < 12 || o.segments > 256)
-        throw t2();
-      const h = [n(o.center[0]), n(o.center[1])], m = n(o.radius);
-      if (!Ae(h) || !Number.isFinite(m) || m < 0.01 || m > 1e5)
-        throw t2();
-      s = { ...o, center: h, radius: m };
-      const [u, g] = h;
-      a = Array.from({ length: o.segments }, (v, y) => {
-        const b = y * 2 * Math.PI / o.segments;
-        return [u + m * Math.cos(b), g + m * Math.sin(b)];
-      }), c = Math.PI * m ** 2;
-    } else if (o.kind === "outline") {
-      i8(o, !0), a = W4(o.points, o.bulges), s = o;
-      const [h, m] = a[0];
-      c = A5(a).reduce((u, [[g, v], [y, b]]) => u + (g - h) * (b - m) - (v - m) * (y - h), 0) / 2;
+    if (m.kind === "circle") {
+      if (!Array.isArray(m.center) || m.center.length !== 2 || ![...m.center, m.radius].every((v) => typeof v == "number" || typeof v == "string" && v.trim()) || !Number.isInteger(m.segments) || m.segments < 12 || m.segments > 256)
+        throw q2();
+      const h = [n(m.center[0]), n(m.center[1])], u = n(m.radius);
+      if (!De(h) || !Number.isFinite(u) || u < 0.01 || u > 1e5)
+        throw q2();
+      s = { ...m, center: h, radius: u };
+      const [o, g] = h;
+      a = Array.from({ length: m.segments }, (v, y) => {
+        const x = y * 2 * Math.PI / m.segments;
+        return [o + u * Math.cos(x), g + u * Math.sin(x)];
+      }), c = Math.PI * u ** 2;
+    } else if (m.kind === "outline") {
+      r8(m, !0), a = Z4(m.points, m.bulges), s = m;
+      const [h, u] = a[0];
+      c = E5(a).reduce((o, [[g, v], [y, x]]) => o + (g - h) * (x - u) - (v - u) * (y - h), 0) / 2;
     } else
-      throw t2();
+      throw q2();
     if (i += a.length, i > At)
-      throw t2();
+      throw q2();
     return { loop: s, points: a, area: c };
-  }), [l, ...q] = r.sort((o, a) => a.area - o.area);
-  for (let o = 0; o < q.length; o++) {
-    const a = q[o];
-    if (Y3(l, a) || !$5(l, a))
-      throw t2();
-    for (const c of q.slice(0, o))
-      if (Y3(c, a) || $5(c, a) || $5(a, c))
-        throw t2();
+  }), [l, ...q] = r.sort((m, a) => a.area - m.area);
+  for (let m = 0; m < q.length; m++) {
+    const a = q[m];
+    if (J3(l, a) || !H5(l, a))
+      throw q2();
+    for (const c of q.slice(0, m))
+      if (J3(c, a) || H5(c, a) || H5(a, c))
+        throw q2();
   }
   if (l.loop.kind === "circle") {
-    const o = (c) => ({
+    const m = (c) => ({
       ...c,
       loop: { kind: "outline", id: c.loop.id, points: c.points }
-    }), a = o(l);
-    if (q.map(o).some((c) => Y3(a, c) || !$5(a, c)))
-      throw t2();
+    }), a = m(l);
+    if (q.map(m).some((c) => J3(a, c) || !H5(a, c)))
+      throw q2();
   }
   return {
     contour: l.points,
-    loopIds: [l, ...q].map(({ loop: o }) => o.id),
-    holes: q.map((o) => [...o.points].reverse()),
-    edgeIds: [l, ...q].flatMap(({ loop: o }) => o.kind === "circle" ? [o.id + ":circumference"] : o.points.map((a, c) => o.id + ":edge-" + c))
+    loopIds: [l, ...q].map(({ loop: m }) => m.id),
+    holes: q.map((m) => [...m.points].reverse()),
+    edgeIds: [l, ...q].flatMap(({ loop: m }) => m.kind === "circle" ? [m.id + ":circumference"] : m.points.map((a, c) => m.id + ":edge-" + c))
   };
 }
-function T6(e, n) {
-  const t = v4(e, n);
+function B6(e, n) {
+  const t = y4(e, n);
   if (t < 0)
     throw new Error(d("An edge length match refers to a missing edge."));
-  if (e.bulges?.[t] || e.relations?.some((i) => pt(i) && v4(e, i.edge) === t))
+  if (e.bulges?.[t] || e.relations?.some((i) => pt(i) && y4(e, i.edge) === t))
     throw new Error(d("Match lengths between straight edges."));
   return t;
 }
-function B6(e, n) {
+function I6(e, n) {
   const t = e.points[n], i = e.points[(n + 1) % e.points.length], r = Math.hypot(i[0] - t[0], i[1] - t[1]);
   if (r < 0.01 || r > 1e5)
     throw new Error(d("Dimension must be between 0.01 and 100000 mm"));
   return r;
 }
 function Ct(e) {
-  const n = new Map(P3(e).map((c) => [c.id, c])), t = /* @__PURE__ */ new Map(), i = e.edgeMatches;
+  const n = new Map(T3(e).map((c) => [c.id, c])), t = /* @__PURE__ */ new Map(), i = e.edgeMatches;
   if (i === void 0)
     return { loops: n, matches: t, order: [] };
   const r = () => new Error(d("Invalid region edge length match."));
-  if (!Array.isArray(i) || !i.length || i.length > Q0)
+  if (!Array.isArray(i) || !i.length || i.length > e8)
     throw r();
   for (const c of i) {
     if (!c || typeof c.reference != "string" || typeof c.target != "string" || c.reference === c.target)
@@ -8250,15 +8251,15 @@ function Ct(e) {
     const s = n.get(c.reference), h = n.get(c.target);
     if (!s || !h)
       throw r();
-    const m = T6(s, c.referenceEdge), u = T6(h, c.targetEdge);
-    if (h.points.length < 3 || h.points.length > J0 || !h.points.every(Ae))
+    const u = B6(s, c.referenceEdge), o = B6(h, c.targetEdge);
+    if (h.points.length < 3 || h.points.length > Q0 || !h.points.every(De))
       throw new Error(d("Region length matches can move outlines with 3–32 points."));
     const g = t.get(h.id) ?? [];
-    if (g.some((v) => v.targetIndex === u))
+    if (g.some((v) => v.targetIndex === o))
       throw new Error(d("A straight edge can have only one region length reference."));
-    g.push({ reference: s.id, referenceIndex: m, targetIndex: u }), t.set(h.id, g);
+    g.push({ reference: s.id, referenceIndex: u, targetIndex: o }), t.set(h.id, g);
   }
-  const l = /* @__PURE__ */ new Set(), q = /* @__PURE__ */ new Set(), o = [];
+  const l = /* @__PURE__ */ new Set(), q = /* @__PURE__ */ new Set(), m = [];
   function a(c) {
     if (!(q.has(c) || !t.has(c))) {
       if (l.has(c))
@@ -8266,80 +8267,80 @@ function Ct(e) {
       l.add(c);
       for (const s of t.get(c))
         a(s.reference);
-      l.delete(c), q.add(c), o.push(c);
+      l.delete(c), q.add(c), m.push(c);
     }
   }
   for (const c of t.keys())
     a(c);
-  return { loops: n, matches: t, order: o };
+  return { loops: n, matches: t, order: m };
 }
 function zt(e) {
   if (e.edgeMatches === void 0)
     return !0;
   const { loops: n, matches: t } = Ct(e);
   for (const [i, r] of t)
-    if (r.some((l) => Math.abs(B6(n.get(i), l.targetIndex) - B6(n.get(l.reference), l.referenceIndex)) > 1e-6))
+    if (r.some((l) => Math.abs(I6(n.get(i), l.targetIndex) - I6(n.get(l.reference), l.referenceIndex)) > 1e-6))
       return !1;
   return !0;
 }
-function x3(e) {
+function b3(e) {
   if (!Number.isFinite(e))
     throw new Error(d("Expected a finite number"));
   if (e === 0)
     return "0";
   const n = e < 0 ? "-" : "", t = Math.abs(e), i = new DataView(new ArrayBuffer(8));
   i.setFloat64(0, t, !1);
-  const r = i.getUint32(0), l = i.getUint32(4), q = r >>> 20 & 2047, o = BigInt(r & 1048575) << 32n | BigInt(l);
-  let a = q ? o + (1n << 52n) : o, c = 1n;
+  const r = i.getUint32(0), l = i.getUint32(4), q = r >>> 20 & 2047, m = BigInt(r & 1048575) << 32n | BigInt(l);
+  let a = q ? m + (1n << 52n) : m, c = 1n;
   const s = q ? q - 1023 - 52 : -1074;
   s >= 0 ? a <<= BigInt(s) : c <<= BigInt(-s);
   let h = Math.floor(Math.log10(t));
-  const m = (B) => B >= 0 ? a - c * 10n ** BigInt(B) : a * 10n ** BigInt(-B) - c;
-  for (; m(h) < 0n; )
+  const u = (z) => z >= 0 ? a - c * 10n ** BigInt(z) : a * 10n ** BigInt(-z) - c;
+  for (; u(h) < 0n; )
     h--;
-  for (; m(h + 1) >= 0n; )
+  for (; u(h + 1) >= 0n; )
     h++;
-  const u = 5 - h, g = u >= 0 ? a * 10n ** BigInt(u) : a, v = u >= 0 ? c : c * 10n ** BigInt(-u);
+  const o = 5 - h, g = o >= 0 ? a * 10n ** BigInt(o) : a, v = o >= 0 ? c : c * 10n ** BigInt(-o);
   let y = g / v;
   g % v * 2n >= v && y++, y >= 1000000n && (y /= 10n, h++);
   const C = String(y).padStart(6, "0");
   if (h >= 6 || h < -5) {
-    const B = C.slice(1).replace(/0+$/, "");
-    return n + C[0] + (B ? "." + B : "") + "e" + (h >= 0 ? "+" : "") + h;
+    const z = C.slice(1).replace(/0+$/, "");
+    return n + C[0] + (z ? "." + z : "") + "e" + (h >= 0 ? "+" : "") + h;
   }
-  const P = h + 1, M = P <= 0 ? "0." + "0".repeat(-P) + C : C.slice(0, P) + (P < C.length ? "." + C.slice(P) : "");
+  const T = h + 1, M = T <= 0 ? "0." + "0".repeat(-T) + C : C.slice(0, T) + (T < C.length ? "." + C.slice(T) : "");
   return n + (M.includes(".") ? M.replace(/0+$/, "").replace(/\.$/, "") : M);
 }
-const r3 = {
+const l3 = {
   mm: { value: 1, length: 1, angle: 0 },
   cm: { value: 10, length: 1, angle: 0 },
   m: { value: 1e3, length: 1, angle: 0 },
   in: { value: 25.4, length: 1, angle: 0 },
   deg: { value: 1, length: 0, angle: 1 },
   rad: { value: 180 / Math.PI, length: 0, angle: 1 }
-}, Pt = (e) => e === "mm" ? [1, 0] : e === "deg" ? [0, 1] : [0, 0], l3 = (e) => !!e && typeof e == "object" && !Array.isArray(e), Tt = (e) => /^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(e) && !Object.hasOwn(r3, e) && !["constructor", "prototype", "__proto__"].includes(e);
-class $4 extends Error {
+}, Pt = (e) => e === "mm" ? [1, 0] : e === "deg" ? [0, 1] : [0, 0], q3 = (e) => !!e && typeof e == "object" && !Array.isArray(e), Tt = (e) => /^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(e) && !Object.hasOwn(l3, e) && !["constructor", "prototype", "__proto__"].includes(e);
+class H4 extends Error {
   constructor(t) {
     super(t);
     re(this, "code", "resource-limit");
     this.name = "ParameterResourceLimitError";
   }
 }
-function G2(e) {
-  throw new $4(d`Parameters: ${e}`);
+function H2(e) {
+  throw new H4(d`Parameters: ${e}`);
 }
 function C1(e) {
   throw new Error(d`Parameters: ${e}`);
 }
-function S2(e) {
+function M2(e) {
   return (!Number.isInteger(e.length) || !Number.isInteger(e.angle) || !Number.isFinite(e.value) || Math.abs(e.value) > 1e9 || Math.abs(e.length) > 8 || Math.abs(e.angle) > 8) && C1(d("result is outside the supported range")), e;
 }
-function r8(e, n) {
+function l8(e, n) {
   e.boolean && n !== "scalar" && C1(d("boolean cannot supply a dimensional value"));
   const [t, i] = Pt(n);
   return e.length === 0 && e.angle === 0 ? { ...e, length: t, angle: i } : ((e.length !== t || e.angle !== i) && C1(d`expression must produce ${n}`), e);
 }
-function I6(e, n) {
+function R6(e, n) {
   const i = ["isNumber", "isBoolean", "formatLengthSCAD", "formatLength", "sin", "cos", "tan", "asin", "acos", "atan", "sqrt", "abs", "floor", "ceil", "round", "exp", "ln", "log"].includes(e) ? 1 : ["atan2", "pow"].includes(e) ? 2 : e === "rangeCount" ? 3 : ["randomValue", "rangeAt"].includes(e) ? 4 : ["min", "max"].includes(e) ? -1 : 0;
   if (!i)
     return C1(d`unknown mathematical function “${e}”`);
@@ -8349,12 +8350,12 @@ function I6(e, n) {
     return { value: e === "isBoolean" ? n[0].boolean ? 1 : 0 : n[0].boolean ? 0 : 1, length: 0, angle: 0, boolean: !0 };
   if (e === "formatLength" || e === "formatLengthSCAD") {
     const s = n[0];
-    return { value: [...s.boolean ? String(s.value !== 0) : e === "formatLengthSCAD" ? x3(s.value) : String(s.value)].length, length: 0, angle: 0 };
+    return { value: [...s.boolean ? String(s.value !== 0) : e === "formatLengthSCAD" ? b3(s.value) : String(s.value)].length, length: 0, angle: 0 };
   }
   n.some((s) => s.boolean) && C1(d("function requires numeric arguments"));
-  const r = n[0], l = n[1], q = (s) => ((s.length || s.angle) && C1(d("function requires a dimensionless argument")), s.value), o = () => {
+  const r = n[0], l = n[1], q = (s) => ((s.length || s.angle) && C1(d("function requires a dimensionless argument")), s.value), m = () => {
     n.some((s) => s.length !== r.length || s.angle !== r.angle) && C1(d("function arguments must have matching units"));
-  }, a = (s, h = 0, m = 0) => S2({ value: s, length: h, angle: m });
+  }, a = (s, h = 0, u = 0) => M2({ value: s, length: h, angle: u });
   if (["sin", "cos", "tan"].includes(e)) {
     (r.length || r.angle !== 0 && r.angle !== 1) && C1(d("trigonometry requires degrees or a scalar angle"));
     const s = r.value * Math.PI / 180;
@@ -8365,26 +8366,26 @@ function I6(e, n) {
     return a((e === "asin" ? Math.asin(s) : e === "acos" ? Math.acos(s) : Math.atan(s)) * 180 / Math.PI);
   }
   if (e === "rangeCount") {
-    const [s, h, m] = n.map(q);
-    m || C1(d("Range step must be nonzero"));
-    const u = (h - s) / m;
-    return a(Math.max(0, Math.floor(u + 4 * Number.EPSILON * Math.max(1, Math.abs(u))) + 1));
+    const [s, h, u] = n.map(q);
+    u || C1(d("Range step must be nonzero"));
+    const o = (h - s) / u;
+    return a(Math.max(0, Math.floor(o + 4 * Number.EPSILON * Math.max(1, Math.abs(o))) + 1));
   }
   if (e === "rangeAt") {
-    const [s, h, m, u] = n.map(q), g = (h - s) / m, v = m === 0 ? 0 : Math.max(0, Math.floor(g + 4 * Number.EPSILON * Math.max(1, Math.abs(g))) + 1);
-    return (!Number.isInteger(u) || u < 0 || u >= v) && C1(d("List index is outside the available values")), a(s + m * u);
+    const [s, h, u, o] = n.map(q), g = (h - s) / u, v = u === 0 ? 0 : Math.max(0, Math.floor(g + 4 * Number.EPSILON * Math.max(1, Math.abs(g))) + 1);
+    return (!Number.isInteger(o) || o < 0 || o >= v) && C1(d("List index is outside the available values")), a(s + u * o);
   }
   if (e === "randomValue") {
     (r.length !== l.length || r.angle !== l.angle) && C1(d("function arguments must have matching units"));
     const s = q(n[2]), h = q(n[3]);
     (!Number.isInteger(h) || h < 0 || h > 1e6) && C1(d("List index is outside the available values"));
-    const m = new DataView(new ArrayBuffer(8));
-    m.setFloat64(0, s, !0);
-    let u = m.getUint32(0, !0) ^ m.getUint32(4, !0) ^ Math.imul(h + 1, 2654435761);
-    return u = Math.imul(u ^ u >>> 16, 569420461), u = Math.imul(u ^ u >>> 15, 1935289751), u ^= u >>> 15, a(Math.min(r.value, l.value) + (u >>> 0) / 4294967296 * Math.abs(r.value - l.value), r.length, r.angle);
+    const u = new DataView(new ArrayBuffer(8));
+    u.setFloat64(0, s, !0);
+    let o = u.getUint32(0, !0) ^ u.getUint32(4, !0) ^ Math.imul(h + 1, 2654435761);
+    return o = Math.imul(o ^ o >>> 16, 569420461), o = Math.imul(o ^ o >>> 15, 1935289751), o ^= o >>> 15, a(Math.min(r.value, l.value) + (o >>> 0) / 4294967296 * Math.abs(r.value - l.value), r.length, r.angle);
   }
   if (e === "atan2")
-    return o(), a(Math.atan2(r.value, l.value) * 180 / Math.PI);
+    return m(), a(Math.atan2(r.value, l.value) * 180 / Math.PI);
   if (e === "sqrt")
     return a(Math.sqrt(r.value), r.length / 2, r.angle / 2);
   if (e === "pow") {
@@ -8392,13 +8393,13 @@ function I6(e, n) {
     return a(Math.pow(r.value, s), r.length * s, r.angle * s);
   }
   if (e === "min" || e === "max")
-    return o(), a((e === "min" ? Math.min : Math.max)(...n.map((s) => s.value)), r.length, r.angle);
+    return m(), a((e === "min" ? Math.min : Math.max)(...n.map((s) => s.value)), r.length, r.angle);
   if (["abs", "floor", "ceil", "round"].includes(e))
     return a((e === "abs" ? Math.abs : e === "floor" ? Math.floor : e === "ceil" ? Math.ceil : (s) => Math.sign(s) * Math.floor(Math.abs(s) + 0.5))(r.value), r.length, r.angle);
   const c = q(r);
   return a(e === "exp" ? Math.exp(c) : e === "ln" ? Math.log(c) : Math.log10(c));
 }
-const w5 = /* @__PURE__ */ new Map();
+const k5 = /* @__PURE__ */ new Map();
 function Bt(e) {
   const n = [];
   let t = 0;
@@ -8408,218 +8409,218 @@ function Bt(e) {
       continue;
     }
     const h = /^"(?:\\.|[^"\\])*"|^(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|^[A-Za-z][A-Za-z0-9_]*|^(?:==|!=|<=|>=|&&|\|\|)|^[(),+*/%!?<>:-]/.exec(e.slice(t))?.[0];
-    h || C1(d`unsupported expression near “${e.slice(t, t + 12)}”`), n.push(h), t += h.length, n.length > 512 && G2(d("expression has too many tokens"));
+    h || C1(d`unsupported expression near “${e.slice(t, t + 12)}”`), n.push(h), t += h.length, n.length > 512 && H2(d("expression has too many tokens"));
   }
   let i = 0;
   const r = (h) => ({ value: h, length: 0, angle: 0 }), l = (h) => {
     n[i++] !== h && C1(d("expected a number, parameter or parenthesis"));
   };
   function q(h) {
-    h > 32 && G2(d("expression is too deeply nested"));
-    const m = n[i++];
-    if (m?.startsWith('"'))
+    h > 32 && H2(d("expression is too deeply nested"));
+    const u = n[i++];
+    if (u?.startsWith('"'))
       try {
-        return { kind: "text", value: JSON.parse(m) };
+        return { kind: "text", value: JSON.parse(u) };
       } catch {
         C1(d("Expected a text literal"));
       }
-    if (["+", "-", "!"].includes(m))
-      return { kind: "unary", op: m, value: q(h + 1) };
-    if (m === "(") {
-      const u = c(h + 1);
-      return n[i++] !== ")" && C1(d("missing closing parenthesis")), u;
+    if (["+", "-", "!"].includes(u))
+      return { kind: "unary", op: u, value: q(h + 1) };
+    if (u === "(") {
+      const o = c(h + 1);
+      return n[i++] !== ")" && C1(d("missing closing parenthesis")), o;
     }
-    if (m && /^(?:\d|\.)/.test(m)) {
-      let u = r(Number(m));
-      if (Object.hasOwn(r3, n[i])) {
-        const g = r3[n[i++]];
-        u = { ...g, value: u.value * g.value };
+    if (u && /^(?:\d|\.)/.test(u)) {
+      let o = r(Number(u));
+      if (Object.hasOwn(l3, n[i])) {
+        const g = l3[n[i++]];
+        o = { ...g, value: o.value * g.value };
       }
-      return { kind: "literal", value: S2(u) };
+      return { kind: "literal", value: M2(o) };
     }
-    if (m && /^[A-Za-z]/.test(m)) {
+    if (u && /^[A-Za-z]/.test(u)) {
       if (n[i] === "(") {
         i++;
-        const u = [];
+        const o = [];
         if (n[i] !== ")")
           do {
-            if (u.push(c(h + 1)), u.length > (m === "pick" ? 257 : ["formatSCAD", "formatText"].includes(m) ? 256 : 32) && G2(d("too many function arguments")), n[i] !== ",")
+            if (o.push(c(h + 1)), o.length > (u === "pick" ? 257 : ["formatSCAD", "formatText"].includes(u) ? 256 : 32) && H2(d("too many function arguments")), n[i] !== ",")
               break;
             i++;
           } while (!0);
-        return n[i++] !== ")" && C1(d("missing closing parenthesis")), { kind: "call", name: m, args: u };
+        return n[i++] !== ")" && C1(d("missing closing parenthesis")), { kind: "call", name: u, args: o };
       }
-      return Object.hasOwn(r3, m) && C1(d("put a number before a unit")), m === "true" || m === "false" ? { kind: "literal", value: { ...r(m === "true" ? 1 : 0), boolean: !0 } } : { kind: "name", name: m };
+      return Object.hasOwn(l3, u) && C1(d("put a number before a unit")), u === "true" || u === "false" ? { kind: "literal", value: { ...r(u === "true" ? 1 : 0), boolean: !0 } } : { kind: "name", name: u };
     }
     return C1(d("expected a number, parameter or parenthesis"));
   }
-  const o = [["||"], ["&&"], ["==", "!="], ["<", "<=", ">", ">="], ["+", "-"], ["*", "/", "%"]];
-  function a(h, m) {
-    if (h === o.length)
-      return q(m);
-    let u = a(h + 1, m);
-    for (; o[h].includes(n[i]); ) {
-      const g = n[i++], v = a(h + 1, m);
-      u = { kind: "binary", op: g, a: u, b: v };
+  const m = [["||"], ["&&"], ["==", "!="], ["<", "<=", ">", ">="], ["+", "-"], ["*", "/", "%"]];
+  function a(h, u) {
+    if (h === m.length)
+      return q(u);
+    let o = a(h + 1, u);
+    for (; m[h].includes(n[i]); ) {
+      const g = n[i++], v = a(h + 1, u);
+      o = { kind: "binary", op: g, a: o, b: v };
     }
-    return u;
+    return o;
   }
   function c(h) {
-    h > 32 && G2(d("expression is too deeply nested"));
-    const m = a(0, h);
+    h > 32 && H2(d("expression is too deeply nested"));
+    const u = a(0, h);
     if (n[i] !== "?")
-      return m;
+      return u;
     i++;
-    const u = c(h + 1);
-    return l(":"), { kind: "conditional", test: m, yes: u, no: c(h + 1) };
+    const o = c(h + 1);
+    return l(":"), { kind: "conditional", test: u, yes: o, no: c(h + 1) };
   }
   const s = c(0);
   return i !== n.length && C1(d`unexpected token “${n[i]}”`), s;
 }
-function E2(e, n, t = {}) {
-  (typeof e != "string" || !e.trim()) && C1(d("expression must contain 1–1024 characters")), e.length > 1024 && G2(d("expression must contain 1–1024 characters"));
-  let i = w5.get(e);
-  if (i || (i = Bt(e), w5.size >= 256 && w5.delete(w5.keys().next().value), w5.set(e, i)), t.references) {
-    const u = [{ node: i, bound: /* @__PURE__ */ new Set() }];
-    for (; u.length; ) {
-      const { node: g, bound: v } = u.pop();
+function z2(e, n, t = {}) {
+  (typeof e != "string" || !e.trim()) && C1(d("expression must contain 1–1024 characters")), e.length > 1024 && H2(d("expression must contain 1–1024 characters"));
+  let i = k5.get(e);
+  if (i || (i = Bt(e), k5.size >= 256 && k5.delete(k5.keys().next().value), k5.set(e, i)), t.references) {
+    const o = [{ node: i, bound: /* @__PURE__ */ new Set() }];
+    for (; o.length; ) {
+      const { node: g, bound: v } = o.pop();
       if (g.kind === "name")
         v.has(g.name) || t.references.add(g.name);
       else if (g.kind === "unary")
-        u.push({ node: g.value, bound: v });
+        o.push({ node: g.value, bound: v });
       else if (g.kind === "binary")
-        u.push({ node: g.a, bound: v }, { node: g.b, bound: v });
+        o.push({ node: g.a, bound: v }, { node: g.b, bound: v });
       else if (g.kind === "conditional")
-        u.push({ node: g.test, bound: v }, { node: g.yes, bound: v }, { node: g.no, bound: v });
+        o.push({ node: g.test, bound: v }, { node: g.yes, bound: v }, { node: g.no, bound: v });
       else if (g.kind === "call")
         if (["sumRange", "filterAt", "minRange", "maxRange"].includes(g.name) && g.args[0]?.kind === "name") {
           const y = /* @__PURE__ */ new Set([...v, g.args[0].name]);
-          g.args.slice(1).forEach((b, C) => u.push({ node: b, bound: (g.name === "minRange" || g.name === "maxRange" ? C >= 3 : C === 3) ? y : v }));
+          g.args.slice(1).forEach((x, C) => o.push({ node: x, bound: (g.name === "minRange" || g.name === "maxRange" ? C >= 3 : C === 3) ? y : v }));
         } else
-          g.args.forEach((y) => u.push({ node: y, bound: v }));
+          g.args.forEach((y) => o.push({ node: y, bound: v }));
     }
   }
-  const r = (u) => ({ value: u, length: 0, angle: 0 }), l = (u) => ((u.length || u.angle) && C1(d("condition requires a dimensionless value")), u.value !== 0), q = (u) => ({ ...r(u ? 1 : 0), boolean: !0 }), o = (u) => {
-    u.boolean && C1(d("arithmetic requires numeric values"));
-  }, a = (u, g) => {
-    (u.length !== g.length || u.angle !== g.angle) && C1(d("comparison requires matching units"));
+  const r = (o) => ({ value: o, length: 0, angle: 0 }), l = (o) => ((o.length || o.angle) && C1(d("condition requires a dimensionless value")), o.value !== 0), q = (o) => ({ ...r(o ? 1 : 0), boolean: !0 }), m = (o) => {
+    o.boolean && C1(d("arithmetic requires numeric values"));
+  }, a = (o, g) => {
+    (o.length !== g.length || o.angle !== g.angle) && C1(d("comparison requires matching units"));
   }, c = new Map(t.bindings);
   let s = 0;
-  function h(u) {
-    if (u.kind === "text")
-      return u.value;
-    if (u.kind === "conditional")
-      return h(l(m(u.test)) ? u.yes : u.no);
-    if (u.kind === "call" && ["formatSCAD", "formatText"].includes(u.name))
-      return u.args.map((g) => {
+  function h(o) {
+    if (o.kind === "text")
+      return o.value;
+    if (o.kind === "conditional")
+      return h(l(u(o.test)) ? o.yes : o.no);
+    if (o.kind === "call" && ["formatSCAD", "formatText"].includes(o.name))
+      return o.args.map((g) => {
         if (g.kind === "text")
           return g.value;
-        const v = m(g);
-        return v.boolean ? String(v.value !== 0) : u.name === "formatSCAD" ? x3(v.value) : String(v.value);
+        const v = u(g);
+        return v.boolean ? String(v.value !== 0) : o.name === "formatSCAD" ? b3(v.value) : String(v.value);
       }).join("");
     C1(d("Expected a text literal"));
   }
-  function m(u) {
-    if (u.kind === "text" && C1(d("Expected a numeric modeling argument")), ++s > 65536 && G2(d("expression evaluation budget exceeded")), u.kind === "literal")
-      return u.value;
-    if (u.kind === "name")
-      return S2(c.get(u.name) ?? n(u.name, c));
-    if (u.kind === "call") {
-      if (u.name === "assertValue") {
-        if ((u.args.length < 2 || u.args.length > 3) && C1(d("Assertion requires condition and value")), !l(m(u.args[0]))) {
-          const b = u.args[2] ? h(u.args[2]) : "";
-          C1(b ? d`Source assertion failed: ${b}` : d("Assertion failed"));
+  function u(o) {
+    if (o.kind === "text" && C1(d("Expected a numeric modeling argument")), ++s > 65536 && H2(d("expression evaluation budget exceeded")), o.kind === "literal")
+      return o.value;
+    if (o.kind === "name")
+      return M2(c.get(o.name) ?? n(o.name, c));
+    if (o.kind === "call") {
+      if (o.name === "assertValue") {
+        if ((o.args.length < 2 || o.args.length > 3) && C1(d("Assertion requires condition and value")), !l(u(o.args[0]))) {
+          const x = o.args[2] ? h(o.args[2]) : "";
+          C1(x ? d`Source assertion failed: ${x}` : d("Assertion failed"));
         }
-        return m(u.args[1]);
+        return u(o.args[1]);
       }
-      if (u.name === "minRange" || u.name === "maxRange") {
-        (![5, 6].includes(u.args.length) || u.args[0].kind !== "name") && C1(d("Invalid range reduction"));
-        const b = u.args[0].name, [C, P, M] = u.args.slice(1, 4).map((A) => {
-          const N = m(A);
-          return (N.boolean || N.length || N.angle) && C1(d("function requires a dimensionless argument")), N.value;
-        }), B = (P - C) / M, x = M === 0 ? 0 : Math.max(0, Math.floor(B + 4 * Number.EPSILON * Math.max(1, Math.abs(B))) + 1);
-        (!M || !Number.isSafeInteger(x)) && C1(d("Invalid range reduction")), x > 256 && G2(d("Range reduction exceeds 256 values"));
-        const I = c.get(b);
-        let T;
+      if (o.name === "minRange" || o.name === "maxRange") {
+        (![5, 6].includes(o.args.length) || o.args[0].kind !== "name") && C1(d("Invalid range reduction"));
+        const x = o.args[0].name, [C, T, M] = o.args.slice(1, 4).map((A) => {
+          const K = u(A);
+          return (K.boolean || K.length || K.angle) && C1(d("function requires a dimensionless argument")), K.value;
+        }), z = (T - C) / M, b = M === 0 ? 0 : Math.max(0, Math.floor(z + 4 * Number.EPSILON * Math.max(1, Math.abs(z))) + 1);
+        (!M || !Number.isSafeInteger(b)) && C1(d("Invalid range reduction")), b > 256 && H2(d("Range reduction exceeds 256 values"));
+        const I = c.get(x);
+        let B;
         try {
-          for (let A = 0; A < x; A++) {
-            if (c.set(b, r(C + A * M)), u.args.length === 6 && !l(m(u.args[4])))
+          for (let A = 0; A < b; A++) {
+            if (c.set(x, r(C + A * M)), o.args.length === 6 && !l(u(o.args[4])))
               continue;
-            const N = m(u.args.at(-1));
-            T = I6(u.name === "minRange" ? "min" : "max", T ? [T, N] : [N]);
+            const K = u(o.args.at(-1));
+            B = R6(o.name === "minRange" ? "min" : "max", B ? [B, K] : [K]);
           }
-          return T || C1(d("Range reduction contains no values")), T;
+          return B || C1(d("Range reduction contains no values")), B;
         } finally {
-          I ? c.set(b, I) : c.delete(b);
+          I ? c.set(x, I) : c.delete(x);
         }
       }
-      if (u.name === "sumRange" || u.name === "filterAt") {
-        const b = u.name === "sumRange" ? 5 : 6;
-        (u.args.length !== b || u.args[0].kind !== "name") && C1(d("Invalid range reduction"));
-        const C = u.args[0].name, [P, M, B] = u.args.slice(1, 4).map((J) => {
-          const L = m(J);
-          return (L.boolean || L.length || L.angle) && C1(d("function requires a dimensionless argument")), L.value;
-        }), x = (M - P) / B, I = B === 0 ? 0 : Math.max(0, Math.floor(x + 4 * Number.EPSILON * Math.max(1, Math.abs(x))) + 1);
-        (!B || !Number.isSafeInteger(I) || I > 256) && C1(d("Range reduction exceeds 256 values"));
-        const T = u.name === "filterAt" ? m(u.args[5]) : void 0;
-        T && (T.boolean || T.length || T.angle || !Number.isInteger(T.value) || T.value < 0) && C1(d("List index is outside the available values"));
+      if (o.name === "sumRange" || o.name === "filterAt") {
+        const x = o.name === "sumRange" ? 5 : 6;
+        (o.args.length !== x || o.args[0].kind !== "name") && C1(d("Invalid range reduction"));
+        const C = o.args[0].name, [T, M, z] = o.args.slice(1, 4).map((Z) => {
+          const $ = u(Z);
+          return ($.boolean || $.length || $.angle) && C1(d("function requires a dimensionless argument")), $.value;
+        }), b = (M - T) / z, I = z === 0 ? 0 : Math.max(0, Math.floor(b + 4 * Number.EPSILON * Math.max(1, Math.abs(b))) + 1);
+        (!z || !Number.isSafeInteger(I) || I > 256) && C1(d("Range reduction exceeds 256 values"));
+        const B = o.name === "filterAt" ? u(o.args[5]) : void 0;
+        B && (B.boolean || B.length || B.angle || !Number.isInteger(B.value) || B.value < 0) && C1(d("List index is outside the available values"));
         const A = c.get(C);
-        let N = 0, O = 0;
+        let K = 0, H = 0;
         try {
-          for (let J = 0; J < I; J++) {
-            const L = P + J * B;
-            c.set(C, r(L));
-            const t1 = m(u.args[4]);
-            if (u.name === "sumRange")
-              (t1.boolean || t1.length || t1.angle) && C1(d("function requires a dimensionless argument")), N += t1.value;
-            else if (l(t1) && O++ === T.value)
-              return r(L);
+          for (let Z = 0; Z < I; Z++) {
+            const $ = T + Z * z;
+            c.set(C, r($));
+            const Y = u(o.args[4]);
+            if (o.name === "sumRange")
+              (Y.boolean || Y.length || Y.angle) && C1(d("function requires a dimensionless argument")), K += Y.value;
+            else if (l(Y) && H++ === B.value)
+              return r($);
           }
-          return T && C1(d("List index is outside the available values")), S2(r(N));
+          return B && C1(d("List index is outside the available values")), M2(r(K));
         } finally {
           A ? c.set(C, A) : c.delete(C);
         }
       }
-      if (u.name === "pick") {
-        u.args.length < 2 && C1(d("pick requires an index and values"));
-        const b = m(u.args[0]);
-        return (b.boolean || b.length || b.angle || !Number.isInteger(b.value) || b.value < 0 || b.value >= u.args.length - 1) && C1(d("List index is outside the available values")), m(u.args[b.value + 1]);
+      if (o.name === "pick") {
+        o.args.length < 2 && C1(d("pick requires an index and values"));
+        const x = u(o.args[0]);
+        return (x.boolean || x.length || x.angle || !Number.isInteger(x.value) || x.value < 0 || x.value >= o.args.length - 1) && C1(d("List index is outside the available values")), u(o.args[x.value + 1]);
       }
-      return I6(u.name, u.args.map(m));
+      return R6(o.name, o.args.map(u));
     }
-    if (u.kind === "conditional")
-      return m(l(m(u.test)) ? u.yes : u.no);
-    if (u.kind === "unary") {
-      const b = m(u.value);
-      return u.op === "!" ? q(!l(b)) : (o(b), S2({ ...b, value: u.op === "-" ? -b.value : b.value }));
+    if (o.kind === "conditional")
+      return u(l(u(o.test)) ? o.yes : o.no);
+    if (o.kind === "unary") {
+      const x = u(o.value);
+      return o.op === "!" ? q(!l(x)) : (m(x), M2({ ...x, value: o.op === "-" ? -x.value : x.value }));
     }
-    const g = m(u.a), v = u.op;
+    const g = u(o.a), v = o.op;
     if (v === "&&")
-      return q(l(g) && l(m(u.b)));
+      return q(l(g) && l(u(o.b)));
     if (v === "||")
-      return q(l(g) || l(m(u.b)));
-    const y = m(u.b);
-    return ["==", "!=", "<", "<=", ">", ">="].includes(v) ? (a(g, y), (v === "==" || v === "!=") && !!g.boolean != !!y.boolean ? q(v === "!=") : q(v === "==" ? g.value === y.value : v === "!=" ? g.value !== y.value : v === "<" ? g.value < y.value : v === "<=" ? g.value <= y.value : v === ">" ? g.value > y.value : g.value >= y.value)) : (o(g), o(y), v === "+" || v === "-" ? ((g.length !== y.length || g.angle !== y.angle) && C1(d("addition/subtraction requires matching units (for example width + 5 mm)")), S2({ ...g, value: g.value + (v === "+" ? y.value : -y.value) })) : ((v === "/" || v === "%") && y.value === 0 && C1(d("division by zero")), v === "%" ? (a(g, y), S2({ ...g, value: g.value % y.value })) : S2({ value: v === "*" ? g.value * y.value : g.value / y.value, length: g.length + (v === "*" ? y.length : -y.length), angle: g.angle + (v === "*" ? y.angle : -y.angle) })));
+      return q(l(g) || l(u(o.b)));
+    const y = u(o.b);
+    return ["==", "!=", "<", "<=", ">", ">="].includes(v) ? (a(g, y), (v === "==" || v === "!=") && !!g.boolean != !!y.boolean ? q(v === "!=") : q(v === "==" ? g.value === y.value : v === "!=" ? g.value !== y.value : v === "<" ? g.value < y.value : v === "<=" ? g.value <= y.value : v === ">" ? g.value > y.value : g.value >= y.value)) : (m(g), m(y), v === "+" || v === "-" ? ((g.length !== y.length || g.angle !== y.angle) && C1(d("addition/subtraction requires matching units (for example width + 5 mm)")), M2({ ...g, value: g.value + (v === "+" ? y.value : -y.value) })) : ((v === "/" || v === "%") && y.value === 0 && C1(d("division by zero")), v === "%" ? (a(g, y), M2({ ...g, value: g.value % y.value })) : M2({ value: v === "*" ? g.value * y.value : g.value / y.value, length: g.length + (v === "*" ? y.length : -y.length), angle: g.angle + (v === "*" ? y.angle : -y.angle) })));
   }
-  return m(i);
+  return u(i);
 }
-function T3(e, n = {}) {
-  (!l3(e) || e.version !== 1 || !l3(e.parameters) || !Array.isArray(e.bindings) || e.bindings.length > 256) && C1(d("invalid design schema"));
+function B3(e, n = {}) {
+  (!q3(e) || e.version !== 1 || !q3(e.parameters) || !Array.isArray(e.bindings) || e.bindings.length > 256) && C1(d("invalid design schema"));
   const t = Object.entries(e.parameters), i = n.declarationLimit === 256 ? 256 : 64;
   t.length > i && C1(d(i === 64 ? "at most 64 named parameters are supported" : "at most 256 code values are supported"));
-  for (const [o, a] of t)
-    (!Tt(o) || !l3(a) || !["mm", "deg", "scalar"].includes(String(a.unit)) || typeof a.expression != "string") && C1(d`invalid parameter “${o}”`);
+  for (const [m, a] of t)
+    (!Tt(m) || !q3(a) || !["mm", "deg", "scalar"].includes(String(a.unit)) || typeof a.expression != "string") && C1(d`invalid parameter “${m}”`);
   const r = /* @__PURE__ */ Object.create(null), l = /* @__PURE__ */ new Set();
-  function q(o) {
-    if (Object.hasOwn(r, o))
-      return r[o];
-    Object.hasOwn(e.parameters, o) || C1(d`unknown parameter “${o}”`), l.has(o) && C1(d`dependency cycle at “${o}”`), l.add(o);
-    const a = e.parameters[o];
-    return r[o] = r8(E2(a.expression, q), a.unit), l.delete(o), r[o];
+  function q(m) {
+    if (Object.hasOwn(r, m))
+      return r[m];
+    Object.hasOwn(e.parameters, m) || C1(d`unknown parameter “${m}”`), l.has(m) && C1(d`dependency cycle at “${m}”`), l.add(m);
+    const a = e.parameters[m];
+    return r[m] = l8(z2(a.expression, q), a.unit), l.delete(m), r[m];
   }
-  return t.forEach(([o]) => q(o)), r;
+  return t.forEach(([m]) => q(m)), r;
 }
-const z5 = {
+const P5 = {
   positionX: ["position", 0],
   positionY: ["position", 1],
   positionZ: ["position", 2],
@@ -8631,106 +8632,106 @@ const z5 = {
   scaleZ: ["scale", 2]
 };
 function It(e) {
-  return [...e.kind === "box" ? v3(e) ? ["width"] : ["width", "depth", "height"] : e.kind === "cylinder" ? ["radius", "height"] : e.kind === "sphere" ? ["radius"] : [], ...Object.keys(z5).filter((t) => !v3(e) || !["scaleY", "scaleZ"].includes(t))];
+  return [...e.kind === "box" ? y3(e) ? ["width"] : ["width", "depth", "height"] : e.kind === "cylinder" ? ["radius", "height"] : e.kind === "sphere" ? ["radius"] : [], ...Object.keys(P5).filter((t) => !y3(e) || !["scaleY", "scaleZ"].includes(t))];
 }
 const Rt = (e) => e.startsWith("rotation") ? "deg" : e.startsWith("scale") ? "scalar" : "mm";
-function l8(e, n) {
-  if (It(e).includes(n) || C1(d`“${n}” is not available on ${e.name}`), Object.hasOwn(z5, n)) {
-    const [t, i] = z5[n];
+function q8(e, n) {
+  if (It(e).includes(n) || C1(d`“${n}” is not available on ${e.name}`), Object.hasOwn(P5, n)) {
+    const [t, i] = P5[n];
     return e.transform[t][i];
   }
   return e.kind === "box" ? e.size[["width", "depth", "height"].indexOf(n)] : e.kind === "cylinder" ? n === "radius" ? e.radius : e.height : e.kind === "sphere" ? e.radius : C1(d("unsupported driven property"));
 }
 function Ft(e, n, t) {
-  if (Object.hasOwn(z5, n)) {
-    const [i, r] = z5[n];
-    v3(e) && i === "scale" ? e.transform.scale = [t, t, t] : e.transform[i][r] = t;
-  } else e.kind === "box" ? v3(e) ? (e.size = [t, t, t], e.generator = { ...e.generator, values: { edge: t } }) : e.size[["width", "depth", "height"].indexOf(n)] = t : e.kind === "cylinder" && n === "height" ? e.height = t : (e.kind === "cylinder" || e.kind === "sphere") && (e.radius = t);
+  if (Object.hasOwn(P5, n)) {
+    const [i, r] = P5[n];
+    y3(e) && i === "scale" ? e.transform.scale = [t, t, t] : e.transform[i][r] = t;
+  } else e.kind === "box" ? y3(e) ? (e.size = [t, t, t], e.generator = { ...e.generator, values: { edge: t } }) : e.size[["width", "depth", "height"].indexOf(n)] = t : e.kind === "cylinder" && n === "height" ? e.height = t : (e.kind === "cylinder" || e.kind === "sphere") && (e.radius = t);
 }
-function q8(e) {
+function a8(e) {
   const n = e.parametric;
   if (n === void 0)
     return [];
   e.version === 1 && C1(d("parametric designs require document version 2"));
-  const t = T3(n), i = /* @__PURE__ */ new Set(), r = /* @__PURE__ */ new Set();
+  const t = B3(n), i = /* @__PURE__ */ new Set(), r = /* @__PURE__ */ new Set();
   function l(q) {
     if (r.has(q))
       return;
     r.add(q);
-    const o = e.nodes[q];
-    $2(o).forEach(l);
+    const m = e.nodes[q];
+    Q2(m).forEach(l);
   }
   return e.joints?.forEach((q) => {
     l(q.bodyA), l(q.bodyB);
   }), n.bindings.map((q) => {
-    (!l3(q) || typeof q.nodeId != "string" || !Object.hasOwn(e.nodes, q.nodeId) || typeof q.property != "string" || typeof q.expression != "string") && C1(d("invalid binding"));
-    const o = e.nodes[q.nodeId];
-    l8(o, q.property), r.has(o.id) && C1(d("detach joints before driving this body or its operands"));
-    const a = o.id + ":" + q.property;
+    (!q3(q) || typeof q.nodeId != "string" || !Object.hasOwn(e.nodes, q.nodeId) || typeof q.property != "string" || typeof q.expression != "string") && C1(d("invalid binding"));
+    const m = e.nodes[q.nodeId];
+    q8(m, q.property), r.has(m.id) && C1(d("detach joints before driving this body or its operands"));
+    const a = m.id + ":" + q.property;
     i.has(a) && C1(d("a property may have only one driving expression")), i.add(a);
-    const c = r8(E2(q.expression, (s) => (Object.hasOwn(t, s) || C1(d`unknown parameter “${s}”`), t[s])), Rt(q.property));
+    const c = l8(z2(q.expression, (s) => (Object.hasOwn(t, s) || C1(d`unknown parameter “${s}”`), t[s])), Rt(q.property));
     return { binding: q, value: c.value };
   });
 }
 function Vt(e) {
-  for (const { binding: n, value: t } of q8(e))
+  for (const { binding: n, value: t } of a8(e))
     Ft(e.nodes[n.nodeId], n.property, t);
 }
 function Kt(e) {
-  for (const { binding: n, value: t } of q8(e)) {
-    const i = l8(e.nodes[n.nodeId], n.property);
+  for (const { binding: n, value: t } of a8(e)) {
+    const i = q8(e.nodes[n.nodeId], n.property);
     Math.abs(i - t) > 1e-9 * Math.max(1, Math.abs(t)) && C1(d("stored geometry is stale relative to its driving expressions"));
   }
 }
-const Nt = 45, Ot = 8 * 1024 * 1024, H5 = (e) => !!e && typeof e == "object" && !Array.isArray(e), q3 = (e, n = 1e9) => typeof e == "number" && Number.isFinite(e) && Math.abs(e) <= n, R6 = (e) => Array.isArray(e) && e.length === 3 && e.every((n) => q3(n, 1e7)), X5 = (e, n) => Object.keys(e).every((t) => n.includes(t)), jt = "ISO-10303-21;";
+const Nt = 45, Ot = 8 * 1024 * 1024, X5 = (e) => !!e && typeof e == "object" && !Array.isArray(e), a3 = (e, n = 1e9) => typeof e == "number" && Number.isFinite(e) && Math.abs(e) <= n, F6 = (e) => Array.isArray(e) && e.length === 3 && e.every((n) => a3(n, 1e7)), Y5 = (e, n) => Object.keys(e).every((t) => n.includes(t)), jt = "ISO-10303-21;";
 function Lt(e, n) {
   if (n < Nt || e.bodyVersion !== 1)
     return !1;
   const { brep: t, measures: i, display: r, origin: l } = e;
-  if (!H5(t) || !X5(t, ["format", "text"]) || t.format !== "step" || typeof t.text != "string" || t.text.length > Ot || !t.text.startsWith(jt) || !H5(i) || !X5(i, ["volume", "area", "min", "max"]) || !q3(i.volume) || !(i.volume > 0) || !q3(i.area, 1e12) || !(i.area > 0) || !R6(i.min) || !R6(i.max) || i.min.some((c, s) => c > i.max[s]) || !H5(r) || !X5(r, ["positions", "indices"]))
+  if (!X5(t) || !Y5(t, ["format", "text"]) || t.format !== "step" || typeof t.text != "string" || t.text.length > Ot || !t.text.startsWith(jt) || !X5(i) || !Y5(i, ["volume", "area", "min", "max"]) || !a3(i.volume) || !(i.volume > 0) || !a3(i.area, 1e12) || !(i.area > 0) || !F6(i.min) || !F6(i.max) || i.min.some((c, s) => c > i.max[s]) || !X5(r) || !Y5(r, ["positions", "indices"]))
     return !1;
-  const { positions: q, indices: o } = r;
-  if (!Array.isArray(q) || q.length < 9 || q.length > a8 || q.length % 3 || !q.every((c) => q3(c, 1e6)))
+  const { positions: q, indices: m } = r;
+  if (!Array.isArray(q) || q.length < 9 || q.length > s8 || q.length % 3 || !q.every((c) => a3(c, 1e6)))
     return !1;
   const a = q.length / 3;
-  return !(!Array.isArray(o) || o.length < 12 || o.length > s8 || o.length % 3 || !o.every((c) => Number.isInteger(c) && c >= 0 && c < a) || l !== void 0 && (!H5(l) || !X5(l, ["file", "sha256", "bytes", "body", "bodies"]) || typeof l.file != "string" || !l.file.length || l.file.length > 255 || /[\\/\u0000-\u001f]/.test(l.file) || typeof l.sha256 != "string" || !/^[0-9a-f]{64}$/.test(l.sha256) || !Number.isSafeInteger(l.bytes) || l.bytes < 1 || !Number.isInteger(l.bodies) || l.bodies < 1 || !Number.isInteger(l.body) || l.body < 1 || l.body > l.bodies));
+  return !(!Array.isArray(m) || m.length < 12 || m.length > o8 || m.length % 3 || !m.every((c) => Number.isInteger(c) && c >= 0 && c < a) || l !== void 0 && (!X5(l) || !Y5(l, ["file", "sha256", "bytes", "body", "bodies"]) || typeof l.file != "string" || !l.file.length || l.file.length > 255 || /[\\/\u0000-\u001f]/.test(l.file) || typeof l.sha256 != "string" || !/^[0-9a-f]{64}$/.test(l.sha256) || !Number.isSafeInteger(l.bytes) || l.bytes < 1 || !Number.isInteger(l.bodies) || l.bodies < 1 || !Number.isInteger(l.body) || l.body < 1 || l.body > l.bodies));
 }
-const Gt = (e) => `step:${B4(e.brep.text)}`, Ut = 41, Wt = ["fillet", "chamfer", "shell"], a8 = 75e4, s8 = 15e5, F6 = 6, Zt = "stale-exact", B3 = (e) => !!e && typeof e == "object" && !Array.isArray(e), o8 = (e, n = 1e6) => typeof e == "number" && Number.isFinite(e) && Math.abs(e) <= n, $t = /^\d{1,8}:\d{1,10}:\d{1,10}$/;
-function V6(e) {
-  if (!B3(e) || Object.keys(e).some((i) => i !== "faceNormal" && i !== "outermost") || !Array.isArray(e.faceNormal) || e.faceNormal.length !== 3 || !e.faceNormal.every((i) => o8(i)) || Math.hypot(...e.faceNormal) < 1e-9 || e.outermost !== void 0 && e.outermost !== !0)
+const Gt = (e) => `step:${I4(e.brep.text)}`, Ut = 41, Wt = ["fillet", "chamfer", "shell"], s8 = 75e4, o8 = 15e5, V6 = 6, Zt = "stale-exact", I3 = (e) => !!e && typeof e == "object" && !Array.isArray(e), m8 = (e, n = 1e6) => typeof e == "number" && Number.isFinite(e) && Math.abs(e) <= n, $t = /^\d{1,8}:\d{1,10}:\d{1,10}$/;
+function K6(e) {
+  if (!I3(e) || Object.keys(e).some((i) => i !== "faceNormal" && i !== "outermost") || !Array.isArray(e.faceNormal) || e.faceNormal.length !== 3 || !e.faceNormal.every((i) => m8(i)) || Math.hypot(...e.faceNormal) < 1e-9 || e.outermost !== void 0 && e.outermost !== !0)
     throw new Error(d("Choose a face by a non-zero outward normal X,Y,Z."));
   const n = e.faceNormal, t = Math.hypot(...n);
   return { faceNormal: n.map((i) => i / t), ...e.outermost ? { outermost: !0 } : {} };
 }
 function Ht(e, n, t) {
-  if (n < Ut || e.featureVersion !== 1 || !t(e.source) || e.source === e.id || I4(e.edges) && n < U9)
+  if (n < Ut || e.featureVersion !== 1 || !t(e.source) || e.source === e.id || R4(e.edges) && n < U9)
     return !1;
   if (e.display === void 0)
     return !0;
   const i = e.display;
-  if (!B3(i) || Object.keys(i).some((o) => !["sourceKey", "positions", "indices"].includes(o)) || typeof i.sourceKey != "string" || !$t.test(i.sourceKey))
+  if (!I3(i) || Object.keys(i).some((m) => !["sourceKey", "positions", "indices"].includes(m)) || typeof i.sourceKey != "string" || !$t.test(i.sourceKey))
     return !1;
   const { positions: r, indices: l } = i;
-  if (!Array.isArray(r) || r.length < 9 || r.length > a8 || r.length % 3 || !r.every((o) => o8(o)))
+  if (!Array.isArray(r) || r.length < 9 || r.length > s8 || r.length % 3 || !r.every((m) => m8(m)))
     return !1;
   const q = r.length / 3;
-  return Array.isArray(l) && l.length >= 12 && l.length <= s8 && !(l.length % 3) && l.every((o) => Number.isInteger(o) && o >= 0 && o < q);
+  return Array.isArray(l) && l.length >= 12 && l.length <= o8 && !(l.length % 3) && l.every((m) => Number.isInteger(m) && m >= 0 && m < q);
 }
-function m8(e, n) {
+function c8(e, n) {
   try {
     if (e.featureVersion !== 1)
       throw new Error(d("Unsupported exact feature definition version"));
     if (!Wt.includes(e.operation))
       throw new Error(d("Choose fillet, chamfer or shell"));
-    const t = Me(e.size, n);
+    const t = ze(e.size, n);
     if (t < 0.01 || t > 1e4)
       throw new Error(e.operation === "shell" ? d("Wall thickness must be between 0.01 and 10000 mm") : d("Fillet and chamfer sizes must be between 0.01 and 10000 mm"));
     if (e.operation === "shell") {
       if (e.edges !== void 0)
         throw new Error(d("A shell removes faces; it has no edge selection"));
-      if (!Array.isArray(e.openFaces) || !e.openFaces.length || e.openFaces.length > F6)
-        throw new Error(d`Open between 1 and ${F6} faces of the shell, each by its outward normal`);
-      const i = e.openFaces.map(V6), r = i.map((l) => l.faceNormal.map((q) => q.toFixed(9)).join(","));
+      if (!Array.isArray(e.openFaces) || !e.openFaces.length || e.openFaces.length > V6)
+        throw new Error(d`Open between 1 and ${V6} faces of the shell, each by its outward normal`);
+      const i = e.openFaces.map(K6), r = i.map((l) => l.faceNormal.map((q) => q.toFixed(9)).join(","));
       if (new Set(r).size !== r.length)
         throw new Error(d("Each open shell face needs a different normal"));
       return { operation: e.operation, size: t, openFaces: i };
@@ -8739,53 +8740,53 @@ function m8(e, n) {
       throw new Error(d("Only a shell has open faces"));
     if (e.edges === void 0)
       throw new Error(d("Choose all edges or the edges of one face"));
-    return { operation: e.operation, size: t, edges: e.edges === "all" ? "all" : I4(e.edges) ? R4(e.edges) : V6(e.edges) };
+    return { operation: e.operation, size: t, edges: e.edges === "all" ? "all" : R4(e.edges) ? F4(e.edges) : K6(e.edges) };
   } catch (t) {
     throw new Ze({ source: "feature", id: e.id, message: t instanceof Error ? t.message : String(t) });
   }
 }
-function b3(e) {
-  return Array.isArray(e) ? "[" + e.map(b3).join(",") + "]" : B3(e) ? "{" + Object.keys(e).filter((n) => e[n] !== void 0).sort().map((n) => JSON.stringify(n) + ":" + b3(e[n])).join(",") + "}" : JSON.stringify(e) ?? "null";
+function w3(e) {
+  return Array.isArray(e) ? "[" + e.map(w3).join(",") + "]" : I3(e) ? "{" + Object.keys(e).filter((n) => e[n] !== void 0).sort().map((n) => JSON.stringify(n) + ":" + w3(e[n])).join(",") + "}" : JSON.stringify(e) ?? "null";
 }
 const Xt = /[A-Za-z_][A-Za-z0-9_]*/g;
 function Yt(e, n) {
   const t = e.nodes[n];
   if (t?.kind !== "exact-feature")
     throw new Error(d`${n} is not an exact feature`);
-  const i = m8(t, e), r = /* @__PURE__ */ new Map(), l = [], q = /* @__PURE__ */ new Map(), o = [], a = (h) => {
-    typeof h == "string" ? o.push(h) : Array.isArray(h) ? h.forEach(a) : B3(h) && Object.values(h).forEach(a);
+  const i = c8(t, e), r = /* @__PURE__ */ new Map(), l = [], q = /* @__PURE__ */ new Map(), m = [], a = (h) => {
+    typeof h == "string" ? m.push(h) : Array.isArray(h) ? h.forEach(a) : I3(h) && Object.values(h).forEach(a);
   }, c = (h) => {
-    const m = r.get(h);
-    if (m !== void 0)
-      return m;
-    const u = e.nodes[h], { id: g, name: v, color: y, physics: b, provenance: C, generator: P, ...M } = u, B = l.length;
-    r.set(h, B), l.push(null);
-    const x = { ...M };
-    if (u.kind === "exact-feature" && delete x.display, u.kind === "exact-body" && (delete x.display, delete x.measures, delete x.origin, x.brep = Gt(u)), u.kind === "boolean" && (x.inputs = u.inputs.map(c)), (u.kind === "mirror" || u.kind === "split" || u.kind === "pattern" || u.kind === "exact-feature") && (x.source = c(u.source)), u.kind === "extrusion" || u.kind === "revolution") {
-      const I = e.sketches?.[u.sketchId];
-      if (I && !q.has(u.sketchId)) {
-        const { id: T, ...A } = I.profile;
-        q.set(u.sketchId, { plane: I.plane, profile: A }), a(A);
+    const u = r.get(h);
+    if (u !== void 0)
+      return u;
+    const o = e.nodes[h], { id: g, name: v, color: y, physics: x, provenance: C, generator: T, ...M } = o, z = l.length;
+    r.set(h, z), l.push(null);
+    const b = { ...M };
+    if (o.kind === "exact-feature" && delete b.display, o.kind === "exact-body" && (delete b.display, delete b.measures, delete b.origin, b.brep = Gt(o)), o.kind === "boolean" && (b.inputs = o.inputs.map(c)), (o.kind === "mirror" || o.kind === "split" || o.kind === "pattern" || o.kind === "exact-feature") && (b.source = c(o.source)), o.kind === "extrusion" || o.kind === "revolution") {
+      const I = e.sketches?.[o.sketchId];
+      if (I && !q.has(o.sketchId)) {
+        const { id: B, ...A } = I.profile;
+        q.set(o.sketchId, { plane: I.plane, profile: A }), a(A);
       }
-      x.sketchId = I ? b3(q.get(u.sketchId)) : null;
+      b.sketchId = I ? w3(q.get(o.sketchId)) : null;
     }
-    return a(x), l[B] = x, B;
+    return a(b), l[z] = b, z;
   };
-  c(t.source), i.edges && I4(i.edges) && (i.edges = $9(i.edges, (h) => {
-    const m = r.get(h);
-    return m === void 0 ? void 0 : `n${m}`;
-  })), typeof t.size == "string" && o.push(t.size);
+  c(t.source), i.edges && R4(i.edges) && (i.edges = $9(i.edges, (h) => {
+    const u = r.get(h);
+    return u === void 0 ? void 0 : `n${u}`;
+  })), typeof t.size == "string" && m.push(t.size);
   let s = null;
   if (e.parametric) {
-    const h = new Set(o.flatMap((m) => m.match(Xt) ?? []));
+    const h = new Set(m.flatMap((u) => u.match(Xt) ?? []));
     try {
-      const m = T3(e.parametric);
-      s = Object.fromEntries(Object.keys(m).filter((u) => h.has(u)).sort().map((u) => [u, m[u]]));
+      const u = B3(e.parametric);
+      s = Object.fromEntries(Object.keys(u).filter((o) => h.has(o)).sort().map((o) => [o, u[o]]));
     } catch {
       s = e.parametric.parameters;
     }
   }
-  return B4(b3([1, i, l, s]));
+  return I4(w3([1, i, l, s]));
 }
 function Jt(e) {
   const n = e.operation === "fillet" ? d("fillet") : e.operation === "chamfer" ? d("chamfer") : d("shell");
@@ -8801,16 +8802,16 @@ function ei(e, n) {
   const t = { axis: e.axis, count: n(e.count) };
   return e.mode === "linear" ? { ...t, mode: "linear", spacing: n(e.spacing) } : { ...t, mode: "circular", center: [n(e.center[0]), n(e.center[1])], sweep: n(e.sweep) };
 }
-function c8(e, n) {
+function d8(e, n) {
   try {
     const t = e.pattern;
-    if (!Z2(t) || !["linear", "circular"].includes(t.mode) || !["X", "Y", "Z"].includes(t.axis))
+    if (!J2(t) || !["linear", "circular"].includes(t.mode) || !["X", "Y", "Z"].includes(t.axis))
       throw new Error(d("Choose a pattern type and an X, Y or Z axis"));
-    const i = ["X", "Y", "Z"].indexOf(t.axis), r = Me(t.count, n, "scalar");
+    const i = ["X", "Y", "Z"].indexOf(t.axis), r = ze(t.count, n, "scalar");
     if (!Number.isInteger(r) || r < 2 || r > 64)
       throw new Error(d("Pattern count must be a whole number from 2 to 64"));
     if (t.mode === "linear") {
-      const a = Me(t.spacing, n);
+      const a = ze(t.spacing, n);
       if (Math.abs(a) < 0.01 || Math.abs(a) * (r - 1) > 1e6)
         throw new Error(d("Use a spacing of at least 0.01 mm in either direction and a total span of at most 1000000 mm"));
       return { mode: t.mode, axis: i, count: r, spacing: a };
@@ -8819,23 +8820,23 @@ function c8(e, n) {
       throw new Error(d("Enter two coordinates for the pattern center"));
     const l = [0, 0, 0];
     if ([0, 1, 2].filter((a) => a !== i).forEach((a, c) => {
-      l[a] = Me(t.center[c], n);
+      l[a] = ze(t.center[c], n);
     }), l.some((a) => Math.abs(a) > 1e5))
       throw new Error(d("Pattern center must be within 100000 mm on each axis"));
-    const o = Me(t.sweep, n, "deg");
-    if (Math.abs(o) < 0.1 || Math.abs(o) > 360)
+    const m = ze(t.sweep, n, "deg");
+    if (Math.abs(m) < 0.1 || Math.abs(m) > 360)
       throw new Error(d("Sweep magnitude must be between 0.1° and 360°"));
-    return { mode: t.mode, axis: i, count: r, center: l, sweep: o };
+    return { mode: t.mode, axis: i, count: r, center: l, sweep: m };
   } catch (t) {
     throw new Ze({ source: "feature", id: e.id, message: t instanceof Error ? t.message : String(t) });
   }
 }
-function d8(e, n) {
+function u8(e, n) {
   try {
     const t = ["YZ", "XZ", "XY"].indexOf(e.plane);
     if (t < 0)
       throw new Error(d("Choose XY, XZ or YZ as the mirror plane"));
-    const i = Me(e.offset, n);
+    const i = ze(e.offset, n);
     if (Math.abs(i) > 1e5)
       throw new Error(d("Mirror offset must be between -100000 and 100000 mm"));
     return { axis: t, offset: i };
@@ -8851,17 +8852,17 @@ class Ze extends Error {
     this.diagnostic = t, this.name = "FeatureEvaluationError", this.code = t.code;
   }
 }
-const w3 = (e) => typeof e == "string" && /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}$/.test(e) && !["constructor", "prototype", "__proto__"].includes(e), Z2 = (e) => !!e && typeof e == "object" && !Array.isArray(e);
-function Me(e, n, t = "mm") {
+const k3 = (e) => typeof e == "string" && /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}$/.test(e) && !["constructor", "prototype", "__proto__"].includes(e), J2 = (e) => !!e && typeof e == "object" && !Array.isArray(e);
+function ze(e, n, t = "mm") {
   if (typeof e == "number") {
     if (!Number.isFinite(e) || Math.abs(e) > 1e6)
       throw new Error(d("Literal exceeds the finite design range"));
     return e;
   }
-  const i = n.parametric ? T3(n.parametric) : /* @__PURE__ */ Object.create(null), r = E2(e, (o) => {
-    if (!Object.hasOwn(i, o))
-      throw new Error(d`Unknown parameter “${o}”`);
-    return i[o];
+  const i = n.parametric ? B3(n.parametric) : /* @__PURE__ */ Object.create(null), r = z2(e, (m) => {
+    if (!Object.hasOwn(i, m))
+      throw new Error(d`Unknown parameter “${m}”`);
+    return i[m];
   }), l = t === "mm" ? 1 : 0, q = t === "deg" ? 1 : 0;
   if ((r.length !== 0 || r.angle !== 0) && (r.length !== l || r.angle !== q))
     throw new Error(d`Expression must produce ${t}`);
@@ -8873,69 +8874,69 @@ function ni(e, n) {
   const { points: t, vertexIds: i, anchors: r, segmentConstraints: l } = e;
   if (i === void 0 && r === void 0 && l === void 0)
     return t;
-  const q = () => new Error(d("Invalid path point locks.")), o = () => new Error(d("Invalid path segment constraints. Each constraint must link consecutive points."));
-  if (!Array.isArray(t) || t.length > 256 || !Array.from(t).every(Ae) || !Array.isArray(i) || i.length !== t.length || !Array.from(i).every(w3) || new Set(i).size !== i.length)
-    throw l === void 0 ? q() : o();
+  const q = () => new Error(d("Invalid path point locks.")), m = () => new Error(d("Invalid path segment constraints. Each constraint must link consecutive points."));
+  if (!Array.isArray(t) || t.length > 256 || !Array.from(t).every(De) || !Array.isArray(i) || i.length !== t.length || !Array.from(i).every(k3) || new Set(i).size !== i.length)
+    throw l === void 0 ? q() : m();
   if (r !== void 0 && (!Array.isArray(r) || !r.length || r.length > t.length))
     throw q();
   if (l !== void 0 && (!Array.isArray(l) || !l.length || l.length >= t.length))
-    throw o();
+    throw m();
   if (r === void 0 && l === void 0)
     throw q();
-  const a = new Map(i.map((u, g) => [u, g])), c = t.slice(), s = /* @__PURE__ */ new Set(), h = (u) => typeof u == "number" || typeof u == "string";
-  for (const u of r ?? []) {
-    if (!Z2(u) || !a.has(u.vertexId) || s.has(u.vertexId) || ![u.x, u.y].every(h))
+  const a = new Map(i.map((o, g) => [o, g])), c = t.slice(), s = /* @__PURE__ */ new Set(), h = (o) => typeof o == "number" || typeof o == "string";
+  for (const o of r ?? []) {
+    if (!J2(o) || !a.has(o.vertexId) || s.has(o.vertexId) || ![o.x, o.y].every(h))
       throw q();
-    s.add(u.vertexId), c[a.get(u.vertexId)] = [Me(u.x, n), Me(u.y, n)];
+    s.add(o.vertexId), c[a.get(o.vertexId)] = [ze(o.x, n), ze(o.y, n)];
   }
-  const m = /* @__PURE__ */ new Map();
-  for (const u of l ?? []) {
-    if (!Z2(u) || ![u.distance, u.direction].every(h))
-      throw o();
-    const g = a.get(u.from), v = a.get(u.to);
+  const u = /* @__PURE__ */ new Map();
+  for (const o of l ?? []) {
+    if (!J2(o) || ![o.distance, o.direction].every(h))
+      throw m();
+    const g = a.get(o.from), v = a.get(o.to);
     if (g === void 0 || v !== g + 1)
-      throw o();
-    if (s.has(u.to) || m.has(v))
+      throw m();
+    if (s.has(o.to) || u.has(v))
       throw new Error(d("A point can have only one driver. Remove its lock or its other segment constraint."));
-    m.set(v, u);
+    u.set(v, o);
   }
-  for (let u = 1; u < c.length; u++) {
-    const g = m.get(u);
+  for (let o = 1; o < c.length; o++) {
+    const g = u.get(o);
     if (!g)
       continue;
-    const v = E5(g.distance, n), y = Me(g.direction, n, "deg") % 360, b = (y % 360 + 360) % 360 / 90, C = y * Math.PI / 180, [P, M] = Number.isInteger(b) ? [[1, 0], [0, 1], [-1, 0], [0, -1]][b] : [Math.cos(C), Math.sin(C)], [B, x] = c[u - 1], I = [B + P * v, x + M * v];
-    if (!Ae(I))
+    const v = D5(g.distance, n), y = ze(g.direction, n, "deg") % 360, x = (y % 360 + 360) % 360 / 90, C = y * Math.PI / 180, [T, M] = Number.isInteger(x) ? [[1, 0], [0, 1], [-1, 0], [0, -1]][x] : [Math.cos(C), Math.sin(C)], [z, b] = c[o - 1], I = [z + T * v, b + M * v];
+    if (!De(I))
       throw new Error(d("The driven point lies outside the sketch coordinate range."));
-    c[u] = I;
+    c[o] = I;
   }
   return c;
 }
-function E5(e, n) {
-  const t = Me(e, n);
+function D5(e, n) {
+  const t = ze(e, n);
   if (t < 0.01 || t > 1e5)
     throw new Error(d("Dimension must be between 0.01 and 100000 mm"));
   return t;
 }
-function P5(e, n) {
+function T5(e, n) {
   try {
-    if (!Z2(e) || e.version !== 1 || !w3(e.id) || typeof e.name != "string" || !e.name.trim() || e.name.length > 160 || /[\u0000-\u001f]/.test(e.name) || !["XY", "XZ", "YZ"].includes(e.plane) || !Z2(e.profile) || !w3(e.profile.id))
+    if (!J2(e) || e.version !== 1 || !k3(e.id) || typeof e.name != "string" || !e.name.trim() || e.name.length > 160 || /[\u0000-\u001f]/.test(e.name) || !["XY", "XZ", "YZ"].includes(e.plane) || !J2(e.profile) || !k3(e.profile.id))
       throw new Error(d("Invalid sketch schema"));
     const t = e.profile;
-    if ((t.kind === "outline" || t.kind === "circle" || t.kind === "path") && t8(t), t.kind === "region")
-      return Mt(t.loops, (i) => Me(i, n));
+    if ((t.kind === "outline" || t.kind === "circle" || t.kind === "path") && i8(t), t.kind === "region")
+      return Mt(t.loops, (i) => ze(i, n));
     if (t.kind === "rectangle") {
-      const i = E5(t.width, n) / 2, r = E5(t.depth, n) / 2;
+      const i = D5(t.width, n) / 2, r = D5(t.depth, n) / 2;
       return { contour: [[-i, -r], [i, -r], [i, r], [-i, r]], edgeIds: ["bottom", "right", "top", "left"].map((l) => `${t.id}:${l}`) };
     }
-    if ((t.kind === "outline" || t.kind === "path") && i8(t, t.kind === "outline"), t.kind === "path")
+    if ((t.kind === "outline" || t.kind === "path") && r8(t, t.kind === "outline"), t.kind === "path")
       return { contour: ut(ni(t, n), t.bulges), edgeIds: t.points.slice(0, -1).map((i, r) => `${t.id}:edge-${r}`) };
     if (t.kind === "outline")
-      return { contour: W4(t.points, t.bulges), edgeIds: t.points.map((r, l) => `${t.id}:edge-${l}`) };
+      return { contour: Z4(t.points, t.bulges), edgeIds: t.points.map((r, l) => `${t.id}:edge-${l}`) };
     if (t.kind === "circle") {
       const i = t.center ?? [0, 0];
-      if (!Ae(i))
+      if (!De(i))
         throw new Error(d("Circle center must be within 100000 mm of the sketch origin."));
-      const r = E5(t.radius, n);
+      const r = D5(t.radius, n);
       if (!Number.isInteger(t.segments) || t.segments < 12 || t.segments > 256)
         throw new Error(d("Circle segments must be an integer between 12 and 256"));
       return { contour: Array.from({ length: t.segments }, (l, q) => [i[0] + r * Math.cos(q * 2 * Math.PI / t.segments), i[1] + r * Math.sin(q * 2 * Math.PI / t.segments)]), edgeIds: [`${t.id}:circumference`] };
@@ -8945,7 +8946,7 @@ function P5(e, n) {
     throw new Ze({ source: "sketch", id: e?.id ?? "unknown", message: t instanceof Error ? t.message : String(t) });
   }
 }
-function u8(e, n) {
+function h8(e, n) {
   try {
     if (e.featureVersion !== 1)
       throw new Error(d("Unsupported extrusion definition version"));
@@ -8954,26 +8955,26 @@ function u8(e, n) {
     const t = n.sketches[e.sketchId];
     if (t.profile.kind === "path")
       throw new Error(d("Close the sketch path before creating a solid."));
-    const i = P5(t, n), r = E5(e.distance, n);
+    const i = T5(t, n), r = D5(e.distance, n);
     return { ...i, plane: t.plane, distance: r, start: e.symmetric ? -r / 2 : 0 };
   } catch (t) {
     throw t instanceof Ze ? t : new Ze({ source: "feature", id: e.id, message: t instanceof Error ? t.message : String(t) });
   }
 }
-function h8(e, n) {
+function f8(e, n) {
   try {
     if (e.featureVersion !== 1 || typeof e.sketchId != "string" || !Object.hasOwn(n.sketches ?? {}, e.sketchId))
       throw new Error(d("Revolution requires an existing sketch"));
     const t = n.sketches[e.sketchId];
     if (t.profile.kind === "path")
       throw new Error(d("Close the sketch path before creating a solid."));
-    const i = P5(t, n), r = Me(e.angle, n, "deg");
+    const i = T5(t, n), r = ze(e.angle, n, "deg");
     if (Math.abs(r) < 0.1 || Math.abs(r) > 360)
       throw new Error(d("Sweep magnitude must be between 0.1° and 360°"));
-    const l = i.contour.map((c) => c[0]), q = Math.min(...l), o = Math.max(...l), a = e.axisOffset === void 0 ? q : Me(e.axisOffset, n);
+    const l = i.contour.map((c) => c[0]), q = Math.min(...l), m = Math.max(...l), a = e.axisOffset === void 0 ? q : ze(e.axisOffset, n);
     if (Math.abs(a) > 1e5)
       throw new Error(d("Axis must be within 100000 mm of the sketch origin"));
-    if (q < a - 1e-8 && o > a + 1e-8)
+    if (q < a - 1e-8 && m > a + 1e-8)
       throw new Error(d("Revolved profiles must stay on one side of the radial axis"));
     return { ...i, plane: t.plane, angle: r, axisOffset: a };
   } catch (t) {
@@ -8981,18 +8982,18 @@ function h8(e, n) {
   }
 }
 function ti(e) {
-  if (e.sketches !== void 0 && (e.version < 3 || !Z2(e.sketches) || Object.keys(e.sketches).length > 256))
+  if (e.sketches !== void 0 && (e.version < 3 || !J2(e.sketches) || Object.keys(e.sketches).length > 256))
     throw new Error(d("Sketches require document version 3 and at most 256 sketches"));
 }
 function ii(e) {
   if (ti(e), e.sketches !== void 0)
     for (const [n, t] of Object.entries(e.sketches)) {
-      if (!w3(n) || t.id !== n)
+      if (!k3(n) || t.id !== n)
         throw new Error(d("Invalid sketch identity"));
       if (t.artworkSourceId !== void 0 && (e.version < 39 || typeof t.artworkSourceId != "string" || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(t.artworkSourceId)))
         throw new Error(d("Invalid sketch artwork link"));
       const i = t.artworkProfile, r = (l) => l === void 0 || typeof l == "number" && l >= 0.01 && l <= 10;
-      if (i !== void 0 && (e.version < 40 || !t.artworkSourceId || !Z2(i) || !["fill", "stroke", "centerline"].includes(i.mode) || i.mode === "centerline" != (t.profile?.kind === "path") || typeof i.signature != "string" || !/^\d{1,8}:\d{1,10}:\d{1,10}$/.test(i.signature) || i.sourceKey !== void 0 && (typeof i.sourceKey != "string" || !Qt.test(i.sourceKey)) || !r(i.toleranceMm) || !r(i.maxGapMm) || i.mode !== "fill" && i.maxGapMm !== void 0))
+      if (i !== void 0 && (e.version < 40 || !t.artworkSourceId || !J2(i) || !["fill", "stroke", "centerline"].includes(i.mode) || i.mode === "centerline" != (t.profile?.kind === "path") || typeof i.signature != "string" || !/^\d{1,8}:\d{1,10}:\d{1,10}$/.test(i.signature) || i.sourceKey !== void 0 && (typeof i.sourceKey != "string" || !Qt.test(i.sourceKey)) || !r(i.toleranceMm) || !r(i.maxGapMm) || i.mode !== "fill" && i.maxGapMm !== void 0))
         throw new Error(d("Invalid sketch artwork link"));
       if (t.profile?.kind === "path") {
         if (e.version < 15)
@@ -9002,7 +9003,7 @@ function ii(e) {
         if (e.version < 16 && (t.profile.anchors !== void 0 || t.profile.vertexIds !== void 0))
           throw new Error(d("Path point locks require document version 16"));
       }
-      if (P5(t, e), qn(t.profile, e.version), t.profile.kind === "region" && t.profile.edgeMatches !== void 0) {
+      if (T5(t, e), qn(t.profile, e.version), t.profile.kind === "region" && t.profile.edgeMatches !== void 0) {
         if (e.version < 38)
           throw new Error(d("Region edge length matches require document version 38"));
         if (!zt(t.profile))
@@ -9013,22 +9014,22 @@ function ii(e) {
           throw new Error(d("Region loop positions require document version 36"));
         if (e.version < 37 && Array.isArray(t.profile.placements) && t.profile.placements.some((l) => l?.referenceEdge !== void 0 || l?.targetEdge !== void 0))
           throw new Error(d("Region edge anchors require document version 37"));
-        if (St(t.profile, (l) => Me(l, e)) !== t.profile)
+        if (St(t.profile, (l) => ze(l, e)) !== t.profile)
           throw new Error(d("Region loop positions do not match the saved geometry."));
       }
-      for (const l of P3(t.profile)) {
+      for (const l of T3(t.profile)) {
         if (l.relations === void 0)
           continue;
         if (t.profile.kind === "region" && e.version < 35)
           throw new Error(d("Region outline constraints require document version 35"));
         if (e.version < 31)
           throw new Error(d("Outline constraints require document version 31"));
-        const q = gt(l, (o) => Me(o, e));
-        if (e.version < 32 && q.some((o) => o.kind === "radius"))
+        const q = gt(l, (m) => ze(m, e));
+        if (e.version < 32 && q.some((m) => m.kind === "radius"))
           throw new Error(d("Driving arc radii require document version 32"));
-        if (e.version < 33 && q.some((o) => o.kind === "tangent"))
+        if (e.version < 33 && q.some((m) => m.kind === "tangent"))
           throw new Error(d("Arc tangency requires document version 33"));
-        if (e.version < 34 && q.some((o) => o.kind === "arc-tangent"))
+        if (e.version < 34 && q.some((m) => m.kind === "arc-tangent"))
           throw new Error(d("Arc-to-arc tangency requires document version 34"));
       }
     }
@@ -9036,20 +9037,20 @@ function ii(e) {
     if (n.kind === "extrusion") {
       if (e.version < 3)
         throw new Error(d("Extrusion features require document version 3"));
-      u8(n, e);
+      h8(n, e);
     } else if (n.kind === "mirror")
-      d8(n, e);
+      u8(n, e);
     else if (n.kind === "pattern")
-      c8(n, e);
+      d8(n, e);
     else if (n.kind === "exact-feature")
-      m8(n, e);
+      c8(n, e);
     else if (n.kind === "revolution") {
       if (e.version < 12)
         throw new Error(d("Revolution features require document version 12"));
-      h8(n, e);
+      f8(n, e);
     }
 }
-function f8(e) {
+function p8(e) {
   const n = e.peek(), t = n === "formatText" || n === "formatSCAD", i = [];
   if (t && (e.take(), e.expect("("), e.peek() === ")"))
     return e.take(), { parts: i, scad: n === "formatSCAD" };
@@ -9070,7 +9071,7 @@ function f8(e) {
   } while (e.peek() !== ")");
   return t && e.expect(")"), { parts: i, scad: n === "formatSCAD" };
 }
-const p8 = (e, n) => e.parts.map((t) => typeof t == "string" ? t : n(t, e.scad)).join(""), ri = { sans: { 0: [2, 32], 1: [8, 8], 2: [9, 22], 3: [7, 40], 4: [17, 8], 5: [8, 28], 6: [4, 50], 7: [8, 0], 8: [4, 58], 9: [4, 48], ǻ: [18, 64], Á: [18, 16], ĥ: [17, 24], Κ: [14, 0], "»": [16, 0], "∆": [11, 4], ў: [13, 36], ţ: [18, 22], "«": [16, 0], í: [10, 8], ņ: [15, 20], µ: [12, 13], ỳ: [15, 28], Ι: [13, 0], Ύ: [15, 8], ѕ: [3, 40], Ш: [13, 0], M: [17, 6], Ψ: [17, 18], ũ: [13, 34], ŭ: [13, 30], "―": [5, 0], "{": [9, 24], "¼": [29, 12], Ḿ: [22, 14], ι: [5, 14], Ĳ: [18, 12], Ê: [19, 12], Ά: [18, 16], ")": [3, 14], ε: [7, 40], э: [6, 26], ш: [13, 0], Я: [13, 14], a: [11, 32], Ę: [16, 13], Z: [11, 0], " ": [0, 0], k: [16, 0], Ù: [12, 22], Ů: [9, 38], "¢": [9, 22], В: [13, 30], І: [13, 0], ē: [11, 28], β: [10, 42], "≠": [21, 0], "‼": [12, 32], "¥": [24, 0], Ĥ: [19, 12], U: [7, 14], Ñ: [16, 28], F: [11, 0], ϑ: [6, 58], Ќ: [17, 8], å: [13, 56], Ϋ: [12, 18], ō: [7, 24], "”": [8, 16], ö: [4, 42], ć: [8, 30], þ: [11, 31], "]": [9, 0], А: [13, 8], "′": [5, 0], Ы: [15, 14], ẁ: [22, 32], ĭ: [8, 16], R: [13, 14], Ż: [12, 10], ħ: [19, 12], õ: [5, 44], "˙": [1, 10], ê: [12, 40], "″": [10, 0], "„": [8, 16], ч: [9, 13], δ: [3, 54], Â: [19, 20], Į: [16, 13], ω: [7, 42], Ţ: [14, 8], "´": [5, 8], Ĉ: [9, 38], И: [13, 8], Љ: [12, 34], р: [10, 31], Ω: [9, 32], т: [9, 0], П: [9, 0], Ö: [4, 50], z: [11, 0], "™": [25, 8], Θ: [7, 32], Ř: [19, 26], Ň: [19, 20], É: [18, 8], и: [13, 0], "³": [6, 32], "[": [9, 0], ζ: [6, 37], "∏": [9, 0], Έ: [18, 8], Ρ: [10, 14], ğ: [11, 84], ª: [10, 28], ї: [7, 18], T: [9, 0], š: [9, 52], є: [6, 22], Þ: [12, 14], j: [6, 22], Σ: [13, 0], ϒ: [8, 22], ℓ: [8, 41], ĉ: [9, 34], ī: [10, 0], О: [2, 32], ξ: [11, 47], Ď: [14, 26], "&": [9, 62], G: [7, 30], ΰ: [12, 48], "`": [5, 8], ŏ: [5, 40], ý: [15, 28], º: [2, 24], "∞": [3, 52], ź: [16, 8], я: [13, 14], Ё: [15, 18], ń: [15, 20], " ": [0, 0], Г: [7, 0], Ь: [10, 14], "¤": [14, 32], Ĝ: [13, 42], p: [10, 31], Ю: [9, 32], ο: [2, 24], S: [3, 38], "/": [5, 0], Ŧ: [17, 0], ђ: [19, 24], y: [10, 20], Π: [9, 0], "‗": [10, 0], "–": [5, 0], ë: [8, 46], б: [4, 46], ƒ: [13, 24], у: [10, 20], J: [5, 12], ŷ: [16, 32], ŕ: [13, 20], ώ: [12, 50], "˘": [3, 16], D: [8, 14], ł: [13, 0], ĺ: [10, 8], ц: [13, 0], Л: [7, 20], $: [15, 40], w: [17, 24], о: [2, 24], Д: [16, 12], Ç: [8, 42], Ŝ: [9, 50], C: [3, 26], Ḁ: [15, 32], Ĵ: [11, 24], È: [18, 8], ﬁ: [19, 22], X: [13, 0], ô: [8, 36], Ė: [14, 10], г: [7, 0], Ŀ: [8, 10], х: [13, 0], ŋ: [10, 24], Ч: [9, 10], ü: [12, 32], ь: [10, 14], Ÿ: [12, 18], "€": [15, 31], в: [13, 26], Η: [13, 0], С: [3, 26], ß: [5, 58], њ: [18, 14], Ű: [17, 30], c: [3, 22], "¶": [9, 9], Ή: [18, 8], Ὅ: [9, 52], γ: [9, 16], "­": [5, 0], ":": [2, 32], ś: [8, 48], " ": [0, 0], У: [9, 20], "¾": [27, 38], Ί: [18, 8], ŉ: [14, 20], Ģ: [12, 38], m: [14, 24], Е: [13, 0], ž: [17, 12], á: [16, 40], "×": [13, 0], п: [9, 0], Ǻ: [19, 36], K: [14, 0], "¨": [2, 18], Y: [10, 0], E: [13, 0], Ô: [8, 44], Є: [6, 26], Ï: [15, 18], ġ: [9, 78], έ: [12, 48], " ": [0, 0], ϋ: [7, 38], й: [16, 16], b: [9, 31], ύ: [10, 28], ﬂ: [18, 12], ф: [11, 26], Ŋ: [13, 18], Ũ: [10, 34], Щ: [17, 0], L: [7, 0], ď: [15, 39], Ο: [2, 32], Ĭ: [16, 16], ŧ: [21, 14], À: [18, 16], Ϊ: [15, 18], ḁ: [13, 56], "½": [21, 24], "'": [5, 0], ĳ: [12, 32], Р: [10, 14], "˛": [3, 13], Ć: [8, 34], Т: [9, 0], "£": [16, 20], ů: [12, 38], Ō: [7, 32], а: [11, 32], Ğ: [10, 46], v: [9, 8], Ї: [15, 18], û: [16, 26], Ź: [16, 8], "ˉ": [5, 0], Ĺ: [12, 8], "₤": [24, 20], Č: [9, 38], x: [13, 0], è: [11, 36], Ń: [18, 16], ḿ: [19, 32], μ: [12, 13], ".": [1, 16], "‘": [4, 8], π: [14, 8], l: [5, 0], Ъ: [12, 14], " ": [0, 0], Ś: [8, 46], Ü: [9, 32], à: [16, 40], η: [10, 12], ó: [7, 32], "¦": [10, 0], Ő: [12, 48], Ž: [17, 12], е: [6, 28], Î: [19, 12], e: [6, 28], ό: [7, 32], Ĕ: [16, 16], ļ: [10, 8], " ": [0, 0], Ѓ: [12, 8], ò: [7, 32], ﬄ: [31, 24], "^": [8, 0], ⁿ: [10, 8], к: [12, 0], "￼": [108, 39], ū: [15, 14], "ˆ": [6, 12], Ẅ: [16, 40], č: [9, 34], "’": [4, 8], Ν: [13, 8], "-": [5, 0], Q: [3, 38], ј: [6, 22], ě: [12, 40], œ: [7, 44], "#": [34, 0], Џ: [13, 0], Å: [15, 32], ș: [8, 48], "¸": [5, 16], "=": [10, 0], ρ: [7, 25], Ћ: [15, 6], ú: [15, 22], "˚": [2, 24], д: [16, 8], "¯": [5, 0], u: [10, 14], З: [7, 40], Α: [13, 8], "⅝": [17, 74], é: [11, 36], Ş: [8, 54], B: [13, 30], "…": [3, 46], H: [13, 0], î: [11, 12], ν: [7, 12], Ό: [7, 40], "−": [5, 0], "⅜": [15, 84], ǰ: [11, 24], ā: [16, 32], ĵ: [11, 24], Ĩ: [16, 20], "*": [16, 0], ă: [14, 48], Χ: [13, 0], "†": [13, 0], "°": [2, 32], Ξ: [15, 0], Ķ: [19, 8], ŵ: [23, 36], "΄": [5, 8], ǽ: [17, 62], Β: [13, 30], Ļ: [12, 8], Õ: [5, 52], "№": [20, 32], χ: [13, 21], ί: [10, 22], Ζ: [11, 0], Ľ: [12, 8], ť: [18, 22], o: [2, 24], Ѕ: [3, 38], "�": [11, 28], d: [10, 31], ",": [4, 8], '"': [10, 0], ľ: [10, 8], ė: [7, 38], Í: [18, 8], Ú: [12, 22], " ": [0, 0], Ŷ: [16, 12], Ý: [15, 8], ŝ: [9, 52], " ": [0, 0], ą: [14, 45], "​": [0, 0], ã: [14, 52], æ: [12, 54], ĩ: [8, 20], "~": [3, 26], ŀ: [6, 10], Ċ: [4, 36], "¡": [6, 16], ẅ: [19, 42], К: [12, 0], Γ: [7, 0], P: [10, 14], "%": [9, 44], ϖ: [13, 38], _: [5, 0], ñ: [13, 32], Ŕ: [18, 22], "‚": [4, 8], "⅞": [17, 52], Æ: [22, 0], "₣": [19, 0], Ū: [12, 14], ы: [15, 14], ѓ: [12, 8], Œ: [14, 23], "΅": [7, 28], Ą: [16, 21], Њ: [18, 14], "›": [8, 0], ћ: [19, 12], "<": [8, 0], "¬": [7, 0], t: [13, 14], Ц: [13, 0], ù: [15, 22], ï: [7, 18], Ф: [19, 36], Ò: [7, 40], I: [13, 0], "˝": [10, 16], "·": [1, 16], "¿": [6, 44], ſ: [5, 12], Ђ: [15, 18], ű: [20, 30], Ǽ: [27, 8], φ: [8, 38], ";": [5, 24], Ș: [8, 46], Ġ: [8, 40], n: [10, 12], ά: [13, 50], ϊ: [7, 32], "\uFEFF": [0, 0], ģ: [13, 76], "∂": [3, 54], κ: [14, 3], "‡": [23, 0], ň: [16, 24], "√": [10, 0], ę: [9, 41], į: [9, 23], Τ: [9, 0], "≈": [6, 52], ΐ: [12, 42], ĸ: [14, 3], g: [8, 68], ǿ: [16, 34], "²": [8, 18], Ã: [16, 28], Ј: [5, 12], "©": [5, 68], "≥": [13, 0], Ă: [16, 24], ґ: [9, 0], ÿ: [12, 38], Ł: [15, 0], " ": [0, 0], "∫": [5, 24], "\\": [5, 0], Ì: [18, 8], ъ: [12, 14], ς: [3, 38], Ē: [18, 0], "!": [6, 16], ç: [8, 38], Й: [16, 24], Б: [12, 14], đ: [18, 31], ċ: [4, 32], Ā: [18, 8], Ẃ: [19, 30], ø: [11, 26], â: [17, 44], "}": [9, 26], Δ: [11, 4], "‰": [11, 66], Ä: [15, 26], ř: [14, 24], "—": [5, 0], N: [13, 8], "⁄": [5, 0], М: [17, 6], Ó: [7, 40], "˜": [3, 20], " ": [0, 0], "ˇ": [6, 12], ų: [13, 27], Ў: [12, 36], Ŭ: [10, 30], ĝ: [14, 80], Ω: [9, 32], s: [3, 40], "?": [6, 44], Ņ: [18, 16], Ī: [18, 0], Μ: [17, 6], "•": [1, 16], н: [13, 0], "(": [3, 14], "◊": [12, 0], α: [8, 42], Ħ: [26, 0], м: [14, 16], з: [7, 40], Ґ: [9, 0], Û: [13, 26], і: [6, 10], V: [8, 4], Ŗ: [18, 22], "@": [6, 80], ʼ: [4, 8], "℅": [10, 51], i: [6, 10], ќ: [17, 8], "≤": [13, 0], ё: [8, 46], υ: [5, 20], ĕ: [9, 44], ﬃ: [32, 34], ż: [12, 10], Э: [6, 24], ő: [12, 40], Ŏ: [5, 48], ю: [9, 24], İ: [14, 10], Ě: [19, 12], "‹": [8, 0], ķ: [21, 8], ì: [10, 8], "±": [18, 0], "|": [5, 0], "§": [5, 68], џ: [13, 0], љ: [12, 25], q: [10, 31], "˳": [2, 24], ή: [15, 20], Ж: [19, 0], "®": [15, 54], Н: [13, 0], Ε: [13, 0], "₧": [23, 26], л: [7, 11], σ: [6, 30], θ: [5, 30], " ": [0, 0], "∑": [13, 0], Ώ: [14, 40], ẃ: [22, 32], "+": [13, 0], Ë: [15, 18], Š: [9, 50], " ": [0, 0], ð: [10, 38], щ: [17, 0], "℮": [8, 34], Φ: [19, 36], ş: [8, 56], " ": [0, 0], ı: [5, 0], ä: [13, 50], "¹": [8, 6], W: [14, 22], λ: [10, 28], ">": [8, 0], τ: [10, 16], Ų: [10, 27], Ŵ: [20, 34], "‛": [4, 8], Ð: [16, 14], Λ: [8, 4], "·": [1, 16], Х: [13, 0], Υ: [10, 0], r: [8, 12], ж: [19, 0], Ø: [11, 30], Ỳ: [15, 8], "÷": [7, 32], с: [3, 22], h: [11, 12], f: [13, 12], "“": [8, 16], A: [13, 8], O: [2, 32], Đ: [16, 14], Ǿ: [16, 38], "⅛": [17, 58], Ẁ: [19, 30], Ť: [15, 12], ψ: [11, 24], ŗ: [13, 20] }, serif: { 0: [2, 32], 1: [10, 18], 2: [9, 32], 3: [4, 58], 4: [20, 18], 5: [9, 36], 6: [2, 46], 7: [10, 1], 8: [3, 62], 9: [3, 48], ǻ: [19, 82], Á: [26, 29], ĥ: [24, 44], Κ: [25, 32], "»": [16, 0], "∆": [11, 4], ў: [21, 48], ţ: [16, 22], "«": [16, 0], í: [16, 20], ņ: [23, 38], µ: [11, 36], ỳ: [23, 40], Ι: [13, 16], Ύ: [27, 40], ѕ: [1, 52], Ш: [29, 32], M: [26, 24], Ψ: [27, 44], ũ: [19, 52], ŭ: [19, 40], "―": [5, 0], "{": [13, 22], "¼": [37, 24], Ḿ: [31, 32], ι: [5, 12], Ĳ: [24, 32], Ê: [27, 28], Ά: [26, 29], ")": [3, 16], ε: [2, 58], э: [4, 33], ш: [29, 32], Я: [21, 34], a: [12, 42], Ę: [24, 38], Z: [15, 8], " ": [0, 0], k: [23, 29], Ù: [20, 40], Ů: [17, 64], "¢": [11, 30], В: [17, 36], І: [13, 16], ē: [10, 30], β: [7, 51], "≠": [21, 0], "‼": [12, 32], "¥": [36, 32], Ĥ: [35, 44], U: [15, 32], Ñ: [24, 44], F: [19, 16], ϑ: [8, 58], Ќ: [24, 66], å: [14, 74], Ϋ: [24, 60], ō: [7, 28], "”": [4, 36], ö: [4, 56], ć: [6, 40], þ: [15, 50], "]": [9, 8], А: [21, 21], "′": [5, 0], Ы: [29, 44], ẁ: [30, 38], ĭ: [14, 24], R: [21, 32], Ż: [16, 24], ħ: [26, 32], õ: [5, 52], "˙": [1, 16], ê: [11, 42], "″": [10, 0], "„": [4, 36], ч: [21, 38], δ: [2, 56], Â: [27, 33], Į: [16, 38], ω: [4, 60], Ţ: [22, 22], "´": [5, 8], Ĉ: [7, 50], И: [29, 32], Љ: [17, 54], р: [15, 49], Ω: [15, 36], т: [17, 16], П: [21, 24], Ö: [4, 60], z: [15, 8], "™": [41, 32], Θ: [15, 44], Ř: [27, 48], Ň: [27, 36], É: [26, 24], и: [29, 32], "³": [5, 46], "[": [9, 8], ζ: [3, 48], "∏": [21, 24], Έ: [26, 24], Ρ: [16, 28], ğ: [8, 106], ª: [11, 38], ї: [13, 40], T: [17, 16], š: [7, 68], є: [4, 34], Þ: [20, 30], j: [10, 28], Σ: [18, 8], ϒ: [11, 52], ℓ: [8, 40], ĉ: [7, 44], ī: [16, 12], О: [2, 32], ξ: [4, 78], Ď: [18, 38], "&": [14, 68], G: [8, 40], ΰ: [13, 60], "`": [5, 8], ŏ: [5, 40], ý: [23, 40], º: [2, 18], "∞": [3, 50], ź: [20, 16], я: [20, 36], Ё: [23, 44], ń: [23, 40], " ": [0, 0], Г: [15, 16], Ь: [16, 28], "¤": [14, 32], Ĝ: [14, 52], p: [15, 49], Ю: [17, 48], ο: [2, 28], S: [1, 50], "/": [5, 0], Ŧ: [25, 16], ђ: [26, 36], y: [18, 32], Π: [21, 24], "‗": [10, 0], "–": [5, 0], ë: [7, 58], б: [4, 44], ƒ: [12, 30], у: [18, 32], J: [11, 16], ŷ: [24, 44], ŕ: [18, 38], ώ: [9, 68], "˘": [3, 12], D: [12, 22], ł: [19, 12], ĺ: [16, 20], ц: [23, 28], Л: [14, 42], $: [15, 46], w: [25, 30], о: [2, 28], Д: [18, 30], Ç: [6, 52], Ŝ: [7, 62], C: [1, 38], Ḁ: [23, 53], Ĵ: [17, 28], È: [26, 24], ﬁ: [22, 34], X: [29, 37], ô: [8, 40], Ė: [22, 32], г: [15, 16], Ŀ: [16, 32], х: [29, 33], ŋ: [18, 36], Ч: [21, 36], ü: [18, 56], ь: [16, 26], Ÿ: [24, 60], "€": [15, 40], в: [17, 36], Η: [29, 32], С: [1, 38], ß: [11, 60], њ: [32, 42], Ű: [25, 52], c: [1, 32], "¶": [16, 20], Ή: [34, 40], Ὅ: [9, 52], γ: [2, 48], "­": [5, 0], ":": [2, 32], ś: [6, 60], " ": [0, 0], У: [18, 32], "¾": [30, 58], Ί: [18, 24], ŉ: [20, 50], Ģ: [13, 46], m: [24, 52], Е: [21, 16], ž: [21, 24], á: [17, 50], "×": [13, 0], п: [21, 24], Ǻ: [26, 56], K: [25, 32], "¨": [2, 28], Y: [22, 32], E: [21, 16], Ô: [8, 44], Є: [4, 38], Ï: [15, 44], ġ: [6, 110], έ: [7, 66], " ": [0, 0], ϋ: [8, 60], й: [32, 48], b: [13, 43], ύ: [11, 40], ﬂ: [24, 32], ф: [17, 40], Ŋ: [24, 28], Ũ: [18, 56], Щ: [30, 34], L: [15, 16], ď: [18, 47], Ο: [2, 32], Ĭ: [16, 28], ŧ: [19, 16], À: [26, 29], Ϊ: [15, 44], ḁ: [14, 74], "½": [26, 38], "'": [5, 0], ĳ: [22, 56], Р: [16, 28], "˛": [3, 22], Ć: [6, 46], Т: [17, 16], "£": [12, 54], ů: [18, 60], Ō: [7, 32], а: [12, 42], Ğ: [11, 52], v: [17, 24], Ї: [15, 44], û: [22, 40], Ź: [20, 16], "ˉ": [5, 0], Ĺ: [20, 24], "₤": [20, 54], Č: [7, 54], x: [29, 33], è: [10, 38], Ń: [26, 28], ḿ: [29, 60], μ: [11, 36], ".": [1, 16], "‘": [2, 18], π: [12, 36], l: [11, 12], Ъ: [18, 28], " ": [0, 0], Ś: [6, 58], Ü: [17, 60], à: [17, 50], η: [9, 28], ó: [7, 36], "¦": [10, 0], Ő: [12, 52], Ž: [21, 24], е: [5, 30], Î: [19, 28], e: [5, 30], ό: [7, 36], Ĕ: [24, 28], ļ: [16, 18], " ": [0, 0], Ѓ: [20, 24], ò: [7, 36], ﬄ: [35, 58], "^": [8, 0], ⁿ: [18, 28], к: [19, 56], "￼": [118, 59], ū: [21, 28], "ˆ": [6, 12], Ẅ: [24, 54], č: [7, 48], "’": [2, 18], Ν: [21, 20], "-": [5, 0], Q: [5, 40], ј: [10, 28], ě: [11, 46], œ: [7, 53], "#": [34, 0], Џ: [23, 32], Å: [23, 53], ș: [6, 58], "¸": [5, 14], "=": [10, 0], ρ: [6, 30], Ћ: [25, 40], ú: [21, 36], "˚": [2, 32], д: [20, 30], "¯": [5, 0], u: [16, 28], З: [5, 54], Α: [21, 21], "⅝": [17, 86], é: [10, 38], Ş: [6, 64], B: [17, 36], "…": [3, 48], H: [29, 32], î: [17, 24], ν: [3, 34], Ό: [7, 40], "−": [5, 0], "⅜": [13, 100], ǰ: [15, 28], ā: [17, 42], ĵ: [15, 24], Ĩ: [16, 40], "*": [19, 0], ă: [15, 54], Χ: [29, 37], "†": [13, 6], "°": [2, 32], Ξ: [31, 28], Ķ: [30, 38], ŵ: [31, 42], "΄": [5, 8], ǽ: [17, 71], Β: [17, 36], Ļ: [20, 22], Õ: [5, 56], "№": [28, 38], χ: [13, 28], ί: [10, 20], Ζ: [15, 8], Ľ: [20, 22], ť: [16, 22], o: [2, 28], Ѕ: [1, 50], "�": [10, 44], d: [13, 41], ",": [2, 18], '"': [10, 0], ľ: [16, 18], ė: [6, 46], Í: [18, 24], Ú: [20, 40], " ": [0, 0], Ŷ: [28, 44], Ý: [27, 40], ŝ: [7, 64], " ": [0, 0], ą: [15, 64], "​": [0, 0], ã: [15, 66], æ: [12, 63], ĩ: [14, 36], "~": [3, 28], ŀ: [12, 28], Ċ: [2, 54], "¡": [6, 16], ẅ: [27, 58], К: [19, 58], Γ: [15, 16], P: [16, 28], "%": [9, 64], ϖ: [9, 68], _: [5, 0], ñ: [21, 56], Ŕ: [26, 40], "‚": [2, 18], "⅞": [18, 56], Æ: [33, 22], "₣": [27, 16], Ū: [20, 32], ы: [29, 42], ѓ: [20, 24], Œ: [18, 36], "΅": [7, 28], Ą: [24, 43], Њ: [32, 44], "›": [8, 0], ћ: [26, 32], "<": [8, 0], "¬": [7, 0], t: [11, 16], Ц: [22, 28], ù: [21, 36], ï: [13, 40], Ф: [27, 52], Ò: [7, 40], I: [13, 16], "˝": [10, 20], "·": [1, 16], "¿": [5, 44], ſ: [8, 24], Ђ: [21, 40], ű: [26, 48], Ǽ: [38, 30], φ: [11, 28], ";": [3, 34], Ș: [6, 56], Ġ: [9, 56], n: [18, 32], ά: [15, 48], ϊ: [7, 40], "\uFEFF": [0, 0], ģ: [10, 100], "∂": [3, 56], κ: [15, 29], "‡": [23, 12], ň: [24, 48], "√": [10, 0], ę: [8, 52], į: [15, 50], Τ: [17, 16], "≈": [6, 56], ΐ: [12, 40], ĸ: [23, 29], g: [5, 94], ǿ: [16, 34], "²": [9, 26], Ã: [24, 45], Ј: [11, 16], "©": [3, 84], "≥": [13, 0], Ă: [24, 33], ґ: [15, 16], ÿ: [20, 60], Ł: [23, 16], " ": [0, 0], "∫": [1, 49], "\\": [5, 0], Ì: [18, 24], ъ: [18, 26], ς: [2, 42], Ē: [26, 16], "!": [6, 16], ç: [6, 46], Й: [32, 48], Б: [18, 28], đ: [21, 39], ċ: [2, 48], Ā: [26, 21], Ẃ: [27, 34], ø: [11, 26], â: [18, 54], "}": [13, 22], Δ: [11, 4], "‰": [11, 96], Ä: [23, 49], ř: [19, 46], "—": [5, 0], N: [21, 20], "⁄": [5, 0], М: [26, 24], Ó: [7, 40], "˜": [3, 24], " ": [0, 0], "ˇ": [6, 16], ų: [19, 50], Ў: [21, 48], Ŭ: [18, 44], ĝ: [11, 106], Ω: [15, 36], s: [1, 52], "?": [5, 44], Ņ: [26, 26], Ī: [18, 16], Μ: [26, 24], "•": [1, 16], н: [29, 32], "(": [3, 16], "◊": [12, 0], α: [10, 40], Ħ: [42, 32], м: [28, 24], з: [5, 45], Ґ: [15, 16], Û: [21, 44], і: [12, 28], V: [16, 20], Ŗ: [26, 38], "@": [8, 83], ʼ: [2, 18], "℅": [8, 54], i: [12, 28], ќ: [24, 64], "≤": [13, 0], ё: [7, 58], υ: [6, 32], ĕ: [8, 42], ﬃ: [33, 60], ż: [16, 24], Э: [4, 36], ő: [12, 48], Ŏ: [5, 44], ю: [17, 44], İ: [14, 32], Ě: [27, 32], "‹": [8, 0], ķ: [28, 35], ì: [16, 20], "±": [18, 0], "|": [5, 0], "§": [2, 76], џ: [23, 32], љ: [17, 50], q: [15, 45], "˳": [2, 32], ή: [14, 36], Ж: [25, 100], "®": [22, 77], Н: [29, 32], Ε: [21, 16], "₧": [27, 42], л: [14, 40], σ: [6, 30], θ: [5, 32], " ": [0, 0], "∑": [18, 8], Ώ: [20, 44], ẃ: [30, 38], "+": [13, 0], Ë: [23, 44], Š: [7, 66], " ": [0, 0], ð: [9, 36], щ: [31, 36], "℮": [8, 34], Φ: [27, 52], ş: [6, 66], " ": [0, 0], ı: [11, 12], ä: [14, 70], "¹": [12, 12], W: [22, 26], λ: [9, 32], ">": [8, 0], τ: [7, 26], Ų: [18, 54], Ŵ: [28, 38], "‛": [2, 18], Ð: [20, 24], Λ: [16, 19], "·": [1, 16], Х: [29, 37], Υ: [22, 32], r: [13, 30], ж: [25, 96], Ø: [11, 30], Ỳ: [27, 40], "÷": [7, 30], с: [1, 32], h: [18, 32], f: [16, 28], "“": [4, 36], A: [21, 21], O: [2, 32], Đ: [20, 24], Ǿ: [16, 38], "⅛": [20, 66], Ẁ: [27, 34], Ť: [23, 32], ψ: [12, 30], ŗ: [18, 36] }, mono: { 0: [2, 14], 1: [8, 2], 2: [9, 10], 3: [7, 17], 4: [17, 2], 5: [8, 10], 6: [4, 20], 7: [8, 0], 8: [4, 25], 9: [4, 20], ǻ: [18, 32], Á: [18, 4], ĥ: [18, 9], Κ: [14, 0], "»": [16, 0], "∆": [11, 2], ў: [13, 14], ţ: [18, 7], "«": [16, 0], í: [16, 2], ņ: [15, 7], µ: [12, 6], ỳ: [15, 10], Ι: [13, 0], Ύ: [16, 3], ѕ: [3, 18], Ш: [13, 0], M: [17, 2], Ψ: [17, 8], ũ: [13, 13], ŭ: [13, 11], "―": [5, 0], "{": [9, 10], "¼": [29, 4], Ḿ: [22, 4], ι: [5, 4], Ĳ: [10, 4], Ê: [20, 5], Ά: [19, 5], ")": [3, 4], ε: [7, 14], э: [6, 10], ш: [13, 0], Я: [13, 5], a: [11, 15], Ę: [16, 7], Z: [11, 0], " ": [0, 0], k: [16, 0], Ù: [12, 7], Ů: [9, 20], "¢": [9, 8], В: [13, 13], І: [13, 0], ē: [11, 11], β: [10, 19], "≠": [21, 0], "‼": [12, 8], "¥": [24, 0], Ĥ: [20, 5], U: [7, 5], Ñ: [16, 10], F: [11, 0], ϑ: [6, 58], Ќ: [17, 2], å: [13, 30], Ϋ: [12, 8], ō: [7, 12], "”": [8, 4], ö: [4, 20], ć: [8, 12], þ: [11, 13], "]": [9, 0], А: [13, 2], "′": [5, 0], Ы: [15, 6], ẁ: [24, 6], ĭ: [14, 6], R: [13, 6], Ż: [12, 4], ħ: [19, 6], õ: [5, 20], "˙": [1, 4], ê: [13, 16], "″": [10, 0], "„": [8, 4], ч: [9, 5], δ: [3, 20], Â: [20, 7], Į: [16, 7], ω: [7, 14], Ţ: [14, 3], "´": [5, 2], Ĉ: [10, 17], И: [14, 2], Љ: [13, 14], р: [10, 13], Ω: [9, 10], т: [9, 0], П: [9, 0], Ö: [4, 20], z: [11, 0], "™": [26, 1], Θ: [7, 12], Ř: [20, 11], Ň: [20, 7], É: [18, 2], и: [13, 0], "³": [6, 14], "[": [9, 0], ζ: [6, 15], "∏": [9, 0], Έ: [19, 3], Ρ: [10, 6], ğ: [11, 34], ª: [10, 13], ї: [13, 8], T: [9, 0], š: [10, 23], є: [6, 10], Þ: [12, 6], j: [8, 10], Σ: [13, 0], ϒ: [8, 20], ℓ: [8, 16], ĉ: [10, 15], ī: [16, 0], О: [2, 12], ξ: [11, 22], Ď: [15, 11], "&": [9, 24], G: [7, 11], ΰ: [12, 19], "`": [5, 2], ŏ: [5, 18], ý: [15, 10], º: [2, 12], "∞": [3, 24], ź: [16, 2], я: [13, 5], Ё: [15, 8], ń: [15, 6], " ": [0, 0], Г: [7, 0], Ь: [10, 6], "¤": [14, 16], Ĝ: [14, 16], p: [10, 13], Ю: [9, 16], ο: [2, 12], S: [3, 18], "/": [5, 0], Ŧ: [17, 0], ђ: [19, 9], y: [10, 8], Π: [9, 0], "‗": [10, 0], "–": [5, 0], ë: [8, 19], б: [4, 20], ƒ: [13, 12], у: [10, 8], J: [5, 6], ŷ: [17, 13], ŕ: [13, 8], ώ: [13, 17], "˘": [3, 6], D: [8, 6], ł: [19, 0], ĺ: [16, 2], ц: [13, 0], Л: [7, 6], $: [15, 16], w: [19, 4], о: [2, 12], Д: [16, 4], Ç: [8, 18], Ŝ: [10, 23], C: [3, 12], Ḁ: [15, 26], Ĵ: [12, 11], È: [18, 2], ﬁ: [19, 11], X: [13, 0], ô: [9, 17], Ė: [14, 4], г: [7, 0], Ŀ: [8, 4], х: [13, 0], ŋ: [10, 8], Ч: [9, 5], ü: [12, 13], ь: [10, 5], Ÿ: [12, 8], "€": [19, 12], в: [13, 11], Η: [13, 0], С: [3, 12], ß: [5, 23], њ: [18, 5], Ű: [17, 9], c: [3, 10], "¶": [9, 4], Ή: [19, 3], Ὅ: [9, 32], γ: [9, 4], "­": [5, 0], ":": [2, 8], ś: [8, 20], " ": [0, 0], У: [10, 9], "¾": [27, 16], Ί: [19, 3], ŉ: [14, 7], Ģ: [12, 14], m: [14, 12], Е: [13, 0], ž: [18, 5], á: [16, 17], "×": [13, 0], п: [9, 0], Ǻ: [20, 19], K: [14, 0], "¨": [2, 8], Y: [10, 0], E: [13, 0], Ô: [9, 17], Є: [6, 11], Ï: [15, 8], ġ: [9, 32], έ: [13, 17], " ": [0, 0], ϋ: [7, 16], й: [16, 6], b: [9, 13], ύ: [11, 11], ﬂ: [18, 6], ф: [11, 8], Ŋ: [13, 7], Ũ: [10, 13], Щ: [17, 0], L: [7, 0], ď: [16, 16], Ο: [2, 12], Ĭ: [16, 6], ŧ: [21, 4], À: [18, 4], Ϊ: [15, 8], ḁ: [13, 39], "½": [21, 11], "'": [5, 0], ĳ: [14, 15], Р: [10, 6], "˛": [3, 7], Ć: [8, 14], Т: [9, 0], "£": [16, 7], ů: [12, 20], Ō: [7, 12], а: [11, 15], Ğ: [10, 17], v: [9, 2], Ї: [15, 8], û: [17, 10], Ź: [16, 2], "ˉ": [5, 0], Ĺ: [12, 2], "₤": [24, 7], Č: [10, 17], x: [13, 0], è: [11, 13], Ń: [18, 4], ḿ: [19, 14], μ: [12, 6], ".": [1, 4], "‘": [4, 2], π: [14, 4], l: [11, 0], Ъ: [12, 7], " ": [0, 0], Ś: [8, 20], Ü: [9, 13], à: [16, 17], η: [10, 4], ó: [7, 14], "¦": [10, 0], Ő: [12, 16], Ž: [18, 5], е: [6, 11], Î: [20, 5], e: [6, 11], ό: [8, 15], Ĕ: [16, 6], ļ: [16, 3], " ": [0, 0], Ѓ: [12, 2], ò: [7, 14], ﬄ: [24, 22], "^": [8, 0], ⁿ: [10, 6], к: [12, 0], "￼": [92, 50], ū: [15, 5], "ˆ": [7, 5], Ẅ: [16, 15], č: [10, 15], "’": [4, 2], Ν: [13, 2], "-": [5, 0], Q: [3, 14], ј: [8, 10], ě: [13, 16], œ: [7, 22], "#": [34, 0], Џ: [13, 0], Å: [15, 17], ș: [8, 21], "¸": [5, 6], "=": [10, 0], ρ: [7, 14], Ћ: [15, 3], ú: [15, 7], "˚": [2, 15], д: [16, 2], "¯": [5, 0], u: [10, 5], З: [7, 18], Α: [13, 2], "⅝": [17, 30], é: [11, 13], Ş: [8, 24], B: [13, 13], "…": [3, 12], H: [13, 0], î: [18, 5], ν: [7, 5], Ό: [8, 15], "−": [5, 0], "⅜": [15, 34], ǰ: [14, 11], ā: [16, 15], ĵ: [14, 11], Ĩ: [16, 8], "*": [16, 0], ă: [14, 21], Χ: [13, 0], "†": [13, 0], "°": [2, 16], Ξ: [15, 0], Ķ: [19, 3], ŵ: [26, 9], "΄": [6, 3], ǽ: [17, 27], Β: [13, 13], Ļ: [12, 3], Õ: [5, 20], "№": [20, 17], χ: [13, 11], ί: [11, 7], Ζ: [11, 0], Ľ: [13, 3], ť: [19, 7], o: [2, 12], Ѕ: [3, 18], "�": [11, 38], d: [10, 13], ",": [4, 2], '"': [10, 0], ľ: [17, 3], ė: [7, 15], Í: [18, 2], Ú: [12, 7], " ": [0, 0], Ŷ: [17, 5], Ý: [15, 2], ŝ: [10, 23], " ": [0, 0], ą: [14, 22], "​": [0, 0], ã: [14, 23], æ: [12, 25], ĩ: [14, 8], "~": [3, 8], ŀ: [12, 4], Ċ: [4, 16], "¡": [6, 4], ẅ: [21, 12], К: [12, 0], Γ: [7, 0], P: [10, 6], "%": [9, 24], ϖ: [13, 42], _: [5, 0], ñ: [13, 12], Ŕ: [18, 8], "‚": [4, 2], "⅞": [17, 20], Æ: [22, 0], "₣": [19, 0], Ū: [12, 5], ы: [15, 5], ѓ: [12, 2], Œ: [15, 8], "΅": [7, 11], Ą: [16, 9], Њ: [18, 7], "›": [8, 0], ћ: [19, 6], "<": [8, 0], "¬": [7, 0], t: [13, 4], Ц: [13, 0], ù: [15, 7], ï: [13, 8], Ф: [19, 16], Ò: [7, 14], I: [13, 0], "˝": [10, 4], "·": [1, 4], "¿": [6, 18], ſ: [5, 6], Ђ: [15, 8], ű: [20, 9], Ǽ: [27, 2], φ: [8, 13], ";": [5, 6], Ș: [8, 21], Ġ: [8, 15], n: [10, 4], ά: [14, 21], ϊ: [7, 12], "\uFEFF": [0, 0], ģ: [13, 31], "∂": [4, 18], κ: [16, 0], "‡": [23, 0], ň: [17, 9], "√": [10, 0], ę: [9, 18], į: [15, 12], Τ: [9, 0], "≈": [6, 16], ΐ: [12, 15], ĸ: [16, 0], g: [8, 28], ǿ: [16, 18], "²": [8, 9], Ã: [16, 10], Ј: [5, 6], "©": [5, 27], "≥": [13, 0], Ă: [16, 8], ґ: [9, 0], ÿ: [12, 16], Ł: [15, 0], " ": [0, 0], "∫": [5, 9], "\\": [5, 0], Ì: [18, 2], ъ: [12, 5], ς: [3, 12], Ē: [18, 0], "!": [6, 4], ç: [8, 16], Й: [17, 8], Б: [12, 6], đ: [18, 13], ċ: [4, 14], Ā: [18, 2], Ẃ: [19, 9], ø: [11, 16], â: [18, 20], "}": [9, 10], Δ: [11, 2], "‰": [11, 42], Ä: [15, 10], ř: [15, 11], "—": [5, 0], N: [13, 2], "⁄": [5, 0], М: [17, 2], Ó: [7, 14], "˜": [3, 8], " ": [0, 0], "ˇ": [7, 5], ų: [13, 12], Ў: [13, 15], Ŭ: [10, 11], ĝ: [15, 33], Ω: [9, 10], s: [3, 18], "?": [6, 18], Ņ: [18, 5], Ī: [18, 0], Μ: [17, 2], "•": [1, 6], н: [13, 0], "(": [3, 4], "◊": [12, 0], α: [8, 18], Ħ: [26, 0], м: [14, 6], з: [7, 15], Ґ: [9, 0], Û: [14, 10], і: [12, 5], V: [8, 2], Ŗ: [18, 9], "@": [7, 31], ʼ: [4, 2], "℅": [10, 22], i: [12, 5], ќ: [21, 2], "≤": [13, 0], ё: [8, 19], υ: [5, 8], ĕ: [9, 17], ﬃ: [23, 23], ż: [12, 4], Э: [6, 11], ő: [12, 16], Ŏ: [5, 18], ю: [9, 13], İ: [14, 4], Ě: [20, 5], "‹": [8, 0], ķ: [21, 3], ì: [16, 2], "±": [18, 0], "|": [5, 0], "§": [5, 28], џ: [13, 0], љ: [12, 13], q: [10, 13], "˳": [2, 24], ή: [16, 7], Ж: [19, 0], "®": [15, 21], Н: [13, 0], Ε: [13, 0], "₧": [23, 9], л: [7, 6], σ: [6, 13], θ: [5, 15], " ": [0, 0], "∑": [13, 0], Ώ: [15, 13], ẃ: [24, 6], "+": [13, 0], Ë: [15, 8], Š: [10, 23], " ": [0, 0], ð: [10, 17], щ: [17, 0], "℮": [9, 12], Φ: [19, 16], ş: [8, 24], " ": [0, 0], ı: [11, 0], ä: [13, 23], "¹": [8, 2], W: [14, 7], λ: [10, 13], ">": [8, 0], τ: [10, 4], Ų: [10, 12], Ŵ: [21, 12], "‛": [4, 2], Ð: [16, 6], Λ: [8, 2], "·": [1, 4], Х: [13, 0], Υ: [10, 0], r: [8, 6], ж: [19, 0], Ø: [11, 14], Ỳ: [15, 2], "÷": [7, 8], с: [3, 10], h: [11, 4], f: [13, 6], "“": [8, 4], A: [13, 2], O: [2, 12], Đ: [16, 6], Ǿ: [16, 16], "⅛": [17, 22], Ẁ: [19, 9], Ť: [16, 5], ψ: [11, 7], ŗ: [13, 9] } };
+const g8 = (e, n) => e.parts.map((t) => typeof t == "string" ? t : n(t, e.scad)).join(""), ri = { sans: { 0: [2, 32], 1: [8, 8], 2: [9, 22], 3: [7, 40], 4: [17, 8], 5: [8, 28], 6: [4, 50], 7: [8, 0], 8: [4, 58], 9: [4, 48], ǻ: [18, 64], Á: [18, 16], ĥ: [17, 24], Κ: [14, 0], "»": [16, 0], "∆": [11, 4], ў: [13, 36], ţ: [18, 22], "«": [16, 0], í: [10, 8], ņ: [15, 20], µ: [12, 13], ỳ: [15, 28], Ι: [13, 0], Ύ: [15, 8], ѕ: [3, 40], Ш: [13, 0], M: [17, 6], Ψ: [17, 18], ũ: [13, 34], ŭ: [13, 30], "―": [5, 0], "{": [9, 24], "¼": [29, 12], Ḿ: [22, 14], ι: [5, 14], Ĳ: [18, 12], Ê: [19, 12], Ά: [18, 16], ")": [3, 14], ε: [7, 40], э: [6, 26], ш: [13, 0], Я: [13, 14], a: [11, 32], Ę: [16, 13], Z: [11, 0], " ": [0, 0], k: [16, 0], Ù: [12, 22], Ů: [9, 38], "¢": [9, 22], В: [13, 30], І: [13, 0], ē: [11, 28], β: [10, 42], "≠": [21, 0], "‼": [12, 32], "¥": [24, 0], Ĥ: [19, 12], U: [7, 14], Ñ: [16, 28], F: [11, 0], ϑ: [6, 58], Ќ: [17, 8], å: [13, 56], Ϋ: [12, 18], ō: [7, 24], "”": [8, 16], ö: [4, 42], ć: [8, 30], þ: [11, 31], "]": [9, 0], А: [13, 8], "′": [5, 0], Ы: [15, 14], ẁ: [22, 32], ĭ: [8, 16], R: [13, 14], Ż: [12, 10], ħ: [19, 12], õ: [5, 44], "˙": [1, 10], ê: [12, 40], "″": [10, 0], "„": [8, 16], ч: [9, 13], δ: [3, 54], Â: [19, 20], Į: [16, 13], ω: [7, 42], Ţ: [14, 8], "´": [5, 8], Ĉ: [9, 38], И: [13, 8], Љ: [12, 34], р: [10, 31], Ω: [9, 32], т: [9, 0], П: [9, 0], Ö: [4, 50], z: [11, 0], "™": [25, 8], Θ: [7, 32], Ř: [19, 26], Ň: [19, 20], É: [18, 8], и: [13, 0], "³": [6, 32], "[": [9, 0], ζ: [6, 37], "∏": [9, 0], Έ: [18, 8], Ρ: [10, 14], ğ: [11, 84], ª: [10, 28], ї: [7, 18], T: [9, 0], š: [9, 52], є: [6, 22], Þ: [12, 14], j: [6, 22], Σ: [13, 0], ϒ: [8, 22], ℓ: [8, 41], ĉ: [9, 34], ī: [10, 0], О: [2, 32], ξ: [11, 47], Ď: [14, 26], "&": [9, 62], G: [7, 30], ΰ: [12, 48], "`": [5, 8], ŏ: [5, 40], ý: [15, 28], º: [2, 24], "∞": [3, 52], ź: [16, 8], я: [13, 14], Ё: [15, 18], ń: [15, 20], " ": [0, 0], Г: [7, 0], Ь: [10, 14], "¤": [14, 32], Ĝ: [13, 42], p: [10, 31], Ю: [9, 32], ο: [2, 24], S: [3, 38], "/": [5, 0], Ŧ: [17, 0], ђ: [19, 24], y: [10, 20], Π: [9, 0], "‗": [10, 0], "–": [5, 0], ë: [8, 46], б: [4, 46], ƒ: [13, 24], у: [10, 20], J: [5, 12], ŷ: [16, 32], ŕ: [13, 20], ώ: [12, 50], "˘": [3, 16], D: [8, 14], ł: [13, 0], ĺ: [10, 8], ц: [13, 0], Л: [7, 20], $: [15, 40], w: [17, 24], о: [2, 24], Д: [16, 12], Ç: [8, 42], Ŝ: [9, 50], C: [3, 26], Ḁ: [15, 32], Ĵ: [11, 24], È: [18, 8], ﬁ: [19, 22], X: [13, 0], ô: [8, 36], Ė: [14, 10], г: [7, 0], Ŀ: [8, 10], х: [13, 0], ŋ: [10, 24], Ч: [9, 10], ü: [12, 32], ь: [10, 14], Ÿ: [12, 18], "€": [15, 31], в: [13, 26], Η: [13, 0], С: [3, 26], ß: [5, 58], њ: [18, 14], Ű: [17, 30], c: [3, 22], "¶": [9, 9], Ή: [18, 8], Ὅ: [9, 52], γ: [9, 16], "­": [5, 0], ":": [2, 32], ś: [8, 48], " ": [0, 0], У: [9, 20], "¾": [27, 38], Ί: [18, 8], ŉ: [14, 20], Ģ: [12, 38], m: [14, 24], Е: [13, 0], ž: [17, 12], á: [16, 40], "×": [13, 0], п: [9, 0], Ǻ: [19, 36], K: [14, 0], "¨": [2, 18], Y: [10, 0], E: [13, 0], Ô: [8, 44], Є: [6, 26], Ï: [15, 18], ġ: [9, 78], έ: [12, 48], " ": [0, 0], ϋ: [7, 38], й: [16, 16], b: [9, 31], ύ: [10, 28], ﬂ: [18, 12], ф: [11, 26], Ŋ: [13, 18], Ũ: [10, 34], Щ: [17, 0], L: [7, 0], ď: [15, 39], Ο: [2, 32], Ĭ: [16, 16], ŧ: [21, 14], À: [18, 16], Ϊ: [15, 18], ḁ: [13, 56], "½": [21, 24], "'": [5, 0], ĳ: [12, 32], Р: [10, 14], "˛": [3, 13], Ć: [8, 34], Т: [9, 0], "£": [16, 20], ů: [12, 38], Ō: [7, 32], а: [11, 32], Ğ: [10, 46], v: [9, 8], Ї: [15, 18], û: [16, 26], Ź: [16, 8], "ˉ": [5, 0], Ĺ: [12, 8], "₤": [24, 20], Č: [9, 38], x: [13, 0], è: [11, 36], Ń: [18, 16], ḿ: [19, 32], μ: [12, 13], ".": [1, 16], "‘": [4, 8], π: [14, 8], l: [5, 0], Ъ: [12, 14], " ": [0, 0], Ś: [8, 46], Ü: [9, 32], à: [16, 40], η: [10, 12], ó: [7, 32], "¦": [10, 0], Ő: [12, 48], Ž: [17, 12], е: [6, 28], Î: [19, 12], e: [6, 28], ό: [7, 32], Ĕ: [16, 16], ļ: [10, 8], " ": [0, 0], Ѓ: [12, 8], ò: [7, 32], ﬄ: [31, 24], "^": [8, 0], ⁿ: [10, 8], к: [12, 0], "￼": [108, 39], ū: [15, 14], "ˆ": [6, 12], Ẅ: [16, 40], č: [9, 34], "’": [4, 8], Ν: [13, 8], "-": [5, 0], Q: [3, 38], ј: [6, 22], ě: [12, 40], œ: [7, 44], "#": [34, 0], Џ: [13, 0], Å: [15, 32], ș: [8, 48], "¸": [5, 16], "=": [10, 0], ρ: [7, 25], Ћ: [15, 6], ú: [15, 22], "˚": [2, 24], д: [16, 8], "¯": [5, 0], u: [10, 14], З: [7, 40], Α: [13, 8], "⅝": [17, 74], é: [11, 36], Ş: [8, 54], B: [13, 30], "…": [3, 46], H: [13, 0], î: [11, 12], ν: [7, 12], Ό: [7, 40], "−": [5, 0], "⅜": [15, 84], ǰ: [11, 24], ā: [16, 32], ĵ: [11, 24], Ĩ: [16, 20], "*": [16, 0], ă: [14, 48], Χ: [13, 0], "†": [13, 0], "°": [2, 32], Ξ: [15, 0], Ķ: [19, 8], ŵ: [23, 36], "΄": [5, 8], ǽ: [17, 62], Β: [13, 30], Ļ: [12, 8], Õ: [5, 52], "№": [20, 32], χ: [13, 21], ί: [10, 22], Ζ: [11, 0], Ľ: [12, 8], ť: [18, 22], o: [2, 24], Ѕ: [3, 38], "�": [11, 28], d: [10, 31], ",": [4, 8], '"': [10, 0], ľ: [10, 8], ė: [7, 38], Í: [18, 8], Ú: [12, 22], " ": [0, 0], Ŷ: [16, 12], Ý: [15, 8], ŝ: [9, 52], " ": [0, 0], ą: [14, 45], "​": [0, 0], ã: [14, 52], æ: [12, 54], ĩ: [8, 20], "~": [3, 26], ŀ: [6, 10], Ċ: [4, 36], "¡": [6, 16], ẅ: [19, 42], К: [12, 0], Γ: [7, 0], P: [10, 14], "%": [9, 44], ϖ: [13, 38], _: [5, 0], ñ: [13, 32], Ŕ: [18, 22], "‚": [4, 8], "⅞": [17, 52], Æ: [22, 0], "₣": [19, 0], Ū: [12, 14], ы: [15, 14], ѓ: [12, 8], Œ: [14, 23], "΅": [7, 28], Ą: [16, 21], Њ: [18, 14], "›": [8, 0], ћ: [19, 12], "<": [8, 0], "¬": [7, 0], t: [13, 14], Ц: [13, 0], ù: [15, 22], ï: [7, 18], Ф: [19, 36], Ò: [7, 40], I: [13, 0], "˝": [10, 16], "·": [1, 16], "¿": [6, 44], ſ: [5, 12], Ђ: [15, 18], ű: [20, 30], Ǽ: [27, 8], φ: [8, 38], ";": [5, 24], Ș: [8, 46], Ġ: [8, 40], n: [10, 12], ά: [13, 50], ϊ: [7, 32], "\uFEFF": [0, 0], ģ: [13, 76], "∂": [3, 54], κ: [14, 3], "‡": [23, 0], ň: [16, 24], "√": [10, 0], ę: [9, 41], į: [9, 23], Τ: [9, 0], "≈": [6, 52], ΐ: [12, 42], ĸ: [14, 3], g: [8, 68], ǿ: [16, 34], "²": [8, 18], Ã: [16, 28], Ј: [5, 12], "©": [5, 68], "≥": [13, 0], Ă: [16, 24], ґ: [9, 0], ÿ: [12, 38], Ł: [15, 0], " ": [0, 0], "∫": [5, 24], "\\": [5, 0], Ì: [18, 8], ъ: [12, 14], ς: [3, 38], Ē: [18, 0], "!": [6, 16], ç: [8, 38], Й: [16, 24], Б: [12, 14], đ: [18, 31], ċ: [4, 32], Ā: [18, 8], Ẃ: [19, 30], ø: [11, 26], â: [17, 44], "}": [9, 26], Δ: [11, 4], "‰": [11, 66], Ä: [15, 26], ř: [14, 24], "—": [5, 0], N: [13, 8], "⁄": [5, 0], М: [17, 6], Ó: [7, 40], "˜": [3, 20], " ": [0, 0], "ˇ": [6, 12], ų: [13, 27], Ў: [12, 36], Ŭ: [10, 30], ĝ: [14, 80], Ω: [9, 32], s: [3, 40], "?": [6, 44], Ņ: [18, 16], Ī: [18, 0], Μ: [17, 6], "•": [1, 16], н: [13, 0], "(": [3, 14], "◊": [12, 0], α: [8, 42], Ħ: [26, 0], м: [14, 16], з: [7, 40], Ґ: [9, 0], Û: [13, 26], і: [6, 10], V: [8, 4], Ŗ: [18, 22], "@": [6, 80], ʼ: [4, 8], "℅": [10, 51], i: [6, 10], ќ: [17, 8], "≤": [13, 0], ё: [8, 46], υ: [5, 20], ĕ: [9, 44], ﬃ: [32, 34], ż: [12, 10], Э: [6, 24], ő: [12, 40], Ŏ: [5, 48], ю: [9, 24], İ: [14, 10], Ě: [19, 12], "‹": [8, 0], ķ: [21, 8], ì: [10, 8], "±": [18, 0], "|": [5, 0], "§": [5, 68], џ: [13, 0], љ: [12, 25], q: [10, 31], "˳": [2, 24], ή: [15, 20], Ж: [19, 0], "®": [15, 54], Н: [13, 0], Ε: [13, 0], "₧": [23, 26], л: [7, 11], σ: [6, 30], θ: [5, 30], " ": [0, 0], "∑": [13, 0], Ώ: [14, 40], ẃ: [22, 32], "+": [13, 0], Ë: [15, 18], Š: [9, 50], " ": [0, 0], ð: [10, 38], щ: [17, 0], "℮": [8, 34], Φ: [19, 36], ş: [8, 56], " ": [0, 0], ı: [5, 0], ä: [13, 50], "¹": [8, 6], W: [14, 22], λ: [10, 28], ">": [8, 0], τ: [10, 16], Ų: [10, 27], Ŵ: [20, 34], "‛": [4, 8], Ð: [16, 14], Λ: [8, 4], "·": [1, 16], Х: [13, 0], Υ: [10, 0], r: [8, 12], ж: [19, 0], Ø: [11, 30], Ỳ: [15, 8], "÷": [7, 32], с: [3, 22], h: [11, 12], f: [13, 12], "“": [8, 16], A: [13, 8], O: [2, 32], Đ: [16, 14], Ǿ: [16, 38], "⅛": [17, 58], Ẁ: [19, 30], Ť: [15, 12], ψ: [11, 24], ŗ: [13, 20] }, serif: { 0: [2, 32], 1: [10, 18], 2: [9, 32], 3: [4, 58], 4: [20, 18], 5: [9, 36], 6: [2, 46], 7: [10, 1], 8: [3, 62], 9: [3, 48], ǻ: [19, 82], Á: [26, 29], ĥ: [24, 44], Κ: [25, 32], "»": [16, 0], "∆": [11, 4], ў: [21, 48], ţ: [16, 22], "«": [16, 0], í: [16, 20], ņ: [23, 38], µ: [11, 36], ỳ: [23, 40], Ι: [13, 16], Ύ: [27, 40], ѕ: [1, 52], Ш: [29, 32], M: [26, 24], Ψ: [27, 44], ũ: [19, 52], ŭ: [19, 40], "―": [5, 0], "{": [13, 22], "¼": [37, 24], Ḿ: [31, 32], ι: [5, 12], Ĳ: [24, 32], Ê: [27, 28], Ά: [26, 29], ")": [3, 16], ε: [2, 58], э: [4, 33], ш: [29, 32], Я: [21, 34], a: [12, 42], Ę: [24, 38], Z: [15, 8], " ": [0, 0], k: [23, 29], Ù: [20, 40], Ů: [17, 64], "¢": [11, 30], В: [17, 36], І: [13, 16], ē: [10, 30], β: [7, 51], "≠": [21, 0], "‼": [12, 32], "¥": [36, 32], Ĥ: [35, 44], U: [15, 32], Ñ: [24, 44], F: [19, 16], ϑ: [8, 58], Ќ: [24, 66], å: [14, 74], Ϋ: [24, 60], ō: [7, 28], "”": [4, 36], ö: [4, 56], ć: [6, 40], þ: [15, 50], "]": [9, 8], А: [21, 21], "′": [5, 0], Ы: [29, 44], ẁ: [30, 38], ĭ: [14, 24], R: [21, 32], Ż: [16, 24], ħ: [26, 32], õ: [5, 52], "˙": [1, 16], ê: [11, 42], "″": [10, 0], "„": [4, 36], ч: [21, 38], δ: [2, 56], Â: [27, 33], Į: [16, 38], ω: [4, 60], Ţ: [22, 22], "´": [5, 8], Ĉ: [7, 50], И: [29, 32], Љ: [17, 54], р: [15, 49], Ω: [15, 36], т: [17, 16], П: [21, 24], Ö: [4, 60], z: [15, 8], "™": [41, 32], Θ: [15, 44], Ř: [27, 48], Ň: [27, 36], É: [26, 24], и: [29, 32], "³": [5, 46], "[": [9, 8], ζ: [3, 48], "∏": [21, 24], Έ: [26, 24], Ρ: [16, 28], ğ: [8, 106], ª: [11, 38], ї: [13, 40], T: [17, 16], š: [7, 68], є: [4, 34], Þ: [20, 30], j: [10, 28], Σ: [18, 8], ϒ: [11, 52], ℓ: [8, 40], ĉ: [7, 44], ī: [16, 12], О: [2, 32], ξ: [4, 78], Ď: [18, 38], "&": [14, 68], G: [8, 40], ΰ: [13, 60], "`": [5, 8], ŏ: [5, 40], ý: [23, 40], º: [2, 18], "∞": [3, 50], ź: [20, 16], я: [20, 36], Ё: [23, 44], ń: [23, 40], " ": [0, 0], Г: [15, 16], Ь: [16, 28], "¤": [14, 32], Ĝ: [14, 52], p: [15, 49], Ю: [17, 48], ο: [2, 28], S: [1, 50], "/": [5, 0], Ŧ: [25, 16], ђ: [26, 36], y: [18, 32], Π: [21, 24], "‗": [10, 0], "–": [5, 0], ë: [7, 58], б: [4, 44], ƒ: [12, 30], у: [18, 32], J: [11, 16], ŷ: [24, 44], ŕ: [18, 38], ώ: [9, 68], "˘": [3, 12], D: [12, 22], ł: [19, 12], ĺ: [16, 20], ц: [23, 28], Л: [14, 42], $: [15, 46], w: [25, 30], о: [2, 28], Д: [18, 30], Ç: [6, 52], Ŝ: [7, 62], C: [1, 38], Ḁ: [23, 53], Ĵ: [17, 28], È: [26, 24], ﬁ: [22, 34], X: [29, 37], ô: [8, 40], Ė: [22, 32], г: [15, 16], Ŀ: [16, 32], х: [29, 33], ŋ: [18, 36], Ч: [21, 36], ü: [18, 56], ь: [16, 26], Ÿ: [24, 60], "€": [15, 40], в: [17, 36], Η: [29, 32], С: [1, 38], ß: [11, 60], њ: [32, 42], Ű: [25, 52], c: [1, 32], "¶": [16, 20], Ή: [34, 40], Ὅ: [9, 52], γ: [2, 48], "­": [5, 0], ":": [2, 32], ś: [6, 60], " ": [0, 0], У: [18, 32], "¾": [30, 58], Ί: [18, 24], ŉ: [20, 50], Ģ: [13, 46], m: [24, 52], Е: [21, 16], ž: [21, 24], á: [17, 50], "×": [13, 0], п: [21, 24], Ǻ: [26, 56], K: [25, 32], "¨": [2, 28], Y: [22, 32], E: [21, 16], Ô: [8, 44], Є: [4, 38], Ï: [15, 44], ġ: [6, 110], έ: [7, 66], " ": [0, 0], ϋ: [8, 60], й: [32, 48], b: [13, 43], ύ: [11, 40], ﬂ: [24, 32], ф: [17, 40], Ŋ: [24, 28], Ũ: [18, 56], Щ: [30, 34], L: [15, 16], ď: [18, 47], Ο: [2, 32], Ĭ: [16, 28], ŧ: [19, 16], À: [26, 29], Ϊ: [15, 44], ḁ: [14, 74], "½": [26, 38], "'": [5, 0], ĳ: [22, 56], Р: [16, 28], "˛": [3, 22], Ć: [6, 46], Т: [17, 16], "£": [12, 54], ů: [18, 60], Ō: [7, 32], а: [12, 42], Ğ: [11, 52], v: [17, 24], Ї: [15, 44], û: [22, 40], Ź: [20, 16], "ˉ": [5, 0], Ĺ: [20, 24], "₤": [20, 54], Č: [7, 54], x: [29, 33], è: [10, 38], Ń: [26, 28], ḿ: [29, 60], μ: [11, 36], ".": [1, 16], "‘": [2, 18], π: [12, 36], l: [11, 12], Ъ: [18, 28], " ": [0, 0], Ś: [6, 58], Ü: [17, 60], à: [17, 50], η: [9, 28], ó: [7, 36], "¦": [10, 0], Ő: [12, 52], Ž: [21, 24], е: [5, 30], Î: [19, 28], e: [5, 30], ό: [7, 36], Ĕ: [24, 28], ļ: [16, 18], " ": [0, 0], Ѓ: [20, 24], ò: [7, 36], ﬄ: [35, 58], "^": [8, 0], ⁿ: [18, 28], к: [19, 56], "￼": [118, 59], ū: [21, 28], "ˆ": [6, 12], Ẅ: [24, 54], č: [7, 48], "’": [2, 18], Ν: [21, 20], "-": [5, 0], Q: [5, 40], ј: [10, 28], ě: [11, 46], œ: [7, 53], "#": [34, 0], Џ: [23, 32], Å: [23, 53], ș: [6, 58], "¸": [5, 14], "=": [10, 0], ρ: [6, 30], Ћ: [25, 40], ú: [21, 36], "˚": [2, 32], д: [20, 30], "¯": [5, 0], u: [16, 28], З: [5, 54], Α: [21, 21], "⅝": [17, 86], é: [10, 38], Ş: [6, 64], B: [17, 36], "…": [3, 48], H: [29, 32], î: [17, 24], ν: [3, 34], Ό: [7, 40], "−": [5, 0], "⅜": [13, 100], ǰ: [15, 28], ā: [17, 42], ĵ: [15, 24], Ĩ: [16, 40], "*": [19, 0], ă: [15, 54], Χ: [29, 37], "†": [13, 6], "°": [2, 32], Ξ: [31, 28], Ķ: [30, 38], ŵ: [31, 42], "΄": [5, 8], ǽ: [17, 71], Β: [17, 36], Ļ: [20, 22], Õ: [5, 56], "№": [28, 38], χ: [13, 28], ί: [10, 20], Ζ: [15, 8], Ľ: [20, 22], ť: [16, 22], o: [2, 28], Ѕ: [1, 50], "�": [10, 44], d: [13, 41], ",": [2, 18], '"': [10, 0], ľ: [16, 18], ė: [6, 46], Í: [18, 24], Ú: [20, 40], " ": [0, 0], Ŷ: [28, 44], Ý: [27, 40], ŝ: [7, 64], " ": [0, 0], ą: [15, 64], "​": [0, 0], ã: [15, 66], æ: [12, 63], ĩ: [14, 36], "~": [3, 28], ŀ: [12, 28], Ċ: [2, 54], "¡": [6, 16], ẅ: [27, 58], К: [19, 58], Γ: [15, 16], P: [16, 28], "%": [9, 64], ϖ: [9, 68], _: [5, 0], ñ: [21, 56], Ŕ: [26, 40], "‚": [2, 18], "⅞": [18, 56], Æ: [33, 22], "₣": [27, 16], Ū: [20, 32], ы: [29, 42], ѓ: [20, 24], Œ: [18, 36], "΅": [7, 28], Ą: [24, 43], Њ: [32, 44], "›": [8, 0], ћ: [26, 32], "<": [8, 0], "¬": [7, 0], t: [11, 16], Ц: [22, 28], ù: [21, 36], ï: [13, 40], Ф: [27, 52], Ò: [7, 40], I: [13, 16], "˝": [10, 20], "·": [1, 16], "¿": [5, 44], ſ: [8, 24], Ђ: [21, 40], ű: [26, 48], Ǽ: [38, 30], φ: [11, 28], ";": [3, 34], Ș: [6, 56], Ġ: [9, 56], n: [18, 32], ά: [15, 48], ϊ: [7, 40], "\uFEFF": [0, 0], ģ: [10, 100], "∂": [3, 56], κ: [15, 29], "‡": [23, 12], ň: [24, 48], "√": [10, 0], ę: [8, 52], į: [15, 50], Τ: [17, 16], "≈": [6, 56], ΐ: [12, 40], ĸ: [23, 29], g: [5, 94], ǿ: [16, 34], "²": [9, 26], Ã: [24, 45], Ј: [11, 16], "©": [3, 84], "≥": [13, 0], Ă: [24, 33], ґ: [15, 16], ÿ: [20, 60], Ł: [23, 16], " ": [0, 0], "∫": [1, 49], "\\": [5, 0], Ì: [18, 24], ъ: [18, 26], ς: [2, 42], Ē: [26, 16], "!": [6, 16], ç: [6, 46], Й: [32, 48], Б: [18, 28], đ: [21, 39], ċ: [2, 48], Ā: [26, 21], Ẃ: [27, 34], ø: [11, 26], â: [18, 54], "}": [13, 22], Δ: [11, 4], "‰": [11, 96], Ä: [23, 49], ř: [19, 46], "—": [5, 0], N: [21, 20], "⁄": [5, 0], М: [26, 24], Ó: [7, 40], "˜": [3, 24], " ": [0, 0], "ˇ": [6, 16], ų: [19, 50], Ў: [21, 48], Ŭ: [18, 44], ĝ: [11, 106], Ω: [15, 36], s: [1, 52], "?": [5, 44], Ņ: [26, 26], Ī: [18, 16], Μ: [26, 24], "•": [1, 16], н: [29, 32], "(": [3, 16], "◊": [12, 0], α: [10, 40], Ħ: [42, 32], м: [28, 24], з: [5, 45], Ґ: [15, 16], Û: [21, 44], і: [12, 28], V: [16, 20], Ŗ: [26, 38], "@": [8, 83], ʼ: [2, 18], "℅": [8, 54], i: [12, 28], ќ: [24, 64], "≤": [13, 0], ё: [7, 58], υ: [6, 32], ĕ: [8, 42], ﬃ: [33, 60], ż: [16, 24], Э: [4, 36], ő: [12, 48], Ŏ: [5, 44], ю: [17, 44], İ: [14, 32], Ě: [27, 32], "‹": [8, 0], ķ: [28, 35], ì: [16, 20], "±": [18, 0], "|": [5, 0], "§": [2, 76], џ: [23, 32], љ: [17, 50], q: [15, 45], "˳": [2, 32], ή: [14, 36], Ж: [25, 100], "®": [22, 77], Н: [29, 32], Ε: [21, 16], "₧": [27, 42], л: [14, 40], σ: [6, 30], θ: [5, 32], " ": [0, 0], "∑": [18, 8], Ώ: [20, 44], ẃ: [30, 38], "+": [13, 0], Ë: [23, 44], Š: [7, 66], " ": [0, 0], ð: [9, 36], щ: [31, 36], "℮": [8, 34], Φ: [27, 52], ş: [6, 66], " ": [0, 0], ı: [11, 12], ä: [14, 70], "¹": [12, 12], W: [22, 26], λ: [9, 32], ">": [8, 0], τ: [7, 26], Ų: [18, 54], Ŵ: [28, 38], "‛": [2, 18], Ð: [20, 24], Λ: [16, 19], "·": [1, 16], Х: [29, 37], Υ: [22, 32], r: [13, 30], ж: [25, 96], Ø: [11, 30], Ỳ: [27, 40], "÷": [7, 30], с: [1, 32], h: [18, 32], f: [16, 28], "“": [4, 36], A: [21, 21], O: [2, 32], Đ: [20, 24], Ǿ: [16, 38], "⅛": [20, 66], Ẁ: [27, 34], Ť: [23, 32], ψ: [12, 30], ŗ: [18, 36] }, mono: { 0: [2, 14], 1: [8, 2], 2: [9, 10], 3: [7, 17], 4: [17, 2], 5: [8, 10], 6: [4, 20], 7: [8, 0], 8: [4, 25], 9: [4, 20], ǻ: [18, 32], Á: [18, 4], ĥ: [18, 9], Κ: [14, 0], "»": [16, 0], "∆": [11, 2], ў: [13, 14], ţ: [18, 7], "«": [16, 0], í: [16, 2], ņ: [15, 7], µ: [12, 6], ỳ: [15, 10], Ι: [13, 0], Ύ: [16, 3], ѕ: [3, 18], Ш: [13, 0], M: [17, 2], Ψ: [17, 8], ũ: [13, 13], ŭ: [13, 11], "―": [5, 0], "{": [9, 10], "¼": [29, 4], Ḿ: [22, 4], ι: [5, 4], Ĳ: [10, 4], Ê: [20, 5], Ά: [19, 5], ")": [3, 4], ε: [7, 14], э: [6, 10], ш: [13, 0], Я: [13, 5], a: [11, 15], Ę: [16, 7], Z: [11, 0], " ": [0, 0], k: [16, 0], Ù: [12, 7], Ů: [9, 20], "¢": [9, 8], В: [13, 13], І: [13, 0], ē: [11, 11], β: [10, 19], "≠": [21, 0], "‼": [12, 8], "¥": [24, 0], Ĥ: [20, 5], U: [7, 5], Ñ: [16, 10], F: [11, 0], ϑ: [6, 58], Ќ: [17, 2], å: [13, 30], Ϋ: [12, 8], ō: [7, 12], "”": [8, 4], ö: [4, 20], ć: [8, 12], þ: [11, 13], "]": [9, 0], А: [13, 2], "′": [5, 0], Ы: [15, 6], ẁ: [24, 6], ĭ: [14, 6], R: [13, 6], Ż: [12, 4], ħ: [19, 6], õ: [5, 20], "˙": [1, 4], ê: [13, 16], "″": [10, 0], "„": [8, 4], ч: [9, 5], δ: [3, 20], Â: [20, 7], Į: [16, 7], ω: [7, 14], Ţ: [14, 3], "´": [5, 2], Ĉ: [10, 17], И: [14, 2], Љ: [13, 14], р: [10, 13], Ω: [9, 10], т: [9, 0], П: [9, 0], Ö: [4, 20], z: [11, 0], "™": [26, 1], Θ: [7, 12], Ř: [20, 11], Ň: [20, 7], É: [18, 2], и: [13, 0], "³": [6, 14], "[": [9, 0], ζ: [6, 15], "∏": [9, 0], Έ: [19, 3], Ρ: [10, 6], ğ: [11, 34], ª: [10, 13], ї: [13, 8], T: [9, 0], š: [10, 23], є: [6, 10], Þ: [12, 6], j: [8, 10], Σ: [13, 0], ϒ: [8, 20], ℓ: [8, 16], ĉ: [10, 15], ī: [16, 0], О: [2, 12], ξ: [11, 22], Ď: [15, 11], "&": [9, 24], G: [7, 11], ΰ: [12, 19], "`": [5, 2], ŏ: [5, 18], ý: [15, 10], º: [2, 12], "∞": [3, 24], ź: [16, 2], я: [13, 5], Ё: [15, 8], ń: [15, 6], " ": [0, 0], Г: [7, 0], Ь: [10, 6], "¤": [14, 16], Ĝ: [14, 16], p: [10, 13], Ю: [9, 16], ο: [2, 12], S: [3, 18], "/": [5, 0], Ŧ: [17, 0], ђ: [19, 9], y: [10, 8], Π: [9, 0], "‗": [10, 0], "–": [5, 0], ë: [8, 19], б: [4, 20], ƒ: [13, 12], у: [10, 8], J: [5, 6], ŷ: [17, 13], ŕ: [13, 8], ώ: [13, 17], "˘": [3, 6], D: [8, 6], ł: [19, 0], ĺ: [16, 2], ц: [13, 0], Л: [7, 6], $: [15, 16], w: [19, 4], о: [2, 12], Д: [16, 4], Ç: [8, 18], Ŝ: [10, 23], C: [3, 12], Ḁ: [15, 26], Ĵ: [12, 11], È: [18, 2], ﬁ: [19, 11], X: [13, 0], ô: [9, 17], Ė: [14, 4], г: [7, 0], Ŀ: [8, 4], х: [13, 0], ŋ: [10, 8], Ч: [9, 5], ü: [12, 13], ь: [10, 5], Ÿ: [12, 8], "€": [19, 12], в: [13, 11], Η: [13, 0], С: [3, 12], ß: [5, 23], њ: [18, 5], Ű: [17, 9], c: [3, 10], "¶": [9, 4], Ή: [19, 3], Ὅ: [9, 32], γ: [9, 4], "­": [5, 0], ":": [2, 8], ś: [8, 20], " ": [0, 0], У: [10, 9], "¾": [27, 16], Ί: [19, 3], ŉ: [14, 7], Ģ: [12, 14], m: [14, 12], Е: [13, 0], ž: [18, 5], á: [16, 17], "×": [13, 0], п: [9, 0], Ǻ: [20, 19], K: [14, 0], "¨": [2, 8], Y: [10, 0], E: [13, 0], Ô: [9, 17], Є: [6, 11], Ï: [15, 8], ġ: [9, 32], έ: [13, 17], " ": [0, 0], ϋ: [7, 16], й: [16, 6], b: [9, 13], ύ: [11, 11], ﬂ: [18, 6], ф: [11, 8], Ŋ: [13, 7], Ũ: [10, 13], Щ: [17, 0], L: [7, 0], ď: [16, 16], Ο: [2, 12], Ĭ: [16, 6], ŧ: [21, 4], À: [18, 4], Ϊ: [15, 8], ḁ: [13, 39], "½": [21, 11], "'": [5, 0], ĳ: [14, 15], Р: [10, 6], "˛": [3, 7], Ć: [8, 14], Т: [9, 0], "£": [16, 7], ů: [12, 20], Ō: [7, 12], а: [11, 15], Ğ: [10, 17], v: [9, 2], Ї: [15, 8], û: [17, 10], Ź: [16, 2], "ˉ": [5, 0], Ĺ: [12, 2], "₤": [24, 7], Č: [10, 17], x: [13, 0], è: [11, 13], Ń: [18, 4], ḿ: [19, 14], μ: [12, 6], ".": [1, 4], "‘": [4, 2], π: [14, 4], l: [11, 0], Ъ: [12, 7], " ": [0, 0], Ś: [8, 20], Ü: [9, 13], à: [16, 17], η: [10, 4], ó: [7, 14], "¦": [10, 0], Ő: [12, 16], Ž: [18, 5], е: [6, 11], Î: [20, 5], e: [6, 11], ό: [8, 15], Ĕ: [16, 6], ļ: [16, 3], " ": [0, 0], Ѓ: [12, 2], ò: [7, 14], ﬄ: [24, 22], "^": [8, 0], ⁿ: [10, 6], к: [12, 0], "￼": [92, 50], ū: [15, 5], "ˆ": [7, 5], Ẅ: [16, 15], č: [10, 15], "’": [4, 2], Ν: [13, 2], "-": [5, 0], Q: [3, 14], ј: [8, 10], ě: [13, 16], œ: [7, 22], "#": [34, 0], Џ: [13, 0], Å: [15, 17], ș: [8, 21], "¸": [5, 6], "=": [10, 0], ρ: [7, 14], Ћ: [15, 3], ú: [15, 7], "˚": [2, 15], д: [16, 2], "¯": [5, 0], u: [10, 5], З: [7, 18], Α: [13, 2], "⅝": [17, 30], é: [11, 13], Ş: [8, 24], B: [13, 13], "…": [3, 12], H: [13, 0], î: [18, 5], ν: [7, 5], Ό: [8, 15], "−": [5, 0], "⅜": [15, 34], ǰ: [14, 11], ā: [16, 15], ĵ: [14, 11], Ĩ: [16, 8], "*": [16, 0], ă: [14, 21], Χ: [13, 0], "†": [13, 0], "°": [2, 16], Ξ: [15, 0], Ķ: [19, 3], ŵ: [26, 9], "΄": [6, 3], ǽ: [17, 27], Β: [13, 13], Ļ: [12, 3], Õ: [5, 20], "№": [20, 17], χ: [13, 11], ί: [11, 7], Ζ: [11, 0], Ľ: [13, 3], ť: [19, 7], o: [2, 12], Ѕ: [3, 18], "�": [11, 38], d: [10, 13], ",": [4, 2], '"': [10, 0], ľ: [17, 3], ė: [7, 15], Í: [18, 2], Ú: [12, 7], " ": [0, 0], Ŷ: [17, 5], Ý: [15, 2], ŝ: [10, 23], " ": [0, 0], ą: [14, 22], "​": [0, 0], ã: [14, 23], æ: [12, 25], ĩ: [14, 8], "~": [3, 8], ŀ: [12, 4], Ċ: [4, 16], "¡": [6, 4], ẅ: [21, 12], К: [12, 0], Γ: [7, 0], P: [10, 6], "%": [9, 24], ϖ: [13, 42], _: [5, 0], ñ: [13, 12], Ŕ: [18, 8], "‚": [4, 2], "⅞": [17, 20], Æ: [22, 0], "₣": [19, 0], Ū: [12, 5], ы: [15, 5], ѓ: [12, 2], Œ: [15, 8], "΅": [7, 11], Ą: [16, 9], Њ: [18, 7], "›": [8, 0], ћ: [19, 6], "<": [8, 0], "¬": [7, 0], t: [13, 4], Ц: [13, 0], ù: [15, 7], ï: [13, 8], Ф: [19, 16], Ò: [7, 14], I: [13, 0], "˝": [10, 4], "·": [1, 4], "¿": [6, 18], ſ: [5, 6], Ђ: [15, 8], ű: [20, 9], Ǽ: [27, 2], φ: [8, 13], ";": [5, 6], Ș: [8, 21], Ġ: [8, 15], n: [10, 4], ά: [14, 21], ϊ: [7, 12], "\uFEFF": [0, 0], ģ: [13, 31], "∂": [4, 18], κ: [16, 0], "‡": [23, 0], ň: [17, 9], "√": [10, 0], ę: [9, 18], į: [15, 12], Τ: [9, 0], "≈": [6, 16], ΐ: [12, 15], ĸ: [16, 0], g: [8, 28], ǿ: [16, 18], "²": [8, 9], Ã: [16, 10], Ј: [5, 6], "©": [5, 27], "≥": [13, 0], Ă: [16, 8], ґ: [9, 0], ÿ: [12, 16], Ł: [15, 0], " ": [0, 0], "∫": [5, 9], "\\": [5, 0], Ì: [18, 2], ъ: [12, 5], ς: [3, 12], Ē: [18, 0], "!": [6, 4], ç: [8, 16], Й: [17, 8], Б: [12, 6], đ: [18, 13], ċ: [4, 14], Ā: [18, 2], Ẃ: [19, 9], ø: [11, 16], â: [18, 20], "}": [9, 10], Δ: [11, 2], "‰": [11, 42], Ä: [15, 10], ř: [15, 11], "—": [5, 0], N: [13, 2], "⁄": [5, 0], М: [17, 2], Ó: [7, 14], "˜": [3, 8], " ": [0, 0], "ˇ": [7, 5], ų: [13, 12], Ў: [13, 15], Ŭ: [10, 11], ĝ: [15, 33], Ω: [9, 10], s: [3, 18], "?": [6, 18], Ņ: [18, 5], Ī: [18, 0], Μ: [17, 2], "•": [1, 6], н: [13, 0], "(": [3, 4], "◊": [12, 0], α: [8, 18], Ħ: [26, 0], м: [14, 6], з: [7, 15], Ґ: [9, 0], Û: [14, 10], і: [12, 5], V: [8, 2], Ŗ: [18, 9], "@": [7, 31], ʼ: [4, 2], "℅": [10, 22], i: [12, 5], ќ: [21, 2], "≤": [13, 0], ё: [8, 19], υ: [5, 8], ĕ: [9, 17], ﬃ: [23, 23], ż: [12, 4], Э: [6, 11], ő: [12, 16], Ŏ: [5, 18], ю: [9, 13], İ: [14, 4], Ě: [20, 5], "‹": [8, 0], ķ: [21, 3], ì: [16, 2], "±": [18, 0], "|": [5, 0], "§": [5, 28], џ: [13, 0], љ: [12, 13], q: [10, 13], "˳": [2, 24], ή: [16, 7], Ж: [19, 0], "®": [15, 21], Н: [13, 0], Ε: [13, 0], "₧": [23, 9], л: [7, 6], σ: [6, 13], θ: [5, 15], " ": [0, 0], "∑": [13, 0], Ώ: [15, 13], ẃ: [24, 6], "+": [13, 0], Ë: [15, 8], Š: [10, 23], " ": [0, 0], ð: [10, 17], щ: [17, 0], "℮": [9, 12], Φ: [19, 16], ş: [8, 24], " ": [0, 0], ı: [11, 0], ä: [13, 23], "¹": [8, 2], W: [14, 7], λ: [10, 13], ">": [8, 0], τ: [10, 4], Ų: [10, 12], Ŵ: [21, 12], "‛": [4, 2], Ð: [16, 6], Λ: [8, 2], "·": [1, 4], Х: [13, 0], Υ: [10, 0], r: [8, 6], ж: [19, 0], Ø: [11, 14], Ỳ: [15, 2], "÷": [7, 8], с: [3, 10], h: [11, 4], f: [13, 6], "“": [8, 4], A: [13, 2], O: [2, 12], Đ: [16, 6], Ǿ: [16, 16], "⅛": [17, 22], Ẁ: [19, 9], Ť: [16, 5], ψ: [11, 7], ŗ: [13, 9] } };
 function li(e, n, t) {
   return [...n].reduce((i, r) => {
     const [l, q] = ri[e]?.[r] ?? [128, 128];
@@ -9081,40 +9082,40 @@ function qi(e) {
   const n = e.gotText ?? (e.showType ? `${String(e.got)} (${typeof e.got})` : String(e.got)), t = `${e.requires}${e.unit ? ` (${e.unit})` : ""}`;
   return { message: `${e.api}: ${e.path} — got ${n}; requires ${t}. Example: ${e.example}`, hint: `Set ${e.path} to ${t}.` };
 }
-const g8 = 1, x8 = 1.25;
+const x8 = 1, b8 = 1.25;
 function ai(e, n, t) {
   const i = e * n / 2;
   return {
     pitch: i,
     base: i * Math.cos(t * Math.PI / 180),
-    tip: i + g8 * e,
-    root: i - x8 * e
+    tip: i + x8 * e,
+    root: i - b8 * e
   };
 }
 function si(e) {
-  const n = e.module, t = e.pressureAngleDeg * Math.PI / 180, i = Math.tan(t), r = n * e.teeth / 2, l = Math.PI * n / 2, q = Math.PI * n / 4 + e.backlash / 4, o = x8 * n, a = -g8 * n, c = (s, h) => {
-    const m = r - h, u = s * s - m * m;
-    if (u < 0)
+  const n = e.module, t = e.pressureAngleDeg * Math.PI / 180, i = Math.tan(t), r = n * e.teeth / 2, l = Math.PI * n / 2, q = Math.PI * n / 4 + e.backlash / 4, m = b8 * n, a = -x8 * n, c = (s, h) => {
+    const u = r - h, o = s * s - u * u;
+    if (o < 0)
       return Number.POSITIVE_INFINITY;
-    const g = Math.sqrt(u), v = q - h * i, y = Math.atan2(-g, m) - (-g - l + v) / r, b = Math.atan2(g, m) - (g - l + v) / r;
-    return Math.min(y, b);
+    const g = Math.sqrt(o), v = q - h * i, y = Math.atan2(-g, u) - (-g - l + v) / r, x = Math.atan2(g, u) - (g - l + v) / r;
+    return Math.min(y, x);
   };
   return (s) => {
-    const h = Math.max(a, r - s), m = o;
-    if (h > m)
+    const h = Math.max(a, r - s), u = m;
+    if (h > u)
       return Number.POSITIVE_INFINITY;
-    const u = 64;
+    const o = 64;
     let g = 0, v = Number.POSITIVE_INFINITY;
-    for (let I = 0; I <= u; I += 1) {
-      const T = c(s, h + (m - h) * I / u);
-      T < v && (v = T, g = I);
+    for (let I = 0; I <= o; I += 1) {
+      const B = c(s, h + (u - h) * I / o);
+      B < v && (v = B, g = I);
     }
-    let y = h + (m - h) * Math.max(0, g - 1) / u, b = h + (m - h) * Math.min(u, g + 1) / u;
+    let y = h + (u - h) * Math.max(0, g - 1) / o, x = h + (u - h) * Math.min(o, g + 1) / o;
     const C = (Math.sqrt(5) - 1) / 2;
-    let P = b - C * (b - y), M = y + C * (b - y), B = c(s, P), x = c(s, M);
+    let T = x - C * (x - y), M = y + C * (x - y), z = c(s, T), b = c(s, M);
     for (let I = 0; I < 40; I += 1)
-      B < x ? (b = M, M = P, x = B, P = b - C * (b - y), B = c(s, P)) : (y = P, P = M, B = x, M = y + C * (b - y), x = c(s, M));
-    return Math.min(v, B, x, c(s, h), c(s, m));
+      z < b ? (x = M, M = T, b = z, T = x - C * (x - y), z = c(s, T)) : (y = T, T = M, z = b, M = y + C * (x - y), b = c(s, M));
+    return Math.min(v, z, b, c(s, h), c(s, u));
   };
 }
 function oi(e, n) {
@@ -9125,11 +9126,11 @@ function oi(e, n) {
   }
   return e.base > e.root && e.base < e.tip && t.push(e.base), t.sort((r, l) => r - l), t.filter((r, l) => l === 0 || r - t[l - 1] > 1e-6 * i);
 }
-function J3(e) {
+function Q3(e) {
   const { message: n, hint: t } = qi(e);
-  return new b8(n, t);
+  return new w8(n, t);
 }
-class b8 extends Error {
+class w8 extends Error {
   constructor(t, i) {
     super(t);
     re(this, "hint");
@@ -9137,20 +9138,20 @@ class b8 extends Error {
   }
 }
 function mi(e, n = 12) {
-  const t = e.teeth, i = ai(e.module, t, e.pressureAngleDeg), r = si(e), l = 2 * Math.PI / t, q = e.pressureAngleDeg * Math.PI / 180, o = (g) => Math.tan(g) - g, a = Math.PI / (2 * t) - e.backlash / (4 * i.pitch) + o(q), c = (g) => a - o(Math.acos(Math.min(1, i.base / g))), s = oi(i, n);
+  const t = e.teeth, i = ai(e.module, t, e.pressureAngleDeg), r = si(e), l = 2 * Math.PI / t, q = e.pressureAngleDeg * Math.PI / 180, m = (g) => Math.tan(g) - g, a = Math.PI / (2 * t) - e.backlash / (4 * i.pitch) + m(q), c = (g) => a - m(Math.acos(Math.min(1, i.base / g))), s = oi(i, n);
   if (i.base > i.root && r(i.base) < c(i.base) - 1e-6) {
     let g = i.base, v = i.tip;
     for (let y = 0; y < 60; y += 1) {
-      const b = (g + v) / 2;
-      r(b) < c(b) - 1e-9 ? g = b : v = b;
+      const x = (g + v) / 2;
+      r(x) < c(x) - 1e-9 ? g = x : v = x;
     }
-    s.push(v), s.sort((y, b) => y - b);
+    s.push(v), s.sort((y, x) => y - x);
   }
   const h = s.map((g) => r(g));
   for (let g = 0; g < s.length; g += 1) {
     const v = h[g];
     if (!Number.isFinite(v) || v <= 0)
-      throw J3({
+      throw Q3({
         api: "spurGear({ teeth, pressureAngle, backlash })",
         path: "opts.teeth + opts.pressureAngle + opts.backlash",
         gotText: `teeth ${t}, pressureAngle ${e.pressureAngleDeg} deg, backlash ${e.backlash} mm — the tooth flank vanishes at radius ${s[g].toFixed(3)} mm`,
@@ -9158,7 +9159,7 @@ function mi(e, n = 12) {
         example: "spurGear({ module: 1, teeth: 20, faceWidth: 6, bore: 5 })"
       });
     if (v >= l / 2)
-      throw J3({
+      throw Q3({
         api: "spurGear({ module, teeth, pressureAngle })",
         path: "opts.module + opts.teeth + opts.pressureAngle",
         gotText: `a tooth space that closes up — neighbouring teeth touch at radius ${s[g].toFixed(3)} mm`,
@@ -9166,51 +9167,51 @@ function mi(e, n = 12) {
         example: "spurGear({ module: 1, teeth: 20, faceWidth: 6, bore: 5 })"
       });
   }
-  const m = h[h.length - 1];
-  if (m * i.tip < 0.05 * e.module)
-    throw J3({
+  const u = h[h.length - 1];
+  if (u * i.tip < 0.05 * e.module)
+    throw Q3({
       api: "spurGear({ module, teeth, pressureAngle })",
       path: "opts.teeth + opts.pressureAngle",
-      gotText: `a pointed tooth — the tip land is ${(2 * m * i.tip).toFixed(3)} mm, under the 0.05 × module floor of ${(0.05 * e.module).toFixed(3)} mm`,
+      gotText: `a pointed tooth — the tip land is ${(2 * u * i.tip).toFixed(3)} mm, under the 0.05 × module floor of ${(0.05 * e.module).toFixed(3)} mm`,
       requires: "a combination with a flat tip land: raise teeth, lower pressureAngle, or lower backlash",
       unit: "mm",
       example: "spurGear({ module: 1, teeth: 20, faceWidth: 6, bore: 5 })"
     });
-  let u = s.length - 1;
+  let o = s.length - 1;
   for (let g = 0; g < s.length; g += 1)
     if (!(s[g] < i.base) && Math.abs(c(s[g]) - h[g]) < 1e-5) {
-      u = g;
+      o = g;
       break;
     }
-  return { radii: i, rs: s, ts: h, involuteStart: u };
+  return { radii: i, rs: s, ts: h, involuteStart: o };
 }
-function w8(e) {
-  const n = e.teeth, { radii: t, rs: i, ts: r, involuteStart: l } = mi(e), q = 2 * Math.PI / n, o = (m, u) => [m * Math.cos(u), m * Math.sin(u)], a = l > 0 && l < i.length - 1 ? [[0, l], [l, i.length - 1]] : [[0, i.length - 1]], c = [], s = r[0], h = r[r.length - 1];
-  for (let m = 0; m < n; m += 1) {
-    const u = m * q;
+function k8(e) {
+  const n = e.teeth, { radii: t, rs: i, ts: r, involuteStart: l } = mi(e), q = 2 * Math.PI / n, m = (u, o) => [u * Math.cos(o), u * Math.sin(o)], a = l > 0 && l < i.length - 1 ? [[0, l], [l, i.length - 1]] : [[0, i.length - 1]], c = [], s = r[0], h = r[r.length - 1];
+  for (let u = 0; u < n; u += 1) {
+    const o = u * q;
     for (const [v, y] of a) {
-      const b = [];
+      const x = [];
       for (let C = v; C <= y; C += 1)
-        b.push(o(i[C], u - r[C]));
-      c.push({ kind: "spline", points: b });
+        x.push(m(i[C], o - r[C]));
+      c.push({ kind: "spline", points: x });
     }
-    c.push({ kind: "arc", mid: o(t.tip, u), to: o(t.tip, u + h) });
+    c.push({ kind: "arc", mid: m(t.tip, o), to: m(t.tip, o + h) });
     for (const [v, y] of [...a].reverse()) {
-      const b = [];
+      const x = [];
       for (let C = y; C >= v; C -= 1)
-        b.push(o(i[C], u + r[C]));
-      c.push({ kind: "spline", points: b });
+        x.push(m(i[C], o + r[C]));
+      c.push({ kind: "spline", points: x });
     }
-    const g = u + q - s;
+    const g = o + q - s;
     c.push({
       kind: "arc",
-      mid: o(t.root, (u + s + g) / 2),
-      to: o(t.root, g)
+      mid: m(t.root, (o + s + g) / 2),
+      to: m(t.root, g)
     });
   }
-  return { start: o(t.root, -s), segments: c, radii: t };
+  return { start: m(t.root, -s), segments: c, radii: t };
 }
-function Y5(e, n) {
+function J5(e, n) {
   const t = Math.hypot(e[0], e[1]);
   if (t < 1e-12)
     return [0, 0];
@@ -9218,13 +9219,13 @@ function Y5(e, n) {
   return [e[0] * i, e[1] * i];
 }
 function ci(e) {
-  const n = w8(e), t = n.radii.pitch, i = (r) => r.kind === "spline" ? { kind: "spline", points: r.points.map((l) => Y5(l, t)) } : {
+  const n = k8(e), t = n.radii.pitch, i = (r) => r.kind === "spline" ? { kind: "spline", points: r.points.map((l) => J5(l, t)) } : {
     kind: "arc",
-    mid: Y5(r.mid, t),
-    to: Y5(r.to, t)
+    mid: J5(r.mid, t),
+    to: J5(r.to, t)
   };
   return {
-    start: Y5(n.start, t),
+    start: J5(n.start, t),
     segments: n.segments.map(i),
     radii: {
       pitch: t,
@@ -9236,7 +9237,7 @@ function ci(e) {
   };
 }
 const di = 200, ui = Math.PI / 90;
-function k8(e) {
+function _8(e) {
   const n = [e.start], t = (l) => {
     const q = n[n.length - 1];
     Math.hypot(l[0] - q[0], l[1] - q[1]) > 1e-9 && n.push(l);
@@ -9246,25 +9247,25 @@ function k8(e) {
       l.points.forEach(t);
       continue;
     }
-    const q = n[n.length - 1], o = Math.hypot(l.to[0], l.to[1]), a = Math.atan2(q[1], q[0]);
+    const q = n[n.length - 1], m = Math.hypot(l.to[0], l.to[1]), a = Math.atan2(q[1], q[0]);
     let c = Math.atan2(l.to[1], l.to[0]) - a;
     for (; c <= 0; )
       c += 2 * Math.PI;
     const s = Math.max(1, Math.ceil(c / ui));
     for (let h = 1; h < s; h++)
-      t([o * Math.cos(a + c * h / s), o * Math.sin(a + c * h / s)]);
+      t([m * Math.cos(a + c * h / s), m * Math.sin(a + c * h / s)]);
     t(l.to);
   }
   const i = n[0], r = n[n.length - 1];
   return Math.hypot(i[0] - r[0], i[1] - r[1]) <= 1e-9 && n.pop(), n;
 }
 function hi(e) {
-  return k8(w8(e));
+  return _8(k8(e));
 }
 function fi(e) {
-  return k8(ci(e));
+  return _8(ci(e));
 }
-function y5(e, n = 0) {
+function S5(e, n = 0) {
   n > 32 && e.limited(d("Profile nesting exceeds 32"));
   const t = e.take(), i = { name: t.text, at: t.at, scalars: [], parts: [] };
   if (e.expect("("), i.name === "point")
@@ -9278,17 +9279,17 @@ function y5(e, n = 0) {
         e.expect(",");
       e.expect("]"), e.expect(",");
     }
-    i.parts.push(y5(e, n + 1));
+    i.parts.push(S5(e, n + 1));
   } else if (i.name === "pointChoose")
-    i.scalars.push(e.scalar([","])), e.expect(","), i.parts.push(y5(e, n + 1)), e.expect(","), i.parts.push(y5(e, n + 1));
+    i.scalars.push(e.scalar([","])), e.expect(","), i.parts.push(S5(e, n + 1)), e.expect(","), i.parts.push(S5(e, n + 1));
   else if (i.name === "pointConcat")
-    for (; e.peek() !== ")" && (i.parts.push(y5(e, n + 1)), i.parts.length > 256 && e.limited(d("Profile point budget exceeded"), i.at), e.peek() === ","); )
+    for (; e.peek() !== ")" && (i.parts.push(S5(e, n + 1)), i.parts.length > 256 && e.limited(d("Profile point budget exceeded"), i.at), e.peek() === ","); )
       e.expect(",");
   else
     e.fail(d("Invalid generated polygon sequence"), i.at);
   return e.expect(")"), i;
 }
-function i2(e, n = 0) {
+function a2(e, n = 0) {
   n > 32 && e.limited(d("Profile nesting exceeds 32"));
   const t = e.take(), i = { name: t.text, at: t.at, scalars: [], profiles: [] };
   e.expect("(");
@@ -9311,10 +9312,10 @@ function i2(e, n = 0) {
     const l = () => {
       const q = e.take();
       try {
-        const o = JSON.parse(q.text);
-        if (typeof o != "string")
+        const m = JSON.parse(q.text);
+        if (typeof m != "string")
           throw Error();
-        i.texts.push(o);
+        i.texts.push(m);
       } catch {
         e.fail(d("Expected a text literal"), q.at);
       }
@@ -9323,13 +9324,13 @@ function i2(e, n = 0) {
       for (i.scadFormat = e.take().text === "formatSCAD", e.expect("("), i.textParts = []; e.peek() !== ")"; ) {
         if (e.peek()?.startsWith('"')) {
           const q = e.take();
-          let o;
+          let m;
           try {
-            o = JSON.parse(q.text);
+            m = JSON.parse(q.text);
           } catch {
             e.fail(d("Expected a text literal"), q.at);
           }
-          typeof o != "string" && e.fail(d("Expected a text literal"), q.at), i.textParts.push(o);
+          typeof m != "string" && e.fail(d("Expected a text literal"), q.at), i.textParts.push(m);
         } else
           i.textParts.push(e.scalar([",", ")"]));
         if (i.textParts.length > 256 && e.limited(d("Profile point budget exceeded"), i.at), e.peek() !== ",")
@@ -9345,9 +9346,9 @@ function i2(e, n = 0) {
     for (; e.peek() === ","; )
       e.expect(","), i.scalars.push(e.scalar([",", ")"])), i.scalars.length > 3 && e.fail(d("Unexpected profile arguments"), i.at);
   } else if (i.name === "assert2d")
-    i.scalars.push(e.scalar([","])), e.expect(","), (e.peek()?.startsWith('"') || e.peek() === "formatText" || e.peek() === "formatSCAD") && (i.message = f8(e), e.expect(",")), i.profiles.push(i2(e, n + 1));
+    i.scalars.push(e.scalar([","])), e.expect(","), (e.peek()?.startsWith('"') || e.peek() === "formatText" || e.peek() === "formatSCAD") && (i.message = p8(e), e.expect(",")), i.profiles.push(a2(e, n + 1));
   else if (i.name === "choose2d")
-    i.scalars.push(e.scalar([","])), e.expect(","), i.profiles.push(i2(e, n + 1)), e.expect(","), i.profiles.push(i2(e, n + 1));
+    i.scalars.push(e.scalar([","])), e.expect(","), i.profiles.push(a2(e, n + 1)), e.expect(","), i.profiles.push(a2(e, n + 1));
   else if (i.name === "forRange2d" || i.name === "forValues2d") {
     if (i.variable = e.take().text, /^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(i.variable) || e.fail(d("Expected a name"), i.at), e.expect(","), i.name === "forRange2d")
       for (let l = 0; l < 3; l++)
@@ -9357,21 +9358,21 @@ function i2(e, n = 0) {
         e.expect(",");
       e.expect("]"), e.expect(",");
     }
-    i.profiles.push(i2(e, n + 1));
+    i.profiles.push(a2(e, n + 1));
   } else if (i.name === "affine2d") {
     for (let l = 0; l < 6; l++)
       i.scalars.push(e.scalar([","])), e.expect(",");
-    i.profiles.push(i2(e, n + 1));
+    i.profiles.push(a2(e, n + 1));
   } else if (i.name === "resize2d") {
     for (let l = 0; l < 4; l++)
       i.scalars.push(e.scalar([","])), e.expect(",");
-    i.profiles.push(i2(e, n + 1));
+    i.profiles.push(a2(e, n + 1));
   } else if (i.name === "offset2d") {
     for (let l = 0; l < 3; l++)
       i.scalars.push(e.scalar([","])), e.expect(",");
-    i.profiles.push(i2(e, n + 1));
+    i.profiles.push(a2(e, n + 1));
   } else if (i.name === "polygonGenerated2d")
-    i.sequence = y5(e), e.peek() === "," && (e.expect(","), i.paths = r());
+    i.sequence = S5(e), e.peek() === "," && (e.expect(","), i.paths = r());
   else if (i.name === "polygon2d")
     i.points = r(), e.peek() === "," && (e.expect(","), i.paths = r());
   else if (i.name === "spurGear2d" || i.name === "internalSpurGear2d")
@@ -9381,121 +9382,121 @@ function i2(e, n = 0) {
     for (; e.peek() !== ")" && (i.scalars.push(e.scalar([",", ")"])), i.scalars.length > 3 && e.fail(d("Unexpected profile arguments"), i.at), e.peek() === ","); )
       e.expect(",");
   else if (["union2d", "subtract2d", "intersect2d", "hull2d", "minkowski2d"].includes(i.name))
-    for (; e.peek() !== ")" && (i.profiles.push(i2(e, n + 1)), i.profiles.length > 64 && e.limited(d("At most 64 profile operands"), i.at), e.peek() === ","); )
+    for (; e.peek() !== ")" && (i.profiles.push(a2(e, n + 1)), i.profiles.length > 64 && e.limited(d("At most 64 profile operands"), i.at), e.peek() === ","); )
       e.expect(",");
   else if (["move2d", "scale2d", "rotate2d"].includes(i.name)) {
     const l = i.name === "rotate2d" ? 1 : 2;
     for (let q = 0; q < l; q++)
       i.scalars.push(e.scalar([","])), e.expect(",");
-    i.profiles.push(i2(e, n + 1));
+    i.profiles.push(a2(e, n + 1));
   } else
     e.fail(d`Unknown profile function “${i.name}”`, i.at);
   return e.expect(")"), i;
 }
-function l5(e, n, t, i, r, l) {
+function o5(e, n, t, i, r, l) {
   i();
-  const q = (s, h, m = -1e5, u = 1e5, g = !1, v = !1) => n(e.scalars[s], h, m, u, g, v), o = (s, h = s) => {
+  const q = (s, h, u = -1e5, o = 1e5, g = !1, v = !1) => n(e.scalars[s], h, u, o, g, v), m = (s, h = s) => {
     (e.scalars.length < s || e.scalars.length > h) && t(d("Unexpected profile arguments"), e.at);
   };
   if (e.name === "text2d") {
-    const [s, h = "sans", m = "left", u = "baseline"] = e.texts, g = e.textParts ? e.textParts.map((y) => typeof y == "string" ? y : l ? l(y, e.scadFormat) : String(n(y, "scalar", -1e9, 1e9, !1, !0))).join("") : s;
-    ([...g].length > 128 || /[\u0000-\u001f]/.test(g) || !["sans", "serif", "mono"].includes(h) || !["left", "center", "right"].includes(m) || !["baseline", "top", "center", "bottom"].includes(u)) && t(d("Invalid text profile options"), e.at);
+    const [s, h = "sans", u = "left", o = "baseline"] = e.texts, g = e.textParts ? e.textParts.map((y) => typeof y == "string" ? y : l ? l(y, e.scadFormat) : String(n(y, "scalar", -1e9, 1e9, !1, !0))).join("") : s;
+    ([...g].length > 128 || /[\u0000-\u001f]/.test(g) || !["sans", "serif", "mono"].includes(h) || !["left", "center", "right"].includes(u) || !["baseline", "top", "center", "bottom"].includes(o)) && t(d("Invalid text profile options"), e.at);
     const v = q(0, "mm", 0, 1e4);
-    return !v || !g.trim() ? { kind: "empty" } : { kind: "text", text: g, size: v, font: h, halign: m, valign: u, spacing: e.scalars[1] ? q(1, "scalar", 0, 10) : 1, curveSteps: e.scalars[2] ? q(2, "scalar", 1, 32, !0) : 8 };
+    return !v || !g.trim() ? { kind: "empty" } : { kind: "text", text: g, size: v, font: h, halign: u, valign: o, spacing: e.scalars[1] ? q(1, "scalar", 0, 10) : 1, curveSteps: e.scalars[2] ? q(2, "scalar", 1, 32, !0) : 8 };
   }
   if (e.name === "assert2d") {
     if (!n(e.scalars[0], "scalar", -1e9, 1e9, !1, !0)) {
-      const s = e.message ? p8(e.message, l ?? ((h) => String(n(h, "scalar", -1e9, 1e9, !1, !0)))) : void 0;
+      const s = e.message ? g8(e.message, l ?? ((h) => String(n(h, "scalar", -1e9, 1e9, !1, !0)))) : void 0;
       t(s ? d`Source assertion failed: ${s}` : d("Source assertion failed"), e.at);
     }
-    return l5(e.profiles[0], n, t, i, r, l);
+    return o5(e.profiles[0], n, t, i, r, l);
   }
   if (e.name === "choose2d")
-    return l5(e.profiles[n(e.scalars[0], "scalar", -1e9, 1e9, !1, !0) ? 0 : 1], n, t, i, r, l);
+    return o5(e.profiles[n(e.scalars[0], "scalar", -1e9, 1e9, !1, !0) ? 0 : 1], n, t, i, r, l);
   if (e.name === "forRange2d" || e.name === "forValues2d") {
     let s = [];
     if (e.name === "forValues2d")
-      s = e.scalars.map((m) => n(m, "scalar", -1e6, 1e6));
+      s = e.scalars.map((u) => n(u, "scalar", -1e6, 1e6));
     else {
-      const m = q(0, "scalar", -1e6, 1e6), u = q(1, "scalar", -1e6, 1e6), g = q(2, "scalar", -1e6, 1e6);
+      const u = q(0, "scalar", -1e6, 1e6), o = q(1, "scalar", -1e6, 1e6), g = q(2, "scalar", -1e6, 1e6);
       g === 0 && t(d("Range step must be nonzero"), e.at);
-      const v = Math.max(0, Math.floor((u - m) / g + 1e-9) + 1);
-      v > 256 && t(d("Loop exceeds 256 values"), e.at), s = Array.from({ length: v }, (y, b) => m + b * g);
+      const v = Math.max(0, Math.floor((o - u) / g + 1e-9) + 1);
+      v > 256 && t(d("Loop exceeds 256 values"), e.at), s = Array.from({ length: v }, (y, x) => u + x * g);
     }
-    const h = s.map((m) => r(e.variable, m, () => l5(e.profiles[0], n, t, i, r, l)));
+    const h = s.map((u) => r(e.variable, u, () => o5(e.profiles[0], n, t, i, r, l)));
     return h.length ? { kind: "union", profiles: h } : { kind: "empty" };
   }
   if (e.name === "spurGear2d" || e.name === "internalSpurGear2d") {
-    o(2, 4);
+    m(2, 4);
     const s = { module: q(0, "mm", 0.05, 100), teeth: q(1, "scalar", 6, di, !0), pressureAngleDeg: e.scalars[2] ? q(2, "deg", 10, 35) : 20, backlash: e.scalars[3] ? q(3, "mm", 0, 10) : 0 };
     let h = [];
     try {
       h = e.name === "spurGear2d" ? hi(s) : fi(s);
-    } catch (m) {
-      throw m instanceof b8 && t(d("Spur gear parameters leave no valid tooth; raise teeth, lower the pressure angle or reduce backlash"), e.at), m;
+    } catch (u) {
+      throw u instanceof w8 && t(d("Spur gear parameters leave no valid tooth; raise teeth, lower the pressure angle or reduce backlash"), e.at), u;
     }
     return h.length > 4096 && t(d("Profile point budget exceeded"), e.at), { kind: "polygon", contours: [h] };
   }
   if (e.name === "circle2d") {
-    o(1, 2);
+    m(1, 2);
     const s = q(0, "mm", 0), h = e.scalars[1] ? q(1, "scalar", 3, 4096, !0) : 48;
     return s ? { kind: "circle", radius: s, segments: h } : { kind: "empty" };
   }
   if (e.name === "rectangle2d") {
-    o(2, 3);
+    m(2, 3);
     const s = [q(0, "mm", 0), q(1, "mm", 0)], h = e.scalars[2] ? q(2, "scalar", 0, 1, !1, !0) !== 0 : !1;
     return s.includes(0) ? { kind: "empty" } : { kind: "rectangle", size: s, center: h };
   }
   if (e.name === "polygonGenerated2d") {
-    let m = function(u) {
-      if (i(), u.name === "point") {
-        ++s > 4096 && t(d("Profile point budget exceeded"), u.at), h.push(u.scalars.map((v) => ({ text: String(n(v, "mm", -1e5, 1e5)), at: v.at })));
+    let u = function(o) {
+      if (i(), o.name === "point") {
+        ++s > 4096 && t(d("Profile point budget exceeded"), o.at), h.push(o.scalars.map((v) => ({ text: String(n(v, "mm", -1e5, 1e5)), at: v.at })));
         return;
       }
-      if (u.name === "pointChoose") {
-        m(u.parts[n(u.scalars[0], "scalar", -1e9, 1e9, !1, !0) ? 0 : 1]);
+      if (o.name === "pointChoose") {
+        u(o.parts[n(o.scalars[0], "scalar", -1e9, 1e9, !1, !0) ? 0 : 1]);
         return;
       }
-      if (u.name === "pointConcat") {
-        u.parts.forEach(m);
+      if (o.name === "pointConcat") {
+        o.parts.forEach(u);
         return;
       }
       let g;
-      if (u.name === "pointValues")
-        g = u.scalars.map((v) => n(v, "scalar", -1e6, 1e6));
+      if (o.name === "pointValues")
+        g = o.scalars.map((v) => n(v, "scalar", -1e6, 1e6));
       else {
-        const [v, y, b] = u.scalars.map((M) => n(M, "scalar", -1e6, 1e6));
-        b || t(d("Range step must be nonzero"), u.at);
-        const C = (y - v) / b, P = C < 0 ? 0 : Math.floor(C + 4 * Number.EPSILON * Math.max(1, Math.abs(C))) + 1;
-        (!Number.isSafeInteger(P) || P > 256) && t(d("Profile point budget exceeded"), u.at), g = Array.from({ length: P }, (M, B) => v + B * b);
+        const [v, y, x] = o.scalars.map((M) => n(M, "scalar", -1e6, 1e6));
+        x || t(d("Range step must be nonzero"), o.at);
+        const C = (y - v) / x, T = C < 0 ? 0 : Math.floor(C + 4 * Number.EPSILON * Math.max(1, Math.abs(C))) + 1;
+        (!Number.isSafeInteger(T) || T > 256) && t(d("Profile point budget exceeded"), o.at), g = Array.from({ length: T }, (M, z) => v + z * x);
       }
       for (const v of g)
-        r(u.variable, v, () => m(u.parts[0]));
+        r(o.variable, v, () => u(o.parts[0]));
     }, s = 0;
     const h = [];
-    return m(e.sequence), h.length < 3 ? { kind: "empty" } : l5({ ...e, name: "polygon2d", points: h }, n, t, i, r, l);
+    return u(e.sequence), h.length < 3 ? { kind: "empty" } : o5({ ...e, name: "polygon2d", points: h }, n, t, i, r, l);
   }
   if (e.name === "polygon2d") {
-    const s = e.points.map((m) => (m.length !== 2 && t(d("Profile points need two coordinates"), e.at), m.map((u) => n(u, "mm", -1e5, 1e5)))), h = e.paths ? e.paths.map((m) => m.map((u) => s[n(u, "scalar", 0, s.length - 1, !0)])) : [s];
-    for (const m of h) {
-      m.length > 3 && m[0].every((v, y) => v === m.at(-1)[y]) && m.pop(), m.length < 3 && t(d("Extrusion profile needs at least three points"), e.at);
-      const u = (v, y, b) => (y[0] - v[0]) * (b[1] - v[1]) - (y[1] - v[1]) * (b[0] - v[0]);
+    const s = e.points.map((u) => (u.length !== 2 && t(d("Profile points need two coordinates"), e.at), u.map((o) => n(o, "mm", -1e5, 1e5)))), h = e.paths ? e.paths.map((u) => u.map((o) => s[n(o, "scalar", 0, s.length - 1, !0)])) : [s];
+    for (const u of h) {
+      u.length > 3 && u[0].every((v, y) => v === u.at(-1)[y]) && u.pop(), u.length < 3 && t(d("Extrusion profile needs at least three points"), e.at);
+      const o = (v, y, x) => (y[0] - v[0]) * (x[1] - v[1]) - (y[1] - v[1]) * (x[0] - v[0]);
       let g = 0;
-      for (let v = 0; v < m.length; v++) {
-        const y = m[v], b = m[(v + 1) % m.length];
-        g += y[0] * b[1] - b[0] * y[1], Math.hypot(y[0] - b[0], y[1] - b[1]) < 1e-9 && t(d("Extrusion profile contains a zero-length edge"), e.at);
-        for (let C = v + 2; C < m.length; C++) {
-          if (v === 0 && C === m.length - 1)
+      for (let v = 0; v < u.length; v++) {
+        const y = u[v], x = u[(v + 1) % u.length];
+        g += y[0] * x[1] - x[0] * y[1], Math.hypot(y[0] - x[0], y[1] - x[1]) < 1e-9 && t(d("Extrusion profile contains a zero-length edge"), e.at);
+        for (let C = v + 2; C < u.length; C++) {
+          if (v === 0 && C === u.length - 1)
             continue;
-          const P = m[C], M = m[(C + 1) % m.length];
-          [0, 1].every((x) => Math.max(Math.min(y[x], b[x]), Math.min(P[x], M[x])) <= Math.min(Math.max(y[x], b[x]), Math.max(P[x], M[x])) + 1e-9) && u(y, b, P) * u(y, b, M) <= 1e-10 && u(P, M, y) * u(P, M, b) <= 1e-10 && t(d("Extrusion profile intersects itself"), e.at);
+          const T = u[C], M = u[(C + 1) % u.length];
+          [0, 1].every((b) => Math.max(Math.min(y[b], x[b]), Math.min(T[b], M[b])) <= Math.min(Math.max(y[b], x[b]), Math.max(T[b], M[b])) + 1e-9) && o(y, x, T) * o(y, x, M) <= 1e-10 && o(T, M, y) * o(T, M, x) <= 1e-10 && t(d("Extrusion profile intersects itself"), e.at);
         }
       }
       Math.abs(g) < 1e-8 && t(d("Extrusion profile has zero area"), e.at);
     }
-    return h.reduce((m, u) => m + u.length, 0) > 4096 && t(d("Profile point budget exceeded"), e.at), { kind: "polygon", contours: h };
+    return h.reduce((u, o) => u + o.length, 0) > 4096 && t(d("Profile point budget exceeded"), e.at), { kind: "polygon", contours: h };
   }
-  const a = e.profiles.map((s) => l5(s, n, t, i, r, l));
+  const a = e.profiles.map((s) => o5(s, n, t, i, r, l));
   if (e.name.endsWith("2d") && ["union2d", "subtract2d", "intersect2d", "hull2d", "minkowski2d"].includes(e.name))
     return a.length ? a.length === 1 && e.name !== "hull2d" ? a[0] : { kind: e.name.slice(0, -2), profiles: a } : { kind: "empty" };
   if (e.name === "affine2d")
@@ -9509,7 +9510,7 @@ function l5(e, n, t, i, r, l) {
   const c = { kind: e.name === "move2d" ? "move" : "scale", vector: [q(0, e.name === "move2d" ? "mm" : "scalar", -1e5), q(1, e.name === "move2d" ? "mm" : "scalar", -1e5)], profile: a[0] };
   return c.kind === "scale" && c.vector.includes(0) ? { kind: "empty" } : c;
 }
-function y4(e) {
+function S4(e) {
   if (e.kind === "empty")
     return { nodes: 1, vertices: 0 };
   if (e.kind === "text")
@@ -9521,48 +9522,48 @@ function y4(e) {
   if (e.kind === "polygon")
     return { nodes: 1, vertices: e.contours.reduce((n, t) => n + t.length, 0) };
   if ("profile" in e) {
-    const n = y4(e.profile);
+    const n = S4(e.profile);
     return { ...n, nodes: n.nodes + 1, vertices: e.kind === "offset" ? n.vertices * (e.round ? Math.max(1, e.segments / 4) : 1) : n.vertices };
   }
   return e.profiles.reduce((n, t) => {
-    const i = y4(t);
+    const i = S4(t);
     return { nodes: n.nodes + i.nodes, vertices: n.vertices + i.vertices };
   }, { nodes: 1, vertices: 0 });
 }
-function S4(e) {
+function A4(e) {
   if ("profiles" in e) {
-    let n = e.profiles.map(S4);
+    let n = e.profiles.map(A4);
     return e.kind === "intersect" && n.some((t) => t.kind === "empty") || e.kind === "subtract" && n[0]?.kind === "empty" || e.kind === "minkowski" && n.some((t) => t.kind === "empty") ? { kind: "empty" } : (n = n.filter((t) => t.kind !== "empty"), e.kind === "union" && (n = n.flatMap((t) => t.kind === "union" ? t.profiles : [t])), n.length ? n.length === 1 && e.kind !== "hull" ? n[0] : { ...e, profiles: n } : { kind: "empty" });
   }
   if ("profile" in e) {
-    const n = S4(e.profile);
+    const n = A4(e.profile);
     return n.kind === "empty" || e.kind === "rotate" && e.angle === 0 || (e.kind === "move" || e.kind === "scale") && e.vector.every((t) => t === (e.kind === "scale" ? 1 : 0)) ? n : { ...e, profile: n };
   }
   return e;
 }
 function pi(e, n, t, i) {
-  const r = [n[0] - e[0], n[1] - e[1], n[2] - e[2]], l = [t[0] - e[0], t[1] - e[1], t[2] - e[2]], q = [i[0] - e[0], i[1] - e[1], i[2] - e[2]], o = r[0] * (l[1] * q[2] - l[2] * q[1]) - r[1] * (l[0] * q[2] - l[2] * q[0]) + r[2] * (l[0] * q[1] - l[1] * q[0]);
-  return Math.abs(o) > 1e-9 * Math.hypot(...r) * Math.hypot(...l) * Math.hypot(...q);
+  const r = [n[0] - e[0], n[1] - e[1], n[2] - e[2]], l = [t[0] - e[0], t[1] - e[1], t[2] - e[2]], q = [i[0] - e[0], i[1] - e[1], i[2] - e[2]], m = r[0] * (l[1] * q[2] - l[2] * q[1]) - r[1] * (l[0] * q[2] - l[2] * q[0]) + r[2] * (l[0] * q[1] - l[1] * q[0]);
+  return Math.abs(m) > 1e-9 * Math.hypot(...r) * Math.hypot(...l) * Math.hypot(...q);
 }
 function gi(e, n = !1, t = "authored") {
   if (t === "authored")
-    return _3(k3(e).sections, n);
-  const { paired: i, kernel: r } = y8(e), l = _3(k3(i).sections, n);
+    return v3(_3(e).sections, n);
+  const { paired: i, kernel: r } = S8(e), l = v3(_3(i).sections, n);
   return l.ruled ? { ...l, closest: r } : l;
 }
-const a3 = (e, n) => [e[0] - n[0], e[1] - n[1], e[2] - n[2]], s3 = (e, n) => [e[0] + n[0], e[1] + n[1], e[2] + n[2]], o3 = (e, n) => [e[0] * n, e[1] * n, e[2] * n], H4 = (e, n) => e[0] * n[0] + e[1] * n[1] + e[2] * n[2], _8 = (e, n) => {
-  const t = a3(e, n);
-  return Math.sqrt(H4(t, t));
+const s3 = (e, n) => [e[0] - n[0], e[1] - n[1], e[2] - n[2]], o3 = (e, n) => [e[0] + n[0], e[1] + n[1], e[2] + n[2]], m3 = (e, n) => [e[0] * n, e[1] * n, e[2] * n], X4 = (e, n) => e[0] * n[0] + e[1] * n[1] + e[2] * n[2], v8 = (e, n) => {
+  const t = s3(e, n);
+  return Math.sqrt(X4(t, t));
 };
 function xi(e) {
   let n = 0, t = [0, 0, 0], i = [0, 0, 0];
   for (let r = 0; r < e.length; r++) {
-    const l = e[r], q = e[(r + 1) % e.length], o = _8(l, q);
-    n += o, t = s3(t, o3(s3(l, q), o / 2)), i = s3(i, [(l[1] - q[1]) * (l[2] + q[2]), (l[2] - q[2]) * (l[0] + q[0]), (l[0] - q[0]) * (l[1] + q[1])]);
+    const l = e[r], q = e[(r + 1) % e.length], m = v8(l, q);
+    n += m, t = o3(t, m3(o3(l, q), m / 2)), i = o3(i, [(l[1] - q[1]) * (l[2] + q[2]), (l[2] - q[2]) * (l[0] + q[0]), (l[0] - q[0]) * (l[1] + q[1])]);
   }
-  return { pos: o3(t, 1 / n), axis: o3(i, 1 / Math.sqrt(H4(i, i))) };
+  return { pos: m3(t, 1 / n), axis: m3(i, 1 / Math.sqrt(X4(i, i))) };
 }
-function v8(e, { start: n, forward: t }) {
+function y8(e, { start: n, forward: t }) {
   const i = e.length;
   return Array.from({ length: i }, (r, l) => e[t ? (n + l) % i : ((n - l) % i + i) % i]);
 }
@@ -9570,37 +9571,37 @@ function bi(e) {
   const n = e.map(xi), t = n[0], i = [{ start: 0, forward: !0 }];
   let r = e[0], l = t.pos;
   for (let q = 1; q < e.length; q++) {
-    const o = e[q], a = o.length;
+    const m = e[q], a = m.length;
     let c = n[q].pos;
-    const s = a3(c, l);
-    c = a3(c, o3(t.axis, H4(s, t.axis)));
-    const h = a3(l, c);
-    let m = 1 / 0, u = 0, g = !0;
-    const v = (b) => {
+    const s = s3(c, l);
+    c = s3(c, m3(t.axis, X4(s, t.axis)));
+    const h = s3(l, c);
+    let u = 1 / 0, o = 0, g = !0;
+    const v = (x) => {
       let C = 0;
-      for (let P = 0; P < a; P++)
-        C += _8(r[P], s3(o[b(P)], h));
+      for (let T = 0; T < a; T++)
+        C += v8(r[T], o3(m[x(T)], h));
       return C;
     };
-    for (let b = 0; b < a; b++) {
-      const C = v((M) => (b + M) % a);
-      C < m && (m = C, u = b, g = !0);
-      const P = v((M) => ((b - M) % a + a) % a);
-      P < m && (m = P, u = b, g = !1);
+    for (let x = 0; x < a; x++) {
+      const C = v((M) => (x + M) % a);
+      C < u && (u = C, o = x, g = !0);
+      const T = v((M) => ((x - M) % a + a) % a);
+      T < u && (u = T, o = x, g = !1);
     }
-    const y = { start: u, forward: g };
-    i.push(y), r = v8(o, y), l = c;
+    const y = { start: o, forward: g };
+    i.push(y), r = y8(m, y), l = c;
   }
   return i;
 }
-function y8(e) {
+function S8(e) {
   const n = e[0]?.length ?? 0;
   if (e.length < 2 || n < 3 || e.some((r) => r.length !== n || r.some((l) => l.length !== 3 || l.some((q) => !Number.isFinite(q) || Math.abs(q) > 1e5))))
     throw new Error(d("Loft needs matching planar XY sections ordered along Z"));
   const t = e.map((r) => r.map((l) => [l[0], l[1], r[0][2]])), i = bi(t);
-  return { paired: e.map((r, l) => v8(r.map((q) => [...q]), i[l])), kernel: t };
+  return { paired: e.map((r, l) => y8(r.map((q) => [...q]), i[l])), kernel: t };
 }
-function k3(e, n = 131072) {
+function _3(e, n = 131072) {
   const t = () => {
     throw new Error(d("Loft needs matching planar XY sections ordered along Z"));
   }, i = () => {
@@ -9608,49 +9609,49 @@ function k3(e, n = 131072) {
   }, r = e[0]?.length ?? 0;
   (e.length < 2 || r < 3 || e.some((c) => c.length !== r)) && t();
   const l = e.map((c) => c.map((s) => [...s]));
-  let q = 0, o = 0;
+  let q = 0, m = 0;
   for (const c of l) {
     c.some((v) => v.length !== 3 || v.some((y) => !Number.isFinite(y) || Math.abs(y) > 1e5)) && t();
-    const s = Math.max(1, ...c.flatMap((v) => v.map((y, b) => Math.abs(y - c[0][b])))), h = s * s * 1e-12;
+    const s = Math.max(1, ...c.flatMap((v) => v.map((y, x) => Math.abs(y - c[0][x])))), h = s * s * 1e-12;
     c.some((v) => Math.abs(v[2] - c[0][2]) > s * 1e-9) && t();
-    const m = c[0], u = c.reduce((v, y, b) => {
-      const C = c[(b + 1) % r];
-      return v + (y[0] - m[0]) * (C[1] - m[1]) - (C[0] - m[0]) * (y[1] - m[1]);
+    const u = c[0], o = c.reduce((v, y, x) => {
+      const C = c[(x + 1) % r];
+      return v + (y[0] - u[0]) * (C[1] - u[1]) - (C[0] - u[0]) * (y[1] - u[1]);
     }, 0);
-    (Math.abs(u) <= h || q && Math.sign(u) !== q) && i(), q = Math.sign(u);
-    const g = (v, y, b) => (y[0] - v[0]) * (b[1] - v[1]) - (y[1] - v[1]) * (b[0] - v[0]);
+    (Math.abs(o) <= h || q && Math.sign(o) !== q) && i(), q = Math.sign(o);
+    const g = (v, y, x) => (y[0] - v[0]) * (x[1] - v[1]) - (y[1] - v[1]) * (x[0] - v[0]);
     for (let v = 0; v < r; v++) {
-      const y = c[v], b = c[(v + 1) % r];
-      Math.hypot(y[0] - b[0], y[1] - b[1]) < s * 1e-10 && i();
+      const y = c[v], x = c[(v + 1) % r];
+      Math.hypot(y[0] - x[0], y[1] - x[1]) < s * 1e-10 && i();
       for (let C = v + 2; C < r; C++) {
         if (v === 0 && C === r - 1)
           continue;
-        if (++o > n)
+        if (++m > n)
           throw new Error(d("Loft exceeds the section or vertex budget"));
-        const P = c[C], M = c[(C + 1) % r];
-        [0, 1].every((x) => Math.max(Math.min(y[x], b[x]), Math.min(P[x], M[x])) <= Math.min(Math.max(y[x], b[x]), Math.max(P[x], M[x])) + s * 1e-10) && g(y, b, P) * g(y, b, M) <= h * h && g(P, M, y) * g(P, M, b) <= h * h && i();
+        const T = c[C], M = c[(C + 1) % r];
+        [0, 1].every((b) => Math.max(Math.min(y[b], x[b]), Math.min(T[b], M[b])) <= Math.min(Math.max(y[b], x[b]), Math.max(T[b], M[b])) + s * 1e-10) && g(y, x, T) * g(y, x, M) <= h * h && g(T, M, y) * g(T, M, x) <= h * h && i();
       }
     }
   }
   const a = Math.sign(l[1][0][2] - l[0][0][2]);
   return (!a || l.some((c, s) => s > 0 && (c[0][2] - l[s - 1][0][2]) * a <= 1e-9)) && t(), a < 0 && l.reverse(), q < 0 && l.forEach((c) => c.reverse()), { sections: l, descending: a < 0, clockwise: q < 0 };
 }
-function _3(e, n) {
-  const t = e[0].length, i = e.flat(), r = [Array.from({ length: t }, (o, a) => t - 1 - a)];
-  for (let o = 0; o < e.length - 1; o++)
+function v3(e, n) {
+  const t = e[0].length, i = e.flat(), r = [Array.from({ length: t }, (m, a) => t - 1 - a)];
+  for (let m = 0; m < e.length - 1; m++)
     for (let a = 0; a < t; a++) {
-      const c = o * t + a, s = o * t + (a + 1) % t, h = s + t, m = c + t;
-      if (n && pi(i[c], i[s], i[h], i[m])) {
-        const u = i.length;
-        i.push([0, 1, 2].map((g) => (i[c][g] + i[s][g] + i[h][g] + i[m][g]) / 4)), r.push([c, s, u], [s, h, u], [h, m, u], [m, c, u]);
+      const c = m * t + a, s = m * t + (a + 1) % t, h = s + t, u = c + t;
+      if (n && pi(i[c], i[s], i[h], i[u])) {
+        const o = i.length;
+        i.push([0, 1, 2].map((g) => (i[c][g] + i[s][g] + i[h][g] + i[u][g]) / 4)), r.push([c, s, o], [s, h, o], [h, u, o], [u, c, o]);
       } else
-        r.push([c, s, h], [c, h, m]);
+        r.push([c, s, h], [c, h, u]);
     }
   const l = e.length * t, q = i.length > l;
-  return r.push(Array.from({ length: t }, (o, a) => l - t + a)), q ? { points: i, faces: r, ruled: e } : { points: i, faces: r };
+  return r.push(Array.from({ length: t }, (m, a) => l - t + a)), q ? { points: i, faces: r, ruled: e } : { points: i, faces: r };
 }
 const wi = 1e-4, ki = 256;
-function T5(e, n, t, i) {
+function B5(e, n, t, i) {
   if (i >= e[t])
     return t - 1;
   let r = n, l = t;
@@ -9660,39 +9661,39 @@ function T5(e, n, t, i) {
   }
   return r;
 }
-function S8(e, n, t, i) {
+function A8(e, n, t, i) {
   const r = [1], l = [0], q = [0];
-  for (let o = 1; o <= n; o++) {
-    l[o] = i - e[t + 1 - o], q[o] = e[t + o] - i;
+  for (let m = 1; m <= n; m++) {
+    l[m] = i - e[t + 1 - m], q[m] = e[t + m] - i;
     let a = 0;
-    for (let c = 0; c < o; c++) {
-      const s = r[c] / (q[c + 1] + l[o - c]);
-      r[c] = a + q[c + 1] * s, a = l[o - c] * s;
+    for (let c = 0; c < m; c++) {
+      const s = r[c] / (q[c + 1] + l[m - c]);
+      r[c] = a + q[c + 1] * s, a = l[m - c] * s;
     }
-    r[o] = a;
+    r[m] = a;
   }
   return r;
 }
-function A4(e, n, t, i, r = T5(n, t, e.length, i)) {
-  const l = S8(n, t, r, i), q = e[0].map(() => 0);
-  for (let o = 0; o <= t; o++)
+function E4(e, n, t, i, r = B5(n, t, e.length, i)) {
+  const l = A8(n, t, r, i), q = e[0].map(() => 0);
+  for (let m = 0; m <= t; m++)
     for (let a = 0; a < q.length; a++)
-      q[a] += l[o] * e[r - t + o][a];
+      q[a] += l[m] * e[r - t + m][a];
   return q;
 }
-function Q3(e, n, t) {
+function e4(e, n, t) {
   return { control: e.slice(0, -1).map((r, l) => {
     const q = n[l + t + 1] - n[l + 1];
-    return r.map((o, a) => q > 0 ? t * (e[l + 1][a] - o) / q : 0);
+    return r.map((m, a) => q > 0 ? t * (e[l + 1][a] - m) / q : 0);
   }), knots: n.slice(1, -1), degree: t - 1 };
 }
 function _i(e, n) {
-  const t = e.length, i = e.map((q, o) => [...q, ...n[o]]), r = i[0].length;
+  const t = e.length, i = e.map((q, m) => [...q, ...n[m]]), r = i[0].length;
   for (let q = 0; q < t; q++) {
-    let o = q;
+    let m = q;
     for (let c = q + 1; c < t; c++)
-      Math.abs(i[c][q]) > Math.abs(i[o][q]) && (o = c);
-    [i[q], i[o]] = [i[o], i[q]];
+      Math.abs(i[c][q]) > Math.abs(i[m][q]) && (m = c);
+    [i[q], i[m]] = [i[m], i[q]];
     const a = i[q][q];
     for (let c = q + 1; c < t; c++) {
       const s = i[c][q] / a;
@@ -9703,25 +9704,25 @@ function _i(e, n) {
   }
   const l = n.map((q) => q.map(() => 0));
   for (let q = t - 1; q >= 0; q--)
-    for (let o = 0; o < l[0].length; o++) {
-      let a = i[q][t + o];
+    for (let m = 0; m < l[0].length; m++) {
+      let a = i[q][t + m];
       for (let c = q + 1; c < t; c++)
-        a -= i[q][c] * l[c][o];
-      l[q][o] = a / i[q][q];
+        a -= i[q][c] * l[c][m];
+      l[q][m] = a / i[q][q];
     }
   return l;
 }
 function vi(e) {
   const n = e.length, t = e[0].length, i = Math.min(3, n - 1), r = new Array(n).fill(0);
   for (let s = 0; s < t; s++) {
-    const h = s === t - 2 ? 2 : 1, m = [0];
+    const h = s === t - 2 ? 2 : 1, u = [0];
     for (let g = 1; g < n; g++) {
       const v = e[g - 1][s], y = e[g][s];
-      m.push(m[g - 1] + Math.hypot(y[0] - v[0], y[1] - v[1], y[2] - v[2]));
+      u.push(u[g - 1] + Math.hypot(y[0] - v[0], y[1] - v[1], y[2] - v[2]));
     }
-    const u = m[n - 1];
+    const o = u[n - 1];
     for (let g = 1; g < n; g++)
-      r[g] += h * m[g] / u;
+      r[g] += h * u[g] / o;
   }
   for (let s = 1; s < n; s++)
     r[s] /= t + 1;
@@ -9729,79 +9730,79 @@ function vi(e) {
   const l = new Array(i + 1).fill(0);
   for (let s = 1; s < n - i; s++) {
     let h = 0;
-    for (let m = s; m < s + i; m++)
-      h += r[m];
+    for (let u = s; u < s + i; u++)
+      h += r[u];
     l.push(h / i);
   }
   l.push(...new Array(i + 1).fill(1));
   const q = r.map((s) => {
-    const h = new Array(n).fill(0), m = T5(l, i, n, s);
-    return S8(l, i, m, s).forEach((u, g) => h[m - i + g] = u), h;
-  }), o = e.map((s) => s.flatMap((h) => [h[0], h[1], h[2]])), a = _i(q, o), c = Array.from({ length: t }, (s, h) => a.map((m) => [m[3 * h], m[3 * h + 1], m[3 * h + 2]]));
+    const h = new Array(n).fill(0), u = B5(l, i, n, s);
+    return A8(l, i, u, s).forEach((o, g) => h[u - i + g] = o), h;
+  }), m = e.map((s) => s.flatMap((h) => [h[0], h[1], h[2]])), a = _i(q, m), c = Array.from({ length: t }, (s, h) => a.map((u) => [u[3 * h], u[3 * h + 1], u[3 * h + 2]]));
   return { degree: i, knots: l, params: r, control: c };
 }
 function yi(e, n) {
-  const t = T5(e.knots, e.degree, e.control[0].length, n);
-  return e.control.map((i) => A4(i, e.knots, e.degree, n, t));
+  const t = B5(e.knots, e.degree, e.control[0].length, n);
+  return e.control.map((i) => E4(i, e.knots, e.degree, n, t));
 }
 function Si(e) {
   return [...new Set(e.knots)];
 }
 function Ai(e, n = "authored") {
   if (n === "authored")
-    return K6(e);
-  const { paired: t, kernel: i } = y8(e), r = K6(t.map((l) => [...l.slice(1), l[0]]));
+    return N6(e);
+  const { paired: t, kernel: i } = S8(e), r = N6(t.map((l) => [...l.slice(1), l[0]]));
   return r.ruled || r.smooth ? { ...r, closest: i } : r;
 }
-function K6(e) {
-  const n = k3(e);
+function N6(e) {
+  const n = _3(e);
   if (e.length === 2)
-    return _3(n.sections, !0);
-  const t = e.map((B) => B.map((x) => [...x])), i = vi(t), r = t[0].length, l = () => {
+    return v3(n.sections, !0);
+  const t = e.map((z) => z.map((b) => [...b])), i = vi(t), r = t[0].length, l = () => {
     throw new Error(d("Smooth loft folds back along Z; space its sections further apart or reduce their offsets"));
-  }, q = i.control[0].map((B) => [B[2]]), o = Math.sign(t[1][0][2] - t[0][0][2]), a = Q3(q, i.knots, i.degree), c = Si(i), s = Math.abs(t.at(-1)[0][2] - t[0][0][2]);
-  for (let B = 0; B + 1 < c.length; B++) {
-    const x = c[B], I = c[B + 1], T = T5(a.knots, a.degree, a.control.length, (x + I) / 2), A = (Y) => o * A4(a.control, a.knots, a.degree, Y, T)[0], N = A(x), O = A((x + I) / 2), J = A(I), L = 2 * (N - 2 * O + J), t1 = O * 4 - 3 * N - J, x1 = [N, J];
-    if (L > 0) {
-      const Y = -t1 / (2 * L);
-      Y > 0 && Y < 1 && x1.push(A(x + (I - x) * Y));
+  }, q = i.control[0].map((z) => [z[2]]), m = Math.sign(t[1][0][2] - t[0][0][2]), a = e4(q, i.knots, i.degree), c = Si(i), s = Math.abs(t.at(-1)[0][2] - t[0][0][2]);
+  for (let z = 0; z + 1 < c.length; z++) {
+    const b = c[z], I = c[z + 1], B = B5(a.knots, a.degree, a.control.length, (b + I) / 2), A = (J) => m * E4(a.control, a.knots, a.degree, J, B)[0], K = A(b), H = A((b + I) / 2), Z = A(I), $ = 2 * (K - 2 * H + Z), Y = H * 4 - 3 * K - Z, k1 = [K, Z];
+    if ($ > 0) {
+      const J = -Y / (2 * $);
+      J > 0 && J < 1 && k1.push(A(b + (I - b) * J));
     }
-    Math.min(...x1) <= 1e-9 * s && l();
+    Math.min(...k1) <= 1e-9 * s && l();
   }
-  const h = Math.min(...t.map((B) => Math.hypot(Math.max(...B.map((x) => x[0])) - Math.min(...B.map((x) => x[0])), Math.max(...B.map((x) => x[1])) - Math.min(...B.map((x) => x[1]))))), m = wi * h, u = i.control.map((B) => {
-    const x = Q3(B, i.knots, i.degree);
-    return x.degree >= 1 ? Q3(x.control, x.knots, x.degree) : void 0;
-  }), g = [.../* @__PURE__ */ new Set([...c, ...i.params])].sort((B, x) => B - x), v = new Map(i.params.map((B, x) => [B, x])), y = [];
-  for (let B = 0; B + 1 < g.length; B++) {
-    const x = g[B], I = g[B + 1];
-    let T = 0;
-    for (const N of u) {
-      if (!N)
+  const h = Math.min(...t.map((z) => Math.hypot(Math.max(...z.map((b) => b[0])) - Math.min(...z.map((b) => b[0])), Math.max(...z.map((b) => b[1])) - Math.min(...z.map((b) => b[1]))))), u = wi * h, o = i.control.map((z) => {
+    const b = e4(z, i.knots, i.degree);
+    return b.degree >= 1 ? e4(b.control, b.knots, b.degree) : void 0;
+  }), g = [.../* @__PURE__ */ new Set([...c, ...i.params])].sort((z, b) => z - b), v = new Map(i.params.map((z, b) => [z, b])), y = [];
+  for (let z = 0; z + 1 < g.length; z++) {
+    const b = g[z], I = g[z + 1];
+    let B = 0;
+    for (const K of o) {
+      if (!K)
         continue;
-      const O = T5(N.knots, N.degree, N.control.length, (x + I) / 2);
-      for (const J of [x, I])
-        T = Math.max(T, Math.hypot(...A4(N.control, N.knots, N.degree, J, O)));
+      const H = B5(K.knots, K.degree, K.control.length, (b + I) / 2);
+      for (const Z of [b, I])
+        B = Math.max(B, Math.hypot(...E4(K.control, K.knots, K.degree, Z, H)));
     }
-    const A = Math.min(ki, Math.max(1, Math.ceil((I - x) * Math.sqrt(T / (8 * m)))));
-    for (let N = 0; N < A; N++)
-      y.push(x + (I - x) * N / A);
+    const A = Math.min(ki, Math.max(1, Math.ceil((I - b) * Math.sqrt(B / (8 * u)))));
+    for (let K = 0; K < A; K++)
+      y.push(b + (I - b) * K / A);
   }
   if (y.push(1), 4 * r * (y.length - 1) + 2 > 2e5)
     throw new Error(d("Estimated mesh budget exceeds 200000 faces"));
-  const b = y.map((B) => v.has(B) ? t[v.get(B)] : yi(i, B));
+  const x = y.map((z) => v.has(z) ? t[v.get(z)] : yi(i, z));
   let C;
   try {
-    C = k3(b, Number.POSITIVE_INFINITY).sections;
+    C = _3(x, Number.POSITIVE_INFINITY).sections;
   } catch {
     throw new Error(d("Smooth loft surface crosses itself between its sections"));
   }
-  const { points: P, faces: M } = _3(C, !0);
-  return { points: P, faces: M, smooth: t };
+  const { points: T, faces: M } = v3(C, !0);
+  return { points: T, faces: M, smooth: t };
 }
 function Ei(e, n) {
   const t = 2 * Math.ceil(n / 4), i = [[0, 0, -e[2]]], r = [];
   for (let q = 1; q < t; q++) {
-    const o = -Math.PI / 2 + Math.PI * q / t, a = Math.cos(o), c = e[2] * Math.sin(o);
+    const m = -Math.PI / 2 + Math.PI * q / t, a = Math.cos(m), c = e[2] * Math.sin(m);
     for (let s = 0; s < n; s++) {
       const h = 2 * Math.PI * s / n;
       i.push([e[0] * a * Math.cos(h), e[1] * a * Math.sin(h), c]);
@@ -9810,13 +9811,13 @@ function Ei(e, n) {
   const l = i.length;
   i.push([0, 0, e[2]]);
   for (let q = 0; q < n; q++) {
-    const o = (q + 1) % n;
-    r.push([0, 1 + o, 1 + q]);
+    const m = (q + 1) % n;
+    r.push([0, 1 + m, 1 + q]);
     for (let a = 0; a < t - 2; a++) {
-      const c = 1 + a * n + q, s = 1 + a * n + o;
+      const c = 1 + a * n + q, s = 1 + a * n + m;
       r.push([c, s, s + n, c + n]);
     }
-    r.push([l, 1 + (t - 2) * n + q, 1 + (t - 2) * n + o]);
+    r.push([l, 1 + (t - 2) * n + q, 1 + (t - 2) * n + m]);
   }
   return { points: i, faces: r };
 }
@@ -9824,60 +9825,60 @@ function Di(e, n = 0, t = 360) {
   const i = n * Math.PI / 180, r = 2 * Math.PI;
   let l = (t - n) * Math.PI / 180 % r;
   l <= 0 && (l += r);
-  const q = l === r, o = q ? e : Math.floor(e * l / r);
-  return { start: i, span: l, closed: q, count: o };
+  const q = l === r, m = q ? e : Math.floor(e * l / r);
+  return { start: i, span: l, closed: q, count: m };
 }
 function Mi(e, n, t, i, r = 0, l = 360, q) {
-  const o = Di(i, r, l), a = o.closed, c = q ?? o.count;
+  const m = Di(i, r, l), a = m.closed, c = q ?? m.count;
   if (c < 1)
     throw new Error(d("Elliptical sector needs at least one angular segment"));
-  const s = [], h = [], m = c + (a ? 0 : 1), u = (b, C) => {
-    if (!b[0] && !b[1]) {
-      const B = s.length;
-      return s.push([0, 0, C]), { ids: Array(m).fill(B), center: B, tip: !0 };
+  const s = [], h = [], u = c + (a ? 0 : 1), o = (x, C) => {
+    if (!x[0] && !x[1]) {
+      const z = s.length;
+      return s.push([0, 0, C]), { ids: Array(u).fill(z), center: z, tip: !0 };
     }
-    const P = Array.from({ length: m }, (B, x) => {
-      const I = a && r === 0 ? x * 2 * Math.PI / c : o.start + x * o.span / c, T = s.length;
-      return s.push([b[0] * Math.cos(I), b[1] * Math.sin(I), C]), T;
+    const T = Array.from({ length: u }, (z, b) => {
+      const I = a && r === 0 ? b * 2 * Math.PI / c : m.start + b * m.span / c, B = s.length;
+      return s.push([x[0] * Math.cos(I), x[1] * Math.sin(I), C]), B;
     }), M = s.length;
-    return s.push([0, 0, C]), { ids: P, center: M, tip: !1 };
-  }, g = u(e, -t / 2), v = u(n, t / 2), y = (b, C, P) => {
-    b !== C && C !== P && b !== P && h.push([b, C, P]);
+    return s.push([0, 0, C]), { ids: T, center: M, tip: !1 };
+  }, g = o(e, -t / 2), v = o(n, t / 2), y = (x, C, T) => {
+    x !== C && C !== T && x !== T && h.push([x, C, T]);
   };
-  for (let b = 0; b < c; b++) {
-    const C = a ? (b + 1) % c : b + 1, P = g.ids[b], M = g.ids[C], B = v.ids[b], x = v.ids[C];
-    g.tip || (y(g.center, M, P), y(P, M, B)), v.tip || (y(v.center, B, x), y(B, M, x));
+  for (let x = 0; x < c; x++) {
+    const C = a ? (x + 1) % c : x + 1, T = g.ids[x], M = g.ids[C], z = v.ids[x], b = v.ids[C];
+    g.tip || (y(g.center, M, T), y(T, M, z)), v.tip || (y(v.center, z, b), y(z, M, b));
   }
   return a || (y(g.center, g.ids[0], v.center), y(g.ids[0], v.ids[0], v.center), y(g.center, v.center, g.ids[c]), y(g.ids[c], v.center, v.ids[c])), { points: s, faces: h };
 }
 class Ge extends Error {
   constructor(t, i, r, l = "invalid-source") {
-    const o = r.slice(0, i).split(`
+    const m = r.slice(0, i).split(`
 `);
-    super(d`Line ${o.length}, column ${o.at(-1).length + 1}: ${t}`);
+    super(d`Line ${m.length}, column ${m.at(-1).length + 1}: ${t}`);
     re(this, "offset");
     re(this, "code");
     re(this, "line");
     re(this, "column");
     re(this, "detail");
-    this.offset = i, this.code = l, this.detail = t, this.name = "CadCodeError", this.line = o.length, this.column = o.at(-1).length + 1;
+    this.offset = i, this.code = l, this.detail = t, this.name = "CadCodeError", this.line = m.length, this.column = m.at(-1).length + 1;
   }
 }
-const _e = Object.freeze({ sourceBytes: 32768, tokens: 8192, statements: 256, depth: 32, expandedNodes: 4096, estimatedFaces: 2e5, repeat: 64 }), N6 = (e) => /^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(e) && !["constructor", "prototype", "__proto__"].includes(e), O6 = (e) => !!e && typeof e == "object" && !Array.isArray(e) && [Object.prototype, null].includes(Object.getPrototypeOf(e));
-function A8(e) {
+const _e = Object.freeze({ sourceBytes: 32768, tokens: 8192, statements: 256, depth: 32, expandedNodes: 4096, estimatedFaces: 2e5, repeat: 64 }), O6 = (e) => /^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(e) && !["constructor", "prototype", "__proto__"].includes(e), j6 = (e) => !!e && typeof e == "object" && !Array.isArray(e) && [Object.prototype, null].includes(Object.getPrototypeOf(e));
+function E8(e) {
   try {
     return Ci(e);
   } catch (n) {
-    throw n instanceof $4 ? new Ge(n.message, 0, e?.source ?? "", "resource-limit") : n;
+    throw n instanceof H4 ? new Ge(n.message, 0, e?.source ?? "", "resource-limit") : n;
   }
 }
 function Ci(e) {
-  const n = e?.source, t = (S, a1 = 0) => {
-    throw new Ge(S, a1, typeof n == "string" ? n : "");
-  }, i = (S, a1 = 0) => {
-    throw new Ge(S, a1, typeof n == "string" ? n : "", "resource-limit");
+  const n = e?.source, t = (S, s1 = 0) => {
+    throw new Ge(S, s1, typeof n == "string" ? n : "");
+  }, i = (S, s1 = 0) => {
+    throw new Ge(S, s1, typeof n == "string" ? n : "", "resource-limit");
   };
-  (!O6(e) || e.version !== 1 && e.version !== 2 || e.language !== "brickwright-cad-script" || typeof n != "string" || !O6(e.parameters) || Object.keys(e).some((S) => !["version", "language", "source", "parameters"].includes(S))) && t(d("Unsupported code program schema")), new TextEncoder().encode(n).length > _e.sourceBytes && i(d("Source exceeds 32 KiB"));
+  (!j6(e) || e.version !== 1 && e.version !== 2 || e.language !== "brickwright-cad-script" || typeof n != "string" || !j6(e.parameters) || Object.keys(e).some((S) => !["version", "language", "source", "parameters"].includes(S))) && t(d("Unsupported code program schema")), new TextEncoder().encode(n).length > _e.sourceBytes && i(d("Source exceeds 32 KiB"));
   const r = [];
   let l = 0;
   for (; l < n.length; ) {
@@ -9886,496 +9887,496 @@ function Ci(e) {
       continue;
     }
     if (n.slice(l, l + 2) === "//") {
-      const a1 = n.indexOf(`
+      const s1 = n.indexOf(`
 `, l);
-      l = a1 < 0 ? n.length : a1 + 1;
+      l = s1 < 0 ? n.length : s1 + 1;
       continue;
     }
     if (n[l] === '"') {
-      const a1 = l++;
-      let H = !1;
+      const s1 = l++;
+      let X = !1;
       for (; l < n.length; ) {
         const A1 = n[l++];
-        if (A1 === '"' && !H)
+        if (A1 === '"' && !X)
           break;
-        A1 === "\\" && !H ? H = !0 : H = !1;
+        A1 === "\\" && !X ? X = !0 : X = !1;
       }
-      const m1 = n.slice(a1, l);
+      const c1 = n.slice(s1, l);
       try {
-        JSON.parse(m1);
+        JSON.parse(c1);
       } catch {
-        t(d("Invalid text literal"), a1);
+        t(d("Invalid text literal"), s1);
       }
-      r.push({ text: m1, at: a1 }), r.length > _e.tokens && i(d("Too many source tokens"), l);
+      r.push({ text: c1, at: s1 }), r.length > _e.tokens && i(d("Too many source tokens"), l);
       continue;
     }
     const S = /^(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|^[A-Za-z][A-Za-z0-9_]*|^(?:==|!=|<=|>=|&&|\|\|)|^[=;:,()[\]{}+*/%!?<>|-]/.exec(n.slice(l))?.[0];
     S || t(d("Unsupported token; use CAD expressions and modeling functions"), l), r.push({ text: S, at: l }), l += S.length, r.length > _e.tokens && i(d("Too many source tokens"), l);
   }
-  let q = 0, o = !1, a = !1, c = !1;
-  const s = () => r[q]?.text, h = () => r[q]?.at ?? n.length, m = () => {
+  let q = 0, m = !1, a = !1, c = !1;
+  const s = () => r[q]?.text, h = () => r[q]?.at ?? n.length, u = () => {
     const S = r[q++];
     return S || t(d("Unexpected end of source"), n.length), S;
-  }, u = (S) => (s() !== S && t(d`Expected “${S}”`, h()), m()), g = () => {
-    const S = m();
-    return N6(S.text) || t(d("Expected a name"), S.at), S.text;
+  }, o = (S) => (s() !== S && t(d`Expected “${S}”`, h()), u()), g = () => {
+    const S = u();
+    return O6(S.text) || t(d("Expected a name"), S.at), S.text;
   };
   function v(S) {
-    const a1 = h(), H = [];
-    let m1 = 0;
+    const s1 = h(), X = [];
+    let c1 = 0;
     for (; q < r.length; ) {
       const A1 = s();
-      if (m1 === 0 && S.includes(A1))
+      if (c1 === 0 && S.includes(A1))
         break;
-      if (A1 === "(" && m1++, A1 === ")") {
-        if (m1 === 0)
+      if (A1 === "(" && c1++, A1 === ")") {
+        if (c1 === 0)
           break;
-        m1--;
+        c1--;
       }
-      H.push(m().text), m1 > 32 && i(d("Expression nesting exceeds 32"), a1);
+      X.push(u().text), c1 > 32 && i(d("Expression nesting exceeds 32"), s1);
     }
-    return (!H.length || m1 !== 0) && t(d("Expected a complete dimensional expression"), a1), { text: n.slice(a1, r[q]?.at ?? n.length).trim(), at: a1 };
+    return (!X.length || c1 !== 0) && t(d("Expected a complete dimensional expression"), s1), { text: n.slice(s1, r[q]?.at ?? n.length).trim(), at: s1 };
   }
   function y() {
-    u("[");
-    const S = [v([","]), ...(u(","), [v([","])]), ...(u(","), [v(["]"])])];
-    return u("]"), S;
+    o("[");
+    const S = [v([","]), ...(o(","), [v([","])]), ...(o(","), [v(["]"])])];
+    return o("]"), S;
   }
-  function b(S = 0) {
+  function x(S = 0) {
     S > _e.depth && i(d("Shape nesting exceeds 32"), h());
-    const a1 = m();
-    if (N6(a1.text) || t(d("Expected a shape function or named shape"), a1.at), s() !== "(")
-      return { kind: "reference", name: a1.text, at: a1.at };
-    u("(");
-    const H = { kind: "call", name: a1.text, at: a1.at, scalars: [], shapes: [] };
-    if (H.name !== "empty") if (H.name === "assertShape")
-      H.scalars.push(v([","])), u(","), H.shapes.push(b(S + 1));
-    else if (H.name === "assertCode")
-      H.scalars.push(v([","])), u(","), (s()?.startsWith('"') || s() === "formatText" || s() === "formatSCAD") && (H.message = f8({ peek: s, take: m, expect: u, scalar: v, fail: t, limited: i }), u(",")), H.shapes.push(b(S + 1));
-    else if (H.name === "choose")
-      H.scalars.push(v([","])), u(","), H.shapes.push(b(S + 1)), u(","), H.shapes.push(b(S + 1));
-    else if (H.name === "forRange" || H.name === "forValues") {
-      if (H.variable = g(), u(","), H.name === "forRange")
-        for (let m1 = 0; m1 < 3; m1++)
-          H.scalars.push(v([","])), u(",");
+    const s1 = u();
+    if (O6(s1.text) || t(d("Expected a shape function or named shape"), s1.at), s() !== "(")
+      return { kind: "reference", name: s1.text, at: s1.at };
+    o("(");
+    const X = { kind: "call", name: s1.text, at: s1.at, scalars: [], shapes: [] };
+    if (X.name !== "empty") if (X.name === "assertShape")
+      X.scalars.push(v([","])), o(","), X.shapes.push(x(S + 1));
+    else if (X.name === "assertCode")
+      X.scalars.push(v([","])), o(","), (s()?.startsWith('"') || s() === "formatText" || s() === "formatSCAD") && (X.message = p8({ peek: s, take: u, expect: o, scalar: v, fail: t, limited: i }), o(",")), X.shapes.push(x(S + 1));
+    else if (X.name === "choose")
+      X.scalars.push(v([","])), o(","), X.shapes.push(x(S + 1)), o(","), X.shapes.push(x(S + 1));
+    else if (X.name === "forRange" || X.name === "forValues") {
+      if (X.variable = g(), o(","), X.name === "forRange")
+        for (let c1 = 0; c1 < 3; c1++)
+          X.scalars.push(v([","])), o(",");
       else {
-        for (u("["); s() !== "]" && (H.scalars.push(v([",", "]"])), H.scalars.length > 256 && i(d("Loop exceeds 256 values"), H.at), s() === ","); )
-          u(",");
-        u("]"), u(",");
+        for (o("["); s() !== "]" && (X.scalars.push(v([",", "]"])), X.scalars.length > 256 && i(d("Loop exceeds 256 values"), X.at), s() === ","); )
+          o(",");
+        o("]"), o(",");
       }
-      H.shapes.push(b(S + 1));
-    } else if (H.name === "extrudeProfile" || H.name === "revolve")
-      for (H.name === "extrudeProfile" && (H.scalars.push(v([","])), u(",")), H.profile = i2({ peek: s, take: m, expect: u, scalar: v, fail: t, limited: i }); s() === ","; )
-        u(","), H.scalars.push(v([",", ")"])), H.scalars.length > 5 && t(d("Unexpected profile arguments"), H.at);
-    else if (H.name === "loft" || H.name === "smoothLoft") {
-      H.name === "loft" ? o = !0 : a = !0, u("["), H.sections = [];
-      let m1 = 0;
+      X.shapes.push(x(S + 1));
+    } else if (X.name === "extrudeProfile" || X.name === "revolve")
+      for (X.name === "extrudeProfile" && (X.scalars.push(v([","])), o(",")), X.profile = a2({ peek: s, take: u, expect: o, scalar: v, fail: t, limited: i }); s() === ","; )
+        o(","), X.scalars.push(v([",", ")"])), X.scalars.length > 5 && t(d("Unexpected profile arguments"), X.at);
+    else if (X.name === "loft" || X.name === "smoothLoft") {
+      X.name === "loft" ? m = !0 : a = !0, o("["), X.sections = [];
+      let c1 = 0;
       for (; s() !== "]"; ) {
-        u("[");
+        o("[");
         const A1 = [];
-        for (; s() !== "]" && (A1.push(y()), m1++, (A1.length > 256 || m1 > 4096) && i(d("Loft exceeds the section or vertex budget"), H.at), s() === ","); )
-          u(",");
-        if (u("]"), H.sections.push(A1), H.sections.length > 128 && i(d("Loft exceeds the section or vertex budget"), H.at), s() !== ",")
+        for (; s() !== "]" && (A1.push(y()), c1++, (A1.length > 256 || c1 > 4096) && i(d("Loft exceeds the section or vertex budget"), X.at), s() === ","); )
+          o(",");
+        if (o("]"), X.sections.push(A1), X.sections.length > 128 && i(d("Loft exceeds the section or vertex budget"), X.at), s() !== ",")
           break;
-        u(",");
+        o(",");
       }
-      if (u("]"), s() === ",") {
-        u(","), u("{"), c = !0;
-        const A1 = m();
-        A1.text !== "pairing" && t(d("Loft options take only pairing"), A1.at), u(":");
-        const ie = m(), E1 = ie.text.startsWith('"') ? JSON.parse(ie.text) : void 0;
-        E1 !== "authored" && E1 !== "closest" && t(d('Loft pairing must be "authored" or "closest"'), ie.at), H.pairing = E1, s() === "," && u(","), s() !== "}" && t(d("Loft options take only pairing"), h()), u("}");
+      if (o("]"), s() === ",") {
+        o(","), o("{"), c = !0;
+        const A1 = u();
+        A1.text !== "pairing" && t(d("Loft options take only pairing"), A1.at), o(":");
+        const ne = u(), E1 = ne.text.startsWith('"') ? JSON.parse(ne.text) : void 0;
+        E1 !== "authored" && E1 !== "closest" && t(d('Loft pairing must be "authored" or "closest"'), ne.at), X.pairing = E1, s() === "," && o(","), s() !== "}" && t(d("Loft options take only pairing"), h()), o("}");
       }
-    } else if (H.name === "polyhedron") {
-      const m1 = (A1) => {
-        u("[");
-        const ie = [];
+    } else if (X.name === "polyhedron") {
+      const c1 = (A1) => {
+        o("[");
+        const ne = [];
         for (; s() !== "]"; ) {
-          u("[");
+          o("[");
           const E1 = [];
-          for (; s() !== "]" && (E1.push(v([",", "]"])), E1.length > 64 && i(d("Polyhedron face budget exceeded"), H.at), s() === ","); )
-            u(",");
-          if (u("]"), A1 && E1.length !== A1 && t(d("Polyhedron points need three coordinates"), H.at), ie.push(E1), ie.length > 512 && i(d("Polyhedron point or face budget exceeded"), H.at), s() !== ",")
+          for (; s() !== "]" && (E1.push(v([",", "]"])), E1.length > 64 && i(d("Polyhedron face budget exceeded"), X.at), s() === ","); )
+            o(",");
+          if (o("]"), A1 && E1.length !== A1 && t(d("Polyhedron points need three coordinates"), X.at), ne.push(E1), ne.length > 512 && i(d("Polyhedron point or face budget exceeded"), X.at), s() !== ",")
             break;
-          u(",");
+          o(",");
         }
-        return u("]"), ie;
+        return o("]"), ne;
       };
-      H.points = m1(3), u(","), H.faces = m1(void 0);
-    } else if (H.name === "extrude") {
-      for (H.scalars.push(v([","])), u(","), u("["), H.points = []; s() !== "]" && (u("["), H.points.push([v([","]), ...(u(","), [v(["]"])])]), u("]"), H.points.length > 256 && i(d("Extrusion profile exceeds 256 points"), H.at), s() === ","); )
-        u(",");
-      u("]");
-    } else if (["box", "cylinder", "sphere", "frustum", "ellipticFrustum", "torus", "ellipsoid", "roundedCylinder"].includes(H.name))
-      for (; s() !== ")" && (H.scalars.push(v([",", ")"])), s() === ","); )
-        u(",");
-    else if (H.name === "affine") {
-      u("[");
-      for (let m1 = 0; m1 < 12; m1++)
-        H.scalars.push(v([",", "]"])), m1 < 11 && u(",");
-      u("]"), u(","), H.shapes.push(b(S + 1));
-    } else if (H.name === "axisRotate")
-      H.vector = y(), u(","), H.scalars.push(v([","])), u(","), H.shapes.push(b(S + 1));
-    else if (["move", "rotate", "scale", "mirror", "resize"].includes(H.name))
-      H.vector = y(), u(","), H.name === "resize" && s() === "[" && (H.scalars.push(...y()), u(",")), H.shapes.push(b(S + 1));
-    else if (H.name === "repeat")
-      H.scalars.push(v([","])), u(","), H.vector = y(), u(","), H.shapes.push(b(S + 1));
-    else if (["union", "subtract", "intersect", "hull", "minkowski"].includes(H.name))
-      for (; s() !== ")" && (H.shapes.push(b(S + 1)), H.shapes.length > 64 && i(d("At most 64 boolean operands"), H.at), s() === ","); )
-        u(",");
+      X.points = c1(3), o(","), X.faces = c1(void 0);
+    } else if (X.name === "extrude") {
+      for (X.scalars.push(v([","])), o(","), o("["), X.points = []; s() !== "]" && (o("["), X.points.push([v([","]), ...(o(","), [v(["]"])])]), o("]"), X.points.length > 256 && i(d("Extrusion profile exceeds 256 points"), X.at), s() === ","); )
+        o(",");
+      o("]");
+    } else if (["box", "cylinder", "sphere", "frustum", "ellipticFrustum", "torus", "ellipsoid", "roundedCylinder"].includes(X.name))
+      for (; s() !== ")" && (X.scalars.push(v([",", ")"])), s() === ","); )
+        o(",");
+    else if (X.name === "affine") {
+      o("[");
+      for (let c1 = 0; c1 < 12; c1++)
+        X.scalars.push(v([",", "]"])), c1 < 11 && o(",");
+      o("]"), o(","), X.shapes.push(x(S + 1));
+    } else if (X.name === "axisRotate")
+      X.vector = y(), o(","), X.scalars.push(v([","])), o(","), X.shapes.push(x(S + 1));
+    else if (["move", "rotate", "scale", "mirror", "resize"].includes(X.name))
+      X.vector = y(), o(","), X.name === "resize" && s() === "[" && (X.scalars.push(...y()), o(",")), X.shapes.push(x(S + 1));
+    else if (X.name === "repeat")
+      X.scalars.push(v([","])), o(","), X.vector = y(), o(","), X.shapes.push(x(S + 1));
+    else if (["union", "subtract", "intersect", "hull", "minkowski"].includes(X.name))
+      for (; s() !== ")" && (X.shapes.push(x(S + 1)), X.shapes.length > 64 && i(d("At most 64 boolean operands"), X.at), s() === ","); )
+        o(",");
     else
-      t(d`Unknown modeling function “${H.name}”`, H.at);
-    return u(")"), H;
+      t(d`Unknown modeling function “${X.name}”`, X.at);
+    return o(")"), X;
   }
-  const C = /* @__PURE__ */ Object.create(null), P = /* @__PURE__ */ Object.create(null), M = /* @__PURE__ */ new Map(), B = /* @__PURE__ */ new Map();
-  let x, I = 0;
+  const C = /* @__PURE__ */ Object.create(null), T = /* @__PURE__ */ Object.create(null), M = /* @__PURE__ */ new Map(), z = /* @__PURE__ */ new Map();
+  let b, I = 0;
   for (; q < r.length; ) {
     ++I > _e.statements && i(d("Too many statements"), h());
-    const S = m();
-    if (x && t(d("Return must be the final statement"), S.at), S.text === "param" || S.text === "const") {
-      const a1 = g();
-      (Object.hasOwn(C, a1) || Object.hasOwn(P, a1) || B.has(a1)) && t(d`Duplicate name “${a1}”`, S.at);
-      let H;
+    const S = u();
+    if (b && t(d("Return must be the final statement"), S.at), S.text === "param" || S.text === "const") {
+      const s1 = g();
+      (Object.hasOwn(C, s1) || Object.hasOwn(T, s1) || z.has(s1)) && t(d`Duplicate name “${s1}”`, S.at);
+      let X;
       if (S.text === "param" || s() === ":") {
-        u(":");
-        const A1 = m();
-        ["mm", "deg", "scalar"].includes(A1.text) || t(d("Parameter unit must be mm, deg or scalar"), A1.at), H = A1.text;
+        o(":");
+        const A1 = u();
+        ["mm", "deg", "scalar"].includes(A1.text) || t(d("Parameter unit must be mm, deg or scalar"), A1.at), X = A1.text;
       }
-      u("=");
-      const m1 = v([";"]);
-      S.text === "param" ? C[a1] = { unit: H, expression: m1.text } : P[a1] = { unit: H, expression: m1.text }, Object.keys(C).length > 64 && i(d("at most 64 named parameters are supported"), S.at), M.set(a1, m1.at);
+      o("=");
+      const c1 = v([";"]);
+      S.text === "param" ? C[s1] = { unit: X, expression: c1.text } : T[s1] = { unit: X, expression: c1.text }, Object.keys(C).length > 64 && i(d("at most 64 named parameters are supported"), S.at), M.set(s1, c1.at);
     } else if (S.text === "let") {
-      const a1 = g();
-      (B.has(a1) || Object.hasOwn(C, a1) || Object.hasOwn(P, a1)) && t(d`Duplicate name “${a1}”`, S.at), u("="), B.set(a1, b());
-    } else S.text === "return" ? x = b() : t(d("Expected param, const, let or return"), S.at);
-    u(";");
+      const s1 = g();
+      (z.has(s1) || Object.hasOwn(C, s1) || Object.hasOwn(T, s1)) && t(d`Duplicate name “${s1}”`, S.at), o("="), z.set(s1, x());
+    } else S.text === "return" ? b = x() : t(d("Expected param, const, let or return"), S.at);
+    o(";");
   }
-  x || t(d("Finish the program with return shape;"));
-  const T = structuredClone({ ...C, ...P });
-  for (const [S, a1] of Object.entries(e.parameters))
-    Object.hasOwn(C, S) || t(d`Unknown parameter override “${S}”`), (typeof a1 != "string" || !a1.trim()) && t(d`Invalid override for “${S}”`), T[S].expression = a1;
-  let A = /* @__PURE__ */ new Map(), N = 0;
-  const O = /* @__PURE__ */ Object.create(null), J = /* @__PURE__ */ new WeakMap(), L = /* @__PURE__ */ new Set();
-  let t1 = 0;
-  function x1(S, a1) {
-    if (a1?.has(S))
-      return a1.get(S);
+  b || t(d("Finish the program with return shape;"));
+  const B = structuredClone({ ...C, ...T });
+  for (const [S, s1] of Object.entries(e.parameters))
+    Object.hasOwn(C, S) || t(d`Unknown parameter override “${S}”`), (typeof s1 != "string" || !s1.trim()) && t(d`Invalid override for “${S}”`), B[S].expression = s1;
+  let A = /* @__PURE__ */ new Map(), K = 0;
+  const H = /* @__PURE__ */ Object.create(null), Z = /* @__PURE__ */ new WeakMap(), $ = /* @__PURE__ */ new Set();
+  let Y = 0;
+  function k1(S, s1) {
+    if (s1?.has(S))
+      return s1.get(S);
     if (A.has(S))
       return A.get(S);
-    if (Object.hasOwn(O, S))
-      return O[S];
-    const H = T[S];
-    if (!H)
+    if (Object.hasOwn(H, S))
+      return H[S];
+    const X = B[S];
+    if (!X)
       throw new Error(d`Unknown parameter “${S}”`);
-    ++t1 > 65536 && i(d("Code evaluation budget exceeded"), M.get(S)), L.has(S) && t(d`dependency cycle at “${S}”`, M.get(S)), L.size >= 32 && i(d("Dependency depth exceeds 32"), M.get(S));
-    let m1 = J.get(A);
-    m1 || (m1 = /* @__PURE__ */ new Map(), J.set(A, m1));
-    const A1 = S + "|" + (a1?.size ? JSON.stringify([...a1]) : ""), ie = m1.get(A1);
-    if (ie)
-      return ie;
-    L.add(S);
+    ++Y > 65536 && i(d("Code evaluation budget exceeded"), M.get(S)), $.has(S) && t(d`dependency cycle at “${S}”`, M.get(S)), $.size >= 32 && i(d("Dependency depth exceeds 32"), M.get(S));
+    let c1 = Z.get(A);
+    c1 || (c1 = /* @__PURE__ */ new Map(), Z.set(A, c1));
+    const A1 = S + "|" + (s1?.size ? JSON.stringify([...s1]) : ""), ne = c1.get(A1);
+    if (ne)
+      return ne;
+    $.add(S);
     try {
-      const E1 = E2(H.expression, x1, { bindings: a1 }), B1 = H.unit;
-      let O1 = E1;
-      if (B1 !== void 0) {
-        const e1 = B1 === "mm" ? 1 : 0, c1 = B1 === "deg" ? 1 : 0;
-        if (E1.boolean && B1 !== "scalar" || (E1.length || E1.angle) && (E1.length !== e1 || E1.angle !== c1))
-          throw new Error(d`Expected ${B1}`);
-        O1 = { ...E1, length: e1, angle: c1 };
+      const E1 = z2(X.expression, k1, { bindings: s1 }), $1 = X.unit;
+      let F1 = E1;
+      if ($1 !== void 0) {
+        const e1 = $1 === "mm" ? 1 : 0, u1 = $1 === "deg" ? 1 : 0;
+        if (E1.boolean && $1 !== "scalar" || (E1.length || E1.angle) && (E1.length !== e1 || E1.angle !== u1))
+          throw new Error(d`Expected ${$1}`);
+        F1 = { ...E1, length: e1, angle: u1 };
       }
-      return m1.size < 4096 && m1.set(A1, O1), Object.hasOwn(C, S) && (O[S] = O1), O1;
+      return c1.size < 4096 && c1.set(A1, F1), Object.hasOwn(C, S) && (H[S] = F1), F1;
     } finally {
-      L.delete(S);
+      $.delete(S);
     }
   }
   try {
     for (const S of Object.keys(C))
-      x1(S);
+      k1(S);
   } catch (S) {
     if (S instanceof Ge)
       throw S;
     t(S instanceof Error ? S.message : String(S));
   }
-  function Y(S, a1, H, m1, A1 = !1, ie = !1) {
+  function J(S, s1, X, c1, A1 = !1, ne = !1) {
     try {
-      const E1 = E2(S.text, x1);
-      if (E1.boolean && !ie)
+      const E1 = z2(S.text, k1);
+      if (E1.boolean && !ne)
         throw new Error(d("Expected a numeric modeling argument"));
-      const B1 = a1 === "mm" ? 1 : 0, O1 = a1 === "deg" ? 1 : 0;
-      if ((E1.length || E1.angle) && (E1.length !== B1 || E1.angle !== O1))
-        throw new Error(d`Expected ${a1}`);
-      if (E1.value < H || E1.value > m1 || A1 && !Number.isInteger(E1.value))
-        throw new Error(d`Expected ${d(A1 ? "an integer" : "a value")} between ${H} and ${m1}`);
+      const $1 = s1 === "mm" ? 1 : 0, F1 = s1 === "deg" ? 1 : 0;
+      if ((E1.length || E1.angle) && (E1.length !== $1 || E1.angle !== F1))
+        throw new Error(d`Expected ${s1}`);
+      if (E1.value < X || E1.value > c1 || A1 && !Number.isInteger(E1.value))
+        throw new Error(d`Expected ${d(A1 ? "an integer" : "a value")} between ${X} and ${c1}`);
       return E1.value;
     } catch (E1) {
       if (E1 instanceof Ge)
         throw E1;
-      return E1 instanceof $4 && i(E1.message, S.at), t(E1 instanceof Error ? E1.message : String(E1), S.at);
+      return E1 instanceof H4 && i(E1.message, S.at), t(E1 instanceof Error ? E1.message : String(E1), S.at);
     }
   }
-  const d1 = /* @__PURE__ */ new WeakMap(), w1 = /* @__PURE__ */ new Set();
-  function N1(S, a1 = 0) {
-    if (++N > 16384)
+  const d1 = /* @__PURE__ */ new WeakMap(), f1 = /* @__PURE__ */ new Set();
+  function K1(S, s1 = 0) {
+    if (++K > 16384)
       throw new Ge(d("Code evaluation budget exceeded"), S.at, n, "resource-limit");
-    if (a1 > 32 && i(d("Dependency depth exceeds 32"), S.at), S.kind === "reference") {
+    if (s1 > 32 && i(d("Dependency depth exceeds 32"), S.at), S.kind === "reference") {
       let e1 = d1.get(A);
       if (e1 || (e1 = /* @__PURE__ */ new Map(), d1.set(A, e1)), e1.has(S.name))
         return e1.get(S.name);
-      w1.has(S.name) && t(d`Shape dependency cycle at “${S.name}”`, S.at);
-      const c1 = B.get(S.name);
-      c1 || t(d`Unknown shape “${S.name}”`, S.at), w1.add(S.name);
-      const b1 = N1(c1, a1 + 1);
-      return w1.delete(S.name), e1.set(S.name, b1), b1;
+      f1.has(S.name) && t(d`Shape dependency cycle at “${S.name}”`, S.at);
+      const u1 = z.get(S.name);
+      u1 || t(d`Unknown shape “${S.name}”`, S.at), f1.add(S.name);
+      const p1 = K1(u1, s1 + 1);
+      return f1.delete(S.name), e1.set(S.name, p1), p1;
     }
-    const H = S.scalars.length, m1 = (e1, c1 = e1) => {
-      (H < e1 || H > c1) && t(d`${S.name} requires ${e1}${c1 === e1 ? "" : `–${c1}`} numeric arguments`, S.at);
-    }, A1 = (e1) => Y(S.scalars[e1], "mm", 0.01, 1e5), ie = (e1, c1 = 4, b1 = 4096) => S.scalars[e1] ? Y(S.scalars[e1], "scalar", c1, b1, !0) : 48;
+    const X = S.scalars.length, c1 = (e1, u1 = e1) => {
+      (X < e1 || X > u1) && t(d`${S.name} requires ${e1}${u1 === e1 ? "" : `–${u1}`} numeric arguments`, S.at);
+    }, A1 = (e1) => J(S.scalars[e1], "mm", 0.01, 1e5), ne = (e1, u1 = 4, p1 = 4096) => S.scalars[e1] ? J(S.scalars[e1], "scalar", u1, p1, !0) : 48;
     if (S.name === "empty")
-      return m1(0), { kind: "empty" };
+      return c1(0), { kind: "empty" };
     if (S.name === "assertShape")
-      return m1(1), Y(S.scalars[0], "scalar", -1e9, 1e9, !1, !0) || t(d("Assertion failed"), S.at), N1(S.shapes[0], a1 + 1);
+      return c1(1), J(S.scalars[0], "scalar", -1e9, 1e9, !1, !0) || t(d("Assertion failed"), S.at), K1(S.shapes[0], s1 + 1);
     if (S.name === "assertCode") {
-      if (!Y(S.scalars[0], "scalar", -1e9, 1e9, !1, !0)) {
-        const e1 = S.message ? p8(S.message, (c1, b1) => {
-          const k1 = E2(c1.text, x1);
-          return k1.boolean ? String(k1.value !== 0) : b1 ? x3(k1.value) : String(k1.value);
+      if (!J(S.scalars[0], "scalar", -1e9, 1e9, !1, !0)) {
+        const e1 = S.message ? g8(S.message, (u1, p1) => {
+          const w1 = z2(u1.text, k1);
+          return w1.boolean ? String(w1.value !== 0) : p1 ? b3(w1.value) : String(w1.value);
         }) : void 0;
         t(e1 ? d`Source assertion failed: ${e1}` : d("Source assertion failed"), S.at);
       }
-      return N1(S.shapes[0], a1 + 1);
+      return K1(S.shapes[0], s1 + 1);
     }
     if (S.name === "choose")
-      return m1(1), N1(S.shapes[Y(S.scalars[0], "scalar", -1e9, 1e9, !1, !0) !== 0 ? 0 : 1], a1 + 1);
+      return c1(1), K1(S.shapes[J(S.scalars[0], "scalar", -1e9, 1e9, !1, !0) !== 0 ? 0 : 1], s1 + 1);
     if (S.name === "forRange" || S.name === "forValues") {
       let e1;
       if (S.name === "forRange") {
-        m1(3);
-        const k1 = Y(S.scalars[0], "scalar", -1e6, 1e6), V1 = Y(S.scalars[1], "scalar", -1e6, 1e6), W1 = Y(S.scalars[2], "scalar", -1e6, 1e6);
-        W1 === 0 && t(d("Loop step must be nonzero"), S.at);
-        const Q1 = (V1 - k1) / W1, H1 = Q1 < 0 ? 0 : Math.floor(Q1 + 4 * Number.EPSILON * Math.max(1, Math.abs(Q1))) + 1;
-        if (!Number.isSafeInteger(H1) || H1 > 256)
+        c1(3);
+        const w1 = J(S.scalars[0], "scalar", -1e6, 1e6), N1 = J(S.scalars[1], "scalar", -1e6, 1e6), j1 = J(S.scalars[2], "scalar", -1e6, 1e6);
+        j1 === 0 && t(d("Loop step must be nonzero"), S.at);
+        const te = (N1 - w1) / j1, U1 = te < 0 ? 0 : Math.floor(te + 4 * Number.EPSILON * Math.max(1, Math.abs(te))) + 1;
+        if (!Number.isSafeInteger(U1) || U1 > 256)
           throw new Ge(d("Loop exceeds 256 values"), S.at, n, "resource-limit");
-        e1 = Array.from({ length: H1 }, (fe, u2) => k1 + u2 * W1);
+        e1 = Array.from({ length: U1 }, (ke, t2) => w1 + t2 * j1);
       } else
-        e1 = S.scalars.map((k1) => Y(k1, "scalar", -1e6, 1e6));
-      const c1 = [], b1 = A;
+        e1 = S.scalars.map((w1) => J(w1, "scalar", -1e6, 1e6));
+      const u1 = [], p1 = A;
       try {
-        for (const k1 of e1)
-          A = new Map(b1), A.set(S.variable, { value: k1, length: 0, angle: 0 }), c1.push(N1(S.shapes[0], a1 + 1));
+        for (const w1 of e1)
+          A = new Map(p1), A.set(S.variable, { value: w1, length: 0, angle: 0 }), u1.push(K1(S.shapes[0], s1 + 1));
       } finally {
-        A = b1;
+        A = p1;
       }
-      return c1.length === 0 ? { kind: "empty" } : c1.length === 1 ? c1[0] : { kind: "union", shapes: c1 };
+      return u1.length === 0 ? { kind: "empty" } : u1.length === 1 ? u1[0] : { kind: "union", shapes: u1 };
     }
     if (S.name === "extrudeProfile" || S.name === "revolve") {
-      const e1 = l5(S.profile, Y, t, () => {
-        ++N > 16384 && i(d("Code evaluation budget exceeded"), S.at);
-      }, (c1, b1, k1) => {
-        const V1 = A;
-        A = new Map(V1), A.set(c1, { value: b1, length: 0, angle: 0 });
+      const e1 = o5(S.profile, J, t, () => {
+        ++K > 16384 && i(d("Code evaluation budget exceeded"), S.at);
+      }, (u1, p1, w1) => {
+        const N1 = A;
+        A = new Map(N1), A.set(u1, { value: p1, length: 0, angle: 0 });
         try {
-          return k1();
+          return w1();
         } finally {
-          A = V1;
+          A = N1;
         }
-      }, (c1, b1) => {
-        const k1 = E2(c1.text, x1);
-        return k1.boolean ? String(k1.value !== 0) : b1 ? x3(k1.value) : String(k1.value);
+      }, (u1, p1) => {
+        const w1 = z2(u1.text, k1);
+        return w1.boolean ? String(w1.value !== 0) : p1 ? b3(w1.value) : String(w1.value);
       });
-      return S.name === "revolve" ? (m1(0, 2), { kind: "revolve", profile: e1, angle: S.scalars[0] ? Y(S.scalars[0], "deg", -360, 360) : 360, segments: ie(1, 3) }) : (m1(1, 5), { kind: "profile-extrude", height: A1(0), profile: e1, twist: S.scalars[1] ? Y(S.scalars[1], "deg", -36e4, 36e4) : 0, steps: S.scalars[2] ? Y(S.scalars[2], "scalar", 1, 4096, !0) : 1, scaleTop: [S.scalars[3] ? Y(S.scalars[3], "scalar", 0, 1e4) : 1, S.scalars[4] ? Y(S.scalars[4], "scalar", 0, 1e4) : S.scalars[3] ? Y(S.scalars[3], "scalar", 0, 1e4) : 1] });
+      return S.name === "revolve" ? (c1(0, 2), { kind: "revolve", profile: e1, angle: S.scalars[0] ? J(S.scalars[0], "deg", -360, 360) : 360, segments: ne(1, 3) }) : (c1(1, 5), { kind: "profile-extrude", height: A1(0), profile: e1, twist: S.scalars[1] ? J(S.scalars[1], "deg", -36e4, 36e4) : 0, steps: S.scalars[2] ? J(S.scalars[2], "scalar", 1, 4096, !0) : 1, scaleTop: [S.scalars[3] ? J(S.scalars[3], "scalar", 0, 1e4) : 1, S.scalars[4] ? J(S.scalars[4], "scalar", 0, 1e4) : S.scalars[3] ? J(S.scalars[3], "scalar", 0, 1e4) : 1] });
     }
     if (S.name === "affine")
-      return { kind: "affine", matrix: S.scalars.map((c1, b1) => Y(c1, b1 % 4 === 3 ? "mm" : "scalar", -1e5, 1e5)), shape: N1(S.shapes[0], a1 + 1) };
+      return { kind: "affine", matrix: S.scalars.map((u1, p1) => J(u1, p1 % 4 === 3 ? "mm" : "scalar", -1e5, 1e5)), shape: K1(S.shapes[0], s1 + 1) };
     if (S.name === "loft" || S.name === "smoothLoft")
       try {
-        const e1 = S.sections.map((c1) => c1.map((b1) => b1.map((k1) => Y(k1, "mm", -1e5, 1e5))));
+        const e1 = S.sections.map((u1) => u1.map((p1) => p1.map((w1) => J(w1, "mm", -1e5, 1e5))));
         return { kind: "polyhedron", ...S.name === "loft" ? gi(e1, e.version === 2, S.pairing) : Ai(e1, S.pairing) };
       } catch (e1) {
         if (e1 instanceof Ge)
           throw e1;
-        const c1 = e1 instanceof Error ? e1.message : String(e1);
-        return (c1 === d("Loft exceeds the section or vertex budget") || c1 === d("Estimated mesh budget exceeds 200000 faces")) && i(c1, S.at), t(c1, S.at);
+        const u1 = e1 instanceof Error ? e1.message : String(e1);
+        return (u1 === d("Loft exceeds the section or vertex budget") || u1 === d("Estimated mesh budget exceeds 200000 faces")) && i(u1, S.at), t(u1, S.at);
       }
     if (S.name === "polyhedron") {
-      const e1 = S.points.map((b1) => b1.map((k1) => Y(k1, "mm", -1e5, 1e5))), c1 = S.faces.map((b1) => b1.map((k1) => Y(k1, "scalar", 0, e1.length - 1, !0)));
-      return (e1.length < 4 || c1.length < 4 || c1.some((b1) => b1.length < 3 || new Set(b1).size !== b1.length)) && t(d("Polyhedron needs four points and valid indexed faces"), S.at), { kind: "polyhedron", points: e1, faces: c1 };
+      const e1 = S.points.map((p1) => p1.map((w1) => J(w1, "mm", -1e5, 1e5))), u1 = S.faces.map((p1) => p1.map((w1) => J(w1, "scalar", 0, e1.length - 1, !0)));
+      return (e1.length < 4 || u1.length < 4 || u1.some((p1) => p1.length < 3 || new Set(p1).size !== p1.length)) && t(d("Polyhedron needs four points and valid indexed faces"), S.at), { kind: "polyhedron", points: e1, faces: u1 };
     }
     if (S.name === "extrude") {
-      m1(1);
-      let e1 = S.points.map((k1) => k1.map((V1) => Y(V1, "mm", -1e5, 1e5)));
-      e1.length > 3 && e1[0].every((k1, V1) => k1 === e1.at(-1)[V1]) && (e1 = e1.slice(0, -1)), e1.length < 3 && t(d("Extrusion profile needs at least three points"), S.at);
-      const c1 = e1.reduce((k1, V1, W1) => k1 + V1[0] * e1[(W1 + 1) % e1.length][1] - e1[(W1 + 1) % e1.length][0] * V1[1], 0);
-      Math.abs(c1) < 1e-8 && t(d("Extrusion profile has zero area"), S.at);
-      const b1 = (k1, V1, W1) => (V1[0] - k1[0]) * (W1[1] - k1[1]) - (V1[1] - k1[1]) * (W1[0] - k1[0]);
-      for (let k1 = 0; k1 < e1.length; k1++) {
-        const V1 = e1[k1], W1 = e1[(k1 + 1) % e1.length];
-        Math.hypot(V1[0] - W1[0], V1[1] - W1[1]) < 1e-9 && t(d("Extrusion profile contains a zero-length edge"), S.at);
-        for (let Q1 = k1 + 2; Q1 < e1.length; Q1++) {
-          if (k1 === 0 && Q1 === e1.length - 1)
+      c1(1);
+      let e1 = S.points.map((w1) => w1.map((N1) => J(N1, "mm", -1e5, 1e5)));
+      e1.length > 3 && e1[0].every((w1, N1) => w1 === e1.at(-1)[N1]) && (e1 = e1.slice(0, -1)), e1.length < 3 && t(d("Extrusion profile needs at least three points"), S.at);
+      const u1 = e1.reduce((w1, N1, j1) => w1 + N1[0] * e1[(j1 + 1) % e1.length][1] - e1[(j1 + 1) % e1.length][0] * N1[1], 0);
+      Math.abs(u1) < 1e-8 && t(d("Extrusion profile has zero area"), S.at);
+      const p1 = (w1, N1, j1) => (N1[0] - w1[0]) * (j1[1] - w1[1]) - (N1[1] - w1[1]) * (j1[0] - w1[0]);
+      for (let w1 = 0; w1 < e1.length; w1++) {
+        const N1 = e1[w1], j1 = e1[(w1 + 1) % e1.length];
+        Math.hypot(N1[0] - j1[0], N1[1] - j1[1]) < 1e-9 && t(d("Extrusion profile contains a zero-length edge"), S.at);
+        for (let te = w1 + 2; te < e1.length; te++) {
+          if (w1 === 0 && te === e1.length - 1)
             continue;
-          const H1 = e1[Q1], fe = e1[(Q1 + 1) % e1.length];
-          [0, 1].every((Ee) => Math.max(Math.min(V1[Ee], W1[Ee]), Math.min(H1[Ee], fe[Ee])) <= Math.min(Math.max(V1[Ee], W1[Ee]), Math.max(H1[Ee], fe[Ee])) + 1e-9) && b1(V1, W1, H1) * b1(V1, W1, fe) <= 1e-10 && b1(H1, fe, V1) * b1(H1, fe, W1) <= 1e-10 && t(d("Extrusion profile intersects itself"), S.at);
+          const U1 = e1[te], ke = e1[(te + 1) % e1.length];
+          [0, 1].every((Ee) => Math.max(Math.min(N1[Ee], j1[Ee]), Math.min(U1[Ee], ke[Ee])) <= Math.min(Math.max(N1[Ee], j1[Ee]), Math.max(U1[Ee], ke[Ee])) + 1e-9) && p1(N1, j1, U1) * p1(N1, j1, ke) <= 1e-10 && p1(U1, ke, N1) * p1(U1, ke, j1) <= 1e-10 && t(d("Extrusion profile intersects itself"), S.at);
         }
       }
-      return c1 < 0 && e1.reverse(), { kind: "extrude", height: A1(0), points: e1 };
+      return u1 < 0 && e1.reverse(), { kind: "extrude", height: A1(0), points: e1 };
     }
     if (S.name === "box") {
-      m1(3);
-      const e1 = S.scalars.map((c1) => Y(c1, "mm", 0, 1e5));
+      c1(3);
+      const e1 = S.scalars.map((u1) => J(u1, "mm", 0, 1e5));
       return e1.includes(0) ? { kind: "empty" } : { kind: "box", size: e1 };
     }
     if (S.name === "cylinder") {
-      m1(2, 3);
-      const e1 = Y(S.scalars[0], "mm", 0, 1e5), c1 = Y(S.scalars[1], "mm", 0, 1e5), b1 = ie(2, 3, 4096);
-      return e1 === 0 || c1 === 0 ? { kind: "empty" } : { kind: "cylinder", radius: e1, height: c1, segments: b1 };
+      c1(2, 3);
+      const e1 = J(S.scalars[0], "mm", 0, 1e5), u1 = J(S.scalars[1], "mm", 0, 1e5), p1 = ne(2, 3, 4096);
+      return e1 === 0 || u1 === 0 ? { kind: "empty" } : { kind: "cylinder", radius: e1, height: u1, segments: p1 };
     }
     if (S.name === "frustum") {
-      m1(3, 4);
-      const e1 = Y(S.scalars[0], "mm", 0, 1e5), c1 = Y(S.scalars[1], "mm", 0, 1e5), b1 = Y(S.scalars[2], "mm", 0, 1e5), k1 = ie(3, 3, 4096);
-      return !Math.max(e1, c1) || !b1 ? { kind: "empty" } : { kind: "frustum", bottom: e1, top: c1, height: b1, segments: k1 };
+      c1(3, 4);
+      const e1 = J(S.scalars[0], "mm", 0, 1e5), u1 = J(S.scalars[1], "mm", 0, 1e5), p1 = J(S.scalars[2], "mm", 0, 1e5), w1 = ne(3, 3, 4096);
+      return !Math.max(e1, u1) || !p1 ? { kind: "empty" } : { kind: "frustum", bottom: e1, top: u1, height: p1, segments: w1 };
     }
     if (S.name === "ellipticFrustum") {
-      m1(5, 9);
-      const e1 = [Y(S.scalars[0], "mm", 0, 1e5), Y(S.scalars[1], "mm", 0, 1e5)], c1 = [Y(S.scalars[2], "mm", 0, 1e5), Y(S.scalars[3], "mm", 0, 1e5)], b1 = Y(S.scalars[4], "mm", 0, 1e5), k1 = ie(5, 4, 4096);
-      [e1, c1].some((H1) => H1.some((fe) => fe === 0) && H1.some((fe) => fe !== 0)) && t(d("Elliptical taper ends need two positive radii or a point"), S.at);
-      const V1 = S.scalars[6] ? Y(S.scalars[6], "deg", -36e4, 36e4) : 0, W1 = S.scalars[7] ? Y(S.scalars[7], "deg", -36e4, 36e4) : 360, Q1 = S.scalars[8] ? Y(S.scalars[8], "scalar", 1, 4096, !0) : void 0;
+      c1(5, 9);
+      const e1 = [J(S.scalars[0], "mm", 0, 1e5), J(S.scalars[1], "mm", 0, 1e5)], u1 = [J(S.scalars[2], "mm", 0, 1e5), J(S.scalars[3], "mm", 0, 1e5)], p1 = J(S.scalars[4], "mm", 0, 1e5), w1 = ne(5, 4, 4096);
+      [e1, u1].some((U1) => U1.some((ke) => ke === 0) && U1.some((ke) => ke !== 0)) && t(d("Elliptical taper ends need two positive radii or a point"), S.at);
+      const N1 = S.scalars[6] ? J(S.scalars[6], "deg", -36e4, 36e4) : 0, j1 = S.scalars[7] ? J(S.scalars[7], "deg", -36e4, 36e4) : 360, te = S.scalars[8] ? J(S.scalars[8], "scalar", 1, 4096, !0) : void 0;
       try {
-        return !b1 || !Math.max(...e1, ...c1) ? { kind: "empty" } : { kind: "polyhedron", ...Mi(e1, c1, b1, k1, V1, W1, Q1) };
-      } catch (H1) {
-        return t(H1 instanceof Error ? H1.message : String(H1), S.at);
+        return !p1 || !Math.max(...e1, ...u1) ? { kind: "empty" } : { kind: "polyhedron", ...Mi(e1, u1, p1, w1, N1, j1, te) };
+      } catch (U1) {
+        return t(U1 instanceof Error ? U1.message : String(U1), S.at);
       }
     }
     if (S.name === "ellipsoid") {
-      m1(3, 4);
-      const e1 = [0, 1, 2].map((b1) => Y(S.scalars[b1], "mm", 0, 1e5)), c1 = ie(3);
-      return e1.some((b1) => !b1) ? { kind: "empty" } : (c1 * (4 * Math.ceil(c1 / 4) - 2) > _e.estimatedFaces && i(d("Estimated mesh budget exceeds 200000 faces"), S.at), { kind: "polyhedron", ...Ei(e1, c1) });
+      c1(3, 4);
+      const e1 = [0, 1, 2].map((p1) => J(S.scalars[p1], "mm", 0, 1e5)), u1 = ne(3);
+      return e1.some((p1) => !p1) ? { kind: "empty" } : (u1 * (4 * Math.ceil(u1 / 4) - 2) > _e.estimatedFaces && i(d("Estimated mesh budget exceeds 200000 faces"), S.at), { kind: "polyhedron", ...Ei(e1, u1) });
     }
     if (S.name === "torus") {
-      m1(2, 7);
-      const e1 = A1(0), c1 = A1(1), b1 = ie(2, 3), k1 = ie(3, 3), V1 = S.scalars[4] ? Y(S.scalars[4], "deg", -36e4, 36e4) : 0, W1 = S.scalars[5] ? Y(S.scalars[5], "deg", 0, 360) : 360, Q1 = S.scalars[6] ? Y(S.scalars[6], "deg", -36e4, 36e4) : 0;
-      return c1 >= e1 && t(d("Torus tube radius must be smaller than its major radius"), S.at), { kind: "rotate", vector: [0, 0, Q1], shape: { kind: "revolve", profile: { kind: "move", vector: [e1, 0], profile: { kind: "rotate", angle: V1, profile: { kind: "circle", radius: c1, segments: b1 } } }, angle: W1, segments: k1 } };
+      c1(2, 7);
+      const e1 = A1(0), u1 = A1(1), p1 = ne(2, 3), w1 = ne(3, 3), N1 = S.scalars[4] ? J(S.scalars[4], "deg", -36e4, 36e4) : 0, j1 = S.scalars[5] ? J(S.scalars[5], "deg", 0, 360) : 360, te = S.scalars[6] ? J(S.scalars[6], "deg", -36e4, 36e4) : 0;
+      return u1 >= e1 && t(d("Torus tube radius must be smaller than its major radius"), S.at), { kind: "rotate", vector: [0, 0, te], shape: { kind: "revolve", profile: { kind: "move", vector: [e1, 0], profile: { kind: "rotate", angle: N1, profile: { kind: "circle", radius: u1, segments: p1 } } }, angle: j1, segments: w1 } };
     }
     if (S.name === "roundedCylinder") {
-      m1(3, 4);
-      const e1 = A1(0), c1 = A1(1), b1 = Y(S.scalars[2], "mm", 0, 1e5), k1 = ie(3), V1 = Math.floor(k1 / 4);
-      if ((b1 >= e1 || b1 >= c1 / 2) && t(d("Cylinder rounding must be smaller than its radius and half its height"), S.at), !b1)
-        return { kind: "rotate", vector: [0, 0, 90], shape: { kind: "cylinder", radius: e1, height: c1, segments: k1 } };
-      const W1 = [[0, -c1 / 2]];
-      for (let Q1 = 1; Q1 <= V1; Q1++) {
-        const H1 = -Math.PI / 2 + Q1 * Math.PI / (2 * V1);
-        W1.push([e1 * Math.cos(H1), -c1 / 2 + b1 + b1 * Math.sin(H1)]);
+      c1(3, 4);
+      const e1 = A1(0), u1 = A1(1), p1 = J(S.scalars[2], "mm", 0, 1e5), w1 = ne(3), N1 = Math.floor(w1 / 4);
+      if ((p1 >= e1 || p1 >= u1 / 2) && t(d("Cylinder rounding must be smaller than its radius and half its height"), S.at), !p1)
+        return { kind: "rotate", vector: [0, 0, 90], shape: { kind: "cylinder", radius: e1, height: u1, segments: w1 } };
+      const j1 = [[0, -u1 / 2]];
+      for (let te = 1; te <= N1; te++) {
+        const U1 = -Math.PI / 2 + te * Math.PI / (2 * N1);
+        j1.push([e1 * Math.cos(U1), -u1 / 2 + p1 + p1 * Math.sin(U1)]);
       }
-      for (let Q1 = 0; Q1 < V1; Q1++) {
-        const H1 = Q1 * Math.PI / (2 * V1);
-        W1.push([e1 * Math.cos(H1), c1 / 2 - b1 + b1 * Math.sin(H1)]);
+      for (let te = 0; te < N1; te++) {
+        const U1 = te * Math.PI / (2 * N1);
+        j1.push([e1 * Math.cos(U1), u1 / 2 - p1 + p1 * Math.sin(U1)]);
       }
-      return W1.push([0, c1 / 2]), { kind: "rotate", vector: [0, 0, 90], shape: { kind: "revolve", profile: { kind: "polygon", contours: [W1] }, angle: 360, segments: k1 } };
+      return j1.push([0, u1 / 2]), { kind: "rotate", vector: [0, 0, 90], shape: { kind: "revolve", profile: { kind: "polygon", contours: [j1] }, angle: 360, segments: w1 } };
     }
     if (S.name === "sphere") {
-      m1(1, 2);
-      const e1 = Y(S.scalars[0], "mm", 0, 1e5), c1 = ie(1);
-      return e1 === 0 ? { kind: "empty" } : { kind: "sphere", radius: e1, segments: c1 };
+      c1(1, 2);
+      const e1 = J(S.scalars[0], "mm", 0, 1e5), u1 = ne(1);
+      return e1 === 0 ? { kind: "empty" } : { kind: "sphere", radius: e1, segments: u1 };
     }
     if (["union", "subtract", "intersect", "hull", "minkowski"].includes(S.name))
-      return S.shapes.length < (S.name === "hull" ? 1 : 2) && t(d("Boolean operations need at least two shapes"), S.at), { kind: S.name, shapes: S.shapes.map((e1) => N1(e1, a1 + 1)) };
+      return S.shapes.length < (S.name === "hull" ? 1 : 2) && t(d("Boolean operations need at least two shapes"), S.at), { kind: S.name, shapes: S.shapes.map((e1) => K1(e1, s1 + 1)) };
     if (["mirror", "axisRotate", "resize"].includes(S.name)) {
-      const e1 = S.vector.map((b1) => Y(b1, S.name === "resize" ? "mm" : "scalar", S.name === "resize" ? 0 : -1e5, 1e5));
+      const e1 = S.vector.map((p1) => J(p1, S.name === "resize" ? "mm" : "scalar", S.name === "resize" ? 0 : -1e5, 1e5));
       S.name !== "resize" && Math.hypot(...e1) < 1e-12 && t(d("Transform axis must be nonzero"), S.at);
-      const c1 = N1(S.shapes[0], a1 + 1);
+      const u1 = K1(S.shapes[0], s1 + 1);
       if (S.name === "resize" && S.scalars.length) {
-        const b1 = S.scalars.map((k1) => !!Y(k1, "scalar", 0, 1, !1, !0));
-        return { kind: "resize", vector: e1, auto: b1, shape: c1 };
+        const p1 = S.scalars.map((w1) => !!J(w1, "scalar", 0, 1, !1, !0));
+        return { kind: "resize", vector: e1, auto: p1, shape: u1 };
       }
-      return S.name === "axisRotate" ? { kind: "axisRotate", vector: e1, angle: Y(S.scalars[0], "deg", -36e4, 36e4), shape: c1 } : { kind: S.name, vector: e1, shape: c1 };
+      return S.name === "axisRotate" ? { kind: "axisRotate", vector: e1, angle: J(S.scalars[0], "deg", -36e4, 36e4), shape: u1 } : { kind: S.name, vector: e1, shape: u1 };
     }
-    const E1 = S.name === "scale" ? "scalar" : S.name === "rotate" ? "deg" : "mm", B1 = S.vector.map((e1) => Y(e1, E1, S.name === "scale" ? -1e3 : S.name === "rotate" ? -36e4 : -1e6, S.name === "scale" ? 1e3 : S.name === "rotate" ? 36e4 : 1e6)), O1 = N1(S.shapes[0], a1 + 1);
-    return S.name === "scale" && B1.includes(0) ? { kind: "empty" } : S.name === "repeat" ? { kind: "repeat", count: Y(S.scalars[0], "scalar", 1, _e.repeat, !0), step: B1, shape: O1 } : { kind: S.name, vector: B1, shape: O1 };
+    const E1 = S.name === "scale" ? "scalar" : S.name === "rotate" ? "deg" : "mm", $1 = S.vector.map((e1) => J(e1, E1, S.name === "scale" ? -1e3 : S.name === "rotate" ? -36e4 : -1e6, S.name === "scale" ? 1e3 : S.name === "rotate" ? 36e4 : 1e6)), F1 = K1(S.shapes[0], s1 + 1);
+    return S.name === "scale" && $1.includes(0) ? { kind: "empty" } : S.name === "repeat" ? { kind: "repeat", count: J(S.scalars[0], "scalar", 1, _e.repeat, !0), step: $1, shape: F1 } : { kind: S.name, vector: $1, shape: F1 };
   }
-  const U1 = /* @__PURE__ */ new Set(), $1 = /* @__PURE__ */ new Set();
-  function ce(S, a1 = 0) {
-    if (a1 > 32 && i(d("Dependency depth exceeds 32"), S.at), S.kind === "reference") {
-      if (U1.has(S.name))
+  const Y1 = /* @__PURE__ */ new Set(), ee = /* @__PURE__ */ new Set();
+  function ae(S, s1 = 0) {
+    if (s1 > 32 && i(d("Dependency depth exceeds 32"), S.at), S.kind === "reference") {
+      if (Y1.has(S.name))
         return;
-      $1.has(S.name) && t(d`Shape dependency cycle at “${S.name}”`, S.at);
-      const H = B.get(S.name);
-      H || t(d`Unknown shape “${S.name}”`, S.at), $1.add(S.name), ce(H, a1 + 1), $1.delete(S.name), U1.add(S.name);
+      ee.has(S.name) && t(d`Shape dependency cycle at “${S.name}”`, S.at);
+      const X = z.get(S.name);
+      X || t(d`Unknown shape “${S.name}”`, S.at), ee.add(S.name), ae(X, s1 + 1), ee.delete(S.name), Y1.add(S.name);
     } else if (S.name === "choose") {
-      let H;
+      let X;
       try {
-        H = Y(S.scalars[0], "scalar", -1e9, 1e9, !1, !0);
-      } catch (m1) {
-        if (m1 instanceof Ge && m1.code === "resource-limit")
-          throw m1;
+        X = J(S.scalars[0], "scalar", -1e9, 1e9, !1, !0);
+      } catch (c1) {
+        if (c1 instanceof Ge && c1.code === "resource-limit")
+          throw c1;
         return;
       }
-      ce(S.shapes[H !== 0 ? 0 : 1], a1);
-    } else S.name !== "forRange" && S.name !== "forValues" && S.shapes.forEach((H) => ce(H, a1));
+      ae(S.shapes[X !== 0 ? 0 : 1], s1);
+    } else S.name !== "forRange" && S.name !== "forValues" && S.shapes.forEach((X) => ae(X, s1));
   }
-  for (const [S, a1] of B)
-    ce({ kind: "reference", name: S, at: a1.at });
-  let oe = N1(x), ae = 0, he = 0;
-  function be(S, a1 = 1, H = 0) {
-    if (H > 32 && i(d("Expanded dependency depth exceeds 32")), ae += a1, ae > _e.expandedNodes && i(d`Expanded shape budget exceeds ${_e.expandedNodes} nodes`), S.kind !== "empty") {
+  for (const [S, s1] of z)
+    ae({ kind: "reference", name: S, at: s1.at });
+  let me = K1(b), se = 0, he = 0;
+  function ye(S, s1 = 1, X = 0) {
+    if (X > 32 && i(d("Expanded dependency depth exceeds 32")), se += s1, se > _e.expandedNodes && i(d`Expanded shape budget exceeds ${_e.expandedNodes} nodes`), S.kind !== "empty") {
       if (S.kind === "box")
-        he += 12 * a1;
+        he += 12 * s1;
       else if (S.kind === "cylinder" || S.kind === "frustum")
-        he += 4 * S.segments * a1;
+        he += 4 * S.segments * s1;
       else if (S.kind === "sphere")
-        he += 0.5 * (Math.ceil(S.segments / 4) * 4) ** 2 * a1;
+        he += 0.5 * (Math.ceil(S.segments / 4) * 4) ** 2 * s1;
       else if (S.kind === "polyhedron")
-        he += S.faces.reduce((m1, A1) => m1 + A1.length - 2, 0) * a1;
+        he += S.faces.reduce((c1, A1) => c1 + A1.length - 2, 0) * s1;
       else if (S.kind === "extrude")
-        he += 4 * S.points.length * a1;
+        he += 4 * S.points.length * s1;
       else if (S.kind === "profile-extrude" || S.kind === "revolve") {
-        const m1 = y4(S.profile);
-        ae += m1.nodes * a1, ae > _e.expandedNodes && i(d`Expanded shape budget exceeds ${_e.expandedNodes} nodes`), he += 2 * m1.vertices * (S.kind === "revolve" ? S.segments + 1 : S.steps + 1) * a1;
-      } else "shapes" in S ? S.shapes.forEach((m1) => be(m1, a1, H + 1)) : be(S.shape, a1 * (S.kind === "repeat" ? S.count : 1), H + 1);
+        const c1 = S4(S.profile);
+        se += c1.nodes * s1, se > _e.expandedNodes && i(d`Expanded shape budget exceeds ${_e.expandedNodes} nodes`), he += 2 * c1.vertices * (S.kind === "revolve" ? S.segments + 1 : S.steps + 1) * s1;
+      } else "shapes" in S ? S.shapes.forEach((c1) => ye(c1, s1, X + 1)) : ye(S.shape, s1 * (S.kind === "repeat" ? S.count : 1), X + 1);
       he > _e.estimatedFaces && i(d("Estimated mesh budget exceeds 200000 faces"));
     }
   }
   try {
-    be(oe);
+    ye(me);
   } catch (S) {
     if (!(S instanceof Ge) || S.code !== "resource-limit" || !S.detail.includes(String(_e.expandedNodes)))
       throw S;
-    const a1 = (H) => {
-      if ("shapes" in H) {
-        let m1 = H.shapes.map(a1);
-        return H.kind === "intersect" && m1.some((A1) => A1.kind === "empty") || H.kind === "subtract" && m1[0]?.kind === "empty" || H.kind === "minkowski" && m1.some((A1) => A1.kind === "empty") ? { kind: "empty" } : (m1 = m1.filter((A1) => A1.kind !== "empty"), H.kind === "union" && (m1 = m1.flatMap((A1) => A1.kind === "union" ? A1.shapes : [A1])), m1.length ? m1.length === 1 && H.kind !== "hull" ? m1[0] : { ...H, shapes: m1 } : { kind: "empty" });
+    const s1 = (X) => {
+      if ("shapes" in X) {
+        let c1 = X.shapes.map(s1);
+        return X.kind === "intersect" && c1.some((A1) => A1.kind === "empty") || X.kind === "subtract" && c1[0]?.kind === "empty" || X.kind === "minkowski" && c1.some((A1) => A1.kind === "empty") ? { kind: "empty" } : (c1 = c1.filter((A1) => A1.kind !== "empty"), X.kind === "union" && (c1 = c1.flatMap((A1) => A1.kind === "union" ? A1.shapes : [A1])), c1.length ? c1.length === 1 && X.kind !== "hull" ? c1[0] : { ...X, shapes: c1 } : { kind: "empty" });
       }
-      if ("profile" in H)
-        return { ...H, profile: S4(H.profile) };
-      if ("shape" in H) {
-        const m1 = a1(H.shape);
-        return m1.kind === "empty" || (H.kind === "move" || H.kind === "rotate" || H.kind === "scale") && H.vector.every((A1) => A1 === (H.kind === "scale" ? 1 : 0)) ? m1 : { ...H, shape: m1 };
+      if ("profile" in X)
+        return { ...X, profile: A4(X.profile) };
+      if ("shape" in X) {
+        const c1 = s1(X.shape);
+        return c1.kind === "empty" || (X.kind === "move" || X.kind === "rotate" || X.kind === "scale") && X.vector.every((A1) => A1 === (X.kind === "scale" ? 1 : 0)) ? c1 : { ...X, shape: c1 };
       }
-      return H;
+      return X;
     };
-    oe = a1(oe), ae = he = 0, be(oe);
+    me = s1(me), se = he = 0, ye(me);
   }
-  return { shape: oe, parameters: C, values: Object.fromEntries(Object.keys(C).map((S) => [S, O[S]])), expandedNodes: ae, estimatedFaces: he, usesLoft: o, usesSmoothLoft: a, usesLoftPairing: c };
+  return { shape: me, parameters: C, values: Object.fromEntries(Object.keys(C).map((S) => [S, H[S]])), expandedNodes: se, estimatedFaces: he, usesLoft: m, usesSmoothLoft: a, usesLoftPairing: c };
 }
-const e4 = ["rounded-box", "capsule", "tube", "washer", "cone", "frustum", "polygon", "ellipse", "wedge", "pyramid", "round-roof", "torus"], n4 = ["counterbore", "countersink", "port", "boss", "rib"], t4 = ["curved-cone", "hemisphere", "paraboloid", "vase", "teardrop", "finishing-washer"], i4 = ["bent-tube", "loft", "dovetail"], zi = [["flat", "Flat end"], ["chamfer", "Chamfered end"], ["cone", "Cone point"], ["dog", "Dog point"], ["cup", "Cup point"], ["oval", "Rounded point"], ["gimlet", "Threaded gimlet point"]];
-function j6(e) {
+const n4 = ["rounded-box", "capsule", "tube", "washer", "cone", "frustum", "polygon", "ellipse", "wedge", "pyramid", "round-roof", "torus"], t4 = ["counterbore", "countersink", "port", "boss", "rib"], i4 = ["curved-cone", "hemisphere", "paraboloid", "vase", "teardrop", "finishing-washer"], r4 = ["bent-tube", "loft", "dovetail"], zi = [["flat", "Flat end"], ["chamfer", "Chamfered end"], ["cone", "Cone point"], ["dog", "Dog point"], ["cup", "Cup point"], ["oval", "Rounded point"], ["gimlet", "Threaded gimlet point"]];
+function L6(e) {
   const n = e.values, t = e.tipLength ?? Math.min(n.length / 3, (n.diameter + 2 * n.threadDepth) / 2, n.pitch * 2);
   return { style: e.tipStyle ?? "flat", length: t, diameter: e.tipDiameter ?? n.diameter * 0.6, depth: e.cupDepth ?? t * 0.4 };
 }
 function Pi(e) {
-  const n = (q, o, a, c, s, h = 0.1) => ({ key: q, label: o, value: a, min: c, max: s, step: h }), t = (q) => n("width", "Width (mm)", q, 0.1, 500), i = (q) => n("depth", "Depth (mm)", q, 0.1, 500), r = (q) => n("height", "Height (mm)", q, 0.1, 500), l = () => n("segments", "Radial segments", 64, 16, 128, 1);
+  const n = (q, m, a, c, s, h = 0.1) => ({ key: q, label: m, value: a, min: c, max: s, step: h }), t = (q) => n("width", "Width (mm)", q, 0.1, 500), i = (q) => n("depth", "Depth (mm)", q, 0.1, 500), r = (q) => n("height", "Height (mm)", q, 0.1, 500), l = () => n("segments", "Radial segments", 64, 16, 128, 1);
   return e === "rounded-box" ? [t(30), i(24), r(20), n("radius", "Corner radius (mm)", 3, 0, 200), n("detail", "Corner detail", 4, 2, 8, 1)] : e === "capsule" ? [n("length", "Overall length (mm)", 40, 0.1, 500), t(20), r(20), n("segments", "Curve segments", 24, 8, 64, 1)] : e === "tube" || e === "washer" ? [n("outerDiameter", "Outer diameter (mm)", 30, 0.2, 500), n("wallThickness", "Wall thickness (mm)", e === "tube" ? 5 : 8, 0.05, 200), r(e === "tube" ? 25 : 4), l()] : e === "cone" ? [n("diameter", "Base diameter (mm)", 26, 0.1, 500), r(30), l()] : e === "frustum" ? [n("bottomDiameter", "Bottom diameter (mm)", 30, 0.1, 500), n("topDiameter", "Top diameter (mm)", 14, 0.1, 500), r(25), l()] : e === "polygon" ? [n("diameter", "Circumdiameter (mm)", 28, 0.1, 500), r(25), n("sides", "Sides", 6, 3, 32, 1)] : e === "ellipse" ? [t(36), i(19.2), r(20), l()] : e === "wedge" ? [t(30), i(30), r(25)] : e === "pyramid" ? [t(30), i(30), r(28)] : e === "round-roof" ? [t(30), n("length", "Roof length (mm)", 30, 0.1, 500), r(15), n("segments", "Curve segments", 32, 8, 64, 1)] : e === "torus" ? [n("majorRadius", "Ring centre radius (mm)", 15, 0.2, 250), n("tubeRadius", "Ring tube radius (mm)", 5, 0.05, 100), l(), n("tubeSegments", "Cross-section segments", 24, 8, 32, 1)] : e === "counterbore" || e === "countersink" ? [n("boreDiameter", "Nominal bore diameter (mm)", 6, 0.1, 200), n("recessDiameter", "Recess diameter (mm)", 12, 0.2, 300), n("shaftLength", "Bore length (mm)", 20, 0.1, 500), ...e === "counterbore" ? [n("recessDepth", "Recess depth (mm)", 6, 0.1, 100)] : [n("seatAngle", "Seat angle (°)", 90, 30, 150, 1), n("rimHeight", "Recess rim height (mm)", 2, 0, 100)], n("clearance", "Diametral clearance (mm)", 0, 0, 5), l()] : e === "port" ? [n("length", "Overall length (mm)", 30, 0.1, 500), t(10), r(20), n("segments", "Curve segments", 32, 8, 64, 1)] : e === "boss" ? [n("outerDiameter", "Outer diameter (mm)", 14, 0.2, 200), n("boreDiameter", "Bore diameter (mm)", 6, 0.1, 199), r(20), n("ribReach", "Rib reach (mm)", 5.5, 0, 100), n("ribThickness", "Rib thickness (mm)", 2, 0.1, 50), n("ribHeight", "Rib height (mm)", 5, 0.1, 200), l()] : e === "rib" ? [n("length", "Rib length (mm)", 25, 0.1, 500), r(25), n("thickness", "Thickness (mm)", 3, 0.1, 100)] : e === "curved-cone" ? [n("diameter", "Base diameter (mm)", 26, 0.2, 500), r(30), n("exponent", "Taper exponent", 2, 0.5, 4, 0.1), n("profileSegments", "Profile segments", 16, 8, 96, 1), l()] : e === "hemisphere" ? [n("radius", "Radius (mm)", 15, 0.1, 250), n("profileSegments", "Profile segments", 16, 8, 96, 1), l()] : e === "paraboloid" ? [n("diameter", "Base diameter (mm)", 26, 0.2, 500), r(26), n("profileSegments", "Profile segments", 24, 8, 96, 1), l()] : e === "vase" ? [n("baseDiameter", "Base diameter (mm)", 20, 1, 300), n("bodyDiameter", "Body diameter (mm)", 30, 1, 300), n("mouthDiameter", "Mouth diameter (mm)", 16, 1, 300), r(32), n("bellyHeight", "Belly height (mm)", 12, 0.1, 499), n("wallThickness", "Wall thickness (mm)", 2, 0.1, 100), n("baseThickness", "Base thickness (mm)", 2, 0.1, 100), n("profileSegments", "Profile segments", 32, 8, 64, 1), l()] : e === "teardrop" ? [n("radius", "Arch radius (mm)", 8, 0.1, 100), n("apexHeight", "Apex height above centre (mm)", 12, 0.2, 250), n("length", "Cut length (mm)", 25, 0.1, 500), n("segments", "Curve segments", 32, 8, 64, 1)] : e === "finishing-washer" ? [n("outerDiameter", "Outer diameter (mm)", 18, 0.2, 300), n("boreDiameter", "Bore diameter (mm)", 6, 0.1, 200), n("seatDiameter", "Seat diameter (mm)", 14, 0.2, 299), r(5), n("seatAngle", "Seat angle (°)", 90, 30, 150, 1), n("edgeChamfer", "Rim chamfer (mm)", 1, 0, 50), l()] : e === "bent-tube" ? [n("bendRadius", "Bend radius (mm)", 20, 0.2, 300), n("outerDiameter", "Outer diameter (mm)", 10, 0.2, 200), n("wallThickness", "Wall thickness (mm)", 2, 0.05, 80), n("bendAngle", "Bend angle (°)", 90, 5, 180, 1), n("arcSegments", "Bend segments", 32, 4, 64, 1), n("segments", "Cross-section segments", 32, 16, 64, 1)] : e === "loft" ? [n("baseWidth", "Base width (mm)", 30, 0.2, 500), n("baseDepth", "Base depth (mm)", 30, 0.2, 500), n("topDiameter", "Top diameter (mm)", 16, 0.2, 500), r(25), n("wallThickness", "Wall thickness (mm)", 0, 0, 100), n("profileSegments", "Profile segments", 8, 1, 32, 1), l()] : e === "dovetail" ? [n("baseWidth", "Narrow width (mm)", 16, 0.2, 500), n("topWidth", "Wide width (mm)", 24, 0.2, 500), r(8), n("length", "Slide length (mm)", 30, 0.2, 500), n("clearance", "Profile clearance (mm)", 0, 0, 5)] : e === "ruler" ? [n("length", "Ruler length (mm)", 100, 10, 500), n("width", "Ruler width (mm)", 10, 6, 30), n("thickness", "Ruler thickness (mm)", 1, 0.5, 5)] : e === "cube" ? [n("edge", "Edge length (mm)", 30, 0.01, 1e5)] : ["screw", "thread", "nut"].includes(e) ? [n("diameter", "Core diameter (mm)", 10, 2, 80), n("length", e === "nut" ? "Nut height (mm)" : "Thread length (mm)", e === "nut" ? 8 : 20, 1, 200), n("pitch", "Thread pitch (mm)", 2, 0.5, 10), n("threadDepth", "Thread depth (mm)", 1, 0.2, 5), n("starts", "Thread starts", 1, 1, 2, 1), n("hand", "Handedness", 1, -1, 1, 2), ...e === "screw" ? [n("headDiameter", "Head diameter (mm)", 18, 3, 120), n("headHeight", "Head height (mm)", 5, 1, 30), n("slotWidth", "Drive slot width (mm)", 2, 0.5, 80)] : e === "nut" ? [n("clearance", "Radial clearance (mm)", 0.25, 0.05, 1)] : []] : e === "text" || e === "name-tag" ? [n("textHeight", "Text height (mm)", 9, 3, 40), n("textDepth", "Raised text depth (mm)", 2, 0.5, 8), ...e === "name-tag" ? [n("baseThickness", "Base thickness (mm)", 3, 1, 10), n("cornerRadius", "Corner radius (mm)", 3, 0.5, 8), n("padding", "Text padding (mm)", 4, 2, 12), n("holeRadius", "Hanging hole radius (mm)", 2, 1, 5)] : []] : e === "heart" ? [n("width", "Heart width (mm)", 34, 5, 150), n("height", "Heart height (mm)", 32, 5, 150), n("thickness", "Thickness (mm)", 5, 1, 30), n("roundness", "Lobe roundness", 1, 0.6, 1.4, 0.05), n("cleft", "Cleft height (mm)", 10, 2, 15, 0.5), n("bend", "Bend angle (°)", 0, -90, 90, 5)] : [];
 }
-function E8(e) {
+function D8(e) {
   const n = e;
-  if (!n || ![1, 2].includes(n.version) || ![...e4, ...n4, ...t4, ...i4, "ruler", "cube", "screw", "thread", "nut", "heart", "text", "name-tag"].includes(n.preset) || !n.values || typeof n.values != "object" || Array.isArray(n.values))
+  if (!n || ![1, 2].includes(n.version) || ![...n4, ...t4, ...i4, ...r4, "ruler", "cube", "screw", "thread", "nut", "heart", "text", "name-tag"].includes(n.preset) || !n.values || typeof n.values != "object" || Array.isArray(n.values))
     throw new Error(d("Invalid shape generator"));
-  if ([...e4, ...n4, ...t4, ...i4, "cube", "ruler"].includes(n.preset) && n.version !== 2)
+  if ([...n4, ...t4, ...i4, ...r4, "cube", "ruler"].includes(n.preset) && n.version !== 2)
     throw new Error(d("Invalid shape generator"));
   if ((n.version === 2 && n.preset === "screw" || n.headStyle !== void 0 || n.driveStyle !== void 0 || n.driveDepth !== void 0 || n.headAngle !== void 0 || n.threadAngle !== void 0 || n.orientation !== void 0) && (n.version !== 2 || n.preset !== "screw" || !["cylindrical", "hex", "countersunk", "pan", "headless"].includes(n.headStyle ?? "") || !["slot", "cross", "hex", "none"].includes(n.driveStyle ?? "") || !Number.isFinite(n.driveDepth) || n.driveDepth <= 0 || !Number.isFinite(n.headAngle) || n.headAngle < 60 || n.headAngle > 120 || !Number.isFinite(n.threadAngle) || n.threadAngle < 40 || n.threadAngle > 80 || n.orientation !== void 0 && !["head-up", "legacy"].includes(n.orientation)))
     throw new Error(d("Invalid screw head, drive or thread profile"));
   if ([n.tipStyle, n.tipLength, n.tipDiameter, n.cupDepth].some((i) => i !== void 0)) {
     if (n.version !== 2 || n.preset !== "screw" || !zi.some(([l]) => l === n.tipStyle))
       throw new Error(d("Invalid screw point parameters"));
-    const i = j6(n), r = n.values.diameter + 2 * n.values.threadDepth;
+    const i = L6(n), r = n.values.diameter + 2 * n.values.threadDepth;
     if (!Number.isFinite(i.length) || i.length < 0.05 || i.length >= n.values.length * 0.9 || !Number.isFinite(i.diameter) || i.diameter <= 0 || i.diameter >= r || i.style === "dog" && i.diameter > n.values.diameter || !Number.isFinite(i.depth) || i.depth <= 0 || i.style === "cup" && i.depth >= i.length * 0.85)
       throw new Error(d("Invalid screw point parameters"));
   }
@@ -10386,7 +10387,7 @@ function E8(e) {
   const t = Pi(n.preset);
   if (Object.keys(n.values).length !== t.length || t.some((i) => !Object.hasOwn(n.values, i.key) || !Number.isFinite(n.values[i.key]) || n.values[i.key] < i.min || n.values[i.key] > i.max))
     throw new Error(d("Shape parameters exceed their supported range"));
-  if ([...e4, ...n4, ...t4, ...i4].includes(n.preset)) {
+  if ([...n4, ...t4, ...i4, ...r4].includes(n.preset)) {
     const i = n.values;
     if (["segments", "tubeSegments", "detail", "sides", "profileSegments", "arcSegments"].some((r) => i[r] !== void 0 && !Number.isInteger(i[r])))
       throw new Error(d("Surface detail and side counts must be whole numbers"));
@@ -10432,7 +10433,7 @@ function E8(e) {
     if (n.preset === "screw" && n.headStyle !== "headless" && (i.headDiameter <= i.diameter + 2 * i.threadDepth || i.slotWidth >= i.headDiameter * 0.7))
       throw new Error(d("The screw head must exceed the thread diameter, and its slot must fit inside the head"));
     if (n.preset === "screw" && n.version === 2) {
-      const l = n.headStyle === "headless" ? i.length - (n.tipStyle && n.tipStyle !== "flat" ? j6(n).length : 0) : n.headStyle === "countersunk" ? (i.headDiameter / 2 - i.diameter / 2 - i.threadDepth) / Math.tan(n.headAngle * Math.PI / 360) : i.headHeight;
+      const l = n.headStyle === "headless" ? i.length - (n.tipStyle && n.tipStyle !== "flat" ? L6(n).length : 0) : n.headStyle === "countersunk" ? (i.headDiameter / 2 - i.diameter / 2 - i.threadDepth) / Math.tan(n.headAngle * Math.PI / 360) : i.headHeight;
       if (n.driveStyle !== "none" && n.driveDepth > l * 0.85 || (i.threadDepth + (n.rootOverlap ?? 0.3)) * Math.tan(n.threadAngle * Math.PI / 360) * 2 > i.pitch * 0.95)
         throw new Error(d("Drive depth or thread flank angle leaves insufficient material"));
     }
@@ -10440,8 +10441,8 @@ function E8(e) {
     throw new Error(d("Reduce the heart thickness or bend angle to avoid a folded solid"));
   return n;
 }
-const J5 = Object.freeze({ bytes: 8 * 1024 * 1024, astNodes: 5e5, depth: 64, records: 1e4 });
-class xe {
+const Q5 = Object.freeze({ bytes: 8 * 1024 * 1024, astNodes: 5e5, depth: 64, records: 1e4 });
+class we {
   constructor(n) {
     re(this, "expression");
     this.expression = n;
@@ -10453,19 +10454,19 @@ class We {
     this.id = n;
   }
 }
-const D8 = { width: ["size", "0"], depth: ["size", "1"], height: ["height"], radius: ["radius"], positionX: ["transform", "position", "0"], positionY: ["transform", "position", "1"], positionZ: ["transform", "position", "2"], rotationX: ["transform", "rotation", "0"], rotationY: ["transform", "rotation", "1"], rotationZ: ["transform", "rotation", "2"], scaleX: ["transform", "scale", "0"], scaleY: ["transform", "scale", "1"], scaleZ: ["transform", "scale", "2"] }, M8 = (e, n) => e.kind === "box" && n === "height" ? ["size", "2"] : D8[n], m3 = (e) => JSON.parse(JSON.stringify(e)), C8 = (e, n) => {
+const M8 = { width: ["size", "0"], depth: ["size", "1"], height: ["height"], radius: ["radius"], positionX: ["transform", "position", "0"], positionY: ["transform", "position", "1"], positionZ: ["transform", "position", "2"], rotationX: ["transform", "rotation", "0"], rotationY: ["transform", "rotation", "1"], rotationZ: ["transform", "rotation", "2"], scaleX: ["transform", "scale", "0"], scaleY: ["transform", "scale", "1"], scaleZ: ["transform", "scale", "2"] }, C8 = (e, n) => e.kind === "box" && n === "height" ? ["size", "2"] : M8[n], c3 = (e) => JSON.parse(JSON.stringify(e)), z8 = (e, n) => {
   if (e === n)
     return !0;
-  if (e instanceof xe || n instanceof xe)
-    return e instanceof xe && n instanceof xe && e.expression === n.expression;
+  if (e instanceof we || n instanceof we)
+    return e instanceof we && n instanceof we && e.expression === n.expression;
   if (e instanceof We || n instanceof We)
     return e instanceof We && n instanceof We && e.id === n.id;
   if (!e || !n || typeof e != "object" || typeof n != "object" || Array.isArray(e) !== Array.isArray(n))
     return !1;
   const t = Object.keys(e).filter((r) => e[r] !== void 0), i = Object.keys(n).filter((r) => n[r] !== void 0);
-  return t.length === i.length && t.every((r) => Object.hasOwn(n, r) && C8(e[r], n[r]));
+  return t.length === i.length && t.every((r) => Object.hasOwn(n, r) && z8(e[r], n[r]));
 };
-function z8(e, n, t) {
+function P8(e, n, t) {
   let i = e;
   for (const r of n.slice(0, -1))
     i = i[r];
@@ -10479,7 +10480,7 @@ function Ti(e, n) {
   }
   return e;
 }
-const Bi = (e) => e.kind === "boolean" ? "combine" : e.kind === "exact-feature" ? "exactFeature" : e.kind === "exact-body" ? "exactBody" : e.kind, P8 = ["size", "radius", "height", "segments", "operation", "inputs", "positions", "indices", "program", "sketchId", "featureVersion", "distance", "symmetric", "angle", "axisOffset", "source", "plane", "offset", "pattern", "splitVersion", "normal", "side", "edges", "openFaces", "display", "instanceVersion"];
+const Bi = (e) => e.kind === "boolean" ? "combine" : e.kind === "exact-feature" ? "exactFeature" : e.kind === "exact-body" ? "exactBody" : e.kind, T8 = ["size", "radius", "height", "segments", "operation", "inputs", "positions", "indices", "program", "sketchId", "featureVersion", "distance", "symmetric", "angle", "axisOffset", "source", "plane", "offset", "pattern", "splitVersion", "normal", "side", "edges", "openFaces", "display", "instanceVersion"];
 function Ii(e) {
   const n = /* @__PURE__ */ new Map();
   for (const t of Object.values(e.nodes)) {
@@ -10490,57 +10491,57 @@ function Ii(e) {
         return;
       i.add(l);
       const q = e.nodes[l];
-      $2(q).forEach(r);
+      Q2(q).forEach(r);
     };
-    r(t.id), i.delete(t.id), !([...i].some((l) => e.roots.includes(l)) || e.parametric?.bindings.some((l) => i.has(l.nodeId) || l.nodeId === t.id && !/^(?:position|rotation|scale)/.test(l.property))) && (Object.values(e.nodes).some((l) => l.id !== t.id && !i.has(l.id) && $2(l).some((q) => i.has(q))) || n.set(t.id, i));
+    r(t.id), i.delete(t.id), !([...i].some((l) => e.roots.includes(l)) || e.parametric?.bindings.some((l) => i.has(l.nodeId) || l.nodeId === t.id && !/^(?:position|rotation|scale)/.test(l.property))) && (Object.values(e.nodes).some((l) => l.id !== t.id && !i.has(l.id) && Q2(l).some((q) => i.has(q))) || n.set(t.id, i));
   }
   return n;
 }
-const L6 = (e) => ({ ...e, transform: structuredClone(e.transform), ...e.kind === "box" ? { size: [...e.size] } : {}, ...e.kind === "boolean" ? { inputs: [...e.inputs] } : {} });
+const G6 = (e) => ({ ...e, transform: structuredClone(e.transform), ...e.kind === "box" ? { size: [...e.size] } : {}, ...e.kind === "boolean" ? { inputs: [...e.inputs] } : {} });
 function Ri(e) {
   const n = e;
   let t = { ...n };
   for (const q of ["nodes", "roots", "sketches", "joints", "provenance", "modelSource"])
     delete t[q];
-  t = m3(t), t.version = Math.max(6, n.version), t.parametric && (t.parametric = { version: 1, parameters: {}, bindings: [] });
+  t = c3(t), t.version = Math.max(6, n.version), t.parametric && (t.parametric = { version: 1, parameters: {}, bindings: [] });
   const i = Ii(n), r = new Set([...i.values()].flatMap((q) => [...q])), l = [{ key: "project", kind: "project", args: [t] }];
-  for (const [q, o] of Object.entries(n.parametric?.parameters ?? {}))
-    l.push({ key: `parameter:${q}`, kind: "parameter", args: [q, o] });
-  for (const [q, o] of Object.entries(n.sketches ?? {})) {
-    const a = m3(o);
+  for (const [q, m] of Object.entries(n.parametric?.parameters ?? {}))
+    l.push({ key: `parameter:${q}`, kind: "parameter", args: [q, m] });
+  for (const [q, m] of Object.entries(n.sketches ?? {})) {
+    const a = c3(m);
     delete a.id;
     for (const c of ["width", "depth", "radius"])
-      typeof a.profile[c] == "string" && (a.profile[c] = new xe(a.profile[c]));
+      typeof a.profile[c] == "string" && (a.profile[c] = new we(a.profile[c]));
     l.push({ key: `sketch:${q}`, kind: "sketch", args: [q, a] });
   }
-  for (const [q, o] of Object.entries(n.nodes)) {
+  for (const [q, m] of Object.entries(n.nodes)) {
     if (r.has(q))
       continue;
-    let a = { ...o };
-    delete a.id, delete a.kind, o.kind === "mesh" && (delete a.positions, delete a.indices), o.kind === "exact-body" && (delete a.brep, delete a.display, delete a.measures, delete a.origin, delete a.bodyVersion), o.kind === "code" && delete a.program, a = m3(a);
+    let a = { ...m };
+    delete a.id, delete a.kind, m.kind === "mesh" && (delete a.positions, delete a.indices), m.kind === "exact-body" && (delete a.brep, delete a.display, delete a.measures, delete a.origin, delete a.bodyVersion), m.kind === "code" && delete a.program, a = c3(a);
     for (const s of n.parametric?.bindings ?? [])
-      s.nodeId === q && z8(a, M8(o, s.property), new xe(s.expression));
-    if (o.kind === "extrusion" && typeof o.distance == "string" && (a.distance = new xe(o.distance)), o.kind === "pattern" && (a.pattern = ei(o.pattern, (s) => typeof s == "string" ? new xe(s) : s)), (o.kind === "mirror" || o.kind === "split") && typeof o.offset == "string" && (a.offset = new xe(o.offset)), o.kind === "exact-feature" && typeof o.size == "string" && (a.size = new xe(o.size)), o.kind === "revolution")
+      s.nodeId === q && P8(a, C8(m, s.property), new we(s.expression));
+    if (m.kind === "extrusion" && typeof m.distance == "string" && (a.distance = new we(m.distance)), m.kind === "pattern" && (a.pattern = ei(m.pattern, (s) => typeof s == "string" ? new we(s) : s)), (m.kind === "mirror" || m.kind === "split") && typeof m.offset == "string" && (a.offset = new we(m.offset)), m.kind === "exact-feature" && typeof m.size == "string" && (a.size = new we(m.size)), m.kind === "revolution")
       for (const s of ["angle", "axisOffset"]) {
-        const h = o[s];
-        typeof h == "string" && (a[s] = new xe(h));
+        const h = m[s];
+        typeof h == "string" && (a[s] = new we(h));
       }
     if (i.has(q)) {
-      for (const s of [...P8, "generator"])
+      for (const s of [...T8, "generator"])
         delete a[s];
-      l.push({ key: `node:${q}`, kind: "generated", args: [q, a, o.generator] });
+      l.push({ key: `node:${q}`, kind: "generated", args: [q, a, m.generator] });
       continue;
     }
     let c = [q, a];
-    o.kind === "code" && (delete a.program, c = [q, a, o.program.source, o.program.parameters], o.program.version !== 1 && c.push(o.program.version)), o.kind === "mesh" && (delete a.positions, delete a.indices, c = [q, a, new We(q)]), o.kind === "exact-feature" && (delete a.display, o.display && (c = [q, a, new We(q)])), o.kind === "exact-body" && (c = [q, a, new We(q)]), l.push({ key: `node:${q}`, kind: Bi(o), args: c });
+    m.kind === "code" && (delete a.program, c = [q, a, m.program.source, m.program.parameters], m.program.version !== 1 && c.push(m.program.version)), m.kind === "mesh" && (delete a.positions, delete a.indices, c = [q, a, new We(q)]), m.kind === "exact-feature" && (delete a.display, m.display && (c = [q, a, new We(q)])), m.kind === "exact-body" && (c = [q, a, new We(q)]), l.push({ key: `node:${q}`, kind: Bi(m), args: c });
   }
   return l.push({ key: "roots", kind: "roots", args: [n.roots] }), n.joints !== void 0 && l.push({ key: "joints", kind: "joints", args: [n.joints] }), n.provenance !== void 0 && l.push({ key: "sources", kind: "sources", args: [] }), l;
 }
 function Fi(e) {
-  const n = (s, h = 0, m = "invalid-source") => {
-    throw new Ge(s, h, e, m);
+  const n = (s, h = 0, u = "invalid-source") => {
+    throw new Ge(s, h, e, u);
   };
-  (typeof e != "string" || new TextEncoder().encode(e).length > J5.bytes) && n(d("Model source exceeds 8 MiB"), 0, "resource-limit");
+  (typeof e != "string" || new TextEncoder().encode(e).length > Q5.bytes) && n(d("Model source exceeds 8 MiB"), 0, "resource-limit");
   let t;
   try {
     t = mt(e, { ecmaVersion: 2022, sourceType: "script" });
@@ -10551,10 +10552,10 @@ function Fi(e) {
   let r = 0;
   for (; i.length; ) {
     const s = i.pop();
-    (++r > J5.astNodes || s.depth > J5.depth) && n(d("Model source syntax budget exceeded"), s.node.start, "resource-limit");
+    (++r > Q5.astNodes || s.depth > Q5.depth) && n(d("Model source syntax budget exceeded"), s.node.start, "resource-limit");
     for (const h of Object.values(s.node))
-      for (const m of Array.isArray(h) ? h : [h])
-        m && typeof m == "object" && typeof m.type == "string" && i.push({ node: m, depth: s.depth + 1 });
+      for (const u of Array.isArray(h) ? h : [h])
+        u && typeof u == "object" && typeof u.type == "string" && i.push({ node: u, depth: s.depth + 1 });
   }
   const l = (s, h) => (["constructor", "prototype", "__proto__"].includes(s) && n(d("Unsafe design source key"), h.start), s);
   function q(s) {
@@ -10569,10 +10570,10 @@ function Fi(e) {
       return s.elements.some((h) => !h || h.type === "SpreadElement") && n(d("Design arrays require explicit values"), s.start), s.elements.map(q);
     if (s.type === "ObjectExpression") {
       const h = /* @__PURE__ */ Object.create(null);
-      for (const m of s.properties) {
-        (m.type !== "Property" || m.kind !== "init" || m.method || m.computed || m.shorthand) && n(d("Design objects require explicit properties"), m.start);
-        const u = l(String(m.key.name ?? m.key.value), m);
-        Object.hasOwn(h, u) && n(d("Duplicate design source property"), m.start), h[u] = q(m.value);
+      for (const u of s.properties) {
+        (u.type !== "Property" || u.kind !== "init" || u.method || u.computed || u.shorthand) && n(d("Design objects require explicit properties"), u.start);
+        const o = l(String(u.key.name ?? u.key.value), u);
+        Object.hasOwn(h, o) && n(d("Duplicate design source property"), u.start), h[o] = q(u.value);
       }
       return h;
     }
@@ -10581,123 +10582,123 @@ function Fi(e) {
       if (typeof h == "string")
         return h;
     }
-    return s.type === "CallExpression" && s.callee.type === "Identifier" && ["expr", "asset"].includes(s.callee.name) && s.arguments.length === 1 && s.arguments[0].type === "Literal" && typeof s.arguments[0].value == "string" ? s.callee.name === "expr" ? new xe(s.arguments[0].value) : new We(s.arguments[0].value) : ["Identifier", "BinaryExpression", "LogicalExpression", "ConditionalExpression", "UnaryExpression"].includes(s.type) || s.type === "CallExpression" && s.callee.type === "Identifier" ? new xe(e.slice(s.start, s.end)) : n(d("Unsupported design source expression"), s.start, "unsupported-feature");
+    return s.type === "CallExpression" && s.callee.type === "Identifier" && ["expr", "asset"].includes(s.callee.name) && s.arguments.length === 1 && s.arguments[0].type === "Literal" && typeof s.arguments[0].value == "string" ? s.callee.name === "expr" ? new we(s.arguments[0].value) : new We(s.arguments[0].value) : ["Identifier", "BinaryExpression", "LogicalExpression", "ConditionalExpression", "UnaryExpression"].includes(s.type) || s.type === "CallExpression" && s.callee.type === "Identifier" ? new we(e.slice(s.start, s.end)) : n(d("Unsupported design source expression"), s.start, "unsupported-feature");
   }
-  const o = /* @__PURE__ */ new Set(["project", "parameter", "sketch", "box", "cylinder", "sphere", "combine", "mesh", "code", "extrusion", "revolution", "mirror", "pattern", "exactFeature", "exactBody", "hole", "split", "instance", "generated", "roots", "joints", "sources"]), a = [], c = /* @__PURE__ */ new Set();
+  const m = /* @__PURE__ */ new Set(["project", "parameter", "sketch", "box", "cylinder", "sphere", "combine", "mesh", "code", "extrusion", "revolution", "mirror", "pattern", "exactFeature", "exactBody", "hole", "split", "instance", "generated", "roots", "joints", "sources"]), a = [], c = /* @__PURE__ */ new Set();
   for (const s of t.body) {
     if (s.type === "EmptyStatement")
       continue;
     const h = s.expression;
-    (s.type !== "ExpressionStatement" || h?.type !== "CallExpression" || h.callee.type !== "Identifier" || !o.has(h.callee.name) || h.arguments.some((b) => b.type === "SpreadElement")) && n(d("Use declarative design calls only"), s.start, "unsupported-feature");
-    const m = h.callee.name, u = h.arguments.map(q), g = ["box", "cylinder", "sphere", "combine", "mesh", "code", "extrusion", "revolution", "mirror", "pattern", "exactFeature", "exactBody", "hole", "split", "instance", "generated"].includes(m), v = g || m === "parameter" || m === "sketch";
-    v && (typeof u[0] != "string" || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$/.test(u[0]) || ["constructor", "prototype", "__proto__"].includes(u[0])) && n(d("Design records require a stable identifier"), h.start);
-    const y = v ? `${g ? "node" : m}:${u[0]}` : m;
-    c.has(y) && n(d("Duplicate design source record"), h.start), c.add(y), a.push({ key: y, kind: m, args: u, node: s, call: h }), a.length > J5.records && n(d("Too many design source records"), h.start, "resource-limit");
+    (s.type !== "ExpressionStatement" || h?.type !== "CallExpression" || h.callee.type !== "Identifier" || !m.has(h.callee.name) || h.arguments.some((x) => x.type === "SpreadElement")) && n(d("Use declarative design calls only"), s.start, "unsupported-feature");
+    const u = h.callee.name, o = h.arguments.map(q), g = ["box", "cylinder", "sphere", "combine", "mesh", "code", "extrusion", "revolution", "mirror", "pattern", "exactFeature", "exactBody", "hole", "split", "instance", "generated"].includes(u), v = g || u === "parameter" || u === "sketch";
+    v && (typeof o[0] != "string" || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$/.test(o[0]) || ["constructor", "prototype", "__proto__"].includes(o[0])) && n(d("Design records require a stable identifier"), h.start);
+    const y = v ? `${g ? "node" : u}:${o[0]}` : u;
+    c.has(y) && n(d("Duplicate design source record"), h.start), c.add(y), a.push({ key: y, kind: u, args: o, node: s, call: h }), a.length > Q5.records && n(d("Too many design source records"), h.start, "resource-limit");
   }
   return (!c.has("project") || !c.has("roots")) && n(d("Design source requires project and roots calls")), a;
 }
 function Vi(e, n, t = {}) {
-  const i = Fi(e), r = (m, u) => {
-    throw new Ge(m, u?.node.start ?? 0, e);
-  }, l = i.find((m) => m.key === "project");
+  const i = Fi(e), r = (u, o) => {
+    throw new Ge(u, o?.node.start ?? 0, e);
+  }, l = i.find((u) => u.key === "project");
   (l.args.length !== 1 || !l.args[0] || typeof l.args[0] != "object" || Array.isArray(l.args[0])) && r(d("Invalid project declaration"), l), [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53].includes(l.args[0].version) || r(d("Model source uses project version 6 through 53"), l);
   const q = { ...l.args[0], nodes: /* @__PURE__ */ Object.create(null), roots: [], modelSource: { version: 1, language: "brickwright-design", source: e } };
   q.id !== n.id && r(d("Keep the current project identity in model source"), l), delete q.provenance, delete q.sketches, delete q.joints;
-  const o = new Set(i.filter((m) => m.key.startsWith("node:")).map((m) => m.args[0])), a = [], c = Object.assign(/* @__PURE__ */ Object.create(null), q.parametric?.parameters ?? {});
+  const m = new Set(i.filter((u) => u.key.startsWith("node:")).map((u) => u.args[0])), a = [], c = Object.assign(/* @__PURE__ */ Object.create(null), q.parametric?.parameters ?? {});
   let s = q.parametric !== void 0;
   q.parametric?.bindings?.length && r(d("Use expr fields for driving bindings"), l);
-  for (const m of i)
-    m.kind === "parameter" && (m.args.length !== 2 && r(d("Invalid parameter declaration"), m), Object.hasOwn(c, m.args[0]) && r(d("Duplicate design source parameter"), m), c[m.args[0]] = m.args[1], s = !0);
-  for (const m of i) {
-    const { kind: u, args: g } = m;
-    if (u === "project" || u === "parameter")
+  for (const u of i)
+    u.kind === "parameter" && (u.args.length !== 2 && r(d("Invalid parameter declaration"), u), Object.hasOwn(c, u.args[0]) && r(d("Duplicate design source parameter"), u), c[u.args[0]] = u.args[1], s = !0);
+  for (const u of i) {
+    const { kind: o, args: g } = u;
+    if (o === "project" || o === "parameter")
       continue;
-    if (u === "roots" || u === "joints") {
-      (g.length !== 1 || !Array.isArray(g[0])) && r(d("Invalid design list declaration"), m), q[u] = g[0];
-      continue;
-    }
-    if (u === "sources") {
-      (g.length || n.version < 5) && r(d("Source provenance is retained from the project"), m), n.provenance && (q.provenance = m3(n.provenance));
+    if (o === "roots" || o === "joints") {
+      (g.length !== 1 || !Array.isArray(g[0])) && r(d("Invalid design list declaration"), u), q[o] = g[0];
       continue;
     }
-    if ((!g[1] || typeof g[1] != "object" || Array.isArray(g[1])) && r(d("Design calls require an options object"), m), u === "sketch") {
-      g.length !== 2 && r(d("Invalid sketch declaration"), m);
-      const b = { ...g[1], id: g[0] };
+    if (o === "sources") {
+      (g.length || n.version < 5) && r(d("Source provenance is retained from the project"), u), n.provenance && (q.provenance = c3(n.provenance));
+      continue;
+    }
+    if ((!g[1] || typeof g[1] != "object" || Array.isArray(g[1])) && r(d("Design calls require an options object"), u), o === "sketch") {
+      g.length !== 2 && r(d("Invalid sketch declaration"), u);
+      const x = { ...g[1], id: g[0] };
       for (const C of ["width", "depth", "radius"])
-        b.profile?.[C] instanceof xe && (b.profile[C] = b.profile[C].expression);
-      q.sketches ?? (q.sketches = /* @__PURE__ */ Object.create(null)), q.sketches[g[0]] = b;
+        x.profile?.[C] instanceof we && (x.profile[C] = x.profile[C].expression);
+      q.sketches ?? (q.sketches = /* @__PURE__ */ Object.create(null)), q.sketches[g[0]] = x;
       continue;
     }
     const v = g[1];
-    (Object.hasOwn(v, "id") || Object.hasOwn(v, "kind")) && r(d("Identity and kind belong to the design call"), m);
+    (Object.hasOwn(v, "id") || Object.hasOwn(v, "kind")) && r(d("Identity and kind belong to the design call"), u);
     let y;
-    if (u === "generated") {
-      (g.length !== 3 || "generator" in v || P8.some((I) => Object.hasOwn(v, I))) && r(d("Generator recipes belong to the generated call"), m);
-      const b = g[2] === null ? void 0 : E8(g[2]);
-      let C = Object.hasOwn(n.nodes, g[0]) ? n.nodes[g[0]] : void 0, P = n;
-      C || ((!b || !t.regenerate) && r(d("Generator source edits need the shape reconstruction callback"), m), P = V5(t.regenerate(b, v.name ?? b.preset)), (P.roots.length !== 1 || P.joints?.length || P.parametric || P.sketches || P.provenance) && r(d("Expected one generated body"), m), C = P.nodes[P.roots[0]]);
-      const M = C.id, B = /* @__PURE__ */ new Set(), x = (I) => {
-        if (B.has(I))
+    if (o === "generated") {
+      (g.length !== 3 || "generator" in v || T8.some((I) => Object.hasOwn(v, I))) && r(d("Generator recipes belong to the generated call"), u);
+      const x = g[2] === null ? void 0 : D8(g[2]);
+      let C = Object.hasOwn(n.nodes, g[0]) ? n.nodes[g[0]] : void 0, T = n;
+      C || ((!x || !t.regenerate) && r(d("Generator source edits need the shape reconstruction callback"), u), T = K5(t.regenerate(x, v.name ?? x.preset)), (T.roots.length !== 1 || T.joints?.length || T.parametric || T.sketches || T.provenance) && r(d("Expected one generated body"), u), C = T.nodes[T.roots[0]]);
+      const M = C.id, z = /* @__PURE__ */ new Set(), b = (I) => {
+        if (z.has(I))
           return;
-        B.add(I);
-        const T = P.nodes[I];
-        $2(T).forEach(x);
+        z.add(I);
+        const B = T.nodes[I];
+        Q2(B).forEach(b);
       };
-      x(M);
-      for (const I of B)
+      b(M);
+      for (const I of z)
         if (I !== M) {
-          if (o.has(I)) {
-            b && r(d("Edit generated construction through its recipe, or detach the generator"), m);
+          if (m.has(I)) {
+            x && r(d("Edit generated construction through its recipe, or detach the generator"), u);
             continue;
           }
-          Object.hasOwn(q.nodes, I) && r(d("Generated construction has conflicting identifiers"), m), q.nodes[I] = L6(P.nodes[I]);
+          Object.hasOwn(q.nodes, I) && r(d("Generated construction has conflicting identifiers"), u), q.nodes[I] = G6(T.nodes[I]);
         }
-      y = { ...L6(C), ...v, id: g[0] }, b ? y.generator = b : delete y.generator;
+      y = { ...G6(C), ...v, id: g[0] }, x ? y.generator = x : delete y.generator;
     } else
-      y = { name: u === "combine" ? "Combination" : u[0].toUpperCase() + u.slice(1), color: "#eea52b", transform: pr(), ...v, id: g[0], kind: u === "combine" ? "boolean" : u === "exactFeature" ? "exact-feature" : u === "exactBody" ? "exact-body" : u };
-    if (u === "code")
-      (g.length !== 4 && !(g.length === 5 && g[4] === 2) || typeof g[2] != "string" || Object.hasOwn(v, "program")) && r(d("Code calls need source and input overrides"), m), y.program = { version: g.length === 5 ? 2 : 1, language: "brickwright-cad-script", source: g[2], parameters: g[3] };
-    else if (u === "mesh") {
-      (g.length !== 3 || !(g[2] instanceof We) || "positions" in v || "indices" in v) && r(d("Mesh calls require a project asset reference"), m);
-      const b = Object.hasOwn(n.nodes, g[2].id) ? n.nodes[g[2].id] : void 0;
-      if (b?.kind !== "mesh")
-        return r(d("Referenced mesh asset is unavailable"), m);
-      y.positions = b.positions, y.indices = b.indices, n.version >= 5 && b.provenance?.length && (y.provenance = [.../* @__PURE__ */ new Set([...y.provenance ?? [], ...b.provenance])]);
-    } else if (u === "exactFeature") {
-      (g.length > 3 || "display" in v || g.length === 3 && !(g[2] instanceof We)) && r(d("Exact feature calls may only reference their display mesh as a project asset"), m);
-      const b = g.length === 3 && Object.hasOwn(n.nodes, g[2].id) ? n.nodes[g[2].id] : void 0;
-      b?.kind === "exact-feature" && b.display && (y.display = b.display);
-    } else if (u === "exactBody") {
-      const b = ["brep", "display", "measures", "origin", "bodyVersion"];
-      (g.length !== 3 || !(g[2] instanceof We) || b.some((P) => P in v)) && r(d("Exact body calls require their imported B-rep as a project asset reference"), m);
+      y = { name: o === "combine" ? "Combination" : o[0].toUpperCase() + o.slice(1), color: "#eea52b", transform: pr(), ...v, id: g[0], kind: o === "combine" ? "boolean" : o === "exactFeature" ? "exact-feature" : o === "exactBody" ? "exact-body" : o };
+    if (o === "code")
+      (g.length !== 4 && !(g.length === 5 && g[4] === 2) || typeof g[2] != "string" || Object.hasOwn(v, "program")) && r(d("Code calls need source and input overrides"), u), y.program = { version: g.length === 5 ? 2 : 1, language: "brickwright-cad-script", source: g[2], parameters: g[3] };
+    else if (o === "mesh") {
+      (g.length !== 3 || !(g[2] instanceof We) || "positions" in v || "indices" in v) && r(d("Mesh calls require a project asset reference"), u);
+      const x = Object.hasOwn(n.nodes, g[2].id) ? n.nodes[g[2].id] : void 0;
+      if (x?.kind !== "mesh")
+        return r(d("Referenced mesh asset is unavailable"), u);
+      y.positions = x.positions, y.indices = x.indices, n.version >= 5 && x.provenance?.length && (y.provenance = [.../* @__PURE__ */ new Set([...y.provenance ?? [], ...x.provenance])]);
+    } else if (o === "exactFeature") {
+      (g.length > 3 || "display" in v || g.length === 3 && !(g[2] instanceof We)) && r(d("Exact feature calls may only reference their display mesh as a project asset"), u);
+      const x = g.length === 3 && Object.hasOwn(n.nodes, g[2].id) ? n.nodes[g[2].id] : void 0;
+      x?.kind === "exact-feature" && x.display && (y.display = x.display);
+    } else if (o === "exactBody") {
+      const x = ["brep", "display", "measures", "origin", "bodyVersion"];
+      (g.length !== 3 || !(g[2] instanceof We) || x.some((T) => T in v)) && r(d("Exact body calls require their imported B-rep as a project asset reference"), u);
       const C = Object.hasOwn(n.nodes, g[2].id) ? n.nodes[g[2].id] : void 0;
       if (C?.kind !== "exact-body")
-        return r(d("Referenced exact body asset is unavailable"), m);
+        return r(d("Referenced exact body asset is unavailable"), u);
       y.bodyVersion = C.bodyVersion, y.brep = C.brep, y.measures = C.measures, y.display = C.display, C.origin && (y.origin = C.origin);
-    } else u !== "generated" && g.length !== 2 && r(d("Unexpected design call arguments"), m);
-    (u === "cylinder" || u === "sphere") && (y.segments ?? (y.segments = 48));
-    for (const [b, C] of Object.entries(D8)) {
-      const P = M8(y, b), M = Ti(y, P);
-      M instanceof xe && (a.push({ nodeId: y.id, property: b, expression: M.expression }), z8(y, P, (b.startsWith("scale"), 1)), s = !0);
+    } else o !== "generated" && g.length !== 2 && r(d("Unexpected design call arguments"), u);
+    (o === "cylinder" || o === "sphere") && (y.segments ?? (y.segments = 48));
+    for (const [x, C] of Object.entries(M8)) {
+      const T = C8(y, x), M = Ti(y, T);
+      M instanceof we && (a.push({ nodeId: y.id, property: x, expression: M.expression }), P8(y, T, (x.startsWith("scale"), 1)), s = !0);
     }
-    if (y.kind === "extrusion" && y.distance instanceof xe && (y.distance = y.distance.expression), y.kind === "pattern" && y.pattern && typeof y.pattern == "object") {
-      const b = (P) => P instanceof xe ? P.expression : P, C = y.pattern;
-      C.count = b(C.count), C.mode === "linear" && (C.spacing = b(C.spacing)), C.mode === "circular" && (Array.isArray(C.center) && (C.center = C.center.map(b)), C.sweep = b(C.sweep));
+    if (y.kind === "extrusion" && y.distance instanceof we && (y.distance = y.distance.expression), y.kind === "pattern" && y.pattern && typeof y.pattern == "object") {
+      const x = (T) => T instanceof we ? T.expression : T, C = y.pattern;
+      C.count = x(C.count), C.mode === "linear" && (C.spacing = x(C.spacing)), C.mode === "circular" && (Array.isArray(C.center) && (C.center = C.center.map(x)), C.sweep = x(C.sweep));
     }
-    if ((y.kind === "mirror" || y.kind === "split") && y.offset instanceof xe && (y.offset = y.offset.expression), y.kind === "exact-feature" && y.size instanceof xe && (y.size = y.size.expression), y.kind === "revolution")
-      for (const b of ["angle", "axisOffset"])
-        y[b] instanceof xe && (y[b] = y[b].expression);
+    if ((y.kind === "mirror" || y.kind === "split") && y.offset instanceof we && (y.offset = y.offset.expression), y.kind === "exact-feature" && y.size instanceof we && (y.size = y.size.expression), y.kind === "revolution")
+      for (const x of ["angle", "axisOffset"])
+        y[x] instanceof we && (y[x] = y[x].expression);
     q.nodes[y.id] = y;
   }
   s ? q.parametric = { version: 1, parameters: c, bindings: a } : delete q.parametric;
-  const h = (m) => {
-    if ((m instanceof xe || m instanceof We) && r(d("Expression is not supported in this design field")), m && typeof m == "object")
-      for (const u of Object.values(m))
-        h(u);
+  const h = (u) => {
+    if ((u instanceof we || u instanceof We) && r(d("Expression is not supported in this design field")), u && typeof u == "object")
+      for (const o of Object.values(u))
+        h(o);
   };
-  for (const m of Object.values(q.nodes))
-    h(m.kind === "mesh" ? { ...m, positions: void 0, indices: void 0 } : m.kind === "exact-feature" ? { ...m, display: void 0 } : m.kind === "exact-body" ? { ...m, brep: void 0, display: void 0 } : m);
-  return h(q.sketches), h(q.joints), h(Object.fromEntries(Object.entries(q).filter(([m]) => !["nodes", "sketches", "joints", "modelSource"].includes(m)))), Vt(q), d0(q), q;
+  for (const u of Object.values(q.nodes))
+    h(u.kind === "mesh" ? { ...u, positions: void 0, indices: void 0 } : u.kind === "exact-feature" ? { ...u, display: void 0 } : u.kind === "exact-body" ? { ...u, brep: void 0, display: void 0 } : u);
+  return h(q.sketches), h(q.joints), h(Object.fromEntries(Object.entries(q).filter(([u]) => !["nodes", "sketches", "joints", "modelSource"].includes(u)))), Vt(q), u0(q), q;
 }
 function Ki(e) {
   if (e.version < 6)
@@ -10708,44 +10709,44 @@ function Ki(e) {
   if (!n || typeof n != "object" || n.version !== 1 || n.language !== "brickwright-design" || typeof n.source != "string")
     throw new Error(d("Unsupported model source format"));
   const t = Vi(n.source, e), i = (r) => Object.fromEntries(Ri(r).map((l) => [l.key, { kind: l.kind, args: l.args }]));
-  if (!C8(i(t), i(e)))
+  if (!z8(i(t), i(e)))
     throw new Error(d("Model source is stale relative to the design"));
 }
-const Ni = ["M2", "M2.5", "M3", "M4", "M5", "M6", "M8", "M10", "M12", "M16", "M20"], Oi = ["close", "normal", "loose"], ji = 47, G6 = 0.2, Li = ["clearance", "tapped", "counterbore", "countersink", "heat-set"], O2 = (e, n, t) => typeof e == "number" && Number.isFinite(e) && e >= n && e <= t, Gi = (e) => typeof e == "string" && Ni.includes(e), T8 = (e) => e.countersink ? (e.countersink.diameter - e.diameter) / 2 / Math.tan(e.countersink.angle * Math.PI / 360) : 0;
+const Ni = ["M2", "M2.5", "M3", "M4", "M5", "M6", "M8", "M10", "M12", "M16", "M20"], Oi = ["close", "normal", "loose"], ji = 47, U6 = 0.2, Li = ["clearance", "tapped", "counterbore", "countersink", "heat-set"], W2 = (e, n, t) => typeof e == "number" && Number.isFinite(e) && e >= n && e <= t, Gi = (e) => typeof e == "string" && Ni.includes(e), B8 = (e) => e.countersink ? (e.countersink.diameter - e.diameter) / 2 / Math.tan(e.countersink.angle * Math.PI / 360) : 0;
 function Ui(e, n) {
   if (n < ji || e.holeVersion !== 1 || e.role !== "hole")
     return !1;
   const t = e.standard;
-  if (!t || typeof t != "object" || !Li.includes(String(t.type)) || !Gi(t.thread) || t.fit !== void 0 && !Oi.includes(String(t.fit)) || Object.keys(t).some((l) => !["type", "thread", "fit"].includes(l)) || !O2(e.diameter, 0.1, 200) || !O2(e.depth, 0.1, 2e3) || e.through !== void 0 && e.through !== !0 || !Number.isInteger(e.segments) || !O2(e.segments, 12, 256))
+  if (!t || typeof t != "object" || !Li.includes(String(t.type)) || !Gi(t.thread) || t.fit !== void 0 && !Oi.includes(String(t.fit)) || Object.keys(t).some((l) => !["type", "thread", "fit"].includes(l)) || !W2(e.diameter, 0.1, 200) || !W2(e.depth, 0.1, 2e3) || e.through !== void 0 && e.through !== !0 || !Number.isInteger(e.segments) || !W2(e.segments, 12, 256))
     return !1;
   const i = e.counterbore, r = e.countersink;
-  return !(i !== void 0 && r !== void 0 || i !== void 0 && (!i || !O2(i.diameter, e.diameter + 0.01, 400) || !O2(i.depth, 0.01, e.depth - 0.01) || Object.keys(i).length !== 2) || r !== void 0 && (!r || !O2(r.diameter, e.diameter + 0.01, 400) || !O2(r.angle, 60, 120) || Object.keys(r).length !== 2) || r && T8(e) >= e.depth - 0.01);
+  return !(i !== void 0 && r !== void 0 || i !== void 0 && (!i || !W2(i.diameter, e.diameter + 0.01, 400) || !W2(i.depth, 0.01, e.depth - 0.01) || Object.keys(i).length !== 2) || r !== void 0 && (!r || !W2(r.diameter, e.diameter + 0.01, 400) || !W2(r.angle, 60, 120) || Object.keys(r).length !== 2) || r && B8(e) >= e.depth - 0.01);
 }
 function Wi(e) {
-  const n = e.diameter / 2, t = -(e.depth + (e.through ? G6 : 0)), i = G6;
+  const n = e.diameter / 2, t = -(e.depth + (e.through ? U6 : 0)), i = U6;
   if (e.counterbore) {
     const r = e.counterbore.diameter / 2;
     return [[0, t], [n, t], [n, -e.counterbore.depth], [r, -e.counterbore.depth], [r, i], [0, i]];
   }
   if (e.countersink) {
     const r = e.countersink.diameter / 2;
-    return [[0, t], [n, t], [n, -T8(e)], [r, 0], [r, i], [0, i]];
+    return [[0, t], [n, t], [n, -B8(e)], [r, 0], [r, i], [0, i]];
   }
   return [[0, t], [n, t], [n, i], [0, i]];
 }
-const Zi = 49, $i = Object.freeze(["positive", "negative"]), U6 = (e, n) => typeof e == "number" && Number.isFinite(e) && Math.abs(e) <= n;
+const Zi = 49, $i = Object.freeze(["positive", "negative"]), W6 = (e, n) => typeof e == "number" && Number.isFinite(e) && Math.abs(e) <= n;
 function Hi(e, n, t) {
   if (n < Zi || e.splitVersion !== 1 || !t(e.source) || e.source === e.id || !$i.includes(e.side))
     return !1;
   const i = e.normal;
-  return !(!Array.isArray(i) || i.length !== 3 || !i.every((r) => U6(r, 1e6)) || !(Math.hypot(...i) > 1e-9) || (typeof e.offset == "number" ? !U6(e.offset, 1e6) : typeof e.offset != "string" || !e.offset.trim() || e.offset.length > 500));
+  return !(!Array.isArray(i) || i.length !== 3 || !i.every((r) => W6(r, 1e6)) || !(Math.hypot(...i) > 1e-9) || (typeof e.offset == "number" ? !W6(e.offset, 1e6) : typeof e.offset != "string" || !e.offset.trim() || e.offset.length > 500));
 }
-function B8(e, n) {
+function I8(e, n) {
   try {
     const t = Math.hypot(...e.normal);
     if (!(t > 1e-9))
       throw new Error(d("The split plane needs a non-zero normal"));
-    const i = Me(e.offset, n);
+    const i = ze(e.offset, n);
     if (Math.abs(i) > 1e5)
       throw new Error(d("Split offset must be between -100000 and 100000 mm"));
     return { normal: e.normal.map((r) => r / t), offset: i };
@@ -10777,24 +10778,24 @@ function er(e) {
   for (const r of Object.values(e.nodes))
     (r.kind === "boolean" && r.inputs.some((l) => e.nodes[l].kind === "instance") || (r.kind === "mirror" || r.kind === "pattern" || r.kind === "split" || r.kind === "exact-feature") && e.nodes[r.source].kind === "instance") && i(d("a linked instance cannot be an operand; unlink it first"));
 }
-const Q5 = () => ({ version: 1, motion: "dynamic", densityKgM3: 1050, friction: 0.4, restitution: 0.05, intent: "rigid" });
+const e3 = () => ({ version: 1, motion: "dynamic", densityKgM3: 1050, friction: 0.4, restitution: 0.05, intent: "rigid" });
 function nr(e) {
-  const n = (q, o, a) => typeof q == "number" && Number.isFinite(q) && q >= o && q <= a, t = (q) => Array.isArray(q) && q.length === 3 && q.every((o) => n(o, -1e6, 1e6)), i = (q) => {
+  const n = (q, m, a) => typeof q == "number" && Number.isFinite(q) && q >= m && q <= a, t = (q) => Array.isArray(q) && q.length === 3 && q.every((m) => n(m, -1e6, 1e6)), i = (q) => {
     throw new Error(d`Invalid CAD physics: ${q}`);
   };
   for (const q of Object.values(e.nodes)) {
-    !q.reference && $2(q).some((a) => e.nodes[a].reference) && i(d("reference helpers cannot become printable operands")), q.reference !== void 0 && typeof q.reference != "boolean" && i(d("bad reference flag"));
-    const o = q.physics;
-    if (o !== void 0) {
-      (!o || o.version !== 1 || !["dynamic", "static"].includes(o.motion) || !n(o.densityKgM3, 1, 3e4) || !n(o.friction, 0, 2) || !n(o.restitution, 0, 1) || !["rigid", "hinge", "spring", "snap-fit", "thread", "gear", "belt", "face-coupling", "sliding-fit"].includes(o.intent)) && i(d`bad body properties on ${q.id}`), o.material !== void 0 && !["plastic", "wood", "steel", "rubber", "ice", "foam", "custom"].includes(o.material) && i(d("Unknown material preset")), e.version < 8 && (o.initialVelocityMmS !== void 0 || o.initialAngularVelocityDps !== void 0) && i(d("Initial velocity requires project version 8"));
-      for (const [a, c] of [[o.initialVelocityMmS, 1e4], [o.initialAngularVelocityDps, 720]])
+    !q.reference && Q2(q).some((a) => e.nodes[a].reference) && i(d("reference helpers cannot become printable operands")), q.reference !== void 0 && typeof q.reference != "boolean" && i(d("bad reference flag"));
+    const m = q.physics;
+    if (m !== void 0) {
+      (!m || m.version !== 1 || !["dynamic", "static"].includes(m.motion) || !n(m.densityKgM3, 1, 3e4) || !n(m.friction, 0, 2) || !n(m.restitution, 0, 1) || !["rigid", "hinge", "spring", "snap-fit", "thread", "gear", "belt", "face-coupling", "sliding-fit"].includes(m.intent)) && i(d`bad body properties on ${q.id}`), m.material !== void 0 && !["plastic", "wood", "steel", "rubber", "ice", "foam", "custom"].includes(m.material) && i(d("Unknown material preset")), e.version < 8 && (m.initialVelocityMmS !== void 0 || m.initialAngularVelocityDps !== void 0) && i(d("Initial velocity requires project version 8"));
+      for (const [a, c] of [[m.initialVelocityMmS, 1e4], [m.initialAngularVelocityDps, 720]])
         a !== void 0 && (!t(a) || a.some((s) => Math.abs(s) > c)) && i(d("Invalid initial body velocity"));
-      if (o.parameters !== void 0 && (!o.parameters || typeof o.parameters != "object" || Array.isArray(o.parameters) || Object.keys(o.parameters).length > 30 || !Object.entries(o.parameters).every(([a, c]) => /^[a-zA-Z][a-zA-Z0-9_]{0,63}$/.test(a) && n(c, -1e9, 1e9))) && i(d("bad mechanical parameters")), o.sourcePreset !== void 0 && (typeof o.sourcePreset != "string" || !/^[a-z][a-z0-9-]{0,63}$/.test(o.sourcePreset)) && i(d("bad preset provenance")), o.collisionAssembly !== void 0) {
-        const a = o.collisionAssembly;
+      if (m.parameters !== void 0 && (!m.parameters || typeof m.parameters != "object" || Array.isArray(m.parameters) || Object.keys(m.parameters).length > 30 || !Object.entries(m.parameters).every(([a, c]) => /^[a-zA-Z][a-zA-Z0-9_]{0,63}$/.test(a) && n(c, -1e9, 1e9))) && i(d("bad mechanical parameters")), m.sourcePreset !== void 0 && (typeof m.sourcePreset != "string" || !/^[a-z][a-z0-9-]{0,63}$/.test(m.sourcePreset)) && i(d("bad preset provenance")), m.collisionAssembly !== void 0) {
+        const a = m.collisionAssembly;
         (!Array.isArray(a) || !a.length || a.length > 2048 || a.some((c) => !c || !Array.isArray(c.positions) || c.positions.length < 12 || c.positions.length > 192 || c.positions.length % 3 || !c.positions.every((s) => n(s, -1e6, 1e6)) || !Array.isArray(c.indices) || c.indices.length < 12 || c.indices.length > 384 || c.indices.length % 3 || !c.indices.every((s) => Number.isInteger(s) && s >= 0 && s < c.positions.length / 3))) && i(d("Invalid collision assembly"));
       }
-      if (o.collisionHint !== void 0) {
-        const a = o.collisionHint, c = a?.kind === "annular-grid";
+      if (m.collisionHint !== void 0) {
+        const a = m.collisionHint, c = a?.kind === "annular-grid";
         (q.kind !== "mesh" || !a || !["tube-grid", "radial-profile", "annular-grid"].includes(a.kind) || !Number.isInteger(a.segments) || !n(a.segments, c ? 1 : 3, c ? 64 : a.kind === "tube-grid" ? 4096 : 1024) || !Number.isInteger(a.sides) || !n(a.sides, 3, a.kind === "tube-grid" ? 64 : 256) || !["rows", "columns"].includes(a.layout) || typeof a.closed != "boolean" || a.seam !== void 0 && typeof a.seam != "boolean" || a.stride !== void 0 && (!Number.isInteger(a.stride) || !n(a.stride, 1, 8)) || c && (a.layout !== "rows" || a.closed || a.seam === !1 || a.stride !== void 0) || q.positions.length < (c ? 2 : 1) * ((a.segments + 1) * (a.sides + (a.seam === !1 ? 0 : 1))) * 3) && i(d("bad collision hint"));
       }
     }
@@ -10804,50 +10805,50 @@ function nr(e) {
   (!Array.isArray(e.joints) || e.joints.length > 2e3) && i(d("bad joint list"));
   const r = /* @__PURE__ */ new Set(), l = /* @__PURE__ */ new Set();
   for (const q of e.joints)
-    (!q || typeof q.id != "string" || !/^[a-zA-Z0-9_-]{1,96}$/.test(q.id) || r.has(q.id) || !["hinge", "fixed", "slider", "pivot"].includes(q.kind) || ["slider", "pivot"].includes(q.kind) && e.version < 8 || q.bodyA === q.bodyB || ![q.bodyA, q.bodyB].every((o) => e.roots.includes(o) && !e.nodes[o].reference && e.nodes[o].role !== "hole") || ![q.anchorA, q.anchorB, q.axisA, q.axisB].every(t) || Math.abs(Math.hypot(...q.axisA) - 1) > 1e-5 || Math.abs(Math.hypot(...q.axisB) - 1) > 1e-5 || q.limits !== void 0 && (!Array.isArray(q.limits) || q.limits.length !== 2 || !["hinge", "slider"].includes(q.kind) || !q.limits.every((o) => n(o, q.kind === "slider" ? -1e5 : -Math.PI * 2, q.kind === "slider" ? 1e5 : Math.PI * 2)) || q.limits[0] > q.limits[1])) && i(d("bad joint")), q.collideConnected !== void 0 && typeof q.collideConnected != "boolean" && i(d("Invalid connected-link collision setting")), q.coneAngle !== void 0 && (q.kind !== "pivot" || !n(q.coneAngle, 0, Math.PI)) && i(d("Invalid pivot cone angle")), r.add(q.id), q.control !== void 0 && ((!["hinge", "slider"].includes(q.kind) || !q.control || typeof q.control.port != "string" || !/^[A-Z][A-Z0-9_-]{0,15}$/.test(q.control.port) || l.has(q.control.port)) && i(d("Invalid or duplicate CAD motor port")), l.add(q.control.port));
+    (!q || typeof q.id != "string" || !/^[a-zA-Z0-9_-]{1,96}$/.test(q.id) || r.has(q.id) || !["hinge", "fixed", "slider", "pivot"].includes(q.kind) || ["slider", "pivot"].includes(q.kind) && e.version < 8 || q.bodyA === q.bodyB || ![q.bodyA, q.bodyB].every((m) => e.roots.includes(m) && !e.nodes[m].reference && e.nodes[m].role !== "hole") || ![q.anchorA, q.anchorB, q.axisA, q.axisB].every(t) || Math.abs(Math.hypot(...q.axisA) - 1) > 1e-5 || Math.abs(Math.hypot(...q.axisB) - 1) > 1e-5 || q.limits !== void 0 && (!Array.isArray(q.limits) || q.limits.length !== 2 || !["hinge", "slider"].includes(q.kind) || !q.limits.every((m) => n(m, q.kind === "slider" ? -1e5 : -Math.PI * 2, q.kind === "slider" ? 1e5 : Math.PI * 2)) || q.limits[0] > q.limits[1])) && i(d("bad joint")), q.collideConnected !== void 0 && typeof q.collideConnected != "boolean" && i(d("Invalid connected-link collision setting")), q.coneAngle !== void 0 && (q.kind !== "pivot" || !n(q.coneAngle, 0, Math.PI)) && i(d("Invalid pivot cone angle")), r.add(q.id), q.control !== void 0 && ((!["hinge", "slider"].includes(q.kind) || !q.control || typeof q.control.port != "string" || !/^[A-Z][A-Z0-9_-]{0,15}$/.test(q.control.port) || l.has(q.control.port)) && i(d("Invalid or duplicate CAD motor port")), l.add(q.control.port));
   for (const q of e.joints) {
     if (q.gearMesh === void 0)
       continue;
-    const o = q.gearMesh, a = e.joints.find((c) => c.id === o?.joint);
-    (e.version < 8 || q.kind !== "hinge" || !o || typeof o != "object" || Object.keys(o).some((c) => c !== "joint" && c !== "ratio") || a?.kind !== "hinge" || a.id === q.id || !n(Math.abs(o.ratio), 1e-3, 1e3)) && i(d("Invalid gear mesh"));
+    const m = q.gearMesh, a = e.joints.find((c) => c.id === m?.joint);
+    (e.version < 8 || q.kind !== "hinge" || !m || typeof m != "object" || Object.keys(m).some((c) => c !== "joint" && c !== "ratio") || a?.kind !== "hinge" || a.id === q.id || !n(Math.abs(m.ratio), 1e-3, 1e3)) && i(d("Invalid gear mesh"));
   }
 }
 const tr = 51, ir = 53, rr = Object.freeze(["coincident", "concentric", "distance", "angle", "tangent", "edge-coincident", "symmetric"]), lr = ["coincident", "concentric", "distance"];
 function qr(e, n) {
   return e.some((t) => !lr.includes(t.kind) || t.min !== void 0 || t.max !== void 0 || t.plane !== void 0 || "edge" in t.a || "edge" in t.b) ? 53 : 51;
 }
-const I8 = { mates: 500, bodies: 64 }, ar = (e) => typeof e == "string" && /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}$/.test(e) && !["constructor", "prototype", "__proto__"].includes(e), r4 = (e) => !!e && typeof e == "object" && !Array.isArray(e), i5 = (e, n) => typeof e == "number" && Number.isFinite(e) && Math.abs(e) <= n, sr = (e) => {
+const R8 = { mates: 500, bodies: 64 }, ar = (e) => typeof e == "string" && /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}$/.test(e) && !["constructor", "prototype", "__proto__"].includes(e), l4 = (e) => !!e && typeof e == "object" && !Array.isArray(e), a5 = (e, n) => typeof e == "number" && Number.isFinite(e) && Math.abs(e) <= n, sr = (e) => {
   if (typeof e != "string")
     return !1;
   try {
-    return q0(a0(e)) === e;
+    return a0(s0(e)) === e;
   } catch {
     return !1;
   }
 };
 function or(e, n, t) {
-  e.version < tr && t(d("mates require document version 51")), (!Array.isArray(n) || n.length > I8.mates) && t(d("too many mates"));
+  e.version < tr && t(d("mates require document version 51")), (!Array.isArray(n) || n.length > R8.mates) && t(d("too many mates"));
   const i = new Set(e.roots), r = /* @__PURE__ */ new Set();
   for (const l of n) {
-    (!r4(l) || !ar(l.id) || r.has(l.id) || !rr.includes(l.kind)) && t(d("bad mate"));
+    (!l4(l) || !ar(l.id) || r.has(l.id) || !rr.includes(l.kind)) && t(d("bad mate"));
     const q = l;
     r.add(q.id);
     for (const c of Object.keys(l))
       ["id", "kind", "a", "b", "plane", "distance", "angle", "min", "max", "aligned"].includes(c) || t(d`unknown mate field ${c}`);
-    const o = q.kind === "edge-coincident";
+    const m = q.kind === "edge-coincident";
     for (const c of [l.a, l.b])
-      (!r4(c) || typeof c.body != "string" || !i.has(c.body) || (o ? Object.keys(c).some((s) => s !== "body" && s !== "edge") || !sr(c.edge) : Object.keys(c).some((s) => s !== "body" && s !== "face") || !u3(c.face))) && t(d(o ? "an edge-coincident mate names an edge of a top-level body as <face>+<face>" : "a mate names a face of a top-level body as <node>:f<k>"));
-    q.a.body === q.b.body && t(d("a mate joins two different bodies")), q.kind === "symmetric" != (l.plane !== void 0) && t(d("only a symmetric mate has a plane")), l.plane !== void 0 && (!r4(l.plane) || Object.keys(l.plane).some((c) => c !== "body" && c !== "face") || typeof l.plane.body != "string" || !i.has(l.plane.body) || !u3(l.plane.face)) && t(d("a mate names a face of a top-level body as <node>:f<k>"));
+      (!l4(c) || typeof c.body != "string" || !i.has(c.body) || (m ? Object.keys(c).some((s) => s !== "body" && s !== "edge") || !sr(c.edge) : Object.keys(c).some((s) => s !== "body" && s !== "face") || !h3(c.face))) && t(d(m ? "an edge-coincident mate names an edge of a top-level body as <face>+<face>" : "a mate names a face of a top-level body as <node>:f<k>"));
+    q.a.body === q.b.body && t(d("a mate joins two different bodies")), q.kind === "symmetric" != (l.plane !== void 0) && t(d("only a symmetric mate has a plane")), l.plane !== void 0 && (!l4(l.plane) || Object.keys(l.plane).some((c) => c !== "body" && c !== "face") || typeof l.plane.body != "string" || !i.has(l.plane.body) || !h3(l.plane.face)) && t(d("a mate names a face of a top-level body as <node>:f<k>"));
     const a = q.min !== void 0 || q.max !== void 0;
-    a && !(q.kind === "distance" || q.kind === "angle") && t(d("only distance and angle mates have limits")), (q.kind === "distance" !== (q.distance !== void 0 || a && q.kind === "distance") || q.distance !== void 0 && (a || !i5(q.distance, 1e5))) && t(d("only a distance mate has a distance (at most 100000 mm)")), (q.kind === "angle" !== (q.angle !== void 0 || a && q.kind === "angle") || q.angle !== void 0 && (a || !(i5(q.angle, 180) && q.angle > 0 && q.angle < 180))) && t(d("only an angle mate has an angle (more than 0° and less than 180°)")), a && !(q.min !== void 0 && q.max !== void 0 && (q.kind === "angle" ? i5(q.min, 180) && i5(q.max, 180) && q.min >= 0 : i5(q.min, 1e5) && i5(q.max, 1e5)) && q.min <= q.max) && t(d("a limit has a least and a greatest value, the least first (angles from 0° to 180°)")), q.aligned !== void 0 && (q.aligned !== !0 || !(q.kind === "coincident" || q.kind === "distance")) && t(d("only planar mates can be aligned")), qr([q]) > e.version && t(d("angle, tangent, edge-coincident and symmetric mates and limits require document version 53"));
+    a && !(q.kind === "distance" || q.kind === "angle") && t(d("only distance and angle mates have limits")), (q.kind === "distance" !== (q.distance !== void 0 || a && q.kind === "distance") || q.distance !== void 0 && (a || !a5(q.distance, 1e5))) && t(d("only a distance mate has a distance (at most 100000 mm)")), (q.kind === "angle" !== (q.angle !== void 0 || a && q.kind === "angle") || q.angle !== void 0 && (a || !(a5(q.angle, 180) && q.angle > 0 && q.angle < 180))) && t(d("only an angle mate has an angle (more than 0° and less than 180°)")), a && !(q.min !== void 0 && q.max !== void 0 && (q.kind === "angle" ? a5(q.min, 180) && a5(q.max, 180) && q.min >= 0 : a5(q.min, 1e5) && a5(q.max, 1e5)) && q.min <= q.max) && t(d("a limit has a least and a greatest value, the least first (angles from 0° to 180°)")), q.aligned !== void 0 && (q.aligned !== !0 || !(q.kind === "coincident" || q.kind === "distance")) && t(d("only planar mates can be aligned")), qr([q]) > e.version && t(d("angle, tangent, edge-coincident and symmetric mates and limits require document version 53"));
   }
 }
 function mr(e, n, t) {
   e.version < ir && t(d("grounded bodies require document version 53"));
   const i = new Set(e.roots);
-  (!Array.isArray(n) || !n.length || n.length > I8.bodies || new Set(n).size !== n.length || !n.every((r) => typeof r == "string" && i.has(r))) && t(d("grounded bodies must list existing top-level bodies once each"));
+  (!Array.isArray(n) || !n.length || n.length > R8.bodies || new Set(n).size !== n.length || !n.every((r) => typeof r == "string" && i.has(r))) && t(d("grounded bodies must list existing top-level bodies once each"));
 }
-const cr = 50, k5 = { groups: 500, views: 32, steps: 500, configurations: 64, parameters: 256 }, e3 = (e) => typeof e == "string" && /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}$/.test(e) && !["constructor", "prototype", "__proto__"].includes(e), r5 = (e, n = 160) => typeof e == "string" && e.trim().length > 0 && e.length <= n && !/[\u0000-\u001f]/.test(e), j2 = (e) => !!e && typeof e == "object" && !Array.isArray(e), W6 = (e, n = 1e6) => typeof e == "number" && Number.isFinite(e) && Math.abs(e) <= n;
+const cr = 50, _5 = { groups: 500, views: 32, steps: 500, configurations: 64, parameters: 256 }, n3 = (e) => typeof e == "string" && /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}$/.test(e) && !["constructor", "prototype", "__proto__"].includes(e), s5 = (e, n = 160) => typeof e == "string" && e.trim().length > 0 && e.length <= n && !/[\u0000-\u001f]/.test(e), Z2 = (e) => !!e && typeof e == "object" && !Array.isArray(e), Z6 = (e, n = 1e6) => typeof e == "number" && Number.isFinite(e) && Math.abs(e) <= n;
 function dr(e) {
   const n = e.assembly;
   if (n === void 0)
@@ -10855,21 +10856,21 @@ function dr(e) {
   const t = (a) => {
     throw new Error(d`Invalid assembly: ${a}`);
   };
-  e.version < cr && t(d("assemblies require document version 50")), (!j2(n) || n.version !== 1) && t(d("unknown assembly format"));
+  e.version < cr && t(d("assemblies require document version 50")), (!Z2(n) || n.version !== 1) && t(d("unknown assembly format"));
   const i = new Set(Object.keys(n));
   for (const a of i)
     ["version", "groups", "views", "configurations", "active", "suppressed", "mates", "grounded"].includes(a) || t(d`unknown field ${a}`);
   const r = new Set(e.roots), l = (a, c) => ((!Array.isArray(a) || a.length > 2e3 || new Set(a).size !== a.length || !a.every((s) => typeof s == "string" && r.has(s))) && t(d`${c} must list existing top-level bodies once each`), a), q = /* @__PURE__ */ new Map();
   if (n.groups !== void 0) {
-    (!Array.isArray(n.groups) || n.groups.length > k5.groups) && t(d("too many groups"));
+    (!Array.isArray(n.groups) || n.groups.length > _5.groups) && t(d("too many groups"));
     const a = /* @__PURE__ */ new Map();
     for (const c of n.groups) {
-      (!j2(c) || !e3(c.id) || q.has(c.id) || !r5(c.name)) && t(d("bad group"));
+      (!Z2(c) || !n3(c.id) || q.has(c.id) || !s5(c.name)) && t(d("bad group"));
       for (const s of Object.keys(c))
         ["id", "name", "members", "parent", "source"].includes(s) || t(d`unknown group field ${s}`);
       for (const s of l(c.members, d("group members")))
         a.has(s) && t(d`a body is in two groups: ${s}`), a.set(s, c.id);
-      c.source !== void 0 && (!j2(c.source) || c.source.kind !== "step" || Object.keys(c.source).some((s) => !["kind", "product", "instance"].includes(s)) || c.source.product !== void 0 && !r5(c.source.product, 1e3) || c.source.instance !== void 0 && !r5(c.source.instance, 1e3)) && t(d("bad group source")), q.set(c.id, c);
+      c.source !== void 0 && (!Z2(c.source) || c.source.kind !== "step" || Object.keys(c.source).some((s) => !["kind", "product", "instance"].includes(s)) || c.source.product !== void 0 && !s5(c.source.product, 1e3) || c.source.instance !== void 0 && !s5(c.source.instance, 1e3)) && t(d("bad group source")), q.set(c.id, c);
     }
     for (const c of q.values()) {
       if (c.parent === void 0)
@@ -10882,26 +10883,26 @@ function dr(e) {
     }
   }
   if (n.views !== void 0) {
-    (!Array.isArray(n.views) || n.views.length > k5.views) && t(d("too many exploded views"));
+    (!Array.isArray(n.views) || n.views.length > _5.views) && t(d("too many exploded views"));
     const a = /* @__PURE__ */ new Set();
     for (const c of n.views) {
-      (!j2(c) || !e3(c.id) || a.has(c.id) || !r5(c.name) || !Array.isArray(c.steps) || c.steps.length > k5.steps) && t(d("bad exploded view")), a.add(c.id);
+      (!Z2(c) || !n3(c.id) || a.has(c.id) || !s5(c.name) || !Array.isArray(c.steps) || c.steps.length > _5.steps) && t(d("bad exploded view")), a.add(c.id);
       const s = /* @__PURE__ */ new Set();
       for (const h of c.steps) {
-        (!j2(h) || !e3(h.id) || s.has(h.id) || !Array.isArray(h.direction) || h.direction.length !== 3 || !h.direction.every((m) => W6(m, 1)) || Math.abs(Math.hypot(...h.direction) - 1) > 1e-6 || !W6(h.distance, 1e5)) && t(d("bad explode step")), s.add(h.id), h.group === void 0 == (h.bodies === void 0) && t(d("an explode step moves one group or a list of bodies")), h.group !== void 0 && !q.has(h.group) && t(d("an explode step names a missing group")), h.bodies !== void 0 && l(h.bodies, d("explode step bodies"));
-        for (const m of Object.keys(h))
-          ["id", "group", "bodies", "direction", "distance"].includes(m) || t(d`unknown explode step field ${m}`);
+        (!Z2(h) || !n3(h.id) || s.has(h.id) || !Array.isArray(h.direction) || h.direction.length !== 3 || !h.direction.every((u) => Z6(u, 1)) || Math.abs(Math.hypot(...h.direction) - 1) > 1e-6 || !Z6(h.distance, 1e5)) && t(d("bad explode step")), s.add(h.id), h.group === void 0 == (h.bodies === void 0) && t(d("an explode step moves one group or a list of bodies")), h.group !== void 0 && !q.has(h.group) && t(d("an explode step names a missing group")), h.bodies !== void 0 && l(h.bodies, d("explode step bodies"));
+        for (const u of Object.keys(h))
+          ["id", "group", "bodies", "direction", "distance"].includes(u) || t(d`unknown explode step field ${u}`);
       }
     }
   }
-  const o = e.parametric?.parameters ?? {};
+  const m = e.parametric?.parameters ?? {};
   if (n.configurations !== void 0) {
-    (!Array.isArray(n.configurations) || n.configurations.length > k5.configurations) && t(d("too many configurations"));
+    (!Array.isArray(n.configurations) || n.configurations.length > _5.configurations) && t(d("too many configurations"));
     const a = /* @__PURE__ */ new Set(), c = /* @__PURE__ */ new Set();
     for (const s of n.configurations) {
-      (!j2(s) || !e3(s.id) || a.has(s.id) || !r5(s.name) || c.has(s.name) || !j2(s.parameters) || Object.keys(s.parameters).length > k5.parameters) && t(d("bad configuration")), a.add(s.id), c.add(s.name);
-      for (const [h, m] of Object.entries(s.parameters))
-        (!Object.hasOwn(o, h) || !r5(m, 512)) && t(d`configuration ${s.name} sets an unknown parameter ${h}`);
+      (!Z2(s) || !n3(s.id) || a.has(s.id) || !s5(s.name) || c.has(s.name) || !Z2(s.parameters) || Object.keys(s.parameters).length > _5.parameters) && t(d("bad configuration")), a.add(s.id), c.add(s.name);
+      for (const [h, u] of Object.entries(s.parameters))
+        (!Object.hasOwn(m, h) || !s5(u, 512)) && t(d`configuration ${s.name} sets an unknown parameter ${h}`);
       l(s.suppressed, d("suppressed bodies"));
       for (const h of Object.keys(s))
         ["id", "name", "parameters", "suppressed"].includes(h) || t(d`unknown configuration field ${h}`);
@@ -10915,10 +10916,10 @@ function hr(e) {
   return n.size ? e.roots.filter((t) => !n.has(t)) : e.roots;
 }
 const fr = [];
-function $2(e) {
+function Q2(e) {
   return e?.kind === "boolean" ? e.inputs : e?.kind === "mirror" || e?.kind === "pattern" || e?.kind === "split" || e?.kind === "exact-feature" ? [e.source] : fr;
 }
-const v3 = (e) => e.kind === "box" && e.generator?.preset === "cube", pr = () => ({ position: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1] });
+const y3 = (e) => e.kind === "box" && e.generator?.preset === "cube", pr = () => ({ position: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1] });
 function gr() {
   if (typeof globalThis.crypto?.randomUUID == "function")
     try {
@@ -10932,45 +10933,45 @@ function gr() {
   const n = Array.from(e, (t) => t.toString(16).padStart(2, "0")).join("");
   return `${n.slice(0, 8)}-${n.slice(8, 12)}-${n.slice(12, 16)}-${n.slice(16, 20)}-${n.slice(20)}`;
 }
-function F5(e) {
+function V5(e) {
   const n = [e.id, e.roots, e.sketches, e.parametric, Object.entries(e.nodes).map(([i, r]) => {
     const { physics: l, ...q } = r;
     return e.version >= 5 && delete q.provenance, [i, q];
   })];
   e.assembly?.suppressed?.length && n.push({ suppressed: e.assembly.suppressed });
   const t = JSON.stringify(n);
-  return B4(t);
+  return I4(t);
 }
-function ne(e) {
+function J1(e) {
   throw new Error(d`Invalid CAD project: ${e}`);
 }
-const n3 = (e) => !!e && typeof e == "object" && !Array.isArray(e), y2 = (e, n = -1e6, t = 1e6) => typeof e == "number" && Number.isFinite(e) && e >= n && e <= t, Z6 = (e, n = 160) => typeof e == "string" && e.trim().length > 0 && e.length <= n && !/[\u0000-\u001f]/.test(e), o2 = (e) => typeof e == "string" && /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}$/.test(e) && !["constructor", "prototype", "__proto__"].includes(e), _5 = (e, n = -1e6, t = 1e6) => Array.isArray(e) && e.length === 3 && e.every((i) => y2(i, n, t));
+const t3 = (e) => !!e && typeof e == "object" && !Array.isArray(e), D2 = (e, n = -1e6, t = 1e6) => typeof e == "number" && Number.isFinite(e) && e >= n && e <= t, $6 = (e, n = 160) => typeof e == "string" && e.trim().length > 0 && e.length <= n && !/[\u0000-\u001f]/.test(e), f2 = (e) => typeof e == "string" && /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}$/.test(e) && !["constructor", "prototype", "__proto__"].includes(e), v5 = (e, n = -1e6, t = 1e6) => Array.isArray(e) && e.length === 3 && e.every((i) => D2(i, n, t));
 function xr(e) {
-  (!n3(e) || e.format !== "brickwright-cad" || ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53].includes(e.version) || e.units !== "mm") && ne(d("unsupported format, version or units")), (!o2(e.id) || !Z6(e.title) || !n3(e.nodes) || !Array.isArray(e.roots)) && ne(d("missing document identity, nodes or roots"));
+  (!t3(e) || e.format !== "brickwright-cad" || ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53].includes(e.version) || e.units !== "mm") && J1(d("unsupported format, version or units")), (!f2(e.id) || !$6(e.title) || !t3(e.nodes) || !Array.isArray(e.roots)) && J1(d("missing document identity, nodes or roots"));
   const n = e.nodes, t = Object.entries(n);
-  (t.length > 2e3 || e.roots.length > 2e3) && ne(d("too many objects (maximum 2000)"));
+  (t.length > 2e3 || e.roots.length > 2e3) && J1(d("too many objects (maximum 2000)"));
   for (const [c, s] of t) {
-    (!o2(c) || !n3(s) || s.id !== c || !Z6(s.name) || typeof s.color != "string" || !/^#[0-9a-fA-F]{6}$/.test(s.color)) && ne(d`bad node ${c}`), s.surface !== void 0 && (e.version < 30 || s.kind !== "mesh" || s.surface !== !0 || s.reference !== !0) && ne(d("Surface meshes require a reference body and document version 30")), s.role !== void 0 && (e.version < 7 || !["solid", "hole"].includes(String(s.role)) || s.reference === !0) && ne(d("Invalid solid/hole role")), s.useHoleRoles !== void 0 && (e.version < 7 || s.kind !== "boolean" || s.operation !== "union" || s.useHoleRoles !== !0) && ne(d("Invalid solid/hole combination"));
+    (!f2(c) || !t3(s) || s.id !== c || !$6(s.name) || typeof s.color != "string" || !/^#[0-9a-fA-F]{6}$/.test(s.color)) && J1(d`bad node ${c}`), s.surface !== void 0 && (e.version < 30 || s.kind !== "mesh" || s.surface !== !0 || s.reference !== !0) && J1(d("Surface meshes require a reference body and document version 30")), s.role !== void 0 && (e.version < 7 || !["solid", "hole"].includes(String(s.role)) || s.reference === !0) && J1(d("Invalid solid/hole role")), s.useHoleRoles !== void 0 && (e.version < 7 || s.kind !== "boolean" || s.operation !== "union" || s.useHoleRoles !== !0) && J1(d("Invalid solid/hole combination"));
     const h = s.transform;
-    if (s.generator !== void 0 && (e.version === 1 && ne(d("shape recipes require version 2 or later")), E8(s.generator)), (!n3(h) || !_5(h.position) || !_5(h.rotation, -36e4, 36e4) || !_5(h.scale, 1e-3, 1e3)) && ne(d`bad transform on ${c}`), s.generator?.preset === "cube") {
-      const m = s.size, u = s.generator.values.edge;
-      (s.kind !== "box" || !_5(m, 0.01, 1e5) || m.some((g) => g !== u) || h.scale.some((g) => g !== h.scale[0])) && ne(d("Cube edges are linked; use a Box for independent dimensions"));
+    if (s.generator !== void 0 && (e.version === 1 && J1(d("shape recipes require version 2 or later")), D8(s.generator)), (!t3(h) || !v5(h.position) || !v5(h.rotation, -36e4, 36e4) || !v5(h.scale, 1e-3, 1e3)) && J1(d`bad transform on ${c}`), s.generator?.preset === "cube") {
+      const u = s.size, o = s.generator.values.edge;
+      (s.kind !== "box" || !v5(u, 0.01, 1e5) || u.some((g) => g !== o) || h.scale.some((g) => g !== h.scale[0])) && J1(d("Cube edges are linked; use a Box for independent dimensions"));
     }
     switch (s.kind) {
       case "box":
-        _5(s.size, 0.01, 1e5) || ne(d`bad box dimensions on ${c}`);
+        v5(s.size, 0.01, 1e5) || J1(d`bad box dimensions on ${c}`);
         break;
       case "cylinder":
-        (!y2(s.radius, 0.01, 5e4) || !y2(s.height, 0.01, 1e5) || !Number.isInteger(s.segments) || !y2(s.segments, 12, 256)) && ne(d`bad cylinder on ${c}`);
+        (!D2(s.radius, 0.01, 5e4) || !D2(s.height, 0.01, 1e5) || !Number.isInteger(s.segments) || !D2(s.segments, 12, 256)) && J1(d`bad cylinder on ${c}`);
         break;
       case "sphere":
-        (!y2(s.radius, 0.01, 5e4) || !Number.isInteger(s.segments) || !y2(s.segments, 12, 256)) && ne(d`bad sphere on ${c}`);
+        (!D2(s.radius, 0.01, 5e4) || !Number.isInteger(s.segments) || !D2(s.segments, 12, 256)) && J1(d`bad sphere on ${c}`);
         break;
       case "code":
-        e.version < 4 && ne(d("code objects require version 4")), s.program?.version === 2 && e.version < 42 && ne(d("CAD Script revision 2 (ruled lofts) requires document version 42"));
+        e.version < 4 && J1(d("code objects require version 4")), s.program?.version === 2 && e.version < 42 && J1(d("CAD Script revision 2 (ruled lofts) requires document version 42"));
         {
-          const m = A8(s.program);
-          m.usesSmoothLoft && e.version < 43 && ne(d("CAD Script smoothLoft requires document version 43")), m.usesLoftPairing && e.version < 46 && ne(d("CAD Script loft pairing requires document version 46"));
+          const u = E8(s.program);
+          u.usesSmoothLoft && e.version < 43 && J1(d("CAD Script smoothLoft requires document version 43")), u.usesLoftPairing && e.version < 46 && J1(d("CAD Script loft pairing requires document version 46"));
         }
         break;
       case "extrusion":
@@ -10978,103 +10979,103 @@ function xr(e) {
         break;
       // Full versioned feature validation follows graph validation.
       case "pattern":
-        (e.version < 14 || !o2(s.source) || !Object.hasOwn(n, s.source)) && ne(d`bad pattern source on ${c}`);
+        (e.version < 14 || !f2(s.source) || !Object.hasOwn(n, s.source)) && J1(d`bad pattern source on ${c}`);
         break;
       case "exact-feature":
-        Ht(s, e.version, (m) => o2(m) && Object.hasOwn(n, m)) || ne(d`bad exact feature on ${c} (requires document version 41, an existing source and a bounded display mesh)`);
+        Ht(s, e.version, (u) => f2(u) && Object.hasOwn(n, u)) || J1(d`bad exact feature on ${c} (requires document version 41, an existing source and a bounded display mesh)`);
         break;
       case "hole":
-        Ui(s, e.version) || ne(d`bad standard hole on ${c} (requires document version 47, the hole role and consistent bore, seat and depth)`);
+        Ui(s, e.version) || J1(d`bad standard hole on ${c} (requires document version 47, the hole role and consistent bore, seat and depth)`);
         break;
       case "split":
-        Hi(s, e.version, (m) => o2(m) && Object.hasOwn(n, m)) || ne(d`bad split on ${c} (requires document version 49, an existing source body, a non-zero plane normal and a side)`);
+        Hi(s, e.version, (u) => f2(u) && Object.hasOwn(n, u)) || J1(d`bad split on ${c} (requires document version 49, an existing source body, a non-zero plane normal and a side)`);
         break;
       case "exact-body":
-        Lt(s, e.version) || ne(d`bad exact body on ${c} (requires document version 45, the B-rep as STEP text of at most 8 MiB, its measures and a bounded display mesh)`);
+        Lt(s, e.version) || J1(d`bad exact body on ${c} (requires document version 45, the B-rep as STEP text of at most 8 MiB, its measures and a bounded display mesh)`);
         break;
       case "instance":
-        Ji(s, e.version, (m) => o2(m) && Object.hasOwn(n, m)) || ne(d`bad linked instance on ${c} (requires document version 51 and an existing source body)`);
+        Ji(s, e.version, (u) => f2(u) && Object.hasOwn(n, u)) || J1(d`bad linked instance on ${c} (requires document version 51 and an existing source body)`);
         break;
       case "mirror":
-        (e.version < 13 || !o2(s.source) || !Object.hasOwn(n, s.source)) && ne(d`bad mirror source on ${c}`);
+        (e.version < 13 || !f2(s.source) || !Object.hasOwn(n, s.source)) && J1(d`bad mirror source on ${c}`);
         break;
       case "boolean":
-        (!["union", "subtract", "intersect"].includes(String(s.operation)) || !Array.isArray(s.inputs) || s.inputs.length < 2 || s.inputs.length > 100 || new Set(s.inputs).size !== s.inputs.length || !s.inputs.every((m) => o2(m) && Object.hasOwn(n, m))) && ne(d`bad boolean inputs on ${c}`);
+        (!["union", "subtract", "intersect"].includes(String(s.operation)) || !Array.isArray(s.inputs) || s.inputs.length < 2 || s.inputs.length > 100 || new Set(s.inputs).size !== s.inputs.length || !s.inputs.every((u) => f2(u) && Object.hasOwn(n, u))) && J1(d`bad boolean inputs on ${c}`);
         break;
       case "mesh":
-        (!Array.isArray(s.positions) || s.positions.length < 9 || s.positions.length > 75e4 || s.positions.length % 3 || !s.positions.every((m) => y2(m)) || !Array.isArray(s.indices) || s.indices.length < (s.surface === !0 ? 3 : 12) || s.indices.length > 15e5 || s.indices.length % 3 || !s.indices.every((m) => Number.isInteger(m) && y2(m, 0, s.positions.length / 3 - 1))) && ne(d`bad mesh on ${c}`);
+        (!Array.isArray(s.positions) || s.positions.length < 9 || s.positions.length > 75e4 || s.positions.length % 3 || !s.positions.every((u) => D2(u)) || !Array.isArray(s.indices) || s.indices.length < (s.surface === !0 ? 3 : 12) || s.indices.length > 15e5 || s.indices.length % 3 || !s.indices.every((u) => Number.isInteger(u) && D2(u, 0, s.positions.length / 3 - 1))) && J1(d`bad mesh on ${c}`);
         break;
       default:
-        ne(d`unsupported shape on ${c}`);
+        J1(d`unsupported shape on ${c}`);
     }
   }
-  (new Set(e.roots).size !== e.roots.length || !e.roots.every((c) => o2(c) && Object.hasOwn(n, c))) && ne(d("bad root list"));
+  (new Set(e.roots).size !== e.roots.length || !e.roots.every((c) => f2(c) && Object.hasOwn(n, c))) && J1(d("bad root list"));
   const i = /* @__PURE__ */ new Set(), r = /* @__PURE__ */ new Set(), l = /* @__PURE__ */ new Map(), q = (c, s) => {
-    if (s > 100 && ne(d("operation tree is too deep")), r.has(c) && ne(d("cyclic operation tree")), i.has(c))
-      return s + l.get(c) > 100 && ne(d("operation tree is too deep")), l.get(c);
+    if (s > 100 && J1(d("operation tree is too deep")), r.has(c) && J1(d("cyclic operation tree")), i.has(c))
+      return s + l.get(c) > 100 && J1(d("operation tree is too deep")), l.get(c);
     r.add(c);
-    const h = n[c], m = Math.max(0, ...$2(h).map((u) => 1 + q(u, s + 1)));
-    return m > 100 && ne(d("operation tree is too deep")), r.delete(c), i.add(c), l.set(c, m), m;
+    const h = n[c], u = Math.max(0, ...Q2(h).map((o) => 1 + q(o, s + 1)));
+    return u > 100 && J1(d("operation tree is too deep")), r.delete(c), i.add(c), l.set(c, u), u;
   };
   t.forEach(([c]) => q(c, 0));
-  const o = /* @__PURE__ */ new Set(), a = (c) => {
-    if (o.has(c))
+  const m = /* @__PURE__ */ new Set(), a = (c) => {
+    if (m.has(c))
       return;
-    o.add(c);
+    m.add(c);
     const s = n[c];
-    $2(s).forEach(a);
+    Q2(s).forEach(a);
   };
-  e.roots.forEach(a), o.size !== t.length && ne(d("orphaned nodes")), er(e), Sn(e), nr(e), mn(e), Kt(e), ii(e);
+  e.roots.forEach(a), m.size !== t.length && J1(d("orphaned nodes")), er(e), Sn(e), nr(e), mn(e), Kt(e), ii(e);
   for (const c of Object.values(n))
-    c.kind === "split" && B8(c, e);
+    c.kind === "split" && I8(c, e);
   return rn(e), dr(e), Ki(e), e;
 }
-function V5(e) {
+function K5(e) {
   return structuredClone(xr(e));
 }
 function br(e, n, t) {
-  const i = T3(n), r = E2(e, (l) => i[l]);
+  const i = B3(n), r = z2(e, (l) => i[l]);
   return `(${e})${r.length === 0 && r.angle === 0 ? " * 1 mm" : ""} + ${t} mm`;
 }
-const J1 = (e, n, t, i, r) => ({ id: e, title: { en: n, de: t }, group: i, source: r.replace(/;\s*/g, `;
+const X1 = (e, n, t, i, r) => ({ id: e, title: { en: n, de: t }, group: i, source: r.replace(/;\s*/g, `;
 `).replace(/,\s*(?=(?:box|cylinder|sphere|move|rotate|scale|union|subtract|intersect|repeat)\()/g, `,
   `).trim() + `
 ` });
 Object.freeze([
-  J1("box", "Dimensioned box", "Bemaßter Quader", "basics", "param width:mm=30; param depth:mm=20; param height:mm=10; return box(width,depth,height);"),
-  J1("cylinder", "Cylinder", "Zylinder", "basics", "param radius:mm=10; param height:mm=20; return cylinder(radius,height);"),
-  J1("sphere", "Sphere", "Kugel", "basics", "param radius:mm=12; return sphere(radius,64);"),
-  J1("ellipsoid", "Ellipsoid", "Ellipsoid", "basics", "param radius:mm=10; return scale([1.6,1,0.7],sphere(radius,64));"),
-  J1("units", "Dimensions with units", "Maße mit Einheiten", "basics", "param width:mm=2 in; param depth:mm=3 cm; param height:mm=5; return box(width,depth,height);"),
-  J1("angled-beam", "Angled beam", "Schräger Balken", "basics", "param angle:deg=30; return rotate([0,0,angle],box(50,8,6));"),
-  J1("mounting-plate", "Four-hole mounting plate", "Montageplatte mit vier Bohrungen", "parts", "param width:mm=60; param depth:mm=40; param thickness:mm=5; param bore:mm=3; let plate=box(width,depth,thickness); let holes=move([-20,-10,0],repeat(2,[40,0,0],repeat(2,[0,20,0],cylinder(bore,thickness*2)))); return subtract(plate,holes);"),
-  J1("three-bores", "Three-bore plate", "Platte mit drei Bohrungen", "parts", "param thickness:mm=5; let plate=box(60,25,thickness); let holes=move([-20,0,0],repeat(3,[20,0,0],cylinder(3,thickness*2))); return subtract(plate,holes);"),
-  J1("washer", "Washer", "Unterlegscheibe", "parts", "param outer:mm=12; param bore:mm=4; param thickness:mm=2; return subtract(cylinder(outer,thickness),cylinder(bore,thickness*2));"),
-  J1("spacer", "Tubular spacer", "Rohrförmiger Abstandshalter", "parts", "param outer:mm=7; param bore:mm=3; param height:mm=18; return subtract(cylinder(outer,height),cylinder(bore,height*2));"),
-  J1("sleeve", "Thin sleeve", "Dünnwandige Hülse", "parts", "param radius:mm=15; param wall:mm=2; param height:mm=25; return subtract(cylinder(radius,height),cylinder(radius-wall,height*2));"),
-  J1("boss", "Mounting boss", "Befestigungsdom", "parts", "let base=move([0,0,2],box(35,35,4)); let boss=move([0,0,10],cylinder(8,20)); return subtract(union(base,boss),cylinder(3,50));"),
-  J1("hub", "Flanged hub", "Nabe mit Flansch", "parts", "let flange=move([0,0,2],cylinder(18,4)); let hub=move([0,0,10],cylinder(9,20)); return subtract(union(flange,hub),cylinder(4,60));"),
-  J1("shaft-collar", "Split shaft collar", "Geschlitzter Stellring", "parts", "let ring=subtract(cylinder(14,10),cylinder(7,30)); return subtract(ring,move([10,0,0],box(20,2,30)));"),
-  J1("l-bracket", "L bracket", "Winkelhalter", "parts", "param width:mm=30; param length:mm=40; param wall:mm=4; let foot=move([0,0,wall/2],box(length,width,wall)); let upright=move([-length/2+wall/2,0,15],box(wall,width,30)); return union(foot,upright);"),
-  J1("u-channel", "U channel", "U-Profil", "parts", "param wall:mm=3; let outside=box(50,30,20); let inside=move([0,0,wall],box(60,30 mm-wall*2,20)); return subtract(outside,inside);"),
-  J1("tray", "Open tray", "Offene Schale", "parts", "param wall:mm=3; return subtract(box(60,40,20),move([0,0,wall],box(60 mm-wall*2,40 mm-wall*2,20)));"),
-  J1("lid", "Lid with locating rim", "Deckel mit Zentrierrand", "parts", "let top=move([0,0,2],box(60,40,4)); let rim=subtract(box(54,34,6),box(48,28,12)); return union(top,rim);"),
-  J1("handle", "Rounded-end handle", "Griff mit runden Enden", "parts", "let middle=box(40,12,6); let ends=move([-20,0,0],repeat(2,[40,0,0],cylinder(6,6))); return union(middle,ends);"),
-  J1("cable-clip", "Open cable clip", "Offener Kabelclip", "parts", "let ring=subtract(cylinder(12,8),cylinder(8,20)); return subtract(ring,move([12,0,0],box(20,9,20)));"),
-  J1("drill-jig", "Drilling guide", "Bohrlehre", "parts", "param spacing:mm=15; let block=box(60,20,18); let holes=move([-spacing,0,0],repeat(3,[spacing,0,0],cylinder(2.5,40))); return subtract(block,holes);"),
-  J1("counterbore", "Counterbored plate", "Platte mit Zylindersenkung", "parts", "let plate=box(40,30,12); let through=cylinder(3,40); let recess=move([0,0,6],cylinder(6,8)); return subtract(plate,through,recess);"),
-  J1("standoff-array", "Standoffs on a base", "Abstandsbolzen auf einer Grundplatte", "patterns", "let base=move([0,0,2],box(65,30,4)); let posts=move([-24,0,10],repeat(4,[16,0,0],cylinder(4,20))); return union(base,posts);"),
-  J1("perforated-tile", "Perforated tile", "Lochplatte", "patterns", "let base=box(70,40,4); let holes=move([-24,-12,0],repeat(5,[12,0,0],repeat(3,[0,12,0],cylinder(3,10)))); return subtract(base,holes);"),
-  J1("ventilation-panel", "Ventilation slots", "Lüftungsschlitze", "patterns", "let plate=box(65,45,4); let slots=move([-24,0,0],repeat(7,[8,0,0],box(3,30,12))); return subtract(plate,slots);"),
-  J1("comb", "Comb", "Kamm", "patterns", "let spine=box(60,6,5); let teeth=move([-24,12,0],repeat(9,[6,0,0],box(3,24,5))); return union(spine,teeth);"),
-  J1("ribbed-platform", "Ribbed platform", "Gerippte Plattform", "patterns", "let plate=move([0,0,2],box(60,40,4)); let ribs=move([-24,0,8],repeat(7,[8,0,0],box(3,40,12))); return union(plate,ribs);"),
-  J1("wedge", "Wedge by intersection", "Keil durch Schnittmenge", "booleans", "return intersect(box(40,30,20),move([0,0,-15],rotate([0,30,0],box(80,40,30))));"),
-  J1("lens", "Intersection lens", "Linsenförmige Schnittmenge", "booleans", "return intersect(move([-6,0,0],sphere(15)),move([6,0,0],sphere(15)));"),
-  J1("dome", "Hemisphere", "Halbkugel", "booleans", "return intersect(sphere(20,64),move([0,0,15],box(50,50,30)));"),
-  J1("hollow-dome", "Hollow dome", "Hohlkuppel", "booleans", "let shell=subtract(sphere(20,64),sphere(17,64)); return intersect(shell,move([0,0,15],box(50,50,30)));"),
-  J1("ball-seat", "Spherical seat", "Kugelförmige Aufnahme", "booleans", "return subtract(box(40,40,16),move([0,0,14],sphere(15,64)));"),
-  J1("cross-brace", "Cross brace", "Kreuzstrebe", "booleans", "return union(rotate([0,0,45],box(60,8,5)),rotate([0,0,-45],box(60,8,5)));"),
-  J1("forward-references", "Named dependencies", "Benannte Abhängigkeiten", "basics", "param height:mm=width/2; param width:mm=30; let result=union(base,post); let base=box(width,width,4); let post=move([0,0,height/2],cylinder(5,height)); return result;")
+  X1("box", "Dimensioned box", "Bemaßter Quader", "basics", "param width:mm=30; param depth:mm=20; param height:mm=10; return box(width,depth,height);"),
+  X1("cylinder", "Cylinder", "Zylinder", "basics", "param radius:mm=10; param height:mm=20; return cylinder(radius,height);"),
+  X1("sphere", "Sphere", "Kugel", "basics", "param radius:mm=12; return sphere(radius,64);"),
+  X1("ellipsoid", "Ellipsoid", "Ellipsoid", "basics", "param radius:mm=10; return scale([1.6,1,0.7],sphere(radius,64));"),
+  X1("units", "Dimensions with units", "Maße mit Einheiten", "basics", "param width:mm=2 in; param depth:mm=3 cm; param height:mm=5; return box(width,depth,height);"),
+  X1("angled-beam", "Angled beam", "Schräger Balken", "basics", "param angle:deg=30; return rotate([0,0,angle],box(50,8,6));"),
+  X1("mounting-plate", "Four-hole mounting plate", "Montageplatte mit vier Bohrungen", "parts", "param width:mm=60; param depth:mm=40; param thickness:mm=5; param bore:mm=3; let plate=box(width,depth,thickness); let holes=move([-20,-10,0],repeat(2,[40,0,0],repeat(2,[0,20,0],cylinder(bore,thickness*2)))); return subtract(plate,holes);"),
+  X1("three-bores", "Three-bore plate", "Platte mit drei Bohrungen", "parts", "param thickness:mm=5; let plate=box(60,25,thickness); let holes=move([-20,0,0],repeat(3,[20,0,0],cylinder(3,thickness*2))); return subtract(plate,holes);"),
+  X1("washer", "Washer", "Unterlegscheibe", "parts", "param outer:mm=12; param bore:mm=4; param thickness:mm=2; return subtract(cylinder(outer,thickness),cylinder(bore,thickness*2));"),
+  X1("spacer", "Tubular spacer", "Rohrförmiger Abstandshalter", "parts", "param outer:mm=7; param bore:mm=3; param height:mm=18; return subtract(cylinder(outer,height),cylinder(bore,height*2));"),
+  X1("sleeve", "Thin sleeve", "Dünnwandige Hülse", "parts", "param radius:mm=15; param wall:mm=2; param height:mm=25; return subtract(cylinder(radius,height),cylinder(radius-wall,height*2));"),
+  X1("boss", "Mounting boss", "Befestigungsdom", "parts", "let base=move([0,0,2],box(35,35,4)); let boss=move([0,0,10],cylinder(8,20)); return subtract(union(base,boss),cylinder(3,50));"),
+  X1("hub", "Flanged hub", "Nabe mit Flansch", "parts", "let flange=move([0,0,2],cylinder(18,4)); let hub=move([0,0,10],cylinder(9,20)); return subtract(union(flange,hub),cylinder(4,60));"),
+  X1("shaft-collar", "Split shaft collar", "Geschlitzter Stellring", "parts", "let ring=subtract(cylinder(14,10),cylinder(7,30)); return subtract(ring,move([10,0,0],box(20,2,30)));"),
+  X1("l-bracket", "L bracket", "Winkelhalter", "parts", "param width:mm=30; param length:mm=40; param wall:mm=4; let foot=move([0,0,wall/2],box(length,width,wall)); let upright=move([-length/2+wall/2,0,15],box(wall,width,30)); return union(foot,upright);"),
+  X1("u-channel", "U channel", "U-Profil", "parts", "param wall:mm=3; let outside=box(50,30,20); let inside=move([0,0,wall],box(60,30 mm-wall*2,20)); return subtract(outside,inside);"),
+  X1("tray", "Open tray", "Offene Schale", "parts", "param wall:mm=3; return subtract(box(60,40,20),move([0,0,wall],box(60 mm-wall*2,40 mm-wall*2,20)));"),
+  X1("lid", "Lid with locating rim", "Deckel mit Zentrierrand", "parts", "let top=move([0,0,2],box(60,40,4)); let rim=subtract(box(54,34,6),box(48,28,12)); return union(top,rim);"),
+  X1("handle", "Rounded-end handle", "Griff mit runden Enden", "parts", "let middle=box(40,12,6); let ends=move([-20,0,0],repeat(2,[40,0,0],cylinder(6,6))); return union(middle,ends);"),
+  X1("cable-clip", "Open cable clip", "Offener Kabelclip", "parts", "let ring=subtract(cylinder(12,8),cylinder(8,20)); return subtract(ring,move([12,0,0],box(20,9,20)));"),
+  X1("drill-jig", "Drilling guide", "Bohrlehre", "parts", "param spacing:mm=15; let block=box(60,20,18); let holes=move([-spacing,0,0],repeat(3,[spacing,0,0],cylinder(2.5,40))); return subtract(block,holes);"),
+  X1("counterbore", "Counterbored plate", "Platte mit Zylindersenkung", "parts", "let plate=box(40,30,12); let through=cylinder(3,40); let recess=move([0,0,6],cylinder(6,8)); return subtract(plate,through,recess);"),
+  X1("standoff-array", "Standoffs on a base", "Abstandsbolzen auf einer Grundplatte", "patterns", "let base=move([0,0,2],box(65,30,4)); let posts=move([-24,0,10],repeat(4,[16,0,0],cylinder(4,20))); return union(base,posts);"),
+  X1("perforated-tile", "Perforated tile", "Lochplatte", "patterns", "let base=box(70,40,4); let holes=move([-24,-12,0],repeat(5,[12,0,0],repeat(3,[0,12,0],cylinder(3,10)))); return subtract(base,holes);"),
+  X1("ventilation-panel", "Ventilation slots", "Lüftungsschlitze", "patterns", "let plate=box(65,45,4); let slots=move([-24,0,0],repeat(7,[8,0,0],box(3,30,12))); return subtract(plate,slots);"),
+  X1("comb", "Comb", "Kamm", "patterns", "let spine=box(60,6,5); let teeth=move([-24,12,0],repeat(9,[6,0,0],box(3,24,5))); return union(spine,teeth);"),
+  X1("ribbed-platform", "Ribbed platform", "Gerippte Plattform", "patterns", "let plate=move([0,0,2],box(60,40,4)); let ribs=move([-24,0,8],repeat(7,[8,0,0],box(3,40,12))); return union(plate,ribs);"),
+  X1("wedge", "Wedge by intersection", "Keil durch Schnittmenge", "booleans", "return intersect(box(40,30,20),move([0,0,-15],rotate([0,30,0],box(80,40,30))));"),
+  X1("lens", "Intersection lens", "Linsenförmige Schnittmenge", "booleans", "return intersect(move([-6,0,0],sphere(15)),move([6,0,0],sphere(15)));"),
+  X1("dome", "Hemisphere", "Halbkugel", "booleans", "return intersect(sphere(20,64),move([0,0,15],box(50,50,30)));"),
+  X1("hollow-dome", "Hollow dome", "Hohlkuppel", "booleans", "let shell=subtract(sphere(20,64),sphere(17,64)); return intersect(shell,move([0,0,15],box(50,50,30)));"),
+  X1("ball-seat", "Spherical seat", "Kugelförmige Aufnahme", "booleans", "return subtract(box(40,40,16),move([0,0,14],sphere(15,64)));"),
+  X1("cross-brace", "Cross brace", "Kreuzstrebe", "booleans", "return union(rotate([0,0,45],box(60,8,5)),rotate([0,0,-45],box(60,8,5)));"),
+  X1("forward-references", "Named dependencies", "Benannte Abhängigkeiten", "basics", "param height:mm=width/2; param width:mm=30; let result=union(base,post); let base=box(width,width,4); let post=move([0,0,height/2],cylinder(5,height)); return result;")
 ]);
 Object.freeze({
   files: _e.statements,
@@ -11096,65 +11097,65 @@ jscad primitives booleans transforms extrusions hulls geometries geom2 geom3 cub
 `.split(/\s+/).filter(Boolean));
 (() => {
   const e = [];
-  for (let o = 0; o < 32; o++) {
-    const a = o / 32 * 2 * Math.PI;
+  for (let m = 0; m < 32; m++) {
+    const a = m / 32 * 2 * Math.PI;
     e.push([16 * Math.sin(a) ** 3, 13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)]);
   }
-  const n = e.map((o) => o[0]), t = e.map((o) => o[1]), i = Math.max(...n) - Math.min(...n), r = Math.max(...t) - Math.min(...t), l = (Math.max(...t) + Math.min(...t)) / 2, q = Math.max(i, r);
-  return e.map(([o, a]) => [o / q, (a - l) / q]).reverse();
+  const n = e.map((m) => m[0]), t = e.map((m) => m[1]), i = Math.max(...n) - Math.min(...n), r = Math.max(...t) - Math.min(...t), l = (Math.max(...t) + Math.min(...t)) / 2, q = Math.max(i, r);
+  return e.map(([m, a]) => [m / q, (a - l) / q]).reverse();
 })();
-const g1 = (e, n, t = {}) => ({ name: e, kind: n, ...t }), v5 = (e) => g1(e, "point", { optional: !0, plane: "XY" }), $6 = [
-  { name: "help", aliases: ["?"], description: "Command help", usage: "help [command]", category: "terminal", editsModel: !1, arguments: [g1("command", "command", { optional: !0 })], headless: !0 },
+const b1 = (e, n, t = {}) => ({ name: e, kind: n, ...t }), y5 = (e) => b1(e, "point", { optional: !0, plane: "XY" }), H6 = [
+  { name: "help", aliases: ["?"], description: "Command help", usage: "help [command]", category: "terminal", editsModel: !1, arguments: [b1("command", "command", { optional: !0 })], headless: !0 },
   { name: "list", aliases: ["ls"], description: "List objects and sketches", usage: "list", category: "terminal", editsModel: !1, arguments: [], headless: !0 },
   { name: "clear", aliases: ["cls"], description: "Clear the terminal transcript", usage: "clear", category: "terminal", editsModel: !1, arguments: [] },
-  { name: "alias", aliases: [], description: "List, inspect or define a custom command alias", usage: "alias [name [command]]", category: "terminal", editsModel: !1, arguments: [g1("name", "alias", { optional: !0 }), g1("command", "command", { optional: !0 })] },
-  { name: "unalias", aliases: [], description: "Remove a custom command alias", usage: "unalias <name>", category: "terminal", editsModel: !1, arguments: [g1("name", "alias")] },
+  { name: "alias", aliases: [], description: "List, inspect or define a custom command alias", usage: "alias [name [command]]", category: "terminal", editsModel: !1, arguments: [b1("name", "alias", { optional: !0 }), b1("command", "command", { optional: !0 })] },
+  { name: "unalias", aliases: [], description: "Remove a custom command alias", usage: "unalias <name>", category: "terminal", editsModel: !1, arguments: [b1("name", "alias")] },
   { name: "repeat", aliases: [], description: "Repeat the last command or script", usage: "repeat", category: "terminal", editsModel: !0, arguments: [] },
-  { name: "box", aliases: ["b"], description: "Create a box", usage: "box [width,depth,height] [center]", category: "create", editsModel: !0, arguments: [g1("size", "vector", { min: 0.01, max: 1e5 }), g1("center", "point", { optional: !0 })], headless: !0 },
-  { name: "sphere", aliases: ["sp"], description: "Create a sphere", usage: "sphere [radius] [center]", category: "create", editsModel: !0, arguments: [g1("radius", "number", { min: 0.01, max: 5e4 }), g1("center", "point", { optional: !0 })], headless: !0 },
-  { name: "cylinder", aliases: ["cyl"], description: "Create a cylinder", usage: "cylinder [radius] [height] [center]", category: "create", editsModel: !0, arguments: [g1("radius", "number", { min: 0.01, max: 5e4 }), g1("height", "number", { min: 0.01, max: 1e5 }), g1("center", "point", { optional: !0 })], headless: !0 },
-  { name: "line", aliases: ["l"], description: "Draw an XY sketch line", usage: "line [start] [end]", category: "sketch", editsModel: !0, arguments: [{ ...v5("start"), optional: !1 }, { ...v5("end"), optional: !1 }], headless: !0 },
-  { name: "rectangle", aliases: ["rect"], description: "Draw an XY sketch rectangle", usage: "rectangle [corner] [opposite]", category: "sketch", editsModel: !0, arguments: [{ ...v5("corner"), optional: !1 }, { ...v5("opposite"), optional: !1 }], headless: !0 },
-  { name: "circle", aliases: ["c"], description: "Draw an XY sketch circle", usage: "circle [center] [radius]", category: "sketch", editsModel: !0, arguments: [{ ...v5("center"), optional: !1 }, g1("radius", "number", { min: 0.01, max: 1e5 })], headless: !0 },
-  { name: "extrude", aliases: ["ex"], description: "Extrude a closed sketch", usage: 'extrude [sketch ID or "name"] [height]', category: "feature", editsModel: !0, arguments: [g1("sketch", "sketch"), g1("height", "number", { min: 0.01, max: 1e5 })], headless: !0 },
-  { name: "move", aliases: ["m"], description: "Move selected bodies between points", usage: "move [base] [destination]", category: "transform", editsModel: !0, arguments: [g1("base", "point", { optional: !0 }), g1("destination", "point")], headless: !0 },
-  { name: "rotate", aliases: ["ro"], description: "Rotate selected bodies by XYZ degrees", usage: "rotate [x,y,z]", category: "transform", editsModel: !0, arguments: [g1("degrees", "vector")], headless: !0 },
-  { name: "scale", aliases: ["sc"], description: "Scale selected bodies by XYZ factors", usage: "scale [x,y,z]", category: "transform", editsModel: !0, arguments: [g1("factors", "vector", { min: 0, max: 1e5 })], headless: !0 },
-  { name: "select", aliases: ["sel"], description: "Select bodies by ID or exact name", usage: 'select [all|none|"name"|id ...]', category: "selection", editsModel: !1, arguments: [g1("targets", "bodies", { optional: !0, repeated: !0 })], headless: !0 },
+  { name: "box", aliases: ["b"], description: "Create a box", usage: "box [width,depth,height] [center]", category: "create", editsModel: !0, arguments: [b1("size", "vector", { min: 0.01, max: 1e5 }), b1("center", "point", { optional: !0 })], headless: !0 },
+  { name: "sphere", aliases: ["sp"], description: "Create a sphere", usage: "sphere [radius] [center]", category: "create", editsModel: !0, arguments: [b1("radius", "number", { min: 0.01, max: 5e4 }), b1("center", "point", { optional: !0 })], headless: !0 },
+  { name: "cylinder", aliases: ["cyl"], description: "Create a cylinder", usage: "cylinder [radius] [height] [center]", category: "create", editsModel: !0, arguments: [b1("radius", "number", { min: 0.01, max: 5e4 }), b1("height", "number", { min: 0.01, max: 1e5 }), b1("center", "point", { optional: !0 })], headless: !0 },
+  { name: "line", aliases: ["l"], description: "Draw an XY sketch line", usage: "line [start] [end]", category: "sketch", editsModel: !0, arguments: [{ ...y5("start"), optional: !1 }, { ...y5("end"), optional: !1 }], headless: !0 },
+  { name: "rectangle", aliases: ["rect"], description: "Draw an XY sketch rectangle", usage: "rectangle [corner] [opposite]", category: "sketch", editsModel: !0, arguments: [{ ...y5("corner"), optional: !1 }, { ...y5("opposite"), optional: !1 }], headless: !0 },
+  { name: "circle", aliases: ["c"], description: "Draw an XY sketch circle", usage: "circle [center] [radius]", category: "sketch", editsModel: !0, arguments: [{ ...y5("center"), optional: !1 }, b1("radius", "number", { min: 0.01, max: 1e5 })], headless: !0 },
+  { name: "extrude", aliases: ["ex"], description: "Extrude a closed sketch", usage: 'extrude [sketch ID or "name"] [height]', category: "feature", editsModel: !0, arguments: [b1("sketch", "sketch"), b1("height", "number", { min: 0.01, max: 1e5 })], headless: !0 },
+  { name: "move", aliases: ["m"], description: "Move selected bodies between points", usage: "move [base] [destination]", category: "transform", editsModel: !0, arguments: [b1("base", "point", { optional: !0 }), b1("destination", "point")], headless: !0 },
+  { name: "rotate", aliases: ["ro"], description: "Rotate selected bodies by XYZ degrees", usage: "rotate [x,y,z]", category: "transform", editsModel: !0, arguments: [b1("degrees", "vector")], headless: !0 },
+  { name: "scale", aliases: ["sc"], description: "Scale selected bodies by XYZ factors", usage: "scale [x,y,z]", category: "transform", editsModel: !0, arguments: [b1("factors", "vector", { min: 0, max: 1e5 })], headless: !0 },
+  { name: "select", aliases: ["sel"], description: "Select bodies by ID or exact name", usage: 'select [all|none|"name"|id ...]', category: "selection", editsModel: !1, arguments: [b1("targets", "bodies", { optional: !0, repeated: !0 })], headless: !0 },
   { name: "code", aliases: ["script"], description: "Open the persistent code workspace", usage: "code", category: "panel", editsModel: !1, arguments: [] },
-  { name: "apply", aliases: [], description: "Replay a recorded model edit", usage: "apply <recorded JSON>", category: "replay", editsModel: !0, arguments: [g1("record", "json")], headless: !0 },
-  { name: "export", aliases: [], description: "Export geometry", usage: 'export [step [all|"name"|id ...]]', category: "exchange", editsModel: !1, arguments: [g1("format", "keyword", { optional: !0, values: ["step"] }), g1("targets", "bodies", { optional: !0, repeated: !0 })], headless: !0, kernel: "exact" },
-  { name: "import", aliases: [], description: "Import a STEP file as exact bodies with the B-rep kernel", usage: "import step [file]", category: "exchange", editsModel: !0, arguments: [g1("format", "keyword", { values: ["step"] }), g1("file", "file", { optional: !0 })], headless: !0, kernel: "exact" },
-  { name: "measure", aliases: [], description: "Measure volume, area and bounds exactly with the B-rep kernel", usage: 'measure exact [all|"name"|id ...]', category: "analysis", editsModel: !1, arguments: [g1("mode", "keyword", { values: ["exact"] }), g1("targets", "bodies", { optional: !0, repeated: !0 })], headless: !0, kernel: "exact" },
-  { name: "check", aliases: ["dfm"], description: "Check bodies for manufacturing (FDM, CNC milling, laser-cut sheet, injection moulding) on the exact B-rep where they have one; read-only", usage: 'check fdm|cnc|laser|molding [all|"name"|id ...] [--tool <mm>] [--axes +z,+x] [--depth-ratio <n>] [--dogbones] [--pull +z] [--draft <deg>] [--min-wall <mm>] [--max-wall <mm>] [--variation <fraction>] [--nozzle <mm>] [--min-hole <mm>] [--min-radius <mm>] [--max-radius <mm>] [--edge-break none|external|internal|all] [--mesh]', category: "analysis", editsModel: !1, arguments: [g1("process", "keyword", { values: ["fdm", "cnc", "laser", "molding"] }), g1("targets", "bodies", { optional: !0, repeated: !0 })], headless: !0 },
-  { name: "edges", aliases: [], description: "List the exact B-rep edges of bodies, numbered for fillet and chamfer", usage: 'edges ["name"|id ...]', category: "analysis", editsModel: !1, arguments: [g1("targets", "bodies", { optional: !0, repeated: !0 })], headless: !0, kernel: "exact" },
-  { name: "fillet", aliases: [], description: "Round edges exactly with the B-rep kernel", usage: 'fillet <radius> [all|"name"|id ...] [--face <normal>] | fillet <radius> "name"|id edges <number|reference> ...', category: "feature", editsModel: !0, arguments: [g1("radius", "number", { min: 0.01, max: 1e4 }), g1("targets", "bodies", { optional: !0, repeated: !0 }), g1("face", "keyword", { optional: !0, values: ["--face"] })], headless: !0, kernel: "exact" },
-  { name: "chamfer", aliases: [], description: "Bevel edges exactly with the B-rep kernel", usage: 'chamfer <distance> [all|"name"|id ...] [--face <normal>] | chamfer <distance> "name"|id edges <number|reference> ...', category: "feature", editsModel: !0, arguments: [g1("distance", "number", { min: 0.01, max: 1e4 }), g1("targets", "bodies", { optional: !0, repeated: !0 }), g1("face", "keyword", { optional: !0, values: ["--face"] })], headless: !0, kernel: "exact" },
-  { name: "shell", aliases: [], description: "Hollow a body to a wall thickness with open faces, exactly with the B-rep kernel", usage: 'shell <thickness> [all|"name"|id ...] --open <normal> [--open <normal> ...]', category: "feature", editsModel: !0, arguments: [g1("thickness", "number", { min: 0.01, max: 1e4 }), g1("targets", "bodies", { optional: !0, repeated: !0 }), g1("open", "keyword", { values: ["--open"], repeated: !0 })], headless: !0, kernel: "exact" },
-  { name: "recompute", aliases: [], description: "Recompute out-of-date exact fillets, chamfers and shells with the B-rep kernel", usage: 'recompute exact [all|"name"|id ...]', category: "feature", editsModel: !0, arguments: [g1("mode", "keyword", { values: ["exact"] }), g1("targets", "bodies", { optional: !0, repeated: !0 })], headless: !0, kernel: "exact" },
-  { name: "upgrade-lofts", aliases: [], description: "Rebuild triangulated lofts (CAD Script revision 1) as ruled surfaces in one Undo step", usage: 'upgrade-lofts [all|"name"|id ...]', category: "edit", editsModel: !0, arguments: [g1("targets", "bodies", { optional: !0, repeated: !0 })], headless: !0 },
-  { name: "hole", aliases: [], description: "Add a standard hole: ISO 273 clearance, tapped, counterbore, countersink or heat-set insert pocket", usage: 'hole <clearance|tapped|counterbore|countersink|heat-set> <M2…M20> [close|normal|loose] [<depth>|through <thickness>] [at X,Y,Z] [axis X,Y,Z] [in "body"|id]', category: "feature", editsModel: !0, arguments: [g1("type", "keyword", { values: ["clearance", "tapped", "counterbore", "countersink", "heat-set"] }), g1("thread", "keyword", { values: ["M2", "M2.5", "M3", "M4", "M5", "M6", "M8", "M10", "M12", "M16", "M20"] }), g1("options", "keyword", { optional: !0, repeated: !0 })], headless: !0 },
-  { name: "fasten", aliases: [], description: "Place ISO fasteners in standard holes: the screw, washers and nut each hole needs", usage: "fasten [hole|body|M3 ...] [socket-head|button-head|countersunk|hex-bolt|heat-set-insert] [screw|bolt] [length <mm>] [envelope|threaded]", category: "feature", editsModel: !0, arguments: [g1("targets", "bodies", { optional: !0, repeated: !0 })], headless: !0 },
-  { name: "part", aliases: [], description: "Insert a standard part with ISO dimensions: screw, nut, washer or heat-set insert", usage: "part <socket-head|button-head|countersunk|hex-bolt|set-screw|hex-nut|washer|heat-set-insert> <M2…M20> [length] [at X,Y,Z] [axis X,Y,Z] [envelope|threaded]", category: "create", editsModel: !0, arguments: [g1("family", "keyword", { values: ["socket-head", "button-head", "countersunk", "hex-bolt", "set-screw", "hex-nut", "washer", "heat-set-insert"] }), g1("thread", "keyword"), g1("options", "keyword", { optional: !0, repeated: !0 })], headless: !0 },
-  { name: "fasteners", aliases: [], description: "List the ISO fastener tables: clearance holes, tap drills, heads, nuts, washers, inserts", usage: "fasteners [M2…M20]", category: "analysis", editsModel: !1, arguments: [g1("thread", "keyword", { optional: !0 })], headless: !0 },
-  { name: "split", aliases: [], description: "Split a body at a plane into two bodies (both kernels; the exact path cuts the B-rep)", usage: 'split ["name"|id] <x|y|z|-x|-y|-z|X,Y,Z> [offset] [both|positive|negative]', category: "feature", editsModel: !0, arguments: [g1("targets", "bodies", { optional: !0 }), g1("normal", "keyword"), g1("offset", "number", { optional: !0, min: -1e5, max: 1e5 }), g1("keep", "keyword", { optional: !0, values: ["both", "positive", "negative"] })], headless: !0 },
-  { name: "materials", aliases: ["mass"], description: "Report the material, colour, volume and mass of each body, per material and per colour, and fused or overlapping materials; read-only", usage: 'materials [all|"name"|id ...] [--exact]', category: "analysis", editsModel: !1, arguments: [g1("targets", "bodies", { optional: !0, repeated: !0 })], headless: !0 },
-  { name: "blends", aliases: [], description: "Inspect the fillets, rounds, chamfers and freeform blends of bodies on their exact B-rep, with their radii and tangency; read-only", usage: 'blends [all|"name"|id ...]', category: "analysis", editsModel: !1, arguments: [g1("targets", "bodies", { optional: !0, repeated: !0 })], headless: !0, kernel: "exact" },
-  { name: "evidence", aliases: [], description: "STEP evidence: exact measures and a topology summary of a STEP file, or of the model's bodies written as STEP and read back; read-only", usage: 'evidence step [all|"name"|id ...] | evidence step --file <file.step>', category: "analysis", editsModel: !1, arguments: [g1("format", "keyword", { values: ["step"] }), g1("targets", "bodies", { optional: !0, repeated: !0 })], headless: !0, kernel: "exact" },
-  { name: "group", aliases: [], description: "Group top-level bodies under a name (an assembly)", usage: 'group "name" [bodies…] [in "group"]', category: "edit", editsModel: !0, arguments: [g1("name", "keyword"), g1("targets", "bodies", { optional: !0, repeated: !0 })], headless: !0 },
-  { name: "ungroup", aliases: [], description: "Dissolve a group; its bodies move to the parent group", usage: 'ungroup "group"', category: "edit", editsModel: !0, arguments: [g1("group", "keyword")], headless: !0 },
+  { name: "apply", aliases: [], description: "Replay a recorded model edit", usage: "apply <recorded JSON>", category: "replay", editsModel: !0, arguments: [b1("record", "json")], headless: !0 },
+  { name: "export", aliases: [], description: "Export geometry", usage: 'export [step [all|"name"|id ...]]', category: "exchange", editsModel: !1, arguments: [b1("format", "keyword", { optional: !0, values: ["step"] }), b1("targets", "bodies", { optional: !0, repeated: !0 })], headless: !0, kernel: "exact" },
+  { name: "import", aliases: [], description: "Import a STEP file as exact bodies with the B-rep kernel", usage: "import step [file]", category: "exchange", editsModel: !0, arguments: [b1("format", "keyword", { values: ["step"] }), b1("file", "file", { optional: !0 })], headless: !0, kernel: "exact" },
+  { name: "measure", aliases: [], description: "Measure volume, area and bounds exactly with the B-rep kernel", usage: 'measure exact [all|"name"|id ...]', category: "analysis", editsModel: !1, arguments: [b1("mode", "keyword", { values: ["exact"] }), b1("targets", "bodies", { optional: !0, repeated: !0 })], headless: !0, kernel: "exact" },
+  { name: "check", aliases: ["dfm"], description: "Check bodies for manufacturing (FDM, CNC milling, laser-cut sheet, injection moulding) on the exact B-rep where they have one; read-only", usage: 'check fdm|cnc|laser|molding [all|"name"|id ...] [--tool <mm>] [--axes +z,+x] [--depth-ratio <n>] [--dogbones] [--pull +z] [--draft <deg>] [--min-wall <mm>] [--max-wall <mm>] [--variation <fraction>] [--nozzle <mm>] [--min-hole <mm>] [--min-radius <mm>] [--max-radius <mm>] [--edge-break none|external|internal|all] [--mesh]', category: "analysis", editsModel: !1, arguments: [b1("process", "keyword", { values: ["fdm", "cnc", "laser", "molding"] }), b1("targets", "bodies", { optional: !0, repeated: !0 })], headless: !0 },
+  { name: "edges", aliases: [], description: "List the exact B-rep edges of bodies, numbered for fillet and chamfer", usage: 'edges ["name"|id ...]', category: "analysis", editsModel: !1, arguments: [b1("targets", "bodies", { optional: !0, repeated: !0 })], headless: !0, kernel: "exact" },
+  { name: "fillet", aliases: [], description: "Round edges exactly with the B-rep kernel", usage: 'fillet <radius> [all|"name"|id ...] [--face <normal>] | fillet <radius> "name"|id edges <number|reference> ...', category: "feature", editsModel: !0, arguments: [b1("radius", "number", { min: 0.01, max: 1e4 }), b1("targets", "bodies", { optional: !0, repeated: !0 }), b1("face", "keyword", { optional: !0, values: ["--face"] })], headless: !0, kernel: "exact" },
+  { name: "chamfer", aliases: [], description: "Bevel edges exactly with the B-rep kernel", usage: 'chamfer <distance> [all|"name"|id ...] [--face <normal>] | chamfer <distance> "name"|id edges <number|reference> ...', category: "feature", editsModel: !0, arguments: [b1("distance", "number", { min: 0.01, max: 1e4 }), b1("targets", "bodies", { optional: !0, repeated: !0 }), b1("face", "keyword", { optional: !0, values: ["--face"] })], headless: !0, kernel: "exact" },
+  { name: "shell", aliases: [], description: "Hollow a body to a wall thickness with open faces, exactly with the B-rep kernel", usage: 'shell <thickness> [all|"name"|id ...] --open <normal> [--open <normal> ...]', category: "feature", editsModel: !0, arguments: [b1("thickness", "number", { min: 0.01, max: 1e4 }), b1("targets", "bodies", { optional: !0, repeated: !0 }), b1("open", "keyword", { values: ["--open"], repeated: !0 })], headless: !0, kernel: "exact" },
+  { name: "recompute", aliases: [], description: "Recompute out-of-date exact fillets, chamfers and shells with the B-rep kernel", usage: 'recompute exact [all|"name"|id ...]', category: "feature", editsModel: !0, arguments: [b1("mode", "keyword", { values: ["exact"] }), b1("targets", "bodies", { optional: !0, repeated: !0 })], headless: !0, kernel: "exact" },
+  { name: "upgrade-lofts", aliases: [], description: "Rebuild triangulated lofts (CAD Script revision 1) as ruled surfaces in one Undo step", usage: 'upgrade-lofts [all|"name"|id ...]', category: "edit", editsModel: !0, arguments: [b1("targets", "bodies", { optional: !0, repeated: !0 })], headless: !0 },
+  { name: "hole", aliases: [], description: "Add a standard hole: ISO 273 clearance, tapped, counterbore, countersink or heat-set insert pocket", usage: 'hole <clearance|tapped|counterbore|countersink|heat-set> <M2…M20> [close|normal|loose] [<depth>|through <thickness>] [at X,Y,Z] [axis X,Y,Z] [in "body"|id]', category: "feature", editsModel: !0, arguments: [b1("type", "keyword", { values: ["clearance", "tapped", "counterbore", "countersink", "heat-set"] }), b1("thread", "keyword", { values: ["M2", "M2.5", "M3", "M4", "M5", "M6", "M8", "M10", "M12", "M16", "M20"] }), b1("options", "keyword", { optional: !0, repeated: !0 })], headless: !0 },
+  { name: "fasten", aliases: [], description: "Place ISO fasteners in standard holes: the screw, washers and nut each hole needs", usage: "fasten [hole|body|M3 ...] [socket-head|button-head|countersunk|hex-bolt|heat-set-insert] [screw|bolt] [length <mm>] [envelope|threaded]", category: "feature", editsModel: !0, arguments: [b1("targets", "bodies", { optional: !0, repeated: !0 })], headless: !0 },
+  { name: "part", aliases: [], description: "Insert a standard part with ISO dimensions: screw, nut, washer or heat-set insert", usage: "part <socket-head|button-head|countersunk|hex-bolt|set-screw|hex-nut|washer|heat-set-insert> <M2…M20> [length] [at X,Y,Z] [axis X,Y,Z] [envelope|threaded]", category: "create", editsModel: !0, arguments: [b1("family", "keyword", { values: ["socket-head", "button-head", "countersunk", "hex-bolt", "set-screw", "hex-nut", "washer", "heat-set-insert"] }), b1("thread", "keyword"), b1("options", "keyword", { optional: !0, repeated: !0 })], headless: !0 },
+  { name: "fasteners", aliases: [], description: "List the ISO fastener tables: clearance holes, tap drills, heads, nuts, washers, inserts", usage: "fasteners [M2…M20]", category: "analysis", editsModel: !1, arguments: [b1("thread", "keyword", { optional: !0 })], headless: !0 },
+  { name: "split", aliases: [], description: "Split a body at a plane into two bodies (both kernels; the exact path cuts the B-rep)", usage: 'split ["name"|id] <x|y|z|-x|-y|-z|X,Y,Z> [offset] [both|positive|negative]', category: "feature", editsModel: !0, arguments: [b1("targets", "bodies", { optional: !0 }), b1("normal", "keyword"), b1("offset", "number", { optional: !0, min: -1e5, max: 1e5 }), b1("keep", "keyword", { optional: !0, values: ["both", "positive", "negative"] })], headless: !0 },
+  { name: "materials", aliases: ["mass"], description: "Report the material, colour, volume and mass of each body, per material and per colour, and fused or overlapping materials; read-only", usage: 'materials [all|"name"|id ...] [--exact]', category: "analysis", editsModel: !1, arguments: [b1("targets", "bodies", { optional: !0, repeated: !0 })], headless: !0 },
+  { name: "blends", aliases: [], description: "Inspect the fillets, rounds, chamfers and freeform blends of bodies on their exact B-rep, with their radii and tangency; read-only", usage: 'blends [all|"name"|id ...]', category: "analysis", editsModel: !1, arguments: [b1("targets", "bodies", { optional: !0, repeated: !0 })], headless: !0, kernel: "exact" },
+  { name: "evidence", aliases: [], description: "STEP evidence: exact measures and a topology summary of a STEP file, or of the model's bodies written as STEP and read back; read-only", usage: 'evidence step [all|"name"|id ...] | evidence step --file <file.step>', category: "analysis", editsModel: !1, arguments: [b1("format", "keyword", { values: ["step"] }), b1("targets", "bodies", { optional: !0, repeated: !0 })], headless: !0, kernel: "exact" },
+  { name: "group", aliases: [], description: "Group top-level bodies under a name (an assembly)", usage: 'group "name" [bodies…] [in "group"]', category: "edit", editsModel: !0, arguments: [b1("name", "keyword"), b1("targets", "bodies", { optional: !0, repeated: !0 })], headless: !0 },
+  { name: "ungroup", aliases: [], description: "Dissolve a group; its bodies move to the parent group", usage: 'ungroup "group"', category: "edit", editsModel: !0, arguments: [b1("group", "keyword")], headless: !0 },
   { name: "groups", aliases: [], description: "List the assembly: groups, bodies, exploded views and configurations", usage: "groups", category: "analysis", editsModel: !1, arguments: [], headless: !0 },
-  { name: "suppress", aliases: [], description: "Leave bodies out of the model (not built, exported, simulated or drawn) until unsuppressed", usage: "suppress [bodies…]", category: "edit", editsModel: !0, arguments: [g1("targets", "bodies", { optional: !0, repeated: !0 })], headless: !0 },
-  { name: "unsuppress", aliases: [], description: "Put suppressed bodies back into the model", usage: "unsuppress [bodies…|all]", category: "edit", editsModel: !0, arguments: [g1("targets", "bodies", { optional: !0, repeated: !0 })], headless: !0 },
-  { name: "config", aliases: ["configuration"], description: "Configurations: named parameter values and suppressed bodies, saved and switched in one Undo step", usage: 'config [save|use|delete "name"]', category: "edit", editsModel: !0, arguments: [g1("action", "keyword", { optional: !0, values: ["save", "use", "delete"] }), g1("name", "keyword", { optional: !0 })], headless: !0 },
-  { name: "explode", aliases: [], description: "Exploded views: plan one from the bodies, list or delete them (the model does not move)", usage: 'explode [auto [axis|radial] [+z|X,Y,Z] [spacing <mm>] [group "name"] [name "view"] | delete "view"]', category: "edit", editsModel: !0, arguments: [g1("action", "keyword", { optional: !0, values: ["auto", "delete"] })], headless: !0 },
-  { name: "mechanism", aliases: [], description: "Sweep a joint (and the gears it drives) through its range and report collisions at every sampled pose; read-only", usage: "mechanism [joint] [range <from> <to>] [steps <n>] [clearance <mm>]", category: "analysis", editsModel: !1, arguments: [g1("joint", "keyword", { optional: !0 })], headless: !0 },
-  { name: "instance", aliases: ["link"], description: "Place linked instances of a body: copies that share its definition, so editing the part changes every instance", usage: 'instance "body" [count <n>] [step X,Y,Z] [rotate X,Y,Z]', category: "edit", editsModel: !0, arguments: [g1("targets", "bodies")], headless: !0 },
-  { name: "unlink", aliases: [], description: "Make linked instances independent copies of their part", usage: "unlink [instances…]", category: "edit", editsModel: !0, arguments: [g1("targets", "bodies", { optional: !0, repeated: !0 })], headless: !0 },
-  { name: "mate", aliases: ["mates"], description: "Mates between faces of two bodies (coincident, concentric, distance), solved into the bodies' placements; list faces, solve, delete", usage: 'mate [coincident|concentric "A" <face> "B" <face> [aligned] | distance <mm> "A" <face> "B" <face> [aligned] | faces "body" | solve | delete <number>]', category: "edit", editsModel: !0, arguments: [g1("action", "keyword", { optional: !0, values: ["coincident", "concentric", "distance", "faces", "solve", "delete"] })], headless: !0 },
+  { name: "suppress", aliases: [], description: "Leave bodies out of the model (not built, exported, simulated or drawn) until unsuppressed", usage: "suppress [bodies…]", category: "edit", editsModel: !0, arguments: [b1("targets", "bodies", { optional: !0, repeated: !0 })], headless: !0 },
+  { name: "unsuppress", aliases: [], description: "Put suppressed bodies back into the model", usage: "unsuppress [bodies…|all]", category: "edit", editsModel: !0, arguments: [b1("targets", "bodies", { optional: !0, repeated: !0 })], headless: !0 },
+  { name: "config", aliases: ["configuration"], description: "Configurations: named parameter values and suppressed bodies, saved and switched in one Undo step", usage: 'config [save|use|delete "name"]', category: "edit", editsModel: !0, arguments: [b1("action", "keyword", { optional: !0, values: ["save", "use", "delete"] }), b1("name", "keyword", { optional: !0 })], headless: !0 },
+  { name: "explode", aliases: [], description: "Exploded views: plan one from the bodies, list or delete them (the model does not move)", usage: 'explode [auto [axis|radial] [+z|X,Y,Z] [spacing <mm>] [group "name"] [name "view"] | delete "view"]', category: "edit", editsModel: !0, arguments: [b1("action", "keyword", { optional: !0, values: ["auto", "delete"] })], headless: !0 },
+  { name: "mechanism", aliases: [], description: "Sweep a joint (and the gears it drives) through its range and report collisions at every sampled pose; read-only", usage: "mechanism [joint] [range <from> <to>] [steps <n>] [clearance <mm>]", category: "analysis", editsModel: !1, arguments: [b1("joint", "keyword", { optional: !0 })], headless: !0 },
+  { name: "instance", aliases: ["link"], description: "Place linked instances of a body: copies that share its definition, so editing the part changes every instance", usage: 'instance "body" [count <n>] [step X,Y,Z] [rotate X,Y,Z]', category: "edit", editsModel: !0, arguments: [b1("targets", "bodies")], headless: !0 },
+  { name: "unlink", aliases: [], description: "Make linked instances independent copies of their part", usage: "unlink [instances…]", category: "edit", editsModel: !0, arguments: [b1("targets", "bodies", { optional: !0, repeated: !0 })], headless: !0 },
+  { name: "mate", aliases: ["mates"], description: "Mates between faces of two bodies (coincident, concentric, distance), solved into the bodies' placements; list faces, solve, delete", usage: 'mate [coincident|concentric "A" <face> "B" <face> [aligned] | distance <mm> "A" <face> "B" <face> [aligned] | faces "body" | solve | delete <number>]', category: "edit", editsModel: !0, arguments: [b1("action", "keyword", { optional: !0, values: ["coincident", "concentric", "distance", "faces", "solve", "delete"] })], headless: !0 },
   { name: "planetary", aliases: [], description: "Insert a planetary gear set: sun, planets and ring gear on hinges with gear meshes; the carrier is held, or turns with the ring or the sun fixed", usage: "planetary [sun <teeth>] [planet <teeth>] [planets <n>] [module <mm>] [width <mm>] [backlash <mm>] [fixed carrier|ring|sun]", category: "create", editsModel: !0, arguments: [], headless: !0 },
-  { name: "journal", aliases: [], description: "Summarize or export the command journal", usage: "journal [export [cadscript|replay]]", category: "terminal", editsModel: !1, arguments: [g1("action", "keyword", { optional: !0, values: ["export"] }), g1("format", "keyword", { optional: !0, values: ["cadscript", "replay"] })], headless: !0 }
-], E4 = [
+  { name: "journal", aliases: [], description: "Summarize or export the command journal", usage: "journal [export [cadscript|replay]]", category: "terminal", editsModel: !1, arguments: [b1("action", "keyword", { optional: !0, values: ["export"] }), b1("format", "keyword", { optional: !0, values: ["cadscript", "replay"] })], headless: !0 }
+], D4 = [
   { command: "shapes", label: "Find a shape", alias: "shape browser primitives" },
   { command: "model-library", label: "Model library", alias: "parts catalog" },
   { command: "sketch", label: "Sketch & extrude", alias: "profile DXF" },
@@ -11217,29 +11218,29 @@ const g1 = (e, n, t = {}) => ({ name: e, kind: n, ...t }), v5 = (e) => g1(e, "po
   { command: "properties", label: "Properties" },
   { command: "readout", label: "Show on-canvas parameters", alias: "transform values XYZ" },
   { command: "export", label: "Export geometry", alias: "STL 3MF", requires: "canExport" }
-], wr = { undo: ["u"], redo: ["re"], delete: ["erase", "del"], duplicate: ["dup"], fit: ["zoom"], union: ["join"] }, kr = { manufacturing: "analysis", "surface-blends": "analysis", "step-evidence": "analysis", "split-body": "feature", "edit-split": "feature", undo: "history", redo: "history", copy: "edit", cut: "edit", paste: "edit", duplicate: "edit", delete: "edit", drop: "transform", union: "boolean", subtract: "boolean", intersect: "boolean", "select-all": "selection", deselect: "selection", fit: "view", home: "view", top: "view", front: "view", right: "view", back: "view", left: "view", bottom: "view", projection: "view", workplane: "view" }, _r = /* @__PURE__ */ new Set(["undo", "redo", "duplicate", "delete", "union", "subtract", "intersect", "select-all", "deselect"]), vr = /* @__PURE__ */ new Set(["undo", "redo", "cut", "paste", "duplicate", "delete", "drop", "union", "subtract", "intersect"]), yr = /* @__PURE__ */ new Set(["terminal", "code-workspace"]), R8 = (e) => {
+], wr = { undo: ["u"], redo: ["re"], delete: ["erase", "del"], duplicate: ["dup"], fit: ["zoom"], union: ["join"] }, kr = { manufacturing: "analysis", "surface-blends": "analysis", "step-evidence": "analysis", "split-body": "feature", "edit-split": "feature", undo: "history", redo: "history", copy: "edit", cut: "edit", paste: "edit", duplicate: "edit", delete: "edit", drop: "transform", union: "boolean", subtract: "boolean", intersect: "boolean", "select-all": "selection", deselect: "selection", fit: "view", home: "view", top: "view", front: "view", right: "view", back: "view", left: "view", bottom: "view", projection: "view", workplane: "view" }, _r = /* @__PURE__ */ new Set(["undo", "redo", "duplicate", "delete", "union", "subtract", "intersect", "select-all", "deselect"]), vr = /* @__PURE__ */ new Set(["undo", "redo", "cut", "paste", "duplicate", "delete", "drop", "union", "subtract", "intersect"]), yr = /* @__PURE__ */ new Set(["terminal", "code-workspace"]), F8 = (e) => {
   Object.freeze(e);
   for (const n of Object.values(e))
-    n && typeof n == "object" && !Object.isFrozen(n) && R8(n);
+    n && typeof n == "object" && !Object.isFrozen(n) && F8(n);
   return e;
-}, H6 = (e) => {
-  const n = E4.findIndex((i) => i.command === e);
+}, X6 = (e) => {
+  const n = D4.findIndex((i) => i.command === e);
   if (n < 0)
     return;
-  const t = E4[n];
+  const t = D4[n];
   return { label: t.label, order: n, ...t.alias ? { keywords: t.alias } : {}, ...t.requires ? { requires: t.requires } : {} };
 };
-R8([
-  ...$6.map(({ headless: e, ...n }) => {
-    const t = H6(n.name);
+F8([
+  ...H6.map(({ headless: e, ...n }) => {
+    const t = X6(n.name);
     return { ...n, headless: !!e, terminal: !0, editorBridge: !1, ...t ? { palette: t } : {} };
   }),
-  ...E4.filter((e) => !$6.some((n) => n.name === e.command)).map(({ command: e, label: n }) => {
-    const t = H6(e);
+  ...D4.filter((e) => !H6.some((n) => n.name === e.command)).map(({ command: e, label: n }) => {
+    const t = X6(e);
     return { name: e, aliases: wr[e] ?? [], description: n, usage: e, category: kr[e] ?? "panel", editsModel: vr.has(e), arguments: [], headless: _r.has(e), terminal: !yr.has(e), editorBridge: !0, palette: t };
   })
 ]);
-class Je extends Error {
+class n2 extends Error {
   constructor(t) {
     super(t);
     re(this, "code", "resource-limit");
@@ -11250,44 +11251,44 @@ function Sr(e, n) {
   const t = [];
   for (const i of n) {
     const r = [0, 0, 0];
-    for (let b = 0; b < i.length; b++) {
-      const C = e[i[b]], P = e[i[(b + 1) % i.length]];
-      r[0] += (C[1] - P[1]) * (C[2] + P[2]), r[1] += (C[2] - P[2]) * (C[0] + P[0]), r[2] += (C[0] - P[0]) * (C[1] + P[1]);
+    for (let x = 0; x < i.length; x++) {
+      const C = e[i[x]], T = e[i[(x + 1) % i.length]];
+      r[0] += (C[1] - T[1]) * (C[2] + T[2]), r[1] += (C[2] - T[2]) * (C[0] + T[0]), r[2] += (C[0] - T[0]) * (C[1] + T[1]);
     }
     const l = Math.hypot(...r);
     if (i.length === 3 && l === 0)
       continue;
     if (l < 1e-12)
       throw new Error(d("Polyhedron face has zero area"));
-    const q = r.map((b) => b / l), o = e[i[0]], a = Math.max(1, ...i.flatMap((b) => e[b].map((C, P) => Math.abs(C - o[P]))));
-    if (i.some((b) => Math.abs(e[b].reduce((C, P, M) => C + (P - o[M]) * q[M], 0)) > a * 1e-7))
+    const q = r.map((x) => x / l), m = e[i[0]], a = Math.max(1, ...i.flatMap((x) => e[x].map((C, T) => Math.abs(C - m[T]))));
+    if (i.some((x) => Math.abs(e[x].reduce((C, T, M) => C + (T - m[M]) * q[M], 0)) > a * 1e-7))
       throw new Error(d("Polyhedron faces must be planar"));
-    const c = r.map(Math.abs).indexOf(Math.max(...r.map(Math.abs))), s = [0, 1, 2].filter((b) => b !== c), h = i.map((b) => s.map((C) => e[b][C])), m = (b, C, P) => (C[0] - b[0]) * (P[1] - b[1]) - (C[1] - b[1]) * (P[0] - b[0]), u = h.reduce((b, C, P) => {
-      const M = h[(P + 1) % h.length];
-      return b + C[0] * M[1] - C[1] * M[0];
-    }, 0), g = Math.sign(u), v = a * a * 1e-12;
-    for (let b = 0; b < h.length; b++)
-      for (let C = b + 2; C < h.length; C++) {
-        if (b === 0 && C === h.length - 1)
+    const c = r.map(Math.abs).indexOf(Math.max(...r.map(Math.abs))), s = [0, 1, 2].filter((x) => x !== c), h = i.map((x) => s.map((C) => e[x][C])), u = (x, C, T) => (C[0] - x[0]) * (T[1] - x[1]) - (C[1] - x[1]) * (T[0] - x[0]), o = h.reduce((x, C, T) => {
+      const M = h[(T + 1) % h.length];
+      return x + C[0] * M[1] - C[1] * M[0];
+    }, 0), g = Math.sign(o), v = a * a * 1e-12;
+    for (let x = 0; x < h.length; x++)
+      for (let C = x + 2; C < h.length; C++) {
+        if (x === 0 && C === h.length - 1)
           continue;
-        const P = h[b], M = h[(b + 1) % h.length], B = h[C], x = h[(C + 1) % h.length];
-        if ([0, 1].every((T) => Math.max(Math.min(P[T], M[T]), Math.min(B[T], x[T])) <= Math.min(Math.max(P[T], M[T]), Math.max(B[T], x[T])) + a * 1e-10) && m(P, M, B) * m(P, M, x) <= v * v && m(B, x, P) * m(B, x, M) <= v * v)
+        const T = h[x], M = h[(x + 1) % h.length], z = h[C], b = h[(C + 1) % h.length];
+        if ([0, 1].every((B) => Math.max(Math.min(T[B], M[B]), Math.min(z[B], b[B])) <= Math.min(Math.max(T[B], M[B]), Math.max(z[B], b[B])) + a * 1e-10) && u(T, M, z) * u(T, M, b) <= v * v && u(z, b, T) * u(z, b, M) <= v * v)
           throw new Error(d("Polyhedron face intersects itself"));
       }
-    const y = i.map((b, C) => C);
+    const y = i.map((x, C) => C);
     for (; y.length > 3; ) {
-      let b = !1;
+      let x = !1;
       for (let C = 0; C < y.length; C++) {
-        const P = y[(C + y.length - 1) % y.length], M = y[C], B = y[(C + 1) % y.length];
-        if (!(g * m(h[P], h[M], h[B]) <= v || y.some((I) => I !== P && I !== M && I !== B && g * m(h[P], h[M], h[I]) >= -v && g * m(h[M], h[B], h[I]) >= -v && g * m(h[B], h[P], h[I]) >= -v))) {
-          t.push(i[P], i[M], i[B]), y.splice(C, 1), b = !0;
+        const T = y[(C + y.length - 1) % y.length], M = y[C], z = y[(C + 1) % y.length];
+        if (!(g * u(h[T], h[M], h[z]) <= v || y.some((I) => I !== T && I !== M && I !== z && g * u(h[T], h[M], h[I]) >= -v && g * u(h[M], h[z], h[I]) >= -v && g * u(h[z], h[T], h[I]) >= -v))) {
+          t.push(i[T], i[M], i[z]), y.splice(C, 1), x = !0;
           break;
         }
       }
-      if (!b)
+      if (!x)
         throw new Error(d("Cannot triangulate polyhedron face"));
     }
-    t.push(...y.map((b) => i[b]));
+    t.push(...y.map((x) => i[x]));
   }
   return t;
 }
@@ -11362,41 +11363,41 @@ function dl(e) {
     const h = n.glyphs[s];
     if (!h)
       throw new Error(d`The selected font has no glyph for “${s}”`);
-    const m = [];
-    let u = [], g = [0, 0];
+    const u = [];
+    let o = [], g = [0, 0];
     const v = h.o?.trim().split(/\s+/) ?? [];
     let y = 0;
-    const b = () => [Number(v[y++]) * t + l, Number(v[y++]) * t], C = (M) => {
-      u.push(M), g = M;
-    }, P = () => {
-      if (u.length > 1 && Math.hypot(u[0][0] - u.at(-1)[0], u[0][1] - u.at(-1)[1]) < 1e-9 && u.pop(), u.length >= 3) {
-        if (r.length + u.length > 16384)
-          throw new Je(d("Evaluated profile exceeds 16384 vertices"));
-        m.push(u), r.push(...u);
+    const x = () => [Number(v[y++]) * t + l, Number(v[y++]) * t], C = (M) => {
+      o.push(M), g = M;
+    }, T = () => {
+      if (o.length > 1 && Math.hypot(o[0][0] - o.at(-1)[0], o[0][1] - o.at(-1)[1]) < 1e-9 && o.pop(), o.length >= 3) {
+        if (r.length + o.length > 16384)
+          throw new n2(d("Evaluated profile exceeds 16384 vertices"));
+        u.push(o), r.push(...o);
       }
-      u = [];
+      o = [];
     };
     for (; y < v.length; ) {
       const M = v[y++];
       if (M === "m")
-        P(), C(b());
+        T(), C(x());
       else if (M === "l")
-        C(b());
+        C(x());
       else if (M === "q" || M === "b") {
-        const B = b(), x = b(), I = M === "b" ? b() : void 0, T = g;
+        const z = x(), b = x(), I = M === "b" ? x() : void 0, B = g;
         for (let A = 1; A <= e.curveSteps; A++) {
-          const N = A / e.curveSteps, O = 1 - N;
-          C(M === "q" ? [O * O * T[0] + 2 * O * N * x[0] + N * N * B[0], O * O * T[1] + 2 * O * N * x[1] + N * N * B[1]] : [O ** 3 * T[0] + 3 * O * O * N * x[0] + 3 * O * N * N * I[0] + N ** 3 * B[0], O ** 3 * T[1] + 3 * O * O * N * x[1] + 3 * O * N * N * I[1] + N ** 3 * B[1]]);
+          const K = A / e.curveSteps, H = 1 - K;
+          C(M === "q" ? [H * H * B[0] + 2 * H * K * b[0] + K * K * z[0], H * H * B[1] + 2 * H * K * b[1] + K * K * z[1]] : [H ** 3 * B[0] + 3 * H * H * K * b[0] + 3 * H * K * K * I[0] + K ** 3 * z[0], H ** 3 * B[1] + 3 * H * H * K * b[1] + 3 * H * K * K * I[1] + K ** 3 * z[1]]);
         }
       } else
         throw new Error(d("Unsupported bundled font outline"));
     }
-    P(), m.length && i.push(m), l += h.ha * t * e.spacing;
+    T(), u.length && i.push(u), l += h.ha * t * e.spacing;
   }
   if (!r.length)
     return [];
-  const q = [Math.min(...r.map((s) => s[0])), Math.min(...r.map((s) => s[1]))], o = [Math.max(...r.map((s) => s[0])), Math.max(...r.map((s) => s[1]))], a = e.halign === "center" ? -(q[0] + o[0]) / 2 : e.halign === "right" ? -o[0] : -q[0], c = e.valign === "top" ? -o[1] : e.valign === "center" ? -(q[1] + o[1]) / 2 : e.valign === "bottom" ? -q[1] : 0;
-  return i.map((s) => s.map((h) => h.map(([m, u]) => [m + a, u + c])));
+  const q = [Math.min(...r.map((s) => s[0])), Math.min(...r.map((s) => s[1]))], m = [Math.max(...r.map((s) => s[0])), Math.max(...r.map((s) => s[1]))], a = e.halign === "center" ? -(q[0] + m[0]) / 2 : e.halign === "right" ? -m[0] : -q[0], c = e.valign === "top" ? -m[1] : e.valign === "center" ? -(q[1] + m[1]) / 2 : e.valign === "bottom" ? -q[1] : 0;
+  return i.map((s) => s.map((h) => h.map(([u, o]) => [u + a, o + c])));
 }
 async function ul(e = {}) {
   var n, t = e, i = !!globalThis.window, r = !!globalThis.WorkerGlobalScope, l = globalThis.process?.versions?.node && globalThis.process?.type != "renderer";
@@ -11406,178 +11407,178 @@ async function ul(e = {}) {
     });
     var q = f(import.meta.url);
   }
-  var o = !1;
+  var m = !1;
   t.setup = function() {
-    if (o) return;
-    o = !0, t.initTBB();
-    function f(z, K, X = ((n1) => n1)) {
-      if (K)
-        for (let n1 of K)
-          z.push_back(X(n1));
-      return z;
+    if (m) return;
+    m = !0, t.initTBB();
+    function f(P, N, Q = ((t1) => t1)) {
+      if (N)
+        for (let t1 of N)
+          P.push_back(Q(t1));
+      return P;
     }
-    function p(z, K = ((X) => X)) {
-      const X = [], n1 = z.size();
-      for (let _1 = 0; _1 < n1; _1++) X.push(K(z.get(_1)));
-      return X;
+    function p(P, N = ((Q) => Q)) {
+      const Q = [], t1 = P.size();
+      for (let _1 = 0; _1 < t1; _1++) Q.push(N(P.get(_1)));
+      return Q;
     }
-    function _(z, K = ((X) => X)) {
-      const X = [], n1 = z.size();
-      for (let _1 = 0; _1 < n1; _1++) {
-        const I1 = z.get(_1), X1 = I1.size(), me = [];
-        for (let qe = 0; qe < X1; qe++)
-          me.push(K(I1.get(qe)));
-        X.push(me);
+    function _(P, N = ((Q) => Q)) {
+      const Q = [], t1 = P.size();
+      for (let _1 = 0; _1 < t1; _1++) {
+        const I1 = P.get(_1), W1 = I1.size(), ue = [];
+        for (let qe = 0; qe < W1; qe++)
+          ue.push(N(I1.get(qe)));
+        Q.push(ue);
       }
-      return X;
+      return Q;
     }
-    function D(z) {
-      return z[0].length < 3 && (z = [z]), f(new t.Vector2_vec2(), z, (K) => f(new t.Vector_vec2(), K, (X) => X instanceof Array ? { x: X[0], y: X[1] } : X));
+    function D(P) {
+      return P[0].length < 3 && (P = [P]), f(new t.Vector2_vec2(), P, (N) => f(new t.Vector_vec2(), N, (Q) => Q instanceof Array ? { x: Q[0], y: Q[1] } : Q));
     }
-    function R(z) {
-      for (let K = 0; K < z.size(); K++) z.get(K).delete();
-      z.delete();
+    function R(P) {
+      for (let N = 0; N < P.size(); N++) P.get(N).delete();
+      P.delete();
     }
-    function j(z) {
-      return z[0] instanceof Array ? { x: z[0][0], y: z[0][1] } : typeof z[0] == "number" ? { x: z[0] || 0, y: z[1] || 0 } : z[0];
+    function O(P) {
+      return P[0] instanceof Array ? { x: P[0][0], y: P[0][1] } : typeof P[0] == "number" ? { x: P[0] || 0, y: P[1] || 0 } : P[0];
     }
-    function G(z) {
-      return z[0] instanceof Array ? { x: z[0][0], y: z[0][1], z: z[0][2] } : typeof z[0] == "number" ? { x: z[0] || 0, y: z[1] || 0, z: z[2] || 0 } : z[0];
+    function j(P) {
+      return P[0] instanceof Array ? { x: P[0][0], y: P[0][1], z: P[0][2] } : typeof P[0] == "number" ? { x: P[0] || 0, y: P[1] || 0, z: P[2] || 0 } : P[0];
     }
-    function Z(z) {
-      return z == "EvenOdd" ? 0 : z == "NonZero" ? 1 : z == "Negative" ? 3 : 2;
+    function U(P) {
+      return P == "EvenOdd" ? 0 : P == "NonZero" ? 1 : P == "Negative" ? 3 : 2;
     }
-    function Q(z) {
-      return z == "Round" ? 1 : z == "Miter" ? 2 : 0;
+    function n1(P) {
+      return P == "Round" ? 1 : P == "Miter" ? 2 : 0;
     }
-    const l1 = t.CrossSection;
-    function o1(z, K = "Positive") {
-      if (z instanceof l1)
-        return z;
+    const r1 = t.CrossSection;
+    function o1(P, N = "Positive") {
+      if (P instanceof r1)
+        return P;
       {
-        const X = D(z), n1 = new l1(X, Z(K));
-        return R(X), n1;
+        const Q = D(P), t1 = new r1(Q, U(N));
+        return R(Q), t1;
       }
     }
-    t.CrossSection.prototype.translate = function(...z) {
-      return this._Translate(j(z));
-    }, t.CrossSection.prototype.scale = function(z) {
-      return typeof z == "number" ? this._Scale({ x: z, y: z }) : this._Scale(j([z]));
-    }, t.CrossSection.prototype.mirror = function(z) {
-      return this._Mirror(j([z]));
-    }, t.CrossSection.prototype.warp = function(z) {
-      const K = F2(function(n1) {
-        const _1 = E1(n1, "double"), I1 = E1(n1 + 8, "double"), X1 = [_1, I1];
-        z(X1), B1(n1, X1[0], "double"), B1(n1 + 8, X1[1], "double");
-      }, "vi"), X = this._Warp(K);
-      return V2(K), X;
+    t.CrossSection.prototype.translate = function(...P) {
+      return this._Translate(O(P));
+    }, t.CrossSection.prototype.scale = function(P) {
+      return typeof P == "number" ? this._Scale({ x: P, y: P }) : this._Scale(O([P]));
+    }, t.CrossSection.prototype.mirror = function(P) {
+      return this._Mirror(O([P]));
+    }, t.CrossSection.prototype.warp = function(P) {
+      const N = j2(function(t1) {
+        const _1 = E1(t1, "double"), I1 = E1(t1 + 8, "double"), W1 = [_1, I1];
+        P(W1), $1(t1, W1[0], "double"), $1(t1 + 8, W1[1], "double");
+      }, "vi"), Q = this._Warp(N);
+      return L2(N), Q;
     }, t.CrossSection.prototype.decompose = function() {
-      const z = this._Decompose(), K = p(z);
-      return z.delete(), K;
+      const P = this._Decompose(), N = p(P);
+      return P.delete(), N;
     }, t.CrossSection.prototype.bounds = function() {
-      const z = this._Bounds();
-      return { min: ["x", "y"].map((K) => z.min[K]), max: ["x", "y"].map((K) => z.max[K]) };
-    }, t.CrossSection.prototype.offset = function(z, K = "Round", X = 2, n1 = 0) {
-      return this._Offset(z, Q(K), X, n1);
-    }, t.CrossSection.prototype.simplify = function(z = 1e-6) {
-      return this._Simplify(z);
-    }, t.CrossSection.prototype.extrude = function(z, K = 0, X = 0, n1 = [1, 1], _1 = !1) {
-      n1 = j([n1]);
-      const I1 = t._Extrude(this._ToPolygons(), z, K, X, n1);
-      return _1 ? I1.translate([0, 0, -z / 2]) : I1;
-    }, t.CrossSection.prototype.revolve = function(z = 0, K = 360) {
-      return t._Revolve(this._ToPolygons(), z, K);
-    }, t.CrossSection.prototype.add = function(z) {
-      return this._add(o1(z));
-    }, t.CrossSection.prototype.subtract = function(z) {
-      return this._subtract(o1(z));
-    }, t.CrossSection.prototype.intersect = function(z) {
-      return this._intersect(o1(z));
+      const P = this._Bounds();
+      return { min: ["x", "y"].map((N) => P.min[N]), max: ["x", "y"].map((N) => P.max[N]) };
+    }, t.CrossSection.prototype.offset = function(P, N = "Round", Q = 2, t1 = 0) {
+      return this._Offset(P, n1(N), Q, t1);
+    }, t.CrossSection.prototype.simplify = function(P = 1e-6) {
+      return this._Simplify(P);
+    }, t.CrossSection.prototype.extrude = function(P, N = 0, Q = 0, t1 = [1, 1], _1 = !1) {
+      t1 = O([t1]);
+      const I1 = t._Extrude(this._ToPolygons(), P, N, Q, t1);
+      return _1 ? I1.translate([0, 0, -P / 2]) : I1;
+    }, t.CrossSection.prototype.revolve = function(P = 0, N = 360) {
+      return t._Revolve(this._ToPolygons(), P, N);
+    }, t.CrossSection.prototype.add = function(P) {
+      return this._add(o1(P));
+    }, t.CrossSection.prototype.subtract = function(P) {
+      return this._subtract(o1(P));
+    }, t.CrossSection.prototype.intersect = function(P) {
+      return this._intersect(o1(P));
     }, t.CrossSection.prototype.toPolygons = function() {
-      const z = this._ToPolygons(), K = _(z, (X) => [X.x, X.y]);
-      return z.delete(), K;
-    }, t.Manifold.prototype.smoothOut = function(z = 52.5, K = 0) {
-      return this._SmoothOut(z, K);
-    }, t.Manifold.prototype.warp = function(z) {
-      const K = F2(function(_1) {
-        const I1 = E1(_1, "double"), X1 = E1(_1 + 8, "double"), me = E1(_1 + 16, "double"), qe = [I1, X1, me];
-        z(qe), B1(_1, qe[0], "double"), B1(_1 + 8, qe[1], "double"), B1(_1 + 16, qe[2], "double");
-      }, "vi"), X = this._Warp(K);
-      V2(K);
-      const n1 = X.status();
-      if (n1 !== "NoError")
-        throw new t.ManifoldError(n1);
-      return X;
-    }, t.Manifold.prototype.warpBatch = function(z) {
-      const K = F2(function(_1, I1) {
-        const X1 = t.HEAPF64 ?? O;
-        if (!X1)
+      const P = this._ToPolygons(), N = _(P, (Q) => [Q.x, Q.y]);
+      return P.delete(), N;
+    }, t.Manifold.prototype.smoothOut = function(P = 52.5, N = 0) {
+      return this._SmoothOut(P, N);
+    }, t.Manifold.prototype.warp = function(P) {
+      const N = j2(function(_1) {
+        const I1 = E1(_1, "double"), W1 = E1(_1 + 8, "double"), ue = E1(_1 + 16, "double"), qe = [I1, W1, ue];
+        P(qe), $1(_1, qe[0], "double"), $1(_1 + 8, qe[1], "double"), $1(_1 + 16, qe[2], "double");
+      }, "vi"), Q = this._Warp(N);
+      L2(N);
+      const t1 = Q.status();
+      if (t1 !== "NoError")
+        throw new t.ManifoldError(t1);
+      return Q;
+    }, t.Manifold.prototype.warpBatch = function(P) {
+      const N = j2(function(_1, I1) {
+        const W1 = t.HEAPF64 ?? H;
+        if (!W1)
           throw new Error("WASM heap is not initialized (HEAPF64 unavailable)");
-        const me = new Float64Array(X1.buffer, _1, I1 * 3);
-        z(me, I1);
-      }, "vii"), X = this._WarpBatch(K);
-      V2(K);
-      const n1 = X.status();
-      if (n1 !== "NoError")
-        throw new t.ManifoldError(n1);
-      return X;
-    }, t.Manifold.prototype.calculateNormals = function(z = 0, K = 52.5) {
-      return this._CalculateNormals(z, K);
-    }, t.Manifold.prototype.smoothByNormals = function(z = 0) {
-      return this._SmoothByNormals(z);
-    }, t.Manifold.prototype.setProperties = function(z, K) {
-      const X = this.numProp(), n1 = F2(function(I1, X1, me) {
+        const ue = new Float64Array(W1.buffer, _1, I1 * 3);
+        P(ue, I1);
+      }, "vii"), Q = this._WarpBatch(N);
+      L2(N);
+      const t1 = Q.status();
+      if (t1 !== "NoError")
+        throw new t.ManifoldError(t1);
+      return Q;
+    }, t.Manifold.prototype.calculateNormals = function(P = 0, N = 52.5) {
+      return this._CalculateNormals(P, N);
+    }, t.Manifold.prototype.smoothByNormals = function(P = 0) {
+      return this._SmoothByNormals(P);
+    }, t.Manifold.prototype.setProperties = function(P, N) {
+      const Q = this.numProp(), t1 = j2(function(I1, W1, ue) {
         const qe = [];
-        for (let de = 0; de < z; ++de)
-          qe[de] = E1(I1 + 8 * de, "double");
-        const e2 = [];
-        for (let de = 0; de < 3; ++de)
-          e2[de] = E1(X1 + 8 * de, "double");
-        const w2 = [];
-        for (let de = 0; de < X; ++de)
-          w2[de] = E1(me + 8 * de, "double");
-        K(qe, e2, w2);
-        for (let de = 0; de < z; ++de)
-          B1(I1 + 8 * de, qe[de], "double");
-      }, "viii"), _1 = this._SetProperties(z, n1);
-      return V2(n1), _1;
-    }, t.Manifold.prototype.translate = function(...z) {
-      return this._Translate(G(z));
-    }, t.Manifold.prototype.rotate = function(z, K, X) {
-      return Array.isArray(z) ? this._Rotate(...z) : this._Rotate(z, K || 0, X || 0);
-    }, t.Manifold.prototype.scale = function(z) {
-      return typeof z == "number" ? this._Scale({ x: z, y: z, z }) : this._Scale(G([z]));
-    }, t.Manifold.prototype.mirror = function(z) {
-      return this._Mirror(G([z]));
-    }, t.Manifold.prototype.trimByPlane = function(z, K = 0) {
-      return this._TrimByPlane(G([z]), K);
-    }, t.Manifold.prototype.slice = function(z = 0) {
-      const K = this._Slice(z), X = new l1(K, Z("Positive"));
-      return R(K), X;
+        for (let fe = 0; fe < P; ++fe)
+          qe[fe] = E1(I1 + 8 * fe, "double");
+        const r2 = [];
+        for (let fe = 0; fe < 3; ++fe)
+          r2[fe] = E1(W1 + 8 * fe, "double");
+        const y2 = [];
+        for (let fe = 0; fe < Q; ++fe)
+          y2[fe] = E1(ue + 8 * fe, "double");
+        N(qe, r2, y2);
+        for (let fe = 0; fe < P; ++fe)
+          $1(I1 + 8 * fe, qe[fe], "double");
+      }, "viii"), _1 = this._SetProperties(P, t1);
+      return L2(t1), _1;
+    }, t.Manifold.prototype.translate = function(...P) {
+      return this._Translate(j(P));
+    }, t.Manifold.prototype.rotate = function(P, N, Q) {
+      return Array.isArray(P) ? this._Rotate(...P) : this._Rotate(P, N || 0, Q || 0);
+    }, t.Manifold.prototype.scale = function(P) {
+      return typeof P == "number" ? this._Scale({ x: P, y: P, z: P }) : this._Scale(j([P]));
+    }, t.Manifold.prototype.mirror = function(P) {
+      return this._Mirror(j([P]));
+    }, t.Manifold.prototype.trimByPlane = function(P, N = 0) {
+      return this._TrimByPlane(j([P]), N);
+    }, t.Manifold.prototype.slice = function(P = 0) {
+      const N = this._Slice(P), Q = new r1(N, U("Positive"));
+      return R(N), Q;
     }, t.Manifold.prototype.project = function() {
-      const z = this._Project(), K = new l1(z, Z("Positive"));
-      return R(z), K;
-    }, t.Manifold.prototype.rayCast = function(z, K) {
-      const X = this._RayCast(G([z]), G([K])), n1 = p(X, (_1) => ({ faceID: _1.faceID, distance: _1.distance, position: ["x", "y", "z"].map((I1) => _1.position[I1]), normal: ["x", "y", "z"].map((I1) => _1.normal[I1]) }));
-      return X.delete(), n1;
-    }, t.Manifold.prototype.split = function(z) {
-      const K = this._Split(z), X = p(K);
-      return K.delete(), X;
-    }, t.Manifold.prototype.splitByPlane = function(z, K = 0) {
-      const X = this._SplitByPlane(G([z]), K), n1 = p(X);
-      return X.delete(), n1;
+      const P = this._Project(), N = new r1(P, U("Positive"));
+      return R(P), N;
+    }, t.Manifold.prototype.rayCast = function(P, N) {
+      const Q = this._RayCast(j([P]), j([N])), t1 = p(Q, (_1) => ({ faceID: _1.faceID, distance: _1.distance, position: ["x", "y", "z"].map((I1) => _1.position[I1]), normal: ["x", "y", "z"].map((I1) => _1.normal[I1]) }));
+      return Q.delete(), t1;
+    }, t.Manifold.prototype.split = function(P) {
+      const N = this._Split(P), Q = p(N);
+      return N.delete(), Q;
+    }, t.Manifold.prototype.splitByPlane = function(P, N = 0) {
+      const Q = this._SplitByPlane(j([P]), N), t1 = p(Q);
+      return Q.delete(), t1;
     }, t.Manifold.prototype.decompose = function() {
-      const z = this._Decompose(), K = p(z);
-      return z.delete(), K;
+      const P = this._Decompose(), N = p(P);
+      return P.delete(), N;
     }, t.Manifold.prototype.boundingBox = function() {
-      const z = this._boundingBox();
-      return { min: ["x", "y", "z"].map((K) => z.min[K]), max: ["x", "y", "z"].map((K) => z.max[K]) };
-    }, t.Manifold.prototype.simplify = function(z = 0) {
-      return this._Simplify(z);
+      const P = this._boundingBox();
+      return { min: ["x", "y", "z"].map((N) => P.min[N]), max: ["x", "y", "z"].map((N) => P.max[N]) };
+    }, t.Manifold.prototype.simplify = function(P = 0) {
+      return this._Simplify(P);
     };
     class h1 {
-      constructor({ numProp: K = 3, triVerts: X = new Uint32Array(), vertProperties: n1 = new Float32Array(), mergeFromVert: _1, mergeToVert: I1, runIndex: X1, runOriginalID: me, faceID: qe, halfedgeTangent: e2, runTransform: w2, runFlags: de, tolerance: j3 = 0 } = {}) {
-        this.numProp = K, this.triVerts = X, this.vertProperties = n1, this.mergeFromVert = _1, this.mergeToVert = I1, this.runIndex = X1, this.runOriginalID = me, this.faceID = qe, this.halfedgeTangent = e2, this.runTransform = w2, this.runFlags = de, this.tolerance = j3;
+      constructor({ numProp: N = 3, triVerts: Q = new Uint32Array(), vertProperties: t1 = new Float32Array(), mergeFromVert: _1, mergeToVert: I1, runIndex: W1, runOriginalID: ue, faceID: qe, halfedgeTangent: r2, runTransform: y2, runFlags: fe, tolerance: L3 = 0 } = {}) {
+        this.numProp = N, this.triVerts = Q, this.vertProperties = t1, this.mergeFromVert = _1, this.mergeToVert = I1, this.runIndex = W1, this.runOriginalID = ue, this.faceID = qe, this.halfedgeTangent = r2, this.runTransform = y2, this.runFlags = fe, this.tolerance = L3;
       }
       get numTri() {
         return this.triVerts.length / 3;
@@ -11589,214 +11590,214 @@ async function ul(e = {}) {
         return this.runOriginalID.length;
       }
       merge() {
-        const { changed: K, mesh: X } = t._Merge(this);
-        return Object.assign(this, { ...X }), K;
+        const { changed: N, mesh: Q } = t._Merge(this);
+        return Object.assign(this, { ...Q }), N;
       }
-      verts(K) {
-        return this.triVerts.subarray(3 * K, 3 * (K + 1));
+      verts(N) {
+        return this.triVerts.subarray(3 * N, 3 * (N + 1));
       }
-      position(K) {
-        return this.vertProperties.subarray(this.numProp * K, this.numProp * K + 3);
+      position(N) {
+        return this.vertProperties.subarray(this.numProp * N, this.numProp * N + 3);
       }
-      extras(K) {
-        return this.vertProperties.subarray(this.numProp * K + 3, this.numProp * (K + 1));
+      extras(N) {
+        return this.vertProperties.subarray(this.numProp * N + 3, this.numProp * (N + 1));
       }
-      tangent(K) {
-        return this.halfedgeTangent.subarray(4 * K, 4 * (K + 1));
+      tangent(N) {
+        return this.halfedgeTangent.subarray(4 * N, 4 * (N + 1));
       }
-      transform(K) {
-        const X = new Array(16);
-        for (const n1 of [0, 1, 2, 3])
+      transform(N) {
+        const Q = new Array(16);
+        for (const t1 of [0, 1, 2, 3])
           for (const _1 of [0, 1, 2])
-            X[4 * n1 + _1] = this.runTransform[12 * K + 3 * n1 + _1];
-        return X[15] = 1, X;
+            Q[4 * t1 + _1] = this.runTransform[12 * N + 3 * t1 + _1];
+        return Q[15] = 1, Q;
       }
-      backside(K) {
-        return this.runFlags != null && K < this.runFlags.length && (this.runFlags[K] & 1) !== 0;
+      backside(N) {
+        return this.runFlags != null && N < this.runFlags.length && (this.runFlags[N] & 1) !== 0;
       }
-      hasNormals(K) {
-        return this.runFlags != null && K < this.runFlags.length && (this.runFlags[K] & 2) !== 0;
+      hasNormals(N) {
+        return this.runFlags != null && N < this.runFlags.length && (this.runFlags[N] & 2) !== 0;
       }
     }
-    t.Mesh = h1, t.Manifold.prototype.getMesh = function(z = -1) {
-      return new h1(this._GetMeshJS(z));
-    }, t.ManifoldError = function(K, ...X) {
-      let n1 = "Unknown error";
-      switch (K) {
+    t.Mesh = h1, t.Manifold.prototype.getMesh = function(P = -1) {
+      return new h1(this._GetMeshJS(P));
+    }, t.ManifoldError = function(N, ...Q) {
+      let t1 = "Unknown error";
+      switch (N) {
         case "NonFiniteVertex":
-          n1 = "Non-finite vertex";
+          t1 = "Non-finite vertex";
           break;
         case "NotManifold":
-          n1 = "Not manifold";
+          t1 = "Not manifold";
           break;
         case "VertexOutOfBounds":
-          n1 = "Vertex index out of bounds";
+          t1 = "Vertex index out of bounds";
           break;
         case "PropertiesWrongLength":
-          n1 = "Properties have wrong length";
+          t1 = "Properties have wrong length";
           break;
         case "MissingPositionProperties":
-          n1 = "Less than three properties";
+          t1 = "Less than three properties";
           break;
         case "MergeVectorsDifferentLengths":
-          n1 = "Merge vectors have different lengths";
+          t1 = "Merge vectors have different lengths";
           break;
         case "MergeIndexOutOfBounds":
-          n1 = "Merge index out of bounds";
+          t1 = "Merge index out of bounds";
           break;
         case "TransformWrongLength":
-          n1 = "Transform vector has wrong length";
+          t1 = "Transform vector has wrong length";
           break;
         case "RunIndexWrongLength":
-          n1 = "Run index vector has wrong length";
+          t1 = "Run index vector has wrong length";
           break;
         case "FaceIDWrongLength":
-          n1 = "Face ID vector has wrong length";
+          t1 = "Face ID vector has wrong length";
           break;
         case "InvalidConstruction":
-          n1 = "Manifold constructed with invalid parameters";
+          t1 = "Manifold constructed with invalid parameters";
           break;
         case "ResultTooLarge":
-          n1 = "Result exceeds maximum size";
+          t1 = "Result exceeds maximum size";
           break;
         case "InvalidTangents":
-          n1 = "Invalid halfedge tangents";
+          t1 = "Invalid halfedge tangents";
           break;
       }
-      const _1 = Error.apply(this, [n1, ...X]);
-      _1.name = this.name = "ManifoldError", this.message = _1.message, this.stack = _1.stack, this.code = K;
-    }, t.ManifoldError.prototype = Object.create(Error.prototype, { constructor: { value: t.ManifoldError, writable: !0, configurable: !0 } }), t.CrossSection = function(z, K = "Positive") {
-      const X = D(z), n1 = new l1(X, Z(K));
-      return R(X), n1;
-    }, t.CrossSection.ofPolygons = function(z, K = "Positive") {
-      return new t.CrossSection(z, K);
-    }, t.CrossSection.square = function(...z) {
-      let K;
-      z.length == 0 ? K = { x: 1, y: 1 } : typeof z[0] == "number" ? K = { x: z[0], y: z[0] } : K = j(z);
-      const X = z[1] || !1;
-      return t._Square(K, X);
-    }, t.CrossSection.circle = function(z, K = 0) {
-      return t._Circle(z, K);
+      const _1 = Error.apply(this, [t1, ...Q]);
+      _1.name = this.name = "ManifoldError", this.message = _1.message, this.stack = _1.stack, this.code = N;
+    }, t.ManifoldError.prototype = Object.create(Error.prototype, { constructor: { value: t.ManifoldError, writable: !0, configurable: !0 } }), t.CrossSection = function(P, N = "Positive") {
+      const Q = D(P), t1 = new r1(Q, U(N));
+      return R(Q), t1;
+    }, t.CrossSection.ofPolygons = function(P, N = "Positive") {
+      return new t.CrossSection(P, N);
+    }, t.CrossSection.square = function(...P) {
+      let N;
+      P.length == 0 ? N = { x: 1, y: 1 } : typeof P[0] == "number" ? N = { x: P[0], y: P[0] } : N = O(P);
+      const Q = P[1] || !1;
+      return t._Square(N, Q);
+    }, t.CrossSection.circle = function(P, N = 0) {
+      return t._Circle(P, N);
     };
-    function p1(z) {
-      return function(...K) {
-        K.length == 1 && (K = K[0]);
-        const X = new t.Vector_crossSection();
-        for (const _1 of K) X.push_back(o1(_1));
-        const n1 = t["_crossSection" + z](X);
-        return X.delete(), n1;
+    function x1(P) {
+      return function(...N) {
+        N.length == 1 && (N = N[0]);
+        const Q = new t.Vector_crossSection();
+        for (const _1 of N) Q.push_back(o1(_1));
+        const t1 = t["_crossSection" + P](Q);
+        return Q.delete(), t1;
       };
     }
-    t.CrossSection.compose = p1("Compose"), t.CrossSection.union = p1("UnionN"), t.CrossSection.difference = p1("DifferenceN"), t.CrossSection.intersection = p1("IntersectionN");
-    function y1(z, K) {
-      f(z, K, (X) => X instanceof Array ? { x: X[0], y: X[1] } : X);
+    t.CrossSection.compose = x1("Compose"), t.CrossSection.union = x1("UnionN"), t.CrossSection.difference = x1("DifferenceN"), t.CrossSection.intersection = x1("IntersectionN");
+    function y1(P, N) {
+      f(P, N, (Q) => Q instanceof Array ? { x: Q[0], y: Q[1] } : Q);
     }
-    t.CrossSection.hull = function(...z) {
-      z.length == 1 && (z = z[0]);
-      let K = new t.Vector_vec2();
-      for (const n1 of z)
-        if (n1 instanceof l1)
-          t._crossSectionCollectVertices(K, n1);
-        else if (n1 instanceof Array && n1.length == 2 && typeof n1[0] == "number")
-          K.push_back({ x: n1[0], y: n1[1] });
-        else if (n1.x)
-          K.push_back(n1);
+    t.CrossSection.hull = function(...P) {
+      P.length == 1 && (P = P[0]);
+      let N = new t.Vector_vec2();
+      for (const t1 of P)
+        if (t1 instanceof r1)
+          t._crossSectionCollectVertices(N, t1);
+        else if (t1 instanceof Array && t1.length == 2 && typeof t1[0] == "number")
+          N.push_back({ x: t1[0], y: t1[1] });
+        else if (t1.x)
+          N.push_back(t1);
         else {
-          const I1 = n1[0].length == 2 && typeof n1[0][0] == "number" || n1[0].x ? [n1] : n1;
-          for (const X1 of I1) y1(K, X1);
+          const I1 = t1[0].length == 2 && typeof t1[0][0] == "number" || t1[0].x ? [t1] : t1;
+          for (const W1 of I1) y1(N, W1);
         }
-      const X = t._crossSectionHullPoints(K);
-      return K.delete(), X;
-    }, t.CrossSection.prototype = Object.create(l1.prototype), Object.defineProperty(t.CrossSection, Symbol.hasInstance, { get: () => (z) => z instanceof l1 });
+      const Q = t._crossSectionHullPoints(N);
+      return N.delete(), Q;
+    }, t.CrossSection.prototype = Object.create(r1.prototype), Object.defineProperty(t.CrossSection, Symbol.hasInstance, { get: () => (P) => P instanceof r1 });
     const M1 = t.Manifold;
-    t.Manifold = function(z) {
-      const K = new M1(z), X = K.status();
-      if (X !== "NoError")
-        throw new t.ManifoldError(X);
-      return K;
-    }, t.Manifold.ofMesh = function(z) {
-      return new t.Manifold(z);
+    t.Manifold = function(P) {
+      const N = new M1(P), Q = N.status();
+      if (Q !== "NoError")
+        throw new t.ManifoldError(Q);
+      return N;
+    }, t.Manifold.ofMesh = function(P) {
+      return new t.Manifold(P);
     }, t.Manifold.tetrahedron = function() {
       return t._Tetrahedron();
-    }, t.Manifold.cube = function(...z) {
-      let K;
-      z.length == 0 ? K = { x: 1, y: 1, z: 1 } : typeof z[0] == "number" ? K = { x: z[0], y: z[0], z: z[0] } : K = G(z);
-      const X = z[1] || !1;
-      return t._Cube(K, X);
-    }, t.Manifold.cylinder = function(z, K, X = -1, n1 = 0, _1 = !1) {
-      return t._Cylinder(z, K, X, n1, _1);
-    }, t.Manifold.sphere = function(z, K = 0) {
-      return t._Sphere(z, K);
-    }, t.Manifold.smooth = function(z, K = []) {
-      const X = new t.Vector_smoothness();
-      f(X, K);
-      const n1 = t._Smooth(z, X);
-      return X.delete(), n1;
-    }, t.Manifold.extrude = function(z, K, X = 0, n1 = 0, _1 = [1, 1], I1 = !1) {
-      return (z instanceof l1 ? z : t.CrossSection(z, "Positive")).extrude(K, X, n1, _1, I1);
-    }, t.Manifold.revolve = function(z, K = 0, X = 360) {
-      return (z instanceof l1 ? z : t.CrossSection(z, "Positive")).revolve(K, X);
-    }, t.Manifold.reserveIDs = function(z) {
-      return t._ReserveIDs(z);
+    }, t.Manifold.cube = function(...P) {
+      let N;
+      P.length == 0 ? N = { x: 1, y: 1, z: 1 } : typeof P[0] == "number" ? N = { x: P[0], y: P[0], z: P[0] } : N = j(P);
+      const Q = P[1] || !1;
+      return t._Cube(N, Q);
+    }, t.Manifold.cylinder = function(P, N, Q = -1, t1 = 0, _1 = !1) {
+      return t._Cylinder(P, N, Q, t1, _1);
+    }, t.Manifold.sphere = function(P, N = 0) {
+      return t._Sphere(P, N);
+    }, t.Manifold.smooth = function(P, N = []) {
+      const Q = new t.Vector_smoothness();
+      f(Q, N);
+      const t1 = t._Smooth(P, Q);
+      return Q.delete(), t1;
+    }, t.Manifold.extrude = function(P, N, Q = 0, t1 = 0, _1 = [1, 1], I1 = !1) {
+      return (P instanceof r1 ? P : t.CrossSection(P, "Positive")).extrude(N, Q, t1, _1, I1);
+    }, t.Manifold.revolve = function(P, N = 0, Q = 360) {
+      return (P instanceof r1 ? P : t.CrossSection(P, "Positive")).revolve(N, Q);
+    }, t.Manifold.reserveIDs = function(P) {
+      return t._ReserveIDs(P);
     };
-    function T1(z) {
-      return function(...K) {
-        K.length == 1 && (K = K[0]);
-        const X = new t.Vector_manifold();
-        for (const _1 of K) X.push_back(_1);
-        const n1 = t["_manifold" + z + "N"](X);
-        return X.delete(), n1;
+    function T1(P) {
+      return function(...N) {
+        N.length == 1 && (N = N[0]);
+        const Q = new t.Vector_manifold();
+        for (const _1 of N) Q.push_back(_1);
+        const t1 = t["_manifold" + P + "N"](Q);
+        return Q.delete(), t1;
       };
     }
-    t.Manifold.union = T1("Union"), t.Manifold.compose = t.Manifold.union, t.Manifold.difference = T1("Difference"), t.Manifold.intersection = T1("Intersection"), t.Manifold.levelSet = function(z, K, X, n1 = 0, _1 = -1) {
-      const I1 = { min: { x: K.min[0], y: K.min[1], z: K.min[2] }, max: { x: K.max[0], y: K.max[1], z: K.max[2] } }, X1 = F2(function(qe) {
-        const e2 = E1(qe, "double"), w2 = E1(qe + 8, "double"), de = E1(qe + 16, "double");
-        return z([e2, w2, de]);
-      }, "di"), me = t._LevelSet(X1, I1, X, n1, _1);
-      return V2(X1), me;
-    }, t.ExecutionContext.prototype.fromMesh = function(z) {
-      return this._FromMesh(z);
-    }, t.ExecutionContext.prototype.smooth = function(z, K = []) {
-      const X = new t.Vector_smoothness();
-      f(X, K);
-      const n1 = this._Smooth(z, X);
-      return X.delete(), n1;
-    }, t.ExecutionContext.prototype.levelSet = function(z, K, X, n1 = 0, _1 = -1) {
-      const I1 = { min: { x: K.min[0], y: K.min[1], z: K.min[2] }, max: { x: K.max[0], y: K.max[1], z: K.max[2] } }, X1 = F2(function(qe) {
-        const e2 = E1(qe, "double"), w2 = E1(qe + 8, "double"), de = E1(qe + 16, "double");
-        return z([e2, w2, de]);
-      }, "di"), me = this._LevelSet(X1, I1, X, n1, _1);
-      return V2(X1), me;
+    t.Manifold.union = T1("Union"), t.Manifold.compose = t.Manifold.union, t.Manifold.difference = T1("Difference"), t.Manifold.intersection = T1("Intersection"), t.Manifold.levelSet = function(P, N, Q, t1 = 0, _1 = -1) {
+      const I1 = { min: { x: N.min[0], y: N.min[1], z: N.min[2] }, max: { x: N.max[0], y: N.max[1], z: N.max[2] } }, W1 = j2(function(qe) {
+        const r2 = E1(qe, "double"), y2 = E1(qe + 8, "double"), fe = E1(qe + 16, "double");
+        return P([r2, y2, fe]);
+      }, "di"), ue = t._LevelSet(W1, I1, Q, t1, _1);
+      return L2(W1), ue;
+    }, t.ExecutionContext.prototype.fromMesh = function(P) {
+      return this._FromMesh(P);
+    }, t.ExecutionContext.prototype.smooth = function(P, N = []) {
+      const Q = new t.Vector_smoothness();
+      f(Q, N);
+      const t1 = this._Smooth(P, Q);
+      return Q.delete(), t1;
+    }, t.ExecutionContext.prototype.levelSet = function(P, N, Q, t1 = 0, _1 = -1) {
+      const I1 = { min: { x: N.min[0], y: N.min[1], z: N.min[2] }, max: { x: N.max[0], y: N.max[1], z: N.max[2] } }, W1 = j2(function(qe) {
+        const r2 = E1(qe, "double"), y2 = E1(qe + 8, "double"), fe = E1(qe + 16, "double");
+        return P([r2, y2, fe]);
+      }, "di"), ue = this._LevelSet(W1, I1, Q, t1, _1);
+      return L2(W1), ue;
     };
-    function F1(z, K) {
-      f(z, K, (X) => X instanceof Array ? { x: X[0], y: X[1], z: X[2] } : X);
+    function V1(P, N) {
+      f(P, N, (Q) => Q instanceof Array ? { x: Q[0], y: Q[1], z: Q[2] } : Q);
     }
-    t.Manifold.hull = function(...z) {
-      z.length == 1 && (z = z[0]);
-      let K = new t.Vector_vec3();
-      for (const n1 of z)
-        n1 instanceof M1 ? t._manifoldCollectVertices(K, n1) : n1 instanceof Array && n1.length == 3 && typeof n1[0] == "number" ? K.push_back({ x: n1[0], y: n1[1], z: n1[2] }) : n1.x ? K.push_back(n1) : F1(K, n1);
-      const X = t._manifoldHullPoints(K);
-      return K.delete(), X;
-    }, t.Manifold.prototype = Object.create(M1.prototype), Object.defineProperty(t.Manifold, Symbol.hasInstance, { get: () => (z) => z instanceof M1 }), t.triangulate = function(z, K = -1, X = !0) {
-      const n1 = D(z), _1 = p(t._Triangulate(n1, K, X), (I1) => [I1[0], I1[1], I1[2]]);
-      return R(n1), _1;
+    t.Manifold.hull = function(...P) {
+      P.length == 1 && (P = P[0]);
+      let N = new t.Vector_vec3();
+      for (const t1 of P)
+        t1 instanceof M1 ? t._manifoldCollectVertices(N, t1) : t1 instanceof Array && t1.length == 3 && typeof t1[0] == "number" ? N.push_back({ x: t1[0], y: t1[1], z: t1[2] }) : t1.x ? N.push_back(t1) : V1(N, t1);
+      const Q = t._manifoldHullPoints(N);
+      return N.delete(), Q;
+    }, t.Manifold.prototype = Object.create(M1.prototype), Object.defineProperty(t.Manifold, Symbol.hasInstance, { get: () => (P) => P instanceof M1 }), t.triangulate = function(P, N = -1, Q = !0) {
+      const t1 = D(P), _1 = p(t._Triangulate(t1, N, Q), (I1) => [I1[0], I1[1], I1[2]]);
+      return R(t1), _1;
     };
   };
   var a = import.meta.url, c = "";
   function s(f) {
     return t.locateFile ? t.locateFile(f, c) : c + f;
   }
-  var h, m;
+  var h, u;
   if (l) {
-    var u = q("node:fs");
-    a.startsWith("file:") && (c = q("node:path").dirname(q("node:url").fileURLToPath(a)) + "/"), m = (f) => {
-      f = b(f) ? new URL(f) : f;
-      var p = u.readFileSync(f);
+    var o = q("node:fs");
+    a.startsWith("file:") && (c = q("node:path").dirname(q("node:url").fileURLToPath(a)) + "/"), u = (f) => {
+      f = x(f) ? new URL(f) : f;
+      var p = o.readFileSync(f);
       return p;
     }, h = async (f, p = !0) => {
-      f = b(f) ? new URL(f) : f;
-      var _ = u.readFileSync(f, p ? void 0 : "utf8");
+      f = x(f) ? new URL(f) : f;
+      var _ = o.readFileSync(f, p ? void 0 : "utf8");
       return _;
     }, process.argv.length > 1 && process.argv[1].replace(/\\/g, "/"), process.argv.slice(2);
   } else if (i || r) {
@@ -11804,11 +11805,11 @@ async function ul(e = {}) {
       c = new URL(".", a).href;
     } catch {
     }
-    r && (m = (f) => {
+    r && (u = (f) => {
       var p = new XMLHttpRequest();
       return p.open("GET", f, !1), p.responseType = "arraybuffer", p.send(null), new Uint8Array(p.response);
     }), h = async (f) => {
-      if (b(f))
+      if (x(f))
         return new Promise((_, D) => {
           var R = new XMLHttpRequest();
           R.open("GET", f, !0), R.responseType = "arraybuffer", R.onload = () => {
@@ -11826,95 +11827,95 @@ async function ul(e = {}) {
     };
   }
   console.log.bind(console);
-  var g = console.error.bind(console), v, y = !1, b = (f) => f.startsWith("file://"), C, P, M, B, x, I, T, A, N, O, J, L, t1 = !1;
-  function x1() {
-    var f = U5.buffer;
-    M = new Int8Array(f), x = new Int16Array(f), B = new Uint8Array(f), I = new Uint16Array(f), T = new Int32Array(f), A = new Uint32Array(f), N = new Float32Array(f), O = new Float64Array(f), J = new BigInt64Array(f), L = new BigUint64Array(f);
+  var g = console.error.bind(console), v, y = !1, x = (f) => f.startsWith("file://"), C, T, M, z, b, I, B, A, K, H, Z, $, Y = !1;
+  function k1() {
+    var f = W5.buffer;
+    M = new Int8Array(f), b = new Int16Array(f), z = new Uint8Array(f), I = new Uint16Array(f), B = new Int32Array(f), A = new Uint32Array(f), K = new Float32Array(f), H = new Float64Array(f), Z = new BigInt64Array(f), $ = new BigUint64Array(f);
   }
-  function Y() {
+  function J() {
     if (t.preRun)
       for (typeof t.preRun == "function" && (t.preRun = [t.preRun]); t.preRun.length; )
-        ie(t.preRun.shift());
-    a1(A1);
+        ne(t.preRun.shift());
+    s1(A1);
   }
   function d1() {
-    t1 = !0, K2.J();
+    Y = !0, G2.J();
   }
-  function w1() {
+  function f1() {
     if (t.postRun)
       for (typeof t.postRun == "function" && (t.postRun = [t.postRun]); t.postRun.length; )
-        m1(t.postRun.shift());
-    a1(H);
+        c1(t.postRun.shift());
+    s1(X);
   }
-  function N1(f) {
+  function K1(f) {
     t.onAbort?.(f), f = "Aborted(" + f + ")", g(f), y = !0, f += ". Build with -sASSERTIONS for more info.";
     var p = new WebAssembly.RuntimeError(f);
-    throw P?.(p), p;
+    throw T?.(p), p;
   }
-  var U1;
-  function $1() {
+  var Y1;
+  function ee() {
     return t.locateFile ? s("manifold.wasm") : new URL("" + new URL("manifold-BE4c7gO-.wasm", import.meta.url).href, import.meta.url).href;
   }
-  function ce(f) {
-    if (f == U1 && v)
+  function ae(f) {
+    if (f == Y1 && v)
       return new Uint8Array(v);
-    if (m)
-      return m(f);
+    if (u)
+      return u(f);
     throw "both async and sync fetching of the wasm failed";
   }
-  async function oe(f) {
+  async function me(f) {
     if (!v)
       try {
         var p = await h(f);
         return new Uint8Array(p);
       } catch {
       }
-    return ce(f);
+    return ae(f);
   }
-  async function ae(f, p) {
+  async function se(f, p) {
     try {
-      var _ = await oe(f), D = await WebAssembly.instantiate(_, p);
+      var _ = await me(f), D = await WebAssembly.instantiate(_, p);
       return D;
     } catch (R) {
-      g(`failed to asynchronously prepare wasm: ${R}`), N1(R);
+      g(`failed to asynchronously prepare wasm: ${R}`), K1(R);
     }
   }
   async function he(f, p, _) {
-    if (!f && !b(p) && !l)
+    if (!f && !x(p) && !l)
       try {
         var D = fetch(p, { credentials: "same-origin" }), R = await WebAssembly.instantiateStreaming(D, _);
         return R;
-      } catch (j) {
-        g(`wasm streaming compile failed: ${j}`), g("falling back to ArrayBuffer instantiation");
+      } catch (O) {
+        g(`wasm streaming compile failed: ${O}`), g("falling back to ArrayBuffer instantiation");
       }
-    return ae(p, _);
+    return se(p, _);
   }
-  function be() {
+  function ye() {
     var f = { a: N7 };
     return f;
   }
   async function S() {
-    function f(j, G) {
-      return K2 = j.exports, K2 = O7(K2), K7(K2), x1(), K2;
+    function f(O, j) {
+      return G2 = O.exports, G2 = O7(G2), K7(G2), k1(), G2;
     }
-    function p(j) {
-      return f(j.instance);
+    function p(O) {
+      return f(O.instance);
     }
-    var _ = be();
+    var _ = ye();
     if (t.instantiateWasm)
-      return new Promise((j, G) => {
-        t.instantiateWasm(_, (Z, Q) => {
-          j(f(Z));
+      return new Promise((O, j) => {
+        t.instantiateWasm(_, (U, n1) => {
+          O(f(U));
         });
       });
-    U1 ?? (U1 = $1());
-    var D = await he(v, U1, _), R = p(D);
+    Y1 ?? (Y1 = ee());
+    var D = await he(v, Y1, _), R = p(D);
     return R;
   }
-  var a1 = (f) => {
+  var s1 = (f) => {
     for (; f.length > 0; )
       f.shift()(t);
-  }, H = [], m1 = (f) => H.push(f), A1 = [], ie = (f) => A1.push(f);
+  }, X = [], c1 = (f) => X.push(f), A1 = [], ne = (f) => A1.push(f);
   function E1(f, p = "i8") {
     switch (p.endsWith("*") && (p = "*"), p) {
       case "i1":
@@ -11922,22 +11923,22 @@ async function ul(e = {}) {
       case "i8":
         return M[f >>> 0];
       case "i16":
-        return x[f >>> 1 >>> 0];
+        return b[f >>> 1 >>> 0];
       case "i32":
-        return T[f >>> 2 >>> 0];
+        return B[f >>> 2 >>> 0];
       case "i64":
-        return J[f >>> 3 >>> 0];
+        return Z[f >>> 3 >>> 0];
       case "float":
-        return N[f >>> 2 >>> 0];
+        return K[f >>> 2 >>> 0];
       case "double":
-        return O[f >>> 3 >>> 0];
+        return H[f >>> 3 >>> 0];
       case "*":
         return A[f >>> 2 >>> 0];
       default:
-        N1(`invalid type for getValue: ${p}`);
+        K1(`invalid type for getValue: ${p}`);
     }
   }
-  function B1(f, p, _ = "i8") {
+  function $1(f, p, _ = "i8") {
     switch (_.endsWith("*") && (_ = "*"), _) {
       case "i1":
         M[f >>> 0] = p;
@@ -11946,28 +11947,28 @@ async function ul(e = {}) {
         M[f >>> 0] = p;
         break;
       case "i16":
-        x[f >>> 1 >>> 0] = p;
+        b[f >>> 1 >>> 0] = p;
         break;
       case "i32":
-        T[f >>> 2 >>> 0] = p;
+        B[f >>> 2 >>> 0] = p;
         break;
       case "i64":
-        J[f >>> 3 >>> 0] = BigInt(p);
+        Z[f >>> 3 >>> 0] = BigInt(p);
         break;
       case "float":
-        N[f >>> 2 >>> 0] = p;
+        K[f >>> 2 >>> 0] = p;
         break;
       case "double":
-        O[f >>> 3 >>> 0] = p;
+        H[f >>> 3 >>> 0] = p;
         break;
       case "*":
         A[f >>> 2 >>> 0] = p;
         break;
       default:
-        N1(`invalid type for setValue: ${_}`);
+        K1(`invalid type for setValue: ${_}`);
     }
   }
-  class O1 {
+  class F1 {
     constructor(p) {
       this.excPtr = p, this.ptr = p - 24;
     }
@@ -12006,224 +12007,224 @@ async function ul(e = {}) {
     }
   }
   var e1 = 0;
-  function c1(f, p, _) {
+  function u1(f, p, _) {
     f >>>= 0, p >>>= 0, _ >>>= 0;
-    var D = new O1(f);
+    var D = new F1(f);
     throw D.init(p, _), e1 = f, e1;
   }
-  var b1 = () => N1(""), k1 = {}, V1 = (f) => {
+  var p1 = () => K1(""), w1 = {}, N1 = (f) => {
     for (; f.length; ) {
       var p = f.pop(), _ = f.pop();
       _(p);
     }
   };
-  function W1(f) {
+  function j1(f) {
     return this.fromWireType(A[f >>> 2 >>> 0]);
   }
-  var Q1 = {}, H1 = {}, fe = {}, u2 = class extends Error {
+  var te = {}, U1 = {}, ke = {}, t2 = class extends Error {
     constructor(p) {
       super(p), this.name = "InternalError";
     }
   }, Ee = (f) => {
-    throw new u2(f);
-  }, ze = (f, p, _) => {
-    f.forEach((Z) => fe[Z] = p);
-    function D(Z) {
-      var Q = _(Z);
-      Q.length !== f.length && Ee("Mismatched type converter count");
-      for (var l1 = 0; l1 < f.length; ++l1)
-        we(f[l1], Q[l1]);
+    throw new t2(f);
+  }, Xe = (f, p, _) => {
+    f.forEach((U) => ke[U] = p);
+    function D(U) {
+      var n1 = _(U);
+      n1.length !== f.length && Ee("Mismatched type converter count");
+      for (var r1 = 0; r1 < f.length; ++r1)
+        Me(f[r1], n1[r1]);
     }
-    var R = new Array(p.length), j = [], G = 0;
-    for (let [Z, Q] of p.entries())
-      H1.hasOwnProperty(Q) ? R[Z] = H1[Q] : (j.push(Q), Q1.hasOwnProperty(Q) || (Q1[Q] = []), Q1[Q].push(() => {
-        R[Z] = H1[Q], ++G, G === j.length && D(R);
+    var R = new Array(p.length), O = [], j = 0;
+    for (let [U, n1] of p.entries())
+      U1.hasOwnProperty(n1) ? R[U] = U1[n1] : (O.push(n1), te.hasOwnProperty(n1) || (te[n1] = []), te[n1].push(() => {
+        R[U] = U1[n1], ++j, j === O.length && D(R);
       }));
-    j.length === 0 && D(R);
-  }, c5 = function(f) {
+    O.length === 0 && D(R);
+  }, b2 = function(f) {
     f >>>= 0;
-    var p = k1[f];
-    delete k1[f];
-    var _ = p.rawConstructor, D = p.rawDestructor, R = p.fields, j = R.map((G) => G.getterReturnType).concat(R.map((G) => G.setterArgumentType));
-    ze([f], j, (G) => {
-      var Z = {};
-      for (var [Q, l1] of R.entries()) {
-        const o1 = G[Q], h1 = l1.getter, p1 = l1.getterContext, y1 = G[Q + R.length], M1 = l1.setter, T1 = l1.setterContext;
-        Z[l1.fieldName] = { read: (F1) => o1.fromWireType(h1(p1, F1)), write: (F1, z) => {
-          var K = [];
-          M1(T1, F1, y1.toWireType(K, z)), V1(K);
+    var p = w1[f];
+    delete w1[f];
+    var _ = p.rawConstructor, D = p.rawDestructor, R = p.fields, O = R.map((j) => j.getterReturnType).concat(R.map((j) => j.setterArgumentType));
+    Xe([f], O, (j) => {
+      var U = {};
+      for (var [n1, r1] of R.entries()) {
+        const o1 = j[n1], h1 = r1.getter, x1 = r1.getterContext, y1 = j[n1 + R.length], M1 = r1.setter, T1 = r1.setterContext;
+        U[r1.fieldName] = { read: (V1) => o1.fromWireType(h1(x1, V1)), write: (V1, P) => {
+          var N = [];
+          M1(T1, V1, y1.toWireType(N, P)), N1(N);
         }, optional: o1.optional };
       }
       return [{ name: p.name, fromWireType: (o1) => {
         var h1 = {};
-        for (var p1 in Z)
-          h1[p1] = Z[p1].read(o1);
+        for (var x1 in U)
+          h1[x1] = U[x1].read(o1);
         return D(o1), h1;
       }, toWireType: (o1, h1) => {
-        for (var p1 in Z)
-          if (!(p1 in h1) && !Z[p1].optional)
-            throw new TypeError(`Missing field: "${p1}"`);
+        for (var x1 in U)
+          if (!(x1 in h1) && !U[x1].optional)
+            throw new TypeError(`Missing field: "${x1}"`);
         var y1 = _();
-        for (p1 in Z)
-          Z[p1].write(y1, h1[p1]);
+        for (x1 in U)
+          U[x1].write(y1, h1[x1]);
         return o1 !== null && o1.push(D, y1), y1;
-      }, readValueFromPointer: W1, destructorFunction: D }];
+      }, readValueFromPointer: j1, destructorFunction: D }];
     });
   }, pe = (f) => {
     f >>>= 0;
     for (var p = ""; ; ) {
-      var _ = B[f++ >>> 0];
+      var _ = z[f++ >>> 0];
       if (!_) return p;
       p += String.fromCharCode(_);
     }
-  }, h2 = class extends Error {
+  }, I2 = class extends Error {
     constructor(p) {
       super(p), this.name = "BindingError";
     }
-  }, ee = (f) => {
-    throw new h2(f);
+  }, H1 = (f) => {
+    throw new I2(f);
   };
-  function I3(f, p, _ = {}) {
+  function R3(f, p, _ = {}) {
     var D = p.name;
-    if (f || ee(`type "${D}" must have a positive integer typeid pointer`), H1.hasOwnProperty(f)) {
+    if (f || H1(`type "${D}" must have a positive integer typeid pointer`), U1.hasOwnProperty(f)) {
       if (_.ignoreDuplicateRegistrations)
         return;
-      ee(`Cannot register type '${D}' twice`);
+      H1(`Cannot register type '${D}' twice`);
     }
-    if (H1[f] = p, delete fe[f], Q1.hasOwnProperty(f)) {
-      var R = Q1[f];
-      delete Q1[f], R.forEach((j) => j());
+    if (U1[f] = p, delete ke[f], te.hasOwnProperty(f)) {
+      var R = te[f];
+      delete te[f], R.forEach((O) => O());
     }
   }
-  function we(f, p, _ = {}) {
-    return I3(f, p, _);
+  function Me(f, p, _ = {}) {
+    return R3(f, p, _);
   }
-  var d5 = (f, p, _) => {
+  var w2 = (f, p, _) => {
     switch (p) {
       case 1:
-        return _ ? (D) => M[D >>> 0] : (D) => B[D >>> 0];
+        return _ ? (D) => M[D >>> 0] : (D) => z[D >>> 0];
       case 2:
-        return _ ? (D) => x[D >>> 1 >>> 0] : (D) => I[D >>> 1 >>> 0];
+        return _ ? (D) => b[D >>> 1 >>> 0] : (D) => I[D >>> 1 >>> 0];
       case 4:
-        return _ ? (D) => T[D >>> 2 >>> 0] : (D) => A[D >>> 2 >>> 0];
+        return _ ? (D) => B[D >>> 2 >>> 0] : (D) => A[D >>> 2 >>> 0];
       case 8:
-        return _ ? (D) => J[D >>> 3 >>> 0] : (D) => L[D >>> 3 >>> 0];
+        return _ ? (D) => Z[D >>> 3 >>> 0] : (D) => $[D >>> 3 >>> 0];
       default:
         throw new TypeError(`invalid integer width (${p}): ${f}`);
     }
-  }, f2 = function(f, p, _, D, R) {
+  }, N5 = function(f, p, _, D, R) {
     f >>>= 0, p >>>= 0, _ >>>= 0, p = pe(p);
-    const j = D === 0n;
-    let G = (Z) => Z;
-    if (j) {
-      const Z = _ * 8;
-      G = (Q) => BigInt.asUintN(Z, Q), R = G(R);
+    const O = D === 0n;
+    let j = (U) => U;
+    if (O) {
+      const U = _ * 8;
+      j = (n1) => BigInt.asUintN(U, n1), R = j(R);
     }
-    we(f, { name: p, fromWireType: G, toWireType: (Z, Q) => (typeof Q == "number" && (Q = BigInt(Q)), Q), readValueFromPointer: d5(p, _, !j), destructorFunction: null });
+    Me(f, { name: p, fromWireType: j, toWireType: (U, n1) => (typeof n1 == "number" && (n1 = BigInt(n1)), n1), readValueFromPointer: w2(p, _, !O), destructorFunction: null });
   };
-  function z2(f, p, _, D) {
-    f >>>= 0, p >>>= 0, p = pe(p), we(f, { name: p, fromWireType: function(R) {
+  function k2(f, p, _, D) {
+    f >>>= 0, p >>>= 0, p = pe(p), Me(f, { name: p, fromWireType: function(R) {
       return !!R;
-    }, toWireType: function(R, j) {
-      return j ? _ : D;
+    }, toWireType: function(R, O) {
+      return O ? _ : D;
     }, readValueFromPointer: function(R) {
-      return this.fromWireType(B[R >>> 0]);
+      return this.fromWireType(z[R >>> 0]);
     }, destructorFunction: null });
   }
-  var K5 = (f) => ({ count: f.count, deleteScheduled: f.deleteScheduled, preservePointerOnDelete: f.preservePointerOnDelete, ptr: f.ptr, ptrType: f.ptrType, smartPtr: f.smartPtr, smartPtrType: f.smartPtrType }), a2 = (f) => {
+  var R2 = (f) => ({ count: f.count, deleteScheduled: f.deleteScheduled, preservePointerOnDelete: f.preservePointerOnDelete, ptr: f.ptr, ptrType: f.ptrType, smartPtr: f.smartPtr, smartPtrType: f.smartPtrType }), i5 = (f) => {
     function p(_) {
       return _.$$.ptrType.registeredClass.name;
     }
-    ee(p(f) + " instance already deleted");
-  }, J2 = !1, u5 = (f) => {
-  }, h5 = (f) => {
+    H1(p(f) + " instance already deleted");
+  }, c2 = !1, f5 = (f) => {
+  }, O5 = (f) => {
     f.smartPtr ? f.smartPtrType.rawDestructor(f.smartPtr) : f.ptrType.registeredClass.rawDestructor(f.ptr);
-  }, N5 = (f) => {
+  }, r5 = (f) => {
     f.count.value -= 1;
     var p = f.count.value === 0;
-    p && h5(f);
-  }, p2 = (f) => globalThis.FinalizationRegistry ? (J2 = new FinalizationRegistry((p) => {
-    N5(p.$$);
-  }), p2 = (p) => {
+    p && O5(f);
+  }, F2 = (f) => globalThis.FinalizationRegistry ? (c2 = new FinalizationRegistry((p) => {
+    r5(p.$$);
+  }), F2 = (p) => {
     var _ = p.$$, D = !!_.smartPtr;
     if (D) {
       var R = { $$: _ };
-      J2.register(p, R, p);
+      c2.register(p, R, p);
     }
     return p;
-  }, u5 = (p) => J2.unregister(p), p2(f)) : (p2 = (p) => p, f), f5 = () => {
-    let f = P2.prototype;
+  }, f5 = (p) => c2.unregister(p), F2(f)) : (F2 = (p) => p, f), j5 = () => {
+    let f = _2.prototype;
     Object.assign(f, { isAliasOf(_) {
-      if (!(this instanceof P2) || !(_ instanceof P2))
+      if (!(this instanceof _2) || !(_ instanceof _2))
         return !1;
       var D = this.$$.ptrType.registeredClass, R = this.$$.ptr;
       _.$$ = _.$$;
-      for (var j = _.$$.ptrType.registeredClass, G = _.$$.ptr; D.baseClass; )
+      for (var O = _.$$.ptrType.registeredClass, j = _.$$.ptr; D.baseClass; )
         R = D.upcast(R), D = D.baseClass;
-      for (; j.baseClass; )
-        G = j.upcast(G), j = j.baseClass;
-      return D === j && R === G;
+      for (; O.baseClass; )
+        j = O.upcast(j), O = O.baseClass;
+      return D === O && R === j;
     }, clone() {
-      if (this.$$.ptr || a2(this), this.$$.preservePointerOnDelete)
+      if (this.$$.ptr || i5(this), this.$$.preservePointerOnDelete)
         return this.$$.count.value += 1, this;
-      var _ = p2(Object.create(Object.getPrototypeOf(this), { $$: { value: K5(this.$$) } }));
+      var _ = F2(Object.create(Object.getPrototypeOf(this), { $$: { value: R2(this.$$) } }));
       return _.$$.count.value += 1, _.$$.deleteScheduled = !1, _;
     }, delete() {
-      this.$$.ptr || a2(this), this.$$.deleteScheduled && !this.$$.preservePointerOnDelete && ee("Object already scheduled for deletion"), u5(this), N5(this.$$), this.$$.preservePointerOnDelete || (this.$$.smartPtr = void 0, this.$$.ptr = void 0);
+      this.$$.ptr || i5(this), this.$$.deleteScheduled && !this.$$.preservePointerOnDelete && H1("Object already scheduled for deletion"), f5(this), r5(this.$$), this.$$.preservePointerOnDelete || (this.$$.smartPtr = void 0, this.$$.ptr = void 0);
     }, isDeleted() {
       return !this.$$.ptr;
     }, deleteLater() {
-      return this.$$.ptr || a2(this), this.$$.deleteScheduled && !this.$$.preservePointerOnDelete && ee("Object already scheduled for deletion"), this.$$.deleteScheduled = !0, this;
+      return this.$$.ptr || i5(this), this.$$.deleteScheduled && !this.$$.preservePointerOnDelete && H1("Object already scheduled for deletion"), this.$$.deleteScheduled = !0, this;
     } });
     const p = Symbol.dispose;
     p && (f[p] = f.delete);
   };
-  function P2() {
+  function _2() {
   }
-  var Fe = (f, p) => Object.defineProperty(p, "name", { value: f }), s2 = {}, g2 = (f, p, _) => {
+  var V2 = (f, p) => Object.defineProperty(p, "name", { value: f }), Ye = {}, d2 = (f, p, _) => {
     if (f[p].overloadTable === void 0) {
       var D = f[p];
       f[p] = function(...R) {
-        return f[p].overloadTable.hasOwnProperty(R.length) || ee(`Function '${_}' called with an invalid number of arguments (${R.length}) - expects one of (${f[p].overloadTable})!`), f[p].overloadTable[R.length].apply(this, R);
+        return f[p].overloadTable.hasOwnProperty(R.length) || H1(`Function '${_}' called with an invalid number of arguments (${R.length}) - expects one of (${f[p].overloadTable})!`), f[p].overloadTable[R.length].apply(this, R);
       }, f[p].overloadTable = [], f[p].overloadTable[D.argCount] = D;
     }
-  }, T2 = (f, p, _) => {
-    t.hasOwnProperty(f) ? ((_ === void 0 || t[f].overloadTable !== void 0 && t[f].overloadTable[_] !== void 0) && ee(`Cannot register public name '${f}' twice`), g2(t, f, f), t[f].overloadTable.hasOwnProperty(_) && ee(`Cannot register multiple overloads of a function with the same number of arguments (${_})!`), t[f].overloadTable[_] = p) : (t[f] = p, t[f].argCount = _);
-  }, Q2 = 48, B2 = 57, p5 = (f) => {
+  }, Je = (f, p, _) => {
+    t.hasOwnProperty(f) ? ((_ === void 0 || t[f].overloadTable !== void 0 && t[f].overloadTable[_] !== void 0) && H1(`Cannot register public name '${f}' twice`), d2(t, f, f), t[f].overloadTable.hasOwnProperty(_) && H1(`Cannot register multiple overloads of a function with the same number of arguments (${_})!`), t[f].overloadTable[_] = p) : (t[f] = p, t[f].argCount = _);
+  }, F3 = 48, l5 = 57, K2 = (f) => {
     f = f.replace(/[^a-zA-Z0-9_]/g, "$");
     var p = f.charCodeAt(0);
-    return p >= Q2 && p <= B2 ? `_${f}` : f;
+    return p >= F3 && p <= l5 ? `_${f}` : f;
   };
-  function O5(f, p, _, D, R, j, G, Z) {
-    this.name = f, this.constructor = p, this.instancePrototype = _, this.rawDestructor = D, this.baseClass = R, this.getActualType = j, this.upcast = G, this.downcast = Z, this.pureVirtualFunctions = [];
+  function p5(f, p, _, D, R, O, j, U) {
+    this.name = f, this.constructor = p, this.instancePrototype = _, this.rawDestructor = D, this.baseClass = R, this.getActualType = O, this.upcast = j, this.downcast = U, this.pureVirtualFunctions = [];
   }
-  var g5 = (f, p, _) => {
+  var q5 = (f, p, _) => {
     for (; p !== _; )
-      p.upcast || ee(`Expected null or instance of ${_.name}, got an instance of ${p.name}`), f = p.upcast(f), p = p.baseClass;
+      p.upcast || H1(`Expected null or instance of ${_.name}, got an instance of ${p.name}`), f = p.upcast(f), p = p.baseClass;
     return f;
-  }, e5 = (f) => {
+  }, g5 = (f) => {
     if (f === null)
       return "null";
     var p = typeof f;
     return p === "object" || p === "array" || p === "function" ? f.toString() : "" + f;
   };
-  function j5(f, p) {
+  function L5(f, p) {
     if (p === null)
-      return this.isReference && ee(`null is not a valid ${this.name}`), 0;
-    p.$$ || ee(`Cannot pass "${e5(p)}" as a ${this.name}`), p.$$.ptr || ee(`Cannot pass deleted object as a pointer of type ${this.name}`);
-    var _ = p.$$.ptrType.registeredClass, D = g5(p.$$.ptr, _, this.registeredClass);
+      return this.isReference && H1(`null is not a valid ${this.name}`), 0;
+    p.$$ || H1(`Cannot pass "${g5(p)}" as a ${this.name}`), p.$$.ptr || H1(`Cannot pass deleted object as a pointer of type ${this.name}`);
+    var _ = p.$$.ptrType.registeredClass, D = q5(p.$$.ptr, _, this.registeredClass);
     return D;
   }
-  function R3(f, p) {
+  function G5(f, p) {
     var _;
     if (p === null)
-      return this.isReference && ee(`null is not a valid ${this.name}`), this.isSmartPointer ? (_ = this.rawConstructor(), f !== null && f.push(this.rawDestructor, _), _) : 0;
-    (!p || !p.$$) && ee(`Cannot pass "${e5(p)}" as a ${this.name}`), p.$$.ptr || ee(`Cannot pass deleted object as a pointer of type ${this.name}`), !this.isConst && p.$$.ptrType.isConst && ee(`Cannot convert argument of type ${p.$$.smartPtrType ? p.$$.smartPtrType.name : p.$$.ptrType.name} to parameter type ${this.name}`);
+      return this.isReference && H1(`null is not a valid ${this.name}`), this.isSmartPointer ? (_ = this.rawConstructor(), f !== null && f.push(this.rawDestructor, _), _) : 0;
+    (!p || !p.$$) && H1(`Cannot pass "${g5(p)}" as a ${this.name}`), p.$$.ptr || H1(`Cannot pass deleted object as a pointer of type ${this.name}`), !this.isConst && p.$$.ptrType.isConst && H1(`Cannot convert argument of type ${p.$$.smartPtrType ? p.$$.smartPtrType.name : p.$$.ptrType.name} to parameter type ${this.name}`);
     var D = p.$$.ptrType.registeredClass;
-    if (_ = g5(p.$$.ptr, D, this.registeredClass), this.isSmartPointer)
-      switch (p.$$.smartPtr === void 0 && ee("Passing raw pointer to smart pointer is illegal"), this.sharingPolicy) {
+    if (_ = q5(p.$$.ptr, D, this.registeredClass), this.isSmartPointer)
+      switch (p.$$.smartPtr === void 0 && H1("Passing raw pointer to smart pointer is illegal"), this.sharingPolicy) {
         case 0:
-          p.$$.smartPtrType === this ? _ = p.$$.smartPtr : ee(`Cannot convert argument of type ${p.$$.smartPtrType ? p.$$.smartPtrType.name : p.$$.ptrType.name} to parameter type ${this.name}`);
+          p.$$.smartPtrType === this ? _ = p.$$.smartPtr : H1(`Cannot convert argument of type ${p.$$.smartPtrType ? p.$$.smartPtrType.name : p.$$.ptrType.name} to parameter type ${this.name}`);
           break;
         case 1:
           _ = p.$$.smartPtr;
@@ -12233,42 +12234,42 @@ async function ul(e = {}) {
             _ = p.$$.smartPtr;
           else {
             var R = p.clone();
-            _ = this.rawShare(_, j1.toHandle(() => R.delete())), f !== null && f.push(this.rawDestructor, _);
+            _ = this.rawShare(_, oe.toHandle(() => R.delete())), f !== null && f.push(this.rawDestructor, _);
           }
           break;
         default:
-          ee("Unsupported sharing policy");
+          H1("Unsupported sharing policy");
       }
     return _;
   }
-  function L5(f, p) {
+  function V3(f, p) {
     if (p === null)
-      return this.isReference && ee(`null is not a valid ${this.name}`), 0;
-    p.$$ || ee(`Cannot pass "${e5(p)}" as a ${this.name}`), p.$$.ptr || ee(`Cannot pass deleted object as a pointer of type ${this.name}`), p.$$.ptrType.isConst && ee(`Cannot convert argument of type ${p.$$.ptrType.name} to parameter type ${this.name}`);
-    var _ = p.$$.ptrType.registeredClass, D = g5(p.$$.ptr, _, this.registeredClass);
+      return this.isReference && H1(`null is not a valid ${this.name}`), 0;
+    p.$$ || H1(`Cannot pass "${g5(p)}" as a ${this.name}`), p.$$.ptr || H1(`Cannot pass deleted object as a pointer of type ${this.name}`), p.$$.ptrType.isConst && H1(`Cannot convert argument of type ${p.$$.ptrType.name} to parameter type ${this.name}`);
+    var _ = p.$$.ptrType.registeredClass, D = q5(p.$$.ptr, _, this.registeredClass);
     return D;
   }
-  var x2 = (f, p, _) => {
+  var x5 = (f, p, _) => {
     if (p === _)
       return f;
     if (_.baseClass === void 0)
       return null;
-    var D = x2(f, p, _.baseClass);
+    var D = x5(f, p, _.baseClass);
     return D === null ? null : _.downcast(D);
-  }, G5 = {}, k = (f, p) => {
-    for (p === void 0 && ee("ptr should not be undefined"); f.baseClass; )
+  }, N2 = {}, U5 = (f, p) => {
+    for (p === void 0 && H1("ptr should not be undefined"); f.baseClass; )
       p = f.upcast(p), f = f.baseClass;
     return p;
-  }, E = (f, p) => (p = k(f, p), G5[p]), V = (f, p) => {
+  }, k = (f, p) => (p = U5(f, p), N2[p]), E = (f, p) => {
     (!p.ptrType || !p.ptr) && Ee("makeClassHandle requires ptr and ptrType");
     var _ = !!p.smartPtrType, D = !!p.smartPtr;
-    return _ !== D && Ee("Both smartPtrType and smartPtr must be specified"), p.count = { value: 1 }, p2(Object.create(f, { $$: { value: p, writable: !0 } }));
+    return _ !== D && Ee("Both smartPtrType and smartPtr must be specified"), p.count = { value: 1 }, F2(Object.create(f, { $$: { value: p, writable: !0 } }));
   };
-  function F(f) {
+  function V(f) {
     var p = this.getPointee(f);
     if (!p)
       return this.destructor(f), null;
-    var _ = E(this.registeredClass, p);
+    var _ = k(this.registeredClass, p);
     if (_ !== void 0) {
       if (_.$$.count.value === 0)
         return _.$$.ptr = p, _.$$.smartPtr = f, _.clone();
@@ -12276,306 +12277,306 @@ async function ul(e = {}) {
       return this.destructor(f), D;
     }
     function R() {
-      return this.isSmartPointer ? V(this.registeredClass.instancePrototype, { ptrType: this.pointeeType, ptr: p, smartPtrType: this, smartPtr: f }) : V(this.registeredClass.instancePrototype, { ptrType: this, ptr: f });
+      return this.isSmartPointer ? E(this.registeredClass.instancePrototype, { ptrType: this.pointeeType, ptr: p, smartPtrType: this, smartPtr: f }) : E(this.registeredClass.instancePrototype, { ptrType: this, ptr: f });
     }
-    var j = this.registeredClass.getActualType(p), G = s2[j];
-    if (!G)
+    var O = this.registeredClass.getActualType(p), j = Ye[O];
+    if (!j)
       return R.call(this);
-    var Z;
-    this.isConst ? Z = G.constPointerType : Z = G.pointerType;
-    var Q = x2(p, this.registeredClass, Z.registeredClass);
-    return Q === null ? R.call(this) : this.isSmartPointer ? V(Z.registeredClass.instancePrototype, { ptrType: Z, ptr: Q, smartPtrType: this, smartPtr: f }) : V(Z.registeredClass.instancePrototype, { ptrType: Z, ptr: Q });
+    var U;
+    this.isConst ? U = j.constPointerType : U = j.pointerType;
+    var n1 = x5(p, this.registeredClass, U.registeredClass);
+    return n1 === null ? R.call(this) : this.isSmartPointer ? E(U.registeredClass.instancePrototype, { ptrType: U, ptr: n1, smartPtrType: this, smartPtr: f }) : E(U.registeredClass.instancePrototype, { ptrType: U, ptr: n1 });
   }
-  var W = () => {
-    Object.assign(U.prototype, { getPointee(f) {
+  var F = () => {
+    Object.assign(L.prototype, { getPointee(f) {
       return this.rawGetPointee && (f = this.rawGetPointee(f)), f;
     }, destructor(f) {
       this.rawDestructor?.(f);
-    }, readValueFromPointer: W1, fromWireType: F });
+    }, readValueFromPointer: j1, fromWireType: V });
   };
-  function U(f, p, _, D, R, j, G, Z, Q, l1, o1) {
-    this.name = f, this.registeredClass = p, this.isReference = _, this.isConst = D, this.isSmartPointer = R, this.pointeeType = j, this.sharingPolicy = G, this.rawGetPointee = Z, this.rawConstructor = Q, this.rawShare = l1, this.rawDestructor = o1, !R && p.baseClass === void 0 ? D ? (this.toWireType = j5, this.destructorFunction = null) : (this.toWireType = L5, this.destructorFunction = null) : this.toWireType = R3;
+  function L(f, p, _, D, R, O, j, U, n1, r1, o1) {
+    this.name = f, this.registeredClass = p, this.isReference = _, this.isConst = D, this.isSmartPointer = R, this.pointeeType = O, this.sharingPolicy = j, this.rawGetPointee = U, this.rawConstructor = n1, this.rawShare = r1, this.rawDestructor = o1, !R && p.baseClass === void 0 ? D ? (this.toWireType = L5, this.destructorFunction = null) : (this.toWireType = V3, this.destructorFunction = null) : this.toWireType = G5;
   }
-  var $ = (f, p, _) => {
+  var W = (f, p, _) => {
     t.hasOwnProperty(f) || Ee("Replacing nonexistent public symbol"), t[f].overloadTable !== void 0 && _ !== void 0 ? t[f].overloadTable[_] = p : (t[f] = p, t[f].argCount = _);
-  }, i1 = (f) => b5.get(f), q1 = (f, p, _ = [], D = !1) => {
-    var R = i1(p), j = R(..._);
-    function G(Z) {
-      return f[0] == "p" ? Z >>> 0 : Z;
+  }, G = (f) => w5.get(f), i1 = (f, p, _ = [], D = !1) => {
+    var R = G(p), O = R(..._);
+    function j(U) {
+      return f[0] == "p" ? U >>> 0 : U;
     }
-    return G(j);
-  }, s1 = (f, p, _ = !1) => (...D) => q1(f, p, D, _), u1 = (f, p, _ = !1) => {
+    return j(O);
+  }, a1 = (f, p, _ = !1) => (...D) => i1(f, p, D, _), l1 = (f, p, _ = !1) => {
     f = pe(f);
     function D() {
       if (f.includes("p"))
-        return s1(f, p, _);
-      var j = i1(p);
-      return j;
+        return a1(f, p, _);
+      var O = G(p);
+      return O;
     }
     var R = D();
-    return typeof R != "function" && ee(`unknown function pointer with signature ${f}: ${p}`), R;
+    return typeof R != "function" && H1(`unknown function pointer with signature ${f}: ${p}`), R;
   };
-  class r1 extends Error {
+  class g1 extends Error {
   }
-  var f1 = (f) => {
-    var p = q6(f), _ = pe(p);
-    return b2(p), _;
-  }, D1 = (f, p) => {
+  var q1 = (f) => {
+    var p = a6(f), _ = pe(p);
+    return v2(p), _;
+  }, m1 = (f, p) => {
     var _ = [], D = {};
-    function R(j) {
-      if (!D[j] && !H1[j]) {
-        if (fe[j]) {
-          fe[j].forEach(R);
+    function R(O) {
+      if (!D[O] && !U1[O]) {
+        if (ke[O]) {
+          ke[O].forEach(R);
           return;
         }
-        _.push(j), D[j] = !0;
+        _.push(O), D[O] = !0;
       }
     }
-    throw p.forEach(R), new r1(`${f}: ` + _.map(f1).join([", "]));
+    throw p.forEach(R), new g1(`${f}: ` + _.map(q1).join([", "]));
   };
-  function z1(f, p, _, D, R, j, G, Z, Q, l1, o1, h1, p1) {
-    f >>>= 0, p >>>= 0, _ >>>= 0, D >>>= 0, R >>>= 0, j >>>= 0, G >>>= 0, Z >>>= 0, Q >>>= 0, l1 >>>= 0, o1 >>>= 0, h1 >>>= 0, p1 >>>= 0, o1 = pe(o1), j = u1(R, j), Z && (Z = u1(G, Z)), l1 && (l1 = u1(Q, l1)), p1 = u1(h1, p1);
-    var y1 = p5(o1);
-    T2(y1, function() {
-      D1(`Cannot construct ${o1} due to unbound types`, [D]);
-    }), ze([f, p, _], D ? [D] : [], (M1) => {
-      var X1;
+  function z1(f, p, _, D, R, O, j, U, n1, r1, o1, h1, x1) {
+    f >>>= 0, p >>>= 0, _ >>>= 0, D >>>= 0, R >>>= 0, O >>>= 0, j >>>= 0, U >>>= 0, n1 >>>= 0, r1 >>>= 0, o1 >>>= 0, h1 >>>= 0, x1 >>>= 0, o1 = pe(o1), O = l1(R, O), U && (U = l1(j, U)), r1 && (r1 = l1(n1, r1)), x1 = l1(h1, x1);
+    var y1 = K2(o1);
+    Je(y1, function() {
+      m1(`Cannot construct ${o1} due to unbound types`, [D]);
+    }), Xe([f, p, _], D ? [D] : [], (M1) => {
+      var W1;
       M1 = M1[0];
-      var T1, F1;
-      D ? (T1 = M1.registeredClass, F1 = T1.instancePrototype) : F1 = P2.prototype;
-      var z = Fe(o1, function(...me) {
-        if (Object.getPrototypeOf(this) !== K)
-          throw new h2(`Use 'new' to construct ${o1}`);
-        if (X.constructor_body === void 0)
-          throw new h2(`${o1} has no accessible constructor`);
-        var qe = X.constructor_body[me.length];
+      var T1, V1;
+      D ? (T1 = M1.registeredClass, V1 = T1.instancePrototype) : V1 = _2.prototype;
+      var P = V2(o1, function(...ue) {
+        if (Object.getPrototypeOf(this) !== N)
+          throw new I2(`Use 'new' to construct ${o1}`);
+        if (Q.constructor_body === void 0)
+          throw new I2(`${o1} has no accessible constructor`);
+        var qe = Q.constructor_body[ue.length];
         if (qe === void 0)
-          throw new h2(`Tried to invoke ctor of ${o1} with invalid number of parameters (${me.length}) - expected (${Object.keys(X.constructor_body).toString()}) parameters instead!`);
-        return qe.apply(this, me);
-      }), K = Object.create(F1, { constructor: { value: z } });
-      z.prototype = K;
-      var X = new O5(o1, z, K, p1, T1, j, Z, l1);
-      X.baseClass && ((X1 = X.baseClass).__derivedClasses ?? (X1.__derivedClasses = []), X.baseClass.__derivedClasses.push(X));
-      var n1 = new U(o1, X, !0, !1, !1), _1 = new U(o1 + "*", X, !1, !1, !1), I1 = new U(o1 + " const*", X, !1, !0, !1);
-      return s2[f] = { pointerType: _1, constPointerType: I1 }, $(y1, z), [n1, _1, I1];
+          throw new I2(`Tried to invoke ctor of ${o1} with invalid number of parameters (${ue.length}) - expected (${Object.keys(Q.constructor_body).toString()}) parameters instead!`);
+        return qe.apply(this, ue);
+      }), N = Object.create(V1, { constructor: { value: P } });
+      P.prototype = N;
+      var Q = new p5(o1, P, N, x1, T1, O, U, r1);
+      Q.baseClass && ((W1 = Q.baseClass).__derivedClasses ?? (W1.__derivedClasses = []), Q.baseClass.__derivedClasses.push(Q));
+      var t1 = new L(o1, Q, !0, !1, !1), _1 = new L(o1 + "*", Q, !1, !1, !1), I1 = new L(o1 + " const*", Q, !1, !0, !1);
+      return Ye[f] = { pointerType: _1, constPointerType: I1 }, W(y1, P), [t1, _1, I1];
     });
   }
-  var P1 = (f, p) => {
+  var D1 = (f, p) => {
     for (var _ = [], D = 0; D < f; D++)
       _.push(A[p + D * 4 >>> 2 >>> 0]);
     return _;
   };
-  function K1(f) {
+  function P1(f) {
     for (var p = 1; p < f.length; ++p)
       if (f[p] !== null && f[p].destructorFunction === void 0)
         return !0;
     return !1;
   }
-  var Z1 = { ftf: function(p, _, D, R, j, G, Z) {
+  var B1 = { ftf: function(p, _, D, R, O, j, U) {
     return function() {
-      var Q = D(R), l1 = G(Q);
-      return l1;
+      var n1 = D(R), r1 = j(n1);
+      return r1;
     };
-  }, tffn: function(p, _, D, R, j, G, Z) {
+  }, tffn: function(p, _, D, R, O, j, U) {
     return function() {
-      var Q = Z(null, this);
-      D(R, Q);
+      var n1 = U(null, this);
+      D(R, n1);
     };
-  }, ttfn: function(p, _, D, R, j, G, Z) {
+  }, ttfn: function(p, _, D, R, O, j, U) {
     return function() {
-      var Q = Z(null, this), l1 = D(R, Q), o1 = G(l1);
+      var n1 = U(null, this), r1 = D(R, n1), o1 = j(r1);
       return o1;
     };
-  }, ttfnn: function(p, _, D, R, j, G, Z, Q) {
-    return function(l1) {
-      var o1 = Z(null, this), h1 = Q(null, l1), p1 = D(R, o1, h1), y1 = G(p1);
+  }, ttfnn: function(p, _, D, R, O, j, U, n1) {
+    return function(r1) {
+      var o1 = U(null, this), h1 = n1(null, r1), x1 = D(R, o1, h1), y1 = j(x1);
       return y1;
     };
-  }, ttfnnn: function(p, _, D, R, j, G, Z, Q, l1) {
+  }, ttfnnn: function(p, _, D, R, O, j, U, n1, r1) {
     return function(o1, h1) {
-      var p1 = Z(null, this), y1 = Q(null, o1), M1 = l1(null, h1), T1 = D(R, p1, y1, M1), F1 = G(T1);
-      return F1;
+      var x1 = U(null, this), y1 = n1(null, o1), M1 = r1(null, h1), T1 = D(R, x1, y1, M1), V1 = j(T1);
+      return V1;
     };
-  }, ttfnntnnn: function(p, _, D, R, j, G, Z, Q, l1, o1, h1, p1, y1) {
-    return function(M1, T1, F1, z, K) {
-      var X = Z(null, this), n1 = Q(null, M1), _1 = l1(null, T1), I1 = o1(null, F1), X1 = h1(null, z), me = p1(null, K), qe = D(R, X, n1, _1, I1, X1, me);
+  }, ttfnntnnn: function(p, _, D, R, O, j, U, n1, r1, o1, h1, x1, y1) {
+    return function(M1, T1, V1, P, N) {
+      var Q = U(null, this), t1 = n1(null, M1), _1 = r1(null, T1), I1 = o1(null, V1), W1 = h1(null, P), ue = x1(null, N), qe = D(R, Q, t1, _1, I1, W1, ue);
       y1(_1);
-      var e2 = G(qe);
-      return e2;
+      var r2 = j(qe);
+      return r2;
     };
-  }, tffnt: function(p, _, D, R, j, G, Z, Q, l1) {
+  }, tffnt: function(p, _, D, R, O, j, U, n1, r1) {
     return function(o1) {
-      var h1 = Z(null, this), p1 = Q(null, o1);
-      D(R, h1, p1), l1(p1);
+      var h1 = U(null, this), x1 = n1(null, o1);
+      D(R, h1, x1), r1(x1);
     };
-  }, tffnnt: function(p, _, D, R, j, G, Z, Q, l1, o1) {
-    return function(h1, p1) {
-      var y1 = Z(null, this), M1 = Q(null, h1), T1 = l1(null, p1);
+  }, tffnnt: function(p, _, D, R, O, j, U, n1, r1, o1) {
+    return function(h1, x1) {
+      var y1 = U(null, this), M1 = n1(null, h1), T1 = r1(null, x1);
       D(R, y1, M1, T1), o1(T1);
     };
-  }, ttfnnt: function(p, _, D, R, j, G, Z, Q, l1, o1) {
-    return function(h1, p1) {
-      var y1 = Z(null, this), M1 = Q(null, h1), T1 = l1(null, p1), F1 = D(R, y1, M1, T1);
+  }, ttfnnt: function(p, _, D, R, O, j, U, n1, r1, o1) {
+    return function(h1, x1) {
+      var y1 = U(null, this), M1 = n1(null, h1), T1 = r1(null, x1), V1 = D(R, y1, M1, T1);
       o1(T1);
-      var z = G(F1);
-      return z;
+      var P = j(V1);
+      return P;
     };
-  }, tffnn: function(p, _, D, R, j, G, Z, Q) {
-    return function(l1) {
-      var o1 = Z(null, this), h1 = Q(null, l1);
+  }, tffnn: function(p, _, D, R, O, j, U, n1) {
+    return function(r1) {
+      var o1 = U(null, this), h1 = n1(null, r1);
       D(R, o1, h1);
     };
-  }, tffnnn: function(p, _, D, R, j, G, Z, Q, l1) {
+  }, tffnnn: function(p, _, D, R, O, j, U, n1, r1) {
     return function(o1, h1) {
-      var p1 = Z(null, this), y1 = Q(null, o1), M1 = l1(null, h1);
-      D(R, p1, y1, M1);
+      var x1 = U(null, this), y1 = n1(null, o1), M1 = r1(null, h1);
+      D(R, x1, y1, M1);
     };
-  }, ftfnn: function(p, _, D, R, j, G, Z, Q, l1) {
+  }, ftfnn: function(p, _, D, R, O, j, U, n1, r1) {
     return function(o1, h1) {
-      var p1 = Q(null, o1), y1 = l1(null, h1), M1 = D(R, p1, y1), T1 = G(M1);
+      var x1 = n1(null, o1), y1 = r1(null, h1), M1 = D(R, x1, y1), T1 = j(M1);
       return T1;
     };
-  }, ttfnt: function(p, _, D, R, j, G, Z, Q, l1) {
+  }, ttfnt: function(p, _, D, R, O, j, U, n1, r1) {
     return function(o1) {
-      var h1 = Z(null, this), p1 = Q(null, o1), y1 = D(R, h1, p1);
-      l1(p1);
-      var M1 = G(y1);
+      var h1 = U(null, this), x1 = n1(null, o1), y1 = D(R, h1, x1);
+      r1(x1);
+      var M1 = j(y1);
       return M1;
     };
-  }, ttfnnnnn: function(p, _, D, R, j, G, Z, Q, l1, o1, h1) {
-    return function(p1, y1, M1, T1) {
-      var F1 = Z(null, this), z = Q(null, p1), K = l1(null, y1), X = o1(null, M1), n1 = h1(null, T1), _1 = D(R, F1, z, K, X, n1), I1 = G(_1);
+  }, ttfnnnnn: function(p, _, D, R, O, j, U, n1, r1, o1, h1) {
+    return function(x1, y1, M1, T1) {
+      var V1 = U(null, this), P = n1(null, x1), N = r1(null, y1), Q = o1(null, M1), t1 = h1(null, T1), _1 = D(R, V1, P, N, Q, t1), I1 = j(_1);
       return I1;
     };
-  }, ftftn: function(p, _, D, R, j, G, Z, Q, l1, o1) {
-    return function(h1, p1) {
-      var y1 = Q(null, h1), M1 = l1(null, p1), T1 = D(R, y1, M1);
+  }, ftftn: function(p, _, D, R, O, j, U, n1, r1, o1) {
+    return function(h1, x1) {
+      var y1 = n1(null, h1), M1 = r1(null, x1), T1 = D(R, y1, M1);
       o1(y1);
-      var F1 = G(T1);
-      return F1;
+      var V1 = j(T1);
+      return V1;
     };
-  }, ftfn: function(p, _, D, R, j, G, Z, Q) {
-    return function(l1) {
-      var o1 = Q(null, l1), h1 = D(R, o1), p1 = G(h1);
-      return p1;
+  }, ftfn: function(p, _, D, R, O, j, U, n1) {
+    return function(r1) {
+      var o1 = n1(null, r1), h1 = D(R, o1), x1 = j(h1);
+      return x1;
     };
-  }, fffnn: function(p, _, D, R, j, G, Z, Q, l1) {
+  }, fffnn: function(p, _, D, R, O, j, U, n1, r1) {
     return function(o1, h1) {
-      var p1 = Q(null, o1), y1 = l1(null, h1);
-      D(R, p1, y1);
+      var x1 = n1(null, o1), y1 = r1(null, h1);
+      D(R, x1, y1);
     };
-  }, ttfntn: function(p, _, D, R, j, G, Z, Q, l1, o1) {
-    return function(h1, p1) {
-      var y1 = Z(null, this), M1 = Q(null, h1), T1 = l1(null, p1), F1 = D(R, y1, M1, T1);
+  }, ttfntn: function(p, _, D, R, O, j, U, n1, r1, o1) {
+    return function(h1, x1) {
+      var y1 = U(null, this), M1 = n1(null, h1), T1 = r1(null, x1), V1 = D(R, y1, M1, T1);
       o1(M1);
-      var z = G(F1);
-      return z;
+      var P = j(V1);
+      return P;
     };
-  }, ttfnnnn: function(p, _, D, R, j, G, Z, Q, l1, o1) {
-    return function(h1, p1, y1) {
-      var M1 = Z(null, this), T1 = Q(null, h1), F1 = l1(null, p1), z = o1(null, y1), K = D(R, M1, T1, F1, z), X = G(K);
-      return X;
+  }, ttfnnnn: function(p, _, D, R, O, j, U, n1, r1, o1) {
+    return function(h1, x1, y1) {
+      var M1 = U(null, this), T1 = n1(null, h1), V1 = r1(null, x1), P = o1(null, y1), N = D(R, M1, T1, V1, P), Q = j(N);
+      return Q;
     };
-  }, ttfntt: function(p, _, D, R, j, G, Z, Q, l1, o1, h1) {
-    return function(p1, y1) {
-      var M1 = Z(null, this), T1 = Q(null, p1), F1 = l1(null, y1), z = D(R, M1, T1, F1);
-      o1(T1), h1(F1);
-      var K = G(z);
-      return K;
+  }, ttfntt: function(p, _, D, R, O, j, U, n1, r1, o1, h1) {
+    return function(x1, y1) {
+      var M1 = U(null, this), T1 = n1(null, x1), V1 = r1(null, y1), P = D(R, M1, T1, V1);
+      o1(T1), h1(V1);
+      var N = j(P);
+      return N;
     };
-  }, ftfnnnnn: function(p, _, D, R, j, G, Z, Q, l1, o1, h1, p1) {
-    return function(y1, M1, T1, F1, z) {
-      var K = Q(null, y1), X = l1(null, M1), n1 = o1(null, T1), _1 = h1(null, F1), I1 = p1(null, z), X1 = D(R, K, X, n1, _1, I1), me = G(X1);
-      return me;
+  }, ftfnnnnn: function(p, _, D, R, O, j, U, n1, r1, o1, h1, x1) {
+    return function(y1, M1, T1, V1, P) {
+      var N = n1(null, y1), Q = r1(null, M1), t1 = o1(null, T1), _1 = h1(null, V1), I1 = x1(null, P), W1 = D(R, N, Q, t1, _1, I1), ue = j(W1);
+      return ue;
     };
-  }, ftfnnnnt: function(p, _, D, R, j, G, Z, Q, l1, o1, h1, p1, y1) {
-    return function(M1, T1, F1, z, K) {
-      var X = Q(null, M1), n1 = l1(null, T1), _1 = o1(null, F1), I1 = h1(null, z), X1 = p1(null, K), me = D(R, X, n1, _1, I1, X1);
-      y1(X1);
-      var qe = G(me);
+  }, ftfnnnnt: function(p, _, D, R, O, j, U, n1, r1, o1, h1, x1, y1) {
+    return function(M1, T1, V1, P, N) {
+      var Q = n1(null, M1), t1 = r1(null, T1), _1 = o1(null, V1), I1 = h1(null, P), W1 = x1(null, N), ue = D(R, Q, t1, _1, I1, W1);
+      y1(W1);
+      var qe = j(ue);
       return qe;
     };
-  }, ftfnnn: function(p, _, D, R, j, G, Z, Q, l1, o1) {
-    return function(h1, p1, y1) {
-      var M1 = Q(null, h1), T1 = l1(null, p1), F1 = o1(null, y1), z = D(R, M1, T1, F1), K = G(z);
-      return K;
+  }, ftfnnn: function(p, _, D, R, O, j, U, n1, r1, o1) {
+    return function(h1, x1, y1) {
+      var M1 = n1(null, h1), T1 = r1(null, x1), V1 = o1(null, y1), P = D(R, M1, T1, V1), N = j(P);
+      return N;
     };
-  }, ftfntnnn: function(p, _, D, R, j, G, Z, Q, l1, o1, h1, p1, y1) {
-    return function(M1, T1, F1, z, K) {
-      var X = Q(null, M1), n1 = l1(null, T1), _1 = o1(null, F1), I1 = h1(null, z), X1 = p1(null, K), me = D(R, X, n1, _1, I1, X1);
-      y1(n1);
-      var qe = G(me);
+  }, ftfntnnn: function(p, _, D, R, O, j, U, n1, r1, o1, h1, x1, y1) {
+    return function(M1, T1, V1, P, N) {
+      var Q = n1(null, M1), t1 = r1(null, T1), _1 = o1(null, V1), I1 = h1(null, P), W1 = x1(null, N), ue = D(R, Q, t1, _1, I1, W1);
+      y1(t1);
+      var qe = j(ue);
       return qe;
     };
-  }, fffn: function(p, _, D, R, j, G, Z, Q) {
-    return function(l1) {
-      var o1 = Q(null, l1);
+  }, fffn: function(p, _, D, R, O, j, U, n1) {
+    return function(r1) {
+      var o1 = n1(null, r1);
       D(R, o1);
     };
-  }, fff: function(p, _, D, R, j, G, Z) {
+  }, fff: function(p, _, D, R, O, j, U) {
     return function() {
       D(R);
     };
   } };
-  function L1(f, p, _, D) {
+  function O1(f, p, _, D) {
     const R = [p ? "t" : "f", _ ? "t" : "f", D ? "t" : "f"];
-    for (let j = p ? 1 : 2; j < f.length; ++j) {
-      const G = f[j];
-      let Z = "";
-      G.destructorFunction === void 0 ? Z = "u" : G.destructorFunction === null ? Z = "n" : Z = "t", R.push(Z);
+    for (let O = p ? 1 : 2; O < f.length; ++O) {
+      const j = f[O];
+      let U = "";
+      j.destructorFunction === void 0 ? U = "u" : j.destructorFunction === null ? U = "n" : U = "t", R.push(U);
     }
     return R.join("");
   }
-  function se(f, p, _, D, R, j) {
-    var G = p.length;
-    G < 2 && ee("argTypes array size mismatch! Must at least get return value and 'this' types!");
-    for (var Z = p[1] !== null && _ !== null, Q = K1(p), l1 = !p[0].isVoid, o1 = p[0], h1 = p[1], p1 = [f, ee, D, R, V1, o1.fromWireType.bind(o1), h1?.toWireType.bind(h1)], y1 = 2; y1 < G; ++y1) {
+  function L1(f, p, _, D, R, O) {
+    var j = p.length;
+    j < 2 && H1("argTypes array size mismatch! Must at least get return value and 'this' types!");
+    for (var U = p[1] !== null && _ !== null, n1 = P1(p), r1 = !p[0].isVoid, o1 = p[0], h1 = p[1], x1 = [f, H1, D, R, N1, o1.fromWireType.bind(o1), h1?.toWireType.bind(h1)], y1 = 2; y1 < j; ++y1) {
       var M1 = p[y1];
-      p1.push(M1.toWireType.bind(M1));
+      x1.push(M1.toWireType.bind(M1));
     }
-    if (!Q)
-      for (var y1 = Z ? 1 : 2; y1 < p.length; ++y1)
-        p[y1].destructorFunction !== null && p1.push(p[y1].destructorFunction);
-    var T1 = L1(p, Z, l1, j), F1 = Z1[T1](...p1);
-    return Fe(f, F1);
+    if (!n1)
+      for (var y1 = U ? 1 : 2; y1 < p.length; ++y1)
+        p[y1].destructorFunction !== null && x1.push(p[y1].destructorFunction);
+    var T1 = O1(p, U, r1, O), V1 = B1[T1](...x1);
+    return V2(f, V1);
   }
-  var ke = function(f, p, _, D, R, j) {
-    f >>>= 0, _ >>>= 0, D >>>= 0, R >>>= 0, j >>>= 0;
-    var G = P1(p, _);
-    R = u1(D, R), ze([], [f], (Z) => {
-      Z = Z[0];
-      var Q = `constructor ${Z.name}`;
-      if (Z.registeredClass.constructor_body === void 0 && (Z.registeredClass.constructor_body = []), Z.registeredClass.constructor_body[p - 1] !== void 0)
-        throw new h2(`Cannot register multiple constructors with identical number of parameters (${p - 1}) for class '${Z.name}'! Overload resolution is currently only performed using the parameter count, not actual type info!`);
-      return Z.registeredClass.constructor_body[p - 1] = () => {
-        D1(`Cannot construct ${Z.name} due to unbound types`, G);
-      }, ze([], G, (l1) => (l1.splice(1, 0, null), Z.registeredClass.constructor_body[p - 1] = se(Q, l1, null, R, j), [])), [];
+  var ie = function(f, p, _, D, R, O) {
+    f >>>= 0, _ >>>= 0, D >>>= 0, R >>>= 0, O >>>= 0;
+    var j = D1(p, _);
+    R = l1(D, R), Xe([], [f], (U) => {
+      U = U[0];
+      var n1 = `constructor ${U.name}`;
+      if (U.registeredClass.constructor_body === void 0 && (U.registeredClass.constructor_body = []), U.registeredClass.constructor_body[p - 1] !== void 0)
+        throw new I2(`Cannot register multiple constructors with identical number of parameters (${p - 1}) for class '${U.name}'! Overload resolution is currently only performed using the parameter count, not actual type info!`);
+      return U.registeredClass.constructor_body[p - 1] = () => {
+        m1(`Cannot construct ${U.name} due to unbound types`, j);
+      }, Xe([], j, (r1) => (r1.splice(1, 0, null), U.registeredClass.constructor_body[p - 1] = L1(n1, r1, null, R, O), [])), [];
     });
-  }, ge = (f) => {
+  }, ce = (f) => {
     f = f.trim();
     const p = f.indexOf("(");
     return p === -1 ? f : f.slice(0, p);
-  }, Ve = function(f, p, _, D, R, j, G, Z, Q, l1) {
-    f >>>= 0, p >>>= 0, D >>>= 0, R >>>= 0, j >>>= 0, G >>>= 0;
-    var o1 = P1(_, D);
-    p = pe(p), p = ge(p), j = u1(R, j, Q), ze([], [f], (h1) => {
+  }, xe = function(f, p, _, D, R, O, j, U, n1, r1) {
+    f >>>= 0, p >>>= 0, D >>>= 0, R >>>= 0, O >>>= 0, j >>>= 0;
+    var o1 = D1(_, D);
+    p = pe(p), p = ce(p), O = l1(R, O, n1), Xe([], [f], (h1) => {
       h1 = h1[0];
-      var p1 = `${h1.name}.${p}`;
-      p.startsWith("@@") && (p = Symbol[p.substring(2)]), Z && h1.registeredClass.pureVirtualFunctions.push(p);
+      var x1 = `${h1.name}.${p}`;
+      p.startsWith("@@") && (p = Symbol[p.substring(2)]), U && h1.registeredClass.pureVirtualFunctions.push(p);
       function y1() {
-        D1(`Cannot call ${p1} due to unbound types`, o1);
+        m1(`Cannot call ${x1} due to unbound types`, o1);
       }
       var M1 = h1.registeredClass.instancePrototype, T1 = M1[p];
-      return T1 === void 0 || T1.overloadTable === void 0 && T1.className !== h1.name && T1.argCount === _ - 2 ? (y1.argCount = _ - 2, y1.className = h1.name, M1[p] = y1) : (g2(M1, p, p1), M1[p].overloadTable[_ - 2] = y1), ze([], o1, (F1) => {
-        var z = se(p1, F1, h1, j, G, Q);
-        return M1[p].overloadTable === void 0 ? (z.argCount = _ - 2, M1[p] = z) : M1[p].overloadTable[_ - 2] = z, [];
+      return T1 === void 0 || T1.overloadTable === void 0 && T1.className !== h1.name && T1.argCount === _ - 2 ? (y1.argCount = _ - 2, y1.className = h1.name, M1[p] = y1) : (d2(M1, p, x1), M1[p].overloadTable[_ - 2] = y1), Xe([], o1, (V1) => {
+        var P = L1(x1, V1, h1, O, j, n1);
+        return M1[p].overloadTable === void 0 ? (P.argCount = _ - 2, M1[p] = P) : M1[p].overloadTable[_ - 2] = P, [];
       }), [];
     });
-  }, n5 = [], Qe = [0, 1, , 1, null, 1, !0, 1, !1, 1];
-  function I2(f) {
-    f >>>= 0, f > 9 && --Qe[f + 1] === 0 && (Qe[f] = void 0, n5.push(f));
+  }, be = [], Ie = [0, 1, , 1, null, 1, !0, 1, !1, 1];
+  function u2(f) {
+    f >>>= 0, f > 9 && --Ie[f + 1] === 0 && (Ie[f] = void 0, be.push(f));
   }
-  var j1 = { toValue: (f) => (f || ee(`Cannot use deleted val. handle = ${f}`), Qe[f]), toHandle: (f) => {
+  var oe = { toValue: (f) => (f || H1(`Cannot use deleted val. handle = ${f}`), Ie[f]), toHandle: (f) => {
     switch (f) {
       case void 0:
         return 2;
@@ -12586,34 +12587,34 @@ async function ul(e = {}) {
       case !1:
         return 8;
       default: {
-        const p = n5.pop() || Qe.length;
-        return Qe[p] = f, Qe[p + 1] = 1, p;
+        const p = be.pop() || Ie.length;
+        return Ie[p] = f, Ie[p + 1] = 1, p;
       }
     }
-  } }, t5 = { name: "emscripten::val", fromWireType: (f) => {
-    var p = j1.toValue(f);
-    return I2(f), p;
-  }, toWireType: (f, p) => j1.toHandle(p), readValueFromPointer: W1, destructorFunction: null };
-  function F3(f) {
-    return f >>>= 0, we(f, t5);
+  } }, de = { name: "emscripten::val", fromWireType: (f) => {
+    var p = oe.toValue(f);
+    return u2(f), p;
+  }, toWireType: (f, p) => oe.toHandle(p), readValueFromPointer: j1, destructorFunction: null };
+  function i2(f) {
+    return f >>>= 0, Me(f, de);
   }
-  var x5 = (f, p, _) => {
+  var h2 = (f, p, _) => {
     switch (p) {
       case 1:
         return _ ? function(D) {
           return this.fromWireType(M[D >>> 0]);
         } : function(D) {
-          return this.fromWireType(B[D >>> 0]);
+          return this.fromWireType(z[D >>> 0]);
         };
       case 2:
         return _ ? function(D) {
-          return this.fromWireType(x[D >>> 1 >>> 0]);
+          return this.fromWireType(b[D >>> 1 >>> 0]);
         } : function(D) {
           return this.fromWireType(I[D >>> 1 >>> 0]);
         };
       case 4:
         return _ ? function(D) {
-          return this.fromWireType(T[D >>> 2 >>> 0]);
+          return this.fromWireType(B[D >>> 2 >>> 0]);
         } : function(D) {
           return this.fromWireType(A[D >>> 2 >>> 0]);
         };
@@ -12621,49 +12622,49 @@ async function ul(e = {}) {
         throw new TypeError(`invalid integer width (${p}): ${f}`);
     }
   };
-  function j8(f) {
+  function b5(f) {
     return f === 0 ? "object" : f === 1 ? "number" : "string";
   }
   function L8(f, p, _, D, R) {
     f >>>= 0, p >>>= 0, _ >>>= 0, p = pe(p);
-    const j = j8(R);
-    switch (j) {
+    const O = b5(R);
+    switch (O) {
       case "object": {
-        let l1 = function() {
+        let r1 = function() {
         };
-        l1.values = {}, we(f, { name: p, constructor: l1, valueType: j, fromWireType: function(o1) {
+        r1.values = {}, Me(f, { name: p, constructor: r1, valueType: O, fromWireType: function(o1) {
           return this.constructor.values[o1];
-        }, toWireType: (o1, h1) => h1.value, readValueFromPointer: x5(p, _, D), destructorFunction: null }), T2(p, l1);
+        }, toWireType: (o1, h1) => h1.value, readValueFromPointer: h2(p, _, D), destructorFunction: null }), Je(p, r1);
         break;
       }
       case "number": {
-        var G = {};
-        we(f, { name: p, keysMap: G, valueType: j, fromWireType: (l1) => l1, toWireType: (l1, o1) => o1, readValueFromPointer: x5(p, _, D), destructorFunction: null }), T2(p, G), delete t[p].argCount;
+        var j = {};
+        Me(f, { name: p, keysMap: j, valueType: O, fromWireType: (r1) => r1, toWireType: (r1, o1) => o1, readValueFromPointer: h2(p, _, D), destructorFunction: null }), Je(p, j), delete t[p].argCount;
         break;
       }
       case "string": {
-        var Z = {}, Q = {}, G = {};
-        we(f, { name: p, valuesMap: Z, reverseMap: Q, keysMap: G, valueType: j, fromWireType: function(o1) {
+        var U = {}, n1 = {}, j = {};
+        Me(f, { name: p, valuesMap: U, reverseMap: n1, keysMap: j, valueType: O, fromWireType: function(o1) {
           return this.reverseMap[o1];
         }, toWireType: function(o1, h1) {
           return this.valuesMap[h1];
-        }, readValueFromPointer: x5(p, _, D), destructorFunction: null }), T2(p, G), delete t[p].argCount;
+        }, readValueFromPointer: h2(p, _, D), destructorFunction: null }), Je(p, j), delete t[p].argCount;
         break;
       }
     }
   }
-  var Q4 = (f, p) => {
-    var _ = H1[f];
-    return _ === void 0 && ee(`${p} has unknown type ${f1(f)}`), _;
+  var e6 = (f, p) => {
+    var _ = U1[f];
+    return _ === void 0 && H1(`${p} has unknown type ${q1(f)}`), _;
   };
   function G8(f, p, _) {
     f >>>= 0, p >>>= 0;
-    var D = Q4(f, "enum");
+    var D = e6(f, "enum");
     switch (p = pe(p), D.valueType) {
       case "object": {
-        var R = D.constructor, j = Object.create(D.constructor.prototype, { value: { value: _ }, constructor: { value: Fe(`${D.name}_${p}`, function() {
+        var R = D.constructor, O = Object.create(D.constructor.prototype, { value: { value: _ }, constructor: { value: V2(`${D.name}_${p}`, function() {
         }) } });
-        R.values[_] = j, R[p] = j;
+        R.values[_] = O, R[p] = O;
         break;
       }
       case "number": {
@@ -12680,172 +12681,172 @@ async function ul(e = {}) {
     switch (p) {
       case 4:
         return function(_) {
-          return this.fromWireType(N[_ >>> 2 >>> 0]);
+          return this.fromWireType(K[_ >>> 2 >>> 0]);
         };
       case 8:
         return function(_) {
-          return this.fromWireType(O[_ >>> 3 >>> 0]);
+          return this.fromWireType(H[_ >>> 3 >>> 0]);
         };
       default:
         throw new TypeError(`invalid float width (${p}): ${f}`);
     }
   }, W8 = function(f, p, _) {
-    f >>>= 0, p >>>= 0, _ >>>= 0, p = pe(p), we(f, { name: p, fromWireType: (D) => D, toWireType: (D, R) => R, readValueFromPointer: U8(p, _), destructorFunction: null });
+    f >>>= 0, p >>>= 0, _ >>>= 0, p = pe(p), Me(f, { name: p, fromWireType: (D) => D, toWireType: (D, R) => R, readValueFromPointer: U8(p, _), destructorFunction: null });
   };
-  function Z8(f, p, _, D, R, j, G, Z) {
-    f >>>= 0, _ >>>= 0, D >>>= 0, R >>>= 0, j >>>= 0;
-    var Q = P1(p, _);
-    f = pe(f), f = ge(f), R = u1(D, R, G), T2(f, function() {
-      D1(`Cannot call ${f} due to unbound types`, Q);
-    }, p - 1), ze([], Q, (l1) => {
-      var o1 = [l1[0], null].concat(l1.slice(1));
-      return $(f, se(f, o1, null, R, j, G), p - 1), [];
+  function Z8(f, p, _, D, R, O, j, U) {
+    f >>>= 0, _ >>>= 0, D >>>= 0, R >>>= 0, O >>>= 0;
+    var n1 = D1(p, _);
+    f = pe(f), f = ce(f), R = l1(D, R, j), Je(f, function() {
+      m1(`Cannot call ${f} due to unbound types`, n1);
+    }, p - 1), Xe([], n1, (r1) => {
+      var o1 = [r1[0], null].concat(r1.slice(1));
+      return W(f, L1(f, o1, null, R, O, j), p - 1), [];
     });
   }
   var $8 = function(f, p, _, D, R) {
     f >>>= 0, p >>>= 0, _ >>>= 0, p = pe(p);
-    const j = D === 0;
-    let G = (Q) => Q;
-    if (j) {
-      var Z = 32 - 8 * _;
-      G = (Q) => Q << Z >>> Z, R = G(R);
+    const O = D === 0;
+    let j = (n1) => n1;
+    if (O) {
+      var U = 32 - 8 * _;
+      j = (n1) => n1 << U >>> U, R = j(R);
     }
-    we(f, { name: p, fromWireType: G, toWireType: (Q, l1) => l1, readValueFromPointer: d5(p, _, D !== 0), destructorFunction: null });
+    Me(f, { name: p, fromWireType: j, toWireType: (n1, r1) => r1, readValueFromPointer: w2(p, _, D !== 0), destructorFunction: null });
   }, H8 = (f, p, _) => {
-    const D = (R, j) => {
-      let G = 0;
+    const D = (R, O) => {
+      let j = 0;
       return { next() {
-        if (G >= R)
+        if (j >= R)
           return { done: !0 };
-        const Z = G;
-        return G++, { value: j(Z), done: !1 };
+        const U = j;
+        return j++, { value: O(U), done: !1 };
       }, [Symbol.iterator]() {
         return this;
       } };
     };
     f[Symbol.iterator] || (f[Symbol.iterator] = function() {
       const R = this[p]();
-      return D(R, (j) => this[_](j));
+      return D(R, (O) => this[_](O));
     });
   }, X8 = function(f, p, _, D) {
-    f >>>= 0, p >>>= 0, _ >>>= 0, D >>>= 0, _ = pe(_), D = pe(D), ze([], [f, p], (R) => {
-      const j = R[0];
-      return H8(j.registeredClass.instancePrototype, _, D), [];
+    f >>>= 0, p >>>= 0, _ >>>= 0, D >>>= 0, _ = pe(_), D = pe(D), Xe([], [f, p], (R) => {
+      const O = R[0];
+      return H8(O.registeredClass.instancePrototype, _, D), [];
     });
   };
   function Y8(f, p, _) {
     f >>>= 0, _ >>>= 0;
     var D = [Int8Array, Uint8Array, Int16Array, Uint16Array, Int32Array, Uint32Array, Float32Array, Float64Array, BigInt64Array, BigUint64Array], R = D[p];
-    function j(G) {
-      var Z = A[G >>> 2 >>> 0], Q = A[G + 4 >>> 2 >>> 0];
-      return new R(M.buffer, Q, Z);
+    function O(j) {
+      var U = A[j >>> 2 >>> 0], n1 = A[j + 4 >>> 2 >>> 0];
+      return new R(M.buffer, n1, U);
     }
-    _ = pe(_), we(f, { name: _, fromWireType: j, readValueFromPointer: j }, { ignoreDuplicateRegistrations: !0 });
+    _ = pe(_), Me(f, { name: _, fromWireType: O, readValueFromPointer: O }, { ignoreDuplicateRegistrations: !0 });
   }
-  var J8 = Object.assign({ optional: !0 }, t5);
+  var J8 = Object.assign({ optional: !0 }, de);
   function Q8(f, p) {
-    f >>>= 0, we(f, J8);
+    f >>>= 0, Me(f, J8);
   }
   var e7 = (f, p, _, D) => {
     if (_ >>>= 0, !(D > 0)) return 0;
-    for (var R = _, j = _ + D - 1, G = 0; G < f.length; ++G) {
-      var Z = f.codePointAt(G);
-      if (Z <= 127) {
-        if (_ >= j) break;
-        p[_++ >>> 0] = Z;
-      } else if (Z <= 2047) {
-        if (_ + 1 >= j) break;
-        p[_++ >>> 0] = 192 | Z >> 6, p[_++ >>> 0] = 128 | Z & 63;
-      } else if (Z <= 65535) {
-        if (_ + 2 >= j) break;
-        p[_++ >>> 0] = 224 | Z >> 12, p[_++ >>> 0] = 128 | Z >> 6 & 63, p[_++ >>> 0] = 128 | Z & 63;
+    for (var R = _, O = _ + D - 1, j = 0; j < f.length; ++j) {
+      var U = f.codePointAt(j);
+      if (U <= 127) {
+        if (_ >= O) break;
+        p[_++ >>> 0] = U;
+      } else if (U <= 2047) {
+        if (_ + 1 >= O) break;
+        p[_++ >>> 0] = 192 | U >> 6, p[_++ >>> 0] = 128 | U & 63;
+      } else if (U <= 65535) {
+        if (_ + 2 >= O) break;
+        p[_++ >>> 0] = 224 | U >> 12, p[_++ >>> 0] = 128 | U >> 6 & 63, p[_++ >>> 0] = 128 | U & 63;
       } else {
-        if (_ + 3 >= j) break;
-        p[_++ >>> 0] = 240 | Z >> 18, p[_++ >>> 0] = 128 | Z >> 12 & 63, p[_++ >>> 0] = 128 | Z >> 6 & 63, p[_++ >>> 0] = 128 | Z & 63, G++;
+        if (_ + 3 >= O) break;
+        p[_++ >>> 0] = 240 | U >> 18, p[_++ >>> 0] = 128 | U >> 12 & 63, p[_++ >>> 0] = 128 | U >> 6 & 63, p[_++ >>> 0] = 128 | U & 63, j++;
       }
     }
     return p[_ >>> 0] = 0, _ - R;
-  }, n7 = (f, p, _) => e7(f, B, p, _), t7 = (f) => {
+  }, n7 = (f, p, _) => e7(f, z, p, _), t7 = (f) => {
     for (var p = 0, _ = 0; _ < f.length; ++_) {
       var D = f.charCodeAt(_);
       D <= 127 ? p++ : D <= 2047 ? p += 2 : D >= 55296 && D <= 57343 ? (p += 4, ++_) : p += 3;
     }
     return p;
-  }, e6 = globalThis.TextDecoder && new TextDecoder(), n6 = (f, p, _, D) => {
+  }, n6 = globalThis.TextDecoder && new TextDecoder(), t6 = (f, p, _, D) => {
     var R = p + _;
     if (D) return R;
     for (; f[p] && !(p >= R); ) ++p;
     return p;
   }, i7 = (f, p = 0, _, D) => {
     p >>>= 0;
-    var R = n6(f, p, _, D);
-    if (R - p > 16 && f.buffer && e6)
-      return e6.decode(f.subarray(p, R));
-    for (var j = ""; p < R; ) {
-      var G = f[p++];
-      if (!(G & 128)) {
-        j += String.fromCharCode(G);
+    var R = t6(f, p, _, D);
+    if (R - p > 16 && f.buffer && n6)
+      return n6.decode(f.subarray(p, R));
+    for (var O = ""; p < R; ) {
+      var j = f[p++];
+      if (!(j & 128)) {
+        O += String.fromCharCode(j);
         continue;
       }
-      var Z = f[p++] & 63;
-      if ((G & 224) == 192) {
-        j += String.fromCharCode((G & 31) << 6 | Z);
+      var U = f[p++] & 63;
+      if ((j & 224) == 192) {
+        O += String.fromCharCode((j & 31) << 6 | U);
         continue;
       }
-      var Q = f[p++] & 63;
-      if ((G & 240) == 224 ? G = (G & 15) << 12 | Z << 6 | Q : G = (G & 7) << 18 | Z << 12 | Q << 6 | f[p++] & 63, G < 65536)
-        j += String.fromCharCode(G);
+      var n1 = f[p++] & 63;
+      if ((j & 240) == 224 ? j = (j & 15) << 12 | U << 6 | n1 : j = (j & 7) << 18 | U << 12 | n1 << 6 | f[p++] & 63, j < 65536)
+        O += String.fromCharCode(j);
       else {
-        var l1 = G - 65536;
-        j += String.fromCharCode(55296 | l1 >> 10, 56320 | l1 & 1023);
+        var r1 = j - 65536;
+        O += String.fromCharCode(55296 | r1 >> 10, 56320 | r1 & 1023);
       }
     }
-    return j;
-  }, r7 = (f, p, _) => (f >>>= 0, f ? i7(B, f, p, _) : "");
+    return O;
+  }, r7 = (f, p, _) => (f >>>= 0, f ? i7(z, f, p, _) : "");
   function l7(f, p) {
-    f >>>= 0, p >>>= 0, p = pe(p), we(f, { name: p, fromWireType(_) {
-      var D = A[_ >>> 2 >>> 0], R = _ + 4, j;
-      return j = r7(R, D, !0), b2(_), j;
+    f >>>= 0, p >>>= 0, p = pe(p), Me(f, { name: p, fromWireType(_) {
+      var D = A[_ >>> 2 >>> 0], R = _ + 4, O;
+      return O = r7(R, D, !0), v2(_), O;
     }, toWireType(_, D) {
       D instanceof ArrayBuffer && (D = new Uint8Array(D));
-      var R, j = typeof D == "string";
-      j || ArrayBuffer.isView(D) && D.BYTES_PER_ELEMENT == 1 || ee("Cannot pass non-string to std::string"), j ? R = t7(D) : R = D.length;
-      var G = O3(4 + R + 1), Z = G + 4;
-      return A[G >>> 2 >>> 0] = R, j ? n7(D, Z, R + 1) : B.set(D, Z >>> 0), _ !== null && _.push(b2, G), G;
-    }, readValueFromPointer: W1, destructorFunction(_) {
-      b2(_);
+      var R, O = typeof D == "string";
+      O || ArrayBuffer.isView(D) && D.BYTES_PER_ELEMENT == 1 || H1("Cannot pass non-string to std::string"), O ? R = t7(D) : R = D.length;
+      var j = j3(4 + R + 1), U = j + 4;
+      return A[j >>> 2 >>> 0] = R, O ? n7(D, U, R + 1) : z.set(D, U >>> 0), _ !== null && _.push(v2, j), j;
+    }, readValueFromPointer: j1, destructorFunction(_) {
+      v2(_);
     } });
   }
-  var t6 = globalThis.TextDecoder ? new TextDecoder("utf-16le") : void 0, q7 = (f, p, _) => {
-    var D = f >>> 1, R = n6(I, D, p / 2, _);
-    if (R - D > 16 && t6) return t6.decode(I.subarray(D >>> 0, R >>> 0));
-    for (var j = "", G = D; G < R; ++G) {
-      var Z = I[G >>> 0];
-      j += String.fromCharCode(Z);
+  var i6 = globalThis.TextDecoder ? new TextDecoder("utf-16le") : void 0, q7 = (f, p, _) => {
+    var D = f >>> 1, R = t6(I, D, p / 2, _);
+    if (R - D > 16 && i6) return i6.decode(I.subarray(D >>> 0, R >>> 0));
+    for (var O = "", j = D; j < R; ++j) {
+      var U = I[j >>> 0];
+      O += String.fromCharCode(U);
     }
-    return j;
+    return O;
   }, a7 = (f, p, _) => {
     if (_ ?? (_ = 2147483647), _ < 2) return 0;
     _ -= 2;
-    for (var D = p, R = _ < f.length * 2 ? _ / 2 : f.length, j = 0; j < R; ++j) {
-      var G = f.charCodeAt(j);
-      x[p >>> 1 >>> 0] = G, p += 2;
+    for (var D = p, R = _ < f.length * 2 ? _ / 2 : f.length, O = 0; O < R; ++O) {
+      var j = f.charCodeAt(O);
+      b[p >>> 1 >>> 0] = j, p += 2;
     }
-    return x[p >>> 1 >>> 0] = 0, p - D;
+    return b[p >>> 1 >>> 0] = 0, p - D;
   }, s7 = (f) => f.length * 2, o7 = (f, p, _) => {
-    for (var D = "", R = f >>> 2, j = 0; !(j >= p / 4); j++) {
-      var G = A[R + j >>> 0];
-      if (!G && !_) break;
-      D += String.fromCodePoint(G);
+    for (var D = "", R = f >>> 2, O = 0; !(O >= p / 4); O++) {
+      var j = A[R + O >>> 0];
+      if (!j && !_) break;
+      D += String.fromCodePoint(j);
     }
     return D;
   }, m7 = (f, p, _) => {
     if (p >>>= 0, _ ?? (_ = 2147483647), _ < 4) return 0;
-    for (var D = p, R = D + _ - 4, j = 0; j < f.length; ++j) {
-      var G = f.codePointAt(j);
-      if (G > 65535 && j++, T[p >>> 2 >>> 0] = G, p += 4, p + 4 > R) break;
+    for (var D = p, R = D + _ - 4, O = 0; O < f.length; ++O) {
+      var j = f.codePointAt(O);
+      if (j > 65535 && O++, B[p >>> 2 >>> 0] = j, p += 4, p + 4 > R) break;
     }
-    return T[p >>> 2 >>> 0] = 0, p - D;
+    return B[p >>> 2 >>> 0] = 0, p - D;
   }, c7 = (f) => {
     for (var p = 0, _ = 0; _ < f.length; ++_) {
       var D = f.codePointAt(_);
@@ -12855,186 +12856,186 @@ async function ul(e = {}) {
   };
   function d7(f, p, _) {
     f >>>= 0, p >>>= 0, _ >>>= 0, _ = pe(_);
-    var D, R, j;
-    p === 2 ? (D = q7, R = a7, j = s7) : (D = o7, R = m7, j = c7), we(f, { name: _, fromWireType: (G) => {
-      var Z = A[G >>> 2 >>> 0], Q = D(G + 4, Z * p, !0);
-      return b2(G), Q;
-    }, toWireType: (G, Z) => {
-      typeof Z != "string" && ee(`Cannot pass non-string to C++ string type ${_}`);
-      var Q = j(Z), l1 = O3(4 + Q + p);
-      return A[l1 >>> 2 >>> 0] = Q / p, R(Z, l1 + 4, Q + p), G !== null && G.push(b2, l1), l1;
-    }, readValueFromPointer: W1, destructorFunction(G) {
-      b2(G);
+    var D, R, O;
+    p === 2 ? (D = q7, R = a7, O = s7) : (D = o7, R = m7, O = c7), Me(f, { name: _, fromWireType: (j) => {
+      var U = A[j >>> 2 >>> 0], n1 = D(j + 4, U * p, !0);
+      return v2(j), n1;
+    }, toWireType: (j, U) => {
+      typeof U != "string" && H1(`Cannot pass non-string to C++ string type ${_}`);
+      var n1 = O(U), r1 = j3(4 + n1 + p);
+      return A[r1 >>> 2 >>> 0] = n1 / p, R(U, r1 + 4, n1 + p), j !== null && j.push(v2, r1), r1;
+    }, readValueFromPointer: j1, destructorFunction(j) {
+      v2(j);
     } });
   }
-  function u7(f, p, _, D, R, j) {
-    f >>>= 0, p >>>= 0, _ >>>= 0, D >>>= 0, R >>>= 0, j >>>= 0, k1[f] = { name: pe(p), rawConstructor: u1(_, D), rawDestructor: u1(R, j), fields: [] };
+  function u7(f, p, _, D, R, O) {
+    f >>>= 0, p >>>= 0, _ >>>= 0, D >>>= 0, R >>>= 0, O >>>= 0, w1[f] = { name: pe(p), rawConstructor: l1(_, D), rawDestructor: l1(R, O), fields: [] };
   }
-  function h7(f, p, _, D, R, j, G, Z, Q, l1) {
-    f >>>= 0, p >>>= 0, _ >>>= 0, D >>>= 0, R >>>= 0, j >>>= 0, G >>>= 0, Z >>>= 0, Q >>>= 0, l1 >>>= 0, k1[f].fields.push({ fieldName: pe(p), getterReturnType: _, getter: u1(D, R), getterContext: j, setterArgumentType: G, setter: u1(Z, Q), setterContext: l1 });
+  function h7(f, p, _, D, R, O, j, U, n1, r1) {
+    f >>>= 0, p >>>= 0, _ >>>= 0, D >>>= 0, R >>>= 0, O >>>= 0, j >>>= 0, U >>>= 0, n1 >>>= 0, r1 >>>= 0, w1[f].fields.push({ fieldName: pe(p), getterReturnType: _, getter: l1(D, R), getterContext: O, setterArgumentType: j, setter: l1(U, n1), setterContext: r1 });
   }
   var f7 = function(f, p) {
-    f >>>= 0, p >>>= 0, p = pe(p), we(f, { isVoid: !0, name: p, fromWireType: () => {
+    f >>>= 0, p >>>= 0, p = pe(p), Me(f, { isVoid: !0, name: p, fromWireType: () => {
     }, toWireType: (_, D) => {
     } });
   };
   function p7(f, p) {
-    f >>>= 0, p >>>= 0, f = j1.toValue(f), p = j1.toValue(p), f.set(p);
+    f >>>= 0, p >>>= 0, f = oe.toValue(f), p = oe.toValue(p), f.set(p);
   }
-  var V3 = [], g7 = (f) => {
-    var p = V3.length;
-    return V3.push(f), p;
+  var K3 = [], g7 = (f) => {
+    var p = K3.length;
+    return K3.push(f), p;
   }, x7 = (f, p) => {
     for (var _ = new Array(f), D = 0; D < f; ++D)
-      _[D] = Q4(A[p + D * 4 >>> 2 >>> 0], `parameter ${D}`);
+      _[D] = e6(A[p + D * 4 >>> 2 >>> 0], `parameter ${D}`);
     return _;
   }, b7 = (f, p, _) => {
     var D = [], R = f(D, _);
-    return D.length && (A[p >>> 2 >>> 0] = j1.toHandle(D)), R;
-  }, w7 = {}, i6 = (f) => {
+    return D.length && (A[p >>> 2 >>> 0] = oe.toHandle(D)), R;
+  }, w7 = {}, r6 = (f) => {
     var p = w7[f];
     return p === void 0 ? pe(f) : p;
   }, k7 = function(f, p, _) {
     p >>>= 0;
-    var D = 8, [R, ...j] = x7(f, p), G = R.toWireType.bind(R), Z = j.map((h1) => h1.readValueFromPointer.bind(h1));
+    var D = 8, [R, ...O] = x7(f, p), j = R.toWireType.bind(R), U = O.map((h1) => h1.readValueFromPointer.bind(h1));
     f--;
-    var Q = new Array(f), l1 = (h1, p1, y1, M1) => {
-      for (var T1 = 0, F1 = 0; F1 < f; ++F1)
-        Q[F1] = Z[F1](M1 + T1), T1 += D;
-      var z;
+    var n1 = new Array(f), r1 = (h1, x1, y1, M1) => {
+      for (var T1 = 0, V1 = 0; V1 < f; ++V1)
+        n1[V1] = U[V1](M1 + T1), T1 += D;
+      var P;
       switch (_) {
         case 0:
-          z = j1.toValue(h1).apply(null, Q);
+          P = oe.toValue(h1).apply(null, n1);
           break;
         case 2:
-          z = Reflect.construct(j1.toValue(h1), Q);
+          P = Reflect.construct(oe.toValue(h1), n1);
           break;
         case 3:
-          z = Q[0];
+          P = n1[0];
           break;
         case 1:
-          z = j1.toValue(h1)[i6(p1)](...Q);
+          P = oe.toValue(h1)[r6(x1)](...n1);
           break;
       }
-      return b7(G, y1, z);
-    }, o1 = `methodCaller<(${j.map((h1) => h1.name)}) => ${R.name}>`;
-    return g7(Fe(o1, l1));
+      return b7(j, y1, P);
+    }, o1 = `methodCaller<(${O.map((h1) => h1.name)}) => ${R.name}>`;
+    return g7(V2(o1, r1));
   };
   function _7(f, p) {
-    return f >>>= 0, p >>>= 0, f = j1.toValue(f), p = j1.toValue(p), f == p;
+    return f >>>= 0, p >>>= 0, f = oe.toValue(f), p = oe.toValue(p), f == p;
   }
   function v7(f, p) {
-    return f >>>= 0, p >>>= 0, f = j1.toValue(f), p = j1.toValue(p), j1.toHandle(f[p]);
+    return f >>>= 0, p >>>= 0, f = oe.toValue(f), p = oe.toValue(p), oe.toHandle(f[p]);
   }
   function y7(f) {
-    f >>>= 0, f > 9 && (Qe[f + 1] += 1);
+    f >>>= 0, f > 9 && (Ie[f + 1] += 1);
   }
   function S7(f, p, _, D, R) {
-    return f >>>= 0, p >>>= 0, _ >>>= 0, D >>>= 0, R >>>= 0, V3[f](p, _, D, R);
+    return f >>>= 0, p >>>= 0, _ >>>= 0, D >>>= 0, R >>>= 0, K3[f](p, _, D, R);
   }
   function A7(f) {
-    return f >>>= 0, j1.toHandle(i6(f));
+    return f >>>= 0, oe.toHandle(r6(f));
   }
   function E7() {
-    return j1.toHandle({});
+    return oe.toHandle({});
   }
   function D7(f) {
     f >>>= 0;
-    var p = j1.toValue(f);
-    V1(p), I2(f);
+    var p = oe.toValue(f);
+    N1(p), u2(f);
   }
   function M7(f, p, _) {
-    f >>>= 0, p >>>= 0, _ >>>= 0, f = j1.toValue(f), p = j1.toValue(p), _ = j1.toValue(_), f[p] = _;
+    f >>>= 0, p >>>= 0, _ >>>= 0, f = oe.toValue(f), p = oe.toValue(p), _ = oe.toValue(_), f[p] = _;
   }
   var C7 = () => 4294901760, z7 = (f, p) => Math.ceil(f / p) * p, P7 = (f) => {
-    var p = U5.buffer.byteLength, _ = (f - p + 65535) / 65536 | 0;
+    var p = W5.buffer.byteLength, _ = (f - p + 65535) / 65536 | 0;
     try {
-      return U5.grow(_), x1(), 1;
+      return W5.grow(_), k1(), 1;
     } catch {
     }
   };
   function T7(f) {
     f >>>= 0;
-    var p = B.length, _ = C7();
+    var p = z.length, _ = C7();
     if (f > _)
       return !1;
     for (var D = 1; D <= 4; D *= 2) {
       var R = p * (1 + 0.2 / D);
       R = Math.min(R, f + 100663296);
-      var j = Math.min(_, z7(Math.max(f, R), 65536)), G = P7(j);
-      if (G)
+      var O = Math.min(_, z7(Math.max(f, R), 65536)), j = P7(O);
+      if (j)
         return !0;
     }
     return !1;
   }
   var B7 = (f, p) => {
-    if (R2)
+    if (O2)
       for (var _ = f; _ < f + p; _++) {
-        var D = i1(_);
-        D && R2.set(D, _);
+        var D = G(_);
+        D && O2.set(D, _);
       }
-  }, R2, I7 = (f) => (R2 || (R2 = /* @__PURE__ */ new WeakMap(), B7(0, b5.length)), R2.get(f) || 0), K3 = [], R7 = () => K3.length ? K3.pop() : b5.grow(1), N3 = (f, p) => b5.set(f, p), r6 = (f) => {
+  }, O2, I7 = (f) => (O2 || (O2 = /* @__PURE__ */ new WeakMap(), B7(0, w5.length)), O2.get(f) || 0), N3 = [], R7 = () => N3.length ? N3.pop() : w5.grow(1), O3 = (f, p) => w5.set(f, p), l6 = (f) => {
     const p = f.length;
     return [p % 128 | 128, p >> 7, ...f];
-  }, F7 = { i: 127, p: 127, j: 126, f: 125, d: 124, e: 111 }, l6 = (f) => r6(Array.from(f, (p) => {
+  }, F7 = { i: 127, p: 127, j: 126, f: 125, d: 124, e: 111 }, q6 = (f) => l6(Array.from(f, (p) => {
     var _ = F7[p];
     return _;
   })), V7 = (f, p) => {
-    var _ = Uint8Array.of(0, 97, 115, 109, 1, 0, 0, 0, 1, ...r6([1, 96, ...l6(p.slice(1)), ...l6(p[0] === "v" ? "" : p[0])]), 2, 7, 1, 1, 101, 1, 102, 0, 0, 7, 5, 1, 1, 102, 0, 0), D = new WebAssembly.Module(_), R = new WebAssembly.Instance(D, { e: { f } }), j = R.exports.f;
-    return j;
-  }, F2 = (f, p) => {
+    var _ = Uint8Array.of(0, 97, 115, 109, 1, 0, 0, 0, 1, ...l6([1, 96, ...q6(p.slice(1)), ...q6(p[0] === "v" ? "" : p[0])]), 2, 7, 1, 1, 101, 1, 102, 0, 0, 7, 5, 1, 1, 102, 0, 0), D = new WebAssembly.Module(_), R = new WebAssembly.Instance(D, { e: { f } }), O = R.exports.f;
+    return O;
+  }, j2 = (f, p) => {
     var _ = I7(f);
     if (_)
       return _;
     var D = R7();
     try {
-      N3(D, f);
-    } catch (j) {
-      if (!(j instanceof TypeError))
-        throw j;
+      O3(D, f);
+    } catch (O) {
+      if (!(O instanceof TypeError))
+        throw O;
       var R = V7(f, p);
-      N3(D, R);
+      O3(D, R);
     }
-    return R2.set(f, D), D;
-  }, V2 = (f) => {
-    R2.delete(i1(f)), N3(f, null), K3.push(f);
+    return O2.set(f, D), D;
+  }, L2 = (f) => {
+    O2.delete(G(f)), O3(f, null), N3.push(f);
   };
-  if (f5(), W(), t.noExitRuntime && t.noExitRuntime, t.print && t.print, t.printErr && (g = t.printErr), t.wasmBinary && (v = t.wasmBinary), t.arguments && t.arguments, t.thisProgram && t.thisProgram, t.preInit)
+  if (j5(), F(), t.noExitRuntime && t.noExitRuntime, t.print && t.print, t.printErr && (g = t.printErr), t.wasmBinary && (v = t.wasmBinary), t.arguments && t.arguments, t.thisProgram && t.thisProgram, t.preInit)
     for (typeof t.preInit == "function" && (t.preInit = [t.preInit]); t.preInit.length > 0; )
       t.preInit.shift()();
-  t.addFunction = F2, t.removeFunction = V2;
-  var q6, O3, b2, U5, b5;
+  t.addFunction = j2, t.removeFunction = L2;
+  var a6, j3, v2, W5, w5;
   function K7(f) {
-    q6 = f.K, O3 = f.M, b2 = f.N, U5 = f.I, b5 = f.L;
+    a6 = f.K, j3 = f.M, v2 = f.N, W5 = f.I, w5 = f.L;
   }
-  var N7 = { l: c1, C: b1, q: c5, z: f2, G: z2, j: z1, i: ke, a: Ve, E: F3, x: L8, d: G8, y: W8, c: Z8, p: $8, m: X8, h: Y8, n: Q8, F: l7, w: d7, r: u7, k: h7, H: f7, u: p7, g: k7, b: I2, o: _7, B: v7, t: y7, f: S7, s: A7, A: E7, e: D7, v: M7, D: T7 };
+  var N7 = { l: u1, C: p1, q: b2, z: N5, G: k2, j: z1, i: ie, a: xe, E: i2, x: L8, d: G8, y: W8, c: Z8, p: $8, m: X8, h: Y8, n: Q8, F: l7, w: d7, r: u7, k: h7, H: f7, u: p7, g: k7, b: u2, o: _7, B: v7, t: y7, f: S7, s: A7, A: E7, e: D7, v: M7, D: T7 };
   function O7(f) {
     f = Object.assign({}, f);
     var p = (D) => (R) => D(R) >>> 0, _ = (D) => () => D() >>> 0;
     return f.K = p(f.K), f.M = p(f.M), f._emscripten_stack_alloc = p(f._emscripten_stack_alloc), f.emscripten_stack_get_current = _(f.emscripten_stack_get_current), f;
   }
   function j7() {
-    Y();
+    J();
     function f() {
-      t.calledRun = !0, !y && (d1(), C?.(t), t.onRuntimeInitialized?.(), w1());
+      t.calledRun = !0, !y && (d1(), C?.(t), t.onRuntimeInitialized?.(), f1());
     }
     t.setStatus ? (t.setStatus("Running..."), setTimeout(() => {
       setTimeout(() => t.setStatus(""), 1), f();
     }, 1)) : f();
   }
-  var K2;
-  return K2 = await S(), j7(), t1 ? n = t : n = new Promise((f, p) => {
-    C = f, P = p;
+  var G2;
+  return G2 = await S(), j7(), Y ? n = t : n = new Promise((f, p) => {
+    C = f, T = p;
   }), n;
 }
-function D4(e, n, t, i = 2048, r = 64) {
+function M4(e, n, t, i = 2048, r = 64) {
   if (!Number.isInteger(i) || i < 1 || i > 2048 || !Number.isInteger(r) || r < 4 || r > 64)
     throw new Error(d("Invalid convex partition budget"));
-  const l = /* @__PURE__ */ new Set(), q = (o) => (l.add(o), o);
+  const l = /* @__PURE__ */ new Set(), q = (m) => (l.add(m), m);
   try {
-    const o = new e.Mesh({ numProp: 3, vertProperties: new Float32Array(n), triVerts: new Uint32Array(t) });
-    o.merge();
-    const a = q(new e.Manifold(o));
+    const m = new e.Mesh({ numProp: 3, vertProperties: new Float32Array(n), triVerts: new Uint32Array(t) });
+    m.merge();
+    const a = q(new e.Manifold(m));
     if (a.status() !== "NoError" || a.volume() <= 0)
       throw new Error(d("Convex partition requires a closed positive-volume solid"));
     const c = a.decompose().map(q), s = [];
@@ -13042,63 +13043,63 @@ function D4(e, n, t, i = 2048, r = 64) {
     for (; c.length; ) {
       if (++h > i * 8 || s.length + c.length > i)
         throw new Error(d("Exact convex collision exceeds its piece budget; simplify the model or supply a qualified collision assembly"));
-      const m = c.pop(), u = m.volume();
-      if (u <= 1e-5)
+      const u = c.pop(), o = u.volume();
+      if (o <= 1e-5)
         continue;
-      const g = q(m.hull()), v = Math.max(0, g.volume() - u);
-      if (v <= Math.max(1e-7, u * 1e-3) && g.numVert() <= r) {
-        const x = g.getMesh();
-        s.push({ positions: new Float64Array(Array.from({ length: x.numVert * 3 }, (I, T) => x.vertProperties[Math.floor(T / 3) * x.numProp + T % 3])), indices: new Uint32Array(x.triVerts) });
+      const g = q(u.hull()), v = Math.max(0, g.volume() - o);
+      if (v <= Math.max(1e-7, o * 1e-3) && g.numVert() <= r) {
+        const b = g.getMesh();
+        s.push({ positions: new Float64Array(Array.from({ length: b.numVert * 3 }, (I, B) => b.vertProperties[Math.floor(B / 3) * b.numProp + B % 3])), indices: new Uint32Array(b.triVerts) });
         continue;
       }
-      const y = m.getMesh(), b = Array.from({ length: y.numVert }, (x, I) => [y.vertProperties[I * y.numProp], y.vertProperties[I * y.numProp + 1], y.vertProperties[I * y.numProp + 2]]);
-      let C, P = -1 / 0;
-      if (v > Math.max(1e-7, u * 1e-3)) {
-        const x = /* @__PURE__ */ new Map(), I = (T) => T.map((A) => Math.round(A * 1e5)).join(",");
-        for (let T = 0; T < y.numTri; T++) {
-          const A = [0, 1, 2].map((w1) => b[y.triVerts[T * 3 + w1]]), [N, O, J] = A, L = O.map((w1, N1) => w1 - N[N1]), t1 = J.map((w1, N1) => w1 - N[N1]), x1 = [L[1] * t1[2] - L[2] * t1[1], L[2] * t1[0] - L[0] * t1[2], L[0] * t1[1] - L[1] * t1[0]], Y = Math.hypot(...x1);
-          if (Y < 1e-12)
+      const y = u.getMesh(), x = Array.from({ length: y.numVert }, (b, I) => [y.vertProperties[I * y.numProp], y.vertProperties[I * y.numProp + 1], y.vertProperties[I * y.numProp + 2]]);
+      let C, T = -1 / 0;
+      if (v > Math.max(1e-7, o * 1e-3)) {
+        const b = /* @__PURE__ */ new Map(), I = (B) => B.map((A) => Math.round(A * 1e5)).join(",");
+        for (let B = 0; B < y.numTri; B++) {
+          const A = [0, 1, 2].map((f1) => x[y.triVerts[B * 3 + f1]]), [K, H, Z] = A, $ = H.map((f1, K1) => f1 - K[K1]), Y = Z.map((f1, K1) => f1 - K[K1]), k1 = [$[1] * Y[2] - $[2] * Y[1], $[2] * Y[0] - $[0] * Y[2], $[0] * Y[1] - $[1] * Y[0]], J = Math.hypot(...k1);
+          if (J < 1e-12)
             continue;
-          const d1 = x1.map((w1) => w1 / Y);
-          for (let w1 = 0; w1 < 3; w1++) {
-            const N1 = A[w1], U1 = A[(w1 + 1) % 3], $1 = A[(w1 + 2) % 3], ce = [I(N1), I(U1)].sort(), oe = ce.join("|"), ae = x.get(oe);
-            if (!ae) {
-              x.set(oe, { a: N1, b: U1, normal: d1, third: $1 });
+          const d1 = k1.map((f1) => f1 / J);
+          for (let f1 = 0; f1 < 3; f1++) {
+            const K1 = A[f1], Y1 = A[(f1 + 1) % 3], ee = A[(f1 + 2) % 3], ae = [I(K1), I(Y1)].sort(), me = ae.join("|"), se = b.get(me);
+            if (!se) {
+              b.set(me, { a: K1, b: Y1, normal: d1, third: ee });
               continue;
             }
-            if (d1.reduce((B1, O1, e1) => B1 + O1 * (ae.third[e1] - N1[e1]), 0) <= 1e-5)
+            if (d1.reduce(($1, F1, e1) => $1 + F1 * (se.third[e1] - K1[e1]), 0) <= 1e-5)
               continue;
-            const he = U1.map((B1, O1) => B1 - N1[O1]), be = d1.map((B1, O1) => B1 + ae.normal[O1]), S = [he[1] * be[2] - he[2] * be[1], he[2] * be[0] - he[0] * be[2], he[0] * be[1] - he[1] * be[0]], a1 = Math.hypot(...S);
-            if (a1 < 1e-10)
+            const he = Y1.map(($1, F1) => $1 - K1[F1]), ye = d1.map(($1, F1) => $1 + se.normal[F1]), S = [he[1] * ye[2] - he[2] * ye[1], he[2] * ye[0] - he[0] * ye[2], he[0] * ye[1] - he[1] * ye[0]], s1 = Math.hypot(...S);
+            if (s1 < 1e-10)
               continue;
-            const H = S.map((B1) => B1 / a1), m1 = H.reduce((B1, O1, e1) => B1 + O1 * N1[e1], 0);
-            let A1 = 0, ie = 0;
-            for (const B1 of b) {
-              const O1 = B1.reduce((e1, c1, b1) => e1 + c1 * H[b1], -m1);
-              O1 > 1e-5 && A1++, O1 < -1e-5 && ie++;
+            const X = S.map(($1) => $1 / s1), c1 = X.reduce(($1, F1, e1) => $1 + F1 * K1[e1], 0);
+            let A1 = 0, ne = 0;
+            for (const $1 of x) {
+              const F1 = $1.reduce((e1, u1, p1) => e1 + u1 * X[p1], -c1);
+              F1 > 1e-5 && A1++, F1 < -1e-5 && ne++;
             }
-            const E1 = Math.min(A1, ie) / (b.length || 1);
-            A1 && ie && E1 > P && (P = E1, C = { normal: H, offset: m1 });
+            const E1 = Math.min(A1, ne) / (x.length || 1);
+            A1 && ne && E1 > T && (T = E1, C = { normal: X, offset: c1 });
           }
         }
       }
       if (!C) {
-        const x = m.boundingBox(), I = x.max.map((N, O) => N - x.min[O]), T = I.indexOf(Math.max(...I)), A = [0, 0, 0];
-        A[T] = 1, C = { normal: A, offset: (x.max[T] + x.min[T]) / 2 };
+        const b = u.boundingBox(), I = b.max.map((K, H) => K - b.min[H]), B = I.indexOf(Math.max(...I)), A = [0, 0, 0];
+        A[B] = 1, C = { normal: A, offset: (b.max[B] + b.min[B]) / 2 };
       }
-      let [M, B] = m.splitByPlane(C.normal, C.offset).map(q);
-      if (M.isEmpty() || B.isEmpty() || Math.max(M.volume(), B.volume()) > u * (1 - 1e-9)) {
-        const x = m.boundingBox(), I = x.max.map((N, O) => N - x.min[O]), T = I.indexOf(Math.max(...I)), A = [0, 0, 0];
-        A[T] = 1, [M, B] = m.splitByPlane(A, (x.max[T] + x.min[T]) / 2).map(q);
+      let [M, z] = u.splitByPlane(C.normal, C.offset).map(q);
+      if (M.isEmpty() || z.isEmpty() || Math.max(M.volume(), z.volume()) > o * (1 - 1e-9)) {
+        const b = u.boundingBox(), I = b.max.map((K, H) => K - b.min[H]), B = I.indexOf(Math.max(...I)), A = [0, 0, 0];
+        A[B] = 1, [M, z] = u.splitByPlane(A, (b.max[B] + b.min[B]) / 2).map(q);
       }
-      if (M.isEmpty() || B.isEmpty() || Math.max(M.volume(), B.volume()) > u * (1 - 1e-9))
+      if (M.isEmpty() || z.isEmpty() || Math.max(M.volume(), z.volume()) > o * (1 - 1e-9))
         throw new Error(d("Exact convex collision could not partition this feature robustly"));
-      c.push(...M.decompose().map(q), ...B.decompose().map(q));
+      c.push(...M.decompose().map(q), ...z.decompose().map(q));
     }
     return s;
   } finally {
-    for (const o of [...l].reverse())
-      o.delete();
+    for (const m of [...l].reverse())
+      m.delete();
   }
 }
 function hl(e, n = (t) => t) {
@@ -13108,32 +13109,32 @@ function hl(e, n = (t) => t) {
     i.fill(0, 0, c * c);
     let s = 0;
     for (let h = 0; h < a.length; h++) {
-      const m = a[h], u = a[h % 3 === 2 ? h - 2 : h + 1];
-      if (m === u || m >= c || u >= c)
+      const u = a[h], o = a[h % 3 === 2 ? h - 2 : h + 1];
+      if (u === o || u >= c || o >= c)
         return !1;
-      const g = m * c + u;
+      const g = u * c + o;
       if (i[g])
         return !1;
-      s += i[u * c + m], i[g] = 1;
+      s += i[o * c + u], i[g] = 1;
     }
     return s * 2 === a.length;
   }, l = (a) => {
     const c = new Float32Array(a.positions), s = new Uint32Array(a.indices), h = new e.Mesh({ numProp: 3, vertProperties: c, triVerts: s });
     r(s, c.length / 3) || h.merge();
-    const m = new e.Manifold(h);
-    if (m.status() !== "NoError")
-      throw m.delete(), new Error(d("Collision CSG requires a closed mesh"));
-    return m;
+    const u = new e.Manifold(h);
+    if (u.status() !== "NoError")
+      throw u.delete(), new Error(d("Collision CSG requires a closed mesh"));
+    return u;
   }, q = (a) => {
     const c = a.getMesh();
     return { positions: new Float64Array(Array.from({ length: c.numVert * 3 }, (s, h) => c.vertProperties[Math.floor(h / 3) * c.numProp + h % 3])), indices: new Uint32Array(c.triVerts) };
-  }, o = (a, c) => {
+  }, m = (a, c) => {
     let s, h;
     try {
       if (s = a.subtract(c), h = c.subtract(a), s.status() !== "NoError" || h.status() !== "NoError")
         throw new Error(d("Collision comparison failed"));
-      const m = Math.abs(s.volume()), u = Math.abs(h.volume()), g = Math.abs(m - u - (a.volume() - c.volume()));
-      return { missingVolumeMm3: m, extraVolumeMm3: u, numericalResidualVolumeMm3: g };
+      const u = Math.abs(s.volume()), o = Math.abs(h.volume()), g = Math.abs(u - o - (a.volume() - c.volume()));
+      return { missingVolumeMm3: u, extraVolumeMm3: o, numericalResidualVolumeMm3: g };
     } finally {
       h?.delete(), s?.delete();
     }
@@ -13145,31 +13146,31 @@ function hl(e, n = (t) => t) {
       const s = [];
       let h;
       try {
-        const m = l(a);
-        s.push(m);
-        const u = c.map((g) => {
+        const u = l(a);
+        s.push(u);
+        const o = c.map((g) => {
           const v = l(g);
           return s.push(v), v;
         });
-        if (h = e.Manifold.union(u), h.status() !== "NoError")
+        if (h = e.Manifold.union(o), h.status() !== "NoError")
           throw new Error(d("Collision union is not a closed solid"));
-        return { ...o(m, h), bounds: h.boundingBox() };
+        return { ...m(u, h), bounds: h.boundingBox() };
       } finally {
-        h?.delete(), s.reverse().forEach((m) => m.delete());
+        h?.delete(), s.reverse().forEach((u) => u.delete());
       }
     },
     grid(a) {
       const c = [], s = (h) => (c.push(h), h);
       try {
-        let h = a.map((m) => s(l(m)));
-        for (let m = 0; m < 3; m++)
-          for (let u = 0; u < (m === 2 ? 4 : 2); u++) {
+        let h = a.map((u) => s(l(u)));
+        for (let u = 0; u < 3; u++)
+          for (let o = 0; o < (u === 2 ? 4 : 2); o++) {
             const g = [];
             for (const v of h) {
-              const y = v.boundingBox(), b = [0, 0, 0];
-              b[m] = 1;
-              const C = v.splitByPlane(b, (y.max[m] + y.min[m]) / 2).map(s);
-              g.push(...C.filter((P) => !P.isEmpty() && P.volume() > 1e-5));
+              const y = v.boundingBox(), x = [0, 0, 0];
+              x[u] = 1;
+              const C = v.splitByPlane(x, (y.max[u] + y.min[u]) / 2).map(s);
+              g.push(...C.filter((T) => !T.isEmpty() && T.volume() > 1e-5));
             }
             if (h = g, h.length > 2048)
               throw new Error(d("Collision grid exceeds its budget"));
@@ -13194,69 +13195,69 @@ function hl(e, n = (t) => t) {
     compare(a, c) {
       const s = l(a), h = l(c);
       try {
-        const { missingVolumeMm3: m, extraVolumeMm3: u } = o(s, h);
-        return { missingVolumeMm3: m, extraVolumeMm3: u };
+        const { missingVolumeMm3: u, extraVolumeMm3: o } = m(s, h);
+        return { missingVolumeMm3: u, extraVolumeMm3: o };
       } finally {
         h.delete(), s.delete();
       }
     },
     intersect(a, c, s = 2048) {
-      const h = c.map(l), m = [];
-      let u;
+      const h = c.map(l), u = [];
+      let o;
       try {
-        u = e.Manifold.intersection(h);
+        o = e.Manifold.intersection(h);
         for (const g of a) {
           const v = l(g);
           let y;
           try {
-            if (y = v.intersect(u), !y.isEmpty() && Math.abs(y.volume()) > 1e-5) {
-              const b = q(y);
-              m.push(...D4(e, b.positions, b.indices, Math.max(1, s - m.length)).map(n));
+            if (y = v.intersect(o), !y.isEmpty() && Math.abs(y.volume()) > 1e-5) {
+              const x = q(y);
+              u.push(...M4(e, x.positions, x.indices, Math.max(1, s - u.length)).map(n));
             }
           } finally {
             y?.delete(), v.delete();
           }
-          if (m.length > s)
+          if (u.length > s)
             throw new Error(d("Construction collision exceeds its compound budget"));
         }
-        return m;
+        return u;
       } finally {
-        u?.delete(), h.forEach((g) => g.delete());
+        o?.delete(), h.forEach((g) => g.delete());
       }
     },
     subtract(a, c, s = 2048) {
       const h = c.map(l);
-      let m;
-      const u = [];
+      let u;
+      const o = [];
       try {
-        m = e.Manifold.union(h);
-        const g = m.boundingBox();
+        u = e.Manifold.union(h);
+        const g = u.boundingBox();
         for (const v of a) {
-          if ([0, 1, 2].some((P) => {
-            let M = 1 / 0, B = -1 / 0;
-            for (let x = P; x < v.positions.length; x += 3)
-              M = Math.min(M, v.positions[x]), B = Math.max(B, v.positions[x]);
-            return B <= g.min[P] || M >= g.max[P];
+          if ([0, 1, 2].some((T) => {
+            let M = 1 / 0, z = -1 / 0;
+            for (let b = T; b < v.positions.length; b += 3)
+              M = Math.min(M, v.positions[b]), z = Math.max(z, v.positions[b]);
+            return z <= g.min[T] || M >= g.max[T];
           })) {
-            u.push(v);
+            o.push(v);
             continue;
           }
-          const b = l(v);
+          const x = l(v);
           let C;
           try {
-            if (C = b.subtract(m), !C.isEmpty() && Math.abs(C.volume()) > 1e-5) {
-              const P = q(C);
-              u.push(...D4(e, P.positions, P.indices, Math.max(1, s - u.length)).map(n));
+            if (C = x.subtract(u), !C.isEmpty() && Math.abs(C.volume()) > 1e-5) {
+              const T = q(C);
+              o.push(...M4(e, T.positions, T.indices, Math.max(1, s - o.length)).map(n));
             }
           } finally {
-            C?.delete(), b.delete();
+            C?.delete(), x.delete();
           }
-          if (u.length > s)
+          if (o.length > s)
             throw new Error(d("Collision subtraction exceeds its compound budget"));
         }
-        return u;
+        return o;
       } finally {
-        m?.delete(), h.forEach((g) => g.delete());
+        u?.delete(), h.forEach((g) => g.delete());
       }
     }
   };
@@ -13264,9 +13265,9 @@ function hl(e, n = (t) => t) {
 const fl = (e) => e.jog ? [e.jog, ...e.additionalJogs ?? []] : [];
 function pl(e, n, t) {
   const { axis: i, position: r } = t, l = fl(t);
-  if (l.length > f4)
-    throw new Error(d`Use at most ${f4} jogs in an assembly section.`);
-  const q = [r, ...l.map((s) => s.position)], o = q.map(() => !1);
+  if (l.length > p4)
+    throw new Error(d`Use at most ${p4} jogs in an assembly section.`);
+  const q = [r, ...l.map((s) => s.position)], m = q.map(() => !1);
   for (const [s, h] of l.entries()) {
     if (s && h.at <= l[s - 1].at)
       throw new Error(d("Enter jog coordinates in increasing order."));
@@ -13275,33 +13276,33 @@ function pl(e, n, t) {
   }
   const a = [];
   for (const s of n.bodies) {
-    const h = (b) => b > s.bounds.min[i] && b < s.bounds.max[i];
+    const h = (x) => x > s.bounds.min[i] && x < s.bounds.max[i];
     if (s.reference || s.hole || !s.indices.length || !q.some(h))
       continue;
-    const m = new Float32Array(s.positions.length);
-    for (let b = 0; b < m.length; b += 3)
-      m[b] = s.positions[b + (i === 0 ? 1 : 0)], m[b + 1] = s.positions[b + 2], m[b + 2] = i === 0 ? s.positions[b] : -s.positions[b + 1];
-    const u = new e.Mesh({ numProp: 3, vertProperties: m, triVerts: s.indices });
-    u.merge();
-    const g = new e.Manifold(u), v = [], y = (b) => (v.push(b), b);
+    const u = new Float32Array(s.positions.length);
+    for (let x = 0; x < u.length; x += 3)
+      u[x] = s.positions[x + (i === 0 ? 1 : 0)], u[x + 1] = s.positions[x + 2], u[x + 2] = i === 0 ? s.positions[x] : -s.positions[x + 1];
+    const o = new e.Mesh({ numProp: 3, vertProperties: u, triVerts: s.indices });
+    o.merge();
+    const g = new e.Manifold(o), v = [], y = (x) => (v.push(x), x);
     try {
       if (g.status() !== "NoError")
         throw new Error(d`Cannot section the evaluated body “${s.name}”.`);
-      const b = (M) => h(M) ? y(g.slice(i === 0 ? M : -M)) : void 0;
+      const x = (M) => h(M) ? y(g.slice(i === 0 ? M : -M)) : void 0;
       let C;
-      for (const [M, B] of q.entries()) {
-        const x = gl(b(B), l[M - 1]?.at ?? -1 / 0, l[M]?.at ?? 1 / 0, y);
-        x && (o[M] = !0, C = C ? y(C.add(x)) : x);
+      for (const [M, z] of q.entries()) {
+        const b = gl(x(z), l[M - 1]?.at ?? -1 / 0, l[M]?.at ?? 1 / 0, y);
+        b && (m[M] = !0, C = C ? y(C.add(b)) : b);
       }
-      const P = C?.toPolygons();
-      P?.length && a.push({ id: s.id, loops: P });
+      const T = C?.toPolygons();
+      T?.length && a.push({ id: s.id, loops: T });
     } finally {
-      for (const b of v)
-        b.delete();
+      for (const x of v)
+        x.delete();
       g.delete();
     }
   }
-  const c = o.indexOf(!1);
+  const c = m.indexOf(!1);
   if (l.length && c >= 0)
     throw new Error(l.length === 1 ? d("Both legs of the offset section must cross part material.") : d`Section leg ${c + 1} misses part material.`);
   return { cut: t, bodies: a };
@@ -13309,103 +13310,103 @@ function pl(e, n, t) {
 function gl(e, n, t, i) {
   if (!e || e.isEmpty())
     return;
-  const { min: r, max: l } = e.bounds(), [q, o] = r, [a, c] = l, s = Math.max(q, n), h = Math.min(a, t);
+  const { min: r, max: l } = e.bounds(), [q, m] = r, [a, c] = l, s = Math.max(q, n), h = Math.min(a, t);
   if (h <= s)
     return;
   if (s === q && h === a)
     return e;
-  const m = i(e.intersect([[s, o], [h, o], [h, c], [s, c]]));
-  return m.isEmpty() ? void 0 : m;
+  const u = i(e.intersect([[s, m], [h, m], [h, c], [s, c]]));
+  return u.isEmpty() ? void 0 : u;
 }
-const D2 = 1e-7, l4 = 2 * Math.PI, De = (e, n) => [e[0] - n[0], e[1] - n[1]], r2 = (e, n) => [e[0] + n[0], e[1] + n[1]], Te = ([e, n], t) => [e * t, n * t], y3 = (e, n) => e[0] * n[0] + e[1] * n[1], H2 = (e, n) => e[0] * n[1] - e[1] * n[0], c3 = ([e, n]) => [-n, e], B5 = (e) => Math.hypot(...e), d3 = () => new Error(d("This curved offset collapses an edge or changes the outline topology. Try a smaller distance."));
-function X6(e, n) {
+const P2 = 1e-7, q4 = 2 * Math.PI, Ce = (e, n) => [e[0] - n[0], e[1] - n[1]], s2 = (e, n) => [e[0] + n[0], e[1] + n[1]], Be = ([e, n], t) => [e * t, n * t], S3 = (e, n) => e[0] * n[0] + e[1] * n[1], e5 = (e, n) => e[0] * n[1] - e[1] * n[0], d3 = ([e, n]) => [-n, e], I5 = (e) => Math.hypot(...e), u3 = () => new Error(d("This curved offset collapses an edge or changes the outline topology. Try a smaller distance."));
+function Y6(e, n) {
   const t = e[0];
   return e.reduce((i, r, l) => {
-    const q = e[(l + 1) % e.length], o = U4(r, q, n[l]);
-    if (!o)
-      return i + H2(De(r, t), De(q, t));
-    const a = o.sweep, c = Math.abs(a) < 1e-4 ? a ** 3 / 6 : a - Math.sin(a);
-    return i + H2(De(r, t), De(q, t)) + o.radius ** 2 * c;
+    const q = e[(l + 1) % e.length], m = W4(r, q, n[l]);
+    if (!m)
+      return i + e5(Ce(r, t), Ce(q, t));
+    const a = m.sweep, c = Math.abs(a) < 1e-4 ? a ** 3 / 6 : a - Math.sin(a);
+    return i + e5(Ce(r, t), Ce(q, t)) + m.radius ** 2 * c;
   }, 0) / 2;
 }
 function xl(e, n, t, i) {
-  const r = U4(e, n, t);
+  const r = W4(e, n, t);
   if (!r) {
-    const m = De(n, e), u = B5(m), g = Te(m, 1 / u), v = Te(c3(g), -i);
-    return { a: r2(e, v), b: r2(n, v), tangentA: g, tangentB: g, length: u };
+    const u = Ce(n, e), o = I5(u), g = Be(u, 1 / o), v = Be(d3(g), -i);
+    return { a: s2(e, v), b: s2(n, v), tangentA: g, tangentB: g, length: o };
   }
-  const { center: l, radius: q, sweep: o } = r, a = Math.sign(o), c = q + a * i;
+  const { center: l, radius: q, sweep: m } = r, a = Math.sign(m), c = q + a * i;
   if (c < 1e-5)
-    throw d3();
-  const s = Te(De(e, l), 1 / q), h = Te(De(n, l), 1 / q);
+    throw u3();
+  const s = Be(Ce(e, l), 1 / q), h = Be(Ce(n, l), 1 / q);
   return {
-    a: r2(e, Te(s, a * i)),
-    b: r2(n, Te(h, a * i)),
-    tangentA: Te(c3(s), a),
-    tangentB: Te(c3(h), a),
-    length: c * Math.abs(o),
-    arc: { center: l, radius: c, sweep: o }
+    a: s2(e, Be(s, a * i)),
+    b: s2(n, Be(h, a * i)),
+    tangentA: Be(d3(s), a),
+    tangentB: Be(d3(h), a),
+    length: c * Math.abs(m),
+    arc: { center: l, radius: c, sweep: m }
   };
 }
-function Y6(e, n) {
-  const t = De(n.center, e.a), i = y3(t, e.tangentA), r = H2(e.tangentA, t), l = Math.abs(r);
-  if (l > n.radius + D2)
+function J6(e, n) {
+  const t = Ce(n.center, e.a), i = S3(t, e.tangentA), r = e5(e.tangentA, t), l = Math.abs(r);
+  if (l > n.radius + P2)
     return [];
-  const q = r2(e.a, Te(e.tangentA, i)), o = Math.sqrt(Math.max(0, (n.radius - l) * (n.radius + l)));
-  return [-o, o].map((a) => r2(q, Te(e.tangentA, a)));
+  const q = s2(e.a, Be(e.tangentA, i)), m = Math.sqrt(Math.max(0, (n.radius - l) * (n.radius + l)));
+  return [-m, m].map((a) => s2(q, Be(e.tangentA, a)));
 }
 function bl(e, n) {
-  const t = De(n.center, e.center), i = B5(t);
-  if (i < D2 || i > e.radius + n.radius + D2 || i < Math.abs(e.radius - n.radius) - D2)
+  const t = Ce(n.center, e.center), i = I5(t);
+  if (i < P2 || i > e.radius + n.radius + P2 || i < Math.abs(e.radius - n.radius) - P2)
     return [];
-  const r = Te(t, 1 / i), l = ((e.radius - n.radius) * (e.radius + n.radius) + i ** 2) / (2 * i), q = r2(e.center, Te(r, l)), o = Math.sqrt(Math.max(0, (e.radius - l) * (e.radius + l)));
-  return [-o, o].map((a) => r2(q, Te(c3(r), a)));
+  const r = Be(t, 1 / i), l = ((e.radius - n.radius) * (e.radius + n.radius) + i ** 2) / (2 * i), q = s2(e.center, Be(r, l)), m = Math.sqrt(Math.max(0, (e.radius - l) * (e.radius + l)));
+  return [-m, m].map((a) => s2(q, Be(d3(r), a)));
 }
 function wl(e, n) {
   if (e.arc && n.arc)
     return bl(e.arc, n.arc);
   if (e.arc)
-    return Y6(n, e.arc);
+    return J6(n, e.arc);
   if (n.arc)
-    return Y6(e, n.arc);
-  const t = H2(e.tangentA, n.tangentA);
-  return Math.abs(t) < D2 ? [] : [r2(e.a, Te(e.tangentA, H2(De(n.a, e.a), n.tangentA) / t))];
+    return J6(e, n.arc);
+  const t = e5(e.tangentA, n.tangentA);
+  return Math.abs(t) < P2 ? [] : [s2(e.a, Be(e.tangentA, e5(Ce(n.a, e.a), n.tangentA) / t))];
 }
-function J6(e, n) {
-  if (B5(De(n, e.a)) <= D2)
+function Q6(e, n) {
+  if (I5(Ce(n, e.a)) <= P2)
     return 0;
-  if (B5(De(n, e.b)) <= D2)
+  if (I5(Ce(n, e.b)) <= P2)
     return 1;
   if (!e.arc)
-    return y3(De(n, e.a), e.tangentA) / e.length;
-  const { center: t, sweep: i } = e.arc, r = De(e.a, t), l = De(n, t);
-  return (Math.atan2(H2(r, l), y3(r, l)) * Math.sign(i) % l4 + l4) % l4 / Math.abs(i);
+    return S3(Ce(n, e.a), e.tangentA) / e.length;
+  const { center: t, sweep: i } = e.arc, r = Ce(e.a, t), l = Ce(n, t);
+  return (Math.atan2(e5(r, l), S3(r, l)) * Math.sign(i) % q4 + q4) % q4 / Math.abs(i);
 }
 function kl(e, n, t) {
-  const i = X6(e, n), r = Math.sign(i), l = t * r, q = e.map((m, u) => xl(m, e[(u + 1) % e.length], n[u], l)), o = q.map((m) => ({ point: m.a, parameter: 0 })), a = q.map((m) => ({ point: m.b, parameter: 1 })), c = q.map((m, u) => {
-    const g = (u + 1) % q.length, v = q[g];
-    if (B5(De(m.b, v.a)) <= D2)
-      return o[g].point = a[u].point = Te(r2(m.b, v.a), 0.5), 0;
-    const y = Math.atan2(H2(m.tangentB, v.tangentA), y3(m.tangentB, v.tangentA));
+  const i = Y6(e, n), r = Math.sign(i), l = t * r, q = e.map((u, o) => xl(u, e[(o + 1) % e.length], n[o], l)), m = q.map((u) => ({ point: u.a, parameter: 0 })), a = q.map((u) => ({ point: u.b, parameter: 1 })), c = q.map((u, o) => {
+    const g = (o + 1) % q.length, v = q[g];
+    if (I5(Ce(u.b, v.a)) <= P2)
+      return m[g].point = a[o].point = Be(s2(u.b, v.a), 0.5), 0;
+    const y = Math.atan2(e5(u.tangentB, v.tangentA), S3(u.tangentB, v.tangentA));
     if (y * l > 0)
       return Math.tan(y / 4);
-    const C = wl(m, v).map((P) => {
-      const M = J6(m, P), B = J6(v, P);
-      return { point: P, u: M, v: B, removed: (1 - M) * m.length + B * v.length };
-    }).filter(({ u: P, v: M }) => P >= 0 && P <= 1 && M >= 0 && M <= 1).sort((P, M) => P.removed - M.removed)[0];
+    const C = wl(u, v).map((T) => {
+      const M = Q6(u, T), z = Q6(v, T);
+      return { point: T, u: M, v: z, removed: (1 - M) * u.length + z * v.length };
+    }).filter(({ u: T, v: M }) => T >= 0 && T <= 1 && M >= 0 && M <= 1).sort((T, M) => T.removed - M.removed)[0];
     if (!C)
-      throw d3();
-    return a[u] = { point: C.point, parameter: C.u }, o[g] = { point: C.point, parameter: C.v }, 0;
+      throw u3();
+    return a[o] = { point: C.point, parameter: C.u }, m[g] = { point: C.point, parameter: C.v }, 0;
   }), s = { points: [], bulges: [] };
-  for (const [m, u] of q.entries()) {
-    const g = a[m].parameter - o[m].parameter;
-    if (g * u.length < 1e-5)
-      throw d3();
-    s.points.push(o[m].point), s.bulges.push(u.arc ? Math.tan(u.arc.sweep * g / 4) : 0), c[m] && (s.points.push(a[m].point), s.bulges.push(c[m]));
+  for (const [u, o] of q.entries()) {
+    const g = a[u].parameter - m[u].parameter;
+    if (g * o.length < 1e-5)
+      throw u3();
+    s.points.push(m[u].point), s.bulges.push(o.arc ? Math.tan(o.arc.sweep * g / 4) : 0), c[u] && (s.points.push(a[u].point), s.bulges.push(c[u]));
   }
-  const h = X6(s.points, s.bulges);
+  const h = Y6(s.points, s.bulges);
   if (Math.sign(h) !== r || (Math.abs(h) - Math.abs(i)) * t <= 0)
-    throw d3();
+    throw u3();
   return s;
 }
 function _l(e, n, t, i) {
@@ -13413,17 +13414,17 @@ function _l(e, n, t, i) {
     throw new Error(d("Clear outline constraints before trimming or offsetting."));
   if (!Number.isFinite(i) || Math.abs(i) < 1e-5 || Math.abs(i) > 1e5)
     throw new Error(d("Offset magnitude must be between 0.00001 and 100000 mm."));
-  const r = P5(n, t), l = t.parametric ?? { version: 1, parameters: {}, bindings: [] }, q = (m, u) => typeof m == "number" ? m + u : br(m, l, u), o = (m, u) => {
-    if (m.bulges?.some(Boolean))
-      return { ...m, ...kl(m.points, m.bulges, u) };
-    const g = new e.CrossSection([W4(m.points)], "EvenOdd");
+  const r = T5(n, t), l = t.parametric ?? { version: 1, parameters: {}, bindings: [] }, q = (u, o) => typeof u == "number" ? u + o : br(u, l, o), m = (u, o) => {
+    if (u.bulges?.some(Boolean))
+      return { ...u, ...kl(u.points, u.bulges, o) };
+    const g = new e.CrossSection([Z4(u.points)], "EvenOdd");
     try {
-      const v = g.offset(u, "Miter", 8);
+      const v = g.offset(o, "Miter", 8);
       try {
-        const [y, ...b] = v.toPolygons();
-        if (!y || b.length)
+        const [y, ...x] = v.toPolygons();
+        if (!y || x.length)
           throw new Error(d("This offset collapses or splits an outline. Try a smaller distance."));
-        const C = { ...m, points: y };
+        const C = { ...u, points: y };
         return delete C.bulges, C;
       } finally {
         v.delete();
@@ -13431,11 +13432,11 @@ function _l(e, n, t, i) {
     } finally {
       g.delete();
     }
-  }, a = (m, u) => {
-    const g = m.dxfWidths ? _t(m.dxfWidths) : void 0;
-    if (!g && m.dxfWidths?.some((y) => y.some(Boolean)))
+  }, a = (u, o) => {
+    const g = u.dxfWidths ? _t(u.dxfWidths) : void 0;
+    if (!g && u.dxfWidths?.some((y) => y.some(Boolean)))
       throw new Error(d("Use a uniform DXF width or clear the widths before offsetting this outline."));
-    const v = o(m, u);
+    const v = m(u, o);
     return g ? v.dxfWidths = v.points.map(() => [g, g]) : delete v.dxfWidths, v;
   }, c = n.profile;
   let s;
@@ -13452,16 +13453,16 @@ function _l(e, n, t, i) {
       s = a(c, i);
       break;
     case "region": {
-      const m = r.loopIds[0];
-      s = { ...c, loops: c.loops.map((u) => {
-        const g = u.id === m ? i : -i;
-        return u.kind === "circle" ? { ...u, radius: q(u.radius, g) } : a(u, g);
+      const u = r.loopIds[0];
+      s = { ...c, loops: c.loops.map((o) => {
+        const g = o.id === u ? i : -i;
+        return o.kind === "circle" ? { ...o, radius: q(o.radius, g) } : a(o, g);
       }) };
       break;
     }
   }
   an(c, s, gr);
-  const h = P5({ ...n, profile: s }, t);
+  const h = T5({ ...n, profile: s }, t);
   if (r.loopIds?.[0] !== h.loopIds?.[0])
     throw new Error(d("This offset changes which loop is the outside boundary. Try a smaller distance."));
   return s;
@@ -13472,27 +13473,27 @@ async function vl(e = {}) {
   const i = /* @__PURE__ */ new WeakMap(), r = (l) => (i.set(l, { positions: new Float64Array(l.positions), indices: new Uint32Array(l.indices) }), l);
   return {
     evaluate: (l) => {
-      const q = { value: !1 }, o = Q6(t, l, !1, q);
-      return q.value ? Q6(t, l, !0) : o;
+      const q = { value: !1 }, m = e0(t, l, !1, q);
+      return q.value ? e0(t, l, !0) : m;
     },
-    partitionConvex: (l, q = 2048) => D4(t, l.positions, l.indices, q).map(r),
+    partitionConvex: (l, q = 2048) => M4(t, l.positions, l.indices, q).map(r),
     isConvexPiece(l) {
       const q = i.get(l);
-      return !!q && q.positions.length === l.positions.length && q.indices.length === l.indices.length && q.positions.every((o, a) => o === l.positions[a]) && q.indices.every((o, a) => o === l.indices[a]);
+      return !!q && q.positions.length === l.positions.length && q.indices.length === l.indices.length && q.positions.every((m, a) => m === l.positions[a]) && q.indices.every((m, a) => m === l.indices[a]);
     },
     collisionCSG: hl(t, r),
     sliceAssembly(l, q) {
       return pl(t, l, q);
     },
-    offsetSketch(l, q, o) {
-      return _l(t, l, q, o);
+    offsetSketch(l, q, m) {
+      return _l(t, l, q, m);
     },
     /** Pairwise common volume of evaluated solids (bounding-box prefiltered). */
     interference(l, q = {}) {
-      const o = l.filter((g) => !g.reference && !g.hole && g.indices.length);
-      if (o.length > 64)
-        throw new Je(d("Interference check is limited to 64 bodies"));
-      const a = q.minVolumeMm3 ?? 1e-3, c = q.clearanceMm ?? 0, s = /* @__PURE__ */ new Map(), h = [], m = [], u = (g) => {
+      const m = l.filter((g) => !g.reference && !g.hole && g.indices.length);
+      if (m.length > 64)
+        throw new n2(d("Interference check is limited to 64 bodies"));
+      const a = q.minVolumeMm3 ?? 1e-3, c = q.clearanceMm ?? 0, s = /* @__PURE__ */ new Map(), h = [], u = [], o = (g) => {
         let v = s.get(g.id);
         if (!v) {
           const y = new t.Mesh({ numProp: 3, vertProperties: new Float32Array(g.positions), triVerts: new Uint32Array(g.indices) });
@@ -13502,20 +13503,20 @@ async function vl(e = {}) {
         return v;
       };
       try {
-        for (let g = 0; g < o.length; g++)
-          for (let v = g + 1; v < o.length; v++) {
-            const y = o[g], b = o[v];
-            if ([0, 1, 2].some((P) => y.bounds.min[P] > b.bounds.max[P] + c || b.bounds.min[P] > y.bounds.max[P] + c))
+        for (let g = 0; g < m.length; g++)
+          for (let v = g + 1; v < m.length; v++) {
+            const y = m[g], x = m[v];
+            if ([0, 1, 2].some((T) => y.bounds.min[T] > x.bounds.max[T] + c || x.bounds.min[T] > y.bounds.max[T] + c))
               continue;
-            const C = u(y).intersect(u(b));
+            const C = o(y).intersect(o(x));
             try {
-              const P = C.volume();
-              if (P > a) {
+              const T = C.volume();
+              if (T > a) {
                 const M = C.boundingBox();
-                h.push({ a: y.id, b: b.id, volumeMm3: P, boundsMm: { min: [...M.min], max: [...M.max] } });
+                h.push({ a: y.id, b: x.id, volumeMm3: T, boundsMm: { min: [...M.min], max: [...M.max] } });
               } else if (c > 0) {
-                const M = u(y).minGap(u(b), c);
-                M < c && m.push({ a: y.id, b: b.id, gapMm: M });
+                const M = o(y).minGap(o(x), c);
+                M < c && u.push({ a: y.id, b: x.id, gapMm: M });
               }
             } finally {
               C.delete();
@@ -13525,17 +13526,17 @@ async function vl(e = {}) {
         for (const g of s.values())
           g.delete();
       }
-      return { interfering: h, closerThanClearance: m };
+      return { interfering: h, closerThanClearance: u };
     },
     hullPoints(l) {
-      if (l.length < 4 || l.length > 4096 || l.some((o) => o.length !== 3 || o.some((a) => !Number.isFinite(a) || Math.abs(a) > 1e6)))
+      if (l.length < 4 || l.length > 4096 || l.some((m) => m.length !== 3 || m.some((a) => !Number.isFinite(a) || Math.abs(a) > 1e6)))
         throw new Error(d("Collision hull points exceed the finite geometry budget"));
       const q = t.Manifold.hull(l);
       try {
         if (q.isEmpty())
           throw new Error(d("Collision segment is degenerate"));
-        const o = q.getMesh();
-        return r({ positions: new Float64Array(Array.from({ length: o.numVert * 3 }, (a, c) => o.vertProperties[Math.floor(c / 3) * o.numProp + c % 3])), indices: new Uint32Array(o.triVerts) });
+        const m = q.getMesh();
+        return r({ positions: new Float64Array(Array.from({ length: m.numVert * 3 }, (a, c) => m.vertProperties[Math.floor(c / 3) * m.numProp + c % 3])), indices: new Uint32Array(m.triVerts) });
       } finally {
         q.delete();
       }
@@ -13553,12 +13554,12 @@ function yl(e) {
   return !1;
 }
 function Sl(e) {
-  const n = e.transform.position, t = [[1, 0, 0], [0, 1, 0], [0, 0, 1]], [i, r, l] = t.map((c) => dn(c, e.transform).map((s, h) => s - n[h])), q = new Float32Array(e.positions.length), o = [1 / 0, 1 / 0, 1 / 0], a = [-1 / 0, -1 / 0, -1 / 0];
+  const n = e.transform.position, t = [[1, 0, 0], [0, 1, 0], [0, 0, 1]], [i, r, l] = t.map((c) => dn(c, e.transform).map((s, h) => s - n[h])), q = new Float32Array(e.positions.length), m = [1 / 0, 1 / 0, 1 / 0], a = [-1 / 0, -1 / 0, -1 / 0];
   for (let c = 0; c < q.length; c += 3) {
-    const s = e.positions[c], h = e.positions[c + 1], m = e.positions[c + 2];
-    for (let u = 0; u < 3; u++) {
-      const g = q[c + u] = n[u] + s * i[u] + h * r[u] + m * l[u];
-      o[u] = Math.min(o[u], g), a[u] = Math.max(a[u], g);
+    const s = e.positions[c], h = e.positions[c + 1], u = e.positions[c + 2];
+    for (let o = 0; o < 3; o++) {
+      const g = q[c + o] = n[o] + s * i[o] + h * r[o] + u * l[o];
+      m[o] = Math.min(m[o], g), a[o] = Math.max(a[o], g);
     }
   }
   return {
@@ -13569,368 +13570,368 @@ function Sl(e) {
     positions: q,
     indices: new Uint32Array(e.indices),
     volume: 0,
-    bounds: { min: o, max: a }
+    bounds: { min: m, max: a }
   };
 }
-function Q6(e, n, t = !1, i) {
+function e0(e, n, t = !1, i) {
   let r = !1;
-  const l = V5(n), q = /* @__PURE__ */ new Map(), o = /* @__PURE__ */ new Set(), a = (x) => (o.add(x), x), c = /* @__PURE__ */ new Set(), s = /* @__PURE__ */ new WeakMap(), h = (x) => (c.add(x), x), m = (x, I) => {
-    if (!x.numVert() || !I.numVert())
+  const l = K5(n), q = /* @__PURE__ */ new Map(), m = /* @__PURE__ */ new Set(), a = (b) => (m.add(b), b), c = /* @__PURE__ */ new Set(), s = /* @__PURE__ */ new WeakMap(), h = (b) => (c.add(b), b), u = (b, I) => {
+    if (!b.numVert() || !I.numVert())
       return h(e.CrossSection.square([0, 0]));
-    const T = (L) => {
-      const t1 = L.toPolygons(), x1 = t1.flat(), Y = h(e.CrossSection.hull(t1));
-      return Math.abs(Y.area() - L.area()) <= Math.max(1e-9, Math.abs(L.area()) * 1e-10) ? [Y.toPolygons().flat()] : e.triangulate(t1).map((d1) => d1.map((w1) => x1[w1]));
-    }, A = T(x), N = T(I), O = A.reduce((L, t1) => L + t1.length, 0) * N.reduce((L, t1) => L + t1.length, 0);
-    if (A.length * N.length > 1e4 || O > 25e4)
-      throw new Je(d("Planar Minkowski operation exceeds the pair budget"));
-    const J = [];
-    for (const L of A)
-      for (const t1 of N) {
-        const x1 = L.flatMap((Y) => t1.map((d1) => [Y[0] + d1[0], Y[1] + d1[1]]));
-        J.push(h(e.CrossSection.hull([x1])));
+    const B = ($) => {
+      const Y = $.toPolygons(), k1 = Y.flat(), J = h(e.CrossSection.hull(Y));
+      return Math.abs(J.area() - $.area()) <= Math.max(1e-9, Math.abs($.area()) * 1e-10) ? [J.toPolygons().flat()] : e.triangulate(Y).map((d1) => d1.map((f1) => k1[f1]));
+    }, A = B(b), K = B(I), H = A.reduce(($, Y) => $ + Y.length, 0) * K.reduce(($, Y) => $ + Y.length, 0);
+    if (A.length * K.length > 1e4 || H > 25e4)
+      throw new n2(d("Planar Minkowski operation exceeds the pair budget"));
+    const Z = [];
+    for (const $ of A)
+      for (const Y of K) {
+        const k1 = $.flatMap((J) => Y.map((d1) => [J[0] + d1[0], J[1] + d1[1]]));
+        Z.push(h(e.CrossSection.hull([k1])));
       }
-    return h(e.CrossSection.union(J));
-  }, u = (x, I, T, A) => {
-    const N = x.map((J, L) => {
-      if (!J)
+    return h(e.CrossSection.union(Z));
+  }, o = (b, I, B, A) => {
+    const K = b.map((Z, $) => {
+      if (!Z)
         return 0;
-      const t1 = A[L] - T[L];
-      if (t1 < 1e-12)
+      const Y = A[$] - B[$];
+      if (Y < 1e-12)
         throw new Error(d("Cannot resize a degenerate solid"));
-      return J / t1;
-    }), O = Math.max(...N) || 1;
-    return N.map((J, L) => x[L] ? J : I?.[L] ? O : 1);
-  }, g = (x) => {
-    const I = s.get(x);
+      return Z / Y;
+    }), H = Math.max(...K) || 1;
+    return K.map((Z, $) => b[$] ? Z : I?.[$] ? H : 1);
+  }, g = (b) => {
+    const I = s.get(b);
     if (I)
       return I;
-    let T;
-    if (x.kind === "text")
-      T = h(e.CrossSection.union(dl(x).map((A) => h(new e.CrossSection(A, "EvenOdd")))));
-    else if (x.kind === "empty")
-      T = h(e.CrossSection.square([0, 0]));
-    else if (x.kind === "polygon")
-      T = h(new e.CrossSection(x.contours, "EvenOdd"));
-    else if (x.kind === "rectangle")
-      T = h(e.CrossSection.square(x.size, x.center));
-    else if (x.kind === "circle")
-      T = h(e.CrossSection.circle(x.radius, x.segments));
-    else if (x.kind === "resize") {
-      const A = g(x.profile), N = A.bounds();
-      T = A.numVert() ? h(A.scale(u(x.size, x.auto, N.min, N.max))) : A;
-    } else if (x.kind === "offset") {
-      const A = g(x.profile);
-      if (!x.round)
-        for (const N of A.toPolygons())
-          for (let O = 0; O < N.length; O++) {
-            const J = N[O], L = N[(O + N.length - 1) % N.length], t1 = N[(O + 1) % N.length], x1 = Math.hypot(L[0] - J[0], L[1] - J[1]) * Math.hypot(t1[0] - J[0], t1[1] - J[1]);
-            if (x1 && Math.sqrt(Math.max(0, (1 - ((L[0] - J[0]) * (t1[0] - J[0]) + (L[1] - J[1]) * (t1[1] - J[1])) / x1) / 2)) < 1e-6)
-              throw new Je(d("Offset corner exceeds the miter budget"));
+    let B;
+    if (b.kind === "text")
+      B = h(e.CrossSection.union(dl(b).map((A) => h(new e.CrossSection(A, "EvenOdd")))));
+    else if (b.kind === "empty")
+      B = h(e.CrossSection.square([0, 0]));
+    else if (b.kind === "polygon")
+      B = h(new e.CrossSection(b.contours, "EvenOdd"));
+    else if (b.kind === "rectangle")
+      B = h(e.CrossSection.square(b.size, b.center));
+    else if (b.kind === "circle")
+      B = h(e.CrossSection.circle(b.radius, b.segments));
+    else if (b.kind === "resize") {
+      const A = g(b.profile), K = A.bounds();
+      B = A.numVert() ? h(A.scale(o(b.size, b.auto, K.min, K.max))) : A;
+    } else if (b.kind === "offset") {
+      const A = g(b.profile);
+      if (!b.round)
+        for (const K of A.toPolygons())
+          for (let H = 0; H < K.length; H++) {
+            const Z = K[H], $ = K[(H + K.length - 1) % K.length], Y = K[(H + 1) % K.length], k1 = Math.hypot($[0] - Z[0], $[1] - Z[1]) * Math.hypot(Y[0] - Z[0], Y[1] - Z[1]);
+            if (k1 && Math.sqrt(Math.max(0, (1 - (($[0] - Z[0]) * (Y[0] - Z[0]) + ($[1] - Z[1]) * (Y[1] - Z[1])) / k1) / 2)) < 1e-6)
+              throw new n2(d("Offset corner exceeds the miter budget"));
           }
-      T = h(A.offset(x.distance, x.round ? "Round" : "Miter", 1e6, x.segments));
-    } else if (x.kind === "affine") {
-      const A = x.matrix;
-      T = h(g(x.profile).transform([A[0], A[3], 0, A[1], A[4], 0, A[2], A[5], 1]));
-    } else if ("profile" in x) {
-      const A = g(x.profile);
-      T = h(x.kind === "rotate" ? A.rotate(x.angle) : x.kind === "move" ? A.translate(x.vector) : A.scale(x.vector));
+      B = h(A.offset(b.distance, b.round ? "Round" : "Miter", 1e6, b.segments));
+    } else if (b.kind === "affine") {
+      const A = b.matrix;
+      B = h(g(b.profile).transform([A[0], A[3], 0, A[1], A[4], 0, A[2], A[5], 1]));
+    } else if ("profile" in b) {
+      const A = g(b.profile);
+      B = h(b.kind === "rotate" ? A.rotate(b.angle) : b.kind === "move" ? A.translate(b.vector) : A.scale(b.vector));
     } else {
-      const A = x.profiles.map(g);
-      T = h(x.kind === "minkowski" ? A.reduce(m) : x.kind === "hull" ? e.CrossSection.hull(A) : x.kind === "union" ? e.CrossSection.union(A) : x.kind === "subtract" ? e.CrossSection.difference(A) : e.CrossSection.intersection(A));
+      const A = b.profiles.map(g);
+      B = h(b.kind === "minkowski" ? A.reduce(u) : b.kind === "hull" ? e.CrossSection.hull(A) : b.kind === "union" ? e.CrossSection.union(A) : b.kind === "subtract" ? e.CrossSection.difference(A) : e.CrossSection.intersection(A));
     }
-    if (T.numVert() > 16384)
-      throw new Je(d("Evaluated profile exceeds 16384 vertices"));
-    return s.set(x, T), T;
-  }, v = (x, I, T) => {
-    const A = x.numVert();
-    if (2 * A * (T + 1) > 2e5)
-      throw new Je(d("Evaluated revolution exceeds 200000 faces"));
-    const N = x.bounds(), O = A > 0 && N.max[0] <= 0;
-    if (A && N.min[0] < -1e-8 && !O)
+    if (B.numVert() > 16384)
+      throw new n2(d("Evaluated profile exceeds 16384 vertices"));
+    return s.set(b, B), B;
+  }, v = (b, I, B) => {
+    const A = b.numVert();
+    if (2 * A * (B + 1) > 2e5)
+      throw new n2(d("Evaluated revolution exceeds 200000 faces"));
+    const K = b.bounds(), H = A > 0 && K.max[0] <= 0;
+    if (A && K.min[0] < -1e-8 && !H)
       throw new Error(d("Revolved profiles must stay on one side of the radial axis"));
-    const J = O ? h(x.scale([-1, 1])) : x, L = Math.abs(I);
-    let t1 = a(L ? J.revolve(Math.max(1, Math.ceil(T * L / 360)), L) : e.Manifold.union([]));
-    return I < 0 && (t1 = a(t1.mirror([0, 1, 0]))), O && L !== 360 && (t1 = a(t1.rotate([0, 0, 180]))), t1;
-  }, y = /* @__PURE__ */ new WeakMap(), b = (x) => {
-    const I = y.get(x);
+    const Z = H ? h(b.scale([-1, 1])) : b, $ = Math.abs(I);
+    let Y = a($ ? Z.revolve(Math.max(1, Math.ceil(B * $ / 360)), $) : e.Manifold.union([]));
+    return I < 0 && (Y = a(Y.mirror([0, 1, 0]))), H && $ !== 360 && (Y = a(Y.rotate([0, 0, 180]))), Y;
+  }, y = /* @__PURE__ */ new WeakMap(), x = (b) => {
+    const I = y.get(b);
     if (I)
       return I;
-    let T;
-    if (x.kind === "empty")
-      T = a(e.Manifold.union([]));
-    else if (x.kind === "polyhedron") {
-      const A = new e.Mesh({ numProp: 3, vertProperties: new Float32Array(x.points.flat()), triVerts: new Uint32Array(Sr(x.points, x.faces)) });
-      A.merge(), T = a(new e.Manifold(A));
-    } else if (x.kind === "box")
-      T = a(e.Manifold.cube(x.size, !0));
-    else if (x.kind === "cylinder")
-      T = a(e.Manifold.cylinder(x.height, x.radius, x.radius, x.segments, !0));
-    else if (x.kind === "frustum")
-      T = a(e.Manifold.cylinder(x.height, x.bottom, x.top, x.segments, !0));
-    else if (x.kind === "profile-extrude") {
-      const A = g(x.profile);
-      if (2 * A.numVert() * (x.steps + 1) > 2e5)
-        throw new Je(d("Evaluated extrusion exceeds 200000 faces"));
-      T = a(A.extrude(x.height, x.steps - 1, x.twist, x.scaleTop));
-    } else if (x.kind === "revolve")
-      T = v(g(x.profile), x.angle, x.segments);
-    else if (x.kind === "extrude")
-      T = a(e.Manifold.extrude([x.points], x.height));
-    else if (x.kind === "sphere")
-      T = a(e.Manifold.sphere(x.radius, x.segments));
-    else if (x.kind === "affine") {
-      const A = x.matrix;
-      T = a(b(x.shape).transform([A[0], A[4], A[8], 0, A[1], A[5], A[9], 0, A[2], A[6], A[10], 0, A[3], A[7], A[11], 1]));
-    } else if (x.kind === "mirror")
-      T = a(b(x.shape).mirror(x.vector));
-    else if (x.kind === "axisRotate") {
-      const A = b(x.shape), N = Math.hypot(...x.vector), [O, J, L] = x.vector.map((w1) => w1 / N), t1 = x.angle * Math.PI / 180, x1 = Math.cos(t1), Y = Math.sin(t1), d1 = 1 - x1;
-      T = a(A.transform([d1 * O * O + x1, d1 * O * J + Y * L, d1 * O * L - Y * J, 0, d1 * O * J - Y * L, d1 * J * J + x1, d1 * J * L + Y * O, 0, d1 * O * L + Y * J, d1 * J * L - Y * O, d1 * L * L + x1, 0, 0, 0, 0, 1]));
-    } else if (x.kind === "resize") {
-      const A = b(x.shape), N = A.boundingBox();
-      T = A.numTri() ? a(A.scale(u(x.vector, x.auto, N.min, N.max))) : A;
-    } else if (x.kind === "minkowski") {
-      const A = x.shapes.map(b);
-      T = A[0];
-      for (const N of A.slice(1)) {
-        if (T.numTri() * N.numTri() > 25e5)
-          throw new Je(d("Minkowski operation exceeds the pair budget"));
-        if (T = a(T.minkowskiSum(N)), T.numTri() > 2e5)
-          throw new Je(d("Evaluated solid exceeds 200000 faces"));
+    let B;
+    if (b.kind === "empty")
+      B = a(e.Manifold.union([]));
+    else if (b.kind === "polyhedron") {
+      const A = new e.Mesh({ numProp: 3, vertProperties: new Float32Array(b.points.flat()), triVerts: new Uint32Array(Sr(b.points, b.faces)) });
+      A.merge(), B = a(new e.Manifold(A));
+    } else if (b.kind === "box")
+      B = a(e.Manifold.cube(b.size, !0));
+    else if (b.kind === "cylinder")
+      B = a(e.Manifold.cylinder(b.height, b.radius, b.radius, b.segments, !0));
+    else if (b.kind === "frustum")
+      B = a(e.Manifold.cylinder(b.height, b.bottom, b.top, b.segments, !0));
+    else if (b.kind === "profile-extrude") {
+      const A = g(b.profile);
+      if (2 * A.numVert() * (b.steps + 1) > 2e5)
+        throw new n2(d("Evaluated extrusion exceeds 200000 faces"));
+      B = a(A.extrude(b.height, b.steps - 1, b.twist, b.scaleTop));
+    } else if (b.kind === "revolve")
+      B = v(g(b.profile), b.angle, b.segments);
+    else if (b.kind === "extrude")
+      B = a(e.Manifold.extrude([b.points], b.height));
+    else if (b.kind === "sphere")
+      B = a(e.Manifold.sphere(b.radius, b.segments));
+    else if (b.kind === "affine") {
+      const A = b.matrix;
+      B = a(x(b.shape).transform([A[0], A[4], A[8], 0, A[1], A[5], A[9], 0, A[2], A[6], A[10], 0, A[3], A[7], A[11], 1]));
+    } else if (b.kind === "mirror")
+      B = a(x(b.shape).mirror(b.vector));
+    else if (b.kind === "axisRotate") {
+      const A = x(b.shape), K = Math.hypot(...b.vector), [H, Z, $] = b.vector.map((f1) => f1 / K), Y = b.angle * Math.PI / 180, k1 = Math.cos(Y), J = Math.sin(Y), d1 = 1 - k1;
+      B = a(A.transform([d1 * H * H + k1, d1 * H * Z + J * $, d1 * H * $ - J * Z, 0, d1 * H * Z - J * $, d1 * Z * Z + k1, d1 * Z * $ + J * H, 0, d1 * H * $ + J * Z, d1 * Z * $ - J * H, d1 * $ * $ + k1, 0, 0, 0, 0, 1]));
+    } else if (b.kind === "resize") {
+      const A = x(b.shape), K = A.boundingBox();
+      B = A.numTri() ? a(A.scale(o(b.vector, b.auto, K.min, K.max))) : A;
+    } else if (b.kind === "minkowski") {
+      const A = b.shapes.map(x);
+      B = A[0];
+      for (const K of A.slice(1)) {
+        if (B.numTri() * K.numTri() > 25e5)
+          throw new n2(d("Minkowski operation exceeds the pair budget"));
+        if (B = a(B.minkowskiSum(K)), B.numTri() > 2e5)
+          throw new n2(d("Evaluated solid exceeds 200000 faces"));
       }
-    } else if ("shapes" in x) {
-      const A = x.shapes.map(b);
-      T = a(x.kind === "hull" ? e.Manifold.hull(A) : x.kind === "union" ? e.Manifold.union(A) : x.kind === "subtract" ? e.Manifold.difference(A) : e.Manifold.intersection(A));
-    } else if (x.kind === "repeat") {
-      const A = b(x.shape), N = Array.from({ length: x.count }, (O, J) => a(A.translate(x.step.map((L) => L * J))));
-      T = a(e.Manifold.union(N));
+    } else if ("shapes" in b) {
+      const A = b.shapes.map(x);
+      B = a(b.kind === "hull" ? e.Manifold.hull(A) : b.kind === "union" ? e.Manifold.union(A) : b.kind === "subtract" ? e.Manifold.difference(A) : e.Manifold.intersection(A));
+    } else if (b.kind === "repeat") {
+      const A = x(b.shape), K = Array.from({ length: b.count }, (H, Z) => a(A.translate(b.step.map(($) => $ * Z))));
+      B = a(e.Manifold.union(K));
     } else {
-      const A = x.shape;
-      if (x.kind === "move" && A.kind === "box" && x.vector.every((N, O) => N === A.size[O] / 2))
-        T = a(e.Manifold.cube(A.size, !1));
+      const A = b.shape;
+      if (b.kind === "move" && A.kind === "box" && b.vector.every((K, H) => K === A.size[H] / 2))
+        B = a(e.Manifold.cube(A.size, !1));
       else {
-        const N = x.kind === "move" && (A.kind === "cylinder" || A.kind === "frustum" && A.bottom === A.top) && x.vector[0] === 0 && x.vector[1] === 0 && x.vector[2] === A.height / 2;
-        if (N && (r = !0), t && N && (A.kind === "cylinder" || A.kind === "frustum")) {
-          const O = A.kind === "cylinder" ? A.radius : A.bottom;
-          T = a(e.Manifold.cylinder(A.height, O, O, A.segments, !1));
+        const K = b.kind === "move" && (A.kind === "cylinder" || A.kind === "frustum" && A.bottom === A.top) && b.vector[0] === 0 && b.vector[1] === 0 && b.vector[2] === A.height / 2;
+        if (K && (r = !0), t && K && (A.kind === "cylinder" || A.kind === "frustum")) {
+          const H = A.kind === "cylinder" ? A.radius : A.bottom;
+          B = a(e.Manifold.cylinder(A.height, H, H, A.segments, !1));
         } else {
-          const O = b(A);
-          T = a(x.kind === "move" ? O.translate(x.vector) : x.kind === "rotate" ? O.rotate(x.vector) : O.scale(x.vector));
+          const H = x(A);
+          B = a(b.kind === "move" ? H.translate(b.vector) : b.kind === "rotate" ? H.rotate(b.vector) : H.scale(b.vector));
         }
       }
     }
-    return y.set(x, T), T;
-  }, C = /* @__PURE__ */ new Map(), P = (x) => {
-    const I = C.get(x);
+    return y.set(b, B), B;
+  }, C = /* @__PURE__ */ new Map(), T = (b) => {
+    const I = C.get(b);
     if (I)
       return I;
-    const T = l.nodes[x];
-    if (T.kind === "instance")
+    const B = l.nodes[b];
+    if (B.kind === "instance")
       throw new Error(d("A linked instance cannot be the source of another instance"));
-    const A = M(x, T);
-    return C.set(x, A), A;
-  }, M = (x, I) => {
-    let T;
+    const A = M(b, B);
+    return C.set(b, A), A;
+  }, M = (b, I) => {
+    let B;
     switch (I.kind) {
       // A linked instance (document version 51): its source's construction at the source's scale.
       case "instance": {
         const A = l.nodes[I.source];
-        T = a(P(I.source).scale(A.transform.scale));
+        B = a(T(I.source).scale(A.transform.scale));
         break;
       }
       case "box":
-        T = a(e.Manifold.cube(I.size, !0));
+        B = a(e.Manifold.cube(I.size, !0));
         break;
       case "cylinder":
-        T = a(e.Manifold.cylinder(I.height, I.radius, I.radius, I.segments, !0));
+        B = a(e.Manifold.cylinder(I.height, I.radius, I.radius, I.segments, !0));
         break;
       case "sphere":
-        T = a(e.Manifold.sphere(I.radius, I.segments));
+        B = a(e.Manifold.sphere(I.radius, I.segments));
         break;
       // A standard hole: the profile both kernels revolve (fasteners.ts), mouth at z = 0, axis -Z.
       case "hole":
-        T = a(h(new e.CrossSection([Wi(I)])).revolve(I.segments, 360));
+        B = a(h(new e.CrossSection([Wi(I)])).revolve(I.segments, 360));
         break;
       case "code":
-        if (T = b(A8(I.program).shape), T.isEmpty() || T.volume() <= 1e-8)
+        if (B = x(E8(I.program).shape), B.isEmpty() || B.volume() <= 1e-8)
           throw new Error(d("Code produces no printable solid"));
-        if (T.numTri() > 2e5)
-          throw new Je(d("Evaluated solid exceeds 200000 faces"));
+        if (B.numTri() > 2e5)
+          throw new n2(d("Evaluated solid exceeds 200000 faces"));
         break;
       case "extrusion": {
-        const A = u8(I, l);
-        T = a(e.Manifold.extrude([A.contour, ...A.holes ?? []], A.distance)), A.start && (T = a(T.translate([0, 0, A.start]))), A.plane === "XZ" ? T = a(T.rotate([90, 0, 0])) : A.plane === "YZ" && (T = a(T.rotate([90, 0, 90])));
+        const A = h8(I, l);
+        B = a(e.Manifold.extrude([A.contour, ...A.holes ?? []], A.distance)), A.start && (B = a(B.translate([0, 0, A.start]))), A.plane === "XZ" ? B = a(B.rotate([90, 0, 0])) : A.plane === "YZ" && (B = a(B.rotate([90, 0, 90])));
         break;
       }
       case "revolution": {
-        const { contour: A, holes: N, plane: O, angle: J, axisOffset: L } = h8(I, l), t1 = [A, ...N ?? []].map((x1) => x1.map(([Y, d1]) => {
-          const w1 = Y - L;
-          return [Math.abs(w1) < 1e-8 ? 0 : w1, d1];
+        const { contour: A, holes: K, plane: H, angle: Z, axisOffset: $ } = f8(I, l), Y = [A, ...K ?? []].map((k1) => k1.map(([J, d1]) => {
+          const f1 = J - $;
+          return [Math.abs(f1) < 1e-8 ? 0 : f1, d1];
         }));
-        if (T = v(h(new e.CrossSection(t1, "EvenOdd")), J, 128), T.isEmpty() || T.volume() <= 1e-8)
+        if (B = v(h(new e.CrossSection(Y, "EvenOdd")), Z, 128), B.isEmpty() || B.volume() <= 1e-8)
           throw new Error(d("Revolution produces no printable solid"));
-        O === "XY" ? T = a(T.rotate([-90, 0, 0])) : O === "YZ" && (T = a(T.rotate([0, 0, 90]))), L && (T = a(T.translate(O === "YZ" ? [0, L, 0] : [L, 0, 0])));
+        H === "XY" ? B = a(B.rotate([-90, 0, 0])) : H === "YZ" && (B = a(B.rotate([0, 0, 90]))), $ && (B = a(B.translate(H === "YZ" ? [0, $, 0] : [$, 0, 0])));
         break;
       }
       case "mirror": {
-        const { axis: A, offset: N } = d8(I, l), O = [0, 0, 0];
-        if (O[A] = 1, T = a(B(I.source).mirror(O)), N) {
-          const J = [0, 0, 0];
-          J[A] = 2 * N, T = a(T.translate(J));
+        const { axis: A, offset: K } = u8(I, l), H = [0, 0, 0];
+        if (H[A] = 1, B = a(z(I.source).mirror(H)), K) {
+          const Z = [0, 0, 0];
+          Z[A] = 2 * K, B = a(B.translate(Z));
         }
         break;
       }
       case "split": {
-        const { normal: A, offset: N } = B8(I, l), O = I.side === "positive" ? 1 : -1;
-        if (T = a(B(I.source).trimByPlane(A.map((J) => O * J), O * N)), T.isEmpty() || T.volume() <= 1e-8)
+        const { normal: A, offset: K } = I8(I, l), H = I.side === "positive" ? 1 : -1;
+        if (B = a(z(I.source).trimByPlane(A.map((Z) => H * Z), H * K)), B.isEmpty() || B.volume() <= 1e-8)
           throw new Error(I.side === "positive" ? d("Nothing of the body lies on the + side of the split plane") : d("Nothing of the body lies on the − side of the split plane"));
         break;
       }
       case "pattern": {
-        const A = c8(I, l), N = B(I.source);
-        if (N.numTri() * A.count > 5e5)
-          throw new Je(d("Pattern exceeds the 500000 input face limit"));
-        const O = [N];
+        const A = d8(I, l), K = z(I.source);
+        if (K.numTri() * A.count > 5e5)
+          throw new n2(d("Pattern exceeds the 500000 input face limit"));
+        const H = [K];
         if (A.mode === "linear")
-          for (let J = 1; J < A.count; J++) {
-            const L = [0, 0, 0];
-            L[A.axis] = J * A.spacing, O.push(a(N.translate(L)));
+          for (let Z = 1; Z < A.count; Z++) {
+            const $ = [0, 0, 0];
+            $[A.axis] = Z * A.spacing, H.push(a(K.translate($)));
           }
         else {
-          const J = A.sweep / (Math.abs(A.sweep) === 360 ? A.count : A.count - 1), [L, t1, x1] = A.center, Y = a(N.translate([-L, -t1, -x1]));
+          const Z = A.sweep / (Math.abs(A.sweep) === 360 ? A.count : A.count - 1), [$, Y, k1] = A.center, J = a(K.translate([-$, -Y, -k1]));
           for (let d1 = 1; d1 < A.count; d1++) {
-            const w1 = [0, 0, 0];
-            w1[A.axis] = d1 * J, O.push(a(a(Y.rotate(w1)).translate(A.center)));
+            const f1 = [0, 0, 0];
+            f1[A.axis] = d1 * Z, H.push(a(a(J.rotate(f1)).translate(A.center)));
           }
         }
-        T = a(e.Manifold.union(O));
+        B = a(e.Manifold.union(H));
         break;
       }
       case "mesh": {
         if (I.surface)
           throw new Error(d("Reference helpers cannot be combined into printable solids"));
         const A = new e.Mesh({ numProp: 3, vertProperties: new Float32Array(I.positions), triVerts: new Uint32Array(I.indices) });
-        A.merge(), T = a(new e.Manifold(A));
+        A.merge(), B = a(new e.Manifold(A));
         break;
       }
       case "exact-feature": {
-        if (!I.display || I.display.sourceKey !== Yt(l, x))
+        if (!I.display || I.display.sourceKey !== Yt(l, b))
           throw Jt(I);
         const A = new e.Mesh({ numProp: 3, vertProperties: new Float32Array(I.display.positions), triVerts: new Uint32Array(I.display.indices) });
-        A.merge(), T = a(new e.Manifold(A));
+        A.merge(), B = a(new e.Manifold(A));
         break;
       }
       case "exact-body": {
         const A = new e.Mesh({ numProp: 3, vertProperties: new Float32Array(I.display.positions), triVerts: new Uint32Array(I.display.indices) });
-        A.merge(), T = a(new e.Manifold(A));
+        A.merge(), B = a(new e.Manifold(A));
         break;
       }
       case "boolean": {
-        const A = I.inputs.map(B);
+        const A = I.inputs.map(z);
         if (I.useHoleRoles) {
-          const N = A.filter((J, L) => l.nodes[I.inputs[L]].role !== "hole"), O = A.filter((J, L) => l.nodes[I.inputs[L]].role === "hole");
-          T = N.length ? a(e.Manifold.difference([a(e.Manifold.union(N)), ...O])) : a(e.Manifold.union(O));
+          const K = A.filter((Z, $) => l.nodes[I.inputs[$]].role !== "hole"), H = A.filter((Z, $) => l.nodes[I.inputs[$]].role === "hole");
+          B = K.length ? a(e.Manifold.difference([a(e.Manifold.union(K)), ...H])) : a(e.Manifold.union(H));
           break;
         }
-        T = a(I.operation === "union" ? e.Manifold.union(A) : I.operation === "subtract" ? e.Manifold.difference(A) : e.Manifold.intersection(A));
+        B = a(I.operation === "union" ? e.Manifold.union(A) : I.operation === "subtract" ? e.Manifold.difference(A) : e.Manifold.intersection(A));
         break;
       }
     }
-    return T;
-  }, B = (x) => {
-    const I = q.get(x);
+    return B;
+  }, z = (b) => {
+    const I = q.get(b);
     if (I)
       return I;
-    const T = l.nodes[x];
+    const B = l.nodes[b];
     try {
-      const A = T.kind === "instance" ? M(x, T) : P(x), N = a(A.scale(T.transform.scale)), O = a(N.rotate(T.transform.rotation)), J = a(O.translate(T.transform.position)), L = J.status();
-      if (L !== "NoError")
-        throw new Error(d`${T.name}: ${L}. Import a closed, consistently oriented solid mesh.`);
-      if (J.volume() < -1e-8)
-        throw new Error(d`${T.name}: reversed solid winding produces negative volume. Reorient the mesh faces before importing.`);
-      return q.set(x, J), J;
+      const A = B.kind === "instance" ? M(b, B) : T(b), K = a(A.scale(B.transform.scale)), H = a(K.rotate(B.transform.rotation)), Z = a(H.translate(B.transform.position)), $ = Z.status();
+      if ($ !== "NoError")
+        throw new Error(d`${B.name}: ${$}. Import a closed, consistently oriented solid mesh.`);
+      if (Z.volume() < -1e-8)
+        throw new Error(d`${B.name}: reversed solid winding produces negative volume. Reorient the mesh faces before importing.`);
+      return q.set(b, Z), Z;
     } catch (A) {
-      throw A instanceof Ze ? A : new Ze({ source: "feature", id: x, ...A && typeof A == "object" && "code" in A && typeof A.code == "string" ? { code: A.code } : {}, message: `${T.name}: ${A instanceof Error ? A.message : String(A)}` });
+      throw A instanceof Ze ? A : new Ze({ source: "feature", id: b, ...A && typeof A == "object" && "code" in A && typeof A.code == "string" ? { code: A.code } : {}, message: `${B.name}: ${A instanceof Error ? A.message : String(A)}` });
     }
   };
   try {
-    const x = hr(l).map((I) => {
-      const T = l.nodes[I];
-      if (T.kind === "mesh" && T.surface)
-        return Sl(T);
-      const A = B(I), N = A.getMesh(), O = new Float32Array(N.numVert * 3);
-      for (let L = 0; L < N.numVert; L++)
-        for (let t1 = 0; t1 < 3; t1++)
-          O[L * 3 + t1] = N.vertProperties[L * N.numProp + t1];
-      const J = A.boundingBox();
-      return { id: I, name: T.name, color: T.color, reference: T.reference, ...T.role === "hole" ? { hole: !0 } : {}, positions: O, indices: new Uint32Array(N.triVerts), volume: A.volume(), bounds: J };
+    const b = hr(l).map((I) => {
+      const B = l.nodes[I];
+      if (B.kind === "mesh" && B.surface)
+        return Sl(B);
+      const A = z(I), K = A.getMesh(), H = new Float32Array(K.numVert * 3);
+      for (let $ = 0; $ < K.numVert; $++)
+        for (let Y = 0; Y < 3; Y++)
+          H[$ * 3 + Y] = K.vertProperties[$ * K.numProp + Y];
+      const Z = A.boundingBox();
+      return { id: I, name: B.name, color: B.color, reference: B.reference, ...B.role === "hole" ? { hole: !0 } : {}, positions: H, indices: new Uint32Array(K.triVerts), volume: A.volume(), bounds: Z };
     });
-    return i && r && (i.value = x.some((I) => !I.reference && yl(I))), { sourceKey: F5(l), bodies: x, volume: x.filter((I) => !I.reference && !I.hole).reduce((I, T) => I + T.volume, 0), triangles: x.filter((I) => !I.reference && !I.hole).reduce((I, T) => I + T.indices.length / 3, 0) };
+    return i && r && (i.value = b.some((I) => !I.reference && yl(I))), { sourceKey: V5(l), bodies: b, volume: b.filter((I) => !I.reference && !I.hole).reduce((I, B) => I + B.volume, 0), triangles: b.filter((I) => !I.reference && !I.hole).reduce((I, B) => I + B.indices.length / 3, 0) };
   } finally {
-    for (const x of [...o].reverse())
-      x.delete();
-    for (const x of [...c].reverse())
-      x.delete();
+    for (const b of [...m].reverse())
+      b.delete();
+    for (const b of [...c].reverse())
+      b.delete();
   }
 }
 function Al(e) {
   const n = e.reduce((l, q) => l + q.massKg, 0), t = e.reduce((l, q) => l + q.volumeM3, 0);
   if (!e.length || !Number.isFinite(n) || n <= 0)
     throw new Error(d("Invalid solid inertia"));
-  const i = [0, 1, 2].map((l) => e.reduce((q, o) => q + o.massKg * o.centerM[l], 0) / n), r = Array.from({ length: 3 }, () => [0, 0, 0]);
+  const i = [0, 1, 2].map((l) => e.reduce((q, m) => q + m.massKg * m.centerM[l], 0) / n), r = Array.from({ length: 3 }, () => [0, 0, 0]);
   for (const l of e) {
-    const q = l.centerM.map((a, c) => a - i[c]), o = q.reduce((a, c) => a + c * c, 0);
+    const q = l.centerM.map((a, c) => a - i[c]), m = q.reduce((a, c) => a + c * c, 0);
     for (let a = 0; a < 3; a++)
       for (let c = 0; c < 3; c++)
-        r[a][c] += l.inertiaKgM2[a][c] + l.massKg * ((a === c ? o : 0) - q[a] * q[c]);
+        r[a][c] += l.inertiaKgM2[a][c] + l.massKg * ((a === c ? m : 0) - q[a] * q[c]);
   }
   return { massKg: n, volumeM3: t, centerM: i, inertiaKgM2: r };
 }
 function El(e, n) {
   if (!Number.isFinite(n) || n <= 0)
     throw new Error(d("Density must be positive"));
-  const t = e.bounds.min.map((y, b) => (y + e.bounds.max[b]) * 5e-4);
+  const t = e.bounds.min.map((y, x) => (y + e.bounds.max[x]) * 5e-4);
   let i = 0;
-  const r = [0, 0, 0], l = Array.from({ length: 3 }, () => [0, 0, 0]), q = [0, 0, 0], o = [0, 0, 0], a = [0, 0, 0], c = [0, 0, 0], { indices: s, positions: h } = e;
+  const r = [0, 0, 0], l = Array.from({ length: 3 }, () => [0, 0, 0]), q = [0, 0, 0], m = [0, 0, 0], a = [0, 0, 0], c = [0, 0, 0], { indices: s, positions: h } = e;
   for (let y = 0; y < s.length; y += 3) {
-    const b = s[y] * 3, C = s[y + 1] * 3, P = s[y + 2] * 3;
-    for (let B = 0; B < 3; B++)
-      q[B] = h[b + B] * 1e-3 - t[B], o[B] = h[C + B] * 1e-3 - t[B], a[B] = h[P + B] * 1e-3 - t[B], c[B] = q[B] + o[B] + a[B];
-    const M = (q[0] * (o[1] * a[2] - o[2] * a[1]) + q[1] * (o[2] * a[0] - o[0] * a[2]) + q[2] * (o[0] * a[1] - o[1] * a[0])) / 6;
+    const x = s[y] * 3, C = s[y + 1] * 3, T = s[y + 2] * 3;
+    for (let z = 0; z < 3; z++)
+      q[z] = h[x + z] * 1e-3 - t[z], m[z] = h[C + z] * 1e-3 - t[z], a[z] = h[T + z] * 1e-3 - t[z], c[z] = q[z] + m[z] + a[z];
+    const M = (q[0] * (m[1] * a[2] - m[2] * a[1]) + q[1] * (m[2] * a[0] - m[0] * a[2]) + q[2] * (m[0] * a[1] - m[1] * a[0])) / 6;
     i += M;
-    for (let B = 0; B < 3; B++) {
-      r[B] += M * c[B] / 4;
-      for (let x = 0; x < 3; x++) {
-        const I = 0 + q[B] * q[x] + o[B] * o[x] + a[B] * a[x];
-        l[B][x] += M * (I + c[B] * c[x]) / 20;
+    for (let z = 0; z < 3; z++) {
+      r[z] += M * c[z] / 4;
+      for (let b = 0; b < 3; b++) {
+        const I = 0 + q[z] * q[b] + m[z] * m[b] + a[z] * a[b];
+        l[z][b] += M * (I + c[z] * c[b]) / 20;
       }
     }
   }
   if (!Number.isFinite(i) || i <= 1e-15)
     throw new Error(d`${e.name}: solid has no positive physical volume`);
-  const m = r.map((y) => y / i), u = i * n, g = l[0][0] + l[1][1] + l[2][2], v = l.map((y, b) => y.map((C, P) => n * ((b === P ? g : 0) - C) - u * ((b === P ? m.reduce((M, B) => M + B * B, 0) : 0) - m[b] * m[P])));
-  if (!v.every((y, b) => Number.isFinite(y[b]) && y[b] > 0))
+  const u = r.map((y) => y / i), o = i * n, g = l[0][0] + l[1][1] + l[2][2], v = l.map((y, x) => y.map((C, T) => n * ((x === T ? g : 0) - C) - o * ((x === T ? u.reduce((M, z) => M + z * z, 0) : 0) - u[x] * u[T])));
+  if (!v.every((y, x) => Number.isFinite(y[x]) && y[x] > 0))
     throw new Error(d("Invalid solid inertia"));
-  return { massKg: u, volumeM3: i, centerM: m.map((y, b) => y + t[b]), inertiaKgM2: v };
+  return { massKg: o, volumeM3: i, centerM: u.map((y, x) => y + t[x]), inertiaKgM2: v };
 }
-const F8 = /* @__PURE__ */ new WeakMap();
-async function M4(e) {
+const V8 = /* @__PURE__ */ new WeakMap();
+async function C4(e) {
   const n = new Uint8Array(4 + e.reduce((r, l) => r + 8 + l.positions.byteLength + l.indices.byteLength, 0)), t = new DataView(n.buffer);
   t.setUint32(0, e.length, !0);
   let i = 4;
   for (const r of e)
     t.setUint32(i, r.positions.length, !0), t.setUint32(i + 4, r.indices.length, !0), i += 8, n.set(new Uint8Array(r.positions.buffer, r.positions.byteOffset, r.positions.byteLength), i), i += r.positions.byteLength, n.set(new Uint8Array(r.indices.buffer, r.indices.byteOffset, r.indices.byteLength), i), i += r.indices.byteLength;
-  return l0(n);
+  return q0(n);
 }
 async function Dl(e) {
-  const n = F8.get(e);
-  return n !== void 0 && n === await M4(e.hulls);
+  const n = V8.get(e);
+  return n !== void 0 && n === await C4(e.hulls);
 }
-async function C4(e) {
+async function z4(e) {
   const n = new Uint8Array(e.positions.byteLength + e.indices.byteLength);
-  return n.set(new Uint8Array(e.positions.buffer, e.positions.byteOffset, e.positions.byteLength)), n.set(new Uint8Array(e.indices.buffer, e.indices.byteOffset, e.indices.byteLength), e.positions.byteLength), l0(n);
+  return n.set(new Uint8Array(e.positions.buffer, e.positions.byteOffset, e.positions.byteLength)), n.set(new Uint8Array(e.indices.buffer, e.indices.byteOffset, e.indices.byteLength), e.positions.byteLength), q0(n);
 }
-async function q4(e, n, t = {}) {
+async function a4(e, n, t = {}) {
   if (e.reference || e.hole)
     throw new Error(d("Reference helpers are not physics bodies"));
   if (!Number.isFinite(e.volume) || e.volume <= 0 || !e.indices.length || e.indices.length > 15e5 || e.indices.length % 3 || e.positions.length % 3 || e.positions.length > 75e4 || e.positions.some((C) => !Number.isFinite(C) || Math.abs(C) > 1e6) || e.indices.some((C) => !Number.isInteger(C) || C < 0 || C >= e.positions.length / 3))
@@ -13940,152 +13941,152 @@ async function q4(e, n, t = {}) {
     throw new Error(d("Invalid collision qualification limits"));
   const l = t.candidates ?? n.partitionConvex(e, i);
   for (const C of l)
-    if (C.positions.length < 12 || C.positions.length > 192 || C.positions.length % 3 || C.positions.some((P) => !Number.isFinite(P) || Math.abs(P) > 1e6))
+    if (C.positions.length < 12 || C.positions.length > 192 || C.positions.length % 3 || C.positions.some((T) => !Number.isFinite(T) || Math.abs(T) > 1e6))
       throw new Error(d("Collision candidate violates the vertex budget"));
-  const q = l.map((C) => n.isConvexPiece(C) ? C : n.hullPoints(Array.from({ length: C.positions.length / 3 }, (P, M) => [C.positions[M * 3], C.positions[M * 3 + 1], C.positions[M * 3 + 2]])));
+  const q = l.map((C) => n.isConvexPiece(C) ? C : n.hullPoints(Array.from({ length: C.positions.length / 3 }, (T, M) => [C.positions[M * 3], C.positions[M * 3 + 1], C.positions[M * 3 + 2]])));
   if (q.length > i)
     throw new Error(d("Collision candidate exceeds the compound budget"));
   if (!q.length)
     throw new Error(d("Convex decomposition produced no collision shapes"));
-  const o = e.volume, a = t.measure ? { min: [...e.bounds.min], max: [...e.bounds.max] } : e.bounds, [c, s, h] = t.measure ? await Promise.all([C4(e), M4(q), t.measure(e, q)]) : [void 0, void 0, n.collisionCSG.measure(e, q)];
-  let m = 0;
+  const m = e.volume, a = t.measure ? { min: [...e.bounds.min], max: [...e.bounds.max] } : e.bounds, [c, s, h] = t.measure ? await Promise.all([z4(e), C4(q), t.measure(e, q)]) : [void 0, void 0, n.collisionCSG.measure(e, q)];
+  let u = 0;
   for (let C = 0; C < 3; C++)
-    m = Math.max(m, Math.abs(h.bounds.min[C] - a.min[C]), Math.abs(h.bounds.max[C] - a.max[C]));
-  const { missingVolumeMm3: u, extraVolumeMm3: g, numericalResidualVolumeMm3: v } = h, y = (u + g + v) / o;
-  if (!Number.isFinite(y) || y > r.volumeFraction || m > r.boundsMm)
-    throw new Error(d`${e.name}: collision approximation rejected (${(y * 100).toFixed(2)}% volume difference, ${m.toFixed(3)} mm bounds error). Supply a qualified collision assembly.`);
-  const b = { hulls: q, certificate: { sourceSHA256: c ?? await C4(e), algorithm: "manifold-compound/v1", strategy: t.candidates ? "supplied" : "bsp", maxHulls: i, missingVolumeMm3: u, extraVolumeMm3: g, numericalResidualVolumeMm3: v, relativeError: y, boundsErrorMm: m, tolerance: r } };
-  Object.freeze(r), Object.freeze(b.certificate);
+    u = Math.max(u, Math.abs(h.bounds.min[C] - a.min[C]), Math.abs(h.bounds.max[C] - a.max[C]));
+  const { missingVolumeMm3: o, extraVolumeMm3: g, numericalResidualVolumeMm3: v } = h, y = (o + g + v) / m;
+  if (!Number.isFinite(y) || y > r.volumeFraction || u > r.boundsMm)
+    throw new Error(d`${e.name}: collision approximation rejected (${(y * 100).toFixed(2)}% volume difference, ${u.toFixed(3)} mm bounds error). Supply a qualified collision assembly.`);
+  const x = { hulls: q, certificate: { sourceSHA256: c ?? await z4(e), algorithm: "manifold-compound/v1", strategy: t.candidates ? "supplied" : "bsp", maxHulls: i, missingVolumeMm3: o, extraVolumeMm3: g, numericalResidualVolumeMm3: v, relativeError: y, boundsErrorMm: u, tolerance: r } };
+  Object.freeze(r), Object.freeze(x.certificate);
   for (const C of q)
     Object.freeze(C);
-  return Object.freeze(q), Object.freeze(b), F8.set(b, s ?? await M4(q)), b;
+  return Object.freeze(q), Object.freeze(x), V8.set(x, s ?? await C4(q)), x;
 }
-const a4 = (e, n, t) => (n[0] - e[0]) * (t[1] - e[1]) - (n[1] - e[1]) * (t[0] - e[0]);
+const s4 = (e, n, t) => (n[0] - e[0]) * (t[1] - e[1]) - (n[1] - e[1]) * (t[0] - e[0]);
 function Ml(e, n, t, i, r) {
-  const l = Math.hypot(...n), q = Math.hypot(...i), o = Math.hypot(...e.map((a, c) => a - t[c]));
-  return ![l, q, o, r].every(Number.isFinite) || l < 1e-9 || q < 1e-9 || r < 0 ? 1 / 0 : o + r * Math.hypot(...n.map((a, c) => a / l - i[c] / q));
+  const l = Math.hypot(...n), q = Math.hypot(...i), m = Math.hypot(...e.map((a, c) => a - t[c]));
+  return ![l, q, m, r].every(Number.isFinite) || l < 1e-9 || q < 1e-9 || r < 0 ? 1 / 0 : m + r * Math.hypot(...n.map((a, c) => a / l - i[c] / q));
 }
 function Cl(e, n, t, i, r) {
-  const l = Math.hypot(...n.map((u, g) => u - i[g])), q = Math.hypot(...t.map((u, g) => u - r[g])), o = Math.hypot(...t), a = Math.hypot(...r);
-  if (![l, q, o, a].every(Number.isFinite) || l > 1e-6 || q > 1e-8 || o < 1e-9 || a < 1e-9)
+  const l = Math.hypot(...n.map((o, g) => o - i[g])), q = Math.hypot(...t.map((o, g) => o - r[g])), m = Math.hypot(...t), a = Math.hypot(...r);
+  if (![l, q, m, a].every(Number.isFinite) || l > 1e-6 || q > 1e-8 || m < 1e-9 || a < 1e-9)
     return;
-  const c = Math.hypot(...t.map((u, g) => u / o - r[g] / a));
+  const c = Math.hypot(...t.map((o, g) => o / m - r[g] / a));
   let s = 0, h = Math.max(1, ...n.map(Math.abs), ...i.map(Math.abs));
-  for (const u of e)
-    for (let g = 0; g < u.positions.length; g += 3) {
-      s = Math.max(s, Math.hypot(u.positions[g] - n[0], u.positions[g + 1] - n[1], u.positions[g + 2] - n[2]));
+  for (const o of e)
+    for (let g = 0; g < o.positions.length; g += 3) {
+      s = Math.max(s, Math.hypot(o.positions[g] - n[0], o.positions[g + 1] - n[1], o.positions[g + 2] - n[2]));
       for (let v = 0; v < 3; v++)
-        h = Math.max(h, Math.abs(u.positions[g + v]));
+        h = Math.max(h, Math.abs(o.positions[g + v]));
     }
-  const m = 2 * s * c + 2 * l + 256 * Number.EPSILON * Math.max(h, s);
-  if (!(!Number.isFinite(m) || m > 0.025))
-    return 0.25 + m;
+  const u = 2 * s * c + 2 * l + 256 * Number.EPSILON * Math.max(h, s);
+  if (!(!Number.isFinite(u) || u > 0.025))
+    return 0.25 + u;
 }
 function zl(e, n, t, i, r, l = 0.25, q = 2e6) {
-  const o = Math.hypot(...i);
-  if (!Number.isFinite(o) || o < 1e-9 || !Number.isFinite(l) || l <= 0 || !Number.isInteger(q) || q <= 0)
+  const m = Math.hypot(...i);
+  if (!Number.isFinite(m) || m < 1e-9 || !Number.isFinite(l) || l <= 0 || !Number.isInteger(q) || q <= 0)
     return !1;
   let a = 0;
   for (const M of e)
-    for (const B of n)
-      if (!r(M.id, B.id) && (a += M.hulls.length * B.hulls.length, a > q))
+    for (const z of n)
+      if (!r(M.id, z.id) && (a += M.hulls.length * z.hulls.length, a > q))
         return !1;
-  const c = i.map((M) => M / o), s = Math.abs(c[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0], h = c.reduce((M, B, x) => M + B * s[x], 0), m = s.map((M, B) => M - h * c[B]), u = Math.hypot(...m);
+  const c = i.map((M) => M / m), s = Math.abs(c[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0], h = c.reduce((M, z, b) => M + z * s[b], 0), u = s.map((M, z) => M - h * c[z]), o = Math.hypot(...u);
   for (let M = 0; M < 3; M++)
-    m[M] /= u;
-  const g = [c[1] * m[2] - c[2] * m[1], c[2] * m[0] - c[0] * m[2], c[0] * m[1] - c[1] * m[0]], v = /* @__PURE__ */ new Map(), y = (M, B, x) => 0 + (M[B] - t[0]) * x[0] + (M[B + 1] - t[1]) * x[1] + (M[B + 2] - t[2]) * x[2], b = (M) => {
-    const B = v.get(M);
-    if (B)
-      return B;
-    let x = 1 / 0, I = -1 / 0;
+    u[M] /= o;
+  const g = [c[1] * u[2] - c[2] * u[1], c[2] * u[0] - c[0] * u[2], c[0] * u[1] - c[1] * u[0]], v = /* @__PURE__ */ new Map(), y = (M, z, b) => 0 + (M[z] - t[0]) * b[0] + (M[z + 1] - t[1]) * b[1] + (M[z + 2] - t[2]) * b[2], x = (M) => {
+    const z = v.get(M);
+    if (z)
+      return z;
+    let b = 1 / 0, I = -1 / 0;
     for (let A = 0; A < M.positions.length; A += 3) {
-      const N = y(M.positions, A, c);
-      x = Math.min(x, N), I = Math.max(I, N);
+      const K = y(M.positions, A, c);
+      b = Math.min(b, K), I = Math.max(I, K);
     }
-    const T = { hull: M, min: x, end: I + l };
-    return v.set(M, T), T;
+    const B = { hull: M, min: b, end: I + l };
+    return v.set(M, B), B;
   }, C = (M) => {
     if (M.radial)
       return M.radial;
-    let B = 0;
-    const x = M.hull.positions, I = [];
-    for (let L = 0; L < x.length; L += 3) {
-      const t1 = [y(x, L, m), y(x, L, g)];
-      B = Math.max(B, Math.hypot(...t1)), I.push(t1);
+    let z = 0;
+    const b = M.hull.positions, I = [];
+    for (let $ = 0; $ < b.length; $ += 3) {
+      const Y = [y(b, $, u), y(b, $, g)];
+      z = Math.max(z, Math.hypot(...Y)), I.push(Y);
     }
-    I.sort((L, t1) => L[0] - t1[0] || L[1] - t1[1]);
-    const T = I.filter((L, t1) => !t1 || L[0] !== I[t1 - 1][0] || L[1] !== I[t1 - 1][1]), A = [], N = [];
-    for (const L of T) {
-      for (; A.length >= 2 && a4(A.at(-2), A.at(-1), L) <= 0; )
+    I.sort(($, Y) => $[0] - Y[0] || $[1] - Y[1]);
+    const B = I.filter(($, Y) => !Y || $[0] !== I[Y - 1][0] || $[1] !== I[Y - 1][1]), A = [], K = [];
+    for (const $ of B) {
+      for (; A.length >= 2 && s4(A.at(-2), A.at(-1), $) <= 0; )
         A.pop();
-      A.push(L);
+      A.push($);
     }
-    for (const L of [...T].reverse()) {
-      for (; N.length >= 2 && a4(N.at(-2), N.at(-1), L) <= 0; )
-        N.pop();
-      N.push(L);
+    for (const $ of [...B].reverse()) {
+      for (; K.length >= 2 && s4(K.at(-2), K.at(-1), $) <= 0; )
+        K.pop();
+      K.push($);
     }
-    const O = T.length === 1 ? T : [...A.slice(0, -1), ...N.slice(0, -1)];
-    let J = 1 / 0;
-    if (O.length >= 3 && O.every((L, t1) => a4(L, O[(t1 + 1) % O.length], [0, 0]) >= -1e-10))
-      J = 0;
+    const H = B.length === 1 ? B : [...A.slice(0, -1), ...K.slice(0, -1)];
+    let Z = 1 / 0;
+    if (H.length >= 3 && H.every(($, Y) => s4($, H[(Y + 1) % H.length], [0, 0]) >= -1e-10))
+      Z = 0;
     else
-      for (let L = 0; L < O.length; L++) {
-        const t1 = O[L], x1 = O[(L + 1) % O.length], Y = x1[0] - t1[0], d1 = x1[1] - t1[1], w1 = Y * Y + d1 * d1, N1 = w1 ? Math.max(0, Math.min(1, -(t1[0] * Y + t1[1] * d1) / w1)) : 0;
-        J = Math.min(J, Math.hypot(t1[0] + N1 * Y, t1[1] + N1 * d1));
+      for (let $ = 0; $ < H.length; $++) {
+        const Y = H[$], k1 = H[($ + 1) % H.length], J = k1[0] - Y[0], d1 = k1[1] - Y[1], f1 = J * J + d1 * d1, K1 = f1 ? Math.max(0, Math.min(1, -(Y[0] * J + Y[1] * d1) / f1)) : 0;
+        Z = Math.min(Z, Math.hypot(Y[0] + K1 * J, Y[1] + K1 * d1));
       }
-    return M.radial = { min: J, max: B };
-  }, P = /* @__PURE__ */ new Map();
+    return M.radial = { min: Z, max: z };
+  }, T = /* @__PURE__ */ new Map();
   for (const M of e)
-    for (const B of n) {
-      if (r(M.id, B.id) || !M.hulls.length || !B.hulls.length)
+    for (const z of n) {
+      if (r(M.id, z.id) || !M.hulls.length || !z.hulls.length)
         continue;
-      let x = P.get(B);
-      if (!x) {
-        const A = B.hulls.map(b);
-        if (A.some((J) => !Number.isFinite(J.min) || !Number.isFinite(J.end)))
+      let b = T.get(z);
+      if (!b) {
+        const A = z.hulls.map(x);
+        if (A.some((Z) => !Number.isFinite(Z.min) || !Number.isFinite(Z.end)))
           return !1;
-        A.sort((J, L) => J.min - L.min);
-        let N = -1 / 0;
-        const O = A.map((J) => N = Math.max(N, J.end));
-        x = { sweeps: A, prefixEnd: O }, P.set(B, x);
+        A.sort((Z, $) => Z.min - $.min);
+        let K = -1 / 0;
+        const H = A.map((Z) => K = Math.max(K, Z.end));
+        b = { sweeps: A, prefixEnd: H }, T.set(z, b);
       }
-      const { sweeps: I, prefixEnd: T } = x;
+      const { sweeps: I, prefixEnd: B } = b;
       for (const A of M.hulls) {
-        const N = b(A);
-        if (!Number.isFinite(N.min) || !Number.isFinite(N.end))
+        const K = x(A);
+        if (!Number.isFinite(K.min) || !Number.isFinite(K.end))
           return !1;
-        let O = 0, J = I.length;
-        for (; O < J; ) {
-          const L = O + J >>> 1;
-          T[L] <= N.min ? O = L + 1 : J = L;
+        let H = 0, Z = I.length;
+        for (; H < Z; ) {
+          const $ = H + Z >>> 1;
+          B[$] <= K.min ? H = $ + 1 : Z = $;
         }
-        for (let L = O; L < I.length && I[L].min < N.end; L++) {
-          const t1 = I[L];
-          if (t1.end <= N.min)
+        for (let $ = H; $ < I.length && I[$].min < K.end; $++) {
+          const Y = I[$];
+          if (Y.end <= K.min)
             continue;
-          const x1 = C(N), Y = C(t1);
-          if (!(x1.max + l <= Y.min || Y.max + l <= x1.min))
+          const k1 = C(K), J = C(Y);
+          if (!(k1.max + l <= J.min || J.max + l <= k1.min))
             return !1;
         }
       }
     }
   return !0;
 }
-let e0, s4;
-const o4 = () => e0 ?? (e0 = import("./jolt-physics.wasm-compat-Dixhu2lM.js").then((e) => e.default()));
-function V8(e) {
+let n0, o4;
+const m4 = () => n0 ?? (n0 = import("./jolt-physics.wasm-compat-D4aQfQZm.js").then((e) => e.default()));
+function K8(e) {
   if (!e)
-    return o4();
-  if (s4)
-    return s4;
+    return m4();
+  if (o4)
+    return o4;
   const n = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 4, 1, 96, 0, 0, 3, 2, 1, 0, 10, 9, 1, 7, 0, 65, 0, 253, 15, 26, 11]);
-  return s4 = WebAssembly.validate(n) ? import("./jolt-physics.simd.wasm-compat-BLktYw44.js").then((t) => t.default()).catch(o4) : o4();
+  return o4 = WebAssembly.validate(n) ? import("./jolt-physics.simd.wasm-compat-BKmdJNUU.js").then((t) => t.default()).catch(m4) : m4();
 }
-const K8 = /* @__PURE__ */ new WeakMap(), N8 = /* @__PURE__ */ new WeakMap();
+const N8 = /* @__PURE__ */ new WeakMap(), O8 = /* @__PURE__ */ new WeakMap();
 function Pl(e) {
-  const n = V5(e), t = Object.freeze({});
-  return N8.set(t, { document: n, geometryKey: F5(n) }), t;
+  const n = K5(e), t = Object.freeze({});
+  return O8.set(t, { document: n, geometryKey: V5(n) }), t;
 }
 function Tl() {
   const e = /* @__PURE__ */ new Map(), n = {
@@ -14095,323 +14096,330 @@ function Tl() {
       e.clear();
     }
   };
-  return K8.set(n, e), n;
+  return N8.set(n, e), n;
 }
-const je = (e, n) => {
+const Ke = (e, n) => {
   let [t, i, r] = e;
   for (let l = 0; l < 3; l++) {
-    const q = n[l] * Math.PI / 180, o = Math.cos(q), a = Math.sin(q);
-    l === 0 && ([i, r] = [o * i - a * r, a * i + o * r]), l === 1 && ([t, r] = [o * t + a * r, -a * t + o * r]), l === 2 && ([t, i] = [o * t - a * i, a * t + o * i]);
+    const q = n[l] * Math.PI / 180, m = Math.cos(q), a = Math.sin(q);
+    l === 0 && ([i, r] = [m * i - a * r, a * i + m * r]), l === 1 && ([t, r] = [m * t + a * r, -a * t + m * r]), l === 2 && ([t, i] = [m * t - a * i, a * t + m * i]);
   }
   return [t, i, r];
 };
 async function Bl(e, n, t, i = {}) {
-  const r = N8.get(e), l = r?.document ?? V5(e), q = on(l);
-  if (n.sourceKey !== (r?.geometryKey ?? F5(l)))
+  const r = O8.get(e), l = r?.document ?? K5(e), q = on(l);
+  if (n.sourceKey !== (r?.geometryKey ?? V5(l)))
     throw new Error(d("Geometry is stale for this document"));
-  const o = n.bodies.filter((k) => !k.reference && !k.hole);
-  if (!o.length)
+  const m = n.bodies.filter((k) => !k.reference && !k.hole);
+  if (!m.length)
     throw new Error(d("There are no physical solids to simulate"));
-  if (o.length > 256)
+  if (m.length > 256)
     throw new Error(d("Simulation budget is 256 bodies"));
   const a = i.fixBase ? l.roots.find((k) => !l.nodes[k].reference && l.nodes[k].role !== "hole") : void 0, c = [];
-  for (const k of o) {
+  for (const k of m) {
     const E = t.get(k.id);
-    if (!E || !await Dl(E) || E.certificate.sourceSHA256 !== await C4(k) || E.certificate.relativeError > E.certificate.tolerance.volumeFraction || E.certificate.boundsErrorMm > E.certificate.tolerance.boundsMm || !E.hulls.length || E.hulls.length > 2048)
+    if (!E || !await Dl(E) || E.certificate.sourceSHA256 !== await z4(k) || E.certificate.relativeError > E.certificate.tolerance.volumeFraction || E.certificate.boundsErrorMm > E.certificate.tolerance.boundsMm || !E.hulls.length || E.hulls.length > 2048)
       throw new Error(d`${k.name}: qualified collision geometry is missing or stale`);
     r && c.push(E.certificate.sourceSHA256);
   }
   const s = (k, E) => {
     const V = [E.bodyA, E.bodyB];
     return V.includes(k.bodyB) && !V.includes(k.bodyA) ? k.bodyA : k.bodyB;
-  }, h = /* @__PURE__ */ new Set();
+  }, h = (k, E) => E.bodyA === k.bodyB ? { carrier: k, inner: E, k: k.gearMesh.ratio } : k.bodyA === E.bodyB ? { carrier: E, inner: k, k: 1 / k.gearMesh.ratio } : void 0, u = /* @__PURE__ */ new Set();
   for (const k of l.joints ?? []) {
-    const E = k.gearMesh && l.joints.find((V) => V.id === k.gearMesh.joint);
-    E && (h.add(s(k, E)), h.add(s(E, k)));
+    const E = k.gearMesh && l.joints.find((F) => F.id === k.gearMesh.joint);
+    if (!E)
+      continue;
+    const V = h(k, E);
+    if (V) {
+      u.add(V.inner.bodyB);
+      continue;
+    }
+    u.add(s(k, E)), u.add(s(E, k));
   }
   if (i.mode !== "rigid-preview")
-    for (const k of o) {
+    for (const k of m) {
       const E = l.nodes[k.id]?.physics?.intent ?? "rigid";
-      if (E !== "rigid" && !(E === "hinge" && l.joints?.some((V) => V.bodyA === k.id || V.bodyB === k.id)) && !(E === "gear" && h.has(k.id)))
+      if (E !== "rigid" && !(E === "hinge" && l.joints?.some((V) => V.bodyA === k.id || V.bodyB === k.id)) && !(E === "gear" && u.has(k.id)))
         throw new Error(d`${k.name}: ${E} needs a qualified mechanical model and mates. Choose rigid-preview explicitly to simulate only its rigid geometry.`);
     }
   if ([...t.values()].reduce((k, E) => k + E.hulls.length, 0) > 4096)
     throw new Error(d("Simulation scene exceeds the 4096-convex-piece budget"));
-  const m = i.J ?? await V8(i.preferSimd ?? !1), u = new m.JoltSettings();
-  u.mMaxBodies = 512, u.mMaxBodyPairs = Math.max(1024, o.length * o.length), u.mMaxContactConstraints = 8192;
-  const g = new m.ObjectLayerPairFilterTable(2);
-  g.EnableCollision(0, 1), g.EnableCollision(1, 1);
-  const v = new m.BroadPhaseLayerInterfaceTable(2, 2), y = new m.BroadPhaseLayer(0), b = new m.BroadPhaseLayer(1);
-  v.MapObjectToBroadPhaseLayer(0, y), v.MapObjectToBroadPhaseLayer(1, b), m.destroy(y), m.destroy(b), u.mObjectLayerPairFilter = g, u.mBroadPhaseLayerInterface = v, u.mObjectVsBroadPhaseLayerFilter = new m.ObjectVsBroadPhaseLayerFilterTable(v, 2, g, 2);
-  const C = new m.JoltInterface(u);
-  m.destroy(u);
-  const P = C.GetPhysicsSystem(), M = P.GetBodyInterface(), B = new m.Vec3(...q.gravity);
-  P.SetGravity(B), m.destroy(B);
-  const x = new m.PhysicsSettings();
-  x.mDeterministicSimulation = !0, x.mUseBodyPairContactCache = !1, x.mAllowSleeping = !1, x.mManifoldTolerance = 1e-5, x.mContactPointPreserveLambdaMaxDistSq = 1e-8, x.mPenetrationSlop = 2e-5, x.mSpeculativeContactDistance = 1e-4, x.mMinVelocityForRestitution = 0.1, x.mNumVelocitySteps = 20, x.mNumPositionSteps = 8, P.SetPhysicsSettings(x), m.destroy(x);
-  const I = /* @__PURE__ */ new Map();
-  let T;
-  const A = (k, E) => {
-    const [V, F, W, U] = E, [$, i1, q1] = k, s1 = 2 * (F * q1 - W * i1), u1 = 2 * (W * $ - V * q1), r1 = 2 * (V * i1 - F * $);
-    return [$ + U * s1 + F * r1 - W * u1, i1 + U * u1 + W * s1 - V * r1, q1 + U * r1 + V * u1 - F * s1];
-  }, N = [], O = /* @__PURE__ */ new Map(), J = /* @__PURE__ */ new Map();
-  let L = !1, t1 = 0, x1, Y;
-  const d1 = /* @__PURE__ */ new Map();
-  let w1;
-  const N1 = /* @__PURE__ */ new Map(), U1 = /* @__PURE__ */ new Map();
-  let $1 = 0;
-  function ce(k) {
-    let E = N1.get(k);
-    return E || (E = { positionRevision: -1, rotationRevision: -1, positionM: [0, 0, 0], rotation: [0, 0, 0, 1] }, N1.set(k, E)), E;
+  const o = i.J ?? await K8(i.preferSimd ?? !1), g = new o.JoltSettings();
+  g.mMaxBodies = 512, g.mMaxBodyPairs = Math.max(1024, m.length * m.length), g.mMaxContactConstraints = 8192;
+  const v = new o.ObjectLayerPairFilterTable(2);
+  v.EnableCollision(0, 1), v.EnableCollision(1, 1);
+  const y = new o.BroadPhaseLayerInterfaceTable(2, 2), x = new o.BroadPhaseLayer(0), C = new o.BroadPhaseLayer(1);
+  y.MapObjectToBroadPhaseLayer(0, x), y.MapObjectToBroadPhaseLayer(1, C), o.destroy(x), o.destroy(C), g.mObjectLayerPairFilter = v, g.mBroadPhaseLayerInterface = y, g.mObjectVsBroadPhaseLayerFilter = new o.ObjectVsBroadPhaseLayerFilterTable(y, 2, v, 2);
+  const T = new o.JoltInterface(g);
+  o.destroy(g);
+  const M = T.GetPhysicsSystem(), z = M.GetBodyInterface(), b = new o.Vec3(...q.gravity);
+  M.SetGravity(b), o.destroy(b);
+  const I = new o.PhysicsSettings();
+  I.mDeterministicSimulation = !0, I.mUseBodyPairContactCache = !1, I.mAllowSleeping = !1, I.mManifoldTolerance = 1e-5, I.mContactPointPreserveLambdaMaxDistSq = 1e-8, I.mPenetrationSlop = 2e-5, I.mSpeculativeContactDistance = 1e-4, I.mMinVelocityForRestitution = 0.1, I.mNumVelocitySteps = 20, I.mNumPositionSteps = 8, M.SetPhysicsSettings(I), o.destroy(I);
+  const B = /* @__PURE__ */ new Map();
+  let A;
+  const K = (k, E) => {
+    const [V, F, L, W] = E, [G, i1, a1] = k, l1 = 2 * (F * a1 - L * i1), g1 = 2 * (L * G - V * a1), q1 = 2 * (V * i1 - F * G);
+    return [G + W * l1 + F * q1 - L * g1, i1 + W * g1 + L * l1 - V * q1, a1 + W * q1 + V * g1 - F * l1];
+  }, H = [], Z = /* @__PURE__ */ new Map(), $ = /* @__PURE__ */ new Map();
+  let Y = !1, k1 = 0, J, d1;
+  const f1 = /* @__PURE__ */ new Map();
+  let K1;
+  const Y1 = /* @__PURE__ */ new Map(), ee = /* @__PURE__ */ new Map();
+  let ae = 0;
+  function me(k) {
+    let E = Y1.get(k);
+    return E || (E = { positionRevision: -1, rotationRevision: -1, positionM: [0, 0, 0], rotation: [0, 0, 0, 1] }, Y1.set(k, E)), E;
   }
-  function oe(k, E) {
+  function se(k, E) {
     const { positionM: V } = E;
-    if (E.positionRevision !== $1) {
+    if (E.positionRevision !== ae) {
       const F = k.GetPosition();
-      V[0] = F.GetX(), V[1] = F.GetY(), V[2] = F.GetZ(), E.positionRevision = $1;
+      V[0] = F.GetX(), V[1] = F.GetY(), V[2] = F.GetZ(), E.positionRevision = ae;
     }
     return V;
   }
-  function ae(k, E) {
+  function he(k, E) {
     const { rotation: V } = E;
-    if (E.rotationRevision !== $1) {
+    if (E.rotationRevision !== ae) {
       const F = k.GetRotation();
-      V[0] = F.GetX(), V[1] = F.GetY(), V[2] = F.GetZ(), V[3] = F.GetW(), E.rotationRevision = $1;
+      V[0] = F.GetX(), V[1] = F.GetY(), V[2] = F.GetZ(), V[3] = F.GetW(), E.rotationRevision = ae;
     }
     return V;
   }
-  function he(k) {
-    return k.angleRevision !== $1 && (k.angleRad = k.motor.GetCurrentAngle(), k.angleRevision = $1), k.angleRad;
+  function ye(k) {
+    return k.angleRevision !== ae && (k.angleRad = k.motor.GetCurrentAngle(), k.angleRevision = ae), k.angleRad;
   }
-  const be = /* @__PURE__ */ new Map();
-  let S, a1;
-  function H(k) {
-    const E = be.get(k);
+  const S = /* @__PURE__ */ new Map();
+  let s1, X;
+  function c1(k) {
+    const E = S.get(k);
     if (E)
       return E;
-    const V = d1.get(k);
+    const V = f1.get(k);
     if (!V)
       throw new Error(d("Choose a hinge or slider actuator"));
-    const { joint: F } = V, W = x2(F.bodyA), U = x2(F.bodyB);
-    if (W === U)
+    const { joint: F } = V, L = N2(F.bodyA), W = N2(F.bodyB);
+    if (L === W)
       throw new Error(d("Actuator bodies belong to the same rigid assembly"));
-    const $ = l.nodes[F.bodyA].transform, i1 = je(F.axisA, $.rotation), q1 = F.kind === "slider" ? je(F.anchorA.map((r1, f1) => r1 * $.scale[f1]), $.rotation).map((r1, f1) => (r1 + $.position[f1]) * 1e-3) : void 0, s1 = [[W, -1], [U, 1]].filter(([r1]) => !r1.IsStatic()), u1 = { binding: V, source: W, reactions: s1, axis: i1, anchorM: q1, impulseConfigured: !1 };
-    return be.set(k, u1), u1;
+    const G = l.nodes[F.bodyA].transform, i1 = Ke(F.axisA, G.rotation), a1 = F.kind === "slider" ? Ke(F.anchorA.map((q1, m1) => q1 * G.scale[m1]), G.rotation).map((q1, m1) => (q1 + G.position[m1]) * 1e-3) : void 0, l1 = [[L, -1], [W, 1]].filter(([q1]) => !q1.IsStatic()), g1 = { binding: V, source: L, reactions: l1, axis: i1, anchorM: a1, impulseConfigured: !1 };
+    return S.set(k, g1), g1;
   }
-  const m1 = (k) => {
+  const A1 = (k) => {
     if (k.velocityMode)
       return;
-    k.motor.SetMotorState(m.EMotorState_Velocity), k.velocityMode = !0;
-    const E = be.get(k.joint.id);
+    k.motor.SetMotorState(o.EMotorState_Velocity), k.velocityMode = !0;
+    const E = S.get(k.joint.id);
     E && (E.impulseConfigured = !1);
-  }, A1 = (k) => {
-    k.motor.SetMotorState(m.EMotorState_Off), k.velocityMode = !1;
+  }, ne = (k) => {
+    k.motor.SetMotorState(o.EMotorState_Off), k.velocityMode = !1;
   };
-  function ie(k, E) {
+  function E1(k, E) {
     if (k.torqueNm === E)
       return;
     const V = k.motor.GetMotorSettings();
     V.mMinTorqueLimit = -E, V.mMaxTorqueLimit = E, k.torqueNm = E;
   }
-  const E1 = new Map(o.map((k) => [k.id, k.id])), B1 = (k) => {
-    const E = E1.get(k);
+  const $1 = new Map(m.map((k) => [k.id, k.id])), F1 = (k) => {
+    const E = $1.get(k);
     if (E === k)
       return k;
-    const V = B1(E);
-    return E1.set(k, V), V;
+    const V = F1(E);
+    return $1.set(k, V), V;
   };
   for (const k of l.joints ?? [])
-    k.kind === "fixed" && E1.set(B1(k.bodyB), B1(k.bodyA));
-  const O1 = /* @__PURE__ */ new Map();
-  for (const k of o) {
-    const E = B1(k.id);
-    O1.has(E) || O1.set(E, []), O1.get(E).push(k);
+    k.kind === "fixed" && $1.set(F1(k.bodyB), F1(k.bodyA));
+  const e1 = /* @__PURE__ */ new Map();
+  for (const k of m) {
+    const E = F1(k.id);
+    e1.has(E) || e1.set(E, []), e1.get(E).push(k);
   }
-  const e1 = new m.GroupFilterTable(Math.max(1, O1.size)), c1 = /* @__PURE__ */ new Map(), b1 = new Map(o.map((k, E) => [k.id, E]));
-  [...O1.values()].forEach((k, E) => k.forEach((V) => c1.set(V.id, E)));
-  const k1 = r ? o.map((k, E) => ({
+  const u1 = new o.GroupFilterTable(Math.max(1, e1.size)), p1 = /* @__PURE__ */ new Map(), w1 = new Map(m.map((k, E) => [k.id, E]));
+  [...e1.values()].forEach((k, E) => k.forEach((V) => p1.set(V.id, E)));
+  const N1 = r ? m.map((k, E) => ({
     id: k.id,
     sourceSHA256: c[E],
     positionsLength: k.positions.length,
     indicesLength: k.indices.length,
     bounds: [...k.bounds.min, ...k.bounds.max]
-  })) : void 0, V1 = r?.mass, W1 = V1 && k1 && V1.inputs.length === k1.length && k1.every(({ id: k, sourceSHA256: E, positionsLength: V, indicesLength: F, bounds: W }, U) => {
-    const $ = V1.inputs[U];
-    return $.id === k && $.sourceSHA256 === E && $.positionsLength === V && $.indicesLength === F && $.bounds.length === W.length && W.every((i1, q1) => Object.is(i1, $.bounds[q1]));
-  }), Q1 = W1 ? V1.massById : new Map(o.map((k) => [
+  })) : void 0, j1 = r?.mass, te = j1 && N1 && j1.inputs.length === N1.length && N1.every(({ id: k, sourceSHA256: E, positionsLength: V, indicesLength: F, bounds: L }, W) => {
+    const G = j1.inputs[W];
+    return G.id === k && G.sourceSHA256 === E && G.positionsLength === V && G.indicesLength === F && G.bounds.length === L.length && L.every((i1, a1) => Object.is(i1, G.bounds[a1]));
+  }), U1 = te ? j1.massById : new Map(m.map((k) => [
     k.id,
-    El(k, (l.nodes[k.id].physics ?? Q5()).densityKgM3)
-  ])), H1 = W1 ? V1.assemblyMass : new Map([...O1].map(([k, E]) => [
+    El(k, (l.nodes[k.id].physics ?? e3()).densityKgM3)
+  ])), ke = te ? j1.assemblyMass : new Map([...e1].map(([k, E]) => [
     k,
-    Al(E.map((V) => Q1.get(V.id)))
+    Al(E.map((V) => U1.get(V.id)))
   ]));
-  r && k1 && !W1 && (r.mass = { inputs: k1, massById: Q1, assemblyMass: H1 });
-  const fe = (k, E) => k < E ? k + "\0" + E : E + "\0" + k;
+  r && N1 && !te && (r.mass = { inputs: N1, massById: U1, assemblyMass: ke });
+  const t2 = (k, E) => k < E ? k + "\0" + E : E + "\0" + k;
   for (const k of l.joints ?? []) {
     const E = k.gearMesh && l.joints.find((V) => V.id === k.gearMesh.joint);
-    E && e1.DisableCollision(c1.get(s(k, E)), c1.get(s(E, k)));
+    E && !h(k, E) && u1.DisableCollision(p1.get(s(k, E)), p1.get(s(E, k)));
   }
   for (const k of l.joints ?? [])
-    (k.collideConnected === !1 || O1.get(B1(k.bodyA)).length === 1 && O1.get(B1(k.bodyB)).length === 1) && e1.DisableCollision(c1.get(k.bodyA), c1.get(k.bodyB));
+    (k.collideConnected === !1 || e1.get(F1(k.bodyA)).length === 1 && e1.get(F1(k.bodyB)).length === 1) && u1.DisableCollision(p1.get(k.bodyA), p1.get(k.bodyB));
   if (q.selfCollisions === !1) {
-    const k = new Map(o.map((F) => [F.id, F.id])), E = (F) => {
-      const W = k.get(F);
-      if (W === F)
+    const k = new Map(m.map((F) => [F.id, F.id])), E = (F) => {
+      const L = k.get(F);
+      if (L === F)
         return F;
-      const U = E(W);
-      return k.set(F, U), U;
+      const W = E(L);
+      return k.set(F, W), W;
     };
     for (const F of l.joints ?? [])
       k.set(E(F.bodyB), E(F.bodyA));
-    const V = [...O1.keys()];
+    const V = [...e1.keys()];
     for (let F = 0; F < V.length; F++)
-      for (let W = F + 1; W < V.length; W++)
-        E(V[F]) === E(V[W]) && e1.DisableCollision(c1.get(V[F]), c1.get(V[W]));
+      for (let L = F + 1; L < V.length; L++)
+        E(V[F]) === E(V[L]) && u1.DisableCollision(p1.get(V[F]), p1.get(V[L]));
   }
-  const u2 = new Map([...O1.keys()].map((k) => [k, k])), Ee = (k) => {
-    const E = u2.get(k);
+  const Ee = new Map([...e1.keys()].map((k) => [k, k])), Xe = (k) => {
+    const E = Ee.get(k);
     if (E === k)
       return k;
-    const V = Ee(E);
-    return u2.set(k, V), V;
-  }, ze = (k) => Ee(B1(k));
+    const V = Xe(E);
+    return Ee.set(k, V), V;
+  }, b2 = (k) => Xe(F1(k));
   for (const k of l.joints ?? [])
-    u2.set(ze(k.bodyB), ze(k.bodyA));
-  const c5 = (l.joints ?? []).filter((k) => k.kind === "hinge" && k.limits), pe = new Set(c5.filter((k) => c5.some((E) => k.id !== E.id && B1(k.bodyB) === B1(E.bodyA))).map((k) => ze(k.bodyA))), h2 = /* @__PURE__ */ new Set(), ee = (k) => {
-    const E = ze(k);
-    if (!pe.has(E) || h2.has(E))
+    Ee.set(b2(k.bodyB), b2(k.bodyA));
+  const pe = (l.joints ?? []).filter((k) => k.kind === "hinge" && k.limits), I2 = new Set(pe.filter((k) => pe.some((E) => k.id !== E.id && F1(k.bodyB) === F1(E.bodyA))).map((k) => b2(k.bodyA))), H1 = /* @__PURE__ */ new Set(), R3 = (k) => {
+    const E = b2(k);
+    if (!I2.has(E) || H1.has(E))
       return;
-    h2.add(E);
-    const V = c5.filter((W) => ze(W.bodyA) === E).length, F = Math.min(320, 80 * V);
-    for (const W of l.joints ?? [])
-      if (ze(W.bodyA) === E) {
-        J.get(W.id)?.SetNumVelocityStepsOverride(F);
-        const U = be.get(W.id);
-        U && (U.impulseConfigured = !1);
+    H1.add(E);
+    const V = pe.filter((L) => b2(L.bodyA) === E).length, F = Math.min(320, 80 * V);
+    for (const L of l.joints ?? [])
+      if (b2(L.bodyA) === E) {
+        $.get(L.id)?.SetNumVelocityStepsOverride(F);
+        const W = S.get(L.id);
+        W && (W.impulseConfigured = !1);
       }
   };
-  function I3() {
-    const k = new Set((l.joints ?? []).map((F) => fe(F.bodyA, F.bodyB))), E = /* @__PURE__ */ new Map(), V = (F) => O1.get(F).map((W) => ({ id: W.id, hulls: t.get(W.id).hulls }));
+  function Me() {
+    const k = new Set((l.joints ?? []).map((F) => t2(F.bodyA, F.bodyB))), E = /* @__PURE__ */ new Map(), V = (F) => e1.get(F).map((L) => ({ id: L.id, hulls: t.get(L.id).hulls }));
     for (const F of l.joints ?? []) {
       if (F.kind !== "hinge" || F.collideConnected === !1)
         continue;
-      const W = B1(F.bodyA), U = B1(F.bodyB), $ = fe(W, U);
-      if (W === U || E.has($))
+      const L = F1(F.bodyA), W = F1(F.bodyB), G = t2(L, W);
+      if (L === W || E.has(G))
         continue;
-      const i1 = V(W), q1 = V(U);
-      if (i1.length === 1 && q1.length === 1)
+      const i1 = V(L), a1 = V(W);
+      if (i1.length === 1 && a1.length === 1)
         continue;
-      const s1 = l.nodes[F.bodyA].transform, u1 = l.nodes[F.bodyB].transform, r1 = je(F.anchorA.map((Z1, L1) => Z1 * s1.scale[L1]), s1.rotation).map((Z1, L1) => Z1 + s1.position[L1]), f1 = je(F.axisA, s1.rotation), D1 = je(F.anchorB.map((Z1, L1) => Z1 * u1.scale[L1]), u1.rotation).map((Z1, L1) => Z1 + u1.position[L1]), z1 = je(F.axisB, u1.rotation), P1 = Cl([...i1, ...q1].flatMap((Z1) => Z1.hulls), r1, f1, D1, z1);
-      if (P1 === void 0 || !zl(i1, q1, r1, f1, (Z1, L1) => k.has(fe(Z1, L1)), P1))
+      const l1 = l.nodes[F.bodyA].transform, g1 = l.nodes[F.bodyB].transform, q1 = Ke(F.anchorA.map((O1, L1) => O1 * l1.scale[L1]), l1.rotation).map((O1, L1) => O1 + l1.position[L1]), m1 = Ke(F.axisA, l1.rotation), z1 = Ke(F.anchorB.map((O1, L1) => O1 * g1.scale[L1]), g1.rotation).map((O1, L1) => O1 + g1.position[L1]), D1 = Ke(F.axisB, g1.rotation), P1 = Cl([...i1, ...a1].flatMap((O1) => O1.hulls), q1, m1, z1, D1);
+      if (P1 === void 0 || !zl(i1, a1, q1, m1, (O1, L1) => k.has(t2(O1, L1)), P1))
         continue;
-      let K1 = 0;
-      for (const Z1 of q1)
-        for (const L1 of Z1.hulls)
-          for (let se = 0; se < L1.positions.length; se += 3)
-            K1 = Math.max(K1, Math.hypot(D1[0] - L1.positions[se], D1[1] - L1.positions[se + 1], D1[2] - L1.positions[se + 2]));
-      E.set($, { bodyA: W, bodyB: U, anchorA: r1, anchorB: D1, axisA: f1, axisB: z1, radiusB: K1 });
+      let B1 = 0;
+      for (const O1 of a1)
+        for (const L1 of O1.hulls)
+          for (let ie = 0; ie < L1.positions.length; ie += 3)
+            B1 = Math.max(B1, Math.hypot(z1[0] - L1.positions[ie], z1[1] - L1.positions[ie + 1], z1[2] - L1.positions[ie + 2]));
+      E.set(G, { bodyA: L, bodyB: W, anchorA: q1, anchorB: z1, axisA: m1, axisB: D1, radiusB: B1 });
     }
     return E;
   }
-  const we = r?.hingeClearance, d5 = we && we.inputs.length === o.length && o.every((k, E) => we.inputs[E][0] === k.id && we.inputs[E][1] === t.get(k.id)), f2 = d5 ? we.frames : I3();
-  r && !d5 && (r.hingeClearance = { inputs: o.map((k) => [k.id, t.get(k.id)]), frames: f2 });
-  const z2 = new Set(f2.keys());
-  for (const k of f2.values())
-    e1.DisableCollision(c1.get(k.bodyA), c1.get(k.bodyB));
-  const K5 = (k) => {
-    if (!z2.delete(k))
+  const w2 = r?.hingeClearance, N5 = w2 && w2.inputs.length === m.length && m.every((k, E) => w2.inputs[E][0] === k.id && w2.inputs[E][1] === t.get(k.id)), k2 = N5 ? w2.frames : Me();
+  r && !N5 && (r.hingeClearance = { inputs: m.map((k) => [k.id, t.get(k.id)]), frames: k2 });
+  const R2 = new Set(k2.keys());
+  for (const k of k2.values())
+    u1.DisableCollision(p1.get(k.bodyA), p1.get(k.bodyB));
+  const i5 = (k) => {
+    if (!R2.delete(k))
       return;
-    const E = f2.get(k);
-    q.selfCollisions !== !1 && e1.EnableCollision(c1.get(E.bodyA), c1.get(E.bodyB));
-  }, a2 = (k) => {
-    const E = O.get(k);
-    for (const [V, F] of f2)
-      (O.get(F.bodyA) === E || O.get(F.bodyB) === E) && K5(V);
-  }, J2 = (k, E, V) => {
-    const F = x2(k), W = ce(F), U = oe(F, W), $ = ae(F, W), i1 = A(E, $);
+    const E = k2.get(k);
+    q.selfCollisions !== !1 && u1.EnableCollision(p1.get(E.bodyA), p1.get(E.bodyB));
+  }, c2 = (k) => {
+    const E = Z.get(k);
+    for (const [V, F] of k2)
+      (Z.get(F.bodyA) === E || Z.get(F.bodyB) === E) && i5(V);
+  }, f5 = (k, E, V) => {
+    const F = N2(k), L = me(F), W = se(F, L), G = he(F, L), i1 = K(E, G);
     return {
       anchor: [
-        i1[0] + 1e3 * U[0],
-        i1[1] + 1e3 * U[1],
-        i1[2] + 1e3 * U[2]
+        i1[0] + 1e3 * W[0],
+        i1[1] + 1e3 * W[1],
+        i1[2] + 1e3 * W[2]
       ],
-      axis: A(V, $)
+      axis: K(V, G)
     };
-  }, u5 = () => {
-    if (z2.size)
-      for (const k of z2) {
-        const E = f2.get(k), V = J2(E.bodyA, E.anchorA, E.axisA), F = J2(E.bodyB, E.anchorB, E.axisB);
-        Ml(V.anchor, V.axis, F.anchor, F.axis, E.radiusB) >= 0.249 && K5(k);
+  }, O5 = () => {
+    if (R2.size)
+      for (const k of R2) {
+        const E = k2.get(k), V = f5(E.bodyA, E.anchorA, E.axisA), F = f5(E.bodyB, E.anchorB, E.axisB);
+        Ml(V.anchor, V.axis, F.anchor, F.axis, E.radiusB) >= 0.249 && i5(k);
       }
-  }, h5 = O1.size < o.length, N5 = h5 ? o.map((k) => l.nodes[k.id].physics ?? Q5()) : [], p2 = /* @__PURE__ */ new Map(), f5 = (k, E, V, F, W) => {
-    const U = new m.RVec3(0, 0, 0), $ = new m.Quat(0, 0, 0, 1), i1 = new m.BodyCreationSettings(k, U, $, V === "static" ? m.EMotionType_Static : m.EMotionType_Dynamic, V === "static" ? 0 : 1);
-    if (m.destroy(U), m.destroy($), i1.mFriction = F.friction, i1.mRestitution = F.restitution, i1.mLinearDamping = 0, i1.mAngularDamping = 0, c1.has(E)) {
-      const q1 = new m.CollisionGroup(e1, 0, c1.get(E));
-      i1.mCollisionGroup = q1, m.destroy(q1);
+  }, r5 = e1.size < m.length, F2 = r5 ? m.map((k) => l.nodes[k.id].physics ?? e3()) : [], j5 = /* @__PURE__ */ new Map(), _2 = (k, E, V, F, L) => {
+    const W = new o.RVec3(0, 0, 0), G = new o.Quat(0, 0, 0, 1), i1 = new o.BodyCreationSettings(k, W, G, V === "static" ? o.EMotionType_Static : o.EMotionType_Dynamic, V === "static" ? 0 : 1);
+    if (o.destroy(W), o.destroy(G), i1.mFriction = F.friction, i1.mRestitution = F.restitution, i1.mLinearDamping = 0, i1.mAngularDamping = 0, p1.has(E)) {
+      const a1 = new o.CollisionGroup(u1, 0, p1.get(E));
+      i1.mCollisionGroup = a1, o.destroy(a1);
     }
-    if (W && V === "dynamic") {
-      i1.mMotionQuality = m.EMotionQuality_LinearCast, i1.mOverrideMassProperties = m.EOverrideMassProperties_MassAndInertiaProvided;
-      const q1 = new m.MassProperties();
-      q1.mMass = W.massKg;
-      const s1 = new m.Mat44();
-      for (let r1 = 0; r1 < 3; r1++) {
-        const f1 = new m.Vec3(W.inertiaKgM2[0][r1], W.inertiaKgM2[1][r1], W.inertiaKgM2[2][r1]);
-        s1.SetColumn3(r1, f1), m.destroy(f1);
+    if (L && V === "dynamic") {
+      i1.mMotionQuality = o.EMotionQuality_LinearCast, i1.mOverrideMassProperties = o.EOverrideMassProperties_MassAndInertiaProvided;
+      const a1 = new o.MassProperties();
+      a1.mMass = L.massKg;
+      const l1 = new o.Mat44();
+      for (let q1 = 0; q1 < 3; q1++) {
+        const m1 = new o.Vec3(L.inertiaKgM2[0][q1], L.inertiaKgM2[1][q1], L.inertiaKgM2[2][q1]);
+        l1.SetColumn3(q1, m1), o.destroy(m1);
       }
-      const u1 = new m.Vec4(0, 0, 0, 1);
-      s1.SetColumn4(3, u1), m.destroy(u1), q1.mInertia = s1, i1.mMassPropertiesOverride = q1, m.destroy(s1), m.destroy(q1);
+      const g1 = new o.Vec4(0, 0, 0, 1);
+      l1.SetColumn4(3, g1), o.destroy(g1), a1.mInertia = l1, i1.mMassPropertiesOverride = a1, o.destroy(l1), o.destroy(a1);
     }
     try {
-      const q1 = M.CreateBody(i1);
-      if (!q1)
+      const a1 = z.CreateBody(i1);
+      if (!a1)
         throw new Error(d("Jolt body allocation failed"));
-      M.AddBody(q1.GetID(), V === "static" ? m.EActivation_DontActivate : m.EActivation_Activate), N.push(q1), O.set(E, q1), W && I.set(E, W.massKg), h5 && p2.set(m.getPointer(q1), {
-        compound: b1.has(E) ? q1.GetShape() : void 0,
-        friction: q1.GetFriction(),
-        restitution: q1.GetRestitution()
+      z.AddBody(a1.GetID(), V === "static" ? o.EActivation_DontActivate : o.EActivation_Activate), H.push(a1), Z.set(E, a1), L && B.set(E, L.massKg), r5 && j5.set(o.getPointer(a1), {
+        compound: w1.has(E) ? a1.GetShape() : void 0,
+        friction: a1.GetFriction(),
+        restitution: a1.GetRestitution()
       });
     } finally {
-      m.destroy(i1);
+      o.destroy(i1);
     }
   };
-  function P2() {
-    if (!L) {
-      L = !0, w1?.dispose(), w1 = void 0, N1.clear(), U1.clear(), d1.clear();
-      for (const k of J.values())
-        P.RemoveConstraint(k), k.Release();
-      for (const k of N)
-        M.RemoveBody(k.GetID()), M.DestroyBody(k.GetID());
-      m.destroy(C), S && m.destroy(S), a1 && m.destroy(a1), x1 && m.destroy(x1), Y && m.destroy(Y);
+  function V2() {
+    if (!Y) {
+      Y = !0, K1?.dispose(), K1 = void 0, Y1.clear(), ee.clear(), f1.clear();
+      for (const k of $.values())
+        M.RemoveConstraint(k), k.Release();
+      for (const k of H)
+        z.RemoveBody(k.GetID()), z.DestroyBody(k.GetID());
+      o.destroy(T), s1 && o.destroy(s1), X && o.destroy(X), J && o.destroy(J), d1 && o.destroy(d1);
     }
   }
-  let Fe, s2, g2;
-  function T2(k) {
-    const E = new m.StaticCompoundShapeSettings();
+  let Ye, d2, Je;
+  function F3(k) {
+    const E = new o.StaticCompoundShapeSettings();
     try {
       for (const F of k)
-        for (const W of t.get(F.id).hulls) {
-          const U = W.positions;
-          if (U.length < 12 || U.length > 192)
+        for (const L of t.get(F.id).hulls) {
+          const W = L.positions;
+          if (W.length < 12 || W.length > 192)
             throw new Error(d("Collision hull violates the solver budget"));
-          const $ = [1 / 0, 1 / 0, 1 / 0], i1 = [-1 / 0, -1 / 0, -1 / 0];
-          for (let P1 = 0; P1 < U.length; P1++) {
-            const K1 = U[P1], Z1 = P1 % 3;
-            if (!Number.isFinite(K1))
+          const G = [1 / 0, 1 / 0, 1 / 0], i1 = [-1 / 0, -1 / 0, -1 / 0];
+          for (let P1 = 0; P1 < W.length; P1++) {
+            const B1 = W[P1], O1 = P1 % 3;
+            if (!Number.isFinite(B1))
               throw new Error(d("Collision hull violates the solver budget"));
-            $[Z1] = Math.min($[Z1], K1), i1[Z1] = Math.max(i1[Z1], K1);
+            G[O1] = Math.min(G[O1], B1), i1[O1] = Math.max(i1[O1], B1);
           }
-          const q1 = $.map((P1, K1) => (P1 + i1[K1]) / 2), s1 = i1.map((P1, K1) => P1 - $[K1]), u1 = Math.max(...s1);
-          if (s1.some((P1) => P1 <= 0))
+          const a1 = G.map((P1, B1) => (P1 + i1[B1]) / 2), l1 = i1.map((P1, B1) => P1 - G[B1]), g1 = Math.max(...l1);
+          if (l1.some((P1) => P1 <= 0))
             throw new Error(d("Collision hull has no finite extent"));
-          Fe ?? (Fe = new m.Vec3(0, 0, 0)), s2 ?? (s2 = new m.Vec3(0, 0, 0)), g2 ?? (g2 = new m.Quat(0, 0, 0, 1));
-          const r1 = new m.ConvexHullShapeSettings(), f1 = b1.get(F.id) + 1;
-          r1.mUserData = f1, r1.mMaxConvexRadius = Math.min(0.02, 0.1 * Math.min(...s1)) / u1, r1.mHullTolerance = Math.min(5e-3, t.get(F.id).certificate.tolerance.boundsMm / u1 / 4);
-          const D1 = r1.mPoints;
-          for (let P1 = 0; P1 < U.length; P1 += 3)
-            Fe.Set((U[P1] - q1[0]) / s1[0], (U[P1 + 1] - q1[1]) / s1[1], (U[P1 + 2] - q1[2]) / s1[2]), D1.push_back(Fe);
-          Fe.Set(s1[0] * 1e-3, s1[1] * 1e-3, s1[2] * 1e-3);
-          const z1 = new m.ScaledShapeSettings(r1, Fe);
-          s2.Set(q1[0] * 1e-3, q1[1] * 1e-3, q1[2] * 1e-3), E.AddShape(s2, g2, z1, f1);
+          Ye ?? (Ye = new o.Vec3(0, 0, 0)), d2 ?? (d2 = new o.Vec3(0, 0, 0)), Je ?? (Je = new o.Quat(0, 0, 0, 1));
+          const q1 = new o.ConvexHullShapeSettings(), m1 = w1.get(F.id) + 1;
+          q1.mUserData = m1, q1.mMaxConvexRadius = Math.min(0.02, 0.1 * Math.min(...l1)) / g1, q1.mHullTolerance = Math.min(5e-3, t.get(F.id).certificate.tolerance.boundsMm / g1 / 4);
+          const z1 = q1.mPoints;
+          for (let P1 = 0; P1 < W.length; P1 += 3)
+            Ye.Set((W[P1] - a1[0]) / l1[0], (W[P1 + 1] - a1[1]) / l1[1], (W[P1 + 2] - a1[2]) / l1[2]), z1.push_back(Ye);
+          Ye.Set(l1[0] * 1e-3, l1[1] * 1e-3, l1[2] * 1e-3);
+          const D1 = new o.ScaledShapeSettings(q1, Ye);
+          d2.Set(a1[0] * 1e-3, a1[1] * 1e-3, a1[2] * 1e-3), E.AddShape(d2, Je, D1, m1);
         }
       const V = E.Create();
       try {
@@ -14423,473 +14431,487 @@ async function Bl(e, n, t, i = {}) {
         V.Clear();
       }
     } finally {
-      m.destroy(E);
+      o.destroy(E);
     }
   }
-  const Q2 = i.shapeCache && K8.get(i.shapeCache);
+  const l5 = i.shapeCache && N8.get(i.shapeCache);
   try {
     if (i.ground ?? q.ground) {
-      const k = new m.Vec3(2, 2, 5e-3), E = new m.BoxShape(k, 1e-4);
-      m.destroy(k), f5(E, "ground", "static", { friction: q.groundFriction, restitution: q.groundRestitution });
-      const V = new m.RVec3(0, 0, -5e-3);
-      M.SetPosition(O.get("ground").GetID(), V, m.EActivation_DontActivate), m.destroy(V);
+      const k = new o.Vec3(2, 2, 5e-3), E = new o.BoxShape(k, 1e-4);
+      o.destroy(k), _2(E, "ground", "static", { friction: q.groundFriction, restitution: q.groundRestitution });
+      const V = new o.RVec3(0, 0, -5e-3);
+      z.SetPosition(Z.get("ground").GetID(), V, o.EActivation_DontActivate), o.destroy(V);
     }
-    for (const [k, E] of O1) {
-      const V = l.nodes[E[0].id].physics ?? Q5(), F = E.some((r1) => r1.id === a || l.nodes[r1.id].physics?.motion === "static") ? "static" : "dynamic", W = H1.get(k), U = E.map((r1) => b1.get(r1.id) + 1).join(","), $ = E.map((r1) => t.get(r1.id)), i1 = Q2?.get(k), q1 = i1 && i1.engine === m && i1.tokens === U && i1.inputs.length === $.length && i1.inputs.every((r1, f1) => r1 === $[f1]), s1 = q1 ? i1.shape : T2(E);
-      Q2 && !q1 && (i1?.shape.Release(), Q2.set(k, { engine: m, tokens: U, inputs: $, shape: s1 }));
+    for (const [k, E] of e1) {
+      const V = l.nodes[E[0].id].physics ?? e3(), F = E.some((q1) => q1.id === a || l.nodes[q1.id].physics?.motion === "static") ? "static" : "dynamic", L = ke.get(k), W = E.map((q1) => w1.get(q1.id) + 1).join(","), G = E.map((q1) => t.get(q1.id)), i1 = l5?.get(k), a1 = i1 && i1.engine === o && i1.tokens === W && i1.inputs.length === G.length && i1.inputs.every((q1, m1) => q1 === G[m1]), l1 = a1 ? i1.shape : F3(E);
+      l5 && !a1 && (i1?.shape.Release(), l5.set(k, { engine: o, tokens: W, inputs: G, shape: l1 }));
       try {
-        const r1 = s1.GetCenterOfMass(), f1 = new m.Vec3(W.centerM[0] - r1.GetX(), W.centerM[1] - r1.GetY(), W.centerM[2] - r1.GetZ()), D1 = new m.OffsetCenterOfMassShape(s1, f1);
-        m.destroy(f1), f5(D1, k, F, V, W);
+        const q1 = l1.GetCenterOfMass(), m1 = new o.Vec3(L.centerM[0] - q1.GetX(), L.centerM[1] - q1.GetY(), L.centerM[2] - q1.GetZ()), z1 = new o.OffsetCenterOfMassShape(l1, m1);
+        o.destroy(m1), _2(z1, k, F, V, L);
       } finally {
-        Q2 || s1.Release();
+        l5 || l1.Release();
       }
-      const u1 = O.get(k);
-      new Set(E.map((r1) => {
-        const f1 = l.nodes[r1.id].physics ?? Q5();
-        return f1.friction + ":" + f1.restitution;
-      })).size > 1 && u1.SetUseManifoldReduction(!1);
-      for (const r1 of E)
-        O.set(r1.id, u1), I.set(r1.id, W.massKg);
+      const g1 = Z.get(k);
+      new Set(E.map((q1) => {
+        const m1 = l.nodes[q1.id].physics ?? e3();
+        return m1.friction + ":" + m1.restitution;
+      })).size > 1 && g1.SetUseManifoldReduction(!1);
+      for (const q1 of E)
+        Z.set(q1.id, g1), B.set(q1.id, L.massKg);
     }
-    if (h5) {
-      Y = new m.PartPairSimShapeFilter();
-      for (const F of o) {
-        const W = b1.get(F.id) + 1;
-        Y.SetColliderPart(O.get(F.id).GetID(), W, W);
+    if (r5) {
+      d1 = new o.PartPairSimShapeFilter();
+      for (const F of m) {
+        const L = w1.get(F.id) + 1;
+        d1.SetColliderPart(Z.get(F.id).GetID(), L, L);
       }
       const k = /* @__PURE__ */ new Set();
       for (const F of l.joints ?? []) {
-        const W = B1(F.bodyA), U = B1(F.bodyB);
-        if (W === U)
+        const L = F1(F.bodyA), W = F1(F.bodyB);
+        if (L === W)
           continue;
-        const $ = fe(W, U), i1 = O.get(W).GetID(), q1 = O.get(U).GetID();
-        k.has($) || (Y.AddBodyPair(i1, q1, !1), k.add($)), Y.AddPartPair(i1, q1, b1.get(F.bodyA) + 1, b1.get(F.bodyB) + 1);
+        const G = t2(L, W), i1 = Z.get(L).GetID(), a1 = Z.get(W).GetID();
+        k.has(G) || (d1.AddBodyPair(i1, a1, !1), k.add(G)), d1.AddPartPair(i1, a1, w1.get(F.bodyA) + 1, w1.get(F.bodyB) + 1);
       }
-      P.SetSimShapeFilter(Y), x1 = new m.ContactListenerJS(), x1.OnContactValidate = () => m.ValidateResult_AcceptAllContactsForThisBodyPair;
-      const E = (F, W) => {
-        const U = p2.get(F);
-        if (!U.compound)
-          return U;
-        const $ = U.compound.GetSubShapeUserData(W);
-        return N5[$ - 1] ?? U;
-      }, V = (F, W, U, $) => {
-        const i1 = m.wrapPointer(U, m.ContactManifold), q1 = E(F, i1.mSubShapeID1), s1 = E(W, i1.mSubShapeID2), u1 = m.wrapPointer($, m.ContactSettings);
-        u1.mCombinedFriction = Math.sqrt(q1.friction * s1.friction), u1.mCombinedRestitution = Math.max(q1.restitution, s1.restitution);
+      M.SetSimShapeFilter(d1), J = new o.ContactListenerJS(), J.OnContactValidate = () => o.ValidateResult_AcceptAllContactsForThisBodyPair;
+      const E = (F, L) => {
+        const W = j5.get(F);
+        if (!W.compound)
+          return W;
+        const G = W.compound.GetSubShapeUserData(L);
+        return F2[G - 1] ?? W;
+      }, V = (F, L, W, G) => {
+        const i1 = o.wrapPointer(W, o.ContactManifold), a1 = E(F, i1.mSubShapeID1), l1 = E(L, i1.mSubShapeID2), g1 = o.wrapPointer(G, o.ContactSettings);
+        g1.mCombinedFriction = Math.sqrt(a1.friction * l1.friction), g1.mCombinedRestitution = Math.max(a1.restitution, l1.restitution);
       };
-      x1.OnContactAdded = V, x1.OnContactPersisted = V, x1.OnContactRemoved = () => {
-      }, P.SetContactListener(x1);
+      J.OnContactAdded = V, J.OnContactPersisted = V, J.OnContactRemoved = () => {
+      }, M.SetContactListener(J);
     }
     for (const k of l.joints ?? []) {
-      const E = O.get(k.bodyA), V = O.get(k.bodyB);
+      const E = Z.get(k.bodyA), V = Z.get(k.bodyB);
       if (!E || !V)
         throw new Error(d("Joint references a missing body"));
-      const F = (r1, f1, D1) => {
-        const z1 = l.nodes[r1].transform, P1 = je(f1.map((ge, Ve) => ge * z1.scale[Ve]), z1.rotation).map((ge, Ve) => (ge + z1.position[Ve]) * 1e-3), K1 = je(D1, z1.rotation), Z1 = Math.abs(K1[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0], L1 = K1.reduce((ge, Ve, n5) => ge + Ve * Z1[n5], 0), se = Z1.map((ge, Ve) => ge - L1 * K1[Ve]), ke = Math.hypot(...se);
-        return { p: P1, z: K1, n: se.map((ge) => ge / ke) };
-      }, W = F(k.bodyA, k.anchorA, k.axisA), U = F(k.bodyB, k.anchorB, k.axisB);
-      if (Math.hypot(...W.p.map((r1, f1) => r1 - U.p[f1])) > 1e-4 || Math.abs(W.z.reduce((r1, f1, D1) => r1 + f1 * U.z[D1], 0) - 1) > 1e-4)
+      const F = (q1, m1, z1) => {
+        const D1 = l.nodes[q1].transform, P1 = Ke(m1.map((xe, be) => xe * D1.scale[be]), D1.rotation).map((xe, be) => (xe + D1.position[be]) * 1e-3), B1 = Ke(z1, D1.rotation), O1 = Math.abs(B1[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0], L1 = B1.reduce((xe, be, Ie) => xe + be * O1[Ie], 0), ie = O1.map((xe, be) => xe - L1 * B1[be]), ce = Math.hypot(...ie);
+        return { p: P1, z: B1, n: ie.map((xe) => xe / ce) };
+      }, L = F(k.bodyA, k.anchorA, k.axisA), W = F(k.bodyB, k.anchorB, k.axisB);
+      if (Math.hypot(...L.p.map((q1, m1) => q1 - W.p[m1])) > 1e-4 || Math.abs(L.z.reduce((q1, m1, z1) => q1 + m1 * W.z[z1], 0) - 1) > 1e-4)
         throw new Error(d("Joint frames are misaligned after editing. Repair the assembly before simulating."));
       if (k.kind === "fixed")
         continue;
       if (E === V)
         throw new Error(d("A moving joint cannot connect parts in the same rigid assembly"));
-      const $ = k.kind === "hinge" ? new m.HingeConstraintSettings() : k.kind === "slider" ? new m.SliderConstraintSettings() : k.kind === "pivot" ? new m.SwingTwistConstraintSettings() : new m.FixedConstraintSettings();
-      $.mSpace = m.EConstraintSpace_WorldSpace;
-      const i1 = [], q1 = (r1) => {
-        const f1 = new m.RVec3(...r1);
-        return i1.push(f1), f1;
-      }, s1 = (r1) => {
-        const f1 = new m.Vec3(...r1);
-        return i1.push(f1), f1;
+      const G = k.kind === "hinge" ? new o.HingeConstraintSettings() : k.kind === "slider" ? new o.SliderConstraintSettings() : k.kind === "pivot" ? new o.SwingTwistConstraintSettings() : new o.FixedConstraintSettings();
+      G.mSpace = o.EConstraintSpace_WorldSpace;
+      const i1 = [], a1 = (q1) => {
+        const m1 = new o.RVec3(...q1);
+        return i1.push(m1), m1;
+      }, l1 = (q1) => {
+        const m1 = new o.Vec3(...q1);
+        return i1.push(m1), m1;
       };
-      k.kind === "pivot" ? ($.mPosition1 = q1(W.p), $.mPosition2 = q1(U.p)) : ($.mPoint1 = q1(W.p), $.mPoint2 = q1(U.p)), k.kind === "hinge" ? ($.mHingeAxis1 = s1(W.z), $.mHingeAxis2 = s1(U.z), $.mNormalAxis1 = s1(W.n), $.mNormalAxis2 = s1(U.n), k.limits && ($.mLimitsMin = k.limits[0], $.mLimitsMax = k.limits[1])) : k.kind === "slider" ? ($.mAutoDetectPoint = !1, $.mSliderAxis1 = s1(W.z), $.mSliderAxis2 = s1(U.z), $.mNormalAxis1 = s1(W.n), $.mNormalAxis2 = s1(U.n), k.limits && ($.mLimitsMin = k.limits[0] * 1e-3, $.mLimitsMax = k.limits[1] * 1e-3)) : k.kind === "pivot" ? ($.mTwistAxis1 = s1(W.z), $.mTwistAxis2 = s1(U.z), $.mPlaneAxis1 = s1(W.n), $.mPlaneAxis2 = s1(U.n), $.mSwingType = m.ESwingType_Cone, $.mNormalHalfConeAngle = k.coneAngle ?? Math.PI, $.mPlaneHalfConeAngle = k.coneAngle ?? Math.PI, $.mTwistMinAngle = -Math.PI, $.mTwistMaxAngle = Math.PI) : ($.mAutoDetectPoint = !1, $.mAxisX1 = s1(W.z), $.mAxisX2 = s1(U.z), $.mAxisY1 = s1(W.n), $.mAxisY2 = s1(U.n)), k.kind === "hinge" && z2.has(fe(B1(k.bodyA), B1(k.bodyB))) && ($.mNumPositionStepsOverride = 40);
-      const u1 = $.Create(E, V);
-      u1.AddRef(), P.AddConstraint(u1), J.set(k.id, u1), i1.forEach((r1) => m.destroy(r1)), m.destroy($), k.kind === "hinge" ? d1.set(k.id, { kind: "hinge", joint: k, motor: m.castObject(u1, m.HingeConstraint), angleRevision: -1, angleRad: 0 }) : k.kind === "slider" && d1.set(k.id, { kind: "slider", joint: k, motor: m.castObject(u1, m.SliderConstraint) });
-    }
-    for (const k of l.joints ?? []) {
-      const E = k.kind === "hinge" && k.gearMesh ? l.joints.find((V) => V.id === k.gearMesh.joint) : void 0;
-      if (E && (E.bodyA === k.bodyB || k.bodyA === E.bodyB))
-        throw new Error(d("Gear meshes on a turning carrier cannot be simulated yet; check the mechanism in Assembly › Mechanism instead."));
+      k.kind === "pivot" ? (G.mPosition1 = a1(L.p), G.mPosition2 = a1(W.p)) : (G.mPoint1 = a1(L.p), G.mPoint2 = a1(W.p)), k.kind === "hinge" ? (G.mHingeAxis1 = l1(L.z), G.mHingeAxis2 = l1(W.z), G.mNormalAxis1 = l1(L.n), G.mNormalAxis2 = l1(W.n), k.limits && (G.mLimitsMin = k.limits[0], G.mLimitsMax = k.limits[1])) : k.kind === "slider" ? (G.mAutoDetectPoint = !1, G.mSliderAxis1 = l1(L.z), G.mSliderAxis2 = l1(W.z), G.mNormalAxis1 = l1(L.n), G.mNormalAxis2 = l1(W.n), k.limits && (G.mLimitsMin = k.limits[0] * 1e-3, G.mLimitsMax = k.limits[1] * 1e-3)) : k.kind === "pivot" ? (G.mTwistAxis1 = l1(L.z), G.mTwistAxis2 = l1(W.z), G.mPlaneAxis1 = l1(L.n), G.mPlaneAxis2 = l1(W.n), G.mSwingType = o.ESwingType_Cone, G.mNormalHalfConeAngle = k.coneAngle ?? Math.PI, G.mPlaneHalfConeAngle = k.coneAngle ?? Math.PI, G.mTwistMinAngle = -Math.PI, G.mTwistMaxAngle = Math.PI) : (G.mAutoDetectPoint = !1, G.mAxisX1 = l1(L.z), G.mAxisX2 = l1(W.z), G.mAxisY1 = l1(L.n), G.mAxisY2 = l1(W.n)), k.kind === "hinge" && R2.has(t2(F1(k.bodyA), F1(k.bodyB))) && (G.mNumPositionStepsOverride = 40);
+      const g1 = G.Create(E, V);
+      g1.AddRef(), M.AddConstraint(g1), $.set(k.id, g1), i1.forEach((q1) => o.destroy(q1)), o.destroy(G), k.kind === "hinge" ? f1.set(k.id, { kind: "hinge", joint: k, motor: o.castObject(g1, o.HingeConstraint), angleRevision: -1, angleRad: 0 }) : k.kind === "slider" && f1.set(k.id, { kind: "slider", joint: k, motor: o.castObject(g1, o.SliderConstraint) });
     }
     for (const k of l.joints ?? []) {
       if (k.kind !== "hinge" || !k.gearMesh)
         continue;
-      const E = l.joints.find((r1) => r1.id === k.gearMesh.joint);
+      const E = l.joints.find((m1) => m1.id === k.gearMesh.joint);
       if (E?.kind !== "hinge")
         throw new Error(d("Invalid gear mesh"));
-      const V = (r1, f1) => {
-        const D1 = s(r1, f1), z1 = D1 === r1.bodyA && D1 !== r1.bodyB, P1 = l.nodes[D1].transform, K1 = z1 ? r1.anchorA : r1.anchorB, Z1 = z1 ? r1.axisA : r1.axisB;
-        return { body: O.get(B1(D1)), point: je(K1.map((L1, se) => L1 * P1.scale[se]), P1.rotation).map((L1, se) => (L1 + P1.position[se]) * 1e-3), axis: je(Z1, P1.rotation).map((L1) => z1 ? -L1 : L1) };
-      }, F = V(k, E), W = V(E, k);
-      if (F.body === W.body)
+      const V = h(k, E);
+      if (V) {
+        const { carrier: m1, inner: z1, k: D1 } = V, P1 = Z.get(F1(m1.bodyA)), B1 = Z.get(F1(m1.bodyB)), O1 = Z.get(F1(z1.bodyB));
+        if (!P1.IsStatic())
+          throw new Error(d("A gear mesh on a turning carrier can be simulated only when the carrier turns on a fixed body"));
+        const L1 = (de) => {
+          const i2 = Ke(de.axisA, l.nodes[de.bodyA].transform.rotation), h2 = Math.hypot(...i2);
+          return i2.map((b5) => b5 / h2);
+        }, ie = L1(m1), ce = L1(z1), xe = ce.reduce((de, i2, h2) => de + i2 * ie[h2], 0);
+        if (Math.abs(Math.abs(xe) - 1) > 1e-6)
+          throw new Error(d("A gear mesh on a turning carrier needs hinge axes parallel to the carrier's"));
+        if (O1 === B1)
+          throw new Error(d("Meshing gears must be separate moving bodies"));
+        const be = new o.GearConstraintSettings(), Ie = new o.Vec3(...ce), u2 = new o.Vec3(...ie);
+        be.mSpace = o.EConstraintSpace_WorldSpace, be.mHingeAxis1 = Ie, be.mHingeAxis2 = u2, be.mRatio = -(Math.sign(xe) + D1);
+        const oe = be.Create(O1, B1);
+        o.destroy(Ie), o.destroy(u2), o.destroy(be), oe.AddRef(), M.AddConstraint(oe), $.set(`gear-mesh:${k.id}`, oe);
+        continue;
+      }
+      const F = (m1, z1) => {
+        const D1 = s(m1, z1), P1 = D1 === m1.bodyA && D1 !== m1.bodyB, B1 = l.nodes[D1].transform, O1 = P1 ? m1.anchorA : m1.anchorB, L1 = P1 ? m1.axisA : m1.axisB;
+        return { body: Z.get(F1(D1)), point: Ke(O1.map((ie, ce) => ie * B1.scale[ce]), B1.rotation).map((ie, ce) => (ie + B1.position[ce]) * 1e-3), axis: Ke(L1, B1.rotation).map((ie) => P1 ? -ie : ie) };
+      }, L = F(k, E), W = F(E, k);
+      if (L.body === W.body)
         throw new Error(d("Meshing gears must be separate moving bodies"));
-      const U = new m.GearMeshConstraintSettings(), $ = new m.RVec3(...F.point), i1 = new m.Vec3(...F.axis), q1 = new m.RVec3(...W.point), s1 = new m.Vec3(...W.axis);
-      U.mSpace = m.EConstraintSpace_WorldSpace, U.mPoint1 = $, U.mHingeAxis1 = i1, U.mPoint2 = q1, U.mHingeAxis2 = s1, U.mRatio = k.gearMesh.ratio, U.mNumVelocityStepsOverride = 30, U.mNumPositionStepsOverride = 10;
-      const u1 = m.castObject(U.Create(F.body, W.body), m.GearMeshConstraint);
-      [$, i1, q1, s1].forEach((r1) => m.destroy(r1)), m.destroy(U), u1.AddRef(), P.AddConstraint(u1), u1.SetConstraints(J.get(k.id), J.get(E.id)), J.set(`gear-mesh:${k.id}`, u1);
+      const G = new o.GearMeshConstraintSettings(), i1 = new o.RVec3(...L.point), a1 = new o.Vec3(...L.axis), l1 = new o.RVec3(...W.point), g1 = new o.Vec3(...W.axis);
+      G.mSpace = o.EConstraintSpace_WorldSpace, G.mPoint1 = i1, G.mHingeAxis1 = a1, G.mPoint2 = l1, G.mHingeAxis2 = g1, G.mRatio = k.gearMesh.ratio, G.mNumVelocityStepsOverride = 30, G.mNumPositionStepsOverride = 10;
+      const q1 = o.castObject(G.Create(L.body, W.body), o.GearMeshConstraint);
+      [i1, a1, l1, g1].forEach((m1) => o.destroy(m1)), o.destroy(G), q1.AddRef(), M.AddConstraint(q1), q1.SetConstraints($.get(k.id), $.get(E.id)), $.set(`gear-mesh:${k.id}`, q1);
     }
-    for (const [k, E] of O1) {
-      const V = O.get(k);
+    for (const [k, E] of e1) {
+      const V = Z.get(k);
       if (V.IsStatic())
         continue;
-      E.some((se) => [...l.nodes[se.id].physics?.initialVelocityMmS ?? [], ...l.nodes[se.id].physics?.initialAngularVelocityDps ?? []].some((ke) => ke !== 0)) && a2(k);
-      const F = H1.get(k), W = [0, 0, 0], U = [0, 0, 0];
-      for (const se of E) {
-        const ke = l.nodes[se.id].physics, ge = Q1.get(se.id), Ve = (ke?.initialVelocityMmS ?? [0, 0, 0]).map((j1) => j1 * 1e-3), n5 = (ke?.initialAngularVelocityDps ?? [0, 0, 0]).map((j1) => j1 * Math.PI / 180), Qe = ge.centerM.map((j1, t5) => j1 - F.centerM[t5]), I2 = Ve.map((j1) => j1 * ge.massKg);
-        for (let j1 = 0; j1 < 3; j1++)
-          W[j1] += I2[j1], U[j1] += ge.inertiaKgM2[j1].reduce((t5, F3, x5) => t5 + F3 * n5[x5], 0) + Qe[(j1 + 1) % 3] * I2[(j1 + 2) % 3] - Qe[(j1 + 2) % 3] * I2[(j1 + 1) % 3];
+      E.some((ie) => [...l.nodes[ie.id].physics?.initialVelocityMmS ?? [], ...l.nodes[ie.id].physics?.initialAngularVelocityDps ?? []].some((ce) => ce !== 0)) && c2(k);
+      const F = ke.get(k), L = [0, 0, 0], W = [0, 0, 0];
+      for (const ie of E) {
+        const ce = l.nodes[ie.id].physics, xe = U1.get(ie.id), be = (ce?.initialVelocityMmS ?? [0, 0, 0]).map((de) => de * 1e-3), Ie = (ce?.initialAngularVelocityDps ?? [0, 0, 0]).map((de) => de * Math.PI / 180), u2 = xe.centerM.map((de, i2) => de - F.centerM[i2]), oe = be.map((de) => de * xe.massKg);
+        for (let de = 0; de < 3; de++)
+          L[de] += oe[de], W[de] += xe.inertiaKgM2[de].reduce((i2, h2, b5) => i2 + h2 * Ie[b5], 0) + u2[(de + 1) % 3] * oe[(de + 2) % 3] - u2[(de + 2) % 3] * oe[(de + 1) % 3];
       }
-      const [[$, i1, q1], [s1, u1, r1], [f1, D1, z1]] = F.inertiaKgM2, P1 = $ * (u1 * z1 - r1 * D1) - i1 * (s1 * z1 - r1 * f1) + q1 * (s1 * D1 - u1 * f1), K1 = [[u1 * z1 - r1 * D1, q1 * D1 - i1 * z1, i1 * r1 - q1 * u1], [r1 * f1 - s1 * z1, $ * z1 - q1 * f1, q1 * s1 - $ * r1], [s1 * D1 - u1 * f1, i1 * f1 - $ * D1, $ * u1 - i1 * s1]], Z1 = new m.Vec3(...W.map((se) => se / F.massKg)), L1 = new m.Vec3(...K1.map((se) => se.reduce((ke, ge, Ve) => ke + ge * U[Ve], 0) / P1));
-      M.SetLinearVelocity(V.GetID(), Z1), M.SetAngularVelocity(V.GetID(), L1), m.destroy(Z1), m.destroy(L1);
+      const [[G, i1, a1], [l1, g1, q1], [m1, z1, D1]] = F.inertiaKgM2, P1 = G * (g1 * D1 - q1 * z1) - i1 * (l1 * D1 - q1 * m1) + a1 * (l1 * z1 - g1 * m1), B1 = [[g1 * D1 - q1 * z1, a1 * z1 - i1 * D1, i1 * q1 - a1 * g1], [q1 * m1 - l1 * D1, G * D1 - a1 * m1, a1 * l1 - G * q1], [l1 * z1 - g1 * m1, i1 * m1 - G * z1, G * g1 - i1 * l1]], O1 = new o.Vec3(...L.map((ie) => ie / F.massKg)), L1 = new o.Vec3(...B1.map((ie) => ie.reduce((ce, xe, be) => ce + xe * W[be], 0) / P1));
+      z.SetLinearVelocity(V.GetID(), O1), z.SetAngularVelocity(V.GetID(), L1), o.destroy(O1), o.destroy(L1);
     }
-    P.OptimizeBroadPhase();
+    M.OptimizeBroadPhase();
   } catch (k) {
-    throw P2(), k;
+    throw V2(), k;
   } finally {
-    Fe && m.destroy(Fe), s2 && m.destroy(s2), g2 && m.destroy(g2);
+    Ye && o.destroy(Ye), d2 && o.destroy(d2), Je && o.destroy(Je);
   }
-  const B2 = (k) => {
-    const E = O.get(k), V = Q1.get(k);
+  const K2 = (k) => {
+    const E = Z.get(k), V = U1.get(k);
     if (!V) {
-      const U = E.GetCenterOfMassPosition();
-      return [U.GetX(), U.GetY(), U.GetZ()];
+      const W = E.GetCenterOfMassPosition();
+      return [W.GetX(), W.GetY(), W.GetZ()];
     }
-    const F = E.GetPosition(), W = E.GetRotation();
-    return A(V.centerM, [W.GetX(), W.GetY(), W.GetZ(), W.GetW()]).map((U, $) => U + [F.GetX(), F.GetY(), F.GetZ()][$]);
+    const F = E.GetPosition(), L = E.GetRotation();
+    return K(V.centerM, [L.GetX(), L.GetY(), L.GetZ(), L.GetW()]).map((W, G) => W + [F.GetX(), F.GetY(), F.GetZ()][G]);
   };
   let p5 = 0;
-  function O5(k, E, V, F, W) {
-    if (L || O.has(k) || !/^preview-[a-zA-Z0-9_-]+$/.test(k) || p5 >= 32 || !Number.isFinite(F) || F < 1 || F > 50 || [...E, ...V].length !== 6 || E.some((z1) => !Number.isFinite(z1) || Math.abs(z1) > 1e4) || V.some((z1) => !Number.isFinite(z1) || Math.abs(z1) > 1e4))
+  function q5(k, E, V, F, L) {
+    if (Y || Z.has(k) || !/^preview-[a-zA-Z0-9_-]+$/.test(k) || p5 >= 32 || !Number.isFinite(F) || F < 1 || F > 50 || [...E, ...V].length !== 6 || E.some((D1) => !Number.isFinite(D1) || Math.abs(D1) > 1e4) || V.some((D1) => !Number.isFinite(D1) || Math.abs(D1) > 1e4))
       throw new Error(d("Invalid preview ball or preview budget exceeded"));
-    const U = F * 1e-3, $ = W === "sphere" ? 4 * Math.PI * U ** 3 / 3 : (2 * U) ** 3, i1 = $ * 1050, q1 = W === "sphere" ? 0.4 * i1 * U ** 2 : i1 * (2 * U) ** 2 / 6, s1 = W === "box" ? new m.Vec3(U, U, U) : void 0, u1 = s1 ? new m.BoxShape(s1, Math.min(1e-4, U / 10)) : new m.SphereShape(U);
-    s1 && m.destroy(s1), f5(u1, k, "dynamic", { friction: 0.4, restitution: 0.45 }, { massKg: i1, volumeM3: $, centerM: [0, 0, 0], inertiaKgM2: [[q1, 0, 0], [0, q1, 0], [0, 0, q1]] }), p5++;
-    const r1 = O.get(k), f1 = new m.RVec3(...E.map((z1) => z1 * 1e-3)), D1 = new m.Vec3(...V.map((z1) => z1 * 1e-3));
-    M.SetPosition(r1.GetID(), f1, m.EActivation_Activate), M.SetLinearVelocity(r1.GetID(), D1), m.destroy(f1), m.destroy(D1);
+    const W = F * 1e-3, G = L === "sphere" ? 4 * Math.PI * W ** 3 / 3 : (2 * W) ** 3, i1 = G * 1050, a1 = L === "sphere" ? 0.4 * i1 * W ** 2 : i1 * (2 * W) ** 2 / 6, l1 = L === "box" ? new o.Vec3(W, W, W) : void 0, g1 = l1 ? new o.BoxShape(l1, Math.min(1e-4, W / 10)) : new o.SphereShape(W);
+    l1 && o.destroy(l1), _2(g1, k, "dynamic", { friction: 0.4, restitution: 0.45 }, { massKg: i1, volumeM3: G, centerM: [0, 0, 0], inertiaKgM2: [[a1, 0, 0], [0, a1, 0], [0, 0, a1]] }), p5++;
+    const q1 = Z.get(k), m1 = new o.RVec3(...E.map((D1) => D1 * 1e-3)), z1 = new o.Vec3(...V.map((D1) => D1 * 1e-3));
+    z.SetPosition(q1.GetID(), m1, o.EActivation_Activate), z.SetLinearVelocity(q1.GetID(), z1), o.destroy(m1), o.destroy(z1);
   }
   function g5() {
     const k = [], E = (F) => (k.push(F), F), V = () => {
       for (let F = k.length - 1; F >= 0; F--)
-        m.destroy(k[F]);
+        o.destroy(k[F]);
     };
     try {
-      const F = E(new m.RRayCast()), W = F.mOrigin, U = F.mDirection, $ = E(new m.RayCastSettings()), i1 = E(new m.CastRayClosestHitCollisionCollector()), q1 = E(new m.ObjectVsBroadPhaseLayerFilterJS());
-      q1.ShouldCollide = () => !0;
-      const s1 = E(new m.DefaultBroadPhaseLayerFilter(q1, 0)), u1 = E(new m.ObjectLayerFilterJS());
-      u1.ShouldCollide = () => !0;
-      const r1 = E(new m.BodyFilter()), f1 = E(new m.IgnoreMultipleBodiesFilter()), D1 = E(new m.ShapeFilter()), z1 = P.GetNarrowPhaseQuery();
+      const F = E(new o.RRayCast()), L = F.mOrigin, W = F.mDirection, G = E(new o.RayCastSettings()), i1 = E(new o.CastRayClosestHitCollisionCollector()), a1 = E(new o.ObjectVsBroadPhaseLayerFilterJS());
+      a1.ShouldCollide = () => !0;
+      const l1 = E(new o.DefaultBroadPhaseLayerFilter(a1, 0)), g1 = E(new o.ObjectLayerFilterJS());
+      g1.ShouldCollide = () => !0;
+      const q1 = E(new o.BodyFilter()), m1 = E(new o.IgnoreMultipleBodiesFilter()), z1 = E(new o.ShapeFilter()), D1 = M.GetNarrowPhaseQuery();
       let P1;
-      return { collector: i1, dispose: V, cast(K1, Z1, L1) {
-        W.Set(K1[0] * 1e-3, K1[1] * 1e-3, K1[2] * 1e-3), U.Set((Z1[0] - K1[0]) * 1e-3, (Z1[1] - K1[1]) * 1e-3, (Z1[2] - K1[2]) * 1e-3), L1 && L1 !== P1 && (f1.Clear(), f1.IgnoreBody(L1.GetID()), P1 = L1), i1.Reset(), z1.CastRay(F, $, i1, s1, u1, L1 ? f1 : r1, D1);
+      return { collector: i1, dispose: V, cast(B1, O1, L1) {
+        L.Set(B1[0] * 1e-3, B1[1] * 1e-3, B1[2] * 1e-3), W.Set((O1[0] - B1[0]) * 1e-3, (O1[1] - B1[1]) * 1e-3, (O1[2] - B1[2]) * 1e-3), L1 && L1 !== P1 && (m1.Clear(), m1.IgnoreBody(L1.GetID()), P1 = L1), i1.Reset(), D1.CastRay(F, G, i1, l1, g1, L1 ? m1 : q1, z1);
       } };
     } catch (F) {
       throw V(), F;
     }
   }
-  function e5(k, E, V, F = !0) {
-    if (L || ![...k, ...E].every(Number.isFinite))
+  function L5(k, E, V, F = !0) {
+    if (Y || ![...k, ...E].every(Number.isFinite))
       throw new Error(d("Invalid physics state or ray"));
-    const W = w1 ?? (w1 = g5());
-    if (W.cast(k, E, V === void 0 ? void 0 : O.get(V)), !W.collector.HadHit())
+    const L = K1 ?? (K1 = g5());
+    if (L.cast(k, E, V === void 0 ? void 0 : Z.get(V)), !L.collector.HadHit())
       return null;
-    const U = W.collector.mHit, $ = U.mFraction;
+    const W = L.collector.mHit, G = W.mFraction;
     if (!F)
-      return { bodyId: void 0, fraction: $ };
-    const i1 = U.mBodyID.GetIndexAndSequenceNumber(), q1 = [...O].find(([, u1]) => u1.GetID().GetIndexAndSequenceNumber() === i1);
-    return { bodyId: (q1 ? o[q1[1].GetShape().GetSubShapeUserData(U.mSubShapeID2) - 1] : void 0)?.id ?? q1?.[0], fraction: $ };
+      return { bodyId: void 0, fraction: G };
+    const i1 = W.mBodyID.GetIndexAndSequenceNumber(), a1 = [...Z].find(([, g1]) => g1.GetID().GetIndexAndSequenceNumber() === i1);
+    return { bodyId: (a1 ? m[a1[1].GetShape().GetSubShapeUserData(W.mSubShapeID2) - 1] : void 0)?.id ?? a1?.[0], fraction: G };
   }
-  function j5(k, E) {
+  function G5(k, E) {
     return k.length === E.length && Object.is(k[0], E[0]) && Object.is(k[1], E[1]) && Object.is(k[2], E[2]);
   }
-  function R3(k, E, V, F, W) {
-    const U = l.nodes[k], $ = O.get(k);
-    if (L || !U || !$)
+  function V3(k, E, V, F, L) {
+    const W = l.nodes[k], G = Z.get(k);
+    if (Y || !W || !G)
       throw new Error(d("Invalid body sensor ray"));
-    const i1 = W === void 0 ? void 0 : U1.get(W);
-    if (i1 && i1.bodyId === k && i1.body === $ && i1.rangeMm === F && j5(i1.originMm, E) && j5(i1.direction, V))
+    const i1 = L === void 0 ? void 0 : ee.get(L);
+    if (i1 && i1.bodyId === k && i1.body === G && i1.rangeMm === F && G5(i1.originMm, E) && G5(i1.direction, V))
       return i1;
     if (![...E, ...V, F].every(Number.isFinite) || F <= 0 || F > 1e5 || Math.hypot(...V) < 1e-9)
       throw new Error(d("Invalid body sensor ray"));
-    const q1 = E.map((r1, f1) => r1 * U.transform.scale[f1]), s1 = je(q1, U.transform.rotation).map((r1, f1) => r1 + U.transform.position[f1]), u1 = { bodyId: k, body: $, originMm: E, direction: V, rangeMm: F, source: s1, axis: je(V, U.transform.rotation) };
-    return W !== void 0 && E.length === 3 && V.length === 3 && (!i1 && U1.size === 32 && U1.delete(U1.keys().next().value), u1.originMm = [...E], u1.direction = [...V], U1.set(W, u1)), u1;
+    const a1 = E.map((q1, m1) => q1 * W.transform.scale[m1]), l1 = Ke(a1, W.transform.rotation).map((q1, m1) => q1 + W.transform.position[m1]), g1 = { bodyId: k, body: G, originMm: E, direction: V, rangeMm: F, source: l1, axis: Ke(V, W.transform.rotation) };
+    return L !== void 0 && E.length === 3 && V.length === 3 && (!i1 && ee.size === 32 && ee.delete(ee.keys().next().value), g1.originMm = [...E], g1.direction = [...V], ee.set(L, g1)), g1;
   }
-  function L5(k, E, V, F, W) {
-    const U = R3(k, E, V, F, W);
-    if (U.projected?.revision === $1)
-      return U.projected;
-    const { body: $ } = U, i1 = ce($), q1 = oe($, i1), s1 = ae($, i1), u1 = A(U.source, s1).map((z1, P1) => z1 + q1[P1] * 1e3), r1 = A(U.axis, s1), f1 = Math.hypot(...r1), D1 = u1.map((z1, P1) => z1 + r1[P1] / f1 * F);
-    return U.projected = { revision: $1, origin: u1, to: D1 };
+  function x5(k, E, V, F, L) {
+    const W = V3(k, E, V, F, L);
+    if (W.projected?.revision === ae)
+      return W.projected;
+    const { body: G } = W, i1 = me(G), a1 = se(G, i1), l1 = he(G, i1), g1 = K(W.source, l1).map((D1, P1) => D1 + a1[P1] * 1e3), q1 = K(W.axis, l1), m1 = Math.hypot(...q1), z1 = g1.map((D1, P1) => D1 + q1[P1] / m1 * F);
+    return W.projected = { revision: ae, origin: g1, to: z1 };
   }
-  function x2(k) {
-    const E = O.get(k);
+  function N2(k) {
+    const E = Z.get(k);
     if (!E)
       throw new Error(d("Unknown physics body"));
     return E;
   }
-  function G5(k) {
-    const E = ce(k);
+  function U5(k) {
+    const E = me(k);
     return {
-      positionMm: oe(k, E).map((V) => V * 1e3),
-      quaternion: ae(k, E).slice()
+      positionMm: se(k, E).map((V) => V * 1e3),
+      quaternion: he(k, E).slice()
     };
   }
   return {
     grabBody(k, E, V) {
-      const F = O.get(k);
-      if (L || !F || F.IsStatic())
+      const F = Z.get(k);
+      if (Y || !F || F.IsStatic())
         throw new Error(d("Choose a dynamic body to drag"));
-      if ([...E, ...V].length !== 6 || [...E, ...V].some(($) => !Number.isFinite($) || Math.abs($) > 1e4))
+      if ([...E, ...V].length !== 6 || [...E, ...V].some((G) => !Number.isFinite(G) || Math.abs(G) > 1e4))
         throw new Error(d("Invalid drag point"));
-      if (a2(k), T?.id === k) {
-        T.target = [...V];
+      if (c2(k), A?.id === k) {
+        A.target = [...V];
         return;
       }
-      const W = F.GetPosition(), U = F.GetRotation();
-      T = { id: k, local: A(E.map(($, i1) => $ * 1e-3 - [W.GetX(), W.GetY(), W.GetZ()][i1]), [-U.GetX(), -U.GetY(), -U.GetZ(), U.GetW()]), target: [...V] };
+      const L = F.GetPosition(), W = F.GetRotation();
+      A = { id: k, local: K(E.map((G, i1) => G * 1e-3 - [L.GetX(), L.GetY(), L.GetZ()][i1]), [-W.GetX(), -W.GetY(), -W.GetZ(), W.GetW()]), target: [...V] };
     },
     releaseGrab() {
-      T = void 0;
+      A = void 0;
     },
     spawnSphere(k, E, V, F = 6) {
-      O5(k, E, V, F, "sphere");
+      q5(k, E, V, F, "sphere");
     },
     spawnBox(k, E, V, F = 6) {
-      O5(k, E, V, F, "box");
+      q5(k, E, V, F, "box");
     },
     step(k = 1 / 200) {
-      if (L)
+      if (Y)
         throw new Error(d("Physics world was disposed"));
       const E = Math.round(k * 200);
       if (!Number.isFinite(k) || k <= 0 || k > 0.1 || Math.abs(k * 200 - E) > 1e-8)
         throw new Error(d("Step must be a positive multiple of 1/200 s, at most 0.1 s"));
-      E > 0 && t1 === 0 && u5();
+      E > 0 && k1 === 0 && O5();
       for (let V = 0; V < E; V++) {
-        if (T) {
-          const F = O.get(T.id), W = F.GetPosition(), U = F.GetRotation(), $ = A(T.local, [U.GetX(), U.GetY(), U.GetZ(), U.GetW()]).map((D1, z1) => D1 + [W.GetX(), W.GetY(), W.GetZ()][z1]), i1 = new m.RVec3(...$), q1 = M.GetPointVelocity(F.GetID(), i1), s1 = [q1.GetX(), q1.GetY(), q1.GetZ()], u1 = $.map((D1, z1) => 400 * (T.target[z1] * 1e-3 - D1) - 40 * s1[z1]), r1 = Math.hypot(...u1), f1 = new m.Vec3(...u1.map((D1) => D1 * Math.min(1, 100 / Math.max(1e-9, r1)) * I.get(T.id)));
-          F.AddForce(f1, i1), M.ActivateBody(F.GetID()), m.destroy(f1), m.destroy(i1);
+        if (A) {
+          const F = Z.get(A.id), L = F.GetPosition(), W = F.GetRotation(), G = K(A.local, [W.GetX(), W.GetY(), W.GetZ(), W.GetW()]).map((z1, D1) => z1 + [L.GetX(), L.GetY(), L.GetZ()][D1]), i1 = new o.RVec3(...G), a1 = z.GetPointVelocity(F.GetID(), i1), l1 = [a1.GetX(), a1.GetY(), a1.GetZ()], g1 = G.map((z1, D1) => 400 * (A.target[D1] * 1e-3 - z1) - 40 * l1[D1]), q1 = Math.hypot(...g1), m1 = new o.Vec3(...g1.map((z1) => z1 * Math.min(1, 100 / Math.max(1e-9, q1)) * B.get(A.id)));
+          F.AddForce(m1, i1), z.ActivateBody(F.GetID()), o.destroy(m1), o.destroy(i1);
         }
-        $1++, C.Step(1 / 200, 1), t1 += 1 / 200, u5();
+        ae++, T.Step(1 / 200, 1), k1 += 1 / 200, O5();
       }
     },
     get time() {
-      return t1;
+      return k1;
     },
     get rigidBodyCount() {
-      return O1.size + p5;
+      return e1.size + p5;
     },
     get separatedHingePairCount() {
-      return z2.size;
+      return R2.size;
     },
     pose(k) {
-      if (L)
+      if (Y)
         throw new Error(d("Physics world was disposed"));
-      return G5(x2(k));
+      return U5(N2(k));
     },
     /** Preserve input order and give every part its own writable pose arrays. */
     poses(k) {
-      if (L)
+      if (Y)
         throw new Error(d("Physics world was disposed"));
-      return k.map((E) => ({ id: E, ...G5(x2(E)) }));
+      return k.map((E) => ({ id: E, ...U5(N2(E)) }));
     },
     angularVelocity(k) {
-      if (L)
+      if (Y)
         throw new Error(d("Physics world was disposed"));
-      const E = O.get(k);
+      const E = Z.get(k);
       if (!E)
         throw new Error(d("Unknown physics body"));
       const V = E.GetAngularVelocity();
       return [V.GetX(), V.GetY(), V.GetZ()];
     },
     setAngularVelocity(k, E) {
-      if (L || !E.every(Number.isFinite))
+      if (Y || !E.every(Number.isFinite))
         throw new Error(d("Invalid physics state or velocity"));
-      const V = O.get(k);
+      const V = Z.get(k);
       if (!V)
         throw new Error(d("Unknown physics body"));
       if (V.IsStatic())
         throw new Error(d("A fixed body cannot be thrown"));
-      a2(k);
-      const F = new m.RVec3(...B2(k)), W = M.GetPointVelocity(V.GetID(), F), U = V.GetCenterOfMassPosition(), $ = B2(k).map((u1, r1) => u1 - [U.GetX(), U.GetY(), U.GetZ()][r1]), i1 = [W.GetX(), W.GetY(), W.GetZ()], q1 = new m.Vec3(...i1.map((u1, r1) => u1 - E[(r1 + 1) % 3] * $[(r1 + 2) % 3] + E[(r1 + 2) % 3] * $[(r1 + 1) % 3])), s1 = new m.Vec3(...E);
-      M.SetLinearVelocity(V.GetID(), q1), M.SetAngularVelocity(V.GetID(), s1), M.ActivateBody(V.GetID()), m.destroy(F), m.destroy(q1), m.destroy(s1);
+      c2(k);
+      const F = new o.RVec3(...K2(k)), L = z.GetPointVelocity(V.GetID(), F), W = V.GetCenterOfMassPosition(), G = K2(k).map((g1, q1) => g1 - [W.GetX(), W.GetY(), W.GetZ()][q1]), i1 = [L.GetX(), L.GetY(), L.GetZ()], a1 = new o.Vec3(...i1.map((g1, q1) => g1 - E[(q1 + 1) % 3] * G[(q1 + 2) % 3] + E[(q1 + 2) % 3] * G[(q1 + 1) % 3])), l1 = new o.Vec3(...E);
+      z.SetLinearVelocity(V.GetID(), a1), z.SetAngularVelocity(V.GetID(), l1), z.ActivateBody(V.GetID()), o.destroy(F), o.destroy(a1), o.destroy(l1);
     },
     geometryBoundsMm(k) {
-      if (L)
+      if (Y)
         throw new Error(d("Physics world was disposed"));
-      const E = O.get(k), V = o.find((f1) => f1.id === k);
+      const E = Z.get(k), V = m.find((m1) => m1.id === k);
       if (!E || !V)
         throw new Error(d("Unknown physics body"));
-      const F = E.GetPosition(), W = E.GetRotation(), U = W.GetX(), $ = W.GetY(), i1 = W.GetZ(), q1 = W.GetW(), s1 = [F.GetX() * 1e3, F.GetY() * 1e3, F.GetZ() * 1e3], u1 = [1 / 0, 1 / 0, 1 / 0], r1 = [-1 / 0, -1 / 0, -1 / 0];
-      for (let f1 = 0; f1 < V.positions.length; f1 += 3) {
-        const D1 = V.positions[f1], z1 = V.positions[f1 + 1], P1 = V.positions[f1 + 2], K1 = 2 * ($ * P1 - i1 * z1), Z1 = 2 * (i1 * D1 - U * P1), L1 = 2 * (U * z1 - $ * D1), se = [D1 + q1 * K1 + $ * L1 - i1 * Z1, z1 + q1 * Z1 + i1 * K1 - U * L1, P1 + q1 * L1 + U * Z1 - $ * K1];
-        for (let ke = 0; ke < 3; ke++) {
-          const ge = se[ke] + s1[ke];
-          u1[ke] = Math.min(u1[ke], ge), r1[ke] = Math.max(r1[ke], ge);
+      const F = E.GetPosition(), L = E.GetRotation(), W = L.GetX(), G = L.GetY(), i1 = L.GetZ(), a1 = L.GetW(), l1 = [F.GetX() * 1e3, F.GetY() * 1e3, F.GetZ() * 1e3], g1 = [1 / 0, 1 / 0, 1 / 0], q1 = [-1 / 0, -1 / 0, -1 / 0];
+      for (let m1 = 0; m1 < V.positions.length; m1 += 3) {
+        const z1 = V.positions[m1], D1 = V.positions[m1 + 1], P1 = V.positions[m1 + 2], B1 = 2 * (G * P1 - i1 * D1), O1 = 2 * (i1 * z1 - W * P1), L1 = 2 * (W * D1 - G * z1), ie = [z1 + a1 * B1 + G * L1 - i1 * O1, D1 + a1 * O1 + i1 * B1 - W * L1, P1 + a1 * L1 + W * O1 - G * B1];
+        for (let ce = 0; ce < 3; ce++) {
+          const xe = ie[ce] + l1[ce];
+          g1[ce] = Math.min(g1[ce], xe), q1[ce] = Math.max(q1[ce], xe);
         }
       }
-      return { min: u1, max: r1 };
+      return { min: g1, max: q1 };
     },
     boundsMm(k) {
-      if (L)
+      if (Y)
         throw new Error(d("Physics world was disposed"));
-      const E = O.get(k);
+      const E = Z.get(k);
       if (!E)
         throw new Error(d("Unknown physics body"));
       const V = t.get(k);
-      if (V && O1.get(B1(k)).length > 1) {
-        const W = E.GetPosition(), U = E.GetRotation(), $ = [U.GetX(), U.GetY(), U.GetZ(), U.GetW()], i1 = [W.GetX() * 1e3, W.GetY() * 1e3, W.GetZ() * 1e3], q1 = [1 / 0, 1 / 0, 1 / 0], s1 = [-1 / 0, -1 / 0, -1 / 0];
-        for (const u1 of V.hulls)
-          for (let r1 = 0; r1 < u1.positions.length; r1 += 3) {
-            const f1 = A(Array.from(u1.positions.subarray(r1, r1 + 3)), $);
-            for (let D1 = 0; D1 < 3; D1++) {
-              const z1 = f1[D1] + i1[D1];
-              q1[D1] = Math.min(q1[D1], z1), s1[D1] = Math.max(s1[D1], z1);
+      if (V && e1.get(F1(k)).length > 1) {
+        const L = E.GetPosition(), W = E.GetRotation(), G = [W.GetX(), W.GetY(), W.GetZ(), W.GetW()], i1 = [L.GetX() * 1e3, L.GetY() * 1e3, L.GetZ() * 1e3], a1 = [1 / 0, 1 / 0, 1 / 0], l1 = [-1 / 0, -1 / 0, -1 / 0];
+        for (const g1 of V.hulls)
+          for (let q1 = 0; q1 < g1.positions.length; q1 += 3) {
+            const m1 = K(Array.from(g1.positions.subarray(q1, q1 + 3)), G);
+            for (let z1 = 0; z1 < 3; z1++) {
+              const D1 = m1[z1] + i1[z1];
+              a1[z1] = Math.min(a1[z1], D1), l1[z1] = Math.max(l1[z1], D1);
             }
           }
-        return { min: q1, max: s1 };
+        return { min: a1, max: l1 };
       }
       const F = E.GetWorldSpaceBounds();
       return { min: [F.mMin.GetX() * 1e3, F.mMin.GetY() * 1e3, F.mMin.GetZ() * 1e3], max: [F.mMax.GetX() * 1e3, F.mMax.GetY() * 1e3, F.mMax.GetZ() * 1e3] };
     },
     raycast(k, E) {
-      return e5(k, E);
+      return L5(k, E);
     },
     /** Reject invalid sensor input before a coupled command changes the world. */
-    validateBodyRay(k, E, V, F, W) {
-      const { origin: U, to: $ } = L5(k, E, V, F, W);
-      if (![...U, ...$].every(Number.isFinite))
+    validateBodyRay(k, E, V, F, L) {
+      const { origin: W, to: G } = x5(k, E, V, F, L);
+      if (![...W, ...G].every(Number.isFinite))
         throw new Error(d("Invalid physics state or ray"));
     },
     /** Sample an ideal single ray carried by a body, ignoring its complete rigid assembly. */
-    bodyRay(k, E, V, F, W) {
-      const { origin: U, to: $ } = L5(k, E, V, F, W), i1 = e5(U, $, k, !1);
+    bodyRay(k, E, V, F, L) {
+      const { origin: W, to: G } = x5(k, E, V, F, L), i1 = L5(W, G, k, !1);
       return i1 ? i1.fraction * F : null;
     },
     linearVelocityMmS(k) {
-      if (L)
+      if (Y)
         throw new Error(d("Physics world was disposed"));
-      const E = O.get(k);
+      const E = Z.get(k);
       if (!E)
         throw new Error(d("Unknown physics body"));
-      const V = new m.RVec3(...B2(k)), F = M.GetPointVelocity(E.GetID(), V), W = [F.GetX() * 1e3, F.GetY() * 1e3, F.GetZ() * 1e3];
-      return m.destroy(V), W;
+      const V = new o.RVec3(...K2(k)), F = z.GetPointVelocity(E.GetID(), V), L = [F.GetX() * 1e3, F.GetY() * 1e3, F.GetZ() * 1e3];
+      return o.destroy(V), L;
     },
     setLinearVelocity(k, E) {
-      if (L || E.length !== 3 || E.some((q1) => !Number.isFinite(q1) || Math.abs(q1) > 1e4))
+      if (Y || E.length !== 3 || E.some((a1) => !Number.isFinite(a1) || Math.abs(a1) > 1e4))
         throw new Error(d("Invalid initial body velocity"));
-      const V = O.get(k);
+      const V = Z.get(k);
       if (!V)
         throw new Error(d("Unknown physics body"));
       if (V.IsStatic())
         throw new Error(d("A fixed body cannot be thrown"));
-      a2(k);
-      const F = V.GetCenterOfMassPosition(), W = B2(k).map((q1, s1) => q1 - [F.GetX(), F.GetY(), F.GetZ()][s1]), U = V.GetAngularVelocity(), $ = [U.GetX(), U.GetY(), U.GetZ()], i1 = new m.Vec3(...E.map((q1, s1) => q1 * 1e-3 - $[(s1 + 1) % 3] * W[(s1 + 2) % 3] + $[(s1 + 2) % 3] * W[(s1 + 1) % 3]));
-      M.SetLinearVelocity(V.GetID(), i1), M.ActivateBody(V.GetID()), m.destroy(i1);
+      c2(k);
+      const F = V.GetCenterOfMassPosition(), L = K2(k).map((a1, l1) => a1 - [F.GetX(), F.GetY(), F.GetZ()][l1]), W = V.GetAngularVelocity(), G = [W.GetX(), W.GetY(), W.GetZ()], i1 = new o.Vec3(...E.map((a1, l1) => a1 * 1e-3 - G[(l1 + 1) % 3] * L[(l1 + 2) % 3] + G[(l1 + 2) % 3] * L[(l1 + 1) % 3]));
+      z.SetLinearVelocity(V.GetID(), i1), z.ActivateBody(V.GetID()), o.destroy(i1);
     },
     applyImpulse(k, E, V) {
-      if (L || E.length !== 3 || E.some(($) => !Number.isFinite($) || Math.abs($) > 100) || V && (V.length !== 3 || V.some(($) => !Number.isFinite($) || Math.abs($) > 1e6)))
+      if (Y || E.length !== 3 || E.some((G) => !Number.isFinite(G) || Math.abs(G) > 100) || V && (V.length !== 3 || V.some((G) => !Number.isFinite(G) || Math.abs(G) > 1e6)))
         throw new Error(d("Invalid impulse"));
-      const F = O.get(k);
+      const F = Z.get(k);
       if (!F)
         throw new Error(d("Unknown physics body"));
       if (F.IsStatic())
         throw new Error(d("A fixed body cannot be thrown"));
-      a2(k);
-      const W = new m.Vec3(...E), U = new m.RVec3(...V ? V.map(($) => $ * 1e-3) : B2(k));
-      F.AddImpulse(W, U), m.destroy(U), M.ActivateBody(F.GetID()), m.destroy(W);
+      c2(k);
+      const L = new o.Vec3(...E), W = new o.RVec3(...V ? V.map((G) => G * 1e-3) : K2(k));
+      F.AddImpulse(L, W), o.destroy(W), z.ActivateBody(F.GetID()), o.destroy(L);
     },
     sliderPosition(k) {
-      if (L)
+      if (Y)
         throw new Error(d("Physics world was disposed"));
-      const E = d1.get(k);
+      const E = f1.get(k);
       if (E?.kind !== "slider")
         throw new Error(d("Unknown slider connector"));
       return E.motor.GetCurrentPosition() * 1e3;
     },
     setSliderMotor(k, E, V) {
-      if (L || !Number.isFinite(E) || Math.abs(E) > 1e3 || !Number.isFinite(V) || V <= 0 || V > 1e4)
+      if (Y || !Number.isFinite(E) || Math.abs(E) > 1e3 || !Number.isFinite(V) || V <= 0 || V > 1e4)
         throw new Error(d("Invalid slider motor command"));
-      const F = d1.get(k);
+      const F = f1.get(k);
       if (F?.kind !== "slider")
         throw new Error(d("Unknown slider connector"));
-      const { joint: W, motor: U } = F, $ = U.GetMotorSettings();
-      $.mMinForceLimit = -V, $.mMaxForceLimit = V, U.SetTargetVelocity(E * 1e-3), m1(F);
-      for (const i1 of [W.bodyA, W.bodyB])
-        M.ActivateBody(O.get(i1).GetID());
+      const { joint: L, motor: W } = F, G = W.GetMotorSettings();
+      G.mMinForceLimit = -V, G.mMaxForceLimit = V, W.SetTargetVelocity(E * 1e-3), A1(F);
+      for (const i1 of [L.bodyA, L.bodyB])
+        z.ActivateBody(Z.get(i1).GetID());
     },
     stopSliderMotor(k, E = "brake") {
-      if (L)
+      if (Y)
         throw new Error(d("Physics world was disposed"));
-      const V = d1.get(k);
+      const V = f1.get(k);
       if (V?.kind !== "slider" || !["brake", "coast"].includes(E))
         throw new Error(d("Unknown slider connector"));
       const { motor: F } = V;
       if (E === "coast")
-        A1(V);
+        ne(V);
       else {
-        const W = F.GetMotorSettings();
-        W.mMaxForceLimit > 1e4 && (W.mMaxForceLimit = 10, W.mMinForceLimit = -10), F.SetTargetVelocity(0), m1(V);
+        const L = F.GetMotorSettings();
+        L.mMaxForceLimit > 1e4 && (L.mMaxForceLimit = 10, L.mMinForceLimit = -10), F.SetTargetVelocity(0), A1(V);
       }
     },
     /** Internal actuator impulse: equal and opposite reactions, with the axis carried by body A. */
     applyJointImpulse(k, E) {
-      if (L || !Number.isFinite(E) || Math.abs(E) > 1)
+      if (Y || !Number.isFinite(E) || Math.abs(E) > 1)
         throw new Error(d("Invalid actuator impulse"));
-      const V = H(k), { binding: F, source: W, reactions: U, axis: $, anchorM: i1 } = V, { joint: q1, motor: s1 } = F, u1 = ce(W), r1 = ae(W, u1), [f1, D1, z1] = A($, r1).map((P1) => P1 * E);
-      if (S ?? (S = new m.Vec3(0, 0, 0)), V.impulseConfigured || (A1(F), q1.kind === "hinge" && (s1.SetNumVelocityStepsOverride(40), s1.SetNumPositionStepsOverride(80)), V.impulseConfigured = !0), q1.kind === "slider") {
-        const P1 = oe(W, u1), K1 = A(i1, r1);
-        a1 ?? (a1 = new m.RVec3(0, 0, 0)), a1.Set(K1[0] + P1[0], K1[1] + P1[1], K1[2] + P1[2]);
+      const V = c1(k), { binding: F, source: L, reactions: W, axis: G, anchorM: i1 } = V, { joint: a1, motor: l1 } = F, g1 = me(L), q1 = he(L, g1), [m1, z1, D1] = K(G, q1).map((P1) => P1 * E);
+      if (s1 ?? (s1 = new o.Vec3(0, 0, 0)), V.impulseConfigured || (ne(F), a1.kind === "hinge" && (l1.SetNumVelocityStepsOverride(40), l1.SetNumPositionStepsOverride(80)), V.impulseConfigured = !0), a1.kind === "slider") {
+        const P1 = se(L, g1), B1 = K(i1, q1);
+        X ?? (X = new o.RVec3(0, 0, 0)), X.Set(B1[0] + P1[0], B1[1] + P1[1], B1[2] + P1[2]);
       }
-      for (const [P1, K1] of U)
-        S.Set(f1 * K1, D1 * K1, z1 * K1), q1.kind === "hinge" ? P1.AddAngularImpulse(S) : P1.AddImpulse(S, a1);
+      for (const [P1, B1] of W)
+        s1.Set(m1 * B1, z1 * B1, D1 * B1), a1.kind === "hinge" ? P1.AddAngularImpulse(s1) : P1.AddImpulse(s1, X);
     },
     /** Ideal torque-limited position servo, solved implicitly with both-body reaction. */
     setHingeServo(k, E, V) {
-      const F = d1.get(k);
-      if (L || !Number.isFinite(E) || Math.abs(E) > Math.PI * 2 || !Number.isFinite(V) || V <= 0 || V > 100 || F?.kind !== "hinge")
+      const F = f1.get(k);
+      if (Y || !Number.isFinite(E) || Math.abs(E) > Math.PI * 2 || !Number.isFinite(V) || V <= 0 || V > 100 || F?.kind !== "hinge")
         throw new Error(d("Invalid position servo target"));
-      const { joint: W, motor: U } = F;
-      ee(W.bodyA), ie(F, V);
-      const $ = E - he(F), i1 = Math.max(-Math.PI * 5 / 3, Math.min(Math.PI * 5 / 3, $ * 12));
-      U.SetTargetAngularVelocity(i1), m1(F);
+      const { joint: L, motor: W } = F;
+      R3(L.bodyA), E1(F, V);
+      const G = E - ye(F), i1 = Math.max(-Math.PI * 5 / 3, Math.min(Math.PI * 5 / 3, G * 12));
+      W.SetTargetAngularVelocity(i1), A1(F);
     },
     setHingeMotor(k, E, V) {
-      if (L || !Number.isFinite(E) || Math.abs(E) > 20 || !Number.isFinite(V) || V <= 0 || V > 100)
+      if (Y || !Number.isFinite(E) || Math.abs(E) > 20 || !Number.isFinite(V) || V <= 0 || V > 100)
         throw new Error(d("Invalid hinge motor command"));
-      const F = d1.get(k);
+      const F = f1.get(k);
       if (F?.kind !== "hinge")
         throw new Error(d("Unknown hinge joint"));
-      const { joint: W, motor: U } = F;
-      ie(F, V), U.SetTargetAngularVelocity(E), m1(F);
-      for (const $ of [W.bodyA, W.bodyB])
-        M.ActivateBody(O.get($).GetID());
+      const { joint: L, motor: W } = F;
+      E1(F, V), W.SetTargetAngularVelocity(E), A1(F);
+      for (const G of [L.bodyA, L.bodyB])
+        z.ActivateBody(Z.get(G).GetID());
     },
     coastHingeMotor(k) {
-      if (L)
+      if (Y)
         throw new Error(d("Physics world was disposed"));
-      const E = d1.get(k);
+      const E = f1.get(k);
       if (E?.kind !== "hinge")
         throw new Error(d("Unknown hinge joint"));
-      A1(E);
+      ne(E);
     },
     stopHingeMotor(k) {
-      if (L)
+      if (Y)
         throw new Error(d("Physics world was disposed"));
-      const E = d1.get(k);
+      const E = f1.get(k);
       if (E?.kind !== "hinge")
         throw new Error(d("Unknown hinge joint"));
       const { joint: V, motor: F } = E;
-      E.torqueNm === void 0 && F.GetMotorSettings().mMaxTorqueLimit > 100 && ie(E, 0.02), F.SetTargetAngularVelocity(0), m1(E);
-      for (const W of [V.bodyA, V.bodyB])
-        M.ActivateBody(O.get(W).GetID());
+      E.torqueNm === void 0 && F.GetMotorSettings().mMaxTorqueLimit > 100 && E1(E, 0.02), F.SetTargetAngularVelocity(0), A1(E);
+      for (const L of [V.bodyA, V.bodyB])
+        z.ActivateBody(Z.get(L).GetID());
     },
     hingeAngle(k) {
-      if (L)
+      if (Y)
         throw new Error(d("Physics world was disposed"));
-      const E = d1.get(k);
+      const E = f1.get(k);
       if (E?.kind !== "hinge")
         throw new Error(d("Unknown hinge joint"));
-      return he(E);
+      return ye(E);
     },
-    dispose: P2
+    dispose: V2
   };
 }
 function Il(e, n) {
@@ -14897,73 +14919,73 @@ function Il(e, n) {
     return e.map((r, l) => l);
   const t = /* @__PURE__ */ new Set([0, e.length - 1]), i = [[0, e.length - 1]];
   for (; i.length; ) {
-    const [r, l] = i.pop(), q = e[r], o = e[l], a = o[0] - q[0], c = o[1] - q[1], s = a * a + c * c;
-    let h = n * n, m = -1;
-    for (let u = r + 1; u < l; u++) {
-      const g = e[u], v = s ? Math.max(0, Math.min(1, ((g[0] - q[0]) * a + (g[1] - q[1]) * c) / s)) : 0, y = (g[0] - q[0] - v * a) ** 2 + (g[1] - q[1] - v * c) ** 2;
-      y > h && (h = y, m = u);
+    const [r, l] = i.pop(), q = e[r], m = e[l], a = m[0] - q[0], c = m[1] - q[1], s = a * a + c * c;
+    let h = n * n, u = -1;
+    for (let o = r + 1; o < l; o++) {
+      const g = e[o], v = s ? Math.max(0, Math.min(1, ((g[0] - q[0]) * a + (g[1] - q[1]) * c) / s)) : 0, y = (g[0] - q[0] - v * a) ** 2 + (g[1] - q[1] - v * c) ** 2;
+      y > h && (h = y, u = o);
     }
-    m >= 0 && (t.add(m), i.push([r, m], [m, l]));
+    u >= 0 && (t.add(u), i.push([r, u], [u, l]));
   }
   return [...t].sort((r, l) => r - l);
 }
 function Rl(e) {
-  const [n, t, i] = e.scale, [r, l, q] = e.position, [o, a, c] = e.rotation.map((y) => y * Math.PI / 180), s = Math.cos(o), h = Math.sin(o), m = Math.cos(a), u = Math.sin(a), g = Math.cos(c), v = Math.sin(c);
+  const [n, t, i] = e.scale, [r, l, q] = e.position, [m, a, c] = e.rotation.map((y) => y * Math.PI / 180), s = Math.cos(m), h = Math.sin(m), u = Math.cos(a), o = Math.sin(a), g = Math.cos(c), v = Math.sin(c);
   return (y) => {
-    const b = y[0] * n, C = y[1] * t, P = y[2] * i, M = s * C - h * P, B = h * C + s * P, x = m * b + u * B, I = -u * b + m * B;
-    y[0] = g * x - v * M + r, y[1] = v * x + g * M + l, y[2] = I + q;
+    const x = y[0] * n, C = y[1] * t, T = y[2] * i, M = s * C - h * T, z = h * C + s * T, b = u * x + o * z, I = -o * x + u * z;
+    y[0] = g * b - v * M + r, y[1] = v * b + g * M + l, y[2] = I + q;
   };
 }
 function Fl(e) {
-  const n = e.map((o, a) => a);
-  Math.hypot(...e[0].map((o, a) => o - e.at(-1)[a])) < 1e-6 && n.pop();
-  const t = (o, a, c) => (e[a][0] - e[o][0]) * (e[c][1] - e[o][1]) - (e[a][1] - e[o][1]) * (e[c][0] - e[o][0]);
-  n.reduce((o, a, c) => {
+  const n = e.map((m, a) => a);
+  Math.hypot(...e[0].map((m, a) => m - e.at(-1)[a])) < 1e-6 && n.pop();
+  const t = (m, a, c) => (e[a][0] - e[m][0]) * (e[c][1] - e[m][1]) - (e[a][1] - e[m][1]) * (e[c][0] - e[m][0]);
+  n.reduce((m, a, c) => {
     const s = n[(c + 1) % n.length];
-    return o + e[a][0] * e[s][1] - e[s][0] * e[a][1];
+    return m + e[a][0] * e[s][1] - e[s][0] * e[a][1];
   }, 0) < 0 && n.reverse();
   const r = [];
   let l = 0;
   for (; n.length > 3; ) {
     if (++l > e.length ** 2)
       throw new Error(d("Could not triangulate radial collision profile"));
-    let o = !1;
+    let m = !1;
     for (let a = 0; a < n.length; a++) {
-      const c = n[(a + n.length - 1) % n.length], s = n[a], h = n[(a + 1) % n.length], m = t(c, s, h);
-      if (Math.abs(m) < 1e-7) {
-        n.splice(a, 1), o = !0;
+      const c = n[(a + n.length - 1) % n.length], s = n[a], h = n[(a + 1) % n.length], u = t(c, s, h);
+      if (Math.abs(u) < 1e-7) {
+        n.splice(a, 1), m = !0;
         break;
       }
-      if (!(m < 0) && !n.some((u) => u !== c && u !== s && u !== h && t(c, s, u) >= -1e-7 && t(s, h, u) >= -1e-7 && t(h, c, u) >= -1e-7)) {
-        r.push([c, s, h]), n.splice(a, 1), o = !0;
+      if (!(u < 0) && !n.some((o) => o !== c && o !== s && o !== h && t(c, s, o) >= -1e-7 && t(s, h, o) >= -1e-7 && t(h, c, o) >= -1e-7)) {
+        r.push([c, s, h]), n.splice(a, 1), m = !0;
         break;
       }
     }
-    if (!o)
+    if (!m)
       throw new Error(d("Radial profile is not a simple polygon"));
   }
   n.length === 3 && r.push([...n]);
   let q = !0;
   for (; q; ) {
     q = !1;
-    e: for (let o = 0; o < r.length; o++)
-      for (let a = o + 1; a < r.length; a++) {
-        const c = [r[o], r[a]].flatMap((u) => u.map((g, v) => [g, u[(v + 1) % u.length]])), s = c.filter(([u, g]) => !c.some(([v, y]) => v === g && y === u));
+    e: for (let m = 0; m < r.length; m++)
+      for (let a = m + 1; a < r.length; a++) {
+        const c = [r[m], r[a]].flatMap((o) => o.map((g, v) => [g, o[(v + 1) % o.length]])), s = c.filter(([o, g]) => !c.some(([v, y]) => v === g && y === o));
         if (s.length === c.length || s.length > 32)
           continue;
-        const h = new Map(s.map(([u, g]) => [u, g])), m = [s[0][0]];
-        for (; h.has(m.at(-1)); ) {
-          const u = h.get(m.at(-1));
-          if (u === m[0])
+        const h = new Map(s.map(([o, g]) => [o, g])), u = [s[0][0]];
+        for (; h.has(u.at(-1)); ) {
+          const o = h.get(u.at(-1));
+          if (o === u[0])
             break;
-          if (m.includes(u)) {
-            m.length = 0;
+          if (u.includes(o)) {
+            u.length = 0;
             break;
           }
-          m.push(u);
+          u.push(o);
         }
-        if (!(m.length !== s.length || m.some((u, g) => t(u, m[(g + 1) % m.length], m[(g + 2) % m.length]) < -1e-7))) {
-          r[o] = m, r.splice(a, 1), q = !0;
+        if (!(u.length !== s.length || u.some((o, g) => t(o, u[(g + 1) % u.length], u[(g + 2) % u.length]) < -1e-7))) {
+          r[m] = u, r.splice(a, 1), q = !0;
           break e;
         }
       }
@@ -14971,298 +14993,298 @@ function Fl(e) {
   return r;
 }
 async function Vl(e, n, t, i) {
-  const r = V5(e);
-  if (n.sourceKey !== F5(r))
+  const r = K5(e);
+  if (n.sourceKey !== V5(r))
     throw new Error(d("Geometry is stale for collision preparation"));
-  const l = /* @__PURE__ */ new Map(), q = new Map(n.bodies.map((b) => [b.id, b])), o = /* @__PURE__ */ new WeakMap(), a = (b, C) => {
-    for (let P = C.length - 1; P >= 0; P--) {
-      const M = C[P];
-      let B = o.get(M);
-      B || (B = Rl(M), o.set(M, B)), B(b);
+  const l = /* @__PURE__ */ new Map(), q = new Map(n.bodies.map((x) => [x.id, x])), m = /* @__PURE__ */ new WeakMap(), a = (x, C) => {
+    for (let T = C.length - 1; T >= 0; T--) {
+      const M = C[T];
+      let z = m.get(M);
+      z || (z = Rl(M), m.set(M, z)), z(x);
     }
-    return b;
+    return x;
   };
-  function c(b, C) {
-    let P = q.get(b);
-    if (!P) {
-      const I = {}, T = (N) => {
-        if (I[N])
+  function c(x, C) {
+    let T = q.get(x);
+    if (!T) {
+      const I = {}, B = (K) => {
+        if (I[K])
           return;
-        const O = r.nodes[N];
-        I[N] = O, O.kind === "boolean" && O.inputs.forEach(T);
+        const H = r.nodes[K];
+        I[K] = H, H.kind === "boolean" && H.inputs.forEach(B);
       };
-      T(b);
-      const A = { ...r, nodes: I, roots: [b], joints: void 0, parametric: r.parametric ? { ...r.parametric, bindings: r.parametric.bindings.filter((N) => Object.hasOwn(I, N.nodeId)) } : void 0 };
-      d0(A), A.version >= 8 && A.tracers && (A.tracers = A.tracers.filter((N) => N.bodyId === b)), P = t.evaluate(A).bodies[0], q.set(b, P);
+      B(x);
+      const A = { ...r, nodes: I, roots: [x], joints: void 0, parametric: r.parametric ? { ...r.parametric, bindings: r.parametric.bindings.filter((K) => Object.hasOwn(I, K.nodeId)) } : void 0 };
+      u0(A), A.version >= 8 && A.tracers && (A.tracers = A.tracers.filter((K) => K.bodyId === x)), T = t.evaluate(A).bodies[0], q.set(x, T);
     }
     if (!C.length)
-      return P;
-    const M = new Float32Array(P.positions.length), B = [1 / 0, 1 / 0, 1 / 0], x = [-1 / 0, -1 / 0, -1 / 0];
+      return T;
+    const M = new Float32Array(T.positions.length), z = [1 / 0, 1 / 0, 1 / 0], b = [-1 / 0, -1 / 0, -1 / 0];
     for (let I = 0; I < M.length; I += 3) {
-      const T = a([P.positions[I], P.positions[I + 1], P.positions[I + 2]], C);
+      const B = a([T.positions[I], T.positions[I + 1], T.positions[I + 2]], C);
       for (let A = 0; A < 3; A++)
-        M[I + A] = T[A], B[A] = Math.min(B[A], T[A]), x[A] = Math.max(x[A], T[A]);
+        M[I + A] = B[A], z[A] = Math.min(z[A], B[A]), b[A] = Math.max(b[A], B[A]);
     }
-    return { ...P, positions: M, bounds: { min: B, max: x } };
+    return { ...T, positions: M, bounds: { min: z, max: b } };
   }
-  function s(b, C, P = !1) {
-    const M = r.nodes[b], B = M.physics?.collisionHint;
+  function s(x, C, T = !1) {
+    const M = r.nodes[x], z = M.physics?.collisionHint;
     if (M.physics?.collisionAssembly) {
-      const x = [...C, M.transform], I = [0, 0, 0];
-      return M.physics.collisionAssembly.map((T) => {
-        const A = new Float64Array(T.positions.length);
-        for (let N = 0; N < A.length; N += 3)
-          I[0] = T.positions[N], I[1] = T.positions[N + 1], I[2] = T.positions[N + 2], A.set(a(I, x), N);
-        return { positions: A, indices: new Uint32Array(T.indices) };
+      const b = [...C, M.transform], I = [0, 0, 0];
+      return M.physics.collisionAssembly.map((B) => {
+        const A = new Float64Array(B.positions.length);
+        for (let K = 0; K < A.length; K += 3)
+          I[0] = B.positions[K], I[1] = B.positions[K + 1], I[2] = B.positions[K + 2], A.set(a(I, b), K);
+        return { positions: A, indices: new Uint32Array(B.indices) };
       });
     }
     if (M.kind === "boolean" && M.operation === "union") {
-      const x = M.inputs.flatMap((I) => s(I, [...C, M.transform], P));
-      if (x.length > 2048)
+      const b = M.inputs.flatMap((I) => s(I, [...C, M.transform], T));
+      if (b.length > 2048)
         throw new Error(d("Construction collision exceeds its compound budget"));
-      return x;
+      return b;
     }
     if (M.kind === "boolean" && M.operation === "intersect") {
-      const x = [...C, M.transform];
-      return t.collisionCSG.intersect(s(M.inputs[0], x, P), M.inputs.slice(1).map((I) => c(I, x)));
+      const b = [...C, M.transform];
+      return t.collisionCSG.intersect(s(M.inputs[0], b, T), M.inputs.slice(1).map((I) => c(I, b)));
     }
     if (M.kind === "boolean" && M.operation === "subtract") {
-      const x = [...C, M.transform], I = s(M.inputs[0], x, P), T = M.inputs.slice(1).map((N) => c(N, x)), A = M.physics?.sourcePreset === "nut" ? t.collisionCSG.grid(s(M.inputs[0], [], P)).map((N) => {
-        const O = new Float64Array(N.positions.length);
-        for (let J = 0; J < O.length; J += 3) {
-          const L = a([N.positions[J], N.positions[J + 1], N.positions[J + 2]], x);
-          O.set(L, J);
+      const b = [...C, M.transform], I = s(M.inputs[0], b, T), B = M.inputs.slice(1).map((K) => c(K, b)), A = M.physics?.sourcePreset === "nut" ? t.collisionCSG.grid(s(M.inputs[0], [], T)).map((K) => {
+        const H = new Float64Array(K.positions.length);
+        for (let Z = 0; Z < H.length; Z += 3) {
+          const $ = a([K.positions[Z], K.positions[Z + 1], K.positions[Z + 2]], b);
+          H.set($, Z);
         }
-        return { ...N, positions: O };
+        return { ...K, positions: H };
       }) : I;
-      return t.collisionCSG.subtract(A, T);
+      return t.collisionCSG.subtract(A, B);
     }
-    if (M.kind === "mesh" && M.physics?.sourcePreset === "bent-tube" && B?.kind !== "annular-grid") {
-      const x = (T, A, N) => [(20 + N * Math.cos(A)) * Math.cos(T), (20 + N * Math.cos(A)) * Math.sin(T), N * Math.sin(A)], I = [];
-      for (let T = 0; T < 12; T++)
+    if (M.kind === "mesh" && M.physics?.sourcePreset === "bent-tube" && z?.kind !== "annular-grid") {
+      const b = (B, A, K) => [(20 + K * Math.cos(A)) * Math.cos(B), (20 + K * Math.cos(A)) * Math.sin(B), K * Math.sin(A)], I = [];
+      for (let B = 0; B < 12; B++)
         for (let A = 0; A < 32; A++) {
-          const N = [];
-          for (const O of [T, T + 0.5, T + 1])
-            for (const J of [A, A + 1])
-              for (const L of [3, 5])
-                N.push(a(x(O / 12 * Math.PI / 2, J / 32 * Math.PI * 2, L), [...C, M.transform]));
-          I.push(t.hullPoints(N));
+          const K = [];
+          for (const H of [B, B + 0.5, B + 1])
+            for (const Z of [A, A + 1])
+              for (const $ of [3, 5])
+                K.push(a(b(H / 12 * Math.PI / 2, Z / 32 * Math.PI * 2, $), [...C, M.transform]));
+          I.push(t.hullPoints(K));
         }
       return I;
     }
-    if (B?.kind === "annular-grid" && M.kind === "mesh") {
-      const x = B.sides, I = B.segments, T = (t1, x1, Y) => {
-        const d1 = (t1 * 2 + Y) * (x + 1) + (x1 + x) % x;
+    if (z?.kind === "annular-grid" && M.kind === "mesh") {
+      const b = z.sides, I = z.segments, B = (Y, k1, J) => {
+        const d1 = (Y * 2 + J) * (b + 1) + (k1 + b) % b;
         return [M.positions[d1 * 3], M.positions[d1 * 3 + 1], M.positions[d1 * 3 + 2]];
-      }, A = [...C, M.transform], N = [], O = (t1, x1, Y, d1) => {
-        const w1 = T(t1, x1, Y), N1 = T(t1, x1 + d1, Y);
-        return w1.map((U1, $1) => U1 + 1e-4 * (N1[$1] - U1));
-      }, J = Array.from({ length: I + 1 }, (t1, x1) => Array.from({ length: x }, (Y, d1) => T(x1, d1, 1))).flat().every((t1) => Math.hypot(t1[0], t1[1]) < 1e-6), L = Math.min(I, Math.floor((J ? 2047 : 2048) / x));
-      if (P && !J) {
-        if (I * x > 2048)
+      }, A = [...C, M.transform], K = [], H = (Y, k1, J, d1) => {
+        const f1 = B(Y, k1, J), K1 = B(Y, k1 + d1, J);
+        return f1.map((Y1, ee) => Y1 + 1e-4 * (K1[ee] - Y1));
+      }, Z = Array.from({ length: I + 1 }, (Y, k1) => Array.from({ length: b }, (J, d1) => B(k1, d1, 1))).flat().every((Y) => Math.hypot(Y[0], Y[1]) < 1e-6), $ = Math.min(I, Math.floor((Z ? 2047 : 2048) / b));
+      if (T && !Z) {
+        if (I * b > 2048)
           throw new Error(d("Section collision refinement exceeds its compound budget"));
-        const t1 = [0, 1, 3, 0, 3, 2, 4, 6, 7, 4, 7, 5, 0, 4, 5, 0, 5, 1, 2, 3, 7, 2, 7, 6, 0, 2, 6, 0, 6, 4, 1, 5, 7, 1, 7, 3];
-        for (let x1 = 0; x1 < I; x1++)
-          for (let Y = 0; Y < x; Y++) {
+        const Y = [0, 1, 3, 0, 3, 2, 4, 6, 7, 4, 7, 5, 0, 4, 5, 0, 5, 1, 2, 3, 7, 2, 7, 6, 0, 2, 6, 0, 6, 4, 1, 5, 7, 1, 7, 3];
+        for (let k1 = 0; k1 < I; k1++)
+          for (let J = 0; J < b; J++) {
             const d1 = [];
-            for (const $1 of [0, 1])
-              for (const ce of [x1, x1 + 1])
-                for (const [oe, ae] of [[0, -1], [1, 1]])
-                  d1.push(a(O(ce, Y + oe, $1, ae), A));
-            let w1 = 0;
-            const N1 = d1[0];
-            for (let $1 = 0; $1 < t1.length; $1 += 3) {
-              const [ce, oe, ae] = t1.slice($1, $1 + 3).map((he) => d1[he].map((be, S) => be - N1[S]));
-              w1 += ce[0] * (oe[1] * ae[2] - oe[2] * ae[1]) + ce[1] * (oe[2] * ae[0] - oe[0] * ae[2]) + ce[2] * (oe[0] * ae[1] - oe[1] * ae[0]);
+            for (const ee of [0, 1])
+              for (const ae of [k1, k1 + 1])
+                for (const [me, se] of [[0, -1], [1, 1]])
+                  d1.push(a(H(ae, J + me, ee, se), A));
+            let f1 = 0;
+            const K1 = d1[0];
+            for (let ee = 0; ee < Y.length; ee += 3) {
+              const [ae, me, se] = Y.slice(ee, ee + 3).map((he) => d1[he].map((ye, S) => ye - K1[S]));
+              f1 += ae[0] * (me[1] * se[2] - me[2] * se[1]) + ae[1] * (me[2] * se[0] - me[0] * se[2]) + ae[2] * (me[0] * se[1] - me[1] * se[0]);
             }
-            const U1 = new Uint32Array(t1);
-            if (w1 < 0)
-              for (let $1 = 0; $1 < U1.length; $1 += 3)
-                [U1[$1 + 1], U1[$1 + 2]] = [U1[$1 + 2], U1[$1 + 1]];
-            if (N.push(...t.partitionConvex({ positions: new Float32Array(d1.flat()), indices: U1 }, Math.max(1, 2048 - N.length))), N.length > 2048)
+            const Y1 = new Uint32Array(Y);
+            if (f1 < 0)
+              for (let ee = 0; ee < Y1.length; ee += 3)
+                [Y1[ee + 1], Y1[ee + 2]] = [Y1[ee + 2], Y1[ee + 1]];
+            if (K.push(...t.partitionConvex({ positions: new Float32Array(d1.flat()), indices: Y1 }, Math.max(1, 2048 - K.length))), K.length > 2048)
               throw new Error(d("Section collision refinement exceeds its compound budget"));
           }
-        return N;
+        return K;
       }
-      for (let t1 = 0; t1 < L; t1++)
-        for (let x1 = 0; x1 < x; x1++) {
-          const Y = [];
-          for (let d1 = Math.floor(t1 * I / L); d1 <= Math.floor((t1 + 1) * I / L); d1++)
-            for (const w1 of [0, 1])
-              Y.push(a(O(d1, x1, w1, -1), A), a(O(d1, x1 + 1, w1, 1), A));
-          N.push(t.hullPoints(Y));
-        }
-      if (J) {
-        let t1 = 1 / 0;
-        for (let Y = 0; Y <= I; Y++)
-          for (let d1 = 0; d1 < x; d1++) {
-            const w1 = T(Y, d1, 0);
-            t1 = Math.min(t1, Math.hypot(w1[0], w1[1]) * 0.5);
-          }
-        const x1 = [];
-        for (const Y of [T(0, 0, 1)[2], T(I, 0, 1)[2]])
-          for (let d1 = 0; d1 < 32; d1++)
-            x1.push(a([t1 * Math.cos(d1 * Math.PI / 16), t1 * Math.sin(d1 * Math.PI / 16), Y], A));
-        N.push(t.hullPoints(x1));
-      }
-      return N;
-    }
-    if (B && M.kind === "mesh") {
-      if (B.kind === "tube-grid" && Math.ceil(B.segments / (B.stride ?? 1)) > 2048)
-        throw new Error(d("Construction collision exceeds its compound budget"));
-      const x = B.stride ?? 1, I = B.sides + (B.seam === !1 ? 0 : 1), T = (O, J) => {
-        const L = B.layout === "rows" ? O * I + J : J * (B.segments + 1) + O;
-        return [M.positions[L * 3], M.positions[L * 3 + 1], M.positions[L * 3 + 2]];
-      }, A = [...C, M.transform], N = [];
-      if (B.kind === "tube-grid")
-        for (let O = 0; O < B.segments; O += x) {
+      for (let Y = 0; Y < $; Y++)
+        for (let k1 = 0; k1 < b; k1++) {
           const J = [];
-          for (let L = O; L <= Math.min(B.segments, O + x); L++)
-            for (let t1 = 0; t1 < B.sides; t1++)
-              J.push(a(T(L, t1), A));
-          N.push(t.hullPoints(J));
+          for (let d1 = Math.floor(Y * I / $); d1 <= Math.floor((Y + 1) * I / $); d1++)
+            for (const f1 of [0, 1])
+              J.push(a(H(d1, k1, f1, -1), A), a(H(d1, k1 + 1, f1, 1), A));
+          K.push(t.hullPoints(J));
+        }
+      if (Z) {
+        let Y = 1 / 0;
+        for (let J = 0; J <= I; J++)
+          for (let d1 = 0; d1 < b; d1++) {
+            const f1 = B(J, d1, 0);
+            Y = Math.min(Y, Math.hypot(f1[0], f1[1]) * 0.5);
+          }
+        const k1 = [];
+        for (const J of [B(0, 0, 1)[2], B(I, 0, 1)[2]])
+          for (let d1 = 0; d1 < 32; d1++)
+            k1.push(a([Y * Math.cos(d1 * Math.PI / 16), Y * Math.sin(d1 * Math.PI / 16), J], A));
+        K.push(t.hullPoints(k1));
+      }
+      return K;
+    }
+    if (z && M.kind === "mesh") {
+      if (z.kind === "tube-grid" && Math.ceil(z.segments / (z.stride ?? 1)) > 2048)
+        throw new Error(d("Construction collision exceeds its compound budget"));
+      const b = z.stride ?? 1, I = z.sides + (z.seam === !1 ? 0 : 1), B = (H, Z) => {
+        const $ = z.layout === "rows" ? H * I + Z : Z * (z.segments + 1) + H;
+        return [M.positions[$ * 3], M.positions[$ * 3 + 1], M.positions[$ * 3 + 2]];
+      }, A = [...C, M.transform], K = [];
+      if (z.kind === "tube-grid")
+        for (let H = 0; H < z.segments; H += b) {
+          const Z = [];
+          for (let $ = H; $ <= Math.min(z.segments, H + b); $++)
+            for (let Y = 0; Y < z.sides; Y++)
+              Z.push(a(B($, Y), A));
+          K.push(t.hullPoints(Z));
         }
       else {
-        const O = Array.from({ length: B.sides + 1 }, (Y, d1) => {
-          const w1 = T(0, d1);
-          return [Math.hypot(w1[0], w1[1]), w1[2]];
-        }), J = Math.max(...O.map((Y) => Y[0])) + Math.max(...O.map((Y) => Y[1])) - Math.min(...O.map((Y) => Y[1])), L = Il(O, Math.min(0.05, J * 1e-3)), t1 = Fl(L.map((Y) => O[Y])).map((Y) => Y.map((d1) => L[d1])), x1 = Math.max(1, Math.ceil(B.segments * t1.length / 2048));
-        for (let Y = 0; Y < B.segments; Y += x1)
-          for (const d1 of t1) {
-            const w1 = [];
-            for (const [N1, U1] of [[Y, -1e-5], [Math.min(B.segments, Y + x1), 1e-5]])
-              for (const $1 of d1) {
-                const ce = T(N1, $1), oe = Math.cos(U1), ae = Math.sin(U1);
-                w1.push(a([ce[0] * oe - ce[1] * ae, ce[0] * ae + ce[1] * oe, ce[2]], A));
+        const H = Array.from({ length: z.sides + 1 }, (J, d1) => {
+          const f1 = B(0, d1);
+          return [Math.hypot(f1[0], f1[1]), f1[2]];
+        }), Z = Math.max(...H.map((J) => J[0])) + Math.max(...H.map((J) => J[1])) - Math.min(...H.map((J) => J[1])), $ = Il(H, Math.min(0.05, Z * 1e-3)), Y = Fl($.map((J) => H[J])).map((J) => J.map((d1) => $[d1])), k1 = Math.max(1, Math.ceil(z.segments * Y.length / 2048));
+        for (let J = 0; J < z.segments; J += k1)
+          for (const d1 of Y) {
+            const f1 = [];
+            for (const [K1, Y1] of [[J, -1e-5], [Math.min(z.segments, J + k1), 1e-5]])
+              for (const ee of d1) {
+                const ae = B(K1, ee), me = Math.cos(Y1), se = Math.sin(Y1);
+                f1.push(a([ae[0] * me - ae[1] * se, ae[0] * se + ae[1] * me, ae[2]], A));
               }
-            N.push(t.hullPoints(w1));
+            K.push(t.hullPoints(f1));
           }
       }
-      if (B.kind === "radial-profile" && M.physics?.sourcePreset === "vase") {
-        const O = Array.from({ length: B.sides + 1 }, (Y, d1) => {
-          const w1 = T(0, d1);
-          return [Math.hypot(w1[0], w1[1]), w1[2]];
-        }), J = O[0][1], L = O.at(-1)[1], t1 = Math.max(...O.map((Y) => Y[1])), x1 = O.findIndex((Y) => Y[1] === t1);
-        if (O[0][0] < 1e-6 && O.at(-1)[0] < 1e-6 && L > J) {
-          const Y = O.slice(1, x1 + 1).filter((w1) => w1[1] <= L), d1 = Math.min(...Y.map((w1) => w1[0])) * Math.cos(Math.PI / B.segments);
+      if (z.kind === "radial-profile" && M.physics?.sourcePreset === "vase") {
+        const H = Array.from({ length: z.sides + 1 }, (J, d1) => {
+          const f1 = B(0, d1);
+          return [Math.hypot(f1[0], f1[1]), f1[2]];
+        }), Z = H[0][1], $ = H.at(-1)[1], Y = Math.max(...H.map((J) => J[1])), k1 = H.findIndex((J) => J[1] === Y);
+        if (H[0][0] < 1e-6 && H.at(-1)[0] < 1e-6 && $ > Z) {
+          const J = H.slice(1, k1 + 1).filter((f1) => f1[1] <= $), d1 = Math.min(...J.map((f1) => f1[0])) * Math.cos(Math.PI / z.segments);
           if (d1 > 0 && Number.isFinite(d1)) {
-            const w1 = [];
-            for (const N1 of [J, L])
-              for (let U1 = 0; U1 < 32; U1++)
-                w1.push(a([d1 * Math.cos(U1 * Math.PI / 16), d1 * Math.sin(U1 * Math.PI / 16), N1], A));
-            N.push(t.hullPoints(w1));
+            const f1 = [];
+            for (const K1 of [Z, $])
+              for (let Y1 = 0; Y1 < 32; Y1++)
+                f1.push(a([d1 * Math.cos(Y1 * Math.PI / 16), d1 * Math.sin(Y1 * Math.PI / 16), K1], A));
+            K.push(t.hullPoints(f1));
           }
         }
       }
-      return N;
+      return K;
     }
-    return t.partitionConvex(c(b, C));
+    return t.partitionConvex(c(x, C));
   }
-  const h = /* @__PURE__ */ new Map(), m = (b) => {
-    const C = h.get(b);
+  const h = /* @__PURE__ */ new Map(), u = (x) => {
+    const C = h.get(x);
     if (C !== void 0)
       return C;
-    const P = r.nodes[b], M = P.physics?.collisionHint?.kind === "annular-grid" || P.kind === "boolean" && P.inputs.some(m);
-    return h.set(b, M), M;
+    const T = r.nodes[x], M = T.physics?.collisionHint?.kind === "annular-grid" || T.kind === "boolean" && T.inputs.some(u);
+    return h.set(x, M), M;
   };
-  async function u(b, C) {
+  async function o(x, C) {
     try {
-      return await q4(b, t, { candidates: s(b.id, []), measure: C });
-    } catch (P) {
-      let M = P;
-      if (m(b.id))
+      return await a4(x, t, { candidates: s(x.id, []), measure: C });
+    } catch (T) {
+      let M = T;
+      if (u(x.id))
         try {
-          return await q4(b, t, { candidates: s(b.id, [], !0), measure: C });
-        } catch (B) {
-          M = new Error(`${P instanceof Error ? P.message : String(P)}; ${B instanceof Error ? B.message : String(B)}`);
+          return await a4(x, t, { candidates: s(x.id, [], !0), measure: C });
+        } catch (z) {
+          M = new Error(`${T instanceof Error ? T.message : String(T)}; ${z instanceof Error ? z.message : String(z)}`);
         }
       try {
-        return await q4(b, t, { measure: C });
-      } catch (B) {
-        throw new Error(d`${b.name}: source construction failed (${M instanceof Error ? M.message : String(M)}); whole-mesh preparation also failed. ${B instanceof Error ? B.message : String(B)}`);
+        return await a4(x, t, { measure: C });
+      } catch (z) {
+        throw new Error(d`${x.name}: source construction failed (${M instanceof Error ? M.message : String(M)}); whole-mesh preparation also failed. ${z instanceof Error ? z.message : String(z)}`);
       }
     }
   }
-  const g = n.bodies.filter((b) => !b.reference && !b.hole), v = i ? g.filter((b) => i.bodyIds.has(b.id)).map(async (b) => [b.id, await u(b, i.measure)]) : [], y = v.length ? Promise.all(v) : void 0;
+  const g = n.bodies.filter((x) => !x.reference && !x.hole), v = i ? g.filter((x) => i.bodyIds.has(x.id)).map(async (x) => [x.id, await o(x, i.measure)]) : [], y = v.length ? Promise.all(v) : void 0;
   try {
     y && await Promise.race([i.started, y]);
-    for (const b of g)
-      i?.bodyIds.has(b.id) || l.set(b.id, await u(b));
+    for (const x of g)
+      i?.bodyIds.has(x.id) || l.set(x.id, await o(x));
     if (y)
-      for (const [b, C] of await y)
-        l.set(b, C);
-  } catch (b) {
-    throw await Promise.allSettled(v), b;
+      for (const [x, C] of await y)
+        l.set(x, C);
+  } catch (x) {
+    throw await Promise.allSettled(v), x;
   }
-  return y ? new Map(g.map((b) => [b.id, l.get(b.id)])) : l;
+  return y ? new Map(g.map((x) => [x.id, l.get(x.id)])) : l;
 }
 const Kl = 2e3;
 function Nl(e, n, t, i, r) {
   if (typeof Worker > "u" || (globalThis.navigator?.hardwareConcurrency ?? 0) < 4)
     return;
   const l = [];
-  let q = 0, o = 0;
-  for (const P of n.bodies) {
-    if (P.reference || P.hole)
+  let q = 0, m = 0;
+  for (const T of n.bodies) {
+    if (T.reference || T.hole)
       continue;
-    const M = e.nodes[P.id]?.physics?.collisionAssembly?.length ?? 0;
-    M >= 64 ? l.push({ id: P.id, hulls: M }) : q += M;
+    const M = e.nodes[T.id]?.physics?.collisionAssembly?.length ?? 0;
+    M >= 64 ? l.push({ id: T.id, hulls: M }) : q += M;
   }
-  l.sort((P, M) => M.hulls - P.hulls);
+  l.sort((T, M) => M.hulls - T.hulls);
   const a = /* @__PURE__ */ new Set();
-  for (const P of l)
-    o <= q ? (a.add(P.id), o += P.hulls) : q += P.hulls;
-  if (q < 256 || o < 256)
+  for (const T of l)
+    m <= q ? (a.add(T.id), m += T.hulls) : q += T.hulls;
+  if (q < 256 || m < 256)
     return;
   let c;
   try {
     c = new Worker(new URL(
       /* @vite-ignore */
-      "" + new URL("collision-measurement.worker-_CWU0naT.js", import.meta.url).href,
+      "" + new URL("collision-measurement.worker-BQQ6ObML.js", import.meta.url).href,
       import.meta.url
     ), { type: "module" });
   } catch {
     return;
   }
   let s;
-  const h = new Promise((P) => {
-    s = P;
+  const h = new Promise((T) => {
+    s = T;
   });
-  let m = 0, u = !1, g;
+  let u = 0, o = !1, g;
   const v = /* @__PURE__ */ new Map(), y = () => {
     clearTimeout(g), c?.terminate(), c = void 0;
-  }, b = () => {
+  }, x = () => {
     y();
-    for (const { request: P, resolve: M, reject: B } of v.values())
-      Promise.resolve().then(() => r(P.source, P.hulls)).then(M, B);
+    for (const { request: T, resolve: M, reject: z } of v.values())
+      Promise.resolve().then(() => r(T.source, T.hulls)).then(M, z);
     v.clear();
   };
-  return c.onmessage = ({ data: P }) => {
-    const M = v.get(P.id);
+  return c.onmessage = ({ data: T }) => {
+    const M = v.get(T.id);
     if (M) {
-      if ("unavailable" in P) {
-        b();
+      if ("unavailable" in T) {
+        x();
         return;
       }
-      if ("started" in P) {
-        clearTimeout(g), u = !0, s();
+      if ("started" in T) {
+        clearTimeout(g), o = !0, s();
         return;
       }
-      v.delete(P.id), "error" in P ? M.reject(new Error(P.error)) : M.resolve(P.measurement);
+      v.delete(T.id), "error" in T ? M.reject(new Error(T.error)) : M.resolve(T.measurement);
     }
-  }, c.onerror = (P) => {
-    P.preventDefault(), b();
-  }, c.onmessageerror = b, { bodyIds: a, measure: (P, M) => {
-    const B = c;
-    return B ? new Promise((x, I) => {
-      const T = { id: ++m, wasmURL: t, locale: i, source: { positions: P.positions, indices: P.indices }, hulls: M };
-      v.set(T.id, { request: T, resolve: x, reject: I }), !u && g === void 0 && (g = setTimeout(b, Kl));
+  }, c.onerror = (T) => {
+    T.preventDefault(), x();
+  }, c.onmessageerror = x, { bodyIds: a, measure: (T, M) => {
+    const z = c;
+    return z ? new Promise((b, I) => {
+      const B = { id: ++u, wasmURL: t, locale: i, source: { positions: T.positions, indices: T.indices }, hulls: M };
+      v.set(B.id, { request: B, resolve: b, reject: I }), !o && g === void 0 && (g = setTimeout(x, Kl));
       try {
-        B.postMessage(T);
+        z.postMessage(B);
       } catch {
-        b();
+        x();
       }
-    }) : r(P, M);
+    }) : r(T, M);
   }, started: h, close: y };
 }
 function Ol(e) {
@@ -15276,85 +15298,85 @@ function Ol(e) {
     visibleRoots: e.roots.filter((i) => !e.nodes[i].reference && e.nodes[i].role !== "hole")
   };
 }
-let n0, le, U2, t0;
+let t0, le, X2, i0;
 function jl(e, n) {
   return JSON.stringify([n, Object.values(e.nodes).map((t) => {
     const i = t.physics;
     return [i?.sourcePreset, i?.collisionHint, i?.collisionAssembly];
   })]);
 }
-const Xe = /* @__PURE__ */ new Map(), z4 = /* @__PURE__ */ new Map(), S3 = {}, P4 = {}, X4 = {}, D5 = {}, Y4 = {}, m4 = () => {
-  for (const e of U2.hinges) {
+const Qe = /* @__PURE__ */ new Map(), P4 = /* @__PURE__ */ new Map(), A3 = {}, T4 = {}, Y4 = {}, M5 = {}, J4 = {}, c4 = () => {
+  for (const e of X2.hinges) {
     const n = le.hingeAngle(e) * 180 / Math.PI;
-    let t = n - (P4[e] ?? n);
-    t = ((t + 180) % 360 + 360) % 360 - 180, S3[e] = (S3[e] ?? 0) + t, X4[e] = t / 5e-3, P4[e] = n;
+    let t = n - (T4[e] ?? n);
+    t = ((t + 180) % 360 + 360) % 360 - 180, A3[e] = (A3[e] ?? 0) + t, Y4[e] = t / 5e-3, T4[e] = n;
   }
-}, c4 = () => {
-  for (const e of U2.sliders) {
+}, d4 = () => {
+  for (const e of X2.sliders) {
     const n = le.sliderPosition(e);
-    Y4[e] = D5[e] === void 0 ? 0 : (n - D5[e]) / 5e-3, D5[e] = n;
+    J4[e] = M5[e] === void 0 ? 0 : (n - M5[e]) / 5e-3, M5[e] = n;
   }
 };
-let J4 = {};
-const i0 = (e) => {
+let Q4 = {};
+const r0 = (e) => {
   const n = () => new Error(d("Invalid body sensor ray"));
   if (!Array.isArray(e) || e.length > 32)
     throw n();
   const t = /* @__PURE__ */ new Set();
   for (const i of e) {
-    if (!i || typeof i.id != "string" || i.id.length > 96 || t.has(i.id) || !U2.nodes.has(i.bodyId) || !Array.isArray(i.originMm) || i.originMm.length !== 3 || !Array.isArray(i.direction) || i.direction.length !== 3)
+    if (!i || typeof i.id != "string" || i.id.length > 96 || t.has(i.id) || !X2.nodes.has(i.bodyId) || !Array.isArray(i.originMm) || i.originMm.length !== 3 || !Array.isArray(i.direction) || i.direction.length !== 3)
       throw n();
     t.add(i.id);
   }
-}, r0 = (e) => {
+}, l0 = (e) => {
   const n = {};
   for (const t of e)
     n[t.id] = le.bodyRay(t.bodyId, t.originMm, t.direction, t.rangeMm, t.id);
-  J4 = n;
-}, O8 = () => ({ time: le.time, angles: S3, speeds: X4, linearPositions: D5, linearSpeeds: Y4, distances: J4 }), Ll = () => {
-  const e = le.poses(U2.visibleRoots);
-  for (const [n, t] of z4)
+  Q4 = n;
+}, j8 = () => ({ time: le.time, angles: A3, speeds: Y4, linearPositions: M5, linearSpeeds: J4, distances: Q4 }), Ll = () => {
+  const e = le.poses(X2.visibleRoots);
+  for (const [n, t] of P4)
     e.push({ id: n, ...le.pose(n), ...t });
-  return { ...O8(), poses: e };
+  return { ...j8(), poses: e };
 };
 self.onmessage = async (e) => {
   const n = e.data;
   try {
     if (n.op === "park") {
-      le?.dispose(), le = void 0, U2 = void 0, self.postMessage({ request: n.request, frame: { time: 0, poses: [], angles: {}, speeds: {}, linearPositions: {}, linearSpeeds: {} } });
+      le?.dispose(), le = void 0, X2 = void 0, self.postMessage({ request: n.request, frame: { time: 0, poses: [], angles: {}, speeds: {}, linearPositions: {}, linearSpeeds: {} } });
       return;
     }
     if (n.op === "start") {
       le?.dispose(), le = void 0, G9(n.locale);
-      const t = n.document, i = t0;
+      const t = n.document, i = i0;
       if (!t && !i)
         throw new Error(d("Start simulation first"));
-      t?.roots.length && V8(!0).catch(() => {
+      t?.roots.length && K8(!0).catch(() => {
       });
       let r = i?.construction;
       if (t) {
-        const m = F5(t), u = jl(t, m);
-        if (r?.key !== u) {
-          const g = await (n0 ?? (n0 = vl({ wasmURL: n.wasmURL }))), v = n.geometry?.sourceKey === m ? n.geometry : g.evaluate(t), y = Nl(t, v, n.wasmURL, n.locale, g.collisionCSG.measure);
+        const u = V5(t), o = jl(t, u);
+        if (r?.key !== o) {
+          const g = await (t0 ?? (t0 = vl({ wasmURL: n.wasmURL }))), v = n.geometry?.sourceKey === u ? n.geometry : g.evaluate(t), y = Nl(t, v, n.wasmURL, n.locale, g.collisionCSG.measure);
           try {
-            const b = await Vl(t, v, g, y);
-            r = { key: u, geometry: v, collisions: b };
+            const x = await Vl(t, v, g, y);
+            r = { key: o, geometry: v, collisions: x };
           } finally {
             y?.close();
           }
         }
       }
-      const { geometry: l, collisions: q } = r, o = t ? Pl(t) : i.physics, a = t ? Ol(t) : i.layout, c = t ? JSON.stringify((t.joints ?? []).filter((m) => m.kind === "fixed").map((m) => [m.bodyA, m.bodyB])) : i.fixedMates, s = i?.shapes, h = i && r === i.construction && c === i.fixedMates ? i.shapes : Tl();
+      const { geometry: l, collisions: q } = r, m = t ? Pl(t) : i.physics, a = t ? Ol(t) : i.layout, c = t ? JSON.stringify((t.joints ?? []).filter((u) => u.kind === "fixed").map((u) => [u.bodyA, u.bodyB])) : i.fixedMates, s = i?.shapes, h = i && r === i.construction && c === i.fixedMates ? i.shapes : Tl();
       try {
-        Xe.clear(), z4.clear(), J4 = {}, le = await Bl(o, l, q, { mode: n.rigidPreview ? "rigid-preview" : "mechanism", preferSimd: !0, shapeCache: h, fixBase: n.fixBase }), U2 = a;
-        for (const m of [S3, P4, X4, D5, Y4])
-          for (const u of Object.keys(m))
-            delete m[u];
-        m4(), c4();
-      } catch (m) {
-        throw h !== s && h.clear(), m;
+        Qe.clear(), P4.clear(), Q4 = {}, le = await Bl(m, l, q, { mode: n.rigidPreview ? "rigid-preview" : "mechanism", preferSimd: !0, shapeCache: h, fixBase: n.fixBase }), X2 = a;
+        for (const u of [A3, T4, Y4, M5, J4])
+          for (const o of Object.keys(u))
+            delete u[o];
+        c4(), d4();
+      } catch (u) {
+        throw h !== s && h.clear(), u;
       }
-      h !== s && s?.clear(), t0 = { fixedMates: c, layout: a, construction: r, shapes: h, physics: o };
+      h !== s && s?.clear(), i0 = { fixedMates: c, layout: a, construction: r, shapes: h, physics: m };
     } else {
       if (!le)
         throw new Error(d("Start simulation first"));
@@ -15362,46 +15384,46 @@ self.onmessage = async (e) => {
         if (!Number.isFinite(n.seconds) || n.seconds <= 0 || n.seconds > 0.05 || Math.abs(n.seconds * 200 - Math.round(n.seconds * 200)) > 1e-8)
           throw new Error(d("Invalid simulation step"));
         for (let t = 0; t < Math.round(n.seconds * 200); t++)
-          le.step(5e-3), m4(), c4();
+          le.step(5e-3), c4(), d4();
       } else if (n.op === "sense")
-        i0(n.rays), r0(n.rays);
+        r0(n.rays), l0(n.rays);
       else if (n.op === "actuator-step") {
         if (n.rays) {
-          i0(n.rays);
+          r0(n.rays);
           for (const c of n.rays)
             le.validateBodyRay(c.bodyId, c.originMm, c.direction, c.rangeMm, c.id);
         }
         const t = n.impulses, i = n.servos ?? [], r = () => new Error(d("Invalid actuator impulse")), l = () => new Error(d("Invalid position servo target"));
         if (!Array.isArray(t) || t.length > 64)
           throw r();
-        const q = /* @__PURE__ */ new Set(), { hinges: o, sliders: a } = U2;
+        const q = /* @__PURE__ */ new Set(), { hinges: m, sliders: a } = X2;
         for (const c of t) {
-          if (!c || q.has(c.id) || !Number.isFinite(c.impulse) || Math.abs(c.impulse) > 1 || !(o.has(c.id) || a.has(c.id)))
+          if (!c || q.has(c.id) || !Number.isFinite(c.impulse) || Math.abs(c.impulse) > 1 || !(m.has(c.id) || a.has(c.id)))
             throw r();
           q.add(c.id);
         }
         if (!Array.isArray(i) || i.length > 64)
           throw l();
         for (const c of i) {
-          if (!c || q.has(c.id) || !o.has(c.id) || !Number.isFinite(c.angleRad) || Math.abs(c.angleRad) > Math.PI * 2 || !Number.isFinite(c.torqueNm) || c.torqueNm <= 0 || c.torqueNm > 100)
+          if (!c || q.has(c.id) || !m.has(c.id) || !Number.isFinite(c.angleRad) || Math.abs(c.angleRad) > Math.PI * 2 || !Number.isFinite(c.torqueNm) || c.torqueNm <= 0 || c.torqueNm > 100)
             throw l();
           q.add(c.id);
         }
         for (const c of i)
-          c.enabled ? (le.setHingeServo(c.id, c.angleRad, c.torqueNm), Xe.set(c.id, "hinge")) : (le.coastHingeMotor(c.id), Xe.delete(c.id));
+          c.enabled ? (le.setHingeServo(c.id, c.angleRad, c.torqueNm), Qe.set(c.id, "hinge")) : (le.coastHingeMotor(c.id), Qe.delete(c.id));
         for (const c of t)
           le.applyJointImpulse(c.id, c.impulse);
-        le.step(5e-3), m4(), c4(), n.rays && r0(n.rays);
+        le.step(5e-3), c4(), d4(), n.rays && l0(n.rays);
       } else if (n.op === "motor") {
         if (!Number.isFinite(n.speedDps) || Math.abs(n.speedDps) > 720)
           throw new Error(d("Motor speed must be between -720 and 720 degrees per second"));
-        le.setHingeMotor(n.id, n.speedDps * Math.PI / 180, n.torqueNm), Xe.set(n.id, "hinge");
+        le.setHingeMotor(n.id, n.speedDps * Math.PI / 180, n.torqueNm), Qe.set(n.id, "hinge");
       } else if (n.op === "stop-motor")
-        n.action === "coast" ? le.coastHingeMotor(n.id) : le.stopHingeMotor(n.id), n.action === "coast" ? Xe.delete(n.id) : Xe.set(n.id, "hinge");
+        n.action === "coast" ? le.coastHingeMotor(n.id) : le.stopHingeMotor(n.id), n.action === "coast" ? Qe.delete(n.id) : Qe.set(n.id, "hinge");
       else if (n.op === "slider")
-        le.setSliderMotor(n.id, n.speedMmS, n.forceN), Xe.set(n.id, "slider");
+        le.setSliderMotor(n.id, n.speedMmS, n.forceN), Qe.set(n.id, "slider");
       else if (n.op === "stop-slider")
-        le.stopSliderMotor(n.id, n.action), n.action === "coast" ? Xe.delete(n.id) : Xe.set(n.id, "slider");
+        le.stopSliderMotor(n.id, n.action), n.action === "coast" ? Qe.delete(n.id) : Qe.set(n.id, "slider");
       else if (n.op === "velocity")
         le.setLinearVelocity(n.id, n.velocityMmS);
       else if (n.op === "grab")
@@ -15409,18 +15431,18 @@ self.onmessage = async (e) => {
       else if (n.op === "release-grab")
         le.releaseGrab();
       else if (n.op === "ball")
-        n.shape === "box" ? le.spawnBox(n.id, n.positionMm, n.velocityMmS, n.radiusMm) : le.spawnSphere(n.id, n.positionMm, n.velocityMmS, n.radiusMm), z4.set(n.id, { previewRadiusMm: n.radiusMm, previewShape: n.shape ?? "sphere" });
+        n.shape === "box" ? le.spawnBox(n.id, n.positionMm, n.velocityMmS, n.radiusMm) : le.spawnSphere(n.id, n.positionMm, n.velocityMmS, n.radiusMm), P4.set(n.id, { previewRadiusMm: n.radiusMm, previewShape: n.shape ?? "sphere" });
       else if (n.op === "impulse")
         le.applyImpulse(n.id, n.impulseNs, n.pointMm);
       else if (n.op === "stop-motors") {
         if (n.action !== void 0 && n.action !== "brake" && n.action !== "coast")
           throw new Error(d("Unsupported CAD stop action"));
-        for (const [t, i] of Xe)
+        for (const [t, i] of Qe)
           i === "hinge" ? n.action === "coast" ? le.coastHingeMotor(t) : le.stopHingeMotor(t) : le.stopSliderMotor(t, n.action);
-        n.action === "coast" && Xe.clear();
+        n.action === "coast" && Qe.clear();
       }
     }
-    self.postMessage({ request: n.request, frame: n.op === "actuator-step" && n.telemetryOnly === !0 ? O8() : Ll() });
+    self.postMessage({ request: n.request, frame: n.op === "actuator-step" && n.telemetryOnly === !0 ? j8() : Ll() });
   } catch (t) {
     self.postMessage({ request: n.request, error: t instanceof Error ? t.message : String(t) });
   }
