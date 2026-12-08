@@ -88,8 +88,13 @@ class ExampleIntroButton extends React.Component {
                            tokens broken rather than allowed to widen the box. Both render
                            through the same renderMarkdown from intro-doc.jsx, so this is a
                            container change, not a second implementation of the panel. */
-                        style={{position: 'absolute', top: 26, left: 0, zIndex: 1000,
-                            width: 'min(880px, 94vw)', maxHeight: '90vh', overflowY: 'auto',
+                        /* Fixed and centred in the window, not anchored under the
+                           button: anchored at a button right of the title it ran off the
+                           window's right edge. white-space normal: the menu bar's nowrap
+                           was inherited, so no paragraph wrapped at all (owner, 2026-12-08). */
+                        style={{position: 'fixed', top: 56, left: '50%', transform: 'translateX(-50%)', zIndex: 1000,
+                            width: 'min(880px, 94vw)', maxHeight: 'calc(100vh - 72px)', overflowY: 'auto', overflowX: 'hidden',
+                            whiteSpace: 'normal', textAlign: 'left', wordBreak: 'normal', boxSizing: 'border-box',
                             padding: '18px 22px 16px', borderRadius: 10,
                             background: '#fff', color: palette.text, fontSize: 13.5, lineHeight: 1.55,
                             overflowWrap: 'anywhere',
