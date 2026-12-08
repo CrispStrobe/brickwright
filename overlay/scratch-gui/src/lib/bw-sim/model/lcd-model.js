@@ -226,7 +226,7 @@ const clean = s => String(s || '').replace(/[\r\n]+/g, ' ').trim();
 export const leoCadToLdraw = (bytes, {name = 'model.lcd'} = {}) => {
     const {pieces, author, description} = parseLeoCad(bytes);
     const refusals = [];
-    const base = String(name).replace(/\.[a-z0-9]+$/i, '') || 'model';
+    const base = clean(name).replace(/\.[a-z0-9]+$/i, '').trim() || 'model';
     const lines = [
         `0 ${clean(description) || base}`,
         `0 Name: ${base}.ldr`,
@@ -247,7 +247,8 @@ export const leoCadToLdraw = (bytes, {name = 'model.lcd'} = {}) => {
             refusals.push({severity: 'warning', code: 'lcd-unknown-colour', design: p.part,
                 message: `LeoCAD piece ${p.part}: colour ${p.colourIndex} is not in LeoCAD's table; it is light bluish grey`});
         }
-        lines.push(`1 ${p.colour} ${[...p.position, ...p.rotation].map(fmt).join(' ')} ${p.part.toLowerCase()}.dat`);
+        const part = p.part.toLowerCase().replace(/(?:\.dat)?$/, '.dat');
+        lines.push(`1 ${p.colour} ${[...p.position, ...p.rotation].map(fmt).join(' ')} ${part}`);
     }
     if (shown.length) lines.push('0 STEP');
     return {text: `${lines.join('\r\n')}\r\n`, refusals};
