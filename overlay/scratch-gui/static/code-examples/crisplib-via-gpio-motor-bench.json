@@ -1,40 +1,716 @@
 {
   "vcc": 5,
   "parts": [
-    {"id": "VCC", "kind": "vcc", "x": 100, "y": 25, "terminals": ["vcc"], "params": {}},
-    {"id": "GND", "kind": "gnd", "x": 200, "y": 25, "terminals": ["gnd"], "params": {}},
-    {"id": "via1", "kind": "w65c22", "x": 280, "y": 210, "params": {}},
-    {"id": "bridge", "kind": "h_bridge", "x": 660, "y": 200, "terminals": ["vcc", "gnd", "en1", "in1", "in2", "out1", "out2", "en2", "in3", "in4", "out3", "out4"], "params": {}},
-    {"id": "motor", "kind": "dc_motor", "x": 865, "y": 200, "terminals": ["a", "b"], "params": {"J": 1e-05, "friction": 0.0002}},
-    {"id": "button", "kind": "button", "x": 102, "y": 325, "terminals": ["a", "b"], "params": {"bounces": 0, "bounceSeed": 123}},
-    {"id": "ledR", "kind": "resistor", "x": 450, "y": 395, "terminals": ["a", "b"], "params": {"ohms": 1000}},
-    {"id": "led", "kind": "led", "x": 610, "y": 395, "terminals": ["anode", "cathode"], "params": {"color": "green", "vf": 2.1}},
-    {"id": "motorSupply", "kind": "battery", "x": 500, "y": 35, "terminals": ["pos", "neg"], "params": {"volts": 5, "rInternal": 0.1}},
-    {"id": "enablePull", "kind": "resistor", "x": 455, "y": 275, "terminals": ["a", "b"], "params": {"ohms": 10000}},
-    {"id": "buttonPull", "kind": "resistor", "x": 102, "y": 250, "terminals": ["a", "b"], "params": {"ohms": 10000}}
+    {
+      "id": "bb1",
+      "kind": "breadboard",
+      "params": {},
+      "terminals": [],
+      "x": 470,
+      "y": 330,
+      "rotation": 0
+    },
+    {
+      "id": "bb2",
+      "kind": "breadboard",
+      "params": {},
+      "terminals": [],
+      "x": 470,
+      "y": 690,
+      "rotation": 0
+    },
+    {
+      "id": "VCC",
+      "kind": "vcc",
+      "x": 58,
+      "y": 115,
+      "terminals": [
+        "vcc"
+      ],
+      "params": {}
+    },
+    {
+      "id": "GND",
+      "kind": "gnd",
+      "x": 134,
+      "y": 115,
+      "terminals": [
+        "gnd"
+      ],
+      "params": {}
+    },
+    {
+      "id": "via1",
+      "kind": "w65c22",
+      "x": 64,
+      "y": 349,
+      "params": {},
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "vss": "f3",
+          "pa0": "f4",
+          "pa1": "f5",
+          "pa2": "f6",
+          "pa3": "f7",
+          "pa4": "f8",
+          "pa5": "f9",
+          "pa6": "f10",
+          "pa7": "f11",
+          "pb0": "f12",
+          "pb1": "f13",
+          "pb2": "f14",
+          "pb3": "f15",
+          "pb4": "f16",
+          "pb5": "f17",
+          "pb6": "f18",
+          "pb7": "f19",
+          "cb1": "f20",
+          "cb2": "f21",
+          "vdd": "f22",
+          "ca1": "e3",
+          "ca2": "e4",
+          "rs0": "e5",
+          "rs1": "e6",
+          "rs2": "e7",
+          "rs3": "e8",
+          "resb": "e9",
+          "d0": "e10",
+          "d1": "e11",
+          "d2": "e12",
+          "d3": "e13",
+          "d4": "e14",
+          "d5": "e15",
+          "d6": "e16",
+          "d7": "e17",
+          "phi2": "e18",
+          "cs1": "e19",
+          "cs2b": "e20",
+          "rwb": "e21",
+          "irqb": "e22"
+        }
+      }
+    },
+    {
+      "id": "bridge",
+      "kind": "h_bridge",
+      "x": 400,
+      "y": 349,
+      "terminals": [
+        "vcc",
+        "gnd",
+        "en1",
+        "in1",
+        "in2",
+        "out1",
+        "out2",
+        "en2",
+        "in3",
+        "in4",
+        "out3",
+        "out4"
+      ],
+      "params": {},
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "vcc": "f27",
+          "gnd": "f28",
+          "en1": "f29",
+          "in1": "f30",
+          "in2": "f31",
+          "out1": "f32",
+          "out2": "e27",
+          "en2": "e28",
+          "in3": "e29",
+          "in4": "e30",
+          "out3": "e31",
+          "out4": "e32"
+        }
+      }
+    },
+    {
+      "id": "motor",
+      "kind": "dc_motor",
+      "x": 540,
+      "y": 255,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "J": 1e-05,
+        "friction": 0.0002
+      },
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "a": "a37",
+          "b": "a39"
+        }
+      }
+    },
+    {
+      "id": "button",
+      "kind": "button",
+      "x": 64,
+      "y": 671,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "bounces": 0,
+        "bounceSeed": 123
+      },
+      "seat": {
+        "boardId": "bb2",
+        "leadMap": {
+          "a": "e3",
+          "b": "f3"
+        }
+      }
+    },
+    {
+      "id": "ledR",
+      "kind": "resistor",
+      "x": 624,
+      "y": 255,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 1000
+      },
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "a": "a43",
+          "b": "a47"
+        }
+      }
+    },
+    {
+      "id": "led",
+      "kind": "led",
+      "x": 148,
+      "y": 615,
+      "terminals": [
+        "anode",
+        "cathode"
+      ],
+      "params": {
+        "color": "green",
+        "vf": 2.1
+      },
+      "seat": {
+        "boardId": "bb2",
+        "leadMap": {
+          "anode": "a9",
+          "cathode": "a10"
+        }
+      }
+    },
+    {
+      "id": "motorSupply",
+      "kind": "battery",
+      "x": 540,
+      "y": 349,
+      "terminals": [
+        "pos",
+        "neg"
+      ],
+      "params": {
+        "volts": 5,
+        "rInternal": 0.1
+      },
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "pos": "f37",
+          "neg": "f38"
+        }
+      }
+    },
+    {
+      "id": "enablePull",
+      "kind": "resistor",
+      "x": 708,
+      "y": 255,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 10000
+      },
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "a": "a49",
+          "b": "a53"
+        }
+      }
+    },
+    {
+      "id": "buttonPull",
+      "kind": "resistor",
+      "x": 792,
+      "y": 255,
+      "terminals": [
+        "a",
+        "b"
+      ],
+      "params": {
+        "ohms": 10000
+      },
+      "seat": {
+        "boardId": "bb1",
+        "leadMap": {
+          "a": "a55",
+          "b": "a59"
+        }
+      }
+    }
   ],
   "wires": [
-    {"id": "w1", "from": {"part": "VCC", "terminal": "vcc"}, "to": {"part": "via1", "terminal": "vdd"}, "color": "red"},
-    {"id": "w2", "from": {"part": "motorSupply", "terminal": "pos"}, "to": {"part": "bridge", "terminal": "vcc"}, "color": "red"},
-    {"id": "w13", "from": {"part": "GND", "terminal": "gnd"}, "to": {"part": "via1", "terminal": "vss"}, "color": "black"},
-    {"id": "w16", "from": {"part": "GND", "terminal": "gnd"}, "to": {"part": "bridge", "terminal": "gnd"}, "color": "black"},
-    {"id": "w17", "from": {"part": "GND", "terminal": "gnd"}, "to": {"part": "bridge", "terminal": "en2"}, "color": "black"},
-    {"id": "w18", "from": {"part": "GND", "terminal": "gnd"}, "to": {"part": "bridge", "terminal": "in3"}, "color": "black"},
-    {"id": "w19", "from": {"part": "GND", "terminal": "gnd"}, "to": {"part": "bridge", "terminal": "in4"}, "color": "black"},
-    {"id": "w36", "from": {"part": "via1", "terminal": "pb2"}, "to": {"part": "bridge", "terminal": "en1"}, "color": "blue"},
-    {"id": "w37", "from": {"part": "via1", "terminal": "pb1"}, "to": {"part": "bridge", "terminal": "in1"}, "color": "purple"},
-    {"id": "w38", "from": {"part": "via1", "terminal": "pb0"}, "to": {"part": "bridge", "terminal": "in2"}, "color": "red"},
-    {"id": "w39", "from": {"part": "bridge", "terminal": "out1"}, "to": {"part": "motor", "terminal": "a"}, "color": "black"},
-    {"id": "w40", "from": {"part": "bridge", "terminal": "out2"}, "to": {"part": "motor", "terminal": "b"}, "color": "green"},
-    {"id": "gpio-w14", "from": {"part": "GND", "terminal": "gnd"}, "to": {"part": "button", "terminal": "b"}, "color": "black"},
-    {"id": "gpio-w15", "from": {"part": "GND", "terminal": "gnd"}, "to": {"part": "led", "terminal": "cathode"}, "color": "black"},
-    {"id": "gpio-w33", "from": {"part": "via1", "terminal": "pb5"}, "to": {"part": "button", "terminal": "a"}, "color": "green"},
-    {"id": "gpio-w34", "from": {"part": "via1", "terminal": "pb3"}, "to": {"part": "ledR", "terminal": "a"}, "color": "orange"},
-    {"id": "gpio-w35", "from": {"part": "ledR", "terminal": "b"}, "to": {"part": "led", "terminal": "anode"}, "color": "yellow"},
-    {"id": "motorSupply-neg-GND-gnd", "from": {"part": "motorSupply", "terminal": "neg"}, "to": {"part": "GND", "terminal": "gnd"}},
-    {"id": "via1-pb2-enablePull-a", "from": {"part": "via1", "terminal": "pb2"}, "to": {"part": "enablePull", "terminal": "a"}},
-    {"id": "enablePull-b-GND-gnd", "from": {"part": "enablePull", "terminal": "b"}, "to": {"part": "GND", "terminal": "gnd"}},
-    {"id": "button-pull-vcc", "from": {"part": "VCC", "terminal": "vcc"}, "to": {"part": "buttonPull", "terminal": "a"}},
-    {"id": "button-pull-pb5", "from": {"part": "buttonPull", "terminal": "b"}, "to": {"part": "via1", "terminal": "pb5"}}
+    {
+      "id": "w1",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "via1",
+        "terminal": "vdd"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w2",
+      "from": {
+        "part": "motorSupply",
+        "terminal": "pos"
+      },
+      "to": {
+        "part": "bridge",
+        "terminal": "vcc"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w13",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "via1",
+        "terminal": "vss"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w16",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "bridge",
+        "terminal": "gnd"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w17",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "bridge",
+        "terminal": "en2"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w18",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "bridge",
+        "terminal": "in3"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w19",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "bridge",
+        "terminal": "in4"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w36",
+      "from": {
+        "part": "via1",
+        "terminal": "pb2"
+      },
+      "to": {
+        "part": "bridge",
+        "terminal": "en1"
+      },
+      "color": "blue"
+    },
+    {
+      "id": "w37",
+      "from": {
+        "part": "via1",
+        "terminal": "pb1"
+      },
+      "to": {
+        "part": "bridge",
+        "terminal": "in1"
+      },
+      "color": "purple"
+    },
+    {
+      "id": "w38",
+      "from": {
+        "part": "via1",
+        "terminal": "pb0"
+      },
+      "to": {
+        "part": "bridge",
+        "terminal": "in2"
+      },
+      "color": "red"
+    },
+    {
+      "id": "w39",
+      "from": {
+        "part": "bridge",
+        "terminal": "out1"
+      },
+      "to": {
+        "part": "motor",
+        "terminal": "a"
+      },
+      "color": "black"
+    },
+    {
+      "id": "w40",
+      "from": {
+        "part": "bridge",
+        "terminal": "out2"
+      },
+      "to": {
+        "part": "motor",
+        "terminal": "b"
+      },
+      "color": "green"
+    },
+    {
+      "id": "gpio-w14",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "button",
+        "terminal": "b"
+      },
+      "color": "black"
+    },
+    {
+      "id": "gpio-w15",
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "part": "led",
+        "terminal": "cathode"
+      },
+      "color": "black"
+    },
+    {
+      "id": "gpio-w33",
+      "from": {
+        "part": "via1",
+        "terminal": "pb5"
+      },
+      "to": {
+        "part": "button",
+        "terminal": "a"
+      },
+      "color": "green"
+    },
+    {
+      "id": "gpio-w34",
+      "from": {
+        "part": "via1",
+        "terminal": "pb3"
+      },
+      "to": {
+        "part": "ledR",
+        "terminal": "a"
+      },
+      "color": "orange"
+    },
+    {
+      "id": "gpio-w35",
+      "from": {
+        "part": "ledR",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "led",
+        "terminal": "anode"
+      },
+      "color": "yellow"
+    },
+    {
+      "id": "motorSupply-neg-GND-gnd",
+      "from": {
+        "part": "motorSupply",
+        "terminal": "neg"
+      },
+      "to": {
+        "part": "GND",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "via1-pb2-enablePull-a",
+      "from": {
+        "part": "via1",
+        "terminal": "pb2"
+      },
+      "to": {
+        "part": "enablePull",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "enablePull-b-GND-gnd",
+      "from": {
+        "part": "enablePull",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "GND",
+        "terminal": "gnd"
+      }
+    },
+    {
+      "id": "button-pull-vcc",
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "part": "buttonPull",
+        "terminal": "a"
+      }
+    },
+    {
+      "id": "button-pull-pb5",
+      "from": {
+        "part": "buttonPull",
+        "terminal": "b"
+      },
+      "to": {
+        "part": "via1",
+        "terminal": "pb5"
+      }
+    },
+    {
+      "from": {
+        "part": "VCC",
+        "terminal": "vcc"
+      },
+      "to": {
+        "board": "bb1",
+        "hole": "t+2"
+      },
+      "color": "red",
+      "genPower": true
+    },
+    {
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "board": "bb1",
+        "hole": "b-2"
+      },
+      "color": "black",
+      "genPower": true
+    },
+    {
+      "from": {
+        "part": "GND",
+        "terminal": "gnd"
+      },
+      "to": {
+        "board": "bb2",
+        "hole": "b-3"
+      },
+      "color": "black",
+      "genPower": true
+    }
+  ],
+  "holeWires": [
+    {
+      "ref": "bbw:bb1:gen_0",
+      "boardId": "bb1",
+      "a": "g22",
+      "b": "t+22",
+      "color": "red"
+    },
+    {
+      "ref": "bbw:bb1:gen_1",
+      "boardId": "bb1",
+      "a": "g37",
+      "b": "g27",
+      "color": "green"
+    },
+    {
+      "ref": "bbw:bb1:gen_2",
+      "boardId": "bb1",
+      "a": "g3",
+      "b": "b-3",
+      "color": "black"
+    },
+    {
+      "ref": "bbw:bb1:gen_3",
+      "boardId": "bb1",
+      "a": "g28",
+      "b": "b-28",
+      "color": "black"
+    },
+    {
+      "ref": "bbw:bb1:gen_4",
+      "boardId": "bb1",
+      "a": "a28",
+      "b": "b-28",
+      "color": "black"
+    },
+    {
+      "ref": "bbw:bb1:gen_5",
+      "boardId": "bb1",
+      "a": "a29",
+      "b": "b-29",
+      "color": "black"
+    },
+    {
+      "ref": "bbw:bb1:gen_6",
+      "boardId": "bb1",
+      "a": "a30",
+      "b": "b-30",
+      "color": "black"
+    },
+    {
+      "ref": "bbw:bb1:gen_7",
+      "boardId": "bb1",
+      "a": "g14",
+      "b": "g29",
+      "color": "blue"
+    },
+    {
+      "ref": "bbw:bb1:gen_8",
+      "boardId": "bb1",
+      "a": "g13",
+      "b": "g30",
+      "color": "yellow"
+    },
+    {
+      "ref": "bbw:bb1:gen_9",
+      "boardId": "bb1",
+      "a": "g12",
+      "b": "g31",
+      "color": "orange"
+    },
+    {
+      "ref": "bbw:bb1:gen_10",
+      "boardId": "bb1",
+      "a": "g32",
+      "b": "b37",
+      "color": "purple"
+    },
+    {
+      "ref": "bbw:bb1:gen_11",
+      "boardId": "bb1",
+      "a": "a27",
+      "b": "b39",
+      "color": "green"
+    },
+    {
+      "ref": "bbw:bb2:gen_12",
+      "boardId": "bb2",
+      "a": "g3",
+      "b": "b-3",
+      "color": "black"
+    },
+    {
+      "ref": "bbw:bb2:gen_13",
+      "boardId": "bb2",
+      "a": "b10",
+      "b": "b-10",
+      "color": "black"
+    },
+    {
+      "ref": "bbw:bb1:gen_14",
+      "boardId": "bb1",
+      "a": "g15",
+      "b": "b43",
+      "color": "blue"
+    },
+    {
+      "ref": "bbw:bb1:gen_15",
+      "boardId": "bb1",
+      "a": "g38",
+      "b": "b-38",
+      "color": "black"
+    },
+    {
+      "ref": "bbw:bb1:gen_16",
+      "boardId": "bb1",
+      "a": "h14",
+      "b": "b49",
+      "color": "yellow"
+    },
+    {
+      "ref": "bbw:bb1:gen_17",
+      "boardId": "bb1",
+      "a": "b53",
+      "b": "b-53",
+      "color": "black"
+    },
+    {
+      "ref": "bbw:bb1:gen_18",
+      "boardId": "bb1",
+      "a": "b55",
+      "b": "t+55",
+      "color": "red"
+    },
+    {
+      "ref": "bbw:bb1:gen_19",
+      "boardId": "bb1",
+      "a": "b59",
+      "b": "g17",
+      "color": "orange"
+    }
   ]
 }
