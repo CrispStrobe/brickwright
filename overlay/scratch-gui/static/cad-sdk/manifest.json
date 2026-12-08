@@ -2,7 +2,7 @@
   "format": "brickwright-cad-sdk",
   "version": 1,
   "repository": "https://github.com/CrispStrobe/brickwright-cad",
-  "commit": "64c47b493ab762080c313b22c596765a6f8488ab",
+  "commit": "12dc7606fdd91a1e7cbb0dd8d313cab513034e9b",
   "dirty": false,
   "entry": "sdk.js",
   "wasm": "cad-assets/manifold.wasm",
@@ -36,8 +36,8 @@
     "assets/step-tessellator-BrwzROQM.wasm": "5c076c69d9b76be99b8f2fda01224a11ebe3055245aa1104afad991582eb820f",
     "cad-assets/manifold.wasm": "73e3b419ad31294f6b1cc478173944e50efc4a34bfdeeff0107bdfc12975f11c",
     "model-library-cache-DiMFGzp9.js": "75dc4ad7999b4571b227f1c675ca00af698fcc886dc73e98dd4c0eb2604e2b20",
-    "model-library-local-bvCxcIAF.js": "e6a56191448667f6c4ca19c2880dc32d536b8cddd144ce4d8a2234496a0a3d45",
-    "model-library-panel-CqyJi5l6.js": "9d69a4054df5c689c8b58ecc23eb46990ab7aaf38dd3e0769ddecb4762d97e0c",
+    "model-library-local-Bmt744HU.js": "43e2838c115e99d6ca7ff505b77b7849e340f076c799bb32c0b136e9ea480676",
+    "model-library-panel-DRgdDMHB.js": "9b66c8d1164800e78261b98706f77decde146fea49d4df7e4bfc245887b55140",
     "previews/0032bf7f999c3572c3411d1149c79066401db463c71ef6d754f08579ac423747.png": "0032bf7f999c3572c3411d1149c79066401db463c71ef6d754f08579ac423747",
     "previews/00923aa5ecc7ed2388365e7abffba7fd79cba2916e3e5d24066abd18ce158a1f.png": "00923aa5ecc7ed2388365e7abffba7fd79cba2916e3e5d24066abd18ce158a1f",
     "previews/00ba924719ee907a0ac919438cbc4a3776ba31d4d63def024419a73e0e750985.png": "00ba924719ee907a0ac919438cbc4a3776ba31d4d63def024419a73e0e750985",
@@ -851,7 +851,7 @@
     "previews/fe8d0d35d9d4a5a2118db14b8b01759048cb9c3e6b32303b4535713240f03324.png": "fe8d0d35d9d4a5a2118db14b8b01759048cb9c3e6b32303b4535713240f03324",
     "previews/fef03d55e4f8953fe85099bd749d404fb778289dc2ac836bf7e2ea88a201f44a.png": "fef03d55e4f8953fe85099bd749d404fb778289dc2ac836bf7e2ea88a201f44a",
     "previews/ff71a6a76b555a4ce21ab970e871ec28d1ce8f81af107d71cc396fa7df109efb.png": "ff71a6a76b555a4ce21ab970e871ec28d1ce8f81af107d71cc396fa7df109efb",
-    "sdk-Ci0_FGvx.js": "4afe8f029142ac87bfba5ed327f71e7c69a6eb7509120286e897a8542bf5cacd",
-    "sdk.js": "4cb96255966d2c93511084ce2c55f8c600756839e6bf97e60f9d80a304272f91"
+    "sdk-DyZAbmVa.js": "342da4a8de29f9aaf8c604857268c0a815fb9c5b6c6b7e1c7eb10c7f7dc3c040",
+    "sdk.js": "e762bedc061c75c23e22a594c718c919715afe940fb7e65b3a2baa3d6ba633cb"
   }
 }
