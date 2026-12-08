@@ -60,6 +60,14 @@ KIM comparison references include schematics, ROMs, documentation, and independe
 | MACHINE-06 | Verify Logikus and CARDIAC machine-specific Controller widgets can be added, moved, removed, and used alongside ordinary widgets. Show Logikus only for projects with its machine or controls. Open circuit-less CARDIAC lessons with Code and Controller. Fit its layout to the canvas, keep status at the bottom, align the listing, preserve the example name, and verify the input deck, output tray, memory, and reset behavior. |
 | MACHINE-07 | Re-test every supported machine and simulator profile after the integration. Exercise the normal GUI handoff and verify guest output and input. Keep CLI, unit, firmware, browser, and desktop evidence labeled by scope. Track physical hardware and untested third-party media separately. |
 
+### Pico BASIC hardware serial sessions
+
+The hardware console captures a prepared listing before waiting for its boot
+prompt. Terminal input shares one ordered writer with uploads and cursor
+replies, and pastes are paced to the UART without splitting UTF-8 characters.
+Disconnecting retires queued writes and the prompt parser. Cancelling a native
+port request returns immediately while preserving the current port owner.
+
 ### Pico BASIC listings and saved flash
 
 Code validates Pico BASIC listings before UART transfer, including duplicate

@@ -273,3 +273,212 @@ test('real PicoBB saves a program to LittleFS and reopens it in a fresh project 
             await second.close();
         }
     });
+
+function pendingValue () {
+    let resolve;
+    const promise = new Promise(done => { resolve = done; });
+    return {promise, resolve};
+}
+
+function interactiveConsole (write, options = {}) {
+    const input = pendingValue();
+    return createPicoBasicConsole({dialect: 'bbc', cursor: cursor(), transport: {
+        read: () => input.promise,
+        write,
+        async close () { input.resolve(''); }
+    }, ...options});
+}
+
+test('a malformed program handoff cannot send NEW or run an incomplete Pico listing', async () => {
+    const fake = serialFixture('bbc');
+    const session = createPicoBasicConsole({dialect: 'bbc', cursor: cursor(), transport: fake.transport, bootTimeout: 50});
+    try {
+        fake.receive('BBC BASIC for Pico Console\r\n>');
+        for (const commands of [null, [], ['RUN'], ['10 PRINT 42', 'LIST'], ['10 PRINT 42\rNEW', 'RUN'],
+            ['NEW', 'RUN'], [, 'RUN']]) {
+            await assert.rejects(session.run(commands), /prepared Pico BASIC listing/);
+        }
+        assert.deepEqual(fake.writes, []);
+    } finally { await session.close(); }
+});
+
+test('Pico upload owns the prepared listing while waiting for the boot prompt', async () => {
+    const fake = serialFixture('bbc');
+    const session = createPicoBasicConsole({dialect: 'bbc', cursor: cursor(), transport: fake.transport});
+    const commands = ['10 PRINT 42', 'RUN'];
+    try {
+        const run = session.run(commands);
+        commands[0] = '10 PRINT 93';
+        commands[1] = 'LIST';
+        fake.receive('BBC BASIC for Pico Console\r\n>');
+        await run;
+        assert.deepEqual(fake.writes, ['NEW', '10 PRINT 42', 'RUN']);
+    } finally { await session.close(); }
+});
+
+test('Pico serial transport writes complete in order even when the next key arrives immediately', async () => {
+    const first = pendingValue();
+    const entered = pendingValue();
+    const writes = [];
+    const session = interactiveConsole(async text => {
+        writes.push(text);
+        if (text === 'A') { entered.resolve(); await first.promise; }
+    });
+    try {
+        assert.equal(session.terminal.send([65]), true);
+        await entered.promise;
+        assert.equal(session.terminal.send([66]), true);
+        await tick();
+        assert.deepEqual(writes, ['A']);
+        first.resolve();
+        await tick();
+        assert.deepEqual(writes, ['A', 'B']);
+    } finally { first.resolve(); await session.close(); }
+});
+
+test('a queued Pico key cannot start a second native write after the session closes', async () => {
+    const first = pendingValue();
+    const entered = pendingValue();
+    const writes = [];
+    const session = interactiveConsole(async text => {
+        writes.push(text);
+        if (text === 'A') { entered.resolve(); await first.promise; }
+    });
+    try {
+        session.terminal.send([65]);
+        await entered.promise;
+        session.terminal.send([66]);
+        await session.close();
+        first.resolve();
+        await tick();
+        assert.deepEqual(writes, ['A']);
+    } finally { first.resolve(); await session.close(); }
+});
+
+test('Pico terminal pastes are paced within the UART chunk size without splitting Unicode', async () => {
+    const finished = pendingValue();
+    const writes = [];
+    const text = 'X'.repeat(15) + '🌱é' + 'Y'.repeat(25) + '\r';
+    const session = interactiveConsole(async chunk => {
+        writes.push(chunk);
+        if (chunk.endsWith('\r')) finished.resolve();
+    });
+    try {
+        assert.equal(session.terminal.send(Buffer.from(text)), true);
+        await finished.promise;
+        assert.equal(writes.join(''), text);
+        assert.ok(writes.every(chunk => Buffer.byteLength(chunk) <= 16));
+    } finally { await session.close(); }
+});
+
+test('split UTF-8 input arrives once as a complete character and preserves an authored BOM byte sequence', async () => {
+    const writes = [];
+    const session = interactiveConsole(async text => { writes.push(text); });
+    try {
+        session.terminal.send([0xc3]);
+        await tick();
+        assert.deepEqual(writes, []);
+        session.terminal.send([0xa9]);
+        session.terminal.send(Buffer.from('\uFEFF!'));
+        await tick();
+        assert.deepEqual(writes, ['é', '\uFEFF!']);
+    } finally { await session.close(); }
+});
+
+test('invalid terminal payloads do not get silently converted into Pico keystrokes', async () => {
+    const writes = [];
+    const session = interactiveConsole(async text => { writes.push(text); });
+    try {
+        for (const bytes of [[0x41, '42'], [256], [0xff], [, 65], {}]) {
+            assert.equal(session.terminal.send(bytes), false);
+        }
+        assert.equal(session.terminal.send([65]), true);
+        await tick();
+        assert.deepEqual(writes, ['A']);
+    } finally { await session.close(); }
+});
+
+test('a blocked transport cannot accept an unlimited Pico paste backlog', async () => {
+    const gate = pendingValue();
+    const session = interactiveConsole(() => gate.promise);
+    try {
+        assert.equal(session.terminal.send(new Uint8Array(64 * 1024).fill(65)), true);
+        assert.equal(session.terminal.send([66]), false);
+    } finally { await session.close(); gate.resolve(); }
+});
+
+test('a disconnected Pico transport settles the pending startup on its first EOF', async () => {
+    let reads = 0;
+    const errors = [];
+    const fake = serialFixture('bbc');
+    fake.transport.read = async () => {
+        if (++reads === 1) return null;
+        throw new Error('read after EOF');
+    };
+    const session = createPicoBasicConsole({dialect: 'bbc', cursor: cursor(), transport: fake.transport,
+        onError: error => errors.push(error.message)});
+    try {
+        await assert.rejects(session.run(['10 PRINT 42', 'RUN']), /adapter disconnected/);
+        assert.deepEqual(errors, ['The Pico serial adapter disconnected.']);
+        assert.equal(reads, 1);
+    } finally { await session.close(); }
+});
+
+test('an immediate empty Pico read yields to input and close timers', async () => {
+    const input = pendingValue();
+    const entered = pendingValue();
+    let reads = 0;
+    let timerFired = false;
+    const timer = setTimeout(() => { timerFired = true; }, 0);
+    const session = createPicoBasicConsole({dialect: 'bbc', cursor: cursor(), transport: {
+        async read () {
+            if (++reads <= 128) return '';
+            entered.resolve(timerFired);
+            return input.promise;
+        },
+        async close () { input.resolve(''); }
+    }});
+    try {
+        assert.equal(await entered.promise, true);
+    } finally { clearTimeout(timer); await session.close(); }
+});
+
+test('closing from an output subscriber prevents writes into a retired Pico prompt parser', async () => {
+    const fake = serialFixture('bbc');
+    const terminalCursor = cursor();
+    const realWrite = terminalCursor.write.bind(terminalCursor);
+    let cursorWrites = 0;
+    terminalCursor.write = (...args) => { cursorWrites++; realWrite(...args); };
+    const session = createPicoBasicConsole({dialect: 'bbc', cursor: terminalCursor, transport: fake.transport});
+    const observed = pendingValue();
+    session.terminal.subscribe(() => { observed.resolve(session.close()); });
+    try {
+        fake.receive('output\r\n');
+        await observed.promise;
+        assert.equal(cursorWrites, 0);
+    } finally { await session.close(); }
+});
+
+test('disconnect cancels an upload waiting on its final serial write', async () => {
+    const fake = serialFixture('bbc');
+    const oldWrite = fake.transport.write;
+    const writing = pendingValue();
+    const blocked = pendingValue();
+    fake.transport.write = text => {
+        if (text === 'RUN\r') { writing.resolve(); return blocked.promise; }
+        return oldWrite(text);
+    };
+    const session = createPicoBasicConsole({dialect: 'bbc', cursor: cursor(), transport: fake.transport});
+    let result;
+    try {
+        fake.receive('BBC BASIC for Pico Console\r\n>');
+        result = session.run(['10 PRINT 42', 'RUN']).then(() => null, error => error.message);
+        await writing.promise;
+        await session.close();
+        assert.match(await Promise.race([result, tick('still blocked')]), /serial connection closed/);
+    } finally {
+        blocked.resolve();
+        await result;
+        await session.close();
+    }
+});
