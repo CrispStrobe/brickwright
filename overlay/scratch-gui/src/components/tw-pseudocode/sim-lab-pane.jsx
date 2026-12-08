@@ -111,7 +111,7 @@ const TEXT = {
         exampleFailed: 'Could not load the example program: {error}',
         exampleFailedUnknown: 'No error details were provided.',
         mat: 'Mat', drive: 'Drive', forward: 'Forward', back: 'Back', left: 'Left', right: 'Right', stop: 'Stop', speed: 'Speed',
-        driveHelp: 'Hold an arrow (or use the arrow keys) to drive with motors A and B.', readout: 'Hub', air: 'Air',
+        driveHelp: 'Hold an arrow or use the arrow keys to drive the selected motor pair.', readout: 'Hub', air: 'Air',
         drawingPreview: 'Live drawing', issues: 'Notes about this model', time: 'Simulated time: {s} s', canvasLabel: '3D view of the simulated model',
         parts: 'Parts', saveHelp: 'Save the model as a file', port: 'Port', none: 'none',
         saveFormats: {ldr: 'LDraw (.ldr)', mpd: 'LDraw multi-part (.mpd)', io: 'BrickLink Studio (.io)'},
@@ -237,7 +237,7 @@ const TEXT = {
         exampleFailed: 'Das Beispielprogramm konnte nicht geladen werden: {error}',
         exampleFailedUnknown: 'Es wurden keine Fehlerdetails gemeldet.',
         mat: 'Matte', drive: 'Fahren', forward: 'Vorwärts', back: 'Rückwärts', left: 'Links', right: 'Rechts', stop: 'Stopp', speed: 'Tempo',
-        driveHelp: 'Halte einen Pfeil gedrückt (oder nutze die Pfeiltasten), um mit den Motoren A und B zu fahren.', readout: 'Hub', air: 'Luft',
+        driveHelp: 'Halte einen Pfeil gedrückt oder nutze die Pfeiltasten, um das ausgewählte Motorpaar zu steuern.', readout: 'Hub', air: 'Luft',
         drawingPreview: 'Live-Zeichnung', issues: 'Hinweise zu diesem Modell', time: 'Simulierte Zeit: {s} s', canvasLabel: '3D-Ansicht des simulierten Modells',
         parts: 'Teile', saveHelp: 'Das Modell als Datei speichern', port: 'Port', none: 'keiner',
         saveFormats: {ldr: 'LDraw (.ldr)', mpd: 'LDraw mehrteilig (.mpd)', io: 'BrickLink Studio (.io)'},
@@ -510,12 +510,30 @@ class SimLabPane extends React.Component {
 
     onCameraPreferences = event => this.setState({cameraGestures: event.detail});
 
+    onDriveBlur = () => this.stopDrive();
+
+    onDrivePointerEnd = event => {
+        const pointer = this.driveHold?.owner;
+        if (pointer && typeof pointer !== 'string' && pointer.id === event.pointerId) this.stopDrive();
+    };
+
+    onDriveVisibility = () => {
+        if (document.hidden) this.stopDrive();
+    };
+
     async componentDidMount () {
         window.addEventListener(CAMERA_PREFERENCES_EVENT, this.onCameraPreferences);
+        window.addEventListener('blur', this.onDriveBlur);
+        // Keep releases outside the pad observable when pointer capture is unavailable.
+        window.addEventListener('pointerup', this.onDrivePointerEnd, true);
+        window.addEventListener('pointercancel', this.onDrivePointerEnd, true);
+        document.addEventListener('visibilitychange', this.onDriveVisibility);
         window.addEventListener(ROBOT_LAB_EVENTS.open, this.openRequestedCodeExample);
         this._menuMounted = true;
         this.unregisterMenu = registerEditorMenuActions('robots', () => this.editorMenuActions());
-        this.onProgramStart = () => { if (this.state.manualOverride) this.setManualOverride(false); };
+        this.onProgramStart = () => {
+            if (this.state.manualOverride || this.driveHold) this.setManualOverride(false);
+        };
         this.props.vm?.runtime?.on('PROJECT_RUN_START', this.onProgramStart);
         window.__bwSimLab = {
             get status () { return this._pane.state.status; },
@@ -724,6 +742,7 @@ class SimLabPane extends React.Component {
     }
 
     selectConnection (selection) {
+        if (this.state.manualOverride || this.driveHold) this.setManualOverride(false);
         this.runConnection = null;
         this.releaseRadioConnection();
         this.stopClock();
@@ -732,6 +751,7 @@ class SimLabPane extends React.Component {
     }
 
     disconnectConnection () {
+        if (this.state.manualOverride || this.driveHold) this.setManualOverride(false);
         this.runConnection = null;
         this.releaseRadioConnection();
         this.stopClock();
@@ -783,6 +803,7 @@ class SimLabPane extends React.Component {
     /** stop from a block: pause the world, leave the program running (it may start it again). */
     apiStop () {
         if (!this.session) return;
+        if (this.state.manualOverride || this.driveHold) this.setManualOverride(false);
         this.runConnection = null;
         this.connections?.pauseRun();
         if (this.session.lockstep) { this.pauseFirmware(); return; }
@@ -914,7 +935,12 @@ class SimLabPane extends React.Component {
     }
 
     componentDidUpdate (prevProps, prevState) {
+        if (this.driveHold && (!this.manualControlsActive() || this.driveHold.session !== this.session)) this.stopDrive();
+        if (this.state.manualOverride && !this.manualControlsActive()) this.setManualOverride(false);
         if (prevProps.vm !== this.props.vm) {
+            prevProps.vm?.runtime?.removeListener('PROJECT_RUN_START', this.onProgramStart);
+            this.props.vm?.runtime?.on('PROJECT_RUN_START', this.onProgramStart);
+            if (this.state.manualOverride || this.driveHold) this.setManualOverride(false);
             this.releaseRadioConnection();
             this.shippedRequest?.abort();
             this.programRequest?.abort();
@@ -951,6 +977,10 @@ class SimLabPane extends React.Component {
 
     componentWillUnmount () {
         window.removeEventListener(CAMERA_PREFERENCES_EVENT, this.onCameraPreferences);
+        window.removeEventListener('blur', this.onDriveBlur);
+        window.removeEventListener('pointerup', this.onDrivePointerEnd, true);
+        window.removeEventListener('pointercancel', this.onDrivePointerEnd, true);
+        document.removeEventListener('visibilitychange', this.onDriveVisibility);
         window.removeEventListener(ROBOT_LAB_EVENTS.open, this.openRequestedCodeExample);
         this._menuMounted = false;
         if (this.unregisterMenu) this.unregisterMenu();
@@ -1475,8 +1505,7 @@ class SimLabPane extends React.Component {
 
     teardown ({preserveProgram = false, keepRenderer = false} = {}) {
         this.manualJogs.clear();
-        this.driving = null;
-        this.drivePointer = null;
+        this.stopDrive();
         this.manualPolicy = null;
         this.runConnection = null;
         this.releaseRadioConnection();
@@ -2611,7 +2640,7 @@ class SimLabPane extends React.Component {
     /** As the arena's Start: connect the spikeprime blocks to the shared virtual hub, then green flag. */
     async run ({greenFlag = true} = {}) {
         if (!this.session || this.state.programLoading) return;
-        if (this.state.manualOverride) this.setManualOverride(false);
+        if (this.state.manualOverride || this.driveHold) this.setManualOverride(false);
         if (this.session.lockstep) { await this.runFirmware(); return; }
         if (this.connections && this.connections.snapshot().route !== 'bluetooth') {
             // A Robot Lab start block is already executing: only resume its
@@ -2826,46 +2855,70 @@ class SimLabPane extends React.Component {
         );
     }
 
-    /** Hold-to-drive with the movement pair (A left, mounted mirrored; B right), as the arena's drive pad. */
-    drive (direction) {
-        if (!this.session || !this.session.bridge || !this.spikeScene()) return;
-        const moving = direction !== 'stop';
-        // Also guard stale pointer/keyboard events after a model or movement-pair change.
+    manualControlsActive () {
+        return !this.disposed && Boolean(this.session) && !this.session.lockstep &&
+            this.props.isVisible !== false && this.state.mode === 'simulate' && this.state.controlsOpen &&
+            !this.state.programLoading && this.state.status !== 'loading' && this.state.status !== 'failed';
+    }
+
+    stopDrive () {
+        const hold = this.driveHold;
+        this.driveHold = null;
+        if (hold) for (const port of hold.ports) hold.hub.motors.stop(port);
+    }
+
+    /** Hold-to-drive with the movement pair (left mounted mirrored). */
+    drive (direction, owner, speed = this.state.driveSpeed) {
+        const factors = {forward: [1, 1], back: [-1, -1], left: [-0.6, 0.6], right: [0.6, -0.6]};
+        if (!Object.hasOwn(factors, direction) || !this.manualControlsActive() || !this.session.bridge || !this.spikeScene()) return;
         const policy = this.manualControlPolicy();
-        if (moving && (!policy.available || !manualDriveAllowed(policy.manualJog, this.hub.movementPair))) return;
-        const enablingOverride = moving && !this.state.manualOverride;
-        if (enablingOverride) this.setManualOverride(true);
         const hub = this.hub;
-        if (moving) hub.setSimulationEnabled(true);
-        // Enabling override pauses synchronously, while React's status update
-        // is deferred. Reinstall the clock even when state still says running.
-        if (moving && (enablingOverride || this.state.status !== 'running')) {
+        const ports = hub.movementPair ?? ['A', 'B'];
+        if (!policy.available || !manualDriveAllowed(policy.manualJog, ports)) return;
+        const hold = this.driveHold;
+        if (hold && (hold.hub !== hub || hold.ports.some((port, i) => port !== ports[i]))) this.stopDrive();
+        const enablingOverride = !this.state.manualOverride;
+        if (enablingOverride) this.setManualOverride(true);
+        hub.setSimulationEnabled(true);
+        // Entering override pauses synchronously, before React publishes the new status.
+        if (enablingOverride || this.state.status !== 'running') {
             this.startClock();
             this.setState({status: 'running'});
         }
-        const [left, right] = hub.movementPair || ['A', 'B'];
-        const pct = this.state.driveSpeed;
-        const dps = port => hub.motors.percentToDps(port, pct);
-        const set = (l, r) => {
-            if (l === 0) hub.motors.stop(left); else hub.motors.runAtSpeed(left, -l * dps(left));
-            if (r === 0) hub.motors.stop(right); else hub.motors.runAtSpeed(right, r * dps(right));
-        };
-        // Wheel-forward is left counter-clockwise (negative), right clockwise (positive).
-        if (direction === 'forward') set(1, 1);
-        else if (direction === 'back') set(-1, -1);
-        else if (direction === 'left') set(-0.6, 0.6);
-        else if (direction === 'right') set(0.6, -0.6);
-        else set(0, 0);
-        this.driving = direction === 'stop' ? null : direction;
+        const [left, right] = ports;
+        const [l, r] = factors[direction];
+        this.driveHold = {session: this.session, hub, ports: [...ports], direction, owner};
+        hub.motors.runAtSpeed(left, -l * hub.motors.percentToDps(left, speed));
+        hub.motors.runAtSpeed(right, r * hub.motors.percentToDps(right, speed));
     }
 
-    onDriveKey (event, down) {
-        const map = {ArrowUp: 'forward', ArrowDown: 'back', ArrowLeft: 'left', ArrowRight: 'right'};
-        const dir = map[event.key];
-        if (!dir || this.state.mode !== 'simulate') return;
+    onDriveKey (event, down, session) {
+        if (this.session !== session) return;
+        const key = event.key;
+        if (!down && this.driveHold?.owner === key) {
+            event.preventDefault();
+            this.stopDrive();
+            return;
+        }
+        if (event.target.closest('input, select, textarea, [contenteditable="true"]')) return;
+        const direction = {ArrowUp: 'forward', ArrowDown: 'back', ArrowLeft: 'left', ArrowRight: 'right'}[key] ||
+            ((key === ' ' || key === 'Enter') && event.target.dataset.driveDirection);
+        if (!direction) return;
         event.preventDefault();
-        if (down && this.driving !== dir) this.drive(dir);
-        if (!down && this.driving === dir) this.drive('stop');
+        if (down && !event.repeat) this.drive(direction, key);
+    }
+
+    setDriveSpeed (speed) {
+        this.setState({driveSpeed: speed});
+        const hold = this.driveHold;
+        if (!hold) return;
+        const ports = this.hub.movementPair ?? ['A', 'B'];
+        if (!this.manualControlsActive() || this.session !== hold.session || hold.hub !== this.hub ||
+            !Array.isArray(ports) || hold.ports.some((port, i) => port !== ports[i])) {
+            this.stopDrive();
+            return;
+        }
+        this.drive(hold.direction, hold.owner, speed);
     }
 
     pause () {
@@ -2878,6 +2931,7 @@ class SimLabPane extends React.Component {
             this.disconnectConnection();
             return;
         }
+        if (this.state.manualOverride || this.driveHold) this.setManualOverride(false);
         // Pause stops the program too (a Robot Lab program's next motor command would run the world again).
         if (this.spikeLoaded() || this.robotLabLoaded() || this.hubExtension() || this.btProfile()) {
             try { this.props.vm.stopAll(); } catch { /* the VM may be mid-load */ }
@@ -2905,11 +2959,18 @@ class SimLabPane extends React.Component {
     }
 
     setManualOverride (enabled) {
-        if (enabled && !this.manualControlPolicy().available) return;
+        if (enabled && (!this.manualControlsActive() || !this.manualControlPolicy().available || this.state.manualOverride)) return;
         if (enabled) this.pause();
+        this.stopDrive();
         for (const motor of this.api?.motors() || []) if (motor.direct) setMixerMotorPower(this.api, motor.id, 0);
         this.manualJogs.clear();
         this.setState({manualOverride: enabled, mixer: {session: this.session, power: {}}});
+    }
+
+    closeManualControls () {
+        if (this.state.manualOverride) this.setManualOverride(false);
+        else this.stopDrive();
+        this.setState({controlsOpen: false});
     }
 
     /** Manual commands are explicitly enabled; their sliders never pretend to be program telemetry. */
@@ -2944,19 +3005,24 @@ class SimLabPane extends React.Component {
                 manualJog: manualJog?.[m.port], jogBusy: this.manualJogs.get(m.id)?.session === s,
                 angleDeg: enc && enc.ok ? enc.angleDeg : null};
         });
+        const current = () => this.manualControlsActive() && this.session === s;
         const setPower = (id, pct) => {
-            if (!this.state.manualOverride || this.session !== s) return;
+            if (!current() || !this.state.manualOverride || !Number.isFinite(pct) || Math.abs(pct) > 100) return;
             const motor = this.api.motors().find(m => m.id === id);
+            if (!motor?.direct) return;
             // A stale slider event must not bypass a port's finite manual controls.
             const policy = this.manualControlPolicy();
-            if (pct !== 0 && (!policy.available || policy.manualJog?.[motor?.port] !== undefined)) return;
+            if (pct !== 0 && (!policy.available || policy.manualJog?.[motor.port] !== undefined)) return;
+            const sharedHub = s.hubs?.find(h => h.hub.hubState === this.hub);
+            if (sharedHub && motor.hub === sharedHub.id && this.driveHold?.ports.includes(motor.port)) this.stopDrive();
             const r = setMixerMotorPower(this.api, id, pct);
-            if (r && r.ok === false) return;
+            if (!r?.ok) return;
             this.manualJogs.delete(id);
-            this.setState(st => ({mixer: {session: s, power: {...(st.mixer.session === s ? st.mixer.power : {}), [id]: pct}}}));
+            this.setState(st => this.session === s ?
+                {mixer: {session: s, power: {...(st.mixer.session === s ? st.mixer.power : {}), [id]: pct}}} : null);
         };
         const jog = (id, direction) => {
-            if (this.disposed || this.session !== s || !this.state.manualOverride || this.state.status === 'failed') return;
+            if (!current() || !this.state.manualOverride) return;
             const busy = this.manualJogs.get(id)?.session === s;
             if (busy) return;
             const policy = this.manualControlPolicy();
@@ -2974,16 +3040,21 @@ class SimLabPane extends React.Component {
                 this.manualJogs.delete(id);
                 refresh();
             };
-            const result = setMixerMotorJog(this.api, id, limits, direction, {enabled: this.state.manualOverride, busy});
-            if (!result?.ok) { finished(); return; }
-            if (!result.done || typeof result.done.then !== 'function') {
-                // A finite command without completion feedback cannot safely accept another jog.
-                setMixerMotorPower(this.api, id, 0);
+            try {
+                const result = setMixerMotorJog(this.api, id, limits, direction, {enabled: this.state.manualOverride, busy});
+                if (!result?.ok) { finished(); return; }
+                if (!result.done || typeof result.done.then !== 'function') {
+                    // A finite command without completion feedback cannot safely accept another jog.
+                    setMixerMotorPower(this.api, id, 0);
+                    finished();
+                    return;
+                }
+                Promise.resolve(result.done).then(finished, finished);
+                refresh();
+            } catch (error) {
                 finished();
-                return;
+                if (current()) this.setState({message: error.message || String(error)});
             }
-            result.done.then(finished, finished);
-            refresh();
         };
         return (
             <SimLabMotorMixer motors={motors} power={power} open={this.state.mixerOpen} locale={this.locale} button={button}
@@ -2994,17 +3065,20 @@ class SimLabPane extends React.Component {
                 connection={this.renderConnections()}
                 connectionOpen={this.state.connectionControlsOpen}
                 onConnectionToggle={() => this.setState(st => ({connectionControlsOpen: !st.connectionControlsOpen}))}
-                override={this.state.manualOverride} onOverride={enabled => this.setManualOverride(enabled)}
+                override={this.state.manualOverride} onOverride={enabled => { if (current()) this.setManualOverride(enabled); }}
                 drive={available && this.session.bridge && this.spikeScene() && manualDriveAllowed(manualJog, this.hub.movementPair) ? this.renderDrive(button) : null}
-                onClose={() => { if (this.state.manualOverride) this.setManualOverride(false); if (this.driving) this.drive('stop'); this.setState({controlsOpen: false}); }}
+                onClose={() => { if (current()) this.closeManualControls(); }}
                 onToggle={() => this.setState(st => {
                     try { localStorage.setItem(MIXER_OPEN_KEY, st.mixerOpen ? '0' : '1'); } catch { /* private window: this session only */ }
                     return {mixerOpen: !st.mixerOpen};
                 })}
                 onPower={setPower} onJog={jog} onStop={id => setPower(id, 0)}
                 onStopAll={() => {
-                    this.props.vm.stopAll();
-                    motors.filter(m => m.direct).forEach(m => setMixerMotorPower(this.api, m.id, 0));
+                    if (!current()) return;
+                    this.stopDrive();
+                    try { this.props.vm.stopAll(); }
+                    catch (error) { this.setState({message: error.message || String(error)}); }
+                    for (const motor of this.api.motors()) if (motor.direct) setMixerMotorPower(this.api, motor.id, 0);
                     this.manualJogs.clear();
                     this.setState({mixer: {session: s, power: {}}});
                 }} />
@@ -3012,24 +3086,23 @@ class SimLabPane extends React.Component {
     }
 
     renderDrive (button) {
-        // The arrow follows the finger (or button) that pressed it: captured, so sliding off does not
-        // let go, and it stops when THAT finger lifts or the browser takes it away (another finger on
-        // another arrow has taken over by then and keeps driving).
-        const release = e => {
-            if (this.drivePointer !== e.pointerId) return;
-            this.drivePointer = null;
-            this.drive('stop');
+        const session = this.session;
+        const release = event => {
+            const owner = this.driveHold?.owner;
+            if (this.session === session && owner?.target === event.currentTarget && owner.id === event.pointerId) this.stopDrive();
         };
-        const hold = dir => ({
-            onPointerDown: e => {
-                e.currentTarget.setPointerCapture?.(e.pointerId);
-                this.drivePointer = e.pointerId;
-                this.drive(dir);
+        const hold = direction => ({
+            'data-drive-direction': direction,
+            onPointerDown: event => {
+                if (this.session !== session || event.button !== 0 || !this.manualControlsActive()) return;
+                try { event.currentTarget.setPointerCapture?.(event.pointerId); }
+                catch { return; } // The pointer has already ended.
+                this.drive(direction, {target: event.currentTarget, id: event.pointerId});
             },
             onPointerUp: release,
             onPointerCancel: release,
             onLostPointerCapture: release,
-            onContextMenu: e => e.preventDefault()
+            onContextMenu: event => event.preventDefault()
         });
         const compact = this.compact();
         const arrow = {...button, minWidth: this.state.coarse ? 48 : 34, fontSize: 15, lineHeight: '18px', userSelect: 'none',
@@ -3039,7 +3112,7 @@ class SimLabPane extends React.Component {
         const sensorPorts = (this.session.mechanism.sensors || []).map(s => s.port).sort();
         // Each air network's pressure (physics/air.js): a tank that empties as its cylinders move.
         const air = this.session.core && this.session.core.airState ? this.session.core.airState() : [];
-        const fmt = (port, s) => {
+        const fmt = s => {
             if (!s) return '–';
             if (s.kind === 'distance') return s.distance < 0 ? '–' : `${s.distance} mm`;
             if (s.kind === 'color') return `${s.color} · ${s.reflection} %`;
@@ -3047,9 +3120,14 @@ class SimLabPane extends React.Component {
             return s.kind;
         };
         return (
-            <div data-testid="bw-sim-lab-drive" tabIndex={0} onKeyDown={e => this.onDriveKey(e, true)} onKeyUp={e => this.onDriveKey(e, false)}
+            <div data-testid="bw-sim-lab-drive" tabIndex={0}
+                onKeyDown={e => this.onDriveKey(e, true, session)} onKeyUp={e => this.onDriveKey(e, false, session)}
+                onBlur={e => {
+                    if (this.session === session && typeof this.driveHold?.owner === 'string' &&
+                        !e.currentTarget.contains(e.relatedTarget)) this.stopDrive();
+                }}
                 role="group" aria-label={this.text.drive}
-                style={{display: 'flex', alignItems: 'center', flexWrap: 'nowrap', flexShrink: 0, gap: 4, fontSize: 12, outline: 'none', minWidth: 0}}>
+                style={{display: 'flex', alignItems: 'center', flexWrap: 'nowrap', flexShrink: 0, gap: 4, fontSize: 12, minWidth: 0}}>
                 {!compact && <span style={{fontWeight: 600}}>{this.text.drive}</span>}
                 <button type="button" style={arrow} data-testid="bw-sim-lab-drive-left" aria-label={this.text.left} {...hold('left')}>◀</button>
                 <button type="button" style={arrow} data-testid="bw-sim-lab-drive-forward" aria-label={this.text.forward} {...hold('forward')}>▲</button>
@@ -3058,13 +3136,15 @@ class SimLabPane extends React.Component {
                 <label style={{whiteSpace: 'nowrap', flex: '0 0 auto'}}>{compact ? null : `${this.text.speed} `}
                     <input type="range" min={10} max={100} step={10} value={this.state.driveSpeed} data-testid="bw-sim-lab-drive-speed"
                         aria-label={this.text.speed}
-                        onChange={e => this.setState({driveSpeed: Number(e.target.value)})} style={{verticalAlign: 'middle', width: compact ? 64 : 90}} />
+                        onChange={e => { if (this.session === session) this.setDriveSpeed(Number(e.target.value)); }} style={{verticalAlign: 'middle', width: compact ? 64 : 90}} />
                     {' '}{this.state.driveSpeed} %
                 </label>
                 <span data-testid="bw-sim-lab-readout" title={this.text.driveHelp}
                     style={{color: '#475569', maxWidth: 180, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis'}}>
-                    {this.text.readout}: {ports.map(p => `${p} ${Math.round(hub.motors['ABCDEF'.indexOf(p)].position)}°`).join(' · ')}
-                    {sensorPorts.length ? ' · ' + sensorPorts.map(p => `${p} ${fmt(p, hub.sensors['ABCDEF'.indexOf(p)])}`).join(' · ') : ''}
+                    {this.text.readout}: {[...ports.map(p => {
+                        const position = hub.motors['ABCDEF'.indexOf(p)]?.position;
+                        return Number.isFinite(position) ? `${p} ${Math.round(position)}°` : `${p} –`;
+                    }), ...sensorPorts.map(p => `${p} ${fmt(hub.sensors['ABCDEF'.indexOf(p)])}`)].join(' · ')}
                     {hub.imu ? ` · yaw ${Math.round(hub.imu.yaw)}°` : ''}
                     {air.length ? ` · ${this.text.air} ${air.map(n => `${Math.round(n.kPa)} kPa`).join(' / ')}` : ''}
                 </span>
@@ -3784,9 +3864,8 @@ class SimLabPane extends React.Component {
                     aria-expanded={this.state.controlsOpen} aria-label={this.locale === 'de' ? 'Manuelle Steuerung' : 'Manual controls'}
                     title={this.locale === 'de' ? 'Manuelle Steuerung: Fahren, Motoren, Hub-Tasten und Verbindung' : 'Manual controls: drive, motors, brick buttons and connection'} style={s.button}
                     onClick={() => {
-                        if (this.state.controlsOpen && this.state.manualOverride) this.setManualOverride(false);
-                        if (this.driving) this.drive('stop');
-                        this.setState(st => ({controlsOpen: !st.controlsOpen}));
+                        if (this.state.controlsOpen) this.closeManualControls();
+                        else this.setState({controlsOpen: true});
                     }}><Icon name="show-motion" /></button>}
                 <span style={{flex: '1 1 0', minWidth: 0}} />
                 {this.renderHelp()}
