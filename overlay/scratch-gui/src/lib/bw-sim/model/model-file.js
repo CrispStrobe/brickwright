@@ -71,11 +71,14 @@ export class ModelFileError extends Error {
 export const formatOf = name => {
     const m = /\.([a-z0-9]+)$/i.exec(String(name || ''));
     const ext = m ? m[1].toLowerCase() : '';
-    return MODEL_FORMATS[ext] ? ext : null;
+    return Object.hasOwn(MODEL_FORMATS, ext) ? ext : null;
 };
 
 /** Same name, other extension. */
-export const renameTo = (name, format) => `${String(name || 'model').replace(/\.[a-z0-9]+$/i, '') || 'model'}.${format}`;
+export const renameTo = (name, format) => {
+    const stem = String(name || '').replace(/[\r\n]+/g, ' ').trim().replace(/\.[a-z0-9]+$/i, '').trim();
+    return `${stem || 'model'}.${format}`;
+};
 
 /**
  * Largest model text read out of an archive, in bytes (as its directory declares it; a
@@ -139,6 +142,11 @@ const loadZip = async bytes => {
     }
 };
 
+const modelText = text => {
+    if (!text.trim() || text.includes('\0')) throw new ModelFileError('ldraw-unreadable', 'empty or binary LDraw data');
+    return text.replace(/\r(?!\n)/g, '\n');
+};
+
 /** An entry's text; a damaged entry is `not-a-zip`. */
 const entryText = async entry => {
     try {
@@ -164,7 +172,7 @@ export const readStudioIo = async bytes => {
     const zip = await loadZip(bytes);
     const entry = entryWhere(zip, n => n.toLowerCase() === 'model.ldr');
     if (!entry) throw new ModelFileError('io-no-model', 'the Studio file has no model.ldr');
-    const text = await entryText(entry);
+    const text = modelText(await entryText(entry));
     // Parts Studio carries itself: CustomParts/<name>.dat (any sub-folder below is a primitive).
     const studioOnly = new Set(names.map(n => n.replace(/\\/g, '/'))
         .filter(n => /^customparts\/(?:parts\/)?[^/]+\.dat$/i.test(n))
@@ -274,7 +282,7 @@ export const readLeoCad = (bytes, {name = 'model.lcd'} = {}) => {
  */
 export const openModelFile = async (name, bytes, {ldconfig = '', title, catalog, prepareCatalog} = {}) => {
     const format = formatOf(name);
-    if (format === 'ldr' || format === 'mpd') return {text: new TextDecoder().decode(bytes), name, refusals: []};
+    if (format === 'ldr' || format === 'mpd') return {text: modelText(new TextDecoder().decode(bytes)), name, refusals: []};
     if (format === 'io') return {...await readStudioIo(bytes), name: renameTo(name, 'ldr')};
     if (format === 'lxf') return {...await readLxf(bytes, {ldconfig, catalog, prepareCatalog, name, title}), name: renameTo(name, 'ldr')};
     if (format === 'lcd') return {...readLeoCad(bytes, {name}), name: renameTo(name, 'ldr')};
@@ -303,6 +311,13 @@ export const saveModelFile = async (model, format, {name = 'my-model.ldr', title
  * the import already explained (a Studio-only part) drops the reader's `unknown-part`.
  */
 export const mergeImportIssues = (imported, issues) => {
-    const explained = new Set(imported.filter(r => r.line).map(r => r.line));
-    return [...imported, ...issues.filter(i => !(i.code === 'unknown-part' && explained.has(i.line)))];
+    const studioLines = new Set(imported.filter(issue => issue.code === 'studio-only-part' && issue.line).map(issue => issue.line));
+    const seen = new Set();
+    return [...imported, ...issues].filter(issue => {
+        if (issue.code === 'unknown-part' && studioLines.has(issue.line)) return false;
+        const key = JSON.stringify([issue.code, issue.line, issue.partId, issue.message]);
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+    });
 };

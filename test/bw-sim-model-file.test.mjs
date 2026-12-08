@@ -201,3 +201,41 @@ test('the pane offers what the module supports, and words every whole-file refus
         assert.equal(PANE.split(`'${code}':`).length - 1, 2, `${code}: one sentence per language in the pane's fileErrors`);
     }
 });
+
+test('model extensions must be entries in the supported format table', async () => {
+    assert.equal(formatOf('model.constructor'), null);
+    await rejects(openModelFile('model.constructor', bytes(MODELS[0])), 'unsupported-format');
+});
+
+test('blank or binary LDraw cannot be opened as a model', async () => {
+    for (const data of [' \r\n', '0 Model\0']) {
+        for (const ext of ['ldr', 'mpd']) {
+            await rejects(openModelFile(`model.${ext}`, new TextEncoder().encode(data)), 'ldraw-unreadable');
+        }
+        await rejects(openModelFile('model.io', await writeStudioIo(data)), 'ldraw-unreadable');
+    }
+});
+
+test('classic Mac LDraw line endings survive ordinary and Studio imports', async () => {
+    const original = text(MODELS[0]);
+    const classic = original.replace(/\r?\n/g, '\r');
+    const expected = parseModel(original).model.parts;
+    assert.ok(expected.length > 1);
+    const plain = await openModelFile('model.ldr', new TextEncoder().encode(classic));
+    const studio = await openModelFile('model.io', await writeStudioIo(classic));
+    for (const opened of [plain, studio]) assert.deepEqual(parseModel(opened.text).model.parts, expected);
+});
+
+test('saving a multiline model filename produces a single MPD header line', async () => {
+    const model = parseModel(text(MODELS[0])).model;
+    const saved = await saveModelFile(model, 'mpd', {name: 'two\r\nlines.ldr\n'});
+    assert.equal(saved.filename, 'two lines.mpd');
+    assert.match(saved.data, /^0 FILE two lines\.ldr\r\n/);
+    assert.deepEqual(parseModel(saved.data).model.parts.map(p => p.part), model.parts.map(p => p.part));
+});
+
+test('duplicate import notes coalesce without hiding an unrelated unknown part', () => {
+    const derived = {code: 'lxf-derived-frame', line: 4, message: 'Derived frame'};
+    const unknown = {code: 'unknown-part', line: 4, partId: 'unknown.dat', message: 'Unknown part'};
+    assert.deepEqual(mergeImportIssues([derived, {...derived}], [unknown, {...unknown}]), [derived, unknown]);
+});
