@@ -33,6 +33,7 @@ import {activateUndoSurface, getUndoState, notifyUndoState, registerUndoSurface}
 import {SIM_LAB_STORAGE_KEY, simLabRecordFromText, readSimLabStorage, isStorableName} from '../../lib/bw-sim/model/sim-lab-persist.js';
 import SimLabPalette from './sim-lab-palette.jsx';
 import SimLabReadings from './sim-lab-readings.jsx';
+import {READINGS_STEP_MS, deviceReadingRows, readDistance, updateReadings} from './sim-lab-telemetry.js';
 import SimLabConnections from './sim-lab-connections.jsx';
 import SimLabBrickButtons from './sim-lab-brick-buttons.jsx';
 import SimLabMeasurements, {measurementWords} from './sim-lab-measurements.jsx';
@@ -138,6 +139,7 @@ const TEXT = {
         helpBuild: 'How to build', helpParts: 'Placing parts',
         readingsTitle: 'Readings', readingsMotors: 'Motors', readingsSensors: 'Sensors', readingsEmpty: 'This model has no motors or sensors.',
         readingsMotor: 'Motor {port}', readingsSensor: '{kind} {port}', readingsClose: 'Close',
+        readingsReplay: 'Select Now to see live readings.',
         challengesTitle: 'Challenges', challengeStart: 'Start', challengeRestart: 'Start again', challengeAgain: 'Try again',
         challengeOthers: 'All challenges', challengeReady: 'Press Run to begin.', challengeTime: '{s} s',
         challengeProgress: 'Challenge progress',
@@ -265,6 +267,7 @@ const TEXT = {
         helpBuild: 'So baust du', helpParts: 'Teile platzieren',
         readingsTitle: 'Messwerte', readingsMotors: 'Motoren', readingsSensors: 'Sensoren', readingsEmpty: 'Dieses Modell hat keine Motoren oder Sensoren.',
         readingsMotor: 'Motor {port}', readingsSensor: '{kind} {port}', readingsClose: 'Schließen',
+        readingsReplay: 'Wähle „jetzt“, um die aktuellen Messwerte zu sehen.',
         challengesTitle: 'Aufgaben', challengeStart: 'Starten', challengeRestart: 'Neu starten', challengeAgain: 'Nochmal',
         challengeOthers: 'Alle Aufgaben', challengeReady: 'Drücke Start, um zu beginnen.', challengeTime: '{s} s',
         challengeProgress: 'Aufgabenfortschritt',
@@ -343,8 +346,7 @@ const MAX_FRAME_MS = 50;
 /** Replay (Simulate, paused): the last 20 s of simulated time, a pose about every 33 ms of it. */
 const REPLAY_MS = 20000;
 const REPLAY_STEP_MS = 33;
-/** Readings: 10 samples per simulated second, the last 10 s drawn. */
-const READINGS_SAMPLES = 100;
+const REPLAY_LIMIT = Math.ceil(REPLAY_MS / REPLAY_STEP_MS) + 1;
 /** A challenge is judged this often (simulated ms); its best results are kept on this device. */
 const CHALLENGE_STEP_MS = 100;
 const CHALLENGE_BEST_KEY = 'bw-sim-challenge-best';
@@ -2144,21 +2146,22 @@ class SimLabPane extends React.Component {
         if (this.session.failed && this.state.status !== 'failed') {
             this.setState({status: 'failed', message: this.t('physicsFailed', {error: this.session.failed.message})});
         }
-        // 'stopping': the firmware route keeps its clock until the emulated hub has taken STOP.
-        // With the program clock installed the VM's steps tick the world (sim-clock.js), not frames.
-        if ((this.state.status === 'running' || this.state.status === 'stopping') && dt > 0 && !(this.clock && this.clock.installed)) {
+        // Firmware keeps its clock until STOP settles. The installed VM clock ticks physics itself.
+        const active = !this.session.failed && (this.state.status === 'running' || this.state.status === 'stopping');
+        if (active && !this.replay) this.record(true);
+        if (active && dt > 0 && !(this.clock && this.clock.installed)) {
             this.session.tick(dt * (this.timeScale || 1));
         }
         // With the physics in the worker, simulated time advances when a batch comes back.
-        if (Math.floor(this.session.time / 100) !== Math.floor(this.state.simMs / 100)) {
+        const simMs = this.session.time;
+        if (Number.isFinite(simMs) && simMs >= 0 && Math.floor(simMs / 100) !== Math.floor(this.state.simMs / 100)) {
             const measured = this.session.lockstep ? this.session.realTimeFactor :
                 this.clock && this.clock.installed ? this.clock.realTimeFactor : null;
-            const simMs = this.session.time;
             // Keep the last measured pace after Pause, including the final worker reply.
             this.setState(s => ({simMs, rtf: Number.isFinite(measured) ? measured : s.status === 'running' ? null : s.rtf}));
         }
-        if (this.state.status === 'running') this.record();
-        if (this.state.readings && this.api) this.sample();
+        if (!this.session.failed) this.record(active);
+        if (this.state.readings && this.api && (active || this.state.replayAt === null)) this.sample(now, active);
         if ((this.state.measurementsOpen || this.state.showMeasurements) && this.measurementReader && this.measurementSampleTime !== this.session.time) {
             if (this.measurementSampleTime === null || (this.state.status !== 'running' && this.state.status !== 'stopping') ||
                 Math.abs(this.session.time - this.measurementSampleTime) >= 100) {
@@ -2174,9 +2177,9 @@ class SimLabPane extends React.Component {
 
     renderScene ({force = false, sampleInk = true} = {}) {
         if (!this.view || !this.session) return;
-        const replaying = this.state.replayAt !== null;
+        const replaying = this.state.replayAt !== null && this.state.status !== 'running' && this.state.status !== 'stopping';
         const frame = replaying ? this.replay?.frames[this.state.replayAt] : null;
-        this.view.render(frame?.snapshot ?? this.session.viewSnapshot(), {force, sampleInk: sampleInk && !replaying});
+        this.view.render(frame?.snapshot ?? this.session.viewSnapshot(), {force, replaying, sampleInk: sampleInk && !replaying});
     }
 
     // ---- Simulate: slow motion, replay, readings, sensor rays --------------------------------
@@ -2189,52 +2192,69 @@ class SimLabPane extends React.Component {
         if (this.state.timeScale !== s) this.setState({timeScale: s});
     }
 
-    /** Keeps the last REPLAY_MS of the run (body poses, about 30 per simulated second) for the replay slider. */
-    record () {
+    /** Sample the recent run at simulated-time cadence, keeping the final paused pose too. */
+    record (active) {
         const t = this.session.time;
-        if (!this.replay) this.replay = {frames: []};
-        const frames = this.replay.frames;
-        if (frames.length && t - frames[frames.length - 1].t < REPLAY_STEP_MS) return;
-        const {bodyIds, bodies} = this.session.viewSnapshot();
-        // Future advances take a fresh snapshot. Replay can retain these pose buffers.
-        frames.push({t, snapshot: {bodyIds, bodies}});
-        while (frames.length && t - frames[0].t > REPLAY_MS) frames.shift();
-        if (this.state.replayAt !== null || frames.length % 15 === 0) this.setState({replayAt: null, replayFrames: frames.length});
+        if (!Number.isFinite(t) || t < 0 || (!active && !this.replay)) return;
+        const reset = this.replay?.session !== this.session || t < this.replay.t;
+        if (reset) this.replay = {session: this.session, frames: [], t, revision: 0};
+        const replay = this.replay;
+        replay.t = t;
+        const {frames} = replay;
+        const last = frames.at(-1);
+        let removed = 0;
+        const appended = !last || (t > last.t && (!active || t - last.t >= REPLAY_STEP_MS));
+        if (appended) {
+            const {bodyIds, bodies} = this.session.viewSnapshot();
+            // The session replaces the read-only pose buffers on each accepted advance.
+            frames.push({t, snapshot: {bodyIds, bodies}});
+            while (t - frames[removed].t > REPLAY_MS) removed++;
+            // Paused tail updates can be closer together than the normal replay cadence.
+            removed = Math.max(removed, frames.length - REPLAY_LIMIT);
+            if (removed) frames.splice(0, removed);
+            replay.revision++;
+        }
+        const selected = this.state.replayAt;
+        const index = selected === null ? null : Math.max(0, selected - removed);
+        const replayAt = reset || active || index === null || index >= frames.length - 1 ? null : index;
+        const publishCount = !active ? this.state.replayFrames !== frames.length :
+            appended && (replay.revision <= 2 || replay.revision % 15 === 0);
+        if (replayAt !== selected || publishCount || reset) this.setState({replayAt, replayFrames: frames.length});
     }
 
     clearReplay () {
         this.replay = null;
         this.readingsHistory = new Map();
+        this.readingsSession = null;
+        this.lastReadingsTime = null;
+        this.lastReadingsWall = null;
         this.lastSample = null;
         if (this.state.replayAt !== null || this.state.replayFrames) this.setState({replayAt: null, replayFrames: 0});
     }
 
-    /** Every motor's angle and speed and every sensor's value, 10 times a simulated second, for the Readings panel. */
-    sample () {
+    /** Record a simulated-time trend and refresh changed paused values without duplicating points. */
+    sample (now, active) {
         const t = this.session.time;
-        if (this.lastSample !== null && this.lastSample !== undefined && t - this.lastSample < 100 && t >= this.lastSample) return;
-        this.lastSample = t;
-        const history = this.readingsHistory || (this.readingsHistory = new Map());
-        const push = (key, value, now) => {
-            const h = history.get(key) || {values: [], now: ''};
-            h.values.push(value);
-            if (h.values.length > READINGS_SAMPLES) h.values.shift();
-            h.now = now;
-            history.set(key, h);
-        };
-        const api = this.api;
-        for (const m of api.motors()) {
-            const ref = m.port ?? m.id;
-            const angle = api.motorAngle(ref);
-            push(`motor-${ref}`, angle, `${Math.round(angle)}° · ${Math.round(api.motorSpeed(ref))} °/s`);
+        if (!Number.isFinite(t) || t < 0) return;
+        const reset = this.readingsSession !== this.session || t < this.lastReadingsTime;
+        if (reset) {
+            this.readingsSession = this.session;
+            this.readingsHistory = new Map();
+            this.lastReadingsWall = null;
+            this.lastSample = null;
         }
-        for (const x of api.sensors()) {
-            const ref = x.port ?? x.id;
-            const v = api.sensorValue(ref);
-            const now = x.kind === 'distance' ? (v < 0 ? '–' : `${v} cm`) : typeof v === 'number' ? String(v) : String(v);
-            push(`sensor-${ref}`, typeof v === 'number' && v >= 0 ? v : null, now);
+        this.lastReadingsTime = t;
+        const append = this.lastSample === null || t - this.lastSample >= READINGS_STEP_MS;
+        const refresh = !active && (this.lastReadingsWall === null || now < this.lastReadingsWall ||
+            now - this.lastReadingsWall >= READINGS_STEP_MS);
+        if (!append && !refresh) return;
+        if (append) this.lastSample = t;
+        this.lastReadingsWall = now;
+        const readings = updateReadings(this.readingsHistory, this.api, t, append);
+        if (reset || readings !== this.readingsHistory) {
+            this.readingsHistory = readings;
+            this.setState(s => ({readingsTick: s.readingsTick + 1}));
         }
-        this.setState(s => ({readingsTick: s.readingsTick + 1}));
     }
 
     applyMeasurementControlPair (packet) {
@@ -2289,18 +2309,14 @@ class SimLabPane extends React.Component {
 
     /** The Readings panel's rows. */
     readingsRows () {
-        const api = this.api;
-        const history = this.readingsHistory || new Map();
+        if (!this.api || !this.session || this.state.replayAt !== null) return {motors: [], sensors: []};
+        const history = this.readingsSession === this.session ? this.readingsHistory : new Map();
         const T = this.text;
-        const rows = (list, prefix, label) => list.map(x => {
-            const ref = x.port ?? x.id;
-            const h = history.get(`${prefix}-${ref}`) || {values: [], now: '…'};
-            return {key: `${prefix}-${ref}`, label: label(x), now: h.now, values: h.values};
-        });
-        if (!api || !this.session) return {motors: [], sensors: []};
         return {
-            motors: rows(api.motors(), 'motor', m => fillText(T.readingsMotor, {port: m.port ?? m.id})),
-            sensors: rows(api.sensors(), 'sensor', x => fillText(T.readingsSensor, {kind: T.kinds[x.kind] || x.kind, port: x.port ?? x.id}))
+            motors: deviceReadingRows(this.api.motors(), 'motor', history,
+                (_, port) => fillText(T.readingsMotor, {port})),
+            sensors: deviceReadingRows(this.api.sensors(), 'sensor', history,
+                (sensor, port) => fillText(T.readingsSensor, {kind: T.kinds[sensor.kind] || sensor.kind, port}))
         };
     }
 
@@ -2318,12 +2334,8 @@ class SimLabPane extends React.Component {
             const meta = placed && this.lib.CATALOG.get(placed.part);
             const probe = meta && (meta.probe || meta.device?.probe);
             if (!probe || !probe.origin || !probe.direction) continue;
-            const ref = x.port ?? x.id;
             out.push({id: x.part, origin: probe.origin, direction: probe.direction,
-                lengthOf: x.kind === 'distance' ? () => {
-                    const cm = this.api.sensorValue(ref);
-                    return (typeof cm === 'number' && cm > 0 ? cm : 200) * 25;
-                } : () => 50});
+                lengthOf: x.kind === 'distance' ? () => (readDistance(this.api, x) ?? 200) * 25 : () => 50});
         }
         return out;
     }
@@ -2332,7 +2344,8 @@ class SimLabPane extends React.Component {
     renderReplay () {
         const n = this.state.replayFrames;
         const frames = this.replay?.frames;
-        if (this.state.mode !== 'simulate' || this.state.status === 'running' || n < 2 || !frames || frames.length < 2) return null;
+        if (this.state.mode !== 'simulate' || this.state.status === 'running' || this.state.status === 'stopping' ||
+            n < 2 || !frames || frames.length < 2) return null;
         const at = frames[this.state.replayAt] ? this.state.replayAt : frames.length - 1;
         const back = (frames[frames.length - 1].t - frames[at].t) / 1000;
         const T = this.text;
@@ -4163,6 +4176,7 @@ class SimLabPane extends React.Component {
                         )}
                         {simulate && this.state.readings && (
                             <SimLabReadings text={{...this.text, close: this.text.readingsClose}} {...this.readingsRows()}
+                                replaying={this.state.replayAt !== null}
                                 onClose={() => this.setState({readings: false})} />
                         )}
                         {simulate && this.state.measurementsOpen && this.session && this.measurementReader && (
