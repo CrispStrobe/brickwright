@@ -17,8 +17,9 @@
 // an unchanged part is the SAME object before and after, which is what lets the
 // build view's spatial index (spatial-index.js) and per-part caches skip it.
 
-import {validatePlacedModel, partMotorJoint} from '../contracts.js';
+import {HUB_PORTS, isPortPart, portRefOf, validatePlacedModel, partMotorJoint} from '../contracts.js';
 import {alignMoves, distributeMoves, gridMoves, mirrorPivot, mirrorPoses} from './editor-parity.js';
+import {isProperRotation} from './transform-math.js';
 
 /** A deep copy of a plain value (part fields: numbers, strings, arrays, small objects such as a v2 port). */
 const copyValue = v => {
@@ -51,6 +52,8 @@ const makeModel = (version, parts, groups, steps, belts = null, ropes = null, ho
     if (carried && carried.rotor !== undefined) out.rotor = carried.rotor;
     if (carried && carried.internalEdgeRemovalPairs !== undefined) out.internalEdgeRemovalPairs = carried.internalEdgeRemovalPairs;
     if (carried && carried.solver !== undefined) out.solver = carried.solver;
+    if (carried?.attribution) out.attribution = carried.attribution;
+    if (carried?.drawings?.length) out.drawings = carried.drawings;
     if (groups) out.groups = deepFreeze(groups);
     if (steps) out.steps = deepFreeze(steps);
     if (belts && belts.length) out.belts = deepFreeze(belts);
@@ -68,6 +71,8 @@ const importModel = model => {
     const hoses = model.hoses ? model.hoses.map(h => ({id: h.id, a: {...h.a}, b: {...h.b}})) : null;
     const carried = {decor: model.decor ? deepFreeze(model.decor.map(d => ({...d, position: d.position.slice(), matrix: d.matrix.slice()}))) : null,
         files: model.files ? Object.freeze({...model.files}) : null,
+        attribution: model.attribution ? frozenPart(model.attribution) : null,
+        drawings: model.drawings ? frozenPart(model.drawings) : null,
         ...(model.motorDirection !== undefined ? {motorDirection: model.motorDirection} : {}),
         ...(model.rotor !== undefined ? {rotor: model.rotor} : {}),
         ...(model.internalEdgeRemovalPairs !== undefined ? {internalEdgeRemovalPairs: deepFreeze(model.internalEdgeRemovalPairs.map(pair => pair.slice()))} : {}),
@@ -117,11 +122,6 @@ export const expandSelection = (model, ids) => {
         if (g) for (const pid of g.parts) set.add(pid);
     }
     return [...set];
-};
-
-const isProperRotation = m => {
-    const det = m[0] * (m[4] * m[8] - m[5] * m[7]) - m[1] * (m[3] * m[8] - m[5] * m[6]) + m[2] * (m[3] * m[7] - m[4] * m[6]);
-    return Math.abs(det - 1) < 1e-6;
 };
 
 const nextGroupId = model => {
@@ -250,11 +250,23 @@ export const createEditor = ({model, catalog}) => {
      * given. A rubber band or a rope goes with the parts it is round: one round a part that is gone goes too.
      */
     const derive = (parts, groups = current.groups || null, belts = current.belts || null, ropes = current.ropes || null, hoses = current.hoses || null) => {
-        const ids = parts !== current.parts && ((belts && belts.length) || (ropes && ropes.length) || (hoses && hoses.length) || current.internalEdgeRemovalPairs?.length) ? new Set(parts.map(p => p.id)) : null;
-        const keep = list => (list && ids ? list.filter(b => b.around.every(id => ids.has(id))) : list);
-        const keptHoses = hoses && ids ? hoses.filter(h => ids.has(h.a.part) && ids.has(h.b.part)) : hoses;
-        const carried = current.internalEdgeRemovalPairs && ids ? {...current, internalEdgeRemovalPairs: deepFreeze(current.internalEdgeRemovalPairs.filter(pair => pair.every(id => ids.has(id))))} : current;
-        return makeModel(current.version, parts, groups, current.steps || null, keep(belts), keep(ropes), keptHoses, carried);
+        // A deletion invalidates references. Keep untouched metadata shared for moves and additions.
+        const removed = parts.length < current.parts.length;
+        const ids = removed ? new Set(parts.map(p => p.id)) : null;
+        const keep = list => ids && list ? list.filter(b => b.around.every(id => ids.has(id))) : list;
+        const keptHoses = ids && hoses ? hoses.filter(h => ids.has(h.a.part) && ids.has(h.b.part)) : hoses;
+        const steps = ids && current.steps ? current.steps.map(step => step.filter(id => ids.has(id))).filter(step => step.length) : current.steps;
+        const carried = {...current,
+            drawings: ids && current.drawings ? Object.freeze(current.drawings.filter(d => ids.has(d.surface) && ids.has(d.pen))) : current.drawings,
+            internalEdgeRemovalPairs: ids && current.internalEdgeRemovalPairs ?
+                Object.freeze(current.internalEdgeRemovalPairs.filter(pair => pair.every(id => ids.has(id)))) : current.internalEdgeRemovalPairs};
+        const connected = ids && current.version === 2 ? parts.map(part => {
+            const hub = portRefOf(part)?.hub;
+            if (!hub || ids.has(hub)) return part;
+            const {port, ...unplugged} = part;
+            return Object.freeze(unplugged);
+        }) : parts;
+        return makeModel(current.version, connected, groups, steps?.length ? steps : null, keep(belts), keep(ropes), keptHoses, carried);
     };
     /** `parts` with the part at `idx` replaced by a frozen copy carrying `changes` (a field set to undefined is removed). */
     const withPart = (parts, idx, changes) => {
@@ -264,21 +276,30 @@ export const createEditor = ({model, catalog}) => {
         out[idx] = frozenPart(fields);
         return out;
     };
-    /**
-     * A new part appended to `parts` as snap.js placePart (the next free id; a truthy port), then the colour
-     * and port the command asks for. Returns the new parts array.
-     */
-    const appended = (parts, {part, position, rotation, port}, {color, setPort, pen}) => {
+    /** Append a placement and assign a fresh id. */
+    const appended = (parts, placement) => {
         const ids = new Set(parts.map(p => p.id));
-        const fields = {id: nextPartId(parts, ids), part, position, rotation};
-        if (port) fields.port = port;
-        if (color !== undefined) fields.color = color;
-        if (pen !== undefined) fields.pen = pen;
-        if (setPort !== undefined) {
-            if (setPort) fields.port = setPort;
-            else delete fields.port;
-        }
+        const fields = {...placement, id: nextPartId(parts, ids)};
         return [...parts, frozenPart(fields)];
+    };
+    const checkRotation = rotation => {
+        if (!isProperRotation(rotation, 1e-3)) throw new Error('bad rotation: expected a proper rotation');
+    };
+    const checkPort = (part, port) => {
+        if (port === undefined || port === null) return;
+        const meta = catalogMap.get(part);
+        if (!isPortPart(meta) && meta?.category !== 'sensor') throw new Error(`port on non-motor/sensor part '${part}'`);
+        if (!HUB_PORTS.includes(port)) throw new Error(`bad port '${port}'`);
+    };
+    const copyAt = (orig, offset, port) => {
+        const position = orig.position.map((value, i) => value + offset[i]);
+        const placement = {...orig, position, port};
+        if (!port) delete placement.port;
+        return placement;
+    };
+    const groupName = name => {
+        if (typeof name !== 'string' || /[\r\n\u2028\u2029]/.test(name) || !name.trim()) throw new Error('bad name');
+        return name.trim();
     };
 
     const editor = {
@@ -301,26 +322,26 @@ export const createEditor = ({model, catalog}) => {
             const prev = current;
             let next;
             if (cmd.type === 'place') {
-                const {part, position, rotation, color, port} = cmd;
+                const {part, position, rotation, color, port, pen, load, slides, rotorAngle} = cmd;
                 if (!catalogMap.has(part)) throw new Error(`unknown part '${part}'`);
                 if (!Array.isArray(position) || position.length !== 3) throw new Error('bad position');
-                if (!Array.isArray(rotation) || rotation.length !== 9) throw new Error('bad rotation');
+                checkRotation(rotation);
                 if (color !== undefined && !(Number.isInteger(color) && color >= 0)) throw new Error(`bad colour ${color}`);
-                if (port !== undefined && port !== null) {
-                    const meta = catalogMap.get(part);
-                    const isMotor = Boolean(partMotorJoint(meta));
-                    const isSensor = meta.category === 'sensor';
-                    if (!isMotor && !isSensor) throw new Error(`port on non-motor/sensor part '${part}'`);
-                    if (!['A','B','C','D','E','F'].includes(port)) throw new Error(`bad port '${port}'`);
+                checkPort(part, port);
+                if (slides !== undefined && (!Array.isArray(slides) || slides.some(id => typeof id !== 'string' || !id.trim() || /\s/.test(id)))) {
+                    throw new Error('bad slide connectors');
                 }
-                next = derive(appended(current.parts, {part, position, rotation, port},
-                    {color, setPort: port === undefined ? undefined : port}));
+                if (rotorAngle !== undefined && !Number.isFinite(rotorAngle)) throw new Error('bad rotor angle');
+                next = derive(appended(current.parts, {part, position, rotation,
+                    ...(port == null ? {} : {port}), ...(color === undefined ? {} : {color}),
+                    ...(pen ? {pen: true} : {}), ...(load ? {load: true} : {}),
+                    ...(slides?.length ? {slides} : {}), ...(rotorAngle === undefined ? {} : {rotorAngle})}));
             } else if (cmd.type === 'move') {
                 const {id, position, rotation} = cmd;
                 const idx = indexOf(id);
                 if (idx === -1) throw new Error(`unknown id '${id}'`);
                 if (!Array.isArray(position) || position.length !== 3) throw new Error('bad position');
-                if (!Array.isArray(rotation) || rotation.length !== 9) throw new Error('bad rotation');
+                checkRotation(rotation);
                 next = derive(withPart(current.parts, idx, {position, rotation}));
             } else if (cmd.type === 'delete') {
                 const {id} = cmd;
@@ -338,14 +359,13 @@ export const createEditor = ({model, catalog}) => {
                 const orig = current.parts.find(p => p.id === id);
                 if (!orig) throw new Error(`unknown id '${id}'`);
                 const off = offset || [40, 0, 0];
-                const newPos = [orig.position[0] + off[0], orig.position[1] + off[1], orig.position[2] + off[2]];
+                if (!Array.isArray(off) || off.length !== 3 || !off.every(Number.isFinite)) throw new Error('bad offset');
                 const port = portsForCopies(current, catalogMap, [orig])[0];
                 // A single clone forms no group (a group needs two); cloneMany handles groups.
-                next = derive(appended(current.parts, {part: orig.part, position: newPos, rotation: orig.rotation, port},
-                    {color: orig.color, setPort: port || null, pen: orig.pen}));
+                next = derive(appended(current.parts, copyAt(orig, off, port)));
             } else if (cmd.type === 'group') {
                 const {ids, name} = cmd;
-                if (!Array.isArray(ids) || ids.length < 2) throw new Error('group needs at least 2 parts');
+                if (!Array.isArray(ids) || new Set(ids).size < 2) throw new Error('group needs at least 2 parts');
                 for (const pid of ids) if (!hasPart(pid)) throw new Error(`unknown id '${pid}'`);
                 // The new group: ids plus every member of an old group that contains any of them (merged).
                 const toMerge = new Set(ids);
@@ -354,7 +374,7 @@ export const createEditor = ({model, catalog}) => {
                 for (const g of merged) for (const pid of g.parts) toMerge.add(pid);
                 if (merged.length) groups = groups.filter(g => !merged.includes(g));
                 const gid = nextGroupId({groups});
-                groups.push({id: gid, name: name || `Group ${gid}`, parts: [...toMerge]});
+                groups.push({id: gid, name: name ? groupName(name) : `Group ${gid}`, parts: [...toMerge]});
                 next = derive(current.parts, groups);
             } else if (cmd.type === 'setPen') {
                 // A part that draws on the floor in Simulate (view/pen-layer.js): `pen: true`, or gone.
@@ -414,8 +434,8 @@ export const createEditor = ({model, catalog}) => {
             } else if (cmd.type === 'renameGroup') {
                 const {id, name} = cmd;
                 if (!current.groups || !current.groups.some(g => g.id === id)) throw new Error(`unknown group '${id}'`);
-                if (typeof name !== 'string' || !name) throw new Error('bad name');
-                next = derive(current.parts, current.groups.map(g => (g.id === id ? {id: g.id, name, parts: g.parts.slice()} : g)));
+                const label = groupName(name);
+                next = derive(current.parts, current.groups.map(g => (g.id === id ? {id: g.id, name: label, parts: g.parts} : g)));
             } else if (cmd.type === 'moveMany') {
                 const {ids, delta, poses} = cmd;
                 if (!Array.isArray(ids) || ids.length === 0) throw new Error('moveMany needs ids');
@@ -424,11 +444,11 @@ export const createEditor = ({model, catalog}) => {
                     if (!Array.isArray(delta) || delta.length !== 3) throw new Error('bad delta');
                 }
                 if (poses !== undefined) {
-                    if (!Array.isArray(poses)) throw new Error('bad poses');
+                    if (!Array.isArray(poses) || !poses.length) throw new Error('bad poses');
+                    if (new Set(poses.map(pose => pose?.id)).size !== poses.length) throw new Error('moveMany: a part is moved twice');
                     for (const po of poses) {
-                        if (!po.id || !Array.isArray(po.position) || po.position.length !== 3) throw new Error('bad pose position');
-                        if (!Array.isArray(po.rotation) || po.rotation.length !== 9) throw new Error('bad pose rotation');
-                        if (!isProperRotation(po.rotation)) throw new Error('bad rotation det');
+                        if (!po?.id || !Array.isArray(po.position) || po.position.length !== 3) throw new Error('bad pose position');
+                        checkRotation(po.rotation);
                         if (!ids.includes(po.id)) throw new Error(`pose id '${po.id}' not in ids`);
                     }
                 }
@@ -459,7 +479,7 @@ export const createEditor = ({model, catalog}) => {
                 for (const pid of ids) if (!hasPart(pid)) throw new Error(`unknown id '${pid}'`);
                 const selection = [...new Set(ids)];
                 const off = offset || [40, 0, 0];
-                if (!Array.isArray(off) || off.length !== 3) throw new Error('bad offset');
+                if (!Array.isArray(off) || off.length !== 3 || !off.every(Number.isFinite)) throw new Error('bad offset');
                 // Ports for the copies (in model order).
                 const partsToCopy = selection.map(pid => current.parts.find(p => p.id === pid));
                 const ports = portsForCopies(current, catalogMap, partsToCopy);
@@ -468,8 +488,7 @@ export const createEditor = ({model, catalog}) => {
                 selection.forEach((pid, i) => {
                     const orig = partsToCopy[i];
                     const port = ports[i];
-                    const newPos = [orig.position[0] + off[0], orig.position[1] + off[1], orig.position[2] + off[2]];
-                    parts = appended(parts, {part: orig.part, position: newPos, rotation: orig.rotation, port}, {color: orig.color, setPort: port || null, pen: orig.pen});
+                    parts = appended(parts, copyAt(orig, off, port));
                     origToCloneId.set(pid, parts[parts.length - 1].id);
                 });
                 // Clones keep their group structure: a cloned group (two or more members copied) becomes a new group.
@@ -496,7 +515,7 @@ export const createEditor = ({model, catalog}) => {
                 for (const pid of ids) if (!hasPart(pid)) throw new Error(`unknown id '${pid}'`);
                 const want = new Set(ids);
                 if (current.parts.every(p => !want.has(p.id) || p.color === color)) throw new Error('paint: nothing changes');
-                next = derive(current.parts.map(p => (want.has(p.id) ? frozenPart({...p, color}) : p)));
+                next = derive(current.parts.map(p => (want.has(p.id) && p.color !== color ? frozenPart({...p, color}) : p)));
             } else if (cmd.type === 'mirror' || cmd.type === 'align' || cmd.type === 'distribute' || cmd.type === 'toGrid') {
                 const {ids} = cmd;
                 if (!Array.isArray(ids) || ids.length === 0) throw new Error(`${cmd.type} needs ids`);
@@ -520,7 +539,7 @@ export const createEditor = ({model, catalog}) => {
                 for (const po of poses) {
                     const idx = parts.findIndex(x => x.id === po.id);
                     const p = parts[idx];
-                    if (!isProperRotation(po.rotation)) throw new Error(`${cmd.type}: improper rotation for '${po.id}'`);
+                    checkRotation(po.rotation);
                     const changes = {position: po.position, rotation: po.rotation};
                     if (po.part && po.part !== p.part) { changes.part = po.part; changed = true; }
                     if (po.position.some((v, i) => v !== p.position[i]) || po.rotation.some((v, i) => v !== p.rotation[i])) changed = true;
@@ -532,13 +551,7 @@ export const createEditor = ({model, catalog}) => {
                 const {id, port} = cmd;
                 const idx = indexOf(id);
                 if (idx === -1) throw new Error(`unknown id '${id}'`);
-                const meta = catalogMap.get(current.parts[idx].part);
-                if (port !== null && port !== undefined) {
-                    const isMotor = Boolean(partMotorJoint(meta));
-                    const isSensor = meta.category === 'sensor';
-                    if (!isMotor && !isSensor) throw new Error(`port on non-motor/sensor part '${current.parts[idx].part}'`);
-                    if (!['A','B','C','D','E','F'].includes(port)) throw new Error(`bad port '${port}'`);
-                }
+                checkPort(current.parts[idx].part, port);
                 next = derive(withPart(current.parts, idx, {port: port === null || port === undefined ? undefined : port}));
             } else {
                 throw new Error(`unknown command type '${cmd.type}'`);

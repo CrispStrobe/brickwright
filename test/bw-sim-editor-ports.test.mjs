@@ -125,3 +125,24 @@ test('undo of paste restores ports exactly', () => {
     ed.undo();
     assert.deepEqual(ed.model, before);
 });
+
+test('Build can attach a sensor to a numbered port in a legacy model', () => {
+    const editor = createEditor({model: {version: 1, parts: []}, catalog: CATALOG});
+    editor.apply({type: 'place', part: 'sensor.dat', position: [0, 0, 0], rotation: I3, port: '1'});
+    assert.equal(editor.model.parts[0].port, '1');
+    editor.apply({type: 'setPort', id: editor.model.parts[0].id, port: '2'});
+    assert.equal(editor.model.parts[0].port, '2');
+});
+
+test('deleting a hub disconnects surviving devices in a v2 model and Undo restores the connection', () => {
+    const connection = {hub: 'hub', port: '2'};
+    const model = {version: 2, parts: [
+        {id: 'hub', part: 'beam.dat', position: [0, 0, 0], rotation: I3},
+        {id: 'sensor', part: 'sensor.dat', position: [40, 0, 0], rotation: I3, port: connection}
+    ]};
+    const editor = createEditor({model, catalog: CATALOG});
+    editor.apply({type: 'delete', id: 'hub'});
+    assert.equal(editor.model.parts.length, 1);
+    assert.equal(editor.model.parts[0].port, undefined);
+    assert.deepEqual(editor.undo().parts[1].port, connection);
+});

@@ -27,3 +27,19 @@ test('multi-part duplicate copies each selected part once and preserves its grou
     assert.deepEqual(editor.model.groups[1].parts, ['p3', 'p4']);
     assert.equal(editor.model.parts.length, 4);
 });
+
+test('single and grouped duplicates retain load, slide and rotor settings', () => {
+    const model = {version: 1, parts: [
+        {id: 'p1', part: 'motor.dat', position: [0, 0, 0], rotation, rotorAngle: 0},
+        {id: 'p2', part: 'beam.dat', position: [40, 0, 0], rotation, load: true, slides: ['h1']}
+    ]};
+    const editor = createEditor({model, catalog});
+    const one = editor.apply({type: 'clone', id: 'p2'}).parts.at(-1);
+    assert.equal(one.load, true);
+    assert.deepEqual(one.slides, ['h1']);
+    editor.undo();
+    const [motor, beam] = editor.apply({type: 'cloneMany', ids: ['p1', 'p2']}).parts.slice(-2);
+    assert.equal(motor.rotorAngle, 0);
+    assert.equal(beam.load, true);
+    assert.deepEqual(beam.slides, ['h1']);
+});

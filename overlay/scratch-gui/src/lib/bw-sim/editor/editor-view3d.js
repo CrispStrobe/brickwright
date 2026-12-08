@@ -1837,17 +1837,19 @@ export const createEditorView3D = ({container, read, colors, catalog, editor,
         [40, 0, 0], [-40, 0, 0], [0, 0, 40], [0, 0, -40],
         [0, -24, 0]
     ];
-    const pasteParts = (parts, offsets = PASTE_OFFSETS) => {
+    const pasteParts = (parts, offsets = PASTE_OFFSETS, duplicateSelection = false) => {
         const offset = freeOffset({model: editor.model, catalog: catalogMap, parts, offsets});
         if (!offset) {
             status({kind: 'refused', reason: 'noRoom'});
-            return;
+            return false;
         }
         const before = editor.model.parts.length;
-        const ports = portsForCopies(editor.model, catalog, parts);
-        if (!run({type: 'batch', commands: placeCopies(parts, offset, ports)}, {pasted: parts.length})) return;
+        const command = duplicateSelection ? {type: 'cloneMany', ids: parts.map(p => p.id), offset} :
+            {type: 'batch', commands: placeCopies(parts, offset, portsForCopies(editor.model, catalog, parts))};
+        if (!run(command, {pasted: parts.length})) return false;
         setSelection(editor.model.parts.slice(before).map(p => p.id));
         status({kind: 'pasted', count: parts.length});
+        return true;
     };
     /** Ctrl+G: the selection becomes one group (editor-state.js `group`): clicking any member then selects all of it. */
     const groupSelection = () => {
@@ -1864,7 +1866,7 @@ export const createEditorView3D = ({container, read, colors, catalog, editor,
         }
     };
     const duplicate = () => {
-        if (needSelection()) pasteParts(selectedParts());
+        if (needSelection()) pasteParts(selectedParts(), PASTE_OFFSETS, true);
     };
     /**
      * Copies the selection: kept here (it survives switching models) and returned as
@@ -1895,18 +1897,20 @@ export const createEditorView3D = ({container, read, colors, catalog, editor,
         // whatever text is there, so it wins; once it did reach it, other text there came later.
         const stale = clipboard.length && lastCopied !== null && !systemHasCopy;
         const fromText = !text || stale || text === lastCopied ? null : partsFromClipboard(text, catalogMap);
-        if (fromText && fromText.parts.length) {
+        if (fromText) {
+            if (!fromText.parts.length) {
+                status({kind: 'refused', reason: 'clipboardUnknown'});
+                return false;
+            }
             // Parts from elsewhere go where they were in their model, when that spot is free.
             // Fresh ids: the text's own may name parts of this model, which the overlap test would skip.
-            pasteParts(fromText.parts.map((p, i) => ({...p, id: `__paste${i}`})), [[0, 0, 0], ...PASTE_OFFSETS]);
-            return true;
+            return pasteParts(fromText.parts.map((p, i) => ({...p, id: `__paste${i}`})), [[0, 0, 0], ...PASTE_OFFSETS]);
         }
         if (!clipboard.length) {
-            status({kind: 'refused', reason: fromText ? 'clipboardUnknown' : 'clipboardEmpty'});
+            status({kind: 'refused', reason: 'clipboardEmpty'});
             return false;
         }
-        pasteParts(clipboard);
-        return true;
+        return pasteParts(clipboard);
     };
     const paste = async () => {
         if (disposed) return false;
