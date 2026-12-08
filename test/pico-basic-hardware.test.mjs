@@ -7,6 +7,8 @@ import {createPicoBasicConsole} from '../overlay/scratch-gui/src/lib/bw-machines
 import {picoBasicCommands, picoBasicConsoleSpec} from '../overlay/scratch-gui/src/lib/bw-machines/pico-basic-source.js';
 import {basicProfilesFor} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {loadPicoBasicFirmware} from '../overlay/scratch-gui/src/lib/bw-machines/library-media.js';
+import {capturePicoFlashProject, decodePicoFlashProject, mountPicoFlashStorage, PICOBB_FLASH, restorePicoFlashProject}
+    from '../overlay/scratch-gui/src/lib/bw-machines/pico-basic-flash.js';
 
 const requireGui = createRequire(new URL('../packages/scratch-gui/package.json', import.meta.url));
 const {Terminal} = requireGui('@xterm/xterm');
@@ -171,38 +173,44 @@ test('disconnect releases a pending startup and its transport', async () => {
 const localMedia = process.env.PICO_BASIC_MEDIA_DIR;
 const firmwareSkip = !(process.env.CI || localMedia) &&
     'set PICO_BASIC_MEDIA_DIR for a local firmware run; CI acquires the reviewed Pico BASIC media';
+const firmwareFor = profile => localMedia ? readFileSync(`${localMedia}/${profile.id}.uf2`) :
+    loadPicoBasicFirmware(profile);
+
+async function bootFirmware (media, dialect, project) {
+    const [{createRp2040jsAdapter}, {parseUF2}] = await Promise.all([
+        import('bw-board/rp2040js-adapter.js'), import('bw-board/uf2.js')
+    ]);
+    const {image} = parseUF2(media);
+    const adapter = createRp2040jsAdapter();
+    adapter.bootFromFlash(image);
+    const mounted = project && mountPicoFlashStorage(project, adapter.rp2040.flash, image.length, PICOBB_FLASH);
+    const uart = adapter.rp2040.uart[0];
+    let pending = '';
+    let output = '';
+    adapter.onSerial(byte => { output += String.fromCharCode(byte); });
+    const transport = {
+        async write (text) { pending += text; },
+        async read () {
+            await tick();
+            if (uart.rxFIFO.empty) {
+                for (const ch of pending.slice(0, 16)) uart.feedByte(ch.charCodeAt(0));
+                pending = pending.slice(16);
+            }
+            adapter.advanceNs(4e6);
+            const chunk = output;
+            output = '';
+            return chunk;
+        },
+        async close () { mounted?.dispose(); }
+    };
+    // Emulated boot can take longer than a physical Pico under CI load.
+    return createPicoBasicConsole({transport, cursor: cursor(), dialect, bootTimeout: 120_000});
+}
+
 for (const profile of firmwareProfiles) {
     test(`real ${profile.id} UART firmware accepts the host hardware protocol`,
         {skip: firmwareSkip, timeout: 150_000}, async () => {
-            const media = localMedia ? readFileSync(`${localMedia}/${profile.id}.uf2`) :
-                await loadPicoBasicFirmware(profile);
-            const [{createRp2040jsAdapter}, {parseUF2}] = await Promise.all([
-                import('bw-board/rp2040js-adapter.js'), import('bw-board/uf2.js')
-            ]);
-            const adapter = createRp2040jsAdapter();
-            adapter.bootFromFlash(parseUF2(media).image);
-            const uart = adapter.rp2040.uart[0];
-            let pending = '';
-            let output = '';
-            adapter.onSerial(byte => { output += String.fromCharCode(byte); });
-            const transport = {
-                async write (text) { pending += text; },
-                async read () {
-                    await tick();
-                    if (uart.rxFIFO.empty) {
-                        for (const ch of pending.slice(0, 16)) uart.feedByte(ch.charCodeAt(0));
-                        pending = pending.slice(16);
-                    }
-                    adapter.advanceNs(4e6);
-                    const chunk = output;
-                    output = '';
-                    return chunk;
-                },
-                async close () {}
-            };
-            // Instruction-level emulation may take longer to boot than a physical Pico under CI load.
-            const session = createPicoBasicConsole({transport, cursor: cursor(), dialect: profile.dialect,
-                bootTimeout: 120_000});
+            const session = await bootFirmware(await firmwareFor(profile), profile.dialect);
             const transcript = observeTerminal(session.terminal);
             const source = profile.dialect === 'piccolo' ? 'print "HW-PROOF ";6*7' : '10 PRINT "HW-PROOF ";6*7';
             try {
@@ -221,4 +229,47 @@ test('each hardware firmware download resolves its reviewed hash and dialect',
     {skip: !(process.env.CI || process.env.BW_TEST_LIVE_PICO_DOWNLOAD) &&
         'set BW_TEST_LIVE_PICO_DOWNLOAD for local acquisition proof; CI verifies the reviewed Pico BASIC downloads'}, async () => {
         for (const profile of firmwareProfiles) assert.ok((await loadPicoBasicFirmware(profile)).length > 0);
+    });
+
+
+test('real PicoBB saves a program to LittleFS and reopens it in a fresh project and emulator',
+    {skip: firmwareSkip, timeout: 150_000}, async () => {
+        const profile = firmwareProfiles.find(entry => entry.id === 'pico-bbcbasic');
+        const media = await firmwareFor(profile);
+        const stage = {};
+        const visible = text => text.replace(/\x1b\[[0-9;]*[A-Za-z]/g, '');
+        const atPrompt = text => /(?:^|\n)>$/.test(visible(text));
+        const command = async (session, transcript, text) => {
+            const mark = transcript.text.length;
+            assert.equal(session.terminal.send(Buffer.from(text + '\r')), true);
+            return transcript.until(all => atPrompt(all.slice(mark)), 10_000);
+        };
+        const first = await bootFirmware(media, profile.dialect, stage);
+        const firstOutput = observeTerminal(first.terminal);
+        let saved;
+        try {
+            await first.run(picoBasicCommands('PRINT "RESTORED PICO ";6*7'));
+            await firstOutput.until(text => /\nRESTORED PICO\s+42/.test(visible(text)) && atPrompt(text), 10_000);
+            await command(first, firstOutput, 'SAVE "FLASH"');
+            assert.match(firstOutput.text, /LittleFS image v2\.1/);
+            assert.doesNotMatch(firstOutput.text, /Corrupted dir pair|Unable to locate LittleFS/);
+            saved = capturePicoFlashProject(stage);
+            assert.equal(saved?.partitions.length, 1);
+        } finally {
+            firstOutput.dispose();
+            await first.close();
+        }
+        const reopened = {};
+        restorePicoFlashProject(reopened, decodePicoFlashProject(saved));
+        const second = await bootFirmware(media, profile.dialect, reopened);
+        const secondOutput = observeTerminal(second.terminal);
+        try {
+            await secondOutput.until(atPrompt, 40_000);
+            await command(second, secondOutput, 'LOAD "FLASH"');
+            const result = await command(second, secondOutput, 'RUN');
+            assert.match(visible(result), /\nRESTORED PICO\s+42/);
+        } finally {
+            secondOutput.dispose();
+            await second.close();
+        }
     });

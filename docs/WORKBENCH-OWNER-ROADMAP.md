@@ -60,6 +60,15 @@ KIM comparison references include schematics, ROMs, documentation, and independe
 | MACHINE-06 | Verify Logikus and CARDIAC machine-specific Controller widgets can be added, moved, removed, and used alongside ordinary widgets. Show Logikus only for projects with its machine or controls. Open circuit-less CARDIAC lessons with Code and Controller. Fit its layout to the canvas, keep status at the bottom, align the listing, preserve the example name, and verify the input deck, output tray, memory, and reset behavior. |
 | MACHINE-07 | Re-test every supported machine and simulator profile after the integration. Exercise the normal GUI handoff and verify guest output and input. Keep CLI, unit, firmware, browser, and desktop evidence labeled by scope. Track physical hardware and untested third-party media separately. |
 
+### Pico BASIC listings and saved flash
+
+Code validates Pico BASIC listings before UART transfer, including duplicate
+line numbers, standalone editor commands, and generated line prefixes that
+would exceed the firmware limit. Closing an emulator detaches its LittleFS
+bytes before notifying the project. Restoring a saved project owns a copy of
+the decoded filesystem. The PicoBB firmware test saves a program with LittleFS,
+boots a fresh emulator with the restored partition, and runs the loaded program.
+
 ### Controller serial input and Linux lifetime
 
 The shared serial queue validates complete writes before delivery and keeps
