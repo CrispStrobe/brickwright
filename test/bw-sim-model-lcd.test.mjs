@@ -115,3 +115,11 @@ test('a file that is no LeoCAD project, or one too old or cut short, is refused 
     await refused(project(PIECES, {pv: 5}), 'lcd-version');
     await refused(project(PIECES).subarray(0, 120), 'lcd-unreadable');
 });
+
+test('LeoCAD part names with a DAT suffix are recognised and project filenames stay on one line', async () => {
+    const opened = await openModelFile('Tower\r\nmodel.lcd', project([{...PIECES[0], name: '3700.DAT'}], {description: ''}));
+    assert.match(opened.text, /^0 Tower model\r\n0 Name: Tower model\.ldr\r\n/);
+    const parsed = parseModel(opened.text, {catalog: CATALOG});
+    assert.deepEqual(parsed.refusals, []);
+    assert.equal(parsed.model.parts[0].part, '3700.dat');
+});

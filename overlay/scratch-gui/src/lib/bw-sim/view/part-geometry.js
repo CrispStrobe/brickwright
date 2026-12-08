@@ -19,7 +19,7 @@
 // the part fixes itself (a printed face, a motor's drive hub), coloured by
 // vertex colours so they are never tinted by the placed colour.
 //
-// Cached per part name (and piece), never per placement; geometry is in
+// Reused across placements with the same geometry files and colours, in
 // metres, LDraw → world (x, -y, -z)*0.0004, a proper rotation that keeps winding.
 
 import {BufferGeometry, Color, Float32BufferAttribute} from 'three';
@@ -194,21 +194,42 @@ const linesGeometry = (lines, codes, direct, colors, conditional) => {
  * @param {(path: string) => string|undefined} read
  * @param {Map<number, {value: string, edge: string, alpha: number}>} colors
  * @param {{ref: number, take: 'ref'|'rest'}|null} [piece]
- * @returns {{faces: BufferGeometry, edges: BufferGeometry, conditional: BufferGeometry}}
+ * @returns {{faces: BufferGeometry, edges: BufferGeometry, conditional: BufferGeometry, complete: boolean}}
  */
 export const partVisual = (name, read, colors, piece = null) => {
-    const key = name.toLowerCase() + (piece?.ref !== undefined ? `#${piece.take}${piece.ref}` : '') + `@${piece?.rotor?.angle || 0}`;
-    if (cache.has(key)) return cache.get(key);
-    const source = piece?.rotor ? phasedMotorRead(name, read, piece.rotor.meta, piece.rotor.angle) : read;
-    const flat = flattenPart(visualAssembly(name), source, piece?.ref !== undefined ? {topRef: i => (i === piece.ref) === (piece.take === 'ref'), topOwn: piece.take === 'rest'} : {});
+    const key = refKey(name) + (piece?.ref !== undefined ? `#${piece.take}${piece.ref}` : '') + `@${piece?.rotor?.angle || 0}`;
+    const rotorMeta = piece?.rotor?.meta;
+    const colorKey = code => {
+        if (!colors.has(code)) return null;
+        const {value, edge} = colors.get(code);
+        return `${value}/${edge}`;
+    };
+    const previous = cache.get(key);
+    if (previous && previous.rotorMeta === rotorMeta &&
+        previous.files.every(([path, text]) => read(path) === text) &&
+        previous.colors.every(([code, value]) => colorKey(code) === value)) return previous.visual;
+
+    // Include failed path lookups. A higher-priority file can appear later in an MPD or an expanded catalogue.
+    const probes = new Map();
+    const trackedRead = path => {
+        if (!probes.has(path)) probes.set(path, read(path));
+        return probes.get(path);
+    };
+    const source = piece?.rotor ? phasedMotorRead(name, trackedRead, rotorMeta, piece.rotor.angle) : trackedRead;
+    const flat = flattenPart(visualAssembly(refKey(name)), source, piece?.ref !== undefined ?
+        {topRef: i => (i === piece.ref) === (piece.take === 'ref'), topOwn: piece.take === 'rest'} : {});
     const visual = {
         faces: flat.polys.length ? facesGeometry(flat, colors) : new BufferGeometry(),
         edges: linesGeometry(flat.edges, flat.edgeColours, flat.edgeDirect, colors, false),
-        conditional: linesGeometry(flat.optional, flat.optionalColours, flat.optionalDirect, colors, true)
+        conditional: linesGeometry(flat.optional, flat.optionalColours, flat.optionalDirect, colors, true),
+        complete: flat.missing.length === 0
     };
-    // A part whose own file is not there yet (one being added from the LDraw catalogue, its
-    // files on the way) is drawn empty this once and not remembered, so the next draw has it.
-    if (!flat.missing.includes(refKey(name))) cache.set(key, visual);
+    // Empty and partial closures can still be displayed, but must be rebuilt once their files arrive.
+    if (visual.complete) {
+        const codes = new Set([...flat.polyColours, ...flat.edgeColours, ...flat.optionalColours]);
+        codes.delete(16);
+        cache.set(key, {visual, rotorMeta, files: [...probes], colors: [...codes].map(code => [code, colorKey(code)])});
+    }
     return visual;
 };
 

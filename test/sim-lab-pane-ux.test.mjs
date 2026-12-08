@@ -561,3 +561,23 @@ test('filtering clears a previous model error from the new search results', asyn
         assert.equal(gallery.box.querySelector('article').getAttribute('data-model'), 'second');
     } finally { gallery.close(); }
 });
+
+test('the challenges list displays the best result beside its stars', () => {
+    const Challenges = load('sim-lab-challenges.jsx').default;
+    const box = document.createElement('div');
+    document.body.appendChild(box);
+    const text = {challengesTitle: 'Challenges', challengeBest: 'Best: {n} of 3 stars, {text}', challengeStart: 'Start'};
+    try {
+        act(() => {
+            ReactDOM.render(React.createElement(Challenges, {
+                text, challenges: [{id: 'oval-lap', title: 'One lap', mat: 'Line Oval', best: {stars: 3, text: '12.3 s'}}], onStart() {}, onClose() {}
+            }), box);
+        });
+        const challenge = box.querySelector('[data-testid="bw-sim-lab-challenge-oval-lap"]');
+        assert.match(challenge.textContent, /12\.3 s/);
+        assert.equal(challenge.querySelector('[role="img"]').getAttribute('aria-label'), 'Best: 3 of 3 stars, 12.3 s');
+    } finally {
+        act(() => { ReactDOM.unmountComponentAtNode(box); });
+        box.remove();
+    }
+});

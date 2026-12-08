@@ -642,7 +642,9 @@ test('a same-mat Robot Lab challenge arms once after its selection is committed'
     const pane = {
         state: {mat: 'line-oval', shipped: 'example'}, session: {}, hub: {},
         lib: {CHALLENGES: [{id: 'line', mat: 'line-oval'}]},
-        setState(patch, callback) { commit.resolve(() => { applyState.call(this, patch); callback(); }); },
+        setState(patch, callback) {
+            commit.resolve(() => { applyState.call(this, typeof patch === 'function' ? patch(this.state) : patch); callback(); });
+        },
         async openShipped() { assert.equal(this.state.challenge, undefined); },
         armChallenge() { armed++; }, reset
     };
@@ -656,7 +658,7 @@ test('a same-mat Robot Lab challenge arms once after its selection is committed'
 });
 
 test('Simulate restores the previous model after Robot Lab Build fails before creating an editor', async () => {
-    const exitBuild = paneMethod('async exitBuild ()', '\n    /**', {MODEL_TITLE: 'Robot Lab'});
+    const exitBuild = paneMethod('async exitBuild ()', '\n    /**', {MODEL_TITLE: 'Robot Lab', isStorableName: name => Boolean(name)});
     const opened = [];
     const pane = {
         state: {mode: 'build', shipped: 'example'}, opened: {text: 'retained model', name: 'retained.ldr'},
@@ -863,7 +865,7 @@ test('entering Robot Lab Build clears loading for the program request it cancels
 });
 
 test('a refused switch to Simulate retains unsaved Robot Lab edits and their previous Reset source', async () => {
-    const exitBuild = paneMethod('async exitBuild ()', '\n    /**', {MODEL_TITLE: 'Robot Lab'});
+    const exitBuild = paneMethod('async exitBuild ()', '\n    /**', {MODEL_TITLE: 'Robot Lab', isStorableName: name => Boolean(name)});
     const openText = paneMethod('async openText (', '\n    /**');
     const editor = {model: 'unsaved build'};
     const pane = {
@@ -891,7 +893,7 @@ test('a refused stored Robot Lab model preserves the active mat, Reset source an
         localStorage: {getItem: () => null}
     });
     const pane = {
-        state: {status: 'ready', mat: 'sumo', issues: [{message: 'Active note'}]}, lastText: 'original',
+        state: {status: 'ready', mat: 'sumo', issues: [{message: 'Active note'}]}, lastText: 'original', lib: {},
         setState (update) { Object.assign(this.state, typeof update === 'function' ? update(this.state) : update); },
         openText: paneMethod('async openText (', '\n    /**'),
         rememberMeasurementHistory () { throw new Error('Export a history first'); }
@@ -1453,4 +1455,139 @@ test('firmware stays stopped after the replacement scene refuses to load', async
     await paneMethod('async runFirmware ()', '\n    /**').call(pane);
     assert.equal(starts, 0);
     assert.equal(pane.state.status, 'failed');
+});
+
+test('leaving Build keeps the model filename and reports a serialization failure without dropping edits', async () => {
+    const exitBuild = paneMethod('async exitBuild ()', '\n    /**', {MODEL_TITLE: 'Robot Lab', isStorableName: Boolean});
+    const editor = {model: 'edited'};
+    const pane = {
+        state: {mode: 'build', modelFile: 'my-robot.ldr'}, editor, setState: applyState, t: (_key, {error}) => error,
+        lib: {serializeModel: () => { throw new Error('Invalid placement'); }},
+        openText: () => assert.fail('invalid model reached Simulate')
+    };
+    await exitBuild.call(pane);
+    assert.equal(pane.editor, editor);
+    assert.equal(pane.state.message, 'Invalid placement');
+    pane.lib.serializeModel = (_model, {name}) => { assert.equal(name, 'my-robot.ldr'); return 'edited'; };
+    pane.openText = async (_text, name) => assert.equal(name, 'my-robot.ldr');
+    await exitBuild.call(pane);
+    assert.equal(pane.lastText, 'edited');
+});
+
+test('exporting from Build uses the original filename and the edited model’s author', async () => {
+    const save = paneMethod('async saveAs (format)', '\n    /**', {
+        isStorableName: Boolean, MODEL_TITLE: 'Robot Lab',
+        URL: {createObjectURL: () => 'blob:test', revokeObjectURL () {}},
+        document: {createElement: () => ({click () {}})}, setTimeout: callback => callback()
+    });
+    const pane = {
+        state: {modelFile: 'my-robot.ldr'}, editor: {model: {attribution: {author: 'Model Author'}}},
+        opened: {text: '0 Author: Previous Author\n'}, setState: applyState,
+        lib: {async saveModelFile (_model, _format, {name, author}) {
+            assert.equal(name, 'my-robot.ldr');
+            assert.equal(author, 'Model Author');
+            return {data: '', filename: name, mime: 'text/plain'};
+        }}
+    };
+    await save.call(pane, 'ldr');
+    assert.equal(pane.state.message, undefined);
+});
+
+test('closing Challenges while a scene loads does not reopen the panel or arm the judge', async () => {
+    const pending = gate();
+    const start = paneMethod('async startChallenge (id)', '\n    /**');
+    const close = paneMethod('closeChallenges ()', '\n    /**');
+    const pane = {
+        state: {mat: 'plain', challengesOpen: true}, session: {},
+        lib: {CHALLENGES: [{id: 'line', mat: 'line-oval'}]}, setMat: () => pending.promise,
+        armChallenge () { assert.fail('closed panel armed a challenge'); },
+        setState (update, done) { Object.assign(this.state, typeof update === 'function' ? update(this.state) : update); done?.(); }
+    };
+    const opening = start.call(pane, 'line');
+    close.call(pane);
+    pending.resolve(true);
+    await opening;
+    assert.equal(pane.state.challengesOpen, false);
+    assert.equal(pane.state.challenge, undefined);
+});
+
+test('closing Challenges also cancels a queued React update that would have reopened it', async () => {
+    const queued = gate();
+    const start = paneMethod('async startChallenge (id)', '\n    /**');
+    const close = paneMethod('closeChallenges ()', '\n    /**');
+    const pane = {
+        state: {mat: 'plain', challengesOpen: true}, session: {},
+        lib: {CHALLENGES: [{id: 'line', mat: 'line-oval'}]}, setMat: async () => true,
+        armChallenge () { assert.fail('closed panel armed a challenge'); },
+        setState (update, done) {
+            if (typeof update === 'function') queued.resolve(() => { Object.assign(this.state, update(this.state)); done(); });
+            else Object.assign(this.state, update);
+        }
+    };
+    const opening = start.call(pane, 'line');
+    const apply = await queued.promise;
+    close.call(pane);
+    apply();
+    await opening;
+    assert.equal(pane.state.challengesOpen, false);
+    assert.equal(pane.state.challenge, undefined);
+});
+
+test('an unexpected challenge setup failure is displayed without replacing the active challenge', async () => {
+    const pane = {
+        state: {mat: 'plain', challenge: 'original'}, session: {},
+        lib: {CHALLENGES: [{id: 'line', mat: 'line-oval'}]}, setMat: async () => { throw new Error('Physics unavailable'); },
+        t: (_key, {error}) => error, setState: applyState
+    };
+    await paneMethod('async startChallenge (id)', '\n    /**').call(pane, 'line');
+    assert.equal(pane.state.message, 'Physics unavailable');
+    assert.equal(pane.state.challenge, 'original');
+});
+
+test('a catalogue preview for the same part shares one slot and marks the image transient', async () => {
+    const preview = paneMethod('cataloguePreview (part)', '\n    /**');
+    const running = gate();
+    const calls = [];
+    const pane = {catalogFiles: {files: new Map()}, thumbs: {
+        restore(part, color, options) { calls.push([part, color, options]); return running.promise; }
+    }};
+    const one = preview.call(pane, 'beam.dat');
+    const two = preview.call(pane, 'BEAM.DAT');
+    assert.equal(one, two);
+    assert.deepEqual(calls, [['beam.dat', undefined, {transient: true}]]);
+    running.resolve('cached');
+    assert.equal(await two, 'cached');
+});
+
+test('cancelled Build previews settle queued rows and the replacement starts before old downloads finish', async () => {
+    const preview = paneMethod('cataloguePreview (part)', '\n    /**');
+    const cancel = paneMethod('cancelCataloguePreviews ()', '\n    /**');
+    const gateThumb = gate();
+    const pane = {catalogFiles: {files: new Map()}, thumbs: {restore: () => gateThumb.promise}};
+    const old = Array.from({length: 5}, (_, i) => preview.call(pane, `old-${i}.dat`));
+    cancel.call(pane);
+    pane.thumbs = {restore: async () => 'new'};
+    assert.equal(await old[4], null);
+    assert.equal(await preview.call(pane, 'new.dat'), 'new');
+    gateThumb.resolve('old');
+    assert.deepEqual(await Promise.all(old), [null, null, null, null, null]);
+});
+
+test('a rejected thumbnail cache restore falls back to the draw queue without forcing a failed-paint update', async () => {
+    const request = paneMethod('requestThumb (part)', '\n    /**');
+    const draw = paneMethod('drawThumbs ()', '\n    /**');
+    let updates = 0;
+    const pane = {thumbQueue: new Set(), thumbRestores: new Set(), state: {thumbTick: 0},
+        thumbs: {has: () => false, restore: () => Promise.reject(new Error('cache disabled')), render: () => null},
+        setState() { updates++; }};
+    request.call(pane, 'beam.dat');
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual([...pane.thumbQueue], ['beam.dat']);
+    assert.equal(pane.thumbRestores.size, 0);
+    draw.call(pane);
+    assert.equal(updates, 0);
+    pane.thumbs.render = () => 'drawn';
+    pane.thumbQueue.add('beam.dat');
+    draw.call(pane);
+    assert.equal(updates, 1);
 });

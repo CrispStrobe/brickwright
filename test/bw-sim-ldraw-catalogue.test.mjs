@@ -22,7 +22,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import {fileURLToPath} from 'node:url';
 import {openLDrawCatalog} from '../overlay/scratch-gui/src/lib/bw-sim/ldraw/ldraw-catalog.js';
-import {fetchLDrawClosure} from '../overlay/scratch-gui/src/lib/bw-sim/ldraw/ldraw-fetch.js';
+import {fetchLDrawClosure, fetchModelDrawing, vendoredFiles} from '../overlay/scratch-gui/src/lib/bw-sim/ldraw/ldraw-fetch.js';
 import {catalogPartMeta, DECORATION} from '../overlay/scratch-gui/src/lib/bw-sim/part-meta/catalog-parts.js';
 import {createCatalogPartStore, creditOf, CATALOG_PARTS_KEY} from '../overlay/scratch-gui/src/lib/bw-sim/part-meta/catalog-store.js';
 import {validatePartMeta} from '../overlay/scratch-gui/src/lib/bw-sim/contracts.js';
@@ -162,4 +162,265 @@ test('the catalogue search ranks the part number first and needs every word', ()
     assert.deepEqual(searchCatalogue(list, 'ROOF').results.map(p => p.part), ['3039.dat'], 'keywords, any case');
     assert.equal(searchCatalogue(list, 'brick obsolete').total, 0, 'obsolete and subparts are not offered');
     assert.equal(searchCatalogue(list, '').total, 0);
+});
+
+const smallMirror = () => buildCatalogueFixture(new Map([
+    ['parts/a.dat', '0 First part\n'],
+    ['parts/b.dat', '0 Second part\n']
+]));
+const responseFor = (served, url, init) => {
+    const body = served.get(url.slice(BASE.length));
+    if (!body) return new Response(null, {status: 404});
+    const range = /^bytes=(\d+)-(\d+)$/.exec(init?.headers?.Range || '');
+    if (!range) return new Response(body);
+    const [, start, end] = range;
+    return new Response(body.subarray(Number(start), Number(end) + 1), {status: 206,
+        headers: {'Content-Range': `bytes ${start}-${end}/${body.length}`}});
+};
+const makeLibrary = (fetchImpl, options = {}) => openLDrawCatalog({base: BASE, fetchImpl,
+    inflateRaw: bytes => zlib.inflateRawSync(bytes), ...options});
+const chunkRequest = url => /\.zip\.\d+$/.test(url);
+
+test('concurrent catalogue reads share the first Range probe and its whole-chunk response body', async () => {
+    const {served} = smallMirror();
+    const requested = [];
+    let release;
+    const bodyReady = new Promise(resolve => { release = resolve; });
+    const lib = await makeLibrary(async (url, init) => {
+        if (!chunkRequest(url)) return responseFor(served, url, init);
+        requested.push(init?.headers?.Range);
+        await bodyReady;
+        return responseFor(served, url);
+    });
+    const reads = [lib.read('parts/a.dat'), lib.read('parts/b.dat'), lib.read('parts/a.dat')];
+    await new Promise(resolve => setImmediate(resolve));
+    const inFlight = requested.length;
+    release();
+    assert.deepEqual(await Promise.all(reads), ['0 First part\n', '0 Second part\n', '0 First part\n']);
+    assert.equal(inFlight, 1);
+    assert.equal(requested.length, 1);
+});
+
+test('one failed Range probe neither poisons its part nor fails a concurrent request for another part', async () => {
+    const {served} = smallMirror();
+    let fail = true;
+    const lib = await makeLibrary(async (url, init) => {
+        if (chunkRequest(url) && fail) {
+            fail = false;
+            return new Response(null, {status: 503});
+        }
+        return responseFor(served, url, init);
+    });
+    const [a, b] = await Promise.allSettled([lib.read('parts/a.dat'), lib.read('parts/b.dat')]);
+    assert.match(a.reason.message, /HTTP 503/);
+    assert.equal(b.value, '0 Second part\n');
+    assert.equal(await lib.read('parts/a.dat'), '0 First part\n');
+});
+
+test('a short whole chunk is reported and the next request can reload it without Range', async () => {
+    const {served} = smallMirror();
+    const requests = [];
+    const lib = await makeLibrary(async (url, init) => {
+        if (chunkRequest(url)) {
+            requests.push(init?.headers?.Range);
+            if (requests.length === 1) return new Response(new Uint8Array(1));
+        }
+        return responseFor(served, url, init);
+    });
+    await assert.rejects(lib.read('parts/a.dat'), /expected \d+ chunk bytes, got 1/);
+    assert.equal(await lib.read('parts/a.dat'), '0 First part\n');
+    assert.match(requests[0], /^bytes=/);
+    assert.equal(requests[1], undefined);
+});
+
+test('short ranges and same-length ranges for the wrong byte offsets fail before decoding', async () => {
+    for (const defect of ['short', 'wrong offset']) {
+        const {served} = smallMirror();
+        let inflateCalls = 0;
+        const lib = await makeLibrary(async (url, init) => {
+            const response = responseFor(served, url, init);
+            if (!chunkRequest(url)) return response;
+            const data = await response.arrayBuffer();
+            return defect === 'short' ? new Response(data.slice(1), {status: 206, headers: response.headers}) :
+                new Response(data, {status: 206, headers: {'Content-Range': 'bytes 1-2/999'}});
+        }, {inflateRaw: () => { inflateCalls++; return new Uint8Array(); }});
+        await assert.rejects(lib.read('parts/a.dat'), /invalid range response/);
+        assert.equal(inflateCalls, 0);
+    }
+});
+
+test('a failed or size-mismatched inflation does not become a permanently cached part', async () => {
+    const {served} = smallMirror();
+    let inflations = 0;
+    const lib = await makeLibrary(async (url, init) => responseFor(served, url, init), {
+        inflateRaw: data => {
+            inflations++;
+            if (inflations === 1) throw new Error('decoder interrupted');
+            if (inflations === 2) return new Uint8Array();
+            return zlib.inflateRawSync(data);
+        }
+    });
+    await assert.rejects(lib.read('parts/a.dat'), /decoder interrupted/);
+    await assert.rejects(lib.read('parts/a.dat'), /expected \d+ decoded bytes, got 0/);
+    assert.deepEqual(lib.fetched(), []);
+    assert.equal(await lib.read('parts/a.dat'), '0 First part\n');
+    assert.equal(await lib.read('parts/a.dat'), '0 First part\n');
+    assert.deepEqual(lib.fetched(), ['parts/a.dat']);
+    assert.equal(inflations, 3);
+});
+
+test('invalid file bounds, unknown compression and inconsistent stored sizes cannot request mirror chunks', async () => {
+    const {served, files} = smallMirror();
+    const [start, compressed, size] = files['parts/a.dat'];
+    served.set('files.json', Buffer.from(JSON.stringify({
+        'parts/bounds.dat': [start, Number.MAX_SAFE_INTEGER, size, 8],
+        'parts/method.dat': [start, compressed, size, 5],
+        'parts/stored.dat': [start, compressed, compressed + 1, 0],
+        'parts/empty.dat': [start, 0, 0, 0]
+    })));
+    const chunks = [];
+    const lib = await makeLibrary(async (url, init) => {
+        if (chunkRequest(url)) chunks.push(url);
+        return responseFor(served, url, init);
+    });
+    await assert.rejects(lib.read('parts/bounds.dat'), /invalid file bounds/);
+    await assert.rejects(lib.read('parts/method.dat'), /unsupported compression/);
+    await assert.rejects(lib.read('parts/stored.dat'), /invalid stored file size/);
+    assert.equal(await lib.read('parts/empty.dat'), '');
+    assert.deepEqual(chunks, []);
+});
+
+test('a corrupt chunk layout is rejected while opening the catalogue', async () => {
+    const {served} = smallMirror();
+    const manifest = JSON.parse(served.get('manifest.json'));
+    manifest.chunks.push({...manifest.chunks[0], file: 'second'});
+    served.set('manifest.json', Buffer.from(JSON.stringify(manifest)));
+    await assert.rejects(makeLibrary(async (url, init) => responseFor(served, url, init)), /invalid chunk layout/);
+});
+
+test('the parts list can be retried after an HTTP outage or a malformed payload', async () => {
+    const {served} = smallMirror();
+    let requests = 0;
+    const lib = await makeLibrary(async (url, init) => {
+        if (url.endsWith('catalog.json')) {
+            if (++requests === 1) return new Response(null, {status: 503});
+            if (requests === 2) return Response.json({parts: [null]});
+        }
+        return responseFor(served, url, init);
+    });
+    await assert.rejects(lib.catalog(), /HTTP 503/);
+    await assert.rejects(lib.catalog(), /invalid part list/);
+    const [a, b] = await Promise.all([lib.catalog(), lib.catalog()]);
+    assert.deepEqual(a.map(part => part.part), ['a.dat', 'b.dat']);
+    assert.equal(a, b);
+    assert.equal(requests, 3);
+});
+
+const subfile = name => `1 16 0 0 0 1 0 0 0 1 0 0 0 1 ${name}\n`;
+const localGeometry = (bodies, asked = []) => async url => {
+    const file = url.replace(/^static\/ldraw\//, '');
+    asked.push(file);
+    return Object.hasOwn(bodies, file) ? new Response(bodies[file]) : new Response(null, {status: 404});
+};
+
+test('concurrent closures share the local lock, part text and colour table', async () => {
+    const asked = [];
+    const bodies = {'ldraw-lock.json': JSON.stringify({files: {'parts/one.dat': {}}}),
+        'parts/one.dat': '0 One\n', 'LDConfig.ldr': '0 Colours\n'};
+    const fetchImpl = localGeometry(bodies, asked);
+    const [a, b] = await Promise.all([1, 2].map(() => fetchLDrawClosure(['one.dat'], {fetchImpl, withConfig: true, fallback: null})));
+    assert.deepEqual(a.files, b.files);
+    assert.equal(a.read('LDConfig.ldr'), '0 Colours\n');
+    assert.deepEqual(asked, ['ldraw-lock.json', 'parts/one.dat', 'LDConfig.ldr']);
+});
+
+test('a malformed local lock can be refreshed by a later closure', async () => {
+    const bodies = {'ldraw-lock.json': '{"files":[]}', 'parts/one.dat': '0 One\n'};
+    const asked = [];
+    const fetchImpl = localGeometry(bodies, asked);
+    const options = {fetchImpl, fallback: null};
+    assert.equal((await fetchLDrawClosure(['one.dat'], options)).read('parts/one.dat'), '0 One\n');
+    bodies['ldraw-lock.json'] = JSON.stringify({files: {'p/primitive.dat': {}}});
+    const files = await vendoredFiles(options);
+    assert.deepEqual([...files], ['p/primitive.dat']);
+    assert.equal(asked.filter(name => name === 'ldraw-lock.json').length, 2);
+});
+
+test('a transient vendored part error is visible and the part can be fetched on retry', async () => {
+    let once = true;
+    const get = localGeometry({'parts/one.dat': '0 One\n'});
+    const fetchImpl = url => {
+        if (url.endsWith('/parts/one.dat') && once) {
+            once = false;
+            return new Response(null, {status: 429});
+        }
+        return get(url);
+    };
+    const options = {fetchImpl, fallback: null};
+    await assert.rejects(fetchLDrawClosure(['one.dat'], options), /HTTP 429/);
+    assert.equal((await fetchLDrawClosure(['one.dat'], options)).read('parts/one.dat'), '0 One\n');
+});
+
+test('a part absent on one load becomes visible when an installation is repaired', async () => {
+    const bodies = {};
+    const fetchImpl = localGeometry(bodies);
+    const options = {fetchImpl, fallback: null};
+    assert.deepEqual((await fetchLDrawClosure(['one.dat'], options)).missing, ['one.dat']);
+    bodies['parts/one.dat'] = '0 Repaired\n';
+    const repaired = await fetchLDrawClosure(['one.dat'], options);
+    assert.equal(repaired.read('parts/one.dat'), '0 Repaired\n');
+    assert.deepEqual(repaired.missing, []);
+});
+
+test('qualified part and primitive references use their listed directories without duplicating prefixes', async () => {
+    const asked = [];
+    const fetchImpl = localGeometry({'parts/a.dat': subfile('P\\48\\disc.dat'), 'p/48/disc.dat': '0 Disc\n'}, asked);
+    const closure = await fetchLDrawClosure(['Parts\\A.dat'], {fetchImpl, fallback: null});
+    assert.deepEqual(closure.missing, []);
+    assert.equal(closure.read(' P\\48\\DISC.dat '), '0 Disc\n');
+    assert.deepEqual(asked, ['ldraw-lock.json', 'parts/a.dat', 'p/48/disc.dat']);
+});
+
+test('nested MPD references prefer embedded files, resolve cycles once and ignore unused sections', async () => {
+    const asked = [];
+    const fetchImpl = localGeometry({'parts/shell.dat': subfile('parts\\embedded.dat'), 'parts/tip.dat': '0 Tip\n',
+        'parts/embedded.dat': subfile('wrong.dat')}, asked);
+    const model = {parts: [{part: 'shell.dat'}], files: {
+        'Embedded.dat': subfile('nested.dat') + subfile('tip.dat'),
+        'Parts\\Nested.dat': subfile('embedded.dat'),
+        'unused.dat': subfile('not-on-disk.dat')
+    }};
+    const closure = await fetchModelDrawing(model, {fetchImpl, fallback: null});
+    assert.deepEqual(closure.missing, []);
+    assert.deepEqual(asked, ['ldraw-lock.json', 'parts/shell.dat', 'parts/tip.dat']);
+    assert.equal(closure.read('parts/embedded.dat'), model.files['Embedded.dat']);
+    assert.equal(closure.read('parts/nested.dat'), model.files['Parts\\Nested.dat']);
+    assert.equal(closure.read('parts/tip.dat'), '0 Tip\n');
+});
+
+test('visual assembly aliases work with spaces and case around an ordinary library reference', async () => {
+    const fetchImpl = localGeometry({'parts/45601.dat': '0 Hub\n', 'parts/45601c01.dat': '0 Assembly\n'});
+    const closure = await fetchLDrawClosure(['  45601.DAT  '], {fetchImpl, fallback: null});
+    assert.equal(closure.read('parts/45601c01.dat'), '0 Assembly\n');
+    assert.deepEqual(closure.missing, []);
+});
+
+test('a valid primitive can resolve after a higher-priority directory has a temporary error', async () => {
+    const get = localGeometry({'p/shape.dat': '0 Primitive\n'});
+    const fetchImpl = url => url.endsWith('/parts/shape.dat') ?
+        new Response(null, {status: 503}) : get(url);
+    const closure = await fetchLDrawClosure(['shape.dat'], {fetchImpl, fallback: null});
+    assert.equal(closure.read('p/shape.dat'), '0 Primitive\n');
+    assert.deepEqual(closure.missing, []);
+});
+
+test('a complete partial response may omit the total chunk size', async () => {
+    const {served} = smallMirror();
+    const lib = await makeLibrary(async (url, init) => {
+        const response = responseFor(served, url, init);
+        if (!chunkRequest(url)) return response;
+        return new Response(response.body, {status: 206,
+            headers: {'Content-Range': response.headers.get('Content-Range').replace(/\/\d+$/, '/*')}});
+    });
+    assert.equal(await lib.read('parts/a.dat'), '0 First part\n');
 });

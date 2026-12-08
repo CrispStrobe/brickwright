@@ -419,3 +419,297 @@ test('new measurement previews follow default fallback after a chosen target dis
         assert.equal(f.panel.previewDefinition(), null, 'no preview without any valid target');
     }
 });
+
+test('angles need three distinct parts in the add form and in an existing measurement draft', () => {
+    const f = editorFixture();
+    f.choose('bw-sim-lab-measurement-kind', 'angle');
+    f.choose('bw-sim-lab-measurement-target-2', 'b');
+    assert.equal(f.control('bw-sim-lab-measurement-add').props.disabled, true);
+    assert.equal(f.panel.previewDefinition(), null);
+    f.submit();
+    assert.equal(f.changes.length, 0);
+    assert.match(f.control('bw-sim-lab-measurement-editor-status').props.children, /three distinct parts/);
+    f.choose('bw-sim-lab-measurement-target-2', 'c');
+    f.submit();
+    assert.deepEqual(f.changes[0].at(-1).targets, ['a', 'b', 'c']);
+
+    const id = f.changes[0].at(-1).id;
+    f.edit(id);
+    f.choose('bw-sim-lab-measurement-target-2', 'a');
+    f.submit();
+    assert.equal(f.changes.length, 1);
+    assert.equal(f.panel.previewDefinition(), null);
+});
+
+test('a scene replacement clears the Add draft before shared part IDs can reuse its values', () => {
+    const f = editorFixture({modelKey: 'original'});
+    f.choose('bw-sim-lab-measurement-kind', 'mass');
+    f.choose('bw-sim-lab-measurement-target-0', 'b');
+    f.name('Old model mass');
+    f.panel.state.rolePackId = 'previous-pack';
+    const previous = f.panel.props;
+    f.panel.props = {...previous, modelKey: 'replacement'};
+    f.panel.componentDidUpdate(previous);
+    assert.equal(f.panel.state.rolePackId, '');
+    assert.equal(f.panel.previewDefinition(), null);
+    f.submit();
+    assert.deepEqual(f.changes[0].at(-1), {id: 'custom-1', kind: 'distance', label: 'distance', targets: ['a', 'b'], visible: true});
+});
+
+test('a mounted measurement panel adopts the new scene’s plot choices', () => {
+    const definitions = [...props.definitions, {...props.definitions[0], id: 'travel'}];
+    const f = editorFixture({definitions, initialPlots: ['span']});
+    const old = f.panel.props;
+    f.panel.props = {...old, session: {model: {}}, initialPlots: ['travel']};
+    f.panel.componentDidUpdate(old);
+    assert.equal(f.control('bw-sim-measurement-plot-toggle-span').props.checked, false);
+    assert.equal(f.control('bw-sim-measurement-plot-toggle-travel').props.checked, true);
+});
+
+test('plots for removed definitions do not attach to a later definition with the same id', () => {
+    const f = editorFixture({initialPlots: ['span']});
+    const old = f.panel.props;
+    f.panel.props = {...old, definitions: []};
+    f.panel.componentDidUpdate(old);
+    const empty = f.panel.props;
+    f.panel.props = {...empty, definitions: [{...props.definitions[0], label: 'Replacement'}]};
+    f.panel.componentDidUpdate(empty);
+    assert.equal(f.control('bw-sim-measurement-plot-toggle-span').props.checked, false);
+});
+
+test('replacing a measurement picker cancels the callback on its original view only', () => {
+    const oldCalls = [], newCalls = [];
+    const f = editorFixture({onPickTarget: callback => oldCalls.push(callback)});
+    f.panel.requestTarget(0);
+    const old = f.panel.props;
+    f.panel.props = {...old, onPickTarget: callback => newCalls.push(callback)};
+    f.panel.componentDidUpdate(old);
+    assert.equal(oldCalls[1], null);
+    assert.equal(newCalls.length, 0);
+    oldCalls[0]('b');
+    assert.equal(f.panel.state.targets[0], '');
+    assert.equal(f.panel.state.picking, null);
+});
+
+test('changing an existing measurement’s kind keeps Add-form joints out of its draft', () => {
+    const mechanism = bindingFixture();
+    const definition = {id: 'turn', kind: 'jointAngle', label: 'Old target', joint: 'j0', binding: 'legacy'};
+    const f = editorFixture({definitions: [definition], mechanism, rows: []});
+    f.choose('bw-sim-lab-measurement-kind', 'jointAngle');
+    f.choose('bw-sim-lab-measurement-joint', 'j1');
+    f.edit('turn');
+    f.choose('bw-sim-lab-measurement-kind', 'jointSpeed');
+    assert.equal(f.control('bw-sim-lab-measurement-joint').props.value, '');
+    assert.equal(f.panel.state.editor.selectedBinding, '');
+    f.submit();
+    assert.equal(f.changes.length, 0);
+    f.choose('bw-sim-lab-measurement-joint', 'j0');
+    f.submit();
+    assert.equal(f.changes[0][0].joint, 'j0');
+});
+
+test('changing a bound quantity from joint to rope clears its previous binding', () => {
+    const mechanism = bindingFixture();
+    const definition = {id: 'turn', kind: 'jointAngle', label: 'Hinge', joint: 'j0',
+        binding: readings.jointBinding(mechanism, mechanism.joints[0])};
+    const f = editorFixture({definitions: [definition], mechanism, rows: []});
+    f.edit('turn');
+    f.choose('bw-sim-lab-measurement-kind', 'tension');
+    assert.equal(f.panel.state.editor.selectedBinding, '');
+    f.choose('bw-sim-lab-measurement-rope', 'r0');
+    f.submit();
+    assert.equal(f.changes[0][0].binding, readings.ropeBinding(mechanism.couplings[0]));
+});
+
+test('a stale draft keeps Save and scene picking disabled even after its name is changed', () => {
+    const f = editorFixture({onPickTarget () {}});
+    f.edit('span');
+    const old = f.panel.props;
+    f.panel.props = {...old, definitions: [{...old.definitions[0], label: 'Different measurement'}]};
+    f.panel.componentDidUpdate(old);
+    f.name('Another draft name');
+    assert.equal(f.control('bw-sim-lab-measurement-save').props.disabled, true);
+    assert.equal(f.control('bw-sim-measurement-pick-0').props.disabled, true);
+    assert.match(f.control('bw-sim-lab-measurement-editor-status').props.children, /model or measurement changed/i);
+    assert.equal(f.changes.length, 0);
+});
+
+test('malformed measurement names leave both the saved definitions and the draft available for retry', () => {
+    const f = editorFixture();
+    f.edit('span');
+    f.name('A\tB');
+    f.submit();
+    assert.equal(f.changes.length, 0);
+    assert.match(f.control('bw-sim-lab-measurement-editor-status').props.children, /could not be saved/i);
+    assert.equal(f.panel.state.editor.label, 'A\tB');
+    f.name('A to B');
+    f.submit();
+    assert.equal(f.changes[0][0].label, 'A to B');
+});
+
+test('a deferred preset action cannot overwrite measurements for a replacement scene', () => {
+    const f = editorFixture({teachingPreset: {title: 'Original lesson', definitions: props.definitions}});
+    f.edit('span');
+    let complete;
+    f.panel.setState = (_update, callback) => { complete = callback; };
+    f.control('bw-sim-measurement-teaching-preset').props.onClick();
+    f.panel.props = {...f.panel.props, session: {model: {}}, teachingPreset: {title: 'New lesson', definitions: []}};
+    complete();
+    assert.equal(f.changes.length, 0);
+});
+
+test('Escape cancels a point pick first, then cancels the edit and returns focus', () => {
+    const requests = [];
+    const f = editorFixture({onPickTarget: request => requests.push(request)});
+    f.edit('span');
+    f.panel.requestTarget(0);
+    let stopped = 0;
+    const escape = () => f.control('bw-sim-lab-measurement-editor').props.onKeyDown({
+        key: 'Escape', preventDefault () {}, stopPropagation () { stopped++; }
+    });
+    escape();
+    assert.equal(requests[1], null);
+    assert.ok(f.panel.state.editor);
+    escape();
+    assert.equal(f.panel.state.editor, null);
+    assert.equal(f.focus.count, 1);
+    assert.equal(stopped, 2);
+});
+
+test('cancel restores focus to the form when the invoking row is gone', () => {
+    const f = editorFixture();
+    f.edit('span');
+    f.panel.returnFocus = {isConnected: false, focus () { assert.fail('focused detached row'); }};
+    let restored = 0;
+    f.panel.nameInput.current = {focus () { restored++; }};
+    f.panel.cancelEdit();
+    assert.equal(restored, 1);
+});
+
+test('CSV-restored plot selections publish only unique IDs belonging to the current model', () => {
+    const ids = [];
+    const f = editorFixture({onPlotSelection: value => ids.push(value)});
+    const recorder = findElement(f.panel.render(), element => typeof element.props?.onRestoredSelection === 'function');
+    recorder.props.onRestoredSelection(['missing', 'span', 'span']);
+    assert.deepEqual(f.panel.state.plots, ['span']);
+    assert.deepEqual(ids, [['span']]);
+});
+
+const ControlPair = loadJSX('sim-lab-control-pair.jsx').default;
+const comparisonContext = hash => ({modelSha256: hash.repeat(64)});
+const baselineContext = comparisonContext('a');
+const controlContext = comparisonContext('b');
+const historyFor = (context, definitions, values) => ({
+    ...context,
+    packet: experiments.experimentsFromRuns([{
+        id: 'run-1', modelSha256: context.modelSha256, origin: 'simulation', definitions,
+        samples: [{elapsedMs: 0, timeMs: 0, readings: definitions.map((d, index) => ({
+            ...d, value: values[index], available: values[index] !== null,
+            reason: values[index] === null ? 'missing-target' : '',
+            unit: schema.MEASUREMENT_KINDS[d.kind].unit, source: d.kind === 'mass' ? 'configured-mass' : 'configured-weight'
+        }))}]
+    }], context)
+});
+const channel = (id, kind = 'mass') => ({id, kind, label: id, targets: ['a']});
+const comparisonPanel = (overrides = {}) => {
+    const applied = [];
+    const panel = new ControlPair({locale: 'en', context: baselineContext,
+        histories: [historyFor(baselineContext, [channel('a1'), channel('a2')], [1, 3]),
+            historyFor(controlContext, [channel('b1'), channel('b2', 'weight')], [3, 5])],
+        onPair: packet => applied.push(packet), onClear () {}, ...overrides});
+    panel.setState = update => Object.assign(panel.state, typeof update === 'function' ? update(panel.state) : update);
+    const choose = (role, context) => panel.chooseRun(role, `${context.modelSha256}:run-1`);
+    const map = (i, a, b) => { panel.mapMeasurement(i, 'baseline', a); panel.mapMeasurement(i, 'control', b); };
+    const control = id => findElement(panel.render(), element => element.props?.['data-testid'] === `bw-sim-control-pair-${id}`);
+    const markup = () => renderToStaticMarkup(panel.render());
+    return {panel, applied, choose, map, control, markup};
+};
+
+test('a changed history prompts reselection and offers the changed run again', () => {
+    const f = comparisonPanel();
+    f.choose('baseline', baselineContext);
+    f.choose('control', controlContext);
+    f.map(0, 'a1', 'b1');
+    assert.equal(f.control('apply').props.disabled, false);
+    f.panel.props.histories[0].packet.runs[0].samples[0][2][0][0] = 2;
+    assert.equal(f.control('baseline').props.value, '');
+    assert.equal(f.control('baseline-measurement-0').props.disabled, true);
+    assert.equal(f.control('apply').props.disabled, true);
+    assert.match(f.markup(), /selected history changed/i);
+    f.choose('baseline', baselineContext);
+    f.map(0, 'a1', 'b1');
+    f.panel.apply();
+    assert.equal(f.applied.length, 1);
+});
+
+test('choosing the same unchanged run keeps explicit channel mappings intact', () => {
+    const f = comparisonPanel();
+    f.choose('baseline', baselineContext); f.choose('control', controlContext);
+    f.map(0, 'a1', 'b1');
+    f.choose('control', controlContext);
+    assert.deepEqual(f.panel.state.mappings, [{baselineId: 'a1', controlId: 'b1'}]);
+    assert.equal(f.control('apply').props.disabled, false);
+});
+
+test('compare refuses duplicate endpoints and mismatched measurement kinds before applying', () => {
+    const f = comparisonPanel();
+    f.choose('baseline', baselineContext); f.choose('control', controlContext);
+    f.map(0, 'a1', 'b2');
+    assert.equal(f.control('apply').props.disabled, true);
+    assert.match(f.markup(), /same kind/);
+    f.panel.apply();
+    assert.equal(f.applied.length, 0);
+    f.map(0, 'a1', 'b1');
+    f.panel.addMapping();
+    f.map(1, 'a2', 'b1');
+    assert.equal(f.control('apply').props.disabled, true);
+    assert.match(f.markup(), /mapped once/);
+    f.panel.apply();
+    assert.equal(f.applied.length, 0);
+});
+
+test('an invalid saved measurement cannot break the run chooser', () => {
+    const incorrect = historyFor(baselineContext, [channel('a1')], [1]);
+    incorrect.packet.runs[0].definitions[0] = null;
+    const f = comparisonPanel({histories: [incorrect]});
+    f.choose('baseline', baselineContext);
+    assert.equal(f.control('baseline').props.value, '');
+    assert.match(f.markup(), /saved histories are unavailable/i);
+});
+
+test('switching models leaves the idle comparison quiet and clears a real draft visibly', () => {
+    const f = comparisonPanel();
+    const previous = f.panel.props;
+    f.panel.props = {...previous, context: controlContext};
+    f.panel.componentDidUpdate(previous);
+    assert.equal(f.panel.state.error, '');
+    f.choose('control', controlContext);
+    f.panel.props = previous;
+    f.panel.componentDidUpdate({...previous, context: controlContext});
+    assert.match(f.panel.state.error, /current model changed/i);
+    assert.equal(f.control('control').props.value, '');
+});
+
+test('an unsuccessful Clear keeps the control pair and exposes the error', () => {
+    const f = comparisonPanel();
+    f.choose('baseline', baselineContext); f.choose('control', controlContext); f.map(0, 'a1', 'b1');
+    f.panel.apply();
+    const pair = f.applied[0];
+    f.panel.props = {...f.panel.props, pair, onClear () { throw new Error('Storage unavailable'); }};
+    assert.doesNotThrow(() => f.panel.clear());
+    assert.match(f.markup(), /Could not clear the control pair: Storage unavailable/);
+    assert.equal(f.panel.props.pair, pair);
+});
+
+test('control comparison shows unavailable differences while rendering huge finite readings faithfully', () => {
+    const a = historyFor(baselineContext, [channel('a1')], [-Number.MAX_VALUE]);
+    const b = historyFor(controlContext, [channel('b1')], [Number.MAX_VALUE]);
+    const f = comparisonPanel({histories: [a, b]});
+    f.choose('baseline', baselineContext); f.choose('control', controlContext); f.map(0, 'a1', 'b1');
+    f.panel.apply();
+    f.panel.props = {...f.panel.props, pair: f.applied[0]};
+    const markup = f.markup();
+    assert.match(markup, /share simulation times, but no differences/);
+    assert.match(markup, /1\.797693e\+308/);
+    assert.doesNotMatch(markup, /NaN|Infinity/);
+});

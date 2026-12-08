@@ -89,9 +89,10 @@ import {
 } from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {
-    BUILD_POLAR, CAMERA_ANIMATION_MS, VIEW_DIRECTIONS, applyCameraAction, cameraKeyAction, configureOrbitControls, easeOut, orbitAboutPivot,
+    BUILD_POLAR, CAMERA_ANIMATION_MS, VIEW_DIRECTIONS, applyCameraAction, cameraKeyAction, configureOrbitControls, easeOut, framePosition, orbitAboutPivot,
     viewCubeDirection, wheelZoomFactor, zoomAbout
 } from '../view/camera-nav.js';
+import {createGpuFrameQueue} from '../view/gpu-frame-queue.js';
 import {TransformControls} from 'three/addons/controls/TransformControls.js';
 import {LDU_M, lduToWorld} from '../contracts.js';
 import {partGeometry, partVisual} from '../view/part-geometry.js';
@@ -199,7 +200,7 @@ export const createEditorView3D = ({container, read, colors, catalog, editor,
     const canvas = renderer.domElement;
     canvas.dataset.testid = 'bw-sim-lab-editor-canvas';
     canvas.tabIndex = 0;
-    Object.assign(canvas.style, {width: '100%', height: '100%', display: 'block', borderRadius: '6px', touchAction: 'none', outline: 'none',
+    Object.assign(canvas.style, {width: '100%', height: '100%', display: 'block', borderRadius: '6px', touchAction: 'none',
         userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none'});
     container.appendChild(canvas);
     const catalogMap = catalog instanceof Map ? catalog : new Map(Object.entries(catalog || {}));
@@ -781,10 +782,11 @@ export const createEditorView3D = ({container, read, colors, catalog, editor,
     s.add(pivotObject);
     // Registered before OrbitControls and TransformControls: this listener decides
     // first what a press means (gizmo, part drag, box select or camera).
-    canvas.addEventListener('pointerdown', event => onDown(event));
+    canvas.addEventListener('pointerdown', onDown);
     // Fingers' moves and lifts too: a finger is followed here and kept from three's
     // controls (stopImmediatePropagation), except one that grabbed a gizmo handle.
-    for (const type of ['pointermove', 'pointerup', 'pointercancel']) canvas.addEventListener(type, event => onTouchEvent(event));
+    const touchEvents = ['pointermove', 'pointerup', 'pointercancel'];
+    for (const type of touchEvents) canvas.addEventListener(type, onTouchEvent);
     const transform = new TransformControls(camera, canvas);
     transform.setSpace('world');
     transform.setSize(1.25);
@@ -1837,17 +1839,19 @@ export const createEditorView3D = ({container, read, colors, catalog, editor,
         [40, 0, 0], [-40, 0, 0], [0, 0, 40], [0, 0, -40],
         [0, -24, 0]
     ];
-    const pasteParts = (parts, offsets = PASTE_OFFSETS) => {
+    const pasteParts = (parts, offsets = PASTE_OFFSETS, duplicateSelection = false) => {
         const offset = freeOffset({model: editor.model, catalog: catalogMap, parts, offsets});
         if (!offset) {
             status({kind: 'refused', reason: 'noRoom'});
-            return;
+            return false;
         }
         const before = editor.model.parts.length;
-        const ports = portsForCopies(editor.model, catalog, parts);
-        if (!run({type: 'batch', commands: placeCopies(parts, offset, ports)}, {pasted: parts.length})) return;
+        const command = duplicateSelection ? {type: 'cloneMany', ids: parts.map(p => p.id), offset} :
+            {type: 'batch', commands: placeCopies(parts, offset, portsForCopies(editor.model, catalog, parts))};
+        if (!run(command, {pasted: parts.length})) return false;
         setSelection(editor.model.parts.slice(before).map(p => p.id));
         status({kind: 'pasted', count: parts.length});
+        return true;
     };
     /** Ctrl+G: the selection becomes one group (editor-state.js `group`): clicking any member then selects all of it. */
     const groupSelection = () => {
@@ -1864,7 +1868,7 @@ export const createEditorView3D = ({container, read, colors, catalog, editor,
         }
     };
     const duplicate = () => {
-        if (needSelection()) pasteParts(selectedParts());
+        if (needSelection()) pasteParts(selectedParts(), PASTE_OFFSETS, true);
     };
     /**
      * Copies the selection: kept here (it survives switching models) and returned as
@@ -1895,18 +1899,20 @@ export const createEditorView3D = ({container, read, colors, catalog, editor,
         // whatever text is there, so it wins; once it did reach it, other text there came later.
         const stale = clipboard.length && lastCopied !== null && !systemHasCopy;
         const fromText = !text || stale || text === lastCopied ? null : partsFromClipboard(text, catalogMap);
-        if (fromText && fromText.parts.length) {
+        if (fromText) {
+            if (!fromText.parts.length) {
+                status({kind: 'refused', reason: 'clipboardUnknown'});
+                return false;
+            }
             // Parts from elsewhere go where they were in their model, when that spot is free.
             // Fresh ids: the text's own may name parts of this model, which the overlap test would skip.
-            pasteParts(fromText.parts.map((p, i) => ({...p, id: `__paste${i}`})), [[0, 0, 0], ...PASTE_OFFSETS]);
-            return true;
+            return pasteParts(fromText.parts.map((p, i) => ({...p, id: `__paste${i}`})), [[0, 0, 0], ...PASTE_OFFSETS]);
         }
         if (!clipboard.length) {
-            status({kind: 'refused', reason: fromText ? 'clipboardUnknown' : 'clipboardEmpty'});
+            status({kind: 'refused', reason: 'clipboardEmpty'});
             return false;
         }
-        pasteParts(clipboard);
-        return true;
+        return pasteParts(clipboard);
     };
     const paste = async () => {
         if (disposed) return false;
@@ -2248,12 +2254,10 @@ export const createEditorView3D = ({container, read, colors, catalog, editor,
     const fitBox = (box, direction, {animate = false} = {}) => {
         const b = box.isEmpty() ? new Box3(new Vector3(-0.05, floorY ?? 0, -0.05), new Vector3(0.05, (floorY ?? 0) + 0.05, 0.05)) : box;
         const sphere = b.getBoundingSphere(new Sphere());
-        const radius = Math.max(0.02, sphere.radius);
-        const vHalf = camera.fov * Math.PI / 360;
-        const hHalf = Math.atan(Math.tan(vHalf) * camera.aspect);
-        const distance = radius / Math.sin(Math.min(vHalf, hHalf)) * 1.15;
-        const dir = (direction || camera.position.clone().sub(controls.target)).clone().normalize();
-        moveCamera({position: sphere.center.clone().addScaledVector(dir, distance).toArray(), target: sphere.center.toArray()}, {animate});
+        const target = sphere.center.toArray();
+        const {position} = framePosition({centre: target, radius: sphere.radius,
+            direction: (direction || camera.position.clone().sub(controls.target)).toArray(), fovDeg: camera.fov, aspect: camera.aspect});
+        moveCamera({position, target}, {animate});
     };
     /** Double click on a part: the view centres on the clicked point, at the same distance. */
     const focusOn = point => {
@@ -2314,6 +2318,7 @@ export const createEditorView3D = ({container, read, colors, catalog, editor,
     let wheelOrbit = null; // a trackpad's scroll: its pivot, kept while the scrolling goes on
     const zoomInput = (event, factor) => {
         const distance = camera.position.distanceTo(controls.target);
+        if (!(distance > 0) || !Number.isFinite(distance)) return;
         const wanted = Math.min(controls.maxDistance, Math.max(Math.max(0.01, controls.minDistance), distance * factor));
         applyCamera(zoomAbout({position: camera.position.toArray(), target: controls.target.toArray(),
             point: zoomPointAt(event), factor: wanted / distance}));
@@ -2323,6 +2328,7 @@ export const createEditorView3D = ({container, read, colors, catalog, editor,
         const action = cameraTrackpadWheel(event, cameraGestures.trackpadSlide, canvas.clientHeight);
         if (!action) return;
         stopCameraAnimation();
+        if (action.kind !== 'orbit') wheelOrbit = null;
         if (action.kind === 'zoom') {
             zoomInput(event, wheelZoomFactor({deltaY: action.dy, ctrlKey: event.ctrlKey}));
         } else if (action.kind === 'orbit') {
@@ -2413,12 +2419,19 @@ export const createEditorView3D = ({container, read, colors, catalog, editor,
     const travelled = (event, g) => Math.hypot(event.clientX - g.x, event.clientY - g.y);
 
     function onDown (event) {
+        const touch = event.pointerType === 'touch';
+        if ((!touch && (tracker.count || touchGizmo !== null)) ||
+            (gesture && !gesture.touch && gesture.pointerId !== event.pointerId)) {
+            event.stopImmediatePropagation();
+            return;
+        }
         gizmoPointerId = event.pointerId;
-        lastTouch = event.pointerType === 'touch';
+        lastTouch = touch;
+        wheelOrbit = null;
         stopCameraAnimation();
-        if (lastTouch) { onTouchDown(event); return; }
+        if (touch) { onTouchDown(event); return; }
         readModifiers(event);
-        canvas.focus();
+        if (event.button === 0) canvas.focus({preventScroll: true});
         if (cubeHit(event)) {
             // The view cube: its face, edge or corner turns the view there (OrbitControls never sees the press).
             event.stopImmediatePropagation();
@@ -2868,21 +2881,18 @@ export const createEditorView3D = ({container, read, colors, catalog, editor,
     }
     function onTouchEvent (event) {
         if (event.pointerType !== 'touch') return;
+        if (event.type === 'pointercancel') {
+            event.stopImmediatePropagation();
+            if (event.pointerId === touchGizmo || tracker.has(event.pointerId)) cancelTouch();
+            return;
+        }
         if (event.pointerId === touchGizmo) {
-            if (event.type === 'pointermove') return;
-            touchGizmo = null;
-            if (event.type === 'pointercancel') {
-                // The browser took the finger: the handle lets go and nothing changes (TransformControls has no cancel).
-                preview = null;
-                clearGhost();
-                transform.pointerUp({x: 0, y: 0, button: 0});
-                placeMeshes();
-            }
+            if (event.type === 'pointerup') touchGizmo = null;
             return;
         }
         event.stopImmediatePropagation();
         const p = touchAt(event);
-        onTouch(event.type === 'pointermove' ? tracker.move(p) : tracker.up(p, {cancelled: event.type === 'pointercancel'}),
+        onTouch(event.type === 'pointermove' ? tracker.move(p) : tracker.up(p),
             at(event.clientX, event.clientY));
     }
     /** Acts on what the fingers did (touch-gestures.js); `where` is the finger's position for a move or a lift. */
@@ -2981,9 +2991,8 @@ export const createEditorView3D = ({container, read, colors, catalog, editor,
 
     /** Esc (or its button): a drag in progress is called off, else the placing tool ends, else the selection is cleared. */
     const escape = () => {
-        if (gesture && (gesture.kind === 'box' || gesture.kind === 'cameraPan' || gesture.kind === 'gizmo')) {
-            onUp({pointerId: gesture.pointerId, type: 'pointercancel'});
-            stopLongPress(); tracker.reset();
+        if (tracker.count || touchGizmo !== null || (gesture && ['box', 'cameraPan', 'orbit', 'gizmo'].includes(gesture.kind))) {
+            cancelPointer();
             return;
         }
         if (gesture && gesture.kind === 'part') {
@@ -3041,7 +3050,7 @@ export const createEditorView3D = ({container, read, colors, catalog, editor,
             const camAction = cameraKeyAction(event);
             if (camAction) {
                 event.preventDefault();
-                if (applyCameraAction(camera, controls, camAction, canvas.clientHeight)) cameraTouched = true;
+                nudgeCamera(camAction);
                 return;
             }
         }
@@ -3063,8 +3072,44 @@ export const createEditorView3D = ({container, read, colors, catalog, editor,
     };
     const releaseSpace = event => { if (event.code === 'Space' || event.key === ' ') spaceHeld = false; };
     const onKeyUp = event => { releaseSpace(event); readModifiers(event); };
-    const cancelPointer = () => { spaceHeld = false; if (gesture && !gesture.touch) onUp({pointerId: gesture.pointerId, type: 'pointercancel'}); };
-    const lostCapture = event => { if ((gesture?.kind === 'box' || gesture?.kind === 'cameraPan' || gesture?.kind === 'gizmo') && gesture.pointerId === event.pointerId) cancelPointer(); };
+    const nudgeCamera = action => {
+        if (!action) return false;
+        stopCameraAnimation();
+        wheelOrbit = null;
+        const moved = applyCameraAction(camera, controls, action);
+        if (moved) cameraTouched = true;
+        return moved;
+    };
+    const cancelTouch = () => {
+        if (!tracker.count && touchGizmo === null) return false;
+        dropTouchGesture();
+        tracker.reset();
+        gesture = null;
+        if (touchGizmo !== null) {
+            touchGizmo = null;
+            preview = null;
+            transform.reset();
+            transform.pointerUp({button: 0});
+            placeMeshes();
+        }
+        clearGhost();
+        updateGizmo();
+        showConnectors([]);
+        controls.enabled = true;
+        transform.enabled = !pickMode;
+        setCursor('');
+        emitHold();
+        return true;
+    };
+    const cancelPointer = () => {
+        spaceHeld = false;
+        wheelOrbit = null;
+        if (!cancelTouch() && gesture) onUp({pointerId: gesture.pointerId, type: 'pointercancel'});
+    };
+    const lostCapture = event => {
+        const id = event.pointerId;
+        if (gesture?.pointerId === id || id === touchGizmo || tracker.has(id)) cancelPointer();
+    };
     canvas.addEventListener('lostpointercapture', lostCapture);
     window.addEventListener('blur', cancelPointer);
     window.addEventListener('keyup', releaseSpace);
@@ -3166,61 +3211,41 @@ export const createEditorView3D = ({container, read, colors, catalog, editor,
 
     // ---- frame loop hooks -----------------------------------------------------------
     const drawSize = new Vector2();
-    const resize = () => {
+    const gpuFrames = createGpuFrameQueue(renderer.getContext());
+    const resize = ({defer = true} = {}) => {
         const width = Math.max(1, container.clientWidth || 0);
         const height = Math.max(1, container.clientHeight || Math.round(width * 0.6));
-        // Only on a change: setting the pixel ratio (or the size) resets the canvas — its drawing
-        // buffer is reallocated and cleared — which every frame was a GPU stall and a forced redraw.
         const ratio = Math.min(2, window.devicePixelRatio || 1);
-        if (renderer.getPixelRatio() !== ratio) {
-            renderer.setPixelRatio(ratio);
-            invalidate();
-        }
         const size = renderer.getSize(drawSize);
-        if (size.x !== width || size.y !== height) {
-            invalidate();
-            renderer.setSize(width, height, false);
-            camera.aspect = width / height;
+        const pixelsChanged = renderer.getPixelRatio() !== ratio;
+        const sizeChanged = size.x !== width || size.y !== height;
+        const aspect = width / height;
+        if (!sizeChanged && !pixelsChanged && camera.aspect === aspect) return false;
+        invalidate();
+        if ((sizeChanged || pixelsChanged) && defer && gpuFrames.busy()) return null;
+        if (pixelsChanged) renderer.setPixelRatio(ratio);
+        if (sizeChanged) renderer.setSize(width, height, false);
+        if (camera.aspect !== aspect) {
+            camera.aspect = aspect;
             camera.updateProjectionMatrix();
-            // Until the learner moves the camera, keep the whole model in view as the pane settles.
             if (!cameraTouched) frameModel();
         }
+        return true;
     };
     const drawnCamera = new Matrix4();
     const drawnProjection = new Matrix4();
-    // One frame in flight. A pointer move that changes a highlight or drags the gizmo asks for a
-    // frame; on a software GPU (SwiftShader) a 2,054-part frame takes seconds to draw, and the
-    // browser does not hold the animation loop back, so every move queued another whole frame: 23
-    // for one hover, click and drag, up to minutes of GPU work that the next screenshot, readback or
-    // pick waited behind. A fence after each frame says when the GPU is done with it; until then the
-    // view stays dirty and draws the latest state once the GPU is free. (Two in flight let the
-    // renderer stall in the browser's own queue instead: a 12-move drag took 15 s, not 0.3 s.)
-    const MAX_FRAMES_IN_FLIGHT = 1;
-    const gl = renderer.getContext();
-    const canFence = typeof gl.fenceSync === 'function';
-    const inFlight = [];
-    const dropFences = () => {
-        if (!gl.isContextLost()) for (const f of inFlight) gl.deleteSync(f);
-        inFlight.length = 0;
-    };
-    /** Frees the finished frames' fences; true while MAX_FRAMES_IN_FLIGHT are still pending. */
-    const gpuBusy = () => {
-        if (gl.isContextLost()) { inFlight.length = 0; return false; }
-        while (inFlight.length && gl.getSyncParameter(inFlight[0], gl.SYNC_STATUS) === gl.SIGNALED) gl.deleteSync(inFlight.shift());
-        return inFlight.length >= MAX_FRAMES_IN_FLIGHT;
-    };
     /**
      * Draws a frame when anything in it changed since the last one (`invalidate`: the model, a
      * highlight, a ghost, the gizmo, the controls; or the camera, compared here), or when `force`d.
      * @returns {boolean} whether it drew
      */
     const render = ({force = false} = {}) => {
-        resize();
+        if (resize({defer: !force}) === null) return false;
         stepCamera();
         fitGizmo();
         camera.updateMatrixWorld();
         if (!force && !dirty && camera.matrixWorld.equals(drawnCamera) && camera.projectionMatrix.equals(drawnProjection)) return false;
-        if (!force && gpuBusy()) {
+        if (!force && gpuFrames.busy()) {
             dirty = true; // drawn once the GPU has finished the frame before
             return false;
         }
@@ -3242,11 +3267,7 @@ export const createEditorView3D = ({container, read, colors, catalog, editor,
         placeMeasureLabel();
         renderer.render(s, camera);
         drawViewCube();
-        if (canFence && !gl.isContextLost()) {
-            // a forced frame while one is in flight: the newest fence covers the ones before it
-            while (inFlight.length >= MAX_FRAMES_IN_FLIGHT) gl.deleteSync(inFlight.shift());
-            inFlight.push(gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0));
-        }
+        gpuFrames.submitted();
         return true;
     };
     const dispose = () => {
@@ -3259,9 +3280,11 @@ export const createEditorView3D = ({container, read, colors, catalog, editor,
         canvas.removeEventListener('blur', cancelPointer);
         canvas.removeEventListener('lostpointercapture', lostCapture);
         unsubscribe();
-        dropFences();
+        gpuFrames.dispose();
         if (paletteDrag) detachPaletteDrag();
         insight.dispose();
+        canvas.removeEventListener('pointerdown', onDown);
+        for (const type of touchEvents) canvas.removeEventListener(type, onTouchEvent);
         canvas.removeEventListener('pointermove', onMove);
         canvas.removeEventListener('pointerup', onUp);
         canvas.removeEventListener('pointercancel', onUp);
@@ -3328,7 +3351,7 @@ export const createEditorView3D = ({container, read, colors, catalog, editor,
     return {
         canvas, render, resize, dispose, setTool, frameModel, pressPalettePart,
         /** A frame waits to be drawn, or the GPU has not finished the frames drawn (render's fences). */
-        get drawing () { gpuBusy(); return dirty || inFlight.length > 0; },
+        get drawing () { gpuFrames.busy(); return dirty || gpuFrames.pending > 0; },
         /** Target-first: whether a palette part could go into the pinned target, and placing it there. */
         fitsTarget, placeIntoTarget,
         get pinnedTarget () { return pinned ? {partId: pinned.partId, connectorId: pinned.connectorId, part: pinned.part} : null; },
@@ -3394,7 +3417,7 @@ export const createEditorView3D = ({container, read, colors, catalog, editor,
         selectAll: () => { setSelection(editor.model.parts.map(p => p.id)); status({kind: 'selected', count: selection.length}); },
         deleteSelection, duplicate, copy, paste, pasteText, undo, redo, view, fitSelection, groupSelection, ungroupSelection, escape,
         /** A camera key (view/camera-nav.js), as on the focused view; true when the camera moved. */
-        nudge: event => { const moved = applyCameraAction(camera, controls, cameraKeyAction(event), canvas.clientHeight); if (moved) cameraTouched = true; return moved; },
+        nudge: event => nudgeCamera(cameraKeyAction(event)),
         setMotion, setOverlay,
         hideSelection, isolate, showAll, setHidden, mirror: mirrorSelection, align: alignSelection, distribute: distributeSelection,
         toGrid: selectionToGrid, paint: paintSelection, setPick, enterGroup, leaveGroup, setPartPose, moveSelectionBy, turnSelectionBy,

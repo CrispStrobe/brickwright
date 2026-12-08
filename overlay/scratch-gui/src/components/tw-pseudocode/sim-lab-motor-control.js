@@ -8,8 +8,11 @@ export const setMixerMotorPower = (api, id, power) => {
 };
 
 /** The drive pad is continuous; neither movement-pair port may require finite manual steps. */
-export const manualDriveAllowed = (manualJog, movementPair) =>
-    !(movementPair || ['A', 'B']).some(port => manualJog?.[port] !== undefined);
+export const manualDriveAllowed = (manualJog, movementPair) => {
+    const pair = movementPair ?? ['A', 'B'];
+    return Array.isArray(pair) && pair.length === 2 && pair[0] !== pair[1] &&
+        pair.every(port => typeof port === 'string' && /^[A-F]$/.test(port) && manualJog?.[port] === undefined);
+};
 
 /**
  * A finite manual step from the measured encoder angle. Clamp only the requested target;

@@ -77,7 +77,10 @@ const SimLabChallenges = ({text: T, challenges, active, onStart, onClose}) => {
                             <span style={{flex: '1 1 auto', minWidth: 0}}>
                                 <span style={{display: 'block', fontWeight: 600}}>{c.title}</span>
                                 <span style={{display: 'block', color: '#64748b'}}>{c.mat}{c.best ? ' · ' : ''}
-                                    {c.best && <Stars n={c.best.stars} label={fill(T.challengeBest, {n: c.best.stars, text: c.best.text})} />}</span>
+                                    {c.best && <>
+                                        <Stars n={c.best.stars} label={fill(T.challengeBest, {n: c.best.stars, text: c.best.text})} />
+                                        <span aria-hidden="true"> · {c.best.text}</span>
+                                    </>}</span>
                             </span>
                             <button type="button" data-testid={`bw-sim-lab-challenge-start-${c.id}`} onClick={() => onStart(c.id)} style={button}>
                                 {T.challengeStart}

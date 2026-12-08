@@ -33,6 +33,7 @@ import {activateUndoSurface, getUndoState, notifyUndoState, registerUndoSurface}
 import {SIM_LAB_STORAGE_KEY, simLabRecordFromText, readSimLabStorage, isStorableName} from '../../lib/bw-sim/model/sim-lab-persist.js';
 import SimLabPalette from './sim-lab-palette.jsx';
 import SimLabReadings from './sim-lab-readings.jsx';
+import {READINGS_STEP_MS, deviceReadingRows, readDistance, updateReadings} from './sim-lab-telemetry.js';
 import SimLabConnections from './sim-lab-connections.jsx';
 import SimLabBrickButtons from './sim-lab-brick-buttons.jsx';
 import SimLabMeasurements, {measurementWords} from './sim-lab-measurements.jsx';
@@ -111,11 +112,13 @@ const TEXT = {
         exampleFailed: 'Could not load the example program: {error}',
         exampleFailedUnknown: 'No error details were provided.',
         mat: 'Mat', drive: 'Drive', forward: 'Forward', back: 'Back', left: 'Left', right: 'Right', stop: 'Stop', speed: 'Speed',
-        driveHelp: 'Hold an arrow (or use the arrow keys) to drive with motors A and B.', readout: 'Hub', air: 'Air',
+        driveHelp: 'Hold an arrow or use the arrow keys to drive the selected motor pair.', readout: 'Hub', air: 'Air',
         drawingPreview: 'Live drawing', issues: 'Notes about this model', time: 'Simulated time: {s} s', canvasLabel: '3D view of the simulated model',
         parts: 'Parts', saveHelp: 'Save the model as a file', port: 'Port', none: 'none',
         saveFormats: {ldr: 'LDraw (.ldr)', mpd: 'LDraw multi-part (.mpd)', io: 'BrickLink Studio (.io)'},
         fileFailed: 'Could not open {name}: {error}',
+        storedModelUnavailable: 'Could not read the project’s Robot Lab model storage: {error}',
+        storedMatUnavailable: 'The saved mat “{mat}” is unavailable. The plain mat was used.',
         fileErrors: {
             'io-encrypted': 'this BrickLink Studio file is password-protected (an older Studio made it). Open it in a current Studio and save it again, or export it there as LDraw (File › Export As).',
             'io-no-model': 'this BrickLink Studio file holds no LDraw model (model.ldr).',
@@ -136,6 +139,7 @@ const TEXT = {
         helpBuild: 'How to build', helpParts: 'Placing parts',
         readingsTitle: 'Readings', readingsMotors: 'Motors', readingsSensors: 'Sensors', readingsEmpty: 'This model has no motors or sensors.',
         readingsMotor: 'Motor {port}', readingsSensor: '{kind} {port}', readingsClose: 'Close',
+        readingsReplay: 'Select Now to see live readings.',
         challengesTitle: 'Challenges', challengeStart: 'Start', challengeRestart: 'Start again', challengeAgain: 'Try again',
         challengeOthers: 'All challenges', challengeReady: 'Press Run to begin.', challengeTime: '{s} s',
         challengeProgress: 'Challenge progress',
@@ -156,6 +160,7 @@ const TEXT = {
         catalogueOpen: 'Add a part from the LDraw catalogue', catalogueTitle: 'LDraw catalogue', catalogueBack: 'Back to the parts',
         catalogueHint: 'Number or name, e.g. 3001, slope 45', catalogueLoading: 'Loading the catalogue…',
         catalogueUnavailable: 'The LDraw catalogue could not be loaded ({error}). It needs a network connection.',
+        catalogueRetry: 'Retry catalogue',
         catalogueAbout: 'Search all {total} LDraw parts. Added parts stay on this device.',
         catalogueCount: '{shown} of {total} parts', catalogueAdd: 'Add', catalogueAdding: 'Adding…', catalogueHave: 'Added',
         catalogueAdded: '{name} added. Click in the view to place it.',
@@ -235,11 +240,13 @@ const TEXT = {
         exampleFailed: 'Das Beispielprogramm konnte nicht geladen werden: {error}',
         exampleFailedUnknown: 'Es wurden keine Fehlerdetails gemeldet.',
         mat: 'Matte', drive: 'Fahren', forward: 'Vorwärts', back: 'Rückwärts', left: 'Links', right: 'Rechts', stop: 'Stopp', speed: 'Tempo',
-        driveHelp: 'Halte einen Pfeil gedrückt (oder nutze die Pfeiltasten), um mit den Motoren A und B zu fahren.', readout: 'Hub', air: 'Luft',
+        driveHelp: 'Halte einen Pfeil gedrückt oder nutze die Pfeiltasten, um das ausgewählte Motorpaar zu steuern.', readout: 'Hub', air: 'Luft',
         drawingPreview: 'Live-Zeichnung', issues: 'Hinweise zu diesem Modell', time: 'Simulierte Zeit: {s} s', canvasLabel: '3D-Ansicht des simulierten Modells',
         parts: 'Teile', saveHelp: 'Das Modell als Datei speichern', port: 'Port', none: 'keiner',
         saveFormats: {ldr: 'LDraw (.ldr)', mpd: 'LDraw mehrteilig (.mpd)', io: 'BrickLink Studio (.io)'},
         fileFailed: '{name} konnte nicht geöffnet werden: {error}',
+        storedModelUnavailable: 'Der Modellspeicher des Roboter-Labors konnte nicht gelesen werden: {error}',
+        storedMatUnavailable: 'Die gespeicherte Matte „{mat}“ ist nicht verfügbar. Die leere Matte wurde verwendet.',
         fileErrors: {
             'io-encrypted': 'Diese BrickLink-Studio-Datei ist mit einem Passwort geschützt (von einer älteren Studio-Version). Öffne sie in einem aktuellen Studio und speichere sie neu, oder exportiere sie dort als LDraw (Datei › Exportieren als).',
             'io-no-model': 'Diese BrickLink-Studio-Datei enthält kein LDraw-Modell (model.ldr).',
@@ -260,6 +267,7 @@ const TEXT = {
         helpBuild: 'So baust du', helpParts: 'Teile platzieren',
         readingsTitle: 'Messwerte', readingsMotors: 'Motoren', readingsSensors: 'Sensoren', readingsEmpty: 'Dieses Modell hat keine Motoren oder Sensoren.',
         readingsMotor: 'Motor {port}', readingsSensor: '{kind} {port}', readingsClose: 'Schließen',
+        readingsReplay: 'Wähle „jetzt“, um die aktuellen Messwerte zu sehen.',
         challengesTitle: 'Aufgaben', challengeStart: 'Starten', challengeRestart: 'Neu starten', challengeAgain: 'Nochmal',
         challengeOthers: 'Alle Aufgaben', challengeReady: 'Drücke Start, um zu beginnen.', challengeTime: '{s} s',
         challengeProgress: 'Aufgabenfortschritt',
@@ -280,6 +288,7 @@ const TEXT = {
         catalogueOpen: 'Ein Teil aus dem LDraw-Katalog hinzufügen', catalogueTitle: 'LDraw-Katalog', catalogueBack: 'Zurück zu den Teilen',
         catalogueHint: 'Nummer oder Name, z. B. 3001, slope 45', catalogueLoading: 'Katalog wird geladen…',
         catalogueUnavailable: 'Der LDraw-Katalog konnte nicht geladen werden ({error}). Er braucht eine Netzwerkverbindung.',
+        catalogueRetry: 'Katalog erneut laden',
         catalogueAbout: 'Durchsuche alle {total} LDraw-Teile. Hinzugefügte Teile bleiben auf diesem Gerät.',
         catalogueCount: '{shown} von {total} Teilen', catalogueAdd: 'Hinzufügen', catalogueAdding: 'Wird hinzugefügt…', catalogueHave: 'Vorhanden',
         catalogueAdded: '{name} hinzugefügt. Klicke in die Ansicht, um es zu platzieren.',
@@ -337,8 +346,7 @@ const MAX_FRAME_MS = 50;
 /** Replay (Simulate, paused): the last 20 s of simulated time, a pose about every 33 ms of it. */
 const REPLAY_MS = 20000;
 const REPLAY_STEP_MS = 33;
-/** Readings: 10 samples per simulated second, the last 10 s drawn. */
-const READINGS_SAMPLES = 100;
+const REPLAY_LIMIT = Math.ceil(REPLAY_MS / REPLAY_STEP_MS) + 1;
 /** A challenge is judged this often (simulated ms); its best results are kept on this device. */
 const CHALLENGE_STEP_MS = 100;
 const CHALLENGE_BEST_KEY = 'bw-sim-challenge-best';
@@ -347,7 +355,7 @@ const readBest = () => {
         const saved = JSON.parse(localStorage.getItem(CHALLENGE_BEST_KEY) || '{}');
         if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return {};
         return Object.fromEntries(Object.entries(saved).filter(([, result]) =>
-            Number.isInteger(result?.stars) && result.stars >= 0 && result.stars <= 3 &&
+            Number.isInteger(result?.stars) && result.stars >= 1 && result.stars <= 3 &&
             Number.isFinite(result.value) && result.value >= 0));
     } catch { return {}; }
 };
@@ -506,12 +514,30 @@ class SimLabPane extends React.Component {
 
     onCameraPreferences = event => this.setState({cameraGestures: event.detail});
 
+    onDriveBlur = () => this.stopDrive();
+
+    onDrivePointerEnd = event => {
+        const pointer = this.driveHold?.owner;
+        if (pointer && typeof pointer !== 'string' && pointer.id === event.pointerId) this.stopDrive();
+    };
+
+    onDriveVisibility = () => {
+        if (document.hidden) this.stopDrive();
+    };
+
     async componentDidMount () {
         window.addEventListener(CAMERA_PREFERENCES_EVENT, this.onCameraPreferences);
+        window.addEventListener('blur', this.onDriveBlur);
+        // Keep releases outside the pad observable when pointer capture is unavailable.
+        window.addEventListener('pointerup', this.onDrivePointerEnd, true);
+        window.addEventListener('pointercancel', this.onDrivePointerEnd, true);
+        document.addEventListener('visibilitychange', this.onDriveVisibility);
         window.addEventListener(ROBOT_LAB_EVENTS.open, this.openRequestedCodeExample);
         this._menuMounted = true;
         this.unregisterMenu = registerEditorMenuActions('robots', () => this.editorMenuActions());
-        this.onProgramStart = () => { if (this.state.manualOverride) this.setManualOverride(false); };
+        this.onProgramStart = () => {
+            if (this.state.manualOverride || this.driveHold) this.setManualOverride(false);
+        };
         this.props.vm?.runtime?.on('PROJECT_RUN_START', this.onProgramStart);
         window.__bwSimLab = {
             get status () { return this._pane.state.status; },
@@ -720,6 +746,7 @@ class SimLabPane extends React.Component {
     }
 
     selectConnection (selection) {
+        if (this.state.manualOverride || this.driveHold) this.setManualOverride(false);
         this.runConnection = null;
         this.releaseRadioConnection();
         this.stopClock();
@@ -728,6 +755,7 @@ class SimLabPane extends React.Component {
     }
 
     disconnectConnection () {
+        if (this.state.manualOverride || this.driveHold) this.setManualOverride(false);
         this.runConnection = null;
         this.releaseRadioConnection();
         this.stopClock();
@@ -779,6 +807,7 @@ class SimLabPane extends React.Component {
     /** stop from a block: pause the world, leave the program running (it may start it again). */
     apiStop () {
         if (!this.session) return;
+        if (this.state.manualOverride || this.driveHold) this.setManualOverride(false);
         this.runConnection = null;
         this.connections?.pauseRun();
         if (this.session.lockstep) { this.pauseFirmware(); return; }
@@ -910,7 +939,12 @@ class SimLabPane extends React.Component {
     }
 
     componentDidUpdate (prevProps, prevState) {
+        if (this.driveHold && (!this.manualControlsActive() || this.driveHold.session !== this.session)) this.stopDrive();
+        if (this.state.manualOverride && !this.manualControlsActive()) this.setManualOverride(false);
         if (prevProps.vm !== this.props.vm) {
+            prevProps.vm?.runtime?.removeListener('PROJECT_RUN_START', this.onProgramStart);
+            this.props.vm?.runtime?.on('PROJECT_RUN_START', this.onProgramStart);
+            if (this.state.manualOverride || this.driveHold) this.setManualOverride(false);
             this.releaseRadioConnection();
             this.shippedRequest?.abort();
             this.programRequest?.abort();
@@ -947,6 +981,10 @@ class SimLabPane extends React.Component {
 
     componentWillUnmount () {
         window.removeEventListener(CAMERA_PREFERENCES_EVENT, this.onCameraPreferences);
+        window.removeEventListener('blur', this.onDriveBlur);
+        window.removeEventListener('pointerup', this.onDrivePointerEnd, true);
+        window.removeEventListener('pointercancel', this.onDrivePointerEnd, true);
+        document.removeEventListener('visibilitychange', this.onDriveVisibility);
         window.removeEventListener(ROBOT_LAB_EVENTS.open, this.openRequestedCodeExample);
         this._menuMounted = false;
         if (this.unregisterMenu) this.unregisterMenu();
@@ -1001,6 +1039,7 @@ class SimLabPane extends React.Component {
         // The pictures stay drawn (part-thumbnails.js keeps them); only the renderer goes.
         if (this.thumbs) { try { this.thumbs.dispose(); } catch { /* a lost context may already be gone */ } }
         this.thumbs = null;
+        this.cancelCataloguePreviews();
         this.thumbQueue.clear();
         this.thumbRestores = new Set();
     }
@@ -1075,9 +1114,13 @@ class SimLabPane extends React.Component {
             this.palette = {...palette, byCode: new Map([...palette.common, ...palette.more].map(c => [c.code, c]))};
             this.editView.setPlaceColor(this.state.placeColor ?? DEFAULT_COLOR);
             this.editView.setHidden(this.storedHidden());
-            // Palette pictures: null without WebGL (the palette then shows names only).
+            // Only stock parts can reuse pictures across library versions. Read the stored IDs
+            // once, outside the per-tile visibility and image lookups.
+            this.catalogueThumbParts = new Set((this.lib.catalogueParts?.() || []).map(entry => entry.part));
+            const stockColors = read('ldconfig.ldr') === this.catalogFiles.read('ldconfig.ldr');
             this.thumbs = createPartThumbnails({
-                read: this.catalogFiles.read, colors, color: DEFAULT_COLOR, persistent: true
+                read: this.catalogFiles.read, colors, color: DEFAULT_COLOR,
+                persistent: part => stockColors && !this.catalogueThumbParts.has(part)
             });
             this.editView.setOverlay({ports: this.state.showPorts, motion: this.state.showMotion});
             this.unsubscribeInsight = this.editor.subscribe(() => {
@@ -1265,7 +1308,7 @@ class SimLabPane extends React.Component {
         if (!model) return undefined;
         // The name is written into the text's `0 Name:` line; one the record could not
         // keep would make the reopened text differ, so such a name is not used at all.
-        const name = !this.editor && isStorableName(this.state.modelFile) ? this.state.modelFile : 'my-model.ldr';
+        const name = isStorableName(this.state.modelFile) ? this.state.modelFile : 'my-model.ldr';
         this.rememberMeasurementHistory();
         const context = measurementModelContext(model, this.opened?.text || '', this.lib.serializeModel);
         return simLabRecordFromText(this.lib.serializeModel(model, {name, title: MODEL_TITLE, precision: 12}),
@@ -1276,9 +1319,10 @@ class SimLabPane extends React.Component {
     onBundleCollect (event) {
         try {
             const record = this.currentRecord();
+            if (record === undefined) return;
             if (record) localStorage.setItem(SIM_LAB_STORAGE_KEY, JSON.stringify(record));
-            else if (record === null) localStorage.removeItem(SIM_LAB_STORAGE_KEY);
-            if (record !== undefined && !clearSimLabSaveFailure()) throw new Error('Recording storage could not confirm the save');
+            else localStorage.removeItem(SIM_LAB_STORAGE_KEY);
+            if (!clearSimLabSaveFailure()) throw new Error('Recording storage could not confirm the save');
             if (this.measurementSaveError && this.state.message === this.measurementSaveError) this.setState({message: ''});
             this.measurementSaveError = null;
         } catch (error) {
@@ -1297,50 +1341,89 @@ class SimLabPane extends React.Component {
         if (outcome !== 'loaded' && outcome !== 'legacy') return;
         // Mount reads storage itself once the chunk is in.
         if (!this.lib || this.disposed) return;
+        this.shippedRequest?.abort();
+        this.programRequest?.abort();
+        this.shippedRequest = null;
+        this.programRequest = null;
+        this.loadToken = {};
+        this.routeRequest = null;
+        this.toolbarStarting = null;
         this.endChallenge();
-        this.setState({instructions: null, examplesOpen: false, examplesLesson: false, lessonKey: null, challengesOpen: false});
         if (this.state.status === 'running') this.pause();
-        if (this.editor || this.state.mode === 'build') {
-            this.teardownEditor();
-            this.setState({mode: 'simulate', placing: null, selection: []});
-        }
+        this.firmwareControl = null;
+        if (this.editor || this.state.mode === 'build') this.teardownEditor();
+        // The bundle has already committed the new project's storage. Stop showing or collecting the old scene.
+        this.teardown({keepRenderer: true});
+        this.firmware = null;
+        this.opened = null;
+        this.lastText = null;
+        this.clearReplay();
+        this.measurementSaveError = null;
+        this.setState({status: 'loading', mode: 'simulate', modelFile: null, shipped: null, mat: null, route: 'scratch',
+            placing: null, selection: [], instructions: null, examplesOpen: false, examplesLesson: false,
+            lessonKey: null, challengesOpen: false, message: '', info: '', issues: [], blockers: [],
+            programLoading: false, runNeedsProgram: false, manualOverride: false, portPicker: null,
+            simMs: 0, rtf: null, view3d: 'loading'});
         this.measurementModels.clear();
         this.measurementExperiments.clear();
         this.measurementControlPair = null;
         this.measurementRecording = createMeasurementRecorder();
         this.measurementContext = null;
         this.measurementSelection = null;
-        this.measurementReader = null; this.measurements = [];
+        this.measurementReader = null;
+        this.measurementPreviewReader = null;
+        this.measurementPreview = null;
+        this.measurementRows = [];
+        this.measurementRowsTime = null;
+        this.measurementSampleTime = null;
+        this.measurements = [];
         await this.openStored();
     }
 
     /** Open the project's model, or the default model when the project has none. */
     async openStored () {
+        if (this.disposed || !this.lib) return;
+        const restore = this.storedRestore = {};
+        const vm = this.props?.vm;
         const pendingSave = simLabSaveFailure();
         let stored;
         try {
             stored = readSimLabStorage(localStorage.getItem(SIM_LAB_STORAGE_KEY));
-        } catch {
-            stored = {record: null, refusals: []}; // storage disabled: nothing was restored
+        } catch (error) {
+            stored = {record: null, refusals: [{severity: 'warning', code: 'project-model-unreadable',
+                message: this.t('storedModelUnavailable', {error: error?.message || String(error)})}]};
         }
         const {record, refusals} = stored;
-        const mat = record?.mat || null;
-        if (record) {
-            const opening = this.openText(record.ldraw, record.name || 'my-model.ldr', null,
-                {mat, measurements: record.measurements, experiments: record.experiments});
-            const token = this.loadToken;
-            const request = this.shippedRequest;
-            const admitted = await opening;
-            if (admitted === false || token !== this.loadToken || request !== this.shippedRequest || this.disposed) return;
-            this.lastText = record.ldraw;
-        } else {
-            const opening = this.openShipped(modelKey(this.lib.MODELS[0]), {mat});
-            const request = this.shippedRequest;
-            const admitted = await opening;
-            if (admitted === false || request !== this.shippedRequest || this.disposed) return;
+        let mat = record?.mat || null;
+        if (mat && this.lib.MATS?.some(entry => entry.id === mat) === false) {
+            refusals.push({severity: 'warning', code: 'project-mat-unavailable', message: this.t('storedMatUnavailable', {mat})});
+            mat = null;
         }
-        if (pendingSave && !this.disposed) { this.measurementSaveError = pendingSave; this.setState({message: pendingSave}); }
-        if (refusals.length && !this.disposed) this.setState(s => ({issues: [...refusals, ...s.issues]}));
+        const opening = record ?
+            this.openText(record.ldraw, record.name || 'my-model.ldr', null,
+                {mat, route: 'scratch', measurements: record.measurements, experiments: record.experiments}) :
+            this.openShipped(modelKey(this.lib.MODELS[0]), {mat, route: 'scratch'});
+        // A shipped load gets its scene token later, after fetching; its request owns both stages.
+        const {loadToken, shippedRequest} = this;
+        const current = () => !this.disposed && this.storedRestore === restore && this.props?.vm === vm &&
+            this.shippedRequest === shippedRequest && !shippedRequest?.signal?.aborted && (!record || this.loadToken === loadToken);
+        let admitted;
+        try {
+            admitted = await opening;
+        } catch (error) {
+            if (!current()) return;
+            admitted = false;
+            this.setState({status: 'failed', message: this.t('failed', {error: error?.message || String(error)})});
+        }
+        if (!current()) return;
+        if (record && admitted !== false) this.lastText = record.ldraw;
+        if (refusals.length && (!record || admitted !== false)) {
+            this.setState(s => current() ? {issues: [...refusals, ...s.issues]} : null);
+        }
+        if (admitted !== false && pendingSave && simLabSaveFailure() === pendingSave) {
+            this.measurementSaveError = pendingSave;
+            this.setState(() => current() && simLabSaveFailure() === pendingSave ? {message: pendingSave} : null);
+        }
     }
 
     /** Back to simulation: compile what was built. */
@@ -1349,8 +1432,14 @@ class SimLabPane extends React.Component {
         const {shipped} = this.state;
         const options = {measurements: this.measurements, openInSimulate: true};
         if (editor) {
-            const name = 'my-model.ldr';
-            const text = this.lib.serializeModel(editor.model, {name, title: MODEL_TITLE, precision: 12});
+            const name = isStorableName(this.state.modelFile) ? this.state.modelFile : 'my-model.ldr';
+            let text;
+            try {
+                text = this.lib.serializeModel(editor.model, {name, title: MODEL_TITLE, precision: 12});
+            } catch (error) {
+                this.setState({message: this.t('failed', {error: error?.message || String(error)})});
+                return;
+            }
             const opening = this.openText(text, name, null, options);
             const {loadToken, shippedRequest} = this;
             const admitted = await opening;
@@ -1372,9 +1461,10 @@ class SimLabPane extends React.Component {
         const request = this.modelSaveRequest = {};
         const {editor, session, loadToken} = this;
         const vm = this.props?.vm;
-        const name = !this.editor && isStorableName(this.state.modelFile) ? this.state.modelFile : 'my-model.ldr';
+        const name = isStorableName(this.state.modelFile) ? this.state.modelFile : 'my-model.ldr';
         // The model's own author line (an imported model's stays: Brickwright would make it one of ours).
-        const author = /^0 Author: (.*?)\r?$/m.exec(this.opened?.text || '')?.[1];
+        const author = model.attribution?.author ||
+            /^[ \t]*0[ \t]+Author:[ \t]*([^\r\n]+)$/im.exec(this.opened?.text || '')?.[1]?.trim();
         try {
             const {data, filename, mime} = await this.lib.saveModelFile(model, format, {name, title: MODEL_TITLE, ...(author ? {author} : {})});
             if (this.disposed) return;
@@ -1424,8 +1514,7 @@ class SimLabPane extends React.Component {
 
     teardown ({preserveProgram = false, keepRenderer = false} = {}) {
         this.manualJogs.clear();
-        this.driving = null;
-        this.drivePointer = null;
+        this.stopDrive();
         this.manualPolicy = null;
         this.runConnection = null;
         this.releaseRadioConnection();
@@ -1442,7 +1531,7 @@ class SimLabPane extends React.Component {
 
     /** Opens a MODELS entry by its key (`id`, else its file): one model file may be listed twice, with different examples. */
     async openShipped (key, {includeProgram = false, updateTitle = false, preserveProgram = false, preserveRcxProgram = false,
-        mat, openInSimulate = false, challengeRequest,
+        mat, route, openInSimulate = false, challengeRequest,
         request = new AbortController()} = {}) {
         if (this.disposed || request.signal.aborted) return;
         const entry = this.lib.MODELS.find(m => modelKey(m) === key);
@@ -1484,6 +1573,7 @@ class SimLabPane extends React.Component {
             {programLoading: Boolean(includeProgram && entry.example), preserveProgram, shippedRequest: request,
                 ...(preserveRcxProgram ? {preserveRcxProgram} : {}),
                 ...(challengeRequest && {challengeRequest}),
+                ...(route === undefined ? {} : {route}),
                 ...(modelMat === undefined ? {} : {mat: modelMat}), ...(openInSimulate ? {openInSimulate} : {})});
         if (admitted === false) return false;
         if (!ownsScene()) {
@@ -1757,10 +1847,6 @@ class SimLabPane extends React.Component {
             this.setState({message: error.message});
             return false;
         }
-        if (mat !== this.state.mat && this.state.challenge) {
-            const challenge = this.lib.CHALLENGES.find(c => c.id === this.state.challenge);
-            if (challenge && challenge.mat !== (mat || 'plain')) this.endChallenge({preserveRequest: Boolean(challengeRequest)});
-        }
         if (this.opened && this.measurementReader) this.measurementModels.set(this.opened.text, this.measurements);
         const savedMeasurements = measurements === undefined ? this.measurementModels.get(text) : measurements;
         this.measurementContext = null;
@@ -1822,6 +1908,12 @@ class SimLabPane extends React.Component {
         const manualPolicy = await this.resolveManualControlPolicy(model, text);
         if (!current()) { session.dispose(); return; }
         const insight = this.lib.insightOf(runModel, session.mechanism, CATALOG, issues);
+        if (this.state.challenge) {
+            const changedModel = !preserveRcxProgram && this.opened && this.opened.text !== text;
+            const changedMat = mat !== this.state.mat &&
+                this.lib.CHALLENGES.find(c => c.id === this.state.challenge)?.mat !== (mat || 'plain');
+            if (changedModel || changedMat) this.endChallenge({preserveRequest: Boolean(challengeRequest)});
+        }
         if (openInSimulate && this.editor) this.teardownEditor();
         this.opened = {text, name};
         this.session = session;
@@ -2054,21 +2146,22 @@ class SimLabPane extends React.Component {
         if (this.session.failed && this.state.status !== 'failed') {
             this.setState({status: 'failed', message: this.t('physicsFailed', {error: this.session.failed.message})});
         }
-        // 'stopping': the firmware route keeps its clock until the emulated hub has taken STOP.
-        // With the program clock installed the VM's steps tick the world (sim-clock.js), not frames.
-        if ((this.state.status === 'running' || this.state.status === 'stopping') && dt > 0 && !(this.clock && this.clock.installed)) {
+        // Firmware keeps its clock until STOP settles. The installed VM clock ticks physics itself.
+        const active = !this.session.failed && (this.state.status === 'running' || this.state.status === 'stopping');
+        if (active && !this.replay) this.record(true);
+        if (active && dt > 0 && !(this.clock && this.clock.installed)) {
             this.session.tick(dt * (this.timeScale || 1));
         }
         // With the physics in the worker, simulated time advances when a batch comes back.
-        if (Math.floor(this.session.time / 100) !== Math.floor(this.state.simMs / 100)) {
+        const simMs = this.session.time;
+        if (Number.isFinite(simMs) && simMs >= 0 && Math.floor(simMs / 100) !== Math.floor(this.state.simMs / 100)) {
             const measured = this.session.lockstep ? this.session.realTimeFactor :
                 this.clock && this.clock.installed ? this.clock.realTimeFactor : null;
-            const simMs = this.session.time;
             // Keep the last measured pace after Pause, including the final worker reply.
             this.setState(s => ({simMs, rtf: Number.isFinite(measured) ? measured : s.status === 'running' ? null : s.rtf}));
         }
-        if (this.state.status === 'running') this.record();
-        if (this.state.readings && this.api) this.sample();
+        if (!this.session.failed) this.record(active);
+        if (this.state.readings && this.api && (active || this.state.replayAt === null)) this.sample(now, active);
         if ((this.state.measurementsOpen || this.state.showMeasurements) && this.measurementReader && this.measurementSampleTime !== this.session.time) {
             if (this.measurementSampleTime === null || (this.state.status !== 'running' && this.state.status !== 'stopping') ||
                 Math.abs(this.session.time - this.measurementSampleTime) >= 100) {
@@ -2079,8 +2172,14 @@ class SimLabPane extends React.Component {
             }
         }
         if (this.challengeRun && this.state.status === 'running') this.judgeChallenge();
-        const replayed = this.state.replayAt !== null && this.replay ? this.replay.frames[this.state.replayAt] : null;
-        if (this.view) this.view.render(replayed ? replayed.snapshot : this.session.viewSnapshot());
+        this.renderScene();
+    }
+
+    renderScene ({force = false, sampleInk = true} = {}) {
+        if (!this.view || !this.session) return;
+        const replaying = this.state.replayAt !== null && this.state.status !== 'running' && this.state.status !== 'stopping';
+        const frame = replaying ? this.replay?.frames[this.state.replayAt] : null;
+        this.view.render(frame?.snapshot ?? this.session.viewSnapshot(), {force, replaying, sampleInk: sampleInk && !replaying});
     }
 
     // ---- Simulate: slow motion, replay, readings, sensor rays --------------------------------
@@ -2093,52 +2192,69 @@ class SimLabPane extends React.Component {
         if (this.state.timeScale !== s) this.setState({timeScale: s});
     }
 
-    /** Keeps the last REPLAY_MS of the run (body poses, about 30 per simulated second) for the replay slider. */
-    record () {
+    /** Sample the recent run at simulated-time cadence, keeping the final paused pose too. */
+    record (active) {
         const t = this.session.time;
-        if (!this.replay) this.replay = {frames: []};
-        const frames = this.replay.frames;
-        if (frames.length && t - frames[frames.length - 1].t < REPLAY_STEP_MS) return;
-        const {bodyIds, bodies} = this.session.viewSnapshot();
-        // Future advances take a fresh snapshot. Replay can retain these pose buffers.
-        frames.push({t, snapshot: {bodyIds, bodies}});
-        while (frames.length && t - frames[0].t > REPLAY_MS) frames.shift();
-        if (this.state.replayAt !== null || frames.length % 15 === 0) this.setState({replayAt: null, replayFrames: frames.length});
+        if (!Number.isFinite(t) || t < 0 || (!active && !this.replay)) return;
+        const reset = this.replay?.session !== this.session || t < this.replay.t;
+        if (reset) this.replay = {session: this.session, frames: [], t, revision: 0};
+        const replay = this.replay;
+        replay.t = t;
+        const {frames} = replay;
+        const last = frames.at(-1);
+        let removed = 0;
+        const appended = !last || (t > last.t && (!active || t - last.t >= REPLAY_STEP_MS));
+        if (appended) {
+            const {bodyIds, bodies} = this.session.viewSnapshot();
+            // The session replaces the read-only pose buffers on each accepted advance.
+            frames.push({t, snapshot: {bodyIds, bodies}});
+            while (t - frames[removed].t > REPLAY_MS) removed++;
+            // Paused tail updates can be closer together than the normal replay cadence.
+            removed = Math.max(removed, frames.length - REPLAY_LIMIT);
+            if (removed) frames.splice(0, removed);
+            replay.revision++;
+        }
+        const selected = this.state.replayAt;
+        const index = selected === null ? null : Math.max(0, selected - removed);
+        const replayAt = reset || active || index === null || index >= frames.length - 1 ? null : index;
+        const publishCount = !active ? this.state.replayFrames !== frames.length :
+            appended && (replay.revision <= 2 || replay.revision % 15 === 0);
+        if (replayAt !== selected || publishCount || reset) this.setState({replayAt, replayFrames: frames.length});
     }
 
     clearReplay () {
         this.replay = null;
         this.readingsHistory = new Map();
+        this.readingsSession = null;
+        this.lastReadingsTime = null;
+        this.lastReadingsWall = null;
         this.lastSample = null;
         if (this.state.replayAt !== null || this.state.replayFrames) this.setState({replayAt: null, replayFrames: 0});
     }
 
-    /** Every motor's angle and speed and every sensor's value, 10 times a simulated second, for the Readings panel. */
-    sample () {
+    /** Record a simulated-time trend and refresh changed paused values without duplicating points. */
+    sample (now, active) {
         const t = this.session.time;
-        if (this.lastSample !== null && this.lastSample !== undefined && t - this.lastSample < 100 && t >= this.lastSample) return;
-        this.lastSample = t;
-        const history = this.readingsHistory || (this.readingsHistory = new Map());
-        const push = (key, value, now) => {
-            const h = history.get(key) || {values: [], now: ''};
-            h.values.push(value);
-            if (h.values.length > READINGS_SAMPLES) h.values.shift();
-            h.now = now;
-            history.set(key, h);
-        };
-        const api = this.api;
-        for (const m of api.motors()) {
-            const ref = m.port ?? m.id;
-            const angle = api.motorAngle(ref);
-            push(`motor-${ref}`, angle, `${Math.round(angle)}° · ${Math.round(api.motorSpeed(ref))} °/s`);
+        if (!Number.isFinite(t) || t < 0) return;
+        const reset = this.readingsSession !== this.session || t < this.lastReadingsTime;
+        if (reset) {
+            this.readingsSession = this.session;
+            this.readingsHistory = new Map();
+            this.lastReadingsWall = null;
+            this.lastSample = null;
         }
-        for (const x of api.sensors()) {
-            const ref = x.port ?? x.id;
-            const v = api.sensorValue(ref);
-            const now = x.kind === 'distance' ? (v < 0 ? '–' : `${v} cm`) : typeof v === 'number' ? String(v) : String(v);
-            push(`sensor-${ref}`, typeof v === 'number' && v >= 0 ? v : null, now);
+        this.lastReadingsTime = t;
+        const append = this.lastSample === null || t - this.lastSample >= READINGS_STEP_MS;
+        const refresh = !active && (this.lastReadingsWall === null || now < this.lastReadingsWall ||
+            now - this.lastReadingsWall >= READINGS_STEP_MS);
+        if (!append && !refresh) return;
+        if (append) this.lastSample = t;
+        this.lastReadingsWall = now;
+        const readings = updateReadings(this.readingsHistory, this.api, t, append);
+        if (reset || readings !== this.readingsHistory) {
+            this.readingsHistory = readings;
+            this.setState(s => ({readingsTick: s.readingsTick + 1}));
         }
-        this.setState(s => ({readingsTick: s.readingsTick + 1}));
     }
 
     applyMeasurementControlPair (packet) {
@@ -2172,6 +2288,10 @@ class SimLabPane extends React.Component {
 
     changeMeasurements (definitions) {
         this.measurements = measurementDefinitions(definitions);
+        if (this.measurementSelection) {
+            const ids = new Set(this.measurements.map(definition => definition.id));
+            this.measurementSelection = this.measurementSelection.filter(id => ids.has(id));
+        }
         this.configureMeasurementObservations();
         this.refreshMeasurements();
         this.onBundleCollect();
@@ -2184,23 +2304,19 @@ class SimLabPane extends React.Component {
         }
         this.measurementSampleTime = null;
         this.setState(s => ({measurementTick: s.measurementTick + 1}));
-        if (this.view && this.session) this.view.render(this.session.snapshot(), {force: true});
+        this.renderScene({force: true, sampleInk: false});
     }
 
     /** The Readings panel's rows. */
     readingsRows () {
-        const api = this.api;
-        const history = this.readingsHistory || new Map();
+        if (!this.api || !this.session || this.state.replayAt !== null) return {motors: [], sensors: []};
+        const history = this.readingsSession === this.session ? this.readingsHistory : new Map();
         const T = this.text;
-        const rows = (list, prefix, label) => list.map(x => {
-            const ref = x.port ?? x.id;
-            const h = history.get(`${prefix}-${ref}`) || {values: [], now: '…'};
-            return {key: `${prefix}-${ref}`, label: label(x), now: h.now, values: h.values};
-        });
-        if (!api || !this.session) return {motors: [], sensors: []};
         return {
-            motors: rows(api.motors(), 'motor', m => fillText(T.readingsMotor, {port: m.port ?? m.id})),
-            sensors: rows(api.sensors(), 'sensor', x => fillText(T.readingsSensor, {kind: T.kinds[x.kind] || x.kind, port: x.port ?? x.id}))
+            motors: deviceReadingRows(this.api.motors(), 'motor', history,
+                (_, port) => fillText(T.readingsMotor, {port})),
+            sensors: deviceReadingRows(this.api.sensors(), 'sensor', history,
+                (sensor, port) => fillText(T.readingsSensor, {kind: T.kinds[sensor.kind] || sensor.kind, port}))
         };
     }
 
@@ -2218,12 +2334,8 @@ class SimLabPane extends React.Component {
             const meta = placed && this.lib.CATALOG.get(placed.part);
             const probe = meta && (meta.probe || meta.device?.probe);
             if (!probe || !probe.origin || !probe.direction) continue;
-            const ref = x.port ?? x.id;
             out.push({id: x.part, origin: probe.origin, direction: probe.direction,
-                lengthOf: x.kind === 'distance' ? () => {
-                    const cm = this.api.sensorValue(ref);
-                    return (typeof cm === 'number' && cm > 0 ? cm : 200) * 25;
-                } : () => 50});
+                lengthOf: x.kind === 'distance' ? () => (readDistance(this.api, x) ?? 200) * 25 : () => 50});
         }
         return out;
     }
@@ -2231,9 +2343,10 @@ class SimLabPane extends React.Component {
     /** Paused with a recorded run: a slider back through its last seconds (the run goes on from now). */
     renderReplay () {
         const n = this.state.replayFrames;
-        if (this.state.mode !== 'simulate' || this.state.status === 'running' || !this.replay || n < 2) return null;
-        const frames = this.replay.frames;
-        const at = this.state.replayAt === null ? frames.length - 1 : this.state.replayAt;
+        const frames = this.replay?.frames;
+        if (this.state.mode !== 'simulate' || this.state.status === 'running' || this.state.status === 'stopping' ||
+            n < 2 || !frames || frames.length < 2) return null;
+        const at = frames[this.state.replayAt] ? this.state.replayAt : frames.length - 1;
         const back = (frames[frames.length - 1].t - frames[at].t) / 1000;
         const T = this.text;
         return (
@@ -2553,7 +2666,7 @@ class SimLabPane extends React.Component {
     /** As the arena's Start: connect the spikeprime blocks to the shared virtual hub, then green flag. */
     async run ({greenFlag = true} = {}) {
         if (!this.session || this.state.programLoading) return;
-        if (this.state.manualOverride) this.setManualOverride(false);
+        if (this.state.manualOverride || this.driveHold) this.setManualOverride(false);
         if (this.session.lockstep) { await this.runFirmware(); return; }
         if (this.connections && this.connections.snapshot().route !== 'bluetooth') {
             // A Robot Lab start block is already executing: only resume its
@@ -2650,20 +2763,35 @@ class SimLabPane extends React.Component {
         if (!challenge || !this.session) return;
         const request = this.challengeStart = {};
         const options = {challengeRequest: request};
-        const admitted = (this.state.mat || 'plain') === challenge.mat ?
-            await this.reset(options) : await this.setMat(challenge.mat, options);
-        if (!admitted || this.disposed || this.challengeStart !== request || !this.session) return;
+        const ownsRequest = () => !this.disposed && this.challengeStart === request;
+        let admitted;
+        try {
+            admitted = (this.state.mat || 'plain') === challenge.mat ?
+                await this.reset(options) : await this.setMat(challenge.mat, options);
+        } catch (error) {
+            if (ownsRequest()) this.setState({message: this.t('failed', {error: error?.message || String(error)})});
+            return;
+        }
+        if (!admitted || !ownsRequest() || !this.session) return;
         const {session, shippedRequest, loadToken} = this;
-        this.challengeRun = null;
-        await new Promise(resolve => this.setState({challenge: id, challengeResult: null, challengesOpen: true}, resolve));
-        if (!this.disposed && this.challengeStart === request && this.state.challenge === id &&
-            this.session === session && this.shippedRequest === shippedRequest && this.loadToken === loadToken) this.armChallenge();
+        const current = () => ownsRequest() && this.session === session &&
+            this.shippedRequest === shippedRequest && this.loadToken === loadToken;
+        await new Promise(resolve => this.setState(() => current() ?
+            {challenge: id, challengeResult: null, challengesOpen: true} : null, resolve));
+        if (current() && this.state.challenge === id) this.armChallenge();
+    }
+
+    /** Hide the panel and retire a pending setup without ending an active run. */
+    closeChallenges () {
+        this.challengeStart = null;
+        this.setState({challengesOpen: false});
     }
 
     /** A fresh judge for the challenge under way (after a start or a Reset: the robot is at the start). */
     armChallenge () {
         if (!this.state.challenge) return;
         this.challengeRun = this.lib.createChallengeRun(this.state.challenge);
+        this.challengeSession = this.session;
         this.challengeFrom = null;
         this.challengeLast = null;
         this.setState({challengeResult: null});
@@ -2672,6 +2800,7 @@ class SimLabPane extends React.Component {
     endChallenge ({preserveRequest = false} = {}) {
         if (!preserveRequest) this.challengeStart = null;
         this.challengeRun = null;
+        this.challengeSession = null;
         this.setState({challenge: null, challengeResult: null});
     }
 
@@ -2685,15 +2814,18 @@ class SimLabPane extends React.Component {
             touching[o.id] = parts.some(p => api.touching(p.id, o.id));
         }
         // What the pens have drawn (view/pen-layer.js), for "Draw a square".
-        const drawing = this.view && this.view.penStrokes ? this.view.penStrokes() : [];
+        const drawing = this.view?.floorPenStrokes() ?? [];
         return {tS, points, touching, drawing};
     }
 
     judgeChallenge () {
-        const t = this.session.time;
+        const t = this.session?.time;
+        if (!this.challengeRun || !Number.isFinite(t) || t < 0 || this.state?.replayAt != null) return;
         const sampled = Number.isFinite(this.challengeLast);
-        const restarted = sampled && t < this.challengeLast;
+        const replacedSession = this.challengeSession && this.challengeSession !== this.session;
+        const restarted = replacedSession || (sampled && t < this.challengeLast);
         if (restarted) this.challengeRun = this.lib.createChallengeRun(this.challengeRun.challenge.id);
+        this.challengeSession = this.session;
         const run = this.challengeRun;
         if (!Number.isFinite(this.challengeFrom) || restarted) this.challengeFrom = t;
         if (sampled && !restarted && t - this.challengeLast < CHALLENGE_STEP_MS) return;
@@ -2745,50 +2877,74 @@ class SimLabPane extends React.Component {
         const active = challenge ? {id: challenge.id, result: r, measureText: r && r.status === 'done' ? this.measureText(challenge, r.value) : ''} : null;
         return (
             <SimLabChallenges text={{...T, close: T.readingsClose}} challenges={list} active={active}
-                onStart={id => this.startChallenge(id)} onClose={() => this.setState({challengesOpen: false})} />
+                onStart={id => this.startChallenge(id)} onClose={() => this.closeChallenges()} />
         );
     }
 
-    /** Hold-to-drive with the movement pair (A left, mounted mirrored; B right), as the arena's drive pad. */
-    drive (direction) {
-        if (!this.session || !this.session.bridge || !this.spikeScene()) return;
-        const moving = direction !== 'stop';
-        // Also guard stale pointer/keyboard events after a model or movement-pair change.
+    manualControlsActive () {
+        return !this.disposed && Boolean(this.session) && !this.session.lockstep &&
+            this.props.isVisible !== false && this.state.mode === 'simulate' && this.state.controlsOpen &&
+            !this.state.programLoading && this.state.status !== 'loading' && this.state.status !== 'failed';
+    }
+
+    stopDrive () {
+        const hold = this.driveHold;
+        this.driveHold = null;
+        if (hold) for (const port of hold.ports) hold.hub.motors.stop(port);
+    }
+
+    /** Hold-to-drive with the movement pair (left mounted mirrored). */
+    drive (direction, owner, speed = this.state.driveSpeed) {
+        const factors = {forward: [1, 1], back: [-1, -1], left: [-0.6, 0.6], right: [0.6, -0.6]};
+        if (!Object.hasOwn(factors, direction) || !this.manualControlsActive() || !this.session.bridge || !this.spikeScene()) return;
         const policy = this.manualControlPolicy();
-        if (moving && (!policy.available || !manualDriveAllowed(policy.manualJog, this.hub.movementPair))) return;
-        const enablingOverride = moving && !this.state.manualOverride;
-        if (enablingOverride) this.setManualOverride(true);
         const hub = this.hub;
-        if (moving) hub.setSimulationEnabled(true);
-        // Enabling override pauses synchronously, while React's status update
-        // is deferred. Reinstall the clock even when state still says running.
-        if (moving && (enablingOverride || this.state.status !== 'running')) {
+        const ports = hub.movementPair ?? ['A', 'B'];
+        if (!policy.available || !manualDriveAllowed(policy.manualJog, ports)) return;
+        const hold = this.driveHold;
+        if (hold && (hold.hub !== hub || hold.ports.some((port, i) => port !== ports[i]))) this.stopDrive();
+        const enablingOverride = !this.state.manualOverride;
+        if (enablingOverride) this.setManualOverride(true);
+        hub.setSimulationEnabled(true);
+        // Entering override pauses synchronously, before React publishes the new status.
+        if (enablingOverride || this.state.status !== 'running') {
             this.startClock();
             this.setState({status: 'running'});
         }
-        const [left, right] = hub.movementPair || ['A', 'B'];
-        const pct = this.state.driveSpeed;
-        const dps = port => hub.motors.percentToDps(port, pct);
-        const set = (l, r) => {
-            if (l === 0) hub.motors.stop(left); else hub.motors.runAtSpeed(left, -l * dps(left));
-            if (r === 0) hub.motors.stop(right); else hub.motors.runAtSpeed(right, r * dps(right));
-        };
-        // Wheel-forward is left counter-clockwise (negative), right clockwise (positive).
-        if (direction === 'forward') set(1, 1);
-        else if (direction === 'back') set(-1, -1);
-        else if (direction === 'left') set(-0.6, 0.6);
-        else if (direction === 'right') set(0.6, -0.6);
-        else set(0, 0);
-        this.driving = direction === 'stop' ? null : direction;
+        const [left, right] = ports;
+        const [l, r] = factors[direction];
+        this.driveHold = {session: this.session, hub, ports: [...ports], direction, owner};
+        hub.motors.runAtSpeed(left, -l * hub.motors.percentToDps(left, speed));
+        hub.motors.runAtSpeed(right, r * hub.motors.percentToDps(right, speed));
     }
 
-    onDriveKey (event, down) {
-        const map = {ArrowUp: 'forward', ArrowDown: 'back', ArrowLeft: 'left', ArrowRight: 'right'};
-        const dir = map[event.key];
-        if (!dir || this.state.mode !== 'simulate') return;
+    onDriveKey (event, down, session) {
+        if (this.session !== session) return;
+        const key = event.key;
+        if (!down && this.driveHold?.owner === key) {
+            event.preventDefault();
+            this.stopDrive();
+            return;
+        }
+        if (event.target.closest('input, select, textarea, [contenteditable="true"]')) return;
+        const direction = {ArrowUp: 'forward', ArrowDown: 'back', ArrowLeft: 'left', ArrowRight: 'right'}[key] ||
+            ((key === ' ' || key === 'Enter') && event.target.dataset.driveDirection);
+        if (!direction) return;
         event.preventDefault();
-        if (down && this.driving !== dir) this.drive(dir);
-        if (!down && this.driving === dir) this.drive('stop');
+        if (down && !event.repeat) this.drive(direction, key);
+    }
+
+    setDriveSpeed (speed) {
+        this.setState({driveSpeed: speed});
+        const hold = this.driveHold;
+        if (!hold) return;
+        const ports = this.hub.movementPair ?? ['A', 'B'];
+        if (!this.manualControlsActive() || this.session !== hold.session || hold.hub !== this.hub ||
+            !Array.isArray(ports) || hold.ports.some((port, i) => port !== ports[i])) {
+            this.stopDrive();
+            return;
+        }
+        this.drive(hold.direction, hold.owner, speed);
     }
 
     pause () {
@@ -2801,6 +2957,7 @@ class SimLabPane extends React.Component {
             this.disconnectConnection();
             return;
         }
+        if (this.state.manualOverride || this.driveHold) this.setManualOverride(false);
         // Pause stops the program too (a Robot Lab program's next motor command would run the world again).
         if (this.spikeLoaded() || this.robotLabLoaded() || this.hubExtension() || this.btProfile()) {
             try { this.props.vm.stopAll(); } catch { /* the VM may be mid-load */ }
@@ -2828,11 +2985,18 @@ class SimLabPane extends React.Component {
     }
 
     setManualOverride (enabled) {
-        if (enabled && !this.manualControlPolicy().available) return;
+        if (enabled && (!this.manualControlsActive() || !this.manualControlPolicy().available || this.state.manualOverride)) return;
         if (enabled) this.pause();
+        this.stopDrive();
         for (const motor of this.api?.motors() || []) if (motor.direct) setMixerMotorPower(this.api, motor.id, 0);
         this.manualJogs.clear();
         this.setState({manualOverride: enabled, mixer: {session: this.session, power: {}}});
+    }
+
+    closeManualControls () {
+        if (this.state.manualOverride) this.setManualOverride(false);
+        else this.stopDrive();
+        this.setState({controlsOpen: false});
     }
 
     /** Manual commands are explicitly enabled; their sliders never pretend to be program telemetry. */
@@ -2867,19 +3031,24 @@ class SimLabPane extends React.Component {
                 manualJog: manualJog?.[m.port], jogBusy: this.manualJogs.get(m.id)?.session === s,
                 angleDeg: enc && enc.ok ? enc.angleDeg : null};
         });
+        const current = () => this.manualControlsActive() && this.session === s;
         const setPower = (id, pct) => {
-            if (!this.state.manualOverride || this.session !== s) return;
+            if (!current() || !this.state.manualOverride || !Number.isFinite(pct) || Math.abs(pct) > 100) return;
             const motor = this.api.motors().find(m => m.id === id);
+            if (!motor?.direct) return;
             // A stale slider event must not bypass a port's finite manual controls.
             const policy = this.manualControlPolicy();
-            if (pct !== 0 && (!policy.available || policy.manualJog?.[motor?.port] !== undefined)) return;
+            if (pct !== 0 && (!policy.available || policy.manualJog?.[motor.port] !== undefined)) return;
+            const sharedHub = s.hubs?.find(h => h.hub.hubState === this.hub);
+            if (sharedHub && motor.hub === sharedHub.id && this.driveHold?.ports.includes(motor.port)) this.stopDrive();
             const r = setMixerMotorPower(this.api, id, pct);
-            if (r && r.ok === false) return;
+            if (!r?.ok) return;
             this.manualJogs.delete(id);
-            this.setState(st => ({mixer: {session: s, power: {...(st.mixer.session === s ? st.mixer.power : {}), [id]: pct}}}));
+            this.setState(st => this.session === s ?
+                {mixer: {session: s, power: {...(st.mixer.session === s ? st.mixer.power : {}), [id]: pct}}} : null);
         };
         const jog = (id, direction) => {
-            if (this.disposed || this.session !== s || !this.state.manualOverride || this.state.status === 'failed') return;
+            if (!current() || !this.state.manualOverride) return;
             const busy = this.manualJogs.get(id)?.session === s;
             if (busy) return;
             const policy = this.manualControlPolicy();
@@ -2897,16 +3066,21 @@ class SimLabPane extends React.Component {
                 this.manualJogs.delete(id);
                 refresh();
             };
-            const result = setMixerMotorJog(this.api, id, limits, direction, {enabled: this.state.manualOverride, busy});
-            if (!result?.ok) { finished(); return; }
-            if (!result.done || typeof result.done.then !== 'function') {
-                // A finite command without completion feedback cannot safely accept another jog.
-                setMixerMotorPower(this.api, id, 0);
+            try {
+                const result = setMixerMotorJog(this.api, id, limits, direction, {enabled: this.state.manualOverride, busy});
+                if (!result?.ok) { finished(); return; }
+                if (!result.done || typeof result.done.then !== 'function') {
+                    // A finite command without completion feedback cannot safely accept another jog.
+                    setMixerMotorPower(this.api, id, 0);
+                    finished();
+                    return;
+                }
+                Promise.resolve(result.done).then(finished, finished);
+                refresh();
+            } catch (error) {
                 finished();
-                return;
+                if (current()) this.setState({message: error.message || String(error)});
             }
-            result.done.then(finished, finished);
-            refresh();
         };
         return (
             <SimLabMotorMixer motors={motors} power={power} open={this.state.mixerOpen} locale={this.locale} button={button}
@@ -2917,17 +3091,20 @@ class SimLabPane extends React.Component {
                 connection={this.renderConnections()}
                 connectionOpen={this.state.connectionControlsOpen}
                 onConnectionToggle={() => this.setState(st => ({connectionControlsOpen: !st.connectionControlsOpen}))}
-                override={this.state.manualOverride} onOverride={enabled => this.setManualOverride(enabled)}
+                override={this.state.manualOverride} onOverride={enabled => { if (current()) this.setManualOverride(enabled); }}
                 drive={available && this.session.bridge && this.spikeScene() && manualDriveAllowed(manualJog, this.hub.movementPair) ? this.renderDrive(button) : null}
-                onClose={() => { if (this.state.manualOverride) this.setManualOverride(false); if (this.driving) this.drive('stop'); this.setState({controlsOpen: false}); }}
+                onClose={() => { if (current()) this.closeManualControls(); }}
                 onToggle={() => this.setState(st => {
                     try { localStorage.setItem(MIXER_OPEN_KEY, st.mixerOpen ? '0' : '1'); } catch { /* private window: this session only */ }
                     return {mixerOpen: !st.mixerOpen};
                 })}
                 onPower={setPower} onJog={jog} onStop={id => setPower(id, 0)}
                 onStopAll={() => {
-                    this.props.vm.stopAll();
-                    motors.filter(m => m.direct).forEach(m => setMixerMotorPower(this.api, m.id, 0));
+                    if (!current()) return;
+                    this.stopDrive();
+                    try { this.props.vm.stopAll(); }
+                    catch (error) { this.setState({message: error.message || String(error)}); }
+                    for (const motor of this.api.motors()) if (motor.direct) setMixerMotorPower(this.api, motor.id, 0);
                     this.manualJogs.clear();
                     this.setState({mixer: {session: s, power: {}}});
                 }} />
@@ -2935,24 +3112,23 @@ class SimLabPane extends React.Component {
     }
 
     renderDrive (button) {
-        // The arrow follows the finger (or button) that pressed it: captured, so sliding off does not
-        // let go, and it stops when THAT finger lifts or the browser takes it away (another finger on
-        // another arrow has taken over by then and keeps driving).
-        const release = e => {
-            if (this.drivePointer !== e.pointerId) return;
-            this.drivePointer = null;
-            this.drive('stop');
+        const session = this.session;
+        const release = event => {
+            const owner = this.driveHold?.owner;
+            if (this.session === session && owner?.target === event.currentTarget && owner.id === event.pointerId) this.stopDrive();
         };
-        const hold = dir => ({
-            onPointerDown: e => {
-                e.currentTarget.setPointerCapture?.(e.pointerId);
-                this.drivePointer = e.pointerId;
-                this.drive(dir);
+        const hold = direction => ({
+            'data-drive-direction': direction,
+            onPointerDown: event => {
+                if (this.session !== session || event.button !== 0 || !this.manualControlsActive()) return;
+                try { event.currentTarget.setPointerCapture?.(event.pointerId); }
+                catch { return; } // The pointer has already ended.
+                this.drive(direction, {target: event.currentTarget, id: event.pointerId});
             },
             onPointerUp: release,
             onPointerCancel: release,
             onLostPointerCapture: release,
-            onContextMenu: e => e.preventDefault()
+            onContextMenu: event => event.preventDefault()
         });
         const compact = this.compact();
         const arrow = {...button, minWidth: this.state.coarse ? 48 : 34, fontSize: 15, lineHeight: '18px', userSelect: 'none',
@@ -2962,7 +3138,7 @@ class SimLabPane extends React.Component {
         const sensorPorts = (this.session.mechanism.sensors || []).map(s => s.port).sort();
         // Each air network's pressure (physics/air.js): a tank that empties as its cylinders move.
         const air = this.session.core && this.session.core.airState ? this.session.core.airState() : [];
-        const fmt = (port, s) => {
+        const fmt = s => {
             if (!s) return '–';
             if (s.kind === 'distance') return s.distance < 0 ? '–' : `${s.distance} mm`;
             if (s.kind === 'color') return `${s.color} · ${s.reflection} %`;
@@ -2970,9 +3146,14 @@ class SimLabPane extends React.Component {
             return s.kind;
         };
         return (
-            <div data-testid="bw-sim-lab-drive" tabIndex={0} onKeyDown={e => this.onDriveKey(e, true)} onKeyUp={e => this.onDriveKey(e, false)}
+            <div data-testid="bw-sim-lab-drive" tabIndex={0}
+                onKeyDown={e => this.onDriveKey(e, true, session)} onKeyUp={e => this.onDriveKey(e, false, session)}
+                onBlur={e => {
+                    if (this.session === session && typeof this.driveHold?.owner === 'string' &&
+                        !e.currentTarget.contains(e.relatedTarget)) this.stopDrive();
+                }}
                 role="group" aria-label={this.text.drive}
-                style={{display: 'flex', alignItems: 'center', flexWrap: 'nowrap', flexShrink: 0, gap: 4, fontSize: 12, outline: 'none', minWidth: 0}}>
+                style={{display: 'flex', alignItems: 'center', flexWrap: 'nowrap', flexShrink: 0, gap: 4, fontSize: 12, minWidth: 0}}>
                 {!compact && <span style={{fontWeight: 600}}>{this.text.drive}</span>}
                 <button type="button" style={arrow} data-testid="bw-sim-lab-drive-left" aria-label={this.text.left} {...hold('left')}>◀</button>
                 <button type="button" style={arrow} data-testid="bw-sim-lab-drive-forward" aria-label={this.text.forward} {...hold('forward')}>▲</button>
@@ -2981,13 +3162,15 @@ class SimLabPane extends React.Component {
                 <label style={{whiteSpace: 'nowrap', flex: '0 0 auto'}}>{compact ? null : `${this.text.speed} `}
                     <input type="range" min={10} max={100} step={10} value={this.state.driveSpeed} data-testid="bw-sim-lab-drive-speed"
                         aria-label={this.text.speed}
-                        onChange={e => this.setState({driveSpeed: Number(e.target.value)})} style={{verticalAlign: 'middle', width: compact ? 64 : 90}} />
+                        onChange={e => { if (this.session === session) this.setDriveSpeed(Number(e.target.value)); }} style={{verticalAlign: 'middle', width: compact ? 64 : 90}} />
                     {' '}{this.state.driveSpeed} %
                 </label>
                 <span data-testid="bw-sim-lab-readout" title={this.text.driveHelp}
                     style={{color: '#475569', maxWidth: 180, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis'}}>
-                    {this.text.readout}: {ports.map(p => `${p} ${Math.round(hub.motors['ABCDEF'.indexOf(p)].position)}°`).join(' · ')}
-                    {sensorPorts.length ? ' · ' + sensorPorts.map(p => `${p} ${fmt(p, hub.sensors['ABCDEF'.indexOf(p)])}`).join(' · ') : ''}
+                    {this.text.readout}: {[...ports.map(p => {
+                        const position = hub.motors['ABCDEF'.indexOf(p)]?.position;
+                        return Number.isFinite(position) ? `${p} ${Math.round(position)}°` : `${p} –`;
+                    }), ...sensorPorts.map(p => `${p} ${fmt(hub.sensors['ABCDEF'.indexOf(p)])}`)].join(' · ')}
                     {hub.imu ? ` · yaw ${Math.round(hub.imu.yaw)}°` : ''}
                     {air.length ? ` · ${this.text.air} ${air.map(n => `${Math.round(n.kPa)} kPa`).join(' / ')}` : ''}
                 </span>
@@ -3005,10 +3188,11 @@ class SimLabPane extends React.Component {
      * the editor's (the view and the palette pictures read from that one map), and armed for placing.
      */
     async addCatalogPart (part) {
-        const {editor, editView} = this;
+        const {editor, editView, catalogFiles} = this;
         const request = this.catalogPartRequest = {};
-        // the files join the editor's map before the part joins the catalogue (sim-lab.js addCatalogPart)
-        const added = await this.lib.addCatalogPart(part, {into: this.catalogFiles ? this.catalogFiles.files : null});
+        // The files join the editor's map before the part joins the catalogue.
+        const added = await this.lib.addCatalogPart(part, {into: catalogFiles?.files || null});
+        if (!this.disposed && this.catalogFiles === catalogFiles) this.catalogueThumbParts?.add(part);
         if (this.disposed || this.editor !== editor || this.editView !== editView ||
             this.state.mode !== 'build' || this.catalogPartRequest !== request) return added;
         this.requestThumb(part); // its picture, now that its files are here (a draw before them kept none)
@@ -3024,33 +3208,49 @@ class SimLabPane extends React.Component {
      */
     cataloguePreview (part) {
         const {thumbs, catalogFiles} = this;
-        if (!thumbs || !catalogFiles) return Promise.resolve(null);
-        const current = () => !this.disposed && this.thumbs === thumbs && this.catalogFiles === catalogFiles;
+        if (this.disposed || !thumbs || !catalogFiles) return Promise.resolve(null);
+        const queue = this.previewQueue || (this.previewQueue = {active: 0, waiting: [], requests: new Map()});
+        const key = part.toLowerCase();
+        if (queue.requests.has(key)) return queue.requests.get(key);
+        const current = () => !this.disposed && this.previewQueue === queue && this.thumbs === thumbs && this.catalogFiles === catalogFiles;
+        const options = {transient: true};
         const run = async () => {
             if (!current()) return null;
-            const cached = await thumbs.restore(part);
+            const cached = await thumbs.restore(part, undefined, options);
             if (!current()) return null;
             if (cached) return cached;
             await this.lib.ldrawCatalogue();
             if (!current()) return null;
             const closure = await this.lib.fetchLDrawClosure([part]);
-            if (!current() || !closure.files.has(`parts/${part.toLowerCase()}`)) return null;
+            if (!current() || !closure.files.has(`parts/${key}`)) return null;
             for (const [path, text] of closure.files) catalogFiles.files.set(path, text);
-            return thumbs.render(part) || null;
+            return thumbs.render(part, undefined, options);
         };
-        const queue = this.previewQueue || (this.previewQueue = {active: 0, waiting: []});
-        return new Promise((resolve, reject) => {
-            const start = () => {
-                queue.active++;
-                run().then(resolve, reject).finally(() => {
-                    queue.active--;
-                    const next = queue.waiting.shift();
-                    if (next) next();
-                });
+        const result = new Promise((resolve, reject) => {
+            const job = {
+                cancel: () => resolve(null),
+                start: () => {
+                    queue.active++;
+                    run().then(resolve, reject).finally(() => {
+                        queue.active--;
+                        queue.waiting.shift()?.start();
+                    });
+                }
             };
-            if (queue.active < 4) start();
-            else queue.waiting.push(start);
+            if (queue.active < 4) job.start();
+            else queue.waiting.push(job);
         });
+        queue.requests.set(key, result);
+        const done = () => queue.requests.delete(key);
+        result.then(done, done);
+        return result;
+    }
+
+    /** Settle queued work immediately so a new Build palette has its own available slots. */
+    cancelCataloguePreviews () {
+        const queue = this.previewQueue;
+        this.previewQueue = null;
+        for (const job of queue?.waiting.splice(0) || []) job.cancel();
     }
 
     /** Removes a part added from the catalogue, unless the model in Build uses it. */
@@ -3069,7 +3269,7 @@ class SimLabPane extends React.Component {
         const pending = this.thumbRestores;
         if (!thumbs || thumbs.has(part) || pending.has(part) || this.thumbQueue.has(part)) return;
         pending.add(part);
-        void thumbs.restore(part).then(image => {
+        void Promise.resolve().then(() => thumbs.restore(part)).catch(() => null).then(image => {
             if (this.disposed || this.thumbs !== thumbs) return;
             if (image) this.setState(s => ({thumbTick: s.thumbTick + 1}));
             else this.thumbQueue.add(part);
@@ -3080,12 +3280,13 @@ class SimLabPane extends React.Component {
     drawThumbs () {
         if (!this.thumbs || !this.thumbQueue.size) return;
         const start = performance.now();
+        let painted = false;
         for (const part of this.thumbQueue) {
             this.thumbQueue.delete(part);
-            this.thumbs.render(part);
+            if (this.thumbs.render(part)) painted = true;
             if (performance.now() - start > 6) break;
         }
-        this.setState(s => ({thumbTick: s.thumbTick + 1}));
+        if (painted) this.setState(s => ({thumbTick: s.thumbTick + 1}));
     }
 
     /** A click on a palette tile arms (or disarms) the placing tool, unless the press was dragged out. */
@@ -3501,7 +3702,7 @@ class SimLabPane extends React.Component {
             'show-stats': {id: 'show-stats', label: A['show-stats'], kind: 'switch', pressed: this.state.showStats,
                 run: () => this.setState(s => ({showStats: !s.showStats})), pri: 3},
             challenges: {id: 'challenges', label: A.challenges, kind: 'switch', pressed: this.state.challengesOpen,
-                run: () => this.setState(s => ({challengesOpen: !s.challengesOpen})), pri: 2},
+                run: () => this.state.challengesOpen ? this.closeChallenges() : this.setState({challengesOpen: true}), pri: 2},
             file: {id: 'file-menu', label: A['file-menu'], pri: 2, width: 46, render: inMenu => this.renderFile(inMenu)}
         };
     }
@@ -3707,9 +3908,8 @@ class SimLabPane extends React.Component {
                     aria-expanded={this.state.controlsOpen} aria-label={this.locale === 'de' ? 'Manuelle Steuerung' : 'Manual controls'}
                     title={this.locale === 'de' ? 'Manuelle Steuerung: Fahren, Motoren, Hub-Tasten und Verbindung' : 'Manual controls: drive, motors, brick buttons and connection'} style={s.button}
                     onClick={() => {
-                        if (this.state.controlsOpen && this.state.manualOverride) this.setManualOverride(false);
-                        if (this.driving) this.drive('stop');
-                        this.setState(st => ({controlsOpen: !st.controlsOpen}));
+                        if (this.state.controlsOpen) this.closeManualControls();
+                        else this.setState({controlsOpen: true});
                     }}><Icon name="show-motion" /></button>}
                 <span style={{flex: '1 1 0', minWidth: 0}} />
                 {this.renderHelp()}
@@ -3976,6 +4176,7 @@ class SimLabPane extends React.Component {
                         )}
                         {simulate && this.state.readings && (
                             <SimLabReadings text={{...this.text, close: this.text.readingsClose}} {...this.readingsRows()}
+                                replaying={this.state.replayAt !== null}
                                 onClose={() => this.setState({readings: false})} />
                         )}
                         {simulate && this.state.measurementsOpen && this.session && this.measurementReader && (

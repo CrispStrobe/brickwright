@@ -9,11 +9,12 @@ import {createControlPair, restoreControlPair} from '../overlay/scratch-gui/src/
 import {experimentsFromRuns} from '../overlay/scratch-gui/src/lib/bw-sim/measurements/experiments.js';
 import {createMeasurementRecorder} from '../overlay/scratch-gui/src/lib/bw-sim/measurements/recording.js';
 import {refuseSimLabSave, clearSimLabSaveFailure, simLabSaveFailure} from '../overlay/scratch-gui/src/lib/bw-sim/model/sim-lab-save-state.js';
+import {measurementDefinitions} from '../overlay/scratch-gui/src/lib/bw-sim/measurements/schema.js';
 import {measurementModelContext} from '../overlay/scratch-gui/src/lib/bw-sim/measurements/model-context.js';
 import {simLabRecordFromText, readSimLabStorage, isStorableName, SIM_LAB_STORAGE_KEY} from '../overlay/scratch-gui/src/lib/bw-sim/model/sim-lab-persist.js';
 
 const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/sim-lab-pane.jsx', import.meta.url), 'utf8');
-const signatures = ['rememberMeasurementHistory ()', 'currentRecord ()', 'onBundleCollect (event)', 'async onBundleLoaded (event)', 'async openStored ()', 'endChallenge ({preserveRequest = false} = {})'];
+const signatures = ['rememberMeasurementHistory ()', 'currentRecord ()', 'onBundleCollect (event)', 'async onBundleLoaded (event)', 'async openStored ()', 'changeMeasurements (definitions)', 'endChallenge ({preserveRequest = false} = {})'];
 // The body starts at the brace that ends the signature: a parameter default such as
 // endChallenge's `{preserveRequest = false} = {}` has braces of its own.
 const bodyOf = signature => {
@@ -23,8 +24,8 @@ const bodyOf = signature => {
 };
 const methods = signatures.map(signature => `${signature} ${bodyOf(signature)}`).join(',\n');
 const api = Function('createMeasurementRecorder', 'measurementModelContext', 'simLabRecordFromText', 'readSimLabStorage', 'isStorableName',
-    'SIM_LAB_STORAGE_KEY', 'MODEL_TITLE', 'modelKey', 'refuseSimLabSave', 'clearSimLabSaveFailure', 'simLabSaveFailure', 'restoreControlPair', `return {${methods}}`)(createMeasurementRecorder, measurementModelContext,
-    simLabRecordFromText, readSimLabStorage, isStorableName, SIM_LAB_STORAGE_KEY, 'Sim Lab model', m => m.file, refuseSimLabSave, clearSimLabSaveFailure, simLabSaveFailure, restoreControlPair);
+    'SIM_LAB_STORAGE_KEY', 'MODEL_TITLE', 'modelKey', 'refuseSimLabSave', 'clearSimLabSaveFailure', 'simLabSaveFailure', 'restoreControlPair', 'measurementDefinitions', `return {${methods}}`)(createMeasurementRecorder, measurementModelContext,
+    simLabRecordFromText, readSimLabStorage, isStorableName, SIM_LAB_STORAGE_KEY, 'Sim Lab model', m => m.file, refuseSimLabSave, clearSimLabSaveFailure, simLabSaveFailure, restoreControlPair, measurementDefinitions);
 const raw = '0 Original title\n0 Name: original.ldr\n0 !BW ID brick\n1 16 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat\n';
 const definition = {id: 'mass', kind: 'mass', label: 'Assembly mass', targets: ['brick'], visible: true};
 const pane = () => {
@@ -32,7 +33,10 @@ const pane = () => {
     const p = {...api, lib: {serializeModel, MODELS: [{file: 'default.ldr'}]}, session: {model}, opened: {text: raw},
         measurements: [definition], measurementModels: new Map(), measurementExperiments: new Map(), measurementRecording: createMeasurementRecorder(),
         measurementContext: measurementModelContext(model, raw, serializeModel), measurementRevision: 0, measurementSaveError: null,
-        state: {status: 'ready', modelFile: 'renamed.ldr', mat: null, message: '', measurementTick: 0}, locale: 'en', disposed: false,
+        state: {status: 'ready', modelFile: 'renamed.ldr', mat: null, message: '', measurementTick: 0, issues: []}, locale: 'en', disposed: false,
+        teardown () { this.session = null; },
+        clearReplay () { this.replay = null; this.readingsHistory = new Map(); this.setState({replayAt: null, replayFrames: 0}); },
+        t: (key, vars) => `${key}: ${Object.values(vars).join(', ')}`,
         setState (update, callback) { Object.assign(this.state, typeof update === 'function' ? update(this.state) : update); callback?.(); }};
     return p;
 };
@@ -238,3 +242,180 @@ test('actual save hook retains twelve-digit placement while canonical measuremen
     assert.equal(reopened.modelSha256,p.measurementContext.modelSha256);
     assert.notEqual(reopened.rawModelSha256,reopened.modelSha256,'the precise saved bytes are not relabelled as the canonical six-digit serialization');
 });
+
+test('a project swap detaches the old scene before reading the new one', async () => browser(async values => {
+    const p = pane();
+    p.state.shipped = 'previous.ldr';
+    p.lastText = raw;
+    p.state.mode = 'simulate';
+    values.set(SIM_LAB_STORAGE_KEY, JSON.stringify({ldraw: '1 new sidecar', name: 'new.ldr'}));
+    p.openStored = async () => {
+        assert.equal(p.session, null);
+        assert.equal(p.opened, null);
+        assert.equal(p.lastText, null);
+        assert.equal(p.state.shipped, null);
+        assert.equal(p.state.modelFile, null);
+        assert.equal(p.state.status, 'loading');
+        p.onBundleCollect();
+        assert.equal(JSON.parse(values.get(SIM_LAB_STORAGE_KEY)).name, 'new.ldr');
+    };
+    await p.onBundleLoaded({detail: {outcome: 'loaded'}});
+}));
+
+test('switching projects cancels model and program transfers and disarms a pending Run', async () => {
+    const p = pane();
+    const model = p.shippedRequest = new AbortController();
+    const program = p.programRequest = new AbortController();
+    const loadToken = p.loadToken = {};
+    p.routeRequest = {};
+    p.toolbarStarting = {};
+    p.openStored = async () => {
+        assert.equal(model.signal.aborted, true);
+        assert.equal(program.signal.aborted, true);
+        assert.notEqual(p.loadToken, loadToken);
+        assert.equal(p.toolbarStarting, null);
+        assert.equal(p.routeRequest, null);
+        assert.equal(p.state.programLoading, false);
+    };
+    await p.onBundleLoaded({detail: {outcome: 'loaded'}});
+});
+
+test('project restore clears replay, sensor history and uncommitted measurement previews before loading', async () => {
+    const p = pane();
+    Object.assign(p, {replay: {}, readingsHistory: new Map([['motor-A', {}]]), measurementPreview: {},
+        measurementPreviewReader: {}, measurementRows: [{id: 'old'}], measurementSampleTime: 42, measurementRowsTime: 42});
+    Object.assign(p.state, {replayAt: 1, replayFrames: 4, simMs: 42, rtf: 1});
+    p.openStored = async () => {
+        assert.equal(p.replay, null);
+        assert.equal(p.readingsHistory.size, 0);
+        assert.equal(p.state.replayAt, null);
+        assert.equal(p.state.replayFrames, 0);
+        assert.equal(p.measurementPreview, null);
+        assert.equal(p.measurementPreviewReader, null);
+        assert.deepEqual(p.measurementRows, []);
+        assert.equal(p.measurementSampleTime, null);
+        assert.equal(p.measurementRowsTime, null);
+        assert.equal(p.state.simMs, 0);
+        assert.equal(p.state.rtf, null);
+    };
+    await p.onBundleLoaded({detail: {outcome: 'legacy'}});
+});
+
+test('both stored and default Robot Lab scenes restore on the Scratch route', async () => browser(async values => {
+    const p = pane();
+    Object.assign(p.state, {status: 'running', route: 'firmware'});
+    p.firmware = {program: {}};
+    let pauses = 0;
+    p.pause = () => { pauses++; p.firmwareControl = {}; };
+    p.openText = async (_text, _name, _shipped, options) => {
+        assert.equal(options.route, 'scratch');
+        assert.equal(p.firmware, null);
+        assert.equal(p.firmwareControl, null);
+    };
+    p.openShipped = async (_name, options) => {
+        assert.equal(options.route, 'scratch');
+        assert.equal(p.state.route, 'scratch');
+    };
+    values.set(SIM_LAB_STORAGE_KEY, JSON.stringify({ldraw: raw}));
+    await p.onBundleLoaded({detail: {outcome: 'loaded'}});
+    assert.equal(pauses, 1);
+    values.clear();
+    await p.onBundleLoaded({detail: {outcome: 'legacy'}});
+}));
+
+test('a stored mat unavailable in this build falls back to Plain with a note', async () => browser(async values => {
+    const p = pane();
+    p.lib.MATS = [{id: 'plain'}];
+    values.set(SIM_LAB_STORAGE_KEY, JSON.stringify({ldraw: raw, mat: 'future-track'}));
+    p.openText = async (_text, _name, _key, options) => assert.equal(options.mat, null);
+    await p.openStored();
+    assert.equal(p.state.issues[0].code, 'project-mat-unavailable');
+    assert.match(p.state.issues[0].message, /future-track/);
+}));
+
+test('unavailable storage is reported alongside the default Robot Lab model', async () => browser(async () => {
+    const p = pane();
+    localStorage.getItem = key => { if (key === SIM_LAB_STORAGE_KEY) throw new Error('Storage unavailable'); };
+    p.openShipped = async key => assert.equal(key, 'default.ldr');
+    await p.openStored();
+    assert.equal(p.state.issues[0].code, 'project-model-unreadable');
+    assert.match(p.state.issues[0].message, /Storage unavailable/);
+}));
+
+test('a stored model that throws during scene loading leaves its sidecar and reports the failure', async () => browser(async values => {
+    const p = pane();
+    const stored = JSON.stringify({ldraw: raw});
+    values.set(SIM_LAB_STORAGE_KEY, stored);
+    p.openText = async () => { throw new Error('Scene failed'); };
+    await p.onBundleLoaded({detail: {outcome: 'loaded'}});
+    assert.equal(p.state.status, 'failed');
+    assert.match(p.state.message, /Scene failed/);
+    assert.equal(p.lastText, null);
+    assert.equal(values.get(SIM_LAB_STORAGE_KEY), stored);
+}));
+
+test('stored model notes only land on the VM and scene that requested them', async () => browser(async values => {
+    const p = pane();
+    values.set(SIM_LAB_STORAGE_KEY, 'invalid');
+    p.props = {vm: {}};
+    p.openShipped = async () => {};
+    const queued = [];
+    p.setState = update => queued.push(update);
+    await p.openStored();
+    assert.equal(queued.length, 1);
+    assert.equal(queued[0](p.state).issues[0].code, 'project-model-unreadable');
+    p.props = {vm: {}};
+    assert.equal(queued[0](p.state), null);
+}));
+
+test('a delayed stored load cannot reannounce a save failure that has since cleared', async () => browser(async values => {
+    const p = pane();
+    values.set(SIM_LAB_STORAGE_KEY, JSON.stringify({ldraw: raw}));
+    refuseSimLabSave('Already resolved');
+    let ready;
+    p.openText = () => new Promise(resolve => { ready = resolve; });
+    const restore = p.openStored();
+    clearSimLabSaveFailure();
+    ready();
+    await restore;
+    assert.equal(p.state.message, '');
+    assert.equal(p.measurementSaveError, null);
+}));
+
+test('collecting without an admitted model keeps the outstanding save notice visible', async () => browser(async () => {
+    const p = pane();
+    p.session = null;
+    p.state.message = p.measurementSaveError = 'Previous save refused';
+    refuseSimLabSave(p.measurementSaveError);
+    p.onBundleCollect();
+    assert.equal(p.state.message, 'Previous save refused');
+    assert.equal(p.measurementSaveError, p.state.message);
+    assert.equal(simLabSaveFailure(), p.state.message);
+}));
+
+test('project saves in Build keep the source model filename', () => {
+    const p = pane();
+    p.editor = {model: p.session.model};
+    p.session = null;
+    const record = p.currentRecord();
+    assert.equal(record.name, 'renamed.ldr');
+    assert.match(record.ldraw, /^0 Name: renamed\.ldr$/m);
+});
+
+test('removing a plotted measurement drops its saved plot hint before collecting the project', async () => browser(async values => {
+    const p = pane();
+    p.measurementSelection = ['mass', 'height'];
+    p.configureMeasurementObservations = () => {};
+    p.refreshMeasurements = () => {};
+    p.measurementRecording.start({session: p.session, modelKey: raw, definitions: [definition], selected: ['mass'],
+        canonicalModelSha256: p.measurementContext.modelSha256, sampleTime: 0});
+    p.measurementRecording.update({session: p.session, modelKey: raw, definitions: [definition], selected: ['mass'],
+        sampleTime: 0, rows: [{id: 'mass', value: 3, unit: 'g', source: 'configured-mass', available: true}]});
+    p.changeMeasurements([definition]);
+    assert.deepEqual(p.measurementSelection, ['mass']);
+    const {record, refusals} = readSimLabStorage(values.get(SIM_LAB_STORAGE_KEY));
+    assert.deepEqual(refusals, []);
+    assert.deepEqual(record.experiments.selection, ['mass']);
+    assert.equal(record.experiments.runs.length, 1);
+    assert.equal(simLabSaveFailure(), null);
+}));
