@@ -174,10 +174,16 @@ try {
     await statusFilter.selectOption('run');
     check('run filter removes application files and keeps in-app profiles',
         (await wasmFiles.count()) === 0 && (await stageBasic.locator('[data-profile-kind="browser"]').count()) > 0);
+    const library = page.getByRole('dialog', {name: 'Examples library'});
+    await stageBasic.getByTestId('bw-matrix-examples').click();
+    await library.getByTestId('bw-catalog-search').fill('ack-basic-ack-in-app-cpm');
+    await library.getByTestId('bw-catalog-item').first().waitFor();
+    check('the BASIC matrix row also discovers ACK BASIC lessons', (await library.getByTestId('bw-catalog-item').count()) > 0);
+    await library.getByRole('button', {name: 'Close', exact: true}).click();
+    await library.waitFor({state: 'hidden'});
     await machineFilter.selectOption('microbit');
     await statusFilter.selectOption('profiles');
     await basic.getByTestId('bw-matrix-examples').click();
-    const library = page.getByRole('dialog', {name: 'Examples library'});
     await library.waitFor();
     check('matrix opens Examples scoped to the selected pair',
         await library.getByTestId('bw-catalog-machine-filter').inputValue() === 'microbit' &&
@@ -193,9 +199,12 @@ try {
     await search.focus();
     await page.keyboard.press('Escape');
     await panel.waitFor({state: 'detached'});
+    check('Escape closes the matrix and returns focus to Code actions',
+        await page.getByTestId('bw-code-actions-trigger').evaluate(node => node === document.activeElement));
     await toggleMatrix();
     await panel.waitFor();
-    check('the matrix can reopen in the maximized editor', await panel.isVisible());
+    check('the matrix can reopen in the maximized editor with the previous language filter',
+        await panel.isVisible() && await languageFilter.inputValue() === 'basic');
     await page.getByTestId('bw-editor-maximize').click();
     await toggleMatrix();
     let gone = true;
