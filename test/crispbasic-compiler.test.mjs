@@ -11,7 +11,7 @@ import {createCodeDocument} from '../overlay/scratch-gui/src/lib/code-source-doc
 
 const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
 const methods = ['async compileCrispBasic ({runOnBoard = false, chooseTarget = false} = {}) {',
-    'syncCodeRunRoute () {', 'activeCode () {', 'crispBasicDiagnostic (error, filename) {']
+    'cancelBasicCompilation () {', 'syncCodeRunRoute () {', 'activeCode () {', 'crispBasicDiagnostic (error, filename) {']
     .map(signature => codeEditorMethod(source, signature)).join('\n');
 const c = '/* CrispBASIC C99 target: arduino-uno */\nint main(void) { return 0; }\n';
 
@@ -80,7 +80,9 @@ test('micro:bit BASIC downloads SDK C source and keeps the BASIC editor and mach
     editor.saveBlob = (...args) => { download = args; };
     await editor.compileCrispBasic();
     assert.deepEqual(request, {source: document.code, device: 'microbit', filename: 'lesson.bas'});
-    assert.deepEqual(download, [sdkSource, 'microbit-v2-basic.c', 'text/x-c', {allowBrowserShare: false}]);
+    assert.deepEqual(download.slice(0, 3), [sdkSource, 'microbit-v2-basic.c', 'text/x-c']);
+    assert.equal(download[3].allowBrowserShare, false);
+    assert.equal(download[3].isCurrent(), false);
     assert.equal(editor.state.codeDocument, document);
     assert.equal(editor.state.lang, 'basic');
     assert.equal(editor.state.busy, false);
@@ -100,7 +102,9 @@ test('expanded KIM-1 exports C89 and leaves the authored listing and profile sel
     let download;
     editor.saveBlob = (...args) => { download = args; };
     await editor.compileCrispBasic();
-    assert.deepEqual(download, [exported, 'kim1-basic.c', 'text/x-c', {allowBrowserShare: false}]);
+    assert.deepEqual(download.slice(0, 3), [exported, 'kim1-basic.c', 'text/x-c']);
+    assert.equal(download[3].allowBrowserShare, false);
+    assert.equal(download[3].isCurrent(), false);
     assert.equal(editor.state.codeDocument, authored);
     assert.equal(editor.state.lang, 'basic');
     assert.equal(editor.selectedBasicProfile().id, 'source:kim1');

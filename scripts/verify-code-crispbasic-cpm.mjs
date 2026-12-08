@@ -33,7 +33,25 @@ try {
     assert.equal(new Set(targetIds).size, targetIds.length);
     await targets.getByRole('button', {name: 'Cancel'}).click();
     await page.keyboard.press('Escape');
-    await page.getByTestId('bw-basic-cpm-compiled-run').click();
+    const run = page.getByTestId('bw-basic-cpm-compiled-run');
+    const compiler = '**/static/crispbasic-compiler/src/compiler/index.mjs';
+    const release = Promise.withResolvers();
+    try {
+        await page.route(compiler, async route => {
+            await release.promise;
+            await route.continue();
+        });
+        await Promise.all([page.waitForRequest(compiler), run.click()]);
+        const c = page.getByTestId('bw-lang-row').getByRole('button', {name: '🔧 C', exact: true});
+        assert.ok(await c.isEnabled(), 'the C tab must remain selectable during BASIC compilation');
+        await page.getByTestId('bw-code-stop').click();
+        await run.and(page.locator(':enabled')).waitFor();
+        release.resolve();
+        await page.unroute(compiler);
+    } finally {
+        release.resolve();
+    }
+    await run.click();
     await page.locator('[data-bw-stage-dock="controller"]').getByText('43', {exact: true}).first().waitFor();
     assert.deepEqual(posts, []);
     assert.equal(await page.getByTestId('bw-device-select').inputValue(), 'z80');

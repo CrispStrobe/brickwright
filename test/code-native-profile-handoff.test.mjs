@@ -3,6 +3,9 @@ import {createCodeDocument, editCodeDocument, readCodeDocument, serializeCodeDoc
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
+import {setImmediate as nextTurn} from 'node:timers/promises';
+import {BbcZ80Runner} from 'bw-board/bbc-z80-runner.js';
+import {BasicMachineRunner} from 'bw-board/basic-machine-runner.js';
 import {ackArtifactExportRoutes, ackArtifactFormat, ackAvailableRoutes, ackMachineConfig, ackRouteAvailable, ackRouteFor, ackUsesPackagedCompiler, isAckEm} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
 import {PDP11_DEVICE} from '../overlay/scratch-gui/src/lib/bw-lang/ack-pdp11.js';
 import {cowgolTargetForDevice} from '../overlay/scratch-gui/src/lib/bw-lang/cowgol-compile.js';
@@ -15,6 +18,12 @@ const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-ps
     import.meta.url), 'utf8');
 const methods = [
     'syncCodeRunRoute () {',
+    '_onExplicitStopCodeRun = () => {',
+    'beginCodeBuild (readSource, {running = false, allowLanguageSwitch = false} = {}) {',
+    'cancelBasicCompilation () {',
+    'async downloadPicoBasicFirmware (profile) {',
+    'async runSpectrumBasic ({download = false} = {}) {',
+    'async runMicrobitBasic ({download = false} = {}) {',
     'stopCodeRun () {',
     'disposeCodeRun () {',
     'async runAckConsole (route, image, signal, current) {',
@@ -30,7 +39,9 @@ const methods = [
     'async selectBasicProfile (id) {',
     'async runBasic () {',
     'async compileCrispBasic ({runOnBoard = false, chooseTarget = false} = {}) {'
-].map(signature => codeEditorMethod(source, signature)).join('\n');
+].map(signature => codeEditorMethod(source, signature)).join('\n')
+    .replace(/import\(\/\* webpackChunkName: "bw-board" \*\/ 'bw-board\/(bbc-z80|basic-machine)-runner\.js'\)/g,
+        (_match, runner) => `loadRetroBasicModule('${runner}')`);
 
 function deferred () {
     let resolve, reject;
@@ -41,6 +52,13 @@ function deferred () {
 function editorFor (device, lang, text, bindings, state = {}) {
     const Editor = codeDocumentEditorClass(source, methods, {
         remoteMachineImagesAllowed: () => true,
+        remoteToolchainsAllowed: () => true,
+        basicCompilerTarget: device => device,
+        isSpectrumAssemblyTarget: device => ['zx48', 'zx128'].includes(device),
+        MICROBIT_BASIC_SOURCE_PROFILE: 'microbit-basic-test',
+        microbitBasicRunAvailable: () => true,
+        microbitBasicFirmwareAvailable: () => true,
+        loadLabwired: async () => true,
         setCircuitView: () => {},
         ackAvailableRoutes, ackRouteAvailable, ackRouteFor, ackUsesPackagedCompiler, isAckEm, PDP11_DEVICE,
         ...bindings
@@ -50,6 +68,7 @@ function editorFor (device, lang, text, bindings, state = {}) {
     editor.state = {lang, libraryTarget: device, buffers: {[lang]: text}, ...state};
     editor.L = {ackLoading: 'Preparing compiler', stCompiling: 'Compiling', basicLoading: 'Loading', basicC99Compiling: 'Compiling BASIC', stError: message => `Error: ${message}`};
     editor.activeCode = () => editor.state.buffers[editor.state.lang];
+    editor.basicGenerationPlaceholder = () => false;
     editor.setState = (update, done) => {
         Object.assign(editor.state, typeof update === 'function' ? update(editor.state) : update);
         editor.syncCodeRunRoute();
@@ -402,7 +421,10 @@ test('Run on the Z80 CrispBASIC profile hands an 8080 CP/M image to the Controll
             return bytes;
         },
         runMachineConfig: (config, options) => runMachineConfig(config, {...options,
-            dispatch: detail => launches.push({config, options, detail})})
+            dispatch: detail => {
+                launches.push({config, options, detail});
+                detail.bootCompletion?.resolve();
+            }})
     }, {basicProfile: CRISPBASIC_CPM_PROFILE});
     await editor.runBasic();
     assert.equal(launches.length, 1);
@@ -414,6 +436,8 @@ test('Run on the Z80 CrispBASIC profile hands an 8080 CP/M image to the Controll
     assert.deepEqual(config.provenance, {language: 'basic', compilerTarget: 'cpm8080'});
     assert.deepEqual(Object.keys(config.slots), ['com']);
     assert.equal(options.fetcher().bytes, bytes);
+    assert.equal(options.awaitBoot, true);
+    assert.equal(options.signal.aborted, false);
     assert.equal(editor.selectedBasicProfile().id, CRISPBASIC_CPM_PROFILE);
     assert.equal(editor.activeCode(), source);
     assert.equal(editor.state.busy, false);
@@ -733,4 +757,285 @@ test('an ACK Pascal run without an explicit platform honors the reopened Stage a
     await editor.runAck(false, null, 'em22');
     assert.deepEqual(compiled, ['em44']);
     assert.match(editor.state.status, /EM44/);
+});
+
+for (const route of basicRuns) {
+    test(`explicit Stop cancels a ${route.profile} media fetch and permits a fresh run`, async () => {
+        const {editor, run, loads, boots, config} = basicFixture(route);
+        const first = run();
+        editor._onExplicitStopCodeRun();
+        assert.equal(loads[0].signal.aborted, true);
+        assert.equal(editor.state.busy, false);
+        const next = run();
+        loads[0].resolve(config);
+        await first;
+        assert.equal(boots.length, 0);
+        assert.equal(editor.state.busy, true);
+        loads[1].resolve(config);
+        await Promise.resolve();
+        boots[0].resolve();
+        await next;
+        assert.equal(editor.state.busy, false);
+    });
+
+    test(`${route.profile} cancels its attachment on edit even when the source is restored quickly`, async () => {
+        const {editor, run, listing, loads, boots, config} = basicFixture(route);
+        const first = run();
+        loads[0].resolve(config);
+        await Promise.resolve();
+        assert.equal(boots[0].options.isCurrent(), true);
+        editor.setState({buffers: {basic: '10 PRINT 99'}});
+        editor.setState({buffers: {basic: listing}});
+        assert.equal(boots[0].options.signal.aborted, true);
+        assert.equal(boots[0].options.isCurrent(), false);
+        assert.equal(editor.state.busy, false);
+        boots[0].resolve();
+        await first;
+        assert.equal(editor.state.status, '');
+    });
+}
+
+test('Stop aborts the compiled BASIC CP/M compiler and a late artifact cannot boot over a second run', async () => {
+    const compiles = [];
+    const launches = [];
+    const editor = editorFor('z80', 'basic', '10 PRINT 42', {
+        crispBasicCpmAvailable, ackMachineConfig, basicCompilerTarget: () => 'cpm8080',
+        prepareCompiledBasic: async () => ({target: 'cpm8080', c: 'built source'}),
+        compileAck: (_c, _route, {signal} = {}) => {
+            const job = deferred();
+            compiles.push({...job, signal});
+            return job.promise;
+        },
+        runMachineConfig: async (_config, options) => launches.push(options)
+    }, {basicProfile: CRISPBASIC_CPM_PROFILE});
+    const old = editor.runBasic();
+    await nextTurn();
+    editor._onExplicitStopCodeRun();
+    assert.equal(compiles[0].signal?.aborted, true);
+    assert.equal(editor.state.busy, false);
+    const fresh = editor.runBasic();
+    await nextTurn();
+    compiles[0].resolve(Uint8Array.of(1));
+    await old;
+    assert.equal(editor.state.busy, true);
+    assert.deepEqual(launches, []);
+    compiles[1].resolve(Uint8Array.of(2));
+    await fresh;
+    assert.deepEqual(launches[0].fetcher().bytes, Uint8Array.of(2));
+    assert.equal(editor.state.busy, false);
+});
+
+test('Stop cancels compiled BASIC during CP/M attachment', async () => {
+    const boot = deferred(), entered = deferred();
+    const editor = editorFor('z80', 'basic', '10 PRINT 42', {
+        crispBasicCpmAvailable, ackMachineConfig, basicCompilerTarget: () => 'cpm8080',
+        prepareCompiledBasic: async () => ({target: 'cpm8080', c: 'built source'}),
+        compileAck: async () => Uint8Array.of(1),
+        runMachineConfig: async (_config, options) => { entered.resolve(options); return boot.promise; }
+    }, {basicProfile: CRISPBASIC_CPM_PROFILE});
+    const run = editor.runBasic();
+    const options = await entered.promise;
+    editor._onExplicitStopCodeRun();
+    assert.equal(options.signal?.aborted, true);
+    assert.equal(options.isCurrent(), false);
+    assert.equal(editor.state.busy, false);
+    boot.resolve();
+    await run;
+});
+
+test('compiled STC BASIC stays stopped when the local compiler module arrives late', async () => {
+    const install = deferred(), entered = deferred();
+    const editor = editorFor('stc89c52rc', 'basic', '10 PRINT 42', {
+        prepareCompiledBasic: async () => ({target: 'stc89c52rc', c: 'built source'}),
+        requestCompiledBasicStcBuild: () => assert.fail('superseded STC build reached compiler')
+    }, {basicProfile: 'bbc-c89'});
+    editor.installLocalCompilerRouting = () => { entered.resolve(); return install.promise; };
+    const pending = editor.compileCrispBasic({runOnBoard: true});
+    await entered.promise;
+    editor._onExplicitStopCodeRun();
+    install.resolve();
+    await pending;
+    assert.equal(editor.state.busy, false);
+    assert.equal(editor.state.status, '');
+});
+
+test('editing compiled Uno BASIC aborts the compiler and releases the editor immediately', async () => {
+    const pending = deferred(), entered = deferred();
+    const editor = editorFor('arduino-uno', 'basic', '10 PRINT 42', {
+        prepareCompiledBasic: async () => ({target: 'arduino-uno', c: 'built source'}),
+        requestCompiledBasicBuild: ({compile}) => compile('built source', 'atmega328p', 'hex', 'c', {})
+    }, {basicProfile: 'bbc-c99'});
+    editor.hostedCompileC = (...args) => { entered.resolve(args.at(-1)); return pending.promise; };
+    editor.deliverAssembly = () => assert.fail('stale BASIC firmware was delivered');
+    const run = editor.compileCrispBasic({runOnBoard: true});
+    const signal = await entered.promise;
+    editor.setState({buffers: {basic: '10 PRINT 99'}});
+    assert.equal(signal?.aborted, true);
+    assert.equal(editor.state.busy, false);
+    pending.resolve({hex: 'old'});
+    await run;
+    assert.equal(editor.activeCode(), '10 PRINT 99');
+});
+
+test('Pico firmware and Spectrum ROM exports invalidate the deferred save on Stop', async () => {
+    for (const device of ['pico', 'zx48']) {
+        const picker = deferred(), entered = deferred();
+        const editor = editorFor(device, 'basic', '10 PRINT 42', {
+            loadPicoBasicFirmware: async () => Uint8Array.of(1),
+            buildCrispBasicSpectrumImage: async () => ({rom: Uint8Array.of(1)}),
+            downloadBlob: (_name, _blob, options) => { entered.resolve(options); return picker.promise; }
+        });
+        editor.picoBasicHardwareText = () => 'firmware ready';
+        if (device === 'pico') editor.selectedBasicProfile = () => ({id: 'pico-bbcbasic'});
+        const pending = device === 'pico' ? editor.downloadPicoBasicFirmware({media: 'picobb-rp2040'}) :
+            editor.runSpectrumBasic({download: true});
+        const options = await entered.promise;
+        assert.equal(options?.isCurrent?.(), true);
+        editor._onExplicitStopCodeRun();
+        assert.equal(options?.isCurrent?.(), false);
+        picker.resolve();
+        await pending;
+        assert.equal(editor.state.status, '');
+    }
+});
+
+test('a stopped micro:bit BASIC build cannot enter the firmware conversion or deferred save', async () => {
+    for (const download of [false, true]) {
+        const firmware = deferred(), entered = deferred();
+        const editor = editorFor('microbit', 'basic', '10 PRINT 42', {
+            buildMicrobitBasicFirmware: (_src, signal) => { entered.resolve(signal); return firmware.promise; },
+            microbitV2HexToElf: () => assert.fail('conversion started after Stop')
+        });
+        editor.selectedBasicProfile = () => ({id: 'microbit-basic-test'});
+        editor.saveBlob = () => assert.fail('save started after Stop');
+        const pending = editor.runMicrobitBasic({download});
+        const signal = await entered.promise;
+        editor._onExplicitStopCodeRun();
+        assert.equal(signal.aborted, true);
+        firmware.resolve({hex: 'old'});
+        await pending;
+        assert.equal(editor.state.busy, false);
+    }
+});
+
+test('a micro:bit HEX export supplies current ownership throughout the save', async () => {
+    const picker = deferred(), entered = deferred();
+    const editor = editorFor('microbit', 'basic', '10 PRINT 42', {
+        buildMicrobitBasicFirmware: async () => ({hex: 'new'})
+    });
+    editor.selectedBasicProfile = () => ({id: 'microbit-basic-test'});
+    editor.saveBlob = (_source, _name, _mime, options) => { entered.resolve(options); return picker.promise; };
+    const pending = editor.runMicrobitBasic({download: true});
+    const options = await entered.promise;
+    assert.equal(options.isCurrent?.(), true);
+    editor._onExplicitStopCodeRun();
+    assert.equal(options.isCurrent?.(), false);
+    picker.resolve();
+    await pending;
+});
+
+function retroFixture (device, {module, fetch, pulseError} = {}) {
+    const frames = new Map();
+    const next = () => {
+        const [id, callback] = frames.entries().next().value;
+        frames.delete(id);
+        callback();
+    };
+    let frameId = 0;
+    const profile = device === 'z80' ? 'bbc' : 'msbasic';
+    const editor = editorFor(device, 'basic', '10 PRINT 42\n20 END', {
+        fetch: fetch ?? (async url => ({ok: true, arrayBuffer: async () =>
+            Uint8Array.from(readFileSync(new URL(`../packages/scratch-gui/${url}`, import.meta.url))).buffer})),
+        loadRetroBasicModule: module ?? (async () => ({BbcZ80Runner, BasicMachineRunner:
+            pulseError ? class { start () { return this; } pump () { throw pulseError; } } : BasicMachineRunner})),
+        requestAnimationFrame: callback => { frames.set(++frameId, callback); return frameId; },
+        cancelAnimationFrame: id => frames.delete(id),
+        editBasicLineNumbers: text => text
+    }, {basicOutputRunId: 0});
+    editor.selectedBasicProfile = () => ({id: profile});
+    editor.z80BasicNumberingIssue = () => null;
+    return {editor, frames, next};
+}
+
+for (const device of ['z80', 'eater6502']) {
+    test(`${device} BASIC executes its bundled ROM and releases the run after an actual output`, async () => {
+        const {editor, frames, next} = retroFixture(device);
+        await editor.runBasic();
+        assert.equal(editor.state.running, true);
+        for (let i = 0; i < 200 && frames.size; i++) next();
+        assert.equal(editor.state.running, false);
+        assert.match(editor.state.output, /^\s*42\s*$/);
+    });
+}
+
+test('Stop during the legacy BASIC module import prevents an obsolete ROM download', async () => {
+    const chunk = deferred();
+    const {editor} = retroFixture('z80', {
+        module: () => chunk.promise,
+        fetch: () => assert.fail('requested a ROM after Stop')
+    });
+    const run = editor.runBasic();
+    editor.stopCodeRun();
+    chunk.resolve({BbcZ80Runner});
+    await run;
+    assert.equal(editor.state.running, false);
+});
+
+test('editing 6502 BASIC aborts its ROM body read and does not create a stale runner', async () => {
+    const body = deferred(), entered = deferred();
+    const {editor, frames} = retroFixture('eater6502', {
+        module: async () => ({BasicMachineRunner: class { constructor () { assert.fail('started a stale runner'); } }}),
+        fetch: async (_url, {signal} = {}) => ({ok: true, arrayBuffer: () => { entered.resolve(signal); return body.promise; }})
+    });
+    const run = editor.runBasic();
+    const signal = await entered.promise;
+    editor.setState({buffers: {basic: '10 PRINT 99'}});
+    assert.equal(signal?.aborted, true);
+    assert.equal(editor.state.running, false);
+    body.resolve(Uint8Array.of(0).buffer);
+    await run;
+    assert.equal(frames.size, 0);
+});
+
+test('changing machines removes the pending BASIC frame and an emulator exception releases the editor', async () => {
+    const first = retroFixture('eater6502');
+    await first.editor.runBasic();
+    assert.equal(first.frames.size, 1);
+    first.editor.setState({libraryTarget: 'z80'});
+    assert.equal(first.frames.size, 0);
+    assert.equal(first.editor.state.running, false);
+
+    const second = retroFixture('eater6502', {pulseError: new Error('test CPU trap')});
+    await second.editor.runBasic();
+    second.next();
+    assert.equal(second.frames.size, 0);
+    assert.equal(second.editor.state.running, false);
+    assert.match(second.editor.state.output, /test CPU trap/);
+});
+
+test('a local UNIX V7 disk can supersede an in-flight Media Lab download without a stuck download state', async () => {
+    const hosted = deferred(), local = deferred();
+    let signal, reads = 0;
+    const editor = editorFor(PDP11_DEVICE, 'c', 'program', {
+        downloadPdp11Disk: abort => { signal = abort; return hosted.promise; },
+        readPdp11Disk: () => { reads++; return local.promise; }
+    });
+    editor.preparePdp11DiskRequest();
+    const old = editor.loadPdp11Disk(null, true);
+    assert.equal(editor.state.pdp11DiskDownloading, true);
+    editor.preparePdp11DiskRequest();
+    assert.equal(signal.aborted, true);
+    assert.equal(editor.state.pdp11DiskDownloading, false);
+    const active = editor.loadPdp11Disk('unix_v7_rl.dsk');
+    await editor.loadPdp11Disk('duplicate notification');
+    assert.equal(reads, 1);
+    hosted.resolve(Uint8Array.of(1));
+    await old;
+    editor.setState({buffers: {c: 'edited while reading'}});
+    const bytes = Uint8Array.of(2);
+    local.resolve(bytes);
+    await active;
+    assert.equal(editor._pdp11Disk, bytes);
+    assert.equal(editor.state.pdp11DiskLoaded, true);
+    assert.equal(editor.state.pdp11DiskDownloading, false);
 });
