@@ -60,7 +60,7 @@ test('bundled examples stay lazy while the current example library exposes loadi
         /this\.state\.actionsOpen && !this\.currentDevice\(\)[\s\S]*bundledExamplesStatus === 'idle'[\s\S]*this\._loadBundledExamples\(\)/,
         'opening Tools, or changing its selected device to none, must demand the bundled picker');
     const picker = scopeAfter(source, 'renderExamplePicker (compact, machine, language, runProfile)');
-    assert.match(picker, /onToggle=\{\(\) => \{\s*this\.loadCodeExampleLibrary\(\)/,
+    assert.match(scopeAfter(picker, 'onToggle={() =>'), /this\.loadCodeExampleLibrary\(\)/,
         'opening the public example picker must demand the same shared library');
     const catalog = scopeAfter(source, 'renderCatalogControl (full, activeMachine, activeLanguage, runProfile)');
     assert.match(catalog, /codeExampleLibraryError \? <button[\s\S]*this\.loadCodeExampleLibrary\(\)[\s\S]*bw-code-example-library-retry/,

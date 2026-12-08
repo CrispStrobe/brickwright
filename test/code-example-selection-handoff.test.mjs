@@ -24,7 +24,7 @@ const methods = [
     'loadCatalog () {',
     'async runViaBlocksOnDevice () {',
     '_publishControlsFor (source) {',
-    'async chooseCodeExample (example, selectedMachine, circuitRequest) {',
+    'async chooseCodeExample (example, selectedMachine, circuitRequest, fromPicker = false) {',
     'async openTrainerCodeExample (example, {isCurrent, signal, galleryRequest}) {',
     'allowsCodeLanguage (lang) {',
     'replaceCatalogExample (example = null) {', 'async retireStaleTrainers (machine, isCurrent = () => true) {',

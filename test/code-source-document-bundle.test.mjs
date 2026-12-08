@@ -200,7 +200,7 @@ test('the gallery Pascal checksum runs in Controller before and after editing an
     const importer = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
         import.meta.url), 'utf8');
     const methods = [
-        'async chooseCodeExample (example, selectedMachine, circuitRequest) {', 'revealCodeExampleOutput (language, source, hasBench = false, hasController = false) {', 'replaceCatalogExample (example = null) {', 'async retireStaleTrainers (machine, isCurrent = () => true) {',
+        'async chooseCodeExample (example, selectedMachine, circuitRequest, fromPicker = false) {', 'revealCodeExampleOutput (language, source, hasBench = false, hasController = false) {', 'replaceCatalogExample (example = null) {', 'async retireStaleTrainers (machine, isCurrent = () => true) {',
         'activeCode () {', 'setActiveCode (text, onChange) {', 'invalidateArcadeReport () {',
         'async runAck (download = false, compilerDevice = this.codeDevice(), platform) {',
         'async runAckConsole (route, image, signal, current) {', 'writeAutosave () {', 'readAutosave () {',

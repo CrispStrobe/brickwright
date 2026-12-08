@@ -16,6 +16,8 @@ try {
     }));
     fixtures.push({id: 'retry-picker', title: 'Retry picker fixture', machine: 'scratch-stage',
         files: {program: 'retry-picker.bw'}});
+    fixtures.push({id: 'pending-picker', title: 'Pending picker fixture', machine: 'scratch-stage',
+        files: {program: 'pending-picker.bw'}});
     fixtures.push({id: 'wired-picker-consent', title: 'Wired picker consent', machine: 'pico',
         files: {program: 'wired-picker-consent.bw'}});
     await page.route('**/examples/index.json', async route => {
@@ -28,6 +30,13 @@ try {
     await page.route('**/examples/retry-picker.bw', route => ++requests === 1 ?
         route.fulfill({status: 503, body: 'Retry me'}) :
         route.fulfill({contentType: 'text/plain', body: 'WHEN flag clicked:\n  say "Picker retry worked"\n'}));
+    const releasePending = Promise.withResolvers();
+    let pendingRequests = 0;
+    await page.route('**/examples/pending-picker.bw', async route => {
+        pendingRequests++;
+        await releasePending.promise;
+        await route.fulfill({contentType: 'text/plain', body: 'WHEN flag clicked:\n  say "Late source"\n'}).catch(() => {});
+    });
     await page.goto(url, {waitUntil: 'domcontentloaded'});
     await page.getByRole('tab', {name: 'Code', exact: true}).click();
     const byId = id => page.getByTestId(id);
@@ -63,6 +72,17 @@ try {
     assert.equal(requests, 2);
 
     await trigger.click();
+    await search.fill('Pending picker fixture');
+    const pending = page.waitForRequest('**/examples/pending-picker.bw');
+    await shown(quick).first().evaluate(button => { button.click(); button.click(); });
+    await pending;
+    assert.equal(pendingRequests, 1, 'repeated selection starts only one source request');
+    await page.locator('.cm-content').first().click();
+    await quick.waitFor({state: 'hidden'});
+    releasePending.resolve();
+    assert.equal(await page.locator('.cm-content').getByText(/Late source/).count(), 0);
+
+    await trigger.click();
     await quick.getByTestId('bw-open-full-example-library').click();
     const dialog = page.getByRole('dialog', {name: 'Examples library'});
     const fullSearch = dialog.getByTestId('bw-catalog-search');
@@ -79,11 +99,12 @@ try {
     assert.equal(await fullSearch.inputValue(), 'Wired picker consent');
     assert.equal(await shown(dialog).count(), 1);
     assert.equal(await page.locator('.cm-content').getByText(/Picker retry worked/).first().count(), 1);
+    assert.equal(await page.locator('.cm-content').getByText(/Late source/).count(), 0);
     await dialog.getByRole('button', {name: 'Close', exact: true}).click();
     await dialog.waitFor({state: 'hidden'});
     assert.equal(await focus(trigger), true, 'closing the full library returns focus to Examples');
     assert.deepEqual(errors, []);
-    console.log('PASS production example picker keyboard search, lazy batches, source-load retry, consent cancellation and focus restoration');
+    console.log('PASS production example picker keyboard search, lazy batches, source-load retry, in-flight cancellation, consent cancellation and focus restoration');
 } finally {
     await browser.close();
 }
