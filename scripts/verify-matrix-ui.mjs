@@ -151,28 +151,31 @@ try {
         const build = response.ok() ? await response.json() : null;
         await writeFile(process.env.BW_CODE_PROFILE_INVENTORY, JSON.stringify({build, profiles}, null, 2) + '\n');
     }
-    await machineFilter.selectOption('microbit');
+    await machineFilter.selectOption('stage');
     await languageFilter.selectOption('basic');
     await statusFilter.selectOption('output');
-    await search.fill('microbit hex');
-    check('search and output filter isolate the HEX firmware build',
-        (await basic.locator('[data-profile-id]').count()) === 1 &&
-        (await basic.locator(`[data-profile-id="${MICROBIT_BASIC_FIRMWARE_ACTION}"]`).getAttribute('data-profile-runnable')) === 'false');
+    await search.fill('Wasm graphics');
+    const stageBasic = panel.getByTestId('bw-matrix-cell-basic-stage');
+    const wasmFiles = stageBasic.locator('[data-profile-id="crispbasic-wasm-file"]');
+    check('search and output filter isolate the Wasm application file',
+        (await stageBasic.locator('[data-profile-id]').count()) === 1 &&
+        (await wasmFiles.getAttribute('data-profile-runnable')) === 'false');
     const downloading = page.waitForEvent('download');
     await panel.getByTestId('bw-matrix-export').click();
     const download = await downloading;
     const exported = JSON.parse(await readFile(await download.path(), 'utf8'));
     check('download contains the displayed profile and selected filters', exported.schema === 1 &&
-        exported.filters.machine === 'microbit' && exported.pairs.length === 1 &&
-        exported.pairs[0].profiles.length === 1 && exported.pairs[0].profiles[0].id === MICROBIT_BASIC_FIRMWARE_ACTION);
+        exported.filters.machine === 'stage' && exported.pairs.length === 1 &&
+        exported.pairs[0].profiles.length === 1 && exported.pairs[0].profiles[0].id === 'crispbasic-wasm-file');
     await search.fill('definitely no matrix match');
     check('zero results show a useful message and disable download', (await panel.getByTestId('bw-matrix-count').textContent())
         .includes('No matching profiles') && await panel.getByTestId('bw-matrix-export').isDisabled());
     await search.fill('');
     await statusFilter.selectOption('run');
-    check('run filter removes firmware build and source exports',
-        (await basic.locator('[data-profile-id]').count()) === 1 &&
-        (await basic.locator(`[data-profile-id="${MICROBIT_BASIC_RUN_ACTION}"]`).count()) === 1);
+    check('run filter removes application files and keeps in-app profiles',
+        (await wasmFiles.count()) === 0 && (await stageBasic.locator('[data-profile-kind="browser"]').count()) > 0);
+    await machineFilter.selectOption('microbit');
+    await statusFilter.selectOption('profiles');
     await basic.getByTestId('bw-matrix-examples').click();
     const library = page.getByRole('dialog', {name: 'Examples library'});
     await library.waitFor();

@@ -75,14 +75,14 @@ test('the matrix distinguishes ACK interpreted in app, a guest operating system 
 });
 
 test('JSON uses the actual filtered groups, policy and normalized availability fields', () => {
-    const filters = {machine: 'microbit', language: 'basic', status: 'output', query: 'HEX'};
+    const filters = {machine: 'stage', language: 'basic', status: 'output', query: 'Wasm graphics'};
     const rows = filter(filters);
     const exported = exportLanguageMatrix(rows, filters, environment);
     assert.equal(exported.schema, 1);
     assert.deepEqual(exported.filters, filters);
     assert.deepEqual(exported.environment, environment);
     assert.equal(exported.pairs.length, 1);
-    assert.equal(exported.pairs[0].machine.id, 'microbit');
+    assert.equal(exported.pairs[0].machine.id, 'stage');
     assert.equal(exported.pairs[0].language.id, 'basic');
     assert.deepEqual(exported.pairs[0].profiles.map(route => route.id), rows[0].routes.map(route => route.id));
     assert.ok(exported.pairs[0].profiles.every(route => route.available && !route.runnable));

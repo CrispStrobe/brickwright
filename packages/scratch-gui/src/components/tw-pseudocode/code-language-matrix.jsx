@@ -64,7 +64,7 @@ export default function CodeLanguageMatrix ({
             }
         }}
         style={{padding: 8, background: '#eff6ff', border: '1px solid #bfdbfe', maxHeight: '50vh',
-            minHeight: 0, display: 'flex', flexDirection: 'column', gap: 6, overflow: 'auto'}}>
+            minHeight: 0, flexShrink: 0, display: 'flex', flexDirection: 'column', gap: 6, overflow: 'auto'}}>
         <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8}}>
             <strong>{heading}</strong>
             <div style={{display: 'flex', alignItems: 'center', gap: 8}}>
