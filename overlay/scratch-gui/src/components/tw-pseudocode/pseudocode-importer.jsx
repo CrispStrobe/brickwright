@@ -13166,7 +13166,7 @@ ${document.code}` : document.code;
         const languages = [...new Set([...available.flatMap(getLanguages), ...(full && language ? [language] : [])])]
             .sort((a, b) => languageLabel(a).localeCompare(languageLabel(b)));
         const inScope = example => library.matchesCodeExampleScope(example, {
-            machine, language, tags, basicProfile: quickProfile, runProfile: quickRunProfile,
+            machine, language, tags, basicProfile: quickProfile, runProfile: quickRunProfile, includeBasicDialects: full,
             riscvCompiler: !full && activeMachine === 'riscv32' && language === 'c' ? this.state.riscvCRoute : undefined
         });
         const candidates = available.filter(example => {

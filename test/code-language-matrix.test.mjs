@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {matchesCodeExampleScope} from '../overlay/scratch-gui/src/lib/code-example-library.js';
 import {codeLanguageRoutes} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {exportLanguageMatrix, filterLanguageMatrix, languageMatrix, matrixMachineFilter}
     from '../overlay/scratch-gui/src/lib/bw-matrix/language-matrix.js';
@@ -86,4 +87,12 @@ test('JSON uses the actual filtered groups, policy and normalized availability f
     assert.equal(exported.pairs[0].language.id, 'basic');
     assert.deepEqual(exported.pairs[0].profiles.map(route => route.id), rows[0].routes.map(route => route.id));
     assert.ok(exported.pairs[0].profiles.every(route => route.available && !route.runnable));
+});
+
+test('the full Examples library can include ACK BASIC within BASIC without widening the quick profile picker', () => {
+    const example = {language: 'ack-basic', machine: 'stage', source: '10 PRINT 42'};
+    const basic = {language: 'basic', machine: 'stage'};
+    assert.equal(matchesCodeExampleScope(example, basic), false);
+    assert.equal(matchesCodeExampleScope(example, {...basic, includeBasicDialects: true}), true);
+    assert.equal(matchesCodeExampleScope(example, {...basic, includeBasicDialects: true, machine: 'pico'}), false);
 });

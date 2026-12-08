@@ -108,13 +108,15 @@ export function codeExampleLanguagesForMachine (example, machine) {
 }
 
 export function matchesCodeExampleScope (example, {machine, language, tags = [], basicProfile, runProfile,
-    riscvCompiler}) {
+    riscvCompiler, includeBasicDialects = false}) {
     const profile = codeExampleBasicProfile(example);
     if ((basicProfile && profile && profile !== basicProfile) ||
         (riscvCompiler && example.riscvCompiler && example.riscvCompiler !== riscvCompiler) ||
         (runProfile && example.runProfile !== runProfile &&
             (example.runProfile || isCrispBasicConsoleRunProfile(runProfile)))) return false;
-    if (language && !codeExampleLanguagesForMachine(example, machine).includes(language)) return false;
+    const requestedLanguage = includeBasicDialects && language === 'basic' && example.language === 'ack-basic' ?
+        'ack-basic' : language;
+    if (requestedLanguage && !codeExampleLanguagesForMachine(example, machine).includes(requestedLanguage)) return false;
 
     const target = galleryTarget(machine);
     if (target === 'stage' && !codeExampleSupportsStage(example)) return false;
