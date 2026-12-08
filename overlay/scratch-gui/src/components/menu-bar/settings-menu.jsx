@@ -174,6 +174,17 @@ const SettingsMenu = ({intl, canChangeLanguage, canChangeTheme, isRtl, onRequest
                                     {value: '0', label: t('gui.workspace.off', 'Off')},
                                     {value: '1', label: t('gui.workspace.on', 'On')}
                                 ], t('gui.workspace.fpgaHint', 'Show the ⬢ FPGA tab: synthesise Verilog for the Tang Nano 20K and drive the on-screen board')) : null}
+                            {workspaceSelect(t('gui.workspace.platePreview', de ? 'Steckplatten-Ansicht' : 'Snap plate view'),
+                                workspaceValue('bw-plate-view', '0'), value => {
+                                    // Stored here too: Circuit may not be mounted to keep it.
+                                    try { localStorage.setItem('bw-plate-view', value); } catch { /* session only */ }
+                                    setWorkspace('bw-plate-view', value);
+                                }, [
+                                    {value: '0', label: t('gui.workspace.off', 'Off')},
+                                    {value: '1', label: t('gui.workspace.on', 'On')}
+                                ], t('gui.workspace.platePreviewHint', de ?
+                                    'Im Circuit-Editor eine Ansicht der Schaltung als Druckknopf-Bausteine auf einer Steckplatte zeigen (Vorschau)' :
+                                    'Show the circuit as snap-together pieces on a stud plate in the Circuit editor (preview)'))}
                             {process.env.BW_ENABLE_CAD ? workspaceSelect(
                                 t('gui.workspace.cad', /^de/i.test(intl.locale) ? 'CAD-Editor' : 'CAD Editor'), getCadEnabled() ? '1' : '0',
                                 value => { setCadEnabled(value === '1'); onRequestClose(); }, [
