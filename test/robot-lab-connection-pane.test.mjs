@@ -507,7 +507,7 @@ test('the model loader opens the supplied gallery mat as part of the new scene',
     assert.equal(pane.state.mat, null);
 });
 
-test('an admitted mat closes an incompatible challenge before building the new scene', async () => {
+test('a mat closes an incompatible challenge after the new scene is admitted', async () => {
     const {pane, openText} = modelLoaderFixture();
     pane.state.mat = 'sumo';
     pane.state.challenge = 'sumo-stay';
@@ -515,11 +515,12 @@ test('an admitted mat closes an incompatible challenge before building the new s
     pane.endChallenge = () => { pane.state.challenge = null; };
     const build = pane.lib.SimSession.fromText;
     pane.lib.SimSession.fromText = (...args) => {
-        assert.equal(pane.state.challenge, null);
+        assert.equal(pane.state.challenge, 'sumo-stay');
         return build(...args);
     };
     await openText.call(pane, '0 model', 'model.ldr', null, {mat: 'wall'});
     assert.equal(pane.state.mat, 'wall');
+    assert.equal(pane.state.challenge, null);
 });
 
 test('an admitted gallery model leaves Build when the simulation is ready to install', async () => {
@@ -822,12 +823,12 @@ test('an admitted Robot Lab challenge arms on the new mat after retiring the pre
         endChallenge: method('endChallenge', '    /** What the judge sees', {}, {}),
         lib: {...pane.lib, CHALLENGES: [{id: 'original', mat: 'sumo'}, {id: 'replacement', mat: 'wall'}]},
         pause () {}, armChallenge () { judges.push([this.state.challenge, this.session]); },
-        setState(value, done) { Object.assign(this.state, value); done?.(); }
+        setState(value, done) { Object.assign(this.state, typeof value === 'function' ? value(this.state) : value); done?.(); }
     });
     const open = pane.lib.SimSession.fromText;
     pane.lib.SimSession.fromText = (...args) => {
-        assert.equal(pane.state.challenge, null, 'the incompatible challenge has been retired');
-        assert.equal(pane.challengeRun, null);
+        assert.equal(pane.state.challenge, 'original', 'the original challenge stays pending scene admission');
+        assert.equal(pane.challengeRun, originalRun);
         assert.deepEqual(judges, []);
         return open(...args);
     };
@@ -835,4 +836,28 @@ test('an admitted Robot Lab challenge arms on the new mat after retiring the pre
     assert.equal(pane.state.mat, 'wall');
     assert.equal(pane.state.challengeResult, null);
     assert.deepEqual(judges, [['replacement', rebuilt]]);
+});
+
+test('a failed physical rebuild leaves the previous challenge selection and score intact', async () => {
+    const {pane, openText} = modelLoaderFixture();
+    const previous = {status: 'done', value: 0, stars: 3};
+    pane.state = {mat: 'sumo', challenge: 'sumo-stay', challengeResult: previous};
+    pane.lib.CHALLENGES = [{id: 'sumo-stay', mat: 'sumo'}];
+    pane.lib.SimSession.fromText = async () => ({session: null, model: {}, issues: [{message: 'Build failed'}]});
+    pane.lib.runBlockers = () => [];
+    pane.endChallenge = () => assert.fail('refused scene retired the previous challenge');
+    assert.equal(await openText.call(pane, '0 replacement', 'model.ldr', null, {mat: 'wall'}), false);
+    assert.equal(pane.state.challenge, 'sumo-stay');
+    assert.equal(pane.state.challengeResult, previous);
+});
+
+test('a different model clears the old challenge result even when staying on the same mat', async () => {
+    const {pane, openText} = modelLoaderFixture();
+    pane.opened = {text: '0 prior', name: 'prior.ldr'};
+    pane.state = {mat: 'sumo', challenge: 'sumo-stay', challengeResult: {status: 'done'}};
+    pane.endChallenge = method('endChallenge', '    /** What the judge sees', {}, {});
+    await openText.call(pane, '0 replacement', 'replacement.ldr', null, {mat: 'sumo'});
+    assert.equal(pane.state.mat, 'sumo');
+    assert.equal(pane.state.challenge, null);
+    assert.equal(pane.state.challengeResult, null);
 });

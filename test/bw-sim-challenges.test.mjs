@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {balancedAfter} from './helpers/js-scope.mjs';
 import {CHALLENGES, challengesFor, createChallengeRun, betterResult} from '../overlay/scratch-gui/src/lib/bw-sim/world/challenges.js';
-import {LINE_OVAL, MATS, WALL, ovalCentreAt} from '../overlay/scratch-gui/src/lib/bw-sim/world/mats.js';
+import {createMat, LINE_OVAL, MATS, WALL, ovalCentreAt} from '../overlay/scratch-gui/src/lib/bw-sim/world/mats.js';
 
 const robotAt = ([x, z], half = 0.05) => [[x - half, z - half], [x + half, z - half], [x - half, z + half], [x + half, z + half]];
 
@@ -156,7 +156,7 @@ return {readBest, ${methodsSource}};`);
 
 test('a malformed saved challenge record cannot suppress valid records or crash the panel', () => {
     const valid = {stars: 3, value: 10.5};
-    const stored = {valid, badStars: {stars: 5, value: 1}, negative: {stars: 1, value: -1},
+    const stored = {valid, badStars: {stars: 5, value: 1}, zeroStars: {stars: 0, value: 3}, negative: {stars: 1, value: -1},
         string: {stars: 2, value: 'nan'}, absent: null, incomplete: {stars: 2}};
     const storage = {getItem: () => JSON.stringify(stored)};
     assert.deepEqual(paneMethods(storage).readBest(), {valid});
@@ -222,4 +222,128 @@ test('a progress change is published even when elapsed time rounds to the same t
         challengeObservation: () => ({}), setState(update) { this.rendered = update.challengeResult; }};
     paneMethods(null, 100).judgeChallenge.call(p);
     assert.equal(p.rendered, next);
+});
+
+test('reaching the goal after the timeout cannot earn stars', () => {
+    const judge = createChallengeRun('maze-goal');
+    const before = judge.step({tS: 0, points: robotAt([-0.45, -0.45])});
+    const result = judge.step({tS: 301, points: robotAt([0.45, -0.45])});
+    assert.deepEqual(result, {status: 'failed', progress: before.progress, timeS: 300, why: 'timeUp'});
+    const onTime = createChallengeRun('maze-goal').step({tS: 300, points: robotAt([0.45, -0.45])});
+    assert.equal(onTime.status, 'done');
+});
+
+test('invalid, repeated or backwards timestamps cannot move the judge or its score', () => {
+    const judge = createChallengeRun('zones-tour');
+    const first = judge.step({tS: 10, points: robotAt([0.35, 0.35])});
+    for (const tS of [NaN, Infinity, -1, 10, 9]) {
+        assert.equal(judge.step({tS, points: robotAt([-0.35, -0.35])}), first);
+    }
+    assert.equal(judge.step({tS: 11, points: robotAt([-0.35, -0.35])}).visited, 2);
+});
+
+test('unusable robot outline points keep a challenge alive without feeding the geometry', () => {
+    const judge = createChallengeRun('zones-tour');
+    assert.deepEqual(judge.step({tS: 0, points: [null, [NaN, 0], [1]]}), {status: 'running', progress: 0, timeS: 0});
+    assert.equal(judge.step({tS: 1, points: [...robotAt([0.35, 0.35]), {}]}).visited, 1);
+});
+
+test('short departures from the line add no oval lap progress', () => {
+    const judge = createChallengeRun('oval-lap');
+    judge.step({tS: 0, points: robotAt(ovalCentreAt(0))});
+    for (const [i, position] of [[0.01, 0], [0, 0.01], [-0.01, 0], [0, -0.01]].entries()) {
+        assert.equal(judge.step({tS: (i + 1) / 10, points: robotAt(position)}).progress, 0);
+    }
+    assert.equal(judge.step({tS: 0.5, points: robotAt(ovalCentreAt(0.7))}).progress, 0);
+    assert.ok(judge.step({tS: 0.6, points: robotAt(ovalCentreAt(0.72))}).progress > 0);
+});
+
+test('the wall stop rejects lateral-only movement, stops past the wall, and stops beside it', () => {
+    for (const [from, to] of [
+        [[0.28, 0.2], [0.28, 0]],
+        [[-0.3, 0], [0.8, 0]],
+        [[-0.3, 0.8], [0.28, 0.8]]
+    ]) {
+        const judge = createChallengeRun('wall-stop');
+        judge.step({tS: 0, points: robotAt(from)});
+        for (let k = 1; k <= 3; k++) {
+            const result = judge.step({tS: k, points: robotAt(to)});
+            assert.equal(result.status, 'running');
+            assert.ok(Number.isFinite(result.progress));
+        }
+    }
+});
+
+test('wall stillness cannot be inferred across a missing outline', () => {
+    const judge = createChallengeRun('wall-stop');
+    judge.step({tS: 0, points: robotAt([-0.3, 0])});
+    judge.step({tS: 1, points: robotAt([0.28, 0])});
+    judge.step({tS: 1.5, points: []});
+    assert.equal(judge.step({tS: 2, points: robotAt([0.28, 0])}).status, 'running');
+    assert.equal(judge.step({tS: 3, points: robotAt([0.28, 0])}).status, 'done');
+});
+
+test('sumo counts time only while the robot has an observed outline', () => {
+    const judge = createChallengeRun('sumo-stay');
+    judge.step({tS: 0, points: robotAt([0, 0])});
+    judge.step({tS: 29, points: []});
+    assert.equal(judge.step({tS: 30, points: robotAt([0, 0])}).progress, 0);
+    assert.equal(judge.step({tS: 31, points: robotAt([0, 0])}).why, 'timeUp');
+});
+
+const assessDrawing = drawing => {
+    const judge = createChallengeRun('draw-square');
+    judge.step({tS: 0, points: robotAt([0, 0]), drawing});
+    return judge.step({tS: 1, points: robotAt([0, 0]), drawing});
+};
+
+test('empty and malformed drawing strokes leave the judge running without crashing', () => {
+    const result = assessDrawing([[], [null, [0.2, 0.2]], {}, [[0, 0], [Infinity, 0.2]]]);
+    assert.deepEqual(result, {status: 'running', progress: 0, timeS: 1});
+});
+
+test('tracing a diagonal out and back does not count as a square', () => {
+    assert.equal(assessDrawing([[[0, 0], [0.25, 0.25], [0, 0]]]).status, 'running');
+});
+
+test('a genuine square still qualifies when a longer open stroke was drawn earlier', () => {
+    const result = assessDrawing([[[0, 0], [1, 0]], [[0, 0], [0.2, 0], [0.2, 0.2], [0, 0.2], [0, 0]]]);
+    assert.equal(result.status, 'done');
+    assert.equal(result.stars, 3);
+});
+
+test('mat identifiers are validated before accessing the mat definition', () => {
+    assert.throws(() => createMat('constructor'), /unknown mat 'constructor'/);
+    assert.throws(() => createMat('__proto__'), /unknown mat '__proto__'/);
+    assert.equal(createMat('plain').id, 'plain');
+});
+
+test('the pane skips scoring during replay and after an invalid simulation clock', () => {
+    const calls = [];
+    const p = {challengeRun: {result: {status: 'running', progress: 0}, step(t) {
+        calls.push(t); return {status: 'running', timeS: t, progress: 0};
+    }}, session: {time: NaN}, state: {replayAt: null}, challengeObservation: time => time, setState() {}};
+    const {judgeChallenge} = paneMethods(null, 100);
+    judgeChallenge.call(p);
+    p.session.time = 100;
+    p.state.replayAt = 0;
+    judgeChallenge.call(p);
+    assert.deepEqual(calls, []);
+    p.state.replayAt = null;
+    judgeChallenge.call(p);
+    assert.deepEqual(calls, [0]);
+});
+
+test('a different challenge session restarts progress even when its clock advanced', () => {
+    const prior = {time: 500};
+    const challenges = [];
+    const p = {challengeRun: {challenge: {id: 'wall-stop'}}, challengeSession: prior, challengeLast: 500, challengeFrom: 0,
+        session: {time: 3000}, state: {replayAt: null}, lib: {createChallengeRun(id) {
+            challenges.push(id);
+            return {result: {status: 'running', progress: 0}, step(timeS) { return {status: 'running', timeS, progress: 0}; }};
+        }}, challengeObservation: time => time, setState(update) { Object.assign(this.state, update); }};
+    paneMethods(null, 100).judgeChallenge.call(p);
+    assert.deepEqual(challenges, ['wall-stop']);
+    assert.equal(p.state.challengeResult.timeS, 0);
+    assert.equal(p.challengeSession, p.session);
 });

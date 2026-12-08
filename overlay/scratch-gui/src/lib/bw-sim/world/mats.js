@@ -358,8 +358,9 @@ const warehouse = {
 };
 
 export const createMat = id => {
-    const mat = {plain, 'line-oval': lineOval, 'colour-zones': colourZones, wall, sumo, maze, warehouse}[id];
-    if (!mat) throw new Error(`unknown mat '${id}'`);
+    const mats = {plain, 'line-oval': lineOval, 'colour-zones': colourZones, wall, sumo, maze, warehouse};
+    if (!Object.hasOwn(mats, id)) throw new Error(`unknown mat '${id}'`);
+    const mat = mats[id];
     return {
         id: mat.id,
         sizeM: mat.sizeM.slice(),
