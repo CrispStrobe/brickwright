@@ -119,7 +119,7 @@ import {setCircuitView, showCircuitDebugger} from '../../lib/bw-debug/debug-view
 import downloadBlob from '../../lib/download-blob.js';
 import animationResourceMenuItems from 'scratch-vm/src/util/bw-animation-resource-menu.js';
 import {conversionFailure} from '../../lib/bw-conversion-error.js';
-import {isCrispBasicPseudocode, validateCrispBasicPseudocode, crispBasicModeError} from '../../lib/sb3-creator-crispbasic-mode.js';
+import {validateCrispBasicPseudocode, crispBasicModeError} from '../../lib/sb3-creator-crispbasic-mode.js';
 import {portableBasicConsoleSource} from '../../lib/crispbasic-console-source.js';
 import {pythonCodeProfiles, pythonCodeProfileAlternatives, selectedPythonCodeProfile,
     usesMicrobitPythonSimulator} from '../../lib/python-code-profiles.js';
@@ -3994,7 +3994,8 @@ class PseudocodeImporter extends React.Component {
         // BASIC's portable and connected modes keep both actions: To blocks refuses
         // there with its reason (the source and project stay), From blocks
         // regenerates. A standalone profile offers them disabled.
-        if (lang === 'pseudocode' && isCrispBasicPseudocode(source)) return false;
+        // CrispBASIC pseudocode is offered too: To blocks refuses it with its
+        // reason ("To blocks is not qualified") and keeps source and project.
         if (direction === 'to') return TWO_WAY.has(lang) || this.canLiftAsm();
         return (TWO_WAY.has(lang) || lang === 'micropython') &&
             !isDosSourceLanguage(lang) && !isAckSourceLanguage(lang);

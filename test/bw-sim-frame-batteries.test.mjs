@@ -25,7 +25,7 @@ test('existing SPIKE hub placements fetch and draw the standard battery assembly
  assert.deepEqual(fetched.missing,[]);assert.ok(fetched.read('parts/45610.dat'));assert.equal(visualAssembly('45601.dat'),'45601c01.dat');
  const full=flattenPart('45601c01.dat',fetched.read),bare=flattenPart('45601.dat',fetched.read);
  assert.ok(full.polys.length>bare.polys.length);
- assert.match(readFileSync(new URL('../overlay/scratch-gui/src/lib/bw-sim/view/part-geometry.js',import.meta.url),'utf8'),/flattenPart\(visualAssembly\(name\)/);
+ assert.match(readFileSync(new URL('../overlay/scratch-gui/src/lib/bw-sim/view/part-geometry.js',import.meta.url),'utf8'),/flattenPart\(visualAssembly\((?:refKey\()?name\)/);
 });
 test('battery palette includes PF AA, AAA and rechargeable boxes and the other power families',()=>{
  const batteries=parts.filter(p=>p.category==='battery');assert.ok(batteries.length>=20);
