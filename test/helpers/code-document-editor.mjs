@@ -1,3 +1,4 @@
+import {isDrawingOnlyExample} from '../../overlay/scratch-gui/src/lib/example-bench.js';
 import {exampleControllerNames, installControllerLayout, retireExampleController} from '../../overlay/scratch-gui/src/lib/controller-inputs.js';
 import {diagnosticErrorFields, recordDiagnostic} from '../../overlay/scratch-gui/src/lib/bw-diagnostic-log.js';
 // SPDX-License-Identifier: BSD-3-Clause
@@ -116,7 +117,7 @@ export const codeDocumentEditorClass = (source, methods, bindings = {}) => {
     const classifier = source.indexOf('const classifyConversionWarnings = warnings => {');
     const classifyConversionWarnings = classifier < 0 ? undefined : new Function(`return ${
         source.slice(source.indexOf('warnings =>', classifier), source.indexOf('\n};\n', classifier) + 2)};`)();
-    const environment = {...documentApi, exampleControllerNames, installControllerLayout, retireExampleController, LANG_LABEL: codeDocumentLabels, basicProfileFor, basicProfilesFor,
+    const environment = {...documentApi, isDrawingOnlyExample, exampleControllerNames, installControllerLayout, retireExampleController, LANG_LABEL: codeDocumentLabels, basicProfileFor, basicProfilesFor,
         basicProfileChoices, basicProfileAvailable, ACK_BASIC_PROFILE,
         ...(classifyConversionWarnings ? {classifyConversionWarnings} : {}),
         hiddenCodeDrafts, standaloneBasicDrafts, remoteMachineImagesAllowed, blinkFamily, blinkSource, blinkStarter,

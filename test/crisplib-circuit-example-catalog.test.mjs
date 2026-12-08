@@ -1,3 +1,4 @@
+import {requestExampleHandoff} from '../overlay/scratch-gui/src/lib/example-bench.js';
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -75,14 +76,16 @@ test('the Circuit gallery chip selector keeps the language and falls back to the
     assert.equal(example.transformRefused.z80, 'Z80 uses a separate native port fixture');
     const source = await readFile(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/circuit-tab.jsx',
         import.meta.url), 'utf8');
-    const load = new Function('window', 'CustomEvent',
+    const load = new Function('window', 'CustomEvent', 'requestExampleHandoff',
         `return async function(ex, opts) ${scopeAfter(source, 'async loadExample (ex, opts)')}`);
     const requests = [];
     const host = {setState: () => {}};
     const open = load({dispatchEvent: event => {
         requests.push(event.detail);
+        event.preventDefault();
         event.detail.onResult({ok: true});
-    }}, CustomEvent).bind(host);
+        return false;
+    }}, CustomEvent, requestExampleHandoff).bind(host);
     assert.deepEqual(await open(example), {ok: true});
     assert.equal(requests[0].example, example.variants[0].codeExample);
     const logo = example.variants.find(row => row.label === 'CrispLogo');

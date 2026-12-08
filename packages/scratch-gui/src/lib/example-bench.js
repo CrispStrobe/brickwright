@@ -5,21 +5,29 @@ export const normalizeDeviceId = id => String(id || '').trim().toLowerCase().rep
 // one of them must not be rejected for lacking a circuit.json file.
 export const SIMULATOR_ONLY_DEVICES = new Set(['microbit', 'calliopemini']);
 
+const forDevice = (entries, device) => Object.entries(entries || {})
+    .find(([id]) => normalizeDeviceId(id) === device)?.[1];
+
+/** Catalog drawings can carry a comment-only program file for their notes. */
+export const isDrawingOnlyExample = example => example?.kind === 'circuit' && Boolean(example.files?.circuit) &&
+    !example.files.rom && !example.device && !example.authored && !example.machine &&
+    !example.devices?.length && !example.machines?.length && example.source == null;
+
 /** Collect the actual Circuit Editor benches advertised by a gallery entry. */
 export const circuitGalleryExample = example => {
     if (!example) return null;
     if (example.files?.cardiac) return example;
     const authored = normalizeDeviceId(example.authored || example.device) || null;
-    const circuit = example.files?.circuit || example.benches?.[authored];
+    const circuit = example.files?.circuit || forDevice(example.benches, authored);
     if (!circuit) return null;
-    const devices = [...new Set([authored, ...(example.devices || [])].filter(Boolean))].filter(device =>
-        device === authored || (example.files?.program && example.benches?.[device]));
+    const devices = [...new Set([authored, ...(example.devices || [])].map(normalizeDeviceId).filter(Boolean))]
+        .filter(device => device === authored || (example.files?.program && forDevice(example.benches, device)));
     return {
         ...example,
         files: {...example.files, circuit},
         ...(authored && {authored}),
         devices,
-        ...(devices.length && {targets: devices.filter(device => !example.transformRefused?.[device])})
+        ...(devices.length && {targets: devices.filter(device => !forDevice(example.transformRefused, device))})
     };
 };
 
@@ -31,15 +39,14 @@ export const circuitGalleryExample = example => {
  */
 export const resolveExampleBench = (example, targetDevice, authoredDevice, override) => {
     const target = normalizeDeviceId(targetDevice);
-    const authored = normalizeDeviceId(authoredDevice);
-    const authoredPath = example && example.files && example.files.circuit;
+    const authored = normalizeDeviceId(authoredDevice || example?.authored || example?.device);
+    const authoredPath = example?.files?.circuit || forDevice(example?.benches, authored || target);
     const retargeted = Boolean(target && authored && target !== authored);
     if (!retargeted) return {path: authoredPath || null, retargeted: false};
+    const refusal = forDevice(example?.transformRefused, target);
+    if (refusal) return {path: null, retargeted: true, error: refusal};
     if (SIMULATOR_ONLY_DEVICES.has(target)) return {path: null, retargeted: true};
-
-    const entries = Object.entries((example && example.benches) || {});
-    const indexed = entries.find(([device]) => normalizeDeviceId(device) === target);
-    const path = override || (indexed && indexed[1]) || null;
+    const path = override || forDevice(example?.benches, target) || null;
     if (path) return {path, retargeted: true};
     return {
         path: null,

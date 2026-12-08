@@ -229,7 +229,10 @@ const GUIComponent = props => {
     const [circuitCodeExample, setCircuitCodeExample] = React.useState(null);
     const currentCircuitCodeExample = React.useRef(null);
     React.useEffect(() => {
-        const open = ({detail}) => {
+        const open = event => {
+            const {detail} = event;
+            if (!detail?.example || typeof detail.onResult !== 'function') return;
+            event.preventDefault?.();
             currentCircuitCodeExample.current?.onResult({ok: false, cancelled: true});
             const controller = new AbortController();
             let accepted = false;

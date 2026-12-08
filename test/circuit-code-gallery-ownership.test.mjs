@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
-import {circuitGalleryExample, normalizeDeviceId} from '../overlay/scratch-gui/src/lib/example-bench.js';
+import {circuitGalleryExample, isDrawingOnlyExample, normalizeDeviceId, requestExampleHandoff, resolveExampleBench} from '../overlay/scratch-gui/src/lib/example-bench.js';
 import {scopeAfter} from './helpers/js-scope.mjs';
 
 const read = file => readFileSync(new URL(`../overlay/scratch-gui/src/components/${file}`, import.meta.url), 'utf8');
@@ -13,19 +13,19 @@ const cancelled = {ok: false, cancelled: true};
 const variant = {id: 'pwm', variants: [{id: 'basic', codeExample: {id: 'pwm-basic'}}]};
 const regular = {id: 'led', files: {circuit: 'led/circuit.json'}};
 
-function fixture ({fetch = async () => ({ok: true, json: async () => ({
+function fixture ({mounted = true, fetch = async () => ({ok: true, json: async () => ({
     parts: [{id: 'led', kind: 'led'}], wires: []
 })})} = {}) {
     const window = new EventTarget();
     const props = {};
     const currentRequest = {current: null};
     const open = new Function('currentCircuitCodeExample', 'setCircuitCodeExample',
-        `return ({detail}) => ${scopeAfter(gui, '=> {\n            currentCircuitCodeExample.current?.onResult')}`)(
+        `return event => ${scopeAfter(gui, 'const open = event => {\n            const {detail} = event;')}`)(
         currentRequest, request => { props.circuitCodeExample = request; });
-    window.addEventListener('bw-load-circuit-code-example', open);
-    const loadExample = new Function('fetch', 'window', 'circuitGalleryExample', 'normalizeDeviceId',
+    if (mounted) window.addEventListener('bw-load-circuit-code-example', open);
+    const loadExample = new Function('fetch', 'window', 'circuitGalleryExample', 'normalizeDeviceId', 'requestExampleHandoff', 'resolveExampleBench', 'isDrawingOnlyExample',
         `return async function (ex, opts) ${scopeAfter(tab, 'async loadExample (ex, opts) {')}`)(
-        fetch, window, circuitGalleryExample, normalizeDeviceId);
+        fetch, window, circuitGalleryExample, normalizeDeviceId, requestExampleHandoff, resolveExampleBench, isDrawingOnlyExample);
     const host = {state: {}, loadExample, readStc() {}, selectKim1() {}, activateCp1Circuit() {},
         retireCircuitDebugger() {}, async applyControllerLayout() {},
         publishExampleTitle(example) { this.title = example.id; },
@@ -121,4 +121,26 @@ test('a Code variant retires a pending Microtronic handoff at admission', async 
     assert.equal(cancellations, 1);
     props.circuitCodeExample.onResult({ok: true});
     assert.deepEqual(await opened, {ok: true});
+});
+
+test('an unavailable Code host returns a visible Circuit error and never leaves the gallery pending', async () => {
+    const {host, openVariant} = fixture({mounted: false});
+    const result = await openVariant();
+    assert.equal(result.ok, false);
+    assert.match(result.error, /loader is unavailable/);
+    assert.equal(host.state.examplesError, result.error);
+});
+
+test('a circuit-only launch picks the matching bench without fetching a program', async () => {
+    const fetched = [];
+    const {host} = fixture({fetch: async url => {
+        fetched.push(url);
+        return {ok: true, json: async () => ({parts: [], wires: []})};
+    }});
+    const result = await host.loadExample({
+        id: 'targeted', authored: 'arduino-uno', devices: ['pico'],
+        files: {circuit: 'uno.json', program: 'lesson.bw'}, benches: {pico: 'pico.json'}
+    }, {circuitOnly: true, device: 'pico'});
+    assert.equal(result.ok, true);
+    assert.deepEqual(fetched, ['examples/pico.json']);
 });

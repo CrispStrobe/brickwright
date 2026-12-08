@@ -13,7 +13,7 @@ import {confirmTrainerDraftReplacement} from '../../lib/trainer-draft-replacemen
 import ReactDOM from 'react-dom';
 import PropTypes from 'prop-types';
 import {connect} from 'react-redux';
-import {circuitGalleryExample, fetchExampleBench, normalizeDeviceId, resolveExampleBench} from '../../lib/example-bench.js';
+import {circuitGalleryExample, fetchExampleBench, isDrawingOnlyExample, normalizeDeviceId, requestExampleHandoff, resolveExampleBench} from '../../lib/example-bench.js';
 import {advanceDebugPhase} from '../../lib/bw-debug/debug-phase-transition.js';
 import {shouldLoadCircuitDesigner} from '../../lib/bw-debug/circuit-designer-load-policy.js';
 import {getReactPerformanceProbe, profileReactSubtree} from '../../lib/bw-debug/react-perf-profiler.js';
@@ -1863,6 +1863,7 @@ class CircuitTab extends React.Component {
                 await this.loadProgramOnlyStarter(example, {galleryRequest, isCurrent: callerOwnsLaunch, signal}) :
                 await this.loadExample(example, {
                     circuitOnly: journey.mode === 'circuit-only' || !!journey.kim1Tape || !!journey.circuitFirmware,
+                    device: journey.device,
                     activateCircuit: !!journey.kim1Tape,
                     keepCircuitView: journey.keepCircuitView === true,
                     kim1Tape: journey.kim1Tape,
@@ -2628,12 +2629,9 @@ class CircuitTab extends React.Component {
             this._galleryExampleRequest = request;
             const isCurrent = () => this._galleryExampleRequest === request && !opts?.signal?.aborted &&
                 opts?.isCurrent?.() !== false;
-            const result = await new Promise(resolve => window.dispatchEvent(new CustomEvent('bw-load-circuit-code-example', {
-                detail: {
-                    example: codeExample, device: opts?.device, galleryRequest: request,
-                    isCurrent, signal: opts?.signal, onResult: resolve
-                }
-            })));
+            const result = await requestExampleHandoff(window, 'bw-load-circuit-code-example', {
+                example: codeExample, device: opts?.device, galleryRequest: request, isCurrent, signal: opts?.signal
+            });
             if (!isCurrent()) return cancelled;
             if (result.ok) this.setState(() => isCurrent() ? {panel: 'designer', examplesError: null} : null);
             else if (result.error) this.setState(() => isCurrent() ? {examplesError: result.error} : null);
@@ -2666,7 +2664,7 @@ class CircuitTab extends React.Component {
         // categorisation tag, not a file-presence gate: an example can be
         // kind:'circuit' (it is ABOUT a circuit) and still declare pins
         // that need loading. The gate must be the file, not the tag.
-        const hasProgram = !(opts && opts.circuitOnly) && !ex.files?.cp1 && !!(ex.files && ex.files.program);
+        const hasProgram = !(opts && opts.circuitOnly) && !ex.files?.cp1 && Boolean(ex.files?.program) && (ex.kind !== 'circuit' || !isDrawingOnlyExample(ex));
         this._galleryExampleRequest = request;
         let admitted = false;
         let ownsDraft = () => true;
@@ -2702,6 +2700,10 @@ class CircuitTab extends React.Component {
                 const psrc = await pres.text();
                 const exDev = (psrc.match(/^DEVICE\s+([\w-]+)/im) || [])[1] || '';
                 const resolved = resolveExampleBench(ex, pick, exDev, benchOverride);
+                if (resolved.error) throw new Error(resolved.error);
+                circuitPath = resolved.path || path;
+            } else if (pick) {
+                const resolved = resolveExampleBench(ex, pick, ex.authored, benchOverride);
                 if (resolved.error) throw new Error(resolved.error);
                 circuitPath = resolved.path || path;
             }

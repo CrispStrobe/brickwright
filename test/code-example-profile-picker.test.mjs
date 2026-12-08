@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {codeExampleBasicProfile, codeExampleLanguages, codeExampleMachines, codeExampleSurfaces,
-    examplesForCode, groupCodeExamples, matchesCodeExampleScope} from '../overlay/scratch-gui/src/lib/code-example-library.js';
+    examplesForCode, groupCodeExamples, matchesCodeExampleScope, matchesCodeExampleSearch, resolveCodeExampleTarget} from '../overlay/scratch-gui/src/lib/code-example-library.js';
 import {ackRouteFor, compileAck} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
 import {runCpmProgram} from '../overlay/scratch-gui/src/lib/bw-debug/cpm-compile.js';
 import {loadAckCompiler} from './helpers/ack-wasm-package.mjs';
@@ -201,4 +201,53 @@ test('both Spectrum targets have their own C lessons and exclude the stage BASIC
         assert.equal(matches(machine, 'basic').some(example => title(example) === 'A countdown'), false, machine);
     }
     assert.ok(matches('stage', 'basic').some(example => title(example) === 'A countdown'));
+});
+
+test('machine scopes honor normalized ids, verified benches and explicit retarget refusals', () => {
+    const variant = {language: 'pseudocode', authored: 'Arduino_Uno', devices: ['PICO', 'Arduino_Nano', 'attiny85'],
+        files: {program: 'code.bw', circuit: 'uno.json'}, benches: {pico: 'pico.json', attiny85: 'tiny.json'},
+        transformRefused: {'ATTINY85': 'No matching output pin'}};
+    assert.deepEqual(codeExampleMachines(variant), ['pico', 'arduino-uno']);
+    assert.ok(matchesCodeExampleScope(variant, {machine: ' ARDUINO_UNO '}));
+    assert.ok(!matchesCodeExampleScope(variant, {machine: 'arduino-nano'}));
+    assert.ok(!matchesCodeExampleScope(variant, {machine: 'ATTINY85'}));
+});
+
+test('an explicit machine choice cannot silently select another target, while unscoped loads prefer the authored machine', () => {
+    const example = {authored: 'PICO', devices: ['Arduino_Uno', 'PICO']};
+    assert.equal(resolveCodeExampleTarget(example, ' Arduino_Uno ', 'pico'), 'arduino-uno');
+    assert.equal(resolveCodeExampleTarget(example, 'stage', 'pico'), null);
+    assert.equal(resolveCodeExampleTarget(example, 'attiny85', 'pico'), null);
+    assert.equal(resolveCodeExampleTarget(example, null, null), 'pico');
+    assert.equal(resolveCodeExampleTarget(example, null, 'arduino-uno'), 'arduino-uno');
+});
+
+test('standalone Controller lessons are available in app without claiming Scratch graphics or a hardware machine', () => {
+    const example = {deviceOnly: true, files: {program: 'terminal.bw', controller: 'controller.json'}};
+    assert.ok(matchesCodeExampleScope(example, {machine: 'stage', language: 'pseudocode', tags: ['simulator']}));
+    assert.ok(!matchesCodeExampleScope(example, {machine: 'stage', tags: ['stage']}));
+    assert.ok(!matchesCodeExampleScope(example, {machine: 'pico'}));
+});
+
+test('a passive catalog drawing is discoverable under Circuit without being listed as executable Pseudocode', () => {
+    const example = {kind: 'circuit', files: {program: 'notes.bw', circuit: 'board.json'}};
+    assert.ok(matchesCodeExampleScope(example, {tags: ['circuit']}));
+    assert.ok(!matchesCodeExampleScope(example, {language: 'pseudocode'}));
+    assert.ok(!matchesCodeExampleScope(example, {machine: 'stage'}));
+});
+
+test('catalog grouping drops repeated copies while retaining different execution variants', () => {
+    const variants = groupCodeExamples([
+        {id: 'same', title: 'Print a value'}, {id: 'same', title: 'Print a value'},
+        {id: 'other', title: 'Print a value', runProfile: 'cpm'}
+    ], title);
+    assert.equal(variants.length, 1);
+    assert.deepEqual(variants[0].variants.map(example => example.id), ['same', 'other']);
+});
+
+test('catalog search accepts words across translated titles, machine ids, and toolchain labels', () => {
+    const fields = ['Fläche eines Rechtecks', 'Arduino_Uno', 'CrispBASIC (in app)', 'avr:basic'];
+    assert.equal(matchesCodeExampleSearch('flache UNO avr-basic', fields), true);
+    assert.equal(matchesCodeExampleSearch('rechtecks esp8266', fields), false);
+    assert.equal(matchesCodeExampleSearch('false', [false, null]), false);
 });

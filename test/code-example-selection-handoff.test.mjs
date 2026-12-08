@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {CRISPBASIC_CPM_PROFILE, crispBasicEmTargets} from '../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
 import {circuitGalleryExample, fetchExampleBench, requestExampleHandoff} from '../overlay/scratch-gui/src/lib/example-bench.js';
+import {codeExampleMachines, resolveCodeExampleTarget} from '../overlay/scratch-gui/src/lib/code-example-library.js';
 import {codeExampleStage, crispLibCircuitExamples} from '../overlay/scratch-gui/src/lib/code-example-stage.js';
 import retroExamples, {compactLogoExamples} from '../overlay/scratch-gui/src/lib/code-example-retro.js';
 import {logoEmTargets} from '../overlay/scratch-gui/src/lib/logo-compact-compiler.js';
@@ -860,4 +861,36 @@ test('a missing Code Controller asset reports its HTTP failure without touching 
     const request = editor.beginCodeExampleSelection();
     assert.equal(await editor.applyCodeExampleController({files: {controller: 'gone.json'}}, request), false);
     assert.match(editor.state.status, /Controller layout HTTP 404/);
+});
+
+test('a passive catalog selection opens the right Circuit pane without touching the Code draft', async () => {
+    let target;
+    const browser = new EventTarget();
+    browser.addEventListener('bw-start-journey', event => {
+        event.preventDefault();
+        target = event.detail;
+        target.onResult({ok: true});
+    });
+    const isolated = fixture({window: browser, fetch: () => assert.fail('a passive placeholder was fetched')});
+    isolated.editor.activeCodeMachine = () => 'pico';
+    const source = isolated.editor.state.buffers.pseudocode;
+    isolated.editor.state.codeExampleLibrary.codeExampleMachines = codeExampleMachines;
+    isolated.editor.state.codeExampleLibrary.resolveCodeExampleTarget = resolveCodeExampleTarget;
+    assert.equal(await isolated.editor.chooseCodeExample({
+        id: 'passive', kind: 'circuit', files: {program: 'notes.bw', circuit: 'bench.json'}
+    }, 'stage'), true);
+    assert.equal(target.mode, 'circuit-only');
+    assert.equal(isolated.editor.state.buffers.pseudocode, source);
+    assert.deepEqual(isolated.events.at(-1), {type: 'circuit-view', detail: {fullWidth: true, dock: 'off'}});
+});
+
+test('a now-unsupported explicit machine choice preserves the draft instead of selecting another machine', async () => {
+    const {editor} = fixture({fetch: () => assert.fail('the unavailable example tried to load')});
+    editor.state.codeExampleLibrary.codeExampleMachines = codeExampleMachines;
+    editor.state.codeExampleLibrary.resolveCodeExampleTarget = resolveCodeExampleTarget;
+    const before = editor.state.buffers;
+    assert.equal(await editor.chooseCodeExample({id: 'led', language: 'pseudocode', machine: 'pico',
+        files: {program: 'led.bw'}}, 'attiny85'), false);
+    assert.equal(editor.state.buffers, before);
+    assert.match(editor.state.status, /unavailable for the selected machine/);
 });

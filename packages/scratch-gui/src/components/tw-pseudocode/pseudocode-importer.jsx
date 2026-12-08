@@ -31,7 +31,7 @@ import {connect} from 'react-redux';
 import {setProjectTitle} from '../../reducers/project-title';
 import {closeAlertWithId, showStandardAlert} from '../../reducers/alerts';
 import {DEVICE_CHIP_LABELS} from '../../lib/device-labels.js';
-import {fetchExampleBench, normalizeDeviceId, requestExampleHandoff, resolveExampleBench} from '../../lib/example-bench.js';
+import {fetchExampleBench, isDrawingOnlyExample, normalizeDeviceId, requestExampleHandoff, resolveExampleBench} from '../../lib/example-bench.js';
 import brickRobot from './brick-robot.svg';
 import {IMPORT_ACCEPT, isImportableArtefact} from '../../lib/bw-makecode/accept.js';
 // Static, not lazy: `_asmExamples()` is read during render, so it has to be
@@ -11499,7 +11499,17 @@ ${document.code}` : document.code;
             if (!res.ok) throw new Error(`program: HTTP ${res.status}`);
             let src = await res.text();
             if (!isCurrent()) return;
-            const exDevice = this._normDevice((src.match(/^DEVICE\s+([\w-]+)/im) || [])[1]);
+            const exDevice = this._normDevice((src.match(/^DEVICE\s+([\w-]+)/im) || [])[1] || ex.authored);
+            if (ex.files.circuit && src.split(/\r?\n/).every(line => /^\s*(?:#.*)?$/.test(line))) {
+                const outcome = await requestExampleHandoff(window, 'bw-start-journey', {
+                    id: `code-example:${ex.id}`, exampleId: ex.id, mode: 'circuit-only',
+                    device, galleryRequest: request.galleryRequest, isCurrent, signal
+                });
+                if (!isCurrent()) return false;
+                if (outcome.error) throw new Error(outcome.error);
+                if (outcome.ok) this.revealCodeExampleOutput('pseudocode', '', true);
+                return outcome.ok === true;
+            }
             if (ex.files.rom && ex.files.circuit && /^(eater6502|6502|w65c02)$/.test(exDevice) &&
                 (!device || device === exDevice)) {
                 // The wired loader owns the circuit, faceplate and ROM once
@@ -11507,7 +11517,8 @@ ${document.code}` : document.code;
                 const outcome = await requestExampleHandoff(window, 'bw-open-wired-machine-example',
                     {example: ex, isCurrent, signal}, 'complete');
                 if (!isCurrent()) return false;
-                this.setState({status: outcome.error ? this.L.stError(outcome.error) : ''});
+                if (outcome.error) throw new Error(outcome.error);
+                this.setState({status: ''});
                 return outcome.ok === true;
             }
             let warnings = [];
@@ -11523,7 +11534,7 @@ ${document.code}` : document.code;
                 warnings = result.warnings || [];
             }
             const resolvedBench = resolveExampleBench(ex, device, exDevice);
-            if (resolvedBench.error) { this.setState({status: resolvedBench.error}); return; }
+            if (resolvedBench.error) throw new Error(resolvedBench.error);
             const bench = resolvedBench.path && {
                 benchPath: resolvedBench.path, exampleId: ex.id, device: device || exDevice, isCurrent, signal,
                 galleryRequest: request.galleryRequest, data: await fetchExampleBench(resolvedBench.path, {signal, fetcher: fetch})
@@ -11566,7 +11577,10 @@ ${document.code}` : document.code;
             readyToRun = true;
             return true;
         } catch (error) {
-            if (isCurrent()) this.setState({status: this.L.stError(error.message)});
+            if (isCurrent()) {
+                request.error = error;
+                this.setState({status: this.L.stError(error.message)});
+            }
         } finally {
             if (!readyToRun) request.runAfterLoad = false;
             this.finishCodeExampleSelection(request);
@@ -12655,7 +12669,16 @@ ${document.code}` : document.code;
             selectedProfile?.browser && (!exampleProfile || exampleProfile === selectedProfile.id);
         const exampleMachine = standaloneExample ? currentMachine :
             library.resolveCodeExampleTarget(example, selectedMachine, currentMachine);
-        const changesTarget = (example.source != null || example.files?.program || example.origin === 'bundled') &&
+        const targets = library.codeExampleMachines(example);
+        if (selectedMachine && targets.length && !exampleMachine) {
+            const message = locale === 'de' ? 'Dieses Beispiel ist für die ausgewählte Maschine nicht verfügbar.' :
+                'This example is unavailable for the selected machine.';
+            if (circuitRequest) throw new Error(message);
+            this.setState({status: this.L.stError(message)});
+            return false;
+        }
+        const catalogCircuit = isDrawingOnlyExample(example);
+        const changesTarget = !catalogCircuit && (example.source != null || example.files?.program || example.origin === 'bundled') &&
             exampleMachine !== currentMachine;
         if (changesTarget) {
             const machineLabel = id => id ? codeProfileMachines.find(machine => machine.id === id)?.label || id : this.L.noChips;
@@ -12703,11 +12726,18 @@ ${document.code}` : document.code;
             example: example.id, machine: exampleMachine || 'scratch-stage'});
         this.setState({actionsOpen: false, showCatalogFull: false, quickExamplesOpen: false});
         try {
+            if (catalogCircuit || (example.files?.circuit && !example.files?.program)) {
+                if (!await openCircuit(example.id, {device: exampleMachine}) || !isCurrent()) return false;
+                this.revealCodeExampleOutput('pseudocode', '', true);
+                return true;
+            }
             if (example.origin === 'bundled' || example.files?.program) {
                 if (example.origin === 'bundled') {
                     return await this.loadExample(example.id, {useAuthoredTarget: true, request});
                 }
-                return await this.loadCatalogExample(example, exampleMachine, {useAuthoredTarget: !exampleMachine, request});
+                const loaded = await this.loadCatalogExample(example, exampleMachine, {useAuthoredTarget: !exampleMachine, request});
+                if (circuitRequest && request.error && isCurrent()) throw request.error;
+                return loaded;
             }
             if (example.origin === 'cad') {
                 window.dispatchEvent(new CustomEvent('bw-open-cad-code-example', {detail: {id: example.id}}));
@@ -12716,9 +12746,6 @@ ${document.code}` : document.code;
             if (example.origin === 'robots') {
                 window.dispatchEvent(new CustomEvent('bw-open-robot-lab', {cancelable: true, detail: {example: example.id}}));
                 return;
-            }
-            if (example.files?.circuit) {
-                return await openCircuit(example.id) && isCurrent();
             }
             if (['cp1', 'cardiac', 'kim1', 'microtronic'].includes(example.language)) {
                 const trainerMachine = example.language === 'cp1' ? 'kosmos-cp1' : example.language;
@@ -12873,7 +12900,8 @@ ${document.code}` : document.code;
         const quickRunProfile = language === 'cowgol' ? cowgolExampleRunProfile(runProfile) : runProfile;
         const names = {stage: this.L.noChips, 'kosmos-cp1': 'Kosmos CP1', kim1: 'KIM-1', cardiac: 'CARDIAC',
             microtronic: 'Busch Microtronic', rcx: 'LEGO RCX', blocks: 'Blocks'};
-        const machineLabel = id => names[id] || DEVICE_CHIP_LABELS[id] || DEVICE_BY_ID[id]?.label || id;
+        const machineLabel = id => names[id] || DEVICE_CHIP_LABELS[id] || DEVICE_BY_ID[id]?.label ||
+            codeProfileMachines.find(entry => entry.id === id)?.label || id;
         const languageLabel = id => id === 'micropython' ? 'MicroPython' :
             LANG_LABEL[id] || names[id === 'cp1' ? 'kosmos-cp1' : id] || id;
         const surfaceNames = {stage: local('Scratch stage', 'Scratch-Bühne'), circuit: local('Circuit', 'Schaltung'),
@@ -12899,7 +12927,8 @@ ${document.code}` : document.code;
                 }
             }
         }
-        const localAsmTitles = new Map(asmStarters.map(example => [example.source, title(example)]));
+        const asmKey = (example, target) => JSON.stringify([target, example.source?.trim(), title(example)]);
+        const localAsmKeys = new Set(asmStarters.map(example => asmKey(example, example.machine)));
         const available = library ? [
             ...asmStarters,
             ...library.examplesForCode.filter(example =>
@@ -12918,15 +12947,20 @@ ${document.code}` : document.code;
             riscvCompiler: !full && activeMachine === 'riscv32' && language === 'c' ? this.state.riscvCRoute : undefined
         });
         const candidates = available.filter(example => {
-            if (!full && language === 'asm' && !example.asmStarter &&
-                localAsmTitles.get(example.source) === title(example)) return false;
+            const targets = getMachines(example);
+            if (example.language === 'asm' && !example.asmStarter && targets.length === 1 &&
+                localAsmKeys.has(asmKey(example, targets[0]))) return false;
             if (!full && language === 'basic' && !quickBasic) return false;
             return inScope(example) &&
                 (example.riscvCompiler !== 'server' || Boolean(RISCV_CC_ENDPOINT) && remoteToolchainsAllowed()) &&
-                (!query || [title(example), example.id, getProfile(example) && this.basicProfileLabel(getProfile(example)),
-                    ...(machine ? [machineLabel(machine)] : getMachines(example).map(machineLabel)),
-                    ...(language ? [languageLabel(language)] : getLanguages(example).map(languageLabel))]
-                    .some(value => String(value).toLowerCase().includes(query)));
+                (!query || library.matchesCodeExampleSearch(query, [
+                    title(example), typeof example.title === 'object' && example.title?.en, example.id,
+                    getProfile(example) && this.basicProfileLabel(getProfile(example)), example.runProfile,
+                    ...(example.routes || []),
+                    ...(machine ? [machineLabel(machine)] : targets.flatMap(id => [id, machineLabel(id)])),
+                    ...(language ? [languageLabel(language)] : getLanguages(example).map(languageLabel)),
+                    ...library.codeExampleSurfaces(example).map(surface => surfaceNames[surface])
+                ]));
         });
         const rows = library ? library.groupCodeExamples(candidates, title) : [];
         const visibleRows = full ? rows.slice(0, catalogLimit || CATALOG_BATCH_SIZE) : rows;
@@ -12935,7 +12969,10 @@ ${document.code}` : document.code;
             if (full && this.catalogScrollArea) this.catalogScrollArea.scrollTop = 0;
             this.setState({...filters, catalogLimit: CATALOG_BATCH_SIZE, catalogVariantKey: null});
         };
-        const appendRows = () => this.setState(state => state.catalogLimit === catalogLimit ?
+        const appendRows = () => this.setState(state => state.showCatalogFull &&
+            state.catalogLimit === catalogLimit && state.exampleFilter === exampleFilter &&
+            state.catalogMachineFilter === catalogMachineFilter && state.catalogLanguageFilter === catalogLanguageFilter &&
+            state.catalogSurfaceFilters === catalogSurfaceFilters ?
             {catalogLimit: Math.min(visibleRows.length + CATALOG_BATCH_SIZE, rows.length)} : null);
         const button = {...toolStyles(false).button, justifyContent: 'flex-start'};
         const field = {minWidth: 0, padding: '6px 8px', border: '1px solid #cbd5e1', borderRadius: 6, font: 'inherit'};
@@ -13014,7 +13051,7 @@ ${document.code}` : document.code;
                         const example = variants[0];
                         const multiple = variants.length > 1;
                         const expanded = this.state.catalogVariantKey === key;
-                        const selectedMachine = machine === 'stage' ? null : machine;
+                        const selectedMachine = machine || null;
                         const load = variant => {
                             if (variant.asmStarter) {
                                 if (this.state.lang !== 'asm' || activeMachine !== variant.machine) {
@@ -13033,16 +13070,21 @@ ${document.code}` : document.code;
                         const describe = variant => {
                             const targets = getMachines(variant);
                             const surfaces = library.codeExampleSurfaces(variant);
+                            const device = targets.length === 1 ? targets[0] : null;
                             const target = machine ? machineLabel(machine) : targets.length > 1 ?
                                 local(`${targets.length} machines`, `${targets.length} Maschinen`) :
-                                targets.length ? machineLabel(targets[0]) : surfaces.includes('stage') ? this.L.noChips : null;
+                                device ? machineLabel(device) : surfaces.includes('stage') ? this.L.noChips : null;
+                            const ackPlatform = full && variant.routes?.find(route => route.startsWith('ack:'))?.slice(4);
+                            const ackRoute = ackPlatform && (device ? ackRouteFor(variant.language, device, ackPlatform) :
+                                ackInAppRoutes(variant.language).find(route => route.platform === ackPlatform));
                             return [
                                 ...(full ? getLanguages(variant).map(languageLabel) : []),
+                                ackRoute && ackProfileLabel(ackRoute, locale),
                                 full && getProfile(variant) && this.basicProfileLabel(getProfile(variant)),
                                 full && variant.language === 'cowgol' && variant.compilerTarget && cowgolCompilerLabel(
                                     cowgolEm22BootRoutes().find(route => variant.routes?.includes(route.profile))?.profile ||
                                         variant.compilerTarget),
-                                full && target,
+                                full && (!ackRoute || !device) && target,
                                 ...surfaces.filter(id => id !== 'stage').map(id => surfaceNames[id])
                             ].filter(Boolean).join(' · ');
                         };
@@ -13083,7 +13125,11 @@ ${document.code}` : document.code;
                     }) : (query ? this.L.catalogNoMatch : this.L.catalogNoExamples)}
                 {full && rows.length > visibleRows.length && <CatalogScrollEnd onReach={appendRows} />}
             </div>
-            {full && catalogError && <span role="status">{this.L.catalogUnavailable(catalogError)}</span>}
+            {catalogError && <div role="status">
+                <span>{this.L.catalogUnavailable(catalogError)}</span>
+                <button type="button" onClick={() => this.loadCatalog()} style={button}
+                    data-testid="bw-code-example-catalog-retry" data-keep-open>{this.L.examplesRetry}</button>
+            </div>}
         </div>;
         if (!full) return list;
         return createPortal(<dialog ref={node => { if (node && !node.open) node.showModal(); }} onClose={close} aria-label={label}
