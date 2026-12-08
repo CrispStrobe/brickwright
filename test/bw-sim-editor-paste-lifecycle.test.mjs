@@ -13,8 +13,10 @@ const source = readFileSync(new URL('../overlay/scratch-gui/src/lib/bw-sim/edito
 // Run the shipped async paste closure and disposal's entry, without a renderer.
 // The rest of disposal releases WebGL/DOM resources and is outside this boundary.
 const lifetime = source.match(/^    let disposed = false;$/m)?.[0] || '';
-const cancelPointer = source.match(/^    const cancelPointer = .*;$/m)?.[0] || '';
-assert.ok(cancelPointer, 'the real pointer cancellation closure must be present');
+const startCancel = source.indexOf('    const cancelPointer =');
+const endCancel = source.indexOf('    const lostCapture =', startCancel);
+assert.ok(startCancel >= 0 && endCancel > startCancel, 'the real pointer cancellation closure must be present');
+const cancelPointer = source.slice(startCancel, endCancel);
 const paste = source.slice(source.indexOf('    const paste = async () => {'), source.indexOf('    const undo = () => {'));
 const dispose = source.slice(source.indexOf('    const dispose = () => {'), source.indexOf('        unsubscribe();', source.indexOf('    const dispose = () => {')));
 const fixture = ({local = false, denied = false} = {}) => {
@@ -31,11 +33,11 @@ const fixture = ({local = false, denied = false} = {}) => {
     const updateCameraGestures = () => {};
     const onNativeCameraInput = () => {};
     const api = new Function('navigator', 'clipboard', 'systemHasCopy', 'pasteText', 'onUp', 'window', 'canvas',
-        'releaseSpace', 'lostCapture', 'CAMERA_PREFERENCES_EVENT', 'updateCameraGestures', 'onNativeCameraInput',
-        `let spaceHeld = true, gesture = {touch: false, pointerId: 7}; ${lifetime} ${paste} ${cancelPointer} ${dispose}}; return {paste, dispose, spaceHeld: () => spaceHeld};`)(
+        'releaseSpace', 'lostCapture', 'CAMERA_PREFERENCES_EVENT', 'updateCameraGestures', 'onNativeCameraInput', 'cancelTouch',
+        `let spaceHeld = true, wheelOrbit = null, gesture = {touch: false, pointerId: 7}; ${lifetime} ${paste} ${cancelPointer} ${dispose}}; return {paste, dispose, spaceHeld: () => spaceHeld};`)(
         navigator, local ? [{}] : [], false, text => { events.push(['paste', text]); return true; },
         event => cancelled.push(event), {removeEventListener: (name, listener) => removedWindowListeners.set(name, listener)},
-        {removeEventListener() {}}, () => {}, () => {}, CAMERA_PREFERENCES_EVENT, updateCameraGestures, onNativeCameraInput);
+        {removeEventListener() {}}, () => {}, () => {}, CAMERA_PREFERENCES_EVENT, updateCameraGestures, onNativeCameraInput, () => false);
     return {...api, events, resolve, reject, cancelled, removedWindowListeners, updateCameraGestures, onNativeCameraInput};
 };
 
