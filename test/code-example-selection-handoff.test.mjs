@@ -499,16 +499,16 @@ for (const outcome of ['install', 'switch']) {
         assert.equal(events.some(event => event.type === 'bw-example-bench'), false);
         assert.equal(editor.codeDevice(), 'pico', 'the example may intentionally change its own route');
         const widgets = [];
-        editor.props.vm.runtime.controllerPanel = {clear: () => widgets.push('cleared'),
+        editor.props.vm.runtime.controllerPanel = {getWidgets: () => [], getWidgetNames: () => [],
             addWidget: name => { widgets.push(name); return {}; }, setMode: mode => widgets.push(mode)};
         compilation.resolve({isCurrent: () => true});
         await loaded.promise;
         const bench = events.find(event => event.type === 'bw-example-bench');
         assert.equal(bench.detail.isCurrent(), true);
         if (outcome === 'switch') editor.setState({libraryTarget: 'z80'});
-        controller.resolve({ok: true, json: async () => ({widgets: [{name: 'new face'}], mode: 'play'})});
+        controller.resolve({ok: true, json: async () => ({widgets: [{name: 'new face', type: 'text'}], mode: 'play'})});
         await run;
-        assert.deepEqual(widgets, outcome === 'switch' ? [] : ['cleared', 'new face', 'play']);
+        assert.deepEqual(widgets, outcome === 'switch' ? [] : ['edit', 'new face', 'play']);
         assert.equal(editor.state.busy, false);
         assert.deepEqual(events.filter(event => event.type === 'circuit-view').map(event => event.detail),
             outcome === 'switch' ? [] : [{fullWidth: false, dock: 'controller'}]);
@@ -837,4 +837,27 @@ test('a failed live bench install cancels a green flag queued during compile', a
     assert.equal(request.runAfterLoad, false);
     assert.equal(editor.state.busy, false);
     assert.match(editor.state.status, /invalid bench/);
+});
+
+test('a late Controller fetch failure cannot leave notices on a replacement panel', async () => {
+    const download = deferred();
+    const {editor} = fixture({fetch: () => download.promise});
+    const runtime = editor.props.vm.runtime;
+    runtime.controllerPanel = {};
+    const request = editor.beginCodeExampleSelection();
+    const pending = editor.applyCodeExampleController({files: {controller: 'old.json'}}, request);
+    runtime.controllerPanel = {};
+    editor.setState({status: 'New panel ready'});
+    download.resolve({ok: false, status: 404});
+    assert.equal(await pending, false);
+    assert.equal(editor.state.status, 'New panel ready');
+});
+
+test('a missing Code Controller asset reports its HTTP failure without touching the live widgets', async () => {
+    const {editor} = fixture({fetch: async () => ({ok: false, status: 404})});
+    const panel = {getWidgets: () => assert.fail('Failed HTTP response touched the live panel')};
+    editor.props.vm.runtime.controllerPanel = panel;
+    const request = editor.beginCodeExampleSelection();
+    assert.equal(await editor.applyCodeExampleController({files: {controller: 'gone.json'}}, request), false);
+    assert.match(editor.state.status, /Controller layout HTTP 404/);
 });

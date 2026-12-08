@@ -79,7 +79,7 @@ function circuitHost ({window = eventWindow(), runtime = {}, loadGate = null, de
     // Use the real in-place replacement too: a mock that assigned a fresh
     // Circuit here would conceal the mounted Designer's identity contract.
     host._applyToLiveCircuit = new Function('window', 'CustomEvent',
-        `return function (data) ${scopeAfter(tabSource, 'this._applyToLiveCircuit = data => {')}`)(
+        `return function (data, parsedCircuit) ${scopeAfter(tabSource, 'this._applyToLiveCircuit = (data, parsedCircuit) => {')}`)(
         window, CustomEvent).bind(host);
     host._cancelPendingExamples = new Function('galleryRequest = null',
         scopeAfter(tabSource, '_cancelPendingExamples = (galleryRequest = null) => {').slice(1, -1)).bind(host);

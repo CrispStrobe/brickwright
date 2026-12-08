@@ -25,7 +25,7 @@ import {CARDIAC_WORKSPACE_KEY, createCardiacWorkspace, serializeCardiacWorkspace
     from '../../lib/cardiac-project.js';
 import {CP1_WORKSPACE_KEY, cp1WorkspaceWithSource, readCp1Workspace} from '../../lib/cp1-project.js';
 import {confirmTrainerDraftReplacement} from '../../lib/trainer-draft-replacement.js';
-import {clearControllerPanel, serializeControllerPanel} from '../../lib/controller-inputs.js';
+import {exampleControllerNames, installControllerLayout, retireExampleController, serializeControllerPanel} from '../../lib/controller-inputs.js';
 import PropTypes from 'prop-types';
 import {connect} from 'react-redux';
 import {setProjectTitle} from '../../reducers/project-title';
@@ -7362,6 +7362,7 @@ ${pseudo}`;
         return {editor: Object.fromEntries(fields.map(field => [field, this.state[field]])), workspaces,
             circuit: withCircuit ? structuredClone(circuit?.toJSON() || {vcc: 5, parts: [], wires: [], holeWires: []}) : undefined,
             catalogExample: this._lastCatalogExample, controller, cardiacPartId,
+            exampleControllerWidgets: withController ? exampleControllerNames(runtime, this._lastCatalogExample) : [],
             stc: withController && stc ? {...stc} : stc, title: this.props.projectTitle};
     }
 
@@ -7427,7 +7428,11 @@ ${pseudo}`;
         vm.runtime.stc = snapshot.controller && snapshot.stc ? {...snapshot.stc} : snapshot.stc;
         this._lastCatalogExample = snapshot.catalogExample;
         if (snapshot.controller && vm.runtime.controllerPanel) {
-            this.restoreCodeExampleController(vm.runtime, structuredClone(snapshot.controller));
+            const savedLayout = structuredClone(snapshot.controller);
+            if (snapshot.exampleControllerWidgets?.length) {
+                installControllerLayout(vm.runtime, savedLayout,
+                    {example: snapshot.catalogExample, ownerNames: snapshot.exampleControllerWidgets});
+            } else this.restoreCodeExampleController(vm.runtime, savedLayout);
             const layout = serializeControllerPanel(vm.runtime.controllerPanel);
             try {
                 if (layout.widgets.length) localStorage.setItem('bw-ctl-widgets', JSON.stringify(layout));
@@ -10021,10 +10026,9 @@ ${pseudo}`;
             const device = this.currentDevice();
             recordDiagnostic('code', 'preparing Pseudocode', {machine: device || 'scratch-stage'});
             const runtime = this.props.vm.runtime;
-            const example = this._codeExampleSelection;
-            const controllerLayout = example?.controllerExample && example.controllerExample === this._lastCatalogExample &&
-                runtime.controllerPanel ?
-                serializeControllerPanel(runtime.controllerPanel) : runtime.stc?.controller;
+            const example = this._lastCatalogExample;
+            const ownerNames = exampleControllerNames(runtime, example);
+            const controllerLayout = ownerNames.length ? serializeControllerPanel(runtime.controllerPanel) : runtime.stc?.controller;
             const hasController = Boolean(controllerLayout?.widgets?.length);
             const applied = await this.compile({strict: true, scratchExample: !device && !hasController});
             if (!applied?.isCurrent()) {
@@ -10032,7 +10036,10 @@ ${pseudo}`;
                 return;
             }
             const arcade = hasArcadeConsole(applied.stc?.device || device);
-            if (hasController) this.restoreCodeExampleController(runtime, controllerLayout);
+            if (hasController) {
+                if (ownerNames.length) installControllerLayout(runtime, controllerLayout, {example, ownerNames});
+                else this.restoreCodeExampleController(runtime, controllerLayout);
+            }
             if (applied.stc?.device && !arcade) {
                 const handled = await new Promise(complete => {
                     const accepted = !window.dispatchEvent(new CustomEvent('bw-run-project-in-debugger', {
@@ -11457,14 +11464,13 @@ ${document.code}` : document.code;
     }
 
     replaceCatalogExample (example = null) {
-        if (this._lastCatalogExample?.files?.controller && this._lastCatalogExample !== example) {
-            const runtime = this.props.vm?.runtime;
-            if (runtime?.controllerPanel) {
-                clearControllerPanel(runtime.controllerPanel);
-                runtime.controllerPanel.setHideBindings?.(false);
-            }
-            if (runtime?.stc) delete runtime.stc.controller;
-            try { localStorage.removeItem('bw-ctl-widgets'); } catch { /* live panel already cleared */ }
+        const runtime = this.props.vm?.runtime;
+        if (this._lastCatalogExample !== example && retireExampleController(runtime, this._lastCatalogExample)) {
+            const panel = runtime.controllerPanel;
+            try {
+                if (panel.getWidgetNames().length) localStorage.setItem('bw-ctl-widgets', JSON.stringify(serializeControllerPanel(panel)));
+                else localStorage.removeItem('bw-ctl-widgets');
+            } catch { /* the live panel was already updated */ }
         }
         this._lastCatalogExample = example;
     }
@@ -11568,39 +11574,28 @@ ${document.code}` : document.code;
     }
 
     async applyCodeExampleController (example, request) {
+        const runtime = request.vm?.runtime;
+        const panel = runtime?.controllerPanel;
+        const current = state => this.ownsCodeExampleSelection(request, state) &&
+            request.vm?.runtime === runtime && runtime?.controllerPanel === panel;
+        const notice = message => this.setState(state => current(state) ?
+            {status: [state.status, message].filter(Boolean).join(' · ')} : null);
         try {
             const res = await fetch(`examples/${example.files.controller}`, {signal: request.controller.signal});
-            if (!res.ok) return;
+            if (!res.ok) throw new Error(`Controller layout HTTP ${res.status}`);
             const layout = await res.json();
-            if (!this.ownsCodeExampleSelection(request) || !Array.isArray(layout?.widgets)) return;
-            const runtime = request.vm?.runtime;
-            if (!runtime?.controllerPanel) return false;
-            const skipped = this.restoreCodeExampleController(runtime, layout);
-            if (skipped.length) this.setState(state => this.ownsCodeExampleSelection(request) ?
-                {status: [state.status, `Controller layout: skipped ${skipped.join(', ')}`].filter(Boolean).join('; ')} : null);
-            if (layout.widgets.length === skipped.length) return false;
-            request.controllerExample = example;
-            return true;
-        } catch { return false; }
+            if (!current()) return false;
+            const result = installControllerLayout(runtime, layout, {example});
+            if (result.warning) notice(result.warning);
+            return result.applied;
+        } catch (error) {
+            if (current()) notice(this.L.stError(error.message));
+            return false;
+        }
     }
 
     restoreCodeExampleController (runtime, layout) {
-        const panel = runtime.controllerPanel;
-        if (!panel) return [];
-        clearControllerPanel(panel);
-        const skipped = [];
-        for (const widget of layout.widgets) {
-            try {
-                const added = panel.addWidget(widget.name, widget.type, widget.config || {}, widget.layout || {});
-                if (widget.binding) added.binding = {...widget.binding};
-            } catch {
-                skipped.push(`${widget?.name} (${widget?.type})`);
-            }
-        }
-        panel.setHideBindings?.(!!layout.hideBindings);
-        if (layout.mode) panel.setMode(layout.mode);
-        if (runtime.stc) runtime.stc.controller = layout;
-        return skipped;
+        return installControllerLayout(runtime, layout);
     }
 
     async loadExample (key, {useAuthoredTarget = false, request = this.beginCodeExampleSelection()} = {}) {
@@ -11689,17 +11684,37 @@ ${document.code}` : document.code;
         while ((m = re.exec(src || '')) !== null) names.push(m[1]);
         return names;
     }
-    handleFiles (e) {
-        const files = Array.from(e.target.files || []);
-        files.forEach(f => {
-            if (!/\.svg$/i.test(f.name) && !f.type.includes('svg')) return;
-            const reader = new FileReader();
-            reader.onload = () => this.setState(s => ({
-                uploads: [...s.uploads, {sprite: '', filename: f.name, svg: String(reader.result), mode: 'replace'}]
-            }));
-            reader.readAsText(f);
+    async handleFiles (event) {
+        const input = event.target;
+        const files = Array.from(input.files || []);
+        input.value = '';
+        if (!files.length) return;
+        const {vm} = this.props;
+        const stage = vm.runtime.getTargetForStage();
+        const {buffers} = this.state;
+        const route = this._codeRunRoute;
+        const results = await Promise.allSettled(files.map(async file => {
+            if (!/\.svg$/i.test(file.name) && file.type !== 'image/svg+xml') throw new Error('Expected an SVG file.');
+            const svg = await file.text();
+            const parsed = new DOMParser().parseFromString(svg, 'image/svg+xml');
+            const root = parsed.documentElement;
+            if (root?.localName !== 'svg' || (root.namespaceURI && root.namespaceURI !== 'http://www.w3.org/2000/svg') ||
+                parsed.querySelector('parsererror')) throw new Error('Invalid SVG document.');
+            return {sprite: '', filename: file.name, svg, mode: 'replace'};
+        }));
+        if (this._unmounted || this.props.vm !== vm) return;
+        this.setState(state => {
+            if (this._unmounted || this.props.vm !== vm || vm.runtime.getTargetForStage() !== stage ||
+                state.buffers !== buffers || this._codeRunRoute !== route) return null;
+            const uploads = [];
+            const errors = [];
+            results.forEach((result, index) => {
+                if (result.status === 'fulfilled') uploads.push(result.value);
+                else errors.push(`${files[index].name}: ${result.reason?.message || String(result.reason)}`);
+            });
+            return {uploads: [...state.uploads, ...uploads],
+                ...(errors.length && {status: this.L.stError(errors.join(' · '))})};
         });
-        e.target.value = '';
     }
     setUpload (i, patch) {
         this.setState(s => ({uploads: s.uploads.map((u, idx) => (idx === i ? {...u, ...patch} : u))}));

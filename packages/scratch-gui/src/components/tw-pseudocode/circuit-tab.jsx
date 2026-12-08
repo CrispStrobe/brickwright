@@ -5,7 +5,7 @@ import {bindGrayFramebufferToCircuit} from '../../lib/bw-machines/gray-framebuff
 import {setCircuitView, showCircuitDebugger} from '../../lib/bw-debug/debug-view.js';
 import {addCardiacFace, addMicrotronicFace, addKim1Face, addKim1VideoFace} from '../../lib/controller-machine-faces.js';
 import React from 'react';
-import {clearControllerPanel, serializeControllerPanel} from '../../lib/controller-inputs.js';
+import {clearControllerPanel, installControllerLayout, serializeControllerPanel} from '../../lib/controller-inputs.js';
 import {makeT} from '../../lib/bw-i18n.js';
 import {createCardiacWorkspace, CARDIAC_WORKSPACE_KEY, readCardiacWorkspaceActive, setCardiacWorkspaceActive} from '../../lib/cardiac-project.js';
 import {CP1_WORKSPACE_KEY, cp1WorkspaceWithSource} from '../../lib/cp1-project.js';
@@ -2279,10 +2279,12 @@ class CircuitTab extends React.Component {
      * calculator "SHOULD come with widgets pre-defined").
      */
     async applyControllerLayout (example, opts = {}) {
-        const isCurrent = () => !opts.signal?.aborted && opts.isCurrent?.() !== false;
+        const vm = this.props.vm;
+        const runtime = vm?.runtime;
+        const panel = runtime?.controllerPanel;
+        const isCurrent = () => this.props.vm === vm && vm?.runtime === runtime && runtime?.controllerPanel === panel &&
+            !opts.signal?.aborted && opts.isCurrent?.() !== false;
         if (!isCurrent()) return false;
-        const runtime = this.props.vm && this.props.vm.runtime;
-        const panel = runtime && runtime.controllerPanel;
         const path = example && example.files && example.files.controller;
         const clearLayout = () => {
             if (panel) {
@@ -2299,20 +2301,10 @@ class CircuitTab extends React.Component {
             const response = await fetch(`examples/${path}`, {signal: opts.signal});
             if (!response.ok) throw new Error(`controller: HTTP ${response.status}`);
             const layout = await response.json();
-            if (!panel || !layout || !Array.isArray(layout.widgets)) {
-                throw new Error('controller layout is not available');
-            }
             if (!isCurrent()) return false;
-            clearLayout();
-            for (const widget of layout.widgets) {
-                const added = panel.addWidget(widget.name, widget.type,
-                    widget.config || {}, widget.layout || {});
-                if (widget.binding) added.binding = {...widget.binding};
-            }
-            panel.setHideBindings?.(!!layout.hideBindings);
-            if (layout.mode) panel.setMode(layout.mode);
-            if (runtime.stc) runtime.stc.controller = layout;
-            return true;
+            const result = installControllerLayout(runtime, layout, {example, required: opts.required});
+            if (result.warning) opts.onWarning?.(result.warning);
+            return result.applied;
         } catch (error) {
             if (!isCurrent()) return false;
             // The gallery still opens the circuit when its optional faceplate fails.
@@ -2786,8 +2778,10 @@ class CircuitTab extends React.Component {
             // the controller, else the shipped faceplate sits invisible
             // behind a toggle nobody knows to press.
             let controllerError = null;
+            let controllerWarning = null;
             try {
-                const applied = await this.applyControllerLayout(ex, {isCurrent, signal: opts?.signal});
+                const applied = await this.applyControllerLayout(ex, {isCurrent, signal: opts?.signal,
+                    onWarning: warning => { controllerWarning = warning; }});
                 if (!isCurrent()) return cancelled;
                 if (kim1Part) {
                     const panel = this.props.vm?.runtime?.controllerPanel;
@@ -2916,7 +2910,8 @@ class CircuitTab extends React.Component {
                     programError && `Opened the circuit for "${ex.id}", but its program did not load ` +
                         `(${programError}), so there are no pins and no debugger.`,
                     mediaError && `Could not load firmware for "${ex.id}" (${mediaError}).`,
-                    controllerError && `Could not load the Controller for "${ex.id}" (${controllerError}).`
+                    controllerError && `Could not load the Controller for "${ex.id}" (${controllerError}).`,
+                    controllerWarning
                 ].filter(Boolean).join(' ') || null
             };
             if (kim1Tape) {

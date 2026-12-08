@@ -14,7 +14,7 @@ import {addCodeProjection} from '../overlay/scratch-gui/src/lib/code-source-docu
 import {planCircuitMachineSwitch} from '../overlay/scratch-gui/src/lib/circuit-machine-switch.js';
 import {ControllerPanel} from 'bw-board/controller.js';
 import {CARDIAC_WORKSPACE_KEY, createCardiacWorkspace} from '../overlay/scratch-gui/src/lib/cardiac-project.js';
-import {clearControllerPanel, serializeControllerPanel} from '../overlay/scratch-gui/src/lib/controller-inputs.js';
+import {clearControllerPanel, installControllerLayout, serializeControllerPanel} from '../overlay/scratch-gui/src/lib/controller-inputs.js';
 
 const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
     import.meta.url), 'utf8');
@@ -306,6 +306,7 @@ test('machine history retires an example Controller layout and restores its inpu
     runtime.stc = {device: 'z80', controller: layout};
     const example = {id: 'speed', files: {controller: 'speed.controller.json'}};
     editor._lastCatalogExample = example;
+    installControllerLayout(runtime, layout, {example});
     storage.set('bw-ctl-widgets', JSON.stringify(layout));
 
     await editor.setDevice('pico');
