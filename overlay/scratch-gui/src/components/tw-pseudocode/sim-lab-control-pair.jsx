@@ -19,6 +19,10 @@ const words = locale => locale === 'de' ? {
     rule: 'Wähle zwei unterschiedliche Modelle; eines muss das aktuelle Modell sein. Ordne Messungen ausdrücklich zu. Es gibt keine automatische Zuordnung, Vorzeichenkorrektur oder Interpolation.',
     busy: 'Während Aufzeichnung oder Wiedergabe kann der Vergleich nicht geändert werden.',
     stale: 'Die gewählte Messreihe wurde geändert oder entfernt. Bitte erneut wählen.',
+    mappingKinds: 'Ordne nur Messungen derselben Messgröße zu.',
+    mappingUnique: 'Jede Messung kann nur einmal zugeordnet werden.',
+    sharedGaps: 'Gemeinsame Simulationszeiten vorhanden, aber keine Differenzen verfügbar.',
+    clearFailed: 'Modellvergleich konnte nicht gelöscht werden',
     invalidHistory: 'Einige gespeicherte Messreihen sind nicht auswählbar oder haben mehrdeutige Identitäten.',
     currentChanged: 'Das aktuelle Modell wurde geändert. Wähle die Messreihen erneut.',
     failed: 'Modellvergleich abgelehnt', direction: 'Differenz = Kontrollmodell − Ausgangsmodell',
@@ -33,6 +37,10 @@ const words = locale => locale === 'de' ? {
     rule: 'Choose two different models, including the current model. Explicitly map measurements. No automatic matching, sign correction or interpolation is applied.',
     busy: 'Comparison editing is disabled during recording or replay.',
     stale: 'The selected history changed or disappeared. Choose its run again.',
+    mappingKinds: 'Map measurements of the same kind.',
+    mappingUnique: 'Each measurement can be mapped once.',
+    sharedGaps: 'The runs share simulation times, but no differences are available.',
+    clearFailed: 'Could not clear the control pair',
     invalidHistory: 'Some saved histories are unavailable or have ambiguous identities.', currentChanged: 'The current model changed. Choose the runs again.',
     failed: 'Control comparison refused', direction: 'Difference = control − baseline',
     exact: 'Only exact shared elapsed simulation times are compared; unavailable values remain gaps.', none: 'No exact shared simulation times.',
@@ -50,7 +58,8 @@ export default class SimLabControlPair extends React.Component {
     }
     componentDidUpdate (previous) {
         if (previous.context?.modelSha256 !== this.props.context?.modelSha256) {
-            this.setState({...emptyDraft(), error: words(this.props.locale).currentChanged});
+            const hadSelection = this.state.baseline || this.state.control;
+            this.setState({...emptyDraft(), error: hadSelection ? words(this.props.locale).currentChanged : ''});
         }
     }
     options () {
@@ -61,7 +70,8 @@ export default class SimLabControlPair extends React.Component {
                 history.packet?.schema !== EXPERIMENT_SCHEMA || history.packet.modelSha256 !== history.modelSha256 ||
                 !Array.isArray(history.packet.runs)) { invalid = true; continue; }
             for (const run of history.packet.runs) {
-                if (!run || typeof run.id !== 'string' || !Array.isArray(run.definitions)) { invalid = true; continue; }
+                if (!run || typeof run.id !== 'string' || !run.id || !Array.isArray(run.definitions) ||
+                    !run.definitions.length || run.definitions.some(d => typeof d?.id !== 'string' || !d.id)) { invalid = true; continue; }
                 const key = `${history.modelSha256}:${run.id}`;
                 if (byKey.has(key)) { ambiguous.add(key); invalid = true; continue; }
                 byKey.set(key, {key, history, run, signature: JSON.stringify({modelSha256: history.modelSha256, run})});
@@ -76,7 +86,8 @@ export default class SimLabControlPair extends React.Component {
             this.setState({[role]: '', [`${role}Signature`]: '', mappings: [emptyMapping()], error: ''});
             return;
         }
-        this.setState({[role]: key, [`${role}Signature`]: selected.signature, mappings: [emptyMapping()], error: ''});
+        this.setState(state => state[role] === key && state[`${role}Signature`] === selected.signature ? null :
+            {[role]: key, [`${role}Signature`]: selected.signature, mappings: [emptyMapping()], error: ''});
     }
     mapMeasurement (index, role, id) {
         if (this.props.disabled || !roles.includes(role)) return;
@@ -90,28 +101,51 @@ export default class SimLabControlPair extends React.Component {
         if (this.props.disabled) return;
         this.setState(state => ({mappings: state.mappings.filter((_, n) => n !== index), error: ''}));
     }
+    draft (options) {
+        const chosen = roles.map(role => {
+            const option = options.byKey.get(this.state[role]);
+            return option && !options.ambiguous.has(option.key) && option.signature === this.state[`${role}Signature`] ? option : null;
+        });
+        if (roles.some((role, i) => this.state[role] && !chosen[i])) return {chosen, problem: 'stale'};
+        if (chosen.some(option => !option)) return {chosen, problem: 'chooseRun'};
+        const modelIds = chosen.map(option => option.history.modelSha256);
+        if (modelIds[0] === modelIds[1] || !modelIds.includes(this.props.context?.modelSha256)) return {chosen, problem: 'rule'};
+        const definitions = chosen.map(option => new Map(option.run.definitions.map(d => [d.id, d])));
+        const {mappings} = this.state;
+        if (!mappings.length || mappings.some(m => !definitions[0].has(m.baselineId) || !definitions[1].has(m.controlId))) {
+            return {chosen, problem: 'chooseMeasurement'};
+        }
+        if (roles.some(role => new Set(mappings.map(m => m[`${role}Id`])).size !== mappings.length)) return {chosen, problem: 'mappingUnique'};
+        if (mappings.some(m => definitions[0].get(m.baselineId).kind !== definitions[1].get(m.controlId).kind)) {
+            return {chosen, problem: 'mappingKinds'};
+        }
+        return {chosen, problem: null};
+    }
     apply () {
         if (this.props.disabled) return;
-        const T = words(this.props.locale), options = this.options();
+        const T = words(this.props.locale), {chosen, problem} = this.draft(this.options());
+        if (problem) {
+            this.setState({error: `${T.failed}: ${T[problem]}`});
+            return;
+        }
         try {
-            const selected = Object.fromEntries(roles.map(role => {
-                const option = options.byKey.get(this.state[role]);
-                if (!option || options.ambiguous.has(option.key) || option.signature !== this.state[`${role}Signature`]) throw new Error(T.stale);
-                return [role, option];
-            }));
             const context = this.props.context;
-            const side = role => ({packet: selected[role].history.packet, runId: selected[role].run.id,
-                context: selected[role].history.modelSha256 === context?.modelSha256 ? context : {modelSha256: selected[role].history.modelSha256}});
-            const packet = createControlPair({baseline: side('baseline'), control: side('control'),
+            const side = ({history, run}) => ({packet: history.packet, runId: run.id,
+                context: history.modelSha256 === context?.modelSha256 ? context : {modelSha256: history.modelSha256}});
+            const packet = createControlPair({baseline: side(chosen[0]), control: side(chosen[1]),
                 mappings: this.state.mappings, modelSha256: context?.modelSha256});
             this.props.onPair(packet);
             this.setState({error: ''});
-        } catch (error) { this.setState({error: `${T.failed}: ${error.message}`}); }
+        } catch (error) { this.setState({error: `${T.failed}: ${error?.message || String(error)}`}); }
     }
     clear () {
         if (this.props.disabled || !this.props.pair) return;
-        this.props.onClear();
-        this.setState(emptyDraft());
+        try {
+            this.props.onClear();
+            this.setState(emptyDraft());
+        } catch (error) {
+            this.setState({error: `${words(this.props.locale).clearFailed}: ${error?.message || String(error)}`});
+        }
     }
     comparison () {
         const pair = this.props.pair, context = this.props.context;
@@ -125,12 +159,10 @@ export default class SimLabControlPair extends React.Component {
         return value;
     }
     render () {
-        const T = words(this.props.locale), options = this.options(), chosen = roles.map(role => options.byKey.get(this.state[role]));
-        const ready = !this.props.disabled && chosen.every(Boolean) &&
-            chosen.every((option, index) => !options.ambiguous.has(option.key) && option.signature === this.state[`${roles[index]}Signature`]) &&
-            chosen[0].history.modelSha256 !== chosen[1].history.modelSha256 &&
-            chosen.some(option => option.history.modelSha256 === this.props.context?.modelSha256) &&
-            this.state.mappings.length > 0 && this.state.mappings.every(mapping => mapping.baselineId && mapping.controlId);
+        const T = words(this.props.locale), options = this.options();
+        const {chosen, problem} = this.draft(options);
+        const ready = !this.props.disabled && !problem;
+        const visibleProblem = ['stale', 'mappingUnique', 'mappingKinds'].includes(problem) ? T[problem] : '';
         const comparison = this.comparison();
         const description = (role, value) => h('div', {key: role, style: hashStyle},
             h('strong', null, T[role]),
@@ -142,8 +174,8 @@ export default class SimLabControlPair extends React.Component {
             h('strong', null, T.title), h('p', null, T.replace), h('p', null, T.rule),
             this.props.disabled && h('p', {role: 'status'}, T.busy),
             options.invalid && h('p', {role: 'status'}, T.invalidHistory),
-            ...roles.map(role => h('label', {key: role, style: {display: 'block'}}, T[role], ' ',
-                h('select', {'data-testid': `bw-sim-control-pair-${role}`, value: this.state[role], disabled: this.props.disabled, style: fieldStyle,
+            ...roles.map((role, i) => h('label', {key: role, style: {display: 'block'}}, T[role], ' ',
+                h('select', {'data-testid': `bw-sim-control-pair-${role}`, value: chosen[i]?.key || '', disabled: this.props.disabled, style: fieldStyle,
                     onChange: event => this.chooseRun(role, event.target.value)},
                 h('option', {value: ''}, T.chooseRun), ...[...options.byKey.values()].map(option => h('option', {key: option.key, value: option.key,
                     disabled: options.ambiguous.has(option.key)}, `${T[role]} · ${option.history.modelSha256} · ${option.run.id}`))))),
@@ -160,7 +192,7 @@ export default class SimLabControlPair extends React.Component {
                 onClick: () => this.addMapping()}, T.add),
             h('button', {type: 'button', 'data-testid': 'bw-sim-control-pair-apply', disabled: !ready, onClick: () => this.apply()}, T.apply),
             h('button', {type: 'button', 'data-testid': 'bw-sim-control-pair-clear', disabled: this.props.disabled || !this.props.pair, onClick: () => this.clear()}, T.clear),
-            this.state.error && h('p', {role: 'status'}, this.state.error),
+            (this.state.error || visibleProblem) && h('p', {role: 'status'}, this.state.error || visibleProblem),
             comparison.error && h('p', {role: 'status'}, `${T.failed}: ${comparison.error}`),
             comparison.results.length > 0 && h('div', {'data-testid': 'bw-sim-control-pair-comparison'},
                 h('p', null, T.direction), h('p', null, T.exact),
@@ -170,6 +202,7 @@ export default class SimLabControlPair extends React.Component {
                     ...roles.map(role => h('details', {key: role}, h('summary', null, `${T[role]}: ${T.binding}`),
                         h('pre', {style: {...hashStyle, whiteSpace: 'pre-wrap'}}, JSON.stringify(result[role].definition)))),
                     !result.pairs.length && h('p', {role: 'status'}, T.none),
+                    result.pairs.length > 0 && !result.pairs.some(pair => pair.available) && h('p', {role: 'status'}, T.sharedGaps),
                     h('table', null, h('caption', null, result.label),
                         h('thead', null, h('tr', null, ...[T.time, T.baseline, T.control, T.delta].map(label => h('th', {key: label, scope: 'col'}, label)))),
                         h('tbody', null, ...result.pairs.map(pair => h('tr', {key: pair.elapsedMs},

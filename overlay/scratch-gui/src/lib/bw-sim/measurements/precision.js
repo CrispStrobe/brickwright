@@ -49,7 +49,13 @@ export const collectFixedObservations = (core, mechanism, selection) => {
             samples = []; overflow = false;
             return out;
         },
-        detach () { attached = false; detach?.(); samples = []; }
+        detach () {
+            if (!attached) return;
+            attached = false;
+            detach?.();
+            samples = [];
+            overflow = false;
+        }
     };
 };
 
@@ -57,13 +63,16 @@ export const collectFixedObservations = (core, mechanism, selection) => {
  * localization within adjacent fixed-step observations, not a physical substep claim.
  * The first selected hinge is the phase reference. No retained unbounded trace.
  */
-export const createPrecisionAnalysis = selection => {
+export const createPrecisionAnalysis = configuration => {
+    const selection = configuration ? {...configuration, joints: [...(configuration.joints || [])]} : null;
     const states = new Map((selection?.joints || []).map(id => [id, {id, type: null, previous: null, crossing: null,
         periodSeconds: null, workJ: 0, workComplete: true}]));
     let lastTime = null, gap = false;
+    const invalidateJoint = state => Object.assign(state, {previous: null, crossing: null, periodSeconds: null,
+        direction: null, workComplete: false});
     const invalidate = () => {
         gap = true; lastTime = null;
-        for (const state of states.values()) Object.assign(state, {previous: null, crossing: null, periodSeconds: null, workComplete: false});
+        for (const state of states.values()) invalidateJoint(state);
     };
     return {
         accept (packet) {
@@ -72,19 +81,23 @@ export const createPrecisionAnalysis = selection => {
                 invalidate(); return true;
             }
             for (const sample of packet.samples) {
-                if (!finite(sample?.t) || !finite(sample.stepSeconds) || sample.stepSeconds <= 0 ||
-                    !Array.isArray(sample.joints) || sample.joints.length !== states.size ||
-                    new Set(sample.joints.map(j => j.id)).size !== states.size || sample.joints.some(j => !states.has(j.id)) ||
-                    lastTime !== null && Math.abs(sample.t - lastTime - sample.stepSeconds) > 1e-8) {
+                const jointIds = Array.isArray(sample?.joints) ? new Set(Array.from(sample.joints, joint => joint?.id)) : null;
+                if (!finite(sample?.t) || sample.t < 0 || !finite(sample.stepSeconds) || sample.stepSeconds <= 0 ||
+                    !jointIds || sample.joints.length !== states.size || jointIds.size !== states.size ||
+                    [...jointIds].some(id => !states.has(id)) ||
+                    lastTime !== null && (sample.t <= lastTime || Math.abs(sample.t - lastTime - sample.stepSeconds) > 1e-8)) {
                     invalidate(); continue;
                 }
                 lastTime = sample.t;
                 for (const observed of sample.joints) {
                     const state = states.get(observed.id);
-                    if (!['hinge', 'slider'].includes(observed.type) || !finite(observed.coordinate)) {
-                        Object.assign(state, {previous: null, crossing: null, periodSeconds: null, workComplete: false}); gap = true; continue;
+                    if (!['hinge', 'slider'].includes(observed.type) || state.type && state.type !== observed.type) {
+                        invalidateJoint(state); gap = true; continue;
                     }
                     state.type = observed.type;
+                    if (!finite(observed.coordinate)) {
+                        invalidateJoint(state); gap = true; continue;
+                    }
                     if (finite(observed.powerW) && finite(state.workJ + observed.powerW * sample.stepSeconds)) state.workJ += observed.powerW * sample.stepSeconds;
                     else { state.workComplete = false; gap = true; }
                     const previous = state.previous;
@@ -102,8 +115,15 @@ export const createPrecisionAnalysis = selection => {
                         } else if (selection.mode !== 'rotation') crossed = previous.value < threshold && observed.coordinate >= threshold;
                     }
                     if (observed.type === 'hinge' && previous && crossed) {
-                        const crossing = previous.t + (sample.t - previous.t) * (crossingAngle - previous.value) / (observed.coordinate - previous.value);
-                        if (state.crossing !== null) state.periodSeconds = crossing - state.crossing;
+                        const delta = observed.coordinate - previous.value;
+                        const scale = finite(delta) ? 1 : Math.max(Math.abs(previous.value), Math.abs(observed.coordinate));
+                        const from = previous.value / scale, to = observed.coordinate / scale;
+                        const fraction = (crossingAngle / scale - from) / (to - from);
+                        const crossing = previous.t + (sample.t - previous.t) * fraction;
+                        if (state.crossing !== null) {
+                            const period = crossing - state.crossing;
+                            state.periodSeconds = finite(period) && period > 0 ? period : null;
+                        }
                         state.crossing = crossing;
                     }
                     state.previous = {t: sample.t, value: observed.coordinate};
@@ -117,8 +137,11 @@ export const createPrecisionAnalysis = selection => {
                 method: selection?.mode === 'rotation' ? 'completed-fixed-step; successive full-turn crossings; signed sum(power × step)' : 'completed-fixed-step; rising threshold crossings; signed sum(power × step)',
                 mode: selection?.mode || 'oscillation', thresholdDegrees: selection?.thresholdDegrees || 0,
                 rows: [...states.values()].map(state => {
-                    const phase = state.crossing !== null && reference?.crossing !== null && reference?.periodSeconds > 0 && (selection?.mode !== 'rotation' || state.direction === reference.direction) ?
-                        (((state.crossing - reference.crossing) / reference.periodSeconds * 360 + 180) % 360 + 360) % 360 - 180 : null;
+                    const period = reference?.periodSeconds;
+                    const comparable = state.crossing !== null && reference?.crossing != null && period > 0 &&
+                        (selection?.mode !== 'rotation' || state.direction === reference.direction);
+                    const offset = comparable ? (state.crossing - reference.crossing) % period / period * 360 : null;
+                    const phase = offset === null ? null : ((offset + 180) % 360 + 360) % 360 - 180;
                     return {joint: state.id, type: state.type, periodSeconds: state.periodSeconds,
                         phaseDegrees: phase, workJ: state.workComplete && state.type ? state.workJ : null};
                 })};

@@ -67,3 +67,95 @@ test('finite-input work arithmetic overflow is an unavailable gap', () => {
     analysis.accept({revision:1,samples,overflow:false});
     assert.equal(analysis.snapshot().gap,true);assert.equal(analysis.snapshot().rows[0].workJ,null);
 });
+
+const single = {revision: 1, joints: ['a'], contacts: false, screws: false};
+const hinge = (coordinate, id = 'a') => ({id, type: 'hinge', coordinate, powerW: 1});
+const observation = (t, joints, stepSeconds = 1) => ({t, joints, stepSeconds});
+
+test('missing joint entries are handled as observation gaps without throwing', () => {
+    const sparse = new Array(2);
+    sparse[1] = hinge(1, 'b');
+    for (const joints of [[null, hinge(1, 'b')], sparse]) {
+        const analysis = createPrecisionAnalysis(selection);
+        analysis.accept(packet(1, 5));
+        assert.equal(analysis.accept({revision: 1, samples: [observation(.025, joints, .005)]}), true);
+        assert.equal(analysis.snapshot().gap, true);
+        assert.ok(analysis.snapshot().rows.every(row => row.workJ === null));
+    }
+});
+
+test('negative and repeated observation times are rejected even for a very small fixed step', () => {
+    const negative = createPrecisionAnalysis(single);
+    negative.accept({revision: 1, samples: [observation(-1, [hinge(2)])]});
+    assert.equal(negative.snapshot().gap, true);
+
+    const repeated = createPrecisionAnalysis(single);
+    repeated.accept({revision: 1, samples: [
+        observation(1, [hinge(-1)], 1e-9), observation(1, [hinge(1)], 1e-9)
+    ]});
+    assert.equal(repeated.snapshot().gap, true);
+    assert.equal(repeated.snapshot().rows[0].workJ, null);
+});
+
+test('an observation cannot switch a selected joint from hinge to slider mid-analysis', () => {
+    const analysis = createPrecisionAnalysis(single);
+    analysis.accept({revision: 1, samples: [observation(1, [hinge(-1)]), observation(2, [{...hinge(2), type: 'slider'}])]});
+    assert.equal(analysis.snapshot().gap, true);
+    assert.deepEqual(analysis.snapshot().rows[0], {joint: 'a', type: 'hinge', periodSeconds: null, phaseDegrees: null, workJ: null});
+});
+
+test('a missing angle on the first selected hinge does not promote a different phase reference', () => {
+    const analysis = createPrecisionAnalysis(selection);
+    analysis.accept({revision: 1, samples: [
+        observation(1, [hinge(null), hinge(-1, 'b')]), observation(2, [hinge(null), hinge(1, 'b')]),
+        observation(3, [hinge(null), hinge(-1, 'b')]), observation(4, [hinge(null), hinge(1, 'b')])
+    ]});
+    const result = analysis.snapshot();
+    assert.equal(result.referenceJoint, 'a');
+    assert.equal(result.rows[1].periodSeconds, 2);
+    assert.equal(result.rows[1].phaseDegrees, null);
+});
+
+test('analysis keeps the revision and options it was created with', () => {
+    const options = {...single, mode: 'oscillation', thresholdDegrees: 30};
+    const analysis = createPrecisionAnalysis(options);
+    options.revision = 2;
+    options.mode = 'rotation';
+    options.thresholdDegrees = 90;
+    assert.equal(analysis.accept({revision: 1, samples: [observation(1, [hinge(1)])]}), true);
+    assert.equal(analysis.accept({revision: 2, samples: []}), false);
+    assert.equal(analysis.snapshot().mode, 'oscillation');
+    assert.equal(analysis.snapshot().thresholdDegrees, 30);
+});
+
+test('rising crossings interpolate correctly when the difference between finite angles would overflow', () => {
+    const analysis = createPrecisionAnalysis(single);
+    const limit = Number.MAX_VALUE;
+    analysis.accept({revision: 1, samples: [-limit, limit, -limit, limit / 2].map((angle, i) => observation(i, [hinge(angle)]))});
+    assert.ok(Math.abs(analysis.snapshot().rows[0].periodSeconds - (2 + 1 / 6)) < 1e-12);
+});
+
+test('phase normalization stays finite when elapsed lag dwarfs the reference period', () => {
+    const analysis = createPrecisionAnalysis(selection);
+    const step = 1e-310;
+    analysis.accept({revision: 1, samples: [-1, 1, -1, 1].map((angle, i) =>
+        observation((i + 1) * step, [hinge(angle), hinge(-1, 'b')], step))
+        .concat(observation(1, [hinge(1), hinge(1, 'b')]))});
+    const result = analysis.snapshot();
+    assert.ok(result.rows[0].periodSeconds > 0);
+    assert.ok(Number.isFinite(result.rows[1].phaseDegrees));
+    assert.ok(result.rows[1].phaseDegrees >= -180 && result.rows[1].phaseDegrees < 180);
+});
+
+test('disposing a collector twice detaches once and discards buffered overflow', () => {
+    let capture, detachments = 0;
+    const collector = collectFixedObservations({
+        observeFixedSteps (listener) { capture = listener; return () => detachments++; },
+        jointState: () => ({angle: 1})
+    }, mechanism, single);
+    for (let i = 0; i <= OBSERVATION_SAMPLE_LIMIT; i++) capture({t: i, stepSeconds: 1});
+    collector.detach();
+    collector.detach();
+    assert.equal(detachments, 1);
+    assert.deepEqual(collector.take(), {revision: 1, samples: [], overflow: false, unavailable: false});
+});
