@@ -31,11 +31,15 @@ export const loadUnitIndex = async ({fetchImpl = globalThis.fetch, base = ARENA_
 };
 
 /** @returns {Promise<{unit: object, challenges: object[]}>} */
-export const loadUnit = async (unitId = DEFAULT_UNIT, {fetchImpl = globalThis.fetch, base = ARENA_BASE} = {}) => {
+export const loadUnit = async (unitId = DEFAULT_UNIT, {fetchImpl = globalThis.fetch, base = ARENA_BASE, signal} = {}) => {
     const folder = `${base}${unitId}/`;
-    const unit = await get(fetchImpl, `${folder}unit.json`, 'json');
+    const unit = await get(fetchImpl, `${folder}unit.json`, 'json', signal);
+    signal?.throwIfAborted();
+    if (unit.id !== unitId || !Array.isArray(unit.challenges) || !unit.challenges.length) {
+        throw new Error(`${folder}unit.json: invalid unit or empty challenge list`);
+    }
     const challenges = await Promise.all(unit.challenges.map(async id =>
-        assertValidWorld(await get(fetchImpl, `${folder}${id}.json`, 'json'))));
+        assertValidWorld(await get(fetchImpl, `${folder}${id}.json`, 'json', signal))));
     return {unit, challenges, folder};
 };
 
