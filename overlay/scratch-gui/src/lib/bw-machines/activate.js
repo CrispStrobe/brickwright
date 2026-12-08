@@ -202,14 +202,14 @@ export async function activateConfig(config, opts = {}) {
 
     // Functional: pick the boot slot (first present in bootOrder), fetch it,
     // and shape it as debug-runner's bootMedia.
-    const bootSlotId = cfg.bootOrder.find(id => cfg.slots[id]) || Object.keys(cfg.slots)[0];
-    if (!bootSlotId) throw new Error('functional config has no boot slot to activate');
-    const bootRef = cfg.slots[bootSlotId];
     const spectrumRoms = SPECTRUM_ROM_SLOTS[cfg.machine];
     if (spectrumRoms) {
         const missing = spectrumRoms.find(id => !cfg.slots[id]);
         if (missing) throw new Error(`Spectrum requires the ${missing} slot`);
     }
+    const bootSlotId = spectrumRoms?.[0] ?? (cfg.bootOrder.find(id => cfg.slots[id]) || Object.keys(cfg.slots)[0]);
+    if (!bootSlotId) throw new Error('functional config has no boot slot to activate');
+    const bootRef = cfg.slots[bootSlotId];
 
     // machineConfig for createDebugRunner is the wired-extractor {regions,chips}
     // — an INLINE object (the Eater 6502 case) passes straight through; a STRING
@@ -241,12 +241,13 @@ export async function activateConfig(config, opts = {}) {
         !Array.isArray(machineConfig?.chips) || !machineConfig.chips.some(chip => chip?.kind === 'sdcard'))) {
         throw new Error('sd-image: a 65C02 ROM and an SD card in the machine map are required');
     }
-    const extraSlots = [...new Set(['bios', 'vga-rom', 'initrd', 'snapshot',
-        ...(sdRef ? ['sd-image'] : []),
-        ...(cfg.machine === 'i80386' && machinePreset === 'freedos-vga' ? ['hdd', 'floppy'] : []),
-        ...(xv6 ? ['filesystem'] : []),
-        ...(cfg.machine === 'i80386' && bootSlotId === 'floppy' ? ['hdd'] : []),
-        ...(spectrumRoms ? [...spectrumRoms, 'tape', 'snapshot'] : [])])].filter(id => id !== bootSlotId && cfg.slots[id]);
+    const companions = spectrumRoms ? [...spectrumRoms.slice(1), 'tape', 'snapshot']
+        : [...new Set(['bios', 'vga-rom', 'initrd', 'snapshot',
+            ...(sdRef ? ['sd-image'] : []),
+            ...(cfg.machine === 'i80386' && machinePreset === 'freedos-vga' ? ['hdd', 'floppy'] : []),
+            ...(xv6 ? ['filesystem'] : []),
+            ...(cfg.machine === 'i80386' && bootSlotId === 'floppy' ? ['hdd'] : [])])];
+    const extraSlots = companions.filter(id => id !== bootSlotId && cfg.slots[id]);
     const dos386 = cfg.machine === 'i80386' && ['dos-service', 'dos-boot'].includes(machinePreset);
     const dosBoot = (TARGET_KIND[cfg.machine] === 'i8086' || dos386) && ['com', 'exe', 'disk'].includes(bootSlotId);
     const {cpmLaunch, cpmMount, dosMount} = cfg.provenance || {};
@@ -294,10 +295,9 @@ export async function activateConfig(config, opts = {}) {
             const {spectrumMediaSuffix, validateSpectrumTape, validateSpectrumSnapshot} =
                 await import('./spectrum-file-input.js');
             signal?.throwIfAborted();
-            if (entries.tape) validateSpectrumTape(entries.tape, cfg.slots.tape.url.split(/[?#]/, 1)[0]);
+            if (entries.tape) validateSpectrumTape(entries.tape, spectrumMediaSuffix('tape', cfg.slots.tape.url, true));
             if (entries.snapshot) {
-                const snapshotPath = cfg.slots.snapshot.url.split(/[?#]/, 1)[0];
-                snapshotFormat = spectrumMediaSuffix('snapshot', snapshotPath).slice(1) || undefined;
+                snapshotFormat = spectrumMediaSuffix('snapshot', cfg.slots.snapshot.url, true).slice(1) || undefined;
                 await validateSpectrumSnapshot(entries.snapshot, snapshotFormat, cfg.machine, signal);
             }
         }

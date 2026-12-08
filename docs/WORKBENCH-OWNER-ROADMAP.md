@@ -16,7 +16,7 @@ This is the durable backlog for the retro machines, circuit examples, and workbe
 | --- | --- |
 | REL-01 | Locate Brickwright, bw-board, bw-parts, bw-circuit-ui, sb3-creator, media-lab, firmware-private, and the clean-room records. Work from current remotes in isolated worktrees. Leave other sessions' worktrees alone. |
 | REL-02 | Preserve the Brickwright and Brickwright Legacy rename, repository links, and references in Markdown and workflows. Verify the Vercel assignments for brickwright.vercel.app and brickwright-legacy.vercel.app and track GitHub Pages separately. Compare the deployed commit with the verified source. |
-| REL-03 | Bring relevant remote commits, PRs, and branches into one tested integration build. In particular check the Logikus, Microtronic, CARDIAC, and CAD changes. Record the tested revisions of each supplier before merging and verify the remote main or master result. The current integration is in [draft PR 1853](https://github.com/CrispStrobe/brickwright/pull/1853). |
+| REL-03 | Before each batch, fetch the latest GitHub default branches and current PR heads for the affected repositories. Bring relevant commits, PRs, and branches into the isolated integration checkout before editing so work already underway is visible. In particular check the Logikus, Microtronic, CARDIAC, and CAD changes. Record the tested revisions of each supplier before merging and verify the remote main or master result. The current integration is in [draft PR 1853](https://github.com/CrispStrobe/brickwright/pull/1853). |
 | REL-04 | Build, sign, launch, and test the macOS app locally. Include CAD and FPGA in the build, keep their visibility configurable under Workspace, and verify the exact build shown in About. Give the native Editors menu a plain Circuit label. Route the native About command to the usual About and Licenses dialog. |
 | REL-05 | Recheck desktop hangs, reloads, and high memory use, including the earlier CoreAudio report and the Controller and VDP test apps. Keep machine teardown, audio teardown, and the circuit/device reseat paths under test. Record whether a source audit, a runtime test, or both catch each failure. |
 
@@ -59,6 +59,18 @@ KIM comparison references include schematics, ROMs, documentation, and independe
 | MACHINE-05 | Define the green flag around the active editor and program, including Tcl, Forth, C/ASM, and teaching dialects. Verify with an older debugger image still attached. Keep Code examples compatible with the selected machine and make fullscreen catalog browsing available. |
 | MACHINE-06 | Verify Logikus and CARDIAC machine-specific Controller widgets can be added, moved, removed, and used alongside ordinary widgets. Show Logikus only for projects with its machine or controls. Open circuit-less CARDIAC lessons with Code and Controller. Fit its layout to the canvas, keep status at the bottom, align the listing, preserve the example name, and verify the input deck, output tray, memory, and reset behavior. |
 | MACHINE-07 | Re-test every supported machine and simulator profile after the integration. Exercise the normal GUI handoff and verify guest output and input. Keep CLI, unit, firmware, browser, and desktop evidence labeled by scope. Track physical hardware and untested third-party media separately. |
+
+### Spectrum 48K and 128K media intake
+
+The Machines dialog validates local ROM, tape, and snapshot selections before
+starting the guest. The Spectrum runner boots from ROM 0 and attaches the
+selected tape, second ROM, or snapshot. OpenSE BASIC validates its published ROM
+checksum before starting, and pending imports preserve cancellation.
+
+Headless tests cover local TAP/TZX and SNA/Z80 media, prepared manifests, and
+Controller output. With the published OpenSE ROM, they also boot the guest,
+restore a snapshot, and run edited BASIC through the Code worker. Nineteen
+regression cases fail against the previous implementation.
 
 ### CrispBASIC on the Spectrum models
 

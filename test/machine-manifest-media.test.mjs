@@ -260,3 +260,83 @@ test('imported Spectrum tapes are checked before dispatching a boot', async () =
     await launch('download', tzx);
     assert.deepEqual(dispatches.map(detail => detail.spectrum.entries.tape), [tap, tzx, tzx]);
 });
+
+test('Spectrum intake: imported media boots the reset ROM before attachments and the second bank', async () => {
+    const rom = new Uint8Array(0x4000);
+    const alternate = rom.slice();
+    alternate[0] = 42;
+    const tape = Uint8Array.of(3, 0, 0xff, 0x42, 0xbd);
+
+    for (const [machine, slots, primary] of [
+        ['zx48', {rom: 'reset.rom', tape: 'program.tap'}, 'rom'],
+        ['zx128', {rom0: 'reset.rom', rom1: 'basic.rom', tape: 'program.tap'}, 'rom0']
+    ]) {
+        const fetched = [];
+        const {detail} = await runMachineConfig({machine, slots, bootOrder: ['tape', 'rom1']}, {
+            fetcher: ref => {
+                fetched.push(ref.url);
+                return {bytes: ref.url.endsWith('.tap') ? tape : ref.url === 'basic.rom' ? alternate : rom};
+            },
+            dispatch () {}
+        });
+        assert.equal(detail.slotId, primary);
+        assert.equal(fetched[0], 'reset.rom');
+        assert.equal(detail.bytes, rom);
+        if (machine === 'zx128') assert.equal(detail.spectrum.entries.rom1, alternate);
+    }
+});
+
+test('Spectrum intake: stale PC and Linux companion references are never fetched on a Spectrum', async () => {
+    const rom = new Uint8Array(0x4000);
+    const requested = [];
+    await runMachineConfig({machine: 'zx48', slots: {rom: 'boot.rom', bios: 'pc-bios.bin',
+        'vga-rom': 'pc-vga.bin', initrd: 'old-initrd'}}, {
+        fetcher: ref => {
+            requested.push(ref.url);
+            return {bytes: rom};
+        },
+        dispatch () {}
+    });
+    assert.deepEqual(requested, ['boot.rom']);
+});
+
+test('Spectrum intake: escaped snapshot extensions choose the corresponding snapshot decoder', async () => {
+    const {Z80Machine} = await import('bw-board/z80-machine.js');
+    const {saveZ80} = await import('bw-board/zx-z80file.js');
+    const guest = new Z80Machine({ula: true});
+    guest.cpu.pc = 0x8000;
+    const rom = new Uint8Array(0x4000);
+    const saved = saveZ80(guest);
+    const launch = filename => runMachineConfig({machine: 'zx48', slots: {
+        rom: 'boot.rom', snapshot: `https://example.test/${filename}?download=1#note`
+    }}, {
+        fetcher: ref => ({bytes: ref.url === 'boot.rom' ? rom : saved}),
+        dispatch () {}
+    });
+    await assert.rejects(launch('wrong%2ESNA'), /unsupported \.SNA snapshot size/i);
+    assert.equal((await launch('saved%2EZ80')).detail.spectrum.snapshotFormat, 'z80');
+});
+
+test('Spectrum intake: an escaped .TZX URL validates the requested format even if the body is a TAP', async () => {
+    const rom = new Uint8Array(0x4000);
+    const tape = Uint8Array.of(3, 0, 0xff, 0x42, 0xbd);
+    await assert.rejects(runMachineConfig({machine: 'zx48', slots: {rom: 'boot.rom', tape: 'tape%2Etzx?download=1'}}, {
+        fetcher: ref => ({bytes: ref.url === 'boot.rom' ? rom : tape}),
+        dispatch: assert.fail
+    }), /not a TZX file/);
+});
+
+test('Spectrum intake: a restored Z80 snapshot is handed off only to the Spectrum runner', async () => {
+    const {Z80Machine} = await import('bw-board/z80-machine.js');
+    const {saveZ80} = await import('bw-board/zx-z80file.js');
+    const guest = new Z80Machine({ula: true});
+    guest.cpu.pc = 0x8000;
+    const saved = saveZ80(guest);
+    const rom = new Uint8Array(0x4000);
+    const {detail} = await runMachineConfig({machine: 'zx48', slots: {rom: 'boot.rom', snapshot: 'saved.z80'}}, {
+        fetcher: ref => ({bytes: ref.url === 'boot.rom' ? rom : saved}),
+        dispatch () {}
+    });
+    assert.deepEqual(detail.spectrum.entries.snapshot, saved);
+    assert.equal(Object.hasOwn(detail, 'linuxSnapshot'), false);
+});

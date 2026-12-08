@@ -205,15 +205,11 @@ export async function runMachineConfig(config, opts = {}) {
     }
     if (typeof bm.romAt === 'number') detail.romAt = bm.romAt;
     if (bm.geometry) detail.geometry = {...bm.geometry};
-    // A Linux kernel boots WITH its initramfs: both were fetched and
-    // sha256-checked by activateConfig; the kernel is `bytes`, this is the rest.
-    if (activated.media && activated.media.initrd && activated.media.initrd.bytes) {
-        detail.linuxInitrd = activated.media.initrd.bytes;
-    }
-    // ...and, with a `snapshot` slot, opens at the shell prompt (bw-board
-    // restores the snapshot on top of exactly these kernel + initramfs bytes).
-    if (activated.media && activated.media.snapshot && activated.media.snapshot.bytes) {
-        detail.linuxSnapshot = activated.media.snapshot.bytes;
+    // Linux ships the initramfs and optional prompt snapshot alongside its kernel.
+    if (detail.kind === 'riscv32' && bm.slot === 'kernel') {
+        const {initrd, snapshot} = activated.media;
+        if (initrd) detail.linuxInitrd = initrd.bytes;
+        if (snapshot) detail.linuxSnapshot = snapshot.bytes;
     }
     if (activated.targetKind === 'i8086' && activated.machinePreset === 'PCXT8086_FIRMWARE') {
         detail.i8086Bios = activated.media.bios.bytes;
