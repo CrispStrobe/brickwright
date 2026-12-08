@@ -6,19 +6,19 @@ import path from 'node:path';
 
 export const CAD_SDK_ROOT = 'overlay/scratch-gui/static/cad-sdk';
 export const CAD_SDK_PRODUCER = 'scripts/sync-cad-sdk.mjs';
-export const APPROVED_CAD_MANIFEST_SHA256 = '66d36cd3668300e83f1569bf6ef069d3b29186a4e2492a75d878049a94f8a66d';
+export const APPROVED_CAD_MANIFEST_SHA256 = '5e0f7b900352c7cf33a7e8a35322b55db232e75f8e36c135e2d5d79b5322e2a1';
 export const APPROVED_CAD_PRODUCER_SHA256 = '5d1f4ef4cef65b68306cd147237409bd6a77b485137be05b8f66b05dafdf0e7c';
 const SHA = /^[0-9a-f]{40}$/;
 const HASH = /^[0-9a-f]{64}$/;
 const CARRIER = /^model-library-(?:local|panel)-[A-Za-z0-9_-]+\.js$/;
-export const APPROVED_CAD_COMMIT = '1c216663a28a7bc8adea8999a01be0555be8ec28';
-export const APPROVED_CAD_CARRIER = 'model-library-local-JMhqGfV1.js';
-export const APPROVED_CAD_CARRIER_SHA256 = '5d013c1a8783d500e1359b4e206a2baf7f90496e9db42e6a6599f7cdf7a9068b';
+export const APPROVED_CAD_COMMIT = '64c47b493ab762080c313b22c596765a6f8488ab';
+export const APPROVED_CAD_CARRIER = 'model-library-local-bvCxcIAF.js';
+export const APPROVED_CAD_CARRIER_SHA256 = 'e6a56191448667f6c4ca19c2880dc32d536b8cddd144ce4d8a2234496a0a3d45';
 
 export const APPROVED_CAD_CARRIERS = Object.freeze({
     [APPROVED_CAD_CARRIER]: APPROVED_CAD_CARRIER_SHA256,
-    'sdk-Gjyi_gNy.js': 'f4052cd61f4a96ed12121eee7b37032099c1fa829b9dcb318cfd463240e542d3',
-    'model-library-panel-C30EUCPr.js': '0522b7d96bd730182674ee21e68b85f85ef66d69e0db830e608d1b7dabf50685'
+    'sdk-Ci0_FGvx.js': '4afe8f029142ac87bfba5ed327f71e7c69a6eb7509120286e897a8542bf5cacd',
+    'model-library-panel-CqyJi5l6.js': '9d69a4054df5c689c8b58ecc23eb46990ab7aaf38dd3e0769ddecb4762d97e0c'
 });
 
 // Structural validation is not approval. Only the exact frozen carrier below

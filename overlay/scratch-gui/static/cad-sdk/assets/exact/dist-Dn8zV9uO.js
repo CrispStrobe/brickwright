@@ -1,7 +1,7 @@
 var In = Object.defineProperty;
 var Pn = (e, t, n) => t in e ? In(e, t, { enumerable: !0, configurable: !0, writable: !0, value: n }) : e[t] = n;
 var J = (e, t, n) => Pn(e, typeof t != "symbol" ? t + "" : t, n);
-import { e as on, C as Nn, g as $n, h as _n, t as N, E as On, i as Rn, k as Cn, l as Dn, n as Ze, o as rn, q as wt, S as zn, r as Fn, u as Ln, v as Bn, w as Un, f as xe, x as sn, y as Hn, z as Xn, A as Wn, B as kn, D as jn, F as Gn, G as Vn, H as Kn, I as Yn, J as vt, K as Zn, L as an, N as Qn, O as Jn, P as cn, Q as ke, R as qn, T as eo, a as to, U as no } from "../geometry.worker-RK0f-gvM.js";
+import { e as on, C as Nn, g as $n, h as _n, t as N, E as On, i as Rn, k as Cn, l as Dn, n as Ze, o as rn, q as wt, S as zn, r as Fn, u as Ln, v as Bn, w as Un, f as xe, x as sn, y as Hn, z as Xn, A as Wn, B as kn, D as jn, F as Gn, G as Vn, H as Kn, I as Yn, J as vt, K as Zn, L as an, N as Qn, O as Jn, P as cn, Q as ke, R as qn, T as eo, a as to, U as no } from "../geometry.worker-DwORhH_B.js";
 const oo = 1, rt = 1e-6, je = (e) => [...e.matchAll(/'((?:[^']|'')*)'/g)].map((t) => t[1].replace(/''/g, "'"));
 function ro(e) {
   const t = /HEADER\s*;([\s\S]*?)ENDSEC\s*;/i.exec(e.slice(0, 65536))?.[1] ?? "", n = (c) => new RegExp(`${c}\\s*\\(([\\s\\S]*?)\\)\\s*;`, "i").exec(t)?.[1], o = n("FILE_DESCRIPTION"), r = n("FILE_NAME"), a = n("FILE_SCHEMA"), s = r ? je(r) : [], i = o ? je(o) : [], f = (c, d) => d && d.trim() ? { [c]: d.trim().slice(0, 200) } : {}, l = r ? [...r.matchAll(/\(([^()]*)\)/g)].map((c) => c[0]) : [], u = r ? je(r.replace(/\([^()]*\)/g, "")) : [];
@@ -1087,9 +1087,9 @@ async function er(e) {
   if (e.wasmBinary) return e.wasmBinary;
   const t = qo(), n = e.locateFile ? e.locateFile("smlibwasm.wasm", new URL(".", t).href) : t.href, o = !!globalThis.process?.versions?.node;
   if (n.startsWith("file:") || o && !/^[a-z]+:/i.test(n)) {
-    const { readFile: a } = await import("../geometry.worker-RK0f-gvM.js").then(function(i) {
+    const { readFile: a } = await import("../geometry.worker-DwORhH_B.js").then(function(i) {
       return i._;
-    }), { fileURLToPath: s } = await import("../geometry.worker-RK0f-gvM.js").then(function(i) {
+    }), { fileURLToPath: s } = await import("../geometry.worker-DwORhH_B.js").then(function(i) {
       return i._;
     });
     return a(n.startsWith("file:") ? s(n) : n);
