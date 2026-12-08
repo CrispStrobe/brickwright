@@ -20,32 +20,23 @@
 
 const isObj = v => v != null && typeof v === 'object' && !Array.isArray(v);
 const isStr = v => typeof v === 'string' && v.length > 0;
+const dimension = value => Number.isSafeInteger(value) && value > 0 ? value : undefined;
 
 /**
- * Ensure the panel carries the declared display widget, creating it if absent.
- * Idempotent: a second call with the same name is a no-op (the panel keys
- * widgets by name and `addWidget` throws on a clash, which is swallowed).
- *
- * @param {object} panel a bw-board ControllerPanel (getWidget/addWidget)
- * @param {{name: string, type?: string, config?: object, layout?: object}} decl
- * @returns {string|null} the widget name, or null if it could not be placed
+ * Place a VGA widget or reuse a compatible one. A name already occupied by
+ * another widget gets a numbered suffix so that widget keeps its contents.
  */
 export function ensureVideoWidget(panel, decl) {
-    if (!panel || !isObj(decl) || !isStr(decl.name)) return null;
-    const type = isStr(decl.type) ? decl.type : 'simplevga';
-    if (typeof panel.getWidget === 'function' && panel.getWidget(decl.name)) return decl.name;
-    if (typeof panel.addWidget === 'function') {
-        try {
-            panel.addWidget(decl.name, type,
-                isObj(decl.config) ? decl.config : {},
-                isObj(decl.layout) ? decl.layout : {});
-        } catch (e) {
-            // A name clash means it is already there (a race with another
-            // caller). Any other failure — an unknown widget type — is real.
-            if (!/already exists/i.test(String(e && e.message))) throw e;
-        }
-    }
-    return decl.name;
+    if (!panel || !isObj(decl) || !isStr(decl.name) || (decl.type && decl.type !== 'simplevga')) return null;
+    const existing = panel.getWidget?.(decl.name);
+    if (existing?.type === 'simplevga') return decl.name;
+    if (typeof panel.addWidget !== 'function') return null;
+
+    let name = decl.name;
+    for (let suffix = 2; panel.getWidget?.(name); suffix++) name = `${decl.name} (${suffix})`;
+    panel.addWidget(name, 'simplevga',
+        isObj(decl.config) ? decl.config : {}, isObj(decl.layout) ? decl.layout : {});
+    return name;
 }
 
 function defaultSchedule(cb) {
@@ -82,41 +73,57 @@ export function createMachineVideoMirror(opts = {}) {
     const cancel = typeof opts.cancel === 'function' ? opts.cancel : defaultCancel;
 
     const tracksWidgets = typeof panel?.getWidget === 'function';
-    let widget = tracksWidgets && name ? panel.getWidget(name) : null;
+    const existing = () => {
+        const candidate = tracksWidgets && name ? panel.getWidget(name) : null;
+        return candidate?.type === 'simplevga' && (!decl?.type || decl.type === 'simplevga') ? candidate : null;
+    };
+    let widget = existing();
     let ownsWidget = false;
     const attached = () => widget && panel.getWidget(widget.name) === widget;
 
     let running = false;
     let handle = null;
+    let generation = 0;
     let lastFrame = null;
     let frames = 0;
 
     function tick() {
-        if (!panel || typeof videoFn !== 'function' || !name) return false;
+        if (!panel || typeof videoFn !== 'function' || !name ||
+            (tracksWidgets && !attached())) return false;
+        const activeGeneration = generation;
         let frame;
-        // A runner torn down mid-loop can throw from video(); a dead frame is
-        // not an error, just nothing to paint.
+        // A runner torn down mid-loop can throw from video().
         try { frame = videoFn(); } catch { return false; }
-        if (!frame || (frame.signal !== false && frame.rgba == null && frame.width == null)) return false;
-        const {frame: number, width, height} = frame;
+        if (!frame || activeGeneration !== generation || (tracksWidgets && !attached())) return false;
+        const {frame: number, rgba, source = null} = frame;
         const signal = frame.signal !== false;
-        const numbered = typeof number === 'number';
-        // Some video chips change registers or blank the output between frame ticks.
+        const width = dimension(frame.width);
+        const height = dimension(frame.height);
+        if (signal && (!width || !height || rgba?.length !== width * height * 4)) return false;
+
+        const numbered = Number.isFinite(number);
         if (numbered && lastFrame?.number === number && lastFrame.signal === signal &&
-            lastFrame.width === width && lastFrame.height === height) return false;
+            lastFrame.width === width && lastFrame.height === height && lastFrame.source === source) return false;
         if (typeof panel.setVgaFrame !== 'function') return false;
-        // Use the object's current name and leave a same-name replacement alone.
-        if (tracksWidgets && !attached()) return false;
-        try { panel.setVgaFrame(widget?.name ?? name, frame); } catch { return false; }
-        lastFrame = numbered ? {number, signal, width, height} : null;
+        const output = signal ? frame : {...frame, width, height, rgba: null};
+        try { panel.setVgaFrame(widget?.name ?? name, output); } catch { return false; }
+        if (activeGeneration === generation) {
+            lastFrame = numbered ? {number, signal, width, height, source} : null;
+        }
         frames += 1;
         return true;
     }
 
-    function loop() {
-        if (!running) return;
-        tick();
-        if (running) handle = schedule(loop);
+    function scheduleFrame() {
+        const activeGeneration = generation;
+        handle = schedule(() => {
+            if (activeGeneration !== generation) return;
+            handle = null;
+            tick();
+            if (activeGeneration !== generation) return;
+            if (tracksWidgets && !attached()) running = false;
+            if (running) scheduleFrame();
+        });
     }
 
     return {
@@ -126,27 +133,35 @@ export function createMachineVideoMirror(opts = {}) {
         get frameCount() { return frames; },
         tick,
         start() {
-            if (running || !name) return;
-            if (!widget) {
-                const existing = tracksWidgets ? panel.getWidget(name) : null;
-                if (!existing) ensureVideoWidget(panel, decl || {name, type: 'simplevga'});
-                if (tracksWidgets) {
-                    widget = existing ?? panel.getWidget(name);
-                    ownsWidget = Boolean(opts.transient && !existing && widget);
+            if (running || !name || !panel || typeof videoFn !== 'function') return;
+            if (tracksWidgets && !attached()) {
+                widget = existing();
+                ownsWidget = false;
+                if (!widget) {
+                    const placedName = ensureVideoWidget(panel, decl || {name, type: 'simplevga'});
+                    if (!placedName) return;
+                    widget = panel.getWidget(placedName);
+                    // A fallback for an occupied name belongs to this run, even
+                    // when the original declaration normally persists.
+                    ownsWidget = Boolean(widget && (opts.transient || placedName !== name));
                 }
             }
+            if (tracksWidgets && !attached()) return;
             running = true;
-            handle = schedule(loop);
+            lastFrame = null;
+            generation++;
+            scheduleFrame();
         },
         stop() {
             running = false;
+            generation++;
             if (handle != null) { cancel(handle); handle = null; }
             lastFrame = null;
-            if (ownsWidget && attached()) {
-                const nameToRemove = widget.name;
+            if (ownsWidget) {
+                const nameToRemove = attached() ? widget.name : null;
                 widget = null;
                 ownsWidget = false;
-                panel.removeWidget(nameToRemove);
+                if (nameToRemove) panel.removeWidget(nameToRemove);
             }
         }
     };

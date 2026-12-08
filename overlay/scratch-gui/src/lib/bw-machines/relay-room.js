@@ -30,10 +30,10 @@ export function createRelayRoomMachine (floppy, signal, archive, localLesson) {
         title: 'Relay Room (DOS)',
         machine: 'i8086',
         readFiles: async () => {
-            const interpreter = await readFreedosGuestPackage(archive, frotz);
+            const interpreter = await readFreedosGuestPackage(archive, frotz, signal);
             signal?.throwIfAborted();
             const story = localLesson ?? await downloadGuestWebArtifact(lesson, signal);
-            const files = await readFreedosGuestPackage(story, lesson);
+            const files = await readFreedosGuestPackage(story, lesson, signal);
             return [...interpreter, ...files];
         },
         startup: ['FROTZ RELAY.Z5']

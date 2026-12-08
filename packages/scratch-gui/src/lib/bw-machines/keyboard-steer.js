@@ -16,6 +16,7 @@
 // Framework-free: injectable scheduler + keyIn, so a Node test drives it.
 
 const SHIFT_MAKE = 0x2a;
+const CTRL_MAKE = 0x1d;
 const BREAK = 0x80; // OR with a make code to get its break (key-up) code.
 const MAX_PENDING_SCANS = 256;
 
@@ -63,6 +64,11 @@ export function asciiToScancodes(code) {
     const n = Number(code);
     if (!Number.isInteger(n) || n <= 0 || n > 127) return [];
     if (CONTROL[n]) { const m = CONTROL[n]; return [m, m | BREAK]; }
+    // The widget FIFO carries ASCII control bytes, including Ctrl+C.
+    if (n <= 26) {
+        const m = MAKE[String.fromCharCode(96 + n)];
+        return [CTRL_MAKE, m, m | BREAK, CTRL_MAKE | BREAK];
+    }
     const ch = String.fromCharCode(n);
     // Uppercase letter → shift + its lowercase make.
     if (ch >= 'A' && ch <= 'Z') {
@@ -124,52 +130,69 @@ export function createKeyboardSteer(opts = {}) {
     let running = false;
     let handle = null;
     let keysSent = 0;
+    let generation = 0;
+    let draining = false;
     const pending = [];
 
     function drainPending() {
+        if (draining) return 0;
+        draining = true;
+        const activeGeneration = generation;
         let sent = 0;
-        while (pending.length && attached()) {
-            try { if (keyIn(pending[0]) === false) break; }
-            catch { break; } // the runner can be temporarily unavailable during a reset
-            pending.shift();
-            sent++;
+        try {
+            // Complete already accepted input after removal, including modifier
+            // releases, but never read more input from the removed widget.
+            while (pending.length && activeGeneration === generation) {
+                try { if (keyIn(pending[0]) === false) break; }
+                catch { break; } // the runner can be temporarily unavailable during a reset
+                pending.shift();
+                sent++;
+            }
+        } finally {
+            draining = false;
+            keysSent += sent;
         }
-        keysSent += sent;
         return sent;
     }
 
     function onKeypadInput(kind, event) {
-        if (!running || kind !== 'input' || event.name !== widget.name ||
+        if (!running || kind !== 'input' || event?.name !== widget.name ||
             !Number.isInteger(event.index) || !attached()) return;
         const scans = [];
-        for (const char of String(event.value ?? '')) {
+        const label = widget.config.labels?.[event.index] ?? event.index;
+        for (const char of String(label)) {
             scans.push(...asciiToScancodes(char.charCodeAt(0)));
             if (pending.length + scans.length > MAX_PENDING_SCANS) return;
         }
         pending.push(...scans);
         drainPending();
-        if (running && pending.length && handle == null) handle = schedule(loop);
+        ensureLoop();
     }
 
     function tick() {
-        if ((!isKeyboard && !isKeypad) || typeof keyIn !== 'function') return 0;
+        if (draining || (!isKeyboard && !isKeypad) || typeof keyIn !== 'function') return 0;
+        const activeGeneration = generation;
         let sent = drainPending();
         if (!isKeyboard) return sent;
-        // readKeyboardKey consumes and returns 0 when the FIFO is empty.
-        for (let guard = 0; guard < 256 && !pending.length && attached(); guard += 1) {
+        for (let guard = 0; guard < 256 && activeGeneration === generation && !pending.length && attached(); guard += 1) {
             const code = panel.readKeyboardKey(widget.name);
-            if (!code) break;
+            // Zero can also be queued input. Drop it and deliver the next key.
+            if (!code && !panel.hasKeyboardInput(widget.name)) break;
             pending.push(...asciiToScancodes(code));
             sent += drainPending();
         }
         return sent;
     }
 
-    function loop() {
-        handle = null;
-        if (!running) return;
-        tick();
-        if (running && (isKeyboard || pending.length)) handle = schedule(loop);
+    function ensureLoop() {
+        if (!running || handle != null || (!pending.length && !(isKeyboard && attached()))) return;
+        const activeGeneration = generation;
+        handle = schedule(() => {
+            if (activeGeneration !== generation) return;
+            handle = null;
+            tick();
+            ensureLoop();
+        });
     }
 
     return {
@@ -180,10 +203,11 @@ export function createKeyboardSteer(opts = {}) {
             if (running || (!isKeyboard && !isKeypad) || !attached() || typeof keyIn !== 'function') return;
             running = true;
             if (isKeypad) panel.addListener(onKeypadInput);
-            if (isKeyboard || pending.length) handle = schedule(loop);
+            ensureLoop();
         },
         stop() {
             running = false;
+            generation++;
             if (handle != null) { cancel(handle); handle = null; }
             if (isKeypad) panel.removeListener(onKeypadInput);
             if (opts.transient && created && attached()) panel.removeWidget(widget.name);

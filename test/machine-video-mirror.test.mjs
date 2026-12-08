@@ -162,3 +162,135 @@ test('a restarted mirror repaints the first frame onto its existing screen', () 
     assert.equal(mirror.frameCount, 2);
     mirror.stop();
 });
+
+test('display handoff: a saved non-video widget with the same name stays intact', () => {
+    const panel = new ControllerPanel();
+    const keyboard = panel.addWidget('vga', 'keyboard');
+    panel.addWidget('vga (2)', 'lcd');
+    const {mirror, step} = fixture(panel);
+    mirror.start();
+    step();
+    assert.equal(panel.getWidget('vga'), keyboard);
+    assert.equal(mirror.name, 'vga (3)');
+    assert.equal(mirror.widget.state.frame, 7);
+    mirror.stop();
+    assert.equal(panel.getWidget('vga (3)'), null);
+    assert.equal(panel.getWidget('vga'), keyboard);
+});
+
+test('display handoff: a source label change reaches Controller at the same frame number', () => {
+    const panel = new ControllerPanel();
+    let source = 'ACIA';
+    const {mirror, step} = fixture(panel, () => ({width: 1, height: 1, rgba: Uint8Array.of(1, 2, 3, 255), frame: 7, source}));
+    mirror.start();
+    step();
+    source = 'VGA';
+    step();
+    assert.equal(mirror.widget.state.source, 'VGA');
+    assert.equal(mirror.frameCount, 2);
+    mirror.stop();
+});
+
+test('display handoff: invalid dimensions cannot replace the last usable canvas geometry', () => {
+    const panel = new ControllerPanel();
+    let width = 1;
+    const {mirror, step} = fixture(panel, () => ({width, height: 1, rgba: new Uint8Array(4), frame: 7}));
+    mirror.start();
+    step();
+    for (width of [-1, 0, 0.5, Infinity, NaN]) step();
+    assert.equal(mirror.widget.config.width, 1);
+    assert.equal(mirror.frameCount, 1);
+    mirror.stop();
+});
+
+test('display handoff: an incomplete pixel buffer waits for a complete frame with the same number', () => {
+    const panel = new ControllerPanel();
+    let rgba = Uint8Array.of(1, 2);
+    const {mirror, step} = fixture(panel, () => ({width: 1, height: 1, rgba, frame: 7}));
+    mirror.start();
+    step();
+    assert.equal(mirror.frameCount, 0);
+    rgba = Uint8Array.of(15, 20, 35, 255);
+    step();
+    assert.deepEqual([...mirror.widget.state.rgba], [...rgba]);
+    mirror.stop();
+});
+
+test('display handoff: no signal clears stale pixels and keeps the last valid size', () => {
+    const panel = new ControllerPanel();
+    let signal = true;
+    const {mirror, step} = fixture(panel, () => ({width: signal ? 1 : -1, height: 1,
+        rgba: Uint8Array.of(255, 0, 0, 255), frame: 7, signal}));
+    mirror.start();
+    step();
+    signal = false;
+    step();
+    assert.equal(mirror.widget.state.signal, false);
+    assert.equal(mirror.widget.state.rgba, null);
+    assert.equal(mirror.widget.config.width, 1);
+    mirror.stop();
+});
+
+test('display handoff: removing a display stops polling without transferring to a replacement', () => {
+    const panel = new ControllerPanel();
+    let polls = 0;
+    const {mirror, step, callbacks} = fixture(panel, () => {
+        polls++;
+        return {width: 1, height: 1, rgba: new Uint8Array(4), frame: 7};
+    });
+    mirror.start();
+    step();
+    panel.removeWidget('vga');
+    const replacement = panel.addWidget('vga', 'simplevga');
+    step();
+    assert.equal(polls, 1);
+    assert.equal(callbacks.size, 0);
+    assert.equal(mirror.running, false);
+    assert.equal(replacement.state.frame, -1);
+});
+
+test('display handoff: an explicit restart after removal can place the monitor again', () => {
+    const panel = new ControllerPanel();
+    const {mirror, step} = fixture(panel, undefined, {transient: true});
+    mirror.start();
+    step();
+    panel.removeWidget('vga');
+    step();
+    mirror.start();
+    step();
+    assert.equal(panel.getWidget('vga').state.frame, 7);
+    mirror.stop();
+});
+
+test('display handoff: a cancelled frame callback cannot run in a restarted mirror', () => {
+    const panel = new ControllerPanel();
+    const callbacks = [];
+    const mirror = createMachineVideoMirror({panel, name: 'vga',
+        videoFn: () => ({width: 1, height: 1, rgba: new Uint8Array(4), frame: 7}),
+        schedule: callback => callbacks.push(callback),
+        cancel () {}
+    });
+    mirror.start();
+    mirror.stop();
+    mirror.start();
+    callbacks.shift()();
+    assert.equal(mirror.frameCount, 0);
+    assert.equal(callbacks.length, 1);
+    callbacks.shift()();
+    assert.equal(mirror.frameCount, 1);
+    assert.equal(callbacks.length, 1);
+    mirror.stop();
+});
+
+test('display handoff: a source that stops its mirror during polling cannot paint a late frame', () => {
+    const panel = new ControllerPanel();
+    const {mirror, step, callbacks} = fixture(panel, () => {
+        mirror.stop();
+        return {width: 1, height: 1, rgba: new Uint8Array(4), frame: 7};
+    });
+    mirror.start();
+    step();
+    assert.equal(mirror.frameCount, 0);
+    assert.equal(panel.getWidget('vga').state.frame, -1);
+    assert.equal(callbacks.size, 0);
+});
