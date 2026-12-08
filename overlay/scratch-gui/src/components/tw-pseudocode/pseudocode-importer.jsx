@@ -31,7 +31,7 @@ import {connect} from 'react-redux';
 import {setProjectTitle} from '../../reducers/project-title';
 import {closeAlertWithId, showStandardAlert} from '../../reducers/alerts';
 import {DEVICE_CHIP_LABELS} from '../../lib/device-labels.js';
-import {normalizeDeviceId, resolveExampleBench} from '../../lib/example-bench.js';
+import {fetchExampleBench, normalizeDeviceId, requestExampleHandoff, resolveExampleBench} from '../../lib/example-bench.js';
 import brickRobot from './brick-robot.svg';
 import {IMPORT_ACCEPT, isImportableArtefact} from '../../lib/bw-makecode/accept.js';
 // Static, not lazy: `_asmExamples()` is read during render, so it has to be
@@ -2009,7 +2009,8 @@ class PseudocodeImporter extends React.Component {
             if (!isCurrent()) return;
             // SDCC's line records (an older service ignores the key) let the
             // program's C lines carry breakpoints once CP/M loads it at 0100h.
-            const out = await this.hostedCompileC(source, program.compilerTarget, 'bin', 'c', {lines: true});
+            const out = await this.hostedCompileC(source, program.compilerTarget, 'bin', 'c', {lines: true}, build.signal);
+            if (!isCurrent()) return;
             const bytes = Uint8Array.from(atob(out.base64 || ''), char => char.charCodeAt(0));
             if (out.origin !== 0x100 || !bytes.length || bytes.length > 0xcf00 || bytes.length !== out.bytes) {
                 throw new Error('The compiler returned an invalid CP/M image.');
@@ -2419,12 +2420,14 @@ class PseudocodeImporter extends React.Component {
      * @param {string} source - pseudocode
      */
     _publishControlsFor (source) {
-        if (!source) return;
+        const vm = this.props.vm;
+        const request = this._gameControlRequest = {};
+        const current = () => !this._unmounted && this.props.vm === vm && this._gameControlRequest === request;
+        if (!source) { this.publishGameControls(null); return; }
         loadExamples().then(() => {
-            if (this._unmounted) return;
-            this.publishGameControls(this.gameKeyForSource(source));
+            if (current()) this.publishGameControls(this.gameKeyForSource(source));
         }).catch(() => {
-            if (!this._unmounted) this.publishGameControls(null);
+            if (current()) this.publishGameControls(null);
         });
     }
 
@@ -5097,6 +5100,7 @@ class PseudocodeImporter extends React.Component {
         if (this._sqliteRequest) this.stopInAppSql();
         if (this.academyOwnsDocument() && this.academyContext()?.activity.kind !== 'code') return;
         if (this.state.lang === 'asm' && this.state.asmMode === 'listing') return;
+        if (this._libraryProgramRun && text !== this.activeCode()) this.cancelLibraryProgramRun();
         if (this.state.lang === 'cowgol' && this._crispSdlRun?.source !== undefined &&
             this._crispSdlRun.source !== text) this.disposeCodeRun();
         this.invalidateArcadeReport();
@@ -5104,12 +5108,10 @@ class PseudocodeImporter extends React.Component {
         // document; ASM and NQC drafts are edited independently as well.
         const profile = this.state.lang === 'basic' && this.standaloneBasicProfile();
         if (profile) {
-            if (profile.dialect === 'tiny-basic' && text !== this.activeCode()) this.cancelLibraryProgramRun();
             this.setState(state => ({buffers: {...state.buffers, [profile.id]: text}}));
             return;
         }
         if (this.state.lang === 'pascal-m') {
-            if (text !== this.activeCode()) this.cancelLibraryProgramRun();
             this.setState(state => ({buffers: {...state.buffers, 'pascal-m': text}}));
             return;
         }
@@ -5446,6 +5448,8 @@ ${pseudo}`;
         if (to === this.state.lang) return;
         if (this.state.busy && this._sqliteRequest) {
             this.stopInAppSql();
+        } else if (this.state.busy && this._libraryProgramRun) {
+            this.cancelLibraryProgramRun();
         } else if (this.state.busy && this._libraryBuild?.allowLanguageSwitch) {
             this.cancelLibraryBuild();
         } else if (this.state.busy && this._basicCompileRequest) {
@@ -7741,8 +7745,9 @@ ${pseudo}`;
                 const bench = resolvedBench?.retargeted ? resolvedBench.path : null;
                 if (bench && ownsRequest()) {
                     const detail = {benchPath: bench, exampleId: ex.id, device: deviceId};
-                    window.__bwExampleBench = detail;
-                    window.dispatchEvent(new CustomEvent('bw-example-bench', {detail}));
+                    const outcome = await requestExampleHandoff(window, 'bw-example-bench', {...detail, isCurrent: ownsRequest});
+                    if (ownsRequest() && outcome.ok) window.__bwExampleBench = detail;
+                    if (ownsRequest() && outcome.error) this.setState({status: this.L.stError(outcome.error)});
                 }
             } else {
                 return openCleanTarget(result.reasons.join('; '));
@@ -8474,7 +8479,9 @@ ${pseudo}`;
                 {busy: false, status: '', ...(build.running && {running: false})});
         }
         this._asmBlinkBoot?.bootCompletion.cancel();
+        if (this._codeExampleSelection?.busy) this.cancelCodeExampleSelection();
         if (this._libraryBuild) this.cancelLibraryBuild();
+        this.cancelLibraryProgramRun();
         if (this._basicCompileRequest) this.cancelBasicCompilation();
         this._cancelCodeTarget?.();
         if (this.state.blinkChoice) this.setState({blinkChoice: null});
@@ -11348,20 +11355,24 @@ ${document.code}` : document.code;
     // the catalog is data for a control most users never open. An entry needs
     // source for the Code editor. Wired ROM lessons can be tagged as circuits
     // even when they ship a program and a bootable image.
-    async loadCatalog () {
-        if (this.state.catalog || this._catalogLoading) return;
-        this._catalogLoading = true;
-        try {
-            const res = await fetch('examples/index.json');
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            const data = await res.json();
-            const list = (Array.isArray(data) ? data : (data.examples || []))
-                .filter(ex => ex.files?.program || ex.files?.circuit);
-            this.setState({catalog: list, catalogError: null});
-        } catch (e) {
-            this.setState({catalogError: e.message});
+    loadCatalog () {
+        if (this.state.catalog) return Promise.resolve(this.state.catalog);
+        if (!this._catalogLoading) {
+            this._catalogLoading = Promise.resolve().then(async () => {
+                const response = await fetch('examples/index.json');
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const data = await response.json();
+                const entries = Array.isArray(data) ? data : data?.examples;
+                if (!Array.isArray(entries)) throw new Error('Invalid example catalog');
+                const catalog = entries.filter(ex => ex?.id && (ex.files?.program || ex.files?.circuit));
+                if (!this._unmounted) this.setState({catalog, catalogError: null});
+                return catalog;
+            }).catch(error => {
+                if (!this._unmounted) this.setState({catalogError: error.message});
+                return null;
+            }).finally(() => { this._catalogLoading = null; });
         }
-        this._catalogLoading = false;
+        return this._catalogLoading;
     }
 
     // Normalize a device id for matching the catalog's `devices` values against
@@ -11474,6 +11485,7 @@ ${document.code}` : document.code;
         let device = (deviceOverride && this._normDevice(deviceOverride)) || null;
         if (!device && ex.kind === 'full' && ex.authored) device = this._normDevice(ex.authored);
         if (!device && !useAuthoredTarget) device = this.currentDevice();
+        let readyToRun = false;
         request.busy = true;
         this.setState({showCatalog: false, busy: true, status: ''});
         try {
@@ -11486,12 +11498,8 @@ ${document.code}` : document.code;
                 (!device || device === exDevice)) {
                 // The wired loader owns the circuit, faceplate and ROM once
                 // it accepts this selection.
-                const outcome = await new Promise(complete => {
-                    const handled = !window.dispatchEvent(new CustomEvent('bw-open-wired-machine-example', {
-                        cancelable: true, detail: {example: ex, complete, isCurrent, signal}
-                    }));
-                    if (!handled) complete({ok: false, error: 'The Circuit example loader is unavailable.'});
-                });
+                const outcome = await requestExampleHandoff(window, 'bw-open-wired-machine-example',
+                    {example: ex, isCurrent, signal}, 'complete');
                 if (!isCurrent()) return false;
                 this.setState({status: outcome.error ? this.L.stError(outcome.error) : ''});
                 return outcome.ok === true;
@@ -11500,18 +11508,21 @@ ${document.code}` : document.code;
             if (device && exDevice && exDevice !== device) {
                 const SB3Creator = (await this.lib()).default;
                 if (!isCurrent()) return;
-                if (SB3Creator.retargetPseudocode) {
-                    const result = SB3Creator.retargetPseudocode(src, device);
-                    if (!result.ok) {
-                        this.setState({status: `Cannot load "${ex.id}" for ${device}: ${(result.reasons || []).join('; ')}`});
-                        return;
-                    }
-                    src = result.pseudocode;
-                    warnings = result.warnings || [];
+                const result = SB3Creator.retargetPseudocode?.(src, device);
+                if (!result?.ok) {
+                    const reason = result?.reasons?.join('; ') || 'No compatible pin mapping is available.';
+                    throw new Error(`Cannot load "${ex.id}" for ${device}: ${reason}`);
                 }
+                src = result.pseudocode;
+                warnings = result.warnings || [];
             }
             const resolvedBench = resolveExampleBench(ex, device, exDevice);
             if (resolvedBench.error) { this.setState({status: resolvedBench.error}); return; }
+            const bench = resolvedBench.path && {
+                benchPath: resolvedBench.path, exampleId: ex.id, device: device || exDevice, isCurrent, signal,
+                galleryRequest: request.galleryRequest, data: await fetchExampleBench(resolvedBench.path, {signal, fetcher: fetch})
+            };
+            if (!isCurrent()) return false;
             const title = ex.title?.[pickLocale(this.props.locale)] || ex.title?.en || ex.id;
             if (!await this.applyCodeExamplePatch(request, {...this.authoredCodeState('pseudocode', src),
                 libraryProgram: null, libraryTarget: null, picoBasicMachine: null, basicProfileDevice: null,
@@ -11525,16 +11536,16 @@ ${document.code}` : document.code;
             this._animationImport = null;
             this._makeCodeRequest = null;
             if (title) this.props.dispatch(setProjectTitle(title));
-            const bench = resolvedBench.path &&
-                {benchPath: resolvedBench.path, exampleId: ex.id, device: device || exDevice, isCurrent, signal};
-            if (typeof window !== 'undefined') {
-                if (bench) window.__bwExampleBench = bench;
-                else delete window.__bwExampleBench;
-            }
+            if (typeof window !== 'undefined') delete window.__bwExampleBench;
             if (!await this.compileCodeExample(request, {scratchExample: !device && !exDevice && !ex.files.controller})) return;
             if (bench && typeof window !== 'undefined') {
                 this.announceMachineChange?.();
-                window.dispatchEvent(new CustomEvent('bw-example-bench', {detail: bench}));
+                this.setState({busy: true});
+                const result = await requestExampleHandoff(window, 'bw-example-bench', bench);
+                if (!isCurrent()) return false;
+                if (result.error) throw new Error(result.error);
+                if (!result.ok) return false;
+                window.__bwExampleBench = {benchPath: bench.benchPath, exampleId: bench.exampleId, device: bench.device};
             } else if (!bench) {
                 await this.retireStaleTrainers(device || exDevice || null, isCurrent);
                 if (!isCurrent()) return;
@@ -11546,10 +11557,12 @@ ${document.code}` : document.code;
             }
             if (!isCurrent()) return false;
             this.revealCodeExampleOutput('pseudocode', src, Boolean(bench), hasController);
+            readyToRun = true;
             return true;
         } catch (error) {
             if (isCurrent()) this.setState({status: this.L.stError(error.message)});
         } finally {
+            if (!readyToRun) request.runAfterLoad = false;
             this.finishCodeExampleSelection(request);
         }
     }
@@ -11602,14 +11615,17 @@ ${document.code}` : document.code;
             if (device && exampleDevice && device !== exampleDevice) {
                 const SB3Creator = (await this.lib()).default;
                 if (!this.ownsCodeExampleSelection(request)) return;
-                if (!SB3Creator.RETARGET_POOLS?.[device]) {
+                if (!SB3Creator.RETARGET_POOLS?.[device] && !/^[ \t]*(?:PIN|PART)\s+/im.test(src)) {
                     source = src.replace(/^DEVICE\s+[\w-]+.*$/im, `DEVICE ${device.toUpperCase()}`);
                 } else {
-                    const result = SB3Creator.retargetPseudocode(src, device);
-                    if (result.ok) {
+                    const result = SB3Creator.retargetPseudocode?.(src, device);
+                    if (result?.ok) {
                         source = result.pseudocode;
-                        status = result.warnings.join('; ');
-                    } else status = `Loaded for ${exampleDevice} (cannot retarget to ${device}: ${result.reasons.join('; ')})`;
+                        status = (result.warnings || []).join('; ');
+                    } else {
+                        const reason = result?.reasons?.join('; ') || 'No compatible pin mapping is available.';
+                        status = `Loaded for ${exampleDevice} (cannot retarget to ${device}: ${reason})`;
+                    }
                 }
             }
             const title = GROUPS.flatMap(group => group.items).find(([id]) => id === key)?.[1];
@@ -11643,6 +11659,7 @@ ${document.code}` : document.code;
     }
 
     publishGameControls (gameKey) {
+        this._gameControlRequest = null;
         const runtime = this.props.vm && this.props.vm.runtime;
         if (!runtime) return;
         runtime.bwGameControlKey = gameKey || null;
@@ -11705,8 +11722,8 @@ ${document.code}` : document.code;
 
     // The Blocks route lets supported hardware run the program through its normal debugger.
     async runViaBlocksOnDevice () {
-        await this.compile();
-        if (this.state.conversionReport?.preserved) showCircuitDebugger();
+        const result = await this.compile();
+        if (result?.isCurrent() && this.state.conversionReport?.preserved) showCircuitDebugger();
     }
     async compile ({strict = false, pseudocode = null, scratchExample = false, preserveHistory = false, sourceIsCurrent} = {}) {
         if (pseudocode == null && this.state.lang === 'basic' && this.standaloneBasicProfile()) return;
@@ -12449,7 +12466,8 @@ ${document.code}` : document.code;
     }
 
     async loadCodeExampleLibrary () {
-        if (this._exampleLibraryLoading || this.state.codeExampleLibrary) return;
+        if (this.state.codeExampleLibrary) return this.loadCatalog();
+        if (this._exampleLibraryLoading) return;
         this._exampleLibraryLoading = true;
         this.setState({codeExampleLibraryError: ''});
         try {
@@ -12483,13 +12501,14 @@ ${document.code}` : document.code;
             });
             if (!ownsDraft || !isCurrent() || !ownsDraft()) return;
         }
-        const loadBench = id => new Promise((resolve, reject) => {
-            window.dispatchEvent(new CustomEvent('bw-start-journey', {detail: {
+        const loadBench = async id => {
+            const result = await requestExampleHandoff(window, 'bw-start-journey', {
                 id: `code-example:${id}`, exampleId: id, mode: 'circuit-only', signal, galleryRequest,
-                isCurrent: () => isCurrent() && ownsDraft(), keepCp1Draft: trainer === 'cp1',
-                onResult: result => result.ok ? resolve(true) : result.error ? reject(new Error(result.error)) : resolve(false)
-            }}));
-        });
+                isCurrent: () => isCurrent() && ownsDraft(), keepCp1Draft: trainer === 'cp1'
+            });
+            if (result.error) throw new Error(result.error);
+            return result.ok;
+        };
         if (trainer === 'cp1') {
             if (window.__bwMachineExtracted?.kind !== 'cp1' && !await loadBench('cp1-first-display')) return;
             if (!isCurrent() || !ownsDraft()) return;
@@ -12592,15 +12611,22 @@ ${document.code}` : document.code;
         if (gallerySignal?.aborted) { cancel(); return; }
         gallerySignal?.addEventListener('abort', cancel, {once: true, signal: request.controller.signal});
         const isCurrent = () => this.ownsCodeExampleSelection(request);
-        const openCircuit = (exampleId, options) => new Promise((resolve, reject) => {
-            window.dispatchEvent(new CustomEvent('bw-start-journey', {detail: {
-                id: `code-example:${example.id}`, exampleId, mode: 'circuit-only',
-                isCurrent, signal, galleryRequest, ...options,
-                onResult: result => result.ok ? resolve(true) : result.error ? reject(new Error(result.error)) : resolve(false)
-            }}));
-        });
-        const library = this.state.codeExampleLibrary ||
-            await import(/* webpackChunkName: "code-example-library" */ '../../lib/code-example-library.js');
+        request.galleryRequest = galleryRequest;
+        const openCircuit = async (exampleId, options) => {
+            const result = await requestExampleHandoff(window, 'bw-start-journey', {
+                id: `code-example:${example.id}`, exampleId, mode: 'circuit-only', isCurrent, signal, galleryRequest, ...options
+            });
+            if (result.error) throw new Error(result.error);
+            return result.ok;
+        };
+        let library;
+        try {
+            library = this.state.codeExampleLibrary ||
+                await import(/* webpackChunkName: "code-example-library" */ '../../lib/code-example-library.js');
+        } catch (error) {
+            if (isCurrent()) this.setState({status: this.L.stError(error.message)});
+            return false;
+        }
         if (!isCurrent()) return;
         const currentMachine = this.activeCodeMachine();
         const operation = recordDiagnostic('examples', 'selection requested', {example: example.id, language: example.language,
@@ -12664,9 +12690,9 @@ ${document.code}` : document.code;
         try {
             if (example.origin === 'bundled' || example.files?.program) {
                 if (example.origin === 'bundled') {
-                    return this.loadExample(example.id, {useAuthoredTarget: true, request});
+                    return await this.loadExample(example.id, {useAuthoredTarget: true, request});
                 }
-                return this.loadCatalogExample(example, exampleMachine, {useAuthoredTarget: !exampleMachine, request});
+                return await this.loadCatalogExample(example, exampleMachine, {useAuthoredTarget: !exampleMachine, request});
             }
             if (example.origin === 'cad') {
                 window.dispatchEvent(new CustomEvent('bw-open-cad-code-example', {detail: {id: example.id}}));
@@ -12750,12 +12776,12 @@ ${document.code}` : document.code;
                     activeLogoTarget : compactLogoTargets[0];
                 const logoProfile = compactLogoTarget ? logoEmProfile(compactLogoTarget) :
                     language === 'logo' && machine === 'i8086' ? LOGO_BERKELEY_PROFILE : null;
-                this.setState(state => ({lang: language, libraryTarget: machine,
+                if (!await this.applyCodeExamplePatch(request, {lang: language, libraryTarget: machine,
                     libraryProgram: compactLogoTarget ? null : libraryProgram,
                     ...(logoProfile && {logoProfile}),
-                    buffers: {...state.buffers, [language]: source}, codeExampleTitle: title, output: null, status: ''}));
+                    buffers: {...this.state.buffers, [language]: source}, codeExampleTitle: title, output: null, status: ''})) return;
                 this.props.dispatch(setProjectTitle(title));
-                return;
+                return true;
             }
             const options = {basicProfile: profileId, basicLineNumbers: /^\s*\d+\s/m.test(source)};
             const pascal = language === 'pascal' && nextRunProfile ? {
@@ -14752,7 +14778,7 @@ ${document.code}` : document.code;
         const activeTab = ackBasicActive ? 'basic' : this.state.lang;
         const libraryBuildCanCancel = this._libraryBuild?.allowLanguageSwitch;
         const lockLanguageTabs = this.state.busy && !this._codeBuild?.allowLanguageSwitch &&
-            !libraryBuildCanCancel && !this._basicCompileRequest && !this._sqliteRequest;
+            !libraryBuildCanCancel && !this._libraryProgramRun && !this._basicCompileRequest && !this._sqliteRequest;
         const openLanguageTab = lang => {
             if (lang !== 'basic') return this.switchTab(lang);
             const document = this.state.codeDocument;

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {CRISPBASIC_CPM_PROFILE, crispBasicEmTargets} from '../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
-import {circuitGalleryExample} from '../overlay/scratch-gui/src/lib/example-bench.js';
+import {circuitGalleryExample, fetchExampleBench, requestExampleHandoff} from '../overlay/scratch-gui/src/lib/example-bench.js';
 import {codeExampleStage, crispLibCircuitExamples} from '../overlay/scratch-gui/src/lib/code-example-stage.js';
 import retroExamples, {compactLogoExamples} from '../overlay/scratch-gui/src/lib/code-example-retro.js';
 import {logoEmTargets} from '../overlay/scratch-gui/src/lib/logo-compact-compiler.js';
@@ -20,6 +20,9 @@ const read = file => readFileSync(new URL(`../overlay/scratch-gui/src/components
     import.meta.url), 'utf8');
 const importer = read('pseudocode-importer');
 const methods = [
+    'loadCatalog () {',
+    'async runViaBlocksOnDevice () {',
+    '_publishControlsFor (source) {',
     'async chooseCodeExample (example, selectedMachine, circuitRequest) {',
     'async openTrainerCodeExample (example, {isCurrent, signal, galleryRequest}) {',
     'allowsCodeLanguage (lang) {',
@@ -43,8 +46,16 @@ function deferred () {
 function fixture (bindings = {}) {
     const titles = [], events = [], controls = [];
     const storage = new Map();
-    const window = {dispatchEvent: event => { events.push(event); return true; }};
+    const window = {dispatchEvent: event => {
+        events.push(event);
+        if (event.type === 'bw-example-bench') {
+            event.detail.onResult({ok: true});
+            return false;
+        }
+        return true;
+    }};
     const Editor = codeDocumentEditorClass(importer, methods, {
+        fetchExampleBench, requestExampleHandoff,
         pickLocale: () => 'en', confirmAsync: async () => true, machinePseudocodeProfileFor,
         setProjectTitle: title => ({title}), resolveExampleBench: example => ({path: example.files.circuit}),
         GROUPS: [{items: [['game', 'Game']]}],
@@ -291,7 +302,7 @@ for (const outcome of ['cold', 'switch', 'cancel']) {
         const bench = deferred();
         const sources = [];
         const browser = {dispatchEvent(event) {
-            if (event.type === 'bw-start-journey') bench.resolve(event.detail);
+            if (event.type === 'bw-start-journey') { bench.resolve(event.detail); return false; }
             if (event.type === 'bw-cp1-source-load') {
                 sources.push(event.detail.source);
                 assert.equal(JSON.parse(storage.get(CP1_WORKSPACE_KEY)).source, event.detail.source);
@@ -477,13 +488,14 @@ for (const outcome of ['install', 'switch']) {
         const {editor, events} = fixture({fetch: async url => {
             calls.push(url);
             if (url.endsWith('controller.json')) { loaded.resolve(); return controller.promise; }
+            if (url.endsWith('part.json')) return {ok: true, json: async () => ({parts: [], wires: []})};
             return {ok: true, text: async () => 'DEVICE PICO'};
         }});
         editor.compile = () => { waiting.resolve(); return compilation.promise; };
         const ex = {id: 'part', files: {program: 'part.bw', controller: 'controller.json', circuit: 'part.json'}};
         const run = editor.loadCatalogExample(ex, 'pico');
         await waiting.promise;
-        assert.deepEqual(calls, ['examples/part.bw']);
+        assert.deepEqual(calls, ['examples/part.bw', 'examples/part.json']);
         assert.equal(events.some(event => event.type === 'bw-example-bench'), false);
         assert.equal(editor.codeDevice(), 'pico', 'the example may intentionally change its own route');
         const widgets = [];
@@ -594,19 +606,24 @@ test('the Circuit bench handler refuses a delayed replacement from an earlier re
         source.indexOf("        window.addEventListener('bw-example-bench'"));
     const old = deferred(), patches = [];
     let retired = 0;
-    const install = new Function('fetch', 'normalizeDeviceId', 'window', methods);
-    const circuit = {_markReactUpdate () {}, setState: update => {
-        const patch = typeof update === 'function' ? update({}) : update;
-        if (patch) patches.push(patch);
-    }, retireCircuitDebugger () { retired++; }, _firmwareCircuitRequest: {}};
-    const data = id => ({ok: true, json: async () => ({parts: [{id}], wires: []})});
-    install.call(circuit, url => url.endsWith('old.json') ? old.promise : data('new'), value => value, {});
+    const install = new Function('fetchExampleBench', 'normalizeDeviceId', 'window', methods);
+    const runtime = {};
+    const circuit = {props: {vm: {runtime}}, state: {}, load: async () => {},
+        _markReactUpdate () {}, _Circuit: {fromJSON: data => ({data, board: {engine: true}})},
+        setState: (update, done) => {
+            const patch = typeof update === 'function' ? update(circuit.state) : update;
+            if (patch) { patches.push(patch); Object.assign(circuit.state, patch); }
+            done?.();
+        }, retireCircuitDebugger () { retired++; }, _firmwareCircuitRequest: {}};
+    const data = id => ({parts: [{id}], wires: []});
+    install.call(circuit, url => url === 'old.json' ? old.promise : data('new'), value => value, {dispatchEvent() {}});
     const earlier = circuit._benchHandler({detail: {benchPath: 'old.json', device: 'z80'}});
     await circuit._benchHandler({detail: {benchPath: 'new.json', device: 'pico'}});
     old.resolve(data('old'));
     await earlier;
     assert.deepEqual(patches.map(patch => patch.circuitData.parts[0].id), ['new']);
     assert.equal(retired, 1);
+    assert.equal(runtime.circuitModel.data.parts[0].id, 'new');
     assert.equal(circuit._firmwareCircuitRequest, null);
 });
 
@@ -703,4 +720,121 @@ test('an invalid CARDIAC lesson leaves the active machine selected', async () =>
         {isCurrent: () => true}), /Input deck must be text of at most 32 KB/);
     assert.deepEqual(events, []);
     assert.equal(storage.has(CARDIAC_WORKSPACE_KEY), false);
+});
+
+test('concurrent catalog opens share one validated fetch and can retry a malformed response', async () => {
+    let count = 0;
+    const {editor} = fixture({fetch: async () => {
+        const response = ++count === 1 ? {examples: null} :
+            {examples: [null, {}, {id: 'wired', files: {circuit: 'wired.json'}}]};
+        return {ok: true, json: async () => response};
+    }});
+    const first = editor.loadCatalog();
+    assert.equal(editor.loadCatalog(), first);
+    assert.equal(await first, null);
+    assert.match(editor.state.catalogError, /Invalid example catalog/);
+    const entries = await editor.loadCatalog();
+    assert.deepEqual(entries.map(row => row.id), ['wired']);
+    assert.equal(editor.state.catalogError, null);
+    assert.equal(count, 2);
+});
+
+test('a missing bench leaves the current example source and title in place', async () => {
+    let count = 0;
+    const {editor, titles, events} = fixture({fetch: async () => ++count === 1 ?
+        {ok: true, text: async () => 'DEVICE Z80\nprint "new"'} : {ok: false, status: 404}});
+    const source = editor.state.buffers.pseudocode;
+    const result = await editor.loadCatalogExample({id: 'incomplete', files: {program: 'new.bw', circuit: 'missing.json'}}, 'z80');
+    assert.equal(result, undefined);
+    assert.equal(editor.state.buffers.pseudocode, source);
+    assert.deepEqual(titles, []);
+    assert.deepEqual(events, []);
+    assert.match(editor.state.status, /Circuit HTTP 404/);
+    assert.equal(editor.state.busy, false);
+});
+
+test('the bench handoff holds Run until the Circuit panel commits its board', async () => {
+    const accepted = deferred();
+    const browser = {dispatchEvent(event) {
+        if (event.type !== 'bw-example-bench') return true;
+        accepted.resolve(event.detail);
+        return false;
+    }};
+    const {editor} = fixture({window: browser, fetch: async url => url.endsWith('.bw') ?
+        {ok: true, text: async () => 'DEVICE Z80\nprint "new"'} :
+        {ok: true, json: async () => ({parts: [], nets: []})}});
+    const loading = editor.loadCatalogExample({id: 'bench', files: {program: 'new.bw', circuit: 'new.json'}}, 'z80');
+    const handoff = await Promise.race([accepted.promise, loading.then(() => assert.fail('Circuit handoff missing'))]);
+    assert.equal(editor.state.busy, true);
+    assert.equal(browser.__bwExampleBench, undefined);
+    handoff.onResult({ok: true});
+    assert.equal(await loading, true);
+    assert.equal(browser.__bwExampleBench.benchPath, 'new.json');
+    assert.equal(editor.state.busy, false);
+});
+
+test('a pinned bundled lesson keeps its original machine without a pin map', async () => {
+    const {editor} = fixture();
+    const source = 'DEVICE PICO\nPIN led = GP0 OUTPUT';
+    editor.currentDevice = () => 'z80';
+    editor._loadBundledExamples = async () => ({game: source});
+    editor.lib = async () => ({default: {RETARGET_POOLS: {}}});
+    await editor.loadExample('game');
+    assert.equal(editor.state.buffers.pseudocode, source);
+    assert.match(editor.state.status, /No compatible pin mapping/);
+});
+
+test('a cancelled Blocks conversion cannot open a debugger from an older successful report', async () => {
+    const {editor} = fixture({showCircuitDebugger: () => assert.fail('stale debugger opened')});
+    editor.state.conversionReport = {preserved: true};
+    editor.compile = async () => ({isCurrent: () => false});
+    await editor.runViaBlocksOnDevice();
+});
+
+test('an older game lookup cannot replace controls for the newer source', async () => {
+    const old = deferred();
+    const current = deferred();
+    const pending = [old, current];
+    const {editor, controls} = fixture({loadExamples: () => pending.shift().promise});
+    editor.gameKeyForSource = source => source;
+    editor._publishControlsFor('old');
+    editor._publishControlsFor('new');
+    current.resolve();
+    await current.promise;
+    old.resolve();
+    await old.promise;
+    assert.deepEqual(controls, ['new']);
+});
+
+test('Circuit handoffs settle on abort or when no panel handles them', async () => {
+    const host = new EventTarget();
+    assert.match((await requestExampleHandoff(host, 'load', {})).error, /unavailable/);
+    host.addEventListener('load', event => event.preventDefault());
+    const controller = new AbortController();
+    const waiting = requestExampleHandoff(host, 'load', {signal: controller.signal});
+    controller.abort();
+    assert.deepEqual(await waiting, {ok: false, cancelled: true});
+});
+
+test('a failed live bench install cancels a green flag queued during compile', async () => {
+    const accepted = deferred();
+    const browser = {dispatchEvent(event) {
+        if (event.type !== 'bw-example-bench') return true;
+        accepted.resolve(event.detail);
+        return false;
+    }};
+    const {editor} = fixture({window: browser, fetch: async url => url.endsWith('.bw') ?
+        {ok: true, text: async () => 'DEVICE Z80'} :
+        {ok: true, json: async () => ({parts: [], wires: []})}});
+    const request = editor.beginCodeExampleSelection();
+    editor.runActiveCode = () => assert.fail('green flag replay targeted the wrong physical board');
+    const loading = editor.loadCatalogExample({id: 'bad-bench', files: {program: 'new.bw', circuit: 'new.json'}},
+        'z80', {request});
+    const handoff = await Promise.race([accepted.promise, loading.then(() => assert.fail('Circuit handoff missing'))]);
+    request.runAfterLoad = true;
+    handoff.onResult({ok: false, error: 'invalid bench'});
+    await loading;
+    assert.equal(request.runAfterLoad, false);
+    assert.equal(editor.state.busy, false);
+    assert.match(editor.state.status, /invalid bench/);
 });

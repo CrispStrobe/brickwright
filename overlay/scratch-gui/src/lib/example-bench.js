@@ -48,3 +48,33 @@ export const resolveExampleBench = (example, targetDevice, authoredDevice, overr
             'the matching circuit bench is not available'
     };
 };
+
+export async function fetchExampleBench(path, {signal, fetcher = fetch} = {}) {
+    const response = await fetcher(`examples/${path}`, {signal});
+    if (!response.ok) throw new Error(`Circuit HTTP ${response.status}`);
+    const data = await response.json();
+    if (!Array.isArray(data?.parts) || !(Array.isArray(data.wires) || Array.isArray(data.nets))) {
+        throw new Error('The example circuit is missing parts, wires or nets.');
+    }
+    return data;
+}
+
+/** The receiving panel claims the event and settles it when its changes are live. */
+export function requestExampleHandoff(host, type, detail, callback = 'onResult') {
+    return new Promise(resolve => {
+        const {signal} = detail;
+        const finish = result => {
+            signal?.removeEventListener('abort', cancel);
+            resolve(result);
+        };
+        const cancel = () => finish({ok: false, cancelled: true});
+        if (signal?.aborted) { cancel(); return; }
+        signal?.addEventListener('abort', cancel, {once: true});
+        const event = new CustomEvent(type, {cancelable: true, detail: {...detail, [callback]: finish}});
+        try {
+            if (host.dispatchEvent(event)) finish({ok: false, error: 'The Circuit example loader is unavailable.'});
+        } catch (error) {
+            finish({ok: false, error: error.message});
+        }
+    });
+}

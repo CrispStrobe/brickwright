@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
-import {KIM1_PASCAL_TARGET} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-pascal-worksheet.js';
 import test from 'node:test';
 import JSZip from 'jszip';
 import {sha256Hex} from '../overlay/scratch-gui/src/lib/bw-machines/activate.js';
@@ -856,9 +855,9 @@ test('opening DeSmet C from Arduboy retargets the document and keeps Run on the 
     assert.ok(start >= 0 && end > start);
     const profileDeclarations = source.slice(start, end);
     const profiles = new Function('codeDevice', 'profileEnvironment', 'codeLanguageRoutes', 'compiledBasicTarget',
-        'crispBasicEmTargets', `${profileDeclarations} return cProfiles;`);
+        'crispBasicEmTargets', 'remoteToolchainsAllowed', `${profileDeclarations} return cProfiles;`);
     const cProfiles = (device = editor.codeDevice()) => profiles.call(editor, device, {}, codeLanguageRoutes,
-        compiledBasicTarget, crispBasicEmTargets);
+        compiledBasicTarget, crispBasicEmTargets, () => true);
     assert.deepEqual(cProfiles(), []);
     editor.setState({buffers: {...editor.state.buffers, c: 'int main() { return 7; }\n'}});
     await editor.runLibraryProgram();
@@ -1049,4 +1048,36 @@ test('the CHIP-8 offline player verifies its exact bytes before reaching native 
     assert.equal(fetch.mock.callCount(), 3);
     assert.equal(saves.length, 1);
     assert.equal(commands.length, 4);
+});
+
+test('Stop aborts an edited CP/M C build before its late bytes can be decoded', async () => {
+    const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
+        import.meta.url), 'utf8');
+    const methods = ['runLibraryProgram = async () => {', '_onExplicitStopCodeRun = () => {', 'activeCode () {']
+        .map(signature => codeEditorMethod(source, signature)).join('\n');
+    const Editor = codeDocumentEditorClass(source, methods, {remoteToolchainsAllowed: () => true});
+    const editor = new Editor();
+    editor.props = {vm: {runtime: {}}};
+    editor.state = {lang: 'c', buffers: {c: 'int main() { return 7; }'},
+        libraryProgram: {language: 'c', compilerTarget: 'z80-cpm', text: 'int main() { return 0; }'}};
+    editor.setState = update => Object.assign(editor.state, typeof update === 'function' ? update(editor.state) : update);
+    editor.L = {};
+    editor.stopCodeRun = () => {};
+    let start;
+    let finish;
+    const compilerStarted = new Promise(resolve => { start = resolve; });
+    const compilerResult = new Promise(resolve => { finish = resolve; });
+    editor.hostedCompileC = (_source, _target, _format, _lang, _extra, signal) => {
+        start(signal);
+        return compilerResult;
+    };
+    const pending = editor.runLibraryProgram();
+    const signal = await Promise.race([compilerStarted, pending.then(() => assert.fail(editor.state.status))]);
+    assert.equal(signal.aborted, false);
+    editor._onExplicitStopCodeRun();
+    assert.equal(signal.aborted, true);
+    assert.equal(editor.state.busy, false);
+    finish({get base64() { assert.fail('obsolete compiler output was decoded'); }});
+    await pending;
+    assert.equal(editor.state.status, '');
 });

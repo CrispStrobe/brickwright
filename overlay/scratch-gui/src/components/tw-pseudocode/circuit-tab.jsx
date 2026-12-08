@@ -13,7 +13,7 @@ import {confirmTrainerDraftReplacement} from '../../lib/trainer-draft-replacemen
 import ReactDOM from 'react-dom';
 import PropTypes from 'prop-types';
 import {connect} from 'react-redux';
-import {circuitGalleryExample, normalizeDeviceId, resolveExampleBench} from '../../lib/example-bench.js';
+import {circuitGalleryExample, fetchExampleBench, normalizeDeviceId, resolveExampleBench} from '../../lib/example-bench.js';
 import {advanceDebugPhase} from '../../lib/bw-debug/debug-phase-transition.js';
 import {shouldLoadCircuitDesigner} from '../../lib/bw-debug/circuit-designer-load-policy.js';
 import {getReactPerformanceProbe, profileReactSubtree} from '../../lib/bw-debug/react-perf-profiler.js';
@@ -418,7 +418,7 @@ class CircuitTab extends React.Component {
         // one-board-one-truth law in bw-setup.md, and clicking the Circuit tab
         // before reading would only hide it. Replacement applies HERE, in a
         // window listener that runs whatever the render branch is doing.
-        this._applyToLiveCircuit = data => {
+        this._applyToLiveCircuit = (data, parsedCircuit) => {
             const rt = this.props.vm && this.props.vm.runtime;
             const model = rt && rt.circuitModel;
             if (!data || !Array.isArray(data.parts)) return false;
@@ -436,7 +436,7 @@ class CircuitTab extends React.Component {
                         model.breadboards.clear();
                     }
                 } else if (this._Circuit) {
-                    const parsed = this._Circuit.fromJSON(data);
+                    const parsed = parsedCircuit || this._Circuit.fromJSON(data);
                     model.vcc = parsed.vcc;
                     model.parts = parsed.parts;
                     model.wires = parsed.wires;
@@ -450,7 +450,8 @@ class CircuitTab extends React.Component {
                     // published a model to be stale — leave it to seed on mount.
                     return false;
                 }
-                if (typeof model._syncNetlist === 'function') model._syncNetlist();
+                if (data.nets?.length) model.syncWithExternalNets(data.nets);
+                else if (typeof model._syncNetlist === 'function') model._syncNetlist();
                 // Publish hidden replacements through the same authority/event
                 // as Designer.onBoardReady, so runtime widget bindings follow.
                 rt.circuitBoard = model.board;
@@ -648,35 +649,54 @@ class CircuitTab extends React.Component {
         // Code-tab catalog loads name the bench for the chosen device; the
         // board must show THAT wiring and seating, not the authored default
         // and never the runner's inferred fallback.
-        this._benchHandler = async (e) => {
-            const {benchPath, exampleId, device, signal, isCurrent} = (e && e.detail) || {};
-            if (!benchPath || isCurrent?.() === false) return;
+        this._benchHandler = async event => {
+            const {benchPath, exampleId, device, signal, isCurrent, galleryRequest, data: providedData, onResult} =
+                event.detail || {};
+            if (!benchPath) return;
+            event.preventDefault?.();
             const request = this._codeExampleBench = {};
-            const gallery = this._galleryExampleRequest;
+            const gallery = galleryRequest ?? this._galleryExampleRequest;
+            const runtime = this.props.vm.runtime;
+            const cancelled = {ok: false, cancelled: true};
             const current = () => this._codeExampleBench === request && this._galleryExampleRequest === gallery &&
-                isCurrent?.() !== false;
+                runtime === this.props.vm.runtime && !signal?.aborted && isCurrent?.() !== false;
             try {
-                const res = await fetch(`examples/${benchPath}`, {signal});
-                if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                const data = await res.json();
-                if (!current()) return;
-                // Generated benches carry {parts, nets}; authored circuits
-                // carry {parts, wires}. The designer accepts both (its
-                // loader feeds nets to syncWithExternalNets directly).
-                if (!data || !Array.isArray(data.parts) ||
-                    !(Array.isArray(data.wires) || Array.isArray(data.nets))) {
-                    throw new Error('not a circuit (no parts with wires or nets)');
-                }
+                if (!current()) { onResult?.(cancelled); return; }
+                const data = providedData || await fetchExampleBench(benchPath, {signal});
+                if (!current()) { onResult?.(cancelled); return; }
+                await this.load({explicit: true});
+                if (!current()) { onResult?.(cancelled); return; }
+                if (!this._Circuit) throw new Error('Circuit designer is unavailable');
+                const parsed = this._Circuit.fromJSON(data);
+                if (data.nets?.length) parsed.syncWithExternalNets(data.nets);
+                if (parsed.netlistError) throw new Error(parsed.netlistError);
                 this._firmwareCircuitRequest = null;
                 this.retireCircuitDebugger();
+                if (!current()) { onResult?.(cancelled); return; }
+                const model = runtime.circuitModel;
+                if (model) {
+                    if (!this._applyToLiveCircuit(data, parsed) || model.netlistError) {
+                        throw new Error(model.netlistError || 'The example circuit could not be installed.');
+                    }
+                    model._saveHistory?.();
+                } else {
+                    runtime.circuitModel = parsed;
+                    runtime.circuitBoard = parsed.board;
+                    window.__circuit = parsed;
+                    window.__board = parsed.board;
+                    window.dispatchEvent(new CustomEvent('bw-board-ready'));
+                }
                 this._markReactUpdate('host:circuit-data');
-                // Keep the file's wiring through designer inference. Sim can
-                // still run the loaded program when it matches this device.
-                this.setState(() => current() ? {circuitData: {...data, fileOnly: true, catalogProgramDevice: normalizeDeviceId(device)},
+                const circuitData = {...data, fileOnly: true, catalogProgramDevice: normalizeDeviceId(device)};
+                this.setState(() => current() ? {circuitData,
                     machineBooted: Boolean(window.__bwMachineExtracted || window.__bwPendingMedia),
-                    loadingExample: null, examplesError: null} : null);
-            } catch (err) {
-                if (current()) this.setState({examplesError: `bench for "${exampleId}": ${err.message}`});
+                    loadingExample: null, examplesError: null} : null, () =>
+                    onResult?.(current() && this.state.circuitData === circuitData ? {ok: true} : cancelled));
+            } catch (error) {
+                if (!current()) { onResult?.(cancelled); return; }
+                const message = `Bench for "${exampleId}": ${error.message}`;
+                this.setState({examplesError: message});
+                onResult?.({ok: false, error: message});
             }
         };
         window.addEventListener('bw-example-bench', this._benchHandler);
@@ -884,6 +904,7 @@ class CircuitTab extends React.Component {
     }
 
     componentWillUnmount () {
+        this._codeExampleBench = null;
         this._stopWatchingRf?.();
         this.galleryArtworkRequest = null;
         this._galleryExampleRequest = null;
@@ -1801,6 +1822,7 @@ class CircuitTab extends React.Component {
 
     /** Open one of the three first-run journeys through the normal loaders. */
     async loadStarterJourney (event) {
+        event?.preventDefault?.();
         const journey = event && event.detail || {};
         const finish = detail => {
             if (journey.id) window.dispatchEvent(new CustomEvent('bw-starter-result', {

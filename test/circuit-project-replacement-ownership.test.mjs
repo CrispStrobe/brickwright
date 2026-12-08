@@ -88,8 +88,8 @@ function fixture (t, candidate = source, {commit = bundle.commitBrickwrightInspe
     const constructor = scopeAfter(candidate, '    constructor (props) {\n');
     assert.ok(constructor.includes(adopt), 'the Circuit constructor captures its project ownership');
     new Function('getCircuitProjectGeneration', adopt).call(host, autosave.getCircuitProjectGeneration);
-    const apply = new Function('data', 'window', 'CustomEvent',
-        scopeAfter(candidate, 'this._applyToLiveCircuit = data => {').slice(1, -1));
+    const apply = new Function('data', 'window', 'CustomEvent', 'parsedCircuit',
+        scopeAfter(candidate, 'this._applyToLiveCircuit = (data, parsedCircuit) => {').slice(1, -1));
     host._applyToLiveCircuit = data => apply.call(host, data, browser, CustomEvent);
     const consume = new Function('event', 'localStorage', 'readCardiacWorkspaceActive',
         'setCardiacWorkspaceActive', 'getCircuitProjectGeneration',
