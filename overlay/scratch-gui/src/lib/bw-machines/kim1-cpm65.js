@@ -3,7 +3,7 @@ import {defaultImageFetcher, sha256Hex} from './activate.js';
 import {createKim1Tty} from './kim1-tty.js';
 import {kim1T} from './kim1-l10n.js';
 import {saveDiskImage} from './disk-image-download.js';
-import {readPascalWorkspaceDisk} from './kim1-pascal-disk.js';
+import {readAsmWorkspaceDisk, readPascalWorkspaceDisk} from './kim1-pascal-disk.js';
 import {stageSourceDisk} from './cpm65-media/stage-source.mjs';
 const upstream = 'https://github.com/davidgiven/cpm65/releases/download/dev/';
 const corshamDevelopmentRevision = 'a497e3b36938e9e273fe95ad3ce61df5d0534522';
@@ -99,21 +99,30 @@ export async function readKim1CpmArchive (id, file, locale = 'en', signal) {
     return unpackKim1CpmArchive(profile, bytes, locale, profile.pascalLocal.diskSize, {compact: true, pascal: true, signal});
 }
 
-async function readSavedDisk (profile, file, locale) {
-    if (!profile || file.size !== (profile.rawDiskSize ?? profile.diskSize)) {
-        throw new Error(kim1T(locale, 'cpmDiskSize'));
-    }
+async function readSavedDisk (profile, file, locale, signal) {
+    signal?.throwIfAborted();
+    const size = profile && (profile.rawDiskSize ?? profile.diskSize);
+    if (!profile || file.size !== size) throw new Error(kim1T(locale, 'cpmDiskSize'));
     const bytes = new Uint8Array(await file.arrayBuffer());
+    signal?.throwIfAborted();
+    if (bytes.length !== size) throw new Error(kim1T(locale, 'cpmDiskSize'));
     if (await sha256Hex(bytes.subarray(0, profile.rawBootSize)) !== profile.rawBootSha256) {
         throw new Error(kim1T(locale, 'cpmDiskBootTrack'));
     }
     return bytes;
 }
 
+export async function readKim1AsmWorkspace (id, savedImage, locale = 'en', signal) {
+    const profile = kim1CpmProfiles.find(entry => entry.id === id);
+    const bytes = await readSavedDisk(profile, savedImage, locale, signal);
+    signal?.throwIfAborted();
+    return readAsmWorkspaceDisk(bytes, profile.diskKind, locale);
+}
+
 export async function readKim1PascalWorkspace (id, savedImage, locale = 'en', signal) {
     signal?.throwIfAborted();
     const profile = kim1CpmProfiles.find(entry => entry.id === id);
-    const bytes = await readSavedDisk(profile, savedImage, locale);
+    const bytes = await readSavedDisk(profile, savedImage, locale, signal);
     signal?.throwIfAborted();
     return readPascalWorkspaceDisk(bytes, profile.diskKind, locale);
 }
@@ -121,7 +130,7 @@ export async function readKim1PascalWorkspace (id, savedImage, locale = 'en', si
 export async function loadKim1CpmMedia (id, file, locale = 'en', signal, savedImage) {
     signal?.throwIfAborted();
     const profile = kim1CpmProfiles.find(entry => entry.id === id);
-    const savedDisk = savedImage && await readSavedDisk(profile, savedImage, locale);
+    const savedDisk = savedImage && await readSavedDisk(profile, savedImage, locale, signal);
     signal?.throwIfAborted();
     const media = file ? await readKim1CpmArchive(id, file, locale, signal) : await loadHostedDisk(profile, locale, signal);
     signal?.throwIfAborted();
