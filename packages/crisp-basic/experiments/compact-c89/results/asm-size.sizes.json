@@ -1,0 +1,1 @@
+{"total":18093,"modules":{"crt0":59,"expr":2572,"fconsts":210,"fmath":1498,"fp":1315,"fp_z80":951,"fpio":2028,"hal_cpc":69,"stmt":3355,"strs":1999,"token":3361},"libTotal":676,"lib":{"divsigned":230,"divunsigned":52,"modunsigned":12,"memmove":31,"setjmp":53,"mul":23,"_memcmp":69,"_memset":32,"modsigned":14,"__mulsint2slong":69,"_modulong":143,"_divulong":121}}

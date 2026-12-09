@@ -64,6 +64,7 @@ on:
       - 'scripts/verify-asm-profile-gallery.mjs'
       - 'scripts/verify-code-stage-c-examples.mjs'
       - 'scripts/verify-code-wired-examples.mjs'
+      - 'scripts/verify-code-example-repairs.mjs'
       - 'scripts/verify-code-wired-run.mjs'
       - 'scripts/verify-code-pseudocode-roms.mjs'
       - 'scripts/verify-code-arduboy-python.mjs'
@@ -167,6 +168,7 @@ on:
       - 'scripts/verify-asm-profile-gallery.mjs'
       - 'scripts/verify-code-stage-c-examples.mjs'
       - 'scripts/verify-code-wired-examples.mjs'
+      - 'scripts/verify-code-example-repairs.mjs'
       - 'scripts/verify-code-wired-run.mjs'
       - 'scripts/verify-code-pseudocode-roms.mjs'
       - 'scripts/verify-code-arduboy-python.mjs'
@@ -535,6 +537,7 @@ jobs:
           node scripts/verify-code-machine-profile-regressions.mjs http://127.0.0.1:8619/ 2>&1 | tee artifacts/crispbasic-production/machine-profile-regressions.log
           node scripts/verify-code-machine-and-serial-widget.mjs http://127.0.0.1:8619/ 2>&1 | tee artifacts/crispbasic-production/machine-and-serial-widget.log
           node scripts/verify-code-wired-examples.mjs http://127.0.0.1:8619/ 2>&1 | tee artifacts/crispbasic-production/wired-examples.log
+          node scripts/verify-code-example-repairs.mjs http://127.0.0.1:8619/ pico scratch esp8266 tiny stc riscv eater arduboy calliope profiles 2>&1 | tee artifacts/crispbasic-production/code-example-repairs.log
           node scripts/verify-code-wired-run.mjs http://127.0.0.1:8619/ 2>&1 | tee artifacts/crispbasic-production/wired-run.log
           node scripts/verify-code-pseudocode-roms.mjs http://127.0.0.1:8619/ 2>&1 | tee artifacts/crispbasic-production/pseudocode-roms.log
           node scripts/verify-code-arduboy-python.mjs http://127.0.0.1:8619/ 2>&1 | tee artifacts/crispbasic-production/arduboy-python.log

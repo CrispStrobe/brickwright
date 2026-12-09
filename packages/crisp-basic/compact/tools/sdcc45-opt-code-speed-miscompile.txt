@@ -1,0 +1,12 @@
+SDCC 4.5.0 #15242, -mz80 --opt-code-speed: src/strs.c fn_string(), K_VAL case:
+
+    memcpy(buf, p, len > 15 ? 15 : len);
+    buf[len > 15 ? 15 : len] = 0;
+
+Generated code (build/speed/strs.asm) evaluates (len > 15) into A, then the
+inlined memcpy does `ld a,b / or a,c` (zero-length test before LDIR), and the
+second ?: tests the clobbered A (`or a,a / jr Z`). Result: the terminator is
+always written at buf[15], so VAL("3.5") after an earlier STR$(-1.5) parsed
+"3.55". Default flags and --opt-code-size compile it correctly. Test
+"strings" in tests/cases.mjs catches it.
+Workaround: compute the clamped length once into a variable.

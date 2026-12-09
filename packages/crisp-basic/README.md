@@ -16,6 +16,8 @@ BASIC programs.
 - **Edit and debug** in [native builds of SDLIDE and TouchIDE](docs/ide-build-status.md).
   CrispBASIC also provides a [source debugger](docs/debug-protocol.md) for
   independently compiled code.
+- **Embed a small interpreter** with [CrispBASIC Compact](compact/README.md),
+  a portable C89 BASIC core for 8-bit ROMs and microcontrollers.
 - **Package and embed** programs as [standalone desktop applications](SDL-BUNDLING.md)
   or [offline web bundles](SDL-WEB.md), or connect BASIC to
   [Brickwright’s simulated devices](BRICKWRIGHT.md).

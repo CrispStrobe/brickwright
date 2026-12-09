@@ -9,6 +9,10 @@ and [VALIDATION.md](VALIDATION.md) for the exact scope of each gate.
 
 ## [Unreleased]
 
+- Add [CrispBASIC Compact](compact/README.md), a portable C89 BASIC
+  interpreter with a small HAL, a host CLI and a Z80 build for the Amstrad
+  CPC as one image or as two 16 KiB ROMs, with a regression suite that runs
+  on both (`npm run test:compact`, `npm run test:compact-z80`).
 - Add physical-line and BASIC-line breakpoints to the
   [compiled WASI debugger](docs/debug-protocol.md#compiled-wasi-debugger).
 - Let compiled WASM programs delete closed files in their
