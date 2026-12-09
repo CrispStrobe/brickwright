@@ -518,7 +518,7 @@ test('Arcade and artwork probes read current completion through Code Help', () =
 
 test('Arcade import probes use the public notice and completion helpers', () => {
     const probes = [
-        ['arcade-animation-resource-browser', 3, 1],
+        ['arcade-animation-resource-browser', 4, 1],
         ['arcade-button-registration-browser', 1, 1],
         ['arcade-callback-completion-browser', 2, 2],
         ['arcade-carnival-browser', 1, 1],
@@ -530,7 +530,7 @@ test('Arcade import probes use the public notice and completion helpers', () => 
         ['arcade-rotation-browser', 27, 7],
         ['arcade-sprite-registration-browser', 1, 1],
         ['arcade-tile-identity', 1, 0],
-        ['arcade-tilemap-painter', 1, 0],
+        ['arcade-tilemap-painter', 2, 0],
         ['arcade-update-registration-browser', 1, 1],
         ['makecode-assets-roundtrip', 1, 1]
     ];
@@ -543,7 +543,8 @@ test('Arcade import probes use the public notice and completion helpers', () => 
         assert.equal(importWaits.length, imports, probe);
         assert.equal(calls.filter(node => node.callee.name === 'waitForBlocksLoaded').length, conversions, probe);
         for (const wait of importWaits) {
-            assert.match(wait.arguments[1].regex.pattern, /^Imported the Arcade game/, probe);
+            // A wait names either the success notice or a refused import's own error notice.
+            assert.match(wait.arguments[1].regex.pattern, /^\^?(?:Imported the Arcade game|Could not read )/, probe);
         }
     }
 });

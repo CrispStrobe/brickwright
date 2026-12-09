@@ -50,7 +50,7 @@ test('the Machines dialog keeps the local Spectrum inputs available in restricte
     assert.deepEqual(available([local, openSe, remote], false), [local, openSe]);
     assert.deepEqual(available([local, openSe, remote], true), [local, openSe, remote]);
     assert.match(src, /optionalHostedInput = input => mediaAllowed && input\.optionalWithDownloads/);
-    assert.match(src, /input\.required && !optionalHostedInput\(input\) && !selectedFiles\[index\]/);
+    assert.match(src, /input\.required && !optionalHostedInput\(input\) &&\s+!selectedFiles\[index\]/);
 
     const launch = /if \(item\.localSpectrum \|\| item\.localRom\) \{([\s\S]*?)\n\s+\}/.exec(src)?.[1];
     assert.ok(launch, 'the Spectrum picker launch branch exists');

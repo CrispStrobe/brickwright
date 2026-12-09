@@ -218,7 +218,7 @@ test('the C tab decides the route through this module, and in one place', async 
 test('the hosted route census rejects an 8086 fallback or a relaxed CP/M refusal', async () => {
     const src = await readFileAsync(
         join(REPO, 'overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx'), 'utf8');
-    const libraryCall = "const out = await this.hostedCompileC(source, program.compilerTarget, 'bin', 'c', {lines: true});";
+    const libraryCall = "const out = await this.hostedCompileC(source, program.compilerTarget, 'bin', 'c', {lines: true}, build.signal);";
     const localCall = 'out = await requestCBuild({source, device});';
     assert.ok(src.includes(libraryCall) && src.includes(localCall), 'route mutations still apply');
     // Keep the total call count at six: method ownership, not just the count,

@@ -92,10 +92,12 @@ test('closing the console before a legacy browser reads the image cancels the do
         }
     };
     stubGlobals(t, globals);
-    await saveDiskImage('stale.img', Uint8Array.of(0), () => active);
+    // The download settles only once the read ends, so finish the read before awaiting it.
+    const saving = saveDiskImage('stale.img', Uint8Array.of(0), () => active);
     assert.ok(finishRead, 'the browser data URL read started');
     active = false;
     finishRead();
+    await saving;
     assert.equal(popup.location.href, '');
     assert.equal(closed, true);
 });

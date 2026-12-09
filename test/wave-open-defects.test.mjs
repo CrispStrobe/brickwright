@@ -23,6 +23,7 @@ import {ControllerPanel, WIDGET_TYPES, WIDGET_DEFAULTS, DECORATION_TYPES}
     from 'bw-board/controller.js';
 import {balancedAfter, scopeAfter} from './helpers/js-scope.mjs';
 import {addKim1Face} from '../overlay/scratch-gui/src/lib/controller-machine-faces.js';
+import {installControllerLayout} from '../overlay/scratch-gui/src/lib/controller-inputs.js';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const GUI = path.join(REPO, 'overlay/scratch-gui/src');
@@ -153,9 +154,13 @@ test('D5 FIXED: the mode survives a save, and both restore paths apply it', () =
         'the first save');
     assert.match(read('components/gui/gui.jsx'), /controllerPanel\.setMode\(restored\.mode\)/,
         'the PROJECT_LOADED restore does not apply the mode');
-    assert.match(read('components/tw-pseudocode/pseudocode-importer.jsx'),
-        /panel\.setMode\(layout\.mode\)/,
-        'the example importer does not apply the mode');
+    // The example importer restores through installControllerLayout (controller-inputs.js).
+    assert.match(read('components/tw-pseudocode/pseudocode-importer.jsx'), /installControllerLayout\(/,
+        'the example importer no longer restores through installControllerLayout');
+    const restored = new ControllerPanel();
+    installControllerLayout({controllerPanel: restored},
+        {version: 1, mode: 'play', widgets: [{name: 'go', type: 'button'}]}, {example: {id: 'd5'}});
+    assert.equal(restored.mode, 'play', 'the example importer does not apply the mode');
 });
 
 // ── D14 / D15: the widget inspector ────────────────────────────────────────
@@ -297,8 +302,19 @@ test('D33 FIXED: one bad widget no longer empties the panel', () => {
     // `catch` and leave the panel with nothing at all. The claim being checked
     // is "every addWidget call site in a restore loop is individually
     // guarded", so it is checked by looking at what precedes each call.
+    // The example importer restores through installControllerLayout, which checks every
+    // widget BEFORE it clears the panel and skips (and names) the ones it cannot add.
+    const panel = new ControllerPanel();
+    panel.addWidget('old', 'button');
+    const result = installControllerLayout({controllerPanel: panel},
+        {version: 1, widgets: [{name: 'go', type: 'button'}, {name: 'bad', type: 'no-such-widget'}]},
+        {example: {id: 'd33'}});
+    assert.deepEqual(panel.getWidgetNames(), ['go'], 'one bad widget emptied the example layout');
+    assert.match(result.warning, /skipped: bad/, 'the skipped widget is not reported');
+    assert.throws(() => installControllerLayout({controllerPanel: panel},
+        {version: 1, widgets: [{name: 'bad', type: 'no-such-widget'}]}), /skipped: bad/);
+    assert.deepEqual(panel.getWidgetNames(), ['go'], 'a layout with no valid widget cleared the panel');
     for (const [file, rel] of [
-        ['components/tw-pseudocode/pseudocode-importer.jsx', 'the example importer'],
         ['components/gui/gui.jsx', 'the PROJECT_LOADED restore']
     ]) {
         const src = read(file);

@@ -5,6 +5,8 @@ name: Toolchain-gated BASIC tests
 #   test/avr-basic-source-debug.test.mjs   avr-gcc 14.1.0 (64-bit double)
 #   test/esp8266-basic-gallery.test.mjs    Xtensa LX106 GCC 10.3.0 + esp8266js
 #   test/calliope-basic-gallery.test.mjs   ARM GNU 13.2.rel1 + LabWired
+#   test/calliope-basic-lines.test.mjs     ARM GNU 13.2.rel1 (newlib-nano)
+#   test/calliope-basic-source-debug.test.mjs  ARM GNU 13.2.rel1 + LabWired
 # Every download is pinned by version and sha256, verified before extraction.
 on:
   pull_request:
@@ -13,6 +15,8 @@ on:
       - 'test/avr-basic-source-debug.test.mjs'
       - 'test/esp8266-basic-gallery.test.mjs'
       - 'test/calliope-basic-gallery.test.mjs'
+      - 'test/calliope-basic-lines.test.mjs'
+      - 'test/calliope-basic-source-debug.test.mjs'
       - 'test/helpers/package-source.mjs'
       - 'package.json'
       - 'package-lock.json'
@@ -166,7 +170,9 @@ jobs:
       - name: Calliope mini BASIC gallery (calliope-basic-gallery)
         env:
           BW_TEST_CALLIOPE_COMPILER_ENTRY: packages/crisp-basic/src/compiler/index.mjs
+          BW_TEST_LABWIRED_ENGINE_DIR: packages/scratch-gui/static/labwired
         run: |
           set -euo pipefail
-          node --test --test-reporter=tap test/calliope-basic-gallery.test.mjs | tee "$RUNNER_TEMP/calliope.tap"
+          node --test --test-reporter=tap test/calliope-basic-gallery.test.mjs test/calliope-basic-lines.test.mjs \
+            test/calliope-basic-source-debug.test.mjs | tee "$RUNNER_TEMP/calliope.tap"
           ! grep -F 'SKIP' "$RUNNER_TEMP/calliope.tap"

@@ -203,7 +203,8 @@ test('CrispBASIC Compact runs a typed program on the Open CPC firmware', async (
         schedule: fn => { ticks = fn; return 1; }, unschedule: () => {}});
     for (let i = 0; i < 80; i++) ticks();
     const src = await readFile(new URL('cpcbasic/cpcCharset.js', statics), 'utf8');
-    const glyphs = eval(src.match(/var cpcBasicCharset = (\[[\s\S]*?\]);/)[1]);
+    // Evaluate the whole charset script rather than slicing its array out with a pattern.
+    const glyphs = runInNewContext(`${src}\n;cpcBasicCharset`, {});
     const byRows = new Map(glyphs.slice(32, 127).map((g, i) => [g.join(','), String.fromCharCode(32 + i)]).reverse());
     const text = Array.from({length: 25}, (_, row) => Array.from({length: 40}, (_, col) => byRows.get(Array.from({length: 8}, (_, line) => {
         const a = 0xC000 + line * 0x800 + row * 80 + col * 2;

@@ -282,6 +282,25 @@ const SOURCE_COMPARISON_RECEIPTS = Object.freeze({
         repo: 'sb3-creator',
         fields: [/"generator":\s*\{\s*"repository":\s*"CrispStrobe\/sb3-creator",\s*"head":\s*"([0-9a-f]{40})"/g]
     },
+    // Build provenance of the open retro ROMs: each crispbasic-built binary names the
+    // commit it was built from (2026-12-09, C64/CPC lane). That is a build input of a
+    // checked-in binary, not the vendored crispbasic pin, and moving it on a pin bump
+    // would misstate where the bytes came from. Rebuilding a ROM re-binds these hashes.
+    'overlay/scratch-gui/static/c64-open/manifest.json': {
+        sha256: 'e88f4278553b03023d93d8f246b8b269554329fce67bfeeed831d2cb7aaee5cf',
+        repo: 'crispbasic',
+        fields: [
+            /"compact-c64\.prg":\s*\{\s*"source":\s*"https:\/\/github\.com\/CrispStrobe\/crispbasic",\s*"commit":\s*"([0-9a-f]{40})"/g]
+    },
+    'overlay/scratch-gui/static/cpc-open/manifest.json': {
+        sha256: '31e999ebfe19974175bb39abb5b2d2601bac0c9eef5859a8bf931674afcbb110',
+        repo: 'crispbasic',
+        fields: [
+            /"crispbasic-cpc\.rom":\s*\{\s*"source":\s*"https:\/\/github\.com\/CrispStrobe\/crispbasic",\s*"commit":\s*"([0-9a-f]{40})"/g,
+            /"crispbasic-cpc-asm\.rom":\s*\{\s*"source":\s*"https:\/\/github\.com\/CrispStrobe\/crispbasic",\s*"commit":\s*"([0-9a-f]{40})"/g,
+            /"compact-cpc-slot0\.rom":\s*\{\s*"source":\s*"https:\/\/github\.com\/CrispStrobe\/crispbasic",\s*"commit":\s*"([0-9a-f]{40})"/g,
+            /"compact-cpc-slot1\.rom":\s*\{\s*"source":\s*"https:\/\/github\.com\/CrispStrobe\/crispbasic",\s*"commit":\s*"([0-9a-f]{40})"/g]
+    },
     'docs/receipts/crispbasic-live-pin-source-20261129.json': {
         sha256: 'e859d58bcd714d97ca68d7ff36ca459b9b52f3b7068ff196b8100e6a3ed80d7f',
         repo: 'crispbasic',

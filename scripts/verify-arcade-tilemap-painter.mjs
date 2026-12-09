@@ -111,7 +111,7 @@ try {
     await openCodeActions(page);
     await page.getByTestId('bw-open-file').locator('input[type="file"][accept*=".hex"]').setInputFiles(fixture);
     // The import notice lives in the Code help popover, not in the page text.
-    const text = await waitForArcadeImport(page, /sprite\(s\)/i, {timeout: 60000}).catch(() => '');
+    const text = await waitForArcadeImport(page, /Imported the Arcade game.*sprite\(s\)/i, {timeout: 60000}).catch(() => '');
     check('the platformer imports', /sprite\(s\)/i.test(text));
     await page.getByRole('button', {name: /To blocks|Zu Blöcken/i}).first().click({force: true});
 

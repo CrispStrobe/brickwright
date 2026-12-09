@@ -92,7 +92,9 @@ test('held lessons select the experimental gallery in both languages', async () 
                 checked = true;
             }} : {fill: async value => assert.equal(value, id)},
             locator: selector => { assert.equal(selector, `[data-model="${id}.ldr"]`); return card; },
-            waitFor: async () => {}
+            waitFor: async () => {},
+            // openSimLabExamples clicks the Examples button only while the gallery is hidden.
+            isVisible: async () => false
         };
         const page = {
             evaluate: async () => null,
