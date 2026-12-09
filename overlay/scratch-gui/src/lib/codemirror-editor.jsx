@@ -705,7 +705,10 @@ class CodeMirrorEditor extends React.Component {
         };
         return <div style={style} data-testid="bw-codemirror" onPointerDown={() => activateUndoSurface('code')}>
             {this.renderLanguageTools()}
-            <div ref={this._ref} style={{flex: '1 1 0', minHeight: 0, overflow: 'hidden'}} />
+            {/* auto basis, not 0: inside a parent whose height comes from content (the
+                Microtronic and KIM-1 Code panels) a zero basis collapsed the editor to nothing.
+                In a fixed-height pane it still grows to fill and minHeight 0 lets it shrink. */}
+            <div ref={this._ref} style={{flex: '1 1 auto', minHeight: 0, overflow: 'hidden'}} />
         </div>;
     }
 }
