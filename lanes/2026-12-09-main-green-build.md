@@ -31,3 +31,10 @@ and production still cannot deploy. Until #2609 is merged:
 - No more pushes to integrate/main-green-20261209 except fixes for its required jobs (by this lane's owner).
 - New work (Code IDE IDE-03+ and later) goes on its own branch based on the current tip (19d930367e), with a PR
   stacked on #2609, and gets merged to main after #2609 lands.
+
+## Merge hold on main (2026-12-09 19:30)
+
+Each merge to main has made #2609 conflict (retro-chips.js), and a conflicting PR runs no CI. Lanes holding
+merges to main until this file says #2609 has landed: Compact C64/CPC, CrispCAD SDK pin, Code IDE. #2609 now
+also carries the first-load split (code-source-document-record.js, bw-lang/ack-ids.js; 1304 → about 1290 KiB gz on CI).
+Further first-load work stacks on #2609 as perf/first-load-lazy.
