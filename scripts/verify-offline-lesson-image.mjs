@@ -296,6 +296,10 @@ const main = async () => {
     await control('Pause').click({timeout: 15000});
     const firstPause = await waitFor(phase, p => p === 'paused', 20000, 250);
     record('D38: the shipped program pauses', firstPause === 'paused', `phase=${firstPause}`);
+    // The Position pane starts collapsed; its rows render once it is shown.
+    const framesCard = debugPanel.locator('[data-debug-frames]').first();
+    const showFrames = framesCard.getByRole('button', {name: /^(Show|Anzeigen)$/});
+    if (await showFrames.count()) await showFrames.click({timeout: 15000});
     const frames = await debugPanel.evaluate(root => {
         const el = root.querySelector('[data-debug-frames]');
         return el ? {
@@ -308,8 +312,11 @@ const main = async () => {
         frames ? `${frames.kind}: ${frames.rows.join(' | ').slice(0, 140)}` : 'position pane absent');
 
     await debugPanel.getByRole('button', {name: /Under the hood/}).click({timeout: 15000});
+    // The program clock sits in the drawer's collapsed Clock section.
+    await debugPanel.locator('[data-debug-detail="clock"] > summary').click({timeout: 15000});
     const readClockMs = () => debugPanel.evaluate(root => {
-        const match = (root.innerText || '').match(/([\d,.]+)\s*ms\b/i);
+        const clock = root.querySelector('[data-debug-detail="clock"]');
+        const match = (clock?.innerText || '').match(/([\d,.]+)\s*ms\b/i);
         return match ? Number(match[1].replace(/,/g, '')) : null;
     });
     const beforeClock = await waitFor(readClockMs, n => Number.isFinite(n), 10000, 250);

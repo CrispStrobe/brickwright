@@ -20,6 +20,10 @@ try {
     const panel = page.locator('[data-microtronic-panel="microtronic"][data-microtronic-view="front"]:visible');
     const mode = panel.getByRole('combobox', {name: 'Microtronic execution mode'});
     assert.equal(await mode.inputValue(), 'documented-behavior');
+    // Build is unpowered (bw-circuit-ui #204); the device installs a new model
+    // only while the circuit runs, so power it with Sim mode first.
+    await page.locator('.bw-circuit-designer:visible').getByRole('radio', {name: 'Sim mode', exact: true}).click();
+    await page.locator('.bw-circuit-designer[data-sim-mode="simulate"]:visible').waitFor();
     await mode.selectOption('tms1600');
     await page.waitForFunction(() => window.__board?.getDeviceState('microtronic')?.model === 'tms1600');
 

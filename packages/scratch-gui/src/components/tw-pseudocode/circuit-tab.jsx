@@ -286,6 +286,7 @@ class CircuitTab extends React.Component {
             // Circuit, a CAD run) runs the circuit: the designer shows SIM for
             // its duration and Build again once the run releases the clock.
             // The tokens only switch the mode; they do not open the instruments.
+            if (releasing) this._ownStopAt = Date.now();
             this.setState(state => ({board: board || null, cadCircuitRequested: false,
                 ...(coupling && {designerRunToken: (state.designerRunToken || 0) + 1}),
                 ...(releasing && {stopToken: (state.stopToken || 0) + 1})}), () => setTimeout(() => {
@@ -1133,7 +1134,17 @@ class CircuitTab extends React.Component {
         window.dispatchEvent(new CustomEvent('bw-stop-all'));
     }
 
+    // _ownStopAt: when this component last bumped stopToken. The designer turns
+    // the resulting switch to Build into bw-power-off (the mode is the power
+    // switch, bw-circuit-ui #204); that event is the echo of a stop already
+    // handled here, not a new one. Handling it again cancelled a delivery that
+    // arrived in between: a second Run of a circuit machine released the old
+    // run's clock, and the echo then dropped the new ROM (ASM Blink gate).
     handleProjectStop (event) {
+        if (event?.type === 'bw-power-off' && this._ownStopAt && Date.now() - this._ownStopAt < 1000) {
+            this._ownStopAt = 0;
+            return;
+        }
         // Explicit Stop already covers the VM notification queued in this turn.
         this._vmStopPending = false;
         if (this._coupledBoard) return;
@@ -1151,6 +1162,7 @@ class CircuitTab extends React.Component {
         }
         const runtime = this.props.vm?.runtime;
         releaseCircuitProgramPins(runtime?.circuitBoard, runtime?.stc);
+        if (event?.type !== 'bw-power-off') this._ownStopAt = Date.now();
         this.setState(state => ({stopToken: (state.stopToken || 0) + 1, runMachineOnFlag: false}));
     }
 
