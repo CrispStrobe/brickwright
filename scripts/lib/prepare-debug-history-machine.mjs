@@ -44,6 +44,8 @@ export async function prepareHistoryMachine (page) {
         await page.locator('[data-right-pane] [data-testid="bw-serial-console"]')
             .waitFor({state: 'visible', timeout: remaining()});
         await selectRightPaneView(page, 'Debugger', {timeout: remaining()});
+        // Debugger replaced the Controller view the machine had focused.
+        await page.locator('[data-bw-stage-dock="controller"]').first().waitFor({state: 'hidden', timeout: remaining()});
         const panel = page.locator('[data-debug-panel]:visible').first();
         await panel.locator('[data-debug-record]:not([disabled])').waitFor({state: 'attached', timeout: remaining()});
         return await page.evaluate(() => ({deviceApplied: window.__bwDebugHistorySetup.applied,

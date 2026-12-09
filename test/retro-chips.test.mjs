@@ -6,6 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
+import {runInNewContext} from 'node:vm';
 import {basicLines, chipsKeyCode, createRetroSession, storeCpcRoms, storedCpcRoms, validateCpcRoms}
     from '../overlay/scratch-gui/src/lib/retro-chips.js';
 
@@ -104,7 +105,7 @@ test('CrispBASIC CPC runs a typed program on the open CPC ROMs', async () => {
     for (let i = 0; i < 60; i++) ticks();
     // Read the mode 1 screen (RAM bank 3) back as text with the firmware's font.
     const src = await readFile(new URL('cpcbasic/cpcCharset.js', statics), 'utf8');
-    const glyphs = eval(src.match(/var cpcBasicCharset = (\[[\s\S]*?\]);/)[1]);
+    const glyphs = runInNewContext(`${src}\n;cpcBasicCharset`);
     const byRows = new Map(glyphs.slice(32, 127).map((g, i) => [g.join(','), String.fromCharCode(32 + i)]).reverse());
     const readText = () => Array.from({length: 25}, (_, row) => Array.from({length: 40}, (_, col) => {
         const rows = Array.from({length: 8}, (_, line) => {
@@ -143,7 +144,7 @@ test('CrispBASIC CPC saves and loads programs through the session file host', as
     for (const line of ['NEW', 'LOAD "HELLO"', 'LIST']) typeLine(line);
     for (let i = 0; i < 200; i++) ticks();
     const src = await readFile(new URL('cpcbasic/cpcCharset.js', statics), 'utf8');
-    const glyphs = eval(src.match(/var cpcBasicCharset = (\[[\s\S]*?\]);/)[1]);
+    const glyphs = runInNewContext(`${src}\n;cpcBasicCharset`);
     const byRows = new Map(glyphs.slice(32, 127).map((g, i) => [g.join(','), String.fromCharCode(32 + i)]).reverse());
     const text = Array.from({length: 25}, (_, row) => Array.from({length: 40}, (_, col) => byRows.get(Array.from({length: 8}, (_, line) => {
         const a = 0xC000 + line * 0x800 + row * 80 + col * 2;

@@ -43,6 +43,10 @@ export async function readControllerSerial (page, {predicate = null, arg, timeou
     }
     const box = page.locator(CONTROLLER_SERIAL).first();
     const text = await box.count() ? (await box.textContent()) || '' : '';
-    if (returnTo) await selectRightPaneView(page, returnTo, {timeout});
+    if (returnTo) {
+        await selectRightPaneView(page, returnTo, {timeout});
+        // The switch really happened: the Controller view is no longer shown.
+        await page.locator('[data-bw-stage-dock="controller"]').first().waitFor({state: 'hidden', timeout});
+    }
     return text;
 }

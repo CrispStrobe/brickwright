@@ -3,7 +3,7 @@
 - Owner: Codex
 - Status: Qualified on the integration checkpoint
 - Base: 810d11c3e13a12573f1cc1e1f2eb751fd6d293ee
-- Worktree: /Users/christianstrobele/code/local/brickwright-machine-history
+- Worktree: brickwright-machine-history (local)
 - Scope: Exact bw-circuit-ui #211 supplier references, locks, source notices and pin checks.
 
 - Supplier: bw-circuit-ui #211 merged at `141d62cab47698d7f37fca9c6affe9cca0b9ff23`.
