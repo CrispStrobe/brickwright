@@ -29,6 +29,7 @@ import {judgeRiseRatio} from './sim-lab-rise-ratio-judge.mjs';
 import {judgeCascade} from './sim-lab-cascade-judge.mjs';
 import {judgeWaveMaker} from './sim-lab-wavemaker-judge.mjs';
 import {judgeSineShuttle,judgeQuartermaster} from './sim-lab-sine-quarter-judge.mjs';
+import {openSimLabExamples} from './sim-lab-open-examples.mjs';
 
 const DEG = 180 / Math.PI;
 
@@ -193,7 +194,7 @@ export async function newModelLesson(page, {openSimLab, shotsDir, includeExperim
     const current = await page.evaluate(() => window.__bwSimLab?._pane?.state?.modelFile);
     if (language === 'de' || current !== `${id}.ldr`) {
         await openSimLab(page, {program: null});
-        await page.getByTestId('bw-sim-lab-examples').click();
+        await openSimLabExamples(page);
         const gallery = page.getByTestId('bw-sim-examples');
         if (includeExperimental) await gallery.getByRole('checkbox', {
             name: language === 'de' ? /Experimentelle Modelle anzeigen/ : /Include experimental/

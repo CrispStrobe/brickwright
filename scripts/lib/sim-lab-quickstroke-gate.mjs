@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';import {resolve} from 'node:path';
 import {mechanicsInteractions,manualMechanicsInteractions} from './sim-lab-mechanics-gate.mjs';
 import {judgeQuickstroke} from './sim-lab-quickstroke-judge.mjs';
+import {openSimLabExamples} from './sim-lab-open-examples.mjs';
 export const quickstrokeInteractions=async(page,opts)=>{
  await mechanicsInteractions(page,{...opts,models:['quickstroke'],simulatedMs:80000,speed:4,judge:judgeQuickstroke});
  await manualMechanicsInteractions(page,{...opts,models:['quickstroke']});
@@ -15,7 +16,7 @@ export const quickstrokeInteractions=async(page,opts)=>{
 };
 export const quickstrokeLesson=async(page,opts,language)=>{
  if(language==='de'){
-  await opts.openSimLab(page,{program:null});await page.getByTestId('bw-sim-lab-examples').click();const gallery=page.getByTestId('bw-sim-examples');await gallery.getByRole('searchbox').fill('quickstroke');await gallery.locator('[data-model="quickstroke.ldr"]').getByRole('button',{name:/Modell/}).click();await gallery.waitFor({state:'hidden'});
+  await opts.openSimLab(page,{program:null});await openSimLabExamples(page);const gallery=page.getByTestId('bw-sim-examples');await gallery.getByRole('searchbox').fill('quickstroke');await gallery.locator('[data-model="quickstroke.ldr"]').getByRole('button',{name:/Modell/}).click();await gallery.waitFor({state:'hidden'});
  }
  await page.getByTestId('bw-sim-lab-lesson').click();const lesson=page.getByTestId('bw-sim-lesson');await page.waitForFunction(()=>document.querySelector('[data-testid="bw-sim-lesson"]')?.dataset.lesson==='quickstroke');
  await lesson.getByRole('button',{name:language==='de'?'Erklärung zeigen':'Show explanation',exact:true}).click();assert.ok((await lesson.getByTestId('bw-sim-lesson-answer').textContent()).length>100);await lesson.screenshot({path:resolve(opts.shotsDir,'quickstroke-lesson-'+language+'.png')});await lesson.getByRole('button',{name:language==='de'?'Lektion schließen':'Close lesson',exact:true}).click();
