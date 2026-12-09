@@ -1,0 +1,141 @@
+# Code IDE roadmap
+
+Updated: 2026-12-09. Status: approved; first IDE-01 slice planned.
+
+Improve the existing CodeMirror 6 editor and shared Code/Debugger session.
+This document owns the next eight tasks. The [Code IDE contract](CODE-IDE.md)
+retains architecture, source identity and qualified-runtime evidence.
+
+## Starting point
+
+Code already has navigation, breakpoints, source highlighting and shared
+execution controls. Source debugging, locals and frames exist on selected
+routes. The advanced Debugger already provides memory/disassembly, conditional
+block breakpoints, watchpoints, history and supported reverse execution.
+Reuse these implementations through their existing execution owners.
+
+The language dispatcher currently falls back to pseudocode for unrecognized
+languages. The common debug interface has line breakpoints and a bounded
+Inspect result, but no general frame/scopes/variable-tree contract.
+
+## Implementation choices
+
+Keep CodeMirror 6. Reuse parser/compiler metadata for small language services;
+qualify the official CodeMirror LSP client and worker/native transports where
+they improve a selected profile. Use DAP concepts for shared inspection while
+retaining the existing runtime owners. Extract workspace, language and build
+controllers incrementally as their features leave the large Code component.
+New shipped dependencies must meet the existing permissive-license policy.
+
+## IDE-01 — Language correctness
+
+**Planned.** Give each registered editor language an explicit grammar family
+or plain-text fallback. Keep indentation and comments specific to that mode.
+Preserve lazy loading and the existing CodeMirror editor.
+
+**Done when:** unsupported languages never silently receive pseudocode syntax;
+representative comments, literals and structural forms use the intended mode;
+Enter/comment behavior matches it. Delayed grammar loading cannot replace a
+newer selection. Editing, undo, breakpoints and source identity survive mode
+changes. Tests exercise real CodeMirror state and transactions.
+
+## IDE-02 — Problems
+
+**Planned.** Normalize compiler/parser diagnostics into document, revision,
+profile, severity, range and message. Add a Problems list, editor markers and
+navigation while retaining raw build output.
+
+**Done when:** a real failing build yields a clickable diagnostic on the correct
+source range; edits, profile changes and late replies cannot publish stale
+results. Generated locations are mapped only with producer evidence; otherwise
+the diagnostic names generated output without inventing an authored location.
+
+## IDE-03 — Completion and navigation
+
+**Planned.** Add a language-service interface for completion, hover/signatures,
+outline and go-to-definition. Start with one qualified language and local API
+information; add providers incrementally.
+
+**Done when:** suggestions reflect the selected language/runtime and available
+APIs; outline and navigation use the current revision; stale replies are
+ignored. The first provider works offline with packaged assets. Further
+providers load on demand and declare the operations they actually implement.
+
+## IDE-04 — Debug workspace
+
+**Planned.** Keep source, inspection and the current machine visible together
+in resizable panels. Reuse Code, Debugger, Controller and history components.
+
+**Done when:** docking, collapsing and switching panels preserve editor state
+and the same execution owner. A breakpoint journey proves unchanged session,
+PC and output across Code/Debugger/Controller transitions. Keyboard access and
+a compact layout work; advanced tools remain available without opening all
+panels. Historical inspection stays distinct from restoring a machine.
+
+## IDE-05 — Inspection
+
+**Planned.** Extend the common adapter with stop-scoped frames, scopes, paged
+children and read-only watches. Reuse existing 8051 locals/callers and
+interpreter values.
+
+**Done when:** frame selection shows supported values; aggregates load in
+bounded pages; handles from earlier stops or replaced runs are rejected.
+Changed values are visible. Optimized-away, unavailable and approximate data
+remain explicit, and wide integers retain precision. Each provider advertises
+only implemented inspection operations.
+
+## IDE-06 — Source breakpoints
+
+**Planned.** Replace bare line lists with stable source-breakpoint records:
+enabled state, binding information and independently advertised hit counts,
+conditions and logpoints. Reuse existing machinery where semantics match.
+
+**Done when:** a real loop proves hit-count and logpoint behavior on the first
+supported adapter. Conditions inspect the intended scope and report unsupported
+expressions. Edits preserve requested markers without binding them to a
+different compiled revision. Unsupported options explain their limitation;
+existing block and machine breakpoints continue working.
+
+## IDE-07 — Project workspace
+
+**Planned.** Add project documents, tabs, file search and build/run configurations
+while preserving authored/generated source identity and project persistence.
+
+**Done when:** a two-file project survives save/reopen and export/import with
+its names, text and entry point intact. Open documents retain independent undo
+history. Diagnostics/debug locations select the correct file and revision.
+Old projects migrate without source loss. Multi-file builds appear only on
+routes whose compiler/runtime supports them.
+
+## IDE-08 — Runtime expansion
+
+**Planned as separate slices:** JavaScript source debugging; integration
+of the existing [compiled CrispBASIC debug protocol](../packages/crisp-basic/docs/debug-protocol.md).
+Prioritize other runtimes by verified supplier hooks.
+
+**Done when, per slice:** the real runtime proves its advertised breakpoint,
+step, Stop/rerun and inspection behavior. JavaScript declares its language/async
+subset and prevents duplicated external effects during any replay. Compiled
+BASIC distinguishes native POSIX, compiled WASI and the BBCSDL interpreter;
+host requirements and capability gaps remain explicit. Stale replies cannot
+affect a replacement run. A language label never implies universal debugging.
+
+## First slice and shared acceptance
+
+The [IDE-01 claim](../lanes/2026-12-09-code-ide-language-correctness.md) covers
+explicit mode selection, Pascal syntax and language-specific indentation in
+the editor, with both tracked GUI copies and focused tests. It does not claim
+all language grammars or completion. Update this document with the delivered
+subset and remaining IDE-01 scope after qualification.
+
+Each task needs focused behavior tests and the rendered checks its UI requires.
+Verify mirror parity, source/artifact identity, cancellation and clean rerun.
+Record browser/build evidence, keyboard access, offline behavior and responsive
+layout as relevant. Packaged hosts and physical boards need separate evidence.
+Keep optional assets lazy and respect the existing distribution policy.
+
+Start with IDE-01, then IDE-02 and the first IDE-03 provider. Deliver IDE-04–06
+incrementally; IDE-07 builds on document identities and diagnostics. IDE-08
+uses separately qualified supplier/consumer slices. Follow the [lane protocol](../LANES.md)
+and [CI policy](CI-ON-DEMAND.md); implementation details remain in the contract
+and owning claim rather than duplicated across root plans.
