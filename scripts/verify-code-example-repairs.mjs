@@ -219,6 +219,31 @@ const cases = {
         await diagnostic.getByRole('button', {name: 'Dismiss warning'}).click();
         await diagnostic.waitFor({state: 'hidden'});
     },
+    async retro (page) {
+        await selectCodeLanguage(page, '📺 BAS');
+        const profile = page.getByTestId('bw-basic-profile');
+        for (const id of ['c64-basic', 'crispbasic-cpc', 'cpc6128-basic']) {
+            await profile.selectOption(id);
+            await load(page, 'Write a first message');
+            await code(page).getByText(/OUT=HELLO/).waitFor();
+            await page.getByTestId('bw-basic-run').filter({visible: true}).first().click();
+            if (id === 'cpc6128-basic') {
+                const roms = page.getByTestId('bw-cpc-rom-dialog');
+                await roms.waitFor();
+                await page.keyboard.press('Escape');
+            } else {
+                const canvas = dock(page, 'controller').locator('canvas[data-retro-screen]');
+                await canvas.waitFor();
+                assert.equal(await canvas.getAttribute('data-retro-screen'), id);
+                await page.waitForFunction(() => {
+                    const screen = document.querySelector('canvas[data-retro-screen]');
+                    const pixels = screen?.getContext('2d').getImageData(0, 0, screen.width, screen.height).data;
+                    return pixels?.some((value, index) => index % 4 === 3 && value === 255);
+                });
+                await page.getByRole('img', {name: 'Stop', exact: true}).click();
+            }
+        }
+    },
     async profiles (page) {
         await chooseMachine(page, 'generic-8052');
         await selectCodeLanguage(page, '🔧 C');

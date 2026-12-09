@@ -1,5 +1,22 @@
 # Code route, example and Controller qualification
 
+## Verified reproductions
+
+Use `node scripts/verify-code-example-repairs.mjs <preview-url> <case>` to
+repeat a browser case on a production build. With no case names the script runs
+every case in a fresh browser context. The rows below cover the reported failures
+and identify which broader checks still need fixtures or assertions.
+
+| Case | Observable result | Remaining qualification |
+| --- | --- | --- |
+| `pico`, `scratch`, `profiles` | Pico MicroPython prints 42 in the Controller at 820 px with Web Serial unavailable. Scratch Pseudocode shows the 42 speech bubble. The single-profile rows stay hidden. | Other zoom levels, splits, and machine/profile transitions. |
+| `esp8266`, `tiny`, `eater` | Both Run controls advance all eight ESP8266 LEDs on the circuit. ATtiny85 Timer0 drives the dimmer circuit. The Eater lessons illuminate only their authored LEDs. | Other recipes with pin declarations, including their observable output. |
+| `stc`, `kim1` | STC89 opens Controller and prints `Comfortable`. Native KIM-1 BASIC prints a descending even count with the configured compiler. The invalid-source diagnostic can be dismissed. | Broader console precedence and stale-output checks. |
+| `riscv` | Debug from entry reaches C source lines. Normal exit disables further stepping. | Equivalent lifecycle checks on other debugger backends. |
+| `calliope` | CP1 clears on machine change. Calliope and its serial console can be moved and resized independently. | All other machine transitions, late runtime events and grid persistence. |
+| `arduboy` | The C tab stays usable after selecting Arduboy, and the sketch changes the simulator display. | Repeated transitions from other machines and native Pseudocode support. |
+| `retro` | C64 and CrispBASIC CPC load their first lesson and render in Controller. The Amstrad profile prompts for the owner's ROMs. | Running the twelve owner-ROM lessons with supplied media. |
+
 ## Intake and builds
 
 - [ ] Fetch Brickwright, bw-board, bw-circuit-ui, ACK, CrispBASIC and Cowgol main branches and PR heads before each batch. Record the exact Brickwright tree, vendor pins, PR heads checked and any outstanding checks in the build receipt. Reconcile already-merged work and qualified open PRs before opening a parallel fix. Merge only the exact green heads. Keep overlapping hosted jobs to a minimum.
