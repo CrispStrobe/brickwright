@@ -8,6 +8,7 @@ import {mkdirSync,writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {openRobotLabTab} from './lib/sim-lab-toolbar-gate.mjs';
 import {judgeAxisPlotter} from './lib/sim-lab-axis-plotter-judge.mjs';
+import {openSimLabExamples} from './lib/sim-lab-open-examples.mjs';
 const url=process.env.BW_PREVIEW_URL||'http://127.0.0.1:8767/';
 const dir=resolve('artifacts/preview-repairs');mkdirSync(dir,{recursive:true});
 const engines = process.env.BW_PREVIEW_ENGINES?.split(',') || ['chromium','webkit'];
@@ -24,7 +25,7 @@ for(const [name,type] of [['chromium',chromium],['webkit',webkit]].filter(([name
   await page.goto(url,{waitUntil:'domcontentloaded'});
   await openRobotLabTab(page);await page.waitForFunction(()=>window.__bwSimLab?.status==='ready');
   const select=async id=>{
-   await page.getByTestId('bw-sim-lab-examples').click();const gallery=page.getByTestId('bw-sim-examples');await gallery.getByRole('searchbox').fill(id);
+   await openSimLabExamples(page);const gallery=page.getByTestId('bw-sim-examples');await gallery.getByRole('searchbox').fill(id);
    await gallery.locator(`[data-model="${id}.ldr"]`).getByRole('button',{name:/^Open model \+ program:/}).click();
    await page.waitForFunction(file=>{const p=window.__bwSimLab?._pane;return p?.state.modelFile===file&&p.state.status==='ready'&&!p.state.programLoading&&p.props.vm.runtime.targets.some(t=>t.blocks.getScripts().length);},id+'.ldr');
    await page.getByTestId('bw-sim-lab-3d-canvas').waitFor();

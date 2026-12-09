@@ -117,13 +117,16 @@ test('expanded KIM-1 exports C89 and leaves the authored listing and profile sel
     assert.equal(editor.state.status, 'KIM-1 C89 source downloaded');
 });
 
-test('source diagnostics keep the BASIC document and highlight the physical source line', async () => {
+test('source diagnostics keep the BASIC document and mark Problems separately from the execution line', async () => {
     const editor = fixture(async () => { throw Object.assign(new Error('EVAL requires run-time parsing'), {line: 4, column: 7}); });
     const before = editor.state.codeDocument;
     await editor.compileCrispBasic();
     assert.equal(editor.state.codeDocument, before);
     assert.equal(editor.state.lang, 'basic');
-    assert.deepEqual(editor.highlights, [4]);
+    assert.deepEqual(editor.highlights, []);
+    const [problem] = editor.visibleCodeProblems();
+    assert.equal(problem.line, 4);
+    assert.equal(problem.from, null, 'the fixture has no physical line four to navigate');
     assert.match(editor.state.status, /lesson\.bas:4:7:.*EVAL/);
     assert.equal(editor.state.buffers.c, undefined);
 });

@@ -10,6 +10,8 @@ import {isMachinePickerBackdrop} from './machine-picker-view.js';
 import {collectCodeNotices} from './code-notices.js';
 import {collectCodeToolbarActions, runCodeActionFromFlag, selectCodeAction} from './code-toolbar-options.js';
 import CodeIdeDebugControls, {CodeIdeEditMenuItems, CodeIdeEditTools, CodeIdeStyle, CodeIdeTargets} from './code-ide-toolbar.jsx';
+import CodeIdeProblems from './code-ide-problems.jsx';
+import {CodeProblemsSession, captureCodeProblemContext, sameCodeProblemContext} from '../../lib/code-problems.js';
 import {codeIdeOwnsRoute, codeIdeSessionFor} from '../../lib/code-ide-session.js';
 import {codeIdeRouteSummary} from '../../lib/code-ide-routes.js';
 import {firmwareLineDebugInfo, sdccSourceDebugInfo, sdccDataSymbols, sdccLocalSymbols, sourceDigest}
@@ -130,6 +132,8 @@ import {PORTABLE_GPIO_PROFILES} from 'bw-board/portable-gpio.js';
 import {getCostumeDocument, inspectArtwork, applyArtwork, syncAnimationResources} from '../../lib/bw-artwork-bundle.js';
 import {captureCodeArtwork, codeArtworkMatches, retainCodeArtwork,
     captureCodeArtworkRevision, codeArtworkRevisionMatches} from '../../lib/bw-code-artwork.js';
+
+const NO_CODE_PROBLEMS = Object.freeze([]);
 
 // The example sources — upstream's and the locally-authored games, kept in
 // separate files so the upstream one stays synchronizable — are 266 KiB raw
@@ -2583,6 +2587,13 @@ class PseudocodeImporter extends React.Component {
             this._lastBasicEditor = this.state.lang;
         }
         this.syncCodeRunRoute();
+        // Route selection can change after render. Retire that old batch in
+        // the next commit; publication and clicks also check current ownership.
+        if (this.state.codeProblems && !this._codeProblems?.isCurrent(this.state.codeProblems, this.codeProblemContext())) {
+            this.setState(state => state.codeProblems &&
+                !this._codeProblems?.isCurrent(state.codeProblems, this.codeProblemContext(state)) ?
+                {codeProblems: null} : null);
+        }
         if (this.state.codeTargetDialog?.isCurrent() === false) this._cancelCodeTarget?.();
         this.syncMicrobitSensorSource();
         if (this.props.academyRequest && this.props.academyRequest !== prevProps.academyRequest) {
@@ -4883,6 +4894,7 @@ class PseudocodeImporter extends React.Component {
         this._ideSlotObserver?.disconnect();
         window.removeEventListener('beforeunload', this._onAcademyBeforeUnload);
         this._unmounted = true;
+        this._codeProblems?.invalidate();
         if (this._basicCompileRequest) this.cancelBasicCompilation();
         if (this._sqliteDatabase || this._sqliteRequest) this.clearInAppSql();
         this._pdp11DiskRequest?.controller?.abort();
@@ -8593,6 +8605,8 @@ ${pseudo}`;
     }
 
     _onExplicitStopCodeRun = () => {
+        this._codeProblems?.invalidate();
+        if (!this._unmounted && this.state.codeProblems) this.setState({codeProblems: null});
         // A VM stop is also emitted during Run. Only an explicit Stop cancels a pending compiler.
         const build = this._codeBuild;
         if (build) {
@@ -10500,8 +10514,10 @@ ${document.code}` : document.code;
         const request = this._basicCompileRequest;
         if (!request) return;
         this._basicCompileRequest = null;
+        const cancelledProblems = this._codeProblems?.cancel(request.problemTicket);
         request.controller.abort();
         if (!this._unmounted) this.setState(state => this._basicCompileRequest ? null : ({
+            ...(cancelledProblems && state.codeProblems?.ticket === request.problemTicket ? {codeProblems: null} : {}),
             busy: false, ...(state.status === this.L.basicC99Compiling && {status: ''})
         }));
     }
@@ -10513,6 +10529,7 @@ ${document.code}` : document.code;
             this.state.basicGenerationFailed) return;
         const source = this.activeCode();
         if (!source.trim() || this.basicGenerationPlaceholder(source)) return;
+        const editorAtRequest = this.codeProblemContext();
         const codeRoute = this._codeRunRoute;
         const programDevice = this.codeDevice();
         let device = runOnBoard && !programDevice && crispBasicCpmAvailable(programDevice) ? 'cpm8080' : programDevice;
@@ -10525,7 +10542,7 @@ ${document.code}` : document.code;
                 crispBasicSourceTargets.map(route => ({id: route.id, label: `${route.label} · ${route.compact ? 'C89' : 'C99'}`})));
             if (!device || this._unmounted || this.state.busy || this.state.running || this.state.basicResetting ||
                 this._codeRunRoute !== codeRoute || this.state.lang !== 'basic' || this.activeCode() !== source ||
-                this.codeDevice() !== programDevice) return;
+                this.codeDevice() !== programDevice || !sameCodeProblemContext(editorAtRequest, this.codeProblemContext())) return;
         }
         const compileState = {...this.state};
         const document = this.codeDocumentSnapshot();
@@ -10537,16 +10554,21 @@ ${document.code}` : document.code;
             state.codeDocument === compileState.codeDocument && state.libraryTarget === compileState.libraryTarget &&
             state.basicProfile === compileState.basicProfile && state.basicEngine === compileState.basicEngine &&
             this.codeDevice() === programDevice && this.props.vm === vm;
-        const request = this._basicCompileRequest = {controller, matchesSource, runOnBoard};
+        const problemTicket = this.beginCodeProblems();
+        const request = this._basicCompileRequest = {controller, matchesSource, runOnBoard, problemTicket};
         const owns = () => !this._unmounted && this._basicCompileRequest === request;
         const current = (state = this.state) => owns() && matchesSource(state);
         const compileOnMachine = (code, target, format, language, extra) =>
             this.hostedCompileC(code, target, format, language, extra, signal);
-        this.setState({busy: true, status: this.L.basicC99Compiling, basicDiagnostic: null});
+        this.setState({busy: true, status: this.L.basicC99Compiling, basicDiagnostic: null, codeProblems: null});
+        let problemStage = {producer: 'crispbasic-compiler', sourceKind: 'authored'};
         try {
             const prepare = basicCompilerTarget(device) === 'riscv32' ? prepareCrispBasicRiscv : prepareCompiledBasic;
             const built = await prepare({source, device, filename: compileState.basicFilename || 'editor.bas', signal});
             if (!current()) return;
+            // Later failures belong to generated C, linking or transport. A C
+            // line number is not an authored BASIC location without a source map.
+            problemStage = {producer: 'generated-c', sourceKind: 'generated', filename: 'generated.c'};
             if (runOnBoard && built.target === 'cpm8080') {
                 const route = ackRouteFor('c', 'z80', 'cpm');
                 const bytes = await compileAck(built.c, route, {signal});
@@ -10609,8 +10631,9 @@ ${document.code}` : document.code;
         } catch (error) {
             if (current()) {
                 const diagnostic = this.crispBasicDiagnostic(error, this.state.basicFilename || 'editor.bas');
-                this.setState({status: diagnostic.message, basicDiagnostic: diagnostic});
-                if (diagnostic.line) this.setHighlightedLine(diagnostic.line);
+                this.setState(state => current(state) ? {status: diagnostic.message, basicDiagnostic: diagnostic,
+                    ...(typeof error.log === 'string' && error.log ? {output: error.log} : {}),
+                    ...this.codeProblemPatch(problemTicket, error, problemStage, state)} : null);
             }
         } finally {
             // React can batch the projection updater with this completion.
@@ -12285,12 +12308,14 @@ ${document.code}` : document.code;
         // compiles the active editable language and keeps its existing checks.
         const lang = typeof pseudocode === 'string' ? 'pseudocode' : this.state.lang;
         if (!TWO_WAY.has(lang) && !this.canLiftAsm()) { this.setState({busy: false, status: this.L.stCOneWay}); return; }
-        this.setState({busy: true, status: this.L.stCompiling});
+        const problemTicket = this.beginCodeProblems();
+        this.setState({busy: true, status: this.L.stCompiling, codeProblems: null});
         const pending = this._animationImport;
         const uploads = this.state.uploads;
         const appliedUploads = new Set();
         const stage = this.props.vm.runtime.getTargetForStage();
         const activeAtStart = this.activeCode();
+        let problemStage = {producer: lang === 'python' ? 'python-to-blocks' : 'to-blocks', sourceKind: 'authored'};
         try {
             let source = typeof pseudocode === 'string' ? pseudocode : this.activeCode();
             const refusal = codeDocumentConversionRefusal(this.state.codeDocument, lang, source);
@@ -12354,6 +12379,9 @@ ${document.code}` : document.code;
             if (validateCrispBasicPseudocode(source)) throw crispBasicModeError('To blocks');
             const SB3Creator = (await this.lib()).default;
             const creator = new SB3Creator();
+            const authoredPseudocode = languageAtStart === 'pseudocode' && lang === 'pseudocode' && source === activeAtStart;
+            problemStage = {producer: 'pseudocode-to-blocks', sourceKind: authoredPseudocode ? 'authored' : 'generated',
+                ...(!authoredPseudocode ? {filename: 'generated.bw'} : {})};
             creator.parse(source);
             const circuitDeclaration = creator.project.stc;
             const pinSpelling = SB3Creator.PIN_SPELLING?.[codeTargetFromSource('pseudocode', source)];
@@ -12363,6 +12391,7 @@ ${document.code}` : document.code;
                     if (invalid) throw new Error(`${part.name}: ${invalid} is unavailable on ${circuitDeclaration.device}. Use ${pinSpelling[1]}.`);
                 }
             }
+            problemStage = {producer: 'to-blocks', sourceKind: 'unknown'};
             if (lang === 'cowgol' && strict && scratchExample && creator.project.stc?.device) {
                 throw new Error(this.L.cowgolRequiresStageSource);
             }
@@ -12586,12 +12615,13 @@ ${document.code}` : document.code;
                 publishedBuffers !== null && this.state.buffers === publishedBuffers};
         } catch (e) {
             const failure = conversionFailure(e);
-            publishEditor({status: this.L.stError(failure.message), conversionReport: {
+            publishEditor(state => ({status: this.L.stError(failure.message),
+                ...this.codeProblemPatch(problemTicket, e, problemStage, state), conversionReport: {
                 direction: `${LANG_LABEL[lang] || lang} → Blocks`, preserved: false,
                 changed: [], unsupported: failure.issues,
                 ...(failure.diagnostics ? {diagnostics: failure.diagnostics, sourceSpan: failure.sourceSpan,
                     code: failure.code} : {})
-            }});
+            }}));
             if (strict) throw e;
         } finally {
             // React may apply this updater after a newer conversion starts.
@@ -12718,6 +12748,68 @@ ${document.code}` : document.code;
         }
         return `code-editor-${this._ideEditorRevision}`;
     }
+
+    codeLanguageServiceContext () {
+        const language = this.state.lang;
+        const device = this.codeDevice();
+        const savedRuntime = this.state.codeDocument?.runtime;
+        // The first service is qualified for the in-app JavaScript console.
+        // Board generation, simulator prompt replay and guest interpreters
+        // have different APIs, even though their editor language is identical.
+        const consoleRuntime = language === 'javascript' && !device && !this.state.libraryProgram &&
+            this.state.driverMode !== 'simulator' && (!savedRuntime || savedRuntime === 'javascript');
+        return {
+            language,
+            runtime: consoleRuntime ? 'javascript-console' : null,
+            profile: this.state.jsExecution || 'classic',
+            environment: JSON.stringify([device, this.state.driverMode, savedRuntime,
+                this.state.libraryTarget, this.state.libraryProgram?.interpreter])
+        };
+    }
+
+    codeProblemContext (state = this.state) {
+        const language = state.lang;
+        const target = state.libraryTarget || resolveCodeTarget(state.codeDocument?.target) ||
+            codeTargetFromSource('pseudocode', state.buffers?.pseudocode || '');
+        const basic = language === 'basic' &&
+            (state.libraryProgram?.basicProfile || basicProfileFor(target, state.basicProfile));
+        const bufferKey = basic?.standalone ? basic.id : language;
+        const source = language === 'asm' && state.asmMode === 'listing' ? state.asmListing || '' :
+            state.buffers?.[bufferKey] || '';
+        // Include selectors independently of syncCodeRunRoute(), which runs
+        // after render. A profile change must hide old Problems immediately.
+        const profile = JSON.stringify([target, state.basicProfile, state.basicEngine, state.pythonRunProfile,
+            state.asmMode, state.asmDialect, state.jsExecution, state.riscvCRoute,
+            state.logoProfile, state.sqlProfile, state.codeDocument?.pascal,
+            this._codeRunRoute?.profile, this._codeRunRoute?.action]);
+        const filename = language === 'basic' ? state.basicFilename || 'editor.bas' :
+            language === 'python' ? 'editor.py' : language === 'pseudocode' ? 'editor.bw' : `editor.${language || 'txt'}`;
+        return captureCodeProblemContext({sourceIdentity: this.ideEditorIdentity(), source, language, profile, filename,
+            revision: state.codeDocument?.revision ?? null, vm: this.props.vm, route: this._codeRunRoute,
+            document: state.codeDocument, buffers: state.buffers});
+    }
+
+    beginCodeProblems () {
+        if (!this._codeProblems) this._codeProblems = new CodeProblemsSession();
+        return this._codeProblems.begin(this.codeProblemContext());
+    }
+
+    codeProblemPatch (ticket, error, options, state = this.state) {
+        if (this._unmounted) return {};
+        const batch = this._codeProblems?.publish(ticket, this.codeProblemContext(state), error, options);
+        return batch ? {codeProblems: batch} : {};
+    }
+
+    visibleCodeProblems () {
+        const batch = this.state.codeProblems;
+        return !this._unmounted && this._codeProblems?.isCurrent(batch, this.codeProblemContext()) ?
+            batch.problems : NO_CODE_PROBLEMS;
+    }
+
+    revealCodeProblem = problem => {
+        if (this.props.isVisible === false || !this.visibleCodeProblems().includes(problem)) return false;
+        return this._cmEditor?.revealDiagnostic(problem) || false;
+    };
 
     captureCodeIdeEditor = editor => {
         this._cmEditor = editor;
@@ -16147,6 +16239,7 @@ ${document.code}` : document.code;
             actionChoice(runChoiceKey, primary.run)?.id);
         const authoredText = this.activeCode();
         const editorText = language === 'pascal' ? pascalEditorText(authoredText) : authoredText;
+        const codeProblems = this.visibleCodeProblems();
         const onEditorChange = text => this.setActiveCode(language === 'pascal' ?
             applyPascalEditorText(authoredText, text) : text);
         const compactTools = <div data-code-max-tools>
@@ -16417,6 +16510,9 @@ ${document.code}` : document.code;
                             lang={this.state.lang}
                             isVisible={this.props.isVisible}
                             sourceIdentity={this.ideEditorIdentity()}
+                            languageServiceContext={this.codeLanguageServiceContext()}
+                            locale={this.props.locale}
+                            diagnostics={codeProblems}
                             highlightedLine={this.codeIdeSourceMatches() && this.state.ideSnapshot.line ? this.state.ideSnapshot.line :
                                 this.state.ideHighlightIdentity === this.ideEditorIdentity() ? this.state.ideHighlightedLine : null}
                             onCursorChange={this.onCodeIdeCursor}
@@ -16435,6 +16531,9 @@ ${document.code}` : document.code;
                         readOnly={!TWO_WAY.has(this.state.lang) && !EDITABLE_ONE_WAY(this.state.lang, this.state.asmMode, this.state.codeDocument?.lang) || academyReadOnly}
                     />
                 )}
+
+                <CodeIdeProblems problems={codeProblems} locale={this.props.locale}
+                    batchId={this.state.codeProblems?.ticket.generation} onSelect={this.revealCodeProblem} />
 
                 {this.renderCircuitOffer()}
 

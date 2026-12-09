@@ -6,6 +6,7 @@ import {writeFileSync} from 'node:fs';
 import {mechanicsInteractions,manualMechanicsInteractions} from './sim-lab-mechanics-gate.mjs';
 import {openManualControls} from './sim-lab-manual-controls.mjs';
 import {judgeSevenMachinesRun} from './sim-lab-seven-machines-judge.mjs';
+import {openSimLabExamples} from './sim-lab-open-examples.mjs';
 export const SEVEN_MODELS=[['mean-machine',212,26000],['stepworks',240,30000],['stride-lab',75,36000],['twinpoint',117,90000],['butterfly',224,40000],['tempo-loop',85,36000],['tilt-lab',161,40000],['axis-plotter',256,110000]];
 export const sevenMachinesInteractions=async(page,opts)=>{
  page.setDefaultTimeout(90000);const results={};
@@ -45,7 +46,7 @@ export const sevenMachinesInteractions=async(page,opts)=>{
 export const sevenGermanLessons=async(page,opts)=>{
  await opts.openSimLab(page,{program:null});
  for(const [id]of SEVEN_MODELS.filter(([id])=>!opts.models||opts.models.includes(id))){
-  await page.getByTestId('bw-sim-lab-examples').click();const gallery=page.getByTestId('bw-sim-examples');await gallery.getByRole('searchbox').fill(id);
+  await openSimLabExamples(page);const gallery=page.getByTestId('bw-sim-examples');await gallery.getByRole('searchbox').fill(id);
   await gallery.locator(`[data-model="${id}.ldr"]`).getByRole('button',{name:/^Lektion lesen:/}).click();await gallery.waitFor({state:'hidden'});
   const lesson=page.getByTestId('bw-sim-lesson');await page.waitForFunction(id=>document.querySelector('[data-testid="bw-sim-lesson"]')?.dataset.lesson===id,id);await lesson.getByRole('button',{name:'Erklärung zeigen',exact:true}).click();assert.ok((await lesson.getByTestId('bw-sim-lesson-answer').textContent()).length>70);
   await lesson.screenshot({path:resolve(opts.shotsDir,id+'-lesson-de.png')});await lesson.getByRole('button',{name:'Lektion schließen',exact:true}).click();console.log('PASS German lesson '+id);

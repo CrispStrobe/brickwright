@@ -517,7 +517,7 @@ const ABOUT_GROUPS = [
                 url: 'https://codemirror.net/',
                 license: 'MIT',
                 licenseUrl: 'https://github.com/codemirror/dev/blob/main/LICENSE',
-                role: 'Code editor (view, state, language, commands, search, lang-cpp, lang-python, lang-javascript)'
+                role: 'Code editor (view, state, language, commands, search, lint, lang-cpp, lang-python, lang-javascript)'
             },
             {
                 name: 'xterm.js',

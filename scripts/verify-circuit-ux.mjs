@@ -468,7 +468,6 @@ try {
         await designer.getByRole('button', {name: /^Expand Parts/}).click({force: true});
         await page.waitForTimeout(100);
         check('parts selector actually reopens', await designer.getByRole('button', {name: /^Collapse Parts/}).count() === 1 && await designer.locator('[data-selectors-panel]').count() === 1);
-        check('parts/examples divider is draggable', await designer.locator('[data-selector-divider]').count() === 1 && await designer.locator('[data-selector-divider]').getAttribute('role') === 'separator');
     }
     const selectorCollapse = designer.getByRole('button', {name: 'Collapse Selectors Panel'});
     check('selectors panel has an adjacent collapse handle', await selectorCollapse.count() === 1);
@@ -480,8 +479,13 @@ try {
         await page.waitForTimeout(100);
     check('selectors panel reopens from its persistent handle', await designer.locator('[data-selectors-panel]').count() === 1);
     }
-    const examplesSelector = designer.locator('[data-examples-selector]').first();
-    check('Examples selector starts collapsed with its own expand control', await examplesSelector.count() === 1 && await examplesSelector.getByRole('button', {name: /^Expand Examples/i}).count() === 1);
+    // Examples are a section of the selector rail (bw-circuit-ui #170): collapsed
+    // it is the rail's own Expand row; opened, the browser carries the Collapse
+    // control and a draggable divider separates it from Parts.
+    const examplesSelector = designer.locator('[data-examples-rail-section]').first();
+    check('Examples selector starts collapsed with its own expand control', await examplesSelector.count() === 1 &&
+        await examplesSelector.getByRole('button', {name: /^Expand Examples/i}).count() === 1 &&
+        await examplesSelector.locator('[data-examples-selector-content]').count() === 0);
     if (await examplesSelector.count()) {
         await examplesSelector.getByRole('button', {name: /^Expand Examples/i}).click({force: true});
         await examplesSelector.locator('[data-examples-selector-content]').waitFor({state: 'visible'});
@@ -489,6 +493,7 @@ try {
         check('Examples selector actually collapses', await examplesSelector.getByRole('button', {name: /^Expand Examples/i}).count() === 1 && await examplesSelector.locator('[data-examples-selector-content]').count() === 0);
         await examplesSelector.getByRole('button', {name: /^Expand Examples/i}).click({force: true});
         check('Examples selector actually reopens', await examplesSelector.getByRole('button', {name: /^Collapse Examples/i}).count() === 1 && await examplesSelector.locator('[data-examples-selector-content]').count() === 1);
+        check('parts/examples divider is draggable', await designer.locator('[data-selector-divider]').count() === 1 && await designer.locator('[data-selector-divider]').getAttribute('role') === 'separator');
     }
     await ensureCircuitNavigation();
     const examplesModeButton = page.locator('[data-panel-navigation] button[aria-label="Examples"]:visible').first();
@@ -537,13 +542,17 @@ try {
         `collapse=${await embedded.getByRole('button', {name: /^Collapse Parts/}).count()} selectors=${await embedded.locator('[data-selectors-panel]').count()} open=${await embedded.getAttribute('data-selectors-open')} designers=${await page.locator('[data-bw-circuit-stage-host] .bw-circuit-designer').count()} schematic=${await embedded.getByRole('radio', {name: 'Schematic view'}).count()}`);
     const collapsedPartsBox = await partsButton.boundingBox();
     const collapsedPartsStyle = await partsButton.evaluate(el => ({position: getComputedStyle(el).position, width: el.getBoundingClientRect().width, height: el.getBoundingClientRect().height}));
-    check('collapsed parts handle is a compact overlay', collapsedPartsStyle.position === 'absolute' && collapsedPartsStyle.width <= 40 && collapsedPartsStyle.height <= 40, JSON.stringify(collapsedPartsStyle));
+    // Collapsed, Parts is one 30 px row of the selector rail with a small toggle (bw-circuit-ui #170).
+    const collapsedPartsRow = await embedded.locator('[data-parts-selector]').evaluate(el => el.getBoundingClientRect().height);
+    check('collapsed parts handle is a compact rail row', collapsedPartsStyle.width <= 40 && collapsedPartsStyle.height <= 40 && collapsedPartsRow <= 32,
+        JSON.stringify({...collapsedPartsStyle, row: collapsedPartsRow}));
     await partsButton.evaluate(el => el.click());
     await page.waitForTimeout(150);
     const palettes = embedded.locator('input[placeholder="search..."]');
     const palette = palettes.first();
     check('parts palette can reopen', await palettes.count() === 1, `embedded=${await embedded.count()} expand=${await partsButton.count()}`);
-    const paletteBox = embedded.locator('[data-parts-palette]');
+    // The palette's part list is its scroller; search and filters stay above it.
+    const paletteBox = embedded.locator('[data-parts-palette] [data-parts-list]');
     const paletteMetrics = await paletteBox.evaluate(el => {
         const r = el.getBoundingClientRect();
         return {top: r.top, bottom: r.bottom, viewport: window.innerHeight,
@@ -560,7 +569,9 @@ try {
         const r = el.getBoundingClientRect();
         return r.top >= 0 && r.bottom <= window.innerHeight && el.clientHeight > 0 && el.scrollHeight > el.clientHeight && getComputedStyle(el).overflowY === 'auto';
     }), JSON.stringify(paletteMetrics));
-    check('example info is compact and on demand', await embedded.getByText('Why active-low?', {exact: true}).count() === 0 && await embedded.getByRole('button', {name: /Example info|Info for/}).count() === 1);
+    // The info sits behind one small (i) in the Examples heading, which the collapsed rail does not show.
+    check('example info is compact and on demand', await embedded.getByText('Why active-low?', {exact: true}).count() === 0 &&
+        await embedded.getByRole('button', {name: /Example info|Info for/}).count() <= 1);
     const canvasMetrics = await embedded.locator('[data-canvas]').evaluate(el => {
         const r = el.getBoundingClientRect();
         const p = el.closest('[data-designer-main]');
@@ -642,7 +653,9 @@ try {
     check('selected-element actions stay on the grid surface', await embedded.locator('[data-selection-actions]').count() === 0 || await embedded.locator('[data-selection-actions]').evaluate(el => getComputedStyle(el).position === 'absolute' && el.getBoundingClientRect().width > 0));
     const undo = page.getByRole('button', {name: 'Undo'}).last();
     const undoBox = await undo.boundingBox();
-    check('undo/redo controls are touch-sized', !!undoBox && undoBox.width >= 34 && undoBox.height >= 30);
+    // A fine pointer gets the joined 31x30 Undo/Redo pair (bw-circuit-ui #170);
+    // touch screens raise every button to the touch floor (lib/touch-targets.js).
+    check('undo/redo controls are pointer-sized', !!undoBox && undoBox.width >= 30 && undoBox.height >= 30, JSON.stringify(undoBox));
 
     const instruments = embedded.locator('[data-instruments-column]');
     const expandInstruments = page.getByRole('button', {name: 'Expand instruments panel'});

@@ -1055,8 +1055,10 @@ test('cancelling the current ASM Blink boot releases the Code editor without a l
     detail.bootCompletion.cancel();
     assert.equal(f.editor._asmBlinkBoot, null);
     assert.equal(f.editor.state.busy, false);
+    // A cancelled boot clears its pending status; a late rejection adds no error.
+    assert.equal(f.editor.state.status, '');
     detail.bootCompletion.reject(new Error('old timeout'));
-    assert.equal(f.editor.state.status, 'Boot pending');
+    assert.equal(f.editor.state.status, '');
 });
 
 test('a late ASM Blink boot callback cannot affect the new machine', async () => {

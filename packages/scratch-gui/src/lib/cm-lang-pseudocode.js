@@ -2,7 +2,7 @@
  * Minimal CodeMirror 6 language mode for BrickWright pseudocode.
  * StreamLanguage — no Lezer grammar needed for keyword + string + comment highlighting.
  */
-import {StreamLanguage} from '@codemirror/language';
+import {LanguageSupport, StreamLanguage, indentService} from '@codemirror/language';
 
 const STRUCTURAL = /^(SPRITE|STAGE|GLOBAL|LOCAL|LIST|SHAPE|COSTUME|BACKDROP|SOUND|WHEN|DEFINE|DEVICE|PIN|CLOCK)$/;
 const CONTROL = /^(IF|THEN|ELSE|FOREVER|REPEAT|UNTIL|FAST|STOP)$/;
@@ -35,4 +35,39 @@ const pseudocodeMode = {
     }
 };
 
-export const pseudocode = () => StreamLanguage.define(pseudocodeMode);
+// Only a colon outside a string or comment opens an indented body. Keep
+// incomplete strings local to this line while the user is still typing.
+const opensBlock = text => {
+    let quote = null;
+    let escaped = false;
+    let last = '';
+    for (const char of text) {
+        if (quote) {
+            if (escaped) escaped = false;
+            else if (char === '\\') escaped = true;
+            else if (char === quote) quote = null;
+        } else if (char === '#') {
+            break;
+        } else if (char === '"' || char === "'") {
+            quote = char;
+            last = char;
+        } else if (/\S/.test(char)) {
+            last = char;
+        }
+    }
+    return !quote && last === ':';
+};
+
+const newlineIndent = indentService.of((context, pos) => {
+    // Enter asks for indentation with a simulated line break. Let its normal
+    // command insert the newline and spaces together, as one undoable edit.
+    // Pasting and other indentation commands do not run this rule.
+    if (context.simulatedBreak !== pos) return undefined;
+    const before = context.lineAt(pos, -1);
+    // Between paired brackets CodeMirror simulates two breaks and an empty
+    // middle line. Take the base indentation from the original line start.
+    const lineStart = context.state.doc.lineAt(pos).from;
+    return context.lineIndent(lineStart, -1) + (opensBlock(before.text) ? context.unit : 0);
+});
+
+export const pseudocode = () => new LanguageSupport(StreamLanguage.define(pseudocodeMode), newlineIndent);

@@ -4,6 +4,37 @@ Completed and rejected work moves here when it no longer belongs in the active
 plan or roadmap. Detailed commit, CI and ownership evidence remains in Git and
 `LANES.md`.
 
+## 2026-12-09
+
+- **The first IDE-03 completion/navigation provider is implemented and locally
+  qualified.** The in-app JavaScript console has lazy completion, hover,
+  signature help, a keyboard-accessible outline and local definitions, backed
+  by the packaged parser and runtime-specific API catalogue. Source, revision,
+  profile, cursor and request guards reject stale results and retained actions.
+  Node 22 passed **252 focused checks**; Chromium passed **15 component checks**,
+  including controlled typing, profile/load races, cached offline operation and
+  a 380-pixel German layout. Navigation preserves Problems/debug state;
+  completion follows ordinary edit invalidation. The [lane record](lanes/2026-12-09-code-ide-language-services.md)
+  records the bounded lexical scope, evidence and hosted qualification in
+  integration PR #2609. Other providers remain in the [roadmap](docs/CODE-IDE-ROADMAP.md).
+
+- **The first IDE-02 Problems slice is implemented and locally qualified.**
+  Python and pseudocode To blocks failures and CrispBASIC compiler errors now
+  have source-bound Problems, CodeMirror lint markers and keyboard navigation.
+  Stale results are rejected; generated output stays unlinked without a map.
+  Node 22 passed 192 checks and Chromium passed 10 focused checks. The
+  [lane record](lanes/2026-12-09-code-ide-problems.md) records limits and the
+  pending hosted qualification in integration PR #2609; further providers and
+  legacy runtime highlights remain in the [roadmap](docs/CODE-IDE-ROADMAP.md).
+
+- **The shared Code IDE roadmap has eight scoped stages**, with the first
+  language-correctness slice implemented: explicit mode selection, common
+  Pascal syntax, ACK BASIC colouring and language-specific pseudocode
+  indentation. Local qualification passed 36 focused tests and 12 rendered
+  Chromium component checks. The [roadmap](docs/CODE-IDE-ROADMAP.md) retains
+  the remaining work; the [lane record](lanes/2026-12-09-code-ide-language-correctness.md)
+  distinguishes component evidence from integration CI and deployment.
+
 ## 2026-09-08
 
 - **The debugger-history browser proof no longer races a program that pauses

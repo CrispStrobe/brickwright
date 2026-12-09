@@ -1,6 +1,6 @@
 # Code IDE roadmap
 
-Updated: 2026-12-09. Status: approved; first IDE-01 slice planned.
+Updated: 2026-12-09. Status: approved; first IDE-01, IDE-02 and IDE-03 slices implemented.
 
 Improve the existing CodeMirror 6 editor and shared Code/Debugger session.
 This document owns the next eight tasks. The [Code IDE contract](CODE-IDE.md)
@@ -14,7 +14,7 @@ routes. The advanced Debugger already provides memory/disassembly, conditional
 block breakpoints, watchpoints, history and supported reverse execution.
 Reuse these implementations through their existing execution owners.
 
-The language dispatcher currently falls back to pseudocode for unrecognized
+The first IDE-01 slice removes the old pseudocode fallback for unrecognized
 languages. The common debug interface has line breakpoints and a bounded
 Inspect result, but no general frame/scopes/variable-tree contract.
 
@@ -29,7 +29,7 @@ New shipped dependencies must meet the existing permissive-license policy.
 
 ## IDE-01 — Language correctness
 
-**Planned.** Give each registered editor language an explicit grammar family
+**In progress; first slice implemented.** Give each registered editor language an explicit grammar family
 or plain-text fallback. Keep indentation and comments specific to that mode.
 Preserve lazy loading and the existing CodeMirror editor.
 
@@ -39,9 +39,21 @@ Enter/comment behavior matches it. Delayed grammar loading cannot replace a
 newer selection. Editing, undo, breakpoints and source identity survive mode
 changes. Tests exercise real CodeMirror state and transactions.
 
+**Implemented:** explicit mode selection and plain-text fallback; a common
+Pascal lexical mode; BASIC colouring for ACK BASIC; pseudocode-only Enter
+indentation through the normal CodeMirror command. Newline and indentation
+undo together, pasted text stays unchanged, and string/comment colons do not
+open a block. Existing deferred C/Python/JavaScript modes remain lazy.
+
+**Remaining:** qualify additional grammar families for the profiles still
+using plain text; expand dialect-specific syntax/comment-command coverage.
+The existing ASM/CARDIAC label tag warning also needs a bounded correction.
+This lexical slice does not provide completion, semantic diagnostics or a
+Pascal dialect validator.
+
 ## IDE-02 — Problems
 
-**Planned.** Normalize compiler/parser diagnostics into document, revision,
+**In progress; first slice implemented and locally qualified.** Normalize compiler/parser diagnostics into document, revision,
 profile, severity, range and message. Add a Problems list, editor markers and
 navigation while retaining raw build output.
 
@@ -50,16 +62,51 @@ source range; edits, profile changes and late replies cannot publish stale
 results. Generated locations are mapped only with producer evidence; otherwise
 the diagnostic names generated output without inventing an authored location.
 
+**Implemented:** Python → Blocks, pseudocode → Blocks and CrispBASIC compiler
+failures feed a keyboard-accessible Problems list and CodeMirror's native lint
+markers and range navigation. Results belong to the exact document, buffer
+revision and language/profile; edits, replacement, cancellation and late replies
+cannot revive stale markers or navigation. Build logs remain available and
+diagnostic markers stay separate from execution-line highlighting. Numbered
+BASIC uses physical line markers when compiler columns refer to prepared text;
+generated C and other unmapped output have no authored-source link.
+
+**Remaining:** qualify additional compiler/parser providers and migrate legacy
+runtime error highlighting into Problems. Hosted qualification is pending in
+[integration PR #2609](https://github.com/CrispStrobe/brickwright/pull/2609).
+The [lane record](../lanes/2026-12-09-code-ide-problems.md) contains the bounded
+slice's Node, browser and dependency evidence.
+
 ## IDE-03 — Completion and navigation
 
-**Planned.** Add a language-service interface for completion, hover/signatures,
-outline and go-to-definition. Start with one qualified language and local API
-information; add providers incrementally.
+**First provider implemented; expansion remains.** A shared language-service
+interface supplies completion, hover/signatures, outline and go-to-definition.
+The first provider is the in-app JavaScript console, with local declarations
+from the packaged parser and explicit console/runtime API information.
 
 **Done when:** suggestions reflect the selected language/runtime and available
 APIs; outline and navigation use the current revision; stale replies are
 ignored. The first provider works offline with packaged assets. Further
 providers load on demand and declare the operations they actually implement.
+
+**Implemented:** a lazy, capability-declared provider; source/revision/profile
+and per-operation ownership; guarded completion acceptance and current-symbol
+navigation; compact English/German controls and keyboard commands. Local
+bindings shadow the API catalogue; owned task helpers appear only for the
+owned console profile. Board, simulator and guest routes do not inherit
+console suggestions. Editing/undo, cursor movement, profile changes and
+replacement invalidate stale results. Navigation preserves source, Problems
+and debug markers; completion is an ordinary undoable source edit with the
+existing invalidation rules. Loaded packaged assets work offline.
+
+**Remaining:** qualify additional language/runtime providers; expand supported
+JavaScript binding and type information where producer evidence supports it.
+The first provider is single-document lexical analysis, with no imported
+symbol resolution, general object/type inference or assignment dataflow.
+Fresh-launch offline packaging and assembled-app qualification remain separate
+from the reproducible component check. See the [usage and contract](CODE-IDE.md#language-tools-first-ide-03-provider)
+and [lane record](../lanes/2026-12-09-code-ide-language-services.md) for the
+delivered subset and evidence carried into integration PR #2609.
 
 ## IDE-04 — Debug workspace
 
@@ -122,11 +169,14 @@ affect a replacement run. A language label never implies universal debugging.
 
 ## First slice and shared acceptance
 
-The [IDE-01 claim](../lanes/2026-12-09-code-ide-language-correctness.md) covers
+The [IDE-01 claim](../lanes/2026-12-09-code-ide-language-correctness.md) records
 explicit mode selection, Pascal syntax and language-specific indentation in
-the editor, with both tracked GUI copies and focused tests. It does not claim
-all language grammars or completion. Update this document with the delivered
-subset and remaining IDE-01 scope after qualification.
+the editor, with both tracked GUI copies and focused tests. Local qualification
+passed 36 tests and 12 rendered Chromium component checks, including actual
+Enter/undo, delayed grammar loading, selection/breakpoint/history preservation
+and editing cached modes offline without further requests. This is component
+evidence; full-app CI, deployment and first-load offline readiness remain
+separate gates. The implementation is carried into integration PR #2609.
 
 Each task needs focused behavior tests and the rendered checks its UI requires.
 Verify mirror parity, source/artifact identity, cancellation and clean rerun.
@@ -134,7 +184,7 @@ Record browser/build evidence, keyboard access, offline behavior and responsive
 layout as relevant. Packaged hosts and physical boards need separate evidence.
 Keep optional assets lazy and respect the existing distribution policy.
 
-Start with IDE-01, then IDE-02 and the first IDE-03 provider. Deliver IDE-04–06
+Extend the first IDE-01–03 slices by qualified language and producer. Deliver IDE-04–06
 incrementally; IDE-07 builds on document identities and diagnostics. IDE-08
 uses separately qualified supplier/consumer slices. Follow the [lane protocol](../LANES.md)
 and [CI policy](CI-ON-DEMAND.md); implementation details remain in the contract

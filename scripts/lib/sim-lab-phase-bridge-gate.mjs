@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {resolve} from 'node:path';
 import {mechanicsInteractions,manualMechanicsInteractions} from './sim-lab-mechanics-gate.mjs';
 import {judgePhaseBridge} from './sim-lab-phase-bridge-judge.mjs';
+import {openSimLabExamples} from './sim-lab-open-examples.mjs';
 export const PHASE_MODELS=['phase-bridge','phase-bridge-misphased'];
 export const phaseBridgeInteractions=async(page,opts)=>{
  await mechanicsInteractions(page,{...opts,models:PHASE_MODELS,simulatedMs:32000,speed:4,judge:judgePhaseBridge});
@@ -22,7 +23,7 @@ export const phaseBridgeInteractions=async(page,opts)=>{
 export const phaseBridgeGermanLessons=async(page,opts)=>{
  await opts.openSimLab(page,{program:null});
  for(const id of PHASE_MODELS){
-  await page.getByTestId('bw-sim-lab-examples').click();const gallery=page.getByTestId('bw-sim-examples');await gallery.getByRole('searchbox').fill(id);await gallery.locator(`[data-model="${id}.ldr"]`).getByRole('button',{name:/Modell/}).click();await gallery.waitFor({state:'hidden'});
+  await openSimLabExamples(page);const gallery=page.getByTestId('bw-sim-examples');await gallery.getByRole('searchbox').fill(id);await gallery.locator(`[data-model="${id}.ldr"]`).getByRole('button',{name:/Modell/}).click();await gallery.waitFor({state:'hidden'});
   await page.getByTestId('bw-sim-lab-lesson').click();const lesson=page.getByTestId('bw-sim-lesson');await page.waitForFunction(id=>document.querySelector('[data-testid="bw-sim-lesson"]')?.dataset.lesson===id,id);
   await lesson.getByRole('button',{name:'Erklärung zeigen',exact:true}).click();assert.ok((await lesson.getByTestId('bw-sim-lesson-answer').textContent()).length>100);await lesson.screenshot({path:resolve(opts.shotsDir,id+'-lesson-de.png')});await lesson.getByRole('button',{name:'Lektion schließen',exact:true}).click();
  }

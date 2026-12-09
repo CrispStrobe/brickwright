@@ -1423,6 +1423,7 @@ Haverbeke and contributors):
 - @codemirror/language — language support infrastructure + StreamLanguage
 - @codemirror/commands — keybindings (indent, undo, etc.)
 - @codemirror/search — search/replace panel
+- @codemirror/lint — diagnostic markers, hover messages and navigation
 - @codemirror/autocomplete — bracket closing
 - @codemirror/lang-cpp — C/C++ language mode
 - @codemirror/lang-python — Python language mode

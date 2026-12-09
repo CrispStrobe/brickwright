@@ -9,6 +9,7 @@ import * as documentApi from '../overlay/scratch-gui/src/lib/code-source-documen
 import * as profileApi from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import * as ackApi from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
 import * as diagnosticApi from '../overlay/scratch-gui/src/lib/bw-diagnostic-log.js';
+import * as problemsApi from '../overlay/scratch-gui/src/lib/code-problems.js';
 import * as compilerApi from '../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
 import {compileSource} from '../packages/crisp-basic/src/compiler/index.mjs';
 import * as portableApi from '../overlay/scratch-gui/src/lib/sb3-creator-crispbasic-mode.js';
@@ -115,6 +116,7 @@ function shell (source = generated, compiler = compilerApi, {batched = false} = 
     const namespaces = new Map([
         ['/test-gui/lib/bw-lang/ack.js', ackApi],
         ['/test-gui/lib/bw-diagnostic-log.js', diagnosticApi],
+        ['/test-gui/lib/code-problems.js', problemsApi],
         ['/test-gui/lib/code-source-document.js', documentApi],
         ['/test-gui/lib/bw-matrix/code-languages.js', profileApi],
         ['/test-gui/lib/crispbasic-compiler.js', {...compilerApi, ...compiler}],
