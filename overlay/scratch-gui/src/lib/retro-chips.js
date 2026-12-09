@@ -11,6 +11,31 @@ const FRAME_US = 20000;          // one PAL frame
 const BOOT_FRAMES = 150;         // both machines reach READY well within 3 s
 const MAX_LINE = 64;             // the CPC edit-line helper copies at most 64 chars
 
+// Messages a session can raise to the Code tab. Errors carry `code` so the
+// caller can show the German text from the same table.
+export const RETRO_MESSAGES = Object.freeze({
+    en: {
+        romSize: name => `The CPC ${name} ROM must be exactly 16 KiB.`,
+        noStart: 'The machine did not start.',
+        typingTimeout: 'Typing the program into the C64 timed out.'
+    },
+    de: {
+        romSize: name => `Das CPC-${name}-ROM muss genau 16 KiB groß sein.`,
+        noStart: 'Die Maschine ist nicht gestartet.',
+        typingTimeout: 'Das Eintippen des Programms in den C64 hat zu lange gedauert.'
+    }
+});
+const retroError = (code, ...args) => {
+    const text = RETRO_MESSAGES.en[code];
+    return Object.assign(new Error(typeof text === 'function' ? text(...args) : text), {code, args});
+};
+/** The message of a retro-chips error in the given locale ('de' or English). */
+export const retroErrorMessage = (error, locale) => {
+    const text = (locale === 'de' ? RETRO_MESSAGES.de : RETRO_MESSAGES.en)[error?.code];
+    if (!text) return error?.message || String(error);
+    return typeof text === 'function' ? text(...(error.args || [])) : text;
+};
+
 export const RETRO_PROFILES = Object.freeze({
     'c64-basic': {machine: 'c64', label: 'Commodore 64 BASIC (open ROMs)',
         labelDe: 'Commodore-64-BASIC (offene ROMs)'},
@@ -76,7 +101,7 @@ export function validateCpcRoms ({os, basic, amsdos}) {
     for (const [name, rom] of [['OS', os], ['BASIC', basic], ['AMSDOS', amsdos]]) {
         if (name === 'AMSDOS' && !rom) continue;
         if (!(rom instanceof Uint8Array) || rom.length !== 16384) {
-            throw new Error(`The CPC ${name} ROM must be exactly 16 KiB.`);
+            throw retroError('romSize', name);
         }
     }
 }
@@ -143,7 +168,7 @@ export async function createRetroSession ({profile, source, roms, onFrame, onSta
     const ptrs = parts.map(copy);
     const handle = M._bw_create(c64 ? C64 : CPC6128, ...ptrs.flat(), 44100);
     for (const [ptr] of ptrs) if (ptr) M._free(ptr);
-    if (!handle) throw new Error(M.UTF8ToString(M._bw_last_error()) || 'The machine did not start.');
+    if (!handle) { const detail = M.UTF8ToString(M._bw_last_error()); throw detail ? new Error(detail) : retroError('noStart'); }
 
     let stopped = false;
     let timer = null;
@@ -204,7 +229,7 @@ export async function createRetroSession ({profile, source, roms, onFrame, onSta
                 at += chunk.length;
             }
             run(1);
-            if (now() - started > 10000) throw new Error('Typing the program into the C64 timed out.');
+            if (now() - started > 10000) throw retroError('typingTimeout');
         }
     } else {
         for (const line of typed) {
