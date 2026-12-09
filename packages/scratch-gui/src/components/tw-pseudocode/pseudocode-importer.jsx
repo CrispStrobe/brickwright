@@ -16472,9 +16472,13 @@ ${document.code}` : document.code;
                         event.preventDefault();
                         this._retroSession.keyUp(event.key);
                     } : undefined}
-                    style={{display: 'block', maxWidth: '100%', maxHeight: cpcFrame.aspect ? '48%' : '28%', objectFit: 'contain',
-                        objectPosition: 'left', imageRendering: 'pixelated',
-                        ...(cpcFrame.aspect && {aspectRatio: String(cpcFrame.aspect), height: 'auto'})}}
+                    style={cpcFrame.aspect ? {
+                        // Real machines: keep the TV aspect (the CPC framebuffer
+                        // needs doubling vertically); a height cap would stretch it.
+                        display: 'block', width: `min(100%, 720px, calc(48vh * ${cpcFrame.aspect}))`,
+                        aspectRatio: String(cpcFrame.aspect), height: 'auto', imageRendering: 'pixelated'
+                    } : {display: 'block', maxWidth: '100%', maxHeight: '28%', objectFit: 'contain',
+                        objectPosition: 'left', imageRendering: 'pixelated'}}
                     ref={canvas => {
                         if (!canvas) return;
                         const {width, height, pixels} = cpcFrame;
