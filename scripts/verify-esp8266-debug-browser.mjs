@@ -20,6 +20,7 @@ import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import {dirname, extname, join, normalize, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
+import {selectRightPaneView} from './lib/right-pane-view.mjs';
 
 if (!process.env.CI && process.env.BW_ALLOW_LOCAL_BROWSER_PROOF !== '1') {
     throw new Error('This resource-intensive browser proof is CI-only; set BW_ALLOW_LOCAL_BROWSER_PROOF=1 explicitly');
@@ -127,6 +128,8 @@ try {
         window.__bwPendingMedia = {type: 'asm', detail};
         window.dispatchEvent(new CustomEvent('bw-asm-rom-ready', {detail}));
     }, [...image]);
+    // A started machine hands its output to Controller; inspect it in Debugger.
+    await selectRightPaneView(page, 'Debugger', {timeout: 30000});
     const panel = page.locator('[data-debug-panel]').first();
     await panel.waitFor({state: 'visible', timeout: 30000});
     check('debug panel mounted after the firmware hand-off', await panel.count() === 1);
@@ -137,6 +140,8 @@ try {
     const phase = await panel.getAttribute('data-debug-phase');
     check('the ESP8266 image attached and runs on the esp8266 kind', phase === 'running',
         phase === 'error' ? (await panel.innerText()).slice(0, 400) : phase);
+    // Serial output is mirrored to the Controller view's terminal.
+    await selectRightPaneView(page, 'Controller', {timeout: 30000});
     const consoleBox = page.getByTestId('bw-serial-console');
     await page.waitForFunction(() => {
         const text = document.querySelector('[data-testid="bw-serial-console"]')?.textContent || '';
@@ -149,6 +154,8 @@ try {
     check('serial shows the banner, then GPIO2 on, then off', lines[0] === 'blink' &&
         lines.indexOf('on') > 0 && lines.indexOf('off', lines.indexOf('on')) > lines.indexOf('on'),
         lines.slice(0, 6).join(' | '));
+    await selectRightPaneView(page, 'Debugger', {timeout: 30000});
+    await panel.waitFor({state: 'visible', timeout: 30000});
     check('the firmware chip names the picked image', /blink\.bin/.test(await panel.innerText()));
     await page.screenshot({path: join(artifacts, '01-esp8266-running.png'), fullPage: true});
 } catch (error) {
