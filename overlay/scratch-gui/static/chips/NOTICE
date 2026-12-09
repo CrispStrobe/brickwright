@@ -53,3 +53,9 @@ Other MAME mentions in chips (m6522.h register-naming macros, upd765.h and
 z80pio.h/z80ctc.h behavioural comments, mc6847.h character ROM, namco.h) are
 either comparisons/naming only or belong to headers that are NOT compiled
 into this module (mc6847, z80pio, z80ctc, namco are not used by the CPC/C64).
+
+Local changes to upstream files
+-------------------------------
+systems/cpc.h: upper ROM slots 0..15 (rom_upper, rom_upper_mask,
+cpc_set_upper_rom). An installed slot maps its own ROM; other slots keep the
+upstream selection. Same zlib licence.

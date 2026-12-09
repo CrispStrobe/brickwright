@@ -56,9 +56,10 @@ export async function loadOpenC64Roms (baseURI = globalThis.document?.baseURI) {
  * upper slot to its BASIC ROM, so CrispBASIC answers in slot 0.
  */
 export async function loadOpenCpcRoms (baseURI = globalThis.document?.baseURI) {
-    const [os, basic] = await Promise.all(['cpc-firmware.rom', 'crispbasic-cpc.rom']
+    const [os, basic, assembler] = await Promise.all(['cpc-firmware.rom', 'crispbasic-cpc.rom', 'crispbasic-cpc-asm.rom']
         .map(file => fetchBytes(`static/cpc-open/${file}`, baseURI)));
-    return {os, basic, amsdos: null};
+    // The inline assembler is a second ROM in upper slot 1.
+    return {os, basic, amsdos: null, upper: [{slot: 1, bytes: assembler}]};
 }
 
 // Files for CrispBASIC CPC, kept in this browser: name -> bytes.
@@ -213,6 +214,12 @@ export async function createRetroSession ({profile, source, roms, onFrame, onSta
     const handle = M._bw_create(c64 ? C64 : CPC6128, ...ptrs.flat(), 44100);
     for (const [ptr] of ptrs) if (ptr) M._free(ptr);
     if (!handle) throw new Error(M.UTF8ToString(M._bw_last_error()) || 'The machine did not start.');
+    for (const {slot, bytes} of (!c64 && roms.upper) || []) {
+        const [ptr, size] = copy(bytes);
+        const installed = M._bw_cpc_set_upper_rom(handle, slot, ptr, size);
+        M._free(ptr);
+        if (!installed) throw new Error(`Upper ROM ${slot} was refused.`);
+    }
 
     let stopped = false;
     let timer = null;
@@ -220,6 +227,7 @@ export async function createRetroSession ({profile, source, roms, onFrame, onSta
     const keyQueue = [];         // {code, down}
     const downAt = new Map();    // chips key code -> frame it went down
     let lastUp = -KEY_GAP_FRAMES;
+    let holdFrames = KEY_HOLD_FRAMES;
     const pumpKeys = () => {
         while (keyQueue.length) {
             const {code, down} = keyQueue[0];
@@ -232,7 +240,7 @@ export async function createRetroSession ({profile, source, roms, onFrame, onSta
                 return;
             }
             if (!downAt.has(code)) { keyQueue.shift(); continue; }
-            if (frameNo - downAt.get(code) < KEY_HOLD_FRAMES) return;
+            if (frameNo - downAt.get(code) < holdFrames) return;
             M._bw_key_up(handle, code);
             downAt.delete(code);
             lastUp = frameNo;
@@ -334,7 +342,11 @@ export async function createRetroSession ({profile, source, roms, onFrame, onSta
     } else if (spec.open) {
         // The open firmware reads the keyboard matrix, so type key by key;
         // it reports a key once it has stayed down across a 300 Hz tick.
+        // Scripted keys need one frame down (several firmware ticks); the
+        // gap before the next key stays, so doubled letters survive.
+        holdFrames = 1;
         const started = now();
+        const budget = 20000 + 100 * typed.join('').length;
         for (const line of typed) {
             for (const code of [...[...line].map(ch => ch.charCodeAt(0)), 0x0D]) {
                 if (stopped) break;
@@ -342,8 +354,9 @@ export async function createRetroSession ({profile, source, roms, onFrame, onSta
                 while (keyQueue.length && !stopped) run(1);
             }
             run(2);
-            if (now() - started > 20000) throw new Error('Typing the program into the CPC timed out.');
+            if (now() - started > budget) throw new Error('Typing the program into the CPC timed out.');
         }
+        holdFrames = KEY_HOLD_FRAMES;
     } else {
         for (const line of typed) {
             const text = new TextEncoder().encode(`${line}\0`);
