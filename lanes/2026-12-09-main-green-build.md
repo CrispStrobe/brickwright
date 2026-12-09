@@ -21,3 +21,13 @@
   bw-power-off echo no longer cancels a second circuit-machine Run.
 - Open: Robot Lab groups (gallery header over bw-sim-lab-examples, steps at the 8-minute cap),
   circuit UX designer checks after the bw-circuit-ui pin, robotview/lightcad3 (never green).
+
+## PUSH FREEZE on integrate/main-green-20261209 (2026-12-09 18:00)
+
+Every push to the branch cancels and requeues the hosted Build (permissive base). Since 14:24, IDE slices
+(language correctness, Problems, IDE-03) have been merged in about every 30 minutes, so no full Build has finished
+and production still cannot deploy. Until #2609 is merged:
+
+- No more pushes to integrate/main-green-20261209 except fixes for its required jobs (by this lane's owner).
+- New work (Code IDE IDE-03+ and later) goes on its own branch based on the current tip (19d930367e), with a PR
+  stacked on #2609, and gets merged to main after #2609 lands.

@@ -13950,7 +13950,7 @@ ${document.code}` : document.code;
             standalone.id === 'compact-c64' ?
                 'Use numbered lines (up to 80 characters). Run boots a Commodore 64 on open ROMs, loads CrispBASIC Compact, Brickwright\'s own clean-room BASIC, and runs your program in it. Keywords work in either case. CLS, MODE, INK, BORDER, PEN, PAPER, LOCATE, PLOT, DRAW, MOVE and SOUND take CPC-style arguments (PLOT/DRAW on a 320x200 bitmap, shown until the next input); TIME, INKEY$, PEEK and POKE are available; RUN/STOP breaks.' :
             standalone.id === 'compact-cpc' ?
-                'Use numbered lines. Run boots an Amstrad CPC 6128 on open ROMs only: Open CPC firmware and CrispBASIC Compact, Brickwright\'s own clean-room BASIC. CLS, MODE, INK, BORDER, PEN, PAPER, LOCATE, PLOT, DRAW, MOVE and SOUND take Locomotive-style arguments; TIME and INKEY$ are available.' :
+                'Use numbered lines. Run boots an Amstrad CPC 6128 on open ROMs only: Open CPC firmware and CrispBASIC Compact, Brickwright\'s own clean-room BASIC. CLS, MODE (0, 1, 2), INK, BORDER, PEN, PAPER, LOCATE, PLOT, DRAW, MOVE, SOUND, ENV and ENT take Locomotive-style arguments; TIME and INKEY$ are available; ESC breaks.' :
             standalone.id === 'crispbasic-cpc' ?
                 'Use numbered lines with upper-case keywords (BBC BASIC style). Run boots an Amstrad CPC 6128 on open ROMs only: Open CPC firmware and CrispBASIC CPC, built from R.T. Russell\'s BBCZ80. MODE, MOVE, DRAW, PLOT, GCOL, SOUND and WAIT drive the CPC; SAVE, LOAD and *CAT keep programs in this browser; [ ... ] assembles Z80 code inline.' :
             RETRO_PROFILES[standalone.id].machine === 'c64' ?
@@ -13959,7 +13959,7 @@ ${document.code}` : document.code;
             standalone.id === 'compact-c64' ?
                 'Zeilennummern (bis 80 Zeichen). Ausführen startet einen Commodore 64 mit offenen ROMs, lädt CrispBASIC Compact, Brickwrights eigenes Clean-Room-BASIC, und führt dein Programm darin aus. Schlüsselwörter in beliebiger Schreibweise. CLS, MODE, INK, BORDER, PEN, PAPER, LOCATE, PLOT, DRAW, MOVE und SOUND nehmen CPC-Argumente (PLOT/DRAW auf einer 320x200-Grafik, sichtbar bis zur nächsten Eingabe); TIME, INKEY$, PEEK und POKE sind verfügbar; RUN/STOP bricht ab.' :
             standalone.id === 'compact-cpc' ?
-                'Zeilennummern. Ausführen startet einen Amstrad CPC 6128 nur mit offenen ROMs: Open CPC firmware und CrispBASIC Compact, Brickwrights eigenes Clean-Room-BASIC. CLS, MODE, INK, BORDER, PEN, PAPER, LOCATE, PLOT, DRAW, MOVE und SOUND nehmen Locomotive-Argumente; TIME und INKEY$ sind verfügbar.' :
+                'Zeilennummern. Ausführen startet einen Amstrad CPC 6128 nur mit offenen ROMs: Open CPC firmware und CrispBASIC Compact, Brickwrights eigenes Clean-Room-BASIC. CLS, MODE, INK, BORDER, PEN, PAPER, LOCATE, PLOT, DRAW, MOVE, SOUND, ENV und ENT nehmen Locomotive-Argumente (MODE 0, 1, 2); TIME und INKEY$ sind verfügbar; ESC bricht ab.' :
             standalone.id === 'crispbasic-cpc' ?
                 'Zeilennummern und großgeschriebene Schlüsselwörter (BBC-BASIC-Stil). Ausführen startet einen Amstrad CPC 6128 nur mit offenen ROMs: Open CPC firmware und CrispBASIC CPC, gebaut aus R.T. Russells BBCZ80. MODE, MOVE, DRAW, PLOT, GCOL, SOUND und WAIT steuern den CPC; SAVE, LOAD und *CAT speichern Programme in diesem Browser; [ ... ] assembliert Z80-Code direkt im Programm.' :
             RETRO_PROFILES[standalone.id].machine === 'c64' ?
