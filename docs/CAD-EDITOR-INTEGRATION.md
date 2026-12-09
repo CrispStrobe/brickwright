@@ -158,6 +158,38 @@ runtime pin after this signing step and rebuild with that pin. The receipt's
 runtime-pin check covers the package before Apple's TestFlight re-signing;
 launching the installed TestFlight simulator was not tested in this delivery.
 
+## Datums and tolerances by command, sheet-metal checks, repeated STEP parts (9 December 2026)
+
+Lite pins CrispCAD SDK `1e2081c09752e322287a3c7cba9f05390731fda1` (previously
+`c79218f`). Over `c79218f` it brings CrispCAD's tasks 7 and 8 and the first part of task 9:
+
+- **Datums and tolerance frames by command.** The CAD terminal's `datum` and `tolerance`
+  commands place and remove datums and feature control frames on a saved exact drawing
+  sheet, by face name, laid out on the exact kernel exactly as the Drawing sheet dialog
+  places them; the same commands run over CrispCAD's MCP host and CLI. Each placement is
+  one history entry. Exploded assembly sheets now print exploded outside the editor too.
+- **Bent sheet metal** as a fifth process in **Check for manufacturing…**: bends found on
+  the exact B-rep, inner bend radius against the thickness, flange length from the
+  outside of the bend, and bend relief. Number fields in that dialog are 44 px tall on
+  touch screens.
+- **Repeated parts in STEP files** (exact kernel 0.1.12, release `exact-kernel-v0.1.12`):
+  **Import STEP as exact bodies** brings a part placed several times in a STEP
+  assembly in once, with a linked instance (document version 51, already supported
+  here) per further occurrence, and exporting the part with its instances writes the
+  assembly back. Recorded exact commands from kernel 0.1.11 replay as stale, as with
+  every kernel update.
+
+No new document version, no host code change.
+
+Checks on a fresh `BW_ENABLE_CAD=1` production GUI build of this pin, in the
+shared Chromium: CrispCAD `verify:brickwright` (versions 41 to 53) and
+`verify:brickwright-sync`; `sync-cad-sdk.mjs --check`; `gen:cad-robots:check`
+(22 byte-identical); the CAD SDK fetch-pin tests (9 pass) and `prove:pins`
+(19/19); `verify-built-cad-sdk` and `verify-built-cad-robot-projects`
+(22); the seven `verify-cad-editor.mjs` variants; the menu walkthrough and the
+two-tap face-picking mate on desktop and iPad. The `BW_ENABLE_CAD=0` build
+passes `--expect-absent`.
+
 ## DWG export of drawing sheets (9 December 2026)
 
 Lite pins CrispCAD SDK `c79218fc27e11a363e16459bc1613b6ede64d61a` (previously
