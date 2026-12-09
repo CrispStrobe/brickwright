@@ -69,7 +69,7 @@ export function createCrispBasicEditorHarness(sourceText) {
 import React from 'react';
 import {createRoot} from 'react-dom/client';
 import {createCrispBasicRunner} from '/adapter.js';
-import {prepareCompiledBasic, basicCompilerTarget, crispBasicAvrAvailable, crispBasicCpmAvailable,
+import {prepareCompiledBasic, basicCompilerTarget, crispBasicAvrAvailable, crispBasicCpmAvailable, CRISPBASIC_CPM_PROFILE,
     crispBasicConsoleRoute, crispBasicSpectrumProfile, CRISPBASIC_SPECTRUM_TARGET,
     CRISPBASIC_RISCV_PROFILE, crispBasicSourceTargets} from '/test-gui/lib/crispbasic-compiler.js';
 import {pybadgeBasicRunAvailable, PYBADGE_BASIC_PROFILE} from '/test-gui/lib/bw-debug/pybadge-compile.js';
@@ -91,7 +91,7 @@ import {isRetroProfile} from '/test-gui/lib/retro-chips.js';
 import {Icon} from '/test/toolbar/sim-lab-toolbar.js';
 import VduTerminal from '/terminal.js';
 import {basicProfileFor, basicProfilesFor, basicProfileChoices, basicProfileName, hiddenCodeDrafts, standaloneBasicDrafts,
-    retroCodeTarget}
+    retroCodeTarget, ACK_BASIC_PROFILE}
     from '/test-gui/lib/bw-matrix/code-languages.js';
 import {createCodeDocument, editCodeDocument, selectCodeDocumentLanguage, addCodeProjection,
     restoreCodeDocumentState, codeTargetFromSource, OWNED_CONSOLE_EXECUTION, resolveCodeTarget}
