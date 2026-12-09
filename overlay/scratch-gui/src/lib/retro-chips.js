@@ -61,6 +61,54 @@ export async function loadOpenCpcRoms (baseURI = globalThis.document?.baseURI) {
     return {os, basic, amsdos: null};
 }
 
+// Files for CrispBASIC CPC, kept in this browser: name -> bytes.
+const CPC_FILES_KEY = 'bw-crispbasic-cpc-files-v1';
+export function cpcFileStore (storage = globalThis.localStorage) {
+    const load = () => {
+        try { return JSON.parse(storage?.getItem(CPC_FILES_KEY) || '{}'); } catch { return {}; }
+    };
+    return {
+        get: name => { const v = load()[name]; return v === undefined ? null : fromBase64(v); },
+        set: (name, bytes) => { const all = load(); all[name] = toBase64(bytes); storage?.setItem(CPC_FILES_KEY, JSON.stringify(all)); },
+        names: () => Object.keys(load()).sort()
+    };
+}
+
+// Speakers: stream the core's mono samples through Web Audio (none in Node).
+function createAudioOut (sampleRate) {
+    const Context = globalThis.AudioContext || globalThis.webkitAudioContext;
+    if (!Context) return null;
+    let ctx;
+    try { ctx = new Context({sampleRate}); } catch { try { ctx = new Context(); } catch { return null; } }
+    const ring = new Float32Array(1 << 15);
+    const mask = ring.length - 1;
+    let read = 0, write = 0;
+    const step = sampleRate / ctx.sampleRate;
+    let frac = 0;
+    const node = ctx.createScriptProcessor(2048, 0, 1);
+    node.onaudioprocess = event => {
+        const out = event.outputBuffer.getChannelData(0);
+        for (let i = 0; i < out.length; i++) {
+            if (read === write) { out[i] = 0; continue; }
+            out[i] = ring[read];
+            frac += step;
+            while (frac >= 1 && read !== write) { read = (read + 1) & mask; frac -= 1; }
+        }
+    };
+    node.connect(ctx.destination);
+    ctx.resume?.();
+    return {
+        push (samples) {
+            for (let i = 0; i < samples.length; i++) {
+                ring[write] = samples[i];
+                write = (write + 1) & mask;
+                if (write === read) read = (read + 1) & mask;   // drop the oldest
+            }
+        },
+        close () { try { node.disconnect(); ctx.close(); } catch { /* already closed */ } }
+    };
+}
+
 const CPC_ROM_KEY = 'bw-cpc6128-roms-v1';
 const toBase64 = bytes => btoa(String.fromCharCode(...bytes));
 const fromBase64 = text => Uint8Array.from(atob(text), ch => ch.charCodeAt(0));
@@ -146,6 +194,7 @@ export function basicLines (source, machine, {keyboard = false} = {}) {
  * Returns {stop, keyDown, keyUp, promise}.
  */
 export async function createRetroSession ({profile, source, roms, onFrame, onStatus = () => {},
+    files = profile === 'crispbasic-cpc' ? cpcFileStore() : null, audio = true,
     core: coreModule, now = () => performance.now(), schedule = fn => setInterval(fn, FRAME_US / 1000),
     unschedule = clearInterval}) {
     const spec = RETRO_PROFILES[profile];
@@ -200,11 +249,51 @@ export async function createRetroSession ({profile, source, roms, onFrame, onSta
         onFrame?.({width, height, pixels: new Uint8ClampedArray(M.HEAPU8.slice(ptr, ptr + width * height * 4)),
             aspect: c64 ? width / height : width / (height * 2)});
     };
+    // CrispBASIC CPC's file doorbell: a request block at &B790 with status
+    // &FE (pending), served between frames from `files`.
+    const HOST_BLOCK = 0xB790;
+    const rd = a => M._bw_mem_read(handle, a);
+    const wr = (a, v) => M._bw_mem_write(handle, a, v);
+    const serveHost = () => {
+        const op = rd(HOST_BLOCK);
+        const ptr = rd(HOST_BLOCK + 2) | rd(HOST_BLOCK + 3) << 8;
+        const addr = rd(HOST_BLOCK + 4) | rd(HOST_BLOCK + 5) << 8;
+        const len = rd(HOST_BLOCK + 6) | rd(HOST_BLOCK + 7) << 8;
+        let name = '';
+        for (let i = 0; i < 64 && rd(ptr + i) !== 13; i++) name += String.fromCharCode(rd(ptr + i));
+        name = name.trim().replace(/^"|"$/g, '').toUpperCase();
+        let status = 3;
+        try {
+            if (op === 1) {
+                const data = name && files.get(name);
+                status = !data ? 1 : data.length > len ? 2 : 0;
+                if (status === 0) data.forEach((b, i) => wr(addr + i, b));
+            } else if (op === 2 && name) {
+                files.set(name, Uint8Array.from({length: len}, (_, i) => rd(addr + i)));
+                status = 0;
+            } else if (op === 3) {
+                const text = files.names().join('  ').slice(0, Math.max(0, len - 1));
+                [...text].forEach((ch, i) => wr(addr + i, ch.charCodeAt(0)));
+                wr(addr + text.length, 13);
+                status = 0;
+            }
+        } catch {
+            status = 3;
+        }
+        wr(HOST_BLOCK + 1, status);
+    };
+    const speaker = audio ? createAudioOut(44100) : null;
     const run = frames => {
         for (let i = 0; i < frames; i++) {
             pumpKeys();
             M._bw_exec(handle, FRAME_US);
             frameNo++;
+            if (files && rd(HOST_BLOCK + 1) === 0xFE) serveHost();
+        }
+        if (speaker) {
+            const count = M._bw_audio_count(handle);
+            const ptr = M._bw_audio_ptr(handle) >> 2;
+            speaker.push(M.HEAPF32.subarray(ptr, ptr + count));
         }
         M._bw_audio_clear(handle);
     };
@@ -212,6 +301,7 @@ export async function createRetroSession ({profile, source, roms, onFrame, onSta
         if (stopped) return;
         stopped = true;
         if (timer !== null) unschedule(timer);
+        speaker?.close();
         M._bw_destroy(handle);
         finish(reason || 'stopped');
     };
