@@ -132,12 +132,14 @@ test('the shared Examples button disables pending work, with omission negative',
     const disabled = text => {
         const expression = text.match(/disabled=\{([^}]+)\}/);
         assert.ok(expression, 'ASM picker must have a disabled expression');
-        return new Function(`return (${expression[1]});`);
+        // `open` is the picker's own state: an open picker stays closable during pending work.
+        return new Function('open', `return (${expression[1]});`);
     };
     const evaluate = disabled(opening);
-    assert.equal(evaluate.call({state: {busy: true}}), true);
-    assert.equal(evaluate.call({state: {busy: false}}), false);
-    assert.throws(() => disabled(once(opening, 'disabled={this.state.busy}', '')), /must have a disabled expression/);
+    assert.equal(evaluate.call({state: {busy: true}}, false), true);
+    assert.equal(evaluate.call({state: {busy: true}}, true), false);
+    assert.equal(evaluate.call({state: {busy: false}}, false), false);
+    assert.throws(() => disabled(once(opening, 'disabled={this.state.busy && !open}', '')), /must have a disabled expression/);
 });
 
 for (const replacement of ['machine', 'VM', 'file', 'gallery', 'identical text in a new buffer']) {
