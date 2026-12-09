@@ -176,41 +176,6 @@ const toggleBreakpointAtCursor = view => {
     return true;
 };
 
-// ── Auto-indent after colon (pseudocode pattern) ──────────────────
-// CM6 indentOnInput handles the re-indent on typing; this adds the
-// "increase after colon" rule via a simple language data facet.
-// We override indent for pseudocode: if the previous non-empty line
-// ends with ":", indent one level deeper.
-const pseudocodeIndent = EditorView.updateListener.of(update => {
-    // Only act on user input that produces a newline
-    if (!update.docChanged) return;
-    for (const tr of update.transactions) {
-        if (!tr.isUserEvent('input')) continue;
-        tr.changes.iterChanges((fromA, toA, fromB, toB, inserted) => {
-            const text = inserted.toString();
-            if (text !== '\n' && text !== '\r\n') return;
-            // Find the line we just left (the one before the cursor)
-            const pos = fromB + text.length;
-            const state = update.state;
-            const curLine = state.doc.lineAt(pos);
-            if (curLine.number <= 1) return;
-            const prevLine = state.doc.line(curLine.number - 1);
-            const prevText = prevLine.text;
-            const prevIndent = prevText.match(/^(\s*)/)[1];
-            const trimmed = prevText.trimEnd();
-            if (trimmed.endsWith(':')) {
-                const newIndent = prevIndent + '  ';
-                // Only add indent if the current line doesn't already have it
-                if (!curLine.text.startsWith(newIndent) || curLine.text === '') {
-                    update.view.dispatch({
-                        changes: {from: curLine.from, to: curLine.from + curLine.text.match(/^\s*/)[0].length, insert: newIndent}
-                    });
-                }
-            }
-        });
-    }
-});
-
 // ── Theme styles ──────────────────────────────────────────────────
 const bwLightTheme = EditorView.theme({
     // Fill the flex container so CM6's own scroller handles overflow
@@ -297,7 +262,6 @@ class CodeMirrorEditor extends React.Component {
                 indentWithTab
             ]),
             highlightedLineField,
-            pseudocodeIndent,
             this._langCompartment.of(
                 initialLanguage || plainTextLanguage
             ),

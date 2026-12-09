@@ -8,10 +8,11 @@ const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const guiRoot = process.env.BW_INTEGRATED_ROOT || resolve(root, 'packages/scratch-gui');
 
 // Render the shipping React component and real CodeMirror state/view in a DOM
-// host. Grammar loading and the app's global undo registry are the independent
-// boundary doubles. Legacy jsdom keeps a timer alive, so bound each host in a
-// child process and close it explicitly after the synchronous assertions.
-function inEditor (assertions) {
+// host, including the shipping language dispatcher and real language modes.
+// Babel resolves deferred imports against the same GUI dependency instance;
+// only the app's global undo registry is doubled. Legacy jsdom keeps a timer
+// alive, so bound each host in a child process and close it after assertions.
+function inEditor (assertions, initialProps = {}) {
     const script = `
         (async () => {
             const assert = require('node:assert/strict');
@@ -23,6 +24,7 @@ function inEditor (assertions) {
                 new jsdom.JSDOM('<div id="app"></div>', {pretendToBeVisual: true}).window.document;
             const window = document.defaultView;
             globalThis.window = window;
+            globalThis.Window = window.Window;
             globalThis.document = document;
             Object.defineProperty(globalThis, 'navigator', {value: window.navigator, configurable: true});
             // These geometry/observer shims only serve the DOM host; edits and
@@ -44,6 +46,24 @@ function inEditor (assertions) {
             const editorPath = ${JSON.stringify(resolve(root, 'overlay/scratch-gui/src/lib/codemirror-editor.jsx'))};
             const state = await import(pathToFileURL(${JSON.stringify(resolve(root, 'overlay/scratch-gui/src/lib/code-editor-state.js'))}));
             const request = await import(pathToFileURL(${JSON.stringify(resolve(root, 'overlay/scratch-gui/src/lib/latest-language-request.js'))}));
+            const languageModules = new Map();
+            const loadLanguageModule = name => {
+                if (languageModules.has(name)) return languageModules.get(name);
+                const filename = require('node:path').resolve(
+                    ${JSON.stringify(resolve(root, 'overlay/scratch-gui/src/lib'))}, name);
+                const code = gui('@babel/core').transformSync(readFileSync(filename, 'utf8'), {
+                    filename, babelrc: false, configFile: false,
+                    plugins: [gui.resolve('@babel/plugin-transform-dynamic-import'),
+                        gui.resolve('@babel/plugin-transform-modules-commonjs')]
+                }).code;
+                const module = {exports: {}};
+                new Function('require', 'module', 'exports', code)(
+                    dependency => dependency.startsWith('./') ? loadLanguageModule(dependency) : gui(dependency),
+                    module, module.exports);
+                languageModules.set(name, module.exports);
+                return module.exports;
+            };
+            const languages = loadLanguageModule('./codemirror-languages.js');
             const code = gui('@babel/core').transformSync(readFileSync(editorPath, 'utf8'), {
                 filename: 'codemirror-editor.jsx', babelrc: false, configFile: false,
                 presets: [gui.resolve('@babel/preset-react')],
@@ -53,10 +73,7 @@ function inEditor (assertions) {
             new Function('require', 'module', 'exports', code)(name => {
                 if (name === './code-editor-state.js') return state;
                 if (name === './latest-language-request.js') return {__esModule: true, default: request.default};
-                if (name === './codemirror-languages.js') return {
-                    immediateCodeMirrorLanguage: () => [], loadDeferredCodeMirrorLanguage: async () => [],
-                    plainTextLanguage: []
-                };
+                if (name === './codemirror-languages.js') return languages;
                 if (name === './global-undo.js') return {activateUndoSurface () {}, notifyUndoState () {},
                     registerUndoSurface: () => () => {}};
                 return gui(name);
@@ -66,7 +83,8 @@ function inEditor (assertions) {
             let instance;
             let props = {value: 'one\\ntwo\\nthree', lang: 'basic', isVisible: true,
                 sourceIdentity: 'first:1', highlightedLine: 2,
-                onChange: text => changes.push(text), onCursorChange: value => positions.push(value)};
+                onChange: text => changes.push(text), onCursorChange: value => positions.push(value),
+                ...${JSON.stringify(initialProps)}};
             const app = document.getElementById('app');
             const update = patch => {
                 props = {...props, ...patch};
@@ -194,4 +212,117 @@ test('source breakpoints follow their statement through edits and show the sessi
         update({onBreakpointsChange: undefined});
         assert.equal(app.querySelector('.cm-bw-breakpoint-gutter'), null);
     `);
+});
+
+test('pseudocode Enter inserts its indentation in one change and one undo step', () => {
+    inEditor(`
+        const {insertNewlineAndIndent, undo, redo, undoDepth} = gui('@codemirror/commands');
+        const view = instance._view;
+        view.dispatch({selection: {anchor: view.state.doc.length}});
+        assert.equal(undoDepth(view.state), 0);
+        assert.equal(insertNewlineAndIndent(view), true);
+        assert.equal(view.state.doc.toString(), 'WHEN flag clicked:\\n  ');
+        assert.equal(changes.length, 1, 'Enter must not dispatch a second edit from an update listener');
+        assert.equal(undoDepth(view.state), 1);
+        assert.equal(undo(view), true);
+        assert.equal(view.state.doc.toString(), 'WHEN flag clicked:');
+        assert.equal(undoDepth(view.state), 0);
+        assert.equal(redo(view), true);
+        assert.equal(view.state.doc.toString(), 'WHEN flag clicked:\\n  ');
+    `, {value: 'WHEN flag clicked:', lang: 'pseudocode', highlightedLine: null});
+});
+
+test('pseudocode indentation respects nested lines, comments, strings and a split line', () => {
+    inEditor(`
+        const {insertNewlineAndIndent} = gui('@codemirror/commands');
+        const cases = [
+            ['  IF ready:', '  IF ready:\\n    '],
+            ['  move 10', '  move 10\\n  '],
+            ['WHEN flag clicked: # start', 'WHEN flag clicked: # start\\n  '],
+            ['# a comment:', '# a comment:\\n'],
+            ['say "a colon:"', 'say "a colon:"\\n'],
+            ['say "unfinished:', 'say "unfinished:\\n'],
+            ['say "text" # a comment:', 'say "text" # a comment:\\n'],
+            ['WHEN "a # label":', 'WHEN "a # label":\\n  ']
+        ];
+        for (const [source, expected] of cases) {
+            update({value: source});
+            const view = instance._view;
+            view.dispatch({selection: {anchor: view.state.doc.length}});
+            assert.equal(insertNewlineAndIndent(view), true);
+            assert.equal(view.state.doc.toString(), expected, source);
+        }
+        update({value: 'WHEN flag clicked:move 10'});
+        instance._view.dispatch({selection: {anchor: 'WHEN flag clicked:'.length}});
+        insertNewlineAndIndent(instance._view);
+        assert.equal(instance._view.state.doc.toString(), 'WHEN flag clicked:\\n  move 10');
+        update({value: '  call foo()'});
+        instance._view.dispatch({selection: {anchor: 11}});
+        insertNewlineAndIndent(instance._view);
+        assert.equal(instance._view.state.doc.toString(), '  call foo(\\n  \\n  )',
+            'paired brackets retain the original line indentation');
+    `, {value: '', lang: 'pseudocode', highlightedLine: null});
+});
+
+test('BASIC, ASM, Pascal and plain text never inherit pseudocode colon indentation', () => {
+    inEditor(`
+        const {insertNewlineAndIndent} = gui('@codemirror/commands');
+        for (const lang of ['basic', 'ack-basic', 'asm', 'pascal', 'logo', 'modula2', 'unknown']) {
+            const source = lang + '_label:';
+            update({lang, value: source});
+            const view = instance._view;
+            view.dispatch({selection: {anchor: view.state.doc.length}});
+            insertNewlineAndIndent(view);
+            assert.equal(view.state.doc.toString(), source + '\\n', lang);
+        }
+    `, {value: '', lang: 'pseudocode', highlightedLine: null});
+});
+
+test('switching languages preserves source, selection, breakpoints and undo history', () => {
+    inEditor(`
+        const {insertNewlineAndIndent, undo, undoDepth} = gui('@codemirror/commands');
+        update({breakpoints: [2], onBreakpointsChange () {}});
+        const view = instance._view;
+        view.dispatch({changes: {from: view.state.doc.length, insert: '!'},
+            selection: {anchor: 4, head: 8}, userEvent: 'input.type'});
+        const text = view.state.doc.toString();
+        const depth = undoDepth(view.state);
+        for (const lang of ['basic', 'asm', 'pascal', 'unknown', 'pseudocode']) {
+            instance.setHighlightedLine(2);
+            update({lang});
+            assert.equal(view.state.doc.toString(), text, lang);
+            assert.equal(view.state.selection.main.anchor, 4, lang);
+            assert.equal(view.state.selection.main.head, 8, lang);
+            assert.deepEqual(instance.getBreakpoints(), [2], lang);
+            assert.equal(undoDepth(view.state), depth, lang);
+            assert.deepEqual(highlighted(), [], 'a language change invalidates the old pause position');
+        }
+        view.dispatch({selection: {anchor: view.state.doc.line(1).to}});
+        insertNewlineAndIndent(view);
+        assert.equal(view.state.doc.toString(), 'WHEN flag clicked:\\n  \\nmove 10!');
+        assert.deepEqual(instance.getBreakpoints(), [3]);
+        assert.equal(undo(view), true);
+        assert.equal(view.state.doc.toString(), text);
+        assert.deepEqual(instance.getBreakpoints(), [2]);
+    `, {value: 'WHEN flag clicked:\nmove 10', lang: 'pseudocode', highlightedLine: null});
+});
+
+test('the deferred Python grammar retains its own indentation', () => {
+    inEditor(`
+        await new Promise(setImmediate);
+        const {insertNewlineAndIndent} = gui('@codemirror/commands');
+        const view = instance._view;
+        view.dispatch({selection: {anchor: view.state.doc.length}});
+        insertNewlineAndIndent(view);
+        assert.equal(view.state.doc.toString(), 'if True:\\n  ');
+    `, {value: 'if True:', lang: 'python', highlightedLine: null});
+});
+
+test('pasting a newline into pseudocode preserves the pasted text exactly', () => {
+    inEditor(`
+        const view = instance._view;
+        view.dispatch({changes: {from: view.state.doc.length, insert: '\\n'}, userEvent: 'input.paste'});
+        assert.equal(view.state.doc.toString(), 'WHEN flag clicked:\\n');
+        assert.deepEqual(changes, ['WHEN flag clicked:\\n']);
+    `, {value: 'WHEN flag clicked:', lang: 'pseudocode', highlightedLine: null});
 });
