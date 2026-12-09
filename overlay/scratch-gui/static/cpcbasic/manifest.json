@@ -2,7 +2,7 @@
   "repository": "https://github.com/benchmarko/CPCBasic",
   "revision": "da13766008157164a3520bc0a802105ad919653d",
   "sha256": {
-    "BasicLexer.js": "1b25c5bb9844247f1910685f8e6efcdb5ba81d861c04f2a1089f0d69f54ddb3c",
+    "BasicLexer.js": "2a9338239a695a3f50f90cfe6fcd4c7ee2e04af84c5be2eec9b93f053ac0249d",
     "BasicParser.js": "469e6069f75cc3698b4eee5c7e1579ff18e170075df38fa65dde3598301249c0",
     "Canvas.js": "e369cfee3a9426256777f7a886fe4bdbc388763bfbae5ce839bd619a93ab878d",
     "CodeGeneratorJs.js": "a009c4e9336da3f4a91a04e6787ffa6859665682e9bb497b762fcc4e922213a7",
@@ -16,6 +16,7 @@
     "cpcCharset.js": "a993ddbff8d0c7d2d472dbae5edff4f6fa13c8c7aa0c4be52c06ebe555ea9471"
   },
   "replaced": {
-    "cpcCharset.js": "Brickwright font from scripts/cpcbasic-charset.py: Spleen 5x8 (BSD-2-Clause, fcambus/spleen 64aa9c9e106206d4b37d132d1dc6ee4336bf917e) plus own drawings; the upstream file copies the Amstrad ROM font."
+    "cpcCharset.js": "Brickwright font from scripts/cpcbasic-charset.py: Spleen 5x8 (BSD-2-Clause, fcambus/spleen 64aa9c9e106206d4b37d132d1dc6ee4336bf917e) plus own drawings; the upstream file copies the Amstrad ROM font.",
+    "BasicLexer.js": "Brickwright patch on the upstream file: keywords without spaces (INK0,13 / MODE2 / 1TO15 / FORX=1) and blank lines, measured on CrispStrobe/locomotive-basic-corpus (+88 parse, +58 code generation, no regressions)."
   }
 }
