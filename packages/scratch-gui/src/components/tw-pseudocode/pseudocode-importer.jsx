@@ -6268,7 +6268,8 @@ ${pseudo}`;
                 isCurrent: () => !cancelled,
                 resolve: () => finish(window.__bwPendingMedia?.detail === detail ? {status} : {}),
                 reject: error => cancel({status: this.L.stError(error.message)}),
-                cancel: () => cancel({})
+                // A cancelled boot must not leave "Assembling…" on screen.
+                cancel: () => cancel({status: ''})
             };
             this._asmBlinkBoot = detail;
         }

@@ -399,9 +399,11 @@ test('vendored SPIKE compiler emits a canonical executable round-trip artifact',
     // kit-battery labs, 47-battery-led on 2xAA); src/ is unchanged.
     // -> 09d1407d (2026-12-09): WebSerial transport cleanup and 140 seated
     // breadboard examples. The SPIKE emitter remains unchanged.
+    // -> 980de9f9 (2026-12-09): the 140 benches reseated with near-rail supply
+    // jumpers (#299); src/ changes only utils/picoRepl.js (#297). SPIKE unchanged.
     // Keep the exact supplier identity gate and every SPIKE artifact assertion below.
     assert.equal(JSON.parse(readFileSync(new URL('../vendor-pins.json', import.meta.url)))['sb3-creator'],
-        '09d1407d6b4509ec65259115ee731753b3e22f47');
+        '980de9f9f704fb4e4dacbe6dfde6413da099c477');
 
     const creator = new SB3Creator();
     creator.parse(PROGRAM);

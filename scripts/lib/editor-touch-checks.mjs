@@ -128,7 +128,10 @@ export async function verifyEditorChrome (browser, url, evidence, check) {
                     icon.drawingWidth > 0 && icon.drawingHeight > 0 &&
                     icon.content === '\"\"' && icon.color !== 'rgba(0, 0, 0, 0)', JSON.stringify(icon));
                 const geometry = await page.locator('[role="tablist"]').evaluate(list => {
-                    const items = [list, ...list.querySelectorAll('[role="tab"],button')];
+                    // The editor help slot keeps its <dialog> inside the strip; a closed
+                    // dialog's Close button is not rendered and is not a strip control.
+                    const items = [list, ...[...list.querySelectorAll('[role="tab"],button')]
+                        .filter(element => !element.closest('dialog:not([open])'))];
                     return {layoutWidth: innerWidth, items: items.map(element => {
                         const r = element.getBoundingClientRect();
                         const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);

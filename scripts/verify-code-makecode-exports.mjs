@@ -75,6 +75,7 @@ try {
     playable.on('pageerror', error => errors.push(error.message));
     await playable.setContent(html);
     await playable.locator('canvas').first().waitFor();
+    assert.ok(await playable.locator('canvas').first().evaluate(c => c.width > 0 && c.height > 0), 'the exported game draws on a sized canvas');
     assert.deepEqual(errors, []);
     await playable.close();
 

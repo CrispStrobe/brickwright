@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-import {openCodeActions as openCodeMenu, closeCodeActions as closeCodeMenu} from './lib-code-actions.mjs';
 /**
  * CI-only production-browser proof for the example journey (Lane U).
  *
@@ -92,11 +91,12 @@ const recordRequestFailure = request => {
     diagnostics.push(`requestfailed: ${request.method()} ${request.url()} ${reason}`);
 };
 
+const dialogMessages = [];
 try {
     if (!url) ({server, url} = await serveBuild());
     browser = await chromium.launch({headless: true});
     page = await browser.newPage({viewport: {width: 1600, height: 1050}});
-    page.on('dialog', dialog => dialog.accept());
+    page.on('dialog', dialog => { dialogMessages.push(dialog.message()); return dialog.accept(); });
     page.on('pageerror', error => diagnostics.push(`pageerror: ${error.stack || error.message}`));
     page.on('console', message => {
         if (message.type() === 'error') diagnostics.push(`console.error: ${message.text()}`);
@@ -118,6 +118,8 @@ try {
     // was not there. Mirroring a green gate's drive means the navigation too,
     // not only the clever part.
     await page.getByRole('tab', {name: /circuit/i}).click();
+    // The Circuit catalogue loads when Examples opens (2f0df808d), not with the tab.
+    await page.getByTestId('bw-circuit-panel-examples').first().click({timeout: 30000});
 
     // The circuit tab's own gallery loader, found the way a green gate finds it.
     const found = await page.waitForFunction(() => {
@@ -205,7 +207,9 @@ try {
     await page.getByRole('tab', {name: 'Code', exact: true}).click();
     const device = page.getByTestId('bw-device-select');
     await device.waitFor({state: 'visible', timeout: 20000});
-    const toggle = page.getByTestId('bw-catalog-toggle');
+    // Code examples moved from the actions menu to their own toolbar picker
+    // (740df1002); its trigger reports open state through aria-expanded.
+    const toggle = page.getByTestId('bw-code-examples-trigger');
     const catalogPanel = page.locator('[data-testid="bw-catalog-panel"]');
     const catalogIds = () => page.getByTestId('bw-catalog-item').evaluateAll(rows => rows.map(row => row.title));
 
@@ -217,18 +221,9 @@ try {
     // regression reported as a Playwright stall. And a stale list satisfied the
     // early return, so a count taken before the re-render passed by comparing a
     // list against itself. aria-expanded is the control's own state.
-    // THE TOGGLE LIVES INSIDE THE OVERFLOW MENU, and three commits' worth of
-    // theories missed it because none of them looked at the page. The failure
-    // screenshot from 34149657712 shows the toolbar ending in "⋯ ⊞" with no
-    // "Load example…" button at all: renderCatalogControl is called from inside
-    // renderActionMenu (pseudocode-importer.jsx:3563), a <details> that is shut
-    // until clicked. So the button is in the DOM, resolves by test id, and is
-    // honestly NOT VISIBLE — which is what Playwright said all along, while I
-    // read it first as a bad selector and then as a panel covering it.
-    const actions = page.locator('[data-testid="bw-code-actions"]');
-    const openActions = async () => openCodeMenu(page, {timeout: 15000});
+    // The picker sat inside the shut `⋯` menu until 740df1002 (the cause of
+    // the 34149657712 timeout); it is now a toolbar button of its own.
     const openCatalog = async () => {
-        await openActions();
         if (await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click();
         await catalogPanel.waitFor({state: 'visible', timeout: 30000});
         // THE CATALOGUE FETCHES WHEN IT OPENS. Waiting only for the panel
@@ -256,6 +251,17 @@ try {
     // catalogue does not narrow when the device had not changed at all. J2's
     // claim needs a device that really takes; J1 owns the refusal.
     await device.selectOption('arduino-uno');
+    // The loaded bench has a controller, so the switch asks how to update the
+    // circuit; accept the rewire as verify-example-selector does.
+    const switchOutcome = await page.waitForFunction(() => {
+        if (document.querySelector('[data-testid="bw-code-target-dialog"][open]')) return 'dialog';
+        return document.querySelector('[data-testid="bw-device-select"]')?.value === 'arduino-uno' ? 'selected' : false;
+    }, null, {timeout: 20000});
+    if (await switchOutcome.jsonValue() === 'dialog') {
+        const dialog = page.getByTestId('bw-code-target-dialog');
+        await dialog.getByLabel('Compatible machine').selectOption('rewire');
+        await dialog.getByRole('button', {name: 'Continue', exact: true}).click();
+    }
     await openCatalog();
     // Wait on the LIST's own re-render, not on the <select>'s value. The value is
     // the EVENT that should cause the change; the panel's data-device is the
@@ -274,13 +280,23 @@ try {
     // This is the journey that proves the U1-1 fix: the refusal already existed
     // in setDevice and was unreachable from a gallery load, because only the
     // importer's own catalogue recorded which example was open.
+    // The retarget refusal is now asked as "<reason> Start a new program for
+    // STC89C52RC?" (openCleanTarget), after the controller-removal consent; an
+    // older build set it as the Code status. Either way it must name the device.
+    const refusalPattern = /(cannot retarget|not available|cannot)[^]*stc89c52rc|stc89c52rc[^]*(cannot|not available)/i;
+    const dialogsBefore = dialogMessages.length;
     await device.selectOption('stc89c52rc');
-    const status = await page.waitForFunction(() => {
-        const text = document.querySelector('[data-testid="bw-code-editor"]')?.dataset.codeOperationStatus || '';
-        return /cannot retarget|not available|Cannot/i.test(text) ? text : false;
-    }, null, {timeout: 20000}).then(handle => handle.jsonValue()).catch(() => '');
+    let status = '';
+    for (const deadline = Date.now() + 20000; !status && Date.now() < deadline;) {
+        status = dialogMessages.slice(dialogsBefore).find(text => refusalPattern.test(text)) ||
+            await page.evaluate(pattern => {
+                const text = document.querySelector('[data-testid="bw-code-editor"]')?.dataset.codeOperationStatus || '';
+                return new RegExp(pattern, 'i').test(text) ? text : '';
+            }, refusalPattern.source);
+        if (!status) await page.waitForTimeout(250);
+    }
     check('choosing a device the example has no circuit for is REFUSED by name',
-        /cannot retarget|not available|Cannot/i.test(status), JSON.stringify(status.slice(0, 200)));
+        refusalPattern.test(status), JSON.stringify(status.slice(0, 200)));
     await snap('device-refusal');
 
     // ---- J4: the OTHER half of the U1-1 fix ---------------------------------

@@ -39,6 +39,7 @@
  */
 import {createServer} from 'node:http';
 import {selectCodeLanguage} from './lib-code-actions.mjs';
+import {selectRightPaneView} from './lib/right-pane-view.mjs';
 import {existsSync} from 'node:fs';
 import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import {dirname, extname, join, normalize, resolve} from 'node:path';
@@ -149,6 +150,8 @@ try {
             document.querySelector('[data-testid="bw-code-editor"]')?.dataset.codeOperationStatus || ''),
         null, {timeout: 40000});
         await page.getByRole('tab', {name: /Circuit/}).click();
+        // A started machine hands its output to Controller; inspect it in Debugger.
+        await selectRightPaneView(page, 'Debugger', {timeout: 40000});
         await page.locator('[data-debug-panel]:visible').first().waitFor({timeout: 40000});
     };
     const panelState = () => page.locator('[data-debug-panel]').first()

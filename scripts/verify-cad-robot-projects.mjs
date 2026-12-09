@@ -180,6 +180,9 @@ try{
  for(const [i,item]of CAD_ROBOT_EXAMPLES.entries()){
   if(process.argv.includes('--ipad')&&!process.env.ONLY_ROBOT&&i>0)break;
   if((process.env.SKIP_ROBOTS||'').split(',').includes(item.id))continue;
+  // ROBOT_PART=k/n runs every n-th project from k (1-based), so CI can split the
+  // catalogue across steps that each stay under the 8-minute gate cap.
+  if(process.env.ROBOT_PART){const [k,n]=process.env.ROBOT_PART.split('/').map(Number);if(!(k>=1&&k<=n))throw new Error(`ROBOT_PART must be k/n with 1<=k<=n, got ${process.env.ROBOT_PART}`);if(i%n!==k-1)continue;}
   if(process.env.ONLY_ROBOT&&process.env.ONLY_ROBOT!==item.id)continue;console.log('Selecting',item.id);
   const initialOverrideUses=joltOverrideUses,initialScalarUses=scalarUses;
   const panel=page.getByTestId('bw-cad-circuit-panel');if(await panel.isVisible())await panel.getByRole('button',{name:'Close program settings'}).click();

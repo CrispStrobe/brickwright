@@ -16,6 +16,7 @@
  */
 import assert from 'node:assert/strict';
 import {openCodeDebugger} from './lib-code-actions.mjs';
+import {readControllerSerial} from './lib/right-pane-view.mjs';
 import {createHash} from 'node:crypto';
 import {createServer} from 'node:http';
 import {mkdir, readFile, writeFile} from 'node:fs/promises';
@@ -214,7 +215,7 @@ async function run () {
 }
 
 async function stop ({held = false} = {}) {
-    const button = panel.getByRole('button', {name: /^⏹\s*Stop$/});
+    const button = panel.getByRole('button', {name: 'Stop', exact: true});
     // Enter stops while the physical mouse button remains held; clicking would
     // first release pointer capture and would miss the host teardown case.
     if (held) { await button.focus(); await button.press('Enter'); }
@@ -361,11 +362,9 @@ try {
     await page.mouse.up();
     const up = await frame('panel-a', 0xf800, '04-pointer-up');
     check('release reaches the guest and restores its original pixel', up.guestFrames > moved.guestFrames);
-    await page.waitForFunction(() => {
-        const text = document.querySelector('[data-testid="bw-serial-console"]')?.textContent || '';
-        return text.includes('S040 READY') && text.includes('S040 TOUCH');
-    }, null, {timeout});
-    await writeFile(join(artifacts, 'probe-uart.txt'), await panel.getByTestId('bw-serial-console').innerText());
+    // Firmware UART output is shown in the Controller view's terminal.
+    await writeFile(join(artifacts, 'probe-uart.txt'), await readControllerSerial(page, {timeout,
+        predicate: text => text.includes('S040 READY') && text.includes('S040 TOUCH')}));
 
     await pointer('panel-a', 40, 50, true);
     await frame('panel-a', 40, '05-contact-held-before-stop');
@@ -400,12 +399,12 @@ try {
     await panel.locator('[data-esp32s3-console]').selectOption('uart0');
     await chooseFile(basename(manifest.flashBoot.firmware.file), Buffer.from(admitted.mergedFlash));
     await run();
-    await page.waitForFunction(() => (document.querySelector('[data-testid="bw-serial-console"]')?.textContent || '').includes('SMOKE_OK'), null, {timeout});
+    const smokeUart = await readControllerSerial(page, {timeout, predicate: text => text.includes('SMOKE_OK')});
     const smoke = await snapshot();
     check('retained Arduino image boots through S040 ROM route without inventing a display frame',
         smoke.partId === 'panel-b' && smoke.phase === 'running' && smoke.video === null &&
         await designer.locator('[data-esp32-s040-touch][aria-disabled="false"]').count() === 0, smoke);
-    await writeFile(join(artifacts, 'merged-flash-uart.txt'), await panel.getByTestId('bw-serial-console').innerText());
+    await writeFile(join(artifacts, 'merged-flash-uart.txt'), smokeUart);
     await page.screenshot({path: join(artifacts, '10-merged-flash-no-display.png'), fullPage: false});
     await stop();
     check('all firmware journeys avoid the blocks compiler', requests.compile.length === 0, requests.compile);

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import {openCodeActions as openCodeMenu, waitForProjectRead} from './lib-code-actions.mjs';
+import {openCodeActions as openCodeMenu, waitForProjectRead, waitForBlocksLoaded} from './lib-code-actions.mjs';
 import {pixelControl} from './lib-pixel-controls.mjs';
 /** Visible Stage PNG → Pixel preset/painting → Code/Blocks → SB3 → original Arcade.
  * Product VM access observes only. Original PXT execution uses its normal simulator helper.
@@ -221,7 +221,7 @@ try {
         const button=document.querySelector('button[title^="Compile this"]');
         return vm.runtime.getTargetForStage()?.id!==id&&button&&!button.disabled;
     },prior,{timeout:30000});
-    await page.getByText('Blocks loaded.',{exact:true}).waitFor({state:'visible'});
+    await waitForBlocksLoaded(page);
     await page.getByRole('tab',{name:'Blocks',exact:true}).click();
     await editor().waitFor({state:'hidden'});
     await page.getByTitle('Game Console',{exact:true}).click();

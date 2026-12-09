@@ -19,6 +19,7 @@ import {access, mkdir, writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import {chromium} from 'playwright';
 import {typeIntoEditor} from './lib/type-into-editor.mjs';
+import {findCircuitGalleryExample} from './lib/circuit-gallery-example.mjs';
 
 const targetURL = process.argv[2] || process.env.BW_MICROTRONIC_URL ||
     process.env.PROOF_URL || 'http://127.0.0.1:8242/';
@@ -187,9 +188,8 @@ try {
     assert.equal(await code.getByRole('alert').count(), 0);
     pass('Program file input works and an invalid draft leaves the accepted program intact');
 
-    await circuitTab.click();
-    await page.getByTestId('bw-circuit-panel-examples').first().click();
-    await page.getByPlaceholder(/^Search \d+ examples/).first().fill('Busch Microtronic');
+    // Examples may sit in "More circuit controls" when the designer toolbar is narrow.
+    await findCircuitGalleryExample(page, 'busch-microtronic-wired-io', 'Busch Microtronic 2090: Wired I/O');
     await page.locator('[data-example-id="busch-microtronic-wired-io"]:visible')
         .getByTestId('bw-example-intro-toggle').click();
     await page.getByTestId('bw-example-intro-open-bench').click();
@@ -250,9 +250,12 @@ try {
     await panel.locator('[data-microtronic-action="halt"]').click();
     const halted = await snapshot('microtronic');
     assert.equal(halted.running, false);
-    await waitForElapsed(halted.tNs, 600_000_000n);
+    // HALT ends the circuit run as well and the designer returns to Build
+    // (owner ruling 2026-12-08, bw-circuit-ui #203), so the circuit clock stops.
+    await page.locator('.bw-circuit-designer[data-sim-mode="build"]').first().waitFor();
+    await page.waitForTimeout(600);
     const held = await snapshot('microtronic');
-    assert.equal(held.pc, halted.pc, 'Halt retains the program counter while the circuit keeps running');
+    assert.equal(held.pc, halted.pc, 'Halt retains the program counter');
     assert.equal(held.output, halted.output, 'Halt retains the output latch');
     await panel.locator('[data-microtronic-action="step"]').click();
     const stepped = await snapshot('microtronic');
@@ -265,7 +268,7 @@ try {
     assert.equal(reset.running, false);
     assert.deepEqual(reset.program, halted.program, 'Reset must retain all loaded program words');
     assert.ok(BigInt(reset.tNs) >= BigInt(stepped.tNs), 'Resetting the computer must not rewind the shared circuit clock');
-    pass('Halt, Step and Reset operate on the computer while preserving the independent circuit clock');
+    pass('Halt ends the circuit run; Step and Reset operate on the computer without rewinding the circuit clock');
 
     for (const key of ['HALT', 'NEXT', '0', '5', '1', 'A', '2', 'NEXT']) {
         await panel.locator(`[data-microtronic-key="${key}"]`).click();
@@ -275,6 +278,9 @@ try {
     assert.match(keyed.source, /05: 1A2/);
     pass('Physical keypad NEXT commits a word into both the running model and the saved circuit source');
 
+    // RUN on the panel starts the circuit simulation again for the live-rerender check.
+    await panel.locator('[data-microtronic-action="run"]').click();
+    await page.locator('.bw-circuit-designer[data-sim-mode="simulate"]').first().waitFor();
     const draft = '00: 1B0\n01: FE0\n02: F00';
     code = await selectCode();
     await typeIntoEditor(page, draft);

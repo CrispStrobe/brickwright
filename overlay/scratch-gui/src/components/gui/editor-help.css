@@ -88,6 +88,8 @@
 .dialog dt { font-weight: 600; }
 .dialog dd { margin: 2px 0 0; }
 @media (pointer: coarse) {
-    .trigger, .tab-slot .trigger { width: 40px; height: 40px; }
+    .trigger { width: 40px; height: 40px; }
+    /* In the tab strip it sits among 44px touch tabs; match their target. */
+    .tab-slot .trigger { width: 44px; height: 44px; }
     .header button { min-height: 44px; }
 }

@@ -10,6 +10,7 @@ import {extname, join, normalize, resolve, dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
 import {typeIntoEditor} from './lib/type-into-editor.mjs';
+import {clickToBlocks} from './lib-code-actions.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const build = join(root, 'packages', 'scratch-gui', 'build');
@@ -87,7 +88,7 @@ WHEN flag clicked:
     await page.waitForTimeout(500);
     // "To blocks" is what parses the program and lands it on runtime.stc —
     // typing alone declares nothing.
-    await page.getByRole('button', {name: /To blocks|Zu Blöcken/i}).first().click({force: true});
+    await clickToBlocks(page);
     await page.waitForTimeout(1200);
     const blocksTab = page.locator('[role="tab"]', {hasText: 'Blocks'}).first();
     await blocksTab.click();

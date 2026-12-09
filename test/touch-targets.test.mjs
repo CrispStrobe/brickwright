@@ -42,7 +42,8 @@ test('the rule sets ONLY the two properties the panes leave unset', () => {
 
 test('the rule is inert until the html flag is set', () => {
     const css = ruleFor(FLOOR_PX);
-    const selectors = css.split('{')[0].split(',').map(s => s.trim()).filter(Boolean);
+    const selectors = css.split('{')[0].trim().replace(/^:where\(([\s\S]*)\)$/, '$1')
+        .split(',').map(s => s.trim()).filter(Boolean);
     assert.ok(selectors.length > 0);
     for (const sel of selectors) {
         assert.ok(sel.startsWith('html[data-bw-touch]'),
@@ -61,6 +62,13 @@ test('the rule carries no speculative escape hatch', () => {
     assert.ok(!/data-bw-/.test(css.replace(/data-bw-touch/g, '')),
         'no attribute hooks beyond the one flag that arms the rule');
     assert.equal(css.split('{').length - 1, 1, 'exactly one rule block');
+});
+
+test('the floor has zero specificity, so it never lowers a larger minimum', () => {
+    // At 0,2,1 the floor beat single-class rules and shrank the paint editor's
+    // 44px buttons to 32 on touch screens. Wrapped in :where() it only fills in
+    // where a control declares no minimum of its own.
+    assert.match(ruleFor(FLOOR_PX).trim(), /^:where\([\s\S]*\)\s*\{/);
 });
 
 test('the floor is 32, and 44 is excluded on purpose', () => {

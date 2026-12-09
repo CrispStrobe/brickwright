@@ -31,8 +31,8 @@ try {
         });
         await page.getByTestId('bw-code-examples-trigger').click();
         const quick = page.getByTestId('bw-code-examples-picker');
-        await quick.locator('[data-catalog=ready]').waitFor();
         const benchRequest = page.waitForRequest('**/03-night-light/circuit.stc12c5a60s2.json');
+        await quick.locator('[data-catalog=ready]').waitFor();
         await quick.getByRole('button', {name: 'Automatic night light', exact: true}).click();
         const confirm = page.getByRole('button', {name: 'OK', exact: true});
         await Promise.race([benchRequest, confirm.waitFor().then(() => confirm.click())]);

@@ -2452,11 +2452,23 @@ jobs:
         if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
         run: PROOF_URL=http://127.0.0.1:8617/ node scripts/verify-cad-repairs.mjs
 
-      - name: Browser gate — CAD robot projects
+      - name: Browser gate — CAD robot projects (1 of 3)
         id: bw_browser_cad_robots
         timeout-minutes: 8  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
         if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
-        run: PROOF_URL=http://127.0.0.1:8617/ node scripts/verify-cad-robot-projects.mjs
+        run: PROOF_URL=http://127.0.0.1:8617/ ROBOT_PART=1/3 PROOF_OUT=artifacts/cad-robot-projects/part-1 node scripts/verify-cad-robot-projects.mjs
+
+      - name: Browser gate — CAD robot projects (2 of 3)
+        id: bw_browser_cad_robots_2
+        timeout-minutes: 8  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        run: PROOF_URL=http://127.0.0.1:8617/ ROBOT_PART=2/3 PROOF_OUT=artifacts/cad-robot-projects/part-2 node scripts/verify-cad-robot-projects.mjs
+
+      - name: Browser gate — CAD robot projects (3 of 3)
+        id: bw_browser_cad_robots_3
+        timeout-minutes: 8  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        run: PROOF_URL=http://127.0.0.1:8617/ ROBOT_PART=3/3 PROOF_OUT=artifacts/cad-robot-projects/part-3 node scripts/verify-cad-robot-projects.mjs
 
       - name: Browser gate — Circuit and CAD interaction
         id: bw_browser_circuit_cad
@@ -4721,6 +4733,8 @@ jobs:
             bw_browser_cad_editor	${{ steps['bw_browser_cad_editor'].outcome }}	${{ steps['bw_browser_cad_editor'].conclusion }}
             bw_browser_cad_repairs	${{ steps['bw_browser_cad_repairs'].outcome }}	${{ steps['bw_browser_cad_repairs'].conclusion }}
             bw_browser_cad_robots	${{ steps['bw_browser_cad_robots'].outcome }}	${{ steps['bw_browser_cad_robots'].conclusion }}
+            bw_browser_cad_robots_2	${{ steps['bw_browser_cad_robots_2'].outcome }}	${{ steps['bw_browser_cad_robots_2'].conclusion }}
+            bw_browser_cad_robots_3	${{ steps['bw_browser_cad_robots_3'].outcome }}	${{ steps['bw_browser_cad_robots_3'].conclusion }}
             bw_browser_circuit_cad	${{ steps['bw_browser_circuit_cad'].outcome }}	${{ steps['bw_browser_circuit_cad'].conclusion }}
             bw_browser_native_bench	${{ steps['bw_browser_native_bench'].outcome }}	${{ steps['bw_browser_native_bench'].conclusion }}
             bw_browser_robot_selection	${{ steps['bw_browser_robot_selection'].outcome }}	${{ steps['bw_browser_robot_selection'].conclusion }}
@@ -4750,9 +4764,9 @@ jobs:
             bw_browser_audit_0044	${{ steps['bw_browser_audit_0044'].outcome }}	${{ steps['bw_browser_audit_0044'].conclusion }}
             bw_browser_audit_0045	${{ steps['bw_browser_audit_0045'].outcome }}	${{ steps['bw_browser_audit_0045'].conclusion }}
             bw_browser_audit_0046	${{ steps['bw_browser_audit_0046'].outcome }}	${{ steps['bw_browser_audit_0046'].conclusion }}
+          BW_BROWSER_RUNNER_TERMINALS_V1_2: |
             bw_browser_audit_0047	${{ steps['bw_browser_audit_0047'].outcome }}	${{ steps['bw_browser_audit_0047'].conclusion }}
             bw_browser_audit_0048	${{ steps['bw_browser_audit_0048'].outcome }}	${{ steps['bw_browser_audit_0048'].conclusion }}
-          BW_BROWSER_RUNNER_TERMINALS_V1_2: |
             bw_browser_audit_0049	${{ steps['bw_browser_audit_0049'].outcome }}	${{ steps['bw_browser_audit_0049'].conclusion }}
             bw_browser_audit_0050	${{ steps['bw_browser_audit_0050'].outcome }}	${{ steps['bw_browser_audit_0050'].conclusion }}
             bw_browser_audit_0051	${{ steps['bw_browser_audit_0051'].outcome }}	${{ steps['bw_browser_audit_0051'].conclusion }}
@@ -4851,9 +4865,9 @@ jobs:
             bw_browser_audit_0113	${{ steps['bw_browser_audit_0113'].outcome }}	${{ steps['bw_browser_audit_0113'].conclusion }}
             example_journey	${{ steps['example_journey'].outcome }}	${{ steps['example_journey'].conclusion }}
             bw_browser_audit_0115	${{ steps['bw_browser_audit_0115'].outcome }}	${{ steps['bw_browser_audit_0115'].conclusion }}
+          BW_BROWSER_RUNNER_TERMINALS_V1_3: |
             stage_after_load	${{ steps['stage_after_load'].outcome }}	${{ steps['stage_after_load'].conclusion }}
             bw_browser_audit_0117	${{ steps['bw_browser_audit_0117'].outcome }}	${{ steps['bw_browser_audit_0117'].conclusion }}
-          BW_BROWSER_RUNNER_TERMINALS_V1_3: |
             chip_refusal_line	${{ steps['chip_refusal_line'].outcome }}	${{ steps['chip_refusal_line'].conclusion }}
             bw_browser_audit_0119	${{ steps['bw_browser_audit_0119'].outcome }}	${{ steps['bw_browser_audit_0119'].conclusion }}
             machine_loader_rom	${{ steps['machine_loader_rom'].outcome }}	${{ steps['machine_loader_rom'].conclusion }}
@@ -4952,9 +4966,9 @@ jobs:
             bw_browser_audit_0198	${{ steps['bw_browser_audit_0198'].outcome }}	${{ steps['bw_browser_audit_0198'].conclusion }}
             bw_browser_audit_0199	${{ steps['bw_browser_audit_0199'].outcome }}	${{ steps['bw_browser_audit_0199'].conclusion }}
             bw_browser_audit_0200	${{ steps['bw_browser_audit_0200'].outcome }}	${{ steps['bw_browser_audit_0200'].conclusion }}
+          BW_BROWSER_RUNNER_TERMINALS_V1_4: |
             bw_browser_audit_0201	${{ steps['bw_browser_audit_0201'].outcome }}	${{ steps['bw_browser_audit_0201'].conclusion }}
             bw_browser_audit_0202	${{ steps['bw_browser_audit_0202'].outcome }}	${{ steps['bw_browser_audit_0202'].conclusion }}
-          BW_BROWSER_RUNNER_TERMINALS_V1_4: |
             bw_browser_audit_0203	${{ steps['bw_browser_audit_0203'].outcome }}	${{ steps['bw_browser_audit_0203'].conclusion }}
             bw_browser_audit_0204	${{ steps['bw_browser_audit_0204'].outcome }}	${{ steps['bw_browser_audit_0204'].conclusion }}
             bw_browser_audit_0205	${{ steps['bw_browser_audit_0205'].outcome }}	${{ steps['bw_browser_audit_0205'].conclusion }}
