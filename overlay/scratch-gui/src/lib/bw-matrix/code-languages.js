@@ -74,6 +74,7 @@ const basicProfiles = [
     {id: 'c64-basic', dialect: 'cbm', standalone: true, inApp: true},
     {id: 'crispbasic-cpc', dialect: 'bbc', standalone: true, inApp: true},
     {id: 'compact-cpc', dialect: 'locomotive', standalone: true, inApp: true},
+    {id: 'compact-c64', dialect: 'compact', standalone: true, inApp: true},
     {id: 'cpc6128-basic', dialect: 'locomotive', standalone: true, inApp: true},
     {id: 'bbc-c99', device: 'pico', dialect: 'bbc', compiled: true},
     {id: 'bbc-c99', device: 'arduino-uno', dialect: 'bbc', compiled: true},
@@ -184,7 +185,7 @@ const basicLabels = {
         const {label, compact} = sourceTargets.get(device);
         return [id, `CrispBASIC · ${label} (${compact ? 'C89' : 'C99'} source)`];
     })),
-    crispbasic: 'CrispBASIC (in app)', cpcbasic: 'CPCBasic (in app)', 'c64-basic': 'Commodore 64 BASIC (open ROMs)', 'crispbasic-cpc': 'CrispBASIC CPC (open ROMs)', 'compact-cpc': 'CrispBASIC Compact CPC (open ROMs)', 'cpc6128-basic': 'Amstrad CPC 6128 BASIC (your ROMs)', [CRISPBASIC_CIRCUIT_PROFILE]: 'CrispBASIC · simulated board', 'crispbasic-sdl': 'CrispBASIC · SDL (Controller)',
+    crispbasic: 'CrispBASIC (in app)', cpcbasic: 'CPCBasic (in app)', 'c64-basic': 'Commodore 64 BASIC (open ROMs)', 'crispbasic-cpc': 'CrispBASIC CPC (open ROMs)', 'compact-cpc': 'CrispBASIC Compact CPC (open ROMs)', 'compact-c64': 'CrispBASIC Compact C64 (open ROMs)', 'cpc6128-basic': 'Amstrad CPC 6128 BASIC (your ROMs)', [CRISPBASIC_CIRCUIT_PROFILE]: 'CrispBASIC · simulated board', 'crispbasic-sdl': 'CrispBASIC · SDL (Controller)',
     ...Object.fromEntries(crispBasicConsoleTargets.map(target =>
         [`crispbasic-${target}`, `CrispBASIC · ${crispBasicConsoleLabel(target)} (Controller)`])), 'bbc-c99': 'BBC BASIC (compiled C99)',
     'bbc-c89': 'BBC BASIC (compiled C89)'

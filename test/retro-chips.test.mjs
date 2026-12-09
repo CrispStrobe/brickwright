@@ -152,3 +152,23 @@ test('CrispBASIC Compact runs a typed program on the Open CPC firmware', async (
     session.stop();
 });
 
+test('CrispBASIC Compact runs a typed program on the open C64 ROMs', async () => {
+    const {default: create} = await import(new URL('chips/bw-chips.mjs', statics).href);
+    const core = await create();
+    const roms = {kernal: await bytes('c64-open/kernal.bin'), basic: await bytes('c64-open/basic.bin'),
+        chars: await bytes('c64-open/chargen.bin'), prg: await bytes('c64-open/compact-c64.prg')};
+    let ticks = null;
+    const session = await createRetroSession({profile: 'compact-c64', roms, core, audio: false,
+        source: '10 for i=1 to 3\n20 print "Brick";i*7\n30 next\n40 poke 700,123',
+        schedule: fn => { ticks = fn; return 1; }, unschedule: () => {}});
+    for (let i = 0; i < 100; i++) ticks();
+    // screen RAM $0400 in the lower/upper-case set: 1..26 = a..z, 65..90 = A..Z
+    const code = c => c >= 1 && c <= 26 ? String.fromCharCode(96 + c) :
+        c >= 32 && c < 64 ? String.fromCharCode(c) : c >= 65 && c <= 90 ? String.fromCharCode(c) : ' ';
+    const text = Array.from({length: 25}, (_, row) => Array.from({length: 40},
+        (_, col) => code(session.peek(0x0400 + row * 40 + col))).join('').trimEnd()).join('\n');
+    for (const value of ['7', '14', '21']) assert.match(text, new RegExp(`Brick ?${value}\\b`), text);
+    assert.equal(session.peek(700), 123, 'POKE wrote to memory');
+    session.stop();
+});
+
