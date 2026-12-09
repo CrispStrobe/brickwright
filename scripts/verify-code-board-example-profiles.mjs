@@ -2,10 +2,25 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {openCodeInfo, selectCodeLanguage} from './lib-code-actions.mjs';
+import {riscvCExamplesFor} from '../overlay/scratch-gui/src/lib/bw-asm/examples.js';
+import esp8266C from '../overlay/scratch-gui/src/lib/code-example-esp8266-c.js';
+import hardware from '../overlay/scratch-gui/src/lib/code-example-hardware.js';
+import stage from '../overlay/scratch-gui/src/lib/code-example-stage.js';
+import z80C from '../overlay/scratch-gui/src/lib/code-example-z80-c.js';
 
 const url = process.argv[2];
 assert.ok(url, 'Pass the assembled Brickwright URL');
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
+const expectLessons = async (catalog, lessons) => {
+    assert.ok(lessons.length > 0, 'The fixture names the profile’s authored lessons');
+    assert.ok(await catalog.getByTestId('bw-catalog-item').count() >= 12,
+        'Each qualified profile has a full introductory gallery');
+    for (const lesson of lessons) {
+        const title = lesson.title?.en || lesson.title || lesson.label;
+        await catalog.getByTestId('bw-catalog-item').getByText(title, {exact: true}).first().waitFor();
+    }
+};
+const riscvLessons = riscvCExamplesFor('riscv32');
 const open = async (target, language) => {
     const page = await browser.newPage({viewport: {width: 1560, height: 960}, locale: 'en-US', serviceWorkers: 'block'});
     await page.addInitScript(() => {
@@ -30,7 +45,8 @@ try {
         const quick = page.getByTestId('bw-code-examples-picker');
         const pulse = quick.getByRole('button', {name: 'Pulse a digital output', exact: true});
         await pulse.waitFor();
-        assert.equal(await quick.getByTestId('bw-catalog-item').count(), 12);
+        const pythonLessons = hardware.filter(item => item.machine === target && item.language === 'micropython');
+        await expectLessons(quick, pythonLessons);
         await pulse.click();
         await page.locator('.cm-content').getByText(/Pulse train done/).waitFor();
         assert.equal(await machine.inputValue(), target);
@@ -43,7 +59,7 @@ try {
             const full = page.getByRole('dialog', {name: 'Examples library'});
             await full.getByTestId('bw-catalog-machine-filter').selectOption(target);
             await full.getByTestId('bw-catalog-language-filter').selectOption('python');
-            assert.equal(await full.getByTestId('bw-catalog-item').count(), 12);
+            await expectLessons(full, pythonLessons);
         }
         await page.close();
     }
@@ -54,7 +70,8 @@ try {
     const espExamples = esp.page.getByTestId('bw-code-examples-picker');
     const greeting = espExamples.getByRole('button', {name: 'Send a message on ESP8266 UART0', exact: true});
     await greeting.waitFor();
-    assert.equal(await espExamples.getByTestId('bw-catalog-item').count(), 12);
+    await expectLessons(espExamples, esp8266C);
+    assert.equal(await espExamples.getByRole('button', {name: 'Average decimal readings', exact: true}).count(), 0);
     await greeting.click();
     await esp.page.locator('.cm-content').getByText(/Hello from ESP8266!/).waitFor();
     await esp.page.getByTestId('bw-run-direct-c').click();
@@ -74,7 +91,7 @@ try {
     const quick = page.getByTestId('bw-code-examples-picker');
     const example = quick.getByRole('button', {name: 'A first message', exact: true});
     await example.waitFor();
-    assert.equal(await quick.getByTestId('bw-catalog-item').count(), 12);
+    await expectLessons(quick, stage.filter(item => item.machine === 'z80' && item.runProfile === 'bw-ack-run'));
     await example.click();
     assert.equal(await machine.inputValue(), 'z80');
     const run = page.getByTestId('bw-ack-run');
@@ -93,7 +110,8 @@ try {
     const romExamples = z80Rom.page.getByTestId('bw-code-examples-picker');
     const gcd = romExamples.getByRole('button', {name: 'Find the greatest common divisor', exact: true});
     await gcd.waitFor();
-    assert.equal(await romExamples.getByTestId('bw-catalog-item').count(), 12);
+    await expectLessons(romExamples, z80C.filter(item => item.runProfile === 'bw-ack-z80bench-run'));
+    assert.equal(await romExamples.getByRole('button', {name: 'A first message', exact: true}).count(), 0);
     await gcd.click();
     assert.equal(await z80Rom.machine.inputValue(), 'z80');
     await z80Rom.page.getByTestId('bw-ack-z80bench-run').click();
@@ -105,27 +123,29 @@ try {
     await sdcc.page.getByTestId('bw-c-profile').selectOption('bw-run-c-z80');
     await sdcc.page.getByTestId('bw-code-examples-trigger').click();
     const sdccExamples = sdcc.page.getByTestId('bw-code-examples-picker');
-    const led = sdccExamples.getByTestId('bw-catalog-item').first();
+    const led = sdccExamples.getByRole('button', {name: 'Move a dark position along eight LEDs', exact: true});
     await led.waitFor();
-    assert.equal(await sdccExamples.getByTestId('bw-catalog-item').count(), 12);
+    await expectLessons(sdccExamples, z80C.filter(item => item.runProfile === 'bw-run-c-z80'));
+    assert.equal(await sdccExamples.getByRole('button', {name: 'Find the greatest common divisor', exact: true}).count(), 0);
     await led.click();
     await sdcc.page.waitForFunction(() => window.__circuit?.board?.getParts()?.some(part => part.id === 'led0'));
     assert.equal(await sdcc.machine.inputValue(), 'z80');
-    const request = sdcc.page.waitForRequest(req => req.method() === 'POST' &&
-        req.url() === 'https://stc-compiler.vercel.app/compile');
+    const designer = sdcc.page.locator('[data-bw-circuit-stage-slot]');
+    await designer.waitFor();
+    const compile = sdcc.page.waitForResponse(response => response.request().method() === 'POST' &&
+        response.url() === 'https://stc-compiler.vercel.app/compile');
     await sdcc.page.getByTestId('bw-run-c-z80').click();
-    assert.equal((await request).postDataJSON().target, 'z80');
-    const sdccDebug = sdcc.page.locator('[data-debug-panel]:visible').first();
-    await sdccDebug.waitFor();
-    await sdcc.page.locator('[data-debug-panel]:is([data-debug-phase=running],[data-debug-phase=paused]):visible')
-        .first().waitFor().catch(async error => {
-            throw new Error(await sdccDebug.innerText() + '\n' +
-                await sdcc.page.getByTestId('bw-code-editor').getAttribute('data-code-operation-status'), {cause: error});
-        });
+    const compiled = await compile;
+    assert.equal(compiled.request().postDataJSON().target, 'z80');
+    assert.ok(compiled.ok(), `Z80 compiler returned HTTP ${compiled.status()}`);
     await sdcc.page.waitForFunction(() => {
         const board = window.__circuit?.board;
         return board && [0, 1, 2, 3].some(index => board.ledBrightnessNow(`led${index}`) > 0.01);
+    }).catch(async error => {
+        const notice = await sdcc.page.getByTestId('bw-code-editor').getAttribute('data-code-operation-status');
+        throw new Error(`The SDCC example did not light its wired LEDs. ${notice || ''}`, {cause: error});
     });
+    assert.equal(await designer.isVisible(), true);
     await sdcc.page.close();
     console.log('The twelve SDCC lessons are scoped to that profile and one ran on the Z80 bench.');
 
@@ -145,7 +165,7 @@ try {
     const riscvExamples = riscv.page.getByTestId('bw-code-examples-picker');
     const subset = riscvExamples.getByRole('button', {name: 'Hello + loop (subset)', exact: true});
     await subset.waitFor();
-    assert.equal(await riscvExamples.getByTestId('bw-catalog-item').count(), 12);
+    await expectLessons(riscvExamples, riscvLessons.filter(item => item.route === 'browser'));
     assert.equal(await riscvExamples.getByRole('button', {name: /Floats & qsort/}).count(), 0);
     await subset.click();
     assert.equal(await riscv.machine.inputValue(), 'riscv32');
@@ -161,7 +181,7 @@ try {
     await riscv.page.getByTestId('bw-code-examples-trigger').click();
     const average = riscvExamples.getByRole('button', {name: 'Average decimal readings', exact: true});
     await average.waitFor();
-    assert.equal(await riscvExamples.getByTestId('bw-catalog-item').count(), 12);
+    await expectLessons(riscvExamples, riscvLessons.filter(item => item.route === 'server'));
     assert.equal(await subset.count(), 0);
     await average.click();
     assert.equal(await compiler.inputValue(), 'server');
