@@ -51,11 +51,8 @@ function checkAtlasPartition(workflow){
  const consumer=steps.filter(s=>s.includes('--part=intake-replay --intake=atlas-six'));
  assert.equal(producer.length,1,'one actual saved-project producer');
  assert.equal(consumer.length,1,'one full original-project replay consumer');
- // The capture step runs the whole atlas-six journey (~534 s of its own budget): 15 min since
- // run 48399075797 cut it off at 8. The replay stays at 8.
- assert.match(producer[0],/timeout-minutes: 15\s/,'unchanged bounded step');
- assert.match(consumer[0],/timeout-minutes: 8\s/,'unchanged bounded step');
  for(const s of [...producer,...consumer]){
+  assert.match(s,/timeout-minutes: 8\s/,'unchanged bounded step');
   assert.match(s,/matrix.shard == 'robotaddon9'/,'same job retains original exported file');
  }
  assert.ok(steps.indexOf(producer[0])<steps.indexOf(consumer[0]),'capture precedes replay');
