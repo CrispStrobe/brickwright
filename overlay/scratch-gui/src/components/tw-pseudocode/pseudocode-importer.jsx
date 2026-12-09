@@ -178,7 +178,7 @@ import {confirmAsync, promptAsync} from '../../lib/native-dialog.js';
 import {mathWithRandom, runWithReplayedInput} from '../../lib/replay-input.js';
 import {mountCrispBasicSdl} from '../../lib/crispbasic-sdl-session.js';
 import {mountCompiledWasiDisplay} from '../../lib/compiled-wasi-display.js';
-import {createRetroSession, forgetCpcRoms, isRetroProfile, loadOpenC64Roms, loadOpenCpcRoms, RETRO_PROFILES,
+import {chipsKeyCode, createRetroSession, forgetCpcRoms, isRetroProfile, loadOpenC64Roms, loadOpenCpcRoms, RETRO_PROFILES,
     retroErrorMessage, storeCpcRoms, storedCpcRoms} from '../../lib/retro-chips.js';
 import {createCrispBasicCircuitSession} from '../../lib/crispbasic-circuit-session.js';
 import {resolveCrispBasicPinMap} from '../../lib/crispbasic-board-host.js';
@@ -8629,6 +8629,8 @@ ${pseudo}`;
     disposeCodeRun () {
         this.stopCrispBasicWasmBuild?.();
         this.stopRetroMachine?.();
+        this._retroDisplay?.close();
+        this._retroDisplay = null;
         this._kim1BasicTerminal?.();
         if (this._sqliteRequest) this.stopInAppSql();
         if (this._pdp11DiskRequest?.controller) {
@@ -8824,10 +8826,14 @@ ${pseudo}`;
         } : null);
     }
     stopRetroMachine () {
-        const session = this._retroSession;
-        if (!session) return;
-        this._retroSession = null;
-        session.stop();
+        const run = this._retroMachineRun;
+        if (!run) return;
+        this._retroMachineRun = null;
+        if (this._codeRunRequest === run.request) {
+            this._codeRunRequest = null;
+            if (!this._unmounted) this.setState({running: false, codeSessionRunning: false, codeRunLabel: ''});
+        }
+        run.session?.stop();
     }
 
     /**
@@ -8847,6 +8853,8 @@ ${pseudo}`;
         }
         this.disposeCodeRun();
         const request = {vm: this.props.vm, lang: 'basic', profile};
+        const run = {request, session: null};
+        this._retroMachineRun = run;
         this._codeRunRequest = request;
         const owns = () => !this._unmounted && this._codeRunRequest === request;
         this.setState({running: true, codeSessionRunning: true, codeInput: null, codeInputValue: '', output: '',
@@ -8855,25 +8863,63 @@ ${pseudo}`;
             codeRunLabel: this.basicProfileLabel(profile)});
         recordDiagnostic('code', 'BASIC execution resolved', {profile, machine: spec.machine, execution: 'chips'});
         try {
+            const canvas = document.createElement('canvas');
+            canvas.dataset.retroScreen = profile;
+            canvas.tabIndex = 0;
+            canvas.setAttribute('aria-label', this.basicProfileLabel(profile));
+            Object.assign(canvas.style, {
+                display: 'block', margin: '0 auto', height: 'auto', imageRendering: 'pixelated'
+            });
+            const heldKeys = new Set();
+            canvas.addEventListener('keydown', event => {
+                if (!run.session || !owns() || event.metaKey || event.ctrlKey ||
+                    chipsKeyCode(event.key, spec.machine) === null) return;
+                event.preventDefault();
+                if (heldKeys.has(event.key)) return;
+                heldKeys.add(event.key);
+                run.session.keyDown(event.key);
+            });
+            canvas.addEventListener('keyup', event => {
+                if (!heldKeys.delete(event.key) || !owns()) return;
+                event.preventDefault();
+                run.session.keyUp(event.key);
+            });
+            canvas.addEventListener('blur', () => {
+                if (owns()) for (const key of heldKeys) run.session?.keyUp(key);
+                heldKeys.clear();
+            });
+            const context = canvas.getContext('2d');
+            this._retroDisplay = window.bwMountCodeDisplay?.({canvas});
+            if (!this._retroDisplay) throw new Error('The Controller display is unavailable.');
             if (!roms) roms = spec.machine === 'c64' ? await loadOpenC64Roms() : await loadOpenCpcRoms();
             if (!owns()) return;
             const session = await createRetroSession({profile, source: code, roms,
-                onFrame: cpcFrame => { if (owns()) this.setState({cpcFrame}); }});
+                onFrame: ({width, height, pixels, aspect}) => {
+                    if (!owns()) return;
+                    if (canvas.width !== width || canvas.height !== height) {
+                        canvas.width = width;
+                        canvas.height = height;
+                        canvas.style.aspectRatio = String(aspect);
+                        canvas.style.width = `min(100%, 960px, calc(72vh * ${aspect}))`;
+                    }
+                    context.putImageData(new ImageData(pixels, width, height), 0, 0);
+                }});
             if (!owns()) {
                 session.stop();
                 return;
             }
-            this._retroSession = session;
+            run.session = session;
             this.setState({status: pickLocale(this.props.locale) === 'de' ?
                 'Läuft. Klicke auf den Bildschirm, um zu tippen.' : 'Running. Click the screen to type.'});
             await session.promise;
         } catch (error) {
-            if (owns()) this.setState({status: this.L.stError(retroErrorMessage(error, pickLocale(this.props.locale)))});
-        } finally {
             if (owns()) {
-                this._codeRunRequest = null;
-                this.setState({running: false, codeSessionRunning: false, codeRunLabel: ''});
+                this._retroDisplay?.close();
+                this._retroDisplay = null;
+                this.setState({status: this.L.stError(retroErrorMessage(error, pickLocale(this.props.locale)))});
             }
+        } finally {
+            if (owns()) this.stopRetroMachine();
         }
     }
 
@@ -14478,8 +14524,7 @@ ${document.code}` : document.code;
     }
 
     render () {
-        const cpcFrameProfile = this.standaloneBasicProfile()?.id;
-        const cpcFrame = (cpcFrameProfile === 'cpcbasic' || isRetroProfile(cpcFrameProfile)) && this.state.cpcFrame;
+        const cpcFrame = this.standaloneBasicProfile()?.id === 'cpcbasic' && this.state.cpcFrame;
         const showBasicVdu = this.state.lang === 'basic' && this.state.basicIsBbc &&
             this.standaloneBasicProfile()?.id !== 'crispbasic-sdl' &&
             /[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(this.state.basicRawOutput || '');
@@ -16460,24 +16505,7 @@ ${document.code}` : document.code;
 
                 {cpcFrame && <canvas data-testid="bw-cpcbasic-display" aria-label={german ? 'CPC-Anzeige' : 'CPC display'}
                     width={cpcFrame.width} height={cpcFrame.height}
-                    tabIndex={cpcFrame.aspect ? 0 : undefined}
-                    data-retro-screen={cpcFrame.aspect ? cpcFrameProfile : undefined}
-                    onKeyDown={cpcFrame.aspect ? event => {
-                        if (!this._retroSession || event.metaKey || event.ctrlKey) return;
-                        event.preventDefault();
-                        this._retroSession.keyDown(event.key);
-                    } : undefined}
-                    onKeyUp={cpcFrame.aspect ? event => {
-                        if (!this._retroSession) return;
-                        event.preventDefault();
-                        this._retroSession.keyUp(event.key);
-                    } : undefined}
-                    style={cpcFrame.aspect ? {
-                        // Real machines: keep the TV aspect (the CPC framebuffer
-                        // needs doubling vertically); a height cap would stretch it.
-                        display: 'block', width: `min(100%, 720px, calc(48vh * ${cpcFrame.aspect}))`,
-                        aspectRatio: String(cpcFrame.aspect), height: 'auto', imageRendering: 'pixelated'
-                    } : {display: 'block', maxWidth: '100%', maxHeight: '28%', objectFit: 'contain',
+                    style={{display: 'block', maxWidth: '100%', maxHeight: '28%', objectFit: 'contain',
                         objectPosition: 'left', imageRendering: 'pixelated'}}
                     ref={canvas => {
                         if (!canvas) return;
