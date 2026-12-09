@@ -26,6 +26,7 @@ const scratchProject = {targets: [{isStage: true, name: 'Stage', blocks: {},
 
 function App () {
     const [runner, setRunner] = useState(null);
+    const [runToken, setRunToken] = useState(0);
     const [state, setState] = useState({phase: 'idle'});
     const [configuration, setConfiguration] = useState({partId: 'trainer', expansion: false, clockHz: 6000000});
     const [notice, setNotice] = useState('');
@@ -75,6 +76,8 @@ function App () {
         if (next.state().phase !== 'running') throw new Error(next.state().message || 'CP1 failed to attach');
         next.setSpeed(0.06);
         next.pause();
+        // Match CircuitTab entering SIM when the external debugger attaches.
+        setRunToken(token => token + 1);
         return next;
     };
     const configure = async next => {
@@ -158,7 +161,7 @@ function App () {
                 {...(gallery && {examples: gallery.examples, curriculum: gallery.curriculum, lang: gallery.lang,
                     onLoadExample: example => { h.galleryPicked = example.files.cp1; }})}
                 onBoardReady={onBoardReady} onCircuitReady={value => { circuitModel.current = value; }}
-                board={runner?.board() || undefined} debuggerOn={Boolean(runner)}
+                board={runner?.board() || undefined} debuggerOn={Boolean(runner)} runToken={runToken}
                 debugState={{halted: state.phase !== 'running', skewNs: 0n}} />
         </section>
         <section style={{padding: 12, maxWidth: 1000, margin: 'auto'}}>
