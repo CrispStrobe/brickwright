@@ -1134,7 +1134,7 @@ class CircuitTab extends React.Component {
         window.dispatchEvent(new CustomEvent('bw-stop-all'));
     }
 
-    // _ownStopAt: when this component last bumped stopToken. The designer turns
+    // _ownStopAt: when this component last bumped stopToken or designerStopToken. The designer turns
     // the resulting switch to Build into bw-power-off (the mode is the power
     // switch, bw-circuit-ui #204); that event is the echo of a stop already
     // handled here, not a new one. Handling it again cancelled a delivery that
@@ -3227,6 +3227,12 @@ class CircuitTab extends React.Component {
     }
 
     clearDesignerRunner (replacementBoard = null) {
+        // The designer stop below echoes back as bw-power-off; it is this
+        // component's own stop, not the user's, and must not cancel the ROM
+        // that is replacing the runner (Go after Assemble on a Blink bench).
+        if (this.state.designerExternalRun && (!replacementBoard || replacementBoard !== this.state.board)) {
+            this._ownStopAt = Date.now();
+        }
         this.setState(state => ({
             board: null, debugState: null, designerExternalRun: false,
             // A new ROM on the same board replaces the runner without a power cycle.
