@@ -90,6 +90,9 @@ const cases = {
         });
         await page.getByTestId('bw-code-primary-run').click();
         assert.equal((await observe()).length, 8, 'Blue Run advances all eight physical LEDs');
+        await page.getByRole('img', {name: 'Stop', exact: true}).click();
+        await page.getByTitle('Go', {exact: true}).click();
+        assert.equal((await observe()).length, 8, 'The green flag starts the same wired program');
         await circuit(page).waitFor();
         assert.equal(await dock(page, 'controller').count(), 0);
     },
