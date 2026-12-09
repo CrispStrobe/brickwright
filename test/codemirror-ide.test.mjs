@@ -35,6 +35,10 @@ function inEditor (assertions, initialProps = {}) {
             // jsdom 9 has no native Selection; CodeMirror transactions still
             // own and expose the source selection exercised by these checks.
             if (!document.getSelection) document.getSelection = () => null;
+            if (!document.createRange) document.createRange = () => ({
+                setStart () {}, setEnd () {}, getClientRects: () => [],
+                getBoundingClientRect: () => ({left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0})
+            });
             window.requestAnimationFrame = callback => setTimeout(() => callback(Date.now()), 16);
             window.cancelAnimationFrame = clearTimeout;
             if (window.Range) {
@@ -74,12 +78,21 @@ function inEditor (assertions, initialProps = {}) {
                 if (name === './code-editor-state.js') return state;
                 if (name === './latest-language-request.js') return {__esModule: true, default: request.default};
                 if (name === './codemirror-languages.js') return languages;
+                if (name === './codemirror-language-services.js') return loadLanguageModule(name);
                 if (name === './global-undo.js') return {activateUndoSurface () {}, notifyUndoState () {},
                     registerUndoSurface: () => () => {}};
                 return gui(name);
             }, module, module.exports);
             const Component = module.exports.default;
             const positions = [], changes = [];
+            const settle = () => new Promise(resolve => setTimeout(resolve, 0));
+            const until = async predicate => {
+                for (let attempt = 0; attempt < 100; attempt++) {
+                    if (predicate()) return;
+                    await new Promise(resolve => setTimeout(resolve, 10));
+                }
+                assert.ok(predicate(), 'the asynchronous editor result did not arrive');
+            };
             let instance;
             let props = {value: 'one\\ntwo\\nthree', lang: 'basic', isVisible: true,
                 sourceIdentity: 'first:1', highlightedLine: 2,
@@ -437,4 +450,201 @@ test('diagnostic ranges are validated and navigation remains available in a read
         update({isVisible: true});
         assert.equal(instance.revealDiagnostic(base), true);
     `);
+});
+
+const javascriptServiceProps = {lang: 'javascript', value: 'console.lo', highlightedLine: null,
+    languageServiceContext: {language: 'javascript', runtime: 'javascript-console', profile: 'classic', environment: 'console'}};
+
+test('language completion inserts one undoable edit and stale retained options cannot edit a new revision', () => {
+    inEditor(`
+        const {CompletionContext} = gui('@codemirror/autocomplete');
+        const {undo, undoDepth} = gui('@codemirror/commands');
+        const service = instance._editorServices;
+        service.session._loadProvider = async () => ({id: 'test-console', capabilities: ['completion'],
+            completion: context => ({from: 8, to: context.source.length,
+                options: [{label: 'log', type: 'function', detail: 'console.log(...values)'}]})});
+        const view = instance._view;
+        view.dispatch({selection: {anchor: view.state.doc.length}});
+        const result = await service.completeSource(new CompletionContext(view.state, 10, true, view));
+        assert.ok(result);
+        const option = result.options[0];
+        option.apply(view, option, result.from, result.to);
+        assert.equal(view.state.doc.toString(), 'console.log');
+        assert.equal(undoDepth(view.state), 1);
+        assert.equal(changes.at(-1), 'console.log');
+        undo(view);
+        assert.equal(view.state.doc.toString(), 'console.lo');
+        option.apply(view, option, result.from, result.to);
+        assert.equal(view.state.doc.toString(), 'console.lo', 'undo does not revive an accepted option');
+        const fresh = await service.completeSource(new CompletionContext(view.state, 10, true, view));
+        update({languageServiceContext: {...props.languageServiceContext, profile: 'owned-console-v1'}});
+        fresh.options[0].apply(view, fresh.options[0], fresh.from, fresh.to);
+        assert.equal(view.state.doc.toString(), 'console.lo', 'same-text profile replacement invalidates acceptance');
+    `, javascriptServiceProps);
+});
+
+test('pending completion rejects edit-and-undo, cursor movement, read-only and hidden editors', () => {
+    inEditor(`
+        const {CompletionContext} = gui('@codemirror/autocomplete');
+        const {undo} = gui('@codemirror/commands');
+        const service = instance._editorServices, view = instance._view;
+        let release, started;
+        const waitStarted = () => new Promise(resolve => { started = resolve; });
+        service.session._loadProvider = async () => ({id: 'test-console', capabilities: ['completion'],
+            completion: context => { started(); return new Promise(resolve => {
+                release = () => resolve({from: 8, to: context.source.length, options: [{label: 'log'}]});
+            }); }});
+        view.dispatch({selection: {anchor: 10}});
+        let began = waitStarted();
+        let pending = service.completeSource(new CompletionContext(view.state, 10, true, view));
+        await began;
+        view.dispatch({changes: {from: 10, insert: 'g'}, userEvent: 'input.type'});
+        undo(view);
+        release();
+        assert.equal(await pending, null, 'identical restored source still has a newer edit revision');
+        began = waitStarted();
+        pending = service.completeSource(new CompletionContext(view.state, 10, true, view));
+        await began;
+        view.dispatch({selection: {anchor: 0}});
+        view.dispatch({selection: {anchor: 10}});
+        release();
+        assert.equal(await pending, null, 'a move away and back invalidates a cursor-bound request');
+        began = waitStarted();
+        pending = service.completeSource(new CompletionContext(view.state, 10, true, view));
+        await began;
+        update({readOnly: true});
+        release();
+        assert.equal(await pending, null, 'read-only changes reject a pending completion too');
+        update({readOnly: false});
+        began = waitStarted();
+        pending = service.completeSource(new CompletionContext(view.state, 10, true, view));
+        await began;
+        update({isVisible: false});
+        release();
+        assert.equal(await pending, null);
+        assert.equal(instance.runCommand('complete'), false);
+        update({isVisible: true, readOnly: true});
+        assert.equal(await service.completeSource(new CompletionContext(view.state, 10, true, view)), null);
+        assert.equal(instance.runCommand('complete'), false);
+        update({readOnly: false});
+        began = waitStarted();
+        pending = service.completeSource(new CompletionContext(view.state, 10, true, view));
+        await began;
+        ReactDOM.unmountComponentAtNode(app);
+        release();
+        assert.equal(await pending, null, 'unmount cannot publish or edit a disposed editor');
+    `, javascriptServiceProps);
+});
+
+test('outline navigation and symbol help keep source, history, diagnostics and the paused line intact', () => {
+    inEditor(`
+        const {undoDepth} = gui('@codemirror/commands');
+        const {diagnosticCount} = gui('@codemirror/lint');
+        const service = instance._editorServices, view = instance._view;
+        service.session._loadProvider = async () => ({id: 'test-console',
+            capabilities: ['outline', 'definition', 'hover', 'signature'],
+            outline: () => [{name: 'twice', kind: 'function', from: 9, to: 14, detail: 'twice(value)'}],
+            definition: () => ({name: 'twice', kind: 'function', from: 9, to: 14}),
+            hover: () => ({from: 43, to: 48, signature: 'twice(value)', text: 'Local function.'}),
+            signature: () => ({from: 43, to: 48, label: 'twice(value)', parameters: ['value'],
+                activeParameter: 0, text: 'Local function.'})});
+        const problem = {sourceIdentity: props.sourceIdentity, language: 'javascript', from: 0, to: 8,
+            severity: 'warning', message: 'A current diagnostic.'};
+        update({diagnostics: [problem], breakpoints: [2], onBreakpointsChange () {}});
+        const original = view.state.doc.toString(), depth = undoDepth(view.state);
+        assert.equal(instance.runCommand('outline'), true);
+        await until(() => service.read().outline);
+        await settle();
+        const reply = service.read().outline, row = reply.value[0];
+        const link = app.querySelector('[data-testid="bw-code-outline-symbol"]');
+        assert.ok(link && link.tagName === 'BUTTON');
+        assert.match(link.textContent, /twice.*Line 1/);
+        assert.equal(service.reveal(reply, row), true);
+        assert.equal(view.state.sliceDoc(view.state.selection.main.from, view.state.selection.main.to), 'twice');
+        view.dispatch({selection: {anchor: 46}});
+        await service.requestAtCursor('signature');
+        await settle();
+        const help = app.querySelector('[data-testid="bw-code-language-help"]');
+        assert.ok(help);
+        assert.match(help.textContent, /twice\\(value\\).*Parameter 1: value/);
+        assert.equal(help.getAttribute('data-active-parameter'), '0');
+        await service.requestAtCursor('definition');
+        assert.equal(view.state.selection.main.from, 9);
+        assert.equal(view.state.selection.main.to, 14);
+        assert.equal(view.state.doc.toString(), original);
+        assert.equal(undoDepth(view.state), depth);
+        assert.deepEqual(instance.getBreakpoints(), [2]);
+        assert.equal(diagnosticCount(view.state), 1);
+        assert.deepEqual(highlighted(), ['twice(21);']);
+        update({sourceIdentity: 'different-document', diagnostics: []});
+        assert.equal(service.reveal(reply, row), false, 'a retained outline row cannot navigate another document');
+        assert.equal(service.read().help, null);
+    `, {...javascriptServiceProps, value: 'function twice(value) { return value * 2; }\ntwice(21);', highlightedLine: 2});
+});
+
+test('hover creation and unavailable routes reject old language results without loading a provider', () => {
+    inEditor(`
+        const service = instance._editorServices, view = instance._view;
+        let loads = 0;
+        service.session._loadProvider = async () => { loads++; return {id: 'test-console', capabilities: ['hover'],
+            hover: () => ({from: 0, to: 7, signature: 'console', text: 'Console output.'})}; };
+        const tooltip = await service.hover(view, 3, 1);
+        assert.ok(tooltip);
+        assert.match(tooltip.create().dom.textContent, /Console output/);
+        update({languageServiceContext: {...props.languageServiceContext, runtime: null}});
+        assert.equal(tooltip.create().dom.textContent, '', 'late tooltip creation cannot show another runtime');
+        assert.equal(await service.hover(view, 3, 1), null);
+        assert.equal(instance.runCommand('outline'), false);
+        assert.equal(instance.runCommand('symbol-info'), false);
+        assert.equal(app.querySelector('[data-testid="bw-code-language-tools"]'), null);
+        assert.equal(loads, 1, 'unsupported routes do not load a service');
+        update({lang: 'python', languageServiceContext: {...props.languageServiceContext, runtime: 'javascript-console'}});
+        assert.equal(instance.runCommand('complete'), false);
+        assert.equal(loads, 1);
+    `, javascriptServiceProps);
+});
+
+test('language service failures preserve the source, show a retry hint and clear on source replacement', () => {
+    inEditor(`
+        const service = instance._editorServices, view = instance._view;
+        view.dispatch({selection: {anchor: 3}});
+        service.session._loadProvider = async () => { throw new Error('Optional chunk unavailable'); };
+        await service.requestAtCursor('hover');
+        await settle();
+        assert.match(app.querySelector('[data-testid="bw-code-language-help"]').textContent,
+            /Code assistance is unavailable. Try again./);
+        assert.equal(view.state.doc.toString(), 'console.lo');
+        update({sourceIdentity: 'replacement'});
+        assert.equal(service.read().status, '');
+        service.session._loadProvider = async () => ({id: 'test-console', capabilities: ['hover'],
+            hover: () => ({from: 0, to: 7, signature: 'console', text: 'Console output.'})});
+        await service.requestAtCursor('hover');
+        await settle();
+        assert.match(app.querySelector('[data-testid="bw-code-language-help"]').textContent, /Console output/);
+        assert.equal(service.read().status, '');
+    `, javascriptServiceProps);
+});
+
+test('automatic completion survives controlled parent revisions and Enter uses the completion keymap', () => {
+    inEditor(`
+        const editorErrors = [];
+        console.error = (...parts) => editorErrors.push(parts.map(String).join(' '));
+        const {currentCompletions, completionStatus} = gui('@codemirror/autocomplete');
+        const {runScopeHandlers} = gui('@codemirror/view');
+        const service = instance._editorServices, view = instance._view;
+        service.session._loadProvider = async () => ({id: 'test-console', capabilities: ['completion'],
+            completion: context => ({from: 8, to: context.source.length, options: [{label: 'log'}]})});
+        let revision = 0;
+        update({onChange: value => { changes.push(value); update({value, sourceIdentity: 'controlled-' + ++revision}); }});
+        view.dispatch({selection: {anchor: view.state.doc.length}});
+        view.dispatch({changes: {from: 9, insert: 'o'}, selection: {anchor: 10}, userEvent: 'input.type'});
+        await until(() => currentCompletions(view.state).some(option => option.label === 'log'));
+        assert.equal(completionStatus(view.state), 'active');
+        await new Promise(resolve => setTimeout(resolve, 100));
+        const event = new window.KeyboardEvent('keydown', {key: 'Enter', keyCode: 13, bubbles: true});
+        assert.equal(runScopeHandlers(view, event, 'editor'), true);
+        assert.equal(view.state.doc.toString(), 'console.log', 'Enter accepts rather than inserting a newline');
+        assert.equal(changes.at(-1), 'console.log');
+        assert.deepEqual(editorErrors, [], 'controlled callbacks cannot cause reentrant editor exceptions');
+    `, {...javascriptServiceProps, value: 'console.l'});
 });

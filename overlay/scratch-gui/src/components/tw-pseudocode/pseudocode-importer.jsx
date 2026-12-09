@@ -12675,6 +12675,24 @@ ${document.code}` : document.code;
         return `code-editor-${this._ideEditorRevision}`;
     }
 
+    codeLanguageServiceContext () {
+        const language = this.state.lang;
+        const device = this.codeDevice();
+        const savedRuntime = this.state.codeDocument?.runtime;
+        // The first service is qualified for the in-app JavaScript console.
+        // Board generation, simulator prompt replay and guest interpreters
+        // have different APIs, even though their editor language is identical.
+        const consoleRuntime = language === 'javascript' && !device && !this.state.libraryProgram &&
+            this.state.driverMode !== 'simulator' && (!savedRuntime || savedRuntime === 'javascript');
+        return {
+            language,
+            runtime: consoleRuntime ? 'javascript-console' : null,
+            profile: this.state.jsExecution || 'classic',
+            environment: JSON.stringify([device, this.state.driverMode, savedRuntime,
+                this.state.libraryTarget, this.state.libraryProgram?.interpreter])
+        };
+    }
+
     codeProblemContext (state = this.state) {
         const language = state.lang;
         const target = state.libraryTarget || resolveCodeTarget(state.codeDocument?.target) ||
@@ -16388,6 +16406,8 @@ ${document.code}` : document.code;
                             lang={this.state.lang}
                             isVisible={this.props.isVisible}
                             sourceIdentity={this.ideEditorIdentity()}
+                            languageServiceContext={this.codeLanguageServiceContext()}
+                            locale={this.props.locale}
                             diagnostics={codeProblems}
                             highlightedLine={this.codeIdeSourceMatches() && this.state.ideSnapshot.line ? this.state.ideSnapshot.line :
                                 this.state.ideHighlightIdentity === this.ideEditorIdentity() ? this.state.ideHighlightedLine : null}
