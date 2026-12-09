@@ -119,17 +119,15 @@ jobs:
           cc="$TOOLS/xtensa-lx106-elf/bin/xtensa-lx106-elf-gcc"
           "$cc" --version | head -1 | grep -F ' 10.3.0'
           echo "XTENSA_CC=$cc" >> "$GITHUB_ENV"
-      - name: Resolve the pinned esp8266js runtime commit
-        id: esp8266
+      - name: Check the esp8266js checkout pin against ESP8266_OPEN_RUNTIME
         run: |
           set -euo pipefail
           runtime=$(sed -nE "s/^export const ESP8266_OPEN_RUNTIME = '([0-9a-f]{40})';$/\1/p" services/esp8266-crispbasic/build.mjs)
-          test "${#runtime}" = 40
-          echo "runtime=$runtime" >> "$GITHUB_OUTPUT"
+          test "$runtime" = a241f9555b4666baed200efd7a2b42fd598648af
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: CrispStrobe/esp8266js
-          ref: ${{ steps.esp8266.outputs.runtime }}
+          ref: a241f9555b4666baed200efd7a2b42fd598648af
           path: .esp8266js
           persist-credentials: false
       - name: AVR BASIC source debugging (avr-basic-source-debug)
