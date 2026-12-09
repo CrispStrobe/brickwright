@@ -105,6 +105,13 @@ export const compilerMatrix = Object.freeze([
         available: environment => basicProfileAvailable(basicProfilesFor('zx48')
             .find(profile => profile.id === OPENSE_BASIC_PROFILE), environment),
         requirement: 'On-demand zmakebas WebAssembly and OpenSE BASIC ROM'},
+    // The simulated home computers: their BASIC profiles run in the code pane's retro screen.
+    ...[['cpc6128', 'Amstrad CPC 6128'], ['c64', 'Commodore 64']].flatMap(([device, machine]) =>
+        basicProfilesFor(device).map(profile => ({label: basicProfileName(profile.id), machine, device,
+            execution: profile.id === 'cpcbasic' ? 'CPCBasic interpreter with CPC screen' : 'chips emulator in the code pane',
+            available: () => true,
+            requirement: profile.id === 'cpc6128-basic' ? 'Amstrad ROMs you load once in this browser' :
+                profile.id === 'cpcbasic' ? 'Built in' : 'Bundled open ROMs and chips WebAssembly core'}))),
     {label: 'CrispBASIC', machine: 'Scratch stage / In-app', execution: 'WASM interpreter', available: () => true,
         requirement: 'Built in'},
     {label: 'CrispBASIC', machine: 'Raspberry Pi Pico', device: 'pico', execution: 'PicoBB firmware and portable BASIC library',

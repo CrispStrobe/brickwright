@@ -32,7 +32,11 @@ try {
     const output = page.getByTestId('bw-basic-output');
     const editor = page.locator('.cm-content').first();
     assert.equal(await device.inputValue(), '');
-    await profile.selectOption('cpcbasic');
+    // CPCBasic belongs to the Amstrad CPC 6128: on the Scratch stage it is an
+    // other-machine choice, and choosing the machine makes it the default.
+    await profile.locator('optgroup[label="Other machines"] option[value="cpcbasic"]:disabled').waitFor({state: 'attached'});
+    await device.selectOption('cpc6128');
+    await page.waitForFunction(() => document.querySelector('[data-testid="bw-basic-profile"]').value === 'cpcbasic');
     const source = '10 MODE 1\n20 PLOT 100,100,2\n30 INPUT "NUMBER";n\n40 PRINT n*2\n50 END';
     await typeIntoEditor(page, source);
     await run.click();
@@ -46,9 +50,9 @@ try {
     await input.press('Enter');
     await output.filter({hasText: /42/}).waitFor();
     assert.equal(await display.count(), 1);
-    assert.equal(await device.inputValue(), '');
+    assert.equal(await device.inputValue(), 'cpc6128');
 
-    await profile.selectOption('crispbasic');
+    await profile.selectOption('crispbasic-cpc');
     assert.doesNotMatch(await editor.innerText(), /PLOT 100/);
     await profile.selectOption('cpcbasic');
     assert.match(await editor.innerText(), /PLOT 100/);
@@ -68,7 +72,7 @@ try {
     assert.equal(await device.inputValue(), 'microbit');
     await profile.selectOption('__all_profiles__');
     await profile.selectOption('cpcbasic');
-    await page.waitForFunction(() => document.querySelector('[data-testid="bw-device-select"]').value === '');
+    await page.waitForFunction(() => document.querySelector('[data-testid="bw-device-select"]').value === 'cpc6128');
     await editor.filter({hasText: 'STOP AND RERUN OK'}).waitFor();
     assert.equal(await profile.inputValue(), 'cpcbasic');
     await run.click();
@@ -95,7 +99,7 @@ try {
         assert.doesNotMatch(await output.innerText(), /Error:|time limit/i, example.id);
     }
     assert.deepEqual(errors, []);
-    console.log(`CPCBasic ran without remote requests, drew before INPUT, retained its draft, stopped and reran, and switched back from micro:bit through Other machines. All ${cpcExamples.length} catalog examples ran from the picker.`);
+    console.log(`CPCBasic ran without remote requests, drew before INPUT on the Amstrad CPC 6128, retained its draft, stopped and reran, and switched back from micro:bit through Other machines. All ${cpcExamples.length} catalog examples ran from the picker.`);
 } finally {
     await browser.close();
 }

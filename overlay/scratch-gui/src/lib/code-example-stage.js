@@ -366,9 +366,10 @@ export const codeExampleStage = [
         {profile: 'crispbasic-sdl'})),
     entry({id: 'draw-a-box', title: {en: 'Draw a box', de: 'Ein Rechteck zeichnen'}}, 'basic',
         numbered('MODE 1\nMOVE 100,100\nDRAW 300,100,2\nDRAW 300,240\nDRAW 100,240\nDRAW 100,100\nEND'),
-        null, 'stage', {profile: 'cpcbasic'}),
+        'cpc6128', 'simulator', {id: 'basic-cpcbasic-draw-a-box', profile: 'cpcbasic'}),
+    // CPCBasic runs on the Amstrad CPC 6128 machine, not on the Scratch stage.
     ...cpcBasicLessons.map(example => entry(example, 'basic', numbered(example.source + '\nEND'),
-        null, 'stage', {profile: 'cpcbasic'})),
+        'cpc6128', 'simulator', {id: `basic-cpcbasic-${example.id}`, profile: 'cpcbasic'})),
     ...canvas.map(example => entry(example, 'pseudocode', example.source || sprite(example.body))),
     ...[buttonLed, dcMotor, dcMotorPwm].map(example => entry(example, 'basic', example.source, example.machine, 'circuit',
         {profile: 'crispbasic', connectCircuit: true})),

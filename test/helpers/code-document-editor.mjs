@@ -34,6 +34,7 @@ import {editBasicLineNumbers} from '../../overlay/scratch-gui/src/lib/basic-line
 import {M68K_SERIAL_MACHINE} from '../../overlay/scratch-gui/src/lib/bw-machines/m68k-terminal.js';
 import {LOGO_BERKELEY_PROFILE, logoEmAvailable, logoEmProfile, logoEmTargetFor}
     from '../../overlay/scratch-gui/src/lib/logo-compact-compiler.js';
+import {isRetroProfile} from '../../overlay/scratch-gui/src/lib/retro-chips.js';
 
 const isDosSourceLanguage = lang => lang === 'sql' || lang === 'logo';
 
@@ -125,6 +126,8 @@ export const codeDocumentEditorClass = (source, methods, bindings = {}) => {
         KIM1_BASIC_PROFILE, KIM1_PASCAL_TARGET, PYBADGE_BASIC_PROFILE, avrBasicRunAvailable, ESP8266_BASIC_PROFILE, esp8266BasicRunAvailable, CALLIOPE_BASIC_PROFILE, MICROBIT_BASIC_SOURCE_PROFILE, MICROBIT_V2_LABWIRED_BOARD, diagnosticErrorFields, recordDiagnostic,
         // chooseEditorMachine hands the 68000 serial bench to the machine manager (8dcd0f62c).
         M68K_SERIAL_MACHINE, isSpectrumDevice,
+        // The CPC/C64 BASIC profiles that boot the chips cores (runBasic, setGenOpt).
+        isRetroProfile,
         // Logo's in-app EM profiles choose whether Logo runs on the DOS guest.
         LOGO_BERKELEY_PROFILE, logoEmAvailable, logoEmProfile, logoEmTargetFor,
         TWO_WAY: twoWay ? new Function(`return ${twoWay[1]};`)() : new Set(), ...bindings};

@@ -11107,7 +11107,7 @@ ${document.code}` : document.code;
             this.setState({running: true, codeSessionRunning: true, codeInput: null, codeInputValue: '',
                 output: '', basicIsBbc: false, crispBasicActive: false, basicDiagnostic: null,
                 status: '', cpcFrame: null, codeRunLabel: this.basicProfileLabel(profile)});
-            recordDiagnostic('code', 'BASIC execution resolved', {profile, machine: 'scratch-stage',
+            recordDiagnostic('code', 'BASIC execution resolved', {profile, machine: selection.device || 'scratch-stage',
                 execution: 'worker'});
             return this.runCpcBasicSession(request, code,
                 cpcFrame => this.setState(() => this._codeRunRequest === request ? {cpcFrame} : null));
@@ -14235,7 +14235,8 @@ ${document.code}` : document.code;
                                 {picoBasicMachine ? `▶ ${german ? 'Ausführen auf' : 'Run on'} ${machineLabel}` :
                                     guestBasic ? `▶ ${this.state.libraryProgram.title}` :
                                     basicRunProfile.ackTarget ? `▶ ${this.basicProfileLabel(basicRunProfile.id)}` :
-                                        (basicInBrowser || basicRunProfile.id === 'cpcbasic' || isRetroProfile(basicRunProfile.id)) ? (german ? '▶ BASIC in der App ausführen' : '▶ Run BASIC in app') :
+                                        (basicRunProfile.id === 'cpcbasic' || isRetroProfile(basicRunProfile.id)) ? (german ? '▶ Im Simulator ausführen' : '▶ Run in simulator') :
+                                        basicInBrowser ? (german ? '▶ BASIC in der App ausführen' : '▶ Run BASIC in app') :
                                             this.L.runBasic}
                             </button>
                         ) : null}
@@ -15730,7 +15731,9 @@ ${document.code}` : document.code;
                     </div>
                 ) : null}
 
-                {cpcFrame && <canvas data-testid="bw-cpcbasic-display" aria-label="CPC display"
+                {cpcFrame && <canvas data-testid="bw-cpcbasic-display"
+                    aria-label={`${RETRO_PROFILES[cpcFrameProfile]?.machine === 'c64' ? 'C64' : 'CPC'}${
+                        pickLocale(this.props.locale) === 'de' ? '-Bildschirm' : ' display'}`}
                     width={cpcFrame.width} height={cpcFrame.height}
                     tabIndex={cpcFrame.aspect ? 0 : undefined}
                     data-retro-screen={cpcFrame.aspect ? cpcFrameProfile : undefined}

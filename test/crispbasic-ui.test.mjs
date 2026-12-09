@@ -16,6 +16,7 @@ import {PYBADGE_BASIC_PROFILE} from '../overlay/scratch-gui/src/lib/bw-debug/pyb
 import {KIM1_BASIC_PROFILE} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-basic.js';
 import {CALLIOPE_BASIC_PROFILE} from '../overlay/scratch-gui/src/lib/bw-debug/calliope-basic-firmware.js';
 import {MICROBIT_BASIC_SOURCE_PROFILE} from '../overlay/scratch-gui/src/lib/bw-debug/microbit-basic-firmware.js';
+import {isRetroProfile} from '../overlay/scratch-gui/src/lib/retro-chips.js';
 
 test('optional PyBadge compiler imports when the browser has no process global', () => {
     const moduleUrl = new URL('../overlay/scratch-gui/src/lib/bw-debug/pybadge-compile.js', import.meta.url);
@@ -333,10 +334,10 @@ test('valid numbered source still routes to the selected Z80 runner without rewr
     };
     const LegacyEditor = new Function('Editor', 'loadZ80', 'fetch', 'requestAnimationFrame',
         'PYBADGE_BASIC_PROFILE', 'crispBasicSpectrumProfile', 'CRISPBASIC_RISCV_PROFILE', 'MICROBIT_BASIC_SOURCE_PROFILE',
-        'CALLIOPE_BASIC_PROFILE', 'KIM1_BASIC_PROFILE',
+        'CALLIOPE_BASIC_PROFILE', 'KIM1_BASIC_PROFILE', 'isRetroProfile',
         `return class extends Editor {${actual.replace(importExpression, 'await loadZ80()')}}`)(
         Editor, loadZ80, fetchRom, callback => callback(), PYBADGE_BASIC_PROFILE, crispBasicSpectrumProfile,
-        CRISPBASIC_RISCV_PROFILE, MICROBIT_BASIC_SOURCE_PROFILE, CALLIOPE_BASIC_PROFILE, KIM1_BASIC_PROFILE);
+        CRISPBASIC_RISCV_PROFILE, MICROBIT_BASIC_SOURCE_PROFILE, CALLIOPE_BASIC_PROFILE, KIM1_BASIC_PROFILE, isRetroProfile);
     const f = fixture(); Object.setPrototypeOf(f.editor, LegacyEditor.prototype);
     const source = '0 REM first\r\n 10PRINT "retro"\r\n\r\n20 END\r\n';
     Object.assign(f.editor.state, {libraryTarget: 'z80', basicProfile: 'bbc', basicEngine: 'z80'});
