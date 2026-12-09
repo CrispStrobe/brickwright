@@ -528,7 +528,9 @@ class DebugPanel extends React.Component {
             }
             if (!boot.isCurrent()) return cancelLaunch();
         }
-        this._teardownRunner(boot);
+        const wired8086Board = i8086Hardware === 'virtual' ? null : i8086WiredBoard ?? e.detail?.wired8086Board;
+        const replacementBoard = wired8086Board ?? e.detail?.wired6502Board ?? e.detail?.wiredZ80Board;
+        this._teardownRunner(boot, replacementBoard);
         if (!boot.isCurrent()) return cancelLaunch();
         const media = {
             slot: slotId,
@@ -1392,7 +1394,7 @@ class DebugPanel extends React.Component {
     /** Destroy whatever runner exists OR is still being created. The
      *  creation is async (a chunk import), so a plain state check races —
      *  two concurrent runner() calls once produced two live machines. */
-    _teardownRunner (mediaBoot = null) {
+    _teardownRunner (mediaBoot = null, replacementBoard = null) {
         const previousMediaBoot = this._mediaBoot;
         if (previousMediaBoot !== mediaBoot) {
             this._mediaBoot = null;
@@ -1424,7 +1426,7 @@ class DebugPanel extends React.Component {
         this._hddDownloadPhase = 'idle';
         this._runnerStoppedExplicitly = false;
         // The host shows a runner's board only while that runner lives (B8).
-        if (this.props.onRunnerGone) this.props.onRunnerGone();
+        if (this.props.onRunnerGone) this.props.onRunnerGone(replacementBoard);
         // Stop mirroring the old machine's video / draining its keyboard into the
         // Widgets pane before it is destroyed; the next boot starts its own.
         // An idle debugger owns no machine outputs and must not stop an external mirror.
