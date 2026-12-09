@@ -5,25 +5,29 @@ import test from 'node:test';
 import {scopeAfter} from './helpers/js-scope.mjs';
 import {CodeLanguageServiceSession, codeLanguageCapabilities}
     from '../overlay/scratch-gui/src/lib/code-language-service.js';
+import {pythonCodeProfiles, selectedPythonCodeProfile}
+    from '../overlay/scratch-gui/src/lib/python-code-profiles.js';
 
 // Exercise the importer's actual profile and identity adapters. The machine
 // picker is an external input; no replacement profile-selection model is used.
 const importer = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
     import.meta.url), 'utf8');
-const Adapter = new Function(`return class {
+const Adapter = new Function('pythonCodeProfiles', 'selectedPythonCodeProfile', `return class {
     codeLanguageServiceContext () ${scopeAfter(importer, 'codeLanguageServiceContext () {')}
     ideEditorIdentity () ${scopeAfter(importer, 'ideEditorIdentity () {')}
-}`)();
+    pythonProfiles (target) ${scopeAfter(importer, 'pythonProfiles (target = this.currentDevice()) {')}
+}`)(pythonCodeProfiles, selectedPythonCodeProfile);
 const fixture = patch => {
     const adapter = new Adapter();
     adapter.props = {vm: {runtime: {}}};
     adapter.state = {lang: 'javascript', jsExecution: 'classic', driverMode: 'shim',
-        buffers: {javascript: 'console.log(42);'}, codeDocument: {runtime: 'javascript'}, ...patch};
+        buffers: {javascript: 'console.log(42);', python: 'print(42)'},
+        codeDocument: {runtime: 'javascript'}, ...patch};
     adapter.codeDevice = () => adapter.device || null;
     return adapter;
 };
 const contextFor = adapter => ({...adapter.codeLanguageServiceContext(),
-    sourceIdentity: adapter.ideEditorIdentity(), revision: 1, source: adapter.state.buffers.javascript, active: true});
+    sourceIdentity: adapter.ideEditorIdentity(), revision: 1, source: adapter.state.buffers[adapter.state.lang], active: true});
 
 test('the actual importer exposes only the selected in-app JavaScript console profile', () => {
     const editor = fixture();
@@ -42,6 +46,51 @@ test('a JavaScript label does not advertise console APIs on a board, guest or si
     machine.device = 'microbit';
     editors.push(machine);
     for (const editor of editors) assert.deepEqual(codeLanguageCapabilities(contextFor(editor)), []);
+});
+
+test('the Python service follows the actual selected in-app Skulpt profile, including saved preference fallback', () => {
+    for (const pythonRunProfile of [undefined, 'skulpt', 'pico-usb', 'future-profile']) {
+        const editor = fixture({lang: 'python', codeDocument: {runtime: 'skulpt'}, pythonRunProfile});
+        assert.equal(editor.codeLanguageServiceContext().runtime, 'skulpt');
+        assert.equal(editor.codeLanguageServiceContext().profile, 'skulpt');
+        assert.equal(codeLanguageCapabilities(contextFor(editor)).length, 5);
+    }
+    const editor = fixture({lang: 'python', codeDocument: {}, driverMode: 'simulator'});
+    assert.equal(editor.codeLanguageServiceContext().runtime, 'skulpt',
+        'the simulator prompt-replay route belongs only to JavaScript; in-app Python still runs Skulpt');
+});
+
+test('Python board, guest and mismatched saved runtimes do not inherit in-app APIs', () => {
+    const editors = [
+        fixture({lang: 'python', codeDocument: {runtime: 'pico-micropython'}}),
+        fixture({lang: 'python', codeDocument: {runtime: 'future-runtime'}}),
+        fixture({lang: 'python', codeDocument: {runtime: 'skulpt'}, libraryProgram: {interpreter: 'guest-python'}}),
+        fixture({lang: 'micropython', codeDocument: {runtime: 'skulpt'}})
+    ];
+    for (const device of ['pico', 'microbit', 'calliopemini', 'spike', 'i8086']) {
+        const editor = fixture({lang: 'python', codeDocument: {runtime: 'skulpt'}});
+        editor.device = device;
+        editors.push(editor);
+    }
+    for (const editor of editors) assert.deepEqual(codeLanguageCapabilities(contextFor(editor)), []);
+});
+
+test('Python target and preference changes retire replies before runtime synchronization', async () => {
+    for (const change of [editor => { editor.device = 'pico'; },
+        editor => { editor.state = {...editor.state, pythonRunProfile: 'pico-usb'}; }]) {
+        const editor = fixture({lang: 'python', codeDocument: {runtime: 'skulpt'}});
+        const session = new CodeLanguageServiceSession({loadProvider: async () => ({
+            id: 'fixture', capabilities: ['outline'], outline: () => []
+        })});
+        const original = contextFor(editor);
+        session.update(original);
+        const reply = await session.request('outline');
+        change(editor);
+        const next = contextFor(editor);
+        assert.equal(next.sourceIdentity, original.sourceIdentity);
+        assert.equal(session.update(next), true);
+        assert.equal(session.isCurrent(reply), false);
+    }
 });
 
 test('a same-text runtime selection invalidates old service locations before the run route updates', async () => {

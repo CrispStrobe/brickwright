@@ -10,18 +10,40 @@ const JAVASCRIPT_CONSOLE = Object.freeze({
     id: 'javascript-console',
     capabilities: CODE_LANGUAGE_OPERATIONS
 });
+const PYTHON_CONSOLE = Object.freeze({
+    id: 'python-skulpt',
+    capabilities: CODE_LANGUAGE_OPERATIONS
+});
 
 // The runtime is supplied by the run-route owner, not inferred from a language
 // label. In particular DOjS, board shims and MakeCode do not share this API.
-const descriptorFor = context => (context && context.active !== false &&
-    context.language === 'javascript' && context.runtime === 'javascript-console' &&
-    ['classic', 'owned-console-v1'].includes(context.profile) ? JAVASCRIPT_CONSOLE : null);
+const descriptorFor = context => {
+    if (!context || context.active === false) return null;
+    if (context.language === 'javascript' && context.runtime === 'javascript-console' &&
+        ['classic', 'owned-console-v1'].includes(context.profile)) return JAVASCRIPT_CONSOLE;
+    if (context.language === 'python' && context.runtime === 'skulpt' && context.profile === 'skulpt') {
+        return PYTHON_CONSOLE;
+    }
+    return null;
+};
 
 export const codeLanguageCapabilities = context => descriptorFor(context)?.capabilities || NO_CAPABILITIES;
 
 let javascriptProvider;
+let pythonProvider;
 export const loadCodeLanguageProvider = context => {
-    if (!descriptorFor(context)) return Promise.resolve(null);
+    const descriptor = descriptorFor(context);
+    if (!descriptor) return Promise.resolve(null);
+    if (descriptor === PYTHON_CONSOLE) {
+        if (!pythonProvider) {
+            pythonProvider = import(/* webpackChunkName: "bw-code-language-python" */
+                './code-language-services/python.js').then(module => module.default).catch(error => {
+                pythonProvider = null;
+                throw error;
+            });
+        }
+        return pythonProvider;
+    }
     if (!javascriptProvider) {
         javascriptProvider = import(/* webpackChunkName: "bw-code-language-javascript" */
             './code-language-services/javascript.js').then(module => module.default).catch(error => {

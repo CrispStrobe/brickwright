@@ -798,13 +798,16 @@
   },
   "@codemirror/lang-python": {
     "tests": [
+      "test/code-language-python.test.mjs",
+      "test/code-language-service.test.mjs",
       "test/codemirror-languages.test.mjs"
     ],
-    "why": "the language-mode test loads the existing deferred Python and MicroPython grammar through the production language dispatcher"
+    "why": "the language-mode dispatcher, Python provider and lazy-registry tests execute the GUI's already packaged Python parser for real bindings, scopes and source ranges"
   },
   "@codemirror/lang-javascript": {
     "tests": [
       "test/code-language-javascript.test.mjs",
+      "test/code-language-service.test.mjs",
       "test/codemirror-languages.test.mjs"
     ],
     "why": "the language-mode dispatcher and the IDE-03 provider tests execute the GUI's already packaged JavaScript parser for real syntax, lexical scopes and source ranges"

@@ -79,17 +79,17 @@ slice's Node, browser and dependency evidence.
 
 ## IDE-03 — Completion and navigation
 
-**First provider implemented; expansion remains.** A shared language-service
+**JavaScript and Python providers implemented; expansion remains.** A shared language-service
 interface supplies completion, hover/signatures, outline and go-to-definition.
-The first provider is the in-app JavaScript console, with local declarations
-from the packaged parser and explicit console/runtime API information.
+The first providers are the in-app JavaScript and Python/Skulpt consoles, with
+local declarations from their packaged parsers and explicit runtime API information.
 
 **Done when:** suggestions reflect the selected language/runtime and available
 APIs; outline and navigation use the current revision; stale replies are
 ignored. The first provider works offline with packaged assets. Further
 providers load on demand and declare the operations they actually implement.
 
-**Implemented:** a lazy, capability-declared provider; source/revision/profile
+**Implemented:** independent lazy, capability-declared providers; source/revision/profile
 and per-operation ownership; guarded completion acceptance and current-symbol
 navigation; compact English/German controls and keyboard commands. Local
 bindings shadow the API catalogue; owned task helpers appear only for the
@@ -99,10 +99,18 @@ replacement invalidate stale results. Navigation preserves source, Problems
 and debug markers; completion is an ordinary undoable source edit with the
 existing invalidation rules. Loaded packaged assets work offline.
 
+Python adds module/function bindings, parameters, local import aliases,
+declaration-based signatures and a catalogue checked against the real Skulpt
+worker. Its function scopes, enclosing defaults and local shadowing follow
+Python rules. Imported members, class bodies, comprehensions, lambdas and
+dynamic/redirected scopes do not acquire guessed definitions. The
+[Python lane](../lanes/2026-12-09-code-ide-python.md) records its separate PR and
+qualification; it respects #2609's integration push freeze.
+
 **Remaining:** qualify additional language/runtime providers; expand supported
-JavaScript binding and type information where producer evidence supports it.
-The first provider is single-document lexical analysis, with no imported
-symbol resolution, general object/type inference or assignment dataflow.
+language-specific binding and type information where producer evidence supports it.
+Both providers perform single-document lexical analysis, with no external
+import resolution, general object/type inference or assignment dataflow.
 Fresh-launch offline packaging and assembled-app qualification remain separate
 from the reproducible component check. See the [usage and contract](CODE-IDE.md#language-tools-first-ide-03-provider)
 and [lane record](../lanes/2026-12-09-code-ide-language-services.md) for the

@@ -12679,17 +12679,22 @@ ${document.code}` : document.code;
         const language = this.state.lang;
         const device = this.codeDevice();
         const savedRuntime = this.state.codeDocument?.runtime;
-        // The first service is qualified for the in-app JavaScript console.
+        // Services are qualified for the selected in-app console runtime.
         // Board generation, simulator prompt replay and guest interpreters
         // have different APIs, even though their editor language is identical.
-        const consoleRuntime = language === 'javascript' && !device && !this.state.libraryProgram &&
+        const inApp = !device && !this.state.libraryProgram;
+        const javascriptConsole = language === 'javascript' && inApp &&
             this.state.driverMode !== 'simulator' && (!savedRuntime || savedRuntime === 'javascript');
+        const pythonProfile = language === 'python' ?
+            selectedPythonCodeProfile(this.pythonProfiles(device), this.state.pythonRunProfile) : null;
+        const pythonConsole = inApp && pythonProfile?.id === 'skulpt' &&
+            (!savedRuntime || savedRuntime === 'skulpt');
         return {
             language,
-            runtime: consoleRuntime ? 'javascript-console' : null,
-            profile: this.state.jsExecution || 'classic',
+            runtime: javascriptConsole ? 'javascript-console' : pythonConsole ? 'skulpt' : null,
+            profile: language === 'python' ? pythonProfile?.id || '' : this.state.jsExecution || 'classic',
             environment: JSON.stringify([device, this.state.driverMode, savedRuntime,
-                this.state.libraryTarget, this.state.libraryProgram?.interpreter])
+                this.state.libraryTarget, this.state.libraryProgram?.interpreter, this.state.pythonRunProfile])
         };
     }
 
