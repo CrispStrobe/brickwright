@@ -2,6 +2,12 @@
 import {makeStandaloneSdl} from './program.mjs';
 
 const status = document.querySelector('[role="status"]');
+const COMPACT_STYLE = '<style>body{margin:0!important;padding:0!important;max-width:none!important;display:flex;' +
+    'flex-direction:column;height:100vh;overflow:hidden}h1,body>p,details,.controls label{display:none!important}' +
+    '.controls{margin:0!important;padding:3px 6px;gap:6px!important;background:#111827;flex:none}' +
+    '.controls button{padding:2px 10px!important;font-size:12px!important;border-radius:4px!important}' +
+    '#status{font-size:12px!important}canvas{flex:1;min-height:0;width:100%;height:auto!important;' +
+    'max-width:100%!important;object-fit:contain;border:0!important}</style>';
 const token = location.hash.slice(1);
 if (/^[0-9a-f]{32}$/.test(token)) startSession(token);
 else status.textContent = 'Open this display from the Brickwright Code tab.';
@@ -76,7 +82,10 @@ function startSession (id) {
             if (!active) return;
             frame = document.createElement('iframe');
             frame.title = 'CrispBASIC SDL display';
-            frame.srcdoc = page;
+            // Inside the Controller screen face the page is chrome-light: the
+            // canvas dominates, the explanations and notices stay in the
+            // downloadable page.
+            frame.srcdoc = page.replace('</head>', `${COMPACT_STYLE}</head>`);
             frame.onload = () => {
                 if (!active) return;
                 status.hidden = true;

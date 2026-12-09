@@ -178,6 +178,7 @@ import {mountCrispBasicSdl} from '../../lib/crispbasic-sdl-session.js';
 import {mountCompiledWasiDisplay} from '../../lib/compiled-wasi-display.js';
 import {createRetroSession, forgetCpcRoms, isRetroProfile, loadCompactC64Roms, loadCompactCpcRoms, loadOpenC64Roms, loadOpenCpcRoms, RETRO_PROFILES,
     storeCpcRoms, storedCpcRoms} from '../../lib/retro-chips.js';
+import {createFrameChannel, SCREEN_FACE_KEYS} from '../../lib/screen-session.js';
 import {createCrispBasicCircuitSession} from '../../lib/crispbasic-circuit-session.js';
 import {resolveCrispBasicPinMap} from '../../lib/crispbasic-board-host.js';
 import {buildCrispBasicWasm, crispBasicWasmBuildAvailable, crispBasicWasmRunAvailable,
@@ -8173,6 +8174,7 @@ ${pseudo}`;
     disposeCodeRun () {
         this.stopCrispBasicWasmBuild?.();
         this.stopRetroMachine?.();
+        this.closeCrispBasicScreen?.();
         this._kim1BasicTerminal?.();
         if (this._sqliteRequest) this.stopInAppSql();
         if (this._pdp11DiskRequest?.controller) {
@@ -8201,6 +8203,15 @@ ${pseudo}`;
             running: false, codeSessionRunning: false, codeInput: null, codeInputValue: '', codeRunLabel: '',
             ...(retro && {status: ''})
         });
+    }
+
+    /** The in-app CrispBASIC screen face of the last run (kept after it ends). */
+    closeCrispBasicScreen () {
+        const screen = this._crispBasicScreen;
+        if (!screen) return;
+        this._crispBasicScreen = null;
+        screen.close();
+        if (!this._unmounted) this.setState({basicOnScreen: false});
     }
 
     submitCodeInput (event, expectedInput = this.state.codeInput) {
@@ -8391,6 +8402,7 @@ ${pseudo}`;
         const request = {vm: this.props.vm, lang: 'basic', profile};
         this._codeRunRequest = request;
         const owns = () => !this._unmounted && this._codeRunRequest === request;
+        let release = null;
         this.setState({running: true, codeSessionRunning: true, codeInput: null, codeInputValue: '', output: '',
             basicIsBbc: false, crispBasicActive: false, basicDiagnostic: null, cpcFrame: null,
             status: pickLocale(this.props.locale) === 'de' ? 'Maschine startet…' : 'Starting the machine…',
@@ -8402,12 +8414,31 @@ ${pseudo}`;
                     spec.compact ? await loadCompactCpcRoms() : await loadOpenCpcRoms();
             }
             if (!owns()) return;
+            // The machine's screen is a Controller screen face; frames reach its
+            // canvas through a channel, never through React state. Without a
+            // Controller (an embedding without the GUI) the Code tab shows it.
+            const face = spec.machine === 'c64' ? 'c64' : 'cpc';
+            const de = pickLocale(this.props.locale) === 'de';
+            const frames = createFrameChannel();
+            let machine = null;
+            release = window.bwMountScreenSession?.({
+                face, title: this.basicProfileLabel(profile), frames, keys: SCREEN_FACE_KEYS[face],
+                help: de ? 'Klicke auf den Bildschirm und tippe; die Tasten unten senden Maschinentasten.' :
+                    'Click the screen and type; the keys below send machine keys.',
+                keyDown: key => machine?.keyDown(key),
+                keyUp: key => machine?.keyUp(key)
+            }) || null;
             const session = await createRetroSession({profile, source: code, roms,
-                onFrame: cpcFrame => { if (owns()) this.setState({cpcFrame}); }});
+                onFrame: frame => {
+                    if (!owns()) return;
+                    if (release) frames.publish(frame);
+                    else this.setState({cpcFrame: frame});
+                }});
             if (!owns()) {
                 session.stop();
                 return;
             }
+            machine = session;
             this._retroSession = session;
             this.setState({status: pickLocale(this.props.locale) === 'de' ?
                 'Läuft. Klicke auf den Bildschirm, um zu tippen.' : 'Running. Click the screen to type.'});
@@ -8415,6 +8446,7 @@ ${pseudo}`;
         } catch (error) {
             if (owns()) this.setState({status: this.L.stError(error.message)});
         } finally {
+            release?.();
             if (owns()) {
                 this._codeRunRequest = null;
                 this.setState({running: false, codeSessionRunning: false, codeRunLabel: ''});
@@ -10029,17 +10061,36 @@ ${document.code}` : document.code;
         }
     }
 
-    async runCrispBasic (code, display = null, connectCircuit = this.state.basicConnectCircuit) {
+    async runCrispBasic (code, display = null, connectCircuit = this.state.basicConnectCircuit, {screen = false} = {}) {
         if (this._unmounted || this._crispBasicRun || this._crispBasicReset || this.state.running) return;
         const epoch = this._crispBasicEpoch = (this._crispBasicEpoch || 0) + 1;
         const run = {source: code, filename: this.state.basicFilename || 'editor.bas', runner: null, cancelled: false};
-        const circuit = !display && connectCircuit ? {runtime: this.props.vm?.runtime,
+        // The in-app interpreter draws into a Controller screen face that also
+        // takes the keys INKEY$, GET and INPUT read; Circuit stays available.
+        const onScreen = screen && !display;
+        if (onScreen) {
+            this.closeCrispBasicScreen();
+            const send = text => {
+                const active = this._crispBasicRun;
+                if (active !== run || !run.runner || run.cancelled) return;
+                try {
+                    run.runner.writeInput(text);
+                } catch (error) {
+                    this.setState({basicInputError: error.message});
+                }
+            };
+            display = globalThis.window?.bwMountCodeDisplay?.({vdu: true, output: '', inputMethod: null,
+                title: this.basicProfileLabel('crispbasic'),
+                keyboard: {sendKey: send, sendLine: line => send(`${line}\n`)}}) || null;
+            this._crispBasicScreen = display;
+        }
+        const circuit = (!display || onScreen) && connectCircuit ? {runtime: this.props.vm?.runtime,
             ...(this.state.basicConnectCad ? {cad: true} : {})} : undefined;
         this._crispBasicRun = run;
         const owns = () => !this._unmounted && this._crispBasicRun === run;
         const ownsOutcome = () => !this._unmounted && this._crispBasicEpoch === epoch;
         this.setState(s => ({output: '', running: true, status: this.L.basicCrispLoading,
-            basicRawOutput: '', basicIsBbc: true, crispBasicActive: true,
+            basicRawOutput: '', basicIsBbc: true, crispBasicActive: true, basicOnScreen: Boolean(onScreen && display),
             basicOutputRunId: s.basicOutputRunId + 1, basicDiagnostic: null,
             basicInputMethod: null, basicInputValue: '', basicInputError: ''}));
         this.setHighlightedLine(null);
@@ -10074,7 +10125,8 @@ ${document.code}` : document.code;
                     return;
                 }
                 if (event.type !== 'view') return;
-                display?.update({output: event.rawOutput});
+                display?.update(onScreen ? {output: event.rawOutput, inputMethod: event.inputMethod} :
+                    {output: event.rawOutput});
                 // React may batch the final bytes with completion. The epoch
                 // keeps those accepted bytes after the active run is cleared,
                 // while Stop, Reset, a newer run and unmount revoke stale work.
@@ -11060,6 +11112,7 @@ ${document.code}` : document.code;
 
     async runBasic () {
         const selection = this.selectedBasicProfile();
+        if (!this.state.running && !this.state.busy) this.closeCrispBasicScreen();
         if (selection?.id === KIM1_BASIC_PROFILE) return this.runKim1Basic();
         if (selection?.id === PYBADGE_BASIC_PROFILE) return this.runPybadgeBasic();
         if (selection?.id === CALLIOPE_BASIC_PROFILE) return this.runCalliopeBasic();
@@ -11118,7 +11171,7 @@ ${document.code}` : document.code;
         if (this.usesCrispBasicInterpreter(selection)) {
             recordDiagnostic('code', 'BASIC execution resolved', {profile, machine: this.codeDevice() || 'scratch-stage',
                 execution: 'browser-wasm', circuitConnected: Boolean(this.state.basicConnectCircuit)});
-            return this.runCrispBasic(code);
+            return this.runCrispBasic(code, null, this.state.basicConnectCircuit, {screen: true});
         }
         let runSource = code;
         if (profile === 'bbc') {
@@ -13765,7 +13818,8 @@ ${document.code}` : document.code;
     render () {
         const cpcFrameProfile = this.standaloneBasicProfile()?.id;
         const cpcFrame = (cpcFrameProfile === 'cpcbasic' || isRetroProfile(cpcFrameProfile)) && this.state.cpcFrame;
-        const showBasicVdu = this.state.lang === 'basic' && this.state.basicIsBbc &&
+        const basicOnScreen = this.state.lang === 'basic' && Boolean(this.state.basicOnScreen);
+        const showBasicVdu = this.state.lang === 'basic' && this.state.basicIsBbc && !this.state.basicOnScreen &&
             this.standaloneBasicProfile()?.id !== 'crispbasic-sdl' &&
             /[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(this.state.basicRawOutput || '');
         const codeInput = this.state.codeInput;
@@ -15762,7 +15816,7 @@ ${document.code}` : document.code;
                         <VduTerminal output={this.state.basicRawOutput} resetKey={this.state.basicOutputRunId} />
                     </React.Suspense>
                 ) : null}
-                {this.state.crispBasicActive && this.state.basicInputMethod ? (
+                {this.state.crispBasicActive && this.state.basicInputMethod && !basicOnScreen ? (
                     <form onSubmit={event => this.sendCrispBasicInput(event)}
                         style={{display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: '8px 0'}}
                         data-testid="bw-crispbasic-input-form">
@@ -15804,7 +15858,7 @@ ${document.code}` : document.code;
                         {this.state.sqliteResult.truncated &&
                             <div>{german ? 'Ergebnisanzeige gekürzt.' : 'Result display truncated.'}</div>}
                     </section>}
-                {this.state.output != null && !showBasicVdu ? (
+                {this.state.output != null && !showBasicVdu && !basicOnScreen ? (
                     <pre data-testid={['basic', 'fe', 'tcl'].includes(this.state.lang) ? `bw-${this.state.lang}-output` : 'bw-code-output'}
                         style={{marginTop: 10, padding: 12, background: '#0c3a44', color: '#c7f0e0', borderRadius: 8,
                         fontFamily: 'monospace', fontSize: 13, maxHeight: cpcFrame ? '18%' : 220,

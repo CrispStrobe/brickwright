@@ -1,4 +1,5 @@
-import {addAceKimFace, addChip8Face, addCp1Face} from '../../lib/controller-machine-faces.js';
+import {addAceKimFace, addChip8Face, addCp1Face, addScreenFace, CODE_SCREEN_FACE} from '../../lib/controller-machine-faces.js';
+import {createDisplayStore} from '../../lib/screen-session.js';
 import {createKim1PascalWorksheet} from '../../lib/bw-machines/kim1-pascal-worksheet.js';
 import {kim1T} from '../../lib/bw-machines/kim1-l10n.js';
 import {attachVmDiagnostics} from '../../lib/bw-diagnostic-log.js';
@@ -648,6 +649,8 @@ const GUIComponent = props => {
     const [codeDisplay, setCodeDisplay] = React.useState(null);
     const [aceKimMachine, setAceKimMachine] = React.useState(null);
     const [chip8Session, setChip8Session] = React.useState(null);
+    // A running CPC/C64 (or other frame-producing machine) bound to its screen face.
+    const [screenSession, setScreenSession] = React.useState(null);
     const ownedControllerSession = React.useRef(null);
     React.useEffect(() => {
         const stop = () => {
@@ -936,18 +939,40 @@ const GUIComponent = props => {
             }
             return () => setMachineTerminal(active => active === session ? null : active);
         };
+        const showScreenFace = face => {
+            addScreenFace(controllerPanel, face);
+            controllerPanel.setMode('play');
+            window.dispatchEvent(new CustomEvent('bw-controller-changed', {
+                detail: {data: serializeControllerPanel(controllerPanel)}
+            }));
+            window.dispatchEvent(new CustomEvent('bw-settings-change',
+                {detail: {key: 'bw-right-pane-hidden', value: '0'}}));
+            window.dispatchEvent(new CustomEvent('bw-settings-change',
+                {detail: {key: 'bw-debug-dock', value: 'controller'}}));
+        };
+        // A Code-tab program screen: its output streams through a store that
+        // only the screen face subscribes to, so output never re-renders the GUI.
         window.bwMountCodeDisplay = display => {
             stop();
             setMachineTerminal(null);
+            setScreenSession(null);
             const owner = {};
-            setCodeDisplay({...display, owner});
-            controllerPanel.setMode('play');
-            window.dispatchEvent(new CustomEvent('bw-settings-change',
-                {detail: {key: 'bw-debug-dock', value: 'controller'}}));
+            const store = createDisplayStore(display);
+            setCodeDisplay({owner, store});
+            showScreenFace(CODE_SCREEN_FACE);
             return {
-                update: patch => setCodeDisplay(active => active?.owner === owner ? {...active, ...patch} : active),
+                update: patch => store.set(patch),
                 close: () => setCodeDisplay(active => active?.owner === owner ? null : active)
             };
+        };
+        // A frame-producing machine session ({face, title, frames, keyDown, keyUp, …}).
+        window.bwMountScreenSession = session => {
+            stop();
+            setMachineTerminal(null);
+            setCodeDisplay(null);
+            setScreenSession(session);
+            showScreenFace(session.face);
+            return () => setScreenSession(active => active === session ? null : active);
         };
         window.bwStopMachineVideo = () => stop();
         // "Run this machine config": resolve its media and boot it via the
@@ -966,7 +991,9 @@ const GUIComponent = props => {
             if (window.bwMirrorMachineVideo) delete window.bwMirrorMachineVideo;
             delete window.bwMirrorMachineTerminal;
             delete window.bwMountCodeDisplay;
+            delete window.bwMountScreenSession;
             setCodeDisplay(null);
+            setScreenSession(null);
             setMachineTerminal(null);
             if (window.bwStopMachineVideo) delete window.bwStopMachineVideo;
             if (window.bwRunMachine) delete window.bwRunMachine;
@@ -1838,6 +1865,7 @@ const GUIComponent = props => {
                                             }
                                             aceKimMachine={aceKimMachine}
                                             chip8Session={chip8Session}
+                                            screenSession={screenSession}
                                             sendBasicLine={vm?.runtime?.bwBasicSerial}
                                             cp1WidgetSlot={cp1Attached ? setCp1ControllerSlot : undefined}
                                             cardiacWidgetSlot={cardiacAttached ? setCardiacControllerSlot : undefined}

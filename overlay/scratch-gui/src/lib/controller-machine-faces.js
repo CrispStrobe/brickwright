@@ -46,3 +46,29 @@ export const addMicrotronicFace = (panel, partId) => addMachineFace(panel, 'micr
 
 export const isSerialFace = widget => widget.type === 'machine' && widget.config.face === 'serial';
 export const addSerialFace = panel => addMachineFace(panel, 'serial', '');
+
+// Screen faces: one widget design for every program or machine screen. The
+// session a face shows is bound by face id (one running session per id);
+// without one the face hides outside edit mode, like CHIP-8 and ACE KIM.
+export const CODE_SCREEN_FACE = 'code-screen';
+export const SCREEN_FACES = Object.freeze({
+    [CODE_SCREEN_FACE]: Object.freeze({label: 'Program screen', labelDe: 'Programmbildschirm'}),
+    cpc: Object.freeze({label: 'Amstrad CPC 6128', labelDe: 'Amstrad CPC 6128'}),
+    c64: Object.freeze({label: 'Commodore 64', labelDe: 'Commodore 64'})
+});
+export const SCREEN_WIDGET_HEIGHT = 360;
+export const isScreenFace = widget => widget.type === 'machine' &&
+    Object.prototype.hasOwnProperty.call(SCREEN_FACES, widget.config?.face);
+/** `sessions` maps a face id to its bound session (or display). */
+export const screenFaceSession = (widget, sessions) =>
+    (isScreenFace(widget) && sessions?.[widget.config.face]) || null;
+export const isScreenFaceVisible = (widget, mode, sessions) =>
+    mode === 'edit' || !isScreenFace(widget) || Boolean(screenFaceSession(widget, sessions));
+export const screenFaceLabel = (face, locale) => {
+    const spec = SCREEN_FACES[face];
+    return spec ? (/^de/i.test(locale || '') ? spec.labelDe : spec.label) : face;
+};
+export const addScreenFace = (panel, face, label = screenFaceLabel(face)) => {
+    if (!SCREEN_FACES[face]) throw new Error(`Unknown screen face ${face}`);
+    return addMachineFace(panel, face, label, undefined, SCREEN_WIDGET_HEIGHT);
+};

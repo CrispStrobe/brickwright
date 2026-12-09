@@ -41,7 +41,8 @@ function between(source, start, end) {
 const editorMethods = extractCrispBasicEditorMethods(editorSource) +
     between(editorSource, '    convertedSource ({pseudocode, warnings = []}) {', '    /**\n     * Is the RCX extension loaded?');
 const Editor = codeDocumentEditorClass(editorSource, editorMethods,
-    {DOS_LANG: {}, conversionFailure, validateCrispBasicPseudocode, crispBasicModeError});
+    {DOS_LANG: {}, conversionFailure, validateCrispBasicPseudocode, crispBasicModeError,
+        isRetroProfile: id => ['c64-basic', 'compact-c64', 'crispbasic-cpc', 'compact-cpc', 'cpc6128-basic'].includes(id)});
 const deferred = () => {
     let resolve;
     const promise = new Promise(done => { resolve = done; });
@@ -333,10 +334,10 @@ test('valid numbered source still routes to the selected Z80 runner without rewr
     };
     const LegacyEditor = new Function('Editor', 'loadZ80', 'fetch', 'requestAnimationFrame',
         'PYBADGE_BASIC_PROFILE', 'crispBasicSpectrumProfile', 'CRISPBASIC_RISCV_PROFILE', 'MICROBIT_BASIC_SOURCE_PROFILE',
-        'CALLIOPE_BASIC_PROFILE', 'KIM1_BASIC_PROFILE',
+        'CALLIOPE_BASIC_PROFILE', 'KIM1_BASIC_PROFILE', 'isRetroProfile',
         `return class extends Editor {${actual.replace(importExpression, 'await loadZ80()')}}`)(
         Editor, loadZ80, fetchRom, callback => callback(), PYBADGE_BASIC_PROFILE, crispBasicSpectrumProfile,
-        CRISPBASIC_RISCV_PROFILE, MICROBIT_BASIC_SOURCE_PROFILE, CALLIOPE_BASIC_PROFILE, KIM1_BASIC_PROFILE);
+        CRISPBASIC_RISCV_PROFILE, MICROBIT_BASIC_SOURCE_PROFILE, CALLIOPE_BASIC_PROFILE, KIM1_BASIC_PROFILE, () => false);
     const f = fixture(); Object.setPrototypeOf(f.editor, LegacyEditor.prototype);
     const source = '0 REM first\r\n 10PRINT "retro"\r\n\r\n20 END\r\n';
     Object.assign(f.editor.state, {libraryTarget: 'z80', basicProfile: 'bbc', basicEngine: 'z80'});
@@ -641,7 +642,7 @@ function terminal(output, resetKey = 1) {
     const operations = [];
     const paints = [];
     const ctx = Object.fromEntries(['fillRect', 'fillText', 'beginPath', 'moveTo', 'lineTo', 'stroke', 'closePath', 'fill',
-        'save', 'rect', 'clip', 'restore'].map(key => [key, (...args) => {
+        'save', 'rect', 'clip', 'restore', 'ellipse', 'drawImage'].map(key => [key, (...args) => {
         operations.push([key, ...args]);
         if (key === 'fillRect' || key === 'fillText') paints.push([key, ctx.fillStyle, ...args]);
     }]));
@@ -789,12 +790,35 @@ test('text outside the fixed preview is diagnosed and cannot erase or paint an u
 });
 
 test('unsupported geometry and raster actions are reported instead of painted as lines', () => {
-    const t = terminal(plot(153, 640, 512) + vdu(18, 3, 1) + plot(5, 100, 100));
-    assert.deepEqual(t.component.state.unsupported, ['PLOT 153', 'GCOL 3']);
+    const t = terminal(plot(133, 640, 512) + vdu(18, 3, 1) + plot(5, 100, 100));
+    assert.deepEqual(t.component.state.unsupported, ['PLOT 133', 'GCOL 3']);
     assert.equal(t.operations.some(op => op[0] === 'stroke' || op[0] === 'lineTo'), false);
     assert.deepEqual([t.component._gx, t.component._gy], [100, 100], 'the final cursor still tracks the requested points');
     t.update('', 2);
     assert.deepEqual(t.component.state.unsupported, [], 'warnings belong only to their run');
+});
+
+test('MODE selects its text grid and colour depth; COLOUR l,r,g,b redefines a logical colour', () => {
+    // MODE 1: 40x32 text in four colours; COLOUR 0,10,14,30 = VDU 19,0,16,10,14,30.
+    const t = terminal(vdu(22, 1, 19, 0, 16, 10, 14, 30, 23, 1, 0, 0, 0, 0, 0, 0, 0, 0, 12, 17, 2, 31, 39, 31) + 'Z');
+    assert.deepEqual([t.component._cols, t.component._rows], [40, 32]);
+    assert.ok(t.paints.some(paint => paint.join() === 'fillRect,#0a0e1e,0,0,320,256'), 'CLS paints the redefined background');
+    assert.deepEqual(t.paints.filter(paint => paint[0] === 'fillText'), [['fillText', '#ffff00', 'Z', 314, 254.5]],
+        'logical colour 2 is yellow in MODE 1 and the cell is 8x8 at row 31');
+    assert.deepEqual(t.component.state.unsupported, [], 'OFF (VDU 23,1) is not reported');
+    // Text past the last row scrolls once a MODE is selected.
+    t.update(t.component.props.output + vdu(10));
+    assert.equal(t.component._cy, 31);
+    assert.ok(t.operations.some(op => op[0] === 'drawImage'));
+});
+
+test('CIRCLE and CIRCLE FILL draw around the previous point and keep the centre', () => {
+    const t = terminal(plot(4, 640, 512) + plot(153, 128, 0) + plot(4, 640, 512) + plot(145, 128, 0));
+    const ellipses = t.operations.filter(op => op[0] === 'ellipse');
+    assert.deepEqual(ellipses.map(op => op.slice(1, 5)), [[160, 127, 32, 32], [160, 127, 32, 32]]);
+    assert.equal(t.operations.filter(op => op[0] === 'fill').length, 1);
+    assert.equal(t.operations.filter(op => op[0] === 'stroke').length, 1);
+    assert.deepEqual([t.component._gx, t.component._gy], [640, 512]);
 });
 
 test('unsupported VDU reports are bounded and duplicate commands do not grow the list', () => {
