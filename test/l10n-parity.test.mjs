@@ -139,7 +139,9 @@ function referenceFixture (src) {
         crispBasicEmTargets: [], crispBasicEmAvailable: () => false, crispBasicConsoleRoute: () => null,
         // The machine notes reached for a selected device or a Spectrum BASIC target (none here).
         isSpectrumAssemblyTarget, crispBasicSpectrumProfile: () => null, ackRouteAvailable: () => false,
-        matrixSummary: () => '', matrixExplain: () => ''
+        matrixSummary: () => '', matrixExplain: () => '',
+        // Compact C64/CPC profiles (retro-chips.js); no retro profile is selected here.
+        isRetroProfile: () => false
     };
     const ReferenceView = new Function(...Object.keys(bindings),
         code + '; return ReferenceView;')(...Object.values(bindings));

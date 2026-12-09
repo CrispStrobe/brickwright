@@ -100,7 +100,9 @@ A small catalogue describes built-ins verified against the packaged Skulpt
 worker, including `print`, asynchronous console `input`, `len`, `range`,
 numeric and collection functions. Parameter help accounts for nested calls,
 keyword arguments and the one-argument versus multi-argument `range` forms.
-Displayed local signatures retain keyword-only separators. The existing
+Displayed local signatures retain keyword-only separators. An earlier unknown
+`*args` expansion withholds positional help when the active formal parameter
+cannot be established; explicit keyword arguments can still map by name. The existing
 parser recognizes legacy Python 2 `print` syntax; a length-preserving parser
 input adaptation makes Python 3 `print` calls and bindings ordinary names.
 The authored source, displayed text and navigation offsets are unchanged.

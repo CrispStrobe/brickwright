@@ -6,6 +6,20 @@ plan or roadmap. Detailed commit, CI and ownership evidence remains in Git and
 
 ## 2026-12-09
 
+- **IDE-03 now includes the in-app Python/Skulpt console.** Completion, hover,
+  signatures, outline and local definitions reuse the shared source/request
+  ownership and editor controls. Python scopes and imported aliases stay
+  distinct from unresolved modules, class bodies and dynamic bindings; all
+  17 catalogued built-ins execute in the real packaged worker. The combined
+  source passed **207/207 Node 22.23.5 checks** and **25/25 Chromium component
+  checks**, including the existing JavaScript journeys. Editor test failures
+  remain visible when a scenario captures console errors. The
+  [lane record](lanes/2026-12-09-code-ide-python.md) records exact scope,
+  reproducible commands, test-browser provenance and the unresolved older
+  hosted completion failure. [PR #2636](https://github.com/CrispStrobe/brickwright/pull/2636)
+  is stacked on #2609 and respects its integration push freeze; main and
+  deployment remain pending their shared qualification.
+
 - **The first IDE-03 completion/navigation provider is implemented and locally
   qualified.** The in-app JavaScript console has lazy completion, hover,
   signature help, a keyboard-accessible outline and local definitions, backed
