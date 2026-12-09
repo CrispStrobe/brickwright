@@ -19,7 +19,7 @@ test('GUI font fixture has exact metric variants and six direct FIELD reporters'
 });
 test('hosted journey retains sole-artifact admission, actual dropdown actions, all frames and SDK compilation artifacts',()=>{
  const script=readFileSync(new URL('../scripts/verify-arcade-live-font-authoring-gui.mjs',import.meta.url),'utf8');
- for(const required of ['BW_GUI_BUILD_RECEIPT','BW_GUI_BUILD_ARCHIVE','inspectGuiHarnessSource','inspectGuiArtifactResponse','workerSha256','menuitemcheckbox','page.mouse.click','page.keyboard.insertText','waitForArcadeStageFrame','assert.equal(screen.length,19200)','onCompilation','fresh-SB3-reopen','actual-export-reimport'])assert.ok(script.includes(required),required);
+ for(const required of ['BW_GUI_BUILD_RECEIPT','BW_GUI_BUILD_ARCHIVE','inspectGuiHarnessSource','trackGuiArtifactResponses','workerSha256','menuitemcheckbox','page.mouse.click','page.keyboard.insertText','waitForArcadeStageFrame','assert.equal(screen.length,19200)','onCompilation','fresh-SB3-reopen','actual-export-reimport'])assert.ok(script.includes(required),required);
  assert.doesNotMatch(script,/\.setFieldValue\(|\.setValue\(|runtime\._step\(|\.greenFlag\(|\.postIOData\(/);
  const workflow=readFileSync(new URL('../.github/workflows/build.yml',import.meta.url),'utf8');assert.ok(workflow.includes('scripts/verify-arcade-live-font-authoring-gui.mjs'));assert.ok(workflow.includes('test-results/arcade-live-font-authoring-gui'));
 });
