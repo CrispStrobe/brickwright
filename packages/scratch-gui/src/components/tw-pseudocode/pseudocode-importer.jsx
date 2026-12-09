@@ -176,6 +176,8 @@ import {confirmAsync, promptAsync} from '../../lib/native-dialog.js';
 import {mathWithRandom, runWithReplayedInput} from '../../lib/replay-input.js';
 import {mountCrispBasicSdl} from '../../lib/crispbasic-sdl-session.js';
 import {mountCompiledWasiDisplay} from '../../lib/compiled-wasi-display.js';
+import {createRetroSession, forgetCpcRoms, isRetroProfile, loadOpenC64Roms, RETRO_PROFILES, storeCpcRoms,
+    storedCpcRoms} from '../../lib/retro-chips.js';
 import {createCrispBasicCircuitSession} from '../../lib/crispbasic-circuit-session.js';
 import {resolveCrispBasicPinMap} from '../../lib/crispbasic-board-host.js';
 import {buildCrispBasicWasm, crispBasicWasmBuildAvailable, crispBasicWasmRunAvailable,
@@ -7985,7 +7987,7 @@ ${pseudo}`;
             const src = document.code;
             const standalone = this.standaloneBasicProfile(lang);
             if (!ownsEditor(this.state) || lang === document.lang || !src || !src.trim() ||
-                standalone?.guestLibrary || standalone?.id === 'cpcbasic') {
+                standalone?.guestLibrary || standalone?.id === 'cpcbasic' || isRetroProfile(standalone?.id)) {
                 this.setState(() => ownsRequest() ? {busy: false} : null);
                 return;
             }
@@ -8134,6 +8136,7 @@ ${pseudo}`;
 
     stopCodeRun () {
         this.stopCrispBasicWasmBuild?.();
+        this.stopRetroMachine?.();
         this._kim1BasicTerminal?.();
         const pending = globalThis.window?.__bwPendingMedia?.detail;
         if (pending && pending.codeRoute === this._codeRunRoute && (pending.firmware?.clearOnStop ||
@@ -8169,6 +8172,7 @@ ${pseudo}`;
 
     disposeCodeRun () {
         this.stopCrispBasicWasmBuild?.();
+        this.stopRetroMachine?.();
         this._kim1BasicTerminal?.();
         if (this._sqliteRequest) this.stopInAppSql();
         if (this._pdp11DiskRequest?.controller) {
@@ -8361,6 +8365,104 @@ ${pseudo}`;
             running: false, status: '', codeSessionRunning: false, codeInput: null, codeInputValue: '', codeRunLabel: ''
         } : null);
     }
+    stopRetroMachine () {
+        const session = this._retroSession;
+        if (!session) return;
+        this._retroSession = null;
+        session.stop();
+    }
+
+    /**
+     * Run the BASIC listing on a real machine (floooh/chips core): a C64 on
+     * open ROMs, or a CPC 6128 on ROMs the user loaded. The program is typed
+     * in through the machine's keyboard path and RUN; the screen takes keys.
+     */
+    async runRetroMachine (profile, code) {
+        const spec = RETRO_PROFILES[profile];
+        let roms = null;
+        if (spec.machine === 'cpc6128') {
+            roms = storedCpcRoms();
+            if (!roms) {
+                this.setState({showCpcRomDialog: true});
+                return;
+            }
+        }
+        this.disposeCodeRun();
+        const request = {vm: this.props.vm, lang: 'basic', profile};
+        this._codeRunRequest = request;
+        const owns = () => !this._unmounted && this._codeRunRequest === request;
+        this.setState({running: true, codeSessionRunning: true, codeInput: null, codeInputValue: '', output: '',
+            basicIsBbc: false, crispBasicActive: false, basicDiagnostic: null, cpcFrame: null,
+            status: pickLocale(this.props.locale) === 'de' ? 'Maschine startet…' : 'Starting the machine…',
+            codeRunLabel: this.basicProfileLabel(profile)});
+        recordDiagnostic('code', 'BASIC execution resolved', {profile, machine: spec.machine, execution: 'chips'});
+        try {
+            if (!roms) roms = await loadOpenC64Roms();
+            if (!owns()) return;
+            const session = await createRetroSession({profile, source: code, roms,
+                onFrame: cpcFrame => { if (owns()) this.setState({cpcFrame}); }});
+            if (!owns()) {
+                session.stop();
+                return;
+            }
+            this._retroSession = session;
+            this.setState({status: pickLocale(this.props.locale) === 'de' ?
+                'Läuft. Klicke auf den Bildschirm, um zu tippen.' : 'Running. Click the screen to type.'});
+            await session.promise;
+        } catch (error) {
+            if (owns()) this.setState({status: this.L.stError(error.message)});
+        } finally {
+            if (owns()) {
+                this._codeRunRequest = null;
+                this.setState({running: false, codeSessionRunning: false, codeRunLabel: ''});
+            }
+        }
+    }
+
+    renderCpcRomDialog () {
+        if (!this.state.showCpcRomDialog || this.props.isVisible === false) return null;
+        const de = pickLocale(this.props.locale) === 'de';
+        const title = de ? 'CPC-6128-ROMs laden' : 'Load the CPC 6128 ROMs';
+        const close = () => this.setState({showCpcRomDialog: false});
+        const read = async form => {
+            const pick = async name => {
+                const file = form.elements[name]?.files?.[0];
+                return file ? new Uint8Array(await file.arrayBuffer()) : null;
+            };
+            const roms = {os: await pick('os'), basic: await pick('basic'), amsdos: await pick('amsdos')};
+            storeCpcRoms(roms);
+        };
+        return createPortal(<dialog aria-label={title} data-testid="bw-cpc-rom-dialog"
+            ref={node => { if (node && !node.open) node.showModal(); }}
+            onCancel={event => { event.preventDefault(); close(); }} style={{maxWidth: 'min(560px, 88vw)'}}>
+            <form style={{display: 'grid', gap: 10}} onSubmit={event => {
+                event.preventDefault();
+                read(event.currentTarget).then(() => {
+                    close();
+                    this.setState({status: de ? 'CPC-ROMs gespeichert.' : 'CPC ROMs saved.'});
+                    this.runBasic();
+                }, error => this.setState({status: this.L.stError(error.message)}));
+            }}>
+                <strong>{title}</strong>
+                <span>{de ?
+                    'Brickwright liefert keine Amstrad-ROMs. Wähle die 16-KiB-ROMs deines CPC 6128. Sie bleiben nur in diesem Browser.' :
+                    'Brickwright ships no Amstrad ROMs. Choose the 16 KiB ROMs of your CPC 6128. They stay in this browser only.'}</span>
+                <small>{de ?
+                    'Die CPC-ROMs sind urheberrechtlich geschützt (Amstrad plc; BASIC: Locomotive Software).' :
+                    'The CPC ROMs are copyrighted (Amstrad plc; BASIC: Locomotive Software).'}</small>
+                <label>OS (6128 firmware) <input type="file" name="os" accept=".rom,.bin" required /></label>
+                <label>BASIC 1.1 <input type="file" name="basic" accept=".rom,.bin" required /></label>
+                <label>AMSDOS {de ? '(optional)' : '(optional)'} <input type="file" name="amsdos" accept=".rom,.bin" /></label>
+                <div style={{display: 'flex', flexWrap: 'wrap', gap: 8}}>
+                    <button type="submit" data-testid="bw-cpc-rom-save">{de ? 'Speichern und ausführen' : 'Save and run'}</button>
+                    {storedCpcRoms() && <button type="button" onClick={() => { forgetCpcRoms(); close(); }}>
+                        {de ? 'Gespeicherte ROMs vergessen' : 'Forget saved ROMs'}</button>}
+                    <button type="button" onClick={close}>{de ? 'Abbrechen' : 'Cancel'}</button>
+                </div>
+            </form>
+        </dialog>, document.body);
+    }
+
     /**
      * Run CPCBasic (Locomotive BASIC 1.1) in a worker on the Scratch stage
      * console. Frames are bounded RGBA images of the CPC screen.
@@ -10994,6 +11096,7 @@ ${document.code}` : document.code;
             return;
         }
         if (this.state.basicGenerationFailed || this.basicGenerationPlaceholder(code)) return;
+        if (isRetroProfile(profile)) return this.runRetroMachine(profile, code);
         if (profile === 'cpcbasic') {
             this.disposeCodeRun();
             const request = {vm: this.props.vm, lang: 'basic'};
@@ -12986,6 +13089,13 @@ ${document.code}` : document.code;
         const languageNote = sqlSetup || logoSetup || (basicProfile?.compiled && !spectrumBasic ? local(
             'Compile BASIC creates C99 for the selected board while retaining your BASIC source. Unsupported statements are refused with source lines. Build the generated C with the documented toolchain; a build does not establish simulator or physical-device behavior.',
             'BASIC kompilieren erzeugt C99 für das gewählte Board und behält den BASIC-Quelltext. Nicht unterstützte Anweisungen werden mit Quellzeilen abgelehnt. Das erzeugte C benötigt die dokumentierte Toolchain; ein Build belegt keine Simulator- oder Hardwarefunktion.'
+        ) : isRetroProfile(standalone?.id) ? local(
+            RETRO_PROFILES[standalone.id].machine === 'c64' ?
+                'Use numbered Commodore BASIC lines. Run boots a C64 on open ROMs (Pascual\'s BASIC and KERNAL, MIT), types the program in and runs it. Click the screen to type; Esc is RUN/STOP.' :
+                'Use numbered Locomotive BASIC lines of up to 64 characters. Run boots a CPC 6128 on ROMs you load once in this browser, types the program in and runs it. Click the screen to type.',
+            RETRO_PROFILES[standalone.id].machine === 'c64' ?
+                'Commodore-BASIC mit Zeilennummern. Ausführen startet einen C64 mit offenen ROMs (Pascual\'s BASIC und KERNAL, MIT), tippt das Programm ein und startet es. Klicke auf den Bildschirm zum Tippen; Esc ist RUN/STOP.' :
+                'Locomotive-BASIC mit Zeilennummern, höchstens 64 Zeichen pro Zeile. Ausführen startet einen CPC 6128 mit den ROMs, die du einmal in diesem Browser lädst, tippt das Programm ein und startet es. Klicke auf den Bildschirm zum Tippen.'
         ) : standalone?.id === 'cpcbasic' ? local(
             'Use numbered Locomotive BASIC 1.1 source. Run displays CPC graphics here and supports INPUT and LINE INPUT. Audio, files, direct keyboard and joystick access, and Blocks conversion are unavailable in this profile.',
             'Locomotive BASIC 1.1 verwendet Zeilennummern. Ausführen zeigt CPC-Grafik an und unterstützt INPUT und LINE INPUT. Audio, Dateien, direkter Tastatur- und Joystick-Zugriff sowie Blockumwandlung sind hier nicht verfügbar.'
@@ -13638,7 +13748,8 @@ ${document.code}` : document.code;
     }
 
     render () {
-        const cpcFrame = this.standaloneBasicProfile()?.id === 'cpcbasic' && this.state.cpcFrame;
+        const cpcFrameProfile = this.standaloneBasicProfile()?.id;
+        const cpcFrame = (cpcFrameProfile === 'cpcbasic' || isRetroProfile(cpcFrameProfile)) && this.state.cpcFrame;
         const showBasicVdu = this.state.lang === 'basic' && this.state.basicIsBbc &&
             this.standaloneBasicProfile()?.id !== 'crispbasic-sdl' &&
             /[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(this.state.basicRawOutput || '');
@@ -14109,7 +14220,7 @@ ${document.code}` : document.code;
                                 {picoBasicMachine ? `▶ ${german ? 'Ausführen auf' : 'Run on'} ${machineLabel}` :
                                     guestBasic ? `▶ ${this.state.libraryProgram.title}` :
                                     basicRunProfile.ackTarget ? `▶ ${this.basicProfileLabel(basicRunProfile.id)}` :
-                                        (basicInBrowser || basicRunProfile.id === 'cpcbasic') ? (german ? '▶ BASIC in der App ausführen' : '▶ Run BASIC in app') :
+                                        (basicInBrowser || basicRunProfile.id === 'cpcbasic' || isRetroProfile(basicRunProfile.id)) ? (german ? '▶ BASIC in der App ausführen' : '▶ Run BASIC in app') :
                                             this.L.runBasic}
                             </button>
                         ) : null}
@@ -15282,6 +15393,7 @@ ${document.code}` : document.code;
                 {this.renderCodeTargetDialog()}
                 {this.renderCodeIde()}
                 {this.renderPdp11DiskDialog()}
+                {this.renderCpcRomDialog()}
                 {this.state.microtronicActive ? (
                     <div style={{minHeight: 0, overflow: 'auto'}} ref={node => { this.machineCodeRoot = node; }}>
                         <React.Suspense fallback={null}>
@@ -15605,8 +15717,21 @@ ${document.code}` : document.code;
 
                 {cpcFrame && <canvas data-testid="bw-cpcbasic-display" aria-label="CPC display"
                     width={cpcFrame.width} height={cpcFrame.height}
-                    style={{display: 'block', maxWidth: '100%', maxHeight: '28%', objectFit: 'contain',
-                        objectPosition: 'left', imageRendering: 'pixelated'}}
+                    tabIndex={cpcFrame.aspect ? 0 : undefined}
+                    data-retro-screen={cpcFrame.aspect ? cpcFrameProfile : undefined}
+                    onKeyDown={cpcFrame.aspect ? event => {
+                        if (!this._retroSession || event.metaKey || event.ctrlKey) return;
+                        event.preventDefault();
+                        this._retroSession.keyDown(event.key);
+                    } : undefined}
+                    onKeyUp={cpcFrame.aspect ? event => {
+                        if (!this._retroSession) return;
+                        event.preventDefault();
+                        this._retroSession.keyUp(event.key);
+                    } : undefined}
+                    style={{display: 'block', maxWidth: '100%', maxHeight: cpcFrame.aspect ? '48%' : '28%', objectFit: 'contain',
+                        objectPosition: 'left', imageRendering: 'pixelated',
+                        ...(cpcFrame.aspect && {aspectRatio: String(cpcFrame.aspect), height: 'auto'})}}
                     ref={canvas => {
                         if (!canvas) return;
                         const {width, height, pixels} = cpcFrame;

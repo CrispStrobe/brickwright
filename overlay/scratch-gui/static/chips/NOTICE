@@ -1,0 +1,55 @@
+bw-chips -- Amstrad CPC / Commodore 64 emulator core for Brickwright
+=====================================================================
+
+This WebAssembly module is built from floooh/chips
+(https://github.com/floooh/chips, commit recorded in manifest.json),
+Copyright (c) 2018-2019 Andre Weissflog, zlib/libpng licence (see LICENSE),
+plus the glue file web/bw-chips.c (same zlib licence). Altered source
+versions must be plainly marked: bw-chips.c is new; upstream chips headers
+are compiled unmodified.
+
+NO ROM IMAGES are contained in this module. Amstrad and Commodore system ROMs
+are proprietary and must be supplied by the user at runtime.
+
+Third-party origins noted inside the compiled chips headers
+-----------------------------------------------------------
+
+* chips/m6581.h (SID sound chip), line 7:
+    "based on tedplay (c) 2012 Attila Grosz, used under Unlicense
+     http://unlicense.org/"
+  The Unlicense is a public-domain dedication; no conditions apply.
+
+* chips/m6502.h, lines 432 and 474 (BCD decimal-mode ADC/SBC: "credit goes to
+  MAME") and line 570 (undocumented ARR opcode: "implementation taken from
+  MAME"). Small algorithm snippets credited to the MAME project. MAME's
+  6502-family CPU cores are distributed by MAME under BSD-3-Clause
+  (copyright holder: Olivier Galibert).
+
+* chips/ay38910.h, lines 482-483 (noise generator: "random number generator
+  from MAME", src/devices/sound/ay8910.cpp). MAME's ay8910.cpp is distributed
+  under BSD-3-Clause (copyright holder: Couriersud).
+
+  For the MAME-credited snippets, the BSD-3-Clause conditions are:
+    Redistribution and use in source and binary forms, with or without
+    modification, are permitted provided that the following conditions are
+    met: (1) redistributions of source code must retain the copyright
+    notice, this list of conditions and the following disclaimer;
+    (2) redistributions in binary form must reproduce the copyright notice,
+    this list of conditions and the following disclaimer in the documentation
+    and/or other materials provided with the distribution; (3) neither the
+    name of the copyright holder nor the names of its contributors may be
+    used to endorse or promote products derived from this software without
+    specific prior written permission.
+    THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+    "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES ARE DISCLAIMED.
+
+* chips/m6569.h, line ~1723: C64 colour palette values from
+  https://www.pepto.de/projects/colorvic/ (measured colour data, no licence
+  terms attached in the source).
+
+* chips/am40010.h, line ~333: CPC hardware colour table (measured RGB values).
+
+Other MAME mentions in chips (m6522.h register-naming macros, upd765.h and
+z80pio.h/z80ctc.h behavioural comments, mc6847.h character ROM, namco.h) are
+either comparisons/naming only or belong to headers that are NOT compiled
+into this module (mc6847, z80pio, z80ctc, namco are not used by the CPC/C64).
